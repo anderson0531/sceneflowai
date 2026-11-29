@@ -172,6 +172,7 @@ export function VideoServicesSpotlightSection() {
       id={VIDEO_SERVICES_SECTION_ID}
       className="relative scroll-mt-20 overflow-hidden border-y border-emerald-500/20 bg-gradient-to-b from-slate-950 via-emerald-950/20 to-slate-950 py-14 sm:py-28"
     >
+      <span id="white-label-studio" className="sr-only scroll-mt-20" aria-hidden />
       <div
         className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,rgba(16,185,129,0.12),transparent_55%),radial-gradient(ellipse_at_bottom_left,rgba(245,158,11,0.08),transparent_55%)]"
         aria-hidden
@@ -231,10 +232,11 @@ export function VideoServicesSpotlightSection() {
               </a>
               <Link
                 href={locale && locale !== 'en' ? `/showcase?lang=${encodeURIComponent(locale)}` : '/showcase'}
+                title="Preview an illustrative sample white-label client storefront (VSPs set their own client pricing)"
                 className="inline-flex items-center gap-1.5 rounded-lg border border-amber-400/45 bg-amber-500/15 px-2.5 py-1 text-[11px] font-bold text-amber-200 transition-colors hover:border-amber-300 hover:bg-amber-500/25 hover:text-white"
               >
                 <Sparkles className="h-3 w-3 shrink-0 text-amber-300" aria-hidden />
-                <span>Live Express 4K Storefront →</span>
+                <span>Preview Sample White-Label Client Storefront →</span>
               </Link>
             </div>
           </div>
@@ -726,6 +728,62 @@ export function VideoServicesSpotlightSection() {
         >
           <CustomerPortalExperienceAnimatic locale={locale} />
         </MobileDisclosure>
+
+        {/* Modular White-Label Platform Add-Ons (Aligned to SceneFlow VSP Inputs) */}
+        <div className="mt-5 sm:mt-8 rounded-2xl border border-white/10 bg-slate-900/75 p-4 sm:p-6">
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
+            <div>
+              <p className="!mb-0 text-[11px] font-bold uppercase tracking-[0.16em] text-cyan-300">
+                Modular White-Label Add-Ons · VSP Input Pricing
+              </p>
+              <h3 className="mt-1 text-base sm:text-lg font-bold text-white">
+                Scale Hosted Portals, Continuity Vaults &amp; Operator Seats on Demand
+              </h3>
+            </div>
+            <span className="rounded-md bg-amber-500/10 px-2.5 py-1 text-[10px] font-semibold text-amber-200">
+              VSPs set client pricing &amp; bundles independently
+            </span>
+          </div>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            {[
+              {
+                title: 'Active Immersive Tour Slots',
+                price: '150 cr/mo (~$1.50)',
+                detail: 'Per extra published property/client tour above included tier slots (15 in Pro · 60 in Scale). 0 cr playback.',
+              },
+              {
+                title: 'Extra Continuity Vault Storage',
+                price: '+$15/mo per 100 GB',
+                detail: 'Expand active client asset & cast retention beyond included storage (150 GB Pro · 750 GB Scale).',
+              },
+              {
+                title: 'Vault Hosting Pause Mode',
+                price: '$19/mo',
+                detail: 'Keep client Screening Room links and Continuity Vaults hosted read-only during seasonal lulls.',
+              },
+              {
+                title: 'Custom Domain & Extra PM Seats',
+                price: 'Included in Scale · +$29/seat',
+                detail: '3 seats in Operator Pro, 10 PM seats + Custom Domain & RBAC credit guardrails in Agency Scale.',
+              },
+            ].map((addon) => (
+              <div
+                key={addon.title}
+                className="flex flex-col justify-between rounded-xl border border-white/10 bg-slate-950/75 p-4"
+              >
+                <div>
+                  <div className="text-xs font-bold text-white">{addon.title}</div>
+                  <div className="mt-1 text-xs font-semibold text-emerald-300">
+                    {localizeMoneyText(addon.price)}
+                  </div>
+                  <p className="!mb-0 mt-1.5 text-[11px] leading-relaxed text-slate-400">
+                    {addon.detail}
+                  </p>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
 
         {/* Compact Mobile Companion PWA Callout (folded from standalone section) */}
         <div className="mt-4 sm:mt-6 flex flex-col items-start justify-between gap-3 rounded-2xl border border-cyan-500/25 bg-slate-900/75 px-4 py-3.5 sm:px-5 sm:py-4 sm:flex-row sm:items-center">

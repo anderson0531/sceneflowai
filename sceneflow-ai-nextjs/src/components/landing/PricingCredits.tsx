@@ -86,6 +86,7 @@ export function PricingCredits() {
 
   return (
     <section id={SECTION_ID} className="relative overflow-hidden scroll-mt-20 py-14 md:py-28">
+      <span id="credit-pricing" className="sr-only scroll-mt-20" aria-hidden />
       <div className="absolute inset-0 bg-gradient-to-b from-slate-950 via-slate-900 to-slate-950" />
       <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,rgba(99,102,241,0.08),transparent_50%)]" />
 
@@ -133,8 +134,57 @@ export function PricingCredits() {
         </motion.div>
 
         {/* Tier Grid directly beneath the Value Anchor Strip so pricing is immediately visible */}
-        <div className="mb-14">
+        <div className="mb-8">
           <PricingTierGrid onSelectTier={handlePlanClick} />
+        </div>
+
+        {/* Plain-English Credit Guide (Transparent Credit-to-Output Mapping) */}
+        <div className="mb-12 rounded-2xl border border-indigo-500/20 bg-slate-900/75 p-4 sm:p-5">
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <p className="text-[11px] sm:text-xs font-bold uppercase tracking-[0.16em] text-cyan-300">
+              Plain-English Credit Guide · Know Exact Cost Before You Render
+            </p>
+            <span className="text-[11px] text-slate-400">
+              Base face value: 100 cr = $1.00 · BYOK = 20% platform fee
+            </span>
+          </div>
+          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-4 text-xs">
+            {[
+              {
+                label: 'Blueprint & Story Bible',
+                cost: '~25–60 cr',
+                note: 'Iterate scripts, Audience Resonance scores & beats before rendering frames.',
+              },
+              {
+                label: 'Stills & 4-Wall Staging',
+                cost: '~10–30 cr / frame',
+                note: 'Cross-angle locked 4-wall room staging ~120 cr total.',
+              },
+              {
+                label: '4K / 1080p Cinema Clips',
+                cost: '~120–220 cr / 8s',
+                note: 'Veo 3.1 motion & native lip-sync shots with pre-render cost preview.',
+              },
+              {
+                label: 'Global Audio & Tour Playback',
+                cost: 'Low-compute · 0 cr playback',
+                note: 'Swap 70+ voiceover tracks without re-rendering video · 0 cr viewer views.',
+              },
+            ].map((item) => (
+              <div
+                key={item.label}
+                className="rounded-xl border border-white/10 bg-slate-950/75 p-3"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-bold text-white">{item.label}</span>
+                </div>
+                <div className="mt-1 font-mono text-xs font-semibold text-emerald-300">
+                  {item.cost}
+                </div>
+                <p className="mt-1 text-[11px] leading-snug text-slate-400">{item.note}</p>
+              </div>
+            ))}
+          </div>
         </div>
 
         {/* 4 Filmmaker Perspectives & Production Strategies (Collapsible on mobile) */}

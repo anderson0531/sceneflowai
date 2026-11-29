@@ -41,23 +41,59 @@ function exampleLabels(t: ReturnType<typeof useTranslations<'productionShowcase'
 
 export const PRODUCTION_EXAMPLES_SECTION_ID = 'production-examples'
 
-function CardGrid({
+function TabbedGenreShowcase({
   cards,
   t,
 }: {
   cards: ProductionStyleCardData[]
   t: ReturnType<typeof useTranslations<'productionShowcase'>>
 }) {
+  const [activeId, setActiveId] = useState<string>(cards[0]?.id ?? 'drama')
+  const activeIndex = Math.max(
+    0,
+    cards.findIndex((c) => c.id === activeId)
+  )
+  const activeCard = cards[activeIndex] ?? cards[0]
+
+  if (!activeCard) return null
+
   return (
-    <div className="mb-12 grid grid-cols-1 gap-6 md:grid-cols-2">
-      {cards.map((card, index) => (
-        <ProductionStyleCard
-          key={card.id}
-          card={card}
-          index={index}
-          {...exampleLabels(t)}
-        />
-      ))}
+    <div className="mb-12 space-y-5">
+      {/* Single-Row 6-Genre Switcher Bar */}
+      <div
+        role="tablist"
+        aria-label="Production format examples"
+        className="flex flex-wrap items-center justify-center gap-2 rounded-2xl border border-white/10 bg-slate-900/75 p-2 backdrop-blur-md"
+      >
+        {cards.map((card) => {
+          const isSelected = card.id === activeCard.id
+          return (
+            <button
+              key={card.id}
+              type="button"
+              role="tab"
+              aria-selected={isSelected}
+              onClick={() => setActiveId(card.id)}
+              className={`inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition-all cursor-pointer ${
+                isSelected
+                  ? 'bg-gradient-to-r from-cyan-500/25 to-violet-500/25 text-white border border-cyan-400/60 shadow-lg shadow-cyan-500/10'
+                  : 'border border-transparent text-slate-300 hover:bg-white/5 hover:text-white'
+              }`}
+            >
+              <span>{card.title}</span>
+            </button>
+          )
+        })}
+      </div>
+
+      {/* Unified Horizontal Screening Room + 4-Room Doors Panel */}
+      <ProductionStyleCard
+        key={activeCard.id}
+        card={activeCard}
+        index={activeIndex}
+        layout="horizontal"
+        {...exampleLabels(t)}
+      />
     </div>
   )
 }
@@ -162,7 +198,7 @@ export default function ProductionExamplesSection() {
         {isMobileView ? (
           <MobileAccordion cards={cards} t={t} />
         ) : (
-          <CardGrid cards={cards} t={t} />
+          <TabbedGenreShowcase cards={cards} t={t} />
         )}
 
         <motion.div

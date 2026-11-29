@@ -65,7 +65,9 @@ export function StudioGuidedTourSection() {
             </span>
           </h2>
           <p className="mx-auto mt-4 max-w-3xl text-base leading-relaxed text-gray-300 sm:text-lg">
-            {copy.subtitle}
+            {!locale || locale === 'en'
+              ? 'Prompt-based clip tools lose character faces, wardrobe, and pacing after 15 seconds. SceneFlow locks your entire production bible before a single frame renders.'
+              : copy.subtitle}
           </p>
 
           {/* Creator vs Client Service Lens Switcher — compact 2-col segmented toggle on mobile */}

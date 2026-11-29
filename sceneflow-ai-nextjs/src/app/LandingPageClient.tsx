@@ -4,6 +4,7 @@ import dynamic from 'next/dynamic'
 import { useLocale } from 'next-intl'
 import { Header } from './components/Header'
 import { ImaginePossibilitiesHero } from '@/components/landing/ImaginePossibilitiesHero'
+import { DualTrackGatewayStrip } from '@/components/landing/DualTrackGatewayStrip'
 import StudioGuidedTourSection from '@/components/landing/StudioGuidedTourSection'
 import ProductionExamplesSection from '@/components/landing/ProductionExamplesSection'
 import { LongformCinemaCraftShowcase } from '@/components/showcase/LongformCinemaCraftShowcase'
@@ -41,6 +42,9 @@ export default function LandingPageClient() {
 
       {/* 1. Full-Bleed Cinematic 6-Genre Dubbed Trailer Showcase */}
       <ImaginePossibilitiesHero />
+
+      {/* 1b. Dual-Track Self-Selection Strip (Global Creators vs. White-Label VSPs) */}
+      <DualTrackGatewayStrip />
 
       {/* 2. Guided 4-Room Studio Visual Tour (Creator / Business Lens) */}
       <StudioGuidedTourSection />

@@ -55,12 +55,22 @@ export function ImaginePossibilitiesHero() {
   const prevSourceKeyRef = useRef<string | null>(null)
   const isReloadingSourceRef = useRef(false)
 
-  const heroEyebrow = tHero.has('eyebrow') ? tHero('eyebrow') : ''
-  const headline = tHero.has('headline')
-    ? tHero('headline')
-    : tPossibilities.has('headline')
-      ? tPossibilities('headline')
-      : IMAGINE_POSSIBILITIES_COPY.headline
+  const isEnLocale = !locale || locale === 'en'
+  const heroEyebrow = isEnLocale
+    ? 'AUTOMATED LONG-FORM VIDEO ENGINE · 14 UI LANGUAGES · USAGE CREDITS'
+    : tHero.has('eyebrow')
+      ? tHero('eyebrow')
+      : ''
+  const headline = isEnLocale
+    ? 'The Long-Form AI Video Production Platform. Built for Hours, Not 5-Second Clips.'
+    : tHero.has('headline')
+      ? tHero('headline')
+      : tPossibilities.has('headline')
+        ? tPossibilities('headline')
+        : IMAGINE_POSSIBILITIES_COPY.headline
+  const heroTagline = isEnLocale
+    ? 'Turn scripts, outlines, or spoken interviews into continuity-locked 1-hour+ films, multi-episode series, and interactive tours from one automated pipeline. Buy usage credits on demand as a creator—or power a turnkey white-label video business worldwide.'
+    : studioCopy.heroDock.tagline
   const categoriesAriaLabel = tPossibilities.has('categoriesAriaLabel')
     ? tPossibilities('categoriesAriaLabel')
     : IMAGINE_POSSIBILITIES_COPY.categoriesAriaLabel
@@ -428,9 +438,13 @@ export function ImaginePossibilitiesHero() {
           </div>
         )}
 
-        {/* Top-Right Background Video Controls */}
-        <div className="absolute inset-x-0 top-16 z-20 flex items-center justify-end bg-gradient-to-b from-black/80 to-transparent px-4 pt-3 pb-8 xl:top-20">
-          <div className="flex items-center gap-2">
+        {/* Top Bar: Credit-Footprint Pill (left, sm+) + Background Video Controls (right) */}
+        <div className="absolute inset-x-0 top-16 z-20 flex items-center justify-between bg-gradient-to-b from-black/80 to-transparent px-4 pt-3 pb-8 xl:top-20">
+          <div className="hidden sm:inline-flex items-center gap-2 rounded-full border border-white/15 bg-black/65 px-3 py-1.5 text-[11px] font-semibold text-cyan-200 backdrop-blur-md">
+            <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" aria-hidden />
+            <span>{activeCategoryLabel} · Rendered via SceneFlow Credits</span>
+          </div>
+          <div className="ml-auto flex items-center gap-2">
             <VideoGlobeLanguageSelector
               activeLocale={videoLocale}
               onSelectLocale={handleSelectVideoLocale}
@@ -501,12 +515,12 @@ export function ImaginePossibilitiesHero() {
             </motion.h1>
 
             <motion.p
-              className="mx-auto mt-3 sm:mt-4 max-w-2xl text-sm leading-relaxed text-gray-100/95 drop-shadow-[0_2px_12px_rgba(0,0,0,0.95)] sm:text-base md:text-lg"
+              className="mx-auto mt-3 sm:mt-4 max-w-3xl text-sm leading-relaxed text-gray-100/95 drop-shadow-[0_2px_12px_rgba(0,0,0,0.95)] sm:text-base md:text-lg"
               initial={{ opacity: 0, y: prefersReducedMotion ? 0 : 14 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: prefersReducedMotion ? 0 : 0.7, delay: prefersReducedMotion ? 0 : 0.2 }}
             >
-              {studioCopy.heroDock.tagline}
+              {heroTagline}
             </motion.p>
 
             <div className="relative mt-5 sm:mt-6">
@@ -571,16 +585,29 @@ export function ImaginePossibilitiesHero() {
               </button>
               <button
                 type="button"
-                title={studioCopy.heroDock.howItWorksCta}
+                title={isEnLocale ? 'Explore White-Label Studio' : studioCopy.heroDock.howItWorksCta}
                 onClick={() => {
-                  document.getElementById('studio-tour')?.scrollIntoView({ behavior: 'smooth' })
+                  document
+                    .getElementById(isEnLocale ? 'video-services' : 'studio-tour')
+                    ?.scrollIntoView({ behavior: 'smooth' })
                 }}
-                className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl sm:rounded-full border border-white/25 bg-black/60 px-6 py-3 text-sm font-semibold text-white backdrop-blur-md transition-colors hover:border-cyan-400/50 hover:bg-black/80 sm:w-auto sm:text-base"
+                className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl sm:rounded-full border border-white/25 bg-black/60 px-6 py-3 text-sm font-semibold text-white backdrop-blur-md transition-colors hover:border-cyan-400/50 hover:bg-black/80 sm:w-auto sm:text-base cursor-pointer"
               >
-                <Compass className="h-4 w-4 shrink-0 text-cyan-300" aria-hidden />
-                <span className="whitespace-normal leading-tight">{studioCopy.heroDock.howItWorksCta}</span>
+                <Briefcase className="h-4 w-4 shrink-0 text-emerald-300" aria-hidden />
+                <span className="whitespace-normal leading-tight">
+                  {isEnLocale ? 'Explore White-Label Studio' : studioCopy.heroDock.howItWorksCta}
+                </span>
               </button>
             </motion.div>
+
+            <motion.p
+              className="mx-auto mt-3 text-[11px] sm:text-xs font-medium text-slate-300/90 drop-shadow-[0_2px_8px_rgba(0,0,0,0.95)]"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={{ duration: prefersReducedMotion ? 0 : 0.7, delay: prefersReducedMotion ? 0 : 0.42 }}
+            >
+              Usage-based credits · No agency revenue share · 14 interface languages &amp; 70+ audio tracks
+            </motion.p>
           </div>
         </div>
       </section>

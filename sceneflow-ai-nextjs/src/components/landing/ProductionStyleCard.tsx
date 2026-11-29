@@ -148,6 +148,7 @@ export function ProductionStyleCard({
   explorerHandoff,
   showDetailLabel = 'Show more detail',
   hideDetailLabel = 'Hide detail',
+  layout = 'vertical',
 }: {
   card: ProductionStyleCardData
   index: number
@@ -167,6 +168,7 @@ export function ProductionStyleCard({
   featuredPlayerLabel?: string
   openPlayerLabel?: string
   featureModes?: readonly string[]
+  layout?: 'vertical' | 'horizontal'
 }) {
   const locale = useLocale()
   const tShowcase = useTranslations('productionShowcase')
@@ -212,16 +214,27 @@ export function ProductionStyleCard({
     setLivePreviewOpen(true)
   }
 
+  const isHorizontal = layout === 'horizontal'
+
   return (
     <motion.div
       id={`production-showcase-${card.id}`}
-      className={`group relative flex min-w-0 scroll-mt-24 flex-col overflow-hidden rounded-2xl border bg-slate-950 transition-transform duration-300 md:hover:scale-[1.01] ${style.border}`}
-      initial={{ opacity: 0, y: 20 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true }}
-      transition={{ duration: 0.5, delay: index * 0.1 }}
+      className={`group relative min-w-0 scroll-mt-24 overflow-hidden rounded-2xl border bg-slate-950 transition-transform duration-300 ${
+        isHorizontal
+          ? 'grid grid-cols-1 lg:grid-cols-12 shadow-2xl'
+          : 'flex flex-col md:hover:scale-[1.01]'
+      } ${style.border}`}
+      initial={{ opacity: 0, y: 16 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.35 }}
     >
-      <div className="relative aspect-video w-full shrink-0 overflow-hidden border-b border-white/10 bg-slate-950">
+      <div
+        className={`relative aspect-video w-full shrink-0 overflow-hidden bg-slate-950 ${
+          isHorizontal
+            ? 'lg:col-span-7 lg:aspect-auto lg:min-h-[380px] border-b lg:border-b-0 lg:border-r border-white/10'
+            : 'border-b border-white/10'
+        }`}
+      >
         <TrailerPlayer
           mode="background"
           webmSrc={media.trailerSrc}
@@ -240,9 +253,23 @@ export function ProductionStyleCard({
           <Sparkles className="h-3 w-3" />
           {card.badge}
         </div>
+        {isHorizontal && (
+          <div className="pointer-events-none absolute bottom-3 left-3 z-20 inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-black/75 px-3 py-1 text-[11px] font-semibold text-cyan-200 backdrop-blur-md">
+            <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" aria-hidden />
+            <span>
+              {media.longformRuntimeLabel
+                ? `Example Output · ${media.longformRuntimeLabel} · Powered by SceneFlow Credits`
+                : 'Example Output · 7-Language Synced · Powered by SceneFlow Credits'}
+            </span>
+          </div>
+        )}
       </div>
 
-      <div className="pointer-events-none relative z-10 flex flex-1 flex-col bg-gradient-to-b from-slate-950/95 via-slate-950 to-slate-950 p-4 sm:p-6">
+      <div
+        className={`pointer-events-none relative z-10 flex flex-1 flex-col bg-gradient-to-b from-slate-950/95 via-slate-950 to-slate-950 p-4 sm:p-6 ${
+          isHorizontal ? 'lg:col-span-5 justify-between' : ''
+        }`}
+      >
         {/* Live Shareable Review Link Doors (Coming Soon Dec 3 Preview Modal) */}
         <nav
           aria-label={tShowcase.has('productionReviewAria') ? tShowcase('productionReviewAria') : 'Production review'}
