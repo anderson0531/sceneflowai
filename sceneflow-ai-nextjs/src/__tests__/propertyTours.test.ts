@@ -34,9 +34,11 @@ import {
 } from '@/lib/propertyTours/tourNarration'
 import {
   formatLocalizedArea,
+  formatLocalizedCostRange,
   formatLocalizedListingPrice,
   getPlayerStrings,
 } from '@/lib/propertyTours/playerI18n'
+import { getOptionalDemoMediaUrl } from '@/lib/propertyTours/demoMediaUrls'
 
 describe('Interactive Property Explorer — Schema, Compass & Asset Resolution', () => {
   it('cycles N -> E -> S -> W cleanly in both directions', () => {
@@ -695,5 +697,134 @@ describe('Multilingual Thai (TH) Localization & 100% View Narration Coverage', (
     // Ensure illustrative cost range appears once per option (not duplicated)
     const wineCostMatches = mobileScenesMenuHtml.match(/Est\. \$40K–\$60K/g) || []
     expect(wineCostMatches.length).toBe(1)
+  })
+
+  it('supports global non-MLS property listings (native THB/m², Floor Level, Tenure, Ref #, LINE & WhatsApp) and optional CDN media slots', () => {
+    const thaiCondoSpecs = {
+      currency: 'THB' as const,
+      priceAmount: 18_500_000,
+      areaSqm: 120,
+      beds: 2,
+      baths: 2,
+      listingRef: 'BKK-THL-2026-88',
+      floorLevel: 'Floor 28 / ชั้น 28',
+      tenure: 'Foreign Quota Freehold',
+    }
+
+    // Native THB renders exact ฿ amount without "~" prefix, and converts cleanly with "~" to USD
+    expect(formatLocalizedListingPrice(thaiCondoSpecs, 'thb_sqm')).toBe('฿18,500,000')
+    expect(formatLocalizedListingPrice(thaiCondoSpecs, 'usd_sqft')).toMatch(/^~\$[\d,]+$/)
+    expect(formatLocalizedArea(thaiCondoSpecs, 'thb_sqm')).toEqual({ value: '120', label: 'ตร.ม.' })
+    expect(formatLocalizedArea(thaiCondoSpecs, 'eur_sqm')).toEqual({ value: '120', label: 'm²' })
+
+    // Localized structural addition cost ranges across global currencies
+    expect(formatLocalizedCostRange(40_000, 60_000, 'thb_sqm')).toBe('ประมาณ ฿1.4M–฿2.1M')
+    expect(formatLocalizedCostRange(40_000, 60_000, 'eur_sqm')).toBe('Est. €37K–€55K')
+    expect(formatLocalizedCostRange(40_000, 60_000, 'jpy_sqm')).toBe('目安 ¥6M–¥9M')
+    expect(formatLocalizedCostRange(40_000, 60_000, 'usd_sqft')).toBe('Est. $40K–$60K')
+
+    // Optional CDN lookup distinguishes existing 6 Agent Sync videos vs. ungenerated slots
+    expect(getOptionalDemoMediaUrl('agent-sync-great-room-en.mp4')).toContain('agent-sync-great-room-en.mp4')
+    expect(getOptionalDemoMediaUrl('agent-sync-great-room-th.mp4')).toBeNull()
+    expect(getOptionalDemoMediaUrl('agent-sync-primary-suite-en.mp4')).toBeNull()
+
+    // SSR of a Bangkok Thai condo tour defaults to native THB/ตร.ม., displays Ref # (not MLS #), Floor, Tenure, LINE & WhatsApp
+    const baseDemo = buildPublicDemoPropertyTourDTO('demo')
+    const bangkokTour = {
+      ...baseDemo,
+      title: 'The River Residences — Thonglor Penthouse',
+      propertyAddress: 'Sukhumvit 55, Watthana, Bangkok',
+      propertySpecs: thaiCondoSpecs,
+      branding: {
+        ...baseDemo.branding,
+        agentName: 'Nattaya Srisuk',
+        agentTitle: 'Senior Condo Advisor · Bangkok Luxury Estates',
+        agentLineId: '@nattayacondo',
+        agentWhatsapp: '+66 81 555 0198',
+      },
+    }
+    const bkkHtml = renderToStaticMarkup(
+      React.createElement(InteractivePropertyPlayer, { tour: bangkokTour, embeddedInPage: true })
+    )
+    expect(bkkHtml).toContain('฿18,500,000')
+    expect(bkkHtml).toContain('120')
+    expect(bkkHtml).toContain('ตร.ม.')
+    expect(bkkHtml).toContain('Ref #BKK-THL-2026-88')
+    expect(bkkHtml).not.toContain('MLS #')
+    expect(bkkHtml).toContain('Floor 28 / ชั้น 28')
+    expect(bkkHtml).toContain('Foreign Quota Freehold')
+
+    // Demo tour ships with global contact channels (LINE & WhatsApp) and non-US-only advisor title
+    expect(baseDemo.branding.agentLineId).toBeTruthy()
+    expect(baseDemo.branding.agentWhatsapp).toBeTruthy()
+    expect(baseDemo.branding.agentTitle).not.toContain('DRE #')
+    expect(baseDemo.propertySpecs.listingRef).toBeTruthy()
+
+    // Structured Menu renders Thai Baht addition cost range when displayUnit is thb_sqm
+    const noop = () => {}
+    const thStrings = getPlayerStrings('th')
+    const thaiAdditionsHtml = renderToStaticMarkup(
+      React.createElement(TourStructuredMenu, {
+        open: true,
+        activeSection: 'scenes',
+        onSelectSection: noop,
+        onClose: noop,
+        onResetView: noop,
+        isDesktopViewport: true,
+        brandColor: '#06b6d4',
+        strings: thStrings,
+        rooms: baseDemo.rooms,
+        activeRoom: baseDemo.rooms[1],
+        direction: 'N',
+        getLocalizedRoomName: (r) => thStrings.demoRoomNames[r.id] || r.name,
+        getLocalizedPerspectiveLabel: (r, d) =>
+          (r && thStrings.demoPerspectiveLabels[r.id]?.[d]) || thStrings.compassFull[d],
+        onSelectRoom: noop,
+        onSelectDirection: noop,
+        sceneMode: 'additions',
+        onSelectSceneMode: noop,
+        availableStylePresets: [],
+        availableEventPresets: [],
+        availableAdditionPresets: [...PROPERTY_ADDITION_PRESETS],
+        availableLightingPresets: [],
+        selectedStyle: 'modern_coastal',
+        selectedEvent: 'none',
+        selectedAddition: 'wine_cellar_bar',
+        selectedLighting: 'daylight',
+        quickViewOriginal: false,
+        onSelectStyle: noop,
+        onSelectEvent: noop,
+        onSelectAddition: noop,
+        onSelectLighting: noop,
+        canCompare: true,
+        compareMode: false,
+        onToggleCompare: noop,
+        hasMotionVideo: true,
+        preferMotion: true,
+        onToggleMotion: noop,
+        autoTourActive: false,
+        onToggleAutoTour: noop,
+        lifestyleMatches: getLocalizedBuyerLifestyleMatches('th'),
+        buyerProfile: 'explorer',
+        isLifestyleAudioPlaying: false,
+        onApplyLifestyle: noop,
+        onToggleLifestyleAudio: noop,
+        onStartSmartIntro: noop,
+        availableLanguages: [...PROPERTY_LANGUAGE_PRESETS],
+        guideLanguage: 'th',
+        onChangeLanguage: noop,
+        displayUnit: 'thb_sqm',
+        onChangeDisplayUnit: noop,
+        guideMode: 'narration',
+        onChangeGuideMode: noop,
+        captionsEnabled: true,
+        onToggleCaptions: noop,
+        musicTracks: baseDemo.musicTracks || [],
+        activeMusicTrackId: 'off',
+        onSelectMusicTrack: noop,
+        activeSceneSummary: '+ ห้องไวน์',
+      })
+    )
+    expect(thaiAdditionsHtml).toContain('ประมาณ ฿1.4M–฿2.1M')
   })
 })

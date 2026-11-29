@@ -232,7 +232,14 @@ export function InteractivePropertyPlayer({
   // Guide Mode, Language, Captions & Music
   const [guideMode, setGuideMode] = useState<PropertyGuideMode>('off')
   const [guideLanguage, setGuideLanguage] = useState<PropertyLanguageCode>('en')
-  const [displayUnit, setDisplayUnit] = useState<DisplayLocaleUnit>('usd_sqft')
+  const [displayUnit, setDisplayUnit] = useState<DisplayLocaleUnit>(() => {
+    const currency = tour.propertySpecs?.currency
+    if (currency === 'THB') return 'thb_sqm'
+    if (currency === 'EUR') return 'eur_sqm'
+    if (currency === 'JPY') return 'jpy_sqm'
+    if (!tour.propertySpecs?.sqft && tour.propertySpecs?.areaSqm) return 'eur_sqm'
+    return 'usd_sqft'
+  })
   const [captionsEnabled, setCaptionsEnabled] = useState(false)
   const [isGuidePlaying, setIsGuidePlaying] = useState(false)
   const [audioAutoplayBlocked, setAudioAutoplayBlocked] = useState(false)
@@ -1155,15 +1162,29 @@ export function InteractivePropertyPlayer({
   }
 
   const specs = tour.propertySpecs || {}
-  const formattedPrice = formatLocalizedListingPrice(specs.priceUsd, displayUnit)
-  const formattedArea = formatLocalizedArea(specs.sqft, displayUnit)
+  const formattedPrice = formatLocalizedListingPrice(specs, displayUnit)
+  const formattedArea = formatLocalizedArea(specs, displayUnit)
+  const listingRefCode = specs.listingRef?.trim() || specs.mlsNumber?.trim() || null
+  const isNativeDisplayCurrency = Boolean(
+    specs.currency &&
+      ((specs.currency === 'USD' && displayUnit === 'usd_sqft') ||
+        (specs.currency === 'THB' && displayUnit === 'thb_sqm') ||
+        (specs.currency === 'EUR' && displayUnit === 'eur_sqm') ||
+        (specs.currency === 'JPY' && displayUnit === 'jpy_sqm'))
+  )
+  const showApproxBadge =
+    formattedPrice !== null &&
+    !isNativeDisplayCurrency &&
+    ((!specs.currency && displayUnit !== 'usd_sqft') || Boolean(specs.currency))
   const hasSpecsStrip = Boolean(
     formattedPrice ||
       specs.beds ||
       specs.baths ||
       formattedArea ||
       tour.propertyAddress ||
-      specs.mlsNumber
+      listingRefCode ||
+      specs.floorLevel ||
+      specs.tenure
   )
 
   const stageKey = `${activeRoom?.id ?? 'none'}-${direction}-${resolved.variant?.id ?? (resolved.isOriginal ? 'orig' : 'empty')}-${selectedStyle}-${selectedLighting}-${selectedLifestyle}-${selectedEvent}-${selectedAddition}-${quickViewOriginal ? 'orig' : 'ai'}`
@@ -1367,10 +1388,26 @@ export function InteractivePropertyPlayer({
                 <strong className="text-white">{formattedArea.value}</strong> {formattedArea.label}
               </span>
             )}
-            {displayUnit !== 'usd_sqft' && (
+            {showApproxBadge && (
               <span className="text-[10px] text-slate-400">{strings.header.approxLocalized}</span>
             )}
-            {specs.mlsNumber && <span className="text-slate-400">MLS #{specs.mlsNumber}</span>}
+            {specs.floorLevel && (
+              <span className="rounded bg-white/5 px-1.5 py-0.5 text-[10px] font-medium text-slate-200">
+                {specs.floorLevel}
+              </span>
+            )}
+            {specs.tenure && (
+              <span className="rounded bg-white/5 px-1.5 py-0.5 text-[10px] font-medium text-cyan-200">
+                {specs.tenure}
+              </span>
+            )}
+            {listingRefCode && (
+              <span className="text-slate-400">
+                {/^MLS\b/i.test(listingRefCode)
+                  ? listingRefCode
+                  : `${strings.header.refPrefix}${listingRefCode}`}
+              </span>
+            )}
           </div>
           {tour.propertyAddress && (
             <div className="inline-flex items-center gap-1.5 text-slate-300 shrink-0">
@@ -2437,26 +2474,8 @@ export function InteractivePropertyPlayer({
               </div>
 
               <div className="space-y-2.5 text-xs leading-relaxed text-slate-300">
-                <p>
-                  This interactive tour is{' '}
-                  <strong className="text-white">
-                    AI-enhanced for buyer visualization and inspiration
-                  </strong>
-                  , grounded directly in actual VSP/broker-captured property photography, licensed
-                  exterior &amp; aerial captures (with compliant official map/neighborhood embeds
-                  where enabled), structural room dimensions, window placements, sightlines, and
-                  existing architectural features.
-                </p>
-                <p>
-                  <strong className="text-white">Inspect Unaltered Photos Anytime:</strong> Tap{' '}
-                  <span className="text-cyan-300 font-semibold">{strings.stage.compare}</span> or
-                  choose{' '}
-                  <span className="text-cyan-300 font-semibold">
-                    {strings.sceneModes.original.label}
-                  </span>{' '}
-                  inside <span className="text-cyan-300 font-semibold">{strings.dock.tourMenu}</span>{' '}
-                  to inspect raw, unedited listing photography side-by-side.
-                </p>
+                <p>{strings.disclosure.bodyGrounded}</p>
+                <p>{strings.disclosure.bodyOriginal}</p>
                 <p>
                   <strong className="text-white">
                     {strings.menuGroups.additionDisclaimerTitle}
@@ -2636,7 +2655,7 @@ export function InteractivePropertyPlayer({
                         required
                         value={buyerName}
                         onChange={(e) => setBuyerName(e.target.value)}
-                        placeholder="Alex Morgan"
+                        placeholder={strings.lead.namePlaceholder}
                         className="w-full rounded-lg border border-white/15 bg-slate-900 px-3 py-2 text-sm text-white placeholder:text-slate-500 focus:border-cyan-400 focus:outline-none"
                       />
                     </div>
@@ -2654,7 +2673,7 @@ export function InteractivePropertyPlayer({
                         required
                         value={buyerEmail}
                         onChange={(e) => setBuyerEmail(e.target.value)}
-                        placeholder="alex@example.com"
+                        placeholder={strings.lead.emailPlaceholder}
                         className="w-full rounded-lg border border-white/15 bg-slate-900 px-3 py-2 text-sm text-white placeholder:text-slate-500 focus:border-cyan-400 focus:outline-none"
                       />
                     </div>
@@ -2668,10 +2687,10 @@ export function InteractivePropertyPlayer({
                       </label>
                       <input
                         id="pt-buyer-phone"
-                        type="tel"
+                        type="text"
                         value={buyerPhone}
                         onChange={(e) => setBuyerPhone(e.target.value)}
-                        placeholder="(310) 555-0192"
+                        placeholder={strings.lead.phonePlaceholder}
                         className="w-full rounded-lg border border-white/15 bg-slate-900 px-3 py-2 text-sm text-white placeholder:text-slate-500 focus:border-cyan-400 focus:outline-none"
                       />
                     </div>
@@ -2755,14 +2774,44 @@ export function InteractivePropertyPlayer({
                       {tour.branding.agentTitle && (
                         <p className="text-slate-400 truncate">{tour.branding.agentTitle}</p>
                       )}
-                      {tour.branding.agentPhone && (
-                        <a
-                          href={`tel:${tour.branding.agentPhone}`}
-                          className="text-slate-300 hover:text-white"
-                        >
-                          {tour.branding.agentPhone}
-                        </a>
-                      )}
+                      <div className="mt-1 flex flex-wrap items-center gap-2">
+                        {tour.branding.agentPhone && (
+                          <a
+                            href={`tel:${tour.branding.agentPhone}`}
+                            className="text-slate-300 hover:text-white"
+                          >
+                            {tour.branding.agentPhone}
+                          </a>
+                        )}
+                        {tour.branding.agentLineId && (
+                          <a
+                            href={
+                              tour.branding.agentLineId.startsWith('http')
+                                ? tour.branding.agentLineId
+                                : `https://line.me/ti/p/~${encodeURIComponent(tour.branding.agentLineId.replace(/^@/, ''))}`
+                            }
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="rounded bg-emerald-500/20 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-300 hover:bg-emerald-500/30"
+                          >
+                            LINE: {tour.branding.agentLineId}
+                          </a>
+                        )}
+                        {tour.branding.agentWhatsapp && (
+                          <a
+                            href={
+                              tour.branding.agentWhatsapp.startsWith('http')
+                                ? tour.branding.agentWhatsapp
+                                : `https://wa.me/${tour.branding.agentWhatsapp.replace(/[^\d]/g, '')}`
+                            }
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="rounded bg-green-500/20 px-1.5 py-0.5 text-[10px] font-semibold text-green-300 hover:bg-green-500/30"
+                          >
+                            WhatsApp
+                          </a>
+                        )}
+                      </div>
                     </div>
                   </div>
                 )}

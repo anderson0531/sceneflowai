@@ -77,15 +77,30 @@ export interface PropertyMusicTrack {
   audioUrl: string | null
 }
 
+export type PropertyCurrencyCode = 'USD' | 'THB' | 'EUR' | 'JPY' | 'GBP' | 'SGD' | 'AED'
+
 export interface PropertySpecs {
   priceUsd?: number | null
+  /** Optional native listing currency for non-USD markets (e.g. THB for Thailand condos/villas) */
+  currency?: PropertyCurrencyCode | null
+  /** Optional native listing price in `currency` (used directly before FX fallback to priceUsd) */
+  priceAmount?: number | null
   beds?: number | null
   baths?: number | null
   sqft?: number | null
+  /** Optional native metric floor area in m² / ตร.ม. (standard across APAC, Thailand, Europe, Japan) */
+  areaSqm?: number | null
   lotSize?: string | null
   yearBuilt?: number | null
   propertyType?: string | null
+  /** Global property reference / portal listing ID (replaces US-only MLS assumption) */
+  listingRef?: string | null
+  /** Legacy alias for North American MLS reference numbers */
   mlsNumber?: string | null
+  /** Optional ownership tenure (e.g. Freehold / Chanote โฉนด, Foreign Quota, Leasehold) */
+  tenure?: string | null
+  /** Optional unit floor level (e.g. Floor 28 — common for Bangkok/APAC condos) */
+  floorLevel?: string | null
 }
 
 export interface PropertyBranding {
@@ -97,6 +112,10 @@ export interface PropertyBranding {
   agentTitle?: string | null
   agentPhone?: string | null
   agentEmail?: string | null
+  /** Optional LINE ID or LINE Official Account URL (primary messaging channel in Thailand & Japan) */
+  agentLineId?: string | null
+  /** Optional WhatsApp phone/link (primary global messaging channel across APAC, EU, LatAm, MENA) */
+  agentWhatsapp?: string | null
   agentPhotoUrl?: string | null
   ctaLabel?: string | null
   ctaUrl?: string | null
@@ -269,6 +288,8 @@ export const PROPERTY_EVENT_PRESETS: readonly PropertyOptionPreset<PropertyEvent
 
 export interface PropertyAdditionPreset extends PropertyOptionPreset<PropertyAdditionId> {
   estimatedCostUsd?: number
+  estimatedCostMinUsd?: number
+  estimatedCostMaxUsd?: number
   estimatedCostRange?: string
 }
 
@@ -284,6 +305,8 @@ export const PROPERTY_ADDITION_PRESETS: readonly PropertyAdditionPreset[] = [
     label: '+ Glass Wine Wall & Bar',
     shortLabel: '+ Wine Bar (Est. $40K–$60K)',
     estimatedCostUsd: 48000,
+    estimatedCostMinUsd: 40000,
+    estimatedCostMaxUsd: 60000,
     estimatedCostRange: 'Est. $40K–$60K',
     promptGuidance: 'Architectural addition: floor-to-ceiling frameless glass climate-controlled wine cellar wall with backlit oak racking alongside a stone wet bar and unlacquered brass fixtures.',
   },
@@ -292,6 +315,8 @@ export const PROPERTY_ADDITION_PRESETS: readonly PropertyAdditionPreset[] = [
     label: '+ Pergola & Outdoor Kitchen',
     shortLabel: '+ Outdoor Kitchen (Est. $55K–$85K)',
     estimatedCostUsd: 68000,
+    estimatedCostMinUsd: 55000,
+    estimatedCostMaxUsd: 85000,
     estimatedCostRange: 'Est. $55K–$85K',
     promptGuidance: 'Architectural addition: custom cedar slatted pergola shading a built-in stainless grill island, quartzite bar seating, pizza oven, and warm string lighting.',
   },
@@ -300,6 +325,8 @@ export const PROPERTY_ADDITION_PRESETS: readonly PropertyAdditionPreset[] = [
     label: '+ Glass Sunroom Pavilion',
     shortLabel: '+ Glass Sunroom (Est. $80K–$120K)',
     estimatedCostUsd: 95000,
+    estimatedCostMinUsd: 80000,
+    estimatedCostMaxUsd: 120000,
     estimatedCostRange: 'Est. $80K–$120K',
     promptGuidance: 'Architectural addition: steel-and-glass conservatory sunroom extension with skylights and retractable pocket doors blending interior living into the garden.',
   },
@@ -308,6 +335,8 @@ export const PROPERTY_ADDITION_PRESETS: readonly PropertyAdditionPreset[] = [
     label: '+ Infinity Pool & Fire Lounge',
     shortLabel: '+ Pool & Firepit (Est. $110K–$150K)',
     estimatedCostUsd: 125000,
+    estimatedCostMinUsd: 110000,
+    estimatedCostMaxUsd: 150000,
     estimatedCostRange: 'Est. $110K–$150K',
     promptGuidance: 'Architectural addition: zero-edge infinity pool and integrated spa with glowing underwater lighting, travertine coping, and sunken cedar firepit lounge.',
   },
@@ -316,6 +345,8 @@ export const PROPERTY_ADDITION_PRESETS: readonly PropertyAdditionPreset[] = [
     label: '+ Detached Guest Casita / ADU',
     shortLabel: '+ Guest Casita (Est. $165K–$220K)',
     estimatedCostUsd: 185000,
+    estimatedCostMinUsd: 165000,
+    estimatedCostMaxUsd: 220000,
     estimatedCostRange: 'Est. $165K–$220K',
     promptGuidance: 'Architectural addition: sleek detached modern coastal Guest Casita / ADU pavilion with cedar soffits, retractable black-framed glass walls, and private lounge terrace.',
   },

@@ -547,7 +547,7 @@ export default function PublicPropertyToursPage() {
                     Beyond 360° Cameras &amp; Static Listing Photos — Spend an Hour Immersing Yourself in the Property
                   </p>
                   <p className="text-[11px] text-slate-300 mt-0.5">
-                    One SceneFlow Blueprint &amp; Production run delivers the complete real estate package: a <strong className="text-white">Full Master Walkthrough Video</strong> (`16:9` YouTube/MLS), <strong className="text-white">Social Media Promo Videos &amp; Reels</strong> (`9:16` / `1:1` for sellers &amp; agents to post across social channels), plus this flagship <strong className="text-white">60+ Minute Interactive Immersive Tour</strong>.
+                    One SceneFlow Blueprint &amp; Production run delivers the complete global real estate package: a <strong className="text-white">Full Master Walkthrough Video</strong> (`16:9` YouTube, property portals &amp; agency sites), <strong className="text-white">Social Media Promo Videos &amp; Reels</strong> (`9:16` / `1:1` for LINE, WhatsApp, Instagram, TikTok &amp; YouTube), plus this flagship <strong className="text-white">60+ Minute Interactive Immersive Tour</strong>.
                   </p>
                 </div>
                 <span className="shrink-0 self-start sm:self-center rounded-full border border-cyan-500/35 bg-cyan-500/15 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-cyan-200">
@@ -1002,8 +1002,8 @@ export default function PublicPropertyToursPage() {
                   </h2>
                   <p className="mt-1 text-xs text-slate-400">
                     {publishedSlug
-                      ? 'Stored directly on Vercel Blob CDN — share this white-label link or embed it in any MLS/brokerage site right now.'
-                      : 'Every tour works as a standalone white-label microsite (/tour/[slug]) and as a frameless iframe embed (?embed=1) with frame-ancestors * enabled.'}
+                      ? 'Stored directly on Vercel Blob CDN — share this white-label link on LINE, WhatsApp, property portals, or embed it in any agency website right now.'
+                      : 'Every tour works worldwide as a standalone white-label microsite (/tour/[slug]) for LINE/WhatsApp sharing and as a frameless iframe embed (?embed=1) for any property portal or brokerage site.'}
                   </p>
                 </div>
                 <button

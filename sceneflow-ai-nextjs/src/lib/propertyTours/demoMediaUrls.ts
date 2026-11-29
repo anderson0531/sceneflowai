@@ -61,3 +61,11 @@ export const DEMO_MEDIA_URLS: Record<string, string> = {
 export function getDemoMediaUrl(filename: string): string {
   return DEMO_MEDIA_URLS[filename] || `/media/property-tours/demo/${filename}`
 }
+
+/**
+ * Returns the live Vercel Blob CDN URL if the asset has been pre-rendered and registered
+ * in `DEMO_MEDIA_URLS`, or `null` otherwise (allowing clean fallback to portrait + TTS audio).
+ */
+export function getOptionalDemoMediaUrl(filename: string): string | null {
+  return DEMO_MEDIA_URLS[filename] ?? null
+}

@@ -3,6 +3,8 @@ import { list, put } from '@vercel/blob'
 import { buildPublicDemoPropertyTourDTO } from '@/lib/propertyTours/hostingPolicy'
 import { resolveDemoAudioScript } from '@/lib/propertyTours/tourNarration'
 import { isVercelBlobConfigured } from '@/lib/propertyTours/vercelBlobStore'
+import { synthesizeGeminiFlashMp3 } from '@/lib/tts/geminiFlashTts'
+import { getVertexAIAuthToken } from '@/lib/vertexai/client'
 import {
   PROPERTY_LANGUAGE_PRESETS,
   type PropertyLanguageCode,
@@ -19,6 +21,83 @@ const AGENT_EDGE_VOICE_BY_LANG: Record<PropertyLanguageCode, string> = {
   es: 'es-MX-DaliaNeural',
   ja: 'ja-JP-NanamiNeural',
   th: 'th-TH-PremwadeeNeural',
+}
+
+const GEMINI_LOCALE_BY_LANG: Record<PropertyLanguageCode, string> = {
+  en: 'en-US',
+  es: 'es-ES',
+  ja: 'ja-JP',
+  th: 'th-TH',
+}
+
+const GEMINI_DIRECTOR_NOTES_BY_LANG: Record<PropertyLanguageCode, string> = {
+  en: 'Warm, articulate luxury architectural real estate advisor; calm consultative tone, crisp pacing, welcoming elegance.',
+  es: 'Asesora inmobiliaria de lujo cálida y profesional; español natural y elegante, ritmo pausado y cercano.',
+  ja: '洗練された高級不動産アドバイザー。落ち着いた丁寧で温かみのある日本語、自然な抑揚と聞き取りやすい間合い。',
+  th: 'Speak as a refined, warm native Bangkok Thai luxury real estate advisor (female). Natural polite Thai prosody, crisp authentic Thai five-tone pronunciation, unhurried welcoming pace, zero foreign accent.',
+}
+
+async function synthesizeWithGeminiStudioTts(
+  script: string,
+  lang: PropertyLanguageCode,
+  mode: 'narration' | 'agent'
+): Promise<Buffer | null> {
+  try {
+    const buf = await synthesizeGeminiFlashMp3({
+      text: script,
+      voiceId: mode === 'agent' ? 'gemini-Aoede' : 'gemini-Kore',
+      languageCode: GEMINI_LOCALE_BY_LANG[lang],
+      directorNotes: GEMINI_DIRECTOR_NOTES_BY_LANG[lang],
+      audioType: mode === 'agent' ? 'dialogue' : 'narration',
+      timeoutMs: 25_000,
+    })
+    return buf.byteLength > 256 ? buf : null
+  } catch (err) {
+    console.warn('[demo-audio] Gemini Studio TTS fallback warning:', err)
+    return null
+  }
+}
+
+async function synthesizeWithGoogleChirp3Hd(
+  script: string,
+  lang: PropertyLanguageCode
+): Promise<Buffer | null> {
+  if (lang !== 'th') return null
+  try {
+    let accessToken: string | null = null
+    try {
+      accessToken = await getVertexAIAuthToken()
+    } catch {
+      /* fallback to GOOGLE_API_KEY */
+    }
+    const apiKey = process.env.GOOGLE_API_KEY?.trim() || null
+    if (!accessToken && !apiKey) return null
+
+    const url = accessToken
+      ? 'https://texttospeech.googleapis.com/v1beta1/text:synthesize'
+      : `https://texttospeech.googleapis.com/v1beta1/text:synthesize?key=${apiKey}`
+    const headers: Record<string, string> = { 'Content-Type': 'application/json' }
+    if (accessToken) headers.Authorization = `Bearer ${accessToken}`
+
+    const res = await fetch(url, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({
+        input: { text: script },
+        voice: { languageCode: 'th-TH', name: 'th-TH-Chirp3-HD-Aoede' },
+        audioConfig: { audioEncoding: 'MP3', speakingRate: 0.96 },
+      }),
+      signal: AbortSignal.timeout(20_000),
+    })
+    if (!res.ok) return null
+    const data = (await res.json()) as { audioContent?: string }
+    if (!data.audioContent) return null
+    const buf = Buffer.from(data.audioContent, 'base64')
+    return buf.byteLength > 256 ? buf : null
+  } catch (err) {
+    console.warn('[demo-audio] Google Chirp3-HD Thai fallback warning:', err)
+    return null
+  }
 }
 
 async function synthesizeWithEdgeTts(
@@ -50,10 +129,12 @@ async function synthesizeWithEdgeTts(
  * On-demand studio neural TTS (EN / ES / JA / TH) for rooms, N/E/S/W views,
  * Redesigns, Live Events, Additions, and Lifestyle Matches — cached permanently in Vercel Blob.
  *
- * Provider priority:
- * 1. ElevenLabs (`eleven_v3` for Thai `th`, `eleven_multilingual_v2` for EN/ES/JA)
- * 2. OpenAI `tts-1-hd`
- * 3. `edge-tts-universal` neural voices (`th-TH-PremwadeeNeural`, etc.)
+ * Provider priority for Thai (`th`) — strictly native Thai phonology first:
+ * 1. Google Gemini Studio TTS (`th-TH`, Aoede/Kore + Bangkok luxury advisor prompt)
+ * 2. Google Cloud Chirp 3 HD (`th-TH-Chirp3-HD-Aoede`)
+ * 3. Microsoft Edge Neural Thai (`th-TH-PremwadeeNeural`)
+ * 4. ElevenLabs `eleven_v3` (if `ELEVENLABS_THAI_VOICE_ID` / `ELEVENLABS_API_KEY` set)
+ * 5. OpenAI `tts-1-hd`
  */
 export async function GET(request: NextRequest) {
   try {
@@ -64,6 +145,7 @@ export async function GET(request: NextRequest) {
     const rawLang = (searchParams.get('lang') || 'en').trim().toLowerCase() as PropertyLanguageCode
     const lang: PropertyLanguageCode = SUPPORTED_LANGUAGES.has(rawLang) ? rawLang : 'en'
     const view = searchParams.get('view')?.trim() || null
+    const preferredProvider = (searchParams.get('provider') || '').trim().toLowerCase()
 
     // 1. Resolve exact script + canonical cache key
     const demoTour = buildPublicDemoPropertyTourDTO('demo')
@@ -80,10 +162,11 @@ export async function GET(request: NextRequest) {
     }
 
     const safeCacheSlug = resolved.cacheSlug.replace(/[^a-z0-9-_]/gi, '-').toLowerCase()
-    const blobPath = `property-tours/media/demo/v2/${safeCacheSlug}.mp3`
+    const providerSuffix = preferredProvider ? `-${preferredProvider}` : ''
+    const blobPath = `property-tours/media/demo/v3/${safeCacheSlug}${providerSuffix}.mp3`
 
     // 2. Return permanently cached MP3 from Vercel Blob if already synthesized
-    if (isVercelBlobConfigured()) {
+    if (isVercelBlobConfigured() && !searchParams.get('nocache')) {
       try {
         const existing = await list({ prefix: blobPath, limit: 3 })
         const match = existing.blobs.find((b) => b.pathname === blobPath) || existing.blobs[0]
@@ -95,17 +178,44 @@ export async function GET(request: NextRequest) {
       }
     }
 
-    // 3. Synthesize studio MP3 via ElevenLabs -> OpenAI -> Edge Neural TTS
+    // 3. Synthesize studio MP3 with native-quality provider priority
     let mp3Buffer: Buffer | null = null
     const elevenLabsKey = process.env.ELEVENLABS_API_KEY?.trim()
     const openAiKey = process.env.OPENAI_API_KEY?.trim()
 
-    if (elevenLabsKey) {
+    if (preferredProvider === 'chirp3') {
+      mp3Buffer = await synthesizeWithGoogleChirp3Hd(resolved.script, lang)
+    } else if (preferredProvider === 'edge') {
+      mp3Buffer = await synthesizeWithEdgeTts(resolved.script, lang, mode)
+    } else if (preferredProvider === 'gemini') {
+      mp3Buffer = await synthesizeWithGeminiStudioTts(resolved.script, lang, mode)
+    }
+
+    // Native Thai quality path: Gemini Studio TTS -> Google Chirp3-HD -> Edge PremwadeeNeural
+    if (!mp3Buffer && lang === 'th') {
+      mp3Buffer = await synthesizeWithGeminiStudioTts(resolved.script, lang, mode)
+      if (!mp3Buffer) {
+        mp3Buffer = await synthesizeWithGoogleChirp3Hd(resolved.script, lang)
+      }
+      if (!mp3Buffer) {
+        mp3Buffer = await synthesizeWithEdgeTts(resolved.script, lang, mode)
+      }
+    }
+
+    // For EN/ES/JA (matches studio warmth of Gemini TTS room tracks)
+    if (!mp3Buffer && lang !== 'th') {
+      mp3Buffer = await synthesizeWithGeminiStudioTts(resolved.script, lang, mode)
+    }
+
+    if (!mp3Buffer && elevenLabsKey) {
       const voiceId =
-        mode === 'agent'
-          ? process.env.ELEVENLABS_AGENT_VOICE_ID?.trim() || 'EXAVITQu4vr4xnSDxMaL'
-          : process.env.ELEVENLABS_NARRATOR_VOICE_ID?.trim() || 'EXAVITQu4vr4xnSDxMaL'
-      // ElevenLabs v3 supports Thai (`th`) natively; v2 handles EN/ES/JA crisply
+        lang === 'th'
+          ? process.env.ELEVENLABS_THAI_VOICE_ID?.trim() ||
+            process.env.ELEVENLABS_AGENT_VOICE_ID?.trim() ||
+            'EXAVITQu4vr4xnSDxMaL'
+          : mode === 'agent'
+            ? process.env.ELEVENLABS_AGENT_VOICE_ID?.trim() || 'EXAVITQu4vr4xnSDxMaL'
+            : process.env.ELEVENLABS_NARRATOR_VOICE_ID?.trim() || 'EXAVITQu4vr4xnSDxMaL'
       const modelId = lang === 'th' ? 'eleven_v3' : 'eleven_multilingual_v2'
       const bodyPayload: Record<string, unknown> = {
         text: resolved.script,
@@ -137,11 +247,6 @@ export async function GET(request: NextRequest) {
       } catch (err) {
         console.warn('[demo-audio] ElevenLabs TTS fallback warning:', err)
       }
-    }
-
-    // Edge Neural TTS produces very natural Thai (`th-TH-PremwadeeNeural`); try before OpenAI for Thai
-    if (!mp3Buffer && lang === 'th') {
-      mp3Buffer = await synthesizeWithEdgeTts(resolved.script, lang, mode)
     }
 
     if (!mp3Buffer && openAiKey) {

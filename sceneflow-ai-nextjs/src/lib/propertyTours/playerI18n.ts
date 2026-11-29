@@ -1,9 +1,11 @@
 import type {
   CompassDirection,
   PropertyAdditionId,
+  PropertyCurrencyCode,
   PropertyEventId,
   PropertyLanguageCode,
   PropertyLightingId,
+  PropertySpecs,
   PropertyStyleId,
 } from './types'
 
@@ -27,44 +29,143 @@ export const DISPLAY_UNIT_OPTIONS: readonly {
   { id: 'thb_sqm', label: 'THB · ตร.ม.', shortLabel: 'THB·ตร.ม.' },
 ] as const
 
-export function formatLocalizedListingPrice(
-  priceUsd?: number | null,
-  unit: DisplayLocaleUnit = 'usd_sqft'
-): string | null {
-  if (priceUsd == null || !Number.isFinite(priceUsd) || priceUsd <= 0) return null
-  if (unit === 'eur_sqm') {
-    const eur = Math.round(priceUsd * 0.92)
-    return `~€${new Intl.NumberFormat('de-DE').format(eur)}`
-  }
-  if (unit === 'jpy_sqm') {
-    const jpy = Math.round((priceUsd * 152) / 1_000_000) * 1_000_000
-    return `~¥${new Intl.NumberFormat('ja-JP').format(jpy)}`
-  }
-  if (unit === 'thb_sqm') {
-    const thb = Math.round((priceUsd * 34.5) / 100_000) * 100_000
-    return `~฿${new Intl.NumberFormat('th-TH').format(thb)}`
-  }
+const APPROX_USD_PER_UNIT: Record<PropertyCurrencyCode, number> = {
+  USD: 1,
+  THB: 1 / 34.5,
+  EUR: 1 / 0.92,
+  JPY: 1 / 152,
+  GBP: 1.27,
+  SGD: 0.74,
+  AED: 1 / 3.67,
+}
+
+const UNIT_TO_CURRENCY: Record<DisplayLocaleUnit, PropertyCurrencyCode> = {
+  usd_sqft: 'USD',
+  eur_sqm: 'EUR',
+  jpy_sqm: 'JPY',
+  thb_sqm: 'THB',
+}
+
+export function formatNativeCurrencyAmount(
+  amount: number,
+  currency: PropertyCurrencyCode
+): string {
+  const rounded = Math.round(amount)
+  if (currency === 'THB') return `฿${new Intl.NumberFormat('th-TH').format(rounded)}`
+  if (currency === 'JPY') return `¥${new Intl.NumberFormat('ja-JP').format(rounded)}`
+  if (currency === 'EUR') return `€${new Intl.NumberFormat('de-DE').format(rounded)}`
+  if (currency === 'GBP') return `£${new Intl.NumberFormat('en-GB').format(rounded)}`
+  if (currency === 'SGD') return `S$${new Intl.NumberFormat('en-SG').format(rounded)}`
+  if (currency === 'AED') return `AED ${new Intl.NumberFormat('en-US').format(rounded)}`
   return new Intl.NumberFormat('en-US', {
     style: 'currency',
     currency: 'USD',
     maximumFractionDigits: 0,
-  }).format(priceUsd)
+  }).format(rounded)
+}
+
+export function formatLocalizedListingPrice(
+  priceUsdOrSpecs?: number | PropertySpecs | null,
+  unit: DisplayLocaleUnit = 'usd_sqft'
+): string | null {
+  let baseUsd: number | null = null
+  let nativeCurrency: PropertyCurrencyCode | null = null
+  let nativeAmount: number | null = null
+
+  if (typeof priceUsdOrSpecs === 'number') {
+    baseUsd = priceUsdOrSpecs
+  } else if (priceUsdOrSpecs && typeof priceUsdOrSpecs === 'object') {
+    nativeCurrency = priceUsdOrSpecs.currency ?? null
+    nativeAmount =
+      priceUsdOrSpecs.priceAmount != null && Number.isFinite(priceUsdOrSpecs.priceAmount)
+        ? priceUsdOrSpecs.priceAmount
+        : null
+    if (nativeCurrency && nativeAmount && nativeAmount > 0) {
+      if (UNIT_TO_CURRENCY[unit] === nativeCurrency) {
+        return formatNativeCurrencyAmount(nativeAmount, nativeCurrency)
+      }
+      baseUsd = nativeAmount * (APPROX_USD_PER_UNIT[nativeCurrency] ?? 1)
+    } else if (priceUsdOrSpecs.priceUsd != null && Number.isFinite(priceUsdOrSpecs.priceUsd)) {
+      baseUsd = priceUsdOrSpecs.priceUsd
+    }
+  }
+
+  if (baseUsd == null || !Number.isFinite(baseUsd) || baseUsd <= 0) return null
+  if (unit === 'eur_sqm') {
+    const eur = Math.round(baseUsd * 0.92)
+    return `~€${new Intl.NumberFormat('de-DE').format(eur)}`
+  }
+  if (unit === 'jpy_sqm') {
+    const jpy = Math.round((baseUsd * 152) / 1_000_000) * 1_000_000
+    return `~¥${new Intl.NumberFormat('ja-JP').format(jpy)}`
+  }
+  if (unit === 'thb_sqm') {
+    const thb = Math.round((baseUsd * 34.5) / 100_000) * 100_000
+    return `~฿${new Intl.NumberFormat('th-TH').format(thb)}`
+  }
+  const usdFormatted = new Intl.NumberFormat('en-US', {
+    style: 'currency',
+    currency: 'USD',
+    maximumFractionDigits: 0,
+  }).format(baseUsd)
+  return nativeCurrency && nativeCurrency !== 'USD' ? `~${usdFormatted}` : usdFormatted
 }
 
 export function formatLocalizedArea(
-  sqft?: number | null,
+  sqftOrSpecs?: number | PropertySpecs | null,
   unit: DisplayLocaleUnit = 'usd_sqft'
 ): { value: string; label: string } | null {
-  if (sqft == null || !Number.isFinite(sqft) || sqft <= 0) return null
+  let sqft: number | null = null
+  let nativeSqm: number | null = null
+
+  if (typeof sqftOrSpecs === 'number') {
+    sqft = sqftOrSpecs
+  } else if (sqftOrSpecs && typeof sqftOrSpecs === 'object') {
+    if (sqftOrSpecs.areaSqm != null && Number.isFinite(sqftOrSpecs.areaSqm) && sqftOrSpecs.areaSqm > 0) {
+      nativeSqm = sqftOrSpecs.areaSqm
+    }
+    if (sqftOrSpecs.sqft != null && Number.isFinite(sqftOrSpecs.sqft) && sqftOrSpecs.sqft > 0) {
+      sqft = sqftOrSpecs.sqft
+    }
+  }
+
+  if (nativeSqm == null && sqft == null) return null
+
   if (unit === 'thb_sqm') {
-    const sqm = Math.round(sqft * 0.092903)
+    const sqm = nativeSqm != null ? Math.round(nativeSqm) : Math.round((sqft || 0) * 0.092903)
     return { value: new Intl.NumberFormat('en-US').format(sqm), label: 'ตร.ม.' }
   }
   if (unit === 'eur_sqm' || unit === 'jpy_sqm') {
-    const sqm = Math.round(sqft * 0.092903)
+    const sqm = nativeSqm != null ? Math.round(nativeSqm) : Math.round((sqft || 0) * 0.092903)
     return { value: new Intl.NumberFormat('en-US').format(sqm), label: 'm²' }
   }
-  return { value: new Intl.NumberFormat('en-US').format(Math.round(sqft)), label: 'Sq Ft' }
+  const outSqft = sqft != null ? Math.round(sqft) : Math.round((nativeSqm || 0) * 10.7639)
+  return { value: new Intl.NumberFormat('en-US').format(outSqft), label: 'Sq Ft' }
+}
+
+export function formatLocalizedCostRange(
+  minUsd: number | undefined,
+  maxUsd: number | undefined,
+  unit: DisplayLocaleUnit = 'usd_sqft',
+  fallback?: string
+): string | null {
+  if (!minUsd || !maxUsd) return fallback ?? null
+  if (unit === 'thb_sqm') {
+    const minM = ((minUsd * 34.5) / 1_000_000).toFixed(1)
+    const maxM = ((maxUsd * 34.5) / 1_000_000).toFixed(1)
+    return `ประมาณ ฿${minM}M–฿${maxM}M`
+  }
+  if (unit === 'eur_sqm') {
+    const minK = Math.round((minUsd * 0.92) / 1000)
+    const maxK = Math.round((maxUsd * 0.92) / 1000)
+    return `Est. €${minK}K–€${maxK}K`
+  }
+  if (unit === 'jpy_sqm') {
+    const minM = Math.round((minUsd * 152) / 1_000_000)
+    const maxM = Math.round((maxUsd * 152) / 1_000_000)
+    return `目安 ¥${minM}M–¥${maxM}M`
+  }
+  return fallback || `Est. $${Math.round(minUsd / 1000)}K–$${Math.round(maxUsd / 1000)}K`
 }
 
 export interface PlayerLocalizedStrings {
@@ -74,6 +175,7 @@ export interface PlayerLocalizedStrings {
     specs: string
     beds: string
     baths: string
+    refPrefix: string
     approxLocalized: string
     previewBadge: string
   }
@@ -179,14 +281,19 @@ export interface PlayerLocalizedStrings {
     footerText: string
     modalTitle: string
     modalSubtitle: string
+    bodyGrounded: string
+    bodyOriginal: string
     gotItBtn: string
   }
   lead: {
     contextHeader: string
     howCanWeHelp: string
     fullName: string
+    namePlaceholder: string
     email: string
+    emailPlaceholder: string
     phone: string
+    phonePlaceholder: string
     notes: string
     notesPlaceholder: string
     sendRequest: string
@@ -212,6 +319,7 @@ export const PLAYER_I18N: Record<PropertyLanguageCode, PlayerLocalizedStrings> =
       specs: 'Specs',
       beds: 'Beds',
       baths: 'Baths',
+      refPrefix: 'Ref #',
       approxLocalized: '(Approx. localized)',
       previewBadge: 'Preview',
     },
@@ -313,7 +421,7 @@ export const PLAYER_I18N: Record<PropertyLanguageCode, PlayerLocalizedStrings> =
       inspectingOriginal: 'Viewing verified, unaltered original listing photography.',
       openSplitCompare: 'Open Split Compare',
       additionDisclaimerTitle: 'Illustrative Concept Range:',
-      additionDisclaimerBody: 'Non-binding concept estimates only — subject to zoning, setbacks, HOA review, and licensed contractor bids.',
+      additionDisclaimerBody: 'Non-binding concept estimates only — subject to local building codes, zoning, juristic/strata/HOA rules, and licensed contractor bids.',
     },
     sceneModes: {
       original: { label: 'As-Is Original', shortLabel: 'Original', desc: 'Unaltered listing photos' },
@@ -399,26 +507,33 @@ export const PLAYER_I18N: Record<PropertyLanguageCode, PlayerLocalizedStrings> =
       footerPrefix: 'AI-Enhanced Visualization:',
       footerText: 'Grounded in actual property photos, dimensions & features. Tap for disclosure.',
       modalTitle: 'AI Visualization & Property Accuracy Disclosure',
-      modalSubtitle: 'Transparency & MLS Compliance Notice',
+      modalSubtitle: 'Global Transparency & Property Advertising Notice',
+      bodyGrounded:
+        'This interactive tour is AI-enhanced for buyer visualization and inspiration, grounded directly in actual agency/broker-captured property photography, licensed exterior & aerial captures, structural room dimensions, window placements, sightlines, and existing architectural features.',
+      bodyOriginal:
+        'Inspect unaltered photos anytime: tap Compare or choose As-Is Original inside Tour Menu to view raw, unedited property photography side-by-side.',
       gotItBtn: 'Got It — Return to Tour',
     },
     lead: {
       contextHeader: 'Context Shared with Your Advisor',
       howCanWeHelp: 'How can we help?',
       fullName: 'Full Name *',
+      namePlaceholder: 'Alex Morgan',
       email: 'Email Address *',
-      phone: 'Phone Number (Optional)',
+      emailPlaceholder: 'alex@example.com',
+      phone: 'Phone / WhatsApp / LINE (Optional)',
+      phonePlaceholder: '+1 / +66 / WhatsApp / @lineid',
       notes: 'Notes / Preferred Times',
-      notesPlaceholder: 'Interested in seeing the kitchen remodel concept in person this weekend...',
+      notesPlaceholder: 'Interested in seeing the property or renovation concept in person this weekend...',
       sendRequest: 'Send Request',
       sending: 'Sending Inquiry...',
       receivedTitle: 'Inquiry Received',
       returnBtn: 'Return to Property Tour',
-      openListingWebsite: 'Open Listing Website',
+      openListingWebsite: 'Open Property Website',
       requiredError: 'Please provide your name and email address.',
       inquiryOptions: {
         schedule_showing: {
-          label: 'Schedule Private Showing',
+          label: 'Schedule Private Viewing',
           desc: 'Book an in-person or live virtual walkthrough',
         },
         renovation_quote: {
@@ -426,12 +541,12 @@ export const PLAYER_I18N: Record<PropertyLanguageCode, PlayerLocalizedStrings> =
           desc: 'Get contractor pricing for the AI design concept shown',
         },
         financing_info: {
-          label: 'Financing & Reno Loan Info',
-          desc: 'Explore purchase + renovation loan options',
+          label: 'Financing & Purchase Options',
+          desc: 'Explore mortgage, foreign-buyer quota, or renovation financing',
         },
         general: {
           label: 'General Property Inquiry',
-          desc: 'Ask about disclosures, HOA, or neighborhood details',
+          desc: 'Ask about title deed, common fees, juristic/HOA rules, or neighborhood',
         },
       },
     },
@@ -444,6 +559,7 @@ export const PLAYER_I18N: Record<PropertyLanguageCode, PlayerLocalizedStrings> =
       specs: 'Detalles',
       beds: 'Hab.',
       baths: 'Baños',
+      refPrefix: 'Ref.',
       approxLocalized: '(Aprox. localizado)',
       previewBadge: 'Vista previa',
     },
@@ -631,15 +747,22 @@ export const PLAYER_I18N: Record<PropertyLanguageCode, PlayerLocalizedStrings> =
       footerPrefix: 'Visualización Mejorada con IA:',
       footerText: 'Basada en fotos, dimensiones y estructura reales. Toque para ver el aviso completo.',
       modalTitle: 'Aviso de Visualización IA y Precisión de la Propiedad',
-      modalSubtitle: 'Transparencia y Cumplimiento MLS',
+      modalSubtitle: 'Aviso Global de Transparencia Inmobiliaria',
+      bodyGrounded:
+        'Este recorrido interactivo está mejorado con IA para visualización e inspiración, basado directamente en fotografías reales de la propiedad, dimensiones estructurales, ubicación de ventanas y características arquitectónicas existentes.',
+      bodyOriginal:
+        'Inspeccione fotografías sin editar en cualquier momento: pulse Comparar o elija Original dentro del Menú del Tour para ver las fotos reales lado a lado.',
       gotItBtn: 'Entendido — Volver al Tour',
     },
     lead: {
       contextHeader: 'Contexto Compartido con su Asesor',
       howCanWeHelp: '¿Cómo podemos ayudarle?',
       fullName: 'Nombre Completo *',
+      namePlaceholder: 'Sofía Martínez',
       email: 'Correo Electrónico *',
-      phone: 'Teléfono (Opcional)',
+      emailPlaceholder: 'sofia@ejemplo.com',
+      phone: 'Teléfono / WhatsApp / LINE (Opcional)',
+      phonePlaceholder: '+34 / +52 / WhatsApp',
       notes: 'Notas / Horarios Preferidos',
       notesPlaceholder: 'Me gustaría programar una visita privada o recibir detalles de esta remodelación...',
       sendRequest: 'Enviar Solicitud',
@@ -658,12 +781,12 @@ export const PLAYER_I18N: Record<PropertyLanguageCode, PlayerLocalizedStrings> =
           desc: 'Cotización estimada para el concepto de diseño mostrado',
         },
         financing_info: {
-          label: 'Financiamiento y Crédito de Mejoras',
-          desc: 'Explore opciones de compra y remodelación',
+          label: 'Financiamiento y Opciones de Compra',
+          desc: 'Explore hipotecas, compra internacional o crédito de mejoras',
         },
         general: {
           label: 'Consulta General de la Propiedad',
-          desc: 'Pregunte por documentación, HOA o detalles del vecindario',
+          desc: 'Pregunte por escrituras, gastos comunes, normativas o vecindario',
         },
       },
     },
@@ -676,6 +799,7 @@ export const PLAYER_I18N: Record<PropertyLanguageCode, PlayerLocalizedStrings> =
       specs: '物件概要',
       beds: '寝室',
       baths: '浴室',
+      refPrefix: '物件番号 ',
       approxLocalized: '（概算換算）',
       previewBadge: 'プレビュー',
     },
@@ -863,15 +987,22 @@ export const PLAYER_I18N: Record<PropertyLanguageCode, PlayerLocalizedStrings> =
       footerPrefix: 'AIビジュアライゼーション：',
       footerText: '実写物件写真と実寸構造に基づいています。タップして詳細を確認。',
       modalTitle: 'AIビジュアライゼーションおよび物件精度に関するご案内',
-      modalSubtitle: '透明性および不動産広告コンプライアンス表示',
+      modalSubtitle: 'グローバル不動産広告・透明性に関するご案内',
+      bodyGrounded:
+        '本インタラクティブツアーは、実際の物件写真・実寸構造・窓配置・既存の建築仕様をベースにAIで視覚化したイメージ提案です。',
+      bodyOriginal:
+        '無加工の実写写真はいつでも確認できます。「比較」ボタン、またはツアーメニュー内の「実写オリジナル」から実写とAIイメージを見比べてください。',
       gotItBtn: '確認してツアーに戻る',
     },
     lead: {
       contextHeader: '担当者へ共有される閲覧状況',
       howCanWeHelp: 'ご希望の内容を選択してください',
       fullName: 'お名前 *',
+      namePlaceholder: '山田 太郎',
       email: 'メールアドレス *',
-      phone: 'お電話番号（任意）',
+      emailPlaceholder: 'taro@example.jp',
+      phone: '電話番号 / LINE / WhatsApp（任意）',
+      phonePlaceholder: '+81 / LINE ID / WhatsApp',
       notes: 'ご要望・ご希望日時',
       notesPlaceholder: '今週末のプライベート内覧やキッチン改装イメージの詳細について相談したいです...',
       sendRequest: 'お問い合わせを送信',
@@ -905,9 +1036,10 @@ export const PLAYER_I18N: Record<PropertyLanguageCode, PlayerLocalizedStrings> =
     compassFull: { N: 'ทิศเหนือ', E: 'ทิศตะวันออก', S: 'ทิศใต้', W: 'ทิศตะวันตก' },
     header: {
       inquireShort: 'สอบถาม',
-      specs: 'ข้อมูลบ้าน',
+      specs: 'ข้อมูลทรัพย์',
       beds: 'ห้องนอน',
       baths: 'ห้องน้ำ',
+      refPrefix: 'รหัสทรัพย์ ',
       approxLocalized: '(แปลงหน่วยโดยประมาณ)',
       previewBadge: 'ตัวอย่าง',
     },
@@ -1009,7 +1141,7 @@ export const PLAYER_I18N: Record<PropertyLanguageCode, PlayerLocalizedStrings> =
       inspectingOriginal: 'กำลังตรวจสอบภาพถ่ายจริงของอสังหาริมทรัพย์โดยไม่ผ่านการตกแต่ง',
       openSplitCompare: 'เปิดแถบเปรียบเทียบ',
       additionDisclaimerTitle: 'ช่วงงบประมาณเบื้องต้น:',
-      additionDisclaimerBody: 'เป็นเพียงแนวคิดและตัวเลขประมาณการเบื้องต้น ขึ้นอยู่กับกฎหมายผังเมือง ระยะร่น ใบอนุญาตก่อสร้าง และใบเสนอราคาจากผู้รับเหมาจริง',
+      additionDisclaimerBody: 'เป็นเพียงแนวคิดและตัวเลขประมาณการเบื้องต้น ขึ้นอยู่กับกฎหมายอาคาร ข้อบังคับนิติบุคคลอาคารชุด/หมู่บ้าน ใบอนุญาต และใบเสนอราคาจากผู้รับเหมาจริง',
     },
     sceneModes: {
       original: { label: 'ภาพจริง (As-Is)', shortLabel: 'ภาพจริง', desc: 'ภาพถ่ายต้นฉบับไม่แต่งเติม' },
@@ -1093,28 +1225,35 @@ export const PLAYER_I18N: Record<PropertyLanguageCode, PlayerLocalizedStrings> =
     },
     disclosure: {
       footerPrefix: 'ภาพจำลองเสริมด้วย AI:',
-      footerText: 'อ้างอิงจากภาพถ่ายจริง สัดส่วน และโครงสร้างจริงของบ้าน แตะเพื่ออ่านรายละเอียด',
+      footerText: 'อ้างอิงจากภาพถ่ายจริง สัดส่วน และโครงสร้างจริงของทรัพย์สิน แตะเพื่ออ่านรายละเอียด',
       modalTitle: 'คำชี้แจงเรื่องภาพจำลอง AI และความถูกต้องของทรัพย์สิน',
-      modalSubtitle: 'ประกาศความโปร่งใสสำหรับลูกค้าและนายหน้าอสังหาริมทรัพย์',
-      gotItBtn: 'เข้าใจแล้ว — กลับสู่ทัวร์ชมบ้าน',
+      modalSubtitle: 'ประกาศความโปร่งใสสำหรับลูกค้าและนายหน้าอสังหาริมทรัพย์ทั่วโลก',
+      bodyGrounded:
+        'ทัวร์ชมทรัพย์สินแบบอินเทอร์แอคทีฟนี้ใช้ AI ช่วยจำลองภาพเพื่อสร้างแรงบันดาลใจ โดยอ้างอิงโดยตรงจากภาพถ่ายจริง สัดส่วนโครงสร้างห้อง ตำแหน่งหน้าต่าง แนวสายตา และองค์ประกอบทางสถาปัตยกรรมจริงของทรัพย์สิน',
+      bodyOriginal:
+        'ตรวจสอบภาพถ่ายจริงได้ตลอดเวลา: แตะปุ่ม เปรียบเทียบ หรือเลือก ภาพจริง (As-Is) ภายในเมนูทัวร์ เพื่อเปรียบเทียบภาพถ่ายต้นฉบับที่ไม่ได้ตกแต่งเคียงข้างกับภาพจำลอง AI',
+      gotItBtn: 'เข้าใจแล้ว — กลับสู่ทัวร์ชมทรัพย์สิน',
     },
     lead: {
       contextHeader: 'ข้อมูลมุมมองที่ส่งให้ที่ปรึกษาของคุณ',
       howCanWeHelp: 'ต้องการให้เราช่วยดูแลเรื่องใด?',
       fullName: 'ชื่อ-นามสกุล *',
+      namePlaceholder: 'คุณสมชาย ใจดี',
       email: 'อีเมล *',
-      phone: 'เบอร์โทรศัพท์ (ไม่บังคับ)',
+      emailPlaceholder: 'somchai@example.com',
+      phone: 'เบอร์โทร / LINE ID / WhatsApp (ไม่บังคับ)',
+      phonePlaceholder: '08x-xxx-xxxx หรือ @lineid',
       notes: 'รายละเอียดเพิ่มเติม / วันเวลาที่สะดวก',
-      notesPlaceholder: 'สนใจนัดชมบ้านแบบส่วนตัว หรือสอบถามข้อมูลแนวคิดรีโนเวทครัวเพิ่มเติม...',
+      notesPlaceholder: 'สนใจนัดชมสถานที่จริง หรือสอบถามข้อมูลเพิ่มเติมเรื่องเอกสารสิทธิ์และค่าส่วนกลาง...',
       sendRequest: 'ส่งคำขอติดต่อ',
       sending: 'กำลังส่งข้อมูล...',
       receivedTitle: 'ได้รับข้อมูลของคุณเรียบร้อยแล้ว',
-      returnBtn: 'กลับสู่ทัวร์ชมบ้าน',
+      returnBtn: 'กลับสู่ทัวร์ชมทรัพย์สิน',
       openListingWebsite: 'เปิดเว็บไซต์ประกาศทรัพย์สิน',
       requiredError: 'กรุณากรอกชื่อและอีเมลของคุณ',
       inquiryOptions: {
         schedule_showing: {
-          label: 'นัดชมบ้านแบบส่วนตัว',
+          label: 'นัดชมทรัพย์สินแบบส่วนตัว',
           desc: 'จองเวลานัดชมสถานที่จริง หรือทัวร์ไลฟ์สดกับที่ปรึกษา',
         },
         renovation_quote: {
@@ -1122,12 +1261,12 @@ export const PLAYER_I18N: Record<PropertyLanguageCode, PlayerLocalizedStrings> =
           desc: 'สอบถามงบประมาณเบื้องต้นสำหรับแนวคิดดีไซน์ AI ที่กำลังชม',
         },
         financing_info: {
-          label: 'ข้อมูลสินเชื่อบ้านและรีโนเวท',
-          desc: 'ปรึกษาทางเลือกการขอสินเชื่อซื้อพร้อมตกแต่งต่อเติม',
+          label: 'ข้อมูลสินเชื่อและโควต้าต่างชาติ',
+          desc: 'ปรึกษาสินเชื่อบ้าน โควต้าต่างชาติ (Freehold) หรือสินเชื่อตกแต่งต่อเติม',
         },
         general: {
           label: 'สอบถามข้อมูลทรัพย์สินทั่วไป',
-          desc: 'สอบถามรายละเอียดเอกสารสิทธิ์ ค่าส่วนกลาง หรือทำเลใกล้เคียง',
+          desc: 'สอบถามเรื่องโฉนด เอกสารสิทธิ์ ค่าส่วนกลาง นิติบุคคล หรือทำเลใกล้เคียง',
         },
       },
     },

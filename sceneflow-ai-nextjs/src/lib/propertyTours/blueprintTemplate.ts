@@ -95,7 +95,7 @@ export function buildPropertyShowcaseBlueprintPrompt(
     'CORE CONCEPT & MULTI-FORMAT DELIVERABLES (PRODUCE ONCE, PUBLISH EVERYWHERE):',
     `Design a comprehensive ${targetMinutes}-minute library of architectural clips, N/E/S/W camera pan transitions, and lifestyle scenes that exports cleanly into ALL THREE deliverables from a single SceneFlow production:`,
     '1. SCENEFLOW IMMERSIVE TOUR (/tour/[slug] & iframe embed): Buyer-controlled interactive exploration by room, compass wall (N, E, S, W), lighting (Daylight, Golden Hour, Twilight), Redesign, Events, Additions, and EN/ES/JA/TH agent guide.',
-    '2. FULL MASTER WALKTHROUGH VIDEO (16:9 1080p/4K, 3–8 min): Complete edited cinematic property film for YouTube, MLS listing video links, brokerage pages, and open-house displays.',
+    '2. FULL MASTER WALKTHROUGH VIDEO (16:9 1080p/4K, 3–8 min): Complete edited cinematic property film for YouTube, property portals (DDproperty, FazWaz, Rightmove, Zillow/MLS, Suumo), brokerage pages, and open-house / screening-room displays.',
     '3. SOCIAL MEDIA PROMO VIDEOS & REELS PACK (9:16 vertical Shorts/Reels/TikTok + 1:1 / 16:9 cuts, 15s–60s): Ready-to-post hooks (Before/After Kitchen Remodel, Sunset Cocktail Party, +Guest Casita ADU, Advisor Intro) enabling both listing agents and home sellers to promote the property on social media and drive buyers straight into the Interactive Tour (with clear AI-enhanced disclosure overlays on modified cuts).',
     '',
     'HOST CHARACTER & CONSULTATIVE SALES VOICE DIRECTION:',

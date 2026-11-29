@@ -45,6 +45,7 @@ import {
 } from '@/lib/propertyTours/types'
 import {
   DISPLAY_UNIT_OPTIONS,
+  formatLocalizedCostRange,
   type DisplayLocaleUnit,
   type PlayerLocalizedStrings,
 } from '@/lib/propertyTours/playerI18n'
@@ -562,9 +563,14 @@ export function TourStructuredMenu({
                                 {strings.additions[preset.id]?.label || preset.label}
                               </span>
                             </div>
-                            {preset.estimatedCostRange && (
+                            {(preset.estimatedCostMinUsd || preset.estimatedCostRange) && (
                               <span className="mt-0.5 block pl-5 text-[10px] text-emerald-300/90">
-                                {preset.estimatedCostRange}
+                                {formatLocalizedCostRange(
+                                  preset.estimatedCostMinUsd,
+                                  preset.estimatedCostMaxUsd,
+                                  displayUnit,
+                                  preset.estimatedCostRange
+                                )}
                               </span>
                             )}
                           </div>

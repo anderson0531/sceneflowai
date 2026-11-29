@@ -74,9 +74,8 @@ export function ImmersiveTourSpotlightSection() {
               Produce once inside SceneFlow Blueprint &amp; Production and deliver a complete{' '}
               <strong className="text-white">3-in-1 luxury real estate media package</strong>: a{' '}
               <strong className="text-white">Full Master Walkthrough Video</strong> (`16:9`
-              YouTube/MLS), a <strong className="text-white">Social Media Promo Pack</strong>{' '}
-              (`9:16` Reels/Shorts/TikTok for both agents and sellers to post across social
-              channels), and the flagship{' '}
+              YouTube, property portals &amp; agency sites), a <strong className="text-white">Social Media Promo Pack</strong>{' '}
+              (`9:16` Reels/Shorts/TikTok for agents and sellers to share across social, LINE &amp; WhatsApp), and the flagship{' '}
               <strong className="text-white">60+ Minute Interactive SceneFlow Immersive Tour™</strong>{' '}
               — all delivered via a 100% white-label embeddable player.
             </p>

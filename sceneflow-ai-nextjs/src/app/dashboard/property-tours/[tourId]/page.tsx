@@ -59,6 +59,7 @@ import {
   createDefaultRoom,
   type CompassDirection,
   type PropertyBranding,
+  type PropertyCurrencyCode,
   type PropertyLifestyleId,
   type PropertyLightingId,
   type PropertyRoom,
@@ -1608,7 +1609,7 @@ export default function PropertyTourStudioBuilderPage() {
                     htmlFor="brand-disclosure"
                     className="mb-1 block text-xs font-medium text-gray-300"
                   >
-                    MLS Compliance Disclosure Pill Text
+                    AI Visualization Disclosure Pill Text
                   </label>
                   <input
                     id="brand-disclosure"
@@ -1625,7 +1626,7 @@ export default function PropertyTourStudioBuilderPage() {
                 {/* Agent & CTA */}
                 <div className="border-t border-gray-800 pt-4 space-y-3">
                   <h3 className="text-xs font-bold uppercase tracking-wider text-gray-400">
-                    Listing Agent & Lead CTA
+                    Property Advisor &amp; Global Contact Channels
                   </h3>
                   <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                     <div>
@@ -1633,7 +1634,7 @@ export default function PropertyTourStudioBuilderPage() {
                         htmlFor="brand-agent-name"
                         className="mb-1 block text-xs font-medium text-gray-300"
                       >
-                        Agent Name
+                        Advisor Name
                       </label>
                       <input
                         id="brand-agent-name"
@@ -1642,7 +1643,7 @@ export default function PropertyTourStudioBuilderPage() {
                         onChange={(e) =>
                           setFormBranding((b) => ({ ...b, agentName: e.target.value }))
                         }
-                        placeholder="Elena Vance"
+                        placeholder="Elena Vance / Khun Niran"
                         className="w-full rounded-xl border border-gray-800 bg-gray-950 px-3 py-2 text-sm text-white focus:border-cyan-500 focus:outline-none"
                       />
                     </div>
@@ -1651,7 +1652,7 @@ export default function PropertyTourStudioBuilderPage() {
                         htmlFor="brand-agent-title"
                         className="mb-1 block text-xs font-medium text-gray-300"
                       >
-                        Agent Title / DRE #
+                        Advisor Title / Credential (Optional)
                       </label>
                       <input
                         id="brand-agent-title"
@@ -1660,7 +1661,7 @@ export default function PropertyTourStudioBuilderPage() {
                         onChange={(e) =>
                           setFormBranding((b) => ({ ...b, agentTitle: e.target.value }))
                         }
-                        placeholder="Luxury Estates Director · DRE #02019442"
+                        placeholder="Senior Property Advisor · Luxury Condominiums"
                         className="w-full rounded-xl border border-gray-800 bg-gray-950 px-3 py-2 text-sm text-white focus:border-cyan-500 focus:outline-none"
                       />
                     </div>
@@ -1669,7 +1670,7 @@ export default function PropertyTourStudioBuilderPage() {
                         htmlFor="brand-agent-phone"
                         className="mb-1 block text-xs font-medium text-gray-300"
                       >
-                        Agent Phone
+                        Phone
                       </label>
                       <input
                         id="brand-agent-phone"
@@ -1678,7 +1679,7 @@ export default function PropertyTourStudioBuilderPage() {
                         onChange={(e) =>
                           setFormBranding((b) => ({ ...b, agentPhone: e.target.value }))
                         }
-                        placeholder="(310) 555-0148"
+                        placeholder="+66 8x-xxx-xxxx / +1 (310) 555-0148"
                         className="w-full rounded-xl border border-gray-800 bg-gray-950 px-3 py-2 text-sm text-white focus:border-cyan-500 focus:outline-none"
                       />
                     </div>
@@ -1687,7 +1688,7 @@ export default function PropertyTourStudioBuilderPage() {
                         htmlFor="brand-agent-email"
                         className="mb-1 block text-xs font-medium text-gray-300"
                       >
-                        Agent Email
+                        Email
                       </label>
                       <input
                         id="brand-agent-email"
@@ -1696,7 +1697,43 @@ export default function PropertyTourStudioBuilderPage() {
                         onChange={(e) =>
                           setFormBranding((b) => ({ ...b, agentEmail: e.target.value }))
                         }
-                        placeholder="elena@pacificluxury.com"
+                        placeholder="advisor@agency.com"
+                        className="w-full rounded-xl border border-gray-800 bg-gray-950 px-3 py-2 text-sm text-white focus:border-cyan-500 focus:outline-none"
+                      />
+                    </div>
+                    <div>
+                      <label
+                        htmlFor="brand-agent-line"
+                        className="mb-1 block text-xs font-medium text-gray-300"
+                      >
+                        LINE ID / Official Account (Optional)
+                      </label>
+                      <input
+                        id="brand-agent-line"
+                        type="text"
+                        value={formBranding.agentLineId || ''}
+                        onChange={(e) =>
+                          setFormBranding((b) => ({ ...b, agentLineId: e.target.value || null }))
+                        }
+                        placeholder="@bangkokluxury or https://line.me/..."
+                        className="w-full rounded-xl border border-gray-800 bg-gray-950 px-3 py-2 text-sm text-white focus:border-cyan-500 focus:outline-none"
+                      />
+                    </div>
+                    <div>
+                      <label
+                        htmlFor="brand-agent-whatsapp"
+                        className="mb-1 block text-xs font-medium text-gray-300"
+                      >
+                        WhatsApp (Optional)
+                      </label>
+                      <input
+                        id="brand-agent-whatsapp"
+                        type="text"
+                        value={formBranding.agentWhatsapp || ''}
+                        onChange={(e) =>
+                          setFormBranding((b) => ({ ...b, agentWhatsapp: e.target.value || null }))
+                        }
+                        placeholder="+66812345678"
                         className="w-full rounded-xl border border-gray-800 bg-gray-950 px-3 py-2 text-sm text-white focus:border-cyan-500 focus:outline-none"
                       />
                     </div>
@@ -1786,22 +1823,73 @@ export default function PropertyTourStudioBuilderPage() {
                   <div className="grid grid-cols-2 gap-3">
                     <div>
                       <label
+                        htmlFor="spec-currency"
+                        className="mb-1 block text-xs font-medium text-gray-300"
+                      >
+                        Currency
+                      </label>
+                      <select
+                        id="spec-currency"
+                        value={formSpecs.currency || 'USD'}
+                        onChange={(e) =>
+                          setFormSpecs((s) => ({
+                            ...s,
+                            currency: e.target.value as PropertyCurrencyCode,
+                          }))
+                        }
+                        className="w-full rounded-xl border border-gray-800 bg-gray-950 px-3 py-2 text-sm text-white focus:border-cyan-500 focus:outline-none"
+                      >
+                        <option value="USD">USD ($)</option>
+                        <option value="THB">THB (฿)</option>
+                        <option value="EUR">EUR (€)</option>
+                        <option value="JPY">JPY (¥)</option>
+                        <option value="GBP">GBP (£)</option>
+                        <option value="SGD">SGD (S$)</option>
+                        <option value="AED">AED</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label
                         htmlFor="spec-price"
                         className="mb-1 block text-xs font-medium text-gray-300"
                       >
-                        Price (USD)
+                        Listing Price ({formSpecs.currency || 'USD'})
                       </label>
                       <input
                         id="spec-price"
                         type="number"
                         min={0}
-                        value={formSpecs.priceUsd ?? ''}
+                        value={formSpecs.priceAmount ?? formSpecs.priceUsd ?? ''}
+                        onChange={(e) => {
+                          const val = e.target.value ? Number(e.target.value) : null
+                          setFormSpecs((s) => ({
+                            ...s,
+                            priceAmount: val,
+                            priceUsd: (s.currency || 'USD') === 'USD' ? val : s.priceUsd,
+                          }))
+                        }}
+                        className="w-full rounded-xl border border-gray-800 bg-gray-950 px-3 py-2 text-sm text-white focus:border-cyan-500 focus:outline-none"
+                      />
+                    </div>
+                    <div>
+                      <label
+                        htmlFor="spec-sqm"
+                        className="mb-1 block text-xs font-medium text-gray-300"
+                      >
+                        Floor Area (m² / ตร.ม.)
+                      </label>
+                      <input
+                        id="spec-sqm"
+                        type="number"
+                        min={0}
+                        value={formSpecs.areaSqm ?? ''}
                         onChange={(e) =>
                           setFormSpecs((s) => ({
                             ...s,
-                            priceUsd: e.target.value ? Number(e.target.value) : null,
+                            areaSqm: e.target.value ? Number(e.target.value) : null,
                           }))
                         }
+                        placeholder="120"
                         className="w-full rounded-xl border border-gray-800 bg-gray-950 px-3 py-2 text-sm text-white focus:border-cyan-500 focus:outline-none"
                       />
                     </div>
@@ -1810,7 +1898,7 @@ export default function PropertyTourStudioBuilderPage() {
                         htmlFor="spec-sqft"
                         className="mb-1 block text-xs font-medium text-gray-300"
                       >
-                        SqFt
+                        Sq Ft (Optional)
                       </label>
                       <input
                         id="spec-sqft"
@@ -1871,19 +1959,59 @@ export default function PropertyTourStudioBuilderPage() {
                     </div>
                     <div>
                       <label
-                        htmlFor="spec-mls"
+                        htmlFor="spec-ref"
                         className="mb-1 block text-xs font-medium text-gray-300"
                       >
-                        MLS Number
+                        Listing Ref / Portal ID (Optional)
                       </label>
                       <input
-                        id="spec-mls"
+                        id="spec-ref"
                         type="text"
-                        value={formSpecs.mlsNumber || ''}
+                        value={formSpecs.listingRef || formSpecs.mlsNumber || ''}
                         onChange={(e) =>
-                          setFormSpecs((s) => ({ ...s, mlsNumber: e.target.value || null }))
+                          setFormSpecs((s) => ({
+                            ...s,
+                            listingRef: e.target.value || null,
+                            mlsNumber: e.target.value || null,
+                          }))
                         }
-                        placeholder="24-419820"
+                        placeholder="REF-2026-084"
+                        className="w-full rounded-xl border border-gray-800 bg-gray-950 px-3 py-2 text-sm text-white focus:border-cyan-500 focus:outline-none"
+                      />
+                    </div>
+                    <div>
+                      <label
+                        htmlFor="spec-tenure"
+                        className="mb-1 block text-xs font-medium text-gray-300"
+                      >
+                        Tenure / Ownership (Optional)
+                      </label>
+                      <input
+                        id="spec-tenure"
+                        type="text"
+                        value={formSpecs.tenure || ''}
+                        onChange={(e) =>
+                          setFormSpecs((s) => ({ ...s, tenure: e.target.value || null }))
+                        }
+                        placeholder="Freehold / Foreign Quota / โฉนด"
+                        className="w-full rounded-xl border border-gray-800 bg-gray-950 px-3 py-2 text-sm text-white focus:border-cyan-500 focus:outline-none"
+                      />
+                    </div>
+                    <div>
+                      <label
+                        htmlFor="spec-floor"
+                        className="mb-1 block text-xs font-medium text-gray-300"
+                      >
+                        Floor Level (Optional)
+                      </label>
+                      <input
+                        id="spec-floor"
+                        type="text"
+                        value={formSpecs.floorLevel || ''}
+                        onChange={(e) =>
+                          setFormSpecs((s) => ({ ...s, floorLevel: e.target.value || null }))
+                        }
+                        placeholder="Floor 28 / ชั้น 28"
                         className="w-full rounded-xl border border-gray-800 bg-gray-950 px-3 py-2 text-sm text-white focus:border-cyan-500 focus:outline-none"
                       />
                     </div>
@@ -2093,7 +2221,7 @@ export default function PropertyTourStudioBuilderPage() {
                   <Users className="mx-auto h-9 w-9 text-gray-600 mb-3" />
                   <p className="text-sm font-medium text-gray-300">No buyer leads yet</p>
                   <p className="mt-1 text-xs text-gray-500 max-w-md mx-auto">
-                    Publish and embed this tour on your brokerage website or MLS landing page.
+                    Publish and share this tour on your brokerage website, property portal, LINE/WhatsApp, or social bio.
                     Inquiries submitted via the white-label CTA drawer will appear here instantly.
                   </p>
                 </div>

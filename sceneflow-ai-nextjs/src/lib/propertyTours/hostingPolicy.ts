@@ -25,7 +25,7 @@ import {
   type PropertyStyleId,
   type PropertyTourDTO,
 } from './types'
-import { getDemoMediaUrl } from './demoMediaUrls'
+import { getDemoMediaUrl, getOptionalDemoMediaUrl } from './demoMediaUrls'
 import {
   buildDemoAudioApiUrl,
   DEMO_PERSPECTIVE_NARRATION,
@@ -234,12 +234,14 @@ export function buildSampleDemoRooms(): PropertyRoom[] {
   const clipTerracePool = getDemoMediaUrl('clip-terrace-addition-infinity_pool.mp4')
   const clipTerraceAdu = getDemoMediaUrl('clip-terrace-addition-adu_casita.mp4')
 
-  const agentSyncAerialEn = getDemoMediaUrl('agent-sync-aerial-en.mp4')
-  const agentSyncGreatRoomEn = getDemoMediaUrl('agent-sync-great-room-en.mp4')
-  const agentSyncGreatRoomEs = getDemoMediaUrl('agent-sync-great-room-es.mp4')
-  const agentSyncGreatRoomJa = getDemoMediaUrl('agent-sync-great-room-ja.mp4')
-  const agentSyncKitchenEn = getDemoMediaUrl('agent-sync-kitchen-en.mp4')
-  const agentSyncTerraceEn = getDemoMediaUrl('agent-sync-terrace-en.mp4')
+  // Live Vercel Blob CDN In-Scene Agent Sync Videos (5 rooms × 4 languages = 20 slots; resolves automatically as each MP4 is registered in DEMO_MEDIA_URLS)
+  const agentSyncVideo = (roomKey: DemoRoomKey, lang: PropertyLanguageCode): string | null =>
+    getOptionalDemoMediaUrl(`agent-sync-${roomKey}-${lang}.mp4`)
+
+  const thaiRoomAudio = (roomKey: DemoRoomKey, mode: 'narration' | 'agent'): string =>
+    getOptionalDemoMediaUrl(`${mode === 'agent' ? 'agent' : 'narration'}-${roomKey}-th.mp3`) ||
+    getOptionalDemoMediaUrl(`narration-${roomKey}-th.mp3`) ||
+    buildDemoAudioApiUrl({ roomKey, lang: 'th', mode })
 
   return [
     {
@@ -271,7 +273,7 @@ export function buildSampleDemoRooms(): PropertyRoom[] {
         },
         th: {
           script: DEMO_ROOM_THAI_NARRATION.aerial.narration,
-          audioUrl: buildDemoAudioApiUrl({ roomKey: 'aerial', lang: 'th', mode: 'narration' }),
+          audioUrl: thaiRoomAudio('aerial', 'narration'),
         },
       },
       agentSyncByLanguage: {
@@ -280,27 +282,27 @@ export function buildSampleDemoRooms(): PropertyRoom[] {
             'Welcome to your private, buyer-controlled walkthrough of 742 Oceanfront Terrace — over an hour of interactive spaces at your fingertips. Explore redesigns, additions, and live lifestyle visions at your own pace, every concept grounded in real photos and exact dimensions.',
           audioUrl: getDemoMediaUrl('narration-aerial-en.mp3'),
           posterImageUrl: agentPresenterPoster,
-          videoUrl: agentSyncAerialEn,
+          videoUrl: agentSyncVideo('aerial', 'en'),
         },
         es: {
           script:
             'Bienvenidos a 742 Oceanfront Terrace en Malibú: una residencia costera de 580 metros cuadrados frente al Pacífico. Explore cada espacio, rediseño y ampliación a su propio ritmo.',
           audioUrl: getDemoMediaUrl('narration-aerial-es.mp3'),
           posterImageUrl: agentPresenterPoster,
-          videoUrl: null,
+          videoUrl: agentSyncVideo('aerial', 'es'),
         },
         ja: {
           script:
             'マリブの742オーシャンフロント・テラスへようこそ。太平洋を望む希少な邸宅を、ご自身のペースで心ゆくまでご探索ください。',
           audioUrl: getDemoMediaUrl('narration-aerial-ja.mp3'),
           posterImageUrl: agentPresenterPoster,
-          videoUrl: null,
+          videoUrl: agentSyncVideo('aerial', 'ja'),
         },
         th: {
           script: DEMO_ROOM_THAI_NARRATION.aerial.agentSync,
-          audioUrl: buildDemoAudioApiUrl({ roomKey: 'aerial', lang: 'th', mode: 'agent' }),
+          audioUrl: thaiRoomAudio('aerial', 'agent'),
           posterImageUrl: agentPresenterPoster,
-          videoUrl: null,
+          videoUrl: agentSyncVideo('aerial', 'th'),
         },
       },
       perspectives: {
@@ -454,7 +456,7 @@ export function buildSampleDemoRooms(): PropertyRoom[] {
         },
         th: {
           script: DEMO_ROOM_THAI_NARRATION['great-room'].narration,
-          audioUrl: buildDemoAudioApiUrl({ roomKey: 'great-room', lang: 'th', mode: 'narration' }),
+          audioUrl: thaiRoomAudio('great-room', 'narration'),
         },
       },
       agentSyncByLanguage: {
@@ -463,27 +465,27 @@ export function buildSampleDemoRooms(): PropertyRoom[] {
             'Standing here in the Great Room, notice how fourteen-foot pocket sliders erase the boundary between interior and ocean. Use Compare to inspect the vacant original room, or preview a sunset cocktail party, family gathering, or wine wall.',
           audioUrl: getDemoMediaUrl('narration-great-room-en.mp3'),
           posterImageUrl: agentPresenterPoster,
-          videoUrl: agentSyncGreatRoomEn,
+          videoUrl: agentSyncVideo('great-room', 'en'),
         },
         es: {
           script:
             'Bienvenidos a 742 Oceanfront Terrace. Observen cómo estos ventanales de cuatro metros integran el océano Pacífico al salón principal. Usen los controles inferiores para explorar rediseños, eventos privados o una cava acristalada, basados en las dimensiones reales.',
           audioUrl: getDemoMediaUrl('narration-great-room-es.mp3'),
           posterImageUrl: agentPresenterPoster,
-          videoUrl: agentSyncGreatRoomEs,
+          videoUrl: agentSyncVideo('great-room', 'es'),
         },
         ja: {
           script:
             '742オーシャンフロント・テラスへようこそ。高さ4メートルのガラス扉の向こうに、太平洋が広がります。下のコントローラーから、リデザインやパーティー、ワインバー増築をご自身のペースでご体験ください。',
           audioUrl: getDemoMediaUrl('narration-great-room-ja.mp3'),
           posterImageUrl: agentPresenterPoster,
-          videoUrl: agentSyncGreatRoomJa,
+          videoUrl: agentSyncVideo('great-room', 'ja'),
         },
         th: {
           script: DEMO_ROOM_THAI_NARRATION['great-room'].agentSync,
-          audioUrl: buildDemoAudioApiUrl({ roomKey: 'great-room', lang: 'th', mode: 'agent' }),
+          audioUrl: thaiRoomAudio('great-room', 'agent'),
           posterImageUrl: agentPresenterPoster,
-          videoUrl: null,
+          videoUrl: agentSyncVideo('great-room', 'th'),
         },
       },
       perspectives: {
@@ -774,7 +776,7 @@ export function buildSampleDemoRooms(): PropertyRoom[] {
         },
         th: {
           script: DEMO_ROOM_THAI_NARRATION.kitchen.narration,
-          audioUrl: buildDemoAudioApiUrl({ roomKey: 'kitchen', lang: 'th', mode: 'narration' }),
+          audioUrl: thaiRoomAudio('kitchen', 'narration'),
         },
       },
       agentSyncByLanguage: {
@@ -783,27 +785,27 @@ export function buildSampleDemoRooms(): PropertyRoom[] {
             "Discerning buyers look past older cabinetry to see immediate equity right here in the kitchen. Drag the Compare slider to preview our illustrative Chef's Remodel concept—transformed completely with zero structural walls moved.",
           audioUrl: getDemoMediaUrl('narration-kitchen-en.mp3'),
           posterImageUrl: agentPresenterPoster,
-          videoUrl: agentSyncKitchenEn,
+          videoUrl: agentSyncVideo('kitchen', 'en'),
         },
         es: {
           script:
             'Entre a la cocina, donde los compradores visionarios obtienen el mayor retorno de valor. Deslice el comparador para transformar los gabinetes originales en una remodelación de chef con cuarcita Taj Mahal y roble blanco.',
           audioUrl: getDemoMediaUrl('narration-kitchen-es.mp3'),
           posterImageUrl: agentPresenterPoster,
-          videoUrl: null,
+          videoUrl: agentSyncVideo('kitchen', 'es'),
         },
         ja: {
           script:
             'キッチンでは比較スライダーを動かすことで、構造壁や窓の配置をそのまま保ちながら、シェフ仕様リモデルへと刷新した姿をご確認いただけます。',
           audioUrl: getDemoMediaUrl('narration-kitchen-ja.mp3'),
           posterImageUrl: agentPresenterPoster,
-          videoUrl: null,
+          videoUrl: agentSyncVideo('kitchen', 'ja'),
         },
         th: {
           script: DEMO_ROOM_THAI_NARRATION.kitchen.agentSync,
-          audioUrl: buildDemoAudioApiUrl({ roomKey: 'kitchen', lang: 'th', mode: 'agent' }),
+          audioUrl: thaiRoomAudio('kitchen', 'agent'),
           posterImageUrl: agentPresenterPoster,
-          videoUrl: null,
+          videoUrl: agentSyncVideo('kitchen', 'th'),
         },
       },
       perspectives: {
@@ -984,11 +986,7 @@ export function buildSampleDemoRooms(): PropertyRoom[] {
         },
         th: {
           script: DEMO_ROOM_THAI_NARRATION['primary-suite'].narration,
-          audioUrl: buildDemoAudioApiUrl({
-            roomKey: 'primary-suite',
-            lang: 'th',
-            mode: 'narration',
-          }),
+          audioUrl: thaiRoomAudio('primary-suite', 'narration'),
         },
       },
       agentSyncByLanguage: {
@@ -997,27 +995,27 @@ export function buildSampleDemoRooms(): PropertyRoom[] {
             'Wake up above the Pacific in the Primary Ocean Suite — retractable oceanfront glass walls, private cantilevered balcony, and serene acoustic separation from the entertaining wing.',
           audioUrl: getDemoMediaUrl('narration-primary-suite-en.mp3'),
           posterImageUrl: agentPresenterPoster,
-          videoUrl: null,
+          videoUrl: agentSyncVideo('primary-suite', 'en'),
         },
         es: {
           script:
             'Despierte sobre el Pacífico en la Suite Principal con privacidad acústica total respecto al área social, brisa marina matutina y vistas despejadas al acantilado.',
           audioUrl: getDemoMediaUrl('narration-primary-suite-es.mp3'),
           posterImageUrl: agentPresenterPoster,
-          videoUrl: null,
+          videoUrl: agentSyncVideo('primary-suite', 'es'),
         },
         ja: {
           script:
             '太平洋の朝日で目覚めるプライマリー・オーシャンスイートはリビング棟から静かに独立しており、毎朝穏やかな海風と絶景に包まれて目覚めることができます。',
           audioUrl: getDemoMediaUrl('narration-primary-suite-ja.mp3'),
           posterImageUrl: agentPresenterPoster,
-          videoUrl: null,
+          videoUrl: agentSyncVideo('primary-suite', 'ja'),
         },
         th: {
           script: DEMO_ROOM_THAI_NARRATION['primary-suite'].agentSync,
-          audioUrl: buildDemoAudioApiUrl({ roomKey: 'primary-suite', lang: 'th', mode: 'agent' }),
+          audioUrl: thaiRoomAudio('primary-suite', 'agent'),
           posterImageUrl: agentPresenterPoster,
-          videoUrl: null,
+          videoUrl: agentSyncVideo('primary-suite', 'th'),
         },
       },
       perspectives: {
@@ -1155,7 +1153,7 @@ export function buildSampleDemoRooms(): PropertyRoom[] {
         },
         th: {
           script: DEMO_ROOM_THAI_NARRATION.terrace.narration,
-          audioUrl: buildDemoAudioApiUrl({ roomKey: 'terrace', lang: 'th', mode: 'narration' }),
+          audioUrl: thaiRoomAudio('terrace', 'narration'),
         },
       },
       agentSyncByLanguage: {
@@ -1164,27 +1162,27 @@ export function buildSampleDemoRooms(): PropertyRoom[] {
             'Over two-thirds of an acre of level oceanfront land gives this estate extraordinary long-term expansion upside. Toggle Additions below to preview an illustrative detached glass Guest Casita—ideal for family, a private studio, or coastal guests.',
           audioUrl: getDemoMediaUrl('narration-terrace-en.mp3'),
           posterImageUrl: agentPresenterPoster,
-          videoUrl: agentSyncTerraceEn,
+          videoUrl: agentSyncVideo('terrace', 'en'),
         },
         es: {
           script:
             'Salga a la terraza de la piscina infinita. Active Casita de Invitados en Adiciones para visualizar un pabellón acristalado independiente frente al Pacífico.',
           audioUrl: getDemoMediaUrl('narration-terrace-es.mp3'),
           posterImageUrl: agentPresenterPoster,
-          videoUrl: null,
+          videoUrl: agentSyncVideo('terrace', 'es'),
         },
         ja: {
           script:
             'インフィニティプール・テラスでは、増築タブから独立型ガラス張りゲストカシータ（ADU）の将来プランをご確認いただけます。',
           audioUrl: getDemoMediaUrl('narration-terrace-ja.mp3'),
           posterImageUrl: agentPresenterPoster,
-          videoUrl: null,
+          videoUrl: agentSyncVideo('terrace', 'ja'),
         },
         th: {
           script: DEMO_ROOM_THAI_NARRATION.terrace.agentSync,
-          audioUrl: buildDemoAudioApiUrl({ roomKey: 'terrace', lang: 'th', mode: 'agent' }),
+          audioUrl: thaiRoomAudio('terrace', 'agent'),
           posterImageUrl: agentPresenterPoster,
-          videoUrl: null,
+          videoUrl: agentSyncVideo('terrace', 'th'),
         },
       },
       perspectives: {
@@ -1368,13 +1366,18 @@ export function buildPublicDemoPropertyTourDTO(slug: string = 'demo'): PropertyT
     title: '742 Oceanfront Terrace — Modern Coastal Estate',
     propertyAddress: '742 Oceanfront Terrace, Malibu, CA 90265',
     propertySpecs: {
+      currency: 'USD',
+      priceAmount: 8450000,
       priceUsd: 8450000,
       beds: 5,
       baths: 6.5,
       sqft: 6240,
-      lotSize: '0.68 Acres',
+      areaSqm: 580,
+      lotSize: '2,750 m² (0.68 Acres)',
       yearBuilt: 2024,
+      listingRef: 'PC-26-841920',
       mlsNumber: '26-841920',
+      tenure: 'Freehold',
       propertyType: 'Oceanfront Architectural Estate',
     },
     status: 'published',
@@ -1387,11 +1390,13 @@ export function buildPublicDemoPropertyTourDTO(slug: string = 'demo'): PropertyT
       logoUrl: null,
       primaryColor: '#06b6d4',
       agentName: 'Elena Vance',
-      agentTitle: 'Senior Architectural Advisor · DRE #02148930',
+      agentTitle: 'Senior Property Advisor · International Estates',
       agentEmail: 'elena@pacificcrestestates.example',
-      agentPhone: '(310) 555-0194',
+      agentPhone: '+1 (310) 555-0194',
+      agentLineId: '@pacificcrest',
+      agentWhatsapp: '+13105550194',
       agentPhotoUrl: null,
-      ctaLabel: 'Schedule Private Showing',
+      ctaLabel: 'Schedule Private Viewing',
       ctaUrl: null,
       hideSceneFlowBranding: false,
       disclosureText:

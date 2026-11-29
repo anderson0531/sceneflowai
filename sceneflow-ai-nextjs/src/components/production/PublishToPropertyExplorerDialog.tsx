@@ -25,7 +25,7 @@ import {
 } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/Button'
 import { compileSceneFlowProjectToPropertyTour } from '@/lib/propertyTours/compileProjectToTour'
-import type { PropertyTourDTO } from '@/lib/propertyTours/types'
+import type { PropertyCurrencyCode, PropertyTourDTO } from '@/lib/propertyTours/types'
 
 export interface PublishToPropertyExplorerDialogProps {
   open: boolean
@@ -35,8 +35,8 @@ export interface PublishToPropertyExplorerDialogProps {
   userId?: string
   script?: unknown
   metadata?: unknown
-  sceneProductionState?: Record<string, any> | null
-  streams?: any[] | null
+  sceneProductionState?: Record<string, unknown> | null
+  streams?: unknown[] | null
 }
 
 const ACCENT_SWATCHES = ['#06b6d4', '#d97706', '#10b981', '#3b82f6', '#e11d48', '#94a3b8']
@@ -56,13 +56,19 @@ export function PublishToPropertyExplorerDialog({
   const [agentName, setAgentName] = useState('Elena Vance')
   const [agentEmail, setAgentEmail] = useState('')
   const [agentPhone, setAgentPhone] = useState('')
+  const [agentLineId, setAgentLineId] = useState('')
+  const [agentWhatsapp, setAgentWhatsapp] = useState('')
   const [primaryColor, setPrimaryColor] = useState('#06b6d4')
   const [hideSceneFlowBranding, setHideSceneFlowBranding] = useState(false)
   const [propertyAddress, setPropertyAddress] = useState('')
-  const [priceUsd, setPriceUsd] = useState('')
+  const [currency, setCurrency] = useState<PropertyCurrencyCode>('USD')
+  const [priceAmount, setPriceAmount] = useState('')
   const [beds, setBeds] = useState('')
   const [baths, setBaths] = useState('')
-  const [sqft, setSqft] = useState('')
+  const [areaSqm, setAreaSqm] = useState('')
+  const [floorLevel, setFloorLevel] = useState('')
+  const [tenure, setTenure] = useState('')
+  const [listingRef, setListingRef] = useState('')
 
   const [publishing, setPublishing] = useState(false)
   const [published, setPublished] = useState<{
@@ -82,7 +88,7 @@ export function PublishToPropertyExplorerDialog({
       userId,
       title: projectTitle,
       script,
-      metadata: (metadata && typeof metadata === 'object' ? metadata : {}) as Record<string, any>,
+      metadata: (metadata && typeof metadata === 'object' ? metadata : {}) as Record<string, unknown>,
       sceneProductionState: sceneProductionState || {},
       streams: streams || [],
     })
@@ -103,10 +109,10 @@ export function PublishToPropertyExplorerDialog({
     if (publishing) return
     setPublishing(true)
     try {
-      const parsedPrice = Number(priceUsd.replace(/[^0-9.]/g, '')) || undefined
+      const parsedPrice = Number(priceAmount.replace(/[^0-9.]/g, '')) || undefined
       const parsedBeds = Number(beds) || undefined
       const parsedBaths = Number(baths) || undefined
-      const parsedSqft = Number(sqft.replace(/[^0-9.]/g, '')) || undefined
+      const parsedSqm = Number(areaSqm.replace(/[^0-9.]/g, '')) || undefined
 
       const res = await fetch('/api/property-tours/publish-from-project', {
         method: 'POST',
@@ -121,16 +127,24 @@ export function PublishToPropertyExplorerDialog({
           streams,
           propertyAddress: propertyAddress.trim() || null,
           propertySpecs: {
-            ...(parsedPrice ? { priceUsd: parsedPrice } : {}),
+            currency,
+            ...(parsedPrice
+              ? { priceAmount: parsedPrice, ...(currency === 'USD' ? { priceUsd: parsedPrice } : {}) }
+              : {}),
             ...(parsedBeds ? { beds: parsedBeds } : {}),
             ...(parsedBaths ? { baths: parsedBaths } : {}),
-            ...(parsedSqft ? { sqft: parsedSqft } : {}),
+            ...(parsedSqm ? { areaSqm: parsedSqm, sqft: Math.round(parsedSqm * 10.7639) } : {}),
+            ...(floorLevel.trim() ? { floorLevel: floorLevel.trim() } : {}),
+            ...(tenure.trim() ? { tenure: tenure.trim() } : {}),
+            ...(listingRef.trim() ? { listingRef: listingRef.trim() } : {}),
           },
           branding: {
             agencyName: agencyName.trim() || 'Property Showcase',
             agentName: agentName.trim() || undefined,
             agentEmail: agentEmail.trim() || undefined,
             agentPhone: agentPhone.trim() || undefined,
+            agentLineId: agentLineId.trim() || undefined,
+            agentWhatsapp: agentWhatsapp.trim() || undefined,
             primaryColor,
             hideSceneFlowBranding,
           },
@@ -150,8 +164,8 @@ export function PublishToPropertyExplorerDialog({
         tour: data.tour,
       })
       toast.success('Published to Interactive Property Explorer!')
-    } catch (err: any) {
-      toast.error(err?.message || 'Publish failed')
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : 'Publish failed')
     } finally {
       setPublishing(false)
     }
@@ -167,7 +181,7 @@ export function PublishToPropertyExplorerDialog({
           </DialogTitle>
           <DialogDescription className="text-xs text-slate-400">
             Compiles your SceneFlow Blueprint &amp; Production scenes, N/E/S/W frames, video clips,
-            multilingual agent voiceovers (EN / ES / JA), and music into a standalone white-label{' '}
+            multilingual agent voiceovers (EN / ES / JA / TH), and music into a standalone white-label{' '}
             <code className="text-cyan-300">/tour/[slug]</code> &amp; embeddable player.
           </DialogDescription>
         </DialogHeader>
@@ -243,7 +257,7 @@ export function PublishToPropertyExplorerDialog({
 
               <div>
                 <label className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-                  Responsive MLS / Brokerage Embed Snippet
+                  Responsive Website / Property Portal Embed Snippet
                 </label>
                 <textarea
                   readOnly
@@ -326,7 +340,27 @@ export function PublishToPropertyExplorerDialog({
                     type="text"
                     value={agentPhone}
                     onChange={(e) => setAgentPhone(e.target.value)}
-                    placeholder="(310) 555-0194"
+                    placeholder="+66 81 555 0194 / +1 310 555 0194"
+                    className="w-full rounded-lg border border-white/10 bg-slate-950 px-3 py-1.5 text-xs text-white"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] text-slate-400 mb-1">LINE ID / Official Account</label>
+                  <input
+                    type="text"
+                    value={agentLineId}
+                    onChange={(e) => setAgentLineId(e.target.value)}
+                    placeholder="@agencyline"
+                    className="w-full rounded-lg border border-white/10 bg-slate-950 px-3 py-1.5 text-xs text-white"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] text-slate-400 mb-1">WhatsApp</label>
+                  <input
+                    type="text"
+                    value={agentWhatsapp}
+                    onChange={(e) => setAgentWhatsapp(e.target.value)}
+                    placeholder="+66 81 555 0194"
                     className="w-full rounded-lg border border-white/10 bg-slate-950 px-3 py-1.5 text-xs text-white"
                   />
                 </div>
@@ -364,27 +398,45 @@ export function PublishToPropertyExplorerDialog({
 
             {/* Optional Property Listing Specs */}
             <div className="rounded-xl border border-white/10 bg-slate-900/60 p-4 space-y-3">
-              <div className="text-xs font-bold text-white">Property Listing Specs (Optional)</div>
+              <div className="text-xs font-bold text-white">Property Listing Specs (Global · Optional)</div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="sm:col-span-2">
-                  <label className="block text-[11px] text-slate-400 mb-1">Property Address</label>
+                  <label className="block text-[11px] text-slate-400 mb-1">Property Location / Address</label>
                   <input
                     type="text"
                     value={propertyAddress}
                     onChange={(e) => setPropertyAddress(e.target.value)}
-                    placeholder="742 Oceanfront Terrace, Malibu, CA 90265"
+                    placeholder="e.g., Sukhumvit 55, Thonglor, Bangkok or 742 Oceanfront Terrace"
                     className="w-full rounded-lg border border-white/10 bg-slate-950 px-3 py-1.5 text-xs text-white"
                   />
                 </div>
-                <div>
-                  <label className="block text-[11px] text-slate-400 mb-1">List Price (USD)</label>
-                  <input
-                    type="text"
-                    value={priceUsd}
-                    onChange={(e) => setPriceUsd(e.target.value)}
-                    placeholder="8450000"
-                    className="w-full rounded-lg border border-white/10 bg-slate-950 px-3 py-1.5 text-xs text-white"
-                  />
+                <div className="grid grid-cols-3 gap-2">
+                  <div>
+                    <label className="block text-[11px] text-slate-400 mb-1">Currency</label>
+                    <select
+                      value={currency}
+                      onChange={(e) => setCurrency(e.target.value as PropertyCurrencyCode)}
+                      className="w-full rounded-lg border border-white/10 bg-slate-950 px-2 py-1.5 text-xs text-white"
+                    >
+                      <option value="USD">USD ($)</option>
+                      <option value="THB">THB (฿)</option>
+                      <option value="EUR">EUR (€)</option>
+                      <option value="JPY">JPY (¥)</option>
+                      <option value="GBP">GBP (£)</option>
+                      <option value="SGD">SGD (S$)</option>
+                      <option value="AED">AED</option>
+                    </select>
+                  </div>
+                  <div className="col-span-2">
+                    <label className="block text-[11px] text-slate-400 mb-1">List Price</label>
+                    <input
+                      type="text"
+                      value={priceAmount}
+                      onChange={(e) => setPriceAmount(e.target.value)}
+                      placeholder={currency === 'THB' ? '18500000' : '8450000'}
+                      className="w-full rounded-lg border border-white/10 bg-slate-950 px-3 py-1.5 text-xs text-white"
+                    />
+                  </div>
                 </div>
                 <div className="grid grid-cols-3 gap-2">
                   <div>
@@ -393,7 +445,7 @@ export function PublishToPropertyExplorerDialog({
                       type="text"
                       value={beds}
                       onChange={(e) => setBeds(e.target.value)}
-                      placeholder="5"
+                      placeholder="2"
                       className="w-full rounded-lg border border-white/10 bg-slate-950 px-2.5 py-1.5 text-xs text-white"
                     />
                   </div>
@@ -403,17 +455,49 @@ export function PublishToPropertyExplorerDialog({
                       type="text"
                       value={baths}
                       onChange={(e) => setBaths(e.target.value)}
-                      placeholder="6.5"
+                      placeholder="2"
                       className="w-full rounded-lg border border-white/10 bg-slate-950 px-2.5 py-1.5 text-xs text-white"
                     />
                   </div>
                   <div>
-                    <label className="block text-[11px] text-slate-400 mb-1">Sq Ft</label>
+                    <label className="block text-[11px] text-slate-400 mb-1">Area (m²)</label>
                     <input
                       type="text"
-                      value={sqft}
-                      onChange={(e) => setSqft(e.target.value)}
-                      placeholder="6240"
+                      value={areaSqm}
+                      onChange={(e) => setAreaSqm(e.target.value)}
+                      placeholder="120"
+                      className="w-full rounded-lg border border-white/10 bg-slate-950 px-2.5 py-1.5 text-xs text-white"
+                    />
+                  </div>
+                </div>
+                <div className="sm:col-span-2 grid grid-cols-1 sm:grid-cols-3 gap-2">
+                  <div>
+                    <label className="block text-[11px] text-slate-400 mb-1">Floor / Unit Level</label>
+                    <input
+                      type="text"
+                      value={floorLevel}
+                      onChange={(e) => setFloorLevel(e.target.value)}
+                      placeholder="Floor 28 / ชั้น 28"
+                      className="w-full rounded-lg border border-white/10 bg-slate-950 px-2.5 py-1.5 text-xs text-white"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] text-slate-400 mb-1">Tenure / Quota</label>
+                    <input
+                      type="text"
+                      value={tenure}
+                      onChange={(e) => setTenure(e.target.value)}
+                      placeholder="Freehold / Foreign Quota"
+                      className="w-full rounded-lg border border-white/10 bg-slate-950 px-2.5 py-1.5 text-xs text-white"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] text-slate-400 mb-1">Listing Ref #</label>
+                    <input
+                      type="text"
+                      value={listingRef}
+                      onChange={(e) => setListingRef(e.target.value)}
+                      placeholder="BKK-2026-088"
                       className="w-full rounded-lg border border-white/10 bg-slate-950 px-2.5 py-1.5 text-xs text-white"
                     />
                   </div>
