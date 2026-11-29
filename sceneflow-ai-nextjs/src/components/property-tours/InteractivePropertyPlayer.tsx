@@ -7,39 +7,35 @@ import {
   Bath,
   Building2,
   Calendar,
+  Check,
   CheckCircle2,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
   Compass,
   ExternalLink,
   Film,
   Globe,
-  Hammer,
   HeartHandshake,
   Home,
   Image as ImageIcon,
   Info,
+  Layers,
   Loader2,
   Mail,
   MapPin,
   Maximize2,
+  Menu,
   MessageSquare,
   Mic,
   Minimize2,
-  Moon,
-  Music,
-  PartyPopper,
   Pause,
   Phone,
   Play,
   Send,
-  Settings2,
   ShieldCheck,
   SlidersHorizontal,
   Sparkles,
-  Subtitles,
-  Sun,
-  Sunset,
   UserCheck,
   Volume2,
   VolumeX,
@@ -67,7 +63,24 @@ import {
   type PropertyStyleId,
   type PropertyTourDTO,
 } from '@/lib/propertyTours/types'
-import { getDemoMediaUrl } from '@/lib/propertyTours/demoMediaUrls'
+import {
+  DEFAULT_UNIT_BY_LANGUAGE,
+  formatLocalizedArea,
+  formatLocalizedListingPrice,
+  getPlayerStrings,
+  type DisplayLocaleUnit,
+} from '@/lib/propertyTours/playerI18n'
+import {
+  getLocalizedBuyerLifestyleMatches,
+  resolveViewNarration,
+  type BuyerLifestyleProfile,
+  type LocalizedBuyerLifestyleMatch,
+} from '@/lib/propertyTours/tourNarration'
+import {
+  TourStructuredMenu,
+  type SceneVisualMode,
+  type StructuredMenuSection,
+} from './TourStructuredMenu'
 
 export interface InteractivePropertyPlayerProps {
   tour: PropertyTourDTO
@@ -78,114 +91,6 @@ export interface InteractivePropertyPlayerProps {
 }
 
 type InquiryType = 'schedule_showing' | 'renovation_quote' | 'financing_info' | 'general'
-type BuyerLifestyleProfile = 'explorer' | 'entertainer' | 'family' | 'executive' | 'investor'
-type PrimaryExploreTab = 'original' | 'redesign' | 'events' | 'additions' | 'lifestyle'
-type DisplayLocaleUnit = 'usd_sqft' | 'eur_sqm' | 'jpy_sqm'
-
-const BUYER_LIFESTYLE_MATCHES: Array<{
-  id: BuyerLifestyleProfile
-  label: string
-  decisionCues: string[]
-  recommendation: string
-  ctaText: string
-  audioUrl?: string
-  targetRoomMatch: RegExp
-  targetEvent?: PropertyEventId
-  targetAddition?: PropertyAdditionId
-  targetStyle?: PropertyStyleId
-  targetLighting?: PropertyLightingId
-}> = [
-  {
-    id: 'explorer',
-    label: 'All Spaces',
-    decisionCues: ['4-wall N/E/S/W compass', '1-tap Original Compare', 'Guided 30s Intro'],
-    recommendation:
-      'Free buyer-controlled exploration — steer N/E/S/W angles, compare unedited photos, or launch a 30s guided intro.',
-    ctaText: 'Start 30s Intro',
-    targetRoomMatch: /great|living|aerial/i,
-  },
-  {
-    id: 'entertainer',
-    label: 'Entertainer',
-    decisionCues: ['Indoor-outdoor flow for 35+ guests', '+ Wine Bar concept ($40K–$60K)', 'Twilight firepit deck'],
-    recommendation:
-      'Recommended: Sunset Cocktail Party in the Great Room + Glass Wine Bar addition + Twilight Infinity Terrace.',
-    ctaText: 'Preview Party Flow',
-    audioUrl: getDemoMediaUrl('rec-entertainer-en.mp3'),
-    targetRoomMatch: /great|living/i,
-    targetEvent: 'cocktail_party',
-    targetLighting: 'twilight',
-  },
-  {
-    id: 'family',
-    label: 'Growing Family',
-    decisionCues: ['Open kitchen-to-pool sightlines', '5 Beds · 6.5 Baths privacy', 'Multi-gen Guest Casita option'],
-    recommendation:
-      'Recommended: Sunday Family Gathering in the Great Room, open remodeled Kitchen sightlines, and optional Guest Casita.',
-    ctaText: 'Preview Family Living',
-    audioUrl: getDemoMediaUrl('rec-family-en.mp3'),
-    targetRoomMatch: /great|living/i,
-    targetEvent: 'family_gathering',
-    targetLighting: 'golden_hour',
-  },
-  {
-    id: 'executive',
-    label: 'Remote Executive',
-    decisionCues: ['Acoustic Primary Suite separation', 'Golden morning natural light', 'Detached ADU private studio'],
-    recommendation:
-      'Recommended: Serene Primary Ocean Suite plus detached Glass Guest Casita ADU ideal as a quiet oceanfront studio.',
-    ctaText: 'Preview Executive Suite',
-    audioUrl: getDemoMediaUrl('rec-executive-en.mp3'),
-    targetRoomMatch: /primary|suite|office/i,
-    targetStyle: 'modern_coastal',
-    targetLighting: 'golden_hour',
-  },
-  {
-    id: 'investor',
-    label: 'Equity & Investor',
-    decisionCues: ['Kitchen remodel appraisal lift', 'Detached ADU dual-key appeal', 'Malibu coastal scarcity'],
-    recommendation:
-      'Recommended: Chef Kitchen Remodel (est. $85K–$110K concept) + Detached Guest Casita ADU for dual-key rental appeal.',
-    ctaText: 'Preview Equity Upside',
-    audioUrl: getDemoMediaUrl('rec-investor-en.mp3'),
-    targetRoomMatch: /kitchen/i,
-    targetStyle: 'chefs_remodel',
-    targetLighting: 'daylight',
-  },
-]
-
-function formatLocalizedListingPrice(priceUsd?: number | null, unit: DisplayLocaleUnit = 'usd_sqft'): string | null {
-  if (priceUsd == null || !Number.isFinite(priceUsd) || priceUsd <= 0) return null
-  if (unit === 'eur_sqm') {
-    const eur = Math.round(priceUsd * 0.92)
-    return `~€${new Intl.NumberFormat('de-DE').format(eur)}`
-  }
-  if (unit === 'jpy_sqm') {
-    const jpy = Math.round((priceUsd * 152) / 1_000_000) * 1_000_000
-    return `~¥${new Intl.NumberFormat('ja-JP').format(jpy)}`
-  }
-  return new Intl.NumberFormat('en-US', {
-    style: 'currency',
-    currency: 'USD',
-    maximumFractionDigits: 0,
-  }).format(priceUsd)
-}
-
-function formatLocalizedArea(sqft?: number | null, unit: DisplayLocaleUnit = 'usd_sqft'): { value: string; label: string } | null {
-  if (sqft == null || !Number.isFinite(sqft) || sqft <= 0) return null
-  if (unit === 'eur_sqm' || unit === 'jpy_sqm') {
-    const sqm = Math.round(sqft * 0.092903)
-    return { value: new Intl.NumberFormat('en-US').format(sqm), label: 'm²' }
-  }
-  return { value: new Intl.NumberFormat('en-US').format(Math.round(sqft)), label: 'Sq Ft' }
-}
-
-const COMPASS_FULL_LABELS: Record<CompassDirection, string> = {
-  N: 'North',
-  E: 'East',
-  S: 'South',
-  W: 'West',
-}
 
 const COMPASS_ROTATION_DEG: Record<CompassDirection, number> = {
   N: 0,
@@ -194,53 +99,11 @@ const COMPASS_ROTATION_DEG: Record<CompassDirection, number> = {
   W: 270,
 }
 
-const INQUIRY_TYPE_OPTIONS: Array<{ id: InquiryType; label: string; description: string }> = [
-  {
-    id: 'schedule_showing',
-    label: 'Schedule Private Showing',
-    description: 'Book an in-person or live virtual walkthrough',
-  },
-  {
-    id: 'renovation_quote',
-    label: 'Request Renovation Quote',
-    description: 'Get contractor pricing for the AI design concept shown',
-  },
-  {
-    id: 'financing_info',
-    label: 'Financing & Reno Loan Info',
-    description: 'Explore purchase + renovation loan options',
-  },
-  {
-    id: 'general',
-    label: 'General Property Inquiry',
-    description: 'Ask about disclosures, HOA, or neighborhood details',
-  },
-]
-
-function formatCurrencyFull(amount?: number | null): string | null {
-  if (amount == null || !Number.isFinite(amount) || amount <= 0) return null
-  return new Intl.NumberFormat('en-US', {
-    style: 'currency',
-    currency: 'USD',
-    maximumFractionDigits: 0,
-  }).format(amount)
-}
-
-function formatCurrencyCompact(amount?: number | null): string | null {
-  if (amount == null || !Number.isFinite(amount) || amount <= 0) return null
-  if (amount >= 1_000_000) {
-    const millions = amount / 1_000_000
-    return `$${millions % 1 === 0 ? millions.toFixed(0) : millions.toFixed(2)}M`
-  }
-  if (amount >= 1_000) {
-    return `$${Math.round(amount / 1_000)}k`
-  }
-  return `$${Math.round(amount)}`
-}
-
-function formatNumber(val?: number | null): string | null {
-  if (val == null || !Number.isFinite(val) || val <= 0) return null
-  return new Intl.NumberFormat('en-US').format(val)
+const LANGUAGE_UNIT_HINT: Record<PropertyLanguageCode, string> = {
+  en: 'USD · ft²',
+  es: 'EUR · m²',
+  ja: 'JPY · m²',
+  th: 'THB · ตร.ม.',
 }
 
 function getRotationSign(from: CompassDirection, to: CompassDirection): 1 | -1 | 0 {
@@ -254,7 +117,8 @@ function pickInitialStyle(
   room: PropertyRoom | undefined,
   availableStyles: PropertyStyleId[]
 ): PropertyStyleId {
-  const styles = availableStyles.length > 0 ? availableStyles : (['as_is', 'modern_coastal'] as PropertyStyleId[])
+  const styles =
+    availableStyles.length > 0 ? availableStyles : (['as_is', 'modern_coastal'] as PropertyStyleId[])
   if (room) {
     const anchor = room.perspectives[room.anchorDirection] ?? room.perspectives.N
     const firstVariant = anchor?.variants?.[0]
@@ -333,14 +197,15 @@ export function InteractivePropertyPlayer({
 
   const availableLanguages = useMemo(() => {
     const allowed = new Set<PropertyLanguageCode>(
-      tour.availableLanguages?.length ? tour.availableLanguages : ['en', 'es', 'ja']
+      tour.availableLanguages?.length ? tour.availableLanguages : ['en', 'es', 'ja', 'th']
     )
     const filtered = PROPERTY_LANGUAGE_PRESETS.filter((l) => allowed.has(l.code))
-    return filtered.length > 0 ? filtered : PROPERTY_LANGUAGE_PRESETS
+    return filtered.length > 0 ? filtered : [...PROPERTY_LANGUAGE_PRESETS]
   }, [tour.availableLanguages])
 
   const musicTracks = useMemo(() => tour.musicTracks || [], [tour.musicTracks])
 
+  // Spatial & Scene state
   const [activeRoomId, setActiveRoomId] = useState<string>(initialRoom?.id ?? '')
   const [direction, setDirection] = useState<CompassDirection>(initialRoom?.anchorDirection ?? 'N')
   const [slideDir, setSlideDir] = useState<1 | -1 | 0>(0)
@@ -350,47 +215,88 @@ export function InteractivePropertyPlayer({
   const [selectedLighting, setSelectedLighting] = useState<PropertyLightingId>(
     () => availableLightingPresets[0]?.id ?? 'daylight'
   )
-  const [selectedLifestyle, setSelectedLifestyle] = useState<PropertyLifestyleId>(
+  const [selectedLifestyle] = useState<PropertyLifestyleId>(
     () => availableLifestylePresets[0]?.id ?? 'architectural'
   )
   const [selectedEvent, setSelectedEvent] = useState<PropertyEventId>('none')
   const [selectedAddition, setSelectedAddition] = useState<PropertyAdditionId>('none')
+  const [sceneMode, setSceneMode] = useState<SceneVisualMode>('redesign')
+  const [styleExplicitlySelected, setStyleExplicitlySelected] = useState(false)
+  const [quickViewOriginal, setQuickViewOriginal] = useState(false)
 
-  // Guide Mode (Silent vs Multilingual Narration vs In-Scene Agent Lip-Sync) + Ambient Music
+  // Structured Menu & Popover state
+  const [menuOpen, setMenuOpen] = useState(false)
+  const [menuSection, setMenuSection] = useState<StructuredMenuSection>('scenes')
+  const [langMenuOpen, setLangMenuOpen] = useState(false)
+
+  // Guide Mode, Language, Captions & Music
   const [guideMode, setGuideMode] = useState<PropertyGuideMode>('off')
   const [guideLanguage, setGuideLanguage] = useState<PropertyLanguageCode>('en')
+  const [displayUnit, setDisplayUnit] = useState<DisplayLocaleUnit>('usd_sqft')
+  const [captionsEnabled, setCaptionsEnabled] = useState(false)
   const [isGuidePlaying, setIsGuidePlaying] = useState(false)
+  const [audioAutoplayBlocked, setAudioAutoplayBlocked] = useState(false)
+  const [agentVideoFailedKey, setAgentVideoFailedKey] = useState<string | null>(null)
   const [activeMusicTrackId, setActiveMusicTrackId] = useState<string>('off')
   const [buyerProfile, setBuyerProfile] = useState<BuyerLifestyleProfile>('explorer')
   const [autoTourActive, setAutoTourActive] = useState(false)
   const [disclosureModalOpen, setDisclosureModalOpen] = useState(false)
-  const [exploreTab, setExploreTab] = useState<PrimaryExploreTab>('redesign')
-  const [tourControlsOpen, setTourControlsOpen] = useState(false)
-  const [captionsEnabled, setCaptionsEnabled] = useState(false)
-  const [displayUnit, setDisplayUnit] = useState<DisplayLocaleUnit>('usd_sqft')
   const [smartIntroDismissed, setSmartIntroDismissed] = useState(false)
-  const [quickViewOriginal, setQuickViewOriginal] = useState(false)
-  const [isDesktopViewport, setIsDesktopViewport] = useState(true)
+  const [isLifestyleAudioPlaying, setIsLifestyleAudioPlaying] = useState(false)
+  const [lifestyleNarrationOverlay, setLifestyleNarrationOverlay] = useState<{
+    label: string
+    script: string
+  } | null>(null)
   const [panTransition, setPanTransition] = useState<{
     videoUrl: string
     fromDirection: CompassDirection
     targetDirection: CompassDirection
   } | null>(null)
-  const [isLifestyleAudioPlaying, setIsLifestyleAudioPlaying] = useState(false)
+
+  // Viewport breakpoints (sm = 640px for stage overlays, md = 768px for 2-pane menu vs mobile bottom sheet)
+  const [isSmViewport, setIsSmViewport] = useState(true)
+  const [isMdViewport, setIsMdViewport] = useState(true)
 
   const guideAudioRef = useRef<HTMLAudioElement | null>(null)
   const musicAudioRef = useRef<HTMLAudioElement | null>(null)
   const agentVideoRef = useRef<HTMLVideoElement | null>(null)
   const lifestyleAudioRef = useRef<HTMLAudioElement | null>(null)
+  const langDropdownRef = useRef<HTMLDivElement | null>(null)
+  const isGuidePlayingRef = useRef(false)
+  const lastSpokenViewTimeRef = useRef<number>(Date.now())
+
+  useEffect(() => {
+    isGuidePlayingRef.current = isGuidePlaying
+  }, [isGuidePlaying])
 
   useEffect(() => {
     if (typeof window === 'undefined' || !window.matchMedia) return
-    const mq = window.matchMedia('(min-width: 640px)')
-    const sync = () => setIsDesktopViewport(mq.matches)
+    const mqSm = window.matchMedia('(min-width: 640px)')
+    const mqMd = window.matchMedia('(min-width: 768px)')
+    const sync = () => {
+      setIsSmViewport(mqSm.matches)
+      setIsMdViewport(mqMd.matches)
+    }
     sync()
-    mq.addEventListener?.('change', sync)
-    return () => mq.removeEventListener?.('change', sync)
+    mqSm.addEventListener?.('change', sync)
+    mqMd.addEventListener?.('change', sync)
+    return () => {
+      mqSm.removeEventListener?.('change', sync)
+      mqMd.removeEventListener?.('change', sync)
+    }
   }, [])
+
+  // Close language dropdown on outside click
+  useEffect(() => {
+    if (!langMenuOpen) return
+    const handleOutside = (e: MouseEvent) => {
+      if (langDropdownRef.current && !langDropdownRef.current.contains(e.target as Node)) {
+        setLangMenuOpen(false)
+      }
+    }
+    document.addEventListener('mousedown', handleOutside)
+    return () => document.removeEventListener('mousedown', handleOutside)
+  }, [langMenuOpen])
 
   const [compareMode, setCompareMode] = useState(false)
   const [splitPercent, setSplitPercent] = useState(50)
@@ -414,12 +320,36 @@ export function InteractivePropertyPlayer({
   const stageRef = useRef<HTMLDivElement | null>(null)
   const touchStartRef = useRef<{ x: number; y: number } | null>(null)
 
+  const strings = useMemo(() => getPlayerStrings(guideLanguage), [guideLanguage])
+  const lifestyleMatches = useMemo(
+    () => getLocalizedBuyerLifestyleMatches(guideLanguage),
+    [guideLanguage]
+  )
+
+  const getLocalizedRoomName = useCallback(
+    (room: PropertyRoom) => strings.demoRoomNames[room.id] || room.name,
+    [strings]
+  )
+
+  const getLocalizedPerspectiveLabel = useCallback(
+    (room: PropertyRoom | undefined, dir: CompassDirection) => {
+      if (!room) return strings.compassFull[dir]
+      return (
+        strings.demoPerspectiveLabels[room.id]?.[dir] ||
+        room.perspectives?.[dir]?.label ||
+        strings.compassFull[dir]
+      )
+    },
+    [strings]
+  )
+
   // Sync activeRoomId if tour rooms update (e.g. inside live Studio Preview)
   useEffect(() => {
     if (!sortedRooms.length) return
     if (!sortedRooms.some((r) => r.id === activeRoomId)) {
       const nextRoom =
-        (tour.defaultRoomId && sortedRooms.find((r) => r.id === tour.defaultRoomId)) || sortedRooms[0]
+        (tour.defaultRoomId && sortedRooms.find((r) => r.id === tour.defaultRoomId)) ||
+        sortedRooms[0]
       if (nextRoom) {
         setActiveRoomId(nextRoom.id)
         setDirection(nextRoom.anchorDirection ?? 'N')
@@ -457,27 +387,36 @@ export function InteractivePropertyPlayer({
     ]
   )
 
-  const activeGuideTrack = useMemo(() => {
-    if (!activeRoom) return null
-    if (guideMode === 'off' && !captionsEnabled) return null
-    if (guideMode === 'agent_sync') {
-      return (
-        activeRoom.agentSyncByLanguage?.[guideLanguage] ||
-        activeRoom.agentSyncByLanguage?.en ||
-        activeRoom.narrationByLanguage?.[guideLanguage] ||
-        (activeRoom.narrationScript
-          ? { script: activeRoom.narrationScript, audioUrl: activeRoom.narrationAudioUrl }
-          : null)
-      )
-    }
-    return (
-      activeRoom.narrationByLanguage?.[guideLanguage] ||
-      activeRoom.narrationByLanguage?.en ||
-      (activeRoom.narrationScript
-        ? { script: activeRoom.narrationScript, audioUrl: activeRoom.narrationAudioUrl }
-        : null)
-    )
-  }, [activeRoom, guideMode, guideLanguage, captionsEnabled])
+  // Complete view-aware narration resolver (covers ALL rooms, N/E/S/W views, Original, Redesigns, Events & Additions in EN/ES/JA/TH)
+  const activeGuideTrack = useMemo(
+    () =>
+      resolveViewNarration({
+        room: activeRoom,
+        direction,
+        style: selectedStyle,
+        lighting: selectedLighting,
+        event: selectedEvent,
+        addition: selectedAddition,
+        quickViewOriginal,
+        styleExplicitlySelected,
+        guideMode,
+        language: guideLanguage,
+        captionsEnabled,
+      }),
+    [
+      activeRoom,
+      direction,
+      selectedStyle,
+      selectedLighting,
+      selectedEvent,
+      selectedAddition,
+      quickViewOriginal,
+      styleExplicitlySelected,
+      guideMode,
+      guideLanguage,
+      captionsEnabled,
+    ]
+  )
 
   const activeMusicTrack = useMemo(
     () => musicTracks.find((m) => m.id === activeMusicTrackId) ?? null,
@@ -497,11 +436,15 @@ export function InteractivePropertyPlayer({
       if (typeof window === 'undefined' || !('speechSynthesis' in window) || !script.trim()) return
       try {
         window.speechSynthesis.cancel()
-        const preset = PROPERTY_LANGUAGE_PRESETS.find((l) => l.code === langCode) ?? PROPERTY_LANGUAGE_PRESETS[0]
+        const preset =
+          PROPERTY_LANGUAGE_PRESETS.find((l) => l.code === langCode) ?? PROPERTY_LANGUAGE_PRESETS[0]
         const utter = new SpeechSynthesisUtterance(script)
         utter.lang = preset.speechLang
         utter.rate = 0.98
-        utter.onstart = () => setIsGuidePlaying(true)
+        utter.onstart = () => {
+          setIsGuidePlaying(true)
+          setAudioAutoplayBlocked(false)
+        }
         utter.onend = () => setIsGuidePlaying(false)
         utter.onerror = () => setIsGuidePlaying(false)
         window.speechSynthesis.speak(utter)
@@ -513,13 +456,19 @@ export function InteractivePropertyPlayer({
   )
 
   const isAgentSyncUsingNativeVideo = Boolean(
-    guideMode === 'agent_sync' && activeGuideTrack?.videoUrl && !compareMode
+    guideMode === 'agent_sync' &&
+      activeGuideTrack?.videoUrl &&
+      !compareMode &&
+      agentVideoFailedKey !== activeGuideTrack.trackKey
   )
 
-  // Play or stop localized Guide Audio (skipped when In-Scene Agent Sync video supplies native Veo 3 lip-sync audio)
+  // Play or stop localized Guide Audio for EVERY view change (room, N/E/S/W perspective, mode, or language)
   useEffect(() => {
     const audioEl = guideAudioRef.current
     stopSpeechSynthesis()
+    setAudioAutoplayBlocked(false)
+    lastSpokenViewTimeRef.current = Date.now()
+
     if (audioEl) {
       audioEl.pause()
       audioEl.currentTime = 0
@@ -530,8 +479,28 @@ export function InteractivePropertyPlayer({
       return
     }
 
-    // Native lip-synced Veo 3 Agent Sync video drives its own audio + play state
+    // Native lip-synced Veo 3 Agent Sync video drives its own audio; also guard against autoplay blocks
     if (isAgentSyncUsingNativeVideo) {
+      const vid = agentVideoRef.current
+      if (vid) {
+        const playPromise = vid.play()
+        if (playPromise && typeof playPromise.then === 'function') {
+          playPromise
+            .then(() => {
+              setIsGuidePlaying(true)
+              setAudioAutoplayBlocked(false)
+            })
+            .catch((err: unknown) => {
+              const errName = err instanceof Error ? err.name : ''
+              if (errName === 'NotAllowedError') {
+                setIsGuidePlaying(false)
+                setAudioAutoplayBlocked(true)
+              } else {
+                setAgentVideoFailedKey(activeGuideTrack.trackKey)
+              }
+            })
+        }
+      }
       return
     }
 
@@ -540,10 +509,19 @@ export function InteractivePropertyPlayer({
       const playPromise = audioEl.play()
       if (playPromise && typeof playPromise.then === 'function') {
         playPromise
-          .then(() => setIsGuidePlaying(true))
-          .catch(() => {
-            // If MP3 not yet generated or blocked, fall back gracefully to browser speech synthesis
-            speakFallbackTranscript(activeGuideTrack.script, guideLanguage)
+          .then(() => {
+            setIsGuidePlaying(true)
+            setAudioAutoplayBlocked(false)
+          })
+          .catch((err: unknown) => {
+            const errName = err instanceof Error ? err.name : ''
+            if (errName === 'NotAllowedError') {
+              // Browser blocked autoplay without gesture — show 1-tap play button instead of silent failure
+              setIsGuidePlaying(false)
+              setAudioAutoplayBlocked(true)
+            } else {
+              speakFallbackTranscript(activeGuideTrack.script, guideLanguage)
+            }
           })
       }
     } else if (activeGuideTrack.script) {
@@ -559,14 +537,13 @@ export function InteractivePropertyPlayer({
   }, [
     guideMode,
     guideLanguage,
-    activeRoom?.id,
     activeGuideTrack,
     isAgentSyncUsingNativeVideo,
     stopSpeechSynthesis,
     speakFallbackTranscript,
   ])
 
-  // Ambient Background Music playback + automatic voice ducking (ducks for both room guide & lifestyle match audio)
+  // Ambient Background Music playback + automatic voice ducking
   useEffect(() => {
     const musicEl = musicAudioRef.current
     if (!musicEl) return
@@ -584,8 +561,8 @@ export function InteractivePropertyPlayer({
   }, [activeMusicTrack, isGuidePlaying, isLifestyleAudioPlaying])
 
   const activeBuyerMatch = useMemo(
-    () => BUYER_LIFESTYLE_MATCHES.find((m) => m.id === buyerProfile) ?? BUYER_LIFESTYLE_MATCHES[0],
-    [buyerProfile]
+    () => lifestyleMatches.find((m) => m.id === buyerProfile) ?? lifestyleMatches[0],
+    [lifestyleMatches, buyerProfile]
   )
 
   const stopLifestyleAudio = useCallback(() => {
@@ -595,34 +572,61 @@ export function InteractivePropertyPlayer({
       el.currentTime = 0
     }
     setIsLifestyleAudioPlaying(false)
+    setLifestyleNarrationOverlay(null)
   }, [])
 
   const playLifestyleAudio = useCallback(
-    (audioUrl?: string) => {
+    (match: LocalizedBuyerLifestyleMatch) => {
       const el = lifestyleAudioRef.current
-      if (!audioUrl || !el) return
-      // Pause active room guide so Elena never talks over herself
+      if (!el) return
       guideAudioRef.current?.pause()
       agentVideoRef.current?.pause()
       stopSpeechSynthesis()
-      el.src = audioUrl
-      el.play()
-        .then(() => setIsLifestyleAudioPlaying(true))
-        .catch(() => setIsLifestyleAudioPlaying(false))
+      setIsGuidePlaying(false)
+      setLifestyleNarrationOverlay({ label: match.label, script: match.script })
+
+      if (match.audioUrl) {
+        el.src = match.audioUrl
+        el.play()
+          .then(() => {
+            setIsLifestyleAudioPlaying(true)
+            setAudioAutoplayBlocked(false)
+          })
+          .catch((err: unknown) => {
+            const errName = err instanceof Error ? err.name : ''
+            if (errName === 'NotAllowedError') {
+              setIsLifestyleAudioPlaying(false)
+              setAudioAutoplayBlocked(true)
+            } else {
+              speakFallbackTranscript(match.script, guideLanguage)
+            }
+          })
+      } else {
+        speakFallbackTranscript(match.script, guideLanguage)
+      }
     },
-    [stopSpeechSynthesis]
+    [guideLanguage, stopSpeechSynthesis, speakFallbackTranscript]
   )
 
-  const handleChangeLanguage = useCallback((lang: PropertyLanguageCode) => {
-    setGuideLanguage(lang)
-    setDisplayUnit(lang === 'es' ? 'eur_sqm' : lang === 'ja' ? 'jpy_sqm' : 'usd_sqft')
-  }, [])
+  const handleChangeLanguage = useCallback(
+    (lang: PropertyLanguageCode) => {
+      stopLifestyleAudio()
+      setGuideLanguage(lang)
+      setDisplayUnit(DEFAULT_UNIT_BY_LANGUAGE[lang])
+      setLangMenuOpen(false)
+    },
+    [stopLifestyleAudio]
+  )
 
   const startSmartIntro = useCallback(() => {
     stopLifestyleAudio()
     setPanTransition(null)
     setSmartIntroDismissed(true)
     setQuickViewOriginal(false)
+    setSelectedEvent('none')
+    setSelectedAddition('none')
+    setSceneMode('redesign')
+    setStyleExplicitlySelected(false)
     setCaptionsEnabled(true)
     setGuideMode('agent_sync')
     setAutoTourActive(true)
@@ -640,13 +644,14 @@ export function InteractivePropertyPlayer({
       setSmartIntroDismissed(true)
       setQuickViewOriginal(false)
       setBuyerProfile(profileId)
-      const match = BUYER_LIFESTYLE_MATCHES.find((m) => m.id === profileId)
+      const match = lifestyleMatches.find((m) => m.id === profileId)
       if (!match) return
       if (profileId === 'explorer') {
         stopLifestyleAudio()
         setAutoTourActive(false)
         setSelectedEvent('none')
         setSelectedAddition('none')
+        setSceneMode('redesign')
         return
       }
       setAutoTourActive(false)
@@ -659,20 +664,94 @@ export function InteractivePropertyPlayer({
       setSlideDir(0)
       setSelectedEvent(match.targetEvent ?? 'none')
       setSelectedAddition(match.targetAddition ?? 'none')
+      if (match.targetAddition && match.targetAddition !== 'none') {
+        setSceneMode('additions')
+      } else if (match.targetEvent && match.targetEvent !== 'none') {
+        setSceneMode('events')
+      } else {
+        setSceneMode('redesign')
+      }
       if (match.targetStyle) setSelectedStyle(match.targetStyle)
       if (match.targetLighting) setSelectedLighting(match.targetLighting)
-      if (match.audioUrl) {
-        playLifestyleAudio(match.audioUrl)
-      }
+      playLifestyleAudio(match)
     },
-    [sortedRooms, stopLifestyleAudio, playLifestyleAudio]
+    [lifestyleMatches, sortedRooms, stopLifestyleAudio, playLifestyleAudio]
   )
 
-  // Guided Auto-Tour loop: smoothly rotates N->E->S->W and advances rooms every 8s
+  const handleSelectSceneMode = useCallback(
+    (nextMode: SceneVisualMode) => {
+      stopLifestyleAudio()
+      setSmartIntroDismissed(true)
+      setSceneMode(nextMode)
+      if (nextMode === 'original') {
+        setQuickViewOriginal(false)
+        setSelectedEvent('none')
+        setSelectedAddition('none')
+        setSelectedStyle('as_is')
+      } else if (nextMode === 'redesign') {
+        setQuickViewOriginal(false)
+        setSelectedEvent('none')
+        setSelectedAddition('none')
+        if (selectedStyle === 'as_is') {
+          const firstAiStyle = availableStylePresets.find((s) => s.id !== 'as_is')
+          if (firstAiStyle) setSelectedStyle(firstAiStyle.id)
+        }
+      } else if (nextMode === 'events') {
+        setQuickViewOriginal(false)
+        setSelectedAddition('none')
+        if (selectedEvent === 'none') {
+          const firstEvt = availableEventPresets.find((e) => e.id !== 'none')
+          if (firstEvt) setSelectedEvent(firstEvt.id)
+        }
+      } else if (nextMode === 'additions') {
+        setQuickViewOriginal(false)
+        setSelectedEvent('none')
+        if (selectedAddition === 'none') {
+          const firstAdd = availableAdditionPresets.find((a) => a.id !== 'none')
+          if (firstAdd) setSelectedAddition(firstAdd.id)
+        }
+      }
+    },
+    [
+      stopLifestyleAudio,
+      selectedStyle,
+      selectedEvent,
+      selectedAddition,
+      availableStylePresets,
+      availableEventPresets,
+      availableAdditionPresets,
+    ]
+  )
+
+  const handleResetView = useCallback(() => {
+    stopLifestyleAudio()
+    setAutoTourActive(false)
+    setCompareMode(false)
+    setQuickViewOriginal(false)
+    setPanTransition(null)
+    setSelectedEvent('none')
+    setSelectedAddition('none')
+    setBuyerProfile('explorer')
+    setSceneMode('redesign')
+    setStyleExplicitlySelected(false)
+    setSelectedStyle(pickInitialStyle(activeRoom, tour.availableStyles || []))
+    setSelectedLighting(availableLightingPresets[0]?.id ?? 'daylight')
+    setDirection(activeRoom?.anchorDirection ?? 'N')
+  }, [stopLifestyleAudio, activeRoom, tour.availableStyles, availableLightingPresets])
+
+  // Intelligent Guided Auto-Tour: respects active narration so Elena is never cut off mid-sentence
   useEffect(() => {
     if (!autoTourActive || compareMode) return
     const timer = setInterval(() => {
+      const elapsedMs = Date.now() - lastSpokenViewTimeRef.current
+      if (isGuidePlayingRef.current && elapsedMs < 18_000) {
+        return
+      }
+      if (!isGuidePlayingRef.current && elapsedMs < 7_000) {
+        return
+      }
       setPanTransition(null)
+      lastSpokenViewTimeRef.current = Date.now()
       setDirection((prevDir) => {
         if (prevDir === 'W' && sortedRooms.length > 1) {
           const curIdx = sortedRooms.findIndex((r) => r.id === activeRoom?.id)
@@ -686,20 +765,32 @@ export function InteractivePropertyPlayer({
         setSlideDir(1)
         return getNextClockwiseDirection(prevDir)
       })
-    }, 8000)
+    }, 1500)
     return () => clearInterval(timer)
   }, [autoTourActive, compareMode, sortedRooms, activeRoom?.id])
 
   const toggleGuidePlayPause = useCallback(() => {
     if (guideMode === 'off') {
+      stopLifestyleAudio()
       setGuideMode('narration')
+      setCaptionsEnabled(true)
       return
     }
     if (isAgentSyncUsingNativeVideo && agentVideoRef.current) {
       const vid = agentVideoRef.current
       if (vid.paused) {
         stopLifestyleAudio()
-        vid.play().then(() => setIsGuidePlaying(true)).catch(() => {})
+        vid
+          .play()
+          .then(() => {
+            setIsGuidePlaying(true)
+            setAudioAutoplayBlocked(false)
+          })
+          .catch(() => {
+            if (activeGuideTrack) {
+              setAgentVideoFailedKey(activeGuideTrack.trackKey)
+            }
+          })
       } else {
         vid.pause()
         setIsGuidePlaying(false)
@@ -713,9 +804,18 @@ export function InteractivePropertyPlayer({
       setIsGuidePlaying(false)
     } else if (activeGuideTrack?.audioUrl && audioEl) {
       stopLifestyleAudio()
+      if (audioEl.src !== activeGuideTrack.audioUrl) {
+        audioEl.src = activeGuideTrack.audioUrl
+      }
+      if (audioEl.ended) {
+        audioEl.currentTime = 0
+      }
       audioEl
         .play()
-        .then(() => setIsGuidePlaying(true))
+        .then(() => {
+          setIsGuidePlaying(true)
+          setAudioAutoplayBlocked(false)
+        })
         .catch(() => {
           if (activeGuideTrack?.script) {
             speakFallbackTranscript(activeGuideTrack.script, guideLanguage)
@@ -735,11 +835,24 @@ export function InteractivePropertyPlayer({
     speakFallbackTranscript,
   ])
 
+  const openMenuAtSection = useCallback(
+    (section: StructuredMenuSection) => {
+      setSmartIntroDismissed(true)
+      setLangMenuOpen(false)
+      if (menuOpen && menuSection === section) {
+        setMenuOpen(false)
+      } else {
+        setMenuSection(section)
+        setMenuOpen(true)
+      }
+    },
+    [menuOpen, menuSection]
+  )
+
   const canCompare = Boolean(
     activePerspective?.originalImageUrl && !resolved.isOriginal && resolved.imageUrl
   )
 
-  // Turn off compare mode automatically if current view doesn't support before/after
   useEffect(() => {
     if (!canCompare && compareMode) {
       setCompareMode(false)
@@ -750,7 +863,10 @@ export function InteractivePropertyPlayer({
   const hideSceneFlowBranding = Boolean(tour.branding?.hideSceneFlowBranding)
   const disclosureText =
     tour.branding?.disclosureText?.trim() || 'Virtually Staged · Concept Visualization'
-  const ctaLabel = tour.branding?.ctaLabel?.trim() || 'Schedule Showing / Request Quote'
+  const ctaLabel =
+    guideLanguage === 'en'
+      ? tour.branding?.ctaLabel?.trim() || strings.lead.inquiryOptions.schedule_showing.label
+      : strings.lead.inquiryOptions.schedule_showing.label
 
   const activeStylePreset = useMemo(
     () => PROPERTY_STYLE_PRESETS.find((s) => s.id === selectedStyle) ?? PROPERTY_STYLE_PRESETS[0],
@@ -761,6 +877,8 @@ export function InteractivePropertyPlayer({
     (next: CompassDirection) => {
       setSmartIntroDismissed(true)
       setAutoTourActive(false)
+      setStyleExplicitlySelected(false)
+      stopLifestyleAudio()
       if (
         preferMotion &&
         !compareMode &&
@@ -782,12 +900,21 @@ export function InteractivePropertyPlayer({
         return next
       })
     },
-    [preferMotion, compareMode, quickViewOriginal, direction, activePerspective?.transitionToNextVideoUrl]
+    [
+      stopLifestyleAudio,
+      preferMotion,
+      compareMode,
+      quickViewOriginal,
+      direction,
+      activePerspective?.transitionToNextVideoUrl,
+    ]
   )
 
   const rotateClockwise = useCallback(() => {
     setSmartIntroDismissed(true)
     setAutoTourActive(false)
+    setStyleExplicitlySelected(false)
+    stopLifestyleAudio()
     const next = getNextClockwiseDirection(direction)
     if (
       preferMotion &&
@@ -805,17 +932,26 @@ export function InteractivePropertyPlayer({
     setPanTransition(null)
     setSlideDir(1)
     setDirection(next)
-  }, [preferMotion, compareMode, quickViewOriginal, direction, activePerspective?.transitionToNextVideoUrl])
+  }, [
+    stopLifestyleAudio,
+    preferMotion,
+    compareMode,
+    quickViewOriginal,
+    direction,
+    activePerspective?.transitionToNextVideoUrl,
+  ])
 
   const rotateCounterClockwise = useCallback(() => {
     setSmartIntroDismissed(true)
     setAutoTourActive(false)
+    setStyleExplicitlySelected(false)
+    stopLifestyleAudio()
     setPanTransition(null)
     setDirection((prev) => {
       setSlideDir(-1)
       return getPrevClockwiseDirection(prev)
     })
-  }, [])
+  }, [stopLifestyleAudio])
 
   const handleSelectRoom = useCallback(
     (room: PropertyRoom) => {
@@ -824,13 +960,14 @@ export function InteractivePropertyPlayer({
       setPanTransition(null)
       stopLifestyleAudio()
       setSlideDir(0)
+      setStyleExplicitlySelected(false)
       setActiveRoomId(room.id)
       setDirection(room.anchorDirection ?? 'N')
     },
     [stopLifestyleAudio]
   )
 
-  // Keyboard shortcuts (ArrowLeft / ArrowRight)
+  // Keyboard shortcuts
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (leadDrawerOpen) return
@@ -850,13 +987,15 @@ export function InteractivePropertyPlayer({
       } else if (e.key === 'ArrowLeft') {
         e.preventDefault()
         rotateCounterClockwise()
-      } else if (e.key === 'Escape' && compareMode) {
-        setCompareMode(false)
+      } else if (e.key === 'Escape') {
+        if (langMenuOpen) setLangMenuOpen(false)
+        else if (menuOpen) setMenuOpen(false)
+        else if (compareMode) setCompareMode(false)
       }
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [rotateClockwise, rotateCounterClockwise, leadDrawerOpen, compareMode])
+  }, [rotateClockwise, rotateCounterClockwise, leadDrawerOpen, compareMode, menuOpen, langMenuOpen])
 
   // Fullscreen listener
   useEffect(() => {
@@ -912,7 +1051,7 @@ export function InteractivePropertyPlayer({
     setIsDraggingSplit(false)
   }, [])
 
-  // Touch swipe left/right on stage (disabled while Compare slider is active)
+  // Touch swipe left/right on stage
   const handleStageTouchStart = useCallback(
     (e: React.TouchEvent<HTMLDivElement>) => {
       if (compareMode || e.touches.length !== 1) return
@@ -938,23 +1077,35 @@ export function InteractivePropertyPlayer({
     [compareMode, rotateClockwise, rotateCounterClockwise]
   )
 
-  const activeEventLabel =
-    selectedEvent !== 'none'
-      ? PROPERTY_EVENT_PRESETS.find((e) => e.id === selectedEvent)?.label
-      : null
-  const activeAdditionLabel =
-    selectedAddition !== 'none'
-      ? PROPERTY_ADDITION_PRESETS.find((a) => a.id === selectedAddition)?.label
-      : null
-  const activeVisionPlainLabel =
-    activeAdditionLabel ||
-    activeEventLabel ||
-    (quickViewOriginal ? 'Unedited Original Photo' : activeStylePreset.label)
+  const activeSceneSummary = useMemo(() => {
+    if (quickViewOriginal || (selectedStyle === 'as_is' && selectedEvent === 'none' && selectedAddition === 'none')) {
+      return strings.sceneModes.original.shortLabel
+    }
+    if (selectedAddition !== 'none') {
+      return strings.additions[selectedAddition]?.shortLabel || selectedAddition
+    }
+    if (selectedEvent !== 'none') {
+      return strings.events[selectedEvent]?.shortLabel || selectedEvent
+    }
+    return strings.styles[selectedStyle]?.shortLabel || activeStylePreset.shortLabel
+  }, [
+    quickViewOriginal,
+    selectedStyle,
+    selectedEvent,
+    selectedAddition,
+    strings,
+    activeStylePreset.shortLabel,
+  ])
+
+  const activeRoomDisplayName = activeRoom ? getLocalizedRoomName(activeRoom) : ''
+  const activePerspectiveDisplayLabel = getLocalizedPerspectiveLabel(activeRoom, direction)
 
   const buyerContextSummary = [
-    activeRoom?.name ? `Space: ${activeRoom.name} (${COMPASS_FULL_LABELS[direction]})` : null,
-    `Vision: ${activeVisionPlainLabel}`,
-    buyerProfile !== 'explorer' ? `Buyer Profile: ${activeBuyerMatch.label}` : null,
+    activeRoomDisplayName
+      ? `${activeRoomDisplayName} (${strings.compassFull[direction]})`
+      : null,
+    activeSceneSummary,
+    buyerProfile !== 'explorer' && activeBuyerMatch ? activeBuyerMatch.label : null,
   ]
     .filter(Boolean)
     .join(' · ')
@@ -962,7 +1113,7 @@ export function InteractivePropertyPlayer({
   const handleLeadSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!buyerName.trim() || !buyerEmail.trim()) {
-      setLeadError('Please provide your name and email address.')
+      setLeadError(strings.lead.requiredError)
       return
     }
     setLeadSubmitting(true)
@@ -977,7 +1128,7 @@ export function InteractivePropertyPlayer({
           buyerPhone: buyerPhone.trim() || undefined,
           inquiryType,
           selectedRoomName: activeRoom?.name || undefined,
-          selectedStyle: activeVisionPlainLabel,
+          selectedStyle: activeSceneSummary,
           message:
             [buyerContextSummary, buyerMessage.trim()].filter(Boolean).join('\n\n') || undefined,
           website: '',
@@ -1044,6 +1195,36 @@ export function InteractivePropertyPlayer({
         ? 'relative flex flex-col w-full h-[100dvh] min-h-[500px] bg-slate-950 text-white overflow-hidden'
         : 'relative flex flex-col w-full min-h-[100dvh] overflow-x-clip bg-slate-950 text-white'
 
+  const currentLangPreset =
+    PROPERTY_LANGUAGE_PRESETS.find((l) => l.code === guideLanguage) ?? PROPERTY_LANGUAGE_PRESETS[0]
+
+  const showGuideBar = Boolean(
+    (guideMode !== 'off' || captionsEnabled) && activeGuideTrack
+  ) || Boolean(lifestyleNarrationOverlay)
+
+  const inquiryOptionsList: Array<{ id: InquiryType; label: string; description: string }> = [
+    {
+      id: 'schedule_showing',
+      label: strings.lead.inquiryOptions.schedule_showing.label,
+      description: strings.lead.inquiryOptions.schedule_showing.desc,
+    },
+    {
+      id: 'renovation_quote',
+      label: strings.lead.inquiryOptions.renovation_quote.label,
+      description: strings.lead.inquiryOptions.renovation_quote.desc,
+    },
+    {
+      id: 'financing_info',
+      label: strings.lead.inquiryOptions.financing_info.label,
+      description: strings.lead.inquiryOptions.financing_info.desc,
+    },
+    {
+      id: 'general',
+      label: strings.lead.inquiryOptions.general.label,
+      description: strings.lead.inquiryOptions.general.desc,
+    },
+  ]
+
   return (
     <div
       ref={containerRef}
@@ -1083,7 +1264,7 @@ export function InteractivePropertyPlayer({
               )}
               {isPreview && (
                 <span className="shrink-0 rounded-full border border-amber-400/40 bg-amber-500/15 px-1.5 py-0.5 text-[9px] sm:text-[10px] font-semibold uppercase tracking-wide text-amber-300">
-                  Preview
+                  {strings.header.previewBadge}
                 </span>
               )}
             </div>
@@ -1129,10 +1310,10 @@ export function InteractivePropertyPlayer({
               type="button"
               onClick={() => setShowEmbedSpecs((s) => !s)}
               aria-label="Toggle property specifications"
-              className="inline-flex items-center gap-1 rounded-lg border border-white/15 bg-white/5 px-2 py-1.5 text-xs font-medium text-slate-200 hover:bg-white/10 transition-colors"
+              className="inline-flex min-h-[34px] items-center gap-1 rounded-lg border border-white/15 bg-white/5 px-2 py-1.5 text-xs font-medium text-slate-200 hover:bg-white/10 transition-colors"
             >
               <Info className="h-3.5 w-3.5" />
-              <span className="hidden sm:inline">Specs</span>
+              <span className="hidden sm:inline">{strings.header.specs}</span>
             </button>
           )}
 
@@ -1142,11 +1323,11 @@ export function InteractivePropertyPlayer({
               resetLeadForm()
               setLeadDrawerOpen(true)
             }}
-            className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 sm:px-3.5 sm:py-2 text-[11px] sm:text-sm font-semibold text-slate-950 shadow-lg transition-transform hover:brightness-110 active:scale-[0.98] whitespace-nowrap"
+            className="inline-flex min-h-[34px] items-center gap-1.5 rounded-lg px-2.5 py-1.5 sm:px-3.5 sm:py-2 text-[11px] sm:text-sm font-semibold text-slate-950 shadow-lg transition-transform hover:brightness-110 active:scale-[0.98] whitespace-nowrap"
             style={{ backgroundColor: brandColor }}
           >
             <Calendar className="h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0" />
-            <span className="sm:hidden">Inquire</span>
+            <span className="sm:hidden">{strings.header.inquireShort}</span>
             <span className="hidden sm:inline">{ctaLabel}</span>
           </button>
 
@@ -1161,7 +1342,7 @@ export function InteractivePropertyPlayer({
         </div>
       </header>
 
-      {/* Property Specs Strip (single-line swipeable on mobile, wrapped on desktop) */}
+      {/* Property Specs Strip */}
       {hasSpecsStrip && (!isEmbed || showEmbedSpecs) && (
         <div className="z-10 flex items-center gap-4 overflow-x-auto whitespace-nowrap border-b border-white/10 bg-slate-900/80 px-3 py-2 text-[11px] sm:text-xs text-slate-300 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:flex-wrap sm:justify-between sm:px-6">
           <div className="flex items-center gap-3.5 sm:gap-4 shrink-0">
@@ -1171,13 +1352,13 @@ export function InteractivePropertyPlayer({
             {specs.beds != null && specs.beds > 0 && (
               <span className="inline-flex items-center gap-1">
                 <BedDouble className="h-3.5 w-3.5 text-slate-400" />
-                <strong className="text-white">{specs.beds}</strong> Beds
+                <strong className="text-white">{specs.beds}</strong> {strings.header.beds}
               </span>
             )}
             {specs.baths != null && specs.baths > 0 && (
               <span className="inline-flex items-center gap-1">
                 <Bath className="h-3.5 w-3.5 text-slate-400" />
-                <strong className="text-white">{specs.baths}</strong> Baths
+                <strong className="text-white">{specs.baths}</strong> {strings.header.baths}
               </span>
             )}
             {formattedArea && (
@@ -1187,11 +1368,9 @@ export function InteractivePropertyPlayer({
               </span>
             )}
             {displayUnit !== 'usd_sqft' && (
-              <span className="text-[10px] text-slate-400">(Approx. localized)</span>
+              <span className="text-[10px] text-slate-400">{strings.header.approxLocalized}</span>
             )}
-            {specs.mlsNumber && (
-              <span className="text-slate-400">MLS #{specs.mlsNumber}</span>
-            )}
+            {specs.mlsNumber && <span className="text-slate-400">MLS #{specs.mlsNumber}</span>}
           </div>
           {tour.propertyAddress && (
             <div className="inline-flex items-center gap-1.5 text-slate-300 shrink-0">
@@ -1203,11 +1382,7 @@ export function InteractivePropertyPlayer({
       )}
 
       {/* Main Cinema Stage Viewport */}
-      <div
-        className={`relative flex-1 bg-black ${
-          isEmbed ? 'min-h-0' : 'w-full'
-        }`}
-      >
+      <div className={`relative flex-1 bg-black ${isEmbed ? 'min-h-0' : 'w-full'}`}>
         <div
           ref={stageRef}
           onTouchStart={handleStageTouchStart}
@@ -1219,7 +1394,7 @@ export function InteractivePropertyPlayer({
           className={`relative w-full overflow-hidden bg-slate-950 select-none ${
             isEmbed
               ? 'h-full min-h-[240px]'
-              : 'aspect-[4/3] sm:aspect-video min-h-[260px] sm:min-h-[360px] max-h-[68vh] mx-auto'
+              : 'aspect-[4/3] sm:aspect-video min-h-[250px] sm:min-h-[360px] max-h-[68vh] mx-auto'
           } ${compareMode ? 'cursor-ew-resize touch-none' : ''}`}
         >
           {/* Animated N/E/S/W Perspective Visual */}
@@ -1240,7 +1415,7 @@ export function InteractivePropertyPlayer({
                     {/* Right Layer: AI Vision */}
                     <img
                       src={resolved.imageUrl}
-                      alt={`${activeRoom?.name || 'Room'} — ${COMPASS_FULL_LABELS[direction]} AI Vision`}
+                      alt={`${activeRoomDisplayName} — ${strings.compassFull[direction]} AI Vision`}
                       draggable={false}
                       className="absolute inset-0 h-full w-full object-cover"
                     />
@@ -1251,7 +1426,7 @@ export function InteractivePropertyPlayer({
                     >
                       <img
                         src={activePerspective.originalImageUrl}
-                        alt={`${activeRoom?.name || 'Room'} — ${COMPASS_FULL_LABELS[direction]} Original Photo`}
+                        alt={`${activeRoomDisplayName} — ${strings.compassFull[direction]} Original Photo`}
                         draggable={false}
                         className="absolute inset-0 h-full w-full object-cover"
                       />
@@ -1271,7 +1446,7 @@ export function InteractivePropertyPlayer({
                 ) : (
                   <img
                     src={resolved.imageUrl}
-                    alt={`${activeRoom?.name || 'Property'} — ${COMPASS_FULL_LABELS[direction]} view`}
+                    alt={`${activeRoomDisplayName || 'Property'} — ${strings.compassFull[direction]}`}
                     draggable={false}
                     className="h-full w-full object-cover"
                   />
@@ -1280,18 +1455,15 @@ export function InteractivePropertyPlayer({
                 <div className="flex h-full w-full flex-col items-center justify-center bg-gradient-to-br from-slate-900 via-slate-950 to-slate-900 p-6 text-center">
                   <Compass className="mb-3 h-10 w-10 text-slate-600" />
                   <p className="text-sm font-medium text-slate-300">
-                    No perspective uploaded for {activeRoom?.name || 'this room'} (
-                    {COMPASS_FULL_LABELS[direction]})
+                    {strings.stage.noPerspectiveTitle}
                   </p>
-                  <p className="mt-1 text-xs text-slate-500">
-                    Rotate the compass to inspect other walls or upload a photo in Studio Builder.
-                  </p>
+                  <p className="mt-1 text-xs text-slate-500">{strings.stage.noPerspectiveHint}</p>
                 </div>
               )}
             </motion.div>
           </AnimatePresence>
 
-          {/* Seamless 90° Cardinal Gimbal Pan Video Overlay (N->E, E->S, S->W, W->N) */}
+          {/* Seamless 90° Cardinal Gimbal Pan Video Overlay */}
           {panTransition && !compareMode && (
             <div className="absolute inset-0 z-10 bg-black">
               <video
@@ -1314,18 +1486,18 @@ export function InteractivePropertyPlayer({
                 }}
                 className="h-full w-full object-cover"
               />
-              <div className="pointer-events-none absolute left-1/2 top-14 sm:top-4 -translate-x-1/2 rounded-full border border-white/20 bg-black/75 px-3 py-1 text-[10px] sm:text-[11px] font-semibold text-cyan-200 backdrop-blur-md">
-                Panning {COMPASS_FULL_LABELS[panTransition.fromDirection]} →{' '}
-                {COMPASS_FULL_LABELS[panTransition.targetDirection]}
+              <div className="pointer-events-none absolute left-1/2 top-14 -translate-x-1/2 rounded-full border border-white/20 bg-black/75 px-3 py-1 text-[10px] sm:text-[11px] font-semibold text-cyan-200 backdrop-blur-md">
+                {strings.stage.panningPrefix} {strings.compassFull[panTransition.fromDirection]} →{' '}
+                {strings.compassFull[panTransition.targetDirection]}
               </div>
             </div>
           )}
 
-          {/* Subtle top & bottom gradient scrims for legible overlays */}
-          <div className="pointer-events-none absolute inset-x-0 top-0 h-24 bg-gradient-to-b from-black/70 via-black/25 to-transparent" />
-          <div className="pointer-events-none absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-black/80 via-black/30 to-transparent" />
+          {/* Subtle top & bottom gradient scrims */}
+          <div className="pointer-events-none absolute inset-x-0 top-0 h-20 sm:h-24 bg-gradient-to-b from-black/70 via-black/25 to-transparent" />
+          <div className="pointer-events-none absolute inset-x-0 bottom-0 h-24 sm:h-28 bg-gradient-to-t from-black/85 via-black/35 to-transparent" />
 
-          {/* Split-Screen Divider Handle & Labels */}
+          {/* Split-Screen Divider Handle & Single-Row Non-Overlapping Compare Labels */}
           {compareMode && canCompare && (
             <>
               <div
@@ -1339,7 +1511,6 @@ export function InteractivePropertyPlayer({
                   <SlidersHorizontal className="h-4 w-4" style={{ color: brandColor }} />
                 </div>
               </div>
-              {/* Accessible keyboard slider for compare position */}
               <input
                 type="range"
                 min={4}
@@ -1349,196 +1520,146 @@ export function InteractivePropertyPlayer({
                 aria-label="Compare original photo and AI vision"
                 className="sr-only"
               />
-              <div className="pointer-events-none absolute left-4 bottom-16 z-20 rounded-full border border-white/20 bg-black/75 px-3 py-1 text-xs font-semibold text-white backdrop-blur-md">
-                Original Property Photo
-              </div>
-              <div
-                className="pointer-events-none absolute right-4 bottom-16 z-20 rounded-full border px-3 py-1 text-xs font-semibold text-white backdrop-blur-md"
-                style={{
-                  backgroundColor: 'rgba(2, 6, 23, 0.8)',
-                  borderColor: `${brandColor}99`,
-                }}
-              >
-                AI Vision · {activeStylePreset.shortLabel}
+              <div className="pointer-events-none absolute inset-x-2.5 sm:inset-x-4 bottom-14 sm:bottom-20 z-20 flex items-center justify-between gap-2">
+                <span className="max-w-[46%] truncate rounded-full border border-white/20 bg-black/80 px-2.5 py-1 text-[10px] sm:px-3 sm:text-xs font-semibold text-white backdrop-blur-md">
+                  <span className="sm:hidden">{strings.stage.originalShort}</span>
+                  <span className="hidden sm:inline">{strings.stage.originalPhotoLabel}</span>
+                </span>
+                <span
+                  className="max-w-[46%] truncate rounded-full border px-2.5 py-1 text-[10px] sm:px-3 sm:text-xs font-semibold text-white backdrop-blur-md"
+                  style={{
+                    backgroundColor: 'rgba(2, 6, 23, 0.85)',
+                    borderColor: `${brandColor}99`,
+                  }}
+                >
+                  <span className="sm:hidden">{strings.stage.aiVisionLabel}</span>
+                  <span className="hidden sm:inline">
+                    {strings.stage.aiVisionLabel} · {activeSceneSummary}
+                  </span>
+                </span>
               </div>
             </>
           )}
 
-          {/* Top-Left: Clickable AI Visualization & Architectural Accuracy Disclosure Pill (concise on mobile) */}
+          {/* SINGLE-ROW TOP STAGE OVERLAY BAR (Mathematically prevents top-left / top-right button overlaps on ALL screen sizes) */}
           <div
-            className="absolute left-2.5 top-2.5 z-20 flex max-w-[44%] items-center gap-1.5 sm:left-4 sm:top-4 sm:max-w-[52%]"
+            className="pointer-events-none absolute inset-x-0 top-0 z-20 flex items-center justify-between gap-2 p-2.5 sm:p-4"
             onPointerDown={(e) => e.stopPropagation()}
           >
-            {!resolved.isOriginal && resolved.isVirtuallyModified && (
-              <button
-                type="button"
-                onClick={() => setDisclosureModalOpen(true)}
-                title="View AI Visualization & Architectural Accuracy Disclosure"
-                className="inline-flex min-w-0 items-center gap-1 sm:gap-1.5 rounded-full border border-white/25 bg-black/75 px-2 py-1 text-[10px] sm:px-3 sm:text-[11px] font-medium text-white backdrop-blur-md shadow-md hover:bg-black/90 transition-colors"
-              >
-                <Sparkles className="h-3 w-3 shrink-0" style={{ color: brandColor }} />
-                <span className="sm:hidden truncate">AI-Enhanced</span>
-                <span className="hidden sm:inline truncate">{disclosureText}</span>
-                <Info className="h-3 w-3 shrink-0 text-slate-300" />
-              </button>
-            )}
-            {resolved.isOriginal && resolved.imageUrl && (
-              <button
-                type="button"
-                onClick={() => setDisclosureModalOpen(true)}
-                className="inline-flex min-w-0 items-center gap-1 sm:gap-1.5 rounded-full border border-emerald-400/35 bg-black/75 px-2 py-1 text-[10px] sm:px-3 sm:text-[11px] font-medium text-emerald-200 backdrop-blur-md hover:bg-black/90 transition-colors"
-              >
-                <ShieldCheck className="h-3 w-3 shrink-0 text-emerald-400" />
-                <span className="sm:hidden truncate">Original</span>
-                <span className="hidden sm:inline truncate">Verified Original Photo</span>
-              </button>
-            )}
-          </div>
-
-          {/* Top-Right Stage Action Pills: Auto-Tour (sm+) + 1-Tap Original + Compare + Motion/Still */}
-          <div
-            className="absolute right-2.5 top-2.5 z-20 flex items-center gap-1.5 sm:right-4 sm:top-4 sm:gap-2"
-            onPointerDown={(e) => e.stopPropagation()}
-          >
-            {!compareMode && (
-              <button
-                type="button"
-                onClick={() => {
-                  setSmartIntroDismissed(true)
-                  setAutoTourActive((v) => !v)
-                }}
-                aria-pressed={autoTourActive}
-                title={autoTourActive ? 'Pause guided auto-walkthrough' : 'Resume guided tour'}
-                className={`hidden sm:inline-flex items-center gap-1 rounded-full border px-2.5 py-1 sm:px-3 sm:py-1.5 text-[11px] sm:text-xs font-semibold backdrop-blur-md transition-colors ${
-                  autoTourActive
-                    ? 'border-emerald-400 bg-emerald-500/25 text-emerald-100'
-                    : 'border-white/20 bg-black/70 text-white hover:bg-black/85'
-                }`}
-              >
-                {autoTourActive ? <Pause className="h-3 w-3" /> : <Play className="h-3 w-3" />}
-                <span className="hidden md:inline">
-                  {autoTourActive ? 'Pause Tour' : 'Guided Tour'}
-                </span>
-              </button>
-            )}
-
-            {activePerspective?.originalImageUrl && !compareMode && (
-              <button
-                type="button"
-                onClick={() => {
-                  setSmartIntroDismissed(true)
-                  setQuickViewOriginal((v) => !v)
-                }}
-                aria-pressed={quickViewOriginal}
-                title="One-tap toggle to inspect the unedited original property photo"
-                className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 sm:px-3 sm:py-1.5 text-[11px] sm:text-xs font-semibold backdrop-blur-md transition-colors ${
-                  quickViewOriginal
-                    ? 'border-emerald-400 bg-emerald-500/25 text-emerald-100'
-                    : 'border-white/20 bg-black/70 text-white hover:bg-black/85'
-                }`}
-              >
-                <ShieldCheck className="h-3.5 w-3.5" />
-                <span className="hidden sm:inline">
-                  {quickViewOriginal ? 'Viewing Original' : 'View Original'}
-                </span>
-                <span className="sm:hidden">{quickViewOriginal ? 'AI' : 'Orig'}</span>
-              </button>
-            )}
-
-            {resolved.motionVideoUrl && !compareMode && (
-              <button
-                type="button"
-                onClick={() => setPreferMotion((m) => !m)}
-                aria-label={preferMotion ? 'Switch to still image' : 'Play motion loop'}
-                className="inline-flex items-center gap-1 rounded-full border border-white/20 bg-black/70 px-2.5 py-1 sm:px-3 sm:py-1.5 text-[11px] sm:text-xs font-medium text-white backdrop-blur-md hover:bg-black/85 transition-colors"
-              >
-                {preferMotion ? (
-                  <>
-                    <Film className="h-3.5 w-3.5" style={{ color: brandColor }} />
-                    <span>Motion</span>
-                  </>
-                ) : (
-                  <>
-                    <ImageIcon className="h-3.5 w-3.5 text-slate-300" />
-                    <span>Still</span>
-                  </>
-                )}
-              </button>
-            )}
-
-            {canCompare && (
-              <button
-                type="button"
-                onClick={() => {
-                  setSmartIntroDismissed(true)
-                  setQuickViewOriginal(false)
-                  setCompareMode((c) => !c)
-                }}
-                aria-pressed={compareMode}
-                className="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 sm:px-3 sm:py-1.5 text-[11px] sm:text-xs font-semibold backdrop-blur-md transition-all shadow-md"
-                style={
-                  compareMode
-                    ? {
-                        backgroundColor: brandColor,
-                        borderColor: brandColor,
-                        color: '#020617',
-                      }
-                    : {
-                        backgroundColor: 'rgba(0,0,0,0.7)',
-                        borderColor: 'rgba(255,255,255,0.25)',
-                        color: '#ffffff',
-                      }
-                }
-              >
-                <SlidersHorizontal className="h-3.5 w-3.5" />
-                <span className="sm:hidden">{compareMode ? 'Exit' : 'Compare'}</span>
-                <span className="hidden sm:inline">{compareMode ? 'Exit Compare' : 'Compare'}</span>
-              </button>
-            )}
-          </div>
-
-          {/* Desktop Non-Blocking 30-Second Smart Intro Hook (on mobile, renders below stage so the room photo stays unobstructed) */}
-          {!smartIntroDismissed && !compareMode && !isEmbed && guideMode === 'off' && !autoTourActive && (
-            <div
-              onPointerDown={(e) => e.stopPropagation()}
-              className="hidden sm:flex absolute left-1/2 bottom-20 z-20 w-[92%] max-w-lg -translate-x-1/2 rounded-2xl border border-white/20 bg-slate-950/90 px-4 py-2.5 backdrop-blur-md shadow-2xl items-center justify-between gap-3"
-            >
-              <div className="min-w-0">
-                <p className="text-xs font-bold text-white">
-                  30-Second Smart Intro or Explore Freely
-                </p>
-                <p className="text-[11px] text-slate-300">
-                  Preview signature spaces &amp; Before/After highlights, or steer any wall yourself.
-                </p>
-              </div>
-              <div className="flex items-center gap-1.5 shrink-0">
+            {/* Left: Verification / AI Disclosure Pill */}
+            <div className="pointer-events-auto min-w-0 shrink">
+              {!resolved.isOriginal && resolved.isVirtuallyModified ? (
                 <button
                   type="button"
-                  onClick={startSmartIntro}
-                  className="inline-flex items-center gap-1 rounded-lg px-3 py-1.5 text-[11px] font-bold text-slate-950 transition-transform hover:brightness-110"
-                  style={{ backgroundColor: brandColor }}
+                  onClick={() => setDisclosureModalOpen(true)}
+                  title={strings.disclosure.modalTitle}
+                  className="inline-flex max-w-full items-center gap-1 sm:gap-1.5 rounded-full border border-white/25 bg-black/75 px-2.5 py-1 text-[10px] sm:px-3 sm:text-[11px] font-medium text-white backdrop-blur-md shadow-md hover:bg-black/90 transition-colors"
                 >
-                  <Play className="h-3 w-3" />
-                  30s Intro
+                  <Sparkles className="h-3 w-3 shrink-0" style={{ color: brandColor }} />
+                  <span className="sm:hidden truncate">{strings.stage.aiEnhancedShort}</span>
+                  <span className="hidden sm:inline truncate max-w-[340px]">{disclosureText}</span>
+                  <Info className="h-3 w-3 shrink-0 text-slate-300" />
                 </button>
+              ) : resolved.isOriginal && resolved.imageUrl ? (
                 <button
                   type="button"
-                  onClick={() => setSmartIntroDismissed(true)}
-                  className="rounded-lg border border-white/15 bg-white/5 px-2.5 py-1.5 text-[11px] font-semibold text-slate-200 hover:bg-white/10"
+                  onClick={() => setDisclosureModalOpen(true)}
+                  className="inline-flex max-w-full items-center gap-1 sm:gap-1.5 rounded-full border border-emerald-400/35 bg-black/75 px-2.5 py-1 text-[10px] sm:px-3 sm:text-[11px] font-medium text-emerald-200 backdrop-blur-md hover:bg-black/90 transition-colors"
                 >
-                  Explore Freely
+                  <ShieldCheck className="h-3 w-3 shrink-0 text-emerald-400" />
+                  <span className="sm:hidden truncate">{strings.stage.originalShort}</span>
+                  <span className="hidden sm:inline truncate">
+                    {strings.stage.verifiedOriginalFull}
+                  </span>
                 </button>
-              </div>
+              ) : null}
             </div>
-          )}
 
-          {/* Left / Right Rotate Arrows on Stage (hidden on mobile; swipe + compass handle navigation cleanly) */}
+            {/* Right: Essential Stage Actions (1 pill on mobile; clean non-overlapping cluster on desktop) */}
+            <div className="pointer-events-auto flex shrink-0 items-center gap-1.5 sm:gap-2">
+              {/* Desktop-only Quick Original Peek */}
+              {activePerspective?.originalImageUrl && !compareMode && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSmartIntroDismissed(true)
+                    setQuickViewOriginal((v) => !v)
+                  }}
+                  aria-pressed={quickViewOriginal}
+                  className={`hidden sm:inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold backdrop-blur-md transition-colors ${
+                    quickViewOriginal
+                      ? 'border-emerald-400 bg-emerald-500/25 text-emerald-100'
+                      : 'border-white/20 bg-black/70 text-white hover:bg-black/85'
+                  }`}
+                >
+                  <ShieldCheck className="h-3.5 w-3.5" />
+                  <span>
+                    {quickViewOriginal ? strings.stage.viewingOriginal : strings.stage.viewOriginal}
+                  </span>
+                </button>
+              )}
+
+              {/* Desktop-only Motion / Still Toggle */}
+              {resolved.motionVideoUrl && !compareMode && (
+                <button
+                  type="button"
+                  onClick={() => setPreferMotion((m) => !m)}
+                  aria-label={preferMotion ? 'Switch to still image' : 'Play motion loop'}
+                  className="hidden sm:inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-black/70 px-3 py-1.5 text-xs font-medium text-white backdrop-blur-md hover:bg-black/85 transition-colors"
+                >
+                  {preferMotion ? (
+                    <>
+                      <Film className="h-3.5 w-3.5" style={{ color: brandColor }} />
+                      <span>{strings.stage.motion}</span>
+                    </>
+                  ) : (
+                    <>
+                      <ImageIcon className="h-3.5 w-3.5 text-slate-300" />
+                      <span>{strings.stage.still}</span>
+                    </>
+                  )}
+                </button>
+              )}
+
+              {/* Mobile & Desktop Single Primary Compare Action */}
+              {canCompare && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSmartIntroDismissed(true)
+                    setQuickViewOriginal(false)
+                    setCompareMode((c) => !c)
+                  }}
+                  aria-pressed={compareMode}
+                  className="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 sm:px-3 sm:py-1.5 text-[11px] sm:text-xs font-semibold backdrop-blur-md transition-all shadow-md"
+                  style={
+                    compareMode
+                      ? {
+                          backgroundColor: brandColor,
+                          borderColor: brandColor,
+                          color: '#020617',
+                        }
+                      : {
+                          backgroundColor: 'rgba(0,0,0,0.75)',
+                          borderColor: 'rgba(255,255,255,0.25)',
+                          color: '#ffffff',
+                        }
+                  }
+                >
+                  <SlidersHorizontal className="h-3.5 w-3.5 shrink-0" />
+                  <span>{compareMode ? strings.stage.exitCompare : strings.stage.compare}</span>
+                </button>
+              )}
+            </div>
+          </div>
+
+          {/* Desktop Left / Right Rotate Arrows */}
           {!compareMode && (
             <>
               <button
                 type="button"
                 onClick={rotateCounterClockwise}
-                aria-label="Rotate camera counter-clockwise (Left Arrow)"
+                aria-label="Rotate camera counter-clockwise"
                 className="hidden sm:flex absolute left-3 top-1/2 z-20 -translate-y-1/2 h-11 w-11 items-center justify-center rounded-full border border-white/20 bg-black/55 text-white backdrop-blur-md transition-all hover:bg-black/80 hover:scale-105 active:scale-95"
               >
                 <ChevronLeft className="h-5 w-5" />
@@ -1546,7 +1667,7 @@ export function InteractivePropertyPlayer({
               <button
                 type="button"
                 onClick={rotateClockwise}
-                aria-label="Rotate camera clockwise (Right Arrow)"
+                aria-label="Rotate camera clockwise"
                 className="hidden sm:flex absolute right-3 top-1/2 z-20 -translate-y-1/2 h-11 w-11 items-center justify-center rounded-full border border-white/20 bg-black/55 text-white backdrop-blur-md transition-all hover:bg-black/80 hover:scale-105 active:scale-95"
               >
                 <ChevronRight className="h-5 w-5" />
@@ -1554,14 +1675,16 @@ export function InteractivePropertyPlayer({
             </>
           )}
 
-          {/* Desktop Overlay: In-Scene Agent Sync Presenter Card OR Voiceover Narration Subtitle */}
-          {isDesktopViewport && guideMode === 'agent_sync' && activeGuideTrack && !compareMode && (
-            <div
-              onPointerDown={(e) => e.stopPropagation()}
-              className="hidden sm:block absolute right-4 bottom-20 z-20 w-72 md:w-80 overflow-hidden rounded-2xl border border-white/20 bg-slate-950/90 shadow-2xl backdrop-blur-md"
-            >
-              <div className="relative aspect-video bg-slate-900">
-                {activeGuideTrack.videoUrl ? (
+          {/* Desktop In-Scene Agent Sync Video PiP (only when native lip-sync video is active; offset from right arrow so it NEVER overlaps) */}
+          {isSmViewport &&
+            isAgentSyncUsingNativeVideo &&
+            activeGuideTrack?.videoUrl &&
+            !compareMode && (
+              <div
+                onPointerDown={(e) => e.stopPropagation()}
+                className="hidden sm:block absolute right-16 bottom-20 z-20 w-64 md:w-72 overflow-hidden rounded-2xl border border-white/20 bg-slate-950/90 shadow-2xl backdrop-blur-md"
+              >
+                <div className="relative aspect-video bg-slate-900">
                   <video
                     ref={agentVideoRef}
                     key={activeGuideTrack.videoUrl}
@@ -1569,77 +1692,51 @@ export function InteractivePropertyPlayer({
                     poster={activeGuideTrack.posterImageUrl || undefined}
                     autoPlay
                     playsInline
-                    onPlay={() => setIsGuidePlaying(true)}
+                    onPlay={() => {
+                      setIsGuidePlaying(true)
+                      setAudioAutoplayBlocked(false)
+                    }}
                     onPause={() => setIsGuidePlaying(false)}
                     onEnded={() => setIsGuidePlaying(false)}
+                    onError={() => setAgentVideoFailedKey(activeGuideTrack.trackKey)}
                     className="h-full w-full object-cover"
                   />
-                ) : activeGuideTrack.posterImageUrl ? (
-                  <img
-                    src={activeGuideTrack.posterImageUrl}
-                    alt={tour.branding?.agentName || 'In-Scene Property Advisor'}
-                    className="h-full w-full object-cover"
-                  />
-                ) : null}
-                <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 via-black/30 to-transparent px-3 py-2 flex items-center justify-between">
-                  <div className="flex items-center gap-2 min-w-0">
-                    <span
-                      className={`h-2 w-2 rounded-full ${isGuidePlaying ? 'animate-pulse bg-emerald-400' : 'bg-slate-400'}`}
-                    />
-                    <span className="truncate text-[11px] font-semibold text-white">
-                      {tour.branding?.agentName || 'Listing Advisor'} · In-Scene Sync ({guideLanguage.toUpperCase()})
-                    </span>
+                  <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 via-black/30 to-transparent px-3 py-2 flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2 min-w-0">
+                      <span
+                        className={`h-2 w-2 shrink-0 rounded-full ${
+                          isGuidePlaying ? 'animate-pulse bg-emerald-400' : 'bg-slate-400'
+                        }`}
+                      />
+                      <span className="truncate text-[11px] font-semibold text-white">
+                        {tour.branding?.agentName || strings.guideBar.agentSync} (
+                        {guideLanguage.toUpperCase()})
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={toggleGuidePlayPause}
+                      aria-label={isGuidePlaying ? strings.guideBar.pause : strings.guideBar.play}
+                      className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-white/15 text-white hover:bg-white/25"
+                    >
+                      {isGuidePlaying ? <Pause className="h-3 w-3" /> : <Play className="h-3 w-3" />}
+                    </button>
                   </div>
-                  <button
-                    type="button"
-                    onClick={toggleGuidePlayPause}
-                    aria-label={isGuidePlaying ? 'Pause agent guide' : 'Play agent guide'}
-                    className="flex h-6 w-6 items-center justify-center rounded-full bg-white/15 text-white hover:bg-white/25"
-                  >
-                    {isGuidePlaying ? <Pause className="h-3 w-3" /> : <Play className="h-3 w-3" />}
-                  </button>
                 </div>
               </div>
-              <div className="px-3 py-2 text-[11px] leading-relaxed text-slate-200 max-h-20 overflow-y-auto">
-                {activeGuideTrack.script}
-              </div>
-            </div>
-          )}
+            )}
 
-          {(guideMode === 'narration' || (guideMode === 'off' && captionsEnabled)) &&
-            activeGuideTrack &&
-            !compareMode && (
-            <div
-              onPointerDown={(e) => e.stopPropagation()}
-              className="hidden sm:block absolute left-1/2 bottom-20 z-20 w-[90%] max-w-2xl -translate-x-1/2 rounded-xl border border-white/15 bg-black/80 px-4 py-2.5 text-center backdrop-blur-md shadow-xl"
-            >
-              <div className="flex items-center justify-center gap-2 text-[10px] font-semibold uppercase tracking-wider text-cyan-300 mb-1">
-                {guideMode === 'narration' ? <Mic className="h-3 w-3" /> : <Subtitles className="h-3 w-3" />}
-                <span>
-                  {guideMode === 'narration' ? 'Audio Narration' : 'Silent Captions'} ·{' '}
-                  {PROPERTY_LANGUAGE_PRESETS.find((l) => l.code === guideLanguage)?.nativeLabel}
-                </span>
-                <button
-                  type="button"
-                  onClick={toggleGuidePlayPause}
-                  className="ml-1 inline-flex items-center gap-1 rounded-full bg-white/10 px-2 py-0.5 text-[10px] text-white hover:bg-white/20"
-                >
-                  {isGuidePlaying ? <Pause className="h-2.5 w-2.5" /> : <Play className="h-2.5 w-2.5" />}
-                  {isGuidePlaying ? 'Pause' : 'Listen'}
-                </button>
-              </div>
-              <p className="text-xs leading-relaxed text-white">{activeGuideTrack.script}</p>
-            </div>
-          )}
-
-          {/* Hidden Audio Elements for Guide Track & Looping Ambient Music */}
+          {/* Hidden Audio Elements */}
           <audio
             ref={guideAudioRef}
-            onPlay={() => setIsGuidePlaying(true)}
+            onPlay={() => {
+              setIsGuidePlaying(true)
+              setAudioAutoplayBlocked(false)
+            }}
             onPause={() => setIsGuidePlaying(false)}
             onEnded={() => setIsGuidePlaying(false)}
             onError={() => {
-              if (guideMode !== 'off' && activeGuideTrack?.script) {
+              if (guideMode !== 'off' && activeGuideTrack?.script && !isAgentSyncUsingNativeVideo) {
                 speakFallbackTranscript(activeGuideTrack.script, guideLanguage)
               }
             }}
@@ -1648,47 +1745,55 @@ export function InteractivePropertyPlayer({
           <audio ref={musicAudioRef} loop className="hidden" />
           <audio
             ref={lifestyleAudioRef}
-            onPlay={() => setIsLifestyleAudioPlaying(true)}
+            onPlay={() => {
+              setIsLifestyleAudioPlaying(true)
+              setAudioAutoplayBlocked(false)
+            }}
             onPause={() => setIsLifestyleAudioPlaying(false)}
             onEnded={() => setIsLifestyleAudioPlaying(false)}
+            onError={() => {
+              if (lifestyleNarrationOverlay?.script) {
+                speakFallbackTranscript(lifestyleNarrationOverlay.script, guideLanguage)
+              }
+            }}
             className="hidden"
           />
 
-          {/* Bottom Stage Overlay: Perspective Label + Interactive 4-Point Compass */}
+          {/* Bottom Stage Overlay: Single-Row Perspective Label + Interactive 4-Point Compass */}
           <div
-            className="absolute inset-x-0 bottom-0 z-20 flex items-end justify-between gap-2 px-3 py-2.5 sm:px-5 sm:py-4"
+            className="absolute inset-x-0 bottom-0 z-20 flex items-end justify-between gap-2 px-2.5 py-2 sm:px-5 sm:py-3.5"
             onPointerDown={(e) => e.stopPropagation()}
           >
             <div className="min-w-0 flex-1 pr-1">
               <div className="flex items-center gap-1.5 text-[10px] sm:text-[11px] font-semibold uppercase tracking-wider text-slate-300">
-                <span className="truncate">{activeRoom?.name || 'Property Space'}</span>
+                <span className="truncate">{activeRoomDisplayName || 'Property Space'}</span>
                 {activeRoom?.renovationEstimateUsd ? (
                   <span
-                    className="hidden sm:inline-flex shrink-0 rounded-full border px-2 py-0.5 text-[10px] font-semibold"
+                    className="hidden md:inline-flex shrink-0 rounded-full border px-2 py-0.5 text-[10px] font-semibold"
                     style={{
                       borderColor: `${brandColor}66`,
                       backgroundColor: `${brandColor}22`,
                       color: '#ffffff',
                     }}
                   >
-                    Illustrative Remodel Concept
+                    {strings.stage.remodelConceptBadge}
                   </span>
                 ) : null}
               </div>
               <p className="mt-0.5 truncate text-xs sm:text-base font-semibold text-white drop-shadow">
-                {activePerspective?.label || `${COMPASS_FULL_LABELS[direction]} Perspective`}
+                {activePerspectiveDisplayLabel}
               </p>
             </div>
 
-            {/* Interactive 4-Point N / E / S / W Compass Control */}
+            {/* Compact Interactive 4-Point N / E / S / W Compass */}
             <div
               role="group"
               aria-label="4-point compass perspective navigation"
-              className="shrink-0 flex items-center gap-1.5 sm:gap-2 rounded-full border border-white/20 bg-slate-950/85 px-2 py-1 sm:px-2.5 sm:py-1.5 backdrop-blur-md shadow-xl"
+              className="shrink-0 flex items-center gap-1 sm:gap-2 rounded-full border border-white/20 bg-slate-950/85 px-1.5 py-1 sm:px-2.5 sm:py-1.5 backdrop-blur-md shadow-xl"
             >
               <div
                 className="hidden sm:flex h-7 w-7 items-center justify-center rounded-full border border-white/15 bg-white/5"
-                title={`Facing ${COMPASS_FULL_LABELS[direction]}`}
+                title={strings.compassFull[direction]}
               >
                 <Compass
                   className="h-4 w-4 transition-transform duration-300"
@@ -1708,7 +1813,7 @@ export function InteractivePropertyPlayer({
                       key={dir}
                       type="button"
                       onClick={() => navigateToDirection(dir)}
-                      aria-label={`View ${COMPASS_FULL_LABELS[dir]} wall${persp?.label ? `: ${persp.label}` : ''}`}
+                      aria-label={`${strings.compassFull[dir]}: ${getLocalizedPerspectiveLabel(activeRoom, dir)}`}
                       aria-pressed={isActive}
                       className={`relative flex h-7 w-7 sm:h-8 sm:w-8 items-center justify-center rounded-full text-[11px] sm:text-xs font-bold transition-all ${
                         isActive
@@ -1735,124 +1840,415 @@ export function InteractivePropertyPlayer({
         </div>
       </div>
 
-      {/* Mobile Below-Stage 30-Second Smart Intro Hook (keeps mobile architectural canvas 100% unobstructed) */}
-      {!smartIntroDismissed && !compareMode && !isEmbed && guideMode === 'off' && !autoTourActive && (
-        <div className="sm:hidden border-t border-white/10 bg-slate-900/95 px-3 py-2 flex items-center justify-between gap-2">
-          <div className="min-w-0">
-            <p className="text-[11px] font-bold text-white truncate">30s Smart Intro</p>
-            <p className="text-[10px] text-slate-400 truncate">Guided highlights or steer freely</p>
+      {/* UNIFIED BELOW-STAGE SMART INTRO STRIP (Clean, non-overlapping on both Mobile & Desktop) */}
+      {!smartIntroDismissed && !showGuideBar && !isEmbed && !autoTourActive && (
+        <div className="border-t border-white/10 bg-slate-900/95 px-3 py-2.5 sm:px-6 flex flex-wrap items-center justify-between gap-2">
+          <div className="min-w-0 flex-1">
+            <p className="text-xs font-bold text-white">{strings.intro.title}</p>
+            <p className="text-[11px] text-slate-400 line-clamp-1">{strings.intro.subtitle}</p>
           </div>
-          <div className="flex items-center gap-1.5 shrink-0">
+          <div className="flex shrink-0 items-center gap-1.5">
             <button
               type="button"
               onClick={startSmartIntro}
-              className="inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-[11px] font-bold text-slate-950"
+              className="inline-flex min-h-[34px] items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold text-slate-950 transition-transform hover:brightness-110"
               style={{ backgroundColor: brandColor }}
             >
               <Play className="h-3 w-3" />
-              Intro
+              {strings.intro.startBtn}
             </button>
             <button
               type="button"
               onClick={() => setSmartIntroDismissed(true)}
-              className="rounded-md border border-white/15 bg-white/5 px-2 py-1 text-[11px] font-semibold text-slate-200"
+              aria-label={strings.intro.exploreBtn}
+              className="inline-flex h-[34px] w-[34px] items-center justify-center rounded-lg border border-white/15 bg-white/5 text-slate-300 hover:bg-white/10 hover:text-white"
             >
-              Explore
+              <X className="h-3.5 w-3.5" />
             </button>
           </div>
         </div>
       )}
 
-      {/* Mobile Below-Stage Guide & Silent Captions Strip (never covers the room photo on small screens) */}
-      {(guideMode !== 'off' || captionsEnabled) && activeGuideTrack && !compareMode && (
-        <div className="sm:hidden border-t border-white/10 bg-slate-900/95 px-3 py-2.5">
-          <div className="flex items-start gap-3">
-            {guideMode === 'agent_sync' && activeGuideTrack.posterImageUrl && (
-              <div className="relative h-14 w-20 shrink-0 overflow-hidden rounded-lg border border-white/15 bg-slate-950">
-                {!isDesktopViewport && activeGuideTrack.videoUrl ? (
-                  <video
-                    ref={agentVideoRef}
-                    key={activeGuideTrack.videoUrl}
-                    src={activeGuideTrack.videoUrl}
-                    poster={activeGuideTrack.posterImageUrl}
-                    autoPlay
-                    playsInline
-                    onPlay={() => setIsGuidePlaying(true)}
-                    onPause={() => setIsGuidePlaying(false)}
-                    onEnded={() => setIsGuidePlaying(false)}
-                    className="h-full w-full object-cover"
-                  />
-                ) : (
-                  <img
-                    src={activeGuideTrack.posterImageUrl}
-                    alt={tour.branding?.agentName || 'Advisor'}
-                    className="h-full w-full object-cover"
-                  />
+      {/* UNIFIED BELOW-STAGE GUIDE, AGENT SYNC & MULTILINGUAL NARRATION BAR (Never covers room photo!) */}
+      {showGuideBar && (
+        <div className="border-t border-white/10 bg-slate-900/95 px-3 py-2.5 sm:px-6">
+          <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex items-start gap-3 min-w-0 flex-1">
+              {/* Mobile Agent Sync Thumbnail / Desktop Advisor Avatar when no stage video PiP */}
+              {guideMode === 'agent_sync' &&
+                (activeGuideTrack?.posterImageUrl || activeGuideTrack?.videoUrl) &&
+                (!isSmViewport || !isAgentSyncUsingNativeVideo) && (
+                  <div className="relative h-12 w-16 sm:h-12 sm:w-20 shrink-0 overflow-hidden rounded-lg border border-white/15 bg-slate-950">
+                    {!isSmViewport && isAgentSyncUsingNativeVideo && activeGuideTrack.videoUrl ? (
+                      <video
+                        ref={agentVideoRef}
+                        key={activeGuideTrack.videoUrl}
+                        src={activeGuideTrack.videoUrl}
+                        poster={activeGuideTrack.posterImageUrl || undefined}
+                        autoPlay
+                        playsInline
+                        onPlay={() => {
+                          setIsGuidePlaying(true)
+                          setAudioAutoplayBlocked(false)
+                        }}
+                        onPause={() => setIsGuidePlaying(false)}
+                        onEnded={() => setIsGuidePlaying(false)}
+                        onError={() => setAgentVideoFailedKey(activeGuideTrack.trackKey)}
+                        className="h-full w-full object-cover"
+                      />
+                    ) : activeGuideTrack.posterImageUrl ? (
+                      <img
+                        src={activeGuideTrack.posterImageUrl}
+                        alt={tour.branding?.agentName || 'Advisor'}
+                        className="h-full w-full object-cover"
+                      />
+                    ) : null}
+                  </div>
                 )}
-              </div>
-            )}
-            <div className="min-w-0 flex-1">
-              <div className="flex items-center justify-between gap-2 mb-1">
-                <span className="inline-flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-cyan-300 truncate">
+
+              <div className="min-w-0 flex-1">
+                <div className="flex flex-wrap items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-cyan-300 mb-0.5">
                   <span
-                    className={`h-2 w-2 rounded-full shrink-0 ${isGuidePlaying ? 'animate-pulse bg-emerald-400' : 'bg-slate-400'}`}
+                    className={`h-2 w-2 shrink-0 rounded-full ${
+                      isGuidePlaying || isLifestyleAudioPlaying
+                        ? 'animate-pulse bg-emerald-400'
+                        : 'bg-slate-500'
+                    }`}
                   />
-                  {guideMode === 'agent_sync'
-                    ? `${tour.branding?.agentName || 'Advisor'} · Agent Sync`
-                    : guideMode === 'narration'
-                      ? `Narration · ${PROPERTY_LANGUAGE_PRESETS.find((l) => l.code === guideLanguage)?.nativeLabel}`
-                      : `Silent Captions · ${PROPERTY_LANGUAGE_PRESETS.find((l) => l.code === guideLanguage)?.nativeLabel}`}
-                </span>
-                {guideMode !== 'off' ? (
-                  <button
-                    type="button"
-                    onClick={toggleGuidePlayPause}
-                    className="shrink-0 inline-flex items-center gap-1 rounded-full border border-white/15 bg-white/10 px-2 py-0.5 text-[10px] font-semibold text-white"
-                  >
-                    {isGuidePlaying ? <Pause className="h-2.5 w-2.5" /> : <Play className="h-2.5 w-2.5" />}
-                    {isGuidePlaying ? 'Pause' : 'Play'}
-                  </button>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={() => setCaptionsEnabled(false)}
-                    className="shrink-0 rounded-full border border-white/15 bg-white/10 px-2 py-0.5 text-[10px] font-semibold text-slate-300"
-                  >
-                    Hide CC
-                  </button>
-                )}
+                  <span>
+                    {lifestyleNarrationOverlay
+                      ? `${strings.menuSections.lifestyle.shortTitle} · ${lifestyleNarrationOverlay.label}`
+                      : guideMode === 'agent_sync'
+                        ? `${tour.branding?.agentName || strings.guideBar.agentSync} · ${currentLangPreset.nativeLabel}`
+                        : guideMode === 'narration'
+                          ? `${strings.guideBar.voiceGuide} · ${currentLangPreset.nativeLabel}`
+                          : `${strings.guideBar.silentCaptions} · ${currentLangPreset.nativeLabel}`}
+                  </span>
+                  {activeGuideTrack?.viewContextLabel && !lifestyleNarrationOverlay && (
+                    <span className="rounded bg-white/10 px-1.5 py-0.5 text-[9px] font-medium normal-case text-slate-200">
+                      {activeGuideTrack.viewContextLabel}
+                    </span>
+                  )}
+                </div>
+
+                <p className="text-xs leading-relaxed text-slate-100">
+                  {lifestyleNarrationOverlay?.script || activeGuideTrack?.script}
+                </p>
               </div>
-              <p className="text-xs leading-relaxed text-slate-200">{activeGuideTrack.script}</p>
+            </div>
+
+            {/* Clean, Non-Overlapping Guide Action Controls */}
+            <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+              {audioAutoplayBlocked && guideMode !== 'off' ? (
+                <button
+                  type="button"
+                  onClick={toggleGuidePlayPause}
+                  className="inline-flex min-h-[34px] items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold text-slate-950 shadow-md animate-pulse"
+                  style={{ backgroundColor: brandColor }}
+                >
+                  <Volume2 className="h-3.5 w-3.5" />
+                  {strings.guideBar.tapToEnableAudio}
+                </button>
+              ) : lifestyleNarrationOverlay ? (
+                <button
+                  type="button"
+                  onClick={() =>
+                    isLifestyleAudioPlaying
+                      ? stopLifestyleAudio()
+                      : activeBuyerMatch && playLifestyleAudio(activeBuyerMatch)
+                  }
+                  className="inline-flex min-h-[34px] items-center gap-1.5 rounded-lg border border-violet-400/50 bg-violet-500/20 px-3 py-1.5 text-xs font-semibold text-violet-100"
+                >
+                  {isLifestyleAudioPlaying ? (
+                    <Pause className="h-3.5 w-3.5" />
+                  ) : (
+                    <Play className="h-3.5 w-3.5" />
+                  )}
+                  {isLifestyleAudioPlaying ? strings.guideBar.pause : strings.guideBar.play}
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={toggleGuidePlayPause}
+                  className="inline-flex min-h-[34px] items-center gap-1.5 rounded-lg border border-white/15 bg-white/10 px-3 py-1.5 text-xs font-semibold text-white hover:bg-white/20"
+                >
+                  {isGuidePlaying ? (
+                    <Pause className="h-3.5 w-3.5" />
+                  ) : (
+                    <Play className="h-3.5 w-3.5" />
+                  )}
+                  {guideMode === 'off'
+                    ? strings.guideBar.listen
+                    : isGuidePlaying
+                      ? strings.guideBar.pause
+                      : strings.guideBar.replay}
+                </button>
+              )}
+
+              {/* Switch quickly between Voice and Agent Sync */}
+              {guideMode !== 'off' && !lifestyleNarrationOverlay && (
+                <button
+                  type="button"
+                  onClick={() =>
+                    setGuideMode((m) => (m === 'agent_sync' ? 'narration' : 'agent_sync'))
+                  }
+                  className="inline-flex min-h-[34px] items-center gap-1 rounded-lg border border-white/15 bg-white/5 px-2.5 py-1.5 text-[11px] font-semibold text-slate-200 hover:bg-white/10"
+                >
+                  {guideMode === 'agent_sync' ? (
+                    <>
+                      <Mic className="h-3.5 w-3.5 text-cyan-400" />
+                      <span>{strings.menuGroups.guideVoice}</span>
+                    </>
+                  ) : (
+                    <>
+                      <UserCheck className="h-3.5 w-3.5 text-cyan-400" />
+                      <span>{strings.menuGroups.guideAgent}</span>
+                    </>
+                  )}
+                </button>
+              )}
+
+              <button
+                type="button"
+                onClick={() => {
+                  stopLifestyleAudio()
+                  setGuideMode('off')
+                  setCaptionsEnabled(false)
+                }}
+                aria-label={strings.guideBar.turnOffGuide}
+                className="inline-flex h-[34px] w-[34px] items-center justify-center rounded-lg border border-white/15 bg-white/5 text-slate-300 hover:bg-white/10 hover:text-white"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
             </div>
           </div>
         </div>
       )}
 
-      {/* Streamlined 2-Row Primary Control Bar + Compact Expandable Tour Controls Drawer */}
+      {/* STRUCTURED PRIMARY COMMAND DOCK (Clear Hierarchy · Calm Visual Density · Zero Mobile Overlap) */}
       <div
         className={`z-20 border-t border-white/10 bg-slate-950/95 backdrop-blur-xl ${
-          isEmbed ? 'px-2.5 py-2 space-y-2 sm:px-3 sm:py-2.5' : 'px-3 py-2.5 space-y-2 sm:px-6 sm:py-3.5 sm:space-y-2.5'
+          isEmbed
+            ? 'px-2.5 py-2 space-y-2.5 sm:px-3 sm:py-2.5'
+            : 'px-3 py-3 space-y-3 sm:px-6 sm:py-3.5'
         }`}
       >
-        {/* PRIMARY ROW 1: Spaces Rail + Compact Tour Controls Drawer Toggle */}
-        <div className="flex items-center justify-between gap-2">
-          {sortedRooms.length > 0 && (
-            <div className="flex min-w-0 flex-1 items-center gap-1.5 sm:gap-2 overflow-x-auto whitespace-nowrap pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-              <span className="shrink-0 text-[10px] sm:text-[11px] font-semibold uppercase tracking-wider text-slate-500 mr-0.5">
-                Spaces
+        {/* LEVEL 1: Structured Menu Trigger + Desktop Category Menubar + Always-Accessible Guide & Language Controls */}
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          {/* Left: Structured Menu Button + Desktop Category Pills */}
+          <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
+            <button
+              type="button"
+              onClick={() => {
+                setSmartIntroDismissed(true)
+                setLangMenuOpen(false)
+                setMenuOpen((o) => !o)
+              }}
+              aria-expanded={menuOpen}
+              className="inline-flex min-h-[38px] items-center gap-2 rounded-xl border px-3 py-1.5 text-xs font-bold transition-all shadow-sm"
+              style={
+                menuOpen
+                  ? { backgroundColor: brandColor, borderColor: brandColor, color: '#020617' }
+                  : {
+                      backgroundColor: 'rgba(255,255,255,0.08)',
+                      borderColor: 'rgba(255,255,255,0.2)',
+                      color: '#ffffff',
+                    }
+              }
+            >
+              {menuOpen ? <X className="h-4 w-4 shrink-0" /> : <Menu className="h-4 w-4 shrink-0" />}
+              <span>{strings.dock.tourMenu}</span>
+              <span
+                className={`hidden sm:inline-block rounded-md px-1.5 py-0.5 text-[10px] font-semibold md:hidden ${
+                  menuOpen ? 'bg-slate-950/20 text-slate-950' : 'bg-white/10 text-cyan-200'
+                }`}
+              >
+                {activeSceneSummary}
               </span>
+            </button>
+
+            {/* Desktop Structured Category Menubar (direct access to each of the 4 menu domains) */}
+            <div className="hidden md:flex items-center gap-1 rounded-xl border border-white/10 bg-slate-900/70 p-1">
+              {(
+                [
+                  {
+                    id: 'spaces' as const,
+                    icon: Compass,
+                    label: strings.menuSections.spaces.shortTitle,
+                    badge: direction,
+                  },
+                  {
+                    id: 'scenes' as const,
+                    icon: Layers,
+                    label: strings.menuSections.scenes.shortTitle,
+                    badge: activeSceneSummary,
+                  },
+                  {
+                    id: 'lifestyle' as const,
+                    icon: HeartHandshake,
+                    label: strings.menuSections.lifestyle.shortTitle,
+                    badge: buyerProfile !== 'explorer' ? activeBuyerMatch?.label : null,
+                  },
+                  {
+                    id: 'audio' as const,
+                    icon: SlidersHorizontal,
+                    label: strings.menuSections.audio.shortTitle,
+                    badge: null,
+                  },
+                ]
+              ).map((cat) => {
+                const Icon = cat.icon
+                const isActive = menuOpen && menuSection === cat.id
+                return (
+                  <button
+                    key={cat.id}
+                    type="button"
+                    onClick={() => openMenuAtSection(cat.id)}
+                    aria-expanded={isActive}
+                    className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold transition-all ${
+                      isActive
+                        ? 'bg-white/15 text-white'
+                        : 'text-slate-300 hover:bg-white/5 hover:text-white'
+                    }`}
+                  >
+                    <Icon className="h-3.5 w-3.5 text-cyan-400 shrink-0" />
+                    <span>{cat.label}</span>
+                    {cat.badge && (
+                      <span className="max-w-[110px] truncate rounded bg-white/10 px-1.5 py-0.5 text-[10px] font-medium text-cyan-200">
+                        {cat.badge}
+                      </span>
+                    )}
+                  </button>
+                )
+              })}
+            </div>
+          </div>
+
+          {/* Right: Always-Accessible Narration Toggle + 1-Tap Multilanguage Switcher (EN / ES / JA / ไทย) */}
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+            {/* 1-Tap Voice Narration Toggle */}
+            <button
+              type="button"
+              onClick={() => {
+                setSmartIntroDismissed(true)
+                if (guideMode === 'off') {
+                  stopLifestyleAudio()
+                  setGuideMode('narration')
+                  setCaptionsEnabled(true)
+                } else {
+                  toggleGuidePlayPause()
+                }
+              }}
+              aria-pressed={guideMode !== 'off'}
+              className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border px-2.5 sm:px-3 py-1.5 text-xs font-semibold transition-all ${
+                guideMode !== 'off'
+                  ? 'border-cyan-400/60 bg-cyan-500/20 text-cyan-100'
+                  : 'border-white/15 bg-white/5 text-slate-200 hover:border-white/30 hover:bg-white/10'
+              }`}
+            >
+              {guideMode === 'off' ? (
+                <VolumeX className="h-3.5 w-3.5 text-slate-400 shrink-0" />
+              ) : isGuidePlaying ? (
+                <Volume2 className="h-3.5 w-3.5 text-emerald-400 animate-pulse shrink-0" />
+              ) : (
+                <Mic className="h-3.5 w-3.5 text-cyan-300 shrink-0" />
+              )}
+              <span className="truncate max-w-[96px]">
+                {guideMode === 'off'
+                  ? strings.guideBar.listen
+                  : isGuidePlaying
+                    ? strings.guideBar.pause
+                    : strings.guideBar.play}
+              </span>
+            </button>
+
+            {/* 1-Tap Multilanguage Dropdown (EN · ES · JA · ภาษาไทย) */}
+            <div ref={langDropdownRef} className="relative">
+              <button
+                type="button"
+                onClick={() => setLangMenuOpen((o) => !o)}
+                aria-expanded={langMenuOpen}
+                aria-haspopup="listbox"
+                aria-label={strings.dock.languageLabel}
+                className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border px-2.5 sm:px-3 py-1.5 text-xs font-semibold transition-all ${
+                  langMenuOpen
+                    ? 'border-cyan-400 bg-cyan-500/20 text-white'
+                    : 'border-white/15 bg-white/5 text-slate-200 hover:border-white/30 hover:bg-white/10'
+                }`}
+              >
+                <Globe className="h-3.5 w-3.5 text-cyan-400 shrink-0" />
+                <span className="font-bold uppercase">{currentLangPreset.code}</span>
+                <span className="hidden sm:inline text-slate-300">
+                  · {currentLangPreset.nativeLabel}
+                </span>
+                <ChevronDown className="h-3.5 w-3.5 text-slate-400 shrink-0" />
+              </button>
+
+              <AnimatePresence>
+                {langMenuOpen && (
+                  <motion.div
+                    initial={{ opacity: 0, y: 6, scale: 0.98 }}
+                    animate={{ opacity: 1, y: 0, scale: 1 }}
+                    exit={{ opacity: 0, y: 6, scale: 0.98 }}
+                    transition={{ duration: 0.14 }}
+                    role="listbox"
+                    aria-label={strings.dock.languageLabel}
+                    className="absolute right-0 bottom-full mb-2 z-40 w-56 max-w-[calc(100vw-24px)] overflow-hidden rounded-xl border border-white/15 bg-slate-950/98 p-1.5 shadow-2xl backdrop-blur-xl"
+                  >
+                    {availableLanguages.map((lang) => {
+                      const isActive = guideLanguage === lang.code
+                      return (
+                        <button
+                          key={lang.code}
+                          type="button"
+                          role="option"
+                          aria-selected={isActive}
+                          onClick={() => handleChangeLanguage(lang.code)}
+                          className={`flex min-h-[40px] w-full items-center justify-between gap-2 rounded-lg px-3 py-2 text-left text-xs transition-colors ${
+                            isActive
+                              ? 'bg-cyan-500/20 text-white font-bold'
+                              : 'text-slate-200 hover:bg-white/10'
+                          }`}
+                        >
+                          <div className="min-w-0">
+                            <div className="truncate font-semibold">{lang.nativeLabel}</div>
+                            <div className="text-[10px] text-slate-400">
+                              {lang.label} · {LANGUAGE_UNIT_HINT[lang.code]}
+                            </div>
+                          </div>
+                          {isActive ? (
+                            <Check className="h-4 w-4 shrink-0 text-cyan-400" />
+                          ) : (
+                            <span className="text-[10px] font-bold uppercase text-slate-500">
+                              {lang.code}
+                            </span>
+                          )}
+                        </button>
+                      )
+                    })}
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            </div>
+          </div>
+        </div>
+
+        {/* LEVEL 2: Clean Spaces Navigation Rail (Always 1-Tap Room Access) */}
+        {sortedRooms.length > 0 && (
+          <div className="flex items-center gap-2 border-t border-white/5 pt-2.5">
+            <span className="hidden sm:inline shrink-0 text-[10px] font-bold uppercase tracking-wider text-slate-500">
+              {strings.dock.spacesLabel}
+            </span>
+            <div className="flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto whitespace-nowrap pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
               {sortedRooms.map((room) => {
                 const isSelected = room.id === activeRoom?.id
                 return (
                   <button
                     key={room.id}
                     type="button"
-                    onClick={() => {
-                      setSmartIntroDismissed(true)
-                      handleSelectRoom(room)
-                    }}
+                    onClick={() => handleSelectRoom(room)}
                     aria-pressed={isSelected}
-                    className={`shrink-0 inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition-all ${
+                    className={`shrink-0 inline-flex min-h-[36px] items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-all ${
                       isSelected
                         ? 'text-slate-950 shadow-sm'
                         : 'border-white/10 bg-white/5 text-slate-300 hover:border-white/25 hover:bg-white/10 hover:text-white'
@@ -1863,550 +2259,120 @@ export function InteractivePropertyPlayer({
                         : undefined
                     }
                   >
-                    <span>{room.name}</span>
+                    <span>{getLocalizedRoomName(room)}</span>
                   </button>
                 )
               })}
             </div>
-          )}
-
-          {/* Compact Tour Controls Popover/Drawer Trigger (Lighting, Guide, CC, Language, Units, Music) */}
-          <button
-            type="button"
-            onClick={() => setTourControlsOpen((open) => !open)}
-            aria-expanded={tourControlsOpen}
-            className={`shrink-0 inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-[11px] sm:text-xs font-semibold transition-all ${
-              tourControlsOpen
-                ? 'border-cyan-400 bg-cyan-500/20 text-cyan-100'
-                : 'border-white/15 bg-white/5 text-slate-200 hover:border-white/30 hover:bg-white/10'
-            }`}
-          >
-            <Settings2 className="h-3.5 w-3.5 text-cyan-400" />
-            <span className="hidden sm:inline">Tour Controls</span>
-            <span className="sm:hidden">Controls</span>
-            <span className="rounded bg-white/10 px-1.5 py-0.5 text-[10px] font-bold uppercase text-slate-300">
-              {guideLanguage.toUpperCase()}
-              {captionsEnabled ? '·CC' : ''}
-            </span>
-          </button>
-        </div>
-
-        {/* PRIMARY ROW 2: Explore Mode Switcher (Original / Redesign / Events / Additions / Lifestyle) + Contextual Sub-Pills */}
-        <div className="space-y-2 border-t border-white/5 pt-2">
-          <div className="flex flex-col gap-2 lg:flex-row lg:items-center lg:justify-between">
-            {/* Mode Tabs */}
-            <div className="flex items-center gap-1.5 overflow-x-auto whitespace-nowrap [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-              <span className="shrink-0 text-[10px] sm:text-[11px] font-semibold uppercase tracking-wider text-slate-500 mr-0.5">
-                Explore
-              </span>
-              <div className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-white/10 bg-slate-900/80 p-0.5">
-                {(
-                  [
-                    { id: 'original', label: 'As-Is Original' },
-                    { id: 'redesign', label: 'Redesign' },
-                    { id: 'events', label: 'Events' },
-                    { id: 'additions', label: 'Additions' },
-                    { id: 'lifestyle', label: 'Lifestyle Match' },
-                  ] as Array<{ id: PrimaryExploreTab; label: string }>
-                ).map((tab) => {
-                  const isActive = exploreTab === tab.id
-                  return (
-                    <button
-                      key={tab.id}
-                      type="button"
-                      onClick={() => {
-                        setSmartIntroDismissed(true)
-                        setExploreTab(tab.id)
-                        if (tab.id === 'original') {
-                          setQuickViewOriginal(false)
-                          setSelectedEvent('none')
-                          setSelectedAddition('none')
-                          setSelectedStyle('as_is')
-                        } else if (tab.id === 'redesign') {
-                          setQuickViewOriginal(false)
-                          setSelectedEvent('none')
-                          setSelectedAddition('none')
-                          if (selectedStyle === 'as_is') {
-                            const firstAiStyle = availableStylePresets.find((s) => s.id !== 'as_is')
-                            if (firstAiStyle) setSelectedStyle(firstAiStyle.id)
-                          }
-                        } else if (tab.id === 'events') {
-                          setQuickViewOriginal(false)
-                          setSelectedAddition('none')
-                          if (selectedEvent === 'none') {
-                            const firstEvt = availableEventPresets.find((e) => e.id !== 'none')
-                            if (firstEvt) setSelectedEvent(firstEvt.id)
-                          }
-                        } else if (tab.id === 'additions') {
-                          setQuickViewOriginal(false)
-                          setSelectedEvent('none')
-                          if (selectedAddition === 'none') {
-                            const firstAdd = availableAdditionPresets.find((a) => a.id !== 'none')
-                            if (firstAdd) setSelectedAddition(firstAdd.id)
-                          }
-                        }
-                      }}
-                      aria-pressed={isActive}
-                      className={`shrink-0 rounded-md px-2.5 py-1 text-xs font-semibold transition-all ${
-                        isActive
-                          ? 'text-slate-950 shadow-sm'
-                          : 'text-slate-300 hover:text-white'
-                      }`}
-                      style={isActive ? { backgroundColor: brandColor } : undefined}
-                    >
-                      {tab.label}
-                    </button>
-                  )
-                })}
-              </div>
-            </div>
-
-            {/* Active Mode Contextual Sub-Pills (Only 1 category visible at a time to eliminate clutter) */}
-            {exploreTab === 'original' && (
-              <div className="flex items-center gap-2 text-[11px] text-emerald-300 overflow-x-auto whitespace-nowrap [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-                <ShieldCheck className="h-3.5 w-3.5 shrink-0" />
-                <span>Inspecting unedited original listing photography.</span>
-                {canCompare && (
-                  <button
-                    type="button"
-                    onClick={() => setCompareMode(true)}
-                    className="shrink-0 rounded-md border border-emerald-400/40 bg-emerald-500/15 px-2 py-0.5 text-[11px] font-semibold text-emerald-100 hover:bg-emerald-500/25"
-                  >
-                    Open Split Compare
-                  </button>
-                )}
-              </div>
-            )}
-
-            {exploreTab === 'redesign' && (
-              <div className="flex items-center gap-1.5 overflow-x-auto whitespace-nowrap [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-                {availableStylePresets
-                  .filter((p) => p.id !== 'as_is')
-                  .map((preset) => {
-                    const isActive =
-                      !quickViewOriginal &&
-                      selectedStyle === preset.id &&
-                      selectedEvent === 'none' &&
-                      selectedAddition === 'none'
-                    const hasVariantForStyle = Boolean(
-                      activePerspective?.variants?.some((v) => v.style === preset.id)
-                    )
-                    return (
-                      <button
-                        key={preset.id}
-                        type="button"
-                        onClick={() => {
-                          setSlideDir(0)
-                          setQuickViewOriginal(false)
-                          setSelectedEvent('none')
-                          setSelectedAddition('none')
-                          setSelectedStyle(preset.id)
-                        }}
-                        aria-pressed={isActive}
-                        className={`shrink-0 inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-medium transition-all ${
-                          isActive
-                            ? 'text-white shadow-sm'
-                            : 'border-white/10 bg-slate-900/80 text-slate-300 hover:border-white/25 hover:text-white'
-                        }`}
-                        style={
-                          isActive
-                            ? {
-                                borderColor: brandColor,
-                                backgroundColor: `${brandColor}28`,
-                              }
-                            : undefined
-                        }
-                      >
-                        <span>{preset.label}</span>
-                        {hasVariantForStyle && (
-                          <span
-                            className="h-1.5 w-1.5 rounded-full"
-                            style={{
-                              backgroundColor: isActive ? brandColor : 'rgba(148, 163, 184, 0.7)',
-                            }}
-                          />
-                        )}
-                      </button>
-                    )
-                  })}
-              </div>
-            )}
-
-            {exploreTab === 'events' && (
-              <div className="flex items-center gap-1.5 overflow-x-auto whitespace-nowrap [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-                {availableEventPresets.map((preset) => {
-                  const isActive = !quickViewOriginal && selectedEvent === preset.id
-                  const hasEventPlate =
-                    preset.id === 'none' ||
-                    Boolean(activePerspective?.variants?.some((v) => v.event === preset.id))
-                  return (
-                    <button
-                      key={preset.id}
-                      type="button"
-                      onClick={() => {
-                        setSlideDir(0)
-                        setQuickViewOriginal(false)
-                        setSelectedAddition('none')
-                        setSelectedEvent(preset.id)
-                      }}
-                      aria-pressed={isActive}
-                      className={`shrink-0 inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-medium transition-all ${
-                        isActive
-                          ? 'border-amber-400 bg-amber-500/20 text-amber-100 shadow-sm'
-                          : 'border-white/10 bg-slate-900/80 text-slate-300 hover:border-white/25 hover:text-white'
-                      }`}
-                    >
-                      <PartyPopper className="h-3 w-3 text-amber-400/90" />
-                      <span>{preset.shortLabel}</span>
-                      {preset.id !== 'none' && hasEventPlate && (
-                        <span className="h-1.5 w-1.5 rounded-full bg-amber-400" />
-                      )}
-                    </button>
-                  )
-                })}
-              </div>
-            )}
-
-            {exploreTab === 'additions' && (
-              <div className="flex items-center gap-1.5 overflow-x-auto whitespace-nowrap [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-                {availableAdditionPresets.map((preset) => {
-                  const isActive = !quickViewOriginal && selectedAddition === preset.id
-                  const hasAdditionPlate =
-                    preset.id === 'none' ||
-                    Boolean(activePerspective?.variants?.some((v) => v.addition === preset.id))
-                  return (
-                    <button
-                      key={preset.id}
-                      type="button"
-                      onClick={() => {
-                        setSlideDir(0)
-                        setQuickViewOriginal(false)
-                        setSelectedEvent('none')
-                        setSelectedAddition(preset.id)
-                      }}
-                      aria-pressed={isActive}
-                      className={`shrink-0 inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-medium transition-all ${
-                        isActive
-                          ? 'border-emerald-400 bg-emerald-500/20 text-emerald-100 shadow-sm'
-                          : 'border-white/10 bg-slate-900/80 text-slate-300 hover:border-white/25 hover:text-white'
-                      }`}
-                    >
-                      <Hammer className="h-3 w-3 text-emerald-400/90" />
-                      <span>{preset.shortLabel}</span>
-                      {preset.estimatedCostRange && (
-                        <span className="text-[10px] text-emerald-300/90">
-                          ({preset.estimatedCostRange})
-                        </span>
-                      )}
-                      {preset.id !== 'none' && hasAdditionPlate && (
-                        <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
-                      )}
-                    </button>
-                  )
-                })}
-              </div>
-            )}
-
-            {exploreTab === 'lifestyle' && (
-              <div className="flex items-center gap-1.5 overflow-x-auto whitespace-nowrap [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-                {BUYER_LIFESTYLE_MATCHES.map((match) => {
-                  const isSelected = buyerProfile === match.id
-                  return (
-                    <button
-                      key={match.id}
-                      type="button"
-                      onClick={() => applyLifestyleRecommendation(match.id)}
-                      aria-pressed={isSelected}
-                      className={`shrink-0 inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-semibold transition-all ${
-                        isSelected
-                          ? 'border-violet-400 bg-violet-500/20 text-violet-100'
-                          : 'border-white/10 bg-white/5 text-slate-300 hover:border-white/25 hover:text-white'
-                      }`}
-                    >
-                      <HeartHandshake className="h-3 w-3 text-violet-300" />
-                      {match.label}
-                    </button>
-                  )
-                })}
-              </div>
-            )}
           </div>
+        )}
 
-          {/* Additions Illustrative Cost Range Disclaimer */}
-          {exploreTab === 'additions' && selectedAddition !== 'none' && (
-            <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-emerald-500/25 bg-emerald-950/20 px-3 py-1.5 text-[11px] text-emerald-100">
-              <span>
-                <strong>Illustrative Concept Cost Range:</strong> Shown ranges are non-binding concept estimates only — subject to local zoning, lot coverage, setbacks, HOA review, and licensed contractor bids.
-              </span>
-            </div>
-          )}
+        {/* LEVEL 3: Structured Menu Control (Desktop 2-Pane Panel / Mobile Native Bottom Sheet) */}
+        <TourStructuredMenu
+          open={menuOpen}
+          activeSection={menuSection}
+          onSelectSection={setMenuSection}
+          onClose={() => setMenuOpen(false)}
+          onResetView={handleResetView}
+          isDesktopViewport={isMdViewport}
+          brandColor={brandColor}
+          strings={strings}
+          rooms={sortedRooms}
+          activeRoom={activeRoom}
+          direction={direction}
+          getLocalizedRoomName={getLocalizedRoomName}
+          getLocalizedPerspectiveLabel={getLocalizedPerspectiveLabel}
+          onSelectRoom={handleSelectRoom}
+          onSelectDirection={navigateToDirection}
+          sceneMode={sceneMode}
+          onSelectSceneMode={handleSelectSceneMode}
+          availableStylePresets={availableStylePresets}
+          availableEventPresets={availableEventPresets}
+          availableAdditionPresets={availableAdditionPresets}
+          availableLightingPresets={availableLightingPresets}
+          selectedStyle={selectedStyle}
+          selectedEvent={selectedEvent}
+          selectedAddition={selectedAddition}
+          selectedLighting={selectedLighting}
+          quickViewOriginal={quickViewOriginal}
+          onSelectStyle={(styleId) => {
+            stopLifestyleAudio()
+            setSlideDir(0)
+            setQuickViewOriginal(false)
+            setSelectedEvent('none')
+            setSelectedAddition('none')
+            setSceneMode('redesign')
+            setStyleExplicitlySelected(true)
+            setSelectedStyle(styleId)
+          }}
+          onSelectEvent={(eventId) => {
+            stopLifestyleAudio()
+            setSlideDir(0)
+            setQuickViewOriginal(false)
+            setSelectedAddition('none')
+            setSceneMode(eventId === 'none' ? 'redesign' : 'events')
+            setSelectedEvent(eventId)
+          }}
+          onSelectAddition={(additionId) => {
+            stopLifestyleAudio()
+            setSlideDir(0)
+            setQuickViewOriginal(false)
+            setSelectedEvent('none')
+            setSceneMode(additionId === 'none' ? 'redesign' : 'additions')
+            setSelectedAddition(additionId)
+          }}
+          onSelectLighting={(lightingId) => {
+            setSlideDir(0)
+            setSelectedLighting(lightingId)
+          }}
+          canCompare={canCompare}
+          compareMode={compareMode}
+          onToggleCompare={() => {
+            setSmartIntroDismissed(true)
+            setQuickViewOriginal(false)
+            setCompareMode((c) => !c)
+          }}
+          hasMotionVideo={Boolean(resolved.motionVideoUrl)}
+          preferMotion={preferMotion}
+          onToggleMotion={() => setPreferMotion((m) => !m)}
+          autoTourActive={autoTourActive}
+          onToggleAutoTour={() => {
+            setSmartIntroDismissed(true)
+            setAutoTourActive((v) => !v)
+          }}
+          lifestyleMatches={lifestyleMatches}
+          buyerProfile={buyerProfile}
+          isLifestyleAudioPlaying={isLifestyleAudioPlaying}
+          onApplyLifestyle={applyLifestyleRecommendation}
+          onToggleLifestyleAudio={(match) =>
+            isLifestyleAudioPlaying ? stopLifestyleAudio() : playLifestyleAudio(match)
+          }
+          onStartSmartIntro={() => {
+            setMenuOpen(false)
+            startSmartIntro()
+          }}
+          availableLanguages={availableLanguages}
+          guideLanguage={guideLanguage}
+          onChangeLanguage={handleChangeLanguage}
+          displayUnit={displayUnit}
+          onChangeDisplayUnit={setDisplayUnit}
+          guideMode={guideMode}
+          onChangeGuideMode={(mode) => {
+            stopLifestyleAudio()
+            setGuideMode(mode)
+            if (mode !== 'off') {
+              setCaptionsEnabled(true)
+            }
+          }}
+          captionsEnabled={captionsEnabled}
+          onToggleCaptions={() => setCaptionsEnabled((v) => !v)}
+          musicTracks={musicTracks}
+          activeMusicTrackId={activeMusicTrackId}
+          onSelectMusicTrack={setActiveMusicTrackId}
+          activeSceneSummary={activeSceneSummary}
+        />
 
-          {/* Lifestyle Matcher Decision Cues Card */}
-          {exploreTab === 'lifestyle' && (
-            <div className="flex flex-col gap-2 rounded-lg border border-violet-500/25 bg-violet-950/25 px-3 py-2 text-[11px] text-violet-100 sm:flex-row sm:items-center sm:justify-between">
-              <div className="space-y-1.5">
-                <div className="flex flex-wrap items-center gap-1.5">
-                  {activeBuyerMatch.decisionCues.map((cue) => (
-                    <span
-                      key={cue}
-                      className="rounded-full border border-violet-400/35 bg-violet-500/20 px-2 py-0.5 text-[10px] font-semibold text-violet-100"
-                    >
-                      ✓ {cue}
-                    </span>
-                  ))}
-                </div>
-                <p className="text-slate-200">{activeBuyerMatch.recommendation}</p>
-              </div>
-              <div className="flex items-center gap-1.5 shrink-0 self-start sm:self-center">
-                {activeBuyerMatch.audioUrl && (
-                  <button
-                    type="button"
-                    onClick={() =>
-                      isLifestyleAudioPlaying
-                        ? stopLifestyleAudio()
-                        : playLifestyleAudio(activeBuyerMatch.audioUrl)
-                    }
-                    className="inline-flex items-center gap-1 rounded-md border border-violet-400/40 bg-violet-500/20 px-2 py-1 text-[11px] font-semibold text-violet-100 hover:bg-violet-500/35"
-                  >
-                    {isLifestyleAudioPlaying ? (
-                      <Pause className="h-3 w-3" />
-                    ) : (
-                      <Volume2 className="h-3 w-3" />
-                    )}
-                    {isLifestyleAudioPlaying ? 'Pause' : 'Advisor Audio'}
-                  </button>
-                )}
-                <button
-                  type="button"
-                  onClick={() =>
-                    buyerProfile === 'explorer'
-                      ? startSmartIntro()
-                      : applyLifestyleRecommendation(buyerProfile)
-                  }
-                  className="rounded-md bg-violet-500/35 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-violet-500/50"
-                >
-                  {activeBuyerMatch.ctaText}
-                </button>
-              </div>
-            </div>
-          )}
-        </div>
-
-        {/* EXPANDABLE COMPACT TOUR CONTROLS DRAWER (Lighting, Guide, Silent CC, Language, Localized Units/Currency, Music) */}
-        <AnimatePresence initial={false}>
-          {tourControlsOpen && (
-            <motion.div
-              initial={{ height: 0, opacity: 0 }}
-              animate={{ height: 'auto', opacity: 1 }}
-              exit={{ height: 0, opacity: 0 }}
-              transition={{ duration: 0.2 }}
-              className="overflow-hidden border-t border-white/10"
-            >
-              <div className="pt-2.5 pb-1 grid grid-cols-1 gap-2.5 md:grid-cols-2 lg:grid-cols-3 text-xs">
-                {/* Lighting */}
-                <div className="flex items-center justify-between gap-2 rounded-xl border border-white/10 bg-slate-900/70 px-3 py-2">
-                  <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
-                    Lighting
-                  </span>
-                  <div className="inline-flex items-center gap-1">
-                    {availableLightingPresets.map((preset) => {
-                      const isActive = selectedLighting === preset.id
-                      const Icon =
-                        preset.id === 'daylight' ? Sun : preset.id === 'golden_hour' ? Sunset : Moon
-                      return (
-                        <button
-                          key={preset.id}
-                          type="button"
-                          onClick={() => {
-                            setSlideDir(0)
-                            setSelectedLighting(preset.id)
-                          }}
-                          aria-pressed={isActive}
-                          className={`inline-flex items-center gap-1 rounded-md px-2 py-1 text-[11px] font-medium transition-all ${
-                            isActive ? 'text-slate-950 font-semibold' : 'text-slate-300 hover:text-white'
-                          }`}
-                          style={isActive ? { backgroundColor: brandColor } : undefined}
-                        >
-                          <Icon className="h-3 w-3" />
-                          <span>{preset.shortLabel}</span>
-                        </button>
-                      )
-                    })}
-                  </div>
-                </div>
-
-                {/* Guide Mode & Silent Captions */}
-                <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/10 bg-slate-900/70 px-3 py-2">
-                  <span className="text-[10px] font-semibold uppercase tracking-wider text-cyan-400">
-                    Guide &amp; CC
-                  </span>
-                  <div className="inline-flex items-center gap-1">
-                    <button
-                      type="button"
-                      onClick={() => setGuideMode('off')}
-                      aria-pressed={guideMode === 'off'}
-                      className={`inline-flex items-center gap-1 rounded-md px-2 py-1 text-[11px] font-medium ${
-                        guideMode === 'off' ? 'bg-white/15 text-white' : 'text-slate-400 hover:text-white'
-                      }`}
-                    >
-                      <VolumeX className="h-3 w-3" />
-                      Off
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setGuideMode('narration')}
-                      aria-pressed={guideMode === 'narration'}
-                      className={`inline-flex items-center gap-1 rounded-md px-2 py-1 text-[11px] font-medium ${
-                        guideMode === 'narration' ? 'text-slate-950 font-semibold' : 'text-slate-300 hover:text-white'
-                      }`}
-                      style={guideMode === 'narration' ? { backgroundColor: brandColor } : undefined}
-                    >
-                      <Mic className="h-3 w-3" />
-                      Voice
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setGuideMode('agent_sync')}
-                      aria-pressed={guideMode === 'agent_sync'}
-                      className={`inline-flex items-center gap-1 rounded-md px-2 py-1 text-[11px] font-medium ${
-                        guideMode === 'agent_sync' ? 'text-slate-950 font-semibold' : 'text-slate-300 hover:text-white'
-                      }`}
-                      style={guideMode === 'agent_sync' ? { backgroundColor: brandColor } : undefined}
-                    >
-                      <UserCheck className="h-3 w-3" />
-                      Agent
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setCaptionsEnabled((v) => !v)}
-                      aria-pressed={captionsEnabled}
-                      title="Toggle Silent Captions (browse quietly in transit or offices)"
-                      className={`inline-flex items-center gap-1 rounded-md border px-2 py-1 text-[11px] font-semibold ${
-                        captionsEnabled
-                          ? 'border-cyan-400/60 bg-cyan-500/20 text-cyan-200'
-                          : 'border-white/10 bg-white/5 text-slate-400 hover:text-white'
-                      }`}
-                    >
-                      <Subtitles className="h-3 w-3" />
-                      CC
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setSmartIntroDismissed(true)
-                        setAutoTourActive((v) => !v)
-                      }}
-                      aria-pressed={autoTourActive}
-                      title="Toggle Guided Auto-Tour"
-                      className={`inline-flex items-center gap-1 rounded-md border px-2 py-1 text-[11px] font-semibold ${
-                        autoTourActive
-                          ? 'border-emerald-400/60 bg-emerald-500/20 text-emerald-200'
-                          : 'border-white/10 bg-white/5 text-slate-400 hover:text-white'
-                      }`}
-                    >
-                      {autoTourActive ? <Pause className="h-3 w-3" /> : <Play className="h-3 w-3" />}
-                      Auto
-                    </button>
-                  </div>
-                </div>
-
-                {/* Language + Localized Units/Currency */}
-                <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/10 bg-slate-900/70 px-3 py-2">
-                  <div className="inline-flex items-center gap-1">
-                    <Globe className="h-3.5 w-3.5 text-slate-400" />
-                    {availableLanguages.map((lang) => {
-                      const isActive = guideLanguage === lang.code
-                      return (
-                        <button
-                          key={lang.code}
-                          type="button"
-                          onClick={() => handleChangeLanguage(lang.code)}
-                          aria-pressed={isActive}
-                          className={`rounded-md px-2 py-1 text-[11px] font-medium ${
-                            isActive
-                              ? 'bg-white/15 text-white font-semibold'
-                              : 'text-slate-400 hover:text-white'
-                          }`}
-                        >
-                          {lang.nativeLabel}
-                        </button>
-                      )
-                    })}
-                  </div>
-                  <div className="inline-flex items-center gap-1 border-l border-white/10 pl-2">
-                    {(
-                      [
-                        { id: 'usd_sqft', label: 'USD·ft²' },
-                        { id: 'eur_sqm', label: 'EUR·m²' },
-                        { id: 'jpy_sqm', label: 'JPY·m²' },
-                      ] as Array<{ id: DisplayLocaleUnit; label: string }>
-                    ).map((u) => (
-                      <button
-                        key={u.id}
-                        type="button"
-                        onClick={() => setDisplayUnit(u.id)}
-                        aria-pressed={displayUnit === u.id}
-                        className={`rounded px-1.5 py-0.5 text-[10px] font-semibold ${
-                          displayUnit === u.id
-                            ? 'bg-cyan-500/25 text-cyan-200'
-                            : 'text-slate-400 hover:text-white'
-                        }`}
-                      >
-                        {u.label}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                {/* Ambient Music Track Selector */}
-                {musicTracks.length > 0 && (
-                  <div className="flex items-center justify-between gap-2 rounded-xl border border-white/10 bg-slate-900/70 px-3 py-2 md:col-span-2 lg:col-span-3">
-                    <span className="inline-flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
-                      <Music className="h-3.5 w-3.5 text-cyan-400" />
-                      Ambient Music (Auto-Ducks for Voice)
-                    </span>
-                    <div className="inline-flex items-center gap-1 overflow-x-auto whitespace-nowrap">
-                      <button
-                        type="button"
-                        onClick={() => setActiveMusicTrackId('off')}
-                        aria-pressed={activeMusicTrackId === 'off'}
-                        className={`rounded-md px-2 py-1 text-[11px] font-medium ${
-                          activeMusicTrackId === 'off'
-                            ? 'bg-white/15 text-white'
-                            : 'text-slate-400 hover:text-white'
-                        }`}
-                      >
-                        Off
-                      </button>
-                      {musicTracks.map((track) => {
-                        const isActive = activeMusicTrackId === track.id
-                        return (
-                          <button
-                            key={track.id}
-                            type="button"
-                            onClick={() => setActiveMusicTrackId(track.id)}
-                            aria-pressed={isActive}
-                            title={track.mood}
-                            className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-[11px] font-medium ${
-                              isActive
-                                ? 'bg-cyan-500/20 text-cyan-200 font-semibold'
-                                : 'text-slate-400 hover:text-white'
-                            }`}
-                          >
-                            {isActive && <Volume2 className="h-3 w-3 text-cyan-300" />}
-                            {track.label}
-                          </button>
-                        )
-                      })}
-                    </div>
-                  </div>
-                )}
-              </div>
-            </motion.div>
-          )}
-        </AnimatePresence>
-
-        {/* Persistent AI Visualization & Architectural Accuracy Disclaimer + Optional Attribution */}
+        {/* Persistent AI Visualization & Architectural Accuracy Disclaimer */}
         <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-2 text-[10px] sm:text-[11px] text-slate-400">
           <button
             type="button"
@@ -2415,7 +2381,8 @@ export function InteractivePropertyPlayer({
           >
             <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-cyan-400" />
             <span>
-              <strong className="text-slate-200">AI-Enhanced Visualization:</strong> Grounded in actual property photos, dimensions &amp; features. Tap for full disclosure.
+              <strong className="text-slate-200">{strings.disclosure.footerPrefix}</strong>{' '}
+              {strings.disclosure.footerText}
             </span>
           </button>
           {!hideSceneFlowBranding && (
@@ -2444,21 +2411,19 @@ export function InteractivePropertyPlayer({
               onClick={(e) => e.stopPropagation()}
               role="dialog"
               aria-modal="true"
-              aria-label="AI Visualization and Architectural Accuracy Disclosure"
+              aria-label={strings.disclosure.modalTitle}
               className="w-full max-w-lg rounded-2xl border border-white/15 bg-slate-950 p-5 sm:p-6 text-white shadow-2xl space-y-4"
             >
               <div className="flex items-start justify-between gap-3">
                 <div className="flex items-center gap-2.5">
-                  <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-cyan-500/30 bg-cyan-500/15 text-cyan-400">
+                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-cyan-500/30 bg-cyan-500/15 text-cyan-400">
                     <ShieldCheck className="h-5 w-5" />
                   </div>
                   <div>
                     <h3 className="text-sm sm:text-base font-bold text-white">
-                      AI Visualization &amp; Property Accuracy Disclosure
+                      {strings.disclosure.modalTitle}
                     </h3>
-                    <p className="text-[11px] text-slate-400">
-                      Transparency &amp; MLS Compliance Notice
-                    </p>
+                    <p className="text-[11px] text-slate-400">{strings.disclosure.modalSubtitle}</p>
                   </div>
                 </div>
                 <button
@@ -2473,19 +2438,30 @@ export function InteractivePropertyPlayer({
 
               <div className="space-y-2.5 text-xs leading-relaxed text-slate-300">
                 <p>
-                  This interactive tour is <strong className="text-white">AI-enhanced for buyer visualization and inspiration</strong>, grounded directly in actual VSP/broker-captured property photography, licensed exterior &amp; aerial captures (with compliant official map/neighborhood embeds where enabled), structural room dimensions, window placements, sightlines, and existing architectural features.
+                  This interactive tour is{' '}
+                  <strong className="text-white">
+                    AI-enhanced for buyer visualization and inspiration
+                  </strong>
+                  , grounded directly in actual VSP/broker-captured property photography, licensed
+                  exterior &amp; aerial captures (with compliant official map/neighborhood embeds
+                  where enabled), structural room dimensions, window placements, sightlines, and
+                  existing architectural features.
                 </p>
                 <p>
                   <strong className="text-white">Inspect Unaltered Photos Anytime:</strong> Tap{' '}
-                  <span className="text-cyan-300 font-semibold">View Original</span>, select{' '}
-                  <span className="text-cyan-300 font-semibold">As-Is Original</span>, or open{' '}
-                  <span className="text-cyan-300 font-semibold">Compare</span> to inspect raw, unedited listing photography side-by-side.
+                  <span className="text-cyan-300 font-semibold">{strings.stage.compare}</span> or
+                  choose{' '}
+                  <span className="text-cyan-300 font-semibold">
+                    {strings.sceneModes.original.label}
+                  </span>{' '}
+                  inside <span className="text-cyan-300 font-semibold">{strings.dock.tourMenu}</span>{' '}
+                  to inspect raw, unedited listing photography side-by-side.
                 </p>
                 <p>
-                  <strong className="text-white">Illustrative Remodel &amp; Addition Concept Ranges:</strong> Virtually staged furnishings, interior redesigns, live event scenarios, structural additions (e.g., wine bar, outdoor kitchen, infinity pool, Guest Casita / ADU), and displayed concept cost ranges are non-binding visualizations only and subject to independent inspection, local zoning/permitting, setbacks, HOA rules, and licensed contractor bids.
-                </p>
-                <p>
-                  <strong className="text-white">Exported Clips &amp; Social Snapshots:</strong> Any exported clips, stills, or social teasers generated from AI-enhanced scenes carry an unmistakable AI-enhanced / illustrative visualization disclosure notice where applicable.
+                  <strong className="text-white">
+                    {strings.menuGroups.additionDisclaimerTitle}
+                  </strong>{' '}
+                  {strings.menuGroups.additionDisclaimerBody}
                 </p>
               </div>
 
@@ -2496,7 +2472,7 @@ export function InteractivePropertyPlayer({
                   className="rounded-lg px-4 py-2 text-xs font-bold text-slate-950"
                   style={{ backgroundColor: brandColor }}
                 >
-                  Got It — Return to Tour
+                  {strings.disclosure.gotItBtn}
                 </button>
               </div>
             </motion.div>
@@ -2549,25 +2525,22 @@ export function InteractivePropertyPlayer({
 
               {/* Drawer Body */}
               <div className="flex-1 overflow-y-auto p-5">
-                {/* Plain-Language Context Shared with Advisor */}
                 <div className="mb-5 rounded-xl border border-cyan-500/25 bg-slate-900/90 p-3.5 text-xs space-y-2">
                   <p className="text-[10px] font-semibold uppercase tracking-wider text-cyan-300">
-                    Context Shared with Your Advisor
+                    {strings.lead.contextHeader}
                   </p>
-                  <p className="text-xs leading-relaxed text-slate-200">
-                    {buyerContextSummary}
-                  </p>
+                  <p className="text-xs leading-relaxed text-slate-200">{buyerContextSummary}</p>
                   <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
                     <span className="rounded-md bg-white/10 px-2 py-0.5 text-[11px] font-medium text-white">
-                      {activeRoom?.name || 'Property Overview'}
+                      {activeRoomDisplayName || 'Property Overview'}
                     </span>
                     <span
                       className="rounded-md px-2 py-0.5 text-[11px] font-medium text-white"
                       style={{ backgroundColor: `${brandColor}30`, color: brandColor }}
                     >
-                      {activeVisionPlainLabel}
+                      {activeSceneSummary}
                     </span>
-                    {buyerProfile !== 'explorer' && (
+                    {buyerProfile !== 'explorer' && activeBuyerMatch && (
                       <span className="rounded-md border border-violet-400/35 bg-violet-500/20 px-2 py-0.5 text-[11px] font-medium text-violet-200">
                         {activeBuyerMatch.label}
                       </span>
@@ -2578,7 +2551,9 @@ export function InteractivePropertyPlayer({
                 {leadSuccessMsg ? (
                   <div className="rounded-2xl border border-emerald-500/30 bg-emerald-500/10 p-6 text-center">
                     <CheckCircle2 className="mx-auto h-10 w-10 text-emerald-400" />
-                    <h3 className="mt-3 text-base font-semibold text-white">Inquiry Received</h3>
+                    <h3 className="mt-3 text-base font-semibold text-white">
+                      {strings.lead.receivedTitle}
+                    </h3>
                     <p className="mt-2 text-sm text-slate-300">{leadSuccessMsg}</p>
                     {(tour.branding?.agentName ||
                       tour.branding?.agentPhone ||
@@ -2616,17 +2591,17 @@ export function InteractivePropertyPlayer({
                       className="mt-5 w-full rounded-lg py-2.5 text-sm font-semibold text-slate-950"
                       style={{ backgroundColor: brandColor }}
                     >
-                      Return to Property Tour
+                      {strings.lead.returnBtn}
                     </button>
                   </div>
                 ) : (
                   <form onSubmit={handleLeadSubmit} className="space-y-4">
                     <div>
                       <label className="mb-1.5 block text-xs font-medium text-slate-300">
-                        How can we help?
+                        {strings.lead.howCanWeHelp}
                       </label>
                       <div className="grid grid-cols-1 gap-2">
-                        {INQUIRY_TYPE_OPTIONS.map((opt) => {
+                        {inquiryOptionsList.map((opt) => {
                           const active = inquiryType === opt.id
                           return (
                             <button
@@ -2653,7 +2628,7 @@ export function InteractivePropertyPlayer({
                         htmlFor="pt-buyer-name"
                         className="mb-1 block text-xs font-medium text-slate-300"
                       >
-                        Full Name *
+                        {strings.lead.fullName}
                       </label>
                       <input
                         id="pt-buyer-name"
@@ -2671,7 +2646,7 @@ export function InteractivePropertyPlayer({
                         htmlFor="pt-buyer-email"
                         className="mb-1 block text-xs font-medium text-slate-300"
                       >
-                        Email Address *
+                        {strings.lead.email}
                       </label>
                       <input
                         id="pt-buyer-email"
@@ -2689,7 +2664,7 @@ export function InteractivePropertyPlayer({
                         htmlFor="pt-buyer-phone"
                         className="mb-1 block text-xs font-medium text-slate-300"
                       >
-                        Phone Number (Optional)
+                        {strings.lead.phone}
                       </label>
                       <input
                         id="pt-buyer-phone"
@@ -2706,14 +2681,14 @@ export function InteractivePropertyPlayer({
                         htmlFor="pt-buyer-message"
                         className="mb-1 block text-xs font-medium text-slate-300"
                       >
-                        Notes / Preferred Times
+                        {strings.lead.notes}
                       </label>
                       <textarea
                         id="pt-buyer-message"
                         rows={3}
                         value={buyerMessage}
                         onChange={(e) => setBuyerMessage(e.target.value)}
-                        placeholder="Interested in seeing the kitchen remodel concept in person this weekend..."
+                        placeholder={strings.lead.notesPlaceholder}
                         className="w-full rounded-lg border border-white/15 bg-slate-900 px-3 py-2 text-sm text-white placeholder:text-slate-500 focus:border-cyan-400 focus:outline-none"
                       />
                     </div>
@@ -2733,12 +2708,12 @@ export function InteractivePropertyPlayer({
                       {leadSubmitting ? (
                         <>
                           <Loader2 className="h-4 w-4 animate-spin" />
-                          Sending Inquiry...
+                          {strings.lead.sending}
                         </>
                       ) : (
                         <>
                           <Send className="h-4 w-4" />
-                          Send Request
+                          {strings.lead.sendRequest}
                         </>
                       )}
                     </button>
@@ -2751,7 +2726,7 @@ export function InteractivePropertyPlayer({
                         className="flex w-full items-center justify-center gap-1.5 rounded-lg border border-white/15 bg-white/5 py-2 text-xs font-medium text-slate-300 hover:bg-white/10 hover:text-white transition-colors"
                       >
                         <ExternalLink className="h-3.5 w-3.5" />
-                        Open Listing Website
+                        {strings.lead.openListingWebsite}
                       </a>
                     )}
                   </form>

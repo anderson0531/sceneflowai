@@ -60,7 +60,7 @@ export type PropertyAdditionId =
   | 'glass_sunroom'
   | 'adu_casita'
 
-export type PropertyLanguageCode = 'en' | 'es' | 'ja'
+export type PropertyLanguageCode = 'en' | 'es' | 'ja' | 'th'
 export type PropertyGuideMode = 'off' | 'narration' | 'agent_sync'
 
 export interface PropertyRoomLocalizedTrack {
@@ -125,6 +125,8 @@ export interface PropertyPerspective {
   variants: PropertyVariantAsset[]
   /** Optional pre-rendered 4s FTV camera pan to clockwise neighbor (N->E, E->S, S->W, W->N) */
   transitionToNextVideoUrl?: string | null
+  /** Optional view-specific localized narration for this cardinal perspective (N/E/S/W) */
+  narrationByLanguage?: Partial<Record<PropertyLanguageCode, PropertyRoomLocalizedTrack>>
 }
 
 export interface PropertyRoom {
@@ -138,7 +140,7 @@ export interface PropertyRoom {
   perspectives: Record<CompassDirection, PropertyPerspective>
   narrationAudioUrl?: string | null
   narrationScript?: string | null
-  /** Localized voiceover narration (English, Spanish, Japanese) */
+  /** Localized voiceover narration (English, Spanish, Japanese, Thai) */
   narrationByLanguage?: Partial<Record<PropertyLanguageCode, PropertyRoomLocalizedTrack>>
   /** Localized in-scene agent lip-sync presenter tracks (video + fallback poster + audio) */
   agentSyncByLanguage?: Partial<Record<PropertyLanguageCode, PropertyRoomLocalizedTrack>>
@@ -346,6 +348,13 @@ export const PROPERTY_LANGUAGE_PRESETS: readonly {
     nativeLabel: '日本語',
     speechLang: 'ja-JP',
     edgeVoice: 'ja-JP-NanamiNeural',
+  },
+  {
+    code: 'th',
+    label: 'Thai',
+    nativeLabel: 'ภาษาไทย',
+    speechLang: 'th-TH',
+    edgeVoice: 'th-TH-PremwadeeNeural',
   },
 ] as const
 

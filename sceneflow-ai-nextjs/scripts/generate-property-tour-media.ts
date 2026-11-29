@@ -58,10 +58,10 @@ function parseArgs(argv: string[]): CliOptions {
   }
   const hasFlag = (name: string) => argv.includes(`--${name}`)
 
-  const rawLangs = (getFlag('langs') || 'en,es,ja')
+  const rawLangs = (getFlag('langs') || 'en,es,ja,th')
     .split(',')
     .map((s) => s.trim())
-    .filter((s): s is PropertyLanguageCode => s === 'en' || s === 'es' || s === 'ja')
+    .filter((s): s is PropertyLanguageCode => s === 'en' || s === 'es' || s === 'ja' || s === 'th')
 
   return {
     outDir: path.resolve(process.cwd(), getFlag('out') || 'public/media/property-tours/demo'),
@@ -71,13 +71,15 @@ function parseArgs(argv: string[]): CliOptions {
     clips: (getFlag('clips') as CliOptions['clips']) || 'manifest',
     uploadBlob: hasFlag('upload-blob'),
     dryRun: hasFlag('dry-run'),
-    languages: rawLangs.length > 0 ? rawLangs : ['en', 'es', 'ja'],
+    languages: rawLangs.length > 0 ? rawLangs : ['en', 'es', 'ja', 'th'],
   }
 }
 
 function roomSlug(room: PropertyRoom): string {
+  if (room.id.includes('aerial')) return 'aerial'
   if (room.id.includes('great-room')) return 'great-room'
   if (room.id.includes('kitchen')) return 'kitchen'
+  if (room.id.includes('primary-suite')) return 'primary-suite'
   if (room.id.includes('terrace')) return 'terrace'
   return room.id
     .toLowerCase()
@@ -120,7 +122,7 @@ async function synthesizeWithElevenLabs(text: string, lang: PropertyLanguageCode
     },
     body: JSON.stringify({
       text,
-      model_id: 'eleven_multilingual_v2',
+      model_id: lang === 'th' ? 'eleven_v3' : 'eleven_multilingual_v2',
       voice_settings: { stability: 0.48, similarity_boost: 0.78, style: 0.25, use_speaker_boost: true },
     }),
   })
@@ -508,8 +510,8 @@ async function main() {
     fs.mkdirSync(opts.outDir, { recursive: true })
   }
 
-  // Step 1: Multilingual Narration + In-Scene Agent Sync Audio (EN / ES / JA)
-  console.log('[1/4] Generating Multilingual Narration & In-Scene Agent Audio (EN / ES / JA)...')
+  // Step 1: Multilingual Narration + In-Scene Agent Sync Audio (EN / ES / JA / TH)
+  console.log('[1/4] Generating Multilingual Narration & In-Scene Agent Audio (EN / ES / JA / TH)...')
   for (const room of tour.rooms) {
     const slug = roomSlug(room)
     for (const lang of opts.languages) {
@@ -531,6 +533,7 @@ async function main() {
           en: 'en-US-JennyNeural',
           es: 'es-MX-DaliaNeural',
           ja: 'ja-JP-NanamiNeural',
+          th: 'th-TH-PremwadeeNeural',
         }
         await generateVoiceTrack({
           engine: opts.tts,

@@ -307,7 +307,7 @@ function extractLocalizedAudioAndScripts(
     metadata?.visionPhase?.characters?.[0]?.imageUrl ||
     '/images/property-tours/demo/agent-elena-presenter.jpg'
 
-  for (const lang of ['en', 'es', 'ja'] as const) {
+  for (const lang of ['en', 'es', 'ja', 'th'] as const) {
     const translatedScene =
       translations?.[lang]?.scenes?.[sceneIndex] ||
       translations?.[lang]?.[scene?.id] ||

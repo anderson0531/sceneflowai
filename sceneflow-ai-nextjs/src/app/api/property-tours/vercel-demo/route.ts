@@ -1,5 +1,6 @@
 import crypto from 'crypto'
 import { NextRequest, NextResponse } from 'next/server'
+import { englishForModel, resolveRequestStoryLocale } from '@/i18n/server/requestLocale'
 import {
   buildPropertyPerspectivePrompt,
   buildPropertyTourUrls,
@@ -156,10 +157,14 @@ async function handleStagePhoto(request: NextRequest, body: Record<string, any>)
   const lifestyle = (body.lifestyle || 'architectural') as PropertyLifestyleId
   const event = (body.event || 'none') as PropertyEventId
   const addition = (body.addition || 'none') as PropertyAdditionId
-  const customInstructions =
+  const rawCustomInstructions =
     typeof body.customInstructions === 'string'
       ? body.customInstructions.trim().slice(0, 400)
       : undefined
+  const { storyLocale } = await resolveRequestStoryLocale(request)
+  const customInstructions = rawCustomInstructions
+    ? await englishForModel(rawCustomInstructions, storyLocale)
+    : undefined
 
   const origin = new URL(request.url).origin
   const originalResolved = await resolveImageInputForGateway(

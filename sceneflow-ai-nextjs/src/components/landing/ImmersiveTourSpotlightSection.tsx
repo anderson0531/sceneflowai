@@ -37,8 +37,8 @@ const PILLARS = [
   },
   {
     icon: UserCheck,
-    title: 'In-Scene Agent Sync & EN / ES / JA Narration',
-    desc: '60+ minutes of agent-directed consultative sales commentary and native lip-sync across English, Spanish, and Japanese.',
+    title: 'In-Scene Agent Sync & EN / ES / JA / TH Narration',
+    desc: '60+ minutes of agent-directed consultative sales commentary and native localization across English, Spanish, Japanese, and Thai (ภาษาไทย).',
     accent: 'text-violet-400',
   },
 ]
@@ -108,36 +108,38 @@ export function ImmersiveTourSpotlightSection() {
           <div className="lg:col-span-7 flex flex-col justify-between rounded-2xl border border-white/15 bg-slate-950/90 p-3 sm:p-4 shadow-2xl space-y-3">
             <Link
               href="/property-tours"
-              className="group relative block overflow-hidden rounded-xl border border-white/10 aspect-video bg-black"
+              className="group relative block overflow-hidden rounded-xl border border-white/10 aspect-[4/3] sm:aspect-video bg-black"
             >
               <img
                 src="/images/property-tours/demo/aerial-coastal-approach.jpg"
                 alt="SceneFlow Immersive Tour — 742 Oceanfront Terrace Malibu Aerial Approach"
                 className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
               />
-              <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/20 to-transparent" />
-              <div className="absolute top-3 left-3 inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-black/75 px-3 py-1 text-[11px] font-semibold text-white backdrop-blur-md">
-                <Sparkles className="h-3 w-3 text-cyan-400" />
-                Live Interactive Portal · 5 Spaces · EN / ES / JA
-              </div>
-              <div className="absolute bottom-3 inset-x-3 flex flex-wrap items-end justify-between gap-2">
-                <div>
-                  <p className="text-[11px] font-semibold uppercase tracking-wider text-cyan-300">
-                    742 Oceanfront Terrace · Malibu, CA
-                  </p>
-                  <p className="text-sm sm:text-base font-bold text-white">
-                    Click to Explore N/E/S/W, Compare Remodels, Events &amp; Additions
-                  </p>
+              <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/25 to-black/35" />
+              <div className="absolute inset-0 flex flex-col justify-between p-3 sm:p-4">
+                <div className="self-start inline-flex max-w-full items-center gap-1.5 rounded-full border border-white/20 bg-black/75 px-2.5 py-1 text-[10px] sm:text-[11px] font-semibold text-white backdrop-blur-md">
+                  <Sparkles className="h-3 w-3 shrink-0 text-cyan-400" />
+                  <span className="truncate">Live Portal · 5 Spaces · EN / ES / JA / TH</span>
                 </div>
-                <span className="inline-flex items-center gap-1 rounded-full bg-cyan-500 px-3 py-1 text-xs font-bold text-slate-950">
-                  Open Interactive Player
-                  <ArrowRight className="h-3.5 w-3.5" />
-                </span>
+                <div className="flex flex-wrap items-end justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="text-[10px] sm:text-[11px] font-semibold uppercase tracking-wider text-cyan-300">
+                      742 Oceanfront Terrace · Malibu, CA
+                    </p>
+                    <p className="text-xs sm:text-base font-bold text-white leading-snug">
+                      Explore N/E/S/W, Compare Remodels, Events &amp; Additions
+                    </p>
+                  </div>
+                  <span className="shrink-0 inline-flex items-center gap-1 rounded-full bg-cyan-500 px-3 py-1 text-[11px] sm:text-xs font-bold text-slate-950">
+                    Open Player
+                    <ArrowRight className="h-3.5 w-3.5" />
+                  </span>
+                </div>
               </div>
             </Link>
 
-            {/* 3 Mini Mode Previews */}
-            <div className="grid grid-cols-3 gap-2.5">
+            {/* 3 Mini Mode Previews (swipeable strip on narrow mobile, 3-col grid on sm+) */}
+            <div className="flex gap-2.5 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:grid sm:grid-cols-3 sm:overflow-visible sm:pb-0">
               {[
                 {
                   src: '/images/property-tours/demo/kitchen-n-remodel.jpg',
@@ -158,7 +160,7 @@ export function ImmersiveTourSpotlightSection() {
                 <Link
                   key={card.label}
                   href="/property-tours"
-                  className="group relative overflow-hidden rounded-lg border border-white/10 aspect-video bg-slate-900"
+                  className="group relative w-[64%] shrink-0 sm:w-auto overflow-hidden rounded-lg border border-white/10 aspect-video bg-slate-900"
                 >
                   <img
                     src={card.src}
@@ -228,7 +230,7 @@ export function ImmersiveTourSpotlightSection() {
                 </span>
                 <span className="inline-flex items-center gap-1">
                   <Globe className="h-3.5 w-3.5 text-cyan-400" />
-                  EN · ES · JA Native
+                  EN · ES · JA · TH (ไทย)
                 </span>
               </div>
             </div>

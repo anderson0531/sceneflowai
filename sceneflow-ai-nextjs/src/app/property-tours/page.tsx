@@ -37,7 +37,6 @@ import {
   createDefaultRoom,
   PROPERTY_ADDITION_PRESETS,
   PROPERTY_EVENT_PRESETS,
-  PROPERTY_LIFESTYLE_PRESETS,
   PROPERTY_LIGHTING_PRESETS,
   PROPERTY_STYLE_PRESETS,
   type CompassDirection,
@@ -121,7 +120,7 @@ export default function PublicPropertyToursPage() {
   // Vercel AI Gateway staging state (100% Vercel-native, zero GCP)
   const [genStyle, setGenStyle] = useState<PropertyStyleId>('modern_coastal')
   const [genLighting, setGenLighting] = useState<PropertyLightingId>('daylight')
-  const [genLifestyle, setGenLifestyle] = useState<PropertyLifestyleId>('architectural')
+  const [genLifestyle] = useState<PropertyLifestyleId>('architectural')
   const [genEvent, setGenEvent] = useState<PropertyEventId>('none')
   const [genAddition, setGenAddition] = useState<PropertyAdditionId>('none')
   const [stagingDir, setStagingDir] = useState<CompassDirection | 'ALL' | null>(null)
@@ -195,8 +194,8 @@ export default function PublicPropertyToursPage() {
         }))
         setStagingMessage(`Loaded ${dir} wall photo (${file.name}). Click "AI Stage Wall" to generate a Before/After vision on Vercel!`)
         setStagingError(null)
-      } catch (err: any) {
-        setStagingError(err?.message || 'Could not load image file')
+      } catch (err: unknown) {
+        setStagingError(err instanceof Error ? err.message : 'Could not load image file')
       }
     },
     []
@@ -306,8 +305,8 @@ export default function PublicPropertyToursPage() {
         setStagingMessage(
           `Generated ${dir} wall (${genStyle.replace(/_/g, ' ')} · ${genLighting.replace(/_/g, ' ')}) on Vercel! Switch to "Live Interactive Player" to drag the Before/After slider.`
         )
-      } catch (err: any) {
-        setStagingError(err?.message || 'Vercel AI Gateway staging failed')
+      } catch (err: unknown) {
+        setStagingError(err instanceof Error ? err.message : 'Vercel AI Gateway staging failed')
       } finally {
         setStagingDir(null)
       }
@@ -335,8 +334,8 @@ export default function PublicPropertyToursPage() {
       setStagingMessage(
         `All 4 cross-angle locked N/E/S/W walls generated for "${selectedRoom.name}" via Vercel AI Gateway + Vercel Blob!`
       )
-    } catch (err: any) {
-      setStagingError(err?.message || 'Cross-angle generation interrupted')
+    } catch (err: unknown) {
+      setStagingError(err instanceof Error ? err.message : 'Cross-angle generation interrupted')
     } finally {
       setStagingDir(null)
     }
@@ -364,8 +363,8 @@ export default function PublicPropertyToursPage() {
         setTour(data.tour as PropertyTourDTO)
       }
       setActiveTab('embed')
-    } catch (err: any) {
-      setPublishError(err?.message || 'Publishing failed')
+    } catch (err: unknown) {
+      setPublishError(err instanceof Error ? err.message : 'Publishing failed')
     } finally {
       setPublishing(false)
     }
@@ -399,33 +398,34 @@ export default function PublicPropertyToursPage() {
 
   return (
     <div className="min-h-screen overflow-x-clip bg-slate-950 text-slate-100">
-      {/* Standalone Public Header (No Login Required · 100% Vercel-Native) */}
-      <header className="sticky top-0 z-40 border-b border-white/10 bg-slate-950/95 backdrop-blur-md">
+      {/* Standalone Public Header (No Login Required · 100% Vercel-Native · Non-sticky on mobile to maximize viewport) */}
+      <header className="sm:sticky sm:top-0 z-40 border-b border-white/10 bg-slate-950/95 backdrop-blur-md">
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-2 px-3 py-2.5 sm:px-6 sm:py-3">
           <div className="flex items-center gap-2 sm:gap-3 min-w-0">
             <Link
               href="/"
               aria-label="Back to SceneFlow Studio"
-              className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-white/5 px-2 py-1.5 sm:px-2.5 text-xs font-medium text-slate-300 hover:bg-white/10 hover:text-white transition-colors shrink-0"
+              className="inline-flex min-h-[34px] items-center gap-1.5 rounded-lg border border-white/10 bg-white/5 px-2 py-1.5 sm:px-2.5 text-xs font-medium text-slate-300 hover:bg-white/10 hover:text-white transition-colors shrink-0"
             >
               <ArrowLeft className="h-3.5 w-3.5" />
               <span className="hidden sm:inline">SceneFlow</span>
             </Link>
             <div className="flex items-center gap-2 min-w-0">
-              <div className="flex h-7 w-7 sm:h-8 sm:w-8 shrink-0 items-center justify-center rounded-lg bg-cyan-500/15 text-cyan-400 border border-cyan-500/30">
+              <div className="hidden sm:flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-cyan-500/15 text-cyan-400 border border-cyan-500/30">
                 <Compass className="h-4 w-4" />
               </div>
               <div className="min-w-0">
                 <div className="flex items-center gap-2">
                   <span className="truncate text-xs sm:text-sm font-bold tracking-tight text-white">
-                    SceneFlow Immersive Tour™
+                    <span className="sm:hidden">Immersive Tour™</span>
+                    <span className="hidden sm:inline">SceneFlow Immersive Tour™</span>
                   </span>
                   <span className="hidden md:inline-flex items-center rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-emerald-300">
                     60+ Min Living Property Explorer · No Login
                   </span>
                 </div>
                 <p className="text-[11px] text-slate-400 hidden lg:block">
-                  Agent-Directed · Buyer-Controlled · Aerials, N/E/S/W, Redesigns, Additions, Events, Lifestyle Match &amp; EN/ES/JA Sync
+                  Agent-Directed · Buyer-Controlled · Aerials, N/E/S/W, Redesigns, Additions, Events, Lifestyle Match &amp; EN/ES/JA/TH Sync
                 </p>
               </div>
             </div>
@@ -435,10 +435,10 @@ export default function PublicPropertyToursPage() {
             <Link
               href={`/tour/${encodeURIComponent(activeSlug)}`}
               target="_blank"
-              className="inline-flex items-center gap-1 rounded-lg border border-white/15 bg-white/5 px-2.5 py-1.5 sm:px-3 text-[11px] sm:text-xs font-semibold text-white hover:bg-white/10 transition-colors whitespace-nowrap"
+              className="inline-flex min-h-[34px] items-center gap-1 rounded-lg border border-white/15 bg-white/5 px-2.5 py-1.5 sm:px-3 text-[11px] sm:text-xs font-semibold text-white hover:bg-white/10 transition-colors whitespace-nowrap"
             >
               <ExternalLink className="h-3.5 w-3.5 text-cyan-400 shrink-0" />
-              <span className="sm:hidden">Full Tour</span>
+              <span className="sm:hidden">Open</span>
               <span className="hidden sm:inline">
                 Standalone /tour/{activeSlug === 'demo' ? 'demo' : 'live'}
               </span>
@@ -447,7 +447,7 @@ export default function PublicPropertyToursPage() {
               type="button"
               onClick={handlePublishToVercelBlob}
               disabled={publishing}
-              className="inline-flex items-center gap-1 rounded-lg bg-cyan-500 px-2.5 py-1.5 sm:px-3 text-[11px] sm:text-xs font-bold text-slate-950 hover:bg-cyan-400 disabled:opacity-60 transition-colors whitespace-nowrap"
+              className="inline-flex min-h-[34px] items-center gap-1 rounded-lg bg-cyan-500 px-2.5 py-1.5 sm:px-3 text-[11px] sm:text-xs font-bold text-slate-950 hover:bg-cyan-400 disabled:opacity-60 transition-colors whitespace-nowrap"
             >
               {publishing ? (
                 <Loader2 className="h-3.5 w-3.5 animate-spin shrink-0" />
@@ -514,7 +514,7 @@ export default function PublicPropertyToursPage() {
             >
               <Terminal className="h-3.5 w-3.5" />
               <span className="sm:hidden">4. Media Script</span>
-              <span className="hidden sm:inline">4. Media Script (Clips · EN/ES/JA · Music)</span>
+              <span className="hidden sm:inline">4. Media Script (Clips · EN/ES/JA/TH · Music)</span>
             </button>
           </div>
         </div>
@@ -551,7 +551,7 @@ export default function PublicPropertyToursPage() {
                   </p>
                 </div>
                 <span className="shrink-0 self-start sm:self-center rounded-full border border-cyan-500/35 bg-cyan-500/15 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-cyan-200">
-                  5 Spaces · EN / ES / JA
+                  5 Spaces · EN / ES / JA / TH
                 </span>
               </div>
 
@@ -577,10 +577,10 @@ export default function PublicPropertyToursPage() {
                 <div className="rounded-xl border border-white/10 bg-slate-900/70 p-3 sm:p-3.5">
                   <div className="flex items-center gap-2 text-xs font-semibold text-emerald-300">
                     <Palette className="h-4 w-4 shrink-0" />
-                    3. Agent Sync vs. EN / ES / JA Narration
+                    3. Agent Sync &amp; EN / ES / JA / TH Narration
                   </div>
                   <p className="mt-1 text-xs text-slate-400">
-                    Switch between <strong className="text-white">Narration</strong> and <strong className="text-white">Agent Sync</strong> in English, Español, or 日本語 with ambient music &amp; automatic voice ducking.
+                    Switch between <strong className="text-white">Voice Guide</strong> and <strong className="text-white">Agent Sync</strong> in English, Español, 日本語, or ภาษาไทย (Thai) with localized THB/JPY/EUR/USD units &amp; narration on every view.
                   </p>
                 </div>
               </div>
@@ -864,7 +864,7 @@ export default function PublicPropertyToursPage() {
                   <span>
                     <strong className="text-emerald-300">Pre-Render Credit Estimate:</strong>{' '}
                     Single wall <span className="font-mono text-white">~30 cr</span> · All 4 N→E→S→W walls{' '}
-                    <span className="font-mono text-white">~120 cr</span> · Full 60-Min Cinema + EN/ES/JA pack{' '}
+                    <span className="font-mono text-white">~120 cr</span> · Full 60-Min Cinema + EN/ES/JA/TH pack{' '}
                     <span className="font-mono text-white">~5,500–9,000 cr</span>
                   </span>
                   <span className="text-[10px] font-semibold text-cyan-300">
@@ -1165,7 +1165,7 @@ export default function PublicPropertyToursPage() {
                       credits: '~2,400–4,200 cr',
                     },
                     {
-                      config: 'Full 60-Min Immersive Tour + Master Walkthrough Video + Seller/Agent Social Promo Pack (EN/ES/JA)',
+                      config: 'Full 60-Min Immersive Tour + Master Walkthrough Video + Seller/Agent Social Promo Pack (EN/ES/JA/TH)',
                       credits: '~5,500–9,000 cr',
                     },
                   ].map((row) => (
@@ -1210,7 +1210,7 @@ export default function PublicPropertyToursPage() {
                     All-in-One Media Production Script (`scripts/generate-property-tour-media.ts`)
                   </h2>
                   <p className="mt-1 text-xs text-slate-300 max-w-3xl">
-                    Run one command to generate every asset supporting <strong className="text-white">Events</strong>, <strong className="text-white">Redesigns</strong>, <strong className="text-white">Additions</strong>, <strong className="text-white">In-Scene Agent Lip-Sync vs. Narration (EN / ES / JA)</strong>, and <strong className="text-white">Ambient Music</strong> — with optional direct upload to Vercel Blob CDN.
+                    Run one command to generate every asset supporting <strong className="text-white">Events</strong>, <strong className="text-white">Redesigns</strong>, <strong className="text-white">Additions</strong>, <strong className="text-white">In-Scene Agent Lip-Sync vs. Narration (EN / ES / JA / TH)</strong>, and <strong className="text-white">Ambient Music</strong> — with optional direct upload to Vercel Blob CDN.
                   </p>
                 </div>
                 <a
@@ -1228,27 +1228,27 @@ export default function PublicPropertyToursPage() {
                 {[
                   {
                     key: 'cmd-openai',
-                    title: '1. Studio EN/ES/JA Voice (OpenAI HD) + Music + Clip Manifest + Vercel Blob',
+                    title: '1. Studio EN/ES/JA/TH Voice (OpenAI HD) + Music + Clip Manifest + Vercel Blob',
                     cmd: 'npx tsx scripts/generate-property-tour-media.ts --tts=openai --music=synth --clips=manifest --upload-blob',
-                    note: 'Uses OPENAI_API_KEY (tts-1-hd: nova for Narration, shimmer for Agent Elena) across EN, ES, and JA + uploads MP3s & WAV loops to Vercel Blob.',
+                    note: 'Uses OPENAI_API_KEY (tts-1-hd: nova for Narration, shimmer for Agent Elena) across EN, ES, JA, and TH + uploads MP3s & WAV loops to Vercel Blob.',
                   },
                   {
                     key: 'cmd-elevenlabs',
-                    title: '2. Cloned Agent Voice (ElevenLabs Multilingual v2) + Music + Clips',
+                    title: '2. Cloned Agent Voice (ElevenLabs v3 / Multilingual) + Music + Clips',
                     cmd: 'npx tsx scripts/generate-property-tour-media.ts --tts=elevenlabs --music=synth --clips=fal --upload-blob',
-                    note: 'Uses ELEVENLABS_API_KEY (eleven_multilingual_v2) for cloned listing advisor voice across English, Spanish, and Japanese + queues 30 Kling/Lip-Sync clip jobs.',
+                    note: 'Uses ELEVENLABS_API_KEY (eleven_v3 for Thai, eleven_multilingual_v2 for EN/ES/JA) for cloned listing advisor voice + queues Kling/Lip-Sync clip jobs.',
                   },
                   {
                     key: 'cmd-free',
                     title: '3. Free Local Synth + Edge Neural TTS (Zero API Cost)',
                     cmd: 'npm run property-tours:generate-media',
-                    note: 'Generates 18 neural MP3 voice tracks via edge-tts-universal + 2 stereo ambient WAV music loops + complete 30-job video & lip-sync manifest.',
+                    note: 'Generates neural MP3 voice tracks via edge-tts-universal across EN/ES/JA/TH (including th-TH-PremwadeeNeural) + ambient WAV music loops + clip manifest.',
                   },
                   {
                     key: 'cmd-dryrun',
                     title: '4. Dry-Run Preview & Cost Estimator',
                     cmd: 'npx tsx scripts/generate-property-tour-media.ts --dry-run',
-                    note: 'Lists all 18 EN/ES/JA dialogue tracks, 2 ambient music loops, 12 N→E→S→W pan clips, Event/Addition motion loops, and 9 In-Scene Agent lip-sync clips without spending credits.',
+                    note: 'Lists all EN/ES/JA/TH dialogue tracks, ambient music loops, N→E→S→W pan clips, Event/Addition motion loops, and In-Scene Agent lip-sync clips without spending credits.',
                   },
                 ].map((item) => (
                   <div

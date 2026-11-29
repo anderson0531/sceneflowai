@@ -1,6 +1,7 @@
 import crypto from 'crypto'
 import { NextRequest, NextResponse } from 'next/server'
 import { getServerSession } from 'next-auth'
+import { englishForModel, resolveRequestStoryLocale } from '@/i18n/server/requestLocale'
 import { authOptions } from '@/lib/auth'
 import { PropertyTour } from '@/models'
 import { resolveUser } from '@/lib/userHelper'
@@ -98,6 +99,15 @@ export async function POST(
         (v) => v.style === style && v.lighting === lighting && v.lifestyle === lifestyle
       )?.imageUrl ?? null
 
+    const rawCustomInstructions =
+      typeof body.customInstructions === 'string'
+        ? body.customInstructions.trim().slice(0, 400)
+        : undefined
+    const { storyLocale } = await resolveRequestStoryLocale(request, { userId: user.id })
+    const customInstructions = rawCustomInstructions
+      ? await englishForModel(rawCustomInstructions, storyLocale)
+      : undefined
+
     const generatedDirections: CompassDirection[] = []
     const errors: string[] = []
     let totalCreditsCharged = 0
@@ -134,7 +144,7 @@ export async function POST(
         isAnchor,
         hasOriginalPhoto: isHttpPhoto,
         hasAnchorReference: hasAnchorRef,
-        customInstructions: body.customInstructions,
+        customInstructions,
       })
 
       try {

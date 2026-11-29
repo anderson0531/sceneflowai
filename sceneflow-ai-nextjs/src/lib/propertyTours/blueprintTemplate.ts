@@ -4,7 +4,7 @@
  * Structures SceneFlow's Blueprint & Production stages so every Room × Wall (N/E/S/W)
  * × Experience (As-Is, Redesign, Event, Addition) is generated with:
  * - Architectural cross-angle continuity tags (`[ROOM: ...] [WALL: N|E|S|W] [MODE: ...]`)
- * - Expert consultative sales narration by the Listing Advisor (EN / ES / JA ready)
+ * - Expert consultative sales narration by the Listing Advisor (EN / ES / JA / TH ready)
  * - Motion clip + In-Scene Agent Sync presenter directions
  *
  * Output compiles 1-to-1 into the standalone white-label Interactive Property Explorer (`/tour/[slug]`).
@@ -44,7 +44,7 @@ export const DEFAULT_PROPERTY_SHOWCASE_TEMPLATE: PropertyShowcaseTemplateInput =
     'Arrival Courtyard & Foyer',
     'Wellness Spa & Rooftop Deck',
   ],
-  targetBuyer: 'Luxury coastal families, entertainers, and international real estate buyers (EN / ES / JA)',
+  targetBuyer: 'Luxury coastal families, entertainers, and international real estate buyers (EN / ES / JA / TH)',
   includeEvents: true,
   includeRedesigns: true,
   includeAdditions: true,
@@ -94,14 +94,14 @@ export function buildPropertyShowcaseBlueprintPrompt(
     '',
     'CORE CONCEPT & MULTI-FORMAT DELIVERABLES (PRODUCE ONCE, PUBLISH EVERYWHERE):',
     `Design a comprehensive ${targetMinutes}-minute library of architectural clips, N/E/S/W camera pan transitions, and lifestyle scenes that exports cleanly into ALL THREE deliverables from a single SceneFlow production:`,
-    '1. SCENEFLOW IMMERSIVE TOUR (/tour/[slug] & iframe embed): Buyer-controlled interactive exploration by room, compass wall (N, E, S, W), lighting (Daylight, Golden Hour, Twilight), Redesign, Events, Additions, and EN/ES/JA agent guide.',
+    '1. SCENEFLOW IMMERSIVE TOUR (/tour/[slug] & iframe embed): Buyer-controlled interactive exploration by room, compass wall (N, E, S, W), lighting (Daylight, Golden Hour, Twilight), Redesign, Events, Additions, and EN/ES/JA/TH agent guide.',
     '2. FULL MASTER WALKTHROUGH VIDEO (16:9 1080p/4K, 3–8 min): Complete edited cinematic property film for YouTube, MLS listing video links, brokerage pages, and open-house displays.',
     '3. SOCIAL MEDIA PROMO VIDEOS & REELS PACK (9:16 vertical Shorts/Reels/TikTok + 1:1 / 16:9 cuts, 15s–60s): Ready-to-post hooks (Before/After Kitchen Remodel, Sunset Cocktail Party, +Guest Casita ADU, Advisor Intro) enabling both listing agents and home sellers to promote the property on social media and drive buyers straight into the Interactive Tour (with clear AI-enhanced disclosure overlays on modified cuts).',
     '',
     'HOST CHARACTER & CONSULTATIVE SALES VOICE DIRECTION:',
     `${cfg.agentName} acts as an expert luxury real estate advisor — never pushy, always consultative, specific, and high-trust. Every scene must include spoken expert sales narration highlighting architectural craftsmanship, indoor-outdoor flow, renovation ROI, entertaining capacity, and neighborhood lifestyle. Provide both voiceover narration and In-Scene Agent Sync presenter intros for each space.`,
     cfg.includeMultilingual
-      ? 'LOCALIZATION TARGET: Write crisp, culturally natural sales narration designed for English (EN), Spanish (ES), and Japanese (JA) voice tracks and lip-sync.'
+      ? 'LOCALIZATION TARGET: Write crisp, culturally natural sales narration designed for English (EN), Spanish (ES), Japanese (JA), and Thai (TH) voice tracks and lip-sync.'
       : '',
     '',
     'SPACES TO COVER (WITH N/E/S/W PERSPECTIVE LOCK):',

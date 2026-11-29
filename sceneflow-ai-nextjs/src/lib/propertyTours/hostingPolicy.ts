@@ -17,13 +17,21 @@ import {
   type CompassDirection,
   type PropertyAdditionId,
   type PropertyEventId,
+  type PropertyLanguageCode,
   type PropertyLifestyleId,
   type PropertyLightingId,
   type PropertyRoom,
+  type PropertyRoomLocalizedTrack,
   type PropertyStyleId,
   type PropertyTourDTO,
 } from './types'
 import { getDemoMediaUrl } from './demoMediaUrls'
+import {
+  buildDemoAudioApiUrl,
+  DEMO_PERSPECTIVE_NARRATION,
+  DEMO_ROOM_THAI_NARRATION,
+  type DemoRoomKey,
+} from './tourNarration'
 
 export const EXTRA_ACTIVE_LISTING_MONTHLY_CREDITS = 150 // $1.50/mo face value per extra active listing
 
@@ -163,6 +171,31 @@ export function isPublicDemoTourSlug(slug: string): boolean {
  * so buyers & agencies can test N/E/S/W compass navigation, Before/After slider,
  * and Style/Lighting toggles with ZERO login and ZERO database dependency.
  */
+function buildDemoPerspectiveNarrationMap(
+  roomKey: DemoRoomKey,
+  dir: Exclude<CompassDirection, 'N'>
+): Record<PropertyLanguageCode, PropertyRoomLocalizedTrack> {
+  const scripts = DEMO_PERSPECTIVE_NARRATION[roomKey][dir]
+  return {
+    en: {
+      script: scripts.en,
+      audioUrl: buildDemoAudioApiUrl({ roomKey, lang: 'en', mode: 'narration', view: dir }),
+    },
+    es: {
+      script: scripts.es,
+      audioUrl: buildDemoAudioApiUrl({ roomKey, lang: 'es', mode: 'narration', view: dir }),
+    },
+    ja: {
+      script: scripts.ja,
+      audioUrl: buildDemoAudioApiUrl({ roomKey, lang: 'ja', mode: 'narration', view: dir }),
+    },
+    th: {
+      script: scripts.th,
+      audioUrl: buildDemoAudioApiUrl({ roomKey, lang: 'th', mode: 'narration', view: dir }),
+    },
+  }
+}
+
 export function buildSampleDemoRooms(): PropertyRoom[] {
   const now = new Date().toISOString()
 
@@ -236,6 +269,10 @@ export function buildSampleDemoRooms(): PropertyRoom[] {
             'マリブの742オーシャンフロント・テラスへようこそ。約580平米の邸宅と太平洋を望む希少な敷地を、ご自身のペースで心ゆくまでご探索ください。すべてのAIビジュアライゼーションは実際の物件写真と寸法に基づいています。',
           audioUrl: getDemoMediaUrl('narration-aerial-ja.mp3'),
         },
+        th: {
+          script: DEMO_ROOM_THAI_NARRATION.aerial.narration,
+          audioUrl: buildDemoAudioApiUrl({ roomKey: 'aerial', lang: 'th', mode: 'narration' }),
+        },
       },
       agentSyncByLanguage: {
         en: {
@@ -256,6 +293,12 @@ export function buildSampleDemoRooms(): PropertyRoom[] {
           script:
             'マリブの742オーシャンフロント・テラスへようこそ。太平洋を望む希少な邸宅を、ご自身のペースで心ゆくまでご探索ください。',
           audioUrl: getDemoMediaUrl('narration-aerial-ja.mp3'),
+          posterImageUrl: agentPresenterPoster,
+          videoUrl: null,
+        },
+        th: {
+          script: DEMO_ROOM_THAI_NARRATION.aerial.agentSync,
+          audioUrl: buildDemoAudioApiUrl({ roomKey: 'aerial', lang: 'th', mode: 'agent' }),
           posterImageUrl: agentPresenterPoster,
           videoUrl: null,
         },
@@ -316,6 +359,7 @@ export function buildSampleDemoRooms(): PropertyRoom[] {
           label: 'East — Curb Appeal & Private Arrival Court',
           originalImageUrl: aerialApproach,
           transitionToNextVideoUrl: null,
+          narrationByLanguage: buildDemoPerspectiveNarrationMap('aerial', 'E'),
           variants: [
             {
               id: 'var-aer-e-casita',
@@ -338,6 +382,7 @@ export function buildSampleDemoRooms(): PropertyRoom[] {
           label: 'South — Seamless Aerial-to-Great-Room Entry',
           originalImageUrl: greatRoomSCoastal,
           transitionToNextVideoUrl: null,
+          narrationByLanguage: buildDemoPerspectiveNarrationMap('aerial', 'S'),
           variants: [
             {
               id: 'var-aer-s-entry',
@@ -360,6 +405,7 @@ export function buildSampleDemoRooms(): PropertyRoom[] {
           label: 'West — Sunset Pacific Horizon & Twilight Deck',
           originalImageUrl: aerialApproach,
           transitionToNextVideoUrl: null,
+          narrationByLanguage: buildDemoPerspectiveNarrationMap('aerial', 'W'),
           variants: [
             {
               id: 'var-aer-w-twilight',
@@ -406,6 +452,10 @@ export function buildSampleDemoRooms(): PropertyRoom[] {
             'オーシャンフロント・グレートルームへようこそ。東西南北の4方向を自由に回転し、比較スライダーで空室状態とモダンコースタルのリデザインを比較したり、イベントや増築タブから家族の集まり、サンセットパーティー、ガラス張りワインバーをプレビューできます。',
           audioUrl: getDemoMediaUrl('narration-great-room-ja.mp3'),
         },
+        th: {
+          script: DEMO_ROOM_THAI_NARRATION['great-room'].narration,
+          audioUrl: buildDemoAudioApiUrl({ roomKey: 'great-room', lang: 'th', mode: 'narration' }),
+        },
       },
       agentSyncByLanguage: {
         en: {
@@ -428,6 +478,12 @@ export function buildSampleDemoRooms(): PropertyRoom[] {
           audioUrl: getDemoMediaUrl('narration-great-room-ja.mp3'),
           posterImageUrl: agentPresenterPoster,
           videoUrl: agentSyncGreatRoomJa,
+        },
+        th: {
+          script: DEMO_ROOM_THAI_NARRATION['great-room'].agentSync,
+          audioUrl: buildDemoAudioApiUrl({ roomKey: 'great-room', lang: 'th', mode: 'agent' }),
+          posterImageUrl: agentPresenterPoster,
+          videoUrl: null,
         },
       },
       perspectives: {
@@ -556,6 +612,7 @@ export function buildSampleDemoRooms(): PropertyRoom[] {
           label: 'East — Limestone Fireplace & Built-In Oak Shelving',
           originalImageUrl: greatRoomNOriginal,
           transitionToNextVideoUrl: clipGrEtoS,
+          narrationByLanguage: buildDemoPerspectiveNarrationMap('great-room', 'E'),
           variants: [
             {
               id: 'var-gr-e-coastal-day',
@@ -605,6 +662,7 @@ export function buildSampleDemoRooms(): PropertyRoom[] {
           label: 'South — Floating Staircase & Sculptural Foyer',
           originalImageUrl: greatRoomNOriginal,
           transitionToNextVideoUrl: clipGrStoW,
+          narrationByLanguage: buildDemoPerspectiveNarrationMap('great-room', 'S'),
           variants: [
             {
               id: 'var-gr-s-coastal-day',
@@ -640,6 +698,7 @@ export function buildSampleDemoRooms(): PropertyRoom[] {
           label: 'West — Open Dining & Chef Kitchen Sightline',
           originalImageUrl: greatRoomNOriginal,
           transitionToNextVideoUrl: clipGrWtoN,
+          narrationByLanguage: buildDemoPerspectiveNarrationMap('great-room', 'W'),
           variants: [
             {
               id: 'var-gr-w-coastal-day',
@@ -713,6 +772,10 @@ export function buildSampleDemoRooms(): PropertyRoom[] {
             'キッチンでは比較スライダーを動かすことで、構造壁や窓の配置をそのまま保ちながら、既存の設備からタージマハル・クォーツァイトのアイランドを備えたシェフ仕様リモデルへと刷新した姿をご確認いただけます。',
           audioUrl: getDemoMediaUrl('narration-kitchen-ja.mp3'),
         },
+        th: {
+          script: DEMO_ROOM_THAI_NARRATION.kitchen.narration,
+          audioUrl: buildDemoAudioApiUrl({ roomKey: 'kitchen', lang: 'th', mode: 'narration' }),
+        },
       },
       agentSyncByLanguage: {
         en: {
@@ -733,6 +796,12 @@ export function buildSampleDemoRooms(): PropertyRoom[] {
           script:
             'キッチンでは比較スライダーを動かすことで、構造壁や窓の配置をそのまま保ちながら、シェフ仕様リモデルへと刷新した姿をご確認いただけます。',
           audioUrl: getDemoMediaUrl('narration-kitchen-ja.mp3'),
+          posterImageUrl: agentPresenterPoster,
+          videoUrl: null,
+        },
+        th: {
+          script: DEMO_ROOM_THAI_NARRATION.kitchen.agentSync,
+          audioUrl: buildDemoAudioApiUrl({ roomKey: 'kitchen', lang: 'th', mode: 'agent' }),
           posterImageUrl: agentPresenterPoster,
           videoUrl: null,
         },
@@ -821,6 +890,7 @@ export function buildSampleDemoRooms(): PropertyRoom[] {
           label: 'East — Open Dining & Living Transition',
           originalImageUrl: kitchenNOriginal,
           transitionToNextVideoUrl: null,
+          narrationByLanguage: buildDemoPerspectiveNarrationMap('kitchen', 'E'),
           variants: [
             {
               id: 'var-k-e-remodel-day',
@@ -843,6 +913,7 @@ export function buildSampleDemoRooms(): PropertyRoom[] {
           label: 'South — Hearth & Great Room View',
           originalImageUrl: kitchenNOriginal,
           transitionToNextVideoUrl: null,
+          narrationByLanguage: buildDemoPerspectiveNarrationMap('kitchen', 'S'),
           variants: [
             {
               id: 'var-k-s-remodel-day',
@@ -864,6 +935,7 @@ export function buildSampleDemoRooms(): PropertyRoom[] {
           label: 'West — Ocean Terrace Access',
           originalImageUrl: kitchenNOriginal,
           transitionToNextVideoUrl: null,
+          narrationByLanguage: buildDemoPerspectiveNarrationMap('kitchen', 'W'),
           variants: [
             {
               id: 'var-k-w-remodel-day',
@@ -910,6 +982,14 @@ export function buildSampleDemoRooms(): PropertyRoom[] {
             '太平洋の朝日で目覚めるプライマリー・オーシャンスイートです。全開するガラス扉の先にはプライベートテラスが広がり、ホワイトオークの床とシダー材の梁が極上の安らぎをもたらします。',
           audioUrl: getDemoMediaUrl('narration-primary-suite-ja.mp3'),
         },
+        th: {
+          script: DEMO_ROOM_THAI_NARRATION['primary-suite'].narration,
+          audioUrl: buildDemoAudioApiUrl({
+            roomKey: 'primary-suite',
+            lang: 'th',
+            mode: 'narration',
+          }),
+        },
       },
       agentSyncByLanguage: {
         en: {
@@ -930,6 +1010,12 @@ export function buildSampleDemoRooms(): PropertyRoom[] {
           script:
             '太平洋の朝日で目覚めるプライマリー・オーシャンスイートはリビング棟から静かに独立しており、毎朝穏やかな海風と絶景に包まれて目覚めることができます。',
           audioUrl: getDemoMediaUrl('narration-primary-suite-ja.mp3'),
+          posterImageUrl: agentPresenterPoster,
+          videoUrl: null,
+        },
+        th: {
+          script: DEMO_ROOM_THAI_NARRATION['primary-suite'].agentSync,
+          audioUrl: buildDemoAudioApiUrl({ roomKey: 'primary-suite', lang: 'th', mode: 'agent' }),
           posterImageUrl: agentPresenterPoster,
           videoUrl: null,
         },
@@ -976,6 +1062,7 @@ export function buildSampleDemoRooms(): PropertyRoom[] {
           label: 'East — Limestone Hearth & Lounge Reading Corner',
           originalImageUrl: greatRoomNOriginal,
           transitionToNextVideoUrl: null,
+          narrationByLanguage: buildDemoPerspectiveNarrationMap('primary-suite', 'E'),
           variants: [
             {
               id: 'var-ps-e-hearth',
@@ -997,6 +1084,7 @@ export function buildSampleDemoRooms(): PropertyRoom[] {
           label: 'South — Private Gallery & Dressing Entry',
           originalImageUrl: greatRoomSCoastal,
           transitionToNextVideoUrl: null,
+          narrationByLanguage: buildDemoPerspectiveNarrationMap('primary-suite', 'S'),
           variants: [
             {
               id: 'var-ps-s-entry',
@@ -1018,6 +1106,7 @@ export function buildSampleDemoRooms(): PropertyRoom[] {
           label: 'West — Coastal Bluff & Terrace Overlook',
           originalImageUrl: aerialApproach,
           transitionToNextVideoUrl: null,
+          narrationByLanguage: buildDemoPerspectiveNarrationMap('primary-suite', 'W'),
           variants: [
             {
               id: 'var-ps-w-bluff',
@@ -1064,6 +1153,10 @@ export function buildSampleDemoRooms(): PropertyRoom[] {
             'インフィニティプール・テラスへお進みください。トワイライトには水面を照らす光とシダー材のファイヤーピットが特別な空間を演出します。増築タブからゲストカシータを選ぶと、独立型ガラス張りADUとアウトドアキッチンの将来プランをご確認いただけます。',
           audioUrl: getDemoMediaUrl('narration-terrace-ja.mp3'),
         },
+        th: {
+          script: DEMO_ROOM_THAI_NARRATION.terrace.narration,
+          audioUrl: buildDemoAudioApiUrl({ roomKey: 'terrace', lang: 'th', mode: 'narration' }),
+        },
       },
       agentSyncByLanguage: {
         en: {
@@ -1084,6 +1177,12 @@ export function buildSampleDemoRooms(): PropertyRoom[] {
           script:
             'インフィニティプール・テラスでは、増築タブから独立型ガラス張りゲストカシータ（ADU）の将来プランをご確認いただけます。',
           audioUrl: getDemoMediaUrl('narration-terrace-ja.mp3'),
+          posterImageUrl: agentPresenterPoster,
+          videoUrl: null,
+        },
+        th: {
+          script: DEMO_ROOM_THAI_NARRATION.terrace.agentSync,
+          audioUrl: buildDemoAudioApiUrl({ roomKey: 'terrace', lang: 'th', mode: 'agent' }),
           posterImageUrl: agentPresenterPoster,
           videoUrl: null,
         },
@@ -1186,6 +1285,7 @@ export function buildSampleDemoRooms(): PropertyRoom[] {
           label: 'East — Detached Guest Casita / ADU Pad',
           originalImageUrl: greatRoomNOriginal,
           transitionToNextVideoUrl: null,
+          narrationByLanguage: buildDemoPerspectiveNarrationMap('terrace', 'E'),
           variants: [
             {
               id: 'var-t-e-coastal-day',
@@ -1208,6 +1308,7 @@ export function buildSampleDemoRooms(): PropertyRoom[] {
           label: 'South — Chef Kitchen & Serving Bar',
           originalImageUrl: kitchenNOriginal,
           transitionToNextVideoUrl: null,
+          narrationByLanguage: buildDemoPerspectiveNarrationMap('terrace', 'S'),
           variants: [
             {
               id: 'var-t-s-coastal-day',
@@ -1230,6 +1331,7 @@ export function buildSampleDemoRooms(): PropertyRoom[] {
           label: 'West — Sunset Coastal Lounge',
           originalImageUrl: greatRoomNOriginal,
           transitionToNextVideoUrl: null,
+          narrationByLanguage: buildDemoPerspectiveNarrationMap('terrace', 'W'),
           variants: [
             {
               id: 'var-t-w-coastal-twilight',
@@ -1301,7 +1403,7 @@ export function buildPublicDemoPropertyTourDTO(slug: string = 'demo'): PropertyT
     availableLifestyles: ['architectural', 'quiet_morning', 'entertaining', 'family_gathering'],
     availableEvents: ['none', 'family_gathering', 'cocktail_party', 'private_dinner', 'holiday_celebration'],
     availableAdditions: ['none', 'wine_cellar_bar', 'outdoor_kitchen', 'infinity_pool', 'adu_casita'],
-    availableLanguages: ['en', 'es', 'ja'],
+    availableLanguages: ['en', 'es', 'ja', 'th'],
     musicTracks: [
       {
         id: 'coastal_ambient',

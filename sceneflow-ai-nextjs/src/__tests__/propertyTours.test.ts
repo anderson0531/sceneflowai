@@ -1,11 +1,17 @@
 import fs from 'node:fs'
 import path from 'node:path'
+import React from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
+import { InteractivePropertyPlayer } from '@/components/property-tours/InteractivePropertyPlayer'
+import { TourStructuredMenu } from '@/components/property-tours/TourStructuredMenu'
 import {
+  COMPASS_DIRECTIONS,
   createDefaultRoom,
   getNextClockwiseDirection,
   getPrevClockwiseDirection,
   PROPERTY_ADDITION_PRESETS,
+  PROPERTY_LANGUAGE_PRESETS,
   resolvePerspectiveAsset,
 } from '@/lib/propertyTours/types'
 import {
@@ -21,6 +27,16 @@ import {
 import { isPublicRoute } from '@/constants/publicRoutes'
 import { buildPropertyShowcaseBlueprintPrompt } from '@/lib/propertyTours/blueprintTemplate'
 import { compileSceneFlowProjectToPropertyTour } from '@/lib/propertyTours/compileProjectToTour'
+import {
+  getLocalizedBuyerLifestyleMatches,
+  resolveDemoAudioScript,
+  resolveViewNarration,
+} from '@/lib/propertyTours/tourNarration'
+import {
+  formatLocalizedArea,
+  formatLocalizedListingPrice,
+  getPlayerStrings,
+} from '@/lib/propertyTours/playerI18n'
 
 describe('Interactive Property Explorer — Schema, Compass & Asset Resolution', () => {
   it('cycles N -> E -> S -> W cleanly in both directions', () => {
@@ -178,9 +194,10 @@ describe('Property Tour Hosting Policy, Embed URLs & Standalone Routing', () => 
     })
     expect(aduAsset.imageUrl).toBe('/images/property-tours/demo/addition-adu-cabana.jpg')
 
-    // Verify EN / ES / JA Narration & In-Scene Agent Sync scripts exist on every room
+    // Verify EN / ES / JA / TH Narration & In-Scene Agent Sync scripts exist on every room
+    expect(demoTour.availableLanguages).toEqual(['en', 'es', 'ja', 'th'])
     for (const room of demoTour.rooms) {
-      for (const lang of ['en', 'es', 'ja'] as const) {
+      for (const lang of ['en', 'es', 'ja', 'th'] as const) {
         expect(room.narrationByLanguage?.[lang]?.script?.length).toBeGreaterThan(20)
         expect(room.agentSyncByLanguage?.[lang]?.script?.length).toBeGreaterThan(20)
       }
@@ -214,7 +231,7 @@ describe('Property Tour Hosting Policy, Embed URLs & Standalone Routing', () => 
     expect(nextConfigSrc).toContain('frame-ancestors *;')
   })
 
-  it('builds a 30+ minute Property Showcase Blueprint template with N/E/S/W, Event, Redesign, Addition & EN/ES/JA directives', () => {
+  it('builds a 30+ minute Property Showcase Blueprint template with N/E/S/W, Event, Redesign, Addition & EN/ES/JA/TH directives', () => {
     const prompt = buildPropertyShowcaseBlueprintPrompt({
       propertyTitle: '910 Pacific Bluff Villa',
       agentName: 'Marcus Sterling',
@@ -227,7 +244,7 @@ describe('Property Tour Hosting Policy, Embed URLs & Standalone Routing', () => 
     expect(prompt).toContain('[WALL: N]')
     expect(prompt).toContain('[EVENT: cocktail_party]')
     expect(prompt).toContain('[ADDITION: adu_casita]')
-    expect(prompt).toContain('English (EN), Spanish (ES), and Japanese (JA)')
+    expect(prompt).toContain('English (EN), Spanish (ES), Japanese (JA), and Thai (TH)')
   })
 
   it('compiles a SceneFlow Production project (scenes, clips, multilingual narration) into a playable PropertyTourDTO', () => {
@@ -245,6 +262,7 @@ describe('Property Tour Hosting Policy, Embed URLs & Standalone Routing', () => 
               en: 'https://cdn.example.com/gr-en.mp3',
               es: 'https://cdn.example.com/gr-es.mp3',
               ja: 'https://cdn.example.com/gr-ja.mp3',
+              th: 'https://cdn.example.com/gr-th.mp3',
             },
           },
           {
@@ -266,6 +284,7 @@ describe('Property Tour Hosting Policy, Embed URLs & Standalone Routing', () => 
           translations: {
             es: { scenes: [{ narration: 'Bienvenidos al Gran Salón frente al mar.' }] },
             ja: { scenes: [{ narration: 'オーシャンフロントのグレートルームへようこそ。' }] },
+            th: { scenes: [{ narration: 'ยินดีต้อนรับสู่โถงรับแขกวิวมหาสมุทร' }] },
           },
         },
       },
@@ -285,12 +304,14 @@ describe('Property Tour Hosting Policy, Embed URLs & Standalone Routing', () => 
 
     expect(compiled.stats.totalRooms).toBe(2)
     expect(compiled.stats.totalVideoClips).toBe(1)
-    expect(compiled.stats.languagesDetected).toEqual(expect.arrayContaining(['en', 'es', 'ja']))
+    expect(compiled.stats.languagesDetected).toEqual(expect.arrayContaining(['en', 'es', 'ja', 'th']))
 
     const greatRoom = compiled.tour.rooms[0]
     expect(greatRoom.name).toBe('Oceanfront Great Room')
     expect(greatRoom.narrationByLanguage?.es?.script).toContain('Gran Salón')
     expect(greatRoom.narrationByLanguage?.ja?.audioUrl).toBe('https://cdn.example.com/gr-ja.mp3')
+    expect(greatRoom.narrationByLanguage?.th?.script).toContain('โถงรับแขก')
+    expect(greatRoom.narrationByLanguage?.th?.audioUrl).toBe('https://cdn.example.com/gr-th.mp3')
 
     const partyPlate = resolvePerspectiveAsset(greatRoom.perspectives.N, {
       style: 'modern_coastal',
@@ -343,6 +364,336 @@ describe('Property Tour Hosting Policy, Embed URLs & Standalone Routing', () => 
     // Studio MP3 narrations & 3 ambient music tracks
     expect(primaryRoom.narrationByLanguage?.ja?.audioUrl).toContain('narration-primary-suite-ja.mp3')
     expect(demoTour.musicTracks?.length).toBe(3)
-    expect(demoTour.musicTracks?.some((m) => m.audioUrl.includes('music-morning-zen.mp3'))).toBe(true)
+    expect(demoTour.musicTracks?.some((m) => m.audioUrl?.includes('music-morning-zen.mp3'))).toBe(true)
+  })
+})
+
+describe('Multilingual Thai (TH) Localization & 100% View Narration Coverage', () => {
+  it('includes Thai (ภาษาไทย) preset, THB/ตร.ม. currency & area formatting, and complete Thai player UI copy', () => {
+    const thaiPreset = PROPERTY_LANGUAGE_PRESETS.find((l) => l.code === 'th')
+    expect(thaiPreset).toBeDefined()
+    expect(thaiPreset?.nativeLabel).toBe('ภาษาไทย')
+    expect(thaiPreset?.speechLang).toBe('th-TH')
+    expect(thaiPreset?.edgeVoice).toBe('th-TH-PremwadeeNeural')
+
+    expect(formatLocalizedListingPrice(8450000, 'thb_sqm')).toMatch(/^~฿[\d,]+$/)
+    const thaiArea = formatLocalizedArea(6240, 'thb_sqm')
+    expect(thaiArea?.label).toBe('ตร.ม.')
+    expect(thaiArea?.value).toBe('580')
+
+    const thStrings = getPlayerStrings('th')
+    expect(thStrings.dock.tourMenu).toBe('เมนูทัวร์')
+    expect(thStrings.compassFull.N).toBe('ทิศเหนือ')
+    expect(thStrings.sceneModes.redesign.label).toContain('AI')
+    expect(thStrings.lead.sendRequest.length).toBeGreaterThan(4)
+  })
+
+  it('guarantees non-empty localized narration + audio for EVERY demo room × EVERY cardinal wall (N/E/S/W) × ALL 4 languages (EN/ES/JA/TH)', () => {
+    const demoTour = buildPublicDemoPropertyTourDTO('demo')
+    const languages = ['en', 'es', 'ja', 'th'] as const
+
+    for (const room of demoTour.rooms) {
+      for (const dir of COMPASS_DIRECTIONS) {
+        for (const lang of languages) {
+          const track = resolveViewNarration({
+            room,
+            direction: dir,
+            style: 'modern_coastal',
+            lighting: 'daylight',
+            event: 'none',
+            addition: 'none',
+            quickViewOriginal: false,
+            guideMode: 'narration',
+            language: lang,
+            captionsEnabled: true,
+          })
+          expect(track, `Missing narration for ${room.id} ${dir} ${lang}`).not.toBeNull()
+          expect(track!.script.trim().length).toBeGreaterThan(20)
+          expect(track!.audioUrl).toBeTruthy()
+          if (dir !== room.anchorDirection) {
+            expect(track!.isViewSpecific).toBe(true)
+          }
+        }
+      }
+    }
+  })
+
+  it('provides localized narration for Original, Redesign styles, Live Events, Additions, and all 5 Lifestyle Matches across EN/ES/JA/TH', () => {
+    const demoTour = buildPublicDemoPropertyTourDTO('demo')
+    const greatRoom = demoTour.rooms.find((r) => r.id === 'room-great-room-demo')!
+    const languages = ['en', 'es', 'ja', 'th'] as const
+
+    for (const lang of languages) {
+      // Original (As-Is)
+      const orig = resolveViewNarration({
+        room: greatRoom,
+        direction: 'N',
+        style: 'as_is',
+        lighting: 'daylight',
+        event: 'none',
+        addition: 'none',
+        quickViewOriginal: true,
+        guideMode: 'narration',
+        language: lang,
+        captionsEnabled: true,
+      })
+      expect(orig?.script.length).toBeGreaterThan(20)
+      expect(orig?.audioUrl).toContain('view=original')
+
+      // Redesign style
+      const japandi = resolveViewNarration({
+        room: greatRoom,
+        direction: 'N',
+        style: 'japandi_zen',
+        lighting: 'daylight',
+        event: 'none',
+        addition: 'none',
+        quickViewOriginal: false,
+        styleExplicitlySelected: true,
+        guideMode: 'narration',
+        language: lang,
+        captionsEnabled: true,
+      })
+      expect(japandi?.script.length).toBeGreaterThan(20)
+      expect(japandi?.audioUrl).toContain('view=style%3Ajapandi_zen')
+
+      // Live Event
+      const cocktail = resolveViewNarration({
+        room: greatRoom,
+        direction: 'N',
+        style: 'modern_coastal',
+        lighting: 'twilight',
+        event: 'cocktail_party',
+        addition: 'none',
+        quickViewOriginal: false,
+        guideMode: 'narration',
+        language: lang,
+        captionsEnabled: true,
+      })
+      expect(cocktail?.script.length).toBeGreaterThan(20)
+      expect(cocktail?.audioUrl).toContain('view=event%3Acocktail_party')
+
+      // Architectural Addition
+      const wineBar = resolveViewNarration({
+        room: greatRoom,
+        direction: 'N',
+        style: 'modern_coastal',
+        lighting: 'daylight',
+        event: 'none',
+        addition: 'wine_cellar_bar',
+        quickViewOriginal: false,
+        guideMode: 'narration',
+        language: lang,
+        captionsEnabled: true,
+      })
+      expect(wineBar?.script.length).toBeGreaterThan(20)
+      expect(wineBar?.audioUrl).toContain('view=addition%3Awine_cellar_bar')
+
+      // All 5 Buyer Lifestyle Matches
+      const matches = getLocalizedBuyerLifestyleMatches(lang)
+      expect(matches).toHaveLength(5)
+      for (const m of matches) {
+        expect(m.label.length).toBeGreaterThan(2)
+        expect(m.script.length).toBeGreaterThan(20)
+        expect(m.audioUrl).toBeTruthy()
+      }
+    }
+  })
+
+  it('resolves server /api/property-tours/demo-audio scripts for Thai rooms, E/S/W walls, experience modes, and lifestyle matches', () => {
+    const demoTour = buildPublicDemoPropertyTourDTO('demo')
+    const cases: Array<{ roomKey: string; lang: 'en' | 'es' | 'ja' | 'th'; mode: 'narration' | 'agent'; view?: string }> = [
+      { roomKey: 'aerial', lang: 'th', mode: 'narration' },
+      { roomKey: 'great-room', lang: 'th', mode: 'agent' },
+      { roomKey: 'primary-suite', lang: 'th', mode: 'narration' },
+      { roomKey: 'kitchen', lang: 'en', mode: 'narration', view: 'E' },
+      { roomKey: 'terrace', lang: 'th', mode: 'narration', view: 'W' },
+      { roomKey: 'great-room', lang: 'ja', mode: 'narration', view: 'original' },
+      { roomKey: 'great-room', lang: 'th', mode: 'narration', view: 'style:japandi_zen' },
+      { roomKey: 'great-room', lang: 'es', mode: 'narration', view: 'event:cocktail_party' },
+      { roomKey: 'terrace', lang: 'th', mode: 'narration', view: 'addition:adu_casita' },
+      { roomKey: 'great-room', lang: 'th', mode: 'narration', view: 'lifestyle:investor' },
+    ]
+    for (const c of cases) {
+      const resolved = resolveDemoAudioScript({ ...c, demoRooms: demoTour.rooms })
+      expect(resolved, `Failed to resolve demo audio for ${JSON.stringify(c)}`).not.toBeNull()
+      expect(resolved!.script.length).toBeGreaterThan(20)
+      expect(resolved!.cacheSlug.length).toBeGreaterThan(5)
+    }
+  })
+
+  it('synthesizes localized fallback narration for custom non-demo rooms with no pre-written scripts', () => {
+    const customRoom = createDefaultRoom({
+      id: 'custom-penthouse-01',
+      name: 'Skyline Penthouse Salon',
+      roomType: 'living',
+      orderIndex: 0,
+    })
+
+    for (const lang of ['en', 'es', 'ja', 'th'] as const) {
+      for (const dir of COMPASS_DIRECTIONS) {
+        const track = resolveViewNarration({
+          room: customRoom,
+          direction: dir,
+          style: 'modern_coastal',
+          lighting: 'daylight',
+          event: 'none',
+          addition: 'none',
+          quickViewOriginal: false,
+          guideMode: 'narration',
+          language: lang,
+          captionsEnabled: true,
+        })
+        expect(track).not.toBeNull()
+        expect(track!.script).toContain('Skyline Penthouse Salon')
+      }
+    }
+  })
+
+  it('renders InteractivePropertyPlayer & TourStructuredMenu cleanly with structured menu hierarchy and Thai localization', () => {
+    const demoTour = buildPublicDemoPropertyTourDTO('demo')
+    const playerHtml = renderToStaticMarkup(
+      React.createElement(InteractivePropertyPlayer, { tour: demoTour, embeddedInPage: true })
+    )
+    expect(playerHtml).toContain('Tour Menu')
+    expect(playerHtml).toContain('Oceanfront Great Room')
+    expect(playerHtml).toContain('Compare')
+    expect(playerHtml).toContain('4-point compass perspective navigation')
+
+    const noop = () => {}
+    const thStrings = getPlayerStrings('th')
+    const thaiMenuDesktopHtml = renderToStaticMarkup(
+      React.createElement(TourStructuredMenu, {
+        open: true,
+        activeSection: 'audio',
+        onSelectSection: noop,
+        onClose: noop,
+        onResetView: noop,
+        isDesktopViewport: true,
+        brandColor: '#06b6d4',
+        strings: thStrings,
+        rooms: demoTour.rooms,
+        activeRoom: demoTour.rooms[1],
+        direction: 'N',
+        getLocalizedRoomName: (r) => thStrings.demoRoomNames[r.id] || r.name,
+        getLocalizedPerspectiveLabel: (r, d) =>
+          (r && thStrings.demoPerspectiveLabels[r.id]?.[d]) || thStrings.compassFull[d],
+        onSelectRoom: noop,
+        onSelectDirection: noop,
+        sceneMode: 'additions',
+        onSelectSceneMode: noop,
+        availableStylePresets: [],
+        availableEventPresets: [],
+        availableAdditionPresets: [...PROPERTY_ADDITION_PRESETS],
+        availableLightingPresets: [],
+        selectedStyle: 'modern_coastal',
+        selectedEvent: 'none',
+        selectedAddition: 'wine_cellar_bar',
+        selectedLighting: 'daylight',
+        quickViewOriginal: false,
+        onSelectStyle: noop,
+        onSelectEvent: noop,
+        onSelectAddition: noop,
+        onSelectLighting: noop,
+        canCompare: true,
+        compareMode: false,
+        onToggleCompare: noop,
+        hasMotionVideo: true,
+        preferMotion: true,
+        onToggleMotion: noop,
+        autoTourActive: false,
+        onToggleAutoTour: noop,
+        lifestyleMatches: getLocalizedBuyerLifestyleMatches('th'),
+        buyerProfile: 'explorer',
+        isLifestyleAudioPlaying: false,
+        onApplyLifestyle: noop,
+        onToggleLifestyleAudio: noop,
+        onStartSmartIntro: noop,
+        availableLanguages: [...PROPERTY_LANGUAGE_PRESETS],
+        guideLanguage: 'th',
+        onChangeLanguage: noop,
+        displayUnit: 'thb_sqm',
+        onChangeDisplayUnit: noop,
+        guideMode: 'narration',
+        onChangeGuideMode: noop,
+        captionsEnabled: true,
+        onToggleCaptions: noop,
+        musicTracks: demoTour.musicTracks || [],
+        activeMusicTrackId: 'off',
+        onSelectMusicTrack: noop,
+        activeSceneSummary: thStrings.styles.modern_coastal.shortLabel,
+      })
+    )
+    expect(thaiMenuDesktopHtml).toContain('ภาษาไทย')
+    expect(thaiMenuDesktopHtml).toContain('THB · ตร.ม.')
+    expect(thaiMenuDesktopHtml).toContain('เสียงนำชมและภาษา')
+
+    // Mobile bottom-sheet mode renders 4-column category grid and non-duplicated addition cost range
+    const mobileScenesMenuHtml = renderToStaticMarkup(
+      React.createElement(TourStructuredMenu, {
+        open: true,
+        activeSection: 'scenes',
+        onSelectSection: noop,
+        onClose: noop,
+        onResetView: noop,
+        isDesktopViewport: false,
+        brandColor: '#06b6d4',
+        strings: getPlayerStrings('en'),
+        rooms: demoTour.rooms,
+        activeRoom: demoTour.rooms[1],
+        direction: 'N',
+        getLocalizedRoomName: (r) => r.name,
+        getLocalizedPerspectiveLabel: (r, d) => r?.perspectives?.[d]?.label || d,
+        onSelectRoom: noop,
+        onSelectDirection: noop,
+        sceneMode: 'additions',
+        onSelectSceneMode: noop,
+        availableStylePresets: [],
+        availableEventPresets: [],
+        availableAdditionPresets: [...PROPERTY_ADDITION_PRESETS],
+        availableLightingPresets: [],
+        selectedStyle: 'modern_coastal',
+        selectedEvent: 'none',
+        selectedAddition: 'wine_cellar_bar',
+        selectedLighting: 'daylight',
+        quickViewOriginal: false,
+        onSelectStyle: noop,
+        onSelectEvent: noop,
+        onSelectAddition: noop,
+        onSelectLighting: noop,
+        canCompare: true,
+        compareMode: false,
+        onToggleCompare: noop,
+        hasMotionVideo: true,
+        preferMotion: true,
+        onToggleMotion: noop,
+        autoTourActive: false,
+        onToggleAutoTour: noop,
+        lifestyleMatches: getLocalizedBuyerLifestyleMatches('en'),
+        buyerProfile: 'explorer',
+        isLifestyleAudioPlaying: false,
+        onApplyLifestyle: noop,
+        onToggleLifestyleAudio: noop,
+        onStartSmartIntro: noop,
+        availableLanguages: [...PROPERTY_LANGUAGE_PRESETS],
+        guideLanguage: 'en',
+        onChangeLanguage: noop,
+        displayUnit: 'usd_sqft',
+        onChangeDisplayUnit: noop,
+        guideMode: 'narration',
+        onChangeGuideMode: noop,
+        captionsEnabled: true,
+        onToggleCaptions: noop,
+        musicTracks: demoTour.musicTracks || [],
+        activeMusicTrackId: 'off',
+        onSelectMusicTrack: noop,
+        activeSceneSummary: '+ Wine Bar',
+      })
+    )
+    expect(mobileScenesMenuHtml).toContain('grid-cols-4')
+    expect(mobileScenesMenuHtml).toContain('+ Glass Wine Wall &amp; Bar')
+    // Ensure illustrative cost range appears once per option (not duplicated)
+    const wineCostMatches = mobileScenesMenuHtml.match(/Est\. \$40K–\$60K/g) || []
+    expect(wineCostMatches.length).toBe(1)
   })
 })
