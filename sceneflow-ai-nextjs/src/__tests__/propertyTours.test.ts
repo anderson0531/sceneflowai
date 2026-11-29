@@ -39,6 +39,12 @@ import {
   getPlayerStrings,
 } from '@/lib/propertyTours/playerI18n'
 import { getOptionalDemoMediaUrl } from '@/lib/propertyTours/demoMediaUrls'
+import {
+  OVERVIEW_DEFAULT_DURATION_SEC,
+  computeOverviewPanState,
+  getNextOverviewSpace,
+  getRoomOverviewDirections,
+} from '@/lib/propertyTours/overviewChoreography'
 
 describe('Interactive Property Explorer — Schema, Compass & Asset Resolution', () => {
   it('cycles N -> E -> S -> W cleanly in both directions', () => {
@@ -826,5 +832,108 @@ describe('Multilingual Thai (TH) Localization & 100% View Narration Coverage', (
       })
     )
     expect(thaiAdditionsHtml).toContain('ประมาณ ฿1.4M–฿2.1M')
+  })
+
+  it('gives the language selector dropdown an opaque background color, aligns N/E/S/W panning to the 20s overview video, and auto-advances across all spaces', () => {
+    const playerSrc = fs.readFileSync(
+      path.resolve(__dirname, '../components/property-tours/InteractivePropertyPlayer.tsx'),
+      'utf8'
+    )
+
+    // 1. Opaque colored language selection dropdown (never invalid Tailwind v3 bg-slate-950/98)
+    expect(playerSrc).not.toContain('bg-slate-950/98')
+    expect(playerSrc).toContain('data-testid="tour-language-dropdown"')
+    expect(playerSrc).toContain("style={{ backgroundColor: '#0f172a' }}")
+    expect(playerSrc).toContain('bg-slate-900 p-1.5')
+
+    // 2. Panning synchronized to 20s overview video (5s per cardinal direction N -> E -> S -> W)
+    const demoTour = buildPublicDemoPropertyTourDTO('demo')
+    const aerial = demoTour.rooms[0]
+    const dirs = getRoomOverviewDirections(aerial)
+    expect(dirs).toEqual(['N', 'E', 'S', 'W'])
+
+    const t0 = computeOverviewPanState({ elapsedSec: 0, durationSec: 20, directions: dirs })
+    expect(t0.direction).toBe('N')
+    expect(t0.segmentDurationSec).toBe(5)
+    expect(t0.shouldAdvanceSpace).toBe(false)
+
+    const t6 = computeOverviewPanState({ elapsedSec: 6, durationSec: 20, directions: dirs })
+    expect(t6.direction).toBe('E')
+    expect(t6.stepIndex).toBe(1)
+
+    const t12 = computeOverviewPanState({ elapsedSec: 12, durationSec: 20, directions: dirs })
+    expect(t12.direction).toBe('S')
+    expect(t12.stepIndex).toBe(2)
+
+    const t17 = computeOverviewPanState({ elapsedSec: 17, durationSec: 20, directions: dirs })
+    expect(t17.direction).toBe('W')
+    expect(t17.stepIndex).toBe(3)
+    expect(t17.shouldAdvanceSpace).toBe(false)
+
+    const t20 = computeOverviewPanState({
+      elapsedSec: OVERVIEW_DEFAULT_DURATION_SEC,
+      durationSec: 20,
+      directions: dirs,
+    })
+    expect(t20.shouldAdvanceSpace).toBe(true)
+    expect(t20.progress).toBe(1)
+
+    // Dynamically scales to live video duration (e.g. 24s -> 6s/wall)
+    const scaled = computeOverviewPanState({ elapsedSec: 12.5, durationSec: 24, directions: dirs })
+    expect(scaled.segmentDurationSec).toBe(6)
+    expect(scaled.direction).toBe('S')
+
+    // Locking to room overview keeps the continuous ~20s Agent Sync video/trackKey uninterrupted across N->E->S->W
+    const lockedN = resolveViewNarration({
+      room: aerial,
+      direction: 'N',
+      style: 'modern_coastal',
+      lighting: 'golden_hour',
+      event: 'none',
+      addition: 'none',
+      quickViewOriginal: false,
+      lockToRoomOverview: true,
+      guideMode: 'agent_sync',
+      language: 'en',
+      captionsEnabled: true,
+    })
+    const lockedE = resolveViewNarration({
+      room: aerial,
+      direction: 'E',
+      style: 'modern_coastal',
+      lighting: 'golden_hour',
+      event: 'none',
+      addition: 'none',
+      quickViewOriginal: false,
+      lockToRoomOverview: true,
+      guideMode: 'agent_sync',
+      language: 'en',
+      captionsEnabled: true,
+    })
+    expect(lockedN?.trackKey).toBe(lockedE?.trackKey)
+    expect(lockedE?.videoUrl).toBeTruthy()
+
+    // 3. Auto-advance cycles cleanly across all 5 spaces and wraps to the start
+    let cursorId = demoTour.rooms[0].id
+    const visitedIds: string[] = [cursorId]
+    for (let i = 0; i < demoTour.rooms.length; i++) {
+      const next = getNextOverviewSpace(demoTour.rooms, cursorId)!
+      visitedIds.push(next.id)
+      cursorId = next.id
+    }
+    expect(visitedIds).toEqual([
+      'room-aerial-demo',
+      'room-great-room-demo',
+      'room-kitchen-demo',
+      'room-primary-suite-demo',
+      'room-terrace-demo',
+      'room-aerial-demo',
+    ])
+
+    // Player hooks auto-advance on media end, overview progress bar, and Next Space button
+    expect(playerSrc).toContain('scheduleAutoAdvanceOnMediaEnd()')
+    expect(playerSrc).toContain('advanceToNextOverviewSpace')
+    expect(playerSrc).toContain('data-testid="overview-auto-tour-badge"')
+    expect(playerSrc).toContain('lockToRoomOverview: autoTourActive')
   })
 })

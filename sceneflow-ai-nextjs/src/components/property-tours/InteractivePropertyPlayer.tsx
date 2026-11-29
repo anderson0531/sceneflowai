@@ -81,6 +81,12 @@ import {
   type SceneVisualMode,
   type StructuredMenuSection,
 } from './TourStructuredMenu'
+import {
+  OVERVIEW_DEFAULT_DURATION_SEC,
+  computeOverviewPanState,
+  getNextOverviewSpace,
+  getRoomOverviewDirections,
+} from '@/lib/propertyTours/overviewChoreography'
 
 export interface InteractivePropertyPlayerProps {
   tour: PropertyTourDTO
@@ -140,6 +146,9 @@ export function InteractivePropertyPlayer({
     () => [...(tour.rooms || [])].sort((a, b) => (a.orderIndex ?? 0) - (b.orderIndex ?? 0)),
     [tour.rooms]
   )
+  const resolvedDeliveryMode =
+    tour.deliveryMode ?? tour.propertySpecs?.deliveryMode ?? 'full_motion_video'
+  const isStillsAudioOnly = resolvedDeliveryMode === 'stills_audio'
 
   const initialRoom = useMemo(() => {
     if (tour.defaultRoomId) {
@@ -247,6 +256,10 @@ export function InteractivePropertyPlayer({
   const [activeMusicTrackId, setActiveMusicTrackId] = useState<string>('off')
   const [buyerProfile, setBuyerProfile] = useState<BuyerLifestyleProfile>('explorer')
   const [autoTourActive, setAutoTourActive] = useState(false)
+  const [overviewDurationSec, setOverviewDurationSec] = useState<number>(
+    OVERVIEW_DEFAULT_DURATION_SEC
+  )
+  const [overviewElapsedSec, setOverviewElapsedSec] = useState<number>(0)
   const [disclosureModalOpen, setDisclosureModalOpen] = useState(false)
   const [smartIntroDismissed, setSmartIntroDismissed] = useState(false)
   const [isLifestyleAudioPlaying, setIsLifestyleAudioPlaying] = useState(false)
@@ -271,10 +284,36 @@ export function InteractivePropertyPlayer({
   const langDropdownRef = useRef<HTMLDivElement | null>(null)
   const isGuidePlayingRef = useRef(false)
   const lastSpokenViewTimeRef = useRef<number>(Date.now())
+  const overviewSpaceStartMsRef = useRef<number>(Date.now())
+  const overviewDirectionRef = useRef<CompassDirection>(direction)
+  const autoTourActiveRef = useRef<boolean>(autoTourActive)
+  const panTransitionRef = useRef(panTransition)
+  const panDeadlineTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const spaceAdvanceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const advancedSpaceEpochRef = useRef<number | null>(null)
 
   useEffect(() => {
     isGuidePlayingRef.current = isGuidePlaying
   }, [isGuidePlaying])
+
+  useEffect(() => {
+    overviewDirectionRef.current = direction
+  }, [direction])
+
+  useEffect(() => {
+    autoTourActiveRef.current = autoTourActive
+  }, [autoTourActive])
+
+  useEffect(() => {
+    panTransitionRef.current = panTransition
+  }, [panTransition])
+
+  useEffect(() => {
+    return () => {
+      if (panDeadlineTimerRef.current) clearTimeout(panDeadlineTimerRef.current)
+      if (spaceAdvanceTimerRef.current) clearTimeout(spaceAdvanceTimerRef.current)
+    }
+  }, [])
 
   useEffect(() => {
     if (typeof window === 'undefined' || !window.matchMedia) return
@@ -306,6 +345,10 @@ export function InteractivePropertyPlayer({
   }, [langMenuOpen])
 
   const [compareMode, setCompareMode] = useState(false)
+  const compareModeRef = useRef(false)
+  useEffect(() => {
+    compareModeRef.current = compareMode
+  }, [compareMode])
   const [splitPercent, setSplitPercent] = useState(50)
   const [isDraggingSplit, setIsDraggingSplit] = useState(false)
   const [preferMotion, setPreferMotion] = useState(true)
@@ -394,7 +437,17 @@ export function InteractivePropertyPlayer({
     ]
   )
 
+  const activeRoomOverviewDirections = useMemo(
+    () => getRoomOverviewDirections(activeRoom),
+    [activeRoom]
+  )
+  const activeRoomIndex = useMemo(() => {
+    const idx = sortedRooms.findIndex((r) => r.id === activeRoom?.id)
+    return idx >= 0 ? idx : 0
+  }, [sortedRooms, activeRoom?.id])
+
   // Complete view-aware narration resolver (covers ALL rooms, N/E/S/W views, Original, Redesigns, Events & Additions in EN/ES/JA/TH)
+  // During Guided Overview Auto-Tour, lockToRoomOverview keeps the room's continuous ~20s overview video/audio playing while panning N->E->S->W.
   const activeGuideTrack = useMemo(
     () =>
       resolveViewNarration({
@@ -406,6 +459,7 @@ export function InteractivePropertyPlayer({
         addition: selectedAddition,
         quickViewOriginal,
         styleExplicitlySelected,
+        lockToRoomOverview: autoTourActive,
         guideMode,
         language: guideLanguage,
         captionsEnabled,
@@ -419,16 +473,67 @@ export function InteractivePropertyPlayer({
       selectedAddition,
       quickViewOriginal,
       styleExplicitlySelected,
+      autoTourActive,
       guideMode,
       guideLanguage,
       captionsEnabled,
     ]
   )
+  const activeGuideTrackRef = useRef(activeGuideTrack)
+  activeGuideTrackRef.current = activeGuideTrack
+  const activeGuideTrackKey = activeGuideTrack?.trackKey ?? null
 
   const activeMusicTrack = useMemo(
     () => musicTracks.find((m) => m.id === activeMusicTrackId) ?? null,
     [musicTracks, activeMusicTrackId]
   )
+
+  const clearOverviewTimers = useCallback(() => {
+    if (panDeadlineTimerRef.current) {
+      clearTimeout(panDeadlineTimerRef.current)
+      panDeadlineTimerRef.current = null
+    }
+    if (spaceAdvanceTimerRef.current) {
+      clearTimeout(spaceAdvanceTimerRef.current)
+      spaceAdvanceTimerRef.current = null
+    }
+  }, [])
+
+  const advanceToNextOverviewSpace = useCallback(() => {
+    if (sortedRooms.length <= 1) return
+    const nextRoom = getNextOverviewSpace(sortedRooms, activeRoom?.id)
+    if (!nextRoom) return
+    clearOverviewTimers()
+    setPanTransition(null)
+    const nextStartMs = Date.now()
+    overviewSpaceStartMsRef.current = nextStartMs
+    lastSpokenViewTimeRef.current = nextStartMs
+    advancedSpaceEpochRef.current = null
+    setOverviewElapsedSec(0)
+    setOverviewDurationSec(OVERVIEW_DEFAULT_DURATION_SEC)
+    setSlideDir(1)
+    setActiveRoomId(nextRoom.id)
+    setDirection(nextRoom.anchorDirection ?? 'N')
+  }, [sortedRooms, activeRoom?.id, clearOverviewTimers])
+
+  const advanceToNextOverviewSpaceRef = useRef(advanceToNextOverviewSpace)
+  advanceToNextOverviewSpaceRef.current = advanceToNextOverviewSpace
+
+  const scheduleAutoAdvanceOnMediaEnd = useCallback(() => {
+    if (!autoTourActiveRef.current || compareModeRef.current || sortedRooms.length <= 1) return
+    const currentEpoch = overviewSpaceStartMsRef.current
+    if (advancedSpaceEpochRef.current === currentEpoch) return
+    advancedSpaceEpochRef.current = currentEpoch
+    if (spaceAdvanceTimerRef.current) {
+      clearTimeout(spaceAdvanceTimerRef.current)
+    }
+    spaceAdvanceTimerRef.current = setTimeout(() => {
+      spaceAdvanceTimerRef.current = null
+      if (autoTourActiveRef.current && !compareModeRef.current) {
+        advanceToNextOverviewSpaceRef.current()
+      }
+    }, 450)
+  }, [sortedRooms.length])
 
   const stopSpeechSynthesis = useCallback(() => {
     if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
@@ -452,14 +557,17 @@ export function InteractivePropertyPlayer({
           setIsGuidePlaying(true)
           setAudioAutoplayBlocked(false)
         }
-        utter.onend = () => setIsGuidePlaying(false)
+        utter.onend = () => {
+          setIsGuidePlaying(false)
+          scheduleAutoAdvanceOnMediaEnd()
+        }
         utter.onerror = () => setIsGuidePlaying(false)
         window.speechSynthesis.speak(utter)
       } catch {
         setIsGuidePlaying(false)
       }
     },
-    []
+    [scheduleAutoAdvanceOnMediaEnd]
   )
 
   const isAgentSyncUsingNativeVideo = Boolean(
@@ -469,19 +577,28 @@ export function InteractivePropertyPlayer({
       agentVideoFailedKey !== activeGuideTrack.trackKey
   )
 
-  // Play or stop localized Guide Audio for EVERY view change (room, N/E/S/W perspective, mode, or language)
+  // Play or stop localized Guide Audio for view/room/mode/language changes.
+  // Keyed on activeGuideTrackKey so panning N->E->S->W during Overview Auto-Tour NEVER interrupts the active ~20s overview video/audio.
   useEffect(() => {
+    const track = activeGuideTrackRef.current
     const audioEl = guideAudioRef.current
     stopSpeechSynthesis()
     setAudioAutoplayBlocked(false)
-    lastSpokenViewTimeRef.current = Date.now()
+    const now = Date.now()
+    lastSpokenViewTimeRef.current = now
+    if (autoTourActiveRef.current) {
+      overviewSpaceStartMsRef.current = now
+      advancedSpaceEpochRef.current = null
+      setOverviewElapsedSec(0)
+      setOverviewDurationSec(OVERVIEW_DEFAULT_DURATION_SEC)
+    }
 
     if (audioEl) {
       audioEl.pause()
       audioEl.currentTime = 0
     }
 
-    if (guideMode === 'off' || !activeGuideTrack) {
+    if (guideMode === 'off' || !track) {
       setIsGuidePlaying(false)
       return
     }
@@ -490,6 +607,9 @@ export function InteractivePropertyPlayer({
     if (isAgentSyncUsingNativeVideo) {
       const vid = agentVideoRef.current
       if (vid) {
+        if (Number.isFinite(vid.duration) && vid.duration >= 4) {
+          setOverviewDurationSec(vid.duration)
+        }
         const playPromise = vid.play()
         if (playPromise && typeof playPromise.then === 'function') {
           playPromise
@@ -503,7 +623,7 @@ export function InteractivePropertyPlayer({
                 setIsGuidePlaying(false)
                 setAudioAutoplayBlocked(true)
               } else {
-                setAgentVideoFailedKey(activeGuideTrack.trackKey)
+                setAgentVideoFailedKey(track.trackKey)
               }
             })
         }
@@ -511,8 +631,8 @@ export function InteractivePropertyPlayer({
       return
     }
 
-    if (activeGuideTrack.audioUrl && audioEl) {
-      audioEl.src = activeGuideTrack.audioUrl
+    if (track.audioUrl && audioEl) {
+      audioEl.src = track.audioUrl
       const playPromise = audioEl.play()
       if (playPromise && typeof playPromise.then === 'function') {
         playPromise
@@ -527,12 +647,12 @@ export function InteractivePropertyPlayer({
               setIsGuidePlaying(false)
               setAudioAutoplayBlocked(true)
             } else {
-              speakFallbackTranscript(activeGuideTrack.script, guideLanguage)
+              speakFallbackTranscript(track.script, guideLanguage)
             }
           })
       }
-    } else if (activeGuideTrack.script) {
-      speakFallbackTranscript(activeGuideTrack.script, guideLanguage)
+    } else if (track.script) {
+      speakFallbackTranscript(track.script, guideLanguage)
     }
 
     return () => {
@@ -544,7 +664,7 @@ export function InteractivePropertyPlayer({
   }, [
     guideMode,
     guideLanguage,
-    activeGuideTrack,
+    activeGuideTrackKey,
     isAgentSyncUsingNativeVideo,
     stopSpeechSynthesis,
     speakFallbackTranscript,
@@ -621,12 +741,23 @@ export function InteractivePropertyPlayer({
       setGuideLanguage(lang)
       setDisplayUnit(DEFAULT_UNIT_BY_LANGUAGE[lang])
       setLangMenuOpen(false)
+      if (autoTourActiveRef.current) {
+        clearOverviewTimers()
+        setPanTransition(null)
+        const now = Date.now()
+        overviewSpaceStartMsRef.current = now
+        advancedSpaceEpochRef.current = null
+        setOverviewElapsedSec(0)
+        setOverviewDurationSec(OVERVIEW_DEFAULT_DURATION_SEC)
+        setDirection(activeRoom?.anchorDirection ?? 'N')
+      }
     },
-    [stopLifestyleAudio]
+    [stopLifestyleAudio, clearOverviewTimers, activeRoom?.anchorDirection]
   )
 
   const startSmartIntro = useCallback(() => {
     stopLifestyleAudio()
+    clearOverviewTimers()
     setPanTransition(null)
     setSmartIntroDismissed(true)
     setQuickViewOriginal(false)
@@ -636,6 +767,12 @@ export function InteractivePropertyPlayer({
     setStyleExplicitlySelected(false)
     setCaptionsEnabled(true)
     setGuideMode('agent_sync')
+    const now = Date.now()
+    overviewSpaceStartMsRef.current = now
+    lastSpokenViewTimeRef.current = now
+    advancedSpaceEpochRef.current = null
+    setOverviewElapsedSec(0)
+    setOverviewDurationSec(OVERVIEW_DEFAULT_DURATION_SEC)
     setAutoTourActive(true)
     const aerialOrFirst =
       sortedRooms.find((r) => /aerial|arrival|great/i.test(r.name)) ?? sortedRooms[0]
@@ -643,7 +780,7 @@ export function InteractivePropertyPlayer({
       setActiveRoomId(aerialOrFirst.id)
       setDirection(aerialOrFirst.anchorDirection ?? 'N')
     }
-  }, [sortedRooms, stopLifestyleAudio])
+  }, [sortedRooms, stopLifestyleAudio, clearOverviewTimers])
 
   const applyLifestyleRecommendation = useCallback(
     (profileId: BuyerLifestyleProfile) => {
@@ -746,35 +883,140 @@ export function InteractivePropertyPlayer({
     setDirection(activeRoom?.anchorDirection ?? 'N')
   }, [stopLifestyleAudio, activeRoom, tour.availableStyles, availableLightingPresets])
 
-  // Intelligent Guided Auto-Tour: respects active narration so Elena is never cut off mid-sentence
+  // Synchronized Overview Auto-Tour: aligns N -> E -> S -> W panning 1:1 to each space's ~20s overview video/audio,
+  // then cleanly auto-advances to the next space across the entire property.
   useEffect(() => {
-    if (!autoTourActive || compareMode) return
-    const timer = setInterval(() => {
-      const elapsedMs = Date.now() - lastSpokenViewTimeRef.current
-      if (isGuidePlayingRef.current && elapsedMs < 18_000) {
-        return
-      }
-      if (!isGuidePlayingRef.current && elapsedMs < 7_000) {
-        return
-      }
-      setPanTransition(null)
-      lastSpokenViewTimeRef.current = Date.now()
-      setDirection((prevDir) => {
-        if (prevDir === 'W' && sortedRooms.length > 1) {
-          const curIdx = sortedRooms.findIndex((r) => r.id === activeRoom?.id)
-          const nextRoom = sortedRooms[(curIdx + 1) % sortedRooms.length]
-          if (nextRoom) {
-            setActiveRoomId(nextRoom.id)
-            setSlideDir(0)
-            return nextRoom.anchorDirection ?? 'N'
-          }
+    if (!autoTourActive || compareMode) {
+      clearOverviewTimers()
+      return
+    }
+
+    const syncTick = () => {
+      let elapsedSec = (Date.now() - overviewSpaceStartMsRef.current) / 1000
+      let durationSec = OVERVIEW_DEFAULT_DURATION_SEC
+      let mediaDrivingClock = false
+
+      const vid = agentVideoRef.current
+      const aud = guideAudioRef.current
+      if (
+        isAgentSyncUsingNativeVideo &&
+        vid &&
+        !vid.paused &&
+        !vid.ended &&
+        Number.isFinite(vid.currentTime) &&
+        vid.currentTime > 0
+      ) {
+        elapsedSec = vid.currentTime
+        if (Number.isFinite(vid.duration) && vid.duration >= 4) {
+          durationSec = vid.duration
         }
-        setSlideDir(1)
-        return getNextClockwiseDirection(prevDir)
+        mediaDrivingClock = true
+      } else if (
+        guideMode !== 'off' &&
+        aud &&
+        !aud.paused &&
+        !aud.ended &&
+        Number.isFinite(aud.currentTime) &&
+        aud.currentTime > 0
+      ) {
+        elapsedSec = aud.currentTime
+        if (Number.isFinite(aud.duration) && aud.duration >= 4) {
+          durationSec = aud.duration
+        }
+        mediaDrivingClock = true
+      } else if (overviewDurationSec >= 4) {
+        durationSec = overviewDurationSec
+      }
+
+      const panState = computeOverviewPanState({
+        elapsedSec,
+        durationSec,
+        directions: activeRoomOverviewDirections,
       })
-    }, 1500)
-    return () => clearInterval(timer)
-  }, [autoTourActive, compareMode, sortedRooms, activeRoom?.id])
+
+      setOverviewElapsedSec(Math.min(elapsedSec, panState.safeDurationSec))
+      if (Math.abs(panState.safeDurationSec - overviewDurationSec) > 0.25) {
+        setOverviewDurationSec(panState.safeDurationSec)
+      }
+
+      // Advance to the next space when overview reaches 100% (media onEnded also triggers immediately when media finishes)
+      if (panState.shouldAdvanceSpace && !mediaDrivingClock) {
+        if (sortedRooms.length > 1) {
+          advanceToNextOverviewSpace()
+        } else {
+          overviewSpaceStartMsRef.current = Date.now()
+          setOverviewElapsedSec(0)
+          setPanTransition(null)
+          setSlideDir(1)
+          setDirection(activeRoom?.anchorDirection ?? 'N')
+        }
+        return
+      }
+
+      const currentDir = overviewDirectionRef.current
+      if (
+        panState.direction !== currentDir &&
+        panTransitionRef.current?.targetDirection !== panState.direction
+      ) {
+        const nextDir = panState.direction
+        const currentPersp = activeRoom?.perspectives?.[currentDir]
+        const canUseGimbalPanClip = Boolean(
+          !isStillsAudioOnly &&
+            preferMotion &&
+            !quickViewOriginal &&
+            currentPersp?.transitionToNextVideoUrl &&
+            nextDir === getNextClockwiseDirection(currentDir) &&
+            activeRoom?.id !== 'room-aerial-demo'
+        )
+
+        if (panDeadlineTimerRef.current) {
+          clearTimeout(panDeadlineTimerRef.current)
+          panDeadlineTimerRef.current = null
+        }
+
+        if (canUseGimbalPanClip && currentPersp?.transitionToNextVideoUrl) {
+          setPanTransition({
+            videoUrl: currentPersp.transitionToNextVideoUrl,
+            fromDirection: currentDir,
+            targetDirection: nextDir,
+          })
+          // Strictly clamp pan transition inside its segment window so panning stays aligned to the 20s overview video
+          const maxPanMs = Math.max(2200, Math.round(panState.segmentDurationSec * 820))
+          panDeadlineTimerRef.current = setTimeout(() => {
+            panDeadlineTimerRef.current = null
+            setPanTransition(null)
+            setSlideDir(0)
+            setDirection(nextDir)
+          }, maxPanMs)
+        } else {
+          setPanTransition(null)
+          setSlideDir(1)
+          setDirection(nextDir)
+        }
+      }
+    }
+
+    syncTick()
+    const timer = setInterval(syncTick, 250)
+    return () => {
+      clearInterval(timer)
+      clearOverviewTimers()
+    }
+  }, [
+    autoTourActive,
+    compareMode,
+    sortedRooms.length,
+    activeRoom,
+    activeRoomOverviewDirections,
+    isAgentSyncUsingNativeVideo,
+    guideMode,
+    overviewDurationSec,
+    isStillsAudioOnly,
+    preferMotion,
+    quickViewOriginal,
+    advanceToNextOverviewSpace,
+    clearOverviewTimers,
+  ])
 
   const toggleGuidePlayPause = useCallback(() => {
     if (guideMode === 'off') {
@@ -1189,11 +1431,12 @@ export function InteractivePropertyPlayer({
 
   const stageKey = `${activeRoom?.id ?? 'none'}-${direction}-${resolved.variant?.id ?? (resolved.isOriginal ? 'orig' : 'empty')}-${selectedStyle}-${selectedLighting}-${selectedLifestyle}-${selectedEvent}-${selectedAddition}-${quickViewOriginal ? 'orig' : 'ai'}`
 
-  const resolvedDeliveryMode =
-    tour.deliveryMode ?? tour.propertySpecs?.deliveryMode ?? 'full_motion_video'
-  const isStillsAudioOnly = resolvedDeliveryMode === 'stills_audio'
   const showMotionVideo = Boolean(
     !isStillsAudioOnly && resolved.motionVideoUrl && preferMotion && !compareMode
+  )
+  const overviewPanSegmentSec = Math.max(
+    3,
+    overviewDurationSec / Math.max(1, activeRoomOverviewDirections.length)
   )
 
   const stageVariants = {
@@ -1485,15 +1728,24 @@ export function InteractivePropertyPlayer({
                     playsInline
                     className="h-full w-full object-cover"
                   />
-                ) : isStillsAudioOnly ? (
+                ) : isStillsAudioOnly || autoTourActive ? (
                   <motion.img
-                    key={`still-kb-${stageKey}`}
+                    key={`still-pan-${stageKey}-${autoTourActive ? 'overview' : 'still'}`}
                     src={resolved.imageUrl}
                     alt={`${activeRoomDisplayName || 'Property'} — ${strings.compassFull[direction]}`}
                     draggable={false}
-                    initial={{ scale: 1.0 }}
-                    animate={{ scale: 1.045 }}
-                    transition={{ duration: 14, ease: 'easeInOut', repeat: Infinity, repeatType: 'reverse' }}
+                    initial={{ scale: 1.05, x: '-1.6%' }}
+                    animate={{ scale: 1.075, x: '1.6%' }}
+                    transition={
+                      autoTourActive
+                        ? { duration: overviewPanSegmentSec, ease: 'linear' }
+                        : {
+                            duration: OVERVIEW_DEFAULT_DURATION_SEC,
+                            ease: 'easeInOut',
+                            repeat: Infinity,
+                            repeatType: 'reverse',
+                          }
+                    }
                     className="h-full w-full object-cover"
                   />
                 ) : (
@@ -1745,12 +1997,21 @@ export function InteractivePropertyPlayer({
                     poster={activeGuideTrack.posterImageUrl || undefined}
                     autoPlay
                     playsInline
+                    onLoadedMetadata={(e) => {
+                      const d = e.currentTarget.duration
+                      if (Number.isFinite(d) && d >= 4) {
+                        setOverviewDurationSec(d)
+                      }
+                    }}
                     onPlay={() => {
                       setIsGuidePlaying(true)
                       setAudioAutoplayBlocked(false)
                     }}
                     onPause={() => setIsGuidePlaying(false)}
-                    onEnded={() => setIsGuidePlaying(false)}
+                    onEnded={() => {
+                      setIsGuidePlaying(false)
+                      scheduleAutoAdvanceOnMediaEnd()
+                    }}
                     onError={() => setAgentVideoFailedKey(activeGuideTrack.trackKey)}
                     className="h-full w-full object-cover"
                   />
@@ -1782,12 +2043,21 @@ export function InteractivePropertyPlayer({
           {/* Hidden Audio Elements */}
           <audio
             ref={guideAudioRef}
+            onLoadedMetadata={(e) => {
+              const d = e.currentTarget.duration
+              if (Number.isFinite(d) && d >= 4) {
+                setOverviewDurationSec(d)
+              }
+            }}
             onPlay={() => {
               setIsGuidePlaying(true)
               setAudioAutoplayBlocked(false)
             }}
             onPause={() => setIsGuidePlaying(false)}
-            onEnded={() => setIsGuidePlaying(false)}
+            onEnded={() => {
+              setIsGuidePlaying(false)
+              scheduleAutoAdvanceOnMediaEnd()
+            }}
             onError={() => {
               if (guideMode !== 'off' && activeGuideTrack?.script && !isAgentSyncUsingNativeVideo) {
                 speakFallbackTranscript(activeGuideTrack.script, guideLanguage)
@@ -1940,12 +2210,21 @@ export function InteractivePropertyPlayer({
                         poster={activeGuideTrack.posterImageUrl || undefined}
                         autoPlay
                         playsInline
+                        onLoadedMetadata={(e) => {
+                          const d = e.currentTarget.duration
+                          if (Number.isFinite(d) && d >= 4) {
+                            setOverviewDurationSec(d)
+                          }
+                        }}
                         onPlay={() => {
                           setIsGuidePlaying(true)
                           setAudioAutoplayBlocked(false)
                         }}
                         onPause={() => setIsGuidePlaying(false)}
-                        onEnded={() => setIsGuidePlaying(false)}
+                        onEnded={() => {
+                          setIsGuidePlaying(false)
+                          scheduleAutoAdvanceOnMediaEnd()
+                        }}
                         onError={() => setAgentVideoFailedKey(activeGuideTrack.trackKey)}
                         className="h-full w-full object-cover"
                       />
@@ -1982,7 +2261,54 @@ export function InteractivePropertyPlayer({
                       {activeGuideTrack.viewContextLabel}
                     </span>
                   )}
+                  {autoTourActive && !lifestyleNarrationOverlay && (
+                    <span
+                      data-testid="overview-auto-tour-badge"
+                      className="inline-flex items-center gap-1 rounded-full border border-emerald-400/40 bg-emerald-500/15 px-2 py-0.5 text-[9px] font-bold normal-case text-emerald-200"
+                    >
+                      <span>
+                        {strings.menuGroups.guidedAutoTour} · {activeRoomIndex + 1}/{sortedRooms.length}
+                      </span>
+                      <span className="font-mono text-emerald-300/90">({direction})</span>
+                    </span>
+                  )}
                 </div>
+
+                {autoTourActive && !lifestyleNarrationOverlay && (
+                  <div
+                    aria-label="Overview panning progress"
+                    className="mt-1 mb-1.5 flex items-center gap-1 max-w-md"
+                  >
+                    {activeRoomOverviewDirections.map((dir, idx) => {
+                      const segDuration =
+                        overviewDurationSec / Math.max(1, activeRoomOverviewDirections.length)
+                      const segFillPct = Math.max(
+                        0,
+                        Math.min(100, ((overviewElapsedSec - idx * segDuration) / segDuration) * 100)
+                      )
+                      return (
+                        <div key={dir} className="flex-1 flex items-center gap-1">
+                          <span
+                            className={`text-[9px] font-bold ${
+                              direction === dir ? 'text-cyan-300' : 'text-slate-500'
+                            }`}
+                          >
+                            {dir}
+                          </span>
+                          <div className="h-1 flex-1 overflow-hidden rounded-full bg-white/10">
+                            <div
+                              className="h-full rounded-full transition-all duration-200"
+                              style={{
+                                width: `${segFillPct}%`,
+                                backgroundColor: brandColor,
+                              }}
+                            />
+                          </div>
+                        </div>
+                      )
+                    })}
+                  </div>
+                )}
 
                 <p className="text-xs leading-relaxed text-slate-100">
                   {lifestyleNarrationOverlay?.script || activeGuideTrack?.script}
@@ -2038,6 +2364,18 @@ export function InteractivePropertyPlayer({
                 </button>
               )}
 
+              {/* Next Space button during active Overview Auto-Tour */}
+              {autoTourActive && sortedRooms.length > 1 && !lifestyleNarrationOverlay && (
+                <button
+                  type="button"
+                  onClick={advanceToNextOverviewSpace}
+                  className="inline-flex min-h-[34px] items-center gap-1 rounded-lg border border-emerald-400/45 bg-emerald-500/15 px-2.5 py-1.5 text-[11px] font-semibold text-emerald-100 hover:bg-emerald-500/25"
+                >
+                  <span>{strings.dock.spacesLabel}</span>
+                  <ChevronRight className="h-3.5 w-3.5 text-emerald-300" />
+                </button>
+              )}
+
               {/* Switch quickly between Voice and Agent Sync */}
               {guideMode !== 'off' && !lifestyleNarrationOverlay && (
                 <button
@@ -2065,6 +2403,7 @@ export function InteractivePropertyPlayer({
                 type="button"
                 onClick={() => {
                   stopLifestyleAudio()
+                  setAutoTourActive(false)
                   setGuideMode('off')
                   setCaptionsEnabled(false)
                 }}
@@ -2223,18 +2562,18 @@ export function InteractivePropertyPlayer({
                 aria-expanded={langMenuOpen}
                 aria-haspopup="listbox"
                 aria-label={strings.dock.languageLabel}
-                className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border px-2.5 sm:px-3 py-1.5 text-xs font-semibold transition-all ${
+                className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border px-2.5 sm:px-3 py-1.5 text-xs font-semibold transition-all shadow-sm ${
                   langMenuOpen
-                    ? 'border-cyan-400 bg-cyan-500/20 text-white'
-                    : 'border-white/15 bg-white/5 text-slate-200 hover:border-white/30 hover:bg-white/10'
+                    ? 'border-cyan-400 bg-slate-900 text-white ring-1 ring-cyan-400/40'
+                    : 'border-cyan-400/30 bg-slate-900/95 text-slate-100 hover:border-cyan-400/60 hover:bg-slate-800'
                 }`}
               >
                 <Globe className="h-3.5 w-3.5 text-cyan-400 shrink-0" />
                 <span className="font-bold uppercase">{currentLangPreset.code}</span>
-                <span className="hidden sm:inline text-slate-300">
+                <span className="hidden sm:inline text-slate-200">
                   · {currentLangPreset.nativeLabel}
                 </span>
-                <ChevronDown className="h-3.5 w-3.5 text-slate-400 shrink-0" />
+                <ChevronDown className="h-3.5 w-3.5 text-slate-300 shrink-0" />
               </button>
 
               <AnimatePresence>
@@ -2245,8 +2584,10 @@ export function InteractivePropertyPlayer({
                     exit={{ opacity: 0, y: 6, scale: 0.98 }}
                     transition={{ duration: 0.14 }}
                     role="listbox"
+                    data-testid="tour-language-dropdown"
                     aria-label={strings.dock.languageLabel}
-                    className="absolute right-0 bottom-full mb-2 z-40 w-56 max-w-[calc(100vw-24px)] overflow-hidden rounded-xl border border-white/15 bg-slate-950/98 p-1.5 shadow-2xl backdrop-blur-xl"
+                    style={{ backgroundColor: '#0f172a' }}
+                    className="absolute right-0 bottom-full mb-2 z-50 w-56 max-w-[calc(100vw-24px)] overflow-hidden rounded-xl border border-cyan-400/35 bg-slate-900 p-1.5 ring-1 ring-white/10 shadow-[0_20px_50px_rgba(2,6,23,0.95)]"
                   >
                     {availableLanguages.map((lang) => {
                       const isActive = guideLanguage === lang.code
@@ -2259,20 +2600,20 @@ export function InteractivePropertyPlayer({
                           onClick={() => handleChangeLanguage(lang.code)}
                           className={`flex min-h-[40px] w-full items-center justify-between gap-2 rounded-lg px-3 py-2 text-left text-xs transition-colors ${
                             isActive
-                              ? 'bg-cyan-500/20 text-white font-bold'
-                              : 'text-slate-200 hover:bg-white/10'
+                              ? 'bg-cyan-500/25 text-white font-bold border border-cyan-400/35'
+                              : 'text-slate-100 hover:bg-slate-800'
                           }`}
                         >
                           <div className="min-w-0">
                             <div className="truncate font-semibold">{lang.nativeLabel}</div>
-                            <div className="text-[10px] text-slate-400">
+                            <div className="text-[10px] text-slate-300">
                               {lang.label} · {LANGUAGE_UNIT_HINT[lang.code]}
                             </div>
                           </div>
                           {isActive ? (
-                            <Check className="h-4 w-4 shrink-0 text-cyan-400" />
+                            <Check className="h-4 w-4 shrink-0 text-cyan-300" />
                           ) : (
-                            <span className="text-[10px] font-bold uppercase text-slate-500">
+                            <span className="text-[10px] font-bold uppercase text-slate-400">
                               {lang.code}
                             </span>
                           )}
@@ -2391,7 +2732,25 @@ export function InteractivePropertyPlayer({
           autoTourActive={autoTourActive}
           onToggleAutoTour={() => {
             setSmartIntroDismissed(true)
-            setAutoTourActive((v) => !v)
+            setAutoTourActive((prev) => {
+              const next = !prev
+              if (next) {
+                const now = Date.now()
+                overviewSpaceStartMsRef.current = now
+                lastSpokenViewTimeRef.current = now
+                advancedSpaceEpochRef.current = null
+                setOverviewElapsedSec(0)
+                setOverviewDurationSec(OVERVIEW_DEFAULT_DURATION_SEC)
+                setDirection(activeRoom?.anchorDirection ?? 'N')
+                if (guideMode === 'off') {
+                  setGuideMode('agent_sync')
+                  setCaptionsEnabled(true)
+                }
+              } else {
+                clearOverviewTimers()
+              }
+              return next
+            })
           }}
           lifestyleMatches={lifestyleMatches}
           buyerProfile={buyerProfile}

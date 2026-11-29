@@ -341,8 +341,8 @@ export const PLAYER_I18N: Record<PropertyLanguageCode, PlayerLocalizedStrings> =
       noPerspectiveHint: 'Rotate the compass to inspect other walls or upload a photo in Studio Builder.',
     },
     intro: {
-      title: '30s Guided Tour with Voice & Agent Sync',
-      subtitle: 'Auto-walkthrough signature spaces & Before/After highlights, or steer freely.',
+      title: '20s/Space Guided Overview Tour with Voice & Agent Sync',
+      subtitle: 'Auto-pans N/E/S/W in sync with each 20s overview and advances spaces automatically.',
       startBtn: 'Start Tour',
       exploreBtn: 'Dismiss',
     },
@@ -581,8 +581,8 @@ export const PLAYER_I18N: Record<PropertyLanguageCode, PlayerLocalizedStrings> =
       noPerspectiveHint: 'Gire la brújula para ver otras paredes o suba una foto en el creador.',
     },
     intro: {
-      title: 'Recorrido Guiado de 30s con Voz y Asesora',
-      subtitle: 'Explore los espacios clave y el antes/después automáticamente o navegue a su ritmo.',
+      title: 'Recorrido Guiado (20s/Espacio) con Voz y Asesora',
+      subtitle: 'Paneo N/E/S/O sincronizado con cada video de 20s y avance automático entre espacios.',
       startBtn: 'Iniciar Tour',
       exploreBtn: 'Cerrar',
     },
@@ -821,8 +821,8 @@ export const PLAYER_I18N: Record<PropertyLanguageCode, PlayerLocalizedStrings> =
       noPerspectiveHint: 'コンパスで他の方角を見るか、ビルダーから写真をアップロードしてください。',
     },
     intro: {
-      title: '音声・専任ガイド付き 30秒ハイライトツアー',
-      subtitle: '主要空間とビフォーアフターを自動案内、または自由に操作できます。',
+      title: '音声・専任ガイド付き 自動概要ツアー（各空間20秒）',
+      subtitle: '20秒ガイド映像に合わせて東西南北へパンし、全空間を自動で巡回します。',
       startBtn: 'ツアー開始',
       exploreBtn: '閉じる',
     },
@@ -1061,8 +1061,8 @@ export const PLAYER_I18N: Record<PropertyLanguageCode, PlayerLocalizedStrings> =
       noPerspectiveHint: 'หมุนเข็มทิศเพื่อชมผนังด้านอื่น หรืออัปโหลดภาพใน Studio Builder',
     },
     intro: {
-      title: 'ทัวร์นำชมอัตโนมัติ 30 วินาที พร้อมเสียงบรรยายและที่ปรึกษา',
-      subtitle: 'ชมห้องไฮไลท์และเปรียบเทียบก่อน-หลังแบบอัตโนมัติ หรือเลือกสำรวจเองได้อย่างอิสระ',
+      title: 'ทัวร์นำชมอัตโนมัติ (20 วินาที/พื้นที่) พร้อมเสียงและที่ปรึกษา',
+      subtitle: 'แพนมุมกล้อง 4 ทิศสัมพันธ์กับวิดีโอ 20 วินาที และเลื่อนห้องถัดไปให้อัตโนมัติ',
       startBtn: 'เริ่มทัวร์นำชม',
       exploreBtn: 'ปิด',
     },

@@ -674,6 +674,8 @@ export function resolveViewNarration(args: {
   quickViewOriginal: boolean
   /** True when the user actively selected a specific Redesign style override for the current view */
   styleExplicitlySelected?: boolean
+  /** When true (during Guided Overview Auto-Tour), keep the room's continuous ~20s overview video/audio playing while panning N->E->S->W */
+  lockToRoomOverview?: boolean
   guideMode: PropertyGuideMode
   language: PropertyLanguageCode
   captionsEnabled: boolean
@@ -686,6 +688,7 @@ export function resolveViewNarration(args: {
     addition,
     quickViewOriginal,
     styleExplicitlySelected = false,
+    lockToRoomOverview = false,
     guideMode,
     language,
     captionsEnabled,
@@ -820,8 +823,9 @@ export function resolveViewNarration(args: {
   }
 
   // 5. Non-Anchor Cardinal Perspective View Narration (E, S, W)
+  // Skipped when lockToRoomOverview is active so the room's ~20s overview video/audio continues uninterrupted while panning N -> E -> S -> W.
   const anchorDir = room.anchorDirection ?? 'N'
-  if (direction !== anchorDir) {
+  if (direction !== anchorDir && !lockToRoomOverview) {
     const persp = room.perspectives?.[direction]
     const explicitTrack: PropertyRoomLocalizedTrack | undefined =
       persp?.narrationByLanguage?.[language]

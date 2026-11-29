@@ -985,7 +985,7 @@ export function TourStructuredMenu({
             transition={{ duration: 0.2 }}
             className="overflow-hidden border-t border-white/10 pt-3"
           >
-            <div className="flex overflow-hidden rounded-2xl border border-white/12 bg-slate-950/95 shadow-2xl">
+            <div className="flex overflow-hidden rounded-2xl border border-white/15 bg-slate-950 shadow-2xl">
               {/* Left Hierarchical Menu Sidebar */}
               <nav
                 aria-label={strings.dock.tourMenu}
