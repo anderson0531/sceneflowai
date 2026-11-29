@@ -71,11 +71,14 @@ export function ImmersiveTourSpotlightSection() {
             </h2>
 
             <p className="text-sm sm:text-base text-slate-300 leading-relaxed">
-              Give Video Service Providers and luxury brokerages a category-defining product where
-              buyers can spend an hour immersing themselves in a home — steering N/E/S/W room
-              angles, drone-like aerials, AI remodels, structural additions, live events, and
-              multilingual agent storytelling — all pre-built inside SceneFlow Blueprint &amp;
-              Production and delivered via a 100% white-label embeddable player.
+              Produce once inside SceneFlow Blueprint &amp; Production and deliver a complete{' '}
+              <strong className="text-white">3-in-1 luxury real estate media package</strong>: a{' '}
+              <strong className="text-white">Full Master Walkthrough Video</strong> (`16:9`
+              YouTube/MLS), a <strong className="text-white">Social Media Promo Pack</strong>{' '}
+              (`9:16` Reels/Shorts/TikTok for both agents and sellers to post across social
+              channels), and the flagship{' '}
+              <strong className="text-white">60+ Minute Interactive SceneFlow Immersive Tour™</strong>{' '}
+              — all delivered via a 100% white-label embeddable player.
             </p>
           </div>
 
@@ -211,6 +214,10 @@ export function ImmersiveTourSpotlightSection() {
                 VSPs set their own downstream brokerage packages and client pricing independently.
               </p>
               <div className="flex flex-wrap items-center gap-3 pt-1 text-[11px] text-slate-300">
+                <span className="inline-flex items-center gap-1">
+                  <Sparkles className="h-3.5 w-3.5 text-amber-400" />
+                  Master Walkthrough + Social Reels
+                </span>
                 <span className="inline-flex items-center gap-1">
                   <HeartHandshake className="h-3.5 w-3.5 text-violet-400" />
                   Lifestyle Matching

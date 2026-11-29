@@ -547,7 +547,7 @@ export default function PublicPropertyToursPage() {
                     Beyond 360° Cameras &amp; Static Listing Photos — Spend an Hour Immersing Yourself in the Property
                   </p>
                   <p className="text-[11px] text-slate-300 mt-0.5">
-                    SceneFlow Blueprint &amp; Production builds 60+ minutes of aerials, N/E/S/W architectural rooms, AI remodels, structural additions, live events &amp; multilingual agent sales narration — delivered in one interactive buyer-controlled portal.
+                    One SceneFlow Blueprint &amp; Production run delivers the complete real estate package: a <strong className="text-white">Full Master Walkthrough Video</strong> (`16:9` YouTube/MLS), <strong className="text-white">Social Media Promo Videos &amp; Reels</strong> (`9:16` / `1:1` for sellers &amp; agents to post across social channels), plus this flagship <strong className="text-white">60+ Minute Interactive Immersive Tour</strong>.
                   </p>
                 </div>
                 <span className="shrink-0 self-start sm:self-center rounded-full border border-cyan-500/35 bg-cyan-500/15 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-cyan-200">
@@ -1165,7 +1165,7 @@ export default function PublicPropertyToursPage() {
                       credits: '~2,400–4,200 cr',
                     },
                     {
-                      config: 'Full 60-Min Cinema + EN / ES / JA Narration & Agent Sync',
+                      config: 'Full 60-Min Immersive Tour + Master Walkthrough Video + Seller/Agent Social Promo Pack (EN/ES/JA)',
                       credits: '~5,500–9,000 cr',
                     },
                   ].map((row) => (

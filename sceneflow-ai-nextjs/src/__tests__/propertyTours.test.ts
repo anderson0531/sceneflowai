@@ -317,4 +317,32 @@ describe('Property Tour Hosting Policy, Embed URLs & Standalone Routing', () => 
       expect(preset.estimatedCostRange).toMatch(/Est\.\s*\$\d+K–\$\d+K/)
     }
   })
+
+  it('wires all stitched Veo 3 motion clips, N->E->S->W pans, Agent Sync videos, studio narrations, and 3 ambient music tracks from Vercel Blob CDN', () => {
+    const demoTour = buildPublicDemoPropertyTourDTO('demo')
+    const greatRoom = demoTour.rooms.find((r) => r.id === 'room-great-room-demo')!
+    const aerialRoom = demoTour.rooms.find((r) => r.id === 'room-aerial-demo')!
+    const kitchenRoom = demoTour.rooms.find((r) => r.id === 'room-kitchen-demo')!
+    const primaryRoom = demoTour.rooms.find((r) => r.id === 'room-primary-suite-demo')!
+    const terraceRoom = demoTour.rooms.find((r) => r.id === 'room-terrace-demo')!
+
+    // Stitched In-Scene Agent Sync videos (EN, ES, JA on Great Room + EN on Aerial/Kitchen/Terrace)
+    expect(aerialRoom.agentSyncByLanguage?.en?.videoUrl).toContain('agent-sync-aerial-en.mp4')
+    expect(greatRoom.agentSyncByLanguage?.en?.videoUrl).toContain('agent-sync-great-room-en.mp4')
+    expect(greatRoom.agentSyncByLanguage?.es?.videoUrl).toContain('agent-sync-great-room-es.mp4')
+    expect(greatRoom.agentSyncByLanguage?.ja?.videoUrl).toContain('agent-sync-great-room-ja.mp4')
+    expect(kitchenRoom.agentSyncByLanguage?.en?.videoUrl).toContain('agent-sync-kitchen-en.mp4')
+    expect(terraceRoom.agentSyncByLanguage?.en?.videoUrl).toContain('agent-sync-terrace-en.mp4')
+
+    // 4 Cardinal 90° Pan Clips on Great Room
+    expect(greatRoom.perspectives.N.transitionToNextVideoUrl).toContain('clip-great-room-n-to-e.mp4')
+    expect(greatRoom.perspectives.E.transitionToNextVideoUrl).toContain('clip-great-room-e-to-s.mp4')
+    expect(greatRoom.perspectives.S.transitionToNextVideoUrl).toContain('clip-great-room-s-to-w.mp4')
+    expect(greatRoom.perspectives.W.transitionToNextVideoUrl).toContain('clip-great-room-w-to-n.mp4')
+
+    // Studio MP3 narrations & 3 ambient music tracks
+    expect(primaryRoom.narrationByLanguage?.ja?.audioUrl).toContain('narration-primary-suite-ja.mp3')
+    expect(demoTour.musicTracks?.length).toBe(3)
+    expect(demoTour.musicTracks?.some((m) => m.audioUrl.includes('music-morning-zen.mp3'))).toBe(true)
+  })
 })
