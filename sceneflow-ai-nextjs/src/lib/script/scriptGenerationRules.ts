@@ -158,6 +158,27 @@ export const SCRIPT_SETTINGS_BY_FORMAT: Record<string, Partial<ScriptSettings>> 
     targetSceneCount: 15,
     enforceStateProgression: false
   },
+  real_estate_tour: {
+    beatToSceneRatio: 2,
+    narrationMode: 'narrative-driven',
+    maxScenesPerAct: 16,
+    targetSceneCount: 12,
+    enforceStateProgression: false
+  },
+  real_estate: {
+    beatToSceneRatio: 2,
+    narrationMode: 'narrative-driven',
+    maxScenesPerAct: 16,
+    targetSceneCount: 12,
+    enforceStateProgression: false
+  },
+  property_showcase: {
+    beatToSceneRatio: 2,
+    narrationMode: 'narrative-driven',
+    maxScenesPerAct: 16,
+    targetSceneCount: 12,
+    enforceStateProgression: false
+  },
   explainer: {
     beatToSceneRatio: 4,
     narrationMode: 'moderate',

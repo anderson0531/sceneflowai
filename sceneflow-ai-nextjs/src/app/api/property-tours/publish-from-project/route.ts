@@ -48,6 +48,10 @@ export async function POST(request: NextRequest) {
       specsOverrides: (body.propertySpecs || {}) as Partial<PropertySpecs>,
       propertyAddress: typeof body.propertyAddress === 'string' ? body.propertyAddress : null,
       customSlug: typeof body.customSlug === 'string' ? body.customSlug : null,
+      deliveryMode:
+        body.deliveryMode === 'stills_audio' || body.deliveryMode === 'full_motion_video'
+          ? body.deliveryMode
+          : undefined,
     })
 
     if (compiled.tour.rooms.length === 0) {
@@ -96,6 +100,7 @@ export async function POST(request: NextRequest) {
               available_lighting: compiled.tour.availableLighting,
               available_lifestyles: compiled.tour.availableLifestyles,
               status: 'published',
+              hosting_tier: compiled.tour.deliveryMode === 'full_motion_video' ? 'cinema' : 'standard',
               published_at: new Date(),
             })
           } else {
@@ -113,7 +118,7 @@ export async function POST(request: NextRequest) {
               available_lifestyles: compiled.tour.availableLifestyles,
               blueprint_rooms: compiled.tour.rooms,
               status: 'published',
-              hosting_tier: 'standard',
+              hosting_tier: compiled.tour.deliveryMode === 'full_motion_video' ? 'cinema' : 'standard',
               published_at: new Date(),
             })
           }

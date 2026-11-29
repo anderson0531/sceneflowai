@@ -3,7 +3,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react'
 import { motion } from 'framer-motion'
 import { useLocale, useTranslations } from 'next-intl'
-import { ArrowRight, Briefcase, Compass, Loader2, Maximize2, Pause, Play, Volume2, VolumeX } from 'lucide-react'
+import { ArrowRight, Briefcase, CreditCard, Loader2, Maximize2, Pause, Play, Volume2, VolumeX } from 'lucide-react'
 import { useStudioLandingCopy } from '@/components/landing/useStudioLandingCopy'
 import { getSignupUrlForTier } from '@/lib/billing/checkoutIntent'
 import { isPrelaunchAccessModeEnabled } from '@/lib/billing/prelaunchAccess'
@@ -57,19 +57,19 @@ export function ImaginePossibilitiesHero() {
 
   const isEnLocale = !locale || locale === 'en'
   const heroEyebrow = isEnLocale
-    ? 'AUTOMATED LONG-FORM VIDEO ENGINE · 14 UI LANGUAGES · USAGE CREDITS'
+    ? 'AUTOMATED LONG-FORM AI VIDEO PRODUCTION ENGINE · USAGE CREDITS · 14 UI LANGUAGES'
     : tHero.has('eyebrow')
       ? tHero('eyebrow')
       : ''
   const headline = isEnLocale
-    ? 'The Long-Form AI Video Production Platform. Built for Hours, Not 5-Second Clips.'
+    ? 'Automated Long-Form AI Video Production for Creators & White-Label Studios.'
     : tHero.has('headline')
       ? tHero('headline')
       : tPossibilities.has('headline')
         ? tPossibilities('headline')
         : IMAGINE_POSSIBILITIES_COPY.headline
   const heroTagline = isEnLocale
-    ? 'Turn scripts, outlines, or spoken interviews into continuity-locked 1-hour+ films, multi-episode series, and interactive tours from one automated pipeline. Buy usage credits on demand as a creator—or power a turnkey white-label video business worldwide.'
+    ? 'SceneFlow is an automated long-form AI video production engine powered by usage credits—built for creators producing continuity-locked 1-hour+ films and series, and for white-label video studios delivering high-margin client productions worldwide.'
     : studioCopy.heroDock.tagline
   const categoriesAriaLabel = tPossibilities.has('categoriesAriaLabel')
     ? tPossibilities('categoriesAriaLabel')
@@ -585,17 +585,34 @@ export function ImaginePossibilitiesHero() {
               </button>
               <button
                 type="button"
-                title={isEnLocale ? 'Explore White-Label Studio' : studioCopy.heroDock.howItWorksCta}
+                title={isEnLocale ? 'White-Label Studios' : studioCopy.heroDock.businessCta}
                 onClick={() => {
-                  document
-                    .getElementById(isEnLocale ? 'video-services' : 'studio-tour')
-                    ?.scrollIntoView({ behavior: 'smooth' })
+                  const target =
+                    document.getElementById('white-label-studios') ||
+                    document.getElementById('video-services')
+                  target?.scrollIntoView({ behavior: 'smooth' })
                 }}
-                className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl sm:rounded-full border border-white/25 bg-black/60 px-6 py-3 text-sm font-semibold text-white backdrop-blur-md transition-colors hover:border-cyan-400/50 hover:bg-black/80 sm:w-auto sm:text-base cursor-pointer"
+                className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl sm:rounded-full border border-emerald-400/40 bg-black/65 px-5 py-3 text-sm font-semibold text-white backdrop-blur-md transition-colors hover:border-emerald-300 hover:bg-emerald-950/60 sm:w-auto sm:text-base cursor-pointer"
               >
                 <Briefcase className="h-4 w-4 shrink-0 text-emerald-300" aria-hidden />
                 <span className="whitespace-normal leading-tight">
-                  {isEnLocale ? 'Explore White-Label Studio' : studioCopy.heroDock.howItWorksCta}
+                  {isEnLocale ? 'White-Label Studios' : studioCopy.heroDock.businessCta}
+                </span>
+              </button>
+              <button
+                type="button"
+                title="Credit Pricing"
+                onClick={() => {
+                  const target =
+                    document.getElementById('credit-pricing') ||
+                    document.getElementById('pricing')
+                  target?.scrollIntoView({ behavior: 'smooth' })
+                }}
+                className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl sm:rounded-full border border-white/25 bg-black/60 px-5 py-3 text-sm font-semibold text-white backdrop-blur-md transition-colors hover:border-cyan-400/50 hover:bg-black/80 sm:w-auto sm:text-base cursor-pointer"
+              >
+                <CreditCard className="h-4 w-4 shrink-0 text-cyan-300" aria-hidden />
+                <span className="whitespace-normal leading-tight">
+                  {isEnLocale ? 'Credit Pricing' : 'Pricing'}
                 </span>
               </button>
             </motion.div>

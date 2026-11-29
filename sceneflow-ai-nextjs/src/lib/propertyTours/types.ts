@@ -13,6 +13,40 @@ export const COMPASS_DIRECTIONS: readonly CompassDirection[] = ['N', 'E', 'S', '
 
 export type PropertyTourStatus = 'draft' | 'published' | 'paused' | 'archived'
 export type PropertyHostingTier = 'standard' | 'cinema' | 'enterprise'
+export type PropertyTourDeliveryMode = 'stills_audio' | 'full_motion_video'
+
+export interface PropertyTourDeliveryModeSpec {
+  id: PropertyTourDeliveryMode
+  label: string
+  shortLabel: string
+  badge: string
+  turnaroundLabel: string
+  creditsPerRoomEstimate: number
+  description: string
+}
+
+export const PROPERTY_TOUR_DELIVERY_MODES: readonly PropertyTourDeliveryModeSpec[] = [
+  {
+    id: 'stills_audio',
+    label: 'Stills + Audio Only',
+    shortLabel: 'Stills + Audio',
+    badge: 'Lower Cost · Faster Delivery',
+    turnaroundLabel: 'Same-Day (2–4 hrs)',
+    creditsPerRoomEstimate: 120,
+    description:
+      '4K architectural stills with smooth Ken Burns camera drift, instant N/E/S/W & filter toggles, full multilingual narration & music — zero motion-video render cost.',
+  },
+  {
+    id: 'full_motion_video',
+    label: 'Full Motion Video',
+    shortLabel: 'Full Motion Video',
+    badge: 'Cinematic 4K Motion',
+    turnaroundLabel: '24–48 hrs (PM Directed)',
+    creditsPerRoomEstimate: 480,
+    description:
+      'Full-motion 4K AI camera flythroughs, 90° cardinal gimbal pan transitions, and in-scene lip-synced agent clips alongside interactive room filters.',
+  },
+] as const
 
 export type PropertyRoomType =
   | 'exterior'
@@ -101,6 +135,8 @@ export interface PropertySpecs {
   tenure?: string | null
   /** Optional unit floor level (e.g. Floor 28 — common for Bangkok/APAC condos) */
   floorLevel?: string | null
+  /** Delivery mode mirror for JSONB persistence without Postgres ALTER TABLE */
+  deliveryMode?: PropertyTourDeliveryMode | null
 }
 
 export interface PropertyBranding {
@@ -175,6 +211,8 @@ export interface PropertyTourDTO {
   propertySpecs: PropertySpecs
   status: PropertyTourStatus
   hostingTier: PropertyHostingTier
+  /** Delivery format: Stills + Audio Only (lower cost, faster) vs Full Motion Video */
+  deliveryMode?: PropertyTourDeliveryMode
   monthlyHostingCredits: number
   publishedAt: string | null
   hostingRenewedAt: string | null

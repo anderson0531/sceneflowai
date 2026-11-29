@@ -3,6 +3,7 @@ import { ensureWhopRuntimeConfig, getWhopClient } from '@/lib/billing/whopClient
 import {
   ADDON_PACK_CATALOG,
   CHARTER_OFFER_CATALOG,
+  TIER_CATALOG,
   getAddonPackFromWhopPlanId,
   getCharterOfferFromWhopPlanId,
   getTierNameFromWhopPlanId,
@@ -273,8 +274,19 @@ async function processWhopEvent(event: WhopWebhookEvent): Promise<void> {
             source: eventType,
           }
         )
-      } else if (resolvedTier && isOneTimeTier(resolvedTier)) {
+      } else if (resolvedTier === 'explorer') {
         await fulfillExplorerPurchase(metadataUserId, paymentId)
+      } else if (resolvedTier && isOneTimeTier(resolvedTier)) {
+        const paygTier = TIER_CATALOG[resolvedTier]
+        await SubscriptionService.purchaseAddonCredits(
+          metadataUserId,
+          paygTier.credits,
+          paygTier.priceUsd,
+          {
+            paymentId,
+            source: eventType,
+          }
+        )
       } else if (resolvedTier) {
         await SubscriptionService.activateSubscription(metadataUserId, resolvedTier, {
           whopMembershipId: membershipId,
@@ -302,8 +314,19 @@ async function processWhopEvent(event: WhopWebhookEvent): Promise<void> {
         console.error('[Whop Webhook] Missing tier in membership event')
         return
       }
-      if (isOneTimeTier(resolvedTier)) {
+      if (resolvedTier === 'explorer') {
         await fulfillExplorerPurchase(metadataUserId, paymentId)
+      } else if (isOneTimeTier(resolvedTier)) {
+        const paygTier = TIER_CATALOG[resolvedTier]
+        await SubscriptionService.purchaseAddonCredits(
+          metadataUserId,
+          paygTier.credits,
+          paygTier.priceUsd,
+          {
+            paymentId,
+            source: eventType,
+          }
+        )
       } else {
         await SubscriptionService.activateSubscription(metadataUserId, resolvedTier, {
           whopMembershipId: membershipId,

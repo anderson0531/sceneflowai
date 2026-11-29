@@ -372,7 +372,7 @@ export function KeepsakeCinemaStorefront({
               <span className="hidden md:inline text-slate-400">—</span>
               <span className="hidden md:inline text-slate-300">{convCopy.operatorBar.body}</span>
               <Link
-                href="/#video-services"
+                href="/#white-label-studios"
                 className="inline-flex items-center gap-1 font-semibold text-[#F0CB92] hover:text-white transition whitespace-nowrap"
               >
                 <span>{convCopy.operatorBar.cta}</span>

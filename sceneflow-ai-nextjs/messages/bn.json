@@ -1285,7 +1285,9 @@
     "mobileApp": "Mobile App",
     "primaryNavigation": "Primary navigation",
     "openMenu": "Open menu",
-    "closeMenu": "Close menu"
+    "closeMenu": "Close menu",
+    "whiteLabelStudios": "হোয়াইট-লেবেল স্টুডিও",
+    "creditPricing": "ক্রেডিট মূল্য"
   },
   "floatingNav": {
     "productionExamples": "উদাহরণসমূহ",

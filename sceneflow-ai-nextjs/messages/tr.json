@@ -1285,7 +1285,9 @@
     "mobileApp": "Mobile App",
     "primaryNavigation": "Primary navigation",
     "openMenu": "Open menu",
-    "closeMenu": "Close menu"
+    "closeMenu": "Close menu",
+    "whiteLabelStudios": "White-Label Stüdyolar",
+    "creditPricing": "Kredi Fiyatları"
   },
   "floatingNav": {
     "productionExamples": "Örnekler",

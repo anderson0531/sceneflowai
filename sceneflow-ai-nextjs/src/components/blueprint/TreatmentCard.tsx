@@ -118,7 +118,7 @@ export type TreatmentCardProps = {
     synopsis?: string
     genre?: string
     tone?: string
-    contentIntent?: 'fiction' | 'informational' | 'commercial' | 'conversational'
+    contentIntent?: 'fiction' | 'informational' | 'commercial' | 'conversational' | 'real_estate'
   }
   /**
    * Language the stored creative text was written in (`metadata.i18n`).

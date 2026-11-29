@@ -12,6 +12,7 @@
 import { v4 as uuidv4 } from 'uuid'
 import Project from '@/models/Project'
 import RenderJob from '@/models/RenderJob'
+import ClientAssetSubmission from '@/models/ClientAssetSubmission'
 import { uploadJobSpec, getOutputPath } from '@/lib/gcs/renderStorage'
 import { triggerCloudRunJob, isCloudRunJobsEnabled } from '@/lib/video/CloudRunJobsService'
 import type {
@@ -491,13 +492,221 @@ export async function ensureScreeningRoomShareLinkForProject(
   return { shareToken, slug, shareUrl }
 }
 
+export interface PreVisAutoBuildResult {
+  scenesBuilt: number
+  promotedPhotosCount: number
+  scenes: Record<string, unknown>[]
+}
+
+/**
+ * Auto-promotes approved Continuity uploads into `visionPhase` references and
+ * synthesizes an immediately playable 4K Pre-Vis storyboard scene sequence from
+ * Blueprint beats + uploaded room/exterior/neighborhood photos when scenes have
+ * not yet been generated.
+ */
+export async function autoBuildPreVisScenesFromApprovedContinuity(
+  project: Project,
+  overrideSubmissions?: Array<{
+    slot_id?: string
+    slot_type?: string
+    slot_name?: string
+    blob_url?: string
+    metadata?: Record<string, unknown> | null
+  }>
+): Promise<PreVisAutoBuildResult> {
+  const md = { ...((project.metadata || {}) as Record<string, any>) }
+  const visionPhase = { ...(md.visionPhase || {}) }
+  const variant = (md.filmTreatmentVariant || {}) as Record<string, any>
+
+  let cleanSubmissions = overrideSubmissions
+  if (!cleanSubmissions) {
+    try {
+      const rows = await ClientAssetSubmission.findAll({
+        where: {
+          project_id: project.id,
+          quarantine_status: 'clean',
+        },
+        order: [['created_at', 'DESC']],
+      })
+      cleanSubmissions = rows.map((r) => ({
+        slot_id: r.slot_id,
+        slot_type: r.slot_type,
+        slot_name: r.slot_name,
+        blob_url: r.blob_url,
+        metadata: (r.metadata || null) as Record<string, unknown> | null,
+      }))
+    } catch {
+      cleanSubmissions = []
+    }
+  }
+
+  const imageSubmissions = (cleanSubmissions || []).filter(
+    (s) =>
+      typeof s.blob_url === 'string' &&
+      s.blob_url.trim().length > 0 &&
+      s.slot_type !== 'character_voice' &&
+      s.slot_type !== 'live_video' &&
+      s.slot_type !== 'story_audio'
+  )
+
+  const photoBySlotId = new Map<string, string>()
+  const compassPhotosBySlotId = new Map<string, Partial<Record<'N' | 'E' | 'S' | 'W', string>>>()
+  const photoByNameLower = new Map<string, string>()
+  let promotedPhotosCount = 0
+
+  for (const sub of imageSubmissions) {
+    const url = String(sub.blob_url).trim()
+    const slotId = String(sub.slot_id || '').trim()
+    const slotNameLower = String(sub.slot_name || '')
+      .replace(/\s*\([NESW]\s+Wall\)\s*$/i, '')
+      .trim()
+      .toLowerCase()
+    const compass = sub.metadata?.compassDirection
+    if (slotId) {
+      if (!photoBySlotId.has(slotId)) photoBySlotId.set(slotId, url)
+      if (compass === 'N' || compass === 'E' || compass === 'S' || compass === 'W') {
+        const existingCompass = compassPhotosBySlotId.get(slotId) || {}
+        if (!existingCompass[compass]) {
+          existingCompass[compass] = url
+          compassPhotosBySlotId.set(slotId, existingCompass)
+        }
+      }
+    }
+    if (slotNameLower && !photoByNameLower.has(slotNameLower)) {
+      photoByNameLower.set(slotNameLower, url)
+    }
+  }
+
+  // Promote uploaded character & location photos into visionPhase references
+  const refs = { ...(visionPhase.references || {}) }
+  if (Array.isArray(visionPhase.characters)) {
+    visionPhase.characters = visionPhase.characters.map((c: any) => {
+      const matchUrl =
+        photoBySlotId.get(String(c.id || '')) ||
+        photoByNameLower.get(String(c.name || '').trim().toLowerCase())
+      if (matchUrl && !c.referenceImage) {
+        promotedPhotosCount++
+        return { ...c, referenceImage: matchUrl, imageUrl: matchUrl }
+      }
+      return c
+    })
+  }
+  if (Array.isArray(refs.sceneReferences)) {
+    refs.sceneReferences = refs.sceneReferences.map((l: any) => {
+      const slotId = String(l.id || '')
+      const matchUrl =
+        photoBySlotId.get(slotId) ||
+        photoByNameLower.get(String(l.name || '').trim().toLowerCase())
+      const compassMap = compassPhotosBySlotId.get(slotId)
+      if (matchUrl || compassMap) {
+        if (matchUrl && !l.imageUrl) promotedPhotosCount++
+        return {
+          ...l,
+          ...(matchUrl ? { imageUrl: l.imageUrl || matchUrl, referenceImage: l.referenceImage || matchUrl } : {}),
+          ...(compassMap ? { compassImages: { ...(l.compassImages || {}), ...compassMap } } : {}),
+        }
+      }
+      return l
+    })
+  }
+  visionPhase.references = refs
+
+  const existingScenes = extractRenderableScenesFromMetadata(md)
+  if (existingScenes.length > 0 && hasRenderableStoryboardVisuals(existingScenes)) {
+    md.visionPhase = visionPhase
+    await project.update({ metadata: md })
+    return { scenesBuilt: 0, promotedPhotosCount, scenes: existingScenes }
+  }
+
+  const beats = Array.isArray(variant.beats) ? variant.beats : []
+  const fallbackPool = imageSubmissions.map((s) => String(s.blob_url).trim())
+  const scenes: Record<string, unknown>[] = []
+
+  if (beats.length > 0) {
+    beats.forEach((beat: any, idx: number) => {
+      const beatTitle = String(beat.title || `Scene ${idx + 1}`).trim()
+      const settingName = String(beat.settingHint || beatTitle)
+        .replace(/^\[ROOM:\s*([^\]]+)\].*$/i, '$1')
+        .trim()
+      const settingLower = settingName.toLowerCase()
+
+      let matchedImg =
+        (typeof beat.imageUrl === 'string' && beat.imageUrl) ||
+        (typeof beat.storyboardStillUrl === 'string' && beat.storyboardStillUrl) ||
+        photoByNameLower.get(settingLower) ||
+        null
+
+      if (!matchedImg) {
+        for (const [nameKey, url] of photoByNameLower.entries()) {
+          if (settingLower.includes(nameKey) || nameKey.includes(settingLower)) {
+            matchedImg = url
+            break
+          }
+        }
+      }
+      if (!matchedImg && fallbackPool.length > 0) {
+        matchedImg = fallbackPool[idx % fallbackPool.length]
+      }
+
+      const narration = String(beat.synopsis || beat.intent || beatTitle).trim()
+      const minutes = Number(beat.minutes || 0.35)
+      const durationSec = Math.max(8, Math.min(45, Math.round(minutes * 60)))
+
+      scenes.push({
+        id: `previs-scene-${idx + 1}`,
+        sceneNumber: idx + 1,
+        heading: beatTitle,
+        action: narration,
+        visualDescription: narration,
+        narration,
+        duration: durationSec,
+        preVisResolution: '4K',
+        recommendedFilter: beat.recommendedFilter || undefined,
+        ...(matchedImg ? { imageUrl: matchedImg, storyboardUrl: matchedImg } : {}),
+      })
+    })
+  } else if (fallbackPool.length > 0) {
+    imageSubmissions.forEach((sub, idx) => {
+      const label = String(sub.slot_name || `View ${idx + 1}`)
+      scenes.push({
+        id: `previs-scene-${idx + 1}`,
+        sceneNumber: idx + 1,
+        heading: `[ROOM: ${label}]`,
+        action: `Showcasing ${label}.`,
+        visualDescription: `Showcasing ${label}.`,
+        narration: `Welcome to ${label}.`,
+        duration: 12,
+        preVisResolution: '4K',
+        imageUrl: sub.blob_url,
+        storyboardUrl: sub.blob_url,
+      })
+    })
+  }
+
+  if (scenes.length > 0) {
+    visionPhase.scenes = scenes
+    visionPhase.script = {
+      ...(visionPhase.script || {}),
+      title: project.title || variant.title || 'Property Tour',
+      script: {
+        ...((visionPhase.script as Record<string, any>)?.script || {}),
+        scenes,
+      },
+    }
+    md.visionPhase = visionPhase
+    await project.update({ metadata: md })
+  }
+
+  return { scenesBuilt: scenes.length, promotedPhotosCount, scenes }
+}
+
 /**
  * Called right after a client approves their Continuity Library.
  * - Persists normalized pronunciation notes into `project.metadata`.
- * - For Express 4K Cinema orders:
- *   - `supervised_pm_release` (default): marks `ready_for_pm_release`, pre-provisions a Screening Room
- *     preview URL, and pings the Producer/PM for a 1-tap client release.
- *   - `full_autopilot`: publishes the Screening Room link and automatically emails the customer.
+ * - For Real Estate & Express 4K Cinema orders:
+ *   - Auto-generates 4K Pre-Vis storyboard scenes from Blueprint beats + uploaded photos.
+ *   - Provisions the Screening Room review link for customer 4K Pre-Vis review & feedback.
+ *   - Engages the PM to orchestrate revisions and direct final video production.
  */
 export async function handleExpressContinuityApproved(input: {
   project: Project
@@ -528,12 +737,16 @@ export async function handleExpressContinuityApproved(input: {
     }
   }
 
+  const isRealEstate =
+    co.vertical === 'real_estate_tour' ||
+    co.isRealEstateTour === true ||
+    md.contentIntent === 'real_estate'
   const deliveryTier = resolveExpressDeliveryTier(co, input.preferredProductionStyle)
   const releaseMode = resolveExpressReleaseMode(co)
   co.deliveryTier = deliveryTier
   co.expressReleaseMode = releaseMode
 
-  if (deliveryTier !== 'express_cinema_4k') {
+  if (deliveryTier !== 'express_cinema_4k' && !isRealEstate) {
     md.clientOrder = co
     await project.update({ metadata: md })
     return {
@@ -544,6 +757,9 @@ export async function handleExpressContinuityApproved(input: {
     }
   }
 
+  // Auto-promote Continuity photos & generate playable 4K Pre-Vis scenes
+  const preVisBuild = await autoBuildPreVisScenesFromApprovedContinuity(project)
+
   const nowIso = new Date().toISOString()
   const locale = typeof co.locale === 'string' ? co.locale : 'en'
   const link = await ensureScreeningRoomShareLinkForProject(project, {
@@ -551,25 +767,31 @@ export async function handleExpressContinuityApproved(input: {
     baseUrl: input.baseUrl,
   })
 
-  // Reload merged metadata so we keep screeningRoomShareLink intact
+  // Reload merged metadata so we keep screeningRoomShareLink and visionPhase scenes intact
   const refreshedMd = { ...((project.metadata || md) as Record<string, any>) }
   const nextCo: Record<string, unknown> = {
     ...(refreshedMd.clientOrder || co),
-    deliveryTier: 'express_cinema_4k',
+    deliveryTier: isRealEstate && co.tourDeliveryMode === 'full_motion_video' ? 'full_motion_cinema' : deliveryTier,
     expressReleaseMode: releaseMode,
     screeningRoomUrl: link.shareUrl,
     expressContinuityApprovedAt: nowIso,
+    preVisGeneratedAt: nowIso,
+    preVisResolution: '4K',
+    preVisScenesCount: preVisBuild.scenes.length,
+    pmEngagementStatus: 'pm_engaged_previs_review',
     ...(parsedPronunciation.rawText ? { pronunciationNotes: parsedPronunciation.rawText } : {}),
   }
 
   let customerEmailSent = false
   let pipelineStatus: ExpressPipelineStatus = 'ready_for_pm_release'
 
-  if (releaseMode === 'full_autopilot') {
+  // For Real Estate tours (auto-generated 4K Pre-Vis for customer review) or Full Auto-Pilot Express orders,
+  // deliver the 4K Pre-Vis Screening Room link immediately AND engage the PM for revision & production direction!
+  if (releaseMode === 'full_autopilot' || isRealEstate) {
     pipelineStatus = 'screening_sent'
     nextCo.expressPipelineStatus = 'screening_sent'
     nextCo.expressReleasedAt = nowIso
-    nextCo.stage = 'screening_sent'
+    nextCo.stage = isRealEstate ? 'previs_review_ready' : 'screening_sent'
     nextCo.actionState = 'awaiting_client'
 
     const customerEmail = typeof nextCo.customerEmail === 'string' ? nextCo.customerEmail.trim() : ''
@@ -581,15 +803,46 @@ export async function handleExpressContinuityApproved(input: {
         toEmail: customerEmail,
         customerName,
         brandName: brand.brandName,
-        subject: `${brand.brandName} — Your Express 4K Cinema Preview for "${project.title}" Is Ready`,
-        heading: `Watch & Approve Your Cinema Film Preview`,
-        paragraphs: [
-          `Hi ${customerName},`,
-          `Thank you for approving your Continuity Library! Your voiced, scored cinema cut of "${project.title}" is now ready in your private Screening Room.`,
-          `Watch it end-to-end and click Approve whenever you're ready — your 4K master MP4 will render automatically and be delivered straight to your inbox.`,
-        ],
-        ctaLabel: 'Watch in Screening Room',
+        subject: isRealEstate
+          ? `${brand.brandName} — Your 4K Real Estate Pre-Vis Is Ready for Review: "${project.title}"`
+          : `${brand.brandName} — Your Express 4K Cinema Preview for "${project.title}" Is Ready`,
+        heading: isRealEstate
+          ? 'Review Your Auto-Generated 4K Property Tour Pre-Vis'
+          : 'Watch & Approve Your Cinema Film Preview',
+        paragraphs: isRealEstate
+          ? [
+              `Hi ${customerName},`,
+              `Thank you for uploading your property photos and voice preferences! Your 4K Pre-Vis walkthrough for "${project.title}" has been auto-generated and is ready for your review.`,
+              `Watch every room beat below and leave any revision notes or click Approve. Your dedicated Production Manager is engaged to orchestrate revisions and direct your final ${co.tourDeliveryMode === 'full_motion_video' ? 'Full-Motion Video & Immersive Tour' : 'Stills + Audio Immersive Tour'}.`,
+            ]
+          : [
+              `Hi ${customerName},`,
+              `Thank you for approving your Continuity Library! Your voiced, scored cinema cut of "${project.title}" is now ready in your private Screening Room.`,
+              `Watch it end-to-end and click Approve whenever you're ready — your 4K master MP4 will render automatically and be delivered straight to your inbox.`,
+            ],
+        ctaLabel: isRealEstate ? 'Review 4K Pre-Vis & Leave Feedback' : 'Watch in Screening Room',
         ctaUrl: link.shareUrl,
+      })
+    }
+
+    if (isRealEstate) {
+      await notifyUser({
+        userId: ownerUserId,
+        projectId: project.id,
+        type: 'client_stage_approved',
+        title: `4K Pre-Vis Auto-Generated — PM Engagement Ready: ${project.title}`,
+        message: `${reviewerName} completed Real Estate Continuity (${preVisBuild.promotedPhotosCount} photos promoted, ${preVisBuild.scenes.length} 4K Pre-Vis scenes). Screening link sent to client; engage to orchestrate revisions and direct ${co.tourDeliveryMode === 'full_motion_video' ? 'Full-Motion Video' : 'Stills + Audio'} delivery.`,
+        sendEmail: true,
+        metadata: {
+          projectId: project.id,
+          source: 'real_estate_previs',
+          stage: 'previs_review_ready',
+          tourDeliveryMode: co.tourDeliveryMode || 'stills_audio',
+          screeningRoomUrl: link.shareUrl,
+          openPath: `/dashboard/workflow/vision/${project.id}`,
+        },
+      }).catch((err) => {
+        console.warn('[ExpressCinemaPipeline] Real estate PM notify warning:', err)
       })
     }
   } else {

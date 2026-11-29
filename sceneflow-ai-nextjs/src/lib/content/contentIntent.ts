@@ -8,7 +8,12 @@ import {
   intentForSeriesProductionFormat,
 } from '@/config/series/productionFormats'
 
-export type ContentIntent = 'fiction' | 'informational' | 'commercial' | 'conversational'
+export type ContentIntent =
+  | 'fiction'
+  | 'informational'
+  | 'commercial'
+  | 'conversational'
+  | 'real_estate'
 
 export type ProductionFormat =
   | 'youtube'
@@ -23,6 +28,7 @@ export type ProductionFormat =
   | 'explainer'
   | 'case_study'
   | 'advertisement'
+  | 'real_estate_tour'
   // Series formats
   | 'narrative'
   | 'educational'
@@ -56,6 +62,15 @@ export const GENRE_TO_CATEGORY: Record<string, ContentIntent> = {
   // Conversational
   podcast: 'conversational',
   interview: 'conversational',
+  // Real Estate / Property Tour
+  'real-estate': 'real_estate',
+  'real-estate-tour': 'real_estate',
+  real_estate: 'real_estate',
+  real_estate_tour: 'real_estate',
+  'property-tour': 'real_estate',
+  property_showcase: 'real_estate',
+  'luxury-real-estate': 'real_estate',
+  'home-tour': 'real_estate',
 }
 
 /** Map UI genre slug to production format used in prompts */
@@ -81,18 +96,74 @@ export const GENRE_TO_FORMAT: Record<string, ProductionFormat> = {
   advertisement: 'advertisement',
   podcast: 'podcast',
   interview: 'interview',
+  'real-estate': 'real_estate_tour',
+  'real-estate-tour': 'real_estate_tour',
+  real_estate: 'real_estate_tour',
+  real_estate_tour: 'real_estate_tour',
+  'property-tour': 'real_estate_tour',
+  property_showcase: 'real_estate_tour',
+  'luxury-real-estate': 'real_estate_tour',
+  'home-tour': 'real_estate_tour',
+}
+
+const REAL_ESTATE_SIGNAL_REGEX =
+  /\b(real[\s_-]*estate|property[\s_-]*(tour|showcase|walkthrough|listing|film)|home[\s_-]*(tour|walkthrough)|luxury[\s_-]*(estate|residence|listing|home)|mls[\s_-]*listing|listing[\s_-]*(advisor|agent)|virtual[\s_-]*staging|architectural[\s_-]*tour|open[\s_-]*house)\b|\[ROOM:/i
+
+export function isRealEstateGenreOrText(text?: string | null): boolean {
+  if (!text || typeof text !== 'string') return false
+  return REAL_ESTATE_SIGNAL_REGEX.test(text)
+}
+
+export function detectRealEstateTreatment(
+  treatment?: {
+    genre?: string
+    title?: string
+    logline?: string
+    synopsis?: string
+    contentIntent?: string
+    isRealEstateTour?: boolean
+    beats?: Array<{ title?: string; synopsis?: string; intent?: string }>
+  } | null,
+  extraGenre?: string
+): boolean {
+  if (!treatment) return isRealEstateGenreOrText(extraGenre)
+  if (treatment.isRealEstateTour === true || treatment.contentIntent === 'real_estate') {
+    return true
+  }
+  if (
+    isRealEstateGenreOrText(extraGenre) ||
+    isRealEstateGenreOrText(treatment.genre) ||
+    isRealEstateGenreOrText(treatment.title) ||
+    isRealEstateGenreOrText(treatment.logline) ||
+    isRealEstateGenreOrText(treatment.synopsis)
+  ) {
+    return true
+  }
+  if (Array.isArray(treatment.beats)) {
+    return treatment.beats.some(
+      (b) =>
+        isRealEstateGenreOrText(b?.title) ||
+        isRealEstateGenreOrText(b?.synopsis) ||
+        isRealEstateGenreOrText(b?.intent)
+    )
+  }
+  return false
 }
 
 export function resolveContentIntent(genre?: string | null): ContentIntent {
   if (!genre) return 'fiction'
   const key = genre.toLowerCase().trim()
-  return GENRE_TO_CATEGORY[key] ?? 'fiction'
+  if (GENRE_TO_CATEGORY[key]) return GENRE_TO_CATEGORY[key]
+  if (isRealEstateGenreOrText(genre)) return 'real_estate'
+  return 'fiction'
 }
 
 export function resolveProductionFormat(genre?: string | null): ProductionFormat {
   if (!genre) return 'short_film'
   const key = genre.toLowerCase().trim()
-  return GENRE_TO_FORMAT[key] ?? 'short_film'
+  if (GENRE_TO_FORMAT[key]) return GENRE_TO_FORMAT[key]
+  if (isRealEstateGenreOrText(genre)) return 'real_estate_tour'
+  return 'short_film'
 }
 
 /**
@@ -108,6 +179,8 @@ export function defaultFormatForIntent(intent: ContentIntent): ProductionFormat 
       return 'explainer'
     case 'conversational':
       return 'podcast'
+    case 'real_estate':
+      return 'real_estate_tour'
     case 'fiction':
     default:
       return 'short_film'
@@ -127,6 +200,7 @@ const BLUEPRINT_PRODUCTION_FORMATS = new Set<string>([
   'explainer',
   'case_study',
   'advertisement',
+  'real_estate_tour',
 ])
 
 /**
@@ -190,6 +264,8 @@ export function getIntentLabel(intent: ContentIntent): string {
       return 'Commercial / Persuasive'
     case 'conversational':
       return 'Conversational'
+    case 'real_estate':
+      return 'Real Estate Property Tour'
     default:
       return 'Fiction / Narrative'
   }
@@ -316,6 +392,37 @@ export function getIntentPromptBlocks(
 - What takeaways should listeners/viewers leave with?`,
       }
 
+    case 'real_estate':
+      return {
+        personaLabel: formatLabel(format),
+        optimizationBlock: `REAL ESTATE WALKTHROUGH & BUYER CONVERSION OPTIMIZATION (PRIMARY GOAL):
+- Structure the tour as a spatially logical, complete room-by-room property walkthrough: Exterior/Curb Appeal → Main Living & Kitchen → Private Suites → Outdoor Living & Neighborhood Amenities → Private Showing CTA
+- Optimize the selling description of every room and highlight concrete architectural details, sightlines, lighting, finishes, and buyer lifestyle benefits
+- Recommend clear visualization filters per room where valuable (As-Is, Virtual Redesign/Staging, Golden-Hour/Twilight Lighting, Hosted Events, or Architectural Additions)
+- Maintain strict real-estate claim accuracy: NEVER invent square footage, HOA fees, school ratings, lot acreage, or renovations not provided by the client`,
+        characterBlock: `CRITICAL — LISTING AGENT / HOMEOWNER & PROPERTY CONTINUITY PROFILES:
+- Generate 1-3 profiles for the Listing Advisor / Agent, Homeowner(s), or Lifestyle Buyer Persona
+- Map JSON fields semantically (real estate walkthrough meaning, NOT fictional screenplay):
+  • protagonist field → Listing Advisor / Agent or Homeowner Host
+  • antagonist field → Primary Buyer Hesitation (e.g., visualizing empty rooms, remote relocation uncertainty, or layout flow)
+  • externalGoal → Deliver a memorable, spatially complete property walkthrough that books private showings
+  • internalNeed → Trust, lifestyle aspiration, and spatial clarity for prospective buyers
+  • fatalFlaw → Generic MLS photo fatigue or un-staged rooms that hide true value
+  • arcStartingState → Curb appeal & architectural first impression
+  • arcShift → Signature hero space reveal (chef's kitchen, primary suite, view, or virtual staging transformation)
+  • arcEndingState → Outdoor/neighborhood lifestyle payoff & direct showing CTA
+- Generate complete room-by-room locations (Exterior, every interior room, Neighborhood amenities) and key selling features as continuity props`,
+        schemaFieldSemantics: `SCHEMA FIELD SEMANTICS (real_estate):
+- protagonist → Listing Advisor / Agent or Homeowner Host
+- antagonist → Buyer Hesitation or Spatial Visualization Gap
+- beats → Spatial room-by-room walkthrough chapters prefixed with [ROOM: Name] + visualization filter recommendations`,
+        antiFictionalizationRule,
+        step1Thinking: `- Which rooms, exterior views, and neighborhood amenities form a complete, spatially coherent walkthrough?
+- What are the signature selling features and best visualization filters (As-Is, Virtual Redesign, Lighting, Events, Additions) for each space?
+- Who is guiding the tour (listing agent, homeowner, or consultative host) and what tone resonates best with qualified buyers?
+- What clear showing or inquiry CTA closes the tour?`,
+      }
+
     case 'fiction':
     default:
       return {
@@ -405,6 +512,49 @@ export function getIntentScoringRubric(intent: ContentIntent): IntentScoringRubr
         guardrail,
       }
 
+    case 'real_estate':
+      return {
+        persona: 'luxury real estate marketing strategist and property tour creative director',
+        categories: [
+          {
+            name: 'Buyer Appeal & Lifestyle Fit',
+            weight: 25,
+            description:
+              'Does this property walkthrough inspire qualified buyers to picture living in or acquiring the home?',
+          },
+          {
+            name: 'Walkthrough Flow & Room Coverage',
+            weight: 20,
+            description:
+              'Does the room-by-room progression feel spatially logical with complete coverage of exterior, key interior rooms, and outdoor spaces?',
+          },
+          {
+            name: 'Selling Features & Architectural Framing',
+            weight: 20,
+            description:
+              'Are key selling features, materials, natural light, and room visualization filters (As-Is, Virtual Redesign, Lighting, Events, Additions) highlighted clearly without fabricating property claims?',
+          },
+          {
+            name: 'Host Credibility & Consultative Tone',
+            weight: 20,
+            description:
+              'Does the listing agent or tour host sound warm, authoritative, and consultative rather than generic real-estate hype?',
+          },
+          {
+            name: 'Neighborhood Value & Buyer CTA',
+            weight: 15,
+            description:
+              'Are neighborhood lifestyle perks framed compellingly with a clear private-showing or agent contact CTA?',
+          },
+        ],
+        primaryFieldLabels: {
+          lead: 'Listing Advisor / Host',
+          opposition: 'Key Buyer Hesitation / Objection',
+        },
+        guardrail:
+          'GUARDRAIL (REAL ESTATE TOUR): You are reviewing a REAL ESTATE PROPERTY WALKTHROUGH TOUR — NOT a fictional screenplay. Do NOT penalize for missing fictional antagonists, dramatic conflict, three-act plot twists, or character arcs. Evaluate buyer desirability, spatial room-by-room completeness, selling feature framing, filter/staging optimization, factual accuracy, and showing CTA.',
+      }
+
     case 'fiction':
     default:
       return {
@@ -453,6 +603,14 @@ export function getIntentCouplingRules(intent: ContentIntent): string {
 - Do NOT convert into fictional narrative when revising`
   }
 
+  if (intent === 'real_estate') {
+    return `MANDATORY CROSS-SECTION BALANCE (real_estate):
+- listing advisor / homeowner profiles → also update synopsis, protagonist field (host), and room tour openings/closings
+- room outline / selling features / filters → also update beats ([ROOM: Name]), locations, key features/props, and total tour duration coherence
+- buyer positioning / CTA → also update logline, synopsis, and final closing beat
+- NEVER invent fictional plotlines, fictional antagonists, or unverified property specs (sq ft, HOA, school rankings)`
+  }
+
   return `MANDATORY CROSS-SECTION BALANCE (conversational):
 - host/guest profiles → also update synopsis, protagonist field (host), antagonist field (tension topic), and segment beats
 - topic / takeaways → also update synopsis and segment flow
@@ -485,6 +643,8 @@ export function formatLabel(f: ProductionFormat): string {
       return 'case study video'
     case 'advertisement':
       return 'advertisement'
+    case 'real_estate_tour':
+      return 'real estate property tour'
     case 'narrative':
       return 'narrative series'
     case 'educational':
@@ -565,6 +725,13 @@ export function getFormatBlock(f: ProductionFormat) {
       includeCTA: true,
       includeLearning: false,
     }
+  if (f === 'real_estate_tour')
+    return {
+      priorities:
+        'spatial room-by-room walkthrough flow, signature selling features, lighting & virtual staging filter clarity, neighborhood lifestyle value, and private showing CTA',
+      includeCTA: true,
+      includeLearning: false,
+    }
   return {
     priorities: 'three-act arc, character tension, cinematic pacing',
     includeCTA: false,
@@ -608,6 +775,9 @@ export function resolveContentIntentFromMetadata(metadata?: {
   if (seriesIntent) return seriesIntent
   if (metadata?.genre) return resolveContentIntent(metadata.genre)
   const fmt = metadata?.format?.toLowerCase()
+  if (fmt === 'real_estate_tour' || fmt === 'real_estate' || fmt === 'property_showcase') {
+    return 'real_estate'
+  }
   if (fmt === 'educational' || fmt === 'documentary' || fmt === 'news') return 'informational'
   if (fmt === 'demo' || fmt === 'sales') return 'commercial'
   if (fmt === 'podcast' || fmt === 'interview') return 'conversational'

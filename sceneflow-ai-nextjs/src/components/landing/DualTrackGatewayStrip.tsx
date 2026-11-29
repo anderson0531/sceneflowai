@@ -4,8 +4,10 @@ import Link from 'next/link'
 import { ArrowRight, Building2, Clapperboard, Compass, Layers, ShieldCheck } from 'lucide-react'
 
 export function DualTrackGatewayStrip() {
-  const scrollTo = (id: string) => {
-    document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' })
+  const scrollTo = (id: string, fallbackId?: string) => {
+    const el =
+      document.getElementById(id) ?? (fallbackId ? document.getElementById(fallbackId) : null)
+    el?.scrollIntoView({ behavior: 'smooth' })
   }
 
   return (
@@ -60,10 +62,10 @@ export function DualTrackGatewayStrip() {
             <div className="mt-5 pt-4 border-t border-white/10">
               <button
                 type="button"
-                onClick={() => scrollTo('pricing')}
+                onClick={() => scrollTo('credit-pricing', 'pricing')}
                 className="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-xl border border-indigo-400/40 bg-indigo-500/20 px-4 py-2.5 text-xs sm:text-sm font-semibold text-white transition-colors hover:bg-indigo-500/35 cursor-pointer"
               >
-                <span>View Creator Credits</span>
+                <span>View Credit Pricing</span>
                 <ArrowRight className="h-4 w-4 shrink-0" aria-hidden />
               </button>
             </div>
@@ -110,10 +112,10 @@ export function DualTrackGatewayStrip() {
             <div className="mt-5 flex flex-wrap items-center gap-2.5 pt-4 border-t border-white/10">
               <button
                 type="button"
-                onClick={() => scrollTo('video-services')}
+                onClick={() => scrollTo('white-label-studios', 'video-services')}
                 className="inline-flex flex-1 sm:flex-initial items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-400 px-4 py-2.5 text-xs sm:text-sm font-bold text-slate-950 transition-opacity hover:opacity-95 cursor-pointer"
               >
-                <span>Explore White-Label Studio</span>
+                <span>Explore White-Label Studios</span>
                 <ArrowRight className="h-4 w-4 shrink-0" aria-hidden />
               </button>
               <Link

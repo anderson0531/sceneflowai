@@ -19,6 +19,18 @@ import { createReferenceAsset } from '@/lib/referenceLibrary/assetRepository'
 import { notifyUser } from '@/lib/jobs/jobService'
 import { propagateEraVoiceDnaToSiblingCharacters } from '@/lib/continuity/eraVoicePropagation'
 import type { ClientProductionStyleId } from '@/lib/continuity/clientPrepGuideCopy'
+import { isRealEstateGenreOrText } from '@/lib/content/contentIntent'
+
+export type RealEstatePropertyCategory =
+  | 'agent_homeowner'
+  | 'room'
+  | 'exterior'
+  | 'neighborhood'
+  | 'home_feature'
+
+export type CompassDirection = 'N' | 'E' | 'S' | 'W'
+
+export type PropertyTourDeliveryModePreference = 'stills_audio' | 'full_motion_video'
 
 export interface ContinuityPortalSlot {
   slotId: string
@@ -33,6 +45,10 @@ export interface ContinuityPortalSlot {
   hasVoiceProfile?: boolean
   voiceSummary?: string | null
   voiceProvider?: string | null
+  /** Real Estate categorization for grouped upload UX */
+  propertyCategory?: RealEstatePropertyCategory
+  /** Cardinal directions requested for interior room continuity uploads */
+  compassDirections?: CompassDirection[]
   clientDecision?: 'pending' | 'approved' | 'revision_requested'
   clientNote?: string
 }
@@ -73,6 +89,66 @@ export interface ContinuitySessionPayload {
   scenePromptCards?: ContinuityScenePromptCard[]
   /** Customer's preferred production style chosen inside the Continuity Prep Guide */
   preferredProductionStyle?: ClientProductionStyleId
+  /** True when the project is a Real Estate walkthrough / property tour */
+  isRealEstate?: boolean
+  /** SceneFlow Immersive Tour delivery mode preference (Stills+Audio vs Full Motion Video) */
+  tourDeliveryMode?: PropertyTourDeliveryModePreference
+}
+
+export function isRealEstateProject(
+  project: Pick<Project, 'metadata'> & { genre?: string | null; title?: string | null }
+): boolean {
+  const md = ((project.metadata || {}) as Record<string, any>)
+  if (
+    md.contentIntent === 'real_estate' ||
+    md.clientOrder?.vertical === 'real_estate_tour' ||
+    md.clientOrder?.narrativeMode === 'property_showcase' ||
+    md.clientOrder?.isRealEstateTour === true ||
+    md.filmTreatmentVariant?.isRealEstateTour === true ||
+    md.filmTreatmentVariant?.contentIntent === 'real_estate'
+  ) {
+    return true
+  }
+  const candidates = [
+    project.genre,
+    project.title,
+    md.genre,
+    md.filmTreatmentVariant?.genre,
+    md.filmTreatmentVariant?.title,
+  ]
+    .filter((v): v is string => typeof v === 'string' && v.trim().length > 0)
+    .join(' ')
+  return isRealEstateGenreOrText(candidates)
+}
+
+export function classifyRealEstateLocationCategory(
+  name: string,
+  description: string,
+  explicitCategory?: string
+): 'room' | 'exterior' | 'neighborhood' {
+  if (
+    explicitCategory === 'room' ||
+    explicitCategory === 'exterior' ||
+    explicitCategory === 'neighborhood'
+  ) {
+    return explicitCategory
+  }
+  const combined = `${name} ${description}`.toLowerCase()
+  if (
+    /\b(neighborhood|community|downtown|waterfront|beach|park|trails?|cafe|dining|restaurants?|schools?|transit|marina|village|walkable|shopping|district|golf|clubhouse)\b/i.test(
+      combined
+    )
+  ) {
+    return 'neighborhood'
+  }
+  if (
+    /\b(exterior|curb|facade|front\s*yard|backyard|patio|pool|deck|terrace|garden|aerial|driveway|courtyard|rooftop|balcony|outdoor|lawn|porch|lanai|veranda)\b/i.test(
+      combined
+    )
+  ) {
+    return 'exterior'
+  }
+  return 'room'
 }
 
 /**
@@ -122,10 +198,13 @@ export async function resolveActiveContinuitySession(token: string) {
  * Extracts Character, Wardrobe, Location (including `locationReferences` + `sceneReferences`),
  * Location Version, and Prop slots from a Project's Blueprint and Production metadata.
  */
-export function extractContinuitySlotsFromProject(project: Pick<Project, 'metadata'>): ContinuityPortalSlot[] {
+export function extractContinuitySlotsFromProject(
+  project: Pick<Project, 'metadata'> & { genre?: string | null; title?: string | null }
+): ContinuityPortalSlot[] {
   const md = ((project.metadata || {}) as Record<string, unknown>)
   const visionPhase = ((md.visionPhase || {}) as Record<string, any>)
   const variant = ((md.filmTreatmentVariant || {}) as Record<string, any>)
+  const realEstate = isRealEstateProject(project)
   const slots: ContinuityPortalSlot[] = []
 
   const vpChars = Array.isArray(visionPhase.characters) ? visionPhase.characters : []
@@ -163,6 +242,7 @@ export function extractContinuitySlotsFromProject(project: Pick<Project, 'metada
         : c.voiceAcousticDna
           ? 'google-dna'
           : c.voiceProvider || null,
+      ...(realEstate ? { propertyCategory: 'agent_homeowner' as const } : {}),
       clientDecision: 'pending',
     })
 
@@ -201,13 +281,23 @@ export function extractContinuitySlotsFromProject(project: Pick<Project, 'metada
   mergedLocations.forEach((loc: any, idx: number) => {
     const locSlotId = String(loc.id || `loc-${idx + 1}`)
     const locName = String(loc.name || `Location ${idx + 1}`)
+    const locDesc = String(loc.description || '')
+    const reCategory = realEstate
+      ? classifyRealEstateLocationCategory(locName, locDesc, loc.roomCategory)
+      : undefined
+    const needsCompass =
+      realEstate &&
+      (loc.requiresCardinalAngles === true ||
+        (loc.requiresCardinalAngles !== false && reCategory === 'room'))
     slots.push({
       slotId: locSlotId,
       slotType: 'location',
       name: locName,
-      description: String(loc.description || ''),
+      description: locDesc,
       referenceImageUrl: loc.imageUrl || loc.referenceImage || null,
       needsClientPhoto: !(loc.imageUrl || loc.referenceImage),
+      ...(reCategory ? { propertyCategory: reCategory } : {}),
+      ...(needsCompass ? { compassDirections: ['N', 'E', 'S', 'W'] as CompassDirection[] } : {}),
       clientDecision: 'pending',
     })
 
@@ -237,6 +327,7 @@ export function extractContinuitySlotsFromProject(project: Pick<Project, 'metada
       description: String(prop.description || ''),
       referenceImageUrl: prop.imageUrl || prop.referenceImage || null,
       needsClientPhoto: !(prop.imageUrl || prop.referenceImage),
+      ...(realEstate ? { propertyCategory: 'home_feature' as const } : {}),
       clientDecision: 'pending',
     })
   })
@@ -434,6 +525,15 @@ export async function createOrUpdateContinuityPortalLink(input: {
     input.allowVideoClips !== undefined ? Boolean(input.allowVideoClips) : defaultVideoClips
   const freshSlots = extractContinuitySlotsFromProject(input.project)
   const freshPromptCards = extractScenePromptCardsFromProject(input.project)
+  const realEstateFlag = isRealEstateProject(input.project)
+  const existingDeliveryMode: PropertyTourDeliveryModePreference | undefined =
+    projectMd.clientOrder?.tourDeliveryMode === 'full_motion_video'
+      ? 'full_motion_video'
+      : projectMd.clientOrder?.tourDeliveryMode === 'stills_audio'
+        ? 'stills_audio'
+        : realEstateFlag
+          ? 'stills_audio'
+          : undefined
 
   const existing = await getActiveContinuitySessionForProject(input.project.id, input.origin)
   if (existing) {
@@ -476,6 +576,10 @@ export async function createOrUpdateContinuityPortalLink(input: {
       clientGroupSlug: input.clientGroupSlug || p.clientGroupSlug,
       slots: mergedSlots,
       scenePromptCards: freshPromptCards,
+      isRealEstate: realEstateFlag || Boolean(p.isRealEstate),
+      ...(existingDeliveryMode || p.tourDeliveryMode
+        ? { tourDeliveryMode: p.tourDeliveryMode || existingDeliveryMode }
+        : {}),
     }
     await existing.session.update({
       payload: nextPayload as unknown as Record<string, unknown>,
@@ -513,6 +617,8 @@ export async function createOrUpdateContinuityPortalLink(input: {
     brandProfileSnapshot: brandSnapshot,
     slots: freshSlots,
     scenePromptCards: freshPromptCards,
+    isRealEstate: realEstateFlag,
+    ...(existingDeliveryMode ? { tourDeliveryMode: existingDeliveryMode } : {}),
   }
 
   const created = await CollabSession.create({

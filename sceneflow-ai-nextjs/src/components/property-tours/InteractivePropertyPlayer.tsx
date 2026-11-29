@@ -1189,7 +1189,12 @@ export function InteractivePropertyPlayer({
 
   const stageKey = `${activeRoom?.id ?? 'none'}-${direction}-${resolved.variant?.id ?? (resolved.isOriginal ? 'orig' : 'empty')}-${selectedStyle}-${selectedLighting}-${selectedLifestyle}-${selectedEvent}-${selectedAddition}-${quickViewOriginal ? 'orig' : 'ai'}`
 
-  const showMotionVideo = Boolean(resolved.motionVideoUrl && preferMotion && !compareMode)
+  const resolvedDeliveryMode =
+    tour.deliveryMode ?? tour.propertySpecs?.deliveryMode ?? 'full_motion_video'
+  const isStillsAudioOnly = resolvedDeliveryMode === 'stills_audio'
+  const showMotionVideo = Boolean(
+    !isStillsAudioOnly && resolved.motionVideoUrl && preferMotion && !compareMode
+  )
 
   const stageVariants = {
     enter: (dir: number) => ({
@@ -1478,6 +1483,17 @@ export function InteractivePropertyPlayer({
                     loop
                     muted
                     playsInline
+                    className="h-full w-full object-cover"
+                  />
+                ) : isStillsAudioOnly ? (
+                  <motion.img
+                    key={`still-kb-${stageKey}`}
+                    src={resolved.imageUrl}
+                    alt={`${activeRoomDisplayName || 'Property'} — ${strings.compassFull[direction]}`}
+                    draggable={false}
+                    initial={{ scale: 1.0 }}
+                    animate={{ scale: 1.045 }}
+                    transition={{ duration: 14, ease: 'easeInOut', repeat: Infinity, repeatType: 'reverse' }}
                     className="h-full w-full object-cover"
                   />
                 ) : (

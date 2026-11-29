@@ -3,6 +3,7 @@
  */
 
 import {
+  ADDON_PACK_SHELF_LIFE_COPY,
   EXPLORER_CREDIT_FEATURE_COPY,
   EXPLORER_CREDIT_PACK_COPY,
   SUBSCRIPTION_CREDIT_EXPIRY_COPY,
@@ -85,10 +86,10 @@ export const TIER_CATALOG: Record<BillingTierName, TierDefinition> = {
   },
   hobbyist: {
     name: 'hobbyist',
-    displayName: 'Creator & Vault',
+    displayName: 'Creator Starter (PAYG)',
     priceUsd: 29,
     credits: 2000,
-    isOneTime: false,
+    isOneTime: true,
     whopPlanEnvKey: 'WHOP_PLAN_HOBBYIST',
     storageGb: 25,
     voiceCloneSlots: 1,
@@ -100,34 +101,33 @@ export const TIER_CATALOG: Record<BillingTierName, TierDefinition> = {
     byokAccess: false,
     processingPriority: 'standard',
     features: [
-      '2,000 credits/month',
-      SUBSCRIPTION_CREDIT_EXPIRY_COPY,
+      '2,000 credits (Pay-As-You-Go · valid 12 months)',
+      ADDON_PACK_SHELF_LIFE_COPY,
+      'No monthly subscription — buy credits only when you produce',
       '25 GB Continuity Vault storage (+$15/mo per extra 100 GB)',
       '1080p max resolution · 1 custom voice clone',
-      'Active membership retains Continuity Vault & Screening Room links',
-      'Unlocks $25 & $100 12-month Add-On credit packs',
+      'Retains Continuity Vault & Screening Room links',
       'Production Script export (PDF, FDX, Fountain)',
       'Email support',
     ],
     marketingDescription:
-      'Solo Storytellers & Vault Hosting — express your vision with zero filmmaking skills required while keeping characters, voice clones, and Screening Room links hosted year-round',
+      'Track 1 · Creators (Pay-As-You-Go) — produce solo films, trailers, and voiced pre-vis with 2,000 12-month credits and zero monthly commitment',
     marketingFeatures: [
-      'Active Studio Platform & Continuity Vault hosting',
-      '2,000 credits/month included',
-      SUBSCRIPTION_CREDIT_EXPIRY_COPY,
+      'Pay-As-You-Go pack — no recurring monthly bill',
+      '2,000 usage credits included ($0.0145/cr)',
+      ADDON_PACK_SHELF_LIFE_COPY,
       '25 GB Active Continuity Vault (retains cast, wardrobes & sets)',
       '1 custom voice clone & 70+ language AI dubbing',
-      'Unlocks $25 & $100 12-month Subscriber Add-On packs',
       'Production Script export (PDF, FDX, Fountain) & MP4 export',
-      'Expand Vault anytime (+$15/mo per 100 GB) or Pause-to-Vault ($19/mo)',
+      'Upgrade to Creator Studio ($49/mo) anytime for 4,500 monthly credits',
     ],
     marketingLimitations: ['1 creator seat', 'SceneFlow-branded Screening Room links'],
     whopProductSlug: 'sceneflow-hobbyist',
   },
   starter: {
     name: 'starter',
-    displayName: 'Filmmaker & Pre-Vis',
-    priceUsd: 59,
+    displayName: 'Creator Studio',
+    priceUsd: 49,
     credits: 4500,
     isOneTime: false,
     whopPlanEnvKey: 'WHOP_PLAN_STARTER',
@@ -148,17 +148,18 @@ export const TIER_CATALOG: Record<BillingTierName, TierDefinition> = {
       'Veo 3.1 Fast & Kling access',
       '2 custom voice clones',
       'Live-action video clip upload & hybrid mixing',
+      'Unlocks $25 & $100 12-month Add-On credit packs',
       'Priority email support',
     ],
     marketingDescription:
-      'Chapter Releases, Podcasters & Investor Pre-Vis — publish 5–15 min episodes, intercut live studio clips, and ship pitch packages without upfront studio overhead',
+      'Track 1 · Creators (Monthly Studio) — publish serialized chapters, podcasts, and investor pre-vis with 4,500 credits/mo and 50 GB Continuity Vault hosting',
     marketingFeatures: [
-      'Everything in Creator & Vault, plus:',
-      '4,500 credits/month included (2.25x Creator compute)',
+      'Everything in Creator Starter (PAYG), plus:',
+      '4,500 credits/month included ($0.0109/cr)',
       SUBSCRIPTION_CREDIT_EXPIRY_COPY,
       '50 GB Active Continuity Vault for multi-chapter cast & set locks',
       'Upload live-action studio clips & mix with AI cinema scenes',
-      'Built for 5–15 min episodic chapters & Pre-Vis funding packages',
+      'Unlocks $25 & $100 12-month Subscriber Add-On packs',
       '2 custom voice clones & 70+ language stem-separated dubbing',
       'Priority email support',
     ],
@@ -195,7 +196,7 @@ export const TIER_CATALOG: Record<BillingTierName, TierDefinition> = {
     marketingDescription:
       'Flagship White-Label Video Service Business — run a high-margin Life Memoir, Real Estate, or Corporate Training studio under your own brand with 150 GB client hosting & 4K AI production',
     marketingFeatures: [
-      'Everything in Filmmaker & Pre-Vis, plus:',
+      'Everything in Creator Studio, plus:',
       '10,000 credits/month included + $250 Bulk Pack rate ($0.010/cr)',
       SUBSCRIPTION_CREDIT_EXPIRY_COPY,
       '150 GB Active Client & Continuity Vault (25 branded client portals)',
@@ -329,6 +330,7 @@ export interface LandingPlanDisplay {
   storage: string
   description: string
   isOneTime?: boolean
+  track?: 'explorer' | 'creator' | 'vsp'
   popular?: boolean
   features: string[]
   limitations: string[]
@@ -338,14 +340,17 @@ export function getLandingPlans(): { explorer: LandingPlanDisplay; subscriptions
   const explorer = TIER_CATALOG.explorer
   const subscriptions = CHECKOUT_TIER_NAMES.filter((n) => n !== 'explorer').map((name) => {
     const tier = TIER_CATALOG[name]
+    const track: 'creator' | 'vsp' = name === 'pro' || name === 'studio' ? 'vsp' : 'creator'
     return {
       id: tier.name,
       name: tier.displayName,
       price: tier.priceUsd,
-      annualPrice: tier.priceUsd * ANNUAL_BILLING_MONTHS_CHARGED,
+      annualPrice: tier.isOneTime ? undefined : tier.priceUsd * ANNUAL_BILLING_MONTHS_CHARGED,
       includedCredits: tier.credits,
       storage: `${tier.storageGb} GB`,
       description: tier.marketingDescription,
+      isOneTime: tier.isOneTime,
+      track,
       popular: tier.popular,
       features: tier.marketingFeatures,
       limitations: tier.marketingLimitations || [],
@@ -361,6 +366,7 @@ export function getLandingPlans(): { explorer: LandingPlanDisplay; subscriptions
       storage: `${explorer.storageGb} GB`,
       description: explorer.marketingDescription,
       isOneTime: true,
+      track: 'explorer',
       features: explorer.marketingFeatures,
       limitations: explorer.marketingLimitations || [],
     },

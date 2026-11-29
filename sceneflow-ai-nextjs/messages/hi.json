@@ -1554,7 +1554,9 @@
     "openMenu": "मेनू खोलें",
     "closeMenu": "मेनू बंद करें",
     "workflow": "वर्कफ़्लो",
-    "platformWalkthrough": "प्लेटफ़ॉर्म वॉकथ्रू"
+    "platformWalkthrough": "प्लेटफ़ॉर्म वॉकथ्रू",
+    "whiteLabelStudios": "व्हाइट-लेबल स्टूडियो",
+    "creditPricing": "क्रेडिट मूल्य निर्धारण"
   },
   "floatingNav": {
     "whoItsFor": "रास्ते",

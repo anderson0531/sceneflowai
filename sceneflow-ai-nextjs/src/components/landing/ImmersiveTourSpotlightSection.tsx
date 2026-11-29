@@ -71,13 +71,12 @@ export function ImmersiveTourSpotlightSection() {
             </h2>
 
             <p className="text-sm sm:text-base text-slate-300 leading-relaxed">
-              Produce once inside SceneFlow Blueprint &amp; Production and deliver a complete{' '}
-              <strong className="text-white">3-in-1 luxury real estate media package</strong>: a{' '}
-              <strong className="text-white">Full Master Walkthrough Video</strong> (`16:9`
-              YouTube, property portals &amp; agency sites), a <strong className="text-white">Social Media Promo Pack</strong>{' '}
-              (`9:16` Reels/Shorts/TikTok for agents and sellers to share across social, LINE &amp; WhatsApp), and the flagship{' '}
-              <strong className="text-white">60+ Minute Interactive SceneFlow Immersive Tour™</strong>{' '}
-              — all delivered via a 100% white-label embeddable player.
+              Produce once inside SceneFlow Blueprint &amp; Production and deliver in{' '}
+              <strong className="text-emerald-300">Stills + Audio Only</strong> (lower cost &amp; faster
+              same-day delivery with smooth architectural Ken Burns &amp; multilingual narration) or{' '}
+              <strong className="text-cyan-300">Full Motion Video</strong> (PM-directed 4K flythroughs
+              &amp; social reels) — all via a 100% white-label embeddable{' '}
+              <strong className="text-white">SceneFlow Immersive Tour™</strong> player.
             </p>
           </div>
 

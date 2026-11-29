@@ -116,25 +116,56 @@ export function ClientOrderStudioBanner({
     Boolean(b?.imageUrl || b?.storyboardStillUrl || b?.stillUrl)
   ).length
 
+  const tourDeliveryMode =
+    clientOrder.tourDeliveryMode === 'full_motion_video'
+      ? 'full_motion_video'
+      : clientOrder.tourDeliveryMode === 'stills_audio'
+        ? 'stills_audio'
+        : null
+
   const stageConfig =
-    stage === 'blueprint_approved'
+    stage === 'continuity_upload_ready'
       ? {
-          label: 'Client Approved Blueprint',
-          pillClass:
-            'border-emerald-500/40 bg-emerald-500/15 text-emerald-200',
-          icon: CheckCircle2,
+          label: 'Continuity Link Sent (Photos & Voice)',
+          pillClass: 'border-cyan-500/40 bg-cyan-500/15 text-cyan-200',
+          icon: Clock,
         }
-      : stage === 'awaiting_blueprint_approval'
+      : stage === 'previs_review_ready'
         ? {
-            label: 'Shared • Awaiting Client Sign-Off',
-            pillClass: 'border-sky-500/40 bg-sky-500/15 text-sky-200',
-            icon: Clock,
-          }
-        : {
-            label: 'New Intake • Producer Review Ready',
-            pillClass: 'border-amber-500/40 bg-amber-500/15 text-amber-200',
+            label: '4K Pre-Vis Sent • PM Orchestrating',
+            pillClass: 'border-indigo-500/40 bg-indigo-500/15 text-indigo-200',
             icon: Sparkles,
           }
+        : stage === 'screening_changes_requested'
+          ? {
+              label: 'PM Directing 4K Pre-Vis Revisions',
+              pillClass: 'border-amber-500/40 bg-amber-500/15 text-amber-200',
+              icon: Sparkles,
+            }
+          : stage === 'final_approved'
+            ? {
+                label: 'Pre-Vis Approved • PM Directing Production',
+                pillClass: 'border-emerald-500/40 bg-emerald-500/15 text-emerald-200',
+                icon: CheckCircle2,
+              }
+            : stage === 'blueprint_approved'
+              ? {
+                  label: 'Client Approved Blueprint',
+                  pillClass:
+                    'border-emerald-500/40 bg-emerald-500/15 text-emerald-200',
+                  icon: CheckCircle2,
+                }
+              : stage === 'awaiting_blueprint_approval'
+                ? {
+                    label: 'Shared • Awaiting Client Sign-Off',
+                    pillClass: 'border-sky-500/40 bg-sky-500/15 text-sky-200',
+                    icon: Clock,
+                  }
+                : {
+                    label: 'New Intake • Producer Review Ready',
+                    pillClass: 'border-amber-500/40 bg-amber-500/15 text-amber-200',
+                    icon: Sparkles,
+                  }
 
   const StageIcon = stageConfig.icon
 
@@ -195,6 +226,14 @@ export function ClientOrderStudioBanner({
             <StageIcon className="w-3.5 h-3.5" />
             {stageConfig.label}
           </span>
+
+          {tourDeliveryMode && (
+            <span className="inline-flex items-center gap-1 rounded-full border border-cyan-500/35 bg-cyan-500/10 px-2.5 py-0.5 text-[11px] font-semibold text-cyan-200">
+              {tourDeliveryMode === 'stills_audio'
+                ? 'Tour: Stills + Audio Only'
+                : 'Tour: Full Motion Video'}
+            </span>
+          )}
 
           <button
             type="button"

@@ -1554,7 +1554,9 @@
     "openMenu": "Abrir menú",
     "closeMenu": "Cerrar menú",
     "workflow": "El flujo de trabajo",
-    "platformWalkthrough": "Recorrido de la plataforma"
+    "platformWalkthrough": "Recorrido de la plataforma",
+    "whiteLabelStudios": "Estudios Marca Blanca",
+    "creditPricing": "Precios de Créditos"
   },
   "floatingNav": {
     "whoItsFor": "Caminos",

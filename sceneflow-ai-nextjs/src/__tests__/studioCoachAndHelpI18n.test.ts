@@ -60,7 +60,7 @@ describe('Sprint 3 — 14-Language Help UI Parity & Grounded Studio Coach', () =
 
   it('grounds deterministic Studio Coach answers in live TIER_CATALOG, BYOK, Agency Ops, and FlowDirector QA across languages', () => {
     const pricingEn = buildDeterministicCoachReply('Compare plans and credit expiry', 'billing')
-    expect(pricingEn.answer).toContain(`$${TIER_CATALOG.hobbyist.priceUsd}/mo`)
+    expect(pricingEn.answer).toContain(`$${TIER_CATALOG.hobbyist.priceUsd} PAYG`)
     expect(pricingEn.answer).toContain(`$${TIER_CATALOG.starter.priceUsd}/mo`)
     expect(pricingEn.answer).toContain(`$${TIER_CATALOG.pro.priceUsd}/mo`)
     expect(pricingEn.answer).toContain(`$${TIER_CATALOG.studio.priceUsd}/mo`)

@@ -1554,7 +1554,9 @@
     "openMenu": "打开菜单",
     "closeMenu": "关闭菜单",
     "workflow": "工作流程",
-    "platformWalkthrough": "平台导览"
+    "platformWalkthrough": "平台导览",
+    "whiteLabelStudios": "白标视频工作室",
+    "creditPricing": "积分定价"
   },
   "floatingNav": {
     "whoItsFor": "受众路径",

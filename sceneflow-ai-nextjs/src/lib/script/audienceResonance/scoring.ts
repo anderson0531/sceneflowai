@@ -8,7 +8,23 @@ export const DIMENSION_WEIGHTS: Record<string, number> = {
   'Visual Storytelling': 15,
   'Pacing & Rhythm': 15,
   'Show vs Tell Ratio': 10,
+  // Real Estate Property Tour dimensions (sum to 100)
+  'Buyer Desirability & Lifestyle Appeal': 25,
+  'Walkthrough Flow & Room Coverage': 20,
+  'Selling Features & Visual Framing': 20,
+  'Host Delivery & Consultative Voice': 15,
+  'Pacing & Tour Rhythm': 10,
+  'Neighborhood Value & Buyer CTA': 10,
 }
+
+export const REAL_ESTATE_DEFAULT_CATEGORIES: ScoreCategory[] = [
+  { name: 'Buyer Desirability & Lifestyle Appeal', score: 75, weight: 25 },
+  { name: 'Walkthrough Flow & Room Coverage', score: 75, weight: 20 },
+  { name: 'Selling Features & Visual Framing', score: 75, weight: 20 },
+  { name: 'Host Delivery & Consultative Voice', score: 75, weight: 15 },
+  { name: 'Pacing & Tour Rhythm', score: 75, weight: 10 },
+  { name: 'Neighborhood Value & Buyer CTA', score: 75, weight: 10 },
+]
 
 export const DEFAULT_CATEGORIES: ScoreCategory[] = [
   { name: 'Dialogue Subtext', score: 70, weight: 20 },

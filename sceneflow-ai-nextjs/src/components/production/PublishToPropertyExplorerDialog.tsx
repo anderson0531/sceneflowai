@@ -25,7 +25,13 @@ import {
 } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/Button'
 import { compileSceneFlowProjectToPropertyTour } from '@/lib/propertyTours/compileProjectToTour'
-import type { PropertyCurrencyCode, PropertyTourDTO } from '@/lib/propertyTours/types'
+import { estimatePropertyTourCredits } from '@/lib/propertyTours/hostingPolicy'
+import {
+  PROPERTY_TOUR_DELIVERY_MODES,
+  type PropertyCurrencyCode,
+  type PropertyTourDeliveryMode,
+  type PropertyTourDTO,
+} from '@/lib/propertyTours/types'
 
 export interface PublishToPropertyExplorerDialogProps {
   open: boolean
@@ -69,6 +75,7 @@ export function PublishToPropertyExplorerDialog({
   const [floorLevel, setFloorLevel] = useState('')
   const [tenure, setTenure] = useState('')
   const [listingRef, setListingRef] = useState('')
+  const [deliveryMode, setDeliveryMode] = useState<PropertyTourDeliveryMode>('stills_audio')
 
   const [publishing, setPublishing] = useState(false)
   const [published, setPublished] = useState<{
@@ -91,8 +98,14 @@ export function PublishToPropertyExplorerDialog({
       metadata: (metadata && typeof metadata === 'object' ? metadata : {}) as Record<string, unknown>,
       sceneProductionState: sceneProductionState || {},
       streams: streams || [],
+      deliveryMode,
     })
-  }, [open, projectId, userId, projectTitle, script, metadata, sceneProductionState, streams])
+  }, [open, projectId, userId, projectTitle, script, metadata, sceneProductionState, streams, deliveryMode])
+
+  const creditEstimate = useMemo(
+    () => estimatePropertyTourCredits(previewCompile?.stats.totalRooms || 5, deliveryMode),
+    [previewCompile?.stats.totalRooms, deliveryMode]
+  )
 
   const handleCopy = async (key: string, value: string) => {
     try {
@@ -125,6 +138,7 @@ export function PublishToPropertyExplorerDialog({
           metadata,
           sceneProductionState,
           streams,
+          deliveryMode,
           propertyAddress: propertyAddress.trim() || null,
           propertySpecs: {
             currency,
@@ -185,6 +199,43 @@ export function PublishToPropertyExplorerDialog({
             <code className="text-cyan-300">/tour/[slug]</code> &amp; embeddable player.
           </DialogDescription>
         </DialogHeader>
+
+        {/* Tour Delivery Mode Selector: Stills + Audio Only vs Full Motion Video */}
+        <div className="space-y-2 my-2">
+          <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+            <span className="font-semibold text-white">Immersive Tour Delivery Format</span>
+            <span className="text-[11px] text-emerald-300 font-mono">
+              Est. ~{creditEstimate.estimatedCredits.toLocaleString()} cr · {creditEstimate.turnaroundLabel}
+            </span>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            {PROPERTY_TOUR_DELIVERY_MODES.map((mode) => {
+              const selected = deliveryMode === mode.id
+              return (
+                <button
+                  key={mode.id}
+                  type="button"
+                  onClick={() => setDeliveryMode(mode.id)}
+                  className={`rounded-xl border p-3 text-left transition cursor-pointer ${
+                    selected
+                      ? mode.id === 'stills_audio'
+                        ? 'border-emerald-400 bg-emerald-500/15 text-white'
+                        : 'border-cyan-400 bg-cyan-500/15 text-white'
+                      : 'border-white/10 bg-slate-900/70 text-slate-300 hover:border-white/25'
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-bold">{mode.label}</span>
+                    <span className="rounded-full bg-white/10 px-2 py-0.5 text-[10px] font-semibold">
+                      {mode.badge}
+                    </span>
+                  </div>
+                  <p className="mt-1 text-[11px] text-slate-300 leading-snug">{mode.description}</p>
+                </button>
+              )
+            })}
+          </div>
+        </div>
 
         {/* Live Compilation Preview */}
         {previewCompile && (

@@ -39,6 +39,7 @@ import {
   PROPERTY_EVENT_PRESETS,
   PROPERTY_LIGHTING_PRESETS,
   PROPERTY_STYLE_PRESETS,
+  PROPERTY_TOUR_DELIVERY_MODES,
   type CompassDirection,
   type PropertyAdditionId,
   type PropertyEventId,
@@ -46,6 +47,7 @@ import {
   type PropertyLightingId,
   type PropertyRoom,
   type PropertyStyleId,
+  type PropertyTourDeliveryMode,
   type PropertyTourDTO,
 } from '@/lib/propertyTours/types'
 
@@ -108,7 +110,10 @@ async function compressPhotoToDataUrl(file: File): Promise<string> {
 }
 
 export default function PublicPropertyToursPage() {
-  const [tour, setTour] = useState<PropertyTourDTO>(() => buildPublicDemoPropertyTourDTO('demo'))
+  const [deliveryMode, setDeliveryMode] = useState<PropertyTourDeliveryMode>('full_motion_video')
+  const [tour, setTour] = useState<PropertyTourDTO>(() =>
+    buildPublicDemoPropertyTourDTO('demo', 'full_motion_video')
+  )
   const [activeTab, setActiveTab] = useState<PublicWorkspaceTab>('player')
   const [selectedRoomId, setSelectedRoomId] = useState<string>(
     () => buildPublicDemoPropertyTourDTO('demo').rooms[0]?.id || ''
@@ -529,6 +534,42 @@ export default function PublicPropertyToursPage() {
 
         {activeTab === 'player' && (
           <div className="flex flex-col gap-4 sm:gap-6">
+            {/* Delivery Mode Switcher: Stills + Audio Only vs Full Motion Video */}
+            <div className="order-1 sm:order-1 rounded-xl border border-emerald-500/25 bg-slate-900/85 p-3 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <p className="text-[11px] font-bold uppercase tracking-wider text-emerald-300">
+                  Available in Two Delivery Modes · Switch Live Demo
+                </p>
+                <p className="text-xs text-slate-300 mt-0.5">
+                  Deliver as <strong className="text-white">Stills + Audio Only</strong> (lower cost &amp; faster same-day delivery) or upgrade to <strong className="text-white">Full Motion Video</strong>.
+                </p>
+              </div>
+              <div className="inline-flex rounded-xl border border-white/15 bg-slate-950 p-1 shrink-0">
+                {PROPERTY_TOUR_DELIVERY_MODES.map((mode) => {
+                  const active = deliveryMode === mode.id
+                  return (
+                    <button
+                      key={mode.id}
+                      type="button"
+                      onClick={() => {
+                        setDeliveryMode(mode.id)
+                        setTour(buildPublicDemoPropertyTourDTO(activeSlug, mode.id))
+                      }}
+                      className={`rounded-lg px-3 py-1.5 text-xs font-bold transition cursor-pointer ${
+                        active
+                          ? mode.id === 'stills_audio'
+                            ? 'bg-emerald-500 text-slate-950'
+                            : 'bg-cyan-500 text-slate-950'
+                          : 'text-slate-300 hover:text-white'
+                      }`}
+                    >
+                      {mode.shortLabel}
+                    </button>
+                  )
+                })}
+              </div>
+            </div>
+
             {/* Live Standalone White-Label Player (FIRST above the fold on mobile, 2nd on desktop) */}
             <div className="order-1 sm:order-2 -mx-3 sm:mx-0 overflow-hidden sm:rounded-2xl border-y sm:border border-white/15 bg-black shadow-2xl">
               <InteractivePropertyPlayer

@@ -1552,7 +1552,9 @@
     "noLanguagesFound": "Aucune langue trouvée",
     "primaryNavigation": "Navigation principale",
     "openMenu": "Ouvrir le menu",
-    "closeMenu": "Fermer le menu"
+    "closeMenu": "Fermer le menu",
+    "whiteLabelStudios": "Studios Marque Blanche",
+    "creditPricing": "Tarifs Crédits"
   },
   "floatingNav": {
     "whoItsFor": "Sentiers",

@@ -514,6 +514,9 @@ export function BlueprintShareViewer({ token }: Props) {
         setShareSettings((prev) => ({
           ...(prev || {}),
           approvalStatus: 'approved',
+          ...(typeof data.continuityPortalUrl === 'string' && data.continuityPortalUrl
+            ? { continuityPortalUrl: data.continuityPortalUrl }
+            : {}),
         }))
         toast.success(formatPortalCopy(portalLocale, 'blueprintApproved'))
       } else {
@@ -758,19 +761,36 @@ export function BlueprintShareViewer({ token }: Props) {
             initialClarification={pendingClarification}
             arSnapshot={arSnapshot}
             guestShareUrl={guestShareUrl}
+            isRealEstateTour={
+              Boolean((treatment as Record<string, unknown>)?.isRealEstateTour) ||
+              (treatment as Record<string, unknown>)?.contentIntent === 'real_estate' ||
+              /real\s*estate|property\s*tour|property\s*showcase/i.test(String(displayGenre || ''))
+            }
             onBlueprintUpdated={loadShare}
           />
         )}
         {shareSettings?.clientMode && isApproved && (
-          <div className="rounded-2xl border border-emerald-500/35 bg-gradient-to-r from-emerald-950/60 via-slate-900/90 to-slate-900/90 p-4 space-y-1.5 shadow-lg">
-            <div className="text-sm font-semibold text-emerald-200">
-              {formatPortalCopy(portalLocale, 'blueprintApproved')}
+          <div className="rounded-2xl border border-emerald-500/35 bg-gradient-to-r from-emerald-950/60 via-slate-900/90 to-slate-900/90 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-lg">
+            <div className="space-y-1">
+              <div className="text-sm font-semibold text-emerald-200">
+                {formatPortalCopy(portalLocale, 'blueprintApproved')}
+              </div>
+              <p className="text-xs text-gray-300 leading-relaxed">
+                {expressContinuityUrl
+                  ? 'Next step: Open your Continuity Portal to upload real photos (rooms N/E/S/W, exterior, neighborhood, key features) and set up your host voice (voice clone or AI photo-matched voice).'
+                  : formatPortalCopy(portalLocale, 'blueprintApprovedNextSteps', {
+                      brand: brandSnapshot?.brandName || ownerName,
+                    })}
+              </p>
             </div>
-            <p className="text-xs text-gray-300 leading-relaxed">
-              {formatPortalCopy(portalLocale, 'blueprintApprovedNextSteps', {
-                brand: brandSnapshot?.brandName || ownerName,
-              })}
-            </p>
+            {expressContinuityUrl && (
+              <a
+                href={expressContinuityUrl}
+                className="inline-flex items-center justify-center rounded-xl bg-emerald-500 hover:bg-emerald-400 px-4 py-2.5 text-xs sm:text-sm font-bold text-slate-950 transition shrink-0 shadow-md"
+              >
+                Continue to Continuity Photo &amp; Voice Upload →
+              </a>
+            )}
           </div>
         )}
 

@@ -57,14 +57,14 @@ export const PRELAUNCH_TIER_PRESETS: readonly PrelaunchTierPreset[] = [
   {
     id: 'hobbyist',
     dbTierName: 'hobbyist',
-    label: 'Creator & Vault (2,000 cr)',
+    label: 'Creator Starter PAYG ($29 · 2,000 cr)',
     defaultCredits: 2000,
-    defaultDurationDays: 30,
+    defaultDurationDays: 365,
   },
   {
     id: 'starter',
     dbTierName: 'starter',
-    label: 'Filmmaker & Pre-Vis (4,500 cr)',
+    label: 'Creator Studio ($49/mo · 4,500 cr)',
     defaultCredits: 4500,
     defaultDurationDays: 30,
   },

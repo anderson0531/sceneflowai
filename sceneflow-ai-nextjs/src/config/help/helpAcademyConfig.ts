@@ -1145,9 +1145,9 @@ export const JIT_CONTEXT_GUIDES: Record<JitContextId, JitContextGuide> = {
         x: 26,
         y: 52,
         spotlight: { left: 2, top: 34.5, width: 47, height: 36 },
-        label: `Explorer ($${TIER_CATALOG.explorer.priceUsd}), Hobbyist ($${TIER_CATALOG.hobbyist.priceUsd}/mo) & Starter ($${TIER_CATALOG.starter.priceUsd}/mo)`,
+        label: `Explorer ($${TIER_CATALOG.explorer.priceUsd}), Creator Starter ($${TIER_CATALOG.hobbyist.priceUsd} PAYG) & Creator Studio ($${TIER_CATALOG.starter.priceUsd}/mo)`,
         locationTag: 'Left Plan Cards',
-        summary: `Explorer ($${TIER_CATALOG.explorer.priceUsd} one-time, ${TIER_CATALOG.explorer.credits.toLocaleString()} cr, ${TIER_CATALOG.explorer.storageGb} GB 30-day trial) lets you test the full pipeline. Hobbyist ($${TIER_CATALOG.hobbyist.priceUsd}/mo, ${TIER_CATALOG.hobbyist.credits.toLocaleString()} cr, ${TIER_CATALOG.hobbyist.storageGb} GB) hosts solo storytellers & Vault assets, while Starter ($${TIER_CATALOG.starter.priceUsd}/mo, ${TIER_CATALOG.starter.credits.toLocaleString()} cr, ${TIER_CATALOG.starter.storageGb} GB) powers chapter-by-chapter indie creators.`,
+        summary: `Explorer ($${TIER_CATALOG.explorer.priceUsd} one-time, ${TIER_CATALOG.explorer.credits.toLocaleString()} cr, ${TIER_CATALOG.explorer.storageGb} GB 30-day trial) lets you test the full pipeline. Creator Starter ($${TIER_CATALOG.hobbyist.priceUsd} PAYG, ${TIER_CATALOG.hobbyist.credits.toLocaleString()} cr, ${TIER_CATALOG.hobbyist.storageGb} GB) offers 12-month pay-as-you-go credits, while Creator Studio ($${TIER_CATALOG.starter.priceUsd}/mo, ${TIER_CATALOG.starter.credits.toLocaleString()} cr, ${TIER_CATALOG.starter.storageGb} GB) powers chapter-by-chapter indie creators.`,
         proTip: `${TIER_CATALOG.starter.credits.toLocaleString()} credits on Starter is enough for 2–3 full Animatic chapters plus 15–20 hero motion video clips every month.`,
       },
       {
@@ -1180,7 +1180,7 @@ export const JIT_CONTEXT_GUIDES: Record<JitContextId, JitContextGuide> = {
         id: 'bill-step-1',
         stepNumber: 1,
         title: 'Choose the Right Plan for Your Cadence',
-        description: `Start with Explorer ($${TIER_CATALOG.explorer.priceUsd}) for a test flight, Hobbyist ($${TIER_CATALOG.hobbyist.priceUsd}/mo) or Starter ($${TIER_CATALOG.starter.priceUsd}/mo) for solo chapters, Operator Pro ($${TIER_CATALOG.pro.priceUsd}/mo) for white-label client work, or Studio ($${TIER_CATALOG.studio.priceUsd}/mo) for multi-PM agencies.`,
+        description: `Start with Explorer ($${TIER_CATALOG.explorer.priceUsd}) for a test flight, Creator Starter ($${TIER_CATALOG.hobbyist.priceUsd} PAYG) or Creator Studio ($${TIER_CATALOG.starter.priceUsd}/mo) for solo chapters, Operator Pro ($${TIER_CATALOG.pro.priceUsd}/mo) for white-label client work, or Agency Scale ($${TIER_CATALOG.studio.priceUsd}/mo) for multi-PM agencies.`,
         actionLabel: 'Manage Subscription',
         actionHref: '/dashboard/settings/billing',
       },
@@ -1659,7 +1659,7 @@ export const CREATOR_PLAYBOOKS: CreatorPlaybook[] = [
     id: 'storyteller-author',
     persona: 'First-Time Storyteller & Author',
     tagline: 'I have a book, script, or vivid story in my head—and zero filmmaking or editing experience.',
-    recommendedPlan: `Explorer ($${TIER_CATALOG.explorer.priceUsd}) → Hobbyist ($${TIER_CATALOG.hobbyist.priceUsd}/mo)`,
+    recommendedPlan: `Explorer ($${TIER_CATALOG.explorer.priceUsd}) → Creator Starter ($${TIER_CATALOG.hobbyist.priceUsd} PAYG)`,
     recommendedPlanHref: '/dashboard/settings/billing',
     iconName: 'BookOpen',
     workflowSummary:
@@ -1686,7 +1686,7 @@ export const CREATOR_PLAYBOOKS: CreatorPlaybook[] = [
     id: 'indie-chapter-creator',
     persona: 'Chapter-by-Chapter Indie Filmmaker',
     tagline: 'I want to release serialized cinematic chapters on a predictable monthly credit budget.',
-    recommendedPlan: `Starter ($${TIER_CATALOG.starter.priceUsd}/mo • ${TIER_CATALOG.starter.credits.toLocaleString()} cr)`,
+    recommendedPlan: `Creator Studio ($${TIER_CATALOG.starter.priceUsd}/mo • ${TIER_CATALOG.starter.credits.toLocaleString()} cr)`,
     recommendedPlanHref: '/dashboard/settings/billing',
     iconName: 'Film',
     workflowSummary:
@@ -1778,7 +1778,7 @@ export const CREDIT_ESTIMATOR_PRESETS: CreditEstimatorPreset[] = [
     keyframePairsPerScene: 2,
     videoClipsPerScene: 1,
     languagesCount: 1,
-    description: `Ideal for testing a new story concept on the $${TIER_CATALOG.explorer.priceUsd} Explorer trial or Hobbyist ($${TIER_CATALOG.hobbyist.priceUsd}/mo).`,
+    description: `Ideal for testing a new story concept on the $${TIER_CATALOG.explorer.priceUsd} Explorer trial or Creator Starter ($${TIER_CATALOG.hobbyist.priceUsd} PAYG).`,
   },
   {
     id: 'indie-chapter',
@@ -1788,7 +1788,7 @@ export const CREDIT_ESTIMATOR_PRESETS: CreditEstimatorPreset[] = [
     keyframePairsPerScene: 3,
     videoClipsPerScene: 1,
     languagesCount: 2,
-    description: `The sweet spot for Starter ($${TIER_CATALOG.starter.priceUsd}/mo) creators combining rich keyframes with hero motion video shots.`,
+    description: `The sweet spot for Creator Studio ($${TIER_CATALOG.starter.priceUsd}/mo) creators combining rich keyframes with hero motion video shots.`,
   },
   {
     id: 'cinema-episode',
@@ -1838,10 +1838,10 @@ export function calculateEstimatedCredits(params: {
     recommendedTier = `Operator Pro ($${TIER_CATALOG.pro.priceUsd}/mo • ${TIER_CATALOG.pro.credits.toLocaleString()} cr)`
     recommendedTierHref = '/dashboard/settings/billing?checkoutTier=pro'
   } else if (fullProductionTotal > TIER_CATALOG.hobbyist.credits) {
-    recommendedTier = `Starter — Filmmaker ($${TIER_CATALOG.starter.priceUsd}/mo • ${TIER_CATALOG.starter.credits.toLocaleString()} cr)`
+    recommendedTier = `Creator Studio ($${TIER_CATALOG.starter.priceUsd}/mo • ${TIER_CATALOG.starter.credits.toLocaleString()} cr)`
     recommendedTierHref = '/dashboard/settings/billing?checkoutTier=starter'
   } else if (fullProductionTotal > TIER_CATALOG.explorer.credits) {
-    recommendedTier = `Hobbyist — Creator & Vault ($${TIER_CATALOG.hobbyist.priceUsd}/mo • ${TIER_CATALOG.hobbyist.credits.toLocaleString()} cr)`
+    recommendedTier = `Creator Starter PAYG ($${TIER_CATALOG.hobbyist.priceUsd} PAYG • ${TIER_CATALOG.hobbyist.credits.toLocaleString()} cr)`
     recommendedTierHref = '/dashboard/settings/billing?checkoutTier=hobbyist'
   }
 
@@ -1958,7 +1958,7 @@ export const HELP_KNOWLEDGE_ARTICLES: HelpKnowledgeArticle[] = [
     tags: ['credits', 'billing', 'plans', 'byok', 'vertex ai', 'top up', 'expiry'],
     bullets: [
       `Credits expiring soonest are always spent first (FEFO)—typically your monthly subscription allotment, or an older pack nearing expiry so you never waste expiring credits. Subscriber Add-On packs remain valid for 12 months (${ADDON_CREDIT_SHELF_LIFE_DAYS} days) from purchase (Explorer trial credits expire after ${EXPLORER_CREDIT_SHELF_LIFE_DAYS} days).`,
-      `Plans: Explorer ($${TIER_CATALOG.explorer.priceUsd} one-time · ${TIER_CATALOG.explorer.credits.toLocaleString()} cr), Hobbyist ($${TIER_CATALOG.hobbyist.priceUsd}/mo · ${TIER_CATALOG.hobbyist.credits.toLocaleString()} cr), Starter ($${TIER_CATALOG.starter.priceUsd}/mo · ${TIER_CATALOG.starter.credits.toLocaleString()} cr), Operator Pro ($${TIER_CATALOG.pro.priceUsd}/mo · ${TIER_CATALOG.pro.credits.toLocaleString()} cr), and Studio ($${TIER_CATALOG.studio.priceUsd}/mo · ${TIER_CATALOG.studio.credits.toLocaleString()} cr).`,
+      `Plans: Explorer ($${TIER_CATALOG.explorer.priceUsd} one-time · ${TIER_CATALOG.explorer.credits.toLocaleString()} cr), Creator Starter ($${TIER_CATALOG.hobbyist.priceUsd} PAYG · ${TIER_CATALOG.hobbyist.credits.toLocaleString()} cr), Creator Studio ($${TIER_CATALOG.starter.priceUsd}/mo · ${TIER_CATALOG.starter.credits.toLocaleString()} cr), Operator Pro ($${TIER_CATALOG.pro.priceUsd}/mo · ${TIER_CATALOG.pro.credits.toLocaleString()} cr), and Agency Scale ($${TIER_CATALOG.studio.priceUsd}/mo · ${TIER_CATALOG.studio.credits.toLocaleString()} cr).`,
       'Operator Pro and Studio subscribers can connect their own Google Vertex AI API key in Settings → BYOK Settings (/dashboard/settings/byok).',
     ],
     proTip: 'If an upstream AI generation call ever errors out, SceneFlow automatically refunds the credits to your balance.',

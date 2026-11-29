@@ -1554,7 +1554,9 @@
     "openMenu": "Abrir menu",
     "closeMenu": "Fechar menu",
     "workflow": "O fluxo de trabalho",
-    "platformWalkthrough": "Tour da plataforma"
+    "platformWalkthrough": "Tour da plataforma",
+    "whiteLabelStudios": "Estúdios White-Label",
+    "creditPricing": "Preços de Créditos"
   },
   "floatingNav": {
     "whoItsFor": "Caminhos",

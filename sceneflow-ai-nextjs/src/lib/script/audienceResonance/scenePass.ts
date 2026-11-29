@@ -87,7 +87,16 @@ export async function analyzeSceneChunk(
         }. Score only the scenes from this beat that are listed below.`
       : ''
 
-  const prompt = `You are an expert screenplay analyst scoring individual scenes against a deduction rubric.${buildAudienceContext(targetDemographic)}
+  const isRealEstateTour = context.isRealEstateTour === true
+  const personaIntro = isRealEstateTour
+    ? `You are an expert luxury real estate video director and property marketing analyst scoring individual room/location walkthrough scenes in a REAL ESTATE TOUR (NOT a fictional screenplay).
+CRITICAL GUARDRAIL: Do NOT critique for fictional screenplay conflict, dramatic tension, antagonists, or character arcs. Instead evaluate:
+- Spatial clarity and natural walkthrough transition into this room/exterior space
+- Persuasive, accurate spotlighting of key selling features, materials, natural light, views, and visualization filters (As-Is, Virtual Redesign, Lighting, Events, Additions)
+- Warm, consultative host voiceover cadence and buyer lifestyle resonance`
+    : `You are an expert screenplay analyst scoring individual scenes against a deduction rubric.`
+
+  const prompt = `${personaIntro}${buildAudienceContext(targetDemographic)}
 
 SCRIPT CONTEXT (for continuity only — score only the scenes listed below):
 - Title: ${script.title || 'Untitled Script'}

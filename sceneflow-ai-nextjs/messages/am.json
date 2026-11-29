@@ -1285,7 +1285,9 @@
     "mobileApp": "Mobile App",
     "primaryNavigation": "Primary navigation",
     "openMenu": "Open menu",
-    "closeMenu": "Close menu"
+    "closeMenu": "Close menu",
+    "whiteLabelStudios": "ዋይት-ሌብል ስቱዲዮዎች",
+    "creditPricing": "የክሬዲት ዋጋ"
   },
   "floatingNav": {
     "productionExamples": "ምሳሌዎች",

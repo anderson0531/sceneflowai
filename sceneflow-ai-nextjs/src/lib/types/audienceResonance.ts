@@ -36,6 +36,8 @@ export type PrimaryGenre =
   // Conversational
   | 'podcast'
   | 'interview'
+  // Real Estate / Property Tour
+  | 'real-estate-tour'
 
 export type TargetDemographic =
   | 'gen-z-18-24'
@@ -1094,6 +1096,12 @@ export const BLUEPRINT_AR_CATEGORY_WEIGHTS: Record<string, number> = {
   'Concept Hook': 20,
   'Character Connection': 20,
   'Clarity & Structure': 15,
+  // Real Estate Tour Blueprint AR weights
+  'Buyer Appeal & Lifestyle Fit': 25,
+  'Walkthrough Flow & Room Coverage': 20,
+  'Selling Features & Architectural Framing': 20,
+  'Host Credibility & Consultative Tone': 20,
+  'Neighborhood Value & Buyer CTA': 15,
   // Only scored when the audience has cultural specificity (see buildCulturalAnalysisDirective)
   [CULTURAL_AUTHENTICITY_CATEGORY]: CULTURAL_AUTHENTICITY_WEIGHT,
 }

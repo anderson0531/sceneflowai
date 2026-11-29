@@ -14,15 +14,23 @@ export function Footer() {
   const tFilmmakers = useTranslations('forFilmmakers')
   const locale = useLocale()
 
+  const isEnLocale = !locale || locale === 'en'
   const footerLinks = {
     product: [
       { name: tNav.has('studioTour') ? tNav('studioTour') : 'Studio Tour', href: '#studio-tour' },
       { name: tNav('productionExamples'), href: '#production-examples' },
       { name: t('links.features'), href: '#key-features' },
-      { name: t('links.pricing'), href: '#pricing' },
+      { name: isEnLocale ? 'Credit Pricing' : t('links.pricing'), href: '#credit-pricing' },
     ],
     resources: [
-      { name: tNav.has('videoServices') ? tNav('videoServices') : 'Video Business', href: '#video-services' },
+      {
+        name: isEnLocale
+          ? 'White-Label Studios'
+          : tNav.has('videoServices')
+            ? tNav('videoServices')
+            : 'White-Label Studios',
+        href: '#white-label-studios',
+      },
       { name: tFilmmakers('badge'), href: '#for-filmmakers' },
       { name: tNav('trustSafety'), href: '#trust-safety' },
     ],

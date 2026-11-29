@@ -32,6 +32,7 @@ import { getLocaleDirection } from '@/i18n/locale'
 import type { BrandProfileSnapshot } from '@/lib/producer/producerProfileService'
 import {
   getCoverageTopicsForNarrativeMode,
+  getRealEstateOutlineTemplate,
   inferNarrativeModeFromVision,
   type IntakeCompletenessChecklist,
   type IntakeExtractedCharacter,
@@ -523,6 +524,8 @@ export function ClientIntakeExperience({
   }
 
   const activeNarrativeMode = inferNarrativeModeFromVision(visionProposal, vertical)
+  const isRealEstate =
+    vertical === 'real_estate_tour' || activeNarrativeMode === 'property_showcase'
   const coverageTopics = getCoverageTopicsForNarrativeMode(activeNarrativeMode)
 
   const accentColor = brand.primaryColor || '#7c3aed'
@@ -830,11 +833,30 @@ export function ClientIntakeExperience({
                 {formatPortalCopy(locale, 'visionStepBadge')}
               </div>
               <h1 className="text-2xl sm:text-3xl font-bold text-white">
-                {formatPortalCopy(locale, 'visionQuestionTitle')}
+                {isRealEstate
+                  ? 'Paste Your Room-by-Room & Key Selling Features Outline'
+                  : formatPortalCopy(locale, 'visionQuestionTitle')}
               </h1>
               <p className="text-sm sm:text-base text-slate-300 leading-relaxed">
-                {formatPortalCopy(locale, 'visionQuestionSubtitle')}
+                {isRealEstate
+                  ? 'Copy and paste an outline of each room, exterior area, neighborhood highlight, and key home selling features with a brief description. Our AI producer will clarify any missing rooms, optimize selling descriptions & visualization filters (As-Is, Virtual Redesign, Lighting, Events), and build your Continuity upload checklist.'
+                  : formatPortalCopy(locale, 'visionQuestionSubtitle')}
               </p>
+              {isRealEstate && !visionProposal && (
+                <div className="pt-2 flex flex-wrap items-center gap-2.5">
+                  <button
+                    type="button"
+                    onClick={() => setVisionDraft(getRealEstateOutlineTemplate(locale))}
+                    className="inline-flex items-center gap-2 rounded-xl border border-cyan-400/40 bg-cyan-500/15 hover:bg-cyan-500/25 px-3.5 py-2 text-xs font-semibold text-cyan-200 transition cursor-pointer"
+                  >
+                    <Sparkles className="w-3.5 h-3.5 shrink-0" />
+                    <span>Insert Room &amp; Feature Outline Template</span>
+                  </button>
+                  <span className="text-xs text-slate-400">
+                    Include every room for a complete walkthrough + highlight top selling features.
+                  </span>
+                </div>
+              )}
             </div>
 
             {/* Vision Clarification Thread */}
@@ -943,13 +965,17 @@ export function ClientIntakeExperience({
                 <textarea
                   dir={getLocaleDirection(locale)}
                   lang={locale}
-                  rows={visionProposal ? 3 : 5}
+                  rows={visionProposal ? 3 : isRealEstate ? 8 : 5}
                   value={visionDraft}
                   onChange={(e) => setVisionDraft(e.target.value)}
-                  placeholder={formatPortalCopy(
-                    locale,
-                    visionProposal ? 'visionRefinementPlaceholder' : 'visionInputPlaceholder'
-                  )}
+                  placeholder={
+                    isRealEstate && !visionProposal
+                      ? 'Paste your room-by-room outline & key selling features (or click "Insert Room & Feature Outline Template" above)…'
+                      : formatPortalCopy(
+                          locale,
+                          visionProposal ? 'visionRefinementPlaceholder' : 'visionInputPlaceholder'
+                        )
+                  }
                   className="w-full rounded-xl bg-slate-950 border border-slate-700 px-4 py-3 text-base text-white placeholder-slate-500 focus:outline-none focus:border-purple-500"
                 />
                 {isRecording && recordingTarget === 'vision' && (

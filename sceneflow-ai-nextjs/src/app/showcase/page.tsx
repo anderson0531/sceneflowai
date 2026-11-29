@@ -4,9 +4,9 @@ import { KeepsakeCinemaStorefront } from '@/components/showcase/KeepsakeCinemaSt
 import { resolveClientPortalLocale } from '@/lib/intake/clientPortalCopy'
 
 export const metadata: Metadata = {
-  title: 'Keepsake Cinema — Same-Day 4K Milestone & Life Films',
+  title: 'Keepsake Cinema — Sample White-Label Client Storefront ($149 Express Demo) | SceneFlow Studio',
   description:
-    'Turn treasured photos and spoken memories into a director-crafted, longform 4K Cinema Feature Film with a 1–3 min theatrical trailer—accelerated by SceneFlow Studio for same-day delivery in 70+ languages.',
+    'Interactive Sample White-Label Client Storefront powered by SceneFlow Studio. Demonstrates how Video Service Providers retail $29 Blueprints and $149 Same-Day 4K Cinema Films under their own brand.',
 }
 
 type ShowcasePageProps = {

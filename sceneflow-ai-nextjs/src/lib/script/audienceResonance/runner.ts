@@ -4,6 +4,7 @@ import {
   resolveNarrationPolicy,
   type NarrationPolicy,
 } from '@/lib/script/narrationPolicy'
+import { isRealEstateGenreOrText } from '@/lib/content/contentIntent'
 import { chunkProgress, planAnalysisChunks } from './chunkPlan'
 import { analyzeSceneChunk } from './scenePass'
 import { synthesizeReview } from './synthesisPass'
@@ -75,17 +76,51 @@ export function deriveContentSeed(script: AnalysisScript): number {
   return Math.abs(seed)
 }
 
+export function detectRealEstateScript(input: RunAudienceResonanceInput): boolean {
+  if (input.contentIntent === 'real_estate') return true
+  if (isRealEstateGenreOrText(input.format)) return true
+  if (isRealEstateGenreOrText(input.script?.title)) return true
+  if (isRealEstateGenreOrText(input.script?.logline)) return true
+  const scenes = input.script?.scenes || []
+  if (
+    scenes.some(
+      (s: any) =>
+        isRealEstateGenreOrText(s?.heading) ||
+        isRealEstateGenreOrText(s?.action) ||
+        /\[ROOM:/i.test(String(s?.heading || ''))
+    )
+  ) {
+    return true
+  }
+  const chars = [
+    ...(input.treatment?.character_descriptions || []),
+    ...(input.script?.characters || []),
+  ]
+  if (
+    chars.some((c: any) =>
+      /listing\s*(advisor|agent)|real\s*estate\s*agent|property\s*host/i.test(
+        `${c?.name || ''} ${c?.role || ''}`
+      )
+    )
+  ) {
+    return true
+  }
+  return false
+}
+
 export function buildAnalysisContext(input: RunAudienceResonanceInput): AnalysisContext {
   const scenesForAnalysis = cleanScenesForAnalysis(input.script.scenes)
+  const isRealEstateTour = detectRealEstateScript(input)
+  const effectiveContentIntent = isRealEstateTour ? 'real_estate' : input.contentIntent
   const narrationPolicy: NarrationPolicy = resolveNarrationPolicy({
-    format: input.format || 'short-film',
+    format: isRealEstateTour ? 'real_estate_tour' : input.format || 'short-film',
     treatment:
       input.treatment ?? {
         character_descriptions: (input.script.characters || []).map(
           (c: { name?: string; role?: string }) => ({ name: c.name, role: c.role })
         ),
       },
-    contentIntent: input.contentIntent,
+    contentIntent: effectiveContentIntent,
   })
 
   return {
@@ -96,6 +131,8 @@ export function buildAnalysisContext(input: RunAudienceResonanceInput): Analysis
     targetDemographic: input.targetDemographic,
     contentSeed: deriveContentSeed(input.script),
     previousScores: input.previousScores,
+    contentIntent: effectiveContentIntent,
+    isRealEstateTour,
     languageBlock: input.languageBlock,
   }
 }

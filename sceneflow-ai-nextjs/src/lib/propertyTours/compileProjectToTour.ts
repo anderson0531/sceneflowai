@@ -20,6 +20,7 @@ import {
   type PropertyRoomType,
   type PropertySpecs,
   type PropertyStyleId,
+  type PropertyTourDeliveryMode,
   type PropertyTourDTO,
   type PropertyVariantAsset,
 } from './types'
@@ -40,6 +41,8 @@ export interface CompileProjectToTourInput {
   specsOverrides?: Partial<PropertySpecs>
   propertyAddress?: string | null
   customSlug?: string | null
+  /** 'stills_audio' omits motion video clips for faster, lower-cost delivery; 'full_motion_video' includes them */
+  deliveryMode?: PropertyTourDeliveryMode
 }
 
 export interface CompileProjectToTourResult {
@@ -51,6 +54,7 @@ export interface CompileProjectToTourResult {
     totalNarrationTracks: number
     estimatedMinutes: number
     languagesDetected: PropertyLanguageCode[]
+    deliveryMode: PropertyTourDeliveryMode
   }
 }
 
@@ -366,6 +370,14 @@ export function compileSceneFlowProjectToPropertyTour(
   const now = new Date().toISOString()
   const metadata = input.metadata || {}
   const visionPhase = metadata.visionPhase || {}
+  const explicitDeliveryMode: PropertyTourDeliveryMode | undefined =
+    input.deliveryMode === 'stills_audio' || input.deliveryMode === 'full_motion_video'
+      ? input.deliveryMode
+      : metadata?.clientOrder?.tourDeliveryMode === 'stills_audio' ||
+          metadata?.clientOrder?.tourDeliveryMode === 'full_motion_video'
+        ? metadata.clientOrder.tourDeliveryMode
+        : undefined
+  const isStillsOnlyRequested = explicitDeliveryMode === 'stills_audio'
   const rawScenes: any[] =
     (Array.isArray(input.script?.script?.scenes) && input.script.script.scenes) ||
     (Array.isArray(input.script?.scenes) && input.script.scenes) ||
@@ -466,7 +478,7 @@ export function compileSceneFlowProjectToPropertyTour(
     }
 
     const primaryImg = media.imageUrls[0] || null
-    const primaryVid = media.videoUrls[0] || null
+    const primaryVid = isStillsOnlyRequested ? null : media.videoUrls[0] || null
 
     if (tags.style === 'as_is' && primaryImg && !persp.originalImageUrl) {
       persp.originalImageUrl = primaryImg
@@ -474,7 +486,7 @@ export function compileSceneFlowProjectToPropertyTour(
       persp.originalImageUrl = primaryImg
     }
 
-    if (primaryVid && !persp.transitionToNextVideoUrl && media.videoUrls.length > 1) {
+    if (!isStillsOnlyRequested && primaryVid && !persp.transitionToNextVideoUrl && media.videoUrls.length > 1) {
       persp.transitionToNextVideoUrl = media.videoUrls[1]
     }
 
@@ -510,7 +522,7 @@ export function compileSceneFlowProjectToPropertyTour(
         altPersp.originalImageUrl = extraImg
       }
       if (altPersp.variants.length === 0) {
-        const extraVid = media.videoUrls[extraIdx + 1] || null
+        const extraVid = isStillsOnlyRequested ? null : media.videoUrls[extraIdx + 1] || null
         altPersp.variants.push({
           id: `var-proj-${idx}-${altDir}-extra-${extraIdx}`,
           style: tags.style,
@@ -545,7 +557,9 @@ export function compileSceneFlowProjectToPropertyTour(
           ...(room.agentSyncByLanguage || {}),
           [lang]: {
             ...localized.agentSyncByLanguage[lang]!,
-            videoUrl: primaryVid || localized.agentSyncByLanguage[lang]!.videoUrl || null,
+            videoUrl: isStillsOnlyRequested
+              ? null
+              : primaryVid || localized.agentSyncByLanguage[lang]!.videoUrl || null,
           },
         }
       }
@@ -581,6 +595,9 @@ export function compileSceneFlowProjectToPropertyTour(
     metadata?.filmTreatmentVariant?.character_descriptions?.[0]?.name ||
     null
 
+  const resolvedDeliveryMode: PropertyTourDeliveryMode =
+    explicitDeliveryMode ?? (totalVideoClips > 0 ? 'full_motion_video' : 'stills_audio')
+
   const tour: PropertyTourDTO = {
     id: `proj-tour-${input.projectId}`,
     userId: input.userId || 'sceneflow-producer',
@@ -590,9 +607,11 @@ export function compileSceneFlowProjectToPropertyTour(
     propertyAddress: input.propertyAddress ?? null,
     propertySpecs: {
       ...(input.specsOverrides || {}),
+      deliveryMode: resolvedDeliveryMode,
     },
     status: 'published',
-    hostingTier: 'standard',
+    hostingTier: resolvedDeliveryMode === 'full_motion_video' ? 'cinema' : 'standard',
+    deliveryMode: resolvedDeliveryMode,
     monthlyHostingCredits: EXTRA_ACTIVE_LISTING_MONTHLY_CREDITS,
     publishedAt: now,
     hostingRenewedAt: now,
@@ -630,6 +649,7 @@ export function compileSceneFlowProjectToPropertyTour(
       totalNarrationTracks,
       estimatedMinutes: Math.max(1, Math.round(totalSeconds / 60)),
       languagesDetected: Array.from(allLanguages),
+      deliveryMode: resolvedDeliveryMode,
     },
   }
 }

@@ -31,6 +31,7 @@ import { resolveExistingContentStoryLocale } from '@/i18n/server/storyLocale'
 import { buildProperNounGlossary, localeDirective } from '@/lib/prompts/localeDirective'
 import {
   type ContentIntent,
+  detectRealEstateTreatment,
   getIntentScoringRubric,
   resolveContentIntent,
 } from '@/lib/content/contentIntent'
@@ -91,7 +92,12 @@ function buildPrompt(
   contentIntent?: ContentIntent,
   languageBlock: string = ''
 ): string {
-  const intent = contentIntent ?? resolveContentIntent(genre || treatment.genre)
+  const intent: ContentIntent =
+    contentIntent && !(contentIntent === 'fiction' && detectRealEstateTreatment(treatment, genre))
+      ? contentIntent
+      : detectRealEstateTreatment(treatment, genre)
+        ? 'real_estate'
+        : resolveContentIntent(genre || treatment.genre)
   const rubric = getIntentScoringRubric(intent)
   const { lead, opposition } = rubric.primaryFieldLabels
   const preset = audienceDefinition.presetId
@@ -219,8 +225,12 @@ export async function POST(request: NextRequest) {
 
     const body = (await request.json()) as AudienceResonanceRequestBody
     const { treatment, audienceDefinition: rawDef, genre, tone, contentIntent: bodyIntent } = body
-    const contentIntent =
-      bodyIntent ?? resolveContentIntent(genre || treatment.genre)
+    const contentIntent: ContentIntent =
+      bodyIntent && !(bodyIntent === 'fiction' && detectRealEstateTreatment(treatment, genre))
+        ? bodyIntent
+        : detectRealEstateTreatment(treatment, genre)
+          ? 'real_estate'
+          : resolveContentIntent(genre || treatment.genre)
 
     if (!treatment) {
       return NextResponse.json(

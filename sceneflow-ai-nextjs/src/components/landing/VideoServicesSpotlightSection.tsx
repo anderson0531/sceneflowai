@@ -172,6 +172,11 @@ export function VideoServicesSpotlightSection() {
       id={VIDEO_SERVICES_SECTION_ID}
       className="relative scroll-mt-20 overflow-hidden border-y border-emerald-500/20 bg-gradient-to-b from-slate-950 via-emerald-950/20 to-slate-950 py-14 sm:py-28"
     >
+      <span
+        id="white-label-studios"
+        className="pointer-events-none absolute -top-20 left-0 h-0 w-0 scroll-mt-20"
+        aria-hidden
+      />
       <span id="white-label-studio" className="sr-only scroll-mt-20" aria-hidden />
       <div
         className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,rgba(16,185,129,0.12),transparent_55%),radial-gradient(ellipse_at_bottom_left,rgba(245,158,11,0.08),transparent_55%)]"
@@ -215,6 +220,122 @@ export function VideoServicesSpotlightSection() {
           </div>
         </motion.div>
 
+        {/* Concrete $29 / $149 / $599 VSP Client Margin Comparison Block */}
+        <div
+          data-testid="vsp-margin-comparison"
+          className="mb-6 rounded-2xl border border-emerald-400/35 bg-gradient-to-br from-slate-900/95 via-emerald-950/25 to-slate-950 p-4 sm:p-6 shadow-xl"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
+            <div>
+              <p className="!mb-0 text-[11px] font-bold uppercase tracking-[0.16em] text-emerald-300">
+                White-Label Studio Unit Economics · $29 / $149 / $599 Client Offer Ladder
+              </p>
+              <h3 className="mt-1 text-base sm:text-xl font-bold text-white">
+                Keep 80%–88% Net Margin Across Self-Serve Blueprints, Express 4K &amp; Full-Motion Films
+              </h3>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="rounded-md border border-emerald-400/30 bg-emerald-500/15 px-2.5 py-1 text-[11px] font-semibold text-emerald-200">
+                0% SceneFlow Revenue Share
+              </span>
+              <a
+                href="#credit-pricing"
+                className="inline-flex items-center gap-1 rounded-md border border-indigo-400/35 bg-indigo-500/15 px-2.5 py-1 text-[11px] font-semibold text-indigo-200 transition-colors hover:bg-indigo-500/25 hover:text-white"
+              >
+                <span>Credit Tiers ($149 Pro · $599 Scale) →</span>
+              </a>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 gap-3.5 lg:grid-cols-3">
+            {[
+              {
+                price: '$29',
+                offer: 'Paid Blueprint Pass',
+                badge: 'Self-Funding Lead Magnet',
+                compute: '~$3.90 compute',
+                pm: '0 min PM ($0)',
+                profit: '+$25 net profit',
+                margin: '~86% margin',
+                detail:
+                  'Automated client intake, structured Blueprint & Audience Resonance™ score. Qualifies buyers and credits toward film upgrades.',
+                highlight: false,
+              },
+              {
+                price: '$149',
+                offer: 'Express 4K Cinema / Stills+Audio Tour',
+                badge: 'Sample White-Label Client Storefront Tier',
+                compute: '~$6 compute',
+                pm: '~15 min PM (~$12)',
+                profit: '+$131 net profit',
+                margin: '~88% margin',
+                detail:
+                  'Same-day automated 4K frames, Ken Burns motion, cloned or photo-matched AI voiceover & stereo score — ideal for memoirs & fast real estate tours.',
+                highlight: true,
+                showcaseCta: true,
+              },
+              {
+                price: '$599',
+                offer: 'Full-Motion 4K Film / Interactive Tour',
+                badge: 'PM-Directed Flagship Tier',
+                compute: '~$34 compute',
+                pm: '~90 min PM (~$88)',
+                profit: '+$477 net profit',
+                margin: '~80% margin',
+                detail:
+                  'PM-directed Veo 3.1 full-motion scenes, live-action hybrid cuts, 4-wall virtual staging & hosted Interactive Property Tour with 70+ language dubs.',
+                highlight: false,
+              },
+            ].map((tier) => (
+              <div
+                key={tier.price}
+                className={cn(
+                  'flex flex-col justify-between rounded-xl border p-4 sm:p-5',
+                  tier.highlight
+                    ? 'border-amber-400/50 bg-gradient-to-b from-amber-950/25 via-slate-950/90 to-slate-950 shadow-lg shadow-amber-500/10'
+                    : 'border-white/10 bg-slate-950/80'
+                )}
+              >
+                <div>
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-2xl sm:text-3xl font-extrabold text-white tabular-nums">
+                      {localizeMoneyText(tier.price)}
+                    </span>
+                    <span className="rounded-full border border-emerald-400/40 bg-emerald-500/20 px-2.5 py-0.5 text-[11px] font-bold text-emerald-200">
+                      {tier.margin}
+                    </span>
+                  </div>
+                  <p className="!mb-0 mt-1 text-[10px] font-bold uppercase tracking-wider text-amber-300">
+                    {tier.badge}
+                  </p>
+                  <h4 className="mt-1.5 text-sm sm:text-base font-bold text-white">{tier.offer}</h4>
+                  <p className="!mb-0 mt-2 text-xs leading-relaxed text-slate-300">{tier.detail}</p>
+                </div>
+
+                <div className="mt-4 pt-3 border-t border-white/10 space-y-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-400">
+                    <span>
+                      {localizeMoneyText(tier.compute)} · {localizeMoneyText(tier.pm)}
+                    </span>
+                    <span className="font-bold text-emerald-300 tabular-nums">
+                      {localizeMoneyText(tier.profit)}
+                    </span>
+                  </div>
+                  {tier.showcaseCta && (
+                    <Link
+                      href={locale && locale !== 'en' ? `/showcase?lang=${encodeURIComponent(locale)}` : '/showcase'}
+                      className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg border border-amber-400/45 bg-amber-500/15 px-3 py-2 text-xs font-bold text-amber-200 transition-colors hover:border-amber-300 hover:bg-amber-500/25 hover:text-white"
+                    >
+                      <Sparkles className="h-3.5 w-3.5 shrink-0 text-amber-300" aria-hidden />
+                      <span>Preview $149 Sample White-Label Client Storefront →</span>
+                    </Link>
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+
         {/* Full-Width 4-Service Selector Bar — spacious on both 360px Galaxy S23 & 1440px Desktop with tooltips */}
         <div className="mb-6 rounded-2xl border border-white/10 bg-slate-900/75 p-4 backdrop-blur-sm sm:p-5">
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -232,11 +353,11 @@ export function VideoServicesSpotlightSection() {
               </a>
               <Link
                 href={locale && locale !== 'en' ? `/showcase?lang=${encodeURIComponent(locale)}` : '/showcase'}
-                title="Preview an illustrative sample white-label client storefront (VSPs set their own client pricing)"
+                title="Preview an illustrative $149 Sample White-Label Client Storefront (VSPs set their own client pricing)"
                 className="inline-flex items-center gap-1.5 rounded-lg border border-amber-400/45 bg-amber-500/15 px-2.5 py-1 text-[11px] font-bold text-amber-200 transition-colors hover:border-amber-300 hover:bg-amber-500/25 hover:text-white"
               >
                 <Sparkles className="h-3 w-3 shrink-0 text-amber-300" aria-hidden />
-                <span>Preview Sample White-Label Client Storefront →</span>
+                <span>Preview $149 Sample White-Label Client Storefront →</span>
               </Link>
             </div>
           </div>

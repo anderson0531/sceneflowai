@@ -1612,6 +1612,8 @@ export async function completeClientIntakeToBlueprint(input: {
     : null
   const synthesisNarrativeMode = inferNarrativeModeFromVision(confirmedVision, payload.vertical)
   const isFictionalSynthesis = synthesisNarrativeMode === 'fictional_narrative'
+  const isRealEstateSynthesis =
+    synthesisNarrativeMode === 'property_showcase' || payload.vertical === 'real_estate_tour'
   const resolveNeedsPhoto = (explicit?: boolean) =>
     isFictionalSynthesis ? explicit === true : explicit !== false
 
@@ -1724,7 +1726,7 @@ export async function completeClientIntakeToBlueprint(input: {
   const variantId = `intake-${crypto.randomUUID().slice(0, 8)}`
   const filmTreatmentVariant = {
     id: variantId,
-    label: 'Client Intake Blueprint',
+    label: isRealEstateSynthesis ? 'Real Estate Walkthrough Blueprint' : 'Client Intake Blueprint',
     title: extracted.title,
     logline: extracted.logline,
     synopsis: extracted.synopsis,
@@ -1732,6 +1734,12 @@ export async function completeClientIntakeToBlueprint(input: {
     tone_description: extracted.tone_description,
     visual_style: extracted.visual_style,
     target_audience: extracted.target_audience,
+    ...(isRealEstateSynthesis
+      ? {
+          contentIntent: 'real_estate' as const,
+          isRealEstateTour: true,
+        }
+      : {}),
     ...(confirmedVision?.clarifiedVision
       ? {
           visionStatement: confirmedVision.clarifiedVision,
@@ -1755,6 +1763,10 @@ export async function completeClientIntakeToBlueprint(input: {
     scene_descriptions: extracted.locations.map((l) => ({
       name: l.name,
       description: l.description,
+      ...(l.roomCategory ? { roomCategory: l.roomCategory } : {}),
+      ...(typeof l.requiresCardinalAngles === 'boolean'
+        ? { requiresCardinalAngles: l.requiresCardinalAngles }
+        : {}),
       needsClientPhoto: resolveNeedsPhoto(l.needsClientPhoto),
     })),
     prop_descriptions: extracted.props.map((p) => ({
@@ -1782,6 +1794,10 @@ export async function completeClientIntakeToBlueprint(input: {
       slotType: 'location' as const,
       name: l.name,
       description: l.description,
+      ...(l.roomCategory ? { roomCategory: l.roomCategory } : {}),
+      ...(typeof l.requiresCardinalAngles === 'boolean'
+        ? { requiresCardinalAngles: l.requiresCardinalAngles }
+        : {}),
       needsClientPhoto: resolveNeedsPhoto(l.needsClientPhoto),
       approved: false,
     })),
@@ -1886,6 +1902,7 @@ export async function completeClientIntakeToBlueprint(input: {
   const nextMeta: Record<string, unknown> = {
     ...prevMeta,
     storyLocale: activeLocale === 'zh-CN' ? 'zh' : activeLocale,
+    ...(isRealEstateSynthesis ? { contentIntent: 'real_estate' } : {}),
     blueprintPrimeInput: transcriptPrimeText,
     selectedVariantId: variantId,
     filmTreatmentVariant: finalTreatmentVariant,
@@ -1909,6 +1926,10 @@ export async function completeClientIntakeToBlueprint(input: {
           id: `loc-${i + 1}`,
           name: l.name,
           description: l.description,
+          ...(l.roomCategory ? { roomCategory: l.roomCategory } : {}),
+          ...(typeof l.requiresCardinalAngles === 'boolean'
+            ? { requiresCardinalAngles: l.requiresCardinalAngles }
+            : {}),
         })),
         objectReferences: extracted.props.map((p, i) => ({
           id: `prop-${i + 1}`,
@@ -1921,6 +1942,8 @@ export async function completeClientIntakeToBlueprint(input: {
       ...prevOrder,
       isClientProject: true,
       vertical: payload.vertical,
+      narrativeMode: synthesisNarrativeMode,
+      ...(isRealEstateSynthesis ? { isRealEstateTour: true } : {}),
       locale: activeLocale,
       stage: blueprintShareToken ? 'blueprint_client_iteration' : 'blueprint_review_ready',
       actionState: blueprintShareToken ? 'waiting_on_client' : 'action_required',

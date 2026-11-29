@@ -6,7 +6,7 @@ import {
 } from '@/lib/script/narrationPolicy'
 import type { SceneChunk } from './chunkPlan'
 import type { AnalysisContext, Deduction, ReviewRecommendation, SceneAnalysis, ScoreCategory } from './types'
-import { DEFAULT_CATEGORIES } from './scoring'
+import { DEFAULT_CATEGORIES, REAL_ESTATE_DEFAULT_CATEGORIES } from './scoring'
 
 const SYNTHESIS_OUTPUT_CAP = 32768
 const PRIORITY_RANK: Record<string, number> = { high: 0, medium: 1, low: 2 }
@@ -102,7 +102,66 @@ export async function synthesizeReview(
     ? `\nTARGET AUDIENCE PROFILE:\n${targetDemographic.trim()}\n\nEvaluate resonance specifically for this audience.`
     : ''
 
-  const prompt = `You are an expert screenplay analyst producing a script-level verdict. Per-scene analysis has already been completed and is provided below — synthesize it, do not repeat it.${audienceContext}
+  const isRealEstateTour = context.isRealEstateTour === true
+  const prompt = isRealEstateTour
+    ? `You are an expert luxury real estate video director and buyer-conversion strategist producing a tour-level Audience Resonance verdict for a REAL ESTATE PROPERTY WALKTHROUGH TOUR (NOT a fictional screenplay). Per-scene analysis has already been completed and is provided below — synthesize it, do not repeat it.${audienceContext}
+
+CRITICAL GUARDRAIL (REAL ESTATE TOUR):
+- Do NOT evaluate fictional dialogue subtext, antagonists, screenplay conflict, or three-act drama.
+- Guided host/agent narration over architectural visuals is REQUIRED and expected in real estate tours.
+- Evaluate buyer desirability, spatial room-by-room completeness, key selling features & staging/filter clarity, consultative host tone, pacing, and private showing CTA.
+
+Tour Details:
+- Title: ${script.title || 'Untitled Property Tour'}
+- Logline: ${script.logline || 'No logline provided'}
+- Rooms / Scenes: ${context.scenesForAnalysis.length}
+- Hosts / Participants: ${script.characters?.length || 0}
+
+FORMAT / NARRATION CONTEXT:
+${formatContext}
+Narration policy mode: ${narrationPolicy.mode}.
+
+BATCHED ROOM / SCENE ANALYSIS:
+${buildBatchDigest(sceneAnalysis, chunks)}
+
+## REAL ESTATE EVALUATION DIMENSIONS (score each 1-100)
+
+1. Buyer Desirability & Lifestyle Appeal (weight 25) — Does the tour make qualified buyers envision living in or acquiring the home?
+2. Walkthrough Flow & Room Coverage (weight 20) — Is the room-by-room spatial flow seamless from curb appeal through key interiors, outdoor living, and neighborhood?
+3. Selling Features & Visual Framing (weight 20) — Are signature features, finishes, views, and visualization filters (As-Is, Virtual Redesign, Lighting, Events, Additions) highlighted clearly and accurately?
+4. Host Delivery & Consultative Voice (weight 15) — Does the agent/host voiceover sound credible, warm, and well-paced?
+5. Pacing & Tour Rhythm (weight 10) — Are room dwell times balanced without rushing hero spaces or lingering on minor ones?
+6. Neighborhood Value & Buyer CTA (weight 10) — Are neighborhood amenities framed compellingly with a clear showing/contact CTA?
+
+## SCORE CALIBRATION
+
+- 90-100: Exceptional, publication-ready luxury property tour.
+- 80-89: Very strong listing tour with minor polish opportunities.
+- 75-79: Solid walkthrough with identifiable room-coverage or feature-framing gaps.
+- 65-74: Developing draft missing key rooms, selling highlights, or showing CTA.
+- Below 65: Needs structural rework before 4K Pre-Vis.
+
+Return ONLY valid JSON:
+{
+  "categories": [
+    {"name": "Buyer Desirability & Lifestyle Appeal", "score": <1-100>, "weight": 25},
+    {"name": "Walkthrough Flow & Room Coverage", "score": <1-100>, "weight": 20},
+    {"name": "Selling Features & Visual Framing", "score": <1-100>, "weight": 20},
+    {"name": "Host Delivery & Consultative Voice", "score": <1-100>, "weight": 15},
+    {"name": "Pacing & Tour Rhythm", "score": <1-100>, "weight": 10},
+    {"name": "Neighborhood Value & Buyer CTA", "score": <1-100>, "weight": 10}
+  ],
+  "deductions": [{"reason": "<issue>", "points": <number>, "category": "<category>"}],
+  "overallScore": <estimate, max 100>,
+  "analysis": "<2-3 paragraphs referencing specific rooms/scenes>",
+  "strengths": ["<specific strength with room/scene reference>"],
+  "improvements": ["<specific issue with room/scene reference>"],
+  "recommendations": [{"text": "<cross-tour fix>", "priority": "critical|high|medium|optional", "category": "<category>"}],
+  "targetDemographic": "<primary buyer persona>",
+  "emotionalImpact": "<expected buyer reaction & showing intent>"
+}
+${languageBlock ?? ''}`
+    : `You are an expert screenplay analyst producing a script-level verdict. Per-scene analysis has already been completed and is provided below — synthesize it, do not repeat it.${audienceContext}
 
 Script Details:
 - Title: ${script.title || 'Untitled Script'}
@@ -209,7 +268,9 @@ ${languageBlock ?? ''}`
   return {
     categories: Array.isArray(payload?.categories) && payload.categories.length
       ? payload.categories
-      : DEFAULT_CATEGORIES,
+      : isRealEstateTour
+        ? REAL_ESTATE_DEFAULT_CATEGORIES
+        : DEFAULT_CATEGORIES,
     deductions: Array.isArray(payload?.deductions) ? payload.deductions : [],
     analysis: payload?.analysis || 'Analysis not available.',
     strengths: Array.isArray(payload?.strengths) ? payload.strengths : [],

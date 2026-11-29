@@ -1285,7 +1285,9 @@
     "mobileApp": "Mobile App",
     "primaryNavigation": "Primary navigation",
     "openMenu": "Open menu",
-    "closeMenu": "Close menu"
+    "closeMenu": "Close menu",
+    "whiteLabelStudios": "白標影片工作室",
+    "creditPricing": "點數定價"
   },
   "floatingNav": {
     "productionExamples": "範例",

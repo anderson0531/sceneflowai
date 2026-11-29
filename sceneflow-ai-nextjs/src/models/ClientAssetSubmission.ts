@@ -87,6 +87,22 @@ export interface ClientAssetSubmissionMetadata {
   googleVoiceCloningKey?: string | null
   voiceCloneStatus?: ClientVoiceCloneStatus | null
   voiceCloneNote?: string | null
+  /** Real Estate 4-wall compass orientation tag for room photos */
+  compassDirection?: 'N' | 'E' | 'S' | 'W' | null
+  /** Real Estate continuity bucket */
+  propertyCategory?:
+    | 'agent_homeowner'
+    | 'room'
+    | 'exterior'
+    | 'neighborhood'
+    | 'home_feature'
+    | null
+  /** Whether a character voice came from real voice cloning or AI matching from portrait photo */
+  voiceSource?: 'voice_clone' | 'photo_matched_ai' | null
+  /** Portrait photo URL used when generating a photo-matched AI voice */
+  matchedPhotoUrl?: string | null
+  /** Matched Gemini TTS base voice id for photo-matched AI voice */
+  geminiVoiceId?: string | null
   /** Portrait vs landscape hint for uploaded live videos */
   aspectOrientation?: 'landscape' | 'portrait' | 'square' | null
 }

@@ -111,6 +111,22 @@ export function PricingTierGrid({
         </div>
       </motion.div>
 
+      {/* Two-Track Column Header Strip (Desktop) */}
+      <div className="hidden xl:grid xl:grid-cols-4 gap-6 -mb-8">
+        <div className="col-span-2 flex items-center justify-between rounded-xl border border-indigo-500/30 bg-indigo-950/25 px-4 py-2">
+          <span className="text-[11px] font-bold uppercase tracking-[0.16em] text-indigo-300">
+            Track 1 · Creators &amp; Indie Filmmakers
+          </span>
+          <span className="text-[11px] text-slate-400">$29 PAYG · $49/mo Studio</span>
+        </div>
+        <div className="col-span-2 flex items-center justify-between rounded-xl border border-emerald-500/35 bg-emerald-950/25 px-4 py-2">
+          <span className="text-[11px] font-bold uppercase tracking-[0.16em] text-emerald-300">
+            Track 2 · White-Label Video Studios (VSPs)
+          </span>
+          <span className="text-[11px] text-slate-400">0% Agency Rev Share · $149–$599/mo</span>
+        </div>
+      </div>
+
       <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-6">
         {basePlans.map((plan, index) => {
           const localizedPlan = rawSubscriptions.find((item) => item?.id === plan.id)
@@ -120,6 +136,8 @@ export function PricingTierGrid({
             Array.isArray(localizedPlan?.features) && localizedPlan.features.length > 0
               ? localizedPlan.features
               : plan.features
+          const isVspTrack = plan.track === 'vsp'
+          const isPayg = Boolean(plan.isOneTime)
 
           return (
             <motion.div
@@ -131,7 +149,9 @@ export function PricingTierGrid({
                 'relative rounded-2xl border p-6 flex flex-col',
                 plan.popular
                   ? 'border-emerald-500/50 bg-gradient-to-br from-emerald-950/30 via-gray-900 to-gray-900 shadow-2xl shadow-emerald-500/10'
-                  : 'border-gray-800 bg-gray-900/60'
+                  : isVspTrack
+                    ? 'border-emerald-500/25 bg-gray-900/70'
+                    : 'border-indigo-500/25 bg-gray-900/60'
               )}
             >
               {plan.popular && (
@@ -143,6 +163,23 @@ export function PricingTierGrid({
               )}
 
               <div className="mb-4 sm:mb-5">
+                <div className="mb-2 flex items-center justify-between gap-2">
+                  <span
+                    className={cn(
+                      'inline-flex items-center rounded-md border px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider',
+                      isVspTrack
+                        ? 'border-emerald-400/35 bg-emerald-500/15 text-emerald-300'
+                        : 'border-indigo-400/35 bg-indigo-500/15 text-indigo-300'
+                    )}
+                  >
+                    {isVspTrack ? 'Track 2 · White-Label VSP' : 'Track 1 · Creators'}
+                  </span>
+                  {isPayg && (
+                    <span className="inline-flex items-center rounded-md border border-amber-400/35 bg-amber-500/15 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-amber-200">
+                      PAYG
+                    </span>
+                  )}
+                </div>
                 <h3 className="text-lg font-bold text-white mb-1.5">{planName}</h3>
                 <p className="text-xs text-gray-400 leading-relaxed md:min-h-[3.25rem]">
                   {planDescription}
@@ -154,24 +191,33 @@ export function PricingTierGrid({
                   <span className="text-3xl sm:text-4xl font-bold text-white tabular-nums">
                     {formatLandingCurrency(plan.price, locale)}
                   </span>
-                  <span className="text-sm text-gray-400">{t('perMonth')}</span>
+                  <span className="text-sm text-gray-400">
+                    {isPayg ? 'one-time · PAYG' : t('perMonth')}
+                  </span>
                 </div>
-                {typeof plan.annualPrice === 'number' && plan.annualPrice > 0 && (
-                  <p className="mt-1 text-[11px] font-medium text-emerald-300/90 tabular-nums">
-                    {formatLandingCurrency(plan.annualPrice, locale)}/yr · 2 months free
+                {isPayg ? (
+                  <p className="mt-1 text-[11px] font-medium text-amber-300/90">
+                    No monthly bill · 12-month credit shelf life
                   </p>
+                ) : (
+                  typeof plan.annualPrice === 'number' &&
+                  plan.annualPrice > 0 && (
+                    <p className="mt-1 text-[11px] font-medium text-emerald-300/90 tabular-nums">
+                      {formatLandingCurrency(plan.annualPrice, locale)}/yr · 2 months free
+                    </p>
+                  )
                 )}
               </div>
 
               <div className="grid grid-cols-2 gap-2.5 mb-4 sm:mb-5">
                 <div
-                  title={`${t('creditsPerMonth')}: ${plan.includedCredits.toLocaleString()}`}
+                  title={`${isPayg ? 'PAYG Credits' : t('creditsPerMonth')}: ${plan.includedCredits.toLocaleString()}`}
                   className="p-2.5 rounded-lg bg-gray-800/50 border border-gray-700/50"
                 >
                   <div className="flex items-center gap-1.5 mb-1">
                     <Zap className="w-3.5 h-3.5 text-amber-400 shrink-0" />
                     <span className="text-[11px] leading-tight text-gray-400 whitespace-normal break-words">
-                      {t('creditsPerMonth')}
+                      {isPayg ? 'Credits (PAYG)' : t('creditsPerMonth')}
                     </span>
                   </div>
                   <div className="text-base font-bold text-white">

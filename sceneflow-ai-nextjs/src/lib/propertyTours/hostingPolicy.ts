@@ -14,6 +14,7 @@ import {
   PROPERTY_LIFESTYLE_PRESETS,
   PROPERTY_LIGHTING_PRESETS,
   PROPERTY_STYLE_PRESETS,
+  PROPERTY_TOUR_DELIVERY_MODES,
   type CompassDirection,
   type PropertyAdditionId,
   type PropertyEventId,
@@ -23,6 +24,7 @@ import {
   type PropertyRoom,
   type PropertyRoomLocalizedTrack,
   type PropertyStyleId,
+  type PropertyTourDeliveryMode,
   type PropertyTourDTO,
 } from './types'
 import { getDemoMediaUrl, getOptionalDemoMediaUrl } from './demoMediaUrls'
@@ -34,6 +36,28 @@ import {
 } from './tourNarration'
 
 export const EXTRA_ACTIVE_LISTING_MONTHLY_CREDITS = 150 // $1.50/mo face value per extra active listing
+
+export function estimatePropertyTourCredits(
+  roomCount: number,
+  deliveryMode: PropertyTourDeliveryMode
+): {
+  deliveryMode: PropertyTourDeliveryMode
+  estimatedCredits: number
+  estimatedComputeUsd: number
+  turnaroundLabel: string
+} {
+  const safeRooms = Math.max(1, Math.round(roomCount))
+  const spec =
+    PROPERTY_TOUR_DELIVERY_MODES.find((m) => m.id === deliveryMode) ??
+    PROPERTY_TOUR_DELIVERY_MODES[0]
+  const estimatedCredits = safeRooms * spec.creditsPerRoomEstimate
+  return {
+    deliveryMode: spec.id,
+    estimatedCredits,
+    estimatedComputeUsd: Number((estimatedCredits * 0.01).toFixed(2)),
+    turnaroundLabel: spec.turnaroundLabel,
+  }
+}
 
 export const INCLUDED_ACTIVE_LISTINGS_BY_TIER: Record<string, number> = {
   free: 1,
@@ -1354,10 +1378,51 @@ export function buildSampleDemoRooms(): PropertyRoom[] {
 
 /**
  * Full zero-DB, zero-login PropertyTourDTO used by `/property-tours` and `/tour/demo`.
+ * Supports both `'stills_audio'` (lower cost & faster delivery — 4K stills + narration/music)
+ * and `'full_motion_video'` (full-motion 4K video clips & transitions).
  */
-export function buildPublicDemoPropertyTourDTO(slug: string = 'demo'): PropertyTourDTO {
+export function buildPublicDemoPropertyTourDTO(
+  slug: string = 'demo',
+  deliveryMode: PropertyTourDeliveryMode = 'full_motion_video'
+): PropertyTourDTO {
   const now = new Date().toISOString()
-  const rooms = buildSampleDemoRooms()
+  const rawRooms = buildSampleDemoRooms()
+  const rooms: PropertyRoom[] =
+    deliveryMode === 'stills_audio'
+      ? rawRooms.map((room) => ({
+          ...room,
+          perspectives: {
+            N: {
+              ...room.perspectives.N,
+              transitionToNextVideoUrl: null,
+              variants: room.perspectives.N.variants.map((v) => ({ ...v, motionVideoUrl: null })),
+            },
+            E: {
+              ...room.perspectives.E,
+              transitionToNextVideoUrl: null,
+              variants: room.perspectives.E.variants.map((v) => ({ ...v, motionVideoUrl: null })),
+            },
+            S: {
+              ...room.perspectives.S,
+              transitionToNextVideoUrl: null,
+              variants: room.perspectives.S.variants.map((v) => ({ ...v, motionVideoUrl: null })),
+            },
+            W: {
+              ...room.perspectives.W,
+              transitionToNextVideoUrl: null,
+              variants: room.perspectives.W.variants.map((v) => ({ ...v, motionVideoUrl: null })),
+            },
+          },
+          agentSyncByLanguage: room.agentSyncByLanguage
+            ? Object.fromEntries(
+                Object.entries(room.agentSyncByLanguage).map(([lang, track]) => [
+                  lang,
+                  track ? { ...track, videoUrl: null } : track,
+                ])
+              )
+            : undefined,
+        }))
+      : rawRooms
   return {
     id: 'public-demo-malibu-742',
     userId: 'public-demo',
@@ -1379,9 +1444,11 @@ export function buildPublicDemoPropertyTourDTO(slug: string = 'demo'): PropertyT
       mlsNumber: '26-841920',
       tenure: 'Freehold',
       propertyType: 'Oceanfront Architectural Estate',
+      deliveryMode,
     },
     status: 'published',
-    hostingTier: 'standard',
+    hostingTier: deliveryMode === 'full_motion_video' ? 'cinema' : 'standard',
+    deliveryMode,
     monthlyHostingCredits: EXTRA_ACTIVE_LISTING_MONTHLY_CREDITS,
     publishedAt: now,
     hostingRenewedAt: now,

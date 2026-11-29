@@ -21,7 +21,10 @@ import {
   type SceneBeat,
 } from '@/lib/script/segmentTypes'
 
-const NARRATOR_ROLE_PATTERN = /narrator|voiceover|voice-over|v\.?o\.?/i
+import { isRealEstateGenreOrText } from '@/lib/content/contentIntent'
+
+const NARRATOR_ROLE_PATTERN =
+  /narrator|voiceover|voice-over|v\.?o\.?|listing\s*advisor|listing\s*agent|real\s*estate\s*agent|property\s*host|tour\s*host/i
 
 export type NarrationPolicy = {
   mode: NarrationMode
@@ -50,10 +53,12 @@ export function resolveNarrationPolicy(opts: {
   treatment?: { character_descriptions?: Array<{ name?: string; role?: string }> }
   contentIntent?: string
 }): NarrationPolicy {
-  const settings = getSettingsForFormat(opts.format)
-  const mode = settings.narrationMode
+  const isRealEstate =
+    opts.contentIntent === 'real_estate' || isRealEstateGenreOrText(opts.format)
+  const settings = getSettingsForFormat(isRealEstate ? 'real_estate_tour' : opts.format)
+  const mode: NarrationMode = isRealEstate ? 'narrative-driven' : settings.narrationMode
   const guidelines = getNarrationGuidelines(mode)
-  const blueprintHasNarrator = treatmentHasNarratorCharacter(opts.treatment)
+  const blueprintHasNarrator = treatmentHasNarratorCharacter(opts.treatment) || isRealEstate
 
   const allowNarration = mode !== 'minimal' || blueprintHasNarrator
   const allowPerSceneNarration =
@@ -432,7 +437,7 @@ export function buildScriptARShowVsTellGuidance(policy: NarrationPolicy): {
       autoScoreCap: 100,
       autoCapReason: '',
       formatContext:
-        'This is a narrative-driven format (documentary/news). Voiceover and narration are expected storytelling tools. Do NOT penalize appropriate narration or recommend removing voiceover unless it is clearly redundant.',
+        'This is a narrative-driven format (documentary, news, or guided real estate property tour). Voiceover and host narration are expected storytelling tools. Do NOT penalize appropriate narration or recommend removing voiceover unless it is clearly redundant.',
     }
   }
 

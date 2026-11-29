@@ -118,6 +118,7 @@ const CONTENT_TYPE_OPTIONS: { value: ContentIntent; label: string; description: 
   { value: 'informational', label: 'Informational / Non-Fiction', description: 'Documentary, education, training, news' },
   { value: 'commercial', label: 'Commercial / Persuasive', description: 'Product demo, explainer, case study, ad' },
   { value: 'conversational', label: 'Conversational', description: 'Podcast, interview, panel' },
+  { value: 'real_estate', label: 'Real Estate Tour', description: 'Property walkthrough, architectural showcase, virtual staging' },
 ]
 
 // Scope is advisory only. "auto" lets the story/illustration determine its own
@@ -126,6 +127,7 @@ function productionFormatForIntent(intent: ContentIntent | null): string | null 
   if (intent === 'informational') return 'documentary'
   if (intent === 'commercial') return 'demo'
   if (intent === 'conversational') return 'podcast'
+  if (intent === 'real_estate') return 'real_estate_tour'
   if (intent === 'fiction') return 'narrative'
   return null
 }

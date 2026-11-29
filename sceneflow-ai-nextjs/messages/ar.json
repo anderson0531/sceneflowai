@@ -1554,7 +1554,9 @@
     "openMenu": "فتح القائمة",
     "closeMenu": "إغلاق القائمة",
     "workflow": "سير العمل",
-    "platformWalkthrough": "جولة في المنصة"
+    "platformWalkthrough": "جولة في المنصة",
+    "whiteLabelStudios": "استوديوهات العلامة البيضاء",
+    "creditPricing": "أسعار الرصيد"
   },
   "floatingNav": {
     "whoItsFor": "المسارات",

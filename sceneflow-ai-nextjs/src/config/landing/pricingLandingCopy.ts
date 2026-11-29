@@ -1,24 +1,24 @@
 /** Pricing section — display strings for landing i18n. */
 
 export const PRICING_LANDING_COPY = {
-  badge: 'Studio Membership & Usage Pricing',
-  title: 'Start with Explorer — $9',
+  badge: 'Two-Track Usage Credit Pricing · Creators & White-Label Studios',
+  title: 'Transparent Credit Tiers — Start with $9 Explorer',
   subtitle:
-    'Start your first film today for $9—turn your idea into a structured Blueprint, cast your characters, and preview your first scene. Then subscribe to retain your Continuity Vault and add credits as you finish your production.',
+    'Start your first production for $9 (750 credits). Scale on Track 1 for Creators ($29 PAYG or $49/mo Creator Studio) or Track 2 for White-Label Video Studios ($149/mo Operator Pro or $599/mo Agency Scale).',
   explorerHighlight:
-    'No technical filmmaking skills required—built for everyday storytellers, chapter-by-chapter indie creators, video podcasters, series channels, and bespoke video production businesses.',
+    'One automated long-form AI video production engine powered by usage credits—with zero agency revenue share and 12-month add-on packs.',
   trustBadges: [
     'Secure payments via Whop',
     '$9 Explorer to try the studio',
-    'Active membership retains Continuity Vault',
-    'Cancel anytime',
+    'No agency revenue share on VSP tiers',
+    'Cancel monthly plans anytime',
   ],
   valueAnchor: {
     traditionalCost: '$5,000–$50,000+',
     traditionalLabel: 'Traditional pre-vis & production',
     vs: 'vs',
-    sceneFlowCost: '$29–$599/mo + Add-Ons',
-    sceneFlowLabel: 'SceneFlow Studio & Client Vault Hosting',
+    sceneFlowCost: '$9 Explorer · $29 PAYG · $49–$599/mo',
+    sceneFlowLabel: 'SceneFlow Studio Usage Credits & Vault',
     saveBadge: 'Save 90%+ per production',
   },
   filmmakerPerspectives: {
@@ -45,19 +45,19 @@ export const PRICING_LANDING_COPY = {
       },
       {
         id: 'chapter',
-        badge: 'Indie Creators, Podcasters & Pre-Vis • $59/mo',
-        title: 'Chapter Creators & Production Funding Packages',
+        badge: 'Track 1 · Creator Studio • $49/mo',
+        title: 'Creator Studio — Chapters, Channels & Pre-Vis',
         description:
-          'Skip rendering a 90-minute feature upfront. Publish 5–15 minute episodic chapters, intercut live studio podcast clips, or deliver voiced Pre-Vis pitch packages with 50 GB Vault hosting and 4,500 credits/mo.',
-        recommendedPlan: 'Filmmaker & Pre-Vis ($59/mo · $590/yr)',
+          'Publish 5–15 minute episodic chapters, intercut live studio podcast clips, or deliver voiced Pre-Vis pitch packages with 50 GB Continuity Vault hosting and 4,500 monthly credits.',
+        recommendedPlan: 'Creator Studio ($49/mo · $490/yr)',
       },
       {
         id: 'hobbyist',
-        badge: 'Solo Storytellers & Vault Hosting • $29/mo',
-        title: 'Storytellers & Personal Continuity Vaults',
+        badge: 'Track 1 · Pay-As-You-Go • $29',
+        title: 'Creator Starter (PAYG) — Zero Monthly Bill',
         description:
-          'Bring personal stories, books, or family histories to life with zero filmmaking skills required—while keeping characters, voice clones, and Screening Room links hosted in a 25 GB Active Continuity Vault.',
-        recommendedPlan: 'Creator & Vault ($29/mo · $290/yr)',
+          'Produce solo stories, trailers, or real estate showcases on demand with 2,000 usage credits (12-month shelf life) and a 25 GB Continuity Vault — no recurring subscription required.',
+        recommendedPlan: 'Creator Starter PAYG ($29 one-time · 2,000 cr)',
       },
     ],
   },
@@ -68,9 +68,9 @@ export const PRICING_LANDING_COPY = {
       'SceneFlow separates predictable recurring platform access, white-label client portal hosting, and media storage from burst video generation—protecting your margins and keeping client Screening Room links live year-round.',
     pillars: [
       {
-        title: '1. Monthly Platform & Active Client Vault Hosting ($29–$599/mo)',
+        title: '1. Flexible Entry ($9 Explorer · $29 PAYG) & Monthly Studios ($49–$599/mo)',
         description:
-          'An active monthly (or 2-months-free annual) plan covers studio access, white-label client portals, and relative media/project storage (25 GB to 750 GB)—preserving cast faces, voice clones, and live client Screening Room links, plus starter monthly credits.',
+          'Test drive with $9 Explorer or pay as you go with $29 Creator Starter (2,000 credits, 12-month shelf life). Monthly Studio plans ($49, $149, $599/mo) add recurring credits, 50–750 GB Continuity Vaults, and white-label client portals.',
       },
       {
         title: '2. Finish Client Slates on Demand With 12-Month Add-On Packs',
@@ -147,7 +147,7 @@ export const PRICING_LANDING_COPY = {
       },
     ],
     subscriberNote:
-      'Requires an active monthly membership (Creator, Filmmaker, Operator Pro, or Agency Scale) to purchase packs and retain Client & Continuity Vault storage.',
+      'Requires an active monthly membership (Creator Studio, Operator Pro, or Agency Scale) to purchase Add-On packs and retain Client & Continuity Vault storage.',
     creditsUnit: 'credits',
   },
   calculator: {

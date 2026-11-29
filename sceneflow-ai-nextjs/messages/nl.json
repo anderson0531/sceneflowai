@@ -1552,7 +1552,9 @@
     "noLanguagesFound": "Geen talen gevonden",
     "primaryNavigation": "Hoofdnavigatie",
     "openMenu": "Menu openen",
-    "closeMenu": "Menu sluiten"
+    "closeMenu": "Menu sluiten",
+    "whiteLabelStudios": "White-Label Studio’s",
+    "creditPricing": "Credit-prijzen"
   },
   "floatingNav": {
     "whoItsFor": "Paden",

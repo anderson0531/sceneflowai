@@ -349,7 +349,7 @@ describe('KeepsakeCinemaStorefront UI', () => {
 
     const text = container.textContent || ''
     expect(text).toContain('Keepsake Cinema')
-    expect(text).toContain('Live White-Label Reference Storefront')
+    expect(text).toContain('Sample White-Label Client Storefront ($149 Express Demo)')
     expect(text).toContain('14 native UI portals · Culturally localized 4K masters in 70+ languages')
     expect(text).toContain('100% private photos — never used to train AI')
     expect(text).toContain('Payments processed by Whop')
@@ -727,7 +727,7 @@ describe('KeepsakeCinemaStorefront UI', () => {
     const operatorBar = container.querySelector('[data-testid="operator-demo-bar"]')
     expect(operatorBar).toBeTruthy()
     expect(operatorBar?.textContent).toContain(
-      'Live White-Label Reference Storefront · Powered by SceneFlow Studio'
+      'Sample White-Label Client Storefront ($149 Express Demo) · Powered by SceneFlow Studio'
     )
     expect(operatorBar?.textContent).toContain('Launch Under Your Brand')
 

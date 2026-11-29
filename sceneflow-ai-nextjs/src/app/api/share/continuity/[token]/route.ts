@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import ClientAssetSubmission from '@/models/ClientAssetSubmission'
+import Project from '@/models/Project'
 import {
   extractContinuitySlotsFromProject,
   extractScenePromptCardsFromProject,
@@ -74,6 +75,8 @@ export async function GET(req: NextRequest, ctx: RouteCtx) {
       slots: payload.slots,
       scenePromptCards: Array.isArray(payload.scenePromptCards) ? payload.scenePromptCards : [],
       preferredProductionStyle: payload.preferredProductionStyle || null,
+      isRealEstate: Boolean(payload.isRealEstate),
+      tourDeliveryMode: payload.tourDeliveryMode || (payload.isRealEstate ? 'stills_audio' : null),
       submissions: submissions.map((s) => ({
         id: s.id,
         slotId: s.slot_id,
@@ -166,6 +169,44 @@ export async function POST(req: NextRequest, ctx: RouteCtx) {
         } as unknown as Record<string, unknown>,
       })
       return NextResponse.json({ success: true, preferredProductionStyle: style })
+    }
+
+    if (body.action === 'set_tour_delivery_mode') {
+      const resolved = await resolveActiveContinuitySession(token)
+      if (!resolved) {
+        return NextResponse.json(
+          { success: false, error: 'Continuity link not found or expired' },
+          { status: 404 }
+        )
+      }
+      const mode = body.tourDeliveryMode
+      if (mode !== 'stills_audio' && mode !== 'full_motion_video') {
+        return NextResponse.json(
+          { success: false, error: 'Invalid tour delivery mode' },
+          { status: 400 }
+        )
+      }
+      await resolved.session.update({
+        payload: {
+          ...resolved.payload,
+          tourDeliveryMode: mode,
+        } as unknown as Record<string, unknown>,
+      })
+      const proj = await Project.findByPk(resolved.session.project_id).catch(() => null)
+      if (proj) {
+        const md = ((proj.metadata || {}) as Record<string, unknown>)
+        const co = ((md.clientOrder || {}) as Record<string, unknown>)
+        await proj.update({
+          metadata: {
+            ...md,
+            clientOrder: {
+              ...co,
+              tourDeliveryMode: mode,
+            },
+          },
+        })
+      }
+      return NextResponse.json({ success: true, tourDeliveryMode: mode })
     }
 
     const reviewResult = await submitContinuityClientReview({

@@ -60,6 +60,20 @@ export async function POST(req: NextRequest, ctx: RouteCtx) {
     const slotName = String(formData.get('slotName') || 'Reference').trim().slice(0, 200)
     const reviewerNameRaw = String(formData.get('reviewerName') || '').trim().slice(0, 160)
     const caption = formData.get('caption') ? String(formData.get('caption')).slice(0, 1000) : null
+    const compassRaw = String(formData.get('compassDirection') || '').trim().toUpperCase()
+    const compassDirection =
+      compassRaw === 'N' || compassRaw === 'E' || compassRaw === 'S' || compassRaw === 'W'
+        ? (compassRaw as 'N' | 'E' | 'S' | 'W')
+        : null
+    const propCatRaw = String(formData.get('propertyCategory') || '').trim()
+    const propertyCategory =
+      propCatRaw === 'agent_homeowner' ||
+      propCatRaw === 'room' ||
+      propCatRaw === 'exterior' ||
+      propCatRaw === 'neighborhood' ||
+      propCatRaw === 'home_feature'
+        ? propCatRaw
+        : null
 
     if (!file || !slotId) {
       return NextResponse.json(
@@ -119,6 +133,11 @@ export async function POST(req: NextRequest, ctx: RouteCtx) {
       mime_type: sanitized.outputMimeType,
       file_size_bytes: sanitized.sanitizedBuffer.length,
       caption,
+      metadata: {
+        mediaKind: 'image',
+        ...(compassDirection ? { compassDirection } : {}),
+        ...(propertyCategory ? { propertyCategory } : {}),
+      },
       quarantine_status: sanitized.quarantine.status,
       quarantine_reason: sanitized.quarantine.reason || null,
       approval_status: 'pending',

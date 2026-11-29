@@ -56,6 +56,12 @@ export async function POST(req: NextRequest, ctx: RouteCtx) {
     co.screeningApprovalStatus = nextStatus
     co.stage = decision === 'approved' ? 'final_approved' : 'screening_changes_requested'
     co.actionState = decision === 'approved' ? 'client_approved' : 'action_required'
+    co.pmEngagementStatus =
+      decision === 'revision_requested'
+        ? 'pm_directing_revisions'
+        : co.tourDeliveryMode === 'full_motion_video'
+          ? 'pm_directing_production'
+          : 'pm_engaged_final_delivery'
     if (notes) {
       const history = Array.isArray(co.screeningFeedbackHistory)
         ? [...co.screeningFeedbackHistory]
@@ -106,14 +112,14 @@ export async function POST(req: NextRequest, ctx: RouteCtx) {
             decision === 'approved' ? 'client_stage_approved' : 'client_feedback_received',
           title:
             decision === 'approved'
-              ? `Final Screening Approved: ${project.title}`
-              : `Screening Revision Requested: ${project.title}`,
+              ? `4K Pre-Vis / Screening Approved — PM Production Ready: ${project.title}`
+              : `4K Pre-Vis Revision Notes Received — PM Orchestration Needed: ${project.title}`,
           message:
             decision === 'approved'
               ? expressRender.triggered
-                ? `${reviewerName} approved the Screening Room cut! 4K master render has been auto-queued (job ${expressRender.jobId}) and will email the download link upon completion.`
-                : `${reviewerName} approved the Screening Room master! Ready to deliver final video.`
-              : `${reviewerName} submitted Screening Room revision notes (${nextRoundsUsed}/${maxRounds}).`,
+                ? `${reviewerName} approved the 4K Pre-Vis cut! 4K master render has been auto-queued (job ${expressRender.jobId}) and will email the download link upon completion.`
+                : `${reviewerName} approved the 4K Pre-Vis cut! PM engaged to direct final ${co.tourDeliveryMode === 'full_motion_video' ? 'Full-Motion Video & Immersive Tour' : 'video production & delivery'}.`
+              : `${reviewerName} submitted 4K Pre-Vis revision feedback (${nextRoundsUsed}/${maxRounds}). PM engaged to orchestrate revisions and direct the next cut.`,
           sendEmail: true,
           metadata: {
             projectId: project.id,

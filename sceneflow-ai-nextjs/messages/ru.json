@@ -1552,7 +1552,9 @@
     "noLanguagesFound": "Языки не найдены",
     "primaryNavigation": "Основная навигация",
     "openMenu": "Открыть меню",
-    "closeMenu": "Закрыть меню"
+    "closeMenu": "Закрыть меню",
+    "whiteLabelStudios": "White-Label студии",
+    "creditPricing": "Цены на кредиты"
   },
   "floatingNav": {
     "whoItsFor": "Пути",

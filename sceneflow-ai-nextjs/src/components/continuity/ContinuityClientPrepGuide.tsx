@@ -32,6 +32,10 @@ interface ContinuityClientPrepGuideProps {
   preferredStyle: ClientProductionStyleId | null
   savingStyle: boolean
   onSelectStyle: (style: ClientProductionStyleId) => void
+  isRealEstate?: boolean
+  tourDeliveryMode?: 'stills_audio' | 'full_motion_video' | null
+  savingDeliveryMode?: boolean
+  onSelectTourDeliveryMode?: (mode: 'stills_audio' | 'full_motion_video') => void
 }
 
 const STYLE_ORDER: Array<{
@@ -55,6 +59,10 @@ export function ContinuityClientPrepGuide({
   preferredStyle,
   savingStyle,
   onSelectStyle,
+  isRealEstate = false,
+  tourDeliveryMode = null,
+  savingDeliveryMode = false,
+  onSelectTourDeliveryMode,
 }: ContinuityClientPrepGuideProps) {
   const [expanded, setExpanded] = useState(true)
   const copy = getClientPrepGuideCopy(locale)
@@ -175,8 +183,78 @@ export function ContinuityClientPrepGuide({
         <div className="px-4 sm:px-5 pb-5 pt-2 border-t border-slate-800/80 space-y-5">
           {/* Reassurance Banner */}
           <p className="rounded-xl border border-emerald-500/25 bg-emerald-950/20 px-3.5 py-2.5 text-xs sm:text-sm text-emerald-200/95">
-            {copy.reassuranceNote}
+            {isRealEstate
+              ? 'Upload real photos of each room (N, E, S, W walls), exterior & curb appeal, neighborhood features, and key home features. For your listing agent, either clone their voice or choose AI Voice Matched to Photo (easier). Once approved, your 4K Pre-Vis auto-generates for review.'
+              : copy.reassuranceNote}
           </p>
+
+          {/* SceneFlow Immersive Tour Delivery Mode Selector (Real Estate) */}
+          {isRealEstate && onSelectTourDeliveryMode && (
+            <div className="space-y-2.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="text-xs sm:text-sm font-semibold text-white">
+                  Choose Your SceneFlow Immersive Tour Delivery Format
+                </p>
+                {tourDeliveryMode && (
+                  <span className="inline-flex items-center gap-1 text-xs font-medium text-emerald-300">
+                    <CheckCircle2 className="w-3.5 h-3.5" />
+                    {tourDeliveryMode === 'stills_audio'
+                      ? 'Stills + Audio Only Saved'
+                      : 'Full Motion Video Saved'}
+                  </span>
+                )}
+              </div>
+              <div className="grid sm:grid-cols-2 gap-3">
+                <button
+                  type="button"
+                  disabled={savingDeliveryMode}
+                  onClick={() => onSelectTourDeliveryMode('stills_audio')}
+                  className={`rounded-xl border p-3.5 text-left transition flex flex-col gap-1.5 cursor-pointer ${
+                    tourDeliveryMode !== 'full_motion_video'
+                      ? 'border-emerald-400 bg-emerald-500/15 shadow-sm'
+                      : 'border-slate-800 bg-slate-950/70 hover:border-slate-600'
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs sm:text-sm font-bold text-white">
+                      Stills + Audio Only
+                    </span>
+                    <span className="rounded-full bg-emerald-500/25 px-2 py-0.5 text-[10px] font-bold text-emerald-200">
+                      Lower Cost · Faster Delivery
+                    </span>
+                  </div>
+                  <p className="text-[11px] sm:text-xs text-slate-300 leading-relaxed">
+                    4K architectural stills with smooth Ken Burns camera motion, interactive filter
+                    toggles, full narration &amp; 70+ language dubbing — fastest turnaround and
+                    lowest cost.
+                  </p>
+                </button>
+                <button
+                  type="button"
+                  disabled={savingDeliveryMode}
+                  onClick={() => onSelectTourDeliveryMode('full_motion_video')}
+                  className={`rounded-xl border p-3.5 text-left transition flex flex-col gap-1.5 cursor-pointer ${
+                    tourDeliveryMode === 'full_motion_video'
+                      ? 'border-cyan-400 bg-cyan-500/15 shadow-sm'
+                      : 'border-slate-800 bg-slate-950/70 hover:border-slate-600'
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs sm:text-sm font-bold text-white">
+                      Full Motion Video
+                    </span>
+                    <span className="rounded-full bg-cyan-500/25 px-2 py-0.5 text-[10px] font-bold text-cyan-200">
+                      PM-Directed 4K Motion
+                    </span>
+                  </div>
+                  <p className="text-[11px] sm:text-xs text-slate-300 leading-relaxed">
+                    Full-motion 4K AI camera flythroughs and video transitions directed by your PM
+                    after 4K Pre-Vis approval, alongside interactive room exploration.
+                  </p>
+                </button>
+              </div>
+            </div>
+          )}
 
           {/* Visual Production Style Selector (only shown when >1 option applies) */}
           {visibleStyles.length > 1 && (

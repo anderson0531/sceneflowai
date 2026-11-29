@@ -86,7 +86,11 @@ export function PricingCredits() {
 
   return (
     <section id={SECTION_ID} className="relative overflow-hidden scroll-mt-20 py-14 md:py-28">
-      <span id="credit-pricing" className="sr-only scroll-mt-20" aria-hidden />
+      <span
+        id="credit-pricing"
+        className="pointer-events-none absolute -top-20 left-0 h-0 w-0 scroll-mt-20"
+        aria-hidden
+      />
       <div className="absolute inset-0 bg-gradient-to-b from-slate-950 via-slate-900 to-slate-950" />
       <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,rgba(99,102,241,0.08),transparent_50%)]" />
 
@@ -136,6 +140,116 @@ export function PricingCredits() {
         {/* Tier Grid directly beneath the Value Anchor Strip so pricing is immediately visible */}
         <div className="mb-8">
           <PricingTierGrid onSelectTier={handlePlanClick} />
+        </div>
+
+        {/* Concrete Two-Track Credit Tier Comparison Table */}
+        <div
+          data-testid="two-track-credit-table"
+          className="mb-8 rounded-2xl border border-indigo-500/25 bg-slate-900/80 p-4 sm:p-6"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
+            <div>
+              <p className="text-[11px] sm:text-xs font-bold uppercase tracking-[0.16em] text-indigo-300">
+                Two-Track Credit Tier Comparison · Creators &amp; White-Label Video Studios
+              </p>
+              <h3 className="mt-1 text-base sm:text-lg font-bold text-white">
+                Compare Usage Credits, Continuity Vault Storage &amp; White-Label Rights
+              </h3>
+            </div>
+            <a
+              href="#white-label-studios"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-400/40 bg-emerald-500/15 px-3 py-1.5 text-xs font-semibold text-emerald-200 transition-colors hover:bg-emerald-500/25 hover:text-white"
+            >
+              <span>See $29 / $149 / $599 VSP Margins →</span>
+            </a>
+          </div>
+
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[680px] text-left text-xs border-collapse">
+              <thead>
+                <tr className="border-b border-white/10 text-[11px] uppercase tracking-wider text-slate-400">
+                  <th className="py-2.5 pr-4 font-semibold">Tier</th>
+                  <th className="py-2.5 px-3 font-semibold">Track</th>
+                  <th className="py-2.5 px-3 font-semibold">Price &amp; Billing</th>
+                  <th className="py-2.5 px-3 font-semibold">Included Credits</th>
+                  <th className="py-2.5 px-3 font-semibold">Continuity Vault</th>
+                  <th className="py-2.5 pl-3 font-semibold">Best For &amp; Studio Capabilities</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-white/10 text-slate-200">
+                {[
+                  {
+                    tier: '$9 Explorer',
+                    track: 'Test Flight',
+                    trackClass: 'bg-amber-500/15 text-amber-200 border-amber-400/30',
+                    price: '$9 one-time',
+                    credits: '750 cr (90 days)',
+                    vault: '5 GB (30-day trial)',
+                    bestFor: 'Full 4-Room studio test drive, Blueprint AR & first voiced scene',
+                  },
+                  {
+                    tier: '$29 Creator Starter PAYG',
+                    track: 'Track 1 · Creators',
+                    trackClass: 'bg-indigo-500/15 text-indigo-200 border-indigo-400/30',
+                    price: '$29 Pay-As-You-Go',
+                    credits: '2,000 cr (12 months)',
+                    vault: '25 GB · 1 voice clone',
+                    bestFor: 'Solo filmmakers & trailers with zero monthly commitment',
+                  },
+                  {
+                    tier: '$49/mo Creator Studio',
+                    track: 'Track 1 · Creators',
+                    trackClass: 'bg-indigo-500/15 text-indigo-200 border-indigo-400/30',
+                    price: '$49/mo ($490/yr)',
+                    credits: '4,500 cr/mo',
+                    vault: '50 GB · 2 voice clones',
+                    bestFor: 'Episodic chapters, podcasts, live-action hybrid mixing & Pre-Vis',
+                  },
+                  {
+                    tier: '$149/mo Operator Pro',
+                    track: 'Track 2 · White-Label VSP',
+                    trackClass: 'bg-emerald-500/15 text-emerald-200 border-emerald-400/35',
+                    price: '$149/mo ($1,490/yr)',
+                    credits: '10,000 cr/mo + $0.01/cr bulk',
+                    vault: '150 GB · 25 client portals',
+                    bestFor: '100% White-Label Client Portals, 4K Veo 3.1, 3 seats, BYOK, 0% rev share',
+                    highlight: true,
+                  },
+                  {
+                    tier: '$599/mo Agency Scale',
+                    track: 'Track 2 · White-Label VSP',
+                    trackClass: 'bg-emerald-500/15 text-emerald-200 border-emerald-400/35',
+                    price: '$599/mo ($5,990/yr)',
+                    credits: '45,000 cr/mo + $0.01/cr bulk',
+                    vault: '750 GB · Unlimited portals',
+                    bestFor: 'Custom Domain, 10 PM/QA seats with RBAC & credit caps, 4K+ priority queue',
+                  },
+                ].map((row) => (
+                  <tr
+                    key={row.tier}
+                    className={row.highlight ? 'bg-emerald-950/25' : 'hover:bg-white/[0.02]'}
+                  >
+                    <td className="py-3 pr-4 font-bold text-white whitespace-nowrap">{row.tier}</td>
+                    <td className="py-3 px-3 whitespace-nowrap">
+                      <span
+                        className={`inline-flex rounded-md border px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide ${row.trackClass}`}
+                      >
+                        {row.track}
+                      </span>
+                    </td>
+                    <td className="py-3 px-3 font-semibold text-white whitespace-nowrap tabular-nums">
+                      {localizeUsdText(row.price, locale)}
+                    </td>
+                    <td className="py-3 px-3 font-mono text-emerald-300 whitespace-nowrap">
+                      {localizeUsdText(row.credits, locale)}
+                    </td>
+                    <td className="py-3 px-3 text-slate-300 whitespace-nowrap">{row.vault}</td>
+                    <td className="py-3 pl-3 text-slate-300 leading-snug">{row.bestFor}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </div>
 
         {/* Plain-English Credit Guide (Transparent Credit-to-Output Mapping) */}

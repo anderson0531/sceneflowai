@@ -4,6 +4,7 @@ import { ensureWhopRuntimeConfig, getWhopClient, getWhopCompanyId } from './whop
 import {
   ADDON_PACK_CATALOG,
   CHARTER_OFFER_CATALOG,
+  TIER_CATALOG,
   getAddonPackFromWhopPlanId,
   getCharterOfferFromWhopPlanId,
   getTierNameFromWhopPlanId,
@@ -272,7 +273,7 @@ export async function reconcileWhopUserPayments(
             }
           )
           fulfilledPayments.push(payment.id)
-        } else if (resolvedTier && isOneTimeTier(resolvedTier)) {
+        } else if (resolvedTier === 'explorer') {
           try {
             await SubscriptionService.grantExplorerPurchase(target.id, {
               paymentId: payment.id,
@@ -282,6 +283,18 @@ export async function reconcileWhopUserPayments(
               throw err
             }
           }
+          fulfilledPayments.push(payment.id)
+        } else if (resolvedTier && isOneTimeTier(resolvedTier)) {
+          const paygTier = TIER_CATALOG[resolvedTier]
+          await SubscriptionService.purchaseAddonCredits(
+            target.id,
+            paygTier.credits,
+            paygTier.priceUsd,
+            {
+              paymentId: payment.id,
+              source: 'whop_api_reconcile',
+            }
+          )
           fulfilledPayments.push(payment.id)
         } else if (resolvedTier) {
           let billingPeriodEnd = extractBillingPeriodEndFromPayload(

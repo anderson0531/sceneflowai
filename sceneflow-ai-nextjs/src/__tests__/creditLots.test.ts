@@ -270,12 +270,15 @@ describe('published pricing copy', () => {
     expect(terms).not.toContain('never expire')
   })
 
-  it('includes the $29/mo Creator & Vault tier, Operator Pro white-label flagship, and 3-pillar vault hosting model', () => {
+  it('includes the $29 Creator Starter PAYG tier, $49/mo Creator Studio, Operator Pro white-label flagship, and 3-pillar vault hosting model', () => {
     expect(TIER_CATALOG.hobbyist.priceUsd).toBe(29)
     expect(TIER_CATALOG.hobbyist.credits).toBe(2000)
     expect(TIER_CATALOG.hobbyist.storageGb).toBe(25)
-    expect(TIER_CATALOG.hobbyist.isOneTime).toBe(false)
-    expect(TIER_CATALOG.hobbyist.marketingFeatures.join('\n')).toContain('expire at period end')
+    expect(TIER_CATALOG.hobbyist.isOneTime).toBe(true)
+    expect(TIER_CATALOG.hobbyist.marketingFeatures.join('\n')).toContain('12 months')
+    expect(TIER_CATALOG.starter.priceUsd).toBe(49)
+    expect(TIER_CATALOG.starter.credits).toBe(4500)
+    expect(TIER_CATALOG.starter.isOneTime).toBe(false)
     expect(TIER_CATALOG.pro.priceUsd).toBe(149)
     expect(TIER_CATALOG.pro.credits).toBe(10000)
     expect(TIER_CATALOG.pro.storageGb).toBe(150)
@@ -286,8 +289,8 @@ describe('published pricing copy', () => {
     expect(PRICING_LANDING_COPY.filmmakerPerspectives.cards.map((c) => c.title)).toEqual([
       'White-Label Video Service Providers',
       'Multi-PM Agencies & Corporate L&D Teams',
-      'Chapter Creators & Production Funding Packages',
-      'Storytellers & Personal Continuity Vaults',
+      'Creator Studio — Chapters, Channels & Pre-Vis',
+      'Creator Starter (PAYG) — Zero Monthly Bill',
     ])
     expect(JSON.stringify(PRICING_LANDING_COPY)).not.toContain('Sticky')
     expect(PRICING_LANDING_COPY.membershipModel.pillars).toHaveLength(3)

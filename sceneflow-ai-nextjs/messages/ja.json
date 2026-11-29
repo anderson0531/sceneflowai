@@ -1552,7 +1552,9 @@
     "noLanguagesFound": "言語が見つかりません",
     "primaryNavigation": "主要ナビゲーション",
     "openMenu": "メニューを開く",
-    "closeMenu": "メニューを閉じる"
+    "closeMenu": "メニューを閉じる",
+    "whiteLabelStudios": "ホワイトラベル・スタジオ",
+    "creditPricing": "クレジット料金"
   },
   "floatingNav": {
     "whoItsFor": "道",

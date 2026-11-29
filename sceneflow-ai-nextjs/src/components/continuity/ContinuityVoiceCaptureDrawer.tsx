@@ -35,6 +35,8 @@ interface ContinuityVoiceCaptureDrawerProps {
   characterName: string
   locale: string
   reviewerName: string
+  characterPhotoUrl?: string | null
+  isRealEstate?: boolean
   hasExistingVoiceProfile?: boolean
   existingVoiceSummary?: string | null
   existingVoiceSubmissions: ContinuityUploadedMediaItem[]
@@ -62,12 +64,18 @@ export function ContinuityVoiceCaptureDrawer({
   characterName,
   locale,
   reviewerName,
+  characterPhotoUrl,
+  isRealEstate = false,
   hasExistingVoiceProfile,
   existingVoiceSummary,
   existingVoiceSubmissions,
   onUploaded,
 }: ContinuityVoiceCaptureDrawerProps) {
-  const [expanded, setExpanded] = useState(false)
+  const [expanded, setExpanded] = useState(isRealEstate)
+  const [voiceOption, setVoiceOption] = useState<'photo_matched_ai' | 'voice_clone'>(
+    isRealEstate ? 'photo_matched_ai' : 'voice_clone'
+  )
+  const [matchingPhotoVoice, setMatchingPhotoVoice] = useState(false)
   const [sampleBlob, setSampleBlob] = useState<Blob | null>(null)
   const [samplePreviewUrl, setSamplePreviewUrl] = useState<string | null>(null)
   const [sampleFilename, setSampleFilename] = useState<string>('voice-sample.webm')
@@ -274,6 +282,38 @@ export function ContinuityVoiceCaptureDrawer({
     }
   }
 
+  const handleGeneratePhotoMatchedVoice = async () => {
+    setMatchingPhotoVoice(true)
+    setError(null)
+    try {
+      const res = await fetch(
+        `/api/share/continuity/${encodeURIComponent(token)}/match-voice-from-photo`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            characterSlotId,
+            characterName,
+            photoUrl: characterPhotoUrl || undefined,
+            reviewerName: reviewerName.trim() || undefined,
+            locale,
+          }),
+        }
+      )
+      const data = await res.json()
+      if (!res.ok || !data.success) {
+        throw new Error(data.error || 'Could not generate AI voice from photo')
+      }
+      if (data.submission) {
+        onUploaded(data.submission)
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Photo-matched voice failed')
+    } finally {
+      setMatchingPhotoVoice(false)
+    }
+  }
+
   const latestVoice = existingVoiceSubmissions[0] || null
   const hasVoice = Boolean(hasExistingVoiceProfile || latestVoice)
 
@@ -288,12 +328,18 @@ export function ContinuityVoiceCaptureDrawer({
           <Volume2 className={`w-4 h-4 shrink-0 ${hasVoice ? 'text-emerald-400' : 'text-cyan-400'}`} />
           <div className="min-w-0">
             <p className="text-xs font-semibold text-white truncate">
-              {hasVoice ? 'Voice Sample Captured' : 'Add Voice Sample (Optional)'}
+              {hasVoice
+                ? latestVoice?.metadata?.voiceSource === 'photo_matched_ai'
+                  ? 'AI Photo-Matched Voice Ready'
+                  : 'Voice Profile Captured'
+                : isRealEstate
+                  ? 'Agent Voice: AI Photo-Match (Easier) or Voice Clone'
+                  : 'Voice Options: AI Photo-Match or Clone Voice'}
             </p>
             <p className="text-[11px] text-slate-400 truncate">
               {latestVoice?.metadata?.acousticVoiceDna?.summary ||
                 existingVoiceSummary ||
-                'For narration & in-scene dialogue voice matching'}
+                'Clone your real voice OR let AI match a voice to your photo'}
             </p>
           </div>
         </div>
@@ -311,9 +357,11 @@ export function ContinuityVoiceCaptureDrawer({
               <div className="flex items-center justify-between gap-2">
                 <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-300">
                   <CheckCircle2 className="w-3.5 h-3.5" />
-                  {latestVoice.metadata?.googleVoiceCloningKey
-                    ? 'Google Custom Voice Ready'
-                    : 'Acoustic Voice DNA Ready'}
+                  {latestVoice.metadata?.voiceSource === 'photo_matched_ai'
+                    ? 'AI Photo-Matched Voice Ready'
+                    : latestVoice.metadata?.googleVoiceCloningKey
+                      ? 'Google Custom Voice Ready'
+                      : 'Acoustic Voice DNA Ready'}
                 </span>
                 {latestVoice.metadata?.durationSeconds && (
                   <span className="text-[10px] text-slate-400">
@@ -321,11 +369,14 @@ export function ContinuityVoiceCaptureDrawer({
                   </span>
                 )}
               </div>
-              <audio
-                controls
-                src={latestVoice.metadata?.extractedAudioUrl || latestVoice.blobUrl}
-                className="w-full h-8"
-              />
+              {latestVoice.metadata?.voiceSource !== 'photo_matched_ai' &&
+                (latestVoice.metadata?.extractedAudioUrl || latestVoice.blobUrl) && (
+                  <audio
+                    controls
+                    src={latestVoice.metadata?.extractedAudioUrl || latestVoice.blobUrl}
+                    className="w-full h-8"
+                  />
+                )}
               {latestVoice.metadata?.acousticVoiceDna?.summary && (
                 <p className="text-[11px] text-slate-300">
                   {latestVoice.metadata.acousticVoiceDna.summary}
@@ -340,7 +391,91 @@ export function ContinuityVoiceCaptureDrawer({
             </p>
           )}
 
-          {/* Step 1: 15-30s Voice Sample */}
+          {/* 2-Option Selector: AI Voice Matched to Photo (Easier) vs Clone Real Voice */}
+          <div className="grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              onClick={() => setVoiceOption('photo_matched_ai')}
+              className={`rounded-lg border p-2 text-left transition cursor-pointer ${
+                voiceOption === 'photo_matched_ai'
+                  ? 'border-cyan-400 bg-cyan-500/15 text-white'
+                  : 'border-slate-800 bg-slate-900/60 text-slate-400 hover:border-slate-600'
+              }`}
+            >
+              <div className="flex items-center justify-between gap-1">
+                <span className="text-[11px] font-bold">AI Voice From Photo</span>
+                <span className="rounded bg-emerald-500/20 px-1.5 py-0.5 text-[9px] font-bold uppercase text-emerald-300">
+                  Easier
+                </span>
+              </div>
+              <p className="mt-0.5 text-[10px] text-slate-400 leading-snug">
+                AI matches a natural voice to your uploaded portrait — no recording needed.
+              </p>
+            </button>
+            <button
+              type="button"
+              onClick={() => setVoiceOption('voice_clone')}
+              className={`rounded-lg border p-2 text-left transition cursor-pointer ${
+                voiceOption === 'voice_clone'
+                  ? 'border-purple-400 bg-purple-500/15 text-white'
+                  : 'border-slate-800 bg-slate-900/60 text-slate-400 hover:border-slate-600'
+              }`}
+            >
+              <div className="flex items-center justify-between gap-1">
+                <span className="text-[11px] font-bold">Clone Real Voice</span>
+                <span className="rounded bg-purple-500/20 px-1.5 py-0.5 text-[9px] font-bold uppercase text-purple-200">
+                  15–30s
+                </span>
+              </div>
+              <p className="mt-0.5 text-[10px] text-slate-400 leading-snug">
+                Record or upload your own voice + spoken consent for exact cloning.
+              </p>
+            </button>
+          </div>
+
+          {voiceOption === 'photo_matched_ai' ? (
+            <div className="rounded-lg border border-cyan-500/30 bg-cyan-950/20 p-3 space-y-2.5">
+              <div className="flex items-center gap-2.5">
+                {characterPhotoUrl ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={characterPhotoUrl}
+                    alt={characterName}
+                    className="h-10 w-10 rounded-lg object-cover border border-cyan-400/40 shrink-0"
+                  />
+                ) : (
+                  <div className="h-10 w-10 rounded-lg border border-dashed border-slate-600 bg-slate-900 flex items-center justify-center text-[10px] text-slate-400 shrink-0">
+                    Photo
+                  </div>
+                )}
+                <p className="text-[11px] text-slate-300 leading-snug">
+                  {characterPhotoUrl
+                    ? `AI will analyze ${characterName}'s portrait photo and generate a matching, warm consultative voice for the entire walkthrough.`
+                    : `Upload ${characterName}'s portrait photo above first (or generate directly from their host profile now).`}
+                </p>
+              </div>
+              <button
+                type="button"
+                disabled={matchingPhotoVoice}
+                onClick={() => void handleGeneratePhotoMatchedVoice()}
+                className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-cyan-500 hover:bg-cyan-400 disabled:opacity-50 px-3.5 py-2 text-xs font-bold text-slate-950 transition cursor-pointer"
+              >
+                {matchingPhotoVoice ? (
+                  <>
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                    <span>Matching AI Voice to Photo…</span>
+                  </>
+                ) : (
+                  <>
+                    <Sparkles className="w-4 h-4" />
+                    <span>Generate AI Voice Matched to Photo</span>
+                  </>
+                )}
+              </button>
+            </div>
+          ) : (
+            <>
+              {/* Step 1: 15-30s Voice Sample */}
           <div className="space-y-1.5">
             <p className="text-xs font-medium text-slate-200">
               1. Record or upload a 15–30 second natural voice sample
@@ -452,6 +587,8 @@ export function ContinuityVoiceCaptureDrawer({
               </>
             )}
           </button>
+            </>
+          )}
         </div>
       )}
     </div>

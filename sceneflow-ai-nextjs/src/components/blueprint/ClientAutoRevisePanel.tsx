@@ -576,6 +576,7 @@ export function ClientAutoRevisePanel(props: {
   initialClarification?: BlueprintClientClarificationDraft | null
   arSnapshot?: SharedBlueprintARSnapshot | null
   guestShareUrl?: string | null
+  isRealEstateTour?: boolean
   onBlueprintUpdated: () => Promise<unknown>
 }) {
   const {
@@ -585,9 +586,13 @@ export function ClientAutoRevisePanel(props: {
     initialClarification,
     arSnapshot,
     guestShareUrl: initialGuestShareUrl,
+    isRealEstateTour = false,
     onBlueprintUpdated,
   } = props
   const copy = AUTO_REVISE_COPY[locale] ?? AUTO_REVISE_COPY.en
+  const effectivePlaceholder = isRealEstateTour
+    ? 'Type or tap the mic — e.g., Add the upstairs bonus loft with a Virtual Redesign filter, spotlight the white oak floors in the Great Room, switch the patio to Golden-Hour Twilight Lighting…'
+    : copy.placeholder
 
   const roundsUsed = Number(shareSettings.roundsUsed ?? 0)
   const maxRounds = Number(shareSettings.maxFeedbackRounds ?? 4)
@@ -1050,7 +1055,7 @@ export function ClientAutoRevisePanel(props: {
             value={feedbackText}
             onChange={setFeedbackText}
             listeningHint={`Listening in ${getPortalLocaleLabel(locale)}…`}
-            placeholder={copy.placeholder}
+            placeholder={effectivePlaceholder}
             className="w-full rounded-xl border border-slate-700 bg-slate-950 p-3 text-sm text-white placeholder:text-slate-500 focus:border-emerald-400 focus:outline-none"
           />
 

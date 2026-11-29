@@ -92,6 +92,48 @@ export const AUDIENCE_PRESETS: AudiencePreset[] = [
     },
     directionHint: 'Evaluate clarity of stakes, pacing, and spectacle for action-forward audiences.',
   },
+  {
+    id: 'real-estate-luxury-buyers',
+    label: 'Luxury Homebuyers',
+    description: 'High-net-worth buyers evaluating architecture, lifestyle & prestige',
+    profile: {
+      region: 'north-america',
+      ageRange: 'gen-x-35-54',
+      gender: 'all-genders',
+      educationLevel: 'graduate-professional',
+      community: 'urban-metropolitan',
+    },
+    directionHint:
+      'Review as a real estate walkthrough for discerning luxury buyers: architectural craft, sightlines, lifestyle staging, neighborhood prestige, and showing CTA.',
+  },
+  {
+    id: 'real-estate-relocating-families',
+    label: 'Relocating Families (Real Estate)',
+    description: 'Out-of-area family buyers evaluating room flow & neighborhood life',
+    profile: {
+      region: 'north-america',
+      ageRange: 'family-all-ages',
+      gender: 'all-genders',
+      educationLevel: 'college-educated',
+      community: 'suburban',
+    },
+    directionHint:
+      'Review as a real estate tour for relocating families: clear spatial room flow, functional living spaces, yard/outdoor amenities, and trustworthy agent guidance.',
+  },
+  {
+    id: 'real-estate-investors',
+    label: 'Real Estate Investors & Second-Home Buyers',
+    description: 'Yield, renovation potential, virtual staging & location appeal',
+    profile: {
+      region: 'global',
+      ageRange: 'gen-x-35-54',
+      gender: 'all-genders',
+      educationLevel: 'graduate-professional',
+      community: 'professional-workplace',
+    },
+    directionHint:
+      'Review as a property showcase for investors & second-home buyers: layout efficiency, upgrade/virtual redesign upside, location desirability, and factual accuracy.',
+  },
 ]
 
 export function getAudiencePreset(id: string): AudiencePreset | undefined {

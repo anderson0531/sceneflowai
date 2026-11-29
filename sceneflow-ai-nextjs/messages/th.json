@@ -1554,7 +1554,9 @@
     "openMenu": "เปิดเมนู",
     "closeMenu": "ปิดเมนู",
     "workflow": "เวิร์กโฟลว์",
-    "platformWalkthrough": "ทัวร์แพลตฟอร์ม"
+    "platformWalkthrough": "ทัวร์แพลตฟอร์ม",
+    "whiteLabelStudios": "สตูดิโอไวท์เลเบล",
+    "creditPricing": "ราคาเครดิต"
   },
   "floatingNav": {
     "whoItsFor": "เส้นทาง",

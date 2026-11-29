@@ -62,17 +62,17 @@ const structuredData = {
     },
     {
       '@type': 'Offer',
-      name: 'Creator & Vault',
+      name: 'Creator Starter (PAYG)',
       price: '29.00',
       priceCurrency: 'USD',
-      description: 'Monthly membership: 2,000 credits and 25 GB Active Continuity Vault storage',
+      description: 'Pay-as-you-go credit pack: 2,000 credits (12-month shelf life) and 25 GB Active Continuity Vault storage with no monthly subscription',
     },
     {
       '@type': 'Offer',
-      name: 'Filmmaker & Pre-Vis',
-      price: '59.00',
+      name: 'Creator Studio',
+      price: '49.00',
       priceCurrency: 'USD',
-      description: 'Monthly membership: 4,500 credits and 50 GB Continuity Vault for chapter creators and podcasters',
+      description: 'Monthly creator membership: 4,500 credits/month and 50 GB Continuity Vault for serialized episodes, podcasts, and pre-vis',
     },
     {
       '@type': 'Offer',

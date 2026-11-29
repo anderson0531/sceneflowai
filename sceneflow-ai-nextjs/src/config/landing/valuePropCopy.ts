@@ -3,10 +3,10 @@
  */
 
 export const HERO_COPY = {
-  eyebrow: 'Built for 1-Hour+ Long-Form Films & Multi-Episode Series · Beyond Short-Form AI Clips',
-  headline: 'Direct 1-Hour+ Films & Series. Not 5-Second Clips.',
+  eyebrow: 'AUTOMATED LONG-FORM AI VIDEO PRODUCTION ENGINE · USAGE CREDITS · 14 UI LANGUAGES',
+  headline: 'Automated Long-Form AI Video Production for Creators & White-Label Studios.',
   subheadline:
-    'If you can imagine a story, you can direct a 1-hour+ film or multi-episode series—no technical filmmaking or prompting skills required. SceneFlow builds the Blueprint, locks multi-age cast, location, and historical continuity, plays the full voiced cut, and stitches the finished 4K master.',
+    'SceneFlow is an automated long-form AI video production engine powered by usage credits—built for creators producing continuity-locked 1-hour+ films and series, and for white-label video studios delivering high-margin client productions worldwide.',
   ctaPrimaryLaunch: 'Launch Studio ($9)',
   ctaSupportingLine:
     'The all-in-one studio to craft, export, and distribute your stories. Download a master and ship anywhere — or publish long-form cuts and chapters to {longForm}, and promote trailers on {shorts}.',

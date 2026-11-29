@@ -52,6 +52,12 @@ import {
   isGeminiTtsConfigured,
 } from '@/lib/tts/geminiFlashTts'
 import { pickBestHeroImageUrl, resolveBlueprintHeroImageUrl } from '@/lib/blueprint/resolveBlueprintHeroImage'
+import {
+  type ContentIntent,
+  detectRealEstateTreatment,
+  getIntentScoringRubric,
+  resolveContentIntent,
+} from '@/lib/content/contentIntent'
 
 function sessionDbId(session: { id?: string }): string {
   return String(session?.id || '')
@@ -314,18 +320,35 @@ export async function runAutomatedClientAudienceResonance(input: {
 }> {
   const { ownerUserId, projectId, treatment, locale, targetAudienceText, iterationNumber } = input
   const languageName = getLocaleEnglishName(locale)
+  const isRealEstate = detectRealEstateTreatment(treatment)
+  const resolvedIntent: ContentIntent = isRealEstate
+    ? 'real_estate'
+    : (treatment.contentIntent as ContentIntent) || resolveContentIntent(String(treatment.genre || ''))
+  const rubric = getIntentScoringRubric(resolvedIntent)
   const audienceDef = createAudienceDefinition({
     description:
       targetAudienceText ||
-      String(treatment.target_audience || 'Commissioning client & intended viewers'),
+      String(
+        treatment.target_audience ||
+          (isRealEstate
+            ? 'Prospective homebuyers & luxury real estate clients evaluating the property'
+            : 'Commissioning client & intended viewers')
+      ),
     source: 'blueprint',
   })
 
-  let strengths: string[] = [
-    'Clear emotional throughline aligned to the confirmed client vision',
-    'Structured chapter pacing ready for storyboard review',
-  ]
-  let summary = 'Strong alignment with the confirmed vision and intended audience.'
+  let strengths: string[] = isRealEstate
+    ? [
+        'Spatially coherent room-by-room walkthrough aligned to prospective buyer expectations',
+        'Clear spotlighting of key property selling features and visualization filters',
+      ]
+    : [
+        'Clear emotional throughline aligned to the confirmed client vision',
+        'Structured chapter pacing ready for storyboard review',
+      ]
+  let summary = isRealEstate
+    ? 'Strong real estate walkthrough blueprint highlighting key rooms, selling features, and buyer lifestyle appeal.'
+    : 'Strong alignment with the confirmed vision and intended audience.'
   let rawRecommendations: unknown[] = []
 
   const arCost = BLUEPRINT_CREDITS.AUDIENCE_RESONANCE_ANALYSIS
@@ -333,26 +356,36 @@ export async function runAutomatedClientAudienceResonance(input: {
 
   if (canRunAi) {
     try {
-      const prompt = `You are SceneFlow's Audience Resonance Story Coach evaluating a client video Blueprint (Iteration ${iterationNumber} of ${DEFAULT_MAX_AUTOMATED_AR_ITERATIONS}).
-Output Language: ${languageName} (${locale}) — write "summary", "strengths", and recommendation "title"/"text"/"reason" in ${languageName}.
+      const realEstateContext = isRealEstate
+        ? `\nCONTENT TYPE: REAL ESTATE PROPERTY WALKTHROUGH TOUR (NOT a fictional screenplay).
+${rubric.guardrail}
+Evaluate room-by-room spatial flow, completeness of key rooms & exterior/neighborhood coverage, persuasive selling descriptions & visualization filters (As-Is, Virtual Redesign, Lighting, Events, Additions), host credibility, and showing CTA. Never request fictional drama, villains, or screenplay conflict.\n`
+        : ''
 
+      const prompt = `You are SceneFlow's Audience Resonance ${isRealEstate ? 'Real Estate Tour Advisor' : 'Story Coach'} (${rubric.persona}) evaluating a client video Blueprint (Iteration ${iterationNumber} of ${DEFAULT_MAX_AUTOMATED_AR_ITERATIONS}).
+Output Language: ${languageName} (${locale}) — write "summary", "strengths", and recommendation "title"/"text"/"reason" in ${languageName}.
+${realEstateContext}
 Target Audience: ${audienceDef.description}
 Title: ${String(treatment.title || '')}
 Logline: ${String(treatment.logline || '')}
 Genre & Tone: ${String(treatment.genre || '')} — ${String(treatment.tone_description || '')}
 Synopsis: ${String(treatment.synopsis || '').slice(0, 2400)}
-Beats: ${JSON.stringify((treatment.beats || []).slice(0, 8))}
+Beats: ${JSON.stringify((treatment.beats || []).slice(0, 12))}
+
+Evaluation Categories:
+${rubric.categories.map((c) => `- ${c.name} (weight ${c.weight}): ${c.description}`).join('\n')}
 
 Return valid JSON ONLY:
 {
   "summary": "2-sentence constructive executive summary for the client",
-  "strengths": ["2-3 specific story strengths"],
+  "strengths": ["2-3 specific strengths"],
   "recommendations": [
     {
       "id": "ar-${iterationNumber}-1",
       "title": "Short constructive suggestion title",
       "reason": "What opportunity this unlocks for the audience",
       "text": "Concrete improvement that can be applied to the Blueprint",
+      "category": "${rubric.categories[0]?.name || 'Audience Appeal'}",
       "priority": "medium",
       "fixSection": "beats",
       "impactSections": ["beats", "story"],
@@ -396,27 +429,22 @@ Return valid JSON ONLY:
     }
   }
 
+  const defaultCategoryName = rubric.categories[0]?.name || 'Audience Appeal'
   const recommendations = mapRecommendations(rawRecommendations, 0)
   const deductions: BlueprintAudienceDeduction[] = recommendations.map((r) => ({
     reason: r.reason || r.title || r.text,
     points: r.pointsDeducted,
-    category: r.category || 'Audience Appeal',
+    category: r.category || defaultCategoryName,
     priority: r.priority,
     recommendationId: r.id,
   }))
   const overallScore =
     deductions.length > 0 ? calculateOverallFromDeductions(deductions) : 92
 
-  const categories: BlueprintAudienceCategory[] = [
-    'Audience Appeal',
-    'Genre & Tone Fit',
-    'Concept Hook',
-    'Character Connection',
-    'Clarity & Structure',
-  ].map((name) => ({
-    name,
-    weight: BLUEPRINT_AR_CATEGORY_WEIGHTS[name] || 20,
-    score: Math.min(98, Math.max(72, overallScore + (name === 'Audience Appeal' ? 2 : 0))),
+  const categories: BlueprintAudienceCategory[] = rubric.categories.map((cat, idx) => ({
+    name: cat.name,
+    weight: BLUEPRINT_AR_CATEGORY_WEIGHTS[cat.name] || cat.weight || 20,
+    score: Math.min(98, Math.max(72, overallScore + (idx === 0 ? 2 : 0))),
   }))
 
   const analysis: BlueprintAudienceResonanceAnalysis = {
@@ -732,12 +760,17 @@ export async function clarifyCustomerBlueprintFeedback(input: {
   let targetSections: BlueprintFixSection[] = ['beats', 'story']
 
   try {
-    const prompt = `You are a helpful executive story producer filtering and clarifying a client's feedback (and any approved family/team comments or Audience Resonance suggestions they selected) before routing it to SceneFlow's automated Blueprint Director.
+    const isRealEstateBlueprint = detectRealEstateTreatment(treatment)
+    const prompt = `You are a helpful executive ${isRealEstateBlueprint ? 'real estate tour' : 'story'} producer filtering and clarifying a client's feedback (and any approved family/team comments or Audience Resonance suggestions they selected) before routing it to SceneFlow's automated Blueprint Director.
 Output Language: ${languageName} (${activeLocale}) — write "clarifiedSummary" and "proposedChanges" in ${languageName}.
-
+${
+  isRealEstateBlueprint
+    ? 'REAL ESTATE WALKTHROUGH CONTEXT: Preserve accurate room-by-room walkthrough coverage, optimize selling descriptions and visualization filters (As-Is, Virtual Redesign, Lighting, Events, Additions), and keep continuity aligned to agents/homeowners, rooms/exterior/neighborhood locations, and key selling features. Never invent property specs.\n'
+    : ''
+}
 Current Blueprint Title: ${String(treatment.title || '')}
 Logline: ${String(treatment.logline || '')}
-Beats: ${JSON.stringify((Array.isArray(treatment.beats) ? treatment.beats : []).slice(0, 8))}
+Beats: ${JSON.stringify((Array.isArray(treatment.beats) ? treatment.beats : []).slice(0, 12))}
 
 Curated Revision Input:
 "${combinedInput.slice(0, 3500)}"

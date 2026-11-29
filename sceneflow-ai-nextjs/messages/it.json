@@ -1552,7 +1552,9 @@
     "noLanguagesFound": "Nessuna lingua trovata",
     "primaryNavigation": "Navigazione principale",
     "openMenu": "Apri menu",
-    "closeMenu": "Chiudi menu"
+    "closeMenu": "Chiudi menu",
+    "whiteLabelStudios": "Studi White-Label",
+    "creditPricing": "Prezzi Crediti"
   },
   "floatingNav": {
     "whoItsFor": "Sentieri",

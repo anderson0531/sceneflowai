@@ -70,8 +70,8 @@ export interface ShowcaseConversionLocaleCopy {
 export const SHOWCASE_CONVERSION_COPY: Record<ClientPortalLocale, ShowcaseConversionLocaleCopy> = {
   en: {
     operatorBar: {
-      badge: 'Live White-Label Reference Storefront · Powered by SceneFlow Studio',
-      body: 'Automated 4K fulfills hands-free in 2–4 hrs; Full-Motion upgrades route to PM direction.',
+      badge: 'Sample White-Label Client Storefront ($149 Express Demo) · Powered by SceneFlow Studio',
+      body: 'Illustrative client storefront showing how VSPs retail $29 Blueprints, $149 Automated 4K Films (2–4 hrs), and $599+ PM-Directed Full Motion.',
       cta: 'Launch Under Your Brand',
       dismissLabel: 'Dismiss operator demo banner',
     },

@@ -124,7 +124,7 @@ describe('helpAcademyConfig — Route-Aware JIT Help, Pricing Parity & Dead-Even
 
     // Canonical BYOK route & live prices present
     expect(serialized).toContain('/dashboard/settings/byok')
-    expect(serialized).toContain(`$${TIER_CATALOG.hobbyist.priceUsd}/mo`)
+    expect(serialized).toContain(`$${TIER_CATALOG.hobbyist.priceUsd} PAYG`)
     expect(serialized).toContain(`$${TIER_CATALOG.starter.priceUsd}/mo`)
     expect(serialized).toContain(`$${TIER_CATALOG.pro.priceUsd}/mo`)
     expect(serialized).toContain(`$${TIER_CATALOG.studio.priceUsd}/mo`)
@@ -140,8 +140,8 @@ describe('helpAcademyConfig — Route-Aware JIT Help, Pricing Parity & Dead-Even
     expect(hobbyistShort.animaticTotal).toBeLessThan(hobbyistShort.fullProductionTotal)
     expect(hobbyistShort.fullProductionTotal).toBeGreaterThan(TIER_CATALOG.explorer.credits)
     expect(hobbyistShort.fullProductionTotal).toBeLessThanOrEqual(TIER_CATALOG.hobbyist.credits)
-    expect(hobbyistShort.recommendedTier).toContain('Hobbyist')
-    expect(hobbyistShort.recommendedTier).toContain(`$${TIER_CATALOG.hobbyist.priceUsd}/mo`)
+    expect(hobbyistShort.recommendedTier).toContain('Creator Starter PAYG')
+    expect(hobbyistShort.recommendedTier).toContain(`$${TIER_CATALOG.hobbyist.priceUsd} PAYG`)
 
     const starterChapter = calculateEstimatedCredits({
       sceneCount: 8,
@@ -151,7 +151,7 @@ describe('helpAcademyConfig — Route-Aware JIT Help, Pricing Parity & Dead-Even
     })
     expect(starterChapter.fullProductionTotal).toBeGreaterThan(TIER_CATALOG.hobbyist.credits)
     expect(starterChapter.fullProductionTotal).toBeLessThanOrEqual(TIER_CATALOG.starter.credits)
-    expect(starterChapter.recommendedTier).toContain('Starter')
+    expect(starterChapter.recommendedTier).toContain('Creator Studio')
     expect(starterChapter.recommendedTier).toContain(`$${TIER_CATALOG.starter.priceUsd}/mo`)
 
     const proEpisode = calculateEstimatedCredits({

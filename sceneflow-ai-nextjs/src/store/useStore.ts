@@ -111,7 +111,7 @@ export interface Project {
   metadata: {
     genre?: string;
     format?: string;
-    contentIntent?: 'fiction' | 'informational' | 'commercial' | 'conversational';
+    contentIntent?: 'fiction' | 'informational' | 'commercial' | 'conversational' | 'real_estate';
     duration?: number;
     targetAudience?: string;
     style?: string;

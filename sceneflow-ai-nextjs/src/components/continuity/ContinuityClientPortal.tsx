@@ -106,6 +106,12 @@ export function ContinuityClientPortal({ token }: { token: string }) {
   const [preferredProductionStyle, setPreferredProductionStyle] =
     useState<ClientProductionStyleId | null>(null)
   const [savingStyle, setSavingStyle] = useState(false)
+  const [isRealEstate, setIsRealEstate] = useState(false)
+  const [tourDeliveryMode, setTourDeliveryMode] = useState<
+    'stills_audio' | 'full_motion_video' | null
+  >(null)
+  const [savingDeliveryMode, setSavingDeliveryMode] = useState(false)
+  const [preVisScreeningRoomUrl, setPreVisScreeningRoomUrl] = useState<string | null>(null)
   const [uploads, setUploads] = useState<UploadedItem[]>([])
   const [inviteCopied, setInviteCopied] = useState(false)
   const [roundsUsed, setRoundsUsed] = useState(0)
@@ -172,6 +178,16 @@ export function ContinuityClientPortal({ token }: { token: string }) {
       setSlots(loadedSlots)
       setScenePromptCards(Array.isArray(data.scenePromptCards) ? data.scenePromptCards : [])
       setPreferredProductionStyle(data.preferredProductionStyle || null)
+      setIsRealEstate(Boolean(data.isRealEstate))
+      setTourDeliveryMode(
+        data.tourDeliveryMode === 'full_motion_video'
+          ? 'full_motion_video'
+          : data.tourDeliveryMode === 'stills_audio'
+            ? 'stills_audio'
+            : data.isRealEstate
+              ? 'stills_audio'
+              : null
+      )
       const initialDecisions: Record<
         string,
         { decision: 'approved' | 'revision_requested'; note: string }
@@ -237,7 +253,8 @@ export function ContinuityClientPortal({ token }: { token: string }) {
 
   const handleFilesSelected = async (
     slot: ContinuityPortalSlot,
-    fileList: FileList | null | undefined
+    fileList: FileList | null | undefined,
+    compassDirection?: 'N' | 'E' | 'S' | 'W'
   ) => {
     if (!fileList || fileList.length === 0) return
     const selectedFiles = Array.from(fileList).slice(0, 5)
@@ -251,7 +268,9 @@ export function ContinuityClientPortal({ token }: { token: string }) {
         fd.append('file', preparedFile)
         fd.append('slotId', slot.slotId)
         fd.append('slotType', slot.slotType)
-        fd.append('slotName', slot.name)
+        fd.append('slotName', compassDirection ? `${slot.name} (${compassDirection} Wall)` : slot.name)
+        if (compassDirection) fd.append('compassDirection', compassDirection)
+        if (slot.propertyCategory) fd.append('propertyCategory', slot.propertyCategory)
         if (customerName.trim()) fd.append('reviewerName', customerName.trim())
         const note = decisions[slot.slotId]?.note
         if (note) fd.append('caption', note)
@@ -267,11 +286,34 @@ export function ContinuityClientPortal({ token }: { token: string }) {
         }
         setUploads((prev) => [data.submission, ...prev])
       }
-      setUploadNotice(formatPortalCopy(locale, 'photoUploadedClean'))
+      setUploadNotice(
+        compassDirection
+          ? `Uploaded ${compassDirection} wall photo for ${slot.name}.`
+          : formatPortalCopy(locale, 'photoUploadedClean')
+      )
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Upload failed')
     } finally {
       setUploadingSlotId(null)
+    }
+  }
+
+  const handleSelectTourDeliveryMode = async (mode: 'stills_audio' | 'full_motion_video') => {
+    setTourDeliveryMode(mode)
+    setSavingDeliveryMode(true)
+    try {
+      await fetch(`/api/share/continuity/${encodeURIComponent(token)}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'set_tour_delivery_mode',
+          tourDeliveryMode: mode,
+        }),
+      })
+    } catch {
+      // Non-fatal preference save
+    } finally {
+      setSavingDeliveryMode(false)
     }
   }
 
@@ -320,6 +362,9 @@ export function ContinuityClientPortal({ token }: { token: string }) {
       }
       setApprovalStatus(data.approvalStatus)
       setRoundsUsed(data.roundsUsed)
+      if (data.expressPipeline?.screeningRoomUrl) {
+        setPreVisScreeningRoomUrl(data.expressPipeline.screeningRoomUrl)
+      }
       setReviewSubmitted(true)
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Network error')
@@ -335,9 +380,10 @@ export function ContinuityClientPortal({ token }: { token: string }) {
   const renderSection = (
     types: Array<ContinuityPortalSlot['slotType']>,
     heading: string,
-    Icon: typeof UserIcon
+    Icon: typeof UserIcon,
+    customGroup?: ContinuityPortalSlot[]
   ) => {
-    const group = slots.filter((s) => types.includes(s.slotType))
+    const group = customGroup ?? slots.filter((s) => types.includes(s.slotType))
     if (group.length === 0) return null
     return (
       <section className="space-y-4">
@@ -428,6 +474,11 @@ export function ContinuityClientPortal({ token }: { token: string }) {
                               alt={u.slotName}
                               className="h-24 w-full rounded-lg object-cover border border-emerald-500/40"
                             />
+                            {u.metadata?.compassDirection && (
+                              <span className="absolute top-1 left-1 rounded bg-cyan-500/90 px-1.5 py-0.5 text-[10px] font-extrabold text-slate-950 shadow">
+                                {u.metadata.compassDirection} Wall
+                              </span>
+                            )}
                             {u.customerName && (
                               <span className="absolute bottom-1 left-1 right-1 truncate rounded bg-black/70 px-1.5 py-0.5 text-[9px] text-slate-200">
                                 by {u.customerName}
@@ -451,6 +502,48 @@ export function ContinuityClientPortal({ token }: { token: string }) {
                     </div>
                   </div>
                 )}
+
+                {allowUploads &&
+                  Array.isArray(slot.compassDirections) &&
+                  slot.compassDirections.length > 0 && (
+                    <div className="rounded-xl border border-cyan-500/25 bg-cyan-950/15 p-3 space-y-2">
+                      <p className="text-[11px] font-semibold text-cyan-200">
+                        4-Wall Room Capture (N / E / S / W) — tap each wall direction to upload:
+                      </p>
+                      <div className="grid grid-cols-4 gap-2">
+                        {(['N', 'E', 'S', 'W'] as const).map((dir) => {
+                          const hasDirPhoto = slotUploads.some(
+                            (u) => u.metadata?.compassDirection === dir
+                          )
+                          return (
+                            <label
+                              key={dir}
+                              className={`cursor-pointer flex flex-col items-center justify-center rounded-lg border px-2 py-2 text-center transition ${
+                                hasDirPhoto
+                                  ? 'border-emerald-400/60 bg-emerald-500/20 text-emerald-100'
+                                  : 'border-slate-700 bg-slate-950/80 text-slate-300 hover:border-cyan-400/60 hover:text-white'
+                              }`}
+                            >
+                              <span className="text-xs font-extrabold">{dir}</span>
+                              <span className="text-[10px] opacity-80">
+                                {hasDirPhoto ? 'Done ✓' : 'Upload'}
+                              </span>
+                              <input
+                                type="file"
+                                accept="image/*"
+                                className="hidden"
+                                disabled={isUploading}
+                                onChange={(e) => {
+                                  void handleFilesSelected(slot, e.target.files, dir)
+                                  e.currentTarget.value = ''
+                                }}
+                              />
+                            </label>
+                          )
+                        })}
+                      </div>
+                    </div>
+                  )}
 
                 {allowUploads && (
                   <div className="flex flex-wrap items-center gap-2">
@@ -512,12 +605,18 @@ export function ContinuityClientPortal({ token }: { token: string }) {
                     characterName={slot.name}
                     locale={locale}
                     reviewerName={customerName}
+                    characterPhotoUrl={slotUploads[0]?.blobUrl || slot.referenceImageUrl}
+                    isRealEstate={isRealEstate}
                     hasExistingVoiceProfile={slot.hasVoiceProfile}
                     existingVoiceSummary={slot.voiceSummary}
                     existingVoiceSubmissions={characterVoiceUploads}
                     onUploaded={(submission) => {
                       setUploads((prev) => [submission, ...prev])
-                      setUploadNotice(`Voice sample saved for ${slot.name}`)
+                      setUploadNotice(
+                        submission.metadata?.voiceSource === 'photo_matched_ai'
+                          ? `AI voice matched from photo for ${slot.name}`
+                          : `Voice sample saved for ${slot.name}`
+                      )
                     }}
                   />
                 )}
@@ -927,6 +1026,10 @@ export function ContinuityClientPortal({ token }: { token: string }) {
                 preferredStyle={preferredProductionStyle}
                 savingStyle={savingStyle}
                 onSelectStyle={(style) => void handleSelectProductionStyle(style)}
+                isRealEstate={isRealEstate}
+                tourDeliveryMode={tourDeliveryMode}
+                savingDeliveryMode={savingDeliveryMode}
+                onSelectTourDeliveryMode={(mode) => void handleSelectTourDeliveryMode(mode)}
               />
 
               {!roundLimitReached && (
@@ -988,41 +1091,103 @@ export function ContinuityClientPortal({ token }: { token: string }) {
             </div>
 
             {reviewSubmitted || approvalStatus === 'approved' ? (
-              <div className="rounded-2xl border border-emerald-500/40 bg-emerald-500/10 p-5 sm:p-6 flex items-center gap-4">
-                <CheckCircle2 className="w-9 h-9 text-emerald-400 shrink-0" />
-                <div>
-                  <div className="text-base sm:text-lg font-bold text-white">
-                    {approvalStatus === 'approved'
-                      ? formatPortalCopy(locale, 'continuityApprovedBanner')
-                      : formatPortalCopy(locale, 'continuityChangesSentBanner', {
-                          brand: brand.brandName,
-                        })}
-                  </div>
-                  <div className="text-sm text-slate-300">
-                    {formatPortalCopy(locale, 'interviewCompletedBody', {
-                      brand: brand.brandName,
-                    })}
+              <div className="rounded-2xl border border-emerald-500/40 bg-emerald-500/10 p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div className="flex items-center gap-4">
+                  <CheckCircle2 className="w-9 h-9 text-emerald-400 shrink-0" />
+                  <div>
+                    <div className="text-base sm:text-lg font-bold text-white">
+                      {approvalStatus === 'approved'
+                        ? formatPortalCopy(locale, 'continuityApprovedBanner')
+                        : formatPortalCopy(locale, 'continuityChangesSentBanner', {
+                            brand: brand.brandName,
+                          })}
+                    </div>
+                    <div className="text-sm text-slate-300">
+                      {preVisScreeningRoomUrl
+                        ? 'Your 4K Pre-Vis has been auto-generated for review & feedback. Your PM will orchestrate any revisions and final production.'
+                        : formatPortalCopy(locale, 'interviewCompletedBody', {
+                            brand: brand.brandName,
+                          })}
+                    </div>
                   </div>
                 </div>
+                {preVisScreeningRoomUrl && (
+                  <a
+                    href={preVisScreeningRoomUrl}
+                    className="inline-flex items-center justify-center rounded-xl bg-emerald-500 hover:bg-emerald-400 px-4 py-2.5 text-xs sm:text-sm font-bold text-slate-950 transition shrink-0"
+                  >
+                    Open 4K Pre-Vis Review →
+                  </a>
+                )}
               </div>
             ) : null}
 
-            {renderSection(
-              ['character'],
-              formatPortalCopy(locale, 'charactersHeading'),
-              UserIcon
+            {isRealEstate ? (
+              <>
+                {renderSection(
+                  ['character'],
+                  'Agents & Homeowners (On-Camera / Voiceover)',
+                  UserIcon,
+                  slots.filter((s) => s.slotType === 'character')
+                )}
+                {renderSection(
+                  ['location', 'location_version'],
+                  'Exterior & Curb Appeal',
+                  MapPin,
+                  slots.filter(
+                    (s) =>
+                      (s.slotType === 'location' || s.slotType === 'location_version') &&
+                      s.propertyCategory === 'exterior'
+                  )
+                )}
+                {renderSection(
+                  ['location', 'location_version'],
+                  'Interior Rooms (Upload N / E / S / W Wall Photos)',
+                  Camera,
+                  slots.filter(
+                    (s) =>
+                      (s.slotType === 'location' || s.slotType === 'location_version') &&
+                      (s.propertyCategory === 'room' || !s.propertyCategory)
+                  )
+                )}
+                {renderSection(
+                  ['location', 'location_version'],
+                  'Neighborhood Features & Lifestyle',
+                  Globe,
+                  slots.filter(
+                    (s) =>
+                      (s.slotType === 'location' || s.slotType === 'location_version') &&
+                      s.propertyCategory === 'neighborhood'
+                  )
+                )}
+                {renderSection(
+                  ['prop'],
+                  'Key Home Features & Upgrades',
+                  Package,
+                  slots.filter((s) => s.slotType === 'prop')
+                )}
+                {renderSection(['wardrobe'], formatPortalCopy(locale, 'wardrobesHeading'), Shirt)}
+              </>
+            ) : (
+              <>
+                {renderSection(
+                  ['character'],
+                  formatPortalCopy(locale, 'charactersHeading'),
+                  UserIcon
+                )}
+                {renderSection(
+                  ['wardrobe'],
+                  formatPortalCopy(locale, 'wardrobesHeading'),
+                  Shirt
+                )}
+                {renderSection(
+                  ['location', 'location_version'],
+                  formatPortalCopy(locale, 'locationsHeading'),
+                  MapPin
+                )}
+                {renderSection(['prop'], formatPortalCopy(locale, 'propsHeading'), Package)}
+              </>
             )}
-            {renderSection(
-              ['wardrobe'],
-              formatPortalCopy(locale, 'wardrobesHeading'),
-              Shirt
-            )}
-            {renderSection(
-              ['location', 'location_version'],
-              formatPortalCopy(locale, 'locationsHeading'),
-              MapPin
-            )}
-            {renderSection(['prop'], formatPortalCopy(locale, 'propsHeading'), Package)}
 
             {allowVideoClips && (
               <ContinuityLiveMediaSection

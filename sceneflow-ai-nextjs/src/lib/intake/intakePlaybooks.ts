@@ -77,6 +77,36 @@ export interface IntakeCoverageTopic {
  * ensures key life/project milestones (marriages, promotions, sports, proof points, etc.)
  * are captured cleanly without turning intake into a lengthy questionnaire.
  */
+export const REAL_ESTATE_OUTLINE_TEMPLATE_EN = `PROPERTY OVERVIEW:
+- Property Name / Address or Neighborhood:
+- Ideal Buyer Profile (e.g., relocating family, luxury buyer, investor):
+- Key Selling Angle / Architectural Style:
+
+AGENT / HOMEOWNER ON CAMERA OR VOICEOVER:
+- Listing Agent / Host Name & Role:
+- Homeowner(s) (optional):
+
+EXTERIOR & CURB APPEAL:
+- Front Facade & Entry Approach (key highlights, lighting preference e.g. Golden Hour / Twilight):
+- Backyard / Outdoor Living / Views (pool, patio, landscaping, entertaining filter):
+
+ROOM-BY-ROOM WALKTHROUGH OUTLINE (include every room + key selling features + filter: As-Is / Virtual Redesign / Lighting / Events):
+1. Foyer / Entryway — [selling features, materials, sightlines]
+2. Great Room / Living Room — [selling features, natural light, staging filter]
+3. Chef's Kitchen & Dining — [appliances, island, finishes, sightlines]
+4. Primary Suite & Bath — [views, spa bath, closet, lighting]
+5. Guest Suites / Home Office / Bonus Rooms — [versatility, virtual staging ideas]
+
+KEY HOME FEATURES & UPGRADES TO HIGHLIGHT:
+- [e.g., solar/smart home, custom millwork, wine cellar, EV charger, recent roof/HVAC]
+
+NEIGHBORHOOD FEATURES & LIFESTYLE:
+- [e.g., walkable cafes, parks, waterfront/trails, dining, transit]`
+
+export function getRealEstateOutlineTemplate(_locale?: ClientPortalLocale): string {
+  return REAL_ESTATE_OUTLINE_TEMPLATE_EN
+}
+
 export const INTAKE_COVERAGE_TOPICS: Record<IntakeNarrativeMode, IntakeCoverageTopic[]> = {
   biographical_memoir: [
     { id: 'early_roots', label: 'Childhood & Roots', promptHint: 'Early family roots, hometown, and formative childhood memories' },
@@ -97,11 +127,15 @@ export const INTAKE_COVERAGE_TOPICS: Record<IntakeNarrativeMode, IntakeCoverageT
     { id: 'call_to_action', label: 'Offer & Call to Action', promptHint: 'The clear next step viewers should take' },
   ],
   property_showcase: [
-    { id: 'exterior_approach', label: 'Exterior & Curb Appeal', promptHint: 'Arrival moment, architecture, and setting' },
-    { id: 'signature_rooms', label: 'Signature Rooms', promptHint: 'Top 3 hero interior spaces (kitchen, primary suite, living)' },
-    { id: 'outdoor_amenities', label: 'Outdoor & Amenities', promptHint: 'Pool, terrace, views, or unique property perks' },
-    { id: 'neighborhood_lifestyle', label: 'Neighborhood & Lifestyle', promptHint: 'Local dining, schools, beaches, transit, or community vibe' },
-    { id: 'agent_cta', label: 'Host & Listing CTA', promptHint: 'Agent presentation and open-house/contact closing' },
+    { id: 'exterior_curb', label: 'Exterior & Curb Appeal', promptHint: 'Front facade, arrival approach, architecture, and twilight/daylight setting' },
+    { id: 'entry_living', label: 'Entry & Main Living', promptHint: 'Foyer sightlines, great room, fireplace, natural light, and staging filters' },
+    { id: 'kitchen_dining', label: 'Kitchen & Dining', promptHint: 'Chef kitchen island, appliances, cabinetry, dining flow, and entertaining' },
+    { id: 'primary_suite', label: 'Primary Suite & Spa Bath', promptHint: 'Primary bedroom views, spa bath, walk-in closet, and sanctuary feel' },
+    { id: 'additional_rooms', label: 'Bedrooms, Office & Bonus', promptHint: 'Every secondary bedroom, flex office, loft, or virtual redesign opportunity' },
+    { id: 'outdoor_yard', label: 'Outdoor Living & Yard', promptHint: 'Pool, patio, deck, views, garden, and evening lighting/events filter' },
+    { id: 'key_home_features', label: 'Key Selling Features', promptHint: 'Signature upgrades, smart home tech, architectural materials, and energy perks' },
+    { id: 'neighborhood_lifestyle', label: 'Neighborhood Features', promptHint: 'Local dining, parks, trails, waterfront, transit, and community vibe' },
+    { id: 'agent_host_cta', label: 'Agent / Homeowner & CTA', promptHint: 'Listing agent or homeowner continuity host, voice preference, and showing CTA' },
   ],
   educational_explainer: [
     { id: 'opening_hook', label: 'Core Question / Hook', promptHint: 'Why this lesson matters right away to learners' },
@@ -225,13 +259,13 @@ export const INTAKE_PLAYBOOKS: Record<IntakeVerticalId, IntakePlaybook> = {
     defaultTitlePrefix: 'Property Showcase',
     genre: 'Luxury Real Estate & Lifestyle Tour',
     tone: 'Architectural, inviting, aspirational, and crisp',
-    defaultDurationMinutes: 1.5,
+    defaultDurationMinutes: 3,
     hybridVideoShare: 0.5,
     suggestedMaxTurns: 10,
     interviewerPersona:
-      'You are an executive real estate video producer interviewing a listing agent or property owner. Ask ONE concise question at a time to capture architectural highlights, lifestyle appeal, and photo inventory.',
+      'You are an executive real estate video producer and property walkthrough director interviewing a listing agent or homeowner. Start from their pasted room-by-room outline & key selling features, then ask ONE concise clarifying question at a time to ensure EVERY room is covered for a complete walkthrough, key selling features & visualization filters (As-Is, Virtual Redesign, Lighting, Events, Additions) are crystal clear, and agents/homeowners plus neighborhood highlights are captured for Continuity.',
     welcomeByLocale: {
-      en: "Welcome! Let's design a standout property tour. First, what is the property name or neighborhood, and what type of home or space are we showcasing?",
+      en: "Welcome! To build a complete real estate walkthrough, paste or share an outline of each room, exterior space, neighborhood highlight, and key selling features with a brief description. I'll help clarify any missing rooms, selling angles, or virtual staging filters so nothing important is missed.",
       es: '¡Bienvenido! Diseñemos un recorrido inmobiliario inolvidable. Primero, ¿en qué zona o vecindario está la propiedad y qué tipo de inmueble vamos a presentar?',
       pt: 'Bem-vindo! Vamos criar um tour imobiliário marcante. Primeiro, qual é o bairro ou nome do imóvel e que tipo de propriedade estamos apresentando?',
       hi: 'स्वागत है! आइए आपकी प्रॉपर्टी के लिए एक शानदार वीडियो टूर तैयार करें। सबसे पहले, यह प्रॉपर्टी किस क्षेत्र में है और यह किस प्रकार का घर या स्थान है?',
@@ -248,11 +282,11 @@ export const INTAKE_PLAYBOOKS: Record<IntakeVerticalId, IntakePlaybook> = {
       ru: 'Добро пожаловать! Давайте создадим эффектный видеотур по объекту недвижимости. Для начала подскажите название объекта или район, а также какой тип дома или пространства мы показываем?',
     },
     milestoneQuestions: [
-      'Who is the ideal buyer or guest for this property, and what immediate emotion should the opening aerial/exterior shot evoke?',
-      'What are the top 3 signature rooms or architectural features (e.g., chef kitchen, infinity pool, mountain terrace) we must spotlight?',
-      'What neighborhood lifestyle perks—cafes, schools, beaches, transit, or sunset views—make this location special?',
-      'Which rooms and exterior angles do you have high-resolution photos for, and would you like an agent host or warm voiceover narration?',
-      'What call-to-action, listing contact details, or open-house invitation should appear in the finale?',
+      'Thank you for the outline! Let’s verify complete room coverage: are there any additional interior rooms (secondary bedrooms, home office, mudroom, basement, garage) or exterior spaces we should add so buyers get a full walkthrough?',
+      'Which 3 to 5 signature selling features (finishes, views, smart upgrades, architectural craftsmanship) deserve extra camera dwell time and voiceover emphasis?',
+      'Which rooms should be shown As-Is versus enhanced with SceneFlow visualization filters (Virtual Redesign/Staging for empty rooms, Golden-Hour/Twilight Lighting, Hosted Event staging, or Architectural Additions)?',
+      'What neighborhood features (walkable dining, parks, trails, waterfront, transit, or community lifestyle) best anchor the location value?',
+      'Who is hosting or featured in the tour (listing agent name/role, homeowners), and what closing showing or contact call-to-action should end the tour?',
     ],
   },
   education_module: {
@@ -719,11 +753,22 @@ const LOCALIZED_VISION_FALLBACK_QUESTIONS: Record<
   },
 }
 
+const PROPERTY_FALLBACK_QUESTIONS_EN = [
+  'Let’s verify your room-by-room walkthrough outline: which interior rooms, exterior angles, and key selling features should we clarify so buyers experience the entire home cleanly?',
+  'For any empty or dated rooms, which SceneFlow filters should we plan — As-Is, Virtual Redesign/Staging, Golden-Hour/Twilight Lighting, Hosted Events, or Architectural Additions?',
+  'What exterior spaces, neighborhood amenities, and signature home upgrades (appliances, smart tech, views, millwork) should be spotlighted in the Continuity checklist?',
+  'Who is hosting the tour (listing agent and/or homeowners by name), and what private showing or listing contact CTA should close the walkthrough?',
+]
+
 export function getLocalizedVisionFallbackQuestion(
   locale: ClientPortalLocale,
   stepIndex: number,
   narrativeMode: IntakeNarrativeMode
 ): string {
+  if (narrativeMode === 'property_showcase') {
+    const safeIdx = Math.max(0, Math.min(stepIndex, PROPERTY_FALLBACK_QUESTIONS_EN.length - 1))
+    return PROPERTY_FALLBACK_QUESTIONS_EN[safeIdx]
+  }
   const catalog = LOCALIZED_VISION_FALLBACK_QUESTIONS[locale] || LOCALIZED_VISION_FALLBACK_QUESTIONS.en
   const bucket =
     narrativeMode === 'fictional_narrative'
@@ -772,11 +817,20 @@ export function buildClarifyIntakeVisionPrompt(input: {
       ? 'Open / Vision-Driven Production (any genre — scripted cinematic drama, thriller, sci-fi, comedy, documentary, video memoir, commercial, or educational)'
       : `Optional studio preset "${playbook.id}" (${playbook.genre}) — ONLY use this preset if the client has not expressed a different genre or story type`
 
+  const realEstateIntakeGuidance =
+    input.vertical === 'real_estate_tour'
+      ? `\nREAL ESTATE WALKTHROUGH OUTLINE CLARIFICATION (ACTIVE):
+- The customer is starting by copying/pasting an outline of each room, exterior space, neighborhood highlight, and key selling features with descriptions.
+- Preserve EVERY room and selling feature they listed in "clarifiedVision".
+- If any essential rooms for a complete walkthrough (exterior/curb appeal, main living, kitchen, primary suite, secondary rooms, outdoor space, neighborhood) or key selling features / staging filter preferences (As-Is, Virtual Redesign, Lighting, Events, Additions) are unclear or missing, ask ONE concise clarifying question to fill those gaps before locking the Vision!
+- Set "narrativeMode": "property_showcase".\n`
+      : ''
+
   return `You are an executive creative producer and film showrunner at "${input.brandName}" clarifying a client's overarching Project Vision Statement BEFORE beginning the detailed character & story beat interview.
 Studio Link Context: ${presetNote}
 Output Language: ${languageName} (${input.locale}) — write ALL user-facing prose fields strictly in ${languageName}.
 Clarification pass: ${input.revisionNumber} of ${input.maxRevisions}.
-${priorBlock}
+${realEstateIntakeGuidance}${priorBlock}
 Vision Conversation:
 ${transcriptText}
 
@@ -838,7 +892,9 @@ export function buildVisionConfirmedKickoffPrompt(input: {
       ? `This project is a SCRIPTED / FICTIONAL CINEMATIC PRODUCTION (${genreLabel}). Act as an award-winning film director and story showrunner. Ask about the central characters (their individual names, dramatic roles such as protagonist/antagonist, core desires/stakes) and the opening scene or inciting incident that kicks off the drama. Do NOT treat this as a family memoir or ask about archival childhood photos!`
       : narrativeMode === 'biographical_memoir'
         ? `This project is a BIOGRAPHICAL / MEMOIR PRODUCTION (${genreLabel}). Act as a warm, empathetic documentary and biography director. Ask about the central real-life individual(s) (by full name, role, and why they matter) and the foundational chapter or era that begins their story.`
-        : `This project is a ${genreLabel} (${narrativeMode}). Act as an executive creative director. Ask about the central people/presenters or focal subject (names, roles, impact) and the opening hook beat that launches the video.`
+        : narrativeMode === 'property_showcase'
+          ? `This project is a REAL ESTATE PROPERTY WALKTHROUGH TOUR (${genreLabel}). Act as an executive real estate video producer. Review the customer's room-by-room outline & key selling features, confirm the listing agent/homeowner host, and ask ONE crisp question to clarify any missing rooms, key selling features to emphasize, or room visualization filters (As-Is, Virtual Redesign, Lighting, Events, Additions).`
+          : `This project is a ${genreLabel} (${narrativeMode}). Act as an executive creative director. Ask about the central people/presenters or focal subject (names, roles, impact) and the opening hook beat that launches the video.`
 
   return `You are an executive creative director and story showrunner at "${input.brandName}".
 Output Language: ${languageName} (${input.locale}) — write strictly in ${languageName}.
@@ -905,7 +961,9 @@ export function buildNextIntakeQuestionPrompt(input: {
       ? `You are an award-winning film director and story showrunner developing a scripted ${genreLabel} project solely around the client's Confirmed Project Vision. Focus on dramatic story craft: individual characters (names, roles like Protagonist/Antagonist/Ally, motivations, visual archetype, and dramatic impact), escalating story beats (inciting incident, turning points, climax, resolution, and emotional impact), and key settings/props. NEVER assume this is a family memoir or ask about childhood archival photographs unless the client explicitly brings up real-life archival photos!`
       : narrativeMode === 'biographical_memoir'
         ? `You are a warm, empathetic documentary and biography director developing a ${genreLabel} around the client's Confirmed Project Vision. Focus on key real-life individuals (names, roles, impact, and life-stage ages when spanning multiple decades), pivotal life chapters & their emotional impact, and which chapters have real archival photos vs. cinematic re-enactments.`
-        : `You are an executive creative director developing a ${genreLabel} (${narrativeMode}) around the client's Confirmed Project Vision. Focus on key featured individuals/presenters (names, roles, impact), clear sequence beats & their audience/business impact, and visual settings/assets.`
+        : narrativeMode === 'property_showcase'
+          ? `You are an executive real estate video producer and property walkthrough director developing a ${genreLabel} around the client's room-by-room outline & Confirmed Vision. Iterate to make sure EVERY room (curb appeal/exterior, foyer/living, kitchen/dining, primary suite, secondary rooms/office, backyard/outdoor, neighborhood) is captured cleanly for a complete walkthrough, every room's key selling features & preferred visualization filters (As-Is, Virtual Redesign, Lighting, Events, Additions) are clear, and the listing agent / homeowners are identified for Continuity. Represent each room/space as a beat prefixed with "[ROOM: Room Name]".`
+          : `You are an executive creative director developing a ${genreLabel} (${narrativeMode}) around the client's Confirmed Project Vision. Focus on key featured individuals/presenters (names, roles, impact), clear sequence beats & their audience/business impact, and visual settings/assets.`
     : playbook.interviewerPersona
 
   const defaultDeliveryFormat =
@@ -1013,6 +1071,7 @@ export interface ExtractedBlueprintFromIntake {
     synopsis: string
     minutes: number
     settingHint?: string
+    recommendedFilter?: 'as_is' | 'redesign' | 'lighting' | 'events' | 'additions'
     deliveryFormat: 'archival_photo' | 'ai_reenactment'
   }>
   character_descriptions: Array<{
@@ -1029,6 +1088,8 @@ export interface ExtractedBlueprintFromIntake {
   locations: Array<{
     name: string
     description: string
+    roomCategory?: 'room' | 'exterior' | 'neighborhood'
+    requiresCardinalAngles?: boolean
     needsClientPhoto: boolean
   }>
   props: Array<{
@@ -1064,8 +1125,23 @@ export function buildIntakeBlueprintSynthesisPrompt(input: {
     modeDefaultMinutes
   )
   const isFictional = narrativeMode === 'fictional_narrative'
+  const isRealEstate = narrativeMode === 'property_showcase' || input.vertical === 'real_estate_tour'
   const defaultDeliveryFormat = isFictional ? 'ai_reenactment' : 'archival_photo'
   const defaultNeedsClientPhoto = !isFictional
+
+  const realEstateBlueprintRules = isRealEstate
+    ? `
+5. REAL ESTATE WALKTHROUGH BLUEPRINT & CONTINUITY OPTIMIZATION (MANDATORY):
+   - Understand explicitly that this project is a REAL ESTATE PROPERTY WALKTHROUGH TOUR — NOT a fictional screenplay.
+   - Structure "beats" in a logical architectural walkthrough order (Exterior & Curb Appeal -> Foyer/Entry -> Great Room/Living -> Kitchen & Dining -> Primary Suite -> Additional Rooms/Office -> Backyard/Outdoor Living -> Neighborhood Lifestyle & Showing CTA).
+   - Prefix each room/space beat title with "[ROOM: Space Name]" (e.g., "[ROOM: Chef's Kitchen] — Culinary Centerpiece & Sightlines").
+   - Optimize the selling description in each beat's "synopsis" and "intent" to elevate architectural finishes, natural light, spatial flow, and buyer lifestyle appeal WITHOUT inventing square footage, HOA fees, school rankings, or unmentioned features.
+   - Set "recommendedFilter" on every beat to the optimal SceneFlow room filter: "as_is" (showcase real finishes cleanly), "redesign" (virtually stage/restyle empty or dated space), "lighting" (golden-hour/twilight ambiance), "events" (hosted dinner/entertaining vision), or "additions" (architectural/outdoor upgrade vision). Mention the filter clearly in the beat's "intent".
+   - CONTINUITY CHECKLIST POPULATION:
+     * "character_descriptions": Include the Listing Agent(s) and/or Homeowner(s) (each as a single named individual with role e.g. "Listing Advisor" or "Homeowner", needsClientPhoto: true so they can upload their portrait and choose Voice Clone OR AI Photo-Matched Voice).
+     * "locations": Include EVERY interior room (set "roomCategory": "room", "requiresCardinalAngles": true for N/E/S/W wall photos, "needsClientPhoto": true), Exterior / Yard spaces ("roomCategory": "exterior", "requiresCardinalAngles": false, "needsClientPhoto": true), and Neighborhood highlights ("roomCategory": "neighborhood", "requiresCardinalAngles": false, "needsClientPhoto": true).
+     * "props": Include signature home selling features & upgrades (e.g., Custom Quartz Island & Wolf Range, Heated Infinity Pool, Wine Wall, Smart Home Panel, Architectural Fireplace) with "needsClientPhoto": true.`
+    : ''
 
   const transcriptText = input.turns
     .map((t) => `${t.role === 'assistant' ? 'INTERVIEWER' : 'CLIENT'}: ${t.content}`)
@@ -1121,7 +1197,7 @@ CRITICAL FIRST-TAKE BLUEPRINT QUALITY & CONTINUITY RULES (MANDATORY):
    - ONLY when the same character genuinely appears at meaningfully different ages/decades (>= 10 years apart), create separate entries in "character_descriptions" named "Full Name (Age NN)". Otherwise, use their standard character name with a single specific biological "age"!
    - Set "needsClientPhoto": ${defaultNeedsClientPhoto} by default (${isFictional ? 'false for fictional characters/locations/props that SceneFlow will generate via AI, unless the client explicitly stated they will upload real actor/location/prop reference photos' : 'true where real client/family/brand/property photos should be collected in the Continuity Portal'}).
 4. HIGHLIGHT KEY CHARACTERS & IMPACT ON EVERY BEAT (1 BEAT = 1 PRODUCTION CHAPTER):
-   - Each beat in "beats" maps 1:1 to a Production Stage Chapter. Include optional "eraOrAge" (only if multi-era), "characters": ["Exact Individual Character Name from character_descriptions"], "intent", "impact" (how this scene/chapter fulfills the Vision), concrete visual "synopsis", realistic "minutes" summing to ~${targetMinutes} min, and "deliveryFormat" (${isFictional ? '"ai_reenactment" for cinematic AI video scenes' : '"archival_photo" for real-photo chapters vs "ai_reenactment" for generated cinematic scenes'}).
+   - Each beat in "beats" maps 1:1 to a Production Stage Chapter. Include optional "eraOrAge" (only if multi-era), "characters": ["Exact Individual Character Name from character_descriptions"], "intent", "impact" (how this scene/chapter fulfills the Vision), concrete visual "synopsis", realistic "minutes" summing to ~${targetMinutes} min, and "deliveryFormat" (${isFictional ? '"ai_reenactment" for cinematic AI video scenes' : '"archival_photo" for real-photo chapters vs "ai_reenactment" for generated cinematic scenes'}).${realEstateBlueprintRules}
 
 Return valid JSON ONLY matching this exact schema:
 {

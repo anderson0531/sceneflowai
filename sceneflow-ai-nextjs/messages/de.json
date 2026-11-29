@@ -1552,7 +1552,9 @@
     "noLanguagesFound": "Keine Sprachen gefunden.",
     "primaryNavigation": "Hauptnavigation",
     "openMenu": "Menü öffnen",
-    "closeMenu": "Menü schließen"
+    "closeMenu": "Menü schließen",
+    "whiteLabelStudios": "White-Label-Studios",
+    "creditPricing": "Kredit-Preise"
   },
   "floatingNav": {
     "whoItsFor": "Wege",

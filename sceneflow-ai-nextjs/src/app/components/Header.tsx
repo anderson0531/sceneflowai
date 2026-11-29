@@ -41,14 +41,27 @@ export function Header() {
   const isAuthenticated = !!session?.user
   const user = session?.user
 
+  const isEnLocale = !locale || locale === 'en'
   const blueprintNavLabel = t.has('longformBlueprint') ? t('longformBlueprint') : 'Longform Blueprint'
+  const whiteLabelStudiosLabel = isEnLocale
+    ? 'White-Label Studios'
+    : t.has('whiteLabelStudios')
+      ? t('whiteLabelStudios')
+      : t.has('videoServices')
+        ? t('videoServices')
+        : 'White-Label Studios'
+  const creditPricingLabel = isEnLocale
+    ? 'Credit Pricing'
+    : t.has('creditPricing')
+      ? t('creditPricing')
+      : t('plansPricing')
   const mobileQuickSections = [
     { id: 'studio-tour', label: t.has('studioTour') ? t('studioTour') : 'Studio Tour' },
     { id: 'production-examples', label: t('productionExamples') },
     { id: 'longform-differentiation', label: blueprintNavLabel },
-    { id: 'video-services', label: t.has('videoServices') ? t('videoServices') : 'Video Business' },
+    { id: 'white-label-studios', label: whiteLabelStudiosLabel },
+    { id: 'credit-pricing', label: creditPricingLabel },
     { id: 'key-features', label: t('keyFeatures') },
-    { id: 'pricing', label: t('plansPricing') },
     { id: 'trust-safety', label: t('trustSafety') },
   ] as const
 
@@ -75,18 +88,24 @@ export function Header() {
 
   useEffect(() => {
     if (typeof window === 'undefined' || typeof IntersectionObserver === 'undefined') return
-    const sectionIds = [
-      'studio-tour',
-      'production-examples',
-      'longform-differentiation',
-      'video-services',
-      'key-features',
-      'pricing',
-      'trust-safety',
+    const sectionPairs: Array<{ elId: string; navId: string }> = [
+      { elId: 'studio-tour', navId: 'studio-tour' },
+      { elId: 'production-examples', navId: 'production-examples' },
+      { elId: 'longform-differentiation', navId: 'longform-differentiation' },
+      { elId: 'video-services', navId: 'white-label-studios' },
+      { elId: 'key-features', navId: 'key-features' },
+      { elId: 'pricing', navId: 'credit-pricing' },
+      { elId: 'trust-safety', navId: 'trust-safety' },
     ]
-    const elements = sectionIds
-      .map((id) => document.getElementById(id))
-      .filter((el): el is HTMLElement => Boolean(el))
+    const navIdByEl = new Map<Element, string>()
+    const elements: HTMLElement[] = []
+    for (const pair of sectionPairs) {
+      const el = document.getElementById(pair.elId)
+      if (el) {
+        navIdByEl.set(el, pair.navId)
+        elements.push(el)
+      }
+    }
     if (elements.length === 0) return
 
     const observer = new IntersectionObserver(
@@ -94,8 +113,9 @@ export function Header() {
         const visible = entries
           .filter((entry) => entry.isIntersecting)
           .sort((a, b) => b.intersectionRatio - a.intersectionRatio)
-        if (visible[0]?.target?.id) {
-          setActiveSectionId(visible[0].target.id)
+        if (visible[0]?.target) {
+          const mappedId = navIdByEl.get(visible[0].target) || visible[0].target.id
+          if (mappedId) setActiveSectionId(mappedId)
         }
       },
       { rootMargin: '-25% 0px -55% 0px', threshold: [0.05, 0.2, 0.5] }
@@ -238,11 +258,20 @@ export function Header() {
 
               <button
                 type="button"
-                title={t.has('videoServices') ? t('videoServices') : 'Video Business'}
-                onClick={() => scrollToSection('video-services')}
-                className="flex shrink-0 items-center whitespace-nowrap px-2 2xl:px-3 py-1.5 text-xs 2xl:text-[13px] text-gray-300 hover:text-white transition-colors cursor-pointer font-medium rounded-lg hover:bg-slate-800/50"
+                title={whiteLabelStudiosLabel}
+                onClick={() => scrollToSection('white-label-studios')}
+                className="flex shrink-0 items-center whitespace-nowrap px-2 2xl:px-3 py-1.5 text-xs 2xl:text-[13px] text-emerald-300 hover:text-emerald-200 transition-colors cursor-pointer font-semibold rounded-lg hover:bg-emerald-500/10"
               >
-                <span>{t.has('videoServices') ? t('videoServices') : 'Video Business'}</span>
+                <span>{whiteLabelStudiosLabel}</span>
+              </button>
+
+              <button
+                type="button"
+                title={creditPricingLabel}
+                onClick={() => scrollToSection('credit-pricing')}
+                className="flex shrink-0 items-center whitespace-nowrap px-2 2xl:px-3 py-1.5 text-xs 2xl:text-[13px] text-cyan-200 hover:text-white transition-colors cursor-pointer font-semibold rounded-lg hover:bg-cyan-500/10"
+              >
+                <span>{creditPricingLabel}</span>
               </button>
 
               <button
@@ -252,15 +281,6 @@ export function Header() {
                 className="flex shrink-0 items-center whitespace-nowrap px-2 2xl:px-3 py-1.5 text-xs 2xl:text-[13px] text-gray-300 hover:text-white transition-colors cursor-pointer font-medium rounded-lg hover:bg-slate-800/50"
               >
                 <span>{t('keyFeatures')}</span>
-              </button>
-
-              <button
-                type="button"
-                title={t('plansPricing')}
-                onClick={() => scrollToSection('pricing')}
-                className="flex shrink-0 items-center whitespace-nowrap px-2 2xl:px-3 py-1.5 text-xs 2xl:text-[13px] text-gray-300 hover:text-white transition-colors cursor-pointer font-medium rounded-lg hover:bg-slate-800/50"
-              >
-                <span>{t('plansPricing')}</span>
               </button>
 
               <button
@@ -438,17 +458,17 @@ export function Header() {
                     <Film className="w-4 h-4 text-emerald-400" />
                     {blueprintNavLabel}
                   </button>
-                  <button type="button" onClick={() => scrollToSection('video-services')} className="flex items-center gap-2 text-gray-200 hover:text-white hover:bg-slate-800/60 transition-colors cursor-pointer font-medium text-base text-left py-3 px-3 rounded-lg">
-                    <Briefcase className="w-4 h-4 text-sf-primary" />
-                    {t.has('videoServices') ? t('videoServices') : 'Video Business'}
+                  <button type="button" onClick={() => scrollToSection('white-label-studios')} className="flex items-center gap-2 text-emerald-200 hover:text-white hover:bg-emerald-500/15 transition-colors cursor-pointer font-medium text-base text-left py-3 px-3 rounded-lg">
+                    <Briefcase className="w-4 h-4 text-emerald-400" />
+                    {whiteLabelStudiosLabel}
+                  </button>
+                  <button type="button" onClick={() => scrollToSection('credit-pricing')} className="flex items-center gap-2 text-cyan-200 hover:text-white hover:bg-cyan-500/15 transition-colors cursor-pointer font-medium text-base text-left py-3 px-3 rounded-lg">
+                    <CreditCard className="w-4 h-4 text-cyan-400" />
+                    {creditPricingLabel}
                   </button>
                   <button type="button" onClick={() => scrollToSection('key-features')} className="flex items-center gap-2 text-gray-200 hover:text-white hover:bg-slate-800/60 transition-colors cursor-pointer font-medium text-base text-left py-3 px-3 rounded-lg">
                     <Sparkles className="w-4 h-4 text-sf-primary" />
                     {t('keyFeatures')}
-                  </button>
-                  <button type="button" onClick={() => scrollToSection('pricing')} className="flex items-center gap-2 text-gray-200 hover:text-white hover:bg-slate-800/60 transition-colors cursor-pointer font-medium text-base text-left py-3 px-3 rounded-lg">
-                    <CreditCard className="w-4 h-4 text-sf-primary" />
-                    {t('plansPricing')}
                   </button>
                   <button type="button" onClick={() => scrollToSection('trust-safety')} className="flex items-center gap-2 text-gray-200 hover:text-white hover:bg-slate-800/60 transition-colors cursor-pointer font-medium text-base text-left py-3 px-3 rounded-lg">
                     <Shield className="w-4 h-4 text-sf-primary" />
