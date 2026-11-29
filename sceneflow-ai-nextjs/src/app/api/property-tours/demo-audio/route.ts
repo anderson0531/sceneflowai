@@ -34,14 +34,71 @@ const GEMINI_DIRECTOR_NOTES_BY_LANG: Record<PropertyLanguageCode, string> = {
   en: 'Warm, articulate luxury architectural real estate advisor; calm consultative tone, crisp pacing, welcoming elegance.',
   es: 'Asesora inmobiliaria de lujo cálida y profesional; español natural y elegante, ritmo pausado y cercano.',
   ja: '洗練された高級不動産アドバイザー。落ち着いた丁寧で温かみのある日本語、自然な抑揚と聞き取りやすい間合い。',
-  th: 'Speak as a refined, warm native Bangkok Thai luxury real estate advisor (female). Natural polite Thai prosody, crisp authentic Thai five-tone pronunciation, unhurried welcoming pace, zero foreign accent.',
+  th: 'คุณคือที่ปรึกษาอสังหาริมทรัพย์ระดับลักชัวรีชาวไทย พูดภาษาไทยสำเนียงกรุงเทพฯ ที่เป็นธรรมชาติ นุ่มนวล อบอุ่น มีระดับ ออกเสียงวรรณยุกต์ทั้งห้าเสียงชัดเจน จังหวะการพูดสบายๆ น่าฟัง ไม่เร่งรีบ และไม่มีสำเนียงต่างชาติ',
+}
+
+async function synthesizeWithElevenLabs(
+  script: string,
+  lang: PropertyLanguageCode,
+  mode: 'narration' | 'agent'
+): Promise<Buffer | null> {
+  const elevenLabsKey = process.env.ELEVENLABS_API_KEY?.trim()
+  if (!elevenLabsKey) return null
+
+  const voiceId =
+    lang === 'th'
+      ? process.env.ELEVENLABS_THAI_VOICE_ID?.trim() ||
+        process.env.ELEVENLABS_AGENT_VOICE_ID?.trim() ||
+        'EXAVITQu4vr4xnSDxMaL'
+      : mode === 'agent'
+        ? process.env.ELEVENLABS_AGENT_VOICE_ID?.trim() || 'EXAVITQu4vr4xnSDxMaL'
+        : process.env.ELEVENLABS_NARRATOR_VOICE_ID?.trim() || 'EXAVITQu4vr4xnSDxMaL'
+
+  const modelId = lang === 'th' ? 'eleven_v3' : 'eleven_multilingual_v2'
+  const bodyPayload: Record<string, unknown> = {
+    text: script,
+    model_id: modelId,
+  }
+  if (modelId === 'eleven_v3') {
+    bodyPayload.language_code = lang
+  } else {
+    bodyPayload.voice_settings = { stability: 0.48, similarity_boost: 0.78 }
+  }
+
+  try {
+    const res = await fetch(
+      `https://api.elevenlabs.io/v1/text-to-speech/${encodeURIComponent(voiceId)}?output_format=mp3_44100_128`,
+      {
+        method: 'POST',
+        headers: {
+          'xi-api-key': elevenLabsKey,
+          'Content-Type': 'application/json',
+          Accept: 'audio/mpeg',
+        },
+        body: JSON.stringify(bodyPayload),
+        signal: AbortSignal.timeout(25_000),
+      }
+    )
+    if (res.ok) {
+      const buf = Buffer.from(await res.arrayBuffer())
+      if (buf.byteLength > 256) return buf
+    } else {
+      const errText = await res.text().catch(() => '')
+      console.warn(`[demo-audio] ElevenLabs (${modelId}/${lang}) HTTP ${res.status}: ${errText.slice(0, 200)}`)
+    }
+  } catch (err) {
+    console.warn('[demo-audio] ElevenLabs TTS warning:', err)
+  }
+  return null
 }
 
 async function synthesizeWithGeminiStudioTts(
   script: string,
   lang: PropertyLanguageCode,
-  mode: 'narration' | 'agent'
+  mode: 'narration' | 'agent',
+  modelOverride?: string
 ): Promise<Buffer | null> {
+  const preferredModel = modelOverride || (lang === 'th' ? 'gemini-2.5-pro-tts' : undefined)
   try {
     const buf = await synthesizeGeminiFlashMp3({
       text: script,
@@ -49,13 +106,31 @@ async function synthesizeWithGeminiStudioTts(
       languageCode: GEMINI_LOCALE_BY_LANG[lang],
       directorNotes: GEMINI_DIRECTOR_NOTES_BY_LANG[lang],
       audioType: mode === 'agent' ? 'dialogue' : 'narration',
+      modelName: preferredModel,
       timeoutMs: 25_000,
     })
-    return buf.byteLength > 256 ? buf : null
+    if (buf.byteLength > 256) return buf
   } catch (err) {
-    console.warn('[demo-audio] Gemini Studio TTS fallback warning:', err)
-    return null
+    console.warn(`[demo-audio] Gemini Studio TTS (${preferredModel || 'default'}) warning:`, err)
+    // If Gemini 2.5 Pro TTS failed for Thai, try Gemini 2.5 Flash TTS before falling down the stack
+    if (preferredModel === 'gemini-2.5-pro-tts') {
+      try {
+        const flashBuf = await synthesizeGeminiFlashMp3({
+          text: script,
+          voiceId: mode === 'agent' ? 'gemini-Aoede' : 'gemini-Kore',
+          languageCode: GEMINI_LOCALE_BY_LANG[lang],
+          directorNotes: GEMINI_DIRECTOR_NOTES_BY_LANG[lang],
+          audioType: mode === 'agent' ? 'dialogue' : 'narration',
+          modelName: 'gemini-2.5-flash-tts',
+          timeoutMs: 25_000,
+        })
+        if (flashBuf.byteLength > 256) return flashBuf
+      } catch (flashErr) {
+        console.warn('[demo-audio] Gemini Flash TTS fallback warning:', flashErr)
+      }
+    }
   }
+  return null
 }
 
 async function synthesizeWithGoogleChirp3Hd(
@@ -126,15 +201,15 @@ async function synthesizeWithEdgeTts(
 }
 
 /**
- * On-demand studio neural TTS (EN / ES / JA / TH) for rooms, N/E/S/W views,
- * Redesigns, Live Events, Additions, and Lifestyle Matches — cached permanently in Vercel Blob.
+ * On-demand studio neural TTS (EN / ES / JA / TH) for all 8 spaces, 24 deep-dive highlights,
+ * N/E/S/W views, Redesigns, Live Events, Additions, and Lifestyle Matches — cached permanently in Vercel Blob.
  *
- * Provider priority for Thai (`th`) — strictly native Thai phonology first:
- * 1. Google Gemini Studio TTS (`th-TH`, Aoede/Kore + Bangkok luxury advisor prompt)
- * 2. Google Cloud Chirp 3 HD (`th-TH-Chirp3-HD-Aoede`)
- * 3. Microsoft Edge Neural Thai (`th-TH-PremwadeeNeural`)
- * 4. ElevenLabs `eleven_v3` (if `ELEVENLABS_THAI_VOICE_ID` / `ELEVENLABS_API_KEY` set)
- * 5. OpenAI `tts-1-hd`
+ * Provider priority for Thai (`th`) — broadcast studio clarity first (v4 cache):
+ * 1. ElevenLabs `eleven_v3` (`mp3_44100_128`, `language_code: 'th'`) when `ELEVENLABS_API_KEY` is configured
+ * 2. Google Gemini 2.5 Pro TTS (`gemini-2.5-pro-tts`, `th-TH`, native Thai director prompt)
+ * 3. Google Cloud Chirp 3 HD (`th-TH-Chirp3-HD-Aoede`)
+ * 4. OpenAI `tts-1-hd`
+ * 5. Microsoft Edge Neural Thai (`th-TH-PremwadeeNeural`, strictly last resort)
  */
 export async function GET(request: NextRequest) {
   try {
@@ -163,7 +238,7 @@ export async function GET(request: NextRequest) {
 
     const safeCacheSlug = resolved.cacheSlug.replace(/[^a-z0-9-_]/gi, '-').toLowerCase()
     const providerSuffix = preferredProvider ? `-${preferredProvider}` : ''
-    const blobPath = `property-tours/media/demo/v3/${safeCacheSlug}${providerSuffix}.mp3`
+    const blobPath = `property-tours/media/demo/v4/${safeCacheSlug}${providerSuffix}.mp3`
 
     // 2. Return permanently cached MP3 from Vercel Blob if already synthesized
     if (isVercelBlobConfigured() && !searchParams.get('nocache')) {
@@ -180,72 +255,49 @@ export async function GET(request: NextRequest) {
 
     // 3. Synthesize studio MP3 with native-quality provider priority
     let mp3Buffer: Buffer | null = null
-    const elevenLabsKey = process.env.ELEVENLABS_API_KEY?.trim()
+    let usedProvider = 'unknown'
     const openAiKey = process.env.OPENAI_API_KEY?.trim()
 
-    if (preferredProvider === 'chirp3') {
+    if (preferredProvider === 'elevenlabs') {
+      mp3Buffer = await synthesizeWithElevenLabs(resolved.script, lang, mode)
+      if (mp3Buffer) usedProvider = lang === 'th' ? 'elevenlabs-v3' : 'elevenlabs-multilingual-v2'
+    } else if (preferredProvider === 'gemini-pro') {
+      mp3Buffer = await synthesizeWithGeminiStudioTts(resolved.script, lang, mode, 'gemini-2.5-pro-tts')
+      if (mp3Buffer) usedProvider = 'gemini-2.5-pro-tts'
+    } else if (preferredProvider === 'chirp3') {
       mp3Buffer = await synthesizeWithGoogleChirp3Hd(resolved.script, lang)
+      if (mp3Buffer) usedProvider = 'google-chirp3-hd'
     } else if (preferredProvider === 'edge') {
       mp3Buffer = await synthesizeWithEdgeTts(resolved.script, lang, mode)
+      if (mp3Buffer) usedProvider = 'edge-tts'
     } else if (preferredProvider === 'gemini') {
       mp3Buffer = await synthesizeWithGeminiStudioTts(resolved.script, lang, mode)
+      if (mp3Buffer) usedProvider = 'gemini-studio-tts'
     }
 
-    // Native Thai quality path: Gemini Studio TTS -> Google Chirp3-HD -> Edge PremwadeeNeural
+    // Studio Thai quality path: ElevenLabs eleven_v3 (44.1kHz) -> Gemini 2.5 Pro TTS -> Google Chirp3-HD
     if (!mp3Buffer && lang === 'th') {
-      mp3Buffer = await synthesizeWithGeminiStudioTts(resolved.script, lang, mode)
+      mp3Buffer = await synthesizeWithElevenLabs(resolved.script, lang, mode)
+      if (mp3Buffer) usedProvider = 'elevenlabs-v3'
+
+      if (!mp3Buffer) {
+        mp3Buffer = await synthesizeWithGeminiStudioTts(resolved.script, lang, mode, 'gemini-2.5-pro-tts')
+        if (mp3Buffer) usedProvider = 'gemini-2.5-pro-tts'
+      }
       if (!mp3Buffer) {
         mp3Buffer = await synthesizeWithGoogleChirp3Hd(resolved.script, lang)
-      }
-      if (!mp3Buffer) {
-        mp3Buffer = await synthesizeWithEdgeTts(resolved.script, lang, mode)
+        if (mp3Buffer) usedProvider = 'google-chirp3-hd'
       }
     }
 
-    // For EN/ES/JA (matches studio warmth of Gemini TTS room tracks)
+    // For EN/ES/JA (matches studio warmth of Gemini TTS / ElevenLabs room tracks)
     if (!mp3Buffer && lang !== 'th') {
       mp3Buffer = await synthesizeWithGeminiStudioTts(resolved.script, lang, mode)
-    }
+      if (mp3Buffer) usedProvider = 'gemini-studio-tts'
 
-    if (!mp3Buffer && elevenLabsKey) {
-      const voiceId =
-        lang === 'th'
-          ? process.env.ELEVENLABS_THAI_VOICE_ID?.trim() ||
-            process.env.ELEVENLABS_AGENT_VOICE_ID?.trim() ||
-            'EXAVITQu4vr4xnSDxMaL'
-          : mode === 'agent'
-            ? process.env.ELEVENLABS_AGENT_VOICE_ID?.trim() || 'EXAVITQu4vr4xnSDxMaL'
-            : process.env.ELEVENLABS_NARRATOR_VOICE_ID?.trim() || 'EXAVITQu4vr4xnSDxMaL'
-      const modelId = lang === 'th' ? 'eleven_v3' : 'eleven_multilingual_v2'
-      const bodyPayload: Record<string, unknown> = {
-        text: resolved.script,
-        model_id: modelId,
-      }
-      if (modelId !== 'eleven_v3') {
-        bodyPayload.voice_settings = { stability: 0.48, similarity_boost: 0.78 }
-      }
-      try {
-        const res = await fetch(
-          `https://api.elevenlabs.io/v1/text-to-speech/${encodeURIComponent(voiceId)}?output_format=mp3_44100_128`,
-          {
-            method: 'POST',
-            headers: {
-              'xi-api-key': elevenLabsKey,
-              'Content-Type': 'application/json',
-              Accept: 'audio/mpeg',
-            },
-            body: JSON.stringify(bodyPayload),
-            signal: AbortSignal.timeout(25_000),
-          }
-        )
-        if (res.ok) {
-          const buf = Buffer.from(await res.arrayBuffer())
-          if (buf.byteLength > 256) {
-            mp3Buffer = buf
-          }
-        }
-      } catch (err) {
-        console.warn('[demo-audio] ElevenLabs TTS fallback warning:', err)
+      if (!mp3Buffer) {
+        mp3Buffer = await synthesizeWithElevenLabs(resolved.script, lang, mode)
+        if (mp3Buffer) usedProvider = 'elevenlabs-multilingual-v2'
       }
     }
 
@@ -269,6 +321,7 @@ export async function GET(request: NextRequest) {
           const buf = Buffer.from(await res.arrayBuffer())
           if (buf.byteLength > 256) {
             mp3Buffer = buf
+            usedProvider = 'openai-tts-1-hd'
           }
         }
       } catch (err) {
@@ -278,6 +331,7 @@ export async function GET(request: NextRequest) {
 
     if (!mp3Buffer) {
       mp3Buffer = await synthesizeWithEdgeTts(resolved.script, lang, mode)
+      if (mp3Buffer) usedProvider = 'edge-tts'
     }
 
     if (!mp3Buffer) {
@@ -307,6 +361,7 @@ export async function GET(request: NextRequest) {
       headers: {
         'Content-Type': 'audio/mpeg',
         'Cache-Control': 'public, max-age=86400, s-maxage=86400',
+        'X-SceneFlow-TTS-Provider': usedProvider,
       },
     })
   } catch (error: unknown) {

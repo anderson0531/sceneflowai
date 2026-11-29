@@ -60,6 +60,7 @@ import {
   type PropertyLifestyleId,
   type PropertyLightingId,
   type PropertyRoom,
+  type PropertyRoomHighlight,
   type PropertyStyleId,
   type PropertyTourDTO,
 } from '@/lib/propertyTours/types'
@@ -266,6 +267,9 @@ export function InteractivePropertyPlayer({
   const [lifestyleNarrationOverlay, setLifestyleNarrationOverlay] = useState<{
     label: string
     script: string
+    prefix?: string
+    badge?: string
+    highlightId?: string
   } | null>(null)
   const [panTransition, setPanTransition] = useState<{
     videoUrl: string
@@ -733,6 +737,72 @@ export function InteractivePropertyPlayer({
       }
     },
     [guideLanguage, stopSpeechSynthesis, speakFallbackTranscript]
+  )
+
+  const playHighlightChapter = useCallback(
+    (highlight: PropertyRoomHighlight) => {
+      // Clicking the already-playing highlight toggles it off cleanly
+      if (lifestyleNarrationOverlay?.highlightId === highlight.id && isLifestyleAudioPlaying) {
+        stopLifestyleAudio()
+        return
+      }
+      setSmartIntroDismissed(true)
+      setAutoTourActive(false)
+      setPanTransition(null)
+      guideAudioRef.current?.pause()
+      agentVideoRef.current?.pause()
+      stopSpeechSynthesis()
+      setIsGuidePlaying(false)
+
+      if (highlight.targetDirection && highlight.targetDirection !== direction) {
+        setSlideDir(getRotationSign(direction, highlight.targetDirection))
+        setDirection(highlight.targetDirection)
+      }
+
+      const localizedTitle =
+        highlight.titleByLanguage[guideLanguage] || highlight.titleByLanguage.en
+      const localizedTrack =
+        highlight.narrationByLanguage[guideLanguage] || highlight.narrationByLanguage.en
+
+      setLifestyleNarrationOverlay({
+        prefix: strings.dock.deepDiveLabel,
+        label: localizedTitle,
+        badge: highlight.badge,
+        script: localizedTrack.script,
+        highlightId: highlight.id,
+      })
+
+      const el = lifestyleAudioRef.current
+      if (el && localizedTrack.audioUrl) {
+        el.src = localizedTrack.audioUrl
+        el.play()
+          .then(() => {
+            setIsLifestyleAudioPlaying(true)
+            setAudioAutoplayBlocked(false)
+          })
+          .catch((err: unknown) => {
+            const errName = err instanceof Error ? err.name : ''
+            if (errName === 'NotAllowedError') {
+              setIsLifestyleAudioPlaying(false)
+              setAudioAutoplayBlocked(true)
+            } else {
+              speakFallbackTranscript(localizedTrack.script, guideLanguage)
+            }
+          })
+      } else {
+        speakFallbackTranscript(localizedTrack.script, guideLanguage)
+      }
+    },
+    [
+      lifestyleNarrationOverlay?.highlightId,
+      isLifestyleAudioPlaying,
+      stopLifestyleAudio,
+      stopSpeechSynthesis,
+      direction,
+      guideLanguage,
+      strings.dock.deepDiveLabel,
+      speakFallbackTranscript,
+    ]
   )
 
   const handleChangeLanguage = useCallback(
@@ -2249,13 +2319,18 @@ export function InteractivePropertyPlayer({
                   />
                   <span>
                     {lifestyleNarrationOverlay
-                      ? `${strings.menuSections.lifestyle.shortTitle} · ${lifestyleNarrationOverlay.label}`
+                      ? `${lifestyleNarrationOverlay.prefix || strings.menuSections.lifestyle.shortTitle} · ${lifestyleNarrationOverlay.label}`
                       : guideMode === 'agent_sync'
                         ? `${tour.branding?.agentName || strings.guideBar.agentSync} · ${currentLangPreset.nativeLabel}`
                         : guideMode === 'narration'
                           ? `${strings.guideBar.voiceGuide} · ${currentLangPreset.nativeLabel}`
                           : `${strings.guideBar.silentCaptions} · ${currentLangPreset.nativeLabel}`}
                   </span>
+                  {lifestyleNarrationOverlay?.badge && (
+                    <span className="rounded bg-cyan-500/20 border border-cyan-400/35 px-1.5 py-0.5 text-[9px] font-semibold normal-case text-cyan-200">
+                      {lifestyleNarrationOverlay.badge}
+                    </span>
+                  )}
                   {activeGuideTrack?.viewContextLabel && !lifestyleNarrationOverlay && (
                     <span className="rounded bg-white/10 px-1.5 py-0.5 text-[9px] font-medium normal-case text-slate-200">
                       {activeGuideTrack.viewContextLabel}
@@ -2331,11 +2406,18 @@ export function InteractivePropertyPlayer({
               ) : lifestyleNarrationOverlay ? (
                 <button
                   type="button"
-                  onClick={() =>
-                    isLifestyleAudioPlaying
-                      ? stopLifestyleAudio()
-                      : activeBuyerMatch && playLifestyleAudio(activeBuyerMatch)
-                  }
+                  onClick={() => {
+                    if (isLifestyleAudioPlaying) {
+                      stopLifestyleAudio()
+                    } else if (lifestyleNarrationOverlay.highlightId) {
+                      const activeHighlight = activeRoom?.highlights?.find(
+                        (h) => h.id === lifestyleNarrationOverlay.highlightId
+                      )
+                      if (activeHighlight) playHighlightChapter(activeHighlight)
+                    } else if (activeBuyerMatch) {
+                      playLifestyleAudio(activeBuyerMatch)
+                    }
+                  }}
                   className="inline-flex min-h-[34px] items-center gap-1.5 rounded-lg border border-violet-400/50 bg-violet-500/20 px-3 py-1.5 text-xs font-semibold text-violet-100"
                 >
                   {isLifestyleAudioPlaying ? (
@@ -2654,6 +2736,64 @@ export function InteractivePropertyPlayer({
                     }
                   >
                     <span>{getLocalizedRoomName(room)}</span>
+                  </button>
+                )
+              })}
+            </div>
+          </div>
+        )}
+
+        {/* LEVEL 2B: Room Feature, Amenity, Neighborhood & School Deep-Dive Chapters */}
+        {activeRoom?.highlights && activeRoom.highlights.length > 0 && (
+          <div
+            data-testid="room-deep-dive-rail"
+            className="flex items-center gap-2 border-t border-white/5 pt-2"
+          >
+            <span className="hidden sm:inline-flex shrink-0 items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-cyan-400/90">
+              <Sparkles className="h-3 w-3" />
+              {strings.dock.deepDiveLabel}
+            </span>
+            <div className="flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto whitespace-nowrap pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+              {activeRoom.highlights.map((highlight) => {
+                const isSelected = lifestyleNarrationOverlay?.highlightId === highlight.id
+                const title =
+                  highlight.titleByLanguage[guideLanguage] || highlight.titleByLanguage.en
+                return (
+                  <button
+                    key={highlight.id}
+                    type="button"
+                    data-testid={`highlight-pill-${highlight.id}`}
+                    onClick={() => playHighlightChapter(highlight)}
+                    aria-pressed={isSelected}
+                    title={
+                      highlight.summaryByLanguage[guideLanguage] ||
+                      highlight.summaryByLanguage.en
+                    }
+                    className={`shrink-0 inline-flex min-h-[34px] items-center gap-2 rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition-all ${
+                      isSelected
+                        ? 'border-cyan-400 bg-cyan-500/20 text-white shadow-sm'
+                        : 'border-white/10 bg-slate-900/90 text-slate-200 hover:border-cyan-400/45 hover:bg-slate-800/90 hover:text-white'
+                    }`}
+                  >
+                    {isSelected && isLifestyleAudioPlaying ? (
+                      <Volume2 className="h-3.5 w-3.5 shrink-0 text-emerald-400 animate-pulse" />
+                    ) : highlight.category === 'neighborhood' ? (
+                      <MapPin className="h-3.5 w-3.5 shrink-0 text-cyan-400" />
+                    ) : highlight.category === 'schools' ? (
+                      <Building2 className="h-3.5 w-3.5 shrink-0 text-amber-400" />
+                    ) : (
+                      <Sparkles className="h-3.5 w-3.5 shrink-0 text-cyan-400" />
+                    )}
+                    <span>{title}</span>
+                    <span
+                      className={`rounded-full px-1.5 py-0.5 text-[9px] font-bold ${
+                        isSelected
+                          ? 'bg-cyan-400/25 text-cyan-100'
+                          : 'bg-white/10 text-slate-300'
+                      }`}
+                    >
+                      {highlight.badge}
+                    </span>
                   </button>
                 )
               })}

@@ -59,6 +59,9 @@ export type PropertyRoomType =
   | 'bathroom'
   | 'backyard_pool'
   | 'office'
+  | 'amenity'
+  | 'neighborhood'
+  | 'schools'
   | 'other'
 
 export type PropertyStyleId =
@@ -184,6 +187,26 @@ export interface PropertyPerspective {
   narrationByLanguage?: Partial<Record<PropertyLanguageCode, PropertyRoomLocalizedTrack>>
 }
 
+export type PropertyRoomHighlightCategory =
+  | 'architecture'
+  | 'feature'
+  | 'appliance'
+  | 'smart_home'
+  | 'neighborhood'
+  | 'school'
+  | 'roi'
+
+export interface PropertyRoomHighlight {
+  id: string
+  category: PropertyRoomHighlightCategory
+  badge: string
+  /** Optional cardinal wall to rotate toward when the buyer selects this deep-dive chapter */
+  targetDirection?: CompassDirection
+  titleByLanguage: Record<PropertyLanguageCode, string>
+  summaryByLanguage: Record<PropertyLanguageCode, string>
+  narrationByLanguage: Record<PropertyLanguageCode, PropertyRoomLocalizedTrack>
+}
+
 export interface PropertyRoom {
   id: string
   name: string
@@ -199,6 +222,8 @@ export interface PropertyRoom {
   narrationByLanguage?: Partial<Record<PropertyLanguageCode, PropertyRoomLocalizedTrack>>
   /** Localized in-scene agent lip-sync presenter tracks (video + fallback poster + audio) */
   agentSyncByLanguage?: Partial<Record<PropertyLanguageCode, PropertyRoomLocalizedTrack>>
+  /** Interactive deep-dive feature, amenity, neighborhood & school chapters inside this space */
+  highlights?: PropertyRoomHighlight[]
 }
 
 export interface PropertyTourDTO {
@@ -486,6 +511,9 @@ export const PROPERTY_ROOM_TYPE_LABELS: Record<PropertyRoomType, string> = {
   bathroom: 'Primary Bath / Spa',
   backyard_pool: 'Backyard & Pool Terrace',
   office: 'Home Office / Studio',
+  amenity: 'Home Features & Smart Systems',
+  neighborhood: 'Neighborhood & Amenities',
+  schools: 'Schools & Community',
   other: 'Additional Space',
 }
 

@@ -1,3 +1,7 @@
+import {
+  DEMO_EXTRA_PERSPECTIVE_LABELS,
+  DEMO_EXTRA_ROOM_NAMES,
+} from './demoDeepContent'
 import type {
   CompassDirection,
   PropertyAdditionId,
@@ -219,6 +223,7 @@ export interface PlayerLocalizedStrings {
   dock: {
     tourMenu: string
     spacesLabel: string
+    deepDiveLabel: string
     languageLabel: string
     guideLabel: string
     activeModePrefix: string
@@ -363,6 +368,7 @@ export const PLAYER_I18N: Record<PropertyLanguageCode, PlayerLocalizedStrings> =
     dock: {
       tourMenu: 'Tour Menu',
       spacesLabel: 'Spaces',
+      deepDiveLabel: 'Feature Deep-Dives',
       languageLabel: 'Language',
       guideLabel: 'Guide',
       activeModePrefix: 'Active',
@@ -470,6 +476,7 @@ export const PLAYER_I18N: Record<PropertyLanguageCode, PlayerLocalizedStrings> =
       'room-kitchen-demo': "Chef's Kitchen Remodel",
       'room-primary-suite-demo': 'Primary Ocean Suite',
       'room-terrace-demo': 'Infinity Pool & Guest Casita Terrace',
+      ...DEMO_EXTRA_ROOM_NAMES.en,
     },
     demoPerspectiveLabels: {
       'room-aerial-demo': {
@@ -502,6 +509,7 @@ export const PLAYER_I18N: Record<PropertyLanguageCode, PlayerLocalizedStrings> =
         S: 'South — Chef Kitchen & Serving Bar',
         W: 'West — Sunset Coastal Lounge',
       },
+      ...DEMO_EXTRA_PERSPECTIVE_LABELS.en,
     },
     disclosure: {
       footerPrefix: 'AI-Enhanced Visualization:',
@@ -603,6 +611,7 @@ export const PLAYER_I18N: Record<PropertyLanguageCode, PlayerLocalizedStrings> =
     dock: {
       tourMenu: 'Menú del Tour',
       spacesLabel: 'Espacios',
+      deepDiveLabel: 'Detalles Clave',
       languageLabel: 'Idioma',
       guideLabel: 'Guía',
       activeModePrefix: 'Activo',
@@ -710,6 +719,7 @@ export const PLAYER_I18N: Record<PropertyLanguageCode, PlayerLocalizedStrings> =
       'room-kitchen-demo': 'Cocina Remodelación de Chef',
       'room-primary-suite-demo': 'Suite Principal Oceánica',
       'room-terrace-demo': 'Terraza Piscina Infinita y Casita',
+      ...DEMO_EXTRA_ROOM_NAMES.es,
     },
     demoPerspectiveLabels: {
       'room-aerial-demo': {
@@ -742,6 +752,7 @@ export const PLAYER_I18N: Record<PropertyLanguageCode, PlayerLocalizedStrings> =
         S: 'Sur — Cocina de Chef y Barra de Servicio',
         W: 'Oeste — Lounge Costero al Atardecer',
       },
+      ...DEMO_EXTRA_PERSPECTIVE_LABELS.es,
     },
     disclosure: {
       footerPrefix: 'Visualización Mejorada con IA:',
@@ -843,6 +854,7 @@ export const PLAYER_I18N: Record<PropertyLanguageCode, PlayerLocalizedStrings> =
     dock: {
       tourMenu: 'ツアーメニュー',
       spacesLabel: '空間',
+      deepDiveLabel: '設備・周辺詳細',
       languageLabel: '言語',
       guideLabel: 'ガイド',
       activeModePrefix: '現在',
@@ -950,6 +962,7 @@ export const PLAYER_I18N: Record<PropertyLanguageCode, PlayerLocalizedStrings> =
       'room-kitchen-demo': 'シェフ仕様キッチン・リモデル',
       'room-primary-suite-demo': 'プライマリー・オーシャンスイート',
       'room-terrace-demo': 'インフィニティプール＆ゲストカシータ',
+      ...DEMO_EXTRA_ROOM_NAMES.ja,
     },
     demoPerspectiveLabels: {
       'room-aerial-demo': {
@@ -982,6 +995,7 @@ export const PLAYER_I18N: Record<PropertyLanguageCode, PlayerLocalizedStrings> =
         S: '南 — シェフキッチンとサービングバーへの導線',
         W: '西 — サンセット・コースタルラウンジ',
       },
+      ...DEMO_EXTRA_PERSPECTIVE_LABELS.ja,
     },
     disclosure: {
       footerPrefix: 'AIビジュアライゼーション：',
@@ -1083,6 +1097,7 @@ export const PLAYER_I18N: Record<PropertyLanguageCode, PlayerLocalizedStrings> =
     dock: {
       tourMenu: 'เมนูทัวร์',
       spacesLabel: 'พื้นที่ในบ้าน',
+      deepDiveLabel: 'เจาะลึกจุดเด่นและทำเล',
       languageLabel: 'ภาษา',
       guideLabel: 'เสียงนำชม',
       activeModePrefix: 'กำลังแสดง',
@@ -1190,6 +1205,7 @@ export const PLAYER_I18N: Record<PropertyLanguageCode, PlayerLocalizedStrings> =
       'room-kitchen-demo': 'ครัวเชฟรีโมเดล',
       'room-primary-suite-demo': 'ห้องนอนใหญ่มาสเตอร์สวีท',
       'room-terrace-demo': 'สระอินฟินิตี้และเรือนรับรอง',
+      ...DEMO_EXTRA_ROOM_NAMES.th,
     },
     demoPerspectiveLabels: {
       'room-aerial-demo': {
@@ -1222,6 +1238,7 @@ export const PLAYER_I18N: Record<PropertyLanguageCode, PlayerLocalizedStrings> =
         S: 'ทิศใต้ — เชื่อมตรงสู่ครัวเชฟและบาร์เสิร์ฟอาหาร',
         W: 'ทิศตะวันตก — เลานจ์ชมพระอาทิตย์ตกริมชายฝั่ง',
       },
+      ...DEMO_EXTRA_PERSPECTIVE_LABELS.th,
     },
     disclosure: {
       footerPrefix: 'ภาพจำลองเสริมด้วย AI:',

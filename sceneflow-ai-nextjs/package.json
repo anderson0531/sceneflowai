@@ -49,7 +49,8 @@
                 "landing:transcode-hero": "npx tsx scripts/transcode-landing-videos.ts",
                 "landing:setup-hero-cdn": "bash scripts/setup-landing-video-cdn.sh",
                 "tts:calibrate-voices": "tsx scripts/calibrate-gemini-voices.ts",
-                "property-tours:generate-media": "tsx scripts/generate-property-tour-media.ts"
+                "property-tours:generate-media": "tsx scripts/generate-property-tour-media.ts",
+                "tour:content": "tsx scripts/generate-immersive-tour-content.ts"
         },
         "dependencies": {
                 "@ai-sdk/google": "^3.0.57",

@@ -1,0 +1,1446 @@
+#!/usr/bin/env tsx
+/**
+ * SceneFlow Immersive Tour™ — Unified Deep Content, Studio Thai Audio & In-Scene Agent Sync Pipeline
+ *
+ * Powers the full 8-space, 24-deep-dive-chapter Malibu Oceanfront Estate demo across EN / ES / JA / TH:
+ *   Spaces (8):
+ *     1. aerial          — Coastal Aerial & Arrival
+ *     2. great-room      — Oceanfront Great Room
+ *     3. kitchen         — Chef's Kitchen Remodel
+ *     4. primary-suite   — Primary Ocean Suite
+ *     5. terrace         — Infinity Pool & Guest Casita Terrace
+ *     6. features        — Home Features & Smart Systems (Wine Vault, Wellness Spa, 16 kW Solar/Lutron)
+ *     7. neighborhood    — Neighborhood & Beaches (Point Dume/Zuma, Country Mart/Nobu, Trails, LAX)
+ *     8. schools         — Top Schools & Community (SMMUSD 9/10 K-12, Pepperdine, Bluffs Park)
+ *
+ *   Deep-Dive Feature Chapters (24 = 3 per space × 8 spaces × 4 languages = 96 localized audio chapters)
+ *   In-Scene Agent Sync Video Matrix (8 spaces × 4 languages = 32 lip-synced MP4 slots)
+ *
+ * Modes:
+ *   --mode=audit
+ *       Displays complete coverage inventory & API credential readiness across all 8 spaces × 4 languages.
+ *
+ *   --mode=thai-audition
+ *       Synthesizes 3 side-by-side studio Thai review MP3s in `public/media/property-tours/demo/thai-audition/`:
+ *         - ElevenLabs `eleven_v3` (44.1 kHz / 128 kbps, `language_code: 'th'`)
+ *         - Google Gemini 2.5 Pro TTS (`gemini-2.5-pro-tts`, `th-TH`, native Bangkok Thai director prompt)
+ *         - Google Cloud Chirp 3 HD (`th-TH-Chirp3-HD-Aoede`)
+ *
+ *   --mode=plates [--spaces=features,neighborhood,schools] [--upload-blob] [--force] [--dry-run]
+ *       Generates bespoke photorealistic 16:9 2K plates via Vertex Gemini Image for the deep-dive spaces
+ *       (features, neighborhood, schools) and auto-registers them in `src/lib/propertyTours/demoMediaUrls.ts`.
+ *
+ *   --mode=audio [--langs=th,en,es,ja] [--spaces=...] [--thai-engine=elevenlabs|gemini-pro|chirp3]
+ *                [--include-highlights] [--include-walls] [--upload-blob] [--force] [--dry-run]
+ *       Synthesizes studio-grade room narration, agent sync audio, deep-dive highlight chapters, and/or
+ *       N/E/S/W cardinal wall narrations, uploads to Vercel Blob CDN, and updates `demoMediaUrls.ts`.
+ *
+ *   --mode=agent-sync [--langs=th,es,ja,en] [--spaces=...] [--thai-engine=elevenlabs|gemini-pro|chirp3]
+ *                     [--generate-base-veo] [--reuse-presenter-base=great-room] [--upload-blob] [--force] [--dry-run]
+ *       Produces missing In-Scene Agent Sync MP4s across all 8 spaces × 4 languages:
+ *         - Optionally renders missing EN base Veo 3.1 presenter clips (`--generate-base-veo`) using Elena Vance's
+ *           reference portrait + space keyframe, OR reuses an existing room's EN presenter base (`--reuse-presenter-base`).
+ *         - Runs audio-driven lip-sync (`fal-ai/sync-lipsync/v2`) with studio Thai / ES / JA / EN audio so Elena's
+ *           face, wardrobe, and room lighting remain identical while every Thai syllable lip-syncs cleanly.
+ *
+ *   --mode=all
+ *       Runs `plates` -> `audio` (with `--include-highlights`) -> `agent-sync`.
+ *
+ * Examples:
+ *   npm run tour:content -- --mode=audit
+ *   npm run tour:content -- --mode=thai-audition
+ *   npm run tour:content -- --mode=audio --langs=th --include-highlights --thai-engine=elevenlabs --upload-blob
+ *   npm run tour:content -- --mode=plates --spaces=features,neighborhood,schools --upload-blob
+ *   npm run tour:content -- --mode=agent-sync --langs=th --generate-base-veo --upload-blob
+ */
+
+import * as dotenv from 'dotenv'
+import fs from 'node:fs'
+import path from 'node:path'
+import { DEMO_MEDIA_URLS, getOptionalDemoMediaUrl } from '../src/lib/propertyTours/demoMediaUrls'
+import {
+  DEMO_ROOM_HIGHLIGHTS,
+  type ExtendedDemoRoomKey,
+} from '../src/lib/propertyTours/demoDeepContent'
+import { buildPublicDemoPropertyTourDTO } from '../src/lib/propertyTours/hostingPolicy'
+import {
+  DEMO_PERSPECTIVE_NARRATION,
+  DEMO_ROOM_KEY_TO_ID,
+} from '../src/lib/propertyTours/tourNarration'
+import { synthesizeGeminiFlashMp3 } from '../src/lib/tts/geminiFlashTts'
+import { getVertexAIAuthToken } from '../src/lib/vertexai/client'
+import { generateVertexImage } from '../src/lib/vertexai/vertexImageClient'
+import {
+  downloadVideoFile,
+  generateVideoWithVeo,
+  waitForVideoCompletion,
+} from '../src/lib/gemini/videoClient'
+import type { CompassDirection, PropertyLanguageCode } from '../src/lib/propertyTours/types'
+
+// Load environment credentials cleanly (matching Next.js precedence)
+dotenv.config({ path: path.resolve(process.cwd(), '.env.local') })
+dotenv.config({ path: path.resolve(process.cwd(), '.env.development.local') })
+dotenv.config({ path: path.resolve(process.cwd(), '.env.production.local') })
+dotenv.config({ path: path.resolve(process.cwd(), '.env.vercel.local') })
+
+const ALL_SPACES: readonly ExtendedDemoRoomKey[] = [
+  'aerial',
+  'great-room',
+  'kitchen',
+  'primary-suite',
+  'terrace',
+  'features',
+  'neighborhood',
+  'schools',
+] as const
+
+const DEEP_DIVE_PLATE_SPACES = ['features', 'neighborhood', 'schools'] as const
+type DeepDivePlateSpace = (typeof DEEP_DIVE_PLATE_SPACES)[number]
+
+const ALL_LANGS: readonly PropertyLanguageCode[] = ['en', 'es', 'ja', 'th'] as const
+const NON_ANCHOR_DIRS: readonly Exclude<CompassDirection, 'N'>[] = ['E', 'S', 'W'] as const
+
+type RunMode = 'audit' | 'thai-audition' | 'plates' | 'audio' | 'agent-sync' | 'all'
+type ThaiEngine = 'elevenlabs' | 'gemini-pro' | 'chirp3'
+type GeneralVoiceEngine = 'gemini' | 'elevenlabs'
+
+const GEMINI_LOCALE_BY_LANG: Record<PropertyLanguageCode, string> = {
+  en: 'en-US',
+  es: 'es-ES',
+  ja: 'ja-JP',
+  th: 'th-TH',
+}
+
+const GEMINI_DIRECTOR_NOTES_BY_LANG: Record<PropertyLanguageCode, string> = {
+  en: 'Warm, articulate luxury architectural real estate advisor; calm consultative tone, crisp pacing, welcoming elegance.',
+  es: 'Asesora inmobiliaria de lujo cálida y profesional; español natural y elegante, ritmo pausado y cercano.',
+  ja: '洗練された高級不動産アドバイザー。落ち着いた丁寧で温かみのある日本語、自然な抑揚と聞き取りやすい間合い。',
+  th: 'คุณคือที่ปรึกษาอสังหาริมทรัพย์ระดับลักชัวรีชาวไทย พูดภาษาไทยสำเนียงกรุงเทพฯ ที่เป็นธรรมชาติ นุ่มนวล อบอุ่น มีระดับ ออกเสียงวรรณยุกต์ทั้งห้าเสียงชัดเจน จังหวะการพูดสบายๆ น่าฟัง ไม่เร่งรีบ และไม่มีสำเนียงต่างชาติ',
+}
+
+/**
+ * Bespoke photorealistic plate prompts for the 3 deep-dive spaces (12 cardinal angles)
+ * when running `--mode=plates`.
+ */
+const DEEP_DIVE_PLATE_PROMPTS: Record<
+  DeepDivePlateSpace,
+  Record<CompassDirection, { filename: string; prompt: string }>
+> = {
+  features: {
+    N: {
+      filename: 'plate-features-n.jpg',
+      prompt:
+        'Ultra-photorealistic architectural real estate photograph of a custom 500-bottle floor-to-ceiling frameless glass climate-controlled wine vault and bookmatched Taj Mahal quartzite tasting wet bar inside a modern coastal Malibu estate. Warm rift-cut white oak racking, recessed LED museum lighting, unlacquered brass fixtures, wide-plank white oak floors. Shot on 24mm tilt-shift lens, straight verticals, editorial Architectural Digest style, zero text or watermarks.',
+    },
+    E: {
+      filename: 'plate-features-e.jpg',
+      prompt:
+        'Ultra-photorealistic architectural photograph of a private indoor-outdoor luxury home wellness sanctuary in Malibu featuring a panoramic Western Red Cedar Finnish sauna with glass wall, dark basalt cold-plunge tub, and sunlit coastal fitness studio opening onto ocean breeze landscaping. Warm golden hour light, 24mm architectural lens, zero text.',
+    },
+    S: {
+      filename: 'plate-features-s.jpg',
+      prompt:
+        'Ultra-photorealistic twilight architectural photograph of a sleek luxury Malibu coastal estate exterior showcasing architectural low-profile solar roof array integrated seamlessly into cedar eaves, glowing Lutron warm architectural landscape lighting, illuminated infinity pool, and discreet wall-mounted smart home battery glass enclosure. Editorial photography, 24mm tilt-shift lens, zero text.',
+    },
+    W: {
+      filename: 'plate-features-w.jpg',
+      prompt:
+        'Ultra-photorealistic interior architectural detail photograph of a luxury oceanfront gallery corridor with towering 14-foot bronze-anodized Fleetwood marine-grade glass pocket sliders, acoustic double-glazed Pacific views, bespoke Lutron brushed brass keypad on warm plaster wall, and concealed linear HVAC diffusers. Crisp daylight, 24mm architectural lens, zero text.',
+    },
+  },
+  neighborhood: {
+    N: {
+      filename: 'plate-neighborhood-n.jpg',
+      prompt:
+        'Ultra-photorealistic golden-hour coastal aerial photograph of Malibu Point Dume and Zuma Beach sandy cove with turquoise Pacific surf, scenic private blufftop footpath winding down to uncrowded golden sand, dramatic coastal cliffs, and warm California sunlight. Editorial drone photography, zero text or watermarks.',
+    },
+    E: {
+      filename: 'plate-neighborhood-e.jpg',
+      prompt:
+        'Ultra-photorealistic golden-hour lifestyle architectural photograph of an upscale Malibu coastal village courtyard inspired by Malibu Country Mart with olive trees, cedar pergolas, boutique luxury shops, artisanal coffee patio, and oceanfront sunset dining ambiance. Editorial travel & real estate photography, zero text or logos.',
+    },
+    S: {
+      filename: 'plate-neighborhood-s.jpg',
+      prompt:
+        'Ultra-photorealistic morning landscape photograph of a scenic coastal ridge trailhead in the Santa Monica Mountains above Malibu looking down across sunlit green canyons toward the sparkling blue Pacific Ocean. Crisp California daylight, editorial nature & real estate photography, zero text.',
+    },
+    W: {
+      filename: 'plate-neighborhood-w.jpg',
+      prompt:
+        'Ultra-photorealistic golden-hour photograph looking south along scenic Pacific Coast Highway curving beside the sparkling Malibu oceanfront toward Santa Monica Bay in the distance, palm silhouettes, serene luxury coastal lifestyle drive. Editorial photography, zero text.',
+    },
+  },
+  schools: {
+    N: {
+      filename: 'plate-schools-n.jpg',
+      prompt:
+        'Ultra-photorealistic sunlit architectural photograph of a prestigious, modern California coastal elementary school campus in Malibu with open-air timber courtyards, lush native gardens, bright glass-walled STEM classrooms, and mountain backdrop under clear blue skies. Warm welcoming daylight, editorial photography, zero text or readable signage.',
+    },
+    E: {
+      filename: 'plate-schools-e.jpg',
+      prompt:
+        'Ultra-photorealistic architectural photograph of a modern coastal Malibu high school STEM and marine science campus overlooking the Pacific hills, featuring contemporary glass learning pavilions, sun-drenched athletic fields, and manicured eucalyptus trees. Bright coastal daylight, editorial photography, zero text.',
+    },
+    S: {
+      filename: 'plate-schools-s.jpg',
+      prompt:
+        'Ultra-photorealistic golden-hour panoramic photograph of a hillside Mediterranean-modern coastal California university campus overlooking the Pacific Ocean in Malibu, terraced green lawns, palm-lined walkways, and serene ocean horizon. Editorial real estate neighborhood photography, zero text.',
+    },
+    W: {
+      filename: 'plate-schools-w.jpg',
+      prompt:
+        'Ultra-photorealistic warm afternoon photograph of a manicured coastal Malibu blufftop community park overlooking the Pacific Ocean with green grass fields, shaded cedar picnic pavilions, coastal walking paths, and golden sunset glow over the water. Editorial photography, zero text.',
+    },
+  },
+}
+
+function getFlag(argv: string[], name: string): string | undefined {
+  const prefix = `--${name}=`
+  const found = argv.find((a) => a.startsWith(prefix))
+  return found ? found.slice(prefix.length) : undefined
+}
+
+// ============================================================================
+// STUDIO AUDIO SYNTHESIS ENGINES (Thai Broadcast-First Stack + EN/ES/JA)
+// ============================================================================
+
+async function synthElevenLabs(
+  script: string,
+  lang: PropertyLanguageCode,
+  isAgent: boolean
+): Promise<Buffer> {
+  const apiKey = process.env.ELEVENLABS_API_KEY?.trim()
+  if (!apiKey) {
+    throw new Error('ELEVENLABS_API_KEY is not set')
+  }
+  const voiceId =
+    lang === 'th'
+      ? process.env.ELEVENLABS_THAI_VOICE_ID?.trim() ||
+        process.env.ELEVENLABS_AGENT_VOICE_ID?.trim() ||
+        'EXAVITQu4vr4xnSDxMaL'
+      : isAgent
+        ? process.env.ELEVENLABS_AGENT_VOICE_ID?.trim() || 'EXAVITQu4vr4xnSDxMaL'
+        : process.env.ELEVENLABS_NARRATOR_VOICE_ID?.trim() || 'EXAVITQu4vr4xnSDxMaL'
+
+  const modelId = lang === 'th' ? 'eleven_v3' : 'eleven_multilingual_v2'
+  const payload: Record<string, unknown> = {
+    text: script,
+    model_id: modelId,
+  }
+  if (modelId === 'eleven_v3') {
+    payload.language_code = lang
+  } else {
+    payload.voice_settings = { stability: 0.48, similarity_boost: 0.78 }
+  }
+
+  const res = await fetch(
+    `https://api.elevenlabs.io/v1/text-to-speech/${encodeURIComponent(voiceId)}?output_format=mp3_44100_128`,
+    {
+      method: 'POST',
+      headers: {
+        'xi-api-key': apiKey,
+        'Content-Type': 'application/json',
+        Accept: 'audio/mpeg',
+      },
+      body: JSON.stringify(payload),
+    }
+  )
+  if (!res.ok) {
+    throw new Error(`ElevenLabs (${modelId}/${lang}) HTTP ${res.status}: ${(await res.text()).slice(0, 260)}`)
+  }
+  const buf = Buffer.from(await res.arrayBuffer())
+  if (buf.byteLength < 256) throw new Error('ElevenLabs returned empty audio buffer')
+  return buf
+}
+
+async function synthGeminiStudio(
+  script: string,
+  lang: PropertyLanguageCode,
+  isAgent: boolean,
+  modelName?: string
+): Promise<Buffer> {
+  return synthesizeGeminiFlashMp3({
+    text: script,
+    voiceId: isAgent ? 'gemini-Aoede' : 'gemini-Kore',
+    languageCode: GEMINI_LOCALE_BY_LANG[lang],
+    directorNotes: GEMINI_DIRECTOR_NOTES_BY_LANG[lang],
+    audioType: isAgent ? 'dialogue' : 'narration',
+    modelName: modelName || (lang === 'th' ? 'gemini-2.5-pro-tts' : undefined),
+    timeoutMs: 45_000,
+  })
+}
+
+async function synthChirp3Thai(script: string): Promise<Buffer> {
+  let accessToken: string | null = null
+  try {
+    accessToken = await getVertexAIAuthToken()
+  } catch {
+    /* fall back to GOOGLE_API_KEY */
+  }
+  const apiKey = process.env.GOOGLE_API_KEY?.trim() || null
+  if (!accessToken && !apiKey) {
+    throw new Error('Google Cloud TTS auth unavailable (need Vertex service account or GOOGLE_API_KEY)')
+  }
+  const url = accessToken
+    ? 'https://texttospeech.googleapis.com/v1beta1/text:synthesize'
+    : `https://texttospeech.googleapis.com/v1beta1/text:synthesize?key=${apiKey}`
+  const headers: Record<string, string> = { 'Content-Type': 'application/json' }
+  if (accessToken) headers.Authorization = `Bearer ${accessToken}`
+
+  const res = await fetch(url, {
+    method: 'POST',
+    headers,
+    body: JSON.stringify({
+      input: { text: script },
+      voice: { languageCode: 'th-TH', name: 'th-TH-Chirp3-HD-Aoede' },
+      audioConfig: { audioEncoding: 'MP3', speakingRate: 0.95 },
+    }),
+  })
+  if (!res.ok) {
+    throw new Error(`Google Chirp3-HD HTTP ${res.status}: ${(await res.text()).slice(0, 240)}`)
+  }
+  const data = (await res.json()) as { audioContent?: string }
+  if (!data.audioContent) throw new Error('Google Chirp3-HD returned empty audioContent')
+  return Buffer.from(data.audioContent, 'base64')
+}
+
+async function synthesizeStudioAudio(args: {
+  script: string
+  lang: PropertyLanguageCode
+  isAgent: boolean
+  thaiEngine: ThaiEngine
+  generalEngine: GeneralVoiceEngine
+}): Promise<{ buffer: Buffer; provider: string }> {
+  if (args.lang === 'th') {
+    const order: ThaiEngine[] =
+      args.thaiEngine === 'elevenlabs'
+        ? ['elevenlabs', 'gemini-pro', 'chirp3']
+        : args.thaiEngine === 'gemini-pro'
+          ? ['gemini-pro', 'elevenlabs', 'chirp3']
+          : ['chirp3', 'elevenlabs', 'gemini-pro']
+
+    let lastErr: unknown = null
+    for (const eng of order) {
+      try {
+        if (eng === 'elevenlabs') {
+          const buffer = await synthElevenLabs(args.script, 'th', args.isAgent)
+          return { buffer, provider: 'elevenlabs-v3-44k' }
+        }
+        if (eng === 'gemini-pro') {
+          const buffer = await synthGeminiStudio(args.script, 'th', args.isAgent, 'gemini-2.5-pro-tts')
+          return { buffer, provider: 'gemini-2.5-pro-tts' }
+        }
+        const buffer = await synthChirp3Thai(args.script)
+        return { buffer, provider: 'google-chirp3-hd' }
+      } catch (err) {
+        lastErr = err
+        console.warn(`    ⚠ Thai engine ${eng} failed, trying next fallback:`, err instanceof Error ? err.message : err)
+      }
+    }
+    throw lastErr instanceof Error ? lastErr : new Error('All Thai studio TTS engines failed')
+  }
+
+  // EN / ES / JA
+  if (args.generalEngine === 'elevenlabs') {
+    try {
+      const buffer = await synthElevenLabs(args.script, args.lang, args.isAgent)
+      return { buffer, provider: 'elevenlabs-multilingual-v2' }
+    } catch {
+      const buffer = await synthGeminiStudio(args.script, args.lang, args.isAgent)
+      return { buffer, provider: 'gemini-studio-tts' }
+    }
+  }
+  try {
+    const buffer = await synthGeminiStudio(args.script, args.lang, args.isAgent)
+    return { buffer, provider: 'gemini-studio-tts' }
+  } catch {
+    const buffer = await synthElevenLabs(args.script, args.lang, args.isAgent)
+    return { buffer, provider: 'elevenlabs-multilingual-v2' }
+  }
+}
+
+// ============================================================================
+// VERCEL BLOB CDN UPLOAD & AUTO-REGISTRATION IN demoMediaUrls.ts
+// ============================================================================
+
+const runtimeRegisteredUrls: Record<string, string> = { ...DEMO_MEDIA_URLS }
+
+function getLiveDemoMediaUrl(filename: string): string | null {
+  return runtimeRegisteredUrls[filename] ?? getOptionalDemoMediaUrl(filename)
+}
+
+async function uploadBufferToVercelBlob(
+  filename: string,
+  buffer: Buffer,
+  contentType: string
+): Promise<string> {
+  if (!process.env.BLOB_READ_WRITE_TOKEN?.trim()) {
+    throw new Error('BLOB_READ_WRITE_TOKEN is not set')
+  }
+  const { put } = await import('@vercel/blob')
+  const blob = await put(`property-tours/demo/${filename}`, buffer, {
+    access: 'public',
+    contentType,
+    addRandomSuffix: false,
+    allowOverwrite: true,
+    cacheControlMaxAge: 60 * 60 * 24 * 365,
+  })
+  runtimeRegisteredUrls[filename] = blob.url
+  return blob.url
+}
+
+function flushDemoMediaUrlsRegistry(newEntries: Record<string, string>): void {
+  if (Object.keys(newEntries).length === 0) return
+  const filePath = path.resolve(process.cwd(), 'src/lib/propertyTours/demoMediaUrls.ts')
+  const merged: Record<string, string> = { ...DEMO_MEDIA_URLS, ...runtimeRegisteredUrls, ...newEntries }
+  const sortedKeys = Object.keys(merged).sort()
+  const lines = sortedKeys.map((k) => `  '${k}': '${merged[k]}',`).join('\n')
+  const content = `/**
+ * Public Vercel Blob CDN URLs for SceneFlow Immersive Tour™ Demo Media
+ *
+ * Includes:
+ * - In-Scene Agent Sync presenter videos across spaces & languages (EN / ES / JA / TH)
+ * - Veo 3 architectural aerial, N->E->S->W pan, redesign, event & addition motion clips
+ * - Studio EN / ES / JA / TH room narrations, 24 deep-dive feature chapters & cardinal walls
+ * - Bespoke Gemini Image plates, buyer lifestyle recommendations & ambient background music
+ *
+ * Hosted on Vercel Blob CDN (100% Vercel-native, zero git repo bloat, zero marginal AI playback cost).
+ */
+export const DEMO_MEDIA_URLS: Record<string, string> = {
+${lines}
+}
+
+export function getDemoMediaUrl(filename: string): string {
+  return DEMO_MEDIA_URLS[filename] || \`/media/property-tours/demo/\${filename}\`
+}
+
+/**
+ * Returns the live Vercel Blob CDN URL if the asset has been pre-rendered and registered
+ * in \`DEMO_MEDIA_URLS\`, or \`null\` otherwise (allowing clean fallback to portrait + TTS audio).
+ */
+export function getOptionalDemoMediaUrl(filename: string): string | null {
+  return DEMO_MEDIA_URLS[filename] ?? null
+}
+`
+  fs.writeFileSync(filePath, content, 'utf8')
+  console.log(`\n✓ Updated src/lib/propertyTours/demoMediaUrls.ts (${sortedKeys.length} registered CDN assets)`)
+}
+
+// ============================================================================
+// VEO 3.1 BASE PRESENTER GENERATOR & FAL AUDIO-DRIVEN LIP-SYNC
+// ============================================================================
+
+let vertexBillingDisabled = false
+
+async function generateStudioPlate(prompt: string): Promise<{
+  buffer: Buffer
+  mimeType: string
+  provider: string
+}> {
+  // 1. Try Vertex Gemini Image first (production default)
+  if (!vertexBillingDisabled) {
+    try {
+      const result = await generateVertexImage({
+        prompt,
+        aspectRatio: '16:9',
+        imageSize: '2K',
+        modelTier: 'designer',
+      })
+      return {
+        buffer: Buffer.from(result.imageBase64, 'base64'),
+        mimeType: result.mimeType || 'image/jpeg',
+        provider: `vertex:${result.modelId}`,
+      }
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err)
+      if (/BILLING_DISABLED|403/i.test(msg)) {
+        vertexBillingDisabled = true
+      }
+      console.warn(
+        '    ⚠ Vertex Gemini Image unavailable, falling back to Google AI Studio / Fal:',
+        msg.slice(0, 160)
+      )
+    }
+  }
+
+  // 2. Fallback: Google AI Studio Gemini Image (`GEMINI_API_KEY`)
+  const geminiKey =
+    process.env.GEMINI_API_KEY?.trim() || process.env.GOOGLE_GEMINI_API_KEY?.trim()
+  if (geminiKey) {
+    for (const model of ['gemini-2.5-flash-image', 'gemini-3-pro-image-preview']) {
+      try {
+        const res = await fetch(
+          `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(geminiKey)}`,
+          {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              contents: [{ parts: [{ text: prompt }] }],
+              generationConfig: {
+                responseModalities: ['IMAGE'],
+                imageConfig: { aspectRatio: '16:9' },
+              },
+            }),
+          }
+        )
+        if (res.ok) {
+          const data = (await res.json()) as {
+            candidates?: Array<{
+              content?: {
+                parts?: Array<{ inlineData?: { data?: string; mimeType?: string } }>
+              }
+            }>
+          }
+          const part = data.candidates?.[0]?.content?.parts?.find((p) => p.inlineData?.data)
+          if (part?.inlineData?.data) {
+            return {
+              buffer: Buffer.from(part.inlineData.data, 'base64'),
+              mimeType: part.inlineData.mimeType || 'image/jpeg',
+              provider: `gemini-studio:${model}`,
+            }
+          }
+        } else {
+          const errText = await res.text().catch(() => '')
+          console.warn(`    ⚠ Gemini AI Studio (${model}) HTTP ${res.status}: ${errText.slice(0, 160)}`)
+        }
+      } catch (err) {
+        console.warn(`    ⚠ Gemini AI Studio (${model}) error:`, err instanceof Error ? err.message : err)
+      }
+    }
+  }
+
+  // 3. Fallback: Fal.ai Flux Pro v1.1 Ultra (16:9 architectural photography)
+  const falKey = process.env.FAL_API_KEY?.trim() || process.env.FAL_KEY?.trim()
+  if (falKey) {
+    try {
+      const { fal } = await import('@fal-ai/client')
+      fal.config({ credentials: falKey })
+      const res = (await fal.subscribe('fal-ai/flux-pro/v1.1-ultra', {
+        input: {
+          prompt,
+          aspect_ratio: '16:9',
+          output_format: 'jpeg',
+          safety_tolerance: '5',
+        },
+      })) as { data?: { images?: Array<{ url?: string }> }; images?: Array<{ url?: string }> }
+      const url = res?.data?.images?.[0]?.url || res?.images?.[0]?.url
+      if (url) {
+        const imgRes = await fetch(url)
+        if (imgRes.ok) {
+          return {
+            buffer: Buffer.from(await imgRes.arrayBuffer()),
+            mimeType: 'image/jpeg',
+            provider: 'fal:flux-pro-1.1-ultra',
+          }
+        }
+      }
+    } catch (err) {
+      console.warn('    ⚠ Fal Flux Pro Ultra error:', err instanceof Error ? err.message : err)
+    }
+  }
+
+  // 4. Fallback: OpenAI gpt-image-1
+  const openAiKey = process.env.OPENAI_API_KEY?.trim()
+  if (openAiKey) {
+    const res = await fetch('https://api.openai.com/v1/images/generations', {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${openAiKey}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        model: 'gpt-image-1',
+        prompt,
+        size: '1536x1024',
+        quality: 'high',
+        output_format: 'jpeg',
+      }),
+    })
+    if (res.ok) {
+      const data = (await res.json()) as { data?: Array<{ b64_json?: string; url?: string }> }
+      const item = data.data?.[0]
+      if (item?.b64_json) {
+        return {
+          buffer: Buffer.from(item.b64_json, 'base64'),
+          mimeType: 'image/jpeg',
+          provider: 'openai:gpt-image-1',
+        }
+      }
+      if (item?.url) {
+        const imgRes = await fetch(item.url)
+        if (imgRes.ok) {
+          return {
+            buffer: Buffer.from(await imgRes.arrayBuffer()),
+            mimeType: 'image/jpeg',
+            provider: 'openai:gpt-image-1',
+          }
+        }
+      }
+    }
+  }
+
+  throw new Error('All studio plate image generators failed (Vertex, Gemini AI Studio, Fal, OpenAI)')
+}
+
+async function generatePresenterCompositeImage(args: {
+  spaceName: string
+  anchorPlatePath: string
+}): Promise<Buffer | null> {
+  const presenterLocalPath = path.resolve(
+    process.cwd(),
+    'public/images/property-tours/demo/agent-elena-presenter.jpg'
+  )
+  if (!fs.existsSync(presenterLocalPath)) return null
+
+  const presenterBuf = fs.readFileSync(presenterLocalPath)
+  let sceneBuf: Buffer | null = null
+  let sceneMime = 'image/jpeg'
+  if (args.anchorPlatePath.startsWith('http')) {
+    const res = await fetch(args.anchorPlatePath)
+    if (res.ok) {
+      sceneMime = (res.headers.get('content-type') || 'image/jpeg').split(';')[0]
+      sceneBuf = Buffer.from(await res.arrayBuffer())
+    }
+  } else {
+    const absScene = path.resolve(process.cwd(), 'public', args.anchorPlatePath.replace(/^\//, ''))
+    if (fs.existsSync(absScene)) {
+      sceneBuf = fs.readFileSync(absScene)
+    }
+  }
+  if (!sceneBuf) return null
+
+  // 1. Primary: Fal Kling O3 Image-to-Image (locks Elena Vance identity into the target space plate)
+  const falKey = process.env.FAL_API_KEY?.trim() || process.env.FAL_KEY?.trim()
+  if (falKey) {
+    try {
+      const { fal } = await import('@fal-ai/client')
+      fal.config({ credentials: falKey })
+      const presenterUrl = await fal.storage.upload(
+        new Blob([new Uint8Array(presenterBuf)], { type: 'image/jpeg' })
+      )
+      const sceneUrl = args.anchorPlatePath.startsWith('http')
+        ? args.anchorPlatePath
+        : await fal.storage.upload(new Blob([new Uint8Array(sceneBuf)], { type: sceneMime }))
+
+      const o3Res = (await fal.subscribe('fal-ai/kling-image/o3/image-to-image', {
+        input: {
+          prompt: `Photorealistic 16:9 editorial real estate video still of @Element1 (luxury property advisor Elena Vance in her exact tailored cream blazer) standing naturally in medium framing inside @Image1 (${args.spaceName} at 742 Oceanfront Terrace, Malibu). Warm poised smile, looking directly into the camera lens, matching ambient California lighting, natural depth of field, zero text or watermarks.`,
+          image_urls: [sceneUrl],
+          elements: [{ frontal_image_url: presenterUrl }],
+          aspect_ratio: '16:9',
+          num_images: 1,
+          result_type: 'single',
+        },
+        logs: false,
+      })) as { data?: { images?: Array<{ url?: string }> }; images?: Array<{ url?: string }> }
+      const outUrl = o3Res?.data?.images?.[0]?.url || o3Res?.images?.[0]?.url
+      if (outUrl) {
+        const imgRes = await fetch(outUrl)
+        if (imgRes.ok) {
+          console.log(`    ✓ Composited Elena Vance into [${args.spaceName}] via fal-ai/kling-image/o3`)
+          return Buffer.from(await imgRes.arrayBuffer())
+        }
+      }
+    } catch (err) {
+      console.warn(
+        '    ⚠ Fal Kling O3 composite warning:',
+        err instanceof Error ? err.message.slice(0, 160) : err
+      )
+    }
+  }
+
+  // 2. Fallback: Google AI Studio Gemini Image
+  const geminiKey =
+    process.env.GEMINI_API_KEY?.trim() || process.env.GOOGLE_GEMINI_API_KEY?.trim()
+  if (!geminiKey) return null
+
+  const presenterB64 = presenterBuf.toString('base64')
+  const sceneB64 = sceneBuf.toString('base64')
+  const prompt = `Photorealistic 16:9 editorial video still placing the exact real estate advisor from Image 1 (Elena Vance, wearing her exact tailored cream coastal blazer and natural warm expression) standing in medium framing in the right-center foreground of the architectural setting in Image 2 (${args.spaceName} at 742 Oceanfront Terrace, Malibu). Match the ambient California lighting, crisp architectural depth of field, and natural shadow falloff so she looks genuinely filmed on location. Looking warmly into the camera lens, zero text or watermarks.`
+
+  for (const model of ['gemini-2.5-flash-image', 'gemini-3-pro-image-preview']) {
+    try {
+      const res = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(geminiKey)}`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: [
+              {
+                parts: [
+                  { inlineData: { mimeType: 'image/jpeg', data: presenterB64 } },
+                  { inlineData: { mimeType: sceneMime, data: sceneB64 } },
+                  { text: prompt },
+                ],
+              },
+            ],
+            generationConfig: {
+              responseModalities: ['IMAGE'],
+              imageConfig: { aspectRatio: '16:9' },
+            },
+          }),
+        }
+      )
+      if (res.ok) {
+        const data = (await res.json()) as {
+          candidates?: Array<{
+            content?: {
+              parts?: Array<{ inlineData?: { data?: string } }>
+            }
+          }>
+        }
+        const b64 = data.candidates?.[0]?.content?.parts?.find((p) => p.inlineData?.data)?.inlineData?.data
+        if (b64) return Buffer.from(b64, 'base64')
+      }
+    } catch {
+      /* try next model */
+    }
+  }
+  return null
+}
+
+async function generateBaseVeoPresenterClip(args: {
+  space: ExtendedDemoRoomKey
+  spaceName: string
+  anchorPlatePath: string
+  scriptEn: string
+}): Promise<{ buffer: Buffer; hasAudio: boolean }> {
+  const presenterLocalPath = path.resolve(
+    process.cwd(),
+    'public/images/property-tours/demo/agent-elena-presenter.jpg'
+  )
+  const presenterB64 = fs.existsSync(presenterLocalPath)
+    ? `data:image/jpeg;base64,${fs.readFileSync(presenterLocalPath).toString('base64')}`
+    : undefined
+
+  let sceneRef: string | undefined
+  if (args.anchorPlatePath.startsWith('http')) {
+    sceneRef = args.anchorPlatePath
+  } else {
+    const absScene = path.resolve(process.cwd(), 'public', args.anchorPlatePath.replace(/^\//, ''))
+    if (fs.existsSync(absScene)) {
+      sceneRef = `data:image/jpeg;base64,${fs.readFileSync(absScene).toString('base64')}`
+    }
+  }
+
+  const prompt = [
+    `Medium architectural shot of warm luxury real estate advisor Elena Vance standing naturally inside the ${args.spaceName} at 742 Oceanfront Terrace, Malibu.`,
+    `She speaks calmly directly to the camera with subtle, poised hand gestures and warm eye contact, dressed in refined cream coastal blazer tailoring.`,
+    `Spoken context: "${args.scriptEn.slice(0, 220)}"`,
+    `Steady tripod architectural cinema framing, soft California daylight, zero text overlays, straight vertical lines.`,
+  ].join(' ')
+
+  // 1. Try Vertex Veo 3.1 first
+  if (!vertexBillingDisabled) {
+    try {
+      const refImages: Array<{ base64Image?: string; imageUrl?: string; referenceType: 'asset' }> = []
+      if (presenterB64) refImages.push({ base64Image: presenterB64, referenceType: 'asset' })
+      if (sceneRef) {
+        refImages.push(
+          sceneRef.startsWith('http')
+            ? { imageUrl: sceneRef, referenceType: 'asset' }
+            : { base64Image: sceneRef, referenceType: 'asset' }
+        )
+      }
+
+      console.log(`    ↳ Submitting Vertex Veo 3.1 base presenter job for [${args.space}]...`)
+      const start = await generateVideoWithVeo(prompt, {
+        aspectRatio: '16:9',
+        resolution: '720p',
+        durationSeconds: 8,
+        quality: 'fast',
+        personGeneration: 'allow_adult',
+        referenceImages: refImages.length > 0 ? refImages : undefined,
+      })
+      if (start.status !== 'FAILED' && start.operationName) {
+        console.log(`    ↳ Polling Veo operation ${start.operationName}...`)
+        const done = await waitForVideoCompletion(start.operationName, 360, 10)
+        if (done.status === 'COMPLETED' && done.videoUrl) {
+          const downloaded = await downloadVideoFile(done.videoUrl)
+          if (downloaded && downloaded.byteLength > 1024) {
+            return { buffer: downloaded, hasAudio: true }
+          }
+        }
+      } else if (start.error && /BILLING_DISABLED|403/i.test(start.error)) {
+        vertexBillingDisabled = true
+      }
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err)
+      if (/BILLING_DISABLED|403/i.test(msg)) {
+        vertexBillingDisabled = true
+      }
+      console.warn(
+        `    ⚠ Vertex Veo 3.1 unavailable for [${args.space}], falling back to Fal Kling I2V:`,
+        msg.slice(0, 160)
+      )
+    }
+  }
+
+  // 2. Fallback: Composite Elena into the space + animate 10s talking presenter clip via Fal Kling v3 Pro I2V
+  const falKey = process.env.FAL_API_KEY?.trim() || process.env.FAL_KEY?.trim()
+  if (!falKey) {
+    throw new Error(`No video generator available for base clip [${args.space}] (Vertex unavailable & FAL_API_KEY missing)`)
+  }
+  const { fal } = await import('@fal-ai/client')
+  fal.config({ credentials: falKey })
+
+  console.log(`    ↳ Compositing Elena Vance into [${args.space}] keyframe...`)
+  const compositeBuf = await generatePresenterCompositeImage({
+    spaceName: args.spaceName,
+    anchorPlatePath: args.anchorPlatePath,
+  })
+  const startFrameBuf = compositeBuf || fs.readFileSync(presenterLocalPath)
+  const startImageUrl = await fal.storage.upload(new Blob([new Uint8Array(startFrameBuf)], { type: 'image/jpeg' }))
+
+  console.log(`    ↳ Rendering 10s base presenter video via fal-ai/kling-video/v3/pro/image-to-video...`)
+  const falRes = (await fal.subscribe('fal-ai/kling-video/v3/pro/image-to-video', {
+    input: {
+      prompt: `Warm luxury real estate advisor speaking naturally and calmly directly to the camera inside ${args.spaceName}, subtle poised hand gestures, gentle head movement, natural blinking, steady architectural tripod camera, zero text.`,
+      start_image_url: startImageUrl,
+      duration: '10',
+      aspect_ratio: '16:9',
+      generate_audio: false,
+    },
+    logs: true,
+  })) as { data?: { video?: { url?: string } }; video?: { url?: string } }
+
+  const outUrl = falRes?.data?.video?.url || falRes?.video?.url
+  if (!outUrl) {
+    throw new Error(`Fal Kling I2V returned no video URL for ${args.space}: ${JSON.stringify(falRes).slice(0, 260)}`)
+  }
+  const vidRes = await fetch(outUrl)
+  if (!vidRes.ok) throw new Error(`Failed to download Fal base video HTTP ${vidRes.status}`)
+  return { buffer: Buffer.from(await vidRes.arrayBuffer()), hasAudio: false }
+}
+
+async function runFalSyncLipSync(args: {
+  baseVideoUrl: string
+  audioUrl: string
+}): Promise<Buffer> {
+  const falKey = process.env.FAL_API_KEY?.trim()
+  if (!falKey) {
+    throw new Error('FAL_API_KEY is not set — required for audio-driven lip-sync')
+  }
+  const { fal } = await import('@fal-ai/client')
+  fal.config({ credentials: falKey })
+
+  const result = (await fal.subscribe('fal-ai/sync-lipsync/v2', {
+    input: {
+      video_url: args.baseVideoUrl,
+      audio_url: args.audioUrl,
+      sync_mode: 'bounce',
+    },
+    logs: true,
+  })) as { data?: { video?: { url?: string } }; video?: { url?: string } }
+
+  const outUrl = result?.data?.video?.url || result?.video?.url
+  if (!outUrl) {
+    throw new Error(`fal-ai/sync-lipsync/v2 returned no video URL: ${JSON.stringify(result).slice(0, 300)}`)
+  }
+  const res = await fetch(outUrl)
+  if (!res.ok) throw new Error(`Failed to download lip-sync video HTTP ${res.status}`)
+  return Buffer.from(await res.arrayBuffer())
+}
+
+// ============================================================================
+// MODE HANDLERS
+// ============================================================================
+
+function runAudit(spaces: ExtendedDemoRoomKey[], langs: PropertyLanguageCode[]): void {
+  console.log('================================================================================')
+  console.log(' SceneFlow Immersive Tour™ — 8-Space Deep Content & Thai/Agent-Sync Audit')
+  console.log('================================================================================\n')
+
+  const credStatus = [
+    ['ELEVENLABS_API_KEY (Thai eleven_v3 44.1kHz)', Boolean(process.env.ELEVENLABS_API_KEY?.trim())],
+    ['GOOGLE_APPLICATION_CREDENTIALS_JSON (Vertex Pro TTS/Veo/Gemini Image)', Boolean(process.env.GOOGLE_APPLICATION_CREDENTIALS_JSON?.trim())],
+    ['GOOGLE_API_KEY (Cloud TTS / Chirp 3 HD)', Boolean(process.env.GOOGLE_API_KEY?.trim())],
+    ['FAL_API_KEY (fal-ai/sync-lipsync/v2)', Boolean(process.env.FAL_API_KEY?.trim())],
+    ['BLOB_READ_WRITE_TOKEN (Vercel Blob CDN)', Boolean(process.env.BLOB_READ_WRITE_TOKEN?.trim())],
+  ] as const
+
+  console.log('Credentials:')
+  for (const [label, ok] of credStatus) {
+    console.log(`  ${ok ? '✓' : '✗'} ${label}`)
+  }
+
+  let roomNarrReady = 0
+  let roomNarrTotal = 0
+  let agentAudioReady = 0
+  let agentAudioTotal = 0
+  let agentVideoReady = 0
+  let agentVideoTotal = 0
+  let highlightReady = 0
+  let highlightTotal = 0
+  let wallReady = 0
+  let wallTotal = 0
+  let bespokePlatesReady = 0
+  let bespokePlatesTotal = 0
+
+  console.log('\nSpace Matrix (CDN Registered Assets):')
+  console.log('Space            | Narr (EN/ES/JA/TH) | Agent MP3       | Agent Video MP4 | Deep-Dives | Plates')
+  console.log('-----------------|--------------------|-----------------|-----------------|------------|-------')
+
+  for (const space of spaces) {
+    const narrFlags = langs
+      .map((l) => {
+        roomNarrTotal++
+        const ok = Boolean(getLiveDemoMediaUrl(`narration-${space}-${l}.mp3`))
+        if (ok) roomNarrReady++
+        return ok ? l.toUpperCase() : '--'
+      })
+      .join('/')
+
+    const agentAudioFlags = langs
+      .map((l) => {
+        agentAudioTotal++
+        const ok = Boolean(
+          getLiveDemoMediaUrl(`agent-${space}-${l}.mp3`) ||
+            (l !== 'th' && getLiveDemoMediaUrl(`narration-${space}-${l}.mp3`))
+        )
+        if (ok) agentAudioReady++
+        return ok ? l.toUpperCase() : '--'
+      })
+      .join('/')
+
+    const agentVidFlags = langs
+      .map((l) => {
+        agentVideoTotal++
+        const ok = Boolean(getLiveDemoMediaUrl(`agent-sync-${space}-${l}.mp4`))
+        if (ok) agentVideoReady++
+        return ok ? l.toUpperCase() : '--'
+      })
+      .join('/')
+
+    const highlights = DEMO_ROOM_HIGHLIGHTS[space] || []
+    let spHlReady = 0
+    for (const hl of highlights) {
+      for (const l of langs) {
+        highlightTotal++
+        if (getLiveDemoMediaUrl(`highlight-${hl.id}-${l}.mp3`)) {
+          highlightReady++
+          spHlReady++
+        }
+      }
+    }
+
+    for (const d of NON_ANCHOR_DIRS) {
+      for (const l of langs) {
+        wallTotal++
+        if (getLiveDemoMediaUrl(`persp-${space}-${d.toLowerCase()}-${l}.mp3`)) {
+          wallReady++
+        }
+      }
+    }
+
+    let plateSummary = 'bundled'
+    if ((DEEP_DIVE_PLATE_SPACES as readonly string[]).includes(space)) {
+      let spPlates = 0
+      for (const dir of ['n', 'e', 's', 'w']) {
+        bespokePlatesTotal++
+        if (getLiveDemoMediaUrl(`plate-${space}-${dir}.jpg`)) {
+          bespokePlatesReady++
+          spPlates++
+        }
+      }
+      plateSummary = `${spPlates}/4 CDN`
+    }
+
+    console.log(
+      `${space.padEnd(16)} | ${narrFlags.padEnd(18)} | ${agentAudioFlags.padEnd(15)} | ${agentVidFlags.padEnd(15)} | ${`${spHlReady}/${highlights.length * langs.length}`.padEnd(10)} | ${plateSummary}`
+    )
+  }
+
+  console.log('\nTotals:')
+  console.log(`  • Room Overview Narrations:  ${roomNarrReady}/${roomNarrTotal}`)
+  console.log(`  • Agent Sync Audio Tracks:   ${agentAudioReady}/${agentAudioTotal}`)
+  console.log(`  • Agent Sync Lip-Sync MP4s:  ${agentVideoReady}/${agentVideoTotal}`)
+  console.log(`  • Deep-Dive Highlights (24): ${highlightReady}/${highlightTotal}`)
+  console.log(`  • Cardinal Wall Audio (E/S/W): ${wallReady}/${wallTotal}`)
+  console.log(`  • Bespoke Deep-Dive Plates:  ${bespokePlatesReady}/${bespokePlatesTotal} (fallbacks active until generated)`)
+
+  console.log('\nRecommended Next Commands:')
+  console.log('  1) Audition 3 studio Thai voice engines locally:')
+  console.log('     npm run tour:content -- --mode=thai-audition')
+  console.log('  2) Generate & publish studio Thai audio across all 8 spaces + 24 deep-dive highlights:')
+  console.log('     npm run tour:content -- --mode=audio --langs=th --include-highlights --thai-engine=elevenlabs --upload-blob')
+  console.log('  3) Generate bespoke photorealistic plates for Features, Neighborhood & Schools:')
+  console.log('     npm run tour:content -- --mode=plates --upload-blob')
+  console.log('  4) Render & publish Thai In-Scene Agent Sync videos (lip-synced via fal-ai/sync-lipsync/v2):')
+  console.log('     npm run tour:content -- --mode=agent-sync --langs=th --generate-base-veo --upload-blob')
+}
+
+async function runThaiAudition(outDir: string, dryRun: boolean): Promise<void> {
+  const auditionDir = path.join(outDir, 'thai-audition')
+  fs.mkdirSync(auditionDir, { recursive: true })
+  const tour = buildPublicDemoPropertyTourDTO('demo')
+  const greatRoom = tour.rooms.find((r) => r.id === DEMO_ROOM_KEY_TO_ID['great-room'])!
+  const sampleScript = greatRoom.narrationByLanguage?.th?.script || ''
+
+  console.log('====================================================================')
+  console.log(' Studio Thai Voice Audition (Great Room — 3 Broadcast Engines)')
+  console.log('====================================================================')
+  console.log(`Script:\n  ${sampleScript}\n`)
+
+  const candidates: Array<{ id: ThaiEngine; filename: string; label: string }> = [
+    {
+      id: 'elevenlabs',
+      filename: 'great-room-th-elevenlabs-v3.mp3',
+      label: 'ElevenLabs eleven_v3 (44.1 kHz / 128 kbps, language_code=th)',
+    },
+    {
+      id: 'gemini-pro',
+      filename: 'great-room-th-gemini-2.5-pro.mp3',
+      label: 'Google Gemini 2.5 Pro TTS (th-TH, native Thai director prompt)',
+    },
+    {
+      id: 'chirp3',
+      filename: 'great-room-th-chirp3-hd.mp3',
+      label: 'Google Cloud Chirp 3 HD (th-TH-Chirp3-HD-Aoede)',
+    },
+  ]
+
+  for (const c of candidates) {
+    const target = path.join(auditionDir, c.filename)
+    if (dryRun) {
+      console.log(`  [DRY-RUN] ${c.filename} — ${c.label}`)
+      continue
+    }
+    try {
+      let buf: Buffer
+      if (c.id === 'elevenlabs') {
+        buf = await synthElevenLabs(sampleScript, 'th', true)
+      } else if (c.id === 'gemini-pro') {
+        buf = await synthGeminiStudio(sampleScript, 'th', true, 'gemini-2.5-pro-tts')
+      } else {
+        buf = await synthChirp3Thai(sampleScript)
+      }
+      fs.writeFileSync(target, buf)
+      console.log(`  ✓ ${c.filename} (${Math.round(buf.length / 1024)} KB) — ${c.label}`)
+    } catch (err) {
+      console.warn(`  ⚠ ${c.id} unavailable:`, err instanceof Error ? err.message : err)
+    }
+  }
+  console.log(`\nListen & compare files in:\n  ${auditionDir}`)
+}
+
+async function runPlatesMode(args: {
+  spaces: ExtendedDemoRoomKey[]
+  outDir: string
+  uploadBlob: boolean
+  force: boolean
+  dryRun: boolean
+}): Promise<Record<string, string>> {
+  const plateSpaces = args.spaces.filter((s): s is DeepDivePlateSpace =>
+    (DEEP_DIVE_PLATE_SPACES as readonly string[]).includes(s)
+  )
+  const targetSpaces: DeepDivePlateSpace[] =
+    plateSpaces.length > 0 ? plateSpaces : [...DEEP_DIVE_PLATE_SPACES]
+
+  const platesDir = path.join(args.outDir, 'plates')
+  fs.mkdirSync(platesDir, { recursive: true })
+  const uploaded: Record<string, string> = {}
+
+  console.log('====================================================================')
+  console.log(` Bespoke Visual Plates (Vertex Gemini Image) — ${targetSpaces.join(', ')}`)
+  console.log('====================================================================')
+
+  for (const space of targetSpaces) {
+    const dirMap = DEEP_DIVE_PLATE_PROMPTS[space]
+    for (const dir of ['N', 'E', 'S', 'W'] as const) {
+      const spec = dirMap[dir]
+      const existing = getLiveDemoMediaUrl(spec.filename)
+      if (existing && !args.force) {
+        console.log(`  [EXISTS] ${spec.filename}`)
+        continue
+      }
+      if (args.dryRun) {
+        console.log(`  [DRY-RUN PLATE] ${spec.filename} (${space}/${dir})`)
+        continue
+      }
+      console.log(`  ▶ Generating ${spec.filename}...`)
+      const result = await generateStudioPlate(spec.prompt)
+      const buf = result.buffer
+      const localPath = path.join(platesDir, spec.filename)
+      fs.writeFileSync(localPath, buf)
+      console.log(`  ✓ Saved ${spec.filename} (${Math.round(buf.length / 1024)} KB, ${result.provider})`)
+
+      if (args.uploadBlob) {
+        const url = await uploadBufferToVercelBlob(spec.filename, buf, result.mimeType || 'image/jpeg')
+        uploaded[spec.filename] = url
+        flushDemoMediaUrlsRegistry(uploaded)
+        console.log(`    ↳ Uploaded -> ${url}`)
+      }
+    }
+  }
+  return uploaded
+}
+
+async function runAudioMode(args: {
+  spaces: ExtendedDemoRoomKey[]
+  langs: PropertyLanguageCode[]
+  thaiEngine: ThaiEngine
+  generalEngine: GeneralVoiceEngine
+  includeHighlights: boolean
+  includeWalls: boolean
+  outDir: string
+  uploadBlob: boolean
+  force: boolean
+  dryRun: boolean
+}): Promise<Record<string, string>> {
+  const tour = buildPublicDemoPropertyTourDTO('demo')
+  const uploaded: Record<string, string> = {}
+
+  interface AudioJob {
+    filename: string
+    lang: PropertyLanguageCode
+    script: string
+    isAgent: boolean
+    label: string
+  }
+
+  const jobs: AudioJob[] = []
+  for (const space of args.spaces) {
+    const room = tour.rooms.find((r) => r.id === DEMO_ROOM_KEY_TO_ID[space])
+    if (!room) continue
+
+    for (const lang of args.langs) {
+      const narrScript = room.narrationByLanguage?.[lang]?.script?.trim()
+      if (narrScript) {
+        jobs.push({
+          filename: `narration-${space}-${lang}.mp3`,
+          lang,
+          script: narrScript,
+          isAgent: false,
+          label: `Room Overview (${space}/${lang})`,
+        })
+      }
+
+      const agentScript = room.agentSyncByLanguage?.[lang]?.script?.trim()
+      if (agentScript && (lang === 'th' || agentScript !== narrScript)) {
+        jobs.push({
+          filename: `agent-${space}-${lang}.mp3`,
+          lang,
+          script: agentScript,
+          isAgent: true,
+          label: `Agent Dialogue (${space}/${lang})`,
+        })
+      }
+
+      if (args.includeHighlights) {
+        for (const hl of room.highlights || []) {
+          const hlScript = hl.narrationByLanguage?.[lang]?.script?.trim()
+          if (hlScript) {
+            jobs.push({
+              filename: `highlight-${hl.id}-${lang}.mp3`,
+              lang,
+              script: hlScript,
+              isAgent: false,
+              label: `Deep-Dive Highlight (${hl.id}/${lang})`,
+            })
+          }
+        }
+      }
+
+      if (args.includeWalls) {
+        for (const dir of NON_ANCHOR_DIRS) {
+          const wallScript = DEMO_PERSPECTIVE_NARRATION[space]?.[dir]?.[lang]?.trim()
+          if (wallScript) {
+            jobs.push({
+              filename: `persp-${space}-${dir.toLowerCase()}-${lang}.mp3`,
+              lang,
+              script: wallScript,
+              isAgent: false,
+              label: `Cardinal Wall (${space}/${dir}/${lang})`,
+            })
+          }
+        }
+      }
+    }
+  }
+
+  const pending = jobs.filter((j) => args.force || !getLiveDemoMediaUrl(j.filename))
+
+  console.log('====================================================================')
+  console.log(` Studio Audio Synthesis — ${pending.length} pending (${jobs.length - pending.length} already on CDN)`)
+  console.log(` Thai Engine: ${args.thaiEngine} | EN/ES/JA Engine: ${args.generalEngine}`)
+  console.log('====================================================================')
+
+  for (const job of pending) {
+    if (args.dryRun) {
+      const engLabel = job.lang === 'th' ? args.thaiEngine : args.generalEngine
+      console.log(`  [DRY-RUN ${engLabel}] ${job.filename} (${job.label}) -> "${job.script.slice(0, 56)}..."`)
+      continue
+    }
+    const { buffer, provider } = await synthesizeStudioAudio({
+      script: job.script,
+      lang: job.lang,
+      isAgent: job.isAgent,
+      thaiEngine: args.thaiEngine,
+      generalEngine: args.generalEngine,
+    })
+    const localPath = path.join(args.outDir, job.filename)
+    fs.writeFileSync(localPath, buffer)
+    console.log(`  ✓ ${job.filename} (${Math.round(buffer.length / 1024)} KB, ${provider})`)
+
+    if (args.uploadBlob) {
+      const url = await uploadBufferToVercelBlob(job.filename, buffer, 'audio/mpeg')
+      uploaded[job.filename] = url
+      flushDemoMediaUrlsRegistry(uploaded)
+      console.log(`    ↳ Uploaded -> ${url}`)
+    }
+  }
+
+  return uploaded
+}
+
+async function runAgentSyncMode(args: {
+  spaces: ExtendedDemoRoomKey[]
+  langs: PropertyLanguageCode[]
+  thaiEngine: ThaiEngine
+  generalEngine: GeneralVoiceEngine
+  generateBaseVeo: boolean
+  reusePresenterBase?: ExtendedDemoRoomKey
+  outDir: string
+  uploadBlob: boolean
+  force: boolean
+  dryRun: boolean
+}): Promise<Record<string, string>> {
+  const tour = buildPublicDemoPropertyTourDTO('demo')
+  const uploaded: Record<string, string> = {}
+
+  console.log('====================================================================')
+  console.log(' SceneFlow Immersive Tour™ — 32-Slot In-Scene Agent Sync Matrix')
+  console.log('====================================================================')
+
+  interface SyncJob {
+    space: ExtendedDemoRoomKey
+    lang: PropertyLanguageCode
+    filename: string
+  }
+
+  const pending: SyncJob[] = []
+  for (const space of args.spaces) {
+    for (const lang of args.langs) {
+      const filename = `agent-sync-${space}-${lang}.mp4`
+      if (args.force || !getLiveDemoMediaUrl(filename)) {
+        pending.push({ space, lang, filename })
+      } else {
+        console.log(`  [EXISTS] ${filename}`)
+      }
+    }
+  }
+
+  console.log(`\nPending Agent Sync videos: ${pending.length}`)
+  for (const job of pending) {
+    const baseKey = `agent-sync-${job.space}-en.mp4`
+    const ownBase = getLiveDemoMediaUrl(baseKey)
+    const fallbackBase = args.reusePresenterBase
+      ? getLiveDemoMediaUrl(`agent-sync-${args.reusePresenterBase}-en.mp4`)
+      : null
+    const baseStatus = ownBase
+      ? 'OWN BASE READY'
+      : args.generateBaseVeo
+        ? 'WILL RENDER BASE (Veo 3.1)'
+        : fallbackBase
+          ? `REUSE BASE (${args.reusePresenterBase})`
+          : 'NEEDS --generate-base-veo'
+
+    const audioUrl =
+      getLiveDemoMediaUrl(`agent-${job.space}-${job.lang}.mp3`) ||
+      getLiveDemoMediaUrl(`narration-${job.space}-${job.lang}.mp3`)
+    const audioStatus = audioUrl
+      ? 'CDN READY'
+      : `WILL SYNTH (${job.lang === 'th' ? args.thaiEngine : args.generalEngine})`
+
+    console.log(`  • ${job.filename.padEnd(36)} | base: ${baseStatus.padEnd(28)} | audio: ${audioStatus}`)
+  }
+
+  if (args.dryRun) {
+    console.log('\n[DRY-RUN] No paid video/lip-sync calls executed.')
+    return uploaded
+  }
+
+  for (const job of pending) {
+    const room = tour.rooms.find((r) => r.id === DEMO_ROOM_KEY_TO_ID[job.space])
+    if (!room) continue
+
+    // 1. Resolve or generate base presenter clip for this space
+    const enSyncedFilename = `agent-sync-${job.space}-en.mp4`
+    const silentBaseFilename = `agent-base-${job.space}.mp4`
+    let baseVideoUrl =
+      getLiveDemoMediaUrl(enSyncedFilename) || getLiveDemoMediaUrl(silentBaseFilename)
+
+    if (!baseVideoUrl && args.generateBaseVeo) {
+      const anchorPlate = room.perspectives.N.variants[0]?.imageUrl || room.perspectives.N.originalImageUrl
+      const scriptEn =
+        room.agentSyncByLanguage?.en?.script || room.narrationByLanguage?.en?.script || room.description || room.name
+      const { buffer: baseMp4, hasAudio } = await generateBaseVeoPresenterClip({
+        space: job.space,
+        spaceName: room.name,
+        anchorPlatePath: anchorPlate,
+        scriptEn,
+      })
+      const savedBaseName = hasAudio ? enSyncedFilename : silentBaseFilename
+      fs.writeFileSync(path.join(args.outDir, savedBaseName), baseMp4)
+      console.log(`  ✓ Rendered base presenter clip ${savedBaseName} (${(baseMp4.length / (1024 * 1024)).toFixed(2)} MB)`)
+
+      if (args.uploadBlob) {
+        baseVideoUrl = await uploadBufferToVercelBlob(savedBaseName, baseMp4, 'video/mp4')
+        uploaded[savedBaseName] = baseVideoUrl
+        flushDemoMediaUrlsRegistry(uploaded)
+        console.log(`    ↳ Uploaded base -> ${baseVideoUrl}`)
+      }
+      // If the current job itself was EN and the base already has native EN audio, move to next job
+      if (job.lang === 'en' && hasAudio) {
+        continue
+      }
+    }
+
+    if (!baseVideoUrl && args.reusePresenterBase) {
+      baseVideoUrl = getLiveDemoMediaUrl(`agent-sync-${args.reusePresenterBase}-en.mp4`)
+    }
+
+    if (!baseVideoUrl) {
+      console.warn(
+        `  ⚠ Skipping ${job.filename}: missing base presenter clip ${enSyncedFilename}. Re-run with --generate-base-veo or --reuse-presenter-base=great-room.`
+      )
+      continue
+    }
+
+    // 2. Resolve or synthesize & upload studio audio track for this space/lang
+    const preferredAudioFilename = `agent-${job.space}-${job.lang}.mp3`
+    let audioUrl =
+      getLiveDemoMediaUrl(preferredAudioFilename) ||
+      getLiveDemoMediaUrl(`narration-${job.space}-${job.lang}.mp3`)
+
+    if (!audioUrl) {
+      const script =
+        room.agentSyncByLanguage?.[job.lang]?.script?.trim() ||
+        room.narrationByLanguage?.[job.lang]?.script?.trim()
+      if (!script) {
+        console.warn(`  ⚠ Skipping ${job.filename}: no localized script found`)
+        continue
+      }
+      console.log(`  ↳ Synthesizing studio audio ${preferredAudioFilename}...`)
+      const { buffer, provider } = await synthesizeStudioAudio({
+        script,
+        lang: job.lang,
+        isAgent: true,
+        thaiEngine: args.thaiEngine,
+        generalEngine: args.generalEngine,
+      })
+      fs.writeFileSync(path.join(args.outDir, preferredAudioFilename), buffer)
+      console.log(`    ✓ ${preferredAudioFilename} (${Math.round(buffer.length / 1024)} KB, ${provider})`)
+      audioUrl = await uploadBufferToVercelBlob(preferredAudioFilename, buffer, 'audio/mpeg')
+      uploaded[preferredAudioFilename] = audioUrl
+    }
+
+    // 3. Run audio-driven lip-sync onto the presenter base video
+    console.log(`  ▶ Lip-syncing ${job.filename} via fal-ai/sync-lipsync/v2...`)
+    const mp4Buf = await runFalSyncLipSync({ baseVideoUrl, audioUrl })
+    fs.writeFileSync(path.join(args.outDir, job.filename), mp4Buf)
+    console.log(`  ✓ Rendered ${job.filename} (${(mp4Buf.length / (1024 * 1024)).toFixed(2)} MB)`)
+
+    if (args.uploadBlob) {
+      const cdnUrl = await uploadBufferToVercelBlob(job.filename, mp4Buf, 'video/mp4')
+      uploaded[job.filename] = cdnUrl
+      flushDemoMediaUrlsRegistry(uploaded)
+      console.log(`    ↳ Uploaded -> ${cdnUrl}`)
+    }
+  }
+
+  return uploaded
+}
+
+async function main() {
+  const argv = process.argv.slice(2)
+  const mode = (getFlag(argv, 'mode') as RunMode) || 'audit'
+  const thaiEngine = (getFlag(argv, 'thai-engine') as ThaiEngine) || 'elevenlabs'
+  const generalEngine = (getFlag(argv, 'voice-engine') as GeneralVoiceEngine) || 'gemini'
+  const uploadBlob = argv.includes('--upload-blob')
+  const dryRun = argv.includes('--dry-run')
+  const force = argv.includes('--force')
+  const includeHighlights = argv.includes('--include-highlights') || mode === 'all'
+  const includeWalls = argv.includes('--include-walls')
+  const generateBaseVeo = argv.includes('--generate-base-veo')
+  const reuseBaseRaw = getFlag(argv, 'reuse-presenter-base')
+  const reusePresenterBase =
+    reuseBaseRaw && (ALL_SPACES as readonly string[]).includes(reuseBaseRaw)
+      ? (reuseBaseRaw as ExtendedDemoRoomKey)
+      : undefined
+
+  const spacesArg = getFlag(argv, 'spaces') || getFlag(argv, 'rooms') || ALL_SPACES.join(',')
+  const spaces = spacesArg
+    .split(',')
+    .map((s) => s.trim())
+    .filter((s): s is ExtendedDemoRoomKey => (ALL_SPACES as readonly string[]).includes(s))
+
+  const langsArg = getFlag(argv, 'langs') || ALL_LANGS.join(',')
+  const langs = langsArg
+    .split(',')
+    .map((s) => s.trim())
+    .filter((s): s is PropertyLanguageCode => (ALL_LANGS as readonly string[]).includes(s))
+
+  const outDir = path.resolve(process.cwd(), 'public/media/property-tours/demo')
+  fs.mkdirSync(outDir, { recursive: true })
+
+  if (mode === 'audit') {
+    runAudit(spaces, langs)
+    return
+  }
+
+  if (mode === 'thai-audition') {
+    await runThaiAudition(outDir, dryRun)
+    return
+  }
+
+  const allUploaded: Record<string, string> = {}
+
+  if (mode === 'plates' || mode === 'all') {
+    const res = await runPlatesMode({ spaces, outDir, uploadBlob, force, dryRun })
+    Object.assign(allUploaded, res)
+  }
+
+  if (mode === 'audio' || mode === 'all') {
+    const res = await runAudioMode({
+      spaces,
+      langs,
+      thaiEngine,
+      generalEngine,
+      includeHighlights,
+      includeWalls,
+      outDir,
+      uploadBlob,
+      force,
+      dryRun,
+    })
+    Object.assign(allUploaded, res)
+  }
+
+  if (mode === 'agent-sync' || mode === 'all') {
+    const res = await runAgentSyncMode({
+      spaces,
+      langs,
+      thaiEngine,
+      generalEngine,
+      generateBaseVeo,
+      reusePresenterBase,
+      outDir,
+      uploadBlob,
+      force,
+      dryRun,
+    })
+    Object.assign(allUploaded, res)
+  }
+
+  if (uploadBlob && !dryRun && Object.keys(allUploaded).length > 0) {
+    flushDemoMediaUrlsRegistry(allUploaded)
+  }
+}
+
+main().catch((err) => {
+  console.error('[generate-immersive-tour-content] Fatal error:', err)
+  process.exit(1)
+})

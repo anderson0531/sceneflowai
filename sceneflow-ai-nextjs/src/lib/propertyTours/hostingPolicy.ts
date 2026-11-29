@@ -28,6 +28,7 @@ import {
   type PropertyTourDTO,
 } from './types'
 import { getDemoMediaUrl, getOptionalDemoMediaUrl } from './demoMediaUrls'
+import { buildDeepDiveDemoSpaces, DEMO_ROOM_HIGHLIGHTS } from './demoDeepContent'
 import {
   buildDemoAudioApiUrl,
   DEMO_PERSPECTIVE_NARRATION,
@@ -200,22 +201,25 @@ function buildDemoPerspectiveNarrationMap(
   dir: Exclude<CompassDirection, 'N'>
 ): Record<PropertyLanguageCode, PropertyRoomLocalizedTrack> {
   const scripts = DEMO_PERSPECTIVE_NARRATION[roomKey][dir]
+  const perspUrl = (lang: PropertyLanguageCode) =>
+    getOptionalDemoMediaUrl(`persp-${roomKey}-${dir.toLowerCase()}-${lang}.mp3`) ||
+    buildDemoAudioApiUrl({ roomKey, lang, mode: 'narration', view: dir })
   return {
     en: {
       script: scripts.en,
-      audioUrl: buildDemoAudioApiUrl({ roomKey, lang: 'en', mode: 'narration', view: dir }),
+      audioUrl: perspUrl('en'),
     },
     es: {
       script: scripts.es,
-      audioUrl: buildDemoAudioApiUrl({ roomKey, lang: 'es', mode: 'narration', view: dir }),
+      audioUrl: perspUrl('es'),
     },
     ja: {
       script: scripts.ja,
-      audioUrl: buildDemoAudioApiUrl({ roomKey, lang: 'ja', mode: 'narration', view: dir }),
+      audioUrl: perspUrl('ja'),
     },
     th: {
       script: scripts.th,
-      audioUrl: buildDemoAudioApiUrl({ roomKey, lang: 'th', mode: 'narration', view: dir }),
+      audioUrl: perspUrl('th'),
     },
   }
 }
@@ -258,7 +262,7 @@ export function buildSampleDemoRooms(): PropertyRoom[] {
   const clipTerracePool = getDemoMediaUrl('clip-terrace-addition-infinity_pool.mp4')
   const clipTerraceAdu = getDemoMediaUrl('clip-terrace-addition-adu_casita.mp4')
 
-  // Live Vercel Blob CDN In-Scene Agent Sync Videos (5 rooms × 4 languages = 20 slots; resolves automatically as each MP4 is registered in DEMO_MEDIA_URLS)
+  // Live Vercel Blob CDN In-Scene Agent Sync Videos (8 spaces × 4 languages = 32 slots; resolves automatically as each MP4 is registered in DEMO_MEDIA_URLS)
   const agentSyncVideo = (roomKey: DemoRoomKey, lang: PropertyLanguageCode): string | null =>
     getOptionalDemoMediaUrl(`agent-sync-${roomKey}-${lang}.mp4`)
 
@@ -329,6 +333,7 @@ export function buildSampleDemoRooms(): PropertyRoom[] {
           videoUrl: agentSyncVideo('aerial', 'th'),
         },
       },
+      highlights: DEMO_ROOM_HIGHLIGHTS.aerial,
       perspectives: {
         N: {
           direction: 'N',
@@ -512,6 +517,7 @@ export function buildSampleDemoRooms(): PropertyRoom[] {
           videoUrl: agentSyncVideo('great-room', 'th'),
         },
       },
+      highlights: DEMO_ROOM_HIGHLIGHTS['great-room'],
       perspectives: {
         N: {
           direction: 'N',
@@ -832,6 +838,7 @@ export function buildSampleDemoRooms(): PropertyRoom[] {
           videoUrl: agentSyncVideo('kitchen', 'th'),
         },
       },
+      highlights: DEMO_ROOM_HIGHLIGHTS.kitchen,
       perspectives: {
         N: {
           direction: 'N',
@@ -1042,6 +1049,7 @@ export function buildSampleDemoRooms(): PropertyRoom[] {
           videoUrl: agentSyncVideo('primary-suite', 'th'),
         },
       },
+      highlights: DEMO_ROOM_HIGHLIGHTS['primary-suite'],
       perspectives: {
         N: {
           direction: 'N',
@@ -1209,6 +1217,7 @@ export function buildSampleDemoRooms(): PropertyRoom[] {
           videoUrl: agentSyncVideo('terrace', 'th'),
         },
       },
+      highlights: DEMO_ROOM_HIGHLIGHTS.terrace,
       perspectives: {
         N: {
           direction: 'N',
@@ -1373,6 +1382,7 @@ export function buildSampleDemoRooms(): PropertyRoom[] {
         },
       },
     },
+    ...buildDeepDiveDemoSpaces(now),
   ]
 }
 

@@ -1,4 +1,10 @@
 import { getDemoMediaUrl } from './demoMediaUrls'
+import {
+  DEMO_EXTRA_PERSPECTIVE_NARRATION,
+  DEMO_EXTRA_ROOM_THAI_NARRATION,
+  findDemoHighlightById,
+  type ExtendedDemoRoomKey,
+} from './demoDeepContent'
 import { getPlayerStrings } from './playerI18n'
 import type {
   CompassDirection,
@@ -12,7 +18,7 @@ import type {
   PropertyStyleId,
 } from './types'
 
-export type DemoRoomKey = 'aerial' | 'great-room' | 'kitchen' | 'primary-suite' | 'terrace'
+export type DemoRoomKey = ExtendedDemoRoomKey
 export type BuyerLifestyleProfile = 'explorer' | 'entertainer' | 'family' | 'executive' | 'investor'
 
 export const DEMO_ROOM_ID_TO_KEY: Record<string, DemoRoomKey> = {
@@ -21,6 +27,9 @@ export const DEMO_ROOM_ID_TO_KEY: Record<string, DemoRoomKey> = {
   'room-kitchen-demo': 'kitchen',
   'room-primary-suite-demo': 'primary-suite',
   'room-terrace-demo': 'terrace',
+  'room-features-demo': 'features',
+  'room-neighborhood-demo': 'neighborhood',
+  'room-schools-demo': 'schools',
 }
 
 export const DEMO_ROOM_KEY_TO_ID: Record<DemoRoomKey, string> = {
@@ -29,6 +38,9 @@ export const DEMO_ROOM_KEY_TO_ID: Record<DemoRoomKey, string> = {
   kitchen: 'room-kitchen-demo',
   'primary-suite': 'room-primary-suite-demo',
   terrace: 'room-terrace-demo',
+  features: 'room-features-demo',
+  neighborhood: 'room-neighborhood-demo',
+  schools: 'room-schools-demo',
 }
 
 export function buildDemoAudioApiUrl(args: {
@@ -85,6 +97,7 @@ export const DEMO_ROOM_THAI_NARRATION: Record<
     agentSync:
       'พื้นที่ดินริมทะเลขนาดกว้างขวางแห่งนี้ให้ศักยภาพในการต่อเติมระยะยาวอย่างหาได้ยาก ลองเลือกโหมดส่วนต่อเติมเพื่อชมแนวคิดเรือนรับรองกระจกแยกส่วน สำหรับต้อนรับครอบครัว แขกพิเศษ หรือเป็นสตูดิโอส่วนตัวริมทะเลค่ะ',
   },
+  ...DEMO_EXTRA_ROOM_THAI_NARRATION,
 }
 
 /**
@@ -195,6 +208,7 @@ export const DEMO_PERSPECTIVE_NARRATION: Record<
       th: 'ทิศตะวันตกครอบคลุมมุมผิงไฟไม้ซีดาร์แบบฝังพื้นและเลานจ์ชมพระอาทิตย์ตก แสงไฟยามพลบค่ำผสานวิวมหาสมุทรเปลี่ยนทุกค่ำคืนให้กลายเป็นรีสอร์ตส่วนตัวของคุณ',
     },
   },
+  ...DEMO_EXTRA_PERSPECTIVE_NARRATION,
 }
 
 /**
@@ -955,12 +969,29 @@ export function resolveDemoAudioScript(args: {
     'kitchen',
     'primary-suite',
     'terrace',
+    'features',
+    'neighborhood',
+    'schools',
   ]
   const safeRoomKey: DemoRoomKey = validRoomKeys.includes(normalizedRoom)
     ? normalizedRoom
     : 'great-room'
   const lang = args.lang
   const view = (args.view || '').trim()
+
+  if (view.startsWith('highlight:')) {
+    const highlightId = view.slice('highlight:'.length).trim()
+    const match = findDemoHighlightById(highlightId)
+    if (match) {
+      const track = match.highlight.narrationByLanguage[lang] || match.highlight.narrationByLanguage.en
+      if (track?.script) {
+        return {
+          script: track.script,
+          cacheSlug: `highlight-${match.highlight.id}-${lang}`,
+        }
+      }
+    }
+  }
 
   if (view === 'original') {
     const script = EXPERIENCE_MODE_NARRATION.original[lang] || EXPERIENCE_MODE_NARRATION.original.en

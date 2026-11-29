@@ -729,9 +729,11 @@ describe('Multilingual Thai (TH) Localization & 100% View Narration Coverage', (
     expect(formatLocalizedCostRange(40_000, 60_000, 'jpy_sqm')).toBe('目安 ¥6M–¥9M')
     expect(formatLocalizedCostRange(40_000, 60_000, 'usd_sqft')).toBe('Est. $40K–$60K')
 
-    // Optional CDN lookup distinguishes existing 6 Agent Sync videos vs. ungenerated slots
+    // Optional CDN lookup resolves registered Agent Sync videos (including all 8 Thai lip-synced clips) vs. ungenerated slots
     expect(getOptionalDemoMediaUrl('agent-sync-great-room-en.mp4')).toContain('agent-sync-great-room-en.mp4')
-    expect(getOptionalDemoMediaUrl('agent-sync-great-room-th.mp4')).toBeNull()
+    expect(getOptionalDemoMediaUrl('agent-sync-great-room-th.mp4')).toContain('agent-sync-great-room-th.mp4')
+    expect(getOptionalDemoMediaUrl('agent-sync-schools-th.mp4')).toContain('agent-sync-schools-th.mp4')
+    expect(getOptionalDemoMediaUrl('plate-features-n.jpg')).toContain('plate-features-n.jpg')
     expect(getOptionalDemoMediaUrl('agent-sync-primary-suite-en.mp4')).toBeNull()
 
     // SSR of a Bangkok Thai condo tour defaults to native THB/ตร.ม., displays Ref # (not MLS #), Floor, Tenure, LINE & WhatsApp
@@ -913,7 +915,7 @@ describe('Multilingual Thai (TH) Localization & 100% View Narration Coverage', (
     expect(lockedN?.trackKey).toBe(lockedE?.trackKey)
     expect(lockedE?.videoUrl).toBeTruthy()
 
-    // 3. Auto-advance cycles cleanly across all 5 spaces and wraps to the start
+    // 3. Auto-advance cycles cleanly across all 8 spaces and wraps to the start
     let cursorId = demoTour.rooms[0].id
     const visitedIds: string[] = [cursorId]
     for (let i = 0; i < demoTour.rooms.length; i++) {
@@ -927,6 +929,9 @@ describe('Multilingual Thai (TH) Localization & 100% View Narration Coverage', (
       'room-kitchen-demo',
       'room-primary-suite-demo',
       'room-terrace-demo',
+      'room-features-demo',
+      'room-neighborhood-demo',
+      'room-schools-demo',
       'room-aerial-demo',
     ])
 
@@ -935,5 +940,103 @@ describe('Multilingual Thai (TH) Localization & 100% View Narration Coverage', (
     expect(playerSrc).toContain('advanceToNextOverviewSpace')
     expect(playerSrc).toContain('data-testid="overview-auto-tour-badge"')
     expect(playerSrc).toContain('lockToRoomOverview: autoTourActive')
+  })
+
+  it('provides deep immersive room, feature, neighborhood & school content (8 spaces, 24 localized deep-dive chapters) plus upgraded studio Thai TTS and unified production script', () => {
+    const demoTour = buildPublicDemoPropertyTourDTO('demo')
+
+    // 8 spaces covering rooms, home systems/features, neighborhood amenities & schools
+    expect(demoTour.rooms).toHaveLength(8)
+    const roomIds = demoTour.rooms.map((r) => r.id)
+    expect(roomIds).toContain('room-features-demo')
+    expect(roomIds).toContain('room-neighborhood-demo')
+    expect(roomIds).toContain('room-schools-demo')
+
+    // 24 deep-dive chapters (3 per space) fully localized across EN, ES, JA, TH
+    let totalHighlights = 0
+    for (const room of demoTour.rooms) {
+      expect(room.highlights?.length).toBe(3)
+      for (const hl of room.highlights || []) {
+        totalHighlights++
+        expect(hl.badge.trim().length).toBeGreaterThan(2)
+        for (const lang of ['en', 'es', 'ja', 'th'] as const) {
+          expect(hl.titleByLanguage[lang].trim().length).toBeGreaterThan(3)
+          expect(hl.summaryByLanguage[lang].trim().length).toBeGreaterThan(15)
+          expect(hl.narrationByLanguage[lang].script.trim().length).toBeGreaterThan(30)
+          expect(hl.narrationByLanguage[lang].audioUrl).toBeTruthy()
+        }
+      }
+    }
+    expect(totalHighlights).toBe(24)
+
+    // Deep-dive highlight audio resolution works for EN & TH via `/api/property-tours/demo-audio`
+    const thSchoolHighlight = resolveDemoAudioScript({
+      roomKey: 'schools',
+      lang: 'th',
+      mode: 'narration',
+      view: 'highlight:schools-k12-public',
+      demoRooms: demoTour.rooms,
+    })
+    expect(thSchoolHighlight?.cacheSlug).toBe('highlight-schools-k12-public-th')
+    expect(thSchoolHighlight?.script).toMatch(/[\u0E00-\u0E7F]/)
+
+    const enFeatureHighlight = resolveDemoAudioScript({
+      roomKey: 'features',
+      lang: 'en',
+      mode: 'narration',
+      view: 'highlight:feat-solar-smart-home',
+      demoRooms: demoTour.rooms,
+    })
+    expect(enFeatureHighlight?.cacheSlug).toBe('highlight-feat-solar-smart-home-en')
+    expect(enFeatureHighlight?.script).toContain('Lutron')
+
+    // New space names & deep-dive labels localized across all 4 languages
+    for (const lang of ['en', 'es', 'ja', 'th'] as const) {
+      const strings = getPlayerStrings(lang)
+      expect(strings.dock.deepDiveLabel.trim().length).toBeGreaterThan(2)
+      expect(strings.demoRoomNames['room-features-demo']).toBeTruthy()
+      expect(strings.demoRoomNames['room-neighborhood-demo']).toBeTruthy()
+      expect(strings.demoRoomNames['room-schools-demo']).toBeTruthy()
+    }
+
+    // Player renders the clickable deep-dive highlight rail
+    const html = renderToStaticMarkup(
+      React.createElement(InteractivePropertyPlayer, {
+        tour: demoTour,
+        isEmbed: false,
+        isPreview: false,
+        embeddedInPage: true,
+      })
+    )
+    expect(html).toContain('data-testid="room-deep-dive-rail"')
+    expect(html).toContain('Feature Deep-Dives')
+
+    // Runtime Thai TTS upgraded to v4 cache with ElevenLabs eleven_v3 (44.1kHz) + Gemini 2.5 Pro TTS + native Thai director prompt BEFORE Edge TTS fallback
+    const audioRouteSrc = fs.readFileSync(
+      path.resolve(__dirname, '../app/api/property-tours/demo-audio/route.ts'),
+      'utf8'
+    )
+    expect(audioRouteSrc).toContain('property-tours/media/demo/v4/')
+    expect(audioRouteSrc).toContain("modelId = lang === 'th' ? 'eleven_v3'")
+    expect(audioRouteSrc).toContain("bodyPayload.language_code = lang")
+    expect(audioRouteSrc).toContain('gemini-2.5-pro-tts')
+    expect(audioRouteSrc).toContain('X-SceneFlow-TTS-Provider')
+    // Ensure Thai runs studio ElevenLabs / Gemini Pro BEFORE Edge TTS
+    const thStudioIdx = audioRouteSrc.indexOf("if (!mp3Buffer && lang === 'th')")
+    const thElevenIdx = audioRouteSrc.indexOf('synthesizeWithElevenLabs', thStudioIdx)
+    const edgeFallbackIdx = audioRouteSrc.lastIndexOf('synthesizeWithEdgeTts')
+    expect(thStudioIdx).toBeGreaterThan(0)
+    expect(thElevenIdx).toBeGreaterThan(thStudioIdx)
+    expect(edgeFallbackIdx).toBeGreaterThan(thElevenIdx)
+
+    // Unified content + Thai audio + Agent Sync script exists and supports all modes
+    const scriptPath = path.resolve(__dirname, '../../scripts/generate-immersive-tour-content.ts')
+    expect(fs.existsSync(scriptPath)).toBe(true)
+    const scriptSrc = fs.readFileSync(scriptPath, 'utf8')
+    expect(scriptSrc).toContain("'thai-audition'")
+    expect(scriptSrc).toContain("'agent-sync'")
+    expect(scriptSrc).toContain('fal-ai/sync-lipsync/v2')
+    expect(scriptSrc).toContain('generateVideoWithVeo')
+    expect(scriptSrc).toContain('generateVertexImage')
   })
 })
