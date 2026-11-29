@@ -50,7 +50,8 @@
                 "landing:setup-hero-cdn": "bash scripts/setup-landing-video-cdn.sh",
                 "tts:calibrate-voices": "tsx scripts/calibrate-gemini-voices.ts",
                 "property-tours:generate-media": "tsx scripts/generate-property-tour-media.ts",
-                "tour:content": "tsx scripts/generate-immersive-tour-content.ts"
+                "tour:content": "tsx scripts/generate-immersive-tour-content.ts",
+                "tour:publish-local": "tsx scripts/publish-tour-local-media.ts"
         },
         "dependencies": {
                 "@ai-sdk/google": "^3.0.57",

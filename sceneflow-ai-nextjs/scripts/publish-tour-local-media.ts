@@ -1,0 +1,288 @@
+#!/usr/bin/env tsx
+/**
+ * SceneFlow Immersive Tour™ — Local Stitch & Vercel Blob CDN Publisher (Zero AI Spend)
+ *
+ * Companion to `docs/IMMERSIVE_TOUR_PRODUCTION_SCRIPT.md`.
+ * After generating video/audio/plate assets manually in Google Flow, Veo 3, Whisk,
+ * or ElevenLabs and dropping them into `public/media/property-tours/demo/` (or `demo/plates/`):
+ *
+ *   1. Automatically detects multi-part clips named `*-part1.mp4`, `*-part2.mp4`, `*-part3.mp4`...
+ *      and stitches them into `<base>.mp4` via bundled `ffmpeg-static` (H.264 + AAC + faststart).
+ *   2. Scans all final `.mp4`, `.mp3`, and `plate-*.jpg` assets in `public/media/property-tours/demo/`.
+ *   3. Uploads any new (or `--force` overwritten) files to Vercel Blob CDN (`property-tours/demo/...`).
+ *   4. Auto-updates `src/lib/propertyTours/demoMediaUrls.ts` so the live player immediately
+ *      streams your new 30s-60s clips, plates, and narrations with zero manual edits.
+ *
+ * Usage:
+ *   npm run tour:publish-local -- --dry-run
+ *   npm run tour:publish-local
+ *   npm run tour:publish-local -- --filter=office --force
+ *   npm run tour:publish-local -- --stitch-only
+ */
+
+import * as dotenv from 'dotenv'
+import { execFileSync } from 'node:child_process'
+import fs from 'node:fs'
+import os from 'node:os'
+import path from 'node:path'
+import { DEMO_MEDIA_URLS } from '../src/lib/propertyTours/demoMediaUrls'
+
+dotenv.config({ path: path.resolve(process.cwd(), '.env.local') })
+dotenv.config({ path: path.resolve(process.cwd(), '.env.development.local') })
+dotenv.config({ path: path.resolve(process.cwd(), '.env.production.local') })
+dotenv.config({ path: path.resolve(process.cwd(), '.env.vercel.local') })
+
+const ROOT = process.cwd()
+const MEDIA_DIR = path.resolve(ROOT, 'public/media/property-tours/demo')
+const PLATES_DIR = path.join(MEDIA_DIR, 'plates')
+const FFMPEG_BIN = fs.existsSync(path.join(ROOT, 'node_modules/ffmpeg-static/ffmpeg'))
+  ? path.join(ROOT, 'node_modules/ffmpeg-static/ffmpeg')
+  : 'ffmpeg'
+
+function getFlag(argv: string[], name: string): string | undefined {
+  const prefix = `--${name}=`
+  const found = argv.find((a) => a.startsWith(prefix))
+  return found ? found.slice(prefix.length) : undefined
+}
+
+function stitchVideoParts(partFiles: string[], outPath: string): void {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sceneflow-stitch-'))
+  try {
+    // Re-encode parts uniformly to H.264/AAC 30fps so concat never glitches across different Flow/Veo encodes
+    const normalized: string[] = []
+    for (let i = 0; i < partFiles.length; i++) {
+      const normPath = path.join(tmpDir, `norm-${String(i).padStart(2, '0')}.mp4`)
+      execFileSync(
+        FFMPEG_BIN,
+        [
+          '-y',
+          '-i',
+          partFiles[i],
+          '-c:v',
+          'libx264',
+          '-preset',
+          'veryfast',
+          '-crf',
+          '20',
+          '-pix_fmt',
+          'yuv420p',
+          '-r',
+          '30',
+          '-c:a',
+          'aac',
+          '-b:a',
+          '128k',
+          '-ar',
+          '44100',
+          '-ac',
+          '2',
+          normPath,
+        ],
+        { stdio: 'pipe' }
+      )
+      normalized.push(normPath)
+    }
+
+    const listPath = path.join(tmpDir, 'concat.txt')
+    fs.writeFileSync(
+      listPath,
+      normalized.map((p) => `file '${p.replace(/'/g, "'\\''")}'`).join('\n'),
+      'utf8'
+    )
+
+    execFileSync(
+      FFMPEG_BIN,
+      [
+        '-y',
+        '-f',
+        'concat',
+        '-safe',
+        '0',
+        '-i',
+        listPath,
+        '-c',
+        'copy',
+        '-movflags',
+        '+faststart',
+        outPath,
+      ],
+      { stdio: 'pipe' }
+    )
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true })
+  }
+}
+
+function writeDemoMediaUrlsRegistry(merged: Record<string, string>): void {
+  const filePath = path.resolve(ROOT, 'src/lib/propertyTours/demoMediaUrls.ts')
+  const sortedKeys = Object.keys(merged).sort()
+  const lines = sortedKeys.map((k) => `  '${k}': '${merged[k]}',`).join('\n')
+  const content = `/**
+ * Public Vercel Blob CDN URLs for SceneFlow Immersive Tour™ Demo Media
+ *
+ * Includes:
+ * - In-Scene Agent Sync presenter videos across spaces & languages (EN / ES / JA / TH)
+ * - Veo 3 / Flow architectural aerial, N->E->S->W pan, 30s-60s overview, redesign, event & addition clips
+ * - Studio EN / ES / JA / TH room narrations, 27 deep-dive feature chapters & cardinal walls
+ * - Bespoke 2K plates, buyer lifestyle recommendations & ambient background music
+ *
+ * Hosted on Vercel Blob CDN (100% Vercel-native, zero git repo bloat, zero marginal AI playback cost).
+ */
+export const DEMO_MEDIA_URLS: Record<string, string> = {
+${lines}
+}
+
+export function getDemoMediaUrl(filename: string): string {
+  return DEMO_MEDIA_URLS[filename] || \`/media/property-tours/demo/\${filename}\`
+}
+
+/**
+ * Returns the live Vercel Blob CDN URL if the asset has been pre-rendered and registered
+ * in \`DEMO_MEDIA_URLS\`, or \`null\` otherwise (allowing clean fallback to portrait + TTS audio).
+ */
+export function getOptionalDemoMediaUrl(filename: string): string | null {
+  return DEMO_MEDIA_URLS[filename] ?? null
+}
+`
+  fs.writeFileSync(filePath, content, 'utf8')
+  console.log(`\n✓ Updated src/lib/propertyTours/demoMediaUrls.ts (${sortedKeys.length} registered CDN assets)`)
+}
+
+async function main() {
+  const argv = process.argv.slice(2)
+  const dryRun = argv.includes('--dry-run')
+  const force = argv.includes('--force')
+  const stitchOnly = argv.includes('--stitch-only')
+  const filter = (getFlag(argv, 'filter') || '').trim().toLowerCase()
+
+  fs.mkdirSync(MEDIA_DIR, { recursive: true })
+
+  console.log('======================================================================')
+  console.log(' SceneFlow Immersive Tour™ — Local Stitch & Vercel Blob CDN Publisher')
+  console.log('======================================================================')
+
+  // 1. Discover & stitch any *-part1.mp4, *-part2.mp4, ... groups
+  const topFiles = fs.readdirSync(MEDIA_DIR)
+  const partGroups = new Map<string, Array<{ part: number; fullPath: string }>>()
+  const partRegex = /^(.+)-part(\d+)\.mp4$/i
+
+  for (const name of topFiles) {
+    const match = name.match(partRegex)
+    if (!match) continue
+    const base = `${match[1]}.mp4`
+    if (filter && !base.toLowerCase().includes(filter)) continue
+    const list = partGroups.get(base) || []
+    list.push({ part: Number(match[2]), fullPath: path.join(MEDIA_DIR, name) })
+    partGroups.set(base, list)
+  }
+
+  if (partGroups.size > 0) {
+    console.log(`\nMulti-part video groups detected: ${partGroups.size}`)
+    for (const [targetName, parts] of partGroups.entries()) {
+      parts.sort((a, b) => a.part - b.part)
+      const outPath = path.join(MEDIA_DIR, targetName)
+      const latestPartMtime = Math.max(...parts.map((p) => fs.statSync(p.fullPath).mtimeMs))
+      const outExists = fs.existsSync(outPath)
+      const outMtime = outExists ? fs.statSync(outPath).mtimeMs : 0
+
+      if ((outExists && outMtime >= latestPartMtime && !force) || (DEMO_MEDIA_URLS[targetName] && !outExists && !force)) {
+        console.log(`  [UP-TO-DATE] ${targetName} (${parts.length} parts · already published)`)
+        continue
+      }
+
+      if (dryRun) {
+        console.log(
+          `  [DRY-RUN STITCH] ${targetName} <- ${parts.map((p) => path.basename(p.fullPath)).join(' + ')}`
+        )
+        continue
+      }
+
+      console.log(`  ▶ Stitching ${targetName} from ${parts.length} parts...`)
+      stitchVideoParts(
+        parts.map((p) => p.fullPath),
+        outPath
+      )
+      const sizeMb = (fs.statSync(outPath).size / (1024 * 1024)).toFixed(2)
+      console.log(`  ✓ Stitched ${targetName} (${sizeMb} MB)`)
+    }
+  }
+
+  if (stitchOnly) {
+    console.log('\nDone (--stitch-only).')
+    return
+  }
+
+  // 2. Collect publishable media files (skip intermediate *-partN.mp4 and temporary files)
+  const candidates: Array<{ filename: string; fullPath: string; contentType: string }> = []
+  const refreshedTop = fs.readdirSync(MEDIA_DIR)
+  for (const name of refreshedTop) {
+    if (partRegex.test(name)) continue
+    if (name.includes('agent-elena-presenter')) continue
+    if (filter && !name.toLowerCase().includes(filter)) continue
+    const fullPath = path.join(MEDIA_DIR, name)
+    if (!fs.statSync(fullPath).isFile()) continue
+
+    if (name.endsWith('.mp4')) {
+      candidates.push({ filename: name, fullPath, contentType: 'video/mp4' })
+    } else if (name.endsWith('.mp3')) {
+      candidates.push({ filename: name, fullPath, contentType: 'audio/mpeg' })
+    } else if (/^plate-.*\.jpe?g$/i.test(name)) {
+      candidates.push({ filename: name, fullPath, contentType: 'image/jpeg' })
+    }
+  }
+
+  if (fs.existsSync(PLATES_DIR)) {
+    for (const name of fs.readdirSync(PLATES_DIR)) {
+      if (!/^plate-.*\.jpe?g$/i.test(name)) continue
+      if (filter && !name.toLowerCase().includes(filter)) continue
+      const fullPath = path.join(PLATES_DIR, name)
+      if (!fs.statSync(fullPath).isFile()) continue
+      if (!candidates.some((c) => c.filename === name)) {
+        candidates.push({ filename: name, fullPath, contentType: 'image/jpeg' })
+      }
+    }
+  }
+
+  const toUpload = candidates.filter((c) => force || !DEMO_MEDIA_URLS[c.filename])
+  console.log(
+    `\nPublishable local assets: ${candidates.length} total · ${toUpload.length} pending upload (${candidates.length - toUpload.length} already registered)`
+  )
+
+  if (toUpload.length === 0) {
+    console.log('Nothing new to upload. Use --force to re-upload modified files.')
+    return
+  }
+
+  if (dryRun) {
+    for (const item of toUpload) {
+      const kb = Math.round(fs.statSync(item.fullPath).size / 1024)
+      console.log(`  [DRY-RUN UPLOAD] ${item.filename} (${kb} KB, ${item.contentType})`)
+    }
+    return
+  }
+
+  if (!process.env.BLOB_READ_WRITE_TOKEN?.trim()) {
+    throw new Error('BLOB_READ_WRITE_TOKEN is not set in .env.local')
+  }
+  const { put } = await import('@vercel/blob')
+  const merged: Record<string, string> = { ...DEMO_MEDIA_URLS }
+
+  for (const item of toUpload) {
+    const buf = fs.readFileSync(item.fullPath)
+    const blob = await put(`property-tours/demo/${item.filename}`, buf, {
+      access: 'public',
+      contentType: item.contentType,
+      addRandomSuffix: false,
+      allowOverwrite: true,
+      cacheControlMaxAge: 60 * 60 * 24 * 365,
+    })
+    merged[item.filename] = blob.url
+    writeDemoMediaUrlsRegistry(merged)
+    console.log(`  ✓ Uploaded ${item.filename} (${Math.round(buf.length / 1024)} KB) -> ${blob.url}`)
+  }
+}
+
+main().catch((err) => {
+  console.error('[publish-tour-local-media] Fatal error:', err)
+  process.exit(1)
+})
