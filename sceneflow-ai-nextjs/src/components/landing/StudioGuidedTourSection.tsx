@@ -44,7 +44,7 @@ export function StudioGuidedTourSection() {
   return (
     <section
       id={STUDIO_GUIDED_TOUR_SECTION_ID}
-      className="relative scroll-mt-20 overflow-hidden bg-gradient-to-b from-slate-950 via-slate-900 to-slate-950 py-14 sm:py-28"
+      className="relative scroll-mt-24 md:scroll-mt-28 overflow-hidden bg-gradient-to-b from-slate-950 via-slate-900 to-slate-950 pt-16 pb-16 sm:pt-24 sm:pb-28"
     >
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         {/* Header */}

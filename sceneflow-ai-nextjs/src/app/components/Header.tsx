@@ -370,7 +370,7 @@ export function Header() {
           {/* Mobile & Tablet Header (< xl) */}
           <div className="xl:hidden">
             {/* Top Line - Logo, language globe, and menu button */}
-            <div className="flex justify-between items-center h-16 gap-2">
+            <div className="flex justify-between items-center h-14 sm:h-16 gap-2">
               <div className="min-w-0 shrink">
                 <SceneFlowStudioBrand
                   href={homeHref}
@@ -399,7 +399,7 @@ export function Header() {
                 <button
                   type="button"
                   onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-                  className="min-h-[44px] min-w-[44px] flex items-center justify-center text-gray-300 hover:text-white transition-colors rounded-lg"
+                  className="min-h-[40px] min-w-[40px] sm:min-h-[44px] sm:min-w-[44px] flex items-center justify-center text-gray-300 hover:text-white transition-colors rounded-lg"
                   aria-label={
                     isMobileMenuOpen
                       ? (t.has('closeMenu') ? t('closeMenu') : 'Close menu')
@@ -411,12 +411,12 @@ export function Header() {
               </div>
             </div>
             
-            {/* Slim Sticky Mobile Section Quick-Jump Rail (visible < xl once scrolled past hero) */}
+            {/* Slim Sticky Tablet Section Quick-Jump Rail (hidden on < md phones to preserve reading window; visible md..lg once scrolled past hero) */}
             {isScrolled && !isMobileMenuOpen && (
               <nav
                 aria-label="Mobile section quick navigation"
                 data-testid="mobile-section-quick-nav"
-                className="flex items-center gap-1.5 overflow-x-auto border-t border-white/10 py-1.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+                className="hidden md:flex items-center gap-1.5 overflow-x-auto border-t border-white/10 py-1.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
               >
                 {mobileQuickSections.map((item) => {
                   const isActive = activeSectionId === item.id

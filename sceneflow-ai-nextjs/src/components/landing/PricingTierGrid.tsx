@@ -82,6 +82,9 @@ export function PricingTierGrid({
                     ? tTopUps('creditsUnit')
                     : t('creditsPerMonth').replace('/mo', '')}
                 </div>
+                <div className="text-[11px] font-mono text-slate-400">
+                  {localizeUsdText('one-time · $0.0120/cr · 90 days', locale)}
+                </div>
               </div>
               <Button
                 onClick={() => onSelectTier('explorer')}
@@ -237,6 +240,29 @@ export function PricingTierGrid({
                   <div className="text-base font-bold text-white">{plan.storage}</div>
                 </div>
               </div>
+
+              {isVspTrack && (
+                <div className="mb-4 rounded-xl border border-emerald-400/25 bg-emerald-950/30 px-3 py-2.5 text-[11px] leading-snug text-emerald-100/95">
+                  <div className="font-bold uppercase tracking-wider text-[10px] text-emerald-300 mb-1">
+                    Credit-Cost vs. Client-Fee Example
+                  </div>
+                  {plan.id === 'pro' ? (
+                    <p className="m-0 text-slate-200">
+                      {localizeUsdText(
+                        '~600 cr (~$6–$9) Express 4K tour → $149 client fee (~88% net). 10,000 cr/mo fuels ~16 Express or 3 Full-Motion ($599) orders.',
+                        locale
+                      )}
+                    </p>
+                  ) : (
+                    <p className="m-0 text-slate-200">
+                      {localizeUsdText(
+                        '45,000 cr/mo (~$0.0133/cr + $0.0100/cr bulk) fuels ~75 Express ($149) or 13 Full-Motion ($599) client jobs/mo — $8k–$11k+ gross.',
+                        locale
+                      )}
+                    </p>
+                  )}
+                </div>
+              )}
 
               <div className="space-y-2 sm:space-y-2.5 mb-5 sm:mb-6 flex-grow">
                 {planFeatures.map((feature, fIndex) => {

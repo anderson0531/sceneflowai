@@ -86,8 +86,8 @@ export function LongformCinemaCraftShowcase({
       data-testid={`longform-craft-showcase-${variant}`}
       className={
         isStorefront
-          ? 'relative scroll-mt-20 overflow-hidden py-12 sm:py-24 border-t border-white/[0.07] bg-gradient-to-b from-[#070A12] via-[#0B0F1C] to-[#06080E]'
-          : 'relative scroll-mt-20 overflow-hidden py-12 sm:py-24 border-t border-emerald-500/20 bg-gradient-to-b from-slate-950 via-[#0A111D] to-slate-950'
+          ? 'relative scroll-mt-24 md:scroll-mt-28 overflow-hidden pt-16 pb-14 sm:py-24 border-t border-white/[0.07] bg-gradient-to-b from-[#070A12] via-[#0B0F1C] to-[#06080E]'
+          : 'relative scroll-mt-24 md:scroll-mt-28 overflow-hidden pt-16 pb-14 sm:py-24 border-t border-emerald-500/20 bg-gradient-to-b from-slate-950 via-[#0A111D] to-slate-950'
       }
     >
       {/* Ambient cinematic glow */}

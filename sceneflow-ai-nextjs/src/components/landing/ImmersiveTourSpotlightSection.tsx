@@ -47,7 +47,7 @@ export function ImmersiveTourSpotlightSection() {
   return (
     <section
       id="immersive-tour"
-      className="relative border-t border-white/10 bg-gradient-to-b from-slate-950 via-slate-900/95 to-slate-950 py-16 sm:py-24 px-4 sm:px-6 overflow-x-clip"
+      className="relative scroll-mt-24 md:scroll-mt-28 border-t border-white/10 bg-gradient-to-b from-slate-950 via-slate-900/95 to-slate-950 pt-16 pb-16 sm:py-24 px-4 sm:px-6 overflow-x-clip"
     >
       <div className="mx-auto max-w-7xl space-y-10">
         {/* Header Row */}

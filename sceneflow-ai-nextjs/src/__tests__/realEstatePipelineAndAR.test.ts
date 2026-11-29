@@ -90,21 +90,36 @@ describe('1. Hero, Top Nav, Two-Track Credit Tiers & $29/$149/$599 VSP Margin Bl
     const pricingSrc = readWorkspaceFile('src/components/landing/PricingCredits.tsx')
     expect(pricingSrc).toContain('data-testid="two-track-credit-table"')
     expect(pricingSrc).toContain('$9 Explorer')
+    expect(pricingSrc).toContain('750 cr ($0.0120/cr')
+    expect(pricingSrc).toContain('Pro/Scale Bulk Pack: $0.0100/cr')
     expect(pricingSrc).toContain('$29 Creator Starter PAYG')
     expect(pricingSrc).toContain('$49/mo Creator Studio')
     expect(pricingSrc).toContain('$149/mo Operator Pro')
     expect(pricingSrc).toContain('$599/mo Agency Scale')
+    expect(pricingSrc).toContain('Preview a Sample White-Label Client Storefront')
+    expect(pricingSrc).toContain('scroll-mt-24 md:scroll-mt-28')
+    expect(pricingSrc).not.toContain('-top-20')
 
     const vspSrc = readWorkspaceFile('src/components/landing/VideoServicesSpotlightSection.tsx')
     expect(vspSrc).toContain('id="white-label-studios"')
     expect(vspSrc).toContain('data-testid="vsp-margin-comparison"')
+    expect(vspSrc).toContain('data-testid="vsp-tier-credit-fee-math"')
     expect(vspSrc).toContain('Paid Blueprint Pass')
     expect(vspSrc).toContain('Express 4K Cinema / Stills+Audio Tour')
     expect(vspSrc).toContain('Full-Motion 4K Film / Interactive Tour')
-    expect(vspSrc).toContain('Preview $149 Sample White-Label Client Storefront')
+    expect(vspSrc).toContain('Preview a Sample White-Label Client Storefront')
+    expect(vspSrc).toContain('scroll-mt-24 md:scroll-mt-28')
+    expect(vspSrc).not.toContain('-top-20')
     expect(SHOWCASE_CONVERSION_COPY.en.operatorBar.badge).toContain(
       'Sample White-Label Client Storefront ($149 Express Demo)'
     )
+
+    // Mobile sticky header sub-nav & bottom FloatingCTA spacing guards
+    const headerSrc = readWorkspaceFile('src/app/components/Header.tsx')
+    expect(headerSrc).toContain('hidden md:flex items-center gap-1.5 overflow-x-auto')
+    const floatingCtaSrc = readWorkspaceFile('src/components/landing/FloatingCTA.tsx')
+    expect(floatingCtaSrc).toContain('px-4 sm:px-5')
+    expect(floatingCtaSrc).toContain('h-9 w-9 shrink-0')
   })
 })
 

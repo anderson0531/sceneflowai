@@ -80,19 +80,21 @@ export default function FloatingCTA() {
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, y: 100 }}
           transition={{ type: 'spring', stiffness: 300, damping: 30 }}
-          className="xl:hidden fixed bottom-0 left-0 right-0 z-50 px-2.5 pt-2.5 pb-[max(0.625rem,env(safe-area-inset-bottom))] bg-gradient-to-t from-slate-950 via-slate-950/98 to-slate-950/92 border-t border-slate-800/60 backdrop-blur-md"
+          className="xl:hidden fixed bottom-0 left-0 right-0 z-50 px-4 sm:px-5 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] bg-gradient-to-t from-slate-950 via-slate-950/98 to-slate-950/92 border-t border-slate-800/60 backdrop-blur-md"
         >
-          <div className="flex items-center gap-2 max-w-md mx-auto">
+          <div className="flex w-full items-center gap-2 max-w-md mx-auto">
             <button
               type="button"
               title={t('seePricing')}
               onClick={() => {
-                document.getElementById('pricing')?.scrollIntoView({ behavior: 'smooth' });
+                (document.getElementById('credit-pricing') ?? document.getElementById('pricing'))?.scrollIntoView({
+                  behavior: 'smooth',
+                });
               }}
-              className="flex-1 min-w-0 min-h-[44px] flex items-center justify-center gap-1.5 px-2.5 py-2 bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/40 text-emerald-300 font-semibold rounded-xl transition-all"
+              className="flex-1 min-w-0 min-h-[40px] flex items-center justify-center gap-1.5 px-2.5 py-1.5 bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/40 text-emerald-300 font-semibold rounded-xl transition-all"
             >
-              <DollarSign className="w-4 h-4 shrink-0" />
-              <span className="text-xs min-[390px]:text-sm leading-tight whitespace-normal text-center">
+              <DollarSign className="w-3.5 h-3.5 shrink-0" />
+              <span className="text-xs min-[390px]:text-[13px] leading-tight whitespace-normal text-center">
                 {t('seePricing')}
               </span>
             </button>
@@ -105,29 +107,29 @@ export default function FloatingCTA() {
                     window.location.href = SIGNUP_URL;
                   }
                 }}
-                className="flex-1 min-w-0 min-h-[44px] flex items-center justify-center gap-1.5 px-2.5 py-2 bg-gradient-to-r from-cyan-400 via-teal-400 to-cyan-500 text-slate-950 font-semibold rounded-xl shadow-lg shadow-cyan-500/25 transition-all cursor-pointer"
+                className="flex-1 min-w-0 min-h-[40px] flex items-center justify-center gap-1.5 px-2.5 py-1.5 bg-gradient-to-r from-cyan-400 via-teal-400 to-cyan-500 text-slate-950 font-semibold rounded-xl shadow-lg shadow-cyan-500/25 transition-all cursor-pointer"
               >
-                <span className="text-xs min-[390px]:text-sm leading-tight whitespace-normal text-center">
+                <span className="text-xs min-[390px]:text-[13px] leading-tight whitespace-normal text-center">
                   {t.has('requestAccess') ? t('requestAccess') : 'Request Access'}
                 </span>
-                <ArrowRight className="w-4 h-4 shrink-0" />
+                <ArrowRight className="w-3.5 h-3.5 shrink-0" />
               </button>
             ) : (
               <Link
                 href={SIGNUP_URL}
                 title={localizeUsdText(t('tryNine'), locale)}
-                className="flex-1 min-w-0 min-h-[44px] flex items-center justify-center gap-1.5 px-2.5 py-2 bg-gradient-to-r from-cyan-400 via-teal-400 to-cyan-500 text-slate-950 font-semibold rounded-xl shadow-lg shadow-cyan-500/25 transition-all"
+                className="flex-1 min-w-0 min-h-[40px] flex items-center justify-center gap-1.5 px-2.5 py-1.5 bg-gradient-to-r from-cyan-400 via-teal-400 to-cyan-500 text-slate-950 font-semibold rounded-xl shadow-lg shadow-cyan-500/25 transition-all"
               >
-                <span className="text-xs min-[390px]:text-sm leading-tight whitespace-normal text-center">
+                <span className="text-xs min-[390px]:text-[13px] leading-tight whitespace-normal text-center">
                   {localizeUsdText(t('tryNine'), locale)}
                 </span>
-                <ArrowRight className="w-4 h-4 shrink-0" />
+                <ArrowRight className="w-3.5 h-3.5 shrink-0" />
               </Link>
             )}
             <button
               type="button"
               onClick={handleDismiss}
-              className="min-h-[44px] min-w-[44px] shrink-0 flex items-center justify-center rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-slate-700/80 text-slate-400 hover:text-white transition-colors"
+              className="h-9 w-9 shrink-0 flex items-center justify-center rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-slate-700/80 text-slate-400 hover:text-white transition-colors"
               aria-label={t('dismiss')}
             >
               <X className="w-4 h-4" />

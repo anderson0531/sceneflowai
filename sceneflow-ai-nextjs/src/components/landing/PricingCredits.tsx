@@ -85,10 +85,13 @@ export function PricingCredits() {
     : PRICING_LANDING_COPY.byok
 
   return (
-    <section id={SECTION_ID} className="relative overflow-hidden scroll-mt-20 py-14 md:py-28">
+    <section
+      id={SECTION_ID}
+      className="relative overflow-hidden scroll-mt-24 md:scroll-mt-28 pt-16 pb-16 sm:pt-24 md:py-28"
+    >
       <span
         id="credit-pricing"
-        className="pointer-events-none absolute -top-20 left-0 h-0 w-0 scroll-mt-20"
+        className="pointer-events-none absolute top-0 left-0 h-0 w-0 scroll-mt-24 md:scroll-mt-28"
         aria-hidden
       />
       <div className="absolute inset-0 bg-gradient-to-b from-slate-950 via-slate-900 to-slate-950" />
@@ -156,24 +159,32 @@ export function PricingCredits() {
                 Compare Usage Credits, Continuity Vault Storage &amp; White-Label Rights
               </h3>
             </div>
-            <a
-              href="#white-label-studios"
-              className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-400/40 bg-emerald-500/15 px-3 py-1.5 text-xs font-semibold text-emerald-200 transition-colors hover:bg-emerald-500/25 hover:text-white"
-            >
-              <span>See $29 / $149 / $599 VSP Margins →</span>
-            </a>
+            <div className="flex flex-wrap items-center gap-2">
+              <a
+                href="#white-label-studios"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-400/40 bg-emerald-500/15 px-3 py-1.5 text-xs font-semibold text-emerald-200 transition-colors hover:bg-emerald-500/25 hover:text-white"
+              >
+                <span>See $29 / $149 / $599 VSP Margins →</span>
+              </a>
+              <a
+                href={locale && locale !== 'en' ? `/showcase?lang=${encodeURIComponent(locale)}` : '/showcase'}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-amber-400/40 bg-amber-500/15 px-3 py-1.5 text-xs font-semibold text-amber-200 transition-colors hover:bg-amber-500/25 hover:text-white"
+              >
+                <span>Preview a Sample White-Label Client Storefront →</span>
+              </a>
+            </div>
           </div>
 
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[680px] text-left text-xs border-collapse">
+            <table className="w-full min-w-[720px] text-left text-xs border-collapse">
               <thead>
                 <tr className="border-b border-white/10 text-[11px] uppercase tracking-wider text-slate-400">
                   <th className="py-2.5 pr-4 font-semibold">Tier</th>
                   <th className="py-2.5 px-3 font-semibold">Track</th>
                   <th className="py-2.5 px-3 font-semibold">Price &amp; Billing</th>
-                  <th className="py-2.5 px-3 font-semibold">Included Credits</th>
+                  <th className="py-2.5 px-3 font-semibold">Included Credits &amp; Rate</th>
                   <th className="py-2.5 px-3 font-semibold">Continuity Vault</th>
-                  <th className="py-2.5 pl-3 font-semibold">Best For &amp; Studio Capabilities</th>
+                  <th className="py-2.5 pl-3 font-semibold">Capabilities &amp; VSP Credit-Cost vs. Client-Fee Math</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-white/10 text-slate-200">
@@ -183,7 +194,7 @@ export function PricingCredits() {
                     track: 'Test Flight',
                     trackClass: 'bg-amber-500/15 text-amber-200 border-amber-400/30',
                     price: '$9 one-time',
-                    credits: '750 cr (90 days)',
+                    credits: '750 cr ($0.0120/cr · 90 days)',
                     vault: '5 GB (30-day trial)',
                     bestFor: 'Full 4-Room studio test drive, Blueprint AR & first voiced scene',
                   },
@@ -192,7 +203,7 @@ export function PricingCredits() {
                     track: 'Track 1 · Creators',
                     trackClass: 'bg-indigo-500/15 text-indigo-200 border-indigo-400/30',
                     price: '$29 Pay-As-You-Go',
-                    credits: '2,000 cr (12 months)',
+                    credits: '2,000 cr ($0.0145/cr · 12 mo)',
                     vault: '25 GB · 1 voice clone',
                     bestFor: 'Solo filmmakers & trailers with zero monthly commitment',
                   },
@@ -201,7 +212,7 @@ export function PricingCredits() {
                     track: 'Track 1 · Creators',
                     trackClass: 'bg-indigo-500/15 text-indigo-200 border-indigo-400/30',
                     price: '$49/mo ($490/yr)',
-                    credits: '4,500 cr/mo',
+                    credits: '4,500 cr/mo ($0.0109/cr)',
                     vault: '50 GB · 2 voice clones',
                     bestFor: 'Episodic chapters, podcasts, live-action hybrid mixing & Pre-Vis',
                   },
@@ -210,9 +221,10 @@ export function PricingCredits() {
                     track: 'Track 2 · White-Label VSP',
                     trackClass: 'bg-emerald-500/15 text-emerald-200 border-emerald-400/35',
                     price: '$149/mo ($1,490/yr)',
-                    credits: '10,000 cr/mo + $0.01/cr bulk',
+                    credits: '10,000 cr/mo · $0.0100/cr bulk',
                     vault: '150 GB · 25 client portals',
-                    bestFor: '100% White-Label Client Portals, 4K Veo 3.1, 3 seats, BYOK, 0% rev share',
+                    bestFor:
+                      'White-label portals, 4K Veo 3.1, 3 seats, BYOK, 0% rev share · Example: ~600 cr (~$6–$9) Express 4K tour → $149 client fee (~88% net); 10k cr fuels ~16 Express or 3 Full-Motion ($599) orders/mo',
                     highlight: true,
                   },
                   {
@@ -220,9 +232,10 @@ export function PricingCredits() {
                     track: 'Track 2 · White-Label VSP',
                     trackClass: 'bg-emerald-500/15 text-emerald-200 border-emerald-400/35',
                     price: '$599/mo ($5,990/yr)',
-                    credits: '45,000 cr/mo + $0.01/cr bulk',
+                    credits: '45,000 cr/mo · $0.0100/cr bulk',
                     vault: '750 GB · Unlimited portals',
-                    bestFor: 'Custom Domain, 10 PM/QA seats with RBAC & credit caps, 4K+ priority queue',
+                    bestFor:
+                      'Custom Domain, 10 PM/QA seats with credit caps, 4K+ priority queue · Example: 45k cr/mo fuels ~75 Express ($149 = $11.1k gross) or 10 Full-Motion ($599) + 18 Express ($8.6k gross) before bulk top-ups',
                   },
                 ].map((row) => (
                   <tr
@@ -259,7 +272,7 @@ export function PricingCredits() {
               Plain-English Credit Guide · Know Exact Cost Before You Render
             </p>
             <span className="text-[11px] text-slate-400">
-              Base face value: 100 cr = $1.00 · BYOK = 20% platform fee
+              Pro/Scale Bulk Pack: $0.0100/cr ($250 / 25,000 cr) · $9 Explorer: 750 cr ($0.0120/cr) · BYOK = 20% platform fee
             </span>
           </div>
           <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-4 text-xs">

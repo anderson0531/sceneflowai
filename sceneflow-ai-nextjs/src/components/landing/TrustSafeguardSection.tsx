@@ -40,7 +40,7 @@ export function TrustSafeguardSection() {
   return (
     <section
       id={SECTION_ID}
-      className="bg-gradient-to-b from-slate-950 via-slate-900 to-slate-950 py-14 sm:py-24 scroll-mt-20"
+      className="bg-gradient-to-b from-slate-950 via-slate-900 to-slate-950 pt-16 pb-16 sm:py-24 scroll-mt-24 md:scroll-mt-28"
     >
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
         <motion.div

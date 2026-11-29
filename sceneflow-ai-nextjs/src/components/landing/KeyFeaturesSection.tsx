@@ -541,7 +541,7 @@ export default function KeyFeaturesSection() {
   return (
     <section
       id={SECTION_ID}
-      className="scroll-mt-20 overflow-x-clip bg-gradient-to-b from-gray-950 via-slate-950 to-gray-950 py-16 md:py-24"
+      className="scroll-mt-24 md:scroll-mt-28 overflow-x-clip bg-gradient-to-b from-gray-950 via-slate-950 to-gray-950 pt-16 pb-16 sm:pt-24 md:py-24"
     >
       <span id="production-agent" className="block h-0 w-0 scroll-mt-24" aria-hidden />
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">

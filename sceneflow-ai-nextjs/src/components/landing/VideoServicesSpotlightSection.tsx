@@ -170,14 +170,14 @@ export function VideoServicesSpotlightSection() {
   return (
     <section
       id={VIDEO_SERVICES_SECTION_ID}
-      className="relative scroll-mt-20 overflow-hidden border-y border-emerald-500/20 bg-gradient-to-b from-slate-950 via-emerald-950/20 to-slate-950 py-14 sm:py-28"
+      className="relative scroll-mt-24 md:scroll-mt-28 overflow-hidden border-y border-emerald-500/20 bg-gradient-to-b from-slate-950 via-emerald-950/20 to-slate-950 pt-16 pb-16 sm:pt-24 sm:pb-28"
     >
       <span
         id="white-label-studios"
-        className="pointer-events-none absolute -top-20 left-0 h-0 w-0 scroll-mt-20"
+        className="pointer-events-none absolute top-0 left-0 h-0 w-0 scroll-mt-24 md:scroll-mt-28"
         aria-hidden
       />
-      <span id="white-label-studio" className="sr-only scroll-mt-20" aria-hidden />
+      <span id="white-label-studio" className="sr-only scroll-mt-24 md:scroll-mt-28" aria-hidden />
       <div
         className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,rgba(16,185,129,0.12),transparent_55%),radial-gradient(ellipse_at_bottom_left,rgba(245,158,11,0.08),transparent_55%)]"
         aria-hidden
@@ -327,12 +327,68 @@ export function VideoServicesSpotlightSection() {
                       className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg border border-amber-400/45 bg-amber-500/15 px-3 py-2 text-xs font-bold text-amber-200 transition-colors hover:border-amber-300 hover:bg-amber-500/25 hover:text-white"
                     >
                       <Sparkles className="h-3.5 w-3.5 shrink-0 text-amber-300" aria-hidden />
-                      <span>Preview $149 Sample White-Label Client Storefront →</span>
+                      <span>Preview a Sample White-Label Client Storefront ($149 Demo) →</span>
                     </Link>
                   )}
                 </div>
               </div>
             ))}
+          </div>
+
+          {/* Explicit $149/mo Operator Pro vs. $599/mo Agency Scale Credit-Cost vs. Client-Fee Math */}
+          <div
+            data-testid="vsp-tier-credit-fee-math"
+            className="mt-4 grid grid-cols-1 gap-3 md:grid-cols-2 border-t border-white/10 pt-4"
+          >
+            <div className="rounded-xl border border-emerald-400/25 bg-slate-950/85 p-3.5 sm:p-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-xs font-bold text-white">
+                  $149/mo Operator Pro · 10,000 cr/mo
+                </span>
+                <span className="rounded-md bg-emerald-500/15 border border-emerald-400/30 px-2 py-0.5 font-mono text-[10px] font-semibold text-emerald-200">
+                  $0.0100/cr Bulk Pack Unlocked
+                </span>
+              </div>
+              <ul className="mt-2 space-y-1.5 text-[11px] leading-snug text-slate-300">
+                <li>
+                  <strong className="text-emerald-300">Express 4K / Stills+Audio Tour:</strong>{' '}
+                  {localizeMoneyText(
+                    '~600 cr (~$6–$9 credit cost) + ~15 min PM → $149 client fee = +$131 net (~88% margin). Included 10,000 cr/mo covers ~16 client orders ($2,384 gross/mo).'
+                  )}
+                </li>
+                <li>
+                  <strong className="text-cyan-300">Full-Motion 4K Film / Interactive Tour:</strong>{' '}
+                  {localizeMoneyText(
+                    '~3,400 cr (~$34 credit cost) + ~90 min PM → $599 client fee = +$477 net (~80% margin). Client Order #1 pays for Operator Pro 3× over.'
+                  )}
+                </li>
+              </ul>
+            </div>
+
+            <div className="rounded-xl border border-cyan-400/25 bg-slate-950/85 p-3.5 sm:p-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-xs font-bold text-white">
+                  $599/mo Agency Scale · 45,000 cr/mo
+                </span>
+                <span className="rounded-md bg-cyan-500/15 border border-cyan-400/30 px-2 py-0.5 font-mono text-[10px] font-semibold text-cyan-200">
+                  10 PM Seats · Custom Domain
+                </span>
+              </div>
+              <ul className="mt-2 space-y-1.5 text-[11px] leading-snug text-slate-300">
+                <li>
+                  <strong className="text-emerald-300">High-Volume Express Slate:</strong>{' '}
+                  {localizeMoneyText(
+                    '45,000 included cr/mo (~$0.0133/cr bundled) fuels ~75 Express 4K orders (~600 cr each) at $149 client fee = $11,175/mo gross on 0% SceneFlow rev share.'
+                  )}
+                </li>
+                <li>
+                  <strong className="text-cyan-300">Mixed Luxury Brokerage &amp; Agency Slate:</strong>{' '}
+                  {localizeMoneyText(
+                    '10 Full-Motion 4K tours (~34,000 cr @ $599) + 18 Express tours (~10,800 cr @ $149) = $8,672/mo gross before $250 / 25,000 cr ($0.0100/cr) top-ups.'
+                  )}
+                </li>
+              </ul>
+            </div>
           </div>
         </div>
 
@@ -353,11 +409,11 @@ export function VideoServicesSpotlightSection() {
               </a>
               <Link
                 href={locale && locale !== 'en' ? `/showcase?lang=${encodeURIComponent(locale)}` : '/showcase'}
-                title="Preview an illustrative $149 Sample White-Label Client Storefront (VSPs set their own client pricing)"
+                title="Preview a Sample White-Label Client Storefront ($149 Express Demo — VSPs set their own client pricing)"
                 className="inline-flex items-center gap-1.5 rounded-lg border border-amber-400/45 bg-amber-500/15 px-2.5 py-1 text-[11px] font-bold text-amber-200 transition-colors hover:border-amber-300 hover:bg-amber-500/25 hover:text-white"
               >
                 <Sparkles className="h-3 w-3 shrink-0 text-amber-300" aria-hidden />
-                <span>Preview $149 Sample White-Label Client Storefront →</span>
+                <span>Preview a Sample White-Label Client Storefront →</span>
               </Link>
             </div>
           </div>
