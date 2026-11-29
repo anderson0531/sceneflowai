@@ -238,7 +238,7 @@ export async function GET(request: NextRequest) {
 
     const safeCacheSlug = resolved.cacheSlug.replace(/[^a-z0-9-_]/gi, '-').toLowerCase()
     const providerSuffix = preferredProvider ? `-${preferredProvider}` : ''
-    const blobPath = `property-tours/media/demo/v4/${safeCacheSlug}${providerSuffix}.mp3`
+    const blobPath = `property-tours/media/demo/v5/${safeCacheSlug}${providerSuffix}.mp3`
 
     // 2. Return permanently cached MP3 from Vercel Blob if already synthesized
     if (isVercelBlobConfigured() && !searchParams.get('nocache')) {

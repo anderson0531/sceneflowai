@@ -1,15 +1,21 @@
+import { getOptionalDemoMediaUrl } from './demoMediaUrls'
 import {
   COMPASS_DIRECTIONS,
   type CompassDirection,
   type PropertyRoom,
+  type PropertyRoomOverviewClip,
 } from './types'
 
 /**
- * Default duration (in seconds) of each space's guided overview video/narration.
- * Live media (`agentVideoRef.duration` / `guideAudioRef.duration`) overrides this
- * dynamically once metadata loads so panning stays locked 1:1 with playback.
+ * Target overview duration window per space: 30s to 60s across 3 to 10 room-panning clips.
+ * Live media (`agentVideoRef.duration` / `guideAudioRef.duration`) overrides the default
+ * dynamically once metadata loads so multi-clip panning stays locked 1:1 with narration.
  */
-export const OVERVIEW_DEFAULT_DURATION_SEC = 20
+export const OVERVIEW_MIN_DURATION_SEC = 30
+export const OVERVIEW_MAX_DURATION_SEC = 60
+export const OVERVIEW_DEFAULT_DURATION_SEC = 45
+export const OVERVIEW_MIN_CLIPS_PER_SPACE = 3
+export const OVERVIEW_MAX_CLIPS_PER_SPACE = 10
 
 /**
  * Returns the clockwise cardinal sequence for a space starting at its anchor
@@ -30,6 +36,110 @@ export function getRoomOverviewDirections(room: PropertyRoom | undefined): Compa
   return populated.length > 0 ? populated : ordered
 }
 
+/**
+ * Builds a 3-to-10 clip room-panning playlist for a space's 30s-60s guided overview.
+ *
+ * Uses `room.overviewClips` when explicitly authored; otherwise weaves the room's
+ * N -> E -> S -> W perspectives with any pre-rendered 90° gimbal transition pans
+ * (`transitionToNextVideoUrl`) and distinct architectural showcase clips so every
+ * space pans fluidly across 4 to 10 clips over its 30s-60s detailed narration.
+ */
+export function getRoomOverviewClips(
+  room: PropertyRoom | undefined
+): PropertyRoomOverviewClip[] {
+  if (!room) return []
+
+  if (room.overviewClips && room.overviewClips.length >= OVERVIEW_MIN_CLIPS_PER_SPACE) {
+    return room.overviewClips.slice(0, OVERVIEW_MAX_CLIPS_PER_SPACE)
+  }
+
+  // Automatically pick up pre-rendered multi-clip overview pans (`clip-{space}-overview-01-n.mp4` .. `10`)
+  // registered in `DEMO_MEDIA_URLS` via `npm run tour:content -- --mode=overview-clips --upload-blob`
+  const inferredRoomSlug = room.id.replace(/^room-/, '').replace(/-demo$/, '')
+  const cdnPanClips: PropertyRoomOverviewClip[] = []
+  const dirsCycle: CompassDirection[] = ['N', 'E', 'S', 'W']
+  for (let idx = 0; idx < OVERVIEW_MAX_CLIPS_PER_SPACE; idx++) {
+    const dir = dirsCycle[idx % dirsCycle.length]
+    const filename = `clip-${inferredRoomSlug}-overview-${String(idx + 1).padStart(2, '0')}-${dir.toLowerCase()}.mp4`
+    const cdnUrl = getOptionalDemoMediaUrl(filename)
+    if (!cdnUrl) continue
+    const persp = room.perspectives?.[dir]
+    const poster = persp?.variants?.[0]?.imageUrl || persp?.originalImageUrl || ''
+    cdnPanClips.push({
+      id: `${room.id}-cdn-overview-${idx + 1}`,
+      label: persp?.label || `${room.name} (${dir})`,
+      direction: dir,
+      imageUrl: poster,
+      videoUrl: cdnUrl,
+    })
+  }
+  if (cdnPanClips.length >= OVERVIEW_MIN_CLIPS_PER_SPACE) {
+    return cdnPanClips
+  }
+
+  const dirs = getRoomOverviewDirections(room)
+  const clips: PropertyRoomOverviewClip[] = []
+  const seenVideoUrls = new Set<string>()
+
+  for (let i = 0; i < dirs.length; i++) {
+    const dir = dirs[i]
+    const persp = room.perspectives?.[dir]
+    if (!persp) continue
+    const primaryVariant = persp.variants?.[0]
+    const imageUrl = primaryVariant?.imageUrl || persp.originalImageUrl
+    if (!imageUrl) continue
+
+    const primaryVideo = primaryVariant?.motionVideoUrl || null
+    if (primaryVideo) seenVideoUrls.add(primaryVideo)
+
+    clips.push({
+      id: `${room.id}-clip-${dir.toLowerCase()}`,
+      label: persp.label || `${room.name} (${dir})`,
+      direction: dir,
+      imageUrl,
+      videoUrl: primaryVideo,
+    })
+
+    // Interleave pre-rendered 90° gimbal pan clip when present for fluid wall-to-wall movement
+    if (
+      persp.transitionToNextVideoUrl &&
+      !seenVideoUrls.has(persp.transitionToNextVideoUrl) &&
+      clips.length < OVERVIEW_MAX_CLIPS_PER_SPACE
+    ) {
+      const nextDir = dirs[(i + 1) % dirs.length]
+      seenVideoUrls.add(persp.transitionToNextVideoUrl)
+      clips.push({
+        id: `${room.id}-pan-${dir.toLowerCase()}-to-${nextDir.toLowerCase()}`,
+        label: `Pan ${dir} → ${nextDir}`,
+        direction: nextDir,
+        imageUrl,
+        videoUrl: persp.transitionToNextVideoUrl,
+      })
+    }
+  }
+
+  // Add up to 2 distinct architectural / feature showcase variant clips (e.g., wine bar, twilight, casita)
+  // while keeping total playlist within the 3-to-10 clip envelope
+  const anchorPersp = room.perspectives?.[room.anchorDirection ?? 'N']
+  for (const variant of anchorPersp?.variants?.slice(1) || []) {
+    if (clips.length >= OVERVIEW_MAX_CLIPS_PER_SPACE) break
+    if (!variant.imageUrl) continue
+    if (variant.motionVideoUrl && seenVideoUrls.has(variant.motionVideoUrl)) continue
+    if (!variant.motionVideoUrl && clips.some((c) => c.imageUrl === variant.imageUrl)) continue
+    if (variant.motionVideoUrl) seenVideoUrls.add(variant.motionVideoUrl)
+
+    clips.push({
+      id: `${room.id}-feature-${variant.id}`,
+      label: variant.promptSummary || `${room.name} Feature`,
+      direction: room.anchorDirection ?? 'N',
+      imageUrl: variant.imageUrl,
+      videoUrl: variant.motionVideoUrl || null,
+    })
+  }
+
+  return clips.slice(0, OVERVIEW_MAX_CLIPS_PER_SPACE)
+}
+
 export interface OverviewPanState {
   safeDurationSec: number
   segmentDurationSec: number
@@ -41,14 +151,7 @@ export interface OverviewPanState {
 
 /**
  * Computes which cardinal perspective should be active at `elapsedSec` within
- * a space's overview window (`durationSec`, defaulting to 20s).
- *
- * For a 20s overview across 4 walls (N, E, S, W):
- * - 0.0s .. 4.99s -> N (step 0)
- * - 5.0s .. 9.99s -> E (step 1)
- * - 10.0s .. 14.99s -> S (step 2)
- * - 15.0s .. 19.99s -> W (step 3)
- * - >= 20.0s -> shouldAdvanceSpace = true (advance to next space)
+ * a space's overview window (`durationSec`, defaulting to 45s).
  */
 export function computeOverviewPanState(args: {
   elapsedSec: number
@@ -74,6 +177,51 @@ export function computeOverviewPanState(args: {
     progress,
     stepIndex,
     direction: dirs[stepIndex],
+    shouldAdvanceSpace,
+  }
+}
+
+export interface OverviewClipState {
+  safeDurationSec: number
+  segmentDurationSec: number
+  progress: number
+  clipIndex: number
+  totalClips: number
+  activeClip: PropertyRoomOverviewClip | null
+  direction: CompassDirection
+  shouldAdvanceSpace: boolean
+}
+
+/**
+ * Computes which clip in a room's 3-to-10 clip panning sequence should be active
+ * at `elapsedSec` across a 30s-60s overview track (or live audio/video duration).
+ */
+export function computeOverviewClipState(args: {
+  elapsedSec: number
+  durationSec?: number | null
+  clips: PropertyRoomOverviewClip[]
+  fallbackDirection?: CompassDirection
+}): OverviewClipState {
+  const safeDurationSec =
+    typeof args.durationSec === 'number' && Number.isFinite(args.durationSec) && args.durationSec >= 4
+      ? args.durationSec
+      : OVERVIEW_DEFAULT_DURATION_SEC
+  const safeElapsed = Math.max(0, Number.isFinite(args.elapsedSec) ? args.elapsedSec : 0)
+  const totalClips = Math.max(1, args.clips.length)
+  const segmentDurationSec = safeDurationSec / totalClips
+  const progress = Math.min(1, safeElapsed / safeDurationSec)
+  const shouldAdvanceSpace = safeElapsed >= safeDurationSec
+  const clipIndex = Math.min(totalClips - 1, Math.max(0, Math.floor(safeElapsed / segmentDurationSec)))
+  const activeClip = args.clips[clipIndex] ?? null
+
+  return {
+    safeDurationSec,
+    segmentDurationSec,
+    progress,
+    clipIndex,
+    totalClips,
+    activeClip,
+    direction: activeClip?.direction ?? args.fallbackDirection ?? 'N',
     shouldAdvanceSpace,
   }
 }

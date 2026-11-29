@@ -346,8 +346,8 @@ export const PLAYER_I18N: Record<PropertyLanguageCode, PlayerLocalizedStrings> =
       noPerspectiveHint: 'Rotate the compass to inspect other walls or upload a photo in Studio Builder.',
     },
     intro: {
-      title: '20s/Space Guided Overview Tour with Voice & Agent Sync',
-      subtitle: 'Auto-pans N/E/S/W in sync with each 20s overview and advances spaces automatically.',
+      title: '30–60s/Space Guided Overview Tour with Voice & Agent Sync',
+      subtitle: 'Pans 3–10 architectural clips per space with detailed room & feature narration, then auto-advances.',
       startBtn: 'Start Tour',
       exploreBtn: 'Dismiss',
     },
@@ -589,8 +589,8 @@ export const PLAYER_I18N: Record<PropertyLanguageCode, PlayerLocalizedStrings> =
       noPerspectiveHint: 'Gire la brújula para ver otras paredes o suba una foto en el creador.',
     },
     intro: {
-      title: 'Recorrido Guiado (20s/Espacio) con Voz y Asesora',
-      subtitle: 'Paneo N/E/S/O sincronizado con cada video de 20s y avance automático entre espacios.',
+      title: 'Recorrido Guiado (30–60s/Espacio) con Voz y Asesora',
+      subtitle: 'Paneo de 3 a 10 clips por espacio con narración detallada de cada habitación y avance automático.',
       startBtn: 'Iniciar Tour',
       exploreBtn: 'Cerrar',
     },
@@ -832,8 +832,8 @@ export const PLAYER_I18N: Record<PropertyLanguageCode, PlayerLocalizedStrings> =
       noPerspectiveHint: 'コンパスで他の方角を見るか、ビルダーから写真をアップロードしてください。',
     },
     intro: {
-      title: '音声・専任ガイド付き 自動概要ツアー（各空間20秒）',
-      subtitle: '20秒ガイド映像に合わせて東西南北へパンし、全空間を自動で巡回します。',
+      title: '音声・専任ガイド付き 詳細概要ツアー（各空間30〜60秒）',
+      subtitle: '各空間3〜10クリップで部屋と設備を丁寧に解説しながらパンし、全空間を自動で巡回します。',
       startBtn: 'ツアー開始',
       exploreBtn: '閉じる',
     },
@@ -1075,8 +1075,8 @@ export const PLAYER_I18N: Record<PropertyLanguageCode, PlayerLocalizedStrings> =
       noPerspectiveHint: 'หมุนเข็มทิศเพื่อชมผนังด้านอื่น หรืออัปโหลดภาพใน Studio Builder',
     },
     intro: {
-      title: 'ทัวร์นำชมอัตโนมัติ (20 วินาที/พื้นที่) พร้อมเสียงและที่ปรึกษา',
-      subtitle: 'แพนมุมกล้อง 4 ทิศสัมพันธ์กับวิดีโอ 20 วินาที และเลื่อนห้องถัดไปให้อัตโนมัติ',
+      title: 'ทัวร์นำชมละเอียด (30–60 วินาที/พื้นที่) พร้อมเสียงและที่ปรึกษา',
+      subtitle: 'แพนคลิปชมห้อง 3–10 มุมพร้อมคำบรรยายจุดเด่นอย่างละเอียด และเลื่อนพื้นที่ถัดไปให้อัตโนมัติ',
       startBtn: 'เริ่มทัวร์นำชม',
       exploreBtn: 'ปิด',
     },

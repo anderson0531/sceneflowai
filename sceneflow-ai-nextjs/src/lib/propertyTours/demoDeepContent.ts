@@ -13,6 +13,7 @@ export type ExtendedDemoRoomKey =
   | 'great-room'
   | 'kitchen'
   | 'primary-suite'
+  | 'office'
   | 'terrace'
   | 'features'
   | 'neighborhood'
@@ -709,36 +710,140 @@ export const DEMO_ROOM_HIGHLIGHTS: Record<ExtendedDemoRoomKey, PropertyRoomHighl
       },
     }),
   ],
+
+  office: [
+    makeHighlight({
+      id: 'office-acoustic-fiber',
+      roomKey: 'office',
+      category: 'smart_home',
+      badge: 'Dual 10G Fiber · STC-58',
+      targetDirection: 'N',
+      title: {
+        en: 'Acoustic STC-58 Suite & Redundant 10-Gigabit Fiber',
+        es: 'Aislamiento Acústico STC-58 y Fibra Redundante 10G',
+        ja: 'STC-58防音仕様・冗長化10ギガ光回線＆Starlink',
+        th: 'ห้องทำงานเก็บเสียง STC-58 และไฟเบอร์คู่ 10 กิกะบิต',
+      },
+      summary: {
+        en: 'Double-studded acoustic isolation walls (STC-58), laminated soundproof pocket glass, dual 10G fiber + Starlink failover, and dedicated 40 kWh battery circuit.',
+        es: 'Muros acústicos STC-58, fibra simétrica 10G con respaldo Starlink y circuito dedicado conectado a la batería de 40 kWh.',
+        ja: 'STC-58遮音壁、10G光回線＋Starlink冗長化、40kWh蓄電池直結の無停電電源を完備。',
+        th: 'ผนังเก็บเสียงระดับ STC-58 อินเทอร์เน็ตไฟเบอร์ 10G พร้อมสำรองสัญญาณดาวเทียม Starlink และวงจรไฟสำรองเฉพาะห้อง',
+      },
+      scripts: {
+        en: 'Engineered for global founders and C-suite executives working across New York, London, and Tokyo time zones: STC-58 acoustic wall isolation blocks household noise completely, while dual ten-gigabit fiber lines with automatic Starlink failover and a dedicated battery backup circuit keep every board call uninterrupted.',
+        es: 'Diseñada para ejecutivos globales que operan entre Nueva York, Londres y Tokio: el aislamiento acústico STC-58 bloquea cualquier ruido interior, mientras la doble fibra de diez gigabits con respaldo Starlink y circuito de batería dedicado garantizan videollamadas sin interrupciones.',
+        ja: 'ニューヨーク・ロンドン・東京と時差を超えて働く経営層のための設計です。STC-58の遮音壁が生活音を完全に遮断し、10ギガ光回線とStarlink自動切替、専用蓄電池回路により重要な役員会議も途切れることがありません。',
+        th: 'ออกแบบมาเพื่อผู้บริหารและผู้ก่อตั้งธุรกิจที่ต้องประชุมข้ามโซนเวลาระหว่างนิวยอร์ก ลอนดอน และโตเกียว ด้วยผนังเก็บเสียงระดับ STC-58 ที่ตัดเสียงรบกวนภายในบ้านอย่างสิ้นเชิง พร้อมไฟเบอร์ความเร็วสูงคู่สิบกิกะบิต ระบบสำรองดาวเทียมสตาร์ลิงก์ และวงจรแบตเตอรี่สำรองเฉพาะห้องทำงานค่ะ',
+      },
+    }),
+    makeHighlight({
+      id: 'office-walnut-backdrop',
+      roomKey: 'office',
+      category: 'architecture',
+      badge: 'Broadcast Lighting · Walnut',
+      targetDirection: 'E',
+      title: {
+        en: 'Custom Walnut Library & Broadcast Video-Call Backdrop',
+        es: 'Biblioteca en Nogal y Fondo Profesional de Video',
+        ja: '特注ウォールナット書棚・配信対応ライティング',
+        th: 'ชั้นหนังสือไม้วอลนัทสั่งทำและแสงระดับสตูดิโอประชุม',
+      },
+      summary: {
+        en: 'Floor-to-ceiling fluted walnut cabinetry, integrated 97-CRI circadian key lighting preset for executive video conferences, and concealed dual-monitor floor power.',
+        es: 'Librero de nogal de piso a techo, iluminación frontal CRI-97 calibrada para videollamadas y cableado oculto en el piso.',
+        ja: '床から天井までのウォールナット書棚、演色性CRI97の会議用キーライト、床下電源配線を内蔵。',
+        th: 'ตู้หนังสือไม้วอลนัทสูงจรดเพดาน พร้อมระบบแสงหน้ากล้อง CRI 97 สำหรับประชุมทางไกลระดับผู้บริหาร และปลั๊กซ่อนพื้นไร้สายรกตา',
+      },
+      scripts: {
+        en: 'Behind the floating nine-foot white oak executive desk rises a bespoke fluted walnut library wall with museum-grade indirect lighting. Tap the Video Call scene on the Lutron keypad to balance ninety-seven CRI key lighting and lower motorized sheer shades against ocean glare instantly.',
+        es: 'Detrás del escritorio flotante de roble blanco se alza una biblioteca de nogal acanalado a medida con iluminación cálida. Con un toque en el panel Lutron, la escena de videollamada equilibra la luz frontal CRI-97 y baja persianas motorizadas contra el reflejo solar.',
+        ja: '幅2.7メートルの特注オークデスクの背後には、美しいリブ加工ウォールナット書棚を配置。Lutronのワンタッチ設定で演色性CRI97の会議照明と電動シェードが連動し、海面の反射を抑えた理想的な映像環境を整えます。',
+        th: 'ด้านหลังโต๊ะผู้บริหารไม้โอ๊คขาวยาวเก้าฟุต คือผนังชั้นหนังสือไม้วอลนัทเซาะร่องสั่งทำพร้อมไฟซ่อนระดับพิพิธภัณฑ์ เพียงแตะโหมดประชุมวิดีโอบนแผงลูทรอน แสงไฟ CRI 97 และม่านไฟฟ้ากรองแสงทะเลจะปรับสมดุลให้ภาพคมชัดระดับสตูดิโอทันทีค่ะ',
+      },
+    }),
+    makeHighlight({
+      id: 'office-private-balcony',
+      roomKey: 'office',
+      category: 'feature',
+      badge: 'Private Ocean Deck · Espresso',
+      targetDirection: 'W',
+      title: {
+        en: 'Private Oceanfront Balcony & Built-In Espresso Bar',
+        es: 'Balcón Privado Frente al Mar y Barra de Espresso',
+        ja: '海を望む専用バルコニー＆エスプレッソバー',
+        th: 'ระเบียงส่วนตัวรับลมทะเลและมุมเอสเปรสโซบาร์ในตัว',
+      },
+      summary: {
+        en: 'Direct corner glass sliders to a secluded Pacific thinking deck, plus a concealed quartzite beverage niche with plumbed espresso, chilled sparkling water, and wine chiller.',
+        es: 'Acceso directo a una terraza privada frente al Pacífico y nicho de cuarcita con máquina de espresso, agua con gas y cava personal.',
+        ja: '太平洋を見渡す専用思考デッキへ直結。給水式エスプレッソマシン・炭酸水サーバー・小型セラーを内蔵。',
+        th: 'ประตูกระจกมุมเปิดตรงสู่ระเบียงคิดงานส่วนตัวริมทะเล พร้อมมุมเครื่องดื่มหินควอตไซต์ เครื่องชงเอสเปรสโซต่อท่อน้ำ และตู้แช่เครื่องดื่มในตัว',
+      },
+      scripts: {
+        en: 'Step straight from your desk onto a private cliffside thinking balcony suspended above the Pacific — ideal for taking walking calls in fresh ocean air. Just inside the south alcove sits a built-in quartzite refreshment bar with plumbed espresso, sparkling water tap, and under-counter beverage chiller.',
+        es: 'Salga directamente desde su escritorio hacia un balcón privado frente al Pacífico para atender llamadas con brisa marina. Al interior, un nicho en cuarcita integra cafetera espresso conectada a red, agua con gas y enfriador bajo cubierta.',
+        ja: 'デスクから一歩外へ出れば太平洋を望む専用バルコニー。潮風を感じながらの電話やリフレッシュに最適です。室内のアルコーブには給水式エスプレッソマシン、炭酸水タップ、冷蔵ドロワーを備えたバーを内蔵しています。',
+        th: 'ก้าวจากโต๊ะทำงานออกสู่ระเบียงส่วนตัวเหนือหน้าผามหาสมุทรแปซิฟิก เหมาะสำหรับเดินคุยสายสำคัญท่ามกลางสายลมทะเล และภายในมุมทิศใต้ยังมีบาร์หินควอตไซต์พร้อมเครื่องชงเอสเปรสโซต่อท่อน้ำตรง น้ำแร่โซดา และตู้แช่เย็นใต้เคาน์เตอร์ครบครันค่ะ',
+      },
+    }),
+  ],
 }
 
 export const DEMO_EXTRA_ROOM_THAI_NARRATION: Record<
-  'features' | 'neighborhood' | 'schools',
+  'office' | 'features' | 'neighborhood' | 'schools',
   { narration: string; agentSync: string }
 > = {
+  office: {
+    narration:
+      'ยินดีต้อนรับสู่ห้องทำงานผู้บริหารวิวมหาสมุทร ซึ่งออกแบบมาเพื่อการทำงานระดับโลกอย่างแท้จริง เริ่มจากทิศเหนือ โต๊ะทำงานไม้โอ๊คขาวสั่งทำยาวเก้าฟุตหันรับวิวแปซิฟิกแบบพาโนรามา พร้อมผนังเก็บเสียงระดับ STC-58 ที่แยกความเงียบสงบออกจากโถงรับแขกอย่างสมบูรณ์ แพนสู่ทิศตะวันออกเพื่อชมชั้นหนังสือไม้วอลนัทเซาะร่องสูงจรดเพดานและไฟโหมดประชุมวิดีโอ CRI 97 ที่ควบคุมด้วยแผงลูทรอนเพียงปลายนิ้ว ทิศใต้ซ่อนบาร์เครื่องดื่มหินควอตไซต์พร้อมเครื่องชงเอสเปรสโซและระบบไฟเบอร์คู่ความเร็วสิบกิกะบิตสำรองด้วยดาวเทียมสตาร์ลิงก์ และปิดท้ายที่ทิศตะวันตก ประตูกระจกเปิดตรงสู่ระเบียงส่วนตัวริมหน้าผาสำหรับพักสายตาหรือรับสายสำคัญกลางลมทะเลค่ะ',
+    agentSync:
+      'สวัสดีค่ะ ตอนนี้ดิฉันยืนอยู่ในห้องทำงานผู้บริหารวิวมหาสมุทร ซึ่งเป็นพื้นที่ที่ผู้ซื้อระดับซีสูทและผู้ประกอบการถามหามากที่สุดค่ะ ด้านหน้าของคุณคือโต๊ะไม้โอ๊คขาวหันรับวิวมหาสมุทรแบบไร้สิ่งบดบัง ผนังรอบห้องบุฉนวนเก็บเสียงระดับ STC-58 พร้อมไฟเบอร์คู่สิบกิกะบิตและระบบไฟสำรองทั้งห้อง ด้านหลังเป็นชั้นหนังสือไม้วอลนัทสั่งทำพร้อมโหมดไฟประชุมวิดีโอระดับสตูดิโอ และมีระเบียงส่วนตัวพร้อมมุมเอสเปรสโซบาร์ในตัว ลองกดหัวข้อเจาะลึกด้านล่างเพื่อฟังสเปกแต่ละจุดได้เลยนะคะ',
+  },
   features: {
     narration:
-      'เจาะลึกฟังก์ชันระดับพรีเมียมและระบบวิศวกรรมของบ้าน ทั้งห้องเก็บไวน์กระจกควบคุมอุณหภูมิความจุห้าร้อยขวด โซนซาวน่าและอ่างแช่น้ำเย็น ระบบโซลาร์เซลล์พร้อมแบตเตอรี่สำรองไฟสี่สิบกิโลวัตต์ชั่วโมง และวัสดุเกรดมารีนที่ทนทานต่อไอเค็มทะเลตลอดอายุการใช้งานค่ะ',
+      'นอกเหนือจากงานออกแบบที่มองเห็นได้ด้วยตา เชิญเจาะลึกระบบวิศวกรรมและฟังก์ชันระดับคฤหาสน์ที่ซ่อนอยู่ทุกตารางนิ้ว เริ่มจากทิศเหนือ ห้องเก็บไวน์กระจกกรองแสงยูวีความจุห้าร้อยขวดพร้อมระบบควบคุมอุณหภูมิและความชื้นคงที่ เคียงคู่บาร์ชิมไวน์หินควอตไซต์ทัชมาฮาล แพนสู่ทิศตะวันออกเพื่อสัมผัสโซนเวลเนสส่วนตัวครบวงจร ทั้งซาวน่าไม้ซีดาร์อินฟราเรด อ่างแช่น้ำเย็น และฟิตเนสรับลมทะเล ทิศใต้คือหัวใจพลังงานอัจฉริยะ แผงโซลาร์เซลล์สิบหกกิโลวัตต์ แบตเตอรี่สำรองสี่สิบกิโลวัตต์ชั่วโมง และระบบสมาร์ทโฮมลูทรอนโฮมเวิร์กส์ และปิดท้ายที่ทิศตะวันตกด้วยวัสดุเกรดมารีน 316 กระจกกันเสียงสองชั้น และระบบกรองอากาศ HEPA ทั่วทั้งบ้านค่ะ',
     agentSync:
-      'สิ่งที่ทำให้คฤหาสน์หลังนี้เหนือระดับอย่างแท้จริงคือรายละเอียดด้านวิศวกรรมและฟังก์ชันการอยู่อาศัยค่ะ ตั้งแต่ห้องไวน์กระจกห้าร้อยขวด ระบบโซลาร์พร้อมแบตเตอรี่สำรองทั้งบ้าน ไปจนถึงโซนเวลเนสส่วนตัว ลองกดดูหัวข้อเจาะลึกด้านล่างเพื่อฟังรายละเอียดแต่ละจุดได้เลยนะคะ',
+      'สิ่งที่ทำให้คฤหาสน์หลังนี้แตกต่างจากบ้านหรูทั่วไปคือคุณภาพของระบบวิศวกรรมเบื้องหลังผนังทุกด้านค่ะ ตั้งแต่ห้องเก็บไวน์กระจกความจุห้าร้อยขวด โซนซาวน่าและอ่างน้ำเย็นส่วนตัว ไปจนถึงระบบโซลาร์เซลล์สิบหกกิโลวัตต์พร้อมแบตเตอรี่สำรองสี่สิบกิโลวัตต์ชั่วโมงที่ดูแลไฟทั้งบ้านได้แม้ยามไฟดับ พร้อมฮาร์ดแวร์สเตนเลสเกรดมารีน 316 ที่ทนไอเค็มทะเลอย่างแท้จริง เชิญกดหัวข้อเจาะลึกด้านล่างเพื่อดูสเปกวิศวกรรมแบบละเอียดได้เลยนะคะ',
   },
   neighborhood: {
     narration:
-      'ก้าวออกจากตัวบ้านเพื่อสัมผัสไลฟ์สไตล์ระดับโลกของมาลิบู เดินเพียงสี่นาทีถึงชายหาดส่วนตัว แปดนาทีถึงแหล่งช้อปปิ้งบูติกมาลิบูคันทรีมาร์ทและร้านอาหารโนบุ พร้อมการเดินทางสู่ซานตาโมนิกาและสนามบินนานาชาติแอลเอเอ็กซ์ได้อย่างสะดวกสบายค่ะ',
+      'การเลือกบ้านริมทะเลคือการเลือกจังหวะชีวิตในทุกวัน จากประตูหน้าบ้านหลังนี้ แพนสู่ทิศเหนือเพียงเดินสี่นาทีตามเส้นทางส่วนตัวคุณจะลงสู่หาดทรายสีทองอันเงียบสงบของพอยต์ดูมและหาดซูม่า ซึ่งขึ้นชื่อเรื่องคลื่นเซิร์ฟและแนวอ่าวธรรมชาติ แพนไปทางทิศตะวันออกขับรถเพียงแปดนาทีถึงมาลิบูคันทรีมาร์ท ร้านอาหารโนบุริมทะเล คาเฟ่บูติก โฮลฟู้ดส์ และซูเปอร์มาร์เก็ตออร์แกนิกเอเรวอน ทิศใต้ห่างออกไปเพียงห้านาทีคือแนวเทือกเขาซานตาโมนิกาสำหรับเดินป่า ปั่นจักรยาน และขี่ม้าชมวิวมหาสมุทร และทิศตะวันตกเชื่อมต่อสะดวกถึงซานตาโมนิกาในยี่สิบห้านาที และสนามบินนานาชาติแอลเอเอ็กซ์ในสามสิบแปดนาทีค่ะ',
     agentSync:
-      'การซื้อบ้านคือการเลือกทำเลและไลฟ์สไตล์ค่ะ จากบ้านหลังนี้คุณเดินลงชายหาดได้ในสี่นาที ขับรถเพียงแปดนาทีถึงมาลิบูคันทรีมาร์ทและร้านอาหารชั้นนำ ลองกดสำรวจจุดเด่นแต่ละด้านของทำเลด้านล่างเพื่อดูเวลาเดินทางจริงได้เลยค่ะ',
+      'สำหรับผู้ซื้อทั้งอยู่อาศัยเองและนักลงทุน ทำเลคือหัวใจของมูลค่าทรัพย์สินในระยะยาวค่ะ จากรั้วบ้านหลังนี้ คุณเดินเท้าเพียงสี่นาทีถึงชายหาดส่วนตัว ขับรถแปดนาทีถึงมาลิบูคันทรีมาร์ทและร้านอาหารโนบุ ห้านาทีถึงเส้นทางเดินป่าเทือกเขาซานตาโมนิกา และเดินทางสู่ซานตาโมนิกาในยี่สิบห้านาที หรือสนามบินนานาชาติแอลเอเอ็กซ์ภายในสามสิบแปดนาที ลองแตะจุดเด่นด้านล่างเพื่อดูระยะทางและเวลาเดินทางจริงของแต่ละสถานที่ได้เลยนะคะ',
   },
   schools: {
     narration:
-      'สำหรับครอบครัวที่ให้ความสำคัญกับการศึกษา บ้านหลังนี้อยู่ในเขตการศึกษาซานตาโมนิกา-มาลิบูที่ได้รับคะแนนยอดเยี่ยม ใกล้โรงเรียนประถมและมัธยมปลายเพียงหกถึงเจ็ดนาที รวมถึงมหาวิทยาลัยเปปเปอร์ไดน์และโรงเรียนเอกชนชั้นนำในระยะเพียงสิบนาทีค่ะ',
+      'สำหรับครอบครัวและนักลงทุนระยะยาว คุณภาพการศึกษาคือปัจจัยสำคัญอันดับหนึ่งที่รักษามูลค่าทรัพย์สิน บ้านหลังนี้ตั้งอยู่ในเขตการศึกษาซานตาโมนิกา-มาลิบูอันโด่งดัง เริ่มจากทิศเหนือ ขับรถเพียงหกนาทีถึงโรงเรียนประถมระดับเก้าเต็มสิบอย่างเว็บสเตอร์และพอยต์ดูมเอเลเมนทารีที่ได้รับรางวัลระดับรัฐแคลิฟอร์เนีย แพนสู่ทิศตะวันออกเพียงเจ็ดนาทีถึงโรงเรียนมัธยมมาลิบูไฮสคูลซึ่งโดดเด่นด้านชีววิทยาทางทะเลและหลักสูตรสเต็ม ทิศใต้เพียงสิบนาทีเลียบชายฝั่งคือวิทยาเขตมหาวิทยาลัยเปปเปอร์ไดน์พร้อมศูนย์ศิลปะการแสดง และทิศตะวันตกรายล้อมด้วยสวนสาธารณะมาลิบูบลัฟส์ กิจกรรมเยาวชนริมหาด และรถรับส่งโรงเรียนเอกชนชั้นนำค่ะ',
     agentSync:
-      'เรื่องการศึกษาและสังคมรอบข้างเป็นหัวใจสำคัญของครอบครัวค่ะ ที่นี่ใกล้โรงเรียนรัฐบาลชั้นนำระดับท็อปเพียงหกนาที ใกล้ทั้งมหาวิทยาลัยเปปเปอร์ไดน์ สวนสาธารณะ และกิจกรรมกีฬาเยาวชนริมหาด ลองคลิกดูข้อมูลโรงเรียนแต่ละแห่งด้านล่างได้เลยนะคะ',
+      'เรื่องการศึกษาและความปลอดภัยของชุมชนคือเหตุผลอันดับหนึ่งที่ครอบครัวเลือกลงหลักปักฐานที่นี่ค่ะ คุณอยู่ห่างจากโรงเรียนประถมรัฐบาลระดับเก้าเต็มสิบเพียงหกนาที ห่างจากโรงเรียนมัธยมมาลิบูไฮสคูลเจ็ดนาที และเพียงสิบนาทีถึงมหาวิทยาลัยเปปเปอร์ไดน์ พร้อมสวนสาธารณะสนามกีฬา โปรแกรมเยาวชนริมหาดซูม่า และเส้นทางเชื่อมต่อโรงเรียนเอกชนชั้นนำของฝั่งเวสต์ไซด์ ลองกดสำรวจข้อมูลโรงเรียนแต่ละแห่งด้านล่างได้เลยนะคะ',
   },
 }
 
 export const DEMO_EXTRA_PERSPECTIVE_NARRATION: Record<
-  'features' | 'neighborhood' | 'schools',
+  'office' | 'features' | 'neighborhood' | 'schools',
   Record<Exclude<CompassDirection, 'N'>, Record<PropertyLanguageCode, string>>
 > = {
+  office: {
+    E: {
+      en: 'Facing East toward the bespoke floor-to-ceiling fluted walnut library wall with integrated museum shelves, concealed file credenzas, and 97-CRI Lutron broadcast video-conference lighting.',
+      es: 'Mirando al Este hacia la biblioteca de nogal acanalado de piso a techo con almacenamiento oculto e iluminación Lutron CRI-97 calibrada para videollamadas ejecutivas.',
+      ja: '東側は床から天井までの特注ウォールナット書棚と収納キャビネット。演色性CRI97の会議照明によりオンライン会議も完璧な映りです。',
+      th: 'มุมทิศตะวันออกโดดเด่นด้วยผนังชั้นหนังสือไม้วอลนัทเซาะร่องสูงจรดเพดาน ตู้เก็บเอกสารแบบซ่อนบาน และระบบแสงประชุมวิดีโอ CRI 97 จากลูทรอนค่ะ',
+    },
+    S: {
+      en: 'Looking South toward the acoustic STC-58 double-laminated pocket entry doors, quiet leather reading alcove, and concealed Taj Mahal quartzite espresso and sparkling water refreshment bar.',
+      es: 'Mirando al Sur hacia las puertas corredizas acústicas STC-58, el rincón de lectura y la barra oculta de cuarcita con cafetera espresso y agua con gas.',
+      ja: '南側はSTC-58防音ガラス扉、静かな読書ラウンジ、そして給水式エスプレッソマシンと炭酸水サーバーを備えたクォーツァイトバーを配置しています。',
+      th: 'มุมทิศใต้แสดงประตูกระจกบานเลื่อนเก็บเสียงระดับ STC-58 มุมโซฟาอ่านหนังสือ และบาร์เครื่องดื่มหินควอตไซต์พร้อมเครื่องชงเอสเปรสโซและน้ำแร่โซดาในตัวค่ะ',
+    },
+    W: {
+      en: 'Facing West across corner-retracting glass sliders onto a private blufftop thinking deck — offering fresh Pacific breezes, unobstructed sunset views, and acoustic serenity for walking executive calls.',
+      es: 'Mirando al Oeste a través de ventanales retráctiles hacia una terraza privada frente al Pacífico, ideal para llamadas al aire libre con vistas al atardecer.',
+      ja: '西側は角部が大きく開くガラス扉から専用オーシャンデッキへ直結。潮風と夕日を望みながらの電話や集中思索に最適な空間です。',
+      th: 'มุมทิศตะวันตกเปิดประตูกระจกเข้ามุมสู่ระเบียงส่วนตัวเหนือหน้าผา รับสายลมทะเลและวิวพระอาทิตย์ตก เหมาะสำหรับการเดินคุยสายงานอย่างเป็นส่วนตัวค่ะ',
+    },
+  },
   features: {
     E: {
       en: 'Facing East into the private wellness sanctuary — featuring an infrared cedar sauna, cold plunge alcove, and ocean-breeze fitness studio designed for daily longevity.',
@@ -803,21 +908,25 @@ export const DEMO_EXTRA_PERSPECTIVE_NARRATION: Record<
 
 export const DEMO_EXTRA_ROOM_NAMES: Record<PropertyLanguageCode, Record<string, string>> = {
   en: {
+    'room-office-demo': 'Remote Executive Office',
     'room-features-demo': 'Home Features & Smart Systems',
     'room-neighborhood-demo': 'Neighborhood & Beaches',
     'room-schools-demo': 'Top Schools & Community',
   },
   es: {
+    'room-office-demo': 'Oficina Ejecutiva Remota',
     'room-features-demo': 'Equipamiento y Hogar Inteligente',
     'room-neighborhood-demo': 'Vecindario y Playas',
     'room-schools-demo': 'Escuelas Top y Comunidad',
   },
   ja: {
+    'room-office-demo': 'エグゼクティブ・リモート書斎',
     'room-features-demo': '設備・ワイン・スマートホーム',
     'room-neighborhood-demo': '周辺環境・ビーチ・商業施設',
     'room-schools-demo': '名門学区・大学・ファミリー環境',
   },
   th: {
+    'room-office-demo': 'ห้องทำงานผู้บริหารวิวมหาสมุทร',
     'room-features-demo': 'จุดเด่นบ้าน เวลเนส และสมาร์ทโฮม',
     'room-neighborhood-demo': 'ทำเล ชายหาด และแหล่งไลฟ์สไตล์',
     'room-schools-demo': 'โรงเรียนชั้นนำและชุมชนครอบครัว',
@@ -829,6 +938,12 @@ export const DEMO_EXTRA_PERSPECTIVE_LABELS: Record<
   Record<string, Record<CompassDirection, string>>
 > = {
   en: {
+    'room-office-demo': {
+      N: 'North — Oceanfront Executive Desk & Dual-Display Workstation',
+      E: 'East — Custom Fluted Walnut Library & Broadcast Call Backdrop',
+      S: 'South — STC-58 Acoustic Glass Entry & Quartzite Espresso Bar',
+      W: 'West — Private Blufftop Thinking Balcony & Sunset Deck',
+    },
     'room-features-demo': {
       N: 'North — 500-Bottle Climate-Controlled Wine Vault & Bar',
       E: 'East — Private Wellness Sauna, Cold Plunge & Gym',
@@ -849,6 +964,12 @@ export const DEMO_EXTRA_PERSPECTIVE_LABELS: Record<
     },
   },
   es: {
+    'room-office-demo': {
+      N: 'Norte — Escritorio Ejecutivo Frente al Mar y Estación Dual',
+      E: 'Este — Biblioteca de Nogal y Fondo Profesional de Videollamada',
+      S: 'Sur — Puerta Acústica STC-58 y Barra de Espresso en Cuarcita',
+      W: 'Oeste — Balcón Privado de Trabajo y Vista al Atardecer',
+    },
     'room-features-demo': {
       N: 'Norte — Cava Climatizada de 500 Botellas y Bar',
       E: 'Este — Santuario Wellness, Sauna y Gimnasio',
@@ -869,6 +990,12 @@ export const DEMO_EXTRA_PERSPECTIVE_LABELS: Record<
     },
   },
   ja: {
+    'room-office-demo': {
+      N: '北 — 太平洋を一望する特注オーク執務デスク',
+      E: '東 — ウォールナット書棚・配信対応バックドロップ',
+      S: '南 — STC-58防音ガラス扉＆クォーツァイト・エスプレッソバー',
+      W: '西 — プライベート・オーシャン思考バルコニー',
+    },
     'room-features-demo': {
       N: '北 — 500本収容ガラスワインセラー＆バー',
       E: '東 — サウナ・コールドプランジ＆ウェルネス',
@@ -889,6 +1016,12 @@ export const DEMO_EXTRA_PERSPECTIVE_LABELS: Record<
     },
   },
   th: {
+    'room-office-demo': {
+      N: 'เหนือ — โต๊ะผู้บริหารไม้โอ๊คขาววิวมหาสมุทรพาโนรามา',
+      E: 'ออก — ผนังชั้นหนังสือไม้วอลนัทและไฟประชุมระดับสตูดิโอ',
+      S: 'ใต้ — ประตูกระจกเก็บเสียง STC-58 และบาร์เอสเปรสโซหินควอตไซต์',
+      W: 'ตก — ระเบียงส่วนตัวริมหน้าผารับลมทะเล',
+    },
     'room-features-demo': {
       N: 'เหนือ — ห้องเก็บไวน์กระจก 500 ขวดและบาร์รับรอง',
       E: 'ออก — โซนเวลเนส ซาวน่า อ่างน้ำเย็น และฟิตเนส',
@@ -950,7 +1083,7 @@ export function buildDeepDiveDemoSpaces(nowIso: string): PropertyRoom[] {
   const clipGrParty = getDemoMediaUrl('clip-great-room-event-cocktail_party.mp4')
 
   const resolveAudio = (
-    roomKey: 'features' | 'neighborhood' | 'schools',
+    roomKey: 'office' | 'features' | 'neighborhood' | 'schools',
     lang: PropertyLanguageCode,
     mode: 'narration' | 'agent'
   ): string =>
@@ -959,7 +1092,7 @@ export function buildDeepDiveDemoSpaces(nowIso: string): PropertyRoom[] {
     buildDemoAudioUrl({ roomKey, lang, mode })
 
   const resolveAgentVideo = (
-    roomKey: 'features' | 'neighborhood' | 'schools',
+    roomKey: 'office' | 'features' | 'neighborhood' | 'schools',
     lang: PropertyLanguageCode
   ): string | null => getOptionalDemoMediaUrl(`agent-sync-${roomKey}-${lang}.mp4`)
 
@@ -982,7 +1115,7 @@ export function buildDeepDiveDemoSpaces(nowIso: string): PropertyRoom[] {
   const schW = resolvePlate('plate-schools-w.jpg', poolNTwilight)
 
   const buildPerspNarration = (
-    roomKey: 'features' | 'neighborhood' | 'schools',
+    roomKey: 'office' | 'features' | 'neighborhood' | 'schools',
     dir: Exclude<CompassDirection, 'N'>
   ): Record<PropertyLanguageCode, PropertyRoomLocalizedTrack> => {
     const scripts = DEMO_EXTRA_PERSPECTIVE_NARRATION[roomKey][dir]
@@ -1019,28 +1152,29 @@ export function buildDeepDiveDemoSpaces(nowIso: string): PropertyRoom[] {
       id: 'room-features-demo',
       name: 'Home Features & Smart Systems',
       roomType: 'amenity',
-      orderIndex: 5,
+      orderIndex: 6,
+      overviewTargetDurationSec: 48,
       description:
         'Deep-dive into estate systems & bespoke features: 500-bottle climate-controlled glass wine vault, private sauna & cold plunge wellness zone, 16 kW solar + 40 kWh battery backup, Lutron HomeWorks, and 316 marine-grade coastal engineering.',
       renovationEstimateUsd: null,
       anchorDirection: 'N',
       narrationAudioUrl: resolveAudio('features', 'en', 'narration'),
       narrationScript:
-        'Beyond surface design, explore the bespoke features and invisible engineering that define true estate quality: a 500-bottle glass wine vault, private sauna and cold-plunge sanctuary, 16-kilowatt solar with 40-kilowatt-hour backup, Lutron HomeWorks automation, and marine-grade coastal construction.',
+        'Beyond surface design, true estate pedigree lives inside the bespoke features and invisible engineering built into every wall. Starting along the North wall, inspect the climate-controlled, UV-shielded 500-bottle glass wine vault and bookmatched Taj Mahal quartzite tasting bar. Panning East reveals the private wellness sanctuary with a Western Red Cedar infrared sauna, cold-plunge alcove, and sunlit ocean-breeze gym. Along the South facade, a concealed 16-kilowatt solar array pairs with 40 kilowatt-hours of whole-home battery storage and Lutron HomeWorks lighting automation. Finally, the West architectural detail highlights 316 marine-grade stainless steel hardware, double-glazed acoustic glass, and hospital-grade whole-home HEPA air filtration.',
       narrationByLanguage: {
         en: {
           script:
-            'Beyond surface design, explore the bespoke features and invisible engineering that define true estate quality: a 500-bottle glass wine vault, private sauna and cold-plunge sanctuary, 16-kilowatt solar with 40-kilowatt-hour backup, Lutron HomeWorks automation, and marine-grade coastal construction.',
+            'Beyond surface design, true estate pedigree lives inside the bespoke features and invisible engineering built into every wall. Starting along the North wall, inspect the climate-controlled, UV-shielded 500-bottle glass wine vault and bookmatched Taj Mahal quartzite tasting bar. Panning East reveals the private wellness sanctuary with a Western Red Cedar infrared sauna, cold-plunge alcove, and sunlit ocean-breeze gym. Along the South facade, a concealed 16-kilowatt solar array pairs with 40 kilowatt-hours of whole-home battery storage and Lutron HomeWorks lighting automation. Finally, the West architectural detail highlights 316 marine-grade stainless steel hardware, double-glazed acoustic glass, and hospital-grade whole-home HEPA air filtration.',
           audioUrl: resolveAudio('features', 'en', 'narration'),
         },
         es: {
           script:
-            'Más allá del diseño visible, descubra el equipamiento y la ingeniería de alto nivel: cava climatizada de 500 botellas, santuario wellness con sauna y baño frío, energía solar de 16 kW con respaldo de 40 kWh, domótica Lutron HomeWorks y acabados marinos 316.',
+            'Más allá del diseño visible, el verdadero valor patrimonial vive en la ingeniería oculta y el equipamiento de alto nivel de cada muro. Comenzando al Norte, descubra la cava climatizada de vidrio con filtro UV para 500 botellas y barra de cata en cuarcita Taj Mahal. Girando al Este se despliega el santuario wellness privado con sauna infrarroja de cedro, baño frío y gimnasio con brisa marina. Al Sur, un sistema solar de 16 kW con respaldo de baterías de 40 kWh y domótica Lutron HomeWorks mantiene la residencia autónoma y eficiente. Al Oeste destacan los herrajes marinos 316, doble acristalamiento acústico y filtración HEPA integral.',
           audioUrl: resolveAudio('features', 'es', 'narration'),
         },
         ja: {
           script:
-            '洗練された意匠の奥にある本質的な価値をご覧ください。500本収容の定温ワインセラー、専用サウナ＆コールドプランジ、16kW太陽光と40kWh全館蓄電池、Lutronスマート制御、耐塩害マリン仕様建築を網羅しています。',
+            '洗練された意匠の奥に宿る本質的な資産価値をご覧ください。北面はUVカット複層ガラスを採用した500本収容の定温・定湿ワインセラーとタージマハル・クォーツァイトのテイスティングバー。東面にはシダー材の赤外線サウナ、コールドプランジ、海風を感じるプライベートフィットネスを完備しています。南面は16kW太陽光発電、40kWh全館蓄電池、Lutron HomeWorksによる照明・電動シェード統合制御を搭載。さらに西面の詳細では耐塩害316ステンレス金物、防音複層サッシ、全館HEPA空気清浄システムをご確認いただけます。',
           audioUrl: resolveAudio('features', 'ja', 'narration'),
         },
         th: {
@@ -1051,21 +1185,21 @@ export function buildDeepDiveDemoSpaces(nowIso: string): PropertyRoom[] {
       agentSyncByLanguage: {
         en: {
           script:
-            'What separates a remarkable architectural residence from an ordinary luxury listing is what lives behind the walls — from a five-hundred-bottle wine vault and forty kilowatt-hours of solar backup to a private wellness spa. Tap any feature highlight below for full technical specs.',
+            'What separates a legacy architectural estate from an ordinary luxury listing is what lives behind every wall. As we pan through this space, notice the 500-bottle UV-shielded wine vault, the private cedar sauna and cold-plunge spa, 16 kilowatts of solar paired with 40 kilowatt-hours of battery backup, Lutron HomeWorks scenes, and 316 marine-grade hardware engineered specifically for salt-air oceanfront longevity. Tap any feature deep-dive below for full technical specs.',
           audioUrl: resolveAudio('features', 'en', 'agent'),
           posterImageUrl: agentPresenterPoster,
           videoUrl: resolveAgentVideo('features', 'en'),
         },
         es: {
           script:
-            'Lo que distingue a una residencia excepcional es la ingeniería detrás de cada muro: cava para quinientas botellas, respaldo solar de cuarenta kilowatts-hora y santuario wellness privado. Toque cualquier detalle debajo para profundizar.',
+            'Lo que distingue a una residencia arquitectónica excepcional es la ingeniería detrás de cada muro: cava climatizada para quinientas botellas, santuario wellness con sauna y baño frío, respaldo solar de cuarenta kilowatts-hora, domótica Lutron y acabados marinos 316 diseñados para el océano. Toque cualquier detalle debajo para profundizar.',
           audioUrl: resolveAudio('features', 'es', 'agent'),
           posterImageUrl: agentPresenterPoster,
           videoUrl: resolveAgentVideo('features', 'es'),
         },
         ja: {
           script:
-            '真の邸宅価値は目に見えない設備とエンジニアリングに宿ります。500本ワインセラー、40kWh蓄電池、専用ウェルネス空間まで、下の詳細項目からじっくりご確認ください。',
+            '真の邸宅価値は目に見えない設備とエンジニアリングに宿ります。500本ワインセラー、専用サウナとコールドプランジ、16kW太陽光と40kWh蓄電池、Lutron制御、そして耐塩害316マリン仕様まで、下の各詳細項目からじっくりご確認ください。',
           audioUrl: resolveAudio('features', 'ja', 'agent'),
           posterImageUrl: agentPresenterPoster,
           videoUrl: resolveAgentVideo('features', 'ja'),
@@ -1175,28 +1309,29 @@ export function buildDeepDiveDemoSpaces(nowIso: string): PropertyRoom[] {
       id: 'room-neighborhood-demo',
       name: 'Neighborhood & Beaches',
       roomType: 'neighborhood',
-      orderIndex: 6,
+      orderIndex: 7,
+      overviewTargetDurationSec: 46,
       description:
         'Explore the surrounding Malibu lifestyle: deeded 4-minute trail to Point Dume & Zuma Beach, 8 minutes to Malibu Country Mart & Nobu dining, 5 minutes to Santa Monica Mountain trails, and 25–38 minutes to Santa Monica & LAX.',
       renovationEstimateUsd: null,
       anchorDirection: 'N',
       narrationAudioUrl: resolveAudio('neighborhood', 'en', 'narration'),
       narrationScript:
-        'Step beyond the gates into one of coastal California’s most coveted neighborhoods. Walk four minutes to sheltered Pacific sand at Point Dume, drive eight minutes to Malibu Country Mart and Nobu dining, explore mountain trails five minutes inland, and reach Santa Monica in twenty-five minutes.',
+        'Step beyond the private gates into one of coastal California’s most coveted daily rhythms. Looking North along the bluff, a deeded four-minute footpath descends directly to sheltered golden sand at Point Dume and Zuma Beach for morning swims, paddleboarding, and sunset surf. Eight minutes East brings you to Malibu Country Mart, Nobu Malibu, farm-to-table cafes, Whole Foods, and Erewhon organic market. Five minutes South rise the scenic Santa Monica Mountains with ocean-view ridge hiking, cycling, and equestrian trails. And facing West along Pacific Coast Highway, you enjoy effortless regional reach: twenty-five minutes to Santa Monica, thirty-eight minutes to LAX international departures, and thirty-five minutes to Van Nuys private aviation.',
       narrationByLanguage: {
         en: {
           script:
-            'Step beyond the gates into one of coastal California’s most coveted neighborhoods. Walk four minutes to sheltered Pacific sand at Point Dume, drive eight minutes to Malibu Country Mart and Nobu dining, explore mountain trails five minutes inland, and reach Santa Monica in twenty-five minutes.',
+            'Step beyond the private gates into one of coastal California’s most coveted daily rhythms. Looking North along the bluff, a deeded four-minute footpath descends directly to sheltered golden sand at Point Dume and Zuma Beach for morning swims, paddleboarding, and sunset surf. Eight minutes East brings you to Malibu Country Mart, Nobu Malibu, farm-to-table cafes, Whole Foods, and Erewhon organic market. Five minutes South rise the scenic Santa Monica Mountains with ocean-view ridge hiking, cycling, and equestrian trails. And facing West along Pacific Coast Highway, you enjoy effortless regional reach: twenty-five minutes to Santa Monica, thirty-eight minutes to LAX international departures, and thirty-five minutes to Van Nuys private aviation.',
           audioUrl: resolveAudio('neighborhood', 'en', 'narration'),
         },
         es: {
           script:
-            'Salga de la propiedad hacia uno de los vecindarios costeros más exclusivos de California: cuatro minutos a pie hasta la playa de Point Dume, ocho minutos a Malibu Country Mart y Nobu, cinco minutos a senderos de montaña y veinticinco minutos a Santa Mónica.',
+            'Salga de la propiedad hacia uno de los vecindarios costeros más codiciados de California. Hacia el Norte, un sendero privado de cuatro minutos a pie desciende a las playas tranquilas de Point Dume y Zuma para nadar, hacer surf o caminar al atardecer. A ocho minutos al Este se encuentran Malibu Country Mart, Nobu Malibu, galerías y los mercados orgánicos Whole Foods y Erewhon. Cinco minutos al Sur comienzan las montañas de Santa Mónica con rutas de senderismo panorámico, ciclismo y paseos ecuestres. Y hacia el Oeste por la autopista costera, llegará en veinticinco minutos a Santa Mónica y treinta y ocho minutos al aeropuerto internacional LAX.',
           audioUrl: resolveAudio('neighborhood', 'es', 'narration'),
         },
         ja: {
           script:
-            '門を出ればカリフォルニア屈指の海岸ライフスタイルが広がります。静かなビーチへ徒歩4分、マリブ・カントリーマートやNobuへ車で8分、山岳トレイルへ5分、サンタモニカへ25分の恵まれたロケーションです。',
+            '門を一歩出ればカリフォルニア屈指の海岸ライフスタイルが広がります。北側へ徒歩わずか4分の専用小道を下れば、静かなポイント・デュームとズマビーチの砂浜が広がり、朝のサーフィンや散歩が日常に。東へ車で8分にはマリブ・カントリーマート、Nobuマリブ、Whole Foods、Erewhonなど洗練された美食とショッピングが集まります。南へ5分でサンタモニカ山脈の絶景ハイキングや乗馬トレイルへアクセスでき、西方面へ走ればサンタモニカまで25分、LAX国際空港まで38分、プライベート機発着空港へ35分と広域利便性も抜群です。',
           audioUrl: resolveAudio('neighborhood', 'ja', 'narration'),
         },
         th: {
@@ -1207,21 +1342,21 @@ export function buildDeepDiveDemoSpaces(nowIso: string): PropertyRoom[] {
       agentSyncByLanguage: {
         en: {
           script:
-            'Great real estate is always about location and daily rhythm. From this gate, you are four minutes on foot to uncrowded beach sand, eight minutes to Malibu Country Mart and Nobu, and twenty-five minutes to Santa Monica. Tap any local amenity below for exact walk and drive times.',
+            'Great coastal real estate is always anchored by daily lifestyle and scarcity. From this gate, you walk four minutes to sheltered Point Dume and Zuma Beach sand, drive eight minutes to Malibu Country Mart, Nobu, and organic markets, reach Santa Monica Mountain trails in five minutes, and connect to Santa Monica in twenty-five minutes or LAX in thirty-eight. Tap any neighborhood deep-dive below for exact walk and drive times.',
           audioUrl: resolveAudio('neighborhood', 'en', 'agent'),
           posterImageUrl: agentPresenterPoster,
           videoUrl: resolveAgentVideo('neighborhood', 'en'),
         },
         es: {
           script:
-            'Una gran inversión inmobiliaria siempre depende de la ubicación y el estilo de vida. Desde aquí está a cuatro minutos a pie de la playa, ocho minutos de Malibu Country Mart y veinticinco de Santa Mónica. Explore cada amenidad debajo.',
+            'Una gran inversión inmobiliaria siempre se respalda en ubicación y estilo de vida. Desde aquí está a cuatro minutos a pie de la playa, ocho minutos de Malibu Country Mart y Nobu, cinco minutos de senderos de montaña y veinticinco de Santa Mónica. Explore cada amenidad debajo.',
           audioUrl: resolveAudio('neighborhood', 'es', 'agent'),
           posterImageUrl: agentPresenterPoster,
           videoUrl: resolveAgentVideo('neighborhood', 'es'),
         },
         ja: {
           script:
-            '不動産選びの鍵は日々の暮らしを描く周辺環境にあります。砂浜へ徒歩4分、ショッピングと美食のマリブ中心部へ8分、サンタモニカへ25分。下の項目から詳細な移動時間をご確認ください。',
+            '不動産選びの鍵は日々の暮らしを描く周辺環境にあります。砂浜へ徒歩4分、ショッピングと美食のマリブ中心部へ8分、山岳トレイルへ5分、サンタモニカへ25分。下の項目から詳細な移動時間をご確認ください。',
           audioUrl: resolveAudio('neighborhood', 'ja', 'agent'),
           posterImageUrl: agentPresenterPoster,
           videoUrl: resolveAgentVideo('neighborhood', 'ja'),
@@ -1331,28 +1466,29 @@ export function buildDeepDiveDemoSpaces(nowIso: string): PropertyRoom[] {
       id: 'room-schools-demo',
       name: 'Top Schools & Community',
       roomType: 'schools',
-      orderIndex: 7,
+      orderIndex: 8,
+      overviewTargetDurationSec: 46,
       description:
         'Award-winning Santa Monica-Malibu Unified School District (9/10 rated K-5 elementary 6 min, Malibu High STEM & Marine Science 7 min), Pepperdine University (10 min), Westside private academies, and Bluffs Park youth sports.',
       renovationEstimateUsd: null,
       anchorDirection: 'N',
       narrationAudioUrl: resolveAudio('schools', 'en', 'narration'),
       narrationScript:
-        'For families and long-term investors alike, top-rated schools anchor neighborhood value. Served by the Santa Monica-Malibu Unified School District, California Distinguished elementary schools are six minutes away, Malibu High STEM is seven minutes, and Pepperdine University is ten minutes down the coast.',
+        'For families and long-term investors alike, top-rated schools are the single strongest anchor of enduring neighborhood value. Served by the award-winning Santa Monica-Malibu Unified School District, our North view highlights California Distinguished elementary campuses — Webster and Point Dume Elementary, rated nine out of ten and just six minutes away with intimate class sizes. Panning East brings you seven minutes from Malibu Middle and High School’s celebrated STEM, marine biology, arts, and championship coastal athletics campus. Ten minutes South down the coastline sits Pepperdine University, bringing collegiate performing arts and lecture series close to home. Finally, our West angle showcases Malibu Bluffs Park athletic fields, Zuma Beach Junior Lifeguards, and convenient private-academy shuttle routes.',
       narrationByLanguage: {
         en: {
           script:
-            'For families and long-term investors alike, top-rated schools anchor neighborhood value. Served by the Santa Monica-Malibu Unified School District, California Distinguished elementary schools are six minutes away, Malibu High STEM is seven minutes, and Pepperdine University is ten minutes down the coast.',
+            'For families and long-term investors alike, top-rated schools are the single strongest anchor of enduring neighborhood value. Served by the award-winning Santa Monica-Malibu Unified School District, our North view highlights California Distinguished elementary campuses — Webster and Point Dume Elementary, rated nine out of ten and just six minutes away with intimate class sizes. Panning East brings you seven minutes from Malibu Middle and High School’s celebrated STEM, marine biology, arts, and championship coastal athletics campus. Ten minutes South down the coastline sits Pepperdine University, bringing collegiate performing arts and lecture series close to home. Finally, our West angle showcases Malibu Bluffs Park athletic fields, Zuma Beach Junior Lifeguards, and convenient private-academy shuttle routes.',
           audioUrl: resolveAudio('schools', 'en', 'narration'),
         },
         es: {
           script:
-            'Para familias e inversionistas, las mejores escuelas respaldan la plusvalía a largo plazo. Dentro del distrito premiado Santa Mónica-Malibú, las primarias destacadas están a seis minutos, Malibu High STEM a siete minutos y Pepperdine University a diez minutos.',
+            'Para familias e inversionistas a largo plazo, las escuelas de primer nivel respaldan la plusvalía patrimonial. Dentro del premiado distrito Santa Mónica-Malibú, nuestra vista al Norte destaca las primarias Webster y Point Dume, calificadas nueve de diez y a solo seis minutos con aulas reducidas. Al Este, a siete minutos, se encuentra Malibu Middle and High School, reconocida por sus programas STEM, biología marina y deportes. Diez minutos al Sur se ubica Pepperdine University con artes escénicas y vida cultural, mientras al Oeste disfrutará de Malibu Bluffs Park, Junior Lifeguards y rutas directas a academias privadas.',
           audioUrl: resolveAudio('schools', 'es', 'narration'),
         },
         ja: {
           script:
-            'ファミリー層にも資産価値を重視する投資家にも選ばれる名門学区。高い評価を誇る公立小学校へ6分、STEM・海洋科学教育のマリブ高校へ7分、ペパーダイン大学キャンパスへ10分の安心環境です。',
+            'ファミリー層にも資産価値を重視する投資家にも選ばれる名門学区環境です。北面では高い評価（9/10）を誇るサンタモニカ・マリブ統一学区の公立小学校へ車でわずか6分。東へ7分のマリブ中学・高校は、海洋生物学・STEM教育・芸術・スポーツで州内有数の実績を誇ります。海岸沿いに南へ10分でペパーダイン大学が広がり、舞台芸術や講演会も身近に。さらに西側にはマリブ・ブラフス公園のスポーツ施設、ズマビーチのジュニアライフガード、私立進学校シャトル路線が整います。',
           audioUrl: resolveAudio('schools', 'ja', 'narration'),
         },
         th: {
@@ -1363,21 +1499,21 @@ export function buildDeepDiveDemoSpaces(nowIso: string): PropertyRoom[] {
       agentSyncByLanguage: {
         en: {
           script:
-            'Schools and community safety are the number-one driver of long-term family demand. Here you are six minutes from nine-out-of-ten public elementary campuses, ten minutes from Pepperdine University, and minutes from Bluffs Park and Junior Lifeguards. Explore each school detail below.',
+            'Schools and community safety are the number-one driver of long-term family demand and resale resilience. Here you are six minutes from nine-out-of-ten California Distinguished elementary schools, seven minutes from Malibu High’s STEM and marine science campus, ten minutes from Pepperdine University, and surrounded by Bluffs Park athletic fields and Junior Lifeguards. Explore each school and community deep-dive below.',
           audioUrl: resolveAudio('schools', 'en', 'agent'),
           posterImageUrl: agentPresenterPoster,
           videoUrl: resolveAgentVideo('schools', 'en'),
         },
         es: {
           script:
-            'La calidad educativa y la seguridad comunitaria impulsan la demanda familiar a largo plazo. Aquí está a seis minutos de escuelas primarias calificadas nueve de diez y a diez minutos de Pepperdine University. Explore cada opción debajo.',
+            'La calidad educativa y la seguridad comunitaria impulsan la demanda familiar y el valor de reventa a largo plazo. Aquí está a seis minutos de escuelas primarias calificadas nueve de diez, siete minutos de Malibu High STEM y diez minutos de Pepperdine University. Explore cada opción debajo.',
           audioUrl: resolveAudio('schools', 'es', 'agent'),
           posterImageUrl: agentPresenterPoster,
           videoUrl: resolveAgentVideo('schools', 'es'),
         },
         ja: {
           script:
-            '教育水準と地域の安全性は、ファミリー需要と資産価値を支える最大の要素です。高評価の公立校へ6分、ペパーダイン大学へ10分、公園や海洋スポーツ環境も身近です。下の各項目をご覧ください。',
+            '教育水準と地域の安全性は、ファミリー需要と資産価値を支える最大の要素です。高評価の公立小学校へ6分、STEM・海洋科学のマリブ高校へ7分、ペパーダイン大学へ10分、公園や海洋スポーツ環境も身近です。下の各項目をご覧ください。',
           audioUrl: resolveAudio('schools', 'ja', 'agent'),
           posterImageUrl: agentPresenterPoster,
           videoUrl: resolveAgentVideo('schools', 'ja'),
@@ -1483,4 +1619,252 @@ export function buildDeepDiveDemoSpaces(nowIso: string): PropertyRoom[] {
       },
     },
   ]
+}
+
+/**
+ * Builds Space #5: Remote Executive Office (`room-office-demo`) — acoustically isolated
+ * oceanfront executive study with STC-58 walls, dual 10G fiber + Starlink failover,
+ * custom walnut broadcast library backdrop, built-in espresso bar & private bluff deck.
+ */
+export function buildRemoteExecutiveOfficeSpace(nowIso: string): PropertyRoom {
+  const primarySuiteOcean = '/images/property-tours/demo/primary-suite-ocean.jpg'
+  const greatRoomECoastal = '/images/property-tours/demo/great-room-e-coastal.jpg'
+  const greatRoomSCoastal = '/images/property-tours/demo/great-room-s-coastal.jpg'
+  const aerialApproach = '/images/property-tours/demo/aerial-coastal-approach.jpg'
+  const additionAduCasita = '/images/property-tours/demo/addition-adu-cabana.jpg'
+  const agentPresenterPoster = '/images/property-tours/demo/agent-elena-presenter.jpg'
+
+  const clipPrimarySuite = getDemoMediaUrl('clip-primary-suite-morning.mp4')
+  const clipTerraceAdu = getDemoMediaUrl('clip-terrace-addition-adu_casita.mp4')
+  const clipAerialApproach = getDemoMediaUrl('clip-aerial-approach-golden.mp4')
+
+  const resolvePlate = (filename: string, fallbackLocalPath: string): string =>
+    getOptionalDemoMediaUrl(filename) || fallbackLocalPath
+
+  const officeN = resolvePlate('plate-office-n.jpg', primarySuiteOcean)
+  const officeE = resolvePlate('plate-office-e.jpg', greatRoomECoastal)
+  const officeS = resolvePlate('plate-office-s.jpg', greatRoomSCoastal)
+  const officeW = resolvePlate('plate-office-w.jpg', additionAduCasita)
+
+  const resolveAudio = (lang: PropertyLanguageCode, mode: 'narration' | 'agent'): string =>
+    getOptionalDemoMediaUrl(`${mode === 'agent' ? 'agent' : 'narration'}-office-${lang}.mp3`) ||
+    getOptionalDemoMediaUrl(`narration-office-${lang}.mp3`) ||
+    buildDemoAudioUrl({ roomKey: 'office', lang, mode })
+
+  const buildPerspNarration = (
+    dir: Exclude<CompassDirection, 'N'>
+  ): Record<PropertyLanguageCode, PropertyRoomLocalizedTrack> => {
+    const scripts = DEMO_EXTRA_PERSPECTIVE_NARRATION.office[dir]
+    return {
+      en: {
+        script: scripts.en,
+        audioUrl:
+          getOptionalDemoMediaUrl(`persp-office-${dir.toLowerCase()}-en.mp3`) ||
+          buildDemoAudioUrl({ roomKey: 'office', lang: 'en', mode: 'narration', view: dir }),
+      },
+      es: {
+        script: scripts.es,
+        audioUrl:
+          getOptionalDemoMediaUrl(`persp-office-${dir.toLowerCase()}-es.mp3`) ||
+          buildDemoAudioUrl({ roomKey: 'office', lang: 'es', mode: 'narration', view: dir }),
+      },
+      ja: {
+        script: scripts.ja,
+        audioUrl:
+          getOptionalDemoMediaUrl(`persp-office-${dir.toLowerCase()}-ja.mp3`) ||
+          buildDemoAudioUrl({ roomKey: 'office', lang: 'ja', mode: 'narration', view: dir }),
+      },
+      th: {
+        script: scripts.th,
+        audioUrl:
+          getOptionalDemoMediaUrl(`persp-office-${dir.toLowerCase()}-th.mp3`) ||
+          buildDemoAudioUrl({ roomKey: 'office', lang: 'th', mode: 'narration', view: dir }),
+      },
+    }
+  }
+
+  return {
+    id: 'room-office-demo',
+    name: 'Remote Executive Office',
+    roomType: 'office',
+    orderIndex: 4,
+    overviewTargetDurationSec: 46,
+    description:
+      'Acoustically isolated STC-58 oceanfront executive office with dual 10G fiber + Starlink failover, custom fluted walnut broadcast video-call backdrop, Lutron 97-CRI lighting, plumbed espresso bar, and private blufftop balcony.',
+    renovationEstimateUsd: 38000,
+    anchorDirection: 'N',
+    narrationAudioUrl: resolveAudio('en', 'narration'),
+    narrationScript:
+      'Welcome to the Remote Executive Office — a true C-suite oceanfront sanctuary engineered for distraction-free global leadership. Beginning along the North panoramic window wall, a custom nine-foot rift-cut white oak desk floats directly above the Pacific horizon, wired with concealed floor power, dual ten-gigabit fiber, automatic Starlink failover, and a dedicated battery backup circuit. Panning East reveals the floor-to-ceiling fluted walnut library wall with museum-grade indirect shelving and a one-touch Lutron Video Call preset calibrated to ninety-seven CRI key lighting. Along the South wall, STC-58 acoustic double-laminated pocket doors block household sound completely beside a plumbed Taj Mahal quartzite espresso and sparkling water bar. Finally, the West corner glass sliders open onto a secluded cliffside thinking balcony suspended above the surf.',
+    narrationByLanguage: {
+      en: {
+        script:
+          'Welcome to the Remote Executive Office — a true C-suite oceanfront sanctuary engineered for distraction-free global leadership. Beginning along the North panoramic window wall, a custom nine-foot rift-cut white oak desk floats directly above the Pacific horizon, wired with concealed floor power, dual ten-gigabit fiber, automatic Starlink failover, and a dedicated battery backup circuit. Panning East reveals the floor-to-ceiling fluted walnut library wall with museum-grade indirect shelving and a one-touch Lutron Video Call preset calibrated to ninety-seven CRI key lighting. Along the South wall, STC-58 acoustic double-laminated pocket doors block household sound completely beside a plumbed Taj Mahal quartzite espresso and sparkling water bar. Finally, the West corner glass sliders open onto a secluded cliffside thinking balcony suspended above the surf.',
+        audioUrl: resolveAudio('en', 'narration'),
+      },
+      es: {
+        script:
+          'Bienvenidos a la Oficina Ejecutiva Remota, un santuario privado frente al mar diseñado para líderes globales. Comenzando en el muro Norte, un escritorio flotante de roble blanco mira directamente al horizonte del Pacífico, equipado con doble fibra simétrica de diez gigabits, respaldo satelital Starlink y circuito de batería dedicado. Girando al Este se alza una biblioteca de nogal acanalado de piso a techo con iluminación frontal Lutron CRI-97 calibrada para videollamadas ejecutivas. En el muro Sur, puertas corredizas acústicas STC-58 aíslan por completo el ruido interior junto a una barra de cuarcita con cafetera espresso integrada. Y hacia el Oeste, los ventanales abren a un balcón privado frente al océano.',
+        audioUrl: resolveAudio('es', 'narration'),
+      },
+      ja: {
+        script:
+          'グローバルに活躍する経営層のために設計された、オーシャンフロントのエグゼクティブ・リモート書斎へようこそ。北面のパノラマ窓に沿って幅2.7メートルの特注ホワイトオーク執務デスクを配置し、10ギガ光回線・Starlink冗長化・専用蓄電池回路を完備しています。東面には床から天井までのウォールナット書棚と、演色性CRI97のLutron会議用ライティングを内蔵。南面はSTC-58防音ガラス扉が生活音を遮断し、給水式エスプレッソマシンを備えたクォーツァイトバーを併設。西面のコーナーガラス扉からは潮風を感じる専用バルコニーへ直接出られます。',
+        audioUrl: resolveAudio('ja', 'narration'),
+      },
+      th: {
+        script: DEMO_EXTRA_ROOM_THAI_NARRATION.office.narration,
+        audioUrl: resolveAudio('th', 'narration'),
+      },
+    },
+    agentSyncByLanguage: {
+      en: {
+        script:
+          'For remote founders and global executives, this dedicated oceanfront office is often the deciding room of the entire estate. You have STC-58 acoustic isolation from the rest of the home, dual ten-gigabit fiber with Starlink failover and battery backup, a tailored fluted walnut broadcast backdrop with 97-CRI Lutron video lighting, a built-in quartzite espresso bar, and your own private bluff balcony for walking calls. Tap any highlight below for full workspace specs.',
+        audioUrl: resolveAudio('en', 'agent'),
+        posterImageUrl: agentPresenterPoster,
+        videoUrl: getOptionalDemoMediaUrl('agent-sync-office-en.mp4'),
+      },
+      es: {
+        script:
+          'Para ejecutivos remotos y fundadores globales, esta oficina frente al mar suele ser el espacio decisivo: aislamiento acústico STC-58, fibra redundante 10G con respaldo Starlink, biblioteca en nogal con iluminación CRI-97 para videollamadas, barra de espresso y balcón privado sobre el océano.',
+        audioUrl: resolveAudio('es', 'agent'),
+        posterImageUrl: agentPresenterPoster,
+        videoUrl: getOptionalDemoMediaUrl('agent-sync-office-es.mp4'),
+      },
+      ja: {
+        script:
+          'リモートワークを重視するエグゼクティブにとって、この海辺の専用書斎は決定打となる空間です。STC-58防音、10G光回線＋Starlink冗長化、CRI97会議照明を備えたウォールナット書棚、エスプレッソバー、専用バルコニーまで揃っています。',
+        audioUrl: resolveAudio('ja', 'agent'),
+        posterImageUrl: agentPresenterPoster,
+        videoUrl: getOptionalDemoMediaUrl('agent-sync-office-ja.mp4'),
+      },
+      th: {
+        script: DEMO_EXTRA_ROOM_THAI_NARRATION.office.agentSync,
+        audioUrl: resolveAudio('th', 'agent'),
+        posterImageUrl: agentPresenterPoster,
+        videoUrl: getOptionalDemoMediaUrl('agent-sync-office-th.mp4'),
+      },
+    },
+    highlights: DEMO_ROOM_HIGHLIGHTS.office,
+    perspectives: {
+      N: {
+        direction: 'N',
+        label: 'North — Oceanfront Executive Desk & Dual-Display Workstation',
+        originalImageUrl: officeN,
+        transitionToNextVideoUrl: null,
+        variants: [
+          {
+            id: 'var-office-n-coastal',
+            style: 'modern_coastal',
+            lighting: 'golden_hour',
+            lifestyle: 'quiet_morning',
+            event: 'none',
+            addition: 'none',
+            imageUrl: officeN,
+            motionVideoUrl: clipPrimarySuite,
+            isVirtuallyModified: true,
+            promptSummary: 'Oceanfront Remote Executive Office with 9-ft oak desk & panoramic Pacific workstation',
+            generatedAt: nowIso,
+            creditsUsed: 30,
+          },
+          {
+            id: 'var-office-n-japandi',
+            style: 'japandi_zen',
+            lighting: 'daylight',
+            lifestyle: 'quiet_morning',
+            event: 'none',
+            addition: 'none',
+            imageUrl: officeN,
+            motionVideoUrl: clipPrimarySuite,
+            isVirtuallyModified: true,
+            promptSummary: 'Minimalist Japandi Zen Executive Study with acoustic ash slats & ocean light',
+            generatedAt: nowIso,
+            creditsUsed: 30,
+          },
+          {
+            id: 'var-office-n-adu-studio',
+            style: 'modern_coastal',
+            lighting: 'golden_hour',
+            lifestyle: 'architectural',
+            event: 'none',
+            addition: 'adu_casita',
+            imageUrl: additionAduCasita,
+            motionVideoUrl: clipTerraceAdu,
+            isVirtuallyModified: true,
+            promptSummary: 'Detached Glass-Walled Executive Studio Casita / ADU expansion option',
+            generatedAt: nowIso,
+            creditsUsed: 30,
+          },
+        ],
+      },
+      E: {
+        direction: 'E',
+        label: 'East — Custom Fluted Walnut Library & Broadcast Call Backdrop',
+        originalImageUrl: officeE,
+        transitionToNextVideoUrl: null,
+        narrationByLanguage: buildPerspNarration('E'),
+        variants: [
+          {
+            id: 'var-office-e-library',
+            style: 'modern_coastal',
+            lighting: 'daylight',
+            lifestyle: 'architectural',
+            event: 'none',
+            addition: 'none',
+            imageUrl: officeE,
+            isVirtuallyModified: true,
+            promptSummary: 'Floor-to-ceiling fluted walnut library & broadcast 97-CRI video-call lighting wall',
+            generatedAt: nowIso,
+            creditsUsed: 30,
+          },
+        ],
+      },
+      S: {
+        direction: 'S',
+        label: 'South — STC-58 Acoustic Glass Entry & Quartzite Espresso Bar',
+        originalImageUrl: officeS,
+        transitionToNextVideoUrl: null,
+        narrationByLanguage: buildPerspNarration('S'),
+        variants: [
+          {
+            id: 'var-office-s-bar',
+            style: 'modern_coastal',
+            lighting: 'daylight',
+            lifestyle: 'architectural',
+            event: 'none',
+            addition: 'none',
+            imageUrl: officeS,
+            isVirtuallyModified: true,
+            promptSummary: 'STC-58 acoustic double-laminated pocket entry & plumbed quartzite espresso bar',
+            generatedAt: nowIso,
+            creditsUsed: 30,
+          },
+        ],
+      },
+      W: {
+        direction: 'W',
+        label: 'West — Private Blufftop Thinking Balcony & Sunset Deck',
+        originalImageUrl: aerialApproach,
+        transitionToNextVideoUrl: null,
+        narrationByLanguage: buildPerspNarration('W'),
+        variants: [
+          {
+            id: 'var-office-w-deck',
+            style: 'modern_coastal',
+            lighting: 'golden_hour',
+            lifestyle: 'quiet_morning',
+            event: 'none',
+            addition: 'none',
+            imageUrl: officeW,
+            motionVideoUrl: clipAerialApproach,
+            isVirtuallyModified: true,
+            promptSummary: 'Private cliffside executive thinking deck overlooking Malibu coastline',
+            generatedAt: nowIso,
+            creditsUsed: 30,
+          },
+        ],
+      },
+    },
+  }
 }

@@ -84,9 +84,9 @@ import {
 } from './TourStructuredMenu'
 import {
   OVERVIEW_DEFAULT_DURATION_SEC,
-  computeOverviewPanState,
+  computeOverviewClipState,
   getNextOverviewSpace,
-  getRoomOverviewDirections,
+  getRoomOverviewClips,
 } from '@/lib/propertyTours/overviewChoreography'
 
 export interface InteractivePropertyPlayerProps {
@@ -261,6 +261,7 @@ export function InteractivePropertyPlayer({
     OVERVIEW_DEFAULT_DURATION_SEC
   )
   const [overviewElapsedSec, setOverviewElapsedSec] = useState<number>(0)
+  const [overviewClipIndex, setOverviewClipIndex] = useState<number>(0)
   const [disclosureModalOpen, setDisclosureModalOpen] = useState(false)
   const [smartIntroDismissed, setSmartIntroDismissed] = useState(false)
   const [isLifestyleAudioPlaying, setIsLifestyleAudioPlaying] = useState(false)
@@ -295,6 +296,10 @@ export function InteractivePropertyPlayer({
   const panDeadlineTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const spaceAdvanceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const advancedSpaceEpochRef = useRef<number | null>(null)
+  const playbackTokenRef = useRef<number>(0)
+  const isOverlayAudioActive = Boolean(lifestyleNarrationOverlay)
+  const isOverlayAudioActiveRef = useRef<boolean>(isOverlayAudioActive)
+  isOverlayAudioActiveRef.current = isOverlayAudioActive
 
   useEffect(() => {
     isGuidePlayingRef.current = isGuidePlaying
@@ -441,10 +446,12 @@ export function InteractivePropertyPlayer({
     ]
   )
 
-  const activeRoomOverviewDirections = useMemo(
-    () => getRoomOverviewDirections(activeRoom),
+  const activeRoomOverviewClips = useMemo(
+    () => getRoomOverviewClips(activeRoom),
     [activeRoom]
   )
+  const activeRoomTargetDurationSec =
+    activeRoom?.overviewTargetDurationSec ?? OVERVIEW_DEFAULT_DURATION_SEC
   const activeRoomIndex = useMemo(() => {
     const idx = sortedRooms.findIndex((r) => r.id === activeRoom?.id)
     return idx >= 0 ? idx : 0
@@ -514,7 +521,8 @@ export function InteractivePropertyPlayer({
     lastSpokenViewTimeRef.current = nextStartMs
     advancedSpaceEpochRef.current = null
     setOverviewElapsedSec(0)
-    setOverviewDurationSec(OVERVIEW_DEFAULT_DURATION_SEC)
+    setOverviewClipIndex(0)
+    setOverviewDurationSec(nextRoom.overviewTargetDurationSec ?? OVERVIEW_DEFAULT_DURATION_SEC)
     setSlideDir(1)
     setActiveRoomId(nextRoom.id)
     setDirection(nextRoom.anchorDirection ?? 'N')
@@ -547,10 +555,45 @@ export function InteractivePropertyPlayer({
     }
   }, [])
 
+  /**
+   * Strict single-channel voice arbiter: guarantees tour overview audio, room narration,
+   * in-scene agent sync video, lifestyle/deep-dive audio, and speech synthesis NEVER overlap.
+   */
+  const silenceAllVoiceChannels = useCallback(
+    (except?: 'guideAudio' | 'agentVideo' | 'lifestyleAudio' | 'speech') => {
+      if (except !== 'speech') {
+        stopSpeechSynthesis()
+      }
+      if (except !== 'guideAudio') {
+        const gEl = guideAudioRef.current
+        if (gEl && !gEl.paused) {
+          gEl.pause()
+        }
+      }
+      if (except !== 'agentVideo') {
+        const vEl = agentVideoRef.current
+        if (vEl && !vEl.paused) {
+          vEl.pause()
+        }
+      }
+      if (except !== 'lifestyleAudio') {
+        const lEl = lifestyleAudioRef.current
+        if (lEl && !lEl.paused) {
+          lEl.pause()
+          lEl.currentTime = 0
+        }
+        setIsLifestyleAudioPlaying(false)
+      }
+    },
+    [stopSpeechSynthesis]
+  )
+
   const speakFallbackTranscript = useCallback(
-    (script: string, langCode: PropertyLanguageCode) => {
+    (script: string, langCode: PropertyLanguageCode, token?: number) => {
       if (typeof window === 'undefined' || !('speechSynthesis' in window) || !script.trim()) return
+      if (typeof token === 'number' && token !== playbackTokenRef.current) return
       try {
+        silenceAllVoiceChannels('speech')
         window.speechSynthesis.cancel()
         const preset =
           PROPERTY_LANGUAGE_PRESETS.find((l) => l.code === langCode) ?? PROPERTY_LANGUAGE_PRESETS[0]
@@ -571,22 +614,40 @@ export function InteractivePropertyPlayer({
         setIsGuidePlaying(false)
       }
     },
-    [scheduleAutoAdvanceOnMediaEnd]
+    [scheduleAutoAdvanceOnMediaEnd, silenceAllVoiceChannels]
   )
 
   const isAgentSyncUsingNativeVideo = Boolean(
     guideMode === 'agent_sync' &&
       activeGuideTrack?.videoUrl &&
       !compareMode &&
+      !isOverlayAudioActive &&
       agentVideoFailedKey !== activeGuideTrack.trackKey
   )
 
   // Play or stop localized Guide Audio for view/room/mode/language changes.
-  // Keyed on activeGuideTrackKey so panning N->E->S->W during Overview Auto-Tour NEVER interrupts the active ~20s overview video/audio.
+  // Keyed on activeGuideTrackKey so panning across 3-10 clips during Overview Auto-Tour NEVER interrupts
+  // the room's continuous 30s-60s overview video/audio — AND suppressed strictly when an overlay track
+  // (Feature Deep-Dive or Buyer Lifestyle Match) owns the single voice channel.
   useEffect(() => {
     const track = activeGuideTrackRef.current
     const audioEl = guideAudioRef.current
-    stopSpeechSynthesis()
+    const vidEl = agentVideoRef.current
+
+    // If a Feature Deep-Dive or Buyer Lifestyle audio track owns the voice channel, keep tour/room audio strictly silent!
+    if (isOverlayAudioActive) {
+      if (audioEl) {
+        audioEl.pause()
+      }
+      if (vidEl) {
+        vidEl.pause()
+      }
+      setIsGuidePlaying(false)
+      return
+    }
+
+    const reqId = ++playbackTokenRef.current
+    silenceAllVoiceChannels()
     setAudioAutoplayBlocked(false)
     const now = Date.now()
     lastSpokenViewTimeRef.current = now
@@ -594,12 +655,17 @@ export function InteractivePropertyPlayer({
       overviewSpaceStartMsRef.current = now
       advancedSpaceEpochRef.current = null
       setOverviewElapsedSec(0)
-      setOverviewDurationSec(OVERVIEW_DEFAULT_DURATION_SEC)
+      setOverviewClipIndex(0)
+      setOverviewDurationSec(activeRoomTargetDurationSec)
     }
 
     if (audioEl) {
       audioEl.pause()
       audioEl.currentTime = 0
+    }
+    if (vidEl) {
+      vidEl.pause()
+      vidEl.currentTime = 0
     }
 
     if (guideMode === 'off' || !track) {
@@ -607,10 +673,11 @@ export function InteractivePropertyPlayer({
       return
     }
 
-    // Native lip-synced Veo 3 Agent Sync video drives its own audio; also guard against autoplay blocks
+    // Native lip-synced Agent Sync video drives its own audio; controlled imperatively (no raw HTML autoPlay)
     if (isAgentSyncUsingNativeVideo) {
       const vid = agentVideoRef.current
       if (vid) {
+        vid.muted = false
         if (Number.isFinite(vid.duration) && vid.duration >= 4) {
           setOverviewDurationSec(vid.duration)
         }
@@ -618,11 +685,18 @@ export function InteractivePropertyPlayer({
         if (playPromise && typeof playPromise.then === 'function') {
           playPromise
             .then(() => {
+              if (reqId !== playbackTokenRef.current || isOverlayAudioActiveRef.current) {
+                vid.pause()
+                return
+              }
+              silenceAllVoiceChannels('agentVideo')
               setIsGuidePlaying(true)
               setAudioAutoplayBlocked(false)
             })
             .catch((err: unknown) => {
+              if (reqId !== playbackTokenRef.current || isOverlayAudioActiveRef.current) return
               const errName = err instanceof Error ? err.name : ''
+              if (errName === 'AbortError') return
               if (errName === 'NotAllowedError') {
                 setIsGuidePlaying(false)
                 setAudioAutoplayBlocked(true)
@@ -641,22 +715,29 @@ export function InteractivePropertyPlayer({
       if (playPromise && typeof playPromise.then === 'function') {
         playPromise
           .then(() => {
+            if (reqId !== playbackTokenRef.current || isOverlayAudioActiveRef.current) {
+              audioEl.pause()
+              return
+            }
+            silenceAllVoiceChannels('guideAudio')
             setIsGuidePlaying(true)
             setAudioAutoplayBlocked(false)
           })
           .catch((err: unknown) => {
+            if (reqId !== playbackTokenRef.current || isOverlayAudioActiveRef.current) return
             const errName = err instanceof Error ? err.name : ''
+            if (errName === 'AbortError') return
             if (errName === 'NotAllowedError') {
               // Browser blocked autoplay without gesture — show 1-tap play button instead of silent failure
               setIsGuidePlaying(false)
               setAudioAutoplayBlocked(true)
             } else {
-              speakFallbackTranscript(track.script, guideLanguage)
+              speakFallbackTranscript(track.script, guideLanguage, reqId)
             }
           })
       }
     } else if (track.script) {
-      speakFallbackTranscript(track.script, guideLanguage)
+      speakFallbackTranscript(track.script, guideLanguage, reqId)
     }
 
     return () => {
@@ -664,12 +745,18 @@ export function InteractivePropertyPlayer({
       if (audioEl) {
         audioEl.pause()
       }
+      if (vidEl) {
+        vidEl.pause()
+      }
     }
   }, [
     guideMode,
     guideLanguage,
     activeGuideTrackKey,
     isAgentSyncUsingNativeVideo,
+    isOverlayAudioActive,
+    activeRoomTargetDurationSec,
+    silenceAllVoiceChannels,
     stopSpeechSynthesis,
     speakFallbackTranscript,
   ])
@@ -710,9 +797,8 @@ export function InteractivePropertyPlayer({
     (match: LocalizedBuyerLifestyleMatch) => {
       const el = lifestyleAudioRef.current
       if (!el) return
-      guideAudioRef.current?.pause()
-      agentVideoRef.current?.pause()
-      stopSpeechSynthesis()
+      const reqId = ++playbackTokenRef.current
+      silenceAllVoiceChannels('lifestyleAudio')
       setIsGuidePlaying(false)
       setLifestyleNarrationOverlay({ label: match.label, script: match.script })
 
@@ -720,38 +806,46 @@ export function InteractivePropertyPlayer({
         el.src = match.audioUrl
         el.play()
           .then(() => {
+            if (reqId !== playbackTokenRef.current) {
+              el.pause()
+              return
+            }
+            silenceAllVoiceChannels('lifestyleAudio')
             setIsLifestyleAudioPlaying(true)
             setAudioAutoplayBlocked(false)
           })
           .catch((err: unknown) => {
+            if (reqId !== playbackTokenRef.current) return
             const errName = err instanceof Error ? err.name : ''
+            if (errName === 'AbortError') return
             if (errName === 'NotAllowedError') {
               setIsLifestyleAudioPlaying(false)
               setAudioAutoplayBlocked(true)
             } else {
-              speakFallbackTranscript(match.script, guideLanguage)
+              speakFallbackTranscript(match.script, guideLanguage, reqId)
             }
           })
       } else {
-        speakFallbackTranscript(match.script, guideLanguage)
+        speakFallbackTranscript(match.script, guideLanguage, reqId)
       }
     },
-    [guideLanguage, stopSpeechSynthesis, speakFallbackTranscript]
+    [guideLanguage, silenceAllVoiceChannels, speakFallbackTranscript]
   )
 
   const playHighlightChapter = useCallback(
     (highlight: PropertyRoomHighlight) => {
-      // Clicking the already-playing highlight toggles it off cleanly
+      // Clicking the already-playing highlight toggles pause cleanly without restarting room audio
       if (lifestyleNarrationOverlay?.highlightId === highlight.id && isLifestyleAudioPlaying) {
-        stopLifestyleAudio()
+        lifestyleAudioRef.current?.pause()
+        stopSpeechSynthesis()
+        setIsLifestyleAudioPlaying(false)
         return
       }
+      const reqId = ++playbackTokenRef.current
       setSmartIntroDismissed(true)
       setAutoTourActive(false)
       setPanTransition(null)
-      guideAudioRef.current?.pause()
-      agentVideoRef.current?.pause()
-      stopSpeechSynthesis()
+      silenceAllVoiceChannels('lifestyleAudio')
       setIsGuidePlaying(false)
 
       if (highlight.targetDirection && highlight.targetDirection !== direction) {
@@ -777,27 +871,34 @@ export function InteractivePropertyPlayer({
         el.src = localizedTrack.audioUrl
         el.play()
           .then(() => {
+            if (reqId !== playbackTokenRef.current) {
+              el.pause()
+              return
+            }
+            silenceAllVoiceChannels('lifestyleAudio')
             setIsLifestyleAudioPlaying(true)
             setAudioAutoplayBlocked(false)
           })
           .catch((err: unknown) => {
+            if (reqId !== playbackTokenRef.current) return
             const errName = err instanceof Error ? err.name : ''
+            if (errName === 'AbortError') return
             if (errName === 'NotAllowedError') {
               setIsLifestyleAudioPlaying(false)
               setAudioAutoplayBlocked(true)
             } else {
-              speakFallbackTranscript(localizedTrack.script, guideLanguage)
+              speakFallbackTranscript(localizedTrack.script, guideLanguage, reqId)
             }
           })
       } else {
-        speakFallbackTranscript(localizedTrack.script, guideLanguage)
+        speakFallbackTranscript(localizedTrack.script, guideLanguage, reqId)
       }
     },
     [
       lifestyleNarrationOverlay?.highlightId,
       isLifestyleAudioPlaying,
-      stopLifestyleAudio,
       stopSpeechSynthesis,
+      silenceAllVoiceChannels,
       direction,
       guideLanguage,
       strings.dock.deepDiveLabel,
@@ -807,6 +908,7 @@ export function InteractivePropertyPlayer({
 
   const handleChangeLanguage = useCallback(
     (lang: PropertyLanguageCode) => {
+      silenceAllVoiceChannels()
       stopLifestyleAudio()
       setGuideLanguage(lang)
       setDisplayUnit(DEFAULT_UNIT_BY_LANGUAGE[lang])
@@ -818,14 +920,22 @@ export function InteractivePropertyPlayer({
         overviewSpaceStartMsRef.current = now
         advancedSpaceEpochRef.current = null
         setOverviewElapsedSec(0)
-        setOverviewDurationSec(OVERVIEW_DEFAULT_DURATION_SEC)
+        setOverviewClipIndex(0)
+        setOverviewDurationSec(activeRoomTargetDurationSec)
         setDirection(activeRoom?.anchorDirection ?? 'N')
       }
     },
-    [stopLifestyleAudio, clearOverviewTimers, activeRoom?.anchorDirection]
+    [
+      silenceAllVoiceChannels,
+      stopLifestyleAudio,
+      clearOverviewTimers,
+      activeRoom?.anchorDirection,
+      activeRoomTargetDurationSec,
+    ]
   )
 
   const startSmartIntro = useCallback(() => {
+    silenceAllVoiceChannels()
     stopLifestyleAudio()
     clearOverviewTimers()
     setPanTransition(null)
@@ -837,20 +947,23 @@ export function InteractivePropertyPlayer({
     setStyleExplicitlySelected(false)
     setCaptionsEnabled(true)
     setGuideMode('agent_sync')
+    const aerialOrFirst =
+      sortedRooms.find((r) => /aerial|arrival|great/i.test(r.name)) ?? sortedRooms[0]
     const now = Date.now()
     overviewSpaceStartMsRef.current = now
     lastSpokenViewTimeRef.current = now
     advancedSpaceEpochRef.current = null
     setOverviewElapsedSec(0)
-    setOverviewDurationSec(OVERVIEW_DEFAULT_DURATION_SEC)
+    setOverviewClipIndex(0)
+    setOverviewDurationSec(
+      aerialOrFirst?.overviewTargetDurationSec ?? OVERVIEW_DEFAULT_DURATION_SEC
+    )
     setAutoTourActive(true)
-    const aerialOrFirst =
-      sortedRooms.find((r) => /aerial|arrival|great/i.test(r.name)) ?? sortedRooms[0]
     if (aerialOrFirst) {
       setActiveRoomId(aerialOrFirst.id)
       setDirection(aerialOrFirst.anchorDirection ?? 'N')
     }
-  }, [sortedRooms, stopLifestyleAudio, clearOverviewTimers])
+  }, [sortedRooms, silenceAllVoiceChannels, stopLifestyleAudio, clearOverviewTimers])
 
   const applyLifestyleRecommendation = useCallback(
     (profileId: BuyerLifestyleProfile) => {
@@ -953,8 +1066,8 @@ export function InteractivePropertyPlayer({
     setDirection(activeRoom?.anchorDirection ?? 'N')
   }, [stopLifestyleAudio, activeRoom, tour.availableStyles, availableLightingPresets])
 
-  // Synchronized Overview Auto-Tour: aligns N -> E -> S -> W panning 1:1 to each space's ~20s overview video/audio,
-  // then cleanly auto-advances to the next space across the entire property.
+  // Synchronized 30s-60s Multi-Clip Overview Auto-Tour: sequences 3-10 room-panning clips 1:1
+  // with each space's detailed overview video/narration, then auto-advances smoothly to the next space.
   useEffect(() => {
     if (!autoTourActive || compareMode) {
       clearOverviewTimers()
@@ -963,7 +1076,7 @@ export function InteractivePropertyPlayer({
 
     const syncTick = () => {
       let elapsedSec = (Date.now() - overviewSpaceStartMsRef.current) / 1000
-      let durationSec = OVERVIEW_DEFAULT_DURATION_SEC
+      let durationSec = activeRoomTargetDurationSec
       let mediaDrivingClock = false
 
       const vid = agentVideoRef.current
@@ -998,24 +1111,27 @@ export function InteractivePropertyPlayer({
         durationSec = overviewDurationSec
       }
 
-      const panState = computeOverviewPanState({
+      const clipState = computeOverviewClipState({
         elapsedSec,
         durationSec,
-        directions: activeRoomOverviewDirections,
+        clips: activeRoomOverviewClips,
+        fallbackDirection: activeRoom?.anchorDirection ?? 'N',
       })
 
-      setOverviewElapsedSec(Math.min(elapsedSec, panState.safeDurationSec))
-      if (Math.abs(panState.safeDurationSec - overviewDurationSec) > 0.25) {
-        setOverviewDurationSec(panState.safeDurationSec)
+      setOverviewElapsedSec(Math.min(elapsedSec, clipState.safeDurationSec))
+      setOverviewClipIndex(clipState.clipIndex)
+      if (Math.abs(clipState.safeDurationSec - overviewDurationSec) > 0.25) {
+        setOverviewDurationSec(clipState.safeDurationSec)
       }
 
       // Advance to the next space when overview reaches 100% (media onEnded also triggers immediately when media finishes)
-      if (panState.shouldAdvanceSpace && !mediaDrivingClock) {
+      if (clipState.shouldAdvanceSpace && !mediaDrivingClock) {
         if (sortedRooms.length > 1) {
           advanceToNextOverviewSpace()
         } else {
           overviewSpaceStartMsRef.current = Date.now()
           setOverviewElapsedSec(0)
+          setOverviewClipIndex(0)
           setPanTransition(null)
           setSlideDir(1)
           setDirection(activeRoom?.anchorDirection ?? 'N')
@@ -1024,45 +1140,10 @@ export function InteractivePropertyPlayer({
       }
 
       const currentDir = overviewDirectionRef.current
-      if (
-        panState.direction !== currentDir &&
-        panTransitionRef.current?.targetDirection !== panState.direction
-      ) {
-        const nextDir = panState.direction
-        const currentPersp = activeRoom?.perspectives?.[currentDir]
-        const canUseGimbalPanClip = Boolean(
-          !isStillsAudioOnly &&
-            preferMotion &&
-            !quickViewOriginal &&
-            currentPersp?.transitionToNextVideoUrl &&
-            nextDir === getNextClockwiseDirection(currentDir) &&
-            activeRoom?.id !== 'room-aerial-demo'
-        )
-
-        if (panDeadlineTimerRef.current) {
-          clearTimeout(panDeadlineTimerRef.current)
-          panDeadlineTimerRef.current = null
-        }
-
-        if (canUseGimbalPanClip && currentPersp?.transitionToNextVideoUrl) {
-          setPanTransition({
-            videoUrl: currentPersp.transitionToNextVideoUrl,
-            fromDirection: currentDir,
-            targetDirection: nextDir,
-          })
-          // Strictly clamp pan transition inside its segment window so panning stays aligned to the 20s overview video
-          const maxPanMs = Math.max(2200, Math.round(panState.segmentDurationSec * 820))
-          panDeadlineTimerRef.current = setTimeout(() => {
-            panDeadlineTimerRef.current = null
-            setPanTransition(null)
-            setSlideDir(0)
-            setDirection(nextDir)
-          }, maxPanMs)
-        } else {
-          setPanTransition(null)
-          setSlideDir(1)
-          setDirection(nextDir)
-        }
+      if (clipState.direction !== currentDir) {
+        setPanTransition(null)
+        setSlideDir(1)
+        setDirection(clipState.direction)
       }
     }
 
@@ -1077,13 +1158,11 @@ export function InteractivePropertyPlayer({
     compareMode,
     sortedRooms.length,
     activeRoom,
-    activeRoomOverviewDirections,
+    activeRoomOverviewClips,
+    activeRoomTargetDurationSec,
     isAgentSyncUsingNativeVideo,
     guideMode,
     overviewDurationSec,
-    isStillsAudioOnly,
-    preferMotion,
-    quickViewOriginal,
     advanceToNextOverviewSpace,
     clearOverviewTimers,
   ])
@@ -1099,13 +1178,18 @@ export function InteractivePropertyPlayer({
       const vid = agentVideoRef.current
       if (vid.paused) {
         stopLifestyleAudio()
+        silenceAllVoiceChannels('agentVideo')
+        vid.muted = false
         vid
           .play()
           .then(() => {
+            silenceAllVoiceChannels('agentVideo')
             setIsGuidePlaying(true)
             setAudioAutoplayBlocked(false)
           })
-          .catch(() => {
+          .catch((err: unknown) => {
+            const errName = err instanceof Error ? err.name : ''
+            if (errName === 'AbortError') return
             if (activeGuideTrack) {
               setAgentVideoFailedKey(activeGuideTrack.trackKey)
             }
@@ -1123,6 +1207,7 @@ export function InteractivePropertyPlayer({
       setIsGuidePlaying(false)
     } else if (activeGuideTrack?.audioUrl && audioEl) {
       stopLifestyleAudio()
+      silenceAllVoiceChannels('guideAudio')
       if (audioEl.src !== activeGuideTrack.audioUrl) {
         audioEl.src = activeGuideTrack.audioUrl
       }
@@ -1132,10 +1217,13 @@ export function InteractivePropertyPlayer({
       audioEl
         .play()
         .then(() => {
+          silenceAllVoiceChannels('guideAudio')
           setIsGuidePlaying(true)
           setAudioAutoplayBlocked(false)
         })
-        .catch(() => {
+        .catch((err: unknown) => {
+          const errName = err instanceof Error ? err.name : ''
+          if (errName === 'AbortError') return
           if (activeGuideTrack?.script) {
             speakFallbackTranscript(activeGuideTrack.script, guideLanguage)
           }
@@ -1150,6 +1238,7 @@ export function InteractivePropertyPlayer({
     activeGuideTrack,
     guideLanguage,
     stopLifestyleAudio,
+    silenceAllVoiceChannels,
     stopSpeechSynthesis,
     speakFallbackTranscript,
   ])
@@ -1499,14 +1588,25 @@ export function InteractivePropertyPlayer({
       specs.tenure
   )
 
-  const stageKey = `${activeRoom?.id ?? 'none'}-${direction}-${resolved.variant?.id ?? (resolved.isOriginal ? 'orig' : 'empty')}-${selectedStyle}-${selectedLighting}-${selectedLifestyle}-${selectedEvent}-${selectedAddition}-${quickViewOriginal ? 'orig' : 'ai'}`
+  const activeOverviewClip =
+    autoTourActive && !compareMode && !quickViewOriginal
+      ? activeRoomOverviewClips[overviewClipIndex] ?? null
+      : null
+  const stageImageUrl = activeOverviewClip?.imageUrl || resolved.imageUrl
+  const stageMotionVideoUrl = activeOverviewClip
+    ? activeOverviewClip.videoUrl || null
+    : resolved.motionVideoUrl
+
+  const stageKey = activeOverviewClip
+    ? `overview-${activeRoom?.id ?? 'none'}-${activeOverviewClip.id}`
+    : `${activeRoom?.id ?? 'none'}-${direction}-${resolved.variant?.id ?? (resolved.isOriginal ? 'orig' : 'empty')}-${selectedStyle}-${selectedLighting}-${selectedLifestyle}-${selectedEvent}-${selectedAddition}-${quickViewOriginal ? 'orig' : 'ai'}`
 
   const showMotionVideo = Boolean(
-    !isStillsAudioOnly && resolved.motionVideoUrl && preferMotion && !compareMode
+    !isStillsAudioOnly && stageMotionVideoUrl && preferMotion && !compareMode
   )
   const overviewPanSegmentSec = Math.max(
-    3,
-    overviewDurationSec / Math.max(1, activeRoomOverviewDirections.length)
+    4,
+    overviewDurationSec / Math.max(1, activeRoomOverviewClips.length)
   )
 
   const stageVariants = {
@@ -1764,12 +1864,12 @@ export function InteractivePropertyPlayer({
               transition={{ duration: 0.34, ease: [0.22, 1, 0.36, 1] }}
               className="absolute inset-0 h-full w-full"
             >
-              {resolved.imageUrl ? (
+              {stageImageUrl ? (
                 compareMode && activePerspective?.originalImageUrl ? (
                   <>
                     {/* Right Layer: AI Vision */}
                     <img
-                      src={resolved.imageUrl}
+                      src={resolved.imageUrl || stageImageUrl}
                       alt={`${activeRoomDisplayName} — ${strings.compassFull[direction]} AI Vision`}
                       draggable={false}
                       className="absolute inset-0 h-full w-full object-cover"
@@ -1787,11 +1887,11 @@ export function InteractivePropertyPlayer({
                       />
                     </div>
                   </>
-                ) : showMotionVideo && resolved.motionVideoUrl ? (
+                ) : showMotionVideo && stageMotionVideoUrl ? (
                   <video
-                    key={resolved.motionVideoUrl}
-                    src={resolved.motionVideoUrl}
-                    poster={resolved.imageUrl}
+                    key={stageMotionVideoUrl}
+                    src={stageMotionVideoUrl}
+                    poster={stageImageUrl}
                     autoPlay
                     loop
                     muted
@@ -1801,7 +1901,7 @@ export function InteractivePropertyPlayer({
                 ) : isStillsAudioOnly || autoTourActive ? (
                   <motion.img
                     key={`still-pan-${stageKey}-${autoTourActive ? 'overview' : 'still'}`}
-                    src={resolved.imageUrl}
+                    src={stageImageUrl}
                     alt={`${activeRoomDisplayName || 'Property'} — ${strings.compassFull[direction]}`}
                     draggable={false}
                     initial={{ scale: 1.05, x: '-1.6%' }}
@@ -1820,7 +1920,7 @@ export function InteractivePropertyPlayer({
                   />
                 ) : (
                   <img
-                    src={resolved.imageUrl}
+                    src={stageImageUrl}
                     alt={`${activeRoomDisplayName || 'Property'} — ${strings.compassFull[direction]}`}
                     draggable={false}
                     className="h-full w-full object-cover"
@@ -2065,7 +2165,7 @@ export function InteractivePropertyPlayer({
                     key={activeGuideTrack.videoUrl}
                     src={activeGuideTrack.videoUrl}
                     poster={activeGuideTrack.posterImageUrl || undefined}
-                    autoPlay
+                    muted={isOverlayAudioActive || guideMode !== 'agent_sync'}
                     playsInline
                     onLoadedMetadata={(e) => {
                       const d = e.currentTarget.duration
@@ -2074,6 +2174,7 @@ export function InteractivePropertyPlayer({
                       }
                     }}
                     onPlay={() => {
+                      silenceAllVoiceChannels('agentVideo')
                       setIsGuidePlaying(true)
                       setAudioAutoplayBlocked(false)
                     }}
@@ -2110,7 +2211,7 @@ export function InteractivePropertyPlayer({
               </div>
             )}
 
-          {/* Hidden Audio Elements */}
+          {/* Hidden Audio Elements (strictly arbitrated via silenceAllVoiceChannels) */}
           <audio
             ref={guideAudioRef}
             onLoadedMetadata={(e) => {
@@ -2120,6 +2221,7 @@ export function InteractivePropertyPlayer({
               }
             }}
             onPlay={() => {
+              silenceAllVoiceChannels('guideAudio')
               setIsGuidePlaying(true)
               setAudioAutoplayBlocked(false)
             }}
@@ -2129,8 +2231,17 @@ export function InteractivePropertyPlayer({
               scheduleAutoAdvanceOnMediaEnd()
             }}
             onError={() => {
-              if (guideMode !== 'off' && activeGuideTrack?.script && !isAgentSyncUsingNativeVideo) {
-                speakFallbackTranscript(activeGuideTrack.script, guideLanguage)
+              if (
+                guideMode !== 'off' &&
+                activeGuideTrack?.script &&
+                !isAgentSyncUsingNativeVideo &&
+                !isOverlayAudioActiveRef.current
+              ) {
+                speakFallbackTranscript(
+                  activeGuideTrack.script,
+                  guideLanguage,
+                  playbackTokenRef.current
+                )
               }
             }}
             className="hidden"
@@ -2139,14 +2250,19 @@ export function InteractivePropertyPlayer({
           <audio
             ref={lifestyleAudioRef}
             onPlay={() => {
+              silenceAllVoiceChannels('lifestyleAudio')
               setIsLifestyleAudioPlaying(true)
               setAudioAutoplayBlocked(false)
             }}
             onPause={() => setIsLifestyleAudioPlaying(false)}
             onEnded={() => setIsLifestyleAudioPlaying(false)}
             onError={() => {
-              if (lifestyleNarrationOverlay?.script) {
-                speakFallbackTranscript(lifestyleNarrationOverlay.script, guideLanguage)
+              if (lifestyleNarrationOverlay?.script && isOverlayAudioActiveRef.current) {
+                speakFallbackTranscript(
+                  lifestyleNarrationOverlay.script,
+                  guideLanguage,
+                  playbackTokenRef.current
+                )
               }
             }}
             className="hidden"
@@ -2278,7 +2394,7 @@ export function InteractivePropertyPlayer({
                         key={activeGuideTrack.videoUrl}
                         src={activeGuideTrack.videoUrl}
                         poster={activeGuideTrack.posterImageUrl || undefined}
-                        autoPlay
+                        muted={isOverlayAudioActive || guideMode !== 'agent_sync'}
                         playsInline
                         onLoadedMetadata={(e) => {
                           const d = e.currentTarget.duration
@@ -2287,6 +2403,7 @@ export function InteractivePropertyPlayer({
                           }
                         }}
                         onPlay={() => {
+                          silenceAllVoiceChannels('agentVideo')
                           setIsGuidePlaying(true)
                           setAudioAutoplayBlocked(false)
                         }}
@@ -2344,31 +2461,34 @@ export function InteractivePropertyPlayer({
                       <span>
                         {strings.menuGroups.guidedAutoTour} · {activeRoomIndex + 1}/{sortedRooms.length}
                       </span>
-                      <span className="font-mono text-emerald-300/90">({direction})</span>
+                      <span className="font-mono text-emerald-300/90">
+                        (Clip {Math.min(overviewClipIndex + 1, Math.max(1, activeRoomOverviewClips.length))}/
+                        {Math.max(1, activeRoomOverviewClips.length)} · {direction})
+                      </span>
                     </span>
                   )}
                 </div>
 
-                {autoTourActive && !lifestyleNarrationOverlay && (
+                {autoTourActive && !lifestyleNarrationOverlay && activeRoomOverviewClips.length > 0 && (
                   <div
                     aria-label="Overview panning progress"
-                    className="mt-1 mb-1.5 flex items-center gap-1 max-w-md"
+                    className="mt-1 mb-1.5 flex items-center gap-1 max-w-lg"
                   >
-                    {activeRoomOverviewDirections.map((dir, idx) => {
+                    {activeRoomOverviewClips.map((clip, idx) => {
                       const segDuration =
-                        overviewDurationSec / Math.max(1, activeRoomOverviewDirections.length)
+                        overviewDurationSec / Math.max(1, activeRoomOverviewClips.length)
                       const segFillPct = Math.max(
                         0,
                         Math.min(100, ((overviewElapsedSec - idx * segDuration) / segDuration) * 100)
                       )
                       return (
-                        <div key={dir} className="flex-1 flex items-center gap-1">
+                        <div key={clip.id} className="flex-1 flex items-center gap-1 min-w-0">
                           <span
                             className={`text-[9px] font-bold ${
-                              direction === dir ? 'text-cyan-300' : 'text-slate-500'
+                              overviewClipIndex === idx ? 'text-cyan-300' : 'text-slate-500'
                             }`}
                           >
-                            {dir}
+                            {clip.direction}
                           </span>
                           <div className="h-1 flex-1 overflow-hidden rounded-full bg-white/10">
                             <div
@@ -2408,7 +2528,9 @@ export function InteractivePropertyPlayer({
                   type="button"
                   onClick={() => {
                     if (isLifestyleAudioPlaying) {
-                      stopLifestyleAudio()
+                      lifestyleAudioRef.current?.pause()
+                      stopSpeechSynthesis()
+                      setIsLifestyleAudioPlaying(false)
                     } else if (lifestyleNarrationOverlay.highlightId) {
                       const activeHighlight = activeRoom?.highlights?.find(
                         (h) => h.id === lifestyleNarrationOverlay.highlightId
@@ -2484,6 +2606,8 @@ export function InteractivePropertyPlayer({
               <button
                 type="button"
                 onClick={() => {
+                  playbackTokenRef.current++
+                  silenceAllVoiceChannels()
                   stopLifestyleAudio()
                   setAutoTourActive(false)
                   setGuideMode('off')
@@ -2779,7 +2903,7 @@ export function InteractivePropertyPlayer({
                       <Volume2 className="h-3.5 w-3.5 shrink-0 text-emerald-400 animate-pulse" />
                     ) : highlight.category === 'neighborhood' ? (
                       <MapPin className="h-3.5 w-3.5 shrink-0 text-cyan-400" />
-                    ) : highlight.category === 'schools' ? (
+                    ) : highlight.category === 'school' ? (
                       <Building2 className="h-3.5 w-3.5 shrink-0 text-amber-400" />
                     ) : (
                       <Sparkles className="h-3.5 w-3.5 shrink-0 text-cyan-400" />

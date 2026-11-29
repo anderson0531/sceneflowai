@@ -88,19 +88,27 @@ const ALL_SPACES: readonly ExtendedDemoRoomKey[] = [
   'great-room',
   'kitchen',
   'primary-suite',
+  'office',
   'terrace',
   'features',
   'neighborhood',
   'schools',
 ] as const
 
-const DEEP_DIVE_PLATE_SPACES = ['features', 'neighborhood', 'schools'] as const
+const DEEP_DIVE_PLATE_SPACES = ['office', 'features', 'neighborhood', 'schools'] as const
 type DeepDivePlateSpace = (typeof DEEP_DIVE_PLATE_SPACES)[number]
 
 const ALL_LANGS: readonly PropertyLanguageCode[] = ['en', 'es', 'ja', 'th'] as const
 const NON_ANCHOR_DIRS: readonly Exclude<CompassDirection, 'N'>[] = ['E', 'S', 'W'] as const
 
-type RunMode = 'audit' | 'thai-audition' | 'plates' | 'audio' | 'agent-sync' | 'all'
+type RunMode =
+  | 'audit'
+  | 'thai-audition'
+  | 'plates'
+  | 'audio'
+  | 'overview-clips'
+  | 'agent-sync'
+  | 'all'
 type ThaiEngine = 'elevenlabs' | 'gemini-pro' | 'chirp3'
 type GeneralVoiceEngine = 'gemini' | 'elevenlabs'
 
@@ -119,13 +127,35 @@ const GEMINI_DIRECTOR_NOTES_BY_LANG: Record<PropertyLanguageCode, string> = {
 }
 
 /**
- * Bespoke photorealistic plate prompts for the 3 deep-dive spaces (12 cardinal angles)
+ * Bespoke photorealistic plate prompts for the 4 deep-dive spaces (16 cardinal angles)
  * when running `--mode=plates`.
  */
 const DEEP_DIVE_PLATE_PROMPTS: Record<
   DeepDivePlateSpace,
   Record<CompassDirection, { filename: string; prompt: string }>
 > = {
+  office: {
+    N: {
+      filename: 'plate-office-n.jpg',
+      prompt:
+        'Ultra-photorealistic architectural real estate photograph of a luxury oceanfront Remote Executive Office inside a modern coastal Malibu estate. Floating 9-foot rift-cut white oak executive desk with sleek minimal workstation facing floor-to-ceiling black-framed panoramic glass overlooking the Pacific Ocean, wide-plank white oak floors, exposed Western Red Cedar ceiling beams, warm golden morning light. Shot on 24mm tilt-shift lens, straight verticals, Architectural Digest style, zero text or watermarks.',
+    },
+    E: {
+      filename: 'plate-office-e.jpg',
+      prompt:
+        'Ultra-photorealistic interior architectural photograph of a bespoke floor-to-ceiling fluted American walnut library wall and broadcast-ready video conference backdrop inside a luxury Malibu oceanfront home office. Recessed warm 97-CRI LED shelf lighting, curated architectural books and ceramic sculpture, tailored leather desk chair, Lutron brass wall keypad. 24mm architectural lens, straight verticals, zero text.',
+    },
+    S: {
+      filename: 'plate-office-s.jpg',
+      prompt:
+        'Ultra-photorealistic interior architectural photograph of the south wall of a luxury Malibu executive home office featuring double-laminated acoustic steel-and-glass pocket entry doors, a quiet cognac leather reading chair, and a recessed Taj Mahal quartzite refreshment alcove with built-in espresso machine and under-counter beverage chiller. Warm daylight, 24mm tilt-shift lens, zero text.',
+    },
+    W: {
+      filename: 'plate-office-w.jpg',
+      prompt:
+        'Ultra-photorealistic golden-hour architectural photograph looking west through corner-retracting glass sliders from a private Malibu executive office onto a cantilevered teak blufftop thinking balcony suspended over the Pacific coastline, two minimalist teak lounge chairs, tranquil ocean horizon. Editorial real estate photography, 24mm lens, zero text.',
+    },
+  },
   features: {
     N: {
       filename: 'plate-features-n.jpg',
@@ -849,7 +879,7 @@ async function runFalSyncLipSync(args: {
 
 function runAudit(spaces: ExtendedDemoRoomKey[], langs: PropertyLanguageCode[]): void {
   console.log('================================================================================')
-  console.log(' SceneFlow Immersive Tour™ — 8-Space Deep Content & Thai/Agent-Sync Audit')
+  console.log(' SceneFlow Immersive Tour™ — 9-Space Deep Content & Thai/Agent-Sync Audit')
   console.log('================================================================================\n')
 
   const credStatus = [
@@ -956,18 +986,18 @@ function runAudit(spaces: ExtendedDemoRoomKey[], langs: PropertyLanguageCode[]):
   console.log(`  • Room Overview Narrations:  ${roomNarrReady}/${roomNarrTotal}`)
   console.log(`  • Agent Sync Audio Tracks:   ${agentAudioReady}/${agentAudioTotal}`)
   console.log(`  • Agent Sync Lip-Sync MP4s:  ${agentVideoReady}/${agentVideoTotal}`)
-  console.log(`  • Deep-Dive Highlights (24): ${highlightReady}/${highlightTotal}`)
+  console.log(`  • Deep-Dive Highlights (27): ${highlightReady}/${highlightTotal}`)
   console.log(`  • Cardinal Wall Audio (E/S/W): ${wallReady}/${wallTotal}`)
   console.log(`  • Bespoke Deep-Dive Plates:  ${bespokePlatesReady}/${bespokePlatesTotal} (fallbacks active until generated)`)
 
   console.log('\nRecommended Next Commands:')
-  console.log('  1) Audition 3 studio Thai voice engines locally:')
-  console.log('     npm run tour:content -- --mode=thai-audition')
-  console.log('  2) Generate & publish studio Thai audio across all 8 spaces + 24 deep-dive highlights:')
-  console.log('     npm run tour:content -- --mode=audio --langs=th --include-highlights --thai-engine=elevenlabs --upload-blob')
-  console.log('  3) Generate bespoke photorealistic plates for Features, Neighborhood & Schools:')
-  console.log('     npm run tour:content -- --mode=plates --upload-blob')
-  console.log('  4) Render & publish Thai In-Scene Agent Sync videos (lip-synced via fal-ai/sync-lipsync/v2):')
+  console.log('  1) Generate bespoke plates for Remote Executive Office (4 2K plates):')
+  console.log('     npm run tour:content -- --mode=plates --spaces=office --upload-blob')
+  console.log('  2) Generate 30s-60s detailed room narration & deep-dive audio across all 9 spaces (use --force to refresh upgraded 30s-60s scripts):')
+  console.log('     npm run tour:content -- --mode=audio --langs=en,es,ja,th --include-highlights --thai-engine=elevenlabs --force --upload-blob')
+  console.log('  3) Generate 3-to-10 architectural room-panning clips per space (e.g. 6 clips x 8s = 48s/space):')
+  console.log('     npm run tour:content -- --mode=overview-clips --clips-per-space=6 --clip-duration=8 --upload-blob')
+  console.log('  4) Render & publish In-Scene Agent Sync videos across all 9 spaces (lip-synced via fal-ai/sync-lipsync/v2):')
   console.log('     npm run tour:content -- --mode=agent-sync --langs=th --generate-base-veo --upload-blob')
 }
 
@@ -1354,11 +1384,114 @@ async function runAgentSyncMode(args: {
   return uploaded
 }
 
+async function runOverviewClipsMode(args: {
+  spaces: ExtendedDemoRoomKey[]
+  clipsPerSpace: number
+  clipDurationSec: 5 | 8 | 10
+  outDir: string
+  uploadBlob: boolean
+  force: boolean
+  dryRun: boolean
+}): Promise<Record<string, string>> {
+  const tour = buildPublicDemoPropertyTourDTO('demo')
+  const uploaded: Record<string, string> = {}
+  const targetClipsPerSpace = Math.min(10, Math.max(3, args.clipsPerSpace))
+
+  console.log('====================================================================')
+  console.log(
+    ` 30s-60s Room-Panning Overview Clips (${targetClipsPerSpace} clips × ${args.clipDurationSec}s = ${targetClipsPerSpace * args.clipDurationSec}s/space)`
+  )
+  console.log('====================================================================')
+
+  const falKey = process.env.FAL_API_KEY?.trim() || process.env.FAL_KEY?.trim()
+
+  for (const space of args.spaces) {
+    const room = tour.rooms.find((r) => r.id === DEMO_ROOM_KEY_TO_ID[space])
+    if (!room) continue
+
+    const dirs: CompassDirection[] = ['N', 'E', 'S', 'W']
+    for (let idx = 0; idx < targetClipsPerSpace; idx++) {
+      const dir = dirs[idx % dirs.length]
+      const persp = room.perspectives[dir]
+      const plateUrl = persp?.variants?.[0]?.imageUrl || persp?.originalImageUrl
+      if (!plateUrl) continue
+
+      const filename = `clip-${space}-overview-${String(idx + 1).padStart(2, '0')}-${dir.toLowerCase()}.mp4`
+      if (!args.force && getLiveDemoMediaUrl(filename)) {
+        console.log(`  [EXISTS] ${filename}`)
+        continue
+      }
+
+      const panMotion =
+        idx % 2 === 0
+          ? 'slow steady architectural gimbal pan left-to-right'
+          : 'gentle forward architectural dolly glide'
+      const prompt = `Cinematic 4K luxury architectural real estate walkthrough of ${room.name} (${persp.label || dir}) at 742 Oceanfront Terrace, Malibu: ${panMotion}, straight vertical architectural lines, natural coastal California lighting, zero people, zero text overlays.`
+
+      if (args.dryRun) {
+        console.log(
+          `  [DRY-RUN CLIP ${args.clipDurationSec}s] ${filename} (${space}/${dir}) <- ${plateUrl}`
+        )
+        continue
+      }
+
+      if (!falKey) {
+        throw new Error('FAL_API_KEY is required to render multi-clip overview pans via Kling v3 Pro I2V')
+      }
+      const { fal } = await import('@fal-ai/client')
+      fal.config({ credentials: falKey })
+
+      let startImageUrl = plateUrl
+      if (!plateUrl.startsWith('http')) {
+        const abs = path.resolve(process.cwd(), 'public', plateUrl.replace(/^\//, ''))
+        const buf = fs.readFileSync(abs)
+        startImageUrl = await fal.storage.upload(
+          new Blob([new Uint8Array(buf)], { type: 'image/jpeg' })
+        )
+      }
+
+      console.log(`  ▶ Rendering ${filename} (${args.clipDurationSec}s) via fal-ai/kling-video/v3/pro/image-to-video...`)
+      const falRes = (await fal.subscribe('fal-ai/kling-video/v3/pro/image-to-video', {
+        input: {
+          prompt,
+          start_image_url: startImageUrl,
+          duration: args.clipDurationSec === 10 ? '10' : '5',
+          aspect_ratio: '16:9',
+          generate_audio: false,
+        },
+        logs: true,
+      })) as { data?: { video?: { url?: string } }; video?: { url?: string } }
+
+      const outUrl = falRes?.data?.video?.url || falRes?.video?.url
+      if (!outUrl) {
+        throw new Error(`No video URL returned for ${filename}`)
+      }
+      const vidRes = await fetch(outUrl)
+      if (!vidRes.ok) throw new Error(`Failed to download ${filename}: HTTP ${vidRes.status}`)
+      const mp4Buf = Buffer.from(await vidRes.arrayBuffer())
+      fs.writeFileSync(path.join(args.outDir, filename), mp4Buf)
+      console.log(`  ✓ Rendered ${filename} (${(mp4Buf.length / (1024 * 1024)).toFixed(2)} MB)`)
+
+      if (args.uploadBlob) {
+        const cdnUrl = await uploadBufferToVercelBlob(filename, mp4Buf, 'video/mp4')
+        uploaded[filename] = cdnUrl
+        flushDemoMediaUrlsRegistry(uploaded)
+        console.log(`    ↳ Uploaded -> ${cdnUrl}`)
+      }
+    }
+  }
+
+  return uploaded
+}
+
 async function main() {
   const argv = process.argv.slice(2)
   const mode = (getFlag(argv, 'mode') as RunMode) || 'audit'
   const thaiEngine = (getFlag(argv, 'thai-engine') as ThaiEngine) || 'elevenlabs'
   const generalEngine = (getFlag(argv, 'voice-engine') as GeneralVoiceEngine) || 'gemini'
+  const clipsPerSpace = Number(getFlag(argv, 'clips-per-space') || '6')
+  const rawClipDur = Number(getFlag(argv, 'clip-duration') || '8')
+  const clipDurationSec: 5 | 8 | 10 = rawClipDur >= 10 ? 10 : rawClipDur <= 5 ? 5 : 8
   const uploadBlob = argv.includes('--upload-blob')
   const dryRun = argv.includes('--dry-run')
   const force = argv.includes('--force')
@@ -1400,6 +1533,19 @@ async function main() {
 
   if (mode === 'plates' || mode === 'all') {
     const res = await runPlatesMode({ spaces, outDir, uploadBlob, force, dryRun })
+    Object.assign(allUploaded, res)
+  }
+
+  if (mode === 'overview-clips') {
+    const res = await runOverviewClipsMode({
+      spaces,
+      clipsPerSpace,
+      clipDurationSec,
+      outDir,
+      uploadBlob,
+      force,
+      dryRun,
+    })
     Object.assign(allUploaded, res)
   }
 

@@ -207,6 +207,15 @@ export interface PropertyRoomHighlight {
   narrationByLanguage: Record<PropertyLanguageCode, PropertyRoomLocalizedTrack>
 }
 
+export interface PropertyRoomOverviewClip {
+  id: string
+  label: string
+  direction: CompassDirection
+  imageUrl: string
+  videoUrl?: string | null
+  durationSec?: number
+}
+
 export interface PropertyRoom {
   id: string
   name: string
@@ -224,6 +233,10 @@ export interface PropertyRoom {
   agentSyncByLanguage?: Partial<Record<PropertyLanguageCode, PropertyRoomLocalizedTrack>>
   /** Interactive deep-dive feature, amenity, neighborhood & school chapters inside this space */
   highlights?: PropertyRoomHighlight[]
+  /** Optional 3-to-10 architectural room-panning clips sequenced across this space's 30s-60s overview */
+  overviewClips?: PropertyRoomOverviewClip[]
+  /** Target overview duration in seconds (typically 30s-60s) before live media metadata overrides it */
+  overviewTargetDurationSec?: number
 }
 
 export interface PropertyTourDTO {

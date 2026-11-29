@@ -41,8 +41,14 @@ import {
 import { getOptionalDemoMediaUrl } from '@/lib/propertyTours/demoMediaUrls'
 import {
   OVERVIEW_DEFAULT_DURATION_SEC,
+  OVERVIEW_MAX_CLIPS_PER_SPACE,
+  OVERVIEW_MAX_DURATION_SEC,
+  OVERVIEW_MIN_CLIPS_PER_SPACE,
+  OVERVIEW_MIN_DURATION_SEC,
+  computeOverviewClipState,
   computeOverviewPanState,
   getNextOverviewSpace,
+  getRoomOverviewClips,
   getRoomOverviewDirections,
 } from '@/lib/propertyTours/overviewChoreography'
 
@@ -915,7 +921,7 @@ describe('Multilingual Thai (TH) Localization & 100% View Narration Coverage', (
     expect(lockedN?.trackKey).toBe(lockedE?.trackKey)
     expect(lockedE?.videoUrl).toBeTruthy()
 
-    // 3. Auto-advance cycles cleanly across all 8 spaces and wraps to the start
+    // 3. Auto-advance cycles cleanly across all 9 spaces (including Remote Executive Office) and wraps to the start
     let cursorId = demoTour.rooms[0].id
     const visitedIds: string[] = [cursorId]
     for (let i = 0; i < demoTour.rooms.length; i++) {
@@ -928,6 +934,7 @@ describe('Multilingual Thai (TH) Localization & 100% View Narration Coverage', (
       'room-great-room-demo',
       'room-kitchen-demo',
       'room-primary-suite-demo',
+      'room-office-demo',
       'room-terrace-demo',
       'room-features-demo',
       'room-neighborhood-demo',
@@ -942,17 +949,53 @@ describe('Multilingual Thai (TH) Localization & 100% View Narration Coverage', (
     expect(playerSrc).toContain('lockToRoomOverview: autoTourActive')
   })
 
-  it('provides deep immersive room, feature, neighborhood & school content (8 spaces, 24 localized deep-dive chapters) plus upgraded studio Thai TTS and unified production script', () => {
+  it('includes Remote Executive Office (9 spaces, 27 deep-dives), 30s-60s multi-clip (3-10 clips) room overviews, strict single-channel audio arbitration, and studio Thai/overview-clip script support', () => {
     const demoTour = buildPublicDemoPropertyTourDTO('demo')
 
-    // 8 spaces covering rooms, home systems/features, neighborhood amenities & schools
-    expect(demoTour.rooms).toHaveLength(8)
+    // 9 spaces including the Remote Executive Office, Home Features, Neighborhood & Schools
+    expect(demoTour.rooms).toHaveLength(9)
     const roomIds = demoTour.rooms.map((r) => r.id)
+    expect(roomIds).toContain('room-office-demo')
     expect(roomIds).toContain('room-features-demo')
     expect(roomIds).toContain('room-neighborhood-demo')
     expect(roomIds).toContain('room-schools-demo')
 
-    // 24 deep-dive chapters (3 per space) fully localized across EN, ES, JA, TH
+    // Executive lifestyle profile jumps directly to the Remote Executive Office
+    const execMatch = getLocalizedBuyerLifestyleMatches('en').find((m) => m.id === 'executive')
+    expect(execMatch).toBeDefined()
+    const officeRoom = demoTour.rooms.find((r) => r.id === 'room-office-demo')!
+    expect(execMatch!.targetRoomMatch.test(officeRoom.name)).toBe(true)
+
+    // 30s-60s target overview window & 3-10 room-panning clips per space + detailed multi-sentence narrations
+    expect(OVERVIEW_DEFAULT_DURATION_SEC).toBeGreaterThanOrEqual(OVERVIEW_MIN_DURATION_SEC)
+    expect(OVERVIEW_DEFAULT_DURATION_SEC).toBeLessThanOrEqual(OVERVIEW_MAX_DURATION_SEC)
+    for (const room of demoTour.rooms) {
+      const targetDur = room.overviewTargetDurationSec ?? OVERVIEW_DEFAULT_DURATION_SEC
+      expect(targetDur).toBeGreaterThanOrEqual(OVERVIEW_MIN_DURATION_SEC)
+      expect(targetDur).toBeLessThanOrEqual(OVERVIEW_MAX_DURATION_SEC)
+
+      const clips = getRoomOverviewClips(room)
+      expect(clips.length).toBeGreaterThanOrEqual(OVERVIEW_MIN_CLIPS_PER_SPACE)
+      expect(clips.length).toBeLessThanOrEqual(OVERVIEW_MAX_CLIPS_PER_SPACE)
+
+      // Rich detailed EN overview narration (>320 chars ≈ 35s-55s spoken walkthrough)
+      expect((room.narrationByLanguage?.en?.script || '').length).toBeGreaterThan(320)
+    }
+
+    // Multi-clip choreography steps smoothly across clips over a 48s overview and advances at end
+    const greatRoom = demoTour.rooms.find((r) => r.id === 'room-great-room-demo')!
+    const grClips = getRoomOverviewClips(greatRoom)
+    expect(grClips.length).toBeGreaterThanOrEqual(6)
+    const startClip = computeOverviewClipState({ elapsedSec: 1, durationSec: 48, clips: grClips })
+    expect(startClip.clipIndex).toBe(0)
+    expect(startClip.shouldAdvanceSpace).toBe(false)
+    const midClip = computeOverviewClipState({ elapsedSec: 25, durationSec: 48, clips: grClips })
+    expect(midClip.clipIndex).toBeGreaterThan(0)
+    expect(midClip.clipIndex).toBeLessThan(grClips.length)
+    const endClip = computeOverviewClipState({ elapsedSec: 48, durationSec: 48, clips: grClips })
+    expect(endClip.shouldAdvanceSpace).toBe(true)
+
+    // 27 deep-dive chapters (3 per space) fully localized across EN, ES, JA, TH
     let totalHighlights = 0
     for (const room of demoTour.rooms) {
       expect(room.highlights?.length).toBe(3)
@@ -967,9 +1010,19 @@ describe('Multilingual Thai (TH) Localization & 100% View Narration Coverage', (
         }
       }
     }
-    expect(totalHighlights).toBe(24)
+    expect(totalHighlights).toBe(27)
 
-    // Deep-dive highlight audio resolution works for EN & TH via `/api/property-tours/demo-audio`
+    // Deep-dive & Office highlight audio resolution works for EN & TH via `/api/property-tours/demo-audio`
+    const officeHighlightTh = resolveDemoAudioScript({
+      roomKey: 'office',
+      lang: 'th',
+      mode: 'narration',
+      view: 'highlight:office-acoustic-fiber',
+      demoRooms: demoTour.rooms,
+    })
+    expect(officeHighlightTh?.cacheSlug).toBe('highlight-office-acoustic-fiber-th')
+    expect(officeHighlightTh?.script).toMatch(/[\u0E00-\u0E7F]/)
+
     const thSchoolHighlight = resolveDemoAudioScript({
       roomKey: 'schools',
       lang: 'th',
@@ -990,16 +1043,38 @@ describe('Multilingual Thai (TH) Localization & 100% View Narration Coverage', (
     expect(enFeatureHighlight?.cacheSlug).toBe('highlight-feat-solar-smart-home-en')
     expect(enFeatureHighlight?.script).toContain('Lutron')
 
-    // New space names & deep-dive labels localized across all 4 languages
+    // New space names (including Remote Executive Office) & deep-dive labels localized across all 4 languages
     for (const lang of ['en', 'es', 'ja', 'th'] as const) {
       const strings = getPlayerStrings(lang)
       expect(strings.dock.deepDiveLabel.trim().length).toBeGreaterThan(2)
+      expect(strings.demoRoomNames['room-office-demo']).toBeTruthy()
       expect(strings.demoRoomNames['room-features-demo']).toBeTruthy()
       expect(strings.demoRoomNames['room-neighborhood-demo']).toBeTruthy()
       expect(strings.demoRoomNames['room-schools-demo']).toBeTruthy()
     }
 
-    // Player renders the clickable deep-dive highlight rail
+    // Strict Single-Channel Audio Arbitration prevents tour overview, room audio, agent video, and deep-dive audio from EVER playing over each other
+    const playerSrc = fs.readFileSync(
+      path.resolve(__dirname, '../components/property-tours/InteractivePropertyPlayer.tsx'),
+      'utf8'
+    )
+    expect(playerSrc).toContain('silenceAllVoiceChannels')
+    expect(playerSrc).toContain('playbackTokenRef')
+    expect(playerSrc).toContain('if (isOverlayAudioActive)')
+    expect(playerSrc).toContain("silenceAllVoiceChannels('agentVideo')")
+    expect(playerSrc).toContain("silenceAllVoiceChannels('guideAudio')")
+    expect(playerSrc).toContain("silenceAllVoiceChannels('lifestyleAudio')")
+    expect(playerSrc).toContain("if (errName === 'AbortError') return")
+    // Verify <video ref={agentVideoRef}> never uses unguarded HTML autoPlay that overlaps room/overlay audio
+    const agentVideoBlocks =
+      playerSrc.match(/<video\s+ref=\{agentVideoRef\}[\s\S]*?\/>/g) || []
+    expect(agentVideoBlocks.length).toBe(2)
+    for (const block of agentVideoBlocks) {
+      expect(block).not.toMatch(/\bautoPlay\b/)
+      expect(block).toContain("silenceAllVoiceChannels('agentVideo')")
+    }
+
+    // Player renders the clickable deep-dive highlight rail & Remote Executive Office pill
     const html = renderToStaticMarkup(
       React.createElement(InteractivePropertyPlayer, {
         tour: demoTour,
@@ -1010,18 +1085,18 @@ describe('Multilingual Thai (TH) Localization & 100% View Narration Coverage', (
     )
     expect(html).toContain('data-testid="room-deep-dive-rail"')
     expect(html).toContain('Feature Deep-Dives')
+    expect(html).toContain('Remote Executive Office')
 
-    // Runtime Thai TTS upgraded to v4 cache with ElevenLabs eleven_v3 (44.1kHz) + Gemini 2.5 Pro TTS + native Thai director prompt BEFORE Edge TTS fallback
+    // Runtime Thai TTS upgraded to v5 cache with ElevenLabs eleven_v3 (44.1kHz) + Gemini 2.5 Pro TTS + native Thai director prompt BEFORE Edge TTS fallback
     const audioRouteSrc = fs.readFileSync(
       path.resolve(__dirname, '../app/api/property-tours/demo-audio/route.ts'),
       'utf8'
     )
-    expect(audioRouteSrc).toContain('property-tours/media/demo/v4/')
+    expect(audioRouteSrc).toContain('property-tours/media/demo/v5/')
     expect(audioRouteSrc).toContain("modelId = lang === 'th' ? 'eleven_v3'")
-    expect(audioRouteSrc).toContain("bodyPayload.language_code = lang")
+    expect(audioRouteSrc).toContain('bodyPayload.language_code = lang')
     expect(audioRouteSrc).toContain('gemini-2.5-pro-tts')
     expect(audioRouteSrc).toContain('X-SceneFlow-TTS-Provider')
-    // Ensure Thai runs studio ElevenLabs / Gemini Pro BEFORE Edge TTS
     const thStudioIdx = audioRouteSrc.indexOf("if (!mp3Buffer && lang === 'th')")
     const thElevenIdx = audioRouteSrc.indexOf('synthesizeWithElevenLabs', thStudioIdx)
     const edgeFallbackIdx = audioRouteSrc.lastIndexOf('synthesizeWithEdgeTts')
@@ -1029,10 +1104,12 @@ describe('Multilingual Thai (TH) Localization & 100% View Narration Coverage', (
     expect(thElevenIdx).toBeGreaterThan(thStudioIdx)
     expect(edgeFallbackIdx).toBeGreaterThan(thElevenIdx)
 
-    // Unified content + Thai audio + Agent Sync script exists and supports all modes
+    // Unified content + Thai audio + 30s-60s overview clips + Agent Sync script exists and supports all 9 spaces
     const scriptPath = path.resolve(__dirname, '../../scripts/generate-immersive-tour-content.ts')
     expect(fs.existsSync(scriptPath)).toBe(true)
     const scriptSrc = fs.readFileSync(scriptPath, 'utf8')
+    expect(scriptSrc).toContain("'office'")
+    expect(scriptSrc).toContain("'overview-clips'")
     expect(scriptSrc).toContain("'thai-audition'")
     expect(scriptSrc).toContain("'agent-sync'")
     expect(scriptSrc).toContain('fal-ai/sync-lipsync/v2')

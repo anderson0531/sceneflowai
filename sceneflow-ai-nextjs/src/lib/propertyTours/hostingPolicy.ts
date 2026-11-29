@@ -28,7 +28,11 @@ import {
   type PropertyTourDTO,
 } from './types'
 import { getDemoMediaUrl, getOptionalDemoMediaUrl } from './demoMediaUrls'
-import { buildDeepDiveDemoSpaces, DEMO_ROOM_HIGHLIGHTS } from './demoDeepContent'
+import {
+  buildDeepDiveDemoSpaces,
+  buildRemoteExecutiveOfficeSpace,
+  DEMO_ROOM_HIGHLIGHTS,
+} from './demoDeepContent'
 import {
   buildDemoAudioApiUrl,
   DEMO_PERSPECTIVE_NARRATION,
@@ -262,7 +266,7 @@ export function buildSampleDemoRooms(): PropertyRoom[] {
   const clipTerracePool = getDemoMediaUrl('clip-terrace-addition-infinity_pool.mp4')
   const clipTerraceAdu = getDemoMediaUrl('clip-terrace-addition-adu_casita.mp4')
 
-  // Live Vercel Blob CDN In-Scene Agent Sync Videos (8 spaces × 4 languages = 32 slots; resolves automatically as each MP4 is registered in DEMO_MEDIA_URLS)
+  // Live Vercel Blob CDN In-Scene Agent Sync Videos (9 spaces × 4 languages = 36 slots; resolves automatically as each MP4 is registered in DEMO_MEDIA_URLS)
   const agentSyncVideo = (roomKey: DemoRoomKey, lang: PropertyLanguageCode): string | null =>
     getOptionalDemoMediaUrl(`agent-sync-${roomKey}-${lang}.mp4`)
 
@@ -277,26 +281,27 @@ export function buildSampleDemoRooms(): PropertyRoom[] {
       name: 'Coastal Aerial & Arrival',
       roomType: 'exterior',
       orderIndex: 0,
+      overviewTargetDurationSec: 45,
       description: 'Drone-like golden-hour coastal approach showcasing cliffside positioning, infinity pool cantilever, and private arrival court.',
       renovationEstimateUsd: null,
       anchorDirection: 'N',
       narrationAudioUrl: getDemoMediaUrl('narration-aerial-en.mp3'),
       narrationScript:
-        'Welcome to 742 Oceanfront Terrace in Malibu — a 6,240 square foot coastal estate perched on 0.68 acres above the Pacific. Take an hour to explore every room, compass angle, architectural redesign, and expansion possibility at your own pace.',
+        'Welcome to 742 Oceanfront Terrace in Malibu — a newly reimagined 6,240-square-foot coastal architectural estate perched on 0.68 private acres directly above the Pacific bluff. As we pan across the grounds, notice first along the North bluff edge the zero-edge cantilevered infinity pool and deeded four-minute private trail descending to uncrowded golden sand. Turning East reveals the double-gated cedar and blackened-steel motor court with coastal olive groves, a three-car garage, and dual eighty-amp EV chargers. Facing South exposes the clean architectural axis linking the arrival gallery straight through the Great Room to the horizon, while the West exposure captures unobstructed California sunsets year-round across the illuminated twilight deck.',
       narrationByLanguage: {
         en: {
           script:
-            'Welcome to 742 Oceanfront Terrace in Malibu — a 6,240 square foot coastal estate perched on 0.68 acres above the Pacific. Take an hour to explore every room, compass angle, architectural redesign, and expansion possibility at your own pace.',
+            'Welcome to 742 Oceanfront Terrace in Malibu — a newly reimagined 6,240-square-foot coastal architectural estate perched on 0.68 private acres directly above the Pacific bluff. As we pan across the grounds, notice first along the North bluff edge the zero-edge cantilevered infinity pool and deeded four-minute private trail descending to uncrowded golden sand. Turning East reveals the double-gated cedar and blackened-steel motor court with coastal olive groves, a three-car garage, and dual eighty-amp EV chargers. Facing South exposes the clean architectural axis linking the arrival gallery straight through the Great Room to the horizon, while the West exposure captures unobstructed California sunsets year-round across the illuminated twilight deck.',
           audioUrl: getDemoMediaUrl('narration-aerial-en.mp3'),
         },
         es: {
           script:
-            'Bienvenidos a 742 Oceanfront Terrace en Malibú: una residencia costera de 580 metros cuadrados sobre un lote privilegiado frente al Pacífico. Tómese el tiempo que desee para explorar cada espacio, rediseño arquitectónico y opción de ampliación.',
+            'Bienvenidos a 742 Oceanfront Terrace en Malibú: una residencia costera arquitectónica de 580 metros cuadrados sobre 0.68 acres privados frente al acantilado del Pacífico. Al recorrer el terreno, observe al Norte el borde de la piscina infinita en voladizo y el sendero privado de cuatro minutos hacia la playa. Al Este se despliega el patio de llegada con doble portón en cedro y acero, olivos costeros, garaje para tres autos y cargadores eléctricos dobles. Al Sur destaca el eje abierto que une la entrada con el Gran Salón y el océano, mientras la orientación Oeste regala atardeceres despejados sobre la cubierta iluminada todo el año.',
           audioUrl: getDemoMediaUrl('narration-aerial-es.mp3'),
         },
         ja: {
           script:
-            'マリブの742オーシャンフロント・テラスへようこそ。約580平米の邸宅と太平洋を望む希少な敷地を、ご自身のペースで心ゆくまでご探索ください。すべてのAIビジュアライゼーションは実際の物件写真と寸法に基づいています。',
+            'マリブの742オーシャンフロント・テラスへようこそ。太平洋の崖上0.68エーカーの希少なプライベート敷地に佇む約580平米の海辺の邸宅です。北面には太平洋へと溶け込むインフィニティプールと、砂浜へ徒歩4分の専用小道を備えます。東面は二重ゲート付きの静かな車寄せ、オリーブ植栽、3台収容ガレージとEV充電器2基を完備。南面は玄関からグレートルームへ視線が一直線に抜ける開放軸を描き、西面からは一年を通してカリフォルニアのサンセットを堪能できます。',
           audioUrl: getDemoMediaUrl('narration-aerial-ja.mp3'),
         },
         th: {
@@ -461,26 +466,27 @@ export function buildSampleDemoRooms(): PropertyRoom[] {
       name: 'Oceanfront Great Room',
       roomType: 'living',
       orderIndex: 1,
+      overviewTargetDurationSec: 50,
       description: 'Panoramic coastal living room with 14-foot glass sliders, white oak plank floors, and exposed cedar beams.',
       renovationEstimateUsd: 42000,
       anchorDirection: 'N',
       narrationAudioUrl: getDemoMediaUrl('narration-great-room-en.mp3'),
       narrationScript:
-        'Welcome to the Oceanfront Great Room. Rotate across all four cardinal walls, drag Compare to inspect the vacant original structure against our Modern Coastal redesign, or switch to Events and Additions to experience a sunset cocktail reception, Sunday family gathering, or custom glass wine cellar.',
+        'Step into the Oceanfront Great Room — the architectural centerpiece of the residence. Starting along the North panoramic glass wall, fourteen-foot motorized Fleetwood pocket sliders retract completely into the structure at the touch of a Lutron keypad, merging the wide-plank white oak lounge with the infinity terrace and Pacific horizon. As the camera pans East, take in the floor-to-ceiling honed French limestone hearth, rift-cut oak built-ins, and pre-plumbed entertaining niche engineered for a custom 400-bottle glass wine wall. Turning South reveals the sculptural floating white oak staircase and double-height gallery foyer, while the West sightline sweeps effortlessly across the open dining pavilion into the Chef Kitchen — comfortably hosting thirty-five guests or quiet family evenings.',
       narrationByLanguage: {
         en: {
           script:
-            'Welcome to the Oceanfront Great Room. Rotate across all four cardinal walls, drag Compare to inspect the vacant original structure against our Modern Coastal redesign, or switch to Events and Additions to experience a sunset cocktail reception, Sunday family gathering, or custom glass wine cellar.',
+            'Step into the Oceanfront Great Room — the architectural centerpiece of the residence. Starting along the North panoramic glass wall, fourteen-foot motorized Fleetwood pocket sliders retract completely into the structure at the touch of a Lutron keypad, merging the wide-plank white oak lounge with the infinity terrace and Pacific horizon. As the camera pans East, take in the floor-to-ceiling honed French limestone hearth, rift-cut oak built-ins, and pre-plumbed entertaining niche engineered for a custom 400-bottle glass wine wall. Turning South reveals the sculptural floating white oak staircase and double-height gallery foyer, while the West sightline sweeps effortlessly across the open dining pavilion into the Chef Kitchen — comfortably hosting thirty-five guests or quiet family evenings.',
           audioUrl: getDemoMediaUrl('narration-great-room-en.mp3'),
         },
         es: {
           script:
-            'Bienvenidos al Gran Salón frente al océano. Gire por las cuatro orientaciones, deslice Comparar para ver el espacio original frente al rediseño Costero Moderno, o active Eventos y Adiciones para imaginar una recepción al atardecer, una reunión familiar o una cava de vinos de vidrio.',
+            'Entre al Gran Salón frente al océano, el corazón arquitectónico de la residencia. En el muro Norte, ventanales motorizados Fleetwood de cuatro metros se ocultan por completo dentro del muro, fusionando los pisos de roble blanco con la terraza infinita. Al girar al Este destaca la chimenea de piedra caliza francesa de piso a techo, carpintería de roble a medida y espacio preinstalado para una cava de vinos acristalada de 400 botellas. Al Sur se alza la escalera flotante escultórica y el vestíbulo de doble altura, mientras hacia el Oeste fluye la vista hacia el comedor abierto y la cocina de chef para recibir cómodamente a treinta y cinco invitados.',
           audioUrl: getDemoMediaUrl('narration-great-room-es.mp3'),
         },
         ja: {
           script:
-            'オーシャンフロント・グレートルームへようこそ。東西南北の4方向を自由に回転し、比較スライダーで空室状態とモダンコースタルのリデザインを比較したり、イベントや増築タブから家族の集まり、サンセットパーティー、ガラス張りワインバーをプレビューできます。',
+            '邸宅の中心となるオーシャンフロント・グレートルームへお進みください。北面には電動で壁内に完全収納される高さ4メートルのFleetwood大型ガラス扉を採用し、幅広ホワイトオーク床とインフィニティテラスをシームレスに繋ぎます。東面には床から天井まで伸びるライムストーン暖炉、特注オーク造作棚、400本収容ワインセラー増設対応のエンターテインメント壁面を配置。南面の彫刻的なフローティング階段から西面のオープンダイニング・キッチンへと抜ける開放動線で、35名規模のレセプションにも余裕で対応します。',
           audioUrl: getDemoMediaUrl('narration-great-room-ja.mp3'),
         },
         th: {
@@ -782,26 +788,27 @@ export function buildSampleDemoRooms(): PropertyRoom[] {
       name: "Chef's Kitchen Remodel",
       roomType: 'kitchen',
       orderIndex: 2,
+      overviewTargetDurationSec: 45,
       description: 'Compare the dated cherry/granite existing kitchen against a bespoke Taj Mahal quartzite & rift-cut oak remodel.',
       renovationEstimateUsd: 95000,
       anchorDirection: 'N',
       narrationAudioUrl: getDemoMediaUrl('narration-kitchen-en.mp3'),
       narrationScript:
-        "Step into the kitchen, where discerning buyers unlock the strongest immediate equity. Drag the Compare slider to transform the original cherry cabinetry into a bespoke Chef's Remodel featuring bookmatched Taj Mahal quartzite and rift-cut white oak—preserving every structural wall.",
+        "Step into the Chef's Kitchen, where discerning buyers and investors unlock the strongest immediate equity. Anchoring the North view is a twelve-foot bookmatched Taj Mahal quartzite waterfall island framed by rift-cut white oak inset cabinetry, unlacquered brass hardware, and seating for six. Tucked behind seamless pocket millwork sits a dedicated butler's scullery equipped with panel-ready Sub-Zero refrigeration, a forty-eight-inch Wolf dual-fuel range, and twin Miele dishwashers. Panning East connects directly across the dining table so hosts remain part of every conversation; South frames the limestone fireplace; and West opens straight onto the oceanfront pool deck. Drag Compare anytime to inspect the unaltered existing kitchen with zero structural walls moved.",
       narrationByLanguage: {
         en: {
           script:
-            "Step into the kitchen, where discerning buyers unlock the strongest immediate equity. Drag the Compare slider to transform the original cherry cabinetry into a bespoke Chef's Remodel featuring bookmatched Taj Mahal quartzite and rift-cut white oak—preserving every structural wall.",
+            "Step into the Chef's Kitchen, where discerning buyers and investors unlock the strongest immediate equity. Anchoring the North view is a twelve-foot bookmatched Taj Mahal quartzite waterfall island framed by rift-cut white oak inset cabinetry, unlacquered brass hardware, and seating for six. Tucked behind seamless pocket millwork sits a dedicated butler's scullery equipped with panel-ready Sub-Zero refrigeration, a forty-eight-inch Wolf dual-fuel range, and twin Miele dishwashers. Panning East connects directly across the dining table so hosts remain part of every conversation; South frames the limestone fireplace; and West opens straight onto the oceanfront pool deck. Drag Compare anytime to inspect the unaltered existing kitchen with zero structural walls moved.",
           audioUrl: getDemoMediaUrl('narration-kitchen-en.mp3'),
         },
         es: {
           script:
-            'Entre a la cocina, donde los compradores visionarios obtienen el mayor retorno de valor. Deslice el comparador para transformar los gabinetes originales en una remodelación de chef con cuarcita Taj Mahal y roble blanco, manteniendo intacta la estructura real.',
+            'Entre a la Cocina de Chef, el espacio que genera mayor retorno de valor inmediato. Al Norte protagoniza una isla en cascada de 3.6 metros en cuarcita Taj Mahal con veta continua, gabinetes a medida en roble blanco y herrajes de latón natural. Detrás se oculta una despensa de apoyo con refrigeración Sub-Zero, estufa Wolf de 48 pulgadas y dos lavavajillas Miele. Al Este la vista conecta con el comedor abierto, al Sur con la chimenea de piedra caliza y al Oeste con la terraza frente al mar. Deslice Comparar para ver el estado original sin mover ningún muro estructural.',
           audioUrl: getDemoMediaUrl('narration-kitchen-es.mp3'),
         },
         ja: {
           script:
-            'キッチンでは比較スライダーを動かすことで、構造壁や窓の配置をそのまま保ちながら、既存の設備からタージマハル・クォーツァイトのアイランドを備えたシェフ仕様リモデルへと刷新した姿をご確認いただけます。',
+            '資産価値を大きく引き上げるシェフ仕様キッチンをご覧ください。北面の中央には長さ3.6mのタージマハル・クォーツァイト製ウォーターフォールアイランドと特注ホワイトオーク収納、真鍮金具を配置。背後にはSub-Zero冷蔵庫、48インチWolfレンジ、Miele食洗機2台を備えた独立パントリーを隠しています。東面のダイニング、南面の暖炉、西面のオーシャンテラスへ滑らかに繋がる導線を保ちながら、比較スライダーで構造壁を一切動かさずに刷新できるビフォー・アフターをご確認いただけます。',
           audioUrl: getDemoMediaUrl('narration-kitchen-ja.mp3'),
         },
         th: {
@@ -993,26 +1000,27 @@ export function buildSampleDemoRooms(): PropertyRoom[] {
       name: 'Primary Ocean Suite',
       roomType: 'primary_suite',
       orderIndex: 3,
+      overviewTargetDurationSec: 45,
       description: 'Retractable oceanfront glass walls opening onto a private cliffside sunrise balcony with wide-plank white oak and exposed cedar beams.',
       renovationEstimateUsd: 52000,
       anchorDirection: 'N',
       narrationAudioUrl: getDemoMediaUrl('narration-primary-suite-en.mp3'),
       narrationScript:
-        'Wake up above the Pacific in the Primary Ocean Suite. Retractable black-framed glass doors open onto a private cantilevered terrace, while wide-plank white oak and exposed cedar ceiling beams create effortless resort calm.',
+        'Wake up suspended above the Pacific in the Primary Ocean Suite, acoustically separated into its own serene coastal wing. Facing North, corner-retracting black-framed glass walls open directly onto a private cantilevered sunrise balcony framed by wide-plank white oak floors and warm exposed cedar ceiling beams. Panning East reveals a private honed limestone fireplace and sunlit lounge reading corner tailored for quiet mornings. Turning South leads through a private art gallery into dual boutique walk-in dressing closets and a spa-caliber primary bath featuring radiant heated travertine slabs, steam shower, and an ocean-view soaking tub — while the West exposure sweeps along the elevated Malibu coastline.',
       narrationByLanguage: {
         en: {
           script:
-            'Wake up above the Pacific in the Primary Ocean Suite. Retractable black-framed glass doors open onto a private cantilevered terrace, while wide-plank white oak and exposed cedar ceiling beams create effortless resort calm.',
+            'Wake up suspended above the Pacific in the Primary Ocean Suite, acoustically separated into its own serene coastal wing. Facing North, corner-retracting black-framed glass walls open directly onto a private cantilevered sunrise balcony framed by wide-plank white oak floors and warm exposed cedar ceiling beams. Panning East reveals a private honed limestone fireplace and sunlit lounge reading corner tailored for quiet mornings. Turning South leads through a private art gallery into dual boutique walk-in dressing closets and a spa-caliber primary bath featuring radiant heated travertine slabs, steam shower, and an ocean-view soaking tub — while the West exposure sweeps along the elevated Malibu coastline.',
           audioUrl: getDemoMediaUrl('narration-primary-suite-en.mp3'),
         },
         es: {
           script:
-            'Despierte sobre el Pacífico en la Suite Principal. Sus puertas retráctiles de cristal se abren hacia una terraza privada frente al mar, mientras el roble blanco y las vigas de cedro crean una serenidad incomparable de resort.',
+            'Despierte suspendido sobre el Pacífico en la Suite Principal, aislada acústicamente en su propia ala privada. Al Norte, los ventanales retráctiles de esquina se abren a un balcón privado frente al mar, acompañados por pisos de roble blanco y vigas de cedro. Girando al Este encontrará una chimenea privada de piedra caliza y un sereno rincón de lectura. Al Sur, una galería privada conduce a dos vestidores tipo boutique y un baño spa con piedra travertino con calefacción radiante, ducha de vapor y bañera con vista al océano, mientras el Oeste domina el acantilado costero de Malibú.',
           audioUrl: getDemoMediaUrl('narration-primary-suite-es.mp3'),
         },
         ja: {
           script:
-            '太平洋の朝日で目覚めるプライマリー・オーシャンスイートです。全開するガラス扉の先にはプライベートテラスが広がり、ホワイトオークの床とシダー材の梁が極上の安らぎをもたらします。',
+            'リビング棟から音環境を静かに切り離したプライマリー・オーシャンスイートへようこそ。北面のコーナー全開放ガラス扉からは太平洋の朝日を望む専用バルコニーが広がり、ホワイトオークの床とシダー材の梁が極上の落ち着きをもたらします。東面にはプライベート暖炉と読書ラウンジを配置。南面のギャラリー廊下の先には2つの特注ウォークインクローゼットと床暖房付きトラバーチン石材のスパバスルームを備え、西面からはマリブ海岸線の絶景を一望できます。',
           audioUrl: getDemoMediaUrl('narration-primary-suite-ja.mp3'),
         },
         th: {
@@ -1156,31 +1164,33 @@ export function buildSampleDemoRooms(): PropertyRoom[] {
         },
       },
     },
+    buildRemoteExecutiveOfficeSpace(now),
     {
       id: 'room-terrace-demo',
       name: 'Infinity Pool & Guest Casita Terrace',
       roomType: 'backyard_pool',
-      orderIndex: 4,
+      orderIndex: 5,
+      overviewTargetDurationSec: 46,
       description: 'Zero-edge oceanfront pool deck with sunken cedar firepit lounge and optional detached Guest Casita / ADU.',
       renovationEstimateUsd: 125000,
       anchorDirection: 'N',
       narrationAudioUrl: getDemoMediaUrl('narration-terrace-en.mp3'),
       narrationScript:
-        'Step out onto the zero-edge infinity terrace. At twilight, underwater lighting meets the Pacific horizon around a sunken cedar firepit. Toggle Guest Casita under Additions to preview a detached glass-walled ADU and outdoor chef kitchen.',
+        'Step out onto the zero-edge infinity terrace — an expansive resort deck perched above the Pacific on two-thirds of an acre of rare level oceanfront land. Facing North, the fifty-two-foot heated saltwater infinity pool with Baja sun shelf and integrated jetted spa blurs directly into the twilight horizon. Panning East reveals the level poolside expansion pad zoned for a detached 650-square-foot glass-walled Guest Casita or ADU pavilion — toggle Additions to inspect this concept live. Looking South connects seamlessly straight back into the Chef Kitchen serving island, while the West deck wraps around a sunken Western Red Cedar firepit, motorized louvered dining pergola, and marine-grade outdoor kitchen built for sunset entertaining.',
       narrationByLanguage: {
         en: {
           script:
-            'Step out onto the zero-edge infinity terrace. At twilight, underwater lighting meets the Pacific horizon around a sunken cedar firepit. Toggle Guest Casita under Additions to preview a detached glass-walled ADU and outdoor chef kitchen.',
+            'Step out onto the zero-edge infinity terrace — an expansive resort deck perched above the Pacific on two-thirds of an acre of rare level oceanfront land. Facing North, the fifty-two-foot heated saltwater infinity pool with Baja sun shelf and integrated jetted spa blurs directly into the twilight horizon. Panning East reveals the level poolside expansion pad zoned for a detached 650-square-foot glass-walled Guest Casita or ADU pavilion — toggle Additions to inspect this concept live. Looking South connects seamlessly straight back into the Chef Kitchen serving island, while the West deck wraps around a sunken Western Red Cedar firepit, motorized louvered dining pergola, and marine-grade outdoor kitchen built for sunset entertaining.',
           audioUrl: getDemoMediaUrl('narration-terrace-en.mp3'),
         },
         es: {
           script:
-            'Salga a la terraza de la piscina infinita. Al atardecer, la iluminación subacuática y el fogón de cedro crean un lounge privado de primer nivel. Active Casita de Invitados en Adiciones para visualizar un pabellón acristalado independiente con cocina exterior.',
+            'Salga a la terraza de la piscina infinita, una cubierta estilo resort sobre dos tercios de acre frente al Pacífico. Al Norte, la piscina climatizada de agua salada de 16 metros con spa integrado y luces subacuáticas se funde con el horizonte. Al Este destaca la plataforma nivelada ideal para una Casita de Invitados acristalada de 60 metros cuadrados — active Adiciones para visualizarla. Al Sur la vista vuelve directo a la cocina de chef, y al Oeste disfrute el fogón hundido de cedro, la pérgola motorizada y la cocina exterior marina bajo las estrellas.',
           audioUrl: getDemoMediaUrl('narration-terrace-es.mp3'),
         },
         ja: {
           script:
-            'インフィニティプール・テラスへお進みください。トワイライトには水面を照らす光とシダー材のファイヤーピットが特別な空間を演出します。増築タブからゲストカシータを選ぶと、独立型ガラス張りADUとアウトドアキッチンの将来プランをご確認いただけます。',
+            '希少な海沿い平坦地に広がるインフィニティプール・テラスへお進みください。北面には全長16mの温水塩水インフィニティプールとジャグジースパが広がり、夕暮れには水面が太平洋と溶け合います。東面は独立型ガラス張りゲストカシータ（ADU）を増築できるゆとりの拡張エリア。南面はシェフキッチンとサービングバーへ直結し、西面にはシダー材のファイヤーピット、電動ルーバーパーゴラ、耐塩害アウトドアキッチンを備えています。',
           audioUrl: getDemoMediaUrl('narration-terrace-ja.mp3'),
         },
         th: {

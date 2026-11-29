@@ -117,7 +117,7 @@ export function ImmersiveTourSpotlightSection() {
               <div className="absolute inset-0 flex flex-col justify-between p-3 sm:p-4">
                 <div className="self-start inline-flex max-w-full items-center gap-1.5 rounded-full border border-white/20 bg-black/75 px-2.5 py-1 text-[10px] sm:text-[11px] font-semibold text-white backdrop-blur-md">
                   <Sparkles className="h-3 w-3 shrink-0 text-cyan-400" />
-                  <span className="truncate">Live Portal · 8 Spaces · 24 Deep-Dives · EN / ES / JA / TH</span>
+                  <span className="truncate">Live Portal · 9 Spaces · 27 Deep-Dives · EN / ES / JA / TH</span>
                 </div>
                 <div className="flex flex-wrap items-end justify-between gap-2">
                   <div className="min-w-0">

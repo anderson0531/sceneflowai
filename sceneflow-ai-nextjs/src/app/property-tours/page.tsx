@@ -592,7 +592,7 @@ export default function PublicPropertyToursPage() {
                   </p>
                 </div>
                 <span className="shrink-0 self-start sm:self-center rounded-full border border-cyan-500/35 bg-cyan-500/15 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-cyan-200">
-                  8 Spaces · 24 Deep-Dives · EN / ES / JA / TH
+                  9 Spaces · 27 Deep-Dives · EN / ES / JA / TH
                 </span>
               </div>
 
