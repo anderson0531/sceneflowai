@@ -1022,6 +1022,29 @@ describe('Multilingual Thai (TH) Localization & 100% View Narration Coverage', (
     const greatRoom = demoTour.rooms.find((r) => r.id === 'room-great-room-demo')!
     const grClips = getRoomOverviewClips(greatRoom)
     expect(grClips.length).toBeGreaterThanOrEqual(6)
+
+    // Bespoke 6-clip CDN overview sequences & plates are auto-wired for office, features, neighborhood & schools (including 06-w)
+    for (const spaceId of [
+      'room-office-demo',
+      'room-features-demo',
+      'room-neighborhood-demo',
+      'room-schools-demo',
+    ]) {
+      const r = demoTour.rooms.find((rm) => rm.id === spaceId)!
+      const seq = getRoomOverviewClips(r)
+      expect(seq).toHaveLength(6)
+      for (const clip of seq) {
+        expect(clip.videoUrl).toContain('public.blob.vercel-storage.com/property-tours/demo/clip-')
+      }
+    }
+    expect(officeRoom.perspectives.N.variants[0]?.imageUrl).toContain('plate-office-n.jpg')
+    expect(officeRoom.perspectives.E.variants[0]?.imageUrl).toContain('plate-office-e.jpg')
+    expect(officeRoom.perspectives.S.variants[0]?.imageUrl).toContain('plate-office-s.jpg')
+    expect(officeRoom.perspectives.W.variants[0]?.imageUrl).toContain('plate-office-w.jpg')
+    expect(officeRoom.agentSyncByLanguage?.en?.videoUrl).toContain('agent-sync-office-en.mp4')
+    expect(officeRoom.narrationByLanguage?.en?.audioUrl).toContain('narration-office-en.mp3')
+    expect(officeRoom.narrationByLanguage?.th?.audioUrl).toContain('narration-office-th.mp3')
+
     const startClip = computeOverviewClipState({ elapsedSec: 1, durationSec: 48, clips: grClips })
     expect(startClip.clipIndex).toBe(0)
     expect(startClip.shouldAdvanceSpace).toBe(false)

@@ -54,21 +54,37 @@ export function getRoomOverviewClips(
   }
 
   // Automatically pick up pre-rendered multi-clip overview pans (`clip-{space}-overview-01-n.mp4` .. `10`)
-  // registered in `DEMO_MEDIA_URLS` via `npm run tour:content -- --mode=overview-clips --upload-blob`
+  // registered in `DEMO_MEDIA_URLS` via `npm run tour:content` or `npm run tour:publish-local`.
+  // Checks the canonical cyclic direction first, then any N/E/S/W direction for that slot
+  // (e.g. `clip-schools-overview-06-w.mp4`).
   const inferredRoomSlug = room.id.replace(/^room-/, '').replace(/-demo$/, '')
   const cdnPanClips: PropertyRoomOverviewClip[] = []
   const dirsCycle: CompassDirection[] = ['N', 'E', 'S', 'W']
   for (let idx = 0; idx < OVERVIEW_MAX_CLIPS_PER_SPACE; idx++) {
-    const dir = dirsCycle[idx % dirsCycle.length]
-    const filename = `clip-${inferredRoomSlug}-overview-${String(idx + 1).padStart(2, '0')}-${dir.toLowerCase()}.mp4`
-    const cdnUrl = getOptionalDemoMediaUrl(filename)
-    if (!cdnUrl) continue
-    const persp = room.perspectives?.[dir]
+    const slot = String(idx + 1).padStart(2, '0')
+    const preferredDir = dirsCycle[idx % dirsCycle.length]
+    const candidateDirs: CompassDirection[] = [
+      preferredDir,
+      ...dirsCycle.filter((d) => d !== preferredDir),
+    ]
+    let matchedDir: CompassDirection | null = null
+    let cdnUrl: string | null = null
+    for (const d of candidateDirs) {
+      const filename = `clip-${inferredRoomSlug}-overview-${slot}-${d.toLowerCase()}.mp4`
+      const url = getOptionalDemoMediaUrl(filename)
+      if (url) {
+        matchedDir = d
+        cdnUrl = url
+        break
+      }
+    }
+    if (!cdnUrl || !matchedDir) continue
+    const persp = room.perspectives?.[matchedDir]
     const poster = persp?.variants?.[0]?.imageUrl || persp?.originalImageUrl || ''
     cdnPanClips.push({
       id: `${room.id}-cdn-overview-${idx + 1}`,
-      label: persp?.label || `${room.name} (${dir})`,
-      direction: dir,
+      label: persp?.label || `${room.name} (${matchedDir})`,
+      direction: matchedDir,
       imageUrl: poster,
       videoUrl: cdnUrl,
     })

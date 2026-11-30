@@ -45,6 +45,28 @@ function getFlag(argv: string[], name: string): string | undefined {
   return found ? found.slice(prefix.length) : undefined
 }
 
+function convertWavToMp3(wavPath: string, mp3Path: string): void {
+  execFileSync(
+    FFMPEG_BIN,
+    [
+      '-y',
+      '-i',
+      wavPath,
+      '-vn',
+      '-c:a',
+      'libmp3lame',
+      '-b:a',
+      '128k',
+      '-ar',
+      '44100',
+      '-ac',
+      '2',
+      mp3Path,
+    ],
+    { stdio: 'pipe' }
+  )
+}
+
 function stitchVideoParts(partFiles: string[], outPath: string): void {
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sceneflow-stitch-'))
   try {
@@ -161,6 +183,10 @@ async function main() {
   console.log(' SceneFlow Immersive Tour™ — Local Stitch & Vercel Blob CDN Publisher')
   console.log('======================================================================')
 
+  const registryPath = path.resolve(ROOT, 'src/lib/propertyTours/demoMediaUrls.ts')
+  const registryMtime = fs.existsSync(registryPath) ? fs.statSync(registryPath).mtimeMs : 0
+  const refreshedFiles = new Set<string>()
+
   // 1. Discover & stitch any *-part1.mp4, *-part2.mp4, ... groups
   const topFiles = fs.readdirSync(MEDIA_DIR)
   const partGroups = new Map<string, Array<{ part: number; fullPath: string }>>()
@@ -185,7 +211,7 @@ async function main() {
       const outExists = fs.existsSync(outPath)
       const outMtime = outExists ? fs.statSync(outPath).mtimeMs : 0
 
-      if ((outExists && outMtime >= latestPartMtime && !force) || (DEMO_MEDIA_URLS[targetName] && !outExists && !force)) {
+      if ((outExists && outMtime >= latestPartMtime && !force) || (DEMO_MEDIA_URLS[targetName] && latestPartMtime <= registryMtime && !outExists && !force)) {
         console.log(`  [UP-TO-DATE] ${targetName} (${parts.length} parts · already published)`)
         continue
       }
@@ -194,6 +220,7 @@ async function main() {
         console.log(
           `  [DRY-RUN STITCH] ${targetName} <- ${parts.map((p) => path.basename(p.fullPath)).join(' + ')}`
         )
+        refreshedFiles.add(targetName)
         continue
       }
 
@@ -202,8 +229,53 @@ async function main() {
         parts.map((p) => p.fullPath),
         outPath
       )
+      refreshedFiles.add(targetName)
       const sizeMb = (fs.statSync(outPath).size / (1024 * 1024)).toFixed(2)
       console.log(`  ✓ Stitched ${targetName} (${sizeMb} MB)`)
+    }
+  }
+
+  // 1b. Auto-convert any new or updated .wav audio files into web-ready 128 kbps .mp3
+  const wavFiles = fs.readdirSync(MEDIA_DIR).filter((n) => n.toLowerCase().endsWith('.wav'))
+  const wavToConvert: Array<{ wavName: string; mp3Name: string; wavPath: string; mp3Path: string; isOverwrite: boolean }> = []
+  for (const wavName of wavFiles) {
+    if (filter && !wavName.toLowerCase().includes(filter)) continue
+    const mp3Name = wavName.replace(/\.wav$/i, '.mp3')
+    const wavPath = path.join(MEDIA_DIR, wavName)
+    const mp3Path = path.join(MEDIA_DIR, mp3Name)
+    const wavMtime = fs.statSync(wavPath).mtimeMs
+    const alreadyRegistered = Boolean(DEMO_MEDIA_URLS[mp3Name])
+    const isNewerThanRegistry = wavMtime > registryMtime
+    if (!alreadyRegistered || isNewerThanRegistry || force) {
+      wavToConvert.push({
+        wavName,
+        mp3Name,
+        wavPath,
+        mp3Path,
+        isOverwrite: alreadyRegistered,
+      })
+    }
+  }
+
+  if (wavToConvert.length > 0) {
+    console.log(`\nWAV -> MP3 audio conversions queued: ${wavToConvert.length}`)
+    for (const item of wavToConvert) {
+      if (dryRun) {
+        console.log(
+          `  [DRY-RUN WAV->MP3] ${item.wavName} -> ${item.mp3Name}${item.isOverwrite ? ' (UPGRADED OVERWRITE)' : ''}`
+        )
+        refreshedFiles.add(item.mp3Name)
+        continue
+      }
+      const mp3Exists = fs.existsSync(item.mp3Path)
+      const mp3Mtime = mp3Exists ? fs.statSync(item.mp3Path).mtimeMs : 0
+      const wavMtime = fs.statSync(item.wavPath).mtimeMs
+      if (!mp3Exists || wavMtime > mp3Mtime || force) {
+        convertWavToMp3(item.wavPath, item.mp3Path)
+        const kb = Math.round(fs.statSync(item.mp3Path).size / 1024)
+        console.log(`  ✓ Converted ${item.wavName} -> ${item.mp3Name} (${kb} KB)`)
+      }
+      refreshedFiles.add(item.mp3Name)
     }
   }
 
@@ -213,7 +285,7 @@ async function main() {
   }
 
   // 2. Collect publishable media files (skip intermediate *-partN.mp4 and temporary files)
-  const candidates: Array<{ filename: string; fullPath: string; contentType: string }> = []
+  const candidates: Array<{ filename: string; fullPath: string; contentType: string; isOverwrite: boolean }> = []
   const refreshedTop = fs.readdirSync(MEDIA_DIR)
   for (const name of refreshedTop) {
     if (partRegex.test(name)) continue
@@ -222,12 +294,13 @@ async function main() {
     const fullPath = path.join(MEDIA_DIR, name)
     if (!fs.statSync(fullPath).isFile()) continue
 
+    const isOverwrite = Boolean(DEMO_MEDIA_URLS[name])
     if (name.endsWith('.mp4')) {
-      candidates.push({ filename: name, fullPath, contentType: 'video/mp4' })
+      candidates.push({ filename: name, fullPath, contentType: 'video/mp4', isOverwrite })
     } else if (name.endsWith('.mp3')) {
-      candidates.push({ filename: name, fullPath, contentType: 'audio/mpeg' })
+      candidates.push({ filename: name, fullPath, contentType: 'audio/mpeg', isOverwrite })
     } else if (/^plate-.*\.jpe?g$/i.test(name)) {
-      candidates.push({ filename: name, fullPath, contentType: 'image/jpeg' })
+      candidates.push({ filename: name, fullPath, contentType: 'image/jpeg', isOverwrite })
     }
   }
 
@@ -238,12 +311,33 @@ async function main() {
       const fullPath = path.join(PLATES_DIR, name)
       if (!fs.statSync(fullPath).isFile()) continue
       if (!candidates.some((c) => c.filename === name)) {
-        candidates.push({ filename: name, fullPath, contentType: 'image/jpeg' })
+        candidates.push({
+          filename: name,
+          fullPath,
+          contentType: 'image/jpeg',
+          isOverwrite: Boolean(DEMO_MEDIA_URLS[name]),
+        })
       }
     }
   }
 
-  const toUpload = candidates.filter((c) => force || !DEMO_MEDIA_URLS[c.filename])
+  // In dry-run, also include planned stitched/converted files so preview reflects full upload count
+  if (dryRun) {
+    for (const planned of refreshedFiles) {
+      if (!candidates.some((c) => c.filename === planned)) {
+        candidates.push({
+          filename: planned,
+          fullPath: path.join(MEDIA_DIR, planned),
+          contentType: planned.endsWith('.mp4') ? 'video/mp4' : 'audio/mpeg',
+          isOverwrite: Boolean(DEMO_MEDIA_URLS[planned]),
+        })
+      }
+    }
+  }
+
+  const toUpload = candidates.filter(
+    (c) => force || refreshedFiles.has(c.filename) || !DEMO_MEDIA_URLS[c.filename]
+  )
   console.log(
     `\nPublishable local assets: ${candidates.length} total · ${toUpload.length} pending upload (${candidates.length - toUpload.length} already registered)`
   )
@@ -255,8 +349,10 @@ async function main() {
 
   if (dryRun) {
     for (const item of toUpload) {
-      const kb = Math.round(fs.statSync(item.fullPath).size / 1024)
-      console.log(`  [DRY-RUN UPLOAD] ${item.filename} (${kb} KB, ${item.contentType})`)
+      const kb = fs.existsSync(item.fullPath) ? Math.round(fs.statSync(item.fullPath).size / 1024) : 0
+      console.log(
+        `  [DRY-RUN UPLOAD] ${item.filename} (${kb > 0 ? `${kb} KB` : 'pending build'}, ${item.contentType})${item.isOverwrite ? ' [OVERWRITE + CACHE-BUST]' : ''}`
+      )
     }
     return
   }
@@ -266,6 +362,7 @@ async function main() {
   }
   const { put } = await import('@vercel/blob')
   const merged: Record<string, string> = { ...DEMO_MEDIA_URLS }
+  const cacheBustTag = String(Math.floor(Date.now() / 1000))
 
   for (const item of toUpload) {
     const buf = fs.readFileSync(item.fullPath)
@@ -276,9 +373,10 @@ async function main() {
       allowOverwrite: true,
       cacheControlMaxAge: 60 * 60 * 24 * 365,
     })
-    merged[item.filename] = blob.url
+    const finalUrl = item.isOverwrite ? `${blob.url}?v=${cacheBustTag}` : blob.url
+    merged[item.filename] = finalUrl
     writeDemoMediaUrlsRegistry(merged)
-    console.log(`  ✓ Uploaded ${item.filename} (${Math.round(buf.length / 1024)} KB) -> ${blob.url}`)
+    console.log(`  ✓ Uploaded ${item.filename} (${Math.round(buf.length / 1024)} KB) -> ${finalUrl}`)
   }
 }
 

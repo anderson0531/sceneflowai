@@ -8,6 +8,28 @@
 
 ---
 
+## Quick-Start Playbook: Input → Action → Output (All 5 Asset Types)
+
+Every space in SceneFlow Immersive Tour™ uses up to **5 asset types**. You can create any of them manually (in Flow / Veo / Imagen / ElevenLabs) **OR** automatically via CLI (`npm run tour:content`).
+
+| # | Asset Type (What It Powers in Player) | Input (What You Feed In) | Action (Manual Tool OR 1-Line CLI) | Output (Exact File Path & Folder) |
+|---|---|---|---|---|
+| **1** | **Still Keyframe Plates** *(4 views per room for `← / →` 360° exploration & video Start Frames)* | **View 1 (`0°`):** Text prompt only.<br>**Views 2–4 (`+90° R`, `180°`, `-90° L`):** `plate-{space}-n.jpg` as **Ref Image 1** + camera-relative rotation prompt. | **Manual:** Imagen 3 / Gemini Image / Flux Kontext (`16:9`, 2K JPG).<br>**CLI:** `npm run tour:content -- --mode=plates --spaces=office --upload-blob` | `public/media/property-tours/demo/plates/plate-{space}-{n\|e\|s\|w}.jpg` |
+| **2** | **Room-Panning Video Clips** *(6 × 8s = 48s muted clips sequenced during Space Overview & Auto-Tour)* | Matching still plate (`plate-{space}-{n\|e\|s\|w}.jpg`) as **Start Frame** + camera motion prompt. *(Optional: adjacent plate as End Frame.)* | **Manual:** Google Flow / Veo 3 / Kling (`16:9`, 8s, **mute/remove audio**).<br>**CLI:** `npm run tour:content -- --mode=overview-clips --spaces=office --clips-per-space=6 --clip-duration=8 --upload-blob` | `public/media/property-tours/demo/clip-{space}-overview-01-n.mp4` … `06-e.mp4` |
+| **3** | **Space Overview Narration Audio** *(~46s voiceover that narrates the room & drives auto-pan timing)* | Verbatim room overview text script (in `EN`, `ES`, `JA`, `TH` below). | **Manual:** ElevenLabs (`eleven_v3` for TH; studio advisor voice for EN/ES/JA) → export 44.1 kHz 128 kbps MP3.<br>**CLI:** `npm run tour:content -- --mode=audio --spaces=office --langs=en,es,ja,th --upload-blob` | `public/media/property-tours/demo/narration-{space}-{en\|es\|ja\|th}.mp3` |
+| **4** | **In-Scene Agent Sync Video** *(On-camera presenter Elena Vance speaking inside the room)* | **Ref Image 1:** `public/images/property-tours/demo/agent-elena-presenter.jpg`<br>**Ref Image 2:** `plate-{space}-n.jpg`<br>**Script:** 4 × 8s dialogue lines (`~32s`). | **Manual (EN):** Generate 4 × 8s Veo clips (`-part1.mp4`…`-part4.mp4`) with Elena speaking, then `npm run tour:publish-local` auto-stitches them.<br>**Auto Lip-Sync (ES/JA/TH):** Use the stitched EN video as base + run `npm run tour:content -- --mode=agent-sync --spaces=office --langs=es,ja,th --upload-blob` | Drop parts as:<br>`public/media/property-tours/demo/agent-sync-{space}-{lang}-part1.mp4` … `-part4.mp4`<br>*(Stitches to `agent-sync-{space}-{lang}.mp4`)* |
+| **5** | **Feature Deep-Dive Highlights** *(Audio-only 15s–20s chapters when buyer clicks a Feature Deep-Dive pill under the stage — no separate video required!)* | Verbatim highlight text script (EN / ES / JA / TH — printed in Section 1E & stored in `demoDeepContent.ts`). | **Fastest (Recommended CLI):** Run 1 command to auto-generate all 12 MP3s & upload to CDN:<br>`npm run tour:content -- --mode=audio --spaces=office --langs=en,es,ja,th --include-highlights --upload-blob`<br>**Manual:** Paste each script into ElevenLabs / Gemini TTS → save MP3. | `public/media/property-tours/demo/highlight-{highlightId}-{en\|es\|ja\|th}.mp3`<br>*(Note: even if omitted, `/api/property-tours/demo-audio` auto-synthesizes on first click; pre-rendering gives instant 0ms CDN playback.)* |
+
+### Final Publish Step (Whenever You Generate Files Manually)
+After dropping any `.jpg`, `.mp4`, or `.mp3` files into `public/media/property-tours/demo/` (or `demo/plates/`):
+```bash
+npm run tour:publish-local -- --dry-run   # 1. Verify detected files & -partN stitch groups
+npm run tour:publish-local                # 2. Stitch -partN MP4s, upload all to Vercel Blob CDN, update demoMediaUrls.ts
+```
+Then commit & push `src/lib/propertyTours/demoMediaUrls.ts` to `main` so production (`https://sceneflowai.studio`) serves them immediately from Vercel Blob CDN!
+
+---
+
 ## 0. Production Specs, 360° Continuity Bible & Drop-In Filenames
 
 ### How 360° Room Continuity Works (Existing Property vs. Pre-Construction Visualization)
@@ -63,8 +85,10 @@ The player and publish script automatically wire these exact filenames:
 **Target Overview Duration:** **46–50 seconds** (6 clips × 8s = **48s**)
 
 ### 1A. Reference-Locked 360° Still Keyframe Plates (Generate in Order `1 → 2 → 3 → 4`)
-Save to `public/media/property-tours/demo/plates/`.
-**Important:** Generate **Plate 1 (`plate-office-n.jpg`) FIRST**, then attach it as **Reference Image 1** when generating Plates 2, 3, and 4 so flooring planks, cedar ceiling beams, plaster walls, window frames, and daylight remain 100% locked around the room.
+- **Input:** Plate 1 = text prompt only. Plates 2, 3, 4 = attach `plate-office-n.jpg` as **Reference Image 1** + camera-relative rotation prompt below.
+- **Action:** Generate 4 × `16:9` 2K JPG stills in Imagen 3 / Gemini Image / Flux Kontext *(or run `npm run tour:content -- --mode=plates --spaces=office --upload-blob`)*.
+- **Output:** Save to `public/media/property-tours/demo/plates/plate-office-{n,e,s,w}.jpg`.
+- **Important:** Always generate **Plate 1 (`plate-office-n.jpg`) FIRST** so flooring planks, cedar ceiling beams, plaster walls, window frames, and daylight remain 100% locked around the room.
 
 1. **`plate-office-n.jpg`** — **View 1 (`0° Base Anchor` — Hero Oceanfront Executive Desk)**
    - **Reference Images:** *None (this image becomes Reference Image 1 for the entire room)*
@@ -87,7 +111,9 @@ Save to `public/media/property-tours/demo/plates/`.
      > Using Reference Image 1 as the exact same room and architectural continuity anchor, keep the camera standing in the exact same center spot at eye level (1.5m) and rotate the camera 90 degrees to the left (-90° counter-clockwise from Reference Image 1). The left edge of Reference Image 1 (left end of the floating rift-cut white oak desk, corner of the matte-black Fleetwood ocean window wall, wide-plank white oak floor boards, and exposed Western Red Cedar ceiling beams) continues seamlessly onto the right edge of this frame. Primary warm coastal daylight enters from the ocean glass on the right. Ahead, matte-black corner-retracting Fleetwood glass sliders open wide onto a private cantilevered teak blufftop thinking balcony suspended over the Malibu Pacific coastline with two minimalist teak lounge chairs and tranquil ocean horizon. Exact same architectural finishes and lighting grade as Reference Image 1. Shot on 24mm tilt-shift architectural lens, dead-straight verticals, zero people, zero text or watermarks.
 
 ### 1B. Multi-Clip Room-Panning Video Sequence (6 Clips × 8s = 48s — Mute Native Audio)
-Use each matching plate above as the **Start Frame** in Flow / Veo 3 *(for seamless 90° swivel transitions between adjacent plates, optionally supply the next plate as the **End Frame** in Flow / Kling)*:
+- **Input:** Each matching `plate-office-{n,e,s,w}.jpg` from Step 1A as the **Start Frame** *(optionally add the next adjacent plate as the **End Frame** for 90° swivels)* + the camera prompt in the table below.
+- **Action:** Generate 6 × 8-second `16:9` MP4 clips in Google Flow / Veo 3 / Kling with **native audio muted/removed** *(or run `npm run tour:content -- --mode=overview-clips --spaces=office --clips-per-space=6 --clip-duration=8 --upload-blob`)*.
+- **Output:** Save to `public/media/property-tours/demo/clip-office-overview-01-n.mp4` … `clip-office-overview-06-e.mp4`.
 
 | Clip # | Exact Filename | Start Frame (Viewpoint) | Time Window | Flow / Veo 3 Camera Prompt |
 |---|---|---|---|---|
@@ -99,6 +125,9 @@ Use each matching plate above as the **Start Frame** in Flow / Veo 3 *(for seaml
 | 6 | `clip-office-overview-06-e.mp4` | `plate-office-e.jpg` *(+90° Right)* | `0:40–0:48` | Subtle pull-back establishing shot framing the walnut broadcast library backdrop, Lutron brass keypad, and warm coastal afternoon light filling the quiet executive suite, zero text. |
 
 ### 1C. Detailed 46s Narration Scripts (`narration-office-{en,es,ja,th}.mp3`)
+- **Input:** The 4 verbatim language scripts below (~46s spoken each).
+- **Action:** Synthesize in ElevenLabs (`eleven_v3` for Thai; warm studio advisor voice for EN/ES/JA) → export `MP3 44.1 kHz / 128 kbps` *(or run `npm run tour:content -- --mode=audio --spaces=office --langs=en,es,ja,th --upload-blob`)*.
+- **Output:** Save to `public/media/property-tours/demo/narration-office-{en,es,ja,th}.mp3`. *(Drives both the Voice Guide audio and the 48s auto-pan clip choreography!)*
 
 - **English (`narration-office-en.mp3` · ~46s):**
   > Welcome to the Remote Executive Office — a true C-suite oceanfront sanctuary engineered for distraction-free global leadership. Beginning along the North panoramic window wall, a custom nine-foot rift-cut white oak desk floats directly above the Pacific horizon, wired with concealed floor power, dual ten-gigabit fiber, automatic Starlink failover, and a dedicated battery backup circuit. Panning East reveals the floor-to-ceiling fluted walnut library wall with museum-grade indirect shelving and a one-touch Lutron Video Call preset calibrated to ninety-seven CRI key lighting. Along the South wall, STC-58 acoustic double-laminated pocket doors block household sound completely beside a plumbed Taj Mahal quartzite espresso and sparkling water bar. Finally, the West corner glass sliders open onto a secluded cliffside thinking balcony suspended above the surf.
@@ -113,8 +142,11 @@ Use each matching plate above as the **Start Frame** in Flow / Veo 3 *(for seaml
   > ยินดีต้อนรับสู่ห้องทำงานผู้บริหารวิวมหาสมุทร ซึ่งออกแบบมาเพื่อการทำงานระดับโลกอย่างแท้จริง เริ่มจากทิศเหนือ โต๊ะทำงานไม้โอ๊คขาวสั่งทำยาวเก้าฟุตหันรับวิวแปซิฟิกแบบพาโนรามา พร้อมผนังเก็บเสียงระดับ STC-58 ที่แยกความเงียบสงบออกจากโถงรับแขกอย่างสมบูรณ์ แพนสู่ทิศตะวันออกเพื่อชมชั้นหนังสือไม้วอลนัทเซาะร่องสูงจรดเพดานและไฟโหมดประชุมวิดีโอ CRI 97 ที่ควบคุมด้วยแผงลูทรอนเพียงปลายนิ้ว ทิศใต้ซ่อนบาร์เครื่องดื่มหินควอตไซต์พร้อมเครื่องชงเอสเปรสโซและระบบไฟเบอร์คู่ความเร็วสิบกิกะบิตสำรองด้วยดาวเทียมสตาร์ลิงก์ และปิดท้ายที่ทิศตะวันตก ประตูกระจกเปิดตรงสู่ระเบียงส่วนตัวริมหน้าผาสำหรับพักสายตาหรือรับสายสำคัญกลางลมทะเลค่ะ
 
 ### 1D. In-Scene Agent Sync Video (`agent-sync-office-{en,es,ja,th}.mp4`)
-*Reference Images:* `agent-elena-presenter.jpg` + `plate-office-n.jpg`.
-Generate 4 stitched 8s Veo parts (`agent-sync-office-en-part1.mp4` … `-part4.mp4`, ~32s) — OR generate one clean base presenter video and lip-sync ES / JA / TH via `npm run tour:content -- --mode=agent-sync --spaces=office --langs=es,ja,th --upload-blob`!
+- **Input:** **Reference Image 1** = `public/images/property-tours/demo/agent-elena-presenter.jpg` + **Reference Image 2** = `plate-office-n.jpg` + the 4 dialogue parts below (~32s total).
+- **Action:**
+  - **English (`en`):** Generate 4 × 8s speaking clips in Flow / Veo 3 with Elena speaking on-camera (`agent-sync-office-en-part1.mp4` … `-part4.mp4`), then run `npm run tour:publish-local` to auto-stitch them into `agent-sync-office-en.mp4`.
+  - **ES / JA / TH (Lip-Sync Shortcut):** No need to re-generate video in Flow! Once `agent-sync-office-en.mp4` exists, run `npm run tour:content -- --mode=agent-sync --spaces=office --langs=es,ja,th --upload-blob` to automatically lip-sync Elena's mouth to the Spanish, Japanese, and Thai studio voices.
+- **Output:** Save parts to `public/media/property-tours/demo/agent-sync-office-en-part1.mp4` … `-part4.mp4` *(auto-stitches to `agent-sync-office-en.mp4` and uploads to Vercel Blob CDN)*.
 
 - **Part 1 (`agent-sync-office-en-part1.mp4`, 0:00–0:08):**
   > Medium architectural shot of Elena Vance (reference image 1, tailored cream blazer) standing beside the floating oak desk inside the oceanfront Remote Executive Office (reference image 2), warm eye contact directly into camera: *"For remote founders and global executives, this dedicated oceanfront office is often the deciding room of the entire estate."*
@@ -125,11 +157,42 @@ Generate 4 stitched 8s Veo parts (`agent-sync-office-en-part1.mp4` … `-part4.m
 - **Part 4 (`agent-sync-office-en-part4.mp4`, 0:24–0:32):**
   > Seamless continuation, warm welcoming smile toward the ocean balcony: *"And right through those corner sliders is your own private bluff balcony for walking calls. Tap any highlight below for full workspace specs."*
 
-### 1E. Office Deep-Dive Highlights (3 Chapters × 4 Languages = 12 MP3s)
-- `highlight-office-acoustic-fiber-{en,es,ja,th}.mp3` — *Acoustic STC-58 Suite & Redundant 10-Gigabit Fiber*
-- `highlight-office-walnut-backdrop-{en,es,ja,th}.mp3` — *Custom Walnut Library & Broadcast Video-Call Backdrop*
-- `highlight-office-private-balcony-{en,es,ja,th}.mp3` — *Private Oceanfront Balcony & Built-In Espresso Bar*
-*(Exact scripts live in `src/lib/propertyTours/demoDeepContent.ts` and can be auto-synthesized in one command via `npm run tour:content -- --mode=audio --spaces=office --include-highlights --upload-blob`.)*
+### 1E. Office Deep-Dive Highlights (Audio-Only Chapters: 3 Features × 4 Languages = 12 MP3s)
+
+- **What this powers in the player:** Beneath the Remote Executive Office stage, buyers see 3 clickable **Feature Deep-Dives** pills. Clicking a pill automatically pivots the room view to that feature's wall and plays a dedicated **15s–20s studio audio explanation** (no separate video clip is needed).
+- **Input:** The 3 verbatim EN / ES / JA / TH scripts printed below (already synced in `src/lib/propertyTours/demoDeepContent.ts`).
+- **Action (choose EITHER):**
+  - **Option 1 — Automated CLI (Fastest, ~15 seconds for all 12 MP3s):**
+    ```bash
+    npm run tour:content -- --mode=audio --spaces=office --langs=en,es,ja,th --include-highlights --thai-engine=elevenlabs --upload-blob
+    ```
+  - **Option 2 — Manual TTS (ElevenLabs / Gemini TTS):** Paste each language script below into ElevenLabs (`eleven_v3` for Thai, warm studio advisor voice for EN/ES/JA), export as `MP3 44.1 kHz / 128 kbps`, save with the exact output filename below, then run `npm run tour:publish-local`.
+- **Output Folder:** `public/media/property-tours/demo/` *(uploads to Vercel Blob CDN and auto-wires into `demoMediaUrls.ts`)*
+  *(Optional note: if any highlight MP3 is not pre-rendered yet, the live app falls back automatically to `/api/property-tours/demo-audio` on first click — pre-rendering gives instant zero-latency playback.)*
+
+#### Chapter 1 — Acoustic STC-58 Suite & Redundant 10-Gigabit Fiber *(auto-turns to View 1 / `0° Anchor`)*
+| Lang | Exact Output Filename | Verbatim TTS Script (Input) |
+|---|---|---|
+| `en` | `highlight-office-acoustic-fiber-en.mp3` | Engineered for global founders and C-suite executives working across New York, London, and Tokyo time zones: STC-58 acoustic wall isolation blocks household noise completely, while dual ten-gigabit fiber lines with automatic Starlink failover and a dedicated battery backup circuit keep every board call uninterrupted. |
+| `es` | `highlight-office-acoustic-fiber-es.mp3` | Diseñada para ejecutivos globales que operan entre Nueva York, Londres y Tokio: el aislamiento acústico STC-58 bloquea cualquier ruido interior, mientras la doble fibra de diez gigabits con respaldo Starlink y circuito de batería dedicado garantizan videollamadas sin interrupciones. |
+| `ja` | `highlight-office-acoustic-fiber-ja.mp3` | ニューヨーク・ロンドン・東京と時差を超えて働く経営層のための設計です。STC-58の遮音壁が生活音を完全に遮断し、10ギガ光回線とStarlink自動切替、専用蓄電池回路により重要な役員会議も途切れることがありません。 |
+| `th` | `highlight-office-acoustic-fiber-th.mp3` | ออกแบบมาเพื่อผู้บริหารและผู้ก่อตั้งธุรกิจที่ต้องประชุมข้ามโซนเวลาระหว่างนิวยอร์ก ลอนดอน และโตเกียว ด้วยผนังเก็บเสียงระดับ STC-58 ที่ตัดเสียงรบกวนภายในบ้านอย่างสิ้นเชิง พร้อมไฟเบอร์ความเร็วสูงคู่สิบกิกะบิต ระบบสำรองดาวเทียมสตาร์ลิงก์ และวงจรแบตเตอรี่สำรองเฉพาะห้องทำงานค่ะ |
+
+#### Chapter 2 — Custom Walnut Library & Broadcast Video-Call Backdrop *(auto-turns to View 2 / `+90° Right`)*
+| Lang | Exact Output Filename | Verbatim TTS Script (Input) |
+|---|---|---|
+| `en` | `highlight-office-walnut-backdrop-en.mp3` | Behind the floating nine-foot white oak executive desk rises a bespoke fluted walnut library wall with museum-grade indirect lighting. Tap the Video Call scene on the Lutron keypad to balance ninety-seven CRI key lighting and lower motorized sheer shades against ocean glare instantly. |
+| `es` | `highlight-office-walnut-backdrop-es.mp3` | Detrás del escritorio flotante de roble blanco se alza una biblioteca de nogal acanalado a medida con iluminación cálida. Con un toque en el panel Lutron, la escena de videollamada equilibra la luz frontal CRI-97 y baja persianas motorizadas contra el reflejo solar. |
+| `ja` | `highlight-office-walnut-backdrop-ja.mp3` | 幅2.7メートルの特注オークデスクの背後には、美しいリブ加工ウォールナット書棚を配置。Lutronのワンタッチ設定で演色性CRI97の会議照明と電動シェードが連動し、海面の反射を抑えた理想的な映像環境を整えます。 |
+| `th` | `highlight-office-walnut-backdrop-th.mp3` | ด้านหลังโต๊ะผู้บริหารไม้โอ๊คขาวยาวเก้าฟุต คือผนังชั้นหนังสือไม้วอลนัทเซาะร่องสั่งทำพร้อมไฟซ่อนระดับพิพิธภัณฑ์ เพียงแตะโหมดประชุมวิดีโอบนแผงลูทรอน แสงไฟ CRI 97 และม่านไฟฟ้ากรองแสงทะเลจะปรับสมดุลให้ภาพคมชัดระดับสตูดิโอทันทีค่ะ |
+
+#### Chapter 3 — Private Oceanfront Balcony & Built-In Espresso Bar *(auto-turns to View 4 / `-90° Left`)*
+| Lang | Exact Output Filename | Verbatim TTS Script (Input) |
+|---|---|---|
+| `en` | `highlight-office-private-balcony-en.mp3` | Step straight from your desk onto a private cliffside thinking balcony suspended above the Pacific — ideal for taking walking calls in fresh ocean air. Just inside the south alcove sits a built-in quartzite refreshment bar with plumbed espresso, sparkling water tap, and under-counter beverage chiller. |
+| `es` | `highlight-office-private-balcony-es.mp3` | Salga directamente desde su escritorio hacia un balcón privado frente al Pacífico para atender llamadas con brisa marina. Al interior, un nicho en cuarcita integra cafetera espresso conectada a red, agua con gas y enfriador bajo cubierta. |
+| `ja` | `highlight-office-private-balcony-ja.mp3` | デスクから一歩外へ出れば太平洋を望む専用バルコニー。潮風を感じながらの電話やリフレッシュに最適です。室内のアルコーブには給水式エスプレッソマシン、炭酸水タップ、冷蔵ドロワーを備えたバーを内蔵しています。 |
+| `th` | `highlight-office-private-balcony-th.mp3` | ก้าวจากโต๊ะทำงานออกสู่ระเบียงส่วนตัวเหนือหน้าผามหาสมุทรแปซิฟิก เหมาะสำหรับเดินคุยสายสำคัญท่ามกลางสายลมทะเล และภายในมุมทิศใต้ยังมีบาร์หินควอตไซต์พร้อมเครื่องชงเอสเปรสโซต่อท่อน้ำตรง น้ำแร่โซดา และตู้แช่เย็นใต้เคาน์เตอร์ครบครันค่ะ |
 
 ---
 

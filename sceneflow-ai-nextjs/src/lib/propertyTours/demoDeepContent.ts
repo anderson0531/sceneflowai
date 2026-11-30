@@ -1227,7 +1227,7 @@ export function buildDeepDiveDemoSpaces(nowIso: string): PropertyRoom[] {
               event: 'none',
               addition: 'none',
               imageUrl: featN,
-              motionVideoUrl: clipGrWineBar,
+              motionVideoUrl: getOptionalDemoMediaUrl('clip-features-overview-01-n.mp4') || clipGrWineBar,
               isVirtuallyModified: true,
               promptSummary: 'Climate-controlled 500-bottle glass wine cellar & quartzite tasting bar',
               generatedAt: nowIso,
@@ -1250,7 +1250,7 @@ export function buildDeepDiveDemoSpaces(nowIso: string): PropertyRoom[] {
               event: 'none',
               addition: 'none',
               imageUrl: featE,
-              motionVideoUrl: clipTerraceAdu,
+              motionVideoUrl: getOptionalDemoMediaUrl('clip-features-overview-02-e.mp4') || clipTerraceAdu,
               isVirtuallyModified: true,
               promptSummary: 'Private wellness pavilion with sauna, cold plunge & coastal gym',
               generatedAt: nowIso,
@@ -1273,7 +1273,7 @@ export function buildDeepDiveDemoSpaces(nowIso: string): PropertyRoom[] {
               event: 'none',
               addition: 'none',
               imageUrl: featS,
-              motionVideoUrl: clipTerracePool,
+              motionVideoUrl: getOptionalDemoMediaUrl('clip-features-overview-03-s.mp4') || clipTerracePool,
               isVirtuallyModified: true,
               promptSummary: 'Smart architectural Lutron lighting scenes & solar battery resilience',
               generatedAt: nowIso,
@@ -1296,6 +1296,7 @@ export function buildDeepDiveDemoSpaces(nowIso: string): PropertyRoom[] {
               event: 'none',
               addition: 'none',
               imageUrl: featW,
+              motionVideoUrl: getOptionalDemoMediaUrl('clip-features-overview-04-w.mp4') || undefined,
               isVirtuallyModified: true,
               promptSummary: 'Marine-grade architectural steel, acoustic glass & HEPA filtration',
               generatedAt: nowIso,
@@ -1384,7 +1385,8 @@ export function buildDeepDiveDemoSpaces(nowIso: string): PropertyRoom[] {
               event: 'none',
               addition: 'none',
               imageUrl: nbhdN,
-              motionVideoUrl: clipAerialApproach,
+              motionVideoUrl:
+                getOptionalDemoMediaUrl('clip-neighborhood-overview-01-n.mp4') || clipAerialApproach,
               isVirtuallyModified: true,
               promptSummary: 'Malibu coastal bluff overlooking Point Dume coves & Zuma Beach access',
               generatedAt: nowIso,
@@ -1407,7 +1409,8 @@ export function buildDeepDiveDemoSpaces(nowIso: string): PropertyRoom[] {
               event: 'none',
               addition: 'none',
               imageUrl: nbhdE,
-              motionVideoUrl: clipGrParty,
+              motionVideoUrl:
+                getOptionalDemoMediaUrl('clip-neighborhood-overview-02-e.mp4') || clipGrParty,
               isVirtuallyModified: true,
               promptSummary: 'Coastal Malibu dining, boutique shopping & sunset entertaining culture',
               generatedAt: nowIso,
@@ -1430,6 +1433,8 @@ export function buildDeepDiveDemoSpaces(nowIso: string): PropertyRoom[] {
               event: 'none',
               addition: 'none',
               imageUrl: nbhdS,
+              motionVideoUrl:
+                getOptionalDemoMediaUrl('clip-neighborhood-overview-03-s.mp4') || undefined,
               isVirtuallyModified: true,
               promptSummary: 'Scenic coastal overlook & Santa Monica Mountains trail proximity',
               generatedAt: nowIso,
@@ -1452,7 +1457,8 @@ export function buildDeepDiveDemoSpaces(nowIso: string): PropertyRoom[] {
               event: 'none',
               addition: 'none',
               imageUrl: nbhdW,
-              motionVideoUrl: clipCurbAppeal,
+              motionVideoUrl:
+                getOptionalDemoMediaUrl('clip-neighborhood-overview-04-w.mp4') || clipCurbAppeal,
               isVirtuallyModified: true,
               promptSummary: 'Private coastal departure court toward Santa Monica, LAX & private aviation',
               generatedAt: nowIso,
@@ -1541,7 +1547,8 @@ export function buildDeepDiveDemoSpaces(nowIso: string): PropertyRoom[] {
               event: 'none',
               addition: 'none',
               imageUrl: schN,
-              motionVideoUrl: clipGrFamily,
+              motionVideoUrl:
+                getOptionalDemoMediaUrl('clip-schools-overview-01-n.mp4') || clipGrFamily,
               isVirtuallyModified: true,
               promptSummary: 'Multi-generational family lifestyle anchored by 9/10 Malibu public schools',
               generatedAt: nowIso,
@@ -1564,6 +1571,8 @@ export function buildDeepDiveDemoSpaces(nowIso: string): PropertyRoom[] {
               event: 'none',
               addition: 'none',
               imageUrl: schE,
+              motionVideoUrl:
+                getOptionalDemoMediaUrl('clip-schools-overview-02-e.mp4') || undefined,
               isVirtuallyModified: true,
               promptSummary: 'Coastal Malibu corridor to Malibu Middle & High STEM campus',
               generatedAt: nowIso,
@@ -1586,6 +1595,8 @@ export function buildDeepDiveDemoSpaces(nowIso: string): PropertyRoom[] {
               event: 'none',
               addition: 'none',
               imageUrl: schS,
+              motionVideoUrl:
+                getOptionalDemoMediaUrl('clip-schools-overview-03-s.mp4') || undefined,
               isVirtuallyModified: true,
               promptSummary: 'Oceanfront coastal view toward Pepperdine University & performing arts',
               generatedAt: nowIso,
@@ -1608,7 +1619,8 @@ export function buildDeepDiveDemoSpaces(nowIso: string): PropertyRoom[] {
               event: 'none',
               addition: 'none',
               imageUrl: schW,
-              motionVideoUrl: clipTerracePool,
+              motionVideoUrl:
+                getOptionalDemoMediaUrl('clip-schools-overview-04-w.mp4') || clipTerracePool,
               isVirtuallyModified: true,
               promptSummary: 'Safe family-centric Malibu community, parks & youth coastal programs',
               generatedAt: nowIso,
@@ -1762,7 +1774,8 @@ export function buildRemoteExecutiveOfficeSpace(nowIso: string): PropertyRoom {
             event: 'none',
             addition: 'none',
             imageUrl: officeN,
-            motionVideoUrl: clipPrimarySuite,
+            motionVideoUrl:
+              getOptionalDemoMediaUrl('clip-office-overview-01-n.mp4') || clipPrimarySuite,
             isVirtuallyModified: true,
             promptSummary: 'Oceanfront Remote Executive Office with 9-ft oak desk & panoramic Pacific workstation',
             generatedAt: nowIso,
@@ -1776,7 +1789,10 @@ export function buildRemoteExecutiveOfficeSpace(nowIso: string): PropertyRoom {
             event: 'none',
             addition: 'none',
             imageUrl: officeN,
-            motionVideoUrl: clipPrimarySuite,
+            motionVideoUrl:
+              getOptionalDemoMediaUrl('clip-office-overview-05-n.mp4') ||
+              getOptionalDemoMediaUrl('clip-office-overview-01-n.mp4') ||
+              clipPrimarySuite,
             isVirtuallyModified: true,
             promptSummary: 'Minimalist Japandi Zen Executive Study with acoustic ash slats & ocean light',
             generatedAt: nowIso,
@@ -1813,6 +1829,7 @@ export function buildRemoteExecutiveOfficeSpace(nowIso: string): PropertyRoom {
             event: 'none',
             addition: 'none',
             imageUrl: officeE,
+            motionVideoUrl: getOptionalDemoMediaUrl('clip-office-overview-02-e.mp4') || undefined,
             isVirtuallyModified: true,
             promptSummary: 'Floor-to-ceiling fluted walnut library & broadcast 97-CRI video-call lighting wall',
             generatedAt: nowIso,
@@ -1835,6 +1852,7 @@ export function buildRemoteExecutiveOfficeSpace(nowIso: string): PropertyRoom {
             event: 'none',
             addition: 'none',
             imageUrl: officeS,
+            motionVideoUrl: getOptionalDemoMediaUrl('clip-office-overview-03-s.mp4') || undefined,
             isVirtuallyModified: true,
             promptSummary: 'STC-58 acoustic double-laminated pocket entry & plumbed quartzite espresso bar',
             generatedAt: nowIso,
@@ -1845,7 +1863,7 @@ export function buildRemoteExecutiveOfficeSpace(nowIso: string): PropertyRoom {
       W: {
         direction: 'W',
         label: 'West — Private Blufftop Thinking Balcony & Sunset Deck',
-        originalImageUrl: aerialApproach,
+        originalImageUrl: officeW,
         transitionToNextVideoUrl: null,
         narrationByLanguage: buildPerspNarration('W'),
         variants: [
@@ -1857,7 +1875,8 @@ export function buildRemoteExecutiveOfficeSpace(nowIso: string): PropertyRoom {
             event: 'none',
             addition: 'none',
             imageUrl: officeW,
-            motionVideoUrl: clipAerialApproach,
+            motionVideoUrl:
+              getOptionalDemoMediaUrl('clip-office-overview-04-w.mp4') || clipAerialApproach,
             isVirtuallyModified: true,
             promptSummary: 'Private cliffside executive thinking deck overlooking Malibu coastline',
             generatedAt: nowIso,

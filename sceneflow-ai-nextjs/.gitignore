@@ -164,6 +164,7 @@ yarn-error.log*
 /public/media/property-tours/demo/*.mp4
 /public/media/property-tours/demo/*.mp3
 /public/media/property-tours/demo/*.wav
+/public/media/property-tours/demo/plate-*.jpg
 /public/media/property-tours/demo/agent-elena-presenter.jpg_*.jpg
 /public/media/property-tours/demo/plates/
 /public/media/property-tours/demo/thai-audition/
