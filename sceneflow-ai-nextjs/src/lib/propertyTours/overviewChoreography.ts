@@ -18,6 +18,36 @@ export const OVERVIEW_MIN_CLIPS_PER_SPACE = 3
 export const OVERVIEW_MAX_CLIPS_PER_SPACE = 10
 
 /**
+ * Cinema slow-motion playbackRate bounds for muted stage motion clips so each clip
+ * stretches smoothly down to 70% speed (`0.7x`) to match audio timing without looking choppy.
+ * If audio extends longer than the clip at 70% speed, the video holds cleanly on its final frame
+ * and NEVER loops back to 0:00.
+ */
+export const STAGE_VIDEO_MIN_PLAYBACK_RATE = 0.7
+export const STAGE_VIDEO_MAX_PLAYBACK_RATE = 1.25
+
+export function computeStageVideoPlaybackRate(args: {
+  videoDurationSec: number
+  targetDurationSec: number
+}): number {
+  const { videoDurationSec, targetDurationSec } = args
+  if (
+    !Number.isFinite(videoDurationSec) ||
+    videoDurationSec <= 0.5 ||
+    !Number.isFinite(targetDurationSec) ||
+    targetDurationSec <= 0.5
+  ) {
+    return 1
+  }
+  const rawRate = videoDurationSec / targetDurationSec
+  const clamped = Math.min(
+    STAGE_VIDEO_MAX_PLAYBACK_RATE,
+    Math.max(STAGE_VIDEO_MIN_PLAYBACK_RATE, rawRate)
+  )
+  return Number(clamped.toFixed(3))
+}
+
+/**
  * Returns the clockwise cardinal sequence for a space starting at its anchor
  * direction (e.g. N -> E -> S -> W), preferring walls that have visual assets.
  */

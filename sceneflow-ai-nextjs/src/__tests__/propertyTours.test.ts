@@ -45,8 +45,10 @@ import {
   OVERVIEW_MAX_DURATION_SEC,
   OVERVIEW_MIN_CLIPS_PER_SPACE,
   OVERVIEW_MIN_DURATION_SEC,
+  STAGE_VIDEO_MIN_PLAYBACK_RATE,
   computeOverviewClipState,
   computeOverviewPanState,
+  computeStageVideoPlaybackRate,
   getNextOverviewSpace,
   getRoomOverviewClips,
   getRoomOverviewDirections,
@@ -1133,7 +1135,24 @@ describe('Multilingual Thai (TH) Localization & 100% View Narration Coverage', (
       expect(block).toContain("silenceAllVoiceChannels('agentVideo')")
     }
 
-    // Player renders the clickable deep-dive highlight rail & Remote Executive Office pill
+    // 1. Slow-motion alignment clamped at 70% minimum speed (0.7x) with zero looping (freezes final frame)
+    expect(STAGE_VIDEO_MIN_PLAYBACK_RATE).toBe(0.7)
+    expect(computeStageVideoPlaybackRate({ videoDurationSec: 8, targetDurationSec: 8 })).toBe(1)
+    expect(computeStageVideoPlaybackRate({ videoDurationSec: 8, targetDurationSec: 10 })).toBe(0.8)
+    // Required speed < 70% (e.g. 8s clip over 45s audio = 0.178x) clamps cleanly to 0.7x so video freezes on final frame instead of choppy playback or looping
+    expect(computeStageVideoPlaybackRate({ videoDurationSec: 8, targetDurationSec: 45 })).toBe(0.7)
+
+    // Stage motion <video ref={stageVideoRef}> NEVER uses raw autoPlay or loop, waits for audio onPlaying, and pauses in sync
+    const stageVideoBlock = playerSrc.match(/<video\s+ref=\{stageVideoRef\}[\s\S]*?\/>/)?.[0] || ''
+    expect(stageVideoBlock).toContain('ref={stageVideoRef}')
+    expect(stageVideoBlock).not.toMatch(/\bloop\b/)
+    expect(stageVideoBlock).not.toMatch(/\bautoPlay\b/)
+    expect(playerSrc).toContain('computeStageVideoPlaybackRate')
+    expect(playerSrc).toContain('isVoiceLoading')
+    expect(playerSrc).toContain('shouldPlayStageMotion')
+    expect(playerSrc).toContain('stageVideoRef.current?.pause()')
+
+    // Clean Single-Row Cinema Dock: replaces sprawling horizontal Spaces & Deep-Dive rails with Tour Menu + Space Stepper + single synchronized Play/Pause
     const html = renderToStaticMarkup(
       React.createElement(InteractivePropertyPlayer, {
         tour: demoTour,
@@ -1142,9 +1161,11 @@ describe('Multilingual Thai (TH) Localization & 100% View Narration Coverage', (
         embeddedInPage: true,
       })
     )
-    expect(html).toContain('data-testid="room-deep-dive-rail"')
-    expect(html).toContain('Feature Deep-Dives')
-    expect(html).toContain('Remote Executive Office')
+    expect(html).toContain('data-testid="tour-menu-trigger"')
+    expect(html).toContain('data-testid="tour-space-stepper"')
+    expect(html).toContain('data-testid="tour-features-trigger"')
+    expect(html).toContain('data-testid="tour-play-pause-btn"')
+    expect(html).not.toContain('data-testid="room-deep-dive-rail"')
 
     // Runtime Thai TTS upgraded to v5 cache with ElevenLabs eleven_v3 (44.1kHz) + Gemini 2.5 Pro TTS + native Thai director prompt BEFORE Edge TTS fallback
     const audioRouteSrc = fs.readFileSync(
@@ -1210,6 +1231,8 @@ describe('Multilingual Thai (TH) Localization & 100% View Narration Coverage', (
           (r && enStrings.demoPerspectiveLabels[r.id]?.[d]) || enStrings.compassFull[d],
         onSelectRoom: noop,
         onSelectDirection: noop,
+        activeHighlightId: null,
+        onSelectHighlight: noop,
         sceneMode: 'redesign',
         onSelectSceneMode: noop,
         availableStylePresets: [],
@@ -1265,5 +1288,8 @@ describe('Multilingual Thai (TH) Localization & 100% View Narration Coverage', (
     expect(spacesMenuHtml).toContain('90° R')
     expect(spacesMenuHtml).toContain('180°')
     expect(spacesMenuHtml).toContain('90° L')
+    expect(spacesMenuHtml).toContain('Remote Executive Office')
+    expect(spacesMenuHtml).toContain('data-testid="tour-menu-deep-dives"')
+    expect(spacesMenuHtml).toContain('Feature Deep-Dives')
   })
 })

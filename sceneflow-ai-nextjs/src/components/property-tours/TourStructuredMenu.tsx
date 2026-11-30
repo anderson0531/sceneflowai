@@ -3,6 +3,7 @@
 import React from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import {
+  Building2,
   Check,
   Compass,
   Film,
@@ -10,6 +11,7 @@ import {
   Hammer,
   HeartHandshake,
   Layers,
+  MapPin,
   Mic,
   Moon,
   Music,
@@ -41,6 +43,7 @@ import {
   type PropertyMusicTrack,
   type PropertyOptionPreset,
   type PropertyRoom,
+  type PropertyRoomHighlight,
   type PropertyStyleId,
 } from '@/lib/propertyTours/types'
 import {
@@ -75,6 +78,8 @@ export interface TourStructuredMenuProps {
   getLocalizedPerspectiveLabel: (room: PropertyRoom | undefined, dir: CompassDirection) => string
   onSelectRoom: (room: PropertyRoom) => void
   onSelectDirection: (dir: CompassDirection) => void
+  activeHighlightId?: string | null
+  onSelectHighlight?: (highlight: PropertyRoomHighlight) => void
 
   // Visual Scene Mode state
   sceneMode: SceneVisualMode
@@ -145,6 +150,8 @@ export function TourStructuredMenu({
   getLocalizedPerspectiveLabel,
   onSelectRoom,
   onSelectDirection,
+  activeHighlightId,
+  onSelectHighlight,
   sceneMode,
   onSelectSceneMode,
   availableStylePresets,
@@ -243,24 +250,48 @@ export function TourStructuredMenu({
 
   const renderSectionBody = () => {
     if (activeSection === 'spaces') {
+      const roomHighlights = activeRoom?.highlights ?? []
       return (
         <div className="space-y-5">
-          {/* Group 1: Spaces */}
+          {/* Guided Overview Auto-Tour Quick Card */}
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/10 bg-slate-900/80 px-3.5 py-2.5">
+            <div className="min-w-0 flex-1">
+              <p className="text-xs font-semibold text-white">{strings.menuGroups.guidedAutoTour}</p>
+              <p className="text-[11px] text-slate-400">
+                {rooms.length} {strings.dock.spacesLabel} · 360°
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={onToggleAutoTour}
+              aria-pressed={autoTourActive}
+              className={`inline-flex min-h-[36px] shrink-0 items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-bold transition-all ${
+                autoTourActive
+                  ? 'border-emerald-400 bg-emerald-500/20 text-emerald-100'
+                  : 'text-slate-950 shadow-sm hover:brightness-110'
+              }`}
+              style={!autoTourActive ? { backgroundColor: brandColor, borderColor: brandColor } : undefined}
+            >
+              {autoTourActive ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
+              <span>{autoTourActive ? strings.guideBar.pause : strings.intro.startBtn}</span>
+            </button>
+          </div>
+
+          {/* Group 1: All Spaces (Scalable Vertical Grid — handles unlimited spaces cleanly) */}
           <div className="space-y-2.5">
-            <h4 className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-              {strings.menuGroups.selectSpace}
-            </h4>
-            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+            <div className="flex items-center justify-between gap-2">
+              <h4 className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                {strings.menuGroups.selectSpace}
+              </h4>
+              <span className="text-[10px] font-semibold text-slate-400">
+                {rooms.length} {strings.dock.spacesLabel}
+              </span>
+            </div>
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 max-h-60 overflow-y-auto pr-0.5">
               {rooms.map((room, idx) => {
                 const isSelected = room.id === activeRoom?.id
                 const roomName = getLocalizedRoomName(room)
-                const wallCount = COMPASS_DIRECTIONS.filter(
-                  (d) =>
-                    Boolean(
-                      room.perspectives?.[d]?.originalImageUrl ||
-                        room.perspectives?.[d]?.variants?.length
-                    )
-                ).length
+                const featureCount = room.highlights?.length ?? 0
                 return (
                   <button
                     key={room.id}
@@ -289,16 +320,100 @@ export function TourStructuredMenu({
                       </span>
                       <span className="truncate text-xs font-semibold">{roomName}</span>
                     </div>
-                    <span className="shrink-0 rounded-full bg-white/10 px-2 py-0.5 text-[10px] font-medium text-slate-300">
-                      {wallCount}×
-                    </span>
+                    {featureCount > 0 && (
+                      <span className="shrink-0 inline-flex items-center gap-1 rounded-full bg-white/10 px-2 py-0.5 text-[10px] font-medium text-cyan-200">
+                        <Sparkles className="h-2.5 w-2.5" />
+                        {featureCount}
+                      </span>
+                    )}
                   </button>
                 )
               })}
             </div>
           </div>
 
-          {/* Group 2: Child 360° Room Perspectives (0° Front / +90° Right / 180° Opposite / -90° Left) */}
+          {/* Group 2: Feature Deep-Dives in Current Space (Scalable Vertical List) */}
+          {activeRoom && roomHighlights.length > 0 && onSelectHighlight && (
+            <div
+              data-testid="tour-menu-deep-dives"
+              className="space-y-2.5 border-t border-white/10 pt-4"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <h4 className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-cyan-300">
+                  <Sparkles className="h-3.5 w-3.5" />
+                  <span>
+                    {strings.dock.deepDiveLabel} · <span className="text-white">{currentRoomName}</span>
+                  </span>
+                </h4>
+                <span className="text-[10px] font-semibold text-slate-400">
+                  {roomHighlights.length}
+                </span>
+              </div>
+              <div className="grid grid-cols-1 gap-2 max-h-56 overflow-y-auto pr-0.5">
+                {roomHighlights.map((highlight) => {
+                  const isSelected = activeHighlightId === highlight.id
+                  const title =
+                    highlight.titleByLanguage[guideLanguage] || highlight.titleByLanguage.en
+                  const summary =
+                    highlight.summaryByLanguage[guideLanguage] || highlight.summaryByLanguage.en
+                  return (
+                    <button
+                      key={highlight.id}
+                      type="button"
+                      data-testid={`highlight-pill-${highlight.id}`}
+                      onClick={() => onSelectHighlight(highlight)}
+                      aria-pressed={isSelected}
+                      className={`flex items-start justify-between gap-3 rounded-xl border px-3 py-2.5 text-left transition-all ${
+                        isSelected
+                          ? 'border-cyan-400 bg-cyan-500/20 text-white shadow-sm'
+                          : 'border-white/10 bg-slate-900/75 text-slate-200 hover:border-cyan-400/45 hover:bg-slate-900 hover:text-white'
+                      }`}
+                    >
+                      <div className="flex min-w-0 flex-1 items-start gap-2.5">
+                        <span className="mt-0.5 shrink-0">
+                          {isSelected && isLifestyleAudioPlaying ? (
+                            <Volume2 className="h-4 w-4 text-emerald-400 animate-pulse" />
+                          ) : highlight.category === 'neighborhood' ? (
+                            <MapPin className="h-4 w-4 text-cyan-400" />
+                          ) : highlight.category === 'school' ? (
+                            <Building2 className="h-4 w-4 text-amber-400" />
+                          ) : (
+                            <Sparkles className="h-4 w-4 text-cyan-400" />
+                          )}
+                        </span>
+                        <div className="min-w-0 flex-1">
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <span className="text-xs font-semibold text-white">{title}</span>
+                            <span
+                              className={`rounded-full px-1.5 py-0.5 text-[9px] font-bold ${
+                                isSelected
+                                  ? 'bg-cyan-400/25 text-cyan-100'
+                                  : 'bg-white/10 text-slate-300'
+                              }`}
+                            >
+                              {highlight.badge}
+                            </span>
+                          </div>
+                          <p className="mt-0.5 line-clamp-2 text-[11px] leading-snug text-slate-400">
+                            {summary}
+                          </p>
+                        </div>
+                      </div>
+                      <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-white/15 bg-white/5 text-cyan-300">
+                        {isSelected && isLifestyleAudioPlaying ? (
+                          <Pause className="h-3 w-3" />
+                        ) : (
+                          <Play className="h-3 w-3" />
+                        )}
+                      </span>
+                    </button>
+                  )
+                })}
+              </div>
+            </div>
+          )}
+
+          {/* Group 3: Child 360° Room Perspectives (0° Front / +90° Right / 180° Opposite / -90° Left) */}
           {activeRoom && (
             <div className="space-y-2.5 border-t border-white/10 pt-4">
               <div className="flex items-center justify-between gap-2">

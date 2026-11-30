@@ -14,13 +14,9 @@ import {
   ChevronRight,
   Compass,
   ExternalLink,
-  Film,
   Globe,
-  HeartHandshake,
   Home,
-  Image as ImageIcon,
   Info,
-  Layers,
   Loader2,
   Mail,
   MapPin,
@@ -85,6 +81,7 @@ import {
 import {
   OVERVIEW_DEFAULT_DURATION_SEC,
   computeOverviewClipState,
+  computeStageVideoPlaybackRate,
   getNextOverviewSpace,
   getRoomOverviewClips,
 } from '@/lib/propertyTours/overviewChoreography'
@@ -383,7 +380,13 @@ export function InteractivePropertyPlayer({
 
   const containerRef = useRef<HTMLDivElement | null>(null)
   const stageRef = useRef<HTMLDivElement | null>(null)
+  const stageVideoRef = useRef<HTMLVideoElement | null>(null)
   const touchStartRef = useRef<{ x: number; y: number } | null>(null)
+  // Tracks when a voice channel (room narration, Agent Sync, or highlight) is buffering/loading
+  // so stage motion video waits until audio is truly playing (especially when switching languages).
+  const [isVoiceLoading, setIsVoiceLoading] = useState(false)
+  const [activeAudioDurationSec, setActiveAudioDurationSec] = useState<number | null>(null)
+  const [isSilentMotionPaused, setIsSilentMotionPaused] = useState(false)
 
   const strings = useMemo(() => getPlayerStrings(guideLanguage), [guideLanguage])
   const lifestyleMatches = useMemo(
@@ -607,16 +610,22 @@ export function InteractivePropertyPlayer({
         utter.lang = preset.speechLang
         utter.rate = 0.98
         utter.onstart = () => {
+          setIsVoiceLoading(false)
           setIsGuidePlaying(true)
           setAudioAutoplayBlocked(false)
         }
         utter.onend = () => {
+          setIsVoiceLoading(false)
           setIsGuidePlaying(false)
           scheduleAutoAdvanceOnMediaEnd()
         }
-        utter.onerror = () => setIsGuidePlaying(false)
+        utter.onerror = () => {
+          setIsVoiceLoading(false)
+          setIsGuidePlaying(false)
+        }
         window.speechSynthesis.speak(utter)
       } catch {
+        setIsVoiceLoading(false)
         setIsGuidePlaying(false)
       }
     },
@@ -675,17 +684,32 @@ export function InteractivePropertyPlayer({
     }
 
     if (guideMode === 'off' || !track) {
+      setIsVoiceLoading(false)
       setIsGuidePlaying(false)
+      setActiveAudioDurationSec(null)
       return
     }
+
+    // Hold stage motion paused at frame 0 while the new language / room audio loads
+    if (stageVideoRef.current) {
+      stageVideoRef.current.pause()
+      try {
+        stageVideoRef.current.currentTime = 0
+      } catch {
+        // Ignore seek error before metadata loads
+      }
+    }
+    setActiveAudioDurationSec(null)
 
     // Native lip-synced Agent Sync video drives its own audio; controlled imperatively (no raw HTML autoPlay)
     if (isAgentSyncUsingNativeVideo) {
       const vid = agentVideoRef.current
       if (vid) {
+        setIsVoiceLoading(true)
         vid.muted = false
         if (Number.isFinite(vid.duration) && vid.duration >= 4) {
           setOverviewDurationSec(vid.duration)
+          setActiveAudioDurationSec(vid.duration)
         }
         const playPromise = vid.play()
         if (playPromise && typeof playPromise.then === 'function') {
@@ -698,11 +722,15 @@ export function InteractivePropertyPlayer({
               silenceAllVoiceChannels('agentVideo')
               setIsGuidePlaying(true)
               setAudioAutoplayBlocked(false)
+              if (vid.readyState >= 3) {
+                setIsVoiceLoading(false)
+              }
             })
             .catch((err: unknown) => {
               if (reqId !== playbackTokenRef.current || isOverlayAudioActiveRef.current) return
               const errName = err instanceof Error ? err.name : ''
               if (errName === 'AbortError') return
+              setIsVoiceLoading(false)
               if (errName === 'NotAllowedError') {
                 setIsGuidePlaying(false)
                 setAudioAutoplayBlocked(true)
@@ -716,6 +744,7 @@ export function InteractivePropertyPlayer({
     }
 
     if (track.audioUrl && audioEl) {
+      setIsVoiceLoading(true)
       audioEl.src = track.audioUrl
       const playPromise = audioEl.play()
       if (playPromise && typeof playPromise.then === 'function') {
@@ -728,11 +757,15 @@ export function InteractivePropertyPlayer({
             silenceAllVoiceChannels('guideAudio')
             setIsGuidePlaying(true)
             setAudioAutoplayBlocked(false)
+            if (audioEl.readyState >= 3) {
+              setIsVoiceLoading(false)
+            }
           })
           .catch((err: unknown) => {
             if (reqId !== playbackTokenRef.current || isOverlayAudioActiveRef.current) return
             const errName = err instanceof Error ? err.name : ''
             if (errName === 'AbortError') return
+            setIsVoiceLoading(false)
             if (errName === 'NotAllowedError') {
               // Browser blocked autoplay without gesture — show 1-tap play button instead of silent failure
               setIsGuidePlaying(false)
@@ -809,6 +842,16 @@ export function InteractivePropertyPlayer({
       setLifestyleNarrationOverlay({ label: match.label, script: match.script })
 
       if (match.audioUrl) {
+        setIsVoiceLoading(true)
+        setActiveAudioDurationSec(null)
+        if (stageVideoRef.current) {
+          stageVideoRef.current.pause()
+          try {
+            stageVideoRef.current.currentTime = 0
+          } catch {
+            // Ignore seek before metadata
+          }
+        }
         el.src = match.audioUrl
         el.play()
           .then(() => {
@@ -819,11 +862,15 @@ export function InteractivePropertyPlayer({
             silenceAllVoiceChannels('lifestyleAudio')
             setIsLifestyleAudioPlaying(true)
             setAudioAutoplayBlocked(false)
+            if (el.readyState >= 3) {
+              setIsVoiceLoading(false)
+            }
           })
           .catch((err: unknown) => {
             if (reqId !== playbackTokenRef.current) return
             const errName = err instanceof Error ? err.name : ''
             if (errName === 'AbortError') return
+            setIsVoiceLoading(false)
             if (errName === 'NotAllowedError') {
               setIsLifestyleAudioPlaying(false)
               setAudioAutoplayBlocked(true)
@@ -874,6 +921,16 @@ export function InteractivePropertyPlayer({
 
       const el = lifestyleAudioRef.current
       if (el && localizedTrack.audioUrl) {
+        setIsVoiceLoading(true)
+        setActiveAudioDurationSec(null)
+        if (stageVideoRef.current) {
+          stageVideoRef.current.pause()
+          try {
+            stageVideoRef.current.currentTime = 0
+          } catch {
+            // Ignore seek before metadata
+          }
+        }
         el.src = localizedTrack.audioUrl
         el.play()
           .then(() => {
@@ -884,11 +941,15 @@ export function InteractivePropertyPlayer({
             silenceAllVoiceChannels('lifestyleAudio')
             setIsLifestyleAudioPlaying(true)
             setAudioAutoplayBlocked(false)
+            if (el.readyState >= 3) {
+              setIsVoiceLoading(false)
+            }
           })
           .catch((err: unknown) => {
             if (reqId !== playbackTokenRef.current) return
             const errName = err instanceof Error ? err.name : ''
             if (errName === 'AbortError') return
+            setIsVoiceLoading(false)
             if (errName === 'NotAllowedError') {
               setIsLifestyleAudioPlaying(false)
               setAudioAutoplayBlocked(true)
@@ -916,6 +977,18 @@ export function InteractivePropertyPlayer({
     (lang: PropertyLanguageCode) => {
       silenceAllVoiceChannels()
       stopLifestyleAudio()
+      // Hold stage motion paused at frame 0 until the new language's audio finishes loading
+      if (stageVideoRef.current) {
+        stageVideoRef.current.pause()
+        try {
+          stageVideoRef.current.currentTime = 0
+        } catch {
+          // Ignore seek before metadata
+        }
+      }
+      setIsVoiceLoading(guideMode !== 'off')
+      setIsGuidePlaying(false)
+      setActiveAudioDurationSec(null)
       setGuideLanguage(lang)
       setDisplayUnit(DEFAULT_UNIT_BY_LANGUAGE[lang])
       setLangMenuOpen(false)
@@ -932,6 +1005,7 @@ export function InteractivePropertyPlayer({
       }
     },
     [
+      guideMode,
       silenceAllVoiceChannels,
       stopLifestyleAudio,
       clearOverviewTimers,
@@ -1081,6 +1155,15 @@ export function InteractivePropertyPlayer({
     }
 
     const syncTick = () => {
+      // When voice/agent audio is active, NEVER advance overview clips or progress while audio is
+      // still loading/buffering (e.g. after switching languages) or paused by the user!
+      if (guideMode !== 'off' && (isVoiceLoading || !isGuidePlayingRef.current)) {
+        return
+      }
+      if (guideMode === 'off' && isSilentMotionPaused) {
+        return
+      }
+
       let elapsedSec = (Date.now() - overviewSpaceStartMsRef.current) / 1000
       let durationSec = activeRoomTargetDurationSec
       let mediaDrivingClock = false
@@ -1113,6 +1196,9 @@ export function InteractivePropertyPlayer({
           durationSec = aud.duration
         }
         mediaDrivingClock = true
+      } else if (guideMode !== 'off') {
+        // Audio is enabled but hasn't moved past 0.0s yet (still starting) — hold at clip 0
+        return
       } else if (overviewDurationSec >= 4) {
         durationSec = overviewDurationSec
       }
@@ -1168,14 +1254,61 @@ export function InteractivePropertyPlayer({
     activeRoomTargetDurationSec,
     isAgentSyncUsingNativeVideo,
     guideMode,
+    isVoiceLoading,
+    isSilentMotionPaused,
     overviewDurationSec,
     advanceToNextOverviewSpace,
     clearOverviewTimers,
   ])
 
   const toggleGuidePlayPause = useCallback(() => {
+    // If an overlay (Feature Deep-Dive or Buyer Lifestyle Match) is active, toggle it in sync with stage video
+    if (lifestyleNarrationOverlay) {
+      const overlayEl = lifestyleAudioRef.current
+      if (isLifestyleAudioPlaying) {
+        overlayEl?.pause()
+        stageVideoRef.current?.pause()
+        stopSpeechSynthesis()
+        setIsVoiceLoading(false)
+        setIsLifestyleAudioPlaying(false)
+      } else if (overlayEl && overlayEl.src) {
+        const shouldResetStage = overlayEl.ended || overlayEl.currentTime === 0
+        if (overlayEl.ended) {
+          overlayEl.currentTime = 0
+        }
+        if (shouldResetStage && stageVideoRef.current) {
+          try {
+            stageVideoRef.current.currentTime = 0
+          } catch {
+            // Ignore seek before metadata
+          }
+        }
+        silenceAllVoiceChannels('lifestyleAudio')
+        overlayEl
+          .play()
+          .then(() => {
+            silenceAllVoiceChannels('lifestyleAudio')
+            setIsLifestyleAudioPlaying(true)
+            setIsVoiceLoading(false)
+            setAudioAutoplayBlocked(false)
+          })
+          .catch(() => {
+            setIsVoiceLoading(false)
+          })
+      } else if (lifestyleNarrationOverlay.highlightId) {
+        const activeHighlight = activeRoom?.highlights?.find(
+          (h) => h.id === lifestyleNarrationOverlay.highlightId
+        )
+        if (activeHighlight) playHighlightChapter(activeHighlight)
+      } else if (activeBuyerMatch) {
+        playLifestyleAudio(activeBuyerMatch)
+      }
+      return
+    }
+
     if (guideMode === 'off') {
       stopLifestyleAudio()
+      setIsSilentMotionPaused(false)
       setGuideMode('narration')
       setCaptionsEnabled(true)
       return
@@ -1183,6 +1316,17 @@ export function InteractivePropertyPlayer({
     if (isAgentSyncUsingNativeVideo && agentVideoRef.current) {
       const vid = agentVideoRef.current
       if (vid.paused) {
+        const shouldResetStage = vid.ended || vid.currentTime === 0
+        if (vid.ended) {
+          vid.currentTime = 0
+        }
+        if (shouldResetStage && stageVideoRef.current) {
+          try {
+            stageVideoRef.current.currentTime = 0
+          } catch {
+            // Ignore seek before metadata
+          }
+        }
         stopLifestyleAudio()
         silenceAllVoiceChannels('agentVideo')
         vid.muted = false
@@ -1191,17 +1335,21 @@ export function InteractivePropertyPlayer({
           .then(() => {
             silenceAllVoiceChannels('agentVideo')
             setIsGuidePlaying(true)
+            setIsVoiceLoading(false)
             setAudioAutoplayBlocked(false)
           })
           .catch((err: unknown) => {
             const errName = err instanceof Error ? err.name : ''
             if (errName === 'AbortError') return
+            setIsVoiceLoading(false)
             if (activeGuideTrack) {
               setAgentVideoFailedKey(activeGuideTrack.trackKey)
             }
           })
       } else {
         vid.pause()
+        stageVideoRef.current?.pause()
+        setIsVoiceLoading(false)
         setIsGuidePlaying(false)
       }
       return
@@ -1209,7 +1357,9 @@ export function InteractivePropertyPlayer({
     const audioEl = guideAudioRef.current
     if (isGuidePlaying) {
       audioEl?.pause()
+      stageVideoRef.current?.pause()
       stopSpeechSynthesis()
+      setIsVoiceLoading(false)
       setIsGuidePlaying(false)
     } else if (activeGuideTrack?.audioUrl && audioEl) {
       stopLifestyleAudio()
@@ -1217,19 +1367,30 @@ export function InteractivePropertyPlayer({
       if (audioEl.src !== activeGuideTrack.audioUrl) {
         audioEl.src = activeGuideTrack.audioUrl
       }
+      const shouldResetStage = audioEl.ended || audioEl.currentTime === 0
       if (audioEl.ended) {
         audioEl.currentTime = 0
       }
+      if (shouldResetStage && stageVideoRef.current) {
+        try {
+          stageVideoRef.current.currentTime = 0
+        } catch {
+          // Ignore seek before metadata
+        }
+      }
+      setIsVoiceLoading(audioEl.readyState < 3)
       audioEl
         .play()
         .then(() => {
           silenceAllVoiceChannels('guideAudio')
           setIsGuidePlaying(true)
+          setIsVoiceLoading(false)
           setAudioAutoplayBlocked(false)
         })
         .catch((err: unknown) => {
           const errName = err instanceof Error ? err.name : ''
           if (errName === 'AbortError') return
+          setIsVoiceLoading(false)
           if (activeGuideTrack?.script) {
             speakFallbackTranscript(activeGuideTrack.script, guideLanguage)
           }
@@ -1238,6 +1399,12 @@ export function InteractivePropertyPlayer({
       speakFallbackTranscript(activeGuideTrack.script, guideLanguage)
     }
   }, [
+    lifestyleNarrationOverlay,
+    isLifestyleAudioPlaying,
+    activeRoom?.highlights,
+    activeBuyerMatch,
+    playHighlightChapter,
+    playLifestyleAudio,
     guideMode,
     isAgentSyncUsingNativeVideo,
     isGuidePlaying,
@@ -1615,6 +1782,51 @@ export function InteractivePropertyPlayer({
     overviewDurationSec / Math.max(1, activeRoomOverviewClips.length)
   )
 
+  const isAudioDriven = guideMode !== 'off' || Boolean(lifestyleNarrationOverlay)
+  const isAnyVoicePlaying = isGuidePlaying || isLifestyleAudioPlaying
+  // Motion plays ONLY when audio is loaded & actively playing (when voice is enabled) —
+  // never starts ahead of a loading language track and always pauses in lockstep with Pause!
+  const shouldPlayStageMotion = Boolean(
+    !compareMode &&
+      !panTransition &&
+      (isAudioDriven ? isAnyVoicePlaying && !isVoiceLoading : !isSilentMotionPaused)
+  )
+
+  const targetStageMotionDurationSec = autoTourActive
+    ? overviewPanSegmentSec
+    : activeAudioDurationSec && activeAudioDurationSec >= 4
+      ? activeAudioDurationSec
+      : activeRoomTargetDurationSec
+
+  // Synchronize muted stage motion video strictly to audio state & timing:
+  // - Never loops back to 0:00 (freezes cleanly on final frame when clip finishes)
+  // - Slows down smoothly to a minimum of 70% speed (`0.7x`) to match audio duration
+  // - Delays playback until audio finishes loading on language/room changes
+  // - Pauses immediately in exact sync with the Pause button
+  useEffect(() => {
+    const vid = stageVideoRef.current
+    if (!vid || !showMotionVideo) return
+
+    if (Number.isFinite(vid.duration) && vid.duration > 0.5) {
+      const rate = computeStageVideoPlaybackRate({
+        videoDurationSec: vid.duration,
+        targetDurationSec: targetStageMotionDurationSec,
+      })
+      if (Math.abs(vid.playbackRate - rate) > 0.01) {
+        vid.playbackRate = rate
+      }
+    }
+
+    if (shouldPlayStageMotion) {
+      // Never restart a finished clip — freeze cleanly on its last frame instead of looping
+      if (!vid.ended && vid.paused) {
+        vid.play().catch(() => {})
+      }
+    } else if (!vid.paused) {
+      vid.pause()
+    }
+  }, [showMotionVideo, stageMotionVideoUrl, shouldPlayStageMotion, targetStageMotionDurationSec])
+
   const stageVariants = {
     enter: (dir: number) => ({
       opacity: 0,
@@ -1895,13 +2107,26 @@ export function InteractivePropertyPlayer({
                   </>
                 ) : showMotionVideo && stageMotionVideoUrl ? (
                   <video
+                    ref={stageVideoRef}
                     key={stageMotionVideoUrl}
                     src={stageMotionVideoUrl}
                     poster={stageImageUrl}
-                    autoPlay
-                    loop
                     muted
                     playsInline
+                    preload="auto"
+                    onLoadedMetadata={(e) => {
+                      const vid = e.currentTarget
+                      const rate = computeStageVideoPlaybackRate({
+                        videoDurationSec: vid.duration,
+                        targetDurationSec: targetStageMotionDurationSec,
+                      })
+                      vid.playbackRate = rate
+                      if (shouldPlayStageMotion && !vid.ended) {
+                        vid.play().catch(() => {})
+                      } else {
+                        vid.pause()
+                      }
+                    }}
                     className="h-full w-full object-cover"
                   />
                 ) : isStillsAudioOnly || autoTourActive ? (
@@ -1911,16 +2136,15 @@ export function InteractivePropertyPlayer({
                     alt={`${activeRoomDisplayName || 'Property'} — ${strings.compassFull[direction]}`}
                     draggable={false}
                     initial={{ scale: 1.05, x: '-1.6%' }}
-                    animate={{ scale: 1.075, x: '1.6%' }}
+                    animate={
+                      shouldPlayStageMotion
+                        ? { scale: 1.075, x: '1.6%' }
+                        : { scale: 1.05, x: '-1.6%' }
+                    }
                     transition={
-                      autoTourActive
+                      shouldPlayStageMotion
                         ? { duration: overviewPanSegmentSec, ease: 'linear' }
-                        : {
-                            duration: OVERVIEW_DEFAULT_DURATION_SEC,
-                            ease: 'easeInOut',
-                            repeat: Infinity,
-                            repeatType: 'reverse',
-                          }
+                        : { duration: 0.2 }
                     }
                     className="h-full w-full object-cover"
                   />
@@ -2056,53 +2280,8 @@ export function InteractivePropertyPlayer({
               ) : null}
             </div>
 
-            {/* Right: Essential Stage Actions (1 pill on mobile; clean non-overlapping cluster on desktop) */}
+            {/* Right: Single Primary Compare Action (Original Peek & Motion/Still live cleanly inside Tour Menu -> Scenes) */}
             <div className="pointer-events-auto flex shrink-0 items-center gap-1.5 sm:gap-2">
-              {/* Desktop-only Quick Original Peek */}
-              {activePerspective?.originalImageUrl && !compareMode && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setSmartIntroDismissed(true)
-                    setQuickViewOriginal((v) => !v)
-                  }}
-                  aria-pressed={quickViewOriginal}
-                  className={`hidden sm:inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold backdrop-blur-md transition-colors ${
-                    quickViewOriginal
-                      ? 'border-emerald-400 bg-emerald-500/25 text-emerald-100'
-                      : 'border-white/20 bg-black/70 text-white hover:bg-black/85'
-                  }`}
-                >
-                  <ShieldCheck className="h-3.5 w-3.5" />
-                  <span>
-                    {quickViewOriginal ? strings.stage.viewingOriginal : strings.stage.viewOriginal}
-                  </span>
-                </button>
-              )}
-
-              {/* Desktop-only Motion / Still Toggle */}
-              {resolved.motionVideoUrl && !compareMode && (
-                <button
-                  type="button"
-                  onClick={() => setPreferMotion((m) => !m)}
-                  aria-label={preferMotion ? 'Switch to still image' : 'Play motion loop'}
-                  className="hidden sm:inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-black/70 px-3 py-1.5 text-xs font-medium text-white backdrop-blur-md hover:bg-black/85 transition-colors"
-                >
-                  {preferMotion ? (
-                    <>
-                      <Film className="h-3.5 w-3.5" style={{ color: brandColor }} />
-                      <span>{strings.stage.motion}</span>
-                    </>
-                  ) : (
-                    <>
-                      <ImageIcon className="h-3.5 w-3.5 text-slate-300" />
-                      <span>{strings.stage.still}</span>
-                    </>
-                  )}
-                </button>
-              )}
-
-              {/* Mobile & Desktop Single Primary Compare Action */}
               {canCompare && (
                 <button
                   type="button"
@@ -2134,36 +2313,14 @@ export function InteractivePropertyPlayer({
             </div>
           </div>
 
-          {/* Desktop Left / Right Rotate Arrows */}
-          {!compareMode && (
-            <>
-              <button
-                type="button"
-                onClick={rotateCounterClockwise}
-                aria-label="Rotate camera counter-clockwise"
-                className="hidden sm:flex absolute left-3 top-1/2 z-20 -translate-y-1/2 h-11 w-11 items-center justify-center rounded-full border border-white/20 bg-black/55 text-white backdrop-blur-md transition-all hover:bg-black/80 hover:scale-105 active:scale-95"
-              >
-                <ChevronLeft className="h-5 w-5" />
-              </button>
-              <button
-                type="button"
-                onClick={rotateClockwise}
-                aria-label="Rotate camera clockwise"
-                className="hidden sm:flex absolute right-3 top-1/2 z-20 -translate-y-1/2 h-11 w-11 items-center justify-center rounded-full border border-white/20 bg-black/55 text-white backdrop-blur-md transition-all hover:bg-black/80 hover:scale-105 active:scale-95"
-              >
-                <ChevronRight className="h-5 w-5" />
-              </button>
-            </>
-          )}
-
-          {/* Desktop In-Scene Agent Sync Video PiP (only when native lip-sync video is active; offset from right arrow so it NEVER overlaps) */}
+          {/* Desktop In-Scene Agent Sync Video PiP (only when native lip-sync video is active) */}
           {isSmViewport &&
             isAgentSyncUsingNativeVideo &&
             activeGuideTrack?.videoUrl &&
             !compareMode && (
               <div
                 onPointerDown={(e) => e.stopPropagation()}
-                className="hidden sm:block absolute right-16 bottom-20 z-20 w-64 md:w-72 overflow-hidden rounded-2xl border border-white/20 bg-slate-950/90 shadow-2xl backdrop-blur-md"
+                className="hidden sm:block absolute right-4 bottom-20 z-20 w-64 md:w-72 overflow-hidden rounded-2xl border border-white/20 bg-slate-950/90 shadow-2xl backdrop-blur-md"
               >
                 <div className="relative aspect-video bg-slate-900">
                   <video
@@ -2173,10 +2330,13 @@ export function InteractivePropertyPlayer({
                     poster={activeGuideTrack.posterImageUrl || undefined}
                     muted={isOverlayAudioActive || guideMode !== 'agent_sync'}
                     playsInline
+                    onLoadStart={() => setIsVoiceLoading(true)}
+                    onWaiting={() => setIsVoiceLoading(true)}
                     onLoadedMetadata={(e) => {
                       const d = e.currentTarget.duration
                       if (Number.isFinite(d) && d >= 4) {
                         setOverviewDurationSec(d)
+                        setActiveAudioDurationSec(d)
                       }
                     }}
                     onPlay={() => {
@@ -2184,12 +2344,25 @@ export function InteractivePropertyPlayer({
                       setIsGuidePlaying(true)
                       setAudioAutoplayBlocked(false)
                     }}
-                    onPause={() => setIsGuidePlaying(false)}
+                    onPlaying={() => {
+                      silenceAllVoiceChannels('agentVideo')
+                      setIsVoiceLoading(false)
+                      setIsGuidePlaying(true)
+                      setAudioAutoplayBlocked(false)
+                    }}
+                    onPause={() => {
+                      setIsVoiceLoading(false)
+                      setIsGuidePlaying(false)
+                    }}
                     onEnded={() => {
+                      setIsVoiceLoading(false)
                       setIsGuidePlaying(false)
                       scheduleAutoAdvanceOnMediaEnd()
                     }}
-                    onError={() => setAgentVideoFailedKey(activeGuideTrack.trackKey)}
+                    onError={() => {
+                      setIsVoiceLoading(false)
+                      setAgentVideoFailedKey(activeGuideTrack.trackKey)
+                    }}
                     className="h-full w-full object-cover"
                   />
                   <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 via-black/30 to-transparent px-3 py-2 flex items-center justify-between gap-2">
@@ -2220,10 +2393,21 @@ export function InteractivePropertyPlayer({
           {/* Hidden Audio Elements (strictly arbitrated via silenceAllVoiceChannels) */}
           <audio
             ref={guideAudioRef}
+            onLoadStart={() => {
+              if (guideMode !== 'off' && !isOverlayAudioActiveRef.current) {
+                setIsVoiceLoading(true)
+              }
+            }}
+            onWaiting={() => {
+              if (guideMode !== 'off' && !isOverlayAudioActiveRef.current) {
+                setIsVoiceLoading(true)
+              }
+            }}
             onLoadedMetadata={(e) => {
               const d = e.currentTarget.duration
               if (Number.isFinite(d) && d >= 4) {
                 setOverviewDurationSec(d)
+                setActiveAudioDurationSec(d)
               }
             }}
             onPlay={() => {
@@ -2231,12 +2415,23 @@ export function InteractivePropertyPlayer({
               setIsGuidePlaying(true)
               setAudioAutoplayBlocked(false)
             }}
-            onPause={() => setIsGuidePlaying(false)}
+            onPlaying={() => {
+              silenceAllVoiceChannels('guideAudio')
+              setIsVoiceLoading(false)
+              setIsGuidePlaying(true)
+              setAudioAutoplayBlocked(false)
+            }}
+            onPause={() => {
+              setIsVoiceLoading(false)
+              setIsGuidePlaying(false)
+            }}
             onEnded={() => {
+              setIsVoiceLoading(false)
               setIsGuidePlaying(false)
               scheduleAutoAdvanceOnMediaEnd()
             }}
             onError={() => {
+              setIsVoiceLoading(false)
               if (
                 guideMode !== 'off' &&
                 activeGuideTrack?.script &&
@@ -2255,14 +2450,43 @@ export function InteractivePropertyPlayer({
           <audio ref={musicAudioRef} loop className="hidden" />
           <audio
             ref={lifestyleAudioRef}
+            onLoadStart={() => {
+              if (isOverlayAudioActiveRef.current) {
+                setIsVoiceLoading(true)
+              }
+            }}
+            onWaiting={() => {
+              if (isOverlayAudioActiveRef.current) {
+                setIsVoiceLoading(true)
+              }
+            }}
+            onLoadedMetadata={(e) => {
+              const d = e.currentTarget.duration
+              if (Number.isFinite(d) && d >= 4) {
+                setActiveAudioDurationSec(d)
+              }
+            }}
             onPlay={() => {
               silenceAllVoiceChannels('lifestyleAudio')
               setIsLifestyleAudioPlaying(true)
               setAudioAutoplayBlocked(false)
             }}
-            onPause={() => setIsLifestyleAudioPlaying(false)}
-            onEnded={() => setIsLifestyleAudioPlaying(false)}
+            onPlaying={() => {
+              silenceAllVoiceChannels('lifestyleAudio')
+              setIsVoiceLoading(false)
+              setIsLifestyleAudioPlaying(true)
+              setAudioAutoplayBlocked(false)
+            }}
+            onPause={() => {
+              setIsVoiceLoading(false)
+              setIsLifestyleAudioPlaying(false)
+            }}
+            onEnded={() => {
+              setIsVoiceLoading(false)
+              setIsLifestyleAudioPlaying(false)
+            }}
             onError={() => {
+              setIsVoiceLoading(false)
               if (lifestyleNarrationOverlay?.script && isOverlayAudioActiveRef.current) {
                 speakFallbackTranscript(
                   lifestyleNarrationOverlay.script,
@@ -2405,10 +2629,13 @@ export function InteractivePropertyPlayer({
                         poster={activeGuideTrack.posterImageUrl || undefined}
                         muted={isOverlayAudioActive || guideMode !== 'agent_sync'}
                         playsInline
+                        onLoadStart={() => setIsVoiceLoading(true)}
+                        onWaiting={() => setIsVoiceLoading(true)}
                         onLoadedMetadata={(e) => {
                           const d = e.currentTarget.duration
                           if (Number.isFinite(d) && d >= 4) {
                             setOverviewDurationSec(d)
+                            setActiveAudioDurationSec(d)
                           }
                         }}
                         onPlay={() => {
@@ -2416,12 +2643,25 @@ export function InteractivePropertyPlayer({
                           setIsGuidePlaying(true)
                           setAudioAutoplayBlocked(false)
                         }}
-                        onPause={() => setIsGuidePlaying(false)}
+                        onPlaying={() => {
+                          silenceAllVoiceChannels('agentVideo')
+                          setIsVoiceLoading(false)
+                          setIsGuidePlaying(true)
+                          setAudioAutoplayBlocked(false)
+                        }}
+                        onPause={() => {
+                          setIsVoiceLoading(false)
+                          setIsGuidePlaying(false)
+                        }}
                         onEnded={() => {
+                          setIsVoiceLoading(false)
                           setIsGuidePlaying(false)
                           scheduleAutoAdvanceOnMediaEnd()
                         }}
-                        onError={() => setAgentVideoFailedKey(activeGuideTrack.trackKey)}
+                        onError={() => {
+                          setIsVoiceLoading(false)
+                          setAgentVideoFailedKey(activeGuideTrack.trackKey)
+                        }}
                         className="h-full w-full object-cover"
                       />
                     ) : activeGuideTrack.posterImageUrl ? (
@@ -2520,73 +2760,16 @@ export function InteractivePropertyPlayer({
               </div>
             </div>
 
-            {/* Clean, Non-Overlapping Guide Action Controls */}
-            <div className="flex flex-wrap items-center gap-1.5 shrink-0">
-              {audioAutoplayBlocked && guideMode !== 'off' ? (
-                <button
-                  type="button"
-                  onClick={toggleGuidePlayPause}
-                  className="inline-flex min-h-[34px] items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold text-slate-950 shadow-md animate-pulse"
-                  style={{ backgroundColor: brandColor }}
+            {/* Minimal Guide Bar Actions (Single synchronized Play/Pause lives in the Primary Dock below — zero duplication) */}
+            <div className="flex items-center gap-1.5 shrink-0">
+              {isVoiceLoading && (
+                <span
+                  data-testid="tour-audio-loading"
+                  className="inline-flex items-center gap-1 rounded-lg border border-cyan-400/35 bg-cyan-500/15 px-2.5 py-1 text-[11px] font-semibold text-cyan-200"
                 >
-                  <Volume2 className="h-3.5 w-3.5" />
-                  {strings.guideBar.tapToEnableAudio}
-                </button>
-              ) : lifestyleNarrationOverlay ? (
-                <button
-                  type="button"
-                  onClick={() => {
-                    if (isLifestyleAudioPlaying) {
-                      lifestyleAudioRef.current?.pause()
-                      stopSpeechSynthesis()
-                      setIsLifestyleAudioPlaying(false)
-                    } else if (lifestyleNarrationOverlay.highlightId) {
-                      const activeHighlight = activeRoom?.highlights?.find(
-                        (h) => h.id === lifestyleNarrationOverlay.highlightId
-                      )
-                      if (activeHighlight) playHighlightChapter(activeHighlight)
-                    } else if (activeBuyerMatch) {
-                      playLifestyleAudio(activeBuyerMatch)
-                    }
-                  }}
-                  className="inline-flex min-h-[34px] items-center gap-1.5 rounded-lg border border-violet-400/50 bg-violet-500/20 px-3 py-1.5 text-xs font-semibold text-violet-100"
-                >
-                  {isLifestyleAudioPlaying ? (
-                    <Pause className="h-3.5 w-3.5" />
-                  ) : (
-                    <Play className="h-3.5 w-3.5" />
-                  )}
-                  {isLifestyleAudioPlaying ? strings.guideBar.pause : strings.guideBar.play}
-                </button>
-              ) : (
-                <button
-                  type="button"
-                  onClick={toggleGuidePlayPause}
-                  className="inline-flex min-h-[34px] items-center gap-1.5 rounded-lg border border-white/15 bg-white/10 px-3 py-1.5 text-xs font-semibold text-white hover:bg-white/20"
-                >
-                  {isGuidePlaying ? (
-                    <Pause className="h-3.5 w-3.5" />
-                  ) : (
-                    <Play className="h-3.5 w-3.5" />
-                  )}
-                  {guideMode === 'off'
-                    ? strings.guideBar.listen
-                    : isGuidePlaying
-                      ? strings.guideBar.pause
-                      : strings.guideBar.replay}
-                </button>
-              )}
-
-              {/* Next Space button during active Overview Auto-Tour */}
-              {autoTourActive && sortedRooms.length > 1 && !lifestyleNarrationOverlay && (
-                <button
-                  type="button"
-                  onClick={advanceToNextOverviewSpace}
-                  className="inline-flex min-h-[34px] items-center gap-1 rounded-lg border border-emerald-400/45 bg-emerald-500/15 px-2.5 py-1.5 text-[11px] font-semibold text-emerald-100 hover:bg-emerald-500/25"
-                >
-                  <span>{strings.dock.spacesLabel}</span>
-                  <ChevronRight className="h-3.5 w-3.5 text-emerald-300" />
-                </button>
+                  <Loader2 className="h-3 w-3 animate-spin" />
+                  <span>Loading audio…</span>
+                </span>
               )}
 
               {/* Switch quickly between Voice and Agent Sync */}
@@ -2618,6 +2801,8 @@ export function InteractivePropertyPlayer({
                   playbackTokenRef.current++
                   silenceAllVoiceChannels()
                   stopLifestyleAudio()
+                  stageVideoRef.current?.pause()
+                  setIsVoiceLoading(false)
                   setAutoTourActive(false)
                   setGuideMode('off')
                   setCaptionsEnabled(false)
@@ -2632,27 +2817,25 @@ export function InteractivePropertyPlayer({
         </div>
       )}
 
-      {/* STRUCTURED PRIMARY COMMAND DOCK (Clear Hierarchy · Calm Visual Density · Zero Mobile Overlap) */}
+      {/* CLEAN SINGLE-ROW CINEMA DOCK (All Spaces, Feature Deep-Dives, Scenes & Audio organized cleanly under Tour Menu) */}
       <div
         className={`z-20 border-t border-white/10 bg-slate-950/95 backdrop-blur-xl ${
-          isEmbed
-            ? 'px-2.5 py-2 space-y-2.5 sm:px-3 sm:py-2.5'
-            : 'px-3 py-3 space-y-3 sm:px-6 sm:py-3.5'
+          isEmbed ? 'px-2.5 py-2 sm:px-3 sm:py-2.5' : 'px-3 py-2.5 sm:px-6 sm:py-3'
         }`}
       >
-        {/* LEVEL 1: Structured Menu Trigger + Desktop Category Menubar + Always-Accessible Guide & Language Controls */}
         <div className="flex flex-wrap items-center justify-between gap-2">
-          {/* Left: Structured Menu Button + Desktop Category Pills */}
-          <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
+          {/* Left: Primary Tour Menu Trigger + Scalable Space Stepper + Features Quick Pill */}
+          <div className="flex items-center gap-1.5 sm:gap-2 min-w-0 flex-1">
             <button
               type="button"
+              data-testid="tour-menu-trigger"
               onClick={() => {
                 setSmartIntroDismissed(true)
                 setLangMenuOpen(false)
                 setMenuOpen((o) => !o)
               }}
               aria-expanded={menuOpen}
-              className="inline-flex min-h-[38px] items-center gap-2 rounded-xl border px-3 py-1.5 text-xs font-bold transition-all shadow-sm"
+              className="inline-flex min-h-[38px] shrink-0 items-center gap-2 rounded-xl border px-3 py-1.5 text-xs font-bold transition-all shadow-sm"
               style={
                 menuOpen
                   ? { backgroundColor: brandColor, borderColor: brandColor, color: '#020617' }
@@ -2665,108 +2848,139 @@ export function InteractivePropertyPlayer({
             >
               {menuOpen ? <X className="h-4 w-4 shrink-0" /> : <Menu className="h-4 w-4 shrink-0" />}
               <span>{strings.dock.tourMenu}</span>
-              <span
-                className={`hidden sm:inline-block rounded-md px-1.5 py-0.5 text-[10px] font-semibold md:hidden ${
-                  menuOpen ? 'bg-slate-950/20 text-slate-950' : 'bg-white/10 text-cyan-200'
-                }`}
-              >
-                {activeSceneSummary}
-              </span>
             </button>
 
-            {/* Desktop Structured Category Menubar (direct access to each of the 4 menu domains) */}
-            <div className="hidden md:flex items-center gap-1 rounded-xl border border-white/10 bg-slate-900/70 p-1">
-              {(
-                [
-                  {
-                    id: 'spaces' as const,
-                    icon: Compass,
-                    label: strings.menuSections.spaces.shortTitle,
-                    badge: direction,
-                  },
-                  {
-                    id: 'scenes' as const,
-                    icon: Layers,
-                    label: strings.menuSections.scenes.shortTitle,
-                    badge: activeSceneSummary,
-                  },
-                  {
-                    id: 'lifestyle' as const,
-                    icon: HeartHandshake,
-                    label: strings.menuSections.lifestyle.shortTitle,
-                    badge: buyerProfile !== 'explorer' ? activeBuyerMatch?.label : null,
-                  },
-                  {
-                    id: 'audio' as const,
-                    icon: SlidersHorizontal,
-                    label: strings.menuSections.audio.shortTitle,
-                    badge: null,
-                  },
-                ]
-              ).map((cat) => {
-                const Icon = cat.icon
-                const isActive = menuOpen && menuSection === cat.id
-                return (
+            {/* Compact Space Stepper (scales to unlimited spaces without horizontal button clutter) */}
+            {sortedRooms.length > 0 && (
+              <div
+                data-testid="tour-space-stepper"
+                className="inline-flex min-w-0 max-w-full items-center rounded-xl border border-white/10 bg-slate-900/85 p-0.5"
+              >
+                {sortedRooms.length > 1 && (
                   <button
-                    key={cat.id}
                     type="button"
-                    onClick={() => openMenuAtSection(cat.id)}
-                    aria-expanded={isActive}
-                    className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold transition-all ${
-                      isActive
-                        ? 'bg-white/15 text-white'
-                        : 'text-slate-300 hover:bg-white/5 hover:text-white'
-                    }`}
+                    onClick={() => {
+                      const prevIdx =
+                        (activeRoomIndex - 1 + sortedRooms.length) % sortedRooms.length
+                      const prevRoom = sortedRooms[prevIdx]
+                      if (prevRoom) handleSelectRoom(prevRoom)
+                    }}
+                    aria-label="Previous space"
+                    className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-slate-300 hover:bg-white/10 hover:text-white transition-colors"
                   >
-                    <Icon className="h-3.5 w-3.5 text-cyan-400 shrink-0" />
-                    <span>{cat.label}</span>
-                    {cat.badge && (
-                      <span className="max-w-[110px] truncate rounded bg-white/10 px-1.5 py-0.5 text-[10px] font-medium text-cyan-200">
-                        {cat.badge}
-                      </span>
-                    )}
+                    <ChevronLeft className="h-4 w-4" />
                   </button>
-                )
-              })}
-            </div>
+                )}
+
+                <button
+                  type="button"
+                  onClick={() => openMenuAtSection('spaces')}
+                  className="inline-flex min-w-0 items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-left text-xs font-semibold text-white hover:bg-white/10 transition-colors"
+                  title={strings.menuGroups.selectSpace}
+                >
+                  <span className="shrink-0 font-mono text-[10px] font-bold text-cyan-300">
+                    {activeRoomIndex + 1}/{sortedRooms.length}
+                  </span>
+                  <span className="truncate max-w-[140px] sm:max-w-[220px]">
+                    {activeRoomDisplayName}
+                  </span>
+                  <ChevronDown className="h-3.5 w-3.5 shrink-0 text-slate-400" />
+                </button>
+
+                {sortedRooms.length > 1 && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const nextRoom = getNextOverviewSpace(sortedRooms, activeRoom?.id)
+                      if (nextRoom) handleSelectRoom(nextRoom)
+                    }}
+                    aria-label="Next space"
+                    className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-slate-300 hover:bg-white/10 hover:text-white transition-colors"
+                  >
+                    <ChevronRight className="h-4 w-4" />
+                  </button>
+                )}
+              </div>
+            )}
+
+            {/* Compact Deep-Dive Features Trigger (opens Tour Menu directly to this space's features) */}
+            {activeRoom?.highlights && activeRoom.highlights.length > 0 && (
+              <button
+                type="button"
+                data-testid="tour-features-trigger"
+                onClick={() => openMenuAtSection('spaces')}
+                className={`hidden sm:inline-flex min-h-[38px] shrink-0 items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold transition-all ${
+                  lifestyleNarrationOverlay?.highlightId
+                    ? 'border-cyan-400/70 bg-cyan-500/20 text-cyan-100'
+                    : 'border-white/10 bg-slate-900/75 text-slate-200 hover:border-cyan-400/40 hover:text-white'
+                }`}
+              >
+                <Sparkles className="h-3.5 w-3.5 text-cyan-400 shrink-0" />
+                <span>{strings.dock.deepDiveLabel}</span>
+                <span className="rounded-full bg-white/10 px-1.5 py-0.5 text-[10px] font-bold text-cyan-200">
+                  {activeRoom.highlights.length}
+                </span>
+              </button>
+            )}
           </div>
 
-          {/* Right: Always-Accessible Narration Toggle + 1-Tap Multilanguage Switcher (EN / ES / JA / ไทย) */}
+          {/* Right: Single Synchronized Play/Pause (Audio + Motion Video) + 1-Tap Multilanguage Switcher */}
           <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-            {/* 1-Tap Voice Narration Toggle */}
             <button
               type="button"
+              data-testid="tour-play-pause-btn"
               onClick={() => {
                 setSmartIntroDismissed(true)
-                if (guideMode === 'off') {
-                  stopLifestyleAudio()
-                  setGuideMode('narration')
-                  setCaptionsEnabled(true)
+                if (!isAudioDriven && showMotionVideo) {
+                  setIsSilentMotionPaused((p) => !p)
                 } else {
                   toggleGuidePlayPause()
                 }
               }}
-              aria-pressed={guideMode !== 'off'}
-              className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border px-2.5 sm:px-3 py-1.5 text-xs font-semibold transition-all ${
-                guideMode !== 'off'
-                  ? 'border-cyan-400/60 bg-cyan-500/20 text-cyan-100'
-                  : 'border-white/15 bg-white/5 text-slate-200 hover:border-white/30 hover:bg-white/10'
+              aria-pressed={isAudioDriven ? isAnyVoicePlaying : !isSilentMotionPaused}
+              className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold transition-all ${
+                audioAutoplayBlocked && guideMode !== 'off'
+                  ? 'border-cyan-300 text-slate-950 font-bold shadow-md animate-pulse'
+                  : isVoiceLoading
+                    ? 'border-cyan-400/50 bg-cyan-500/15 text-cyan-100'
+                    : isAudioDriven
+                      ? 'border-cyan-400/60 bg-cyan-500/20 text-cyan-100 hover:bg-cyan-500/30'
+                      : 'border-white/15 bg-white/5 text-slate-200 hover:border-white/30 hover:bg-white/10'
               }`}
+              style={
+                audioAutoplayBlocked && guideMode !== 'off'
+                  ? { backgroundColor: brandColor }
+                  : undefined
+              }
             >
-              {guideMode === 'off' ? (
-                <VolumeX className="h-3.5 w-3.5 text-slate-400 shrink-0" />
-              ) : isGuidePlaying ? (
-                <Volume2 className="h-3.5 w-3.5 text-emerald-400 animate-pulse shrink-0" />
+              {audioAutoplayBlocked && guideMode !== 'off' ? (
+                <>
+                  <Volume2 className="h-3.5 w-3.5 shrink-0" />
+                  <span>{strings.guideBar.tapToEnableAudio}</span>
+                </>
+              ) : isVoiceLoading ? (
+                <>
+                  <Loader2 className="h-3.5 w-3.5 animate-spin text-cyan-300 shrink-0" />
+                  <span>Loading…</span>
+                </>
+              ) : isAudioDriven ? (
+                isAnyVoicePlaying ? (
+                  <>
+                    <Pause className="h-3.5 w-3.5 text-emerald-300 shrink-0" />
+                    <span>{strings.guideBar.pause}</span>
+                  </>
+                ) : (
+                  <>
+                    <Play className="h-3.5 w-3.5 text-cyan-300 shrink-0" />
+                    <span>{strings.guideBar.play}</span>
+                  </>
+                )
               ) : (
-                <Mic className="h-3.5 w-3.5 text-cyan-300 shrink-0" />
+                <>
+                  <VolumeX className="h-3.5 w-3.5 text-slate-400 shrink-0" />
+                  <span>{strings.guideBar.listen}</span>
+                </>
               )}
-              <span className="truncate max-w-[96px]">
-                {guideMode === 'off'
-                  ? strings.guideBar.listen
-                  : isGuidePlaying
-                    ? strings.guideBar.pause
-                    : strings.guideBar.play}
-              </span>
             </button>
 
             {/* 1-Tap Multilanguage Dropdown (EN · ES · JA · ภาษาไทย) */}
@@ -2842,99 +3056,7 @@ export function InteractivePropertyPlayer({
           </div>
         </div>
 
-        {/* LEVEL 2: Clean Spaces Navigation Rail (Always 1-Tap Room Access) */}
-        {sortedRooms.length > 0 && (
-          <div className="flex items-center gap-2 border-t border-white/5 pt-2.5">
-            <span className="hidden sm:inline shrink-0 text-[10px] font-bold uppercase tracking-wider text-slate-500">
-              {strings.dock.spacesLabel}
-            </span>
-            <div className="flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto whitespace-nowrap pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-              {sortedRooms.map((room) => {
-                const isSelected = room.id === activeRoom?.id
-                return (
-                  <button
-                    key={room.id}
-                    type="button"
-                    onClick={() => handleSelectRoom(room)}
-                    aria-pressed={isSelected}
-                    className={`shrink-0 inline-flex min-h-[36px] items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-all ${
-                      isSelected
-                        ? 'text-slate-950 shadow-sm'
-                        : 'border-white/10 bg-white/5 text-slate-300 hover:border-white/25 hover:bg-white/10 hover:text-white'
-                    }`}
-                    style={
-                      isSelected
-                        ? { backgroundColor: brandColor, borderColor: brandColor }
-                        : undefined
-                    }
-                  >
-                    <span>{getLocalizedRoomName(room)}</span>
-                  </button>
-                )
-              })}
-            </div>
-          </div>
-        )}
-
-        {/* LEVEL 2B: Room Feature, Amenity, Neighborhood & School Deep-Dive Chapters */}
-        {activeRoom?.highlights && activeRoom.highlights.length > 0 && (
-          <div
-            data-testid="room-deep-dive-rail"
-            className="flex items-center gap-2 border-t border-white/5 pt-2"
-          >
-            <span className="hidden sm:inline-flex shrink-0 items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-cyan-400/90">
-              <Sparkles className="h-3 w-3" />
-              {strings.dock.deepDiveLabel}
-            </span>
-            <div className="flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto whitespace-nowrap pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-              {activeRoom.highlights.map((highlight) => {
-                const isSelected = lifestyleNarrationOverlay?.highlightId === highlight.id
-                const title =
-                  highlight.titleByLanguage[guideLanguage] || highlight.titleByLanguage.en
-                return (
-                  <button
-                    key={highlight.id}
-                    type="button"
-                    data-testid={`highlight-pill-${highlight.id}`}
-                    onClick={() => playHighlightChapter(highlight)}
-                    aria-pressed={isSelected}
-                    title={
-                      highlight.summaryByLanguage[guideLanguage] ||
-                      highlight.summaryByLanguage.en
-                    }
-                    className={`shrink-0 inline-flex min-h-[34px] items-center gap-2 rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition-all ${
-                      isSelected
-                        ? 'border-cyan-400 bg-cyan-500/20 text-white shadow-sm'
-                        : 'border-white/10 bg-slate-900/90 text-slate-200 hover:border-cyan-400/45 hover:bg-slate-800/90 hover:text-white'
-                    }`}
-                  >
-                    {isSelected && isLifestyleAudioPlaying ? (
-                      <Volume2 className="h-3.5 w-3.5 shrink-0 text-emerald-400 animate-pulse" />
-                    ) : highlight.category === 'neighborhood' ? (
-                      <MapPin className="h-3.5 w-3.5 shrink-0 text-cyan-400" />
-                    ) : highlight.category === 'school' ? (
-                      <Building2 className="h-3.5 w-3.5 shrink-0 text-amber-400" />
-                    ) : (
-                      <Sparkles className="h-3.5 w-3.5 shrink-0 text-cyan-400" />
-                    )}
-                    <span>{title}</span>
-                    <span
-                      className={`rounded-full px-1.5 py-0.5 text-[9px] font-bold ${
-                        isSelected
-                          ? 'bg-cyan-400/25 text-cyan-100'
-                          : 'bg-white/10 text-slate-300'
-                      }`}
-                    >
-                      {highlight.badge}
-                    </span>
-                  </button>
-                )
-              })}
-            </div>
-          </div>
-        )}
-
-        {/* LEVEL 3: Structured Menu Control (Desktop 2-Pane Panel / Mobile Native Bottom Sheet) */}
+        {/* Organized Tour Menu (All Spaces, Feature Deep-Dives, 360° Views, Scenes, Lifestyle & Audio) */}
         <TourStructuredMenu
           open={menuOpen}
           activeSection={menuSection}
@@ -2951,6 +3073,8 @@ export function InteractivePropertyPlayer({
           getLocalizedPerspectiveLabel={getLocalizedPerspectiveLabel}
           onSelectRoom={handleSelectRoom}
           onSelectDirection={navigateToDirection}
+          activeHighlightId={lifestyleNarrationOverlay?.highlightId ?? null}
+          onSelectHighlight={playHighlightChapter}
           sceneMode={sceneMode}
           onSelectSceneMode={handleSelectSceneMode}
           availableStylePresets={availableStylePresets}
