@@ -68,71 +68,60 @@ function convertWavToMp3(wavPath: string, mp3Path: string): void {
 }
 
 function stitchVideoParts(partFiles: string[], outPath: string): void {
-  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sceneflow-stitch-'))
-  try {
-    // Re-encode parts uniformly to H.264/AAC 30fps so concat never glitches across different Flow/Veo encodes
-    const normalized: string[] = []
-    for (let i = 0; i < partFiles.length; i++) {
-      const normPath = path.join(tmpDir, `norm-${String(i).padStart(2, '0')}.mp4`)
-      execFileSync(
-        FFMPEG_BIN,
-        [
-          '-y',
-          '-i',
-          partFiles[i],
-          '-c:v',
-          'libx264',
-          '-preset',
-          'veryfast',
-          '-crf',
-          '20',
-          '-pix_fmt',
-          'yuv420p',
-          '-r',
-          '30',
-          '-c:a',
-          'aac',
-          '-b:a',
-          '128k',
-          '-ar',
-          '44100',
-          '-ac',
-          '2',
-          normPath,
-        ],
-        { stdio: 'pipe' }
-      )
-      normalized.push(normPath)
-    }
+  // Single-pass filter_complex concat at native 24fps / 48kHz PCM -> single continuous AAC encode.
+  // Eliminates cumulative per-part AAC priming drift and 24->30fps judder so Agent Sync lip-sync
+  // stays sample-accurate across all parts.
+  const inputArgs: string[] = ['-y']
+  const filterParts: string[] = []
+  const concatInputs: string[] = []
 
-    const listPath = path.join(tmpDir, 'concat.txt')
-    fs.writeFileSync(
-      listPath,
-      normalized.map((p) => `file '${p.replace(/'/g, "'\\''")}'`).join('\n'),
-      'utf8'
+  for (let i = 0; i < partFiles.length; i++) {
+    inputArgs.push('-i', partFiles[i])
+    filterParts.push(
+      `[${i}:v]fps=24,scale=1280:720:force_original_aspect_ratio=decrease,pad=1280:720:(ow-iw)/2:(oh-ih)/2,setsar=1,format=yuv420p,setpts=PTS-STARTPTS[v${i}]`
     )
-
-    execFileSync(
-      FFMPEG_BIN,
-      [
-        '-y',
-        '-f',
-        'concat',
-        '-safe',
-        '0',
-        '-i',
-        listPath,
-        '-c',
-        'copy',
-        '-movflags',
-        '+faststart',
-        outPath,
-      ],
-      { stdio: 'pipe' }
+    filterParts.push(
+      `[${i}:a]aresample=48000:async=1:first_pts=0,aformat=sample_fmts=fltp:channel_layouts=stereo,asetpts=PTS-STARTPTS[a${i}]`
     )
-  } finally {
-    fs.rmSync(tmpDir, { recursive: true, force: true })
+    concatInputs.push(`[v${i}][a${i}]`)
   }
+
+  const filterComplex = `${filterParts.join(';')};${concatInputs.join('')}concat=n=${partFiles.length}:v=1:a=1[vout][aout]`
+
+  execFileSync(
+    FFMPEG_BIN,
+    [
+      ...inputArgs,
+      '-filter_complex',
+      filterComplex,
+      '-map',
+      '[vout]',
+      '-map',
+      '[aout]',
+      '-c:v',
+      'libx264',
+      '-preset',
+      'veryfast',
+      '-crf',
+      '20',
+      '-pix_fmt',
+      'yuv420p',
+      '-r',
+      '24',
+      '-c:a',
+      'aac',
+      '-b:a',
+      '128k',
+      '-ar',
+      '48000',
+      '-ac',
+      '2',
+      '-movflags',
+      '+faststart',
+      outPath,
+    ],
+    { stdio: 'pipe' }
+  )
 }
 
 function writeDemoMediaUrlsRegistry(merged: Record<string, string>): void {
@@ -336,7 +325,11 @@ async function main() {
   }
 
   const toUpload = candidates.filter(
-    (c) => force || refreshedFiles.has(c.filename) || !DEMO_MEDIA_URLS[c.filename]
+    (c) =>
+      force ||
+      refreshedFiles.has(c.filename) ||
+      !DEMO_MEDIA_URLS[c.filename] ||
+      (fs.existsSync(c.fullPath) && fs.statSync(c.fullPath).mtimeMs > registryMtime)
   )
   console.log(
     `\nPublishable local assets: ${candidates.length} total · ${toUpload.length} pending upload (${candidates.length - toUpload.length} already registered)`

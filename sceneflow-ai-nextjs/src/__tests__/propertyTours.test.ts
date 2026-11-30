@@ -43,6 +43,7 @@ import {
   OVERVIEW_DEFAULT_DURATION_SEC,
   OVERVIEW_MAX_CLIPS_PER_SPACE,
   OVERVIEW_MAX_DURATION_SEC,
+  OVERVIEW_MIN_CLIP_DURATION_SEC,
   OVERVIEW_MIN_CLIPS_PER_SPACE,
   OVERVIEW_MIN_DURATION_SEC,
   STAGE_VIDEO_MIN_PLAYBACK_RATE,
@@ -1048,6 +1049,27 @@ describe('Multilingual Thai (TH) Localization & 100% View Narration Coverage', (
     expect(officeRoom.narrationByLanguage?.en?.audioUrl).toContain('narration-office-en.mp3')
     expect(officeRoom.narrationByLanguage?.th?.audioUrl).toContain('narration-office-th.mp3')
 
+    // Short Agent Sync tracks (16s–20s) cap totalClips so each visual holds >= OVERVIEW_MIN_CLIP_DURATION_SEC (5s) instead of strobing
+    expect(OVERVIEW_MIN_CLIP_DURATION_SEC).toBe(5)
+    const shortAgentClip = computeOverviewClipState({
+      elapsedSec: 6,
+      durationSec: 20,
+      clips: grClips,
+    })
+    expect(shortAgentClip.totalClips).toBeLessThanOrEqual(4)
+    expect(shortAgentClip.clipIndex).toBe(1)
+
+    // Great Room overview playlist skips redundant static stills & off-script events/styles (100% deduplicated motion clips)
+    expect(grClips.every((c) => Boolean(c.videoUrl))).toBe(true)
+    const grVideoUrls = grClips.map((c) => c.videoUrl)
+    expect(new Set(grVideoUrls).size).toBe(grVideoUrls.length)
+
+    // Aerial overview playlist deduplicates shared clip URLs across primaryMotionVideoUrls & transitionToNextVideoUrl
+    const aerialRoomForClips = demoTour.rooms.find((r) => r.id === 'room-aerial-demo')!
+    const aerialClips = getRoomOverviewClips(aerialRoomForClips)
+    const aerialVideoUrls = aerialClips.map((c) => c.videoUrl).filter(Boolean)
+    expect(new Set(aerialVideoUrls).size).toBe(aerialVideoUrls.length)
+
     const startClip = computeOverviewClipState({ elapsedSec: 1, durationSec: 48, clips: grClips })
     expect(startClip.clipIndex).toBe(0)
     expect(startClip.shouldAdvanceSpace).toBe(false)
@@ -1143,9 +1165,11 @@ describe('Multilingual Thai (TH) Localization & 100% View Narration Coverage', (
     // Required speed < 70% (e.g. 8s clip over 45s audio = 0.178x) clamps cleanly to 0.7x so video freezes on final frame instead of choppy playback or looping
     expect(computeStageVideoPlaybackRate({ videoDurationSec: 8, targetDurationSec: 45 })).toBe(0.7)
 
-    // Stage motion <video ref={stageVideoRef}> NEVER uses raw autoPlay or loop, waits for audio onPlaying, and pauses in sync
-    const stageVideoBlock = playerSrc.match(/<video\s+ref=\{stageVideoRef\}[\s\S]*?\/>/)?.[0] || ''
-    expect(stageVideoBlock).toContain('ref={stageVideoRef}')
+    // Stage motion <video> uses non-nulling bindStageVideoRef, NEVER uses raw autoPlay or loop, waits for audio onPlaying, and pauses in sync
+    const stageVideoBlock =
+      playerSrc.match(/<video\s+ref=\{bindStageVideoRef\(activeStageVideoKey\)\}[\s\S]*?\/>/)?.[0] || ''
+    expect(stageVideoBlock).toContain('ref={bindStageVideoRef(activeStageVideoKey)}')
+    expect(stageVideoBlock).toContain('data-stage-key={activeStageVideoKey}')
     expect(stageVideoBlock).not.toMatch(/\bloop\b/)
     expect(stageVideoBlock).not.toMatch(/\bautoPlay\b/)
     expect(playerSrc).toContain('computeStageVideoPlaybackRate')
@@ -1155,7 +1179,19 @@ describe('Multilingual Thai (TH) Localization & 100% View Narration Coverage', (
     expect(playerSrc).toContain('isDefaultOverviewVisual')
     expect(playerSrc).toContain('renderedVariantSets')
     expect(playerSrc).toContain('findBestVariantLocation')
-    expect(playerSrc).toContain('key={`${stageKey}::${stageMotionVideoUrl}`}')
+    expect(playerSrc).toContain('key={activeStageVideoKey}')
+    expect(playerSrc).toContain('data-track-key={activeGuideTrack.trackKey}')
+    expect(playerSrc).toContain('nextOverviewClipUrl')
+    expect(playerSrc).toContain('effectiveOverviewClipCount')
+
+    // Local publisher stitches multi-part Agent Sync videos in a single-pass 24fps / 48kHz filter_complex concat (zero A/V priming drift)
+    const publishSrc = fs.readFileSync(
+      path.resolve(__dirname, '../../scripts/publish-tour-local-media.ts'),
+      'utf8'
+    )
+    expect(publishSrc).toContain('aresample=48000:async=1:first_pts=0')
+    expect(publishSrc).toContain('concat=n=${partFiles.length}:v=1:a=1[vout][aout]')
+    expect(publishSrc).toContain("'-r',\n      '24'")
 
     // Cross-room visual/menu sync: selecting Live Events, Additions, or Styles from ANY room
     // resolves to the exact room + angle with a real matching visual/video!

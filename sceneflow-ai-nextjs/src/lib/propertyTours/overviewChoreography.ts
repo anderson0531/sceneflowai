@@ -17,6 +17,8 @@ export const OVERVIEW_MAX_DURATION_SEC = 60
 export const OVERVIEW_DEFAULT_DURATION_SEC = 45
 export const OVERVIEW_MIN_CLIPS_PER_SPACE = 3
 export const OVERVIEW_MAX_CLIPS_PER_SPACE = 10
+/** Never strobe through clips faster than 5s/clip (e.g., during shorter 16s Agent Sync videos). */
+export const OVERVIEW_MIN_CLIP_DURATION_SEC = 5
 
 /**
  * Cinema slow-motion playbackRate bounds for muted stage motion clips so each clip
@@ -127,6 +129,11 @@ export function getRoomOverviewClips(
   const dirs = getRoomOverviewDirections(room)
   const clips: PropertyRoomOverviewClip[] = []
   const seenVideoUrls = new Set<string>()
+  const primaryMotionVideoUrls = new Set<string>()
+  for (const d of dirs) {
+    const mv = room.perspectives?.[d]?.variants?.[0]?.motionVideoUrl
+    if (mv) primaryMotionVideoUrls.add(mv)
+  }
 
   for (let i = 0; i < dirs.length; i++) {
     const dir = dirs[i]
@@ -137,22 +144,27 @@ export function getRoomOverviewClips(
     if (!imageUrl) continue
 
     const primaryVideo = primaryVariant?.motionVideoUrl || null
-    if (primaryVideo) seenVideoUrls.add(primaryVideo)
-
-    clips.push({
-      id: `${room.id}-clip-${dir.toLowerCase()}`,
-      label: persp.label || `${room.name} (${dir})`,
-      direction: dir,
-      imageUrl,
-      videoUrl: primaryVideo,
-    })
-
-    // Interleave pre-rendered 90° gimbal pan clip when present for fluid wall-to-wall movement
-    if (
+    const hasOwnMotion = Boolean(primaryVideo && !seenVideoUrls.has(primaryVideo))
+    const hasTransitionPan = Boolean(
       persp.transitionToNextVideoUrl &&
-      !seenVideoUrls.has(persp.transitionToNextVideoUrl) &&
-      clips.length < OVERVIEW_MAX_CLIPS_PER_SPACE
-    ) {
+        !seenVideoUrls.has(persp.transitionToNextVideoUrl) &&
+        !primaryMotionVideoUrls.has(persp.transitionToNextVideoUrl)
+    )
+
+    // Avoid flashing a static STILL right before a real 90° gimbal pan clip (e.g. Great Room E/S/W)
+    if (hasOwnMotion || !hasTransitionPan) {
+      if (primaryVideo) seenVideoUrls.add(primaryVideo)
+      clips.push({
+        id: `${room.id}-clip-${dir.toLowerCase()}`,
+        label: persp.label || `${room.name} (${dir})`,
+        direction: dir,
+        imageUrl,
+        videoUrl: hasOwnMotion ? primaryVideo : null,
+      })
+    }
+
+    // Interleave pre-rendered 90° gimbal pan clip when distinct from wall hero videos
+    if (hasTransitionPan && persp.transitionToNextVideoUrl && clips.length < OVERVIEW_MAX_CLIPS_PER_SPACE) {
       const nextDir = dirs[(i + 1) % dirs.length]
       seenVideoUrls.add(persp.transitionToNextVideoUrl)
       clips.push({
@@ -165,22 +177,25 @@ export function getRoomOverviewClips(
     }
   }
 
-  // Add up to 2 distinct architectural / feature showcase variant clips (e.g., wine bar, twilight, casita)
-  // while keeping total playlist within the 3-to-10 clip envelope
+  // If the room has 5 motion clips (e.g. Great Room N + 4 gimbal pans), include its matching
+  // architectural addition spotlight (never off-script party events or alternate styles) to reach 6.
   const anchorPersp = room.perspectives?.[room.anchorDirection ?? 'N']
+  const anchorStyle = anchorPersp?.variants?.[0]?.style
   for (const variant of anchorPersp?.variants?.slice(1) || []) {
-    if (clips.length >= OVERVIEW_MAX_CLIPS_PER_SPACE) break
-    if (!variant.imageUrl) continue
-    if (variant.motionVideoUrl && seenVideoUrls.has(variant.motionVideoUrl)) continue
-    if (!variant.motionVideoUrl && clips.some((c) => c.imageUrl === variant.imageUrl)) continue
-    if (variant.motionVideoUrl) seenVideoUrls.add(variant.motionVideoUrl)
+    if (clips.length >= 6) break
+    if (!variant.imageUrl || !variant.motionVideoUrl) continue
+    if (seenVideoUrls.has(variant.motionVideoUrl)) continue
+    if ((variant.event ?? 'none') !== 'none') continue
+    if (anchorStyle && variant.style !== anchorStyle) continue
+    if (variant.addition && variant.addition !== 'wine_cellar_bar') continue
+    seenVideoUrls.add(variant.motionVideoUrl)
 
     clips.push({
       id: `${room.id}-feature-${variant.id}`,
       label: variant.promptSummary || `${room.name} Feature`,
       direction: room.anchorDirection ?? 'N',
       imageUrl: variant.imageUrl,
-      videoUrl: variant.motionVideoUrl || null,
+      videoUrl: variant.motionVideoUrl,
     })
   }
 
@@ -254,7 +269,10 @@ export function computeOverviewClipState(args: {
       ? args.durationSec
       : OVERVIEW_DEFAULT_DURATION_SEC
   const safeElapsed = Math.max(0, Number.isFinite(args.elapsedSec) ? args.elapsedSec : 0)
-  const totalClips = Math.max(1, args.clips.length)
+  const rawTotal = Math.max(1, args.clips.length)
+  // Cap active clip count so short tracks (e.g. 16s Agent Sync) never strobe faster than 5s/clip
+  const maxForDuration = Math.max(1, Math.floor(safeDurationSec / OVERVIEW_MIN_CLIP_DURATION_SEC))
+  const totalClips = Math.min(rawTotal, maxForDuration)
   const segmentDurationSec = safeDurationSec / totalClips
   const progress = Math.min(1, safeElapsed / safeDurationSec)
   const shouldAdvanceSpace = safeElapsed >= safeDurationSec

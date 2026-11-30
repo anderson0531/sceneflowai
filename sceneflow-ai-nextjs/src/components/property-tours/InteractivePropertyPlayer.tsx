@@ -561,6 +561,28 @@ export function InteractivePropertyPlayer({
     if (!nextRoom) return
     clearOverviewTimers()
     setPanTransition(null)
+    // Immediately freeze old audio/agent/stage media before room switch so syncTick NEVER reads
+    // stale currentTime/duration from the previous space.
+    if (guideAudioRef.current) {
+      guideAudioRef.current.pause()
+      try {
+        guideAudioRef.current.currentTime = 0
+      } catch {}
+    }
+    if (agentVideoRef.current) {
+      agentVideoRef.current.pause()
+      try {
+        agentVideoRef.current.currentTime = 0
+      } catch {}
+    }
+    if (stageVideoRef.current) {
+      stageVideoRef.current.pause()
+      try {
+        stageVideoRef.current.currentTime = 0
+      } catch {}
+    }
+    setIsGuidePlaying(false)
+    setIsVoiceLoading(guideMode !== 'off')
     const nextAnchor = nextRoom.anchorDirection ?? 'N'
     const nextDefaultLighting =
       nextRoom.perspectives?.[nextAnchor]?.variants?.[0]?.lighting ?? 'daylight'
@@ -578,10 +600,10 @@ export function InteractivePropertyPlayer({
     setStyleExplicitlySelected(false)
     setSelectedStyle(pickInitialStyle(nextRoom, tour.availableStyles || []))
     setSelectedLighting(nextDefaultLighting)
-    setSlideDir(1)
+    setSlideDir(0)
     setActiveRoomId(nextRoom.id)
     setDirection(nextAnchor)
-  }, [sortedRooms, activeRoom?.id, tour.availableStyles, clearOverviewTimers])
+  }, [sortedRooms, activeRoom?.id, guideMode, tour.availableStyles, clearOverviewTimers])
 
   const advanceToNextOverviewSpaceRef = useRef(advanceToNextOverviewSpace)
   advanceToNextOverviewSpaceRef.current = advanceToNextOverviewSpace
@@ -752,6 +774,7 @@ export function InteractivePropertyPlayer({
       const vid = agentVideoRef.current
       if (vid) {
         setIsVoiceLoading(true)
+        vid.setAttribute('data-track-key', track.trackKey)
         vid.muted = false
         if (Number.isFinite(vid.duration) && vid.duration >= 4) {
           setOverviewDurationSec(vid.duration)
@@ -768,7 +791,9 @@ export function InteractivePropertyPlayer({
               silenceAllVoiceChannels('agentVideo')
               setIsGuidePlaying(true)
               setAudioAutoplayBlocked(false)
-              if (vid.readyState >= 3) {
+              if (vid.readyState >= 3 && Number.isFinite(vid.duration) && vid.duration >= 4) {
+                setOverviewDurationSec(vid.duration)
+                setActiveAudioDurationSec(vid.duration)
                 setIsVoiceLoading(false)
               }
             })
@@ -791,6 +816,7 @@ export function InteractivePropertyPlayer({
 
     if (track.audioUrl && audioEl) {
       setIsVoiceLoading(true)
+      audioEl.setAttribute('data-track-key', track.trackKey)
       audioEl.src = track.audioUrl
       const playPromise = audioEl.play()
       if (playPromise && typeof playPromise.then === 'function') {
@@ -803,7 +829,9 @@ export function InteractivePropertyPlayer({
             silenceAllVoiceChannels('guideAudio')
             setIsGuidePlaying(true)
             setAudioAutoplayBlocked(false)
-            if (audioEl.readyState >= 3) {
+            if (audioEl.readyState >= 3 && Number.isFinite(audioEl.duration) && audioEl.duration >= 4) {
+              setOverviewDurationSec(audioEl.duration)
+              setActiveAudioDurationSec(audioEl.duration)
               setIsVoiceLoading(false)
             }
           })
@@ -1380,34 +1408,46 @@ export function InteractivePropertyPlayer({
 
       const vid = agentVideoRef.current
       const aud = guideAudioRef.current
+      const vidMatchesTrack =
+        Boolean(activeGuideTrackKey) &&
+        vid?.getAttribute('data-track-key') === activeGuideTrackKey
+      const audMatchesTrack =
+        Boolean(activeGuideTrackKey) &&
+        aud?.getAttribute('data-track-key') === activeGuideTrackKey
+
       if (
         isAgentSyncUsingNativeVideo &&
         vid &&
+        vidMatchesTrack &&
+        vid.readyState >= 2 &&
         !vid.paused &&
         !vid.ended &&
+        Number.isFinite(vid.duration) &&
+        vid.duration >= 4 &&
         Number.isFinite(vid.currentTime) &&
         vid.currentTime > 0
       ) {
         elapsedSec = vid.currentTime
-        if (Number.isFinite(vid.duration) && vid.duration >= 4) {
-          durationSec = vid.duration
-        }
+        durationSec = vid.duration
         mediaDrivingClock = true
       } else if (
         guideMode !== 'off' &&
+        !isAgentSyncUsingNativeVideo &&
         aud &&
+        audMatchesTrack &&
+        aud.readyState >= 2 &&
         !aud.paused &&
         !aud.ended &&
+        Number.isFinite(aud.duration) &&
+        aud.duration >= 4 &&
         Number.isFinite(aud.currentTime) &&
         aud.currentTime > 0
       ) {
         elapsedSec = aud.currentTime
-        if (Number.isFinite(aud.duration) && aud.duration >= 4) {
-          durationSec = aud.duration
-        }
+        durationSec = aud.duration
         mediaDrivingClock = true
       } else if (guideMode !== 'off') {
-        // Audio is enabled but hasn't moved past 0.0s yet (still starting) — hold at clip 0
+        // Active voice/agent track hasn't loaded metadata & advanced past 0.0s yet — hold cleanly at clip 0
         return
       } else if (overviewDurationSec >= 4) {
         durationSec = overviewDurationSec
@@ -1435,7 +1475,7 @@ export function InteractivePropertyPlayer({
           setOverviewElapsedSec(0)
           setOverviewClipIndex(0)
           setPanTransition(null)
-          setSlideDir(1)
+          setSlideDir(0)
           setDirection(activeRoom?.anchorDirection ?? 'N')
         }
         return
@@ -1444,13 +1484,14 @@ export function InteractivePropertyPlayer({
       const currentDir = overviewDirectionRef.current
       if (clipState.direction !== currentDir) {
         setPanTransition(null)
-        setSlideDir(1)
+        // Use gentle crossfade (slideDir=0) during Auto-Play so clips never jump sideways
+        setSlideDir(0)
         setDirection(clipState.direction)
       }
     }
 
     syncTick()
-    const timer = setInterval(syncTick, 250)
+    const timer = setInterval(syncTick, 200)
     return () => {
       clearInterval(timer)
       clearOverviewTimers()
@@ -1462,6 +1503,7 @@ export function InteractivePropertyPlayer({
     activeRoom,
     activeRoomOverviewClips,
     activeRoomTargetDurationSec,
+    activeGuideTrackKey,
     isAgentSyncUsingNativeVideo,
     guideMode,
     isVoiceLoading,
@@ -2060,15 +2102,62 @@ export function InteractivePropertyPlayer({
   const showMotionVideo = Boolean(
     !isStillsAudioOnly && stageMotionVideoUrl && preferMotion && !compareMode
   )
+  const activeStageVideoKey =
+    showMotionVideo && stageMotionVideoUrl ? `${stageKey}::${stageMotionVideoUrl}` : ''
+
+  // Safe callback ref: prevents an exiting <video> inside AnimatePresence from nulling out
+  // `stageVideoRef.current` after the newly entered clip's <video> has already mounted!
+  const bindStageVideoRef = useCallback(
+    (key: string) => (el: HTMLVideoElement | null) => {
+      if (el) {
+        stageVideoRef.current = el
+      } else if (stageVideoRef.current?.getAttribute('data-stage-key') === key) {
+        stageVideoRef.current = null
+      }
+    },
+    []
+  )
+
+  const effectiveOverviewClipCount = useMemo(() => {
+    if (!activeRoomOverviewClips.length) return 1
+    const state = computeOverviewClipState({
+      elapsedSec: 0,
+      durationSec: overviewDurationSec,
+      clips: activeRoomOverviewClips,
+    })
+    return state.totalClips
+  }, [activeRoomOverviewClips, overviewDurationSec])
+
+  const nextOverviewClipUrl = useMemo(() => {
+    if (!autoTourActive || !isDefaultOverviewVisual) return null
+    const nextIdx = overviewClipIndex + 1
+    if (nextIdx < effectiveOverviewClipCount) {
+      return activeRoomOverviewClips[nextIdx]?.videoUrl ?? null
+    }
+    const nextRoom = getNextOverviewSpace(sortedRooms, activeRoom?.id)
+    if (nextRoom && nextRoom.id !== activeRoom?.id) {
+      return getRoomOverviewClips(nextRoom)[0]?.videoUrl ?? null
+    }
+    return null
+  }, [
+    autoTourActive,
+    isDefaultOverviewVisual,
+    overviewClipIndex,
+    effectiveOverviewClipCount,
+    activeRoomOverviewClips,
+    sortedRooms,
+    activeRoom?.id,
+  ])
+
   const overviewPanSegmentSec = Math.max(
     4,
-    overviewDurationSec / Math.max(1, activeRoomOverviewClips.length)
+    overviewDurationSec / Math.max(1, effectiveOverviewClipCount)
   )
 
   const isAudioDriven = guideMode !== 'off' || Boolean(lifestyleNarrationOverlay)
   const isAnyVoicePlaying = isGuidePlaying || isLifestyleAudioPlaying
   // Motion plays ONLY when audio is loaded & actively playing (when voice is enabled) —
-  // never starts ahead of a loading language track and always pauses in lockstep with Pause!
+  // never starts ahead of a loading language/agent track and always pauses in lockstep with Pause!
   const shouldPlayStageMotion = Boolean(
     !compareMode &&
       !panTransition &&
@@ -2084,7 +2173,7 @@ export function InteractivePropertyPlayer({
   // Synchronize muted stage motion video strictly to audio state & timing:
   // - Never loops back to 0:00 (freezes cleanly on final frame when clip finishes)
   // - Slows down smoothly to a minimum of 70% speed (`0.7x`) to match audio duration
-  // - Delays playback until audio finishes loading on language/room changes
+  // - Delays playback until audio/agent video finishes loading on language/room changes
   // - Pauses immediately in exact sync with the Pause button
   useEffect(() => {
     const vid = stageVideoRef.current
@@ -2108,7 +2197,13 @@ export function InteractivePropertyPlayer({
     } else if (!vid.paused) {
       vid.pause()
     }
-  }, [showMotionVideo, stageMotionVideoUrl, shouldPlayStageMotion, targetStageMotionDurationSec])
+  }, [
+    showMotionVideo,
+    activeStageVideoKey,
+    stageMotionVideoUrl,
+    shouldPlayStageMotion,
+    targetStageMotionDurationSec,
+  ])
 
   const stageVariants = {
     enter: (dir: number) => ({
@@ -2390,8 +2485,9 @@ export function InteractivePropertyPlayer({
                   </>
                 ) : showMotionVideo && stageMotionVideoUrl ? (
                   <video
-                    ref={stageVideoRef}
-                    key={`${stageKey}::${stageMotionVideoUrl}`}
+                    ref={bindStageVideoRef(activeStageVideoKey)}
+                    key={activeStageVideoKey}
+                    data-stage-key={activeStageVideoKey}
                     src={stageMotionVideoUrl}
                     poster={stageImageUrl}
                     muted
@@ -2404,6 +2500,27 @@ export function InteractivePropertyPlayer({
                         targetDurationSec: targetStageMotionDurationSec,
                       })
                       vid.playbackRate = rate
+                      // If this overview clip finished buffering slightly after its segment started,
+                      // gently seek to the matching timeline offset so visuals stay locked to audio.
+                      if (
+                        autoTourActive &&
+                        Number.isFinite(vid.duration) &&
+                        vid.duration > 1 &&
+                        vid.currentTime === 0
+                      ) {
+                        const segStartSec = overviewClipIndex * overviewPanSegmentSec
+                        const segOffsetSec = Math.max(0, overviewElapsedSec - segStartSec)
+                        if (segOffsetSec > 0.35) {
+                          const targetTime = Math.min(vid.duration - 0.15, segOffsetSec * rate)
+                          if (targetTime > 0.25) {
+                            try {
+                              vid.currentTime = targetTime
+                            } catch {
+                              // Ignore seek errors on streaming media
+                            }
+                          }
+                        }
+                      }
                       if (shouldPlayStageMotion && !vid.ended) {
                         vid.play().catch(() => {})
                       } else {
@@ -2608,13 +2725,23 @@ export function InteractivePropertyPlayer({
                 <div className="relative aspect-video bg-slate-900">
                   <video
                     ref={agentVideoRef}
-                    key={activeGuideTrack.videoUrl}
+                    key={`${activeGuideTrack.trackKey}::${activeGuideTrack.videoUrl}`}
+                    data-track-key={activeGuideTrack.trackKey}
                     src={activeGuideTrack.videoUrl}
                     poster={activeGuideTrack.posterImageUrl || undefined}
                     muted={isOverlayAudioActive || guideMode !== 'agent_sync'}
                     playsInline
-                    onLoadStart={() => setIsVoiceLoading(true)}
-                    onWaiting={() => setIsVoiceLoading(true)}
+                    preload="auto"
+                    onLoadStart={() => {
+                      if (guideMode === 'agent_sync' && !isOverlayAudioActiveRef.current) {
+                        setIsVoiceLoading(true)
+                      }
+                    }}
+                    onWaiting={() => {
+                      if (guideMode === 'agent_sync' && !isOverlayAudioActiveRef.current) {
+                        setIsVoiceLoading(true)
+                      }
+                    }}
                     onLoadedMetadata={(e) => {
                       const d = e.currentTarget.duration
                       if (Number.isFinite(d) && d >= 4) {
@@ -2627,7 +2754,12 @@ export function InteractivePropertyPlayer({
                       setIsGuidePlaying(true)
                       setAudioAutoplayBlocked(false)
                     }}
-                    onPlaying={() => {
+                    onPlaying={(e) => {
+                      const d = e.currentTarget.duration
+                      if (Number.isFinite(d) && d >= 4) {
+                        setOverviewDurationSec(d)
+                        setActiveAudioDurationSec(d)
+                      }
                       silenceAllVoiceChannels('agentVideo')
                       setIsVoiceLoading(false)
                       setIsGuidePlaying(true)
@@ -2731,6 +2863,18 @@ export function InteractivePropertyPlayer({
             className="hidden"
           />
           <audio ref={musicAudioRef} loop className="hidden" />
+          {/* Background preloader for the upcoming overview clip (or first clip of the next room) */}
+          {nextOverviewClipUrl && (
+            <video
+              key={`preload::${nextOverviewClipUrl}`}
+              src={nextOverviewClipUrl}
+              preload="auto"
+              muted
+              playsInline
+              className="hidden"
+              aria-hidden="true"
+            />
+          )}
           <audio
             ref={lifestyleAudioRef}
             onLoadStart={() => {
@@ -2907,13 +3051,23 @@ export function InteractivePropertyPlayer({
                     {!isSmViewport && isAgentSyncUsingNativeVideo && activeGuideTrack.videoUrl ? (
                       <video
                         ref={agentVideoRef}
-                        key={activeGuideTrack.videoUrl}
+                        key={`${activeGuideTrack.trackKey}::${activeGuideTrack.videoUrl}`}
+                        data-track-key={activeGuideTrack.trackKey}
                         src={activeGuideTrack.videoUrl}
                         poster={activeGuideTrack.posterImageUrl || undefined}
                         muted={isOverlayAudioActive || guideMode !== 'agent_sync'}
                         playsInline
-                        onLoadStart={() => setIsVoiceLoading(true)}
-                        onWaiting={() => setIsVoiceLoading(true)}
+                        preload="auto"
+                        onLoadStart={() => {
+                          if (guideMode === 'agent_sync' && !isOverlayAudioActiveRef.current) {
+                            setIsVoiceLoading(true)
+                          }
+                        }}
+                        onWaiting={() => {
+                          if (guideMode === 'agent_sync' && !isOverlayAudioActiveRef.current) {
+                            setIsVoiceLoading(true)
+                          }
+                        }}
                         onLoadedMetadata={(e) => {
                           const d = e.currentTarget.duration
                           if (Number.isFinite(d) && d >= 4) {
@@ -2926,7 +3080,12 @@ export function InteractivePropertyPlayer({
                           setIsGuidePlaying(true)
                           setAudioAutoplayBlocked(false)
                         }}
-                        onPlaying={() => {
+                        onPlaying={(e) => {
+                          const d = e.currentTarget.duration
+                          if (Number.isFinite(d) && d >= 4) {
+                            setOverviewDurationSec(d)
+                            setActiveAudioDurationSec(d)
+                          }
                           silenceAllVoiceChannels('agentVideo')
                           setIsVoiceLoading(false)
                           setIsGuidePlaying(true)
@@ -2994,8 +3153,8 @@ export function InteractivePropertyPlayer({
                         {strings.menuGroups.guidedAutoTour} · {activeRoomIndex + 1}/{sortedRooms.length}
                       </span>
                       <span className="font-mono text-emerald-300/90">
-                        (Clip {Math.min(overviewClipIndex + 1, Math.max(1, activeRoomOverviewClips.length))}/
-                        {Math.max(1, activeRoomOverviewClips.length)} · 360°)
+                        (Clip {Math.min(overviewClipIndex + 1, effectiveOverviewClipCount)}/
+                        {effectiveOverviewClipCount} · 360°)
                       </span>
                     </span>
                   )}
@@ -3006,34 +3165,36 @@ export function InteractivePropertyPlayer({
                     aria-label="Overview panning progress"
                     className="mt-1 mb-1.5 flex items-center gap-1 max-w-lg"
                   >
-                    {activeRoomOverviewClips.map((clip, idx) => {
-                      const segDuration =
-                        overviewDurationSec / Math.max(1, activeRoomOverviewClips.length)
-                      const segFillPct = Math.max(
-                        0,
-                        Math.min(100, ((overviewElapsedSec - idx * segDuration) / segDuration) * 100)
-                      )
-                      return (
-                        <div key={clip.id} className="flex-1 flex items-center gap-1 min-w-0">
-                          <span
-                            className={`text-[9px] font-bold ${
-                              overviewClipIndex === idx ? 'text-cyan-300' : 'text-slate-500'
-                            }`}
-                          >
-                            {idx + 1}
-                          </span>
-                          <div className="h-1 flex-1 overflow-hidden rounded-full bg-white/10">
-                            <div
-                              className="h-full rounded-full transition-all duration-200"
-                              style={{
-                                width: `${segFillPct}%`,
-                                backgroundColor: brandColor,
-                              }}
-                            />
+                    {activeRoomOverviewClips
+                      .slice(0, effectiveOverviewClipCount)
+                      .map((clip, idx) => {
+                        const segDuration =
+                          overviewDurationSec / Math.max(1, effectiveOverviewClipCount)
+                        const segFillPct = Math.max(
+                          0,
+                          Math.min(100, ((overviewElapsedSec - idx * segDuration) / segDuration) * 100)
+                        )
+                        return (
+                          <div key={clip.id} className="flex-1 flex items-center gap-1 min-w-0">
+                            <span
+                              className={`text-[9px] font-bold ${
+                                overviewClipIndex === idx ? 'text-cyan-300' : 'text-slate-500'
+                              }`}
+                            >
+                              {idx + 1}
+                            </span>
+                            <div className="h-1 flex-1 overflow-hidden rounded-full bg-white/10">
+                              <div
+                                className="h-full rounded-full transition-all duration-200"
+                                style={{
+                                  width: `${segFillPct}%`,
+                                  backgroundColor: brandColor,
+                                }}
+                              />
+                            </div>
                           </div>
-                        </div>
-                      )
-                    })}
+                        )
+                      })}
                   </div>
                 )}
 
