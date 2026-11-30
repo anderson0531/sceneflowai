@@ -96,9 +96,18 @@ export function slugifyPropertyTitle(title: string, suffix?: string): string {
 }
 
 /**
- * Build cross-angle locked architectural prompt for a room wall (N, E, S, W).
- * When generating E/S/W after the Anchor (N), explicitly locks materials, flooring,
- * paint palette, and light direction to Reference Image #2 (the approved Anchor plate).
+ * Build cross-angle locked 360° architectural prompt for a room viewpoint.
+ *
+ * Uses camera-relative rotation from the Base Anchor Plate (`0° Base`, `90° right`, `180° opposite`,
+ * `90° left`) rather than abstract compass labels alone, because image models understand relative
+ * camera turns and frame-edge continuity far more accurately than cardinal North/East/South/West.
+ *
+ * Supports both workflows:
+ * 1. Existing Property (`hasOriginalPhoto = true`): Grounds geometry in Reference Image 1 (real room photo)
+ *    and locks materials/lighting to Reference Image 2 (approved Base Anchor plate).
+ * 2. Pre-Construction / Visualization (`hasOriginalPhoto = false`, `hasAnchorReference = true`):
+ *    Rotates the virtual camera 90° right / 180° opposite / 90° left directly from the Base Anchor plate
+ *    so all 4 viewpoints form one continuous, physically consistent 360° room.
  */
 export function buildPropertyPerspectivePrompt(args: {
   room: PropertyRoom
@@ -126,15 +135,43 @@ export function buildPropertyPerspectivePrompt(args: {
     ? PROPERTY_ADDITION_PRESETS.find((a) => a.id === args.addition)
     : undefined
 
-  const compassNames: Record<CompassDirection, string> = {
-    N: 'North wall (primary hero perspective)',
-    E: 'East wall (90° clockwise from North)',
-    S: 'South wall (180° opposite North)',
-    W: 'West wall (90° counter-clockwise from North)',
+  // Compute camera rotation strictly relative to the room's anchor view (0° / +90° R / 180° / -90° L)
+  const orderedDirs: CompassDirection[] = ['N', 'E', 'S', 'W']
+  const anchorIdx = Math.max(0, orderedDirs.indexOf(args.room.anchorDirection ?? 'N'))
+  const dirIdx = Math.max(0, orderedDirs.indexOf(args.direction))
+  const relativeSteps = (dirIdx - anchorIdx + 4) % 4
+
+  const cameraRelativeSpecs: Record<
+    number,
+    { summary: string; continuityCue: string }
+  > = {
+    0: {
+      summary: 'View 1 — Base Anchor Perspective (0° straight ahead, primary hero framing)',
+      continuityCue:
+        'Establish the room’s signature flooring plank direction, ceiling beams/height, wall plaster tone, window mullion profile, and primary daylight direction.',
+    },
+    1: {
+      summary: 'View 2 — Rotate camera 90 degrees to the right (+90° clockwise from the Base Anchor plate)',
+      continuityCue:
+        'Stand in the exact same center spot and rotate the camera 90 degrees to the right from the Base Anchor plate: the right edge of the Base Anchor view continues seamlessly onto the left edge of this frame, with primary window daylight entering from the left.',
+    },
+    2: {
+      summary: 'View 3 — Turn camera 180 degrees directly opposite the Base Anchor plate',
+      continuityCue:
+        'Stand in the exact same center spot and turn the camera 180 degrees directly opposite the Base Anchor plate (looking back toward the rear/entry wall): primary window daylight from the Base Anchor plate is now directly behind the camera illuminating this wall cleanly.',
+    },
+    3: {
+      summary: 'View 4 — Rotate camera 90 degrees to the left (-90° counter-clockwise from the Base Anchor plate)',
+      continuityCue:
+        'Stand in the exact same center spot and rotate the camera 90 degrees to the left from the Base Anchor plate: the left edge of the Base Anchor view continues seamlessly onto the right edge of this frame, with primary window daylight entering from the right.',
+    },
   }
 
+  const camSpec = cameraRelativeSpecs[relativeSteps] ?? cameraRelativeSpecs[0]
+
   const lines: string[] = [
-    `Architectural luxury real estate photograph of the ${args.room.name} (${compassNames[args.direction]}).`,
+    `Architectural luxury real estate photograph of the ${args.room.name} (${camSpec.summary}).`,
+    `CAMERA PERSPECTIVE & 360° CONTINUITY: ${camSpec.continuityCue}`,
     `REDESIGN STYLE (${stylePreset.label}): ${stylePreset.promptGuidance}`,
     `LIGHTING (${lightingPreset.label}): ${lightingPreset.promptGuidance}`,
     `LIFESTYLE STAGING (${lifestylePreset.label}): ${lifestylePreset.promptGuidance}`,
@@ -150,13 +187,14 @@ export function buildPropertyPerspectivePrompt(args: {
 
   if (args.hasOriginalPhoto) {
     lines.push(
-      'ARCHITECTURAL GROUNDING (Reference Image 1 = real property photo): Strictly preserve the exact room geometry, window placements, ceiling height, walls, structural columns, doorways, and camera perspective from Reference Image 1. Do NOT invent non-existent rooms, move structural walls, or warp proportions.'
+      'ARCHITECTURAL GROUNDING (Reference Image 1 = real property photo of this wall): Strictly preserve the exact room geometry, window placements, ceiling height, walls, structural columns, doorways, and camera perspective from Reference Image 1. Do NOT invent non-existent rooms, move structural walls, or warp proportions.'
     )
   }
 
   if (!args.isAnchor && args.hasAnchorReference) {
+    const anchorRefLabel = args.hasOriginalPhoto ? 'Reference Image 2' : 'Reference Image 1'
     lines.push(
-      `CROSS-ANGLE CONTINUITY LOCK (Reference Image 2 = approved ${args.room.anchorDirection} Anchor view of this exact same room): Match the exact flooring wood/stone material, wall paint tone, cabinetry finish, countertop stone veining, hardware metal finish, and lighting color temperature from Reference Image 2 so rotating N -> E -> S -> W feels like standing inside one continuous real room.`
+      `CROSS-ANGLE CONTINUITY LOCK (${anchorRefLabel} = approved Base Anchor view of this exact same room): Rotate the camera cleanly relative to ${anchorRefLabel} (${camSpec.summary}). Match the exact flooring wood/stone material and plank direction, ceiling height and beam spacing, wall paint/plaster tone, cabinetry finish, countertop stone veining, hardware metal finish, and lighting color temperature from ${anchorRefLabel} so turning left and right across all four 90° viewpoints feels like standing inside one continuous real room.`
     )
   }
 
@@ -169,7 +207,7 @@ export function buildPropertyPerspectivePrompt(args: {
   }
 
   lines.push(
-    'CAMERA & QUALITY: Shot on 24mm tilt-shift architectural lens, straight verticals, photorealistic editorial real estate photography, ultra-sharp textures, zero watermarks, zero text overlays, zero fisheye distortion.'
+    'CAMERA & QUALITY: Shot on 24mm tilt-shift architectural lens at identical eye-level tripod height (~5 ft / 1.5m), straight verticals, photorealistic editorial real estate photography, ultra-sharp textures, zero watermarks, zero text overlays, zero fisheye distortion.'
   )
 
   return lines.join('\n')

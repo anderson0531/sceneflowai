@@ -127,97 +127,146 @@ const GEMINI_DIRECTOR_NOTES_BY_LANG: Record<PropertyLanguageCode, string> = {
 }
 
 /**
- * Bespoke photorealistic plate prompts for the 4 deep-dive spaces (16 cardinal angles)
+ * Bespoke photorealistic plate prompts for the 4 deep-dive spaces (16 viewpoints)
  * when running `--mode=plates`.
+ *
+ * Continuity architecture:
+ * - `anchorMode: 'room-360'` (e.g., `office`): Single enclosed room rendered as a true 360°
+ *   continuity sequence. View `N` (0° Base Anchor) is generated FIRST without references, then
+ *   passed as **Reference Image 1** into `E` (+90° Right), `S` (180° Opposite), and `W` (-90° Left)
+ *   using camera-relative rotation prompts (never abstract cardinal compass labels) so flooring,
+ *   ceiling beams, plaster finish, window mullions, and daylight direction remain locked.
+ * - `anchorMode: 'estate-palette'` (e.g., `features`, `neighborhood`, `schools`): Distinct zones
+ *   across the estate / community that share consistent California coastal golden-hour color grade
+ *   and architectural palette.
  */
+interface DeepDivePlateSpec {
+  filename: string
+  rotationLabel: '0° Base Anchor' | '+90° Right' | '180° Opposite' | '-90° Left'
+  anchorMode: 'room-360' | 'estate-palette'
+  prompt: string
+}
+
 const DEEP_DIVE_PLATE_PROMPTS: Record<
   DeepDivePlateSpace,
-  Record<CompassDirection, { filename: string; prompt: string }>
+  Record<CompassDirection, DeepDivePlateSpec>
 > = {
   office: {
     N: {
       filename: 'plate-office-n.jpg',
+      rotationLabel: '0° Base Anchor',
+      anchorMode: 'room-360',
       prompt:
-        'Ultra-photorealistic architectural real estate photograph of a luxury oceanfront Remote Executive Office inside a modern coastal Malibu estate. Floating 9-foot rift-cut white oak executive desk with sleek minimal workstation facing floor-to-ceiling black-framed panoramic glass overlooking the Pacific Ocean, wide-plank white oak floors, exposed Western Red Cedar ceiling beams, warm golden morning light. Shot on 24mm tilt-shift lens, straight verticals, Architectural Digest style, zero text or watermarks.',
+        'Base Anchor Plate (0° hero viewpoint): Ultra-photorealistic 16:9 architectural real estate photograph of a luxury oceanfront Remote Executive Office inside a modern coastal Malibu estate. Camera positioned at the exact center of the room at eye level (1.5m), looking straight ahead across a floating 9-foot rift-cut white oak executive desk with sleek minimal dual-monitor workstation toward floor-to-ceiling matte-black bronze-framed Fleetwood panoramic glass overlooking the Pacific Ocean. Wide-plank natural white oak flooring running left-to-right, exposed Western Red Cedar ceiling beams, warm alabaster lime-plaster side walls, warm golden coastal morning daylight entering from the panoramic window ahead. Shot on 24mm tilt-shift architectural lens, dead-straight vertical lines, Architectural Digest editorial quality, zero people, zero text or watermarks.',
     },
     E: {
       filename: 'plate-office-e.jpg',
+      rotationLabel: '+90° Right',
+      anchorMode: 'room-360',
       prompt:
-        'Ultra-photorealistic interior architectural photograph of a bespoke floor-to-ceiling fluted American walnut library wall and broadcast-ready video conference backdrop inside a luxury Malibu oceanfront home office. Recessed warm 97-CRI LED shelf lighting, curated architectural books and ceramic sculpture, tailored leather desk chair, Lutron brass wall keypad. 24mm architectural lens, straight verticals, zero text.',
+        'Using Reference Image 1 as the exact same room and architectural continuity anchor, keep the camera standing in the exact same center spot at eye level (1.5m) and rotate the camera 90 degrees to the right (+90° clockwise). The right edge of Reference Image 1 (right end of the floating rift-cut white oak desk, floor-to-ceiling matte-black Fleetwood ocean window wall, wide-plank white oak floor boards, and exposed Western Red Cedar ceiling beams) continues seamlessly onto the left edge of this frame. Primary warm coastal daylight now enters from the left window wall. Centered on the newly revealed wall ahead is a bespoke floor-to-ceiling fluted American walnut library wall and broadcast-ready video conference backdrop with recessed warm 97-CRI LED shelf illumination, curated architectural books and ceramic sculptures, tailored cognac leather executive chair in the left foreground, and brushed brass Lutron keypad on warm alabaster lime-plaster wall. Exact same material palette, wood grain, ceiling height, and daylight grade as Reference Image 1. Shot on 24mm tilt-shift architectural lens, dead-straight verticals, zero people, zero text or watermarks.',
     },
     S: {
       filename: 'plate-office-s.jpg',
+      rotationLabel: '180° Opposite',
+      anchorMode: 'room-360',
       prompt:
-        'Ultra-photorealistic interior architectural photograph of the south wall of a luxury Malibu executive home office featuring double-laminated acoustic steel-and-glass pocket entry doors, a quiet cognac leather reading chair, and a recessed Taj Mahal quartzite refreshment alcove with built-in espresso machine and under-counter beverage chiller. Warm daylight, 24mm tilt-shift lens, zero text.',
+        'Using Reference Image 1 as the exact same room and architectural continuity anchor, keep the camera standing in the exact same center spot at eye level (1.5m) and rotate the camera 180 degrees directly opposite Reference Image 1 (90 degrees to the right of the fluted walnut library wall). The floor-to-ceiling Pacific ocean glass from Reference Image 1 is now directly behind the camera, casting soft, even frontal coastal daylight across the opposite wall. Match the exact wide-plank natural white oak flooring, exposed Western Red Cedar ceiling beams, warm alabaster lime-plaster walls, and matte-black bronze trim from Reference Image 1. The edge of the fluted walnut library wall wraps neatly along the far left corner; the main wall ahead features double-laminated acoustic matte-black steel-and-glass pocket entry doors (STC-58), a quiet cognac leather reading lounge chair, and a recessed Taj Mahal quartzite refreshment alcove with plumbed built-in espresso machine and under-counter beverage chiller. Shot on 24mm tilt-shift architectural lens, dead-straight verticals, zero people, zero text or watermarks.',
     },
     W: {
       filename: 'plate-office-w.jpg',
+      rotationLabel: '-90° Left',
+      anchorMode: 'room-360',
       prompt:
-        'Ultra-photorealistic golden-hour architectural photograph looking west through corner-retracting glass sliders from a private Malibu executive office onto a cantilevered teak blufftop thinking balcony suspended over the Pacific coastline, two minimalist teak lounge chairs, tranquil ocean horizon. Editorial real estate photography, 24mm lens, zero text.',
+        'Using Reference Image 1 as the exact same room and architectural continuity anchor, keep the camera standing in the exact same center spot at eye level (1.5m) and rotate the camera 90 degrees to the left (-90° counter-clockwise from Reference Image 1). The left edge of Reference Image 1 (left end of the floating rift-cut white oak desk, corner of the matte-black Fleetwood ocean window wall, wide-plank white oak floor boards, and exposed Western Red Cedar ceiling beams) continues seamlessly onto the right edge of this frame. Primary warm coastal daylight enters from the ocean glass on the right. Ahead, matte-black corner-retracting Fleetwood glass sliders open wide onto a private cantilevered teak blufftop thinking balcony suspended over the Malibu Pacific coastline with two minimalist teak lounge chairs and tranquil ocean horizon. Exact same architectural finishes and lighting grade as Reference Image 1. Shot on 24mm tilt-shift architectural lens, dead-straight verticals, zero people, zero text or watermarks.',
     },
   },
   features: {
     N: {
       filename: 'plate-features-n.jpg',
+      rotationLabel: '0° Base Anchor',
+      anchorMode: 'estate-palette',
       prompt:
-        'Ultra-photorealistic architectural real estate photograph of a custom 500-bottle floor-to-ceiling frameless glass climate-controlled wine vault and bookmatched Taj Mahal quartzite tasting wet bar inside a modern coastal Malibu estate. Warm rift-cut white oak racking, recessed LED museum lighting, unlacquered brass fixtures, wide-plank white oak floors. Shot on 24mm tilt-shift lens, straight verticals, editorial Architectural Digest style, zero text or watermarks.',
+        'Ultra-photorealistic 16:9 architectural real estate photograph of a custom 500-bottle floor-to-ceiling frameless glass climate-controlled wine vault and bookmatched Taj Mahal quartzite tasting wet bar inside a modern coastal Malibu estate. Warm rift-cut white oak racking, recessed LED museum lighting, unlacquered brass fixtures, wide-plank white oak floors, exposed Western Red Cedar ceiling beams. Shot on 24mm tilt-shift lens, dead-straight verticals, editorial Architectural Digest style, zero text or watermarks.',
     },
     E: {
       filename: 'plate-features-e.jpg',
+      rotationLabel: '+90° Right',
+      anchorMode: 'estate-palette',
       prompt:
-        'Ultra-photorealistic architectural photograph of a private indoor-outdoor luxury home wellness sanctuary in Malibu featuring a panoramic Western Red Cedar Finnish sauna with glass wall, dark basalt cold-plunge tub, and sunlit coastal fitness studio opening onto ocean breeze landscaping. Warm golden hour light, 24mm architectural lens, zero text.',
+        'Ultra-photorealistic 16:9 architectural photograph matching the exact modern coastal Malibu estate palette (warm alabaster plaster, wide-plank white oak, exposed Western Red Cedar beams, matte-black bronze glass frames): a private indoor-outdoor luxury home wellness sanctuary featuring a panoramic Western Red Cedar Finnish sauna with glass wall, dark basalt cold-plunge tub, and sunlit coastal fitness studio opening onto ocean-breeze olive landscaping. Warm golden hour light, 24mm tilt-shift architectural lens, dead-straight verticals, zero text.',
     },
     S: {
       filename: 'plate-features-s.jpg',
+      rotationLabel: '180° Opposite',
+      anchorMode: 'estate-palette',
       prompt:
-        'Ultra-photorealistic twilight architectural photograph of a sleek luxury Malibu coastal estate exterior showcasing architectural low-profile solar roof array integrated seamlessly into cedar eaves, glowing Lutron warm architectural landscape lighting, illuminated infinity pool, and discreet wall-mounted smart home battery glass enclosure. Editorial photography, 24mm tilt-shift lens, zero text.',
+        'Ultra-photorealistic 16:9 twilight architectural photograph of the same modern Malibu coastal estate exterior (Western Red Cedar soffits, warm plaster, matte-black bronze glazing) showcasing an architectural low-profile solar roof array integrated seamlessly into cedar eaves, glowing Lutron warm architectural landscape lighting, illuminated zero-edge infinity pool, and discreet wall-mounted smart home battery glass enclosure. Editorial photography, 24mm tilt-shift lens, zero text.',
     },
     W: {
       filename: 'plate-features-w.jpg',
+      rotationLabel: '-90° Left',
+      anchorMode: 'estate-palette',
       prompt:
-        'Ultra-photorealistic interior architectural detail photograph of a luxury oceanfront gallery corridor with towering 14-foot bronze-anodized Fleetwood marine-grade glass pocket sliders, acoustic double-glazed Pacific views, bespoke Lutron brushed brass keypad on warm plaster wall, and concealed linear HVAC diffusers. Crisp daylight, 24mm architectural lens, zero text.',
+        'Ultra-photorealistic 16:9 interior architectural detail photograph matching the exact modern Malibu estate palette: a luxury oceanfront gallery corridor with towering 14-foot matte-black bronze-anodized Fleetwood marine-grade glass pocket sliders, acoustic double-glazed Pacific views, bespoke Lutron brushed brass keypad on warm alabaster plaster wall, wide-plank white oak flooring, and concealed linear HVAC diffusers. Crisp daylight, 24mm tilt-shift lens, dead-straight verticals, zero text.',
     },
   },
   neighborhood: {
     N: {
       filename: 'plate-neighborhood-n.jpg',
+      rotationLabel: '0° Base Anchor',
+      anchorMode: 'estate-palette',
       prompt:
         'Ultra-photorealistic golden-hour coastal aerial photograph of Malibu Point Dume and Zuma Beach sandy cove with turquoise Pacific surf, scenic private blufftop footpath winding down to uncrowded golden sand, dramatic coastal cliffs, and warm California sunlight. Editorial drone photography, zero text or watermarks.',
     },
     E: {
       filename: 'plate-neighborhood-e.jpg',
+      rotationLabel: '+90° Right',
+      anchorMode: 'estate-palette',
       prompt:
-        'Ultra-photorealistic golden-hour lifestyle architectural photograph of an upscale Malibu coastal village courtyard inspired by Malibu Country Mart with olive trees, cedar pergolas, boutique luxury shops, artisanal coffee patio, and oceanfront sunset dining ambiance. Editorial travel & real estate photography, zero text or logos.',
+        'Ultra-photorealistic golden-hour lifestyle architectural photograph of an upscale Malibu coastal village courtyard inspired by Malibu Country Mart with olive trees, cedar pergolas, boutique luxury shops, artisanal coffee patio, and oceanfront sunset dining ambiance. Matching warm California coastal golden-hour grade, editorial travel & real estate photography, zero text or logos.',
     },
     S: {
       filename: 'plate-neighborhood-s.jpg',
+      rotationLabel: '180° Opposite',
+      anchorMode: 'estate-palette',
       prompt:
-        'Ultra-photorealistic morning landscape photograph of a scenic coastal ridge trailhead in the Santa Monica Mountains above Malibu looking down across sunlit green canyons toward the sparkling blue Pacific Ocean. Crisp California daylight, editorial nature & real estate photography, zero text.',
+        'Ultra-photorealistic warm coastal landscape photograph of a scenic coastal ridge trailhead in the Santa Monica Mountains above Malibu looking down across sunlit green canyons toward the sparkling blue Pacific Ocean. Matching warm California coastal daylight grade, editorial nature & real estate photography, zero text.',
     },
     W: {
       filename: 'plate-neighborhood-w.jpg',
+      rotationLabel: '-90° Left',
+      anchorMode: 'estate-palette',
       prompt:
-        'Ultra-photorealistic golden-hour photograph looking south along scenic Pacific Coast Highway curving beside the sparkling Malibu oceanfront toward Santa Monica Bay in the distance, palm silhouettes, serene luxury coastal lifestyle drive. Editorial photography, zero text.',
+        'Ultra-photorealistic golden-hour photograph looking down scenic Pacific Coast Highway curving beside the sparkling Malibu oceanfront toward Santa Monica Bay in the distance, palm silhouettes, serene luxury coastal lifestyle drive. Matching warm golden-hour color grade, editorial photography, zero text.',
     },
   },
   schools: {
     N: {
       filename: 'plate-schools-n.jpg',
+      rotationLabel: '0° Base Anchor',
+      anchorMode: 'estate-palette',
       prompt:
         'Ultra-photorealistic sunlit architectural photograph of a prestigious, modern California coastal elementary school campus in Malibu with open-air timber courtyards, lush native gardens, bright glass-walled STEM classrooms, and mountain backdrop under clear blue skies. Warm welcoming daylight, editorial photography, zero text or readable signage.',
     },
     E: {
       filename: 'plate-schools-e.jpg',
+      rotationLabel: '+90° Right',
+      anchorMode: 'estate-palette',
       prompt:
         'Ultra-photorealistic architectural photograph of a modern coastal Malibu high school STEM and marine science campus overlooking the Pacific hills, featuring contemporary glass learning pavilions, sun-drenched athletic fields, and manicured eucalyptus trees. Bright coastal daylight, editorial photography, zero text.',
     },
     S: {
       filename: 'plate-schools-s.jpg',
+      rotationLabel: '180° Opposite',
+      anchorMode: 'estate-palette',
       prompt:
         'Ultra-photorealistic golden-hour panoramic photograph of a hillside Mediterranean-modern coastal California university campus overlooking the Pacific Ocean in Malibu, terraced green lawns, palm-lined walkways, and serene ocean horizon. Editorial real estate neighborhood photography, zero text.',
     },
     W: {
       filename: 'plate-schools-w.jpg',
+      rotationLabel: '-90° Left',
+      anchorMode: 'estate-palette',
       prompt:
         'Ultra-photorealistic warm afternoon photograph of a manicured coastal Malibu blufftop community park overlooking the Pacific Ocean with green grass fields, shaded cedar picnic pavilions, coastal walking paths, and golden sunset glow over the water. Editorial photography, zero text.',
     },
@@ -462,12 +511,23 @@ export function getOptionalDemoMediaUrl(filename: string): string | null {
 
 let vertexBillingDisabled = false
 
-async function generateStudioPlate(prompt: string): Promise<{
+interface StudioPlateReference {
+  buffer: Buffer
+  mimeType: string
+  name: string
+}
+
+async function generateStudioPlate(
+  prompt: string,
+  opts?: { referenceImages?: StudioPlateReference[] }
+): Promise<{
   buffer: Buffer
   mimeType: string
   provider: string
 }> {
-  // 1. Try Vertex Gemini Image first (production default)
+  const refs = opts?.referenceImages ?? []
+
+  // 1. Try Vertex Gemini Image first (production default — natively supports multi-ref continuity)
   if (!vertexBillingDisabled) {
     try {
       const result = await generateVertexImage({
@@ -475,11 +535,20 @@ async function generateStudioPlate(prompt: string): Promise<{
         aspectRatio: '16:9',
         imageSize: '2K',
         modelTier: 'designer',
+        ...(refs.length > 0
+          ? {
+              referenceImages: refs.map((r) => ({
+                base64Image: r.buffer.toString('base64'),
+                mimeType: r.mimeType,
+                name: r.name,
+              })),
+            }
+          : {}),
       })
       return {
         buffer: Buffer.from(result.imageBase64, 'base64'),
         mimeType: result.mimeType || 'image/jpeg',
-        provider: `vertex:${result.modelId}`,
+        provider: `vertex:${result.modelId}${refs.length > 0 ? ':ref-locked' : ''}`,
       }
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err)
@@ -493,19 +562,31 @@ async function generateStudioPlate(prompt: string): Promise<{
     }
   }
 
-  // 2. Fallback: Google AI Studio Gemini Image (`GEMINI_API_KEY`)
+  // 2. Fallback: Google AI Studio Gemini Image (`GEMINI_API_KEY`) — attaches reference inlineData first
   const geminiKey =
     process.env.GEMINI_API_KEY?.trim() || process.env.GOOGLE_GEMINI_API_KEY?.trim()
   if (geminiKey) {
     for (const model of ['gemini-2.5-flash-image', 'gemini-3-pro-image-preview']) {
       try {
+        const parts: Array<
+          | { text: string }
+          | { inlineData: { mimeType: string; data: string } }
+        > = [
+          ...refs.map((r) => ({
+            inlineData: {
+              mimeType: r.mimeType || 'image/jpeg',
+              data: r.buffer.toString('base64'),
+            },
+          })),
+          { text: prompt },
+        ]
         const res = await fetch(
           `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(geminiKey)}`,
           {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
-              contents: [{ parts: [{ text: prompt }] }],
+              contents: [{ parts }],
               generationConfig: {
                 responseModalities: ['IMAGE'],
                 imageConfig: { aspectRatio: '16:9' },
@@ -526,7 +607,7 @@ async function generateStudioPlate(prompt: string): Promise<{
             return {
               buffer: Buffer.from(part.inlineData.data, 'base64'),
               mimeType: part.inlineData.mimeType || 'image/jpeg',
-              provider: `gemini-studio:${model}`,
+              provider: `gemini-studio:${model}${refs.length > 0 ? ':ref-locked' : ''}`,
             }
           }
         } else {
@@ -539,12 +620,49 @@ async function generateStudioPlate(prompt: string): Promise<{
     }
   }
 
-  // 3. Fallback: Fal.ai Flux Pro v1.1 Ultra (16:9 architectural photography)
+  // 3. Fallback: Fal.ai — uses Flux Pro Kontext (image-referenced camera rotation) when a Base Anchor
+  //    Reference Plate is provided, then falls back to Flux Pro v1.1 Ultra for anchor generation.
   const falKey = process.env.FAL_API_KEY?.trim() || process.env.FAL_KEY?.trim()
   if (falKey) {
     try {
       const { fal } = await import('@fal-ai/client')
       fal.config({ credentials: falKey })
+      if (refs.length > 0) {
+        try {
+          const primaryRef = refs[0]
+          const refUrl = await fal.storage.upload(
+            new Blob([new Uint8Array(primaryRef.buffer)], {
+              type: primaryRef.mimeType || 'image/jpeg',
+            })
+          )
+          const kontextRes = (await fal.subscribe('fal-ai/flux-pro/kontext', {
+            input: {
+              prompt,
+              image_url: refUrl,
+              aspect_ratio: '16:9',
+              output_format: 'jpeg',
+              safety_tolerance: '5',
+            },
+          })) as { data?: { images?: Array<{ url?: string }> }; images?: Array<{ url?: string }> }
+          const kontextUrl = kontextRes?.data?.images?.[0]?.url || kontextRes?.images?.[0]?.url
+          if (kontextUrl) {
+            const imgRes = await fetch(kontextUrl)
+            if (imgRes.ok) {
+              return {
+                buffer: Buffer.from(await imgRes.arrayBuffer()),
+                mimeType: 'image/jpeg',
+                provider: 'fal:flux-pro-kontext:ref-locked',
+              }
+            }
+          }
+        } catch (kontextErr) {
+          console.warn(
+            '    ⚠ Fal Flux Pro Kontext ref-lock failed, falling back to Flux Pro v1.1 Ultra:',
+            kontextErr instanceof Error ? kontextErr.message : kontextErr
+          )
+        }
+      }
+
       const res = (await fal.subscribe('fal-ai/flux-pro/v1.1-ultra', {
         input: {
           prompt,
@@ -1073,28 +1191,83 @@ async function runPlatesMode(args: {
   const uploaded: Record<string, string> = {}
 
   console.log('====================================================================')
-  console.log(` Bespoke Visual Plates (Vertex Gemini Image) — ${targetSpaces.join(', ')}`)
+  console.log(` Bespoke Visual Plates (360° Reference-Locked Continuity) — ${targetSpaces.join(', ')}`)
   console.log('====================================================================')
 
   for (const space of targetSpaces) {
     const dirMap = DEEP_DIVE_PLATE_PROMPTS[space]
+    let baseAnchorRef: StudioPlateReference | undefined
+
     for (const dir of ['N', 'E', 'S', 'W'] as const) {
       const spec = dirMap[dir]
-      const existing = getLiveDemoMediaUrl(spec.filename)
-      if (existing && !args.force) {
-        console.log(`  [EXISTS] ${spec.filename}`)
-        continue
-      }
-      if (args.dryRun) {
-        console.log(`  [DRY-RUN PLATE] ${spec.filename} (${space}/${dir})`)
-        continue
-      }
-      console.log(`  ▶ Generating ${spec.filename}...`)
-      const result = await generateStudioPlate(spec.prompt)
-      const buf = result.buffer
+      const isBaseAnchor = dir === 'N'
+      const useAnchorRef = !isBaseAnchor && spec.anchorMode === 'room-360'
+      const anchorFilename = dirMap.N.filename
       const localPath = path.join(platesDir, spec.filename)
+      const existing = getLiveDemoMediaUrl(spec.filename)
+
+      if (existing && !args.force) {
+        console.log(`  [EXISTS] ${spec.filename} (${spec.rotationLabel})`)
+        if (isBaseAnchor && spec.anchorMode === 'room-360') {
+          if (fs.existsSync(localPath)) {
+            baseAnchorRef = {
+              buffer: fs.readFileSync(localPath),
+              mimeType: 'image/jpeg',
+              name: spec.filename,
+            }
+          } else if (!args.dryRun) {
+            try {
+              const res = await fetch(existing)
+              if (res.ok) {
+                baseAnchorRef = {
+                  buffer: Buffer.from(await res.arrayBuffer()),
+                  mimeType: res.headers.get('content-type') || 'image/jpeg',
+                  name: spec.filename,
+                }
+              }
+            } catch {
+              // Ignore download failure for already-existing anchor if subsequent plates also exist
+            }
+          }
+        }
+        continue
+      }
+
+      if (args.dryRun) {
+        const refTag = useAnchorRef ? ` [REF-LOCKED to ${anchorFilename}]` : ''
+        console.log(`  [DRY-RUN PLATE] ${spec.filename} (${space} · ${spec.rotationLabel})${refTag}`)
+        continue
+      }
+
+      // If generating a rotated view while the anchor was skipped/existed only locally, load it now
+      if (useAnchorRef && !baseAnchorRef) {
+        const anchorLocalPath = path.join(platesDir, anchorFilename)
+        if (fs.existsSync(anchorLocalPath)) {
+          baseAnchorRef = {
+            buffer: fs.readFileSync(anchorLocalPath),
+            mimeType: 'image/jpeg',
+            name: anchorFilename,
+          }
+        }
+      }
+
+      const refNote =
+        useAnchorRef && baseAnchorRef ? ` [ref-locked to ${baseAnchorRef.name}]` : ''
+      console.log(`  ▶ Generating ${spec.filename} (${spec.rotationLabel})${refNote}...`)
+      const result = await generateStudioPlate(spec.prompt, {
+        referenceImages: useAnchorRef && baseAnchorRef ? [baseAnchorRef] : undefined,
+      })
+      const buf = result.buffer
       fs.writeFileSync(localPath, buf)
       console.log(`  ✓ Saved ${spec.filename} (${Math.round(buf.length / 1024)} KB, ${result.provider})`)
+
+      if (isBaseAnchor && spec.anchorMode === 'room-360') {
+        baseAnchorRef = {
+          buffer: buf,
+          mimeType: result.mimeType || 'image/jpeg',
+          name: spec.filename,
+        }
+      }
 
       if (args.uploadBlob) {
         const url = await uploadBufferToVercelBlob(spec.filename, buf, result.mimeType || 'image/jpeg')

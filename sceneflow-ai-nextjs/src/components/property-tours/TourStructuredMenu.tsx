@@ -216,7 +216,7 @@ export function TourStructuredMenu({
       icon: Compass,
       title: strings.menuSections.spaces.title,
       shortTitle: strings.menuSections.spaces.shortTitle,
-      subtitle: `${currentRoomName} · ${direction}`,
+      subtitle: `${currentRoomName} · 360° (${COMPASS_DIRECTIONS.indexOf(direction) + 1}/${COMPASS_DIRECTIONS.length})`,
     },
     {
       id: 'scenes',
@@ -298,17 +298,29 @@ export function TourStructuredMenu({
             </div>
           </div>
 
-          {/* Group 2: Child Camera Perspectives (N / E / S / W) for Selected Space */}
+          {/* Group 2: Child 360° Room Perspectives (0° Front / +90° Right / 180° Opposite / -90° Left) */}
           {activeRoom && (
             <div className="space-y-2.5 border-t border-white/10 pt-4">
-              <h4 className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-                {strings.menuGroups.cameraAnglesIn}{' '}
-                <span className="text-white">{currentRoomName}</span>
-              </h4>
+              <div className="flex items-center justify-between gap-2">
+                <h4 className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                  {strings.menuGroups.cameraAnglesIn}{' '}
+                  <span className="text-white">{currentRoomName}</span>
+                </h4>
+                <span className="text-[10px] font-semibold text-cyan-300/90">
+                  360° · {COMPASS_DIRECTIONS.indexOf(direction) + 1}/{COMPASS_DIRECTIONS.length}
+                </span>
+              </div>
               <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                {COMPASS_DIRECTIONS.map((dir) => {
+                {COMPASS_DIRECTIONS.map((dir, idx) => {
                   const isActive = direction === dir
-                  const label = getLocalizedPerspectiveLabel(activeRoom, dir)
+                  const rawLabel = getLocalizedPerspectiveLabel(activeRoom, dir)
+                  const cleanLabel = rawLabel
+                    .replace(
+                      /^(?:North|East|South|West|Norte|Este|Sur|Oeste|北|東|南|西|ทิศเหนือ|ทิศตะวันออก|ทิศใต้|ทิศตะวันตก|เหนือ|ออก|ใต้|ตก)\s*[—–\-:]\s*/i,
+                      ''
+                    )
+                    .trim()
+                  const angleTag = idx === 0 ? '0°' : idx === 1 ? '90° R' : idx === 2 ? '180°' : '90° L'
                   return (
                     <button
                       key={dir}
@@ -327,18 +339,18 @@ export function TourStructuredMenu({
                       }
                     >
                       <span
-                        className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-bold ${
+                        className={`flex h-7 min-w-[36px] px-1.5 shrink-0 items-center justify-center rounded-full text-[10px] font-bold ${
                           isActive ? 'text-slate-950' : 'bg-white/10 text-slate-200'
                         }`}
                         style={isActive ? { backgroundColor: brandColor } : undefined}
                       >
-                        {dir}
+                        {angleTag}
                       </span>
                       <div className="min-w-0 flex-1">
                         <div className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
-                          {strings.compassFull[dir]}
+                          360° · {idx + 1}/{COMPASS_DIRECTIONS.length}
                         </div>
-                        <div className="truncate text-xs font-medium text-white">{label}</div>
+                        <div className="truncate text-xs font-medium text-white">{cleanLabel}</div>
                       </div>
                       {isActive && <Check className="h-4 w-4 shrink-0" style={{ color: brandColor }} />}
                     </button>

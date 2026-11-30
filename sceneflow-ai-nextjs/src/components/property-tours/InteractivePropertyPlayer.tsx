@@ -99,18 +99,24 @@ export interface InteractivePropertyPlayerProps {
 
 type InquiryType = 'schedule_showing' | 'renovation_quote' | 'financing_info' | 'general'
 
-const COMPASS_ROTATION_DEG: Record<CompassDirection, number> = {
-  N: 0,
-  E: 90,
-  S: 180,
-  W: 270,
-}
-
 const LANGUAGE_UNIT_HINT: Record<PropertyLanguageCode, string> = {
   en: 'USD · ft²',
   es: 'EUR · m²',
   ja: 'JPY · m²',
   th: 'THB · ตร.ม.',
+}
+
+/**
+ * Removes leading cardinal prefixes (e.g. "North — ", "Norte — ", "北 — ", "ทิศเหนือ — ")
+ * so buyers see clean, intuitive room feature labels alongside the Left/Right 360° arrows.
+ */
+function stripCompassPrefix(label: string): string {
+  return label
+    .replace(
+      /^(?:North|East|South|West|Norte|Este|Sur|Oeste|北|東|南|西|ทิศเหนือ|ทิศตะวันออก|ทิศใต้|ทิศตะวันตก|เหนือ|ออก|ใต้|ตก)\s*[—–\-:]\s*/i,
+      ''
+    )
+    .trim()
 }
 
 function getRotationSign(from: CompassDirection, to: CompassDirection): 1 | -1 | 0 {
@@ -2268,7 +2274,7 @@ export function InteractivePropertyPlayer({
             className="hidden"
           />
 
-          {/* Bottom Stage Overlay: Single-Row Perspective Label + Interactive 4-Point Compass */}
+          {/* Bottom Stage Overlay: Single-Row Perspective Label + Intuitive 360° Left / Right Arrows */}
           <div
             className="absolute inset-x-0 bottom-0 z-20 flex items-end justify-between gap-2 px-2.5 py-2 sm:px-5 sm:py-3.5"
             onPointerDown={(e) => e.stopPropagation()}
@@ -2290,60 +2296,63 @@ export function InteractivePropertyPlayer({
                 ) : null}
               </div>
               <p className="mt-0.5 truncate text-xs sm:text-base font-semibold text-white drop-shadow">
-                {activePerspectiveDisplayLabel}
+                {stripCompassPrefix(activePerspectiveDisplayLabel)}
               </p>
             </div>
 
-            {/* Compact Interactive 4-Point N / E / S / W Compass */}
+            {/* Intuitive 360° Left / Right Room Perspective Controller (replaces abstract N / E / S / W buttons) */}
             <div
               role="group"
-              aria-label="4-point compass perspective navigation"
-              className="shrink-0 flex items-center gap-1 sm:gap-2 rounded-full border border-white/20 bg-slate-950/85 px-1.5 py-1 sm:px-2.5 sm:py-1.5 backdrop-blur-md shadow-xl"
+              data-testid="room-perspective-nav"
+              aria-label="360-degree room perspective navigation"
+              className="shrink-0 flex items-center gap-1 sm:gap-1.5 rounded-full border border-white/20 bg-slate-950/90 px-1.5 py-1 sm:px-2 sm:py-1.5 backdrop-blur-md shadow-xl"
             >
-              <div
-                className="hidden sm:flex h-7 w-7 items-center justify-center rounded-full border border-white/15 bg-white/5"
-                title={strings.compassFull[direction]}
+              <button
+                type="button"
+                data-testid="perspective-turn-left"
+                onClick={rotateCounterClockwise}
+                aria-label="Look 90° left"
+                title="Look left (←)"
+                className="flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-full border border-white/15 bg-white/10 text-white transition-all hover:bg-white/20 active:scale-95"
               >
-                <Compass
-                  className="h-4 w-4 transition-transform duration-300"
-                  style={{
-                    color: brandColor,
-                    transform: `rotate(${COMPASS_ROTATION_DEG[direction]}deg)`,
-                  }}
-                />
+                <ChevronLeft className="h-4 w-4 sm:h-5 sm:w-5" />
+              </button>
+
+              <div className="flex flex-col items-center px-1 sm:px-2">
+                <span className="text-[10px] font-bold tracking-wide text-slate-200 leading-none">
+                  360° · {COMPASS_DIRECTIONS.indexOf(direction) + 1}/{COMPASS_DIRECTIONS.length}
+                </span>
+                <div className="mt-1 flex items-center gap-1">
+                  {COMPASS_DIRECTIONS.map((dir, idx) => {
+                    const isActive = direction === dir
+                    return (
+                      <button
+                        key={dir}
+                        type="button"
+                        onClick={() => navigateToDirection(dir)}
+                        aria-label={`View ${idx + 1} of ${COMPASS_DIRECTIONS.length}: ${stripCompassPrefix(getLocalizedPerspectiveLabel(activeRoom, dir))}`}
+                        aria-pressed={isActive}
+                        className={`h-2 rounded-full transition-all ${
+                          isActive ? 'w-4 shadow-sm' : 'w-2 bg-white/30 hover:bg-white/60'
+                        }`}
+                        style={isActive ? { backgroundColor: brandColor } : undefined}
+                      />
+                    )
+                  })}
+                </div>
               </div>
-              <div className="flex items-center gap-0.5 sm:gap-1">
-                {COMPASS_DIRECTIONS.map((dir) => {
-                  const persp = activeRoom?.perspectives?.[dir]
-                  const hasAsset = Boolean(persp?.originalImageUrl || persp?.variants?.length)
-                  const isActive = direction === dir
-                  return (
-                    <button
-                      key={dir}
-                      type="button"
-                      onClick={() => navigateToDirection(dir)}
-                      aria-label={`${strings.compassFull[dir]}: ${getLocalizedPerspectiveLabel(activeRoom, dir)}`}
-                      aria-pressed={isActive}
-                      className={`relative flex h-7 w-7 sm:h-8 sm:w-8 items-center justify-center rounded-full text-[11px] sm:text-xs font-bold transition-all ${
-                        isActive
-                          ? 'text-slate-950 shadow-md scale-105'
-                          : hasAsset
-                            ? 'text-white hover:bg-white/15'
-                            : 'text-slate-500 hover:bg-white/10'
-                      }`}
-                      style={isActive ? { backgroundColor: brandColor } : undefined}
-                    >
-                      {dir}
-                      {hasAsset && !isActive && (
-                        <span
-                          className="absolute bottom-0.5 sm:bottom-1 h-1 w-1 rounded-full"
-                          style={{ backgroundColor: brandColor }}
-                        />
-                      )}
-                    </button>
-                  )
-                })}
-              </div>
+
+              <button
+                type="button"
+                data-testid="perspective-turn-right"
+                onClick={rotateClockwise}
+                aria-label="Look 90° right"
+                title="Look right (→)"
+                className="flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-full text-slate-950 shadow-md transition-all hover:brightness-110 active:scale-95"
+                style={{ backgroundColor: brandColor }}
+              >
+                <ChevronRight className="h-4 w-4 sm:h-5 sm:w-5" />
+              </button>
             </div>
           </div>
         </div>
@@ -2463,7 +2472,7 @@ export function InteractivePropertyPlayer({
                       </span>
                       <span className="font-mono text-emerald-300/90">
                         (Clip {Math.min(overviewClipIndex + 1, Math.max(1, activeRoomOverviewClips.length))}/
-                        {Math.max(1, activeRoomOverviewClips.length)} · {direction})
+                        {Math.max(1, activeRoomOverviewClips.length)} · 360°)
                       </span>
                     </span>
                   )}
@@ -2488,7 +2497,7 @@ export function InteractivePropertyPlayer({
                               overviewClipIndex === idx ? 'text-cyan-300' : 'text-slate-500'
                             }`}
                           >
-                            {clip.direction}
+                            {idx + 1}
                           </span>
                           <div className="h-1 flex-1 overflow-hidden rounded-full bg-white/10">
                             <div

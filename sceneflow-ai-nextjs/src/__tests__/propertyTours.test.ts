@@ -95,15 +95,15 @@ describe('Interactive Property Explorer — Schema, Compass & Asset Resolution',
     expect(fallback.variant?.style).toBe('modern_coastal')
   })
 
-  it('locks E/S/W cross-angle prompts to the North Anchor reference image', () => {
+  it('locks rotated 360° cross-angle prompts to the Base Anchor with camera-relative 90° instructions for both existing-property and pre-construction visualization workflows', () => {
     const room = createDefaultRoom({
       id: 'room-1',
-      name: 'Great Room',
-      roomType: 'living',
+      name: 'Remote Executive Office',
+      roomType: 'office',
       orderIndex: 0,
     })
 
-    const northPrompt = buildPropertyPerspectivePrompt({
+    const anchorPrompt = buildPropertyPerspectivePrompt({
       room,
       direction: 'N',
       style: 'modern_coastal',
@@ -113,10 +113,12 @@ describe('Interactive Property Explorer — Schema, Compass & Asset Resolution',
       hasOriginalPhoto: true,
       hasAnchorReference: false,
     })
-    expect(northPrompt).toContain('ARCHITECTURAL GROUNDING')
-    expect(northPrompt).not.toContain('CROSS-ANGLE CONTINUITY LOCK')
+    expect(anchorPrompt).toContain('ARCHITECTURAL GROUNDING')
+    expect(anchorPrompt).toContain('Base Anchor Perspective (0° straight ahead')
+    expect(anchorPrompt).not.toContain('CROSS-ANGLE CONTINUITY LOCK')
 
-    const eastPrompt = buildPropertyPerspectivePrompt({
+    // Existing property (4 uploaded agent photos): Ref 1 = original wall photo, Ref 2 = Base Anchor
+    const rightExistingPrompt = buildPropertyPerspectivePrompt({
       room,
       direction: 'E',
       style: 'modern_coastal',
@@ -126,9 +128,38 @@ describe('Interactive Property Explorer — Schema, Compass & Asset Resolution',
       hasOriginalPhoto: true,
       hasAnchorReference: true,
     })
-    expect(eastPrompt).toContain('ARCHITECTURAL GROUNDING')
-    expect(eastPrompt).toContain('CROSS-ANGLE CONTINUITY LOCK')
-    expect(eastPrompt).toContain('Reference Image 2')
+    expect(rightExistingPrompt).toContain('ARCHITECTURAL GROUNDING')
+    expect(rightExistingPrompt).toContain('CROSS-ANGLE CONTINUITY LOCK')
+    expect(rightExistingPrompt).toContain('90 degrees to the right')
+    expect(rightExistingPrompt).toContain('Reference Image 2')
+
+    // Pre-construction / AI visualization (no original wall photo): Ref 1 = Base Anchor only
+    const oppositePreconPrompt = buildPropertyPerspectivePrompt({
+      room,
+      direction: 'S',
+      style: 'modern_coastal',
+      lighting: 'golden_hour',
+      lifestyle: 'architectural',
+      isAnchor: false,
+      hasOriginalPhoto: false,
+      hasAnchorReference: true,
+    })
+    expect(oppositePreconPrompt).toContain('CROSS-ANGLE CONTINUITY LOCK (Reference Image 1')
+    expect(oppositePreconPrompt).toContain('180 degrees directly opposite')
+    expect(oppositePreconPrompt).not.toContain('Reference Image 2')
+
+    const leftPreconPrompt = buildPropertyPerspectivePrompt({
+      room,
+      direction: 'W',
+      style: 'modern_coastal',
+      lighting: 'golden_hour',
+      lifestyle: 'architectural',
+      isAnchor: false,
+      hasOriginalPhoto: false,
+      hasAnchorReference: true,
+    })
+    expect(leftPreconPrompt).toContain('90 degrees to the left')
+    expect(leftPreconPrompt).toContain('left edge of the Base Anchor view continues seamlessly onto the right edge')
   })
 })
 
@@ -572,7 +603,12 @@ describe('Multilingual Thai (TH) Localization & 100% View Narration Coverage', (
     expect(playerHtml).toContain('Tour Menu')
     expect(playerHtml).toContain('Oceanfront Great Room')
     expect(playerHtml).toContain('Compare')
-    expect(playerHtml).toContain('4-point compass perspective navigation')
+    // Intuitive Left / Right arrow 360° room perspective navigation replaces abstract N/E/S/W compass buttons
+    expect(playerHtml).toContain('360-degree room perspective navigation')
+    expect(playerHtml).toContain('data-testid="room-perspective-nav"')
+    expect(playerHtml).toContain('data-testid="perspective-turn-left"')
+    expect(playerHtml).toContain('data-testid="perspective-turn-right"')
+    expect(playerHtml).toContain('360° · 1/4')
 
     const noop = () => {}
     const thStrings = getPlayerStrings('th')
@@ -1104,7 +1140,7 @@ describe('Multilingual Thai (TH) Localization & 100% View Narration Coverage', (
     expect(thElevenIdx).toBeGreaterThan(thStudioIdx)
     expect(edgeFallbackIdx).toBeGreaterThan(thElevenIdx)
 
-    // Unified content + Thai audio + 30s-60s overview clips + Agent Sync script exists and supports all 9 spaces
+    // Unified content + Thai audio + 30s-60s overview clips + Agent Sync + reference-locked 360° plates script
     const scriptPath = path.resolve(__dirname, '../../scripts/generate-immersive-tour-content.ts')
     expect(fs.existsSync(scriptPath)).toBe(true)
     const scriptSrc = fs.readFileSync(scriptPath, 'utf8')
@@ -1113,7 +1149,98 @@ describe('Multilingual Thai (TH) Localization & 100% View Narration Coverage', (
     expect(scriptSrc).toContain("'thai-audition'")
     expect(scriptSrc).toContain("'agent-sync'")
     expect(scriptSrc).toContain('fal-ai/sync-lipsync/v2')
+    expect(scriptSrc).toContain('fal-ai/flux-pro/kontext')
+    expect(scriptSrc).toContain("anchorMode: 'room-360'")
+    expect(scriptSrc).toContain('rotate the camera 90 degrees to the right')
     expect(scriptSrc).toContain('generateVideoWithVeo')
     expect(scriptSrc).toContain('generateVertexImage')
+
+    // Production script documents both existing-property (4 photos) and pre-construction (1 Base Anchor + 90° camera-relative rotations)
+    const prodDocPath = path.resolve(__dirname, '../../docs/IMMERSIVE_TOUR_PRODUCTION_SCRIPT.md')
+    expect(fs.existsSync(prodDocPath)).toBe(true)
+    const prodDocSrc = fs.readFileSync(prodDocPath, 'utf8')
+    expect(prodDocSrc).toContain('Workflow A — Existing Property')
+    expect(prodDocSrc).toContain('Workflow B — Under Construction / AI Visualization')
+    expect(prodDocSrc).toContain('Reference Image 1 = `plate-office-n.jpg`')
+    expect(prodDocSrc).toContain('rotate the camera 90 degrees to the right')
+    expect(prodDocSrc).toContain('rotate the camera 180 degrees directly opposite')
+    expect(prodDocSrc).toContain('rotate the camera 90 degrees to the left')
+
+    // TourStructuredMenu displays intuitive camera-relative angle badges (0°, 90° R, 180°, 90° L) in Spaces section
+    const noop = () => {}
+    const enStrings = getPlayerStrings('en')
+    const spacesMenuHtml = renderToStaticMarkup(
+      React.createElement(TourStructuredMenu, {
+        open: true,
+        activeSection: 'spaces',
+        onSelectSection: noop,
+        onClose: noop,
+        onResetView: noop,
+        isDesktopViewport: true,
+        brandColor: '#06b6d4',
+        strings: enStrings,
+        rooms: demoTour.rooms,
+        activeRoom: officeRoom,
+        direction: 'N',
+        getLocalizedRoomName: (r) => enStrings.demoRoomNames[r.id] || r.name,
+        getLocalizedPerspectiveLabel: (r, d) =>
+          (r && enStrings.demoPerspectiveLabels[r.id]?.[d]) || enStrings.compassFull[d],
+        onSelectRoom: noop,
+        onSelectDirection: noop,
+        sceneMode: 'redesign',
+        onSelectSceneMode: noop,
+        availableStylePresets: [],
+        availableEventPresets: [],
+        availableAdditionPresets: [...PROPERTY_ADDITION_PRESETS],
+        availableLightingPresets: [],
+        selectedStyle: 'modern_coastal',
+        selectedEvent: 'none',
+        selectedAddition: 'none',
+        selectedLighting: 'daylight',
+        quickViewOriginal: false,
+        onSelectStyle: noop,
+        onSelectEvent: noop,
+        onSelectAddition: noop,
+        onSelectLighting: noop,
+        canCompare: false,
+        compareMode: false,
+        onToggleCompare: noop,
+        hasMotionVideo: false,
+        preferMotion: true,
+        onToggleMotion: noop,
+        autoTourActive: false,
+        onToggleAutoTour: noop,
+        lifestyleMatches: getLocalizedBuyerLifestyleMatches('en'),
+        buyerProfile: 'explorer',
+        isLifestyleAudioPlaying: false,
+        onApplyLifestyle: noop,
+        onToggleLifestyleAudio: noop,
+        onStartSmartIntro: noop,
+        availableLanguages: [...PROPERTY_LANGUAGE_PRESETS],
+        guideLanguage: 'en',
+        onChangeLanguage: noop,
+        displayUnit: 'usd_sqft',
+        onChangeDisplayUnit: noop,
+        guideMode: 'narration',
+        onChangeGuideMode: noop,
+        captionsEnabled: true,
+        onToggleCaptions: noop,
+        musicTracks: demoTour.musicTracks || [],
+        selectedMusicId: 'none',
+        onSelectMusicId: noop,
+        musicPlaying: false,
+        onToggleMusicPlaying: noop,
+        musicVolume: 0.25,
+        onChangeMusicVolume: noop,
+        hasShareControls: false,
+        onShare: noop,
+        onOpenLead: noop,
+      })
+    )
+    expect(spacesMenuHtml).toContain('360° · 1/4')
+    expect(spacesMenuHtml).toContain('0°')
+    expect(spacesMenuHtml).toContain('90° R')
+    expect(spacesMenuHtml).toContain('180°')
+    expect(spacesMenuHtml).toContain('90° L')
   })
 })

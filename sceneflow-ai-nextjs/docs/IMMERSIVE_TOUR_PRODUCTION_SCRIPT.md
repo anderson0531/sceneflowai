@@ -8,10 +8,25 @@
 
 ---
 
-## 0. Production Specs, Continuity Bible & Drop-In Filenames
+## 0. Production Specs, 360° Continuity Bible & Drop-In Filenames
+
+### How 360° Room Continuity Works (Existing Property vs. Pre-Construction Visualization)
+Each room contains **4 linked viewpoints** giving buyers a seamless **360° room perspective** navigated in the player via intuitive **`←` Look Left / `→` Look Right** controls (`360° · 1/4` → `4/4`). *(Internal filenames keep `-n`, `-e`, `-s`, `-w` for deterministic auto-wiring, representing `0°`, `+90° Right`, `180° Opposite`, and `-90° Left`.)*
+
+- **Workflow A — Existing Property (4 Agent-Captured Photos):**
+  In a live listing, the agent stands at the center of the room and uploads **4 continuity photos** (`0°`, `+90° Right`, `180° Opposite`, `-90° Left`). When generating AI staging or remodeling, pass **View 1 (`0° Base Anchor`) as Reference Image 1** (material/lighting lock) and the **original photo of that wall as Reference Image 2** (exact structural geometry lock).
+- **Workflow B — Under Construction / AI Visualization (1 Base Anchor + Camera-Relative 90° Rotation):**
+  **Never prompt image models with abstract compass labels (`North / East / South / West`)** — image models have no compass sensor and will invent disconnected rooms with mismatched floors, ceilings, and lighting. Instead:
+  1. Generate **View 1 (`0° Base Anchor` — `plate-{space}-n.jpg`)** first with zero reference images to establish the master architecture, flooring planks, ceiling beams, window mullions, and daylight direction.
+  2. Attach **`plate-{space}-n.jpg` as Reference Image 1** for Views 2, 3, and 4 and instruct the model with **camera-relative rotation from the exact same standing spot (eye level 1.5m)**:
+     - **View 2 (`+90° Right` — `plate-{space}-e.jpg`):** Attach `plate-{space}-n.jpg` *(Ref 1)*. Instruct: *"Stand in the exact same center spot and rotate the camera **90 degrees to the right** from Reference Image 1; the right edge of Reference Image 1 continues seamlessly onto the left edge of this frame; primary window daylight enters from the left."*
+     - **View 3 (`180° Opposite` — `plate-{space}-s.jpg`):** Attach `plate-{space}-n.jpg` *(Ref 1)* + optionally `plate-{space}-e.jpg` *(Ref 2)*. Instruct: *"Rotate the camera **180 degrees directly opposite** Reference Image 1 (90° to the right of View 2); the primary window from Reference Image 1 is now directly behind the camera, casting even frontal daylight onto the wall ahead."*
+     - **View 4 (`-90° Left` — `plate-{space}-w.jpg`):** Attach `plate-{space}-n.jpg` *(Ref 1)*. Instruct: *"Rotate the camera **90 degrees to the left** from Reference Image 1; the left edge of Reference Image 1 continues seamlessly onto the right edge of this frame; primary window daylight enters from the right."*
+
+> **Automated Reference-Chaining in CLI:** `npm run tour:content -- --mode=plates --spaces=office` automatically generates `plate-office-n.jpg` first and passes it as **Reference Image 1** to Vertex Gemini Image / Gemini AI Studio / Fal Flux Pro Kontext when generating `e` (`+90° Right`), `s` (`180° Opposite`), and `w` (`-90° Left`).
 
 ### Visual & Camera Rules (Copy into Every Flow / Veo / Image Prompt)
-- **Architectural Lens:** 24mm tilt-shift architectural cinema lens, dead-straight vertical lines, zero fisheye warp, zero watermarks, zero on-screen text.
+- **Architectural Lens:** 24mm tilt-shift architectural cinema lens, camera locked at standing eye level (1.5m), dead-straight vertical lines, zero fisheye warp, zero watermarks, zero on-screen text.
 - **Lighting & Color Grade:** Warm California coastal daylight / golden hour; wide-plank natural white oak flooring, warm alabaster lime-plaster walls, exposed Western Red Cedar ceiling beams, honed French limestone, unlacquered brass hardware, matte-black bronze Fleetwood glass frames.
 - **Presenter Lock (`agent-elena-presenter.jpg`):** Elena Vance — poised luxury coastal real estate advisor in tailored cream coastal blazer over silk ivory blouse, warm approachable eye contact, calm subtle hand gestures, medium waist-up framing, tripod-locked architectural camera.
 - **Video Format:** `16:9`, 1080p or 720p, H.264 MP4, 24fps or 30fps. **Mute or discard native audio on room-panning clips** (`clip-*-overview-*.mp4`) so they play cleanly underneath the single-channel room narration / Agent Sync audio.
@@ -26,7 +41,7 @@ The player and publish script automatically wire these exact filenames:
 
 | Asset Type | Exact Filename Pattern | Auto-Wired Behavior |
 |---|---|---|
-| Bespoke Still Plates (N/E/S/W) | `plate-{space}-{n\|e\|s\|w}.jpg` (in `demo/plates/` or `demo/`) | Auto-picked up by `demoDeepContent.ts` |
+| Bespoke Still Plates (`0° / +90° R / 180° / -90° L`) | `plate-{space}-{n\|e\|s\|w}.jpg` (in `demo/plates/` or `demo/`) | Auto-picked up by `demoDeepContent.ts` (`n`=0° Anchor, `e`=+90° R, `s`=180°, `w`=-90° L) |
 | 30s–60s Panning Clips (3–10/space) | `clip-{space}-overview-01-n.mp4` … `clip-{space}-overview-06-e.mp4` | Auto-sequenced 1:1 with audio by `overviewChoreography.ts` |
 | Detailed Space Overview Audio | `narration-{space}-{en\|es\|ja\|th}.mp3` | Drives 30s–60s Voice Guide & pan timing |
 | Agent Sync Audio (when separate) | `agent-{space}-{en\|es\|ja\|th}.mp3` | Used for lip-sync & fallback portrait guide |
@@ -44,32 +59,44 @@ The player and publish script automatically wire these exact filenames:
 
 ## Priority 1 — Brand-New Space #5: Remote Executive Office (`office`)
 
-**Status:** Needs all 4 plates, 6 room-panning clips (**48s**), EN/ES/JA/TH narration MP3s, 3 deep-dive highlight MP3s, and Agent Sync videos.
+**Status:** Needs all 4 reference-locked 360° plates, 6 room-panning clips (**48s**), EN/ES/JA/TH narration MP3s, 3 deep-dive highlight MP3s, and Agent Sync videos.
 **Target Overview Duration:** **46–50 seconds** (6 clips × 8s = **48s**)
 
-### 1A. Still Keyframe Plates (Generate First — 4 Plates)
-Save to `public/media/property-tours/demo/plates/`:
+### 1A. Reference-Locked 360° Still Keyframe Plates (Generate in Order `1 → 2 → 3 → 4`)
+Save to `public/media/property-tours/demo/plates/`.
+**Important:** Generate **Plate 1 (`plate-office-n.jpg`) FIRST**, then attach it as **Reference Image 1** when generating Plates 2, 3, and 4 so flooring planks, cedar ceiling beams, plaster walls, window frames, and daylight remain 100% locked around the room.
 
-1. **`plate-office-n.jpg`** *(North — Hero Oceanfront Executive Desk)*
-   > Ultra-photorealistic 16:9 architectural real estate photograph of a luxury oceanfront Remote Executive Office inside a modern coastal Malibu estate. Floating 9-foot rift-cut white oak executive desk with sleek minimal dual-monitor workstation facing floor-to-ceiling black-framed panoramic glass overlooking the Pacific Ocean, wide-plank white oak floors, exposed Western Red Cedar ceiling beams, warm golden morning light. Shot on 24mm tilt-shift lens, straight verticals, Architectural Digest style, zero text or watermarks.
-2. **`plate-office-e.jpg`** *(East — Fluted Walnut Library & Broadcast Backdrop)*
-   > Ultra-photorealistic 16:9 interior architectural photograph of a bespoke floor-to-ceiling fluted American walnut library wall and broadcast-ready video conference backdrop inside a luxury Malibu oceanfront home office. Recessed warm 97-CRI LED shelf lighting, curated architectural books and ceramic sculptures, tailored cognac leather executive chair, brushed brass Lutron keypad on alabaster plaster wall. 24mm tilt-shift lens, straight verticals, zero text.
-3. **`plate-office-s.jpg`** *(South — STC-58 Acoustic Glass Entry & Espresso Bar)*
-   > Ultra-photorealistic 16:9 interior architectural photograph of the south wall of a luxury Malibu executive home office featuring double-laminated acoustic black-steel and glass pocket entry doors, a quiet cognac leather reading lounge chair, and a recessed Taj Mahal quartzite refreshment niche with plumbed built-in espresso machine and under-counter beverage chiller. Warm natural daylight, 24mm tilt-shift lens, zero text.
-4. **`plate-office-w.jpg`** *(West — Private Blufftop Thinking Balcony)*
-   > Ultra-photorealistic 16:9 golden-hour architectural photograph looking west through corner-retracting glass sliders from a private Malibu executive office onto a cantilevered teak blufftop thinking balcony suspended over the Pacific coastline, two minimalist teak lounge chairs, tranquil ocean horizon. Editorial real estate photography, 24mm lens, zero text.
+1. **`plate-office-n.jpg`** — **View 1 (`0° Base Anchor` — Hero Oceanfront Executive Desk)**
+   - **Reference Images:** *None (this image becomes Reference Image 1 for the entire room)*
+   - **Prompt:**
+     > Base Anchor Plate (0° hero viewpoint): Ultra-photorealistic 16:9 architectural real estate photograph of a luxury oceanfront Remote Executive Office inside a modern coastal Malibu estate. Camera positioned at the exact center of the room at eye level (1.5m), looking straight ahead across a floating 9-foot rift-cut white oak executive desk with sleek minimal dual-monitor workstation toward floor-to-ceiling matte-black bronze-framed Fleetwood panoramic glass overlooking the Pacific Ocean. Wide-plank natural white oak flooring running left-to-right, exposed Western Red Cedar ceiling beams, warm alabaster lime-plaster side walls, warm golden coastal morning daylight entering from the panoramic window ahead. Shot on 24mm tilt-shift architectural lens, dead-straight vertical lines, Architectural Digest editorial quality, zero people, zero text or watermarks.
+
+2. **`plate-office-e.jpg`** — **View 2 (`+90° Right` — Fluted Walnut Library & Broadcast Backdrop)**
+   - **Reference Images:** **Reference Image 1 = `plate-office-n.jpg`**
+   - **Prompt:**
+     > Using Reference Image 1 as the exact same room and architectural continuity anchor, keep the camera standing in the exact same center spot at eye level (1.5m) and rotate the camera 90 degrees to the right (+90° clockwise). The right edge of Reference Image 1 (right end of the floating rift-cut white oak desk, floor-to-ceiling matte-black Fleetwood ocean window wall, wide-plank white oak floor boards, and exposed Western Red Cedar ceiling beams) continues seamlessly onto the left edge of this frame. Primary warm coastal daylight now enters from the left window wall. Centered on the newly revealed wall ahead is a bespoke floor-to-ceiling fluted American walnut library wall and broadcast-ready video conference backdrop with recessed warm 97-CRI LED shelf illumination, curated architectural books and ceramic sculptures, tailored cognac leather executive chair in the left foreground, and brushed brass Lutron keypad on warm alabaster lime-plaster wall. Exact same material palette, wood grain, ceiling height, and daylight grade as Reference Image 1. Shot on 24mm tilt-shift architectural lens, dead-straight verticals, zero people, zero text or watermarks.
+
+3. **`plate-office-s.jpg`** — **View 3 (`180° Opposite` — STC-58 Acoustic Glass Entry & Espresso Bar)**
+   - **Reference Images:** **Reference Image 1 = `plate-office-n.jpg`** *(+ optional Reference Image 2 = `plate-office-e.jpg` to lock the left-hand walnut corner)*
+   - **Prompt:**
+     > Using Reference Image 1 as the exact same room and architectural continuity anchor, keep the camera standing in the exact same center spot at eye level (1.5m) and rotate the camera 180 degrees directly opposite Reference Image 1 (90 degrees to the right of the fluted walnut library wall). The floor-to-ceiling Pacific ocean glass from Reference Image 1 is now directly behind the camera, casting soft, even frontal coastal daylight across the opposite wall. Match the exact wide-plank natural white oak flooring, exposed Western Red Cedar ceiling beams, warm alabaster lime-plaster walls, and matte-black bronze trim from Reference Image 1. The edge of the fluted walnut library wall wraps neatly along the far left corner; the main wall ahead features double-laminated acoustic matte-black steel-and-glass pocket entry doors (STC-58), a quiet cognac leather reading lounge chair, and a recessed Taj Mahal quartzite refreshment alcove with plumbed built-in espresso machine and under-counter beverage chiller. Shot on 24mm tilt-shift architectural lens, dead-straight verticals, zero people, zero text or watermarks.
+
+4. **`plate-office-w.jpg`** — **View 4 (`-90° Left` — Private Blufftop Thinking Balcony)**
+   - **Reference Images:** **Reference Image 1 = `plate-office-n.jpg`**
+   - **Prompt:**
+     > Using Reference Image 1 as the exact same room and architectural continuity anchor, keep the camera standing in the exact same center spot at eye level (1.5m) and rotate the camera 90 degrees to the left (-90° counter-clockwise from Reference Image 1). The left edge of Reference Image 1 (left end of the floating rift-cut white oak desk, corner of the matte-black Fleetwood ocean window wall, wide-plank white oak floor boards, and exposed Western Red Cedar ceiling beams) continues seamlessly onto the right edge of this frame. Primary warm coastal daylight enters from the ocean glass on the right. Ahead, matte-black corner-retracting Fleetwood glass sliders open wide onto a private cantilevered teak blufftop thinking balcony suspended over the Malibu Pacific coastline with two minimalist teak lounge chairs and tranquil ocean horizon. Exact same architectural finishes and lighting grade as Reference Image 1. Shot on 24mm tilt-shift architectural lens, dead-straight verticals, zero people, zero text or watermarks.
 
 ### 1B. Multi-Clip Room-Panning Video Sequence (6 Clips × 8s = 48s — Mute Native Audio)
-Use each matching plate above as the **Start Frame** in Flow / Veo 3:
+Use each matching plate above as the **Start Frame** in Flow / Veo 3 *(for seamless 90° swivel transitions between adjacent plates, optionally supply the next plate as the **End Frame** in Flow / Kling)*:
 
-| Clip # | Exact Filename | Start Frame | Time Window | Flow / Veo 3 Camera Prompt |
+| Clip # | Exact Filename | Start Frame (Viewpoint) | Time Window | Flow / Veo 3 Camera Prompt |
 |---|---|---|---|---|
-| 1 | `clip-office-overview-01-n.mp4` | `plate-office-n.jpg` | `0:00–0:08` | Slow, buttery-smooth gimbal push-in across the 9-foot floating white oak executive desk toward the panoramic Pacific Ocean horizon, gentle sunlight shimmer on the water, straight architectural verticals, zero people, zero text. |
-| 2 | `clip-office-overview-02-e.mp4` | `plate-office-e.jpg` | `0:08–0:16` | Smooth architectural horizontal pan from left to right across the floor-to-ceiling fluted American walnut library wall, revealing warm 97-CRI recessed shelf illumination and bespoke cabinetry, steady tripod glide, zero text. |
-| 3 | `clip-office-overview-03-s.mp4` | `plate-office-s.jpg` | `0:16–0:24` | Slow architectural dolly glide along the south wall from the double-laminated STC-58 acoustic glass pocket doors toward the recessed Taj Mahal quartzite espresso and sparkling water bar, crisp coastal daylight, zero text. |
-| 4 | `clip-office-overview-04-w.mp4` | `plate-office-w.jpg` | `0:24–0:32` | Smooth continuous gimbal glide drifting west through open corner glass sliders onto the private teak blufftop thinking balcony suspended above the Malibu coastline, gentle ocean breeze movement, zero text. |
-| 5 | `clip-office-overview-05-n.mp4` | `plate-office-n.jpg` | `0:32–0:40` | Slow wide architectural arc sweeping across the full oceanfront executive workstation, showcasing the seamless transition between wide-plank white oak flooring, exposed cedar ceiling beams, and floor-to-ceiling ocean glass, zero text. |
-| 6 | `clip-office-overview-06-e.mp4` | `plate-office-e.mp4` *(or `plate-office-e.jpg`)* | `0:40–0:48` | Subtle pull-back establishing shot framing the walnut broadcast library backdrop, Lutron brass keypad, and warm coastal afternoon light filling the quiet executive suite, zero text. |
+| 1 | `clip-office-overview-01-n.mp4` | `plate-office-n.jpg` *(0° Anchor)* | `0:00–0:08` | Slow, buttery-smooth gimbal push-in across the 9-foot floating white oak executive desk toward the panoramic Pacific Ocean horizon, gentle sunlight shimmer on the water, straight architectural verticals, zero people, zero text. |
+| 2 | `clip-office-overview-02-e.mp4` | `plate-office-e.jpg` *(+90° Right)* | `0:08–0:16` | Smooth architectural horizontal pan from left to right across the floor-to-ceiling fluted American walnut library wall, revealing warm 97-CRI recessed shelf illumination and bespoke cabinetry, steady tripod glide, zero text. |
+| 3 | `clip-office-overview-03-s.mp4` | `plate-office-s.jpg` *(180° Opposite)* | `0:16–0:24` | Slow architectural dolly glide across the rear entry wall from the double-laminated STC-58 acoustic glass pocket doors toward the recessed Taj Mahal quartzite espresso and sparkling water bar, crisp coastal daylight, zero text. |
+| 4 | `clip-office-overview-04-w.mp4` | `plate-office-w.jpg` *(-90° Left)* | `0:24–0:32` | Smooth continuous gimbal glide drifting through the open corner glass sliders onto the private teak blufftop thinking balcony suspended above the Malibu coastline, gentle ocean breeze movement, zero text. |
+| 5 | `clip-office-overview-05-n.mp4` | `plate-office-n.jpg` *(0° Anchor)* | `0:32–0:40` | Slow wide architectural arc sweeping across the full oceanfront executive workstation, showcasing the seamless transition between wide-plank white oak flooring, exposed cedar ceiling beams, and floor-to-ceiling ocean glass, zero text. |
+| 6 | `clip-office-overview-06-e.mp4` | `plate-office-e.jpg` *(+90° Right)* | `0:40–0:48` | Subtle pull-back establishing shot framing the walnut broadcast library backdrop, Lutron brass keypad, and warm coastal afternoon light filling the quiet executive suite, zero text. |
 
 ### 1C. Detailed 46s Narration Scripts (`narration-office-{en,es,ja,th}.mp3`)
 
@@ -190,31 +217,46 @@ Generate 4 stitched 8s Veo parts (`agent-sync-office-en-part1.mp4` … `-part4.m
 
 ### Space #3: Chef's Kitchen Remodel (`kitchen` · 45s · 6 Clips)
 - **Existing Clips:** `clip-kitchen-redesign-remodel.mp4`, `clip-kitchen-event-private_dinner.mp4`, `clip-great-room-addition-wine_cellar_bar.mp4`
+- **Reference-Locked 360° Still Plates (Pre-Construction / Remodel Continuity — attach `kitchen-n-remodel.jpg` as Reference Image 1):**
+  - `0° Base Anchor`: `kitchen-n-remodel.jpg` *(existing — 12-ft bookmatched Taj Mahal quartzite waterfall island, rift-cut oak cabinetry, ocean glass ahead)*.
+  - `+90° Right`: Attach `kitchen-n-remodel.jpg` *(Ref 1)* → *"Stand in the exact same center spot (eye level 1.5m) and rotate the camera 90 degrees to the right from Reference Image 1; right edge of the waterfall island continues onto the left edge; frame the dining pavilion sightline and floor-to-ceiling ocean sliders on the left."*
+  - `180° Opposite`: Attach `kitchen-n-remodel.jpg` *(Ref 1)* → *"Rotate the camera 180 degrees directly opposite Reference Image 1; ocean daylight enters from behind the camera, illuminating the concealed butler's scullery pocket millwork, panel-ready Sub-Zero refrigeration, and 48-inch Wolf dual-fuel range."*
+  - `-90° Left`: Attach `kitchen-n-remodel.jpg` *(Ref 1)* → *"Rotate the camera 90 degrees to the left from Reference Image 1; left edge of the waterfall island continues onto the right edge; reveal the matte-black Fleetwood sliders opening directly onto the oceanfront pool deck."*
 - **Recommended 3 New 8s Clips (`clip-kitchen-overview-01-n.mp4` … `06-e.mp4`):**
-  1. Slow pan across the 12-ft bookmatched Taj Mahal quartzite waterfall island & brass fixtures (`kitchen-n-remodel.jpg`).
-  2. Smooth glide toward the concealed butler's scullery pocket doors, Sub-Zero refrigeration, and 48-inch Wolf range.
-  3. Wide East-to-West architectural pan showing the direct catering sightline from island across dining pavilion to the open Pacific sliders.
+  1. Slow pan across the 12-ft bookmatched Taj Mahal quartzite waterfall island & brass fixtures (`kitchen-n-remodel.jpg`, `0° Anchor`).
+  2. Smooth glide toward the concealed butler's scullery pocket doors, Sub-Zero refrigeration, and 48-inch Wolf range (`180° Opposite` plate).
+  3. Wide architectural pan sweeping from the island across the dining pavilion toward the open Pacific sliders (`+90° Right` → `-90° Left`).
 - **Upgraded 45s EN Script (`narration-kitchen-en.mp3`):**
   > Step into the Chef's Kitchen, where discerning buyers and investors unlock the strongest immediate equity. Anchoring the North view is a twelve-foot bookmatched Taj Mahal quartzite waterfall island framed by rift-cut white oak inset cabinetry, unlacquered brass hardware, and seating for six. Tucked behind seamless pocket millwork sits a dedicated butler's scullery equipped with panel-ready Sub-Zero refrigeration, a forty-eight-inch Wolf dual-fuel range, and twin Miele dishwashers. Panning East connects directly across the dining table so hosts remain part of every conversation; South frames the limestone fireplace; and West opens straight onto the oceanfront pool deck. Drag Compare anytime to inspect the unaltered existing kitchen with zero structural walls moved.
 
 ### Space #4: Primary Ocean Suite (`primary-suite` · 45s · 6 Clips)
 - **Existing Clips:** `clip-primary-suite-morning.mp4`
+- **Reference-Locked 360° Still Plates (Attach `primary-suite-ocean.jpg` as Reference Image 1 so flooring, cedar ceiling beams, and sunrise daylight stay locked):**
+  - `0° Base Anchor`: `primary-suite-ocean.jpg` *(existing — king platform bed facing corner-retracting glass sliders onto cantilevered ocean balcony)*.
+  - `+90° Right`: Attach `primary-suite-ocean.jpg` *(Ref 1)* → *"Stand in the exact same center spot (eye level 1.5m) and rotate the camera 90 degrees to the right from Reference Image 1; right edge of the bed and panoramic ocean window continue onto the left edge; sunrise light enters from the left across a private honed French limestone fireplace and sunlit boucle reading lounge."*
+  - `180° Opposite`: Attach `primary-suite-ocean.jpg` *(Ref 1)* → *"Rotate the camera 180 degrees directly opposite Reference Image 1; panoramic ocean sunrise light now comes from directly behind the camera, illuminating the private white-oak art gallery corridor leading into dual rift-cut oak boutique walk-in dressing closets."*
+  - `-90° Left`: Attach `primary-suite-ocean.jpg` *(Ref 1)* → *"Rotate the camera 90 degrees to the left from Reference Image 1; left edge of the corner ocean sliders continues onto the right edge; reveal the open threshold into the spa-caliber primary bath with radiant heated travertine slabs, freestanding ocean-view soaking tub, and brushed brass rain shower."*
 - **Recommended 5 New 8s Clips (`clip-primary-suite-overview-01-n.mp4` … `06-e.mp4`):**
-  1. `01-n`: Golden sunrise push-in from the king platform bed through open corner sliders onto the cantilevered ocean balcony (`primary-suite-ocean.jpg`).
-  2. `02-e`: Slow horizontal pan across the suite's private honed French limestone fireplace and sunlit boucle reading corner.
-  3. `03-s`: Smooth glide down the private oak art gallery into custom rift-cut oak walk-in dressing closets.
-  4. `04-w`: Spa bath reveal — radiant heated travertine slabs, freestanding ocean-view soaking tub, brushed brass rain shower.
-  5. `05-n`: Elevated corner view from the private cliffside balcony looking west along the golden Malibu coastline.
-  6. `06-e`: Calm pull-back framing the exposed Western Red Cedar ceiling beams and serene acoustic retreat layout.
+  1. `01-n` *(0° Anchor)*: Golden sunrise push-in from the king platform bed through open corner sliders onto the cantilevered ocean balcony (`primary-suite-ocean.jpg`).
+  2. `02-e` *(+90° Right)*: Slow horizontal pan across the suite's private honed French limestone fireplace and sunlit boucle reading corner.
+  3. `03-s` *(180° Opposite)*: Smooth glide down the private oak art gallery into custom rift-cut oak walk-in dressing closets.
+  4. `04-w` *(-90° Left)*: Spa bath reveal — radiant heated travertine slabs, freestanding ocean-view soaking tub, brushed brass rain shower.
+  5. `05-n` *(0° Anchor)*: Elevated corner view from the private cliffside balcony looking along the golden Malibu coastline.
+  6. `06-e` *(+90° Right)*: Calm pull-back framing the exposed Western Red Cedar ceiling beams and serene acoustic retreat layout.
 - **Upgraded 45s EN Script (`narration-primary-suite-en.mp3`):**
   > Wake up suspended above the Pacific in the Primary Ocean Suite, acoustically separated into its own serene coastal wing. Facing North, corner-retracting black-framed glass walls open directly onto a private cantilevered sunrise balcony framed by wide-plank white oak floors and warm exposed cedar ceiling beams. Panning East reveals a private honed limestone fireplace and sunlit lounge reading corner tailored for quiet mornings. Turning South leads through a private art gallery into dual boutique walk-in dressing closets and a spa-caliber primary bath featuring radiant heated travertine slabs, steam shower, and an ocean-view soaking tub — while the West exposure sweeps along the elevated Malibu coastline.
 
 ### Space #6: Infinity Pool & Guest Casita Terrace (`terrace` · 46s · 6 Clips)
 - **Existing Clips:** `clip-terrace-addition-infinity_pool.mp4`, `clip-terrace-addition-adu_casita.mp4`, `clip-great-room-event-cocktail_party.mp4`
+- **Reference-Locked 360° Still Plates (Attach `pool-n-twilight.jpg` as Reference Image 1 to lock twilight sky grade, pool water reflections, and travertine coping):**
+  - `0° Base Anchor`: `pool-n-twilight.jpg` *(existing — 52-foot saltwater infinity edge merging into the Pacific twilight horizon)*.
+  - `+90° Right`: Attach `pool-n-twilight.jpg` *(Ref 1)* → *"Stand in the same terrace center spot (eye level 1.5m) and rotate 90 degrees to the right from Reference Image 1; right edge of the infinity pool coping continues onto the left edge; frame the level poolside expansion pad and glass-walled 650-sq-ft Guest Casita / ADU pavilion under the exact same twilight sky."*
+  - `180° Opposite`: Attach `pool-n-twilight.jpg` *(Ref 1)* → *"Rotate 180 degrees directly opposite Reference Image 1 looking back toward the glowing modern Malibu estate facade, open 14-foot Fleetwood Great Room sliders, and Chef Kitchen serving island under warm Lutron architectural lighting."*
+  - `-90° Left`: Attach `pool-n-twilight.jpg` *(Ref 1)* → *"Rotate 90 degrees to the left from Reference Image 1; left edge of the infinity pool deck continues onto the right edge; reveal the sunken Western Red Cedar firepit, motorized louvered dining pergola, and marine-grade outdoor kitchen overlooking sunset surf."*
 - **Recommended 3 New 8s Clips:**
-  1. Low water-level glide along the 52-foot saltwater infinity edge merging into the Pacific twilight horizon (`pool-n-twilight.jpg`).
-  2. Smooth pan across the East poolside level pad highlighting the 650-sq-ft glass-walled Guest Casita / ADU pavilion (`addition-adu-cabana.jpg`).
-  3. Evening architectural pan over the sunken Western Red Cedar firepit, motorized louvered dining pergola, and marine-grade outdoor kitchen.
+  1. Low water-level glide along the 52-foot saltwater infinity edge merging into the Pacific twilight horizon (`pool-n-twilight.jpg`, `0° Anchor`).
+  2. Smooth pan across the poolside level pad highlighting the 650-sq-ft glass-walled Guest Casita / ADU pavilion (`addition-adu-cabana.jpg`, `+90° Right`).
+  3. Evening architectural pan over the sunken Western Red Cedar firepit, motorized louvered dining pergola, and marine-grade outdoor kitchen (`-90° Left`).
 - **Upgraded 46s EN Script (`narration-terrace-en.mp3`):**
   > Step out onto the zero-edge infinity terrace — an expansive resort deck perched above the Pacific on two-thirds of an acre of rare level oceanfront land. Facing North, the fifty-two-foot heated saltwater infinity pool with Baja sun shelf and integrated jetted spa blurs directly into the twilight horizon. Panning East reveals the level poolside expansion pad zoned for a detached 650-square-foot glass-walled Guest Casita or ADU pavilion — toggle Additions to inspect this concept live. Looking South connects seamlessly straight back into the Chef Kitchen serving island, while the West deck wraps around a sunken Western Red Cedar firepit, motorized louvered dining pergola, and marine-grade outdoor kitchen built for sunset entertaining.
 
