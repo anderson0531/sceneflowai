@@ -592,9 +592,29 @@ export function TourStructuredMenu({
                         selectedStyle === preset.id &&
                         selectedEvent === 'none' &&
                         selectedAddition === 'none'
-                      const hasVariantForStyle = Boolean(
-                        activePerspective?.variants?.some((v) => v.style === preset.id)
+                      const inCurrentRoom = Boolean(
+                        activeRoom &&
+                          COMPASS_DIRECTIONS.some((d) =>
+                            activeRoom.perspectives?.[d]?.variants?.some(
+                              (v) =>
+                                v.style === preset.id &&
+                                (v.event ?? 'none') === 'none' &&
+                                (v.addition ?? 'none') === 'none'
+                            )
+                          )
                       )
+                      const otherRoom = !inCurrentRoom
+                        ? rooms.find((r) =>
+                            COMPASS_DIRECTIONS.some((d) =>
+                              r.perspectives?.[d]?.variants?.some(
+                                (v) =>
+                                  v.style === preset.id &&
+                                  (v.event ?? 'none') === 'none' &&
+                                  (v.addition ?? 'none') === 'none'
+                              )
+                            )
+                          )
+                        : undefined
                       return (
                         <button
                           key={preset.id}
@@ -612,10 +632,17 @@ export function TourStructuredMenu({
                               : undefined
                           }
                         >
-                          <span className="truncate">
-                            {strings.styles[preset.id]?.label || preset.label}
-                          </span>
-                          {hasVariantForStyle && (
+                          <div className="min-w-0 flex-1">
+                            <span className="block truncate">
+                              {strings.styles[preset.id]?.label || preset.label}
+                            </span>
+                            {otherRoom && (
+                              <span className="block truncate text-[9px] text-slate-400">
+                                {getLocalizedRoomName(otherRoom)}
+                              </span>
+                            )}
+                          </div>
+                          {(inCurrentRoom || otherRoom) && (
                             <span
                               className="h-1.5 w-1.5 shrink-0 rounded-full"
                               style={{
@@ -633,28 +660,50 @@ export function TourStructuredMenu({
                 <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                   {availableEventPresets.map((preset) => {
                     const isActive = !quickViewOriginal && selectedEvent === preset.id
-                    const hasEventPlate =
+                    const inCurrentRoom =
                       preset.id === 'none' ||
-                      Boolean(activePerspective?.variants?.some((v) => v.event === preset.id))
+                      Boolean(
+                        activeRoom &&
+                          COMPASS_DIRECTIONS.some((d) =>
+                            activeRoom.perspectives?.[d]?.variants?.some(
+                              (v) => v.event === preset.id
+                            )
+                          )
+                      )
+                    const otherRoom =
+                      preset.id !== 'none' && !inCurrentRoom
+                        ? rooms.find((r) =>
+                            COMPASS_DIRECTIONS.some((d) =>
+                              r.perspectives?.[d]?.variants?.some((v) => v.event === preset.id)
+                            )
+                          )
+                        : undefined
                     return (
                       <button
                         key={preset.id}
                         type="button"
                         onClick={() => onSelectEvent(preset.id)}
                         aria-pressed={isActive}
-                        className={`flex min-h-[40px] items-center justify-between gap-2 rounded-lg border px-3 py-2 text-left text-xs font-medium transition-all ${
+                        className={`flex min-h-[42px] items-center justify-between gap-2 rounded-lg border px-3 py-2 text-left text-xs font-medium transition-all ${
                           isActive
                             ? 'border-amber-400 bg-amber-500/20 text-amber-100 shadow-sm'
                             : 'border-white/10 bg-slate-950/75 text-slate-300 hover:border-white/25 hover:text-white'
                         }`}
                       >
-                        <span className="flex min-w-0 items-center gap-2">
+                        <div className="flex min-w-0 items-center gap-2">
                           <PartyPopper className="h-3.5 w-3.5 shrink-0 text-amber-400" />
-                          <span className="truncate">
-                            {strings.events[preset.id]?.label || preset.label}
-                          </span>
-                        </span>
-                        {preset.id !== 'none' && hasEventPlate && (
+                          <div className="min-w-0">
+                            <span className="block truncate">
+                              {strings.events[preset.id]?.label || preset.label}
+                            </span>
+                            {otherRoom && (
+                              <span className="block truncate text-[9px] text-amber-200/75">
+                                {getLocalizedRoomName(otherRoom)}
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                        {preset.id !== 'none' && (inCurrentRoom || otherRoom) && (
                           <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-amber-400" />
                         )}
                       </button>
@@ -668,9 +717,26 @@ export function TourStructuredMenu({
                   <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                     {availableAdditionPresets.map((preset) => {
                       const isActive = !quickViewOriginal && selectedAddition === preset.id
-                      const hasAdditionPlate =
+                      const inCurrentRoom =
                         preset.id === 'none' ||
-                        Boolean(activePerspective?.variants?.some((v) => v.addition === preset.id))
+                        Boolean(
+                          activeRoom &&
+                            COMPASS_DIRECTIONS.some((d) =>
+                              activeRoom.perspectives?.[d]?.variants?.some(
+                                (v) => v.addition === preset.id
+                              )
+                            )
+                        )
+                      const otherRoom =
+                        preset.id !== 'none' && !inCurrentRoom
+                          ? rooms.find((r) =>
+                              COMPASS_DIRECTIONS.some((d) =>
+                                r.perspectives?.[d]?.variants?.some(
+                                  (v) => v.addition === preset.id
+                                )
+                              )
+                            )
+                          : undefined
                       return (
                         <button
                           key={preset.id}
@@ -690,18 +756,25 @@ export function TourStructuredMenu({
                                 {strings.additions[preset.id]?.label || preset.label}
                               </span>
                             </div>
-                            {(preset.estimatedCostMinUsd || preset.estimatedCostRange) && (
-                              <span className="mt-0.5 block pl-5 text-[10px] text-emerald-300/90">
-                                {formatLocalizedCostRange(
-                                  preset.estimatedCostMinUsd,
-                                  preset.estimatedCostMaxUsd,
-                                  displayUnit,
-                                  preset.estimatedCostRange
-                                )}
-                              </span>
-                            )}
+                            <div className="mt-0.5 flex flex-wrap items-center gap-1.5 pl-5 text-[10px]">
+                              {(preset.estimatedCostMinUsd || preset.estimatedCostRange) && (
+                                <span className="text-emerald-300/90">
+                                  {formatLocalizedCostRange(
+                                    preset.estimatedCostMinUsd,
+                                    preset.estimatedCostMaxUsd,
+                                    displayUnit,
+                                    preset.estimatedCostRange
+                                  )}
+                                </span>
+                              )}
+                              {otherRoom && (
+                                <span className="text-slate-400">
+                                  · {getLocalizedRoomName(otherRoom)}
+                                </span>
+                              )}
+                            </div>
                           </div>
-                          {preset.id !== 'none' && hasAdditionPlate && (
+                          {preset.id !== 'none' && (inCurrentRoom || otherRoom) && (
                             <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-400" />
                           )}
                         </button>

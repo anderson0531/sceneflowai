@@ -1,4 +1,4 @@
-import { getDemoMediaUrl } from './demoMediaUrls'
+import { getDemoMediaUrl, getOptionalDemoMediaUrl } from './demoMediaUrls'
 import {
   DEMO_EXTRA_PERSPECTIVE_NARRATION,
   DEMO_EXTRA_ROOM_THAI_NARRATION,
@@ -736,7 +736,8 @@ export function resolveViewNarration(args: {
       viewContextLabel: `${localizedRoomName} · ${strings.sceneModes.original.shortLabel}`,
       script,
       audioUrl: demoKey
-        ? buildDemoAudioApiUrl({
+        ? getOptionalDemoMediaUrl(`view-original-${language}.mp3`) ||
+          buildDemoAudioApiUrl({
             roomKey: demoKey,
             lang: language,
             mode: 'narration',
@@ -765,7 +766,8 @@ export function resolveViewNarration(args: {
       viewContextLabel: `${localizedRoomName} · ${strings.additions[addition]?.shortLabel || addition}`,
       script,
       audioUrl: demoKey
-        ? buildDemoAudioApiUrl({
+        ? getOptionalDemoMediaUrl(`view-addition-${addition}-${language}.mp3`) ||
+          buildDemoAudioApiUrl({
             roomKey: demoKey,
             lang: language,
             mode: 'narration',
@@ -794,7 +796,8 @@ export function resolveViewNarration(args: {
       viewContextLabel: `${localizedRoomName} · ${strings.events[event]?.shortLabel || event}`,
       script,
       audioUrl: demoKey
-        ? buildDemoAudioApiUrl({
+        ? getOptionalDemoMediaUrl(`view-event-${event}-${language}.mp3`) ||
+          buildDemoAudioApiUrl({
             roomKey: demoKey,
             lang: language,
             mode: 'narration',
@@ -824,7 +827,8 @@ export function resolveViewNarration(args: {
         viewContextLabel: `${localizedRoomName} · ${strings.styles[style]?.shortLabel || style}`,
         script,
         audioUrl: demoKey
-          ? buildDemoAudioApiUrl({
+          ? getOptionalDemoMediaUrl(`view-style-${style}-${language}.mp3`) ||
+            buildDemoAudioApiUrl({
               roomKey: demoKey,
               lang: language,
               mode: 'narration',
@@ -839,10 +843,13 @@ export function resolveViewNarration(args: {
   }
 
   // 5. Non-Anchor Cardinal Perspective View Narration (E, S, W)
-  // Skipped when lockToRoomOverview is active so the room's ~20s overview video/audio continues uninterrupted while panning N -> E -> S -> W.
+  // Skipped when lockToRoomOverview is active so the room's ~30s-60s overview video/audio continues uninterrupted while panning.
   const anchorDir = room.anchorDirection ?? 'N'
   if (direction !== anchorDir && !lockToRoomOverview) {
     const persp = room.perspectives?.[direction]
+    const perspCdnUrl = demoKey
+      ? getOptionalDemoMediaUrl(`persp-${demoKey}-${direction.toLowerCase()}-${language}.mp3`)
+      : null
     const explicitTrack: PropertyRoomLocalizedTrack | undefined =
       persp?.narrationByLanguage?.[language]
     if (explicitTrack?.script) {
@@ -851,6 +858,7 @@ export function resolveViewNarration(args: {
         viewContextLabel: `${localizedRoomName} · ${strings.compassFull[direction]}`,
         script: explicitTrack.script,
         audioUrl:
+          perspCdnUrl ||
           explicitTrack.audioUrl ||
           (demoKey
             ? buildDemoAudioApiUrl({
@@ -885,14 +893,16 @@ export function resolveViewNarration(args: {
       trackKey: `${room.id}:dir:${direction}:${language}`,
       viewContextLabel: `${localizedRoomName} · ${strings.compassFull[direction]}`,
       script: fallbackScript,
-      audioUrl: demoKey
-        ? buildDemoAudioApiUrl({
-            roomKey: demoKey,
-            lang: language,
-            mode: 'narration',
-            view: direction,
-          })
-        : null,
+      audioUrl:
+        perspCdnUrl ||
+        (demoKey
+          ? buildDemoAudioApiUrl({
+              roomKey: demoKey,
+              lang: language,
+              mode: 'narration',
+              view: direction,
+            })
+          : null),
       videoUrl: null,
       posterImageUrl: guideMode === 'agent_sync' ? defaultPoster : null,
       isViewSpecific: true,

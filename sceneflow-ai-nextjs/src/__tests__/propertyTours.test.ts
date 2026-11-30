@@ -49,6 +49,7 @@ import {
   computeOverviewClipState,
   computeOverviewPanState,
   computeStageVideoPlaybackRate,
+  findBestVariantLocation,
   getNextOverviewSpace,
   getRoomOverviewClips,
   getRoomOverviewDirections,
@@ -1151,6 +1152,42 @@ describe('Multilingual Thai (TH) Localization & 100% View Narration Coverage', (
     expect(playerSrc).toContain('isVoiceLoading')
     expect(playerSrc).toContain('shouldPlayStageMotion')
     expect(playerSrc).toContain('stageVideoRef.current?.pause()')
+    expect(playerSrc).toContain('isDefaultOverviewVisual')
+    expect(playerSrc).toContain('renderedVariantSets')
+    expect(playerSrc).toContain('findBestVariantLocation')
+    expect(playerSrc).toContain('key={`${stageKey}::${stageMotionVideoUrl}`}')
+
+    // Cross-room visual/menu sync: selecting Live Events, Additions, or Styles from ANY room
+    // resolves to the exact room + angle with a real matching visual/video!
+    const cocktailFromOffice = findBestVariantLocation({
+      rooms: demoTour.rooms,
+      currentRoomId: 'room-office-demo',
+      currentDirection: 'E',
+      predicate: (v) => v.event === 'cocktail_party',
+    })
+    expect(cocktailFromOffice?.room.id).toBe('room-great-room-demo')
+    expect(cocktailFromOffice?.direction).toBe('N')
+
+    const dinnerFromSchools = findBestVariantLocation({
+      rooms: demoTour.rooms,
+      currentRoomId: 'room-schools-demo',
+      currentDirection: 'N',
+      predicate: (v) => v.event === 'private_dinner',
+    })
+    expect(dinnerFromSchools).not.toBeNull()
+    const dinnerPersp = dinnerFromSchools!.room.perspectives[dinnerFromSchools!.direction]
+    expect(dinnerPersp.variants.some((v) => v.event === 'private_dinner' && v.motionVideoUrl)).toBe(
+      true
+    )
+
+    const outdoorKitchenFromOffice = findBestVariantLocation({
+      rooms: demoTour.rooms,
+      currentRoomId: 'room-office-demo',
+      currentDirection: 'N',
+      predicate: (v) => v.addition === 'outdoor_kitchen',
+    })
+    expect(outdoorKitchenFromOffice?.room.id).toBe('room-terrace-demo')
+    expect(outdoorKitchenFromOffice?.direction).toBe('N')
 
     // Clean Single-Row Cinema Dock: replaces sprawling horizontal Spaces & Deep-Dive rails with Tour Menu + Space Stepper + single synchronized Play/Pause
     const html = renderToStaticMarkup(
@@ -1164,8 +1201,20 @@ describe('Multilingual Thai (TH) Localization & 100% View Narration Coverage', (
     expect(html).toContain('data-testid="tour-menu-trigger"')
     expect(html).toContain('data-testid="tour-space-stepper"')
     expect(html).toContain('data-testid="tour-features-trigger"')
+    expect(html).toContain('data-testid="tour-auto-advance-btn"')
     expect(html).toContain('data-testid="tour-play-pause-btn"')
     expect(html).not.toContain('data-testid="room-deep-dive-rail"')
+
+    // Perspective & scene mode narrations prefer studio CDN MP3s (`persp-*`, `view-*`) before on-demand TTS fallback
+    const narrationSrc = fs.readFileSync(
+      path.resolve(__dirname, '../lib/propertyTours/tourNarration.ts'),
+      'utf8'
+    )
+    expect(narrationSrc).toContain('getOptionalDemoMediaUrl(`persp-${demoKey}-${direction.toLowerCase()}-${language}.mp3`)')
+    expect(narrationSrc).toContain('getOptionalDemoMediaUrl(`view-original-${language}.mp3`)')
+    expect(
+      fs.existsSync(path.resolve(__dirname, '../../docs/IMMERSIVE_TOUR_STUDIO_AUDIO_SCRIPTS.md'))
+    ).toBe(true)
 
     // Runtime Thai TTS upgraded to v5 cache with ElevenLabs eleven_v3 (44.1kHz) + Gemini 2.5 Pro TTS + native Thai director prompt BEFORE Edge TTS fallback
     const audioRouteSrc = fs.readFileSync(

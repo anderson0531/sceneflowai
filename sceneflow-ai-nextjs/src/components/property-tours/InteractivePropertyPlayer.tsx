@@ -30,6 +30,7 @@ import {
   Play,
   Send,
   ShieldCheck,
+  SkipForward,
   SlidersHorizontal,
   Sparkles,
   UserCheck,
@@ -82,6 +83,7 @@ import {
   OVERVIEW_DEFAULT_DURATION_SEC,
   computeOverviewClipState,
   computeStageVideoPlaybackRate,
+  findBestVariantLocation,
   getNextOverviewSpace,
   getRoomOverviewClips,
 } from '@/lib/propertyTours/overviewChoreography'
@@ -162,21 +164,51 @@ export function InteractivePropertyPlayer({
     return sortedRooms[0]
   }, [sortedRooms, tour.defaultRoomId])
 
+  // Scan all rendered variants across the tour so Tour Menu ONLY surfaces Styles, Live Events,
+  // and Additions that have a real rendered plate/video somewhere in the tour (zero dead buttons).
+  const renderedVariantSets = useMemo(() => {
+    const styles = new Set<PropertyStyleId>()
+    const events = new Set<PropertyEventId>()
+    const additions = new Set<PropertyAdditionId>()
+    const lightings = new Set<PropertyLightingId>()
+    for (const room of sortedRooms) {
+      for (const dir of COMPASS_DIRECTIONS) {
+        const persp = room.perspectives?.[dir]
+        if (persp?.originalImageUrl) styles.add('as_is')
+        for (const v of persp?.variants ?? []) {
+          if ((v.event ?? 'none') === 'none' && (v.addition ?? 'none') === 'none') {
+            styles.add(v.style)
+          }
+          if (v.event && v.event !== 'none') events.add(v.event)
+          if (v.addition && v.addition !== 'none') additions.add(v.addition)
+          if (v.lighting) lightings.add(v.lighting)
+        }
+      }
+    }
+    return { styles, events, additions, lightings }
+  }, [sortedRooms])
+
   const availableStylePresets = useMemo(() => {
     const allowed = new Set<PropertyStyleId>(
       tour.availableStyles?.length ? tour.availableStyles : ['as_is', 'modern_coastal']
     )
-    const filtered = PROPERTY_STYLE_PRESETS.filter((p) => allowed.has(p.id))
-    return filtered.length > 0 ? filtered : PROPERTY_STYLE_PRESETS.slice(0, 2)
-  }, [tour.availableStyles])
+    const filtered = PROPERTY_STYLE_PRESETS.filter(
+      (p) => allowed.has(p.id) && (p.id === 'as_is' || renderedVariantSets.styles.has(p.id))
+    )
+    if (filtered.length > 0) return filtered
+    const fallback = PROPERTY_STYLE_PRESETS.filter((p) => allowed.has(p.id))
+    return fallback.length > 0 ? fallback : PROPERTY_STYLE_PRESETS.slice(0, 2)
+  }, [tour.availableStyles, renderedVariantSets.styles])
 
   const availableLightingPresets = useMemo(() => {
     const allowed = new Set<PropertyLightingId>(
       tour.availableLighting?.length ? tour.availableLighting : ['daylight', 'golden_hour', 'twilight']
     )
-    const filtered = PROPERTY_LIGHTING_PRESETS.filter((p) => allowed.has(p.id))
+    const filtered = PROPERTY_LIGHTING_PRESETS.filter(
+      (p) => allowed.has(p.id) && (renderedVariantSets.lightings.size === 0 || renderedVariantSets.lightings.has(p.id))
+    )
     return filtered.length > 0 ? filtered : PROPERTY_LIGHTING_PRESETS
-  }, [tour.availableLighting])
+  }, [tour.availableLighting, renderedVariantSets.lightings])
 
   const availableLifestylePresets = useMemo(() => {
     const allowed = new Set<PropertyLifestyleId>(
@@ -194,9 +226,11 @@ export function InteractivePropertyPlayer({
         ? tour.availableEvents
         : ['none', 'family_gathering', 'cocktail_party', 'private_dinner', 'holiday_celebration']
     )
-    const filtered = PROPERTY_EVENT_PRESETS.filter((p) => allowed.has(p.id))
-    return filtered.length > 0 ? filtered : PROPERTY_EVENT_PRESETS
-  }, [tour.availableEvents])
+    const filtered = PROPERTY_EVENT_PRESETS.filter(
+      (p) => allowed.has(p.id) && (p.id === 'none' || renderedVariantSets.events.has(p.id))
+    )
+    return filtered.length > 0 ? filtered : PROPERTY_EVENT_PRESETS.slice(0, 1)
+  }, [tour.availableEvents, renderedVariantSets.events])
 
   const availableAdditionPresets = useMemo(() => {
     const allowed = new Set<PropertyAdditionId>(
@@ -204,9 +238,11 @@ export function InteractivePropertyPlayer({
         ? tour.availableAdditions
         : ['none', 'wine_cellar_bar', 'outdoor_kitchen', 'infinity_pool', 'adu_casita']
     )
-    const filtered = PROPERTY_ADDITION_PRESETS.filter((p) => allowed.has(p.id))
-    return filtered.length > 0 ? filtered : PROPERTY_ADDITION_PRESETS
-  }, [tour.availableAdditions])
+    const filtered = PROPERTY_ADDITION_PRESETS.filter(
+      (p) => allowed.has(p.id) && (p.id === 'none' || renderedVariantSets.additions.has(p.id))
+    )
+    return filtered.length > 0 ? filtered : PROPERTY_ADDITION_PRESETS.slice(0, 1)
+  }, [tour.availableAdditions, renderedVariantSets.additions])
 
   const availableLanguages = useMemo(() => {
     const allowed = new Set<PropertyLanguageCode>(
@@ -239,7 +275,7 @@ export function InteractivePropertyPlayer({
 
   // Structured Menu & Popover state
   const [menuOpen, setMenuOpen] = useState(false)
-  const [menuSection, setMenuSection] = useState<StructuredMenuSection>('scenes')
+  const [menuSection, setMenuSection] = useState<StructuredMenuSection>('spaces')
   const [langMenuOpen, setLangMenuOpen] = useState(false)
 
   // Guide Mode, Language, Captions & Music
@@ -525,6 +561,9 @@ export function InteractivePropertyPlayer({
     if (!nextRoom) return
     clearOverviewTimers()
     setPanTransition(null)
+    const nextAnchor = nextRoom.anchorDirection ?? 'N'
+    const nextDefaultLighting =
+      nextRoom.perspectives?.[nextAnchor]?.variants?.[0]?.lighting ?? 'daylight'
     const nextStartMs = Date.now()
     overviewSpaceStartMsRef.current = nextStartMs
     lastSpokenViewTimeRef.current = nextStartMs
@@ -532,10 +571,17 @@ export function InteractivePropertyPlayer({
     setOverviewElapsedSec(0)
     setOverviewClipIndex(0)
     setOverviewDurationSec(nextRoom.overviewTargetDurationSec ?? OVERVIEW_DEFAULT_DURATION_SEC)
+    setQuickViewOriginal(false)
+    setSelectedEvent('none')
+    setSelectedAddition('none')
+    setSceneMode('redesign')
+    setStyleExplicitlySelected(false)
+    setSelectedStyle(pickInitialStyle(nextRoom, tour.availableStyles || []))
+    setSelectedLighting(nextDefaultLighting)
     setSlideDir(1)
     setActiveRoomId(nextRoom.id)
-    setDirection(nextRoom.anchorDirection ?? 'N')
-  }, [sortedRooms, activeRoom?.id, clearOverviewTimers])
+    setDirection(nextAnchor)
+  }, [sortedRooms, activeRoom?.id, tour.availableStyles, clearOverviewTimers])
 
   const advanceToNextOverviewSpaceRef = useRef(advanceToNextOverviewSpace)
   advanceToNextOverviewSpaceRef.current = advanceToNextOverviewSpace
@@ -1085,48 +1131,212 @@ export function InteractivePropertyPlayer({
     [lifestyleMatches, sortedRooms, stopLifestyleAudio, playLifestyleAudio]
   )
 
+  const handleSelectStyle = useCallback(
+    (styleId: PropertyStyleId) => {
+      stopLifestyleAudio()
+      clearOverviewTimers()
+      setSmartIntroDismissed(true)
+      setAutoTourActive(false)
+      setPanTransition(null)
+      setSlideDir(0)
+      setQuickViewOriginal(false)
+      setSelectedEvent('none')
+      setSelectedAddition('none')
+      setSceneMode(styleId === 'as_is' ? 'original' : 'redesign')
+      setStyleExplicitlySelected(styleId !== 'as_is')
+      setSelectedStyle(styleId)
+
+      if (styleId !== 'as_is') {
+        const match = findBestVariantLocation({
+          rooms: sortedRooms,
+          currentRoomId: activeRoom?.id,
+          currentDirection: direction,
+          predicate: (v) =>
+            v.style === styleId &&
+            (v.event ?? 'none') === 'none' &&
+            (v.addition ?? 'none') === 'none',
+        })
+        if (match) {
+          if (match.room.id !== activeRoom?.id) setActiveRoomId(match.room.id)
+          if (match.direction !== direction || match.room.id !== activeRoom?.id) {
+            setDirection(match.direction)
+          }
+        }
+      }
+    },
+    [stopLifestyleAudio, clearOverviewTimers, sortedRooms, activeRoom?.id, direction]
+  )
+
+  const handleSelectEvent = useCallback(
+    (eventId: PropertyEventId) => {
+      stopLifestyleAudio()
+      clearOverviewTimers()
+      setSmartIntroDismissed(true)
+      setAutoTourActive(false)
+      setPanTransition(null)
+      setSlideDir(0)
+      setQuickViewOriginal(false)
+      setSelectedAddition('none')
+      setStyleExplicitlySelected(false)
+      setSceneMode(eventId === 'none' ? 'redesign' : 'events')
+      setSelectedEvent(eventId)
+
+      if (eventId !== 'none') {
+        const match = findBestVariantLocation({
+          rooms: sortedRooms,
+          currentRoomId: activeRoom?.id,
+          currentDirection: direction,
+          predicate: (v) => v.event === eventId,
+        })
+        if (match) {
+          if (match.room.id !== activeRoom?.id) setActiveRoomId(match.room.id)
+          if (match.direction !== direction || match.room.id !== activeRoom?.id) {
+            setDirection(match.direction)
+          }
+          const matchedVariant = match.room.perspectives?.[match.direction]?.variants?.find(
+            (v) => v.event === eventId
+          )
+          if (matchedVariant?.lighting) {
+            setSelectedLighting(matchedVariant.lighting)
+          }
+        }
+      }
+    },
+    [stopLifestyleAudio, clearOverviewTimers, sortedRooms, activeRoom?.id, direction]
+  )
+
+  const handleSelectAddition = useCallback(
+    (additionId: PropertyAdditionId) => {
+      stopLifestyleAudio()
+      clearOverviewTimers()
+      setSmartIntroDismissed(true)
+      setAutoTourActive(false)
+      setPanTransition(null)
+      setSlideDir(0)
+      setQuickViewOriginal(false)
+      setSelectedEvent('none')
+      setStyleExplicitlySelected(false)
+      setSceneMode(additionId === 'none' ? 'redesign' : 'additions')
+      setSelectedAddition(additionId)
+
+      if (additionId !== 'none') {
+        const match = findBestVariantLocation({
+          rooms: sortedRooms,
+          currentRoomId: activeRoom?.id,
+          currentDirection: direction,
+          predicate: (v) => v.addition === additionId,
+        })
+        if (match) {
+          if (match.room.id !== activeRoom?.id) setActiveRoomId(match.room.id)
+          if (match.direction !== direction || match.room.id !== activeRoom?.id) {
+            setDirection(match.direction)
+          }
+          const matchedVariant = match.room.perspectives?.[match.direction]?.variants?.find(
+            (v) => v.addition === additionId
+          )
+          if (matchedVariant?.lighting) {
+            setSelectedLighting(matchedVariant.lighting)
+          }
+        }
+      }
+    },
+    [stopLifestyleAudio, clearOverviewTimers, sortedRooms, activeRoom?.id, direction]
+  )
+
+  const handleSelectLighting = useCallback(
+    (lightingId: PropertyLightingId) => {
+      clearOverviewTimers()
+      setSmartIntroDismissed(true)
+      setAutoTourActive(false)
+      setPanTransition(null)
+      setSlideDir(0)
+      setQuickViewOriginal(false)
+      setSelectedLighting(lightingId)
+
+      // Prefer a matching lighting plate/video in the current room first, or jump cleanly if needed
+      const match = findBestVariantLocation({
+        rooms: sortedRooms,
+        currentRoomId: activeRoom?.id,
+        currentDirection: direction,
+        predicate: (v) =>
+          v.lighting === lightingId &&
+          (selectedEvent === 'none' || v.event === selectedEvent) &&
+          (selectedAddition === 'none' || v.addition === selectedAddition),
+      })
+      if (match && match.room.id === activeRoom?.id && match.direction !== direction) {
+        setDirection(match.direction)
+      }
+    },
+    [
+      clearOverviewTimers,
+      sortedRooms,
+      activeRoom?.id,
+      direction,
+      selectedEvent,
+      selectedAddition,
+    ]
+  )
+
   const handleSelectSceneMode = useCallback(
     (nextMode: SceneVisualMode) => {
       stopLifestyleAudio()
+      clearOverviewTimers()
       setSmartIntroDismissed(true)
+      setAutoTourActive(false)
+      setPanTransition(null)
       setSceneMode(nextMode)
       if (nextMode === 'original') {
         setQuickViewOriginal(false)
         setSelectedEvent('none')
         setSelectedAddition('none')
+        setStyleExplicitlySelected(false)
         setSelectedStyle('as_is')
       } else if (nextMode === 'redesign') {
         setQuickViewOriginal(false)
         setSelectedEvent('none')
         setSelectedAddition('none')
+        setStyleExplicitlySelected(false)
         if (selectedStyle === 'as_is') {
-          const firstAiStyle = availableStylePresets.find((s) => s.id !== 'as_is')
-          if (firstAiStyle) setSelectedStyle(firstAiStyle.id)
+          setSelectedStyle(pickInitialStyle(activeRoom, tour.availableStyles || []))
         }
       } else if (nextMode === 'events') {
-        setQuickViewOriginal(false)
-        setSelectedAddition('none')
-        if (selectedEvent === 'none') {
-          const firstEvt = availableEventPresets.find((e) => e.id !== 'none')
-          if (firstEvt) setSelectedEvent(firstEvt.id)
+        const roomEventVariant = activeRoom?.perspectives?.[activeRoom.anchorDirection ?? 'N']?.variants?.find(
+          (v) => v.event && v.event !== 'none'
+        )
+        const targetEvent =
+          selectedEvent !== 'none'
+            ? selectedEvent
+            : roomEventVariant?.event ?? availableEventPresets.find((e) => e.id !== 'none')?.id ?? 'none'
+        if (targetEvent !== 'none') {
+          handleSelectEvent(targetEvent)
         }
       } else if (nextMode === 'additions') {
-        setQuickViewOriginal(false)
-        setSelectedEvent('none')
-        if (selectedAddition === 'none') {
-          const firstAdd = availableAdditionPresets.find((a) => a.id !== 'none')
-          if (firstAdd) setSelectedAddition(firstAdd.id)
+        const roomAddVariant = activeRoom?.perspectives?.[activeRoom.anchorDirection ?? 'N']?.variants?.find(
+          (v) => v.addition && v.addition !== 'none'
+        )
+        const targetAddition =
+          selectedAddition !== 'none'
+            ? selectedAddition
+            : roomAddVariant?.addition ??
+              availableAdditionPresets.find((a) => a.id !== 'none')?.id ??
+              'none'
+        if (targetAddition !== 'none') {
+          handleSelectAddition(targetAddition)
         }
       }
     },
     [
       stopLifestyleAudio,
+      clearOverviewTimers,
       selectedStyle,
       selectedEvent,
       selectedAddition,
-      availableStylePresets,
+      activeRoom,
+      tour.availableStyles,
       availableEventPresets,
       availableAdditionPresets,
+      handleSelectEvent,
+      handleSelectAddition,
     ]
   )
 
@@ -1537,16 +1747,80 @@ export function InteractivePropertyPlayer({
   const handleSelectRoom = useCallback(
     (room: PropertyRoom) => {
       setSmartIntroDismissed(true)
-      setAutoTourActive(false)
+      clearOverviewTimers()
       setPanTransition(null)
       stopLifestyleAudio()
       setSlideDir(0)
+      // Reset room-specific visual overrides (Events, Additions, Original) so the newly chosen
+      // space NEVER inherits a stale event/addition label or mismatched narration from another room!
+      const nextAnchor = room.anchorDirection ?? 'N'
+      const nextDefaultLighting =
+        room.perspectives?.[nextAnchor]?.variants?.[0]?.lighting ?? 'daylight'
+      setQuickViewOriginal(false)
+      setSelectedEvent('none')
+      setSelectedAddition('none')
+      setSceneMode('redesign')
       setStyleExplicitlySelected(false)
+      setSelectedStyle(pickInitialStyle(room, tour.availableStyles || []))
+      setSelectedLighting(nextDefaultLighting)
       setActiveRoomId(room.id)
-      setDirection(room.anchorDirection ?? 'N')
+      setDirection(nextAnchor)
+      if (autoTourActiveRef.current) {
+        const now = Date.now()
+        overviewSpaceStartMsRef.current = now
+        advancedSpaceEpochRef.current = null
+        setOverviewElapsedSec(0)
+        setOverviewClipIndex(0)
+        setOverviewDurationSec(room.overviewTargetDurationSec ?? OVERVIEW_DEFAULT_DURATION_SEC)
+      }
     },
-    [stopLifestyleAudio]
+    [clearOverviewTimers, stopLifestyleAudio, tour.availableStyles]
   )
+
+  const toggleAutoAdvance = useCallback(() => {
+    setSmartIntroDismissed(true)
+    if (autoTourActiveRef.current) {
+      clearOverviewTimers()
+      setAutoTourActive(false)
+      return
+    }
+    stopLifestyleAudio()
+    clearOverviewTimers()
+    setPanTransition(null)
+    setQuickViewOriginal(false)
+    setSelectedEvent('none')
+    setSelectedAddition('none')
+    setSceneMode('redesign')
+    setStyleExplicitlySelected(false)
+    if (activeRoom) {
+      setSelectedStyle(pickInitialStyle(activeRoom, tour.availableStyles || []))
+    }
+    const now = Date.now()
+    overviewSpaceStartMsRef.current = now
+    advancedSpaceEpochRef.current = null
+    setOverviewElapsedSec(0)
+    setOverviewClipIndex(0)
+    setOverviewDurationSec(activeRoomTargetDurationSec)
+    setDirection(activeRoom?.anchorDirection ?? 'N')
+    setAutoTourActive(true)
+    if (guideMode === 'off') {
+      setIsSilentMotionPaused(false)
+      setGuideMode('narration')
+      setCaptionsEnabled(true)
+    } else if (!isGuidePlaying && !isVoiceLoading) {
+      toggleGuidePlayPause()
+    }
+  }, [
+    clearOverviewTimers,
+    stopLifestyleAudio,
+    activeRoom,
+    tour.availableStyles,
+    activeRoomTargetDurationSec,
+    guideMode,
+    isGuidePlaying,
+    isVoiceLoading,
+    toggleGuidePlayPause,
+  ])
 
   // Keyboard shortcuts
   useEffect(() => {
@@ -1761,8 +2035,17 @@ export function InteractivePropertyPlayer({
       specs.tenure
   )
 
+  // Overview multi-clip playlist ONLY runs during clean default architectural overview —
+  // NEVER hijacks Original photo, Live Events, Architectural Additions, or explicit Redesign Styles!
+  const isDefaultOverviewVisual =
+    !compareMode &&
+    !quickViewOriginal &&
+    selectedStyle !== 'as_is' &&
+    selectedEvent === 'none' &&
+    selectedAddition === 'none' &&
+    !styleExplicitlySelected
   const activeOverviewClip =
-    autoTourActive && !compareMode && !quickViewOriginal
+    autoTourActive && isDefaultOverviewVisual
       ? activeRoomOverviewClips[overviewClipIndex] ?? null
       : null
   const stageImageUrl = activeOverviewClip?.imageUrl || resolved.imageUrl
@@ -2108,7 +2391,7 @@ export function InteractivePropertyPlayer({
                 ) : showMotionVideo && stageMotionVideoUrl ? (
                   <video
                     ref={stageVideoRef}
-                    key={stageMotionVideoUrl}
+                    key={`${stageKey}::${stageMotionVideoUrl}`}
                     src={stageMotionVideoUrl}
                     poster={stageImageUrl}
                     muted
@@ -2924,8 +3207,35 @@ export function InteractivePropertyPlayer({
             )}
           </div>
 
-          {/* Right: Single Synchronized Play/Pause (Audio + Motion Video) + 1-Tap Multilanguage Switcher */}
+          {/* Right: Auto-Advance Toggle + Single Synchronized Play/Pause + 1-Tap Multilanguage Switcher */}
           <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+            {sortedRooms.length > 1 && (
+              <button
+                type="button"
+                data-testid="tour-auto-advance-btn"
+                onClick={toggleAutoAdvance}
+                aria-pressed={autoTourActive}
+                title="Automatically advance to the next space when audio finishes"
+                className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border px-2.5 sm:px-3 py-1.5 text-xs font-semibold transition-all ${
+                  autoTourActive
+                    ? 'border-emerald-400/70 bg-emerald-500/20 text-emerald-100 shadow-sm'
+                    : 'border-white/15 bg-white/5 text-slate-300 hover:border-white/30 hover:bg-white/10 hover:text-white'
+                }`}
+              >
+                <span
+                  className={`h-2 w-2 rounded-full shrink-0 ${
+                    autoTourActive ? 'bg-emerald-400 animate-pulse' : 'bg-slate-500'
+                  }`}
+                />
+                <SkipForward
+                  className={`h-3.5 w-3.5 shrink-0 ${
+                    autoTourActive ? 'text-emerald-300' : 'text-slate-400'
+                  }`}
+                />
+                <span>Auto</span>
+              </button>
+            )}
+
             <button
               type="button"
               data-testid="tour-play-pause-btn"
@@ -3071,10 +3381,19 @@ export function InteractivePropertyPlayer({
           direction={direction}
           getLocalizedRoomName={getLocalizedRoomName}
           getLocalizedPerspectiveLabel={getLocalizedPerspectiveLabel}
-          onSelectRoom={handleSelectRoom}
-          onSelectDirection={navigateToDirection}
+          onSelectRoom={(room) => {
+            handleSelectRoom(room)
+            setMenuOpen(false)
+          }}
+          onSelectDirection={(dir) => {
+            navigateToDirection(dir)
+            setMenuOpen(false)
+          }}
           activeHighlightId={lifestyleNarrationOverlay?.highlightId ?? null}
-          onSelectHighlight={playHighlightChapter}
+          onSelectHighlight={(hl) => {
+            playHighlightChapter(hl)
+            setMenuOpen(false)
+          }}
           sceneMode={sceneMode}
           onSelectSceneMode={handleSelectSceneMode}
           availableStylePresets={availableStylePresets}
@@ -3087,72 +3406,43 @@ export function InteractivePropertyPlayer({
           selectedLighting={selectedLighting}
           quickViewOriginal={quickViewOriginal}
           onSelectStyle={(styleId) => {
-            stopLifestyleAudio()
-            setSlideDir(0)
-            setQuickViewOriginal(false)
-            setSelectedEvent('none')
-            setSelectedAddition('none')
-            setSceneMode('redesign')
-            setStyleExplicitlySelected(true)
-            setSelectedStyle(styleId)
+            handleSelectStyle(styleId)
+            setMenuOpen(false)
           }}
           onSelectEvent={(eventId) => {
-            stopLifestyleAudio()
-            setSlideDir(0)
-            setQuickViewOriginal(false)
-            setSelectedAddition('none')
-            setSceneMode(eventId === 'none' ? 'redesign' : 'events')
-            setSelectedEvent(eventId)
+            handleSelectEvent(eventId)
+            setMenuOpen(false)
           }}
           onSelectAddition={(additionId) => {
-            stopLifestyleAudio()
-            setSlideDir(0)
-            setQuickViewOriginal(false)
-            setSelectedEvent('none')
-            setSceneMode(additionId === 'none' ? 'redesign' : 'additions')
-            setSelectedAddition(additionId)
+            handleSelectAddition(additionId)
+            setMenuOpen(false)
           }}
-          onSelectLighting={(lightingId) => {
-            setSlideDir(0)
-            setSelectedLighting(lightingId)
-          }}
+          onSelectLighting={handleSelectLighting}
           canCompare={canCompare}
           compareMode={compareMode}
           onToggleCompare={() => {
             setSmartIntroDismissed(true)
+            setAutoTourActive(false)
+            clearOverviewTimers()
             setQuickViewOriginal(false)
             setCompareMode((c) => !c)
+            setMenuOpen(false)
           }}
           hasMotionVideo={Boolean(resolved.motionVideoUrl)}
           preferMotion={preferMotion}
           onToggleMotion={() => setPreferMotion((m) => !m)}
           autoTourActive={autoTourActive}
           onToggleAutoTour={() => {
-            setSmartIntroDismissed(true)
-            setAutoTourActive((prev) => {
-              const next = !prev
-              if (next) {
-                const now = Date.now()
-                overviewSpaceStartMsRef.current = now
-                lastSpokenViewTimeRef.current = now
-                advancedSpaceEpochRef.current = null
-                setOverviewElapsedSec(0)
-                setOverviewDurationSec(OVERVIEW_DEFAULT_DURATION_SEC)
-                setDirection(activeRoom?.anchorDirection ?? 'N')
-                if (guideMode === 'off') {
-                  setGuideMode('agent_sync')
-                  setCaptionsEnabled(true)
-                }
-              } else {
-                clearOverviewTimers()
-              }
-              return next
-            })
+            toggleAutoAdvance()
+            setMenuOpen(false)
           }}
           lifestyleMatches={lifestyleMatches}
           buyerProfile={buyerProfile}
           isLifestyleAudioPlaying={isLifestyleAudioPlaying}
-          onApplyLifestyle={applyLifestyleRecommendation}
+          onApplyLifestyle={(profileId) => {
+            applyLifestyleRecommendation(profileId)
+            setMenuOpen(false)
+          }}
           onToggleLifestyleAudio={(match) =>
             isLifestyleAudioPlaying ? stopLifestyleAudio() : playLifestyleAudio(match)
           }

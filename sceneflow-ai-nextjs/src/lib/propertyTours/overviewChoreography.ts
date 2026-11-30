@@ -2,6 +2,7 @@ import { getOptionalDemoMediaUrl } from './demoMediaUrls'
 import {
   COMPASS_DIRECTIONS,
   type CompassDirection,
+  type PropertyPerspectiveVariant,
   type PropertyRoom,
   type PropertyRoomOverviewClip,
 } from './types'
@@ -284,4 +285,61 @@ export function getNextOverviewSpace(
   const curIdx = rooms.findIndex((r) => r.id === currentRoomId)
   const nextIdx = curIdx >= 0 ? (curIdx + 1) % rooms.length : 0
   return rooms[nextIdx] ?? rooms[0]
+}
+
+/**
+ * Finds the best `(room, direction)` that actually contains a visual/video variant matching
+ * `predicate`, prioritizing:
+ *   1. Current room + current direction (stay put if already here)
+ *   2. Current room + anchor direction, then remaining 360° angles
+ *   3. Any other room in tour order (checking its anchor direction first)
+ *
+ * Guarantees that selecting a Live Event, Addition, Redesign Style, or Lighting preset from the
+ * Tour Menu ALWAYS displays a real matching visual/video instead of silently falling back to an
+ * unrelated room clip.
+ */
+export function findBestVariantLocation(args: {
+  rooms: PropertyRoom[]
+  currentRoomId: string | undefined
+  currentDirection: CompassDirection
+  predicate: (variant: PropertyPerspectiveVariant) => boolean
+}): { room: PropertyRoom; direction: CompassDirection } | null {
+  const { rooms, currentRoomId, currentDirection, predicate } = args
+  if (!rooms.length) return null
+
+  const currentRoom = rooms.find((r) => r.id === currentRoomId)
+
+  const orderedDirsFor = (room: PropertyRoom, preferDir?: CompassDirection): CompassDirection[] => {
+    const anchor = room.anchorDirection ?? 'N'
+    const base: CompassDirection[] = []
+    if (preferDir) base.push(preferDir)
+    if (!base.includes(anchor)) base.push(anchor)
+    for (const d of COMPASS_DIRECTIONS) {
+      if (!base.includes(d)) base.push(d)
+    }
+    return base
+  }
+
+  // 1 & 2: Prefer current room (current direction first, then anchor, then other angles)
+  if (currentRoom) {
+    for (const dir of orderedDirsFor(currentRoom, currentDirection)) {
+      const variants = currentRoom.perspectives?.[dir]?.variants ?? []
+      if (variants.some(predicate)) {
+        return { room: currentRoom, direction: dir }
+      }
+    }
+  }
+
+  // 3: Search remaining rooms in tour order (anchor direction first)
+  for (const room of rooms) {
+    if (room.id === currentRoom?.id) continue
+    for (const dir of orderedDirsFor(room)) {
+      const variants = room.perspectives?.[dir]?.variants ?? []
+      if (variants.some(predicate)) {
+        return { room, direction: dir }
+      }
+    }
+  }
+
+  return null
 }
