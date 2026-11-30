@@ -64,9 +64,21 @@ describe('1. Hero, Top Nav, Two-Track Credit Tiers & $29/$149/$599 VSP Margin Bl
 
     const headerSrc = readWorkspaceFile('src/app/components/Header.tsx')
     expect(headerSrc).toContain('white-label-studios')
+    expect(headerSrc).toContain('immersive-tour')
+    expect(headerSrc).toContain('Immersive Tour™')
     expect(headerSrc).toContain('credit-pricing')
     expect(headerSrc).toContain('White-Label Studios')
     expect(headerSrc).toContain('Credit Pricing')
+
+    const footerSrc = readWorkspaceFile('src/app/components/Footer.tsx')
+    expect(footerSrc).toContain('SceneFlow Immersive Tour™')
+    expect(footerSrc).toContain('#immersive-tour')
+
+    const immersiveSpotlightSrc = readWorkspaceFile(
+      'src/components/landing/ImmersiveTourSpotlightSection.tsx'
+    )
+    expect(immersiveSpotlightSrc).toContain('Optional Real Estate Add-On · SceneFlow Immersive Tour™')
+    expect(immersiveSpotlightSrc).toContain('data-testid="landing-immersive-tour-stack"')
   })
 
   it('publishes the exact two-track credit table ($9 / $29 PAYG / $49 / $149 / $599) and VSP margin comparison block', () => {

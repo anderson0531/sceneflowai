@@ -71,37 +71,37 @@ export const SHOWCASE_CONVERSION_COPY: Record<ClientPortalLocale, ShowcaseConver
   en: {
     operatorBar: {
       badge: 'Sample White-Label Client Storefront ($149 Express Demo) · Powered by SceneFlow Studio',
-      body: 'Illustrative client storefront showing how VSPs retail $29 Blueprints, $149 Automated 4K Films (2–4 hrs), and $599+ PM-Directed Full Motion.',
+      body: 'Live customer storefront featuring Motion Video as the target output—while selling the $29 Blueprint & $149 Automated 4K Master directly to demonstrate self-serve delivery without PM direction.',
       cta: 'Launch Under Your Brand',
       dismissLabel: 'Dismiss operator demo banner',
     },
     artisanSuperpower:
-      'Director-crafted pacing, accelerated by SceneFlow Studio for same-day delivery.',
+      'Director-crafted pacing, accelerated by SceneFlow Studio — review in 4K via AR, then deliver Motion Video or Automated 4K.',
     studioLadder: {
-      expressTabLabel: 'Express 4K Cinema · Automated ($149–$249)',
-      fullMotionTabLabel: 'Full-Motion Cinema · Studio PM Directed (Preview)',
-      expressCardToggle: 'Express 4K · Automated',
-      fullMotionCardToggle: 'Full Motion · PM Directed',
-      expressCardBadge: 'Automated · 2–4 hrs',
-      fullMotionCardBadge: 'Studio PM · Preview',
+      expressTabLabel: '4K Visual Review & Automated Master ($149–$249)',
+      fullMotionTabLabel: 'Motion Video Master · Target Output (PM-Directed)',
+      expressCardToggle: '4K Review · Auto',
+      fullMotionCardToggle: 'Motion Video · Target',
+      expressCardBadge: '4K Review / Auto Master',
+      fullMotionCardBadge: 'Target Output · PM Directed',
       expressHelper:
-        '100% Automated Same-Day Master: Photorealistic 4K scenes, Ken Burns camera motion, cloned voices, and stereo score—delivered automatically in 2–4 hours.',
+        '4K Visual Review & Automated Fallback Master: Primarily the fast visual review & Audience Resonance™ (AR) approval cut before generating Motion Video—or deliver directly as a lower-cost automated 4K master ($149–$249, 2–4 hrs, zero PM orchestration). Sold live on this sample storefront.',
       fullMotionHelper:
-        'Studio Director Tier (Preview): Full-motion video generation and live-action integration directed by a dedicated Studio PM. Available anytime as a seamless upgrade using your locked Continuity Vault.',
-      tier1Title: 'Express 4K Cinema ($149–$249 · Self-Serve Automated)',
+        'Flagship Target Output — Motion Video Master: Customer uploads continuity photos, previews the 4K visual draft, reviews the Audience Resonance™ (AR) score & applies iterative Scene Director edits via the AR link—then a Studio PM directs the final Motion Video Master.',
+      tier1Title: 'Target Output · Motion Video Master (PM-Directed · Custom Quote)',
       tier1Desc:
-        'Directed photorealistic 4K frames, camera motion, voice cloning & score. 100% automated delivery in 2–4 hours.',
-      tier2Title: 'Full-Motion Cinema (Studio Director Tier · Custom Quote)',
+        'Full-motion cinema video & live-action integration. Customer uploads continuity images, generates & reviews the 4K visual cut + AR score, and applies iterative Scene Director notes through the AR link—then the PM engages to produce the flagship Motion Master.',
+      tier2Title: '4K Visual Review & Automated Fallback Master ($149–$249 · Self-Serve)',
       tier2Desc:
-        'Full-motion video scenes & live-action integration orchestrated by a dedicated Studio PM using your locked Continuity Vault.',
+        'Primarily the customer visual approval tool before Motion Video—also deliverable as a lower-cost final 4K master (2–4 hrs, minimal PM work). This sample storefront sells the automated 4K master directly to demonstrate hands-free checkout.',
     },
     nichePresetCallout:
-      'Every SceneFlow Studio storefront supports multiple verticals out of the box—or can be locked to a single niche like Weddings, Real Estate, or Corporate Training.',
+      'Every SceneFlow Studio storefront supports multiple verticals out of the box—or can be locked to a single niche like Weddings, Real Estate (+ optional Immersive Tour™), or Corporate Training.',
     fullMotionUpgrade: {
-      heading: 'Start Automated Today. Upgrade to PM-Directed Full Motion Anytime.',
-      body: 'This Express storefront delivers 100% automated 4K Cinema films in 2–4 hours—keeping pricing transparent ($149–$249) and turnaround same-day. Ready to bring favorite chapters to life with Full-Motion AI video or live-filmed interviews? Your locked Continuity Vault transfers with zero rework to a SceneFlow Studio Production Manager for bespoke direction and custom finishing.',
+      heading: 'Approve in 4K With AR. Deliver Motion Video — or Automated 4K.',
+      body: 'Every project starts with continuity photos and a fast 4K visual review scored by Audience Resonance™ (AR), letting customers apply iterative Scene Director refinements right through the AR link. Deliver that 4K cut directly as a lower-cost automated master ($149–$249 — sold live on this sample storefront without PM direction), or hand the locked Continuity Vault straight to a Studio PM for the flagship Motion Video Master.',
       primaryCta: 'Start My $29 Automated Blueprint',
-      secondaryCta: 'Request PM Full-Motion Upgrade',
+      secondaryCta: 'Request PM Motion Video Master',
     },
     operatorFooter: {
       eyebrow: 'White-Label Platform · 14 Native Portals × 70+ Culturally Localized Masters',

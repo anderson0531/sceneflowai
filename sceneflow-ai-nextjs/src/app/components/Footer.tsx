@@ -31,6 +31,7 @@ export function Footer() {
             : 'White-Label Studios',
         href: '#white-label-studios',
       },
+      { name: 'SceneFlow Immersive Tour™', href: '#immersive-tour' },
       { name: tFilmmakers('badge'), href: '#for-filmmakers' },
       { name: tNav('trustSafety'), href: '#trust-safety' },
     ],

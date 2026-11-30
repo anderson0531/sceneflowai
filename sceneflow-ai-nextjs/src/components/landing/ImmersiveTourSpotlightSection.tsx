@@ -56,47 +56,92 @@ export function ImmersiveTourSpotlightSection() {
             <div className="inline-flex flex-wrap items-center gap-2">
               <span className="inline-flex items-center gap-1.5 rounded-full border border-cyan-500/35 bg-cyan-500/10 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-cyan-300">
                 <Compass className="h-3.5 w-3.5" />
-                NEW · SceneFlow Immersive Tour™
+                Optional Real Estate Add-On · SceneFlow Immersive Tour™
               </span>
               <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1 text-[11px] font-semibold text-emerald-300">
-                Premium VSP Monthly Listing Plans
+                In Addition to Promo &amp; Master Videos
               </span>
             </div>
 
             <h2 className="text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight text-white">
-              Beyond 360° Cameras: Agent-Directed{' '}
+              Elevate Real Estate Packages With{' '}
               <span className="bg-gradient-to-r from-cyan-400 via-teal-300 to-emerald-400 bg-clip-text text-transparent">
-                60+ Minute Living Property Tours
+                SceneFlow Immersive Tour™
               </span>
             </h2>
 
             <p className="text-sm sm:text-base text-slate-300 leading-relaxed">
-              Produce once inside SceneFlow Blueprint &amp; Production and deliver in{' '}
-              <strong className="text-emerald-300">Stills + Audio Only</strong> (lower cost &amp; faster
-              same-day delivery with smooth architectural Ken Burns &amp; multilingual narration) or{' '}
-              <strong className="text-cyan-300">Full Motion Video</strong> (PM-directed 4K flythroughs
-              &amp; social reels) — all via a 100% white-label embeddable{' '}
-              <strong className="text-white">SceneFlow Immersive Tour™</strong> player.
+              An optional high-margin addition for Real Estate offerings that delivers a unique{' '}
+              <strong className="text-white">interactive 360° buyer experience</strong>{' '}
+              <em>in addition to</em> the listing&apos;s promotional reels and Master Walkthrough
+              Video. Produce once inside SceneFlow Blueprint &amp; Production and deliver in{' '}
+              <strong className="text-emerald-300">Stills + Audio Only</strong> (lower cost &amp;
+              faster same-day delivery) or{' '}
+              <strong className="text-cyan-300">Full Motion Video</strong> (PM-directed 4K
+              flythroughs, before/after remodels, live events &amp; multilingual agent sync) — 100%
+              white-label and embeddable on any brokerage site.
             </p>
           </div>
 
           <div className="flex flex-wrap items-center gap-3 shrink-0">
             <Link
-              href="/property-tours"
+              href="/tour/demo"
+              target="_blank"
               className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-cyan-500 to-teal-400 px-5 py-3 text-sm font-bold text-slate-950 shadow-lg shadow-cyan-500/20 hover:opacity-95 transition-opacity"
             >
               <Compass className="h-4 w-4" />
-              Launch Live Demo (No Login)
+              Experience Live Tour (/tour/demo)
               <ArrowRight className="h-4 w-4" />
             </Link>
             <Link
-              href="/tour/demo"
-              target="_blank"
+              href="/property-tours"
               className="inline-flex items-center gap-2 rounded-xl border border-white/15 bg-white/5 px-4 py-3 text-sm font-semibold text-white hover:bg-white/10 transition-colors"
             >
               <ExternalLink className="h-4 w-4 text-cyan-400" />
-              Standalone /tour/demo
+              White-Label Tour Studio
             </Link>
+          </div>
+        </div>
+
+        {/* Complete Real Estate Offering Stack: Promo + Master + Optional Immersive Tour™ */}
+        <div
+          data-testid="landing-immersive-tour-stack"
+          className="grid grid-cols-1 md:grid-cols-3 gap-3"
+        >
+          <div className="rounded-xl border border-white/10 bg-slate-900/70 px-4 py-3.5 flex items-start gap-3">
+            <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-white/10 text-xs font-bold text-slate-200">
+              1
+            </span>
+            <div className="min-w-0">
+              <p className="text-xs font-bold text-white">Promotional Video &amp; Social Reels</p>
+              <p className="mt-0.5 text-[11px] leading-relaxed text-slate-400">
+                High-impact 1–3 min listing trailer &amp; vertical reels built to capture MLS, Instagram &amp; YouTube buyers.
+              </p>
+            </div>
+          </div>
+          <div className="rounded-xl border border-white/10 bg-slate-900/70 px-4 py-3.5 flex items-start gap-3">
+            <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-emerald-500/20 text-xs font-bold text-emerald-300">
+              2
+            </span>
+            <div className="min-w-0">
+              <p className="text-xs font-bold text-white">Master Property Walkthrough Video</p>
+              <p className="mt-0.5 text-[11px] leading-relaxed text-slate-400">
+                Continuity-locked Motion Video Master (or automated 4K master) telling the full property &amp; neighborhood story.
+              </p>
+            </div>
+          </div>
+          <div className="rounded-xl border border-cyan-400/40 bg-cyan-950/35 px-4 py-3.5 flex items-start gap-3">
+            <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-cyan-400 text-xs font-bold text-slate-950">
+              +
+            </span>
+            <div className="min-w-0">
+              <p className="text-xs font-bold text-cyan-200">
+                Optional Add-On: SceneFlow Immersive Tour™
+              </p>
+              <p className="mt-0.5 text-[11px] leading-relaxed text-cyan-100/80">
+                Interactive 360° buyer microsite with Before/After Remodels, Live Events, Additions &amp; EN/ES/JA/TH Agent Sync.
+              </p>
+            </div>
           </div>
         </div>
 

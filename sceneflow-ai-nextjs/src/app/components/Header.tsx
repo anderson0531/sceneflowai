@@ -55,11 +55,13 @@ export function Header() {
     : t.has('creditPricing')
       ? t('creditPricing')
       : t('plansPricing')
+  const immersiveTourLabel = 'Immersive Tour™'
   const mobileQuickSections = [
     { id: 'studio-tour', label: t.has('studioTour') ? t('studioTour') : 'Studio Tour' },
     { id: 'production-examples', label: t('productionExamples') },
     { id: 'longform-differentiation', label: blueprintNavLabel },
     { id: 'white-label-studios', label: whiteLabelStudiosLabel },
+    { id: 'immersive-tour', label: immersiveTourLabel },
     { id: 'credit-pricing', label: creditPricingLabel },
     { id: 'key-features', label: t('keyFeatures') },
     { id: 'trust-safety', label: t('trustSafety') },
@@ -93,6 +95,7 @@ export function Header() {
       { elId: 'production-examples', navId: 'production-examples' },
       { elId: 'longform-differentiation', navId: 'longform-differentiation' },
       { elId: 'video-services', navId: 'white-label-studios' },
+      { elId: 'immersive-tour', navId: 'immersive-tour' },
       { elId: 'key-features', navId: 'key-features' },
       { elId: 'pricing', navId: 'credit-pricing' },
       { elId: 'trust-safety', navId: 'trust-safety' },
@@ -263,6 +266,15 @@ export function Header() {
                 className="flex shrink-0 items-center whitespace-nowrap px-2 2xl:px-3 py-1.5 text-xs 2xl:text-[13px] text-emerald-300 hover:text-emerald-200 transition-colors cursor-pointer font-semibold rounded-lg hover:bg-emerald-500/10"
               >
                 <span>{whiteLabelStudiosLabel}</span>
+              </button>
+
+              <button
+                type="button"
+                title="SceneFlow Immersive Tour™"
+                onClick={() => scrollToSection('immersive-tour')}
+                className="flex shrink-0 items-center whitespace-nowrap px-2 2xl:px-3 py-1.5 text-xs 2xl:text-[13px] text-cyan-300 hover:text-cyan-200 transition-colors cursor-pointer font-semibold rounded-lg hover:bg-cyan-500/10"
+              >
+                <span>{immersiveTourLabel}</span>
               </button>
 
               <button
@@ -461,6 +473,10 @@ export function Header() {
                   <button type="button" onClick={() => scrollToSection('white-label-studios')} className="flex items-center gap-2 text-emerald-200 hover:text-white hover:bg-emerald-500/15 transition-colors cursor-pointer font-medium text-base text-left py-3 px-3 rounded-lg">
                     <Briefcase className="w-4 h-4 text-emerald-400" />
                     {whiteLabelStudiosLabel}
+                  </button>
+                  <button type="button" onClick={() => scrollToSection('immersive-tour')} className="flex items-center gap-2 text-cyan-200 hover:text-white hover:bg-cyan-500/15 transition-colors cursor-pointer font-medium text-base text-left py-3 px-3 rounded-lg">
+                    <Compass className="w-4 h-4 text-cyan-400" />
+                    SceneFlow Immersive Tour™
                   </button>
                   <button type="button" onClick={() => scrollToSection('credit-pricing')} className="flex items-center gap-2 text-cyan-200 hover:text-white hover:bg-cyan-500/15 transition-colors cursor-pointer font-medium text-base text-left py-3 px-3 rounded-lg">
                     <CreditCard className="w-4 h-4 text-cyan-400" />
