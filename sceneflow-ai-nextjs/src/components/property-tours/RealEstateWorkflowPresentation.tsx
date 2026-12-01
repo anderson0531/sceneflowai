@@ -346,11 +346,16 @@ export function RealEstateWorkflowPresentation({
           <div className="relative aspect-video w-full bg-black overflow-hidden">
             <img
               key={activeSlideImageUrl}
+              data-testid="workflow-slide-ken-burns"
               src={activeSlideImageUrl}
               alt={`Stage ${slide.stepNumber}: ${slideCopy.title}`}
-              className={`h-full w-full object-contain transition-transform duration-1000 ${
-                isPlaying ? 'scale-[1.02]' : 'scale-100'
-              }`}
+              style={{
+                transform:
+                  isPlaying || elapsedSec > 0.05
+                    ? `scale(${(1 + (progressPct / 100) * 0.036).toFixed(4)}) translate3d(${(((progressPct / 100) - 0.5) * -0.9).toFixed(3)}%, 0, 0)`
+                    : 'scale(1) translate3d(0, 0, 0)',
+              }}
+              className="h-full w-full object-contain transition-transform duration-300 ease-linear will-change-transform"
             />
 
             {/* Top-right 4K Inspect Button */}

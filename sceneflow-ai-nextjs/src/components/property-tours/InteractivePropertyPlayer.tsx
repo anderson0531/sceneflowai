@@ -2672,31 +2672,34 @@ export function InteractivePropertyPlayer({
                     }}
                     className="h-full w-full object-cover"
                   />
-                ) : isStillsAudioOnly || autoTourActive ? (
+                ) : (
                   <motion.img
-                    key={`still-pan-${stageKey}-${autoTourActive ? 'overview' : 'still'}`}
+                    key={`still-ken-burns-${stageKey}-${autoTourActive ? 'overview' : 'still'}`}
+                    data-testid="stage-still-ken-burns"
                     src={stageImageUrl}
                     alt={`${activeRoomDisplayName || 'Property'} — ${strings.compassFull[direction]}`}
                     draggable={false}
-                    initial={{ scale: 1.05, x: '-1.6%' }}
+                    initial={
+                      isStillsAudioOnly || autoTourActive
+                        ? { scale: 1.04, x: '-1.4%' }
+                        : { scale: 1.01, x: '-0.8%' }
+                    }
                     animate={
                       shouldPlayStageMotion
-                        ? { scale: 1.075, x: '1.6%' }
-                        : { scale: 1.05, x: '-1.6%' }
+                        ? isStillsAudioOnly || autoTourActive
+                          ? { scale: 1.07, x: '1.4%' }
+                          : { scale: 1.055, x: '0.8%' }
+                        : { scale: 1.0, x: '0%' }
                     }
                     transition={
                       shouldPlayStageMotion
-                        ? { duration: overviewPanSegmentSec, ease: 'linear' }
-                        : { duration: 0.2 }
+                        ? {
+                            duration: Math.max(4, Math.min(24, targetStageMotionDurationSec)),
+                            ease: 'linear',
+                          }
+                        : { duration: 0.35, ease: 'easeOut' }
                     }
-                    className="h-full w-full object-cover"
-                  />
-                ) : (
-                  <img
-                    src={stageImageUrl}
-                    alt={`${activeRoomDisplayName || 'Property'} — ${strings.compassFull[direction]}`}
-                    draggable={false}
-                    className="h-full w-full object-cover"
+                    className="h-full w-full object-cover will-change-transform"
                   />
                 )
               ) : (

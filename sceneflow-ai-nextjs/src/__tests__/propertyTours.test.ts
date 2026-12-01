@@ -495,7 +495,11 @@ describe('Multilingual Thai (TH) Localization & 100% View Narration Coverage', (
         captionsEnabled: true,
       })
       expect(orig?.script.length).toBeGreaterThan(20)
-      expect(orig?.audioUrl).toContain('view=original')
+      if (lang === 'en') {
+        expect(orig?.audioUrl).toContain('view-original-en.mp3')
+      } else {
+        expect(orig?.audioUrl).toMatch(/view-original-|view=original/)
+      }
 
       // Redesign style
       const japandi = resolveViewNarration({
@@ -512,7 +516,7 @@ describe('Multilingual Thai (TH) Localization & 100% View Narration Coverage', (
         captionsEnabled: true,
       })
       expect(japandi?.script.length).toBeGreaterThan(20)
-      expect(japandi?.audioUrl).toContain('view=style%3Ajapandi_zen')
+      expect(japandi?.audioUrl).toMatch(/view-style-japandi_zen-|view=style%3Ajapandi_zen/)
 
       // Live Event
       const cocktail = resolveViewNarration({
@@ -528,7 +532,11 @@ describe('Multilingual Thai (TH) Localization & 100% View Narration Coverage', (
         captionsEnabled: true,
       })
       expect(cocktail?.script.length).toBeGreaterThan(20)
-      expect(cocktail?.audioUrl).toContain('view=event%3Acocktail_party')
+      if (lang === 'en') {
+        expect(cocktail?.audioUrl).toContain('view-event-cocktail_party-en.mp3')
+      } else {
+        expect(cocktail?.audioUrl).toMatch(/view-event-cocktail_party-|view=event%3Acocktail_party/)
+      }
 
       // Architectural Addition
       const wineBar = resolveViewNarration({
@@ -544,7 +552,11 @@ describe('Multilingual Thai (TH) Localization & 100% View Narration Coverage', (
         captionsEnabled: true,
       })
       expect(wineBar?.script.length).toBeGreaterThan(20)
-      expect(wineBar?.audioUrl).toContain('view=addition%3Awine_cellar_bar')
+      if (lang === 'en') {
+        expect(wineBar?.audioUrl).toContain('view-addition-wine_cellar_bar-en.mp3')
+      } else {
+        expect(wineBar?.audioUrl).toMatch(/view-addition-wine_cellar_bar-|view=addition%3Awine_cellar_bar/)
+      }
 
       // All 5 Buyer Lifestyle Matches
       const matches = getLocalizedBuyerLifestyleMatches(lang)
@@ -1485,6 +1497,8 @@ describe('4K Real Estate Production Workflow Presentation & Control Group Kit', 
       React.createElement(RealEstateWorkflowPresentation, { initialLanguage: 'en' })
     )
     expect(htmlEn).toContain('data-testid="realestate-workflow-presentation"')
+    expect(htmlEn).toContain('data-testid="workflow-slide-ken-burns"')
+    expect(htmlEn).toContain('Studio Presenter Audio Active')
     expect(htmlEn).toContain('data-testid="workflow-lang-en"')
     expect(htmlEn).toContain('data-testid="workflow-lang-es"')
     expect(htmlEn).toContain('data-testid="workflow-lang-ja"')
@@ -1545,5 +1559,20 @@ describe('4K Real Estate Production Workflow Presentation & Control Group Kit', 
     const publicPdfStat = fs.statSync(publicPdfPath)
     expect(docsPdfStat.size).toBeGreaterThan(50_000)
     expect(docsPdfStat.size).toBe(publicPdfStat.size)
+
+    // Verify all 32 4K workflow studio presenter MP3s + fixed Great Room E/W perspectives + ES/JA room narrations are published on CDN
+    for (const s of WORKFLOW_PRESENTATION_SLIDES) {
+      for (const l of ['en', 'es', 'ja', 'th'] as const) {
+        expect(getOptionalDemoMediaUrl(getWorkflowSlideAudioFilename(s.stepNumber, l))).toMatch(
+          /^https:\/\//
+        )
+      }
+    }
+    expect(getOptionalDemoMediaUrl('persp-great-room-e-en.mp3')).toMatch(/^https:\/\//)
+    expect(getOptionalDemoMediaUrl('persp-great-room-w-en.mp3')).toMatch(/^https:\/\//)
+    expect(getOptionalDemoMediaUrl('narration-features-es.mp3')).toMatch(/^https:\/\//)
+    expect(getOptionalDemoMediaUrl('narration-schools-ja.mp3')).toMatch(/^https:\/\//)
+    expect(getOptionalDemoMediaUrl('view-original-en.mp3')).toMatch(/^https:\/\//)
+    expect(getOptionalDemoMediaUrl('highlight-gr-pocket-sliders-en.mp3')).toMatch(/^https:\/\//)
   })
 })
