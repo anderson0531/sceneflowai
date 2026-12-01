@@ -14,8 +14,10 @@ import {
   ExternalLink,
   Eye,
   EyeOff,
+  FileText,
   Layers,
   Loader2,
+  MonitorPlay,
   Palette,
   Plus,
   RotateCcw,
@@ -521,6 +523,24 @@ export default function PublicPropertyToursPage() {
               <span className="sm:hidden">4. Media Script</span>
               <span className="hidden sm:inline">4. Media Script (Clips · EN/ES/JA/TH · Music)</span>
             </button>
+            <Link
+              href="/property-tours/workflow"
+              className="shrink-0 inline-flex items-center gap-1.5 sm:gap-2 rounded-lg border border-amber-500/25 bg-amber-500/10 px-2.5 sm:px-3.5 py-1.5 sm:py-2 text-[11px] sm:text-xs font-semibold text-amber-200 hover:bg-amber-500/20 hover:text-white transition-colors whitespace-nowrap"
+            >
+              <MonitorPlay className="h-3.5 w-3.5 text-amber-300" />
+              <span className="sm:hidden">4K Workflow</span>
+              <span className="hidden sm:inline">4K Workflow Deck (EN/ES/JA/TH)</span>
+            </Link>
+            <a
+              href="/docs/SceneFlow-Immersive-Tour-Real-Estate-Guide-EN-TH.pdf"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="shrink-0 inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-white/[0.04] px-2.5 sm:px-3 py-1.5 sm:py-2 text-[11px] sm:text-xs font-semibold text-slate-200 hover:bg-white/10 hover:text-white transition-colors whitespace-nowrap"
+            >
+              <FileText className="h-3.5 w-3.5 text-cyan-300" />
+              <span className="sm:hidden">PDF</span>
+              <span className="hidden sm:inline">PDF Guide (EN/TH)</span>
+            </a>
           </div>
         </div>
       </header>

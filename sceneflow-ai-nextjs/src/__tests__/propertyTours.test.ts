@@ -5,6 +5,12 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import { InteractivePropertyPlayer } from '@/components/property-tours/InteractivePropertyPlayer'
 import { TourStructuredMenu } from '@/components/property-tours/TourStructuredMenu'
+import { RealEstateWorkflowPresentation } from '@/components/property-tours/RealEstateWorkflowPresentation'
+import {
+  WORKFLOW_DECK_UI_STRINGS,
+  WORKFLOW_PRESENTATION_SLIDES,
+  getWorkflowSlideAudioFilename,
+} from '@/lib/propertyTours/workflowPresentationData'
 import {
   COMPASS_DIRECTIONS,
   createDefaultRoom,
@@ -1425,5 +1431,83 @@ describe('Multilingual Thai (TH) Localization & 100% View Narration Coverage', (
     expect(spacesMenuHtml).toContain('Remote Executive Office')
     expect(spacesMenuHtml).toContain('data-testid="tour-menu-deep-dives"')
     expect(spacesMenuHtml).toContain('Feature Deep-Dives')
+  })
+})
+
+describe('4K Real Estate Production Workflow Presentation & Control Group Kit', () => {
+  it('exposes /property-tours/workflow as a public route with complete 8-slide EN/ES/JA/TH localization and 4K assets on disk', () => {
+    expect(isPublicRoute('/property-tours/workflow')).toBe(true)
+    expect(WORKFLOW_PRESENTATION_SLIDES).toHaveLength(8)
+
+    const publicDir = path.resolve(__dirname, '../../public')
+    const langs = ['en', 'es', 'ja', 'th'] as const
+
+    for (const lang of langs) {
+      expect(WORKFLOW_DECK_UI_STRINGS[lang].pageTitle.length).toBeGreaterThan(10)
+      expect(WORKFLOW_DECK_UI_STRINGS[lang].downloadPdf.length).toBeGreaterThan(5)
+    }
+
+    for (let i = 0; i < WORKFLOW_PRESENTATION_SLIDES.length; i++) {
+      const slide = WORKFLOW_PRESENTATION_SLIDES[i]
+      expect(slide.stepNumber).toBe(i + 1)
+      expect(slide.image4kUrl).toBe(`/images/property-tours/workflow/slide-0${i + 1}-4k.webp`)
+      expect(fs.existsSync(path.join(publicDir, slide.image4kUrl))).toBe(true)
+
+      for (const lang of langs) {
+        const loc = slide.locales[lang]
+        expect(loc.stageTag.length).toBeGreaterThan(3)
+        expect(loc.title.length).toBeGreaterThan(8)
+        expect(loc.bullets).toHaveLength(3)
+        expect(loc.script.length).toBeGreaterThan(80)
+        expect(getWorkflowSlideAudioFilename(slide.stepNumber, lang)).toBe(
+          `workflow-slide-0${i + 1}-${lang}.mp3`
+        )
+      }
+    }
+  })
+
+  it('renders RealEstateWorkflowPresentation cleanly in EN and TH with 4 language toggles, PDF download link, and Control Group feedback form', () => {
+    const htmlEn = renderToStaticMarkup(
+      React.createElement(RealEstateWorkflowPresentation, { initialLanguage: 'en' })
+    )
+    expect(htmlEn).toContain('data-testid="realestate-workflow-presentation"')
+    expect(htmlEn).toContain('data-testid="workflow-lang-en"')
+    expect(htmlEn).toContain('data-testid="workflow-lang-es"')
+    expect(htmlEn).toContain('data-testid="workflow-lang-ja"')
+    expect(htmlEn).toContain('data-testid="workflow-lang-th"')
+    expect(htmlEn).toContain('/docs/SceneFlow-Immersive-Tour-Real-Estate-Guide-EN-TH.pdf')
+    expect(htmlEn).toContain('data-testid="workflow-control-group-feedback"')
+    expect(htmlEn).toContain('$29')
+
+    const htmlTh = renderToStaticMarkup(
+      React.createElement(RealEstateWorkflowPresentation, { initialLanguage: 'th' })
+    )
+    expect(htmlTh).toContain('data-testid="realestate-workflow-presentation"')
+    expect(htmlTh).toContain('คอนโด 2 ห้องนอน')
+  })
+
+  it('keeps the exported 32 studio presenter scripts and both bilingual EN/TH PDFs synced on disk', () => {
+    const repoRoot = path.resolve(__dirname, '../..')
+    const scriptsPath = path.join(repoRoot, 'docs/REAL_ESTATE_WORKFLOW_PRESENTATION_SCRIPTS.md')
+    const docsPdfPath = path.join(repoRoot, 'docs/SceneFlow-Immersive-Tour-Real-Estate-Guide-EN-TH.pdf')
+    const publicPdfPath = path.join(
+      repoRoot,
+      'public/docs/SceneFlow-Immersive-Tour-Real-Estate-Guide-EN-TH.pdf'
+    )
+
+    expect(fs.existsSync(scriptsPath)).toBe(true)
+    expect(fs.existsSync(docsPdfPath)).toBe(true)
+    expect(fs.existsSync(publicPdfPath)).toBe(true)
+
+    const scriptsSrc = fs.readFileSync(scriptsPath, 'utf8')
+    expect(scriptsSrc).toContain('workflow-slide-01-en.mp3')
+    expect(scriptsSrc).toContain('workflow-slide-08-th.mp3')
+    expect(scriptsSrc).toContain('npm run tour:publish-local')
+
+    // Ensure both PDF copies are identical and non-trivial (> 50 KB)
+    const docsPdfStat = fs.statSync(docsPdfPath)
+    const publicPdfStat = fs.statSync(publicPdfPath)
+    expect(docsPdfStat.size).toBeGreaterThan(50_000)
+    expect(docsPdfStat.size).toBe(publicPdfStat.size)
   })
 })

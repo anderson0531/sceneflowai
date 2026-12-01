@@ -1480,17 +1480,25 @@ export function KeepsakeCinemaStorefront({
                 </div>
               </div>
 
-              <div className="pt-3 border-t border-white/10 flex items-center justify-between gap-3 text-xs text-slate-300">
+              <div className="pt-3 border-t border-white/10 flex flex-wrap items-center justify-between gap-2.5 text-xs text-slate-300">
                 <span className="inline-flex items-center gap-1.5">
                   <ShieldCheck className="w-4 h-4 text-cyan-300 shrink-0" />
                   <span>1-tap Original (As-Is) transparency</span>
                 </span>
-                <Link
-                  href="/property-tours"
-                  className="font-semibold text-cyan-300 hover:text-white transition whitespace-nowrap"
-                >
-                  Tour Studio →
-                </Link>
+                <div className="flex items-center gap-3.5 whitespace-nowrap">
+                  <Link
+                    href="/property-tours/workflow"
+                    className="font-semibold text-amber-300 hover:text-white transition"
+                  >
+                    4K Workflow Deck →
+                  </Link>
+                  <Link
+                    href="/property-tours"
+                    className="font-semibold text-cyan-300 hover:text-white transition"
+                  >
+                    Tour Studio →
+                  </Link>
+                </div>
               </div>
             </div>
           </div>
