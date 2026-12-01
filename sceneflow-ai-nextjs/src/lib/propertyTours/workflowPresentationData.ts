@@ -1,5 +1,77 @@
 import { getOptionalDemoMediaUrl } from './demoMediaUrls'
 import type { PropertyLanguageCode } from './types'
+import { getLandingCurrencyConfig } from '@/lib/i18n/landingCurrency'
+
+/** Slides whose 4K artwork displays currency figures ($29 / $149) and have per-language WebP variants */
+export const CURRENCY_LOCALIZED_SLIDE_STEPS = [1, 5] as const
+
+export interface WorkflowCurrencyMeta {
+  code: string
+  symbol: string
+  badgeLabel: string
+  blueprintPass: string
+  automated4k: string
+  estateBenchmark: string
+}
+
+export const WORKFLOW_CURRENCY_BY_LANG: Record<PropertyLanguageCode, WorkflowCurrencyMeta> = {
+  en: {
+    code: 'USD',
+    symbol: '$',
+    badgeLabel: 'USD ($)',
+    blueprintPass: '$29',
+    automated4k: '$149',
+    estateBenchmark: '$8M',
+  },
+  es: {
+    code: 'MXN',
+    symbol: 'MX$',
+    badgeLabel: 'MXN (MX$)',
+    blueprintPass: 'MX$547',
+    automated4k: 'MX$2,809',
+    estateBenchmark: 'MX$150M',
+  },
+  ja: {
+    code: 'JPY',
+    symbol: '¥',
+    badgeLabel: 'JPY (¥)',
+    blueprintPass: '¥4,495',
+    automated4k: '¥23,095',
+    estateBenchmark: '¥12.4億',
+  },
+  th: {
+    code: 'THB',
+    symbol: '฿',
+    badgeLabel: 'THB (฿)',
+    blueprintPass: '฿986',
+    automated4k: '฿5,066',
+    estateBenchmark: '฿272M',
+  },
+}
+
+export function getWorkflowCurrencyForLang(lang: PropertyLanguageCode): WorkflowCurrencyMeta {
+  const cfg = getLandingCurrencyConfig(lang)
+  const meta = WORKFLOW_CURRENCY_BY_LANG[lang] ?? WORKFLOW_CURRENCY_BY_LANG.en
+  return {
+    ...meta,
+    code: cfg.code,
+    symbol: cfg.symbol,
+  }
+}
+
+export function getWorkflowSlideImageUrl(
+  slide: Pick<WorkflowPresentationSlide, 'stepNumber' | 'image4kUrl'>,
+  lang: PropertyLanguageCode
+): string {
+  if (
+    lang !== 'en' &&
+    (CURRENCY_LOCALIZED_SLIDE_STEPS as readonly number[]).includes(slide.stepNumber)
+  ) {
+    const padded = String(slide.stepNumber).padStart(2, '0')
+    return `/images/property-tours/workflow/slide-${padded}-4k-${lang}.webp`
+  }
+  return slide.image4kUrl
+}
 
 export interface WorkflowPresentationSlideLocale {
   stageTag: string
@@ -100,7 +172,7 @@ export const WORKFLOW_DECK_UI_STRINGS: Record<PropertyLanguageCode, WorkflowDeck
   },
   es: {
     pageEyebrow: 'Presentación 4K del Flujo Inmobiliario · Sin Gasto de Créditos',
-    pageTitle: 'Desde el Blueprint de $29 hasta Tu Tour Inmobiliario White-Label',
+    pageTitle: 'Desde el Blueprint de MX$547 hasta Tu Tour Inmobiliario White-Label',
     pageSubtitle:
       'Recorra las 8 etapas completas del flujo inmobiliario de SceneFlow: cómo agentes, propietarios y estudios transforman fotos reales en Videos Motion Master, 4K Automatizados y SceneFlow Immersive Tours™ opcionales — desde un departamento de 2 recámaras (~10 min) hasta una residencia de lujo.',
     zeroSpendBadge: 'Recorrido Grupo Piloto · 0 Créditos en Vivo',
@@ -120,7 +192,7 @@ export const WORKFLOW_DECK_UI_STRINGS: Record<PropertyLanguageCode, WorkflowDeck
     captionsModeBadge: 'Modo Subtítulos · Audio de Estudio Listo para Subir',
     studioAudioBadge: 'Audio de Estudio Activo',
     keyTakeaways: 'Puntos Clave de esta Etapa',
-    proportionalBannerTitle: 'Accesible para Todo Tipo de Propiedad — No Solo Mansiones de $8M',
+    proportionalBannerTitle: 'Accesible para Todo Tipo de Propiedad — No Solo Mansiones de MX$150M',
     proportionalBannerBody:
       'El costo de producción escala de forma directamente proporcional al número de espacios (ej. 10–15 min para un departamento de 2 recámaras con amenidades y vecindario vs. 60 min para una mansión de 9 espacios).',
     feedbackTitle: 'Comentarios del Grupo Piloto de Agentes',
@@ -139,7 +211,7 @@ export const WORKFLOW_DECK_UI_STRINGS: Record<PropertyLanguageCode, WorkflowDeck
   },
   ja: {
     pageEyebrow: '4K 不動産制作ワークフロー・プレゼンテーション · 生成クレジット消費ゼロ',
-    pageTitle: '$29ブループリント購入から、自社ブランド・物件ツアーのカスタマイズまで',
+    pageTitle: '¥4,495ブループリント購入から、自社ブランド・物件ツアーのカスタマイズまで',
     pageSubtitle:
       'SceneFlowの不動産制作パイプライン全8ステップを4Kスライドで解説。2LDKマンション（約10〜15分）から高級邸宅（60分）まで、実際の物件写真からモーション動画マスター、自動4Kマスター、そしてオプションのSceneFlow Immersive Tour™を制作・公開する流れをご覧いただけます。',
     zeroSpendBadge: 'エージェント検証グループ向け · ライブクレジット消費 0',
@@ -159,7 +231,7 @@ export const WORKFLOW_DECK_UI_STRINGS: Record<PropertyLanguageCode, WorkflowDeck
     captionsModeBadge: '字幕モード · スタジオ音声差し替え対応',
     studioAudioBadge: 'スタジオ音声再生中',
     keyTakeaways: 'このステップのポイント',
-    proportionalBannerTitle: '800万ドルの豪邸専用ではありません — 空間数に応じた比例コスト',
+    proportionalBannerTitle: '約12.4億円の豪邸専用ではありません — 空間数に応じた比例コスト',
     proportionalBannerBody:
       '制作コストは空間数と収録分数に比例します（2LDKマンションの室内＋共用施設＋周辺環境で約10〜15分、大型邸宅で60分）。一般的な分譲マンションや戸建てでも導入可能です。',
     feedbackTitle: 'エージェント検証グループ・フィードバック',
@@ -178,7 +250,7 @@ export const WORKFLOW_DECK_UI_STRINGS: Record<PropertyLanguageCode, WorkflowDeck
   },
   th: {
     pageEyebrow: 'พรีเซนเทชันขั้นตอนการผลิตทัวร์อสังหาฯ ระดับ 4K · ไม่เสียเครดิตผลิตจริง',
-    pageTitle: 'ตั้งแต่ซื้อ Blueprint $29 จนถึงเครื่องมือปรับแต่งทัวร์อสังหาฯ ใต้แบรนด์คุณ',
+    pageTitle: 'ตั้งแต่ซื้อ Blueprint ฿986 จนถึงเครื่องมือปรับแต่งทัวร์อสังหาฯ ใต้แบรนด์คุณ',
     pageSubtitle:
       'เจาะลึกทั้ง 8 ขั้นตอนการทำงานของ SceneFlow สำหรับอสังหาริมทรัพย์ — ตั้งแต่คอนโด 2 ห้องนอน (~10–15 นาที รวมส่วนกลางและทำเล) ไปจนถึงบ้านหรูระดับ 60 นาที เปลี่ยนภาพถ่ายจริงเป็นวิดีโอ Motion Master, วิดีโอ 4K อัตโนมัติ และ SceneFlow Immersive Tour™ ได้ในระบบเดียว',
     zeroSpendBadge: 'สำหรับกลุ่มตัวแทนทดลอง · ใช้ 0 เครดิต',
@@ -198,7 +270,7 @@ export const WORKFLOW_DECK_UI_STRINGS: Record<PropertyLanguageCode, WorkflowDeck
     captionsModeBadge: 'โหมดคำบรรยาย · พร้อมรองรับไฟล์เสียงสตูดิโอ',
     studioAudioBadge: 'กำลังเล่นเสียงบรรยายสตูดิโอ',
     keyTakeaways: 'จุดสำคัญในขั้นตอนนี้',
-    proportionalBannerTitle: 'คุ้มค่าสำหรับอสังหาฯ ทุกระดับ — ไม่ใช่แค่บ้านหรู 8 ล้านดอลลาร์',
+    proportionalBannerTitle: 'คุ้มค่าสำหรับอสังหาฯ ทุกระดับ — ไม่ใช่แค่บ้านหรู 272 ล้านบาท',
     proportionalBannerBody:
       'ต้นทุนการผลิตแปรผันตรงตามจำนวนพื้นที่และเวลา (เช่น คอนโด 2 ห้องนอน 3–4 พื้นที่รวมฟิตเนส/สระว่ายน้ำและทำเล ใช้เวลา 10–15 นาที เทียบกับคฤหาสน์ 60 นาที จึงมีต้นทุนที่จับต้องได้สำหรับทรัพย์ทั่วไป)',
     feedbackTitle: 'ส่งความคิดเห็นจากกลุ่มตัวแทนทดลอง',
@@ -246,43 +318,43 @@ export const WORKFLOW_PRESENTATION_SLIDES: readonly WorkflowPresentationSlide[] 
           'Welcome to the SceneFlow Real Estate Production Workflow. Everything begins on a 100% white-label storefront branded to your agency or video studio. Instead of quoting thousands up front, sellers or listing agents start with a simple twenty-nine-dollar Blueprint Pass — fully credited toward their final production. Even though our showcase highlights an eight-million-dollar Malibu home, production cost scales proportionately with spaces, making this accessible for everyday two-bedroom condos and family homes alike.',
       },
       es: {
-        stageTag: 'Etapa 01 · Pase Blueprint de $29',
-        title: 'Entrada sin Fricción de $29 Bajo Tu Propia Marca',
+        stageTag: 'Etapa 01 · Pase Blueprint de MX$547',
+        title: 'Entrada sin Fricción de MX$547 Bajo Tu Propia Marca',
         subtitle:
-          'Propietarios y agentes comienzan en 3 minutos desde tu tienda white-label, con el 100% de los $29 acreditados a la producción final.',
+          'Propietarios y agentes comienzan en 3 minutos desde tu tienda white-label, con el 100% de los MX$547 acreditados a la producción final.',
         bullets: [
-          'Muestra Videos Motion Master como objetivo principal mientras vende el Pase de $29 y el Máster 4K Automatizado ($149).',
+          'Muestra Videos Motion Master como objetivo principal mientras vende el Pase de MX$547 y el Máster 4K Automatizado (MX$2,809).',
           'Accesible para cualquier propiedad: desde un departamento de 2 recámaras (~10–15 min) hasta una residencia de lujo.',
           'El pago envía automáticamente un enlace privado de ingreso sin llamadas previas.',
         ],
         script:
-          'Bienvenidos al flujo de producción inmobiliaria de SceneFlow. Todo comienza en una tienda cien por ciento white-label bajo la marca de su agencia o estudio. En lugar de cotizaciones complejas, el vendedor o agente inicia con un Pase Blueprint de veintinueve dólares, totalmente acreditable a la producción final. Aunque nuestra muestra presenta una residencia frente al mar, el costo escala de forma proporcional al número de espacios, haciéndolo viable incluso para departamentos de dos recámaras.',
+          'Bienvenidos al flujo de producción inmobiliaria de SceneFlow. Todo comienza en una tienda cien por ciento white-label bajo la marca de su agencia o estudio. En lugar de cotizaciones complejas, el vendedor o agente inicia con un Pase Blueprint de quinientos cuarenta y siete pesos, totalmente acreditable a la producción final. Aunque nuestra muestra presenta una residencia frente al mar, el costo escala de forma proporcional al número de espacios, haciéndolo viable incluso para departamentos de dos recámaras.',
       },
       ja: {
-        stageTag: 'ステップ 01 · $29 ブループリントパス',
-        title: '自社ブランド店舗から$29で始める低ハードル導入',
+        stageTag: 'ステップ 01 · ¥4,495 ブループリントパス',
+        title: '自社ブランド店舗から¥4,495で始める低ハードル導入',
         subtitle:
-          '売主様や担当エージェントはわずか3分で開始可能。$29は最終制作費に100%充当されます。',
+          '売主様や担当エージェントはわずか3分で開始可能。¥4,495は最終制作費に100%充当されます。',
         bullets: [
-          'フラッグシップのモーション動画を提示しつつ、$29ブループリントと$149自動4Kマスターをセルフ販売。',
+          'フラッグシップのモーション動画を提示しつつ、¥4,495ブループリントと¥23,095自動4Kマスターをセルフ販売。',
           '2LDKマンション（約10〜15分）から高級邸宅（60分）まで、空間数に応じた比例コストで対応。',
           '決済直後に自社ブランド専用のヒアリングリンクを自動発行します。',
         ],
         script:
-          'SceneFlowの不動産制作ワークフローへようこそ。すべては貴社ブランドのホワイトラベル店舗から始まります。高額な初期見積もりではなく、わずか二十九ドルのブループリントパスから開始でき、全額が最終制作費に充当されます。デモでは高級海辺邸宅を紹介していますが、コストは空間数に比例するため、一般的な二LDKマンションや戸建て物件にも無理なくご活用いただけます。',
+          'SceneFlowの不動産制作ワークフローへようこそ。すべては貴社ブランドのホワイトラベル店舗から始まります。高額な初期見積もりではなく、わずか四千四百九十五円のブループリントパスから開始でき、全額が最終制作費に充当されます。デモでは約十二億円の高級海辺邸宅を紹介していますが、コストは空間数に比例するため、一般的な二LDKマンションや戸建て物件にも無理なくご活用いただけます。',
       },
       th: {
-        stageTag: 'ขั้นตอนที่ 1 · แพ็กเกจเริ่มต้น Blueprint $29',
-        title: 'เริ่มต้นง่ายๆ เพียง $29 ผ่านหน้าร้านภายใต้แบรนด์ของคุณ',
+        stageTag: 'ขั้นตอนที่ 1 · แพ็กเกจเริ่มต้น Blueprint ฿986',
+        title: 'เริ่มต้นง่ายๆ เพียง ฿986 ผ่านหน้าร้านภายใต้แบรนด์ของคุณ',
         subtitle:
-          'เจ้าของทรัพย์หรือตัวแทนเริ่มสั่งงานได้ภายใน 3 นาที โดยนำค่า Blueprint $29 ไปหักเป็นส่วนลดงานผลิตจริงได้เต็มจำนวน 100%',
+          'เจ้าของทรัพย์หรือตัวแทนเริ่มสั่งงานได้ภายใน 3 นาที โดยนำค่า Blueprint ฿986 ไปหักเป็นส่วนลดงานผลิตจริงได้เต็มจำนวน 100%',
         bullets: [
-          'โชว์วิดีโอ Motion Master เป็นผลงานเป้าหมาย พร้อมเปิดขายแพ็กเกจ Blueprint $29 และ 4K อัตโนมัติ $149 ได้ทันที',
+          'โชว์วิดีโอ Motion Master เป็นผลงานเป้าหมาย พร้อมเปิดขายแพ็กเกจ Blueprint ฿986 และ 4K อัตโนมัติ ฿5,066 ได้ทันที',
           'รองรับทรัพย์ทุกระดับ — ตั้งแต่คอนโด 2 ห้องนอน (~10–15 นาที) จนถึงคฤหาสน์หรู 60 นาที',
           'ระบบส่งลิงก์กรอกข้อมูลภายใต้แบรนด์คุณโดยอัตโนมัติหลังชำระเงิน ไม่ต้องรอทีมงานติดต่อกลับ',
         ],
         script:
-          'ยินดีต้อนรับสู่ขั้นตอนการผลิตทัวร์และวิดีโออสังหาริมทรัพย์ของ SceneFlow ค่ะ ทุกอย่างเริ่มต้นบนหน้าร้าน White-Label ภายใต้แบรนด์ของคุณเอง แทนที่จะต้องเสนอราคาหลักแสนตั้งแต่แรก เจ้าของทรัพย์หรือตัวแทนสามารถเริ่มต้นด้วย Blueprint Pass เพียงยี่สิบเก้าดอลลาร์ ซึ่งหักเป็นส่วนลดเต็มจำนวนได้ทันที และแม้ตัวอย่างของเราจะเป็นบ้านริมทะเลมูลค่าแปดล้านดอลลาร์ แต่ต้นทุนผลิตแปรผันตามจำนวนพื้นที่ จึงใช้ได้คุ้มค่าตั้งแต่คอนโดสองห้องนอนไปจนถึงบ้านเดี่ยวและโครงการหรูเลยค่ะ',
+          'ยินดีต้อนรับสู่ขั้นตอนการผลิตทัวร์และวิดีโออสังหาริมทรัพย์ของ SceneFlow ค่ะ ทุกอย่างเริ่มต้นบนหน้าร้าน White-Label ภายใต้แบรนด์ของคุณเอง แทนที่จะต้องเสนอราคาหลักแสนตั้งแต่แรก เจ้าของทรัพย์หรือตัวแทนสามารถเริ่มต้นด้วย Blueprint Pass เพียงเก้าร้อยแปดสิบหกบาท ซึ่งหักเป็นส่วนลดเต็มจำนวนได้ทันที และแม้ตัวอย่างของเราจะเป็นบ้านริมทะเลมูลค่าสองร้อยเจ็ดสิบสองล้านบาท แต่ต้นทุนผลิตแปรผันตามจำนวนพื้นที่ จึงใช้ได้คุ้มค่าตั้งแต่คอนโดสองห้องนอนไปจนถึงบ้านเดี่ยวและโครงการหรูเลยค่ะ',
       },
     },
   },
@@ -493,40 +565,40 @@ export const WORKFLOW_PRESENTATION_SLIDES: readonly WorkflowPresentationSlide[] 
         stageTag: 'Etapa 05 · Revisión Visual 4K + Iteración por Enlace AR',
         title: 'Revisa Primero en 4K — Ajusta vía AR o Entrega el Máster 4K',
         subtitle:
-          'El corte 4K es principalmente la herramienta rápida de aprobación visual antes del Video Motion — y también sirve como Máster 4K Automatizado ($149).',
+          'El corte 4K es principalmente la herramienta rápida de aprobación visual antes del Video Motion — y también sirve como Máster 4K Automatizado (MX$2,809).',
         bullets: [
           'Ensambla automáticamente un recorrido visual 4K reproducible tras confirmar las fotos de continuidad.',
           'El cliente revisa el puntaje AR y aplica ajustes iterativos de Dirección de Escena desde el mismo enlace.',
           'Dos caminos: entregar hoy como Máster 4K Automatizado económico o pasar a Video Motion Master.',
         ],
         script:
-          'La Etapa Cinco combina máxima calidad con costo accesible. Al confirmar las fotos, SceneFlow ensambla automáticamente un recorrido visual 4K con enlace de análisis AR. Su función principal es aprobar visualmente cada escena y aplicar ajustes iterativos antes de generar el Video Motion. Además, como alternativa económica, puede entregarse directamente como Máster 4K Automatizado por ciento cuarenta y nueve dólares con mínima intervención de PM.',
+          'La Etapa Cinco combina máxima calidad con costo accesible. Al confirmar las fotos, SceneFlow ensambla automáticamente un recorrido visual 4K con enlace de análisis AR. Su función principal es aprobar visualmente cada escena y aplicar ajustes iterativos antes de generar el Video Motion. Además, como alternativa económica, puede entregarse directamente como Máster 4K Automatizado por dos mil ochocientos nueve pesos con mínima intervención de PM.',
       },
       ja: {
         stageTag: 'ステップ 05 · 4Kビジュアルレビュー＆ARリンク修正',
         title: 'まず4Kで映像確認 — ARリンクで反復修正、または自動4K納品',
         subtitle:
-          '4Kプレビューはモーション動画生成前の視覚的承認ツール。低コスト案件ではそのまま自動4Kマスター（$149）として納品も可能です。',
+          '4Kプレビューはモーション動画生成前の視覚的承認ツール。低コスト案件ではそのまま自動4Kマスター（¥23,095）として納品も可能です。',
         bullets: [
           '写真確定後、再生可能な4Kビジュアルレビュー版を自動生成しAR分析リンクを配信。',
           'お客様自身がARスコアを確認し、ARリンクから直接シーン演出の反復修正を反映可能。',
           'ここで2つの選択：そのまま低コスト自動4Kマスターで即日納品、またはPM監督のモーション動画へ。',
         ],
         script:
-          'ステップ五が高品質と低コストを両立する鍵です。写真確定後、SceneFlowが再生可能な4Kビジュアルレビュー版を自動生成します。本来はモーション動画制作前の確認ツールとして、お客様がARスコアを確認しながらシーン演出を反復調整するための工程ですが、予算を抑えたい物件では、PM工数ほぼゼロのまま百四十九ドルの自動4Kマスターとして即日納品することも可能です。',
+          'ステップ五が高品質と低コストを両立する鍵です。写真確定後、SceneFlowが再生可能な4Kビジュアルレビュー版を自動生成します。本来はモーション動画制作前の確認ツールとして、お客様がARスコアを確認しながらシーン演出を反復調整するための工程ですが、予算を抑えたい物件では、PM工数ほぼゼロのまま二万三千九十五円の自動4Kマスターとして即日納品することも可能です。',
       },
       th: {
         stageTag: 'ขั้นตอนที่ 5 · ตรวจพรีวิว 4K และปรับแก้ผ่านลิงก์ AR',
         title: 'ตรวจภาพ 4K ก่อนผลิต Motion — หรือใช้เป็นมาสเตอร์ 4K อัตโนมัติได้เลย',
         subtitle:
-          'วิดีโอ 4K คือเครื่องมือตรวจภาพและคะแนน AR ก่อนสร้าง Motion Video และเป็นทางเลือกประหยัดที่ส่งมอบเป็นไฟล์จริงได้เลย ($149) แทบไม่ต้องใช้ PM',
+          'วิดีโอ 4K คือเครื่องมือตรวจภาพและคะแนน AR ก่อนสร้าง Motion Video และเป็นทางเลือกประหยัดที่ส่งมอบเป็นไฟล์จริงได้เลย (฿5,066) แทบไม่ต้องใช้ PM',
         bullets: [
           'ระบบประกอบวิดีโอ 4K Pre-Vis จากภาพถ่ายจริงให้อัตโนมัติทันทีที่ยืนยันไฟล์ภาพ',
           'ลูกค้าดูคะแนน AR พร้อมบทวิเคราะห์ และสั่งปรับแก้ฉากผ่าน Scene Director ได้เองทางลิงก์ AR',
           'เลือกต่อได้ 2 ทาง: ส่งมอบเป็น 4K อัตโนมัติในวันเดียวเพื่อลดต้นทุน หรือส่งต่อให้ PM ผลิต Motion Video เต็มรูปแบบ',
         ],
         script:
-          'ขั้นตอนที่ห้าคือหัวใจสำคัญที่ทำให้ทั้งคุณภาพสูงและต้นทุนต่ำค่ะ ทันทีที่ยืนยันภาพถ่าย ระบบจะสร้างวิดีโอ 4K ให้ลูกค้าตรวจสอบภาพจริงพร้อมคะแนน AR โดยหลักแล้ว 4K คือเครื่องมือตรวจภาพให้ลูกค้าปรับแก้ฉากผ่านลิงก์ AR จนลงตัวก่อนผลิตวิดีโอ Motion แต่สำหรับทรัพย์ที่ต้องการประหยัดงบ ก็สามารถส่งมอบวิดีโอ 4K อัตโนมัตินี้เป็นผลงานจริงได้เลยในราคาร้อยสี่สิบเก้าดอลลาร์ โดยแทบไม่ต้องใช้เวลา PM เลยค่ะ',
+          'ขั้นตอนที่ห้าคือหัวใจสำคัญที่ทำให้ทั้งคุณภาพสูงและต้นทุนต่ำค่ะ ทันทีที่ยืนยันภาพถ่าย ระบบจะสร้างวิดีโอ 4K ให้ลูกค้าตรวจสอบภาพจริงพร้อมคะแนน AR โดยหลักแล้ว 4K คือเครื่องมือตรวจภาพให้ลูกค้าปรับแก้ฉากผ่านลิงก์ AR จนลงตัวก่อนผลิตวิดีโอ Motion แต่สำหรับทรัพย์ที่ต้องการประหยัดงบ ก็สามารถส่งมอบวิดีโอ 4K อัตโนมัตินี้เป็นผลงานจริงได้เลยในราคาห้าพันหกสิบหกบาท โดยแทบไม่ต้องใช้เวลา PM เลยค่ะ',
       },
     },
   },

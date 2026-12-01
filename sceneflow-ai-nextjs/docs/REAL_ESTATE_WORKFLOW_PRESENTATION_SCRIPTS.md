@@ -19,13 +19,13 @@ Use this script pack to record or generate studio-quality presenter audio for **
 > Welcome to the SceneFlow Real Estate Production Workflow. Everything begins on a 100% white-label storefront branded to your agency or video studio. Instead of quoting thousands up front, sellers or listing agents start with a simple twenty-nine-dollar Blueprint Pass — fully credited toward their final production. Even though our showcase highlights an eight-million-dollar Malibu home, production cost scales proportionately with spaces, making this accessible for everyday two-bedroom condos and family homes alike.
 
 ### Spanish (ES) — `workflow-slide-01-es.mp3`
-> Bienvenidos al flujo de producción inmobiliaria de SceneFlow. Todo comienza en una tienda cien por ciento white-label bajo la marca de su agencia o estudio. En lugar de cotizaciones complejas, el vendedor o agente inicia con un Pase Blueprint de veintinueve dólares, totalmente acreditable a la producción final. Aunque nuestra muestra presenta una residencia frente al mar, el costo escala de forma proporcional al número de espacios, haciéndolo viable incluso para departamentos de dos recámaras.
+> Bienvenidos al flujo de producción inmobiliaria de SceneFlow. Todo comienza en una tienda cien por ciento white-label bajo la marca de su agencia o estudio. En lugar de cotizaciones complejas, el vendedor o agente inicia con un Pase Blueprint de quinientos cuarenta y siete pesos, totalmente acreditable a la producción final. Aunque nuestra muestra presenta una residencia frente al mar, el costo escala de forma proporcional al número de espacios, haciéndolo viable incluso para departamentos de dos recámaras.
 
 ### Japanese (JA) — `workflow-slide-01-ja.mp3`
-> SceneFlowの不動産制作ワークフローへようこそ。すべては貴社ブランドのホワイトラベル店舗から始まります。高額な初期見積もりではなく、わずか二十九ドルのブループリントパスから開始でき、全額が最終制作費に充当されます。デモでは高級海辺邸宅を紹介していますが、コストは空間数に比例するため、一般的な二LDKマンションや戸建て物件にも無理なくご活用いただけます。
+> SceneFlowの不動産制作ワークフローへようこそ。すべては貴社ブランドのホワイトラベル店舗から始まります。高額な初期見積もりではなく、わずか四千四百九十五円のブループリントパスから開始でき、全額が最終制作費に充当されます。デモでは約十二億円の高級海辺邸宅を紹介していますが、コストは空間数に比例するため、一般的な二LDKマンションや戸建て物件にも無理なくご活用いただけます。
 
 ### Thai (ภาษาไทย · TH) — `workflow-slide-01-th.mp3`
-> ยินดีต้อนรับสู่ขั้นตอนการผลิตทัวร์และวิดีโออสังหาริมทรัพย์ของ SceneFlow ค่ะ ทุกอย่างเริ่มต้นบนหน้าร้าน White-Label ภายใต้แบรนด์ของคุณเอง แทนที่จะต้องเสนอราคาหลักแสนตั้งแต่แรก เจ้าของทรัพย์หรือตัวแทนสามารถเริ่มต้นด้วย Blueprint Pass เพียงยี่สิบเก้าดอลลาร์ ซึ่งหักเป็นส่วนลดเต็มจำนวนได้ทันที และแม้ตัวอย่างของเราจะเป็นบ้านริมทะเลมูลค่าแปดล้านดอลลาร์ แต่ต้นทุนผลิตแปรผันตามจำนวนพื้นที่ จึงใช้ได้คุ้มค่าตั้งแต่คอนโดสองห้องนอนไปจนถึงบ้านเดี่ยวและโครงการหรูเลยค่ะ
+> ยินดีต้อนรับสู่ขั้นตอนการผลิตทัวร์และวิดีโออสังหาริมทรัพย์ของ SceneFlow ค่ะ ทุกอย่างเริ่มต้นบนหน้าร้าน White-Label ภายใต้แบรนด์ของคุณเอง แทนที่จะต้องเสนอราคาหลักแสนตั้งแต่แรก เจ้าของทรัพย์หรือตัวแทนสามารถเริ่มต้นด้วย Blueprint Pass เพียงเก้าร้อยแปดสิบหกบาท ซึ่งหักเป็นส่วนลดเต็มจำนวนได้ทันที และแม้ตัวอย่างของเราจะเป็นบ้านริมทะเลมูลค่าสองร้อยเจ็ดสิบสองล้านบาท แต่ต้นทุนผลิตแปรผันตามจำนวนพื้นที่ จึงใช้ได้คุ้มค่าตั้งแต่คอนโดสองห้องนอนไปจนถึงบ้านเดี่ยวและโครงการหรูเลยค่ะ
 
 ---
 
@@ -95,13 +95,13 @@ Use this script pack to record or generate studio-quality presenter audio for **
 > Stage Five is the secret to both high quality and low cost. As soon as photos are locked, SceneFlow automatically generates a playable 4K visual review walkthrough with an Audience Resonance link. Primarily, this 4K cut is the customer’s visual review tool — letting them inspect every frame, check the AR analysis, and apply iterative Scene Director refinements before spending on Motion Video. Or, for budget-conscious listings, they can finalize this automated 4K master directly for one hundred forty-nine dollars with virtually zero PM overhead.
 
 ### Spanish (ES) — `workflow-slide-05-es.mp3`
-> La Etapa Cinco combina máxima calidad con costo accesible. Al confirmar las fotos, SceneFlow ensambla automáticamente un recorrido visual 4K con enlace de análisis AR. Su función principal es aprobar visualmente cada escena y aplicar ajustes iterativos antes de generar el Video Motion. Además, como alternativa económica, puede entregarse directamente como Máster 4K Automatizado por ciento cuarenta y nueve dólares con mínima intervención de PM.
+> La Etapa Cinco combina máxima calidad con costo accesible. Al confirmar las fotos, SceneFlow ensambla automáticamente un recorrido visual 4K con enlace de análisis AR. Su función principal es aprobar visualmente cada escena y aplicar ajustes iterativos antes de generar el Video Motion. Además, como alternativa económica, puede entregarse directamente como Máster 4K Automatizado por dos mil ochocientos nueve pesos con mínima intervención de PM.
 
 ### Japanese (JA) — `workflow-slide-05-ja.mp3`
-> ステップ五が高品質と低コストを両立する鍵です。写真確定後、SceneFlowが再生可能な4Kビジュアルレビュー版を自動生成します。本来はモーション動画制作前の確認ツールとして、お客様がARスコアを確認しながらシーン演出を反復調整するための工程ですが、予算を抑えたい物件では、PM工数ほぼゼロのまま百四十九ドルの自動4Kマスターとして即日納品することも可能です。
+> ステップ五が高品質と低コストを両立する鍵です。写真確定後、SceneFlowが再生可能な4Kビジュアルレビュー版を自動生成します。本来はモーション動画制作前の確認ツールとして、お客様がARスコアを確認しながらシーン演出を反復調整するための工程ですが、予算を抑えたい物件では、PM工数ほぼゼロのまま二万三千九十五円の自動4Kマスターとして即日納品することも可能です。
 
 ### Thai (ภาษาไทย · TH) — `workflow-slide-05-th.mp3`
-> ขั้นตอนที่ห้าคือหัวใจสำคัญที่ทำให้ทั้งคุณภาพสูงและต้นทุนต่ำค่ะ ทันทีที่ยืนยันภาพถ่าย ระบบจะสร้างวิดีโอ 4K ให้ลูกค้าตรวจสอบภาพจริงพร้อมคะแนน AR โดยหลักแล้ว 4K คือเครื่องมือตรวจภาพให้ลูกค้าปรับแก้ฉากผ่านลิงก์ AR จนลงตัวก่อนผลิตวิดีโอ Motion แต่สำหรับทรัพย์ที่ต้องการประหยัดงบ ก็สามารถส่งมอบวิดีโอ 4K อัตโนมัตินี้เป็นผลงานจริงได้เลยในราคาร้อยสี่สิบเก้าดอลลาร์ โดยแทบไม่ต้องใช้เวลา PM เลยค่ะ
+> ขั้นตอนที่ห้าคือหัวใจสำคัญที่ทำให้ทั้งคุณภาพสูงและต้นทุนต่ำค่ะ ทันทีที่ยืนยันภาพถ่าย ระบบจะสร้างวิดีโอ 4K ให้ลูกค้าตรวจสอบภาพจริงพร้อมคะแนน AR โดยหลักแล้ว 4K คือเครื่องมือตรวจภาพให้ลูกค้าปรับแก้ฉากผ่านลิงก์ AR จนลงตัวก่อนผลิตวิดีโอ Motion แต่สำหรับทรัพย์ที่ต้องการประหยัดงบ ก็สามารถส่งมอบวิดีโอ 4K อัตโนมัตินี้เป็นผลงานจริงได้เลยในราคาห้าพันหกสิบหกบาท โดยแทบไม่ต้องใช้เวลา PM เลยค่ะ
 
 ---
 

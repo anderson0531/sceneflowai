@@ -28,6 +28,8 @@ import {
   WORKFLOW_DECK_UI_STRINGS,
   WORKFLOW_PRESENTATION_SLIDES,
   getOptionalWorkflowSlideAudioUrl,
+  getWorkflowCurrencyForLang,
+  getWorkflowSlideImageUrl,
 } from '@/lib/propertyTours/workflowPresentationData'
 import { PROPERTY_LANGUAGE_PRESETS, type PropertyLanguageCode } from '@/lib/propertyTours/types'
 
@@ -59,8 +61,23 @@ export function RealEstateWorkflowPresentation({
   const silentTimerRef = useRef<ReturnType<typeof setInterval> | null>(null)
 
   const ui = WORKFLOW_DECK_UI_STRINGS[lang] ?? WORKFLOW_DECK_UI_STRINGS.en
+  const currency = useMemo(() => getWorkflowCurrencyForLang(lang), [lang])
   const slide = WORKFLOW_PRESENTATION_SLIDES[slideIdx] ?? WORKFLOW_PRESENTATION_SLIDES[0]
   const slideCopy = slide.locales[lang] ?? slide.locales.en
+  const activeSlideImageUrl = useMemo(
+    () => getWorkflowSlideImageUrl(slide, lang),
+    [slide, lang]
+  )
+  const withLangQuery = useCallback(
+    (href: string) => {
+      if (lang === 'en') return href
+      if (href === '/tour/demo' || href === '/showcase') {
+        return `${href}?lang=${lang}`
+      }
+      return href
+    },
+    [lang]
+  )
   const studioAudioUrl = useMemo(
     () => getOptionalWorkflowSlideAudioUrl(slide.stepNumber, lang),
     [slide.stepNumber, lang]
@@ -271,6 +288,13 @@ export function RealEstateWorkflowPresentation({
               })}
             </div>
 
+            <span
+              data-testid="workflow-currency-badge"
+              className="hidden md:inline-flex items-center rounded-lg border border-emerald-400/30 bg-emerald-500/10 px-2.5 py-1 text-[11px] font-bold text-emerald-200 whitespace-nowrap"
+            >
+              {currency.badgeLabel}
+            </span>
+
             <a
               href="/docs/SceneFlow-Immersive-Tour-Real-Estate-Guide-EN-TH.pdf"
               target="_blank"
@@ -299,7 +323,7 @@ export function RealEstateWorkflowPresentation({
           </div>
           <div className="flex flex-wrap items-center gap-2 shrink-0">
             <Link
-              href="/tour/demo"
+              href={withLangQuery('/tour/demo')}
               target="_blank"
               className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-cyan-400 to-teal-300 px-3.5 py-2 text-xs font-bold text-slate-950 shadow-md hover:opacity-95 transition"
             >
@@ -321,8 +345,8 @@ export function RealEstateWorkflowPresentation({
           {/* 4K Visual Viewport */}
           <div className="relative aspect-video w-full bg-black overflow-hidden">
             <img
-              key={slide.image4kUrl}
-              src={slide.image4kUrl}
+              key={activeSlideImageUrl}
+              src={activeSlideImageUrl}
               alt={`Stage ${slide.stepNumber}: ${slideCopy.title}`}
               className={`h-full w-full object-contain transition-transform duration-1000 ${
                 isPlaying ? 'scale-[1.02]' : 'scale-100'
@@ -441,7 +465,7 @@ export function RealEstateWorkflowPresentation({
                 </button>
                 {slide.liveDemoHref && slide.liveDemoLabelByLang && (
                   <Link
-                    href={slide.liveDemoHref}
+                    href={withLangQuery(slide.liveDemoHref)}
                     target="_blank"
                     className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-[#DFB473]/40 bg-[#DFB473]/15 px-3 py-2 text-xs font-semibold text-[#F0CB92] hover:bg-[#DFB473]/25 transition"
                   >
@@ -543,7 +567,7 @@ export function RealEstateWorkflowPresentation({
               <span>{ui.downloadPdf}</span>
             </a>
             <Link
-              href="/showcase"
+              href={withLangQuery('/showcase')}
               target="_blank"
               className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-3.5 py-2.5 text-xs font-semibold text-white hover:bg-white/10 transition"
             >
@@ -684,7 +708,7 @@ export function RealEstateWorkflowPresentation({
             <span>{ui.closeLightbox}</span>
           </button>
           <img
-            src={slide.image4kUrl}
+            src={activeSlideImageUrl}
             alt={slideCopy.title}
             onClick={(e) => e.stopPropagation()}
             className="max-h-[92vh] max-w-[96vw] rounded-xl object-contain shadow-2xl"

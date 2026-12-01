@@ -7,9 +7,11 @@ import { InteractivePropertyPlayer } from '@/components/property-tours/Interacti
 import { TourStructuredMenu } from '@/components/property-tours/TourStructuredMenu'
 import { RealEstateWorkflowPresentation } from '@/components/property-tours/RealEstateWorkflowPresentation'
 import {
+  CURRENCY_LOCALIZED_SLIDE_STEPS,
   WORKFLOW_DECK_UI_STRINGS,
   WORKFLOW_PRESENTATION_SLIDES,
   getWorkflowSlideAudioFilename,
+  getWorkflowSlideImageUrl,
 } from '@/lib/propertyTours/workflowPresentationData'
 import {
   COMPASS_DIRECTIONS,
@@ -1462,11 +1464,23 @@ describe('4K Real Estate Production Workflow Presentation & Control Group Kit', 
         expect(getWorkflowSlideAudioFilename(slide.stepNumber, lang)).toBe(
           `workflow-slide-0${i + 1}-${lang}.mp3`
         )
+        const slideImgUrl = getWorkflowSlideImageUrl(slide, lang)
+        expect(fs.existsSync(path.join(publicDir, slideImgUrl))).toBe(true)
+        if (lang !== 'en') {
+          // Ensure non-English locales never leak USD $29/$149/$8M strings
+          expect(loc.title).not.toMatch(/\$29|\$149|\$8M/)
+          expect(loc.subtitle).not.toMatch(/\$29|\$149|\$8M/)
+          expect(loc.stageTag).not.toMatch(/\$29|\$149|\$8M/)
+          for (const b of loc.bullets) {
+            expect(b).not.toMatch(/\$29|\$149|\$8M/)
+          }
+        }
       }
     }
+    expect(CURRENCY_LOCALIZED_SLIDE_STEPS).toEqual([1, 5])
   })
 
-  it('renders RealEstateWorkflowPresentation cleanly in EN and TH with 4 language toggles, PDF download link, and Control Group feedback form', () => {
+  it('renders RealEstateWorkflowPresentation cleanly with language-matched currencies across EN (USD), ES (MXN), JA (JPY), and TH (THB)', () => {
     const htmlEn = renderToStaticMarkup(
       React.createElement(RealEstateWorkflowPresentation, { initialLanguage: 'en' })
     )
@@ -1475,15 +1489,37 @@ describe('4K Real Estate Production Workflow Presentation & Control Group Kit', 
     expect(htmlEn).toContain('data-testid="workflow-lang-es"')
     expect(htmlEn).toContain('data-testid="workflow-lang-ja"')
     expect(htmlEn).toContain('data-testid="workflow-lang-th"')
+    expect(htmlEn).toContain('USD ($)')
+    expect(htmlEn).toContain('$29')
+    expect(htmlEn).toContain('/images/property-tours/workflow/slide-01-4k.webp')
     expect(htmlEn).toContain('/docs/SceneFlow-Immersive-Tour-Real-Estate-Guide-EN-TH.pdf')
     expect(htmlEn).toContain('data-testid="workflow-control-group-feedback"')
-    expect(htmlEn).toContain('$29')
+
+    const htmlEs = renderToStaticMarkup(
+      React.createElement(RealEstateWorkflowPresentation, { initialLanguage: 'es' })
+    )
+    expect(htmlEs).toContain('MXN (MX$)')
+    expect(htmlEs).toContain('MX$547')
+    expect(htmlEs).toContain('/images/property-tours/workflow/slide-01-4k-es.webp')
+    expect(htmlEs).toContain('/tour/demo?lang=es')
+
+    const htmlJa = renderToStaticMarkup(
+      React.createElement(RealEstateWorkflowPresentation, { initialLanguage: 'ja' })
+    )
+    expect(htmlJa).toContain('JPY (¥)')
+    expect(htmlJa).toContain('¥4,495')
+    expect(htmlJa).toContain('/images/property-tours/workflow/slide-01-4k-ja.webp')
+    expect(htmlJa).toContain('/tour/demo?lang=ja')
 
     const htmlTh = renderToStaticMarkup(
       React.createElement(RealEstateWorkflowPresentation, { initialLanguage: 'th' })
     )
     expect(htmlTh).toContain('data-testid="realestate-workflow-presentation"')
+    expect(htmlTh).toContain('THB (฿)')
+    expect(htmlTh).toContain('฿986')
     expect(htmlTh).toContain('คอนโด 2 ห้องนอน')
+    expect(htmlTh).toContain('/images/property-tours/workflow/slide-01-4k-th.webp')
+    expect(htmlTh).toContain('/tour/demo?lang=th')
   })
 
   it('keeps the exported 32 studio presenter scripts and both bilingual EN/TH PDFs synced on disk', () => {

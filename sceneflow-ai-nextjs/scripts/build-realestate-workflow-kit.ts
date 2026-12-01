@@ -20,9 +20,13 @@ import os from 'node:os'
 import path from 'node:path'
 import sharp from 'sharp'
 import {
+  CURRENCY_LOCALIZED_SLIDE_STEPS,
   WORKFLOW_PRESENTATION_SLIDES,
+  getWorkflowCurrencyForLang,
   getWorkflowSlideAudioFilename,
 } from '../src/lib/propertyTours/workflowPresentationData'
+import type { PropertyLanguageCode } from '../src/lib/propertyTours/types'
+import { localizeUsdText } from '../src/lib/i18n/landingCurrency'
 
 const ROOT = process.cwd()
 const CHROME_BIN = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
@@ -217,10 +221,12 @@ const SLIDE_VISUAL_SPECS: SlideVisualSpec[] = [
   },
 ]
 
-function build4kSlideHtml(stepNumber: number): string {
+function build4kSlideHtml(stepNumber: number, lang: PropertyLanguageCode = 'en'): string {
   const slide = WORKFLOW_PRESENTATION_SLIDES.find((s) => s.stepNumber === stepNumber)!
   const spec = SLIDE_VISUAL_SPECS.find((s) => s.stepNumber === stepNumber)!
   const en = slide.locales.en
+  const tx = (s: string) => (lang === 'en' ? s : localizeUsdText(s, lang))
+  const currencyMeta = getWorkflowCurrencyForLang(lang)
   const primaryUri = fileToDataUri(spec.primaryVisualPath)
   const secondaryUri = fileToDataUri(spec.secondaryVisualPath)
   const tertiaryUri = spec.tertiaryVisualPath ? fileToDataUri(spec.tertiaryVisualPath) : null
@@ -577,7 +583,8 @@ function build4kSlideHtml(stepNumber: number): string {
         <div class="brand-sub">4K Visual Presentation (3840×2160)</div>
       </div>
       <div class="top-badges">
-        <span class="pill pill-accent">${escapeHtml(spec.badgeRight)}</span>
+        <span class="pill pill-accent">${escapeHtml(tx(spec.badgeRight))}</span>
+        ${lang !== 'en' ? `<span class="pill pill-muted">${escapeHtml(currencyMeta.badgeLabel)}</span>` : ''}
         <span class="pill pill-muted">Stage 0${stepNumber} of 08</span>
       </div>
     </div>
@@ -587,16 +594,16 @@ function build4kSlideHtml(stepNumber: number): string {
         <div>
           <div class="stage-eyebrow">
             <span class="step-num">0${stepNumber}</span>
-            <span>${escapeHtml(en.stageTag)}</span>
+            <span>${escapeHtml(tx(en.stageTag))}</span>
           </div>
-          <h1>${escapeHtml(en.title)}</h1>
-          <p class="subtitle">${escapeHtml(en.subtitle)}</p>
+          <h1>${escapeHtml(tx(en.title))}</h1>
+          <p class="subtitle">${escapeHtml(tx(en.subtitle))}</p>
           <div class="bullets">
             ${en.bullets
               .map(
                 (b) => `<div class="bullet">
                 <span class="bullet-check">✓</span>
-                <span>${escapeHtml(b)}</span>
+                <span>${escapeHtml(tx(b))}</span>
               </div>`
               )
               .join('')}
@@ -604,23 +611,23 @@ function build4kSlideHtml(stepNumber: number): string {
         </div>
         <div class="metrics">
           <div class="metric-card">
-            <div class="metric-label">${escapeHtml(spec.metricTop.label)}</div>
-            <div class="metric-value">${escapeHtml(spec.metricTop.value)}</div>
-            <div class="metric-sub">${escapeHtml(spec.metricTop.sub)}</div>
+            <div class="metric-label">${escapeHtml(tx(spec.metricTop.label))}</div>
+            <div class="metric-value">${escapeHtml(tx(spec.metricTop.value))}</div>
+            <div class="metric-sub">${escapeHtml(tx(spec.metricTop.sub))}</div>
           </div>
           <div class="metric-card">
-            <div class="metric-label">${escapeHtml(spec.metricBottom.label)}</div>
-            <div class="metric-value">${escapeHtml(spec.metricBottom.value)}</div>
-            <div class="metric-sub">${escapeHtml(spec.metricBottom.sub)}</div>
+            <div class="metric-label">${escapeHtml(tx(spec.metricBottom.label))}</div>
+            <div class="metric-value">${escapeHtml(tx(spec.metricBottom.value))}</div>
+            <div class="metric-sub">${escapeHtml(tx(spec.metricBottom.sub))}</div>
           </div>
         </div>
       </div>
 
       <div class="right">
         <div class="hero-visual">
-          <img src="${primaryUri}" alt="${escapeHtml(en.title)}" />
+          <img src="${primaryUri}" alt="${escapeHtml(tx(en.title))}" />
           <div class="hero-visual-overlay">
-            <div class="hero-caption">${escapeHtml(spec.visualCaption)}</div>
+            <div class="hero-caption">${escapeHtml(tx(spec.visualCaption))}</div>
             <span class="pill pill-accent">4K Grounded</span>
           </div>
         </div>
@@ -1487,14 +1494,15 @@ async function main() {
     console.log(' SceneFlow 4K Real Estate Workflow Kit Builder ($0 AI / $0 GCP Spend)')
     console.log('======================================================================')
 
-    // 1. Render all 8 true 4K (3840x2160) WebP slides via headless Chrome + sharp
-    for (const slide of WORKFLOW_PRESENTATION_SLIDES) {
-      const padded = String(slide.stepNumber).padStart(2, '0')
-      const htmlPath = path.join(tmpDir, `slide-${padded}.html`)
-      const pngPath = path.join(tmpDir, `slide-${padded}.png`)
-      const webpPath = path.join(OUT_SLIDES_DIR, `slide-${padded}-4k.webp`)
+    const currencySlidesOnly = process.argv.includes('--currency-slides')
+    const renderOneSlide = async (stepNumber: number, lang: PropertyLanguageCode) => {
+      const padded = String(stepNumber).padStart(2, '0')
+      const suffix = lang === 'en' ? '' : `-${lang}`
+      const htmlPath = path.join(tmpDir, `slide-${padded}${suffix}.html`)
+      const pngPath = path.join(tmpDir, `slide-${padded}${suffix}.png`)
+      const webpPath = path.join(OUT_SLIDES_DIR, `slide-${padded}-4k${suffix}.webp`)
 
-      fs.writeFileSync(htmlPath, build4kSlideHtml(slide.stepNumber), 'utf8')
+      fs.writeFileSync(htmlPath, build4kSlideHtml(stepNumber, lang), 'utf8')
       execFileSync(
         CHROME_BIN,
         [
@@ -1514,10 +1522,27 @@ async function main() {
       await sharp(pngPath).webp({ quality: 86, effort: 4 }).toFile(webpPath)
       const meta = await sharp(webpPath).metadata()
       const kb = Math.round(fs.statSync(webpPath).size / 1024)
-      console.log(`  ✓ Rendered 4K slide-${padded}-4k.webp (${meta.width}x${meta.height}, ${kb} KB)`)
+      console.log(`  ✓ Rendered 4K slide-${padded}-4k${suffix}.webp (${meta.width}x${meta.height}, ${kb} KB)`)
+    }
+
+    // 1. Render base 4K (3840x2160) WebP slides + localized-currency variants for slides with prices (01 & 05)
+    if (!currencySlidesOnly) {
+      for (const slide of WORKFLOW_PRESENTATION_SLIDES) {
+        await renderOneSlide(slide.stepNumber, 'en')
+      }
+    }
+    for (const stepNum of CURRENCY_LOCALIZED_SLIDE_STEPS) {
+      for (const lang of ['es', 'ja', 'th'] as const) {
+        await renderOneSlide(stepNum, lang)
+      }
     }
 
     if (process.argv.includes('--slides-only')) {
+      return
+    }
+    if (currencySlidesOnly) {
+      fs.writeFileSync(OUT_SCRIPTS_MD, buildStudioScriptsMarkdown(), 'utf8')
+      console.log(`  ✓ Re-exported 32 localized-currency presenter scripts -> docs/REAL_ESTATE_WORKFLOW_PRESENTATION_SCRIPTS.md`)
       return
     }
 
