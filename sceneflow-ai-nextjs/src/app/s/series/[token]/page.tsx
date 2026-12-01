@@ -1,17 +1,22 @@
 'use client'
 
-import React, { useEffect, useState } from 'react'
+import React, { Suspense, useEffect, useState } from 'react'
+import { useSearchParams } from 'next/navigation'
 import { Loader2 } from 'lucide-react'
 import { PipelinePlaceholderStage } from '@/components/landing/PipelinePlaceholderStage'
 import { SeriesShareView } from '@/components/series/SeriesShareView'
 import { isPipelinePlaceholderToken } from '@/config/landing/productionPipelineDemo'
 import type { PublicSeriesShare } from '@/lib/series/publicShare'
 
-export default function SharedSeriesBiblePage({
+function SharedSeriesBibleContent({
   params,
 }: {
   params: Promise<{ token: string }>
 }) {
+  const searchParams = useSearchParams()
+  const epParam = searchParams.get('ep')
+  const langParam = searchParams.get('lang')
+
   const [token, setToken] = useState<string | null>(null)
   const [data, setData] = useState<PublicSeriesShare | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -42,10 +47,11 @@ export default function SharedSeriesBiblePage({
           protagonist: json.protagonist,
           characters: json.characters || [],
           episodes: json.episodes || [],
+          publishing: json.publishing,
         })
       })
       .catch(() => {
-        if (!cancelled) setError('Failed to load Series Bible')
+        if (!cancelled) setError('Failed to load Series')
       })
     return () => {
       cancelled = true
@@ -72,5 +78,34 @@ export default function SharedSeriesBiblePage({
     )
   }
 
-  return <SeriesShareView token={token} share={data} />
+  const parsedEp = epParam ? Number(epParam) : undefined
+  const initialEpisodeNumber =
+    parsedEp && Number.isFinite(parsedEp) && parsedEp > 0 ? Math.floor(parsedEp) : undefined
+
+  return (
+    <SeriesShareView
+      token={token}
+      share={data}
+      initialEpisodeNumber={initialEpisodeNumber}
+      initialLanguage={langParam || undefined}
+    />
+  )
+}
+
+export default function SharedSeriesBiblePage({
+  params,
+}: {
+  params: Promise<{ token: string }>
+}) {
+  return (
+    <Suspense
+      fallback={
+        <div className="min-h-screen bg-slate-950 text-white flex items-center justify-center">
+          <Loader2 className="w-8 h-8 animate-spin text-amber-400" />
+        </div>
+      }
+    >
+      <SharedSeriesBibleContent params={params} />
+    </Suspense>
+  )
 }

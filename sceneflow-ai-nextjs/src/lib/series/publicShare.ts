@@ -1,6 +1,18 @@
 /**
- * Public Series Bible payload. Project ids, voice ids, and production notes stay off the link.
+ * Public Series Bible & Premiere Hub payload.
+ * Project ids, voice ids, OAuth tokens, subscriber emails, and production notes stay off the link.
  */
+import {
+  buildSeriesJoinUrl,
+  getSeriesPublishingConfig,
+  normalizeSeriesJoinCode,
+} from '@/lib/series/seriesPublishing'
+import type {
+  SeriesChapterTimestamp,
+  SeriesPlaylistBinding,
+  SeriesPublishingBranding,
+  SeriesPublishingMode,
+} from '@/types/seriesPublishing'
 
 export interface PublicSeriesBeat {
   beatNumber: number
@@ -16,12 +28,41 @@ export interface PublicSeriesEpisode {
   synopsis?: string
   hook?: string
   beats: PublicSeriesBeat[]
+  /** Published Premiere Hub media fields (optional; safe public URLs only) */
+  published?: boolean
+  publishedAt?: string
+  thumbnailUrl?: string
+  youtubeVideoId?: string
+  youtubeVideoUrl?: string
+  watchUrlsByLanguage?: Record<string, string>
+  chapters?: SeriesChapterTimestamp[]
+  socialPostCopy?: string
 }
 
 export interface PublicSeriesCharacter {
   name: string
   role: string
   description?: string
+}
+
+export interface PublicSeriesPublishingSummary {
+  mode: SeriesPublishingMode
+  premierePageEnabled: boolean
+  searchEngineNoIndex: boolean
+  allowPublicSubscriptions: boolean
+  showUpcomingEpisodes: boolean
+  defaultLanguages: string[]
+  branding?: SeriesPublishingBranding
+  playlists: Array<{
+    key: string
+    label: string
+    category: SeriesPlaylistBinding['category']
+    url?: string
+  }>
+  joinCode?: string
+  joinUrl?: string
+  joinCtaText?: string
+  dedicationFooter?: string
 }
 
 export interface PublicSeriesShare {
@@ -33,6 +74,7 @@ export interface PublicSeriesShare {
   protagonist?: { name: string; goal?: string }
   characters: PublicSeriesCharacter[]
   episodes: PublicSeriesEpisode[]
+  publishing?: PublicSeriesPublishingSummary
 }
 
 function text(value: unknown): string | undefined {
@@ -41,14 +83,35 @@ function text(value: unknown): string | undefined {
   return trimmed || undefined
 }
 
+function safeHttpUrl(value: unknown): string | undefined {
+  if (typeof value !== 'string') return undefined
+  const trimmed = value.trim()
+  if (!trimmed) return undefined
+  if (/^https?:\/\//i.test(trimmed) || trimmed.startsWith('/')) {
+    return trimmed
+  }
+  return undefined
+}
+
 export function buildPublicSeriesShare(input: {
   title?: string | null
   logline?: string | null
   genre?: string | null
   bible?: Record<string, unknown> | null
   episodes?: unknown[] | null
+  metadata?: Record<string, unknown> | null
+  appOrigin?: string
 }): PublicSeriesShare {
   const bible = input.bible || {}
+  const hasPublishingMetadata =
+    Boolean(
+      input.metadata &&
+        typeof input.metadata.publishing === 'object' &&
+        input.metadata.publishing !== null
+    )
+  const publishingCfg = hasPublishingMetadata
+    ? getSeriesPublishingConfig(input.metadata, text(input.title) || 'Series')
+    : null
   const protagonistRaw =
     bible.protagonist && typeof bible.protagonist === 'object'
       ? (bible.protagonist as Record<string, unknown>)
@@ -103,6 +166,29 @@ export function buildPublicSeriesShare(input: {
           ]
         })
       : []
+    const episodeId = text(episode.id)
+    const pubRecord =
+      publishingCfg && episodeId ? publishingCfg.episodes[episodeId] : undefined
+
+    const watchUrlsByLanguage: Record<string, string> = {}
+    if (pubRecord?.watchUrlsByLanguage) {
+      for (const [lang, rawUrl] of Object.entries(pubRecord.watchUrlsByLanguage)) {
+        const cleanUrl = safeHttpUrl(rawUrl)
+        if (cleanUrl) watchUrlsByLanguage[lang] = cleanUrl
+      }
+    }
+
+    const youtubeVideoId = text(pubRecord?.youtube?.videoId)
+    const youtubeVideoUrl = safeHttpUrl(pubRecord?.youtube?.videoUrl)
+    const published = Boolean(
+      pubRecord?.publishedToPremierePage ||
+        youtubeVideoId ||
+        Object.keys(watchUrlsByLanguage).length > 0
+    )
+
+    const primaryLang = publishingCfg?.defaultLanguages?.[0] || 'en'
+    const socialPostCopy = text(pubRecord?.metadataByLanguage?.[primaryLang]?.socialPostCopy)
+
     return [
       {
         episodeNumber,
@@ -111,11 +197,59 @@ export function buildPublicSeriesShare(input: {
         synopsis: text(episode.synopsis),
         hook: text(episode.episodeHook),
         beats,
+        ...(published ? { published: true } : {}),
+        ...(pubRecord?.publishedAt ? { publishedAt: pubRecord.publishedAt } : {}),
+        ...(safeHttpUrl(pubRecord?.thumbnailUrl)
+          ? { thumbnailUrl: safeHttpUrl(pubRecord?.thumbnailUrl) }
+          : {}),
+        ...(youtubeVideoId ? { youtubeVideoId } : {}),
+        ...(youtubeVideoUrl ? { youtubeVideoUrl } : {}),
+        ...(Object.keys(watchUrlsByLanguage).length > 0 ? { watchUrlsByLanguage } : {}),
+        ...(Array.isArray(pubRecord?.chapters) && pubRecord.chapters.length > 0
+          ? { chapters: pubRecord.chapters }
+          : {}),
+        ...(socialPostCopy ? { socialPostCopy } : {}),
       },
     ]
   })
 
   episodes.sort((a, b) => a.episodeNumber - b.episodeNumber)
+
+  const publishing: PublicSeriesPublishingSummary | undefined = publishingCfg
+    ? {
+        mode: publishingCfg.mode,
+        premierePageEnabled: publishingCfg.premierePageEnabled,
+        searchEngineNoIndex: publishingCfg.searchEngineNoIndex,
+        allowPublicSubscriptions: publishingCfg.allowPublicSubscriptions,
+        showUpcomingEpisodes: publishingCfg.showUpcomingEpisodes,
+        defaultLanguages: publishingCfg.defaultLanguages,
+        branding: publishingCfg.branding
+          ? {
+              studioName: text(publishingCfg.branding.studioName),
+              logoUrl: safeHttpUrl(publishingCfg.branding.logoUrl),
+              accentColor: text(publishingCfg.branding.accentColor),
+              hideSceneFlowBadge: Boolean(publishingCfg.branding.hideSceneFlowBadge),
+            }
+          : undefined,
+        playlists: publishingCfg.youtube.playlists.map((pl) => ({
+          key: pl.key,
+          label: pl.label,
+          category: pl.category,
+          url: safeHttpUrl(pl.youtubePlaylistUrl),
+        })),
+        ...(publishingCfg.joinCode?.enabled && publishingCfg.joinCode.code
+          ? {
+              joinCode: normalizeSeriesJoinCode(publishingCfg.joinCode.code),
+              joinUrl: buildSeriesJoinUrl(publishingCfg.joinCode.code, {
+                studioIntakeToken: publishingCfg.joinCode.studioIntakeToken,
+                appOrigin: input.appOrigin,
+              }),
+              joinCtaText: text(publishingCfg.joinCode.customCtaText),
+            }
+          : {}),
+        dedicationFooter: text(publishingCfg.dedicationFooter),
+      }
+    : undefined
 
   return {
     title: text(input.title) || 'Series',
@@ -126,6 +260,7 @@ export function buildPublicSeriesShare(input: {
     protagonist,
     characters,
     episodes,
+    ...(publishing ? { publishing } : {}),
   }
 }
 

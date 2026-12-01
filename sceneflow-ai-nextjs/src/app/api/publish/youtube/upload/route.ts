@@ -6,6 +6,7 @@ import {
   uploadVideoToYouTube,
   uploadAudioTrackToYouTube,
   setYouTubeVideoLocalizations,
+  addVideoToYouTubePlaylist,
   getYouTubeChannelProfile,
   disconnectYouTubeAccount,
   isYouTubeOAuthConfigured,
@@ -101,6 +102,7 @@ export async function POST(req: NextRequest) {
       categoryId,
       madeForKids = false,
       localizations,
+      playlistIds = [],
     } = body as {
       userId?: string
       videoUrl?: string
@@ -114,6 +116,7 @@ export async function POST(req: NextRequest) {
       categoryId?: string
       madeForKids?: boolean
       localizations?: Record<string, YouTubeVideoLocalizationEntry>
+      playlistIds?: string[]
     }
 
     const userId = await resolveSessionOrParamUserId(userIdParam)
@@ -191,12 +194,36 @@ export async function POST(req: NextRequest) {
       }
     }
 
+    const playlistAssignments: Array<{ playlistId: string; playlistItemId: string }> = []
+    const playlistWarnings: Array<{ playlistId: string; error: string }> = []
+    const uniquePlaylistIds = Array.from(
+      new Set((playlistIds || []).map((id) => id?.trim()).filter((id): id is string => Boolean(id)))
+    )
+    for (const playlistId of uniquePlaylistIds) {
+      try {
+        const assigned = await addVideoToYouTubePlaylist(userId, {
+          playlistId,
+          videoId: result.videoId,
+        })
+        playlistAssignments.push({
+          playlistId: assigned.playlistId,
+          playlistItemId: assigned.playlistItemId,
+        })
+      } catch (plErr: unknown) {
+        const error = plErr instanceof Error ? plErr.message : 'Failed to attach video to playlist'
+        playlistWarnings.push({ playlistId, error })
+        console.warn('[YouTube Upload] Playlist attachment warning:', playlistId, plErr)
+      }
+    }
+
     return NextResponse.json({
       success: true,
       ...result,
       localizationsApplied,
       ...(localizationsError ? { localizationsError } : {}),
       audioTracks: trackResults,
+      playlistAssignments,
+      ...(playlistWarnings.length > 0 ? { playlistWarnings } : {}),
     })
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : 'Upload failed'

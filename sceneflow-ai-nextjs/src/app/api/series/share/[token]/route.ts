@@ -12,7 +12,7 @@ interface RouteParams {
  * GET /api/series/share/[token]
  * Public read-only Series Bible payload for share links.
  */
-export async function GET(_request: NextRequest, { params }: RouteParams) {
+export async function GET(request: NextRequest, { params }: RouteParams) {
   try {
     const { token } = await params
     const series = await findSeriesByShareToken(token)
@@ -26,6 +26,8 @@ export async function GET(_request: NextRequest, { params }: RouteParams) {
       genre: series.genre,
       bible: (series.production_bible || {}) as Record<string, unknown>,
       episodes: series.episode_blueprints || [],
+      metadata: (series.metadata || {}) as Record<string, unknown>,
+      appOrigin: request.nextUrl.origin,
     })
 
     return NextResponse.json({

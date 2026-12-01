@@ -425,6 +425,80 @@ async function getValidYouTubeAccessToken(userId: string): Promise<string> {
   return token
 }
 
+export type YouTubeAuthTarget = string | { accessToken: string }
+
+async function resolveYouTubeAccessToken(auth: YouTubeAuthTarget): Promise<string> {
+  if (typeof auth === 'string') {
+    return getValidYouTubeAccessToken(auth)
+  }
+  if (!auth?.accessToken) {
+    throw new Error('YouTube access token unavailable')
+  }
+  return auth.accessToken
+}
+
+/**
+ * Refresh an externally stored YouTube OAuth token pair (e.g. `SeriesChannelBinding`)
+ * using SceneFlow's registered Google OAuth client.
+ */
+export async function refreshYouTubeTokensWithOAuthClient(
+  tokens: YouTubeTokens
+): Promise<{ accessToken: string; updatedTokens: YouTubeTokens }> {
+  const creds = await resolveYouTubeOAuthCredentials()
+  const client = getOAuthClient(undefined, creds)
+  client.setCredentials(tokens)
+  const { token } = await client.getAccessToken()
+  if (!token) throw new Error('YouTube access token unavailable')
+  const latest = client.credentials as Partial<YouTubeTokens>
+  return {
+    accessToken: token,
+    updatedTokens: {
+      ...tokens,
+      ...latest,
+      access_token: latest.access_token || token,
+      refresh_token: latest.refresh_token || tokens.refresh_token,
+    },
+  }
+}
+
+/**
+ * Fetch the YouTube channel profile for a raw access token (used during series channel binding).
+ */
+export async function fetchYouTubeChannelProfileWithToken(
+  accessToken: string
+): Promise<YouTubeChannelProfile | null> {
+  const res = await fetch(
+    'https://www.googleapis.com/youtube/v3/channels?part=snippet&mine=true',
+    {
+      headers: { Authorization: `Bearer ${accessToken}` },
+      signal: AbortSignal.timeout(8000),
+    }
+  )
+  if (!res.ok) return null
+  const data = (await res.json()) as {
+    items?: Array<{
+      id?: string
+      snippet?: {
+        title?: string
+        customUrl?: string
+        thumbnails?: {
+          default?: { url?: string }
+          medium?: { url?: string }
+        }
+      }
+    }>
+  }
+  const first = data.items?.[0]
+  if (!first?.id) return null
+  return {
+    id: first.id,
+    title: first.snippet?.title || 'YouTube Channel',
+    customUrl: first.snippet?.customUrl,
+    thumbnailUrl:
+      first.snippet?.thumbnails?.medium?.url || first.snippet?.thumbnails?.default?.url,
+  }
+}
+
 export async function getYouTubeChannelProfile(
   userId: string
 ): Promise<{
@@ -639,7 +713,7 @@ export function toYouTubeLocalizationCode(lang: string): string {
 }
 
 export async function uploadVideoToYouTube(
-  userId: string,
+  auth: YouTubeAuthTarget,
   options: {
     videoUrl: string
     title: string
@@ -657,7 +731,7 @@ export async function uploadVideoToYouTube(
   thumbnailUploaded: boolean
   thumbnailError?: string
 }> {
-  const token = await getValidYouTubeAccessToken(userId)
+  const token = await resolveYouTubeAccessToken(auth)
 
   const videoRes = await fetch(options.videoUrl)
   if (!videoRes.ok) {
@@ -749,7 +823,7 @@ export async function uploadVideoToYouTube(
  * Works on ALL YouTube channels (no partner MLA gate).
  */
 export async function setYouTubeVideoLocalizations(
-  userId: string,
+  auth: YouTubeAuthTarget,
   options: {
     videoId: string
     defaultLanguage: string
@@ -767,7 +841,7 @@ export async function setYouTubeVideoLocalizations(
     return { appliedLanguages: [] }
   }
 
-  const token = await getValidYouTubeAccessToken(userId)
+  const token = await resolveYouTubeAccessToken(auth)
   const defaultCode = toYouTubeLocalizationCode(options.defaultLanguage || 'en')
   const safeDefaultTitle = sanitizeYouTubeTitle(options.defaultTitle)
   const safeDefaultDesc = sanitizeYouTubeDescription(options.defaultDescription)
@@ -962,4 +1036,232 @@ export async function uploadAudioTrackToYouTube(
 
   const data = (await uploadRes.json()) as { id?: string }
   return { audioTrackId: data.id }
+}
+
+export interface YouTubePlaylistSummary {
+  playlistId: string
+  title: string
+  description?: string
+  privacyStatus?: 'private' | 'unlisted' | 'public'
+  url: string
+}
+
+export interface YouTubePlaylistItemResult {
+  playlistItemId: string
+  playlistId: string
+  videoId: string
+}
+
+/**
+ * List the authenticated channel's existing playlists (up to 50) so Series Studio
+ * can reuse or reconcile playlists cleanly without creating duplicates.
+ */
+export async function listYouTubePlaylists(
+  auth: YouTubeAuthTarget,
+  maxResults = 50
+): Promise<YouTubePlaylistSummary[]> {
+  const token = await resolveYouTubeAccessToken(auth)
+  const clamped = Math.max(1, Math.min(50, Math.round(maxResults)))
+  const res = await fetch(
+    `https://www.googleapis.com/youtube/v3/playlists?part=snippet,status&mine=true&maxResults=${clamped}`,
+    {
+      headers: { Authorization: `Bearer ${token}` },
+      signal: AbortSignal.timeout(10000),
+    }
+  )
+  if (!res.ok) {
+    const errText = await res.text()
+    throw new Error(`YouTube list playlists failed: ${res.status} ${errText}`)
+  }
+
+  const data = (await res.json()) as {
+    items?: Array<{
+      id?: string
+      snippet?: { title?: string; description?: string }
+      status?: { privacyStatus?: 'private' | 'unlisted' | 'public' }
+    }>
+  }
+
+  return (data.items || [])
+    .filter((item): item is typeof item & { id: string } => Boolean(item.id))
+    .map((item) => ({
+      playlistId: item.id,
+      title: item.snippet?.title || 'Untitled Playlist',
+      description: item.snippet?.description,
+      privacyStatus: item.status?.privacyStatus,
+      url: `https://www.youtube.com/playlist?list=${item.id}`,
+    }))
+}
+
+/**
+ * Create a new YouTube Playlist (`playlists.insert`) on the connected channel.
+ * Covered by the existing `youtube.force-ssl` OAuth scope.
+ */
+export async function createYouTubePlaylist(
+  auth: YouTubeAuthTarget,
+  options: {
+    title: string
+    description?: string
+    privacyStatus?: 'private' | 'unlisted' | 'public'
+    defaultLanguage?: string
+  }
+): Promise<YouTubePlaylistSummary> {
+  const token = await resolveYouTubeAccessToken(auth)
+  const safeTitle = sanitizeYouTubeTitle(options.title, 'Untitled Series Playlist')
+  const safeDescription = sanitizeYouTubeDescription(options.description || '')
+  const privacyStatus = options.privacyStatus || 'unlisted'
+  const defaultLanguage = options.defaultLanguage
+    ? toYouTubeLocalizationCode(options.defaultLanguage)
+    : undefined
+
+  const res = await fetch(
+    'https://www.googleapis.com/youtube/v3/playlists?part=snippet,status',
+    {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${token}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        snippet: {
+          title: safeTitle,
+          description: safeDescription,
+          ...(defaultLanguage ? { defaultLanguage } : {}),
+        },
+        status: {
+          privacyStatus,
+        },
+      }),
+    }
+  )
+
+  if (!res.ok) {
+    const errText = await res.text()
+    throw new Error(`YouTube create playlist failed: ${res.status} ${errText}`)
+  }
+
+  const data = (await res.json()) as {
+    id?: string
+    snippet?: { title?: string; description?: string }
+    status?: { privacyStatus?: 'private' | 'unlisted' | 'public' }
+  }
+  const playlistId = data.id
+  if (!playlistId) {
+    throw new Error('YouTube create playlist succeeded without returning a playlist ID')
+  }
+
+  return {
+    playlistId,
+    title: data.snippet?.title || safeTitle,
+    description: data.snippet?.description ?? safeDescription,
+    privacyStatus: data.status?.privacyStatus || privacyStatus,
+    url: `https://www.youtube.com/playlist?list=${playlistId}`,
+  }
+}
+
+/**
+ * Append a YouTube video to a YouTube playlist (`playlistItems.insert`).
+ * Because YouTube supports a video belonging to multiple playlists simultaneously,
+ * Series Studio can assign an episode to both Master (`All Chapters`) and Branch/Era playlists.
+ */
+export async function addVideoToYouTubePlaylist(
+  auth: YouTubeAuthTarget,
+  options: {
+    playlistId: string
+    videoId: string
+    position?: number
+  }
+): Promise<YouTubePlaylistItemResult> {
+  const token = await resolveYouTubeAccessToken(auth)
+  const snippet: Record<string, unknown> = {
+    playlistId: options.playlistId,
+    resourceId: {
+      kind: 'youtube#video',
+      videoId: options.videoId,
+    },
+  }
+  if (typeof options.position === 'number' && Number.isFinite(options.position) && options.position >= 0) {
+    snippet.position = Math.floor(options.position)
+  }
+
+  const res = await fetch(
+    'https://www.googleapis.com/youtube/v3/playlistItems?part=snippet',
+    {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${token}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ snippet }),
+    }
+  )
+
+  if (!res.ok) {
+    const errText = await res.text()
+    throw new Error(`YouTube add video to playlist failed: ${res.status} ${errText}`)
+  }
+
+  const data = (await res.json()) as { id?: string }
+  return {
+    playlistItemId: data.id || `${options.playlistId}:${options.videoId}`,
+    playlistId: options.playlistId,
+    videoId: options.videoId,
+  }
+}
+
+/**
+ * Update an existing YouTube video's snippet (`videos.update` `part=snippet`).
+ * Used by Series Publishing to backfill "Next Episode" links and refreshed playlist
+ * links onto previously published episodes automatically.
+ */
+export async function updateYouTubeVideoSnippet(
+  auth: YouTubeAuthTarget,
+  options: {
+    videoId: string
+    title: string
+    description: string
+    categoryId?: string
+    tags?: string[]
+    defaultLanguage?: string
+  }
+): Promise<{ videoId: string; title: string; description: string }> {
+  const token = await resolveYouTubeAccessToken(auth)
+  const safeTitle = sanitizeYouTubeTitle(options.title)
+  const safeDescription = sanitizeYouTubeDescription(options.description)
+  const safeTags = sanitizeYouTubeTags(options.tags)
+  const defaultCode = options.defaultLanguage
+    ? toYouTubeLocalizationCode(options.defaultLanguage)
+    : undefined
+
+  const res = await fetch(
+    'https://www.googleapis.com/youtube/v3/videos?part=snippet',
+    {
+      method: 'PUT',
+      headers: {
+        Authorization: `Bearer ${token}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        id: options.videoId,
+        snippet: {
+          title: safeTitle,
+          description: safeDescription,
+          categoryId: options.categoryId || '24',
+          ...(safeTags ? { tags: safeTags } : {}),
+          ...(defaultCode ? { defaultLanguage: defaultCode } : {}),
+        },
+      }),
+    }
+  )
+
+  if (!res.ok) {
+    const errText = await res.text()
+    throw new Error(`YouTube video snippet update failed: ${res.status} ${errText}`)
+  }
+
+  return {
+    videoId: options.videoId,
+    title: safeTitle,
+    description: safeDescription,
+  }
 }

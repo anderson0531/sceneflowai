@@ -350,7 +350,7 @@ export const STUDIO_LANDING_COPY_PT = {
         estOperatorUsd: 88,
         activeMinutesLabel: '~1.75 h',
         keyAdvantage:
-          'Nossa frente de maior diferencial: continuidade multigeracional entrega um filme nível $2,000 por ~$122 de custo total (~$34 créditos + ~$88 tempo PM).',
+          'Nossa frente de maior diferencial com expansão familiar: continuidade multigeracional (~$122 custo total) entregue direto nas playlists do YouTube da família com Códigos de Série e alertas multilíngues que geram novos capítulos.',
       },
       {
         id: 'realestate',

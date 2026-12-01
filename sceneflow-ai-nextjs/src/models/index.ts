@@ -45,6 +45,10 @@ import ClientAssetSubmission from './ClientAssetSubmission'
 import WorkspaceMember from './WorkspaceMember'
 import ProjectAssignment from './ProjectAssignment'
 import SeriesAssignment from './SeriesAssignment'
+import SeriesSubscriber from './SeriesSubscriber'
+import SeriesNotificationDispatch from './SeriesNotificationDispatch'
+import SeriesChannelBinding from './SeriesChannelBinding'
+import SeriesPublishHandoff from './SeriesPublishHandoff'
 
 // Define model associations
 User.hasMany(Project, {
@@ -253,6 +257,10 @@ export {
   WorkspaceMember,
   ProjectAssignment,
   SeriesAssignment,
+  SeriesSubscriber,
+  SeriesNotificationDispatch,
+  SeriesChannelBinding,
+  SeriesPublishHandoff,
 }
 
 // Export default for convenience
@@ -304,4 +312,8 @@ export default {
   WorkspaceMember,
   ProjectAssignment,
   SeriesAssignment,
+  SeriesSubscriber,
+  SeriesNotificationDispatch,
+  SeriesChannelBinding,
+  SeriesPublishHandoff,
 }

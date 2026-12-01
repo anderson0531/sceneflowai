@@ -375,7 +375,7 @@ export const WORLD_CLASS_LANDING_COPY: StudioLandingCopy = {
         estOperatorUsd: 88,
         activeMinutesLabel: '~1.75 hrs',
         keyAdvantage:
-          '3-Rung Value Ladder: $29 Blueprint Pass → $149 Same-Day Express 4K Cinema (~$18 total cost, ~88% margin) → $599+ Full-Motion upgrade with zero rework.',
+          '3-Rung Value Ladder + Viral Repeat Chapters: $29 Blueprint Pass → $149 Express 4K → $599+ Full-Motion Series—delivered straight to the family’s YouTube Brand Account playlists with embedded Series Join Codes & multilingual episode alerts that spark the next relative’s chapter.',
       },
       {
         id: 'realestate',

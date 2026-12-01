@@ -6,6 +6,12 @@ import {
   type SocialOAuthPopupStatus,
 } from '@/lib/publish/oauthPopupResponse'
 import { exchangeYouTubeCode, saveYouTubeTokens } from '@/lib/publish/youtubeClient'
+import {
+  saveSeriesYouTubeChannelBinding,
+  verifySeriesOAuthState,
+} from '@/lib/series/seriesPublishHandoff'
+import { SeriesPublishHandoff } from '@/models/SeriesPublishHandoff'
+import { ensureSeriesPublishingSchema } from '@/lib/database/migrateSeriesPublishing'
 
 interface YouTubeOAuthState {
   userId: string
@@ -57,6 +63,52 @@ export async function handleYouTubeOAuthCallback(req: NextRequest): Promise<Next
   const code = req.nextUrl.searchParams.get('code')
   const stateRaw = req.nextUrl.searchParams.get('state')
   const error = req.nextUrl.searchParams.get('error')
+
+  // Check if this callback belongs to a zero-login Client Publish Handoff flow
+  const seriesState = verifySeriesOAuthState(stateRaw)
+  if (seriesState) {
+    const compatState: YouTubeOAuthState = {
+      userId: '',
+      returnTo: seriesState.returnTo,
+      redirectUri: seriesState.redirectUri,
+      openerOrigin: seriesState.openerOrigin,
+      popup: seriesState.popup,
+    }
+    if (error) {
+      return buildReturnResponse(req, compatState, 'error', `Google OAuth error: ${error}`)
+    }
+    if (!code) {
+      return buildReturnResponse(req, compatState, 'missing_code')
+    }
+    try {
+      await ensureSeriesPublishingSchema()
+      const handoff = await SeriesPublishHandoff.findOne({
+        where: {
+          series_id: seriesState.seriesId,
+          token_hash: seriesState.handoffTokenHash,
+        },
+      })
+      if (!handoff || handoff.status === 'revoked') {
+        return buildReturnResponse(req, compatState, 'callback_failed', 'Delivery link is no longer active')
+      }
+      const tokens = await exchangeYouTubeCode(
+        code,
+        seriesState.redirectUri || req.nextUrl.origin
+      )
+      await saveSeriesYouTubeChannelBinding({
+        seriesId: seriesState.seriesId,
+        tokens,
+        stewardName: handoff.recipient_name,
+        stewardEmail: handoff.recipient_email,
+      })
+      return buildReturnResponse(req, compatState, 'connected')
+    } catch (err) {
+      console.error('[YouTube Series Handoff Callback]', err)
+      const msg = err instanceof Error ? err.message : 'Failed to bind YouTube channel'
+      return buildReturnResponse(req, compatState, 'callback_failed', msg)
+    }
+  }
+
   const parsedState = parseOAuthState(stateRaw)
 
   if (error) {

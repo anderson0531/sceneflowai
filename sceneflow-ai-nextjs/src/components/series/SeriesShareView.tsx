@@ -1,11 +1,47 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
-import { BookOpen, Loader2, Pause, Play } from 'lucide-react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import {
+  Bell,
+  BookOpen,
+  Check,
+  Copy,
+  ExternalLink,
+  Film,
+  Globe,
+  Loader2,
+  Pause,
+  Play,
+  Share2,
+  Sparkles,
+} from 'lucide-react'
 import { cn } from '@/lib/utils'
-import type { PublicSeriesShare } from '@/lib/series/publicShare'
+import type { PublicSeriesEpisode, PublicSeriesShare } from '@/lib/series/publicShare'
 
 type TabId = 'overview' | 'episodes' | 'cast'
+
+const SUBSCRIBER_LANGUAGE_OPTIONS = [
+  { code: 'en', label: 'English' },
+  { code: 'es', label: 'Español' },
+  { code: 'pt', label: 'Português' },
+  { code: 'hi', label: 'हिन्दी' },
+  { code: 'zh', label: '中文' },
+  { code: 'ar', label: 'العربية' },
+  { code: 'th', label: 'ไทย' },
+  { code: 'fr', label: 'Français' },
+  { code: 'de', label: 'Deutsch' },
+  { code: 'ja', label: '日本語' },
+  { code: 'ko', label: '한국어' },
+] as const
+
+function formatTimestamp(sec: number): string {
+  const safe = Math.max(0, Math.floor(sec))
+  const hours = Math.floor(safe / 3600)
+  const mins = Math.floor((safe % 3600) / 60)
+  const secs = safe % 60
+  const pad = (n: number) => String(n).padStart(2, '0')
+  return hours > 0 ? `${hours}:${pad(mins)}:${pad(secs)}` : `${pad(mins)}:${pad(secs)}`
+}
 
 function ListenButton({
   token,
@@ -78,7 +114,13 @@ function ListenButton({
         disabled={busy}
         className="inline-flex items-center gap-1.5 rounded-full border border-amber-400/40 bg-amber-500/10 px-3 py-1.5 text-xs font-medium text-amber-100 hover:bg-amber-500/20 disabled:opacity-60"
       >
-        {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : playing ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
+        {busy ? (
+          <Loader2 className="h-3.5 w-3.5 animate-spin" />
+        ) : playing ? (
+          <Pause className="h-3.5 w-3.5" />
+        ) : (
+          <Play className="h-3.5 w-3.5" />
+        )}
         {playing ? 'Stop' : 'Listen'}
       </button>
       {error ? <p className="max-w-[16rem] text-right text-[11px] text-red-300">{error}</p> : null}
@@ -86,28 +128,349 @@ function ListenButton({
   )
 }
 
-export function SeriesShareView({ token, share }: { token: string; share: PublicSeriesShare }) {
+function EpisodePremierePlayer({
+  episode,
+  seriesTitle,
+  selectedLanguage,
+  onSelectLanguage,
+  joinCode,
+  joinUrl,
+}: {
+  episode: PublicSeriesEpisode
+  seriesTitle: string
+  selectedLanguage: string
+  onSelectLanguage: (lang: string) => void
+  joinCode?: string
+  joinUrl?: string
+}) {
+  const videoRef = useRef<HTMLVideoElement | null>(null)
+  const [copiedShare, setCopiedShare] = useState(false)
+
+  const streamLanguages = useMemo(
+    () => Object.keys(episode.watchUrlsByLanguage || {}),
+    [episode.watchUrlsByLanguage]
+  )
+  const activeStreamUrl =
+    episode.watchUrlsByLanguage?.[selectedLanguage] ||
+    (streamLanguages.length > 0 ? episode.watchUrlsByLanguage?.[streamLanguages[0]] : undefined)
+
+  const isDirectVideoFile =
+    Boolean(activeStreamUrl) && /\.(mp4|webm|mov)(\?|$)/i.test(activeStreamUrl || '')
+
+  const handleSeekChapter = (startSec: number) => {
+    if (videoRef.current) {
+      videoRef.current.currentTime = startSec
+      void videoRef.current.play().catch(() => {})
+    }
+  }
+
+  const handleCopySharePack = async () => {
+    const shareUrl =
+      typeof window !== 'undefined' ? window.location.href : episode.youtubeVideoUrl || ''
+    const copyText =
+      episode.socialPostCopy ||
+      [
+        `${seriesTitle} — Episode ${episode.episodeNumber}: ${episode.title}`,
+        episode.logline,
+        shareUrl ? `Watch here: ${shareUrl}` : undefined,
+        joinCode && joinUrl ? `Add a chapter: ${joinUrl} (Code: ${joinCode})` : undefined,
+      ]
+        .filter(Boolean)
+        .join('\n\n')
+
+    try {
+      await navigator.clipboard.writeText(copyText)
+      setCopiedShare(true)
+      setTimeout(() => setCopiedShare(false), 2500)
+    } catch {
+      /* ignore clipboard restrictions */
+    }
+  }
+
+  if (!episode.published) return null
+
+  return (
+    <div className="mb-6 overflow-hidden rounded-2xl border border-white/10 bg-slate-900/80">
+      <div className="relative aspect-video w-full bg-black">
+        {isDirectVideoFile && activeStreamUrl ? (
+          <video
+            ref={videoRef}
+            key={activeStreamUrl}
+            src={activeStreamUrl}
+            poster={episode.thumbnailUrl}
+            controls
+            playsInline
+            className="h-full w-full object-contain"
+          />
+        ) : episode.youtubeVideoId ? (
+          <iframe
+            src={`https://www.youtube-nocookie.com/embed/${encodeURIComponent(episode.youtubeVideoId)}?rel=0`}
+            title={`${seriesTitle} — Episode ${episode.episodeNumber}: ${episode.title}`}
+            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+            allowFullScreen
+            className="h-full w-full border-0"
+          />
+        ) : activeStreamUrl ? (
+          <div className="flex h-full flex-col items-center justify-center gap-3 p-6 text-center">
+            {episode.thumbnailUrl ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={episode.thumbnailUrl}
+                alt={episode.title}
+                className="max-h-48 rounded-lg border border-white/10 object-cover"
+              />
+            ) : null}
+            <a
+              href={activeStreamUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-2 rounded-full bg-amber-500 px-5 py-2.5 text-sm font-semibold text-slate-950 hover:bg-amber-400"
+            >
+              <Play className="h-4 w-4" />
+              Watch Episode Stream
+            </a>
+          </div>
+        ) : null}
+      </div>
+
+      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-white/10 px-4 py-3">
+        <div className="flex flex-wrap items-center gap-2">
+          {streamLanguages.length > 1 ? (
+            <div className="flex items-center gap-1.5">
+              <Globe className="h-3.5 w-3.5 text-slate-400" />
+              {streamLanguages.map((lang) => (
+                <button
+                  key={lang}
+                  type="button"
+                  onClick={() => onSelectLanguage(lang)}
+                  className={cn(
+                    'rounded-full border px-2.5 py-0.5 text-xs font-medium uppercase',
+                    selectedLanguage === lang
+                      ? 'border-amber-300/60 bg-amber-400/20 text-amber-100'
+                      : 'border-white/10 text-slate-400 hover:text-white'
+                  )}
+                >
+                  {lang}
+                </button>
+              ))}
+            </div>
+          ) : null}
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => void handleCopySharePack()}
+            className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/5 px-3 py-1.5 text-xs font-medium text-slate-200 hover:bg-white/10"
+          >
+            {copiedShare ? (
+              <>
+                <Check className="h-3.5 w-3.5 text-emerald-400" />
+                Copied Share Post
+              </>
+            ) : (
+              <>
+                <Share2 className="h-3.5 w-3.5" />
+                Copy WhatsApp / FB Post
+              </>
+            )}
+          </button>
+
+          {episode.youtubeVideoUrl ? (
+            <a
+              href={episode.youtubeVideoUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/5 px-3 py-1.5 text-xs font-medium text-slate-200 hover:bg-white/10"
+            >
+              Watch on YouTube
+              <ExternalLink className="h-3.5 w-3.5" />
+            </a>
+          ) : null}
+        </div>
+      </div>
+
+      {episode.chapters && episode.chapters.length > 0 ? (
+        <div className="border-t border-white/10 px-4 py-3">
+          <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+            Chapters
+          </p>
+          <div className="mt-2 flex flex-wrap gap-1.5">
+            {episode.chapters.map((ch, idx) => (
+              <button
+                key={`${ch.startSec}-${idx}`}
+                type="button"
+                onClick={() => handleSeekChapter(ch.startSec)}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-white/[0.04] px-2.5 py-1 text-xs text-slate-200 hover:border-amber-400/40 hover:text-white"
+              >
+                <span className="font-mono text-[11px] text-amber-300">
+                  {formatTimestamp(ch.startSec)}
+                </span>
+                <span>{ch.label}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+      ) : null}
+    </div>
+  )
+}
+
+export function SeriesShareView({
+  token,
+  share,
+  initialEpisodeNumber,
+  initialLanguage,
+}: {
+  token: string
+  share: PublicSeriesShare
+  initialEpisodeNumber?: number
+  initialLanguage?: string
+}) {
+  const hasAnyPublished = useMemo(
+    () => share.episodes.some((ep) => Boolean(ep.published)),
+    [share.episodes]
+  )
+
+  const defaultTab: TabId =
+    initialEpisodeNumber || hasAnyPublished ? 'episodes' : 'overview'
+
+  const [tab, setTab] = useState<TabId>(defaultTab)
+  const [episodeNumber, setEpisodeNumber] = useState<number | null>(
+    initialEpisodeNumber ??
+      share.episodes.find((ep) => ep.published)?.episodeNumber ??
+      share.episodes[0]?.episodeNumber ??
+      null
+  )
+  const [selectedLanguage, setSelectedLanguage] = useState<string>(
+    initialLanguage || share.publishing?.defaultLanguages?.[0] || 'en'
+  )
+
+  // Subscriber opt-in bar state
+  const [subEmail, setSubEmail] = useState('')
+  const [subName, setSubName] = useState('')
+  const [subLang, setSubLang] = useState<string>(
+    initialLanguage || share.publishing?.defaultLanguages?.[0] || 'en'
+  )
+  const [submittingSub, setSubmittingSub] = useState(false)
+  const [subFeedback, setSubFeedback] = useState<{
+    kind: 'success' | 'error'
+    text: string
+  } | null>(null)
+  const [copiedCode, setCopiedCode] = useState(false)
+
+  useEffect(() => {
+    if (!share.publishing?.searchEngineNoIndex || typeof document === 'undefined') return
+    let meta = document.querySelector('meta[name="robots"]')
+    if (!meta) {
+      meta = document.createElement('meta')
+      meta.setAttribute('name', 'robots')
+      document.head.appendChild(meta)
+    }
+    meta.setAttribute('content', 'noindex, nofollow')
+  }, [share.publishing?.searchEngineNoIndex])
+
+  const episode =
+    share.episodes.find((item) => item.episodeNumber === episodeNumber) ?? share.episodes[0]
+
   const tabs: Array<{ id: TabId; label: string }> = [
     { id: 'overview', label: 'Overview' },
     { id: 'episodes', label: `Episodes${share.episodes.length ? ` · ${share.episodes.length}` : ''}` },
     { id: 'cast', label: 'Cast' },
   ]
-  const [tab, setTab] = useState<TabId>('overview')
-  const [episodeNumber, setEpisodeNumber] = useState(share.episodes[0]?.episodeNumber ?? null)
-  const episode = share.episodes.find((item) => item.episodeNumber === episodeNumber) ?? share.episodes[0]
+
+  const branding = share.publishing?.branding
+  const accentColor = branding?.accentColor || '#f59e0b'
+  const showSubscribeBar = Boolean(share.publishing?.allowPublicSubscriptions)
+  const activePlaylists = useMemo(
+    () => (share.publishing?.playlists || []).filter((pl) => Boolean(pl.url)),
+    [share.publishing?.playlists]
+  )
+
+  const handleSubscribe = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!subEmail.trim()) return
+    setSubmittingSub(true)
+    setSubFeedback(null)
+    try {
+      const res = await fetch(`/api/series/share/${encodeURIComponent(token)}/subscribe`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email: subEmail.trim(),
+          displayName: subName.trim() || undefined,
+          preferredLanguage: subLang,
+        }),
+      })
+      const json = (await res.json()) as { success?: boolean; message?: string; error?: string }
+      if (!res.ok || !json.success) {
+        setSubFeedback({ kind: 'error', text: json.error || 'Could not subscribe right now.' })
+      } else {
+        setSubFeedback({
+          kind: 'success',
+          text:
+            json.message ||
+            'Check your inbox and click the confirmation link to receive episode alerts.',
+        })
+        setSubEmail('')
+        setSubName('')
+      }
+    } catch {
+      setSubFeedback({ kind: 'error', text: 'Network error. Please try again.' })
+    } finally {
+      setSubmittingSub(false)
+    }
+  }
+
+  const handleCopyJoinCode = async () => {
+    if (!share.publishing?.joinCode) return
+    try {
+      await navigator.clipboard.writeText(share.publishing.joinCode)
+      setCopiedCode(true)
+      setTimeout(() => setCopiedCode(false), 2000)
+    } catch {
+      /* ignore clipboard restrictions */
+    }
+  }
 
   return (
     <div className="min-h-screen bg-slate-950 text-white">
       <header className="border-b border-white/10 bg-slate-950/90">
         <div className="mx-auto flex max-w-5xl flex-wrap items-start justify-between gap-4 px-4 py-8 sm:px-6">
           <div className="flex min-w-0 items-start gap-4">
-            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-amber-500/30 bg-amber-500/15">
-              <BookOpen className="h-6 w-6 text-amber-300" />
-            </div>
+            {branding?.logoUrl ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={branding.logoUrl}
+                alt={branding.studioName || share.title}
+                className="h-12 w-12 shrink-0 rounded-xl border border-white/15 object-cover"
+              />
+            ) : (
+              <div
+                className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-amber-500/30 bg-amber-500/15"
+                style={
+                  branding?.accentColor
+                    ? { borderColor: `${accentColor}55`, backgroundColor: `${accentColor}22` }
+                    : undefined
+                }
+              >
+                {hasAnyPublished ? (
+                  <Film className="h-6 w-6 text-amber-300" />
+                ) : (
+                  <BookOpen className="h-6 w-6 text-amber-300" />
+                )}
+              </div>
+            )}
             <div className="min-w-0">
-              <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-amber-300">Series Bible</p>
+              <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-amber-300">
+                {branding?.studioName || (hasAnyPublished ? 'Series Premiere Hub' : 'Series Bible')}
+              </p>
               <h1 className="mt-1 text-3xl font-semibold tracking-tight">{share.title}</h1>
-              {share.logline ? <p className="mt-2 max-w-2xl text-sm leading-relaxed text-slate-300">{share.logline}</p> : null}
+              {share.logline ? (
+                <p className="mt-2 max-w-2xl text-sm leading-relaxed text-slate-300">
+                  {share.logline}
+                </p>
+              ) : null}
               <p className="mt-3 text-xs text-slate-500">
                 {share.genre ? `${share.genre} · ` : ''}
                 {share.episodes.length} episode{share.episodes.length === 1 ? '' : 's'}
@@ -139,26 +502,131 @@ export function SeriesShareView({ token, share }: { token: string; share: Public
         </nav>
       </header>
 
-      <main className="mx-auto max-w-5xl px-4 py-8 sm:px-6">
+      <main className="mx-auto max-w-5xl px-4 py-8 sm:px-6 space-y-8">
+        {showSubscribeBar ? (
+          <section className="rounded-2xl border border-cyan-500/25 bg-gradient-to-r from-slate-900/90 via-slate-900/80 to-cyan-950/30 p-5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2.5">
+                <Bell className="h-4 w-4 text-cyan-400" />
+                <h2 className="text-sm font-semibold text-white">
+                  {share.publishing?.mode === 'family_legacy'
+                    ? 'Follow this family series for new chapters'
+                    : 'Get notified when new episodes premiere'}
+                </h2>
+              </div>
+              <span className="text-xs text-slate-400">
+                Delivered in your preferred language · Unsubscribe anytime
+              </span>
+            </div>
+
+            <form
+              onSubmit={(e) => void handleSubscribe(e)}
+              className="mt-4 grid gap-2.5 sm:grid-cols-[1fr_0.85fr_auto_auto]"
+            >
+              <input
+                type="email"
+                required
+                value={subEmail}
+                onChange={(e) => setSubEmail(e.target.value)}
+                placeholder="Your email address"
+                aria-label="Email address"
+                className="rounded-xl border border-white/10 bg-slate-950/80 px-3.5 py-2 text-sm text-white placeholder:text-slate-500 focus:border-cyan-400/60 focus:outline-none"
+              />
+              <input
+                type="text"
+                value={subName}
+                onChange={(e) => setSubName(e.target.value)}
+                placeholder="First name (optional)"
+                aria-label="First name"
+                className="rounded-xl border border-white/10 bg-slate-950/80 px-3.5 py-2 text-sm text-white placeholder:text-slate-500 focus:border-cyan-400/60 focus:outline-none"
+              />
+              <select
+                value={subLang}
+                onChange={(e) => setSubLang(e.target.value)}
+                aria-label="Preferred language"
+                className="rounded-xl border border-white/10 bg-slate-950/80 px-3 py-2 text-sm text-white focus:border-cyan-400/60 focus:outline-none"
+              >
+                {SUBSCRIBER_LANGUAGE_OPTIONS.map((opt) => (
+                  <option key={opt.code} value={opt.code}>
+                    {opt.label}
+                  </option>
+                ))}
+              </select>
+              <button
+                type="submit"
+                disabled={submittingSub}
+                className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-cyan-600 px-4 py-2 text-sm font-semibold text-white hover:bg-cyan-500 disabled:opacity-60"
+              >
+                {submittingSub ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+                Subscribe
+              </button>
+            </form>
+
+            {subFeedback ? (
+              <p
+                className={cn(
+                  'mt-3 text-xs',
+                  subFeedback.kind === 'success' ? 'text-emerald-300' : 'text-red-300'
+                )}
+              >
+                {subFeedback.text}
+              </p>
+            ) : null}
+          </section>
+        ) : null}
+
         {tab === 'overview' ? (
           <div className="grid gap-4">
             {share.synopsis ? (
               <section className="rounded-2xl border border-white/10 bg-white/[0.03] p-6">
-                <h2 className="text-xs font-semibold uppercase tracking-widest text-slate-400">Synopsis</h2>
-                <p className="mt-3 whitespace-pre-wrap text-sm leading-relaxed text-slate-100">{share.synopsis}</p>
+                <h2 className="text-xs font-semibold uppercase tracking-widest text-slate-400">
+                  Synopsis
+                </h2>
+                <p className="mt-3 whitespace-pre-wrap text-sm leading-relaxed text-slate-100">
+                  {share.synopsis}
+                </p>
               </section>
             ) : null}
             {share.setting ? (
               <section className="rounded-2xl border border-white/10 bg-white/[0.03] p-6">
-                <h2 className="text-xs font-semibold uppercase tracking-widest text-slate-400">Setting</h2>
-                <p className="mt-3 whitespace-pre-wrap text-sm leading-relaxed text-slate-100">{share.setting}</p>
+                <h2 className="text-xs font-semibold uppercase tracking-widest text-slate-400">
+                  Setting
+                </h2>
+                <p className="mt-3 whitespace-pre-wrap text-sm leading-relaxed text-slate-100">
+                  {share.setting}
+                </p>
               </section>
             ) : null}
             {share.protagonist?.name ? (
               <section className="rounded-2xl border border-white/10 bg-white/[0.03] p-6">
-                <h2 className="text-xs font-semibold uppercase tracking-widest text-slate-400">Protagonist</h2>
+                <h2 className="text-xs font-semibold uppercase tracking-widest text-slate-400">
+                  Protagonist
+                </h2>
                 <p className="mt-3 text-lg font-medium">{share.protagonist.name}</p>
-                {share.protagonist.goal ? <p className="mt-1 text-sm text-slate-300">{share.protagonist.goal}</p> : null}
+                {share.protagonist.goal ? (
+                  <p className="mt-1 text-sm text-slate-300">{share.protagonist.goal}</p>
+                ) : null}
+              </section>
+            ) : null}
+            {activePlaylists.length > 0 ? (
+              <section className="rounded-2xl border border-white/10 bg-white/[0.03] p-6">
+                <h2 className="text-xs font-semibold uppercase tracking-widest text-slate-400">
+                  YouTube Playlists
+                </h2>
+                <div className="mt-3 flex flex-wrap gap-2">
+                  {activePlaylists.map((pl) => (
+                    <a
+                      key={pl.key}
+                      href={pl.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/5 px-3.5 py-1.5 text-xs font-medium text-slate-200 hover:border-amber-400/40 hover:text-white"
+                    >
+                      {pl.label}
+                      <ExternalLink className="h-3 w-3" />
+                    </a>
+                  ))}
+                </div>
               </section>
             ) : null}
             {!share.synopsis && !share.setting && !share.protagonist?.name ? (
@@ -188,7 +656,16 @@ export function SeriesShareView({ token, share }: { token: string; share: Public
                             : 'border-white/10 bg-white/[0.02] hover:border-white/20'
                         )}
                       >
-                        <p className="text-[11px] uppercase tracking-wide text-slate-500">Episode {item.episodeNumber}</p>
+                        <div className="flex items-center justify-between gap-2">
+                          <p className="text-[11px] uppercase tracking-wide text-slate-500">
+                            Episode {item.episodeNumber}
+                          </p>
+                          {item.published ? (
+                            <span className="rounded-full bg-emerald-500/20 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-emerald-300">
+                              Watch
+                            </span>
+                          ) : null}
+                        </div>
                         <p className="mt-1 text-sm font-medium text-white">{item.title}</p>
                       </button>
                     </li>
@@ -196,11 +673,25 @@ export function SeriesShareView({ token, share }: { token: string; share: Public
                 })}
               </ol>
               <article className="rounded-2xl border border-white/10 bg-white/[0.03] p-6">
-                <p className="text-[11px] uppercase tracking-widest text-amber-300">Episode {episode.episodeNumber}</p>
+                <EpisodePremierePlayer
+                  episode={episode}
+                  seriesTitle={share.title}
+                  selectedLanguage={selectedLanguage}
+                  onSelectLanguage={setSelectedLanguage}
+                  joinCode={share.publishing?.joinCode}
+                  joinUrl={share.publishing?.joinUrl}
+                />
+                <p className="text-[11px] uppercase tracking-widest text-amber-300">
+                  Episode {episode.episodeNumber}
+                </p>
                 <h2 className="mt-2 text-2xl font-semibold">{episode.title}</h2>
-                {episode.logline ? <p className="mt-3 text-sm leading-relaxed text-slate-200">{episode.logline}</p> : null}
+                {episode.logline ? (
+                  <p className="mt-3 text-sm leading-relaxed text-slate-200">{episode.logline}</p>
+                ) : null}
                 {episode.synopsis ? (
-                  <p className="mt-4 whitespace-pre-wrap text-sm leading-relaxed text-slate-300">{episode.synopsis}</p>
+                  <p className="mt-4 whitespace-pre-wrap text-sm leading-relaxed text-slate-300">
+                    {episode.synopsis}
+                  </p>
                 ) : null}
                 {episode.beats.length > 0 ? (
                   <ol className="mt-6 space-y-4">
@@ -209,9 +700,13 @@ export function SeriesShareView({ token, share }: { token: string; share: Public
                         <p className="text-sm font-medium text-white">
                           {beat.beatNumber > 0 ? `${beat.beatNumber}. ` : ''}
                           {beat.title}
-                          {beat.act ? <span className="ml-2 text-xs text-slate-500">Act {beat.act}</span> : null}
+                          {beat.act ? (
+                            <span className="ml-2 text-xs text-slate-500">Act {beat.act}</span>
+                          ) : null}
                         </p>
-                        {beat.description ? <p className="mt-1 text-sm text-slate-400">{beat.description}</p> : null}
+                        {beat.description ? (
+                          <p className="mt-1 text-sm text-slate-400">{beat.description}</p>
+                        ) : null}
                       </li>
                     ))}
                   </ol>
@@ -233,14 +728,55 @@ export function SeriesShareView({ token, share }: { token: string; share: Public
           ) : (
             <ul className="grid gap-3 sm:grid-cols-2">
               {share.characters.map((character) => (
-                <li key={character.name} className="rounded-2xl border border-white/10 bg-white/[0.03] p-5">
+                <li
+                  key={character.name}
+                  className="rounded-2xl border border-white/10 bg-white/[0.03] p-5"
+                >
                   <p className="text-base font-medium">{character.name}</p>
                   <p className="mt-1 text-xs capitalize text-amber-200/80">{character.role}</p>
-                  {character.description ? <p className="mt-3 text-sm leading-relaxed text-slate-300">{character.description}</p> : null}
+                  {character.description ? (
+                    <p className="mt-3 text-sm leading-relaxed text-slate-300">
+                      {character.description}
+                    </p>
+                  ) : null}
                 </li>
               ))}
             </ul>
           )
+        ) : null}
+
+        {share.publishing?.joinCode && share.publishing?.joinUrl ? (
+          <section className="rounded-2xl border border-emerald-500/25 bg-emerald-950/20 p-5 flex flex-wrap items-center justify-between gap-4">
+            <div className="space-y-1">
+              <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-emerald-300">
+                <Sparkles className="h-3.5 w-3.5" />
+                {share.publishing.mode === 'family_legacy'
+                  ? 'Add Another Family Chapter'
+                  : 'Contribute to This Series'}
+              </div>
+              <p className="text-sm text-slate-200">
+                {share.publishing.joinCtaText ||
+                  `Want to add another chapter to ${share.title}?`}
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => void handleCopyJoinCode()}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-400/30 bg-slate-900/80 px-3 py-2 font-mono text-xs text-emerald-200 hover:bg-slate-900"
+              >
+                {copiedCode ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
+                {share.publishing.joinCode}
+              </button>
+              <a
+                href={share.publishing.joinUrl}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-500"
+              >
+                Start a Chapter
+                <ExternalLink className="h-3.5 w-3.5" />
+              </a>
+            </div>
+          </section>
         ) : null}
       </main>
     </div>

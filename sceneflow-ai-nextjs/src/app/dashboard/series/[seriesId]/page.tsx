@@ -24,6 +24,7 @@ import {
   GitBranch,
   RotateCcw,
   Link2,
+  Share2,
 } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
@@ -76,6 +77,7 @@ import { DEFAULT_ART_STYLE } from '@/lib/treatment/blueprintFoundation'
 import { resolveContentIntentFromMetadata } from '@/lib/content/contentIntent'
 import { SeriesResonancePanel } from '@/components/series/SeriesResonancePanel'
 import { SeriesReferenceLibraryPanel } from '@/components/series/SeriesReferenceLibraryPanel'
+import { SeriesPublishingPanel } from '@/components/series/SeriesPublishingPanel'
 import { resolveFeaturedCharacter } from '@/lib/series/featuredCharacter'
 import { SeriesHeroHealthStrip } from '@/components/series/SeriesHeroHealthStrip'
 import { SeriesContinuityPanel } from '@/components/series/SeriesContinuityPanel'
@@ -880,6 +882,10 @@ export default function SeriesStudioPage() {
               <BookOpen className="w-4 h-4" />
               Continuity
             </TabsTrigger>
+            <TabsTrigger value="publishing" className={seriesTabClass}>
+              <Share2 className="w-4 h-4" />
+              Publish &amp; Distribute
+            </TabsTrigger>
           </TabsList>
 
           {/* Overview Tab */}
@@ -975,6 +981,14 @@ export default function SeriesStudioPage() {
               onRegenerateLocations={() => handleRegenerateField('locations')}
               isGenerating={isGenerating}
               onRefresh={refreshSeries}
+            />
+          </TabsContent>
+
+          <TabsContent value="publishing">
+            <SeriesPublishingPanel
+              seriesId={series.id}
+              seriesTitle={series.title}
+              episodes={episodes}
             />
           </TabsContent>
         </Tabs>

@@ -30,6 +30,7 @@ import {
 } from '@/lib/intake/clientPortalCopy'
 import { getLocaleDirection } from '@/i18n/locale'
 import type { BrandProfileSnapshot } from '@/lib/producer/producerProfileService'
+import type { PublicSeriesJoinResolution } from '@/types/seriesPublishing'
 import {
   getCoverageTopicsForNarrativeMode,
   getRealEstateOutlineTemplate,
@@ -54,6 +55,9 @@ export function ClientIntakeExperience({
 }: ClientIntakeExperienceProps) {
   const searchParams = useSearchParams()
   const langParam = searchParams.get('lang')
+  const seriesCodeParam = searchParams.get('seriesCode')
+
+  const [seriesJoinInfo, setSeriesJoinInfo] = useState<PublicSeriesJoinResolution | null>(null)
 
   const [locale, setLocale] = useState<ClientPortalLocale>(() =>
     resolveClientPortalLocale(langParam)
@@ -189,6 +193,28 @@ export function ClientIntakeExperience({
   useEffect(() => {
     void loadSession(langParam ? resolveClientPortalLocale(langParam) : undefined)
   }, [loadSession, langParam])
+
+  useEffect(() => {
+    const code = seriesCodeParam?.trim()
+    if (!code) {
+      setSeriesJoinInfo(null)
+      return
+    }
+    let cancelled = false
+    fetch(`/api/series/join/${encodeURIComponent(code)}`, { cache: 'no-store' })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (!cancelled && data?.success && data.series) {
+          setSeriesJoinInfo(data.series as PublicSeriesJoinResolution)
+        }
+      })
+      .catch(() => {
+        /* non-blocking: intake continues normally if join code lookup fails */
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [seriesCodeParam])
 
   useEffect(() => {
     if (typeof window === 'undefined') return
@@ -598,6 +624,21 @@ export function ClientIntakeExperience({
       </header>
 
       <main className="flex-1 max-w-3xl w-full mx-auto px-4 sm:px-6 py-6 flex flex-col">
+        {seriesJoinInfo && (
+          <div className="mb-4 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2.5 text-sm text-emerald-100">
+              <Film className="w-4 h-4 text-emerald-400 shrink-0" />
+              <span>
+                Adding a chapter to{' '}
+                <strong className="font-semibold text-white">{seriesJoinInfo.seriesTitle}</strong>
+              </span>
+            </div>
+            <span className="rounded-md border border-emerald-400/30 bg-slate-900/70 px-2 py-0.5 font-mono text-xs text-emerald-300">
+              Series Code: {seriesJoinInfo.code}
+            </span>
+          </div>
+        )}
+
         {error && (
           <div className="mb-4 rounded-xl border border-red-500/40 bg-red-500/10 px-4 py-3 text-sm text-red-200">
             {error}

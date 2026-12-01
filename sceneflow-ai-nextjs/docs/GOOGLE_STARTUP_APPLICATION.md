@@ -24,7 +24,7 @@
 
 ## Portal Copy-Paste: 100-Word Product Summary
 
-> SceneFlow AI (`https://sceneflowai.studio`) is a multi-tenant generative AI video SaaS studio built natively on Google Cloud Vertex AI (Gemini, Imagen 4, Veo 3.1 + EXT), Cloud Run, GCS, and Cloud SQL. Unlike isolated 10-second clip tools, SceneFlow provides an integrated Continuity Operating System—Series Room, Blueprint Room with Audience Resonance™ pre-render QA, Continuity Vault (multi-age character & wardrobe locks), Autonomous Production Agent, and 70+ language dubbing across 7 native UI languages. Self-serve SaaS subscribers (`$9` Explorer; `$29–$599/mo` tiers) use SceneFlow software to direct long-form episodic series, podcasts, training curricula, and white-label client video workflows.
+> SceneFlow AI (`https://sceneflowai.studio`) is a multi-tenant generative AI video SaaS studio built natively on Google Cloud Vertex AI (Gemini, Imagen 4, Veo 3.1 + EXT), Cloud Run, GCS, and Cloud SQL. Unlike isolated 10-second clip tools, SceneFlow provides an integrated Continuity Operating System—Series Room, Blueprint Room with Audience Resonance™ pre-render QA, Continuity Vault (multi-age character & wardrobe locks), Autonomous Production Agent, 70+ language dubbing, and native YouTube Series Playlist & Multi-Language Audio publishing. Self-serve subscribers (`$9` Explorer; `$29–$599/mo` tiers) use SceneFlow software to direct and publish episodic series, podcasts, training curricula, and white-label client workflows.
 
 ---
 
@@ -37,8 +37,9 @@
 | **Motion Video & Dialogue Extension** | **Vertex AI (Veo 3.1 + EXT)** | Native managed video generation and continuous multi-shot `EXT` dialogue chains *(enterprise subscribers may also configure optional BYOK keys for secondary providers)* |
 | **Video Rendering & Assembly** | **Google Cloud Run** | Stateless serverless FFmpeg 4K stream stitching, audio ducking, and multi-language muxing |
 | **Storage, Database & Delivery** | **GCS + Cloud SQL Postgres + Media CDN** | Continuity Vault media storage, credit ledgers, `content_translations` i18n cache, consent audit logs, and 7-language stream delivery |
+| **Series Distribution & Sync** | **YouTube Data API v3 (OAuth + MLA)** | End-to-end Series publishing into structured YouTube Playlists (Brand Accounts & creator channels) with Multi-Language Audio (MLA) tracks, chapter timestamps, and tokenized client publish handoff |
 
-**Every approved beat rendered on SceneFlow's managed tiers drives direct, recurring Google Cloud consumption across Vertex AI, Cloud Run, GCS, and Cloud SQL.**
+**Every approved episode produced and published on SceneFlow completes an end-to-end Google ecosystem flywheel—driving recurring Vertex AI, Cloud Run, GCS, and Cloud SQL consumption while feeding long-form, multilingual episodic series directly into YouTube.**
 
 ---
 
@@ -64,12 +65,13 @@
 
 **247 million creators and millions of SMBs need long-form narrative and commercial video—while first-generation AI video tools remain stuck in disconnected 5–10 second clips or static slide-avatars.**
 
-SceneFlow solves four structural bottlenecks in one multi-tenant SaaS studio (`Series Room → Blueprint Room → Production Stage → Final Cut → Screening Room`):
+SceneFlow solves five structural bottlenecks in one multi-tenant SaaS studio (`Series Room → Blueprint Room → Production Stage → Final Cut → Screening Room & YouTube Distribution`):
 
 1. **Audience Resonance™ Pre-Render QA Firewall:** Vertex AI Gemini scores narrative pacing, character depth, and commercial viability beat-by-beat *before* GPU video spend—preventing 70%+ of wasted clip regenerations.
 2. **Continuity Vault + Bookend Keyframe Director:** Locks multi-age cast turnarounds, wardrobes, props, and start/end keyframes (`t=0s → t=T`) across 15-to-45-minute episodes.
 3. **Unified Autonomous Production Agent + Granular Direct Control:** New storytellers generate full scenes with one click, while experienced directors retain frame-accurate camera, lens, lighting, and audio control (with BYOK support on Pro/Studio).
 4. **3-Layer Global Localization (7 Native UI Languages + 70+ Delivery Languages):** Separates Interface Locale (`EN, ES, PT, HI, ZH, AR, TH`), Story Locale (authored natively in Gemini), and English-normalized machine prompts (`englishForModel`) so Imagen and Veo never suffer non-English visual degradation.
+5. **Compounding Series Continuity & Native YouTube Distribution Flywheel:** Shared Series Continuity Libraries (locked cast, locations, props, and aesthetic) make every subsequent episode faster and visually consistent while driving fresh Vertex AI and Cloud Run compute—then ship finished episodes straight into organized YouTube Series Playlists with Multi-Language Audio (MLA), chapter timestamps, and zero-login client publish handoff.
 
 ---
 

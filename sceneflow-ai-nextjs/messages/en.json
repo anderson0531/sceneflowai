@@ -270,7 +270,7 @@
         "id": "series-desk",
         "label": "Series Room",
         "headline": "Build a universe once. Produce episodes forever.",
-        "promise": "Develop a multi-episode drama, animated sitcom, documentary, creator podcast channel, or training curriculum from one shared Series Bible. Your locked cast, voice profiles, locations, props, and visual DNA carry automatically into every episode—or skip straight to the Blueprint Room for a standalone film or client memoir.",
+        "promise": "Develop a multi-episode drama, animated sitcom, documentary, family legacy series, or training curriculum from one shared Series Bible. Your locked cast, voice profiles, locations, props, archival photos, and visual DNA carry automatically into every episode—then ship straight to structured YouTube playlists, Series Premiere Hubs, and multilingual subscriber alerts.",
         "features": [
           {
             "icon": "newSeries",
@@ -301,7 +301,7 @@
           {
             "icon": "seriesReview",
             "title": "Season Bible & Continuity",
-            "description": "Read or listen to the narrated season overview and episode slate. SceneFlow locks your story threads, cast profiles, recurring locations, and signature props into a shared Reference Library that every episode inherits automatically—eliminating continuity drift across multi-part storytelling.",
+            "description": "Read or listen to the narrated season overview and episode slate. SceneFlow locks your story threads, cast profiles, recurring locations, signature props, archival source photos, and Series Intro/Outro Bumpers into a shared Continuity Library that every episode inherits—plus opt-in \"Previously on…\" flashback scene imports and a built-in Publish & Distribute Control Room.",
             "screenshot": "Overview Listen, Episodes Listen, Consistency, Continuity — Cast, Locations, Props, Settings",
             "learnMore": {
               "items": [
@@ -314,12 +314,12 @@
                   "description": "Visual aesthetics, canonical plot events, and character relationship threads stay locked across the entire season."
                 },
                 {
-                  "title": "Shared Reference Library inheritance",
-                  "description": "Cast portraits, voice profiles, wardrobes, locations, and signature props carry automatically into every episode you produce."
+                  "title": "Shared Continuity Library & archival media",
+                  "description": "Cast portraits, voice profiles, wardrobes, locations, props, Series Intro/Outro Bumpers, and uploaded archival source photos carry automatically into every episode."
                 },
                 {
-                  "title": "Centralized canon management",
-                  "description": "Update a character look, location plate, or prop once in the Series Bible to propagate the change to future episodes."
+                  "title": "Opt-in flashback callbacks & Series distribution",
+                  "description": "Import a shared milestone or \"Previously on…\" scene into a new episode without altering the original, and manage YouTube playlists, Join Codes, and subscriber alerts right inside Series Room."
                 }
               ]
             }
@@ -1176,22 +1176,22 @@
               },
               {
                 "icon": "shipPackage",
-                "title": "Direct Publishing",
-                "description": "Export the final EBU R128-normalized master MP4 in 1080p or 4K, download complete production stems, or let SceneFlow auto-generate high-CTR thumbnails, localized titles, chapter markers, and descriptions to publish scenes, chapters, and promos directly to YouTube, TikTok, and Facebook.",
+                "title": "Direct Publishing & Client Handoff",
+                "description": "Export EBU R128-normalized 4K masters, publish directly to structured YouTube Series Playlists (Master + Branch/Era playlists with auto-generated thumbnails, chapter timestamps, Prev/Next link backfilling, and Series Join Codes), or send a zero-login Client Publish Handoff link so families and clients approve and publish straight to their own YouTube Brand Account.",
                 "screenshot": "Direct Publishing — MP4 export and direct publishing to YouTube, TikTok, and Facebook",
                 "learnMore": {
                   "items": [
                     {
-                      "title": "Master MP4 or direct social publishing",
-                      "description": "Export the final master MP4 or publish scenes, chapters, and promos directly to YouTube, TikTok, and Facebook."
+                      "title": "Multi-Playlist YouTube Series Sync & Join Codes",
+                      "description": "Auto-organize episodes into Master and Branch/Era playlists with chapter timestamps, Prev/Next episode link backfilling, and embedded Series Join Codes that invite the next relative or contributor."
                     },
                     {
-                      "title": "Auto-generated thumbnails & metadata",
-                      "description": "Let SceneFlow auto-generate high-contrast thumbnails, localized titles, descriptions, tags, and chapter markers for every release."
+                      "title": "Zero-Login Client Publish Handoff",
+                      "description": "Send a white-label delivery link so clients or Family Stewards review, approve, connect their YouTube Brand Account once, and stream 4K masters directly from cloud to YouTube with zero SceneFlow login."
                     },
                     {
-                      "title": "Archival stems & screenplay bundle",
-                      "description": "Download stitched video masters, isolated dialogue and SFX stems, subtitle files, and formatted screenplays in one production package."
+                      "title": "TikTok, Facebook & 1-Tap WhatsApp Share Packs",
+                      "description": "Publish directly to YouTube, TikTok (Direct or Draft Inbox), and Facebook Pages—or copy 1-tap WhatsApp and Private Facebook Group announcements alongside archival stems and 4K MP4 downloads."
                     }
                   ]
                 }
@@ -1204,30 +1204,30 @@
         "id": "screening-room",
         "label": "Screening Room",
         "headline": "Screen the cut, rally your team, and premiere globally.",
-        "promise": "Your private theatre and finishing suite. Watch the Pre-Vis animatic, individual scenes, chapters, promos, and multi-language streams in one unified player. Share a single link for timestamped stakeholder notes—and ship a 3–5 minute scene, an 8–12 minute chapter, a promo, or the master while the rest of the production continues.",
+        "promise": "Your private theatre, finishing suite, and Series Premiere Hub. Watch Pre-Vis animatics, scenes, chapters, and multi-language streams in one unified player, collect timestamped stakeholder notes, and let family members or fans follow your Series in their preferred language for automated Episode Premiere Alerts—even on Unlisted YouTube releases.",
         "features": [
           {
             "icon": "screeningPlayer",
-            "title": "One Unified Player",
-            "description": "Switch instantly between Pre-Vis animatics, stitched scenes, multi-scene chapters, promo trailers, and your final master. Switch Language Streams on the fly to audition dubbed audio, dialogue-free stem mixes, and regenerated dialogue or signage clips—always frame-locked to the exact cut from the Mixer.",
+            "title": "Unified Player & Series Premiere Hub",
+            "description": "Switch instantly between Pre-Vis animatics, stitched scenes, chapters, promos, and 70+ language streams—or share your Series Premiere Hub where family members, friends, and fans watch episodes in order, switch languages on the fly, and subscribe for localized Episode Premiere Alerts whenever a new chapter drops.",
             "screenshot": "Screening Room player",
             "learnMore": {
               "items": [
                 {
                   "title": "Every milestone in one theatre",
-                  "description": "Switch effortlessly among Pre-Vis animatics, individual scenes, chapters, promos, and the final master."
+                  "description": "Switch effortlessly among Pre-Vis animatics, individual scenes, chapters, promos, and the final master—frame-locked to the Broadcast Mixer."
                 },
                 {
                   "title": "Live language stream auditioning",
                   "description": "Audition any Language Stream—dubbed audio, lip-sync, or regenerated dialogue and signage clips—on the fly without reloading the timeline."
                 },
                 {
-                  "title": "Frame-locked to the Broadcast Mixer",
-                  "description": "Every stream plays the exact stitch transitions, J/L-cut overlaps, auto-ducking curves, and loudness normalization rendered in the Mixer."
+                  "title": "Multilingual Series Subscribers & Premiere Alerts",
+                  "description": "Viewers subscribe to a Series in their preferred language (double opt-in with 1-click unsubscribe) and receive localized premiere emails with thumbnails and direct watch links—closing YouTube's Unlisted notification gap."
                 },
                 {
-                  "title": "Incremental episodic shipping",
-                  "description": "Ship a finished 3–5 minute scene, an 8–12 minute chapter, or a social promo immediately while downstream chapters continue rendering."
+                  "title": "1-Tap Family & Fan Share Packs",
+                  "description": "Copy ready-to-paste WhatsApp and Private Facebook Group announcements with deep links and embedded Series Join Codes to grow every release organically."
                 }
               ]
             }
@@ -1920,7 +1920,7 @@
           "estComputeUsd": 34,
           "estOperatorUsd": 88,
           "activeMinutesLabel": "~1.75 hrs",
-          "keyAdvantage": "3-Rung Value Ladder: $29 Blueprint Pass → $149 Same-Day Express 4K Cinema (~$18 total cost, ~88% margin) → $599+ Full-Motion upgrade with zero rework."
+          "keyAdvantage": "3-Rung Value Ladder + Viral Repeat Chapters: $29 Blueprint Pass → $149 Express 4K → $599+ Full-Motion Series—delivered straight to the family’s YouTube Brand Account playlists with embedded Series Join Codes & multilingual episode alerts that spark the next relative’s chapter."
         },
         {
           "id": "realestate",
