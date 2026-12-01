@@ -1628,13 +1628,15 @@ describe('Desktop (1280px/1440px) & Samsung Galaxy S23 (360px) UI, Button Fit & 
       ).toBeGreaterThan(1)
     }
 
-    // MobileDisclosure blocks start collapsed on mobile (data-mobile-disclosure-open="false") and expand cleanly on tap
+    // Always-visible mobile proof strip and untrapped section CTAs stay outside MobileDisclosure
+    expect(studioShowcase?.querySelector('[data-testid="longform-mobile-proof-strip"]')).toBeTruthy()
+    expect(studioShowcase?.querySelector('[data-testid="longform-section-ctas"]')).toBeTruthy()
+
+    // Consolidated MobileDisclosure blocks start collapsed on mobile (data-mobile-disclosure-open="false") and expand cleanly on tap
     for (const testId of [
       'chapter-details-disclosure',
       'longform-math-disclosure',
-      'trailer-spotlight-disclosure',
       'craft-pillars-disclosure',
-      'immediate-lift-disclosure',
       'comparison-matrix-disclosure',
     ]) {
       const wrapper = studioShowcase?.querySelector(`[data-testid="${testId}"]`)
@@ -1651,7 +1653,7 @@ describe('Desktop (1280px/1440px) & Samsung Galaxy S23 (360px) UI, Button Fit & 
       expect(body?.className.split(/\s+/)).not.toContain('hidden')
     }
 
-    // 5. Render StudioGuidedTourSection and verify single mounted player + collapsible room details on mobile
+    // 5. Render StudioGuidedTourSection and verify single mounted player + instant mobile lens summary + collapsible room details
     renderElement(
       React.createElement(
         NextIntlClientProvider,
@@ -1660,6 +1662,9 @@ describe('Desktop (1280px/1440px) & Samsung Galaxy S23 (360px) UI, Button Fit & 
       )
     )
     expect(container?.querySelectorAll('[data-testid="inset-room-tour-player"]')).toHaveLength(1)
+    expect(
+      container?.querySelector('[data-testid="guided-tour-mobile-lens-summary"]')
+    ).toBeTruthy()
     const tourDisclosure = container?.querySelector(
       '[data-testid="guided-tour-room-details-disclosure"]'
     )
@@ -1669,18 +1674,48 @@ describe('Desktop (1280px/1440px) & Samsung Galaxy S23 (360px) UI, Button Fit & 
     clickElement(tourToggleBtn!)
     expect(tourToggleBtn?.getAttribute('aria-expanded')).toBe('true')
 
-    // 6. Verify VideoServicesSpotlightSection, PricingCredits, and TrustSafeguardSection all wire MobileDisclosure cleanly
+    // 6. Verify VideoServicesSpotlightSection, IndieCreatorMonetizationSection, ImmersiveTourSpotlightSection, PricingCredits, and TrustSafeguardSection wire MobileDisclosure cleanly & have zero missing P0 assets
+    expect(videoServicesSrc).toContain('testId="vsp-margin-ladder-disclosure"')
     expect(videoServicesSrc).toContain('testId="vertical-playbook-disclosure"')
     expect(videoServicesSrc).toContain('testId="calculator-cost-breakdown-disclosure"')
     expect(videoServicesSrc).toContain('testId="blueprint-flywheel-disclosure"')
     expect(videoServicesSrc).toContain('testId="customer-portal-disclosure"')
+    expect(videoServicesSrc).toContain('testId="vsp-modular-addons-disclosure"')
     expect(videoServicesSrc).toContain('testId="agency-scale-ops-disclosure"')
 
+    const indieSrc = readSource('src/components/landing/IndieCreatorMonetizationSection.tsx')
+    expect(indieSrc).toContain('testId="indie-monetization-stack-disclosure"')
+    expect(indieSrc).toContain('isPrelaunchAccessModeEnabled')
+
+    const tourSpotlightSrc = readSource('src/components/landing/ImmersiveTourSpotlightSection.tsx')
+    expect(tourSpotlightSrc).toContain('testId="immersive-tour-package-disclosure"')
+    expect(tourSpotlightSrc).toContain('testId="immersive-tour-sizing-disclosure"')
+    expect(tourSpotlightSrc).toContain('clip-aerial-approach-golden.mp4')
+
     const pricingSrc = readSource('src/components/landing/PricingCredits.tsx')
+    expect(pricingSrc).toContain('testId="pricing-comparison-table-disclosure"')
     expect(pricingSrc).toContain('testId="pricing-perspectives-disclosure"')
     expect(pricingSrc).toContain('testId="pricing-membership-topups-disclosure"')
 
     const trustSrc = readSource('src/components/landing/TrustSafeguardSection.tsx')
     expect(trustSrc).toContain('testId="trust-tiers-disclosure"')
+    expect(trustSrc).toContain('/images/google-cloud-logo.png')
+    expect(trustSrc).toContain('/images/vertex-ai-logo.svg')
+    expect(existsSync(path.join(ROOT, 'public/images/google-cloud-logo.png'))).toBe(true)
+    expect(existsSync(path.join(ROOT, 'public/images/vertex-ai-logo.svg'))).toBe(true)
+
+    // Verify all newly wired landing editorial & Longform era-authentic stills exist on disk
+    for (const relAsset of [
+      'public/images/landing/indie-smart-tv-studio.jpg',
+      'public/images/landing/continuity-age-lock-proof.jpg',
+      'public/images/landing/longform/life-ch1-1958-childhood.jpg',
+      'public/images/landing/longform/life-ch3-1974-bakery.jpg',
+      'public/images/landing/longform/life-ch4-1978-storm-rally.jpg',
+      'public/images/landing/longform/life-ch5-family-table.jpg',
+      'public/images/landing/longform/life-ch6-80th-reunion.jpg',
+      'public/images/landing/longform/re-ch4-family-gathering.jpg',
+    ]) {
+      expect(existsSync(path.join(ROOT, relAsset)), `missing ${relAsset}`).toBe(true)
+    }
   })
 })

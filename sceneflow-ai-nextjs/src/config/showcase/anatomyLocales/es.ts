@@ -34,7 +34,7 @@ export const CHAPTER_ANATOMY_ES: LongformChapterAnatomyLocaleCopy = {
       durationLabel: '10,5 min',
       eraBadge: '1958 · Raíces de infancia',
       title: 'La calle empedrada y las tardes de radio',
-      posterImage: '/landing/video-services/memoir-1.webp',
+      posterImage: '/images/landing/longform/life-ch1-1958-childhood.jpg',
       clientInputLabel: '2 fotos en blanco y negro descoloridas + nota de voz de 3 min',
       clientInputDetail:
         'Solo dos fotografías arrugadas de la infancia y una breve grabación de teléfono describiendo las cenas familiares de los domingos y la cocina de la abuela.',
@@ -83,7 +83,7 @@ export const CHAPTER_ANATOMY_ES: LongformChapterAnatomyLocaleCopy = {
       durationLabel: '11,5 min',
       eraBadge: '1974 · Empezar desde cero',
       title: 'Primer invierno en el horno de ladrillo de la esquina',
-      posterImage: '/landing/video-services/brand-1.webp',
+      posterImage: '/images/landing/longform/life-ch3-1974-bakery.jpg',
       clientInputLabel: '3 Polaroids antiguas + dirección del local',
       clientInputDetail:
         'Tres Polaroids amarillentas del letrero original de la panadería y relatos hablados sobre madrugar a las 4:00 a. m. durante la recesión de 1974.',
@@ -107,7 +107,7 @@ export const CHAPTER_ANATOMY_ES: LongformChapterAnatomyLocaleCopy = {
       durationLabel: '11,5 min',
       eraBadge: '1978 · Crisis sin fotografías',
       title: 'La noche en que el barrio salvó la panadería',
-      posterImage: '/landing/video-services/memoir-2.webp',
+      posterImage: '/images/landing/longform/life-ch4-1978-storm-rally.jpg',
       clientInputLabel: '0 fotos · Solo relato familiar hablado',
       clientInputDetail:
         'Nadie tenía cámara durante la inundación de la tormenta invernal de 1978, pero sigue siendo la noche más recordada de la historia familiar.',
@@ -131,7 +131,7 @@ export const CHAPTER_ANATOMY_ES: LongformChapterAnatomyLocaleCopy = {
       durationLabel: '11,0 min',
       eraBadge: '1994–2012 · Pasar la antorcha',
       title: 'Graduaciones, bodas y mesas de domingo',
-      posterImage: '/landing/video-services/realestate-1.webp',
+      posterImage: '/images/landing/longform/life-ch5-family-table.jpg',
       clientInputLabel: '15 fotos de álbum familiar + notas de voz de parientes',
       clientInputDetail:
         'Fotos escaneadas de hitos de los años 90 y 2000 combinadas con homenajes de audio enviados por hijos y sobrinos mediante el enlace de invitados.',
@@ -155,7 +155,7 @@ export const CHAPTER_ANATOMY_ES: LongformChapterAnatomyLocaleCopy = {
       durationLabel: '11,5 min',
       eraBadge: 'Hoy · Legado vivo',
       title: 'La reunión de los 80 años y la receta heredada',
-      posterImage: '/landing/video-services/brand-2.webp',
+      posterImage: '/images/landing/longform/life-ch6-80th-reunion.jpg',
       clientInputLabel: '1 video de sala grabado con teléfono + fotos recientes',
       clientInputDetail:
         'Una cálida grabación casera de 5 minutos de Elena, de 82 años, entregando su cuaderno de recetas a su nieta Maya.',

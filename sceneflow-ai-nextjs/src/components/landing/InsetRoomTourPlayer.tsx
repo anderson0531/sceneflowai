@@ -17,6 +17,7 @@ import {
   normalizeWalkthroughDubLocale,
 } from '@/config/landing/doorWalkthroughCopy'
 import {
+  FEATURE_ROOM_POSTERS,
   featureRoomVideoSources,
   type FeatureRoomId,
 } from '@/config/landing/featureRoomMedia'
@@ -239,6 +240,7 @@ export function InsetRoomTourPlayer({
         <video
           ref={videoRef}
           key={`${roomId}-${activeDubLocale}`}
+          poster={FEATURE_ROOM_POSTERS[roomId] || undefined}
           playsInline
           muted={isMuted}
           preload="metadata"
@@ -384,12 +386,12 @@ export function InsetRoomTourPlayer({
             </span>
           </div>
 
-          {/* Number-Only Chapter Bookmark Buttons (01, 02, 03…) with Full Narration Tooltips */}
+          {/* Number-Only Chapter Bookmark Buttons (01, 02, 03…) — hidden on narrow mobile to reduce clutter, always in DOM */}
           <div
             role="group"
             aria-label={uiCopy.beatsHeading}
             data-testid="room-tour-bookmarks"
-            className="flex flex-wrap items-center gap-1.5"
+            className="hidden sm:flex flex-wrap items-center gap-1.5"
           >
             {beats.map((beatLine, idx) => {
               const numLabel = String(idx + 1).padStart(2, '0')

@@ -105,7 +105,7 @@ export const REAL_ESTATE_ANATOMY_NL: RealEstateAnatomyLocaleCopy = {
       remodelTitle: 'Een Jaar Vol Familiebijeenkomsten',
       preconBadge: 'Hoofdstuk 4 · Buurt & Scholen',
       preconTitle: 'Scholen, Lokale Cafés & Wonen in 4 Seizoenen',
-      posterImage: '/landing/video-services/brand-2.webp',
+      posterImage: '/images/landing/longform/re-ch4-family-gathering.jpg',
       clientInputLabel: 'Lokale schoolbeoordelingen + buurthoogtepunten',
       clientInputDetail:
         'Hoog aangeschreven scholen in de buurt, versmarkten, jachthaven- of golftoegang en kopersprofiel (groeiend gezin, empty-nester of internationale koper).',

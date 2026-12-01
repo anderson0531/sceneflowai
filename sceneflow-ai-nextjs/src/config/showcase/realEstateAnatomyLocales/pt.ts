@@ -105,7 +105,7 @@ export const REAL_ESTATE_ANATOMY_PT: RealEstateAnatomyLocaleCopy = {
       remodelTitle: 'Um Ano de Encontros em Família',
       preconBadge: 'Capítulo 4 · Bairro e Escolas',
       preconTitle: 'Escolas, Cafés Locais e Vida nas 4 Estações',
-      posterImage: '/landing/video-services/brand-2.webp',
+      posterImage: '/images/landing/longform/re-ch4-family-gathering.jpg',
       clientInputLabel: 'Avaliações de escolas locais + destaques do bairro',
       clientInputDetail:
         'Escolas bem avaliadas nas proximidades, feiras locais, acesso a marina/golfe e perfil do comprador (família em crescimento, casal sem filhos em casa ou comprador internacional).',

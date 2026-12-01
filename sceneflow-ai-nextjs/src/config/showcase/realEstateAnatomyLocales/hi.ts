@@ -105,7 +105,7 @@ export const REAL_ESTATE_ANATOMY_HI: RealEstateAnatomyLocaleCopy = {
       remodelTitle: 'पारिवारिक उत्सवों का एक वर्ष',
       preconBadge: 'अध्याय 4 · पड़ोस और स्कूल',
       preconTitle: 'स्कूल, स्थानीय कैफ़े और 4-मौसम का जीवन',
-      posterImage: '/landing/video-services/brand-2.webp',
+      posterImage: '/images/landing/longform/re-ch4-family-gathering.jpg',
       clientInputLabel: 'स्थानीय स्कूल रेटिंग + आस-पड़ोस की विशेषताएं',
       clientInputDetail:
         'आसपास के शीर्ष स्कूल, फ़ार्मर्स मार्केट, मरीना/गोल्फ़ की सुविधा और खरीदार प्रोफ़ाइल (बढ़ता परिवार, रिटायर्ड दंपति या अंतरराष्ट्रीय खरीदार)।',

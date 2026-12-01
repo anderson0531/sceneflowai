@@ -105,7 +105,7 @@ export const REAL_ESTATE_ANATOMY_KO: RealEstateAnatomyLocaleCopy = {
       remodelTitle: '가족 모임이 채우는 사계절',
       preconBadge: '챕터 4 · 입지 & 학군',
       preconTitle: '명문 학군, 로컬 카페 & 사계절 라이프',
-      posterImage: '/landing/video-services/brand-2.webp',
+      posterImage: '/images/landing/longform/re-ch4-family-gathering.jpg',
       clientInputLabel: '인근 학군 평점 + 동네 핵심 인프라',
       clientInputDetail:
         '인근 우수 학교, 파머스 마켓, 마리나/골프장 접근성 및 타깃 매수자 페르소나(자녀 양육 가정, 은퇴 부부, 해외 매수자).',

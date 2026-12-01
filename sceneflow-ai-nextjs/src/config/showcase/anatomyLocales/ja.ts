@@ -34,7 +34,7 @@ export const CHAPTER_ANATOMY_JA: LongformChapterAnatomyLocaleCopy = {
       durationLabel: '10.5分',
       eraBadge: '1958年 · 幼少期のルーツ',
       title: '石畳の通りとラジオの夜',
-      posterImage: '/landing/video-services/memoir-1.webp',
+      posterImage: '/images/landing/longform/life-ch1-1958-childhood.jpg',
       clientInputLabel: '色あせた白黒写真2枚＋3分の音声メモ',
       clientInputDetail:
         '折り目のついた幼少期のスナップ写真2枚と、日曜日の家族の食卓や祖母の台所について語った短いスマートフォン録音のみ。',
@@ -83,7 +83,7 @@ export const CHAPTER_ANATOMY_JA: LongformChapterAnatomyLocaleCopy = {
       durationLabel: '11.5分',
       eraBadge: '1974年 · ゼロからの創業',
       title: '角のレンガ窯で迎えた最初の冬',
-      posterImage: '/landing/video-services/brand-1.webp',
+      posterImage: '/images/landing/longform/life-ch3-1974-bakery.jpg',
       clientInputLabel: 'ヴィンテージのポラロイド写真3枚＋店舗住所',
       clientInputDetail:
         '創業当時のベーカリーの看板が写った黄ばんだポラロイド3枚と、1974年の不況下に毎朝4時起きで働いた思い出話。',
@@ -107,7 +107,7 @@ export const CHAPTER_ANATOMY_JA: LongformChapterAnatomyLocaleCopy = {
       durationLabel: '11.5分',
       eraBadge: '1978年 · 写真の残らない危機',
       title: '街のみんながベーカリーを救った夜',
-      posterImage: '/landing/video-services/memoir-2.webp',
+      posterImage: '/images/landing/longform/life-ch4-1978-storm-rally.jpg',
       clientInputLabel: '写真0枚 · 家族に語り継がれる話のみ',
       clientInputDetail:
         '1978年の冬の暴風雨による浸水の夜、カメラを構える余裕など誰にもありませんでした。それでも家族の歴史の中で最も語り継がれる一夜です。',
@@ -131,7 +131,7 @@ export const CHAPTER_ANATOMY_JA: LongformChapterAnatomyLocaleCopy = {
       durationLabel: '11.0分',
       eraBadge: '1994〜2012年 · 受け継がれる灯',
       title: '卒業式、結婚式、そして日曜の食卓',
-      posterImage: '/landing/video-services/realestate-1.webp',
+      posterImage: '/images/landing/longform/life-ch5-family-table.jpg',
       clientInputLabel: '家族アルバム写真15枚＋親族からの音声メッセージ',
       clientInputDetail:
         '1990〜2000年代の節目のスキャン写真に、ゲスト投稿リンク経由で子どもたちや姪たちから集めた音声トリビュートを組み合わせ。',
@@ -155,7 +155,7 @@ export const CHAPTER_ANATOMY_JA: LongformChapterAnatomyLocaleCopy = {
       durationLabel: '11.5分',
       eraBadge: '現在 · 生き続けるレガシー',
       title: '80歳の再会と次世代へ手渡すレシピ',
-      posterImage: '/landing/video-services/brand-2.webp',
+      posterImage: '/images/landing/longform/life-ch6-80th-reunion.jpg',
       clientInputLabel: 'リビングのスマホ動画1本＋最近の家族写真',
       clientInputDetail:
         '82歳のエレナが孫娘マヤへレシピ帳を手渡す、温かな5分間のリビング録画。',

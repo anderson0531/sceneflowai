@@ -34,7 +34,7 @@ export const CHAPTER_ANATOMY_TH: LongformChapterAnatomyLocaleCopy = {
       durationLabel: '10.5 นาที',
       eraBadge: '1958 · รากเหง้าวัยเยาว์',
       title: 'ถนนหินกรวดและยามเย็นกับเสียงวิทยุ',
-      posterImage: '/landing/video-services/memoir-1.webp',
+      posterImage: '/images/landing/longform/life-ch1-1958-childhood.jpg',
       clientInputLabel: 'ภาพถ่ายขาวดำสีซีด 2 ใบ + คลิปเสียงเล่าเรื่อง 3 นาที',
       clientInputDetail:
         'มีเพียงภาพถ่ายวัยเด็กที่มีรอยพับสองใบ กับเสียงบันทึกสั้นๆ จากโทรศัพท์ที่เล่าถึงมื้อค่ำวันอาทิตย์ของครอบครัวและห้องครัวของคุณยาย',
@@ -83,7 +83,7 @@ export const CHAPTER_ANATOMY_TH: LongformChapterAnatomyLocaleCopy = {
       durationLabel: '11.5 นาที',
       eraBadge: '1974 · สร้างทุกอย่างจากศูนย์',
       title: 'ฤดูหนาวแรกหน้าเตาอิฐหัวมุมถนน',
-      posterImage: '/landing/video-services/brand-1.webp',
+      posterImage: '/images/landing/longform/life-ch3-1974-bakery.jpg',
       clientInputLabel: 'ภาพโพลารอยด์เก่า 3 ใบ + ที่อยู่ร้านเดิม',
       clientInputDetail:
         'ภาพโพลารอยด์สีเหลืองซีดสามใบของป้ายร้านเบเกอรี่ดั้งเดิม และเรื่องเล่าถึงการตื่นตี 4 ท่ามกลางภาวะเศรษฐกิจถดถอยปี 1974',
@@ -107,7 +107,7 @@ export const CHAPTER_ANATOMY_TH: LongformChapterAnatomyLocaleCopy = {
       durationLabel: '11.5 นาที',
       eraBadge: '1978 · วิกฤตไร้ภาพถ่าย',
       title: 'ค่ำคืนที่เพื่อนบ้านร่วมแรงปกป้องร้านเบเกอรี่',
-      posterImage: '/landing/video-services/memoir-2.webp',
+      posterImage: '/images/landing/longform/life-ch4-1978-storm-rally.jpg',
       clientInputLabel: '0 ภาพถ่าย · มีเพียงเรื่องเล่าปากต่อปากของครอบครัว',
       clientInputDetail:
         'ไม่มีใครถือกล้องถ่ายรูปในช่วงน้ำท่วมจากพายุฤดูหนาวปี 1978 — แต่กลับเป็นค่ำคืนที่ถูกเล่าขานมากที่สุดในประวัติศาสตร์ครอบครัว',
@@ -131,7 +131,7 @@ export const CHAPTER_ANATOMY_TH: LongformChapterAnatomyLocaleCopy = {
       durationLabel: '11.0 นาที',
       eraBadge: '1994–2012 · ส่งต่อคบเพลิง',
       title: 'วันรับปริญญา งานวิวาห์ และโต๊ะอาหารวันอาทิตย์',
-      posterImage: '/landing/video-services/realestate-1.webp',
+      posterImage: '/images/landing/longform/life-ch5-family-table.jpg',
       clientInputLabel: 'ภาพจากอัลบั้มครอบครัว 15 ใบ + คลิปเสียงจากญาติ',
       clientInputDetail:
         'ภาพถ่ายสแกนเหตุการณ์สำคัญยุค 1990–2000 ผสานกับเสียงคำอวยพรและความทรงจำจากลูกหลานที่ส่งเข้ามาผ่านลิงก์แขกรับเชิญ',
@@ -155,7 +155,7 @@ export const CHAPTER_ANATOMY_TH: LongformChapterAnatomyLocaleCopy = {
       durationLabel: '11.5 นาที',
       eraBadge: 'วันนี้ · มรดกที่มีชีวิต',
       title: 'งานรวมญาติวัย 80 ปี และสมุดสูตรที่ส่งต่อสู่รุ่นหลาน',
-      posterImage: '/landing/video-services/brand-2.webp',
+      posterImage: '/images/landing/longform/life-ch6-80th-reunion.jpg',
       clientInputLabel: 'วิดีโอมือถือในห้องนั่งเล่น 1 คลิป + ภาพถ่ายครอบครัวล่าสุด',
       clientInputDetail:
         'วิดีโอบรรยากาศอบอุ่นความยาว 5 นาทีในห้องนั่งเล่น ขณะเอเลนาวัย 82 ปีมอบสมุดจดสูตรอาหารของเธอให้หลานสาวมายา',

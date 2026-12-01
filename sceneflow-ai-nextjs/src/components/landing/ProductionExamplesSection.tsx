@@ -6,12 +6,6 @@ import { useTranslations } from 'next-intl'
 import { Clapperboard, Target } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 import {
-  Accordion,
-  AccordionContent,
-  AccordionItem,
-  AccordionTrigger,
-} from '@/components/ui/accordion'
-import {
   ProductionStyleCard,
   type ProductionStyleCardData,
 } from '@/components/landing/ProductionStyleCard'
@@ -44,9 +38,11 @@ export const PRODUCTION_EXAMPLES_SECTION_ID = 'production-examples'
 function TabbedGenreShowcase({
   cards,
   t,
+  isMobileView,
 }: {
   cards: ProductionStyleCardData[]
   t: ReturnType<typeof useTranslations<'productionShowcase'>>
+  isMobileView: boolean
 }) {
   const [activeId, setActiveId] = useState<string>(cards[0]?.id ?? 'drama')
   const activeIndex = Math.max(
@@ -58,84 +54,50 @@ function TabbedGenreShowcase({
   if (!activeCard) return null
 
   return (
-    <div className="mb-12 space-y-5">
-      {/* Single-Row 6-Genre Switcher Bar */}
-      <div
-        role="tablist"
-        aria-label="Production format examples"
-        className="flex flex-wrap items-center justify-center gap-2 rounded-2xl border border-white/10 bg-slate-900/75 p-2 backdrop-blur-md"
-      >
-        {cards.map((card) => {
-          const isSelected = card.id === activeCard.id
-          return (
-            <button
-              key={card.id}
-              type="button"
-              role="tab"
-              aria-selected={isSelected}
-              onClick={() => setActiveId(card.id)}
-              className={`inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition-all cursor-pointer ${
-                isSelected
-                  ? 'bg-gradient-to-r from-cyan-500/25 to-violet-500/25 text-white border border-cyan-400/60 shadow-lg shadow-cyan-500/10'
-                  : 'border border-transparent text-slate-300 hover:bg-white/5 hover:text-white'
-              }`}
-            >
-              <span>{card.title}</span>
-            </button>
-          )
-        })}
+    <div className="mb-10 sm:mb-12 space-y-4 sm:space-y-5">
+      {/* Compact Horizontal Scrollable 6-Genre Pill Rail on Mobile, Wrapped Centered Bar on Desktop */}
+      <div className="relative">
+        <div
+          role="tablist"
+          aria-label="Production format examples"
+          className="flex flex-nowrap sm:flex-wrap items-center justify-start sm:justify-center gap-2 overflow-x-auto sm:overflow-visible rounded-2xl border border-white/10 bg-slate-900/75 p-2 backdrop-blur-md [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        >
+          {cards.map((card) => {
+            const isSelected = card.id === activeCard.id
+            return (
+              <button
+                key={card.id}
+                type="button"
+                role="tab"
+                title={card.title}
+                aria-selected={isSelected}
+                onClick={() => setActiveId(card.id)}
+                className={`shrink-0 whitespace-nowrap inline-flex items-center gap-2 rounded-xl px-3.5 py-2 sm:px-4 sm:py-2.5 text-xs sm:text-sm font-semibold transition-all cursor-pointer ${
+                  isSelected
+                    ? 'bg-gradient-to-r from-cyan-500/25 to-violet-500/25 text-white border border-cyan-400/60 shadow-lg shadow-cyan-500/10'
+                    : 'border border-transparent text-slate-300 hover:bg-white/5 hover:text-white'
+                }`}
+              >
+                <span>{card.title}</span>
+              </button>
+            )
+          })}
+        </div>
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-y-0 right-0 w-8 rounded-r-2xl bg-gradient-to-l from-slate-950/90 to-transparent sm:hidden"
+        />
       </div>
 
-      {/* Unified Horizontal Screening Room + 4-Room Doors Panel */}
+      {/* Single Mounted Screening Room + 4-Room Doors Panel */}
       <ProductionStyleCard
         key={activeCard.id}
         card={activeCard}
         index={activeIndex}
-        layout="horizontal"
+        layout={isMobileView ? 'vertical' : 'horizontal'}
         {...exampleLabels(t)}
       />
     </div>
-  )
-}
-
-function MobileAccordion({
-  cards,
-  t,
-}: {
-  cards: ProductionStyleCardData[]
-  t: ReturnType<typeof useTranslations<'productionShowcase'>>
-}) {
-  return (
-    <Accordion type="single" collapsible className="mb-12 space-y-3" defaultValue={cards[0]?.id}>
-      {cards.map((card, index) => (
-        <AccordionItem
-          key={card.id}
-          value={card.id}
-          className="overflow-hidden rounded-2xl border border-gray-700/40 bg-slate-900/50"
-        >
-          <AccordionTrigger className="px-4 py-4 text-left hover:no-underline [&[data-state=open]>svg]:rotate-180">
-            <div className="flex min-w-0 flex-1 items-start gap-3 pr-3">
-              <Clapperboard className="mt-0.5 h-5 w-5 shrink-0 text-cyan-400" />
-              <div className="min-w-0 flex-1">
-                <p className="whitespace-normal break-words text-sm font-bold leading-snug text-white">
-                  {card.title}
-                </p>
-                <p className="mt-0.5 whitespace-normal break-words text-xs text-gray-400">
-                  {card.badge}
-                </p>
-              </div>
-            </div>
-          </AccordionTrigger>
-          <AccordionContent className="px-2 pb-2">
-            <ProductionStyleCard
-              card={card}
-              index={index}
-              {...exampleLabels(t)}
-            />
-          </AccordionContent>
-        </AccordionItem>
-      ))}
-    </Accordion>
   )
 }
 
@@ -194,12 +156,8 @@ export default function ProductionExamplesSection() {
           </p>
         </motion.div>
 
-        {/* Mount only the active layout so hidden duplicate <video> tags never hog connections and landscape phones (>=768px) never go blank */}
-        {isMobileView ? (
-          <MobileAccordion cards={cards} t={t} />
-        ) : (
-          <TabbedGenreShowcase cards={cards} t={t} />
-        )}
+        {/* Single unified genre pill rail + mounted player across mobile & desktop (eliminates 6-row mobile accordion chrome & duplicate videos) */}
+        <TabbedGenreShowcase cards={cards} t={t} isMobileView={isMobileView} />
 
         <motion.div
           className="text-center"

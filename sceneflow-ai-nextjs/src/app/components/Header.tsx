@@ -94,10 +94,10 @@ export function Header() {
       { elId: 'studio-tour', navId: 'studio-tour' },
       { elId: 'production-examples', navId: 'production-examples' },
       { elId: 'longform-differentiation', navId: 'longform-differentiation' },
-      { elId: 'video-services', navId: 'white-label-studios' },
+      { elId: 'white-label-studios', navId: 'white-label-studios' },
       { elId: 'immersive-tour', navId: 'immersive-tour' },
       { elId: 'key-features', navId: 'key-features' },
-      { elId: 'pricing', navId: 'credit-pricing' },
+      { elId: 'credit-pricing', navId: 'credit-pricing' },
       { elId: 'trust-safety', navId: 'trust-safety' },
     ]
     const navIdByEl = new Map<Element, string>()
@@ -392,6 +392,16 @@ export function Header() {
               </div>
 
               <div className="flex shrink-0 items-center gap-1.5">
+                {isScrolled && !isAuthenticated ? (
+                  <button
+                    type="button"
+                    onClick={() => scrollToSection('credit-pricing')}
+                    title={creditPricingLabel}
+                    className="md:hidden inline-flex min-h-[36px] items-center justify-center rounded-lg bg-gradient-to-r from-cyan-400 to-teal-400 px-2.5 py-1 text-[11px] font-bold text-slate-950 shadow-sm cursor-pointer"
+                  >
+                    {t.has('plansPricing') ? t('plansPricing') : 'Pricing'}
+                  </button>
+                ) : null}
                 <LanguageSelector variant="icon" />
                 {!isAuthenticated ? (
                   <Button
@@ -458,35 +468,42 @@ export function Header() {
             {isMobileMenuOpen && (
               <div className="xl:hidden max-h-[calc(100dvh-4rem)] overflow-y-auto pb-5 border-t border-gray-800/70 bg-sf-brand-navy/98">
                 <nav className="flex flex-col space-y-1 pt-3">
-                  <button type="button" onClick={() => scrollToSection('studio-tour')} className="flex items-center gap-2 text-gray-200 hover:text-white hover:bg-slate-800/60 transition-colors cursor-pointer font-medium text-base text-left py-3 px-3 rounded-lg">
+                  <p className="px-3 pt-1 pb-0.5 text-[10px] font-bold uppercase tracking-[0.18em] text-slate-400">
+                    Explore Studio
+                  </p>
+                  <button type="button" onClick={() => scrollToSection('studio-tour')} className="flex items-center gap-2 text-gray-200 hover:text-white hover:bg-slate-800/60 transition-colors cursor-pointer font-medium text-sm text-left py-2.5 px-3 rounded-lg">
                     <Layers className="w-4 h-4 text-sf-primary" />
                     {t.has('studioTour') ? t('studioTour') : 'Studio Tour'}
                   </button>
-                  <button type="button" onClick={() => scrollToSection('production-examples')} className="flex items-center gap-2 text-gray-200 hover:text-white hover:bg-slate-800/60 transition-colors cursor-pointer font-medium text-base text-left py-3 px-3 rounded-lg">
+                  <button type="button" onClick={() => scrollToSection('production-examples')} className="flex items-center gap-2 text-gray-200 hover:text-white hover:bg-slate-800/60 transition-colors cursor-pointer font-medium text-sm text-left py-2.5 px-3 rounded-lg">
                     <Clapperboard className="w-4 h-4 text-sf-primary" />
                     {t('productionExamples')}
                   </button>
-                  <button type="button" onClick={() => scrollToSection('longform-differentiation')} className="flex items-center gap-2 text-emerald-200 hover:text-white hover:bg-emerald-500/15 transition-colors cursor-pointer font-medium text-base text-left py-3 px-3 rounded-lg">
+                  <button type="button" onClick={() => scrollToSection('longform-differentiation')} className="flex items-center gap-2 text-emerald-200 hover:text-white hover:bg-emerald-500/15 transition-colors cursor-pointer font-medium text-sm text-left py-2.5 px-3 rounded-lg">
                     <Film className="w-4 h-4 text-emerald-400" />
                     {blueprintNavLabel}
                   </button>
-                  <button type="button" onClick={() => scrollToSection('white-label-studios')} className="flex items-center gap-2 text-emerald-200 hover:text-white hover:bg-emerald-500/15 transition-colors cursor-pointer font-medium text-base text-left py-3 px-3 rounded-lg">
-                    <Briefcase className="w-4 h-4 text-emerald-400" />
-                    {whiteLabelStudiosLabel}
-                  </button>
-                  <button type="button" onClick={() => scrollToSection('immersive-tour')} className="flex items-center gap-2 text-cyan-200 hover:text-white hover:bg-cyan-500/15 transition-colors cursor-pointer font-medium text-base text-left py-3 px-3 rounded-lg">
-                    <Compass className="w-4 h-4 text-cyan-400" />
-                    SceneFlow Immersive Tour™
-                  </button>
-                  <button type="button" onClick={() => scrollToSection('credit-pricing')} className="flex items-center gap-2 text-cyan-200 hover:text-white hover:bg-cyan-500/15 transition-colors cursor-pointer font-medium text-base text-left py-3 px-3 rounded-lg">
-                    <CreditCard className="w-4 h-4 text-cyan-400" />
-                    {creditPricingLabel}
-                  </button>
-                  <button type="button" onClick={() => scrollToSection('key-features')} className="flex items-center gap-2 text-gray-200 hover:text-white hover:bg-slate-800/60 transition-colors cursor-pointer font-medium text-base text-left py-3 px-3 rounded-lg">
+                  <button type="button" onClick={() => scrollToSection('key-features')} className="flex items-center gap-2 text-gray-200 hover:text-white hover:bg-slate-800/60 transition-colors cursor-pointer font-medium text-sm text-left py-2.5 px-3 rounded-lg">
                     <Sparkles className="w-4 h-4 text-sf-primary" />
                     {t('keyFeatures')}
                   </button>
-                  <button type="button" onClick={() => scrollToSection('trust-safety')} className="flex items-center gap-2 text-gray-200 hover:text-white hover:bg-slate-800/60 transition-colors cursor-pointer font-medium text-base text-left py-3 px-3 rounded-lg">
+
+                  <p className="px-3 pt-2.5 pb-0.5 text-[10px] font-bold uppercase tracking-[0.18em] text-emerald-300/80">
+                    Business, Pricing &amp; Trust
+                  </p>
+                  <button type="button" onClick={() => scrollToSection('white-label-studios')} className="flex items-center gap-2 text-emerald-200 hover:text-white hover:bg-emerald-500/15 transition-colors cursor-pointer font-medium text-sm text-left py-2.5 px-3 rounded-lg">
+                    <Briefcase className="w-4 h-4 text-emerald-400" />
+                    {whiteLabelStudiosLabel}
+                  </button>
+                  <button type="button" onClick={() => scrollToSection('immersive-tour')} className="flex items-center gap-2 text-cyan-200 hover:text-white hover:bg-cyan-500/15 transition-colors cursor-pointer font-medium text-sm text-left py-2.5 px-3 rounded-lg">
+                    <Compass className="w-4 h-4 text-cyan-400" />
+                    SceneFlow Immersive Tour™
+                  </button>
+                  <button type="button" onClick={() => scrollToSection('credit-pricing')} className="flex items-center gap-2 text-cyan-200 hover:text-white hover:bg-cyan-500/15 transition-colors cursor-pointer font-medium text-sm text-left py-2.5 px-3 rounded-lg">
+                    <CreditCard className="w-4 h-4 text-cyan-400" />
+                    {creditPricingLabel}
+                  </button>
+                  <button type="button" onClick={() => scrollToSection('trust-safety')} className="flex items-center gap-2 text-gray-200 hover:text-white hover:bg-slate-800/60 transition-colors cursor-pointer font-medium text-sm text-left py-2.5 px-3 rounded-lg">
                     <Shield className="w-4 h-4 text-sf-primary" />
                     {t('trustSafety')}
                   </button>

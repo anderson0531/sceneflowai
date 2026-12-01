@@ -444,6 +444,7 @@ export function CustomerPortalExperienceAnimatic({ locale }: { locale?: string }
   const [nearViewport, setNearViewport] = useState(false)
   const [isBuffering, setIsBuffering] = useState(false)
   const [isFullscreen, setIsFullscreen] = useState(false)
+  const [portalVideoError, setPortalVideoError] = useState(false)
 
   const containerRef = useRef<HTMLDivElement | null>(null)
   const canvasRef = useRef<HTMLDivElement | null>(null)
@@ -455,12 +456,16 @@ export function CustomerPortalExperienceAnimatic({ locale }: { locale?: string }
     setPanLocale(normalizeFeaturePanLocale(locale))
   }, [locale])
 
+  useEffect(() => {
+    setPortalVideoError(false)
+  }, [panLocale])
+
   const copy = CUSTOMER_PORTAL_ANIMATIC_COPY[panLocale] ?? CUSTOMER_PORTAL_ANIMATIC_COPY.en
   const resolvedVideoLocale = resolveCustomerPortalVideoLocale(panLocale)
   const localeVideo = resolvedVideoLocale
     ? CUSTOMER_PORTAL_VIDEO_MANIFEST[resolvedVideoLocale] ?? null
     : null
-  const hasStitchedVideo = Boolean(localeVideo)
+  const hasStitchedVideo = Boolean(localeVideo) && !portalVideoError
 
   const beats = copy.beats
   const totalStepCount = hasStitchedVideo ? CUSTOMER_PORTAL_FILM_BEATS.length : beats.length
@@ -959,7 +964,7 @@ export function CustomerPortalExperienceAnimatic({ locale }: { locale?: string }
               muted={!voiceoverEnabled}
               playsInline
               loop
-              preload={nearViewport ? 'auto' : 'metadata'}
+              preload="metadata"
               aria-label={`${copy.title} ${copy.titleAccent}`}
               onClick={handleVideoSurfaceClick}
               onContextMenu={(e) => e.preventDefault()}
@@ -1008,7 +1013,10 @@ export function CustomerPortalExperienceAnimatic({ locale }: { locale?: string }
                   setBeatIdx(matched)
                 }
               }}
-              onError={() => setIsBuffering(false)}
+              onError={() => {
+                setIsBuffering(false)
+                setPortalVideoError(true)
+              }}
               className={cn(
                 'h-full w-full cursor-pointer bg-black',
                 isFullscreen ? 'object-contain' : 'object-cover'

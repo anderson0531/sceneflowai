@@ -34,7 +34,7 @@ export const CHAPTER_ANATOMY_KO: LongformChapterAnatomyLocaleCopy = {
       durationLabel: '10.5분',
       eraBadge: '1958년 · 어린 시절의 뿌리',
       title: '자갈길 골목과 라디오가 흐르던 저녁',
-      posterImage: '/landing/video-services/memoir-1.webp',
+      posterImage: '/images/landing/longform/life-ch1-1958-childhood.jpg',
       clientInputLabel: '빛바랜 흑백 사진 2장 + 3분 음성 메모',
       clientInputDetail:
         '접힌 자국이 남은 어린 시절 스냅사진 두 장과 일요일 가족 식사, 할머니의 부엌을 회상한 짧은 휴대폰 녹음뿐입니다.',
@@ -83,7 +83,7 @@ export const CHAPTER_ANATOMY_KO: LongformChapterAnatomyLocaleCopy = {
       durationLabel: '11.5분',
       eraBadge: '1974년 · 맨손으로 일군 시작',
       title: '모퉁이 벽돌 화덕에서 맞은 첫겨울',
-      posterImage: '/landing/video-services/brand-1.webp',
+      posterImage: '/images/landing/longform/life-ch3-1974-bakery.jpg',
       clientInputLabel: '빈티지 폴라로이드 3장 + 가게 주소',
       clientInputDetail:
         '초창기 베이커리 간판이 담긴 누렇게 바랜 폴라로이드 3장과 1974년 불황 속 새벽 4시에 일어나 일하던 이야기.',
@@ -107,7 +107,7 @@ export const CHAPTER_ANATOMY_KO: LongformChapterAnatomyLocaleCopy = {
       durationLabel: '11.5분',
       eraBadge: '1978년 · 사진 없는 위기의 밤',
       title: '이웃들이 베이커리를 지켜낸 밤',
-      posterImage: '/landing/video-services/memoir-2.webp',
+      posterImage: '/images/landing/longform/life-ch4-1978-storm-rally.jpg',
       clientInputLabel: '사진 0장 · 구전으로만 남은 가족 이야기',
       clientInputDetail:
         '1978년 겨울 폭풍 침수 당시 카메라를 든 사람은 아무도 없었지만, 가족사에서 가장 자주 회자되는 밤입니다.',
@@ -131,7 +131,7 @@ export const CHAPTER_ANATOMY_KO: LongformChapterAnatomyLocaleCopy = {
       durationLabel: '11.0분',
       eraBadge: '1994–2012년 · 세대를 잇는 불꽃',
       title: '졸업식, 결혼식, 그리고 일요일의 식탁',
-      posterImage: '/landing/video-services/realestate-1.webp',
+      posterImage: '/images/landing/longform/life-ch5-family-table.jpg',
       clientInputLabel: '가족 앨범 사진 15장 + 친척 음성 메시지',
       clientInputDetail:
         '1990~2000년대 주요 순간의 스캔 사진과 게스트 코멘트 링크로 모은 자녀·조카들의 음성 헌사.',
@@ -155,7 +155,7 @@ export const CHAPTER_ANATOMY_KO: LongformChapterAnatomyLocaleCopy = {
       durationLabel: '11.5분',
       eraBadge: '오늘 · 살아 있는 유산',
       title: '팔순 가족 모임과 다음 세대로 건넨 레시피',
-      posterImage: '/landing/video-services/brand-2.webp',
+      posterImage: '/images/landing/longform/life-ch6-80th-reunion.jpg',
       clientInputLabel: '거실 스마트폰 영상 1편 + 최근 가족 사진',
       clientInputDetail:
         '82세 엘레나가 손녀 마야에게 레시피 노트를 건네주는 따뜻한 5분 분량의 거실 촬영 영상.',

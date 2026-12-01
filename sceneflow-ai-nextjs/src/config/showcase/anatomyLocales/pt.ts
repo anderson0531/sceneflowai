@@ -34,7 +34,7 @@ export const CHAPTER_ANATOMY_PT: LongformChapterAnatomyLocaleCopy = {
       durationLabel: '10,5 min',
       eraBadge: '1958 · Raízes da infância',
       title: 'A rua de paralelepípedos e as noites de rádio',
-      posterImage: '/landing/video-services/memoir-1.webp',
+      posterImage: '/images/landing/longform/life-ch1-1958-childhood.jpg',
       clientInputLabel: '2 fotos antigas em preto e branco + áudio de 3 min',
       clientInputDetail:
         'Apenas duas fotos amassadas da infância e uma breve gravação no celular descrevendo os jantares de domingo em família e a cozinha da avó.',
@@ -83,7 +83,7 @@ export const CHAPTER_ANATOMY_PT: LongformChapterAnatomyLocaleCopy = {
       durationLabel: '11,5 min',
       eraBadge: '1974 · Construindo do zero',
       title: 'Primeiro inverno no forno a lenha da esquina',
-      posterImage: '/landing/video-services/brand-1.webp',
+      posterImage: '/images/landing/longform/life-ch3-1974-bakery.jpg',
       clientInputLabel: '3 Polaroids antigas + endereço da loja',
       clientInputDetail:
         'Três Polaroids amareladas da fachada original da padaria e relatos gravados sobre acordar às 4h da manhã durante a recessão de 1974.',
@@ -107,7 +107,7 @@ export const CHAPTER_ANATOMY_PT: LongformChapterAnatomyLocaleCopy = {
       durationLabel: '11,5 min',
       eraBadge: '1978 · Crise sem fotografias',
       title: 'A noite em que o bairro salvou a padaria',
-      posterImage: '/landing/video-services/memoir-2.webp',
+      posterImage: '/images/landing/longform/life-ch4-1978-storm-rally.jpg',
       clientInputLabel: '0 fotos · Apenas relato familiar falado',
       clientInputDetail:
         'Ninguém tinha câmera durante a enchente da tempestade de inverno de 1978 — ainda assim, é a noite mais comentada da história da família.',
@@ -131,7 +131,7 @@ export const CHAPTER_ANATOMY_PT: LongformChapterAnatomyLocaleCopy = {
       durationLabel: '11,0 min',
       eraBadge: '1994–2012 · Passando o bastão',
       title: 'Formaturas, casamentos e mesas de domingo',
-      posterImage: '/landing/video-services/realestate-1.webp',
+      posterImage: '/images/landing/longform/life-ch5-family-table.jpg',
       clientInputLabel: '15 fotos de álbum de família + áudios de parentes',
       clientInputDetail:
         'Fotos digitalizadas de grandes marcos dos anos 1990 e 2000 combinadas com depoimentos em áudio enviados por filhos e sobrinhos pelo link de convidados.',
@@ -155,7 +155,7 @@ export const CHAPTER_ANATOMY_PT: LongformChapterAnatomyLocaleCopy = {
       durationLabel: '11,5 min',
       eraBadge: 'Hoje · Legado vivo',
       title: 'O encontro dos 80 anos e a receita passada adiante',
-      posterImage: '/landing/video-services/brand-2.webp',
+      posterImage: '/images/landing/longform/life-ch6-80th-reunion.jpg',
       clientInputLabel: '1 vídeo de celular na sala + fotos recentes da família',
       clientInputDetail:
         'Uma gravação acolhedora de 5 minutos na sala de casa com Elena, aos 82 anos, entregando seu caderno de receitas para a neta Maya.',

@@ -34,7 +34,7 @@ export const CHAPTER_ANATOMY_ZH_CN: LongformChapterAnatomyLocaleCopy = {
       durationLabel: '10.5 分钟',
       eraBadge: '1958 年 · 童年根脉',
       title: '石板街巷与收音机伴奏的夜晚',
-      posterImage: '/landing/video-services/memoir-1.webp',
+      posterImage: '/images/landing/longform/life-ch1-1958-childhood.jpg',
       clientInputLabel: '2 张褪色黑白老照片 + 3 分钟语音口述',
       clientInputDetail:
         '仅有两张带有折痕的童年快照，以及一段简短的手机录音，讲述周日家庭聚餐与外婆的厨房。',
@@ -83,7 +83,7 @@ export const CHAPTER_ANATOMY_ZH_CN: LongformChapterAnatomyLocaleCopy = {
       durationLabel: '11.5 分钟',
       eraBadge: '1974 年 · 白手起家',
       title: '街角砖砌烤炉里的第一个冬天',
-      posterImage: '/landing/video-services/brand-1.webp',
+      posterImage: '/images/landing/longform/life-ch3-1974-bakery.jpg',
       clientInputLabel: '3 张复古拍立得 + 当年店铺地址',
       clientInputDetail:
         '三张泛黄的初代面包店招牌拍立得照片，以及关于 1974 年经济衰退期间凌晨 4 点起床开工的口述故事。',
@@ -107,7 +107,7 @@ export const CHAPTER_ANATOMY_ZH_CN: LongformChapterAnatomyLocaleCopy = {
       durationLabel: '11.5 分钟',
       eraBadge: '1978 年 · 毫无影像的危机',
       title: '全街坊合力救下面包店的那一夜',
-      posterImage: '/landing/video-services/memoir-2.webp',
+      posterImage: '/images/landing/longform/life-ch4-1978-storm-rally.jpg',
       clientInputLabel: '0 张照片 · 纯家族口述记忆',
       clientInputDetail:
         '1978 年冬季暴雨引发洪涝时，现场没人拿着相机——但这却是家族史上被讲述最多的一夜。',
@@ -131,7 +131,7 @@ export const CHAPTER_ANATOMY_ZH_CN: LongformChapterAnatomyLocaleCopy = {
       durationLabel: '11.0 分钟',
       eraBadge: '1994–2012 年 · 薪火相传',
       title: '毕业典礼、婚礼与周日长桌',
-      posterImage: '/landing/video-services/realestate-1.webp',
+      posterImage: '/images/landing/longform/life-ch5-family-table.jpg',
       clientInputLabel: '15 张家庭相册照片 + 亲友语音寄语',
       clientInputDetail:
         '扫描自 1990 至 2000 年代的重要人生照片，搭配子女与晚辈通过亲友留言链接录制的温情语音致敬。',
@@ -155,7 +155,7 @@ export const CHAPTER_ANATOMY_ZH_CN: LongformChapterAnatomyLocaleCopy = {
       durationLabel: '11.5 分钟',
       eraBadge: '今日 · 薪火长存',
       title: '八十岁团圆宴与传给下一代的食谱',
-      posterImage: '/landing/video-services/brand-2.webp',
+      posterImage: '/images/landing/longform/life-ch6-80th-reunion.jpg',
       clientInputLabel: '1 段客厅手机视频 + 近期家庭合照',
       clientInputDetail:
         '一段温馨的 5 分钟客厅实拍：82 岁的埃琳娜亲手将珍藏的食谱本交到孙女玛雅手中。',

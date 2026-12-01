@@ -491,12 +491,12 @@ export function ImaginePossibilitiesHero() {
           </div>
         </div>
 
-        {/* Cinematic Bottom Dock: Category-Defining H1 + Concise Value Prop + 6 Genre Pills + 2 Crisp CTAs */}
-        <div className="relative z-10 flex min-h-[100dvh] flex-col items-center justify-end px-4 pt-32 pb-10 text-center sm:pt-36 sm:pb-16 lg:pt-40">
+        {/* Cinematic Bottom Dock: Category-Defining H1 + Concise Value Prop + 6 Genre Pills + Crisp CTAs */}
+        <div className="relative z-10 flex min-h-[100dvh] flex-col items-center justify-end px-4 pt-28 pb-7 text-center sm:pt-36 sm:pb-16 lg:pt-40">
           <div className="mx-auto w-full max-w-4xl">
             {heroEyebrow ? (
               <motion.p
-                className="mb-2.5 text-[11px] sm:text-xs font-semibold uppercase tracking-[0.2em] text-cyan-300 drop-shadow-[0_2px_10px_rgba(0,0,0,0.9)]"
+                className="mb-2 text-[10px] sm:text-xs font-semibold uppercase tracking-[0.18em] text-cyan-300 drop-shadow-[0_2px_10px_rgba(0,0,0,0.9)]"
                 initial={{ opacity: 0, y: prefersReducedMotion ? 0 : 12 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: prefersReducedMotion ? 0 : 0.6 }}
@@ -506,7 +506,7 @@ export function ImaginePossibilitiesHero() {
             ) : null}
 
             <motion.h1
-              className="bg-gradient-to-r from-white via-gray-100 to-cyan-200 bg-clip-text text-balance text-3xl font-bold leading-[1.12] tracking-tight text-transparent drop-shadow-[0_4px_24px_rgba(0,0,0,0.9)] sm:text-5xl md:text-6xl lg:text-7xl"
+              className="bg-gradient-to-r from-white via-gray-100 to-cyan-200 bg-clip-text text-balance text-2xl font-bold leading-[1.12] tracking-tight text-transparent drop-shadow-[0_4px_24px_rgba(0,0,0,0.9)] min-[390px]:text-3xl sm:text-5xl md:text-6xl lg:text-7xl"
               initial={{ opacity: 0, y: prefersReducedMotion ? 0 : 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: prefersReducedMotion ? 0 : 0.8, delay: prefersReducedMotion ? 0 : 0.1 }}
@@ -515,7 +515,7 @@ export function ImaginePossibilitiesHero() {
             </motion.h1>
 
             <motion.p
-              className="mx-auto mt-3 sm:mt-4 max-w-3xl text-sm leading-relaxed text-gray-100/95 drop-shadow-[0_2px_12px_rgba(0,0,0,0.95)] sm:text-base md:text-lg"
+              className="mx-auto mt-2.5 sm:mt-4 max-w-3xl text-xs leading-relaxed text-gray-100/95 drop-shadow-[0_2px_12px_rgba(0,0,0,0.95)] line-clamp-3 sm:line-clamp-none sm:text-base md:text-lg"
               initial={{ opacity: 0, y: prefersReducedMotion ? 0 : 14 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: prefersReducedMotion ? 0 : 0.7, delay: prefersReducedMotion ? 0 : 0.2 }}
@@ -564,7 +564,7 @@ export function ImaginePossibilitiesHero() {
             </div>
 
             <motion.div
-              className="mx-auto mt-5 flex w-full max-w-md flex-col items-stretch justify-center gap-2.5 sm:max-w-none sm:flex-row sm:items-center sm:gap-3.5"
+              className="mx-auto mt-4 sm:mt-5 flex w-full max-w-md flex-col items-stretch justify-center gap-2 sm:max-w-none sm:flex-row sm:items-center sm:gap-3.5"
               initial={{ opacity: 0, y: prefersReducedMotion ? 0 : 12 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: prefersReducedMotion ? 0 : 0.7, delay: prefersReducedMotion ? 0 : 0.36 }}
@@ -578,43 +578,45 @@ export function ImaginePossibilitiesHero() {
                   }
                   window.location.href = getSignupUrlForTier('explorer')
                 }}
-                className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl sm:rounded-full bg-gradient-to-r from-cyan-400 via-teal-400 to-cyan-500 px-6 py-3 text-sm font-semibold text-slate-950 shadow-lg shadow-cyan-500/30 transition-all hover:brightness-110 sm:w-auto sm:text-base cursor-pointer"
+                className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl sm:rounded-full bg-gradient-to-r from-cyan-400 via-teal-400 to-cyan-500 px-5 py-2.5 sm:px-6 sm:py-3 text-sm font-semibold text-slate-950 shadow-lg shadow-cyan-500/30 transition-all hover:brightness-110 sm:w-auto sm:text-base cursor-pointer"
               >
                 <span className="whitespace-normal leading-tight">{primaryHeroCtaLabel}</span>
                 <ArrowRight className="h-4 w-4 shrink-0" aria-hidden />
               </button>
-              <button
-                type="button"
-                title={isEnLocale ? 'White-Label Studios' : studioCopy.heroDock.businessCta}
-                onClick={() => {
-                  const target =
-                    document.getElementById('white-label-studios') ||
-                    document.getElementById('video-services')
-                  target?.scrollIntoView({ behavior: 'smooth' })
-                }}
-                className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl sm:rounded-full border border-emerald-400/40 bg-black/65 px-5 py-3 text-sm font-semibold text-white backdrop-blur-md transition-colors hover:border-emerald-300 hover:bg-emerald-950/60 sm:w-auto sm:text-base cursor-pointer"
-              >
-                <Briefcase className="h-4 w-4 shrink-0 text-emerald-300" aria-hidden />
-                <span className="whitespace-normal leading-tight">
-                  {isEnLocale ? 'White-Label Studios' : studioCopy.heroDock.businessCta}
-                </span>
-              </button>
-              <button
-                type="button"
-                title="Credit Pricing"
-                onClick={() => {
-                  const target =
-                    document.getElementById('credit-pricing') ||
-                    document.getElementById('pricing')
-                  target?.scrollIntoView({ behavior: 'smooth' })
-                }}
-                className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl sm:rounded-full border border-white/25 bg-black/60 px-5 py-3 text-sm font-semibold text-white backdrop-blur-md transition-colors hover:border-cyan-400/50 hover:bg-black/80 sm:w-auto sm:text-base cursor-pointer"
-              >
-                <CreditCard className="h-4 w-4 shrink-0 text-cyan-300" aria-hidden />
-                <span className="whitespace-normal leading-tight">
-                  {isEnLocale ? 'Credit Pricing' : 'Pricing'}
-                </span>
-              </button>
+              <div className="grid grid-cols-2 gap-2 sm:contents">
+                <button
+                  type="button"
+                  title={isEnLocale ? 'White-Label Studios' : studioCopy.heroDock.businessCta}
+                  onClick={() => {
+                    const target =
+                      document.getElementById('white-label-studios') ||
+                      document.getElementById('video-services')
+                    target?.scrollIntoView({ behavior: 'smooth' })
+                  }}
+                  className="inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 sm:gap-2 rounded-xl sm:rounded-full border border-emerald-400/40 bg-black/65 px-3 py-2.5 sm:px-5 sm:py-3 text-xs sm:text-base font-semibold text-white backdrop-blur-md transition-colors hover:border-emerald-300 hover:bg-emerald-950/60 sm:w-auto cursor-pointer"
+                >
+                  <Briefcase className="h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0 text-emerald-300" aria-hidden />
+                  <span className="whitespace-normal leading-tight">
+                    {isEnLocale ? 'White-Label Studios' : studioCopy.heroDock.businessCta}
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  title="Credit Pricing"
+                  onClick={() => {
+                    const target =
+                      document.getElementById('credit-pricing') ||
+                      document.getElementById('pricing')
+                    target?.scrollIntoView({ behavior: 'smooth' })
+                  }}
+                  className="inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 sm:gap-2 rounded-xl sm:rounded-full border border-white/25 bg-black/60 px-3 py-2.5 sm:px-5 sm:py-3 text-xs sm:text-base font-semibold text-white backdrop-blur-md transition-colors hover:border-cyan-400/50 hover:bg-black/80 sm:w-auto cursor-pointer"
+                >
+                  <CreditCard className="h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0 text-cyan-300" aria-hidden />
+                  <span className="whitespace-normal leading-tight">
+                    {isEnLocale ? 'Credit Pricing' : 'Pricing'}
+                  </span>
+                </button>
+              </div>
             </motion.div>
 
             <motion.p

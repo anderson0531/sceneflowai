@@ -209,9 +209,20 @@ export function ProductionStyleCard({
     })
   }
 
-  const openLiveReviewPreview = (id: ReviewerMilestoneId) => {
+  const openReviewDoor = (id: ReviewerMilestoneId) => {
     setActiveMilestone(id)
-    setLivePreviewOpen(true)
+    const targetMilestone = media.milestones.find((m) => m.id === id)
+    const hasLiveShareLink = Boolean(
+      targetMilestone &&
+        !targetMilestone.placeholder &&
+        targetMilestone.href &&
+        !targetMilestone.href.includes('example-')
+    )
+    if (hasLiveShareLink) {
+      setReviewOpen(true)
+    } else {
+      setLivePreviewOpen(true)
+    }
   }
 
   const isHorizontal = layout === 'horizontal'
@@ -270,11 +281,26 @@ export function ProductionStyleCard({
           isHorizontal ? 'lg:col-span-5 justify-between' : ''
         }`}
       >
-        {/* Live Shareable Review Link Doors (Coming Soon Dec 3 Preview Modal) */}
+        {/* Card Title & Subtitle first so visitors immediately grasp the genre pitch above the review doors */}
+        <div className="mb-3.5 flex items-start gap-3 sm:gap-3.5">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gray-900/60 ring-1 ring-white/10 sm:h-11 sm:w-11">
+            <Icon className={`h-5 w-5 ${style.accent}`} />
+          </div>
+          <div className="min-w-0 flex-1">
+            <h3 className="mb-1 whitespace-normal break-words text-base font-bold leading-snug tracking-tight text-white sm:text-lg">
+              {card.title}
+            </h3>
+            <p className="whitespace-normal break-words text-sm leading-relaxed text-gray-300">
+              {card.subtitle}
+            </p>
+          </div>
+        </div>
+
+        {/* Shareable Review Link Doors (opens live review links when published, preview modal otherwise) */}
         <nav
           aria-label={tShowcase.has('productionReviewAria') ? tShowcase('productionReviewAria') : 'Production review'}
           title={screeningRoomInstruction}
-          className="pointer-events-auto mb-4 space-y-2"
+          className="pointer-events-auto mb-3.5 space-y-2"
         >
           {screeningMilestone ? (
             <VideoControlTooltip
@@ -284,7 +310,7 @@ export function ProductionStyleCard({
                 key={screeningMilestone.id}
                 type="button"
                 title={`${milestoneLabels[screeningMilestone.id]} · ${livePreviewCopy.doorButtonHint}`}
-                onClick={() => openLiveReviewPreview(screeningMilestone.id)}
+                onClick={() => openReviewDoor(screeningMilestone.id)}
                 className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-lg border border-cyan-400/35 bg-slate-900/85 px-4 py-2.5 text-sm font-semibold text-white transition-all hover:border-cyan-400/70 hover:bg-slate-900 shadow-sm"
               >
                 <Play className={`h-3.5 w-3.5 shrink-0 ${style.accent} fill-current`} />
@@ -296,7 +322,7 @@ export function ProductionStyleCard({
           ) : null}
 
           {supportingMilestones.length > 0 ? (
-            <div className="grid grid-cols-1 min-[420px]:grid-cols-3 gap-1.5">
+            <div className="grid grid-cols-2 min-[420px]:grid-cols-3 gap-1.5">
               {supportingMilestones.map((milestone) => {
                 const doorTitle = `${milestoneLabels[milestone.id]} · ${livePreviewCopy.doorButtonHint}`
                 return (
@@ -304,7 +330,7 @@ export function ProductionStyleCard({
                     <button
                       type="button"
                       title={doorTitle}
-                      onClick={() => openLiveReviewPreview(milestone.id)}
+                      onClick={() => openReviewDoor(milestone.id)}
                       className="flex h-full w-full cursor-pointer items-center justify-center rounded-md border border-white/15 bg-slate-900/70 px-2.5 py-2 text-center text-xs font-medium leading-tight text-slate-200 transition-colors hover:border-cyan-400/50 hover:bg-slate-900 hover:text-white min-[420px]:px-2 min-[420px]:py-1.5"
                     >
                       <span className="whitespace-normal break-words">
@@ -321,33 +347,18 @@ export function ProductionStyleCard({
         {media.longformHref ? (
           <a
             href={media.longformHref}
-            className={`pointer-events-auto mb-4 inline-flex w-full items-center justify-center rounded-xl bg-gradient-to-r px-4 py-3 text-sm font-semibold text-white ${style.ctaGradient}`}
+            className={`pointer-events-auto mb-3 inline-flex w-full items-center justify-center rounded-xl bg-gradient-to-r px-4 py-3 text-sm font-semibold text-white ${style.ctaGradient}`}
           >
             {watchLabel}
           </a>
         ) : null}
 
-        {/* Card Title, Subtitle & Detail Toggle */}
-        <div className="mb-3 flex items-start gap-3 sm:gap-3.5">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gray-900/60 ring-1 ring-white/10 sm:h-11 sm:w-11">
-            <Icon className={`h-5 w-5 ${style.accent}`} />
-          </div>
-          <div className="min-w-0 flex-1">
-            <h3 className="mb-1 whitespace-normal break-words text-base font-bold leading-snug tracking-tight text-white sm:text-lg">
-              {card.title}
-            </h3>
-            <p className="whitespace-normal break-words text-sm leading-relaxed text-gray-300">
-              {card.subtitle}
-            </p>
-          </div>
-        </div>
-
-        <div className="pointer-events-auto mt-auto flex flex-wrap items-center justify-between gap-2 pt-2">
+        <div className="pointer-events-auto mt-auto flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-white/10">
           <button
             type="button"
             onClick={() => setShowDetail((prev) => !prev)}
             aria-expanded={showDetail}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-white/15 bg-slate-900/80 px-3 py-1.5 text-xs font-semibold text-cyan-200 transition hover:border-cyan-400/40 hover:bg-slate-800 hover:text-white cursor-pointer"
+            className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-white/15 bg-slate-900/80 px-3 py-1.5 text-xs font-semibold text-cyan-200 transition hover:border-cyan-400/40 hover:bg-slate-800 hover:text-white cursor-pointer"
           >
             <span>{showDetail ? hideDetailLabel : showDetailLabel}</span>
             {showDetail ? (
@@ -355,6 +366,14 @@ export function ProductionStyleCard({
             ) : (
               <ChevronDown className="h-3.5 w-3.5 text-cyan-300" aria-hidden />
             )}
+          </button>
+          <button
+            type="button"
+            onClick={startProduction}
+            className={`inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-lg bg-gradient-to-r px-3.5 py-1.5 text-xs font-bold text-white shadow-sm transition-opacity hover:opacity-95 cursor-pointer ${style.ctaGradient}`}
+          >
+            <span>{ctaLabel}</span>
+            <ArrowRight className="h-3.5 w-3.5 shrink-0" aria-hidden />
           </button>
         </div>
 

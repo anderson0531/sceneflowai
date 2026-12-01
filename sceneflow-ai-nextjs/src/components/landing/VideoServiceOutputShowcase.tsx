@@ -444,7 +444,7 @@ export function VideoServiceOutputShowcase({
             loop
             muted={!promoAudioUnmuted}
             playsInline
-            preload={nearViewport ? 'auto' : 'metadata'}
+            preload="metadata"
             aria-label={`${verticalTitle} — ${uiCopy.promoVideoBadge}`}
             onClick={handleVideoSurfaceClick}
             onContextMenu={(e) => e.preventDefault()}

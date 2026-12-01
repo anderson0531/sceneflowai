@@ -34,7 +34,7 @@ export const CHAPTER_ANATOMY_IT: LongformChapterAnatomyLocaleCopy = {
       durationLabel: '10,5 min',
       eraBadge: '1958 · Radici d’infanzia',
       title: 'La strada di ciottoli e le sere alla radio',
-      posterImage: '/landing/video-services/memoir-1.webp',
+      posterImage: '/images/landing/longform/life-ch1-1958-childhood.jpg',
       clientInputLabel: '2 foto in bianco e nero sbiadite + nota vocale di 3 min',
       clientInputDetail:
         'Solo due scatti d’infanzia sgualciti e una breve registrazione al telefono sui pranzi della domenica e sulla cucina della nonna.',
@@ -83,7 +83,7 @@ export const CHAPTER_ANATOMY_IT: LongformChapterAnatomyLocaleCopy = {
       durationLabel: '11,5 min',
       eraBadge: '1974 · Costruire da zero',
       title: 'Il primo inverno al forno a legna d’angolo',
-      posterImage: '/landing/video-services/brand-1.webp',
+      posterImage: '/images/landing/longform/life-ch3-1974-bakery.jpg',
       clientInputLabel: '3 Polaroid d’epoca + indirizzo del negozio',
       clientInputDetail:
         'Tre Polaroid ingiallite dell’insegna originale del panificio e i racconti delle sveglie alle 4 del mattino durante la recessione del 1974.',
@@ -107,7 +107,7 @@ export const CHAPTER_ANATOMY_IT: LongformChapterAnatomyLocaleCopy = {
       durationLabel: '11,5 min',
       eraBadge: '1978 · Crisi mai fotografata',
       title: 'La notte in cui il quartiere salvò il panificio',
-      posterImage: '/landing/video-services/memoir-2.webp',
+      posterImage: '/images/landing/longform/life-ch4-1978-storm-rally.jpg',
       clientInputLabel: '0 foto · Solo racconto orale di famiglia',
       clientInputDetail:
         'Nessuno aveva una macchina fotografica durante la tempesta invernale e l’alluvione del 1978 — eppure è la notte più raccontata nella storia di famiglia.',
@@ -131,7 +131,7 @@ export const CHAPTER_ANATOMY_IT: LongformChapterAnatomyLocaleCopy = {
       durationLabel: '11,0 min',
       eraBadge: '1994–2012 · Passare il testimone',
       title: 'Lauree, matrimoni e tavolate della domenica',
-      posterImage: '/landing/video-services/realestate-1.webp',
+      posterImage: '/images/landing/longform/life-ch5-family-table.jpg',
       clientInputLabel: '15 foto di album di famiglia + note vocali dei parenti',
       clientInputDetail:
         'Foto scansionate dei traguardi anni ’90–2000 unite ai tributi audio raccolti da figli e nipoti tramite il link ospiti.',
@@ -155,7 +155,7 @@ export const CHAPTER_ANATOMY_IT: LongformChapterAnatomyLocaleCopy = {
       durationLabel: '11,5 min',
       eraBadge: 'Oggi · Eredità vivente',
       title: 'La festa degli 80 anni e la ricetta tramandata',
-      posterImage: '/landing/video-services/brand-2.webp',
+      posterImage: '/images/landing/longform/life-ch6-80th-reunion.jpg',
       clientInputLabel: '1 video smartphone in salotto + foto di famiglia recenti',
       clientInputDetail:
         'Un caldo video di 5 minuti in salotto in cui Elena, 82 anni, consegna il suo libro di ricette alla nipote Maya.',

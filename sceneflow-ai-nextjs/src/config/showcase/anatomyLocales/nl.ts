@@ -34,7 +34,7 @@ export const CHAPTER_ANATOMY_NL: LongformChapterAnatomyLocaleCopy = {
       durationLabel: '10,5 min',
       eraBadge: '1958 · Jeugdwortels',
       title: 'De kasseienstraat & radio-avonden',
-      posterImage: '/landing/video-services/memoir-1.webp',
+      posterImage: '/images/landing/longform/life-ch1-1958-childhood.jpg',
       clientInputLabel: '2 vervaagde zwart-witfoto’s + spraakmemo van 3 min',
       clientInputDetail:
         'Slechts twee gekreukte kinderfoto’s en een korte telefoonopname over zondagsdiners met de familie en oma’s keuken.',
@@ -83,7 +83,7 @@ export const CHAPTER_ANATOMY_NL: LongformChapterAnatomyLocaleCopy = {
       durationLabel: '11,5 min',
       eraBadge: '1974 · Opbouwen vanaf nul',
       title: 'Eerste winter bij de bakstenen hoekoven',
-      posterImage: '/landing/video-services/brand-1.webp',
+      posterImage: '/images/landing/longform/life-ch3-1974-bakery.jpg',
       clientInputLabel: '3 vintage polaroidfoto’s + winkeladres',
       clientInputDetail:
         'Drie vergeelde polaroids van het oorspronkelijke bakkerijbord en verhalen over elke dag om 4.00 uur opstaan tijdens de recessie van 1974.',
@@ -107,7 +107,7 @@ export const CHAPTER_ANATOMY_NL: LongformChapterAnatomyLocaleCopy = {
       durationLabel: '11,5 min',
       eraBadge: '1978 · Ongefotografeerde crisis',
       title: 'De nacht waarin de buurt de bakkerij redde',
-      posterImage: '/landing/video-services/memoir-2.webp',
+      posterImage: '/images/landing/longform/life-ch4-1978-storm-rally.jpg',
       clientInputLabel: '0 foto’s · Alleen mondeling familieverhaal',
       clientInputDetail:
         'Niemand had een camera tijdens de winterstorm en overstroming van 1978 — en toch is het de meest besproken nacht uit de familiegeschiedenis.',
@@ -131,7 +131,7 @@ export const CHAPTER_ANATOMY_NL: LongformChapterAnatomyLocaleCopy = {
       durationLabel: '11,0 min',
       eraBadge: '1994–2012 · De fakkel doorgeven',
       title: 'Diploma’s, bruiloften & zondagse tafels',
-      posterImage: '/landing/video-services/realestate-1.webp',
+      posterImage: '/images/landing/longform/life-ch5-family-table.jpg',
       clientInputLabel: '15 foto’s uit familiealbums + spraakberichten van verwanten',
       clientInputDetail:
         'Gescande mijlpaalfoto’s uit de jaren 90 en 2000 gecombineerd met audio-eerbetonen van kinderen en nichtjes via de gastenlink.',
@@ -155,7 +155,7 @@ export const CHAPTER_ANATOMY_NL: LongformChapterAnatomyLocaleCopy = {
       durationLabel: '11,5 min',
       eraBadge: 'Vandaag · Levende nalatenschap',
       title: 'De 80e reünie & het doorgegeven recept',
-      posterImage: '/landing/video-services/brand-2.webp',
+      posterImage: '/images/landing/longform/life-ch6-80th-reunion.jpg',
       clientInputLabel: '1 smartphonevideo uit de woonkamer + recente familiefoto’s',
       clientInputDetail:
         'Een warme woonkameropname van 5 minuten waarin de 82-jarige Elena haar receptenboek doorgeeft aan kleindochter Maya.',

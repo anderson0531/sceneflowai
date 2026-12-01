@@ -105,7 +105,7 @@ export const REAL_ESTATE_ANATOMY_DE: RealEstateAnatomyLocaleCopy = {
       remodelTitle: 'Ein Jahr voller Familienmomente',
       preconBadge: 'Kapitel 4 · Viertel & Schulen',
       preconTitle: 'Schulen, lokale Cafés & Leben zu jeder Jahreszeit',
-      posterImage: '/landing/video-services/brand-2.webp',
+      posterImage: '/images/landing/longform/re-ch4-family-gathering.jpg',
       clientInputLabel: 'Lokale Schulbewertungen + Nachbarschafts-Highlights',
       clientInputDetail:
         'Top-Schulen in der Nähe, Wochenmärkte, Marina- oder Golfzugang sowie Käufer-Persona (wachsende Familie, Best Ager oder internationaler Käufer).',

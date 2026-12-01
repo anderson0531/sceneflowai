@@ -111,7 +111,7 @@ export function ForFilmmakersSection() {
                 onClick={() => setIsFormOpen((prev) => !prev)}
                 className="shrink-0 w-full sm:w-auto border-cyan-400/40 text-cyan-200 hover:bg-cyan-500/15 hover:text-white"
               >
-                {isFormOpen ? 'Hide Application' : t('submit')}
+                {isFormOpen ? 'Close Application' : 'Apply for Seed Cohort'}
               </Button>
             ) : null}
           </div>
@@ -130,7 +130,7 @@ export function ForFilmmakersSection() {
           ) : isFormOpen ? (
             <form
             onSubmit={onSubmit}
-            className="space-y-4 rounded-2xl border border-white/10 bg-slate-900/60 p-6 sm:p-8"
+            className="mt-5 space-y-4 rounded-2xl border border-white/10 bg-slate-900/60 p-4 sm:p-6"
           >
             <div className="grid gap-4 sm:grid-cols-2">
               <label className="block text-left" htmlFor={emailId}>

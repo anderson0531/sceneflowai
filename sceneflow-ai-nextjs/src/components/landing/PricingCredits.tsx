@@ -145,11 +145,21 @@ export function PricingCredits() {
           <PricingTierGrid onSelectTier={handlePlanClick} />
         </div>
 
-        {/* Concrete Two-Track Credit Tier Comparison Table */}
-        <div
-          data-testid="two-track-credit-table"
-          className="mb-8 rounded-2xl border border-indigo-500/25 bg-slate-900/80 p-4 sm:p-6"
+        {/* Concrete Two-Track Credit Tier Comparison Table (collapsed on mobile to eliminate 720px horizontal-scroll duplication) */}
+        <MobileDisclosure
+          title="Compare All 5 Credit Tiers Side-by-Side"
+          subtitle="Credits, per-credit rates, Continuity Vault storage & VSP margin math"
+          badge="Table"
+          icon={<Layers className="w-4 h-4 text-indigo-300" />}
+          locale={locale}
+          accent="indigo"
+          className="mb-6 sm:mb-8"
+          testId="pricing-comparison-table-disclosure"
         >
+          <div
+            data-testid="two-track-credit-table"
+            className="rounded-2xl border border-indigo-500/25 bg-slate-900/80 p-4 sm:p-6"
+          >
           <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
             <div>
               <p className="text-[11px] sm:text-xs font-bold uppercase tracking-[0.16em] text-indigo-300">
@@ -263,10 +273,11 @@ export function PricingCredits() {
               </tbody>
             </table>
           </div>
-        </div>
+          </div>
+        </MobileDisclosure>
 
-        {/* Plain-English Credit Guide (Transparent Credit-to-Output Mapping) */}
-        <div className="mb-12 rounded-2xl border border-indigo-500/20 bg-slate-900/75 p-4 sm:p-5">
+        {/* Plain-English Credit Guide (Compact 2x2 grid on mobile so exact credit costs stay visible in half the height) */}
+        <div className="mb-8 sm:mb-12 rounded-2xl border border-indigo-500/20 bg-slate-900/75 p-4 sm:p-5">
           <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
             <p className="text-[11px] sm:text-xs font-bold uppercase tracking-[0.16em] text-cyan-300">
               Plain-English Credit Guide · Know Exact Cost Before You Render
@@ -275,7 +286,7 @@ export function PricingCredits() {
               Pro/Scale Bulk Pack: $0.0100/cr ($250 / 25,000 cr) · $9 Explorer: 750 cr ($0.0120/cr) · BYOK = 20% platform fee
             </span>
           </div>
-          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-4 text-xs">
+          <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-4 text-xs">
             {[
               {
                 label: 'Blueprint & Story Bible',
@@ -378,10 +389,11 @@ export function PricingCredits() {
           </motion.div>
         </MobileDisclosure>
 
-        {/* Studio Membership + Continuity Vault & Subscriber Add-On Packs (Collapsible on mobile) */}
+        {/* Studio Membership + Continuity Vault, Add-On Packs ($25–$250) & BYOK (Collapsible on mobile) */}
         <MobileDisclosure
-          title={`${membershipModel.title} · ${creditTopUps.title}`}
-          subtitle={membershipModel.badge}
+          title={`${membershipModel.title} · Add-On Packs ($25–$250) & BYOK`}
+          subtitle="Continuity Vault hosting, 12-month top-up packs & 20% BYOK orchestration"
+          badge="BYOK"
           icon={<HardDrive className="w-4 h-4 text-cyan-400" />}
           locale={locale}
           accent="cyan"
@@ -484,16 +496,18 @@ export function PricingCredits() {
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true }}
         >
-          <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4 max-w-4xl mx-auto">
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4 max-w-4xl mx-auto">
             {trustBadges.map((badge, index) => {
               const Icon = TRUST_ICONS[index] ?? Shield
               return (
                 <div
                   key={badge}
-                  className="flex items-center gap-3 rounded-xl border border-slate-800 bg-slate-900/50 px-4 py-3"
+                  className="flex items-center gap-2 sm:gap-3 rounded-xl border border-slate-800 bg-slate-900/50 px-3 py-2.5 sm:px-4 sm:py-3"
                 >
                   <Icon className="w-4 h-4 text-indigo-400 shrink-0" />
-                  <span className="text-sm text-gray-300">{localizeUsdText(badge, locale)}</span>
+                  <span className="text-xs sm:text-sm text-gray-300 leading-snug">
+                    {localizeUsdText(badge, locale)}
+                  </span>
                 </div>
               )
             })}

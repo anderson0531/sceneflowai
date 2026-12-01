@@ -63,16 +63,16 @@ export function Footer() {
   return (
     <footer className="border-t border-gray-800 py-16 bg-gray-950">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-8">
-          <div className="col-span-1 md:col-span-2 lg:col-span-2">
-            <div className="mb-6">
+        <div className="grid grid-cols-1 lg:grid-cols-5 gap-8">
+          <div className="lg:col-span-2">
+            <div className="mb-5">
               <SceneFlowStudioBrand
                 href={getLandingLocalePath(locale)}
                 variant="landing"
                 nameClassName="text-white"
               />
             </div>
-            <p className="text-gray-400 max-w-md mb-6">{t('description')}</p>
+            <p className="text-gray-400 max-w-md mb-5 text-sm sm:text-base">{t('description')}</p>
 
             <div className="flex space-x-4">
               {socialLinks.map((social) => {
@@ -93,57 +93,59 @@ export function Footer() {
             </div>
           </div>
 
-          <div>
-            <h3 className="text-lg font-semibold mb-4">{t('product')}</h3>
-            <ul className="space-y-1">
-              {footerLinks.product.map((link) => (
-                <li key={link.name} className="!mb-0">
-                  <a
-                    href={link.href}
-                    onClick={(e) => {
-                      e.preventDefault()
-                      scrollToSection(link.href.slice(1))
-                    }}
-                    className="inline-block py-1.5 text-gray-400 hover:text-white transition-colors text-sm"
-                  >
-                    {link.name}
-                  </a>
-                </li>
-              ))}
-            </ul>
-          </div>
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:col-span-3 gap-6 sm:gap-8">
+            <div>
+              <h3 className="text-base sm:text-lg font-semibold mb-3 sm:mb-4">{t('product')}</h3>
+              <ul className="space-y-1">
+                {footerLinks.product.map((link) => (
+                  <li key={link.name} className="!mb-0">
+                    <a
+                      href={link.href}
+                      onClick={(e) => {
+                        e.preventDefault()
+                        scrollToSection(link.href.slice(1))
+                      }}
+                      className="inline-block py-1.5 text-gray-400 hover:text-white transition-colors text-sm"
+                    >
+                      {link.name}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </div>
 
-          <div>
-            <h3 className="text-lg font-semibold mb-4">{t('resources')}</h3>
-            <ul className="space-y-1">
-              {footerLinks.resources.map((link) => (
-                <li key={link.name} className="!mb-0">
-                  <a
-                    href={link.href}
-                    onClick={(e) => {
-                      e.preventDefault()
-                      scrollToSection(link.href.slice(1))
-                    }}
-                    className="inline-block py-1.5 text-gray-400 hover:text-white transition-colors text-sm"
-                  >
-                    {link.name}
-                  </a>
-                </li>
-              ))}
-            </ul>
-          </div>
+            <div>
+              <h3 className="text-base sm:text-lg font-semibold mb-3 sm:mb-4">{t('resources')}</h3>
+              <ul className="space-y-1">
+                {footerLinks.resources.map((link) => (
+                  <li key={link.name} className="!mb-0">
+                    <a
+                      href={link.href}
+                      onClick={(e) => {
+                        e.preventDefault()
+                        scrollToSection(link.href.slice(1))
+                      }}
+                      className="inline-block py-1.5 text-gray-400 hover:text-white transition-colors text-sm"
+                    >
+                      {link.name}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </div>
 
-          <div>
-            <h3 className="text-lg font-semibold mb-4">{t('legal')}</h3>
-            <ul className="space-y-1">
-              {footerLinks.legal.map((link) => (
-                <li key={link.name} className="!mb-0">
-                  <Link href={link.href} className="inline-block py-1.5 text-gray-400 hover:text-white transition-colors text-sm">
-                    {link.name}
-                  </Link>
-                </li>
-              ))}
-            </ul>
+            <div className="col-span-2 sm:col-span-1">
+              <h3 className="text-base sm:text-lg font-semibold mb-3 sm:mb-4">{t('legal')}</h3>
+              <ul className="grid grid-cols-2 sm:grid-cols-1 gap-x-4 space-y-0 sm:space-y-1">
+                {footerLinks.legal.map((link) => (
+                  <li key={link.name} className="!mb-0">
+                    <Link href={link.href} className="inline-block py-1.5 text-gray-400 hover:text-white transition-colors text-sm">
+                      {link.name}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </div>
           </div>
         </div>
 

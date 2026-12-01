@@ -105,7 +105,7 @@ export const REAL_ESTATE_ANATOMY_ZH_CN: RealEstateAnatomyLocaleCopy = {
       remodelTitle: '四季流转的家庭欢聚',
       preconBadge: '第 4 章 · 社区与学区',
       preconTitle: '名校、社区咖啡馆与四季生活图景',
-      posterImage: '/landing/video-services/brand-2.webp',
+      posterImage: '/images/landing/longform/re-ch4-family-gathering.jpg',
       clientInputLabel: '当地学区评分 + 社区生活亮点',
       clientInputDetail:
         '周边高分学校、农夫市集、游艇码头/高尔夫配套，以及目标买家画像（成长型家庭、改善置业者或国际买家）。',

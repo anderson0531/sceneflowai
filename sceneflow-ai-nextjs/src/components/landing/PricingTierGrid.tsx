@@ -29,6 +29,7 @@ export function PricingTierGrid({
   const tTopUps = useTranslations('pricing.creditTopUps')
   const prelaunchOnly = isPrelaunchAccessModeEnabled()
   const [expandedPlans, setExpandedPlans] = useState<Record<string, boolean>>({})
+  const [mobileTrackFilter, setMobileTrackFilter] = useState<'all' | 'creator' | 'vsp'>('all')
   const requestAccessLabel = t.has('requestPreLaunchAccess')
     ? t('requestPreLaunchAccess')
     : 'Request Pre-Launch Access'
@@ -114,6 +115,38 @@ export function PricingTierGrid({
         </div>
       </motion.div>
 
+      {/* Mobile Track Filter Pill (< md) so creators or VSPs can filter directly to their track without scrolling all 4 cards */}
+      <div
+        className="grid grid-cols-3 gap-1.5 rounded-xl border border-white/10 bg-slate-900/85 p-1 md:hidden"
+        role="group"
+        aria-label="Filter pricing plans by track"
+      >
+        {[
+          { id: 'all', label: 'All Plans (4)' },
+          { id: 'creator', label: 'Creators ($29–$49)' },
+          { id: 'vsp', label: 'VSPs ($149–$599)' },
+        ].map((tab) => {
+          const isActive = mobileTrackFilter === tab.id
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              title={tab.label}
+              aria-pressed={isActive}
+              onClick={() => setMobileTrackFilter(tab.id as 'all' | 'creator' | 'vsp')}
+              className={cn(
+                'min-h-[38px] rounded-lg px-2 py-1.5 text-[11px] font-bold leading-tight transition-colors cursor-pointer',
+                isActive
+                  ? 'border border-cyan-400/50 bg-cyan-500/20 text-white'
+                  : 'border border-transparent text-slate-300 hover:text-white'
+              )}
+            >
+              {tab.label}
+            </button>
+          )
+        })}
+      </div>
+
       {/* Two-Track Column Header Strip (Desktop) */}
       <div className="hidden xl:grid xl:grid-cols-4 gap-6 -mb-8">
         <div className="col-span-2 flex items-center justify-between rounded-xl border border-indigo-500/30 bg-indigo-950/25 px-4 py-2">
@@ -141,6 +174,9 @@ export function PricingTierGrid({
               : plan.features
           const isVspTrack = plan.track === 'vsp'
           const isPayg = Boolean(plan.isOneTime)
+          const hiddenOnMobile =
+            (mobileTrackFilter === 'creator' && isVspTrack) ||
+            (mobileTrackFilter === 'vsp' && !isVspTrack)
 
           return (
             <motion.div
@@ -149,7 +185,8 @@ export function PricingTierGrid({
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.4, delay: index * 0.08 }}
               className={cn(
-                'relative rounded-2xl border p-6 flex flex-col',
+                'relative rounded-2xl border p-6 flex-col',
+                hiddenOnMobile ? 'hidden md:flex' : 'flex',
                 plan.popular
                   ? 'border-emerald-500/50 bg-gradient-to-br from-emerald-950/30 via-gray-900 to-gray-900 shadow-2xl shadow-emerald-500/10'
                   : isVspTrack

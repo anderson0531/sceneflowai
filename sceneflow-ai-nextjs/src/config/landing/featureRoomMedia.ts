@@ -89,44 +89,53 @@ export function featureRoomOverviewPath(
   return `/landing/key-features/rooms/${roomId}-${locale}.${ext}`
 }
 
+/** Crisp 16:9 poster stills for each Studio Room film (eliminates black frames on iOS Safari before tap). */
+export const FEATURE_ROOM_POSTERS: Record<FeatureRoomId, string> = {
+  'series-desk': '/landing/key-features/animatics/series-room-poster.webp',
+  'blueprint-board': '/landing/key-features/animatics/blueprint-room-poster.webp',
+  'production-stage': '/landing/key-features/animatics/shot-director-stage-poster.webp',
+  'screening-room': '/landing/key-features/animatics/screening-room-delivery-poster.webp',
+}
+
 function buildProducedRoomLocales(
   roomId: FeatureRoomId,
   enWebmUrl: string,
   enMp4Url: string
 ): Record<HeroVideoLocaleId, FeatureRoomMediaEntry> {
+  const posterUrl = FEATURE_ROOM_POSTERS[roomId] ?? ''
   return {
     en: {
-      posterUrl: '',
+      posterUrl,
       webmUrl: enWebmUrl,
       mp4Url: enMp4Url,
     },
     es: {
-      posterUrl: '',
+      posterUrl,
       webmUrl: featureRoomOverviewPath(roomId, 'es', 'webm'),
       mp4Url: featureRoomOverviewPath(roomId, 'es', 'mp4'),
     },
     pt: {
-      posterUrl: '',
+      posterUrl,
       webmUrl: featureRoomOverviewPath(roomId, 'pt', 'webm'),
       mp4Url: featureRoomOverviewPath(roomId, 'pt', 'mp4'),
     },
     hi: {
-      posterUrl: '',
+      posterUrl,
       webmUrl: featureRoomOverviewPath(roomId, 'hi', 'webm'),
       mp4Url: featureRoomOverviewPath(roomId, 'hi', 'mp4'),
     },
     zh: {
-      posterUrl: '',
+      posterUrl,
       webmUrl: featureRoomOverviewPath(roomId, 'zh', 'webm'),
       mp4Url: featureRoomOverviewPath(roomId, 'zh', 'mp4'),
     },
     ar: {
-      posterUrl: '',
+      posterUrl,
       webmUrl: featureRoomOverviewPath(roomId, 'ar', 'webm'),
       mp4Url: featureRoomOverviewPath(roomId, 'ar', 'mp4'),
     },
     th: {
-      posterUrl: '',
+      posterUrl,
       webmUrl: featureRoomOverviewPath(roomId, 'th', 'webm'),
       mp4Url: featureRoomOverviewPath(roomId, 'th', 'mp4'),
     },

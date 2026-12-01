@@ -34,7 +34,7 @@ export const CHAPTER_ANATOMY_EN: LongformChapterAnatomyLocaleCopy = {
       durationLabel: '10.5 min',
       eraBadge: '1958 · Childhood Roots',
       title: 'The Cobblestone Street & Radio Evenings',
-      posterImage: '/landing/video-services/memoir-1.webp',
+      posterImage: '/images/landing/longform/life-ch1-1958-childhood.jpg',
       clientInputLabel: '2 faded black-and-white photos + 3-min voice note',
       clientInputDetail:
         'Only two creased childhood snapshots and a brief phone recording describing Sunday family dinners and grandmother’s kitchen.',
@@ -83,7 +83,7 @@ export const CHAPTER_ANATOMY_EN: LongformChapterAnatomyLocaleCopy = {
       durationLabel: '11.5 min',
       eraBadge: '1974 · Building From Scratch',
       title: 'First Winter at the Corner Brick Oven',
-      posterImage: '/landing/video-services/brand-1.webp',
+      posterImage: '/images/landing/longform/life-ch3-1974-bakery.jpg',
       clientInputLabel: '3 vintage Polaroids + storefront address',
       clientInputDetail:
         'Three yellowed Polaroids of the original bakery sign and spoken stories of waking at 4:00 AM during the 1974 recession.',
@@ -107,7 +107,7 @@ export const CHAPTER_ANATOMY_EN: LongformChapterAnatomyLocaleCopy = {
       durationLabel: '11.5 min',
       eraBadge: '1978 · Unphotographed Crisis',
       title: 'The Night the Neighborhood Saved the Bakery',
-      posterImage: '/landing/video-services/memoir-2.webp',
+      posterImage: '/images/landing/longform/life-ch4-1978-storm-rally.jpg',
       clientInputLabel: '0 photos · Spoken family story only',
       clientInputDetail:
         'Nobody had a camera during the 1978 winter storm flood—yet it is the most talked-about night in family history.',
@@ -131,7 +131,7 @@ export const CHAPTER_ANATOMY_EN: LongformChapterAnatomyLocaleCopy = {
       durationLabel: '11.0 min',
       eraBadge: '1994–2012 · Passing the Torch',
       title: 'Graduations, Weddings & Sunday Tables',
-      posterImage: '/landing/video-services/realestate-1.webp',
+      posterImage: '/images/landing/longform/life-ch5-family-table.jpg',
       clientInputLabel: '15 family album photos + relative voice notes',
       clientInputDetail:
         'Scanned 1990s–2000s milestone photos paired with audio tributes gathered from children and nieces via the guest comment link.',
@@ -155,7 +155,7 @@ export const CHAPTER_ANATOMY_EN: LongformChapterAnatomyLocaleCopy = {
       durationLabel: '11.5 min',
       eraBadge: 'Today · Living Legacy',
       title: 'The 80th Reunion & The Recipe Passed Forward',
-      posterImage: '/landing/video-services/brand-2.webp',
+      posterImage: '/images/landing/longform/life-ch6-80th-reunion.jpg',
       clientInputLabel: '1 smartphone living-room video + recent family photos',
       clientInputDetail:
         'A warm 5-minute living-room recording of 82-year-old Elena passing her recipe book to her granddaughter Maya.',

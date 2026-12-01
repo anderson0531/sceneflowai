@@ -129,7 +129,7 @@ export default function FloatingCTA() {
             <button
               type="button"
               onClick={handleDismiss}
-              className="h-9 w-9 shrink-0 flex items-center justify-center rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-slate-700/80 text-slate-400 hover:text-white transition-colors"
+              className="min-h-[44px] min-w-[44px] shrink-0 flex items-center justify-center rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-slate-700/80 text-slate-400 hover:text-white transition-colors"
               aria-label={t('dismiss')}
             >
               <X className="w-4 h-4" />

@@ -65,6 +65,7 @@ export function LongformChapterAnatomy({ variant, locale }: LongformChapterAnato
   const [videoFormat, setVideoFormat] = useState<ChapterVideoFormat>('fullmotion')
   const [reMode, setReMode] = useState<RealEstateBlueprintMode>('remodel')
   const [reChapterIdx, setReChapterIdx] = useState(0)
+  const [reVideoFormat, setReVideoFormat] = useState<ChapterVideoFormat>('fullmotion')
   const [playingReSample, setPlayingReSample] = useState(false)
   const videoRef = useRef<HTMLVideoElement | null>(null)
   const pendingSeekRatioRef = useRef<number | null>(null)
@@ -83,7 +84,11 @@ export function LongformChapterAnatomy({ variant, locale }: LongformChapterAnato
 
   const activeChapter = copy.chapters[activeChapterIdx] ?? copy.chapters[0]
   const activeReChapter = reCopy.chapters[reChapterIdx] ?? reCopy.chapters[0]
-  const reSampleVideoUrl = getLocalizedShowcaseVideoUrl('realestate', locale, 'fullMotion')
+  const reSampleVideoUrl = getLocalizedShowcaseVideoUrl(
+    'realestate',
+    locale,
+    reVideoFormat === 'fullmotion' ? 'fullMotion' : 'express4k'
+  )
   const isFeaturedChapter2 = activeChapter.id === 'ch2_crossing'
   const resolvedVideoUrl = isFeaturedChapter2
     ? `/videos/chapter2-${videoFormat}-${videoLang}.mp4`
@@ -317,6 +322,7 @@ export function LongformChapterAnatomy({ variant, locale }: LongformChapterAnato
                 <div className="relative aspect-video w-full overflow-hidden rounded-xl border border-white/10 bg-slate-950">
                   {playingReSample ? (
                     <video
+                      key={reSampleVideoUrl}
                       src={reSampleVideoUrl}
                       poster={activeReChapter.posterImage}
                       controls
@@ -364,6 +370,46 @@ export function LongformChapterAnatomy({ variant, locale }: LongformChapterAnato
                       </div>
                     </>
                   )}
+                </div>
+
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-white/10 bg-slate-950/75 p-1.5">
+                  <span className="px-1.5 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+                    Playback Tier
+                  </span>
+                  <div className="grid grid-cols-2 gap-1">
+                    <button
+                      type="button"
+                      title="Full-Motion 4K Walkthrough"
+                      aria-pressed={reVideoFormat === 'fullmotion'}
+                      onClick={() => {
+                        setReVideoFormat('fullmotion')
+                        setPlayingReSample(true)
+                      }}
+                      className={`rounded-md px-2.5 py-1 text-[11px] font-semibold transition cursor-pointer ${
+                        reVideoFormat === 'fullmotion'
+                          ? activeModeBtn
+                          : 'text-slate-300 hover:bg-white/[0.06] hover:text-white'
+                      }`}
+                    >
+                      Full Motion 4K
+                    </button>
+                    <button
+                      type="button"
+                      title="Same-Day Express 4K Cut"
+                      aria-pressed={reVideoFormat === 'express'}
+                      onClick={() => {
+                        setReVideoFormat('express')
+                        setPlayingReSample(true)
+                      }}
+                      className={`rounded-md px-2.5 py-1 text-[11px] font-semibold transition cursor-pointer ${
+                        reVideoFormat === 'express'
+                          ? activeModeBtn
+                          : 'text-slate-300 hover:bg-white/[0.06] hover:text-white'
+                      }`}
+                    >
+                      Express 4K
+                    </button>
+                  </div>
                 </div>
 
                 <div>
@@ -557,52 +603,58 @@ export function LongformChapterAnatomy({ variant, locale }: LongformChapterAnato
           </div>
         </div>
 
-        {/* 6-Chapter / 6-Episode Clickable Timeline Strip */}
-        <div
-          role="tablist"
-          aria-label={copy.heading}
-          className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2"
-        >
-          {copy.chapters.map((chapter, idx) => {
-            const isSelected = idx === activeChapterIdx
-            const unitLabel =
-              deliveryMode === 'feature' ? chapter.featureLabel : chapter.seriesLabel
-            return (
-              <button
-                key={chapter.id}
-                type="button"
-                role="tab"
-                title={`${unitLabel} — ${chapter.title} (${chapter.durationLabel})`}
-                data-testid={`anatomy-chapter-tab-${chapter.chapterNumber}`}
-                aria-selected={isSelected}
-                onClick={() => handleSelectChapter(idx)}
-                className={`text-start rounded-xl border p-2.5 sm:p-3 transition flex flex-col justify-between gap-1 cursor-pointer ${
-                  isSelected
-                    ? activeTabClasses
-                    : 'border-white/10 bg-white/[0.02] hover:border-white/25 hover:bg-white/[0.05]'
-                }`}
-              >
-                <div className="flex items-center justify-between gap-1">
-                  <span
-                    className={`text-[10px] sm:text-[11px] font-bold uppercase tracking-wider ${
-                      isSelected ? accentText : 'text-slate-400'
-                    }`}
-                  >
-                    {unitLabel}
-                  </span>
-                  <span className="text-[10px] font-semibold text-slate-400 tabular-nums">
-                    {chapter.durationLabel}
-                  </span>
-                </div>
-                <div className="text-xs font-semibold text-white leading-snug line-clamp-2">
-                  {chapter.title}
-                </div>
-                <div className="hidden sm:block text-[10px] text-slate-400 line-clamp-1">
-                  {deliveryMode === 'feature' ? chapter.timecodeRange : chapter.eraBadge}
-                </div>
-              </button>
-            )
-          })}
+        {/* 6-Chapter / 6-Episode Clickable Timeline Strip (compact horizontal rail on mobile <sm, full grid on sm+) */}
+        <div className="relative">
+          <div
+            role="tablist"
+            aria-label={copy.heading}
+            className="flex flex-nowrap gap-2 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:grid sm:grid-cols-3 lg:grid-cols-6 sm:overflow-visible sm:pb-0"
+          >
+            {copy.chapters.map((chapter, idx) => {
+              const isSelected = idx === activeChapterIdx
+              const unitLabel =
+                deliveryMode === 'feature' ? chapter.featureLabel : chapter.seriesLabel
+              return (
+                <button
+                  key={chapter.id}
+                  type="button"
+                  role="tab"
+                  title={`${unitLabel} — ${chapter.title} (${chapter.durationLabel})`}
+                  data-testid={`anatomy-chapter-tab-${chapter.chapterNumber}`}
+                  aria-selected={isSelected}
+                  onClick={() => handleSelectChapter(idx)}
+                  className={`w-[152px] shrink-0 sm:w-auto text-start rounded-xl border p-2.5 sm:p-3 transition flex flex-col justify-between gap-1 cursor-pointer ${
+                    isSelected
+                      ? activeTabClasses
+                      : 'border-white/10 bg-white/[0.02] hover:border-white/25 hover:bg-white/[0.05]'
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-1">
+                    <span
+                      className={`text-[10px] sm:text-[11px] font-bold uppercase tracking-wider ${
+                        isSelected ? accentText : 'text-slate-400'
+                      }`}
+                    >
+                      {unitLabel}
+                    </span>
+                    <span className="text-[10px] font-semibold text-slate-400 tabular-nums">
+                      {chapter.durationLabel}
+                    </span>
+                  </div>
+                  <div className="text-xs font-semibold text-white leading-snug line-clamp-2">
+                    {chapter.title}
+                  </div>
+                  <div className="hidden sm:block text-[10px] text-slate-400 line-clamp-1">
+                    {deliveryMode === 'feature' ? chapter.timecodeRange : chapter.eraBadge}
+                  </div>
+                </button>
+              )
+            })}
+          </div>
+          <div
+            aria-hidden
+            className="pointer-events-none absolute inset-y-0 right-0 w-7 bg-gradient-to-l from-[#080B13] to-transparent sm:hidden"
+          />
         </div>
 
         {/* Selected Chapter Inspector: Poster/Player + Client Input vs. SceneFlow Reenactment */}

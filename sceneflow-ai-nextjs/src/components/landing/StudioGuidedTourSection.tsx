@@ -164,7 +164,7 @@ export function StudioGuidedTourSection() {
 
         {/* Active Room Narrative + Inset Video Tour Player (single mounted player; player appears before collapsible details on mobile) */}
         <div className="grid grid-cols-1 gap-4 sm:gap-6 lg:gap-x-8 rounded-3xl border border-white/10 bg-slate-900/75 p-4 shadow-2xl backdrop-blur-sm sm:p-8 lg:grid-cols-12 lg:items-start">
-          {/* 1. Concise Room Title & Promise */}
+          {/* 1. Concise Room Title, Promise & Instant Mobile Lens Proof Strip */}
           <div className="lg:col-span-5">
             <p className="text-[11px] sm:text-xs font-bold uppercase tracking-[0.15em] text-cyan-300">
               {activeRoom.stepNumber} · {activeRoom.badge}
@@ -176,6 +176,39 @@ export function StudioGuidedTourSection() {
             <p className="mt-2 text-sm leading-relaxed text-gray-300 sm:mt-3 sm:text-base">
               {activeRoom.promise}
             </p>
+
+            {/* Instant mobile feedback when toggling Creator vs Client Service lens + exposed 3-feature proof chips */}
+            <div
+              data-testid="guided-tour-mobile-lens-summary"
+              className={cn(
+                'mt-3 rounded-xl border px-3 py-2 md:hidden',
+                lens === 'creator'
+                  ? 'border-violet-500/30 bg-violet-950/25'
+                  : 'border-emerald-500/30 bg-emerald-950/25'
+              )}
+            >
+              <p
+                className={cn(
+                  'text-[11px] font-bold uppercase tracking-wider',
+                  lens === 'creator' ? 'text-violet-300' : 'text-emerald-300'
+                )}
+              >
+                {lens === 'creator'
+                  ? activeRoom.creatorExampleTitle
+                  : activeRoom.serviceExampleTitle}
+              </p>
+              <div className="mt-1.5 flex flex-wrap gap-1.5">
+                {activeRoom.callouts.map((callout, idx) => (
+                  <span
+                    key={callout.label}
+                    className="inline-flex items-center gap-1 rounded-md border border-white/10 bg-slate-950/75 px-2 py-0.5 text-[11px] font-medium text-slate-200"
+                  >
+                    <span className="font-bold text-cyan-300">{idx + 1}.</span>
+                    <span>{callout.label}</span>
+                  </span>
+                ))}
+              </div>
+            </div>
           </div>
 
           {/* 2. Embedded 7-Language Inset Room Video Tour Player (middle on mobile, right column spanning 2 rows on desktop) */}
@@ -195,6 +228,7 @@ export function StudioGuidedTourSection() {
                   ? activeRoom.creatorExampleTitle
                   : activeRoom.serviceExampleTitle
               }
+              subtitle={activeRoom.callouts.map((c) => c.label).join(' · ')}
               badge={`${activeRoom.callouts.length}`}
               icon={<Sparkles className="h-4 w-4 text-cyan-300" aria-hidden />}
               locale={locale}

@@ -34,7 +34,7 @@ export const CHAPTER_ANATOMY_RU: LongformChapterAnatomyLocaleCopy = {
       durationLabel: '10,5 мин',
       eraBadge: '1958 · Корни детства',
       title: 'Мощёная улочка и вечера у радио',
-      posterImage: '/landing/video-services/memoir-1.webp',
+      posterImage: '/images/landing/longform/life-ch1-1958-childhood.jpg',
       clientInputLabel: '2 выцветших чёрно-белых фото + голосовая заметка на 3 мин',
       clientInputDetail:
         'Всего два помятых детских снимка и короткая запись на телефон с рассказами о воскресных семейных обедах и бабушкиной кухне.',
@@ -83,7 +83,7 @@ export const CHAPTER_ANATOMY_RU: LongformChapterAnatomyLocaleCopy = {
       durationLabel: '11,5 мин',
       eraBadge: '1974 · Начало с нуля',
       title: 'Первая зима у угловой кирпичной печи',
-      posterImage: '/landing/video-services/brand-1.webp',
+      posterImage: '/images/landing/longform/life-ch3-1974-bakery.jpg',
       clientInputLabel: '3 винтажных снимка Polaroid + адрес пекарни',
       clientInputDetail:
         'Три пожелтевших снимка оригинальной вывески пекарни и рассказы о подъёмах в 4 утра во время рецессии 1974 года.',
@@ -107,7 +107,7 @@ export const CHAPTER_ANATOMY_RU: LongformChapterAnatomyLocaleCopy = {
       durationLabel: '11,5 мин',
       eraBadge: '1978 · Кризис без фотографий',
       title: 'Ночь, когда соседи спасли пекарню',
-      posterImage: '/landing/video-services/memoir-2.webp',
+      posterImage: '/images/landing/longform/life-ch4-1978-storm-rally.jpg',
       clientInputLabel: '0 фото · Только семейное устное предание',
       clientInputDetail:
         'Во время зимнего шторма и наводнения 1978 года ни у кого не было фотоаппарата — и всё же это самая памятная ночь в истории семьи.',
@@ -131,7 +131,7 @@ export const CHAPTER_ANATOMY_RU: LongformChapterAnatomyLocaleCopy = {
       durationLabel: '11,0 мин',
       eraBadge: '1994–2012 · Передача эстафеты',
       title: 'Выпускные, свадьбы и воскресные застолья',
-      posterImage: '/landing/video-services/realestate-1.webp',
+      posterImage: '/images/landing/longform/life-ch5-family-table.jpg',
       clientInputLabel: '15 фото из семейного альбома + голосовые поздравления родных',
       clientInputDetail:
         'Отсканированные памятные снимки 1990–2000-х в сочетании с аудиопосланиями детей и племянниц, собранными по гостевой ссылке.',
@@ -155,7 +155,7 @@ export const CHAPTER_ANATOMY_RU: LongformChapterAnatomyLocaleCopy = {
       durationLabel: '11,5 мин',
       eraBadge: 'Сегодня · Живое наследие',
       title: 'Юбилейная встреча и переданный рецепт',
-      posterImage: '/landing/video-services/brand-2.webp',
+      posterImage: '/images/landing/longform/life-ch6-80th-reunion.jpg',
       clientInputLabel: '1 видео на смартфон из гостиной + свежие семейные фото',
       clientInputDetail:
         'Тёплая 5-минутная запись в гостиной, где 82-летняя Елена передаёт свою книгу рецептов внучке Майе.',

@@ -82,7 +82,7 @@ export function TrustSafeguardSection() {
 
         <MobileDisclosure
           title={`${t('title')} ${t('titleAccent')}`}
-          subtitle={t('badge')}
+          subtitle="Client photos, voices & stories never train shared AI · EXIF GPS stripped · 1-click purge"
           badge={`${tiers.length}`}
           icon={<Shield className="w-4 h-4 text-cyan-400" />}
           locale={locale}
@@ -124,7 +124,7 @@ export function TrustSafeguardSection() {
             SaaS Cloud &amp; AI Infrastructure:
           </span>
           <span className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700/80 bg-slate-950/70 px-2.5 py-1 font-medium text-gray-200">
-            <Image src="/images/google-cloud-logo.svg" alt="Google Cloud" width={16} height={16} />
+            <Image src="/images/google-cloud-logo.png" alt="Google Cloud" width={16} height={16} />
             Google Cloud
           </span>
           <span className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700/80 bg-slate-950/70 px-2.5 py-1 font-medium text-gray-200">

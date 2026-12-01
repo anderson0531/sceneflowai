@@ -34,7 +34,7 @@ export const CHAPTER_ANATOMY_DE: LongformChapterAnatomyLocaleCopy = {
       durationLabel: '10,5 Min.',
       eraBadge: '1958 · Wurzeln der Kindheit',
       title: 'Die Kopfsteinpflasterstraße & Radioabende',
-      posterImage: '/landing/video-services/memoir-1.webp',
+      posterImage: '/images/landing/longform/life-ch1-1958-childhood.jpg',
       clientInputLabel: '2 verblasste Schwarz-Weiß-Fotos + 3-Min.-Sprachnotiz',
       clientInputDetail:
         'Nur zwei zerknitterte Kindheitsschnappschüsse und eine kurze Telefonaufnahme über sonntägliche Familienessen und Großmutters Küche.',
@@ -83,7 +83,7 @@ export const CHAPTER_ANATOMY_DE: LongformChapterAnatomyLocaleCopy = {
       durationLabel: '11,5 Min.',
       eraBadge: '1974 · Neuanfang aus dem Nichts',
       title: 'Der erste Winter am Eck-Steinofen',
-      posterImage: '/landing/video-services/brand-1.webp',
+      posterImage: '/images/landing/longform/life-ch3-1974-bakery.jpg',
       clientInputLabel: '3 Vintage-Polaroids + Ladenadresse',
       clientInputDetail:
         'Drei vergilbte Polaroids des ursprünglichen Bäckereischilds und erzählte Erinnerungen ans Aufstehen um 4 Uhr morgens während der Rezession 1974.',
@@ -107,7 +107,7 @@ export const CHAPTER_ANATOMY_DE: LongformChapterAnatomyLocaleCopy = {
       durationLabel: '11,5 Min.',
       eraBadge: '1978 · Unfotografierte Krise',
       title: 'Die Nacht, in der das Viertel die Bäckerei rettete',
-      posterImage: '/landing/video-services/memoir-2.webp',
+      posterImage: '/images/landing/longform/life-ch4-1978-storm-rally.jpg',
       clientInputLabel: '0 Fotos · Nur mündliche Familienerzählung',
       clientInputDetail:
         'Während des Wintersturms und Hochwassers 1978 hatte niemand eine Kamera – und doch ist es die meist­erzählte Nacht der Familiengeschichte.',
@@ -131,7 +131,7 @@ export const CHAPTER_ANATOMY_DE: LongformChapterAnatomyLocaleCopy = {
       durationLabel: '11,0 Min.',
       eraBadge: '1994–2012 · Weitergabe der Fackel',
       title: 'Abschlüsse, Hochzeiten & Sonntagstafeln',
-      posterImage: '/landing/video-services/realestate-1.webp',
+      posterImage: '/images/landing/longform/life-ch5-family-table.jpg',
       clientInputLabel: '15 Familienalbum-Fotos + Sprachgrüße von Verwandten',
       clientInputDetail:
         'Gescannte Erinnerungsfotos der 1990er und 2000er Jahre, kombiniert mit Audiobeiträgen von Kindern und Nichten über den Gäste-Link.',
@@ -155,7 +155,7 @@ export const CHAPTER_ANATOMY_DE: LongformChapterAnatomyLocaleCopy = {
       durationLabel: '11,5 Min.',
       eraBadge: 'Heute · Lebendiges Vermächtnis',
       title: 'Das 80.-Geburtstags-Wiedersehen & das weitergegebene Rezept',
-      posterImage: '/landing/video-services/brand-2.webp',
+      posterImage: '/images/landing/longform/life-ch6-80th-reunion.jpg',
       clientInputLabel: '1 Smartphone-Video aus dem Wohnzimmer + aktuelle Familienfotos',
       clientInputDetail:
         'Eine herzliche 5-Minuten-Aufnahme aus dem Wohnzimmer, in der die 82-jährige Elena ihr Rezeptbuch an Enkelin Maya weitergibt.',

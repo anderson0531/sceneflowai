@@ -105,7 +105,7 @@ export const REAL_ESTATE_ANATOMY_TH: RealEstateAnatomyLocaleCopy = {
       remodelTitle: 'หนึ่งปีแห่งการรวมตัวของครอบครัว',
       preconBadge: 'บทที่ 4 · ย่านที่อยู่อาศัยและโรงเรียน',
       preconTitle: 'โรงเรียน คาเฟ่ท้องถิ่น และการใช้ชีวิตครบ 4 ฤดู',
-      posterImage: '/landing/video-services/brand-2.webp',
+      posterImage: '/images/landing/longform/re-ch4-family-gathering.jpg',
       clientInputLabel: 'คะแนนโรงเรียนใกล้เคียง + จุดเด่นของย่าน',
       clientInputDetail:
         'โรงเรียนชั้นนำใกล้บ้าน ตลาดท้องถิ่น การเข้าถึงท่าจอดเรือ/สนามกอล์ฟ และกลุ่มผู้ซื้อเป้าหมาย (ครอบครัวกำลังเติบโต คู่วัยเกษียณ หรือผู้ซื้อต่างชาติ)',

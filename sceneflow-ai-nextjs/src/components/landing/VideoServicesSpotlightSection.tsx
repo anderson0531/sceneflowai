@@ -12,12 +12,14 @@ import {
   Building2,
   CheckCircle2,
   Columns3,
+  DollarSign,
   Globe2,
   GraduationCap,
   Handshake,
   HardDrive,
   HeartHandshake,
   Info,
+  Layers,
   Lock,
   Megaphone,
   Play,
@@ -220,11 +222,44 @@ export function VideoServicesSpotlightSection() {
           </div>
         </motion.div>
 
-        {/* Concrete $29 / $149 / $599 VSP Client Margin Comparison Block */}
+        {/* Exposed Mobile 3-Rung Offer Ladder Summary Strip (keeps $29 / $149 / $599 margins visible above the video!) */}
         <div
-          data-testid="vsp-margin-comparison"
-          className="mb-6 rounded-2xl border border-emerald-400/35 bg-gradient-to-br from-slate-900/95 via-emerald-950/25 to-slate-950 p-4 sm:p-6 shadow-xl"
+          data-testid="vsp-mobile-offer-ladder-strip"
+          className="mb-3 grid grid-cols-3 gap-2 md:hidden"
         >
+          {[
+            { price: '$29', label: 'Blueprint', margin: '~86%' },
+            { price: '$149', label: 'Express 4K', margin: '~88%' },
+            { price: '$599', label: 'Full Motion', margin: '~80%' },
+          ].map((item) => (
+            <div
+              key={item.price}
+              className="rounded-xl border border-emerald-400/25 bg-slate-900/85 px-2.5 py-2 text-center"
+            >
+              <div className="text-sm font-extrabold text-white tabular-nums">
+                {localizeMoneyText(item.price)}
+              </div>
+              <div className="text-[10px] font-semibold text-slate-300">{item.label}</div>
+              <div className="mt-0.5 text-[10px] font-bold text-emerald-300">{item.margin} net</div>
+            </div>
+          ))}
+        </div>
+
+        {/* Concrete $29 / $149 / $599 VSP Client Margin Comparison Block (collapsed on mobile so video appears immediately) */}
+        <MobileDisclosure
+          title="White-Label Offer Ladder ($29 / $149 / $599) & Credit Math"
+          subtitle="80%–88% net margin · 0% SceneFlow rev share · $149 Pro & $599 Scale breakdown"
+          badge="80–88%"
+          icon={<DollarSign className="h-4 w-4 text-emerald-300" aria-hidden />}
+          locale={locale}
+          accent="emerald"
+          className="mb-5 sm:mb-6"
+          testId="vsp-margin-ladder-disclosure"
+        >
+          <div
+            data-testid="vsp-margin-comparison"
+            className="rounded-2xl border border-emerald-400/35 bg-gradient-to-br from-slate-900/95 via-emerald-950/25 to-slate-950 p-4 sm:p-6 shadow-xl"
+          >
           <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
             <div>
               <p className="!mb-0 text-[11px] font-bold uppercase tracking-[0.16em] text-emerald-300">
@@ -390,7 +425,8 @@ export function VideoServicesSpotlightSection() {
               </ul>
             </div>
           </div>
-        </div>
+          </div>
+        </MobileDisclosure>
 
         {/* Full-Width 4-Service Selector Bar — spacious on both 360px Galaxy S23 & 1440px Desktop with tooltips */}
         <div className="mb-6 rounded-2xl border border-white/10 bg-slate-900/75 p-4 backdrop-blur-sm sm:p-5">
@@ -891,12 +927,22 @@ export function VideoServicesSpotlightSection() {
           </MobileDisclosure>
         )}
 
-        {/* Interactive 8-Stage White-Label Client Portal Walkthrough (Collapsible on mobile, auto-opens on jump link) */}
+        {/* Interactive 8-Stage White-Label Client Portal Walkthrough (Collapsible on mobile with poster thumbnail preview) */}
         <MobileDisclosure
           title={`${portalAnimaticCopy.title} ${portalAnimaticCopy.titleAccent}`}
           subtitle={portalAnimaticCopy.eyebrow}
-          badge="8 Steps"
-          icon={<Play className="h-4 w-4 text-emerald-300" aria-hidden />}
+          badge="3m Film"
+          icon={
+            <span className="relative flex h-9 w-14 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-emerald-400/40 bg-black">
+              <img
+                src="/landing/video-services/videos/portal-poster.webp"
+                alt=""
+                aria-hidden
+                className="h-full w-full object-cover opacity-80"
+              />
+              <Play className="absolute h-3.5 w-3.5 fill-emerald-300 text-emerald-300 drop-shadow" aria-hidden />
+            </span>
+          }
           locale={locale}
           accent="emerald"
           hashTargetId={CUSTOMER_PORTAL_ANIMATIC_ID}
@@ -906,61 +952,72 @@ export function VideoServicesSpotlightSection() {
           <CustomerPortalExperienceAnimatic locale={locale} />
         </MobileDisclosure>
 
-        {/* Modular White-Label Platform Add-Ons (Aligned to SceneFlow VSP Inputs) */}
-        <div className="mt-5 sm:mt-8 rounded-2xl border border-white/10 bg-slate-900/75 p-4 sm:p-6">
-          <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
-            <div>
-              <p className="!mb-0 text-[11px] font-bold uppercase tracking-[0.16em] text-cyan-300">
-                Modular White-Label Add-Ons · VSP Input Pricing
-              </p>
-              <h3 className="mt-1 text-base sm:text-lg font-bold text-white">
-                Scale Hosted Portals, Continuity Vaults &amp; Operator Seats on Demand
-              </h3>
-            </div>
-            <span className="rounded-md bg-amber-500/10 px-2.5 py-1 text-[10px] font-semibold text-amber-200">
-              VSPs set client pricing &amp; bundles independently
-            </span>
-          </div>
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            {[
-              {
-                title: 'Active Immersive Tour Slots',
-                price: '150 cr/mo (~$1.50)',
-                detail: 'Per extra published property/client tour above included tier slots (15 in Pro · 60 in Scale). 0 cr playback.',
-              },
-              {
-                title: 'Extra Continuity Vault Storage',
-                price: '+$15/mo per 100 GB',
-                detail: 'Expand active client asset & cast retention beyond included storage (150 GB Pro · 750 GB Scale).',
-              },
-              {
-                title: 'Vault Hosting Pause Mode',
-                price: '$19/mo',
-                detail: 'Keep client Screening Room links and Continuity Vaults hosted read-only during seasonal lulls.',
-              },
-              {
-                title: 'Custom Domain & Extra PM Seats',
-                price: 'Included in Scale · +$29/seat',
-                detail: '3 seats in Operator Pro, 10 PM seats + Custom Domain & RBAC credit guardrails in Agency Scale.',
-              },
-            ].map((addon) => (
-              <div
-                key={addon.title}
-                className="flex flex-col justify-between rounded-xl border border-white/10 bg-slate-950/75 p-4"
-              >
-                <div>
-                  <div className="text-xs font-bold text-white">{addon.title}</div>
-                  <div className="mt-1 text-xs font-semibold text-emerald-300">
-                    {localizeMoneyText(addon.price)}
-                  </div>
-                  <p className="!mb-0 mt-1.5 text-[11px] leading-relaxed text-slate-400">
-                    {addon.detail}
-                  </p>
-                </div>
+        {/* Modular White-Label Platform Add-Ons (Collapsed on mobile, full 4-col grid on md+) */}
+        <MobileDisclosure
+          title="Modular White-Label Add-Ons (Extra Tours, Vault & Seats)"
+          subtitle="150 cr/mo tour slots · +$15/100 GB storage · $19/mo pause · +$29/PM seat"
+          badge="4"
+          icon={<Layers className="h-4 w-4 text-cyan-300" aria-hidden />}
+          locale={locale}
+          accent="cyan"
+          className="mt-4 sm:mt-8"
+          testId="vsp-modular-addons-disclosure"
+        >
+          <div className="rounded-2xl border border-white/10 bg-slate-900/75 p-4 sm:p-6">
+            <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
+              <div>
+                <p className="!mb-0 text-[11px] font-bold uppercase tracking-[0.16em] text-cyan-300">
+                  Modular White-Label Add-Ons · VSP Input Pricing
+                </p>
+                <h3 className="mt-1 text-base sm:text-lg font-bold text-white">
+                  Scale Hosted Portals, Continuity Vaults &amp; Operator Seats on Demand
+                </h3>
               </div>
-            ))}
+              <span className="rounded-md bg-amber-500/10 px-2.5 py-1 text-[10px] font-semibold text-amber-200">
+                VSPs set client pricing &amp; bundles independently
+              </span>
+            </div>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              {[
+                {
+                  title: 'Active Immersive Tour Slots',
+                  price: '150 cr/mo (~$1.50)',
+                  detail: 'Per extra published property/client tour above included tier slots (15 in Pro · 60 in Scale). 0 cr playback.',
+                },
+                {
+                  title: 'Extra Continuity Vault Storage',
+                  price: '+$15/mo per 100 GB',
+                  detail: 'Expand active client asset & cast retention beyond included storage (150 GB Pro · 750 GB Scale).',
+                },
+                {
+                  title: 'Vault Hosting Pause Mode',
+                  price: '$19/mo',
+                  detail: 'Keep client Screening Room links and Continuity Vaults hosted read-only during seasonal lulls.',
+                },
+                {
+                  title: 'Custom Domain & Extra PM Seats',
+                  price: 'Included in Scale · +$29/seat',
+                  detail: '3 seats in Operator Pro, 10 PM seats + Custom Domain & RBAC credit guardrails in Agency Scale.',
+                },
+              ].map((addon) => (
+                <div
+                  key={addon.title}
+                  className="flex flex-col justify-between rounded-xl border border-white/10 bg-slate-950/75 p-4"
+                >
+                  <div>
+                    <div className="text-xs font-bold text-white">{addon.title}</div>
+                    <div className="mt-1 text-xs font-semibold text-emerald-300">
+                      {localizeMoneyText(addon.price)}
+                    </div>
+                    <p className="!mb-0 mt-1.5 text-[11px] leading-relaxed text-slate-400">
+                      {addon.detail}
+                    </p>
+                  </div>
+                </div>
+              ))}
+            </div>
           </div>
-        </div>
+        </MobileDisclosure>
 
         {/* Compact Mobile Companion PWA Callout (folded from standalone section) */}
         <div className="mt-4 sm:mt-6 flex flex-col items-start justify-between gap-3 rounded-2xl border border-cyan-500/25 bg-slate-900/75 px-4 py-3.5 sm:px-5 sm:py-4 sm:flex-row sm:items-center">
@@ -1029,6 +1086,18 @@ export function VideoServicesSpotlightSection() {
             </div>
           </MobileDisclosure>
         )}
+
+        {/* Exposed 1-Line Commercial IP & Privacy Shield Summary (so key trust claims aren't buried inside <details>) */}
+        <div className="mt-4 flex flex-wrap items-center justify-center gap-x-4 gap-y-1.5 rounded-xl border border-cyan-500/20 bg-slate-900/60 px-4 py-2.5 text-[11px] font-medium text-slate-300">
+          <span className="inline-flex items-center gap-1.5 text-cyan-200 font-semibold">
+            <Lock className="h-3.5 w-3.5 shrink-0 text-cyan-400" aria-hidden />
+            Zero-Login White-Label
+          </span>
+          <span className="text-slate-600" aria-hidden>·</span>
+          <span>Express 4K Motion Firewall</span>
+          <span className="text-slate-600" aria-hidden>·</span>
+          <span>Client Photos Never Train AI</span>
+        </div>
 
         {/* Progressive Disclosure: Full Agency Operating Kit, White-Label Portal & Delivery Workflow */}
         <details className="group mt-6 rounded-2xl border border-slate-800 bg-slate-900/50">

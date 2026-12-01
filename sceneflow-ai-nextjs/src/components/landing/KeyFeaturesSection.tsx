@@ -338,6 +338,7 @@ export default function KeyFeaturesSection() {
   const [isDesktop, setIsDesktop] = useState<boolean>(() => readIsDesktopViewport())
   const [desktopDetailOffsetPx, setDesktopDetailOffsetPx] = useState<number>(0)
   const [mobileCollapsed, setMobileCollapsed] = useState<boolean>(false)
+  const [showAllMobileFeatures, setShowAllMobileFeatures] = useState<boolean>(false)
 
   const stageGridRef = useRef<HTMLDivElement | null>(null)
   const featureListRef = useRef<HTMLDivElement | null>(null)
@@ -607,33 +608,42 @@ export default function KeyFeaturesSection() {
 
         {browseMode === 'use-case' ? (
           <>
-            {/* 5 Use-Case Track Tabs — sleek horizontal scroll strip on mobile, wrapped row on desktop */}
-            <div
-              role="tablist"
-              aria-label={useCaseCopy.viewByUseCaseLabel}
-              className="mb-4 sm:mb-5 flex flex-nowrap gap-1.5 overflow-x-auto rounded-xl border border-slate-800 bg-slate-900/70 p-1.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:grid sm:grid-cols-2 sm:overflow-visible sm:rounded-2xl lg:flex lg:flex-wrap lg:justify-center"
-            >
-              {useCaseCopy.tracks.map((track) => {
-                const isActive = track.id === activeTrack.id
-                return (
-                  <button
-                    key={track.id}
-                    type="button"
-                    role="tab"
-                    title={`${track.tabLabel} — ${track.headline}`}
-                    aria-selected={isActive}
-                    onClick={() => selectTrack(track.id)}
-                    className={cn(
-                      'shrink-0 whitespace-nowrap rounded-lg px-3 py-2 text-left text-xs font-semibold leading-snug transition-all sm:whitespace-normal sm:rounded-xl sm:px-3.5 sm:py-2.5 sm:text-sm lg:text-center cursor-pointer',
-                      isActive
-                        ? 'border border-emerald-400/50 bg-emerald-500/15 text-white shadow-sm'
-                        : 'border border-transparent text-gray-400 hover:bg-slate-800/70 hover:text-white'
-                    )}
-                  >
-                    <span className="sm:whitespace-normal sm:break-words">{track.tabLabel}</span>
-                  </button>
-                )
-              })}
+            {/* 5 Use-Case Track Tabs — sleek horizontal scroll strip with right-edge fade cue on mobile */}
+            <div className="relative mb-4 sm:mb-5">
+              <div
+                role="tablist"
+                aria-label={useCaseCopy.viewByUseCaseLabel}
+                className="flex flex-nowrap gap-1.5 overflow-x-auto rounded-xl border border-slate-800 bg-slate-900/70 p-1.5 pr-8 sm:pr-1.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:grid sm:grid-cols-2 sm:overflow-visible sm:rounded-2xl lg:flex lg:flex-wrap lg:justify-center"
+              >
+                {useCaseCopy.tracks.map((track) => {
+                  const isActive = track.id === activeTrack.id
+                  return (
+                    <button
+                      key={track.id}
+                      type="button"
+                      role="tab"
+                      title={`${track.tabLabel} — ${track.headline}`}
+                      aria-selected={isActive}
+                      onClick={() => {
+                        setShowAllMobileFeatures(false)
+                        selectTrack(track.id)
+                      }}
+                      className={cn(
+                        'shrink-0 whitespace-nowrap rounded-lg px-3 py-2 text-left text-xs font-semibold leading-snug transition-all sm:whitespace-normal sm:rounded-xl sm:px-3.5 sm:py-2.5 sm:text-sm lg:text-center cursor-pointer',
+                        isActive
+                          ? 'border border-emerald-400/50 bg-emerald-500/15 text-white shadow-sm'
+                          : 'border border-transparent text-gray-400 hover:bg-slate-800/70 hover:text-white'
+                      )}
+                    >
+                      <span className="sm:whitespace-normal sm:break-words">{track.tabLabel}</span>
+                    </button>
+                  )
+                })}
+              </div>
+              <div
+                aria-hidden
+                className="pointer-events-none absolute inset-y-0 right-0 w-9 rounded-r-xl bg-gradient-to-l from-slate-950/95 via-slate-950/60 to-transparent sm:hidden"
+              />
             </div>
 
             {/* Clean Context Lead — No Oval Pill Badge, No Heavy Nested Card */}
@@ -809,7 +819,10 @@ export default function KeyFeaturesSection() {
             id="key-features-feature-stage"
             className="relative scroll-mt-24 flex flex-col gap-1.5"
           >
-            {visibleFeatures.map((feature) => {
+            {(showAllMobileFeatures || visibleFeatures.length <= 5
+              ? visibleFeatures
+              : visibleFeatures.slice(0, 5)
+            ).map((feature) => {
               const Icon = FEATURE_ICONS[feature.icon] ?? Sparkles
               const isSelected = feature.icon === selected.icon && !mobileCollapsed
               const itemRoomMeta = featureCatalogByIcon.get(feature.icon)
@@ -884,6 +897,32 @@ export default function KeyFeaturesSection() {
                 </Fragment>
               )
             })}
+
+            {visibleFeatures.length > 5 ? (
+              <button
+                type="button"
+                title={
+                  showAllMobileFeatures
+                    ? 'Show fewer capabilities'
+                    : `Show all ${visibleFeatures.length} capabilities`
+                }
+                onClick={() => setShowAllMobileFeatures((prev) => !prev)}
+                className="mt-2 inline-flex min-h-[42px] w-full items-center justify-center gap-2 rounded-xl border border-emerald-400/35 bg-slate-900/80 px-4 py-2 text-xs font-bold text-emerald-200 hover:border-emerald-400/60 hover:text-white transition-colors cursor-pointer"
+              >
+                <span>
+                  {showAllMobileFeatures
+                    ? 'Show fewer capabilities'
+                    : `Show all ${visibleFeatures.length} capabilities (+${visibleFeatures.length - 5} more)`}
+                </span>
+                <ChevronDown
+                  className={cn(
+                    'h-4 w-4 shrink-0 transition-transform',
+                    showAllMobileFeatures && 'rotate-180'
+                  )}
+                  aria-hidden
+                />
+              </button>
+            ) : null}
           </div>
         )}
       </div>

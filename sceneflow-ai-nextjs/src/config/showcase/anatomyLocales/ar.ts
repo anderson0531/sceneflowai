@@ -34,7 +34,7 @@ export const CHAPTER_ANATOMY_AR: LongformChapterAnatomyLocaleCopy = {
       durationLabel: '10.5 دقائق',
       eraBadge: '1958 · جذور الطفولة',
       title: 'الشارع المرصوف بالحصى وأمسيات المذياع',
-      posterImage: '/landing/video-services/memoir-1.webp',
+      posterImage: '/images/landing/longform/life-ch1-1958-childhood.jpg',
       clientInputLabel: 'صورتان باهتتان بالأبيض والأسود + تسجيل صوتي لـ 3 دقائق',
       clientInputDetail:
         'لقطتان مجعّدتان فقط من الطفولة وتسجيل هاتفي موجز يصف وجبات العشاء العائلية يوم الأحد ومطبخ الجدة.',
@@ -83,7 +83,7 @@ export const CHAPTER_ANATOMY_AR: LongformChapterAnatomyLocaleCopy = {
       durationLabel: '11.5 دقيقة',
       eraBadge: '1974 · البناء من الصفر',
       title: 'الشتاء الأول عند فرن الطوب في زاوية الحي',
-      posterImage: '/landing/video-services/brand-1.webp',
+      posterImage: '/images/landing/longform/life-ch3-1974-bakery.jpg',
       clientInputLabel: '3 صور بولارويد قديمة + عنوان المتجر',
       clientInputDetail:
         'ثلاث صور بولارويد مصفرّة للافتة المخبز الأصلية وقصص مسموعة عن الاستيقاظ الرابعة فجراً خلال ركود عام 1974.',
@@ -107,7 +107,7 @@ export const CHAPTER_ANATOMY_AR: LongformChapterAnatomyLocaleCopy = {
       durationLabel: '11.5 دقيقة',
       eraBadge: '1978 · أزمة بلا صور',
       title: 'الليلة التي أنقذ فيها الجيران المخبز',
-      posterImage: '/landing/video-services/memoir-2.webp',
+      posterImage: '/images/landing/longform/life-ch4-1978-storm-rally.jpg',
       clientInputLabel: '0 صور · رواية عائلية شفهية فقط',
       clientInputDetail:
         'لم يكن لدى أحد كاميرا خلال فيضان عاصفة شتاء 1978 — ومع ذلك فهي أكثر ليلة تُروى في تاريخ العائلة.',
@@ -131,7 +131,7 @@ export const CHAPTER_ANATOMY_AR: LongformChapterAnatomyLocaleCopy = {
       durationLabel: '11.0 دقيقة',
       eraBadge: '1994–2012 · تسليم الشعلة',
       title: 'حفلات التخرج والأعراس وموائد الأحد',
-      posterImage: '/landing/video-services/realestate-1.webp',
+      posterImage: '/images/landing/longform/life-ch5-family-table.jpg',
       clientInputLabel: '15 صورة من ألبوم العائلة + رسائل صوتية من الأقارب',
       clientInputDetail:
         'صور ممسوحة ضوئياً لمحطات التسعينيات والألفية مقترنة بشهادات صوتية من الأبناء والأقارب عبر رابط الضيوف.',
@@ -155,7 +155,7 @@ export const CHAPTER_ANATOMY_AR: LongformChapterAnatomyLocaleCopy = {
       durationLabel: '11.5 دقيقة',
       eraBadge: 'اليوم · إرث حيّ',
       title: 'لمّ الشمل الثمانيني والوصفة التي تعبر للأجيال',
-      posterImage: '/landing/video-services/brand-2.webp',
+      posterImage: '/images/landing/longform/life-ch6-80th-reunion.jpg',
       clientInputLabel: 'فيديو هاتف واحد في غرفة المعيشة + صور عائلية حديثة',
       clientInputDetail:
         'تسجيل منزلي دافئ مدته 5 دقائق لإيلينا ذات الـ 82 عاماً وهي تسلّم دفتر وصفاتها إلى حفيدتها مايا.',

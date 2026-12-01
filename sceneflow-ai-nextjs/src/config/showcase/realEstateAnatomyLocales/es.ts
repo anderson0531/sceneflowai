@@ -105,7 +105,7 @@ export const REAL_ESTATE_ANATOMY_ES: RealEstateAnatomyLocaleCopy = {
       remodelTitle: 'Un Año de Reuniones Familiares',
       preconBadge: 'Capítulo 4 · Vecindario y Colegios',
       preconTitle: 'Colegios, Cafés Locales y Vida en las 4 Estaciones',
-      posterImage: '/landing/video-services/brand-2.webp',
+      posterImage: '/images/landing/longform/re-ch4-family-gathering.jpg',
       clientInputLabel: 'Calificaciones escolares locales + atractivos del vecindario',
       clientInputDetail:
         'Colegios cercanos mejor calificados, mercados locales, acceso a marina o golf y perfil del comprador (familia en crecimiento, pareja retirada o comprador internacional).',

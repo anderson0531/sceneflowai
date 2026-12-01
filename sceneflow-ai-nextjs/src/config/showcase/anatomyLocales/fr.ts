@@ -34,7 +34,7 @@ export const CHAPTER_ANATOMY_FR: LongformChapterAnatomyLocaleCopy = {
       durationLabel: '10,5 min',
       eraBadge: '1958 · Racines d’enfance',
       title: 'La ruelle pavée et les soirées radio',
-      posterImage: '/landing/video-services/memoir-1.webp',
+      posterImage: '/images/landing/longform/life-ch1-1958-childhood.jpg',
       clientInputLabel: '2 photos noir et blanc jaunies + note vocale de 3 min',
       clientInputDetail:
         'Seulement deux clichés d’enfance froissés et un bref enregistrement téléphonique évoquant les déjeuners du dimanche et la cuisine de grand-mère.',
@@ -83,7 +83,7 @@ export const CHAPTER_ANATOMY_FR: LongformChapterAnatomyLocaleCopy = {
       durationLabel: '11,5 min',
       eraBadge: '1974 · Bâtir à partir de rien',
       title: 'Premier hiver au four en briques du coin',
-      posterImage: '/landing/video-services/brand-1.webp',
+      posterImage: '/images/landing/longform/life-ch3-1974-bakery.jpg',
       clientInputLabel: '3 Polaroïds anciens + adresse de la boutique',
       clientInputDetail:
         'Trois Polaroïds jaunis de l’enseigne d’origine de la boulangerie et les récits des réveils à 4 h du matin durant la récession de 1974.',
@@ -107,7 +107,7 @@ export const CHAPTER_ANATOMY_FR: LongformChapterAnatomyLocaleCopy = {
       durationLabel: '11,5 min',
       eraBadge: '1978 · Crise jamais photographiée',
       title: 'La nuit où le quartier a sauvé la boulangerie',
-      posterImage: '/landing/video-services/memoir-2.webp',
+      posterImage: '/images/landing/longform/life-ch4-1978-storm-rally.jpg',
       clientInputLabel: '0 photo · Récit familial oral uniquement',
       clientInputDetail:
         'Personne n’avait d’appareil photo lors de la tempête hivernale et de l’inondation de 1978 — pourtant c’est la nuit la plus racontée de l’histoire familiale.',
@@ -131,7 +131,7 @@ export const CHAPTER_ANATOMY_FR: LongformChapterAnatomyLocaleCopy = {
       durationLabel: '11,0 min',
       eraBadge: '1994–2012 · Passer le flambeau',
       title: 'Remises de diplômes, mariages et tablées du dimanche',
-      posterImage: '/landing/video-services/realestate-1.webp',
+      posterImage: '/images/landing/longform/life-ch5-family-table.jpg',
       clientInputLabel: '15 photos d’album familial + notes vocales de proches',
       clientInputDetail:
         'Photos numérisées des grands moments des années 1990–2000 accompagnées des témoignages audio des enfants et nièces recueillis via le lien invité.',
@@ -155,7 +155,7 @@ export const CHAPTER_ANATOMY_FR: LongformChapterAnatomyLocaleCopy = {
       durationLabel: '11,5 min',
       eraBadge: 'Aujourd’hui · Héritage vivant',
       title: 'Les retrouvailles des 80 ans et la recette transmise',
-      posterImage: '/landing/video-services/brand-2.webp',
+      posterImage: '/images/landing/longform/life-ch6-80th-reunion.jpg',
       clientInputLabel: '1 vidéo smartphone de salon + photos de famille récentes',
       clientInputDetail:
         'Un moment chaleureux de 5 minutes filmé dans le salon où Elena, 82 ans, transmet son cahier de recettes à sa petite-fille Maya.',

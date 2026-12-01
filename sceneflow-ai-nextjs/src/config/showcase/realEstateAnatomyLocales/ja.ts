@@ -105,7 +105,7 @@ export const REAL_ESTATE_ANATOMY_JA: RealEstateAnatomyLocaleCopy = {
       remodelTitle: '家族の集いが紡ぐ一年',
       preconBadge: '第4章 · 周辺環境＆学区',
       preconTitle: '名門校・地元カフェ＆四季の暮らし',
-      posterImage: '/landing/video-services/brand-2.webp',
+      posterImage: '/images/landing/longform/re-ch4-family-gathering.jpg',
       clientInputLabel: '周辺学区の評価データ＋エリアの魅力リスト',
       clientInputDetail:
         '近隣の評判の高い学校、ファーマーズマーケット、マリーナ／ゴルフ場へのアクセス、想定購入者像（子育て世帯、リタイア層、海外バイヤー）。',

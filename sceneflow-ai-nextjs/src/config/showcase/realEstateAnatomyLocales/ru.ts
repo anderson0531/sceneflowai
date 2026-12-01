@@ -105,7 +105,7 @@ export const REAL_ESTATE_ANATOMY_RU: RealEstateAnatomyLocaleCopy = {
       remodelTitle: 'Год семейных встреч и праздников',
       preconBadge: 'Глава 4 · Район и школы',
       preconTitle: 'Школы, локальные кафе и жизнь во все 4 сезона',
-      posterImage: '/landing/video-services/brand-2.webp',
+      posterImage: '/images/landing/longform/re-ch4-family-gathering.jpg',
       clientInputLabel: 'Рейтинги местных школ + ключевые плюсы района',
       clientInputDetail:
         'Лучшие школы поблизости, фермерские рынки, доступ к марине или гольф-клубу и портрет покупателя (растущая семья, зрелая пара или зарубежный инвестор).',

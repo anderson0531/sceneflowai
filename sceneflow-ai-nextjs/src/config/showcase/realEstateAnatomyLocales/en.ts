@@ -105,7 +105,7 @@ export const REAL_ESTATE_ANATOMY_EN: RealEstateAnatomyLocaleCopy = {
       remodelTitle: 'A Year of Family Gatherings',
       preconBadge: 'Chapter 4 · Neighborhood & Schools',
       preconTitle: 'Schools, Local Cafes & 4-Season Living',
-      posterImage: '/landing/video-services/brand-2.webp',
+      posterImage: '/images/landing/longform/re-ch4-family-gathering.jpg',
       clientInputLabel: 'Local school ratings + neighborhood highlights',
       clientInputDetail:
         'Top-rated nearby schools, farmers markets, marina/golf access, and buyer persona (growing family, empty-nester, or international buyer).',

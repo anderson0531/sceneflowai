@@ -105,7 +105,7 @@ export const REAL_ESTATE_ANATOMY_AR: RealEstateAnatomyLocaleCopy = {
       remodelTitle: 'عامٌ من التجمعات العائلية',
       preconBadge: 'الفصل 4 · الحي والمدارس',
       preconTitle: 'المدارس والمقاهي المحلية والحياة عبر الفصول الأربعة',
-      posterImage: '/landing/video-services/brand-2.webp',
+      posterImage: '/images/landing/longform/re-ch4-family-gathering.jpg',
       clientInputLabel: 'تقييمات المدارس المحلية + أبرز مزايا الحي',
       clientInputDetail:
         'أفضل المدارس القريبة، أسواق المزارعين، قرب المرسى أو ملاعب الغولف، وشخصية المشتري (عائلة متنامية، متقاعدون، أو مشترٍ دولي).',

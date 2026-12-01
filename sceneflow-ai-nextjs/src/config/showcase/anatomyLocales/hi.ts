@@ -34,7 +34,7 @@ export const CHAPTER_ANATOMY_HI: LongformChapterAnatomyLocaleCopy = {
       durationLabel: '10.5 मिनट',
       eraBadge: '1958 · बचपन की जड़ें',
       title: 'पत्थर की गली और रेडियो की शामें',
-      posterImage: '/landing/video-services/memoir-1.webp',
+      posterImage: '/images/landing/longform/life-ch1-1958-childhood.jpg',
       clientInputLabel: '2 धुँधली ब्लैक-एंड-व्हाइट तस्वीरें + 3 मिनट का वॉइस नोट',
       clientInputDetail:
         'बचपन की केवल दो मुड़ी हुई तस्वीरें और एक संक्षिप्त फ़ोन रिकॉर्डिंग, जिसमें रविवार के पारिवारिक भोज और दादी की रसोई का वर्णन है।',
@@ -83,7 +83,7 @@ export const CHAPTER_ANATOMY_HI: LongformChapterAnatomyLocaleCopy = {
       durationLabel: '11.5 मिनट',
       eraBadge: '1974 · शून्य से निर्माण',
       title: 'नुक्कड़ की ईंटों वाली भट्ठी में पहली सर्दी',
-      posterImage: '/landing/video-services/brand-1.webp',
+      posterImage: '/images/landing/longform/life-ch3-1974-bakery.jpg',
       clientInputLabel: '3 पुरानी पोलरॉइड तस्वीरें + दुकान का पता',
       clientInputDetail:
         'मूल बेकरी के साइनबोर्ड की तीन पीली पड़ी पोलरॉइड तस्वीरें और 1974 की मंदी में सुबह 4:00 बजे उठकर काम करने की कहानियाँ।',
@@ -107,7 +107,7 @@ export const CHAPTER_ANATOMY_HI: LongformChapterAnatomyLocaleCopy = {
       durationLabel: '11.5 मिनट',
       eraBadge: '1978 · बिना तस्वीरों का संकट',
       title: 'वह रात जब मोहल्ले ने बेकरी को बचाया',
-      posterImage: '/landing/video-services/memoir-2.webp',
+      posterImage: '/images/landing/longform/life-ch4-1978-storm-rally.jpg',
       clientInputLabel: '0 तस्वीरें · केवल मौखिक पारिवारिक कथा',
       clientInputDetail:
         '1978 के शीतकालीन तूफ़ान की बाढ़ के समय किसी के पास कैमरा नहीं था — फिर भी यह पारिवारिक इतिहास की सबसे चर्चित रात है।',
@@ -131,7 +131,7 @@ export const CHAPTER_ANATOMY_HI: LongformChapterAnatomyLocaleCopy = {
       durationLabel: '11.0 मिनट',
       eraBadge: '1994–2012 · विरासत का हस्तांतरण',
       title: 'दीक्षांत समारोह, विवाह और रविवार की मेज़ें',
-      posterImage: '/landing/video-services/realestate-1.webp',
+      posterImage: '/images/landing/longform/life-ch5-family-table.jpg',
       clientInputLabel: '15 पारिवारिक एल्बम फ़ोटो + रिश्तेदारों के वॉइस नोट्स',
       clientInputDetail:
         '1990 और 2000 के दशक के महत्वपूर्ण पड़ावों की स्कैन की गई तस्वीरें, साथ में अतिथि लिंक के माध्यम से बच्चों और भतीजियों द्वारा भेजे गए ऑडियो संदेश।',
@@ -155,7 +155,7 @@ export const CHAPTER_ANATOMY_HI: LongformChapterAnatomyLocaleCopy = {
       durationLabel: '11.5 मिनट',
       eraBadge: 'आज · जीवंत विरासत',
       title: '80वाँ पुनर्मिलन और अगली पीढ़ी को सौंपी गई रेसिपी',
-      posterImage: '/landing/video-services/brand-2.webp',
+      posterImage: '/images/landing/longform/life-ch6-80th-reunion.jpg',
       clientInputLabel: 'लिविंग रूम का 1 स्मार्टफ़ोन वीडियो + हाल की पारिवारिक तस्वीरें',
       clientInputDetail:
         '82 वर्षीय एलेना द्वारा अपनी पोती माया को अपनी रेसिपी किताब सौंपने का लिविंग रूम में रिकॉर्ड किया गया 5 मिनट का आत्मीय वीडियो।',

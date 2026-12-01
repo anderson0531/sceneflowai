@@ -105,7 +105,7 @@ export const REAL_ESTATE_ANATOMY_FR: RealEstateAnatomyLocaleCopy = {
       remodelTitle: 'Une Année de Retrouvailles en Famille',
       preconBadge: 'Chapitre 4 · Quartier & Écoles',
       preconTitle: 'Écoles, Cafés Locaux & Vie aux 4 Saisons',
-      posterImage: '/landing/video-services/brand-2.webp',
+      posterImage: '/images/landing/longform/re-ch4-family-gathering.jpg',
       clientInputLabel: 'Classements scolaires locaux + atouts du quartier',
       clientInputDetail:
         'Écoles réputées à proximité, marchés de producteurs, accès marina ou golf et profil d’acquéreur (famille en expansion, couple retraité ou acheteur international).',
