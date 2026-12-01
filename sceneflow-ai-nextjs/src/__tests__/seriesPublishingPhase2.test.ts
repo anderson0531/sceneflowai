@@ -189,5 +189,32 @@ describe('Phase 2 — Series Premiere Hub & Multilingual Subscriber Alerts', () 
     expect(text).toContain('Grab tissues before watching!')
     expect(text).toContain('https://www.youtube.com/watch?v=yt-2')
     expect(text).toContain('Series Code: ANDERSON-4821')
+    expect(text).not.toContain('Hype button')
+
+    // creator_public mode with includeYouTubeHypeCta injects the 7-day YouTube Hype callout
+    const creatorEmail = buildSeriesEpisodePremiereEmail({
+      seriesId: 'ser-scifi',
+      seriesTitle: 'THE ALTERED',
+      episodeNumber: 1,
+      episodeTitle: "NO ONE'S COMING (Full Movie)",
+      episodeSummary: 'A 45-minute sci-fi thriller.',
+      watchUrl: 'https://sceneflowai.studio/s/series/tok?ep=1',
+      youtubeUrl: 'https://www.youtube.com/watch?v=yt-scifi-1',
+      includeYouTubeHypeCta: true,
+      recipientEmail: 'fan@example.com',
+      preferredLanguage: 'en',
+    })
+    expect(creatorEmail.html).toContain('YouTube Hype Leaderboard')
+    expect(creatorEmail.text).toContain('free Hype button')
+
+    const creatorShare = buildFamilyShareAnnouncement({
+      seriesTitle: 'THE ALTERED',
+      episodeNumber: 1,
+      episodeTitle: "NO ONE'S COMING (Full Movie)",
+      mode: 'creator_public',
+      youtubeUrl: 'https://www.youtube.com/watch?v=yt-scifi-1',
+      includeYouTubeHypeCta: true,
+    })
+    expect(creatorShare).toContain('Hype button on YouTube within the first 7 days')
   })
 })

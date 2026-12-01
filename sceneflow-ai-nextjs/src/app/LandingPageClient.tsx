@@ -8,6 +8,7 @@ import { DualTrackGatewayStrip } from '@/components/landing/DualTrackGatewayStri
 import StudioGuidedTourSection from '@/components/landing/StudioGuidedTourSection'
 import ProductionExamplesSection from '@/components/landing/ProductionExamplesSection'
 import { LongformCinemaCraftShowcase } from '@/components/showcase/LongformCinemaCraftShowcase'
+import { IndieCreatorMonetizationSection } from '@/components/landing/IndieCreatorMonetizationSection'
 import { VideoServicesSpotlightSection } from '@/components/landing/VideoServicesSpotlightSection'
 import { ImmersiveTourSpotlightSection } from '@/components/landing/ImmersiveTourSpotlightSection'
 import KeyFeaturesSection from '@/components/landing/KeyFeaturesSection'
@@ -57,6 +58,9 @@ export default function LandingPageClient() {
         variant="studio"
         locale={resolveClientPortalLocale(locale)}
       />
+
+      {/* 4b. Solo AI Film Studio & Living-Room Smart TV Indie Monetization */}
+      <IndieCreatorMonetizationSection />
 
       {/* 5. Video Business Engine & Monthly Profit Estimator */}
       <VideoServicesSpotlightSection />

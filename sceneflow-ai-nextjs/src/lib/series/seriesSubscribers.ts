@@ -158,6 +158,8 @@ interface LocalizedStrings {
   premiereGreeting: (name?: string | null) => string
   watchCta: string
   watchOnYoutubeLabel: string
+  hypeCtaHeadline: string
+  hypeCtaBody: string
   joinSeriesLabel: string
   unsubscribeLabel: string
   whyReceivedConfirm: string
@@ -179,6 +181,9 @@ const LOCALIZED_COPY: Record<string, LocalizedStrings> = {
     premiereGreeting: (name) => (name ? `Hi ${name},` : 'Hello,'),
     watchCta: 'Watch Episode Now',
     watchOnYoutubeLabel: 'Watch on YouTube',
+    hypeCtaHeadline: 'Help push this release onto the YouTube Hype Leaderboard!',
+    hypeCtaBody:
+      'If you enjoy this episode, tap the free Hype button under the video on YouTube within the first 7 days — small channels get a huge discovery boost from early fan Hypes.',
     joinSeriesLabel: 'Want to add another chapter to this series?',
     unsubscribeLabel: 'Unsubscribe from this series',
     whyReceivedConfirm: 'You received this message because your email was entered to follow this series.',
@@ -198,6 +203,9 @@ const LOCALIZED_COPY: Record<string, LocalizedStrings> = {
     premiereGreeting: (name) => (name ? `Hola ${name},` : 'Hola,'),
     watchCta: 'Ver episodio ahora',
     watchOnYoutubeLabel: 'Ver en YouTube',
+    hypeCtaHeadline: '¡Ayúdanos a entrar en el ranking YouTube Hype!',
+    hypeCtaBody:
+      'Si disfrutas este episodio, pulsa el botón gratuito Hype debajo del video en YouTube durante los primeros 7 días para impulsar nuestro estudio independiente.',
     joinSeriesLabel: '¿Quieres agregar otro capítulo a esta serie?',
     unsubscribeLabel: 'Cancelar suscripción de esta serie',
     whyReceivedConfirm: 'Recibiste este mensaje porque tu correo se registró para seguir esta serie.',
@@ -217,6 +225,9 @@ const LOCALIZED_COPY: Record<string, LocalizedStrings> = {
     premiereGreeting: (name) => (name ? `Olá ${name},` : 'Olá,'),
     watchCta: 'Assistir agora',
     watchOnYoutubeLabel: 'Assistir no YouTube',
+    hypeCtaHeadline: 'Ajude este lançamento a entrar no ranking YouTube Hype!',
+    hypeCtaBody:
+      'Se você gostar do episódio, toque no botão gratuito Hype abaixo do vídeo no YouTube nos primeiros 7 dias para impulsionar nosso estúdio independente.',
     joinSeriesLabel: 'Quer adicionar outro capítulo a esta série?',
     unsubscribeLabel: 'Cancelar inscrição desta série',
     whyReceivedConfirm: 'Você recebeu este e-mail porque seu endereço foi inscrito para acompanhar esta série.',
@@ -236,6 +247,9 @@ const LOCALIZED_COPY: Record<string, LocalizedStrings> = {
     premiereGreeting: (name) => (name ? `नमस्ते ${name},` : 'नमस्ते,'),
     watchCta: 'अभी एपिसोड देखें',
     watchOnYoutubeLabel: 'YouTube पर देखें',
+    hypeCtaHeadline: 'इस एपिसोड को YouTube Hype लीडरबोर्ड तक पहुँचाने में मदद करें!',
+    hypeCtaBody:
+      'यदि आपको यह एपिसोड पसंद आए, तो पहले 7 दिनों के भीतर YouTube पर वीडियो के नीचे मुफ़्त Hype बटन दबाएँ।',
     joinSeriesLabel: 'क्या आप इस सीरीज़ में एक और अध्याय जोड़ना चाहते हैं?',
     unsubscribeLabel: 'इस सीरीज़ से अनसब्सक्राइब करें',
     whyReceivedConfirm: 'आपको यह संदेश इस सीरीज़ को फॉलो करने के अनुरोध के कारण मिला है।',
@@ -254,6 +268,9 @@ const LOCALIZED_COPY: Record<string, LocalizedStrings> = {
     premiereGreeting: (name) => (name ? `您好 ${name}，` : '您好，'),
     watchCta: '立即观看本集',
     watchOnYoutubeLabel: '在 YouTube 观看',
+    hypeCtaHeadline: '助力本集冲上 YouTube Hype 热门榜单！',
+    hypeCtaBody:
+      '如果您喜欢本集内容，请在上线 7 天内点击 YouTube 视频下方的免费 Hype 按钮，为我们的独立工作室助力。',
     joinSeriesLabel: '想为这个系列添加新的篇章吗？',
     unsubscribeLabel: '退订此系列通知',
     whyReceivedConfirm: '您收到此邮件是因为有人使用此邮箱订阅了该系列更新。',
@@ -272,6 +289,9 @@ const LOCALIZED_COPY: Record<string, LocalizedStrings> = {
     premiereGreeting: (name) => (name ? `مرحباً ${name}،` : 'مرحباً،'),
     watchCta: 'شاهد الحلقة الآن',
     watchOnYoutubeLabel: 'شاهد على يوتيوب',
+    hypeCtaHeadline: 'ساعدنا في الوصول إلى قائمة YouTube Hype!',
+    hypeCtaBody:
+      'إذا أعجبتك الحلقة، اضغط على زر Hype المجاني أسفل الفيديو على يوتيوب خلال أول 7 أيام لدعم هذا العمل المستقل.',
     joinSeriesLabel: 'هل ترغب في إضافة فصل جديد إلى هذه السلسلة؟',
     unsubscribeLabel: 'إلغاء الاشتراك من هذه السلسلة',
     whyReceivedConfirm: 'تلقيت هذه الرسالة لأنه تم إدخال بريدك لمتابعة هذه السلسلة.',
@@ -290,6 +310,9 @@ const LOCALIZED_COPY: Record<string, LocalizedStrings> = {
     premiereGreeting: (name) => (name ? `สวัสดีคุณ ${name},` : 'สวัสดี,'),
     watchCta: 'รับชมตอนนี้เลย',
     watchOnYoutubeLabel: 'รับชมบน YouTube',
+    hypeCtaHeadline: 'ช่วยดันตอนนี้ขึ้นอันดับ YouTube Hype!',
+    hypeCtaBody:
+      'หากชื่นชอบตอนนี้ อย่าลืมกดปุ่ม Hype ฟรีใต้คลิปบน YouTube ภายใน 7 วันแรก เพื่อช่วยสนับสนุนสตูดิโออิสระของเรา',
     joinSeriesLabel: 'ต้องการเพิ่มเรื่องราวตอนใหม่ในซีรีส์นี้ไหม?',
     unsubscribeLabel: 'ยกเลิกรับข่าวสารจากซีรีส์นี้',
     whyReceivedConfirm: 'คุณได้รับอีเมลนี้เนื่องจากมีการลงทะเบียนติดตามซีรีส์นี้',
@@ -471,6 +494,7 @@ export function buildSeriesEpisodePremiereEmail(args: {
   personalNote?: string
   joinCode?: string
   joinUrl?: string
+  includeYouTubeHypeCta?: boolean
   recipientEmail: string
   recipientName?: string | null
   preferredLanguage: string
@@ -504,6 +528,15 @@ export function buildSeriesEpisodePremiereEmail(args: {
   if (args.episodeSummary?.trim()) {
     paragraphs.push(
       `<p style="margin:0 0 16px;font-size:15px;line-height:24px;color:#cbd5e1;">${escapeHtml(args.episodeSummary.trim())}</p>`
+    )
+  }
+
+  if (args.includeYouTubeHypeCta && args.youtubeUrl) {
+    paragraphs.push(
+      `<div style="margin:14px 0 16px;padding:14px 16px;border-radius:10px;background:#1e1b4b;border:1px solid #4f46e5;">
+         <p style="margin:0 0 6px;font-size:13px;font-weight:700;color:#c7d2fe;">🔥 ${escapeHtml(copy.hypeCtaHeadline)}</p>
+         <p style="margin:0;font-size:13px;line-height:20px;color:#e2e8f0;">${escapeHtml(copy.hypeCtaBody)}</p>
+       </div>`
     )
   }
 
@@ -544,6 +577,9 @@ export function buildSeriesEpisodePremiereEmail(args: {
     args.youtubeUrl && args.youtubeUrl !== args.watchUrl
       ? `${copy.watchOnYoutubeLabel}: ${args.youtubeUrl}`
       : '',
+    args.includeYouTubeHypeCta && args.youtubeUrl
+      ? `${copy.hypeCtaHeadline} ${copy.hypeCtaBody}`
+      : '',
     args.joinCode && args.joinUrl
       ? `${copy.joinSeriesLabel} ${args.joinUrl} (Code: ${args.joinCode})`
       : '',
@@ -576,6 +612,7 @@ export function buildFamilyShareAnnouncement(args: {
   joinCode?: string
   joinUrl?: string
   personalNote?: string
+  includeYouTubeHypeCta?: boolean
 }): string {
   const primaryLink = args.youtubeUrl || args.watchUrl
   const header =
@@ -587,6 +624,9 @@ export function buildFamilyShareAnnouncement(args: {
     header,
     args.personalNote?.trim() || undefined,
     primaryLink ? `Watch here: ${primaryLink}` : undefined,
+    args.mode === 'creator_public' && args.includeYouTubeHypeCta && args.youtubeUrl
+      ? 'If you enjoy this release, tap the free Hype button on YouTube within the first 7 days to help boost our channel!'
+      : undefined,
     args.watchUrl && args.youtubeUrl && args.watchUrl !== args.youtubeUrl
       ? `Series Premiere Hub (all languages & episode alerts): ${args.watchUrl}`
       : undefined,
@@ -847,6 +887,10 @@ export async function dispatchSeriesEpisodePremiereAlerts(args: {
     ? `${basePremiereUrl}?ep=${blueprint.episodeNumber}`
     : youtubeUrl || ''
 
+  const includeYouTubeHypeCta = Boolean(
+    publishing.mode === 'creator_public' && publishing.youtube.hypeCtaEnabled !== false
+  )
+
   const shareAnnouncement = buildFamilyShareAnnouncement({
     seriesTitle: args.series.title,
     episodeNumber: blueprint.episodeNumber,
@@ -857,6 +901,7 @@ export async function dispatchSeriesEpisodePremiereAlerts(args: {
     joinCode,
     joinUrl,
     personalNote: args.personalNote,
+    includeYouTubeHypeCta,
   })
 
   if (args.dryRun) {
@@ -929,6 +974,7 @@ export async function dispatchSeriesEpisodePremiereAlerts(args: {
           personalNote: args.personalNote,
           joinCode,
           joinUrl,
+          includeYouTubeHypeCta,
           recipientEmail: sub.email_normalized,
           recipientName: sub.display_name,
           preferredLanguage: lang,

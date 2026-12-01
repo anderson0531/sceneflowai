@@ -184,6 +184,8 @@ export function createDefaultSeriesPublishingConfig(
       categoryId: mode === 'family_legacy' ? '22' : '24', // 22 = People & Blogs, 24 = Entertainment
       playlists: buildDefaultPlaylistsForTaxonomy(seriesTitle, taxonomy, defaultPrivacy),
       autoBackfillEpisodeLinks: true,
+      hypeCtaEnabled: mode === 'creator_public',
+      syntheticMediaDisclosureReminder: true,
     },
     tiktok: {
       defaultMode: mode === 'family_legacy' ? 'draft_inbox' : 'direct_post',

@@ -32,41 +32,52 @@ export function DualTrackGatewayStrip() {
                 </div>
                 <div>
                   <span className="text-[10px] font-bold uppercase tracking-wider text-indigo-300">
-                    Global Creators &amp; Filmmakers
+                    Solo AI Film Studios &amp; Indie Creators
                   </span>
                   <h2 className="text-lg font-bold text-white sm:text-xl">
-                    Produce Series, Docs &amp; Channels at Scale
+                    Build a Monetized Indie Studio for Smart TV &amp; YouTube
                   </h2>
                 </div>
               </div>
 
               <p className="mt-3 text-xs leading-relaxed text-slate-300 sm:text-sm">
-                Lock recurring cast faces, wardrobes, voices, and sets in your{' '}
-                <strong className="text-white">Continuity Vault</strong> — then generate 1-hour+
-                films, episodic chapters, and 70+ language dubs using transparent usage-based
-                credits.
+                Viewers now watch more{' '}
+                <strong className="text-white">
+                  30–60 min documentaries, science deep-dives &amp; indie movies on YouTube Smart
+                  TVs
+                </strong>{' '}
+                than legacy streamers. Lock one universe in your{' '}
+                <strong className="text-white">Continuity Vault</strong> and stack AdSense, 70+
+                language MLA reach, sponsorships, Patreon &amp; FAST licensing.
               </p>
 
               <ul className="mt-4 space-y-1.5 text-xs text-slate-300">
                 <li className="flex items-center gap-2">
                   <Layers className="h-3.5 w-3.5 shrink-0 text-indigo-400" aria-hidden />
-                  <span>Multi-episode Continuity Vault &amp; Audience Resonance Blueprint scoring</span>
+                  <span>Audience Resonance story QA + Hybrid Veo/Kling motion that passes YPP</span>
                 </li>
                 <li className="flex items-center gap-2">
                   <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-indigo-400" aria-hidden />
-                  <span>One-click 70+ language dubbing with low-compute audio track swaps</span>
+                  <span>YouTube Multi-Playlist sync, 70+ language MLA &amp; 7-Day Hype Launch alerts</span>
                 </li>
               </ul>
             </div>
 
-            <div className="mt-5 pt-4 border-t border-white/10">
+            <div className="mt-5 flex flex-wrap items-center gap-2.5 pt-4 border-t border-white/10">
+              <button
+                type="button"
+                onClick={() => scrollTo('indie-creator-monetization', 'credit-pricing')}
+                className="inline-flex flex-1 sm:flex-initial items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-indigo-500 to-cyan-400 px-4 py-2.5 text-xs sm:text-sm font-bold text-slate-950 transition-opacity hover:opacity-95 cursor-pointer"
+              >
+                <span>Explore Indie Studio Monetization</span>
+                <ArrowRight className="h-4 w-4 shrink-0" aria-hidden />
+              </button>
               <button
                 type="button"
                 onClick={() => scrollTo('credit-pricing', 'pricing')}
-                className="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-xl border border-indigo-400/40 bg-indigo-500/20 px-4 py-2.5 text-xs sm:text-sm font-semibold text-white transition-colors hover:bg-indigo-500/35 cursor-pointer"
+                className="inline-flex flex-1 sm:flex-initial items-center justify-center gap-2 rounded-xl border border-indigo-400/40 bg-indigo-500/15 px-3.5 py-2.5 text-xs sm:text-sm font-semibold text-indigo-100 transition-colors hover:bg-indigo-500/30 cursor-pointer"
               >
                 <span>View Credit Pricing</span>
-                <ArrowRight className="h-4 w-4 shrink-0" aria-hidden />
               </button>
             </div>
           </div>

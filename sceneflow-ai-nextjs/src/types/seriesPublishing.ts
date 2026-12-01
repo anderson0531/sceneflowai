@@ -136,6 +136,10 @@ export interface SeriesPublishingConfig {
     categoryId?: string
     playlists: SeriesPlaylistBinding[]
     autoBackfillEpisodeLinks: boolean
+    /** When true (default for creator_public), Episode Premiere Alerts include a 7-day YouTube Hype CTA */
+    hypeCtaEnabled?: boolean
+    /** Surfaces YouTube's Altered/Synthetic Media disclosure & advertiser-safe RPM checklist in Series Studio */
+    syntheticMediaDisclosureReminder?: boolean
   }
   facebook?: {
     defaultPageId?: string

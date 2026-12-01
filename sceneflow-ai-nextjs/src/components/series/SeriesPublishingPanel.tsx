@@ -347,6 +347,7 @@ export function SeriesPublishingPanel({
                         youtube: {
                           ...publishing.youtube,
                           defaultPrivacy: m.id === 'creator_public' ? 'public' : 'unlisted',
+                          hypeCtaEnabled: m.id === 'creator_public',
                         },
                       },
                       `Switched mode to ${m.label}`
@@ -444,6 +445,47 @@ export function SeriesPublishingPanel({
               Backfill Links
             </Button>
           </div>
+
+          {publishing.mode === 'creator_public' ? (
+            <div className="mt-2 space-y-2 rounded-lg border border-indigo-500/30 bg-indigo-950/25 p-3">
+              <label className="flex items-start gap-2 text-xs text-indigo-100 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={publishing.youtube.hypeCtaEnabled !== false}
+                  onChange={(e) =>
+                    void patchPublishing(
+                      {
+                        youtube: {
+                          ...publishing.youtube,
+                          hypeCtaEnabled: e.target.checked,
+                        },
+                      },
+                      e.target.checked
+                        ? 'Enabled 7-Day YouTube Hype CTA in Premiere Emails'
+                        : 'Disabled YouTube Hype CTA'
+                    )
+                  }
+                  className="mt-0.5 rounded border-indigo-400/40"
+                />
+                <span>
+                  <strong className="font-semibold text-white">7-Day YouTube Hype Launch CTA:</strong>{' '}
+                  Ask subscribed fans in Premiere Emails to tap free <em>Hype</em> on YouTube in
+                  Hour 1 to accelerate small-channel leaderboard discovery.
+                </span>
+              </label>
+
+              {publishing.youtube.syntheticMediaDisclosureReminder !== false ? (
+                <div className="rounded-md border border-amber-400/25 bg-amber-500/10 px-2.5 py-2 text-[11px] leading-relaxed text-amber-100">
+                  <strong className="font-semibold text-amber-200">
+                    YouTube Policy &amp; RPM Guardrail:
+                  </strong>{' '}
+                  Check YouTube&rsquo;s <em>Altered / Synthetic Content</em> box on realistic AI
+                  uploads (zero reach penalty) and keep action violence stylized to protect full
+                  Tier-1 Smart TV ad RPM.
+                </div>
+              ) : null}
+            </div>
+          ) : null}
         </div>
 
         {/* Series Join Code & Premiere Hub */}
