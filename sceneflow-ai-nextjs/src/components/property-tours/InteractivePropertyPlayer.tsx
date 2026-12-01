@@ -1756,7 +1756,9 @@ export function InteractivePropertyPlayer({
   const brandColor = tour.branding?.primaryColor?.trim() || '#06b6d4'
   const hideSceneFlowBranding = Boolean(tour.branding?.hideSceneFlowBranding)
   const disclosureText =
-    tour.branding?.disclosureText?.trim() || 'Virtually Staged · Concept Visualization'
+    guideLanguage === 'en'
+      ? tour.branding?.disclosureText?.trim() || 'Virtually Staged · Concept Visualization'
+      : strings.disclosure.modalTitle
   const ctaLabel =
     guideLanguage === 'en'
       ? tour.branding?.ctaLabel?.trim() || strings.lead.inquiryOptions.schedule_showing.label
@@ -3407,15 +3409,15 @@ export function InteractivePropertyPlayer({
         </div>
       )}
 
-      {/* CLEAN SINGLE-ROW CINEMA DOCK (All Spaces, Feature Deep-Dives, Scenes & Audio organized cleanly under Tour Menu) */}
+      {/* CLEAN CINEMA DOCK (2 clean non-overlapping rows on mobile, single row on desktop) */}
       <div
         className={`z-20 border-t border-white/10 bg-slate-950/95 backdrop-blur-xl ${
           isEmbed ? 'px-2.5 py-2 sm:px-3 sm:py-2.5' : 'px-3 py-2.5 sm:px-6 sm:py-3'
         }`}
       >
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          {/* Left: Primary Tour Menu Trigger + Scalable Space Stepper + Features Quick Pill */}
-          <div className="flex items-center gap-1.5 sm:gap-2 min-w-0 flex-1">
+        <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center sm:justify-between gap-2">
+          {/* Row 1 (Mobile) / Left (Desktop): Tour Menu Trigger + Scalable Space Stepper + Features Quick Pill */}
+          <div className="flex items-center gap-1.5 sm:gap-2 min-w-0 w-full sm:w-auto sm:flex-1">
             <button
               type="button"
               data-testid="tour-menu-trigger"
@@ -3425,7 +3427,7 @@ export function InteractivePropertyPlayer({
                 setMenuOpen((o) => !o)
               }}
               aria-expanded={menuOpen}
-              className="inline-flex min-h-[38px] shrink-0 items-center gap-2 rounded-xl border px-3 py-1.5 text-xs font-bold transition-all shadow-sm"
+              className="inline-flex min-h-[38px] shrink-0 items-center gap-1.5 sm:gap-2 rounded-xl border px-2.5 sm:px-3 py-1.5 text-xs font-bold transition-all shadow-sm whitespace-nowrap"
               style={
                 menuOpen
                   ? { backgroundColor: brandColor, borderColor: brandColor, color: '#020617' }
@@ -3440,11 +3442,11 @@ export function InteractivePropertyPlayer({
               <span>{strings.dock.tourMenu}</span>
             </button>
 
-            {/* Compact Space Stepper (scales to unlimited spaces without horizontal button clutter) */}
+            {/* Compact Space Stepper (scales cleanly to 390px mobile without overflowing or overlapping) */}
             {sortedRooms.length > 0 && (
               <div
                 data-testid="tour-space-stepper"
-                className="inline-flex min-w-0 max-w-full items-center rounded-xl border border-white/10 bg-slate-900/85 p-0.5"
+                className="inline-flex min-w-0 flex-1 sm:flex-initial items-center rounded-xl border border-white/10 bg-slate-900/85 p-0.5 overflow-hidden"
               >
                 {sortedRooms.length > 1 && (
                   <button
@@ -3457,7 +3459,7 @@ export function InteractivePropertyPlayer({
                     }}
                     aria-label={strings.dock.prevSpace}
                     title={strings.dock.prevSpace}
-                    className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-slate-300 hover:bg-white/10 hover:text-white transition-colors"
+                    className="flex h-8 w-7 sm:w-8 shrink-0 items-center justify-center rounded-lg text-slate-300 hover:bg-white/10 hover:text-white transition-colors"
                   >
                     <ChevronLeft className="h-4 w-4" />
                   </button>
@@ -3466,13 +3468,13 @@ export function InteractivePropertyPlayer({
                 <button
                   type="button"
                   onClick={() => openMenuAtSection('spaces')}
-                  className="inline-flex min-w-0 items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-left text-xs font-semibold text-white hover:bg-white/10 transition-colors"
+                  className="inline-flex min-w-0 flex-1 sm:flex-initial items-center justify-center sm:justify-start gap-1 sm:gap-1.5 rounded-lg px-1.5 sm:px-2.5 py-1.5 text-left text-xs font-semibold text-white hover:bg-white/10 transition-colors overflow-hidden"
                   title={strings.menuGroups.selectSpace}
                 >
                   <span className="shrink-0 font-mono text-[10px] font-bold text-cyan-300">
                     {activeRoomIndex + 1}/{sortedRooms.length}
                   </span>
-                  <span className="truncate max-w-[140px] sm:max-w-[220px]">
+                  <span className="truncate min-w-0 sm:max-w-[220px]">
                     {activeRoomDisplayName}
                   </span>
                   <ChevronDown className="h-3.5 w-3.5 shrink-0 text-slate-400" />
@@ -3487,7 +3489,7 @@ export function InteractivePropertyPlayer({
                     }}
                     aria-label={strings.dock.nextSpace}
                     title={strings.dock.nextSpace}
-                    className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-slate-300 hover:bg-white/10 hover:text-white transition-colors"
+                    className="flex h-8 w-7 sm:w-8 shrink-0 items-center justify-center rounded-lg text-slate-300 hover:bg-white/10 hover:text-white transition-colors"
                   >
                     <ChevronRight className="h-4 w-4" />
                   </button>
@@ -3503,7 +3505,7 @@ export function InteractivePropertyPlayer({
                 onClick={() => openMenuAtSection('spaces')}
                 title={strings.dock.deepDiveLabel}
                 aria-label={strings.dock.deepDiveLabel}
-                className={`inline-flex min-h-[38px] shrink-0 items-center gap-1.5 rounded-xl border px-2.5 sm:px-3 py-1.5 text-xs font-semibold transition-all ${
+                className={`inline-flex min-h-[38px] shrink-0 items-center gap-1 sm:gap-1.5 rounded-xl border px-2 sm:px-3 py-1.5 text-xs font-semibold transition-all ${
                   lifestyleNarrationOverlay?.highlightId
                     ? 'border-cyan-400/70 bg-cyan-500/20 text-cyan-100'
                     : 'border-white/10 bg-slate-900/75 text-slate-200 hover:border-cyan-400/40 hover:text-white'
@@ -3518,8 +3520,8 @@ export function InteractivePropertyPlayer({
             )}
           </div>
 
-          {/* Right: Auto-Advance Toggle + Single Synchronized Play/Pause + 1-Tap Multilanguage Switcher */}
-          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          {/* Row 2 (Mobile) / Right (Desktop): Auto-Advance Toggle + Single Synchronized Play/Pause + 1-Tap Multilanguage Switcher */}
+          <div className="flex items-center justify-between sm:justify-end gap-1.5 sm:gap-2 w-full sm:w-auto shrink-0">
             {sortedRooms.length > 1 && (
               <button
                 type="button"
@@ -3527,7 +3529,7 @@ export function InteractivePropertyPlayer({
                 onClick={toggleAutoAdvance}
                 aria-pressed={autoTourActive}
                 title={strings.dock.autoTooltip}
-                className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border px-2.5 sm:px-3 py-1.5 text-xs font-semibold transition-all ${
+                className={`inline-flex min-h-[38px] flex-1 sm:flex-initial items-center justify-center gap-1.5 rounded-xl border px-2.5 sm:px-3 py-1.5 text-xs font-semibold transition-all whitespace-nowrap ${
                   autoTourActive
                     ? 'border-emerald-400/70 bg-emerald-500/20 text-emerald-100 shadow-sm'
                     : 'border-white/15 bg-white/5 text-slate-300 hover:border-white/30 hover:bg-white/10 hover:text-white'
@@ -3559,7 +3561,7 @@ export function InteractivePropertyPlayer({
                 }
               }}
               aria-pressed={isAudioDriven ? isAnyVoicePlaying : !isSilentMotionPaused}
-              className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold transition-all ${
+              className={`inline-flex min-h-[38px] flex-1 sm:flex-initial items-center justify-center gap-1.5 rounded-xl border px-2.5 sm:px-3 py-1.5 text-xs font-semibold transition-all whitespace-nowrap ${
                 audioAutoplayBlocked && guideMode !== 'off'
                   ? 'border-cyan-300 text-slate-950 font-bold shadow-md animate-pulse'
                   : isVoiceLoading
