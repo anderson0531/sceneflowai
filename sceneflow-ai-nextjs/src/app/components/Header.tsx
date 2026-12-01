@@ -392,16 +392,6 @@ export function Header() {
               </div>
 
               <div className="flex shrink-0 items-center gap-1.5">
-                {isScrolled && !isAuthenticated ? (
-                  <button
-                    type="button"
-                    onClick={() => scrollToSection('credit-pricing')}
-                    title={creditPricingLabel}
-                    className="md:hidden inline-flex min-h-[36px] items-center justify-center rounded-lg bg-gradient-to-r from-cyan-400 to-teal-400 px-2.5 py-1 text-[11px] font-bold text-slate-950 shadow-sm cursor-pointer"
-                  >
-                    {t.has('plansPricing') ? t('plansPricing') : 'Pricing'}
-                  </button>
-                ) : null}
                 <LanguageSelector variant="icon" />
                 {!isAuthenticated ? (
                   <Button

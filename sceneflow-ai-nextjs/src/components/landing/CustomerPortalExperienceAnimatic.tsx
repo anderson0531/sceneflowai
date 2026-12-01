@@ -25,6 +25,7 @@ import {
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { VideoControlTooltip } from '@/components/landing/VideoControlTooltip'
+import { localizeUsdText } from '@/lib/i18n/landingCurrency'
 import {
   enterPhoneVideoFullscreen,
   isCoarsePointer,
@@ -105,10 +106,13 @@ function phaseBadgeStyle(kind: CustomerPortalAnimaticBeatCopy['phaseKind']): str
 function PortalScreenMockup({
   beat,
   mockUi,
+  locale,
 }: {
   beat: CustomerPortalAnimaticBeatCopy
   mockUi: CustomerPortalMockUiStrings
+  locale?: string
 }) {
+  const localize = (text: string) => localizeUsdText(text, locale)
   switch (beat.id) {
     case 'storefront':
       return (
@@ -128,12 +132,12 @@ function PortalScreenMockup({
                     className="h-full w-full object-cover opacity-85"
                   />
                   <span className="absolute bottom-1.5 end-1.5 rounded-md bg-slate-950/85 px-1.5 py-0.5 text-[10px] font-bold text-emerald-300 border border-emerald-400/30">
-                    {svc.price}
+                    {localize(svc.price)}
                   </span>
                 </div>
                 <div className="p-2.5">
                   <p className="text-xs font-bold text-white leading-snug">{svc.name}</p>
-                  <p className="mt-0.5 text-[10px] text-slate-400">{svc.tag}</p>
+                  <p className="mt-0.5 text-[10px] text-slate-400">{localize(svc.tag)}</p>
                 </div>
               </div>
             ))}
@@ -143,17 +147,17 @@ function PortalScreenMockup({
             <div>
               <span className="inline-flex items-center gap-1 rounded-full bg-emerald-400/20 px-2 py-0.5 text-[10px] font-bold text-emerald-200">
                 <Sparkles className="h-3 w-3 shrink-0" aria-hidden />
-                {beat.calloutBadge}
+                {localize(beat.calloutBadge)}
               </span>
               <p className="mt-2 text-xs font-bold text-white leading-snug">
-                {mockUi.blueprintPassTitle}
+                {localize(mockUi.blueprintPassTitle)}
               </p>
               <div className="mt-2 flex items-baseline gap-2">
                 <span className="text-2xl sm:text-3xl font-extrabold text-emerald-300 tabular-nums">
-                  {mockUi.blueprintPassPrice}
+                  {localize(mockUi.blueprintPassPrice)}
                 </span>
                 <span className="text-[10px] text-emerald-100/85 leading-tight">
-                  {mockUi.blueprintPassNote}
+                  {localize(mockUi.blueprintPassNote)}
                 </span>
               </div>
             </div>
@@ -293,13 +297,13 @@ function PortalScreenMockup({
             </p>
             <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
               <div className="rounded-lg border border-slate-800 bg-slate-950/80 p-2.5 text-xs font-semibold text-cyan-200">
-                {mockUi.estComputeMetric}
+                {localize(mockUi.estComputeMetric)}
               </div>
               <div className="rounded-lg border border-slate-800 bg-slate-950/80 p-2.5 text-xs font-semibold text-amber-200">
-                {mockUi.estOperatorMetric}
+                {localize(mockUi.estOperatorMetric)}
               </div>
               <div className="rounded-lg border border-emerald-500/35 bg-emerald-950/30 p-2.5 text-xs font-bold text-emerald-200 sm:col-span-2">
-                {mockUi.packageQuoteMetric}
+                {localize(mockUi.packageQuoteMetric)}
               </div>
             </div>
           </div>
@@ -421,9 +425,9 @@ function PortalScreenMockup({
                 {card.label}
               </p>
               <p className="mt-2 text-2xl sm:text-3xl font-extrabold text-emerald-300 tabular-nums">
-                {card.value}
+                {localize(card.value)}
               </p>
-              <p className="mt-1.5 text-xs text-emerald-100/85">{card.sub}</p>
+              <p className="mt-1.5 text-xs text-emerald-100/85">{localize(card.sub)}</p>
             </div>
           ))}
         </div>
@@ -889,15 +893,15 @@ export function CustomerPortalExperienceAnimatic({ locale }: { locale?: string }
           </span>
         </h3>
         <p className="mx-auto mt-2.5 max-w-3xl text-xs leading-relaxed text-slate-300 sm:text-sm">
-          {copy.subtitle}
+          {localizeUsdText(copy.subtitle, locale)}
         </p>
 
         <div className="mt-3 flex flex-wrap items-center justify-center gap-1.5 sm:gap-2 text-[11px] font-semibold">
           <span className="rounded-lg border border-emerald-400/35 bg-emerald-500/15 px-2.5 py-1 text-emerald-200">
-            {copy.automatedZeroPmPill}
+            {localizeUsdText(copy.automatedZeroPmPill, locale)}
           </span>
           <span className="rounded-lg border border-amber-400/35 bg-amber-500/15 px-2.5 py-1 text-amber-200">
-            {copy.pmGatePill}
+            {localizeUsdText(copy.pmGatePill, locale)}
           </span>
         </div>
       </div>
@@ -1041,11 +1045,11 @@ export function CustomerPortalExperienceAnimatic({ locale }: { locale?: string }
                     </span>
                   </div>
                   <span className="rounded-full border border-emerald-400/35 bg-emerald-500/10 px-2.5 py-0.5 text-[10px] font-semibold text-emerald-200">
-                    {currentBeat.economicsChip}
+                    {localizeUsdText(currentBeat.economicsChip, locale)}
                   </span>
                 </div>
 
-                <PortalScreenMockup beat={currentBeat} mockUi={copy.mockUi} />
+                <PortalScreenMockup beat={currentBeat} mockUi={copy.mockUi} locale={locale} />
               </div>
             </div>
           )}
@@ -1166,15 +1170,24 @@ export function CustomerPortalExperienceAnimatic({ locale }: { locale?: string }
               <span className="me-1.5 inline-block rounded bg-emerald-500/20 px-1.5 py-0.5 text-[11px] font-extrabold text-emerald-300 tabular-nums">
                 {currentBeat.stepNumber}
               </span>
-              {hasStitchedVideo ? currentFilmBeat.title[panLocale] : currentBeat.headline}
+              {localizeUsdText(
+                hasStitchedVideo ? currentFilmBeat.title[panLocale] : currentBeat.headline,
+                locale
+              )}
             </p>
             <span className="text-[11px] font-semibold text-amber-300">
-              {hasStitchedVideo ? currentBeat.economicsChip : currentBeat.calloutBadge}
+              {localizeUsdText(
+                hasStitchedVideo ? currentBeat.economicsChip : currentBeat.calloutBadge,
+                locale
+              )}
             </span>
           </div>
 
           <p className="mt-1.5 text-xs leading-relaxed text-gray-100 sm:text-sm">
-            {hasStitchedVideo ? currentFilmBeat.narrationVo[panLocale] : currentBeat.caption}
+            {localizeUsdText(
+              hasStitchedVideo ? currentFilmBeat.narrationVo[panLocale] : currentBeat.caption,
+              locale
+            )}
           </p>
 
           <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-slate-800/90 pt-2.5">

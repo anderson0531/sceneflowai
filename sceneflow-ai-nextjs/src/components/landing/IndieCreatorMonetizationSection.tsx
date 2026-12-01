@@ -143,7 +143,7 @@ export function IndieCreatorMonetizationSection() {
                 : 'text-slate-300 border border-transparent'
             }`}
           >
-            Docs &amp; Science · $4–$10 RPM
+            {localizeUsdText('Docs & Science · $4–$10 RPM', locale)}
           </button>
           <button
             type="button"
@@ -235,7 +235,7 @@ export function IndieCreatorMonetizationSection() {
         {/* 5-Layer Monetization Stack (collapsed on mobile behind metric-rich disclosure; full 5-col grid on md+) */}
         <MobileDisclosure
           title="The 5-Layer Indie AI Studio Revenue Stack"
-          subtitle="AdSense ($1.50–$10+ RPM) · 70+ MLA · $15–$35 CPM Sponsors · Patreon · Tubi/FAST (100% IP)"
+          subtitle={localizeUsdText('AdSense ($1.50–$10+ RPM) · 70+ MLA · $15–$35 CPM Sponsors · Patreon · Tubi/FAST (100% IP)', locale)}
           badge="5"
           icon={<TrendingUp className="h-4 w-4 text-emerald-300" aria-hidden />}
           locale={locale}

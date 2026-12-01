@@ -29,8 +29,12 @@ export function FinalCTA() {
           viewport={{ once: true }}
           transition={{ duration: 0.6 }}
         >
-          <h2 className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-bold mb-6">{t('title')}</h2>
-          <p className="text-lg text-gray-300 max-w-2xl mx-auto mb-8">{t('subtitle')}</p>
+          <h2 className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-bold mb-6">
+            {localizeUsdText(t('title'), locale)}
+          </h2>
+          <p className="text-lg text-gray-300 max-w-2xl mx-auto mb-8">
+            {localizeUsdText(t('subtitle'), locale)}
+          </p>
 
           <div className="mt-8 flex flex-col sm:flex-row items-center justify-center gap-4">
             {prelaunchOnly ? (

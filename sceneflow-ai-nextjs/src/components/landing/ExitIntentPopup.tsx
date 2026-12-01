@@ -3,9 +3,10 @@
 import { useState, useEffect, useCallback } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { X, Sparkles, Gift, ArrowRight } from 'lucide-react'
-import { useTranslations } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
 import { getSignupUrlForTier } from '@/lib/billing/checkoutIntent'
 import { openPrelaunchAccessModal } from '@/components/landing/PrelaunchAccessModal'
+import { localizeUsdText } from '@/lib/i18n/landingCurrency'
 
 const STORAGE_KEY = 'sceneflow_exit_intent_shown'
 const MIN_TIME_ON_PAGE = 10000 // 10 seconds before showing popup
@@ -19,6 +20,7 @@ interface ExitIntentPopupProps {
 export default function ExitIntentPopup({ 
   ctaUrl = getSignupUrlForTier('explorer'),
 }: ExitIntentPopupProps) {
+  const locale = useLocale()
   const t = useTranslations('exitIntent')
   const [isVisible, setIsVisible] = useState(false)
   const [email, setEmail] = useState('')
@@ -222,7 +224,7 @@ export default function ExitIntentPopup({
                       onClick={handleCTAClick}
                       className="inline-flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-cyan-500 to-purple-600 text-white font-semibold rounded-lg hover:from-cyan-600 hover:to-purple-700 transition-all"
                     >
-                      {t('ctaText')}
+                      {localizeUsdText(t('ctaText'), locale)}
                       <ArrowRight className="w-4 h-4" />
                     </a>
                   </motion.div>
@@ -278,7 +280,7 @@ export default function ExitIntentPopup({
                         onClick={handleCTAClick}
                         className="block mt-2 text-cyan-400 hover:text-cyan-300 text-sm font-medium transition-colors"
                       >
-                        {t('startNow')}
+                        {localizeUsdText(t('startNow'), locale)}
                       </a>
                     </div>
 

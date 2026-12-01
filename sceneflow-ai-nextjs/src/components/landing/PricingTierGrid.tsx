@@ -68,8 +68,12 @@ export function PricingTierGrid({
 
           <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 pt-2">
             <div className="max-w-md">
-              <h3 className="text-xl font-bold text-white mb-1">{tPlans('explorer.name')}</h3>
-              <p className="text-sm text-gray-400">{tPlans('explorer.description')}</p>
+              <h3 className="text-xl font-bold text-white mb-1">
+                {localizeUsdText(tPlans('explorer.name'), locale)}
+              </h3>
+              <p className="text-sm text-gray-400">
+                {localizeUsdText(tPlans('explorer.description'), locale)}
+              </p>
             </div>
 
             <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 sm:gap-4 shrink-0">
@@ -107,7 +111,7 @@ export function PricingTierGrid({
               {(tPlans.raw('explorer.features') as string[]).slice(0, 4).map((feature, idx) => (
                 <div key={idx} className="flex items-center gap-1.5 text-xs text-gray-400">
                   <Check className="w-3 h-3 text-amber-400 shrink-0" />
-                  <span>{feature}</span>
+                  <span>{localizeUsdText(feature, locale)}</span>
                 </div>
               ))}
             </div>
@@ -123,8 +127,8 @@ export function PricingTierGrid({
       >
         {[
           { id: 'all', label: 'All Plans (4)' },
-          { id: 'creator', label: 'Creators ($29–$49)' },
-          { id: 'vsp', label: 'VSPs ($149–$599)' },
+          { id: 'creator', label: localizeUsdText('Creators ($29–$49)', locale) },
+          { id: 'vsp', label: localizeUsdText('VSPs ($149–$599)', locale) },
         ].map((tab) => {
           const isActive = mobileTrackFilter === tab.id
           return (
@@ -153,13 +157,17 @@ export function PricingTierGrid({
           <span className="text-[11px] font-bold uppercase tracking-[0.16em] text-indigo-300">
             Track 1 · Creators &amp; Indie Filmmakers
           </span>
-          <span className="text-[11px] text-slate-400">$29 PAYG · $49/mo Studio</span>
+          <span className="text-[11px] text-slate-400">
+            {localizeUsdText('$29 PAYG · $49/mo Studio', locale)}
+          </span>
         </div>
         <div className="col-span-2 flex items-center justify-between rounded-xl border border-emerald-500/35 bg-emerald-950/25 px-4 py-2">
           <span className="text-[11px] font-bold uppercase tracking-[0.16em] text-emerald-300">
             Track 2 · White-Label Video Studios (VSPs)
           </span>
-          <span className="text-[11px] text-slate-400">0% Agency Rev Share · $149–$599/mo</span>
+          <span className="text-[11px] text-slate-400">
+            {localizeUsdText('0% Agency Rev Share · $149–$599/mo', locale)}
+          </span>
         </div>
       </div>
 
@@ -220,9 +228,11 @@ export function PricingTierGrid({
                     </span>
                   )}
                 </div>
-                <h3 className="text-lg font-bold text-white mb-1.5">{planName}</h3>
+                <h3 className="text-lg font-bold text-white mb-1.5">
+                  {localizeUsdText(planName, locale)}
+                </h3>
                 <p className="text-xs text-gray-400 leading-relaxed md:min-h-[3.25rem]">
-                  {planDescription}
+                  {localizeUsdText(planDescription, locale)}
                 </p>
               </div>
 
@@ -313,7 +323,9 @@ export function PricingTierGrid({
                       )}
                     >
                       <Check className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
-                      <span className="text-xs text-gray-300 leading-snug">{feature}</span>
+                      <span className="text-xs text-gray-300 leading-snug">
+                        {localizeUsdText(feature, locale)}
+                      </span>
                     </div>
                   )
                 })}

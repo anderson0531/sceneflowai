@@ -21,6 +21,7 @@ import {
   VolumeX,
 } from 'lucide-react'
 import { MobileDisclosure } from '@/components/landing/MobileDisclosure'
+import { localizeUsdText } from '@/lib/i18n/landingCurrency'
 
 const TOUR_AUDIO_SAMPLES = [
   { code: 'en', label: 'EN', src: '/media/property-tours/demo/narration-neighborhood-en.mp3' },
@@ -331,7 +332,9 @@ export function ImmersiveTourSpotlightSection() {
                         <Icon className={`h-4 w-4 shrink-0 ${accent}`} />
                         <span>{title}</span>
                       </div>
-                      <p className="mt-1 text-xs leading-relaxed text-slate-400">{desc}</p>
+                      <p className="mt-1 text-xs leading-relaxed text-slate-400">
+                        {localizeUsdText(desc, locale)}
+                      </p>
                     </div>
                   ))}
                 </div>
@@ -381,8 +384,10 @@ export function ImmersiveTourSpotlightSection() {
         {/* Always-Visible Mobile Hook Banner: "10 Min Condo -> 60 Min Estate" so everyday realtors never miss proportional pricing */}
         <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-emerald-500/30 bg-emerald-950/25 px-3.5 py-2.5 md:hidden">
           <div className="text-xs text-slate-200">
-            <strong className="text-emerald-200">Not just $8M estates:</strong> scales proportionally
-            from a <strong className="text-white">2-BR Condo (~10–15 min)</strong> to a 60-min estate.
+            <strong className="text-emerald-200">
+              {localizeUsdText('Not just $8M estates:', locale)}
+            </strong>{' '}
+            scales proportionally from a <strong className="text-white">2-BR Condo (~10–15 min)</strong> to a 60-min estate.
           </div>
           <span className="rounded-md border border-emerald-400/35 bg-emerald-500/15 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-emerald-200">
             10 Min Condo → 60 Min Estate
@@ -453,8 +458,11 @@ export function ImmersiveTourSpotlightSection() {
                     Right-Sized for Every Property · Cost Scales Directly With Spaces &amp; Runtime
                   </p>
                   <p className="mt-0.5 text-xs sm:text-sm text-slate-300">
-                    Our demo features an $8.45M Malibu estate to showcase full range — yet SceneFlow
-                    automation makes <strong className="text-white">SceneFlow Immersive Tour™</strong>{' '}
+                    {localizeUsdText(
+                      'Our demo features an $8.45M Malibu estate to showcase full range — yet SceneFlow automation makes',
+                      locale
+                    )}{' '}
+                    <strong className="text-white">SceneFlow Immersive Tour™</strong>{' '}
                     accessible for everyday listings like a{' '}
                     <strong className="text-emerald-200">2-bedroom condo</strong> (~10–15 min vs. 60
                     min = proportional cost).

@@ -73,6 +73,7 @@ import {
 import { cleanOmniRefScenePrompt } from '@/lib/gemini/cleanOmniRefPrompt'
 import { rewriteVisualNamesToTokens } from '@/lib/vision/referenceImageBinding'
 import { resolveLocalizedStudioLandingCopy } from '@/config/landing/worldClassLandingCopy'
+import { localizeUsdText } from '@/lib/i18n/landingCurrency'
 
 const ROOT = path.resolve(__dirname, '../..')
 
@@ -1011,7 +1012,9 @@ describe('Desktop (1280px/1440px) & Samsung Galaxy S23 (360px) UI, Button Fit & 
       }
       expect(captionEl?.textContent).toContain(VIDEO_SERVICES_NARRATED_PAN.memoir[0].narration[panLoc])
       expect(container?.textContent).toContain(copy.globalDemandLabel)
-      expect(container?.textContent).toContain(copy.verticals[0].globalMarketNeed)
+      expect(container?.textContent).toContain(
+        localizeUsdText(copy.verticals[0].globalMarketNeed, locale)
+      )
 
       // Every button inside VideoServicesSpotlightSection has a title tooltip and zero truncate
       const allBtns = Array.from(container?.querySelectorAll('button') ?? [])

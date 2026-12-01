@@ -111,10 +111,12 @@ export function PricingCredits() {
           </p>
 
           <h2 className="text-3xl md:text-4xl lg:text-5xl font-bold text-white mb-4">
-            {t('title')}
+            {localizeUsdText(t('title'), locale)}
           </h2>
 
-          <p className="text-base sm:text-lg text-gray-400 max-w-3xl mx-auto mb-3">{t('subtitle')}</p>
+          <p className="text-base sm:text-lg text-gray-400 max-w-3xl mx-auto mb-3">
+            {localizeUsdText(t('subtitle'), locale)}
+          </p>
           <p className="text-sm text-indigo-300/80 max-w-2xl mx-auto mb-6">
             {localizeUsdText(t('explorerHighlight'), locale)}
           </p>
@@ -174,7 +176,7 @@ export function PricingCredits() {
                 href="#white-label-studios"
                 className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-400/40 bg-emerald-500/15 px-3 py-1.5 text-xs font-semibold text-emerald-200 transition-colors hover:bg-emerald-500/25 hover:text-white"
               >
-                <span>See $29 / $149 / $599 VSP Margins →</span>
+                <span>{localizeUsdText('See $29 / $149 / $599 VSP Margins →', locale)}</span>
               </a>
               <a
                 href={locale && locale !== 'en' ? `/showcase?lang=${encodeURIComponent(locale)}` : '/showcase'}
@@ -252,7 +254,9 @@ export function PricingCredits() {
                     key={row.tier}
                     className={row.highlight ? 'bg-emerald-950/25' : 'hover:bg-white/[0.02]'}
                   >
-                    <td className="py-3 pr-4 font-bold text-white whitespace-nowrap">{row.tier}</td>
+                    <td className="py-3 pr-4 font-bold text-white whitespace-nowrap">
+                      {localizeUsdText(row.tier, locale)}
+                    </td>
                     <td className="py-3 px-3 whitespace-nowrap">
                       <span
                         className={`inline-flex rounded-md border px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide ${row.trackClass}`}
@@ -267,7 +271,9 @@ export function PricingCredits() {
                       {localizeUsdText(row.credits, locale)}
                     </td>
                     <td className="py-3 px-3 text-slate-300 whitespace-nowrap">{row.vault}</td>
-                    <td className="py-3 pl-3 text-slate-300 leading-snug">{row.bestFor}</td>
+                    <td className="py-3 pl-3 text-slate-300 leading-snug">
+                      {localizeUsdText(row.bestFor, locale)}
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -283,7 +289,10 @@ export function PricingCredits() {
               Plain-English Credit Guide · Know Exact Cost Before You Render
             </p>
             <span className="text-[11px] text-slate-400">
-              Pro/Scale Bulk Pack: $0.0100/cr ($250 / 25,000 cr) · $9 Explorer: 750 cr ($0.0120/cr) · BYOK = 20% platform fee
+              {localizeUsdText(
+                'Pro/Scale Bulk Pack: $0.0100/cr ($250 / 25,000 cr) · $9 Explorer: 750 cr ($0.0120/cr) · BYOK = 20% platform fee',
+                locale
+              )}
             </span>
           </div>
           <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-4 text-xs">
@@ -364,14 +373,14 @@ export function PricingCredits() {
                           <Icon className="w-4 h-4 text-indigo-400" />
                         </div>
                         <span className="text-[11px] font-semibold uppercase tracking-wider text-indigo-300">
-                          {card.badge}
+                          {localizeUsdText(card.badge, locale)}
                         </span>
                       </div>
                       <h4 className="text-base font-bold text-white mb-2 leading-snug">
-                        {card.title}
+                        {localizeUsdText(card.title, locale)}
                       </h4>
                       <p className="text-xs text-gray-400 leading-relaxed mb-4">
-                        {card.description}
+                        {localizeUsdText(card.description, locale)}
                       </p>
                     </div>
                     <div className="pt-3 border-t border-slate-800/80 flex flex-col gap-1">
@@ -391,8 +400,8 @@ export function PricingCredits() {
 
         {/* Studio Membership + Continuity Vault, Add-On Packs ($25–$250) & BYOK (Collapsible on mobile) */}
         <MobileDisclosure
-          title={`${membershipModel.title} · Add-On Packs ($25–$250) & BYOK`}
-          subtitle="Continuity Vault hosting, 12-month top-up packs & 20% BYOK orchestration"
+          title={localizeUsdText(`${membershipModel.title} · Add-On Packs ($25–$250) & BYOK`, locale)}
+          subtitle={localizeUsdText('Continuity Vault hosting, 12-month top-up packs & 20% BYOK orchestration', locale)}
           badge="BYOK"
           icon={<HardDrive className="w-4 h-4 text-cyan-400" />}
           locale={locale}
@@ -417,7 +426,7 @@ export function PricingCredits() {
                   {membershipModel.title}
                 </h3>
                 <p className="text-sm text-gray-400 leading-relaxed">
-                  {membershipModel.description}
+                  {localizeUsdText(membershipModel.description, locale)}
                 </p>
                 <div className="space-y-3 pt-1">
                   {membershipModel.pillars.map((pillar, idx) => (
@@ -425,8 +434,12 @@ export function PricingCredits() {
                       key={idx}
                       className="rounded-xl border border-slate-800 bg-slate-950/60 p-4"
                     >
-                      <div className="text-sm font-semibold text-white mb-1">{pillar.title}</div>
-                      <p className="text-xs text-gray-400 leading-relaxed">{pillar.description}</p>
+                      <div className="text-sm font-semibold text-white mb-1">
+                        {localizeUsdText(pillar.title, locale)}
+                      </div>
+                      <p className="text-xs text-gray-400 leading-relaxed">
+                        {localizeUsdText(pillar.description, locale)}
+                      </p>
                     </div>
                   ))}
                 </div>
@@ -437,9 +450,13 @@ export function PricingCredits() {
                 <div>
                   <div className="flex items-center gap-2 mb-1">
                     <PlusCircle className="w-4 h-4 text-emerald-400" />
-                    <h4 className="text-lg font-bold text-white">{creditTopUps.title}</h4>
+                    <h4 className="text-lg font-bold text-white">
+                      {localizeUsdText(creditTopUps.title, locale)}
+                    </h4>
                   </div>
-                  <p className="text-xs sm:text-sm text-gray-400">{creditTopUps.subtitle}</p>
+                  <p className="text-xs sm:text-sm text-gray-400">
+                    {localizeUsdText(creditTopUps.subtitle, locale)}
+                  </p>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
@@ -467,7 +484,7 @@ export function PricingCredits() {
 
                 {'subscriberNote' in creditTopUps && creditTopUps.subscriberNote && (
                   <p className="text-xs text-amber-300/90 bg-amber-500/10 border border-amber-500/20 rounded-lg px-3.5 py-2.5">
-                    {creditTopUps.subscriberNote}
+                    {localizeUsdText(creditTopUps.subscriberNote, locale)}
                   </p>
                 )}
 
@@ -477,12 +494,12 @@ export function PricingCredits() {
                     <div className="space-y-1">
                       <div className="flex flex-wrap items-center gap-2">
                         <KeyRound className="w-4 h-4 shrink-0 text-indigo-400" />
-                        <span className="text-sm font-bold text-white">{rawByok.title}</span>
+                        <span className="text-sm font-bold text-white">{localizeUsdText(rawByok.title, locale)}</span>
                         <span className="rounded-md bg-indigo-500/20 border border-indigo-500/30 px-2 py-0.5 text-[11px] font-semibold text-indigo-300">
-                          {rawByok.badge}
+                          {localizeUsdText(rawByok.badge, locale)}
                         </span>
                       </div>
-                      <p className="text-xs text-gray-400 leading-relaxed">{rawByok.description}</p>
+                      <p className="text-xs text-gray-400 leading-relaxed">{localizeUsdText(rawByok.description, locale)}</p>
                     </div>
                   </div>
                 )}

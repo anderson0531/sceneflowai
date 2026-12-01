@@ -1,10 +1,46 @@
-import { describe, expect, it } from 'vitest'
+/**
+ * @vitest-environment jsdom
+ */
+import React, { act } from 'react'
+import { createRoot, type Root } from 'react-dom/client'
+import { readFileSync } from 'fs'
+import path from 'path'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { NextIntlClientProvider } from 'next-intl'
+
+vi.mock('next-auth/react', () => ({
+  useSession: () => ({ data: null, status: 'unauthenticated' }),
+}))
 import {
   convertUsdToLocale,
   formatLandingCurrency,
   getLandingCurrencyConfig,
   localizeUsdText,
 } from '@/lib/i18n/landingCurrency'
+import PricingCredits from '@/components/landing/PricingCredits'
+import { VideoServicesSpotlightSection } from '@/components/landing/VideoServicesSpotlightSection'
+import { StudioGuidedTourSection } from '@/components/landing/StudioGuidedTourSection'
+import ProductionExamplesSection from '@/components/landing/ProductionExamplesSection'
+import { IndieCreatorMonetizationSection } from '@/components/landing/IndieCreatorMonetizationSection'
+import { ImmersiveTourSpotlightSection } from '@/components/landing/ImmersiveTourSpotlightSection'
+import { StudioAcademyGuaranteeStrip } from '@/components/landing/StudioAcademyGuaranteeStrip'
+import { ImaginePossibilitiesHero } from '@/components/landing/ImaginePossibilitiesHero'
+import { DualTrackGatewayStrip } from '@/components/landing/DualTrackGatewayStrip'
+import { LongformCinemaCraftShowcase } from '@/components/showcase/LongformCinemaCraftShowcase'
+import KeyFeaturesSection from '@/components/landing/KeyFeaturesSection'
+import { TrustSafeguardSection } from '@/components/landing/TrustSafeguardSection'
+import { ForFilmmakersSection } from '@/components/landing/ForFilmmakersSection'
+import { FinalCTA } from '@/app/components/FinalCTA'
+import { Footer } from '@/app/components/Footer'
+import { resolveClientPortalLocale } from '@/lib/intake/clientPortalCopy'
+
+const ROOT = path.resolve(__dirname, '../..')
+
+function loadMessages(locale: string): Record<string, unknown> {
+  return JSON.parse(readFileSync(path.join(ROOT, 'messages', `${locale}.json`), 'utf8'))
+}
+
+const RAW_USD_PATTERN = /(?<![A-Za-z])\$\d/g
 
 describe('landingCurrency — locale-matched currency conversion', () => {
   it('converts USD amounts to THB (฿) for Thai locale', () => {
@@ -16,11 +52,23 @@ describe('landingCurrency — locale-matched currency conversion', () => {
     expect(formatLandingCurrency(9, 'th')).toBe('฿306')
   })
 
-  it('converts inline USD strings & ranges in Thai calculator labels to THB', () => {
+  it('preserves 2 decimals for sub-unit converted prices instead of rounding to 0', () => {
+    expect(formatLandingCurrency(0.01, 'th')).toBe('฿0.34')
+    expect(formatLandingCurrency(0.012, 'th')).toBe('฿0.41')
+    expect(formatLandingCurrency(0.01, 'de')).toBe('0,01 €')
+    expect(localizeUsdText('($0.01/เครดิต)', 'th')).toBe('(฿0.34/เครดิต)')
+    expect(localizeUsdText('750 cr ($0.0120/cr · 90 days)', 'th')).toBe('750 cr (฿0.41/cr · 90 days)')
+  })
+
+  it('converts inline USD strings, ranges, and K/M suffixes cleanly for prefix & suffix currencies', () => {
     expect(localizeUsdText('$1,200–$4,500+', 'th')).toBe('฿40,800–฿153,000+')
     expect(localizeUsdText('แพ็กเกจ Pro ($149/เดือน)', 'th')).toBe('แพ็กเกจ Pro (฿5,066/เดือน)')
     expect(localizeUsdText('เวลาผู้ดูแล / PM (@$50/ชม.)', 'th')).toBe('เวลาผู้ดูแล / PM (@฿1,700/ชม.)')
     expect(localizeUsdText('เปิดสตูดิโอ ($9)', 'th')).toBe('เปิดสตูดิโอ (฿306)')
+    expect(localizeUsdText('$8.45M Malibu estate', 'th')).toBe('฿287M Malibu estate')
+    expect(localizeUsdText('$8.45M Malibu estate', 'de')).toBe('8M € Malibu estate')
+    expect(localizeUsdText('$5K–$15K+ sponsored episodes', 'th')).toBe('฿170K–฿510K+ sponsored episodes')
+    expect(localizeUsdText('$5K–$15K+ sponsored episodes', 'de')).toBe('5K €–14K €+ sponsored episodes')
   })
 
   it('preserves USD untouched for English locale', () => {
@@ -47,5 +95,117 @@ describe('landingCurrency — locale-matched currency conversion', () => {
   it('does not double-convert already-prefixed MX$ or R$ strings', () => {
     expect(localizeUsdText('MX$547', 'es')).toBe('MX$547')
     expect(localizeUsdText('R$170', 'pt')).toBe('R$170')
+  })
+})
+
+describe('landingCurrency — rendered DOM regression (zero raw USD leaks in non-USD locales)', () => {
+  let container: HTMLDivElement | null = null
+  let reactRoot: Root | null = null
+
+  beforeEach(() => {
+    ;(globalThis as Record<string, unknown>).IS_REACT_ACT_ENVIRONMENT = true
+    Object.defineProperty(HTMLMediaElement.prototype, 'play', {
+      configurable: true,
+      value: () => Promise.resolve(),
+    })
+    Object.defineProperty(HTMLMediaElement.prototype, 'pause', {
+      configurable: true,
+      value: () => {},
+    })
+    if (!window.matchMedia) {
+      Object.defineProperty(window, 'matchMedia', {
+        configurable: true,
+        writable: true,
+        value: (query: string) => ({
+          matches: false,
+          media: query,
+          onchange: null,
+          addListener: () => {},
+          removeListener: () => {},
+          addEventListener: () => {},
+          removeEventListener: () => {},
+          dispatchEvent: () => false,
+        }),
+      })
+    }
+    if (!window.IntersectionObserver) {
+      class StubIntersectionObserver {
+        observe() {}
+        unobserve() {}
+        disconnect() {}
+      }
+      ;(window as unknown as Record<string, unknown>).IntersectionObserver = StubIntersectionObserver
+    }
+    container = document.createElement('div')
+    document.body.appendChild(container)
+    reactRoot = createRoot(container)
+  })
+
+  afterEach(() => {
+    if (reactRoot) {
+      act(() => {
+        reactRoot?.unmount()
+      })
+    }
+    container?.remove()
+    container = null
+    reactRoot = null
+  })
+
+  function renderInLocale(locale: string, element: React.ReactElement) {
+    const messages = loadMessages(locale)
+    act(() => {
+      reactRoot?.render(
+        React.createElement(NextIntlClientProvider, {
+          locale,
+          messages,
+          children: element,
+        })
+      )
+    })
+    return container?.textContent ?? ''
+  }
+
+  for (const locale of ['th', 'de', 'ja', 'es', 'pt', 'ar'] as const) {
+    it(`renders zero raw USD ($N) tokens across all landing sections in locale="${locale}"`, () => {
+      const sections: Array<[string, React.ReactElement]> = [
+        ['ImaginePossibilitiesHero', React.createElement(ImaginePossibilitiesHero)],
+        ['DualTrackGatewayStrip', React.createElement(DualTrackGatewayStrip)],
+        ['StudioGuidedTourSection', React.createElement(StudioGuidedTourSection)],
+        ['ProductionExamplesSection', React.createElement(ProductionExamplesSection)],
+        [
+          'LongformCinemaCraftShowcase',
+          React.createElement(LongformCinemaCraftShowcase, {
+            variant: 'studio',
+            locale: resolveClientPortalLocale(locale),
+          }),
+        ],
+        ['IndieCreatorMonetizationSection', React.createElement(IndieCreatorMonetizationSection)],
+        ['VideoServicesSpotlightSection', React.createElement(VideoServicesSpotlightSection)],
+        ['ImmersiveTourSpotlightSection', React.createElement(ImmersiveTourSpotlightSection)],
+        ['KeyFeaturesSection', React.createElement(KeyFeaturesSection)],
+        ['StudioAcademyGuaranteeStrip', React.createElement(StudioAcademyGuaranteeStrip)],
+        ['PricingCredits', React.createElement(PricingCredits)],
+        ['TrustSafeguardSection', React.createElement(TrustSafeguardSection)],
+        ['ForFilmmakersSection', React.createElement(ForFilmmakersSection)],
+        ['FinalCTA', React.createElement(FinalCTA)],
+        ['Footer', React.createElement(Footer)],
+      ]
+
+      for (const [name, el] of sections) {
+        const text = renderInLocale(locale, el)
+        const leaks = Array.from(text.matchAll(RAW_USD_PATTERN)).map((m) => {
+          const idx = m.index ?? 0
+          return text.slice(Math.max(0, idx - 20), Math.min(text.length, idx + 30))
+        })
+        expect(leaks, `${name} (${locale}) leaked raw USD strings`).toEqual([])
+      }
+    })
+  }
+
+  it('removes the distracting mobile scrolled Pricing button from Header', () => {
+    const headerSrc = readFileSync(path.join(ROOT, 'src/app/components/Header.tsx'), 'utf8')
+    expect(headerSrc).not.toContain("{isScrolled && !isAuthenticated && (")
+    expect(headerSrc).toContain('data-testid="mobile-section-quick-nav"')
   })
 })

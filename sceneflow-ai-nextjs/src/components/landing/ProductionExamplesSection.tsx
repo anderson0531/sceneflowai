@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react'
 import { motion } from 'framer-motion'
-import { useTranslations } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
 import { Clapperboard, Target } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 import {
@@ -10,11 +10,15 @@ import {
   type ProductionStyleCardData,
 } from '@/components/landing/ProductionStyleCard'
 import { getSignupUrlForTier } from '@/lib/billing/checkoutIntent'
+import { localizeUsdText } from '@/lib/i18n/landingCurrency'
 import { isPhoneHandset } from '@/lib/landing/phoneVideoFullscreen'
 
-function exampleLabels(t: ReturnType<typeof useTranslations<'productionShowcase'>>) {
+function exampleLabels(
+  t: ReturnType<typeof useTranslations<'productionShowcase'>>,
+  locale: string
+) {
   return {
-    ctaLabel: t('startProduction'),
+    ctaLabel: localizeUsdText(t('startProduction'), locale),
     screeningRoomInstruction: t('screeningRoomInstruction'),
     trailerLabel: t('trailerLabel'),
     watchLongformLabel: t('watchLongform'),
@@ -24,7 +28,7 @@ function exampleLabels(t: ReturnType<typeof useTranslations<'productionShowcase'
     screeningDoorLabel: t('screeningDoor'),
     enterFullscreenLabel: t('enterFullscreen'),
     exitFullscreenLabel: t('exitFullscreen'),
-    explorerHandoff: t('explorerHandoff'),
+    explorerHandoff: localizeUsdText(t('explorerHandoff'), locale),
     showDetailLabel: t.has('showDetail') ? t('showDetail') : 'Show more detail',
     hideDetailLabel: t.has('hideDetail') ? t('hideDetail') : 'Hide detail',
     featuredPlayerLabel: t.has('featuredPlayer') ? t('featuredPlayer') : 'Featured Player',
@@ -38,10 +42,12 @@ export const PRODUCTION_EXAMPLES_SECTION_ID = 'production-examples'
 function TabbedGenreShowcase({
   cards,
   t,
+  locale,
   isMobileView,
 }: {
   cards: ProductionStyleCardData[]
   t: ReturnType<typeof useTranslations<'productionShowcase'>>
+  locale: string
   isMobileView: boolean
 }) {
   const [activeId, setActiveId] = useState<string>(cards[0]?.id ?? 'drama')
@@ -95,13 +101,14 @@ function TabbedGenreShowcase({
         card={activeCard}
         index={activeIndex}
         layout={isMobileView ? 'vertical' : 'horizontal'}
-        {...exampleLabels(t)}
+        {...exampleLabels(t, locale)}
       />
     </div>
   )
 }
 
 export default function ProductionExamplesSection() {
+  const locale = useLocale()
   const t = useTranslations('productionShowcase')
   const cards = useMemo(() => t.raw('cards') as ProductionStyleCardData[], [t])
   const [isMobileView, setIsMobileView] = useState(false)
@@ -157,7 +164,7 @@ export default function ProductionExamplesSection() {
         </motion.div>
 
         {/* Single unified genre pill rail + mounted player across mobile & desktop (eliminates 6-row mobile accordion chrome & duplicate videos) */}
-        <TabbedGenreShowcase cards={cards} t={t} isMobileView={isMobileView} />
+        <TabbedGenreShowcase cards={cards} t={t} locale={locale} isMobileView={isMobileView} />
 
         <motion.div
           className="text-center"
@@ -184,7 +191,7 @@ export default function ProductionExamplesSection() {
               }}
               className="border-purple-500/50 text-purple-400 hover:bg-purple-500/10"
             >
-              {t('cta')}
+              {localizeUsdText(t('cta'), locale)}
             </Button>
           </div>
         </motion.div>

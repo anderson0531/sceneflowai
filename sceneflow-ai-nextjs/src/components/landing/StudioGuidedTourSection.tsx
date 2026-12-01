@@ -15,6 +15,7 @@ import { InsetRoomTourPlayer } from '@/components/landing/InsetRoomTourPlayer'
 import { MobileDisclosure } from '@/components/landing/MobileDisclosure'
 import { VideoControlTooltip } from '@/components/landing/VideoControlTooltip'
 import { useStudioLandingCopy } from '@/components/landing/useStudioLandingCopy'
+import { localizeUsdText } from '@/lib/i18n/landingCurrency'
 import { cn } from '@/lib/utils'
 
 export const STUDIO_GUIDED_TOUR_SECTION_ID = 'studio-tour'
@@ -193,9 +194,12 @@ export function StudioGuidedTourSection() {
                   lens === 'creator' ? 'text-violet-300' : 'text-emerald-300'
                 )}
               >
-                {lens === 'creator'
-                  ? activeRoom.creatorExampleTitle
-                  : activeRoom.serviceExampleTitle}
+                {localizeUsdText(
+                  lens === 'creator'
+                    ? activeRoom.creatorExampleTitle
+                    : activeRoom.serviceExampleTitle,
+                  locale
+                )}
               </p>
               <div className="mt-1.5 flex flex-wrap gap-1.5">
                 {activeRoom.callouts.map((callout, idx) => (
@@ -204,7 +208,7 @@ export function StudioGuidedTourSection() {
                     className="inline-flex items-center gap-1 rounded-md border border-white/10 bg-slate-950/75 px-2 py-0.5 text-[11px] font-medium text-slate-200"
                   >
                     <span className="font-bold text-cyan-300">{idx + 1}.</span>
-                    <span>{callout.label}</span>
+                    <span>{localizeUsdText(callout.label, locale)}</span>
                   </span>
                 ))}
               </div>
@@ -223,12 +227,16 @@ export function StudioGuidedTourSection() {
           {/* 3. Active Lens Highlight + 3 Crisp Callouts (collapsible on mobile, always visible on md+/lg+) */}
           <div className="lg:col-span-5">
             <MobileDisclosure
-              title={
+              title={localizeUsdText(
                 lens === 'creator'
                   ? activeRoom.creatorExampleTitle
-                  : activeRoom.serviceExampleTitle
-              }
-              subtitle={activeRoom.callouts.map((c) => c.label).join(' · ')}
+                  : activeRoom.serviceExampleTitle,
+                locale
+              )}
+              subtitle={localizeUsdText(
+                activeRoom.callouts.map((c) => c.label).join(' · '),
+                locale
+              )}
               badge={`${activeRoom.callouts.length}`}
               icon={<Sparkles className="h-4 w-4 text-cyan-300" aria-hidden />}
               locale={locale}
@@ -251,14 +259,20 @@ export function StudioGuidedTourSection() {
                       lens === 'creator' ? 'text-violet-300' : 'text-emerald-300'
                     )}
                   >
-                    {lens === 'creator'
-                      ? activeRoom.creatorExampleTitle
-                      : activeRoom.serviceExampleTitle}
+                    {localizeUsdText(
+                      lens === 'creator'
+                        ? activeRoom.creatorExampleTitle
+                        : activeRoom.serviceExampleTitle,
+                      locale
+                    )}
                   </p>
                   <p className="mt-1.5 text-xs leading-relaxed text-gray-200 sm:text-sm">
-                    {lens === 'creator'
-                      ? activeRoom.creatorExampleNote
-                      : activeRoom.serviceExampleNote}
+                    {localizeUsdText(
+                      lens === 'creator'
+                        ? activeRoom.creatorExampleNote
+                        : activeRoom.serviceExampleNote,
+                      locale
+                    )}
                   </p>
                 </div>
 
@@ -273,9 +287,11 @@ export function StudioGuidedTourSection() {
                         {idx + 1}
                       </span>
                       <div>
-                        <p className="text-xs font-bold text-white sm:text-sm">{callout.label}</p>
+                        <p className="text-xs font-bold text-white sm:text-sm">
+                          {localizeUsdText(callout.label, locale)}
+                        </p>
                         <p className="mt-0.5 text-xs leading-relaxed text-gray-300">
-                          {callout.detail}
+                          {localizeUsdText(callout.detail, locale)}
                         </p>
                       </div>
                     </div>

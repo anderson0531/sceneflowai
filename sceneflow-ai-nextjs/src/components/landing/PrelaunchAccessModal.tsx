@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useId, useState, type FormEvent } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { useSession } from 'next-auth/react'
+import { useLocale } from 'next-intl'
 import Link from 'next/link'
 import {
   ArrowRight,
@@ -21,6 +22,7 @@ import {
 } from '@/lib/billing/prelaunchAccess'
 import { getSignupUrlForTier } from '@/lib/billing/checkoutIntent'
 import { getLoginUrl } from '@/lib/auth/postLoginRedirect'
+import { localizeUsdText } from '@/lib/i18n/landingCurrency'
 
 export const PRELAUNCH_MODAL_EVENT = 'sceneflow:open-prelaunch-access'
 
@@ -54,6 +56,7 @@ function normalizeTierId(tier?: string | null): string {
 }
 
 export function PrelaunchAccessModal() {
+  const locale = useLocale()
   const { data: session } = useSession()
   const titleId = useId()
 
@@ -181,7 +184,7 @@ export function PrelaunchAccessModal() {
 
       setSubmittedRecord({
         email: cleanEmail,
-        tierLabel: selectedPreset.label,
+        tierLabel: localizeUsdText(selectedPreset.label, locale),
         credits,
         message:
           data.message ||
@@ -400,7 +403,7 @@ export function PrelaunchAccessModal() {
                     >
                       {PRELAUNCH_TIER_PRESETS.map((preset) => (
                         <option key={preset.id} value={preset.id}>
-                          {preset.label}
+                          {localizeUsdText(preset.label, locale)}
                         </option>
                       ))}
                     </select>

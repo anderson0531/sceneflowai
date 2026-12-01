@@ -48,19 +48,36 @@ export function convertUsdToLocale(usdAmount: number, locale?: string | null): n
   return Math.round(usdAmount * cfg.rate)
 }
 
-export function formatLandingCurrency(usdAmount: number, locale?: string | null): string {
+export function formatLandingCurrency(
+  usdAmount: number,
+  locale?: string | null,
+  magnitudeSuffix = ''
+): string {
   const cfg = getLandingCurrencyConfig(locale)
-  const converted = convertUsdToLocale(usdAmount, locale)
-  const sign = converted < 0 ? '-' : ''
-  const absFormatted = Math.abs(converted).toLocaleString(cfg.numberLocale)
-  if (cfg.placement === 'suffix') {
-    return `${sign}${absFormatted} ${cfg.symbol}`
+  const rawConverted = usdAmount * cfg.rate
+  const sign = rawConverted < 0 ? '-' : ''
+  const absRaw = Math.abs(rawConverted)
+
+  // Preserve 2 decimals for sub-unit converted prices (e.g., $0.01/cr -> ฿0.34/cr instead of ฿0/cr)
+  let absFormatted: string
+  if (absRaw > 0 && absRaw < 1) {
+    absFormatted = absRaw.toLocaleString(cfg.numberLocale, {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    })
+  } else {
+    const converted = convertUsdToLocale(usdAmount, locale)
+    absFormatted = Math.abs(converted).toLocaleString(cfg.numberLocale)
   }
-  return `${sign}${cfg.symbol}${absFormatted}`
+
+  if (cfg.placement === 'suffix') {
+    return `${sign}${absFormatted}${magnitudeSuffix} ${cfg.symbol}`
+  }
+  return `${sign}${cfg.symbol}${absFormatted}${magnitudeSuffix}`
 }
 
 /**
- * Replaces inline USD amounts (`$9`, `$149`, `$1,200–$4,500+`, `@$50/ชม.`) inside
+ * Replaces inline USD amounts (`$9`, `$149`, `$1,200–$4,500+`, `$8.45M`, `@$50/ชม.`) inside
  * localized landing copy with the selected locale's converted currency.
  * Preserves already-prefixed symbols like `MX$` and `R$`.
  */
@@ -69,11 +86,11 @@ export function localizeUsdText(text: string, locale?: string | null): string {
   const cfg = getLandingCurrencyConfig(locale)
   if (cfg.code === 'USD') return text
   return text.replace(
-    /(?<![A-Za-z])\$(\d{1,3}(?:,\d{3})*(?:\.\d+)?|\d+(?:\.\d+)?)/g,
-    (_match, rawNum: string) => {
+    /(?<![A-Za-z])\$(\d{1,3}(?:,\d{3})*(?:\.\d+)?|\d+(?:\.\d+)?)([KkMmBb])?(?![A-Za-z])/g,
+    (_match, rawNum: string, suffix?: string) => {
       const numeric = Number(rawNum.replace(/,/g, ''))
       if (!Number.isFinite(numeric)) return _match
-      return formatLandingCurrency(numeric, locale)
+      return formatLandingCurrency(numeric, locale, suffix ?? '')
     }
   )
 }

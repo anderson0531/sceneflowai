@@ -200,14 +200,14 @@ export function VideoServicesSpotlightSection() {
           </p>
 
           <h2 className="text-balance text-3xl font-bold tracking-tight text-white sm:text-4xl lg:text-5xl">
-            {copy.title}{' '}
+            {localizeMoneyText(copy.title)}{' '}
             <span className="bg-gradient-to-r from-emerald-300 via-teal-200 to-amber-300 bg-clip-text text-transparent">
-              {copy.titleAccent}
+              {localizeMoneyText(copy.titleAccent)}
             </span>
           </h2>
 
           <p className="mx-auto mt-4 max-w-3xl text-base leading-relaxed text-gray-300 sm:text-lg">
-            {copy.subtitle}
+            {localizeMoneyText(copy.subtitle)}
           </p>
 
           <div className="mx-auto mt-4 flex max-w-3xl flex-col items-start justify-center gap-2 border-l-2 border-emerald-400/50 pl-3.5 text-left text-xs font-medium sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-6 sm:gap-y-2 sm:border-l-0 sm:pl-0 sm:text-center">
@@ -247,8 +247,8 @@ export function VideoServicesSpotlightSection() {
 
         {/* Concrete $29 / $149 / $599 VSP Client Margin Comparison Block (collapsed on mobile so video appears immediately) */}
         <MobileDisclosure
-          title="White-Label Offer Ladder ($29 / $149 / $599) & Credit Math"
-          subtitle="80%–88% net margin · 0% SceneFlow rev share · $149 Pro & $599 Scale breakdown"
+          title={localizeMoneyText('White-Label Offer Ladder ($29 / $149 / $599) & Credit Math')}
+          subtitle={localizeMoneyText('80%–88% net margin · 0% SceneFlow rev share · $149 Pro & $599 Scale breakdown')}
           badge="80–88%"
           icon={<DollarSign className="h-4 w-4 text-emerald-300" aria-hidden />}
           locale={locale}
@@ -263,7 +263,7 @@ export function VideoServicesSpotlightSection() {
           <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
             <div>
               <p className="!mb-0 text-[11px] font-bold uppercase tracking-[0.16em] text-emerald-300">
-                White-Label Studio Unit Economics · $29 / $149 / $599 Client Offer Ladder
+                {localizeMoneyText('White-Label Studio Unit Economics · $29 / $149 / $599 Client Offer Ladder')}
               </p>
               <h3 className="mt-1 text-base sm:text-xl font-bold text-white">
                 Keep 80%–88% Net Margin Across Self-Serve Blueprints, Express 4K &amp; Full-Motion Films
@@ -277,7 +277,7 @@ export function VideoServicesSpotlightSection() {
                 href="#credit-pricing"
                 className="inline-flex items-center gap-1 rounded-md border border-indigo-400/35 bg-indigo-500/15 px-2.5 py-1 text-[11px] font-semibold text-indigo-200 transition-colors hover:bg-indigo-500/25 hover:text-white"
               >
-                <span>Credit Tiers ($149 Pro · $599 Scale) →</span>
+                <span>{localizeMoneyText('Credit Tiers ($149 Pro · $599 Scale) →')}</span>
               </a>
             </div>
           </div>
@@ -362,7 +362,7 @@ export function VideoServicesSpotlightSection() {
                       className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg border border-amber-400/45 bg-amber-500/15 px-3 py-2 text-xs font-bold text-amber-200 transition-colors hover:border-amber-300 hover:bg-amber-500/25 hover:text-white"
                     >
                       <Sparkles className="h-3.5 w-3.5 shrink-0 text-amber-300" aria-hidden />
-                      <span>Preview a Sample White-Label Client Storefront ($149 Demo) →</span>
+                      <span>{localizeMoneyText('Preview a Sample White-Label Client Storefront ($149 Demo) →')}</span>
                     </Link>
                   )}
                 </div>
@@ -378,10 +378,10 @@ export function VideoServicesSpotlightSection() {
             <div className="rounded-xl border border-emerald-400/25 bg-slate-950/85 p-3.5 sm:p-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="text-xs font-bold text-white">
-                  $149/mo Operator Pro · 10,000 cr/mo
+                  {localizeMoneyText('$149/mo Operator Pro · 10,000 cr/mo')}
                 </span>
                 <span className="rounded-md bg-emerald-500/15 border border-emerald-400/30 px-2 py-0.5 font-mono text-[10px] font-semibold text-emerald-200">
-                  $0.0100/cr Bulk Pack Unlocked
+                  {localizeMoneyText('$0.0100/cr Bulk Pack Unlocked')}
                 </span>
               </div>
               <ul className="mt-2 space-y-1.5 text-[11px] leading-snug text-slate-300">
@@ -403,7 +403,7 @@ export function VideoServicesSpotlightSection() {
             <div className="rounded-xl border border-cyan-400/25 bg-slate-950/85 p-3.5 sm:p-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="text-xs font-bold text-white">
-                  $599/mo Agency Scale · 45,000 cr/mo
+                  {localizeMoneyText('$599/mo Agency Scale · 45,000 cr/mo')}
                 </span>
                 <span className="rounded-md bg-cyan-500/15 border border-cyan-400/30 px-2 py-0.5 font-mono text-[10px] font-semibold text-cyan-200">
                   10 PM Seats · Custom Domain
@@ -526,7 +526,7 @@ export function VideoServicesSpotlightSection() {
                             : 'text-slate-400'
                       )}
                     >
-                      {vertical.roleTag}
+                      {localizeMoneyText(vertical.roleTag)}
                     </span>
                   </button>
                 </VideoControlTooltip>
@@ -549,17 +549,17 @@ export function VideoServicesSpotlightSection() {
 
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-amber-300">
-                    {activeVertical.roleTag}
+                    {localizeMoneyText(activeVertical.roleTag)}
                   </span>
                   <span className="inline-block rounded-md border border-emerald-400/25 bg-emerald-500/10 px-2 py-0.5 text-xs font-semibold text-emerald-300">
-                    {activeVertical.badge}
+                    {localizeMoneyText(activeVertical.badge)}
                   </span>
                 </div>
                 <h3 className="mt-3 text-xl font-bold leading-snug text-white sm:text-2xl">
-                  {activeVertical.title}
+                  {localizeMoneyText(activeVertical.title)}
                 </h3>
                 <p className="mt-2.5 text-sm leading-relaxed text-gray-300 sm:text-base">
-                  {activeVertical.description}
+                  {localizeMoneyText(activeVertical.description)}
                 </p>
               </div>
 
@@ -579,7 +579,7 @@ export function VideoServicesSpotlightSection() {
                       <span>{copy.globalDemandLabel}</span>
                     </p>
                     <p className="mt-1.5 text-xs leading-relaxed text-amber-50/95 sm:text-sm">
-                      {activeVertical.globalMarketNeed}
+                      {localizeMoneyText(activeVertical.globalMarketNeed)}
                     </p>
                   </div>
                   <div className="rounded-xl border border-slate-800 bg-slate-900/80 p-3.5 sm:p-4">
@@ -587,7 +587,7 @@ export function VideoServicesSpotlightSection() {
                       {copy.whoBuysLabel}
                     </p>
                     <p className="mt-1.5 text-xs leading-relaxed text-gray-200 sm:text-sm">
-                      {activeVertical.clientBuyer}
+                      {localizeMoneyText(activeVertical.clientBuyer)}
                     </p>
                   </div>
                   <div className="rounded-xl border border-cyan-500/25 bg-cyan-950/20 p-3.5 sm:p-4">
@@ -596,7 +596,7 @@ export function VideoServicesSpotlightSection() {
                       <span>{copy.partnerChannelsLabel}</span>
                     </p>
                     <p className="mt-1.5 text-xs leading-relaxed text-cyan-50/90 sm:text-sm">
-                      {activeVertical.partnerChannels}
+                      {localizeMoneyText(activeVertical.partnerChannels)}
                     </p>
                   </div>
                   <div className="rounded-xl border border-emerald-500/20 bg-emerald-950/25 p-3.5 sm:col-span-2 sm:p-4">
@@ -604,7 +604,7 @@ export function VideoServicesSpotlightSection() {
                       {copy.marginAdvantageLabel}
                     </p>
                     <p className="mt-1.5 text-xs leading-relaxed text-emerald-100/90 sm:text-sm">
-                      {activeVertical.keyAdvantage}
+                      {localizeMoneyText(activeVertical.keyAdvantage)}
                     </p>
                   </div>
                 </div>
@@ -955,7 +955,7 @@ export function VideoServicesSpotlightSection() {
         {/* Modular White-Label Platform Add-Ons (Collapsed on mobile, full 4-col grid on md+) */}
         <MobileDisclosure
           title="Modular White-Label Add-Ons (Extra Tours, Vault & Seats)"
-          subtitle="150 cr/mo tour slots · +$15/100 GB storage · $19/mo pause · +$29/PM seat"
+          subtitle={localizeMoneyText('150 cr/mo tour slots · +$15/100 GB storage · $19/mo pause · +$29/PM seat')}
           badge="4"
           icon={<Layers className="h-4 w-4 text-cyan-300" aria-hidden />}
           locale={locale}
@@ -1060,7 +1060,7 @@ export function VideoServicesSpotlightSection() {
                     {copy.agencyScaleOps.title}
                   </h3>
                   <p className="!mb-0 mt-1 text-xs leading-relaxed text-gray-300 sm:text-sm max-w-3xl">
-                    {copy.agencyScaleOps.subtitle}
+                    {localizeMoneyText(copy.agencyScaleOps.subtitle)}
                   </p>
                 </div>
               </div>
@@ -1074,10 +1074,10 @@ export function VideoServicesSpotlightSection() {
                     >
                       <div className="flex items-center gap-2 text-sm font-bold text-white">
                         <Icon className="h-4 w-4 shrink-0 text-cyan-300" aria-hidden />
-                        <span>{pillar.title}</span>
+                        <span>{localizeMoneyText(pillar.title)}</span>
                       </div>
                       <p className="!mb-0 mt-1.5 text-xs leading-relaxed text-gray-300">
-                        {pillar.detail}
+                        {localizeMoneyText(pillar.detail)}
                       </p>
                     </div>
                   )
@@ -1133,7 +1133,9 @@ export function VideoServicesSpotlightSection() {
                       <ShieldCheck className="h-4 w-4 shrink-0 text-emerald-300" aria-hidden />
                       <span>{pillar.title}</span>
                     </p>
-                    <p className="mt-1.5 text-xs leading-relaxed text-gray-300">{pillar.detail}</p>
+                    <p className="mt-1.5 text-xs leading-relaxed text-gray-300">
+                      {localizeMoneyText(pillar.detail)}
+                    </p>
                   </div>
                 ))}
               </div>
@@ -1151,7 +1153,7 @@ export function VideoServicesSpotlightSection() {
                     {copy.playbooksHeading}
                   </h3>
                   <p className="mt-1 text-xs leading-relaxed text-gray-300 sm:text-sm">
-                    {copy.playbooksSubtitle}
+                    {localizeMoneyText(copy.playbooksSubtitle)}
                   </p>
                 </div>
                 <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:max-w-2xl">
@@ -1161,7 +1163,7 @@ export function VideoServicesSpotlightSection() {
                       className="flex items-start gap-2 rounded-xl border border-white/10 bg-slate-950/75 px-3.5 py-2.5 text-xs leading-snug text-gray-200"
                     >
                       <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-300" aria-hidden />
-                      <span>{item}</span>
+                      <span>{localizeMoneyText(item)}</span>
                     </div>
                   ))}
                 </div>
@@ -1182,8 +1184,12 @@ export function VideoServicesSpotlightSection() {
                     <span className="inline-block rounded-md border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-xs font-bold text-emerald-300">
                       {copy.stepPrefix} {ws.step}
                     </span>
-                    <p className="mt-2 text-sm font-bold text-white">{ws.title}</p>
-                    <p className="mt-1 text-xs leading-relaxed text-gray-300">{ws.detail}</p>
+                    <p className="mt-2 text-sm font-bold text-white">
+                      {localizeMoneyText(ws.title)}
+                    </p>
+                    <p className="mt-1 text-xs leading-relaxed text-gray-300">
+                      {localizeMoneyText(ws.detail)}
+                    </p>
                   </div>
                 ))}
               </div>
