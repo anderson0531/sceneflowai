@@ -124,6 +124,63 @@ function stitchVideoParts(partFiles: string[], outPath: string): void {
   )
 }
 
+function optimizeMp4ForWeb(mp4Path: string, opts: { isMutedStageClip: boolean }): { beforeBytes: number; afterBytes: number; replaced: boolean } {
+  const beforeBytes = fs.statSync(mp4Path).size
+  const tmpPath = `${mp4Path}.opt-tmp.mp4`
+  const vf = 'fps=24,scale=1280:720:force_original_aspect_ratio=decrease,pad=1280:720:(ow-iw)/2:(oh-ih)/2,setsar=1,format=yuv420p'
+  const args: string[] = [
+    '-y',
+    '-i',
+    mp4Path,
+    '-vf',
+    vf,
+    '-c:v',
+    'libx264',
+    '-preset',
+    'veryfast',
+    '-crf',
+    opts.isMutedStageClip ? '23' : '22',
+    '-pix_fmt',
+    'yuv420p',
+    '-r',
+    '24',
+  ]
+
+  if (opts.isMutedStageClip) {
+    args.push('-an')
+  } else {
+    args.push(
+      '-af',
+      'aresample=48000:async=1:first_pts=0',
+      '-c:a',
+      'aac',
+      '-b:a',
+      '128k',
+      '-ar',
+      '48000',
+      '-ac',
+      '2'
+    )
+  }
+  args.push('-movflags', '+faststart', tmpPath)
+
+  try {
+    execFileSync(FFMPEG_BIN, args, { stdio: 'pipe' })
+    const afterBytes = fs.statSync(tmpPath).size
+    if (afterBytes > 0 && afterBytes < beforeBytes) {
+      fs.renameSync(tmpPath, mp4Path)
+      return { beforeBytes, afterBytes, replaced: true }
+    }
+    fs.rmSync(tmpPath, { force: true })
+    return { beforeBytes, afterBytes: beforeBytes, replaced: false }
+  } catch (err) {
+    fs.rmSync(tmpPath, { force: true })
+    throw err
+  }
+}
+
+const HEAVY_MP4_THRESHOLD_BYTES = 8 * 1024 * 1024 // 8 MB — auto-optimize oversized raw MP4s for fast mobile playback
+
 function writeDemoMediaUrlsRegistry(merged: Record<string, string>): void {
   const filePath = path.resolve(ROOT, 'src/lib/propertyTours/demoMediaUrls.ts')
   const sortedKeys = Object.keys(merged).sort()
@@ -164,6 +221,7 @@ async function main() {
   const dryRun = argv.includes('--dry-run')
   const force = argv.includes('--force')
   const stitchOnly = argv.includes('--stitch-only')
+  const optimizeHeavy = argv.includes('--optimize-heavy')
   const filter = (getFlag(argv, 'filter') || '').trim().toLowerCase()
 
   fs.mkdirSync(MEDIA_DIR, { recursive: true })
@@ -265,6 +323,45 @@ async function main() {
         console.log(`  ✓ Converted ${item.wavName} -> ${item.mp3Name} (${kb} KB)`)
       }
       refreshedFiles.add(item.mp3Name)
+    }
+  }
+
+  // 1c. Optimize heavy (>8 MB) raw MP4s into fast-streaming 720p H.264 (+faststart, -an for muted stage clips)
+  const mp4ForOpt = fs
+    .readdirSync(MEDIA_DIR)
+    .filter((n) => n.endsWith('.mp4') && !partRegex.test(n) && !n.includes('agent-elena-presenter'))
+    .filter((n) => !filter || n.toLowerCase().includes(filter))
+    .filter((n) => {
+      const fullPath = path.join(MEDIA_DIR, n)
+      if (!fs.statSync(fullPath).isFile()) return false
+      const size = fs.statSync(fullPath).size
+      const isNewOrUntracked = !DEMO_MEDIA_URLS[n] || fs.statSync(fullPath).mtimeMs > registryMtime
+      return size > HEAVY_MP4_THRESHOLD_BYTES && (optimizeHeavy || isNewOrUntracked)
+    })
+
+  if (mp4ForOpt.length > 0) {
+    console.log(`\nHeavy MP4 web optimizations queued (>8 MB): ${mp4ForOpt.length}`)
+    for (const name of mp4ForOpt) {
+      const fullPath = path.join(MEDIA_DIR, name)
+      const isMutedStageClip = /^clip-/i.test(name)
+      const beforeMb = (fs.statSync(fullPath).size / (1024 * 1024)).toFixed(2)
+      if (dryRun) {
+        console.log(
+          `  [DRY-RUN OPTIMIZE] ${name} (${beforeMb} MB -> 720p H.264${isMutedStageClip ? ' muted' : ' + 48kHz AAC'})`
+        )
+        refreshedFiles.add(name)
+        continue
+      }
+      console.log(`  ▶ Optimizing ${name} (${beforeMb} MB)...`)
+      const res = optimizeMp4ForWeb(fullPath, { isMutedStageClip })
+      const afterMb = (res.afterBytes / (1024 * 1024)).toFixed(2)
+      const pct = Math.round((1 - res.afterBytes / res.beforeBytes) * 100)
+      console.log(
+        `  ✓ Optimized ${name}: ${beforeMb} MB -> ${afterMb} MB (-${pct}%)`
+      )
+      if (res.replaced) {
+        refreshedFiles.add(name)
+      }
     }
   }
 

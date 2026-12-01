@@ -62,6 +62,11 @@ function makeHighlight(args: {
   category: PropertyRoomHighlightCategory
   badge: string
   targetDirection?: CompassDirection
+  targetStyle?: PropertyRoomHighlight['targetStyle']
+  targetEvent?: PropertyRoomHighlight['targetEvent']
+  targetAddition?: PropertyRoomHighlight['targetAddition']
+  targetLighting?: PropertyRoomHighlight['targetLighting']
+  openCompare?: boolean
   title: Record<PropertyLanguageCode, string>
   summary: Record<PropertyLanguageCode, string>
   scripts: Record<PropertyLanguageCode, string>
@@ -71,6 +76,11 @@ function makeHighlight(args: {
     category: args.category,
     badge: args.badge,
     targetDirection: args.targetDirection,
+    targetStyle: args.targetStyle,
+    targetEvent: args.targetEvent,
+    targetAddition: args.targetAddition,
+    targetLighting: args.targetLighting,
+    openCompare: args.openCompare,
     titleByLanguage: args.title,
     summaryByLanguage: args.summary,
     narrationByLanguage: {
@@ -222,6 +232,7 @@ export const DEMO_ROOM_HIGHLIGHTS: Record<ExtendedDemoRoomKey, PropertyRoomHighl
       category: 'roi',
       badge: 'Est. $40K–$60K',
       targetDirection: 'E',
+      targetAddition: 'wine_cellar_bar',
       title: {
         en: 'Glass Wine Wall & Wet Bar Option',
         es: 'Opción de Cava Acristalada y Bar',
@@ -300,6 +311,8 @@ export const DEMO_ROOM_HIGHLIGHTS: Record<ExtendedDemoRoomKey, PropertyRoomHighl
       category: 'roi',
       badge: 'Est. $85K–$110K',
       targetDirection: 'N',
+      targetStyle: 'chefs_remodel',
+      openCompare: true,
       title: {
         en: 'Before / After Remodel Scope & Value Lift',
         es: 'Alcance de Remodelación y Plusvalía',
@@ -430,7 +443,8 @@ export const DEMO_ROOM_HIGHLIGHTS: Record<ExtendedDemoRoomKey, PropertyRoomHighl
       roomKey: 'terrace',
       category: 'appliance',
       badge: 'Marine-Grade 42"',
-      targetDirection: 'E',
+      targetDirection: 'N',
+      targetAddition: 'outdoor_kitchen',
       title: {
         en: 'Outdoor Chef Pavilion & Wood-Fired Pizza Oven',
         es: 'Cocina Exterior y Horno de Pizza a la Leña',
@@ -455,7 +469,8 @@ export const DEMO_ROOM_HIGHLIGHTS: Record<ExtendedDemoRoomKey, PropertyRoomHighl
       roomKey: 'terrace',
       category: 'roi',
       badge: 'Est. $165K–$220K',
-      targetDirection: 'S',
+      targetDirection: 'N',
+      targetAddition: 'adu_casita',
       title: {
         en: 'Detached Glass Guest Casita / ADU Addition Concept',
         es: 'Concepto de Casita de Huéspedes / ADU',

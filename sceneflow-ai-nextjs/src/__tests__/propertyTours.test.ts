@@ -1184,7 +1184,54 @@ describe('Multilingual Thai (TH) Localization & 100% View Narration Coverage', (
     expect(playerSrc).toContain('nextOverviewClipUrl')
     expect(playerSrc).toContain('effectiveOverviewClipCount')
 
+    // BUG-01: Compare slider strictly requires originalImageUrl !== resolved.imageUrl (no identical-photo or cross-room compare)
+    expect(playerSrc).toContain('activePerspective.originalImageUrl !== resolved.imageUrl')
+    const primarySuiteRoomCheck = demoTour.rooms.find((r) => r.id === 'room-primary-suite-demo')!
+    const terraceRoomCheck = demoTour.rooms.find((r) => r.id === 'room-terrace-demo')!
+    expect(primarySuiteRoomCheck.perspectives.N.originalImageUrl).not.toContain('great-room-n-original')
+    expect(terraceRoomCheck.perspectives.N.originalImageUrl).not.toContain('great-room-n-original')
+
+    // BUG-03: Feature Deep-Dives target exact visual Additions & Before/After Compare presets
+    const greatRoomCheck = demoTour.rooms.find((r) => r.id === 'room-great-room-demo')!
+    const kitchenRoomCheck = demoTour.rooms.find((r) => r.id === 'room-kitchen-demo')!
+    expect(greatRoomCheck.highlights?.find((h) => h.id === 'gr-wine-addition')?.targetAddition).toBe('wine_cellar_bar')
+    expect(kitchenRoomCheck.highlights?.find((h) => h.id === 'kitchen-remodel-roi')?.openCompare).toBe(true)
+    expect(terraceRoomCheck.highlights?.find((h) => h.id === 'terrace-adu-concept')?.targetAddition).toBe('adu_casita')
+    expect(terraceRoomCheck.highlights?.find((h) => h.id === 'terrace-outdoor-kitchen')?.targetAddition).toBe('outdoor_kitchen')
+
+    // BUG-04 & BUG-07 & BUG-08: OG generateMetadata, Share button, deep-links, localized dock strings & mobile Features button
+    const tourSlugPageSrc = fs.readFileSync(
+      path.resolve(__dirname, '../app/tour/[slug]/page.tsx'),
+      'utf8'
+    )
+    expect(tourSlugPageSrc).toContain('export async function generateMetadata')
+    expect(tourSlugPageSrc).toContain('openGraph')
+    expect(playerSrc).toContain('data-testid="tour-share-btn"')
+    expect(playerSrc).toContain('strings.dock.loadingAudio')
+    expect(playerSrc).toContain('strings.dock.autoLabel')
+    expect(playerSrc).toContain('strings.dock.clipPrefix')
+    for (const lang of ['en', 'es', 'ja', 'th'] as const) {
+      const s = getPlayerStrings(lang)
+      expect(s.dock.autoLabel.trim().length).toBeGreaterThan(0)
+      expect(s.dock.loadingAudio.trim().length).toBeGreaterThan(3)
+      expect(s.dock.shareLabel.trim().length).toBeGreaterThan(1)
+    }
+
+    // Everyday Property Accessibility (2-Bedroom Condo ~10-15 min -> Estate 60 min) across Landing, Storefront & /property-tours
+    const landingImmersiveSrc = fs.readFileSync(
+      path.resolve(__dirname, '../components/landing/ImmersiveTourSpotlightSection.tsx'),
+      'utf8'
+    )
+    const propertyToursPageSrc = fs.readFileSync(
+      path.resolve(__dirname, '../app/property-tours/page.tsx'),
+      'utf8'
+    )
+    expect(landingImmersiveSrc).toContain('2-Bedroom Condo')
+    expect(landingImmersiveSrc).toContain('data-testid="landing-immersive-tour-proportional-tiers"')
+    expect(propertyToursPageSrc).toContain('2-Bedroom Condo')
+
     // Local publisher stitches multi-part Agent Sync videos in a single-pass 24fps / 48kHz filter_complex concat (zero A/V priming drift)
+    // and auto-optimizes oversized (>8 MB) MP4s for fast mobile streaming
     const publishSrc = fs.readFileSync(
       path.resolve(__dirname, '../../scripts/publish-tour-local-media.ts'),
       'utf8'
@@ -1192,6 +1239,8 @@ describe('Multilingual Thai (TH) Localization & 100% View Narration Coverage', (
     expect(publishSrc).toContain('aresample=48000:async=1:first_pts=0')
     expect(publishSrc).toContain('concat=n=${partFiles.length}:v=1:a=1[vout][aout]')
     expect(publishSrc).toContain("'-r',\n      '24'")
+    expect(publishSrc).toContain('optimizeMp4ForWeb')
+    expect(publishSrc).toContain('HEAVY_MP4_THRESHOLD_BYTES')
 
     // Cross-room visual/menu sync: selecting Live Events, Additions, or Styles from ANY room
     // resolves to the exact room + angle with a real matching visual/video!

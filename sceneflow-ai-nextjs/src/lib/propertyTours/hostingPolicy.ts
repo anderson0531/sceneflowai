@@ -431,7 +431,7 @@ export function buildSampleDemoRooms(): PropertyRoom[] {
         E: {
           direction: 'E',
           label: 'East — Curb Appeal & Private Arrival Court',
-          originalImageUrl: aerialApproach,
+          originalImageUrl: additionAduCasita,
           transitionToNextVideoUrl: null,
           narrationByLanguage: buildDemoPerspectiveNarrationMap('aerial', 'E'),
           variants: [
@@ -477,7 +477,7 @@ export function buildSampleDemoRooms(): PropertyRoom[] {
         W: {
           direction: 'W',
           label: 'West — Sunset Pacific Horizon & Twilight Deck',
-          originalImageUrl: aerialApproach,
+          originalImageUrl: poolNTwilight,
           transitionToNextVideoUrl: null,
           narrationByLanguage: buildDemoPerspectiveNarrationMap('aerial', 'W'),
           variants: [
@@ -686,7 +686,7 @@ export function buildSampleDemoRooms(): PropertyRoom[] {
         E: {
           direction: 'E',
           label: 'East — Limestone Fireplace & Built-In Oak Shelving',
-          originalImageUrl: greatRoomNOriginal,
+          originalImageUrl: greatRoomECoastal,
           transitionToNextVideoUrl: clipGrEtoS,
           narrationByLanguage: buildDemoPerspectiveNarrationMap('great-room', 'E'),
           variants: [
@@ -736,7 +736,7 @@ export function buildSampleDemoRooms(): PropertyRoom[] {
         S: {
           direction: 'S',
           label: 'South — Floating Staircase & Sculptural Foyer',
-          originalImageUrl: greatRoomNOriginal,
+          originalImageUrl: greatRoomSCoastal,
           transitionToNextVideoUrl: clipGrStoW,
           narrationByLanguage: buildDemoPerspectiveNarrationMap('great-room', 'S'),
           variants: [
@@ -772,7 +772,7 @@ export function buildSampleDemoRooms(): PropertyRoom[] {
         W: {
           direction: 'W',
           label: 'West — Open Dining & Chef Kitchen Sightline',
-          originalImageUrl: greatRoomNOriginal,
+          originalImageUrl: greatRoomWCoastal,
           transitionToNextVideoUrl: clipGrWtoN,
           narrationByLanguage: buildDemoPerspectiveNarrationMap('great-room', 'W'),
           variants: [
@@ -966,7 +966,7 @@ export function buildSampleDemoRooms(): PropertyRoom[] {
         E: {
           direction: 'E',
           label: 'East — Open Dining & Living Transition',
-          originalImageUrl: kitchenNOriginal,
+          originalImageUrl: greatRoomWCoastal,
           transitionToNextVideoUrl: null,
           narrationByLanguage: buildDemoPerspectiveNarrationMap('kitchen', 'E'),
           variants: [
@@ -989,7 +989,7 @@ export function buildSampleDemoRooms(): PropertyRoom[] {
         S: {
           direction: 'S',
           label: 'South — Hearth & Great Room View',
-          originalImageUrl: kitchenNOriginal,
+          originalImageUrl: greatRoomECoastal,
           transitionToNextVideoUrl: null,
           narrationByLanguage: buildDemoPerspectiveNarrationMap('kitchen', 'S'),
           variants: [
@@ -1011,7 +1011,7 @@ export function buildSampleDemoRooms(): PropertyRoom[] {
         W: {
           direction: 'W',
           label: 'West — Ocean Terrace Access',
-          originalImageUrl: kitchenNOriginal,
+          originalImageUrl: greatRoomNCoastal,
           transitionToNextVideoUrl: null,
           narrationByLanguage: buildDemoPerspectiveNarrationMap('kitchen', 'W'),
           variants: [
@@ -1100,7 +1100,7 @@ export function buildSampleDemoRooms(): PropertyRoom[] {
         N: {
           direction: 'N',
           label: 'North — Private Ocean Balcony & Sunrise View',
-          originalImageUrl: greatRoomNOriginal,
+          originalImageUrl: primarySuiteOcean,
           transitionToNextVideoUrl: null,
           variants: [
             {
@@ -1136,7 +1136,7 @@ export function buildSampleDemoRooms(): PropertyRoom[] {
         E: {
           direction: 'E',
           label: 'East — Limestone Hearth & Lounge Reading Corner',
-          originalImageUrl: greatRoomNOriginal,
+          originalImageUrl: greatRoomECoastal,
           transitionToNextVideoUrl: null,
           narrationByLanguage: buildDemoPerspectiveNarrationMap('primary-suite', 'E'),
           variants: [
@@ -1270,7 +1270,7 @@ export function buildSampleDemoRooms(): PropertyRoom[] {
         N: {
           direction: 'N',
           label: 'North — Infinity Edge, Firepit & Pacific Sunset',
-          originalImageUrl: greatRoomNOriginal,
+          originalImageUrl: poolNTwilight,
           transitionToNextVideoUrl: null,
           variants: [
             {
@@ -1362,7 +1362,7 @@ export function buildSampleDemoRooms(): PropertyRoom[] {
         E: {
           direction: 'E',
           label: 'East — Detached Guest Casita / ADU Pad',
-          originalImageUrl: greatRoomNOriginal,
+          originalImageUrl: additionAduCasita,
           transitionToNextVideoUrl: null,
           narrationByLanguage: buildDemoPerspectiveNarrationMap('terrace', 'E'),
           variants: [
@@ -1408,7 +1408,7 @@ export function buildSampleDemoRooms(): PropertyRoom[] {
         W: {
           direction: 'W',
           label: 'West — Sunset Coastal Lounge',
-          originalImageUrl: greatRoomNOriginal,
+          originalImageUrl: poolNTwilight,
           transitionToNextVideoUrl: null,
           narrationByLanguage: buildDemoPerspectiveNarrationMap('terrace', 'W'),
           variants: [

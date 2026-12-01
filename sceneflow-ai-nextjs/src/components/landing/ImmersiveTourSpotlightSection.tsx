@@ -280,6 +280,80 @@ export function ImmersiveTourSpotlightSection() {
           </div>
         </div>
 
+        {/* Proportional Scope & Everyday Property Accessibility Strip (Not Just $8M Estates!) */}
+        <div
+          data-testid="landing-immersive-tour-proportional-tiers"
+          className="rounded-2xl border border-emerald-500/25 bg-gradient-to-r from-slate-900/90 via-emerald-950/20 to-slate-900/90 p-4 sm:p-5 space-y-3"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <p className="text-[11px] font-bold uppercase tracking-wider text-emerald-300">
+                Right-Sized for Every Property · Cost Scales Directly With Spaces &amp; Runtime
+              </p>
+              <p className="mt-0.5 text-xs sm:text-sm text-slate-300">
+                Our demo features an $8.45M Malibu estate to showcase full range — yet SceneFlow
+                automation makes <strong className="text-white">SceneFlow Immersive Tour™</strong>{' '}
+                accessible for everyday listings like a{' '}
+                <strong className="text-emerald-200">2-bedroom condo</strong> (~10–15 min vs. 60
+                min = proportional cost).
+              </p>
+            </div>
+            <span className="rounded-full border border-emerald-400/35 bg-emerald-500/15 px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-emerald-200 shrink-0">
+              10 Min Condo → 60 Min Estate
+            </span>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+            {[
+              {
+                tier: '2-Bedroom Condo / Townhome',
+                scope: '3–4 Spaces · ~10–15 Min',
+                costHint: 'Proportional (~20–25% of full estate)',
+                detail:
+                  'Living & kitchen, primary suite, condo building amenities (rooftop pool, gym, concierge) & walkable neighborhood/transit.',
+                border: 'border-emerald-400/35 bg-emerald-500/[0.06]',
+                badge: 'text-emerald-300',
+              },
+              {
+                tier: 'Single-Family Suburban Home',
+                scope: '5–6 Spaces · ~25–30 Min',
+                costHint: 'Proportional (~50% of full estate)',
+                detail:
+                  'Curb appeal, great room, kitchen remodel concept, primary bedroom, backyard patio, plus local schools & parks.',
+                border: 'border-cyan-400/30 bg-cyan-500/[0.05]',
+                badge: 'text-cyan-300',
+              },
+              {
+                tier: 'Luxury / Architectural Estate',
+                scope: '8–9+ Spaces · 45–60+ Min',
+                costHint: 'Full Multi-Space Showcase',
+                detail:
+                  'Aerial approach, full room suite, Before/After remodels, ADU/pool additions, live events & EN/ES/JA/TH Agent Sync.',
+                border: 'border-white/15 bg-slate-950/60',
+                badge: 'text-amber-300',
+              },
+            ].map((item) => (
+              <div
+                key={item.tier}
+                className={`rounded-xl border p-3.5 flex flex-col justify-between gap-2 ${item.border}`}
+              >
+                <div>
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-bold text-white">{item.tier}</span>
+                  </div>
+                  <div className={`mt-0.5 text-[11px] font-semibold ${item.badge}`}>
+                    {item.scope}
+                  </div>
+                  <p className="mt-1.5 text-[11px] leading-relaxed text-slate-300">{item.detail}</p>
+                </div>
+                <div className="pt-2 border-t border-white/10 text-[10px] font-semibold text-slate-400">
+                  {item.costHint}
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+
         {/* Explicit AI Visualization & Architectural Accuracy Disclaimer */}
         <div className="flex items-start gap-3 rounded-xl border border-white/10 bg-slate-900/60 px-4 py-3 text-xs text-slate-400">
           <ShieldCheck className="h-4 w-4 text-cyan-400 shrink-0 mt-0.5" />

@@ -13,6 +13,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Compass,
+  Copy,
   ExternalLink,
   Globe,
   Home,
@@ -29,6 +30,7 @@ import {
   Phone,
   Play,
   Send,
+  Share2,
   ShieldCheck,
   SkipForward,
   SlidersHorizontal,
@@ -94,6 +96,10 @@ export interface InteractivePropertyPlayerProps {
   isPreview?: boolean
   /** When rendered inside a surrounding marketing/sandbox page (e.g. /property-tours), avoid forcing min-h-screen */
   embeddedInPage?: boolean
+  /** Optional deep-linked starting language from URL (`?lang=es|ja|th|en`) */
+  initialLanguage?: PropertyLanguageCode
+  /** Optional deep-linked starting room ID or short slug from URL (`?room=kitchen`) */
+  initialRoomParam?: string | null
 }
 
 type InquiryType = 'schedule_showing' | 'renovation_quote' | 'financing_info' | 'general'
@@ -147,6 +153,8 @@ export function InteractivePropertyPlayer({
   isEmbed = false,
   isPreview = false,
   embeddedInPage = false,
+  initialLanguage,
+  initialRoomParam,
 }: InteractivePropertyPlayerProps) {
   const sortedRooms = useMemo(
     () => [...(tour.rooms || [])].sort((a, b) => (a.orderIndex ?? 0) - (b.orderIndex ?? 0)),
@@ -157,12 +165,22 @@ export function InteractivePropertyPlayer({
   const isStillsAudioOnly = resolvedDeliveryMode === 'stills_audio'
 
   const initialRoom = useMemo(() => {
+    if (initialRoomParam?.trim()) {
+      const needle = initialRoomParam.trim().toLowerCase()
+      const matched = sortedRooms.find(
+        (r) =>
+          r.id.toLowerCase() === needle ||
+          r.id.toLowerCase().includes(needle) ||
+          r.name.toLowerCase().includes(needle)
+      )
+      if (matched) return matched
+    }
     if (tour.defaultRoomId) {
       const found = sortedRooms.find((r) => r.id === tour.defaultRoomId)
       if (found) return found
     }
     return sortedRooms[0]
-  }, [sortedRooms, tour.defaultRoomId])
+  }, [sortedRooms, tour.defaultRoomId, initialRoomParam])
 
   // Scan all rendered variants across the tour so Tour Menu ONLY surfaces Styles, Live Events,
   // and Additions that have a real rendered plate/video somewhere in the tour (zero dead buttons).
@@ -277,11 +295,21 @@ export function InteractivePropertyPlayer({
   const [menuOpen, setMenuOpen] = useState(false)
   const [menuSection, setMenuSection] = useState<StructuredMenuSection>('spaces')
   const [langMenuOpen, setLangMenuOpen] = useState(false)
+  const [shareMenuOpen, setShareMenuOpen] = useState(false)
+  const [shareCopied, setShareCopied] = useState(false)
 
   // Guide Mode, Language, Captions & Music
   const [guideMode, setGuideMode] = useState<PropertyGuideMode>('off')
-  const [guideLanguage, setGuideLanguage] = useState<PropertyLanguageCode>('en')
+  const [guideLanguage, setGuideLanguage] = useState<PropertyLanguageCode>(() => {
+    if (initialLanguage && availableLanguages.some((l) => l.code === initialLanguage)) {
+      return initialLanguage
+    }
+    return 'en'
+  })
   const [displayUnit, setDisplayUnit] = useState<DisplayLocaleUnit>(() => {
+    if (initialLanguage && DEFAULT_UNIT_BY_LANGUAGE[initialLanguage]) {
+      return DEFAULT_UNIT_BY_LANGUAGE[initialLanguage]
+    }
     const currency = tour.propertySpecs?.currency
     if (currency === 'THB') return 'thb_sqm'
     if (currency === 'EUR') return 'eur_sqm'
@@ -978,6 +1006,36 @@ export function InteractivePropertyPlayer({
       if (highlight.targetDirection && highlight.targetDirection !== direction) {
         setSlideDir(getRotationSign(direction, highlight.targetDirection))
         setDirection(highlight.targetDirection)
+      }
+
+      // Sync visual scene mode/addition/event/style/compare with the selected deep-dive highlight
+      setQuickViewOriginal(false)
+      if (highlight.targetAddition && highlight.targetAddition !== 'none') {
+        setSelectedEvent('none')
+        setSelectedAddition(highlight.targetAddition)
+        setSceneMode('additions')
+        setStyleExplicitlySelected(false)
+        setCompareMode(false)
+      } else if (highlight.targetEvent && highlight.targetEvent !== 'none') {
+        setSelectedAddition('none')
+        setSelectedEvent(highlight.targetEvent)
+        setSceneMode('events')
+        setStyleExplicitlySelected(false)
+        setCompareMode(false)
+      } else {
+        setSelectedAddition('none')
+        setSelectedEvent('none')
+        setSceneMode('redesign')
+        if (highlight.targetStyle) {
+          setSelectedStyle(highlight.targetStyle)
+          setStyleExplicitlySelected(true)
+        } else {
+          setStyleExplicitlySelected(false)
+        }
+        setCompareMode(Boolean(highlight.openCompare))
+      }
+      if (highlight.targetLighting) {
+        setSelectedLighting(highlight.targetLighting)
       }
 
       const localizedTitle =
@@ -1683,7 +1741,10 @@ export function InteractivePropertyPlayer({
   )
 
   const canCompare = Boolean(
-    activePerspective?.originalImageUrl && !resolved.isOriginal && resolved.imageUrl
+    activePerspective?.originalImageUrl &&
+      !resolved.isOriginal &&
+      resolved.imageUrl &&
+      activePerspective.originalImageUrl !== resolved.imageUrl
   )
 
   useEffect(() => {
@@ -2051,6 +2112,32 @@ export function InteractivePropertyPlayer({
     setBuyerMessage('')
   }
 
+  const buildDeepShareUrl = useCallback(() => {
+    const baseOrigin =
+      typeof window !== 'undefined' && window.location?.origin
+        ? window.location.origin
+        : 'https://sceneflowai.studio'
+    const url = new URL(`/tour/${encodeURIComponent(tour.slug || 'demo')}`, baseOrigin)
+    if (guideLanguage && guideLanguage !== 'en') {
+      url.searchParams.set('lang', guideLanguage)
+    }
+    if (activeRoom?.id) {
+      url.searchParams.set('room', activeRoom.id)
+    }
+    return url.toString()
+  }, [tour.slug, guideLanguage, activeRoom?.id])
+
+  const handleCopyShareLink = useCallback(async () => {
+    const shareUrl = buildDeepShareUrl()
+    try {
+      await navigator.clipboard.writeText(shareUrl)
+      setShareCopied(true)
+      setTimeout(() => setShareCopied(false), 2000)
+    } catch {
+      // Fallback ignored in non-secure contexts
+    }
+  }, [buildDeepShareUrl])
+
   const specs = tour.propertySpecs || {}
   const formattedPrice = formatLocalizedListingPrice(specs, displayUnit)
   const formattedArea = formatLocalizedArea(specs, displayUnit)
@@ -2365,6 +2452,62 @@ export function InteractivePropertyPlayer({
             <span className="sm:hidden">{strings.header.inquireShort}</span>
             <span className="hidden sm:inline">{ctaLabel}</span>
           </button>
+
+          {/* 1-Tap Buyer Share Menu (Deep-Links Current Space & Language for Co-Buyers / WhatsApp / LINE) */}
+          <div className="relative shrink-0">
+            <button
+              type="button"
+              data-testid="tour-share-btn"
+              onClick={() => setShareMenuOpen((o) => !o)}
+              aria-expanded={shareMenuOpen}
+              aria-label={strings.dock.shareLabel}
+              title={strings.dock.shareLabel}
+              className="inline-flex h-8 w-8 sm:h-9 sm:w-auto sm:px-2.5 items-center justify-center gap-1.5 rounded-lg border border-white/15 bg-white/5 text-slate-200 hover:bg-white/10 hover:text-white transition-colors"
+            >
+              <Share2 className="h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0" />
+              <span className="hidden md:inline text-xs font-medium">{strings.dock.shareLabel}</span>
+            </button>
+            {shareMenuOpen && (
+              <div
+                data-testid="tour-share-popover"
+                style={{ backgroundColor: '#0f172a' }}
+                className="absolute right-0 top-full mt-2 z-50 w-56 rounded-xl border border-cyan-400/35 bg-slate-900 p-1.5 shadow-2xl ring-1 ring-white/10"
+              >
+                <button
+                  type="button"
+                  onClick={handleCopyShareLink}
+                  className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-medium text-slate-100 hover:bg-slate-800 transition-colors"
+                >
+                  {shareCopied ? (
+                    <Check className="h-3.5 w-3.5 text-emerald-400 shrink-0" />
+                  ) : (
+                    <Copy className="h-3.5 w-3.5 text-cyan-400 shrink-0" />
+                  )}
+                  <span>{shareCopied ? strings.dock.linkCopied : strings.dock.copyLink}</span>
+                </button>
+                <a
+                  href={`https://wa.me/?text=${encodeURIComponent(`${tour.title} — ${buildDeepShareUrl()}`)}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={() => setShareMenuOpen(false)}
+                  className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-medium text-emerald-200 hover:bg-slate-800 transition-colors"
+                >
+                  <ExternalLink className="h-3.5 w-3.5 text-emerald-400 shrink-0" />
+                  <span>WhatsApp</span>
+                </a>
+                <a
+                  href={`https://social-plugins.line.me/lineit/share?url=${encodeURIComponent(buildDeepShareUrl())}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={() => setShareMenuOpen(false)}
+                  className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-medium text-green-200 hover:bg-slate-800 transition-colors"
+                >
+                  <ExternalLink className="h-3.5 w-3.5 text-green-400 shrink-0" />
+                  <span>LINE</span>
+                </a>
+              </div>
+            )}
+          </div>
 
           <button
             type="button"
@@ -2962,8 +3105,8 @@ export function InteractivePropertyPlayer({
                 type="button"
                 data-testid="perspective-turn-left"
                 onClick={rotateCounterClockwise}
-                aria-label="Look 90° left"
-                title="Look left (←)"
+                aria-label={strings.dock.lookLeft}
+                title={`${strings.dock.lookLeft} (←)`}
                 className="flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-full border border-white/15 bg-white/10 text-white transition-all hover:bg-white/20 active:scale-95"
               >
                 <ChevronLeft className="h-4 w-4 sm:h-5 sm:w-5" />
@@ -2997,8 +3140,8 @@ export function InteractivePropertyPlayer({
                 type="button"
                 data-testid="perspective-turn-right"
                 onClick={rotateClockwise}
-                aria-label="Look 90° right"
-                title="Look right (→)"
+                aria-label={strings.dock.lookRight}
+                title={`${strings.dock.lookRight} (→)`}
                 className="flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-full text-slate-950 shadow-md transition-all hover:brightness-110 active:scale-95"
                 style={{ backgroundColor: brandColor }}
               >
@@ -3153,7 +3296,7 @@ export function InteractivePropertyPlayer({
                         {strings.menuGroups.guidedAutoTour} · {activeRoomIndex + 1}/{sortedRooms.length}
                       </span>
                       <span className="font-mono text-emerald-300/90">
-                        (Clip {Math.min(overviewClipIndex + 1, effectiveOverviewClipCount)}/
+                        ({strings.dock.clipPrefix} {Math.min(overviewClipIndex + 1, effectiveOverviewClipCount)}/
                         {effectiveOverviewClipCount} · 360°)
                       </span>
                     </span>
@@ -3212,7 +3355,7 @@ export function InteractivePropertyPlayer({
                   className="inline-flex items-center gap-1 rounded-lg border border-cyan-400/35 bg-cyan-500/15 px-2.5 py-1 text-[11px] font-semibold text-cyan-200"
                 >
                   <Loader2 className="h-3 w-3 animate-spin" />
-                  <span>Loading audio…</span>
+                  <span>{strings.dock.loadingAudio}</span>
                 </span>
               )}
 
@@ -3309,7 +3452,8 @@ export function InteractivePropertyPlayer({
                       const prevRoom = sortedRooms[prevIdx]
                       if (prevRoom) handleSelectRoom(prevRoom)
                     }}
-                    aria-label="Previous space"
+                    aria-label={strings.dock.prevSpace}
+                    title={strings.dock.prevSpace}
                     className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-slate-300 hover:bg-white/10 hover:text-white transition-colors"
                   >
                     <ChevronLeft className="h-4 w-4" />
@@ -3338,7 +3482,8 @@ export function InteractivePropertyPlayer({
                       const nextRoom = getNextOverviewSpace(sortedRooms, activeRoom?.id)
                       if (nextRoom) handleSelectRoom(nextRoom)
                     }}
-                    aria-label="Next space"
+                    aria-label={strings.dock.nextSpace}
+                    title={strings.dock.nextSpace}
                     className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-slate-300 hover:bg-white/10 hover:text-white transition-colors"
                   >
                     <ChevronRight className="h-4 w-4" />
@@ -3347,20 +3492,22 @@ export function InteractivePropertyPlayer({
               </div>
             )}
 
-            {/* Compact Deep-Dive Features Trigger (opens Tour Menu directly to this space's features) */}
+            {/* Compact Deep-Dive Features Trigger (visible on BOTH Mobile & Desktop!) */}
             {activeRoom?.highlights && activeRoom.highlights.length > 0 && (
               <button
                 type="button"
                 data-testid="tour-features-trigger"
                 onClick={() => openMenuAtSection('spaces')}
-                className={`hidden sm:inline-flex min-h-[38px] shrink-0 items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold transition-all ${
+                title={strings.dock.deepDiveLabel}
+                aria-label={strings.dock.deepDiveLabel}
+                className={`inline-flex min-h-[38px] shrink-0 items-center gap-1.5 rounded-xl border px-2.5 sm:px-3 py-1.5 text-xs font-semibold transition-all ${
                   lifestyleNarrationOverlay?.highlightId
                     ? 'border-cyan-400/70 bg-cyan-500/20 text-cyan-100'
                     : 'border-white/10 bg-slate-900/75 text-slate-200 hover:border-cyan-400/40 hover:text-white'
                 }`}
               >
                 <Sparkles className="h-3.5 w-3.5 text-cyan-400 shrink-0" />
-                <span>{strings.dock.deepDiveLabel}</span>
+                <span className="hidden sm:inline">{strings.dock.deepDiveLabel}</span>
                 <span className="rounded-full bg-white/10 px-1.5 py-0.5 text-[10px] font-bold text-cyan-200">
                   {activeRoom.highlights.length}
                 </span>
@@ -3376,7 +3523,7 @@ export function InteractivePropertyPlayer({
                 data-testid="tour-auto-advance-btn"
                 onClick={toggleAutoAdvance}
                 aria-pressed={autoTourActive}
-                title="Automatically advance to the next space when audio finishes"
+                title={strings.dock.autoTooltip}
                 className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border px-2.5 sm:px-3 py-1.5 text-xs font-semibold transition-all ${
                   autoTourActive
                     ? 'border-emerald-400/70 bg-emerald-500/20 text-emerald-100 shadow-sm'
@@ -3393,7 +3540,7 @@ export function InteractivePropertyPlayer({
                     autoTourActive ? 'text-emerald-300' : 'text-slate-400'
                   }`}
                 />
-                <span>Auto</span>
+                <span>{strings.dock.autoLabel}</span>
               </button>
             )}
 
@@ -3432,7 +3579,7 @@ export function InteractivePropertyPlayer({
               ) : isVoiceLoading ? (
                 <>
                   <Loader2 className="h-3.5 w-3.5 animate-spin text-cyan-300 shrink-0" />
-                  <span>Loading…</span>
+                  <span>{strings.dock.loadingShort}</span>
                 </>
               ) : isAudioDriven ? (
                 isAnyVoicePlaying ? (

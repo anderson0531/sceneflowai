@@ -202,6 +202,13 @@ export interface PropertyRoomHighlight {
   badge: string
   /** Optional cardinal wall to rotate toward when the buyer selects this deep-dive chapter */
   targetDirection?: CompassDirection
+  /** Optional visual scene presets to activate so the stage immediately shows the described feature */
+  targetStyle?: PropertyStyleId
+  targetEvent?: PropertyEventId
+  targetAddition?: PropertyAdditionId
+  targetLighting?: PropertyLightingId
+  /** Optional flag to open the Before/After Compare slider automatically (e.g. Kitchen Remodel ROI) */
+  openCompare?: boolean
   titleByLanguage: Record<PropertyLanguageCode, string>
   summaryByLanguage: Record<PropertyLanguageCode, string>
   narrationByLanguage: Record<PropertyLanguageCode, PropertyRoomLocalizedTrack>

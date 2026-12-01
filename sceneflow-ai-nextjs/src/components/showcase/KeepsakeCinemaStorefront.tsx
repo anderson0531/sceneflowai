@@ -1494,6 +1494,44 @@ export function KeepsakeCinemaStorefront({
               </div>
             </div>
           </div>
+
+          {/* Everyday Property Accessibility Strip (2-Bed Condo -> Single-Family -> Luxury Estate) */}
+          <div
+            data-testid="storefront-immersive-tour-proportional-tiers"
+            className="rounded-2xl border border-emerald-400/25 bg-[#09121D] p-4 sm:p-5 space-y-3"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="text-xs sm:text-sm font-semibold text-white">
+                Accessible for Everyday Listings — Not Just $8M Malibu Estates
+              </p>
+              <span className="rounded-full border border-emerald-400/30 bg-emerald-500/10 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-emerald-300">
+                Cost Scales Directly With Spaces (10 min → 60 min)
+              </span>
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
+              <div className="rounded-xl border border-emerald-400/25 bg-emerald-500/[0.06] p-3 space-y-1">
+                <div className="font-bold text-white">2-Bedroom Condo · 3–4 Spaces (~10–15 min)</div>
+                <p className="text-[11px] text-slate-300 leading-relaxed">
+                  Living/kitchen, primary suite, condo building amenities (pool, gym, lounge) &amp;
+                  walkable neighborhood — at a proportionate fraction of a full estate tour.
+                </p>
+              </div>
+              <div className="rounded-xl border border-cyan-400/25 bg-cyan-500/[0.05] p-3 space-y-1">
+                <div className="font-bold text-white">Single-Family Home · 5–6 Spaces (~25–30 min)</div>
+                <p className="text-[11px] text-slate-300 leading-relaxed">
+                  Curb appeal, living &amp; kitchen remodel preview, primary suite, yard/patio, plus
+                  local schools &amp; parks.
+                </p>
+              </div>
+              <div className="rounded-xl border border-white/10 bg-white/[0.02] p-3 space-y-1">
+                <div className="font-bold text-white">Luxury Estate · 8–9 Spaces (45–60+ min)</div>
+                <p className="text-[11px] text-slate-300 leading-relaxed">
+                  Full architectural showcase with aerials, ADU/pool additions, live events &amp;
+                  EN/ES/JA/TH Agent Sync (shown in the Malibu demo above).
+                </p>
+              </div>
+            </div>
+          </div>
         </div>
       </section>
 

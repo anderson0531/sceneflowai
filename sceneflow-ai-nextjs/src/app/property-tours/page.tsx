@@ -426,7 +426,7 @@ export default function PublicPropertyToursPage() {
                     <span className="hidden sm:inline">SceneFlow Immersive Tour™</span>
                   </span>
                   <span className="hidden md:inline-flex items-center rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-emerald-300">
-                    60+ Min Living Property Explorer · No Login
+                    Condos (10 Min) to Estates (60 Min) · No Login
                   </span>
                 </div>
                 <p className="text-[11px] text-slate-400 hidden lg:block">
@@ -585,10 +585,10 @@ export default function PublicPropertyToursPage() {
               <div className="rounded-xl border border-cyan-500/20 bg-gradient-to-r from-slate-900/90 via-cyan-950/25 to-slate-900/90 px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                 <div className="min-w-0">
                   <p className="text-xs sm:text-sm font-bold text-white">
-                    Beyond 360° Cameras &amp; Static Listing Photos — Spend an Hour Immersing Yourself in the Property
+                    Built for Every Listing — From a 2-Bedroom Condo (~10 Min) to an $8M Beachfront Estate (60 Min)
                   </p>
                   <p className="text-[11px] text-slate-300 mt-0.5">
-                    One SceneFlow Blueprint &amp; Production run delivers the complete global real estate package: a <strong className="text-white">Full Master Walkthrough Video</strong> (`16:9` YouTube, property portals &amp; agency sites), <strong className="text-white">Social Media Promo Videos &amp; Reels</strong> (`9:16` / `1:1` for LINE, WhatsApp, Instagram, TikTok &amp; YouTube), plus this flagship <strong className="text-white">60+ Minute Interactive Immersive Tour</strong>.
+                    Production cost scales <strong className="text-emerald-300">directly and proportionately with the number of spaces</strong>: showcase a 2-bedroom condo in 3–4 spaces (living area, bedroom, condo building amenities &amp; walkable neighborhood) or a full 9-space luxury estate — delivering a <strong className="text-white">Master Walkthrough Video</strong>, <strong className="text-white">Social Media Promo Reels</strong>, and this optional <strong className="text-white">Interactive Immersive Tour™</strong> from one SceneFlow run.
                   </p>
                 </div>
                 <span className="shrink-0 self-start sm:self-center rounded-full border border-cyan-500/35 bg-cyan-500/15 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-cyan-200">
@@ -1187,26 +1187,30 @@ export default function PublicPropertyToursPage() {
                 </div>
               </div>
 
-              {/* Layer 2: Pre-Render Production Credit Estimator */}
+              {/* Layer 2: Pre-Render Production Credit Estimator (Proportional by Spaces & Runtime) */}
               <div className="rounded-xl border border-white/10 bg-slate-950 p-4 space-y-2.5">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="text-xs font-semibold text-emerald-300">
-                    Layer 2 · Pre-Render AI Production Credit Estimates (Before Generating)
+                    Layer 2 · Proportional AI Production Credits (Scales Directly by Spaces / Minutes)
                   </div>
                   <span className="text-[10px] text-slate-400">0 cr marginal playback cost</span>
                 </div>
                 <div className="space-y-1.5 text-xs">
                   {[
                     {
-                      config: 'Stills + Virtual Staging Pass (3–5 rooms × 4 walls)',
+                      config: '2-Bedroom Condo / Townhome (3–4 spaces: rooms + condo amenities & neighborhood · ~10–15 min · Stills + Audio)',
                       credits: '~360–600 cr',
                     },
                     {
-                      config: 'Multi-Angle Motion + Events & Additions Pack',
+                      config: '2-Bedroom Condo / Townhome Motion Pack (3–4 spaces + targeted motion & promo reels · ~10–15 min)',
+                      credits: '~1,100–1,800 cr',
+                    },
+                    {
+                      config: 'Single-Family Suburban Home (5–6 spaces: rooms, yard, schools & neighborhood · ~25–30 min)',
                       credits: '~2,400–4,200 cr',
                     },
                     {
-                      config: 'Full 60-Min Immersive Tour + Master Walkthrough Video + Seller/Agent Social Promo Pack (EN/ES/JA/TH)',
+                      config: 'Luxury Estate Showcase (8–9 spaces · 45–60 min Immersive Tour + Master Video + EN/ES/JA/TH Agent Sync)',
                       credits: '~5,500–9,000 cr',
                     },
                   ].map((row) => (

@@ -230,6 +230,18 @@ export interface PlayerLocalizedStrings {
     closeMenu: string
     applyAndView: string
     resetView: string
+    autoLabel: string
+    autoTooltip: string
+    loadingAudio: string
+    loadingShort: string
+    clipPrefix: string
+    prevSpace: string
+    nextSpace: string
+    lookLeft: string
+    lookRight: string
+    shareLabel: string
+    copyLink: string
+    linkCopied: string
   }
   menuSections: {
     spaces: { title: string; shortTitle: string; helper: string }
@@ -375,6 +387,18 @@ export const PLAYER_I18N: Record<PropertyLanguageCode, PlayerLocalizedStrings> =
       closeMenu: 'Close',
       applyAndView: 'View Scene',
       resetView: 'Reset View',
+      autoLabel: 'Auto',
+      autoTooltip: 'Automatically advance to the next space when audio finishes',
+      loadingAudio: 'Loading audio…',
+      loadingShort: 'Loading…',
+      clipPrefix: 'Clip',
+      prevSpace: 'Previous space',
+      nextSpace: 'Next space',
+      lookLeft: 'Look 90° left',
+      lookRight: 'Look 90° right',
+      shareLabel: 'Share',
+      copyLink: 'Copy tour link',
+      linkCopied: 'Link copied!',
     },
     menuSections: {
       spaces: {
@@ -618,6 +642,18 @@ export const PLAYER_I18N: Record<PropertyLanguageCode, PlayerLocalizedStrings> =
       closeMenu: 'Cerrar',
       applyAndView: 'Ver Escena',
       resetView: 'Restablecer',
+      autoLabel: 'Auto',
+      autoTooltip: 'Avanzar automáticamente al siguiente espacio al terminar el audio',
+      loadingAudio: 'Cargando audio…',
+      loadingShort: 'Cargando…',
+      clipPrefix: 'Clip',
+      prevSpace: 'Espacio anterior',
+      nextSpace: 'Siguiente espacio',
+      lookLeft: 'Girar 90° a la izquierda',
+      lookRight: 'Girar 90° a la derecha',
+      shareLabel: 'Compartir',
+      copyLink: 'Copiar enlace del tour',
+      linkCopied: '¡Enlace copiado!',
     },
     menuSections: {
       spaces: {
@@ -861,6 +897,18 @@ export const PLAYER_I18N: Record<PropertyLanguageCode, PlayerLocalizedStrings> =
       closeMenu: '閉じる',
       applyAndView: 'このシーンを見る',
       resetView: '初期表示に戻す',
+      autoLabel: '自動',
+      autoTooltip: '音声終了後に自動で次の空間へ移動します',
+      loadingAudio: '音声を読み込み中…',
+      loadingShort: '読込中…',
+      clipPrefix: 'クリップ',
+      prevSpace: '前の空間',
+      nextSpace: '次の空間',
+      lookLeft: '左へ90°回転',
+      lookRight: '右へ90°回転',
+      shareLabel: '共有',
+      copyLink: 'ツアーリンクをコピー',
+      linkCopied: 'リンクをコピーしました',
     },
     menuSections: {
       spaces: {
@@ -1104,6 +1152,18 @@ export const PLAYER_I18N: Record<PropertyLanguageCode, PlayerLocalizedStrings> =
       closeMenu: 'ปิด',
       applyAndView: 'ดูมุมมองนี้',
       resetView: 'รีเซ็ตมุมมอง',
+      autoLabel: 'อัตโนมัติ',
+      autoTooltip: 'เลื่อนไปยังพื้นที่ถัดไปโดยอัตโนมัติเมื่อเสียงบรรยายจบ',
+      loadingAudio: 'กำลังโหลดเสียง…',
+      loadingShort: 'กำลังโหลด…',
+      clipPrefix: 'คลิป',
+      prevSpace: 'พื้นที่ก่อนหน้า',
+      nextSpace: 'พื้นที่ถัดไป',
+      lookLeft: 'หันซ้าย 90°',
+      lookRight: 'หันขวา 90°',
+      shareLabel: 'แชร์',
+      copyLink: 'คัดลอกลิงก์ทัวร์',
+      linkCopied: 'คัดลอกลิงก์แล้ว',
     },
     menuSections: {
       spaces: {
