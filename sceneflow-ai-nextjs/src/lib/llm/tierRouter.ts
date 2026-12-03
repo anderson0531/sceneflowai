@@ -27,6 +27,7 @@ import {
 } from './aiGatewayClient'
 import {
   resolveCanaryModelForRequest,
+  resolveCanaryModelForRequestAsync,
   type CanarySurface,
 } from '@/lib/models/canaryOverrideStore'
 
@@ -58,7 +59,7 @@ export interface TierRouteDecision {
 const DEFAULT_TIER1_GATEWAY_MODEL =
   process.env.SCENEFLOW_TIER1_GATEWAY_MODEL?.trim() || 'anthropic/claude-sonnet-4.6'
 
-export function resolveTierRoute(options: {
+export interface TierRouteOptions {
   tier: ModelTier
   surface: CanarySurface
   explicitModelId?: string
@@ -66,50 +67,32 @@ export function resolveTierRoute(options: {
   thinkingLevel?: GeminiThinkingLevel
   isAdmin?: boolean
   bucketKey?: string
-}): TierRouteDecision {
+}
+
+function resolveOverrideRoute(
+  options: TierRouteOptions,
+  overrideModelId: string,
+  overrideProvider: 'vertex' | 'ai_gateway' | 'auto' | undefined,
+  isCanary: boolean
+): TierRouteDecision {
   const gatewayReady = isAiGatewayConfigured()
-
-  // 1. Explicit model override (used by Admin Bake-Off Runner)
-  if (options.explicitModelId) {
-    const id = options.explicitModelId.trim()
-    const isNonGoogle =
-      id.includes('/') && !id.toLowerCase().startsWith('google/')
-    const useGateway =
-      options.provider === 'ai_gateway' ||
-      (options.provider !== 'vertex' && isNonGoogle && gatewayReady)
-    return {
-      tier: options.tier,
-      surface: options.surface,
-      provider: useGateway ? 'ai_gateway' : 'vertex',
-      modelId: id,
-      thinkingLevel: options.thinkingLevel || defaultThinkingForTier(options.tier),
-      isCanary: false,
-    }
-  }
-
-  // 2. Active Admin/Canary override
-  const canary = resolveCanaryModelForRequest({
+  const id = overrideModelId.trim()
+  const isNonGoogle = id.includes('/') && !id.toLowerCase().startsWith('google/')
+  const useGateway =
+    overrideProvider === 'ai_gateway' ||
+    (overrideProvider !== 'vertex' && isNonGoogle && gatewayReady)
+  return {
+    tier: options.tier,
     surface: options.surface,
-    isAdmin: options.isAdmin,
-    bucketKey: options.bucketKey,
-  })
-  if (canary.active && canary.modelId) {
-    const id = canary.modelId
-    const isNonGoogle = id.includes('/') && !id.toLowerCase().startsWith('google/')
-    const useGateway =
-      canary.provider === 'ai_gateway' ||
-      (canary.provider !== 'vertex' && isNonGoogle && gatewayReady)
-    return {
-      tier: options.tier,
-      surface: options.surface,
-      provider: useGateway ? 'ai_gateway' : 'vertex',
-      modelId: id,
-      thinkingLevel: options.thinkingLevel || defaultThinkingForTier(options.tier),
-      isCanary: true,
-    }
+    provider: useGateway ? 'ai_gateway' : 'vertex',
+    modelId: id,
+    thinkingLevel: options.thinkingLevel || defaultThinkingForTier(options.tier),
+    isCanary,
   }
+}
 
-  // 3. Standard Role-Based Tier Routing
+function resolveDefaultTierRoute(options: TierRouteOptions): TierRouteDecision {
+  const gatewayReady = isAiGatewayConfigured()
   if (options.tier === 'tier1_showrunner') {
     if (options.provider !== 'vertex' && gatewayReady && process.env.ENABLE_AI_GATEWAY_TIER1 === 'true') {
       return {
@@ -153,6 +136,40 @@ export function resolveTierRoute(options: {
   }
 }
 
+export function resolveTierRoute(options: TierRouteOptions): TierRouteDecision {
+  if (options.explicitModelId) {
+    return resolveOverrideRoute(options, options.explicitModelId, options.provider, false)
+  }
+
+  const canary = resolveCanaryModelForRequest({
+    surface: options.surface,
+    isAdmin: options.isAdmin,
+    bucketKey: options.bucketKey,
+  })
+  if (canary.active && canary.modelId) {
+    return resolveOverrideRoute(options, canary.modelId, canary.provider, true)
+  }
+
+  return resolveDefaultTierRoute(options)
+}
+
+export async function resolveTierRouteAsync(options: TierRouteOptions): Promise<TierRouteDecision> {
+  if (options.explicitModelId) {
+    return resolveOverrideRoute(options, options.explicitModelId, options.provider, false)
+  }
+
+  const canary = await resolveCanaryModelForRequestAsync({
+    surface: options.surface,
+    isAdmin: options.isAdmin,
+    bucketKey: options.bucketKey,
+  })
+  if (canary.active && canary.modelId) {
+    return resolveOverrideRoute(options, canary.modelId, canary.provider, true)
+  }
+
+  return resolveDefaultTierRoute(options)
+}
+
 function defaultThinkingForTier(tier: ModelTier): GeminiThinkingLevel {
   if (tier === 'tier1_showrunner') return 'high'
   if (tier === 'tier3_ledger_extractor') return 'minimal'
@@ -166,7 +183,7 @@ export async function generateWithTier(
   prompt: string,
   options: TierGenerationOptions
 ): Promise<TextGenerationResult & { routeDecision: TierRouteDecision }> {
-  const decision = resolveTierRoute(options)
+  const decision = await resolveTierRouteAsync(options)
 
   if (decision.provider === 'ai_gateway') {
     try {

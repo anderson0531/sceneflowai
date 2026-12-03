@@ -40,6 +40,7 @@ import {
   parseGoogleServiceAccountJson,
   type ResolvedVertexCredential,
 } from '@/lib/byok/resolveProviderCredential'
+import { getVertexAIAuthToken } from '@/lib/vertexai/client'
 
 /**
  * Get Google OAuth2 Bearer token for Vertex AI
@@ -71,49 +72,7 @@ async function getVertexAccessToken(
     return tokenResponse.token
   }
 
-  const credentialsJson = process.env.GOOGLE_APPLICATION_CREDENTIALS_JSON;
-  
-  console.log('[Vertex AI Auth] GOOGLE_APPLICATION_CREDENTIALS_JSON exists:', !!credentialsJson);
-  console.log('[Vertex AI Auth] GOOGLE_APPLICATION_CREDENTIALS_JSON length:', credentialsJson?.length || 0);
-  
-  if (!credentialsJson) {
-    throw new Error('GOOGLE_APPLICATION_CREDENTIALS_JSON environment variable is required for Vertex AI');
-  }
-  
-  try {
-    // Handle case where the JSON might be double-encoded
-    let jsonToParse = credentialsJson;
-    if (jsonToParse.startsWith('"') && jsonToParse.endsWith('"')) {
-      jsonToParse = JSON.parse(jsonToParse);
-    }
-    
-    const credentials = JSON.parse(jsonToParse);
-    console.log('[Vertex AI Auth] Parsed credentials successfully');
-    console.log('[Vertex AI Auth] Service account email:', credentials.client_email);
-    console.log('[Vertex AI Auth] Project ID:', credentials.project_id);
-    console.log('[Vertex AI Auth] Private key exists:', !!credentials.private_key);
-    console.log('[Vertex AI Auth] Private key length:', credentials.private_key?.length || 0);
-    
-    // Use JWT client directly - more reliable in serverless environments
-    const jwtClient = new JWT({
-      email: credentials.client_email,
-      key: credentials.private_key,
-      scopes: ['https://www.googleapis.com/auth/cloud-platform'],
-    });
-    
-    const tokenResponse = await jwtClient.getAccessToken();
-    if (!tokenResponse || !tokenResponse.token) {
-      throw new Error('Failed to obtain Vertex AI access token - empty response');
-    }
-    
-    console.log('[Vertex AI Auth] Successfully obtained access token');
-    return tokenResponse.token;
-  } catch (e) {
-    const error = e as Error;
-    console.error('[Vertex AI Auth] Authentication failed:', error.message);
-    console.error('[Vertex AI Auth] Error stack:', error.stack);
-    throw new Error('Vertex AI authentication failed: ' + error.message);
-  }
+  return getVertexAIAuthToken();
 }
 
 /**
@@ -1221,6 +1180,26 @@ export async function downloadVideoFile(
   fileName: string,
   opts?: { byokCredential?: ResolvedVertexCredential }
 ): Promise<Buffer | null> {
+  if (fileName.startsWith('data:')) {
+    const commaIdx = fileName.indexOf(',')
+    if (commaIdx === -1) return null
+    const base64Data = fileName.slice(commaIdx + 1)
+    return base64Data ? Buffer.from(base64Data, 'base64') : null
+  }
+  if (fileName.startsWith('https://') || fileName.startsWith('http://')) {
+    try {
+      const response = await fetch(fileName)
+      if (!response.ok) {
+        console.error('[Veo Video] Direct URL download failed:', response.status)
+        return null
+      }
+      return Buffer.from(await response.arrayBuffer())
+    } catch (error) {
+      console.error('[Veo Video] Direct URL download error:', error)
+      return null
+    }
+  }
+
   const byokCredential =
     opts?.byokCredential?.source === 'byok' ? opts.byokCredential : undefined
   const project = resolveVideoProjectId(byokCredential)

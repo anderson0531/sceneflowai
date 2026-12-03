@@ -1,7 +1,13 @@
-# SceneFlow AI — NVIDIA Inception Program Application
+# SceneFlow Studio, LLC — NVIDIA Inception Program Application
+
+> **Pre-Submission Hardening Checklist (Complete Before Clicking Submit):**
+> - [ ] **Entity Live on Site:** Form `SceneFlow Studio, LLC`, obtain EIN (`[NEW_LLC_EIN]`), update [`src/config/legal/legalCopy.ts`](../src/config/legal/legalCopy.ts), and push to `main` so `https://sceneflowai.studio/legal` matches 1:1.
+> - [ ] **Deploy & Benchmark L4 Cloud Run Job:** Run `./scripts/deploy-ffmpeg-renderer.sh --gpu`, execute one end-to-end 4K master render, and replace `[MEASURED_L4_SPEEDUP]` below with the actual wall-clock log ratio (`h264_nvenc` vs. `libx264` CPU).
+> - [ ] **Sync Pitch Deck:** Regenerate `docs/SceneFlow_AI_Pitch_Deck_2027.pdf` with `SceneFlow Studio, LLC` footer, updated pricing (`$9` / `$29` PAYG / `$49` / `$149` / `$599`), and Slides A & B from [`docs/NVIDIA_INCEPTION_SUBMISSION.md`](./NVIDIA_INCEPTION_SUBMISSION.md).
+> - [ ] **Compliance:** Do **not** display an "NVIDIA Partner" or "NVIDIA Inception Member" badge until formally approved (site currently shows only factual infrastructure: `NVIDIA L4 · NVENC 4K Mastering`).
 
 > **Option A Entity Placeholders (Fill Immediately Upon Dec 4–7 LLC Approval):**
-> - **Legal Entity Name:** `[NEW_LLC_NAME: SceneFlow AI LLC]` *(DBA: SceneFlow AI / SceneFlow Studio)*
+> - **Legal Entity Name:** `SceneFlow Studio, LLC` *(DBA: SceneFlow AI / SceneFlow Studio)*
 > - **Incorporation Date:** `[DEC_2026_FORMATION_DATE]` *(< 10 years old — eligible)*
 > - **EIN / Registration #:** `[NEW_LLC_EIN]`
 > - **Registered Address:** `[NEW_LLC_ADDRESS]`
@@ -13,61 +19,79 @@
 
 | Field | Value |
 |-------|-------|
-| **Company Name** | SceneFlow AI (`[NEW_LLC_NAME: SceneFlow AI LLC]`) |
+| **Legal Entity Name** | `SceneFlow Studio, LLC` *(DBA: SceneFlow AI / SceneFlow Studio)* |
 | **Website** | https://sceneflowai.studio |
 | **Showcase URL** | https://sceneflowai.studio/#production-examples |
+| **Sample White-Label Storefront** | https://sceneflowai.studio/showcase |
 | **Primary Contact** | Brian Anderson, Founder & CEO (`brian@sceneflowai.studio`) |
 | **Headquarters** | United States |
-| **Stage** | Pre-Seed / Early Access SaaS (Public 1.0 Launch January 2027) |
-| **Business Model** | 100% Multi-Tenant Generative AI Video SaaS Software *(Not a consulting firm, dev shop, or agency)* |
-| **Primary AI / Deep Learning Focus** | Generative Video Orchestration, Multi-Modal Temporal & Spatial Identity Locking, Neural Audio-Visual Synchronization, GPU-Accelerated Multi-Track Stream Assembly, and Autonomous Multi-Shot Direction |
+| **Stage** | Pre-Seed / Private Pre-Launch Cohort (Public 1.0 Self-Serve Checkout Opening January 2027) |
+| **Business Model** | 100% Self-Serve Multi-Tenant Generative AI Video SaaS Software *(Software subscriptions & usage credits only—SceneFlow does not sell done-for-you consulting, dev-shop, or agency production services)* |
+| **Primary AI / Deep Learning Focus** | Long-Form Generative Video Orchestration, Multi-Reference Character & Set Continuity Locking, Audio-Anchored Pre-Vis Timing, GPU-Accelerated Multi-Track 4K Mastering, and Multimodal Scene Video QA |
 
 ---
 
-## 2. Executive Summary (250-Word Application Pitch)
+## 2. Executive Summary (Application Pitch)
 
-**SceneFlow AI** (`https://sceneflowai.studio`) is a multi-tenant generative AI video SaaS studio (`Series Room → Blueprint Room → Production Stage → Final Cut → Screening Room`) engineered to solve the hardest problem in generative media: **multi-episode, long-form narrative and commercial production without character drift, set instability, or prompt fatigue.**
+**SceneFlow Studio, LLC** (`https://sceneflowai.studio`) builds **SceneFlow Studio**, a multi-tenant generative AI video SaaS operating system (`Series Room → Blueprint Room → Production Stage → Final Cut → Screening Room`) engineered to solve the hardest bottleneck in generative media: **long-form, multi-episode narrative and commercial video production without character drift, set instability, or wasted GPU compute.**
 
-While first-generation AI video tools remain trapped in isolated 5–10 second clips or static corporate talking heads, SceneFlow AI orchestrates a multi-modal deep learning pipeline that takes creators, filmmakers, podcasters, L&D teams, and independent story producers from a plain-language concept or uploaded screenplay (`.fdx`, `.fountain`, PDF) to a 15-to-45-minute publish-ready master across **7 native UI languages** (`EN`, `ES`, `PT`, `HI`, `ZH`, `AR`, `TH`) and **70+ delivery locales**.
+While first-generation AI video tools are trapped in isolated 5–10 second clips or static talking-head avatars, SceneFlow orchestrates a stateful multimodal pipeline that takes creators, filmmakers, podcasters, L&D teams, and independent agencies using our white-label portals from a plain-language concept, interview, or screenplay (`.fdx`, `.fountain`, PDF) to a continuity-locked 15-to-60+ minute 4K master across **14 storefront/UI locales** and **70+ dubbing/delivery languages**.
 
-Our software introduces four core technical innovations:
-1. **Continuity Vault & Multi-Reference Conditioning:** Locks multi-age character turnarounds, wardrobe states, era-specific textures, and hero props across 100+ shots.
-2. **Clip-First Bookend Keyframe Director (`t=0s` → `t=T`):** Synthesizes physically consistent start and end keyframes directly from compiled motion prompts to anchor Frame-to-Video (F2V) and continuous dialogue extensions (`EXT`).
-3. **Audience Resonance™ (AR) Pre-Render Evaluation:** Evaluates narrative pacing, structural tension, and retention beat-by-beat *before* GPU video inference is expended—cutting wasted video compute by 70%+.
-4. **FlowDirector Multimodal Scene Video QA:** Audits rendered scenes against script compliance and visual continuity with 1-click surgical clip pickups.
-
----
-
-## 3. NVIDIA Technology & Accelerated Computing Roadmap *(Critical Inception Review Section)*
-
-As SceneFlow transitions from Early Access to commercial 1.0 scale in Q1 2027 across 7 global language markets, NVIDIA's hardware and software stack is central to our next-stage performance and unit-economics roadmap:
-
-1. **GPU-Accelerated 4K Multi-Track Media Assembly (NVIDIA L4 / A100 + NVENC/NVDEC):**
-   - SceneFlow stitches 15-to-45-minute masters combining 4K generated motion clips, hybrid uploaded live-camera footage, multi-track dialogue, ducked underscore, SFX, and 70+ localized audio streams. Migrating our serverless CPU FFmpeg rendering workers onto **NVIDIA L4/A100 GPU instances with NVENC/NVDEC hardware transcoding** targets a **6–10× reduction in render latency** and substantially lower per-minute export COGS.
-2. **NVIDIA NIM Microservices & TensorRT Visual Continuity QA:**
-   - We are evaluating **NVIDIA NIM** inference endpoints and **TensorRT-optimized** vision/embedding pipelines to power real-time facial-identity verification, wardrobe drift detection, and optical-flow anomaly scoring inside our **Continuity Vault** and **FlowDirector Scene Video QA** engine.
-3. **Open-Weight Video, Lip-Sync & Hybrid GPU Compute Routing:**
-   - Through **NVIDIA Inception partner cloud GPU credits** (Google Cloud GPU tiers, AWS Activate EC2 GPU instances, and DGX Cloud evaluation), we plan to benchmark open-weight temporal consistency, upscaling, and multilingual neural lip-sync models alongside our managed cloud foundation model APIs.
-4. **Technical Enablement & Ecosystem Growth:**
-   - We intend to utilize **NVIDIA Deep Learning Institute (DLI)** training for GPU media pipeline optimization, **NVIDIA Inception partner cloud perks**, and **Inception Capital Connect** as we prepare for our 2027 Seed round.
+Our software introduces four core technical layers:
+1. **Living Continuity Vault & Multi-Reference Conditioning:** Locks multi-age character turnarounds, wardrobe states, era-specific textures, locations, and hero props across hundreds of shots.
+2. **Clip-First Bookend Keyframe Director (`t=0s` → `t=T`):** Synthesizes physically consistent start and end keyframes from English-normalized prompts to anchor Frame-to-Video (F2V) motion clips and continuous dialogue extensions (`EXT`).
+3. **Audience Resonance™ (AR) + Voiced Pre-Vis Firewall:** Evaluates narrative pacing beat-by-beat and anchors visual duration to synthesized multi-character audio (`anchoredTiming.ts`) *before* video diffusion compute is spent—eliminating costly trial-and-error clip regenerations.
+4. **GPU-Accelerated 4K Multi-Track Mastering (`NVIDIA L4 · NVENC`):** Containerized FFmpeg mastering (`docker/ffmpeg-renderer/Dockerfile.gpu`) with hardware `h264_nvenc` encoding, EBU R128 (`-14 LUFS`) multi-track audio ducking, localized chapter titles, and automatic `libx264` CPU fallback.
 
 ---
 
-## 4. Six Flagship Production Verticals (Live Proof on Edge CDN)
+## 3. NVIDIA Accelerated Computing Stack & 12-Month Roadmap *(Core Inception Review Section)*
+
+### A. Current GPU Architecture (Built in Codebase for GCP Cloud Run Jobs)
+- **Containerized NVIDIA L4 4K Master Renderer (`docker/ffmpeg-renderer/Dockerfile.gpu` & `scripts/deploy-ffmpeg-renderer.sh --gpu`):**
+  Built on `nvidia/cuda:12.4.1-runtime-ubuntu22.04`, SceneFlow’s Cloud Run Jobs pipeline (`--gpu=1 --gpu-type=nvidia-l4` in `us-central1`) executes hardware-accelerated **`h264_nvenc`** (`-preset p5 -tune hq -rc vbr -spatial-aq 1 -temporal-aq 1`) with automatic `libx264` fallback to stitch 4K generated motion clips, hybrid uploaded camera footage, localized chapter cards, and multi-language audio stems.
+- **Why GPU Acceleration Is Essential:**
+  Long-form 4K masters (15–68+ minutes with complex filtergraphs, crossfades, and multi-track audio normalization) stall on serverless CPU `libx264` workers (`[MEASURED_L4_SPEEDUP]` benchmark vs. CPU baseline). Hardware NVENC encoding is required to sustain low-latency commercial 4K exports and healthy SaaS compute margins.
+
+### B. Focused 6–12 Month NVIDIA Engineering Roadmap
+Joining **NVIDIA Inception** accelerates two high-ROI post-production workloads we are moving from third-party API dependence onto self-hosted NVIDIA GPUs on Google Cloud (Cloud Run GPUs / GKE):
+
+1. **Q1 2027 — NVIDIA TensorRT 4K Temporal Super-Resolution & De-Flickering (L4 / L40S):**
+   - **Problem:** Generating native 4K video directly via upstream diffusion APIs multiplies per-second inference cost and introduces inter-shot shimmer across 100–360+ shot productions.
+   - **NVIDIA Solution:** Deploy TensorRT-optimized super-resolution and temporal consistency pipelines on L4/L40S instances to deterministically upscale 720p/1080p generated shots to broadcast 4K while preserving locked facial geometry and film grain.
+2. **Q1–Q2 2027 — NVIDIA NIM (`Audio2Face` & `Maxine`) for 70+ Language Dubbing:**
+   - **Problem:** SceneFlow outputs localized masters across 70+ languages and accepts user-uploaded smartphone interviews and archival recordings with room reverb and background noise.
+   - **NVIDIA Solution:** Integrate **NVIDIA Maxine NIM** for archival voice cleanup prior to dialogue synthesis and **NVIDIA Audio2Face NIM** for phoneme-accurate multilingual facial lip-sync on localized cuts.
+3. **2027–2028 R&D Exploration (Post-Scale):**
+   - Evaluate **NVIDIA Cosmos** world models for spatially grounded architectural/historical camera trajectories and **NVIDIA NeMo Guardrails** as an additional pre-render IP/likeness verification layer.
+
+### C. Grounded NVIDIA GPU Demand Trajectory
+- **Phase 1 (Q1 2027 — Founding Operator & Creator Launch Cohort, ~50–150 active workspaces):** ~750–2,000 NVIDIA L4 GPU hrs/mo (4K NVENC mastering + TensorRT VSR rollout).
+- **Phase 2 (Q3–Q4 2027 — Target 500 Active Studio Businesses + Self-Serve Creators):** ~8,000–15,000 GPU hrs/mo across NVIDIA L4 / L40S (`h264_nvenc` mastering, TensorRT VSR, and Audio2Face/Maxine NIM).
+
+### D. How NVIDIA Inception Helps SceneFlow Now
+- **Solutions Architect Guidance:** Optimizing TensorRT temporal upscaling throughput and right-sizing Audio2Face/Maxine NIM containers on GCP Cloud Run GPUs / GKE.
+- **Partner Cloud GPU Credits & Benchmarking:** Benchmarking L4 vs. L40S unit economics for 4K mastering and TensorRT VSR during our Q1 2027 commercial ramp.
+- **NVIDIA DLI & Capital Connect:** Technical enablement for our engineering team and ecosystem visibility ahead of our 2027 Seed milestone.
+
+---
+
+## 4. Six Flagship Production Verticals (Live Proof on `sceneflowai.studio`)
 
 | # | Vertical | Flagship Title | Visual Continuity & Multi-Modal Proof |
 |---|----------|----------------|---------------------------------------|
 | 1 | **Cinematic Drama** | *The White City Current* | Anamorphic photorealism, 4 locked cast sheets, bookend keyframes, subterranean lighting continuity |
-| 2 | **Animated Series** | *Hart House* | Locked 2D flat-cel style across 5 family character sheets with zero photorealistic drift |
-| 3 | **Historical Documentary** | *The Long Thought* | Era-guarded visual synthesis (1956 16mm → 1989 CRT → modern 4K) with transcript-driven B-roll |
-| 4 | **Instructional Curriculum** | *Five Plates* | Multi-angle 3-camera instructional rig (A-Cam, 90° Overhead B-Cam, Macro C-Cam) with locked instructor |
-| 5 | **Creator & Video Podcasts** | *The Midnight Frequency* | Uploaded live studio camera feed + recurring clockwork co-host + 1928 Arctic AI cinema cutaways |
-| 6 | **Video Memoirs** | *Letters Across the Water* | Uploaded 4K interview paired with age-locked (Age 22) 1966 Kodachrome reenactments |
+| 2 | **Animated Series** | *The Silt Line* | Tactile stylized 3D dieselpunk animation across 5 locked 3D character sheets with zero photorealistic drift |
+| 3 | **Historical Documentary** | *The Long Thought* | Era-accurate archival realism (1950s 16mm grain → 1980s CRT → modern 4K) |
+| 4 | **Instructional Curriculum** | *Five Plates* | Natural daylight studio instructional rig with clean overhead and bench coverage |
+| 5 | **Creator & Video Podcasts** | *The Midnight Frequency* | Uploaded live studio camera feed + recurring host continuity + AI cinema cutaways |
+| 6 | **Video Memoirs** | *Letters Across the Water* | Hybrid uploaded interview paired with age-locked period reenactments |
 
 ---
 
 ## 5. Commercial Readiness & Reviewer Links
 
-- **Live Multi-Language Showcase:** `https://sceneflowai.studio/#production-examples` (7-language dubbed trailers + 4-Room interactive Studio walkthroughs live on Edge CDN)
-- **Studio Capabilities & FlowDirector QA:** `https://sceneflowai.studio/#key-features`
-- **Monetization:** Live Early Access SaaS with Whop Merchant of Record integration (`$9` Explorer Test Flight, `$29–$599/mo` Continuity & Client Vault subscriptions with 2-months-free annual billing, 12-month credit packs, and BYOK enterprise routing) opening full self-serve billing for our January 2027 1.0 release.
+- **Live Multi-Language Showcase:** `https://sceneflowai.studio/#production-examples` (dubbed trailers + 4-Room interactive pipeline walkthroughs)
+- **Sample White-Label Client Storefront:** `https://sceneflowai.studio/showcase`
+- **Studio Capabilities & Infrastructure:** `https://sceneflowai.studio/#key-features` · `https://sceneflowai.studio/#trust-safety`
+- **SaaS Monetization & Whop MoR:** Whop Merchant of Record integrated in code (`$9` Explorer Test Flight, `$29` Creator Starter PAYG pack, `$49/mo` Creator Studio, `$149/mo` Operator Pro white-label SaaS, `$599/mo` Agency Scale, 2-months-free annual billing, `$25–$250` 12-month credit packs, and optional BYOK). Currently gated in Private Pre-Launch Access (`PRELAUNCH_ACCESS_ONLY`) for Founding Operators, opening full public self-serve checkout in **January 2027**.

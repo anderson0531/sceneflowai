@@ -23,7 +23,7 @@
 ### Strategic Two-Entity Firewall
 | Entity | Role | Why Separated |
 | :--- | :--- | :--- |
-| **NEW LLC:** `SceneFlow AI LLC` *(or `SceneFlow Studio LLC`)* · Formed Dec 3, 2026 | **100% Pure Multi-Tenant AI SaaS Software** (`sceneflowai.studio`) | **0 months old** → passes Google Start Tier's strict `< 24 mo` founding rule (vs. `LifeFocus LLC` at 26 mos), unlocks full 5-year Scale AI window (`2026–2031`), 1:1 KYB/domain match, zero agency risk |
+| **NEW LLC:** `SceneFlow Studio, LLC` · Formed Dec 2026 | **100% Pure Multi-Tenant AI SaaS Software** (`sceneflowai.studio`) | **0 months old** → passes Google Start Tier's strict `< 24 mo` founding rule (vs. `LifeFocus LLC` at 26 mos), unlocks full 5-year Scale AI window (`2026–2031`), 1:1 KYB/domain match with `SceneFlow Studio`, zero agency risk |
 | **EXISTING LLC:** `LifeFocus LLC` (`EIN 99-5087112`, formed Sept 23, 2024) | **Optional Independent White-Label Video Services Cash-Bridge** *(Customer #1 on SceneFlow Pro)* | Lets you close 3–5 paid Life Memoir / Real Estate clients (`$2,500–$5,000` cash bridge) under a completely separate consumer brand without ever triggering agency disqualification on Google, NVIDIA, or ElevenLabs |
 
 ### Exact Step-by-Step Formation (Dec 3)
@@ -61,7 +61,7 @@
 
 ### Exact Whop Update Checklist (Execute Dec 4–7 Before Opening Paid Checkout)
 1. **Update Legal Entity & Payout Bank on `biz_6WdfJpp97rWaLl`:**
-   - Log into Whop Business Dashboard → Settings → Business / Payouts → update legal entity from `LifeFocus LLC` to your new **`SceneFlow AI LLC`**, upload the new **CP 575 EIN PDF**, and link your new **Mercury / Relay** checking account.
+   - Log into Whop Business Dashboard → Settings → Business / Payouts → update legal entity from `LifeFocus LLC` to your new **`SceneFlow Studio, LLC`**, upload the new **CP 575 EIN PDF**, and link your new **Mercury / Relay** checking account.
 2. **Verify Tax Remittance Module Is Enabled:**
    - Ensure Whop's **Sales Tax / VAT Remittance** module is switched ON across US states, EU, and UK so Whop genuinely remits taxes as MoR.
 3. **Sync New Plan & Annual IDs:**
@@ -109,7 +109,7 @@
 
 ### Before Dec 3 (Zero Cash Needed — Do Now)
 - [ ] Update personal LinkedIn (`Founder & CEO at SceneFlow AI`) and publish the **SceneFlow AI** LinkedIn Company Page (`https://sceneflowai.studio`).
-- [ ] Decide LLC name (`SceneFlow AI LLC` vs `SceneFlow Studio LLC`) and state (**Wyoming** via Bizee/Northwest or **Florida**).
+- [x] LLC name finalized: **`SceneFlow Studio, LLC`** — confirm state (**Wyoming** via Bizee/Northwest or **Florida**).
 - [ ] Decide if you want me to implement the **optimized pricing updates** in [`tierCatalog.ts`](../src/lib/billing/tierCatalog.ts) + landing pricing copy before Jan 2027 launch.
 
 ### Thursday, December 3, 2026 (Execution Day 1)

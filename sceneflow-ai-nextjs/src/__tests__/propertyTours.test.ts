@@ -3,6 +3,7 @@ import path from 'node:path'
 import React from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
+import { splitTextForChirp3 } from '@/lib/tts/googleChirp3Tts'
 import { InteractivePropertyPlayer } from '@/components/property-tours/InteractivePropertyPlayer'
 import { TourStructuredMenu } from '@/components/property-tours/TourStructuredMenu'
 import { RealEstateWorkflowPresentation } from '@/components/property-tours/RealEstateWorkflowPresentation'
@@ -20,6 +21,7 @@ import {
   getPrevClockwiseDirection,
   PROPERTY_ADDITION_PRESETS,
   PROPERTY_LANGUAGE_PRESETS,
+  PROPERTY_LIGHTING_PRESETS,
   resolvePerspectiveAsset,
 } from '@/lib/propertyTours/types'
 import {
@@ -1173,9 +1175,10 @@ describe('Multilingual Thai (TH) Localization & 100% View Narration Coverage', (
     const agentVideoBlocks =
       playerSrc.match(/<video\s+ref=\{agentVideoRef\}[\s\S]*?\/>/g) || []
     expect(agentVideoBlocks.length).toBe(2)
+    expect(playerSrc).toContain("silenceAllVoiceChannels('agentVideo')")
     for (const block of agentVideoBlocks) {
       expect(block).not.toMatch(/\bautoPlay\b/)
-      expect(block).toContain("silenceAllVoiceChannels('agentVideo')")
+      expect(block).toContain('handleAgentVideoPlay')
     }
 
     // 1. Slow-motion alignment clamped at 70% minimum speed (0.7x) with zero looping (freezes final frame)
@@ -1201,7 +1204,7 @@ describe('Multilingual Thai (TH) Localization & 100% View Narration Coverage', (
     expect(playerSrc).toContain('findBestVariantLocation')
     expect(playerSrc).toContain('key={activeStageVideoKey}')
     expect(playerSrc).toContain('data-track-key={activeGuideTrack.trackKey}')
-    expect(playerSrc).toContain('nextOverviewClipUrl')
+    expect(playerSrc).toContain('upcomingOverviewClipUrls')
     expect(playerSrc).toContain('effectiveOverviewClipCount')
 
     // BUG-01: Compare slider strictly requires originalImageUrl !== resolved.imageUrl (no identical-photo or cross-room compare)
@@ -1321,24 +1324,24 @@ describe('Multilingual Thai (TH) Localization & 100% View Narration Coverage', (
       fs.existsSync(path.resolve(__dirname, '../../docs/IMMERSIVE_TOUR_STUDIO_AUDIO_SCRIPTS.md'))
     ).toBe(true)
 
-    // Runtime Thai TTS upgraded to v5 cache with ElevenLabs eleven_v3 (44.1kHz) + Gemini 2.5 Pro TTS + native Thai director prompt BEFORE Edge TTS fallback
+    // Runtime TTS uses GCP-first stack (v6 cache: Gemini 2.5 Pro/Flash TTS -> Google Cloud Chirp3-HD BEFORE Edge TTS fallback, no ElevenLabs)
     const audioRouteSrc = fs.readFileSync(
       path.resolve(__dirname, '../app/api/property-tours/demo-audio/route.ts'),
       'utf8'
     )
-    expect(audioRouteSrc).toContain('property-tours/media/demo/v5/')
-    expect(audioRouteSrc).toContain("modelId = lang === 'th' ? 'eleven_v3'")
-    expect(audioRouteSrc).toContain('bodyPayload.language_code = lang')
+    expect(audioRouteSrc).toContain('property-tours/media/demo/v6/')
+    expect(audioRouteSrc).not.toContain('api.elevenlabs.io')
     expect(audioRouteSrc).toContain('gemini-2.5-pro-tts')
+    expect(audioRouteSrc).toContain('synthesizeWithGoogleChirp3Hd')
     expect(audioRouteSrc).toContain('X-SceneFlow-TTS-Provider')
     const thStudioIdx = audioRouteSrc.indexOf("if (!mp3Buffer && lang === 'th')")
-    const thElevenIdx = audioRouteSrc.indexOf('synthesizeWithElevenLabs', thStudioIdx)
+    const thGeminiIdx = audioRouteSrc.indexOf('synthesizeWithGeminiStudioTts', thStudioIdx)
     const edgeFallbackIdx = audioRouteSrc.lastIndexOf('synthesizeWithEdgeTts')
     expect(thStudioIdx).toBeGreaterThan(0)
-    expect(thElevenIdx).toBeGreaterThan(thStudioIdx)
-    expect(edgeFallbackIdx).toBeGreaterThan(thElevenIdx)
+    expect(thGeminiIdx).toBeGreaterThan(thStudioIdx)
+    expect(edgeFallbackIdx).toBeGreaterThan(thGeminiIdx)
 
-    // Unified content + Thai audio + 30s-60s overview clips + Agent Sync + reference-locked 360° plates script
+    // Unified content + GCP audio/video + Direct Kling (zero Fal / zero ElevenLabs) + reference-locked 360° plates script
     const scriptPath = path.resolve(__dirname, '../../scripts/generate-immersive-tour-content.ts')
     expect(fs.existsSync(scriptPath)).toBe(true)
     const scriptSrc = fs.readFileSync(scriptPath, 'utf8')
@@ -1346,8 +1349,10 @@ describe('Multilingual Thai (TH) Localization & 100% View Narration Coverage', (
     expect(scriptSrc).toContain("'overview-clips'")
     expect(scriptSrc).toContain("'thai-audition'")
     expect(scriptSrc).toContain("'agent-sync'")
-    expect(scriptSrc).toContain('fal-ai/sync-lipsync/v2')
-    expect(scriptSrc).toContain('fal-ai/flux-pro/kontext')
+    expect(scriptSrc).not.toContain('@fal-ai/client')
+    expect(scriptSrc).not.toContain('api.elevenlabs.io')
+    expect(scriptSrc).toContain('runKlingLipSync')
+    expect(scriptSrc).toContain('runKlingVideo')
     expect(scriptSrc).toContain("anchorMode: 'room-360'")
     expect(scriptSrc).toContain('rotate the camera 90 degrees to the right')
     expect(scriptSrc).toContain('generateVideoWithVeo')
@@ -1574,5 +1579,133 @@ describe('4K Real Estate Production Workflow Presentation & Control Group Kit', 
     expect(getOptionalDemoMediaUrl('narration-schools-ja.mp3')).toMatch(/^https:\/\//)
     expect(getOptionalDemoMediaUrl('view-original-en.mp3')).toMatch(/^https:\/\//)
     expect(getOptionalDemoMediaUrl('highlight-gr-pocket-sliders-en.mp3')).toMatch(/^https:\/\//)
+  })
+
+  it('prevents Agent Sync audio mismatches, duplicate menu clutter, and unguarded media race conditions', () => {
+    const rooms = buildSampleDemoRooms()
+    expect(rooms).toHaveLength(9)
+    for (const room of rooms) {
+      for (const lang of ['en', 'es', 'ja', 'th'] as const) {
+        const audioUrl = room.agentSyncByLanguage?.[lang]?.audioUrl || ''
+        expect(audioUrl.length).toBeGreaterThan(0)
+        // Must NEVER speak static narrator overview audio in Agent Sync fallback mode
+        expect(audioUrl).not.toContain(`narration-${room.id}`)
+        expect(audioUrl).not.toMatch(/\/narration-.*\.mp3$/)
+        if (!audioUrl.includes(`agent-`)) {
+          expect(audioUrl).toContain('mode=agent')
+        }
+      }
+    }
+
+    const noop = () => {}
+    const enStrings = getPlayerStrings('en')
+    const baseRoom = rooms[0]
+    const baseMenuProps = {
+      open: true,
+      onSelectSection: noop,
+      onClose: noop,
+      onResetView: noop,
+      isDesktopViewport: true,
+      brandColor: '#06b6d4',
+      strings: enStrings,
+      rooms,
+      activeRoom: baseRoom,
+      direction: 'N' as const,
+      getLocalizedRoomName: (r: (typeof rooms)[number]) => enStrings.demoRoomNames[r.id] || r.name,
+      getLocalizedPerspectiveLabel: (r: (typeof rooms)[number] | null, d: 'N' | 'E' | 'S' | 'W') =>
+        (r && enStrings.demoPerspectiveLabels[r.id]?.[d]) || enStrings.compassFull[d],
+      onSelectRoom: noop,
+      onSelectDirection: noop,
+      activeHighlightId: null,
+      onSelectHighlight: noop,
+      sceneMode: 'redesign' as const,
+      onSelectSceneMode: noop,
+      availableStylePresets: [],
+      availableEventPresets: [],
+      availableAdditionPresets: [...PROPERTY_ADDITION_PRESETS],
+      availableLightingPresets: [...PROPERTY_LIGHTING_PRESETS],
+      selectedStyle: 'modern_coastal' as const,
+      selectedEvent: 'none' as const,
+      selectedAddition: 'none' as const,
+      selectedLighting: 'daylight' as const,
+      quickViewOriginal: false,
+      onSelectStyle: noop,
+      onSelectEvent: noop,
+      onSelectAddition: noop,
+      onSelectLighting: noop,
+      canCompare: true,
+      compareMode: false,
+      onToggleCompare: noop,
+      hasMotionVideo: true,
+      preferMotion: true,
+      onToggleMotion: noop,
+      autoTourActive: false,
+      onToggleAutoTour: noop,
+      lifestyleMatches: getLocalizedBuyerLifestyleMatches('en'),
+      buyerProfile: 'explorer' as const,
+      isLifestyleAudioPlaying: false,
+      onApplyLifestyle: noop,
+      onToggleLifestyleAudio: noop,
+      onStartSmartIntro: noop,
+      availableLanguages: [...PROPERTY_LANGUAGE_PRESETS],
+      guideLanguage: 'en' as const,
+      onChangeLanguage: noop,
+      displayUnit: 'usd_sqft' as const,
+      onChangeDisplayUnit: noop,
+      guideMode: 'agent_sync' as const,
+      onChangeGuideMode: noop,
+      captionsEnabled: true,
+      onToggleCaptions: noop,
+      musicTracks: [],
+      selectedMusicId: 'none',
+      onSelectMusicId: noop,
+      musicPlaying: false,
+      onToggleMusicPlaying: noop,
+      musicVolume: 0.25,
+      onChangeMusicVolume: noop,
+      hasShareControls: false,
+      onShare: noop,
+      onOpenLead: noop,
+    }
+
+    // Spaces tab omits the duplicate Auto-Tour banner already present in bottom Cinema Dock
+    const spacesHtml = renderToStaticMarkup(
+      React.createElement(TourStructuredMenu, { ...baseMenuProps, activeSection: 'spaces' })
+    )
+    expect(spacesHtml).not.toContain(enStrings.menuGroups.guidedAutoTour)
+
+    // Scenes tab keeps Motion toggle while omitting duplicate Compare / Auto-Tour buttons
+    const scenesHtml = renderToStaticMarkup(
+      React.createElement(TourStructuredMenu, { ...baseMenuProps, activeSection: 'scenes' })
+    )
+    expect(scenesHtml).toContain(enStrings.stage.motion)
+    expect(scenesHtml).not.toContain(enStrings.menuGroups.guidedAutoTour)
+
+    // InteractivePropertyPlayer synchronizes stage motion on canPlay, guards track identity, and preloads multiple clips
+    const playerSrc = fs.readFileSync(
+      path.resolve(__dirname, '../components/property-tours/InteractivePropertyPlayer.tsx'),
+      'utf8'
+    )
+    expect(playerSrc).toContain('isCurrentGuideMediaTarget')
+    expect(playerSrc).toContain('syncOverviewClockOnMediaStart')
+    expect(playerSrc).toContain('upcomingOverviewClipUrls')
+    expect(playerSrc).toContain('onCanPlay={(e) => {')
+    expect(playerSrc).toContain('vid.readyState >= 3')
+
+    const scriptSrc = fs.readFileSync(
+      path.resolve(__dirname, '../../scripts/generate-immersive-tour-content.ts'),
+      'utf8'
+    )
+    expect(scriptSrc).toContain("'bespoke-upgrades'")
+    expect(scriptSrc).toContain('plate-primary-suite-s.jpg')
+    expect(scriptSrc).toContain('clip-terrace-addition-outdoor_kitchen.mp4')
+
+    const longThaiSample =
+      'ยินดีต้อนรับสู่โถงรับแขกวิวมหาสมุทร หัวใจหลักของคฤหาสน์หลังนี้ เริ่มจากทิศเหนือ ประตูกระจกบานเลื่อนฟลีตวูดระบบไฟฟ้าสูงกว่าสี่เมตรสามารถเลื่อนเก็บซ่อนเข้าผนังได้ทั้งหมด เปิดพื้นที่รับแขกเชื่อมต่อระเบียงสระอินฟินิตี้และเส้นขอบฟ้ามหาสมุทรแบบไร้รอยต่อ แพนสู่ทิศตะวันออกพบเตาผิงหินไลม์สโตนฝรั่งเศสสูงจรดเพดาน'
+    const chunks = splitTextForChirp3(longThaiSample, 180)
+    expect(chunks.length).toBeGreaterThanOrEqual(2)
+    for (const chunk of chunks) {
+      expect(chunk.length).toBeLessThanOrEqual(180)
+    }
   })
 })

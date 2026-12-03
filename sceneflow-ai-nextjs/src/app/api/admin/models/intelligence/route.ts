@@ -2,7 +2,8 @@ import { NextRequest, NextResponse } from 'next/server'
 import { requireAdminSession } from '@/lib/admin/requireAdmin'
 import { fetchModelCatalogs, fetchRichGatewayCatalog } from '@/lib/models/fetchModelCatalogs'
 import { buildModelIntelligenceReport } from '@/lib/models/modelIntelligenceAdvisor'
-import { listCanaryOverrides } from '@/lib/models/canaryOverrideStore'
+import { listCanaryOverridesAsync } from '@/lib/models/canaryOverrideStore'
+import { loadProviderEfficiencyRollup } from '@/lib/models/providerRunTelemetry'
 import { loadLlmTelemetrySummary } from '@/lib/vertexai/llmTelemetry'
 import { compareProductionFidelityTiers } from '@/lib/video/fidelityPlanner'
 import { isAiGatewayConfigured } from '@/lib/llm/aiGatewayClient'
@@ -62,10 +63,12 @@ async function handleIntelligenceRequest(req: NextRequest) {
   const daysParam = Number(req.nextUrl.searchParams.get('days') || 30)
   const periodDays = Number.isFinite(daysParam) && daysParam > 0 ? Math.min(90, daysParam) : 30
 
-  const [catalogs, richGateway, telemetry] = await Promise.all([
+  const [catalogs, richGateway, telemetry, canaryOverrides, providerEfficiency] = await Promise.all([
     fetchModelCatalogs(),
     fetchRichGatewayCatalog(),
     loadLlmTelemetrySummary(periodDays),
+    listCanaryOverridesAsync(),
+    loadProviderEfficiencyRollup(periodDays),
   ])
 
   const report = buildModelIntelligenceReport({
@@ -79,7 +82,8 @@ async function handleIntelligenceRequest(req: NextRequest) {
     catalogs,
     richGatewayStatus: richGateway.status,
     aiGatewayInferenceEnabled: isAiGatewayConfigured(),
-    canaryOverrides: listCanaryOverrides(),
+    canaryOverrides,
+    providerEfficiency,
     longformVideoFidelityComparison: buildSample60MinFidelityComparison(),
   })
 }

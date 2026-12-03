@@ -364,6 +364,7 @@ export function InteractivePropertyPlayer({
   const spaceAdvanceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const advancedSpaceEpochRef = useRef<number | null>(null)
   const playbackTokenRef = useRef<number>(0)
+  const mediaStartedTrackKeyRef = useRef<string | null>(null)
   const isOverlayAudioActive = Boolean(lifestyleNarrationOverlay)
   const isOverlayAudioActiveRef = useRef<boolean>(isOverlayAudioActive)
   isOverlayAudioActiveRef.current = isOverlayAudioActive
@@ -758,6 +759,7 @@ export function InteractivePropertyPlayer({
     }
 
     const reqId = ++playbackTokenRef.current
+    mediaStartedTrackKeyRef.current = null
     silenceAllVoiceChannels()
     setAudioAutoplayBlocked(false)
     const now = Date.now()
@@ -2207,6 +2209,138 @@ export function InteractivePropertyPlayer({
     []
   )
 
+  const isCurrentGuideMediaTarget = useCallback((el: HTMLMediaElement): boolean => {
+    const elTrackKey = el.getAttribute('data-track-key')
+    const activeKey = activeGuideTrackRef.current?.trackKey ?? null
+    return !elTrackKey || (Boolean(activeKey) && elTrackKey === activeKey)
+  }, [])
+
+  const syncOverviewClockOnMediaStart = useCallback(
+    (el: HTMLMediaElement) => {
+      const activeKey = el.getAttribute('data-track-key') || activeGuideTrackRef.current?.trackKey || null
+      if (
+        autoTourActiveRef.current &&
+        activeKey &&
+        mediaStartedTrackKeyRef.current !== activeKey &&
+        el.currentTime < 0.5
+      ) {
+        mediaStartedTrackKeyRef.current = activeKey
+        overviewSpaceStartMsRef.current = Date.now()
+      }
+    },
+    []
+  )
+
+  const handleAgentVideoLoadStart = useCallback(
+    (e: React.SyntheticEvent<HTMLVideoElement>) => {
+      if (!isCurrentGuideMediaTarget(e.currentTarget)) return
+      if (guideMode === 'agent_sync' && !isOverlayAudioActiveRef.current) {
+        setIsVoiceLoading(true)
+      }
+    },
+    [guideMode, isCurrentGuideMediaTarget]
+  )
+
+  const handleAgentVideoWaiting = useCallback(
+    (e: React.SyntheticEvent<HTMLVideoElement>) => {
+      if (!isCurrentGuideMediaTarget(e.currentTarget)) return
+      if (guideMode === 'agent_sync' && !isOverlayAudioActiveRef.current) {
+        setIsVoiceLoading(true)
+      }
+    },
+    [guideMode, isCurrentGuideMediaTarget]
+  )
+
+  const handleAgentVideoCanPlay = useCallback(
+    (e: React.SyntheticEvent<HTMLVideoElement>) => {
+      const el = e.currentTarget
+      if (!isCurrentGuideMediaTarget(el)) return
+      const d = el.duration
+      if (Number.isFinite(d) && d >= 4) {
+        setOverviewDurationSec(d)
+        setActiveAudioDurationSec(d)
+      }
+      if (!el.paused || el.readyState >= 3) {
+        setIsVoiceLoading(false)
+      }
+    },
+    [isCurrentGuideMediaTarget]
+  )
+
+  const handleAgentVideoLoadedMetadata = useCallback(
+    (e: React.SyntheticEvent<HTMLVideoElement>) => {
+      const el = e.currentTarget
+      if (!isCurrentGuideMediaTarget(el)) return
+      const d = el.duration
+      if (Number.isFinite(d) && d >= 4) {
+        setOverviewDurationSec(d)
+        setActiveAudioDurationSec(d)
+      }
+    },
+    [isCurrentGuideMediaTarget]
+  )
+
+  const handleAgentVideoPlay = useCallback(
+    (e: React.SyntheticEvent<HTMLVideoElement>) => {
+      if (!isCurrentGuideMediaTarget(e.currentTarget)) return
+      silenceAllVoiceChannels('agentVideo')
+      setIsGuidePlaying(true)
+      setAudioAutoplayBlocked(false)
+    },
+    [isCurrentGuideMediaTarget, silenceAllVoiceChannels]
+  )
+
+  const handleAgentVideoPlaying = useCallback(
+    (e: React.SyntheticEvent<HTMLVideoElement>) => {
+      const el = e.currentTarget
+      if (!isCurrentGuideMediaTarget(el)) return
+      const d = el.duration
+      if (Number.isFinite(d) && d >= 4) {
+        setOverviewDurationSec(d)
+        setActiveAudioDurationSec(d)
+      }
+      syncOverviewClockOnMediaStart(el)
+      silenceAllVoiceChannels('agentVideo')
+      setIsVoiceLoading(false)
+      setIsGuidePlaying(true)
+      setAudioAutoplayBlocked(false)
+    },
+    [isCurrentGuideMediaTarget, silenceAllVoiceChannels, syncOverviewClockOnMediaStart]
+  )
+
+  const handleAgentVideoPause = useCallback(
+    (e: React.SyntheticEvent<HTMLVideoElement>) => {
+      const el = e.currentTarget
+      if (!isCurrentGuideMediaTarget(el) || isOverlayAudioActiveRef.current) return
+      setIsVoiceLoading(false)
+      setIsGuidePlaying(false)
+    },
+    [isCurrentGuideMediaTarget]
+  )
+
+  const handleAgentVideoEnded = useCallback(
+    (e: React.SyntheticEvent<HTMLVideoElement>) => {
+      if (!isCurrentGuideMediaTarget(e.currentTarget) || isOverlayAudioActiveRef.current) return
+      setIsVoiceLoading(false)
+      setIsGuidePlaying(false)
+      scheduleAutoAdvanceOnMediaEnd()
+    },
+    [isCurrentGuideMediaTarget, scheduleAutoAdvanceOnMediaEnd]
+  )
+
+  const handleAgentVideoError = useCallback(
+    (e: React.SyntheticEvent<HTMLVideoElement>) => {
+      const el = e.currentTarget
+      if (!isCurrentGuideMediaTarget(el)) return
+      const failedKey = el.getAttribute('data-track-key') || activeGuideTrackRef.current?.trackKey
+      setIsVoiceLoading(false)
+      if (failedKey) {
+        setAgentVideoFailedKey(failedKey)
+      }
+    },
+    [isCurrentGuideMediaTarget]
+  )
+
   const effectiveOverviewClipCount = useMemo(() => {
     if (!activeRoomOverviewClips.length) return 1
     const state = computeOverviewClipState({
@@ -2217,17 +2351,31 @@ export function InteractivePropertyPlayer({
     return state.totalClips
   }, [activeRoomOverviewClips, overviewDurationSec])
 
-  const nextOverviewClipUrl = useMemo(() => {
-    if (!autoTourActive || !isDefaultOverviewVisual) return null
-    const nextIdx = overviewClipIndex + 1
-    if (nextIdx < effectiveOverviewClipCount) {
-      return activeRoomOverviewClips[nextIdx]?.videoUrl ?? null
+  const upcomingOverviewClipUrls = useMemo(() => {
+    if (!autoTourActive || !isDefaultOverviewVisual) return []
+    const urls: string[] = []
+    for (let offset = 1; offset <= 2; offset += 1) {
+      const nextIdx = overviewClipIndex + offset
+      if (nextIdx < effectiveOverviewClipCount) {
+        const url = activeRoomOverviewClips[nextIdx]?.videoUrl
+        if (url && !urls.includes(url)) {
+          urls.push(url)
+        }
+      }
     }
-    const nextRoom = getNextOverviewSpace(sortedRooms, activeRoom?.id)
-    if (nextRoom && nextRoom.id !== activeRoom?.id) {
-      return getRoomOverviewClips(nextRoom)[0]?.videoUrl ?? null
+    if (urls.length < 2) {
+      const nextRoom = getNextOverviewSpace(sortedRooms, activeRoom?.id)
+      if (nextRoom && nextRoom.id !== activeRoom?.id) {
+        const nextRoomClips = getRoomOverviewClips(nextRoom)
+        for (const clip of nextRoomClips) {
+          if (urls.length >= 2) break
+          if (clip?.videoUrl && !urls.includes(clip.videoUrl)) {
+            urls.push(clip.videoUrl)
+          }
+        }
+      }
     }
-    return null
+    return urls
   }, [
     autoTourActive,
     isDefaultOverviewVisual,
@@ -2666,10 +2814,16 @@ export function InteractivePropertyPlayer({
                           }
                         }
                       }
-                      if (shouldPlayStageMotion && !vid.ended) {
+                      if (shouldPlayStageMotion && vid.readyState >= 3 && !vid.ended && vid.paused) {
                         vid.play().catch(() => {})
-                      } else {
+                      } else if (!shouldPlayStageMotion) {
                         vid.pause()
+                      }
+                    }}
+                    onCanPlay={(e) => {
+                      const vid = e.currentTarget
+                      if (shouldPlayStageMotion && !vid.ended && vid.paused) {
+                        vid.play().catch(() => {})
                       }
                     }}
                     className="h-full w-full object-cover"
@@ -2880,52 +3034,15 @@ export function InteractivePropertyPlayer({
                     muted={isOverlayAudioActive || guideMode !== 'agent_sync'}
                     playsInline
                     preload="auto"
-                    onLoadStart={() => {
-                      if (guideMode === 'agent_sync' && !isOverlayAudioActiveRef.current) {
-                        setIsVoiceLoading(true)
-                      }
-                    }}
-                    onWaiting={() => {
-                      if (guideMode === 'agent_sync' && !isOverlayAudioActiveRef.current) {
-                        setIsVoiceLoading(true)
-                      }
-                    }}
-                    onLoadedMetadata={(e) => {
-                      const d = e.currentTarget.duration
-                      if (Number.isFinite(d) && d >= 4) {
-                        setOverviewDurationSec(d)
-                        setActiveAudioDurationSec(d)
-                      }
-                    }}
-                    onPlay={() => {
-                      silenceAllVoiceChannels('agentVideo')
-                      setIsGuidePlaying(true)
-                      setAudioAutoplayBlocked(false)
-                    }}
-                    onPlaying={(e) => {
-                      const d = e.currentTarget.duration
-                      if (Number.isFinite(d) && d >= 4) {
-                        setOverviewDurationSec(d)
-                        setActiveAudioDurationSec(d)
-                      }
-                      silenceAllVoiceChannels('agentVideo')
-                      setIsVoiceLoading(false)
-                      setIsGuidePlaying(true)
-                      setAudioAutoplayBlocked(false)
-                    }}
-                    onPause={() => {
-                      setIsVoiceLoading(false)
-                      setIsGuidePlaying(false)
-                    }}
-                    onEnded={() => {
-                      setIsVoiceLoading(false)
-                      setIsGuidePlaying(false)
-                      scheduleAutoAdvanceOnMediaEnd()
-                    }}
-                    onError={() => {
-                      setIsVoiceLoading(false)
-                      setAgentVideoFailedKey(activeGuideTrack.trackKey)
-                    }}
+                    onLoadStart={handleAgentVideoLoadStart}
+                    onWaiting={handleAgentVideoWaiting}
+                    onCanPlay={handleAgentVideoCanPlay}
+                    onLoadedMetadata={handleAgentVideoLoadedMetadata}
+                    onPlay={handleAgentVideoPlay}
+                    onPlaying={handleAgentVideoPlaying}
+                    onPause={handleAgentVideoPause}
+                    onEnded={handleAgentVideoEnded}
+                    onError={handleAgentVideoError}
                     className="h-full w-full object-cover"
                   />
                   <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 via-black/30 to-transparent px-3 py-2 flex items-center justify-between gap-2">
@@ -2940,14 +3057,6 @@ export function InteractivePropertyPlayer({
                         {guideLanguage.toUpperCase()})
                       </span>
                     </div>
-                    <button
-                      type="button"
-                      onClick={toggleGuidePlayPause}
-                      aria-label={isGuidePlaying ? strings.guideBar.pause : strings.guideBar.play}
-                      className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-white/15 text-white hover:bg-white/25"
-                    >
-                      {isGuidePlaying ? <Pause className="h-3 w-3" /> : <Play className="h-3 w-3" />}
-                    </button>
                   </div>
                 </div>
               </div>
@@ -2956,53 +3065,76 @@ export function InteractivePropertyPlayer({
           {/* Hidden Audio Elements (strictly arbitrated via silenceAllVoiceChannels) */}
           <audio
             ref={guideAudioRef}
-            onLoadStart={() => {
+            onLoadStart={(e) => {
+              if (!isCurrentGuideMediaTarget(e.currentTarget)) return
               if (guideMode !== 'off' && !isOverlayAudioActiveRef.current) {
                 setIsVoiceLoading(true)
               }
             }}
-            onWaiting={() => {
+            onWaiting={(e) => {
+              if (!isCurrentGuideMediaTarget(e.currentTarget)) return
               if (guideMode !== 'off' && !isOverlayAudioActiveRef.current) {
                 setIsVoiceLoading(true)
+              }
+            }}
+            onCanPlay={(e) => {
+              const el = e.currentTarget
+              if (!isCurrentGuideMediaTarget(el)) return
+              if (!el.paused || el.readyState >= 3) {
+                setIsVoiceLoading(false)
               }
             }}
             onLoadedMetadata={(e) => {
+              if (!isCurrentGuideMediaTarget(e.currentTarget)) return
               const d = e.currentTarget.duration
               if (Number.isFinite(d) && d >= 4) {
                 setOverviewDurationSec(d)
                 setActiveAudioDurationSec(d)
               }
             }}
-            onPlay={() => {
+            onPlay={(e) => {
+              if (!isCurrentGuideMediaTarget(e.currentTarget)) return
               silenceAllVoiceChannels('guideAudio')
               setIsGuidePlaying(true)
               setAudioAutoplayBlocked(false)
             }}
-            onPlaying={() => {
+            onPlaying={(e) => {
+              const el = e.currentTarget
+              if (!isCurrentGuideMediaTarget(el)) return
+              const d = el.duration
+              if (Number.isFinite(d) && d >= 4) {
+                setOverviewDurationSec(d)
+                setActiveAudioDurationSec(d)
+              }
+              syncOverviewClockOnMediaStart(el)
               silenceAllVoiceChannels('guideAudio')
               setIsVoiceLoading(false)
               setIsGuidePlaying(true)
               setAudioAutoplayBlocked(false)
             }}
-            onPause={() => {
+            onPause={(e) => {
+              if (!isCurrentGuideMediaTarget(e.currentTarget) || isOverlayAudioActiveRef.current) return
               setIsVoiceLoading(false)
               setIsGuidePlaying(false)
             }}
-            onEnded={() => {
+            onEnded={(e) => {
+              if (!isCurrentGuideMediaTarget(e.currentTarget) || isOverlayAudioActiveRef.current) return
               setIsVoiceLoading(false)
               setIsGuidePlaying(false)
               scheduleAutoAdvanceOnMediaEnd()
             }}
-            onError={() => {
+            onError={(e) => {
+              if (!isCurrentGuideMediaTarget(e.currentTarget)) return
               setIsVoiceLoading(false)
+              const trackForError = activeGuideTrackRef.current
               if (
                 guideMode !== 'off' &&
-                activeGuideTrack?.script &&
+                trackForError?.script &&
                 !isAgentSyncUsingNativeVideo &&
                 !isOverlayAudioActiveRef.current
               ) {
                 speakFallbackTranscript(
-                  activeGuideTrack.script,
+                  trackForError.script,
                   guideLanguage,
                   playbackTokenRef.current
                 )
@@ -3011,18 +3143,18 @@ export function InteractivePropertyPlayer({
             className="hidden"
           />
           <audio ref={musicAudioRef} loop className="hidden" />
-          {/* Background preloader for the upcoming overview clip (or first clip of the next room) */}
-          {nextOverviewClipUrl && (
+          {/* Background preloader for the upcoming overview clips (including transition into the next room) */}
+          {upcomingOverviewClipUrls.map((clipUrl) => (
             <video
-              key={`preload::${nextOverviewClipUrl}`}
-              src={nextOverviewClipUrl}
+              key={`preload::${clipUrl}`}
+              src={clipUrl}
               preload="auto"
               muted
               playsInline
               className="hidden"
               aria-hidden="true"
             />
-          )}
+          ))}
           <audio
             ref={lifestyleAudioRef}
             onLoadStart={() => {
@@ -3035,28 +3167,38 @@ export function InteractivePropertyPlayer({
                 setIsVoiceLoading(true)
               }
             }}
+            onCanPlay={(e) => {
+              if (isOverlayAudioActiveRef.current && (!e.currentTarget.paused || e.currentTarget.readyState >= 3)) {
+                setIsVoiceLoading(false)
+              }
+            }}
             onLoadedMetadata={(e) => {
+              if (!isOverlayAudioActiveRef.current) return
               const d = e.currentTarget.duration
               if (Number.isFinite(d) && d >= 4) {
                 setActiveAudioDurationSec(d)
               }
             }}
             onPlay={() => {
+              if (!isOverlayAudioActiveRef.current) return
               silenceAllVoiceChannels('lifestyleAudio')
               setIsLifestyleAudioPlaying(true)
               setAudioAutoplayBlocked(false)
             }}
             onPlaying={() => {
+              if (!isOverlayAudioActiveRef.current) return
               silenceAllVoiceChannels('lifestyleAudio')
               setIsVoiceLoading(false)
               setIsLifestyleAudioPlaying(true)
               setAudioAutoplayBlocked(false)
             }}
             onPause={() => {
+              if (!isOverlayAudioActiveRef.current) return
               setIsVoiceLoading(false)
               setIsLifestyleAudioPlaying(false)
             }}
             onEnded={() => {
+              if (!isOverlayAudioActiveRef.current) return
               setIsVoiceLoading(false)
               setIsLifestyleAudioPlaying(false)
             }}
@@ -3206,52 +3348,15 @@ export function InteractivePropertyPlayer({
                         muted={isOverlayAudioActive || guideMode !== 'agent_sync'}
                         playsInline
                         preload="auto"
-                        onLoadStart={() => {
-                          if (guideMode === 'agent_sync' && !isOverlayAudioActiveRef.current) {
-                            setIsVoiceLoading(true)
-                          }
-                        }}
-                        onWaiting={() => {
-                          if (guideMode === 'agent_sync' && !isOverlayAudioActiveRef.current) {
-                            setIsVoiceLoading(true)
-                          }
-                        }}
-                        onLoadedMetadata={(e) => {
-                          const d = e.currentTarget.duration
-                          if (Number.isFinite(d) && d >= 4) {
-                            setOverviewDurationSec(d)
-                            setActiveAudioDurationSec(d)
-                          }
-                        }}
-                        onPlay={() => {
-                          silenceAllVoiceChannels('agentVideo')
-                          setIsGuidePlaying(true)
-                          setAudioAutoplayBlocked(false)
-                        }}
-                        onPlaying={(e) => {
-                          const d = e.currentTarget.duration
-                          if (Number.isFinite(d) && d >= 4) {
-                            setOverviewDurationSec(d)
-                            setActiveAudioDurationSec(d)
-                          }
-                          silenceAllVoiceChannels('agentVideo')
-                          setIsVoiceLoading(false)
-                          setIsGuidePlaying(true)
-                          setAudioAutoplayBlocked(false)
-                        }}
-                        onPause={() => {
-                          setIsVoiceLoading(false)
-                          setIsGuidePlaying(false)
-                        }}
-                        onEnded={() => {
-                          setIsVoiceLoading(false)
-                          setIsGuidePlaying(false)
-                          scheduleAutoAdvanceOnMediaEnd()
-                        }}
-                        onError={() => {
-                          setIsVoiceLoading(false)
-                          setAgentVideoFailedKey(activeGuideTrack.trackKey)
-                        }}
+                        onLoadStart={handleAgentVideoLoadStart}
+                        onWaiting={handleAgentVideoWaiting}
+                        onCanPlay={handleAgentVideoCanPlay}
+                        onLoadedMetadata={handleAgentVideoLoadedMetadata}
+                        onPlay={handleAgentVideoPlay}
+                        onPlaying={handleAgentVideoPlaying}
+                        onPause={handleAgentVideoPause}
+                        onEnded={handleAgentVideoEnded}
+                        onError={handleAgentVideoError}
                         className="h-full w-full object-cover"
                       />
                     ) : activeGuideTrack.posterImageUrl ? (

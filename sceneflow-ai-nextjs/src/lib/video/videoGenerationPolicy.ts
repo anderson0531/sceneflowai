@@ -108,6 +108,43 @@ export function applyVideoGenerationToConfig(
   }
 }
 
+export type VideoProviderId = 'vertex' | 'kling'
+
+export interface VideoProviderCapabilities {
+  provider: VideoProviderId
+  supportsNativeAudio: boolean
+  supportsReferenceImages: boolean
+  maxReferenceImages: number
+  supportsBookendFrames: boolean
+  maxSingleTakeSeconds: number
+  supportedResolutions: readonly ('720p' | '1080p' | '4k')[]
+}
+
+export const VIDEO_PROVIDER_CAPABILITIES: Record<VideoProviderId, VideoProviderCapabilities> = {
+  vertex: {
+    provider: 'vertex',
+    supportsNativeAudio: true,
+    supportsReferenceImages: true,
+    maxReferenceImages: 8,
+    supportsBookendFrames: true,
+    maxSingleTakeSeconds: 8,
+    supportedResolutions: ['720p', '1080p'],
+  },
+  kling: {
+    provider: 'kling',
+    supportsNativeAudio: true,
+    supportsReferenceImages: true,
+    maxReferenceImages: 4,
+    supportsBookendFrames: true,
+    maxSingleTakeSeconds: 15,
+    supportedResolutions: ['720p', '1080p', '4k'],
+  },
+}
+
+export function getVideoProviderCapabilities(provider: VideoProviderId): VideoProviderCapabilities {
+  return VIDEO_PROVIDER_CAPABILITIES[provider]
+}
+
 export function estimateVideoAgentCredits(args: {
   count: number
   quality: VideoGenerationQuality

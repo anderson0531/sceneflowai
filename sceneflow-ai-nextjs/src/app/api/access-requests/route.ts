@@ -12,10 +12,22 @@ import {
   getPrelaunchTierPreset,
   isPrelaunchAccessModeEnabled,
 } from '@/lib/billing/prelaunchAccess'
+import {
+  renderNurtureEmail,
+  type NurtureVerticalId,
+} from '@/lib/marketing/nurtureTemplates'
+
+function resolveNurtureVertical(value?: unknown): NurtureVerticalId | null {
+  if (value === 'real-estate' || value === 'funeral-homes' || value === 'indie-studios') {
+    return value
+  }
+  return null
+}
 
 async function sendPrelaunchRequestNotifications(
   saved: PrelaunchAccessRequestRecord,
-  source?: string | null
+  source?: string | null,
+  vertical?: NurtureVerticalId | null
 ): Promise<void> {
   if (process.env.VITEST || process.env.NODE_ENV === 'test') return
   const resendKey = process.env.RESEND_API_KEY?.trim()
@@ -70,8 +82,11 @@ async function sendPrelaunchRequestNotifications(
     console.warn('[Access Requests] Admin Resend notification failed:', err)
   })
 
-  // 2. Send clean receipt confirmation to the requester (initial access only)
+  // 2. Send clean receipt confirmation (vertical-tailored Day-0 nurture when vertical is present)
   if (saved.request_type === 'initial_access') {
+    const firstName = saved.full_name?.trim().split(/\s+/)[0] || null
+    const verticalMail = vertical ? renderNurtureEmail(vertical, 1, { firstName, appUrl }) : null
+
     await fetch('https://api.resend.com/emails', {
       method: 'POST',
       headers: {
@@ -81,19 +96,24 @@ async function sendPrelaunchRequestNotifications(
       body: JSON.stringify({
         from: fromEmail,
         to: [saved.email],
-        subject: 'We received your SceneFlow AI Studio Pre-Launch Access request',
-        text: [
-          `Hi${saved.full_name ? ` ${saved.full_name}` : ''},`,
-          '',
-          'Thank you for requesting Pre-Launch Access to SceneFlow AI Studio!',
-          '',
-          `Requested Tier: ${preset.label}`,
-          `No payment is collected today. Our team reviews requests daily and will activate your workspace and credits directly on ${saved.email}.`,
-          '',
-          `You can create your free account anytime at ${appUrl}/login?mode=signup so your approved access attaches automatically.`,
-          '',
-          '— The SceneFlow AI Studio Team',
-        ].join('\n'),
+        subject:
+          verticalMail?.subject ??
+          'We received your SceneFlow AI Studio Pre-Launch Access request',
+        ...(verticalMail?.html ? { html: verticalMail.html } : {}),
+        text:
+          verticalMail?.text ??
+          [
+            `Hi${saved.full_name ? ` ${saved.full_name}` : ''},`,
+            '',
+            'Thank you for requesting Pre-Launch Access to SceneFlow AI Studio!',
+            '',
+            `Requested Tier: ${preset.label}`,
+            `No payment is collected today. Our team reviews requests daily and will activate your workspace and credits directly on ${saved.email}.`,
+            '',
+            `You can create your free account anytime at ${appUrl}/login?mode=signup so your approved access attaches automatically.`,
+            '',
+            '— The SceneFlow AI Studio Team',
+          ].join('\n'),
       }),
       signal: AbortSignal.timeout(8_000),
     }).catch((err) => {
@@ -207,18 +227,20 @@ export async function POST(req: NextRequest) {
       requestType,
     })
 
+    const resolvedVertical = resolveNurtureVertical(body?.vertical)
+
     // Flush admin & requester Resend emails after response using Next.js after() when available
     try {
       const nextServer = await import('next/server')
       if (typeof nextServer.after === 'function') {
         nextServer.after(async () => {
-          await sendPrelaunchRequestNotifications(saved, body?.source ?? null)
+          await sendPrelaunchRequestNotifications(saved, body?.source ?? null, resolvedVertical)
         })
       } else {
-        void sendPrelaunchRequestNotifications(saved, body?.source ?? null)
+        void sendPrelaunchRequestNotifications(saved, body?.source ?? null, resolvedVertical)
       }
     } catch {
-      void sendPrelaunchRequestNotifications(saved, body?.source ?? null)
+      void sendPrelaunchRequestNotifications(saved, body?.source ?? null, resolvedVertical)
     }
 
     return NextResponse.json({

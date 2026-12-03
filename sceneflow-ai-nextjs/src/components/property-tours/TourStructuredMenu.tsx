@@ -173,8 +173,8 @@ export function TourStructuredMenu({
   hasMotionVideo,
   preferMotion,
   onToggleMotion,
-  autoTourActive,
-  onToggleAutoTour,
+  autoTourActive: _autoTourActive,
+  onToggleAutoTour: _onToggleAutoTour,
   lifestyleMatches,
   buyerProfile,
   isLifestyleAudioPlaying,
@@ -253,30 +253,6 @@ export function TourStructuredMenu({
       const roomHighlights = activeRoom?.highlights ?? []
       return (
         <div className="space-y-5">
-          {/* Guided Overview Auto-Tour Quick Card */}
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/10 bg-slate-900/80 px-3.5 py-2.5">
-            <div className="min-w-0 flex-1">
-              <p className="text-xs font-semibold text-white">{strings.menuGroups.guidedAutoTour}</p>
-              <p className="text-[11px] text-slate-400">
-                {rooms.length} {strings.dock.spacesLabel} · 360°
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={onToggleAutoTour}
-              aria-pressed={autoTourActive}
-              className={`inline-flex min-h-[36px] shrink-0 items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-bold transition-all ${
-                autoTourActive
-                  ? 'border-emerald-400 bg-emerald-500/20 text-emerald-100'
-                  : 'text-slate-950 shadow-sm hover:brightness-110'
-              }`}
-              style={!autoTourActive ? { backgroundColor: brandColor, borderColor: brandColor } : undefined}
-            >
-              {autoTourActive ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
-              <span>{autoTourActive ? strings.guideBar.pause : strings.intro.startBtn}</span>
-            </button>
-          </div>
-
           {/* Group 1: All Spaces (Scalable Vertical Grid — handles unlimited spaces cleanly) */}
           <div className="space-y-2.5">
             <div className="flex items-center justify-between gap-2">
@@ -835,34 +811,13 @@ export function TourStructuredMenu({
                 </div>
               </div>
 
-              {/* Interactive Stage Tools (Compare, Motion, Auto-Tour) */}
-              <div className="rounded-xl border border-white/10 bg-slate-900/60 p-3 space-y-2">
-                <span className="block text-[11px] font-semibold text-slate-300">
-                  {strings.menuGroups.playbackAndCompare}
-                </span>
-                <div className="flex flex-wrap gap-1.5">
-                  {canCompare && (
-                    <button
-                      type="button"
-                      onClick={onToggleCompare}
-                      aria-pressed={compareMode}
-                      className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold transition-all ${
-                        compareMode
-                          ? 'text-slate-950'
-                          : 'border-white/10 bg-slate-950/75 text-slate-200 hover:border-white/25'
-                      }`}
-                      style={
-                        compareMode
-                          ? { backgroundColor: brandColor, borderColor: brandColor }
-                          : undefined
-                      }
-                    >
-                      <SlidersHorizontal className="h-3.5 w-3.5" />
-                      {compareMode ? strings.stage.exitCompare : strings.stage.compare}
-                    </button>
-                  )}
-
-                  {hasMotionVideo && (
+              {/* Stage Motion Toggle (Compare & Auto-Tour live in the stage header / bottom Cinema Dock) */}
+              {hasMotionVideo && (
+                <div className="rounded-xl border border-white/10 bg-slate-900/60 p-3 space-y-2">
+                  <span className="block text-[11px] font-semibold text-slate-300">
+                    {strings.menuGroups.playbackAndCompare}
+                  </span>
+                  <div className="flex flex-wrap gap-1.5">
                     <button
                       type="button"
                       onClick={onToggleMotion}
@@ -876,23 +831,9 @@ export function TourStructuredMenu({
                       <Film className="h-3.5 w-3.5" />
                       {preferMotion ? strings.stage.motion : strings.stage.still}
                     </button>
-                  )}
-
-                  <button
-                    type="button"
-                    onClick={onToggleAutoTour}
-                    aria-pressed={autoTourActive}
-                    className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold transition-all ${
-                      autoTourActive
-                        ? 'border-emerald-400/60 bg-emerald-500/20 text-emerald-100'
-                        : 'border-white/10 bg-slate-950/75 text-slate-200 hover:border-white/25'
-                    }`}
-                  >
-                    {autoTourActive ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
-                    {strings.menuGroups.guidedAutoTour}
-                  </button>
+                  </div>
                 </div>
-              </div>
+              )}
             </div>
           </div>
         </div>

@@ -17,6 +17,7 @@ import PricingCredits from '@/components/landing/PricingCredits'
 import { TrustSafeguardSection } from '@/components/landing/TrustSafeguardSection'
 import { ForFilmmakersSection } from '@/components/landing/ForFilmmakersSection'
 import { PersistLandingLocale } from '@/components/i18n/PersistLandingLocale'
+import { AttributionCapture } from '@/components/marketing/AttributionCapture'
 import { FinalCTA } from './components/FinalCTA'
 import { Footer } from './components/Footer'
 import { isPrelaunchAccessModeEnabled } from '@/lib/billing/prelaunchAccess'
@@ -36,6 +37,7 @@ export default function LandingPageClient() {
   return (
     <div id="main-content" className="min-h-screen bg-gray-950 text-white overflow-x-clip">
       <PersistLandingLocale />
+      <AttributionCapture vertical="general" />
       <Header />
       <FloatingCTA />
       {prelaunchOnly ? <PrelaunchAccessModal /> : null}

@@ -413,7 +413,7 @@ CREATE INDEX idx_series_dispatches_series_episode
 2. **Zero PII Leakage:** `buildPublicSeriesShare()`, `/api/deliver/[handoffToken]`, and `/api/series/join/[code]` use strict allowlist DTOs—never exposing subscriber emails, internal project IDs, or OAuth credentials.
 3. **Private-by-Default for Family Legacy Mode:** `family_legacy` enforces `youtube.defaultPrivacy = 'unlisted'`, `<meta name="robots" content="noindex, nofollow" />`, and optional Family Passcode protection on `/s/series/[token]`.
 4. **Email Deliverability Protection:** Mandatory double opt-in for all self-subscriptions and steward-invited relatives, daily per-series invite rate caps, per-episode dispatch cooldowns, and RFC 8058 `List-Unsubscribe` headers on every Resend email.
-5. **White-Label & Entity Firewall Compliance:** Premiere and delivery emails display the **Series Title** and optional **White-Label Studio Name** cleanly, keeping `SceneFlow AI LLC` strictly positioned as the underlying self-serve SaaS platform.
+5. **White-Label & Entity Firewall Compliance:** Premiere and delivery emails display the **Series Title** and optional **White-Label Studio Name** cleanly, keeping `SceneFlow Studio, LLC` strictly positioned as the underlying self-serve SaaS platform.
 
 ---
 

@@ -304,14 +304,44 @@ export function buildSampleDemoRooms(): PropertyRoom[] {
   const clipTerracePool = getDemoMediaUrl('clip-terrace-addition-infinity_pool.mp4')
   const clipTerraceAdu = getDemoMediaUrl('clip-terrace-addition-adu_casita.mp4')
 
+  // Optional bespoke visual overrides (resolve automatically from CDN when generated; fall back gracefully until then)
+  const greatRoomNJapandi = getOptionalDemoMediaUrl('plate-great-room-n-japandi.jpg') || greatRoomNCoastal
+  const clipGrJapandiCustom = getOptionalDemoMediaUrl('clip-great-room-redesign-japandi-custom.mp4') || clipGrJapandi
+  const primarySuiteNJapandi = getOptionalDemoMediaUrl('plate-primary-suite-japandi.jpg') || primarySuiteOcean
+  const clipPrimarySuiteJapandi = getOptionalDemoMediaUrl('clip-primary-suite-japandi.mp4') || clipPrimarySuite
+  const primarySuiteE = getOptionalDemoMediaUrl('plate-primary-suite-e.jpg') || greatRoomECoastal
+  const primarySuiteS = getOptionalDemoMediaUrl('plate-primary-suite-s.jpg') || greatRoomSCoastal
+  const primarySuiteW = getOptionalDemoMediaUrl('plate-primary-suite-w.jpg') || aerialApproach
+  const clipPrimarySuiteE = getOptionalDemoMediaUrl('clip-primary-suite-e.mp4')
+  const clipPrimarySuiteS = getOptionalDemoMediaUrl('clip-primary-suite-s.mp4')
+  const clipPrimarySuiteW = getOptionalDemoMediaUrl('clip-primary-suite-w.mp4') || clipAerialApproach
+  const additionOutdoorKitchen = getOptionalDemoMediaUrl('plate-terrace-outdoor-kitchen.jpg') || additionAduCasita
+  const clipTerraceOutdoorKitchen =
+    getOptionalDemoMediaUrl('clip-terrace-addition-outdoor_kitchen.mp4') || clipTerraceAdu
+
   // Live Vercel Blob CDN In-Scene Agent Sync Videos (9 spaces × 4 languages = 36 slots; resolves automatically as each MP4 is registered in DEMO_MEDIA_URLS)
   const agentSyncVideo = (roomKey: DemoRoomKey, lang: PropertyLanguageCode): string | null =>
     getOptionalDemoMediaUrl(`agent-sync-${roomKey}-${lang}.mp4`)
 
+  const roomTrackAudio = (
+    roomKey: DemoRoomKey,
+    lang: PropertyLanguageCode,
+    mode: 'narration' | 'agent'
+  ): string => {
+    if (mode === 'agent') {
+      return (
+        getOptionalDemoMediaUrl(`agent-${roomKey}-${lang}.mp3`) ||
+        buildDemoAudioApiUrl({ roomKey, lang, mode: 'agent' })
+      )
+    }
+    return (
+      getOptionalDemoMediaUrl(`narration-${roomKey}-${lang}.mp3`) ||
+      buildDemoAudioApiUrl({ roomKey, lang, mode: 'narration' })
+    )
+  }
+
   const thaiRoomAudio = (roomKey: DemoRoomKey, mode: 'narration' | 'agent'): string =>
-    getOptionalDemoMediaUrl(`${mode === 'agent' ? 'agent' : 'narration'}-${roomKey}-th.mp3`) ||
-    getOptionalDemoMediaUrl(`narration-${roomKey}-th.mp3`) ||
-    buildDemoAudioApiUrl({ roomKey, lang: 'th', mode })
+    roomTrackAudio(roomKey, 'th', mode)
 
   return [
     {
@@ -351,21 +381,21 @@ export function buildSampleDemoRooms(): PropertyRoom[] {
         en: {
           script:
             'Welcome to your private, buyer-controlled walkthrough of 742 Oceanfront Terrace — over an hour of interactive spaces at your fingertips. Explore redesigns, additions, and live lifestyle visions at your own pace, every concept grounded in real photos and exact dimensions.',
-          audioUrl: getDemoMediaUrl('narration-aerial-en.mp3'),
+          audioUrl: roomTrackAudio('aerial', 'en', 'agent'),
           posterImageUrl: agentPresenterPoster,
           videoUrl: agentSyncVideo('aerial', 'en'),
         },
         es: {
           script:
             'Bienvenidos a 742 Oceanfront Terrace en Malibú: una residencia costera de 580 metros cuadrados frente al Pacífico. Explore cada espacio, rediseño y ampliación a su propio ritmo.',
-          audioUrl: getDemoMediaUrl('narration-aerial-es.mp3'),
+          audioUrl: roomTrackAudio('aerial', 'es', 'agent'),
           posterImageUrl: agentPresenterPoster,
           videoUrl: agentSyncVideo('aerial', 'es'),
         },
         ja: {
           script:
             'マリブの742オーシャンフロント・テラスへようこそ。太平洋を望む希少な邸宅を、ご自身のペースで心ゆくまでご探索ください。',
-          audioUrl: getDemoMediaUrl('narration-aerial-ja.mp3'),
+          audioUrl: roomTrackAudio('aerial', 'ja', 'agent'),
           posterImageUrl: agentPresenterPoster,
           videoUrl: agentSyncVideo('aerial', 'ja'),
         },
@@ -536,21 +566,21 @@ export function buildSampleDemoRooms(): PropertyRoom[] {
         en: {
           script:
             'Standing here in the Great Room, notice how fourteen-foot pocket sliders erase the boundary between interior and ocean. Use Compare to inspect the vacant original room, or preview a sunset cocktail party, family gathering, or wine wall.',
-          audioUrl: getDemoMediaUrl('narration-great-room-en.mp3'),
+          audioUrl: roomTrackAudio('great-room', 'en', 'agent'),
           posterImageUrl: agentPresenterPoster,
           videoUrl: agentSyncVideo('great-room', 'en'),
         },
         es: {
           script:
             'Bienvenidos a 742 Oceanfront Terrace. Observen cómo estos ventanales de cuatro metros integran el océano Pacífico al salón principal. Usen los controles inferiores para explorar rediseños, eventos privados o una cava acristalada, basados en las dimensiones reales.',
-          audioUrl: getDemoMediaUrl('narration-great-room-es.mp3'),
+          audioUrl: roomTrackAudio('great-room', 'es', 'agent'),
           posterImageUrl: agentPresenterPoster,
           videoUrl: agentSyncVideo('great-room', 'es'),
         },
         ja: {
           script:
             '742オーシャンフロント・テラスへようこそ。高さ4メートルのガラス扉の向こうに、太平洋が広がります。下のコントローラーから、リデザインやパーティー、ワインバー増築をご自身のペースでご体験ください。',
-          audioUrl: getDemoMediaUrl('narration-great-room-ja.mp3'),
+          audioUrl: roomTrackAudio('great-room', 'ja', 'agent'),
           posterImageUrl: agentPresenterPoster,
           videoUrl: agentSyncVideo('great-room', 'ja'),
         },
@@ -590,8 +620,8 @@ export function buildSampleDemoRooms(): PropertyRoom[] {
               lifestyle: 'quiet_morning',
               event: 'none',
               addition: 'none',
-              imageUrl: greatRoomNCoastal,
-              motionVideoUrl: clipGrJapandi,
+              imageUrl: greatRoomNJapandi,
+              motionVideoUrl: clipGrJapandiCustom,
               isVirtuallyModified: true,
               promptSummary: 'Organic Japandi Zen architectural redesign preserving exact oceanfront glass sliders & oak floor',
               generatedAt: now,
@@ -858,21 +888,21 @@ export function buildSampleDemoRooms(): PropertyRoom[] {
         en: {
           script:
             "Discerning buyers look past older cabinetry to see immediate equity right here in the kitchen. Drag the Compare slider to preview our illustrative Chef's Remodel concept—transformed completely with zero structural walls moved.",
-          audioUrl: getDemoMediaUrl('narration-kitchen-en.mp3'),
+          audioUrl: roomTrackAudio('kitchen', 'en', 'agent'),
           posterImageUrl: agentPresenterPoster,
           videoUrl: agentSyncVideo('kitchen', 'en'),
         },
         es: {
           script:
             'Entre a la cocina, donde los compradores visionarios obtienen el mayor retorno de valor. Deslice el comparador para transformar los gabinetes originales en una remodelación de chef con cuarcita Taj Mahal y roble blanco.',
-          audioUrl: getDemoMediaUrl('narration-kitchen-es.mp3'),
+          audioUrl: roomTrackAudio('kitchen', 'es', 'agent'),
           posterImageUrl: agentPresenterPoster,
           videoUrl: agentSyncVideo('kitchen', 'es'),
         },
         ja: {
           script:
             'キッチンでは比較スライダーを動かすことで、構造壁や窓の配置をそのまま保ちながら、シェフ仕様リモデルへと刷新した姿をご確認いただけます。',
-          audioUrl: getDemoMediaUrl('narration-kitchen-ja.mp3'),
+          audioUrl: roomTrackAudio('kitchen', 'ja', 'agent'),
           posterImageUrl: agentPresenterPoster,
           videoUrl: agentSyncVideo('kitchen', 'ja'),
         },
@@ -1070,21 +1100,21 @@ export function buildSampleDemoRooms(): PropertyRoom[] {
         en: {
           script:
             'Wake up above the Pacific in the Primary Ocean Suite — retractable oceanfront glass walls, private cantilevered balcony, and serene acoustic separation from the entertaining wing.',
-          audioUrl: getDemoMediaUrl('narration-primary-suite-en.mp3'),
+          audioUrl: roomTrackAudio('primary-suite', 'en', 'agent'),
           posterImageUrl: agentPresenterPoster,
           videoUrl: agentSyncVideo('primary-suite', 'en'),
         },
         es: {
           script:
             'Despierte sobre el Pacífico en la Suite Principal con privacidad acústica total respecto al área social, brisa marina matutina y vistas despejadas al acantilado.',
-          audioUrl: getDemoMediaUrl('narration-primary-suite-es.mp3'),
+          audioUrl: roomTrackAudio('primary-suite', 'es', 'agent'),
           posterImageUrl: agentPresenterPoster,
           videoUrl: agentSyncVideo('primary-suite', 'es'),
         },
         ja: {
           script:
             '太平洋の朝日で目覚めるプライマリー・オーシャンスイートはリビング棟から静かに独立しており、毎朝穏やかな海風と絶景に包まれて目覚めることができます。',
-          audioUrl: getDemoMediaUrl('narration-primary-suite-ja.mp3'),
+          audioUrl: roomTrackAudio('primary-suite', 'ja', 'agent'),
           posterImageUrl: agentPresenterPoster,
           videoUrl: agentSyncVideo('primary-suite', 'ja'),
         },
@@ -1124,8 +1154,8 @@ export function buildSampleDemoRooms(): PropertyRoom[] {
               lifestyle: 'quiet_morning',
               event: 'none',
               addition: 'none',
-              imageUrl: primarySuiteOcean,
-              motionVideoUrl: clipPrimarySuite,
+              imageUrl: primarySuiteNJapandi,
+              motionVideoUrl: clipPrimarySuiteJapandi,
               isVirtuallyModified: true,
               promptSummary: 'Organic Japandi serene morning sanctuary overlooking the Pacific',
               generatedAt: now,
@@ -1136,7 +1166,7 @@ export function buildSampleDemoRooms(): PropertyRoom[] {
         E: {
           direction: 'E',
           label: 'East — Limestone Hearth & Lounge Reading Corner',
-          originalImageUrl: greatRoomECoastal,
+          originalImageUrl: primarySuiteE,
           transitionToNextVideoUrl: null,
           narrationByLanguage: buildDemoPerspectiveNarrationMap('primary-suite', 'E'),
           variants: [
@@ -1147,7 +1177,8 @@ export function buildSampleDemoRooms(): PropertyRoom[] {
               lifestyle: 'quiet_morning',
               event: 'none',
               addition: 'none',
-              imageUrl: greatRoomECoastal,
+              imageUrl: primarySuiteE,
+              motionVideoUrl: clipPrimarySuiteE,
               isVirtuallyModified: true,
               promptSummary: 'Suite lounge hearth wall in matching limestone & white oak',
               generatedAt: now,
@@ -1158,7 +1189,7 @@ export function buildSampleDemoRooms(): PropertyRoom[] {
         S: {
           direction: 'S',
           label: 'South — Private Gallery & Dressing Entry',
-          originalImageUrl: greatRoomSCoastal,
+          originalImageUrl: primarySuiteS,
           transitionToNextVideoUrl: null,
           narrationByLanguage: buildDemoPerspectiveNarrationMap('primary-suite', 'S'),
           variants: [
@@ -1169,7 +1200,8 @@ export function buildSampleDemoRooms(): PropertyRoom[] {
               lifestyle: 'architectural',
               event: 'none',
               addition: 'none',
-              imageUrl: greatRoomSCoastal,
+              imageUrl: primarySuiteS,
+              motionVideoUrl: clipPrimarySuiteS,
               isVirtuallyModified: true,
               promptSummary: 'Private architectural gallery hallway leading into primary suite',
               generatedAt: now,
@@ -1180,7 +1212,7 @@ export function buildSampleDemoRooms(): PropertyRoom[] {
         W: {
           direction: 'W',
           label: 'West — Coastal Bluff & Terrace Overlook',
-          originalImageUrl: aerialApproach,
+          originalImageUrl: primarySuiteW,
           transitionToNextVideoUrl: null,
           narrationByLanguage: buildDemoPerspectiveNarrationMap('primary-suite', 'W'),
           variants: [
@@ -1191,8 +1223,8 @@ export function buildSampleDemoRooms(): PropertyRoom[] {
               lifestyle: 'quiet_morning',
               event: 'none',
               addition: 'none',
-              imageUrl: aerialApproach,
-              motionVideoUrl: clipAerialApproach,
+              imageUrl: primarySuiteW,
+              motionVideoUrl: clipPrimarySuiteW,
               isVirtuallyModified: true,
               promptSummary: 'Sweeping west coastline perspective from private bluff terrace',
               generatedAt: now,
@@ -1240,21 +1272,21 @@ export function buildSampleDemoRooms(): PropertyRoom[] {
         en: {
           script:
             'Over two-thirds of an acre of level oceanfront land gives this estate extraordinary long-term expansion upside. Toggle Additions below to preview an illustrative detached glass Guest Casita—ideal for family, a private studio, or coastal guests.',
-          audioUrl: getDemoMediaUrl('narration-terrace-en.mp3'),
+          audioUrl: roomTrackAudio('terrace', 'en', 'agent'),
           posterImageUrl: agentPresenterPoster,
           videoUrl: agentSyncVideo('terrace', 'en'),
         },
         es: {
           script:
             'Salga a la terraza de la piscina infinita. Active Casita de Invitados en Adiciones para visualizar un pabellón acristalado independiente frente al Pacífico.',
-          audioUrl: getDemoMediaUrl('narration-terrace-es.mp3'),
+          audioUrl: roomTrackAudio('terrace', 'es', 'agent'),
           posterImageUrl: agentPresenterPoster,
           videoUrl: agentSyncVideo('terrace', 'es'),
         },
         ja: {
           script:
             'インフィニティプール・テラスでは、増築タブから独立型ガラス張りゲストカシータ（ADU）の将来プランをご確認いただけます。',
-          audioUrl: getDemoMediaUrl('narration-terrace-ja.mp3'),
+          audioUrl: roomTrackAudio('terrace', 'ja', 'agent'),
           posterImageUrl: agentPresenterPoster,
           videoUrl: agentSyncVideo('terrace', 'ja'),
         },
@@ -1322,8 +1354,8 @@ export function buildSampleDemoRooms(): PropertyRoom[] {
               lifestyle: 'entertaining',
               event: 'none',
               addition: 'outdoor_kitchen',
-              imageUrl: additionAduCasita,
-              motionVideoUrl: clipTerraceAdu,
+              imageUrl: additionOutdoorKitchen,
+              motionVideoUrl: clipTerraceOutdoorKitchen,
               isVirtuallyModified: true,
               promptSummary: 'Architectural Addition (Est. $55K–$80K concept): Cedar Pergola & Built-In Outdoor Chef Kitchen',
               generatedAt: now,

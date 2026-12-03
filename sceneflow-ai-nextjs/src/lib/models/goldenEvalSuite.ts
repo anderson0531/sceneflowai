@@ -14,6 +14,9 @@ export type GoldenFixtureCategory =
   | 'dense_blueprint'
   | 'longform_script_chunk'
   | 'audience_resonance'
+  | 'video_continuity'
+  | 'bookend_keyframe'
+  | 'multilingual_dub'
 
 export interface GoldenEvalFixture {
   id: string
@@ -112,7 +115,53 @@ export const GOLDEN_EVAL_SUITE: readonly GoldenEvalFixture[] = [
     input: 'Write 2 escalating climax scenes (Scene 28 and Scene 29) inside the orbital greenhouse where Nadia Bhatia and Tomas Delgado must synchronize the acoustic vent array before the de-orbit burn triggers.',
     userSuppliedNames: ['Nadia Bhatia', 'Tomas Delgado'],
   },
+  {
+    id: 'mm-video-continuity-lock',
+    label: 'Multimodal Video: 3-Cut Character & Prop Identity Lock',
+    category: 'video_continuity',
+    genre: 'Drama',
+    tone: 'Anamorphic photorealistic',
+    targetAudience: 'Narrative film creators',
+    targetMinutes: 45,
+    input: 'Maintain identical facial geometry, charcoal wool archivist smock, wire-rimmed spectacles, and brass induction manifold across Wide Establishing -> Medium Over-Shoulder -> Close-Up reaction cuts under tungsten lighting.',
+    userSuppliedNames: ['Gideon Croft'],
+  },
+  {
+    id: 'mm-bookend-keyframe-drift',
+    label: 'Multimodal Keyframe: Bookend Start/End Motion Bridge',
+    category: 'bookend_keyframe',
+    genre: 'Documentary',
+    tone: 'Era-accurate archival realism',
+    targetAudience: 'Documentary & memoir producers',
+    targetMinutes: 30,
+    input: 'Anchor t=0s wide harbor dock start keyframe to t=8s close-up leather satchel inspection end keyframe with zero wardrobe swap or temporal shimmer.',
+  },
+  {
+    id: 'mm-multilingual-dub-sync',
+    label: 'Multimodal Audio: 4-Language Stem-Separated Dialogue Sync',
+    category: 'multilingual_dub',
+    genre: 'Corporate Training',
+    tone: 'Clear studio instruction',
+    targetAudience: 'Global L&D teams',
+    targetMinutes: 15,
+    input: 'Synthesize consistent instructor timbre across EN, ES, HI, and TH dialogue lines anchored to 6.5s visual beat windows while preserving -12 dB ambient underscore ducking.',
+  },
 ] as const
+
+/**
+ * Compute effective COGS per usable second factoring in failed/regenerated takes.
+ * A cheaper model with a high retry rate can cost more per approved second.
+ */
+export function computeEffectiveCostPerUsableSecond(input: {
+  rawCostUsd: number
+  retryCount: number
+  usableSeconds: number
+}): number {
+  const usableSeconds = Math.max(0.1, Number(input.usableSeconds) || 0)
+  const rawCostUsd = Math.max(0, Number(input.rawCostUsd) || 0)
+  const retryMultiplier = 1 + Math.max(0, Number(input.retryCount) || 0)
+  return Number(((rawCostUsd * retryMultiplier) / usableSeconds).toFixed(6))
+}
 
 export function selectGoldenFixtures(opts?: {
   categories?: GoldenFixtureCategory[]

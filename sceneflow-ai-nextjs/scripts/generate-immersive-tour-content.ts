@@ -21,27 +21,29 @@
  *       Displays complete coverage inventory & API credential readiness across all 8 spaces × 4 languages.
  *
  *   --mode=thai-audition
- *       Synthesizes 3 side-by-side studio Thai review MP3s in `public/media/property-tours/demo/thai-audition/`:
- *         - ElevenLabs `eleven_v3` (44.1 kHz / 128 kbps, `language_code: 'th'`)
+ *       Synthesizes side-by-side studio Thai review MP3s in `public/media/property-tours/demo/thai-audition/`:
  *         - Google Gemini 2.5 Pro TTS (`gemini-2.5-pro-tts`, `th-TH`, native Bangkok Thai director prompt)
  *         - Google Cloud Chirp 3 HD (`th-TH-Chirp3-HD-Aoede`)
  *
  *   --mode=plates [--spaces=features,neighborhood,schools] [--upload-blob] [--force] [--dry-run]
  *       Generates bespoke photorealistic 16:9 2K plates via Vertex Gemini Image for the deep-dive spaces
- *       (features, neighborhood, schools) and auto-registers them in `src/lib/propertyTours/demoMediaUrls.ts`.
+ *       (office, features, neighborhood, schools) and auto-registers them in `src/lib/propertyTours/demoMediaUrls.ts`.
  *
- *   --mode=audio [--langs=th,en,es,ja] [--spaces=...] [--thai-engine=elevenlabs|gemini-pro|chirp3]
- *                [--include-highlights] [--include-walls] [--upload-blob] [--force] [--dry-run]
- *       Synthesizes studio-grade room narration, agent sync audio, deep-dive highlight chapters, and/or
+ *   --mode=bespoke-upgrades [--spaces=...] [--clip-duration=8] [--upload-blob] [--force] [--dry-run]
+ *       Generates bespoke plates (Vertex Gemini Image) and 8s motion clips (Vertex Veo 3.1 / Direct Kling)
+ *       to replace reused stock/room visuals.
+ *
+ *   --mode=audio [--langs=th,en,es,ja] [--spaces=...] [--thai-engine=gemini-pro|chirp3]
+ *                [--voice-engine=gemini|chirp3] [--include-highlights] [--include-walls] [--upload-blob] [--force] [--dry-run]
+ *       Synthesizes GCP studio-grade room narration, agent sync audio, deep-dive highlight chapters, and/or
  *       N/E/S/W cardinal wall narrations, uploads to Vercel Blob CDN, and updates `demoMediaUrls.ts`.
  *
- *   --mode=agent-sync [--langs=th,es,ja,en] [--spaces=...] [--thai-engine=elevenlabs|gemini-pro|chirp3]
+ *   --mode=agent-sync [--langs=th,es,ja,en] [--spaces=...] [--thai-engine=gemini-pro|chirp3]
  *                     [--generate-base-veo] [--reuse-presenter-base=great-room] [--upload-blob] [--force] [--dry-run]
- *       Produces missing In-Scene Agent Sync MP4s across all 8 spaces × 4 languages:
- *         - Optionally renders missing EN base Veo 3.1 presenter clips (`--generate-base-veo`) using Elena Vance's
+ *       Produces missing In-Scene Agent Sync MP4s across all 9 spaces × 4 languages:
+ *         - Renders missing EN base Veo 3.1 presenter clips (`--generate-base-veo`) via GCP Vertex AI using Elena Vance's
  *           reference portrait + space keyframe, OR reuses an existing room's EN presenter base (`--reuse-presenter-base`).
- *         - Runs audio-driven lip-sync (`fal-ai/sync-lipsync/v2`) with studio Thai / ES / JA / EN audio so Elena's
- *           face, wardrobe, and room lighting remain identical while every Thai syllable lip-syncs cleanly.
+ *         - Runs audio-driven lip-sync via Direct Kling API (`KLING_ACCESS_KEY`/`KLING_SECRET_KEY`) using GCP studio audio.
  *
  *   --mode=all
  *       Runs `plates` -> `audio` (with `--include-highlights`) -> `agent-sync`.
@@ -49,8 +51,8 @@
  * Examples:
  *   npm run tour:content -- --mode=audit
  *   npm run tour:content -- --mode=thai-audition
- *   npm run tour:content -- --mode=audio --langs=th --include-highlights --thai-engine=elevenlabs --upload-blob
- *   npm run tour:content -- --mode=plates --spaces=features,neighborhood,schools --upload-blob
+ *   npm run tour:content -- --mode=audio --langs=th --include-highlights --thai-engine=gemini-pro --upload-blob
+ *   npm run tour:content -- --mode=plates --spaces=office,features,neighborhood,schools --upload-blob
  *   npm run tour:content -- --mode=agent-sync --langs=th --generate-base-veo --upload-blob
  */
 
@@ -68,6 +70,7 @@ import {
   DEMO_ROOM_KEY_TO_ID,
 } from '../src/lib/propertyTours/tourNarration'
 import { synthesizeGeminiFlashMp3 } from '../src/lib/tts/geminiFlashTts'
+import { synthesizeGoogleChirp3Mp3 } from '../src/lib/tts/googleChirp3Tts'
 import { getVertexAIAuthToken } from '../src/lib/vertexai/client'
 import { generateVertexImage } from '../src/lib/vertexai/vertexImageClient'
 import {
@@ -75,6 +78,12 @@ import {
   generateVideoWithVeo,
   waitForVideoCompletion,
 } from '../src/lib/gemini/videoClient'
+import { hasDirectKlingCredentials } from '../src/lib/kling/config'
+import {
+  runKlingLipSync,
+  runKlingOmniImage,
+  runKlingVideo,
+} from '../src/lib/kling/klingDirectClient'
 import type { CompassDirection, PropertyLanguageCode } from '../src/lib/propertyTours/types'
 
 // Load environment credentials cleanly (matching Next.js precedence)
@@ -105,12 +114,13 @@ type RunMode =
   | 'audit'
   | 'thai-audition'
   | 'plates'
+  | 'bespoke-upgrades'
   | 'audio'
   | 'overview-clips'
   | 'agent-sync'
   | 'all'
-type ThaiEngine = 'elevenlabs' | 'gemini-pro' | 'chirp3'
-type GeneralVoiceEngine = 'gemini' | 'elevenlabs'
+type ThaiEngine = 'gemini-pro' | 'chirp3'
+type GeneralVoiceEngine = 'gemini' | 'chirp3'
 
 const GEMINI_LOCALE_BY_LANG: Record<PropertyLanguageCode, string> = {
   en: 'en-US',
@@ -273,6 +283,78 @@ const DEEP_DIVE_PLATE_PROMPTS: Record<
   },
 }
 
+interface BespokeUpgradeSpec {
+  space: ExtendedDemoRoomKey
+  plateFilename: string
+  clipFilename: string
+  anchorPlateRelativePath?: string
+  platePrompt: string
+  clipPrompt: string
+}
+
+const BESPOKE_UPGRADE_SPECS: readonly BespokeUpgradeSpec[] = [
+  {
+    space: 'primary-suite',
+    plateFilename: 'plate-primary-suite-e.jpg',
+    clipFilename: 'clip-primary-suite-e.mp4',
+    anchorPlateRelativePath: 'public/images/property-tours/demo/primary-suite-ocean.jpg',
+    platePrompt:
+      'Rotate camera +90 degrees right inside the exact same Malibu oceanfront Primary Ocean Suite architectural style: minimalist honed limestone fireplace hearth wall, warm wide-plank European white oak floors, twin boucle lounge chairs by floor-to-ceiling ocean glass, tranquil coastal daylight, zero text.',
+    clipPrompt:
+      'Slow steady architectural gimbal pan across the Primary Ocean Suite limestone fireplace hearth and serene reading lounge overlooking the sunlit Malibu oceanfront, zero people, zero text.',
+  },
+  {
+    space: 'primary-suite',
+    plateFilename: 'plate-primary-suite-s.jpg',
+    clipFilename: 'clip-primary-suite-s.mp4',
+    anchorPlateRelativePath: 'public/images/property-tours/demo/primary-suite-ocean.jpg',
+    platePrompt:
+      'Turn camera 180 degrees opposite inside the Primary Ocean Suite sanctuary leading through bespoke rift-sawn white oak walk-in dressing closets into a tranquil heated travertine primary spa bath featuring a sculptural freestanding soaking tub, dual monolithic stone vanity, and framed Pacific ocean horizon window. Ultra-photorealistic editorial photography, zero text.',
+    clipPrompt:
+      'Gentle forward architectural glide from the custom oak dressing gallery into the sunlit Primary Spa Bath overlooking a sculpted soaking tub and ocean window, zero people, zero text.',
+  },
+  {
+    space: 'primary-suite',
+    plateFilename: 'plate-primary-suite-w.jpg',
+    clipFilename: 'clip-primary-suite-w.mp4',
+    anchorPlateRelativePath: 'public/images/property-tours/demo/primary-suite-ocean.jpg',
+    platePrompt:
+      'Rotate camera -90 degrees left out onto the Primary Ocean Suite private cantilevered western balcony overlooking the shimmering Malibu coastline and blufftop cypress trees in golden morning sunlight, frameless glass balustrade and warm travertine deck, zero text.',
+    clipPrompt:
+      'Slow cinematic architectural pan along the Primary Suite cantilevered glass balcony revealing sweeping west Malibu coastline views in warm coastal light, zero people, zero text.',
+  },
+  {
+    space: 'terrace',
+    plateFilename: 'plate-terrace-outdoor-kitchen.jpg',
+    clipFilename: 'clip-terrace-addition-outdoor_kitchen.mp4',
+    anchorPlateRelativePath: 'public/images/property-tours/demo/pool-n-twilight.jpg',
+    platePrompt:
+      'Transform a sunlit golden-hour zone beside the exact same Malibu oceanfront pool terrace into a custom Western Red Cedar louvered pergola housing an architectural Outdoor Chef Kitchen: honed waterfall Taj Mahal quartzite island, built-in Wolf stainless steel grill, sunken limestone barstools, and Pacific ocean horizon directly behind, zero text.',
+    clipPrompt:
+      'Gentle gimbal orbit showcasing the new cedar pergola and built-in Taj Mahal quartzite Outdoor Chef Kitchen glowing softly at golden hour beside the Pacific cliffside terrace, zero people, zero text.',
+  },
+  {
+    space: 'great-room',
+    plateFilename: 'plate-great-room-n-japandi.jpg',
+    clipFilename: 'clip-great-room-redesign-japandi-custom.mp4',
+    anchorPlateRelativePath: 'public/images/property-tours/demo/great-room-n-coastal.jpg',
+    platePrompt:
+      'Preserve the exact 14-foot retractable glass pocket sliders, white oak plank floor geometry, exposed ceiling beam grid, and Pacific ocean horizon of the reference Great Room, while restaging ALL interior furnishings in Organic Japandi Zen aesthetic: low-profile natural hinoki timber sofa in raw warm linen, sculptural travertine coffee table, woven paper floor lanterns, ceramic tea vessel, tranquil daylight, zero text.',
+    clipPrompt:
+      'Slow calm architectural gimbal glide across the Organic Japandi Zen Great Room with natural timber sofa, travertine table, and wide-open 14-foot ocean sliders framing gentle Pacific waves, zero people, zero text.',
+  },
+  {
+    space: 'primary-suite',
+    plateFilename: 'plate-primary-suite-japandi.jpg',
+    clipFilename: 'clip-primary-suite-japandi.mp4',
+    anchorPlateRelativePath: 'public/images/property-tours/demo/primary-suite-ocean.jpg',
+    platePrompt:
+      'Preserve the exact oceanfront glass slider window frame, ocean view horizon, and architectural shell of the reference Primary Ocean Suite while transforming furnishings into serene Organic Japandi Zen sanctuary: low platform hinoki oak bed frame, textured beige bouclé bedding, soft linen drapery panels, minimalist ceramic bedside sconces, tranquil morning daylight, zero text.',
+    clipPrompt:
+      'Smooth tranquil gimbal push-in through the Organic Japandi Primary Ocean Suite toward the open Pacific Ocean glass balcony in soft morning light, zero people, zero text.',
+  },
+]
+
 function getFlag(argv: string[], name: string): string | undefined {
   const prefix = `--${name}=`
   const found = argv.find((a) => a.startsWith(prefix))
@@ -280,57 +362,8 @@ function getFlag(argv: string[], name: string): string | undefined {
 }
 
 // ============================================================================
-// STUDIO AUDIO SYNTHESIS ENGINES (Thai Broadcast-First Stack + EN/ES/JA)
+// GCP STUDIO AUDIO SYNTHESIS ENGINES (Gemini Pro/Flash TTS + Google Chirp 3 HD)
 // ============================================================================
-
-async function synthElevenLabs(
-  script: string,
-  lang: PropertyLanguageCode,
-  isAgent: boolean
-): Promise<Buffer> {
-  const apiKey = process.env.ELEVENLABS_API_KEY?.trim()
-  if (!apiKey) {
-    throw new Error('ELEVENLABS_API_KEY is not set')
-  }
-  const voiceId =
-    lang === 'th'
-      ? process.env.ELEVENLABS_THAI_VOICE_ID?.trim() ||
-        process.env.ELEVENLABS_AGENT_VOICE_ID?.trim() ||
-        'EXAVITQu4vr4xnSDxMaL'
-      : isAgent
-        ? process.env.ELEVENLABS_AGENT_VOICE_ID?.trim() || 'EXAVITQu4vr4xnSDxMaL'
-        : process.env.ELEVENLABS_NARRATOR_VOICE_ID?.trim() || 'EXAVITQu4vr4xnSDxMaL'
-
-  const modelId = lang === 'th' ? 'eleven_v3' : 'eleven_multilingual_v2'
-  const payload: Record<string, unknown> = {
-    text: script,
-    model_id: modelId,
-  }
-  if (modelId === 'eleven_v3') {
-    payload.language_code = lang
-  } else {
-    payload.voice_settings = { stability: 0.48, similarity_boost: 0.78 }
-  }
-
-  const res = await fetch(
-    `https://api.elevenlabs.io/v1/text-to-speech/${encodeURIComponent(voiceId)}?output_format=mp3_44100_128`,
-    {
-      method: 'POST',
-      headers: {
-        'xi-api-key': apiKey,
-        'Content-Type': 'application/json',
-        Accept: 'audio/mpeg',
-      },
-      body: JSON.stringify(payload),
-    }
-  )
-  if (!res.ok) {
-    throw new Error(`ElevenLabs (${modelId}/${lang}) HTTP ${res.status}: ${(await res.text()).slice(0, 260)}`)
-  }
-  const buf = Buffer.from(await res.arrayBuffer())
-  if (buf.byteLength < 256) throw new Error('ElevenLabs returned empty audio buffer')
-  return buf
-}
 
 async function synthGeminiStudio(
   script: string,
@@ -349,38 +382,8 @@ async function synthGeminiStudio(
   })
 }
 
-async function synthChirp3Thai(script: string): Promise<Buffer> {
-  let accessToken: string | null = null
-  try {
-    accessToken = await getVertexAIAuthToken()
-  } catch {
-    /* fall back to GOOGLE_API_KEY */
-  }
-  const apiKey = process.env.GOOGLE_API_KEY?.trim() || null
-  if (!accessToken && !apiKey) {
-    throw new Error('Google Cloud TTS auth unavailable (need Vertex service account or GOOGLE_API_KEY)')
-  }
-  const url = accessToken
-    ? 'https://texttospeech.googleapis.com/v1beta1/text:synthesize'
-    : `https://texttospeech.googleapis.com/v1beta1/text:synthesize?key=${apiKey}`
-  const headers: Record<string, string> = { 'Content-Type': 'application/json' }
-  if (accessToken) headers.Authorization = `Bearer ${accessToken}`
-
-  const res = await fetch(url, {
-    method: 'POST',
-    headers,
-    body: JSON.stringify({
-      input: { text: script },
-      voice: { languageCode: 'th-TH', name: 'th-TH-Chirp3-HD-Aoede' },
-      audioConfig: { audioEncoding: 'MP3', speakingRate: 0.95 },
-    }),
-  })
-  if (!res.ok) {
-    throw new Error(`Google Chirp3-HD HTTP ${res.status}: ${(await res.text()).slice(0, 240)}`)
-  }
-  const data = (await res.json()) as { audioContent?: string }
-  if (!data.audioContent) throw new Error('Google Chirp3-HD returned empty audioContent')
-  return Buffer.from(data.audioContent, 'base64')
+async function synthChirp3(script: string, lang: PropertyLanguageCode): Promise<Buffer> {
+  return synthesizeGoogleChirp3Mp3(script, lang, { speakingRate: 0.95 })
 }
 
 async function synthesizeStudioAudio(args: {
@@ -392,38 +395,35 @@ async function synthesizeStudioAudio(args: {
 }): Promise<{ buffer: Buffer; provider: string }> {
   if (args.lang === 'th') {
     const order: ThaiEngine[] =
-      args.thaiEngine === 'elevenlabs'
-        ? ['elevenlabs', 'gemini-pro', 'chirp3']
-        : args.thaiEngine === 'gemini-pro'
-          ? ['gemini-pro', 'elevenlabs', 'chirp3']
-          : ['chirp3', 'elevenlabs', 'gemini-pro']
+      args.thaiEngine === 'chirp3' ? ['chirp3', 'gemini-pro'] : ['gemini-pro', 'chirp3']
 
     let lastErr: unknown = null
     for (const eng of order) {
       try {
-        if (eng === 'elevenlabs') {
-          const buffer = await synthElevenLabs(args.script, 'th', args.isAgent)
-          return { buffer, provider: 'elevenlabs-v3-44k' }
-        }
         if (eng === 'gemini-pro') {
-          const buffer = await synthGeminiStudio(args.script, 'th', args.isAgent, 'gemini-2.5-pro-tts')
-          return { buffer, provider: 'gemini-2.5-pro-tts' }
+          try {
+            const buffer = await synthGeminiStudio(args.script, 'th', args.isAgent, 'gemini-2.5-pro-tts')
+            return { buffer, provider: 'gemini-2.5-pro-tts' }
+          } catch {
+            const buffer = await synthGeminiStudio(args.script, 'th', args.isAgent, 'gemini-2.5-flash-tts')
+            return { buffer, provider: 'gemini-2.5-flash-tts' }
+          }
         }
-        const buffer = await synthChirp3Thai(args.script)
+        const buffer = await synthChirp3(args.script, 'th')
         return { buffer, provider: 'google-chirp3-hd' }
       } catch (err) {
         lastErr = err
-        console.warn(`    ⚠ Thai engine ${eng} failed, trying next fallback:`, err instanceof Error ? err.message : err)
+        console.warn(`    ⚠ GCP Thai engine ${eng} failed, trying next fallback:`, err instanceof Error ? err.message : err)
       }
     }
-    throw lastErr instanceof Error ? lastErr : new Error('All Thai studio TTS engines failed')
+    throw lastErr instanceof Error ? lastErr : new Error('All GCP Thai studio TTS engines failed')
   }
 
-  // EN / ES / JA
-  if (args.generalEngine === 'elevenlabs') {
+  // EN / ES / JA (100% GCP)
+  if (args.generalEngine === 'chirp3') {
     try {
-      const buffer = await synthElevenLabs(args.script, args.lang, args.isAgent)
-      return { buffer, provider: 'elevenlabs-multilingual-v2' }
+      const buffer = await synthChirp3(args.script, args.lang)
+      return { buffer, provider: 'google-chirp3-hd' }
     } catch {
       const buffer = await synthGeminiStudio(args.script, args.lang, args.isAgent)
       return { buffer, provider: 'gemini-studio-tts' }
@@ -433,8 +433,8 @@ async function synthesizeStudioAudio(args: {
     const buffer = await synthGeminiStudio(args.script, args.lang, args.isAgent)
     return { buffer, provider: 'gemini-studio-tts' }
   } catch {
-    const buffer = await synthElevenLabs(args.script, args.lang, args.isAgent)
-    return { buffer, provider: 'elevenlabs-multilingual-v2' }
+    const buffer = await synthChirp3(args.script, args.lang)
+    return { buffer, provider: 'google-chirp3-hd' }
   }
 }
 
@@ -510,6 +510,75 @@ export function getOptionalDemoMediaUrl(filename: string): string | null {
 // ============================================================================
 
 let vertexBillingDisabled = false
+let vertexOmniUnavailable = false
+
+async function runVertexVideoWithOmniFallback(
+  prompt: string,
+  options: Parameters<typeof generateVideoWithVeo>[1],
+  label: string
+): Promise<Buffer | null> {
+  if (vertexBillingDisabled) return null
+
+  const attempts: Array<{ preferOmni: boolean; resolution: '1080p' | '720p'; tag: string }> =
+    vertexOmniUnavailable
+      ? [{ preferOmni: false, resolution: '720p', tag: 'Veo 3.1' }]
+      : [
+          { preferOmni: true, resolution: '1080p', tag: 'Gemini Omni 1.2 Flash (1080p)' },
+          { preferOmni: false, resolution: '720p', tag: 'Veo 3.1 (720p)' },
+        ]
+
+  for (const attempt of attempts) {
+    try {
+      const requestedDuration = attempt.preferOmni
+        ? options?.durationSeconds ?? 8
+        : (options?.durationSeconds ?? 8) >= 10
+          ? 8
+          : (options?.durationSeconds ?? 8)
+      console.log(`    ↳ Submitting GCP ${attempt.tag} job [${label}]...`)
+      const start = await generateVideoWithVeo(prompt, {
+        ...options,
+        resolution: attempt.resolution,
+        durationSeconds: requestedDuration,
+        preferOmni: attempt.preferOmni,
+      })
+      if (start.status !== 'FAILED' && start.operationName) {
+        console.log(`    ↳ Polling operation ${start.operationName}...`)
+        const done = await waitForVideoCompletion(start.operationName, 360, 10)
+        if (done.status === 'COMPLETED' && done.videoUrl) {
+          const downloaded = await downloadVideoFile(done.videoUrl)
+          if (downloaded && downloaded.byteLength > 1024) {
+            return downloaded
+          }
+        } else if (done.error) {
+          console.warn(`    ⚠ ${attempt.tag} failed [${label}]: ${done.error.slice(0, 180)}`)
+          if (attempt.preferOmni && /quota|entitled|allowlist|interactions|not found|404|403/i.test(done.error)) {
+            vertexOmniUnavailable = true
+          }
+        }
+      } else if (start.error) {
+        console.warn(`    ⚠ ${attempt.tag} submit error [${label}]: ${start.error.slice(0, 180)}`)
+        if (/BILLING_DISABLED/i.test(start.error)) {
+          vertexBillingDisabled = true
+          return null
+        }
+        if (attempt.preferOmni && /quota|entitled|allowlist|interactions|not found|404|403/i.test(start.error)) {
+          vertexOmniUnavailable = true
+        }
+      }
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err)
+      if (/BILLING_DISABLED/i.test(msg)) {
+        vertexBillingDisabled = true
+        return null
+      }
+      if (attempt.preferOmni && /quota|entitled|allowlist|interactions|not found|404|403/i.test(msg)) {
+        vertexOmniUnavailable = true
+      }
+      console.warn(`    ⚠ ${attempt.tag} unavailable [${label}]: ${msg.slice(0, 180)}`)
+    }
+  }
+  return null
+}
 
 interface StudioPlateReference {
   buffer: Buffer
@@ -620,70 +689,25 @@ async function generateStudioPlate(
     }
   }
 
-  // 3. Fallback: Fal.ai — uses Flux Pro Kontext (image-referenced camera rotation) when a Base Anchor
-  //    Reference Plate is provided, then falls back to Flux Pro v1.1 Ultra for anchor generation.
-  const falKey = process.env.FAL_API_KEY?.trim() || process.env.FAL_KEY?.trim()
-  if (falKey) {
+  // 3. Fallback: Direct Kling Omni Image (klingai.com — zero Fal middleware)
+  if (hasDirectKlingCredentials()) {
     try {
-      const { fal } = await import('@fal-ai/client')
-      fal.config({ credentials: falKey })
-      if (refs.length > 0) {
-        try {
-          const primaryRef = refs[0]
-          const refUrl = await fal.storage.upload(
-            new Blob([new Uint8Array(primaryRef.buffer)], {
-              type: primaryRef.mimeType || 'image/jpeg',
-            })
-          )
-          const kontextRes = (await fal.subscribe('fal-ai/flux-pro/kontext', {
-            input: {
-              prompt,
-              image_url: refUrl,
-              aspect_ratio: '16:9',
-              output_format: 'jpeg',
-              safety_tolerance: '5',
-            },
-          })) as { data?: { images?: Array<{ url?: string }> }; images?: Array<{ url?: string }> }
-          const kontextUrl = kontextRes?.data?.images?.[0]?.url || kontextRes?.images?.[0]?.url
-          if (kontextUrl) {
-            const imgRes = await fetch(kontextUrl)
-            if (imgRes.ok) {
-              return {
-                buffer: Buffer.from(await imgRes.arrayBuffer()),
-                mimeType: 'image/jpeg',
-                provider: 'fal:flux-pro-kontext:ref-locked',
-              }
-            }
-          }
-        } catch (kontextErr) {
-          console.warn(
-            '    ⚠ Fal Flux Pro Kontext ref-lock failed, falling back to Flux Pro v1.1 Ultra:',
-            kontextErr instanceof Error ? kontextErr.message : kontextErr
-          )
-        }
-      }
-
-      const res = (await fal.subscribe('fal-ai/flux-pro/v1.1-ultra', {
-        input: {
-          prompt,
-          aspect_ratio: '16:9',
-          output_format: 'jpeg',
-          safety_tolerance: '5',
-        },
-      })) as { data?: { images?: Array<{ url?: string }> }; images?: Array<{ url?: string }> }
-      const url = res?.data?.images?.[0]?.url || res?.images?.[0]?.url
-      if (url) {
-        const imgRes = await fetch(url)
-        if (imgRes.ok) {
-          return {
-            buffer: Buffer.from(await imgRes.arrayBuffer()),
-            mimeType: 'image/jpeg',
-            provider: 'fal:flux-pro-1.1-ultra',
-          }
-        }
+      const refDataUris = refs.map(
+        (r) => `data:${r.mimeType || 'image/jpeg'};base64,${r.buffer.toString('base64')}`
+      )
+      const imgBuf = await runKlingOmniImage({
+        prompt,
+        imageList: refDataUris.length > 0 ? refDataUris.map((image) => ({ image })) : undefined,
+        resolution: '2k',
+        aspectRatio: '16:9',
+      })
+      return {
+        buffer: imgBuf,
+        mimeType: 'image/jpeg',
+        provider: `kling-direct:omni-image${refs.length > 0 ? ':ref-locked' : ''}`,
       }
     } catch (err) {
-      console.warn('    ⚠ Fal Flux Pro Ultra error:', err instanceof Error ? err.message : err)
+      console.warn('    ⚠ Direct Kling Omni Image error:', err instanceof Error ? err.message : err)
     }
   }
 
@@ -727,7 +751,7 @@ async function generateStudioPlate(
     }
   }
 
-  throw new Error('All studio plate image generators failed (Vertex, Gemini AI Studio, Fal, OpenAI)')
+  throw new Error('All studio plate image generators failed (Vertex, Gemini AI Studio, Direct Kling, OpenAI)')
 }
 
 async function generatePresenterCompositeImage(args: {
@@ -757,47 +781,65 @@ async function generatePresenterCompositeImage(args: {
   }
   if (!sceneBuf) return null
 
-  // 1. Primary: Fal Kling O3 Image-to-Image (locks Elena Vance identity into the target space plate)
-  const falKey = process.env.FAL_API_KEY?.trim() || process.env.FAL_KEY?.trim()
-  if (falKey) {
-    try {
-      const { fal } = await import('@fal-ai/client')
-      fal.config({ credentials: falKey })
-      const presenterUrl = await fal.storage.upload(
-        new Blob([new Uint8Array(presenterBuf)], { type: 'image/jpeg' })
-      )
-      const sceneUrl = args.anchorPlatePath.startsWith('http')
-        ? args.anchorPlatePath
-        : await fal.storage.upload(new Blob([new Uint8Array(sceneBuf)], { type: sceneMime }))
+  const compositePrompt = `Photorealistic 16:9 editorial video still placing the exact real estate advisor from Image 1 (Elena Vance, wearing her exact tailored cream coastal blazer and natural warm expression) standing in medium framing in the right-center foreground of the architectural setting in Image 2 (${args.spaceName} at 742 Oceanfront Terrace, Malibu). Match the ambient California lighting, crisp architectural depth of field, and natural shadow falloff so she looks genuinely filmed on location. Looking warmly into the camera lens, zero text or watermarks.`
 
-      const o3Res = (await fal.subscribe('fal-ai/kling-image/o3/image-to-image', {
-        input: {
-          prompt: `Photorealistic 16:9 editorial real estate video still of @Element1 (luxury property advisor Elena Vance in her exact tailored cream blazer) standing naturally in medium framing inside @Image1 (${args.spaceName} at 742 Oceanfront Terrace, Malibu). Warm poised smile, looking directly into the camera lens, matching ambient California lighting, natural depth of field, zero text or watermarks.`,
-          image_urls: [sceneUrl],
-          elements: [{ frontal_image_url: presenterUrl }],
-          aspect_ratio: '16:9',
-          num_images: 1,
-          result_type: 'single',
-        },
-        logs: false,
-      })) as { data?: { images?: Array<{ url?: string }> }; images?: Array<{ url?: string }> }
-      const outUrl = o3Res?.data?.images?.[0]?.url || o3Res?.images?.[0]?.url
-      if (outUrl) {
-        const imgRes = await fetch(outUrl)
-        if (imgRes.ok) {
-          console.log(`    ✓ Composited Elena Vance into [${args.spaceName}] via fal-ai/kling-image/o3`)
-          return Buffer.from(await imgRes.arrayBuffer())
-        }
+  // 1. Primary: GCP Vertex Gemini Image (multi-ref lock: Elena portrait + target space plate)
+  if (!vertexBillingDisabled) {
+    try {
+      const vResult = await generateVertexImage({
+        prompt: compositePrompt,
+        aspectRatio: '16:9',
+        imageSize: '2K',
+        modelTier: 'designer',
+        referenceImages: [
+          {
+            base64Image: presenterBuf.toString('base64'),
+            mimeType: 'image/jpeg',
+            name: 'agent-elena-presenter.jpg',
+          },
+          {
+            base64Image: sceneBuf.toString('base64'),
+            mimeType: sceneMime,
+            name: `${args.spaceName}-plate.jpg`,
+          },
+        ],
+      })
+      if (vResult?.imageBase64) {
+        console.log(`    ✓ Composited Elena Vance into [${args.spaceName}] via Vertex Gemini Image`)
+        return Buffer.from(vResult.imageBase64, 'base64')
       }
     } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err)
+      if (/BILLING_DISABLED|403/i.test(msg)) {
+        vertexBillingDisabled = true
+      }
+      console.warn('    ⚠ Vertex Gemini composite warning:', msg.slice(0, 160))
+    }
+  }
+
+  // 2. Secondary: Direct Kling Omni Image (if Vertex failed and Direct Kling credentials exist)
+  if (hasDirectKlingCredentials()) {
+    try {
+      const buf = await runKlingOmniImage({
+        prompt: `Photorealistic 16:9 editorial real estate video still of advisor Elena Vance in her exact tailored cream blazer standing naturally in medium framing inside ${args.spaceName} at 742 Oceanfront Terrace, Malibu. Warm poised smile, looking directly into the camera lens, matching ambient California lighting, zero text or watermarks.`,
+        imageList: [
+          { image: `data:image/jpeg;base64,${presenterBuf.toString('base64')}` },
+          { image: `data:${sceneMime};base64,${sceneBuf.toString('base64')}` },
+        ],
+        resolution: '2k',
+        aspectRatio: '16:9',
+      })
+      console.log(`    ✓ Composited Elena Vance into [${args.spaceName}] via Direct Kling Omni Image`)
+      return buf
+    } catch (err) {
       console.warn(
-        '    ⚠ Fal Kling O3 composite warning:',
+        '    ⚠ Direct Kling composite warning:',
         err instanceof Error ? err.message.slice(0, 160) : err
       )
     }
   }
 
-  // 2. Fallback: Google AI Studio Gemini Image
+  // 3. Fallback: Google AI Studio Gemini Image
   const geminiKey =
     process.env.GEMINI_API_KEY?.trim() || process.env.GOOGLE_GEMINI_API_KEY?.trim()
   if (!geminiKey) return null
@@ -879,59 +921,37 @@ async function generateBaseVeoPresenterClip(args: {
     `Steady tripod architectural cinema framing, soft California daylight, zero text overlays, straight vertical lines.`,
   ].join(' ')
 
-  // 1. Try Vertex Veo 3.1 first
-  if (!vertexBillingDisabled) {
-    try {
-      const refImages: Array<{ base64Image?: string; imageUrl?: string; referenceType: 'asset' }> = []
-      if (presenterB64) refImages.push({ base64Image: presenterB64, referenceType: 'asset' })
-      if (sceneRef) {
-        refImages.push(
-          sceneRef.startsWith('http')
-            ? { imageUrl: sceneRef, referenceType: 'asset' }
-            : { base64Image: sceneRef, referenceType: 'asset' }
-        )
-      }
-
-      console.log(`    ↳ Submitting Vertex Veo 3.1 base presenter job for [${args.space}]...`)
-      const start = await generateVideoWithVeo(prompt, {
-        aspectRatio: '16:9',
-        resolution: '720p',
-        durationSeconds: 8,
-        quality: 'fast',
-        personGeneration: 'allow_adult',
-        referenceImages: refImages.length > 0 ? refImages : undefined,
-      })
-      if (start.status !== 'FAILED' && start.operationName) {
-        console.log(`    ↳ Polling Veo operation ${start.operationName}...`)
-        const done = await waitForVideoCompletion(start.operationName, 360, 10)
-        if (done.status === 'COMPLETED' && done.videoUrl) {
-          const downloaded = await downloadVideoFile(done.videoUrl)
-          if (downloaded && downloaded.byteLength > 1024) {
-            return { buffer: downloaded, hasAudio: true }
-          }
-        }
-      } else if (start.error && /BILLING_DISABLED|403/i.test(start.error)) {
-        vertexBillingDisabled = true
-      }
-    } catch (err) {
-      const msg = err instanceof Error ? err.message : String(err)
-      if (/BILLING_DISABLED|403/i.test(msg)) {
-        vertexBillingDisabled = true
-      }
-      console.warn(
-        `    ⚠ Vertex Veo 3.1 unavailable for [${args.space}], falling back to Fal Kling I2V:`,
-        msg.slice(0, 160)
-      )
-    }
+  // 1. Try GCP Gemini Omni 1.2 Flash (1080p) -> automatic Vertex Veo 3.1 fallback
+  const refImages: Array<{ base64Image?: string; imageUrl?: string; referenceType: 'asset' }> = []
+  if (presenterB64) refImages.push({ base64Image: presenterB64, referenceType: 'asset' })
+  if (sceneRef) {
+    refImages.push(
+      sceneRef.startsWith('http')
+        ? { imageUrl: sceneRef, referenceType: 'asset' }
+        : { base64Image: sceneRef, referenceType: 'asset' }
+    )
+  }
+  const vertexVideoBuf = await runVertexVideoWithOmniFallback(
+    prompt,
+    {
+      aspectRatio: '16:9',
+      durationSeconds: 10,
+      quality: 'fast',
+      personGeneration: 'allow_adult',
+      referenceImages: refImages.length > 0 ? refImages : undefined,
+    },
+    args.space
+  )
+  if (vertexVideoBuf) {
+    return { buffer: vertexVideoBuf, hasAudio: true }
   }
 
-  // 2. Fallback: Composite Elena into the space + animate 10s talking presenter clip via Fal Kling v3 Pro I2V
-  const falKey = process.env.FAL_API_KEY?.trim() || process.env.FAL_KEY?.trim()
-  if (!falKey) {
-    throw new Error(`No video generator available for base clip [${args.space}] (Vertex unavailable & FAL_API_KEY missing)`)
+  // 2. Fallback: Composite Elena into the space + animate 10s talking presenter clip via Direct Kling API
+  if (!hasDirectKlingCredentials()) {
+    throw new Error(
+      `No video generator available for base clip [${args.space}] (Vertex Veo failed and KLING_ACCESS_KEY/KLING_SECRET_KEY are not set)`
+    )
   }
-  const { fal } = await import('@fal-ai/client')
-  fal.config({ credentials: falKey })
 
   console.log(`    ↳ Compositing Elena Vance into [${args.space}] keyframe...`)
   const compositeBuf = await generatePresenterCompositeImage({
@@ -939,56 +959,30 @@ async function generateBaseVeoPresenterClip(args: {
     anchorPlatePath: args.anchorPlatePath,
   })
   const startFrameBuf = compositeBuf || fs.readFileSync(presenterLocalPath)
-  const startImageUrl = await fal.storage.upload(new Blob([new Uint8Array(startFrameBuf)], { type: 'image/jpeg' }))
+  const startDataUri = `data:image/jpeg;base64,${startFrameBuf.toString('base64')}`
 
-  console.log(`    ↳ Rendering 10s base presenter video via fal-ai/kling-video/v3/pro/image-to-video...`)
-  const falRes = (await fal.subscribe('fal-ai/kling-video/v3/pro/image-to-video', {
-    input: {
-      prompt: `Warm luxury real estate advisor speaking naturally and calmly directly to the camera inside ${args.spaceName}, subtle poised hand gestures, gentle head movement, natural blinking, steady architectural tripod camera, zero text.`,
-      start_image_url: startImageUrl,
-      duration: '10',
-      aspect_ratio: '16:9',
-      generate_audio: false,
-    },
-    logs: true,
-  })) as { data?: { video?: { url?: string } }; video?: { url?: string } }
-
-  const outUrl = falRes?.data?.video?.url || falRes?.video?.url
-  if (!outUrl) {
-    throw new Error(`Fal Kling I2V returned no video URL for ${args.space}: ${JSON.stringify(falRes).slice(0, 260)}`)
-  }
-  const vidRes = await fetch(outUrl)
-  if (!vidRes.ok) throw new Error(`Failed to download Fal base video HTTP ${vidRes.status}`)
-  return { buffer: Buffer.from(await vidRes.arrayBuffer()), hasAudio: false }
+  console.log(`    ↳ Rendering 10s base presenter video via Direct Kling API (klingDirectClient)...`)
+  const mp4Buf = await runKlingVideo({
+    prompt: `Warm luxury real estate advisor speaking naturally and calmly directly to the camera inside ${args.spaceName}, subtle poised hand gestures, gentle head movement, natural blinking, steady architectural tripod camera, zero text.`,
+    startFrame: startDataUri,
+    duration: 10,
+    aspectRatio: '16:9',
+    quality: 'pro',
+    generateAudio: false,
+  })
+  return { buffer: mp4Buf, hasAudio: false }
 }
 
-async function runFalSyncLipSync(args: {
+async function runDirectKlingLipSync(args: {
   baseVideoUrl: string
   audioUrl: string
 }): Promise<Buffer> {
-  const falKey = process.env.FAL_API_KEY?.trim()
-  if (!falKey) {
-    throw new Error('FAL_API_KEY is not set — required for audio-driven lip-sync')
+  if (!hasDirectKlingCredentials()) {
+    throw new Error(
+      'Direct Kling credentials (KLING_ACCESS_KEY + KLING_SECRET_KEY or KLING_API_KEY) are not set — required for audio-driven lip-sync'
+    )
   }
-  const { fal } = await import('@fal-ai/client')
-  fal.config({ credentials: falKey })
-
-  const result = (await fal.subscribe('fal-ai/sync-lipsync/v2', {
-    input: {
-      video_url: args.baseVideoUrl,
-      audio_url: args.audioUrl,
-      sync_mode: 'bounce',
-    },
-    logs: true,
-  })) as { data?: { video?: { url?: string } }; video?: { url?: string } }
-
-  const outUrl = result?.data?.video?.url || result?.video?.url
-  if (!outUrl) {
-    throw new Error(`fal-ai/sync-lipsync/v2 returned no video URL: ${JSON.stringify(result).slice(0, 300)}`)
-  }
-  const res = await fetch(outUrl)
-  if (!res.ok) throw new Error(`Failed to download lip-sync video HTTP ${res.status}`)
-  return Buffer.from(await res.arrayBuffer())
+  return runKlingLipSync(args.baseVideoUrl, args.audioUrl)
 }
 
 // ============================================================================
@@ -1001,10 +995,10 @@ function runAudit(spaces: ExtendedDemoRoomKey[], langs: PropertyLanguageCode[]):
   console.log('================================================================================\n')
 
   const credStatus = [
-    ['ELEVENLABS_API_KEY (Thai eleven_v3 44.1kHz)', Boolean(process.env.ELEVENLABS_API_KEY?.trim())],
-    ['GOOGLE_APPLICATION_CREDENTIALS_JSON (Vertex Pro TTS/Veo/Gemini Image)', Boolean(process.env.GOOGLE_APPLICATION_CREDENTIALS_JSON?.trim())],
+    ['GOOGLE_APPLICATION_CREDENTIALS_JSON (Vertex Pro TTS / Veo 3.1 / Gemini Image)', Boolean(process.env.GOOGLE_APPLICATION_CREDENTIALS_JSON?.trim())],
     ['GOOGLE_API_KEY (Cloud TTS / Chirp 3 HD)', Boolean(process.env.GOOGLE_API_KEY?.trim())],
-    ['FAL_API_KEY (fal-ai/sync-lipsync/v2)', Boolean(process.env.FAL_API_KEY?.trim())],
+    ['GOOGLE_GEMINI_API_KEY (Gemini Studio TTS / Image)', Boolean((process.env.GOOGLE_GEMINI_API_KEY || process.env.GEMINI_API_KEY)?.trim())],
+    ['KLING Direct (KLING_ACCESS_KEY+KLING_SECRET_KEY or KLING_API_KEY)', hasDirectKlingCredentials()],
     ['BLOB_READ_WRITE_TOKEN (Vercel Blob CDN)', Boolean(process.env.BLOB_READ_WRITE_TOKEN?.trim())],
   ] as const
 
@@ -1108,15 +1102,15 @@ function runAudit(spaces: ExtendedDemoRoomKey[], langs: PropertyLanguageCode[]):
   console.log(`  • Cardinal Wall Audio (E/S/W): ${wallReady}/${wallTotal}`)
   console.log(`  • Bespoke Deep-Dive Plates:  ${bespokePlatesReady}/${bespokePlatesTotal} (fallbacks active until generated)`)
 
-  console.log('\nRecommended Next Commands:')
-  console.log('  1) Generate bespoke plates for Remote Executive Office (4 2K plates):')
-  console.log('     npm run tour:content -- --mode=plates --spaces=office --upload-blob')
-  console.log('  2) Generate 30s-60s detailed room narration & deep-dive audio across all 9 spaces (use --force to refresh upgraded 30s-60s scripts):')
-  console.log('     npm run tour:content -- --mode=audio --langs=en,es,ja,th --include-highlights --thai-engine=elevenlabs --force --upload-blob')
-  console.log('  3) Generate 3-to-10 architectural room-panning clips per space (e.g. 6 clips x 8s = 48s/space):')
+  console.log('\nRecommended Next Commands (100% GCP + Direct Kling):')
+  console.log('  1) Generate bespoke visual upgrades (Vertex Gemini Image + Vertex Veo 3.1 / Direct Kling):')
+  console.log('     npm run tour:content -- --mode=bespoke-upgrades --upload-blob')
+  console.log('  2) Generate GCP studio audio across all 9 spaces (Gemini Pro/Flash TTS -> Chirp3-HD):')
+  console.log('     npm run tour:content -- --mode=audio --langs=en,es,ja,th --include-highlights --include-walls --thai-engine=gemini-pro --upload-blob')
+  console.log('  3) Generate 3-to-10 architectural room-panning clips per space (Vertex Veo 3.1 / Direct Kling):')
   console.log('     npm run tour:content -- --mode=overview-clips --clips-per-space=6 --clip-duration=8 --upload-blob')
-  console.log('  4) Render & publish In-Scene Agent Sync videos across all 9 spaces (lip-synced via fal-ai/sync-lipsync/v2):')
-  console.log('     npm run tour:content -- --mode=agent-sync --langs=th --generate-base-veo --upload-blob')
+  console.log('  4) Render & publish In-Scene Agent Sync videos (Vertex Veo 3.1 base + Direct Kling lip-sync):')
+  console.log('     npm run tour:content -- --mode=agent-sync --langs=en,es,ja,th --generate-base-veo --upload-blob')
 }
 
 async function runThaiAudition(outDir: string, dryRun: boolean): Promise<void> {
@@ -1127,16 +1121,11 @@ async function runThaiAudition(outDir: string, dryRun: boolean): Promise<void> {
   const sampleScript = greatRoom.narrationByLanguage?.th?.script || ''
 
   console.log('====================================================================')
-  console.log(' Studio Thai Voice Audition (Great Room — 3 Broadcast Engines)')
+  console.log(' Studio Thai Voice Audition (Great Room — GCP Broadcast Engines)')
   console.log('====================================================================')
   console.log(`Script:\n  ${sampleScript}\n`)
 
   const candidates: Array<{ id: ThaiEngine; filename: string; label: string }> = [
-    {
-      id: 'elevenlabs',
-      filename: 'great-room-th-elevenlabs-v3.mp3',
-      label: 'ElevenLabs eleven_v3 (44.1 kHz / 128 kbps, language_code=th)',
-    },
     {
       id: 'gemini-pro',
       filename: 'great-room-th-gemini-2.5-pro.mp3',
@@ -1156,14 +1145,10 @@ async function runThaiAudition(outDir: string, dryRun: boolean): Promise<void> {
       continue
     }
     try {
-      let buf: Buffer
-      if (c.id === 'elevenlabs') {
-        buf = await synthElevenLabs(sampleScript, 'th', true)
-      } else if (c.id === 'gemini-pro') {
-        buf = await synthGeminiStudio(sampleScript, 'th', true, 'gemini-2.5-pro-tts')
-      } else {
-        buf = await synthChirp3Thai(sampleScript)
-      }
+      const buf =
+        c.id === 'gemini-pro'
+          ? await synthGeminiStudio(sampleScript, 'th', true, 'gemini-2.5-pro-tts')
+          : await synthChirp3(sampleScript, 'th')
       fs.writeFileSync(target, buf)
       console.log(`  ✓ ${c.filename} (${Math.round(buf.length / 1024)} KB) — ${c.label}`)
     } catch (err) {
@@ -1540,9 +1525,9 @@ async function runAgentSyncMode(args: {
       uploaded[preferredAudioFilename] = audioUrl
     }
 
-    // 3. Run audio-driven lip-sync onto the presenter base video
-    console.log(`  ▶ Lip-syncing ${job.filename} via fal-ai/sync-lipsync/v2...`)
-    const mp4Buf = await runFalSyncLipSync({ baseVideoUrl, audioUrl })
+    // 3. Run Direct Kling audio-driven lip-sync onto the presenter base video
+    console.log(`  ▶ Lip-syncing ${job.filename} via Direct Kling API (klingDirectClient)...`)
+    const mp4Buf = await runDirectKlingLipSync({ baseVideoUrl, audioUrl })
     fs.writeFileSync(path.join(args.outDir, job.filename), mp4Buf)
     console.log(`  ✓ Rendered ${job.filename} (${(mp4Buf.length / (1024 * 1024)).toFixed(2)} MB)`)
 
@@ -1551,6 +1536,156 @@ async function runAgentSyncMode(args: {
       uploaded[job.filename] = cdnUrl
       flushDemoMediaUrlsRegistry(uploaded)
       console.log(`    ↳ Uploaded -> ${cdnUrl}`)
+    }
+  }
+
+  return uploaded
+}
+
+async function renderI2VClipFromPlate(args: {
+  plateUrlOrPath: string
+  clipFilename: string
+  prompt: string
+  clipDurationSec: 5 | 8 | 10
+  outDir: string
+  uploadBlob: boolean
+}): Promise<{ mp4Buf: Buffer; cdnUrl?: string }> {
+  let startFrame = args.plateUrlOrPath
+  if (!args.plateUrlOrPath.startsWith('http')) {
+    const abs = path.isAbsolute(args.plateUrlOrPath)
+      ? args.plateUrlOrPath
+      : path.resolve(process.cwd(), 'public', args.plateUrlOrPath.replace(/^\//, ''))
+    const buf = fs.readFileSync(abs)
+    startFrame = `data:image/jpeg;base64,${buf.toString('base64')}`
+  }
+
+  // 1. Primary: GCP Gemini Omni 1.2 Flash (1080p) -> automatic Vertex Veo 3.1 fallback
+  const requestedDuration = args.clipDurationSec >= 10 ? 10 : args.clipDurationSec <= 5 ? 6 : 8
+  console.log(`  ▶ Rendering ${args.clipFilename} (${requestedDuration}s) via GCP Omni 1.2 Flash / Veo 3.1 I2V...`)
+  let mp4Buf = await runVertexVideoWithOmniFallback(
+    args.prompt,
+    {
+      aspectRatio: '16:9',
+      durationSeconds: requestedDuration,
+      quality: 'fast',
+      personGeneration: 'dont_allow',
+      startFrame,
+    },
+    args.clipFilename
+  )
+
+  // 2. Fallback: Direct Kling API (klingai.com — zero Fal middleware)
+  if (!mp4Buf) {
+    if (!hasDirectKlingCredentials()) {
+      throw new Error(
+        `No I2V video generator available for ${args.clipFilename} (Vertex Veo unavailable & KLING_ACCESS_KEY/KLING_SECRET_KEY not set)`
+      )
+    }
+    console.log(`  ▶ Rendering ${args.clipFilename} via Direct Kling API (klingDirectClient)...`)
+    mp4Buf = await runKlingVideo({
+      prompt: args.prompt,
+      startFrame,
+      duration: args.clipDurationSec === 10 ? 10 : 5,
+      aspectRatio: '16:9',
+      quality: 'pro',
+      generateAudio: false,
+    })
+  }
+
+  fs.writeFileSync(path.join(args.outDir, args.clipFilename), mp4Buf)
+  console.log(`  ✓ Rendered ${args.clipFilename} (${(mp4Buf.length / (1024 * 1024)).toFixed(2)} MB)`)
+
+  let cdnUrl: string | undefined
+  if (args.uploadBlob) {
+    cdnUrl = await uploadBufferToVercelBlob(args.clipFilename, mp4Buf, 'video/mp4')
+    flushDemoMediaUrlsRegistry({ [args.clipFilename]: cdnUrl })
+    console.log(`    ↳ Uploaded -> ${cdnUrl}`)
+  }
+  return { mp4Buf, cdnUrl }
+}
+
+async function runBespokeUpgradesMode(args: {
+  spaces: ExtendedDemoRoomKey[]
+  clipDurationSec: 5 | 8 | 10
+  outDir: string
+  uploadBlob: boolean
+  force: boolean
+  dryRun: boolean
+}): Promise<Record<string, string>> {
+  const targets = BESPOKE_UPGRADE_SPECS.filter((s) => args.spaces.includes(s.space))
+  const platesDir = path.join(args.outDir, 'plates')
+  fs.mkdirSync(platesDir, { recursive: true })
+  const uploaded: Record<string, string> = {}
+
+  console.log('====================================================================')
+  console.log(` Bespoke Visual Upgrades (Replacing Reused Stock/Room Clips) — ${targets.length} scenes`)
+  console.log('====================================================================')
+
+  for (const spec of targets) {
+    const localPlatePath = path.join(platesDir, spec.plateFilename)
+    let plateSource: string | null = getLiveDemoMediaUrl(spec.plateFilename)
+    if (!plateSource && fs.existsSync(localPlatePath) && !args.force) {
+      plateSource = localPlatePath
+    }
+
+    if (!plateSource || args.force) {
+      if (args.dryRun) {
+        console.log(`  [DRY-RUN PLATE] ${spec.plateFilename} (${spec.space})`)
+      } else {
+        const refs: StudioPlateReference[] = []
+        if (spec.anchorPlateRelativePath) {
+          const anchorAbs = path.resolve(process.cwd(), spec.anchorPlateRelativePath)
+          if (fs.existsSync(anchorAbs)) {
+            refs.push({
+              buffer: fs.readFileSync(anchorAbs),
+              mimeType: 'image/jpeg',
+              name: path.basename(anchorAbs),
+            })
+          }
+        }
+        const generated = await generateStudioPlate(spec.platePrompt, {
+          referenceImages: refs.length > 0 ? refs : undefined,
+        })
+        fs.writeFileSync(localPlatePath, generated.buffer)
+        plateSource = localPlatePath
+        console.log(`  ✓ Saved ${spec.plateFilename} (${Math.round(generated.buffer.length / 1024)} KB, ${generated.provider})`)
+        if (args.uploadBlob) {
+          const cdnUrl = await uploadBufferToVercelBlob(
+            spec.plateFilename,
+            generated.buffer,
+            generated.mimeType || 'image/jpeg'
+          )
+          uploaded[spec.plateFilename] = cdnUrl
+          plateSource = cdnUrl
+          flushDemoMediaUrlsRegistry(uploaded)
+        }
+      }
+    } else {
+      console.log(`  [EXISTS PLATE] ${spec.plateFilename}`)
+    }
+
+    if (!args.force && getLiveDemoMediaUrl(spec.clipFilename)) {
+      console.log(`  [EXISTS CLIP] ${spec.clipFilename}`)
+      continue
+    }
+
+    if (args.dryRun) {
+      console.log(`  [DRY-RUN CLIP ${args.clipDurationSec}s] ${spec.clipFilename} <- ${spec.plateFilename}`)
+      continue
+    }
+
+    if (plateSource) {
+      const { cdnUrl } = await renderI2VClipFromPlate({
+        plateUrlOrPath: plateSource,
+        clipFilename: spec.clipFilename,
+        prompt: spec.clipPrompt,
+        clipDurationSec: args.clipDurationSec,
+        outDir: args.outDir,
+        uploadBlob: args.uploadBlob,
+      })
+      if (cdnUrl) {
+        uploaded[spec.clipFilename] = cdnUrl
+      }
     }
   }
 
@@ -1575,8 +1710,6 @@ async function runOverviewClipsMode(args: {
     ` 30s-60s Room-Panning Overview Clips (${targetClipsPerSpace} clips × ${args.clipDurationSec}s = ${targetClipsPerSpace * args.clipDurationSec}s/space)`
   )
   console.log('====================================================================')
-
-  const falKey = process.env.FAL_API_KEY?.trim() || process.env.FAL_KEY?.trim()
 
   for (const space of args.spaces) {
     const room = tour.rooms.find((r) => r.id === DEMO_ROOM_KEY_TO_ID[space])
@@ -1608,48 +1741,16 @@ async function runOverviewClipsMode(args: {
         continue
       }
 
-      if (!falKey) {
-        throw new Error('FAL_API_KEY is required to render multi-clip overview pans via Kling v3 Pro I2V')
-      }
-      const { fal } = await import('@fal-ai/client')
-      fal.config({ credentials: falKey })
-
-      let startImageUrl = plateUrl
-      if (!plateUrl.startsWith('http')) {
-        const abs = path.resolve(process.cwd(), 'public', plateUrl.replace(/^\//, ''))
-        const buf = fs.readFileSync(abs)
-        startImageUrl = await fal.storage.upload(
-          new Blob([new Uint8Array(buf)], { type: 'image/jpeg' })
-        )
-      }
-
-      console.log(`  ▶ Rendering ${filename} (${args.clipDurationSec}s) via fal-ai/kling-video/v3/pro/image-to-video...`)
-      const falRes = (await fal.subscribe('fal-ai/kling-video/v3/pro/image-to-video', {
-        input: {
-          prompt,
-          start_image_url: startImageUrl,
-          duration: args.clipDurationSec === 10 ? '10' : '5',
-          aspect_ratio: '16:9',
-          generate_audio: false,
-        },
-        logs: true,
-      })) as { data?: { video?: { url?: string } }; video?: { url?: string } }
-
-      const outUrl = falRes?.data?.video?.url || falRes?.video?.url
-      if (!outUrl) {
-        throw new Error(`No video URL returned for ${filename}`)
-      }
-      const vidRes = await fetch(outUrl)
-      if (!vidRes.ok) throw new Error(`Failed to download ${filename}: HTTP ${vidRes.status}`)
-      const mp4Buf = Buffer.from(await vidRes.arrayBuffer())
-      fs.writeFileSync(path.join(args.outDir, filename), mp4Buf)
-      console.log(`  ✓ Rendered ${filename} (${(mp4Buf.length / (1024 * 1024)).toFixed(2)} MB)`)
-
-      if (args.uploadBlob) {
-        const cdnUrl = await uploadBufferToVercelBlob(filename, mp4Buf, 'video/mp4')
+      const { cdnUrl } = await renderI2VClipFromPlate({
+        plateUrlOrPath: plateUrl,
+        clipFilename: filename,
+        prompt,
+        clipDurationSec: args.clipDurationSec,
+        outDir: args.outDir,
+        uploadBlob: args.uploadBlob,
+      })
+      if (cdnUrl) {
         uploaded[filename] = cdnUrl
-        flushDemoMediaUrlsRegistry(uploaded)
-        console.log(`    ↳ Uploaded -> ${cdnUrl}`)
       }
     }
   }
@@ -1660,7 +1761,7 @@ async function runOverviewClipsMode(args: {
 async function main() {
   const argv = process.argv.slice(2)
   const mode = (getFlag(argv, 'mode') as RunMode) || 'audit'
-  const thaiEngine = (getFlag(argv, 'thai-engine') as ThaiEngine) || 'elevenlabs'
+  const thaiEngine = (getFlag(argv, 'thai-engine') as ThaiEngine) || 'gemini-pro'
   const generalEngine = (getFlag(argv, 'voice-engine') as GeneralVoiceEngine) || 'gemini'
   const clipsPerSpace = Number(getFlag(argv, 'clips-per-space') || '6')
   const rawClipDur = Number(getFlag(argv, 'clip-duration') || '8')
@@ -1706,6 +1807,18 @@ async function main() {
 
   if (mode === 'plates' || mode === 'all') {
     const res = await runPlatesMode({ spaces, outDir, uploadBlob, force, dryRun })
+    Object.assign(allUploaded, res)
+  }
+
+  if (mode === 'bespoke-upgrades' || mode === 'all') {
+    const res = await runBespokeUpgradesMode({
+      spaces,
+      clipDurationSec,
+      outDir,
+      uploadBlob,
+      force,
+      dryRun,
+    })
     Object.assign(allUploaded, res)
   }
 

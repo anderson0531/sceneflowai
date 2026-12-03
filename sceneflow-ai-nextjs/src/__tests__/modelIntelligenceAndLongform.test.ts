@@ -10,10 +10,17 @@ import {
 } from '@/lib/vertexai/llmTelemetry'
 import {
   clearAllCanaryOverrides,
+  listCanaryOverridesAsync,
   resolveCanaryModelForRequest,
   setCanaryOverride,
+  setCanaryOverrideAsync,
 } from '@/lib/models/canaryOverrideStore'
-import { resolveTierRoute } from '@/lib/llm/tierRouter'
+import { resolveTierRoute, resolveTierRouteAsync } from '@/lib/llm/tierRouter'
+import {
+  computeEffectiveCostPerUsableSecond,
+  selectGoldenFixtures,
+} from '@/lib/models/goldenEvalSuite'
+import { getVideoProviderCapabilities } from '@/lib/video/videoGenerationPolicy'
 import {
   createEmptyContinuityLedger,
   formatContinuityLedgerBlock,
@@ -264,5 +271,46 @@ describe('Phase 3B: Admin Model Intelligence & Upgrade Advisor (MIUA)', () => {
 
     const workhorseDossier = report.dossiers.find((d) => d.entryId === 'text-workhorse')
     expect(workhorseDossier?.verdict).toBe('UPGRADE_RECOMMENDED')
+  })
+
+  it('supports multimodal canary surfaces, async route resolution, multimodal fixtures, and provider capabilities', async () => {
+    clearAllCanaryOverrides()
+    await setCanaryOverrideAsync({
+      surface: 'video_standard',
+      mode: 'canary_percent',
+      candidateModelId: 'veo-4.0-preview',
+      provider: 'vertex',
+      percent: 100,
+      updatedBy: 'test-admin',
+    })
+
+    const active = await listCanaryOverridesAsync()
+    expect(active).toHaveLength(1)
+    expect(active[0]?.surface).toBe('video_standard')
+
+    const route = await resolveTierRouteAsync({
+      tier: 'tier2_scene_writer',
+      surface: 'video_standard',
+      bucketKey: 'user-123',
+    })
+    expect(route.isCanary).toBe(true)
+    expect(route.modelId).toBe('veo-4.0-preview')
+
+    const mmFixtures = selectGoldenFixtures({
+      categories: ['video_continuity', 'bookend_keyframe', 'multilingual_dub'],
+    })
+    expect(mmFixtures).toHaveLength(3)
+
+    const effectiveCogs = computeEffectiveCostPerUsableSecond({
+      rawCostUsd: 0.4,
+      retryCount: 2,
+      usableSeconds: 8,
+    })
+    expect(effectiveCogs).toBe(0.15)
+
+    const vertexCaps = getVideoProviderCapabilities('vertex')
+    const klingCaps = getVideoProviderCapabilities('kling')
+    expect(vertexCaps.maxReferenceImages).toBe(8)
+    expect(klingCaps.maxSingleTakeSeconds).toBe(15)
   })
 })

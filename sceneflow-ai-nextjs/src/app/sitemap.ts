@@ -11,13 +11,22 @@ function resolveSiteUrl(): string {
 
 const SITE_URL = resolveSiteUrl()
 
+const MARKETING_SITEMAP_PATHS = [
+  '/for/real-estate',
+  '/for/funeral-homes',
+  '/for/indie-studios',
+  '/property-tours',
+  '/showcase',
+] as const
+
 export default function sitemap(): MetadataRoute.Sitemap {
   const lastModified = new Date()
+  const allPaths = Array.from(new Set([...LEGAL_SITEMAP_PATHS, ...MARKETING_SITEMAP_PATHS]))
 
-  return LEGAL_SITEMAP_PATHS.map((path) => ({
+  return allPaths.map((path) => ({
     url: `${SITE_URL}${path === '/' ? '' : path}`,
     lastModified,
-    changeFrequency: path === '/' ? 'weekly' : 'monthly',
-    priority: path === '/' ? 1 : 0.7,
+    changeFrequency: path === '/' || path.startsWith('/for/') ? 'weekly' : 'monthly',
+    priority: path === '/' ? 1 : path.startsWith('/for/') ? 0.9 : 0.7,
   }))
 }

@@ -1103,7 +1103,6 @@ export function buildDeepDiveDemoSpaces(nowIso: string): PropertyRoom[] {
     mode: 'narration' | 'agent'
   ): string =>
     getOptionalDemoMediaUrl(`${mode === 'agent' ? 'agent' : 'narration'}-${roomKey}-${lang}.mp3`) ||
-    getOptionalDemoMediaUrl(`narration-${roomKey}-${lang}.mp3`) ||
     buildDemoAudioUrl({ roomKey, lang, mode })
 
   const resolveAgentVideo = (
@@ -1675,7 +1674,6 @@ export function buildRemoteExecutiveOfficeSpace(nowIso: string): PropertyRoom {
 
   const resolveAudio = (lang: PropertyLanguageCode, mode: 'narration' | 'agent'): string =>
     getOptionalDemoMediaUrl(`${mode === 'agent' ? 'agent' : 'narration'}-office-${lang}.mp3`) ||
-    getOptionalDemoMediaUrl(`narration-office-${lang}.mp3`) ||
     buildDemoAudioUrl({ roomKey: 'office', lang, mode })
 
   const buildPerspNarration = (

@@ -1,8 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { requireAdminSession } from '@/lib/admin/requireAdmin'
 import {
-  listCanaryOverrides,
-  setCanaryOverride,
+  listCanaryOverridesAsync,
+  setCanaryOverrideAsync,
   type CanaryMode,
   type CanarySurface,
 } from '@/lib/models/canaryOverrideStore'
@@ -15,7 +15,7 @@ export async function GET() {
   if (!session.authorized) {
     return NextResponse.json({ error: 'Admin access required' }, { status: 401 })
   }
-  return NextResponse.json({ overrides: listCanaryOverrides() })
+  return NextResponse.json({ overrides: await listCanaryOverridesAsync(true) })
 }
 
 export async function POST(req: NextRequest) {
@@ -33,7 +33,7 @@ export async function POST(req: NextRequest) {
   const note = typeof body?.note === 'string' ? body.note : undefined
 
   try {
-    const updated = setCanaryOverride({
+    const updated = await setCanaryOverrideAsync({
       surface,
       mode,
       candidateModelId,
@@ -42,7 +42,7 @@ export async function POST(req: NextRequest) {
       updatedBy: session.email || 'admin',
       note,
     })
-    return NextResponse.json({ updated, overrides: listCanaryOverrides() })
+    return NextResponse.json({ updated, overrides: await listCanaryOverridesAsync() })
   } catch (err) {
     return NextResponse.json(
       { error: err instanceof Error ? err.message : 'Invalid canary override' },

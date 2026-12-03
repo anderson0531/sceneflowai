@@ -18,6 +18,8 @@ interface CallbackPayload {
   outputPath?: string;
   downloadUrl?: string;
   error?: string;
+  encoder?: string;
+  renderDurationMs?: number;
 }
 
 // Simple API key validation for callback security
@@ -49,7 +51,7 @@ export async function POST(request: NextRequest) {
     }
 
     const body = await request.json() as CallbackPayload;
-    const { jobId, status, progress, outputPath, downloadUrl, error } = body;
+    const { jobId, status, progress, outputPath, downloadUrl, error, encoder, renderDurationMs } = body;
 
     if (!jobId) {
       return NextResponse.json(
@@ -70,6 +72,8 @@ export async function POST(request: NextRequest) {
       progress,
       hasDownloadUrl: !!downloadUrl,
       hasError: !!error,
+      ...(encoder ? { encoder } : {}),
+      ...(typeof renderDurationMs === 'number' ? { renderDurationMs } : {}),
     });
 
     // Find the job by its primary key (id)

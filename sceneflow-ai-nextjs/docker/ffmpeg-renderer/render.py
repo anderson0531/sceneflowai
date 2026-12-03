@@ -268,6 +268,8 @@ def send_callback(
     progress: int = 0,
     output_url: Optional[str] = None,
     error: Optional[str] = None,
+    encoder: Optional[str] = None,
+    render_duration_ms: Optional[int] = None,
 ):
     """
     Send status update to callback URL.
@@ -279,6 +281,8 @@ def send_callback(
         progress: Progress percentage (0-100)
         output_url: URL to download output (when completed)
         error: Error message (when failed)
+        encoder: Encoder used for the render (e.g., h264_nvenc, libx264, stream_copy)
+        render_duration_ms: Wall-clock FFmpeg encode time in milliseconds
     """
     if not callback_url:
         return
@@ -293,6 +297,10 @@ def send_callback(
             payload['outputUrl'] = output_url
         if error:
             payload['error'] = error
+        if encoder:
+            payload['encoder'] = encoder
+        if render_duration_ms is not None:
+            payload['renderDurationMs'] = render_duration_ms
         
         response = requests.post(
             callback_url,
@@ -304,6 +312,56 @@ def send_callback(
         
     except Exception as e:
         log(f"Callback failed: {e}", 'WARN')
+
+
+def detect_ffmpeg_encoder(cmd: List[str]) -> str:
+    """Identify the active video encoder from the built FFmpeg command."""
+    for i, token in enumerate(cmd):
+        if token == '-c:v' and i + 1 < len(cmd):
+            return cmd[i + 1]
+    if '-c' in cmd:
+        idx = cmd.index('-c')
+        if idx + 1 < len(cmd) and cmd[idx + 1] == 'copy':
+            return 'stream_copy'
+    return 'unknown'
+
+
+def run_timed_render_and_finish(
+    job_id: str,
+    ffmpeg_cmd: List[str],
+    output_file: str,
+    output_path_gcs: str,
+    callback_url: str,
+    failure_label: str = "FFmpeg render failed",
+):
+    """Run FFmpeg with wall-clock timing telemetry, then upload and notify."""
+    encoder = detect_ffmpeg_encoder(ffmpeg_cmd)
+    started_at = time.monotonic()
+    success = run_ffmpeg(ffmpeg_cmd, timeout=7200)
+    render_duration_ms = int((time.monotonic() - started_at) * 1000)
+
+    if not success:
+        log(f"{failure_label} (encoder={encoder}, duration_ms={render_duration_ms})", 'ERROR')
+        send_callback(
+            callback_url,
+            job_id,
+            'FAILED',
+            0,
+            error=failure_label,
+            encoder=encoder,
+            render_duration_ms=render_duration_ms,
+        )
+        sys.exit(1)
+
+    log(f"RENDER_TELEMETRY job_id={job_id} encoder={encoder} duration_ms={render_duration_ms}")
+    finish_render(
+        job_id,
+        output_file,
+        output_path_gcs,
+        callback_url,
+        encoder=encoder,
+        render_duration_ms=render_duration_ms,
+    )
 
 
 def main():
@@ -469,15 +527,7 @@ def render_ken_burns(job_id: str, segments: list, audio_clips: list,
     send_callback(callback_url, job_id, 'PROCESSING', 60)
     
     # Run FFmpeg (allow up to 2 hours for long videos)
-    success = run_ffmpeg(ffmpeg_cmd, timeout=7200)
-    
-    if not success:
-        log("FFmpeg render failed", 'ERROR')
-        send_callback(callback_url, job_id, 'FAILED', 0, error="FFmpeg render failed")
-        sys.exit(1)
-    
-    # Upload and finish
-    finish_render(job_id, output_file, output_path_gcs, callback_url)
+    run_timed_render_and_finish(job_id, ffmpeg_cmd, output_file, output_path_gcs, callback_url)
 
 
 def render_video_concatenation(job_id: str, video_segments: list, audio_clips: list,
@@ -684,21 +734,20 @@ def render_video_concatenation(job_id: str, video_segments: list, audio_clips: l
     send_callback(callback_url, job_id, 'PROCESSING', 60)
     
     # Run FFmpeg (allow up to 2 hours for long videos)
-    success = run_ffmpeg(ffmpeg_cmd, timeout=7200)
-    
-    if not success:
-        log("FFmpeg render failed", 'ERROR')
-        send_callback(callback_url, job_id, 'FAILED', 0, error="FFmpeg render failed")
-        sys.exit(1)
-    
-    # Upload and finish
-    finish_render(job_id, output_file, output_path_gcs, callback_url)
+    run_timed_render_and_finish(job_id, ffmpeg_cmd, output_file, output_path_gcs, callback_url)
 
 
-def finish_render(job_id: str, output_file: str, output_path_gcs: str, callback_url: str):
+def finish_render(
+    job_id: str,
+    output_file: str,
+    output_path_gcs: str,
+    callback_url: str,
+    encoder: Optional[str] = None,
+    render_duration_ms: Optional[int] = None,
+):
     """Common finishing steps: upload to GCS and cleanup."""
     
-    send_callback(callback_url, job_id, 'PROCESSING', 90)
+    send_callback(callback_url, job_id, 'PROCESSING', 90, encoder=encoder, render_duration_ms=render_duration_ms)
     
     # Upload output to GCS
     log("=== Uploading Output ===")
@@ -736,7 +785,15 @@ def finish_render(job_id: str, output_file: str, output_path_gcs: str, callback_
         download_url = output_path_gcs
     
     # Send completion callback
-    send_callback(callback_url, job_id, 'COMPLETED', 100, output_url=download_url)
+    send_callback(
+        callback_url,
+        job_id,
+        'COMPLETED',
+        100,
+        output_url=download_url,
+        encoder=encoder,
+        render_duration_ms=render_duration_ms,
+    )
     
     log("=== Render Complete ===")
     log(f"Output: {output_path_gcs}")
@@ -792,13 +849,14 @@ def render_stitch_clips(job_id: str, clip_urls: list, output_path_gcs: str,
     )
 
     send_callback(callback_url, job_id, 'PROCESSING', 60)
-    success = run_ffmpeg(ffmpeg_cmd, timeout=7200)
-    if not success:
-        log("Stitch FFmpeg render failed", 'ERROR')
-        send_callback(callback_url, job_id, 'FAILED', 0, error="Stitch FFmpeg render failed")
-        sys.exit(1)
-
-    finish_render(job_id, output_file, output_path_gcs, callback_url)
+    run_timed_render_and_finish(
+        job_id,
+        ffmpeg_cmd,
+        output_file,
+        output_path_gcs,
+        callback_url,
+        failure_label="Stitch FFmpeg render failed",
+    )
 
 
 if __name__ == '__main__':

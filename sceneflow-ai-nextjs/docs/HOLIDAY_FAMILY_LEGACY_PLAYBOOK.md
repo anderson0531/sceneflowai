@@ -1,6 +1,6 @@
 # Evergreen Retiree Life-Series & Legacy Film Playbook (`LifeFocus LLC`)
 
-> **RECHARGE FIRST · LAUNCH DEC / JAN (ZERO BURNOUT):** Rest and recharge before December 3. Launch this white-label video studio cleanly in **late December / January** as an **evergreen, year-round business**—not tied to a frantic holiday deadline—delegated to a part-time **Project Manager (PM)** inside SceneFlow's white-label RBAC workspace while you run global multilingual ads and keep 90% focus on `SceneFlow AI LLC`.
+> **RECHARGE FIRST · LAUNCH DEC / JAN (ZERO BURNOUT):** Rest and recharge before December 3. Launch this white-label video studio cleanly in **late December / January** as an **evergreen, year-round business**—not tied to a frantic holiday deadline—delegated to a part-time **Project Manager (PM)** inside SceneFlow's white-label RBAC workspace while you run global multilingual ads and keep 90% focus on `SceneFlow Studio, LLC`.
 >
 > **ENTITY FIREWALL RULE (CRITICAL):** Operate **100% under `LifeFocus LLC` (`EIN 99-5087112`)** under its own brand/domain. Never advertise done-for-you services on `sceneflowai.studio` or mention this service in your Google/NVIDIA/ElevenLabs SaaS grant applications.
 
