@@ -223,3 +223,13 @@ describe('withDatabaseSelfHeal retries SSL once after reset', () => {
     expect(attempts).toBe(2)
   })
 })
+
+describe('database circuit breaker & connect timeout guardrails', () => {
+  it('gives Cloud SQL / pool.max=1 enough headroom (20s), releases late connections, and requires consecutive timeouts before tripping', () => {
+    expect(DATABASE_CONFIG).toContain('const DB_CONNECT_TIMEOUT_MS = 20_000')
+    expect(DATABASE_CONFIG).toContain('const CONSECUTIVE_TIMEOUTS_TO_TRIP = 2')
+    expect(DATABASE_CONFIG).toContain('releaseLateConnection')
+    expect(DATABASE_CONFIG).toContain('onLateResolve?.(value)')
+    expect(DATABASE_CONFIG).toContain('consecutiveTimeouts = 0')
+  })
+})

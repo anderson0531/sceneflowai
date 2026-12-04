@@ -454,34 +454,57 @@ async function resetDatabaseConnectionCoalesced(): Promise<void> {
  * all ~72 routes that call `sequelize.authenticate()` or models directly, without
  * threading `ensureDatabaseConnection` through each call site.
  */
-const DB_CIRCUIT_COOLDOWN_MS = 30_000
-const DB_CONNECT_TIMEOUT_MS = 8_000
+const DB_CIRCUIT_COOLDOWN_MS = 15_000
+const DB_CONNECT_TIMEOUT_MS = 20_000
+const CONSECUTIVE_TIMEOUTS_TO_TRIP = 2
 let dbCircuitOpenUntil = 0
 let dbCircuitReason = ''
+let consecutiveTimeouts = 0
 
 export function isDatabaseCircuitOpen(): boolean {
   return Date.now() < dbCircuitOpenUntil
 }
 
-function shouldTripDatabaseCircuit(error: unknown): boolean {
-  if (isTransientConnectionCapacityError(error)) return false
+function isHardInfrastructureFailure(error: unknown): boolean {
   if (isCloudSqlInstanceSuspendedError(error)) return true
   if (isGcpAuthOrProjectAccessError(error)) return true
   const err = error as { name?: string; code?: string; message?: string }
   const code = err?.code ?? ''
   const msg = String(err?.message ?? '')
-  if (code === 'ECONNREFUSED' || code === 'ETIMEDOUT' || code === 'ENOTFOUND' || code === 'EAI_AGAIN') {
-    return true
-  }
-  if (/connect timeout|connection refused|network is unreachable|socket hang up/i.test(msg)) {
-    return true
+  if (code === 'ECONNREFUSED' || code === 'ENOTFOUND') return true
+  if (/connection refused|network is unreachable/i.test(msg)) return true
+  return false
+}
+
+function isTimeoutOrTransientNetworkError(error: unknown): boolean {
+  if (isTransientConnectionCapacityError(error)) return false
+  const err = error as { name?: string; code?: string; message?: string }
+  const code = err?.code ?? ''
+  const msg = String(err?.message ?? '')
+  if (code === 'ETIMEDOUT' || code === 'EAI_AGAIN') return true
+  if (/connect timeout|socket hang up/i.test(msg)) return true
+  return false
+}
+
+function shouldTripDatabaseCircuit(error: unknown): boolean {
+  if (isTransientConnectionCapacityError(error)) return false
+  if (isHardInfrastructureFailure(error)) return true
+  if (isTimeoutOrTransientNetworkError(error)) {
+    consecutiveTimeouts += 1
+    return consecutiveTimeouts >= CONSECUTIVE_TIMEOUTS_TO_TRIP
   }
   return false
 }
 
-function withConnectionTimeout<T>(promise: Promise<T>, timeoutMs: number): Promise<T> {
+function withConnectionTimeout<T>(
+  promise: Promise<T>,
+  timeoutMs: number,
+  onLateResolve?: (value: T) => void
+): Promise<T> {
   return new Promise<T>((resolve, reject) => {
+    let settled = false
     const timer = setTimeout(() => {
+      settled = true
       const err = new Error(`Database connect timeout after ${timeoutMs}ms`)
       err.name = 'SequelizeConnectionError'
       ;(err as Error & { code?: string }).code = 'ETIMEDOUT'
@@ -490,10 +513,18 @@ function withConnectionTimeout<T>(promise: Promise<T>, timeoutMs: number): Promi
     promise.then(
       (value) => {
         clearTimeout(timer)
+        if (settled) {
+          // Never leak a pool.max=1 socket if getConnection resolves after timeout.
+          onLateResolve?.(value)
+          return
+        }
+        settled = true
         resolve(value)
       },
       (error) => {
         clearTimeout(timer)
+        if (settled) return
+        settled = true
         reject(error)
       }
     )
@@ -503,8 +534,18 @@ function withConnectionTimeout<T>(promise: Promise<T>, timeoutMs: number): Promi
 function installGlobalSslSelfHeal(instance: Sequelize): void {
   const manager = instance.connectionManager as {
     getConnection: (options?: unknown) => Promise<unknown>
+    releaseConnection?: (connection: unknown) => Promise<void> | void
   }
   const originalGetConnection = manager.getConnection.bind(manager)
+  const releaseLateConnection = (conn: unknown) => {
+    try {
+      if (typeof manager.releaseConnection === 'function') {
+        void Promise.resolve(manager.releaseConnection(conn)).catch(() => {})
+      }
+    } catch {
+      /* best-effort */
+    }
+  }
 
   manager.getConnection = async (options?: unknown) => {
     if (Date.now() < dbCircuitOpenUntil) {
@@ -516,15 +557,19 @@ function installGlobalSslSelfHeal(instance: Sequelize): void {
     try {
       const conn = await withConnectionTimeout(
         originalGetConnection(options),
-        DB_CONNECT_TIMEOUT_MS
+        DB_CONNECT_TIMEOUT_MS,
+        releaseLateConnection
       )
       dbCircuitOpenUntil = 0
+      consecutiveTimeouts = 0
       return conn
     } catch (error) {
       if (shouldTripDatabaseCircuit(error)) {
         dbCircuitReason = error instanceof Error ? error.message : String(error)
         dbCircuitOpenUntil = Date.now() + DB_CIRCUIT_COOLDOWN_MS
-        cloudSqlOptsPromise = null
+        if (isHardInfrastructureFailure(error)) {
+          cloudSqlOptsPromise = null
+        }
         console.warn(
           `[database] Circuit breaker opened for ${DB_CIRCUIT_COOLDOWN_MS / 1000}s (${dbCircuitReason})`
         )
@@ -548,9 +593,11 @@ function installGlobalSslSelfHeal(instance: Sequelize): void {
       try {
         const retried = await withConnectionTimeout(
           originalGetConnection(options),
-          DB_CONNECT_TIMEOUT_MS
+          DB_CONNECT_TIMEOUT_MS,
+          releaseLateConnection
         )
         dbCircuitOpenUntil = 0
+        consecutiveTimeouts = 0
         return retried
       } catch (retryError) {
         if (shouldTripDatabaseCircuit(retryError) || isSslOrCertConnectionError(retryError)) {
