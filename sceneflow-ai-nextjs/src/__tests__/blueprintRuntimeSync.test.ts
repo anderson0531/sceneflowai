@@ -285,4 +285,18 @@ describe('REGRESSION: Illustrate Beats must never overwrite 40-minute beat durat
     expect(studioSrc).toContain('mergeBeatIllustrationsIntoBeats')
     expect(cardSrc).toContain('mergeBeatIllustrationsIntoBeats')
   })
+
+  it('persists Blueprint updates immediately via deep-merging PUT /api/projects/[id] and restores runtime with no-store on reload', () => {
+    const root = process.cwd()
+    const studioSrc = fs.readFileSync(
+      path.join(root, 'src/app/dashboard/studio/[projectId]/StudioPageClient.tsx'),
+      'utf8'
+    )
+
+    expect(studioSrc).toContain("fetch(`/api/projects/${projectId}`, { cache: 'no-store' })")
+    expect(studioSrc).toContain("fetch(`/api/projects/${projectId}`, {\n      method: 'PUT'")
+    expect(studioSrc).toContain("fetch(`/api/projects/${projectId}`, {\n          method: 'PUT'")
+    expect(studioSrc).toContain('resolveBaselineRuntimeMinutes')
+    expect(studioSrc).toContain('Could not save Blueprint changes to database')
+  })
 })

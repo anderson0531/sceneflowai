@@ -14,6 +14,7 @@ import {
   extractBeatIllustrationsMap,
   mergeBeatIllustrationsIntoBeats,
 } from '@/lib/blueprint/mergeBeatIllustrations';
+import { resolveBaselineRuntimeMinutes } from '@/lib/treatment/duration';
 import { useStore } from '@/store/useStore'
 import { useCueStore } from "@/store/useCueStore";
 import dynamic from 'next/dynamic';
@@ -494,20 +495,64 @@ export default function StudioPageClient({ projectId }: StudioPageClientProps) {
       // preference or the UI locale. A Spanish rewrite used to re-stamp es
       // even when the model had been asked for English.
       const contentI18nStamp = withContentStampedSourceLocale(blueprintRefineStoryLocale)
+      const latestVariantsAfterPatch =
+        ((useGuideStore.getState().guide as any)?.treatmentVariants as Array<Record<string, unknown>>) || []
+      const patchedActiveVariant =
+        latestVariantsAfterPatch.find((v) => v.id === activeTreatmentVariant?.id) ||
+        latestVariantsAfterPatch[0]
+      const revisedRuntime =
+        Number(patch.estimatedDurationMinutes) ||
+        resolveBaselineRuntimeMinutes(patchedActiveVariant) ||
+        0
+      if (Number.isFinite(revisedRuntime) && revisedRuntime > 0) {
+        setEstimatedRuntime(revisedRuntime)
+      }
       if (currentProject) {
         setCurrentProject({
           ...currentProject,
           metadata: mergeEntityI18nIntoMetadata(
-            currentProject.metadata || {},
+            {
+              ...(currentProject.metadata || {}),
+              treatmentVariants: latestVariantsAfterPatch,
+              ...(revisedRuntime > 0 ? { estimatedRuntime: revisedRuntime } : {}),
+            },
             contentI18nStamp
           ),
         })
       }
-      // The readiness gate prefers this over the variant's format_length, so a
-      // revised runtime has to land here too or the gate keeps quoting the old one.
-      const revisedRuntime = Number(patch.estimatedDurationMinutes)
-      if (Number.isFinite(revisedRuntime) && revisedRuntime > 0) {
-        setEstimatedRuntime(revisedRuntime)
+      // Persist immediately to Postgres via the deep-merging PUT /api/projects/[id]
+      // endpoint instead of waiting on the 1.5s debounce timer, so a quick page
+      // reload can never revert the Blueprint back to its pre-revision duration.
+      if (projectId && !projectId.startsWith('new-project') && latestVariantsAfterPatch.length > 0) {
+        if (autoSaveDebounceRef.current) {
+          clearTimeout(autoSaveDebounceRef.current)
+        }
+        const existingFoundation = (
+          currentProject?.metadata as Record<string, unknown> | undefined
+        )?.filmTreatmentVariant
+        const normalizedPatched = patchedActiveVariant
+          ? normalizeVariantFoundation(patchedActiveVariant)
+          : null
+        const i18nMetaPatch = mergeEntityI18nIntoMetadata({}, contentI18nStamp)
+        void persistBlueprintMetadata({
+          ...i18nMetaPatch,
+          treatmentVariants: latestVariantsAfterPatch,
+          ...(revisedRuntime > 0 ? { estimatedRuntime: revisedRuntime } : {}),
+          ...(existingFoundation && normalizedPatched
+            ? { filmTreatmentVariant: normalizedPatched }
+            : {}),
+        }).then((ok) => {
+          if (ok) {
+            setIsSaved(true)
+            setSaveError(false)
+          } else {
+            setSaveError(true)
+            toast.error('Could not save Blueprint changes to database. Please click Save.')
+          }
+        })
+        if (patchedActiveVariant) {
+          void syncActiveBlueprintShare(patchedActiveVariant)
+        }
       }
       blueprintRefineApplyExtraRef.current?.(patch)
       blueprintRefineApplyExtraRef.current = null
@@ -522,6 +567,7 @@ export default function StudioPageClient({ projectId }: StudioPageClientProps) {
       }
     },
     [
+      projectId,
       activeTreatmentVariant?.id,
       updateTreatmentVariant,
       blueprintRefineStoryLocale,
@@ -740,13 +786,32 @@ export default function StudioPageClient({ projectId }: StudioPageClientProps) {
     if (!projectId || projectId.startsWith('new-project')) return false
     const latestProject = useStore.getState().currentProject || currentProject
     const latestGuide = useGuideStore.getState().guide || guide
-    const mergedMetadata = {
-      ...(latestProject?.metadata || {}),
+    const latestVariants = ((latestGuide as any).treatmentVariants || []) as Array<
+      Record<string, unknown>
+    >
+    const selectedId = (latestGuide as any).selectedTreatmentId
+    const activeVar =
+      latestVariants.find((v) => v.id === selectedId) || latestVariants[0]
+    const existingFoundation = (
+      latestProject?.metadata as Record<string, unknown> | undefined
+    )?.filmTreatmentVariant
+    const resolvedRuntime =
+      (typeof extra.estimatedRuntime === 'number' && extra.estimatedRuntime > 0
+        ? extra.estimatedRuntime
+        : null) ??
+      resolveBaselineRuntimeMinutes(activeVar) ??
+      estimatedRuntime
+
+    // Send ONLY Blueprint-owned metadata fields to PUT /api/projects/[id],
+    // which performs a transactional row-locked deep merge on the server.
+    // Re-uploading the entire currentProject.metadata blob can exceed Vercel's
+    // 4.5MB limit on projects with Vision scenes and fail silently.
+    const blueprintPatch: Record<string, unknown> = {
       blueprintInput: lastInput,
       filmTreatment: latestGuide.filmTreatment,
-      treatmentVariants: (latestGuide as any).treatmentVariants || [],
+      treatmentVariants: latestVariants,
       beats: beatsView,
-      estimatedRuntime: estimatedRuntime,
+      ...(resolvedRuntime != null ? { estimatedRuntime: resolvedRuntime } : {}),
       audienceDefinition:
         audienceDefinition ??
         ((latestProject?.metadata as Record<string, unknown> | undefined)?.audienceDefinition as
@@ -754,6 +819,9 @@ export default function StudioPageClient({ projectId }: StudioPageClientProps) {
           | undefined) ??
         null,
       blueprintAudienceResonance: savedBlueprintAR,
+      ...(existingFoundation && activeVar
+        ? { filmTreatmentVariant: normalizeVariantFoundation(activeVar) }
+        : {}),
       ...extra,
     }
     const resolvedTitle =
@@ -761,21 +829,23 @@ export default function StudioPageClient({ projectId }: StudioPageClientProps) {
       latestGuide.title ||
       latestProject?.title ||
       'Untitled Project'
-    const res = await fetch('/api/projects', {
+    const res = await fetch(`/api/projects/${projectId}`, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        id: projectId,
         title: resolvedTitle,
         description: latestProject?.description ?? '',
-        metadata: mergedMetadata,
+        metadata: blueprintPatch,
       }),
     })
     if (res.ok && latestProject) {
       setCurrentProject({
         ...latestProject,
         title: resolvedTitle,
-        metadata: mergedMetadata,
+        metadata: {
+          ...(latestProject.metadata || {}),
+          ...blueprintPatch,
+        },
       })
     }
     return res.ok
@@ -1357,17 +1427,16 @@ export default function StudioPageClient({ projectId }: StudioPageClientProps) {
       }
       
       if (projectId && !projectId.startsWith('new-project')) {
-        const res = await fetch(`/api/projects`, {
-          method: 'PUT',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            id: projectId,
-            ...blueprintData
-          })
+        const ok = await persistBlueprintMetadata({
+          title: guide.title || 'Untitled Project',
         })
-        
-        if (res.ok) {
+        if (ok) {
+          setIsSaved(true)
+          setSaveError(false)
           try { const { toast } = require('sonner'); toast.success(t('toast.projectSaved')) } catch {}
+        } else {
+          setSaveError(true)
+          try { const { toast } = require('sonner'); toast.error(t('toast.projectSaveFailed')) } catch {}
         }
       } else {
         const res = await fetch('/api/projects', {
@@ -1429,7 +1498,7 @@ export default function StudioPageClient({ projectId }: StudioPageClientProps) {
     
     const load = async () => {
       try {
-        const res = await fetch(`/api/projects/${projectId}`)
+        const res = await fetch(`/api/projects/${projectId}`, { cache: 'no-store' })
         if (res.ok) {
           const responseData = await res.json()
           // API returns { success: true, project: { ... } } - unwrap the project object
@@ -1570,8 +1639,17 @@ export default function StudioPageClient({ projectId }: StudioPageClientProps) {
             setBeatsView(metadata.beats)
           }
           
-          if (!hasStoredBlueprint && metadata.estimatedRuntime) {
-            setEstimatedRuntime(metadata.estimatedRuntime)
+          const restoredRuntime =
+            (hasStoredBlueprint
+              ? resolveBaselineRuntimeMinutes(
+                  resolvedBlueprint.variants[0] as Record<string, unknown> | undefined
+                )
+              : null) ??
+            (typeof metadata.estimatedRuntime === 'number' && metadata.estimatedRuntime > 0
+              ? metadata.estimatedRuntime
+              : null)
+          if (restoredRuntime != null) {
+            setEstimatedRuntime(restoredRuntime)
           }
           
           const { audienceDefinition: loadedDef, persisted: loadedAR } =
@@ -1854,7 +1932,9 @@ export default function StudioPageClient({ projectId }: StudioPageClientProps) {
         // Production reads metadata.filmTreatmentVariant for its beat sheet, so keep
         // it in step with Studio edits. Only refresh when it already exists: Studio
         // must not create a production foundation that was never approved.
-        const activeVariant = treatmentVariants[0]
+        const selectedId = (useGuideStore.getState().guide as any)?.selectedTreatmentId
+        const activeVariant =
+          treatmentVariants.find((v: any) => v.id === selectedId) || treatmentVariants[0]
         const existingFoundation = (
           currentProject?.metadata as Record<string, unknown> | undefined
         )?.filmTreatmentVariant
@@ -1877,42 +1957,46 @@ export default function StudioPageClient({ projectId }: StudioPageClientProps) {
           Boolean(nextArtStyle) &&
           Boolean(existingVisionPhase?.artStyle) &&
           existingVisionPhase.artStyle !== nextArtStyle
-        const nextVisionPhase = syncedContinuity
+        // Send ONLY lightweight Blueprint-owned visionPhase continuity fields
+        // (never re-upload the full multi-MB visionPhase.script!) so PUT
+        // /api/projects/[id] safely deep-merges without hitting Vercel's 4.5MB cap.
+        const visionPhasePatch = syncedContinuity
           ? {
-              ...(existingVisionPhase || {}),
               ...(nextArtStyle ? { artStyle: nextArtStyle } : {}),
               ...(nextArtStyleSpec ? { artStyleSpec: nextArtStyleSpec } : {}),
-              ...(styleChanged ? { lookbook: undefined } : {}),
+              ...(styleChanged ? { lookbook: null } : {}),
               characters: syncedContinuity.characters,
               references: syncedContinuity.references,
             }
-          : existingVisionPhase
+          : undefined
+        const resolvedRuntimeForSave =
+          resolveBaselineRuntimeMinutes(activeVariant as Record<string, unknown> | undefined) ??
+          estimatedRuntime
+        const metadataPatch: Record<string, unknown> = {
+          ...(nextArtStyle ? { artStyle: nextArtStyle } : {}),
+          ...(nextArtStyleSpec ? { artStyleSpec: nextArtStyleSpec } : {}),
+          blueprintInput: lastInput,
+          filmTreatment: guide.filmTreatment,
+          treatmentVariants: treatmentVariants,
+          ...(visionPhasePatch ? { visionPhase: visionPhasePatch } : {}),
+          ...(shouldSyncFoundation && normalizedActiveVariant && {
+            filmTreatmentVariant: normalizedActiveVariant,
+          }),
+          beats: beatsView,
+          ...(resolvedRuntimeForSave != null ? { estimatedRuntime: resolvedRuntimeForSave } : {}),
+          audienceDefinition,
+          blueprintAudienceResonance: savedBlueprintAR,
+          ...(currentProject?.metadata?.contentIntent && {
+            contentIntent: currentProject.metadata.contentIntent,
+          }),
+        }
         const blueprintData = {
-          id: projectId,
           title: guide.title || 'Untitled Project',
-          description: '',
-          metadata: {
-            ...(currentProject?.metadata || {}),
-            ...(nextArtStyle ? { artStyle: nextArtStyle } : {}),
-            ...(nextArtStyleSpec ? { artStyleSpec: nextArtStyleSpec } : {}),
-            blueprintInput: lastInput,
-            filmTreatment: guide.filmTreatment,
-            treatmentVariants: treatmentVariants,
-            ...(nextVisionPhase && { visionPhase: nextVisionPhase }),
-            ...(shouldSyncFoundation && normalizedActiveVariant && {
-              filmTreatmentVariant: normalizedActiveVariant,
-            }),
-            beats: beatsView,
-            estimatedRuntime: estimatedRuntime,
-            audienceDefinition,
-            blueprintAudienceResonance: savedBlueprintAR,
-            ...(currentProject?.metadata?.contentIntent && {
-              contentIntent: currentProject.metadata.contentIntent,
-            }),
-          }
+          description: currentProject?.description ?? '',
+          metadata: metadataPatch,
         }
         
-        const res = await fetch(`/api/projects`, {
+        const res = await fetch(`/api/projects/${projectId}`, {
           method: 'PUT',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(blueprintData)
@@ -1925,6 +2009,7 @@ export default function StudioPageClient({ projectId }: StudioPageClientProps) {
         } else {
           console.error('[StudioPage] Auto-save failed:', res.status)
           setSaveError(true)
+          toast.error(`Auto-save failed (HTTP ${res.status}). Click Save to retry.`)
         }
       } catch (error) {
         console.error('[StudioPage] Auto-save failed:', error)
