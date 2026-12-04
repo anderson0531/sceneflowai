@@ -10,6 +10,10 @@ import { Input } from "@/components/ui/Input";
 import { DownloadIcon, Edit, Settings, BarChart3, ChevronRight, Check, HelpCircle, Sparkles, PanelRight, PanelRightClose, RefreshCw, Wand2, Clapperboard, Calculator } from "lucide-react";
 import { useShallow } from 'zustand/react/shallow';
 import { useGuideStore } from "@/store/useGuideStore";
+import {
+  extractBeatIllustrationsMap,
+  mergeBeatIllustrationsIntoBeats,
+} from '@/lib/blueprint/mergeBeatIllustrations';
 import { useStore } from '@/store/useStore'
 import { useCueStore } from "@/store/useCueStore";
 import dynamic from 'next/dynamic';
@@ -1734,15 +1738,31 @@ export default function StudioPageClient({ projectId }: StudioPageClientProps) {
         body: JSON.stringify({
           projectId,
           variantId: targetVariant.id,
+          ...(Array.isArray(targetVariant.beats) && targetVariant.beats.length > 0
+            ? { beats: targetVariant.beats }
+            : {}),
         }),
       })
       const data = await res.json().catch(() => ({}))
       if (!res.ok || !data.success) {
         throw new Error(data.error || 'Beat illustration generation failed')
       }
-      if (Array.isArray(data.beats)) {
-        updateTreatmentVariant(targetVariant.id, { beats: data.beats })
-        const updatedVariant = { ...targetVariant, beats: data.beats }
+      const illustratedByIndex =
+        data.illustratedByIndex && typeof data.illustratedByIndex === 'object'
+          ? data.illustratedByIndex
+          : extractBeatIllustrationsMap(data.beats)
+      if (Object.keys(illustratedByIndex).length > 0) {
+        // Re-read the latest variant from store and merge ONLY image URLs so
+        // beat durations, AR edits, and runtime fields can never be regressed.
+        const latestVariants = (useGuideStore.getState().guide as any)?.treatmentVariants || []
+        const latestVariant =
+          latestVariants.find((v: any) => v.id === targetVariant.id) || targetVariant
+        const mergedBeats = mergeBeatIllustrationsIntoBeats(
+          Array.isArray(latestVariant.beats) ? latestVariant.beats : [],
+          illustratedByIndex
+        )
+        updateTreatmentVariant(targetVariant.id, { beats: mergedBeats })
+        const updatedVariant = { ...latestVariant, beats: mergedBeats }
         await syncActiveBlueprintShare(updatedVariant)
       }
       toast.success(

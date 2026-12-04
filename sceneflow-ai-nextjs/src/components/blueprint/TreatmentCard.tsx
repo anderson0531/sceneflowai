@@ -6,6 +6,10 @@ import { useSession } from 'next-auth/react'
 import { useTranslations } from 'next-intl'
 import { useShallow } from 'zustand/react/shallow'
 import { useGuideStore } from '@/store/useGuideStore'
+import {
+  extractBeatIllustrationsMap,
+  mergeBeatIllustrationsIntoBeats,
+} from '@/lib/blueprint/mergeBeatIllustrations'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { ChevronDown, MessageSquare, Loader2, Wand2, X, User, Users, Clock, MapPin, Package, Film, ExternalLink, Lightbulb, SparklesIcon, Award, RotateCcw, FileText, ArrowRight, Volume2, Image as ImageIcon } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
@@ -276,6 +280,8 @@ export function TreatmentCard({
       const key = typeof beatIndex === 'number' ? `${variantId}:${beatIndex}` : `${variantId}:all`
       setIllustratingBeatKey(key)
       try {
+        const currentVariants = (useGuideStore.getState().guide as any)?.treatmentVariants || []
+        const currentVariant = currentVariants.find((v: any) => v.id === variantId)
         const res = await fetch('/api/blueprint/beats/illustrate', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -283,6 +289,9 @@ export function TreatmentCard({
             projectId,
             variantId,
             ...(typeof beatIndex === 'number' ? { beatIndex } : {}),
+            ...(Array.isArray(currentVariant?.beats) && currentVariant.beats.length > 0
+              ? { beats: currentVariant.beats }
+              : {}),
             force,
           }),
         })
@@ -292,10 +301,24 @@ export function TreatmentCard({
           toast.error(data.error || 'Beat illustration failed')
           return
         }
-        if (Array.isArray(data.beats)) {
-          ;(useGuideStore.getState() as any).updateTreatmentVariant?.(variantId, {
-            beats: data.beats,
-          })
+        const illustratedByIndex =
+          data.illustratedByIndex && typeof data.illustratedByIndex === 'object'
+            ? data.illustratedByIndex
+            : extractBeatIllustrationsMap(data.beats)
+        if (Object.keys(illustratedByIndex).length > 0) {
+          // Re-read the latest variant from store and merge ONLY image URLs so
+          // beat durations, AR edits, and runtime fields can never be regressed.
+          const latestVariants = (useGuideStore.getState().guide as any)?.treatmentVariants || []
+          const latestVariant = latestVariants.find((v: any) => v.id === variantId)
+          if (latestVariant && Array.isArray(latestVariant.beats)) {
+            const mergedBeats = mergeBeatIllustrationsIntoBeats(
+              latestVariant.beats,
+              illustratedByIndex
+            )
+            ;(useGuideStore.getState() as any).updateTreatmentVariant?.(variantId, {
+              beats: mergedBeats,
+            })
+          }
         }
         toast.success(
           typeof beatIndex === 'number'

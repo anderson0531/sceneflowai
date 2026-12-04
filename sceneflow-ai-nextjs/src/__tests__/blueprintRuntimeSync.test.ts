@@ -7,7 +7,13 @@ import {
 import { finalizeGuidedRevise, type GuidedRevisePayload } from '@/lib/treatment/runGuidedRevise'
 import { buildRewriterPrompt } from '@/lib/treatment/blueprintRevisionPrompts'
 import { formatBlueprintRuntime } from '@/lib/blueprint/formatBlueprintCore'
+import {
+  extractBeatIllustrationsMap,
+  mergeBeatIllustrationsIntoBeats,
+} from '@/lib/blueprint/mergeBeatIllustrations'
 import type { BlueprintChangePlan } from '@/lib/treatment/blueprintRevisionTypes'
+import fs from 'node:fs'
+import path from 'node:path'
 
 const plan: BlueprintChangePlan = {
   primaryGoal: 'Increase the duration to 40 minutes',
@@ -225,5 +231,58 @@ describe('REGRESSION: 40-minute Blueprint must not regress to 10 minutes during 
       40
     )
     expect(scaled.reduce((s, b) => s + Number(b.minutes), 0)).toBe(40)
+  })
+})
+
+describe('REGRESSION: Illustrate Beats must never overwrite 40-minute beat durations with stale DB beats', () => {
+  it('merges only illustration fields onto live 40-minute beats without touching minutes or text', () => {
+    // Live client beats are 40 minutes total (4 min each × 10 beats)
+    const liveFortyMinBeats = Array.from({ length: 10 }, (_, i) => ({
+      title: `Chapter ${i + 1}`,
+      intent: 'Updated AR intent',
+      synopsis: `40-min synopsis ${i + 1}`,
+      minutes: 4,
+      characters: ['Nadia Koury'],
+    }))
+
+    // Suppose a stale DB response had 1-min beats with newly generated imageUrls
+    const staleDbResponseBeats = Array.from({ length: 10 }, (_, i) => ({
+      title: `Old Beat ${i + 1}`,
+      minutes: 1,
+      imageUrl: `https://blob.example/beat-${i + 1}.png`,
+      storyboardStillUrl: `https://blob.example/beat-${i + 1}.png`,
+      illustratedAt: '2026-12-04T10:00:00.000Z',
+    }))
+
+    const map = extractBeatIllustrationsMap(staleDbResponseBeats)
+    const merged = mergeBeatIllustrationsIntoBeats(liveFortyMinBeats, map)
+
+    expect(merged.reduce((s, b) => s + b.minutes, 0)).toBe(40)
+    expect(merged[0]?.title).toBe('Chapter 1')
+    expect(merged[0]?.intent).toBe('Updated AR intent')
+    expect(merged[0]?.imageUrl).toBe('https://blob.example/beat-1.png')
+    expect(merged[9]?.imageUrl).toBe('https://blob.example/beat-10.png')
+  })
+
+  it('reloads fresh project metadata in /api/blueprint/beats/illustrate before saving and merges images surgically on clients', () => {
+    const root = process.cwd()
+    const routeSrc = fs.readFileSync(
+      path.join(root, 'src/app/api/blueprint/beats/illustrate/route.ts'),
+      'utf8'
+    )
+    const studioSrc = fs.readFileSync(
+      path.join(root, 'src/app/dashboard/studio/[projectId]/StudioPageClient.tsx'),
+      'utf8'
+    )
+    const cardSrc = fs.readFileSync(
+      path.join(root, 'src/components/blueprint/TreatmentCard.tsx'),
+      'utf8'
+    )
+
+    expect(routeSrc).toContain('reload')
+    expect(routeSrc).toContain('mergeBeatIllustrationsIntoBeats')
+    expect(routeSrc).toContain('illustratedByIndex')
+    expect(studioSrc).toContain('mergeBeatIllustrationsIntoBeats')
+    expect(cardSrc).toContain('mergeBeatIllustrationsIntoBeats')
   })
 })

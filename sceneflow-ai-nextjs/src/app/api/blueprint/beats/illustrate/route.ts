@@ -8,6 +8,10 @@ import { englishForModel, resolveRequestStoryLocale } from '@/i18n/server/reques
 import { resolveVariantArtStyle } from '@/lib/treatment/blueprintFoundation'
 import { getArtStylePromptSuffix } from '@/lib/vision/artStyle'
 import { findActiveBlueprintSession, getPayload } from '@/lib/blueprint/shareSession'
+import {
+  mergeBeatIllustrationsIntoBeats,
+  type BeatIllustrationPatch,
+} from '@/lib/blueprint/mergeBeatIllustrations'
 
 export const runtime = 'nodejs'
 export const maxDuration = 300
@@ -19,6 +23,8 @@ interface IllustrateBeatsBody {
   variantId?: string
   beatIndex?: number
   force?: boolean
+  /** Optional live client beats snapshot so unsaved edits/durations are never overwritten by a stale DB read. */
+  beats?: Array<Record<string, any>>
 }
 
 function buildBeatStoryboardPrompt(params: {
@@ -59,7 +65,7 @@ export async function POST(request: NextRequest) {
     }
 
     const body = (await request.json().catch(() => ({}))) as IllustrateBeatsBody
-    const { projectId, variantId, beatIndex, force = false } = body
+    const { projectId, variantId, beatIndex, force = false, beats: clientBeats } = body
 
     if (!projectId) {
       return NextResponse.json(
@@ -100,9 +106,13 @@ export async function POST(request: NextRequest) {
         )
       : 0
     const variant = { ...variants[targetVariantIdx] }
-    const beats: Array<Record<string, any>> = Array.isArray(variant.beats)
+    const dbBeats: Array<Record<string, any>> = Array.isArray(variant.beats)
       ? variant.beats.map((b: Record<string, any>) => ({ ...b }))
       : []
+    const beats: Array<Record<string, any>> =
+      Array.isArray(clientBeats) && clientBeats.length > 0
+        ? clientBeats.map((b: Record<string, any>) => ({ ...b }))
+        : dbBeats
 
     if (beats.length === 0) {
       return NextResponse.json(
@@ -173,6 +183,7 @@ export async function POST(request: NextRequest) {
       : []
 
     let generatedCount = 0
+    const illustratedByIndex: Record<number, BeatIllustrationPatch> = {}
     const errors: Array<{ beatIndex: number; message: string }> = []
 
     for (const idx of indicesToGenerate) {
@@ -222,11 +233,16 @@ export async function POST(request: NextRequest) {
           projectId
         )
 
-        beats[idx] = {
-          ...beat,
+        const illustratedAt = new Date().toISOString()
+        const imagePatch: BeatIllustrationPatch = {
           imageUrl: blobUrl,
           storyboardStillUrl: blobUrl,
-          illustratedAt: new Date().toISOString(),
+          illustratedAt,
+        }
+        illustratedByIndex[idx] = imagePatch
+        beats[idx] = {
+          ...beat,
+          ...imagePatch,
         }
         generatedCount += 1
       } catch (err) {
@@ -253,29 +269,74 @@ export async function POST(request: NextRequest) {
         }
       )
 
-      variant.beats = beats
-      variants[targetVariantIdx] = variant
-      metadata.treatmentVariants = variants
-      if (metadata.filmTreatmentVariant?.id === variant.id) {
-        metadata.filmTreatmentVariant = variant
+      // Reload fresh project metadata AFTER the long-running image generation
+      // loop so we NEVER overwrite newer edits (like a 40-min runtime update or
+      // AR optimization) saved while illustrations were generating.
+      if (typeof (project as { reload?: () => Promise<unknown> }).reload === 'function') {
+        await (project as { reload: () => Promise<unknown> }).reload()
+      }
+      const freshMetadata = { ...((project.metadata || {}) as Record<string, any>) }
+      const freshVariants: Array<Record<string, any>> = Array.isArray(
+        freshMetadata.treatmentVariants
+      )
+        ? [...freshMetadata.treatmentVariants]
+        : freshMetadata.filmTreatmentVariant
+          ? [freshMetadata.filmTreatmentVariant]
+          : [...variants]
+      const freshIdx = variantId
+        ? Math.max(
+            0,
+            freshVariants.findIndex((v) => String(v?.id) === String(variantId))
+          )
+        : Math.min(targetVariantIdx, Math.max(0, freshVariants.length - 1))
+      const freshVariant = { ...(freshVariants[freshIdx] || variant) }
+      const baseBeatsForMerge =
+        Array.isArray(freshVariant.beats) && freshVariant.beats.length > 0
+          ? freshVariant.beats
+          : beats
+      const mergedFreshBeats = mergeBeatIllustrationsIntoBeats(
+        baseBeatsForMerge,
+        illustratedByIndex
+      )
+
+      freshVariant.beats = mergedFreshBeats
+      freshVariants[freshIdx] = freshVariant
+      freshMetadata.treatmentVariants = freshVariants
+      if (freshMetadata.filmTreatmentVariant?.id === freshVariant.id) {
+        freshMetadata.filmTreatmentVariant = {
+          ...freshMetadata.filmTreatmentVariant,
+          beats: mergeBeatIllustrationsIntoBeats(
+            Array.isArray(freshMetadata.filmTreatmentVariant.beats) &&
+              freshMetadata.filmTreatmentVariant.beats.length > 0
+              ? freshMetadata.filmTreatmentVariant.beats
+              : mergedFreshBeats,
+            illustratedByIndex
+          ),
+        }
       }
 
-      project.set('metadata', metadata)
+      project.set('metadata', freshMetadata)
       project.changed('metadata', true)
       await project.save()
 
-      // Sync active Blueprint share session if one exists
+      // Sync active Blueprint share session if one exists (merge images only)
       try {
         const activeShare = await findActiveBlueprintSession(projectId, billingOwnerId)
         if (activeShare) {
           const sharePayload = getPayload(activeShare)
           if (sharePayload) {
+            const shareBeats = Array.isArray(sharePayload.treatment?.beats)
+              ? mergeBeatIllustrationsIntoBeats(
+                  sharePayload.treatment.beats as Array<Record<string, any>>,
+                  illustratedByIndex
+                )
+              : mergedFreshBeats
             await activeShare.update({
               payload: {
                 ...sharePayload,
                 treatment: {
                   ...sharePayload.treatment,
-                  beats,
+                  beats: shareBeats,
                 },
               },
             })
@@ -302,6 +363,7 @@ export async function POST(request: NextRequest) {
       generatedCount,
       creditsCharged,
       beats,
+      illustratedByIndex,
       ...(errors.length > 0 ? { partialErrors: errors } : {}),
     })
   } catch (error) {
