@@ -9,7 +9,7 @@ export const PRODUCTION_SHOWCASE_COPY = {
     'Experience multi-minute, character-locked stories with true in-scene language sync across 7 global languages — each structured as a complete production from Series Bible and Blueprint through Production Stage to the Screening Room.',
   subtitleTagline: 'Long-form productions. Not clips.',
   screeningRoomInstruction:
-    'Preview the 4-stage Studio pipeline (Series Room, Blueprint Room, Production Stage, and Screening Room) — full interactive reviewer rooms unlock post-launch.',
+    'Inspect live Blueprint and Screening Room reviewer links (4K Pre-Vis + multilingual Trailers live today; full-motion episodic masters scale with Studio compute).',
   trailerLabel: 'Trailer',
   watchLongform: 'Watch the longform',
   seriesDoor: 'Series Room',

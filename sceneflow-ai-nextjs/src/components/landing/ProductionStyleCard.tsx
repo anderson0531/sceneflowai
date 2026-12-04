@@ -195,8 +195,17 @@ export function ProductionStyleCard({
   const [livePreviewOpen, setLivePreviewOpen] = useState(false)
   const [showDetail, setShowDetail] = useState(false)
   const [activeMilestone, setActiveMilestone] = useState<ReviewerMilestoneId>('screening')
+  const isMilestoneLive = (m?: { placeholder: boolean; href: string }) =>
+    Boolean(m && !m.placeholder && m.href && !m.href.includes('example-'))
   const screeningMilestone = media.milestones.find((milestone) => milestone.id === 'screening')
-  const supportingMilestones = media.milestones.filter((milestone) => milestone.id !== 'screening')
+  const blueprintMilestone = media.milestones.find((milestone) => milestone.id === 'blueprint')
+  const primaryMilestones = [screeningMilestone, blueprintMilestone].filter(
+    (m): m is NonNullable<typeof m> => Boolean(m)
+  )
+  const supportingMilestones = media.milestones.filter(
+    (milestone) => milestone.id !== 'screening' && milestone.id !== 'blueprint'
+  )
+  const hasLiveProof = media.milestones.some((m) => isMilestoneLive(m))
   const livePreviewCopy =
     LIVE_REVIEW_PREVIEW_COPY[normalizeWalkthroughDubLocale(videoLocale)] ??
     LIVE_REVIEW_PREVIEW_COPY.en
@@ -266,11 +275,16 @@ export function ProductionStyleCard({
         </div>
         {isHorizontal && (
           <div className="pointer-events-none absolute bottom-3 left-3 z-20 inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-black/75 px-3 py-1 text-[11px] font-semibold text-cyan-200 backdrop-blur-md">
-            <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" aria-hidden />
+            <span
+              className={`h-1.5 w-1.5 rounded-full ${hasLiveProof ? 'bg-emerald-400 animate-pulse' : 'bg-cyan-400'}`}
+              aria-hidden
+            />
             <span>
               {media.longformRuntimeLabel
-                ? `Example Output · ${media.longformRuntimeLabel} · Powered by SceneFlow Credits`
-                : 'Example Output · 7-Language Synced · Powered by SceneFlow Credits'}
+                ? `Example Output · ${media.longformRuntimeLabel} · Live Screening Room`
+                : hasLiveProof
+                  ? 'Pre-Vis + 7-Language Trailer Live Today · Interactive Rooms Ready'
+                  : '7-Language Motion Trailer · Blueprint & Screening Preview'}
             </span>
           </div>
         )}
@@ -296,46 +310,82 @@ export function ProductionStyleCard({
           </div>
         </div>
 
-        {/* Shareable Review Link Doors (opens live review links when published, preview modal otherwise) */}
+        {/* Shareable Review Link Doors (promotes Screening Room + Blueprint Room as primary proof) */}
         <nav
           aria-label={tShowcase.has('productionReviewAria') ? tShowcase('productionReviewAria') : 'Production review'}
           title={screeningRoomInstruction}
           className="pointer-events-auto mb-3.5 space-y-2"
         >
-          {screeningMilestone ? (
-            <VideoControlTooltip
-              label={`${milestoneLabels[screeningMilestone.id]} · ${livePreviewCopy.doorButtonHint}`}
-            >
-              <button
-                key={screeningMilestone.id}
-                type="button"
-                title={`${milestoneLabels[screeningMilestone.id]} · ${livePreviewCopy.doorButtonHint}`}
-                onClick={() => openReviewDoor(screeningMilestone.id)}
-                className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-lg border border-cyan-400/35 bg-slate-900/85 px-4 py-2.5 text-sm font-semibold text-white transition-all hover:border-cyan-400/70 hover:bg-slate-900 shadow-sm"
-              >
-                <Play className={`h-3.5 w-3.5 shrink-0 ${style.accent} fill-current`} />
-                <span className="whitespace-normal break-words leading-snug">
-                  {milestoneLabels[screeningMilestone.id]}
-                </span>
-              </button>
-            </VideoControlTooltip>
-          ) : null}
-
-          {supportingMilestones.length > 0 ? (
-            <div className="grid grid-cols-2 min-[420px]:grid-cols-3 gap-1.5">
-              {supportingMilestones.map((milestone) => {
-                const doorTitle = `${milestoneLabels[milestone.id]} · ${livePreviewCopy.doorButtonHint}`
+          {primaryMilestones.length > 0 ? (
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              {primaryMilestones.map((milestone) => {
+                const live = isMilestoneLive(milestone)
+                const isScreening = milestone.id === 'screening'
+                const doorTitle = `${milestoneLabels[milestone.id]} · ${live ? 'Open live interactive share link' : livePreviewCopy.doorButtonHint}`
                 return (
                   <VideoControlTooltip key={milestone.id} label={doorTitle}>
                     <button
                       type="button"
                       title={doorTitle}
                       onClick={() => openReviewDoor(milestone.id)}
-                      className="flex h-full w-full cursor-pointer items-center justify-center rounded-md border border-white/15 bg-slate-900/70 px-2.5 py-2 text-center text-xs font-medium leading-tight text-slate-200 transition-colors hover:border-cyan-400/50 hover:bg-slate-900 hover:text-white min-[420px]:px-2 min-[420px]:py-1.5"
+                      className={`flex w-full cursor-pointer items-center justify-between gap-2 rounded-lg border px-3.5 py-2.5 text-sm font-semibold text-white transition-all shadow-sm ${
+                        isScreening
+                          ? 'border-cyan-400/45 bg-cyan-500/12 hover:border-cyan-400/80 hover:bg-cyan-500/20'
+                          : 'border-purple-400/45 bg-purple-500/12 hover:border-purple-400/80 hover:bg-purple-500/20'
+                      }`}
+                    >
+                      <span className="inline-flex items-center gap-2 min-w-0">
+                        <Play
+                          className={`h-3.5 w-3.5 shrink-0 fill-current ${
+                            isScreening ? 'text-cyan-300' : 'text-purple-300'
+                          }`}
+                        />
+                        <span className="truncate">{milestoneLabels[milestone.id]}</span>
+                      </span>
+                      <span
+                        className={`shrink-0 inline-flex items-center gap-1 rounded-full px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider ${
+                          live
+                            ? 'border border-emerald-400/40 bg-emerald-500/20 text-emerald-300'
+                            : 'border border-slate-600/70 bg-slate-800/80 text-slate-300'
+                        }`}
+                      >
+                        {live && (
+                          <span
+                            className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse"
+                            aria-hidden
+                          />
+                        )}
+                        {live ? 'Live' : 'Preview'}
+                      </span>
+                    </button>
+                  </VideoControlTooltip>
+                )
+              })}
+            </div>
+          ) : null}
+
+          {supportingMilestones.length > 0 ? (
+            <div className="grid grid-cols-2 gap-1.5">
+              {supportingMilestones.map((milestone) => {
+                const live = isMilestoneLive(milestone)
+                const doorTitle = `${milestoneLabels[milestone.id]} · ${live ? 'Open live interactive share link' : livePreviewCopy.doorButtonHint}`
+                return (
+                  <VideoControlTooltip key={milestone.id} label={doorTitle}>
+                    <button
+                      type="button"
+                      title={doorTitle}
+                      onClick={() => openReviewDoor(milestone.id)}
+                      className="flex h-full w-full cursor-pointer items-center justify-center gap-1.5 rounded-md border border-white/15 bg-slate-900/70 px-2.5 py-1.5 text-center text-xs font-medium leading-tight text-slate-200 transition-colors hover:border-cyan-400/50 hover:bg-slate-900 hover:text-white"
                     >
                       <span className="whitespace-normal break-words">
                         {milestoneLabels[milestone.id]}
                       </span>
+                      {live && (
+                        <span
+                          className="h-1.5 w-1.5 rounded-full bg-emerald-400 shrink-0"
+                          aria-label="Live link"
+                        />
+                      )}
                     </button>
                   </VideoControlTooltip>
                 )

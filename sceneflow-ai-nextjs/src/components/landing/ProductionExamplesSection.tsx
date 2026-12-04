@@ -3,15 +3,25 @@
 import { useEffect, useMemo, useState } from 'react'
 import { motion } from 'framer-motion'
 import { useLocale, useTranslations } from 'next-intl'
-import { Clapperboard, Target } from 'lucide-react'
+import { Clapperboard, Sparkles, Target } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 import {
   ProductionStyleCard,
   type ProductionStyleCardData,
 } from '@/components/landing/ProductionStyleCard'
+import { getProductionExampleMedia } from '@/config/landing/productionPipelineDemo'
 import { getSignupUrlForTier } from '@/lib/billing/checkoutIntent'
 import { localizeUsdText } from '@/lib/i18n/landingCurrency'
 import { isPhoneHandset } from '@/lib/landing/phoneVideoFullscreen'
+
+const SHORT_GENRE_TAB_LABELS: Record<string, string> = {
+  drama: 'Cinematic Drama',
+  animation: 'Animated Series',
+  documentary: 'Documentary',
+  training: 'Training Series',
+  podcast: 'Video Podcast',
+  memoir: 'Life Memoir',
+}
 
 function exampleLabels(
   t: ReturnType<typeof useTranslations<'productionShowcase'>>,
@@ -70,6 +80,11 @@ function TabbedGenreShowcase({
         >
           {cards.map((card) => {
             const isSelected = card.id === activeCard.id
+            const tabLabel = SHORT_GENRE_TAB_LABELS[card.id] ?? card.badge ?? card.title
+            const cardMedia = getProductionExampleMedia(card.id)
+            const hasLiveProof = cardMedia.milestones.some(
+              (m) => !m.placeholder && Boolean(m.href) && !m.href.includes('example-')
+            )
             return (
               <button
                 key={card.id}
@@ -84,7 +99,13 @@ function TabbedGenreShowcase({
                     : 'border border-transparent text-slate-300 hover:bg-white/5 hover:text-white'
                 }`}
               >
-                <span>{card.title}</span>
+                <span>{tabLabel}</span>
+                {hasLiveProof && (
+                  <span className="inline-flex items-center gap-1 rounded-full border border-emerald-400/40 bg-emerald-500/15 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-emerald-300">
+                    <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse" aria-hidden />
+                    Live
+                  </span>
+                )}
               </button>
             )
           })}
@@ -161,6 +182,14 @@ export default function ProductionExamplesSection() {
           <p className="mx-auto mt-2.5 max-w-2xl text-xs sm:text-sm font-medium text-cyan-200/90">
             {t('subtitleTagline')} · {t('languagesBanner')}
           </p>
+          <div className="mt-4 inline-flex flex-wrap items-center justify-center gap-2 rounded-full border border-emerald-500/25 bg-emerald-500/10 px-3.5 py-1.5 text-xs text-emerald-200">
+            <Sparkles className="h-3.5 w-3.5 text-emerald-300 shrink-0" aria-hidden />
+            <span>
+              <strong className="font-semibold text-white">Pre-Vis &amp; Trailer Live Today</strong>
+              {' · '}
+              Inspect real Blueprint &amp; Screening Room links now; full-motion episodic masters scale with Studio compute.
+            </span>
+          </div>
         </motion.div>
 
         {/* Single unified genre pill rail + mounted player across mobile & desktop (eliminates 6-row mobile accordion chrome & duplicate videos) */}
