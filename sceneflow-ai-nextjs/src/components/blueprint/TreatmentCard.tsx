@@ -10,6 +10,8 @@ import {
   extractBeatIllustrationsMap,
   mergeBeatIllustrationsIntoBeats,
 } from '@/lib/blueprint/mergeBeatIllustrations'
+import { recommendArtStyleForStoryline } from '@/lib/blueprint/beatArtStyleRecommendation'
+import { artStylePresets } from '@/constants/artStylePresets'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { ChevronDown, MessageSquare, Loader2, Wand2, X, User, Users, Clock, MapPin, Package, Film, ExternalLink, Lightbulb, SparklesIcon, Award, RotateCcw, FileText, ArrowRight, Volume2, Image as ImageIcon } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
@@ -269,6 +271,7 @@ export function TreatmentCard({
   }
   const [narrationMode, setNarrationMode] = useState<BlueprintNarrationMode>('synopsis')
   const [illustratingBeatKey, setIllustratingBeatKey] = useState<string | null>(null)
+  const [beatIllustrationStyle, setBeatIllustrationStyle] = useState<string>('auto')
 
   const handleIllustrateBeat = useCallback(
     async (variantId: string, beatIndex?: number, force = false) => {
@@ -289,6 +292,9 @@ export function TreatmentCard({
             projectId,
             variantId,
             ...(typeof beatIndex === 'number' ? { beatIndex } : {}),
+            ...(beatIllustrationStyle && beatIllustrationStyle !== 'auto'
+              ? { artStyle: beatIllustrationStyle }
+              : {}),
             ...(Array.isArray(currentVariant?.beats) && currentVariant.beats.length > 0
               ? { beats: currentVariant.beats }
               : {}),
@@ -334,7 +340,7 @@ export function TreatmentCard({
         setIllustratingBeatKey(null)
       }
     },
-    [projectId]
+    [projectId, beatIllustrationStyle]
   )
   // Character state removed - all character management moved to Vision phase
 
@@ -1019,22 +1025,44 @@ export function TreatmentCard({
                             {t('sections.runtimeTotal', { display: beatsRuntime.display })}
                           </span>
                         )}
-                        {projectId && !projectId.startsWith('new-project') && Array.isArray((v as any).beats) && (v as any).beats.length > 0 && (
-                          <button
-                            type="button"
-                            disabled={illustratingBeatKey !== null}
-                            onClick={() => void handleIllustrateBeat(v.id)}
-                            className="inline-flex items-center gap-1.5 rounded-lg border border-cyan-500/30 bg-cyan-500/10 hover:bg-cyan-500/20 disabled:opacity-50 px-2.5 py-1 text-xs font-medium text-cyan-200 transition"
-                            title="Generate 16:9 storyboard illustrations for unillustrated beats"
-                          >
-                            {illustratingBeatKey === `${v.id}:all` ? (
-                              <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                            ) : (
-                              <ImageIcon className="w-3.5 h-3.5 text-cyan-400" />
-                            )}
-                            <span>Illustrate Beats</span>
-                          </button>
-                        )}
+                        {projectId && !projectId.startsWith('new-project') && Array.isArray((v as any).beats) && (v as any).beats.length > 0 && (() => {
+                          const recommended = recommendArtStyleForStoryline(v as Record<string, unknown>)
+                          return (
+                            <div className="inline-flex items-center gap-1.5 flex-wrap">
+                              <select
+                                aria-label="Beat visual art style"
+                                value={beatIllustrationStyle}
+                                onChange={(e) => setBeatIllustrationStyle(e.target.value)}
+                                disabled={illustratingBeatKey !== null}
+                                title={`Recommended for this storyline: ${recommended.styleName} — ${recommended.reason}`}
+                                className="rounded-lg border border-slate-700/80 bg-slate-900/90 px-2 py-1 text-xs text-slate-200 focus:border-cyan-500/60 focus:outline-none max-w-[200px] truncate"
+                              >
+                                <option value="auto">
+                                  Recommended: {recommended.styleName}
+                                </option>
+                                {artStylePresets.map((preset) => (
+                                  <option key={preset.id} value={preset.id}>
+                                    {preset.name}
+                                  </option>
+                                ))}
+                              </select>
+                              <button
+                                type="button"
+                                disabled={illustratingBeatKey !== null}
+                                onClick={() => void handleIllustrateBeat(v.id)}
+                                className="inline-flex items-center gap-1.5 rounded-lg border border-cyan-500/30 bg-cyan-500/10 hover:bg-cyan-500/20 disabled:opacity-50 px-2.5 py-1 text-xs font-medium text-cyan-200 transition"
+                                title={`Generate 16:9 chapter visuals (${beatIllustrationStyle === 'auto' ? recommended.styleName : artStylePresets.find((p) => p.id === beatIllustrationStyle)?.name || beatIllustrationStyle})`}
+                              >
+                                {illustratingBeatKey === `${v.id}:all` ? (
+                                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                                ) : (
+                                  <ImageIcon className="w-3.5 h-3.5 text-cyan-400" />
+                                )}
+                                <span>Illustrate Beats</span>
+                              </button>
+                            </div>
+                          )
+                        })()}
                         <AssistantButton
                           onClick={() => openGuidedForSection('beats')}
                           scopeLabel={t('sections.beatsRuntime')}

@@ -6,12 +6,17 @@ import { generateImageWithGemini, type ReferenceImage } from '@/lib/gemini/image
 import { uploadImageToBlob } from '@/lib/storage/blob'
 import { englishForModel, resolveRequestStoryLocale } from '@/i18n/server/requestLocale'
 import { resolveVariantArtStyle } from '@/lib/treatment/blueprintFoundation'
-import { getArtStylePromptSuffix } from '@/lib/vision/artStyle'
+import { getArtStyleNegativeTerms, getArtStylePromptSuffix } from '@/lib/vision/artStyle'
 import { findActiveBlueprintSession, getPayload } from '@/lib/blueprint/shareSession'
 import {
   mergeBeatIllustrationsIntoBeats,
   type BeatIllustrationPatch,
 } from '@/lib/blueprint/mergeBeatIllustrations'
+import {
+  isPhotorealisticBeatStyle,
+  recommendArtStyleForStoryline,
+} from '@/lib/blueprint/beatArtStyleRecommendation'
+import { stripLeadingChapterNumber } from '@/lib/blueprint/beatFormatting'
 
 export const runtime = 'nodejs'
 export const maxDuration = 300
@@ -23,18 +28,23 @@ interface IllustrateBeatsBody {
   variantId?: string
   beatIndex?: number
   force?: boolean
+  /** Optional art style preset override (omit or pass 'auto' to use the storyline recommendation). */
+  artStyle?: string
   /** Optional live client beats snapshot so unsaved edits/durations are never overwritten by a stale DB read. */
   beats?: Array<Record<string, any>>
 }
 
-function buildBeatStoryboardPrompt(params: {
+export function buildBeatStoryboardPrompt(params: {
   beat: Record<string, unknown>
   beatIndex: number
   variant: Record<string, unknown>
+  artStyleId: string
   artStyleSuffix: string
+  negativeTerms?: string
 }): string {
-  const { beat, beatIndex, variant, artStyleSuffix } = params
-  const title = String(beat.title || `Chapter ${beatIndex + 1}`).trim()
+  const { beat, beatIndex, variant, artStyleId, artStyleSuffix, negativeTerms } = params
+  const rawTitle = String(beat.title || `Chapter ${beatIndex + 1}`).trim()
+  const title = stripLeadingChapterNumber(rawTitle) || `Chapter ${beatIndex + 1}`
   const synopsis = String(beat.synopsis || beat.intent || '').trim()
   const era = String(beat.eraOrAge || '').trim()
   const settingHint = String(beat.settingHint || variant.setting || '').trim()
@@ -43,14 +53,29 @@ function buildBeatStoryboardPrompt(params: {
     ? beat.characters.map((c) => String(c || '').trim()).filter(Boolean)
     : []
 
+  const photoreal = isPhotorealisticBeatStyle(artStyleId)
+  const openingFrame = photoreal
+    ? `Photorealistic 16:9 live-action cinema film still for Chapter ${beatIndex + 1}: "${title}". Shot on 35mm anamorphic cinema lens, real human actors, authentic skin and wardrobe textures, natural filmic lighting.`
+    : `16:9 widescreen production keyframe for Chapter ${beatIndex + 1}: "${title}".`
+
+  const avoidLine = photoreal
+    ? `Strictly avoid: ${negativeTerms || 'anime, cartoon, illustration, painting, sketch, cel shading, 3D render'}, comic book, storyboard drawing, hand-drawn lines.`
+    : negativeTerms
+      ? `Strictly avoid: ${negativeTerms}.`
+      : ''
+
   const parts = [
-    `Cinematic 16:9 storyboard keyframe illustration for Chapter ${beatIndex + 1}: "${title}".`,
+    openingFrame,
     synopsis ? `Scene action & moment: ${synopsis}` : '',
     era ? `Historical era / character age context: ${era}.` : '',
     settingHint ? `Environment & setting: ${settingHint}.` : '',
     characters.length > 0 ? `Key subjects in frame: ${characters.join(', ')}.` : '',
     `Emotional tone: ${tone}.`,
-    artStyleSuffix || 'High-production cinematic lighting, natural composition, expressive framing.',
+    artStyleSuffix ||
+      (photoreal
+        ? 'photorealistic, cinematic film still, professional cinematography, natural lighting, shallow depth of field, 8K, sharp focus'
+        : 'High-production cinematic lighting, expressive framing.'),
+    avoidLine,
     'No text, no captions, no watermarks, no UI overlays, no split-screen.',
   ].filter(Boolean)
 
@@ -65,7 +90,14 @@ export async function POST(request: NextRequest) {
     }
 
     const body = (await request.json().catch(() => ({}))) as IllustrateBeatsBody
-    const { projectId, variantId, beatIndex, force = false, beats: clientBeats } = body
+    const {
+      projectId,
+      variantId,
+      beatIndex,
+      force = false,
+      artStyle: requestedArtStyle,
+      beats: clientBeats,
+    } = body
 
     if (!projectId) {
       return NextResponse.json(
@@ -171,10 +203,17 @@ export async function POST(request: NextRequest) {
       userIdOrEmail: billingOwnerId,
     })
 
-    const resolvedStyle = resolveVariantArtStyle(variant)
-    const artStyleSuffix = getArtStylePromptSuffix(
-      resolvedStyle || String(variant.visual_style || 'realistic')
-    )
+    const explicitStyle =
+      typeof requestedArtStyle === 'string' &&
+      requestedArtStyle.trim() &&
+      requestedArtStyle.trim().toLowerCase() !== 'auto'
+        ? requestedArtStyle.trim()
+        : null
+    const recommendation = recommendArtStyleForStoryline(variant)
+    const effectiveArtStyleId =
+      explicitStyle || recommendation.styleId || resolveVariantArtStyle(variant) || 'photorealistic'
+    const artStyleSuffix = getArtStylePromptSuffix(effectiveArtStyleId)
+    const negativeTerms = getArtStyleNegativeTerms(effectiveArtStyleId)
 
     const visionChars: Array<Record<string, any>> = Array.isArray(
       metadata.visionPhase?.characters
@@ -193,7 +232,9 @@ export async function POST(request: NextRequest) {
           beat,
           beatIndex: idx,
           variant,
+          artStyleId: effectiveArtStyleId,
           artStyleSuffix,
+          negativeTerms,
         })
 
         // Attach up to 2 Continuity character portrait references matching beat.characters
@@ -362,6 +403,8 @@ export async function POST(request: NextRequest) {
       success: true,
       generatedCount,
       creditsCharged,
+      artStyleUsed: effectiveArtStyleId,
+      recommendedArtStyle: recommendation,
       beats,
       illustratedByIndex,
       ...(errors.length > 0 ? { partialErrors: errors } : {}),
