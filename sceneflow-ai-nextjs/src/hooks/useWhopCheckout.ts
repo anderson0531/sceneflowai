@@ -13,16 +13,22 @@ export interface CheckoutSession {
   tierName: string
   returnUrl: string
   purchaseUrl?: string
+  promoCode?: string
+}
+
+export interface StartCheckoutOptions {
+  allowInviteCheckout?: boolean
+  promoCode?: string | null
 }
 
 export function useWhopCheckout() {
   const [loading, setLoading] = useState<string | null>(null)
   const [checkout, setCheckout] = useState<CheckoutSession | null>(null)
 
-  const startCheckout = useCallback(async (tierName: string) => {
+  const startCheckout = useCallback(async (tierName: string, options?: StartCheckoutOptions) => {
     if (loading) return
 
-    if (isPrelaunchAccessModeEnabled()) {
+    if (isPrelaunchAccessModeEnabled() && !options?.allowInviteCheckout) {
       toast.message(PRELAUNCH_CHECKOUT_BLOCKED_MESSAGE)
       const requestForm = document.getElementById('prelaunch-access-request')
       if (requestForm) {
@@ -36,7 +42,10 @@ export function useWhopCheckout() {
       const response = await fetch('/api/billing/checkout', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ tierName }),
+        body: JSON.stringify({
+          tierName,
+          ...(options?.promoCode ? { promoCode: options.promoCode } : {}),
+        }),
       })
 
       const data = await response.json()
@@ -71,6 +80,7 @@ export function useWhopCheckout() {
         tierName: data.tierName || tierName,
         returnUrl: data.returnUrl,
         purchaseUrl: data.purchaseUrl || data.redirectUrl,
+        promoCode: data.promoCode || options?.promoCode || undefined,
       })
     } catch (error) {
       console.error('[useWhopCheckout] Error:', error)

@@ -22,6 +22,7 @@ import {
   isPrelaunchAccessModeEnabled,
   PRELAUNCH_CHECKOUT_BLOCKED_MESSAGE,
 } from '@/lib/billing/prelaunchAccess'
+import { canUserUseInviteWhopCheckout } from '@/lib/admin/accessControlService'
 
 export const runtime = 'nodejs'
 
@@ -34,20 +35,39 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
     }
 
+    const body = await req.json().catch(() => ({}))
+    let invitePromoCode: string | null =
+      typeof body?.promoCode === 'string' && body.promoCode.trim()
+        ? body.promoCode.trim()
+        : null
+
     if (isPrelaunchAccessModeEnabled()) {
-      return NextResponse.json(
-        {
-          error: 'PRELAUNCH_ACCESS_ONLY',
-          prelaunchOnly: true,
-          message: PRELAUNCH_CHECKOUT_BLOCKED_MESSAGE,
-        },
-        { status: 403 }
-      )
+      const eligibility =
+        typeof canUserUseInviteWhopCheckout === 'function'
+          ? await canUserUseInviteWhopCheckout({
+              userId: session.user.id,
+              email: session.user.email,
+            }).catch(() => ({ allowed: false, reason: 'none' as const, inviteRequest: null }))
+          : { allowed: false, reason: 'none' as const, inviteRequest: null }
+
+      if (!eligibility?.allowed) {
+        return NextResponse.json(
+          {
+            error: 'PRELAUNCH_ACCESS_ONLY',
+            prelaunchOnly: true,
+            message: PRELAUNCH_CHECKOUT_BLOCKED_MESSAGE,
+          },
+          { status: 403 }
+        )
+      }
+
+      if (!invitePromoCode && eligibility.inviteRequest?.whop_promo_code) {
+        invitePromoCode = eligibility.inviteRequest.whop_promo_code
+      }
     }
 
     await ensureWhopRuntimeConfig()
 
-    const body = await req.json()
     const rawTarget = (body?.charterOffer ||
       body?.addonPack ||
       body?.tierName ||
@@ -73,9 +93,13 @@ export async function POST(req: NextRequest) {
 
       // Graceful fallback to Pro ($149/mo) if WHOP_PLAN_FOUNDING_OPERATOR is not yet pasted into env
       if (!isCharterWhopPlanConfigured('founding_operator')) {
-        const proFallback = await createWhopCheckoutSession(userId, 'pro', userEmail, {
-          requested_charter_offer: rawTarget,
-        })
+        const proFallback = await createWhopCheckoutSession(
+          userId,
+          'pro',
+          userEmail,
+          { requested_charter_offer: rawTarget },
+          invitePromoCode
+        )
         return NextResponse.json({
           success: true,
           sessionId: proFallback.sessionId,
@@ -84,11 +108,18 @@ export async function POST(req: NextRequest) {
           returnUrl: proFallback.returnUrl,
           purchaseUrl: proFallback.purchaseUrl,
           redirectUrl: proFallback.purchaseUrl,
+          ...(proFallback.promoCode ? { promoCode: proFallback.promoCode } : {}),
           fallbackToPro: true,
         })
       }
 
-      const charterCheckout = await createWhopCharterCheckoutSession(userId, rawTarget, userEmail)
+      const charterCheckout = await createWhopCharterCheckoutSession(
+        userId,
+        rawTarget,
+        userEmail,
+        undefined,
+        invitePromoCode
+      )
       return NextResponse.json({
         success: true,
         sessionId: charterCheckout.sessionId,
@@ -97,6 +128,7 @@ export async function POST(req: NextRequest) {
         returnUrl: charterCheckout.returnUrl,
         purchaseUrl: charterCheckout.purchaseUrl,
         redirectUrl: charterCheckout.purchaseUrl,
+        ...(charterCheckout.promoCode ? { promoCode: charterCheckout.promoCode } : {}),
       })
     }
 
@@ -154,7 +186,13 @@ export async function POST(req: NextRequest) {
       )
     }
 
-    const checkout = await createWhopCheckoutSession(userId, tierName, userEmail)
+    const checkout = await createWhopCheckoutSession(
+      userId,
+      tierName,
+      userEmail,
+      undefined,
+      invitePromoCode
+    )
 
     return NextResponse.json({
       success: true,
@@ -164,6 +202,7 @@ export async function POST(req: NextRequest) {
       returnUrl: checkout.returnUrl,
       purchaseUrl: checkout.purchaseUrl,
       redirectUrl: checkout.purchaseUrl,
+      ...(checkout.promoCode ? { promoCode: checkout.promoCode } : {}),
     })
   } catch (error: any) {
     console.error('[Billing Checkout] Error:', error)

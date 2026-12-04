@@ -3,6 +3,7 @@ import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
 import { resolveUser } from '@/lib/userHelper'
 import {
+  canUserUseInviteWhopCheckout,
   getUserAccessRequests,
   submitPrelaunchAccessRequest,
   type AccessRequestType,
@@ -171,10 +172,19 @@ export async function GET() {
     }
 
     const requests = await getUserAccessRequests(resolvedEmail, resolvedUserId)
+    const eligibility =
+      typeof canUserUseInviteWhopCheckout === 'function'
+        ? await canUserUseInviteWhopCheckout({
+            userId: resolvedUserId,
+            email: resolvedEmail,
+          }).catch(() => ({ allowed: false, reason: 'none' as const, inviteRequest: null }))
+        : { allowed: false, reason: 'none' as const, inviteRequest: null }
 
     return NextResponse.json({
       success: true,
       prelaunchOnly: isPrelaunchAccessModeEnabled(),
+      inviteCheckoutAllowed: Boolean(eligibility?.allowed),
+      inviteCheckoutReason: eligibility?.reason || 'none',
       requests,
     })
   } catch (error: any) {

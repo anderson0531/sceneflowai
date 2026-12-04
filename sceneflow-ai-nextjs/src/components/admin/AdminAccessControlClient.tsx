@@ -7,6 +7,8 @@ import {
   CheckCircle2,
   Clock,
   Coins,
+  Copy,
+  CreditCard,
   ExternalLink,
   Loader,
   Mail,
@@ -16,6 +18,7 @@ import {
   Send,
   ShieldAlert,
   ShieldCheck,
+  Ticket,
   UserCheck,
   UserPlus,
   Users,
@@ -38,6 +41,7 @@ import type { AccessRiskLevel } from '@/lib/admin/accessScreening'
 
 interface DashboardStats {
   pendingRequests: number
+  invitedRequests: number
   approvedRequests: number
   activeUsers: number
   totalUsers: number
@@ -49,6 +53,7 @@ interface RequestDraft {
   credits: string
   creditMode: 'set' | 'add'
   durationDays: string
+  inviteDiscountPercent: string
   adminNotes: string
 }
 
@@ -69,6 +74,7 @@ export function AdminAccessControlClient({ adminEmail }: { adminEmail: string })
   const [busyKey, setBusyKey] = useState<string | null>(null)
   const [stats, setStats] = useState<DashboardStats>({
     pendingRequests: 0,
+    invitedRequests: 0,
     approvedRequests: 0,
     activeUsers: 0,
     totalUsers: 0,
@@ -83,10 +89,11 @@ export function AdminAccessControlClient({ adminEmail }: { adminEmail: string })
 
   // Quick Grant / Pre-Approve Bar state
   const [quickEmail, setQuickEmail] = useState('')
-  const [quickTier, setQuickTier] = useState('explorer')
-  const [quickCredits, setQuickCredits] = useState('750')
+  const [quickTier, setQuickTier] = useState('starter')
+  const [quickCredits, setQuickCredits] = useState('4500')
   const [quickMode, setQuickMode] = useState<'set' | 'add'>('set')
   const [quickDuration, setQuickDuration] = useState('30')
+  const [quickInviteDiscount, setQuickInviteDiscount] = useState('100')
   const [quickNotes, setQuickNotes] = useState('')
 
   useEffect(() => {
@@ -114,6 +121,7 @@ export function AdminAccessControlClient({ adminEmail }: { adminEmail: string })
       setStats(
         data.stats || {
           pendingRequests: 0,
+          invitedRequests: 0,
           approvedRequests: 0,
           activeUsers: 0,
           totalUsers: 0,
@@ -139,7 +147,7 @@ export function AdminAccessControlClient({ adminEmail }: { adminEmail: string })
             const isTopUp = r.request_type === 'additional_credits'
             const defaultTier = isTopUp
               ? 'keep'
-              : r.granted_tier || r.requested_tier || 'explorer'
+              : r.granted_tier || r.invite_tier || r.requested_tier || 'explorer'
             const defaultCredits =
               r.granted_credits ??
               r.requested_credits ??
@@ -152,6 +160,7 @@ export function AdminAccessControlClient({ adminEmail }: { adminEmail: string })
               credits: String(defaultCredits),
               creditMode: isTopUp ? 'add' : 'set',
               durationDays: String(defaultDuration),
+              inviteDiscountPercent: String(r.invite_discount_percent ?? 100),
               adminNotes: r.admin_notes || '',
             }
           }
@@ -239,6 +248,27 @@ export function AdminAccessControlClient({ adminEmail }: { adminEmail: string })
     }
   }
 
+  const handleQuickWhopInvite = async () => {
+    if (!quickEmail.trim()) {
+      toast.error('Please enter a user email address first.')
+      return
+    }
+    const ok = await runAdminAction('quick-whop-invite', {
+      action: 'invite-whop',
+      targetEmailOrUserId: quickEmail.trim(),
+      tierName: quickTier === 'keep' ? 'starter' : quickTier,
+      discountPercent: Number(quickInviteDiscount || 100),
+      durationMonths: 1,
+      expiresInDays: 14,
+      adminNotes: quickNotes.trim() || null,
+      sendEmailNotice: true,
+    })
+    if (ok) {
+      setQuickEmail('')
+      setQuickNotes('')
+    }
+  }
+
   const updateRequestDraft = (id: string, patch: Partial<RequestDraft>) => {
     setRequestDrafts((prev) => ({
       ...prev,
@@ -248,6 +278,7 @@ export function AdminAccessControlClient({ adminEmail }: { adminEmail: string })
           credits: '750',
           creditMode: 'set',
           durationDays: '30',
+          inviteDiscountPercent: '100',
           adminNotes: '',
         }),
         ...patch,
@@ -333,7 +364,7 @@ export function AdminAccessControlClient({ adminEmail }: { adminEmail: string })
         </div>
 
         {/* Summary KPI Strip */}
-        <div className="grid grid-cols-2 lg:grid-cols-5 gap-3.5">
+        <div className="grid grid-cols-2 lg:grid-cols-6 gap-3.5">
           <div className="rounded-xl border border-amber-500/35 bg-amber-950/20 p-4">
             <div className="text-xs text-amber-300 font-medium flex items-center gap-1.5">
               <Clock className="w-3.5 h-3.5" /> Pending Requests
@@ -343,9 +374,18 @@ export function AdminAccessControlClient({ adminEmail }: { adminEmail: string })
             </div>
           </div>
 
+          <div className="rounded-xl border border-cyan-500/40 bg-cyan-950/25 p-4">
+            <div className="text-xs text-cyan-200 font-medium flex items-center gap-1.5">
+              <Ticket className="w-3.5 h-3.5" /> Invited (Whop Code)
+            </div>
+            <div className="text-2xl font-bold text-white mt-1">
+              {stats.invitedRequests.toLocaleString()}
+            </div>
+          </div>
+
           <div className="rounded-xl border border-emerald-500/35 bg-emerald-950/20 p-4">
             <div className="text-xs text-emerald-300 font-medium flex items-center gap-1.5">
-              <CheckCircle2 className="w-3.5 h-3.5" /> Approved Invites
+              <CheckCircle2 className="w-3.5 h-3.5" /> Approved / Fulfilled
             </div>
             <div className="text-2xl font-bold text-white mt-1">
               {stats.approvedRequests.toLocaleString()}
@@ -370,7 +410,7 @@ export function AdminAccessControlClient({ adminEmail }: { adminEmail: string })
             </div>
           </div>
 
-          <div className="col-span-2 lg:col-span-1 rounded-xl border border-purple-500/35 bg-purple-950/20 p-4">
+          <div className="rounded-xl border border-purple-500/35 bg-purple-950/20 p-4">
             <div className="text-xs text-purple-300 font-medium flex items-center gap-1.5">
               <Coins className="w-3.5 h-3.5" /> Total Active Credits
             </div>
@@ -380,18 +420,18 @@ export function AdminAccessControlClient({ adminEmail }: { adminEmail: string })
           </div>
         </div>
 
-        {/* Direct Grant / Pre-Approve Any Email Bar */}
+        {/* Direct Grant / Pre-Approve / Whop Invite Any Email Bar */}
         <form
           onSubmit={handleQuickGrant}
           className="rounded-2xl border border-emerald-500/30 bg-gray-900/80 p-5 space-y-3"
         >
-          <div className="flex items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2 text-sm font-semibold text-emerald-300">
               <UserPlus className="w-4 h-4" />
-              <span>Direct Invite / Grant Access &amp; Credits by Email</span>
+              <span>Direct Whop Invite Code or Free Access Grant by Email</span>
             </div>
-            <span className="text-xs text-gray-400 hidden sm:inline">
-              Works for both existing accounts and pre-approving emails before they sign up
+            <span className="text-xs text-gray-400">
+              Use <strong>Whop Invite</strong> to require card-on-file &amp; unlock upgrades/add-ons; <strong>Grant Free</strong> for QA/team
             </span>
           </div>
 
@@ -408,7 +448,7 @@ export function AdminAccessControlClient({ adminEmail }: { adminEmail: string })
               />
             </div>
 
-            <div className="lg:col-span-3 space-y-1">
+            <div className="lg:col-span-2 space-y-1">
               <label className="text-[11px] font-medium text-gray-400">Workspace Tier</label>
               <select
                 value={quickTier}
@@ -432,7 +472,20 @@ export function AdminAccessControlClient({ adminEmail }: { adminEmail: string })
             </div>
 
             <div className="lg:col-span-2 space-y-1">
-              <label className="text-[11px] font-medium text-gray-400">Credit Mode &amp; Amount</label>
+              <label className="text-[11px] font-medium text-gray-400">Whop Code Discount</label>
+              <select
+                value={quickInviteDiscount}
+                onChange={(e) => setQuickInviteDiscount(e.target.value)}
+                className="w-full h-9 rounded-md border border-gray-700 bg-gray-950 px-2 text-sm text-white"
+              >
+                <option value="100">100% off Month 1 (Card Req)</option>
+                <option value="50">50% off Month 1</option>
+                <option value="0">0% Full Price Invite</option>
+              </select>
+            </div>
+
+            <div className="lg:col-span-2 space-y-1">
+              <label className="text-[11px] font-medium text-gray-400">Free Grant Credits</label>
               <div className="flex gap-1.5">
                 <select
                   value={quickMode}
@@ -455,41 +508,60 @@ export function AdminAccessControlClient({ adminEmail }: { adminEmail: string })
               </div>
             </div>
 
-            <div className="lg:col-span-1 space-y-1">
-              <label className="text-[11px] font-medium text-gray-400">Days</label>
-              <select
-                value={quickDuration}
-                onChange={(e) => setQuickDuration(e.target.value)}
-                className="w-full h-9 rounded-md border border-gray-700 bg-gray-950 px-2 text-sm text-white"
+            <div className="lg:col-span-3 flex flex-wrap gap-2">
+              <Button
+                type="button"
+                disabled={busyKey === 'quick-whop-invite' || busyKey === 'quick-grant'}
+                onClick={() => void handleQuickWhopInvite()}
+                className="bg-gradient-to-r from-cyan-400 to-emerald-400 hover:brightness-110 text-slate-950 font-semibold h-9 px-3 text-xs sm:text-sm shrink-0"
               >
-                <option value="14">14d</option>
-                <option value="30">30d</option>
-                <option value="60">60d</option>
-                <option value="90">90d</option>
-                <option value="365">365d</option>
-              </select>
-            </div>
+                {busyKey === 'quick-whop-invite' ? (
+                  <Loader className="w-4 h-4 animate-spin" />
+                ) : (
+                  <>
+                    <CreditCard className="w-3.5 h-3.5 mr-1.5" />
+                    Send Whop Invite
+                  </>
+                )}
+              </Button>
 
-            <div className="lg:col-span-3 flex gap-2">
-              <Input
-                type="text"
-                value={quickNotes}
-                onChange={(e) => setQuickNotes(e.target.value)}
-                placeholder="Note (optional)"
-                className="bg-gray-950 border-gray-700 text-white h-9 text-sm"
-              />
               <Button
                 type="submit"
-                disabled={busyKey === 'quick-grant'}
-                className="bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold h-9 px-4 shrink-0"
+                variant="outline"
+                disabled={busyKey === 'quick-grant' || busyKey === 'quick-whop-invite'}
+                className="border-emerald-500/40 text-emerald-300 hover:bg-emerald-950/40 font-semibold h-9 px-3 text-xs sm:text-sm shrink-0"
               >
                 {busyKey === 'quick-grant' ? (
                   <Loader className="w-4 h-4 animate-spin" />
                 ) : (
-                  'Grant'
+                  'Grant Free'
                 )}
               </Button>
             </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2 pt-1">
+            <Input
+              type="text"
+              value={quickNotes}
+              onChange={(e) => setQuickNotes(e.target.value)}
+              placeholder="Optional admin note / duration note"
+              className="bg-gray-950 border-gray-800 text-white h-8 text-xs max-w-md"
+            />
+            <span className="text-[11px] text-gray-500">
+              Free grant duration:{' '}
+            </span>
+            <select
+              value={quickDuration}
+              onChange={(e) => setQuickDuration(e.target.value)}
+              className="h-8 rounded-md border border-gray-800 bg-gray-950 px-2 text-xs text-gray-300"
+            >
+              <option value="14">14d</option>
+              <option value="30">30d</option>
+              <option value="60">60d</option>
+              <option value="90">90d</option>
+              <option value="365">365d</option>
+            </select>
           </div>
         </form>
 
@@ -524,7 +596,7 @@ export function AdminAccessControlClient({ adminEmail }: { adminEmail: string })
             {activeTab === 'requests' ? (
               <>
                 <div className="inline-flex rounded-lg border border-gray-800 bg-gray-900 p-0.5 text-xs">
-                  {(['pending', 'approved', 'declined', 'revoked', 'all'] as const).map((st) => (
+                  {(['pending', 'invited', 'approved', 'declined', 'revoked', 'all'] as const).map((st) => (
                     <button
                       key={st}
                       type="button"
@@ -662,6 +734,7 @@ export function AdminAccessControlClient({ adminEmail }: { adminEmail: string })
                   credits: String(req.requested_credits ?? 750),
                   creditMode: req.request_type === 'additional_credits' ? 'add' : 'set',
                   durationDays: '30',
+                  inviteDiscountPercent: String(req.invite_discount_percent ?? 100),
                   adminNotes: req.admin_notes || '',
                 }
                 const isBusy = busyKey?.startsWith(`req-${req.id}`)
@@ -675,9 +748,11 @@ export function AdminAccessControlClient({ adminEmail }: { adminEmail: string })
                         ? 'border-rose-500/45 bg-rose-950/10'
                         : req.status === 'pending'
                           ? 'border-amber-500/35 bg-gray-900/90'
-                          : req.status === 'approved'
-                            ? 'border-emerald-500/30 bg-gray-900/70'
-                            : 'border-gray-800 bg-gray-900/50'
+                          : req.status === 'invited'
+                            ? 'border-cyan-500/40 bg-cyan-950/15'
+                            : req.status === 'approved'
+                              ? 'border-emerald-500/30 bg-gray-900/70'
+                              : 'border-gray-800 bg-gray-900/50'
                     }`}
                   >
                     <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-4">
@@ -714,12 +789,14 @@ export function AdminAccessControlClient({ adminEmail }: { adminEmail: string })
                             className={`rounded-full px-2.5 py-0.5 text-xs font-semibold capitalize ${
                               req.status === 'pending'
                                 ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30'
-                                : req.status === 'approved'
-                                  ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
-                                  : 'bg-rose-500/20 text-rose-300 border border-rose-500/30'
+                                : req.status === 'invited'
+                                  ? 'bg-cyan-500/20 text-cyan-200 border border-cyan-500/40'
+                                  : req.status === 'approved'
+                                    ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
+                                    : 'bg-rose-500/20 text-rose-300 border border-rose-500/30'
                             }`}
                           >
-                            {req.status}
+                            {req.status === 'invited' ? 'Whop Invited' : req.status}
                           </span>
                           <span className="rounded-full bg-indigo-500/15 border border-indigo-500/30 px-2.5 py-0.5 text-xs text-indigo-300">
                             {req.request_type === 'additional_credits'
@@ -808,6 +885,54 @@ export function AdminAccessControlClient({ adminEmail }: { adminEmail: string })
                             {req.project_details}
                           </p>
                         )}
+
+                        {(req.status === 'invited' || req.whop_promo_code) && (
+                          <div className="mt-2 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-cyan-500/35 bg-cyan-950/30 px-3 py-2 text-xs text-cyan-100">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <Ticket className="w-3.5 h-3.5 text-cyan-300 shrink-0" />
+                              <span>
+                                Whop Tier:{' '}
+                                <strong className="capitalize text-white">
+                                  {(req.invite_tier || 'starter').replace('_', ' ')}
+                                </strong>
+                              </span>
+                              {req.whop_promo_code && (
+                                <>
+                                  <span>• Code:</span>
+                                  <code className="rounded bg-gray-950 border border-cyan-500/40 px-1.5 py-0.5 font-mono text-emerald-300 font-semibold">
+                                    {req.whop_promo_code}
+                                  </code>
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      void navigator.clipboard
+                                        .writeText(req.whop_promo_code || '')
+                                        .then(() =>
+                                          toast.success(`Copied code ${req.whop_promo_code}`)
+                                        )
+                                        .catch(() => {})
+                                    }}
+                                    className="inline-flex items-center gap-1 rounded border border-gray-700 bg-gray-900 px-1.5 py-0.5 text-[11px] text-gray-200 hover:bg-gray-800"
+                                  >
+                                    <Copy className="w-3 h-3" /> Copy
+                                  </button>
+                                </>
+                              )}
+                              {req.invite_discount_percent !== null &&
+                                req.invite_discount_percent !== undefined && (
+                                  <span className="text-emerald-300">
+                                    ({req.invite_discount_percent}% off ·{' '}
+                                    {req.invite_duration_months || 1}mo)
+                                  </span>
+                                )}
+                            </div>
+                            {req.invite_expires_at && (
+                              <span className="text-[11px] text-cyan-200/80">
+                                Expires {new Date(req.invite_expires_at).toLocaleDateString()}
+                              </span>
+                            )}
+                          </div>
+                        )}
                       </div>
                     </div>
 
@@ -886,21 +1011,73 @@ export function AdminAccessControlClient({ adminEmail }: { adminEmail: string })
                       </div>
 
                       <div className="lg:col-span-2 space-y-1">
-                        <label className="text-[11px] text-gray-400">Admin Note</label>
-                        <Input
-                          type="text"
-                          value={draft.adminNotes}
-                          onChange={(e) =>
-                            updateRequestDraft(req.id, { adminNotes: e.target.value })
-                          }
-                          placeholder="Optional note"
-                          className="bg-gray-950 border-gray-700 text-white h-9 text-xs sm:text-sm"
-                        />
+                        <label className="text-[11px] text-gray-400">Whop Promo / Note</label>
+                        <div className="flex gap-1.5">
+                          <select
+                            value={draft.inviteDiscountPercent}
+                            onChange={(e) =>
+                              updateRequestDraft(req.id, {
+                                inviteDiscountPercent: e.target.value,
+                              })
+                            }
+                            className="h-9 rounded-md border border-gray-700 bg-gray-950 px-2 text-xs text-white shrink-0"
+                            title="Month-1 Whop Invite Discount"
+                          >
+                            <option value="100">100% M1</option>
+                            <option value="50">50% M1</option>
+                            <option value="0">0% Full</option>
+                          </select>
+                          <Input
+                            type="text"
+                            value={draft.adminNotes}
+                            onChange={(e) =>
+                              updateRequestDraft(req.id, { adminNotes: e.target.value })
+                            }
+                            placeholder="Note"
+                            className="bg-gray-950 border-gray-700 text-white h-9 text-xs sm:text-sm"
+                          />
+                        </div>
                       </div>
 
                       <div className="lg:col-span-3 flex flex-wrap gap-2 justify-end">
+                        {req.request_type === 'initial_access' && req.status !== 'approved' && (
+                          <Button
+                            type="button"
+                            disabled={Boolean(isBusy)}
+                            onClick={() =>
+                              void runAdminAction(`req-${req.id}-invite`, {
+                                action: 'invite-whop',
+                                requestId: req.id,
+                                tierName:
+                                  draft.tierName === 'keep' || draft.tierName === 'explorer'
+                                    ? 'starter'
+                                    : draft.tierName,
+                                discountPercent: Number(draft.inviteDiscountPercent ?? 100),
+                                durationMonths: 1,
+                                expiresInDays: 14,
+                                adminNotes: draft.adminNotes || null,
+                                sendEmailNotice: true,
+                              })
+                            }
+                            title="Generates a single-use Whop promo code & emails invite link (defaults Explorer requests to Starter $49/mo so card-on-file, upgrades & Add-Ons work)"
+                            className="bg-gradient-to-r from-cyan-400 to-emerald-400 hover:brightness-110 text-slate-950 font-semibold h-9 px-3 text-xs sm:text-sm"
+                          >
+                            {busyKey === `req-${req.id}-invite` ? (
+                              <Loader className="w-4 h-4 animate-spin" />
+                            ) : (
+                              <>
+                                <CreditCard className="w-3.5 h-3.5 mr-1" />
+                                {req.status === 'invited'
+                                  ? 'Reissue Whop Code'
+                                  : 'Send Whop Invite'}
+                              </>
+                            )}
+                          </Button>
+                        )}
+
                         <Button
                           type="button"
+                          variant={req.request_type === 'initial_access' ? 'outline' : 'default'}
                           disabled={Boolean(isBusy)}
                           onClick={() =>
                             void runAdminAction(`req-${req.id}-approve`, {
@@ -913,14 +1090,22 @@ export function AdminAccessControlClient({ adminEmail }: { adminEmail: string })
                               adminNotes: draft.adminNotes || null,
                             })
                           }
-                          className="bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold h-9 px-3.5 text-xs sm:text-sm"
+                          className={
+                            req.request_type === 'initial_access'
+                              ? 'border-emerald-500/40 text-emerald-300 hover:bg-emerald-950/40 font-semibold h-9 px-3 text-xs sm:text-sm'
+                              : 'bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold h-9 px-3.5 text-xs sm:text-sm'
+                          }
                         >
                           {busyKey === `req-${req.id}-approve` ? (
                             <Loader className="w-4 h-4 animate-spin" />
                           ) : (
                             <>
                               <CheckCircle2 className="w-4 h-4 mr-1" />
-                              {req.status === 'approved' ? 'Update Grant' : 'Approve & Grant'}
+                              {req.status === 'approved'
+                                ? 'Update Grant'
+                                : req.request_type === 'initial_access'
+                                  ? 'Grant Free'
+                                  : 'Approve & Grant'}
                             </>
                           )}
                         </Button>
@@ -950,7 +1135,7 @@ export function AdminAccessControlClient({ adminEmail }: { adminEmail: string })
                           </Button>
                         )}
 
-                        {req.status === 'pending' && (
+                        {(req.status === 'pending' || req.status === 'invited') && (
                           <Button
                             type="button"
                             variant="outline"

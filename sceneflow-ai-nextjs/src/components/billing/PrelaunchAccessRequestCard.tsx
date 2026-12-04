@@ -6,6 +6,8 @@ import {
   ArrowRight,
   CheckCircle2,
   Clock,
+  Copy,
+  CreditCard,
   Loader,
   RefreshCw,
   Send,
@@ -20,6 +22,7 @@ import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
 import {
   getDefaultCreditsForTier,
+  getPrelaunchTierPreset,
   PRELAUNCH_TIER_PRESETS,
   PRELAUNCH_USE_CASE_OPTIONS,
 } from '@/lib/billing/prelaunchAccess'
@@ -34,9 +37,15 @@ interface UserAccessRequestItem {
   requested_credits: number | null
   project_details: string | null
   request_type: 'initial_access' | 'additional_credits'
-  status: 'pending' | 'approved' | 'declined' | 'revoked'
+  status: 'pending' | 'invited' | 'approved' | 'declined' | 'revoked'
   granted_tier: string | null
   granted_credits: number | null
+  invite_tier?: string | null
+  whop_promo_code?: string | null
+  invite_discount_percent?: number | null
+  invite_duration_months?: number | null
+  invite_expires_at?: string | null
+  invited_at?: string | null
   admin_notes: string | null
   created_at: string
   reviewed_at: string | null
@@ -50,6 +59,13 @@ export interface PrelaunchAccessRequestCardProps {
   userName?: string | null
   isAdmin?: boolean
   onRefreshSubscription: () => Promise<unknown>
+  onStartInviteCheckout?: (tierName: string, promoCode?: string | null) => void
+  onInviteEligibilityChange?: (
+    allowed: boolean,
+    inviteTier?: string | null,
+    promoCode?: string | null
+  ) => void
+  checkoutLoadingTier?: string | null
 }
 
 export function PrelaunchAccessRequestCard({
@@ -60,11 +76,15 @@ export function PrelaunchAccessRequestCard({
   userName,
   isAdmin = false,
   onRefreshSubscription,
+  onStartInviteCheckout,
+  onInviteEligibilityChange,
+  checkoutLoadingTier = null,
 }: PrelaunchAccessRequestCardProps) {
   const [requests, setRequests] = useState<UserAccessRequestItem[]>([])
   const [loadingRequests, setLoadingRequests] = useState(true)
   const [submitting, setSubmitting] = useState(false)
   const [refreshingStatus, setRefreshingStatus] = useState(false)
+  const [copiedCode, setCopiedCode] = useState(false)
 
   // Initial access form state
   const [fullName, setFullName] = useState(userName || '')
@@ -100,14 +120,23 @@ export function PrelaunchAccessRequestCard({
       const res = await fetch('/api/access-requests')
       if (res.ok) {
         const data = await res.json()
-        setRequests(Array.isArray(data.requests) ? data.requests : [])
+        const loaded: UserAccessRequestItem[] = Array.isArray(data.requests) ? data.requests : []
+        setRequests(loaded)
+        const activeInvite = loaded.find(
+          (r) => r.request_type === 'initial_access' && r.status === 'invited'
+        )
+        onInviteEligibilityChange?.(
+          Boolean(data.inviteCheckoutAllowed),
+          activeInvite?.invite_tier || activeInvite?.requested_tier || null,
+          activeInvite?.whop_promo_code || null
+        )
       }
     } catch (err) {
       console.error('[PrelaunchAccessRequestCard] Failed to load requests:', err)
     } finally {
       setLoadingRequests(false)
     }
-  }, [])
+  }, [onInviteEligibilityChange])
 
   useEffect(() => {
     void loadRequests()
@@ -250,6 +279,105 @@ export function PrelaunchAccessRequestCard({
           </CardHeader>
 
           <CardContent className="space-y-5">
+            {!loadingRequests && latestInitialRequest?.status === 'invited' && (
+              <div className="rounded-xl border border-cyan-500/45 bg-gradient-to-br from-emerald-950/50 via-cyan-950/35 to-gray-900 p-5 text-sm text-cyan-50 space-y-4">
+                <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                  <div className="space-y-1.5">
+                    <div className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-emerald-300">
+                      <Sparkles className="w-3.5 h-3.5" />
+                      <span>Early Access Approved · Private Checkout Unlocked</span>
+                    </div>
+                    <h3 className="text-lg font-bold text-white">
+                      Activate Your{' '}
+                      {getPrelaunchTierPreset(
+                        latestInitialRequest.invite_tier || latestInitialRequest.requested_tier
+                      ).label}{' '}
+                      Invite
+                    </h3>
+                    <p className="text-cyan-100/90 text-xs sm:text-sm max-w-2xl">
+                      Complete Whop checkout using a valid payment method to enter SceneFlow AI Studio immediately.
+                      {latestInitialRequest.invite_discount_percent
+                        ? ` Your single-use code applies ${latestInitialRequest.invite_discount_percent}% off for ${latestInitialRequest.invite_duration_months || 1} month${(latestInitialRequest.invite_duration_months || 1) === 1 ? '' : 's'}, while setting up your billing profile for seamless upgrades and Add-On credit packs.`
+                        : ' Your billing profile enables seamless tier upgrades and Add-On credit packs.'}
+                    </p>
+                  </div>
+
+                  {onStartInviteCheckout && (
+                    <Button
+                      type="button"
+                      disabled={Boolean(checkoutLoadingTier)}
+                      onClick={() =>
+                        onStartInviteCheckout(
+                          latestInitialRequest.invite_tier ||
+                            latestInitialRequest.requested_tier ||
+                            'starter',
+                          latestInitialRequest.whop_promo_code || null
+                        )
+                      }
+                      className="bg-gradient-to-r from-emerald-400 to-cyan-400 hover:brightness-110 text-slate-950 font-bold px-5 h-11 shrink-0 shadow-lg shadow-emerald-500/20"
+                    >
+                      {checkoutLoadingTier ? (
+                        <>
+                          <Loader className="w-4 h-4 animate-spin mr-2" />
+                          Opening Whop…
+                        </>
+                      ) : (
+                        <>
+                          <CreditCard className="w-4 h-4 mr-2" />
+                          Activate via Whop Checkout
+                          <ArrowRight className="w-4 h-4 ml-1.5" />
+                        </>
+                      )}
+                    </Button>
+                  )}
+                </div>
+
+                {(latestInitialRequest.whop_promo_code || latestInitialRequest.invite_expires_at) && (
+                  <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-cyan-500/30 bg-gray-950/70 px-3.5 py-2.5 text-xs">
+                    {latestInitialRequest.whop_promo_code ? (
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="text-gray-400">Single-Use Promo Code:</span>
+                        <code className="rounded bg-emerald-950/80 border border-emerald-500/40 px-2 py-0.5 font-mono text-emerald-300 font-bold">
+                          {latestInitialRequest.whop_promo_code}
+                        </code>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (!latestInitialRequest.whop_promo_code) return
+                            void navigator.clipboard
+                              .writeText(latestInitialRequest.whop_promo_code)
+                              .then(() => {
+                                setCopiedCode(true)
+                                toast.success(
+                                  `Copied code ${latestInitialRequest.whop_promo_code}`
+                                )
+                                setTimeout(() => setCopiedCode(false), 2500)
+                              })
+                              .catch(() => {})
+                          }}
+                          className="inline-flex items-center gap-1 rounded border border-gray-700 bg-gray-900 px-2 py-0.5 text-gray-200 hover:bg-gray-800"
+                        >
+                          <Copy className="w-3 h-3" />
+                          <span>{copiedCode ? 'Copied!' : 'Copy'}</span>
+                        </button>
+                      </div>
+                    ) : (
+                      <span className="text-cyan-200">Private checkout unlocked for your account.</span>
+                    )}
+
+                    {latestInitialRequest.invite_expires_at && (
+                      <span className="text-gray-400">
+                        Invite expires:{' '}
+                        <strong className="text-gray-200">
+                          {new Date(latestInitialRequest.invite_expires_at).toLocaleDateString()}
+                        </strong>
+                      </span>
+                    )}
+                  </div>
+                )}
+              </div>
+            )}
+
             {!loadingRequests && latestInitialRequest?.status === 'pending' && (
               <div className="rounded-xl border border-amber-500/40 bg-amber-950/30 p-4 text-sm text-amber-100">
                 <div className="flex items-start gap-3">

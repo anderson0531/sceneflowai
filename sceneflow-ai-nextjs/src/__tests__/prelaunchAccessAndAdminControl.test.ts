@@ -37,10 +37,14 @@ vi.mock('@/services/SubscriptionService', () => ({
   },
 }))
 
+const mockCreateWhopCheckoutSession = vi.fn()
+const mockPromoCodesCreate = vi.fn()
+
 vi.mock('@/lib/billing/checkoutHelper', () => ({
   createWhopAddonCheckoutSession: vi.fn(),
   createWhopCharterCheckoutSession: vi.fn(),
-  createWhopCheckoutSession: vi.fn(),
+  createWhopCheckoutSession: (...args: unknown[]) =>
+    mockCreateWhopCheckoutSession(...args),
   handleDemoCheckout: vi.fn(),
   isCheckoutConfigured: vi.fn(() => true),
   isValidAddonPack: vi.fn(() => false),
@@ -51,6 +55,12 @@ vi.mock('@/lib/billing/checkoutHelper', () => ({
 
 vi.mock('@/lib/billing/whopClient', () => ({
   ensureWhopRuntimeConfig: vi.fn(async () => undefined),
+  getWhopClient: vi.fn(() => ({
+    promoCodes: {
+      create: (...args: unknown[]) => mockPromoCodesCreate(...args),
+    },
+  })),
+  getWhopCompanyId: vi.fn(() => 'biz_test_sceneflow'),
 }))
 
 vi.mock('@/lib/env', () => ({
@@ -65,6 +75,13 @@ const mockAdminGrantUserAccessAndCredits = vi.fn()
 const mockAdminDeclineAccessRequest = vi.fn()
 const mockAdminRevokeUserAccess = vi.fn()
 const mockAdminSendJanuaryWaitlistNotice = vi.fn()
+const mockAdminApproveWithWhopInvite = vi.fn()
+const mockCanUserUseInviteWhopCheckout = vi.fn(async () => ({
+  allowed: false,
+  reason: 'none',
+  inviteRequest: null,
+}))
+const mockMarkWhopInviteFulfilledForUser = vi.fn(async () => 0)
 
 vi.mock('@/lib/admin/accessControlService', () => ({
   submitPrelaunchAccessRequest: (...args: unknown[]) =>
@@ -79,6 +96,12 @@ vi.mock('@/lib/admin/accessControlService', () => ({
   adminRevokeUserAccess: (...args: unknown[]) => mockAdminRevokeUserAccess(...args),
   adminSendJanuaryWaitlistNotice: (...args: unknown[]) =>
     mockAdminSendJanuaryWaitlistNotice(...args),
+  adminApproveWithWhopInvite: (...args: unknown[]) =>
+    mockAdminApproveWithWhopInvite(...args),
+  canUserUseInviteWhopCheckout: (...args: unknown[]) =>
+    mockCanUserUseInviteWhopCheckout(...args),
+  markWhopInviteFulfilledForUser: (...args: unknown[]) =>
+    mockMarkWhopInviteFulfilledForUser(...args),
   fulfillPendingApprovedGrantForUser: vi.fn(async () => false),
 }))
 
@@ -639,6 +662,200 @@ describe('Intent & Risk Screening + January Waitlist Notice', () => {
       requestId: null,
       onlyTrustedAndReview: true,
       includeAlreadyNotified: false,
+    })
+  })
+})
+
+describe('Invite-Only Whop Checkout & Single-Use Promo Codes', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    delete process.env.PRELAUNCH_ACCESS_ONLY
+    delete process.env.NEXT_PUBLIC_PRELAUNCH_ACCESS_ONLY
+  })
+
+  it('creates a single-use, plan-scoped Whop promo code via Whop SDK and skips promo API when discountPercent=0', async () => {
+    const {
+      createSingleUseWhopInvitePromo,
+      resolveInviteCheckoutTierAndPlan,
+    } = await import('@/lib/billing/whopPromoService')
+
+    const { planId, tierName } = resolveInviteCheckoutTierAndPlan('starter')
+    expect(tierName).toBe('starter')
+    expect(planId).toBeTruthy()
+
+    mockPromoCodesCreate.mockResolvedValueOnce({
+      id: 'promo_abc123',
+      code: 'SF-STARTER-7K9P2M',
+      expires_at: '2027-01-15T00:00:00.000Z',
+    })
+
+    const created = await createSingleUseWhopInvitePromo({
+      tierName: 'starter',
+      recipientEmail: 'producer@northstarfilms.co',
+      discountPercent: 100,
+      durationMonths: 1,
+      expiresInDays: 14,
+    })
+
+    expect(created.promoCodeId).toBe('promo_abc123')
+    expect(created.code).toBe('SF-STARTER-7K9P2M')
+    expect(created.discountPercent).toBe(100)
+    expect(mockPromoCodesCreate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        company_id: 'biz_test_sceneflow',
+        amount_off: 100,
+        promo_type: 'percentage',
+        promo_duration_months: 1,
+        one_per_customer: true,
+        stock: 1,
+        unlimited_stock: false,
+        plan_ids: [planId],
+      })
+    )
+
+    mockPromoCodesCreate.mockClear()
+    const fullPrice = await createSingleUseWhopInvitePromo({
+      tierName: 'pro',
+      recipientEmail: 'agency@northstarfilms.co',
+      discountPercent: 0,
+    })
+    expect(fullPrice.code).toBeNull()
+    expect(fullPrice.promoCodeId).toBeNull()
+    expect(mockPromoCodesCreate).not.toHaveBeenCalled()
+  })
+
+  it('appends promoCode query param on buildWhopPurchaseUrl', async () => {
+    const actualCheckoutHelper = await vi.importActual<
+      typeof import('@/lib/billing/checkoutHelper')
+    >('@/lib/billing/checkoutHelper')
+
+    const built = actualCheckoutHelper.buildWhopPurchaseUrl(
+      'https://whop.com/checkout/ch_test_1',
+      'ch_test_1',
+      'producer@northstarfilms.co',
+      'SF-STARTER-7K9P2M'
+    )
+    expect(built).toContain('email=producer%40northstarfilms.co')
+    expect(built).toContain('promoCode=SF-STARTER-7K9P2M')
+  })
+
+  it('allows invite-approved users into POST /api/billing/checkout during prelaunch mode and attaches promoCode', async () => {
+    mockGetServerSession.mockResolvedValue({
+      user: { id: 'user-invited-1', email: 'invited@studio.co' },
+    })
+    mockCanUserUseInviteWhopCheckout.mockResolvedValueOnce({
+      allowed: true,
+      reason: 'invited',
+      inviteRequest: {
+        id: 'req-inv-1',
+        email: 'invited@studio.co',
+        status: 'invited',
+        invite_tier: 'starter',
+        whop_promo_code: 'SF-STARTER-XYZ123',
+      },
+    })
+    mockCreateWhopCheckoutSession.mockResolvedValueOnce({
+      sessionId: 'ch_inv_1',
+      planId: 'plan_starter_test',
+      tierName: 'starter',
+      returnUrl: 'https://www.sceneflowai.studio/dashboard/settings/billing?checkout=success',
+      purchaseUrl:
+        'https://whop.com/checkout/ch_inv_1/?email=invited%40studio.co&promoCode=SF-STARTER-XYZ123',
+      promoCode: 'SF-STARTER-XYZ123',
+    })
+
+    const { POST } = await import('@/app/api/billing/checkout/route')
+    const res = await POST(
+      new NextRequest('https://sceneflowai.studio/api/billing/checkout', {
+        method: 'POST',
+        body: JSON.stringify({ tierName: 'starter' }),
+      })
+    )
+
+    expect(res.status).toBe(200)
+    const json = await res.json()
+    expect(json.success).toBe(true)
+    expect(json.promoCode).toBe('SF-STARTER-XYZ123')
+    expect(json.purchaseUrl).toContain('promoCode=SF-STARTER-XYZ123')
+    expect(mockCreateWhopCheckoutSession).toHaveBeenCalledWith(
+      'user-invited-1',
+      'starter',
+      'invited@studio.co',
+      undefined,
+      'SF-STARTER-XYZ123'
+    )
+  })
+
+  it('requires admin session for invite-whop action and validates discountPercent bounds', async () => {
+    const { POST } = await import('@/app/api/admin/access/route')
+
+    mockGetServerSession.mockResolvedValueOnce({
+      user: { email: 'das.anupam@gmail.com' },
+    })
+    const forbiddenRes = await POST(
+      new NextRequest('https://sceneflowai.studio/api/admin/access', {
+        method: 'POST',
+        body: JSON.stringify({ action: 'invite-whop', requestId: 'req-1' }),
+      })
+    )
+    expect(forbiddenRes.status).toBe(403)
+
+    mockGetServerSession.mockResolvedValueOnce({
+      user: { email: 'brian@sceneflowai.studio' },
+    })
+    const invalidDiscountRes = await POST(
+      new NextRequest('https://sceneflowai.studio/api/admin/access', {
+        method: 'POST',
+        body: JSON.stringify({
+          action: 'invite-whop',
+          requestId: 'req-1',
+          discountPercent: 150,
+        }),
+      })
+    )
+    expect(invalidDiscountRes.status).toBe(400)
+
+    mockGetServerSession.mockResolvedValueOnce({
+      user: { email: 'brian@sceneflowai.studio' },
+    })
+    mockAdminApproveWithWhopInvite.mockResolvedValueOnce({
+      id: 'req-1',
+      email: 'director@indiehouse.tv',
+      tierName: 'starter',
+      promoCode: 'SF-STARTER-99XABC',
+      promoCodeId: 'promo_99xabc',
+      discountPercent: 100,
+      durationMonths: 1,
+      expiresAt: '2027-01-15T00:00:00.000Z',
+      emailSent: true,
+      message: 'Issued single-use Whop code SF-STARTER-99XABC (starter) for director@indiehouse.tv and emailed invite.',
+    })
+
+    const okRes = await POST(
+      new NextRequest('https://sceneflowai.studio/api/admin/access', {
+        method: 'POST',
+        body: JSON.stringify({
+          action: 'invite-whop',
+          requestId: 'req-1',
+          tierName: 'starter',
+          discountPercent: 100,
+        }),
+      })
+    )
+    expect(okRes.status).toBe(200)
+    const okJson = await okRes.json()
+    expect(okJson.promoCode).toBe('SF-STARTER-99XABC')
+    expect(okJson.emailSent).toBe(true)
+    expect(mockAdminApproveWithWhopInvite).toHaveBeenCalledWith({
+      requestId: 'req-1',
+      targetEmailOrUserId: null,
+      tierName: 'starter',
+      discountPercent: 100,
+      durationMonths: 1,
+      expiresInDays: 14,
+      adminEmail: 'brian@sceneflowai.studio',
+      adminNotes: null,
+      sendEmailNotice: true,
     })
   })
 })

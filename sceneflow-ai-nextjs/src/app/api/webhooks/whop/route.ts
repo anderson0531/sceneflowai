@@ -22,6 +22,7 @@ import {
   verifyWebhookEventViaWhopApi,
 } from '@/lib/billing/whopReconcile'
 import { SubscriptionService } from '@/services/SubscriptionService'
+import { markWhopInviteFulfilledForUser } from '@/lib/admin/accessControlService'
 
 export const runtime = 'nodejs'
 
@@ -296,6 +297,9 @@ async function processWhopEvent(event: WhopWebhookEvent): Promise<void> {
           paymentId,
         })
       }
+      await markWhopInviteFulfilledForUser(metadataUserId).catch((err) => {
+        console.warn('[Whop Webhook] Failed to close invited access request:', err)
+      })
       break
     }
 
@@ -336,6 +340,9 @@ async function processWhopEvent(event: WhopWebhookEvent): Promise<void> {
           paymentId,
         })
       }
+      await markWhopInviteFulfilledForUser(metadataUserId).catch((err) => {
+        console.warn('[Whop Webhook] Failed to close invited access request:', err)
+      })
       break
     }
 

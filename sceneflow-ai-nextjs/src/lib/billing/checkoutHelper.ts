@@ -23,6 +23,7 @@ export interface CheckoutSessionResult {
   tierName: BillingTierName | AddonPackId | CharterOfferId
   returnUrl: string
   purchaseUrl: string
+  promoCode?: string
 }
 
 function buildCleanMetadata(
@@ -47,7 +48,8 @@ function resolveWhopApiRedirectUrl(returnUrl: string): string {
 export function buildWhopPurchaseUrl(
   rawPurchaseUrl: string | null | undefined,
   sessionId: string,
-  userEmail?: string | null
+  userEmail?: string | null,
+  promoCode?: string | null
 ): string {
   const base =
     rawPurchaseUrl && rawPurchaseUrl.startsWith('https://')
@@ -57,6 +59,9 @@ export function buildWhopPurchaseUrl(
     const url = new URL(base)
     if (userEmail && userEmail.trim()) {
       url.searchParams.set('email', userEmail.trim())
+    }
+    if (promoCode && promoCode.trim()) {
+      url.searchParams.set('promoCode', promoCode.trim())
     }
     return url.toString()
   } catch {
@@ -81,7 +86,8 @@ export async function createWhopCharterCheckoutSession(
   userId: string,
   charterOfferId: string,
   userEmail?: string | null,
-  extraMetadata?: Record<string, string | undefined>
+  extraMetadata?: Record<string, string | undefined>,
+  promoCode?: string | null
 ): Promise<CheckoutSessionResult> {
   await ensureWhopRuntimeConfig()
 
@@ -107,6 +113,7 @@ export async function createWhopCharterCheckoutSession(
 
   const checkoutConfig = await client.checkoutConfigurations.create({
     plan_id: planId,
+    allow_promo_codes: true,
     metadata: buildCleanMetadata({
       user_id: userId,
       charter_offer: normalizedOffer,
@@ -121,10 +128,12 @@ export async function createWhopCharterCheckoutSession(
   })
 
   const sessionPlanId = checkoutConfig.plan?.id || planId
+  const cleanPromo = promoCode?.trim() || undefined
   const purchaseUrl = buildWhopPurchaseUrl(
     checkoutConfig.purchase_url,
     checkoutConfig.id,
-    userEmail
+    userEmail,
+    cleanPromo
   )
 
   return {
@@ -133,6 +142,7 @@ export async function createWhopCharterCheckoutSession(
     tierName: normalizedOffer,
     returnUrl,
     purchaseUrl,
+    ...(cleanPromo ? { promoCode: cleanPromo } : {}),
   }
 }
 
@@ -140,7 +150,8 @@ export async function createWhopCheckoutSession(
   userId: string,
   tierName: string,
   userEmail?: string | null,
-  extraMetadata?: Record<string, string | undefined>
+  extraMetadata?: Record<string, string | undefined>,
+  promoCode?: string | null
 ): Promise<CheckoutSessionResult> {
   await ensureWhopRuntimeConfig()
 
@@ -170,6 +181,7 @@ export async function createWhopCheckoutSession(
 
   const checkoutConfig = await client.checkoutConfigurations.create({
     plan_id: planId,
+    allow_promo_codes: true,
     metadata: buildCleanMetadata({
       user_id: userId,
       tier_name: normalizedTier,
@@ -181,10 +193,12 @@ export async function createWhopCheckoutSession(
   })
 
   const sessionPlanId = checkoutConfig.plan?.id || planId
+  const cleanPromo = promoCode?.trim() || undefined
   const purchaseUrl = buildWhopPurchaseUrl(
     checkoutConfig.purchase_url,
     checkoutConfig.id,
-    userEmail
+    userEmail,
+    cleanPromo
   )
 
   return {
@@ -193,6 +207,7 @@ export async function createWhopCheckoutSession(
     tierName: normalizedTier,
     returnUrl,
     purchaseUrl,
+    ...(cleanPromo ? { promoCode: cleanPromo } : {}),
   }
 }
 
@@ -228,6 +243,7 @@ export async function createWhopAddonCheckoutSession(
 
   const checkoutConfig = await client.checkoutConfigurations.create({
     plan_id: planId,
+    allow_promo_codes: true,
     metadata: buildCleanMetadata({
       user_id: userId,
       addon_pack: normalizedPack,

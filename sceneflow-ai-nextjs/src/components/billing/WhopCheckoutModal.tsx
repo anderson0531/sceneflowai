@@ -17,6 +17,7 @@ interface WhopCheckoutModalProps {
   tierName?: string
   returnUrl: string
   purchaseUrl?: string
+  promoCode?: string | null
   userEmail?: string | null
   isTestMode?: boolean
   isTestActivating?: boolean
@@ -30,6 +31,7 @@ export function WhopCheckoutModal({
   sessionId,
   tierName,
   purchaseUrl,
+  promoCode,
   userEmail,
   isTestMode = false,
   isTestActivating = false,
@@ -67,14 +69,23 @@ export function WhopCheckoutModal({
   }, [tierName])
 
   const hostedCheckoutUrl = useMemo(() => {
-    if (purchaseUrl) return purchaseUrl
-    if (!sessionId) return ''
-    const url = new URL(`https://whop.com/checkout/${sessionId}/`)
-    if (userEmail && userEmail.trim()) {
-      url.searchParams.set('email', userEmail.trim())
+    const raw =
+      purchaseUrl ||
+      (sessionId ? `https://whop.com/checkout/${sessionId}/` : '')
+    if (!raw) return ''
+    try {
+      const url = new URL(raw)
+      if (userEmail && userEmail.trim() && !url.searchParams.has('email')) {
+        url.searchParams.set('email', userEmail.trim())
+      }
+      if (promoCode && promoCode.trim() && !url.searchParams.has('promoCode')) {
+        url.searchParams.set('promoCode', promoCode.trim())
+      }
+      return url.toString()
+    } catch {
+      return raw
     }
-    return url.toString()
-  }, [purchaseUrl, sessionId, userEmail])
+  }, [purchaseUrl, sessionId, userEmail, promoCode])
 
   useEffect(() => {
     if (!isOpen) return
@@ -86,11 +97,14 @@ export function WhopCheckoutModal({
 
   if (!isOpen) return null
 
+  const activePromo = promoCode?.trim() || (isTestMode ? 'sceneflowtest100' : null)
+
   const handleCopyPromo = async () => {
+    if (!activePromo) return
     try {
-      await navigator.clipboard.writeText('sceneflowtest100')
+      await navigator.clipboard.writeText(activePromo)
       setCopiedPromo(true)
-      toast.success('Copied promo code sceneflowtest100')
+      toast.success(`Copied promo code ${activePromo}`)
       setTimeout(() => setCopiedPromo(false), 2500)
     } catch {
       // Ignore clipboard errors
@@ -170,18 +184,25 @@ export function WhopCheckoutModal({
               </p>
             </div>
 
-            {isTestMode && (
-              <div className="flex items-center justify-center gap-2 text-xs text-gray-300">
-                <span>Live Promo Code:</span>
-                <button
-                  type="button"
-                  onClick={handleCopyPromo}
-                  className="inline-flex items-center gap-1.5 px-2 py-1 rounded bg-gray-800 hover:bg-gray-700 border border-gray-600 font-mono text-amber-300 transition-colors"
-                >
-                  <span>sceneflowtest100</span>
-                  <Copy className="w-3 h-3" />
-                </button>
-                {copiedPromo && <span className="text-green-400">Copied!</span>}
+            {activePromo && (
+              <div className="rounded-xl border border-emerald-500/35 bg-emerald-950/25 p-3 space-y-1.5">
+                <div className="flex items-center justify-center gap-2 text-xs text-gray-200">
+                  <span>{promoCode ? 'Your Single-Use Invite Code:' : 'Live Promo Code:'}</span>
+                  <button
+                    type="button"
+                    onClick={handleCopyPromo}
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-gray-900 hover:bg-gray-800 border border-emerald-500/40 font-mono text-emerald-300 font-semibold transition-colors"
+                  >
+                    <span>{activePromo}</span>
+                    <Copy className="w-3 h-3" />
+                  </button>
+                  {copiedPromo && <span className="text-green-400 font-medium">Copied!</span>}
+                </div>
+                {promoCode && (
+                  <p className="text-[11px] text-emerald-200/80">
+                    Automatically pre-filled on Whop checkout. Enter a valid card to activate your workspace (enables upgrades &amp; Add-On credit packs).
+                  </p>
+                )}
               </div>
             )}
 

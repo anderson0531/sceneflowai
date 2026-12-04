@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { requireAdminSession } from '@/lib/admin/requireAdmin'
 import {
+  adminApproveWithWhopInvite,
   adminDeclineAccessRequest,
   adminGrantUserAccessAndCredits,
   adminRevokeUserAccess,
@@ -188,11 +189,44 @@ export async function POST(req: NextRequest) {
       })
     }
 
+    if (action === 'invite-whop') {
+      const discountPercent =
+        body?.discountPercent !== undefined ? Number(body.discountPercent) : 100
+      if (!Number.isFinite(discountPercent) || discountPercent < 0 || discountPercent > 100) {
+        return NextResponse.json(
+          { error: 'Invalid discountPercent', message: 'discountPercent must be 0–100.' },
+          { status: 400 }
+        )
+      }
+
+      const durationMonths =
+        body?.durationMonths !== undefined ? Number(body.durationMonths) : 1
+      const expiresInDays =
+        body?.expiresInDays !== undefined ? Number(body.expiresInDays) : 14
+
+      const result = await adminApproveWithWhopInvite({
+        requestId: body?.requestId || null,
+        targetEmailOrUserId: body?.targetEmailOrUserId || body?.email || body?.userId || null,
+        tierName: body?.tierName || null,
+        discountPercent,
+        durationMonths,
+        expiresInDays,
+        adminEmail: admin.email,
+        adminNotes: body?.adminNotes || null,
+        sendEmailNotice: body?.sendEmailNotice !== false,
+      })
+
+      return NextResponse.json({
+        success: true,
+        ...result,
+      })
+    }
+
     return NextResponse.json(
       {
         error: 'Invalid action',
         message:
-          'Supported actions: approve, grant, set-credits, add-credits, decline, revoke, notify-waitlist',
+          'Supported actions: approve, grant, invite-whop, set-credits, add-credits, decline, revoke, notify-waitlist',
       },
       { status: 400 }
     )

@@ -63,6 +63,10 @@ export default function BillingPage() {
   const [activationTimedOut, setActivationTimedOut] = useState(false)
   const [subscriptionRequiredNotice, setSubscriptionRequiredNotice] = useState(false)
   const [selectedRequestTier, setSelectedRequestTier] = useState<string | null>(null)
+  const [inviteCheckoutAllowed, setInviteCheckoutAllowed] = useState(false)
+  const [activeInviteTier, setActiveInviteTier] = useState<string | null>(null)
+  const [activeInvitePromo, setActiveInvitePromo] = useState<string | null>(null)
+  const pendingUrlInviteRef = useRef<{ tier: string; promo: string | null } | null>(null)
   const checkoutStartedRef = useRef(false)
   const activationPollStartedRef = useRef(false)
   const prelaunchOnly = isPrelaunchAccessModeEnabled()
@@ -93,6 +97,24 @@ export default function BillingPage() {
     try {
       setLoading(true)
       await fetchSubscriptionData()
+
+      try {
+        const accessRes = await fetch('/api/access-requests')
+        if (accessRes.ok) {
+          const accessData = await accessRes.json()
+          const invited = Array.isArray(accessData.requests)
+            ? accessData.requests.find(
+                (r: { request_type?: string; status?: string }) =>
+                  r.request_type === 'initial_access' && r.status === 'invited'
+              )
+            : null
+          setInviteCheckoutAllowed(Boolean(accessData.inviteCheckoutAllowed))
+          setActiveInviteTier(invited?.invite_tier || invited?.requested_tier || null)
+          setActiveInvitePromo(invited?.whop_promo_code || null)
+        }
+      } catch {
+        // Ignore non-fatal invite lookup
+      }
 
       try {
         const testResponse = await fetch('/api/admin/test/switch-plan')
@@ -163,6 +185,8 @@ export default function BillingPage() {
     const params = new URLSearchParams(window.location.search)
     const checkoutStatus = params.get('checkout')
     const checkoutTier = params.get('checkoutTier')
+    const inviteCheckout = params.get('inviteCheckout')
+    const urlPromo = params.get('promo')
     const reason = params.get('reason')
 
     if (reason === 'subscription_required') {
@@ -179,19 +203,56 @@ export default function BillingPage() {
       toast.error('Checkout was cancelled or failed. Please try again.')
     }
 
-    if (checkoutTier && !checkoutStartedRef.current) {
-      checkoutStartedRef.current = true
-      if (prelaunchOnly) {
-        setSelectedRequestTier(checkoutTier)
+    if ((checkoutTier || inviteCheckout === '1') && !checkoutStartedRef.current) {
+      if (!prelaunchOnly || inviteCheckoutAllowed) {
+        checkoutStartedRef.current = true
+        const targetTier = checkoutTier || activeInviteTier || 'starter'
+        void startCheckout(targetTier, {
+          allowInviteCheckout: inviteCheckoutAllowed,
+          promoCode: urlPromo || activeInvitePromo,
+        })
       } else {
-        startCheckout(checkoutTier)
+        if (checkoutTier) {
+          setSelectedRequestTier(checkoutTier)
+        }
+        pendingUrlInviteRef.current = {
+          tier: checkoutTier || 'starter',
+          promo: urlPromo,
+        }
       }
     }
 
-    if (checkoutStatus || checkoutTier || reason) {
+    if (checkoutStatus || checkoutTier || inviteCheckout || urlPromo || reason) {
       window.history.replaceState(null, '', '/dashboard/settings/billing')
     }
-  }, [session, startCheckout, router, pollForActivation, fetchSubscriptionData, prelaunchOnly])
+  }, [
+    session,
+    startCheckout,
+    router,
+    pollForActivation,
+    fetchSubscriptionData,
+    prelaunchOnly,
+    inviteCheckoutAllowed,
+    activeInviteTier,
+    activeInvitePromo,
+  ])
+
+  useEffect(() => {
+    if (
+      inviteCheckoutAllowed &&
+      pendingUrlInviteRef.current &&
+      !checkoutStartedRef.current &&
+      !loading
+    ) {
+      checkoutStartedRef.current = true
+      const pending = pendingUrlInviteRef.current
+      pendingUrlInviteRef.current = null
+      void startCheckout(pending.tier || activeInviteTier || 'starter', {
+        allowInviteCheckout: true,
+        promoCode: pending.promo || activeInvitePromo,
+      })
+    }
+  }, [inviteCheckoutAllowed, loading, startCheckout, activeInviteTier, activeInvitePromo])
 
   const handleSwitchPlan = async (tierName: string): Promise<boolean> => {
     if (switchingPlan) return false
@@ -262,6 +323,7 @@ export default function BillingPage() {
     oneTimeTiersPurchased: subscription?.oneTimeTiersPurchased ?? [],
     isAdmin: isAdminEmail(session?.user?.email),
   })
+  const allowCheckout = !prelaunchOnly || inviteCheckoutAllowed
 
   return (
     <div className="space-y-6">
@@ -274,6 +336,18 @@ export default function BillingPage() {
           userName={session?.user?.name}
           isAdmin={isAdminEmail(session?.user?.email)}
           onRefreshSubscription={fetchSubscriptionData}
+          checkoutLoadingTier={checkoutLoading}
+          onInviteEligibilityChange={(allowed, inviteTier, promoCode) => {
+            setInviteCheckoutAllowed(allowed)
+            setActiveInviteTier(inviteTier || null)
+            setActiveInvitePromo(promoCode || null)
+          }}
+          onStartInviteCheckout={(tierName, promoCode) => {
+            void startCheckout(tierName, {
+              allowInviteCheckout: true,
+              promoCode: promoCode || activeInvitePromo,
+            })
+          }}
         />
       ) : (
         (!hasActiveAccess || subscriptionRequiredNotice) &&
@@ -325,6 +399,7 @@ export default function BillingPage() {
         tierName={checkout?.tierName}
         returnUrl={checkout?.returnUrl || ''}
         purchaseUrl={checkout?.purchaseUrl}
+        promoCode={checkout?.promoCode}
         userEmail={session?.user?.email}
         isTestMode={isTestMode}
         isTestActivating={Boolean(switchingPlan)}
@@ -454,12 +529,14 @@ export default function BillingPage() {
               </div>
               <div>
                 <CardTitle className="text-xl font-semibold">
-                  {prelaunchOnly ? 'Workspace Tiers (Pre-Launch Reference)' : 'Choose a Plan'}
+                  {allowCheckout ? 'Choose a Plan' : 'Workspace Tiers (Pre-Launch Reference)'}
                 </CardTitle>
                 <CardDescription className="text-gray-400">
-                  {prelaunchOnly
-                    ? 'Self-serve payments are paused during pre-launch. Select any tier below to populate your Pre-Launch Access Request above.'
-                    : 'Subscribe or purchase Explorer to unlock credits'}
+                  {allowCheckout
+                    ? prelaunchOnly
+                      ? 'Invite-only checkout unlocked — select a plan to subscribe, upgrade, or apply your invite code'
+                      : 'Subscribe or purchase Explorer to unlock credits'
+                    : 'Self-serve payments are paused during pre-launch. Select any tier below to populate your Pre-Launch Access Request above.'}
                 </CardDescription>
               </div>
             </div>
@@ -508,7 +585,7 @@ export default function BillingPage() {
                         <CheckCircle className="w-4 h-4 mr-1" />
                         Purchased
                       </Button>
-                    ) : prelaunchOnly ? (
+                    ) : !allowCheckout ? (
                       <Button
                         onClick={() => {
                           setSelectedRequestTier(plan.name)
@@ -527,7 +604,12 @@ export default function BillingPage() {
                       </Button>
                     ) : (
                       <Button
-                        onClick={() => startCheckout(plan.name)}
+                        onClick={() =>
+                          void startCheckout(plan.name, {
+                            allowInviteCheckout: inviteCheckoutAllowed,
+                            promoCode: plan.name === activeInviteTier ? activeInvitePromo : null,
+                          })
+                        }
                         disabled={Boolean(checkoutLoading)}
                         className="w-full bg-sf-primary hover:bg-sf-accent text-white"
                       >
@@ -674,8 +756,8 @@ export default function BillingPage() {
         </motion.div>
       )}
 
-      {/* Billing Actions (Self-serve Whop mode only) */}
-      {!prelaunchOnly && (
+      {/* Billing Actions (Self-serve or Invite-Only Whop Checkout) */}
+      {allowCheckout && (
       <motion.div
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
@@ -732,7 +814,11 @@ export default function BillingPage() {
                         key={pack.id}
                         variant="outline"
                         disabled={!hasActiveSub || Boolean(checkoutLoading)}
-                        onClick={() => startCheckout(pack.id)}
+                        onClick={() =>
+                          void startCheckout(pack.id, {
+                            allowInviteCheckout: inviteCheckoutAllowed,
+                          })
+                        }
                         className="border-purple-500/40 bg-purple-950/20 text-purple-100 hover:bg-purple-900/40 flex items-center gap-2 text-xs sm:text-sm"
                         title={
                           hasActiveSub

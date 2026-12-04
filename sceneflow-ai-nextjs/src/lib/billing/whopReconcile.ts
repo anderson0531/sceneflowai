@@ -17,6 +17,7 @@ import {
 import { isCheckoutConfigured } from './checkoutHelper'
 import { isWebhookEventProcessed } from './webhookIdempotency'
 import { SubscriptionService } from '@/services/SubscriptionService'
+import { markWhopInviteFulfilledForUser } from '@/lib/admin/accessControlService'
 
 export interface ReconcileUserTarget {
   id: string
@@ -321,6 +322,10 @@ export async function reconcileWhopUserPayments(
             paymentId: payment.id,
           })
           fulfilledPayments.push(payment.id)
+        }
+
+        if (fulfilledPayments.includes(payment.id)) {
+          await markWhopInviteFulfilledForUser(target.id, target.email).catch(() => 0)
         }
       } catch (err) {
         await releaseWebhookEventClaim(idempotencyKey)

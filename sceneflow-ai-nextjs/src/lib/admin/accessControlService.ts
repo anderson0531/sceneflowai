@@ -28,8 +28,13 @@ import {
 import { buildOfficialEmail, listUnsubscribeHeaders } from '@/lib/email/officialEmail'
 import { getAppBaseUrl, sendEmail } from '@/lib/email/resendClient'
 import { LEGAL_SUPPORT_EMAIL } from '@/config/legal/legalCopy'
+import { isAdminEmail } from '@/lib/adminUtils'
+import {
+  createSingleUseWhopInvitePromo,
+  resolveInviteCheckoutTierAndPlan,
+} from '@/lib/billing/whopPromoService'
 
-export type AccessRequestStatus = 'pending' | 'approved' | 'declined' | 'revoked'
+export type AccessRequestStatus = 'pending' | 'invited' | 'approved' | 'declined' | 'revoked'
 export type AccessRequestType = 'initial_access' | 'additional_credits'
 export type AdminCreditMode = 'set' | 'add' | 'keep'
 
@@ -59,6 +64,13 @@ export interface PrelaunchAccessRequestRecord {
   notified_at?: string | null
   request_ip?: string | null
   user_agent?: string | null
+  invite_tier?: string | null
+  whop_promo_code?: string | null
+  whop_promo_code_id?: string | null
+  invite_discount_percent?: number | null
+  invite_duration_months?: number | null
+  invite_expires_at?: string | null
+  invited_at?: string | null
   // Joined user fields (when listed in admin console)
   registered_user_id?: string | null
   user_subscription_status?: string | null
@@ -109,6 +121,13 @@ export async function ensurePrelaunchAccessTable(): Promise<void> {
       'notified_at',
       'request_ip',
       'user_agent',
+      'invite_tier',
+      'whop_promo_code',
+      'whop_promo_code_id',
+      'invite_discount_percent',
+      'invite_duration_months',
+      'invite_expires_at',
+      'invited_at',
     ])
   ) {
     prelaunchAccessTableReady = true
@@ -131,6 +150,13 @@ export async function ensurePrelaunchAccessTable(): Promise<void> {
       request_ip VARCHAR(64) NULL,
       user_agent VARCHAR(400) NULL,
       notified_at TIMESTAMPTZ NULL,
+      invite_tier VARCHAR(64) NULL,
+      whop_promo_code VARCHAR(80) NULL,
+      whop_promo_code_id VARCHAR(120) NULL,
+      invite_discount_percent INTEGER NULL,
+      invite_duration_months INTEGER NULL,
+      invite_expires_at TIMESTAMPTZ NULL,
+      invited_at TIMESTAMPTZ NULL,
       request_type VARCHAR(32) NOT NULL DEFAULT 'initial_access',
       status VARCHAR(32) NOT NULL DEFAULT 'pending',
       granted_tier VARCHAR(64) NULL,
@@ -150,7 +176,14 @@ export async function ensurePrelaunchAccessTable(): Promise<void> {
       ADD COLUMN IF NOT EXISTS source VARCHAR(100) NULL,
       ADD COLUMN IF NOT EXISTS request_ip VARCHAR(64) NULL,
       ADD COLUMN IF NOT EXISTS user_agent VARCHAR(400) NULL,
-      ADD COLUMN IF NOT EXISTS notified_at TIMESTAMPTZ NULL;
+      ADD COLUMN IF NOT EXISTS notified_at TIMESTAMPTZ NULL,
+      ADD COLUMN IF NOT EXISTS invite_tier VARCHAR(64) NULL,
+      ADD COLUMN IF NOT EXISTS whop_promo_code VARCHAR(80) NULL,
+      ADD COLUMN IF NOT EXISTS whop_promo_code_id VARCHAR(120) NULL,
+      ADD COLUMN IF NOT EXISTS invite_discount_percent INTEGER NULL,
+      ADD COLUMN IF NOT EXISTS invite_duration_months INTEGER NULL,
+      ADD COLUMN IF NOT EXISTS invite_expires_at TIMESTAMPTZ NULL,
+      ADD COLUMN IF NOT EXISTS invited_at TIMESTAMPTZ NULL;
   `)
   await sequelize.query(`
     CREATE INDEX IF NOT EXISTS idx_prelaunch_access_email_lower
@@ -1079,6 +1112,7 @@ export async function getAdminAccessDashboardData(options: {
 }): Promise<{
   stats: {
     pendingRequests: number
+    invitedRequests: number
     approvedRequests: number
     activeUsers: number
     totalUsers: number
@@ -1095,10 +1129,15 @@ export async function getAdminAccessDashboardData(options: {
   const requestStatus = (options.requestStatus || 'all').trim().toLowerCase()
   const userFilter = (options.userFilter || 'all').trim().toLowerCase()
 
-  const reqStatsRows = await sequelize.query<{ pending_count: string; approved_count: string }>(
+  const reqStatsRows = await sequelize.query<{
+    pending_count: string
+    invited_count: string
+    approved_count: string
+  }>(
     `
       SELECT
         COUNT(*) FILTER (WHERE status = 'pending')::text AS pending_count,
+        COUNT(*) FILTER (WHERE status = 'invited')::text AS invited_count,
         COUNT(*) FILTER (WHERE status = 'approved')::text AS approved_count
       FROM prelaunch_access_requests
     `,
@@ -1129,6 +1168,7 @@ export async function getAdminAccessDashboardData(options: {
   const requestWhereClauses: string[] = ['1 = 1']
   if (
     requestStatus === 'pending' ||
+    requestStatus === 'invited' ||
     requestStatus === 'approved' ||
     requestStatus === 'declined' ||
     requestStatus === 'revoked'
@@ -1156,7 +1196,11 @@ export async function getAdminAccessDashboardData(options: {
       LEFT JOIN subscription_tiers t ON t.id = u.subscription_tier_id
       WHERE ${requestWhereClauses.join(' AND ')}
       ORDER BY
-        CASE WHEN r.status = 'pending' THEN 0 ELSE 1 END ASC,
+        CASE
+          WHEN r.status = 'pending' THEN 0
+          WHEN r.status = 'invited' THEN 1
+          ELSE 2
+        END ASC,
         r.created_at DESC
       LIMIT :limit
     `,
@@ -1279,6 +1323,7 @@ export async function getAdminAccessDashboardData(options: {
   return {
     stats: {
       pendingRequests: Number(reqStatsRows[0]?.pending_count || 0),
+      invitedRequests: Number(reqStatsRows[0]?.invited_count || 0),
       approvedRequests: Number(reqStatsRows[0]?.approved_count || 0),
       activeUsers: Number(userStatsRows[0]?.active_users || 0),
       totalUsers: Number(userStatsRows[0]?.total_users || 0),
@@ -1314,6 +1359,14 @@ export async function getAdminAccessDashboardData(options: {
         user_total_credits:
           r.user_total_credits !== null && r.user_total_credits !== undefined
             ? Number(r.user_total_credits)
+            : null,
+        invite_discount_percent:
+          r.invite_discount_percent !== null && r.invite_discount_percent !== undefined
+            ? Number(r.invite_discount_percent)
+            : null,
+        invite_duration_months:
+          r.invite_duration_months !== null && r.invite_duration_months !== undefined
+            ? Number(r.invite_duration_months)
             : null,
         screening,
       }
@@ -1490,5 +1543,411 @@ export async function adminSendJanuaryWaitlistNotice(input: {
     sentEmails,
     skippedEmails,
     errors,
+  }
+}
+
+export interface InviteCheckoutEligibility {
+  allowed: boolean
+  reason: 'admin' | 'invited' | 'active_subscription' | 'none'
+  inviteRequest: PrelaunchAccessRequestRecord | null
+}
+
+/**
+ * Determines whether a user can unlock Whop checkout while global PRELAUNCH_ACCESS_ONLY is active:
+ * 1. Admins always allowed
+ * 2. Active recurring subscribers allowed (to upgrade plans or buy Add-On credit packs)
+ * 3. Users with an unexpired 'invited' pre-launch access request allowed
+ */
+export async function canUserUseInviteWhopCheckout(input: {
+  userId?: string | null
+  email?: string | null
+}): Promise<InviteCheckoutEligibility> {
+  const email = input.email ? normalizeEmail(input.email) : ''
+  const userId = input.userId?.trim() || null
+
+  if (email && isAdminEmail(email)) {
+    return { allowed: true, reason: 'admin', inviteRequest: null }
+  }
+
+  await ensurePrelaunchAccessTable()
+
+  if (userId || email) {
+    const inviteRows = await sequelize.query<PrelaunchAccessRequestRecord>(
+      `
+        SELECT *
+        FROM prelaunch_access_requests
+        WHERE status = 'invited'
+          AND (invite_expires_at IS NULL OR invite_expires_at > NOW())
+          AND (
+            (:email <> '' AND LOWER(email) = :email)
+            OR (:userId IS NOT NULL AND user_id = :userId)
+          )
+        ORDER BY invited_at DESC NULLS LAST, updated_at DESC
+        LIMIT 1
+      `,
+      {
+        replacements: { email, userId },
+        type: QueryTypes.SELECT,
+      }
+    )
+
+    if (inviteRows.length > 0) {
+      return {
+        allowed: true,
+        reason: 'invited',
+        inviteRequest: inviteRows[0],
+      }
+    }
+  }
+
+  if (userId) {
+    const subRows = await sequelize.query<{
+      subscription_status: string | null
+      is_active: boolean
+      tier_name: string | null
+      is_one_time: boolean | null
+    }>(
+      `
+        SELECT
+          u.subscription_status::text AS subscription_status,
+          u.is_active,
+          t.name::text AS tier_name,
+          t.is_one_time
+        FROM users u
+        LEFT JOIN subscription_tiers t ON t.id = u.subscription_tier_id
+        WHERE u.id = :userId
+        LIMIT 1
+      `,
+      {
+        replacements: { userId },
+        type: QueryTypes.SELECT,
+      }
+    )
+
+    const row = subRows[0]
+    if (
+      row &&
+      row.is_active &&
+      row.subscription_status === 'active' &&
+      row.is_one_time === false
+    ) {
+      return {
+        allowed: true,
+        reason: 'active_subscription',
+        inviteRequest: null,
+      }
+    }
+  }
+
+  return { allowed: false, reason: 'none', inviteRequest: null }
+}
+
+/**
+ * Transitions any open 'invited' request row for a user/email to 'approved' once Whop checkout succeeds.
+ */
+export async function markWhopInviteFulfilledForUser(
+  userId: string,
+  email?: string | null
+): Promise<number> {
+  await ensurePrelaunchAccessTable()
+
+  let resolvedEmail = email ? normalizeEmail(email) : ''
+  if (!resolvedEmail && userId) {
+    const found = await findUserByIdOrEmail(userId)
+    if (found?.email) resolvedEmail = normalizeEmail(found.email)
+  }
+
+  const rows = await sequelize.query<{ id: string }>(
+    `
+      UPDATE prelaunch_access_requests
+      SET
+        status = 'approved',
+        user_id = COALESCE(user_id, :userId),
+        granted_tier = COALESCE(invite_tier, granted_tier),
+        fulfilled_at = COALESCE(fulfilled_at, NOW()),
+        updated_at = NOW()
+      WHERE status = 'invited'
+        AND (
+          user_id = :userId
+          OR (:email <> '' AND LOWER(email) = :email)
+        )
+      RETURNING id
+    `,
+    {
+      replacements: { userId, email: resolvedEmail },
+      type: QueryTypes.SELECT,
+    }
+  )
+
+  return rows.length
+}
+
+export interface WhopInviteApprovalResult {
+  id: string
+  email: string
+  tierName: string
+  promoCode: string | null
+  promoCodeId: string | null
+  discountPercent: number
+  durationMonths: number
+  expiresAt: string | null
+  emailSent: boolean
+  emailError?: string
+  message: string
+}
+
+export async function adminApproveWithWhopInvite(input: {
+  requestId?: string | null
+  targetEmailOrUserId?: string | null
+  tierName?: string | null
+  discountPercent?: number
+  durationMonths?: number
+  expiresInDays?: number
+  adminEmail: string
+  adminNotes?: string | null
+  sendEmailNotice?: boolean
+}): Promise<WhopInviteApprovalResult> {
+  await ensurePrelaunchAccessTable()
+
+  let reqRow: PrelaunchAccessRequestRecord | null = null
+  if (input.requestId) {
+    if (!isUuid(input.requestId)) {
+      throw new Error('Invalid access request ID')
+    }
+    const found = await sequelize.query<PrelaunchAccessRequestRecord>(
+      `SELECT * FROM prelaunch_access_requests WHERE id = :id LIMIT 1`,
+      { replacements: { id: input.requestId }, type: QueryTypes.SELECT }
+    )
+    reqRow = found[0] || null
+    if (!reqRow) {
+      throw new Error('Access request not found')
+    }
+  }
+
+  const targetIdentifier = (
+    input.targetEmailOrUserId ||
+    reqRow?.user_id ||
+    reqRow?.email ||
+    ''
+  ).trim()
+
+  if (!targetIdentifier) {
+    throw new Error('Target email or user ID is required')
+  }
+
+  const user = await findUserByIdOrEmail(targetIdentifier)
+  const resolvedEmail = normalizeEmail(user?.email || reqRow?.email || targetIdentifier)
+  if (!isValidEmail(resolvedEmail)) {
+    throw new Error('Valid target email address is required to issue a Whop checkout invite.')
+  }
+
+  const rawRequestedTier = input.tierName || reqRow?.invite_tier || reqRow?.requested_tier
+  // Default Explorer inquiries to 'starter' unless explicitly chosen so card-on-file + add-ons work
+  const fallbackTier =
+    !input.tierName && (rawRequestedTier === 'explorer' || !rawRequestedTier)
+      ? 'starter'
+      : rawRequestedTier
+  const { tierName } = resolveInviteCheckoutTierAndPlan(fallbackTier)
+
+  const promoResult = await createSingleUseWhopInvitePromo({
+    tierName,
+    recipientEmail: resolvedEmail,
+    discountPercent: input.discountPercent ?? 100,
+    durationMonths: input.durationMonths ?? 1,
+    expiresInDays: input.expiresInDays ?? 14,
+  })
+
+  const notes = input.adminNotes?.trim().slice(0, 2000) || null
+  const auditNote = `[Whop invite (${promoResult.tierName}${promoResult.code ? ` · code ${promoResult.code}` : ''}) issued by ${input.adminEmail}]`
+  const mergedNotes = notes ? `${notes}\n${auditNote}` : auditNote
+
+  let savedId: string
+  if (reqRow) {
+    savedId = reqRow.id
+    await sequelize.query(
+      `
+        UPDATE prelaunch_access_requests
+        SET
+          status = 'invited',
+          user_id = COALESCE(:userId, user_id),
+          invite_tier = :inviteTier,
+          whop_promo_code = :promoCode,
+          whop_promo_code_id = :promoCodeId,
+          invite_discount_percent = :discountPercent,
+          invite_duration_months = :durationMonths,
+          invite_expires_at = :expiresAt,
+          invited_at = NOW(),
+          notified_at = COALESCE(notified_at, NOW()),
+          admin_notes = :mergedNotes,
+          reviewed_by = :adminEmail,
+          reviewed_at = NOW(),
+          updated_at = NOW()
+        WHERE id = :id
+      `,
+      {
+        replacements: {
+          id: reqRow.id,
+          userId: user?.id || null,
+          inviteTier: promoResult.tierName,
+          promoCode: promoResult.code,
+          promoCodeId: promoResult.promoCodeId,
+          discountPercent: promoResult.discountPercent,
+          durationMonths: promoResult.durationMonths,
+          expiresAt: promoResult.expiresAt,
+          mergedNotes: reqRow.admin_notes ? `${reqRow.admin_notes}\n${mergedNotes}` : mergedNotes,
+          adminEmail: input.adminEmail,
+        },
+        type: QueryTypes.UPDATE,
+      }
+    )
+  } else {
+    savedId = crypto.randomUUID()
+    await sequelize.query(
+      `
+        INSERT INTO prelaunch_access_requests (
+          id,
+          email,
+          user_id,
+          full_name,
+          requested_tier,
+          request_type,
+          status,
+          invite_tier,
+          whop_promo_code,
+          whop_promo_code_id,
+          invite_discount_percent,
+          invite_duration_months,
+          invite_expires_at,
+          invited_at,
+          notified_at,
+          admin_notes,
+          reviewed_by,
+          reviewed_at,
+          created_at,
+          updated_at
+        )
+        VALUES (
+          :id,
+          :email,
+          :userId,
+          :fullName,
+          :inviteTier,
+          'initial_access',
+          'invited',
+          :inviteTier,
+          :promoCode,
+          :promoCodeId,
+          :discountPercent,
+          :durationMonths,
+          :expiresAt,
+          NOW(),
+          NOW(),
+          :mergedNotes,
+          :adminEmail,
+          NOW(),
+          NOW(),
+          NOW()
+        )
+      `,
+      {
+        replacements: {
+          id: savedId,
+          email: resolvedEmail,
+          userId: user?.id || null,
+          fullName: user
+            ? [user.first_name, user.last_name].filter(Boolean).join(' ').trim() ||
+              user.username ||
+              null
+            : null,
+          inviteTier: promoResult.tierName,
+          promoCode: promoResult.code,
+          promoCodeId: promoResult.promoCodeId,
+          discountPercent: promoResult.discountPercent,
+          durationMonths: promoResult.durationMonths,
+          expiresAt: promoResult.expiresAt,
+          mergedNotes,
+          adminEmail: input.adminEmail,
+        },
+        type: QueryTypes.INSERT,
+      }
+    )
+  }
+
+  let emailSent = false
+  let emailError: string | undefined
+
+  if (input.sendEmailNotice !== false) {
+    const appUrl = getAppBaseUrl()
+    const preset = getPrelaunchTierPreset(promoResult.tierName)
+    const firstName = reqRow?.full_name?.trim().split(/\s+/)[0] || user?.first_name || null
+    const greeting = firstName ? `Hi ${firstName},` : 'Hello,'
+    const unsubscribeUrl = `${appUrl}/unsubscribe?email=${encodeURIComponent(resolvedEmail)}`
+
+    const promoQuery = promoResult.code ? `&promo=${encodeURIComponent(promoResult.code)}` : ''
+    const ctaUrl = user
+      ? `${appUrl}/dashboard/settings/billing?inviteCheckout=1&checkoutTier=${encodeURIComponent(promoResult.tierName)}${promoQuery}`
+      : `${appUrl}/login?mode=signup&checkoutTier=${encodeURIComponent(promoResult.tierName)}${promoQuery}`
+
+    const discountLine =
+      promoResult.discountPercent > 0 && promoResult.code
+        ? `Your single-use early access Whop code is ${promoResult.code} (${promoResult.discountPercent}% off for ${promoResult.durationMonths} month${promoResult.durationMonths === 1 ? '' : 's'}).`
+        : 'Your private early access checkout link is unlocked.'
+
+    const expiryLabel = promoResult.expiresAt
+      ? new Date(promoResult.expiresAt).toLocaleDateString('en-US', {
+          month: 'short',
+          day: 'numeric',
+          year: 'numeric',
+        })
+      : '14 days'
+
+    const officialMail = buildOfficialEmail({
+      preheader: `Your private SceneFlow AI Studio invite${promoResult.code ? ` & Whop code (${promoResult.code})` : ''} is ready.`,
+      heading: 'Your SceneFlow AI Studio Early Access Invite Is Ready',
+      paragraphs: [
+        greeting,
+        `Great news — your SceneFlow AI Studio early access invite for ${preset.label} has been approved!`,
+        discountLine,
+        `Sign in with ${resolvedEmail} (or create your account with that exact email) and complete Whop checkout using your card on file before ${expiryLabel}. Putting a card on file protects Studio capacity, automatically enables plan upgrades, and unlocks 12-month Add-On credit packs whenever you need extra rendering credits.`,
+      ],
+      ctaLabel: user ? 'Complete Invite Checkout' : 'Create Account & Activate Invite',
+      ctaUrl,
+      whyReceived: `You received this invitation because ${resolvedEmail} requested early access to SceneFlow AI Studio.`,
+      unsubscribeUrl,
+    })
+
+    try {
+      await sendEmail({
+        to: resolvedEmail,
+        subject: promoResult.code
+          ? `Your SceneFlow AI Studio Invite & Whop Code: ${promoResult.code}`
+          : 'Your SceneFlow AI Studio Early Access Checkout Invite',
+        html: officialMail.html,
+        text: officialMail.text,
+        replyTo: LEGAL_SUPPORT_EMAIL,
+        headers: listUnsubscribeHeaders(unsubscribeUrl),
+        allowFallbackFrom: true,
+      })
+      emailSent = true
+    } catch (err) {
+      emailError = err instanceof Error ? err.message : 'Failed to send invite email'
+      console.warn('[Admin Access] Whop invite email failed:', emailError)
+    }
+  }
+
+  return {
+    id: savedId,
+    email: resolvedEmail,
+    tierName: promoResult.tierName,
+    promoCode: promoResult.code,
+    promoCodeId: promoResult.promoCodeId,
+    discountPercent: promoResult.discountPercent,
+    durationMonths: promoResult.durationMonths,
+    expiresAt: promoResult.expiresAt,
+    emailSent,
+    ...(emailError ? { emailError } : {}),
+    message: promoResult.code
+      ? `Issued single-use Whop code ${promoResult.code} (${promoResult.tierName}) for ${resolvedEmail}${emailSent ? ' and emailed invite.' : emailError ? ` (email error: ${emailError}).` : '.'}`
+      : `Unlocked invite-only Whop checkout (${promoResult.tierName}) for ${resolvedEmail}.`,
   }
 }
