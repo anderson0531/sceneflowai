@@ -22,14 +22,21 @@ export function ConditionalLayout({ children }: ConditionalLayoutProps) {
    * `PageTranslateControl` renders nothing on a route that is not marked `gt`,
    * so mounting it here cannot leak the widget into a studio — see
    * src/config/i18n/gtSurfaces.ts for why that matters.
+   *
+   * `/blueprint/share/*` renders its own native single language selector
+   * (`BlueprintShareLanguageControls` + `useContentTranslation` + JIT TTS) in
+   * the page header, so skip the floating widget there to avoid duplicate
+   * language selectors.
    */
-  const translateControl = allowsGoogleTranslate(pathname ?? '/') ? (
-    <div className="pointer-events-none fixed bottom-4 end-4 z-[110] flex justify-end">
-      <div className="pointer-events-auto rounded-xl bg-slate-900/80 p-1.5 shadow-lg backdrop-blur">
-        <PageTranslateControl />
+  const hasNativeShareLanguageControl = Boolean(pathname?.startsWith('/blueprint/share'));
+  const translateControl =
+    allowsGoogleTranslate(pathname ?? '/') && !hasNativeShareLanguageControl ? (
+      <div className="pointer-events-none fixed bottom-4 end-4 z-[110] flex justify-end">
+        <div className="pointer-events-auto rounded-xl bg-slate-900/80 p-1.5 shadow-lg backdrop-blur">
+          <PageTranslateControl />
+        </div>
       </div>
-    </div>
-  ) : null;
+    ) : null;
 
   // Render without sidebar for public routes (landing, legal, collaboration pages)
   // These are fully accessible on mobile

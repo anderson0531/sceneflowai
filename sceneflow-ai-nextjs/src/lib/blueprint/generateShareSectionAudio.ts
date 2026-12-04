@@ -26,6 +26,7 @@ import {
 import { getPayload, isBlueprintPayload } from './shareSession'
 import { translateBlueprintNarration } from './translateBlueprintNarration'
 import { buildBlueprintARNarrationText } from './arNarrationText'
+import { stripLeadingChapterNumber } from './beatFormatting'
 import {
   DEFAULT_SHARE_AUDIO_LANGUAGE,
   PHANTOM_PENDING_MS,
@@ -323,11 +324,15 @@ export async function patchSessionSectionAudio(
     translations = { ...translations, ...patch.sectionTranslations }
   }
 
+  const mergedByLang = patch.sectionAudioByLanguage
+    ? { ...byLang, ...patch.sectionAudioByLanguage }
+    : byLang
+
   const next: BlueprintSessionPayload = {
     ...raw,
     ...patch,
     sectionAudioLanguage: patch.sectionAudioLanguage ?? lang,
-    sectionAudioByLanguage: patch.sectionAudioByLanguage ?? byLang,
+    sectionAudioByLanguage: mergedByLang,
     sectionTranslations: patch.sectionTranslations ? translations : raw.sectionTranslations,
     ...(sectionAudio && !options?.mergeSectionAudio ? { sectionAudio } : {}),
   }
@@ -426,7 +431,8 @@ export function buildSingleBeatNarrationText(
   beat: Record<string, unknown>,
   beatIndex: number
 ): string {
-  const title = typeof beat.title === 'string' ? beat.title.trim() : ''
+  const rawTitle = typeof beat.title === 'string' ? beat.title.trim() : ''
+  const title = stripLeadingChapterNumber(rawTitle)
   const era = typeof beat.eraOrAge === 'string' ? beat.eraOrAge.trim() : ''
   const synopsis =
     typeof beat.synopsis === 'string' && beat.synopsis.trim()

@@ -30,13 +30,20 @@ type Props = {
   onLanguageChange: (code: string) => void
   /** When true, also drive Google page translation for read fallback. */
   enableGoogleTranslate?: boolean
+  /** Compact mode omits the text label for tight header toolbars. */
+  compact?: boolean
   className?: string
 }
+
+const PORTAL_LOCALE_CODES = new Set(
+  SUPPORTED_CLIENT_PORTAL_LOCALES.map((loc) => toBlueprintReviewLanguageCode(loc.code))
+)
 
 export function BlueprintShareLanguageControls({
   language,
   onLanguageChange,
   enableGoogleTranslate = true,
+  compact = false,
   className,
 }: Props) {
   useEffect(() => {
@@ -47,42 +54,24 @@ export function BlueprintShareLanguageControls({
 
   const activePortalLocale = resolveClientPortalLocale(language)
   const normalizedSelectValue = language === 'zh-CN' ? 'zh' : language
+  const hasNativePortalCopy = PORTAL_LOCALE_CODES.has(normalizedSelectValue)
 
   return (
-    <div className={className}>
+    <div className={className} data-native-portal-locale={hasNativePortalCopy ? 'true' : 'false'}>
       {enableGoogleTranslate ? <GoogleTranslate /> : null}
-      <div className="flex flex-wrap items-center gap-2">
-        <Globe className="h-4 w-4 text-purple-400 shrink-0" />
-        <span className="text-xs text-gray-400">
-          {formatPortalCopy(activePortalLocale, 'languageLabel')}
-        </span>
-        <div className="flex flex-wrap items-center gap-1">
-          {SUPPORTED_CLIENT_PORTAL_LOCALES.map((loc) => {
-            const targetCode = toBlueprintReviewLanguageCode(loc.code)
-            const isActive =
-              normalizedSelectValue === targetCode || language === loc.code
-            return (
-              <button
-                key={loc.code}
-                type="button"
-                onClick={() => onLanguageChange(targetCode)}
-                className={`rounded-full px-2.5 py-0.5 text-xs font-medium transition border ${
-                  isActive
-                    ? 'border-purple-400/70 bg-purple-600/30 text-white'
-                    : 'border-gray-700/80 bg-gray-900/70 text-gray-300 hover:border-gray-500 hover:text-white'
-                }`}
-              >
-                {loc.label}
-              </button>
-            )
-          })}
-        </div>
+      <div className="inline-flex items-center gap-2">
+        <Globe className="h-4 w-4 text-purple-400 shrink-0" aria-hidden />
+        {!compact && (
+          <span className="text-xs text-gray-400 hidden sm:inline">
+            {formatPortalCopy(activePortalLocale, 'languageLabel')}
+          </span>
+        )}
         <GroupedLanguageSelector
           value={normalizedSelectValue}
           onValueChange={onLanguageChange}
           size="sm"
           intent="navigate"
-          className="min-w-[150px]"
+          className="min-w-[144px] sm:min-w-[164px]"
         />
       </div>
     </div>

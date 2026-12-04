@@ -8,6 +8,7 @@ import type { BlueprintSectionAudioEntry } from '@/lib/blueprint/shareTypes'
 
 export type BlueprintSectionAudioPlayerStatus =
   | 'idle'
+  | 'jit'
   | 'preparing'
   | 'ready'
   | 'unavailable'
@@ -17,6 +18,7 @@ type Props = {
   label?: string
   audio?: BlueprintSectionAudioEntry | null
   status?: BlueprintSectionAudioPlayerStatus
+  onRequestAudio?: () => void
   compact?: boolean
   className?: string
 }
@@ -26,6 +28,7 @@ export function BlueprintSectionAudioPlayer({
   label = 'Listen',
   audio,
   status: statusProp,
+  onRequestAudio,
   compact = false,
   className,
 }: Props) {
@@ -76,8 +79,10 @@ export function BlueprintSectionAudioPlayer({
   }, [audio?.url, playing, status])
 
   if (status === 'unavailable' || status === 'idle') return null
+  if (status === 'jit' && !onRequestAudio) return null
 
   const isPreparing = status === 'preparing'
+  const isJit = status === 'jit'
   const buttonLabel = isPreparing ? 'Preparing…' : playing ? 'Pause' : label
 
   return (
@@ -97,15 +102,23 @@ export function BlueprintSectionAudioPlayer({
         disabled={isPreparing}
         onClick={(e) => {
           e.stopPropagation()
-          if (!isPreparing) void toggle()
+          if (isPreparing) return
+          if (isJit) {
+            onRequestAudio?.()
+            return
+          }
+          void toggle()
         }}
         className={cn(
           'inline-flex items-center gap-1.5 rounded-lg border transition-colors',
-          compact ? 'px-2 py-1 text-xs' : 'px-2.5 py-1.5 text-sm',
+          compact ? 'px-2.5 py-1 text-xs font-medium' : 'px-3 py-1.5 text-sm font-medium',
           isPreparing
-            ? 'border-purple-500/25 bg-purple-500/5 text-purple-400/70 cursor-wait'
-            : 'border-purple-500/40 bg-purple-500/10 text-purple-300 hover:bg-purple-500/20'
+            ? 'border-purple-500/25 bg-purple-500/5 text-purple-300/70 cursor-wait'
+            : isJit
+              ? 'border-purple-500/30 bg-purple-500/10 text-purple-200 hover:bg-purple-500/20 hover:border-purple-400/50'
+              : 'border-purple-500/40 bg-purple-500/15 text-purple-200 hover:bg-purple-500/25'
         )}
+        title={isJit ? 'Generate audio for this language on demand' : undefined}
         aria-label={isPreparing ? `Preparing ${label}` : playing ? `Pause ${label}` : `Play ${label}`}
         aria-busy={isPreparing || loading}
       >

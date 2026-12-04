@@ -8,6 +8,7 @@ import {
   Clock,
   Film,
   Image as ImageIcon,
+  Loader2,
   MapPin,
   Pause,
   Play,
@@ -42,6 +43,10 @@ import type {
 import { BLUEPRINT_REVIEW_SECTION_THEME } from '@/lib/blueprint/blueprintReviewTheme'
 import { BlueprintCoreContent } from '@/components/blueprint/BlueprintCoreContent'
 import { BlueprintFieldCard } from '@/components/blueprint/BlueprintFieldCard'
+import {
+  formatChapterNumber,
+  stripLeadingChapterNumber,
+} from '@/lib/blueprint/beatFormatting'
 
 interface NormalizedReviewBeat {
   title?: string
@@ -97,12 +102,16 @@ function IllustratedBeatsList({
   beatAudioMap,
   beatTranslationMap,
   allowTts,
+  onRequestAudio,
+  audioGenerating = false,
   locale = 'en',
 }: {
   beats: NormalizedReviewBeat[]
   beatAudioMap?: BlueprintBeatAudioMap
   beatTranslationMap?: Record<string, string>
   allowTts?: boolean
+  onRequestAudio?: () => void
+  audioGenerating?: boolean
   locale?: ClientPortalLocale
 }) {
   const [playingIdx, setPlayingIdx] = useState<number | null>(null)
@@ -192,17 +201,39 @@ function IllustratedBeatsList({
     return <p className="sf-review-body-muted">No beats listed.</p>
   }
 
+  const totalMinutes = beats.reduce((sum, b) => {
+    const m = typeof b.minutes === 'number' ? b.minutes : Number.parseFloat(String(b.minutes ?? ''))
+    return Number.isFinite(m) && m > 0 ? sum + m : sum
+  }, 0)
+
   return (
     <div className="space-y-4">
-      {allowTts && playableIndices.length > 0 && (
-        <div className="rounded-xl border border-emerald-500/25 bg-gradient-to-r from-emerald-950/40 via-slate-900/70 to-slate-900/70 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2 text-xs text-emerald-200">
-            <Volume2 className="h-4 w-4 text-emerald-400 shrink-0" />
-            <span>
-              Narrated Storyboard Ready ({playableIndices.length}/{beats.length}{' '}
-              {beats.length === 1 ? 'chapter' : 'chapters'})
-            </span>
-          </div>
+      <div className="rounded-xl border border-slate-700/60 bg-slate-900/80 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2.5">
+        <div className="flex flex-wrap items-center gap-2 text-xs text-slate-300">
+          <span className="font-semibold text-white">
+            {beats.length} {beats.length === 1 ? 'Chapter' : 'Chapters'}
+          </span>
+          {totalMinutes > 0 && (
+            <>
+              <span className="text-slate-600" aria-hidden>•</span>
+              <span className="inline-flex items-center gap-1 text-slate-300">
+                <Clock className="h-3.5 w-3.5 text-emerald-400" />
+                ~{Math.round(totalMinutes * 10) / 10} min
+              </span>
+            </>
+          )}
+          {allowTts && playableIndices.length > 0 && (
+            <>
+              <span className="text-slate-600" aria-hidden>•</span>
+              <span className="inline-flex items-center gap-1.5 text-emerald-300">
+                <Volume2 className="h-3.5 w-3.5 text-emerald-400 shrink-0" />
+                {playableIndices.length}/{beats.length} narrated
+              </span>
+            </>
+          )}
+        </div>
+
+        {allowTts && playableIndices.length > 0 ? (
           <button
             type="button"
             onClick={toggleStoryboardSequence}
@@ -225,14 +256,39 @@ function IllustratedBeatsList({
               </>
             )}
           </button>
-        </div>
-      )}
+        ) : allowTts && onRequestAudio ? (
+          <button
+            type="button"
+            disabled={audioGenerating}
+            onClick={onRequestAudio}
+            className={cn(
+              'inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition',
+              audioGenerating
+                ? 'border-purple-500/25 bg-purple-500/10 text-purple-300/75 cursor-wait'
+                : 'border-emerald-500/40 bg-emerald-500/10 text-emerald-200 hover:bg-emerald-500/20'
+            )}
+          >
+            {audioGenerating ? (
+              <>
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                Generating audio…
+              </>
+            ) : (
+              <>
+                <Volume2 className="h-3.5 w-3.5" />
+                Generate chapter audio
+              </>
+            )}
+          </button>
+        ) : null}
+      </div>
 
-      <div className="space-y-4">
+      <div className="space-y-3.5">
         {beats.map((b, i) => {
           const beatEra = typeof b.eraOrAge === 'string' ? b.eraOrAge.trim() : ''
           const beatImpact = typeof b.impact === 'string' ? b.impact.trim() : ''
           const beatSetting = typeof b.settingHint === 'string' ? b.settingHint.trim() : ''
+          const beatIntent = typeof b.intent === 'string' ? b.intent.trim() : ''
           const beatImage = b.imageUrl || b.storyboardStillUrl || b.stillUrl || ''
           const formatRaw = b.deliveryFormat || b.deliveryFormatHint || ''
           const isArchival = formatRaw === 'archival_photo'
@@ -243,40 +299,50 @@ function IllustratedBeatsList({
           const beatAudio = beatAudioMap?.[String(i)]
           const beatTrans = beatTranslationMap?.[String(i)]
           const isPlayingThis = playingIdx === i
+          const chapterNum = formatChapterNumber(i)
+          const cleanTitle = stripLeadingChapterNumber(b.title) || `Chapter ${i + 1}`
+          const hasMinutes = b.minutes != null && b.minutes !== ''
+          const hasMetaChips = Boolean(
+            beatIntent || beatEra || beatSetting || (!beatImage && (isArchival || isAiVideo))
+          )
 
           return (
-            <div
+            <article
               key={i}
               id={`share-beat-card-${i}`}
               className={cn(
                 'rounded-xl border overflow-hidden transition-all',
                 isPlayingThis
-                  ? 'border-emerald-400/60 bg-emerald-950/20 ring-1 ring-emerald-400/30 shadow-lg shadow-emerald-950/30'
-                  : 'border-emerald-500/15 bg-emerald-500/5'
+                  ? 'border-emerald-400/60 bg-emerald-950/25 ring-1 ring-emerald-400/30 shadow-lg shadow-emerald-950/30'
+                  : 'border-slate-700/60 bg-slate-900/75 hover:border-emerald-500/35'
               )}
             >
               {beatImage ? (
-                <div className="relative w-full aspect-[16/9] max-h-72 bg-gray-950 border-b border-emerald-500/15 overflow-hidden">
+                <div className="relative w-full aspect-[16/9] max-h-72 bg-gray-950 border-b border-slate-800 overflow-hidden">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
                     src={beatImage}
-                    alt={b.title || `Chapter ${i + 1}`}
+                    alt={cleanTitle}
                     className="h-full w-full object-cover object-center"
                     loading="lazy"
                     decoding="async"
                   />
-                  <div className="absolute top-2.5 left-2.5 flex items-center gap-1.5">
-                    <span className="rounded-full bg-black/65 backdrop-blur-md border border-white/15 px-2.5 py-0.5 text-[11px] font-semibold text-white">
-                      Chapter {i + 1}
+                  <div
+                    className="pointer-events-none absolute inset-x-0 top-0 h-16 bg-gradient-to-b from-black/60 to-transparent"
+                    aria-hidden
+                  />
+                  <div className="absolute top-3 left-3 flex flex-wrap items-center gap-1.5">
+                    <span className="rounded-md bg-black/70 backdrop-blur-md border border-white/15 px-2.5 py-0.5 text-[11px] font-semibold tracking-wide text-white">
+                      Chapter {chapterNum}
                     </span>
                     {isArchival && (
-                      <span className="inline-flex items-center gap-1 rounded-full bg-amber-950/80 backdrop-blur-md border border-amber-400/30 px-2.5 py-0.5 text-[11px] font-medium text-amber-200">
+                      <span className="inline-flex items-center gap-1 rounded-md bg-amber-950/80 backdrop-blur-md border border-amber-400/30 px-2 py-0.5 text-[11px] font-medium text-amber-200">
                         <ImageIcon className="h-3 w-3" />
                         Archival Photo
                       </span>
                     )}
                     {isAiVideo && (
-                      <span className="inline-flex items-center gap-1 rounded-full bg-purple-950/80 backdrop-blur-md border border-purple-400/30 px-2.5 py-0.5 text-[11px] font-medium text-purple-200">
+                      <span className="inline-flex items-center gap-1 rounded-md bg-purple-950/80 backdrop-blur-md border border-purple-400/30 px-2 py-0.5 text-[11px] font-medium text-purple-200">
                         <Film className="h-3 w-3" />
                         Cinematic Scene
                       </span>
@@ -285,68 +351,95 @@ function IllustratedBeatsList({
                 </div>
               ) : null}
 
-              <div className="px-4 py-3.5 space-y-2">
+              <div className="p-4 sm:p-5 space-y-3">
                 <div className="flex items-start justify-between gap-3">
-                  <div className="text-base font-semibold text-white flex flex-wrap items-center gap-2">
+                  <div className="flex items-start gap-2.5 min-w-0">
                     {!beatImage && (
-                      <span className="text-xs font-semibold uppercase tracking-wider text-emerald-400/90">
-                        Ch. {i + 1}
+                      <span
+                        className="mt-0.5 inline-flex items-center justify-center rounded-md border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-xs font-mono font-semibold text-emerald-300 shrink-0"
+                        aria-label={`Chapter ${i + 1}`}
+                      >
+                        {chapterNum}
                       </span>
                     )}
-                    <span>{b.title || `Beat ${i + 1}`}</span>
+                    <h3 className="text-base sm:text-[17px] font-semibold text-white leading-snug">
+                      {cleanTitle}
+                    </h3>
+                  </div>
+
+                  <div className="flex items-center gap-2 shrink-0">
+                    {hasMinutes ? (
+                      <span className="inline-flex items-center rounded-md border border-slate-700/80 bg-slate-800/70 px-2 py-0.5 text-xs font-medium text-slate-300 tabular-nums">
+                        {b.minutes} min
+                      </span>
+                    ) : null}
+
+                    {allowTts && beatAudio?.url ? (
+                      <button
+                        type="button"
+                        onClick={() => toggleSingleBeat(i)}
+                        className={cn(
+                          'inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-medium transition',
+                          isPlayingThis
+                            ? 'border-emerald-400/60 bg-emerald-500/20 text-emerald-200'
+                            : 'border-slate-700 bg-slate-800/80 text-gray-200 hover:border-emerald-500/40 hover:text-white'
+                        )}
+                      >
+                        {isPlayingThis ? (
+                          <>
+                            <Pause className="h-3.5 w-3.5 text-emerald-300" />
+                            Pause
+                          </>
+                        ) : (
+                          <>
+                            <Play className="h-3.5 w-3.5 text-emerald-400" />
+                            {formatPortalCopy(locale, 'listenButtonLabel')}
+                          </>
+                        )}
+                      </button>
+                    ) : null}
+                  </div>
+                </div>
+
+                {hasMetaChips ? (
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    {beatIntent ? (
+                      <span className="inline-flex items-center rounded-md border border-emerald-500/25 bg-emerald-500/10 px-2 py-0.5 text-xs font-medium text-emerald-200">
+                        {beatIntent}
+                      </span>
+                    ) : null}
                     {beatEra ? (
-                      <span className="inline-flex items-center gap-1 rounded-full border border-amber-500/30 bg-amber-500/10 px-2 py-0.5 text-xs font-medium text-amber-300">
-                        <Clock className="h-3 w-3" />
+                      <span className="inline-flex items-center gap-1 rounded-md border border-amber-500/25 bg-amber-500/10 px-2 py-0.5 text-xs font-medium text-amber-200">
+                        <Clock className="h-3 w-3 shrink-0" />
                         {beatEra}
                       </span>
                     ) : null}
+                    {beatSetting ? (
+                      <span className="inline-flex items-center gap-1 rounded-md border border-slate-700/80 bg-slate-800/60 px-2 py-0.5 text-xs text-slate-300">
+                        <MapPin className="h-3 w-3 text-emerald-400/80 shrink-0" />
+                        {beatSetting}
+                      </span>
+                    ) : null}
                     {!beatImage && isArchival ? (
-                      <span className="inline-flex items-center gap-1 rounded-full border border-amber-500/30 bg-amber-500/10 px-2 py-0.5 text-xs font-medium text-amber-200">
+                      <span className="inline-flex items-center gap-1 rounded-md border border-amber-500/25 bg-amber-500/10 px-2 py-0.5 text-xs font-medium text-amber-200">
                         <ImageIcon className="h-3 w-3" />
                         Archival Photo
                       </span>
                     ) : null}
                     {!beatImage && isAiVideo ? (
-                      <span className="inline-flex items-center gap-1 rounded-full border border-purple-500/30 bg-purple-500/10 px-2 py-0.5 text-xs font-medium text-purple-200">
+                      <span className="inline-flex items-center gap-1 rounded-md border border-purple-500/25 bg-purple-500/10 px-2 py-0.5 text-xs font-medium text-purple-200">
                         <Film className="h-3 w-3" />
                         Cinematic Scene
                       </span>
                     ) : null}
-                    {b.minutes != null && b.minutes !== '' ? (
-                      <span className="sf-review-body-muted font-normal text-xs">
-                        {b.minutes} min
-                      </span>
-                    ) : null}
                   </div>
+                ) : null}
 
-                  {allowTts && beatAudio?.url ? (
-                    <button
-                      type="button"
-                      onClick={() => toggleSingleBeat(i)}
-                      className={cn(
-                        'shrink-0 inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-medium transition',
-                        isPlayingThis
-                          ? 'border-emerald-400/60 bg-emerald-500/20 text-emerald-200'
-                          : 'border-slate-700 bg-slate-800/80 text-gray-200 hover:border-emerald-500/40'
-                      )}
-                    >
-                      {isPlayingThis ? (
-                        <>
-                          <Pause className="h-3.5 w-3.5 text-emerald-300" />
-                          Pause
-                        </>
-                      ) : (
-                        <>
-                          <Play className="h-3.5 w-3.5 text-emerald-400" />
-                          {formatPortalCopy(locale, 'listenButtonLabel')}
-                        </>
-                      )}
-                    </button>
-                  ) : null}
-                </div>
-
-                {b.intent ? <p className="sf-review-body-muted">{b.intent}</p> : null}
-                {b.synopsis ? <p className="sf-review-body">{b.synopsis}</p> : null}
+                {b.synopsis ? (
+                  <p className="text-sm sm:text-[15px] leading-relaxed text-slate-200">
+                    {b.synopsis}
+                  </p>
+                ) : null}
 
                 {beatImpact ? (
                   <div className="rounded-lg border border-emerald-500/20 bg-emerald-500/10 px-3 py-2 text-xs text-emerald-100 flex items-start gap-2">
@@ -360,22 +453,15 @@ function IllustratedBeatsList({
                   </div>
                 ) : null}
 
-                {beatSetting ? (
-                  <div className="flex items-center gap-1.5 text-xs text-gray-400">
-                    <MapPin className="h-3.5 w-3.5 text-emerald-400/80 shrink-0" />
-                    <span>{beatSetting}</span>
-                  </div>
-                ) : null}
-
                 {isPlayingThis && beatTrans ? (
-                  <p className="text-xs text-purple-200/90 italic pt-1 border-t border-emerald-500/15">
+                  <p className="text-xs text-purple-200/90 italic pt-2 border-t border-slate-800">
                     {beatTrans}
                   </p>
                 ) : null}
 
                 {beatChars.length > 0 ? (
-                  <div className="pt-2 border-t border-emerald-500/15 flex flex-wrap items-center gap-1.5">
-                    <span className="text-[11px] font-semibold uppercase tracking-wider text-cyan-300/90 mr-1">
+                  <div className="pt-2.5 border-t border-slate-800/80 flex flex-wrap items-center gap-1.5">
+                    <span className="text-[11px] font-semibold uppercase tracking-wider text-cyan-300/80 mr-1">
                       {formatPortalCopy(locale, 'beatKeyPeopleLabel')}:
                     </span>
                     {beatChars.map((charName, cIdx) => (
@@ -390,7 +476,7 @@ function IllustratedBeatsList({
                   </div>
                 ) : null}
               </div>
-            </div>
+            </article>
           )
         })}
       </div>
@@ -406,6 +492,8 @@ function SectionContent({
   beatAudioMap,
   beatTranslationMap,
   allowTts,
+  onRequestAudio,
+  audioGenerating,
   clientMode,
   locale = 'en',
 }: {
@@ -416,6 +504,8 @@ function SectionContent({
   beatAudioMap?: BlueprintBeatAudioMap
   beatTranslationMap?: Record<string, string>
   allowTts?: boolean
+  onRequestAudio?: () => void
+  audioGenerating?: boolean
   clientMode?: boolean
   locale?: ClientPortalLocale
 }) {
@@ -650,6 +740,8 @@ function SectionContent({
           beatAudioMap={beatAudioMap}
           beatTranslationMap={beatTranslationMap}
           allowTts={allowTts}
+          onRequestAudio={onRequestAudio}
+          audioGenerating={audioGenerating}
           locale={locale}
         />
       )
@@ -703,6 +795,7 @@ type Props = {
   beatAudioMap?: BlueprintBeatAudioMap
   beatTranslationMap?: Record<string, string>
   audioPlayerStatus?: BlueprintSectionAudioPlayerStatus
+  onRequestAudio?: () => void
   allowTts?: boolean
   clientMode?: boolean
   canFeedback: boolean
@@ -724,6 +817,7 @@ export function BlueprintReviewSection({
   beatAudioMap,
   beatTranslationMap,
   audioPlayerStatus,
+  onRequestAudio,
   allowTts = true,
   clientMode = false,
   canFeedback,
@@ -787,6 +881,7 @@ export function BlueprintReviewSection({
             label={formatPortalCopy(locale, 'listenButtonLabel')}
             audio={audio}
             status={audioPlayerStatus}
+            onRequestAudio={onRequestAudio}
             compact
           />
         )}
@@ -810,6 +905,8 @@ export function BlueprintReviewSection({
             beatAudioMap={beatAudioMap}
             beatTranslationMap={beatTranslationMap}
             allowTts={allowTts}
+            onRequestAudio={onRequestAudio}
+            audioGenerating={audioPlayerStatus === 'preparing'}
             clientMode={clientMode}
             locale={locale}
           />
