@@ -8,42 +8,45 @@
  */
 
 import { after } from 'next/server'
-
-function resolveAppUrl(): string {
-  if (process.env.NEXT_PUBLIC_APP_URL) {
-    return process.env.NEXT_PUBLIC_APP_URL.replace(/\/$/, '')
-  }
-  if (process.env.VERCEL_URL) {
-    return `https://${process.env.VERCEL_URL}`
-  }
-  return 'http://localhost:3000'
-}
+import { resolveInternalStepOrigins } from '@/lib/jobs/resolveInternalStepOrigins'
 
 export async function postScenePolishStep(jobId: string): Promise<void> {
-  const url = `${resolveAppUrl()}/api/internal/jobs/scene-polish/step`
+  const origins = resolveInternalStepOrigins()
   const secret = process.env.INTERNAL_JOB_SECRET || 'sceneflow-internal'
   const bypass = process.env.VERCEL_AUTOMATION_BYPASS_SECRET?.trim()
 
-  try {
-    const res = await fetch(url, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'x-internal-job': secret,
-        ...(bypass ? { 'x-vercel-protection-bypass': bypass } : {}),
-      },
-      body: JSON.stringify({ jobId }),
-    })
-    if (!res.ok) {
+  let lastErr: unknown = null
+  for (let i = 0; i < origins.length; i++) {
+    const url = `${origins[i]}/api/internal/jobs/scene-polish/step`
+    try {
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-internal-job': secret,
+          ...(bypass ? { 'x-vercel-protection-bypass': bypass } : {}),
+        },
+        body: JSON.stringify({ jobId }),
+      })
+      if (res.ok) return
       const body = (await res.text().catch(() => '')).slice(0, 300)
+      if ((res.status === 401 || res.status === 403 || res.status === 508) && i + 1 < origins.length) {
+        continue
+      }
       // 508 = Vercel recursion protection (function self-fetch via x-vercel-id).
       // Client-driven /api/vision/polish-scene/step ticks continue the job.
       console.error(
         `[Scene Polish] Step dispatch returned ${res.status} for job ${jobId} url=${url} body=${body}`
       )
+      return
+    } catch (err) {
+      lastErr = err
+      if (i + 1 < origins.length) continue
     }
-  } catch (err) {
-    console.error('[Scene Polish] Step dispatch failed:', err)
+  }
+
+  if (lastErr) {
+    console.error('[Scene Polish] Step dispatch failed:', lastErr)
   }
 }
 

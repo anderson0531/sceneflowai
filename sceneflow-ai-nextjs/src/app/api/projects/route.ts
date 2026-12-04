@@ -70,16 +70,25 @@ export async function GET(request: NextRequest) {
     
     if (id) {
       console.log(`[${timestamp}] [GET /api/projects] Fetching single project by id:`, id)
+      let p: any = null
       if (isDemoProjectId(id)) {
-        const response = NextResponse.json({
-          success: true,
-          project: getUiSandboxProject(id),
-          demoMode: true,
-        })
-        response.headers.set('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0')
-        return response
+        try {
+          p = await Project.findByPk(id)
+        } catch {
+          p = null
+        }
+        if (!p) {
+          const response = NextResponse.json({
+            success: true,
+            project: getUiSandboxProject(id),
+            demoMode: true,
+          })
+          response.headers.set('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0')
+          return response
+        }
+      } else {
+        p = await Project.findByPk(id)
       }
-      const p: any = await Project.findByPk(id)
       if (!p) {
         console.log(`[${timestamp}] [GET /api/projects] Project not found:`, id)
         return NextResponse.json({ success: false, error: 'Project not found' }, { status: 404 })
@@ -537,19 +546,32 @@ export async function PUT(request: NextRequest) {
     if (!id) return NextResponse.json({ success: false, error: 'id is required' }, { status: 400 })
 
     if (isDemoProjectId(id)) {
-      const demo = getUiSandboxProject()
-      return NextResponse.json({
-        success: true,
-        project: {
-          ...demo,
-          ...(typeof title === 'string' ? { title } : {}),
-          ...(typeof description === 'string' ? { description } : {}),
-          ...(status ? { status } : {}),
-          ...(currentStep ? { currentStep } : {}),
-          ...(metadata !== undefined ? { metadata } : {}),
-        },
-        demoMode: true,
-      })
+      const sessionUserId = await getAuthenticatedUserId(request).catch(() => null)
+      let materialized = false
+      if (sessionUserId) {
+        try {
+          const { assertProjectAccess } = await import('@/lib/projectAccess')
+          const access = await assertProjectAccess(id, sessionUserId)
+          materialized = access.ok
+        } catch {
+          materialized = false
+        }
+      }
+      if (!materialized) {
+        const demo = getUiSandboxProject(id)
+        return NextResponse.json({
+          success: true,
+          project: {
+            ...demo,
+            ...(typeof title === 'string' ? { title } : {}),
+            ...(typeof description === 'string' ? { description } : {}),
+            ...(status ? { status } : {}),
+            ...(currentStep ? { currentStep } : {}),
+            ...(metadata !== undefined ? { metadata } : {}),
+          },
+          demoMode: true,
+        })
+      }
     }
 
     const updateData: any = {}

@@ -77,23 +77,35 @@ export async function GET(
       )
     }
 
+    let project: Awaited<ReturnType<typeof loadProjectForRead>> = null
     if (isDemoProjectId(id)) {
-      const demoProject = getUiSandboxProject(id)
-      const response = NextResponse.json({
-        success: true,
-        project: demoProject,
-        demoMode: true,
-      })
-      response.headers.set('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0, private')
-      response.headers.set('Pragma', 'no-cache')
-      response.headers.set('Expires', '0')
-      response.headers.set('X-Content-Type-Options', 'nosniff')
-      return response
-    }
-
-    const project = await loadProjectForRead(id, { includeProduction })
-    if (!project) {
-      return NextResponse.json({ error: 'Project not found' }, { status: 404 })
+      // Materialized sandbox/showcase projects (e.g. 00000000-0000-4000-8000-000000000003)
+      // can be edited & saved in Postgres by authenticated users. Prefer the live DB
+      // row when it exists so edits (like a 40-min Blueprint) survive page reloads;
+      // fall back cleanly to the static offline sandbox when absent or DB is offline.
+      try {
+        project = await loadProjectForRead(id, { includeProduction })
+      } catch (demoReadErr) {
+        console.warn('[Projects GET by ID] Demo DB read fallback to static sandbox:', demoReadErr)
+      }
+      if (!project) {
+        const demoProject = getUiSandboxProject(id)
+        const response = NextResponse.json({
+          success: true,
+          project: demoProject,
+          demoMode: true,
+        })
+        response.headers.set('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0, private')
+        response.headers.set('Pragma', 'no-cache')
+        response.headers.set('Expires', '0')
+        response.headers.set('X-Content-Type-Options', 'nosniff')
+        return response
+      }
+    } else {
+      project = await loadProjectForRead(id, { includeProduction })
+      if (!project) {
+        return NextResponse.json({ error: 'Project not found' }, { status: 404 })
+      }
     }
 
     const rawMetadata = project.metadata || {}
@@ -215,14 +227,42 @@ export async function PUT(
       })
     }
 
-    if (isDemoProjectId(id)) {
-      return NextResponse.json(
-        compactProjectPutAck({
-          staleScriptWriteBlocked: false,
-          scriptUpdatedAt:
-            body?.metadata?.visionPhase?.scriptUpdatedAt || new Date().toISOString(),
-        })
-      )
+    const isDemo = isDemoProjectId(id)
+    if (isDemo) {
+      // Allow authenticated users to persist edits to materialized showcase/sandbox
+      // projects in Postgres instead of silently discarding them; keep unauthenticated
+      // or offline sandbox sessions read-only.
+      const sessionUserId = await getAuthenticatedUserId(request).catch(() => null)
+      if (!sessionUserId) {
+        return NextResponse.json(
+          compactProjectPutAck({
+            staleScriptWriteBlocked: false,
+            scriptUpdatedAt:
+              body?.metadata?.visionPhase?.scriptUpdatedAt || new Date().toISOString(),
+          })
+        )
+      }
+      try {
+        const access = await assertProjectAccess(id, sessionUserId)
+        if (!access.ok) {
+          return NextResponse.json(
+            compactProjectPutAck({
+              staleScriptWriteBlocked: false,
+              scriptUpdatedAt:
+                body?.metadata?.visionPhase?.scriptUpdatedAt || new Date().toISOString(),
+            })
+          )
+        }
+      } catch (demoMatErr) {
+        console.warn('[Projects PUT] Demo project materialization fallback:', demoMatErr)
+        return NextResponse.json(
+          compactProjectPutAck({
+            staleScriptWriteBlocked: false,
+            scriptUpdatedAt:
+              body?.metadata?.visionPhase?.scriptUpdatedAt || new Date().toISOString(),
+          })
+        )
+      }
     }
 
     let project!: Project
@@ -238,6 +278,13 @@ export async function PUT(
         throw new Error('PROJECT_NOT_FOUND')
       }
       project = lockedProject
+
+      if (typeof body.title === 'string' && body.title.trim()) {
+        project.set('title', body.title.trim())
+      }
+      if (typeof body.description === 'string') {
+        project.set('description', body.description)
+      }
 
     // Update project fields - deep merge metadata to preserve existing nested data
     const existingMetadata = project.metadata || {}
