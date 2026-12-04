@@ -16,12 +16,13 @@ import {
 } from 'lucide-react'
 import { VerticalLandingShell } from '@/components/marketing/VerticalLandingShell'
 import { trackMarketingEvent } from '@/lib/marketing/attribution'
+import { getDemoMediaUrl } from '@/lib/propertyTours/demoMediaUrls'
 
 const AUDIO_TRACKS = [
-  { code: 'en', label: 'EN', src: '/media/property-tours/demo/narration-neighborhood-en.mp3' },
-  { code: 'es', label: 'ES', src: '/media/property-tours/demo/narration-neighborhood-es.mp3' },
-  { code: 'ja', label: 'JA', src: '/media/property-tours/demo/narration-neighborhood-ja.mp3' },
-  { code: 'th', label: 'TH', src: '/media/property-tours/demo/narration-neighborhood-th.mp3' },
+  { code: 'en', label: 'EN', src: getDemoMediaUrl('narration-neighborhood-en.mp3') },
+  { code: 'es', label: 'ES', src: getDemoMediaUrl('narration-neighborhood-es.mp3') },
+  { code: 'ja', label: 'JA', src: getDemoMediaUrl('narration-neighborhood-ja.mp3') },
+  { code: 'th', label: 'TH', src: getDemoMediaUrl('narration-neighborhood-th.mp3') },
 ] as const
 
 export function RealEstateVerticalPage() {
@@ -153,7 +154,7 @@ export function RealEstateVerticalPage() {
             <div className="relative overflow-hidden rounded-2xl border border-white/15 bg-black aspect-video shadow-2xl">
               <video
                 ref={videoRef}
-                src="/media/property-tours/demo/clip-aerial-approach-golden.mp4"
+                src={getDemoMediaUrl('clip-aerial-approach-golden.mp4')}
                 poster="/images/property-tours/demo/aerial-coastal-approach.jpg"
                 muted
                 loop

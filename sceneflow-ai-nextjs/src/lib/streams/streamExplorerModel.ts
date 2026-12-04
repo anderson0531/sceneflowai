@@ -1,5 +1,5 @@
 import { resolvePromoScreeningVideoUrl } from '@/lib/final-cut/resolveScreeningVideoStreamUrl'
-import { readFinalCutSelection } from '@/hooks/final-cut/useFinalCutSelection'
+import { readFinalCutSelection } from '@/lib/final-cut/finalCutSelection'
 import { getLanguageDisplayName } from '@/lib/publish/buildLanguageAudioTrack'
 import { promoAssetForLanguage } from '@/lib/publish/promoLanguage'
 import { getPublishingState } from '@/lib/publish/publishingState'

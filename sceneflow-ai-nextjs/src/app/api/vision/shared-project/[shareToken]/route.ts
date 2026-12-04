@@ -6,7 +6,7 @@ import { findActiveShareProject } from '../../../../../lib/storyboard/shareProje
 import { getProjectStreams } from '@/lib/streams/projectStreams'
 import { getPublishingState } from '@/lib/publish/publishingState'
 import { resolvePromoScreeningVideoUrl } from '@/lib/final-cut/resolveScreeningVideoStreamUrl'
-import { readFinalCutSelection } from '@/hooks/final-cut/useFinalCutSelection'
+import { readFinalCutSelection } from '@/lib/final-cut/finalCutSelection'
 import { sequelize } from '../../../../../config/database'
 import {
   getOrCreateProducerProfile,
@@ -156,25 +156,29 @@ export async function GET(
     shareLink.viewCount = (shareLink.viewCount || 0) + 1
     // Atomically increment only the share link viewCount in JSONB so concurrent
     // scene renders or Final Cut updates are never overwritten by a stale snapshot.
-    await sequelize.query(
-      `
-      UPDATE projects
-      SET metadata = jsonb_set(
-        COALESCE(metadata, '{}'::jsonb),
-        ARRAY[:metadataKey, 'viewCount'],
-        to_jsonb(:viewCount::int),
-        true
+    await sequelize
+      .query(
+        `
+        UPDATE projects
+        SET metadata = jsonb_set(
+          COALESCE(metadata, '{}'::jsonb),
+          ARRAY[:metadataKey, 'viewCount'],
+          to_jsonb(:viewCount::int),
+          true
+        )
+        WHERE id = :projectId
+        `,
+        {
+          replacements: {
+            projectId: project.id,
+            metadataKey,
+            viewCount: shareLink.viewCount,
+          },
+        }
       )
-      WHERE id = :projectId
-      `,
-      {
-        replacements: {
-          projectId: project.id,
-          metadataKey,
-          viewCount: shareLink.viewCount,
-        },
-      }
-    )
+      .catch((viewErr) => {
+        console.warn('[Get Shared Project] Non-fatal viewCount update warning:', viewErr)
+      })
 
     const md = project.metadata || {}
     const visionPhase = md.visionPhase || {}

@@ -2,7 +2,7 @@
 
 import { useEffect } from 'react'
 import { createPortal } from 'react-dom'
-import { X } from 'lucide-react'
+import { ExternalLink, X } from 'lucide-react'
 
 type Props = {
   open: boolean
@@ -47,14 +47,25 @@ export function PipelineReviewDialog({
         title={title}
         className="h-full w-full border-0 bg-black"
       />
-      <button
-        type="button"
-        onClick={onClose}
-        className="absolute end-3 top-3 z-10 rounded-full border border-white/20 bg-black/70 p-2 text-white shadow-lg hover:bg-black"
-        aria-label={closeLabel}
-      >
-        <X className="h-5 w-5" />
-      </button>
+      <div className="absolute end-3 top-3 z-10 flex items-center gap-2">
+        <a
+          href={href}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-black/75 px-3 py-1.5 text-xs font-medium text-white shadow-lg hover:bg-black"
+        >
+          <span>Open Live Link</span>
+          <ExternalLink className="h-3.5 w-3.5" aria-hidden />
+        </a>
+        <button
+          type="button"
+          onClick={onClose}
+          className="rounded-full border border-white/20 bg-black/75 p-2 text-white shadow-lg hover:bg-black cursor-pointer"
+          aria-label={closeLabel}
+        >
+          <X className="h-5 w-5" />
+        </button>
+      </div>
     </div>,
     document.body
   )

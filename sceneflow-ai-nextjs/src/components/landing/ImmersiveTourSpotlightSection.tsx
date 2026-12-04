@@ -22,12 +22,13 @@ import {
 } from 'lucide-react'
 import { MobileDisclosure } from '@/components/landing/MobileDisclosure'
 import { localizeUsdText } from '@/lib/i18n/landingCurrency'
+import { getDemoMediaUrl } from '@/lib/propertyTours/demoMediaUrls'
 
 const TOUR_AUDIO_SAMPLES = [
-  { code: 'en', label: 'EN', src: '/media/property-tours/demo/narration-neighborhood-en.mp3' },
-  { code: 'es', label: 'ES', src: '/media/property-tours/demo/narration-neighborhood-es.mp3' },
-  { code: 'ja', label: 'JA', src: '/media/property-tours/demo/narration-neighborhood-ja.mp3' },
-  { code: 'th', label: 'TH', src: '/media/property-tours/demo/narration-neighborhood-th.mp3' },
+  { code: 'en', label: 'EN', src: getDemoMediaUrl('narration-neighborhood-en.mp3') },
+  { code: 'es', label: 'ES', src: getDemoMediaUrl('narration-neighborhood-es.mp3') },
+  { code: 'ja', label: 'JA', src: getDemoMediaUrl('narration-neighborhood-ja.mp3') },
+  { code: 'th', label: 'TH', src: getDemoMediaUrl('narration-neighborhood-th.mp3') },
 ] as const
 
 const PILLARS = [
@@ -174,7 +175,7 @@ export function ImmersiveTourSpotlightSection() {
             <div className="group relative block overflow-hidden rounded-xl border border-white/10 aspect-[4/3] sm:aspect-video bg-black">
               <video
                 ref={videoRef}
-                src="/media/property-tours/demo/clip-aerial-approach-golden.mp4"
+                src={getDemoMediaUrl('clip-aerial-approach-golden.mp4')}
                 poster="/images/property-tours/demo/aerial-coastal-approach.jpg"
                 muted
                 loop
