@@ -47,6 +47,7 @@ import {
   formatChapterNumber,
   stripLeadingChapterNumber,
 } from '@/lib/blueprint/beatFormatting'
+import { resolveBlueprintToneSummary } from '@/lib/blueprint/formatBlueprintTone'
 
 interface NormalizedReviewBeat {
   title?: string
@@ -747,34 +748,73 @@ function SectionContent({
       )
     }
     case 'tone': {
-      const themes = Array.isArray(variant.themes)
-        ? (variant.themes as string[]).join(', ')
-        : String(variant.themes || '')
+      const toneSummary = resolveBlueprintToneSummary(variant)
       return (
-        <div className={fieldStack}>
-          <BlueprintFieldCard sectionId="tone" label="Tone" value={String(variant.tone || '')} />
-          <BlueprintFieldCard
-            sectionId="tone"
-            label="Tone description"
-            value={String(variant.tone_description || '')}
-          />
-          <BlueprintFieldCard sectionId="tone" label="Style" value={String(variant.style || '')} />
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <BlueprintFieldCard
             sectionId="tone"
             label="Art style"
-            value={String(variant.artStyle || variant.visual_style || '')}
+            value={toneSummary.artStyleLabel}
           />
           <BlueprintFieldCard
             sectionId="tone"
             label="Aspect ratio"
-            value={String(variant.aspectRatio || '16:9')}
+            value={toneSummary.aspectRatio}
           />
-          <BlueprintFieldCard sectionId="tone" label="Themes" value={themes} />
-          {Array.isArray(variant.mood_references) && variant.mood_references.length > 0 ? (
+          <BlueprintFieldCard
+            sectionId="tone"
+            label="Tone & Atmosphere"
+            value={toneSummary.toneSummary}
+            className="sm:col-span-2"
+          />
+          <BlueprintFieldCard
+            sectionId="tone"
+            label="Visual Style & Cinematography"
+            value={toneSummary.visualStyleDescription}
+            className="sm:col-span-2"
+          />
+          {toneSummary.paletteAndLighting ? (
             <BlueprintFieldCard
               sectionId="tone"
-              label="Mood references"
-              value={(variant.mood_references as string[]).join(', ')}
+              label="Palette & Lighting"
+              value={toneSummary.paletteAndLighting}
+              className="sm:col-span-2"
+            />
+          ) : null}
+          {toneSummary.themes.length > 0 ? (
+            <BlueprintFieldCard sectionId="tone" label="Themes" className="sm:col-span-2">
+              <div className="flex flex-wrap gap-2">
+                {toneSummary.themes.map((themeLabel, idx) => (
+                  <span
+                    key={`${themeLabel}-${idx}`}
+                    className="px-2.5 py-0.5 rounded-full border border-violet-500/30 bg-violet-500/10 text-violet-200 text-xs"
+                  >
+                    {themeLabel}
+                  </span>
+                ))}
+              </div>
+            </BlueprintFieldCard>
+          ) : null}
+          {toneSummary.moodReferences.length > 0 ? (
+            <BlueprintFieldCard sectionId="tone" label="Mood references" className="sm:col-span-2">
+              <div className="flex flex-wrap gap-2">
+                {toneSummary.moodReferences.map((mood, idx) => (
+                  <span
+                    key={`${mood}-${idx}`}
+                    className="px-2.5 py-0.5 rounded-full border border-slate-600/70 bg-slate-800/70 text-slate-200 text-xs"
+                  >
+                    {mood}
+                  </span>
+                ))}
+              </div>
+            </BlueprintFieldCard>
+          ) : null}
+          {toneSummary.scriptCraftNotes ? (
+            <BlueprintFieldCard
+              sectionId="tone"
+              label="Script craft direction"
+              value={toneSummary.scriptCraftNotes}
+              className="sm:col-span-2"
             />
           ) : null}
         </div>

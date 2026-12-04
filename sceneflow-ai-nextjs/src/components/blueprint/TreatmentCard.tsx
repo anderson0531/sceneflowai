@@ -11,6 +11,7 @@ import {
   mergeBeatIllustrationsIntoBeats,
 } from '@/lib/blueprint/mergeBeatIllustrations'
 import { recommendArtStyleForStoryline } from '@/lib/blueprint/beatArtStyleRecommendation'
+import { resolveBlueprintToneSummary } from '@/lib/blueprint/formatBlueprintTone'
 import { artStylePresets } from '@/constants/artStylePresets'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { ChevronDown, MessageSquare, Loader2, Wand2, X, User, Users, Clock, MapPin, Package, Film, ExternalLink, Lightbulb, SparklesIcon, Award, RotateCcw, FileText, ArrowRight, Volume2, Image as ImageIcon } from 'lucide-react'
@@ -647,13 +648,26 @@ export function TreatmentCard({
                 : v.themes
                   ? [localized(`${prefix}.themes`, String(v.themes))]
                   : []
-              const moodText = Array.isArray(v.mood_references)
+              const moodItems = Array.isArray(v.mood_references)
                 ? v.mood_references
                     .map((mood: string, index: number) =>
                       localized(`${prefix}.mood_references[${index}]`, mood)
                     )
-                    .join(', ')
-                : ''
+                    .map((s) => s.trim())
+                    .filter(Boolean)
+                : []
+              const toneSummary = resolveBlueprintToneSummary(v as Record<string, unknown>, {
+                tone: localized(`${prefix}.tone`, v.tone || ''),
+                toneDescription: localized(`${prefix}.tone_description`, v.tone_description || ''),
+                visualStyle: localized(`${prefix}.visual_style`, v.visual_style || ''),
+                style: localized(`${prefix}.style`, v.style || ''),
+                themes: themeTexts,
+                moodReferences: moodItems,
+                scriptCraftNotes: localized(
+                  `${prefix}.scriptCraftNotes`,
+                  typeof v.scriptCraftNotes === 'string' ? v.scriptCraftNotes : ''
+                ),
+              })
               // Genre, format and audience are peer metadata, so they share one
               // neutral chip. Three separate hues implied a distinction that does
               // not exist and pulled three more colours into the header.
@@ -882,17 +896,8 @@ export function TreatmentCard({
                       <BlueprintFieldCard
                         sectionId="tone"
                         variant="studio"
-                        label={t('fields.tone')}
-                        value={toneText}
-                        valueClassName={
-                          v.id === activeVariant.id ? flashIf('tone_description') || flashIf('tone') : undefined
-                        }
-                      />
-                      <BlueprintFieldCard
-                        sectionId="tone"
-                        variant="studio"
                         label={t('fields.artStyle')}
-                        value={getArtStylePresetName(resolveVariantArtStyle(v))}
+                        value={toneSummary.artStyleLabel}
                         valueClassName={
                           v.id === activeVariant.id ? flashIf('artStyle') || flashIf('visual_style') : undefined
                         }
@@ -901,7 +906,7 @@ export function TreatmentCard({
                         sectionId="tone"
                         variant="studio"
                         label={t('fields.aspectRatio')}
-                        value={resolveVariantAspectRatio(v)}
+                        value={toneSummary.aspectRatio}
                         valueClassName={
                           v.id === activeVariant.id ? flashIf('aspectRatio') : undefined
                         }
@@ -909,8 +914,37 @@ export function TreatmentCard({
                       <BlueprintFieldCard
                         sectionId="tone"
                         variant="studio"
+                        label={t('fields.tone')}
+                        value={toneSummary.toneSummary}
+                        className="md:col-span-2"
+                        valueClassName={
+                          v.id === activeVariant.id ? flashIf('tone_description') || flashIf('tone') : undefined
+                        }
+                      />
+                      <BlueprintFieldCard
+                        sectionId="tone"
+                        variant="studio"
+                        label="Visual Style & Cinematography"
+                        value={toneSummary.visualStyleDescription}
+                        className="md:col-span-2"
+                        valueClassName={
+                          v.id === activeVariant.id ? flashIf('visual_style') || flashIf('style') || flashIf('artStyle') : undefined
+                        }
+                      />
+                      {toneSummary.paletteAndLighting ? (
+                        <BlueprintFieldCard
+                          sectionId="tone"
+                          variant="studio"
+                          label="Palette & Lighting"
+                          value={toneSummary.paletteAndLighting}
+                          className="md:col-span-2"
+                        />
+                      ) : null}
+                      <BlueprintFieldCard
+                        sectionId="tone"
+                        variant="studio"
                         label={t('fields.themesPlain')}
-                        hideWhenEmpty={themeTexts.length === 0}
+                        hideWhenEmpty={toneSummary.themes.length === 0}
                         className="md:col-span-2"
                       >
                         <div
@@ -919,86 +953,78 @@ export function TreatmentCard({
                             v.id === activeVariant.id ? flashIf('themes') : ''
                           )}
                         >
-                          {themeTexts.map((themeLabel: string, i: number) => (
-                                <span
-                                  key={`${themeLabel}-${i}`}
-                                  className="px-2 py-0.5 rounded-full border border-violet-500/30 bg-violet-500/10 text-violet-200 text-xs"
-                                >
-                                  {themeLabel}
-                                </span>
-                              ))}
+                          {toneSummary.themes.map((themeLabel: string, i: number) => (
+                            <span
+                              key={`${themeLabel}-${i}`}
+                              className="px-2.5 py-0.5 rounded-full border border-violet-500/30 bg-violet-500/10 text-violet-200 text-xs"
+                            >
+                              {themeLabel}
+                            </span>
+                          ))}
                         </div>
                       </BlueprintFieldCard>
-                      {moodText ? (
+                      {toneSummary.moodReferences.length > 0 ? (
                         <BlueprintFieldCard
                           sectionId="tone"
                           variant="studio"
                           label={t('fields.moodReferences')}
-                          value={moodText}
                           className="md:col-span-2"
-                        />
-                      ) : null}
-                      <BlueprintFieldCard
-                        sectionId="tone"
-                        variant="studio"
-                        label={t('fields.scriptCraft')}
-                        hideWhenEmpty={false}
-                        className="md:col-span-2"
-                        valueClassName={
-                          v.id === activeVariant.id
-                            ? flashIf('scriptCraft') || flashIf('scriptCraftNotes')
-                            : undefined
-                        }
-                      >
-                        <p className="text-xs text-gray-400 mb-2">{t('fields.scriptCraftHint')}</p>
-                        <div
-                          className={cn(
-                            'flex flex-wrap gap-2',
-                            v.id === activeVariant.id ? flashIf('scriptCraft') : ''
-                          )}
                         >
-                          {SCRIPT_CRAFT_PRIORITIES.map((priority) => {
-                            const selected = parseScriptCraftPriorities(v.scriptCraft).includes(
-                              priority
-                            )
-                            return (
-                              <button
-                                key={priority}
-                                type="button"
-                                aria-pressed={selected}
-                                onClick={() => {
-                                  const current = parseScriptCraftPriorities(v.scriptCraft)
-                                  const next: ScriptCraftPriority[] = selected
-                                    ? current.filter((item) => item !== priority)
-                                    : [...current, priority]
-                                  updateTreatmentVariant(v.id, { scriptCraft: next })
-                                }}
+                          <div className="flex flex-wrap gap-2">
+                            {toneSummary.moodReferences.map((mood: string, i: number) => (
+                              <span
+                                key={`${mood}-${i}`}
+                                className="px-2.5 py-0.5 rounded-full border border-slate-600/70 bg-slate-800/70 text-slate-200 text-xs"
+                              >
+                                {mood}
+                              </span>
+                            ))}
+                          </div>
+                        </BlueprintFieldCard>
+                      ) : null}
+                      {(toneSummary.scriptCraftPriorities.length > 0 || toneSummary.scriptCraftNotes) ? (
+                        <BlueprintFieldCard
+                          sectionId="tone"
+                          variant="studio"
+                          label={t('fields.scriptCraft')}
+                          className="md:col-span-2"
+                          valueClassName={
+                            v.id === activeVariant.id
+                              ? flashIf('scriptCraft') || flashIf('scriptCraftNotes')
+                              : undefined
+                          }
+                        >
+                          <div className="space-y-2">
+                            {toneSummary.scriptCraftPriorities.length > 0 && (
+                              <div
                                 className={cn(
-                                  'px-2 py-0.5 rounded-full border text-xs transition-colors',
-                                  selected
-                                    ? 'border-violet-500/50 bg-violet-500/15 text-violet-200'
-                                    : 'bg-slate-900/40 border-slate-600 text-gray-400 hover:border-violet-500/60 hover:text-gray-200'
+                                  'flex flex-wrap gap-2',
+                                  v.id === activeVariant.id ? flashIf('scriptCraft') : ''
                                 )}
                               >
-                                {t(`fields.scriptCraftPriorities.${priority}`)}
-                              </button>
-                            )
-                          })}
-                        </div>
-                        <textarea
-                          value={typeof v.scriptCraftNotes === 'string' ? v.scriptCraftNotes : ''}
-                          onChange={(e) =>
-                            updateTreatmentVariant(v.id, { scriptCraftNotes: e.target.value })
-                          }
-                          placeholder={t('fields.scriptCraftNotesPlaceholder')}
-                          rows={2}
-                          className={cn(
-                            'mt-3 w-full rounded-md border border-slate-700 bg-slate-900/60 px-2 py-1.5 text-sm text-gray-100 placeholder:text-gray-500 focus:outline-none focus:ring-1 focus:ring-violet-500',
-                            v.id === activeVariant.id ? flashIf('scriptCraftNotes') : ''
-                          )}
-                          aria-label={t('fields.scriptCraftNotes')}
-                        />
-                      </BlueprintFieldCard>
+                                {toneSummary.scriptCraftPriorities.map((priority) => (
+                                  <span
+                                    key={priority}
+                                    className="px-2.5 py-0.5 rounded-full border border-violet-500/40 bg-violet-500/15 text-violet-200 text-xs font-medium"
+                                  >
+                                    {t(`fields.scriptCraftPriorities.${priority}`)}
+                                  </span>
+                                ))}
+                              </div>
+                            )}
+                            {toneSummary.scriptCraftNotes ? (
+                              <p
+                                className={cn(
+                                  'text-sm text-gray-200 leading-relaxed whitespace-pre-wrap',
+                                  v.id === activeVariant.id ? flashIf('scriptCraftNotes') : ''
+                                )}
+                              >
+                                {toneSummary.scriptCraftNotes}
+                              </p>
+                            ) : null}
+                          </div>
+                        </BlueprintFieldCard>
+                      ) : null}
                     </div>
                   </BlueprintSubsectionHeading>
                   </TabsContent>
