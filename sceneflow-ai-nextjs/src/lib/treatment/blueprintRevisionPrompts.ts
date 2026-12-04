@@ -14,6 +14,10 @@ import {
   resolveContentIntent,
 } from '@/lib/content/contentIntent'
 import { buildProperNounGlossary, localeDirective } from '@/lib/prompts/localeDirective'
+import {
+  buildRuntimeLockPromptDirective,
+  resolveRuntimeLock,
+} from './duration'
 
 const MAX_SYNOPSIS = 1200
 /**
@@ -340,12 +344,17 @@ export function buildPlannerPrompt(
   const recBlock = buildRecommendationIntentBlock(recs)
   const couplingRules = getCouplingRulesForIntent(intent)
   const intentGuard = getIntentRevisionGuardrail(intent)
+  const runtimeLock = resolveRuntimeLock(variant, userIntent)
+  const runtimeLockBlock = buildRuntimeLockPromptDirective(
+    runtimeLock,
+    Array.isArray(variant.beats) ? variant.beats.length : undefined
+  )
 
   return `You are a ${intent === 'fiction' ? 'film development editor' : 'content development editor'} planning a BALANCED blueprint revision.
 
 The user provides DIRECTION only — your job is to plan which blueprint sections must change together so the content stays coherent.
 ${CREATOR_DIRECTION_IS_INTENT}
-${intentGuard}
+${intentGuard}${runtimeLockBlock ? `\n${runtimeLockBlock}` : ''}
 
 CURRENT BLUEPRINT (summary):
 ${compactJson(trimmed)}
@@ -410,6 +419,11 @@ export function buildRewriterPrompt(
   const recBlock = buildRecommendationIntentBlock(recs)
   const couplingRules = getCouplingRulesForIntent(intent)
   const intentGuard = getIntentRevisionGuardrail(intent)
+  const runtimeLock = resolveRuntimeLock(variant, userIntent)
+  const runtimeLockBlock = buildRuntimeLockPromptDirective(
+    runtimeLock,
+    Array.isArray(variant.beats) ? variant.beats.length : undefined
+  )
   // A revision must come back in the language the creator is reading, or each
   // pass drags the blueprint back toward English one section at a time.
   const languageBlock = localeDirective(storyLocale, {
@@ -439,12 +453,12 @@ CRITICAL RULES:
 - Beat "minutes" MUST sum to the target runtime. Let the beat count follow from that
   target and the pacing the story needs (up to ${MAX_BEATS} beats) — do NOT keep the
   existing beat count when the runtime changes.
-- Every beat you return MUST include title, intent, minutes, a 1-3 sentence synopsis, "characters" (exact individual character names featured in that beat — NEVER plural/group names), and "eraOrAge" when beats span distinct eras or life stages.
+${runtimeLockBlock ? `- ${runtimeLockBlock}\n` : ''}- Every beat you return MUST include title, intent, minutes, a 1-3 sentence synopsis, "characters" (exact individual character names featured in that beat — NEVER plural/group names), and "eraOrAge" when beats span distinct eras or life stages.
 - When returning "beats", return the COMPLETE ordered array, not just changed entries.
 - character_descriptions, scene_descriptions, prop_descriptions: preserve existing participant, location, and prop NAMES unless the creator explicitly requests a rename or replacement. Every character MUST be a single individual (NEVER a group like "Friends" or "Neighbors") and MUST preserve each individual's accurate "ethnicity", "gender", and "appearance" matching their biographical description (NEVER copy another character's ethnicity across unrelated individuals). When a person appears across multiple distinct ages/decades (>= 10 years apart), model them as separate "Full Name (Age NN)" entries (e.g. "John Miller (Age 16)", "John Miller (Age 32)", "John Miller (Age 62)") rather than outfits on one character.
 - Return ONLY fields you modify — do not echo unchanged fields.
 ${CREATOR_DIRECTION_IS_INTENT}
-${intentGuard}
+${intentGuard}${runtimeLockBlock ? `\n${runtimeLockBlock}` : ''}
 
 CHANGE PLAN:
 ${compactJson(plan)}

@@ -14,6 +14,13 @@ import {
   getIntentRevisionGuardrail,
   resolveContentIntent,
 } from '@/lib/content/contentIntent'
+import { MAX_BEATS } from '@/lib/treatment/blueprintRevisionTypes'
+import {
+  buildRuntimeLockPromptDirective,
+  deriveRuntimeFieldsFromBeats,
+  enforceTargetRuntimeOnBeats,
+  resolveRuntimeLock,
+} from '@/lib/treatment/duration'
 
 const BLUEPRINT_OPTIMIZE_CREDIT_COST = BLUEPRINT_CREDITS.BLUEPRINT_OPTIMIZE // 15 credits
 
@@ -53,6 +60,9 @@ interface OptimizedSection {
     minutes?: number
     synopsis?: string
   }>
+  total_duration_seconds?: number
+  estimatedDurationMinutes?: number
+  format_length?: string
 }
 
 export async function POST(request: NextRequest) {
@@ -150,6 +160,9 @@ Use this analysis to prioritize which areas need the most improvement while pres
       logline: variant.logline || '',
       synopsis: variant.synopsis || '',
       genre: variant.genre || '',
+      format_length: variant.format_length || '',
+      estimatedDurationMinutes: variant.estimatedDurationMinutes,
+      total_duration_seconds: variant.total_duration_seconds,
       tone_description: variant.tone_description || variant.tone || '',
       protagonist: variant.protagonist || '',
       antagonist: variant.antagonist || '',
@@ -157,7 +170,7 @@ Use this analysis to prioritize which areas need the most improvement while pres
       themes: variant.themes || [],
       visual_style: variant.visual_style || '',
       beats: Array.isArray(variant.beats) 
-        ? (variant.beats as Array<Record<string, unknown>>).slice(0, 8).map((b, i) => ({
+        ? (variant.beats as Array<Record<string, unknown>>).slice(0, MAX_BEATS).map((b, i) => ({
             title: b.title || `Beat ${i + 1}`,
             intent: b.intent || '',
             minutes: b.minutes || 0,
@@ -165,6 +178,12 @@ Use this analysis to prioritize which areas need the most improvement while pres
           }))
         : []
     }
+
+    const runtimeLock = resolveRuntimeLock(variant, null)
+    const runtimeLockBlock = buildRuntimeLockPromptDirective(
+      runtimeLock,
+      Array.isArray(variant.beats) ? variant.beats.length : undefined
+    )
 
     // An optimization pass rewrites every field, so without the directive it
     // would quietly translate the whole blueprint back into English.
@@ -221,7 +240,8 @@ Rewrite the treatment with these improvements:
 Return a JSON object with ALL fields rewritten and optimized. Include all fields even if minimal changes were needed.
 
 CONSTRAINTS:
-- Maximum 8 beats
+- Maximum ${MAX_BEATS} beats (preserve the full beat sheet length — do NOT drop beats)
+- ${runtimeLockBlock || 'Preserve the blueprint runtime and beat durations.'}
 - Each beat synopsis: 1-3 sentences
 - Synopsis: 150-300 words
 - Logline: 1-2 punchy sentences
@@ -234,7 +254,7 @@ ${strictJsonPromptSuffix}`
     const result = await generateText(prompt, {
       model: 'gemini-2.5-flash',
       temperature: 0.4, // Slightly creative but controlled
-      maxOutputTokens: 4096,
+      maxOutputTokens: 12288,
       thinkingBudget: 0 // Disable thinking mode
     })
 
@@ -262,12 +282,25 @@ ${strictJsonPromptSuffix}`
     if (parsed.visual_style) optimizedDraft.visual_style = String(parsed.visual_style)
     if (Array.isArray(parsed.themes)) optimizedDraft.themes = parsed.themes.map(String)
     if (Array.isArray(parsed.beats)) {
-      optimizedDraft.beats = parsed.beats.slice(0, 8).map((b: any) => ({
+      let normalizedBeats = parsed.beats.slice(0, MAX_BEATS).map((b: any) => ({
         title: String(b.title || ''),
         intent: String(b.intent || ''),
         minutes: Number(b.minutes) || 0,
         synopsis: String(b.synopsis || '').substring(0, 500)
       }))
+      if (runtimeLock.mode !== 'unlocked') {
+        normalizedBeats = enforceTargetRuntimeOnBeats(
+          normalizedBeats,
+          runtimeLock.targetMinutes
+        )
+      }
+      optimizedDraft.beats = normalizedBeats
+      const derivedRuntime = deriveRuntimeFieldsFromBeats(normalizedBeats)
+      if (derivedRuntime) {
+        optimizedDraft.total_duration_seconds = derivedRuntime.total_duration_seconds
+        optimizedDraft.estimatedDurationMinutes = derivedRuntime.estimatedDurationMinutes
+        optimizedDraft.format_length = derivedRuntime.format_length
+      }
     }
 
     console.log('[Optimize Blueprint] Successfully optimized', Object.keys(optimizedDraft).length, 'fields')

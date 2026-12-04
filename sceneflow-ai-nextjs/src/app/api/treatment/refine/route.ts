@@ -11,7 +11,12 @@ import { getGeminiTextModel } from '@/lib/config/modelConfig'
 import { validateRevisionRequest } from '@/lib/treatment/blueprintRequestValidation'
 import { CREATOR_DIRECTION_IS_INTENT } from '@/lib/treatment/blueprintRevisionPrompts'
 import { MAX_BEATS } from '@/lib/treatment/blueprintRevisionTypes'
-import { deriveRuntimeFieldsFromBeats } from '@/lib/treatment/duration'
+import {
+  buildRuntimeLockPromptDirective,
+  deriveRuntimeFieldsFromBeats,
+  enforceTargetRuntimeOnBeats,
+  resolveRuntimeLock,
+} from '@/lib/treatment/duration'
 import {
   type ContentIntent,
   getIntentRevisionGuardrail,
@@ -230,11 +235,20 @@ export async function POST(request: NextRequest) {
       ),
     })
 
+    const runtimeLock = resolveRuntimeLock(variant, instructions)
+    const runtimeLockBlock =
+      section === 'beats'
+        ? buildRuntimeLockPromptDirective(
+            runtimeLock,
+            Array.isArray(variant.beats) ? variant.beats.length : undefined
+          )
+        : ''
+
     const prompt = `${getSectionContext(section, contentIntent)}
 
 ${getIntentRevisionGuardrail(contentIntent)}
 ${CREATOR_DIRECTION_IS_INTENT}
-${languageBlock}
+${runtimeLockBlock ? `${runtimeLockBlock}\n` : ''}${languageBlock}
 
 You are an expert content blueprint editor. REWRITE the specified fields to achieve what the creator is after.
 
@@ -305,6 +319,13 @@ ${strictJsonPromptSuffix}`
       if (parsed[field] !== undefined) {
         filteredDraft[field] = parsed[field]
       }
+    }
+
+    if (Array.isArray(filteredDraft.beats) && runtimeLock.mode !== 'unlocked') {
+      filteredDraft.beats = enforceTargetRuntimeOnBeats(
+        filteredDraft.beats as Array<Record<string, unknown>>,
+        runtimeLock.targetMinutes
+      )
     }
 
     // Runtime is derived from the beats, not authored by the model. format_length

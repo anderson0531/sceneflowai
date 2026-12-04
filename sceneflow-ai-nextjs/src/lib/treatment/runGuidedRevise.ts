@@ -10,7 +10,11 @@ import type { ContentIntent } from '@/lib/content/contentIntent'
 import { resolveContentIntent } from '@/lib/content/contentIntent'
 import type { BlueprintChangePlan, FieldDiff } from './blueprintRevisionTypes'
 import type { BlueprintFixSection } from '@/lib/types/audienceResonance'
-import { deriveRuntimeFieldsFromBeats } from './duration'
+import {
+  deriveRuntimeFieldsFromBeats,
+  enforceTargetRuntimeOnBeats,
+  resolveRuntimeLock,
+} from './duration'
 import {
   buildPlannerPrompt,
   buildRewriterPrompt,
@@ -412,6 +416,20 @@ export function finalizeGuidedRevise(
     | Record<string, unknown>
     | undefined
   const { narrative_reasoning: _nr, ...fieldPatch } = capped
+
+  // Guard against unintended runtime regression (e.g. a 40-minute Blueprint
+  // regressing to 10 minutes during AR optimization when the creator never
+  // asked to shorten the production).
+  const runtimeLock = resolveRuntimeLock(
+    payload.rawVariant,
+    payload.intentTextForRouting ?? payload.intentText
+  )
+  if (Array.isArray(fieldPatch.beats) && runtimeLock.mode !== 'unlocked') {
+    fieldPatch.beats = enforceTargetRuntimeOnBeats(
+      fieldPatch.beats as Array<Record<string, unknown>>,
+      runtimeLock.targetMinutes
+    )
+  }
 
   // Runtime is derived, not authored: when beats change, restate every runtime
   // field so the Format chip and the beat sheet cannot disagree.

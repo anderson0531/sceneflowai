@@ -135,4 +135,166 @@ export function normalizeDuration(beats: Beat[], targetMinutes: number): Beat[] 
   return rounded
 }
 
+const RELATIVE_RUNTIME_CHANGE_RE =
+  /\b(?:(?:shorten|trim|cut|reduce|compress|condense|shrink|expand|extend|lengthen|stretch|double|halve)\s+(?:the\s+)?(?:total\s+|overall\s+|target\s+)?(?:runtime|duration|length|film|episode|story|blueprint)|(?:runtime|duration|length)\s+(?:shorter|longer|down|up|smaller|bigger|reduced|increased|expanded|extended|trimmed|cut)|make\s+(?:it|the\s+(?:film|episode|story|blueprint|runtime|duration))\s+(?:much\s+|significantly\s+)?(?:shorter|longer))\b/i
+
+export type RuntimeLockDecision =
+  | { mode: 'explicit_target'; targetMinutes: number }
+  | { mode: 'preserve_baseline'; targetMinutes: number }
+  | { mode: 'unlocked' }
+
+/**
+ * Resolves the current runtime (in minutes) of an existing Blueprint variant
+ * from its beat sheet, estimatedDurationMinutes, total_duration_seconds, or
+ * format_length. Returns null when no positive runtime is recorded.
+ */
+export function resolveBaselineRuntimeMinutes(
+  variant: Record<string, unknown> | undefined | null
+): number | null {
+  if (!variant || typeof variant !== 'object') return null
+
+  if (Array.isArray(variant.beats) && variant.beats.length > 0) {
+    const beatSum = variant.beats.reduce((sum: number, beat) => {
+      const m = Number((beat as { minutes?: unknown } | null)?.minutes)
+      return sum + (Number.isFinite(m) && m > 0 ? m : 0)
+    }, 0)
+    if (beatSum > 0) return Math.round(beatSum * 4) / 4
+  }
+
+  const est = Number(variant.estimatedDurationMinutes)
+  if (Number.isFinite(est) && est > 0) {
+    return Math.round(est * 4) / 4
+  }
+
+  const sec = Number(variant.total_duration_seconds)
+  if (Number.isFinite(sec) && sec > 0) {
+    return Math.round((sec / 60) * 4) / 4
+  }
+
+  if (typeof variant.format_length === 'string' && variant.format_length.trim()) {
+    const parsed = parseRequestedRuntimeMinutes(variant.format_length)
+    if (parsed != null && parsed > 0) {
+      return Math.round(parsed * 4) / 4
+    }
+  }
+
+  return null
+}
+
+/**
+ * Decides whether a Blueprint revision/AR optimization pass must lock beat
+ * durations to an explicit requested runtime or preserve the existing baseline
+ * runtime.
+ *
+ * Without this guardrail, AR recommendations like "tighten pacing" cause the
+ * LLM to emit default ~10-minute beat sheets, which then overwrite a 40-minute
+ * Blueprint's duration fields.
+ */
+export function resolveRuntimeLock(
+  variant: Record<string, unknown> | undefined | null,
+  intentText: string | undefined | null
+): RuntimeLockDecision {
+  const requested = parseRequestedRuntimeMinutes(intentText)
+  if (
+    requested != null &&
+    requested >= MIN_SUPPORTED_RUNTIME_MINUTES &&
+    requested <= MAX_SUPPORTED_RUNTIME_MINUTES
+  ) {
+    return { mode: 'explicit_target', targetMinutes: Math.round(requested * 4) / 4 }
+  }
+
+  if (typeof intentText === 'string' && RELATIVE_RUNTIME_CHANGE_RE.test(intentText)) {
+    return { mode: 'unlocked' }
+  }
+
+  const baseline = resolveBaselineRuntimeMinutes(variant)
+  if (baseline != null && baseline > 0) {
+    return { mode: 'preserve_baseline', targetMinutes: baseline }
+  }
+
+  return { mode: 'unlocked' }
+}
+
+/**
+ * Ensures a revised beat array honors `targetMinutes` without stripping any
+ * beat metadata (characters, eraOrAge, imageUrl, impact, etc.).
+ *
+ * When the model's beat sum is already within a tight tolerance (±5% and
+ * ≤1 min), the model's exact per-beat durations are preserved. Otherwise the
+ * durations are proportionally rescaled to sum cleanly to `targetMinutes`.
+ */
+export function enforceTargetRuntimeOnBeats<T extends Record<string, unknown>>(
+  beats: T[],
+  targetMinutes: number
+): T[] {
+  if (!Array.isArray(beats) || beats.length === 0) return beats
+  if (!Number.isFinite(targetMinutes) || targetMinutes <= 0) return beats
+
+  const currentSum = beats.reduce((sum, b) => {
+    const m = Number(b?.minutes)
+    return sum + (Number.isFinite(m) && m > 0 ? m : 0)
+  }, 0)
+
+  const tolerance = Math.min(1, targetMinutes * 0.05)
+  if (currentSum > 0 && Math.abs(currentSum - targetMinutes) <= tolerance) {
+    return beats
+  }
+
+  const step = targetMinutes >= 15 ? 0.5 : 0.25
+  const minPerBeat = step
+  const scaled = beats.map((b) => {
+    const rawMin = Number(b?.minutes)
+    const base =
+      currentSum > 0
+        ? (Number.isFinite(rawMin) && rawMin > 0 ? rawMin : currentSum / beats.length) *
+          (targetMinutes / currentSum)
+        : targetMinutes / beats.length
+    const rounded = Math.max(minPerBeat, Math.round(base / step) * step)
+    return { ...b, minutes: rounded }
+  })
+
+  const roundedSum = scaled.reduce((s, b) => s + Number(b.minutes || 0), 0)
+  let remainingSteps = Math.round((targetMinutes - roundedSum) / step)
+  const delta = remainingSteps > 0 ? step : -step
+  remainingSteps = Math.abs(remainingSteps)
+
+  // Adjust starting from the longest beats when trimming, or evenly when adding
+  const order = scaled
+    .map((_, idx) => idx)
+    .sort((a, b) => Number(scaled[b]!.minutes) - Number(scaled[a]!.minutes))
+
+  let guard = 0
+  while (remainingSteps > 0 && guard < scaled.length * 20) {
+    const idx = order[guard % order.length]!
+    const nextVal = Math.round((Number(scaled[idx]!.minutes) + delta) / step) * step
+    if (nextVal >= minPerBeat) {
+      scaled[idx] = { ...scaled[idx]!, minutes: nextVal }
+      remainingSteps--
+    }
+    guard++
+  }
+
+  return scaled
+}
+
+/**
+ * Formats a mandatory runtime lock directive for Blueprint revision prompts.
+ */
+export function buildRuntimeLockPromptDirective(
+  lock: RuntimeLockDecision,
+  currentBeatCount?: number
+): string {
+  if (lock.mode === 'unlocked') return ''
+  const secs = Math.round(lock.targetMinutes * 60)
+  const beatHint =
+    currentBeatCount && currentBeatCount > 0
+      ? ` (around ~${(lock.targetMinutes / currentBeatCount).toFixed(1)} min per beat across ${currentBeatCount} beats, or adjust beat count while keeping the total at ${lock.targetMinutes} minutes)`
+      : ''
+  if (lock.mode === 'explicit_target') {
+    return `TARGET RUNTIME LOCK (MANDATORY): The creator requested a ${lock.targetMinutes}-minute (${secs} seconds) production. Your beat "minutes" values MUST sum to ${lock.targetMinutes} minutes${beatHint}.`
+  }
+  return `RUNTIME PRESERVATION LOCK (MANDATORY): This blueprint is locked at ${lock.targetMinutes} minutes (${secs} seconds). The creator did NOT ask to shorten or change the runtime. Your beat "minutes" values MUST sum to ${lock.targetMinutes} minutes${beatHint}. NEVER compress or regress a ${lock.targetMinutes}-minute blueprint down to a 10-minute short.`
+}
+
+
 
