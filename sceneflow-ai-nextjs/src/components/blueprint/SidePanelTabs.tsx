@@ -26,7 +26,11 @@ import { triggerBlueprintShareSectionAudio } from '@/lib/blueprint/createBluepri
 import type { BlueprintSectionAudioStatus } from '@/lib/blueprint/shareTypes'
 import { BlueprintGeminiVoicePicker } from './BlueprintGeminiVoicePicker'
 import { DirectorNoteBuilderDialog } from '@/components/tts/DirectorNoteBuilderDialog'
-import { DEFAULT_BLUEPRINT_GEMINI_VOICE } from '@/lib/tts/blueprintTtsConstants'
+import {
+  DEFAULT_BLUEPRINT_GEMINI_VOICE,
+  DEFAULT_BLUEPRINT_GEMINI_VOICE_LABEL,
+} from '@/lib/tts/blueprintTtsConstants'
+import { formatGeminiVoiceSelectedLabel, getGeminiVoice } from '@/lib/tts/geminiVoiceCatalog'
 import { VOICE_DIRECTION_COPY } from '@/lib/blueprint/blueprintGlossary'
 
 interface SidePanelTabsProps {
@@ -297,7 +301,7 @@ function CollaborationContent({
   const [audioLanguage, setAudioLanguage] = React.useState('en')
   const [audioStatus, setAudioStatus] = React.useState<BlueprintSectionAudioStatus | undefined>()
   const [audioVoiceId, setAudioVoiceId] = React.useState(DEFAULT_BLUEPRINT_GEMINI_VOICE)
-  const [audioVoiceName, setAudioVoiceName] = React.useState('Kore (Female)')
+  const [audioVoiceName, setAudioVoiceName] = React.useState(DEFAULT_BLUEPRINT_GEMINI_VOICE_LABEL)
   const [audioDirectorNotes, setAudioDirectorNotes] = React.useState('')
   const [voicePickerOpen, setVoicePickerOpen] = React.useState(false)
   const [directorNotesOpen, setDirectorNotesOpen] = React.useState(false)
@@ -319,7 +323,17 @@ function CollaborationContent({
         }
         if (j.payload?.sectionAudioVoiceId) {
           const id = j.payload.sectionAudioVoiceId as string
-          setAudioVoiceId(id.startsWith('gemini-') ? id : DEFAULT_BLUEPRINT_GEMINI_VOICE)
+          const resolvedId = id.startsWith('gemini-') ? id : DEFAULT_BLUEPRINT_GEMINI_VOICE
+          setAudioVoiceId(resolvedId)
+          const catalogEntry = getGeminiVoice(resolvedId)
+          setAudioVoiceName(
+            catalogEntry
+              ? formatGeminiVoiceSelectedLabel({
+                  name: catalogEntry.displayName,
+                  gender: catalogEntry.gender,
+                })
+              : DEFAULT_BLUEPRINT_GEMINI_VOICE_LABEL
+          )
         }
         if (typeof j.payload?.sectionAudioDirectorNotes === 'string') {
           setAudioDirectorNotes(j.payload.sectionAudioDirectorNotes)

@@ -9,8 +9,10 @@ import {
 } from '@/lib/blueprint/generateShareSectionAudio'
 import {
   DEFAULT_BLUEPRINT_GEMINI_VOICE,
+  DEFAULT_BLUEPRINT_GEMINI_VOICE_LABEL,
   normalizeBlueprintGeminiVoiceId,
 } from '@/lib/tts/blueprintTtsConstants'
+import { DEFAULT_CINEMATIC_NARRATOR } from '@/lib/tts/cinematicNarratorPresets'
 import { hashForLanguage, normalizeShareAudioPayload } from '@/lib/blueprint/shareAudioPayload'
 import { hashSectionNarrationText } from '@/lib/blueprint/sectionNarrationText'
 import type { BlueprintSectionAudioMap, BlueprintSessionPayload } from '@/lib/blueprint/shareTypes'
@@ -113,6 +115,12 @@ describe('hashShareAudioContent', () => {
 })
 
 describe('normalizeBlueprintGeminiVoiceId', () => {
+  it('defaults to the cinematic narrator voice (gemini-Algenib) matching Vision and Series studios', () => {
+    expect(DEFAULT_BLUEPRINT_GEMINI_VOICE).toBe(DEFAULT_CINEMATIC_NARRATOR.voiceId)
+    expect(DEFAULT_BLUEPRINT_GEMINI_VOICE).toBe('gemini-Algenib')
+    expect(DEFAULT_BLUEPRINT_GEMINI_VOICE_LABEL).toBe('Algenib (Male)')
+  })
+
   it('keeps gemini voice ids', () => {
     expect(normalizeBlueprintGeminiVoiceId('gemini-Puck')).toBe('gemini-Puck')
   })

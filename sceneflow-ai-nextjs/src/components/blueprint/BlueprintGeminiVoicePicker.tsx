@@ -69,9 +69,13 @@ export function BlueprintGeminiVoicePicker({
 
   const sorted = useMemo(
     () =>
-      [...voices].sort((a, b) =>
-        formatGeminiVoiceListLabel(a).title.localeCompare(formatGeminiVoiceListLabel(b).title)
-      ),
+      [...voices].sort((a, b) => {
+        if (a.id === DEFAULT_BLUEPRINT_GEMINI_VOICE) return -1
+        if (b.id === DEFAULT_BLUEPRINT_GEMINI_VOICE) return 1
+        return formatGeminiVoiceListLabel(a).title.localeCompare(
+          formatGeminiVoiceListLabel(b).title
+        )
+      }),
     [voices]
   )
 
@@ -110,7 +114,14 @@ export function BlueprintGeminiVoicePicker({
                   }`}
                 >
                   <div className="min-w-0 flex-1">
-                    <div className="font-medium text-gray-100 truncate">{title}</div>
+                    <div className="flex items-center gap-2">
+                      <span className="font-medium text-gray-100 truncate">{title}</span>
+                      {v.id === DEFAULT_BLUEPRINT_GEMINI_VOICE ? (
+                        <span className="shrink-0 rounded-full border border-purple-500/40 bg-purple-500/15 px-1.5 py-0.5 text-[10px] font-medium text-purple-200">
+                          Cinematic Default
+                        </span>
+                      ) : null}
+                    </div>
                     {subtitle ? (
                       <div className="text-xs text-gray-400 leading-relaxed line-clamp-2 mt-0.5">
                         {subtitle}

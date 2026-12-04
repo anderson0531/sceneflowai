@@ -1,7 +1,10 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { DEFAULT_BLUEPRINT_GEMINI_VOICE } from '@/lib/tts/blueprintTtsConstants'
+import {
+  DEFAULT_BLUEPRINT_GEMINI_VOICE,
+  DEFAULT_BLUEPRINT_GEMINI_VOICE_LABEL,
+} from '@/lib/tts/blueprintTtsConstants'
 import { formatGeminiVoiceSelectedLabel } from '@/lib/tts/geminiVoiceCatalog'
 import { toGoogleTranslateCode } from '@/constants/veoLanguages'
 import { useUiLocale } from '@/i18n/useUiLocale'
@@ -49,7 +52,9 @@ export function useBlueprintTts() {
   const [enabled, setEnabled] = useState(false)
   const [loadingId, setLoadingId] = useState<string | null>(null)
   const [selectedVoiceId, setSelectedVoiceId] = useState<string>(DEFAULT_BLUEPRINT_GEMINI_VOICE)
-  const [selectedVoiceName, setSelectedVoiceName] = useState<string>('Kore (Female)')
+  const [selectedVoiceName, setSelectedVoiceName] = useState<string>(
+    DEFAULT_BLUEPRINT_GEMINI_VOICE_LABEL
+  )
   const [directorNotes, setDirectorNotes] = useState('')
   const [audioMenuOpen, setAudioMenuOpen] = useState(false)
   const [voiceDialogOpen, setVoiceDialogOpen] = useState(false)

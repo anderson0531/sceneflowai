@@ -6,7 +6,7 @@ export type GeminiTtsAudioType = 'narration' | 'dialogue' | 'music' | 'sfx'
 export type GeminiTtsPromptLevel = 0 | 1 | 2
 
 const DEFAULT_BLUEPRINT_NARRATION_NOTES =
-  'Warm, intelligent, engaging documentary storyteller; natural pacing, subtle emotion.'
+  'Warm, intelligent cinematic storyteller. Conversational intimacy with measured filmic pacing, resonant clarity, and subtle emotional lift—invite the audience into the story world rather than announcing it.'
 
 /**
  * Cloud TTS caps `input.prompt` at 4,000 bytes independently of `input.text`.

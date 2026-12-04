@@ -2,7 +2,15 @@
  * Client-safe Blueprint TTS constants and helpers (no Node / Vertex imports).
  */
 
-export const DEFAULT_BLUEPRINT_GEMINI_VOICE = 'gemini-Kore'
+/**
+ * Default cinematic narrator for Blueprint Studio and Blueprint Share links.
+ * Matches `DEFAULT_CINEMATIC_NARRATOR` ('Warm Documentary' -> `gemini-Algenib`)
+ * used across Series Studio and Vision/Production narration.
+ */
+export const DEFAULT_BLUEPRINT_GEMINI_VOICE = 'gemini-Algenib'
+
+/** Default compact display label matching `formatGeminiVoiceSelectedLabel` for `DEFAULT_BLUEPRINT_GEMINI_VOICE`. */
+export const DEFAULT_BLUEPRINT_GEMINI_VOICE_LABEL = 'Algenib (Male)'
 
 export const DEFAULT_GEMINI_TTS_MODEL = 'gemini-2.5-flash-tts'
 
