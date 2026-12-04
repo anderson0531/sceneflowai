@@ -169,11 +169,17 @@ function parseStringArray(val: unknown): string[] {
   return []
 }
 
-async function resolveTierRow(tierIdOrName: string): Promise<SubscriptionTier> {
+async function resolveTierRow(
+  tierIdOrName: string,
+  tx?: Transaction
+): Promise<SubscriptionTier> {
   const preset = getPrelaunchTierPreset(tierIdOrName)
-  let tier = await SubscriptionTier.findOne({ where: { name: preset.dbTierName } })
+  let tier = await SubscriptionTier.findOne({
+    where: { name: preset.dbTierName },
+    ...(tx ? { transaction: tx } : {}),
+  })
 
-  if (!tier) {
+  if (!tier && !tx) {
     try {
       const { seedSubscriptionTiers } = await import('@/lib/database/seedSubscriptionTiers')
       await seedSubscriptionTiers()
@@ -371,6 +377,7 @@ async function applyAccessAndCreditsInTx(params: {
   tx: Transaction
   userId: string
   tierName: string | null // null or 'keep' keeps current tier; otherwise activates tier
+  preResolvedTier?: SubscriptionTier | null
   credits: number
   creditMode: AdminCreditMode
   durationDays: number
@@ -388,6 +395,7 @@ async function applyAccessAndCreditsInTx(params: {
     tx,
     userId,
     tierName,
+    preResolvedTier,
     credits,
     creditMode,
     durationDays,
@@ -409,7 +417,7 @@ async function applyAccessAndCreditsInTx(params: {
   let appliedTier: SubscriptionTier | null = null
 
   if (tierName && tierName !== 'keep' && tierName !== 'none') {
-    appliedTier = await resolveTierRow(tierName)
+    appliedTier = preResolvedTier ?? (await resolveTierRow(tierName, tx))
     user.subscription_tier_id = appliedTier.id
     user.subscription_status = 'active'
     user.is_active = true
@@ -545,6 +553,16 @@ export async function fulfillPendingApprovedGrantForUser(input: {
 
   if (unfulfilled.length === 0) return false
 
+  const reqHint = unfulfilled[0]
+  const hintTierName =
+    reqHint.request_type === 'additional_credits'
+      ? 'keep'
+      : reqHint.granted_tier || reqHint.requested_tier || 'explorer'
+  const preResolvedTier =
+    hintTierName && hintTierName !== 'keep' && hintTierName !== 'none'
+      ? await resolveTierRow(hintTierName)
+      : null
+
   return sequelize.transaction(async (tx) => {
     const lockedRows = await sequelize.query<PrelaunchAccessRequestRecord>(
       `
@@ -578,6 +596,8 @@ export async function fulfillPendingApprovedGrantForUser(input: {
       tx,
       userId: input.id,
       tierName: reqRow.request_type === 'additional_credits' ? 'keep' : targetTier,
+      preResolvedTier:
+        reqRow.request_type === 'additional_credits' ? null : preResolvedTier,
       credits: targetCredits,
       creditMode,
       durationDays: targetDuration,
@@ -669,11 +689,19 @@ export async function adminGrantUserAccessAndCredits(input: {
   const notes = input.adminNotes?.trim().slice(0, 2000) || null
 
   if (user) {
+    // Resolve tier (and run auto-seed if needed) BEFORE opening sequelize.transaction
+    // because DB_POOL_MAX=1 cannot acquire a second connection while a transaction holds the slot.
+    const preResolvedTier =
+      effectiveTier && effectiveTier !== 'keep' && effectiveTier !== 'none'
+        ? await resolveTierRow(effectiveTier)
+        : null
+
     const txResult = await sequelize.transaction(async (tx) => {
       const applied = await applyAccessAndCreditsInTx({
         tx,
         userId: user.id,
         tierName: effectiveTier,
+        preResolvedTier,
         credits: effectiveCredits,
         creditMode: effectiveMode,
         durationDays: effectiveDuration,
@@ -1006,38 +1034,36 @@ export async function getAdminAccessDashboardData(options: {
   const requestStatus = (options.requestStatus || 'all').trim().toLowerCase()
   const userFilter = (options.userFilter || 'all').trim().toLowerCase()
 
-  const [reqStatsRows, userStatsRows] = await Promise.all([
-    sequelize.query<{ pending_count: string; approved_count: string }>(
-      `
-        SELECT
-          COUNT(*) FILTER (WHERE status = 'pending')::text AS pending_count,
-          COUNT(*) FILTER (WHERE status = 'approved')::text AS approved_count
-        FROM prelaunch_access_requests
-      `,
-      { type: QueryTypes.SELECT }
-    ),
-    sequelize.query<{
-      total_users: string
-      active_users: string
-      total_credits: string
-    }>(
-      `
-        SELECT
-          COUNT(*)::text AS total_users,
-          COUNT(*) FILTER (
-            WHERE is_active = true
-              AND (
-                subscription_status IN ('active', 'trial')
-                OR one_time_tiers_purchased::text ILIKE '%explorer%'
-                OR one_time_tiers_purchased::text ILIKE '%trial%'
-              )
-          )::text AS active_users,
-          COALESCE(SUM(GREATEST(COALESCE(credits, 0), 0)), 0)::text AS total_credits
-        FROM users
-      `,
-      { type: QueryTypes.SELECT }
-    ),
-  ])
+  const reqStatsRows = await sequelize.query<{ pending_count: string; approved_count: string }>(
+    `
+      SELECT
+        COUNT(*) FILTER (WHERE status = 'pending')::text AS pending_count,
+        COUNT(*) FILTER (WHERE status = 'approved')::text AS approved_count
+      FROM prelaunch_access_requests
+    `,
+    { type: QueryTypes.SELECT }
+  )
+  const userStatsRows = await sequelize.query<{
+    total_users: string
+    active_users: string
+    total_credits: string
+  }>(
+    `
+      SELECT
+        COUNT(*)::text AS total_users,
+        COUNT(*) FILTER (
+          WHERE is_active = true
+            AND (
+              subscription_status IN ('active', 'trial')
+              OR one_time_tiers_purchased::text ILIKE '%explorer%'
+              OR one_time_tiers_purchased::text ILIKE '%trial%'
+            )
+        )::text AS active_users,
+        COALESCE(SUM(GREATEST(COALESCE(credits, 0), 0)), 0)::text AS total_credits
+      FROM users
+    `,
+    { type: QueryTypes.SELECT }
+  )
 
   const requestWhereClauses: string[] = ['1 = 1']
   if (

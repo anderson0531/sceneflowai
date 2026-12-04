@@ -460,4 +460,14 @@ describe('UI Pre-Launch Wiring Invariants', () => {
     expect(botRes.status).toBe(200)
     expect(mockSubmitPrelaunchAccessRequest).not.toHaveBeenCalled()
   })
+
+  it('keeps DB_POOL_MAX=1 transaction safety by pre-resolving tiers and passing tx to SubscriptionTier.findOne', () => {
+    const src = fs.readFileSync(
+      path.join(root, 'lib/admin/accessControlService.ts'),
+      'utf8'
+    )
+    expect(src).toContain('preResolvedTier')
+    expect(src).toContain('...(tx ? { transaction: tx } : {})')
+    expect(src).not.toMatch(/Promise\.all\(\[\s*sequelize\.query/)
+  })
 })
