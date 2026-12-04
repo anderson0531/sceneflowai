@@ -229,6 +229,16 @@ describe('Subscription Access Gate & Zero Free Credits Policy', () => {
         oneTimeTiersPurchased: ['explorer'],
       })
     ).toBe(true)
+
+    expect(
+      hasActiveSubscriptionAccess({
+        subscriptionStatus: 'expired',
+        tierName: 'studio',
+        tierId: 'tier-studio',
+        oneTimeTiersPurchased: [],
+        isAdmin: true,
+      })
+    ).toBe(true)
   })
 
   it('exempts only billing, profile, and help routes when subscription is required', () => {

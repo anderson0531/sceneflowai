@@ -5,13 +5,18 @@ export interface SubscriptionAccessState {
   tierName?: string | null
   tierId?: string | null
   oneTimeTiersPurchased?: string[] | null
+  isAdmin?: boolean
 }
 
 /**
- * Returns true if the user has an active recurring subscription
- * or has purchased the one-time Explorer pass.
+ * Returns true if the user is a verified platform admin, has an active recurring
+ * subscription, or has purchased the one-time Explorer pass.
  */
 export function hasActiveSubscriptionAccess(state: SubscriptionAccessState): boolean {
+  if (state.isAdmin) {
+    return true
+  }
+
   const status = (state.subscriptionStatus || '').trim().toLowerCase()
   const hasActiveRecurring =
     (status === 'active' || status === 'trial') &&

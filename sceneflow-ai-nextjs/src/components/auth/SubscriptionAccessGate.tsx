@@ -2,8 +2,10 @@
 
 import React, { useEffect, useState } from 'react'
 import { usePathname, useRouter } from 'next/navigation'
+import { useSession } from 'next-auth/react'
 import { Loader2 } from 'lucide-react'
 import { clearDashboardRedirectAttempts } from '@/lib/auth/postLoginRedirect'
+import { isAdminEmail } from '@/lib/adminUtils'
 import {
   hasActiveSubscriptionAccess,
   isSubscriptionExemptDashboardPath,
@@ -16,20 +18,24 @@ interface SubscriptionAccessGateProps {
 /**
  * Enforces that authenticated users must have an active subscription
  * or a purchased Explorer Pass to access the SceneFlow Studio & Dashboard.
- * Unsubscribed users are redirected to /dashboard/settings/billing?reason=subscription_required.
+ * Verified admin emails always retain access.
+ * Unsubscribed non-admin users are redirected to /dashboard/settings/billing?reason=subscription_required.
  */
 export function SubscriptionAccessGate({ children }: SubscriptionAccessGateProps) {
   const pathname = usePathname()
   const router = useRouter()
-  const isExempt = isSubscriptionExemptDashboardPath(pathname)
+  const { data: session } = useSession()
+  const isAdminSession = isAdminEmail(session?.user?.email)
+  const isExempt = isAdminSession || isSubscriptionExemptDashboardPath(pathname)
 
   const [checking, setChecking] = useState(!isExempt)
-  const [hasAccess, setHasAccess] = useState(false)
+  const [hasAccess, setHasAccess] = useState(isAdminSession)
 
   useEffect(() => {
     clearDashboardRedirectAttempts()
 
     if (isExempt) {
+      setHasAccess(true)
       setChecking(false)
       return
     }
@@ -59,6 +65,7 @@ export function SubscriptionAccessGate({ children }: SubscriptionAccessGateProps
           oneTimeTiersPurchased: Array.isArray(data?.one_time_tiers_purchased)
             ? data.one_time_tiers_purchased
             : [],
+          isAdmin: Boolean(data?.isAdmin) || isAdminSession,
         })
 
         if (cancelled) return
@@ -87,7 +94,7 @@ export function SubscriptionAccessGate({ children }: SubscriptionAccessGateProps
     return () => {
       cancelled = true
     }
-  }, [pathname, isExempt, router])
+  }, [pathname, isExempt, isAdminSession, router])
 
   if (isExempt) {
     return <>{children}</>

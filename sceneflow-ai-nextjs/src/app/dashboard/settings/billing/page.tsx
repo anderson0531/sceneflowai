@@ -247,6 +247,12 @@ export default function BillingPage() {
   }
 
   const currentTierName = subscription?.subscription?.tier?.name || testMode?.currentSubscription?.tier?.name
+  const currentSubStatus = (
+    subscription?.subscription?.status ??
+    testMode?.currentSubscription?.status ??
+    ''
+  ).toLowerCase()
+  const isSubscriptionActive = currentSubStatus === 'active' || currentSubStatus === 'trial'
   const isTestMode = Boolean(testMode?.testModeEnabled) || isAdminEmail(session?.user?.email)
   const explorerPurchased = hasPurchasedExplorer(subscription?.oneTimeTiersPurchased)
   const hasActiveAccess = hasActiveSubscriptionAccess({
@@ -254,6 +260,7 @@ export default function BillingPage() {
     tierName: currentTierName ?? null,
     tierId: subscription?.subscription?.tier?.id ?? testMode?.currentSubscription?.tier?.id ?? null,
     oneTimeTiersPurchased: subscription?.oneTimeTiersPurchased ?? [],
+    isAdmin: isAdminEmail(session?.user?.email),
   })
 
   return (
@@ -460,7 +467,7 @@ export default function BillingPage() {
           <CardContent>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
               {CHECKOUT_PLANS.map((plan) => {
-                const isCurrent = !plan.isOneTime && currentTierName === plan.name
+                const isCurrent = !plan.isOneTime && currentTierName === plan.name && isSubscriptionActive
                 const isExplorerOwned = plan.name === 'explorer' && explorerPurchased
                 const isLoading = checkoutLoading === plan.name
 
@@ -570,7 +577,7 @@ export default function BillingPage() {
             <CardContent>
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4">
                 {testMode.availableTiers.map((tier) => {
-                  const isCurrentPlan = tier.name === currentTierName
+                  const isCurrentPlan = tier.name === currentTierName && isSubscriptionActive
                   const isLoading = switchingPlan === tier.name
                   
                   return (

@@ -8,6 +8,7 @@ import { resolveUser } from '@/lib/userHelper'
 import { SANDBOX_CREDITS } from '@/lib/demo/uiSandboxProject'
 import { reconcileWhopUserPayments } from '@/lib/billing/whopReconcile'
 import { fulfillPendingApprovedGrantForUser } from '@/lib/admin/accessControlService'
+import { isAdminEmail } from '@/lib/adminUtils'
 
 /**
  * GET /api/subscription/status
@@ -103,6 +104,7 @@ export async function GET(req: NextRequest) {
         pack_expires_at: credits.pack_expires_at,
       },
       one_time_tiers_purchased: accountActive ? (user.one_time_tiers_purchased || []) : [],
+      isAdmin: isAdminEmail(user.email),
     })
   } catch (error) {
     console.error('[Subscription Status API] Error fetching subscription status:', error)
