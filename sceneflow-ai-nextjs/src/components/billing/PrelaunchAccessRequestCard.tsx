@@ -69,6 +69,7 @@ export function PrelaunchAccessRequestCard({
   // Initial access form state
   const [fullName, setFullName] = useState(userName || '')
   const [companyName, setCompanyName] = useState('')
+  const [referenceUrl, setReferenceUrl] = useState('')
   const [useCase, setUseCase] = useState(PRELAUNCH_USE_CASE_OPTIONS[0].value)
   const [requestedTier, setRequestedTier] = useState(selectedTier || 'explorer')
   const [projectDetails, setProjectDetails] = useState('')
@@ -133,6 +134,7 @@ export function PrelaunchAccessRequestCard({
           requestType: 'initial_access',
           fullName,
           companyName,
+          referenceUrl: referenceUrl.trim() || null,
           useCase,
           requestedTier,
           requestedCredits: getDefaultCreditsForTier(requestedTier),
@@ -254,14 +256,14 @@ export function PrelaunchAccessRequestCard({
                   <Clock className="w-5 h-5 text-amber-400 shrink-0 mt-0.5" />
                   <div className="space-y-1">
                     <div className="font-semibold text-white">
-                      Your Pre-Launch Access Request Is Pending Admin Review
+                      Your Pre-Launch Access Request Is On Our Waitlist
                     </div>
                     <p className="text-amber-200/90">
                       Submitted for <strong>{latestInitialRequest.email}</strong> (Requested tier:{' '}
                       <strong className="capitalize">
                         {latestInitialRequest.requested_tier?.replace('_', ' ') || 'Explorer'}
                       </strong>
-                      ). Once approved, click <strong>Check Approval Status</strong> above or refresh to enter SceneFlow Studio immediately. You can also update your request details below.
+                      ). SceneFlow AI Studio will be available for early access in <strong>January</strong>, and we will notify you by email when onboarding opens. You can also update your request details below.
                     </p>
                   </div>
                 </div>
@@ -358,6 +360,19 @@ export function PrelaunchAccessRequestCard({
                     </option>
                   ))}
                 </select>
+              </div>
+
+              <div className="space-y-1.5 md:col-span-2">
+                <label className="text-xs font-medium text-gray-300">
+                  Studio Website, Channel, or LinkedIn URL (Optional — speeds up verification)
+                </label>
+                <input
+                  type="url"
+                  value={referenceUrl}
+                  onChange={(e) => setReferenceUrl(e.target.value)}
+                  placeholder="https://yourstudio.com or youtube.com/@channel"
+                  className="w-full h-10 rounded-md border border-gray-700 bg-gray-900/90 px-3 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-emerald-500"
+                />
               </div>
 
               <div className="space-y-1.5 md:col-span-2">

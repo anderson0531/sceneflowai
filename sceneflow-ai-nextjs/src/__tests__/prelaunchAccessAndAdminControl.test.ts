@@ -9,6 +9,10 @@ import {
   isPrelaunchAccessModeEnabled,
 } from '@/lib/billing/prelaunchAccess'
 import { isAdminEmail } from '@/lib/adminUtils'
+import {
+  assessPrelaunchAccessRequest,
+  normalizeReferenceUrl,
+} from '@/lib/admin/accessScreening'
 
 const mockGetServerSession = vi.fn()
 
@@ -60,6 +64,7 @@ const mockGetAdminAccessDashboardData = vi.fn()
 const mockAdminGrantUserAccessAndCredits = vi.fn()
 const mockAdminDeclineAccessRequest = vi.fn()
 const mockAdminRevokeUserAccess = vi.fn()
+const mockAdminSendJanuaryWaitlistNotice = vi.fn()
 
 vi.mock('@/lib/admin/accessControlService', () => ({
   submitPrelaunchAccessRequest: (...args: unknown[]) =>
@@ -72,6 +77,8 @@ vi.mock('@/lib/admin/accessControlService', () => ({
   adminDeclineAccessRequest: (...args: unknown[]) =>
     mockAdminDeclineAccessRequest(...args),
   adminRevokeUserAccess: (...args: unknown[]) => mockAdminRevokeUserAccess(...args),
+  adminSendJanuaryWaitlistNotice: (...args: unknown[]) =>
+    mockAdminSendJanuaryWaitlistNotice(...args),
   fulfillPendingApprovedGrantForUser: vi.fn(async () => false),
 }))
 
@@ -469,5 +476,169 @@ describe('UI Pre-Launch Wiring Invariants', () => {
     expect(src).toContain('preResolvedTier')
     expect(src).toContain('...(tx ? { transaction: tx } : {})')
     expect(src).not.toMatch(/Promise\.all\(\[\s*sequelize\.query/)
+  })
+})
+
+describe('Intent & Risk Screening + January Waitlist Notice', () => {
+  it('flags suspicious anonymous handles like quickcreep666@gmail.com as high_risk', () => {
+    const res = assessPrelaunchAccessRequest({
+      email: 'quickcreep666@gmail.com',
+      fullName: 'quickcreep666',
+      requestedTier: 'explorer',
+    })
+    expect(res.riskLevel).toBe('high_risk')
+    expect(res.suggestedAction).toBe('hold_or_decline')
+    expect(res.trustScore).toBeLessThan(40)
+    expect(res.riskSignals.length).toBeGreaterThan(0)
+  })
+
+  it('classifies ambiguous consumer-domain requests like das.anupam@gmail.com (Game Robotics) as review', () => {
+    const res = assessPrelaunchAccessRequest({
+      email: 'das.anupam@gmail.com',
+      fullName: 'Anupam Das',
+      companyName: 'Game Robotics',
+      useCase: 'commercial_ads',
+      requestedTier: 'explorer',
+      projectDetails: 'test',
+    })
+    expect(res.riskLevel).toBe('review')
+    expect(res.suggestedAction).toBe('vet_via_jan_waitlist')
+  })
+
+  it('classifies custom-domain studio applicants with referenceUrl and production details as trusted', () => {
+    const res = assessPrelaunchAccessRequest({
+      email: 'elena.vance@northstarfilms.co',
+      fullName: 'Elena Vance',
+      companyName: 'Northstar Films',
+      referenceUrl: 'https://northstarfilms.co',
+      useCase: 'agency',
+      requestedTier: 'pro',
+      projectDetails:
+        'We are producing a 6-episode documentary mini-series and client commercial storyboard pitch deck for Q1 release.',
+      accountRegistered: true,
+    })
+    expect(res.riskLevel).toBe('trusted')
+    expect(res.suggestedAction).toBe('approve_explorer')
+    expect(res.trustScore).toBeGreaterThanOrEqual(72)
+  })
+
+  it('flags disposable domains and competitive/reverse-engineering intent as high_risk', () => {
+    const disposable = assessPrelaunchAccessRequest({
+      email: 'anon@mailinator.com',
+      fullName: 'Test User',
+      projectDetails: 'Building a short film',
+    })
+    expect(disposable.riskLevel).toBe('high_risk')
+
+    const spy = assessPrelaunchAccessRequest({
+      email: 'researcher@competitorlabs.ai',
+      fullName: 'Sam Lee',
+      companyName: 'Competitor Labs',
+      projectDetails:
+        'Evaluating and benchmarking your prompt architecture to reverse engineer the video pipeline for competitor analysis.',
+    })
+    expect(spy.riskLevel).toBe('high_risk')
+    expect(spy.suggestedAction).toBe('hold_or_decline')
+  })
+
+  it('normalizes safe URLs and rejects unsafe schemes in normalizeReferenceUrl', () => {
+    expect(normalizeReferenceUrl('northstarfilms.co')).toBe('https://northstarfilms.co')
+    expect(normalizeReferenceUrl('https://youtube.com/@studio')).toBe('https://youtube.com/@studio')
+    expect(normalizeReferenceUrl('javascript:alert(1)')).toBeNull()
+    expect(normalizeReferenceUrl('   ')).toBeNull()
+  })
+
+  it('captures referenceUrl, source, IP, and User-Agent on POST /api/access-requests and mentions January early access', async () => {
+    mockGetServerSession.mockResolvedValue(null)
+    mockSubmitPrelaunchAccessRequest.mockClear()
+    mockSubmitPrelaunchAccessRequest.mockResolvedValueOnce({
+      id: 'req-jan-1',
+      email: 'director@indiehouse.tv',
+      requested_tier: 'pro',
+      requested_credits: 10000,
+      request_type: 'initial_access',
+      status: 'pending',
+    })
+
+    const { POST } = await import('@/app/api/access-requests/route')
+    const res = await POST(
+      new NextRequest('https://sceneflowai.studio/api/access-requests', {
+        method: 'POST',
+        headers: {
+          'x-forwarded-for': '203.0.113.42, 10.0.0.1',
+          'user-agent': 'Mozilla/5.0 StudioTest',
+        },
+        body: JSON.stringify({
+          email: 'director@indiehouse.tv',
+          fullName: 'Maya Chen',
+          companyName: 'IndieHouse TV',
+          referenceUrl: 'indiehouse.tv',
+          useCase: 'filmmaker',
+          requestedTier: 'pro',
+          projectDetails: 'Episodic sci-fi pilot storyboard & animatic workflow.',
+          source: 'hero-cta',
+        }),
+      })
+    )
+
+    expect(res.status).toBe(200)
+    const json = await res.json()
+    expect(json.message).toContain('January')
+    expect(mockSubmitPrelaunchAccessRequest).toHaveBeenCalledWith(
+      expect.objectContaining({
+        email: 'director@indiehouse.tv',
+        referenceUrl: 'https://indiehouse.tv',
+        source: 'hero-cta',
+        requestIp: '203.0.113.42',
+        userAgent: 'Mozilla/5.0 StudioTest',
+      })
+    )
+  })
+
+  it('requires admin session for notify-waitlist action and delegates cleanly when authorized', async () => {
+    const { POST } = await import('@/app/api/admin/access/route')
+
+    mockGetServerSession.mockResolvedValueOnce({
+      user: { email: 'das.anupam@gmail.com' },
+    })
+    const forbiddenRes = await POST(
+      new NextRequest('https://sceneflowai.studio/api/admin/access', {
+        method: 'POST',
+        body: JSON.stringify({ action: 'notify-waitlist' }),
+      })
+    )
+    expect(forbiddenRes.status).toBe(403)
+
+    mockGetServerSession.mockResolvedValueOnce({
+      user: { email: 'brian@sceneflowai.studio' },
+    })
+    mockAdminSendJanuaryWaitlistNotice.mockResolvedValueOnce({
+      sentCount: 1,
+      skippedCount: 1,
+      failedCount: 0,
+      sentEmails: ['das.anupam@gmail.com'],
+      skippedEmails: ['quickcreep666@gmail.com'],
+      errors: [],
+    })
+
+    const okRes = await POST(
+      new NextRequest('https://sceneflowai.studio/api/admin/access', {
+        method: 'POST',
+        body: JSON.stringify({
+          action: 'notify-waitlist',
+          onlyTrustedAndReview: true,
+        }),
+      })
+    )
+    expect(okRes.status).toBe(200)
+    const okJson = await okRes.json()
+    expect(okJson.sentCount).toBe(1)
+    expect(okJson.skippedEmails).toEqual(['quickcreep666@gmail.com'])
+    expect(mockAdminSendJanuaryWaitlistNotice).toHaveBeenCalledWith({
+      adminEmail: 'brian@sceneflowai.studio',
+      requestId: null,
+      onlyTrustedAndReview: true,
+      includeAlreadyNotified: false,
+    })
   })
 })

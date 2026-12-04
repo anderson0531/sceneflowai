@@ -65,6 +65,7 @@ export function PrelaunchAccessModal() {
   const [email, setEmail] = useState('')
   const [fullName, setFullName] = useState('')
   const [companyName, setCompanyName] = useState('')
+  const [referenceUrl, setReferenceUrl] = useState('')
   const [useCase, setUseCase] = useState<string>(PRELAUNCH_USE_CASE_OPTIONS[0].value)
   const [requestedTier, setRequestedTier] = useState<string>('explorer')
   const [projectDetails, setProjectDetails] = useState('')
@@ -163,6 +164,7 @@ export function PrelaunchAccessModal() {
           email: cleanEmail,
           fullName: fullName.trim() || null,
           companyName: companyName.trim() || null,
+          referenceUrl: referenceUrl.trim() || null,
           useCase,
           requestedTier,
           requestedCredits: credits,
@@ -188,7 +190,7 @@ export function PrelaunchAccessModal() {
         credits,
         message:
           data.message ||
-          'Your pre-launch Studio access request has been submitted for admin review.',
+          'Your request is on our January early access waitlist. We will notify you by email when onboarding opens.',
       })
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to submit request right now.')
@@ -248,8 +250,8 @@ export function PrelaunchAccessModal() {
                 Request Pre-Launch Studio Access
               </h2>
               <p className="mt-1 text-xs leading-relaxed text-gray-300 sm:text-sm">
-                Tell us what you&apos;re building. Our team reviews requests daily and activates
-                your workspace tier and Studio credits directly on your email.
+                Early access opens in January. Tell us what you&apos;re building and we&apos;ll
+                notify you by email when Studio onboarding opens.
               </p>
             </div>
 
@@ -412,6 +414,19 @@ export function PrelaunchAccessModal() {
                       Includes {selectedPreset.defaultCredits.toLocaleString()} admin-allocated
                       Studio credits upon approval ({selectedPreset.defaultDurationDays}-day access).
                     </span>
+                  </label>
+
+                  <label className="block text-left">
+                    <span className="text-xs font-semibold uppercase tracking-wide text-gray-300">
+                      Studio Website, Channel, or LinkedIn (Optional)
+                    </span>
+                    <input
+                      type="url"
+                      value={referenceUrl}
+                      onChange={(e) => setReferenceUrl(e.target.value)}
+                      placeholder="https://yourstudio.com or youtube.com/@channel"
+                      className="mt-1.5 h-11 w-full rounded-xl border border-slate-700 bg-slate-900/90 px-3.5 text-sm text-white placeholder:text-gray-500 focus:border-cyan-400 focus:outline-none focus:ring-2 focus:ring-cyan-500/30"
+                    />
                   </label>
 
                   <label className="block text-left">

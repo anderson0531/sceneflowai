@@ -4,6 +4,7 @@ import {
   adminDeclineAccessRequest,
   adminGrantUserAccessAndCredits,
   adminRevokeUserAccess,
+  adminSendJanuaryWaitlistNotice,
   getAdminAccessDashboardData,
   type AdminCreditMode,
 } from '@/lib/admin/accessControlService'
@@ -173,10 +174,25 @@ export async function POST(req: NextRequest) {
       })
     }
 
+    if (action === 'notify-waitlist') {
+      const result = await adminSendJanuaryWaitlistNotice({
+        adminEmail: admin.email,
+        requestId: body?.requestId ? String(body.requestId).trim() : null,
+        onlyTrustedAndReview: body?.onlyTrustedAndReview !== false,
+        includeAlreadyNotified: Boolean(body?.includeAlreadyNotified),
+      })
+
+      return NextResponse.json({
+        success: true,
+        ...result,
+      })
+    }
+
     return NextResponse.json(
       {
         error: 'Invalid action',
-        message: 'Supported actions: approve, grant, set-credits, add-credits, decline, revoke',
+        message:
+          'Supported actions: approve, grant, set-credits, add-credits, decline, revoke, notify-waitlist',
       },
       { status: 400 }
     )

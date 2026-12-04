@@ -9,6 +9,10 @@ import {
   type PrelaunchAccessRequestRecord,
 } from '@/lib/admin/accessControlService'
 import {
+  assessPrelaunchAccessRequest,
+  normalizeReferenceUrl,
+} from '@/lib/admin/accessScreening'
+import {
   getPrelaunchTierPreset,
   isPrelaunchAccessModeEnabled,
 } from '@/lib/billing/prelaunchAccess'
@@ -41,18 +45,36 @@ async function sendPrelaunchRequestNotifications(
     'brian@sceneflowai.studio'
   const preset = getPrelaunchTierPreset(saved.requested_tier)
   const appUrl = (process.env.NEXT_PUBLIC_APP_URL || 'https://sceneflowai.studio').replace(/\/$/, '')
+  const screening = assessPrelaunchAccessRequest({
+    email: saved.email,
+    fullName: saved.full_name,
+    companyName: saved.company_name,
+    referenceUrl: saved.reference_url,
+    useCase: saved.use_case,
+    requestedTier: saved.requested_tier,
+    requestedCredits: saved.requested_credits,
+    projectDetails: saved.project_details,
+    source: source ?? saved.source,
+    accountRegistered: Boolean(saved.user_id),
+  })
 
-  // 1. Notify admin immediately with one-click review link
+  // 1. Notify admin immediately with screening summary & one-click review link
   const adminSubject =
     saved.request_type === 'additional_credits'
       ? `[SceneFlow Pre-Launch] Additional Credits Request: ${saved.email}`
-      : `[SceneFlow Pre-Launch] New Access Request: ${saved.email} (${preset.id})`
+      : `[SceneFlow Pre-Launch] [${screening.verdictLabel} ${screening.trustScore}] Access Request: ${saved.email} (${preset.id})`
 
   const adminText = [
     `New Pre-Launch ${saved.request_type === 'additional_credits' ? 'Credits' : 'Access'} Request`,
+    `Screening: ${screening.verdictLabel} (${screening.trustScore}/100 | domain=${screening.domainType} | action=${screening.suggestedAction})`,
+    screening.riskSignals.length > 0 ? `Risk Signals: ${screening.riskSignals.join('; ')}` : null,
+    screening.positiveSignals.length > 0
+      ? `Positive Signals: ${screening.positiveSignals.join('; ')}`
+      : null,
     `Email: ${saved.email}`,
     saved.full_name ? `Name: ${saved.full_name}` : null,
     saved.company_name ? `Company: ${saved.company_name}` : null,
+    saved.reference_url ? `Reference URL: ${saved.reference_url}` : null,
     saved.use_case ? `Use Case: ${saved.use_case}` : null,
     `Requested Tier: ${preset.label}`,
     saved.requested_credits != null ? `Requested Credits: ${saved.requested_credits.toLocaleString()}` : null,
@@ -98,7 +120,7 @@ async function sendPrelaunchRequestNotifications(
         to: [saved.email],
         subject:
           verticalMail?.subject ??
-          'We received your SceneFlow AI Studio Pre-Launch Access request',
+          'We received your SceneFlow AI Studio request — Early Access opens in January',
         ...(verticalMail?.html ? { html: verticalMail.html } : {}),
         text:
           verticalMail?.text ??
@@ -108,7 +130,7 @@ async function sendPrelaunchRequestNotifications(
             'Thank you for requesting Pre-Launch Access to SceneFlow AI Studio!',
             '',
             `Requested Tier: ${preset.label}`,
-            `No payment is collected today. Our team reviews requests daily and will activate your workspace and credits directly on ${saved.email}.`,
+            `SceneFlow AI Studio will be available for early access in January. Your request is on our waitlist, and we will notify you at ${saved.email} as soon as onboarding opens.`,
             '',
             `You can create your free account anytime at ${appUrl}/login?mode=signup so your approved access attaches automatically.`,
             '',
@@ -212,6 +234,12 @@ export async function POST(req: NextRequest) {
     const requestType: AccessRequestType =
       body?.requestType === 'additional_credits' ? 'additional_credits' : 'initial_access'
 
+    const forwardedFor = req.headers.get('x-forwarded-for')
+    const requestIp =
+      forwardedFor?.split(',')[0]?.trim() || req.headers.get('x-real-ip')?.trim() || null
+    const userAgent = req.headers.get('user-agent') || null
+    const referenceUrl = normalizeReferenceUrl(body?.referenceUrl ?? null)
+
     const saved = await submitPrelaunchAccessRequest({
       email: resolvedEmail,
       userId: resolvedUserId,
@@ -224,6 +252,10 @@ export async function POST(req: NextRequest) {
           ? Number(body.requestedCredits)
           : null,
       projectDetails: body?.projectDetails ?? null,
+      referenceUrl,
+      source: body?.source ?? null,
+      requestIp,
+      userAgent,
       requestType,
     })
 
@@ -249,7 +281,7 @@ export async function POST(req: NextRequest) {
       message:
         requestType === 'additional_credits'
           ? 'Your credit request has been submitted for admin review.'
-          : 'Your pre-launch Studio access request has been submitted for admin review.',
+          : 'Your request is on our January early access waitlist. We will notify you by email when onboarding opens.',
     })
   } catch (error: any) {
     console.error('[Access Requests POST] Error:', error)

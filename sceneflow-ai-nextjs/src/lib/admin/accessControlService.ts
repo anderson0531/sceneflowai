@@ -20,6 +20,14 @@ import {
   getDefaultDurationDaysForTier,
   getPrelaunchTierPreset,
 } from '@/lib/billing/prelaunchAccess'
+import {
+  assessPrelaunchAccessRequest,
+  normalizeReferenceUrl,
+  type AccessScreeningResult,
+} from '@/lib/admin/accessScreening'
+import { buildOfficialEmail, listUnsubscribeHeaders } from '@/lib/email/officialEmail'
+import { getAppBaseUrl, sendEmail } from '@/lib/email/resendClient'
+import { LEGAL_SUPPORT_EMAIL } from '@/config/legal/legalCopy'
 
 export type AccessRequestStatus = 'pending' | 'approved' | 'declined' | 'revoked'
 export type AccessRequestType = 'initial_access' | 'additional_credits'
@@ -46,6 +54,11 @@ export interface PrelaunchAccessRequestRecord {
   reviewed_at: string | null
   created_at: string
   updated_at: string
+  reference_url?: string | null
+  source?: string | null
+  notified_at?: string | null
+  request_ip?: string | null
+  user_agent?: string | null
   // Joined user fields (when listed in admin console)
   registered_user_id?: string | null
   user_subscription_status?: string | null
@@ -53,6 +66,8 @@ export interface PrelaunchAccessRequestRecord {
   user_tier_display_name?: string | null
   user_total_credits?: number | null
   user_is_active?: boolean | null
+  // Server-computed intent & risk screening assessment
+  screening?: AccessScreeningResult
 }
 
 export interface AdminManagedUserSummary {
@@ -89,6 +104,11 @@ export async function ensurePrelaunchAccessTable(): Promise<void> {
       'status',
       'request_type',
       'fulfilled_at',
+      'reference_url',
+      'source',
+      'notified_at',
+      'request_ip',
+      'user_agent',
     ])
   ) {
     prelaunchAccessTableReady = true
@@ -106,6 +126,11 @@ export async function ensurePrelaunchAccessTable(): Promise<void> {
       requested_tier VARCHAR(64) NULL,
       requested_credits BIGINT NULL,
       project_details TEXT NULL,
+      reference_url TEXT NULL,
+      source VARCHAR(100) NULL,
+      request_ip VARCHAR(64) NULL,
+      user_agent VARCHAR(400) NULL,
+      notified_at TIMESTAMPTZ NULL,
       request_type VARCHAR(32) NOT NULL DEFAULT 'initial_access',
       status VARCHAR(32) NOT NULL DEFAULT 'pending',
       granted_tier VARCHAR(64) NULL,
@@ -118,6 +143,14 @@ export async function ensurePrelaunchAccessTable(): Promise<void> {
       created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
       updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     );
+  `)
+  await sequelize.query(`
+    ALTER TABLE prelaunch_access_requests
+      ADD COLUMN IF NOT EXISTS reference_url TEXT NULL,
+      ADD COLUMN IF NOT EXISTS source VARCHAR(100) NULL,
+      ADD COLUMN IF NOT EXISTS request_ip VARCHAR(64) NULL,
+      ADD COLUMN IF NOT EXISTS user_agent VARCHAR(400) NULL,
+      ADD COLUMN IF NOT EXISTS notified_at TIMESTAMPTZ NULL;
   `)
   await sequelize.query(`
     CREATE INDEX IF NOT EXISTS idx_prelaunch_access_email_lower
@@ -217,6 +250,10 @@ export async function submitPrelaunchAccessRequest(input: {
   requestedTier?: string | null
   requestedCredits?: number | null
   projectDetails?: string | null
+  referenceUrl?: string | null
+  source?: string | null
+  requestIp?: string | null
+  userAgent?: string | null
   requestType?: AccessRequestType
 }): Promise<PrelaunchAccessRequestRecord> {
   await ensurePrelaunchAccessTable()
@@ -237,6 +274,10 @@ export async function submitPrelaunchAccessRequest(input: {
       ? Math.max(0, Math.round(input.requestedCredits))
       : null
   const projectDetails = input.projectDetails?.trim().slice(0, 4000) || null
+  const referenceUrl = normalizeReferenceUrl(input.referenceUrl)
+  const source = input.source?.trim().slice(0, 100) || null
+  const requestIp = input.requestIp?.trim().slice(0, 64) || null
+  const userAgent = input.userAgent?.trim().slice(0, 400) || null
 
   let resolvedUserId = input.userId || null
   if (!resolvedUserId) {
@@ -273,6 +314,10 @@ export async function submitPrelaunchAccessRequest(input: {
           requested_tier = COALESCE(:requestedTier, requested_tier),
           requested_credits = COALESCE(:requestedCredits, requested_credits),
           project_details = COALESCE(:projectDetails, project_details),
+          reference_url = COALESCE(:referenceUrl, reference_url),
+          source = COALESCE(:source, source),
+          request_ip = COALESCE(:requestIp, request_ip),
+          user_agent = COALESCE(:userAgent, user_agent),
           updated_at = NOW()
         WHERE id = :rowId
         RETURNING *
@@ -287,6 +332,10 @@ export async function submitPrelaunchAccessRequest(input: {
           requestedTier,
           requestedCredits,
           projectDetails,
+          referenceUrl,
+          source,
+          requestIp,
+          userAgent,
         },
         type: QueryTypes.SELECT,
       }
@@ -307,6 +356,10 @@ export async function submitPrelaunchAccessRequest(input: {
         requested_tier,
         requested_credits,
         project_details,
+        reference_url,
+        source,
+        request_ip,
+        user_agent,
         request_type,
         status,
         created_at,
@@ -322,6 +375,10 @@ export async function submitPrelaunchAccessRequest(input: {
         :requestedTier,
         :requestedCredits,
         :projectDetails,
+        :referenceUrl,
+        :source,
+        :requestIp,
+        :userAgent,
         :requestType,
         'pending',
         NOW(),
@@ -340,6 +397,10 @@ export async function submitPrelaunchAccessRequest(input: {
         requestedTier,
         requestedCredits,
         projectDetails,
+        referenceUrl,
+        source,
+        requestIp,
+        userAgent,
         requestType,
       },
       type: QueryTypes.SELECT,
@@ -1207,6 +1268,14 @@ export async function getAdminAccessDashboardData(options: {
       return true
     })
 
+  const ipCounts = new Map<string, number>()
+  for (const r of requests) {
+    const ip = r.request_ip?.trim()
+    if (ip) {
+      ipCounts.set(ip, (ipCounts.get(ip) || 0) + 1)
+    }
+  }
+
   return {
     stats: {
       pendingRequests: Number(reqStatsRows[0]?.pending_count || 0),
@@ -1215,21 +1284,211 @@ export async function getAdminAccessDashboardData(options: {
       totalUsers: Number(userStatsRows[0]?.total_users || 0),
       totalActiveCredits: Number(userStatsRows[0]?.total_credits || 0),
     },
-    requests: requests.map((r) => ({
-      ...r,
-      requested_credits:
+    requests: requests.map((r) => {
+      const requestedCreditsNum =
         r.requested_credits !== null && r.requested_credits !== undefined
           ? Number(r.requested_credits)
-          : null,
-      granted_credits:
-        r.granted_credits !== null && r.granted_credits !== undefined
-          ? Number(r.granted_credits)
-          : null,
-      user_total_credits:
-        r.user_total_credits !== null && r.user_total_credits !== undefined
-          ? Number(r.user_total_credits)
-          : null,
-    })),
+          : null
+      const ip = r.request_ip?.trim() || ''
+      const screening = assessPrelaunchAccessRequest({
+        email: r.email,
+        fullName: r.full_name,
+        companyName: r.company_name,
+        referenceUrl: r.reference_url,
+        useCase: r.use_case,
+        requestedTier: r.requested_tier,
+        requestedCredits: requestedCreditsNum,
+        projectDetails: r.project_details,
+        source: r.source,
+        duplicateIpCount: ip ? ipCounts.get(ip) || 1 : 1,
+        accountRegistered: Boolean(r.registered_user_id),
+      })
+
+      return {
+        ...r,
+        requested_credits: requestedCreditsNum,
+        granted_credits:
+          r.granted_credits !== null && r.granted_credits !== undefined
+            ? Number(r.granted_credits)
+            : null,
+        user_total_credits:
+          r.user_total_credits !== null && r.user_total_credits !== undefined
+            ? Number(r.user_total_credits)
+            : null,
+        screening,
+      }
+    }),
     users: mappedUsers,
+  }
+}
+
+export interface JanuaryWaitlistNoticeResult {
+  sentCount: number
+  skippedCount: number
+  failedCount: number
+  sentEmails: string[]
+  skippedEmails: string[]
+  errors: Array<{ email: string; error: string }>
+}
+
+function buildJanuaryNoticeNote(existingNotes: string | null, adminEmail: string): string {
+  const stamp = new Date().toISOString().slice(0, 10)
+  const entry = `[Jan early-access notice sent by ${adminEmail} on ${stamp}]`
+  return existingNotes ? `${existingNotes}\n${entry}` : entry
+}
+
+export async function adminSendJanuaryWaitlistNotice(input: {
+  adminEmail: string
+  requestId?: string | null
+  onlyTrustedAndReview?: boolean
+  includeAlreadyNotified?: boolean
+}): Promise<JanuaryWaitlistNoticeResult> {
+  await ensurePrelaunchAccessTable()
+
+  const requestId = input.requestId?.trim() || null
+  let targets: PrelaunchAccessRequestRecord[]
+
+  if (requestId) {
+    if (!isUuid(requestId)) {
+      throw new Error('Invalid access request ID.')
+    }
+    targets = await sequelize.query<PrelaunchAccessRequestRecord>(
+      `
+        SELECT
+          r.*,
+          u.id AS registered_user_id
+        FROM prelaunch_access_requests r
+        LEFT JOIN users u ON LOWER(u.email) = LOWER(r.email)
+        WHERE r.id = :requestId
+        LIMIT 1
+      `,
+      {
+        replacements: { requestId },
+        type: QueryTypes.SELECT,
+      }
+    )
+    if (targets.length === 0) {
+      throw new Error('Access request not found.')
+    }
+  } else {
+    const notifiedClause = input.includeAlreadyNotified ? '' : 'AND r.notified_at IS NULL'
+    targets = await sequelize.query<PrelaunchAccessRequestRecord>(
+      `
+        SELECT
+          r.*,
+          u.id AS registered_user_id
+        FROM prelaunch_access_requests r
+        LEFT JOIN users u ON LOWER(u.email) = LOWER(r.email)
+        WHERE r.status = 'pending'
+          AND r.request_type = 'initial_access'
+          ${notifiedClause}
+        ORDER BY r.created_at ASC
+        LIMIT 100
+      `,
+      { type: QueryTypes.SELECT }
+    )
+  }
+
+  const ipCounts = new Map<string, number>()
+  for (const r of targets) {
+    const ip = r.request_ip?.trim()
+    if (ip) ipCounts.set(ip, (ipCounts.get(ip) || 0) + 1)
+  }
+
+  const appUrl = getAppBaseUrl()
+  const sentEmails: string[] = []
+  const skippedEmails: string[] = []
+  const errors: Array<{ email: string; error: string }> = []
+
+  for (const row of targets) {
+    const requestedCreditsNum =
+      row.requested_credits !== null && row.requested_credits !== undefined
+        ? Number(row.requested_credits)
+        : null
+    const ip = row.request_ip?.trim() || ''
+    const screening = assessPrelaunchAccessRequest({
+      email: row.email,
+      fullName: row.full_name,
+      companyName: row.company_name,
+      referenceUrl: row.reference_url,
+      useCase: row.use_case,
+      requestedTier: row.requested_tier,
+      requestedCredits: requestedCreditsNum,
+      projectDetails: row.project_details,
+      source: row.source,
+      duplicateIpCount: ip ? ipCounts.get(ip) || 1 : 1,
+      accountRegistered: Boolean(row.registered_user_id),
+    })
+
+    // Bulk sends automatically protect against outreach to high-risk or suspicious accounts;
+    // single-request sends remain available when an admin explicitly triggers them.
+    if (!requestId && input.onlyTrustedAndReview !== false && screening.riskLevel === 'high_risk') {
+      skippedEmails.push(row.email)
+      continue
+    }
+
+    const firstName = row.full_name?.trim().split(/\s+/)[0] || null
+    const greeting = firstName ? `Hi ${firstName},` : 'Hello,'
+    const unsubscribeUrl = `${appUrl}/unsubscribe?email=${encodeURIComponent(row.email)}`
+    const preset = getPrelaunchTierPreset(row.requested_tier)
+
+    const officialMail = buildOfficialEmail({
+      preheader: 'SceneFlow AI Studio opens for early access in January — your request is on our priority list.',
+      heading: 'SceneFlow AI Studio Early Access Opens in January',
+      paragraphs: [
+        greeting,
+        `Thank you for requesting early access to SceneFlow AI Studio (${preset.label} tier). We wanted to share a quick schedule update: we are finalizing production capacity and rolling out our early-access cohort in January.`,
+        `Your request is active on our waitlist, and we will notify you at ${row.email} as soon as January early access opens so you can enter Studio right away.`,
+        'If you would like to share a link to your studio, YouTube channel, portfolio, or intended film project to help prioritize onboarding, simply reply to this email.',
+      ],
+      ctaLabel: 'Visit SceneFlow AI Studio',
+      ctaUrl: appUrl,
+      whyReceived: `You received this update because an early access request was submitted for ${row.email} at SceneFlow AI Studio.`,
+      unsubscribeUrl,
+    })
+
+    try {
+      await sendEmail({
+        to: row.email,
+        subject: 'SceneFlow AI Studio — Early Access Opens in January',
+        html: officialMail.html,
+        text: officialMail.text,
+        replyTo: LEGAL_SUPPORT_EMAIL,
+        headers: listUnsubscribeHeaders(unsubscribeUrl),
+        allowFallbackFrom: true,
+      })
+
+      const updatedNotes = buildJanuaryNoticeNote(row.admin_notes, input.adminEmail)
+      await sequelize.query(
+        `
+          UPDATE prelaunch_access_requests
+          SET
+            notified_at = NOW(),
+            admin_notes = :updatedNotes,
+            updated_at = NOW()
+          WHERE id = :id
+        `,
+        {
+          replacements: { id: row.id, updatedNotes },
+          type: QueryTypes.UPDATE,
+        }
+      )
+
+      sentEmails.push(row.email)
+    } catch (err) {
+      errors.push({
+        email: row.email,
+        error: err instanceof Error ? err.message : 'Failed to send notice email',
+      })
+    }
+  }
+
+  return {
+    sentCount: sentEmails.length,
+    skippedCount: skippedEmails.length,
+    failedCount: errors.length,
+    sentEmails,
+    skippedEmails,
+    errors,
   }
 }

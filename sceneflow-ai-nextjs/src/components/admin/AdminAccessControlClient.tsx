@@ -7,10 +7,13 @@ import {
   CheckCircle2,
   Clock,
   Coins,
+  ExternalLink,
   Loader,
+  Mail,
   Plus,
   RefreshCw,
   Search,
+  Send,
   ShieldAlert,
   ShieldCheck,
   UserCheck,
@@ -31,6 +34,7 @@ import type {
   AdminManagedUserSummary,
   PrelaunchAccessRequestRecord,
 } from '@/lib/admin/accessControlService'
+import type { AccessRiskLevel } from '@/lib/admin/accessScreening'
 
 interface DashboardStats {
   pendingRequests: number
@@ -56,6 +60,7 @@ interface UserDraft {
 export function AdminAccessControlClient({ adminEmail }: { adminEmail: string }) {
   const [activeTab, setActiveTab] = useState<'requests' | 'users'>('requests')
   const [requestStatusFilter, setRequestStatusFilter] = useState<string>('pending')
+  const [riskFilter, setRiskFilter] = useState<'all' | AccessRiskLevel>('all')
   const [userFilter, setUserFilter] = useState<string>('all')
   const [searchQuery, setSearchQuery] = useState<string>('')
   const [debouncedSearch, setDebouncedSearch] = useState<string>('')
@@ -189,7 +194,23 @@ export function AdminAccessControlClient({ adminEmail }: { adminEmail: string })
       if (!res.ok) {
         throw new Error(data.message || data.error || 'Action failed')
       }
-      toast.success(data.message || 'Updated successfully')
+      if (payload.action === 'notify-waitlist') {
+        const sent = Number(data.sentCount || 0)
+        const skipped = Number(data.skippedCount || 0)
+        const failed = Number(data.failedCount || 0)
+        if (failed > 0 && sent === 0) {
+          toast.error(data.errors?.[0]?.error || 'January waitlist notice failed to send')
+        } else if (sent === 0 && skipped === 0 && failed === 0) {
+          toast.message('No eligible un-notified pending requests found.')
+        } else {
+          const parts = [`Sent ${sent} Jan notice${sent === 1 ? '' : 's'}`]
+          if (skipped > 0) parts.push(`${skipped} high-risk held`)
+          if (failed > 0) parts.push(`${failed} failed`)
+          toast.success(parts.join(' · '))
+        }
+      } else {
+        toast.success(data.message || 'Updated successfully')
+      }
       await fetchData()
       return true
     } catch (err) {
@@ -243,6 +264,28 @@ export function AdminAccessControlClient({ adminEmail }: { adminEmail: string })
       },
     }))
   }
+
+  const screeningCounts = requests.reduce(
+    (acc, req) => {
+      const level = req.screening?.riskLevel || 'review'
+      acc[level] += 1
+      return acc
+    },
+    { trusted: 0, review: 0, high_risk: 0 }
+  )
+
+  const visibleRequests =
+    riskFilter === 'all'
+      ? requests
+      : requests.filter((req) => (req.screening?.riskLevel || 'review') === riskFilter)
+
+  const pendingUnnotifiedVettedCount = requests.filter(
+    (req) =>
+      req.status === 'pending' &&
+      req.request_type === 'initial_access' &&
+      !req.notified_at &&
+      req.screening?.riskLevel !== 'high_risk'
+  ).length
 
   return (
     <div className="min-h-screen bg-gray-950 text-white px-4 sm:px-6 lg:px-8 py-8">
@@ -479,22 +522,46 @@ export function AdminAccessControlClient({ adminEmail }: { adminEmail: string })
 
           <div className="flex flex-wrap items-center gap-3">
             {activeTab === 'requests' ? (
-              <div className="inline-flex rounded-lg border border-gray-800 bg-gray-900 p-0.5 text-xs">
-                {(['pending', 'approved', 'declined', 'revoked', 'all'] as const).map((st) => (
-                  <button
-                    key={st}
-                    type="button"
-                    onClick={() => setRequestStatusFilter(st)}
-                    className={`rounded-md px-3 py-1.5 font-medium capitalize transition-colors ${
-                      requestStatusFilter === st
-                        ? 'bg-gray-800 text-white'
-                        : 'text-gray-400 hover:text-white'
-                    }`}
-                  >
-                    {st}
-                  </button>
-                ))}
-              </div>
+              <>
+                <div className="inline-flex rounded-lg border border-gray-800 bg-gray-900 p-0.5 text-xs">
+                  {(['pending', 'approved', 'declined', 'revoked', 'all'] as const).map((st) => (
+                    <button
+                      key={st}
+                      type="button"
+                      onClick={() => setRequestStatusFilter(st)}
+                      className={`rounded-md px-3 py-1.5 font-medium capitalize transition-colors ${
+                        requestStatusFilter === st
+                          ? 'bg-gray-800 text-white'
+                          : 'text-gray-400 hover:text-white'
+                      }`}
+                    >
+                      {st}
+                    </button>
+                  ))}
+                </div>
+
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  disabled={busyKey === 'bulk-jan-notice'}
+                  onClick={() =>
+                    void runAdminAction('bulk-jan-notice', {
+                      action: 'notify-waitlist',
+                      onlyTrustedAndReview: true,
+                    })
+                  }
+                  className="border-cyan-500/40 bg-cyan-950/30 text-cyan-200 hover:bg-cyan-900/40 h-9 text-xs font-semibold"
+                  title="Send January Early Access waitlist email to un-notified Trusted & Review pending requests (skips High Risk)"
+                >
+                  {busyKey === 'bulk-jan-notice' ? (
+                    <Loader className="w-3.5 h-3.5 animate-spin mr-1.5" />
+                  ) : (
+                    <Mail className="w-3.5 h-3.5 mr-1.5" />
+                  )}
+                  Send Jan Notice (Vetted Pending{pendingUnnotifiedVettedCount > 0 ? `: ${pendingUnnotifiedVettedCount}` : ''})
+                </Button>
+              </>
             ) : (
               <div className="inline-flex rounded-lg border border-gray-800 bg-gray-900 p-0.5 text-xs">
                 {[
@@ -531,19 +598,65 @@ export function AdminAccessControlClient({ adminEmail }: { adminEmail: string })
           </div>
         </div>
 
+        {/* Intent & Risk Screening Filter Strip */}
+        {activeTab === 'requests' && requests.length > 0 && (
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-gray-800/80 bg-gray-900/50 px-3.5 py-2.5 text-xs">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="text-gray-400 font-medium mr-1">Intent Screening:</span>
+              {(
+                [
+                  { id: 'all', label: `All (${requests.length})`, activeClass: 'bg-gray-800 text-white' },
+                  {
+                    id: 'trusted',
+                    label: `Trusted (${screeningCounts.trusted})`,
+                    activeClass: 'bg-emerald-500/20 text-emerald-200 border border-emerald-500/40',
+                  },
+                  {
+                    id: 'review',
+                    label: `Needs Review (${screeningCounts.review})`,
+                    activeClass: 'bg-amber-500/20 text-amber-200 border border-amber-500/40',
+                  },
+                  {
+                    id: 'high_risk',
+                    label: `High Risk (${screeningCounts.high_risk})`,
+                    activeClass: 'bg-rose-500/20 text-rose-200 border border-rose-500/40',
+                  },
+                ] as const
+              ).map((pill) => (
+                <button
+                  key={pill.id}
+                  type="button"
+                  onClick={() => setRiskFilter(pill.id)}
+                  className={`rounded-md px-2.5 py-1 font-medium transition-colors ${
+                    riskFilter === pill.id
+                      ? pill.activeClass
+                      : 'text-gray-400 hover:text-white border border-transparent'
+                  }`}
+                >
+                  {pill.label}
+                </button>
+              ))}
+            </div>
+            <span className="text-[11px] text-gray-500">
+              Bulk Jan Notice sends only to un-notified Trusted &amp; Review requests; High Risk is held for manual inspection.
+            </span>
+          </div>
+        )}
+
         {/* Content Area */}
         {loading ? (
           <div className="flex items-center justify-center py-16">
             <Loader className="w-7 h-7 animate-spin text-emerald-400" />
           </div>
         ) : activeTab === 'requests' ? (
-          requests.length === 0 ? (
+          visibleRequests.length === 0 ? (
             <div className="rounded-2xl border border-gray-800 bg-gray-900/50 p-12 text-center text-gray-400">
-              No {requestStatusFilter === 'all' ? '' : requestStatusFilter} access requests found.
+              No {requestStatusFilter === 'all' ? '' : requestStatusFilter}
+              {riskFilter === 'all' ? '' : ` ${riskFilter.replace('_', ' ')}`} access requests found.
             </div>
           ) : (
             <div className="space-y-4">
-              {requests.map((req) => {
+              {visibleRequests.map((req) => {
                 const draft = requestDrafts[req.id] || {
                   tierName: req.requested_tier || 'explorer',
                   credits: String(req.requested_credits ?? 750),
@@ -552,16 +665,19 @@ export function AdminAccessControlClient({ adminEmail }: { adminEmail: string })
                   adminNotes: req.admin_notes || '',
                 }
                 const isBusy = busyKey?.startsWith(`req-${req.id}`)
+                const screening = req.screening
 
                 return (
                   <div
                     key={req.id}
                     className={`rounded-2xl border p-5 space-y-4 ${
-                      req.status === 'pending'
-                        ? 'border-amber-500/35 bg-gray-900/90'
-                        : req.status === 'approved'
-                          ? 'border-emerald-500/30 bg-gray-900/70'
-                          : 'border-gray-800 bg-gray-900/50'
+                      req.status === 'pending' && screening?.riskLevel === 'high_risk'
+                        ? 'border-rose-500/45 bg-rose-950/10'
+                        : req.status === 'pending'
+                          ? 'border-amber-500/35 bg-gray-900/90'
+                          : req.status === 'approved'
+                            ? 'border-emerald-500/30 bg-gray-900/70'
+                            : 'border-gray-800 bg-gray-900/50'
                     }`}
                   >
                     <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-4">
@@ -574,6 +690,24 @@ export function AdminAccessControlClient({ adminEmail }: { adminEmail: string })
                           {req.company_name && (
                             <span className="rounded-md bg-gray-800 px-2 py-0.5 text-xs text-gray-300">
                               {req.company_name}
+                            </span>
+                          )}
+                          {screening && (
+                            <span
+                              className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold border ${
+                                screening.riskLevel === 'trusted'
+                                  ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/40'
+                                  : screening.riskLevel === 'high_risk'
+                                    ? 'bg-rose-500/20 text-rose-200 border-rose-500/45'
+                                    : 'bg-amber-500/15 text-amber-200 border-amber-500/35'
+                              }`}
+                            >
+                              {screening.riskLevel === 'high_risk' ? (
+                                <ShieldAlert className="w-3 h-3" />
+                              ) : (
+                                <ShieldCheck className="w-3 h-3" />
+                              )}
+                              {screening.verdictLabel} · {screening.trustScore}/100
                             </span>
                           )}
                           <span
@@ -592,6 +726,14 @@ export function AdminAccessControlClient({ adminEmail }: { adminEmail: string })
                               ? 'Credit Top-Up Request'
                               : 'Initial Studio Access'}
                           </span>
+                          {req.notified_at && (
+                            <span
+                              className="inline-flex items-center gap-1 rounded-full bg-cyan-500/15 border border-cyan-500/35 px-2.5 py-0.5 text-xs text-cyan-200"
+                              title={`Sent ${new Date(req.notified_at).toLocaleString()}`}
+                            >
+                              <Mail className="w-3 h-3" /> Jan Notice Sent
+                            </span>
+                          )}
                         </div>
 
                         <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-gray-400">
@@ -609,6 +751,21 @@ export function AdminAccessControlClient({ adminEmail }: { adminEmail: string })
                               Use Case: <strong className="text-gray-200">{req.use_case}</strong>
                             </span>
                           )}
+                          {req.source && (
+                            <span>
+                              Source: <strong className="text-gray-300">{req.source}</strong>
+                            </span>
+                          )}
+                          {req.reference_url && (
+                            <a
+                              href={req.reference_url}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex items-center gap-1 text-cyan-300 hover:text-cyan-200 underline underline-offset-2"
+                            >
+                              Portfolio / Site <ExternalLink className="w-3 h-3" />
+                            </a>
+                          )}
                           <span>Submitted: {new Date(req.created_at).toLocaleString()}</span>
                           {req.registered_user_id ? (
                             <span className="text-cyan-300 font-medium">
@@ -622,6 +779,29 @@ export function AdminAccessControlClient({ adminEmail }: { adminEmail: string })
                             </span>
                           )}
                         </div>
+
+                        {screening &&
+                          (screening.riskSignals.length > 0 ||
+                            screening.positiveSignals.length > 0) && (
+                            <div className="flex flex-wrap gap-1.5 pt-1">
+                              {screening.riskSignals.map((sig) => (
+                                <span
+                                  key={`risk-${sig}`}
+                                  className="rounded-md border border-rose-500/35 bg-rose-950/40 px-2 py-0.5 text-[11px] text-rose-200"
+                                >
+                                  Risk: {sig}
+                                </span>
+                              ))}
+                              {screening.positiveSignals.map((sig) => (
+                                <span
+                                  key={`pos-${sig}`}
+                                  className="rounded-md border border-emerald-500/30 bg-emerald-950/30 px-2 py-0.5 text-[11px] text-emerald-200"
+                                >
+                                  + {sig}
+                                </span>
+                              ))}
+                            </div>
+                          )}
 
                         {req.project_details && (
                           <p className="mt-2 rounded-lg border border-gray-800 bg-gray-950/70 p-3 text-xs sm:text-sm text-gray-200 whitespace-pre-wrap">
@@ -744,6 +924,31 @@ export function AdminAccessControlClient({ adminEmail }: { adminEmail: string })
                             </>
                           )}
                         </Button>
+
+                        {req.status === 'pending' && req.request_type === 'initial_access' && (
+                          <Button
+                            type="button"
+                            variant="outline"
+                            disabled={Boolean(isBusy)}
+                            onClick={() =>
+                              void runAdminAction(`req-${req.id}-notify`, {
+                                action: 'notify-waitlist',
+                                requestId: req.id,
+                                includeAlreadyNotified: true,
+                              })
+                            }
+                            className="border-cyan-500/40 text-cyan-200 hover:bg-cyan-950/40 h-9 px-3 text-xs sm:text-sm"
+                          >
+                            {busyKey === `req-${req.id}-notify` ? (
+                              <Loader className="w-4 h-4 animate-spin" />
+                            ) : (
+                              <>
+                                <Send className="w-3.5 h-3.5 mr-1" />
+                                {req.notified_at ? 'Resend Jan Notice' : 'Send Jan Notice'}
+                              </>
+                            )}
+                          </Button>
+                        )}
 
                         {req.status === 'pending' && (
                           <Button
