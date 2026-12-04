@@ -17,13 +17,16 @@ import {
   storeNarrationAudio,
 } from '@/lib/blueprint/narrationAudioCache'
 import {
-  CONCURRENCY_DEFAULTS,
-  processWithConcurrency,
-} from '@/lib/utils/concurrent-processor'
+  BLUEPRINT_TTS_CHUNK_CONCURRENCY,
+  BLUEPRINT_TTS_INTER_CHUNK_DELAY_MS,
+  BLUEPRINT_TTS_RATE_LIMIT_COOLDOWN_MS,
+  createSequentialAudioPacer,
+  isTtsRateLimitError,
+} from '@/lib/blueprint/blueprintAudioPacer'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
-export const maxDuration = 60
+export const maxDuration = 120
 
 /**
  * Blueprint narration TTS (Gemini 3.1 Flash). Studio preview and share UI should use this route.
@@ -82,38 +85,58 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ url: cachedUrl, cached: true })
     }
 
-    // Long narration is split into several Gemini calls. They are independent,
-    // so they run concurrently and are reassembled in order — the helper returns
-    // results in task order, which is what keeps the sentences in sequence.
-    //
-    // The budget is UTF-8 bytes, because that is what the API limits: a
-    // character budget lets a Thai or Chinese narration past the ceiling at
-    // roughly a third of the character count.
+    // Long narration is split into chunks sized by UTF-8 bytes (Cloud TTS caps
+    // `input.text` at 4,000 bytes). Run chunks strictly sequentially
+    // (BLUEPRINT_TTS_CHUNK_CONCURRENCY = 1) with polite pacing and adaptive 429
+    // cooldown so multi-chunk requests never burst into HTTP 429s.
     const chunks = chunkNarrationText(cleanText, NARRATION_CHUNK_BYTES)
-    const results = await processWithConcurrency<Buffer>(
-      chunks.map((chunk, index) => ({
-        id: index,
-        execute: () =>
-          synthesizeGeminiFlashMp3({
+    const pacer = createSequentialAudioPacer({
+      baseDelayMs: BLUEPRINT_TTS_INTER_CHUNK_DELAY_MS,
+      rateLimitCooldownMs: BLUEPRINT_TTS_RATE_LIMIT_COOLDOWN_MS,
+    })
+    const buffers: Buffer[] = []
+
+    for (let index = 0; index < chunks.length; index++) {
+      if (request.signal?.aborted) {
+        return new Response(null, { status: 499 })
+      }
+      const chunk = chunks[index]!
+      let chunkBuf: Buffer | null = null
+      let lastErr: unknown = null
+
+      for (let attempt = 0; attempt < 2; attempt++) {
+        await pacer.waitBeforeNext(request.signal)
+        if (request.signal?.aborted) {
+          return new Response(null, { status: 499 })
+        }
+        try {
+          chunkBuf = await synthesizeGeminiFlashMp3({
             text: chunk,
             voiceId,
             directorNotes,
             languageCode,
-          }),
-      })),
-      CONCURRENCY_DEFAULTS.AUDIO_GENERATION,
-      undefined,
-      false
-    )
+            signal: request.signal,
+          })
+          lastErr = null
+          break
+        } catch (err) {
+          lastErr = err
+          if (attempt === 0 && isTtsRateLimitError(err) && !request.signal?.aborted) {
+            pacer.noteRateLimit()
+            continue
+          }
+          throw err
+        }
+      }
 
-    // A dropped chunk would otherwise become silence in the middle of the read,
-    // which sounds like a finished narration rather than a failure.
-    const failed = results.find((result) => result.status === 'rejected')
-    if (failed) {
-      throw failed.error ?? new Error('TTS chunk failed')
+      if (!chunkBuf) {
+        throw lastErr ?? new Error(`TTS chunk ${index + 1} failed`)
+      }
+      buffers.push(chunkBuf)
     }
 
-    const buffers = results.map((result) => result.value!)
+    // Reassemble sequential chunks in order (concurrency = BLUEPRINT_TTS_CHUNK_CONCURRENCY).
+    void BLUEPRINT_TTS_CHUNK_CONCURRENCY
     const finalBuffer = buffers.length === 1 ? buffers[0]! : Buffer.concat(buffers)
 
     const storedUrl = await storeNarrationAudio(pathname, finalBuffer)
@@ -121,7 +144,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ url: storedUrl, cached: false })
     }
 
-    return new Response(finalBuffer, {
+    return new Response(new Uint8Array(finalBuffer), {
       status: 200,
       headers: {
         'Content-Type': 'audio/mpeg',
@@ -131,6 +154,17 @@ export async function POST(request: NextRequest) {
   } catch (error: unknown) {
     const message = error instanceof Error ? error.message : String(error)
     console.error('[Blueprint TTS]', message)
+    if (isTtsRateLimitError(error, message)) {
+      return NextResponse.json(
+        {
+          error: 'Audio service is busy — retrying automatically',
+          details: message,
+          retryable: true,
+          retryAfterMs: BLUEPRINT_TTS_RATE_LIMIT_COOLDOWN_MS,
+        },
+        { status: 429 }
+      )
+    }
     return NextResponse.json({ error: 'TTS failed', details: message }, { status: 500 })
   }
 }

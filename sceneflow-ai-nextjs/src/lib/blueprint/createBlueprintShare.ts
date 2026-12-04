@@ -81,30 +81,53 @@ export async function createBlueprintShare(
   }
 }
 
-/** Run section MP3 generation in a dedicated API route (reliable vs serverless after()). */
+/** Run section + beat MP3 generation in sequential background phases (avoids TTS 429 bursts & 300s cutoffs). */
 export async function triggerBlueprintShareSectionAudio(
   token: string,
   options?: { language?: string; voiceId?: string; directorNotes?: string }
 ): Promise<{ success: boolean; skipped?: boolean; error?: string; language?: string }> {
   try {
-    const res = await fetch(
-      `/api/blueprint/share/${encodeURIComponent(token)}/audio/generate`,
-      {
-        method: 'POST',
-        credentials: 'include',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          language: options?.language,
-          voiceId: options?.voiceId,
-          directorNotes: options?.directorNotes,
-        }),
-      }
-    )
+    const endpoint = `/api/blueprint/share/${encodeURIComponent(token)}/audio/generate`
+    const basePayload = {
+      language: options?.language,
+      voiceId: options?.voiceId,
+      directorNotes: options?.directorNotes,
+    }
+
+    // Phase 1: core sections + Resonance sequentially
+    const res = await fetch(endpoint, {
+      method: 'POST',
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ...basePayload, scope: 'sections' }),
+    })
     const data = await res.json().catch(() => ({}))
     if (!res.ok || !data?.success) {
       return { success: false, error: data?.error || 'Audio generation failed' }
     }
-    return { success: true, skipped: data.skipped === true }
+
+    // Phase 2: sequential background chapter narrations (non-blocking, auto-resumes once if time-budgeted)
+    if (!data.inProgress) {
+      void (async () => {
+        for (let pass = 0; pass < 2; pass++) {
+          try {
+            const beatRes = await fetch(endpoint, {
+              method: 'POST',
+              credentials: 'include',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ ...basePayload, scope: 'beats' }),
+            })
+            const beatData = await beatRes.json().catch(() => ({}))
+            if (!beatRes.ok || !beatData?.success || !beatData.hasRemaining) break
+            await new Promise((r) => setTimeout(r, 1500))
+          } catch {
+            break
+          }
+        }
+      })()
+    }
+
+    return { success: true, skipped: data.skipped === true, language: data.language }
   } catch (e) {
     return {
       success: false,

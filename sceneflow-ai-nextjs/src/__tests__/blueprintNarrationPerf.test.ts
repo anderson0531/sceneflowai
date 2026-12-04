@@ -192,28 +192,29 @@ describe('the studio player overlaps synthesis with playback', () => {
   })
 })
 
-describe('the TTS route caches and parallelizes', () => {
+describe('the TTS route caches and synthesizes sequentially without 429 bursts', () => {
   const route = readSource('src/app/api/tts/blueprint/route.ts')
 
   it('returns a stored clip without calling the model again', () => {
     // Compare call sites, not the import block at the top of the file.
     const cacheAt = route.indexOf('await findCachedNarrationAudio(pathname)')
-    const synthesizeAt = route.indexOf('await processWithConcurrency<Buffer>(')
+    const synthesizeAt = route.indexOf('await synthesizeGeminiFlashMp3(')
     expect(cacheAt).toBeGreaterThan(-1)
     expect(synthesizeAt).toBeGreaterThan(-1)
     expect(cacheAt).toBeLessThan(synthesizeAt)
   })
 
-  it('synthesizes chunks concurrently and reassembles them in order', () => {
-    expect(route).toContain('processWithConcurrency')
-    expect(route).toContain('CONCURRENCY_DEFAULTS.AUDIO_GENERATION')
-    expect(route).toContain('id: index')
+  it('synthesizes chunks sequentially with pacing and reassembles them in order', () => {
+    expect(route).toContain('BLUEPRINT_TTS_CHUNK_CONCURRENCY')
+    expect(route).toContain('createSequentialAudioPacer')
     expect(route).toContain('Buffer.concat(buffers)')
+    expect(route).not.toContain('CONCURRENCY_DEFAULTS.AUDIO_GENERATION')
   })
 
-  it('fails rather than emitting silence when a chunk is lost', () => {
-    expect(route).toContain("results.find((result) => result.status === 'rejected')")
-    expect(route).toContain('throw failed.error')
+  it('fails rather than emitting silence when a chunk is lost and surfaces 429 retry metadata', () => {
+    expect(route).toContain('if (!chunkBuf)')
+    expect(route).toContain('status: 429')
+    expect(route).toContain('retryable: true')
   })
 
   it('falls back to streaming bytes when storage is unavailable', () => {

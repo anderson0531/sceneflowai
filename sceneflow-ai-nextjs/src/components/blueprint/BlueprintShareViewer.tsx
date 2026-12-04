@@ -291,12 +291,39 @@ export function BlueprintShareViewer({ token }: Props) {
       setAudioStatus('pending')
       setAudioStartedAt(new Date().toISOString())
       try {
+        const applyAudioPayload = (data: Record<string, any>) => {
+          if (data.sectionAudioByLanguage) {
+            setSectionAudioByLanguage(data.sectionAudioByLanguage)
+          }
+          if (data.sectionTranslations) {
+            setSectionTranslations(data.sectionTranslations)
+          }
+          if (data.beatAudioByLanguage) {
+            setBeatAudioByLanguage(data.beatAudioByLanguage)
+          }
+          if (data.beatTranslations) {
+            setBeatTranslations(data.beatTranslations)
+          }
+          if (data.resonanceAudioByLanguage) {
+            setResonanceAudioByLanguage(data.resonanceAudioByLanguage)
+          }
+          if (data.resonanceTranslations) {
+            setResonanceTranslations(data.resonanceTranslations)
+          }
+          if (data.sectionAudioStatus) {
+            setAudioStatus(data.sectionAudioStatus)
+          }
+        }
+
+        // Phase 1 (sequential): generate the core Blueprint sections + Resonance
+        // first so reviewers can start listening right away without waiting for
+        // all 15+ individual chapter clips.
         const res = await fetch(
           `/api/blueprint/share/${encodeURIComponent(token)}/audio/generate`,
           {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ language: lang }),
+            body: JSON.stringify({ language: lang, scope: 'sections' }),
           }
         )
         const data = await res.json().catch(() => ({}))
@@ -305,35 +332,44 @@ export function BlueprintShareViewer({ token }: Props) {
           setJitGeneratingLang(null)
           return
         }
-        if (data.sectionAudioByLanguage) {
-          setSectionAudioByLanguage(data.sectionAudioByLanguage)
-        }
-        if (data.sectionTranslations) {
-          setSectionTranslations(data.sectionTranslations)
-        }
-        if (data.beatAudioByLanguage) {
-          setBeatAudioByLanguage(data.beatAudioByLanguage)
-        }
-        if (data.beatTranslations) {
-          setBeatTranslations(data.beatTranslations)
-        }
-        if (data.resonanceAudioByLanguage) {
-          setResonanceAudioByLanguage(data.resonanceAudioByLanguage)
-        }
-        if (data.resonanceTranslations) {
-          setResonanceTranslations(data.resonanceTranslations)
-        }
-        if (data.sectionAudioStatus) {
-          setAudioStatus(data.sectionAudioStatus)
-        }
+        applyAudioPayload(data)
+
         if (data.inProgress) {
           toast.info('Audio generation is already in progress — sections will appear as ready.')
           return
         }
-        setJitGeneratingLang(null)
+
         if (countSectionsWithUrl(data.sectionAudio) > 0) {
-          toast.success('Audio narration is ready — tap Listen on any section.')
+          toast.success('Section audio is ready — generating chapter narrations in the background.')
         }
+
+        // Phase 2 (sequential background): generate individual chapter narrations
+        // without blocking section playback; auto-resume once if time-budgeted.
+        setJitGeneratingLang(null)
+        void (async () => {
+          for (let pass = 0; pass < 2; pass++) {
+            try {
+              const beatRes = await fetch(
+                `/api/blueprint/share/${encodeURIComponent(token)}/audio/generate`,
+                {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify({ language: lang, scope: 'beats' }),
+                }
+              )
+              const beatData = await beatRes.json().catch(() => ({}))
+              if (beatRes.ok && beatData.success) {
+                applyAudioPayload(beatData)
+                if (!beatData.hasRemaining) break
+                await new Promise((r) => setTimeout(r, 1500))
+              } else {
+                break
+              }
+            } catch {
+              break
+            }
+          }
+        })()
       } catch {
         toast.error('Could not generate audio right now. Please try again.')
         setJitGeneratingLang(null)

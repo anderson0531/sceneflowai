@@ -14,7 +14,7 @@ import {
 import { buildGeminiTtsAdvancedVoiceOptions } from '@/lib/tts/geminiTtsSafety'
 import { fetchWithRetry } from '@/lib/utils/retry'
 
-const GEMINI_TTS_BACKOFF_SCHEDULE_MS = [1500, 4000, 10000]
+const GEMINI_TTS_BACKOFF_SCHEDULE_MS = [2500, 6000, 14000]
 const GEMINI_TTS_MAX_RETRY_DELAY_MS = 30_000
 
 function isRetryableTtsHttpError(error: any, status?: number): boolean {
@@ -46,6 +46,8 @@ export type SynthesizeGeminiFlashMp3Params = {
   languageCode?: string
   modelName?: string
   timeoutMs?: number
+  /** Optional caller abort signal — cancels in-flight fetch and retry sleeps immediately. */
+  signal?: AbortSignal
 }
 
 async function resolveGoogleTtsAuth(): Promise<{ accessToken: string | null; apiKey: string | null }> {
@@ -135,25 +137,37 @@ export async function synthesizeGeminiFlashMp3(
         maxDelayMs: GEMINI_TTS_MAX_RETRY_DELAY_MS,
         maxRetryAfterMs: GEMINI_TTS_MAX_RETRY_DELAY_MS,
         timeoutMs,
+        signal: params.signal,
         operationName: 'Gemini Flash TTS',
         isRetryable: isRetryableTtsHttpError,
       }
     )
   } catch (err: any) {
+    if (params.signal?.aborted) {
+      const abortErr = new Error('Gemini TTS aborted by caller')
+      abortErr.name = 'AbortError'
+      throw abortErr
+    }
     if (err?.code === 'TIMEOUT' || (err instanceof Error && err.name === 'AbortError')) {
       throw new Error(`Gemini TTS timed out after ${timeoutMs}ms`)
     }
     if (typeof err?.status === 'number') {
-      throw new Error(
+      const httpErr = new Error(
         `Gemini TTS failed: HTTP ${err.status} ${String(err.message || '').slice(0, 400)}`
-      )
+      ) as Error & { status?: number }
+      httpErr.status = err.status
+      throw httpErr
     }
     throw err
   }
 
   if (!response.ok) {
     const errText = await response.text().catch(() => '')
-    throw new Error(`Gemini TTS failed: HTTP ${response.status} ${errText.slice(0, 400)}`)
+    const httpErr = new Error(
+      `Gemini TTS failed: HTTP ${response.status} ${errText.slice(0, 400)}`
+    ) as Error & { status?: number }
+    httpErr.status = response.status
+    throw httpErr
   }
 
   const data = (await response.json()) as { audioContent?: string }

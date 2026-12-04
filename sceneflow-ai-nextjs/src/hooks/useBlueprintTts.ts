@@ -7,6 +7,12 @@ import { toGoogleTranslateCode } from '@/constants/veoLanguages'
 import { useUiLocale } from '@/i18n/useUiLocale'
 import { toTtsLanguageCode } from '@/i18n/languageCodeBridge'
 import { chunkNarrationText } from '@/lib/blueprint/narrationChunks'
+import {
+  abortableSleep,
+  BLUEPRINT_TTS_INTER_CHUNK_DELAY_MS,
+  BLUEPRINT_TTS_RATE_LIMIT_COOLDOWN_MS,
+  isTtsRateLimitError,
+} from '@/lib/blueprint/blueprintAudioPacer'
 
 const DIRECTOR_NOTES_STORAGE_KEY = 'sceneflow-blueprint-tts-director-notes'
 
@@ -206,41 +212,61 @@ export function useBlueprintTts() {
     [selectedLanguage]
   )
 
-  /** Synthesize one chunk and return a playable URL. */
+  /** Synthesize one chunk with abort-aware 429 retry and return a playable URL. */
   const synthesizeChunk = useCallback(
     async (text: string, voiceId: string): Promise<string> => {
       const controller = new AbortController()
       inFlightRef.current.add(controller)
       try {
-        const resp = await fetch('/api/tts/blueprint', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            text,
-            voiceId,
-            language: selectedLanguage,
-            directorNotes: directorNotes.trim() || undefined,
-          }),
-          signal: controller.signal,
-        })
-        if (!resp.ok) {
-          const errBody = await resp.json().catch(() => ({}))
-          const msg =
-            typeof errBody?.error === 'string' ? errBody.error : `TTS failed (${resp.status})`
-          throw new Error(msg)
+        const maxAttempts = 3
+        for (let attempt = 0; attempt < maxAttempts; attempt++) {
+          if (controller.signal.aborted || queueAbortRef.current.abort) {
+            throw new DOMException('Aborted', 'AbortError')
+          }
+
+          const resp = await fetch('/api/tts/blueprint', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              text,
+              voiceId,
+              language: selectedLanguage,
+              directorNotes: directorNotes.trim() || undefined,
+            }),
+            signal: controller.signal,
+          })
+
+          if (!resp.ok) {
+            const errBody = await resp.json().catch(() => ({}))
+            const msg =
+              typeof errBody?.error === 'string' ? errBody.error : `TTS failed (${resp.status})`
+            const rateLimited =
+              errBody?.retryable === true || isTtsRateLimitError(resp.status, msg)
+            if (rateLimited && attempt < maxAttempts - 1) {
+              const retryMs =
+                typeof errBody?.retryAfterMs === 'number' && errBody.retryAfterMs > 0
+                  ? errBody.retryAfterMs
+                  : BLUEPRINT_TTS_RATE_LIMIT_COOLDOWN_MS * (attempt + 1)
+              await abortableSleep(retryMs, controller.signal)
+              continue
+            }
+            throw new Error(msg)
+          }
+
+          // A cached clip comes back as a stored URL; otherwise the route streams
+          // the bytes it just synthesized.
+          if (resp.headers.get('content-type')?.includes('application/json')) {
+            const data = await resp.json()
+            if (typeof data?.url === 'string' && data.url) return data.url
+            throw new Error('TTS response missing audio url')
+          }
+
+          const url = URL.createObjectURL(await resp.blob())
+          objectUrlsRef.current.push(url)
+          return url
         }
 
-        // A cached clip comes back as a stored URL; otherwise the route streams
-        // the bytes it just synthesized.
-        if (resp.headers.get('content-type')?.includes('application/json')) {
-          const data = await resp.json()
-          if (typeof data?.url === 'string' && data.url) return data.url
-          throw new Error('TTS response missing audio url')
-        }
-
-        const url = URL.createObjectURL(await resp.blob())
-        objectUrlsRef.current.push(url)
-        return url
+        throw new Error('TTS failed after retries')
       } finally {
         inFlightRef.current.delete(controller)
       }
@@ -261,19 +287,50 @@ export function useBlueprintTts() {
       const spokenTexts = await translateChunks(texts)
       if (queueAbortRef.current.abort) return
 
-      // Generation runs ahead of playback: `pending[i]` may already be resolved
-      // by the time clip i is reached, which is what removes the wait between
-      // clips. The window is refilled as each clip is consumed.
+      // Sequential background look-ahead (concurrency = 1):
+      // Clips are queued up to `NARRATION_LOOKAHEAD` ahead of playback so clip
+      // N+1 and N+2 synthesize in the background while clip N plays, but NEVER
+      // fire concurrently in a burst that triggers Cloud TTS 429s.
       const pending: Array<Promise<string> | undefined> = new Array(total)
+      let sequentialChain: Promise<void> = Promise.resolve()
+      let synthesizedCount = 0
+
       const startSynthesis = (index: number) => {
         if (index >= total || pending[index] || queueAbortRef.current.abort) return
-        const request = synthesizeChunk(spokenTexts[index]!, voiceId)
-        // A look-ahead clip may never be awaited, because the listener stopped
-        // or an earlier clip failed. Mark it handled so an aborted request does
-        // not surface as an unhandled rejection; the await below still throws.
+        const request = new Promise<string>((resolve, reject) => {
+          sequentialChain = sequentialChain.then(async () => {
+            if (queueAbortRef.current.abort) {
+              reject(new DOMException('Aborted', 'AbortError'))
+              return
+            }
+            if (synthesizedCount > 0) {
+              const paceController = new AbortController()
+              inFlightRef.current.add(paceController)
+              try {
+                await abortableSleep(BLUEPRINT_TTS_INTER_CHUNK_DELAY_MS, paceController.signal)
+              } finally {
+                inFlightRef.current.delete(paceController)
+              }
+              if (queueAbortRef.current.abort) {
+                reject(new DOMException('Aborted', 'AbortError'))
+                return
+              }
+            }
+            try {
+              const url = await synthesizeChunk(spokenTexts[index]!, voiceId)
+              synthesizedCount += 1
+              resolve(url)
+            } catch (err) {
+              reject(err)
+            }
+          })
+        })
+        // A look-ahead clip may never be awaited if the listener stops early.
+        // Mark it handled so an aborted request never surfaces as unhandled.
         request.catch(() => {})
         pending[index] = request
       }
+
       for (let i = 0; i < Math.min(NARRATION_LOOKAHEAD + 1, total); i++) startSynthesis(i)
 
       for (let index = 0; index < total; index++) {
@@ -291,8 +348,8 @@ export function useBlueprintTts() {
         }
         if (queueAbortRef.current.abort) break
 
-        // Queue the next clip before playing this one, so synthesis overlaps
-        // playback instead of following it.
+        // Queue the next clip in the sequential background chain before playing
+        // this one so synthesis overlaps playback without concurrent bursts.
         startSynthesis(index + NARRATION_LOOKAHEAD + 1)
 
         const audio = new Audio(url)

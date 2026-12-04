@@ -3,6 +3,7 @@ import { requireOwnerForSession } from '@/lib/blueprint/shareAuth'
 import {
   recoverStaleSectionAudioIfNeeded,
   runShareSectionAudioGeneration,
+  type ShareAudioGenerationScope,
 } from '@/lib/blueprint/generateShareSectionAudio'
 import { getPayload, resolveBlueprintShareByToken } from '@/lib/blueprint/shareSession'
 import CollabSession from '@/models/CollabSession'
@@ -39,6 +40,11 @@ export async function POST(req: NextRequest, ctx: RouteCtx) {
     const body = await req.json().catch(() => ({}))
     const requestedLangRaw = body?.language
     const language = normalizeRequestedLanguage(requestedLangRaw)
+    const rawScope = body?.scope
+    const scope: ShareAudioGenerationScope | undefined =
+      rawScope === 'sections' || rawScope === 'beats' || rawScope === 'all'
+        ? rawScope
+        : undefined
 
     if (requestedLangRaw !== undefined && !language) {
       return NextResponse.json(
@@ -62,6 +68,37 @@ export async function POST(req: NextRequest, ctx: RouteCtx) {
           : undefined
       directorNotes =
         typeof body?.directorNotes === 'string' ? body.directorNotes : undefined
+
+      // Deduplicate concurrent owner-triggered runs so two TTS loops never collide.
+      const ownerPayload = getPayload(ownerAuth.session)
+      if (ownerPayload) {
+        const checkedPayload = await recoverStaleSectionAudioIfNeeded(sessionId, ownerPayload)
+        if (
+          checkedPayload.sectionAudioStatus === 'pending' &&
+          checkedPayload.sectionAudioStartedAt &&
+          Date.now() - new Date(checkedPayload.sectionAudioStartedAt).getTime() <
+            IN_FLIGHT_PENDING_GUARD_MS
+        ) {
+          const targetLang = language || checkedPayload.sectionAudioLanguage || 'en'
+          const existingByLang = checkedPayload.sectionAudioByLanguage || {}
+          return NextResponse.json(
+            {
+              success: true,
+              inProgress: true,
+              skipped: false,
+              language: targetLang,
+              sectionAudioStatus: 'pending',
+              sectionAudioStartedAt: checkedPayload.sectionAudioStartedAt,
+              sectionAudio: existingByLang[targetLang] || {},
+              sectionAudioByLanguage: existingByLang,
+              sectionTranslations: checkedPayload.sectionTranslations || {},
+              beatAudioByLanguage: checkedPayload.beatAudioByLanguage || {},
+              beatTranslations: checkedPayload.beatTranslations || {},
+            },
+            { status: 202 }
+          )
+        }
+      }
     } else {
       // Allow Just-In-Time (JIT) audio generation for active share link reviewers
       // when TTS is enabled on the share session.
@@ -132,6 +169,7 @@ export async function POST(req: NextRequest, ctx: RouteCtx) {
 
     const result = await runShareSectionAudioGeneration(sessionId, {
       language,
+      ...(scope ? { scope } : {}),
       ...(isOwner ? { voiceId, directorNotes } : {}),
     })
 
@@ -145,6 +183,8 @@ export async function POST(req: NextRequest, ctx: RouteCtx) {
       skipped: result.skipped,
       jit: !isOwner,
       language: lang,
+      hasRemaining: Boolean(result.hasRemaining),
+      rateLimited: Boolean(result.rateLimited),
       sectionAudioStatus: payload?.sectionAudioStatus ?? result.status,
       sectionAudio: result.sectionAudio ?? payload?.sectionAudioByLanguage?.[lang] ?? {},
       sectionAudioByLanguage: payload?.sectionAudioByLanguage || {},
