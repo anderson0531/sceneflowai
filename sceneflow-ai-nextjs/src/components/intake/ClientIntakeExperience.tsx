@@ -116,6 +116,13 @@ export function ClientIntakeExperience({
   const localeRef = useRef(locale)
   localeRef.current = locale
   const chatEndRef = useRef<HTMLDivElement | null>(null)
+  const errorBannerRef = useRef<HTMLDivElement | null>(null)
+
+  useEffect(() => {
+    if (error) {
+      errorBannerRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
+    }
+  }, [error])
 
   const postEmbedEvent = useCallback(
     (event: string, detail?: Record<string, unknown>) => {
@@ -328,7 +335,18 @@ export function ClientIntakeExperience({
     stopDictation()
     setLocale(nextLocale)
     if (turnsUsed === 0 && !visionProposal) {
-      await loadSession(nextLocale)
+      try {
+        const res = await fetch(
+          `/api/intake/${encodeURIComponent(token)}?lang=${encodeURIComponent(nextLocale)}`,
+          { cache: 'no-store' }
+        )
+        const data = await res.json().catch(() => null)
+        if (res.ok && data?.success && Array.isArray(data.turns)) {
+          setTurns(data.turns)
+        }
+      } catch {
+        /* non-blocking: local UI copy already switched immediately */
+      }
     }
   }
 
@@ -640,7 +658,11 @@ export function ClientIntakeExperience({
         )}
 
         {error && (
-          <div className="mb-4 rounded-xl border border-red-500/40 bg-red-500/10 px-4 py-3 text-sm text-red-200">
+          <div
+            ref={errorBannerRef}
+            role="alert"
+            className="mb-4 rounded-xl border border-red-500/40 bg-red-500/10 px-4 py-3 text-sm text-red-200"
+          >
             {error}
           </div>
         )}
@@ -1232,6 +1254,12 @@ export function ClientIntakeExperience({
                     </button>
                   </div>
                 </div>
+                {completing && (
+                  <p className="text-xs text-emerald-300/90 flex items-center gap-2 pt-1">
+                    <Clock className="w-3.5 h-3.5 shrink-0" />
+                    Building your Blueprint, storyboards, and audio narration — please keep this window open (~20–40s).
+                  </p>
+                )}
               </div>
             )}
 

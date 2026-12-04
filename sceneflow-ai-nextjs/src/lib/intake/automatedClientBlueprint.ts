@@ -225,17 +225,19 @@ export async function illustrateTreatmentBeatsForClientShare(input: {
     }
   }
 
-  for (const idx of targetIndices) {
+  const illustrateSingleBeat = async (idx: number): Promise<boolean> => {
     const beat = nextBeats[idx]
-    if (!beat) continue
+    if (!beat) return false
     try {
       const rawTitle = String(beat.title || `Chapter ${idx + 1}`).trim()
       const rawSynopsis = String(beat.synopsis || beat.intent || '').trim()
       const rawSetting = String(beat.settingHint || '').trim()
       const era = String(beat.eraOrAge || '').trim()
 
-      const enSynopsis = await englishForModel(rawSynopsis.slice(0, 320), storyLocale)
-      const enSetting = rawSetting ? await englishForModel(rawSetting, storyLocale) : ''
+      const [enSynopsis, enSetting] = await Promise.all([
+        englishForModel(rawSynopsis.slice(0, 320), storyLocale),
+        rawSetting ? englishForModel(rawSetting, storyLocale) : Promise.resolve(''),
+      ])
 
       const prompt = [
         `Cinematic 16:9 storyboard keyframe illustration for Chapter ${idx + 1}: "${rawTitle}".`,
@@ -248,14 +250,14 @@ export async function illustrateTreatmentBeatsForClientShare(input: {
         .filter(Boolean)
         .join(' ')
 
-      const dataUri = await generateImageFn(prompt, {
+      const dataUri = await generateImageFn!(prompt, {
         aspectRatio: '16:9',
         imageSize: '1K',
         quality: 'fast',
         skipFaceMesh: true,
       })
 
-      const uploadedUrl = await uploadBlobFn(
+      const uploadedUrl = await uploadBlobFn!(
         dataUri,
         `projects/${projectId}/blueprint/beat-${idx + 1}-${Date.now()}.png`
       )
@@ -267,11 +269,23 @@ export async function illustrateTreatmentBeatsForClientShare(input: {
           storyboardStillUrl: uploadedUrl,
         }
         generatedCount++
+        return true
       }
+      return false
     } catch (imgErr) {
       console.warn(`[automatedClientBlueprint] Beat ${idx + 1} illustration skipped:`, imgErr)
-      // Stop attempting remaining beats if image provider is unavailable in current env
-      if (generatedCount === 0) break
+      return false
+    }
+  }
+
+  // Probe the first target beat first so an unavailable image provider fails fast without
+  // firing a burst of requests; run remaining beats with bounded concurrency.
+  const firstOk = await illustrateSingleBeat(targetIndices[0]!)
+  if (firstOk || generatedCount > 0) {
+    const restIndices = targetIndices.slice(1)
+    const CONCURRENCY = 3
+    for (let i = 0; i < restIndices.length; i += CONCURRENCY) {
+      await Promise.all(restIndices.slice(i, i + CONCURRENCY).map((idx) => illustrateSingleBeat(idx)))
     }
   }
 
@@ -508,30 +522,27 @@ export async function provisionAutomatedBlueprintShareFromIntake(input: {
   )
   const depositUsd = input.blueprintDepositUsd ?? DEFAULT_CLIENT_BLUEPRINT_DEPOSIT_USD
 
-  // 1. Auto-illustrate beat storyboard keyframes (best-effort)
-  const illustrated = await illustrateTreatmentBeatsForClientShare({
-    ownerUserId: input.ownerUserId,
-    projectId: input.projectId,
-    treatment: input.treatment,
-    storyLocale: input.locale === 'zh-CN' ? 'zh' : input.locale,
-    maxBeats: MAX_INITIAL_STORYBOARD_BEATS,
-  })
-
-  // 2. Run initial Audience Resonance pass (Pass 1 of 3)
-  let arSnapshot: SharedBlueprintARSnapshot | null = null
-  try {
-    const arRes = await runAutomatedClientAudienceResonance({
+  // 1 & 2. Auto-illustrate beat storyboard keyframes and run initial Audience Resonance pass in parallel
+  const [illustrated, arSnapshot] = await Promise.all([
+    illustrateTreatmentBeatsForClientShare({
       ownerUserId: input.ownerUserId,
       projectId: input.projectId,
-      treatment: illustrated.treatment,
+      treatment: input.treatment,
+      storyLocale: input.locale === 'zh-CN' ? 'zh' : input.locale,
+      maxBeats: MAX_INITIAL_STORYBOARD_BEATS,
+    }),
+    runAutomatedClientAudienceResonance({
+      ownerUserId: input.ownerUserId,
+      projectId: input.projectId,
+      treatment: input.treatment,
       locale: input.locale,
       targetAudienceText: input.targetAudience,
       iterationNumber: 1,
-    })
-    arSnapshot = arRes.snapshot
-  } catch (arErr) {
-    console.warn('[automatedClientBlueprint] Initial AR pass warning:', arErr)
-  }
+    }).then((res) => res.snapshot).catch((arErr): SharedBlueprintARSnapshot | null => {
+      console.warn('[automatedClientBlueprint] Initial AR pass warning:', arErr)
+      return null
+    }),
+  ])
 
   // 3. Create white-label Client Blueprint Share session with separate primary vs guest comment-only tokens
   const shareToken = crypto.randomBytes(24).toString('base64url')

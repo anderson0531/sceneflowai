@@ -797,19 +797,15 @@ export function buildClarifyIntakeVisionPrompt(input: {
     .join('\n')
 
   const priorBlock = input.currentProposal?.clarifiedVision
-    ? `\nCurrent Proposed Vision Card:\n${JSON.stringify(
-        {
-          clarifiedVision: input.currentProposal.clarifiedVision,
-          inferredGenre: input.currentProposal.inferredGenre,
-          narrativeMode: input.currentProposal.narrativeMode,
-          intendedImpact: input.currentProposal.intendedImpact,
-          targetAudience: input.currentProposal.targetAudience,
-          toneAndStyle: input.currentProposal.toneAndStyle,
-          deliverableScope: input.currentProposal.deliverableScope,
-        },
-        null,
-        2
-      )}\n`
+    ? `\nCurrent Proposed Vision Card:\n${JSON.stringify({
+        clarifiedVision: input.currentProposal.clarifiedVision,
+        inferredGenre: input.currentProposal.inferredGenre,
+        narrativeMode: input.currentProposal.narrativeMode,
+        intendedImpact: input.currentProposal.intendedImpact,
+        targetAudience: input.currentProposal.targetAudience,
+        toneAndStyle: input.currentProposal.toneAndStyle,
+        deliverableScope: input.currentProposal.deliverableScope,
+      })}\n`
     : ''
 
   const presetNote =
@@ -979,12 +975,12 @@ export function buildNextIntakeQuestionPrompt(input: {
 
   const priorCharactersBlock =
     Array.isArray(input.existingCharacters) && input.existingCharacters.length > 0
-      ? `\nCurrent Extracted Characters (refine names, roles, and impact):\n${JSON.stringify(input.existingCharacters, null, 2)}\n`
+      ? `\nCurrent Extracted Characters (refine names, roles, and impact):\n${JSON.stringify(input.existingCharacters)}\n`
       : ''
 
   const priorBeatsBlock =
     Array.isArray(input.existingBeats) && input.existingBeats.length > 0
-      ? `\nCurrent Story Beats Draft (refine events, keyCharacters, settings, and impact):\n${JSON.stringify(input.existingBeats, null, 2)}\n`
+      ? `\nCurrent Story Beats Draft (refine events, keyCharacters, settings, and impact):\n${JSON.stringify(input.existingBeats)}\n`
       : ''
 
   return `${personaHeader}
@@ -1107,6 +1103,7 @@ export function buildIntakeBlueprintSynthesisPrompt(input: {
   confirmedVision?: IntakeVisionProposal | null
   extractedCharacters?: IntakeExtractedCharacter[]
   resonatingBeats?: IntakeResonatingBeat[]
+  selectedCoverageTopics?: string[]
 }): string {
   const playbook = INTAKE_PLAYBOOKS[input.vertical]
   const languageName = getLocaleEnglishName(input.locale)
@@ -1147,27 +1144,35 @@ export function buildIntakeBlueprintSynthesisPrompt(input: {
     .map((t) => `${t.role === 'assistant' ? 'INTERVIEWER' : 'CLIENT'}: ${t.content}`)
     .join('\n\n')
   const visionContext = input.confirmedVision?.clarifiedVision
-    ? `\nConfirmed Client Vision Statement (PRIMARY NORTH STAR — OVERRIDES ANY STUDIO PRESET):\n${JSON.stringify(
-        {
-          clarifiedVision: input.confirmedVision.clarifiedVision,
-          inferredGenre: targetGenre,
-          narrativeMode,
-          intendedImpact: input.confirmedVision.intendedImpact,
-          targetAudience: input.confirmedVision.targetAudience,
-          toneAndStyle: input.confirmedVision.toneAndStyle,
-          deliverableScope: input.confirmedVision.deliverableScope,
-        },
-        null,
-        2
-      )}\n`
+    ? `\nConfirmed Client Vision Statement (PRIMARY NORTH STAR — OVERRIDES ANY STUDIO PRESET):\n${JSON.stringify({
+        clarifiedVision: input.confirmedVision.clarifiedVision,
+        inferredGenre: targetGenre,
+        narrativeMode,
+        intendedImpact: input.confirmedVision.intendedImpact,
+        targetAudience: input.confirmedVision.targetAudience,
+        toneAndStyle: input.confirmedVision.toneAndStyle,
+        deliverableScope: input.confirmedVision.deliverableScope,
+      })}\n`
     : ''
+  const coverageCatalog = getCoverageTopicsForNarrativeMode(narrativeMode)
+  const selectedTopics = Array.isArray(input.selectedCoverageTopics)
+    ? input.selectedCoverageTopics
+        .map((id) => coverageCatalog.find((t) => t.id === id))
+        .filter((t): t is IntakeCoverageTopic => Boolean(t))
+    : []
+  const coverageContext =
+    selectedTopics.length > 0
+      ? `\nClient-Selected Priority Pillars / Chapters:\n${selectedTopics
+          .map((t) => `- ${t.label}: ${t.promptHint}`)
+          .join('\n')}\n`
+      : ''
   const charsContext =
     Array.isArray(input.extractedCharacters) && input.extractedCharacters.length > 0
-      ? `\nExtracted Characters, Roles & Impact from Interview:\n${JSON.stringify(input.extractedCharacters, null, 2)}\n`
+      ? `\nExtracted Characters, Roles & Impact from Interview:\n${JSON.stringify(input.extractedCharacters)}\n`
       : ''
   const beatsContext =
     Array.isArray(input.resonatingBeats) && input.resonatingBeats.length > 0
-      ? `\nRefined Story Beats, Events & Impact from Interview:\n${JSON.stringify(input.resonatingBeats, null, 2)}\n`
+      ? `\nRefined Story Beats, Events & Impact from Interview:\n${JSON.stringify(input.resonatingBeats)}\n`
       : ''
 
   return `You are an award-winning executive producer and film showrunner transforming a client onboarding interview into a production-ready SceneFlow Studio Blueprint and Continuity Asset Checklist.
@@ -1175,7 +1180,7 @@ Project Genre & Mode: ${targetGenre} (${narrativeMode})
 Target Output Language: ${languageName} (${input.locale}) — author creative prose fields in ${languageName} (keep "age", "ethnicity", and physical "appearance" concise and clear).
 Client Name: ${input.customerName}
 Target Runtime: ~${targetMinutes} minutes
-${visionContext}${charsContext}${beatsContext}
+${visionContext}${coverageContext}${charsContext}${beatsContext}
 Client Interview Transcript:
 ${transcriptText}
 

@@ -91,6 +91,7 @@ export interface IntakeSessionPayload {
   resonatingBeats?: IntakeResonatingBeat[]
   completenessChecklist?: IntakeCompletenessChecklist
   readyToComplete?: boolean
+  completingAt?: string
   completedAt?: string
   resultProjectId?: string
   blueprintShareToken?: string
@@ -317,8 +318,50 @@ export function isIntakePayload(
   return payload?.type === 'intake'
 }
 
+const COMPLETING_INFLIGHT_STALE_MS = 2 * 60 * 1000
+
 function todayKeyUtc(now = new Date()): string {
   return now.toISOString().slice(0, 10)
+}
+
+async function checkIntakeCreditAndPublicCap(input: {
+  session: CollabSession
+  payload: IntakeSessionPayload
+  requiredCredits: number
+}): Promise<
+  | { ok: true; today: string; prevSpentToday: number }
+  | { ok: false; status: number; error: string }
+> {
+  const { session, payload, requiredCredits } = input
+  const today = todayKeyUtc()
+  const prevSpentToday =
+    payload.publicCreditsDayKey === today ? Number(payload.publicCreditsSpentToday || 0) : 0
+
+  if (payload.mode === 'public_lead') {
+    const profile = await getOrCreateProducerProfile(session.owner_user_id)
+    const dailyCap = Number(profile.daily_public_intake_credit_cap || 200)
+    if (prevSpentToday + requiredCredits > dailyCap) {
+      return {
+        ok: false,
+        status: 429,
+        error: 'Daily intake capacity reached for this public widget. Please try again tomorrow.',
+      }
+    }
+  }
+
+  const hasCredits = await CreditService.ensureCredits(
+    session.owner_user_id,
+    requiredCredits
+  ).catch(() => false)
+  if (!hasCredits) {
+    return {
+      ok: false,
+      status: 402,
+      error: 'This studio intake portal is temporarily unavailable. Please contact your producer.',
+    }
+  }
+
+  return { ok: true, today, prevSpentToday }
 }
 
 export async function resolveActiveIntakeSession(token: string) {
@@ -607,31 +650,15 @@ export async function clarifyCustomerIntakeVision(input: {
   }
 
   const turnCreditCost = Math.max(1, TEXT_CREDITS.GEMINI_FLASH || 2)
-  if (payload.mode === 'public_lead') {
-    const profile = await getOrCreateProducerProfile(session.owner_user_id)
-    const dailyCap = Number(profile.daily_public_intake_credit_cap || 200)
-    const today = todayKeyUtc()
-    const spentToday =
-      payload.publicCreditsDayKey === today ? Number(payload.publicCreditsSpentToday || 0) : 0
-    if (spentToday + turnCreditCost > dailyCap) {
-      return {
-        ok: false,
-        status: 429,
-        error: 'Daily intake capacity reached for this public widget. Please try again tomorrow.',
-      }
-    }
+  const billingGuard = await checkIntakeCreditAndPublicCap({
+    session,
+    payload,
+    requiredCredits: turnCreditCost,
+  })
+  if (!billingGuard.ok) {
+    return billingGuard
   }
-
-  const hasCredits = await CreditService.ensureCredits(session.owner_user_id, turnCreditCost).catch(
-    () => false
-  )
-  if (!hasCredits) {
-    return {
-      ok: false,
-      status: 402,
-      error: 'This studio intake portal is temporarily unavailable. Please contact your producer.',
-    }
-  }
+  const { today, prevSpentToday } = billingGuard
 
   const activeLocale = input.locale
     ? resolveClientPortalLocale(input.locale)
@@ -754,10 +781,6 @@ export async function clarifyCustomerIntakeVision(input: {
     turns: [...nextVisionTurns, assistantVisionTurn],
   }
 
-  const today = todayKeyUtc()
-  const prevSpentToday =
-    payload.publicCreditsDayKey === today ? Number(payload.publicCreditsSpentToday || 0) : 0
-
   const updatedPayload: IntakeSessionPayload = {
     ...payload,
     locale: activeLocale,
@@ -857,31 +880,38 @@ export async function confirmCustomerIntakeVision(input: {
   if (payload.customerTurnsUsed === 0) {
     const narrativeMode = inferNarrativeModeFromVision(confirmedVision, payload.vertical)
     let openingQuestion = getLocalizedVisionFallbackQuestion(activeLocale, 0, narrativeMode)
-    try {
-      const kickoffPrompt = buildVisionConfirmedKickoffPrompt({
-        vertical: payload.vertical,
-        locale: activeLocale,
-        brandName: payload.brandProfileSnapshot.brandName,
-        confirmedVision,
-      })
-      const llmRes = await generateText(kickoffPrompt, {
-        model: getGeminiProductModel('blueprint'),
-        temperature: 0.4,
-        maxOutputTokens: 1200,
-        thinkingLevel: 'minimal',
-        thinkingBudget: 0,
-        responseMimeType: 'application/json',
-        timeoutMs: 20_000,
-        maxRetries: 1,
-      })
-      const parsed = safeParseJsonFromText(llmRes.text || '{}') as {
-        openingQuestion?: string
+    const kickoffGuard = await checkIntakeCreditAndPublicCap({
+      session,
+      payload,
+      requiredCredits: 1,
+    })
+    if (kickoffGuard.ok) {
+      try {
+        const kickoffPrompt = buildVisionConfirmedKickoffPrompt({
+          vertical: payload.vertical,
+          locale: activeLocale,
+          brandName: payload.brandProfileSnapshot.brandName,
+          confirmedVision,
+        })
+        const llmRes = await generateText(kickoffPrompt, {
+          model: getGeminiProductModel('blueprint'),
+          temperature: 0.4,
+          maxOutputTokens: 1200,
+          thinkingLevel: 'minimal',
+          thinkingBudget: 0,
+          responseMimeType: 'application/json',
+          timeoutMs: 20_000,
+          maxRetries: 1,
+        })
+        const parsed = safeParseJsonFromText(llmRes.text || '{}') as {
+          openingQuestion?: string
+        }
+        if (typeof parsed.openingQuestion === 'string' && parsed.openingQuestion.trim()) {
+          openingQuestion = parsed.openingQuestion.trim().slice(0, 700)
+        }
+      } catch {
+        /* keep localized vision-driven fallback kickoff */
       }
-      if (typeof parsed.openingQuestion === 'string' && parsed.openingQuestion.trim()) {
-        openingQuestion = parsed.openingQuestion.trim().slice(0, 700)
-      }
-    } catch {
-      /* keep localized vision-driven fallback kickoff */
     }
 
     nextTurns = [
@@ -1026,33 +1056,15 @@ export async function submitCustomerIntakeTurn(input: {
   }
 
   const turnCreditCost = Math.max(1, TEXT_CREDITS.GEMINI_FLASH || 2)
-
-  // Public Lead-Capture daily credit cap guard
-  if (payload.mode === 'public_lead') {
-    const profile = await getOrCreateProducerProfile(session.owner_user_id)
-    const dailyCap = Number(profile.daily_public_intake_credit_cap || 200)
-    const today = todayKeyUtc()
-    const spentToday =
-      payload.publicCreditsDayKey === today ? Number(payload.publicCreditsSpentToday || 0) : 0
-    if (spentToday + turnCreditCost > dailyCap) {
-      return {
-        ok: false,
-        status: 429,
-        error: 'Daily intake capacity reached for this public widget. Please try again tomorrow.',
-      }
-    }
+  const billingGuard = await checkIntakeCreditAndPublicCap({
+    session,
+    payload,
+    requiredCredits: turnCreditCost,
+  })
+  if (!billingGuard.ok) {
+    return billingGuard
   }
-
-  const hasCredits = await CreditService.ensureCredits(session.owner_user_id, turnCreditCost).catch(
-    () => false
-  )
-  if (!hasCredits) {
-    return {
-      ok: false,
-      status: 402,
-      error: 'This studio intake portal is temporarily unavailable. Please contact your producer.',
-    }
-  }
+  const { today, prevSpentToday } = billingGuard
 
   const activeLocale = input.locale
     ? resolveClientPortalLocale(input.locale)
@@ -1193,9 +1205,6 @@ export async function submitCustomerIntakeTurn(input: {
   }
 
   const finalTurns = [...nextTurns, assistantTurn]
-  const today = todayKeyUtc()
-  const prevSpentToday =
-    payload.publicCreditsDayKey === today ? Number(payload.publicCreditsSpentToday || 0) : 0
 
   const updatedPayload: IntakeSessionPayload = {
     ...payload,
@@ -1561,6 +1570,17 @@ export async function completeClientIntakeToBlueprint(input: {
     }
   }
 
+  if (payload.completingAt) {
+    const lockAgeMs = Date.now() - Date.parse(payload.completingAt)
+    if (Number.isFinite(lockAgeMs) && lockAgeMs >= 0 && lockAgeMs < COMPLETING_INFLIGHT_STALE_MS) {
+      return {
+        ok: false,
+        status: 409,
+        error: 'IN_FLIGHT_COMPLETION: Blueprint generation is already in progress. Please wait a moment.',
+      }
+    }
+  }
+
   const consent = await getLatestCustomerConsent(session.id)
   if (!consent) {
     return {
@@ -1590,460 +1610,532 @@ export async function completeClientIntakeToBlueprint(input: {
     }
   }
 
-  const activeLocale = input.locale
-    ? resolveClientPortalLocale(input.locale)
-    : payload.locale
+  const synthesisCreditCost = Math.max(5, TEXT_CREDITS.GEMINI_PRO || 10)
+  const billingGuard = await checkIntakeCreditAndPublicCap({
+    session,
+    payload,
+    requiredCredits: synthesisCreditCost,
+  })
+  if (!billingGuard.ok) {
+    return billingGuard
+  }
 
-  const turnsForSynthesis: IntakeMessageTurn[] = quickAddTrimmed
-    ? [
-        ...payload.turns,
-        {
-          role: 'customer',
-          content: `[Additional Key People / Milestones Added Before Blueprint Build]\n${quickAddTrimmed}`,
-          createdAt: new Date().toISOString(),
-        },
-      ]
-    : payload.turns
-
-  const synthesisCreditCost = Math.max(5, (TEXT_CREDITS.GEMINI_PRO || 10))
-  let extracted: ExtractedBlueprintFromIntake | null = null
-  const confirmedVision = payload.visionProposal?.clarifiedVision
-    ? payload.visionProposal
-    : null
-  const synthesisNarrativeMode = inferNarrativeModeFromVision(confirmedVision, payload.vertical)
-  const isFictionalSynthesis = synthesisNarrativeMode === 'fictional_narrative'
-  const isRealEstateSynthesis =
-    synthesisNarrativeMode === 'property_showcase' || payload.vertical === 'real_estate_tour'
-  const resolveNeedsPhoto = (explicit?: boolean) =>
-    isFictionalSynthesis ? explicit === true : explicit !== false
+  // Acquire short-TTL in-flight lock so double-clicks / retries cannot trigger duplicate LLM/image spend
+  const lockTimestamp = new Date().toISOString()
+  await session.update({
+    payload: {
+      ...payload,
+      completingAt: lockTimestamp,
+    } as unknown as Record<string, unknown>,
+  })
 
   try {
-    const prompt = buildIntakeBlueprintSynthesisPrompt({
-      vertical: payload.vertical,
-      locale: activeLocale,
-      customerName: consent.customer_name,
-      turns: turnsForSynthesis,
-      confirmedVision,
-      extractedCharacters: payload.extractedCharacters,
-      resonatingBeats: payload.resonatingBeats,
-    })
+    const activeLocale = input.locale
+      ? resolveClientPortalLocale(input.locale)
+      : payload.locale
 
-    const llmRes = await generateText(prompt, {
-      model: getGeminiProductModel('blueprint'),
-      temperature: 0.3,
-      maxOutputTokens: 16384,
-      thinkingLevel: 'low',
-      thinkingBudget: 512,
-      responseMimeType: 'application/json',
-      timeoutMs: 75_000,
-      maxRetries: 1,
-    })
+    const effectiveCoverageTopics =
+      Array.isArray(input.selectedCoverageTopics) && input.selectedCoverageTopics.length > 0
+        ? input.selectedCoverageTopics.map((s) => String(s || '').trim()).filter(Boolean).slice(0, 12)
+        : Array.isArray(payload.selectedCoverageTopics)
+          ? payload.selectedCoverageTopics
+          : []
 
-    if (llmRes.finishReason && llmRes.finishReason !== 'STOP') {
-      console.warn(
-        `[intakeService] Blueprint synthesis finishReason=${llmRes.finishReason} (len=${(llmRes.text || '').length})`
-      )
-    }
+    const turnsForSynthesis: IntakeMessageTurn[] = quickAddTrimmed
+      ? [
+          ...payload.turns,
+          {
+            role: 'customer',
+            content: `[Additional Key People / Milestones Added Before Blueprint Build]\n${quickAddTrimmed}`,
+            createdAt: new Date().toISOString(),
+          },
+        ]
+      : payload.turns
 
-    const parsed = safeParseJsonFromText(llmRes.text || '{}') as Partial<ExtractedBlueprintFromIntake>
-    if (parsed.title && parsed.synopsis) {
-      const parsedAny = parsed as Record<string, unknown>
-      extracted = {
-        title: String(parsed.title).slice(0, 200),
-        logline: String(parsed.logline || '').slice(0, 500),
-        synopsis: String(parsed.synopsis).slice(0, 5000),
-        genre: String(parsed.genre || INTAKE_PLAYBOOKS[payload.vertical].genre),
-        tone_description: String(
-          parsed.tone_description ||
-            (typeof parsedAny.tone === 'string' ? parsedAny.tone : '') ||
-            confirmedVision?.toneAndStyle ||
-            INTAKE_PLAYBOOKS[payload.vertical].tone
-        ),
-        visual_style: String(
-          parsed.visual_style ||
-            (typeof parsedAny.visualStyle === 'string' ? parsedAny.visualStyle : '') ||
-            confirmedVision?.toneAndStyle ||
-            'Warm cinematic documentary'
-        ),
-        target_audience: String(
-          parsed.target_audience ||
-            confirmedVision?.targetAudience ||
-            'Client & Family'
-        ),
-        beats: Array.isArray(parsed.beats) ? parsed.beats : [],
-        character_descriptions: Array.isArray(parsed.character_descriptions)
-          ? parsed.character_descriptions
-          : Array.isArray((parsed as { characters?: ExtractedBlueprintFromIntake['character_descriptions'] }).characters)
-            ? (parsed as { characters: ExtractedBlueprintFromIntake['character_descriptions'] }).characters
-            : [],
-        locations: Array.isArray(parsed.locations) ? parsed.locations : [],
-        props: Array.isArray(parsed.props) ? parsed.props : [],
-      }
-    }
-  } catch (err) {
-    console.warn('[intakeService] Blueprint synthesis fallback triggered:', err)
-  }
+    let extracted: ExtractedBlueprintFromIntake | null = null
+    const confirmedVision = payload.visionProposal?.clarifiedVision
+      ? payload.visionProposal
+      : null
+    const synthesisNarrativeMode = inferNarrativeModeFromVision(confirmedVision, payload.vertical)
+    const isFictionalSynthesis = synthesisNarrativeMode === 'fictional_narrative'
+    const isRealEstateSynthesis =
+      synthesisNarrativeMode === 'property_showcase' || payload.vertical === 'real_estate_tour'
+    const resolveNeedsPhoto = (explicit?: boolean) =>
+      isFictionalSynthesis ? explicit === true : explicit !== false
 
-  if (!extracted) {
-    extracted = buildFallbackBlueprint(
-      payload.vertical,
-      consent.customer_name,
-      payload.turns,
-      payload.resonatingBeats,
-      confirmedVision,
-      payload.extractedCharacters
-    )
-  } else {
-    extracted = backfillTruncatedIntakeBlueprintAssets({
-      extracted,
-      interviewCharacters: payload.extractedCharacters,
-      interviewBeats: payload.resonatingBeats,
-      defaultNeedsClientPhoto: !isFictionalSynthesis,
-    })
-  }
-
-  // Enforce individual-only cast, split multi-decade age spans into separate `(Age NN)` characters,
-  // and highlight era-matched individual characters on every beat!
-  const sanitizedIntake = sanitizeBlueprintCharactersAndBeats({
-    characters: extracted.character_descriptions,
-    beats: extracted.beats,
-  })
-  extracted = {
-    ...extracted,
-    character_descriptions: sanitizedIntake.characters.map((c) => ({
-      ...c,
-      needsClientPhoto: resolveNeedsPhoto(c.needsClientPhoto),
-    })),
-    beats: sanitizedIntake.beats,
-  }
-
-  // In single_project mode, update the anchored Project; in public_lead mode, spawn a dedicated Project per lead!
-  let targetProject: Project | null = null
-  if (payload.mode === 'single_project') {
-    targetProject = await Project.findByPk(session.project_id)
-  }
-
-  const variantId = `intake-${crypto.randomUUID().slice(0, 8)}`
-  const filmTreatmentVariant = {
-    id: variantId,
-    label: isRealEstateSynthesis ? 'Real Estate Walkthrough Blueprint' : 'Client Intake Blueprint',
-    title: extracted.title,
-    logline: extracted.logline,
-    synopsis: extracted.synopsis,
-    genre: extracted.genre,
-    tone_description: extracted.tone_description,
-    visual_style: extracted.visual_style,
-    target_audience: extracted.target_audience,
-    ...(isRealEstateSynthesis
-      ? {
-          contentIntent: 'real_estate' as const,
-          isRealEstateTour: true,
-        }
-      : {}),
-    ...(confirmedVision?.clarifiedVision
-      ? {
-          visionStatement: confirmedVision.clarifiedVision,
-          intendedImpact: confirmedVision.intendedImpact,
-        }
-      : {}),
-    beats: extracted.beats,
-    character_descriptions: extracted.character_descriptions.map((c) => ({
-      name: c.name,
-      role: c.role,
-      ...((c as { impact?: string }).impact
-        ? { impact: String((c as { impact?: string }).impact) }
-        : {}),
-      ...(c.age ? { age: String(c.age) } : {}),
-      ...(c.ethnicity ? { ethnicity: String(c.ethnicity) } : {}),
-      ...(c.appearance ? { appearance: String(c.appearance) } : {}),
-      ...(c.samePersonGroupId ? { samePersonGroupId: String(c.samePersonGroupId) } : {}),
-      description: c.description,
-      needsClientPhoto: resolveNeedsPhoto(c.needsClientPhoto),
-    })),
-    scene_descriptions: extracted.locations.map((l) => ({
-      name: l.name,
-      description: l.description,
-      ...(l.roomCategory ? { roomCategory: l.roomCategory } : {}),
-      ...(typeof l.requiresCardinalAngles === 'boolean'
-        ? { requiresCardinalAngles: l.requiresCardinalAngles }
-        : {}),
-      needsClientPhoto: resolveNeedsPhoto(l.needsClientPhoto),
-    })),
-    prop_descriptions: extracted.props.map((p) => ({
-      name: p.name,
-      description: p.description,
-      needsClientPhoto: resolveNeedsPhoto(p.needsClientPhoto),
-    })),
-  }
-
-  const continuityChecklist = {
-    characters: extracted.character_descriptions.map((c, idx) => ({
-      slotId: `char-${idx + 1}`,
-      slotType: 'character' as const,
-      name: c.name,
-      role: c.role,
-      ...((c as { impact?: string }).impact
-        ? { impact: String((c as { impact?: string }).impact) }
-        : {}),
-      description: c.description,
-      needsClientPhoto: resolveNeedsPhoto(c.needsClientPhoto),
-      approved: false,
-    })),
-    locations: extracted.locations.map((l, idx) => ({
-      slotId: `loc-${idx + 1}`,
-      slotType: 'location' as const,
-      name: l.name,
-      description: l.description,
-      ...(l.roomCategory ? { roomCategory: l.roomCategory } : {}),
-      ...(typeof l.requiresCardinalAngles === 'boolean'
-        ? { requiresCardinalAngles: l.requiresCardinalAngles }
-        : {}),
-      needsClientPhoto: resolveNeedsPhoto(l.needsClientPhoto),
-      approved: false,
-    })),
-    props: extracted.props.map((p, idx) => ({
-      slotId: `prop-${idx + 1}`,
-      slotType: 'prop' as const,
-      name: p.name,
-      description: p.description,
-      needsClientPhoto: resolveNeedsPhoto(p.needsClientPhoto),
-      approved: false,
-    })),
-  }
-
-  const visionHeaderText = confirmedVision?.clarifiedVision
-    ? `CONFIRMED CLIENT VISION:\n${confirmedVision.clarifiedVision}\nIntended Impact: ${confirmedVision.intendedImpact}\nAudience: ${confirmedVision.targetAudience}\nTone & Style: ${confirmedVision.toneAndStyle}\n\n`
-    : ''
-
-  const transcriptPrimeText =
-    visionHeaderText +
-    turnsForSynthesis
-      .map((t) => `${t.role === 'assistant' ? 'Interviewer' : consent.customer_name}: ${t.content}`)
-      .join('\n\n')
-
-  const targetProjectMinutes = parseRuntimeMinutesFromScope(
-    confirmedVision?.deliverableScope,
-    isFictionalSynthesis ? 5 : INTAKE_PLAYBOOKS[payload.vertical].defaultDurationMinutes
-  )
-
-  if (!targetProject) {
-    targetProject = await Project.create({
-      user_id: session.owner_user_id,
-      title: extracted.title,
-      description: extracted.logline,
-      genre: extracted.genre,
-      duration: Math.round(targetProjectMinutes * 60),
-      status: 'in_progress',
-      current_step: 'ideation',
-      step_statuses: { ideation: 'in_progress' },
-      metadata: {},
-    } as any)
-  }
-
-  // Defer PM auto-routing when automated self-serve Blueprint Pass is enabled —
-  // a human Video Service PM is assigned only when the customer approves their Blueprint!
-  if (payload.autoPublishBlueprintShare === false) {
     try {
-      const { autoAssignProjectByLocale } = await import('@/lib/producer/workspaceAccess')
-      await autoAssignProjectByLocale({
-        ownerUserId: session.owner_user_id,
-        projectId: targetProject.id,
-        locale: activeLocale,
-      })
-    } catch (routeErr) {
-      console.warn('[intakeService] Locale PM auto-routing skipped:', routeErr)
-    }
-  }
-
-  const prevMeta = ((targetProject.metadata || {}) as Record<string, unknown>)
-  const prevOrder = ((prevMeta.clientOrder || {}) as Record<string, unknown>)
-
-  let finalTreatmentVariant: Record<string, any> = filmTreatmentVariant
-  let blueprintShareToken: string | undefined
-  let blueprintShareUrl: string | undefined
-  let guestShareToken: string | undefined
-  let guestShareUrl: string | undefined
-
-  if (payload.autoPublishBlueprintShare !== false) {
-    try {
-      const provisioned = await provisionAutomatedBlueprintShareFromIntake({
-        ownerUserId: session.owner_user_id,
-        projectId: targetProject.id,
-        variantId,
-        treatment: filmTreatmentVariant,
+      const prompt = buildIntakeBlueprintSynthesisPrompt({
+        vertical: payload.vertical,
         locale: activeLocale,
         customerName: consent.customer_name,
+        turns: turnsForSynthesis,
+        confirmedVision,
+        extractedCharacters: payload.extractedCharacters,
+        resonatingBeats: payload.resonatingBeats,
+        selectedCoverageTopics: effectiveCoverageTopics,
+      })
+
+      const llmRes = await generateText(prompt, {
+        model: getGeminiProductModel('blueprint'),
+        temperature: 0.3,
+        maxOutputTokens: 16384,
+        thinkingLevel: 'low',
+        thinkingBudget: 512,
+        responseMimeType: 'application/json',
+        timeoutMs: 75_000,
+        maxRetries: 1,
+      })
+
+      if (llmRes.finishReason && llmRes.finishReason !== 'STOP') {
+        console.warn(
+          `[intakeService] Blueprint synthesis finishReason=${llmRes.finishReason} (len=${(llmRes.text || '').length})`
+        )
+      }
+
+      const parsed = safeParseJsonFromText(llmRes.text || '{}') as Partial<ExtractedBlueprintFromIntake>
+      if (parsed.title && parsed.synopsis) {
+        const parsedAny = parsed as Record<string, unknown>
+        extracted = {
+          title: String(parsed.title).slice(0, 200),
+          logline: String(parsed.logline || '').slice(0, 500),
+          synopsis: String(parsed.synopsis).slice(0, 5000),
+          genre: String(parsed.genre || INTAKE_PLAYBOOKS[payload.vertical].genre),
+          tone_description: String(
+            parsed.tone_description ||
+              (typeof parsedAny.tone === 'string' ? parsedAny.tone : '') ||
+              confirmedVision?.toneAndStyle ||
+              INTAKE_PLAYBOOKS[payload.vertical].tone
+          ),
+          visual_style: String(
+            parsed.visual_style ||
+              (typeof parsedAny.visualStyle === 'string' ? parsedAny.visualStyle : '') ||
+              confirmedVision?.toneAndStyle ||
+              'Warm cinematic documentary'
+          ),
+          target_audience: String(
+            parsed.target_audience ||
+              confirmedVision?.targetAudience ||
+              'Client & Family'
+          ),
+          beats: Array.isArray(parsed.beats) ? parsed.beats : [],
+          character_descriptions: Array.isArray(parsed.character_descriptions)
+            ? parsed.character_descriptions
+            : Array.isArray((parsed as { characters?: ExtractedBlueprintFromIntake['character_descriptions'] }).characters)
+              ? (parsed as { characters: ExtractedBlueprintFromIntake['character_descriptions'] }).characters
+              : [],
+          locations: Array.isArray(parsed.locations) ? parsed.locations : [],
+          props: Array.isArray(parsed.props) ? parsed.props : [],
+        }
+      }
+    } catch (err) {
+      console.warn('[intakeService] Blueprint synthesis fallback triggered:', err)
+    }
+
+    if (!extracted) {
+      extracted = buildFallbackBlueprint(
+        payload.vertical,
+        consent.customer_name,
+        turnsForSynthesis,
+        payload.resonatingBeats,
+        confirmedVision,
+        payload.extractedCharacters
+      )
+    } else {
+      extracted = backfillTruncatedIntakeBlueprintAssets({
+        extracted,
+        interviewCharacters: payload.extractedCharacters,
+        interviewBeats: payload.resonatingBeats,
+        defaultNeedsClientPhoto: !isFictionalSynthesis,
+      })
+    }
+
+    // Enforce individual-only cast, split multi-decade age spans into separate `(Age NN)` characters,
+    // and highlight era-matched individual characters on every beat!
+    const sanitizedIntake = sanitizeBlueprintCharactersAndBeats({
+      characters: extracted.character_descriptions,
+      beats: extracted.beats,
+    })
+    extracted = {
+      ...extracted,
+      character_descriptions: sanitizedIntake.characters.map((c) => ({
+        ...c,
+        needsClientPhoto: resolveNeedsPhoto(c.needsClientPhoto),
+      })),
+      beats: sanitizedIntake.beats,
+    }
+
+    // In single_project mode, update the anchored Project; in public_lead mode, spawn a dedicated Project per lead!
+    let targetProject: Project | null = null
+    if (payload.mode === 'single_project') {
+      targetProject = await Project.findByPk(session.project_id)
+    }
+
+    const variantId = `intake-${crypto.randomUUID().slice(0, 8)}`
+    const filmTreatmentVariant = {
+      id: variantId,
+      label: isRealEstateSynthesis ? 'Real Estate Walkthrough Blueprint' : 'Client Intake Blueprint',
+      title: extracted.title,
+      logline: extracted.logline,
+      synopsis: extracted.synopsis,
+      genre: extracted.genre,
+      tone_description: extracted.tone_description,
+      visual_style: extracted.visual_style,
+      target_audience: extracted.target_audience,
+      ...(isRealEstateSynthesis
+        ? {
+            contentIntent: 'real_estate' as const,
+            isRealEstateTour: true,
+          }
+        : {}),
+      ...(confirmedVision?.clarifiedVision
+        ? {
+            visionStatement: confirmedVision.clarifiedVision,
+            intendedImpact: confirmedVision.intendedImpact,
+          }
+        : {}),
+      beats: extracted.beats,
+      character_descriptions: extracted.character_descriptions.map((c) => ({
+        name: c.name,
+        role: c.role,
+        ...((c as { impact?: string }).impact
+          ? { impact: String((c as { impact?: string }).impact) }
+          : {}),
+        ...(c.age ? { age: String(c.age) } : {}),
+        ...(c.ethnicity ? { ethnicity: String(c.ethnicity) } : {}),
+        ...(c.appearance ? { appearance: String(c.appearance) } : {}),
+        ...(c.samePersonGroupId ? { samePersonGroupId: String(c.samePersonGroupId) } : {}),
+        description: c.description,
+        needsClientPhoto: resolveNeedsPhoto(c.needsClientPhoto),
+      })),
+      scene_descriptions: extracted.locations.map((l) => ({
+        name: l.name,
+        description: l.description,
+        ...(l.roomCategory ? { roomCategory: l.roomCategory } : {}),
+        ...(typeof l.requiresCardinalAngles === 'boolean'
+          ? { requiresCardinalAngles: l.requiresCardinalAngles }
+          : {}),
+        needsClientPhoto: resolveNeedsPhoto(l.needsClientPhoto),
+      })),
+      prop_descriptions: extracted.props.map((p) => ({
+        name: p.name,
+        description: p.description,
+        needsClientPhoto: resolveNeedsPhoto(p.needsClientPhoto),
+      })),
+    }
+
+    const continuityChecklist = {
+      characters: extracted.character_descriptions.map((c, idx) => ({
+        slotId: `char-${idx + 1}`,
+        slotType: 'character' as const,
+        name: c.name,
+        role: c.role,
+        ...((c as { impact?: string }).impact
+          ? { impact: String((c as { impact?: string }).impact) }
+          : {}),
+        description: c.description,
+        needsClientPhoto: resolveNeedsPhoto(c.needsClientPhoto),
+        approved: false,
+      })),
+      locations: extracted.locations.map((l, idx) => ({
+        slotId: `loc-${idx + 1}`,
+        slotType: 'location' as const,
+        name: l.name,
+        description: l.description,
+        ...(l.roomCategory ? { roomCategory: l.roomCategory } : {}),
+        ...(typeof l.requiresCardinalAngles === 'boolean'
+          ? { requiresCardinalAngles: l.requiresCardinalAngles }
+          : {}),
+        needsClientPhoto: resolveNeedsPhoto(l.needsClientPhoto),
+        approved: false,
+      })),
+      props: extracted.props.map((p, idx) => ({
+        slotId: `prop-${idx + 1}`,
+        slotType: 'prop' as const,
+        name: p.name,
+        description: p.description,
+        needsClientPhoto: resolveNeedsPhoto(p.needsClientPhoto),
+        approved: false,
+      })),
+    }
+
+    const visionHeaderText = confirmedVision?.clarifiedVision
+      ? `CONFIRMED CLIENT VISION:\n${confirmedVision.clarifiedVision}\nIntended Impact: ${confirmedVision.intendedImpact}\nAudience: ${confirmedVision.targetAudience}\nTone & Style: ${confirmedVision.toneAndStyle}\n\n`
+      : ''
+
+    const transcriptPrimeText =
+      visionHeaderText +
+      turnsForSynthesis
+        .map((t) => `${t.role === 'assistant' ? 'Interviewer' : consent.customer_name}: ${t.content}`)
+        .join('\n\n')
+
+    const targetProjectMinutes = parseRuntimeMinutesFromScope(
+      confirmedVision?.deliverableScope,
+      isFictionalSynthesis ? 5 : INTAKE_PLAYBOOKS[payload.vertical].defaultDurationMinutes
+    )
+
+    if (!targetProject) {
+      targetProject = await Project.create({
+        user_id: session.owner_user_id,
+        title: extracted.title,
+        description: extracted.logline,
+        genre: extracted.genre,
+        duration: Math.round(targetProjectMinutes * 60),
+        status: 'in_progress',
+        current_step: 'ideation',
+        step_statuses: { ideation: 'in_progress' },
+        metadata: {},
+      } as any)
+    }
+
+    // Defer PM auto-routing when automated self-serve Blueprint Pass is enabled —
+    // a human Video Service PM is assigned only when the customer approves their Blueprint!
+    if (payload.autoPublishBlueprintShare === false) {
+      try {
+        const { autoAssignProjectByLocale } = await import('@/lib/producer/workspaceAccess')
+        await autoAssignProjectByLocale({
+          ownerUserId: session.owner_user_id,
+          projectId: targetProject.id,
+          locale: activeLocale,
+        })
+      } catch (routeErr) {
+        console.warn('[intakeService] Locale PM auto-routing skipped:', routeErr)
+      }
+    }
+
+    const prevMeta = ((targetProject.metadata || {}) as Record<string, unknown>)
+    const prevOrder = ((prevMeta.clientOrder || {}) as Record<string, unknown>)
+
+    let finalTreatmentVariant: Record<string, any> = filmTreatmentVariant
+    let blueprintShareToken: string | undefined
+    let blueprintShareUrl: string | undefined
+    let guestShareToken: string | undefined
+    let guestShareUrl: string | undefined
+
+    if (payload.autoPublishBlueprintShare !== false) {
+      try {
+        const provisioned = await provisionAutomatedBlueprintShareFromIntake({
+          ownerUserId: session.owner_user_id,
+          projectId: targetProject.id,
+          variantId,
+          treatment: filmTreatmentVariant,
+          locale: activeLocale,
+          customerName: consent.customer_name,
+          customerEmail: consent.customer_email || payload.customerEmail,
+          targetAudience: extracted.target_audience,
+          brandProfileSnapshot: payload.brandProfileSnapshot,
+          maxBlueprintRevisions:
+            payload.maxBlueprintRevisions ?? DEFAULT_MAX_AUTOMATED_BLUEPRINT_REVISIONS,
+          maxArIterations: payload.maxArIterations ?? DEFAULT_MAX_AUTOMATED_AR_ITERATIONS,
+          blueprintDepositUsd:
+            payload.blueprintDepositUsd ?? DEFAULT_CLIENT_BLUEPRINT_DEPOSIT_USD,
+          deliveryTier: payload.deliveryTier,
+          expressTotalPriceUsd: payload.expressTotalPriceUsd,
+          expressBalanceUsd: payload.expressBalanceUsd,
+          occasionId: payload.occasionId,
+          showcaseOrderId: payload.showcaseOrderId,
+          origin: input.origin,
+        })
+        finalTreatmentVariant = provisioned.treatment
+        blueprintShareToken = provisioned.shareToken
+        blueprintShareUrl = provisioned.shareUrl
+        guestShareToken = provisioned.guestShareToken
+        guestShareUrl = provisioned.guestShareUrl
+      } catch (provErr) {
+        console.warn('[intakeService] Automated Blueprint Share provisioning warning:', provErr)
+      }
+    }
+
+    const nowIso = new Date().toISOString()
+    const nextMeta: Record<string, unknown> = {
+      ...prevMeta,
+      storyLocale: activeLocale === 'zh-CN' ? 'zh' : activeLocale,
+      ...(isRealEstateSynthesis ? { contentIntent: 'real_estate' } : {}),
+      blueprintPrimeInput: transcriptPrimeText,
+      selectedVariantId: variantId,
+      filmTreatmentVariant: finalTreatmentVariant,
+      variants: [finalTreatmentVariant],
+      visionPhase: {
+        ...((prevMeta.visionPhase as Record<string, unknown>) || {}),
+        characters: extracted.character_descriptions.map((c, i) => ({
+          id: `char-${i + 1}`,
+          name: c.name,
+          role: c.role,
+          ...(c.age ? { age: String(c.age), ageRange: String(c.age) } : {}),
+          ...(c.ethnicity ? { ethnicity: String(c.ethnicity) } : {}),
+          ...(c.appearance
+            ? { appearance: String(c.appearance), appearanceDescription: String(c.appearance) }
+            : {}),
+          ...(c.samePersonGroupId ? { samePersonGroupId: String(c.samePersonGroupId) } : {}),
+          description: c.description,
+        })),
+        references: {
+          sceneReferences: extracted.locations.map((l, i) => ({
+            id: `loc-${i + 1}`,
+            name: l.name,
+            description: l.description,
+            ...(l.roomCategory ? { roomCategory: l.roomCategory } : {}),
+            ...(typeof l.requiresCardinalAngles === 'boolean'
+              ? { requiresCardinalAngles: l.requiresCardinalAngles }
+              : {}),
+          })),
+          objectReferences: extracted.props.map((p, i) => ({
+            id: `prop-${i + 1}`,
+            name: p.name,
+            description: p.description,
+          })),
+        },
+      },
+      clientOrder: {
+        ...prevOrder,
+        isClientProject: true,
+        vertical: payload.vertical,
+        narrativeMode: synthesisNarrativeMode,
+        ...(isRealEstateSynthesis ? { isRealEstateTour: true } : {}),
+        locale: activeLocale,
+        ...(effectiveCoverageTopics.length > 0
+          ? { selectedCoverageTopics: effectiveCoverageTopics }
+          : {}),
+        stage: blueprintShareToken ? 'blueprint_client_iteration' : 'blueprint_review_ready',
+        actionState: blueprintShareToken ? 'waiting_on_client' : 'action_required',
+        customerName: consent.customer_name,
         customerEmail: consent.customer_email || payload.customerEmail,
-        targetAudience: extracted.target_audience,
-        brandProfileSnapshot: payload.brandProfileSnapshot,
+        customerConsentId: consent.id,
+        intakeCompletedAt: nowIso,
+        lastClientActivityAt: nowIso,
+        maxFeedbackRounds: payload.maxFeedbackRounds,
         maxBlueprintRevisions:
           payload.maxBlueprintRevisions ?? DEFAULT_MAX_AUTOMATED_BLUEPRINT_REVISIONS,
         maxArIterations: payload.maxArIterations ?? DEFAULT_MAX_AUTOMATED_AR_ITERATIONS,
         blueprintDepositUsd:
           payload.blueprintDepositUsd ?? DEFAULT_CLIENT_BLUEPRINT_DEPOSIT_USD,
-        deliveryTier: payload.deliveryTier,
-        expressTotalPriceUsd: payload.expressTotalPriceUsd,
-        expressBalanceUsd: payload.expressBalanceUsd,
-        occasionId: payload.occasionId,
-        showcaseOrderId: payload.showcaseOrderId,
-        origin: input.origin,
-      })
-      finalTreatmentVariant = provisioned.treatment
-      blueprintShareToken = provisioned.shareToken
-      blueprintShareUrl = provisioned.shareUrl
-      guestShareToken = provisioned.guestShareToken
-      guestShareUrl = provisioned.guestShareUrl
-    } catch (provErr) {
-      console.warn('[intakeService] Automated Blueprint Share provisioning warning:', provErr)
-    }
-  }
-
-  const nowIso = new Date().toISOString()
-  const nextMeta: Record<string, unknown> = {
-    ...prevMeta,
-    storyLocale: activeLocale === 'zh-CN' ? 'zh' : activeLocale,
-    ...(isRealEstateSynthesis ? { contentIntent: 'real_estate' } : {}),
-    blueprintPrimeInput: transcriptPrimeText,
-    selectedVariantId: variantId,
-    filmTreatmentVariant: finalTreatmentVariant,
-    variants: [finalTreatmentVariant],
-    visionPhase: {
-      ...((prevMeta.visionPhase as Record<string, unknown>) || {}),
-      characters: extracted.character_descriptions.map((c, i) => ({
-        id: `char-${i + 1}`,
-        name: c.name,
-        role: c.role,
-        ...(c.age ? { age: String(c.age), ageRange: String(c.age) } : {}),
-        ...(c.ethnicity ? { ethnicity: String(c.ethnicity) } : {}),
-        ...(c.appearance
-          ? { appearance: String(c.appearance), appearanceDescription: String(c.appearance) }
-          : {}),
-        ...(c.samePersonGroupId ? { samePersonGroupId: String(c.samePersonGroupId) } : {}),
-        description: c.description,
-      })),
-      references: {
-        sceneReferences: extracted.locations.map((l, i) => ({
-          id: `loc-${i + 1}`,
-          name: l.name,
-          description: l.description,
-          ...(l.roomCategory ? { roomCategory: l.roomCategory } : {}),
-          ...(typeof l.requiresCardinalAngles === 'boolean'
-            ? { requiresCardinalAngles: l.requiresCardinalAngles }
-            : {}),
-        })),
-        objectReferences: extracted.props.map((p, i) => ({
-          id: `prop-${i + 1}`,
-          name: p.name,
-          description: p.description,
-        })),
-      },
-    },
-    clientOrder: {
-      ...prevOrder,
-      isClientProject: true,
-      vertical: payload.vertical,
-      narrativeMode: synthesisNarrativeMode,
-      ...(isRealEstateSynthesis ? { isRealEstateTour: true } : {}),
-      locale: activeLocale,
-      stage: blueprintShareToken ? 'blueprint_client_iteration' : 'blueprint_review_ready',
-      actionState: blueprintShareToken ? 'waiting_on_client' : 'action_required',
-      customerName: consent.customer_name,
-      customerEmail: consent.customer_email || payload.customerEmail,
-      customerConsentId: consent.id,
-      intakeCompletedAt: nowIso,
-      lastClientActivityAt: nowIso,
-      maxFeedbackRounds: payload.maxFeedbackRounds,
-      maxBlueprintRevisions:
-        payload.maxBlueprintRevisions ?? DEFAULT_MAX_AUTOMATED_BLUEPRINT_REVISIONS,
-      maxArIterations: payload.maxArIterations ?? DEFAULT_MAX_AUTOMATED_AR_ITERATIONS,
-      blueprintDepositUsd:
-        payload.blueprintDepositUsd ?? DEFAULT_CLIENT_BLUEPRINT_DEPOSIT_USD,
-      ...(blueprintShareToken ? { blueprintShareToken, blueprintShareUrl } : {}),
-      ...(guestShareToken ? { guestShareToken, guestShareUrl } : {}),
-      ...(confirmedVision
-        ? {
-            confirmedVision: {
-              clarifiedVision: confirmedVision.clarifiedVision,
-              intendedImpact: confirmedVision.intendedImpact,
-              targetAudience: confirmedVision.targetAudience,
-              toneAndStyle: confirmedVision.toneAndStyle,
-              deliverableScope: confirmedVision.deliverableScope,
-              confirmedAt: confirmedVision.confirmedAt,
-            },
-          }
-        : {}),
-      continuityChecklist,
-    },
-  }
-
-  await targetProject.update({
-    title: extracted.title,
-    description: extracted.logline || targetProject.description,
-    genre: extracted.genre,
-    status: 'in_progress',
-    metadata: nextMeta,
-  })
-
-  if (payload.mode === 'single_project') {
-    await session.update({
-      status: 'closed',
-      payload: {
-        ...payload,
-        turns: turnsForSynthesis,
-        phase: 'completed',
-        completedAt: nowIso,
-        resultProjectId: targetProject.id,
         ...(blueprintShareToken ? { blueprintShareToken, blueprintShareUrl } : {}),
-        ...(guestShareUrl ? { guestShareUrl } : {}),
-      } as unknown as Record<string, unknown>,
-    })
-  }
-
-  try {
-    await CreditService.charge(
-      session.owner_user_id,
-      synthesisCreditCost,
-      'ai_usage',
-      targetProject.id,
-      {
-        operation: 'client_intake_blueprint_synthesis',
-        vertical: payload.vertical,
-      }
-    )
-  } catch (err) {
-    console.warn('[intakeService] Synthesis credit charge warning:', err)
-  }
-
-  try {
-    await notifyUser({
-      userId: session.owner_user_id,
-      projectId: targetProject.id,
-      type: 'client_intake_submitted',
-      title: blueprintShareToken
-        ? `Self-Serve Blueprint Delivered: ${extracted.title}`
-        : `Client Intake Ready: ${extracted.title}`,
-      message: blueprintShareToken
-        ? `${consent.customer_name} completed their ${payload.vertical.replace(/_/g, ' ')} intake. Their Illustrated Blueprint & AR score were auto-delivered — no PM work needed until they click Approve.`
-        : `${consent.customer_name} completed their ${payload.vertical.replace(/_/g, ' ')} onboarding interview. Review Blueprint & run Audience Resonance before sharing back.`,
-      sendEmail: !blueprintShareToken,
-      metadata: {
-        projectId: targetProject.id,
-        customerName: consent.customer_name,
-        vertical: payload.vertical,
-        openPath: `/dashboard/studio/${targetProject.id}`,
+        ...(guestShareToken ? { guestShareToken, guestShareUrl } : {}),
+        ...(confirmedVision
+          ? {
+              confirmedVision: {
+                clarifiedVision: confirmedVision.clarifiedVision,
+                intendedImpact: confirmedVision.intendedImpact,
+                targetAudience: confirmedVision.targetAudience,
+                toneAndStyle: confirmedVision.toneAndStyle,
+                deliverableScope: confirmedVision.deliverableScope,
+                confirmedAt: confirmedVision.confirmedAt,
+              },
+            }
+          : {}),
+        continuityChecklist,
       },
-    })
-  } catch (notifyErr) {
-    console.warn('[intakeService] Notification warning:', notifyErr)
-  }
+    }
 
-  return {
-    ok: true,
-    projectId: targetProject.id,
-    title: extracted.title,
-    extracted,
-    blueprintShareToken,
-    blueprintShareUrl,
-    guestShareUrl,
+    await targetProject.update({
+      title: extracted.title,
+      description: extracted.logline || targetProject.description,
+      genre: extracted.genre,
+      status: 'in_progress',
+      metadata: nextMeta,
+    })
+
+    if (payload.mode === 'single_project') {
+      await session.update({
+        status: 'closed',
+        payload: {
+          ...payload,
+          completingAt: undefined,
+          turns: turnsForSynthesis,
+          selectedCoverageTopics: effectiveCoverageTopics,
+          phase: 'completed',
+          completedAt: nowIso,
+          resultProjectId: targetProject.id,
+          ...(blueprintShareToken ? { blueprintShareToken, blueprintShareUrl } : {}),
+          ...(guestShareUrl ? { guestShareUrl } : {}),
+        } as unknown as Record<string, unknown>,
+      })
+    } else {
+      // Reset shared public_lead widget draft state & log daily credits so visitors start fresh
+      // and cannot replay /complete repeatedly against the same transcript.
+      const playbook = INTAKE_PLAYBOOKS[payload.vertical]
+      const initialGreeting =
+        playbook.welcomeByLocale[payload.locale] || playbook.welcomeByLocale.en
+      await session.update({
+        payload: {
+          ...payload,
+          completingAt: undefined,
+          phase: 'vision_clarification',
+          visionProposal: undefined,
+          customerTurnsUsed: 0,
+          selectedCoverageTopics: [],
+          extractedCharacters: [],
+          resonatingBeats: [],
+          completenessChecklist: undefined,
+          readyToComplete: false,
+          turns: [
+            {
+              role: 'assistant',
+              content: initialGreeting,
+              createdAt: nowIso,
+            },
+          ],
+          publicCreditsDayKey: billingGuard.today,
+          publicCreditsSpentToday: billingGuard.prevSpentToday + synthesisCreditCost,
+        } as unknown as Record<string, unknown>,
+      })
+    }
+
+    try {
+      await CreditService.charge(
+        session.owner_user_id,
+        synthesisCreditCost,
+        'ai_usage',
+        targetProject.id,
+        {
+          operation: 'client_intake_blueprint_synthesis',
+          vertical: payload.vertical,
+        }
+      )
+    } catch (err) {
+      console.warn('[intakeService] Synthesis credit charge warning:', err)
+    }
+
+    try {
+      await notifyUser({
+        userId: session.owner_user_id,
+        projectId: targetProject.id,
+        type: 'client_intake_submitted',
+        title: blueprintShareToken
+          ? `Self-Serve Blueprint Delivered: ${extracted.title}`
+          : `Client Intake Ready: ${extracted.title}`,
+        message: blueprintShareToken
+          ? `${consent.customer_name} completed their ${payload.vertical.replace(/_/g, ' ')} intake. Their Illustrated Blueprint & AR score were auto-delivered — no PM work needed until they click Approve.`
+          : `${consent.customer_name} completed their ${payload.vertical.replace(/_/g, ' ')} onboarding interview. Review Blueprint & run Audience Resonance before sharing back.`,
+        sendEmail: !blueprintShareToken,
+        metadata: {
+          projectId: targetProject.id,
+          customerName: consent.customer_name,
+          vertical: payload.vertical,
+          openPath: `/dashboard/studio/${targetProject.id}`,
+        },
+      })
+    } catch (notifyErr) {
+      console.warn('[intakeService] Notification warning:', notifyErr)
+    }
+
+    return {
+      ok: true,
+      projectId: targetProject.id,
+      title: extracted.title,
+      extracted,
+      blueprintShareToken,
+      blueprintShareUrl,
+      guestShareUrl,
+    }
+  } catch (unhandledErr) {
+    await session
+      .update({
+        payload: {
+          ...payload,
+          completingAt: undefined,
+        } as unknown as Record<string, unknown>,
+      })
+      .catch(() => undefined)
+    throw unhandledErr
   }
 }

@@ -920,4 +920,156 @@ describe('Embeddable Client Intake Interview, Consent Shield & Blueprint Synthes
       expect(beat5Chars).toContain('Sofia Morales (Age 26)')
     }
   })
+
+  it('guards completeClientIntakeToBlueprint against concurrent double-submit (409), zero credits (402), and public_lead replay/cap (429)', async () => {
+    // 1. Fresh in-flight completingAt lock -> 409 IN_FLIGHT_COMPLETION without calling LLM
+    findOneSessionMock.mockResolvedValueOnce({
+      id: 'sess-lock',
+      owner_user_id: 'producer-1',
+      project_id: 'proj-lock',
+      status: 'active',
+      expires_at: null,
+      update: vi.fn(),
+      payload: {
+        type: 'intake',
+        mode: 'single_project',
+        vertical: 'custom_production',
+        locale: 'en',
+        maxCustomerTurns: 6,
+        customerTurnsUsed: 1,
+        maxFeedbackRounds: 2,
+        completingAt: new Date().toISOString(),
+        brandProfileSnapshot: { brandName: 'Apex Studio' },
+        turns: [{ role: 'customer', content: 'A sci-fi short.', createdAt: new Date().toISOString() }],
+      },
+    })
+    const inFlightRes = await completeClientIntakeToBlueprint({ token: 'tok-lock' })
+    expect(inFlightRes.ok).toBe(false)
+    if (!inFlightRes.ok) {
+      expect(inFlightRes.status).toBe(409)
+      expect(inFlightRes.error).toContain('IN_FLIGHT_COMPLETION')
+    }
+    expect(generateTextMock).not.toHaveBeenCalled()
+
+    // 2. Insufficient producer credits -> 402 without firing LLM or image generation
+    findOneSessionMock.mockResolvedValueOnce({
+      id: 'sess-nocredits',
+      owner_user_id: 'producer-1',
+      project_id: 'proj-nocredits',
+      status: 'active',
+      expires_at: null,
+      update: vi.fn(),
+      payload: {
+        type: 'intake',
+        mode: 'single_project',
+        vertical: 'custom_production',
+        locale: 'en',
+        maxCustomerTurns: 6,
+        customerTurnsUsed: 1,
+        maxFeedbackRounds: 2,
+        brandProfileSnapshot: { brandName: 'Apex Studio' },
+        turns: [{ role: 'customer', content: 'A sci-fi short.', createdAt: new Date().toISOString() }],
+      },
+    })
+    getConsentMock.mockResolvedValueOnce({ id: 'c-nocred', customer_name: 'Aria' })
+    ensureCreditsMock.mockResolvedValueOnce(false)
+    const noCreditsRes = await completeClientIntakeToBlueprint({ token: 'tok-nocred' })
+    expect(noCreditsRes.ok).toBe(false)
+    if (!noCreditsRes.ok) {
+      expect(noCreditsRes.status).toBe(402)
+    }
+    expect(generateTextMock).not.toHaveBeenCalled()
+
+    // 3. public_lead daily cap exceeded -> 429; and valid public_lead completion resets draft state cleanly
+    const today = new Date().toISOString().slice(0, 10)
+    getProducerProfileMock.mockResolvedValueOnce({
+      id: 'prof-pub',
+      daily_public_intake_credit_cap: 20,
+    })
+    findOneSessionMock.mockResolvedValueOnce({
+      id: 'sess-pub-cap',
+      owner_user_id: 'producer-1',
+      project_id: 'proj-pub',
+      status: 'active',
+      expires_at: null,
+      update: vi.fn(),
+      payload: {
+        type: 'intake',
+        mode: 'public_lead',
+        vertical: 'brand_story',
+        locale: 'en',
+        maxCustomerTurns: 6,
+        customerTurnsUsed: 1,
+        maxFeedbackRounds: 2,
+        publicCreditsDayKey: today,
+        publicCreditsSpentToday: 18,
+        brandProfileSnapshot: { brandName: 'Apex Studio' },
+        turns: [{ role: 'customer', content: 'Our brand story.', createdAt: new Date().toISOString() }],
+      },
+    })
+    getConsentMock.mockResolvedValueOnce({ id: 'c-pub-cap', customer_name: 'Maya' })
+    const cappedPub = await completeClientIntakeToBlueprint({ token: 'tok-pub-cap' })
+    expect(cappedPub.ok).toBe(false)
+    if (!cappedPub.ok) {
+      expect(cappedPub.status).toBe(429)
+    }
+
+    const updatePubSessionMock = vi.fn().mockResolvedValue(undefined)
+    getProducerProfileMock.mockResolvedValueOnce({
+      id: 'prof-pub',
+      daily_public_intake_credit_cap: 100,
+    })
+    findOneSessionMock.mockResolvedValueOnce({
+      id: 'sess-pub-ok',
+      owner_user_id: 'producer-1',
+      project_id: 'proj-pub',
+      status: 'active',
+      expires_at: null,
+      update: updatePubSessionMock,
+      payload: {
+        type: 'intake',
+        mode: 'public_lead',
+        vertical: 'brand_story',
+        locale: 'en',
+        maxCustomerTurns: 6,
+        customerTurnsUsed: 1,
+        maxFeedbackRounds: 2,
+        publicCreditsDayKey: today,
+        publicCreditsSpentToday: 4,
+        autoPublishBlueprintShare: false,
+        brandProfileSnapshot: { brandName: 'Apex Studio' },
+        turns: [{ role: 'customer', content: 'Our artisanal bakery.', createdAt: new Date().toISOString() }],
+      },
+    })
+    getConsentMock.mockResolvedValueOnce({ id: 'c-pub-ok', customer_name: 'Leo' })
+    ensureCreditsMock.mockResolvedValueOnce(true)
+    createProjectMock.mockResolvedValueOnce({
+      id: 'proj-spawned-pub-1',
+      title: 'Draft',
+      description: '',
+      metadata: {},
+      update: vi.fn().mockResolvedValue(undefined),
+    })
+    // Trigger LLM fallback intentionally so we also verify finalQuickAddNote fallback retention!
+    generateTextMock.mockRejectedValueOnce(new Error('Simulated timeout'))
+
+    const pubDone = await completeClientIntakeToBlueprint({
+      token: 'tok-pub-ok',
+      finalQuickAddNote: 'Featured Head Baker Nina Torres at Dawn Sourdough.',
+      selectedCoverageTopics: ['founder_origin'],
+    })
+    expect(pubDone.ok).toBe(true)
+    if (pubDone.ok) {
+      expect(pubDone.projectId).toBe('proj-spawned-pub-1')
+      // Fallback blueprint retains finalQuickAddNote!
+      expect(pubDone.extracted.synopsis).toContain('Nina Torres')
+    }
+
+    const finalPubUpdate = updatePubSessionMock.mock.calls.at(-1)?.[0]?.payload as Record<string, any>
+    expect(finalPubUpdate.phase).toBe('vision_clarification')
+    expect(finalPubUpdate.customerTurnsUsed).toBe(0)
+    expect(finalPubUpdate.completingAt).toBeUndefined()
+    expect(finalPubUpdate.publicCreditsDayKey).toBe(today)
+    expect(finalPubUpdate.publicCreditsSpentToday).toBeGreaterThan(4)
+  })
 })
