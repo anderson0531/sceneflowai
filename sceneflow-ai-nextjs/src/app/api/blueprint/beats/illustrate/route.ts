@@ -1,4 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
+import Project from '@/models/Project'
+import { sequelize } from '@/config/database'
 import { getAuthenticatedUserId, assertProjectAccess } from '@/lib/projectAccess'
 import { CreditService } from '@/services/CreditService'
 import { IMAGE_CREDITS } from '@/lib/credits/creditCosts'
@@ -9,9 +11,11 @@ import { resolveVariantArtStyle } from '@/lib/treatment/blueprintFoundation'
 import { getArtStyleNegativeTerms, getArtStylePromptSuffix } from '@/lib/vision/artStyle'
 import { findActiveBlueprintSession, getPayload } from '@/lib/blueprint/shareSession'
 import {
+  extractBeatIllustrationsMap,
   mergeBeatIllustrationsIntoBeats,
   type BeatIllustrationPatch,
 } from '@/lib/blueprint/mergeBeatIllustrations'
+import { isBeatIllustrationRateLimitError } from '@/lib/blueprint/beatIllustrationQueue'
 import {
   isPhotorealisticBeatStyle,
   recommendArtStyleForStoryline,
@@ -21,7 +25,9 @@ import { stripLeadingChapterNumber } from '@/lib/blueprint/beatFormatting'
 export const runtime = 'nodejs'
 export const maxDuration = 300
 
-const MAX_BEATS_PER_BATCH = 12
+const MAX_BEATS_PER_BATCH = 24
+const LEGACY_BATCH_INTER_BEAT_DELAY_MS = 500
+const LEGACY_BATCH_RATE_LIMIT_COOLDOWN_MS = 4500
 
 interface IllustrateBeatsBody {
   projectId: string
@@ -32,6 +38,10 @@ interface IllustrateBeatsBody {
   artStyle?: string
   /** Optional live client beats snapshot so unsaved edits/durations are never overwritten by a stale DB read. */
   beats?: Array<Record<string, any>>
+  /** Skip per-beat share session sync during multi-beat client-queued runs (caller syncs once at the end). */
+  skipShareSync?: boolean
+  /** Sync persisted beat illustrations to the active Blueprint share session without generating images. */
+  syncShareOnly?: boolean
 }
 
 export function buildBeatStoryboardPrompt(params: {
@@ -97,6 +107,8 @@ export async function POST(request: NextRequest) {
       force = false,
       artStyle: requestedArtStyle,
       beats: clientBeats,
+      skipShareSync = false,
+      syncShareOnly = false,
     } = body
 
     if (!projectId) {
@@ -138,6 +150,39 @@ export async function POST(request: NextRequest) {
         )
       : 0
     const variant = { ...variants[targetVariantIdx] }
+
+    if (syncShareOnly) {
+      try {
+        const activeShare = await findActiveBlueprintSession(projectId, billingOwnerId)
+        if (activeShare) {
+          const sharePayload = getPayload(activeShare)
+          const persistedBeats = Array.isArray(variant.beats)
+            ? (variant.beats as Array<Record<string, any>>)
+            : []
+          const persistedPatchMap = extractBeatIllustrationsMap(persistedBeats)
+          if (sharePayload && Object.keys(persistedPatchMap).length > 0) {
+            const shareBeats = Array.isArray(sharePayload.treatment?.beats)
+              ? mergeBeatIllustrationsIntoBeats(
+                  sharePayload.treatment.beats as Array<Record<string, any>>,
+                  persistedPatchMap
+                )
+              : persistedBeats
+            await activeShare.update({
+              payload: {
+                ...sharePayload,
+                treatment: {
+                  ...sharePayload.treatment,
+                  beats: shareBeats,
+                },
+              },
+            })
+          }
+        }
+      } catch (shareSyncErr) {
+        console.warn('[blueprint/beats/illustrate] Share sync warning:', shareSyncErr)
+      }
+      return NextResponse.json({ success: true, synced: true })
+    }
     const dbBeats: Array<Record<string, any>> = Array.isArray(variant.beats)
       ? variant.beats.map((b: Record<string, any>) => ({ ...b }))
       : []
@@ -223,9 +268,20 @@ export async function POST(request: NextRequest) {
 
     let generatedCount = 0
     const illustratedByIndex: Record<number, BeatIllustrationPatch> = {}
-    const errors: Array<{ beatIndex: number; message: string }> = []
+    const errors: Array<{ beatIndex: number; message: string; rateLimited?: boolean }> = []
+    const isSingleBeat = indicesToGenerate.length === 1
+    const routeDeadlineAt = Date.now() + (isSingleBeat ? 95_000 : 250_000)
 
-    for (const idx of indicesToGenerate) {
+    for (let pos = 0; pos < indicesToGenerate.length; pos++) {
+      const idx = indicesToGenerate[pos]
+      if (request.signal?.aborted) {
+        break
+      }
+      // Pace consecutive calls if a legacy caller requests multiple beats in one POST.
+      if (pos > 0) {
+        await new Promise((r) => setTimeout(r, LEGACY_BATCH_INTER_BEAT_DELAY_MS))
+        if (request.signal?.aborted) break
+      }
       const beat = beats[idx]
       try {
         const prompt = buildBeatStoryboardPrompt({
@@ -265,6 +321,8 @@ export async function POST(request: NextRequest) {
         const base64Image = await generateImageWithGemini(modelPrompt, {
           aspectRatio: '16:9',
           imageSize: '1K',
+          deadlineAt: routeDeadlineAt,
+          signal: request.signal,
           ...(matchedRefs.length > 0 ? { referenceImages: matchedRefs } : {}),
         })
 
@@ -287,11 +345,18 @@ export async function POST(request: NextRequest) {
         }
         generatedCount += 1
       } catch (err) {
+        const message = err instanceof Error ? err.message : 'Illustration failed'
+        const rateLimited = isBeatIllustrationRateLimitError(undefined, message)
         console.error(`[blueprint/beats/illustrate] Beat ${idx} failed:`, err)
         errors.push({
           beatIndex: idx,
-          message: err instanceof Error ? err.message : 'Illustration failed',
+          message,
+          ...(rateLimited ? { rateLimited: true } : {}),
         })
+        // Cool down before attempting the next beat in legacy multi-beat mode.
+        if (rateLimited && pos < indicesToGenerate.length - 1 && !request.signal?.aborted) {
+          await new Promise((r) => setTimeout(r, LEGACY_BATCH_RATE_LIMIT_COOLDOWN_MS))
+        }
       }
     }
 
@@ -310,92 +375,128 @@ export async function POST(request: NextRequest) {
         }
       )
 
-      // Reload fresh project metadata AFTER the long-running image generation
-      // loop so we NEVER overwrite newer edits (like a 40-min runtime update or
-      // AR optimization) saved while illustrations were generating.
-      if (typeof (project as { reload?: () => Promise<unknown> }).reload === 'function') {
-        await (project as { reload: () => Promise<unknown> }).reload()
-      }
-      const freshMetadata = { ...((project.metadata || {}) as Record<string, any>) }
-      const freshVariants: Array<Record<string, any>> = Array.isArray(
-        freshMetadata.treatmentVariants
-      )
-        ? [...freshMetadata.treatmentVariants]
-        : freshMetadata.filmTreatmentVariant
-          ? [freshMetadata.filmTreatmentVariant]
-          : [...variants]
-      const freshIdx = variantId
-        ? Math.max(
-            0,
-            freshVariants.findIndex((v) => String(v?.id) === String(variantId))
-          )
-        : Math.min(targetVariantIdx, Math.max(0, freshVariants.length - 1))
-      const freshVariant = { ...(freshVariants[freshIdx] || variant) }
-      const baseBeatsForMerge =
-        Array.isArray(freshVariant.beats) && freshVariant.beats.length > 0
-          ? freshVariant.beats
-          : beats
-      const mergedFreshBeats = mergeBeatIllustrationsIntoBeats(
-        baseBeatsForMerge,
-        illustratedByIndex
-      )
+      const applyIllustrationsToProject = (
+        targetProject: any
+      ): Array<Record<string, any>> => {
+        const freshMetadata = { ...((targetProject.metadata || {}) as Record<string, any>) }
+        const freshVariants: Array<Record<string, any>> = Array.isArray(
+          freshMetadata.treatmentVariants
+        )
+          ? [...freshMetadata.treatmentVariants]
+          : freshMetadata.filmTreatmentVariant
+            ? [freshMetadata.filmTreatmentVariant]
+            : [...variants]
+        const freshIdx = variantId
+          ? Math.max(
+              0,
+              freshVariants.findIndex((v) => String(v?.id) === String(variantId))
+            )
+          : Math.min(targetVariantIdx, Math.max(0, freshVariants.length - 1))
+        const freshVariant = { ...(freshVariants[freshIdx] || variant) }
+        const baseBeatsForMerge =
+          Array.isArray(freshVariant.beats) && freshVariant.beats.length > 0
+            ? freshVariant.beats
+            : beats
+        const merged = mergeBeatIllustrationsIntoBeats(
+          baseBeatsForMerge,
+          illustratedByIndex
+        )
 
-      freshVariant.beats = mergedFreshBeats
-      freshVariants[freshIdx] = freshVariant
-      freshMetadata.treatmentVariants = freshVariants
-      if (freshMetadata.filmTreatmentVariant?.id === freshVariant.id) {
-        freshMetadata.filmTreatmentVariant = {
-          ...freshMetadata.filmTreatmentVariant,
-          beats: mergeBeatIllustrationsIntoBeats(
-            Array.isArray(freshMetadata.filmTreatmentVariant.beats) &&
-              freshMetadata.filmTreatmentVariant.beats.length > 0
-              ? freshMetadata.filmTreatmentVariant.beats
-              : mergedFreshBeats,
-            illustratedByIndex
-          ),
-        }
-      }
-
-      project.set('metadata', freshMetadata)
-      project.changed('metadata', true)
-      await project.save()
-
-      // Sync active Blueprint share session if one exists (merge images only)
-      try {
-        const activeShare = await findActiveBlueprintSession(projectId, billingOwnerId)
-        if (activeShare) {
-          const sharePayload = getPayload(activeShare)
-          if (sharePayload) {
-            const shareBeats = Array.isArray(sharePayload.treatment?.beats)
-              ? mergeBeatIllustrationsIntoBeats(
-                  sharePayload.treatment.beats as Array<Record<string, any>>,
-                  illustratedByIndex
-                )
-              : mergedFreshBeats
-            await activeShare.update({
-              payload: {
-                ...sharePayload,
-                treatment: {
-                  ...sharePayload.treatment,
-                  beats: shareBeats,
-                },
-              },
-            })
+        freshVariant.beats = merged
+        freshVariants[freshIdx] = freshVariant
+        freshMetadata.treatmentVariants = freshVariants
+        if (freshMetadata.filmTreatmentVariant?.id === freshVariant.id) {
+          freshMetadata.filmTreatmentVariant = {
+            ...freshMetadata.filmTreatmentVariant,
+            beats: mergeBeatIllustrationsIntoBeats(
+              Array.isArray(freshMetadata.filmTreatmentVariant.beats) &&
+                freshMetadata.filmTreatmentVariant.beats.length > 0
+                ? freshMetadata.filmTreatmentVariant.beats
+                : merged,
+              illustratedByIndex
+            ),
           }
         }
-      } catch (shareSyncErr) {
-        console.warn('[blueprint/beats/illustrate] Share sync warning:', shareSyncErr)
+
+        targetProject.set('metadata', freshMetadata)
+        targetProject.changed('metadata', true)
+        return merged
+      }
+
+      // Persist beat illustrations inside a brief row-locked transaction AFTER
+      // Gemini & Blob complete so 2 concurrent beat workers never overwrite each
+      // other's newly generated imageUrl — and never overwrite newer runtime/AR
+      // edits saved while illustrations were generating.
+      let mergedFreshBeats: Array<Record<string, any>> = beats
+      let savedWithLock = false
+      try {
+        await sequelize.transaction(async (transaction) => {
+          const lockedProject = await Project.findByPk(projectId, {
+            transaction,
+            lock: transaction.LOCK.UPDATE,
+          })
+          if (!lockedProject) return
+          mergedFreshBeats = applyIllustrationsToProject(lockedProject)
+          await lockedProject.save({ transaction })
+          savedWithLock = true
+        })
+      } catch (txErr) {
+        console.warn('[blueprint/beats/illustrate] Row-locked save fallback:', txErr)
+      }
+
+      if (!savedWithLock) {
+        // Fallback: reload fresh project metadata before saving so newer edits
+        // (like a 40-min runtime update or AR optimization) are never overwritten.
+        if (typeof (project as { reload?: () => Promise<unknown> }).reload === 'function') {
+          await (project as { reload: () => Promise<unknown> }).reload()
+        }
+        mergedFreshBeats = applyIllustrationsToProject(project)
+        await project.save()
+      }
+
+      // Sync active Blueprint share session unless caller is running a queued
+      // multi-beat batch and will issue one consolidated sync at completion.
+      if (!skipShareSync) {
+        try {
+          const activeShare = await findActiveBlueprintSession(projectId, billingOwnerId)
+          if (activeShare) {
+            const sharePayload = getPayload(activeShare)
+            if (sharePayload) {
+              const shareBeats = Array.isArray(sharePayload.treatment?.beats)
+                ? mergeBeatIllustrationsIntoBeats(
+                    sharePayload.treatment.beats as Array<Record<string, any>>,
+                    illustratedByIndex
+                  )
+                : mergedFreshBeats
+              await activeShare.update({
+                payload: {
+                  ...sharePayload,
+                  treatment: {
+                    ...sharePayload.treatment,
+                    beats: shareBeats,
+                  },
+                },
+              })
+            }
+          }
+        } catch (shareSyncErr) {
+          console.warn('[blueprint/beats/illustrate] Share sync warning:', shareSyncErr)
+        }
       }
     }
 
     if (generatedCount === 0 && errors.length > 0) {
+      const rateLimited = errors.some(
+        (e) => e.rateLimited || isBeatIllustrationRateLimitError(undefined, e.message)
+      )
       return NextResponse.json(
         {
           success: false,
           error: errors[0].message,
           errors,
+          ...(rateLimited ? { retryable: true, retryAfterMs: 5000 } : {}),
         },
-        { status: 500 }
+        { status: rateLimited ? 429 : 500 }
       )
     }
 
@@ -411,12 +512,15 @@ export async function POST(request: NextRequest) {
     })
   } catch (error) {
     console.error('[blueprint/beats/illustrate] POST error:', error)
+    const errMsg = error instanceof Error ? error.message : 'Beat illustration failed'
+    const rateLimited = isBeatIllustrationRateLimitError(undefined, errMsg)
     return NextResponse.json(
       {
         success: false,
-        error: error instanceof Error ? error.message : 'Beat illustration failed',
+        error: errMsg,
+        ...(rateLimited ? { retryable: true, retryAfterMs: 5000 } : {}),
       },
-      { status: 500 }
+      { status: rateLimited ? 429 : 500 }
     )
   }
 }

@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useCallback, useEffect, useMemo, useState } from 'react'
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { useSession } from 'next-auth/react'
 import { useTranslations } from 'next-intl'
@@ -10,6 +10,12 @@ import {
   extractBeatIllustrationsMap,
   mergeBeatIllustrationsIntoBeats,
 } from '@/lib/blueprint/mergeBeatIllustrations'
+import {
+  BEAT_ILLUSTRATION_CONCURRENCY,
+  collectBeatIndicesToIllustrate,
+  runBeatIllustrationQueue,
+  type BeatIllustrationProgress,
+} from '@/lib/blueprint/beatIllustrationQueue'
 import { recommendArtStyleForStoryline } from '@/lib/blueprint/beatArtStyleRecommendation'
 import { resolveBlueprintToneSummary } from '@/lib/blueprint/formatBlueprintTone'
 import { artStylePresets } from '@/constants/artStylePresets'
@@ -272,73 +278,162 @@ export function TreatmentCard({
   }
   const [narrationMode, setNarrationMode] = useState<BlueprintNarrationMode>('synopsis')
   const [illustratingBeatKey, setIllustratingBeatKey] = useState<string | null>(null)
+  const [illustrateProgress, setIllustrateProgress] = useState<BeatIllustrationProgress | null>(null)
   const [beatIllustrationStyle, setBeatIllustrationStyle] = useState<string>('auto')
+  const illustrateAbortRef = useRef<AbortController | null>(null)
+
+  useEffect(() => {
+    return () => {
+      illustrateAbortRef.current?.abort()
+    }
+  }, [])
+
+  const handleCancelIllustrateBeats = useCallback(() => {
+    illustrateAbortRef.current?.abort()
+  }, [])
 
   const handleIllustrateBeat = useCallback(
     async (variantId: string, beatIndex?: number, force = false) => {
+      const { toast } = await import('sonner')
       if (!projectId || projectId.startsWith('new-project')) {
-        const { toast } = await import('sonner')
         toast.error('Save the Blueprint project before generating storyboard illustrations')
         return
       }
+      const currentVariants = (useGuideStore.getState().guide as any)?.treatmentVariants || []
+      const currentVariant = currentVariants.find((v: any) => v.id === variantId)
+      const indices = collectBeatIndicesToIllustrate(currentVariant?.beats, {
+        beatIndex,
+        force,
+      })
+      if (indices.length === 0) {
+        toast.info('All chapters already have storyboard illustrations')
+        return
+      }
+
       const key = typeof beatIndex === 'number' ? `${variantId}:${beatIndex}` : `${variantId}:all`
+      const isBatchRun = indices.length > 1
+      const controller = new AbortController()
+      illustrateAbortRef.current = controller
       setIllustratingBeatKey(key)
+      setIllustrateProgress({
+        completed: 0,
+        failed: 0,
+        total: indices.length,
+        inFlight: 0,
+        activeIndices: [],
+        throttledToSequential: false,
+      })
+
       try {
-        const currentVariants = (useGuideStore.getState().guide as any)?.treatmentVariants || []
-        const currentVariant = currentVariants.find((v: any) => v.id === variantId)
-        const res = await fetch('/api/blueprint/beats/illustrate', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            projectId,
-            variantId,
-            ...(typeof beatIndex === 'number' ? { beatIndex } : {}),
-            ...(beatIllustrationStyle && beatIllustrationStyle !== 'auto'
-              ? { artStyle: beatIllustrationStyle }
-              : {}),
-            ...(Array.isArray(currentVariant?.beats) && currentVariant.beats.length > 0
-              ? { beats: currentVariant.beats }
-              : {}),
-            force,
-          }),
-        })
-        const data = await res.json().catch(() => ({}))
-        const { toast } = await import('sonner')
-        if (!res.ok || !data.success) {
-          toast.error(data.error || 'Beat illustration failed')
-          return
-        }
-        const illustratedByIndex =
-          data.illustratedByIndex && typeof data.illustratedByIndex === 'object'
-            ? data.illustratedByIndex
-            : extractBeatIllustrationsMap(data.beats)
-        if (Object.keys(illustratedByIndex).length > 0) {
-          // Re-read the latest variant from store and merge ONLY image URLs so
-          // beat durations, AR edits, and runtime fields can never be regressed.
-          const latestVariants = (useGuideStore.getState().guide as any)?.treatmentVariants || []
-          const latestVariant = latestVariants.find((v: any) => v.id === variantId)
-          if (latestVariant && Array.isArray(latestVariant.beats)) {
-            const mergedBeats = mergeBeatIllustrationsIntoBeats(
-              latestVariant.beats,
-              illustratedByIndex
-            )
-            ;(useGuideStore.getState() as any).updateTreatmentVariant?.(variantId, {
-              beats: mergedBeats,
+        const queueResult = await runBeatIllustrationQueue<Record<string, any>>({
+          indices,
+          concurrency: BEAT_ILLUSTRATION_CONCURRENCY,
+          signal: controller.signal,
+          onProgress: (progress) => setIllustrateProgress(progress),
+          runBeat: async (idx, _attempt, signal) => {
+            const latestVariants = (useGuideStore.getState().guide as any)?.treatmentVariants || []
+            const latestVariant = latestVariants.find((v: any) => v.id === variantId)
+            const res = await fetch('/api/blueprint/beats/illustrate', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              signal,
+              body: JSON.stringify({
+                projectId,
+                variantId,
+                beatIndex: idx,
+                ...(beatIllustrationStyle && beatIllustrationStyle !== 'auto'
+                  ? { artStyle: beatIllustrationStyle }
+                  : {}),
+                ...(Array.isArray(latestVariant?.beats) && latestVariant.beats.length > 0
+                  ? { beats: latestVariant.beats }
+                  : {}),
+                force,
+                skipShareSync: isBatchRun,
+              }),
             })
-          }
+            const data = await res.json().catch(() => ({}))
+            if (!res.ok || !data.success) {
+              return {
+                ok: false,
+                status: res.status,
+                error: data.error || `Chapter ${idx + 1} illustration failed`,
+                retryable: Boolean(data.retryable),
+                retryAfterMs: typeof data.retryAfterMs === 'number' ? data.retryAfterMs : undefined,
+              }
+            }
+            return { ok: true, status: res.status, data }
+          },
+          onBeatComplete: (_idx, data) => {
+            const illustratedByIndex =
+              data.illustratedByIndex && typeof data.illustratedByIndex === 'object'
+                ? data.illustratedByIndex
+                : extractBeatIllustrationsMap(data.beats)
+            if (Object.keys(illustratedByIndex).length > 0) {
+              // Re-read the latest variant from store and merge ONLY image URLs so
+              // beat durations, AR edits, and runtime fields can never be regressed.
+              const latestVariants = (useGuideStore.getState().guide as any)?.treatmentVariants || []
+              const latestVariant = latestVariants.find((v: any) => v.id === variantId)
+              if (latestVariant && Array.isArray(latestVariant.beats)) {
+                const mergedBeats = mergeBeatIllustrationsIntoBeats(
+                  latestVariant.beats,
+                  illustratedByIndex
+                )
+                ;(useGuideStore.getState() as any).updateTreatmentVariant?.(variantId, {
+                  beats: mergedBeats,
+                })
+              }
+            }
+          },
+        })
+
+        // Consolidate Blueprint share session sync once after a multi-beat run
+        if (isBatchRun && queueResult.completedIndices.length > 0) {
+          void fetch('/api/blueprint/beats/illustrate', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              projectId,
+              variantId,
+              syncShareOnly: true,
+            }),
+          }).catch(() => {})
         }
-        toast.success(
-          typeof beatIndex === 'number'
-            ? `Storyboard frame ready for Chapter ${beatIndex + 1}`
-            : `Generated ${data.generatedCount ?? 'all'} storyboard ${
-                data.generatedCount === 1 ? 'frame' : 'frames'
-              }`
-        )
+
+        if (queueResult.fatalError) {
+          toast.error(queueResult.fatalError.message)
+        } else if (queueResult.aborted) {
+          toast.info(
+            queueResult.completedIndices.length > 0
+              ? `Cancelled — saved ${queueResult.completedIndices.length}/${queueResult.total} storyboard frames`
+              : 'Beat illustration cancelled'
+          )
+        } else if (typeof beatIndex === 'number') {
+          if (queueResult.completedIndices.length > 0) {
+            toast.success(`Storyboard frame ready for Chapter ${beatIndex + 1}`)
+          } else {
+            toast.error(queueResult.failedItems[0]?.error || 'Beat illustration failed')
+          }
+        } else if (queueResult.failedItems.length === 0) {
+          toast.success(
+            `Illustrated ${queueResult.completedIndices.length}/${queueResult.total} storyboard ${
+              queueResult.completedIndices.length === 1 ? 'chapter' : 'chapters'
+            }`
+          )
+        } else if (queueResult.completedIndices.length > 0) {
+          toast.warning(
+            `Illustrated ${queueResult.completedIndices.length}/${queueResult.total} chapters (${queueResult.failedItems.length} failed — click Illustrate Beats to retry remaining)`
+          )
+        } else {
+          toast.error(queueResult.failedItems[0]?.error || 'Beat illustration failed')
+        }
       } catch (err) {
-        const { toast } = await import('sonner')
         toast.error(err instanceof Error ? err.message : 'Beat illustration failed')
       } finally {
+        if (illustrateAbortRef.current === controller) {
+          illustrateAbortRef.current = null
+        }
         setIllustratingBeatKey(null)
+        setIllustrateProgress(null)
       }
     },
     [projectId, beatIllustrationStyle]
@@ -1084,8 +1179,23 @@ export function TreatmentCard({
                                 ) : (
                                   <ImageIcon className="w-3.5 h-3.5 text-cyan-400" />
                                 )}
-                                <span>Illustrate Beats</span>
+                                <span>
+                                  {illustratingBeatKey === `${v.id}:all` && illustrateProgress
+                                    ? `Illustrating ${illustrateProgress.completed}/${illustrateProgress.total}${illustrateProgress.throttledToSequential ? ' (paced)' : ''}…`
+                                    : 'Illustrate Beats'}
+                                </span>
                               </button>
+                              {illustratingBeatKey === `${v.id}:all` && (
+                                <button
+                                  type="button"
+                                  onClick={handleCancelIllustrateBeats}
+                                  className="inline-flex items-center gap-1 rounded-lg border border-slate-600/70 bg-slate-900/80 hover:border-rose-500/50 hover:text-rose-200 px-2 py-1 text-xs font-medium text-slate-300 transition"
+                                  title="Cancel remaining beat illustrations (completed chapters are already saved)"
+                                >
+                                  <X className="w-3 h-3" />
+                                  <span>Cancel</span>
+                                </button>
+                              )}
                             </div>
                           )
                         })()}
@@ -1130,7 +1240,8 @@ export function TreatmentCard({
                             const beatImg = b.imageUrl || b.storyboardStillUrl || b.stillUrl || ''
                             const isThisBeatIllustrating =
                               illustratingBeatKey === `${v.id}:${idx}` ||
-                              illustratingBeatKey === `${v.id}:all`
+                              (illustratingBeatKey === `${v.id}:all` &&
+                                Boolean(illustrateProgress?.activeIndices.includes(idx)))
                             const beatCharacters: string[] = Array.isArray(b.characters)
                               ? b.characters.map((ch: unknown) => String(ch || '').trim()).filter(Boolean)
                               : []

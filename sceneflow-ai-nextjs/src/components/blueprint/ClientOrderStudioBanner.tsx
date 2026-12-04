@@ -28,6 +28,11 @@ interface ClientOrderStudioBannerProps {
   shareUrl: string | null
   isSharing: boolean
   isIllustratingBeats?: boolean
+  illustrateBeatsProgress?: {
+    completed: number
+    total: number
+    throttledToSequential?: boolean
+  } | null
   onOpenBudgetTab: () => void
   onAcceptAndShareBlueprint: () => Promise<void>
   onIllustrateAllBeats?: () => Promise<void>
@@ -42,6 +47,7 @@ export function ClientOrderStudioBanner({
   shareUrl,
   isSharing,
   isIllustratingBeats = false,
+  illustrateBeatsProgress = null,
   onOpenBudgetTab,
   onAcceptAndShareBlueprint,
   onIllustrateAllBeats,
@@ -288,9 +294,11 @@ export function ClientOrderStudioBanner({
               ) : (
                 <ImageIcon className="w-3.5 h-3.5" />
               )}
-              {illustratedBeatsCount >= beats.length
-                ? `Refresh Storyboard Stills (${illustratedBeatsCount}/${beats.length})`
-                : `Illustrate Beats (${illustratedBeatsCount}/${beats.length})`}
+              {isIllustratingBeats && illustrateBeatsProgress
+                ? `Illustrating ${illustrateBeatsProgress.completed}/${illustrateBeatsProgress.total}${illustrateBeatsProgress.throttledToSequential ? ' (paced)' : ''}…`
+                : illustratedBeatsCount >= beats.length
+                  ? `Refresh Storyboard Stills (${illustratedBeatsCount}/${beats.length})`
+                  : `Illustrate Beats (${illustratedBeatsCount}/${beats.length})`}
             </button>
           )}
 
