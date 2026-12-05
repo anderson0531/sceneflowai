@@ -170,6 +170,10 @@ export type BlueprintSessionPayload = {
   dismissedFeedbackIds?: string[]
   resonanceAudioByLanguage?: Record<string, BlueprintSectionAudioEntry>
   resonanceTranslations?: Record<string, string>
+  /** Optional creator-generated instrumental background score played softly under chapter narrations. */
+  chapterMusicUrl?: string
+  /** Resolved cinematic mood id used for chapter background underscore. */
+  chapterMusicMood?: string
 }
 
 export type BlueprintShareCreateBody = {

@@ -145,6 +145,8 @@ export async function GET(req: NextRequest, ctx: RouteCtx) {
         resonanceTranslations: shouldHideBlueprintAudienceResonance(payload.shareSettings)
           ? {}
           : payload.resonanceTranslations || {},
+        chapterMusicUrl: payload.chapterMusicUrl,
+        chapterMusicMood: payload.chapterMusicMood,
       },
     })
   } catch (e: unknown) {

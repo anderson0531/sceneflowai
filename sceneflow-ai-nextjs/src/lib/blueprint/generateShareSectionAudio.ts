@@ -47,6 +47,15 @@ import {
   SHARE_AUDIO_TIME_BUDGET_MS,
   type SequentialAudioPacer,
 } from './blueprintAudioPacer'
+import { buildBlueprintChapterMusicPrompt } from './chapterBackgroundMusic'
+import {
+  buildLyria3Prompt,
+  callLyria3,
+  LYRIA_3_CLIP_MODEL,
+  LYRIA_3_PRO_MODEL,
+  lyriaBlobMeta,
+} from '@/lib/audio/lyriaClient'
+import { getVertexAIAuthToken } from '@/lib/vertexai/client'
 
 /** Mark in-flight jobs older than this as failed (serverless cutoff). */
 export const STALE_PENDING_MS = 15 * 60 * 1000
@@ -393,6 +402,8 @@ export async function patchSessionSectionAudio(
       | 'sectionAudioStartedAt'
       | 'resonanceAudioByLanguage'
       | 'resonanceTranslations'
+      | 'chapterMusicUrl'
+      | 'chapterMusicMood'
     >
   >,
   options?: { mergeSectionAudio?: boolean; language?: string }
@@ -708,6 +719,85 @@ async function generateShareBeatAudio(params: {
   }
 }
 
+/**
+ * Generate a single instrumental film underscore track for chapter narrations
+ * (once per Blueprint share, creator-triggered only, shared across all languages).
+ * Best-effort: if Vertex Lyria is unavailable or busy, returns the resolved mood
+ * so the share viewer seamlessly plays the genre-matched underscore fallback.
+ */
+async function generateShareChapterMusic(params: {
+  sessionId: string
+  projectId: string
+  payload: BlueprintSessionPayload
+  deadlineAt?: number
+}): Promise<{ chapterMusicUrl?: string; chapterMusicMood: string }> {
+  const { mood, prompt: briefPrompt } = buildBlueprintChapterMusicPrompt(params.payload.treatment)
+  if (params.payload.chapterMusicUrl) {
+    return {
+      chapterMusicUrl: params.payload.chapterMusicUrl,
+      chapterMusicMood: params.payload.chapterMusicMood || mood,
+    }
+  }
+
+  // Only attempt Lyria if we have at least 40s left in the serverless time budget
+  if (params.deadlineAt && params.deadlineAt - Date.now() < 40_000) {
+    return { chapterMusicMood: mood }
+  }
+
+  const gcpProjectId = (process.env.VERTEX_PROJECT_ID || process.env.GCP_PROJECT_ID || '').trim()
+  if (!gcpProjectId) {
+    return { chapterMusicMood: mood }
+  }
+
+  try {
+    const accessToken = await getVertexAIAuthToken()
+    if (!accessToken) return { chapterMusicMood: mood }
+
+    const prompt45 = buildLyria3Prompt(briefPrompt, 45)
+    let result = await callLyria3({
+      prompt: prompt45,
+      model: LYRIA_3_PRO_MODEL,
+      projectId: gcpProjectId,
+      accessToken,
+      timeoutMs: 32_000,
+    })
+
+    if (!result.ok) {
+      const prompt30 = buildLyria3Prompt(briefPrompt, 30)
+      result = await callLyria3({
+        prompt: prompt30,
+        model: LYRIA_3_CLIP_MODEL,
+        projectId: gcpProjectId,
+        accessToken,
+        timeoutMs: 25_000,
+      })
+    }
+
+    if (!result.ok) {
+      console.warn(
+        `[generateShareChapterMusic] Lyria skipped/failed (status=${result.status}) — using client underscore fallback for mood=${mood}`
+      )
+      return { chapterMusicMood: mood }
+    }
+
+    const { extension, contentType } = lyriaBlobMeta(result.mimeType)
+    const buffer = Buffer.from(result.base64Data, 'base64')
+    if (!buffer.length) return { chapterMusicMood: mood }
+
+    const filename = `audio/blueprint-share/${params.projectId}/${params.sessionId}/chapter-underscore.${extension}`
+    const blob = await put(filename, buffer, {
+      access: 'public',
+      contentType,
+      addRandomSuffix: false,
+    })
+    console.info(`[generateShareChapterMusic] saved underscore mood=${mood} url=${blob.url}`)
+    return { chapterMusicUrl: blob.url, chapterMusicMood: mood }
+  } catch (err) {
+    console.warn('[generateShareChapterMusic] non-blocking warning:', err)
+    return { chapterMusicMood: mood }
+  }
+}
+
 export async function runShareSectionAudioGeneration(
   sessionId: string,
   options?: RunShareSectionAudioOptions
@@ -791,10 +881,22 @@ export async function runShareSectionAudioGeneration(
       deadlineAt,
       onBeatSaved: saveBeatIncremental,
     })
-    if (beatAudio) {
+    const chapterMusic = await generateShareChapterMusic({
+      sessionId,
+      projectId: payload.projectId,
+      payload,
+      deadlineAt,
+    })
+    if (beatAudio || chapterMusic) {
       await patchSessionSectionAudio(sessionId, {
-        beatAudioByLanguage: beatAudio.beatAudioByLanguage,
-        beatTranslations: beatAudio.beatTranslations,
+        ...(beatAudio
+          ? {
+              beatAudioByLanguage: beatAudio.beatAudioByLanguage,
+              beatTranslations: beatAudio.beatTranslations,
+            }
+          : {}),
+        ...(chapterMusic.chapterMusicUrl ? { chapterMusicUrl: chapterMusic.chapterMusicUrl } : {}),
+        chapterMusicMood: chapterMusic.chapterMusicMood,
       })
     }
     return {
@@ -936,6 +1038,16 @@ export async function runShareSectionAudioGeneration(
           })
         : null
 
+    const chapterMusic =
+      scope === 'all'
+        ? await generateShareChapterMusic({
+            sessionId,
+            projectId: payload.projectId,
+            payload,
+            deadlineAt,
+          })
+        : null
+
     await patchSessionSectionAudio(sessionId, {
       sectionAudio: sectionAudio,
       sectionAudioByLanguage: { ...prevByLang, [language]: sectionAudio },
@@ -958,6 +1070,14 @@ export async function runShareSectionAudioGeneration(
         ? {
             beatAudioByLanguage: beatAudio.beatAudioByLanguage,
             beatTranslations: beatAudio.beatTranslations,
+          }
+        : {}),
+      ...(chapterMusic
+        ? {
+            ...(chapterMusic.chapterMusicUrl
+              ? { chapterMusicUrl: chapterMusic.chapterMusicUrl }
+              : {}),
+            chapterMusicMood: chapterMusic.chapterMusicMood,
           }
         : {}),
     })

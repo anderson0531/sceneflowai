@@ -105,10 +105,10 @@ describe('Blueprint sequential audio pacer', () => {
     expect(shareAudioRoute).toContain('ownerPayload')
     expect(shareAudioRoute).toContain("rawScope === 'sections' || rawScope === 'beats' || rawScope === 'all'")
 
-    // Share clients run sections first, then beats sequentially in background
-    expect(shareViewer).toContain("scope: 'sections'")
-    expect(shareViewer).toContain("scope: 'beats'")
+    // Creator Studio share helper runs sections first, then beats sequentially in background;
+    // public BlueprintShareViewer has no generation trigger.
     expect(shareHelper).toContain("scope: 'sections'")
     expect(shareHelper).toContain("scope: 'beats'")
+    expect(shareViewer).not.toContain('/audio/generate')
   })
 })

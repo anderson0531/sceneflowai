@@ -300,6 +300,7 @@ function CollaborationContent({
   const [audioRefreshing, setAudioRefreshing] = React.useState(false)
   const [audioLanguage, setAudioLanguage] = React.useState('en')
   const [audioStatus, setAudioStatus] = React.useState<BlueprintSectionAudioStatus | undefined>()
+  const [publishedAudioLanguages, setPublishedAudioLanguages] = React.useState<string[]>([])
   const [audioVoiceId, setAudioVoiceId] = React.useState(DEFAULT_BLUEPRINT_GEMINI_VOICE)
   const [audioVoiceName, setAudioVoiceName] = React.useState(DEFAULT_BLUEPRINT_GEMINI_VOICE_LABEL)
   const [audioDirectorNotes, setAudioDirectorNotes] = React.useState('')
@@ -338,6 +339,14 @@ function CollaborationContent({
         if (typeof j.payload?.sectionAudioDirectorNotes === 'string') {
           setAudioDirectorNotes(j.payload.sectionAudioDirectorNotes)
         }
+        const byLang = (j.payload?.sectionAudioByLanguage || {}) as Record<
+          string,
+          Record<string, { url?: string }>
+        >
+        const langs = Object.entries(byLang)
+          .filter(([, map]) => map && Object.values(map).some((entry) => Boolean(entry?.url)))
+          .map(([code]) => code)
+        setPublishedAudioLanguages(langs)
       }
     } catch {}
   }, [token])
@@ -621,6 +630,19 @@ function CollaborationContent({
                 ? t('collab.generatingAudio')
                 : t('collab.generateAudio')}
             </button>
+            {publishedAudioLanguages.length > 0 ? (
+              <div className="flex flex-wrap items-center gap-1 pt-0.5">
+                <span className="text-[10px] text-gray-500">Published:</span>
+                {publishedAudioLanguages.map((code) => (
+                  <span
+                    key={code}
+                    className="rounded border border-emerald-500/30 bg-emerald-500/10 px-1.5 py-0.5 text-[10px] font-medium uppercase text-emerald-300"
+                  >
+                    {code}
+                  </span>
+                ))}
+              </div>
+            ) : null}
             {audioStatus ? (
               <p className="text-[10px] text-gray-500">
                 {t('collab.status', { status: audioStatus })}

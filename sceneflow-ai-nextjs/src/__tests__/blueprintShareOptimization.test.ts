@@ -104,17 +104,36 @@ describe('Blueprint share single language selector', () => {
   })
 })
 
-describe('POST /api/blueprint/share/[token]/audio/generate (JIT audio)', () => {
+describe('POST /api/blueprint/share/[token]/audio/generate (creator-only audio)', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     mockAuthenticate.mockResolvedValue(undefined)
     mockRequireOwner.mockResolvedValue({ ok: false, status: 401, error: 'Unauthorized' })
   })
 
-  it('allows anonymous share reviewer JIT generation for a selected language without letting them override voiceId', async () => {
+  it('blocks anonymous share-link viewers with 403 so viewers cannot trigger generations or drain tokens', async () => {
+    const { POST } = await import('@/app/api/blueprint/share/[token]/audio/generate/route')
+    const req = new NextRequest('https://sceneflowai.studio/api/blueprint/share/tok_1/audio/generate', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        language: 'es',
+        voiceId: 'attacker-voice',
+      }),
+    })
+
+    const res = await POST(req, { params: Promise.resolve({ token: 'tok_1' }) })
+    const data = await res.json()
+
+    expect(res.status).toBe(403)
+    expect(data.success).toBe(false)
+    expect(mockRunAudioGen).not.toHaveBeenCalled()
+  })
+
+  it('allows authenticated Blueprint creator to intentionally generate multi-language audio with voiceId and scope', async () => {
     const payload = {
       projectId: 'proj_1',
-      treatment: { title: 'White City Current', beats: [] },
+      treatment: { title: 'The Faraday Protocol', genre: 'Sci-Fi Thriller', beats: [] },
       shareSettings: { allowTts: true },
       sectionAudioLanguage: 'en',
       sectionAudioStatus: 'ready',
@@ -122,10 +141,9 @@ describe('POST /api/blueprint/share/[token]/audio/generate (JIT audio)', () => {
         en: { core: { url: 'https://blob.example/en/core.mp3', textHash: 'h1' } },
       },
     }
-    mockResolveShare.mockResolvedValue({
-      session: { id: 'sess_1' },
-      payload,
-      accessRole: 'standard',
+    mockRequireOwner.mockResolvedValue({
+      ok: true,
+      session: { id: 'sess_1', payload },
     })
     mockRecoverStale.mockResolvedValue(payload)
     mockRunAudioGen.mockResolvedValue({
@@ -146,6 +164,8 @@ describe('POST /api/blueprint/share/[token]/audio/generate (JIT audio)', () => {
         sectionTranslations: { es: { core: 'Texto traducido' } },
         beatAudioByLanguage: { es: {} },
         beatTranslations: { es: {} },
+        chapterMusicUrl: 'https://blob.example/chapter-underscore.mp3',
+        chapterMusicMood: 'thriller_scifi',
       },
     })
 
@@ -155,8 +175,9 @@ describe('POST /api/blueprint/share/[token]/audio/generate (JIT audio)', () => {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         language: 'es',
-        voiceId: 'attacker-voice',
-        directorNotes: 'attacker-notes',
+        voiceId: 'gemini-Algenib',
+        directorNotes: 'Cinematic thriller delivery',
+        scope: 'sections',
       }),
     })
 
@@ -165,37 +186,18 @@ describe('POST /api/blueprint/share/[token]/audio/generate (JIT audio)', () => {
 
     expect(res.status).toBe(200)
     expect(data.success).toBe(true)
-    expect(data.jit).toBe(true)
     expect(data.language).toBe('es')
-    expect(mockRunAudioGen).toHaveBeenCalledWith('sess_1', { language: 'es' })
+    expect(data.chapterMusicUrl).toBe('https://blob.example/chapter-underscore.mp3')
+    expect(data.chapterMusicMood).toBe('thriller_scifi')
+    expect(mockRunAudioGen).toHaveBeenCalledWith('sess_1', {
+      language: 'es',
+      scope: 'sections',
+      voiceId: 'gemini-Algenib',
+      directorNotes: 'Cinematic thriller delivery',
+    })
   })
 
-  it('rejects JIT generation with 403 when allowTts is false', async () => {
-    const payload = {
-      projectId: 'proj_1',
-      treatment: { title: 'Test' },
-      shareSettings: { allowTts: false },
-    }
-    mockResolveShare.mockResolvedValue({
-      session: { id: 'sess_1' },
-      payload,
-      accessRole: 'standard',
-    })
-    mockRecoverStale.mockResolvedValue(payload)
-
-    const { POST } = await import('@/app/api/blueprint/share/[token]/audio/generate/route')
-    const req = new NextRequest('https://sceneflowai.studio/api/blueprint/share/tok_1/audio/generate', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ language: 'fr' }),
-    })
-
-    const res = await POST(req, { params: Promise.resolve({ token: 'tok_1' }) })
-    expect(res.status).toBe(403)
-    expect(mockRunAudioGen).not.toHaveBeenCalled()
-  })
-
-  it('returns 202 inProgress when audio generation is already pending', async () => {
+  it('returns 202 inProgress when an owner-triggered audio generation is already pending', async () => {
     const payload = {
       projectId: 'proj_1',
       treatment: { title: 'Test' },
@@ -204,10 +206,9 @@ describe('POST /api/blueprint/share/[token]/audio/generate (JIT audio)', () => {
       sectionAudioStartedAt: new Date().toISOString(),
       sectionAudioByLanguage: {},
     }
-    mockResolveShare.mockResolvedValue({
-      session: { id: 'sess_1' },
-      payload,
-      accessRole: 'standard',
+    mockRequireOwner.mockResolvedValue({
+      ok: true,
+      session: { id: 'sess_1', payload },
     })
     mockRecoverStale.mockResolvedValue(payload)
 
@@ -225,7 +226,12 @@ describe('POST /api/blueprint/share/[token]/audio/generate (JIT audio)', () => {
     expect(mockRunAudioGen).not.toHaveBeenCalled()
   })
 
-  it('returns 400 for invalid language codes', async () => {
+  it('returns 400 for invalid language codes from an owner', async () => {
+    mockRequireOwner.mockResolvedValue({
+      ok: true,
+      session: { id: 'sess_1', payload: { projectId: 'proj_1', treatment: {} } },
+    })
+
     const { POST } = await import('@/app/api/blueprint/share/[token]/audio/generate/route')
     const req = new NextRequest('https://sceneflowai.studio/api/blueprint/share/tok_1/audio/generate', {
       method: 'POST',
@@ -235,37 +241,6 @@ describe('POST /api/blueprint/share/[token]/audio/generate (JIT audio)', () => {
 
     const res = await POST(req, { params: Promise.resolve({ token: 'tok_1' }) })
     expect(res.status).toBe(400)
-    expect(mockRunAudioGen).not.toHaveBeenCalled()
-  })
-
-  it('returns 429 when distinct cached language limit is reached for a new uncached language', async () => {
-    const byLang: Record<string, { core: { url: string; textHash: string } }> = {}
-    for (const code of ['en', 'es', 'fr', 'de', 'it', 'pt', 'ja', 'ko', 'zh', 'ar', 'hi', 'ru']) {
-      byLang[code] = { core: { url: `https://blob.example/${code}/core.mp3`, textHash: 'h' } }
-    }
-    const payload = {
-      projectId: 'proj_1',
-      treatment: { title: 'Test' },
-      shareSettings: { allowTts: true },
-      sectionAudioStatus: 'ready',
-      sectionAudioByLanguage: byLang,
-    }
-    mockResolveShare.mockResolvedValue({
-      session: { id: 'sess_1' },
-      payload,
-      accessRole: 'standard',
-    })
-    mockRecoverStale.mockResolvedValue(payload)
-
-    const { POST } = await import('@/app/api/blueprint/share/[token]/audio/generate/route')
-    const req = new NextRequest('https://sceneflowai.studio/api/blueprint/share/tok_1/audio/generate', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ language: 'nl' }),
-    })
-
-    const res = await POST(req, { params: Promise.resolve({ token: 'tok_1' }) })
-    expect(res.status).toBe(429)
     expect(mockRunAudioGen).not.toHaveBeenCalled()
   })
 })

@@ -2,7 +2,7 @@
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
-import { Loader2, Sparkles, Volume2 } from 'lucide-react'
+import { Loader2, Volume2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { BlueprintReviewSection } from './BlueprintReviewSection'
 import type { BlueprintSectionAudioPlayerStatus } from './BlueprintSectionAudioPlayer'
@@ -74,18 +74,14 @@ function resolveSectionAudioPlayerStatus(
   audioStatus: BlueprintSectionAudioStatus | undefined,
   allowTts: boolean,
   audioPollStale: boolean,
-  audioStartedAt?: string,
-  jitGenerating = false
+  audioStartedAt?: string
 ): BlueprintSectionAudioPlayerStatus {
   if (!allowTts) return 'unavailable'
   if (sectionAudio[sectionId]?.url) return 'ready'
-  if (
-    jitGenerating ||
-    (audioStatus === 'pending' && audioStartedAt && !audioPollStale)
-  ) {
+  if (audioStatus === 'pending' && audioStartedAt && !audioPollStale) {
     return 'preparing'
   }
-  return 'jit'
+  return 'unavailable'
 }
 
 const SECTION_NAV: { id: BlueprintFixSection; labelKey: keyof ClientPortalStrings }[] = [
@@ -124,6 +120,8 @@ export function BlueprintShareViewer({ token }: Props) {
   const [reviewLanguage, setReviewLanguage] = useState('en')
   const [audioStatus, setAudioStatus] = useState<BlueprintSectionAudioStatus | undefined>()
   const [audioStartedAt, setAudioStartedAt] = useState<string | undefined>()
+  const [chapterMusicUrl, setChapterMusicUrl] = useState<string | undefined>()
+  const [chapterMusicMood, setChapterMusicMood] = useState<string | undefined>()
 
   const [regName, setRegName] = useState('')
   const [regEmail, setRegEmail] = useState('')
@@ -150,7 +148,6 @@ export function BlueprintShareViewer({ token }: Props) {
   const [approvingBlueprint, setApprovingBlueprint] = useState(false)
   const [unlockingExpress, setUnlockingExpress] = useState(false)
   const [audioPollStale, setAudioPollStale] = useState(false)
-  const [jitGeneratingLang, setJitGeneratingLang] = useState<string | null>(null)
   const audioPollCountRef = useRef(0)
 
   const loadShare = useCallback(async (opts?: { preserveLanguage?: boolean }) => {
@@ -202,6 +199,16 @@ export function BlueprintShareViewer({ token }: Props) {
     setSectionAudio(flat)
     setAudioStatus(data.payload?.sectionAudioStatus)
     setAudioStartedAt(data.payload?.sectionAudioStartedAt)
+    setChapterMusicUrl(
+      typeof data.payload?.chapterMusicUrl === 'string' && data.payload.chapterMusicUrl.trim()
+        ? data.payload.chapterMusicUrl
+        : undefined
+    )
+    setChapterMusicMood(
+      typeof data.payload?.chapterMusicMood === 'string' && data.payload.chapterMusicMood.trim()
+        ? data.payload.chapterMusicMood
+        : undefined
+    )
     const incomingBeats = Array.isArray(data.payload?.treatment?.beats)
       ? data.payload.treatment.beats
       : []
@@ -263,8 +270,7 @@ export function BlueprintShareViewer({ token }: Props) {
   }, [reviewLanguage, sectionAudioByLanguage, token])
 
   useEffect(() => {
-    const shouldPoll =
-      Boolean(jitGeneratingLang) || (audioStatus === 'pending' && Boolean(audioStartedAt))
+    const shouldPoll = audioStatus === 'pending' && Boolean(audioStartedAt)
     if (!shouldPoll) {
       audioPollCountRef.current = 0
       setAudioPollStale(false)
@@ -277,106 +283,9 @@ export function BlueprintShareViewer({ token }: Props) {
         return
       }
       void loadShare({ preserveLanguage: true })
-    }, jitGeneratingLang ? 5000 : 8000)
+    }, 8000)
     return () => clearInterval(id)
-  }, [audioStatus, audioStartedAt, jitGeneratingLang, loadShare])
-
-  const handleGenerateJitAudio = useCallback(
-    async (targetLang?: string) => {
-      const lang = (targetLang || reviewLanguage || 'en').trim()
-      if (!allowTts || jitGeneratingLang) return
-      setJitGeneratingLang(lang)
-      setAudioPollStale(false)
-      audioPollCountRef.current = 0
-      setAudioStatus('pending')
-      setAudioStartedAt(new Date().toISOString())
-      try {
-        const applyAudioPayload = (data: Record<string, any>) => {
-          if (data.sectionAudioByLanguage) {
-            setSectionAudioByLanguage(data.sectionAudioByLanguage)
-          }
-          if (data.sectionTranslations) {
-            setSectionTranslations(data.sectionTranslations)
-          }
-          if (data.beatAudioByLanguage) {
-            setBeatAudioByLanguage(data.beatAudioByLanguage)
-          }
-          if (data.beatTranslations) {
-            setBeatTranslations(data.beatTranslations)
-          }
-          if (data.resonanceAudioByLanguage) {
-            setResonanceAudioByLanguage(data.resonanceAudioByLanguage)
-          }
-          if (data.resonanceTranslations) {
-            setResonanceTranslations(data.resonanceTranslations)
-          }
-          if (data.sectionAudioStatus) {
-            setAudioStatus(data.sectionAudioStatus)
-          }
-        }
-
-        // Phase 1 (sequential): generate the core Blueprint sections + Resonance
-        // first so reviewers can start listening right away without waiting for
-        // all 15+ individual chapter clips.
-        const res = await fetch(
-          `/api/blueprint/share/${encodeURIComponent(token)}/audio/generate`,
-          {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ language: lang, scope: 'sections' }),
-          }
-        )
-        const data = await res.json().catch(() => ({}))
-        if (!res.ok || !data.success) {
-          toast.error(data.error || 'Could not generate audio for this language')
-          setJitGeneratingLang(null)
-          return
-        }
-        applyAudioPayload(data)
-
-        if (data.inProgress) {
-          toast.info('Audio generation is already in progress — sections will appear as ready.')
-          return
-        }
-
-        if (countSectionsWithUrl(data.sectionAudio) > 0) {
-          toast.success('Section audio is ready — generating chapter narrations in the background.')
-        }
-
-        // Phase 2 (sequential background): generate individual chapter narrations
-        // without blocking section playback; auto-resume once if time-budgeted.
-        setJitGeneratingLang(null)
-        void (async () => {
-          for (let pass = 0; pass < 2; pass++) {
-            try {
-              const beatRes = await fetch(
-                `/api/blueprint/share/${encodeURIComponent(token)}/audio/generate`,
-                {
-                  method: 'POST',
-                  headers: { 'Content-Type': 'application/json' },
-                  body: JSON.stringify({ language: lang, scope: 'beats' }),
-                }
-              )
-              const beatData = await beatRes.json().catch(() => ({}))
-              if (beatRes.ok && beatData.success) {
-                applyAudioPayload(beatData)
-                if (!beatData.hasRemaining) break
-                await new Promise((r) => setTimeout(r, 1500))
-              } else {
-                break
-              }
-            } catch {
-              break
-            }
-          }
-        })()
-      } catch {
-        toast.error('Could not generate audio right now. Please try again.')
-        setJitGeneratingLang(null)
-      }
-    },
-    [allowTts, jitGeneratingLang, reviewLanguage, token]
-  )
+  }, [audioStatus, audioStartedAt, loadShare])
 
   useEffect(() => {
     if (!participantId) return
@@ -473,9 +382,21 @@ export function BlueprintShareViewer({ token }: Props) {
   const totalAudioSections = SECTION_NAV.length
   const hasCachedAudio = audioReadyCount > 0
   const isGeneratingAudio =
-    Boolean(jitGeneratingLang) ||
-    (allowTts && audioStatus === 'pending' && Boolean(audioStartedAt) && !audioPollStale)
-  const audioMissingForLang = allowTts && !hasCachedAudio && !isGeneratingAudio
+    allowTts && audioStatus === 'pending' && Boolean(audioStartedAt) && !audioPollStale
+
+  /** Languages where the Blueprint creator intentionally published narrated audio. */
+  const availableAudioLanguages = useMemo(() => {
+    const langs = new Set<string>()
+    for (const [langCode, map] of Object.entries(sectionAudioByLanguage)) {
+      if (countSectionsWithUrl(map) > 0) langs.add(langCode)
+    }
+    for (const [langCode, beatMap] of Object.entries(beatAudioByLanguage)) {
+      if (beatMap && Object.values(beatMap).some((entry) => Boolean(entry?.url))) {
+        langs.add(langCode)
+      }
+    }
+    return Array.from(langs)
+  }, [sectionAudioByLanguage, beatAudioByLanguage])
 
   const treatmentForMt = useMemo(() => {
     if (!treatment) return null
@@ -527,33 +448,67 @@ export function BlueprintShareViewer({ token }: Props) {
           <Loader2 className="h-4 w-4 animate-spin text-purple-300 shrink-0" />
           <span>
             {audioReadyCount > 0
-              ? `Generating narration (${audioReadyCount}/${totalAudioSections} sections ready)…`
-              : 'Generating narrated audio for this language…'}
+              ? `Narration preparing (${audioReadyCount}/${totalAudioSections} sections ready)…`
+              : 'Narration is being prepared by the creator…'}
           </span>
         </div>
-      </div>
-    ) : audioMissingForLang ? (
-      <div className="rounded-xl border border-slate-700/70 bg-slate-900/75 px-4 py-2.5 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2.5 text-xs sm:text-sm text-slate-300">
-          <Volume2 className="h-4 w-4 text-purple-400 shrink-0" />
-          <span>
-            Audio narration isn&apos;t cached for this language yet. Generate it on demand or tap{' '}
-            <strong className="text-white">Listen</strong> on any section.
-          </span>
-        </div>
-        <button
-          type="button"
-          onClick={() => void handleGenerateJitAudio(reviewLanguage)}
-          className="inline-flex items-center gap-1.5 rounded-lg bg-purple-600 hover:bg-purple-500 px-3 py-1.5 text-xs font-semibold text-white transition shrink-0"
-        >
-          <Sparkles className="h-3.5 w-3.5" />
-          Generate audio
-        </button>
       </div>
     ) : hasCachedAudio ? (
-      <div className="flex items-center gap-2 text-xs text-emerald-300/85 px-1">
-        <Volume2 className="h-3.5 w-3.5 text-emerald-400 shrink-0" />
-        <span>Narration ready — tap Listen on any section or chapter below.</span>
+      <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-emerald-300/85 px-1">
+        <div className="flex items-center gap-2">
+          <Volume2 className="h-3.5 w-3.5 text-emerald-400 shrink-0" />
+          <span>Narration ready — tap Listen on any section or chapter below.</span>
+        </div>
+        {availableAudioLanguages.length > 1 ? (
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="text-slate-400">Audio languages:</span>
+            {availableAudioLanguages.map((langCode) => {
+              const active =
+                reviewLanguage === langCode ||
+                reviewLanguage.startsWith(`${langCode}-`)
+              return (
+                <button
+                  key={langCode}
+                  type="button"
+                  onClick={() => setReviewLanguage(langCode)}
+                  className={cn(
+                    'rounded-md border px-2 py-0.5 text-[11px] font-medium uppercase transition',
+                    active
+                      ? 'border-emerald-400/50 bg-emerald-500/20 text-emerald-200'
+                      : 'border-slate-700 bg-slate-900/70 text-slate-300 hover:border-slate-500 hover:text-white'
+                  )}
+                >
+                  {langCode}
+                </button>
+              )
+            })}
+          </div>
+        ) : null}
+      </div>
+    ) : availableAudioLanguages.length > 0 ? (
+      <div className="rounded-xl border border-slate-700/70 bg-slate-900/75 px-4 py-2.5 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-2.5 text-xs sm:text-sm text-slate-300">
+          <Volume2 className="h-4 w-4 text-slate-400 shrink-0" />
+          <span>
+            Narrated audio for this Blueprint was published in{' '}
+            <strong className="text-white">
+              {availableAudioLanguages.map((c) => c.toUpperCase()).join(', ')}
+            </strong>
+            .
+          </span>
+        </div>
+        <div className="flex flex-wrap items-center gap-1.5">
+          {availableAudioLanguages.map((langCode) => (
+            <button
+              key={langCode}
+              type="button"
+              onClick={() => setReviewLanguage(langCode)}
+              className="inline-flex items-center gap-1 rounded-lg border border-purple-500/40 bg-purple-500/15 hover:bg-purple-500/25 px-2.5 py-1 text-xs font-medium text-purple-200 uppercase transition"
+            >
+              Switch to {langCode}
+            </button>
+          ))}
+        </div>
       </div>
     ) : null
   ) : null
@@ -982,10 +937,10 @@ export function BlueprintShareViewer({ token }: Props) {
                 audioStatus,
                 allowTts,
                 audioPollStale,
-                audioStartedAt,
-                isGeneratingAudio
+                audioStartedAt
               )}
-              onRequestAudio={() => void handleGenerateJitAudio(reviewLanguage)}
+              chapterMusicUrl={s.id === 'beats' ? chapterMusicUrl : undefined}
+              chapterMusicMood={s.id === 'beats' ? chapterMusicMood : undefined}
               allowTts={allowTts}
               clientMode={Boolean(shareSettings?.clientMode)}
               canFeedback={canFeedback}
