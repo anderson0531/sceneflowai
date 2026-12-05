@@ -1,7 +1,7 @@
 'use client'
 
 import React from 'react'
-import { Clock, Film, Layers, Palette, Target } from 'lucide-react'
+import { Clock, Film, Layers, Palette, Play, Target } from 'lucide-react'
 import {
   formatPortalCopy,
   type ClientPortalLocale,
@@ -19,6 +19,8 @@ type Props = {
   intendedImpact?: string
   accentColor?: string
   locale?: ClientPortalLocale
+  /** Optional prominent CTA right on the hero poster to launch the Storyboard Player immediately. */
+  onPlayStoryboard?: () => void
 }
 
 export function BlueprintReviewHero({
@@ -33,6 +35,7 @@ export function BlueprintReviewHero({
   intendedImpact,
   accentColor,
   locale = 'en',
+  onPlayStoryboard,
 }: Props) {
   const pills = [
     genre?.trim() ? { icon: Film, label: genre.trim() } : null,
@@ -92,15 +95,28 @@ export function BlueprintReviewHero({
 
         {/* Bottom legibility scrim */}
         <div
-          className="pointer-events-none absolute inset-x-0 bottom-0 h-[50%] sm:h-[44%] bg-gradient-to-t from-gray-950 via-gray-950/70 to-transparent"
+          className="pointer-events-none absolute inset-x-0 bottom-0 h-[55%] sm:h-[48%] bg-gradient-to-t from-gray-950 via-gray-950/75 to-transparent"
           aria-hidden
         />
-        <div className="absolute inset-x-0 bottom-0 p-4 sm:p-6">
-          <h1 className="sf-page-title drop-shadow-lg">{title}</h1>
-          {logline?.trim() ? (
-            <p className="mt-2 text-base sm:text-lg text-gray-200/95 italic leading-relaxed max-w-3xl drop-shadow-md line-clamp-3">
-              {logline}
-            </p>
+        <div className="absolute inset-x-0 bottom-0 p-4 sm:p-6 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+          <div className="min-w-0 flex-1">
+            <h1 className="sf-page-title drop-shadow-lg">{title}</h1>
+            {logline?.trim() ? (
+              <p className="mt-2 text-base sm:text-lg text-gray-200/95 italic leading-relaxed max-w-3xl drop-shadow-md line-clamp-3">
+                {logline}
+              </p>
+            ) : null}
+          </div>
+          {onPlayStoryboard ? (
+            <button
+              type="button"
+              onClick={onPlayStoryboard}
+              className="inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 active:scale-[0.99] px-5 py-3 text-sm sm:text-base font-semibold text-slate-950 shadow-xl shadow-emerald-950/60 ring-1 ring-emerald-300/60 transition shrink-0"
+              title="Play narrated storyboard with background score, chapter navigation, and language controls"
+            >
+              <Play className="h-4 w-4 sm:h-5 sm:w-5 fill-current" />
+              <span>Play Storyboard</span>
+            </button>
           ) : null}
         </div>
       </div>

@@ -556,7 +556,22 @@ export function TreatmentCard({
                 {(() => {
                   return (
                     <TooltipProvider>
-                      <div className="flex items-center gap-1">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        {/* Primary Storyboard Player CTA — immediately visible upon opening the Blueprint */}
+                        {Array.isArray((activeVariant as any)?.beats) && (activeVariant as any).beats.length > 0 && (
+                          <button
+                            type="button"
+                            onClick={() => openStoryboardPlayer(0)}
+                            className="inline-flex items-center gap-1.5 h-8 rounded-lg bg-emerald-500 hover:bg-emerald-400 px-3 text-xs font-semibold text-slate-950 shadow-sm shadow-emerald-950/40 transition"
+                            title="Play narrated storyboard with background score, chapter navigation, and language controls"
+                          >
+                            <Play className="w-3.5 h-3.5 fill-current" />
+                            <span>Play Storyboard</span>
+                            <span className="rounded bg-slate-950/15 px-1.5 py-0.5 text-[10px] font-bold tabular-nums">
+                              {(activeVariant as any).beats.length}
+                            </span>
+                          </button>
+                        )}
 
                         {/* Assistant — scoped AI edits across the whole blueprint */}
                         <AssistantButton

@@ -2,7 +2,7 @@
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
-import { Loader2, Play, Volume2 } from 'lucide-react'
+import { Loader2, Volume2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { BlueprintReviewSection } from './BlueprintReviewSection'
 import { BlueprintStoryboardPlayer } from './BlueprintStoryboardPlayer'
@@ -451,101 +451,76 @@ export function BlueprintShareViewer({ token }: Props) {
     setStoryboardPlayerOpen(true)
   }
 
-  const audioBanner = (allowTts || reviewBeats.length > 0) ? (
-    <div className="space-y-2">
-      {reviewBeats.length > 0 ? (
-        <div className="rounded-xl border border-emerald-500/30 bg-gradient-to-r from-emerald-950/40 via-slate-900/90 to-slate-900/90 px-4 py-3 flex flex-wrap items-center justify-between gap-3">
-          <div className="space-y-0.5">
-            <div className="text-xs sm:text-sm font-semibold text-white">
-              Narrated Storyboard Player
-            </div>
-            <p className="text-[11px] sm:text-xs text-slate-300">
-              Watch all {reviewBeats.length} {reviewBeats.length === 1 ? 'chapter' : 'chapters'} in 16:9 widescreen with narration, background score, and chapter controls.
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={() => openShareStoryboardPlayer(0)}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 px-3.5 py-2 text-xs sm:text-sm font-semibold text-slate-950 transition shrink-0 shadow-sm"
-          >
-            <Play className="h-4 w-4" />
-            Play Storyboard
-          </button>
+  const audioBanner = allowTts ? (
+    isGeneratingAudio ? (
+      <div className="rounded-xl border border-purple-500/30 bg-purple-500/10 px-4 py-2.5 flex items-center justify-between gap-3">
+        <div className="flex items-center gap-2.5 text-xs sm:text-sm text-purple-200">
+          <Loader2 className="h-4 w-4 animate-spin text-purple-300 shrink-0" />
+          <span>
+            {audioReadyCount > 0
+              ? `Narration preparing (${audioReadyCount}/${totalAudioSections} sections ready)…`
+              : 'Narration is being prepared by the creator…'}
+          </span>
         </div>
-      ) : null}
-
-      {allowTts ? (
-        isGeneratingAudio ? (
-          <div className="rounded-xl border border-purple-500/30 bg-purple-500/10 px-4 py-2.5 flex items-center justify-between gap-3">
-            <div className="flex items-center gap-2.5 text-xs sm:text-sm text-purple-200">
-              <Loader2 className="h-4 w-4 animate-spin text-purple-300 shrink-0" />
-              <span>
-                {audioReadyCount > 0
-                  ? `Narration preparing (${audioReadyCount}/${totalAudioSections} sections ready)…`
-                  : 'Narration is being prepared by the creator…'}
-              </span>
-            </div>
-          </div>
-        ) : hasCachedAudio ? (
-          <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-emerald-300/85 px-1">
-            <div className="flex items-center gap-2">
-              <Volume2 className="h-3.5 w-3.5 text-emerald-400 shrink-0" />
-              <span>Narration ready — tap Listen on any section or chapter below.</span>
-            </div>
-            {availableAudioLanguages.length > 1 ? (
-              <div className="flex flex-wrap items-center gap-1.5">
-                <span className="text-slate-400">Audio languages:</span>
-                {availableAudioLanguages.map((langCode) => {
-                  const active =
-                    reviewLanguage === langCode ||
-                    reviewLanguage.startsWith(`${langCode}-`)
-                  return (
-                    <button
-                      key={langCode}
-                      type="button"
-                      onClick={() => setReviewLanguage(langCode)}
-                      className={cn(
-                        'rounded-md border px-2 py-0.5 text-[11px] font-medium uppercase transition',
-                        active
-                          ? 'border-emerald-400/50 bg-emerald-500/20 text-emerald-200'
-                          : 'border-slate-700 bg-slate-900/70 text-slate-300 hover:border-slate-500 hover:text-white'
-                      )}
-                    >
-                      {langCode}
-                    </button>
-                  )
-                })}
-              </div>
-            ) : null}
-          </div>
-        ) : availableAudioLanguages.length > 0 ? (
-          <div className="rounded-xl border border-slate-700/70 bg-slate-900/75 px-4 py-2.5 flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-2.5 text-xs sm:text-sm text-slate-300">
-              <Volume2 className="h-4 w-4 text-slate-400 shrink-0" />
-              <span>
-                Narrated audio for this Blueprint was published in{' '}
-                <strong className="text-white">
-                  {availableAudioLanguages.map((c) => c.toUpperCase()).join(', ')}
-                </strong>
-                .
-              </span>
-            </div>
-            <div className="flex flex-wrap items-center gap-1.5">
-              {availableAudioLanguages.map((langCode) => (
+      </div>
+    ) : hasCachedAudio ? (
+      <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-emerald-300/85 px-1">
+        <div className="flex items-center gap-2">
+          <Volume2 className="h-3.5 w-3.5 text-emerald-400 shrink-0" />
+          <span>Narration ready — tap Play Storyboard above or Listen on any section below.</span>
+        </div>
+        {availableAudioLanguages.length > 1 ? (
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="text-slate-400">Audio languages:</span>
+            {availableAudioLanguages.map((langCode) => {
+              const active =
+                reviewLanguage === langCode ||
+                reviewLanguage.startsWith(`${langCode}-`)
+              return (
                 <button
                   key={langCode}
                   type="button"
                   onClick={() => setReviewLanguage(langCode)}
-                  className="inline-flex items-center gap-1 rounded-lg border border-purple-500/40 bg-purple-500/15 hover:bg-purple-500/25 px-2.5 py-1 text-xs font-medium text-purple-200 uppercase transition"
+                  className={cn(
+                    'rounded-md border px-2 py-0.5 text-[11px] font-medium uppercase transition',
+                    active
+                      ? 'border-emerald-400/50 bg-emerald-500/20 text-emerald-200'
+                      : 'border-slate-700 bg-slate-900/70 text-slate-300 hover:border-slate-500 hover:text-white'
+                  )}
                 >
-                  Switch to {langCode}
+                  {langCode}
                 </button>
-              ))}
-            </div>
+              )
+            })}
           </div>
-        ) : null
-      ) : null}
-    </div>
+        ) : null}
+      </div>
+    ) : availableAudioLanguages.length > 0 ? (
+      <div className="rounded-xl border border-slate-700/70 bg-slate-900/75 px-4 py-2.5 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-2.5 text-xs sm:text-sm text-slate-300">
+          <Volume2 className="h-4 w-4 text-slate-400 shrink-0" />
+          <span>
+            Narrated audio for this Blueprint was published in{' '}
+            <strong className="text-white">
+              {availableAudioLanguages.map((c) => c.toUpperCase()).join(', ')}
+            </strong>
+            .
+          </span>
+        </div>
+        <div className="flex flex-wrap items-center gap-1.5">
+          {availableAudioLanguages.map((langCode) => (
+            <button
+              key={langCode}
+              type="button"
+              onClick={() => setReviewLanguage(langCode)}
+              className="inline-flex items-center gap-1 rounded-lg border border-purple-500/40 bg-purple-500/15 hover:bg-purple-500/25 px-2.5 py-1 text-xs font-medium text-purple-200 uppercase transition"
+            >
+              Switch to {langCode}
+            </button>
+          ))}
+        </div>
+      </div>
+    ) : null
   ) : null
 
   if (placeholder) {
@@ -911,6 +886,7 @@ export function BlueprintShareViewer({ token }: Props) {
           }
           accentColor={brandSnapshot?.primaryColor}
           locale={portalLocale}
+          onPlayStoryboard={reviewBeats.length > 0 ? () => openShareStoryboardPlayer(0) : undefined}
         />
 
         {audioBanner}

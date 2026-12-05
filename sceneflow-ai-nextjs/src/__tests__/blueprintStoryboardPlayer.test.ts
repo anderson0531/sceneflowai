@@ -102,15 +102,22 @@ describe('Blueprint Storyboard Player helpers', () => {
     expect(playerSrc).toContain('data-chapter-thumb')
     expect(playerSrc).toContain("if (mode !== 'studio' || !allowTts) return null")
 
-    // Wired into Blueprint Studio
+    // Wired prominently into Blueprint Studio top toolbar (visible immediately upon opening)
+    const toolbarIdx = studioCardSrc.indexOf('/* Primary Storyboard Player CTA')
+    const tabsIdx = studioCardSrc.indexOf('<TabsContent value="beats"')
+    expect(toolbarIdx).toBeGreaterThan(-1)
+    expect(tabsIdx).toBeGreaterThan(toolbarIdx)
     expect(studioCardSrc).toContain('<BlueprintStoryboardPlayer')
     expect(studioCardSrc).toContain('mode="studio"')
     expect(studioCardSrc).toContain('Play Storyboard')
 
-    // Wired into Shared Blueprint Link
+    // Wired prominently into Shared Blueprint Link Hero (above the fold) + Chapters section
+    const heroSrc = readSource('src/components/blueprint/BlueprintReviewHero.tsx')
+    expect(heroSrc).toContain('onPlayStoryboard')
+    expect(heroSrc).toContain('Play Storyboard')
+    expect(shareViewerSrc).toContain('onPlayStoryboard=')
     expect(shareViewerSrc).toContain('<BlueprintStoryboardPlayer')
     expect(shareViewerSrc).toContain('mode="share"')
-    expect(shareViewerSrc).toContain('Play Storyboard')
     expect(shareSectionSrc).toContain('Storyboard Player')
   })
 })
