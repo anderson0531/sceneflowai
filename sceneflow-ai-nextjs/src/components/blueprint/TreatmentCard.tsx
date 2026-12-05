@@ -1961,6 +1961,13 @@ export function TreatmentCard({
                 ...data.variants[0]
               }
               setTreatmentVariants([newVariant])
+              if (newVariant.title) {
+                try {
+                  useGuideStore.getState().updateTitle(newVariant.title)
+                } catch {
+                  /* non-fatal */
+                }
+              }
             }
           }}
         />

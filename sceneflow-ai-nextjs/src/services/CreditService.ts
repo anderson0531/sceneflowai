@@ -783,18 +783,16 @@ export class CreditService {
   }
 
   /**
-   * Get credit breakdown (subscription vs addon credits)
+   * Compute credit breakdown from an already-loaded User row to avoid redundant
+   * `SELECT * FROM users` round-trips on hot paths like `/api/subscription/status`.
    */
-  static async getCreditBreakdown(userId: string): Promise<{
+  static async getCreditBreakdownForUser(user: User): Promise<{
     subscription_credits: number
     subscription_expires_at: Date | null
     addon_credits: number
     total_credits: number
     pack_expires_at: Date | null
   }> {
-    const user = await findUserWithAutoMigration(userId)
-    if (!user) throw new Error('User not found')
-
     let packExpiresAt: Date | null = null
     let subscriptionCredits = Number(user.subscription_credits_monthly || 0)
     let addonCredits = Number(user.addon_credits || 0)
@@ -825,6 +823,21 @@ export class CreditService {
       total_credits: totalCredits,
       pack_expires_at: packExpiresAt,
     }
+  }
+
+  /**
+   * Get credit breakdown (subscription vs addon credits)
+   */
+  static async getCreditBreakdown(userId: string): Promise<{
+    subscription_credits: number
+    subscription_expires_at: Date | null
+    addon_credits: number
+    total_credits: number
+    pack_expires_at: Date | null
+  }> {
+    const user = await findUserWithAutoMigration(userId)
+    if (!user) throw new Error('User not found')
+    return this.getCreditBreakdownForUser(user)
   }
 
   /**

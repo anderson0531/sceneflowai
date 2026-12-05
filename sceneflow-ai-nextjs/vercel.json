@@ -1,7 +1,7 @@
 {
   "buildCommand": "npm run build",
   "installCommand": "npm install",
-  "regions": ["sfo1"],
+  "regions": ["iad1"],
   "env": {
     "NODE_OPTIONS": "--max-old-space-size=4096"
   },

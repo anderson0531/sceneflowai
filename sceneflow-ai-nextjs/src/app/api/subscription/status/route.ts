@@ -2,13 +2,52 @@ import { NextRequest, NextResponse } from 'next/server'
 import { getServerSession } from 'next-auth'
 import { authOptions } from '../../../../lib/auth'
 import { AuthService } from '../../../../services/AuthService'
-import { SubscriptionService } from '../../../../services/SubscriptionService'
 import { CreditService } from '../../../../services/CreditService'
+import { User, SubscriptionTier } from '@/models'
 import { resolveUser } from '@/lib/userHelper'
-import { SANDBOX_CREDITS } from '@/lib/demo/uiSandboxProject'
 import { reconcileWhopUserPayments } from '@/lib/billing/whopReconcile'
 import { fulfillPendingApprovedGrantForUser } from '@/lib/admin/accessControlService'
+import { hasActiveSubscriptionAccess } from '@/lib/billing/subscriptionAccess'
 import { isAdminEmail } from '@/lib/adminUtils'
+
+async function loadUserWithTier(userIdOrEmail: string): Promise<{
+  user: User
+  tier: SubscriptionTier | null
+}> {
+  const isUuid =
+    /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(
+      userIdOrEmail
+    )
+  if (isUuid) {
+    try {
+      const direct = (await User.findByPk(userIdOrEmail, {
+        include: [
+          {
+            model: SubscriptionTier,
+            as: 'subscriptionTier',
+            required: false,
+          },
+        ],
+      })) as (User & { subscriptionTier?: SubscriptionTier | null }) | null
+      if (direct) {
+        return { user: direct, tier: direct.subscriptionTier || null }
+      }
+    } catch {
+      /* fall back to resolveUser */
+    }
+  }
+
+  const resolved = await resolveUser(userIdOrEmail)
+  let tier: SubscriptionTier | null = null
+  if (resolved.subscription_tier_id) {
+    try {
+      tier = await SubscriptionTier.findByPk(resolved.subscription_tier_id)
+    } catch {
+      tier = null
+    }
+  }
+  return { user: resolved, tier }
+}
 
 /**
  * GET /api/subscription/status
@@ -41,22 +80,35 @@ export async function GET(req: NextRequest) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
     }
 
-    let user = await resolveUser(userId)
-
-    // Auto-fulfill any pending pre-launch approval granted by an admin before signup/login
-    try {
-      const fulfilled = await fulfillPendingApprovedGrantForUser({
-        id: user.id,
-        email: user.email,
-      })
-      if (fulfilled) {
-        user = await resolveUser(userId)
-      }
-    } catch (fulfillErr) {
-      console.warn('[Subscription Status API] Prelaunch auto-fulfill warning:', fulfillErr)
-    }
+    let { user, tier } = await loadUserWithTier(userId)
 
     const shouldReconcile = req.nextUrl.searchParams.get('reconcile') === '1'
+    const alreadyHasAccess = hasActiveSubscriptionAccess({
+      subscriptionStatus: user.subscription_status ?? null,
+      tierName: tier?.name ?? null,
+      tierId: tier?.id ?? null,
+      oneTimeTiersPurchased: Array.isArray(user.one_time_tiers_purchased)
+        ? user.one_time_tiers_purchased
+        : [],
+      isAdmin: isAdminEmail(user.email),
+    })
+
+    // Only probe prelaunch approval grants when the user lacks active access
+    // (or when reconciliation is explicitly requested) to keep hot dashboard loads fast.
+    if (!alreadyHasAccess || shouldReconcile) {
+      try {
+        const fulfilled = await fulfillPendingApprovedGrantForUser({
+          id: user.id,
+          email: user.email,
+        })
+        if (fulfilled) {
+          ;({ user, tier } = await loadUserWithTier(user.id))
+        }
+      } catch (fulfillErr) {
+        console.warn('[Subscription Status API] Prelaunch auto-fulfill warning:', fulfillErr)
+      }
+    }
+
     if (shouldReconcile) {
       const reconciled = await reconcileWhopUserPayments({
         id: user.id,
@@ -64,37 +116,37 @@ export async function GET(req: NextRequest) {
         whop_user_id: user.whop_user_id,
       })
       if (reconciled.fulfilledPayments.length > 0) {
-        user = await resolveUser(userId)
+        ;({ user, tier } = await loadUserWithTier(user.id))
       }
     }
 
-    const subscription = await SubscriptionService.getUserSubscription(userId)
-    const credits = await CreditService.getCreditBreakdown(userId)
+    const credits = await CreditService.getCreditBreakdownForUser(user)
     const accountActive = user.is_active !== false
 
     return NextResponse.json({
       success: true,
       subscription: {
-        tier: accountActive && subscription.tier ? {
-          id: subscription.tier.id,
-          name: subscription.tier.name,
-          display_name: subscription.tier.display_name,
-          monthly_price_usd: Number(subscription.tier.monthly_price_usd),
-          annual_price_usd: Number(subscription.tier.annual_price_usd),
-          included_credits_monthly: Number(subscription.tier.included_credits_monthly),
-          storage_gb: subscription.tier.storage_gb,
-          max_resolution: subscription.tier.max_resolution,
-          ai_model_access: subscription.tier.ai_model_access,
-          byok_access: subscription.tier.byok_access,
-          processing_priority: subscription.tier.processing_priority,
-          collaboration_seats: subscription.tier.collaboration_seats,
-          features: subscription.tier.features,
+        tier: accountActive && tier ? {
+          id: tier.id,
+          name: tier.name,
+          display_name: tier.display_name,
+          monthly_price_usd: Number(tier.monthly_price_usd),
+          annual_price_usd: Number(tier.annual_price_usd),
+          included_credits_monthly: Number(tier.included_credits_monthly),
+          max_projects: tier.max_projects ?? null,
+          storage_gb: tier.storage_gb,
+          max_resolution: tier.max_resolution,
+          ai_model_access: tier.ai_model_access,
+          byok_access: tier.byok_access,
+          processing_priority: tier.processing_priority,
+          collaboration_seats: tier.collaboration_seats,
+          features: tier.features,
         } : null,
-        status: accountActive ? subscription.status : 'cancelled',
-        startDate: subscription.startDate,
-        endDate: subscription.endDate,
-        monthlyCredits: subscription.monthlyCredits,
-        creditsExpiresAt: subscription.creditsExpiresAt,
+        status: accountActive ? user.subscription_status : 'cancelled',
+        startDate: user.subscription_start_date || null,
+        endDate: user.subscription_end_date || null,
+        monthlyCredits: Number(user.subscription_credits_monthly || 0),
+        creditsExpiresAt: user.subscription_credits_expires_at || null,
       },
       credits: {
         subscription_credits: credits.subscription_credits,

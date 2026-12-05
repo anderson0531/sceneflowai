@@ -164,15 +164,20 @@ export default function ProjectsPage() {
     null
   )
   const [isDeleting, setIsDeleting] = useState(false)
-  const [ownershipSynced, setOwnershipSynced] = useState(false)
+  const [loadError, setLoadError] = useState<string | null>(null)
 
   const router = useRouter()
   const { data: session, status: authStatus } = useSession()
   const abortRef = useRef<AbortController | null>(null)
+  const ownershipSyncedRef = useRef(false)
 
   // Selected project for dashboard display
   const selectedProjectId = useEnhancedStore((s: any) => s.selectedProjectId)
   const setSelectedProjectId = useEnhancedStore((s: any) => s.setSelectedProjectId)
+  const selectedProjectIdRef = useRef<string | null>(selectedProjectId)
+  useEffect(() => {
+    selectedProjectIdRef.current = selectedProjectId
+  }, [selectedProjectId])
 
   // Sync active workspace scope from header WorkspaceSwitcher
   useEffect(() => {
@@ -200,8 +205,11 @@ export default function ProjectsPage() {
     setSelectedIds(new Set())
   }
 
-  // Get user ID from session, with fallback sync for localStorage projects
+  // Always prefer canonical session.user.id (UUID) to match /dashboard and avoid email-vs-UUID mismatch
   const getUserId = useCallback(() => {
+    if (session?.user?.id) {
+      return session.user.id
+    }
     if (session?.user?.email) {
       return session.user.email
     }
@@ -214,17 +222,17 @@ export default function ProjectsPage() {
       return userId
     }
     return 'anonymous'
-  }, [session?.user?.email])
+  }, [session?.user?.id, session?.user?.email])
 
-  // Sync project ownership from localStorage UUID to session user ID
+  // Sync project ownership from localStorage UUID to session user ID (ref-guarded so it never triggers a duplicate fetch)
   const syncProjectOwnership = useCallback(async () => {
-    if (!session?.user?.id || ownershipSynced) return
+    if (!session?.user?.id || ownershipSyncedRef.current) return
+    ownershipSyncedRef.current = true
 
     const localStorageUserId =
       typeof window !== 'undefined' ? localStorage.getItem('authUserId') : null
 
     if (!localStorageUserId || localStorageUserId === session.user.id) {
-      setOwnershipSynced(true)
       return
     }
 
@@ -245,8 +253,7 @@ export default function ProjectsPage() {
     } catch {
       // Silently fail - not critical
     }
-    setOwnershipSynced(true)
-  }, [session?.user?.id, ownershipSynced])
+  }, [session?.user?.id])
 
   // Load workspace team members (for multi-PM filter + inline/bulk assignment)
   useEffect(() => {
@@ -304,73 +311,83 @@ export default function ProjectsPage() {
       const res = await fetch(`/api/projects?${qs.toString()}`, {
         signal: controller.signal,
       })
-      const data = await res.json()
+      const data = await res.json().catch(() => ({}))
 
       if (controller.signal.aborted) return
 
-      if (data.success && Array.isArray(data.projects)) {
-        const rawProjects = data.projects
-        const realProjects = rawProjects.filter((p: any) => !isDemoProjectId(p.id))
-        const effectiveList = realProjects.length > 0 ? realProjects : rawProjects
-
-        setProjects(effectiveList)
-        setTotalCount(typeof data.total === 'number' ? data.total : effectiveList.length)
-        setTotalPages(
-          typeof data.totalPages === 'number'
-            ? data.totalPages
-            : Math.max(1, Math.ceil((data.total || effectiveList.length) / pageSize))
+      if (!res.ok || !data.success || !Array.isArray(data.projects)) {
+        setLoadError(
+          data.error ||
+            data.databaseWarning ||
+            'Unable to load your projects right now. Please try again.'
         )
+        return
+      }
 
-        if (data.facets) {
-          setFacets(data.facets as ProjectFacetCounts)
-        } else {
-          // Fallback local calculation when facets omitted (e.g., sandbox fallback)
-          const nonArchived = effectiveList.filter((p: any) => p.status !== 'archived')
-          setFacets({
-            totalNonArchived: nonArchived.length,
-            blueprintCount: nonArchived.filter(
-              (p: any) => normalizeWorkflowStep(p.currentStep) === 'blueprint'
-            ).length,
-            productionCount: nonArchived.filter(
-              (p: any) => normalizeWorkflowStep(p.currentStep) !== 'blueprint'
-            ).length,
-            activeCount: nonArchived.filter(
-              (p: any) => isProjectActiveStatus(p.status) || p.status === 'draft'
-            ).length,
-            completedCount: nonArchived.filter((p: any) => isProjectCompleted(p)).length,
-            archivedCount: effectiveList.filter((p: any) => p.status === 'archived').length,
-            clientTotal: nonArchived.filter((p: any) =>
-              Boolean(p.metadata?.clientOrder?.isClientProject)
-            ).length,
-            actionRequiredCount: nonArchived.filter(
-              (p: any) => p.metadata?.clientOrder?.actionState === 'action_required'
-            ).length,
-            waitingOnClientCount: nonArchived.filter(
-              (p: any) => p.metadata?.clientOrder?.actionState === 'waiting_on_client'
-            ).length,
-            clientApprovedCount: nonArchived.filter(
-              (p: any) => p.metadata?.clientOrder?.actionState === 'client_approved'
-            ).length,
-            unassignedCount: nonArchived.length,
-          })
-        }
+      setLoadError(
+        data.demoFallback
+          ? data.databaseWarning || 'Showing offline sandbox projects — database temporarily unavailable.'
+          : null
+      )
 
-        if (realProjects.length > 0 && page === 1 && !debouncedQuery && filterStatus === 'all') {
-          if (!selectedProjectId || isDemoProjectId(selectedProjectId)) {
-            setSelectedProjectId(realProjects[0].id)
-          }
-        }
+      // Preserve all live DB projects owned by the user (including materialized flagship
+      // Blueprint projects).
+      const effectiveList = data.projects
+      const nonDemoProjects = effectiveList.filter((p: any) => !isDemoProjectId(p.id))
+
+      setProjects(effectiveList)
+      setTotalCount(typeof data.total === 'number' ? data.total : effectiveList.length)
+      setTotalPages(
+        typeof data.totalPages === 'number'
+          ? data.totalPages
+          : Math.max(1, Math.ceil((data.total || effectiveList.length) / pageSize))
+      )
+
+      if (data.facets) {
+        setFacets(data.facets as ProjectFacetCounts)
       } else {
-        setProjects([])
-        setTotalCount(0)
-        setTotalPages(1)
+        // Fallback local calculation when facets omitted (e.g., sandbox fallback)
+        const nonArchived = effectiveList.filter((p: any) => p.status !== 'archived')
+        setFacets({
+          totalNonArchived: nonArchived.length,
+          blueprintCount: nonArchived.filter(
+            (p: any) => normalizeWorkflowStep(p.currentStep) === 'blueprint'
+          ).length,
+          productionCount: nonArchived.filter(
+            (p: any) => normalizeWorkflowStep(p.currentStep) !== 'blueprint'
+          ).length,
+          activeCount: nonArchived.filter(
+            (p: any) => isProjectActiveStatus(p.status) || p.status === 'draft'
+          ).length,
+          completedCount: nonArchived.filter((p: any) => isProjectCompleted(p)).length,
+          archivedCount: effectiveList.filter((p: any) => p.status === 'archived').length,
+          clientTotal: nonArchived.filter((p: any) =>
+            Boolean(p.metadata?.clientOrder?.isClientProject)
+          ).length,
+          actionRequiredCount: nonArchived.filter(
+            (p: any) => p.metadata?.clientOrder?.actionState === 'action_required'
+          ).length,
+          waitingOnClientCount: nonArchived.filter(
+            (p: any) => p.metadata?.clientOrder?.actionState === 'waiting_on_client'
+          ).length,
+          clientApprovedCount: nonArchived.filter(
+            (p: any) => p.metadata?.clientOrder?.actionState === 'client_approved'
+          ).length,
+          unassignedCount: nonArchived.length,
+        })
+      }
+
+      if (effectiveList.length > 0 && page === 1 && !debouncedQuery && filterStatus === 'all') {
+        const currentSelected = selectedProjectIdRef.current
+        const preferred = nonDemoProjects[0] || effectiveList[0]
+        if (!currentSelected || (nonDemoProjects.length > 0 && isDemoProjectId(currentSelected))) {
+          setSelectedProjectId(preferred.id)
+        }
       }
     } catch (error: any) {
       if (error?.name === 'AbortError') return
       console.error('Failed to load projects:', error)
-      setProjects([])
-      setTotalCount(0)
-      setTotalPages(1)
+      setLoadError(error?.message || 'Unable to load your projects right now. Please try again.')
     } finally {
       if (!controller.signal.aborted) {
         setLoading(false)
@@ -390,16 +407,15 @@ export default function ProjectsPage() {
     sortBy,
     debouncedQuery,
     activeWorkspaceOwnerId,
-    selectedProjectId,
     setSelectedProjectId,
   ])
 
-  // Sync ownership and fetch projects when auth or query params change
+  // Sync ownership once and fetch projects when auth or query params change
   useEffect(() => {
     if (authStatus === 'loading') return
     let cancelled = false
     ;(async () => {
-      if (authStatus === 'authenticated' && session?.user?.id && !ownershipSynced) {
+      if (authStatus === 'authenticated' && session?.user?.id && !ownershipSyncedRef.current) {
         await syncProjectOwnership()
       }
       if (!cancelled) {
@@ -409,7 +425,7 @@ export default function ProjectsPage() {
     return () => {
       cancelled = true
     }
-  }, [authStatus, session?.user?.id, ownershipSynced, syncProjectOwnership, loadProjects])
+  }, [authStatus, session?.user?.id, syncProjectOwnership, loadProjects])
 
   // Listen for project updates (e.g., thumbnail generation, budget updates)
   useEffect(() => {
@@ -699,6 +715,25 @@ export default function ProjectsPage() {
           </div>
         }
       />
+
+      {loadError && (
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-500/35 bg-amber-500/10 px-4 py-3 text-sm text-amber-200">
+          <div className="flex items-center gap-2 min-w-0">
+            <AlertCircle className="h-4 w-4 shrink-0 text-amber-400" />
+            <span className="truncate">{loadError}</span>
+          </div>
+          <Button
+            type="button"
+            size="sm"
+            variant="secondary"
+            onClick={() => void loadProjects()}
+            className="border border-amber-500/40 bg-amber-500/20 text-amber-100 hover:bg-amber-500/30"
+          >
+            <RotateCcw className="w-3.5 h-3.5 mr-1.5" />
+            Retry
+          </Button>
+        </div>
+      )}
 
       {/* Producer Client Action Triage Bar */}
       {(facets.clientTotal > 0 || clientFilter !== 'all') && (

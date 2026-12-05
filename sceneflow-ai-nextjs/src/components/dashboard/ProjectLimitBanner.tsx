@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react'
 import { AlertCircle, X } from 'lucide-react'
 import { getBillingUrl } from '@/lib/billing/billingUrls'
+import { fetchSubscriptionStatusCached } from '@/lib/billing/subscriptionStatusCache'
 
 interface ProjectLimits {
   canCreateProject: boolean
@@ -20,11 +21,24 @@ export function ProjectLimitBanner({ userId }: { userId: string }) {
       setLoading(false)
       return
     }
+    let cancelled = false
     
     const fetchLimits = async () => {
       try {
+        // Reuse the cached /api/subscription/status response first: paid unlimited
+        // tiers and admins have no project cap and don't need an extra DB round-trip.
+        const statusData = await fetchSubscriptionStatusCached({ userKey: userId })
+        if (cancelled) return
+        const tier = statusData?.subscription?.tier
+        const hasActiveSub = statusData?.subscription?.status === 'active' && Boolean(tier)
+        if (statusData?.isAdmin || (hasActiveSub && (tier?.max_projects === null || tier?.max_projects === undefined))) {
+          setLimits({ canCreateProject: true, currentProjects: 0, maxProjects: null })
+          setLoading(false)
+          return
+        }
+
         const res = await fetch('/api/subscription/limits')
-        if (res.ok) {
+        if (res.ok && !cancelled) {
           const data = await res.json()
           if (data.success && data.limits?.projects) {
             setLimits(data.limits.projects)
@@ -33,11 +47,14 @@ export function ProjectLimitBanner({ userId }: { userId: string }) {
       } catch (error) {
         console.error('Failed to fetch limits:', error)
       } finally {
-        setLoading(false)
+        if (!cancelled) setLoading(false)
       }
     }
     
-    fetchLimits()
+    void fetchLimits()
+    return () => {
+      cancelled = true
+    }
   }, [userId])
   
   if (loading || !limits || !limits.maxProjects || dismissed) {

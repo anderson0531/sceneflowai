@@ -70,18 +70,20 @@ describe('connection-capacity errors are recognised', () => {
 })
 
 describe('pool is sized for serverless', () => {
-  it('defaults to one, because a frozen instance holds its sockets open', () => {
-    expect(CONFIG).toMatch(/function poolMaxFromEnv[\s\S]*?return 1\n\}/)
-    expect(CONFIG).not.toContain('const pool = { max: 5')
+  it('defaults to one for unpooled/Cloud SQL and scales up when connected through a Neon/PgBouncer pooler', () => {
+    expect(CONFIG).toMatch(/function poolMaxFromEnv\(defaultMax = 1\)/)
+    expect(CONFIG).toContain('selectedConnectionIsPooled')
+    expect(CONFIG).toContain('max: poolMaxFromEnv(1)')
+    expect(CONFIG).toContain('max: poolMaxFromEnv(5)')
   })
 
   it('is overridable without a code change', () => {
     expect(CONFIG).toContain('DB_POOL_MAX')
   })
 
-  it('destroys sockets after each use so frozen isolates hold none', () => {
+  it('destroys sockets after each use on unpooled connections so frozen isolates hold none', () => {
     // idle/evict never run while Vercel has the isolate frozen; maxUses is what
-    // actually returns the Cloud SQL slot when the request ends.
+    // actually returns the unpooled / Cloud SQL slot when the request ends.
     expect(CONFIG).toMatch(/maxUses:\s*1/)
     expect(CONFIG).toContain('evict:')
   })

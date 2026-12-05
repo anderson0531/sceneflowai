@@ -8,8 +8,10 @@ import ProjectAssignment from '@/models/ProjectAssignment'
 import { sequelize } from '@/config/database'
 import { ensureProducerPlatformSchema } from '@/lib/database/migrateProducerPlatform'
 import { SubscriptionService } from '../../../services/SubscriptionService'
+import { getServerSession } from 'next-auth'
+import { authOptions } from '@/lib/auth'
 import { getAuthenticatedUserId } from '@/lib/projectAccess'
-import { resolveUserId } from '@/lib/userHelper'
+import { resolveUser, resolveUserId } from '@/lib/userHelper'
 import { normalizeWorkflowStep } from '@/constants/workflowSteps'
 import { slimProjectResponseMetadata } from '@/lib/projects/slimProjectPutPayload'
 import {
@@ -111,39 +113,50 @@ export async function GET(request: NextRequest) {
       return response
     }
 
-    if (!userIdParam) {
-      console.log(`[${timestamp}] [GET /api/projects] Missing userId`)
-      return NextResponse.json({ success: false, error: 'Missing userId' }, { status: 401 })
-    }
+    // Always prefer the canonical authenticated session user so /dashboard and
+    // /dashboard/projects resolve the exact same DB user_id (never drifting
+    // between email vs UUID query params).
+    const sessionUserId = await getAuthenticatedUserId(request)
+    let resolvedUserId: string | null = sessionUserId
 
-    let resolvedUserId: string
-    try {
-      resolvedUserId = await resolveUserId(userIdParam)
-      console.log(`[${timestamp}] [GET /api/projects] Resolved userId: ${userIdParam} -> ${resolvedUserId}`)
-    } catch (err) {
-      console.error(`[${timestamp}] [GET /api/projects] Failed to resolve user (serving UI Sandbox fallback):`, err)
-      const demoSummaries = getAllUiSandboxProjectSummaries()
-      return NextResponse.json({
-        success: true,
-        projects: demoSummaries,
-        page: 1,
-        pageSize: 20,
-        total: demoSummaries.length,
-        demoFallback: true,
-      })
+    if (!resolvedUserId) {
+      if (!userIdParam) {
+        console.log(`[${timestamp}] [GET /api/projects] Missing userId`)
+        return NextResponse.json({ success: false, error: 'Missing userId' }, { status: 401 })
+      }
+      try {
+        resolvedUserId = await resolveUserId(userIdParam)
+        console.log(`[${timestamp}] [GET /api/projects] Resolved userId: ${userIdParam} -> ${resolvedUserId}`)
+      } catch (err) {
+        console.error(`[${timestamp}] [GET /api/projects] Failed to resolve user:`, err)
+        if (process.env.ALLOW_DEMO_FALLBACK === 'true' && process.env.NODE_ENV !== 'production') {
+          const demoSummaries = getAllUiSandboxProjectSummaries()
+          return NextResponse.json({
+            success: true,
+            projects: demoSummaries,
+            page: 1,
+            pageSize: 20,
+            total: demoSummaries.length,
+            demoFallback: true,
+          })
+        }
+        return NextResponse.json(
+          {
+            success: false,
+            error: 'Unable to load projects right now. Please retry.',
+            databaseWarning: err instanceof Error ? err.message : 'User resolution failed',
+          },
+          { status: 503 }
+        )
+      }
     }
 
     if (!resolvedUserId) {
       console.error(`[${timestamp}] [GET /api/projects] resolveUserId returned empty id for: ${userIdParam}`)
-      const demoSummaries = getAllUiSandboxProjectSummaries()
-      return NextResponse.json({
-        success: true,
-        projects: demoSummaries,
-        page: 1,
-        pageSize: 20,
-        total: demoSummaries.length,
-        demoFallback: true,
-      })
+      return NextResponse.json(
+        { success: false, error: 'Unable to resolve user account' },
+        { status: 503 }
+      )
     }
 
     console.log(`[${timestamp}] [GET /api/projects] Fetching projects for userId:`, resolvedUserId)
@@ -156,16 +169,27 @@ export async function GET(request: NextRequest) {
     const accessibleOwnerIds = scope.accessibleOwnerIds
     const selfAssignedProjectIds = scope.selfAssignedProjectIds
 
-    // Resolve PM assignment filters when requested or when computing unassigned facet
+    // Resolve PM assignment filters when requested or when computing unassigned facet.
+    // Cache the fetched rows so page PM hydration below reuses them without an extra DB query.
     let assignedProjectIdsForPm: string[] | null = null
     let allAssignedProjectIds: string[] | null = null
+    let cachedWorkspaceAssignments: Array<{
+      project_id: string
+      member_user_id: string
+      owner_user_id: string
+    }> | null = null
     if (listParams.assignedPm !== 'all' || includeFacets) {
       try {
         const ownerIdsList = Array.from(accessibleOwnerIds)
         const allWsAssignments = await ProjectAssignment.findAll({
           where: { owner_user_id: { [Op.in]: ownerIdsList } },
-          attributes: ['project_id', 'member_user_id'],
+          attributes: ['project_id', 'member_user_id', 'owner_user_id'],
         })
+        cachedWorkspaceAssignments = allWsAssignments.map((a) => ({
+          project_id: a.project_id,
+          member_user_id: a.member_user_id,
+          owner_user_id: a.owner_user_id,
+        }))
         allAssignedProjectIds = Array.from(
           new Set([
             ...allWsAssignments.map((a) => a.project_id),
@@ -324,18 +348,27 @@ export async function GET(request: NextRequest) {
         : Promise.resolve(null),
     ])
 
-    // Batch-hydrate assigned PM details for the returned page
+    // Batch-hydrate assigned PM details for the returned page.
+    // Reuse workspace assignments already fetched above (and skip entirely for
+    // lightweight dashboard summary requests without facets or team assignments).
     const assignedMembersByProject = new Map<
       string,
       Array<{ memberUserId: string; memberEmail: string; role: string }>
     >()
     const pageProjectIds = rows.map((p: any) => p.id)
-    if (pageProjectIds.length > 0) {
+    const shouldHydratePm =
+      pageProjectIds.length > 0 &&
+      (includeFacets || listParams.assignedPm !== 'all' || !isSummary)
+    if (shouldHydratePm) {
       try {
-        const pageAssignments = await ProjectAssignment.findAll({
-          where: { project_id: { [Op.in]: pageProjectIds } },
-          attributes: ['project_id', 'member_user_id', 'owner_user_id'],
-        })
+        const pageProjectIdSet = new Set(pageProjectIds)
+        const pageAssignments =
+          cachedWorkspaceAssignments !== null && selfAssignedProjectIds.length === 0
+            ? cachedWorkspaceAssignments.filter((a) => pageProjectIdSet.has(a.project_id))
+            : await ProjectAssignment.findAll({
+                where: { project_id: { [Op.in]: pageProjectIds } },
+                attributes: ['project_id', 'member_user_id', 'owner_user_id'],
+              })
         if (pageAssignments.length > 0) {
           const memberUserIds = Array.from(new Set(pageAssignments.map((a) => a.member_user_id)))
           const ownerIds = Array.from(new Set(pageAssignments.map((a) => a.owner_user_id)))
@@ -434,7 +467,7 @@ export async function GET(request: NextRequest) {
         demoMode: true,
       })
     }
-    if (!requestedId) {
+    if (!requestedId && process.env.ALLOW_DEMO_FALLBACK === 'true' && process.env.NODE_ENV !== 'production') {
       const demoSummaries = getAllUiSandboxProjectSummaries()
       return NextResponse.json({
         success: true,
@@ -449,8 +482,9 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ 
       success: false, 
       error: error instanceof Error ? error.message : 'Unknown error',
+      databaseWarning: error instanceof Error ? error.message : 'Database temporarily unavailable',
       errorSource: 'database' // Add source identifier
-    }, { status: 500 })
+    }, { status: 503 })
   }
 }
 
@@ -462,32 +496,65 @@ export async function POST(request: NextRequest) {
     
     const body = await request.json()
     const { userId: bodyUserId, title, description, metadata, currentStep } = body || {}
+    const session = (await getServerSession(authOptions as any).catch(() => null)) as {
+      user?: { id?: string; email?: string }
+    } | null
     const sessionUserId = await getAuthenticatedUserId(request)
-    const userId = sessionUserId || bodyUserId
+
+    // Never orphan an authenticated user's project under a browser localStorage UUID
+    // if session resolution fails transiently — require canonical user resolution.
+    let userId: string | null = sessionUserId || (session?.user ? null : bodyUserId || null)
+    if (session?.user && !userId) {
+      const fallbackIdent = session.user.id || session.user.email
+      if (!fallbackIdent) {
+        return NextResponse.json({ success: false, error: 'Authentication session invalid' }, { status: 401 })
+      }
+      try {
+        const resolved = await resolveUser(fallbackIdent)
+        if (!resolved?.id) {
+          return NextResponse.json({ success: false, error: 'Unable to resolve user account' }, { status: 503 })
+        }
+        userId = resolved.id
+      } catch (resolveErr) {
+        return NextResponse.json(
+          {
+            success: false,
+            error: 'Database temporarily unavailable while saving project. Please retry.',
+            details: resolveErr instanceof Error ? resolveErr.message : undefined,
+          },
+          { status: 503 }
+        )
+      }
+    }
 
     if (!title || typeof title !== 'string') {
       return NextResponse.json({ success: false, error: 'title is required' }, { status: 400 })
     }
-    
-    // Ensure user exists (auto-create if doesn't exist)
-    if (userId) {
-      let user = await User.findByPk(userId)
-      if (!user) {
-        console.log('[POST /api/projects] User not found, creating user:', userId)
+
+    if (!userId) {
+      return NextResponse.json({ success: false, error: 'Missing userId' }, { status: 401 })
+    }
+
+    // Ensure user exists (resolve canonical UUID when authenticated; only create temp
+    // shadow user for genuinely unauthenticated localStorage callers).
+    if (!session?.user) {
+      const isUuid =
+        /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(userId)
+      let user = isUuid ? await User.findByPk(userId) : await resolveUser(userId).catch(() => null)
+      if (!user && isUuid) {
+        console.log('[POST /api/projects] Unauthenticated user not found, creating temp user:', userId)
         user = await User.create({
           id: userId,
           email: `user-${userId}@temp.sceneflow.ai`,
           username: `user_${userId.slice(0, 8)}`,
-          password_hash: 'oauth-user', // Placeholder for OAuth users
+          password_hash: 'oauth-user',
           is_active: true,
-          email_verified: false
+          email_verified: false,
         })
-        console.log('[POST /api/projects] User created successfully')
       }
-    }
-
-    if (!userId) {
-      return NextResponse.json({ success: false, error: 'Missing userId' }, { status: 401 })
+      if (user?.id) {
+        userId = user.id
+      }
     }
     
     // Check project limits for user's subscription tier

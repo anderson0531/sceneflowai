@@ -18,6 +18,7 @@ import {
 } from '@/i18n/useUiLocale'
 
 const DISMISSED_KEY = 'sf-locale-suggestion-dismissed'
+const BOOTSTRAPPED_SESSION_KEY = 'sf-locale-bootstrapped-v1'
 
 /**
  * Reconciles the stored locale preference with the current device, once per app
@@ -38,6 +39,16 @@ export function LocaleBootstrap() {
   useEffect(() => {
     let cancelled = false
 
+    // Reconcile once per browser session so dashboard navigations do not fire
+    // an extra Postgres user lookup on every route mount.
+    try {
+      if (window.sessionStorage.getItem(BOOTSTRAPPED_SESSION_KEY) === '1') {
+        return
+      }
+    } catch {
+      /* ignore */
+    }
+
     ;(async () => {
       let profile: { uiLocale?: string; isExplicit?: boolean } | null = null
       try {
@@ -47,6 +58,12 @@ export function LocaleBootstrap() {
         return
       }
       if (cancelled || !profile) return
+
+      try {
+        window.sessionStorage.setItem(BOOTSTRAPPED_SESSION_KEY, '1')
+      } catch {
+        /* ignore */
+      }
 
       const cookieLocale = readUiLocaleCookie()
 

@@ -10,6 +10,12 @@ import {
   hasActiveSubscriptionAccess,
   isSubscriptionExemptDashboardPath,
 } from '@/lib/billing/subscriptionAccess'
+import {
+  clearSubscriptionStatusCache,
+  fetchSubscriptionStatusCached,
+  readVerifiedAccessCache,
+  writeVerifiedAccessCache,
+} from '@/lib/billing/subscriptionStatusCache'
 
 interface SubscriptionAccessGateProps {
   children: React.ReactNode
@@ -25,11 +31,13 @@ export function SubscriptionAccessGate({ children }: SubscriptionAccessGateProps
   const pathname = usePathname()
   const router = useRouter()
   const { data: session } = useSession()
+  const userKey = session?.user?.id || session?.user?.email || null
   const isAdminSession = isAdminEmail(session?.user?.email)
   const isExempt = isAdminSession || isSubscriptionExemptDashboardPath(pathname)
+  const cachedVerified = readVerifiedAccessCache(userKey)
 
-  const [checking, setChecking] = useState(!isExempt)
-  const [hasAccess, setHasAccess] = useState(isAdminSession)
+  const [checking, setChecking] = useState(!isExempt && !cachedVerified)
+  const [hasAccess, setHasAccess] = useState(isAdminSession || cachedVerified)
 
   useEffect(() => {
     clearDashboardRedirectAttempts()
@@ -40,16 +48,25 @@ export function SubscriptionAccessGate({ children }: SubscriptionAccessGateProps
       return
     }
 
+    // If access was already verified in this browser session, render children
+    // immediately without unmounting/blocking on every client navigation, and
+    // revalidate quietly in the background via the deduplicated cache.
+    const alreadyVerified = readVerifiedAccessCache(userKey)
+    if (alreadyVerified) {
+      setHasAccess(true)
+      setChecking(false)
+    } else {
+      setChecking(true)
+    }
+
     let cancelled = false
-    setChecking(true)
 
     const verifyAccess = async () => {
       try {
-        const res = await fetch('/api/subscription/status', {
-          cache: 'no-store',
-        })
-        if (!res.ok) {
-          if (!cancelled) {
+        const data = await fetchSubscriptionStatusCached({ userKey })
+        if (!data || !data.success) {
+          if (!cancelled && !alreadyVerified) {
+            clearSubscriptionStatusCache()
             setHasAccess(false)
             setChecking(false)
             router.replace('/dashboard/settings/billing?reason=subscription_required')
@@ -57,7 +74,6 @@ export function SubscriptionAccessGate({ children }: SubscriptionAccessGateProps
           return
         }
 
-        const data = await res.json()
         const allowed = hasActiveSubscriptionAccess({
           subscriptionStatus: data?.subscription?.status ?? null,
           tierName: data?.subscription?.tier?.name ?? null,
@@ -71,17 +87,19 @@ export function SubscriptionAccessGate({ children }: SubscriptionAccessGateProps
         if (cancelled) return
 
         if (!allowed) {
+          clearSubscriptionStatusCache()
           setHasAccess(false)
           setChecking(false)
           router.replace('/dashboard/settings/billing?reason=subscription_required')
           return
         }
 
+        writeVerifiedAccessCache(userKey)
         setHasAccess(true)
         setChecking(false)
       } catch (err) {
         console.error('[SubscriptionAccessGate] Failed to verify subscription access:', err)
-        if (!cancelled) {
+        if (!cancelled && !alreadyVerified) {
           setHasAccess(false)
           setChecking(false)
           router.replace('/dashboard/settings/billing?reason=subscription_required')
@@ -94,7 +112,7 @@ export function SubscriptionAccessGate({ children }: SubscriptionAccessGateProps
     return () => {
       cancelled = true
     }
-  }, [pathname, isExempt, isAdminSession, router])
+  }, [userKey, isExempt, isAdminSession, router])
 
   if (isExempt) {
     return <>{children}</>

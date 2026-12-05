@@ -7,6 +7,7 @@ import SeriesAssignment from '@/models/SeriesAssignment'
 import WorkspaceMember from '@/models/WorkspaceMember'
 import { sequelize } from '@/config/database'
 import { resolveUser } from '@/lib/userHelper'
+import { getAuthenticatedUserId } from '@/lib/projectAccess'
 import { resolveContentIntentFromMetadata } from '@/lib/content/contentIntent'
 import { buildAccessibleSeriesWhere } from '@/lib/producer/workspaceProjectsQuery'
 import {
@@ -83,26 +84,35 @@ export async function GET(request: NextRequest) {
       return response
     }
     
-    // List series for user
-    if (!userIdParam) {
-      return NextResponse.json({ success: false, error: 'Missing userId' }, { status: 401 })
-    }
-    
-    let resolvedUserId: string
-    try {
-      const resolvedUser = await resolveUser(userIdParam)
-      resolvedUserId = resolvedUser.id
-    } catch (err) {
-      console.error(`[${timestamp}] [GET /api/series] Failed to resolve user (serving UI Sandbox series fallback):`, err)
-      const demoSeries = getAllUiSandboxSeries()
-      return NextResponse.json({
-        success: true,
-        series: demoSeries,
-        page: 1,
-        pageSize: 20,
-        total: demoSeries.length,
-        demoFallback: true,
-      })
+    // List series for user (prefer canonical authenticated session user first)
+    const sessionUserId = await getAuthenticatedUserId(request)
+    let resolvedUserId: string | null = sessionUserId
+
+    if (!resolvedUserId) {
+      if (!userIdParam) {
+        return NextResponse.json({ success: false, error: 'Missing userId' }, { status: 401 })
+      }
+      try {
+        const resolvedUser = await resolveUser(userIdParam)
+        resolvedUserId = resolvedUser.id
+      } catch (err) {
+        console.error(`[${timestamp}] [GET /api/series] Failed to resolve user:`, err)
+        if (process.env.ALLOW_DEMO_FALLBACK === 'true' && process.env.NODE_ENV !== 'production') {
+          const demoSeries = getAllUiSandboxSeries()
+          return NextResponse.json({
+            success: true,
+            series: demoSeries,
+            page: 1,
+            pageSize: 20,
+            total: demoSeries.length,
+            demoFallback: true,
+          })
+        }
+        return NextResponse.json(
+          { success: false, error: 'Unable to resolve user account' },
+          { status: 503 }
+        )
+      }
     }
     
     const page = Math.max(1, Number(searchParams.get('page') || '1'))
@@ -110,6 +120,8 @@ export async function GET(request: NextRequest) {
     const offset = (page - 1) * pageSize
     const status = searchParams.get('status')
     const workspaceOwnerId = searchParams.get('workspaceOwnerId') || undefined
+    const isSummary =
+      searchParams.get('summary') === '1' || searchParams.get('summary') === 'true'
 
     const baseAccessWhere = await buildAccessibleSeriesWhere(resolvedUserId, {
       activeWorkspaceOwnerId: workspaceOwnerId,
@@ -121,18 +133,57 @@ export async function GET(request: NextRequest) {
     
     const { rows, count } = await Series.findAndCountAll({
       where,
+      ...(isSummary
+        ? {
+            attributes: [
+              'id',
+              'user_id',
+              'title',
+              'logline',
+              'genre',
+              'status',
+              'max_episodes',
+              'created_at',
+              'updated_at',
+              [
+                sequelize.literal(
+                  `CASE WHEN jsonb_typeof(episode_blueprints) = 'array' THEN jsonb_array_length(episode_blueprints) ELSE 0 END`
+                ),
+                'episodeCount',
+              ],
+              [
+                sequelize.literal(
+                  `COALESCE((SELECT COUNT(*) FROM jsonb_array_elements(CASE WHEN jsonb_typeof(episode_blueprints) = 'array' THEN episode_blueprints ELSE '[]'::jsonb END) el WHERE COALESCE(el->>'projectId', '') <> ''), 0)`
+                ),
+                'startedCount',
+              ],
+              [
+                sequelize.literal(
+                  `COALESCE((SELECT COUNT(*) FROM jsonb_array_elements(CASE WHEN jsonb_typeof(episode_blueprints) = 'array' THEN episode_blueprints ELSE '[]'::jsonb END) el WHERE el->>'status' = 'completed'), 0)`
+                ),
+                'completedCount',
+              ],
+              [
+                sequelize.literal(
+                  `jsonb_strip_nulls(jsonb_build_object('thumbnailUrl', metadata->'thumbnailUrl', 'posterUrl', metadata->'posterUrl', 'contentIntent', metadata->'contentIntent'))`
+                ),
+                'metadata',
+              ],
+            ],
+          }
+        : {}),
       order: [['updated_at', 'DESC']],
       limit: pageSize,
       offset
     })
 
-    // Batch-hydrate assigned PMs for returned series
+    // Batch-hydrate assigned PMs for returned series (skip for lightweight dashboard summary cards)
     const assignedMembersBySeries = new Map<
       string,
       Array<{ memberUserId: string; memberEmail: string; role: string }>
     >()
     const seriesIds = rows.map((s) => s.id)
-    if (seriesIds.length > 0) {
+    if (!isSummary && seriesIds.length > 0) {
       try {
         const pageAssignments = await SeriesAssignment.findAll({
           where: { series_id: { [Op.in]: seriesIds } },
@@ -175,10 +226,29 @@ export async function GET(request: NextRequest) {
       }
     }
     
-    const seriesList = rows.map((s) => ({
-      ...formatSeriesResponse(s),
-      assignedMembers: assignedMembersBySeries.get(s.id) || [],
-    }))
+    const seriesList = rows.map((s) =>
+      isSummary
+        ? {
+            id: s.id,
+            userId: s.user_id,
+            title: s.title,
+            logline: s.logline,
+            genre: s.genre,
+            status: s.status,
+            maxEpisodes: s.max_episodes,
+            episodeCount: Number((s as any).getDataValue?.('episodeCount') ?? 0),
+            startedCount: Number((s as any).getDataValue?.('startedCount') ?? 0),
+            completedCount: Number((s as any).getDataValue?.('completedCount') ?? 0),
+            metadata: s.metadata || {},
+            createdAt: s.created_at,
+            updatedAt: s.updated_at,
+            assignedMembers: [],
+          }
+        : {
+            ...formatSeriesResponse(s),
+            assignedMembers: assignedMembersBySeries.get(s.id) || [],
+          }
+    )
     const includeSandbox = searchParams.get('includeSandbox') === '1'
     const mergedSeries =
       includeSandbox && page === 1 && !seriesList.some((s) => isDemoSeriesId(s.id))

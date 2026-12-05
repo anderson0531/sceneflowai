@@ -1,5 +1,5 @@
 import { sequelize } from '@/config/database'
-import { hasTables } from '@/lib/database/schemaProbe'
+import { hasColumns, hasTables } from '@/lib/database/schemaProbe'
 
 export const COMMERCIAL_ADDENDUM_VERSION = '2026-11-v1'
 export const CUSTOMER_CONSENT_VERSION = '2026-11-v2'
@@ -35,20 +35,54 @@ export async function ensureProducerPlatformSchema(): Promise<void> {
   schemaInProgress = true
   try {
     if (await hasTables([...PRODUCER_TABLES])) {
-      await sequelize.query(`
-        ALTER TABLE customer_consents
-          ADD COLUMN IF NOT EXISTS consented_visual_likeness BOOLEAN NOT NULL DEFAULT true,
-          ADD COLUMN IF NOT EXISTS consented_voice_localization BOOLEAN NOT NULL DEFAULT false;
-        ALTER TABLE workspace_members
-          ADD COLUMN IF NOT EXISTS invite_token VARCHAR(128),
-          ADD COLUMN IF NOT EXISTS invite_expires_at TIMESTAMPTZ;
-        CREATE UNIQUE INDEX IF NOT EXISTS idx_workspace_members_invite_token
-          ON workspace_members(invite_token) WHERE invite_token IS NOT NULL;
-        ALTER TABLE producer_profiles
-          ADD COLUMN IF NOT EXISTS locale_pm_routing JSONB NOT NULL DEFAULT '{}'::jsonb;
-        ALTER TABLE client_asset_submissions
-          ADD COLUMN IF NOT EXISTS metadata JSONB NOT NULL DEFAULT '{}'::jsonb;
-      `)
+      // Check incremental columns with read-only metadata probes before issuing
+      // ALTER TABLE DDL (which acquires AccessExclusiveLock and stalls reads on
+      // every serverless cold start).
+      const [consentsOk, membersOk, profilesOk, assetsOk] = await Promise.all([
+        hasColumns('customer_consents', [
+          'consented_visual_likeness',
+          'consented_voice_localization',
+        ]),
+        hasColumns('workspace_members', ['invite_token', 'invite_expires_at']),
+        hasColumns('producer_profiles', ['locale_pm_routing']),
+        hasColumns('client_asset_submissions', ['metadata']),
+      ])
+
+      if (!consentsOk || !membersOk || !profilesOk || !assetsOk) {
+        const statements: string[] = []
+        if (!consentsOk) {
+          statements.push(`
+            ALTER TABLE customer_consents
+              ADD COLUMN IF NOT EXISTS consented_visual_likeness BOOLEAN NOT NULL DEFAULT true,
+              ADD COLUMN IF NOT EXISTS consented_voice_localization BOOLEAN NOT NULL DEFAULT false;
+          `)
+        }
+        if (!membersOk) {
+          statements.push(`
+            ALTER TABLE workspace_members
+              ADD COLUMN IF NOT EXISTS invite_token VARCHAR(128),
+              ADD COLUMN IF NOT EXISTS invite_expires_at TIMESTAMPTZ;
+            CREATE UNIQUE INDEX IF NOT EXISTS idx_workspace_members_invite_token
+              ON workspace_members(invite_token) WHERE invite_token IS NOT NULL;
+          `)
+        }
+        if (!profilesOk) {
+          statements.push(`
+            ALTER TABLE producer_profiles
+              ADD COLUMN IF NOT EXISTS locale_pm_routing JSONB NOT NULL DEFAULT '{}'::jsonb;
+          `)
+        }
+        if (!assetsOk) {
+          statements.push(`
+            ALTER TABLE client_asset_submissions
+              ADD COLUMN IF NOT EXISTS metadata JSONB NOT NULL DEFAULT '{}'::jsonb;
+          `)
+        }
+        if (statements.length > 0) {
+          await sequelize.query(statements.join('\n'))
+        }
+      }
+
       schemaCompleted = true
       return
     }

@@ -4,6 +4,11 @@ import { useState, useEffect, useCallback } from 'react'
 import { useSession } from 'next-auth/react'
 import { computeDashboardProjectStats } from '@/lib/dashboardStats'
 import { normalizeWorkflowStep, WORKFLOW_STEP_LABELS } from '@/constants/workflowSteps'
+import { fetchSubscriptionStatusCached } from '@/lib/billing/subscriptionStatusCache'
+import {
+  getActiveWorkspaceOwnerId,
+  subscribeActiveWorkspace,
+} from '@/lib/producer/activeWorkspaceClient'
 
 // Types for dashboard data
 export interface DashboardCredits {
@@ -84,8 +89,18 @@ export function useDashboardData(): DashboardData {
   const [stats, setStats] = useState<DashboardStats | null>(null)
   const [isLoading, setIsLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  const [activeWorkspaceOwnerId, setActiveWorkspaceOwnerId] = useState<string>(() =>
+    getActiveWorkspaceOwnerId()
+  )
 
-  const fetchDashboardData = useCallback(async () => {
+  useEffect(() => {
+    setActiveWorkspaceOwnerId(getActiveWorkspaceOwnerId())
+    return subscribeActiveWorkspace((nextScope) => {
+      setActiveWorkspaceOwnerId(nextScope)
+    })
+  }, [])
+
+  const fetchDashboardData = useCallback(async (forceSubscriptionRefresh = false) => {
     if (authStatus !== 'authenticated' || !session?.user?.id) {
       setIsLoading(false)
       return
@@ -94,37 +109,53 @@ export function useDashboardData(): DashboardData {
     try {
       setError(null)
       
-      // Fetch all data in parallel
+      // Fetch dashboard resources in parallel while reusing the deduplicated
+      // /api/subscription/status cache (which already returns both subscription
+      // and credit breakdown, avoiding duplicate /api/user/credits + /api/subscription/status hits).
       const userId = session.user.id
-      const [creditsRes, subscriptionRes, projectsRes, seriesRes] = await Promise.all([
-        fetch('/api/user/credits'),
-        fetch('/api/subscription/status'),
-        fetch(`/api/projects?userId=${userId}&pageSize=50&summary=1`),
-        fetch(`/api/series?userId=${userId}&pageSize=6`),
-      ])
-
-      // Parse credits
-      if (creditsRes.ok) {
-        const data = await creditsRes.json()
-        setCredits({
-          total_credits: data.total_credits || 0,
-          addon_credits: data.addon_credits || 0,
-          subscription_credits: data.subscription_credits || data.subscription_credits_monthly || 0,
-          subscription_expires_at: data.subscription_expires_at || null
-        })
+      const projectParams = new URLSearchParams({
+        userId,
+        pageSize: '24',
+        summary: '1',
+        status: 'all',
+      })
+      const seriesParams = new URLSearchParams({
+        userId,
+        pageSize: '6',
+        summary: '1',
+      })
+      if (activeWorkspaceOwnerId && activeWorkspaceOwnerId !== 'all') {
+        projectParams.set('workspaceOwnerId', activeWorkspaceOwnerId)
+        seriesParams.set('workspaceOwnerId', activeWorkspaceOwnerId)
       }
 
-      // Parse subscription
-      if (subscriptionRes.ok) {
-        const data = await subscriptionRes.json()
-        if (data.success) {
-          setSubscription({
-            tier: data.subscription?.tier || null,
-            status: data.subscription?.status || null,
-            monthlyCredits: data.subscription?.monthlyCredits || 
-                           data.subscription?.tier?.included_credits_monthly || 0
+      const [subStatusData, projectsRes, seriesRes] = await Promise.all([
+        fetchSubscriptionStatusCached({
+          userKey: userId,
+          force: forceSubscriptionRefresh,
+        }),
+        fetch(`/api/projects?${projectParams.toString()}`),
+        fetch(`/api/series?${seriesParams.toString()}`),
+      ])
+
+      // Parse subscription & credits from the single cached status payload
+      if (subStatusData?.success) {
+        if (subStatusData.credits) {
+          setCredits({
+            total_credits: subStatusData.credits.total_credits || 0,
+            addon_credits: subStatusData.credits.addon_credits || 0,
+            subscription_credits: subStatusData.credits.subscription_credits || 0,
+            subscription_expires_at: subStatusData.credits.subscription_expires_at || null,
           })
         }
+        setSubscription({
+          tier: subStatusData.subscription?.tier || null,
+          status: subStatusData.subscription?.status || null,
+          monthlyCredits:
+            subStatusData.subscription?.monthlyCredits ||
+            subStatusData.subscription?.tier?.included_credits_monthly ||
+            0,
+        })
       }
 
       let totalSeries = 0
@@ -168,8 +199,12 @@ export function useDashboardData(): DashboardData {
             totalSeries,
             byPhase: projectStats.byPhase,
           })
+        } else {
+          setError(data.error || 'Unable to load projects')
         }
       } else {
+        const errBody = await projectsRes.json().catch(() => null)
+        setError(errBody?.error || 'Unable to load projects right now')
         setStats((prev) =>
           prev
             ? { ...prev, totalSeries }
@@ -190,7 +225,7 @@ export function useDashboardData(): DashboardData {
     } finally {
       setIsLoading(false)
     }
-  }, [session?.user?.id, authStatus])
+  }, [session?.user?.id, authStatus, activeWorkspaceOwnerId])
 
   // Initial fetch
   useEffect(() => {

@@ -23,6 +23,7 @@ import {
 import { resolveBaselineRuntimeMinutes } from '@/lib/treatment/duration';
 import { useStore } from '@/store/useStore'
 import { useCueStore } from "@/store/useCueStore";
+import { useEnhancedStore } from '@/store/enhancedStore';
 import dynamic from 'next/dynamic';
 import { cn } from "@/lib/utils";
 import { resolveCreatorName } from '@/lib/user/displayName';
@@ -143,6 +144,7 @@ export default function StudioPageClient({ projectId }: StudioPageClientProps) {
   const currentProject = useStore((s) => s.currentProject);
   const setCurrentProject = useStore((s) => s.setCurrentProject);
   const setBeats = useStore((s) => s.setBeats);
+  const setSelectedProjectId = useEnhancedStore((s: any) => s.setSelectedProjectId);
   const [isNewProject, setIsNewProject] = useState(false);
   const [isInitializing, setIsInitializing] = useState(false);
   const [showStructureHelp, setShowStructureHelp] = useState(false);
@@ -1339,48 +1341,83 @@ export default function StudioPageClient({ projectId }: StudioPageClientProps) {
         }
         
         // Auto-create project after initial generation if on new-project URL
-        // This ensures the project gets a real ID and enables auto-save for future changes
+        // This ensures the project gets a real ID and enables auto-save for future changes.
         if (projectId.startsWith('new-project')) {
           console.log('[StudioPage] Auto-creating project after initial generation...')
-          const userId = typeof window !== 'undefined' ? localStorage.getItem('authUserId') || crypto.randomUUID() : 'anonymous'
-          if (typeof window !== 'undefined' && !localStorage.getItem('authUserId')) {
+          const userId =
+            session?.user?.id ||
+            (typeof window !== 'undefined'
+              ? localStorage.getItem('authUserId') || crypto.randomUUID()
+              : 'anonymous')
+          if (!session?.user?.id && typeof window !== 'undefined' && !localStorage.getItem('authUserId')) {
             localStorage.setItem('authUserId', userId)
           }
-          
-          try {
-            const createRes = await fetch('/api/projects', {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({
-                userId,
-                title: variants[0]?.title || 'Untitled Project',
-                description: '',
-                metadata: mergeEntityI18nIntoMetadata(
-                  {
-                    blueprintInput: text,
-                    filmTreatment: variants[0]?.synopsis || variants[0]?.content || '',
-                    treatmentVariants: variants,
-                    ...(nextVisionPhase && { visionPhase: nextVisionPhase }),
-                    beats: data.beats || [],
-                    estimatedRuntime: data.estimatedRuntime || null,
-                    ...(opts?.genre && { genre: opts.genre }),
-                    ...(opts?.format && { format: opts.format }),
-                    ...(opts?.contentIntent && { contentIntent: opts.contentIntent }),
-                  },
-                  contentI18nStamp
-                ),
-                currentStep: 'ideation'
+
+          const createPayload = {
+            userId,
+            title: variants[0]?.title || 'Untitled Project',
+            description: '',
+            metadata: mergeEntityI18nIntoMetadata(
+              {
+                blueprintInput: text,
+                filmTreatment: variants[0]?.synopsis || variants[0]?.content || '',
+                treatmentVariants: variants,
+                ...(nextVisionPhase && { visionPhase: nextVisionPhase }),
+                beats: data.beats || [],
+                estimatedRuntime: data.estimatedRuntime || null,
+                ...(opts?.genre && { genre: opts.genre }),
+                ...(opts?.format && { format: opts.format }),
+                ...(opts?.contentIntent && { contentIntent: opts.contentIntent }),
+              },
+              contentI18nStamp
+            ),
+            currentStep: 'ideation',
+          }
+
+          let createdProject: { id: string } | null = null
+          let lastCreateErr = ''
+          for (let attempt = 0; attempt < 2; attempt++) {
+            try {
+              const createRes = await fetch('/api/projects', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(createPayload),
               })
-            })
-            
-            const createData = await createRes.json()
-            if (createData.success && createData.project) {
-              console.log('[StudioPage] Project auto-created:', createData.project.id)
-              // Navigate to the real project URL to enable future auto-saves
-              router.replace(`/dashboard/studio/${createData.project.id}`)
+              const createData = await createRes.json().catch(() => ({}))
+              if (createRes.ok && createData.success && createData.project?.id) {
+                createdProject = createData.project
+                break
+              }
+              lastCreateErr =
+                createData.message || createData.error || `HTTP ${createRes.status}`
+              if (createRes.status === 403 || createRes.status === 400 || createRes.status === 401) {
+                break
+              }
+            } catch (createErr) {
+              lastCreateErr =
+                createErr instanceof Error ? createErr.message : 'Network error'
             }
-          } catch (createErr) {
-            console.error('[StudioPage] Auto-create project failed (non-blocking):', createErr)
+            if (attempt === 0) {
+              await new Promise((r) => setTimeout(r, 600))
+            }
+          }
+
+          if (createdProject) {
+            console.log('[StudioPage] Project auto-created:', createdProject.id)
+            setIsSaved(true)
+            setSaveError(false)
+            setSelectedProjectId?.(createdProject.id)
+            if (typeof window !== 'undefined') {
+              window.dispatchEvent(new Event('project-updated'))
+            }
+            // Navigate to the real project URL to enable future auto-saves
+            router.replace(`/dashboard/studio/${createdProject.id}`)
+          } else {
+            console.error('[StudioPage] Auto-create project failed:', lastCreateErr)
+            setSaveError(true)
+            toast.error(
+              `Blueprint generated, but project save failed (${lastCreateErr || 'please retry'}). Click Save before leaving so you don't lose your work.`
+            )
           }
         } else if (projectId && !projectId.startsWith('new-project')) {
           void persistBlueprintMetadata({
@@ -1420,8 +1457,12 @@ export default function StudioPageClient({ projectId }: StudioPageClientProps) {
 
   const handleSaveProject = async () => {
     try {
-      const userId = typeof window !== 'undefined' ? localStorage.getItem('authUserId') || crypto.randomUUID() : 'anonymous'
-      if (typeof window !== 'undefined' && !localStorage.getItem('authUserId')) {
+      const userId =
+        session?.user?.id ||
+        (typeof window !== 'undefined'
+          ? localStorage.getItem('authUserId') || crypto.randomUUID()
+          : 'anonymous')
+      if (!session?.user?.id && typeof window !== 'undefined' && !localStorage.getItem('authUserId')) {
         localStorage.setItem('authUserId', userId)
       }
       
@@ -1447,10 +1488,14 @@ export default function StudioPageClient({ projectId }: StudioPageClientProps) {
         if (ok) {
           setIsSaved(true)
           setSaveError(false)
-          try { const { toast } = require('sonner'); toast.success(t('toast.projectSaved')) } catch {}
+          setSelectedProjectId?.(projectId)
+          if (typeof window !== 'undefined') {
+            window.dispatchEvent(new Event('project-updated'))
+          }
+          toast.success(t('toast.projectSaved'))
         } else {
           setSaveError(true)
-          try { const { toast } = require('sonner'); toast.error(t('toast.projectSaveFailed')) } catch {}
+          toast.error(t('toast.projectSaveFailed'))
         }
       } else {
         const res = await fetch('/api/projects', {
@@ -1463,15 +1508,25 @@ export default function StudioPageClient({ projectId }: StudioPageClientProps) {
           })
         })
         
-        const data = await res.json()
-        if (data.success && data.project) {
-          try { const { toast } = require('sonner'); toast.success(t('toast.projectCreated')) } catch {}
+        const data = await res.json().catch(() => ({}))
+        if (res.ok && data.success && data.project?.id) {
+          setIsSaved(true)
+          setSaveError(false)
+          setSelectedProjectId?.(data.project.id)
+          if (typeof window !== 'undefined') {
+            window.dispatchEvent(new Event('project-updated'))
+          }
+          toast.success(t('toast.projectCreated'))
           router.push(`/dashboard/studio/${data.project.id}`)
+        } else {
+          setSaveError(true)
+          toast.error(data.message || data.error || t('toast.projectSaveFailed'))
         }
       }
     } catch (error) {
       console.error('Save failed:', error)
-      try { const { toast } = require('sonner'); toast.error(t('toast.projectSaveFailed')) } catch {}
+      setSaveError(true)
+      toast.error(t('toast.projectSaveFailed'))
     }
   };
 
@@ -1519,6 +1574,7 @@ export default function StudioPageClient({ projectId }: StudioPageClientProps) {
           const projectData = responseData.project || responseData
           loadedProjectRef.current = projectId
           setCurrentProject(projectData)
+          setSelectedProjectId?.(projectId)
           
           console.log('[StudioPage] Loading project data:', {
             projectId,

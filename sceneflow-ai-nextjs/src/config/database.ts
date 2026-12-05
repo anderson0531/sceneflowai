@@ -86,81 +86,79 @@ ensureGoogleApplicationCredentialsFile()
  * pooler (PgBouncer / Cloud SQL Auth Proxy) or a larger tier. DB_POOL_MAX raises
  * the per-instance cap without a code change once either is in place.
  */
-function poolMaxFromEnv(): number {
-  const raw = Number.parseInt(process.env.DB_POOL_MAX ?? '', 10)
-  if (Number.isFinite(raw) && raw > 0) return raw
-  return 1
-}
-
-const pool = {
-  max: poolMaxFromEnv(),
-  min: 0,
-  acquire: 60000,
-  // Kept non-zero only as a backstop for long-lived local processes; on Vercel
-  // the freeze window prevents eviction from running, so maxUses does the work.
-  idle: 10000,
-  evict: 5000,
-  // Destroy the socket after each checkout. Critical for serverless freeze.
-  maxUses: 1,
-}
-const define = { underscored: true }
-
-/**
- * Retry queries that fail only because the server is at `max_connections`.
- *
- * Applied on the Sequelize instance rather than at call sites: the ~72 routes
- * that touch the database call `sequelize.authenticate()` and the models
- * directly, so a wrapper helper would have to be threaded through every one of
- * them to help. Sequelize routes model calls and `authenticate()` through the
- * same query path, so configuring it here covers all of them at once.
- *
- * Slots free up as other requests finish, so the wait is short. Message wording
- * differs across server versions, and pg's own pool says "too many clients".
- */
-const retry = {
-  match: [
-    /remaining connection slots are reserved/i,
-    /too many clients already/i,
-    /too many connections/i,
-  ],
-  // Six attempts over roughly four seconds. Long enough to ride out a burst of
-  // cold starts, short enough to stay well inside the 60s acquire timeout.
-  max: 6,
-  backoffBase: 150,
-  backoffExponent: 1.6,
-}
-
 function cleanDbUrl(raw?: string | null): string | null {
   if (!raw) return null
   const cleaned = raw.replace(/\\n/g, '').trim()
   return cleaned.length > 0 ? cleaned : null
 }
 
-function resolveDirectPostgresEnv(): { source: string; url: string } | null {
-  const candidates: Array<[string, string | undefined]> = [
+/**
+ * True when a Postgres URL targets a transaction/connection pooler such as
+ * Neon PgBouncer (`-pooler.<region>.aws.neon.tech`) or Supabase Supavisor
+ * (`pooler.supabase.com` / `?pgbouncer=true`).
+ */
+export function isPooledPostgresUrl(url: string): boolean {
+  try {
+    const parsed = new URL(url)
+    const host = parsed.hostname.toLowerCase()
+    if (host.includes('-pooler.') || host.includes('.pooler.') || host.startsWith('pooler.')) {
+      return true
+    }
+    if (parsed.searchParams.get('pgbouncer') === 'true') {
+      return true
+    }
+    if (parsed.port === '6543') {
+      return true
+    }
+    return false
+  } catch {
+    return /-pooler\.|pgbouncer=true/i.test(url)
+  }
+}
+
+function resolveDirectPostgresEnv(): { source: string; url: string; pooled: boolean } | null {
+  // Prefer PgBouncer/Neon pooled URLs first so serverless Fluid instances avoid
+  // cross-request connection exhaustion AND can reuse sockets across queries
+  // without paying a TCP+TLS+SCRAM handshake on every single SQL statement.
+  const pooledFirstCandidates: Array<[string, string | undefined]> = [
+    ['DATABASE_URL', process.env.DATABASE_URL],
+    ['POSTGRES_URL', process.env.POSTGRES_URL],
+    ['POSTGRES_PRISMA_URL', process.env.POSTGRES_PRISMA_URL],
+  ]
+
+  for (const [source, val] of pooledFirstCandidates) {
+    const cleaned = cleanDbUrl(val)
+    if (cleaned && /^postgres(ql)?:\/\//i.test(cleaned) && isPooledPostgresUrl(cleaned)) {
+      return { source, url: cleaned, pooled: true }
+    }
+  }
+
+  const fallbackCandidates: Array<[string, string | undefined]> = [
+    ['DATABASE_URL', process.env.DATABASE_URL],
+    ['POSTGRES_URL', process.env.POSTGRES_URL],
     ['DATABASE_URL_DIRECT', process.env.DATABASE_URL_DIRECT],
     ['DATABASE_URL_UNPOOLED', process.env.DATABASE_URL_UNPOOLED],
     ['POSTGRES_URL_NON_POOLING', process.env.POSTGRES_URL_NON_POOLING],
     ['SUPABASE_DATABASE_URL', process.env.SUPABASE_DATABASE_URL],
-    ['POSTGRES_URL', process.env.POSTGRES_URL],
-    ['DATABASE_URL', process.env.DATABASE_URL],
   ]
 
-  for (const [source, val] of candidates) {
+  for (const [source, val] of fallbackCandidates) {
     const cleaned = cleanDbUrl(val)
     if (cleaned && /^postgres(ql)?:\/\//i.test(cleaned)) {
-      return { source, url: cleaned }
+      return { source, url: cleaned, pooled: isPooledPostgresUrl(cleaned) }
     }
   }
 
-  const pgHost = cleanDbUrl(process.env.PGHOST_UNPOOLED || process.env.PGHOST)
+  const pgHost = cleanDbUrl(process.env.PGHOST || process.env.PGHOST_UNPOOLED)
   const pgUser = cleanDbUrl(process.env.PGUSER)
   const pgPass = cleanDbUrl(process.env.PGPASSWORD)
   const pgDb = cleanDbUrl(process.env.PGDATABASE)
   if (pgHost && pgUser && pgPass && pgDb) {
+    const builtUrl = `postgresql://${encodeURIComponent(pgUser)}:${encodeURIComponent(pgPass)}@${pgHost}:5432/${encodeURIComponent(pgDb)}?sslmode=require`
     return {
-      source: 'PGHOST_UNPOOLED',
-      url: `postgresql://${encodeURIComponent(pgUser)}:${encodeURIComponent(pgPass)}@${pgHost}:5432/${encodeURIComponent(pgDb)}?sslmode=require`,
+      source: process.env.PGHOST ? 'PGHOST' : 'PGHOST_UNPOOLED',
+      url: builtUrl,
+      pooled: isPooledPostgresUrl(builtUrl),
     }
   }
 
@@ -187,10 +185,66 @@ const directEnvSource = cloudSqlEnabled ? null : (resolvedDirect?.source ?? null
 
 const rawConnectionString = cloudSqlEnabled ? null : (resolvedDirect?.url ?? null)
 
+export const selectedConnectionIsPooled =
+  !cloudSqlEnabled && Boolean(resolvedDirect?.pooled)
+
 if (!cloudSqlEnabled && (!rawConnectionString || !directEnvSource)) {
   throw new Error(
     'Database config missing. Set CLOUD_SQL_INSTANCE_CONNECTION_NAME + DB_USER + DB_PASSWORD + DB_NAME, or DATABASE_URL.'
   )
+}
+
+function poolMaxFromEnv(defaultMax = 1): number {
+  const raw = Number.parseInt(process.env.DB_POOL_MAX ?? '', 10)
+  if (Number.isFinite(raw) && raw > 0) return raw
+  return defaultMax
+}
+
+const pool = selectedConnectionIsPooled
+  ? {
+      // Pooled PgBouncer / Neon endpoint: safe to run concurrent Promise.all
+      // queries and reuse warm sockets across queries within a request/isolate.
+      max: poolMaxFromEnv(5),
+      min: 0,
+      acquire: 60000,
+      idle: 5000,
+      evict: 5000,
+    }
+  : {
+      // Unpooled / Cloud SQL direct endpoint: cap at 1 and destroy after each
+      // checkout so frozen serverless isolates hold zero backend sockets.
+      max: poolMaxFromEnv(1),
+      min: 0,
+      acquire: 60000,
+      idle: 10000,
+      evict: 5000,
+      maxUses: 1,
+    }
+const define = { underscored: true }
+
+/**
+ * Retry queries that fail only because the server is at `max_connections`.
+ *
+ * Applied on the Sequelize instance rather than at call sites: the ~72 routes
+ * that touch the database call `sequelize.authenticate()` and the models
+ * directly, so a wrapper helper would have to be threaded through every one of
+ * them to help. Sequelize routes model calls and `authenticate()` through the
+ * same query path, so configuring it here covers all of them at once.
+ *
+ * Slots free up as other requests finish, so the wait is short. Message wording
+ * differs across server versions, and pg's own pool says "too many clients".
+ */
+const retry = {
+  match: [
+    /remaining connection slots are reserved/i,
+    /too many clients already/i,
+    /too many connections/i,
+  ],
+  // Six attempts over roughly four seconds. Long enough to ride out a burst of
+  // cold starts, short enough to stay well inside the 60s acquire timeout.
+  max: 6,
+  backoffBase: 150,
+  backoffExponent: 1.6,
 }
 
 function logCloudSqlStartupDiagnostics(): void {
@@ -674,9 +728,9 @@ export const selectedConnectionHost = cloudSqlEnabled
   ? 'cloud-sql'
   : rawConnectionString && hostLooksLocal(rawConnectionString)
     ? 'local'
-    : 'direct'
-
-export const selectedConnectionIsPooled = false
+    : selectedConnectionIsPooled
+      ? 'pooled'
+      : 'direct'
 
 export function getDatabaseConnectionInfo() {
   if (cloudSqlEnabled) {
