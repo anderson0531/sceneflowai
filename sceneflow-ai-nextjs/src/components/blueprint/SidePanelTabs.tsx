@@ -298,10 +298,11 @@ function CollaborationContent({
   const [selectedRecIds, setSelectedRecIds] = React.useState<Set<string>>(new Set())
   const [revoking, setRevoking] = React.useState(false)
   const [audioRefreshing, setAudioRefreshing] = React.useState(false)
-  const [audioGenLabel, setAudioGenLabel] = React.useState<string | null>(null)
+  const [audioGenPhase, setAudioGenPhase] = React.useState<'sections' | 'beats' | null>(null)
   const [audioLanguage, setAudioLanguage] = React.useState('en')
   const [audioStatus, setAudioStatus] = React.useState<BlueprintSectionAudioStatus | undefined>()
   const [publishedAudioLanguages, setPublishedAudioLanguages] = React.useState<string[]>([])
+  const [sectionCountsByLang, setSectionCountsByLang] = React.useState<Record<string, number>>({})
   const [beatCountsByLang, setBeatCountsByLang] = React.useState<Record<string, number>>({})
   const [totalBeatsCount, setTotalBeatsCount] = React.useState<number>(0)
   const [audioVoiceId, setAudioVoiceId] = React.useState(DEFAULT_BLUEPRINT_GEMINI_VOICE)
@@ -357,10 +358,15 @@ function CollaborationContent({
           : []
         setTotalBeatsCount(rawBeats.length)
 
+        const secCounts: Record<string, number> = {}
         const counts: Record<string, number> = {}
         const langSet = new Set<string>()
         for (const [code, map] of Object.entries(byLang)) {
-          if (map && Object.values(map).some((entry) => Boolean(entry?.url))) {
+          const secReady = map
+            ? Object.values(map).filter((entry) => Boolean(entry?.url)).length
+            : 0
+          if (secReady > 0) {
+            secCounts[code] = secReady
             langSet.add(code)
           }
         }
@@ -373,6 +379,7 @@ function CollaborationContent({
             langSet.add(code)
           }
         }
+        setSectionCountsByLang(secCounts)
         setBeatCountsByLang(counts)
         setPublishedAudioLanguages(Array.from(langSet))
       }
@@ -388,30 +395,29 @@ function CollaborationContent({
     if (!token || (!audioRefreshing && audioStatus !== 'pending')) return
     const id = window.setInterval(() => {
       void refreshShareAudioMeta()
-    }, 4000)
+    }, 3000)
     return () => window.clearInterval(id)
   }, [token, audioRefreshing, audioStatus, refreshShareAudioMeta])
 
   const handleGenerateSectionAudio = async () => {
     if (!token) return
     setAudioRefreshing(true)
-    setAudioGenLabel('Generating sections…')
+    setAudioGenPhase('sections')
     try {
       const result = await triggerBlueprintShareSectionAudio(token, {
         language: audioLanguage,
         voiceId: audioVoiceId,
         directorNotes: audioDirectorNotes,
         onProgress: (p) => {
-          if (p.phase === 'sections') {
-            setAudioGenLabel('Generating sections…')
-          } else if (p.phase === 'beats') {
-            const total = p.totalBeats || totalBeatsCount
-            const ready = p.beatsReady ?? 0
-            setAudioGenLabel(
-              total > 0
-                ? `Generating chapters (${ready}/${total})…`
-                : 'Generating Storyboard chapters…'
-            )
+          setAudioGenPhase(p.phase)
+          if (p.phase === 'beats' && typeof p.beatsReady === 'number') {
+            setBeatCountsByLang((prev) => ({
+              ...prev,
+              [audioLanguage]: Math.max(prev[audioLanguage] ?? 0, p.beatsReady ?? 0),
+            }))
+          }
+          if (typeof p.totalBeats === 'number' && p.totalBeats > 0) {
+            setTotalBeatsCount(p.totalBeats)
           }
         },
       })
@@ -429,8 +435,13 @@ function CollaborationContent({
         } else if (result.inProgress) {
           toast.message(`Audio generation is already running (${audioLanguage})…`)
         } else if (total > 0 && ready < total) {
+          const detail = result.lastError ? ` (${result.lastError})` : ''
           toast.message(
-            `Published ${ready}/${total} Storyboard chapters (${audioLanguage}) — click Generate Audio again to finish remaining`
+            `Published ${ready}/${total} Storyboard chapters (${audioLanguage})${detail} — click Generate Audio again to finish remaining`
+          )
+        } else if (result.failedCount && result.failedCount > 0 && result.lastError) {
+          toast.warning(
+            `Audio published with ${result.failedCount} skipped clip(s): ${result.lastError}`
           )
         } else {
           toast.success(
@@ -449,7 +460,7 @@ function CollaborationContent({
       } catch {}
     } finally {
       setAudioRefreshing(false)
-      setAudioGenLabel(null)
+      setAudioGenPhase(null)
     }
   }
 
@@ -695,12 +706,17 @@ function CollaborationContent({
                 <Loader2 className="h-3.5 w-3.5 animate-spin" />
               ) : null}
               {audioRefreshing
-                ? audioGenLabel ||
-                  (totalBeatsCount > 0
+                ? audioGenPhase === 'beats'
+                  ? totalBeatsCount > 0
                     ? `Generating chapters (${beatCountsByLang[audioLanguage] ?? 0}/${totalBeatsCount})…`
-                    : t('collab.generatingAudio'))
+                    : 'Generating Storyboard chapters…'
+                  : (sectionCountsByLang[audioLanguage] ?? 0) > 0
+                    ? `Generating sections (${sectionCountsByLang[audioLanguage]}/6)…`
+                    : 'Generating sections…'
                 : audioStatus === 'pending'
-                  ? t('collab.generatingAudio')
+                  ? (sectionCountsByLang[audioLanguage] ?? 0) > 0
+                    ? `Generating sections (${sectionCountsByLang[audioLanguage]}/6)…`
+                    : t('collab.generatingAudio')
                   : t('collab.generateAudio')}
             </button>
             {publishedAudioLanguages.length > 0 ? (

@@ -15,12 +15,12 @@ export const BLUEPRINT_TTS_CHUNK_CONCURRENCY = 1
 export const BLUEPRINT_TTS_INTER_CHUNK_DELAY_MS = 450
 export const BLUEPRINT_TTS_RATE_LIMIT_COOLDOWN_MS = 5000
 
-export const SHARE_AUDIO_INTER_ITEM_DELAY_MS = 750
+export const SHARE_AUDIO_INTER_ITEM_DELAY_MS = 250
 export const SHARE_AUDIO_RATE_LIMIT_PACE_MS = 2500
 export const SHARE_AUDIO_RATE_LIMIT_COOLDOWN_MS = 6000
 export const SHARE_AUDIO_MAX_COOLDOWN_MS = 20_000
-/** Soft budget under Vercel's 300s maxDuration so partial progress saves cleanly. */
-export const SHARE_AUDIO_TIME_BUDGET_MS = 235_000
+/** Soft budget under Vercel's 300s maxDuration so partial progress saves cleanly with headroom. */
+export const SHARE_AUDIO_TIME_BUDGET_MS = 210_000
 
 const RATE_LIMIT_PATTERNS = [
   '429',

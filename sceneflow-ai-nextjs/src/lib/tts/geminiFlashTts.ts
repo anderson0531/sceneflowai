@@ -46,6 +46,8 @@ export type SynthesizeGeminiFlashMp3Params = {
   languageCode?: string
   modelName?: string
   timeoutMs?: number
+  /** Maximum fetch retry attempts inside Gemini Flash TTS (defaults to 3). */
+  maxRetries?: number
   /** Optional caller abort signal — cancels in-flight fetch and retry sleeps immediately. */
   signal?: AbortSignal
 }
@@ -132,7 +134,7 @@ export async function synthesizeGeminiFlashMp3(
         body: JSON.stringify(payload),
       },
       {
-        maxRetries: 3,
+        maxRetries: params.maxRetries ?? 3,
         backoffScheduleMs: GEMINI_TTS_BACKOFF_SCHEDULE_MS,
         maxDelayMs: GEMINI_TTS_MAX_RETRY_DELAY_MS,
         maxRetryAfterMs: GEMINI_TTS_MAX_RETRY_DELAY_MS,

@@ -41,7 +41,9 @@ describe('Blueprint TTS language plumbing', () => {
   it('passes language into share section synthesis', () => {
     const share = readSource('src/lib/blueprint/generateShareSectionAudio.ts')
     expect(share).toContain('resolveGeminiTtsLanguageCode')
-    expect(share).toContain('synthesizeSectionMp3(speakableText, voiceId, directorNotes, language')
+    expect(share).toMatch(
+      /synthesizeSectionMp3\(\s*speakableText,\s*voiceId,\s*sectionDirection\.directorNotes,\s*language/
+    )
   })
 
   it('lets Share/Review override content MT target locale', () => {

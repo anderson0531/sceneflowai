@@ -41,6 +41,7 @@ import {
   findCachedNarrationAudio,
   hashNarrationAudio,
   narrationAudioPathname,
+  storeNarrationAudio,
 } from './narrationAudioCache'
 import { buildBlueprintNarrationPromptParts } from './blueprintEmotionalDirection'
 import {
@@ -62,8 +63,13 @@ import {
 } from '@/lib/audio/lyriaClient'
 import { getVertexAIAuthToken } from '@/lib/vertexai/client'
 
-/** Mark in-flight jobs older than this as failed (serverless cutoff). */
-export const STALE_PENDING_MS = 15 * 60 * 1000
+/**
+ * Mark in-flight jobs with no heartbeat update older than this as failed.
+ * Because `sectionAudioStartedAt` refreshes on every saved section/beat,
+ * an active run never hits this ceiling while a killed serverless function
+ * recovers within 2 minutes instead of locking out the creator for 15 minutes.
+ */
+export const STALE_PENDING_MS = 2 * 60 * 1000
 
 export type SectionNarrationPlanItem = {
   section: BlueprintFixSection
@@ -175,17 +181,17 @@ export async function recoverStaleSectionAudioIfNeeded(
   return { ...payload, sectionAudioStatus: 'failed' }
 }
 
-async function lookupSharedNarrationCache(
+function resolveSharedNarrationCachePathname(
   text: string,
   voiceId: string,
   directorNotes?: string,
   language?: string,
   sceneDirection?: string
-): Promise<string | null> {
+): string {
   const normalizedVoice = normalizeBlueprintGeminiVoiceId(voiceId)
   const languageCode = resolveGeminiTtsLanguageCode(language || DEFAULT_SHARE_AUDIO_LANGUAGE)
   const model = process.env.GEMINI_TTS_MODEL?.trim() || DEFAULT_GEMINI_TTS_MODEL
-  const pathname = narrationAudioPathname(
+  return narrationAudioPathname(
     hashNarrationAudio({
       text,
       voiceId: normalizedVoice,
@@ -195,7 +201,46 @@ async function lookupSharedNarrationCache(
       model,
     })
   )
+}
+
+async function lookupSharedNarrationCache(
+  text: string,
+  voiceId: string,
+  directorNotes?: string,
+  language?: string,
+  sceneDirection?: string
+): Promise<string | null> {
+  const pathname = resolveSharedNarrationCachePathname(
+    text,
+    voiceId,
+    directorNotes,
+    language,
+    sceneDirection
+  )
   return findCachedNarrationAudio(pathname)
+}
+
+async function saveSharedNarrationCache(
+  buffer: Buffer,
+  text: string,
+  voiceId: string,
+  directorNotes?: string,
+  language?: string,
+  sceneDirection?: string
+): Promise<void> {
+  if (!buffer.length) return
+  try {
+    const pathname = resolveSharedNarrationCachePathname(
+      text,
+      voiceId,
+      directorNotes,
+      language,
+      sceneDirection
+    )
+    await storeNarrationAudio(pathname, buffer)
+  } catch {
+    // Best-effort shared cache population; never fail share publishing
+  }
 }
 
 async function synthesizeSectionMp3(
@@ -204,7 +249,7 @@ async function synthesizeSectionMp3(
   directorNotes?: string,
   language?: string,
   pacer?: SequentialAudioPacer,
-  options?: { sceneDirection?: string; deliveryCues?: string[] }
+  options?: { sceneDirection?: string; deliveryCues?: string[]; deadlineAt?: number }
 ): Promise<Buffer> {
   const chunks = chunkNarrationText(text)
   if (chunks.length === 0) return Buffer.alloc(0)
@@ -219,10 +264,15 @@ async function synthesizeSectionMp3(
     })
   const buffers: Buffer[] = []
   for (let i = 0; i < chunks.length; i++) {
+    if (options?.deadlineAt && Date.now() >= options.deadlineAt) {
+      throw new Error('Share audio time budget reached before chunk synthesis')
+    }
     let buf: Buffer | null = null
     for (let attempt = 0; attempt < 2; attempt++) {
       await activePacer.waitBeforeNext()
       const t0 = Date.now()
+      const remainingMs = options?.deadlineAt ? options.deadlineAt - Date.now() : 35_000
+      const chunkTimeoutMs = Math.max(12_000, Math.min(35_000, remainingMs))
       try {
         buf = await synthesizeGeminiFlashMp3({
           text: chunks[i]!,
@@ -232,6 +282,8 @@ async function synthesizeSectionMp3(
           sceneDirection: options?.sceneDirection,
           deliveryCues: options?.deliveryCues,
           languageCode,
+          timeoutMs: chunkTimeoutMs,
+          maxRetries: 1,
         })
         console.info(
           `[generateShareSectionAudio] gemini chunk ${i + 1}/${chunks.length} voice=${normalizedVoice} model=${DEFAULT_GEMINI_TTS_MODEL} lang=${languageCode} ms=${Date.now() - t0}`
@@ -275,6 +327,8 @@ export type GenerateShareSectionAudioResult = {
   status: BlueprintSectionAudioStatus
   attempted: number
   succeeded: number
+  failedCount: number
+  lastError?: string
   language: string
   hasRemaining?: boolean
 }
@@ -297,6 +351,8 @@ export async function generateShareSectionAudio(
     })
   let attempted = 0
   let succeeded = 0
+  let failedCount = 0
+  let lastError: string | undefined
   let hasRemaining = false
 
   // Translate all Blueprint sections in ONE batched request (uses cached Vertex
@@ -330,13 +386,26 @@ export async function generateShareSectionAudio(
     }
 
     sectionTranslations[section] = speakableText
-    const textHash = hashForLanguage(
-      hashShareAudioContent(speakableText, voiceId, directorNotes),
+    // Hash English source text with language prefix so it matches planWithLanguageHashes()
+    // across all languages (avoiding spurious non-English cache misses), while also accepting
+    // legacy translated-text hashes already stored in existing share payloads.
+    const sourceTextHash = hashForLanguage(
+      hashShareAudioContent(text, voiceId, directorNotes),
       language
     )
+    const translatedTextHash =
+      speakableText === text
+        ? sourceTextHash
+        : hashForLanguage(hashShareAudioContent(speakableText, voiceId, directorNotes), language)
 
     const existing = sectionAudio[section]
-    if (existing?.url && existing.textHash === textHash) {
+    if (
+      existing?.url &&
+      (existing.textHash === sourceTextHash || existing.textHash === translatedTextHash)
+    ) {
+      if (existing.textHash !== sourceTextHash) {
+        sectionAudio[section] = { ...existing, textHash: sourceTextHash }
+      }
       succeeded++
       continue
     }
@@ -379,6 +448,7 @@ export async function generateShareSectionAudio(
           {
             sceneDirection: sectionDirection.sceneDirection,
             deliveryCues: sectionDirection.deliveryCues,
+            deadlineAt: params.deadlineAt,
           }
         )
         if (!buffer.length) continue
@@ -388,8 +458,17 @@ export async function generateShareSectionAudio(
           access: 'public',
           contentType: 'audio/mpeg',
           addRandomSuffix: false,
+          allowOverwrite: true,
         })
         audioUrl = blob.url
+        void saveSharedNarrationCache(
+          buffer,
+          speakableText,
+          voiceId,
+          sectionDirection.directorNotes,
+          language,
+          sectionDirection.sceneDirection
+        )
       }
 
       console.info(
@@ -398,7 +477,7 @@ export async function generateShareSectionAudio(
 
       sectionAudio[section] = {
         url: audioUrl,
-        textHash,
+        textHash: sourceTextHash,
         durationMs: undefined,
       }
       succeeded++
@@ -407,6 +486,8 @@ export async function generateShareSectionAudio(
         await params.onSectionSaved({ ...sectionAudio }, { ...sectionTranslations })
       }
     } catch (err) {
+      failedCount++
+      lastError = err instanceof Error ? err.message : String(err)
       if (isTtsRateLimitError(err)) {
         pacer.noteRateLimit()
         hasRemaining = true
@@ -430,6 +511,8 @@ export async function generateShareSectionAudio(
     status,
     attempted,
     succeeded,
+    failedCount,
+    lastError,
     language,
     hasRemaining,
   }
@@ -504,6 +587,8 @@ export type RunShareSectionAudioResult = {
   language?: string
   hasRemaining?: boolean
   rateLimited?: boolean
+  failedCount?: number
+  lastError?: string
 }
 
 export type RunShareSectionAudioOptions = {
@@ -593,6 +678,7 @@ async function generateResonanceShareAudio(params: {
         {
           sceneDirection: resonanceDirection.sceneDirection,
           deliveryCues: resonanceDirection.deliveryCues,
+          deadlineAt: params.deadlineAt,
         }
       )
       if (!buffer.length) return null
@@ -601,8 +687,17 @@ async function generateResonanceShareAudio(params: {
         access: 'public',
         contentType: 'audio/mpeg',
         addRandomSuffix: false,
+        allowOverwrite: true,
       })
       audioUrl = blob.url
+      void saveSharedNarrationCache(
+        buffer,
+        speakableText,
+        params.voiceId,
+        resonanceDirection.directorNotes,
+        params.language,
+        resonanceDirection.sceneDirection
+      )
     }
     return {
       resonanceAudioByLanguage: {
@@ -663,6 +758,8 @@ async function generateShareBeatAudio(params: {
   beatAudioByLanguage: Record<string, BlueprintBeatAudioMap>
   beatTranslations: Record<string, Record<string, string>>
   hasRemaining: boolean
+  failedCount: number
+  lastError?: string
 } | null> {
   const rawBeats = Array.isArray(params.payload.treatment?.beats)
     ? (params.payload.treatment.beats as Array<Record<string, unknown>>)
@@ -685,6 +782,10 @@ async function generateShareBeatAudio(params: {
     })
 
   let hasRemaining = false
+  let failedCount = 0
+  let lastError: string | undefined
+  let savedBeatCount = 0
+  let unsavedBeatWrites = 0
 
   // Build all raw chapter scripts upfront and translate all missing beats in ONE
   // batched call (reusing cached Vertex/DB translations and avoiding 15+ individual
@@ -759,18 +860,36 @@ async function generateShareBeatAudio(params: {
     })
 
     transForLang[key] = speakableText
-    const textHash = hashForLanguage(
+    const sourceTextHash = hashForLanguage(
       hashShareAudioContent(
-        speakableText,
+        rawText,
         params.voiceId,
         beatDirection.directorNotes,
         beatDirection.sceneDirection
       ),
       params.language
     )
+    const translatedTextHash =
+      speakableText === rawText
+        ? sourceTextHash
+        : hashForLanguage(
+            hashShareAudioContent(
+              speakableText,
+              params.voiceId,
+              beatDirection.directorNotes,
+              beatDirection.sceneDirection
+            ),
+            params.language
+          )
 
     const existing = existingForLang[key]
-    if (existing?.url && existing.textHash === textHash) {
+    if (
+      existing?.url &&
+      (existing.textHash === sourceTextHash || existing.textHash === translatedTextHash)
+    ) {
+      if (existing.textHash !== sourceTextHash) {
+        existingForLang[key] = { ...existing, textHash: sourceTextHash }
+      }
       continue
     }
 
@@ -798,6 +917,7 @@ async function generateShareBeatAudio(params: {
           {
             sceneDirection: beatDirection.sceneDirection,
             deliveryCues: beatDirection.deliveryCues,
+            deadlineAt: params.deadlineAt,
           }
         )
         if (!buffer.length) continue
@@ -806,17 +926,30 @@ async function generateShareBeatAudio(params: {
           access: 'public',
           contentType: 'audio/mpeg',
           addRandomSuffix: false,
+          allowOverwrite: true,
         })
         audioUrl = blob.url
+        void saveSharedNarrationCache(
+          buffer,
+          speakableText,
+          params.voiceId,
+          beatDirection.directorNotes,
+          params.language,
+          beatDirection.sceneDirection
+        )
       }
       existingForLang[key] = {
         url: audioUrl,
-        textHash,
+        textHash: sourceTextHash,
       }
+      savedBeatCount += 1
+      unsavedBeatWrites += 1
 
-      // Persist each beat incrementally so chapters turn playable live and
-      // completed chapters are never lost if a later beat hits a timeout or 429.
-      if (params.onBeatSaved) {
+      // Persist incrementally on the first beat, every 2 beats, and the final beat
+      // so chapters turn playable live while cutting JSONB write amplification in half.
+      const isLastBeat = i === beats.length - 1
+      if (params.onBeatSaved && (savedBeatCount === 1 || unsavedBeatWrites >= 2 || isLastBeat)) {
+        unsavedBeatWrites = 0
         await params.onBeatSaved(
           {
             ...(params.payload.beatAudioByLanguage || {}),
@@ -829,6 +962,8 @@ async function generateShareBeatAudio(params: {
         )
       }
     } catch (err) {
+      failedCount += 1
+      lastError = err instanceof Error ? err.message : String(err)
       if (isTtsRateLimitError(err)) {
         pacer.noteRateLimit()
         hasRemaining = true
@@ -847,6 +982,8 @@ async function generateShareBeatAudio(params: {
       [params.language]: transForLang,
     },
     hasRemaining,
+    failedCount,
+    lastError,
   }
 }
 
@@ -986,7 +1123,7 @@ async function generateShareChapterMusic(params: {
       model: LYRIA_3_PRO_MODEL,
       projectId: gcpProjectId,
       accessToken,
-      timeoutMs: 32_000,
+      timeoutMs: 20_000,
     })
 
     if (!result.ok) {
@@ -996,7 +1133,7 @@ async function generateShareChapterMusic(params: {
         model: LYRIA_3_CLIP_MODEL,
         projectId: gcpProjectId,
         accessToken,
-        timeoutMs: 25_000,
+        timeoutMs: 15_000,
       })
     }
 
@@ -1016,6 +1153,7 @@ async function generateShareChapterMusic(params: {
       access: 'public',
       contentType,
       addRandomSuffix: false,
+      allowOverwrite: true,
     })
     console.info(`[generateShareChapterMusic] saved underscore mood=${mood} url=${blob.url}`)
     return { chapterMusicUrl: blob.url, chapterMusicMood: mood }
@@ -1092,6 +1230,7 @@ export async function runShareSectionAudioGeneration(
     await patchSessionSectionAudio(sessionId, {
       beatAudioByLanguage,
       beatTranslations,
+      sectionAudioStartedAt: new Date().toISOString(),
     })
   }
 
@@ -1108,12 +1247,16 @@ export async function runShareSectionAudioGeneration(
       deadlineAt,
       onBeatSaved: saveBeatIncremental,
     })
-    const chapterMusic = await generateShareChapterMusic({
-      sessionId,
-      projectId: payload.projectId,
-      payload,
-      deadlineAt,
-    })
+    // Only spend time on optional Lyria underscore once chapter narrations are complete
+    // so multi-pass beat generation is never delayed by up to 35-57s of music synthesis.
+    const chapterMusic = beatAudio?.hasRemaining
+      ? null
+      : await generateShareChapterMusic({
+          sessionId,
+          projectId: payload.projectId,
+          payload,
+          deadlineAt,
+        })
     if (beatAudio || chapterMusic) {
       await patchSessionSectionAudio(sessionId, {
         ...(beatAudio
@@ -1122,8 +1265,8 @@ export async function runShareSectionAudioGeneration(
               beatTranslations: beatAudio.beatTranslations,
             }
           : {}),
-        ...(chapterMusic.chapterMusicUrl ? { chapterMusicUrl: chapterMusic.chapterMusicUrl } : {}),
-        chapterMusicMood: chapterMusic.chapterMusicMood,
+        ...(chapterMusic?.chapterMusicUrl ? { chapterMusicUrl: chapterMusic.chapterMusicUrl } : {}),
+        ...(chapterMusic?.chapterMusicMood ? { chapterMusicMood: chapterMusic.chapterMusicMood } : {}),
       })
     }
     return {
@@ -1133,6 +1276,8 @@ export async function runShareSectionAudioGeneration(
       language,
       hasRemaining: Boolean(beatAudio?.hasRemaining),
       rateLimited: pacer.isThrottled(),
+      failedCount: beatAudio?.failedCount ?? 0,
+      lastError: beatAudio?.lastError,
     }
   }
 
@@ -1205,6 +1350,8 @@ export async function runShareSectionAudioGeneration(
       sectionAudio,
       sectionTranslations,
       status,
+      failedCount: sectionFailedCount,
+      lastError: sectionLastError,
       hasRemaining: sectionsRemaining,
     } = await generateShareSectionAudio({
       sessionId,
@@ -1224,7 +1371,7 @@ export async function runShareSectionAudioGeneration(
           {
             sectionAudio: partial,
             sectionAudioStatus: 'pending',
-            sectionAudioStartedAt: startedAt,
+            sectionAudioStartedAt: new Date().toISOString(),
             sectionAudioByLanguage: { ...prevByLang, [language]: partial },
             sectionTranslations: {
               ...prevTrans,
@@ -1316,6 +1463,8 @@ export async function runShareSectionAudioGeneration(
       language,
       hasRemaining: Boolean(sectionsRemaining || beatAudio?.hasRemaining),
       rateLimited: pacer.isThrottled(),
+      failedCount: sectionFailedCount + (beatAudio?.failedCount ?? 0),
+      lastError: beatAudio?.lastError || sectionLastError,
     }
   } catch (err) {
     console.error('[runShareSectionAudioGeneration]', err)

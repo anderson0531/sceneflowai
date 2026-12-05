@@ -1,3 +1,5 @@
+import fs from 'node:fs'
+import path from 'node:path'
 import { describe, it, expect } from 'vitest'
 import {
   computeSectionNarrationPlan,
@@ -5,6 +7,7 @@ import {
   isShareSectionAudioCurrent,
   planWithLanguageHashes,
   scheduleShareSectionAudioGeneration,
+  STALE_PENDING_MS,
   runShareSectionAudioGeneration,
 } from '@/lib/blueprint/generateShareSectionAudio'
 import {
@@ -157,5 +160,46 @@ describe('normalizeShareAudioPayload', () => {
     }
     const normalized = normalizeShareAudioPayload(payload)
     expect(normalized.sectionAudioByLanguage?.en?.core?.url).toBe('https://x/core.mp3')
+  })
+})
+
+describe('Share audio reliability, overwrite safety, and live progress', () => {
+  const readSource = (rel: string) => fs.readFileSync(path.join(process.cwd(), rel), 'utf8')
+
+  it('passes allowOverwrite: true on every Vercel Blob put() in generateShareSectionAudio', () => {
+    const src = readSource('src/lib/blueprint/generateShareSectionAudio.ts')
+    const putCalls = src.match(/await put\([\s\S]*?\}\)/g) || []
+    expect(putCalls.length).toBeGreaterThanOrEqual(4)
+    for (const call of putCalls) {
+      expect(call, 'put() must include allowOverwrite: true for @vercel/blob v2').toContain(
+        'allowOverwrite: true'
+      )
+    }
+  })
+
+  it('uses bounded TTS timeouts, heartbeat pending recovery, and source-text hashing for non-English sections', () => {
+    expect(STALE_PENDING_MS).toBeLessThanOrEqual(2 * 60 * 1000)
+
+    const genSrc = readSource('src/lib/blueprint/generateShareSectionAudio.ts')
+    expect(genSrc).toContain('maxRetries: 1')
+    expect(genSrc).toContain('timeoutMs: chunkTimeoutMs')
+    expect(genSrc).toContain('saveSharedNarrationCache')
+    expect(genSrc).toContain('sourceTextHash')
+    expect(genSrc).toContain('sectionAudioStartedAt: new Date().toISOString()')
+
+    const routeSrc = readSource('src/app/api/blueprint/share/[token]/audio/generate/route.ts')
+    expect(routeSrc).toContain('const IN_FLIGHT_PENDING_GUARD_MS = 90 * 1000')
+    expect(routeSrc).toContain('lastError: result.lastError')
+  })
+
+  it('guards client fetches with a timeout, stops zero-progress loops, and renders live polled progress', () => {
+    const helperSrc = readSource('src/lib/blueprint/createBlueprintShare.ts')
+    expect(helperSrc).toContain('SHARE_AUDIO_FETCH_TIMEOUT_MS')
+    expect(helperSrc).toContain('if (beatsReady <= prevBeatsReady && !beatData.rateLimited)')
+
+    const panelSrc = readSource('src/components/blueprint/SidePanelTabs.tsx')
+    expect(panelSrc).toContain('sectionCountsByLang')
+    expect(panelSrc).toContain('audioGenPhase')
+    expect(panelSrc).not.toContain('audioGenLabel')
   })
 })
