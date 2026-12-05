@@ -14,10 +14,10 @@ import { head, put } from '@vercel/blob'
 
 /**
  * Style version salt included in narration cache hashes.
- * Bumping this cleanly invalidates older flat-delivery clips stored in Blob
- * when the narrator prompt / dramatic delivery engine is upgraded.
+ * Bumping this cleanly invalidates older clips stored in Blob when the
+ * narrator storytelling emphasis prompt is upgraded.
  */
-export const BLUEPRINT_NARRATION_STYLE_VERSION = 'v2-dramatic'
+export const BLUEPRINT_NARRATION_STYLE_VERSION = 'v3-storytelling'
 
 export interface NarrationAudioKey {
   /** The text actually spoken, i.e. after any translation. */

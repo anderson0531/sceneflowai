@@ -225,43 +225,43 @@ const EMOTION_VOICE_DIRECTIVES: Record<
 > = {
   climax: {
     direction:
-      'CLIMAX SCENE — Peak theatrical intensity and commanding dramatic power. Speak with electrifying urgency, rich booming resonance, and bold vocal swells; accelerate into the collision of stakes, pause a razor-sharp beat before the decisive turn, and drive the final line home with unforgettable gravitas.',
-    cues: ['dramatic', 'climactic', 'urgent', 'electrifying'],
+      'STORYTELLING EMPHASIS (HIGH STAKES) — Deliver with focused urgency and clear, decisive vocal emphasis on the turning point. Keep the voice composed, articulate, and engaging while elevating energy, tightening pace slightly into the pivotal moment, and landing the decisive phrase with weight and clarity.',
+    cues: ['engaging', 'focused', 'emphatic'],
   },
   action: {
     direction:
-      'ACTION SCENE — Animated, kinetic, adrenaline-charged storytelling. Push forward with crisp, propulsive tempo, vivid rising pitch inflection, and sharp vocal punch on every verb and physical impact; keep the listener on the edge of their seat without ever flattening out.',
-    cues: ['animated', 'urgent', 'breathless', 'dramatic'],
+      'STORYTELLING EMPHASIS (MOMENTUM) — Keep an energetic, forward-moving storytelling cadence. Emphasize active verbs and concrete physical details with crisp articulation and lively pitch movement so the momentum feels vivid and engaging without rushing or over-acting.',
+    cues: ['engaging', 'energetic', 'crisp'],
   },
   suspense: {
     direction:
-      'SUSPENSE SCENE — Taut, atmospheric, razor-edged anticipation. Lean close to the microphone with hushed, charged intensity; stretch dramatic pauses before dangerous details, let tension coil and climb through every sentence, and drop pitch ominously on the threat.',
-    cues: ['suspenseful', 'tense', 'ominous'],
+      'STORYTELLING EMPHASIS (TENSION) — Draw the listener in with focused, measured storytelling cadence. Slow slightly around key unanswered questions and subtle clues, using clean pauses and steady, poised inflection to build curiosity and tension naturally.',
+    cues: ['engaging', 'measured', 'poised'],
   },
   revelation: {
     direction:
-      'REVELATION SCENE — Gripping dramatic discovery and shock. Build curious momentum, pull back with a pregnant beat of stillness right before the twist, then lift with wide-eyed dramatic emphasis as the hidden truth lands.',
-    cues: ['dramatic', 'animated', 'cinematic'],
+      'STORYTELLING EMPHASIS (TURNING POINT) — Build clear narrative curiosity, take a clean conversational pause right before the reveal, and place crisp vocal emphasis on the unexpected truth so the turning point lands unmistakably.',
+    cues: ['engaging', 'expressive', 'emphatic'],
   },
   heartbreak: {
     direction:
-      'EMOTIONAL HEARTBREAK SCENE — Deeply felt, aching human vulnerability. Let genuine sorrow and weight color the phrasing with tender downward inflections, unhurried emotional pauses, and resonant warmth that makes the loss hurt.',
-    cues: ['heartfelt', 'sad', 'dramatic'],
+      'STORYTELLING EMPHASIS (EMOTIONAL WEIGHT) — Speak with genuine empathy, warmth, and unhurried pacing. Let key emotional phrases carry gentle emphasis and natural breathing room so the human cost resonates authentically.',
+    cues: ['warm', 'heartfelt', 'measured'],
   },
   triumph: {
     direction:
-      'TRIUMPHANT SCENE — Expansive, soaring, goosebump-inducing lift. Open the voice with radiant energy, heroic warmth, and ascending melodic inflection; let the victory swell organically into a resonant, inspiring finish.',
-    cues: ['triumphant', 'soaring', 'animated'],
+      'STORYTELLING EMPHASIS (RESOLUTION & LIFT) — Bring bright, uplifting energy and warm conviction to the delivery. Emphasize the breakthrough with an encouraging upward inflection and a confident, satisfying close.',
+    cues: ['engaging', 'uplifting', 'warm'],
   },
   intimate: {
     direction:
-      'INTIMATE SCENE — Close, tender, deeply expressive storytelling. Lower the volume into warm, confiding proximity while keeping vivid emotional color, delicate pauses, and heartfelt nuance—never dry or detached.',
-    cues: ['heartfelt', 'soft', 'cinematic'],
+      'STORYTELLING EMPHASIS (REFLECTIVE) — Use a warm, conversational, close storytelling tone. Give personal details and quiet reflections gentle vocal emphasis and unhurried rhythm so the moment feels authentic and personal.',
+    cues: ['warm', 'conversational', 'heartfelt'],
   },
   wonder: {
     direction:
-      'OPENING / WONDER SCENE — Magnetic, vivid, wide-screen cinematic storytelling. Draw the audience immediately into the world with animated curiosity, rich tonal color, lively pitch movement, and dramatic flair that makes every visual image spring to life.',
-    cues: ['animated', 'cinematic', 'awe'],
+      'STORYTELLING EMPHASIS (OPENING & DISCOVERY) — Welcome the listener into the story with bright curiosity and an inviting, polished storyteller presence. Highlight evocative setting and premise details with expressive emphasis and natural flow.',
+    cues: ['engaging', 'curious', 'expressive'],
   },
 }
 
@@ -279,13 +279,22 @@ function countPatternMatches(text: string, patterns: RegExp[]): number {
   return hits
 }
 
+function sanitizeVocalTone(value: string): string {
+  return value
+    .replace(/\b(?:wide[- ]?screen\s+)?(?:cinematic|theatrical|filmic)\b/gi, '')
+    .replace(/\s*[,·/|]+\s*[,·/|]+/g, ', ')
+    .replace(/^[\s,·/|]+|[\s,·/|]+$/g, '')
+    .replace(/\s{2,}/g, ' ')
+    .trim()
+}
+
 function buildGenreToneCue(treatment?: BlueprintTreatmentContext | null): string {
   if (!treatment) return ''
   const genre = cleanStr(treatment.genre)
-  const tone = cleanStr(treatment.tone || treatment.tone_description)
+  const tone = sanitizeVocalTone(cleanStr(treatment.tone || treatment.tone_description))
   if (!genre && !tone) return ''
   const parts = [genre ? `Genre: ${genre}` : '', tone ? `Tone: ${tone}` : ''].filter(Boolean)
-  return `Channel the world's signature atmosphere (${parts.join(' · ')}) in your vocal color.`
+  return `Reflect the story tone (${parts.join(' · ')}) subtly through natural storytelling inflection.`
 }
 
 function clamp01(value: number): number {
@@ -426,7 +435,7 @@ export function analyzeBeatEmotion(
   const voicePreset = EMOTION_VOICE_DIRECTIVES[emotion]
   const genreCue = buildGenreToneCue(treatment as BlueprintTreatmentContext | null | undefined)
   const pacingCue =
-    'Announce any chapter heading with evocative dramatic weight followed by a crisp storytelling beat before launching into the scene; land the final sentence with emotional resonance.'
+    'Introduce any chapter heading clearly with a brief natural pause before continuing into the story, and land the closing sentence with crisp storytelling emphasis.'
 
   const sceneDirection = [voicePreset.direction, genreCue, pacingCue].filter(Boolean).join(' ')
 
@@ -496,8 +505,8 @@ export function analyzeNarrationTextEmotion(
 
   const arcGuidance =
     context?.section === 'beats' || cleanText.length > 360
-      ? 'Ride the emotional arc dynamically from sentence to sentence—start with magnetic intrigue, escalate vocal energy and pace during action, tension, and turning points, and land dramatic reveals with expressive pauses and inflection.'
-      : 'Use animated pitch variation, vivid emphasis on evocative imagery, and theatrical storytelling cadence so the narration captivates rather than reads like a summary.'
+      ? 'Guide the listener smoothly across the narrative arc—open with inviting curiosity, bring clear storytelling emphasis and forward energy to rising stakes and turning points, and let key realizations land with natural pauses.'
+      : 'Use engaging storytelling emphasis, clear stress on pivotal imagery and stakes, and natural conversational cadence so the narration captivates effortlessly.'
 
   const sceneDirection = [voicePreset.direction, genreCue, arcGuidance].filter(Boolean).join(' ')
 

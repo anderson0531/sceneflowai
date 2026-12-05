@@ -38,8 +38,8 @@ describe('Blueprint scene-emotion analysis & dramatic narration direction', () =
     )
     expect(climax.emotion).toBe('climax')
     expect(climax.intensity).toBeGreaterThanOrEqual(0.95)
-    expect(climax.sceneDirection).toMatch(/CLIMAX SCENE/i)
-    expect(climax.deliveryCues).toContain('climactic')
+    expect(climax.sceneDirection).toMatch(/STORYTELLING EMPHASIS \(HIGH STAKES\)/i)
+    expect(climax.deliveryCues).toContain('emphatic')
 
     const action = analyzeBeatEmotion(
       {
@@ -54,8 +54,9 @@ describe('Blueprint scene-emotion analysis & dramatic narration direction', () =
     )
     expect(action.emotion).toBe('action')
     expect(action.intensity).toBeGreaterThanOrEqual(0.85)
-    expect(action.sceneDirection).toMatch(/ACTION SCENE/i)
-    expect(action.deliveryCues).toContain('animated')
+    expect(action.sceneDirection).toMatch(/STORYTELLING EMPHASIS \(MOMENTUM\)/i)
+    expect(action.deliveryCues).toContain('engaging')
+    expect(action.deliveryCues).not.toContain('breathless')
 
     const suspense = analyzeBeatEmotion(
       {
@@ -69,7 +70,7 @@ describe('Blueprint scene-emotion analysis & dramatic narration direction', () =
       treatment
     )
     expect(suspense.emotion).toBe('suspense')
-    expect(suspense.sceneDirection).toMatch(/SUSPENSE SCENE/i)
+    expect(suspense.sceneDirection).toMatch(/STORYTELLING EMPHASIS \(TENSION\)/i)
 
     const intimate = analyzeBeatEmotion(
       {
@@ -95,7 +96,7 @@ describe('Blueprint scene-emotion analysis & dramatic narration direction', () =
       treatment
     )
     expect(triumph.emotion).toBe('triumph')
-    expect(triumph.sceneDirection).toMatch(/TRIUMPHANT SCENE/i)
+    expect(triumph.sceneDirection).toMatch(/STORYTELLING EMPHASIS \(RESOLUTION & LIFT\)/i)
   })
 
   it('elevates late Act III beats toward climax dynamics along the narrative arc', () => {
@@ -118,7 +119,7 @@ describe('Blueprint scene-emotion analysis & dramatic narration direction', () =
     )
   })
 
-  it('produces animated dramatic Gemini-TTS narration prompts that include sceneDirection and cues', () => {
+  it('produces professional storytelling emphasis Gemini-TTS narration prompts without cinematic theatrics', () => {
     const parts = buildBlueprintNarrationPromptParts({
       text: 'Sirens erupt as the vault doors slam shut and the high-speed escape begins!',
       beatContext: {
@@ -127,7 +128,7 @@ describe('Blueprint scene-emotion analysis & dramatic narration direction', () =
         index: 5,
         totalBeats: 10,
         genre: 'Action Thriller',
-        tone: 'Explosive and urgent',
+        tone: 'Focused, urgent, cinematic',
       },
     })
 
@@ -139,11 +140,13 @@ describe('Blueprint scene-emotion analysis & dramatic narration direction', () =
       promptLevel: 0,
     })
 
-    expect(prompt).toContain('animated, dramatic cinematic storytelling')
-    expect(prompt).toContain('Scene emotional direction')
-    expect(prompt).toContain('ACTION SCENE')
-    expect(prompt).toContain('Acting direction for this performance')
+    expect(prompt).toContain('professional, engaging storytelling')
+    expect(prompt).toContain('Storytelling emphasis direction')
+    expect(prompt).toContain('STORYTELLING EMPHASIS (MOMENTUM)')
+    expect(prompt).toContain('Storytelling delivery focus')
     expect(prompt).toContain('Speak only the words in the text field')
+    // Ensure cinematic/theatrical movie-trailer cues are removed from narration voice direction
+    expect(prompt).not.toMatch(/\b(cinematic|theatrical|booming|breathless|ominous)\b/i)
     expect(new TextEncoder().encode(prompt).length).toBeLessThanOrEqual(GEMINI_TTS_MAX_PROMPT_BYTES)
   })
 
@@ -246,9 +249,9 @@ describe('Narration cache busting & full Studio/Share wiring', () => {
     }
     const quietHash = hashNarrationAudio({ ...base, sceneDirection: 'INTIMATE SCENE' })
     const climaxHash = hashNarrationAudio({ ...base, sceneDirection: 'CLIMAX SCENE' })
-    const legacyStyleHash = hashNarrationAudio({ ...base, styleVersion: 'v1-flat' })
+    const legacyStyleHash = hashNarrationAudio({ ...base, styleVersion: 'v2-dramatic' })
 
-    expect(BLUEPRINT_NARRATION_STYLE_VERSION).toBe('v2-dramatic')
+    expect(BLUEPRINT_NARRATION_STYLE_VERSION).toBe('v3-storytelling')
     expect(quietHash).not.toBe(climaxHash)
     expect(hashNarrationAudio(base)).not.toBe(legacyStyleHash)
   })

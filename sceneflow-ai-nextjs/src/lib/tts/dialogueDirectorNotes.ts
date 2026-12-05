@@ -182,7 +182,79 @@ const CUE_LEXICON: Array<{ pattern: RegExp; expansion: DirectorNoteCueExpansion 
   {
     pattern: /\b(?:cinematic|awe|wondrous)\b/i,
     expansion: {
-      style: 'Wide-screen cinematic storytelling with magnetic wonder and vivid vocal painting',
+      style: 'Polished, engaging storytelling with vivid vocal clarity and genuine wonder',
+    },
+  },
+  {
+    pattern: /\bengaging\b/i,
+    expansion: {
+      style: 'Warm, articulate, professional storytelling presence that draws the listener in naturally',
+    },
+  },
+  {
+    pattern: /\bemphatic\b/i,
+    expansion: {
+      emphasis: 'Place clear, purposeful vocal emphasis on pivotal details, stakes, and turning points',
+    },
+  },
+  {
+    pattern: /\bfocused\b/i,
+    expansion: {
+      style: 'Composed, poised narrative focus with clear intent',
+    },
+  },
+  {
+    pattern: /\benergetic\b/i,
+    expansion: {
+      pace: 'Lively, forward-moving storytelling rhythm that keeps momentum crisp without rushing',
+    },
+  },
+  {
+    pattern: /\bcrisp\b/i,
+    expansion: {
+      emphasis: 'Clean articulation and sharp vocal stress on active verbs and concrete images',
+    },
+  },
+  {
+    pattern: /\bmeasured\b/i,
+    expansion: {
+      pace: 'Unhurried, steady narrative pacing with clean conversational pauses',
+    },
+  },
+  {
+    pattern: /\bpoised\b/i,
+    expansion: {
+      style: 'Grounded, confident delivery that builds intrigue naturally without over-acting',
+    },
+  },
+  {
+    pattern: /\bexpressive\b/i,
+    expansion: {
+      style: 'Natural, expressive pitch variation that brings key imagery and contrasts to life',
+    },
+  },
+  {
+    pattern: /\buplifting\b/i,
+    expansion: {
+      style: 'Bright, encouraging storytelling lift with confident resolution',
+    },
+  },
+  {
+    pattern: /\bconversational\b/i,
+    expansion: {
+      style: 'Warm, inviting, conversational storyteller tone',
+    },
+  },
+  {
+    pattern: /\bcurious\b/i,
+    expansion: {
+      style: 'Inviting narrative curiosity that welcomes the listener into the story',
+    },
+  },
+  {
+    pattern: /\bwarm\b/i,
+    expansion: {
+      style: 'Genuine vocal warmth and approachable, human connection',
     },
   },
 ]

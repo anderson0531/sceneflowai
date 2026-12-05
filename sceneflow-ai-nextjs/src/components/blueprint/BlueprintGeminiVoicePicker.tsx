@@ -118,7 +118,7 @@ export function BlueprintGeminiVoicePicker({
                       <span className="font-medium text-gray-100 truncate">{title}</span>
                       {v.id === DEFAULT_BLUEPRINT_GEMINI_VOICE ? (
                         <span className="shrink-0 rounded-full border border-purple-500/40 bg-purple-500/15 px-1.5 py-0.5 text-[10px] font-medium text-purple-200">
-                          Cinematic Default
+                          Storyteller Default
                         </span>
                       ) : null}
                     </div>

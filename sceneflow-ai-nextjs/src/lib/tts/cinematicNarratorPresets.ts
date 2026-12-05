@@ -16,7 +16,7 @@ export const CINEMATIC_NARRATOR_PRESETS: CinematicNarratorPreset[] = [
     gender: 'male',
     voiceId: 'gemini-Algenib',
     profile:
-      'Captivating, animated cinematic storyteller. Rich resonant warmth with expressive pitch inflection and dramatic filmic dynamics—build tension through suspense, accelerate with vivid energy in action, swell boldly at climactic turns, and soften with genuine intimacy in quiet moments.',
+      'Professional, engaging storyteller with warm midrange clarity. Use natural human rhythm and clear storytelling emphasis on pivotal details, character stakes, and turning points—lively and expressive while staying composed and articulate.',
   },
   {
     id: 'dark-thriller',
@@ -24,7 +24,7 @@ export const CINEMATIC_NARRATOR_PRESETS: CinematicNarratorPreset[] = [
     gender: 'male',
     voiceId: 'gemini-Charon',
     profile:
-      'Riveting, atmospheric thriller narrator. Close-mic dramatic gravity, taut suspenseful pauses, ominous downward inflections, and surging intensity as danger escalates—keep the audience gripping the edge of their seat.',
+      'Poised, gripping suspense storyteller. Grounded low resonance, measured narrative pacing, clean pauses around unanswered questions, and crisp vocal emphasis as stakes escalate—engaging without melodrama.',
   },
   {
     id: 'epic-adventure',
@@ -32,7 +32,7 @@ export const CINEMATIC_NARRATOR_PRESETS: CinematicNarratorPreset[] = [
     gender: 'male',
     voiceId: 'gemini-Fenrir',
     profile:
-      'Bold, electrifying cinematic adventure narrator. Expansive theatrical energy, soaring heroic lift on turning points, propulsive urgency during action, and commanding climax resonance.',
+      'Energetic, confident adventure storyteller. Forward-moving storytelling cadence, vivid vocal stress on key action details and turning points, and uplifting warmth through resolution.',
   },
   {
     id: 'intimate-storyteller',
@@ -40,7 +40,7 @@ export const CINEMATIC_NARRATOR_PRESETS: CinematicNarratorPreset[] = [
     gender: 'female',
     voiceId: 'gemini-Kore',
     profile:
-      'Expressive, deeply human storyteller. Warm midrange with animated emotional color, tender vulnerability in quiet scenes, and compelling dramatic swells when the stakes rise.',
+      'Expressive, deeply human storyteller. Warm, conversational presence with genuine emotional nuance, unhurried rhythm in reflective beats, and clear vocal emphasis when the stakes rise.',
   },
   {
     id: 'authoritative-documentary',
@@ -48,7 +48,7 @@ export const CINEMATIC_NARRATOR_PRESETS: CinematicNarratorPreset[] = [
     gender: 'female',
     voiceId: 'gemini-Achernar',
     profile:
-      'Commanding, vivid prestige-cinema narrator. Crisp diction with strong dramatic inflection, magnetic authority, and dynamic emotional weight that brings every scene to life.',
+      'Polished, authoritative storyteller and narrator. Crisp articulation, assured narrative poise, and purposeful storytelling emphasis that keeps every beat clear and compelling.',
   },
   {
     id: 'lyrical-drama',
@@ -56,7 +56,7 @@ export const CINEMATIC_NARRATOR_PRESETS: CinematicNarratorPreset[] = [
     gender: 'female',
     voiceId: 'gemini-Zephyr',
     profile:
-      'Passionate, lyrical dramatic narrator. Poetic cadence with sweeping pitch contour, aching emotional depth in heartbreak, and luminous theatrical lift in moments of triumph.',
+      'Articulate, expressive literary storyteller. Graceful cadence, thoughtful pauses, empathetic emotional weight, and warm upward inflection on moments of clarity and triumph.',
   },
 ]
 
