@@ -560,7 +560,7 @@ function exampleWalk(
 export const PRODUCTION_PIPELINE_WALKS: Record<ProductionWalkId, ProductionPipelineWalk> = {
   drama: exampleWalk('drama', {
     seriesShareToken: 'cb7cc9e663a87a074e37c62636ef8c00',
-    blueprintShareToken: 'FgaQdi8QsVHdzDxZl4wNNllXa8NVVlbW',
+    blueprintShareToken: 'LcP50b5BsWdDUbpfAtaDFBxaakVGL6PL',
     scriptResonanceShareToken: '_uHqaPHdsD0ZfdJoEwtnHBi4DiAJBW9s',
     screeningRoomSlug: 'TheWhiteCityCurrent',
     screeningPath: '/TheWhiteCityCurrent',
