@@ -53,7 +53,7 @@ const CHAPTER_MUSIC_PROFILES: Record<ChapterMusicMood, ChapterMusicProfile> = {
     ],
     bassHz: [73.42, 58.27, 55.0],
     lyriaStyleBrief:
-      'Atmospheric sci-fi thriller film underscore, warm deep analog synth bass pulse, restrained tense string pads, dark cinematic suspense, wide stereo ambience, mixed softly to sit cleanly beneath spoken narration',
+      'Dramatic sci-fi thriller film score, pulsing deep analog synth bass, rising cinematic string swells, tense percussive momentum, dark atmospheric suspense with emotional lift beneath dramatic voiceover narration',
   },
   epic_adventure: {
     mood: 'epic_adventure',
@@ -70,7 +70,7 @@ const CHAPTER_MUSIC_PROFILES: Record<ChapterMusicMood, ChapterMusicProfile> = {
     ],
     bassHz: [73.42, 65.41, 98.0],
     lyriaStyleBrief:
-      'Expansive prestige adventure film underscore, warm orchestral strings, subtle French horn swells, gentle rhythmic pulse without loud percussion, mixed softly beneath spoken narration',
+      'Sweeping cinematic adventure film score, soaring orchestral strings, heroic French horn swells, driving cinematic percussion pulse, dynamic builds and emotional peaks crafted for dramatic storytelling narration',
   },
   documentary: {
     mood: 'documentary',
@@ -87,7 +87,7 @@ const CHAPTER_MUSIC_PROFILES: Record<ChapterMusicMood, ChapterMusicProfile> = {
     ],
     bassHz: [55.0, 87.31, 65.41],
     lyriaStyleBrief:
-      'Intelligent prestige documentary film underscore, minimal felt piano motifs, warm cello sustain, subtle ambient texture, calm investigative momentum, mixed gently underneath spoken narration',
+      'Compelling prestige documentary film score, expressive piano motifs, swelling cello and violin ensemble, building investigative momentum and emotional drama beneath cinematic narration',
   },
   intimate_warm: {
     mood: 'intimate_warm',
@@ -104,7 +104,7 @@ const CHAPTER_MUSIC_PROFILES: Record<ChapterMusicMood, ChapterMusicProfile> = {
     ],
     bassHz: [77.78, 65.41, 103.83],
     lyriaStyleBrief:
-      'Intimate, heartfelt cinema underscore, soft warm acoustic strings and delicate felt piano pads, tender emotional resonance, unhurried phrasing, mixed softly beneath spoken narration',
+      'Deeply moving cinema underscore, expressive soaring strings and heartfelt felt piano, sweeping emotional swells and tender vulnerability crafted to evoke emotion beneath voiceover narration',
   },
   luxury_ambient: {
     mood: 'luxury_ambient',
@@ -122,7 +122,7 @@ const CHAPTER_MUSIC_PROFILES: Record<ChapterMusicMood, ChapterMusicProfile> = {
     ],
     bassHz: [87.31, 73.42, 58.27],
     lyriaStyleBrief:
-      'Refined luxury ambient underscore, warm airy synth pads, subtle architectural minimalism, smooth modern lounge atmosphere, mixed softly beneath spoken narration',
+      'Refined luxury cinematic underscore, lush warm synth pads, uplifting modern lounge grooves, inspiring harmonic blooms beneath expressive voiceover narration',
   },
   prestige_drama: {
     mood: 'prestige_drama',
@@ -139,7 +139,7 @@ const CHAPTER_MUSIC_PROFILES: Record<ChapterMusicMood, ChapterMusicProfile> = {
     ],
     bassHz: [65.41, 51.91, 49.0],
     lyriaStyleBrief:
-      'Evocative prestige cinema drama underscore, warm sustained string ensemble and subtle low cello bed, restrained emotional depth, mixed softly beneath spoken narration',
+      'Sweeping prestige cinema drama score, expressive string ensemble, resonant cello surges, emotional crescendos and dramatic tension designed to elevate cinematic storytelling narration',
   },
 }
 
@@ -249,7 +249,7 @@ export function buildBlueprintChapterMusicPrompt(
   const prompt = [
     profile.lyriaStyleBrief + '.',
     ...contextParts,
-    'Strictly instrumental background score, zero vocals, zero lyrics, no abrupt loud hits, smooth seamless loop suitable under cinematic voiceover narration.',
+    'Strictly instrumental cinematic film score, zero vocals, zero lyrics, rich orchestral dynamics with expressive emotional swells and driving momentum suitable beneath dramatic voiceover narration.',
   ].join(' ')
 
   return { mood, prompt }

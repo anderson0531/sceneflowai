@@ -1,37 +1,132 @@
 'use client'
 
 /**
- * Client-side background underscore player for Blueprint Share chapter narration.
+ * Client-side dynamic background underscore player for Blueprint chapter narration.
  *
  * Supports:
  * - Looping MP3 underscore (creator-generated Lyria score or curated ambient bed)
- *   ducked smoothly beneath narration with fade-in / fade-out.
- * - Warm stereo Web Audio cinematic pad fallback matched to the Blueprint's
- *   genre & tone (low-passed below 720Hz so narrator voice stays crystal clear,
- *   evolving softly across a 3-chord progression during multi-chapter playback).
+ *   with smooth scene-responsive volume swells: gentle under intimate scenes,
+ *   building through suspense, driving higher for action, and cresting cleanly
+ *   for climax scenes while keeping narrator speech intelligible.
+ * - Expressive Web Audio cinematic underscore fallback matched to the Blueprint's
+ *   genre & tone with real-time emotional automation:
+ *   - Dynamic master gain + low-pass filter bloom (opens wide on action/climax)
+ *   - Cinematic orchestral shimmer/brass swell layer on climax, triumph & reveals
+ *   - Driving rhythmic bass/ostinato pulse on suspense, action & climax scenes
+ *   - Adaptive chord progression tempo + smooth within-chapter crescendo arc
  */
 
-import type { ResolvedChapterMusicSource } from './chapterBackgroundMusic'
+import type { ChapterMusicProfile, ResolvedChapterMusicSource } from './chapterBackgroundMusic'
+import {
+  DEFAULT_CHAPTER_MUSIC_DYNAMICS,
+  type ChapterMusicDynamics,
+} from './blueprintEmotionalDirection'
 
-const FADE_IN_SEC = 1.2
-const FADE_OUT_SEC = 1.3
-const CHORD_STEP_MS = 9500
+const FADE_IN_SEC = 1.15
+const FADE_OUT_SEC = 1.25
+const DEFAULT_CHORD_STEP_MS = 8500
+const MAX_MP3_VOLUME = 0.46
+const MIN_MP3_VOLUME = 0.08
+const MAX_SYNTH_GAIN = 0.28
+const MIN_SYNTH_GAIN = 0.05
+
+export interface DynamicMusicLevels {
+  mp3Volume: number
+  synthGain: number
+  filterCutoffHz: number
+  lfoRateHz: number
+  lfoDepthHz: number
+  shimmerGain: number
+  pulseGain: number
+  pulseBpm: number
+  chordStepMs: number
+}
+
+/**
+ * Pure dynamic automation calculator mapping a mood profile, scene emotional
+ * dynamics, and current playback progress (0..1) to concrete audio parameters.
+ */
+export function computeDynamicMusicLevels(
+  profile: ChapterMusicProfile,
+  dynamics: ChapterMusicDynamics,
+  chapterProgress = 0
+): DynamicMusicLevels {
+  const p = Number.isFinite(chapterProgress) ? Math.max(0, Math.min(1, chapterProgress)) : 0
+  // Crescendo climbs toward the emotional crest (~82% through the chapter),
+  // then eases slightly in the final 18% for a natural cinematic breath.
+  const crescendoArc =
+    p <= 0.82 ? Math.pow(p / 0.82, 1.3) : Math.max(0.58, 1 - ((p - 0.82) / 0.18) * 0.42)
+
+  const gainMult = dynamics.volumeMultiplier + dynamics.crescendoBoost * crescendoArc
+  const mp3Volume = Math.min(
+    MAX_MP3_VOLUME,
+    Math.max(MIN_MP3_VOLUME, Math.round(profile.mp3Volume * gainMult * 1000) / 1000)
+  )
+  const synthGain = Math.min(
+    MAX_SYNTH_GAIN,
+    Math.max(MIN_SYNTH_GAIN, Math.round(profile.synthGain * gainMult * 1000) / 1000)
+  )
+
+  const filterMult = dynamics.filterMultiplier + dynamics.crescendoBoost * 0.85 * crescendoArc
+  const filterCutoffHz = Math.min(2300, Math.max(360, Math.round(profile.filterCutoffHz * filterMult)))
+
+  const lfoRateHz = Math.min(0.45, Math.max(0.04, profile.lfoRateHz * dynamics.lfoMultiplier))
+  const lfoDepthHz = Math.round(filterCutoffHz * (0.2 + 0.12 * dynamics.intensity))
+
+  const shimmerGain = Math.min(
+    0.34,
+    Math.max(0, dynamics.shimmerIntensity * (0.16 + 0.14 * crescendoArc))
+  )
+  const pulseGain = Math.min(
+    0.42,
+    Math.max(0, dynamics.pulseIntensity * (0.24 + 0.16 * crescendoArc))
+  )
+
+  return {
+    mp3Volume,
+    synthGain,
+    filterCutoffHz,
+    lfoRateHz,
+    lfoDepthHz,
+    shimmerGain,
+    pulseGain,
+    pulseBpm: Math.max(55, Math.min(145, Math.round(dynamics.pulseBpm))),
+    chordStepMs: Math.max(3200, Math.min(12000, Math.round(dynamics.chordStepMs || DEFAULT_CHORD_STEP_MS))),
+  }
+}
 
 export class ChapterMusicPlayer {
   private source: ResolvedChapterMusicSource
+  private dynamics: ChapterMusicDynamics = { ...DEFAULT_CHAPTER_MUSIC_DYNAMICS }
+  private chapterProgress = 0
   private muted = false
   private active = false
 
   // MP3 playback state
   private audioEl: HTMLAudioElement | null = null
   private fadeTimer: ReturnType<typeof setInterval> | null = null
+  private lastProgressAppliedAt = 0
 
   // Web Audio synth state
   private audioCtx: AudioContext | null = null
   private masterGain: GainNode | null = null
+  private padFilter: BiquadFilterNode | null = null
+  private lfoOsc: OscillatorNode | null = null
+  private lfoGain: GainNode | null = null
+  private bassOsc: OscillatorNode | null = null
+  private chordOscs: OscillatorNode[] = []
+  private shimmerOscs: OscillatorNode[] = []
+  private shimmerGain: GainNode | null = null
+  private shimmerFilter: BiquadFilterNode | null = null
+  private pulseOsc: OscillatorNode | null = null
+  private pulseEnvGain: GainNode | null = null
   private activeOscillators: OscillatorNode[] = []
   private chordTimer: ReturnType<typeof setInterval> | null = null
+  private pulseTimer: ReturnType<typeof setInterval> | null = null
   private chordStep = 0
+  private pulseStep = 0
+  private activeChordStepMs = DEFAULT_CHORD_STEP_MS
+  private activePulseBpm = 0
 
   constructor(source: ResolvedChapterMusicSource) {
     this.source = source
@@ -51,17 +146,51 @@ export class ChapterMusicPlayer {
     }
   }
 
+  /**
+   * Apply scene-specific emotional dynamics (climax, action, suspense, intimate, etc.)
+   * and smoothly transition volume, brightness, shimmer, and rhythmic pulse.
+   */
+  setSceneDynamics(nextDynamics: ChapterMusicDynamics): void {
+    this.dynamics = { ...nextDynamics }
+    this.chapterProgress = 0
+    this.lastProgressAppliedAt = 0
+    if (this.active && !this.muted) {
+      this.applyDynamicLevels(this.dynamics.rampSec)
+    }
+  }
+
+  /**
+   * Update normalized playback progress (0..1) within the active chapter so
+   * high-energy scenes build through an organic crescendo arc.
+   */
+  setChapterProgress(progress01: number): void {
+    const clamped = Number.isFinite(progress01) ? Math.max(0, Math.min(1, progress01)) : 0
+    this.chapterProgress = clamped
+    if (!this.active || this.muted) return
+    const nowMs = Date.now()
+    if (nowMs - this.lastProgressAppliedAt < 220) return
+    this.lastProgressAppliedAt = nowMs
+    this.applyDynamicLevels(0.45)
+  }
+
   setMuted(muted: boolean): void {
     this.muted = muted
     if (muted) {
+      const wasActive = this.active
       this.fadeOutAndStop(0.35)
+      this.active = wasActive
     } else if (this.active) {
       this.startEngine()
     }
   }
 
   /** Begin or maintain the background underscore while chapter narration plays. */
-  start(): void {
+  start(sceneDynamics?: ChapterMusicDynamics): void {
+    if (sceneDynamics) {
+      this.dynamics = { ...sceneDynamics }
+      this.chapterProgress = 0
+      this.lastProgressAppliedAt = 0
+    }
     this.active = true
     if (this.muted) return
     this.startEngine()
@@ -100,7 +229,7 @@ export class ChapterMusicPlayer {
         /* ignore */
       }
       const stopNodes = [...this.activeOscillators]
-      this.activeOscillators = []
+      this.resetSynthNodeRefs()
       window.setTimeout(() => {
         for (const osc of stopNodes) {
           try {
@@ -130,12 +259,40 @@ export class ChapterMusicPlayer {
     }
   }
 
-  private clearTimers(): void {
-    this.clearFadeTimer()
+  private clearChordTimer(): void {
     if (this.chordTimer) {
       clearInterval(this.chordTimer)
       this.chordTimer = null
     }
+  }
+
+  private clearPulseTimer(): void {
+    if (this.pulseTimer) {
+      clearInterval(this.pulseTimer)
+      this.pulseTimer = null
+    }
+    this.activePulseBpm = 0
+  }
+
+  private clearTimers(): void {
+    this.clearFadeTimer()
+    this.clearChordTimer()
+    this.clearPulseTimer()
+  }
+
+  private resetSynthNodeRefs(): void {
+    this.activeOscillators = []
+    this.chordOscs = []
+    this.shimmerOscs = []
+    this.masterGain = null
+    this.padFilter = null
+    this.lfoOsc = null
+    this.lfoGain = null
+    this.bassOsc = null
+    this.shimmerGain = null
+    this.shimmerFilter = null
+    this.pulseOsc = null
+    this.pulseEnvGain = null
   }
 
   private stopImmediate(): void {
@@ -157,15 +314,102 @@ export class ChapterMusicPlayer {
         /* ignore */
       }
     }
-    this.activeOscillators = []
+    this.resetSynthNodeRefs()
+  }
+
+  private getCurrentLevels(): DynamicMusicLevels {
+    return computeDynamicMusicLevels(this.source.profile, this.dynamics, this.chapterProgress)
   }
 
   private startEngine(): void {
     if (typeof window === 'undefined') return
     if (this.source.mode === 'url') {
-      this.startUrlTrack(this.source.url, this.source.profile.mp3Volume)
+      const levels = this.getCurrentLevels()
+      this.startUrlTrack(this.source.url, levels.mp3Volume)
     } else {
       this.startWebAudioPad()
+    }
+  }
+
+  private rampAudioElVolume(el: HTMLAudioElement, targetVolume: number, rampSec: number): void {
+    this.clearFadeTimer()
+    const clampedTarget = Math.min(MAX_MP3_VOLUME, Math.max(0, targetVolume))
+    const startVol = el.volume
+    if (Math.abs(startVol - clampedTarget) < 0.004) {
+      el.volume = clampedTarget
+      return
+    }
+    const steps = Math.max(3, Math.round((Math.max(0.15, rampSec) * 1000) / 40))
+    let step = 0
+    this.fadeTimer = setInterval(() => {
+      if (!this.active || this.muted || this.audioEl !== el) {
+        this.clearFadeTimer()
+        return
+      }
+      step += 1
+      const ratio = step / steps
+      el.volume = Math.min(1, Math.max(0, startVol + (clampedTarget - startVol) * ratio))
+      if (step >= steps) {
+        this.clearFadeTimer()
+      }
+    }, 40)
+  }
+
+  private applyDynamicLevels(rampSec: number): void {
+    const levels = this.getCurrentLevels()
+    const safeRamp = Math.max(0.2, rampSec)
+
+    if (this.audioEl && !this.audioEl.paused) {
+      this.rampAudioElVolume(this.audioEl, levels.mp3Volume, safeRamp)
+    }
+
+    if (this.audioCtx && this.masterGain && this.activeOscillators.length > 0) {
+      const ctx = this.audioCtx
+      const now = ctx.currentTime
+      try {
+        this.masterGain.gain.cancelScheduledValues(now)
+        this.masterGain.gain.setValueAtTime(Math.max(0.0001, this.masterGain.gain.value), now)
+        this.masterGain.gain.linearRampToValueAtTime(levels.synthGain, now + safeRamp)
+
+        if (this.padFilter) {
+          this.padFilter.frequency.cancelScheduledValues(now)
+          this.padFilter.frequency.setValueAtTime(
+            Math.max(120, this.padFilter.frequency.value),
+            now
+          )
+          this.padFilter.frequency.exponentialRampToValueAtTime(
+            levels.filterCutoffHz,
+            now + safeRamp
+          )
+        }
+
+        if (this.lfoOsc && this.lfoGain) {
+          this.lfoOsc.frequency.setTargetAtTime(levels.lfoRateHz, now, 0.35)
+          this.lfoGain.gain.setTargetAtTime(levels.lfoDepthHz, now, 0.35)
+        }
+
+        if (this.shimmerGain && this.shimmerFilter) {
+          this.shimmerGain.gain.cancelScheduledValues(now)
+          this.shimmerGain.gain.setValueAtTime(
+            Math.max(0.0001, this.shimmerGain.gain.value),
+            now
+          )
+          this.shimmerGain.gain.linearRampToValueAtTime(
+            Math.max(0.0001, levels.shimmerGain),
+            now + safeRamp
+          )
+          this.shimmerFilter.frequency.setTargetAtTime(
+            Math.min(2600, Math.round(levels.filterCutoffHz * 1.25)),
+            now,
+            0.4
+          )
+        }
+
+        this.syncChordSchedule(levels.chordStepMs)
+        this.syncPulseSchedule(levels.pulseGain, levels.pulseBpm)
+      } catch {
+        /* ignore Web Audio scheduling errors */
+      }
     }
   }
 
@@ -181,7 +425,7 @@ export class ChapterMusicPlayer {
       el.loop = true
       el.volume = 0
       el.onerror = () => {
-        // If an external URL fails to load, gracefully fall back to the Web Audio cinematic pad
+        // If an external URL fails to load, gracefully fall back to the Web Audio cinematic score
         this.audioEl = null
         if (this.active && !this.muted) {
           this.startWebAudioPad()
@@ -193,33 +437,17 @@ export class ChapterMusicPlayer {
     const el = this.audioEl
     if (!el) return
 
-    // If already playing near target volume, keep continuous seamless bed across chapters
-    if (!el.paused && el.volume >= targetVolume * 0.85) {
-      el.volume = targetVolume
+    // If already playing continuously across chapters, smoothly ramp to the new scene's target level
+    if (!el.paused) {
+      this.rampAudioElVolume(el, targetVolume, this.dynamics.rampSec)
       return
     }
 
-    const startVol = el.volume
     void el
       .play()
       .then(() => {
-        const steps = Math.max(4, Math.round((FADE_IN_SEC * 1000) / 40))
-        let step = 0
-        this.clearFadeTimer()
-        this.fadeTimer = setInterval(() => {
-          if (!this.active || this.muted) {
-            this.clearFadeTimer()
-            return
-          }
-          step += 1
-          el.volume = Math.min(
-            targetVolume,
-            startVol + (targetVolume - startVol) * (step / steps)
-          )
-          if (step >= steps) {
-            this.clearFadeTimer()
-          }
-        }, 40)
+        if (!this.active || this.muted || this.audioEl !== el) return
+        this.rampAudioElVolume(el, targetVolume, FADE_IN_SEC)
       })
       .catch(() => {
         // Fallback to Web Audio if HTMLAudioElement playback is blocked
@@ -229,16 +457,88 @@ export class ChapterMusicPlayer {
       })
   }
 
+  private syncChordSchedule(stepMs: number): void {
+    if (this.chordTimer && Math.abs(this.activeChordStepMs - stepMs) < 350) return
+    this.clearChordTimer()
+    this.activeChordStepMs = stepMs
+    const profile = this.source.profile
+    const initialChord = profile.chordsHz[0] || [146.83, 220.0, 293.66]
+    const initialBass = profile.bassHz[0] || 73.42
+
+    this.chordTimer = setInterval(() => {
+      if (!this.active || this.muted || !this.audioCtx || !this.bassOsc) return
+      this.chordStep = (this.chordStep + 1) % profile.chordsHz.length
+      const nextChord = profile.chordsHz[this.chordStep] || initialChord
+      const nextBass = profile.bassHz[this.chordStep] || initialBass
+      const t = this.audioCtx.currentTime
+      const glideSec = Math.min(2.4, Math.max(1.1, stepMs / 3600))
+      try {
+        this.bassOsc.frequency.exponentialRampToValueAtTime(Math.max(30, nextBass), t + glideSec)
+        if (this.pulseOsc) {
+          this.pulseOsc.frequency.exponentialRampToValueAtTime(
+            Math.max(40, nextBass * 1.5),
+            t + 0.6
+          )
+        }
+        this.chordOscs.forEach((osc, idx) => {
+          const targetFreq = nextChord[idx % nextChord.length] || initialChord[0]!
+          osc.frequency.exponentialRampToValueAtTime(Math.max(40, targetFreq), t + glideSec)
+        })
+        this.shimmerOscs.forEach((osc, idx) => {
+          const baseFreq = nextChord[idx % nextChord.length] || initialChord[0]!
+          // Upper octave + resonant fifth harmonic for cinematic string/brass lift
+          const shimmerFreq = idx === 0 ? baseFreq * 2 : baseFreq * 1.5
+          osc.frequency.exponentialRampToValueAtTime(Math.max(80, shimmerFreq), t + glideSec)
+        })
+      } catch {
+        /* ignore */
+      }
+    }, stepMs)
+  }
+
+  private syncPulseSchedule(pulseGain: number, bpm: number): void {
+    if (pulseGain <= 0.015) {
+      this.clearPulseTimer()
+      if (this.audioCtx && this.pulseEnvGain) {
+        const now = this.audioCtx.currentTime
+        this.pulseEnvGain.gain.cancelScheduledValues(now)
+        this.pulseEnvGain.gain.setTargetAtTime(0.0001, now, 0.12)
+      }
+      return
+    }
+
+    if (this.pulseTimer && Math.abs(this.activePulseBpm - bpm) < 4) return
+    this.clearPulseTimer()
+    this.activePulseBpm = bpm
+    // Eighth-note driving pulse for action/climax, quarter-note heartbeat for suspense
+    const subdivision = bpm >= 100 ? 2 : 1
+    const intervalMs = Math.max(180, Math.round((60_000 / bpm) / subdivision))
+
+    this.pulseTimer = setInterval(() => {
+      if (!this.active || this.muted || !this.audioCtx || !this.pulseEnvGain) return
+      const levels = this.getCurrentLevels()
+      if (levels.pulseGain <= 0.015) return
+      const now = this.audioCtx.currentTime
+      // Accent beat 1 slightly stronger for cinematic orchestral propulsion
+      const accent = this.pulseStep % 4 === 0 ? 1.15 : this.pulseStep % 2 === 0 ? 0.92 : 0.72
+      this.pulseStep += 1
+      const peak = Math.min(0.48, levels.pulseGain * accent)
+      const decaySec = Math.min(0.28, (intervalMs / 1000) * 0.78)
+      try {
+        this.pulseEnvGain.gain.cancelScheduledValues(now)
+        this.pulseEnvGain.gain.setValueAtTime(0.0001, now)
+        this.pulseEnvGain.gain.linearRampToValueAtTime(peak, now + 0.025)
+        this.pulseEnvGain.gain.exponentialRampToValueAtTime(0.0001, now + decaySec)
+      } catch {
+        /* ignore */
+      }
+    }, intervalMs)
+  }
+
   private startWebAudioPad(): void {
     if (this.activeOscillators.length > 0 && this.audioCtx && this.masterGain) {
-      // Already running — smoothly restore gain if it was fading
-      const now = this.audioCtx.currentTime
-      this.masterGain.gain.cancelScheduledValues(now)
-      this.masterGain.gain.setValueAtTime(this.masterGain.gain.value, now)
-      this.masterGain.gain.linearRampToValueAtTime(
-        this.source.profile.synthGain,
-        now + FADE_IN_SEC
-      )
+      // Already running — smoothly ramp to the current chapter's dynamic levels
+      this.applyDynamicLevels(this.dynamics.rampSec)
       return
     }
 
@@ -257,30 +557,35 @@ export class ChapterMusicPlayer {
       }
 
       const profile = this.source.profile
+      const levels = this.getCurrentLevels()
       const now = ctx.currentTime
 
       const master = ctx.createGain()
       master.gain.setValueAtTime(0.0001, now)
-      master.gain.linearRampToValueAtTime(profile.synthGain, now + FADE_IN_SEC)
+      master.gain.linearRampToValueAtTime(levels.synthGain, now + FADE_IN_SEC)
 
       const filter = ctx.createBiquadFilter()
       filter.type = 'lowpass'
-      filter.frequency.setValueAtTime(profile.filterCutoffHz, now)
-      filter.Q.setValueAtTime(0.8, now)
+      filter.frequency.setValueAtTime(levels.filterCutoffHz, now)
+      filter.Q.setValueAtTime(1.05, now)
 
-      // Slow organic filter sweep for warm cinematic movement
+      // Organic filter sweep for cinematic movement (scales up in action/climax)
       const lfo = ctx.createOscillator()
       const lfoGain = ctx.createGain()
       lfo.type = 'sine'
-      lfo.frequency.setValueAtTime(profile.lfoRateHz, now)
-      lfoGain.gain.setValueAtTime(Math.round(profile.filterCutoffHz * 0.22), now)
+      lfo.frequency.setValueAtTime(levels.lfoRateHz, now)
+      lfoGain.gain.setValueAtTime(levels.lfoDepthHz, now)
       lfo.connect(lfoGain)
       lfoGain.connect(filter.frequency)
       lfo.start(now)
 
       filter.connect(master)
       master.connect(ctx.destination)
+
       this.masterGain = master
+      this.padFilter = filter
+      this.lfoOsc = lfo
+      this.lfoGain = lfoGain
 
       const chordOscs: OscillatorNode[] = []
       const initialChord = profile.chordsHz[0] || [146.83, 220.0, 293.66]
@@ -291,47 +596,89 @@ export class ChapterMusicPlayer {
       const bassGain = ctx.createGain()
       bassOsc.type = 'sine'
       bassOsc.frequency.setValueAtTime(initialBass, now)
-      bassGain.gain.setValueAtTime(0.42, now)
+      bassGain.gain.setValueAtTime(0.44, now)
       bassOsc.connect(bassGain)
       bassGain.connect(filter)
       bassOsc.start(now)
+      this.bassOsc = bassOsc
 
-      // Softly detuned warm triangle pad voices for lush stereo film-score body
-      const voiceGainScale = 0.22 / Math.max(1, initialChord.length)
+      // Softly detuned warm pad voices for lush stereo film-score body
+      const voiceGainScale = 0.24 / Math.max(1, initialChord.length)
       initialChord.forEach((freq, i) => {
         const osc = ctx.createOscillator()
         const voiceGain = ctx.createGain()
         osc.type = i % 2 === 0 ? 'triangle' : 'sine'
         osc.frequency.setValueAtTime(freq, now)
-        osc.detune.setValueAtTime(i % 2 === 0 ? -4 : 4, now)
+        osc.detune.setValueAtTime(i % 2 === 0 ? -5 : 5, now)
         voiceGain.gain.setValueAtTime(voiceGainScale, now)
         osc.connect(voiceGain)
         voiceGain.connect(filter)
         osc.start(now)
         chordOscs.push(osc)
       })
+      this.chordOscs = chordOscs
 
-      this.activeOscillators = [lfo, bassOsc, ...chordOscs]
+      // Cinematic string/brass shimmer lift layer (blooms on climax, action, triumph, revelation)
+      const shimmerFilter = ctx.createBiquadFilter()
+      shimmerFilter.type = 'lowpass'
+      shimmerFilter.frequency.setValueAtTime(
+        Math.min(2600, Math.round(levels.filterCutoffHz * 1.25)),
+        now
+      )
+      shimmerFilter.Q.setValueAtTime(0.9, now)
+
+      const shimmerGain = ctx.createGain()
+      shimmerGain.gain.setValueAtTime(Math.max(0.0001, levels.shimmerGain), now)
+      shimmerFilter.connect(shimmerGain)
+      shimmerGain.connect(master)
+      this.shimmerFilter = shimmerFilter
+      this.shimmerGain = shimmerGain
+
+      const shimmerOscs: OscillatorNode[] = []
+      const shimmerSeedFreqs = [
+        (initialChord[0] || 146.83) * 2,
+        (initialChord[1] || 220.0) * 1.5,
+      ]
+      shimmerSeedFreqs.forEach((freq, i) => {
+        const osc = ctx.createOscillator()
+        const g = ctx.createGain()
+        osc.type = 'sawtooth'
+        osc.frequency.setValueAtTime(freq, now)
+        osc.detune.setValueAtTime(i === 0 ? -7 : 7, now)
+        g.gain.setValueAtTime(0.11, now)
+        osc.connect(g)
+        g.connect(shimmerFilter)
+        osc.start(now)
+        shimmerOscs.push(osc)
+      })
+      this.shimmerOscs = shimmerOscs
+
+      // Rhythmic low-end cinematic pulse layer (active during suspense, action, and climax)
+      const pulseFilter = ctx.createBiquadFilter()
+      pulseFilter.type = 'lowpass'
+      pulseFilter.frequency.setValueAtTime(340, now)
+      pulseFilter.Q.setValueAtTime(1.4, now)
+
+      const pulseEnvGain = ctx.createGain()
+      pulseEnvGain.gain.setValueAtTime(0.0001, now)
+
+      const pulseOsc = ctx.createOscillator()
+      pulseOsc.type = 'sawtooth'
+      pulseOsc.frequency.setValueAtTime(Math.max(40, initialBass * 1.5), now)
+      pulseOsc.connect(pulseFilter)
+      pulseFilter.connect(pulseEnvGain)
+      pulseEnvGain.connect(master)
+      pulseOsc.start(now)
+
+      this.pulseOsc = pulseOsc
+      this.pulseEnvGain = pulseEnvGain
+
+      this.activeOscillators = [lfo, bassOsc, pulseOsc, ...chordOscs, ...shimmerOscs]
       this.chordStep = 0
+      this.pulseStep = 0
 
-      // Smoothly glide through the 3-chord progression during multi-chapter playback
-      if (this.chordTimer) clearInterval(this.chordTimer)
-      this.chordTimer = setInterval(() => {
-        if (!this.active || this.muted || !this.audioCtx) return
-        this.chordStep = (this.chordStep + 1) % profile.chordsHz.length
-        const nextChord = profile.chordsHz[this.chordStep] || initialChord
-        const nextBass = profile.bassHz[this.chordStep] || initialBass
-        const t = this.audioCtx.currentTime
-        try {
-          bassOsc.frequency.exponentialRampToValueAtTime(Math.max(30, nextBass), t + 2.2)
-          chordOscs.forEach((osc, idx) => {
-            const targetFreq = nextChord[idx % nextChord.length] || initialChord[0]!
-            osc.frequency.exponentialRampToValueAtTime(Math.max(40, targetFreq), t + 2.4)
-          })
-        } catch {
-          /* ignore */
-        }
-      }, CHORD_STEP_MS)
+      this.syncChordSchedule(levels.chordStepMs)
+      this.syncPulseSchedule(levels.pulseGain, levels.pulseBpm)
     } catch {
       /* Web Audio unavailable */
     }

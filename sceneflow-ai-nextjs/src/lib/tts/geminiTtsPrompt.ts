@@ -6,7 +6,7 @@ export type GeminiTtsAudioType = 'narration' | 'dialogue' | 'music' | 'sfx'
 export type GeminiTtsPromptLevel = 0 | 1 | 2
 
 const DEFAULT_BLUEPRINT_NARRATION_NOTES =
-  'Warm, intelligent cinematic storyteller. Conversational intimacy with measured filmic pacing, resonant clarity, and subtle emotional lift—invite the audience into the story world rather than announcing it.'
+  'Captivating, theatrical cinema narrator and master storyteller. Animated, resonant, and emotionally alive—lean into suspense with hushed tension, accelerate with breathless energy through action and danger, swell with commanding dramatic power at climactic turning points, and soften with genuine warmth in intimate moments. Paint every scene with vivid vocal inflection, expressive pitch contour, and dramatic pauses so the audience feels the story unfold.'
 
 /**
  * Cloud TTS caps `input.prompt` at 4,000 bytes independently of `input.text`.
@@ -18,13 +18,21 @@ const GUARD =
   'Speak only the words in the text field. Do not read meta-instructions aloud, do not add filler words, and do not repeat or summarize the line.'
 
 /**
- * Generic prosody coaching for unstructured profiles. Deliberately withheld
- * from structured instructions, whose DELIVERY RULES already specify cadence
- * and inflection — "avoid flat, monotone delivery" directly contradicts a
- * persona built on flat, declarative phrasing.
+ * Generic prosody coaching for unstructured dialogue profiles. Deliberately
+ * withheld from structured instructions, whose DELIVERY RULES already specify
+ * cadence and inflection — "avoid flat, monotone delivery" directly contradicts
+ * a persona built on flat, declarative phrasing.
  */
 const PROSODY =
   'Deliver with natural human prosody—conversational rhythm, believable pacing, and subtle emotion. Avoid flat, monotone, or robotic delivery.'
+
+/**
+ * Expressive prosody coaching for cinematic storytelling narration.
+ * Keeps `natural human prosody` while explicitly instructing animated, dramatic
+ * inflection and dynamic pacing instead of a flat documentary/newsreader read.
+ */
+const NARRATION_PROSODY =
+  'Deliver with animated, dramatic cinematic storytelling and natural human prosody—wide expressive pitch range, vivid emotional inflection, dynamic vocal energy that rises for action and climax and drops to hushed intensity in quiet beats, and evocative dramatic pauses. Never sound flat, boring, monotone, robotic, or like a neutral newsreader.'
 
 function byteLength(text: string): number {
   return new TextEncoder().encode(text).length
@@ -91,6 +99,8 @@ export function buildGeminiTtsPrompt(params: {
     return [persona, sceneDirection, GUARD].filter((b) => b.length > 0).join('\n\n')
   }
 
+  const prosody = audioType === 'narration' ? NARRATION_PROSODY : PROSODY
+
   const actingBrief =
     promptLevel === 0 && deliveryCues.length > 0
       ? expandShortDeliveryCues(deliveryCues) || deliveryCues.join('; ')
@@ -100,10 +110,26 @@ export function buildGeminiTtsPrompt(params: {
       ? ` Acting direction for this performance: ${actingBrief.replace(/\s+/g, ' ').trim()}`
       : ''
 
+  const sceneBrief =
+    promptLevel === 0 && params.sceneDirection?.trim()
+      ? params.sceneDirection.replace(/\s+/g, ' ').trim()
+      : ''
+  const sceneBlock =
+    sceneBrief.length > 0
+      ? ` Scene emotional direction (embody in vocal delivery, never read aloud): ${sceneBrief}`
+      : ''
+
   const profileBudget =
-    GEMINI_TTS_MAX_PROMPT_BYTES - guardBudget - byteLength(PROSODY) - byteLength(acting) - 160
+    GEMINI_TTS_MAX_PROMPT_BYTES -
+    guardBudget -
+    byteLength(prosody) -
+    byteLength(acting) -
+    byteLength(sceneBlock) -
+    160
   const profileText =
-    promptLevel <= 1 && profileSource ? fitToByteBudget(profileSource, profileBudget) : ''
+    promptLevel <= 1 && profileSource
+      ? fitToByteBudget(profileSource, Math.max(0, profileBudget))
+      : ''
 
   const profile = profileText
     ? audioType === 'dialogue'
@@ -111,5 +137,5 @@ export function buildGeminiTtsPrompt(params: {
       : ` Voice profile—apply as delivery style without narrating this sentence verbatim: ${profileText}.`
     : ''
 
-  return `${PROSODY}${acting}${profile} ${GUARD}`.trim()
+  return `${prosody}${sceneBlock}${acting}${profile} ${GUARD}`.trim()
 }

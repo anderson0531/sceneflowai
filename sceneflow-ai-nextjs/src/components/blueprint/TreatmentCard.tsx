@@ -495,7 +495,16 @@ export function TreatmentCard({
     if (!Array.isArray(variants) || variants.length === 0) return
     const v = variants.find((x) => x.id === variantId) || variants[0]
     const fullText = buildNarrationText(v, narrationMode)
-    await tts.playText(fullText, variantId)
+    await tts.playText(fullText, variantId, {
+      genre: typeof v?.genre === 'string' ? v.genre : undefined,
+      tone:
+        typeof v?.tone === 'string'
+          ? v.tone
+          : typeof v?.tone_description === 'string'
+            ? v.tone_description
+            : undefined,
+      section: narrationMode,
+    })
   }
 
   // Character image generation removed - all character management moved to Vision phase

@@ -23,6 +23,10 @@ import {
   createSequentialAudioPacer,
   isTtsRateLimitError,
 } from '@/lib/blueprint/blueprintAudioPacer'
+import {
+  buildBlueprintNarrationPromptParts,
+  type BlueprintBeatEmotionInput,
+} from '@/lib/blueprint/blueprintEmotionalDirection'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -63,6 +67,37 @@ export async function POST(request: NextRequest) {
       cleanText = cleanText.replace(/\[DirectorNote:\s*(.*?)\]\s*/, '').trim()
     }
 
+    const rawBeatContext =
+      body?.beatContext && typeof body.beatContext === 'object' && !Array.isArray(body.beatContext)
+        ? (body.beatContext as BlueprintBeatEmotionInput & {
+            index?: number
+            totalBeats?: number
+            genre?: string
+            tone?: string
+          })
+        : undefined
+    const explicitSceneDirection =
+      typeof body?.sceneDirection === 'string' ? body.sceneDirection.trim() : undefined
+    const explicitDeliveryCues = Array.isArray(body?.deliveryCues)
+      ? body.deliveryCues
+          .filter((c: unknown): c is string => typeof c === 'string' && c.trim().length > 0)
+          .slice(0, 8)
+      : undefined
+    const genre = typeof body?.genre === 'string' ? body.genre.trim() : undefined
+    const tone = typeof body?.tone === 'string' ? body.tone.trim() : undefined
+    const section = typeof body?.section === 'string' ? body.section.trim() : undefined
+
+    const directionParts = buildBlueprintNarrationPromptParts({
+      text: cleanText,
+      beatContext: rawBeatContext,
+      genre,
+      tone,
+      section,
+      userDirectorNotes: directorNotes,
+      explicitSceneDirection,
+      explicitDeliveryCues,
+    })
+
     const voiceId = normalizeBlueprintGeminiVoiceId(
       typeof body?.voiceId === 'string' ? body.voiceId : undefined
     )
@@ -77,7 +112,14 @@ export async function POST(request: NextRequest) {
     const model = process.env.GEMINI_TTS_MODEL?.trim() || DEFAULT_GEMINI_TTS_MODEL
 
     const pathname = narrationAudioPathname(
-      hashNarrationAudio({ text: cleanText, voiceId, directorNotes, languageCode, model })
+      hashNarrationAudio({
+        text: cleanText,
+        voiceId,
+        directorNotes: directionParts.directorNotes,
+        sceneDirection: directionParts.sceneDirection,
+        languageCode,
+        model,
+      })
     )
 
     const cachedUrl = await findCachedNarrationAudio(pathname)
@@ -113,7 +155,10 @@ export async function POST(request: NextRequest) {
           chunkBuf = await synthesizeGeminiFlashMp3({
             text: chunk,
             voiceId,
-            directorNotes,
+            audioType: 'narration',
+            directorNotes: directionParts.directorNotes,
+            sceneDirection: directionParts.sceneDirection,
+            deliveryCues: directionParts.deliveryCues,
             languageCode,
             signal: request.signal,
           })

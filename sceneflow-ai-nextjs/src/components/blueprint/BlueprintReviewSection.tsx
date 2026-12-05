@@ -54,6 +54,7 @@ import {
 import { resolveBlueprintToneSummary } from '@/lib/blueprint/formatBlueprintTone'
 import { resolveShareChapterMusicSource } from '@/lib/blueprint/chapterBackgroundMusic'
 import { ChapterMusicPlayer } from '@/lib/blueprint/chapterMusicPlayer'
+import { analyzeBeatEmotion } from '@/lib/blueprint/blueprintEmotionalDirection'
 
 interface NormalizedReviewBeat {
   title?: string
@@ -192,15 +193,24 @@ function IllustratedBeatsList({
     setPlayingIdx(idx)
     setSequenceMode(autoAdvance)
 
+    const beatDynamics = analyzeBeatEmotion(beats[idx], idx, beats.length, variant).musicDynamics
+
     if (!musicPlayerRef.current) {
       musicPlayerRef.current = new ChapterMusicPlayer(musicSource)
       musicPlayerRef.current.setMuted(!musicEnabled)
     }
-    musicPlayerRef.current.start()
+    musicPlayerRef.current.setSceneDynamics(beatDynamics)
+    musicPlayerRef.current.start(beatDynamics)
 
     document
       .getElementById(`share-beat-card-${idx}`)
       ?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+
+    el.ontimeupdate = () => {
+      if (Number.isFinite(el.duration) && el.duration > 0) {
+        musicPlayerRef.current?.setChapterProgress(el.currentTime / el.duration)
+      }
+    }
 
     el.onended = () => {
       if (autoAdvance) {

@@ -132,6 +132,59 @@ const CUE_LEXICON: Array<{ pattern: RegExp; expansion: DirectorNoteCueExpansion 
     pattern: /\bmumbling|muttering\b/i,
     expansion: { style: 'Half to himself; not a public announcement' },
   },
+  {
+    pattern: /\bclimactic|electrifying\b/i,
+    expansion: {
+      style: 'Peak theatrical intensity and commanding dramatic power; swell boldly into the stakes',
+      pace: 'Driving, charged momentum with a razor-sharp pause before the decisive reveal',
+      emphasis: 'Punch climactic verbs and turning points with resonant vocal lift',
+    },
+  },
+  {
+    pattern: /\b(?:dramatic|theatrical)\b/i,
+    expansion: {
+      style: 'Vivid, theatrical, deeply committed storytelling with bold emotional contrast',
+      emphasis: 'Wide expressive pitch swells on key dramatic imagery; never sound flat or neutral',
+    },
+  },
+  {
+    pattern: /\banimated\b/i,
+    expansion: {
+      style: 'Lively, animated, highly expressive delivery full of vocal energy and color',
+      pace: 'Dynamic tempo that accelerates with excitement and lands beats cleanly',
+    },
+  },
+  {
+    pattern: /\bsuspenseful|tense\b/i,
+    expansion: {
+      style: 'Taut, atmospheric suspense; lean in close with coiled, charged anticipation',
+      pace: 'Stretch dramatic beats before revealing danger so tension climbs continuously',
+    },
+  },
+  {
+    pattern: /\bominous\b/i,
+    expansion: {
+      style: 'Dark, foreboding gravity; drop pitch ominously on threats and hidden danger',
+    },
+  },
+  {
+    pattern: /\btriumphant|soaring\b/i,
+    expansion: {
+      style: 'Expansive, radiant triumph; open the voice with heroic warmth and ascending melodic lift',
+    },
+  },
+  {
+    pattern: /\bheartfelt|tender\b/i,
+    expansion: {
+      style: 'Deeply felt, tender human emotion; let genuine warmth and vulnerability color every phrase',
+    },
+  },
+  {
+    pattern: /\b(?:cinematic|awe|wondrous)\b/i,
+    expansion: {
+      style: 'Wide-screen cinematic storytelling with magnetic wonder and vivid vocal painting',
+    },
+  },
 ]
 
 function capitalizePhrase(text: string): string {

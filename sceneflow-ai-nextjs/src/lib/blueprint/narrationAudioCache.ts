@@ -12,27 +12,39 @@ import { head, put } from '@vercel/blob'
  * relies on in `generateShareSectionAudio.ts`.
  */
 
+/**
+ * Style version salt included in narration cache hashes.
+ * Bumping this cleanly invalidates older flat-delivery clips stored in Blob
+ * when the narrator prompt / dramatic delivery engine is upgraded.
+ */
+export const BLUEPRINT_NARRATION_STYLE_VERSION = 'v2-dramatic'
+
 export interface NarrationAudioKey {
   /** The text actually spoken, i.e. after any translation. */
   text: string
   voiceId: string
   directorNotes?: string
+  /** Per-scene emotional performance direction applied to Gemini TTS. */
+  sceneDirection?: string
   languageCode: string
   model: string
+  styleVersion?: string
 }
 
 /**
  * Content hash for one narration clip.
  *
- * Every input that changes the audio belongs in the key. Leaving out the voice
- * or the director notes would serve a clip in the wrong performance, which is
- * worse than a cache miss.
+ * Every input that changes the audio belongs in the key. Leaving out the voice,
+ * director notes, or scene emotional direction would serve a clip in the wrong
+ * performance, which is worse than a cache miss.
  */
 export function hashNarrationAudio(key: NarrationAudioKey): string {
   const parts = [
+    (key.styleVersion ?? BLUEPRINT_NARRATION_STYLE_VERSION).trim(),
     key.text.trim(),
     key.voiceId.trim(),
     (key.directorNotes ?? '').trim(),
+    (key.sceneDirection ?? '').trim(),
     key.languageCode.trim(),
     key.model.trim(),
   ]

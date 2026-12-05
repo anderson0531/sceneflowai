@@ -31,6 +31,10 @@ import {
 } from '@/lib/blueprint/blueprintAudioPacer'
 import { resolveShareChapterMusicSource } from '@/lib/blueprint/chapterBackgroundMusic'
 import { ChapterMusicPlayer } from '@/lib/blueprint/chapterMusicPlayer'
+import {
+  analyzeBeatEmotion,
+  buildBlueprintNarrationPromptParts,
+} from '@/lib/blueprint/blueprintEmotionalDirection'
 import type { BlueprintBeatAudioMap } from '@/lib/blueprint/shareTypes'
 import {
   buildChapterSpokenScript,
@@ -312,6 +316,14 @@ export function BlueprintStoryboardPlayer({
     [chapterMusicUrl, chapterMusicMood, variant, title, genre]
   )
 
+  const chapterEmotionProfiles = useMemo(
+    () =>
+      chapters.map((beat, idx) =>
+        analyzeBeatEmotion(beat, idx, chapters.length, variant ?? { title, genre })
+      ),
+    [chapters, variant, title, genre]
+  )
+
   useEffect(() => {
     if (!musicPlayerRef.current) {
       musicPlayerRef.current = new ChapterMusicPlayer(musicSource)
@@ -432,6 +444,22 @@ export function BlueprintStoryboardPlayer({
         prev[cacheKey] === spokenText ? prev : { ...prev, [cacheKey]: spokenText }
       )
 
+      const beatDirection = buildBlueprintNarrationPromptParts({
+        text: baseScript,
+        beatContext: {
+          title: beat.title,
+          synopsis: beat.synopsis,
+          intent: beat.intent,
+          impact: beat.impact,
+          eraOrAge: beat.eraOrAge,
+          settingHint: beat.settingHint,
+          index: chapterIdx,
+          totalBeats: chapters.length,
+        },
+        treatment: variant ?? { title, genre },
+        userDirectorNotes: directorNotes,
+      })
+
       const maxAttempts = 3
       for (let attempt = 0; attempt < maxAttempts; attempt++) {
         if (signal.aborted) return null
@@ -443,7 +471,9 @@ export function BlueprintStoryboardPlayer({
             text: spokenText,
             voiceId,
             language,
-            directorNotes: directorNotes?.trim() || undefined,
+            directorNotes: beatDirection.directorNotes,
+            sceneDirection: beatDirection.sceneDirection,
+            deliveryCues: beatDirection.deliveryCues,
           }),
         })
 
@@ -480,7 +510,7 @@ export function BlueprintStoryboardPlayer({
 
       return null
     },
-    [mode, allowTts, chapters, language, voiceId, directorNotes, translatedStudioCaptions]
+    [mode, allowTts, chapters, language, voiceId, directorNotes, translatedStudioCaptions, variant, title, genre]
   )
 
   const playChapterAtIndex = useCallback(
@@ -499,11 +529,15 @@ export function BlueprintStoryboardPlayer({
       setAutoplayBlocked(false)
       setIsPlaying(true)
 
+      const chapterDynamics = chapterEmotionProfiles[idx]?.musicDynamics
       if (!musicPlayerRef.current) {
         musicPlayerRef.current = new ChapterMusicPlayer(musicSource)
         musicPlayerRef.current.setMuted(!musicEnabled)
       }
-      musicPlayerRef.current.start()
+      if (chapterDynamics) {
+        musicPlayerRef.current.setSceneDynamics(chapterDynamics)
+      }
+      musicPlayerRef.current.start(chapterDynamics)
 
       const advanceToNext = () => {
         if (reqSeq !== playRequestSeqRef.current) return
@@ -528,6 +562,9 @@ export function BlueprintStoryboardPlayer({
             return
           }
           const elapsed = (Date.now() - startedAt) / 1000
+          musicPlayerRef.current?.setChapterProgress(
+            Math.min(1, elapsed / SILENT_SLIDE_DURATION_SEC)
+          )
           if (elapsed >= SILENT_SLIDE_DURATION_SEC) {
             clearSilentTimer()
             setCurrentTimeSec(SILENT_SLIDE_DURATION_SEC)
@@ -612,6 +649,7 @@ export function BlueprintStoryboardPlayer({
         setCurrentTimeSec(el.currentTime)
         if (Number.isFinite(el.duration) && el.duration > 0) {
           setDurationSec(el.duration)
+          musicPlayerRef.current?.setChapterProgress(el.currentTime / el.duration)
         }
       }
 
@@ -652,6 +690,7 @@ export function BlueprintStoryboardPlayer({
       stopAllPlayback,
       stopNarrationElement,
       musicSource,
+      chapterEmotionProfiles,
       musicEnabled,
       clearSilentTimer,
       mode,
@@ -730,7 +769,7 @@ export function BlueprintStoryboardPlayer({
       setAutoplayBlocked(false)
       setAudioNotice(null)
       setIsPlaying(true)
-      musicPlayerRef.current?.start()
+      musicPlayerRef.current?.start(chapterEmotionProfiles[currentIndex]?.musicDynamics)
       void audioElRef.current.play().catch(() => {
         void playChapterAtIndex(currentIndex)
       })
@@ -738,7 +777,7 @@ export function BlueprintStoryboardPlayer({
     }
 
     void playChapterAtIndex(currentIndex)
-  }, [totalChapters, isPlaying, clearSilentTimer, currentIndex, playChapterAtIndex])
+  }, [totalChapters, isPlaying, clearSilentTimer, currentIndex, playChapterAtIndex, chapterEmotionProfiles])
 
   const handlePrevChapter = useCallback(() => {
     const prevIdx = getPreviousChapterIndex(currentIndex, totalChapters)

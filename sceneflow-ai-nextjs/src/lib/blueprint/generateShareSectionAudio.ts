@@ -37,10 +37,12 @@ import {
   hashForLanguage,
 } from './shareAudioPayload'
 import {
+  BLUEPRINT_NARRATION_STYLE_VERSION,
   findCachedNarrationAudio,
   hashNarrationAudio,
   narrationAudioPathname,
 } from './narrationAudioCache'
+import { buildBlueprintNarrationPromptParts } from './blueprintEmotionalDirection'
 import {
   createSequentialAudioPacer,
   isTtsRateLimitError,
@@ -81,14 +83,17 @@ export function computeSectionNarrationPlan(
   return plan
 }
 
-/** Hash input for share audio cache (text + voice + director notes). */
+/** Hash input for share audio cache (style version + text + voice + director notes + optional scene direction). */
 export function hashShareAudioContent(
   speakableText: string,
   voiceId: string,
-  directorNotes?: string
+  directorNotes?: string,
+  sceneDirection?: string
 ): string {
   const notes = (directorNotes ?? '').trim()
-  return hashSectionNarrationText(`${speakableText}|${voiceId}|${notes}`)
+  const scene = (sceneDirection ?? '').trim()
+  const base = `${BLUEPRINT_NARRATION_STYLE_VERSION}|${speakableText}|${voiceId}|${notes}`
+  return hashSectionNarrationText(scene ? `${base}|${scene}` : base)
 }
 
 export function planWithLanguageHashes(
@@ -174,7 +179,8 @@ async function lookupSharedNarrationCache(
   text: string,
   voiceId: string,
   directorNotes?: string,
-  language?: string
+  language?: string,
+  sceneDirection?: string
 ): Promise<string | null> {
   const normalizedVoice = normalizeBlueprintGeminiVoiceId(voiceId)
   const languageCode = resolveGeminiTtsLanguageCode(language || DEFAULT_SHARE_AUDIO_LANGUAGE)
@@ -184,6 +190,7 @@ async function lookupSharedNarrationCache(
       text,
       voiceId: normalizedVoice,
       directorNotes,
+      sceneDirection,
       languageCode,
       model,
     })
@@ -196,7 +203,8 @@ async function synthesizeSectionMp3(
   voiceId: string,
   directorNotes?: string,
   language?: string,
-  pacer?: SequentialAudioPacer
+  pacer?: SequentialAudioPacer,
+  options?: { sceneDirection?: string; deliveryCues?: string[] }
 ): Promise<Buffer> {
   const chunks = chunkNarrationText(text)
   if (chunks.length === 0) return Buffer.alloc(0)
@@ -219,7 +227,10 @@ async function synthesizeSectionMp3(
         buf = await synthesizeGeminiFlashMp3({
           text: chunks[i]!,
           voiceId: normalizedVoice,
+          audioType: 'narration',
           directorNotes,
+          sceneDirection: options?.sceneDirection,
+          deliveryCues: options?.deliveryCues,
           languageCode,
         })
         console.info(
@@ -341,17 +352,35 @@ export async function generateShareSectionAudio(
     )
 
     try {
+      const sectionDirection = buildBlueprintNarrationPromptParts({
+        text,
+        section,
+        treatment: params.treatment,
+        userDirectorNotes: directorNotes,
+      })
+
       // Reuse shared narration Blob cache if Studio or a prior run already synthesized this clip.
       const cachedUrl = await lookupSharedNarrationCache(
         speakableText,
         voiceId,
-        directorNotes,
-        language
+        sectionDirection.directorNotes,
+        language,
+        sectionDirection.sceneDirection
       )
       let audioUrl = cachedUrl
 
       if (!audioUrl) {
-        const buffer = await synthesizeSectionMp3(speakableText, voiceId, directorNotes, language, pacer)
+        const buffer = await synthesizeSectionMp3(
+          speakableText,
+          voiceId,
+          sectionDirection.directorNotes,
+          language,
+          pacer,
+          {
+            sceneDirection: sectionDirection.sceneDirection,
+            deliveryCues: sectionDirection.deliveryCues,
+          }
+        )
         if (!buffer.length) continue
 
         const filename = `audio/blueprint-share/${params.projectId}/${params.sessionId}/${language}/${section}.mp3`
@@ -540,20 +569,31 @@ async function generateResonanceShareAudio(params: {
   }
 
   try {
+    const resonanceDirection = buildBlueprintNarrationPromptParts({
+      text,
+      section: 'resonance',
+      treatment: params.payload.treatment,
+      userDirectorNotes: params.directorNotes,
+    })
     const cachedUrl = await lookupSharedNarrationCache(
       speakableText,
       params.voiceId,
-      params.directorNotes,
-      params.language
+      resonanceDirection.directorNotes,
+      params.language,
+      resonanceDirection.sceneDirection
     )
     let audioUrl = cachedUrl
     if (!audioUrl) {
       const buffer = await synthesizeSectionMp3(
         speakableText,
         params.voiceId,
-        params.directorNotes,
+        resonanceDirection.directorNotes,
         params.language,
-        params.pacer
+        params.pacer,
+        {
+          sceneDirection: resonanceDirection.sceneDirection,
+          deliveryCues: resonanceDirection.deliveryCues,
+        }
       )
       if (!buffer.length) return null
       const filename = `audio/blueprint-share/${params.projectId}/${params.sessionId}/${params.language}/resonance.mp3`
@@ -682,6 +722,7 @@ async function generateShareBeatAudio(params: {
 
   for (let i = 0; i < beats.length; i++) {
     const key = String(i)
+    const rawBeat = beats[i]!
     const rawText = rawBeatTexts[i]
     if (!rawText) continue
 
@@ -696,9 +737,35 @@ async function generateShareBeatAudio(params: {
       }
     }
 
+    const beatDirection = buildBlueprintNarrationPromptParts({
+      text: rawText,
+      beatContext: {
+        title: typeof rawBeat.title === 'string' ? stripLeadingChapterNumber(rawBeat.title.trim()) : undefined,
+        synopsis:
+          typeof rawBeat.synopsis === 'string' && rawBeat.synopsis.trim()
+            ? rawBeat.synopsis.trim()
+            : typeof rawBeat.intent === 'string'
+              ? rawBeat.intent.trim()
+              : undefined,
+        intent: typeof rawBeat.intent === 'string' ? rawBeat.intent.trim() : undefined,
+        impact: typeof rawBeat.impact === 'string' ? rawBeat.impact.trim() : undefined,
+        eraOrAge: typeof rawBeat.eraOrAge === 'string' ? rawBeat.eraOrAge.trim() : undefined,
+        settingHint: typeof rawBeat.settingHint === 'string' ? rawBeat.settingHint.trim() : undefined,
+        index: i,
+        totalBeats: beats.length,
+      },
+      treatment: params.payload.treatment,
+      userDirectorNotes: params.directorNotes,
+    })
+
     transForLang[key] = speakableText
     const textHash = hashForLanguage(
-      hashShareAudioContent(speakableText, params.voiceId, params.directorNotes),
+      hashShareAudioContent(
+        speakableText,
+        params.voiceId,
+        beatDirection.directorNotes,
+        beatDirection.sceneDirection
+      ),
       params.language
     )
 
@@ -716,17 +783,22 @@ async function generateShareBeatAudio(params: {
       const cachedUrl = await lookupSharedNarrationCache(
         speakableText,
         params.voiceId,
-        params.directorNotes,
-        params.language
+        beatDirection.directorNotes,
+        params.language,
+        beatDirection.sceneDirection
       )
       let audioUrl = cachedUrl
       if (!audioUrl) {
         const buffer = await synthesizeSectionMp3(
           speakableText,
           params.voiceId,
-          params.directorNotes,
+          beatDirection.directorNotes,
           params.language,
-          pacer
+          pacer,
+          {
+            sceneDirection: beatDirection.sceneDirection,
+            deliveryCues: beatDirection.deliveryCues,
+          }
         )
         if (!buffer.length) continue
         const filename = `audio/blueprint-share/${params.projectId}/${params.sessionId}/${params.language}/beat-${i}.mp3`
@@ -811,8 +883,33 @@ export async function hydrateCachedShareBeatAudio(params: {
       const key = String(i)
       const speakableText = buildSingleBeatNarrationText(beat, i)
       if (!speakableText) return
+      const beatDirection = buildBlueprintNarrationPromptParts({
+        text: speakableText,
+        beatContext: {
+          title: typeof beat.title === 'string' ? stripLeadingChapterNumber(beat.title.trim()) : undefined,
+          synopsis:
+            typeof beat.synopsis === 'string' && beat.synopsis.trim()
+              ? beat.synopsis.trim()
+              : typeof beat.intent === 'string'
+                ? beat.intent.trim()
+                : undefined,
+          intent: typeof beat.intent === 'string' ? beat.intent.trim() : undefined,
+          impact: typeof beat.impact === 'string' ? beat.impact.trim() : undefined,
+          eraOrAge: typeof beat.eraOrAge === 'string' ? beat.eraOrAge.trim() : undefined,
+          settingHint: typeof beat.settingHint === 'string' ? beat.settingHint.trim() : undefined,
+          index: i,
+          totalBeats: rawBeats.length,
+        },
+        treatment: params.treatment,
+        userDirectorNotes: params.directorNotes,
+      })
       const textHash = hashForLanguage(
-        hashShareAudioContent(speakableText, voiceId, params.directorNotes),
+        hashShareAudioContent(
+          speakableText,
+          voiceId,
+          beatDirection.directorNotes,
+          beatDirection.sceneDirection
+        ),
         language
       )
       if (existingForLang[key]?.url && existingForLang[key]?.textHash === textHash) {
@@ -822,8 +919,9 @@ export async function hydrateCachedShareBeatAudio(params: {
         const cachedUrl = await lookupSharedNarrationCache(
           speakableText,
           voiceId,
-          params.directorNotes,
-          language
+          beatDirection.directorNotes,
+          language,
+          beatDirection.sceneDirection
         )
         if (cachedUrl) {
           existingForLang[key] = { url: cachedUrl, textHash }

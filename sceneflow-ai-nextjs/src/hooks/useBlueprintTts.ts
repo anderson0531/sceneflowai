@@ -43,6 +43,12 @@ export type BlueprintTtsGenerationProgress = {
   phase: 'translating' | 'generating' | 'playing'
 }
 
+export type BlueprintTtsNarrationContext = {
+  genre?: string
+  tone?: string
+  section?: string
+}
+
 export type BlueprintGeminiVoice = { id: string; name: string; gender?: string }
 
 export function useBlueprintTts() {
@@ -219,7 +225,11 @@ export function useBlueprintTts() {
 
   /** Synthesize one chunk with abort-aware 429 retry and return a playable URL. */
   const synthesizeChunk = useCallback(
-    async (text: string, voiceId: string): Promise<string> => {
+    async (
+      text: string,
+      voiceId: string,
+      context?: BlueprintTtsNarrationContext
+    ): Promise<string> => {
       const controller = new AbortController()
       inFlightRef.current.add(controller)
       try {
@@ -237,6 +247,9 @@ export function useBlueprintTts() {
               voiceId,
               language: selectedLanguage,
               directorNotes: directorNotes.trim() || undefined,
+              genre: context?.genre,
+              tone: context?.tone,
+              section: context?.section,
             }),
             signal: controller.signal,
           })
@@ -280,7 +293,7 @@ export function useBlueprintTts() {
   )
 
   const playTextChunks = useCallback(
-    async (texts: string[], playId: string) => {
+    async (texts: string[], playId: string, context?: BlueprintTtsNarrationContext) => {
       queueAbortRef.current.abort = false
       const total = texts.length
       if (total === 0) return
@@ -322,7 +335,7 @@ export function useBlueprintTts() {
               }
             }
             try {
-              const url = await synthesizeChunk(spokenTexts[index]!, voiceId)
+              const url = await synthesizeChunk(spokenTexts[index]!, voiceId, context)
               synthesizedCount += 1
               resolve(url)
             } catch (err) {
@@ -377,7 +390,7 @@ export function useBlueprintTts() {
   )
 
   const playText = useCallback(
-    async (text: string, playId = 'play') => {
+    async (text: string, playId = 'play', context?: BlueprintTtsNarrationContext) => {
       const trimmed = text.trim()
       if (!trimmed) return
       stopAny()
@@ -387,7 +400,7 @@ export function useBlueprintTts() {
         if (!selectedVoiceId && voices.length === 0) {
           throw new Error('No voice available')
         }
-        await playTextChunks(chunks, playId)
+        await playTextChunks(chunks, playId, context)
       } catch {
         stopAny()
       } finally {

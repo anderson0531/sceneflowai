@@ -105,7 +105,18 @@ export function BlueprintNarrationSection({
           isPlaying={isActive && !isLoading}
           isLoading={isLoading}
           disabled={!narrationText.trim()}
-          onPlay={() => void tts.playText(narrationText, playId)}
+          onPlay={() =>
+            void tts.playText(narrationText, playId, {
+              genre: typeof variant?.genre === 'string' ? variant.genre : undefined,
+              tone:
+                typeof variant?.tone === 'string'
+                  ? variant.tone
+                  : typeof variant?.tone_description === 'string'
+                    ? variant.tone_description
+                    : undefined,
+              section: isReasoningMode ? 'reasoning' : mode,
+            })
+          }
           onStop={tts.stopAny}
         />
       </div>
