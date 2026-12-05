@@ -20,7 +20,7 @@ import { recommendArtStyleForStoryline } from '@/lib/blueprint/beatArtStyleRecom
 import { resolveBlueprintToneSummary } from '@/lib/blueprint/formatBlueprintTone'
 import { artStylePresets } from '@/constants/artStylePresets'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import { ChevronDown, MessageSquare, Loader2, Wand2, X, User, Users, Clock, MapPin, Package, Film, ExternalLink, Lightbulb, SparklesIcon, Award, RotateCcw, FileText, ArrowRight, Volume2, Image as ImageIcon } from 'lucide-react'
+import { ChevronDown, MessageSquare, Loader2, Wand2, X, User, Users, Clock, MapPin, Package, Film, ExternalLink, Lightbulb, SparklesIcon, Award, RotateCcw, FileText, ArrowRight, Volume2, Image as ImageIcon, Play } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 import { Tooltip, TooltipContent, TooltipTrigger, TooltipProvider } from '@/components/ui/tooltip'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
@@ -29,6 +29,7 @@ import BlueprintReimaginDialog from './BlueprintReimaginDialog'
 import type { OpenBlueprintRefineOptions } from '@/lib/blueprint/openBlueprintRefine'
 import type { BlueprintFixSection } from '@/lib/types/audienceResonance'
 import { BlueprintGeminiVoicePicker } from '@/components/blueprint/BlueprintGeminiVoicePicker'
+import { BlueprintStoryboardPlayer } from '@/components/blueprint/BlueprintStoryboardPlayer'
 import { DirectorNoteBuilderDialog } from '@/components/tts/DirectorNoteBuilderDialog'
 import { GroupedLanguageSelector } from '@/components/vision/GroupedLanguageSelector'
 import { useBlueprintTtsContext } from '@/contexts/BlueprintTtsContext'
@@ -280,7 +281,18 @@ export function TreatmentCard({
   const [illustratingBeatKey, setIllustratingBeatKey] = useState<string | null>(null)
   const [illustrateProgress, setIllustrateProgress] = useState<BeatIllustrationProgress | null>(null)
   const [beatIllustrationStyle, setBeatIllustrationStyle] = useState<string>('auto')
+  const [storyboardPlayerOpen, setStoryboardPlayerOpen] = useState(false)
+  const [storyboardPlayerStartIdx, setStoryboardPlayerStartIdx] = useState(0)
   const illustrateAbortRef = useRef<AbortController | null>(null)
+
+  const openStoryboardPlayer = useCallback(
+    (startIndex = 0) => {
+      tts.stopAny()
+      setStoryboardPlayerStartIdx(startIndex)
+      setStoryboardPlayerOpen(true)
+    },
+    [tts]
+  )
 
   useEffect(() => {
     return () => {
@@ -1146,6 +1158,17 @@ export function TreatmentCard({
                             {t('sections.runtimeTotal', { display: beatsRuntime.display })}
                           </span>
                         )}
+                        {Array.isArray((v as any).beats) && (v as any).beats.length > 0 && (
+                          <button
+                            type="button"
+                            onClick={() => openStoryboardPlayer(0)}
+                            className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-500/40 bg-emerald-600/20 hover:bg-emerald-600/35 px-2.5 py-1 text-xs font-semibold text-emerald-200 transition"
+                            title="Play full storyboard with narration, background score, chapter navigation, and language controls"
+                          >
+                            <Play className="w-3.5 h-3.5 text-emerald-300" />
+                            <span>Play Storyboard</span>
+                          </button>
+                        )}
                         {projectId && !projectId.startsWith('new-project') && Array.isArray((v as any).beats) && (v as any).beats.length > 0 && (() => {
                           const recommended = recommendArtStyleForStoryline(v as Record<string, unknown>)
                           return (
@@ -1272,6 +1295,15 @@ export function TreatmentCard({
                                   {beatIntent && <div className="text-xs text-gray-400 mt-0.5">{beatIntent}</div>}
                                 </div>
                                 <div className="shrink-0 flex items-center gap-1.5">
+                                  <button
+                                    type="button"
+                                    onClick={() => openStoryboardPlayer(idx)}
+                                    className="inline-flex items-center gap-1 rounded border border-emerald-500/35 bg-emerald-500/10 hover:bg-emerald-500/20 px-2 py-0.5 text-[11px] text-emerald-200 transition"
+                                    title={`Play Storyboard from Chapter ${idx + 1}`}
+                                  >
+                                    <Play className="w-3 h-3 text-emerald-400" />
+                                    <span>Play</span>
+                                  </button>
                                   {projectId && !projectId.startsWith('new-project') && (
                                     <button
                                       type="button"
@@ -1920,6 +1952,29 @@ export function TreatmentCard({
           onClose={() => tts.setDirectorNotesDialogOpen(false)}
           initialPrompt={tts.directorNotes}
           onSave={tts.saveDirectorNotes}
+        />
+        <BlueprintStoryboardPlayer
+          open={storyboardPlayerOpen}
+          onOpenChange={setStoryboardPlayerOpen}
+          mode="studio"
+          title={String(activeVariant?.title || 'Blueprint Storyboard')}
+          genre={typeof (activeVariant as any)?.genre === 'string' ? (activeVariant as any).genre : undefined}
+          variant={activeVariant as Record<string, unknown>}
+          heroImageUrl={
+            typeof (activeVariant as any)?.heroImage?.url === 'string'
+              ? (activeVariant as any).heroImage.url
+              : typeof (activeVariant as any)?.heroImageUrl === 'string'
+                ? (activeVariant as any).heroImageUrl
+                : undefined
+          }
+          beats={Array.isArray((activeVariant as any)?.beats) ? (activeVariant as any).beats : []}
+          initialChapterIndex={storyboardPlayerStartIdx}
+          language={tts.selectedLanguage}
+          onLanguageChange={tts.setSelectedLanguage}
+          allowTts={tts.enabled}
+          voiceId={tts.selectedVoiceId}
+          voiceName={tts.selectedVoiceName}
+          directorNotes={tts.directorNotes}
         />
       </>
     )

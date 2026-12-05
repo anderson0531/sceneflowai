@@ -109,6 +109,7 @@ function IllustratedBeatsList({
   beatTranslationMap,
   chapterMusicUrl,
   chapterMusicMood,
+  onOpenStoryboardPlayer,
   allowTts,
   audioGenerating = false,
   locale = 'en',
@@ -119,6 +120,7 @@ function IllustratedBeatsList({
   beatTranslationMap?: Record<string, string>
   chapterMusicUrl?: string
   chapterMusicMood?: string
+  onOpenStoryboardPlayer?: (startIndex: number) => void
   allowTts?: boolean
   audioGenerating?: boolean
   locale?: ClientPortalLocale
@@ -278,56 +280,72 @@ function IllustratedBeatsList({
           )}
         </div>
 
-        {allowTts && playableIndices.length > 0 ? (
-          <div className="flex items-center gap-2 flex-wrap">
+        <div className="flex items-center gap-2 flex-wrap">
+          {onOpenStoryboardPlayer ? (
             <button
               type="button"
-              onClick={() => setMusicEnabled((v) => !v)}
-              title={`${musicSource.label} — click to ${musicEnabled ? 'mute' : 'enable'} background underscore`}
-              className={cn(
-                'inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-medium transition',
-                musicEnabled
-                  ? 'border-purple-500/35 bg-purple-500/12 text-purple-200 hover:bg-purple-500/20'
-                  : 'border-slate-700 bg-slate-800/70 text-slate-400 hover:text-slate-200'
-              )}
-              aria-pressed={musicEnabled}
+              onClick={() => {
+                stopAudio()
+                onOpenStoryboardPlayer(0)
+              }}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-cyan-500/40 bg-cyan-500/15 hover:bg-cyan-500/25 px-3 py-1.5 text-xs font-semibold text-cyan-100 transition"
+              title="Open full 16:9 Storyboard Player with narration, background score, and chapter navigation"
             >
-              {musicEnabled ? (
-                <Music className="h-3.5 w-3.5 text-purple-300" />
-              ) : (
-                <VolumeX className="h-3.5 w-3.5 text-slate-400" />
-              )}
-              <span>{musicEnabled ? 'Score On' : 'Score Off'}</span>
+              <Film className="h-3.5 w-3.5 text-cyan-300" />
+              <span>Storyboard Player</span>
             </button>
-            <button
-              type="button"
-              onClick={toggleStoryboardSequence}
-              className={cn(
-                'inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition',
-                sequenceMode && playingIdx !== null
-                  ? 'bg-amber-500 text-gray-950 hover:bg-amber-400'
-                  : 'bg-emerald-600 text-white hover:bg-emerald-500'
-              )}
-            >
-              {sequenceMode && playingIdx !== null ? (
-                <>
-                  <Pause className="h-3.5 w-3.5" />
-                  {formatPortalCopy(locale, 'stopStoryboardPlayback')}
-                </>
-              ) : (
-                <>
-                  <Play className="h-3.5 w-3.5" />
-                  {formatPortalCopy(locale, 'playNarratedStoryboard')}
-                </>
-              )}
-            </button>
-          </div>
-        ) : allowTts && audioGenerating ? (
-          <span className="inline-flex items-center gap-1.5 rounded-lg border border-purple-500/25 bg-purple-500/10 px-3 py-1.5 text-xs font-medium text-purple-300/80">
-            <Loader2 className="h-3.5 w-3.5 animate-spin" />
-            Preparing chapter narration…
-          </span>
-        ) : null}
+          ) : null}
+          {allowTts && playableIndices.length > 0 ? (
+            <>
+              <button
+                type="button"
+                onClick={() => setMusicEnabled((v) => !v)}
+                title={`${musicSource.label} — click to ${musicEnabled ? 'mute' : 'enable'} background underscore`}
+                className={cn(
+                  'inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-medium transition',
+                  musicEnabled
+                    ? 'border-purple-500/35 bg-purple-500/12 text-purple-200 hover:bg-purple-500/20'
+                    : 'border-slate-700 bg-slate-800/70 text-slate-400 hover:text-slate-200'
+                )}
+                aria-pressed={musicEnabled}
+              >
+                {musicEnabled ? (
+                  <Music className="h-3.5 w-3.5 text-purple-300" />
+                ) : (
+                  <VolumeX className="h-3.5 w-3.5 text-slate-400" />
+                )}
+                <span>{musicEnabled ? 'Score On' : 'Score Off'}</span>
+              </button>
+              <button
+                type="button"
+                onClick={toggleStoryboardSequence}
+                className={cn(
+                  'inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition',
+                  sequenceMode && playingIdx !== null
+                    ? 'bg-amber-500 text-gray-950 hover:bg-amber-400'
+                    : 'bg-emerald-600 text-white hover:bg-emerald-500'
+                )}
+              >
+                {sequenceMode && playingIdx !== null ? (
+                  <>
+                    <Pause className="h-3.5 w-3.5" />
+                    {formatPortalCopy(locale, 'stopStoryboardPlayback')}
+                  </>
+                ) : (
+                  <>
+                    <Play className="h-3.5 w-3.5" />
+                    {formatPortalCopy(locale, 'playNarratedStoryboard')}
+                  </>
+                )}
+              </button>
+            </>
+          ) : allowTts && audioGenerating ? (
+            <span className="inline-flex items-center gap-1.5 rounded-lg border border-purple-500/25 bg-purple-500/10 px-3 py-1.5 text-xs font-medium text-purple-300/80">
+              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              Preparing chapter narration…
+            </span>
+          ) : null}
+        </div>
       </div>
 
       <div className="space-y-3.5">
@@ -540,6 +558,7 @@ function SectionContent({
   beatTranslationMap,
   chapterMusicUrl,
   chapterMusicMood,
+  onOpenStoryboardPlayer,
   allowTts,
   audioGenerating,
   clientMode,
@@ -553,6 +572,7 @@ function SectionContent({
   beatTranslationMap?: Record<string, string>
   chapterMusicUrl?: string
   chapterMusicMood?: string
+  onOpenStoryboardPlayer?: (startIndex: number) => void
   allowTts?: boolean
   audioGenerating?: boolean
   clientMode?: boolean
@@ -791,6 +811,7 @@ function SectionContent({
           beatTranslationMap={beatTranslationMap}
           chapterMusicUrl={chapterMusicUrl}
           chapterMusicMood={chapterMusicMood}
+          onOpenStoryboardPlayer={onOpenStoryboardPlayer}
           allowTts={allowTts}
           audioGenerating={audioGenerating}
           locale={locale}
@@ -886,6 +907,7 @@ type Props = {
   beatTranslationMap?: Record<string, string>
   chapterMusicUrl?: string
   chapterMusicMood?: string
+  onOpenStoryboardPlayer?: (startIndex: number) => void
   audioPlayerStatus?: BlueprintSectionAudioPlayerStatus
   allowTts?: boolean
   clientMode?: boolean
@@ -909,6 +931,7 @@ export function BlueprintReviewSection({
   beatTranslationMap,
   chapterMusicUrl,
   chapterMusicMood,
+  onOpenStoryboardPlayer,
   audioPlayerStatus,
   allowTts = true,
   clientMode = false,
@@ -997,6 +1020,7 @@ export function BlueprintReviewSection({
             beatTranslationMap={beatTranslationMap}
             chapterMusicUrl={chapterMusicUrl}
             chapterMusicMood={chapterMusicMood}
+            onOpenStoryboardPlayer={onOpenStoryboardPlayer}
             allowTts={allowTts}
             audioGenerating={audioPlayerStatus === 'preparing'}
             clientMode={clientMode}

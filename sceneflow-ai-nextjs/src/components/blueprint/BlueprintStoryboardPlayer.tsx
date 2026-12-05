@@ -1,0 +1,1032 @@
+'use client'
+
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import {
+  Clock,
+  Film,
+  Globe,
+  Loader2,
+  Maximize2,
+  Minimize2,
+  Music,
+  Pause,
+  Play,
+  RotateCcw,
+  SkipBack,
+  SkipForward,
+  Subtitles,
+  Volume2,
+  VolumeX,
+  X,
+} from 'lucide-react'
+import { cn } from '@/lib/utils'
+import { GroupedLanguageSelector } from '@/components/vision/GroupedLanguageSelector'
+import { toGoogleTranslateCode } from '@/constants/veoLanguages'
+import { DEFAULT_BLUEPRINT_GEMINI_VOICE } from '@/lib/tts/blueprintTtsConstants'
+import {
+  abortableSleep,
+  BLUEPRINT_TTS_RATE_LIMIT_COOLDOWN_MS,
+  isTtsRateLimitError,
+} from '@/lib/blueprint/blueprintAudioPacer'
+import { resolveShareChapterMusicSource } from '@/lib/blueprint/chapterBackgroundMusic'
+import { ChapterMusicPlayer } from '@/lib/blueprint/chapterMusicPlayer'
+import type { BlueprintBeatAudioMap } from '@/lib/blueprint/shareTypes'
+import {
+  buildChapterSpokenScript,
+  formatPlayerClock,
+  getNextChapterIndex,
+  getPreviousChapterIndex,
+  normalizeStoryboardPlayerBeats,
+} from '@/lib/blueprint/storyboardPlayerHelpers'
+
+const SILENT_SLIDE_DURATION_SEC = 8
+
+export interface BlueprintStoryboardPlayerProps {
+  open: boolean
+  onOpenChange: (open: boolean) => void
+  /** 'studio' synthesizes cached sequential TTS on demand; 'share' plays pre-generated creator audio only. */
+  mode: 'studio' | 'share'
+  title: string
+  genre?: string
+  variant?: Record<string, unknown> | null
+  heroImageUrl?: string
+  beats: Array<Record<string, unknown>>
+  initialChapterIndex?: number
+  language: string
+  onLanguageChange: (code: string) => void
+  /** Pre-generated chapter audio map (used in 'share' mode). */
+  beatAudioMap?: BlueprintBeatAudioMap
+  /** Pre-translated chapter narration copy (used in 'share' mode). */
+  beatTranslationMap?: Record<string, string>
+  /** Creator-published audio language codes (used in 'share' mode). */
+  availableAudioLanguages?: string[]
+  allowTts?: boolean
+  /** Studio TTS configuration (used in 'studio' mode). */
+  voiceId?: string
+  voiceName?: string
+  directorNotes?: string
+  /** Optional creator-generated instrumental underscore URL & mood. */
+  chapterMusicUrl?: string
+  chapterMusicMood?: string
+}
+
+export function BlueprintStoryboardPlayer({
+  open,
+  onOpenChange,
+  mode,
+  title,
+  genre,
+  variant,
+  heroImageUrl,
+  beats: rawBeats,
+  initialChapterIndex = 0,
+  language,
+  onLanguageChange,
+  beatAudioMap,
+  beatTranslationMap,
+  availableAudioLanguages = [],
+  allowTts = true,
+  voiceId = DEFAULT_BLUEPRINT_GEMINI_VOICE,
+  voiceName,
+  directorNotes,
+  chapterMusicUrl,
+  chapterMusicMood,
+}: BlueprintStoryboardPlayerProps) {
+  const chapters = useMemo(() => normalizeStoryboardPlayerBeats(rawBeats), [rawBeats])
+  const totalChapters = chapters.length
+
+  const [currentIndex, setCurrentIndex] = useState(0)
+  const [isPlaying, setIsPlaying] = useState(false)
+  const [isLoadingAudio, setIsLoadingAudio] = useState(false)
+  const [narrationMuted, setNarrationMuted] = useState(false)
+  const [musicEnabled, setMusicEnabled] = useState(true)
+  const [showCaptions, setShowCaptions] = useState(true)
+  const [isFullscreen, setIsFullscreen] = useState(false)
+  const [currentTimeSec, setCurrentTimeSec] = useState(0)
+  const [durationSec, setDurationSec] = useState(0)
+  const [audioNotice, setAudioNotice] = useState<string | null>(null)
+  const [translatedStudioCaptions, setTranslatedStudioCaptions] = useState<Record<string, string>>({})
+
+  const containerRef = useRef<HTMLDivElement | null>(null)
+  const audioElRef = useRef<HTMLAudioElement | null>(null)
+  const musicPlayerRef = useRef<ChapterMusicPlayer | null>(null)
+  const abortRef = useRef<AbortController | null>(null)
+  const prefetchAbortRef = useRef<AbortController | null>(null)
+  const silentTimerRef = useRef<ReturnType<typeof setInterval> | null>(null)
+  const studioAudioCacheRef = useRef<Map<string, string>>(new Map())
+  const studioObjectUrlsRef = useRef<string[]>([])
+  const stripRef = useRef<HTMLDivElement | null>(null)
+  const isPlayingRef = useRef(false)
+  const playRequestSeqRef = useRef(0)
+
+  useEffect(() => {
+    isPlayingRef.current = isPlaying
+  }, [isPlaying])
+
+  const musicSource = useMemo(
+    () =>
+      resolveShareChapterMusicSource({
+        chapterMusicUrl,
+        chapterMusicMood,
+        treatment: variant ?? { title, genre },
+      }),
+    [chapterMusicUrl, chapterMusicMood, variant, title, genre]
+  )
+
+  useEffect(() => {
+    if (!musicPlayerRef.current) {
+      musicPlayerRef.current = new ChapterMusicPlayer(musicSource)
+    } else {
+      musicPlayerRef.current.updateSource(musicSource)
+    }
+  }, [musicSource])
+
+  useEffect(() => {
+    musicPlayerRef.current?.setMuted(!musicEnabled)
+  }, [musicEnabled])
+
+  useEffect(() => {
+    if (audioElRef.current) {
+      audioElRef.current.muted = narrationMuted
+    }
+  }, [narrationMuted])
+
+  const clearSilentTimer = useCallback(() => {
+    if (silentTimerRef.current) {
+      clearInterval(silentTimerRef.current)
+      silentTimerRef.current = null
+    }
+  }, [])
+
+  const stopNarrationElement = useCallback(() => {
+    clearSilentTimer()
+    abortRef.current?.abort()
+    abortRef.current = null
+    prefetchAbortRef.current?.abort()
+    prefetchAbortRef.current = null
+    if (audioElRef.current) {
+      audioElRef.current.onended = null
+      audioElRef.current.onerror = null
+      audioElRef.current.ontimeupdate = null
+      audioElRef.current.onloadedmetadata = null
+      audioElRef.current.pause()
+      audioElRef.current = null
+    }
+    setIsLoadingAudio(false)
+  }, [clearSilentTimer])
+
+  const stopAllPlayback = useCallback(() => {
+    playRequestSeqRef.current += 1
+    stopNarrationElement()
+    musicPlayerRef.current?.fadeOutAndStop()
+    setIsPlaying(false)
+    setCurrentTimeSec(0)
+  }, [stopNarrationElement])
+
+  // Cleanup object URLs & music player on unmount
+  useEffect(() => {
+    return () => {
+      stopNarrationElement()
+      musicPlayerRef.current?.dispose()
+      musicPlayerRef.current = null
+      for (const url of studioObjectUrlsRef.current) {
+        try {
+          URL.revokeObjectURL(url)
+        } catch {
+          /* ignore */
+        }
+      }
+      studioObjectUrlsRef.current = []
+    }
+  }, [stopNarrationElement])
+
+  /**
+   * Studio-only sequential TTS synthesis (cached per chapter + language + voice).
+   * Never invoked in 'share' mode so viewers cannot trigger generations or drain tokens.
+   */
+  const synthesizeStudioChapterUrl = useCallback(
+    async (chapterIdx: number, signal: AbortSignal): Promise<{ url: string; caption: string } | null> => {
+      if (mode !== 'studio' || !allowTts) return null
+      const beat = chapters[chapterIdx]
+      if (!beat) return null
+
+      const baseScript = buildChapterSpokenScript(beat)
+      if (!baseScript) return null
+
+      const cacheKey = `${chapterIdx}:${language}:${voiceId}:${(directorNotes || '').trim()}`
+      const existingUrl = studioAudioCacheRef.current.get(cacheKey)
+      if (existingUrl) {
+        return {
+          url: existingUrl,
+          caption: translatedStudioCaptions[cacheKey] || baseScript,
+        }
+      }
+
+      let spokenText = baseScript
+      if (language !== 'en') {
+        try {
+          const transRes = await fetch('/api/translate', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            signal,
+            body: JSON.stringify({
+              texts: [baseScript],
+              targetLanguage: toGoogleTranslateCode(language),
+              sourceLanguage: 'en',
+            }),
+          })
+          if (transRes.ok) {
+            const transData = await transRes.json().catch(() => ({}))
+            const translated = Array.isArray(transData?.translatedTexts)
+              ? transData.translatedTexts[0]
+              : null
+            if (typeof translated === 'string' && translated.trim()) {
+              spokenText = translated.trim()
+            }
+          }
+        } catch {
+          if (signal.aborted) return null
+        }
+      }
+
+      setTranslatedStudioCaptions((prev) =>
+        prev[cacheKey] === spokenText ? prev : { ...prev, [cacheKey]: spokenText }
+      )
+
+      const maxAttempts = 3
+      for (let attempt = 0; attempt < maxAttempts; attempt++) {
+        if (signal.aborted) return null
+        const res = await fetch('/api/tts/blueprint', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          signal,
+          body: JSON.stringify({
+            text: spokenText,
+            voiceId,
+            language,
+            directorNotes: directorNotes?.trim() || undefined,
+          }),
+        })
+
+        if (!res.ok) {
+          const errBody = await res.json().catch(() => ({}))
+          const errMsg = typeof errBody?.error === 'string' ? errBody.error : `TTS failed (${res.status})`
+          const rateLimited = errBody?.retryable === true || isTtsRateLimitError(res.status, errMsg)
+          if (rateLimited && attempt < maxAttempts - 1) {
+            const waitMs =
+              typeof errBody?.retryAfterMs === 'number' && errBody.retryAfterMs > 0
+                ? errBody.retryAfterMs
+                : BLUEPRINT_TTS_RATE_LIMIT_COOLDOWN_MS * (attempt + 1)
+            await abortableSleep(waitMs, signal)
+            continue
+          }
+          throw new Error(errMsg)
+        }
+
+        let audioUrl: string
+        if (res.headers.get('content-type')?.includes('application/json')) {
+          const data = await res.json()
+          if (typeof data?.url !== 'string' || !data.url) {
+            throw new Error('TTS response missing audio URL')
+          }
+          audioUrl = data.url
+        } else {
+          audioUrl = URL.createObjectURL(await res.blob())
+          studioObjectUrlsRef.current.push(audioUrl)
+        }
+
+        studioAudioCacheRef.current.set(cacheKey, audioUrl)
+        return { url: audioUrl, caption: spokenText }
+      }
+
+      return null
+    },
+    [mode, allowTts, chapters, language, voiceId, directorNotes, translatedStudioCaptions]
+  )
+
+  const playChapterAtIndex = useCallback(
+    async (idx: number) => {
+      if (idx < 0 || idx >= totalChapters) {
+        stopAllPlayback()
+        return
+      }
+
+      const reqSeq = ++playRequestSeqRef.current
+      stopNarrationElement()
+      setCurrentIndex(idx)
+      setCurrentTimeSec(0)
+      setDurationSec(0)
+      setAudioNotice(null)
+      setIsPlaying(true)
+
+      if (!musicPlayerRef.current) {
+        musicPlayerRef.current = new ChapterMusicPlayer(musicSource)
+        musicPlayerRef.current.setMuted(!musicEnabled)
+      }
+      musicPlayerRef.current.start()
+
+      const advanceToNext = () => {
+        if (reqSeq !== playRequestSeqRef.current) return
+        const nextIdx = getNextChapterIndex(idx, totalChapters)
+        if (nextIdx !== null) {
+          void playChapterAtIndex(nextIdx)
+        } else {
+          musicPlayerRef.current?.fadeOutAndStop()
+          setIsPlaying(false)
+        }
+      }
+
+      const startSilentSlideTimer = (notice?: string) => {
+        if (notice) setAudioNotice(notice)
+        setDurationSec(SILENT_SLIDE_DURATION_SEC)
+        setCurrentTimeSec(0)
+        const startedAt = Date.now()
+        clearSilentTimer()
+        silentTimerRef.current = setInterval(() => {
+          if (reqSeq !== playRequestSeqRef.current) {
+            clearSilentTimer()
+            return
+          }
+          const elapsed = (Date.now() - startedAt) / 1000
+          if (elapsed >= SILENT_SLIDE_DURATION_SEC) {
+            clearSilentTimer()
+            setCurrentTimeSec(SILENT_SLIDE_DURATION_SEC)
+            advanceToNext()
+          } else {
+            setCurrentTimeSec(elapsed)
+          }
+        }, 120)
+      }
+
+      // Resolve audio URL: pre-generated in 'share' mode; sequential cached TTS in 'studio' mode
+      let audioUrl: string | undefined
+      if (mode === 'share') {
+        audioUrl = allowTts ? beatAudioMap?.[String(idx)]?.url : undefined
+      } else if (allowTts) {
+        const controller = new AbortController()
+        abortRef.current = controller
+        setIsLoadingAudio(true)
+        try {
+          const synth = await synthesizeStudioChapterUrl(idx, controller.signal)
+          if (reqSeq !== playRequestSeqRef.current || controller.signal.aborted) return
+          audioUrl = synth?.url
+        } catch (err) {
+          if (reqSeq !== playRequestSeqRef.current || controller.signal.aborted) return
+          setIsLoadingAudio(false)
+          startSilentSlideTimer(
+            err instanceof Error
+              ? `Narration unavailable (${err.message}) — advancing slide with score`
+              : 'Narration unavailable — advancing slide with score'
+          )
+          return
+        } finally {
+          if (reqSeq === playRequestSeqRef.current) {
+            setIsLoadingAudio(false)
+          }
+        }
+      }
+
+      if (reqSeq !== playRequestSeqRef.current) return
+
+      if (!audioUrl) {
+        startSilentSlideTimer(
+          mode === 'share' && allowTts
+            ? 'Visual chapter slide (music underscore only)'
+            : undefined
+        )
+        return
+      }
+
+      const el = new Audio(audioUrl)
+      el.muted = narrationMuted
+      audioElRef.current = el
+
+      el.onloadedmetadata = () => {
+        if (reqSeq !== playRequestSeqRef.current) return
+        if (Number.isFinite(el.duration) && el.duration > 0) {
+          setDurationSec(el.duration)
+        }
+      }
+
+      el.ontimeupdate = () => {
+        if (reqSeq !== playRequestSeqRef.current) return
+        setCurrentTimeSec(el.currentTime)
+        if (Number.isFinite(el.duration) && el.duration > 0) {
+          setDurationSec(el.duration)
+        }
+      }
+
+      el.onended = () => {
+        advanceToNext()
+      }
+
+      el.onerror = () => {
+        if (reqSeq !== playRequestSeqRef.current) return
+        startSilentSlideTimer('Chapter audio unavailable — continuing with score')
+      }
+
+      try {
+        await el.play()
+      } catch {
+        if (reqSeq !== playRequestSeqRef.current) return
+        musicPlayerRef.current?.fadeOutAndStop()
+        setIsPlaying(false)
+        setAudioNotice('Tap Play to start audio narration.')
+        return
+      }
+
+      // Studio-only sequential look-ahead: quietly warm ONLY the single next chapter
+      // while the current chapter plays so transitions stay gapless without 429 bursts.
+      if (mode === 'studio' && allowTts) {
+        const nextIdx = getNextChapterIndex(idx, totalChapters)
+        if (nextIdx !== null) {
+          const pfController = new AbortController()
+          prefetchAbortRef.current = pfController
+          void synthesizeStudioChapterUrl(nextIdx, pfController.signal).catch(() => {})
+        }
+      }
+    },
+    [
+      totalChapters,
+      stopAllPlayback,
+      stopNarrationElement,
+      musicSource,
+      musicEnabled,
+      clearSilentTimer,
+      mode,
+      allowTts,
+      beatAudioMap,
+      synthesizeStudioChapterUrl,
+      narrationMuted,
+    ]
+  )
+
+  // Reset and auto-start when opening the player modal
+  useEffect(() => {
+    if (!open) {
+      stopAllPlayback()
+      return
+    }
+    const clamped = Math.max(0, Math.min(initialChapterIndex, Math.max(0, totalChapters - 1)))
+    setCurrentIndex(clamped)
+    if (totalChapters > 0) {
+      void playChapterAtIndex(clamped)
+    }
+    // Only trigger on open/initialChapterIndex transition
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, initialChapterIndex])
+
+  // Reload active chapter cleanly when switching language while player is open
+  const prevLangRef = useRef(language)
+  useEffect(() => {
+    if (prevLangRef.current === language) return
+    prevLangRef.current = language
+    if (!open) return
+    if (isPlayingRef.current) {
+      void playChapterAtIndex(currentIndex)
+    } else {
+      stopNarrationElement()
+      setCurrentTimeSec(0)
+      setDurationSec(0)
+    }
+  }, [language, open, currentIndex, playChapterAtIndex, stopNarrationElement])
+
+  // Auto-scroll active chapter thumbnail into view
+  useEffect(() => {
+    if (!open) return
+    const thumb = stripRef.current?.querySelector(`[data-chapter-thumb="${currentIndex}"]`)
+    if (thumb && 'scrollIntoView' in thumb) {
+      ;(thumb as HTMLElement).scrollIntoView({
+        behavior: 'smooth',
+        inline: 'center',
+        block: 'nearest',
+      })
+    }
+  }, [currentIndex, open])
+
+  const handleTogglePlayPause = useCallback(() => {
+    if (totalChapters === 0) return
+
+    if (isPlaying) {
+      clearSilentTimer()
+      if (audioElRef.current && !audioElRef.current.paused) {
+        audioElRef.current.pause()
+      } else {
+        // Paused while loading or on a silent slide
+        playRequestSeqRef.current += 1
+        abortRef.current?.abort()
+        setIsLoadingAudio(false)
+      }
+      musicPlayerRef.current?.fadeOutAndStop(0.5)
+      setIsPlaying(false)
+      return
+    }
+
+    // Resume existing audio element if paused mid-chapter
+    if (audioElRef.current && audioElRef.current.src && !audioElRef.current.ended) {
+      setIsPlaying(true)
+      musicPlayerRef.current?.start()
+      void audioElRef.current.play().catch(() => {
+        void playChapterAtIndex(currentIndex)
+      })
+      return
+    }
+
+    void playChapterAtIndex(currentIndex)
+  }, [totalChapters, isPlaying, clearSilentTimer, currentIndex, playChapterAtIndex])
+
+  const handlePrevChapter = useCallback(() => {
+    const prevIdx = getPreviousChapterIndex(currentIndex, totalChapters)
+    void playChapterAtIndex(prevIdx)
+  }, [currentIndex, totalChapters, playChapterAtIndex])
+
+  const handleNextChapter = useCallback(() => {
+    const nextIdx = getNextChapterIndex(currentIndex, totalChapters)
+    if (nextIdx !== null) {
+      void playChapterAtIndex(nextIdx)
+    }
+  }, [currentIndex, totalChapters, playChapterAtIndex])
+
+  const handleRestart = useCallback(() => {
+    if (totalChapters > 0) {
+      void playChapterAtIndex(0)
+    }
+  }, [totalChapters, playChapterAtIndex])
+
+  const handleScrub = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
+    const nextSec = Number(e.target.value)
+    if (!Number.isFinite(nextSec)) return
+    setCurrentTimeSec(nextSec)
+    if (audioElRef.current && Number.isFinite(audioElRef.current.duration)) {
+      audioElRef.current.currentTime = Math.min(nextSec, audioElRef.current.duration)
+    }
+  }, [])
+
+  const handleToggleFullscreen = useCallback(async () => {
+    if (typeof document === 'undefined') return
+    try {
+      if (!document.fullscreenElement && containerRef.current?.requestFullscreen) {
+        await containerRef.current.requestFullscreen()
+      } else if (document.fullscreenElement && document.exitFullscreen) {
+        await document.exitFullscreen()
+      }
+    } catch {
+      /* ignore fullscreen rejection */
+    }
+  }, [])
+
+  useEffect(() => {
+    if (typeof document === 'undefined') return
+    const onFsChange = () => setIsFullscreen(Boolean(document.fullscreenElement))
+    document.addEventListener('fullscreenchange', onFsChange)
+    return () => document.removeEventListener('fullscreenchange', onFsChange)
+  }, [])
+
+  // Keyboard shortcuts while theatre is open
+  useEffect(() => {
+    if (!open) return
+    const onKeyDown = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null
+      if (target && (target.tagName === 'INPUT' || target.tagName === 'SELECT' || target.tagName === 'TEXTAREA')) {
+        return
+      }
+      if (e.key === 'Escape') {
+        e.preventDefault()
+        stopAllPlayback()
+        onOpenChange(false)
+      } else if (e.key === ' ') {
+        e.preventDefault()
+        handleTogglePlayPause()
+      } else if (e.key === 'ArrowRight') {
+        e.preventDefault()
+        handleNextChapter()
+      } else if (e.key === 'ArrowLeft') {
+        e.preventDefault()
+        handlePrevChapter()
+      } else if (e.key === 'm' || e.key === 'M') {
+        e.preventDefault()
+        setMusicEnabled((v) => !v)
+      }
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [open, stopAllPlayback, onOpenChange, handleTogglePlayPause, handleNextChapter, handlePrevChapter])
+
+  if (!open || totalChapters === 0) return null
+
+  const activeBeat = chapters[currentIndex] || chapters[0]!
+  const activeImage = activeBeat.imageUrl || heroImageUrl
+  const studioCaptionKey = `${activeBeat.index}:${language}:${voiceId}:${(directorNotes || '').trim()}`
+  const activeCaption =
+    mode === 'share'
+      ? beatTranslationMap?.[String(activeBeat.index)] || activeBeat.synopsis
+      : translatedStudioCaptions[studioCaptionKey] || activeBeat.synopsis
+  const progressPct = durationSec > 0 ? Math.min(100, (currentTimeSec / durationSec) * 100) : 0
+  const hasPrev = currentIndex > 0
+  const hasNext = currentIndex < totalChapters - 1
+
+  return (
+    <div
+      ref={containerRef}
+      role="dialog"
+      aria-modal="true"
+      aria-label={`${title} — Storyboard Player`}
+      className="fixed inset-0 z-50 flex flex-col bg-slate-950/95 backdrop-blur-md text-slate-100"
+    >
+      {/* Top Cinema Header Bar */}
+      <header className="shrink-0 flex flex-wrap items-center justify-between gap-3 px-4 sm:px-6 py-3 border-b border-slate-800/80 bg-slate-950/90">
+        <div className="flex items-center gap-3 min-w-0">
+          <div className="h-8 w-8 rounded-lg bg-cyan-500/15 border border-cyan-500/30 flex items-center justify-center shrink-0">
+            <Film className="h-4 w-4 text-cyan-400" />
+          </div>
+          <div className="min-w-0">
+            <h2 className="text-sm sm:text-base font-semibold text-white truncate">{title}</h2>
+            <div className="flex items-center gap-2 text-[11px] text-slate-400">
+              <span>
+                Chapter {activeBeat.chapterNumber} of {String(totalChapters).padStart(2, '0')}
+              </span>
+              {genre ? (
+                <>
+                  <span aria-hidden>•</span>
+                  <span className="truncate">{genre}</span>
+                </>
+              ) : null}
+              <span aria-hidden>•</span>
+              <span className="text-purple-300/90 truncate">{musicSource.label}</span>
+            </div>
+          </div>
+        </div>
+
+        {/* Language Controls + Fullscreen + Close */}
+        <div className="flex items-center gap-2 flex-wrap">
+          {mode === 'studio' ? (
+            <div className="inline-flex items-center gap-1.5">
+              <Globe className="h-3.5 w-3.5 text-purple-400 shrink-0" />
+              <GroupedLanguageSelector
+                value={language}
+                onValueChange={onLanguageChange}
+                size="xs"
+                intent="navigate"
+                className="min-w-[130px]"
+              />
+            </div>
+          ) : availableAudioLanguages.length > 1 ? (
+            <div className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700/80 bg-slate-900/90 px-2 py-1">
+              <Globe className="h-3.5 w-3.5 text-purple-400 shrink-0" />
+              <span className="text-[11px] text-slate-400 hidden sm:inline">Audio:</span>
+              {availableAudioLanguages.map((code) => {
+                const isSelected = language === code || language.startsWith(`${code}-`)
+                return (
+                  <button
+                    key={code}
+                    type="button"
+                    onClick={() => onLanguageChange(code)}
+                    className={cn(
+                      'rounded px-1.5 py-0.5 text-[11px] font-semibold uppercase transition',
+                      isSelected
+                        ? 'bg-emerald-500/25 text-emerald-200 border border-emerald-400/50'
+                        : 'text-slate-300 hover:text-white hover:bg-slate-800'
+                    )}
+                  >
+                    {code}
+                  </button>
+                )
+              })}
+            </div>
+          ) : availableAudioLanguages.length === 1 ? (
+            <span className="inline-flex items-center gap-1 rounded-lg border border-slate-700/80 bg-slate-900/80 px-2.5 py-1 text-[11px] font-semibold uppercase text-slate-300">
+              <Globe className="h-3 w-3 text-purple-400" />
+              {availableAudioLanguages[0]}
+            </span>
+          ) : null}
+
+          <button
+            type="button"
+            onClick={() => void handleToggleFullscreen()}
+            className="inline-flex items-center justify-center rounded-lg border border-slate-700/80 bg-slate-900/80 hover:bg-slate-800 p-1.5 text-slate-300 hover:text-white transition"
+            title={isFullscreen ? 'Exit fullscreen' : 'Fullscreen'}
+            aria-label={isFullscreen ? 'Exit fullscreen' : 'Fullscreen'}
+          >
+            {isFullscreen ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              stopAllPlayback()
+              onOpenChange(false)
+            }}
+            className="inline-flex items-center gap-1 rounded-lg border border-slate-700/80 bg-slate-900/80 hover:border-rose-500/50 hover:text-rose-200 px-2.5 py-1.5 text-xs font-medium text-slate-200 transition"
+            aria-label="Close storyboard player"
+          >
+            <X className="h-4 w-4" />
+            <span className="hidden sm:inline">Close</span>
+          </button>
+        </div>
+      </header>
+
+      {/* Main 16:9 Stage + Caption Area */}
+      <div className="flex-1 min-h-0 flex flex-col items-center justify-center px-4 sm:px-6 py-3 sm:py-4 overflow-y-auto">
+        <div className="w-full max-w-4xl space-y-3">
+          {/* 16:9 Cinema Frame */}
+          <div className="relative w-full aspect-[16/9] rounded-xl overflow-hidden border border-slate-700/70 bg-slate-900 shadow-2xl shadow-black/70">
+            {activeImage ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                key={`${activeBeat.index}-${activeImage}`}
+                src={activeImage}
+                alt={activeBeat.title}
+                className={cn(
+                  'h-full w-full object-cover object-center transition-transform duration-[9000ms] ease-linear',
+                  isPlaying ? 'scale-105' : 'scale-100'
+                )}
+              />
+            ) : (
+              <div className="h-full w-full flex flex-col items-center justify-center p-8 text-center bg-gradient-to-br from-slate-900 via-indigo-950/50 to-slate-950">
+                <span className="text-xs font-mono uppercase tracking-widest text-cyan-400 mb-2">
+                  Chapter {activeBeat.chapterNumber}
+                </span>
+                <h3 className="text-2xl sm:text-3xl font-bold text-white max-w-xl">
+                  {activeBeat.title}
+                </h3>
+                {activeBeat.intent ? (
+                  <p className="text-sm text-slate-300 mt-2 max-w-lg">{activeBeat.intent}</p>
+                ) : null}
+              </div>
+            )}
+
+            {/* Subtle top vignette + chapter metadata overlay */}
+            <div
+              className="pointer-events-none absolute inset-x-0 top-0 h-20 bg-gradient-to-b from-black/70 to-transparent"
+              aria-hidden
+            />
+            <div className="absolute top-3 left-3 right-3 flex items-center justify-between gap-2">
+              <div className="flex items-center gap-1.5 flex-wrap">
+                <span className="rounded-md bg-black/75 backdrop-blur-md border border-white/15 px-2.5 py-1 text-xs font-semibold text-white">
+                  Chapter {activeBeat.chapterNumber} · {activeBeat.title}
+                </span>
+                {activeBeat.eraOrAge ? (
+                  <span className="inline-flex items-center gap-1 rounded-md bg-amber-950/80 backdrop-blur-md border border-amber-400/30 px-2 py-1 text-[11px] font-medium text-amber-200">
+                    <Clock className="h-3 w-3" />
+                    {activeBeat.eraOrAge}
+                  </span>
+                ) : null}
+              </div>
+              {activeBeat.minutes ? (
+                <span className="rounded-md bg-black/75 backdrop-blur-md border border-white/15 px-2 py-1 text-xs font-medium text-emerald-300 tabular-nums shrink-0">
+                  {activeBeat.minutes} min
+                </span>
+              ) : null}
+            </div>
+
+            {/* Loading audio spinner badge */}
+            {isLoadingAudio ? (
+              <div className="absolute inset-0 flex items-center justify-center bg-black/35 backdrop-blur-[1px]">
+                <div className="inline-flex items-center gap-2 rounded-full border border-cyan-500/40 bg-slate-950/90 px-4 py-2 text-xs font-medium text-cyan-200 shadow-lg">
+                  <Loader2 className="h-4 w-4 animate-spin text-cyan-400" />
+                  <span>Preparing Chapter {activeBeat.chapterNumber} narration…</span>
+                </div>
+              </div>
+            ) : null}
+          </div>
+
+          {/* Caption / Narration Copy Panel (seated below artwork so stills stay unobstructed) */}
+          {showCaptions ? (
+            <div className="rounded-xl border border-slate-800 bg-slate-900/80 px-4 py-3 space-y-1">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-semibold text-cyan-300">
+                  {activeBeat.title}
+                  {activeBeat.intent ? (
+                    <span className="text-slate-400 font-normal"> — {activeBeat.intent}</span>
+                  ) : null}
+                </span>
+                {mode === 'studio' && voiceName ? (
+                  <span className="text-[11px] text-slate-400 shrink-0">Voice: {voiceName}</span>
+                ) : null}
+              </div>
+              {activeCaption ? (
+                <p className="text-xs sm:text-sm text-slate-200 leading-relaxed line-clamp-3">
+                  {activeCaption}
+                </p>
+              ) : null}
+              {audioNotice ? (
+                <p className="text-[11px] text-amber-300/90">{audioNotice}</p>
+              ) : null}
+            </div>
+          ) : null}
+        </div>
+      </div>
+
+      {/* Bottom Transport Controls + Chapter Filmstrip */}
+      <footer className="shrink-0 border-t border-slate-800/80 bg-slate-950/95 px-4 sm:px-6 py-3 space-y-3">
+        <div className="max-w-4xl mx-auto space-y-2.5">
+          {/* Progress Scrubber */}
+          <div className="flex items-center gap-3">
+            <span className="text-[11px] font-mono text-slate-400 tabular-nums w-9 text-right">
+              {formatPlayerClock(currentTimeSec)}
+            </span>
+            <div className="relative flex-1 flex items-center">
+              <input
+                type="range"
+                min={0}
+                max={durationSec > 0 ? durationSec : 1}
+                step={0.1}
+                value={Math.min(currentTimeSec, durationSec > 0 ? durationSec : 1)}
+                onChange={handleScrub}
+                aria-label="Chapter narration progress"
+                className="w-full h-1.5 accent-emerald-400 cursor-pointer bg-slate-800 rounded-lg"
+                style={{
+                  background: `linear-gradient(to right, rgb(52 211 153) ${progressPct}%, rgb(30 41 59) ${progressPct}%)`,
+                }}
+              />
+            </div>
+            <span className="text-[11px] font-mono text-slate-400 tabular-nums w-9">
+              {formatPlayerClock(durationSec)}
+            </span>
+          </div>
+
+          {/* Transport Bar */}
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            {/* Left: Audio & Score Controls */}
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => setNarrationMuted((v) => !v)}
+                className={cn(
+                  'inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-medium transition',
+                  narrationMuted
+                    ? 'border-slate-700 bg-slate-900 text-slate-400'
+                    : 'border-emerald-500/35 bg-emerald-500/12 text-emerald-200 hover:bg-emerald-500/20'
+                )}
+                aria-pressed={!narrationMuted}
+                title={narrationMuted ? 'Unmute narration' : 'Mute narration'}
+              >
+                {narrationMuted ? (
+                  <VolumeX className="h-3.5 w-3.5" />
+                ) : (
+                  <Volume2 className="h-3.5 w-3.5" />
+                )}
+                <span className="hidden sm:inline">{narrationMuted ? 'Voice Off' : 'Voice On'}</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setMusicEnabled((v) => !v)}
+                className={cn(
+                  'inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-medium transition',
+                  musicEnabled
+                    ? 'border-purple-500/35 bg-purple-500/12 text-purple-200 hover:bg-purple-500/20'
+                    : 'border-slate-700 bg-slate-900 text-slate-400'
+                )}
+                aria-pressed={musicEnabled}
+                title={`${musicSource.label} (M)`}
+              >
+                {musicEnabled ? <Music className="h-3.5 w-3.5" /> : <VolumeX className="h-3.5 w-3.5" />}
+                <span className="hidden sm:inline">{musicEnabled ? 'Score On' : 'Score Off'}</span>
+              </button>
+            </div>
+
+            {/* Center: Chapter Transport */}
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={handleRestart}
+                className="inline-flex items-center justify-center rounded-lg border border-slate-700/80 bg-slate-900 hover:bg-slate-800 p-2 text-slate-300 hover:text-white transition"
+                title="Restart from Chapter 01"
+                aria-label="Restart from Chapter 1"
+              >
+                <RotateCcw className="h-4 w-4" />
+              </button>
+
+              <button
+                type="button"
+                onClick={handlePrevChapter}
+                disabled={!hasPrev}
+                className="inline-flex items-center justify-center rounded-lg border border-slate-700/80 bg-slate-900 hover:bg-slate-800 disabled:opacity-40 p-2 text-slate-200 hover:text-white transition"
+                title="Previous chapter (Left arrow)"
+                aria-label="Previous chapter"
+              >
+                <SkipBack className="h-4 w-4" />
+              </button>
+
+              <button
+                type="button"
+                onClick={handleTogglePlayPause}
+                className={cn(
+                  'inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs sm:text-sm font-semibold transition shadow-md',
+                  isPlaying
+                    ? 'bg-amber-500 hover:bg-amber-400 text-slate-950'
+                    : 'bg-emerald-500 hover:bg-emerald-400 text-slate-950'
+                )}
+                title={isPlaying ? 'Pause (Space)' : 'Play (Space)'}
+                aria-label={isPlaying ? 'Pause storyboard' : 'Play storyboard'}
+              >
+                {isLoadingAudio ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : isPlaying ? (
+                  <Pause className="h-4 w-4" />
+                ) : (
+                  <Play className="h-4 w-4" />
+                )}
+                <span>{isPlaying ? 'Pause' : 'Play'}</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={handleNextChapter}
+                disabled={!hasNext}
+                className="inline-flex items-center justify-center rounded-lg border border-slate-700/80 bg-slate-900 hover:bg-slate-800 disabled:opacity-40 p-2 text-slate-200 hover:text-white transition"
+                title="Next chapter (Right arrow)"
+                aria-label="Next chapter"
+              >
+                <SkipForward className="h-4 w-4" />
+              </button>
+            </div>
+
+            {/* Right: Captions Toggle */}
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => setShowCaptions((v) => !v)}
+                className={cn(
+                  'inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-medium transition',
+                  showCaptions
+                    ? 'border-cyan-500/35 bg-cyan-500/12 text-cyan-200 hover:bg-cyan-500/20'
+                    : 'border-slate-700 bg-slate-900 text-slate-400'
+                )}
+                aria-pressed={showCaptions}
+                title="Toggle chapter captions"
+              >
+                <Subtitles className="h-3.5 w-3.5" />
+                <span className="hidden sm:inline">Captions</span>
+              </button>
+            </div>
+          </div>
+
+          {/* Scrollable Chapter Navigation Filmstrip */}
+          <div
+            ref={stripRef}
+            className="flex items-center gap-2 overflow-x-auto pb-1 custom-scrollbar"
+            aria-label="Chapter navigation strip"
+          >
+            {chapters.map((chapter) => {
+              const isActive = chapter.index === currentIndex
+              const hasShareAudio =
+                mode === 'share' ? Boolean(beatAudioMap?.[String(chapter.index)]?.url) : true
+              const thumbImg = chapter.imageUrl || heroImageUrl
+              return (
+                <button
+                  key={chapter.index}
+                  type="button"
+                  data-chapter-thumb={chapter.index}
+                  onClick={() => void playChapterAtIndex(chapter.index)}
+                  className={cn(
+                    'group shrink-0 w-32 sm:w-36 rounded-lg border overflow-hidden text-left transition',
+                    isActive
+                      ? 'border-emerald-400 ring-1 ring-emerald-400/50 bg-emerald-950/40'
+                      : 'border-slate-800 bg-slate-900/70 hover:border-slate-600'
+                  )}
+                >
+                  <div className="relative aspect-[16/9] w-full bg-slate-950 overflow-hidden">
+                    {thumbImg ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        src={thumbImg}
+                        alt={chapter.title}
+                        className="h-full w-full object-cover opacity-90 group-hover:opacity-100 transition"
+                        loading="lazy"
+                      />
+                    ) : (
+                      <div className="h-full w-full flex items-center justify-center text-xs font-mono text-slate-500">
+                        {chapter.chapterNumber}
+                      </div>
+                    )}
+                    <span className="absolute top-1 left-1 rounded bg-black/75 px-1.5 py-0.5 text-[10px] font-mono font-semibold text-white">
+                      {chapter.chapterNumber}
+                    </span>
+                    {hasShareAudio ? (
+                      <span
+                        className="absolute top-1 right-1 h-2 w-2 rounded-full bg-emerald-400 shadow"
+                        title="Narration available"
+                      />
+                    ) : null}
+                  </div>
+                  <div className="px-2 py-1">
+                    <div
+                      className={cn(
+                        'text-[11px] font-medium truncate',
+                        isActive ? 'text-emerald-200' : 'text-slate-300'
+                      )}
+                    >
+                      {chapter.title}
+                    </div>
+                  </div>
+                </button>
+              )
+            })}
+          </div>
+        </div>
+      </footer>
+    </div>
+  )
+}
