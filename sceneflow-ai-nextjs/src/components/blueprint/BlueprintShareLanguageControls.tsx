@@ -28,6 +28,8 @@ export function applyGoogleTranslateLanguage(code: string) {
 type Props = {
   language: string
   onLanguageChange: (code: string) => void
+  /** Optional allowlist of language codes (e.g., languages that have creator-generated audio). */
+  filterCodes?: string[]
   /** When true, also drive Google page translation for read fallback. */
   enableGoogleTranslate?: boolean
   /** Compact mode omits the text label for tight header toolbars. */
@@ -42,6 +44,7 @@ const PORTAL_LOCALE_CODES = new Set(
 export function BlueprintShareLanguageControls({
   language,
   onLanguageChange,
+  filterCodes,
   enableGoogleTranslate = true,
   compact = false,
   className,
@@ -69,6 +72,7 @@ export function BlueprintShareLanguageControls({
         <GroupedLanguageSelector
           value={normalizedSelectValue}
           onValueChange={onLanguageChange}
+          filterCodes={filterCodes && filterCodes.length > 0 ? filterCodes : undefined}
           size="sm"
           intent="navigate"
           className="min-w-[144px] sm:min-w-[164px]"

@@ -6,7 +6,11 @@ import { Loader2, Volume2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { BlueprintReviewSection } from './BlueprintReviewSection'
 import { BlueprintStoryboardPlayer } from './BlueprintStoryboardPlayer'
-import { resolveBeatAudioForLanguage } from '@/lib/blueprint/storyboardPlayerHelpers'
+import {
+  matchPublishedAudioLanguage,
+  normalizeAudioLanguageCodes,
+  resolveBeatAudioForLanguage,
+} from '@/lib/blueprint/storyboardPlayerHelpers'
 import type { BlueprintSectionAudioPlayerStatus } from './BlueprintSectionAudioPlayer'
 import { BlueprintCollabChat } from './BlueprintCollabChat'
 import { Button } from '@/components/ui/Button'
@@ -685,12 +689,22 @@ export function BlueprintShareViewer({ token }: Props) {
             )}
 
             <div className="flex flex-wrap items-center gap-2">
-              <BlueprintShareLanguageControls
-                language={reviewLanguage}
-                onLanguageChange={setReviewLanguage}
-                enableGoogleTranslate={false}
-                compact
-              />
+              {(() => {
+                const publishedFilterCodes = normalizeAudioLanguageCodes(availableAudioLanguages)
+                return (
+                  <BlueprintShareLanguageControls
+                    language={reviewLanguage}
+                    onLanguageChange={(code) =>
+                      setReviewLanguage(matchPublishedAudioLanguage(code, availableAudioLanguages))
+                    }
+                    filterCodes={
+                      publishedFilterCodes.length > 0 ? publishedFilterCodes : undefined
+                    }
+                    enableGoogleTranslate={false}
+                    compact
+                  />
+                )
+              })()}
               {!isGuestReviewer && typeof shareSettings?.maxFeedbackRounds === 'number' && (
                 <span className="rounded-full border border-purple-500/40 bg-purple-500/10 px-3 py-1 text-xs font-medium text-purple-200">
                   {formatPortalCopy(portalLocale, 'roundBadge', {
@@ -1164,11 +1178,7 @@ export function BlueprintShareViewer({ token }: Props) {
               beatTranslations[reviewLanguage] ||
               (reviewLanguage.startsWith(portalLocale) ? beatTranslations[portalLocale] : undefined)
             }
-            availableAudioLanguages={
-              resolvedBeatAudio.publishedBeatLanguages.length > 0
-                ? resolvedBeatAudio.publishedBeatLanguages
-                : availableAudioLanguages
-            }
+            availableAudioLanguages={resolvedBeatAudio.publishedBeatLanguages}
             allowTts={allowTts}
             chapterMusicUrl={chapterMusicUrl}
             chapterMusicMood={chapterMusicMood}

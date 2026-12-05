@@ -193,3 +193,39 @@ export function resolveBeatAudioForLanguage(
 
   return { beatAudioMap: undefined, matchedLanguage: null, publishedBeatLanguages }
 }
+
+/**
+ * Normalize audio language keys (e.g. `en-US` → `en`, `zh-CN` → `zh`) into
+ * deduplicated catalog codes compatible with `GroupedLanguageSelector`'s `filterCodes`.
+ */
+export function normalizeAudioLanguageCodes(codes?: readonly string[] | null): string[] {
+  if (!codes || codes.length === 0) return []
+  const seen = new Set<string>()
+  const result: string[] = []
+  for (const raw of codes) {
+    const clean = (raw || '').trim().toLowerCase()
+    if (!clean) continue
+    const code = clean.startsWith('zh') ? 'zh' : clean.split('-')[0] || clean
+    if (!seen.has(code)) {
+      seen.add(code)
+      result.push(code)
+    }
+  }
+  return result
+}
+
+/**
+ * Resolve a normalized catalog language code (e.g. `zh` or `en`) back to the exact
+ * published language key stored on a Blueprint share payload (e.g. `zh-CN` or `en`).
+ */
+export function matchPublishedAudioLanguage(
+  selectedCode: string,
+  availableCodes?: readonly string[] | null
+): string {
+  const norm = normalizeAudioLanguageCodes([selectedCode])[0] || selectedCode
+  if (!availableCodes || availableCodes.length === 0) return selectedCode
+  const exact = availableCodes.find((c) => c.toLowerCase() === selectedCode.toLowerCase())
+  if (exact) return exact
+  const baseMatch = availableCodes.find((c) => normalizeAudioLanguageCodes([c])[0] === norm)
+  return baseMatch || selectedCode
+}

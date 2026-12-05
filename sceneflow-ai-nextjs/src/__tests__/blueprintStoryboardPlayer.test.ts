@@ -6,6 +6,8 @@ import {
   formatPlayerClock,
   getNextChapterIndex,
   getPreviousChapterIndex,
+  matchPublishedAudioLanguage,
+  normalizeAudioLanguageCodes,
   normalizeStoryboardPlayerBeats,
   resolveAvailableAudioLanguages,
   resolveBeatAudioForLanguage,
@@ -258,5 +260,29 @@ describe('Blueprint Storyboard Player helpers', () => {
     expect(playerSrc).toContain('dynamicUiCopyCache')
     expect(playerSrc).toContain('translatedStudioContentByKey')
     expect(playerSrc).toContain('dir={textDirection}')
+  })
+
+  it('filters the shared link language selector strictly to languages with generated audio', () => {
+    expect(normalizeAudioLanguageCodes(['en-US', 'en', 'zh-CN', 'ES', 'es-MX'])).toEqual([
+      'en',
+      'zh',
+      'es',
+    ])
+    expect(normalizeAudioLanguageCodes([])).toEqual([])
+    expect(matchPublishedAudioLanguage('zh', ['en', 'zh-CN'])).toBe('zh-CN')
+    expect(matchPublishedAudioLanguage('es', ['en', 'es'])).toBe('es')
+
+    const playerSrc = readSource('src/components/blueprint/BlueprintStoryboardPlayer.tsx')
+    const shareViewerSrc = readSource('src/components/blueprint/BlueprintShareViewer.tsx')
+    const shareLangControlsSrc = readSource('src/components/blueprint/BlueprintShareLanguageControls.tsx')
+
+    // Shared Storyboard Player uses GroupedLanguageSelector filtered strictly to generated beat audio languages
+    expect(playerSrc).toContain('filterCodes={shareAudioFilterCodes}')
+    expect(shareViewerSrc).toContain('availableAudioLanguages={resolvedBeatAudio.publishedBeatLanguages}')
+
+    // Shared Blueprint header language control supports and receives generated audio filterCodes
+    expect(shareLangControlsSrc).toContain('filterCodes?: string[]')
+    expect(shareLangControlsSrc).toContain('filterCodes={filterCodes && filterCodes.length > 0 ? filterCodes : undefined}')
+    expect(shareViewerSrc).toContain('publishedFilterCodes.length > 0 ? publishedFilterCodes : undefined')
   })
 })

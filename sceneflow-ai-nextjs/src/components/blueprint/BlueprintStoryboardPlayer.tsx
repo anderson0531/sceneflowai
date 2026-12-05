@@ -37,6 +37,8 @@ import {
   formatPlayerClock,
   getNextChapterIndex,
   getPreviousChapterIndex,
+  matchPublishedAudioLanguage,
+  normalizeAudioLanguageCodes,
   normalizeStoryboardPlayerBeats,
 } from '@/lib/blueprint/storyboardPlayerHelpers'
 import {
@@ -845,6 +847,8 @@ export function BlueprintStoryboardPlayer({
       ? beatTranslationMap?.[String(activeBeat.index)] || activeBeat.synopsis
       : translatedStudioCaptions[studioCaptionKey] || activeBeat.synopsis
   const localizedMoodLabel = getLocalizedMusicMoodLabel(uiCopy, musicSource.mood, musicSource.label)
+  const shareAudioFilterCodes = normalizeAudioLanguageCodes(availableAudioLanguages)
+  const normalizedShareLangValue = normalizeAudioLanguageCodes([language])[0] || language
   const progressPct = durationSec > 0 ? Math.min(100, (currentTimeSec / durationSec) * 100) : 0
   const hasPrev = currentIndex > 0
   const hasNext = currentIndex < totalChapters - 1
@@ -898,36 +902,24 @@ export function BlueprintStoryboardPlayer({
                 className="min-w-[130px]"
               />
             </div>
-          ) : availableAudioLanguages.length > 1 ? (
-            <div className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700/80 bg-slate-900/90 px-2 py-1">
+          ) : shareAudioFilterCodes.length > 0 ? (
+            <div className="inline-flex items-center gap-1.5">
               <Globe className="h-3.5 w-3.5 text-purple-400 shrink-0" />
-              <span className="text-[11px] text-slate-400 hidden sm:inline">
-                {uiCopy.audioLabel}
-              </span>
-              {availableAudioLanguages.map((code) => {
-                const isSelected = language === code || language.startsWith(`${code}-`)
-                return (
-                  <button
-                    key={code}
-                    type="button"
-                    onClick={() => onLanguageChange(code)}
-                    className={cn(
-                      'rounded px-1.5 py-0.5 text-[11px] font-semibold uppercase transition',
-                      isSelected
-                        ? 'bg-emerald-500/25 text-emerald-200 border border-emerald-400/50'
-                        : 'text-slate-300 hover:text-white hover:bg-slate-800'
-                    )}
-                  >
-                    {code}
-                  </button>
-                )
-              })}
+              <GroupedLanguageSelector
+                value={
+                  shareAudioFilterCodes.includes(normalizedShareLangValue)
+                    ? normalizedShareLangValue
+                    : shareAudioFilterCodes[0]!
+                }
+                onValueChange={(code) =>
+                  onLanguageChange(matchPublishedAudioLanguage(code, availableAudioLanguages))
+                }
+                filterCodes={shareAudioFilterCodes}
+                size="xs"
+                intent="navigate"
+                className="min-w-[130px]"
+              />
             </div>
-          ) : availableAudioLanguages.length === 1 ? (
-            <span className="inline-flex items-center gap-1 rounded-lg border border-slate-700/80 bg-slate-900/80 px-2.5 py-1 text-[11px] font-semibold uppercase text-slate-300">
-              <Globe className="h-3 w-3 text-purple-400" />
-              {availableAudioLanguages[0]}
-            </span>
           ) : null}
 
           <button
