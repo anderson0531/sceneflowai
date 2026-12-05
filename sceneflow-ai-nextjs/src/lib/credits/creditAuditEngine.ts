@@ -290,7 +290,7 @@ async function dispatchAuditAlerts(report: CreditAuditReport): Promise<void> {
     ''
   if (resendKey && alertEmail) {
     const fromEmail =
-      process.env.RESEND_FROM_EMAIL?.trim() || 'SceneFlow AI Studio <noreply@sfai.studio>'
+      process.env.RESEND_FROM_EMAIL?.trim() || 'SceneFlow AI Studio <support@sceneflowai.studio>'
     try {
       await fetch('https://api.resend.com/emails', {
         method: 'POST',

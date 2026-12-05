@@ -32,7 +32,7 @@ async function sendResendLeadNotification(args: {
   if (!resendKey || !args.recipientEmail) return
 
   const fromEmail =
-    process.env.RESEND_FROM_EMAIL?.trim() || 'SceneFlow AI Studio <noreply@sfai.studio>'
+    process.env.RESEND_FROM_EMAIL?.trim() || 'SceneFlow AI Studio <support@sceneflowai.studio>'
 
   await fetch('https://api.resend.com/emails', {
     method: 'POST',

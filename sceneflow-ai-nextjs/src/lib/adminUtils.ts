@@ -7,7 +7,6 @@ const DEFAULT_ADMIN_EMAILS = [
   'anderson0531@gmail.com',
   'andersoneric0531@gmail.com',
   'brian@sceneflowai.com',
-  'brian@sfai.studio',
 ]
 
 /**

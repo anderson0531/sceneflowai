@@ -39,7 +39,7 @@ async function sendPrelaunchRequestNotifications(
   if (!resendKey) return
 
   const fromEmail =
-    process.env.RESEND_FROM_EMAIL?.trim() || 'SceneFlow AI Studio <noreply@sfai.studio>'
+    process.env.RESEND_FROM_EMAIL?.trim() || 'SceneFlow AI Studio <support@sceneflowai.studio>'
   const adminRecipient =
     process.env.CREDIT_AUDIT_ALERT_EMAIL?.trim() ||
     process.env.ADMIN_ALERT_EMAIL?.trim() ||
