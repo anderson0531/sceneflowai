@@ -5,6 +5,7 @@ import { useLocale } from 'next-intl'
 import { Header } from './components/Header'
 import { ImaginePossibilitiesHero } from '@/components/landing/ImaginePossibilitiesHero'
 import { DualTrackGatewayStrip } from '@/components/landing/DualTrackGatewayStrip'
+import { BlueprintStoryboardSpotlight } from '@/components/landing/BlueprintStoryboardSpotlight'
 import StudioGuidedTourSection from '@/components/landing/StudioGuidedTourSection'
 import ProductionExamplesSection from '@/components/landing/ProductionExamplesSection'
 import { LongformCinemaCraftShowcase } from '@/components/showcase/LongformCinemaCraftShowcase'
@@ -48,6 +49,9 @@ export default function LandingPageClient() {
 
       {/* 1b. Dual-Track Self-Selection Strip (Global Creators vs. White-Label VSPs) */}
       <DualTrackGatewayStrip />
+
+      {/* 1c. Shared Blueprint & 15-Chapter Storyboard Player (< 30 Min vs Full 4K Production) */}
+      <BlueprintStoryboardSpotlight />
 
       {/* 2. Guided 4-Room Studio Visual Tour (Creator / Business Lens) */}
       <StudioGuidedTourSection />

@@ -120,4 +120,34 @@ describe('Blueprint Storyboard Player helpers', () => {
     expect(shareViewerSrc).toContain('mode="share"')
     expect(shareSectionSrc).toContain('Storyboard Player')
   })
+
+  it('prominently showcases the Shared Blueprint & 15-Chapter Storyboard Player value proposition on the landing page', () => {
+    const landingSrc = readSource('src/app/LandingPageClient.tsx')
+    const spotlightSrc = readSource('src/components/landing/BlueprintStoryboardSpotlight.tsx')
+    const gatewaySrc = readSource('src/components/landing/DualTrackGatewayStrip.tsx')
+    const landingCopySrc = readSource('src/config/landing/worldClassLandingCopy.ts')
+
+    // Mounted right after DualTrackGatewayStrip and ahead of StudioGuidedTourSection
+    const gatewayIdx = landingSrc.indexOf('<DualTrackGatewayStrip />')
+    const spotlightIdx = landingSrc.indexOf('<BlueprintStoryboardSpotlight />')
+    const tourIdx = landingSrc.indexOf('<StudioGuidedTourSection />')
+    expect(gatewayIdx).toBeGreaterThan(-1)
+    expect(spotlightIdx).toBeGreaterThan(gatewayIdx)
+    expect(tourIdx).toBeGreaterThan(spotlightIdx)
+
+    // Clearly communicates < 30 min turnaround, 15-chapter storyboard vs Full 4K distinction, and automated self-service sharing
+    expect(spotlightSrc).toContain('Under 30 Minutes')
+    expect(spotlightSrc).toContain('15-Chapter Storyboard Player')
+    expect(spotlightSrc).toContain('Full 4K Motion Production')
+    expect(spotlightSrc).toContain('Automated Self-Service')
+    expect(spotlightSrc).toContain('Self-Service Family &amp; Memoir')
+    expect(spotlightSrc).toContain('White-Label Agencies &amp; Agents')
+    expect(spotlightSrc).toContain('getPipelineDemoBlueprintHref')
+
+    // Gateway and Blueprint Room copy aligned
+    expect(gatewaySrc).toContain('15-chapter Narrated Storyboard Player')
+    expect(gatewaySrc).toContain('Automated Self-Service Blueprints:')
+    expect(landingCopySrc).toContain('15-Chapter Storyboard Player')
+    expect(landingCopySrc).toContain('Automated Self-Service Sharing & Client Signoff')
+  })
 })

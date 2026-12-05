@@ -2109,35 +2109,35 @@
           "id": "blueprint-board",
           "stepNumber": "02",
           "tabLabel": "Blueprint Room",
-          "badge": "Story-First Intake, Multi-Age Cast & Greenlight",
-          "title": "Lock a Resonating Story & Cast Before Spending on Video",
-          "promise": "Start from a natural story interview or concept. Blueprint Room structures your beats, highlights individual characters per beat, locks multi-age identity, and lets clients or collaborators sign off via shared link.",
-          "creatorExampleTitle": "Beat-by-Beat Treatment & Visual Style Lock",
-          "creatorExampleNote": "Each beat pairs dramatic intent with participating characters, anamorphic lighting rules, and narrated Audience Resonance feedback.",
-          "serviceExampleTitle": "Zero-PM-Hours $29 Blueprint Pass & Family Comment Triage",
-          "serviceExampleNote": "Memory-Jogger chips & anti-fictionalization deliver an authentic illustrated, narrated Draft 1 in ~3 minutes. Clients share a comment-only link with family, filter notes + 1-click AR tips into AI revisions (with auto-refreshed audio & storyboards), and trigger PM assignment only on Approval.",
+          "badge": "Under-30-Min Narrated 15-Chapter Storyboard & Signoff",
+          "title": "Bring Your Vision to Life in < 30 Min — Share Before Full 4K Spend",
+          "promise": "Generate an illustrated 15-chapter Blueprint with an interactive 16:9 Storyboard Player, cinematic narration, genre-matched background score, and creator-published multi-language audio. Share one protected link with family, collaborators, or clients for fast signoff before ordering full 4K production.",
+          "creatorExampleTitle": "15-Chapter Narrated Storyboard Player & Visual Style Lock",
+          "creatorExampleNote": "Watch your entire story play in 16:9 with chapter stills, cinematic voiceover, ducked background score, chapter filmstrip navigation, and Audience Resonance QA—before spending a dollar on 4K motion.",
+          "serviceExampleTitle": "Automated Self-Service Blueprint & Instant Client / Family Signoff",
+          "serviceExampleNote": "White-label customers generate an illustrated, narrated Blueprint in minutes and immediately share the Storyboard Player link with family, friends, or real estate clients for approval before purchasing full 4K production.",
           "callouts": [
             {
-              "label": "Memory-Jogger Intake & Anti-Fictionalization",
-              "detail": "Vertical milestone chips and a 15-second voice/text Quick Check capture key people & eras fast—never inventing unshared biography facts."
+              "label": "15-Chapter Cinema Storyboard Player (< 30 Min)",
+              "detail": "Play/Pause, chapter filmstrip, scrubber, captions, cinematic narration, and genre-matched background score—distinguishing fast storyboard alignment from full 4K motion production."
             },
             {
-              "label": "Two-Tier Family / Team Sharing & Triage",
-              "detail": "Guests listen in any of 70+ film languages (14 native UI locales) and comment without burning rounds or approving; the primary customer filters notes into 1 clean AI revision."
+              "label": "Automated Self-Service Sharing & Client Signoff",
+              "detail": "Memoir customers share immediately with family & friends; real estate agents and agencies share directly with clients for approval before purchasing full 4K production."
             },
             {
-              "label": "Auto-Refreshed Audio, Storyboards & $19 Top-Ups",
-              "detail": "Every iteration re-illustrates changed chapters, regenerates narration, scores Audience Resonance, and offers self-serve +3 iteration packs."
+              "label": "Creator-Controlled Multi-Language Audio (Zero Token Drain)",
+              "detail": "Publish intentional audio languages from Studio—viewers switch published languages on the shared link without triggering unauthorized generations."
             }
           ],
           "visuals": {
-            "topBadge": "Blueprint AR: 92 / 100 · Beat-by-Beat Cast Highlights",
-            "bottomBadge": "Multi-Age Character Continuity + Shared Client Sign-Off Link",
+            "topBadge": "15-Chapter Storyboard Player · Narration + Background Score",
+            "bottomBadge": "Automated Self-Service Share Link · Approve Before Full 4K Spend",
             "thumbLabels": [
-              "Protagonist Arc",
+              "Chapter 01 · Opening",
               "Dr. Aris Kael · Beat 2",
               "Harbor Deck · Act II",
-              "Chrono-Key · Plot Lock"
+              "Client Signoff · Ready"
             ]
           }
         },

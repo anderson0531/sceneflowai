@@ -109,11 +109,14 @@ export function DualTrackGatewayStrip() {
               <ul className="mt-4 space-y-1.5 text-xs text-slate-300">
                 <li className="flex items-center gap-2">
                   <Layers className="h-3.5 w-3.5 shrink-0 text-indigo-400" aria-hidden />
-                  <span>Audience Resonance story QA + Hybrid Veo/Kling motion that passes YPP</span>
+                  <span>
+                    <strong className="text-white">Under 30 min:</strong> Share an illustrated
+                    15-chapter Narrated Storyboard Player with score before full 4K production
+                  </span>
                 </li>
                 <li className="flex items-center gap-2">
                   <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-indigo-400" aria-hidden />
-                  <span>YouTube Multi-Playlist sync, 70+ language MLA &amp; 7-Day Hype Launch alerts</span>
+                  <span>Audience Resonance QA, 70+ language dubs &amp; Continuity-locked 4K masters</span>
                 </li>
               </ul>
             </div>
@@ -178,11 +181,15 @@ export function DualTrackGatewayStrip() {
               <ul className="mt-4 space-y-1.5 text-xs text-slate-300">
                 <li className="flex items-center gap-2">
                   <Compass className="h-3.5 w-3.5 shrink-0 text-cyan-400" aria-hidden />
-                  <span>Deliver Interactive Tours + Master Walkthroughs + Social Reels from 1 run</span>
+                  <span>
+                    <strong className="text-white">Automated Self-Service Blueprints:</strong>{' '}
+                    Clients &amp; agents share the 15-chapter Storyboard Player with family or buyers
+                    for signoff before ordering 4K production
+                  </span>
                 </li>
                 <li className="flex items-center gap-2">
                   <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-emerald-400" aria-hidden />
-                  <span>100% white-label intake, client hosting &amp; BYOK Enterprise scaling</span>
+                  <span>100% white-label intake, interactive tours &amp; BYOK Enterprise scaling</span>
                 </li>
               </ul>
             </div>

@@ -185,9 +185,11 @@ export default function ProductionExamplesSection() {
           <div className="mt-4 inline-flex flex-wrap items-center justify-center gap-2 rounded-full border border-emerald-500/25 bg-emerald-500/10 px-3.5 py-1.5 text-xs text-emerald-200">
             <Sparkles className="h-3.5 w-3.5 text-emerald-300 shrink-0" aria-hidden />
             <span>
-              <strong className="font-semibold text-white">Pre-Vis &amp; Trailer Live Today</strong>
+              <strong className="font-semibold text-white">
+                15-Chapter Blueprint Storyboard Player &amp; Screening Room Live Today
+              </strong>
               {' · '}
-              Inspect real Blueprint &amp; Screening Room links now; full-motion episodic masters scale with Studio compute.
+              Launch a live Shared Blueprint Player now; full-motion 4K masters scale on signoff.
             </span>
           </div>
         </motion.div>
