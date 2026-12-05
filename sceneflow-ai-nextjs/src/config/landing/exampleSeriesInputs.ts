@@ -53,119 +53,120 @@ export type ExampleSeriesInput = {
 export const EXAMPLE_SERIES_INPUTS: readonly ExampleSeriesInput[] = [
   {
     cardId: 'drama',
-    showTitle: 'The White City Current',
-    format: '6-Episode Prestige Series · Episode 1 Pilot (8 Chapters)',
-    genre: 'Sci-Fi Infrastructure Thriller',
-    artStyle: 'Anamorphic Photorealism · Tungsten, Sub-Zero Slate & Violet-Teal Induction Glow',
-    duration: '265 min Series (6 × 42–48 min) · Ep 1: 42.5 min',
+    showTitle: 'The White City Current — Phase Balance',
+    format: 'The White City Current Series · Feature Episode: Phase Balance (15 Chapters)',
+    genre: 'Sci-Fi / Thriller',
+    artStyle:
+      'Large-Format Anamorphic Photorealism · Cold Tungsten Switchboards, Sweating Cast Iron & Cobalt Corona Arcs',
+    duration: '42 min Episode · 15 Illustrated Narrated Chapters',
     continuityLock:
-      'Gideon Croft, Piper Hayes, Julian Ward & Dr. Clara Vance-Croft · 4 Subterranean & Lakefront Sets · Clara’s 1893 Manifold & Cipher',
-    unitLabel: 'Episode 1 Story Beats / Chapters (8)',
+      'Nadia Koury, Julian Vane, Marcus Alvarez, Mateo Silva, Derrick Thorne & Dr. Claire Ward · Chicago White City Substation & 1908 Rotary Converter Hall',
+    unitLabel: 'Phase Balance · 15-Chapter Arc (8 Acts)',
     artLock:
-      'Locked anamorphic photorealism across every beat: Gideon Croft’s weathered archivist smock, Piper Hayes’s snow-dusted field coat, Julian Ward’s corporate tactical gear, Clara’s restored 1893 induction manifold, and the progression from 1906 freight tunnels to the frozen Two-Mile Crib.',
+      'Locked large-format anamorphic photorealism across all 15 chapters: cold tungsten switchboards, sweating cast-iron 1908 Westinghouse rotary converters, cobalt corona-discharge arcs, snow-whipped 345kV transformer yards, and continuity-locked cast identities.',
     concept:
-      'When a disgraced reporter breaches the subterranean bunker of an isolated infrastructure archivist to activate an 1893 atmospheric energy artifact, the pair must survive an elite strike team led by the corporate risk operative who murdered his wife—culminating in a choice between self-preservation and liberating humanity from artificial scarcity.',
+      'During a Carrington-level solar storm over Chicago, a dissident high-voltage dispatcher and her blue-collar crew defy corporate executive orders, descending into a century-old rotary converter hall to manually bridge emergency power to public trauma centers before geomagnetically induced currents incinerate the city’s transformers.',
     logline:
-      'When a disgraced reporter breaches the subterranean bunker of an isolated infrastructure archivist to activate an 1893 atmospheric energy artifact, the pair must survive an elite strike team led by the corporate risk operative who murdered his wife—culminating in a choice between self-preservation and liberating humanity from artificial scarcity.',
+      'During a Carrington-level solar storm over Chicago, a dissident high-voltage dispatcher and her blue-collar crew defy corporate executive orders, descending into a century-old rotary converter hall to manually bridge emergency power to public trauma centers before geomagnetically induced currents incinerate the city’s transformers.',
     seriesSynopsis:
-      'Set beneath a climate-battered American Midwest where private utility conglomerate Vane-Calhoun Energy weaponizes rolling winter blackouts to extract municipal concessions, The White City Current spans six 45-minute episodes. Former municipal archivist Gideon Croft and blacklisted investigative journalist Piper Hayes uncover a suppressed 1893 Columbian Exposition resonant-induction network engineered by Gideon’s late wife, Dr. Clara Vance-Croft. Across Season 1, lighting the Chicago Two-Mile Crib in Episode 1 triggers a high-stakes war across historic subterranean infrastructure corridors—from Detroit’s salt-mine substations to Niagara’s decommissioned wheel-pits—pitting public-grid liberation against Senior Risk Director Julian Ward’s private containment directorate.',
+      'Set in the universe of The White City Current, Phase Balance follows Lead High-Voltage Grid Dispatcher Nadia Koury as a Carrington-class coronal mass ejection strikes North America’s Midwest corridor. Detecting a 59.91 Hz negative frequency drift and a 14-degree busbar phase angle disparity on Feeder Nine, Nadia uncovers that Midwest Power Corp VP Julian Vane has secretly triggered “The Faraday Protocol”—a clandestine firmware lock diverting 140 megawatts away from Mercy General Hospital, Bronzeville municipal clinics, Chinatown elder-care facilities, and Bridgeport pediatric centers into private high-density AI data vaults. With forty-two minutes before geomagnetically induced currents saturate the city’s transformers, Nadia defies Vane’s corporate mandate and leads veteran union relay tech Marcus Alvarez and third-year apprentice Mateo Silva into White City’s decommissioned 1908 rotary converter hall to build an analog bypass and manually phase-lock the rotary iron at twelve o’clock.',
     storyline:
-      'In the subterranean labyrinth of Chicago’s abandoned 1906 freight tunnel network, former municipal infrastructure archivist Gideon Croft lives in hyper-vigilant isolation, compulsively calculating mathematical proofs to dismiss his late wife Clara’s suppressed wireless energy discoveries as impossible delusions while a brutal polar vortex freezes working-class South Side wards under Vane-Calhoun Energy’s engineered blackouts. When blacklisted investigative reporter Piper Hayes infiltrates his vault carrying Clara’s final cryptographic cipher, internal Vane-Calhoun shutoff manifests, and Clara’s handwritten plea, Gideon’s defensive skepticism shatters. Igniting the restored induction manifold in a violet electromagnetic surge trips monitoring sensors overseen by Julian Ward, Vane-Calhoun’s ruthless Senior Director of Corporate Risk. When Ward’s sanitization squad breaches the vault and Piper takes shrapnel shielding Gideon, Gideon overcomes his instinct to seal himself away—guiding her through steam-flooded sluices, suturing her wound in a derelict Adams Street pneumatic mail station, blasting open a lakefront ventilation flue, and hauling her through a half-flooded 1890s sub-lacustrine water-intake siphon beneath two miles of pack ice to the offshore Two-Mile Crib. Cornered on the gale-swept gantry, Gideon rejects Ward’s bribe, routes Ward’s high-voltage inversion charge through Victorian hydraulic flood-gates, and couples Clara’s manifold to the regional array while Piper uplinks proof of Vane-Calhoun’s crimes—wirelessly restoring heat and light across Chicago before Gideon incinerates his credentials at dawn.',
+      'During a sub-zero Carrington-class solar storm over Chicago, Lead Grid Dispatcher Nadia Koury uncovers corporate VP Julian Vane’s clandestine Faraday Protocol diverting 140 MW away from public hospitals and neighborhood clinics into private AI data vaults. Facing catastrophic transformer saturation in 42 minutes as Mercy General’s Dr. Claire Ward warns that neonatal and surgical generators are failing, Nadia leads senior relay tech Marcus Alvarez and apprentice Mateo Silva down into White City Substation’s 1908 rotary converter hall. Staging a tense standoff against Vane and security lead Derrick Thorne, the crew dresses oxidized commutators, survives blinding corona discharge and hot-ground earth currents, aligns a sixty-pound slate knife switch, and manually phase-locks the rotary iron at twelve o’clock to restore stabilized 60 Hz current across Chicago at dawn.',
     cast: [
       {
-        name: 'Gideon Croft',
-        role: 'Protagonist · Locked Character Sheet',
+        name: 'Nadia Koury',
+        role: 'Protagonist · Lead High-Voltage Grid Dispatcher',
         descriptor:
-          'Former Municipal Infrastructure Archivist (58). African American man in his late 50s, grey hair and short beard, intelligent; weathered charcoal wool archivist smock, wire-rimmed spectacles, calloused draftsman hands; lit by warm 3200K tungsten against cold tunnel slate.',
+          'Nineteen years of field experience; granddaughter of municipal line workers with an encyclopedic mastery of Chicago’s legacy analog infrastructure. Morally resolute under atmospheric and corporate pressure.',
       },
       {
-        name: 'Piper Hayes',
-        role: 'Co-Lead · Locked Character Sheet',
+        name: 'Julian Vane',
+        role: 'Antagonist · VP of Grid Resilience, Midwest Power Corp',
         descriptor:
-          'Blacklisted Investigative Energy Reporter (32). Attractive Asian American woman in her 30s; snow-dusted olive field parka, canvas satchel with encrypted drive and brass cipher cylinder, sharp kinetic intensity under violet-teal induction spill.',
+          'Chillingly competent technocratic executive who weaponizes NERC Reliability Standard EOP-010-1 and FERC indemnity waivers to justify algorithmic grid triage favoring private AI data vaults over public trauma centers.',
       },
       {
-        name: 'Julian Ward',
-        role: 'Primary Antagonist · Locked Character Sheet',
+        name: 'Marcus Alvarez',
+        role: 'Supporting · Senior Relay Protection Tech & Union Shop Steward',
         descriptor:
-          'Senior Director of Corporate Risk, Vane-Calhoun Energy (46). Tailored matte-black tactical overcoat, bone-conduction comms, surgical calm; framed with sterile high-contrast institutional lighting.',
+          'Thirty years maintaining Chicago’s physical iron; fluent in high-voltage schematics, Buchholz relays, and analog protection gear. Stands as the immovable frontline shield between Vane’s security detail and the vault.',
       },
       {
-        name: 'Dr. Clara Vance-Croft',
-        role: 'Archival & Memory Anchor · Locked Character Sheet',
+        name: 'Mateo Silva',
+        role: 'Supporting · Third-Year Substation Electrician Apprentice',
         descriptor:
-          'Late Resonance Physicist (52). Attractive Asian American woman in her 50s; slate lab coat, copper-wound 1893 calibration rig, warm amber flashback plates and holographic schematic reflections.',
+          'Exceptionally quick hands under mechanical stress, bilingual in trade safety jargon, and trained in physical switchgear maintenance—crawling inside the 1908 rotary housing to dress oxidized graphite brushes under blinding arc-flash risk.',
       },
     ],
     episode1Synopsis: {
-      episodeLabel: 'Episode 1 Synopsis · Feature-Length Pilot (8 Chapters)',
-      title: 'Episode 1: The Faraday Protocol',
-      duration: '42.5 min (8 Chapters · Chapter 1 Live Proof: 6 min)',
+      episodeLabel: 'The White City Current · Feature Episode (15 Chapters)',
+      title: 'Phase Balance',
+      duration: '42 min (15 Illustrated Narrated Chapters · Blueprint Live Today)',
       logline:
-        'A grieving tunnel archivist and a hunted reporter ignite an 1893 wireless power manifold beneath frozen Chicago and fight through two miles of sub-lakebed tunnels to broadcast the truth.',
+        'During a Carrington-level solar storm over Chicago, a dissident high-voltage dispatcher and her blue-collar crew defy corporate executive orders to manually bridge emergency power to public trauma centers.',
       synopsis:
-        'During a lethal polar vortex engineered by Vane-Calhoun Energy to bankrupt Chicago’s South Side wards, Piper Hayes breaches Gideon Croft’s 1906 freight-tunnel bunker with the missing cryptographic key to his murdered wife Clara’s 1893 resonant induction manifold. Awakening the prototype alerts Julian Ward’s sanitization unit, forcing Gideon and a wounded Piper out of hiding and through steam sluices, an Adams Street pneumatic mail station, and a collapsing 1890s sub-lacustrine intake tunnel to couple the manifold to the offshore Two-Mile Crib.',
-      chapter1Title: 'Chapter 1 (Beat 1): Subterranean Isolation',
-      chapter1Duration: '6 min · Initial Chapter Proof',
+        'When Midwest Power Corp executes The Faraday Protocol to divert 140 MW into private AI data vaults during a Carrington-class geomagnetic storm, Lead Grid Dispatcher Nadia Koury leads Marcus Alvarez and Mateo Silva into White City’s 1908 rotary converter hall to manually phase-lock an analog bypass before Chicago’s transformers incinerate.',
+      chapter1Title: 'Chapter 1: Telemetry Drift on Feeder Nine',
+      chapter1Duration: '2.5 min · Opening Chapter',
       chapter1Synopsis:
-        'Forty feet beneath freezing Chicago, Gideon Croft’s chalk-covered vault hums under stolen municipal current while radio dispatches count South Side blackout casualties. Piper Hayes bypasses his perimeter tripwires carrying Clara’s brass cipher and Vane-Calhoun’s load-shedding orders—forcing Gideon to confront the proof that Clara’s death was a corporate assassination.',
+        'As outer geomagnetic shockwaves perturb the Midwest interconnect, Lead Dispatcher Nadia Koury oversees automated load-shedding inside White City Substation and detects an alarming 59.91 Hz frequency drift and 14-degree phase angle disparity on Feeder Nine.',
     },
     episodes: [
       {
         number: 1,
-        title: 'Subterranean Isolation',
-        duration: '6 min',
+        title: 'Ch. 1–2 · Telemetry Drift & The Ghost Circuit',
+        duration: '5 min',
         synopsis:
-          'Establish Gideon’s defensive isolation in the 1906 Chicago freight tunnels, his obsession with rationalizing Clara’s murder as personal failure while Vane-Calhoun’s polar-vortex blackouts freeze the South Side, and Piper Hayes’s disruptive intrusion with Clara’s final cryptographic cipher.',
+          'Lead Dispatcher Nadia Koury detects a 59.91 Hz drift and 14-degree phase disparity on Feeder Nine, summoning veteran union relay tech Marcus Alvarez to uncover Midwest Power Corp’s clandestine Faraday Protocol override.',
       },
       {
         number: 2,
-        title: 'Unlocking the Faraday Protocol',
+        title: 'Ch. 3–4 · The Executive Mandate & Union Corridor',
         duration: '5.5 min',
         synopsis:
-          'Stage a fierce ideological collision as Piper confronts Gideon with internal Vane-Calhoun shutoff manifests and Clara’s handwritten plea—shattering his cynicism and forcing him to input the alignment sequence that wakes the resonant induction prototype in a violet electromagnetic surge.',
+          'Corporate VP Julian Vane and security lead Derrick Thorne enforce a firmware lock diverting 140 MW to private AI data vaults while Dr. Claire Ward warns Mercy General’s life-support generators are failing.',
       },
       {
         number: 3,
-        title: 'The Claustrophobic Counter-Offensive',
+        title: 'Ch. 5–6 · Descent into Cold Iron & Commutator',
         duration: '5.5 min',
         synopsis:
-          'Julian Ward’s tactical sanitization squad detonates breach charges into the vault. When Piper takes shrapnel shielding Gideon, he overcomes his instinct to seal himself away alone—guiding her through forgotten drainage sluices and scalding Ward’s contractors with an industrial steam bypass.',
+          'Nadia and third-year apprentice Mateo Silva descend into White City’s decommissioned 1908 Westinghouse rotary converter hall, dressing oxidized graphite brushes inside the cast-iron housing.',
       },
       {
         number: 4,
-        title: 'Suture and Sub-Station',
-        duration: '4.5 min',
+        title: "Ch. 7–8 · The Coronal Vanguard & Hot Ground ('Tierra Viva')",
+        duration: '6 min',
         synopsis:
-          'Taking shelter in a derelict pneumatic mail sorting station beneath Adams Street, Gideon field-sutures Piper’s wound in an intimate decompression beat that binds Clara’s legacy to Piper’s mission and cements Gideon’s commitment to the fight.',
+          'In the howling sub-zero 345kV transformer yard, Marcus reads the Buchholz relay surge and drops into the vault just as geomagnetically induced earth currents supercharge the foundations.',
       },
       {
         number: 5,
-        title: 'Breaching the Harbor Flue',
-        duration: '4.5 min',
+        title: "Ch. 9–10 · Vane's Intercept & Knife-Switch Alignment",
+        duration: '6 min',
         synopsis:
-          'Cornered by Ward’s surface perimeter and timed thermite charges, Gideon and Piper execute an interdependent tactical breakthrough—jury-rigging a pressurized concussion canister in a pneumatic dispatch tube to blow open a ventilation flue to the frozen lakefront.',
+          'Julian Vane and Derrick Thorne breach the vault bulkhead; while Marcus holds the threshold, Nadia and Mateo align the sixty-pound slate-mounted 1908 triple-pole manual knife switch.',
       },
       {
         number: 6,
-        title: 'The Sub-Lacustrine Traverse',
-        duration: '5 min',
+        title: 'Ch. 11–12 · Black Sky Peak & Throwing the Iron',
+        duration: '6.5 min',
         synopsis:
-          'Faced with two miles of churning pack ice to reach the offshore Two-Mile Crib, Gideon leads Piper through a hazardous, half-flooded 1890s brick water-intake siphon beneath the frozen lakebed—battling hypothermia, rising icy seepage, and structural collapse to haul her up the intake shaft.',
+          'As the coronal mass ejection hits peak intensity and digital relays flashover in blue bursts, Nadia and Mateo brace on rubber insulation mats and execute the arc-flash defense under snapping violet corona.',
       },
       {
         number: 7,
-        title: 'Stand on the Gantry',
-        duration: '5.5 min',
+        title: "Ch. 13–14 · Synchroscope Twelve O'Clock & Whistleblower Uplink",
+        duration: '5 min',
         synopsis:
-          'On the crib’s gale-swept gantry, Ward corners them with a high-voltage inversion relay and offers Gideon underground immunity and lab funding for Clara’s manifold. Gideon rejects corporate co-optation and hotwires Victorian hydraulic flood-gates to route Ward’s reverse charge back through the actuators.',
+          'Fixated on the mechanical synchroscope dial, Nadia and Marcus manually phase-lock the rotary iron at twelve o’clock and transmit hardwired telemetry logs exposing the Faraday Protocol.',
       },
       {
         number: 8,
-        title: 'The Harmonic Grid Transmission and Vindication',
-        duration: '6 min',
+        title: 'Ch. 15 · Cold Iron Dawn and Cardamom Coffee',
+        duration: '2.5 min',
         synopsis:
-          'Piper splices into the microwave uplink to broadcast Vane-Calhoun’s crimes to independent news outlets while Gideon couples Clara’s manifold to the regional array—unleashing a resonant harmonic transmission that restores heat and light across Chicago before Gideon burns his credentials at dawn.',
+          'Dawn breaks over sub-zero Chicago as squawk-box telemetry confirms stabilized 60 Hz power across Mercy General Hospital, Chinatown elder-care facilities, and Bronzeville municipal clinics.',
       },
     ],
   },

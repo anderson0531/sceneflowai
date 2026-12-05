@@ -560,7 +560,7 @@ function exampleWalk(
 export const PRODUCTION_PIPELINE_WALKS: Record<ProductionWalkId, ProductionPipelineWalk> = {
   drama: exampleWalk('drama', {
     seriesShareToken: 'cb7cc9e663a87a074e37c62636ef8c00',
-    blueprintShareToken: '5GDScu72NC7SWo1ioPMwzUxTg9KM2joz',
+    blueprintShareToken: 'FgaQdi8QsVHdzDxZl4wNNllXa8NVVlbW',
     scriptResonanceShareToken: '_uHqaPHdsD0ZfdJoEwtnHBi4DiAJBW9s',
     screeningRoomSlug: 'TheWhiteCityCurrent',
     screeningPath: '/TheWhiteCityCurrent',
@@ -854,10 +854,10 @@ export function buildProductionExampleMedia(
   const trailerSrc = (localizedSources ? localizedSources.webmSrc : rawWebm) || null
   const trailerMp4Src = (localizedSources ? localizedSources.mp4Src : rawMp4) || null
   const longformHref = publishedScreeningHref(walk)
+  // Every Production Example showcases the two primary reviewer doors:
+  // (1) Blueprint (15-chapter narrated storyboard) and (2) Screening Room (4K stills + trailer).
   const milestones = [
-    milestone('series', walkSeriesHref(walk)),
     milestone('blueprint', walkBlueprintHref(walk)),
-    milestone('script-ar', walkScriptARHref(walk)),
     milestone('screening', walkScreeningReviewHref(walk)),
   ].filter((item): item is ReviewerMilestone => item !== null)
 

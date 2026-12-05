@@ -290,8 +290,8 @@ describe('Production Examples i18n contract', () => {
     expect(EXAMPLE_SERIES_INPUTS[1].episodes).toHaveLength(3)
     const drama = formatSeriesInput(EXAMPLE_SERIES_INPUTS[0])
     expect(drama).toContain('The White City Current')
-    expect(drama).toContain('1893 atmospheric energy artifact')
-    expect(drama).toContain('8. The Harmonic Grid Transmission and Vindication (6 min)')
+    expect(drama).toContain('Phase Balance')
+    expect(drama).toContain('8. Ch. 15 · Cold Iron Dawn and Cardamom Coffee (2.5 min)')
     const animation = formatSeriesInput(EXAMPLE_SERIES_INPUTS[1])
     expect(animation).toContain('The Silt Line')
     expect(animation).toContain('Port Marrow')
@@ -351,7 +351,7 @@ describe('Production Examples i18n contract', () => {
     expect(enMessages.productionShowcase.screeningRoomInstruction).toContain('reviewer')
     expect(enMessages.productionShowcase.screeningRoomInstruction).toContain('Screening Room')
     expect(enMessages.productionShowcase.seriesDoor).toBe('Series Room')
-    expect(enMessages.productionShowcase.blueprintDoor).toBe('Blueprint Room')
+    expect(enMessages.productionShowcase.blueprintDoor).toBe('Blueprint')
     expect(enMessages.productionShowcase.scriptArDoor).toBe('Production Stage')
     expect(enMessages.productionShowcase.screeningDoor).toBe('Screening Room')
   })
@@ -700,18 +700,14 @@ describe('Production showcase screening embeds', () => {
     )
     expect(getProductionExampleMedia('memoir').longformHref).toBeNull()
     expect(getProductionExampleMedia('drama').milestones.map((milestone) => milestone.href)).toEqual([
-      '/s/series/cb7cc9e663a87a074e37c62636ef8c00',
-      '/blueprint/share/5GDScu72NC7SWo1ioPMwzUxTg9KM2joz',
-      '/share/script-resonance/_uHqaPHdsD0ZfdJoEwtnHBi4DiAJBW9s',
+      '/blueprint/share/FgaQdi8QsVHdzDxZl4wNNllXa8NVVlbW',
       '/TheWhiteCityCurrent',
     ])
     expect(getProductionExampleMedia('drama').milestones.every((milestone) => !milestone.placeholder)).toBe(
       true
     )
     expect(getProductionExampleMedia('training').milestones.map((milestone) => milestone.href)).toEqual([
-      '/s/series/example-training-series',
       '/blueprint/share/example-training-blueprint',
-      '/share/script-resonance/example-training-script',
       '/share/screening-room/example-training',
     ])
     expect(getProductionExampleMedia('training').milestones.every((milestone) => milestone.placeholder)).toBe(
@@ -756,9 +752,7 @@ describe('Production showcase screening embeds', () => {
     expect(animationBeforeMaster.trailerMp4Src).toBe('https://example.com/animation-trailer.mp4')
     expect(animationBeforeMaster.longformHref).toBeNull()
     expect(animationBeforeMaster.milestones.map((milestone) => milestone.id)).toEqual([
-      'series',
       'blueprint',
-      'script-ar',
       'screening',
     ])
 
@@ -777,9 +771,7 @@ describe('Production showcase screening embeds', () => {
     expect(drama.longformHref).toBe('/share/screening-room/drama-master')
     expect(drama.longformRuntimeLabel).toBe('38 min')
     expect(drama.milestones.map((milestone) => milestone.id)).toEqual([
-      'series',
       'blueprint',
-      'script-ar',
       'screening',
     ])
 
@@ -790,17 +782,17 @@ describe('Production showcase screening embeds', () => {
   })
 
   it('uses the cinematic drama review links and placeholders for the other examples', () => {
-    expect(PRODUCTION_PIPELINE_DEMO.blueprintShareToken).toBe('5GDScu72NC7SWo1ioPMwzUxTg9KM2joz')
+    expect(PRODUCTION_PIPELINE_DEMO.blueprintShareToken).toBe('FgaQdi8QsVHdzDxZl4wNNllXa8NVVlbW')
     expect(PRODUCTION_PIPELINE_DEMO.scriptResonanceShareToken).toBe('_uHqaPHdsD0ZfdJoEwtnHBi4DiAJBW9s')
     expect(PRODUCTION_PIPELINE_DEMO.screeningRoomSlug).toBe('TheWhiteCityCurrent')
-    expect(getPipelineDemoBlueprintHref()).toBe('/blueprint/share/5GDScu72NC7SWo1ioPMwzUxTg9KM2joz')
+    expect(getPipelineDemoBlueprintHref()).toBe('/blueprint/share/FgaQdi8QsVHdzDxZl4wNNllXa8NVVlbW')
     expect(getPipelineDemoScriptARHref()).toBe(
       '/share/script-resonance/_uHqaPHdsD0ZfdJoEwtnHBi4DiAJBW9s'
     )
     expect(getPipelineDemoScreeningHref()).toBeNull()
     expect(matchPipelineDemoStage('')).toBeNull()
     expect(matchPipelineDemoStage('50IuESZwELvHkNd4bTaULp1pli56zXWg')).toBeNull()
-    expect(matchPipelineDemoStage('5GDScu72NC7SWo1ioPMwzUxTg9KM2joz')).toBe('blueprint')
+    expect(matchPipelineDemoStage('FgaQdi8QsVHdzDxZl4wNNllXa8NVVlbW')).toBe('blueprint')
     expect(matchPipelineDemoStage('_uHqaPHdsD0ZfdJoEwtnHBi4DiAJBW9s')).toBe('script-ar')
     expect(matchPipelineDemoStage('TheWhiteCityCurrent')).toBe('screening-room')
     expect(matchPipelineDemoStage('cb7cc9e663a87a074e37c62636ef8c00')).toBe('series')

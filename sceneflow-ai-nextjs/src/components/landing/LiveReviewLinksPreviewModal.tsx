@@ -41,10 +41,8 @@ export interface LiveReviewLinksPreviewModalProps {
 }
 
 const DOOR_ORDER: readonly ReviewerMilestoneId[] = [
-  'screening',
-  'series',
   'blueprint',
-  'script-ar',
+  'screening',
 ] as const
 
 const DOOR_ICONS: Record<ReviewerMilestoneId, React.ComponentType<{ className?: string }>> = {

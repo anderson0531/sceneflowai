@@ -194,18 +194,15 @@ export function ProductionStyleCard({
   const [reviewOpen, setReviewOpen] = useState(false)
   const [livePreviewOpen, setLivePreviewOpen] = useState(false)
   const [showDetail, setShowDetail] = useState(false)
-  const [activeMilestone, setActiveMilestone] = useState<ReviewerMilestoneId>('screening')
+  const [activeMilestone, setActiveMilestone] = useState<ReviewerMilestoneId>('blueprint')
   const isMilestoneLive = (m?: { placeholder: boolean; href: string }) =>
     Boolean(m && !m.placeholder && m.href && !m.href.includes('example-'))
-  const screeningMilestone = media.milestones.find((milestone) => milestone.id === 'screening')
   const blueprintMilestone = media.milestones.find((milestone) => milestone.id === 'blueprint')
-  const primaryMilestones = [screeningMilestone, blueprintMilestone].filter(
+  const screeningMilestone = media.milestones.find((milestone) => milestone.id === 'screening')
+  const primaryMilestones = [blueprintMilestone, screeningMilestone].filter(
     (m): m is NonNullable<typeof m> => Boolean(m)
   )
-  const supportingMilestones = media.milestones.filter(
-    (milestone) => milestone.id !== 'screening' && milestone.id !== 'blueprint'
-  )
-  const hasLiveProof = media.milestones.some((m) => isMilestoneLive(m))
+  const hasLiveProof = primaryMilestones.some((m) => isMilestoneLive(m))
   const livePreviewCopy =
     LIVE_REVIEW_PREVIEW_COPY[normalizeWalkthroughDubLocale(videoLocale)] ??
     LIVE_REVIEW_PREVIEW_COPY.en
@@ -357,35 +354,6 @@ export function ProductionStyleCard({
                         )}
                         {live ? 'Live' : 'Preview'}
                       </span>
-                    </button>
-                  </VideoControlTooltip>
-                )
-              })}
-            </div>
-          ) : null}
-
-          {supportingMilestones.length > 0 ? (
-            <div className="grid grid-cols-2 gap-1.5">
-              {supportingMilestones.map((milestone) => {
-                const live = isMilestoneLive(milestone)
-                const doorTitle = `${milestoneLabels[milestone.id]} · ${live ? 'Open live interactive share link' : livePreviewCopy.doorButtonHint}`
-                return (
-                  <VideoControlTooltip key={milestone.id} label={doorTitle}>
-                    <button
-                      type="button"
-                      title={doorTitle}
-                      onClick={() => openReviewDoor(milestone.id)}
-                      className="flex h-full w-full cursor-pointer items-center justify-center gap-1.5 rounded-md border border-white/15 bg-slate-900/70 px-2.5 py-1.5 text-center text-xs font-medium leading-tight text-slate-200 transition-colors hover:border-cyan-400/50 hover:bg-slate-900 hover:text-white"
-                    >
-                      <span className="whitespace-normal break-words">
-                        {milestoneLabels[milestone.id]}
-                      </span>
-                      {live && (
-                        <span
-                          className="h-1.5 w-1.5 rounded-full bg-emerald-400 shrink-0"
-                          aria-label="Live link"
-                        />
-                      )}
                     </button>
                   </VideoControlTooltip>
                 )

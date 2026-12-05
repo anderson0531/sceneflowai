@@ -9,11 +9,11 @@ export const PRODUCTION_SHOWCASE_COPY = {
     'Experience multi-minute, character-locked stories with true in-scene language sync across 7 global languages — each structured as a complete production from Series Bible and Blueprint through Production Stage to the Screening Room.',
   subtitleTagline: 'Long-form productions. Not clips.',
   screeningRoomInstruction:
-    'Inspect live Blueprint and Screening Room reviewer links (4K Pre-Vis + multilingual Trailers live today; full-motion episodic masters scale with Studio compute).',
+    'Inspect live (1) Blueprint and (2) Screening Room reviewer links (15-chapter narrated storyboard, 4K stills & trailer live today; full-motion masters scale on signoff).',
   trailerLabel: 'Trailer',
   watchLongform: 'Watch the longform',
   seriesDoor: 'Series Room',
-  blueprintDoor: 'Blueprint Room',
+  blueprintDoor: 'Blueprint',
   scriptArDoor: 'Production Stage',
   screeningDoor: 'Screening Room',
   screeningRoomGroup: 'Screening Room',
@@ -106,10 +106,10 @@ export const PRODUCTION_SHOWCASE_COPY = {
   cards: [
     {
       id: 'drama',
-      title: 'Feature-Length Cinematic Drama. Zero Character Drift.',
+      title: 'The White City Current: Phase Balance — Feature-Length Sci-Fi Thriller',
       subtitle:
-        'Hold character faces, wardrobe, and locations across multi-minute scenes with zero drift. Switch the globe control across 7 languages (21+ minutes of rendered cinema across seven 3-minute editions) to experience true in-scene performance sync — a major leap beyond dubbing.',
-      badge: 'Series-Ready',
+        'During a Carrington-level solar storm over Chicago, Lead Dispatcher Nadia Koury and her crew defy corporate orders to manually phase-lock a 1908 rotary converter hall and save public trauma centers. Explore the live 15-chapter narrated Blueprint Storyboard Player, full 4K Screening Room stills, and 7-language motion trailer.',
+      badge: 'White City Current',
       solutionPillars: [
         {
           title: 'Visual & Character Consistency',
@@ -148,7 +148,7 @@ export const PRODUCTION_SHOWCASE_COPY = {
             'From concept to final master MP4 in one unified platform. Blueprint Room handles story setup, Production Stage runs Direction through Streams, and Screening Room delivers your final export.',
         },
       ],
-      screeningRoomPreview: 'The Cinematic Drama — Screening Room',
+      screeningRoomPreview: 'The White City Current: Phase Balance — Screening Room',
     },
     {
       id: 'animation',
