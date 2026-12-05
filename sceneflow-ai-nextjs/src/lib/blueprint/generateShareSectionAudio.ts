@@ -779,6 +779,76 @@ async function generateShareBeatAudio(params: {
 }
 
 /**
+ * Zero-cost cache hydration for Blueprint Storyboard Player chapters.
+ * Checks the shared Vercel Blob narration cache (populated when the creator
+ * previews chapters in Studio) without invoking any TTS or translation APIs.
+ */
+export async function hydrateCachedShareBeatAudio(params: {
+  treatment: Record<string, unknown> | undefined
+  language?: string
+  voiceId?: string
+  directorNotes?: string
+  existingBeatAudioByLanguage?: Record<string, BlueprintBeatAudioMap>
+}): Promise<{
+  beatAudioByLanguage: Record<string, BlueprintBeatAudioMap>
+  hydratedCount: number
+}> {
+  const language = params.language || DEFAULT_SHARE_AUDIO_LANGUAGE
+  const voiceId = normalizeBlueprintGeminiVoiceId(params.voiceId)
+  const existingByLang = params.existingBeatAudioByLanguage || {}
+  const existingForLang: BlueprintBeatAudioMap = { ...(existingByLang[language] || {}) }
+
+  const rawBeats = Array.isArray(params.treatment?.beats)
+    ? (params.treatment.beats as Array<Record<string, unknown>>).slice(0, 24)
+    : []
+  if (rawBeats.length === 0 || language !== DEFAULT_SHARE_AUDIO_LANGUAGE) {
+    return { beatAudioByLanguage: existingByLang, hydratedCount: 0 }
+  }
+
+  let hydratedCount = 0
+  await Promise.all(
+    rawBeats.map(async (beat, i) => {
+      const key = String(i)
+      const speakableText = buildSingleBeatNarrationText(beat, i)
+      if (!speakableText) return
+      const textHash = hashForLanguage(
+        hashShareAudioContent(speakableText, voiceId, params.directorNotes),
+        language
+      )
+      if (existingForLang[key]?.url && existingForLang[key]?.textHash === textHash) {
+        return
+      }
+      try {
+        const cachedUrl = await lookupSharedNarrationCache(
+          speakableText,
+          voiceId,
+          params.directorNotes,
+          language
+        )
+        if (cachedUrl) {
+          existingForLang[key] = { url: cachedUrl, textHash }
+          hydratedCount += 1
+        }
+      } catch {
+        // Non-blocking best-effort cache probe
+      }
+    })
+  )
+
+  if (hydratedCount === 0) {
+    return { beatAudioByLanguage: existingByLang, hydratedCount: 0 }
+  }
+
+  return {
+    beatAudioByLanguage: {
+      ...existingByLang,
+      [language]: existingForLang,
+    },
+    hydratedCount,
+  }
+}
+
+/**
  * Generate a single instrumental film underscore track for chapter narrations
  * (once per Blueprint share, creator-triggered only, shared across all languages).
  * Best-effort: if Vertex Lyria is unavailable or busy, returns the resolved mood

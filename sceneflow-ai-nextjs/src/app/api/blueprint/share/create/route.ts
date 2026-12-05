@@ -14,7 +14,10 @@ import {
   DEFAULT_SHARE_AUDIO_LANGUAGE,
   getShareAudioLanguage,
 } from '@/lib/blueprint/shareAudioPayload'
-import { isShareAudioStaleForTreatment } from '@/lib/blueprint/generateShareSectionAudio'
+import {
+  hydrateCachedShareBeatAudio,
+  isShareAudioStaleForTreatment,
+} from '@/lib/blueprint/generateShareSectionAudio'
 import {
   DEFAULT_BLUEPRINT_GEMINI_VOICE,
   isGeminiTtsConfigured,
@@ -311,6 +314,22 @@ export async function POST(req: NextRequest) {
               : {}),
           },
         }
+        const hydrated = await Promise.race([
+          hydrateCachedShareBeatAudio({
+            treatment: syncedTreatment as Record<string, unknown>,
+            language: getShareAudioLanguage(nextPayload),
+            voiceId: nextPayload.sectionAudioVoiceId,
+            directorNotes: nextPayload.sectionAudioDirectorNotes,
+            existingBeatAudioByLanguage: nextPayload.beatAudioByLanguage,
+          }),
+          new Promise<null>((resolve) => setTimeout(() => resolve(null), 2500)),
+        ]).catch(() => null)
+        if (hydrated && hydrated.hydratedCount > 0) {
+          nextPayload = {
+            ...nextPayload,
+            beatAudioByLanguage: hydrated.beatAudioByLanguage,
+          }
+        }
         await existing.update({
           ...(settingsChanged ? { expires_at: expiresAt } : {}),
           payload: nextPayload,
@@ -357,6 +376,20 @@ export async function POST(req: NextRequest) {
       brandSnapshot,
       defaultShareLang
     )
+
+    const hydratedNew = await Promise.race([
+      hydrateCachedShareBeatAudio({
+        treatment: syncedTreatment as Record<string, unknown>,
+        language: defaultShareLang,
+        voiceId: payload.sectionAudioVoiceId,
+        directorNotes: payload.sectionAudioDirectorNotes,
+        existingBeatAudioByLanguage: payload.beatAudioByLanguage,
+      }),
+      new Promise<null>((resolve) => setTimeout(() => resolve(null), 2500)),
+    ]).catch(() => null)
+    if (hydratedNew && hydratedNew.hydratedCount > 0) {
+      payload.beatAudioByLanguage = hydratedNew.beatAudioByLanguage
+    }
 
     const t = await sequelize.transaction()
     try {

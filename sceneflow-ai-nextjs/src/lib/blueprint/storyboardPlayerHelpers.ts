@@ -5,6 +5,7 @@
 import { formatChapterNumber, stripLeadingChapterNumber } from './beatFormatting'
 import type {
   BlueprintBeatAudioByLanguage,
+  BlueprintBeatAudioMap,
   BlueprintSectionAudioByLanguage,
 } from './shareTypes'
 import { countSectionsWithUrl } from './shareAudioPayload'
@@ -131,4 +132,64 @@ export function resolveAvailableAudioLanguages(
     }
   }
   return Array.from(langs)
+}
+
+function hasAnyBeatAudioUrl(map?: BlueprintBeatAudioMap | null): boolean {
+  return Boolean(map && Object.values(map).some((entry) => Boolean(entry?.url)))
+}
+
+/**
+ * Resolve per-chapter narration audio for a requested language on a Shared Blueprint link.
+ * Handles BCP-47 variants (e.g. `en-US` → `en`, `zh-CN` → `zh`) and reports which
+ * languages have creator-published chapter audio so the player can guide viewers cleanly.
+ */
+export function resolveBeatAudioForLanguage(
+  beatAudioByLanguage: BlueprintBeatAudioByLanguage | undefined | null,
+  preferredLanguage: string,
+  portalLocale?: string
+): {
+  beatAudioMap: BlueprintBeatAudioMap | undefined
+  matchedLanguage: string | null
+  publishedBeatLanguages: string[]
+} {
+  if (!beatAudioByLanguage) {
+    return { beatAudioMap: undefined, matchedLanguage: null, publishedBeatLanguages: [] }
+  }
+
+  const publishedBeatLanguages = Object.entries(beatAudioByLanguage)
+    .filter(([, map]) => hasAnyBeatAudioUrl(map))
+    .map(([code]) => code)
+
+  const candidates: string[] = []
+  const trimmed = (preferredLanguage || '').trim()
+  if (trimmed) {
+    candidates.push(trimmed)
+    const lower = trimmed.toLowerCase()
+    if (lower !== trimmed) candidates.push(lower)
+    if (lower.startsWith('zh')) {
+      candidates.push('zh')
+    } else if (lower.includes('-')) {
+      candidates.push(lower.split('-')[0]!)
+    }
+  }
+  if (portalLocale && !candidates.includes(portalLocale)) {
+    candidates.push(portalLocale)
+  }
+
+  for (const cand of candidates) {
+    const direct = beatAudioByLanguage[cand]
+    if (hasAnyBeatAudioUrl(direct)) {
+      return { beatAudioMap: direct, matchedLanguage: cand, publishedBeatLanguages }
+    }
+    const ciKey = publishedBeatLanguages.find((k) => k.toLowerCase() === cand.toLowerCase())
+    if (ciKey && hasAnyBeatAudioUrl(beatAudioByLanguage[ciKey])) {
+      return {
+        beatAudioMap: beatAudioByLanguage[ciKey],
+        matchedLanguage: ciKey,
+        publishedBeatLanguages,
+      }
+    }
+  }
+
+  return { beatAudioMap: undefined, matchedLanguage: null, publishedBeatLanguages }
 }

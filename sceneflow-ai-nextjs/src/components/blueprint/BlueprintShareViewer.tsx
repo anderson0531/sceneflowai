@@ -6,6 +6,7 @@ import { Loader2, Volume2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { BlueprintReviewSection } from './BlueprintReviewSection'
 import { BlueprintStoryboardPlayer } from './BlueprintStoryboardPlayer'
+import { resolveBeatAudioForLanguage } from '@/lib/blueprint/storyboardPlayerHelpers'
 import type { BlueprintSectionAudioPlayerStatus } from './BlueprintSectionAudioPlayer'
 import { BlueprintCollabChat } from './BlueprintCollabChat'
 import { Button } from '@/components/ui/Button'
@@ -180,6 +181,7 @@ export function BlueprintShareViewer({ token }: Props) {
     const rawLang = data.payload?.sectionAudioLanguage || 'en'
     const lang = rawLang.toLowerCase().startsWith('zh') ? 'zh' : rawLang
     const byLang = data.payload?.sectionAudioByLanguage || {}
+    const beatByLang = (data.payload?.beatAudioByLanguage || {}) as BlueprintBeatAudioByLanguage
     const flat = data.payload?.sectionAudio || byLang[lang] || byLang[rawLang] || {}
     if (!opts?.preserveLanguage) {
       if (typeof window !== 'undefined') {
@@ -190,14 +192,25 @@ export function BlueprintShareViewer({ token }: Props) {
             : urlLang
           : null
         const stored = localStorage.getItem(SHARE_LANG_KEY(token))
-        setReviewLanguage(normalizedUrlLang || stored || lang)
+        const storedHasAudio = Boolean(
+          stored &&
+            (countSectionsWithUrl(byLang[stored]) > 0 ||
+              resolveBeatAudioForLanguage(beatByLang, stored).beatAudioMap)
+        )
+        const defaultHasAudio = Boolean(
+          countSectionsWithUrl(byLang[lang]) > 0 ||
+            resolveBeatAudioForLanguage(beatByLang, lang).beatAudioMap
+        )
+        const preferred =
+          normalizedUrlLang || (stored && (storedHasAudio || !defaultHasAudio) ? stored : lang)
+        setReviewLanguage(preferred)
       } else {
         setReviewLanguage(lang)
       }
     }
     setSectionAudioByLanguage(byLang)
     setSectionTranslations(data.payload?.sectionTranslations || {})
-    setBeatAudioByLanguage(data.payload?.beatAudioByLanguage || {})
+    setBeatAudioByLanguage(beatByLang)
     setBeatTranslations(data.payload?.beatTranslations || {})
     setSectionAudio(flat)
     setAudioStatus(data.payload?.sectionAudioStatus)
@@ -1125,31 +1138,43 @@ export function BlueprintShareViewer({ token }: Props) {
           </div>
         </div>
       )}
-      <BlueprintStoryboardPlayer
-        open={storyboardPlayerOpen}
-        onOpenChange={setStoryboardPlayerOpen}
-        mode="share"
-        title={filmTitle}
-        genre={displayGenre}
-        variant={reviewVariant}
-        heroImageUrl={heroImageUrl}
-        beats={reviewBeats}
-        initialChapterIndex={storyboardStartIdx}
-        language={reviewLanguage}
-        onLanguageChange={setReviewLanguage}
-        beatAudioMap={
-          beatAudioByLanguage[reviewLanguage] ||
-          (reviewLanguage.startsWith(portalLocale) ? beatAudioByLanguage[portalLocale] : undefined)
-        }
-        beatTranslationMap={
-          beatTranslations[reviewLanguage] ||
-          (reviewLanguage.startsWith(portalLocale) ? beatTranslations[portalLocale] : undefined)
-        }
-        availableAudioLanguages={availableAudioLanguages}
-        allowTts={allowTts}
-        chapterMusicUrl={chapterMusicUrl}
-        chapterMusicMood={chapterMusicMood}
-      />
+      {(() => {
+        const resolvedBeatAudio = resolveBeatAudioForLanguage(
+          beatAudioByLanguage,
+          reviewLanguage,
+          portalLocale
+        )
+        const resolvedTransLang = resolvedBeatAudio.matchedLanguage || reviewLanguage
+        return (
+          <BlueprintStoryboardPlayer
+            open={storyboardPlayerOpen}
+            onOpenChange={setStoryboardPlayerOpen}
+            mode="share"
+            title={filmTitle}
+            genre={displayGenre}
+            variant={reviewVariant}
+            heroImageUrl={heroImageUrl}
+            beats={reviewBeats}
+            initialChapterIndex={storyboardStartIdx}
+            language={reviewLanguage}
+            onLanguageChange={setReviewLanguage}
+            beatAudioMap={resolvedBeatAudio.beatAudioMap}
+            beatTranslationMap={
+              beatTranslations[resolvedTransLang] ||
+              beatTranslations[reviewLanguage] ||
+              (reviewLanguage.startsWith(portalLocale) ? beatTranslations[portalLocale] : undefined)
+            }
+            availableAudioLanguages={
+              resolvedBeatAudio.publishedBeatLanguages.length > 0
+                ? resolvedBeatAudio.publishedBeatLanguages
+                : availableAudioLanguages
+            }
+            allowTts={allowTts}
+            chapterMusicUrl={chapterMusicUrl}
+            chapterMusicMood={chapterMusicMood}
+          />
+        )
+      })()}
     </div>
   )
 }

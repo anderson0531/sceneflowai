@@ -298,9 +298,12 @@ function CollaborationContent({
   const [selectedRecIds, setSelectedRecIds] = React.useState<Set<string>>(new Set())
   const [revoking, setRevoking] = React.useState(false)
   const [audioRefreshing, setAudioRefreshing] = React.useState(false)
+  const [audioGenLabel, setAudioGenLabel] = React.useState<string | null>(null)
   const [audioLanguage, setAudioLanguage] = React.useState('en')
   const [audioStatus, setAudioStatus] = React.useState<BlueprintSectionAudioStatus | undefined>()
   const [publishedAudioLanguages, setPublishedAudioLanguages] = React.useState<string[]>([])
+  const [beatCountsByLang, setBeatCountsByLang] = React.useState<Record<string, number>>({})
+  const [totalBeatsCount, setTotalBeatsCount] = React.useState<number>(0)
   const [audioVoiceId, setAudioVoiceId] = React.useState(DEFAULT_BLUEPRINT_GEMINI_VOICE)
   const [audioVoiceName, setAudioVoiceName] = React.useState(DEFAULT_BLUEPRINT_GEMINI_VOICE_LABEL)
   const [audioDirectorNotes, setAudioDirectorNotes] = React.useState('')
@@ -320,7 +323,7 @@ function CollaborationContent({
       if (j?.success) {
         setAudioStatus(j.payload?.sectionAudioStatus)
         if (j.payload?.sectionAudioLanguage) {
-          setAudioLanguage(j.payload.sectionAudioLanguage)
+          setAudioLanguage((prev) => prev || j.payload.sectionAudioLanguage)
         }
         if (j.payload?.sectionAudioVoiceId) {
           const id = j.payload.sectionAudioVoiceId as string
@@ -343,10 +346,33 @@ function CollaborationContent({
           string,
           Record<string, { url?: string }>
         >
-        const langs = Object.entries(byLang)
-          .filter(([, map]) => map && Object.values(map).some((entry) => Boolean(entry?.url)))
-          .map(([code]) => code)
-        setPublishedAudioLanguages(langs)
+        const beatsByLang = (j.payload?.beatAudioByLanguage || {}) as Record<
+          string,
+          Record<string, { url?: string }>
+        >
+        const rawBeats = Array.isArray(j.payload?.treatment?.beats)
+          ? (j.payload.treatment.beats as Array<unknown>).slice(0, 24)
+          : []
+        setTotalBeatsCount(rawBeats.length)
+
+        const counts: Record<string, number> = {}
+        const langSet = new Set<string>()
+        for (const [code, map] of Object.entries(byLang)) {
+          if (map && Object.values(map).some((entry) => Boolean(entry?.url))) {
+            langSet.add(code)
+          }
+        }
+        for (const [code, beatMap] of Object.entries(beatsByLang)) {
+          const ready = beatMap
+            ? Object.values(beatMap).filter((entry) => Boolean(entry?.url)).length
+            : 0
+          if (ready > 0) {
+            counts[code] = ready
+            langSet.add(code)
+          }
+        }
+        setBeatCountsByLang(counts)
+        setPublishedAudioLanguages(Array.from(langSet))
       }
     } catch {}
   }, [token])
@@ -355,23 +381,62 @@ function CollaborationContent({
     if (token) void refreshShareAudioMeta()
   }, [token, refreshShareAudioMeta])
 
+  // Poll share metadata live while narration + Storyboard chapters are generating
+  React.useEffect(() => {
+    if (!token || (!audioRefreshing && audioStatus !== 'pending')) return
+    const id = window.setInterval(() => {
+      void refreshShareAudioMeta()
+    }, 4000)
+    return () => window.clearInterval(id)
+  }, [token, audioRefreshing, audioStatus, refreshShareAudioMeta])
+
   const handleGenerateSectionAudio = async () => {
     if (!token) return
     setAudioRefreshing(true)
+    setAudioGenLabel('Generating sections…')
     try {
       const result = await triggerBlueprintShareSectionAudio(token, {
         language: audioLanguage,
         voiceId: audioVoiceId,
         directorNotes: audioDirectorNotes,
+        onProgress: (p) => {
+          if (p.phase === 'sections') {
+            setAudioGenLabel('Generating sections…')
+          } else if (p.phase === 'beats') {
+            const total = p.totalBeats || totalBeatsCount
+            const ready = p.beatsReady ?? 0
+            setAudioGenLabel(
+              total > 0
+                ? `Generating chapters (${ready}/${total})…`
+                : 'Generating Storyboard chapters…'
+            )
+          }
+        },
       })
+      await refreshShareAudioMeta()
       const { toast } = await import('sonner')
       if (result.success) {
+        const ready = result.beatsReady ?? 0
+        const total = result.totalBeats ?? totalBeatsCount
         if (result.skipped) {
-          toast.message(`Section audio is already up to date (${audioLanguage})`)
+          toast.message(
+            total > 0
+              ? `Narration & all ${total} Storyboard chapters are already up to date (${audioLanguage})`
+              : `Section audio is already up to date (${audioLanguage})`
+          )
+        } else if (result.inProgress) {
+          toast.message(`Audio generation is already running (${audioLanguage})…`)
+        } else if (total > 0 && ready < total) {
+          toast.message(
+            `Published ${ready}/${total} Storyboard chapters (${audioLanguage}) — click Generate Audio again to finish remaining`
+          )
         } else {
-          toast.success(`Generating section audio (${audioLanguage})…`)
+          toast.success(
+            total > 0
+              ? `Published narration & ${ready}/${total} Storyboard chapters (${audioLanguage})`
+              : `Published section narration (${audioLanguage})`
+          )
         }
-        await refreshShareAudioMeta()
       } else {
         toast.error(result.error || 'Audio generation failed')
       }
@@ -382,6 +447,7 @@ function CollaborationContent({
       } catch {}
     } finally {
       setAudioRefreshing(false)
+      setAudioGenLabel(null)
     }
   }
 
@@ -626,22 +692,52 @@ function CollaborationContent({
               {audioRefreshing || audioStatus === 'pending' ? (
                 <Loader2 className="h-3.5 w-3.5 animate-spin" />
               ) : null}
-              {audioRefreshing || audioStatus === 'pending'
-                ? t('collab.generatingAudio')
-                : t('collab.generateAudio')}
+              {audioRefreshing
+                ? audioGenLabel ||
+                  (totalBeatsCount > 0
+                    ? `Generating chapters (${beatCountsByLang[audioLanguage] ?? 0}/${totalBeatsCount})…`
+                    : t('collab.generatingAudio'))
+                : audioStatus === 'pending'
+                  ? t('collab.generatingAudio')
+                  : t('collab.generateAudio')}
             </button>
             {publishedAudioLanguages.length > 0 ? (
               <div className="flex flex-wrap items-center gap-1 pt-0.5">
                 <span className="text-[10px] text-gray-500">Published:</span>
-                {publishedAudioLanguages.map((code) => (
-                  <span
-                    key={code}
-                    className="rounded border border-emerald-500/30 bg-emerald-500/10 px-1.5 py-0.5 text-[10px] font-medium uppercase text-emerald-300"
-                  >
-                    {code}
-                  </span>
-                ))}
+                {publishedAudioLanguages.map((code) => {
+                  const chCount = beatCountsByLang[code] ?? 0
+                  const complete = totalBeatsCount === 0 || chCount >= totalBeatsCount
+                  return (
+                    <span
+                      key={code}
+                      className={cn(
+                        'rounded border px-1.5 py-0.5 text-[10px] font-medium uppercase',
+                        complete
+                          ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300'
+                          : 'border-amber-500/35 bg-amber-500/10 text-amber-200'
+                      )}
+                      title={
+                        totalBeatsCount > 0
+                          ? `${chCount}/${totalBeatsCount} Storyboard Player chapters published`
+                          : 'Section narration published'
+                      }
+                    >
+                      {code}
+                      {totalBeatsCount > 0 ? ` · ${chCount}/${totalBeatsCount}` : ''}
+                    </span>
+                  )
+                })}
               </div>
+            ) : null}
+            {totalBeatsCount > 0 &&
+            (beatCountsByLang[audioLanguage] ?? 0) < totalBeatsCount &&
+            !audioRefreshing &&
+            audioStatus !== 'pending' ? (
+              <p className="text-[10px] text-amber-300/90 leading-snug">
+                Storyboard Player ({audioLanguage.toUpperCase()}):{' '}
+                {beatCountsByLang[audioLanguage] ?? 0}/{totalBeatsCount} chapters narrated. Click{' '}
+                {t('collab.generateAudio')} to publish chapter narration for viewers.
+              </p>
             ) : null}
             {audioStatus ? (
               <p className="text-[10px] text-gray-500">

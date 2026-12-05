@@ -105,6 +105,7 @@ export function BlueprintStoryboardPlayer({
   const [currentTimeSec, setCurrentTimeSec] = useState(0)
   const [durationSec, setDurationSec] = useState(0)
   const [audioNotice, setAudioNotice] = useState<string | null>(null)
+  const [autoplayBlocked, setAutoplayBlocked] = useState(false)
   const [translatedStudioCaptions, setTranslatedStudioCaptions] = useState<Record<string, string>>({})
 
   const containerRef = useRef<HTMLDivElement | null>(null)
@@ -317,6 +318,7 @@ export function BlueprintStoryboardPlayer({
       setCurrentTimeSec(0)
       setDurationSec(0)
       setAudioNotice(null)
+      setAutoplayBlocked(false)
       setIsPlaying(true)
 
       if (!musicPlayerRef.current) {
@@ -389,15 +391,32 @@ export function BlueprintStoryboardPlayer({
       if (reqSeq !== playRequestSeqRef.current) return
 
       if (!audioUrl) {
+        const hasOtherPublishedLang =
+          mode === 'share' &&
+          availableAudioLanguages.length > 0 &&
+          !availableAudioLanguages.some(
+            (code) =>
+              code.toLowerCase() === language.toLowerCase() ||
+              language.toLowerCase().startsWith(`${code.toLowerCase()}-`)
+          )
+        const hasAnyBeatInSelectedLang =
+          mode === 'share' &&
+          Boolean(beatAudioMap && Object.values(beatAudioMap).some((entry) => Boolean(entry?.url)))
+
         startSilentSlideTimer(
           mode === 'share' && allowTts
-            ? 'Visual chapter slide (music underscore only)'
+            ? hasOtherPublishedLang
+              ? `Narration is not published in ${language.toUpperCase()} — switch to a published language above.`
+              : hasAnyBeatInSelectedLang
+                ? 'Chapter narration not generated for this beat — advancing with background score.'
+                : 'Narration audio has not been published for this shared Blueprint yet — playing visual storyboard with background score. (Creator: publish audio in Studio → Collaborate → Reviewer Audio.)'
             : undefined
         )
         return
       }
 
       const el = new Audio(audioUrl)
+      el.preload = 'auto'
       el.muted = narrationMuted
       audioElRef.current = el
 
@@ -427,11 +446,13 @@ export function BlueprintStoryboardPlayer({
 
       try {
         await el.play()
+        setAutoplayBlocked(false)
       } catch {
         if (reqSeq !== playRequestSeqRef.current) return
         musicPlayerRef.current?.fadeOutAndStop()
         setIsPlaying(false)
-        setAudioNotice('Tap Play to start audio narration.')
+        setAutoplayBlocked(true)
+        setAudioNotice('Tap Play to start audio narration and background score.')
         return
       }
 
@@ -456,6 +477,8 @@ export function BlueprintStoryboardPlayer({
       mode,
       allowTts,
       beatAudioMap,
+      availableAudioLanguages,
+      language,
       synthesizeStudioChapterUrl,
       narrationMuted,
     ]
@@ -522,8 +545,10 @@ export function BlueprintStoryboardPlayer({
       return
     }
 
-    // Resume existing audio element if paused mid-chapter
+    // Resume existing audio element if paused mid-chapter or after autoplay prompt
     if (audioElRef.current && audioElRef.current.src && !audioElRef.current.ended) {
+      setAutoplayBlocked(false)
+      setAudioNotice(null)
       setIsPlaying(true)
       musicPlayerRef.current?.start()
       void audioElRef.current.play().catch(() => {
@@ -788,7 +813,48 @@ export function BlueprintStoryboardPlayer({
                 </div>
               </div>
             ) : null}
+
+            {/* Tap-to-start overlay when browser autoplay policy blocks initial playback */}
+            {autoplayBlocked && !isPlaying ? (
+              <div className="absolute inset-0 flex items-center justify-center bg-black/45 backdrop-blur-[1px]">
+                <button
+                  type="button"
+                  onClick={handleTogglePlayPause}
+                  className="inline-flex items-center gap-2.5 rounded-full bg-emerald-500 hover:bg-emerald-400 px-6 py-3 text-sm font-bold text-slate-950 shadow-xl shadow-black/60 transition"
+                >
+                  <Play className="h-4 w-4 fill-current" />
+                  <span>Start Chapter {activeBeat.chapterNumber} Narration</span>
+                </button>
+              </div>
+            ) : null}
           </div>
+
+          {/* Persistent audio / language notice (visible even if captions are hidden) */}
+          {audioNotice ? (
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-500/35 bg-amber-950/40 px-3.5 py-2 text-xs text-amber-200">
+              <span>{audioNotice}</span>
+              {mode === 'share' &&
+              availableAudioLanguages.length > 0 &&
+              !availableAudioLanguages.some(
+                (code) =>
+                  code.toLowerCase() === language.toLowerCase() ||
+                  language.toLowerCase().startsWith(`${code.toLowerCase()}-`)
+              ) ? (
+                <div className="flex items-center gap-1.5">
+                  {availableAudioLanguages.map((code) => (
+                    <button
+                      key={code}
+                      type="button"
+                      onClick={() => onLanguageChange(code)}
+                      className="rounded-md border border-emerald-400/50 bg-emerald-500/20 hover:bg-emerald-500/30 px-2 py-0.5 text-[11px] font-semibold uppercase text-emerald-100 transition"
+                    >
+                      Switch to {code}
+                    </button>
+                  ))}
+                </div>
+              ) : null}
+            </div>
+          ) : null}
 
           {/* Caption / Narration Copy Panel (seated below artwork so stills stay unobstructed) */}
           {showCaptions ? (
@@ -808,9 +874,6 @@ export function BlueprintStoryboardPlayer({
                 <p className="text-xs sm:text-sm text-slate-200 leading-relaxed line-clamp-3">
                   {activeCaption}
                 </p>
-              ) : null}
-              {audioNotice ? (
-                <p className="text-[11px] text-amber-300/90">{audioNotice}</p>
               ) : null}
             </div>
           ) : null}

@@ -8,6 +8,7 @@ import {
   getPreviousChapterIndex,
   normalizeStoryboardPlayerBeats,
   resolveAvailableAudioLanguages,
+  resolveBeatAudioForLanguage,
 } from '@/lib/blueprint/storyboardPlayerHelpers'
 
 const root = process.cwd()
@@ -149,5 +150,49 @@ describe('Blueprint Storyboard Player helpers', () => {
     expect(gatewaySrc).toContain('Automated Self-Service Blueprints:')
     expect(landingCopySrc).toContain('15-Chapter Storyboard Player')
     expect(landingCopySrc).toContain('Automated Self-Service Sharing & Client Signoff')
+  })
+
+  it('resolves beat audio cleanly across BCP-47 language codes and awaits chapter audio publishing in Studio', () => {
+    const beatAudioByLang = {
+      en: { '0': { url: 'https://blob.example/en-0.mp3', textHash: 'h0' } },
+      zh: { '0': { url: 'https://blob.example/zh-0.mp3', textHash: 'h1' } },
+    }
+
+    const exact = resolveBeatAudioForLanguage(beatAudioByLang, 'en')
+    expect(exact.matchedLanguage).toBe('en')
+    expect(exact.beatAudioMap?.['0']?.url).toBe('https://blob.example/en-0.mp3')
+    expect(exact.publishedBeatLanguages).toEqual(['en', 'zh'])
+
+    const bcp47 = resolveBeatAudioForLanguage(beatAudioByLang, 'en-US')
+    expect(bcp47.matchedLanguage).toBe('en')
+    expect(bcp47.beatAudioMap?.['0']?.url).toBe('https://blob.example/en-0.mp3')
+
+    const chinese = resolveBeatAudioForLanguage(beatAudioByLang, 'zh-CN')
+    expect(chinese.matchedLanguage).toBe('zh')
+    expect(chinese.beatAudioMap?.['0']?.url).toBe('https://blob.example/zh-0.mp3')
+
+    const unpublished = resolveBeatAudioForLanguage(beatAudioByLang, 'es')
+    expect(unpublished.matchedLanguage).toBeNull()
+    expect(unpublished.beatAudioMap).toBeUndefined()
+    expect(unpublished.publishedBeatLanguages).toEqual(['en', 'zh'])
+
+    const createShareHelper = readSource('src/lib/blueprint/createBlueprintShare.ts')
+    const createShareRoute = readSource('src/app/api/blueprint/share/create/route.ts')
+    const playerSrc = readSource('src/components/blueprint/BlueprintStoryboardPlayer.tsx')
+    const sidePanelSrc = readSource('src/components/blueprint/SidePanelTabs.tsx')
+
+    // Phase 2 beat audio generation must be awaited (not detached fire-and-forget)
+    expect(createShareHelper).not.toContain('void (async () => {')
+    expect(createShareHelper).toContain("scope: 'beats'")
+    expect(createShareHelper).toContain('beatsReady')
+    expect(createShareRoute).toContain('hydrateCachedShareBeatAudio')
+
+    // Studio panel displays Storyboard chapter readiness and live progress
+    expect(sidePanelSrc).toContain('beatCountsByLang')
+    expect(sidePanelSrc).toContain('Storyboard Player (')
+
+    // Player handles autoplay block and unpublished audio clearly
+    expect(playerSrc).toContain('autoplayBlocked')
+    expect(playerSrc).toContain('Switch to {code}')
   })
 })

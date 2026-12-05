@@ -81,11 +81,35 @@ export async function createBlueprintShare(
   }
 }
 
-/** Run section + beat MP3 generation in sequential background phases (avoids TTS 429 bursts & 300s cutoffs). */
+export type ShareAudioGenProgress = {
+  phase: 'sections' | 'beats'
+  beatsReady?: number
+  totalBeats?: number
+}
+
+/**
+ * Run section + Storyboard Player chapter MP3 generation in sequential phases
+ * (avoids TTS 429 bursts & 300s cutoffs while ensuring all chapters finish
+ * before reporting Published/Ready to the creator).
+ */
 export async function triggerBlueprintShareSectionAudio(
   token: string,
-  options?: { language?: string; voiceId?: string; directorNotes?: string }
-): Promise<{ success: boolean; skipped?: boolean; error?: string; language?: string }> {
+  options?: {
+    language?: string
+    voiceId?: string
+    directorNotes?: string
+    onProgress?: (progress: ShareAudioGenProgress) => void
+  }
+): Promise<{
+  success: boolean
+  skipped?: boolean
+  inProgress?: boolean
+  error?: string
+  language?: string
+  beatsReady?: number
+  totalBeats?: number
+  hasRemaining?: boolean
+}> {
   try {
     const endpoint = `/api/blueprint/share/${encodeURIComponent(token)}/audio/generate`
     const basePayload = {
@@ -95,6 +119,7 @@ export async function triggerBlueprintShareSectionAudio(
     }
 
     // Phase 1: core sections + Resonance sequentially
+    options?.onProgress?.({ phase: 'sections' })
     const res = await fetch(endpoint, {
       method: 'POST',
       credentials: 'include',
@@ -106,28 +131,67 @@ export async function triggerBlueprintShareSectionAudio(
       return { success: false, error: data?.error || 'Audio generation failed' }
     }
 
-    // Phase 2: sequential background chapter narrations (non-blocking, auto-resumes once if time-budgeted)
-    if (!data.inProgress) {
-      void (async () => {
-        for (let pass = 0; pass < 2; pass++) {
-          try {
-            const beatRes = await fetch(endpoint, {
-              method: 'POST',
-              credentials: 'include',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ ...basePayload, scope: 'beats' }),
-            })
-            const beatData = await beatRes.json().catch(() => ({}))
-            if (!beatRes.ok || !beatData?.success || !beatData.hasRemaining) break
-            await new Promise((r) => setTimeout(r, 1500))
-          } catch {
-            break
-          }
-        }
-      })()
+    let beatsReady = typeof data.beatsReady === 'number' ? data.beatsReady : 0
+    let totalBeats = typeof data.totalBeats === 'number' ? data.totalBeats : 0
+    let hasRemaining = Boolean(data.hasRemaining)
+    const sectionsSkipped = data.skipped === true
+
+    if (data.inProgress) {
+      return {
+        success: true,
+        inProgress: true,
+        skipped: false,
+        language: data.language,
+        beatsReady,
+        totalBeats,
+        hasRemaining: true,
+      }
     }
 
-    return { success: true, skipped: data.skipped === true, language: data.language }
+    // Phase 2: await sequential chapter narrations + Lyria background score
+    // (up to 4 passes so 15+ chapters complete reliably even under 429 pacing).
+    let beatsRan = false
+    const needsBeats = totalBeats === 0 || beatsReady < totalBeats
+    if (needsBeats) {
+      for (let pass = 0; pass < 4; pass++) {
+        options?.onProgress?.({ phase: 'beats', beatsReady, totalBeats })
+        const beatRes = await fetch(endpoint, {
+          method: 'POST',
+          credentials: 'include',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ ...basePayload, scope: 'beats' }),
+        })
+        const beatData = await beatRes.json().catch(() => ({}))
+        if (!beatRes.ok || !beatData?.success) {
+          if (pass === 0 && !sectionsSkipped) {
+            // Sections succeeded even if beats pass failed; report partial status
+            hasRemaining = true
+          }
+          break
+        }
+        beatsRan = true
+        if (typeof beatData.beatsReady === 'number') beatsReady = beatData.beatsReady
+        if (typeof beatData.totalBeats === 'number') totalBeats = beatData.totalBeats
+        hasRemaining = Boolean(beatData.hasRemaining)
+        options?.onProgress?.({ phase: 'beats', beatsReady, totalBeats })
+
+        if (!hasRemaining || (totalBeats > 0 && beatsReady >= totalBeats)) {
+          break
+        }
+        await new Promise((r) => setTimeout(r, 1500))
+      }
+    }
+
+    const allSkipped = sectionsSkipped && !beatsRan && (totalBeats === 0 || beatsReady >= totalBeats)
+
+    return {
+      success: true,
+      skipped: allSkipped,
+      language: data.language,
+      beatsReady,
+      totalBeats,
+      hasRemaining,
+    }
   } catch (e) {
     return {
       success: false,

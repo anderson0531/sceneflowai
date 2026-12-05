@@ -123,6 +123,12 @@ export async function POST(req: NextRequest, ctx: RouteCtx) {
     const payload = updated ? getPayload(updated) : null
     const lang = result.language || payload?.sectionAudioLanguage || language || 'en'
     const hideAr = shouldHideBlueprintAudienceResonance(payload?.shareSettings)
+    const rawBeats = Array.isArray(payload?.treatment?.beats)
+      ? (payload.treatment.beats as Array<unknown>).slice(0, 24)
+      : []
+    const totalBeats = rawBeats.length
+    const langBeatMap = payload?.beatAudioByLanguage?.[lang] || {}
+    const beatsReady = Object.values(langBeatMap).filter((entry) => Boolean(entry?.url)).length
 
     return NextResponse.json({
       success: true,
@@ -130,6 +136,8 @@ export async function POST(req: NextRequest, ctx: RouteCtx) {
       language: lang,
       hasRemaining: Boolean(result.hasRemaining),
       rateLimited: Boolean(result.rateLimited),
+      beatsReady,
+      totalBeats,
       sectionAudioStatus: payload?.sectionAudioStatus ?? result.status,
       sectionAudio: result.sectionAudio ?? payload?.sectionAudioByLanguage?.[lang] ?? {},
       sectionAudioByLanguage: payload?.sectionAudioByLanguage || {},
