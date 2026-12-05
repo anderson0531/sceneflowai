@@ -145,3 +145,25 @@ describe('script analysis worker state helpers', () => {
     expect(isStepLeaseHeld(expired)).toBe(false)
   })
 })
+
+describe('script analysis fast-start eliminates multi-hop startup lag', () => {
+  it('runs chunk 0 directly in the init claim invocation without an extra round-trip', () => {
+    const worker = readSource('src/lib/jobs/scriptAnalysisWorker.ts')
+    expect(worker).toContain('leaseAlreadyHeld: true')
+    expect(worker).toContain('preloadedInputs: inputs')
+  })
+
+  it('parallelizes project load and credit check in start route', () => {
+    const start = readSource('src/app/api/vision/review-script/start/route.ts')
+    expect(start).toContain('Promise.all([')
+    expect(start).toContain('loadScriptForAnalysis(projectId)')
+    expect(start).toContain('CreditService.ensureCredits(')
+  })
+
+  it('chains the next step promptly on phase completion instead of sleeping 5s', () => {
+    const visionPage = readSource('src/app/dashboard/workflow/vision/[projectId]/page.tsx')
+    expect(visionPage).toContain('scheduleNext(150)')
+    expect(visionPage).toContain('void scriptAnalysisRefresh()')
+    expect(visionPage).toContain('scriptAnalysisJob.isActive || analysisStarting')
+  })
+})

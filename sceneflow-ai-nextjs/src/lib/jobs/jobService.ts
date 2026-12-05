@@ -330,13 +330,45 @@ export async function cancelActiveJobsForProject(input: {
   projectId: string
   jobType: GenerationJobType
 }): Promise<{ cancelledIds: string[] }> {
-  const jobs = await listJobsForUser(input.userId, input.projectId, { activeOnly: true })
+  const jobs = await GenerationJob.findAll({
+    where: {
+      user_id: input.userId,
+      project_id: input.projectId,
+      job_type: input.jobType,
+      status: ACTIVE_JOB_STATUSES,
+    },
+    attributes: ['id', 'status', 'created_at', 'updated_at'],
+    order: [['created_at', 'DESC']],
+    limit: 50,
+  })
+  if (jobs.length === 0) return { cancelledIds: [] }
+
   const cancelledIds: string[] = []
+  const staleIds: string[] = []
   for (const job of jobs) {
-    if (job.job_type !== input.jobType) continue
-    const ok = await cancelGenerationJob(job.id, input.userId)
-    if (ok) cancelledIds.push(job.id)
+    if (isStaleActiveJob(job)) {
+      staleIds.push(job.id)
+    } else {
+      cancelledIds.push(job.id)
+    }
   }
+
+  const now = new Date()
+  await Promise.all([
+    staleIds.length > 0
+      ? GenerationJob.update(
+          { status: 'failed', error: STALE_JOB_ERROR, completed_at: now },
+          { where: { id: staleIds } }
+        )
+      : Promise.resolve(),
+    cancelledIds.length > 0
+      ? GenerationJob.update(
+          { status: 'cancelled', error: 'Cancelled by user', completed_at: now },
+          { where: { id: cancelledIds } }
+        )
+      : Promise.resolve(),
+  ])
+
   return { cancelledIds }
 }
 

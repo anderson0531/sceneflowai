@@ -52,15 +52,11 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'projectId required' }, { status: 400 })
     }
 
-    // User intent is a new run — replace any queued/processing analysis first.
-    const { cancelledIds } = await cancelActiveJobsForProject({
-      userId,
-      projectId,
-      jobType: 'script_analysis',
-    })
-    const replacedPreviousCount = cancelledIds.length
+    const [context, hasCredits] = await Promise.all([
+      loadScriptForAnalysis(projectId),
+      CreditService.ensureCredits(userId, AUDIENCE_RESONANCE_CREDIT_COST),
+    ])
 
-    const context = await loadScriptForAnalysis(projectId)
     if (!context) {
       return NextResponse.json({ error: 'Project not found' }, { status: 404 })
     }
@@ -69,7 +65,6 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Script has no scenes to analyze' }, { status: 400 })
     }
 
-    const hasCredits = await CreditService.ensureCredits(userId, AUDIENCE_RESONANCE_CREDIT_COST)
     if (!hasCredits) {
       return NextResponse.json(
         {
@@ -80,6 +75,14 @@ export async function POST(req: NextRequest) {
         { status: 402 }
       )
     }
+
+    // User intent is a new run — replace any queued/processing analysis first.
+    const { cancelledIds } = await cancelActiveJobsForProject({
+      userId,
+      projectId,
+      jobType: 'script_analysis',
+    })
+    const replacedPreviousCount = cancelledIds.length
 
     const chunks = planAnalysisChunks(context.script.scenes, { maxScenesPerChunk: chunkSize })
 

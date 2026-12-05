@@ -1104,6 +1104,7 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
   // the user will be notified, replacing the blocking overlay.
   const [analysisHandoffOpen, setAnalysisHandoffOpen] = useState(false)
   const [analysisStarting, setAnalysisStarting] = useState(false)
+  const analysisStartingRef = useRef(false)
   const [analysisEstimate, setAnalysisEstimate] = useState<number | undefined>(undefined)
   const pendingAnalysisAudienceRef = useRef<string | undefined>(undefined)
 
@@ -9396,47 +9397,84 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
     },
   })
 
-  // Keep the AR header button in sync with the tracked job (including cancel/dismiss).
+  // Keep the AR header button in sync with the tracked job (including starting state & cancel/dismiss).
   useEffect(() => {
-    setIsGeneratingReviews(scriptAnalysisJob.isActive)
-    useStore.getState().setIsGeneratingReviews(scriptAnalysisJob.isActive)
-  }, [scriptAnalysisJob.isActive])
+    const active = scriptAnalysisJob.isActive || analysisStarting
+    setIsGeneratingReviews(active)
+    useStore.getState().setIsGeneratingReviews(active)
+  }, [scriptAnalysisJob.isActive, analysisStarting])
 
   // Drive analysis forward from the client. Vercel returns 508 INFINITE_LOOP_DETECTED
   // when a serverless function fetches itself, so the internal worker never
   // self-chains. Each tick runs at most one lease-guarded phase server-side.
   const scriptAnalysisJobId = scriptAnalysisJob.job?.id
   const scriptAnalysisJobActive = scriptAnalysisJob.isActive
+  const scriptAnalysisRefresh = scriptAnalysisJob.refresh
   useEffect(() => {
     if (!scriptAnalysisJobActive || !scriptAnalysisJobId) return
 
     let cancelled = false
     let inFlight = false
+    let timerId: ReturnType<typeof setTimeout> | null = null
+
+    const scheduleNext = (delayMs: number) => {
+      if (cancelled) return
+      if (timerId !== null) clearTimeout(timerId)
+      timerId = setTimeout(() => {
+        timerId = null
+        void advance()
+      }, delayMs)
+    }
 
     const advance = async () => {
       if (cancelled || inFlight) return
       inFlight = true
       try {
-        await fetch('/api/vision/review-script/step', {
+        const res = await fetch('/api/vision/review-script/step', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           credentials: 'include',
           body: JSON.stringify({ jobId: scriptAnalysisJobId }),
         })
+        const outcome = (await res.json().catch(() => null)) as {
+          done?: boolean
+          inFlight?: boolean
+        } | null
+
+        if (cancelled) return
+
+        // Refresh tracked job state right away so progress/status updates
+        // immediately rather than waiting for the 4s background poll interval.
+        void scriptAnalysisRefresh()
+
+        if (outcome?.done) {
+          return
+        }
+
+        if (res.ok && outcome && !outcome.inFlight) {
+          // A phase just completed cleanly — chain the next phase immediately
+          // instead of sitting idle for 5 seconds between phases.
+          scheduleNext(150)
+          return
+        }
+
+        // Another worker invocation currently holds the phase lease, or a
+        // transient HTTP error occurred — check again shortly.
+        scheduleNext(res.ok ? 2500 : 4000)
       } catch {
-        // The next tick retries; polling still reflects real job state.
+        // Network error — retry after backoff; polling still reflects real job state.
+        scheduleNext(4000)
       } finally {
         inFlight = false
       }
     }
 
     void advance()
-    const interval = setInterval(advance, 5000)
     return () => {
       cancelled = true
-      clearInterval(interval)
+      if (timerId !== null) clearTimeout(timerId)
     }
-  }, [scriptAnalysisJobActive, scriptAnalysisJobId])
+  }, [scriptAnalysisJobActive, scriptAnalysisJobId, scriptAnalysisRefresh])
 
   const scenePolishJob = useBackgroundJob({
     projectId,
@@ -10022,8 +10060,11 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
 
   const startScriptAnalysis = useCallback(
     async (targetDemographic?: string) => {
-      if (!projectId) return
+      if (!projectId || analysisStartingRef.current) return
+      analysisStartingRef.current = true
       setAnalysisStarting(true)
+      setIsGeneratingReviews(true)
+      useStore.getState().setIsGeneratingReviews(true)
       try {
         const res = await fetch('/api/vision/review-script/start', {
           method: 'POST',
@@ -10063,6 +10104,7 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
         useStore.getState().setIsGeneratingReviews(false)
         setAnalysisHandoffOpen(false)
       } finally {
+        analysisStartingRef.current = false
         setAnalysisStarting(false)
       }
     },
@@ -23244,10 +23286,24 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
         />
 
         <BackgroundJobDock
-          job={scriptAnalysisJob.job}
+          job={
+            scriptAnalysisJob.job ??
+            (analysisStarting
+              ? {
+                  id: 'starting-script-analysis',
+                  job_type: 'script_analysis',
+                  status: 'queued',
+                  progress: 4,
+                }
+              : null)
+          }
           title="Audience Resonance analysis"
           activeLabel={
-            scriptAnalysisJob.job?.status === 'queued' ? 'Queued' : 'Analyzing every scene'
+            analysisStarting && !scriptAnalysisJob.job
+              ? 'Starting analysis'
+              : scriptAnalysisJob.job?.status === 'queued'
+                ? 'Starting analysis'
+                : 'Analyzing every scene'
           }
           onDismiss={scriptAnalysisJob.dismiss}
           onCancel={() => void scriptAnalysisJob.cancel()}

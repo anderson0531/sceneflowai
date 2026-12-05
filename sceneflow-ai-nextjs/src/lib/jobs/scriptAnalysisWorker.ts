@@ -31,8 +31,24 @@ export type ScriptAnalysisStepOutcome = {
   inFlight?: boolean
 }
 
-async function saveWorkerState(jobId: string, worker: ScriptAnalysisWorkerState): Promise<void> {
-  await patchGenerationJobPayload(jobId, { _worker: worker })
+async function saveWorkerState(
+  jobId: string,
+  worker: ScriptAnalysisWorkerState,
+  options?: { payload?: Record<string, unknown>; progress?: number }
+): Promise<Record<string, unknown>> {
+  if (options?.payload) {
+    const nextPayload = { ...options.payload, _worker: worker }
+    await updateGenerationJob(jobId, {
+      ...(options.progress !== undefined ? { progress: options.progress } : {}),
+      payload: nextPayload,
+    })
+    return nextPayload
+  }
+  const nextPayload = await patchGenerationJobPayload(jobId, { _worker: worker })
+  if (options?.progress !== undefined) {
+    await updateGenerationJob(jobId, { progress: options.progress })
+  }
+  return nextPayload
 }
 
 async function failJob(
@@ -162,22 +178,27 @@ async function runProcessingPhase(
   userId: string,
   projectId: string,
   payload: Record<string, unknown>,
-  worker: ScriptAnalysisWorkerState
-): Promise<ScriptAnalysisStepOutcome> {
-  if (isStepLeaseHeld(worker)) {
-    return { done: false, phase: worker.phase, inFlight: true }
+  worker: ScriptAnalysisWorkerState,
+  options?: {
+    /** Caller already persisted `inFlightAt` atomically during init claim. */
+    leaseAlreadyHeld?: boolean
+    /** Reuse inputs already loaded during init to avoid a duplicate DB read. */
+    preloadedInputs?: Awaited<ReturnType<typeof loadRunInputs>>
   }
+): Promise<ScriptAnalysisStepOutcome> {
+  if (!options?.leaseAlreadyHeld) {
+    if (isStepLeaseHeld(worker)) {
+      return { done: false, phase: worker.phase, inFlight: true }
+    }
 
-  await saveWorkerState(jobId, { ...worker, inFlightAt: new Date().toISOString() })
+    await saveWorkerState(jobId, { ...worker, inFlightAt: new Date().toISOString() }, { payload })
+  }
 
   try {
     if (worker.phase === 'scenes') {
-      const { analysisContext, chunks, languageBlock } = await loadRunInputs(
-        projectId,
-        userId,
-        payload,
-        worker.languageBlock
-      )
+      const { analysisContext, chunks, languageBlock } =
+        options?.preloadedInputs ??
+        (await loadRunInputs(projectId, userId, payload, worker.languageBlock))
       const chunk = chunks[worker.chunkIndex]
       if (!chunk) {
         throw new Error(`Invalid chunk index ${worker.chunkIndex}`)
@@ -190,19 +211,22 @@ async function runProcessingPhase(
       const nextIndex = worker.chunkIndex + 1
       const hasMore = nextIndex < chunks.length
 
-      await updateGenerationJob(jobId, {
-        progress: chunkProgress(nextIndex, chunks.length),
-      })
-
-      await saveWorkerState(jobId, {
-        phase: hasMore ? 'scenes' : 'synthesis',
-        chunkIndex: nextIndex,
-        sceneAnalysis,
-        modelId,
-        requestedModelId,
-        languageBlock,
-        inFlightAt: null,
-      })
+      await saveWorkerState(
+        jobId,
+        {
+          phase: hasMore ? 'scenes' : 'synthesis',
+          chunkIndex: nextIndex,
+          sceneAnalysis,
+          modelId,
+          requestedModelId,
+          languageBlock,
+          inFlightAt: null,
+        },
+        {
+          payload,
+          progress: chunkProgress(nextIndex, chunks.length),
+        }
+      )
       return { done: false, phase: hasMore ? 'scenes' : 'synthesis' }
     }
 
@@ -228,16 +252,20 @@ async function runProcessingPhase(
         baseScriptUpdatedAt
       )
 
-      await saveWorkerState(jobId, {
-        phase: 'persist',
-        chunkIndex: chunks.length,
-        sceneAnalysis,
-        modelId: review.modelId,
-        requestedModelId: review.requestedModelId,
-        languageBlock,
-        review,
-        inFlightAt: null,
-      })
+      await saveWorkerState(
+        jobId,
+        {
+          phase: 'persist',
+          chunkIndex: chunks.length,
+          sceneAnalysis,
+          modelId: review.modelId,
+          requestedModelId: review.requestedModelId,
+          languageBlock,
+          review,
+          inFlightAt: null,
+        },
+        { payload }
+      )
       return { done: false, phase: 'persist' }
     }
 
@@ -350,22 +378,29 @@ export async function runScriptAnalysisStep(jobId: string): Promise<ScriptAnalys
       return { done: false, phase: 'claim_pending', inFlight: true }
     }
 
-    const { languageBlock, chunks } = await loadRunInputs(projectId, userId, payload)
-    if (!chunks.length) {
+    const inputs = await loadRunInputs(projectId, userId, payload)
+    if (!inputs.chunks.length) {
       throw new Error('Script has no scenes to analyze')
     }
 
+    // Hold the lease immediately and run chunk 0 in this same invocation so
+    // analysis begins right away without an extra HTTP round-trip or idle gap.
     const nextWorker: ScriptAnalysisWorkerState = {
       phase: 'scenes',
       chunkIndex: 0,
       sceneAnalysis: [],
-      languageBlock,
-      inFlightAt: null,
+      languageBlock: inputs.languageBlock,
+      inFlightAt: new Date().toISOString(),
     }
 
-    await saveWorkerState(jobId, nextWorker)
-    await updateGenerationJob(jobId, { progress: 5 })
-    return { done: false, phase: nextWorker.phase }
+    const nextPayload = await saveWorkerState(jobId, nextWorker, {
+      payload,
+      progress: 5,
+    })
+    return await runProcessingPhase(jobId, userId, projectId, nextPayload, nextWorker, {
+      leaseAlreadyHeld: true,
+      preloadedInputs: inputs,
+    })
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : 'Script analysis failed'
     return failJob(jobId, userId, projectId, message)
