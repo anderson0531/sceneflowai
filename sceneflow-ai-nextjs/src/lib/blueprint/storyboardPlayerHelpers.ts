@@ -229,3 +229,76 @@ export function matchPublishedAudioLanguage(
   const baseMatch = availableCodes.find((c) => normalizeAudioLanguageCodes([c])[0] === norm)
   return baseMatch || selectedCode
 }
+
+export interface KenBurnsMotionPreset {
+  id: string
+  keyframeName: string
+  fromTransform: string
+  toTransform: string
+}
+
+/**
+ * Six varied Ken Burns pan-and-zoom camera moves.
+ * Minimum scale is 1.06 (3% overscan per edge) while translations stay within
+ * ±2.2%, guaranteeing zero edge exposure at every frame on 16:9 stills.
+ */
+export const KEN_BURNS_PRESETS: readonly KenBurnsMotionPreset[] = [
+  {
+    id: 'pan-right-zoom-in',
+    keyframeName: 'sf-kb-0',
+    fromTransform: 'scale(1.06) translate3d(-2.0%, 0.4%, 0)',
+    toTransform: 'scale(1.15) translate3d(2.0%, -0.4%, 0)',
+  },
+  {
+    id: 'pan-left-zoom-out',
+    keyframeName: 'sf-kb-1',
+    fromTransform: 'scale(1.15) translate3d(2.0%, -0.5%, 0)',
+    toTransform: 'scale(1.06) translate3d(-2.0%, 0.5%, 0)',
+  },
+  {
+    id: 'pan-up-zoom-in',
+    keyframeName: 'sf-kb-2',
+    fromTransform: 'scale(1.06) translate3d(0.6%, 2.0%, 0)',
+    toTransform: 'scale(1.14) translate3d(-0.6%, -2.0%, 0)',
+  },
+  {
+    id: 'pan-down-zoom-out',
+    keyframeName: 'sf-kb-3',
+    fromTransform: 'scale(1.14) translate3d(-0.6%, -2.0%, 0)',
+    toTransform: 'scale(1.06) translate3d(0.6%, 2.0%, 0)',
+  },
+  {
+    id: 'diagonal-ne-zoom-in',
+    keyframeName: 'sf-kb-4',
+    fromTransform: 'scale(1.06) translate3d(-2.0%, 1.4%, 0)',
+    toTransform: 'scale(1.15) translate3d(2.0%, -1.4%, 0)',
+  },
+  {
+    id: 'diagonal-sw-zoom-out',
+    keyframeName: 'sf-kb-5',
+    fromTransform: 'scale(1.15) translate3d(2.0%, -1.4%, 0)',
+    toTransform: 'scale(1.06) translate3d(-2.0%, 1.4%, 0)',
+  },
+] as const
+
+/**
+ * Resolve a deterministic Ken Burns camera move and smooth duration for a chapter.
+ * Cycles through 6 distinct pan/zoom directions so consecutive chapters always
+ * feel alive and varied.
+ */
+export function getKenBurnsMotionForChapter(
+  chapterIndex: number,
+  chapterDurationSec?: number
+): KenBurnsMotionPreset & { durationSec: number } {
+  const safeIndex = Math.max(0, Math.floor(Number.isFinite(chapterIndex) ? chapterIndex : 0))
+  const preset = KEN_BURNS_PRESETS[safeIndex % KEN_BURNS_PRESETS.length]!
+  const rawDur =
+    typeof chapterDurationSec === 'number' && Number.isFinite(chapterDurationSec) && chapterDurationSec > 4
+      ? chapterDurationSec
+      : 16
+  const durationSec = Math.round(Math.max(10, Math.min(45, rawDur)))
+  return {
+    ...preset,
+    durationSec,
+  }
+}

@@ -39,8 +39,10 @@ import type { BlueprintBeatAudioMap } from '@/lib/blueprint/shareTypes'
 import {
   buildChapterSpokenScript,
   formatPlayerClock,
+  getKenBurnsMotionForChapter,
   getNextChapterIndex,
   getPreviousChapterIndex,
+  KEN_BURNS_PRESETS,
   matchPublishedAudioLanguage,
   normalizeAudioLanguageCodes,
   normalizeStoryboardPlayerBeats,
@@ -58,6 +60,15 @@ import {
 const SILENT_SLIDE_DURATION_SEC = 8
 /** Module-level cache for dynamically translated UI labels (for languages beyond the 14 built-in locales). */
 const dynamicUiCopyCache = new Map<string, StoryboardPlayerStrings>()
+
+/** GPU-composited Ken Burns keyframes (respecting prefers-reduced-motion). */
+const KEN_BURNS_KEYFRAMES_CSS = [
+  ...KEN_BURNS_PRESETS.map(
+    (p) =>
+      `@keyframes ${p.keyframeName} { 0% { transform: ${p.fromTransform}; } 100% { transform: ${p.toTransform}; } }`
+  ),
+  '@media (prefers-reduced-motion: reduce) { .sf-ken-burns-img { animation: none !important; transform: none !important; } }',
+].join('\n')
 
 interface TranslatedStudioContent {
   title: string
@@ -126,6 +137,8 @@ export function BlueprintStoryboardPlayer({
   const [musicEnabled, setMusicEnabled] = useState(true)
   const [showCaptions, setShowCaptions] = useState(true)
   const [isFullscreen, setIsFullscreen] = useState(false)
+  const [fsControlsVisible, setFsControlsVisible] = useState(true)
+  const fsHideTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const [currentTimeSec, setCurrentTimeSec] = useState(0)
   const [durationSec, setDurationSec] = useState(0)
   const [audioNotice, setAudioNotice] = useState<string | null>(null)
@@ -806,24 +819,101 @@ export function BlueprintStoryboardPlayer({
     }
   }, [])
 
-  const handleToggleFullscreen = useCallback(async () => {
-    if (typeof document === 'undefined') return
-    try {
-      if (!document.fullscreenElement && containerRef.current?.requestFullscreen) {
-        await containerRef.current.requestFullscreen()
-      } else if (document.fullscreenElement && document.exitFullscreen) {
-        await document.exitFullscreen()
-      }
-    } catch {
-      /* ignore fullscreen rejection */
+  const revealFsControls = useCallback(() => {
+    setFsControlsVisible(true)
+    if (fsHideTimerRef.current) {
+      clearTimeout(fsHideTimerRef.current)
+      fsHideTimerRef.current = null
+    }
+    if (isPlayingRef.current) {
+      fsHideTimerRef.current = setTimeout(() => {
+        setFsControlsVisible(false)
+      }, 2500)
     }
   }, [])
 
   useEffect(() => {
+    if (!isFullscreen) {
+      if (fsHideTimerRef.current) {
+        clearTimeout(fsHideTimerRef.current)
+        fsHideTimerRef.current = null
+      }
+      setFsControlsVisible(true)
+      return
+    }
+    if (!isPlaying) {
+      if (fsHideTimerRef.current) {
+        clearTimeout(fsHideTimerRef.current)
+        fsHideTimerRef.current = null
+      }
+      setFsControlsVisible(true)
+      return
+    }
+    revealFsControls()
+    return () => {
+      if (fsHideTimerRef.current) {
+        clearTimeout(fsHideTimerRef.current)
+        fsHideTimerRef.current = null
+      }
+    }
+  }, [isFullscreen, isPlaying, revealFsControls])
+
+  const handleToggleFullscreen = useCallback(async () => {
+    if (typeof document === 'undefined') {
+      setIsFullscreen((v) => !v)
+      return
+    }
+    const doc = document as Document & {
+      webkitFullscreenElement?: Element | null
+      webkitExitFullscreen?: () => Promise<void> | void
+    }
+    const el = containerRef.current as (HTMLDivElement & {
+      webkitRequestFullscreen?: () => Promise<void> | void
+    }) | null
+
+    const hasNativeFs = Boolean(doc.fullscreenElement || doc.webkitFullscreenElement)
+    if (isFullscreen || hasNativeFs) {
+      setIsFullscreen(false)
+      try {
+        if (doc.fullscreenElement && doc.exitFullscreen) {
+          await doc.exitFullscreen()
+        } else if (doc.webkitFullscreenElement && doc.webkitExitFullscreen) {
+          await doc.webkitExitFullscreen()
+        }
+      } catch {
+        /* ignore fullscreen exit error */
+      }
+      return
+    }
+
+    setIsFullscreen(true)
+    try {
+      if (el?.requestFullscreen) {
+        await el.requestFullscreen()
+      } else if (el?.webkitRequestFullscreen) {
+        await el.webkitRequestFullscreen()
+      }
+    } catch {
+      /* gracefully remain in CSS full-viewport fullscreen */
+    }
+  }, [isFullscreen])
+
+  useEffect(() => {
     if (typeof document === 'undefined') return
-    const onFsChange = () => setIsFullscreen(Boolean(document.fullscreenElement))
+    const onFsChange = () => {
+      const doc = document as Document & { webkitFullscreenElement?: Element | null }
+      if (!doc.fullscreenElement && !doc.webkitFullscreenElement) {
+        setIsFullscreen(false)
+      } else {
+        setIsFullscreen(true)
+      }
+    }
     document.addEventListener('fullscreenchange', onFsChange)
-    return () => document.removeEventListener('fullscreenchange', onFsChange)
+    document.addEventListener('webkitfullscreenchange', onFsChange)
+    return () => {
+      document.removeEventListener('fullscreenchange', onFsChange)
+      document.removeEventListener('webkitfullscreenchange', onFsChange)
+    }
   }, [])
 
   // Keyboard shortcuts while theatre is open
@@ -836,6 +926,10 @@ export function BlueprintStoryboardPlayer({
       }
       if (e.key === 'Escape') {
         e.preventDefault()
+        if (isFullscreen) {
+          void handleToggleFullscreen()
+          return
+        }
         stopAllPlayback()
         onOpenChange(false)
       } else if (e.key === ' ') {
@@ -850,11 +944,23 @@ export function BlueprintStoryboardPlayer({
       } else if (e.key === 'm' || e.key === 'M') {
         e.preventDefault()
         setMusicEnabled((v) => !v)
+      } else if (e.key === 'f' || e.key === 'F') {
+        e.preventDefault()
+        void handleToggleFullscreen()
       }
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [open, stopAllPlayback, onOpenChange, handleTogglePlayPause, handleNextChapter, handlePrevChapter])
+  }, [
+    open,
+    isFullscreen,
+    handleToggleFullscreen,
+    stopAllPlayback,
+    onOpenChange,
+    handleTogglePlayPause,
+    handleNextChapter,
+    handlePrevChapter,
+  ])
 
   if (!open || totalChapters === 0) return null
 
@@ -880,6 +986,7 @@ export function BlueprintStoryboardPlayer({
 
   const activeBeat = displayChapters[currentIndex] || displayChapters[0]!
   const activeImage = activeBeat.imageUrl || heroImageUrl
+  const kenBurns = getKenBurnsMotionForChapter(activeBeat.index, durationSec)
   const studioCaptionKey = `${activeBeat.index}:${language}:${voiceId}:${(directorNotes || '').trim()}`
   const activeCaption =
     mode === 'share'
@@ -899,9 +1006,17 @@ export function BlueprintStoryboardPlayer({
       role="dialog"
       aria-modal="true"
       aria-label={`${displayTitle} — ${uiCopy.playerTitle}`}
-      className="fixed inset-0 z-50 flex flex-col bg-slate-950/95 backdrop-blur-md text-slate-100"
+      onMouseMove={isFullscreen ? revealFsControls : undefined}
+      onTouchStart={isFullscreen ? revealFsControls : undefined}
+      className={cn(
+        'fixed inset-0 z-50 flex flex-col text-slate-100',
+        isFullscreen ? 'bg-black' : 'bg-slate-950/95 backdrop-blur-md'
+      )}
     >
-      {/* Top Cinema Header Bar */}
+      <style>{KEN_BURNS_KEYFRAMES_CSS}</style>
+
+      {/* Top Cinema Header Bar (hidden in fullscreen so still fills viewport) */}
+      {!isFullscreen ? (
       <header className="shrink-0 flex flex-wrap items-center justify-between gap-3 px-4 sm:px-6 py-3 border-b border-slate-800/80 bg-slate-950/90">
         <div className="flex items-center gap-3 min-w-0">
           <div className="h-8 w-8 rounded-lg bg-cyan-500/15 border border-cyan-500/30 flex items-center justify-center shrink-0">
@@ -985,22 +1100,49 @@ export function BlueprintStoryboardPlayer({
           </button>
         </div>
       </header>
+      ) : null}
 
-      {/* Main 16:9 Stage + Caption Area */}
-      <div className="flex-1 min-h-0 flex flex-col items-center justify-center px-4 sm:px-6 py-3 sm:py-4 overflow-y-auto">
-        <div className="w-full max-w-4xl space-y-3">
-          {/* 16:9 Cinema Frame */}
-          <div className="relative w-full aspect-[16/9] rounded-xl overflow-hidden border border-slate-700/70 bg-slate-900 shadow-2xl shadow-black/70">
+      {/* Main 16:9 Stage + Caption Area (expands still edge-to-edge with no caption in fullscreen) */}
+      <div
+        className={cn(
+          'flex-1 min-h-0 flex flex-col items-center justify-center',
+          isFullscreen
+            ? 'relative w-full h-full overflow-hidden p-0'
+            : 'px-4 sm:px-6 py-3 sm:py-4 overflow-y-auto'
+        )}
+      >
+        <div
+          className={cn(
+            isFullscreen ? 'w-full h-full' : 'w-full max-w-4xl space-y-3'
+          )}
+        >
+          {/* Cinema Still Frame with Ken Burns Pan & Zoom */}
+          <div
+            data-fullscreen-frame={isFullscreen ? 'true' : 'false'}
+            className={cn(
+              'relative overflow-hidden bg-black',
+              isFullscreen
+                ? 'w-full h-full'
+                : 'w-full aspect-[16/9] rounded-xl border border-slate-700/70 bg-slate-900 shadow-2xl shadow-black/70'
+            )}
+          >
             {activeImage ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img
                 key={`${activeBeat.index}-${activeImage}`}
                 src={activeImage}
                 alt={activeBeat.title}
-                className={cn(
-                  'h-full w-full object-cover object-center transition-transform duration-[9000ms] ease-linear',
-                  isPlaying ? 'scale-105' : 'scale-100'
-                )}
+                data-ken-burns={kenBurns.id}
+                className="sf-ken-burns-img h-full w-full object-cover object-center will-change-transform"
+                style={{
+                  animationName: kenBurns.keyframeName,
+                  animationDuration: `${kenBurns.durationSec}s`,
+                  animationTimingFunction: 'ease-in-out',
+                  animationFillMode: 'both',
+                  animationIterationCount: 'infinite',
+                  animationDirection: 'alternate',
+                  animationPlayState: isPlaying ? 'running' : 'paused',
+                }}
               />
             ) : (
               <div className="h-full w-full flex flex-col items-center justify-center p-8 text-center bg-gradient-to-br from-slate-900 via-indigo-950/50 to-slate-950">
@@ -1016,12 +1158,20 @@ export function BlueprintStoryboardPlayer({
               </div>
             )}
 
-            {/* Subtle top vignette + chapter metadata overlay */}
+            {/* Subtle top vignette + chapter metadata overlay (auto-hides in fullscreen) */}
             <div
-              className="pointer-events-none absolute inset-x-0 top-0 h-20 bg-gradient-to-b from-black/70 to-transparent"
+              className={cn(
+                'pointer-events-none absolute inset-x-0 top-0 h-20 bg-gradient-to-b from-black/70 to-transparent transition-opacity duration-300',
+                isFullscreen && !fsControlsVisible ? 'opacity-0' : 'opacity-100'
+              )}
               aria-hidden
             />
-            <div className="absolute top-3 left-3 right-3 flex items-center justify-between gap-2">
+            <div
+              className={cn(
+                'absolute top-3 left-3 right-3 flex items-center justify-between gap-2 transition-opacity duration-300',
+                isFullscreen && !fsControlsVisible ? 'opacity-0 pointer-events-none' : 'opacity-100'
+              )}
+            >
               <div className="flex items-center gap-1.5 flex-wrap">
                 <span className="rounded-md bg-black/75 backdrop-blur-md border border-white/15 px-2.5 py-1 text-xs font-semibold text-white">
                   {uiCopy.chapter} {activeBeat.chapterNumber} · {activeBeat.title}
@@ -1033,11 +1183,25 @@ export function BlueprintStoryboardPlayer({
                   </span>
                 ) : null}
               </div>
-              {activeBeat.minutes ? (
-                <span className="rounded-md bg-black/75 backdrop-blur-md border border-white/15 px-2 py-1 text-xs font-medium text-emerald-300 tabular-nums shrink-0">
-                  {activeBeat.minutes} {uiCopy.minutesUnit}
-                </span>
-              ) : null}
+              <div className="flex items-center gap-1.5 shrink-0">
+                {activeBeat.minutes ? (
+                  <span className="rounded-md bg-black/75 backdrop-blur-md border border-white/15 px-2 py-1 text-xs font-medium text-emerald-300 tabular-nums shrink-0">
+                    {activeBeat.minutes} {uiCopy.minutesUnit}
+                  </span>
+                ) : null}
+                {isFullscreen ? (
+                  <button
+                    type="button"
+                    onClick={() => void handleToggleFullscreen()}
+                    className="inline-flex items-center gap-1.5 rounded-md bg-black/75 hover:bg-black/90 backdrop-blur-md border border-white/20 px-2.5 py-1 text-xs font-medium text-white transition"
+                    title={uiCopy.exitFullscreen}
+                    aria-label={uiCopy.exitFullscreen}
+                  >
+                    <Minimize2 className="h-3.5 w-3.5" />
+                    <span className="hidden sm:inline">{uiCopy.exitFullscreen}</span>
+                  </button>
+                ) : null}
+              </div>
             </div>
 
             {/* Loading audio spinner badge */}
@@ -1071,10 +1235,119 @@ export function BlueprintStoryboardPlayer({
                 </button>
               </div>
             ) : null}
+
+            {/* Auto-hiding floating transport overlay in fullscreen mode (no caption) */}
+            {isFullscreen ? (
+              <div
+                className={cn(
+                  'absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 via-black/55 to-transparent px-4 sm:px-8 pt-10 pb-4 transition-opacity duration-300',
+                  fsControlsVisible ? 'opacity-100' : 'opacity-0 pointer-events-none'
+                )}
+              >
+                <div className="max-w-3xl mx-auto space-y-2">
+                  <div dir="ltr" className="flex items-center gap-3">
+                    <span className="text-[11px] font-mono text-slate-300 tabular-nums w-9 text-right">
+                      {formatPlayerClock(currentTimeSec)}
+                    </span>
+                    <div className="relative flex-1 flex items-center">
+                      <input
+                        type="range"
+                        min={0}
+                        max={durationSec > 0 ? durationSec : 1}
+                        step={0.1}
+                        value={Math.min(currentTimeSec, durationSec > 0 ? durationSec : 1)}
+                        onChange={handleScrub}
+                        aria-label={uiCopy.narrationProgressAria}
+                        className="w-full h-1.5 accent-emerald-400 cursor-pointer bg-slate-800 rounded-lg"
+                        style={{
+                          background: `linear-gradient(to right, rgb(52 211 153) ${progressPct}%, rgb(30 41 59) ${progressPct}%)`,
+                        }}
+                      />
+                    </div>
+                    <span className="text-[11px] font-mono text-slate-300 tabular-nums w-9">
+                      {formatPlayerClock(durationSec)}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => setNarrationMuted((v) => !v)}
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-white/20 bg-black/60 hover:bg-black/80 px-2.5 py-1.5 text-xs font-medium text-white transition"
+                        aria-pressed={!narrationMuted}
+                        title={narrationMuted ? uiCopy.unmuteNarration : uiCopy.muteNarration}
+                      >
+                        {narrationMuted ? <VolumeX className="h-3.5 w-3.5" /> : <Volume2 className="h-3.5 w-3.5" />}
+                        <span className="hidden sm:inline">{narrationMuted ? uiCopy.voiceOff : uiCopy.voiceOn}</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setMusicEnabled((v) => !v)}
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-white/20 bg-black/60 hover:bg-black/80 px-2.5 py-1.5 text-xs font-medium text-white transition"
+                        aria-pressed={musicEnabled}
+                        title={`${localizedMoodLabel} (M)`}
+                      >
+                        {musicEnabled ? <Music className="h-3.5 w-3.5" /> : <VolumeX className="h-3.5 w-3.5" />}
+                        <span className="hidden sm:inline">{musicEnabled ? uiCopy.scoreOn : uiCopy.scoreOff}</span>
+                      </button>
+                    </div>
+                    <div dir="ltr" className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={handlePrevChapter}
+                        disabled={!hasPrev}
+                        className="inline-flex items-center justify-center rounded-lg border border-white/20 bg-black/60 hover:bg-black/80 disabled:opacity-40 p-2 text-white transition"
+                        aria-label={uiCopy.previousChapter}
+                      >
+                        <SkipBack className="h-4 w-4" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={handleTogglePlayPause}
+                        className={cn(
+                          'inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs sm:text-sm font-semibold transition shadow-md',
+                          isPlaying
+                            ? 'bg-amber-500 hover:bg-amber-400 text-slate-950'
+                            : 'bg-emerald-500 hover:bg-emerald-400 text-slate-950'
+                        )}
+                        aria-label={isPlaying ? uiCopy.pauseStoryboardAria : uiCopy.playStoryboardAria}
+                      >
+                        {isLoadingAudio ? (
+                          <Loader2 className="h-4 w-4 animate-spin" />
+                        ) : isPlaying ? (
+                          <Pause className="h-4 w-4" />
+                        ) : (
+                          <Play className="h-4 w-4" />
+                        )}
+                        <span>{isPlaying ? uiCopy.pause : uiCopy.play}</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={handleNextChapter}
+                        disabled={!hasNext}
+                        className="inline-flex items-center justify-center rounded-lg border border-white/20 bg-black/60 hover:bg-black/80 disabled:opacity-40 p-2 text-white transition"
+                        aria-label={uiCopy.nextChapter}
+                      >
+                        <SkipForward className="h-4 w-4" />
+                      </button>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => void handleToggleFullscreen()}
+                      className="inline-flex items-center justify-center rounded-lg border border-white/20 bg-black/60 hover:bg-black/80 p-2 text-white transition"
+                      title={uiCopy.exitFullscreen}
+                      aria-label={uiCopy.exitFullscreen}
+                    >
+                      <Minimize2 className="h-4 w-4" />
+                    </button>
+                  </div>
+                </div>
+              </div>
+            ) : null}
           </div>
 
-          {/* Persistent audio / language notice (visible even if captions are hidden) */}
-          {audioNotice ? (
+          {/* Persistent audio / language notice (hidden in fullscreen cinema mode) */}
+          {!isFullscreen && audioNotice ? (
             <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-500/35 bg-amber-950/40 px-3.5 py-2 text-xs text-amber-200">
               <span>{audioNotice}</span>
               {mode === 'share' &&
@@ -1100,8 +1373,8 @@ export function BlueprintStoryboardPlayer({
             </div>
           ) : null}
 
-          {/* Caption / Narration Copy Panel (seated below artwork so stills stay unobstructed) */}
-          {showCaptions ? (
+          {/* Caption / Narration Copy Panel (seated below artwork; hidden in fullscreen) */}
+          {!isFullscreen && showCaptions ? (
             <div className="rounded-xl border border-slate-800 bg-slate-900/80 px-4 py-3 space-y-1">
               <div className="flex items-center justify-between gap-2">
                 <span className="text-xs font-semibold text-cyan-300">
@@ -1126,7 +1399,8 @@ export function BlueprintStoryboardPlayer({
         </div>
       </div>
 
-      {/* Bottom Transport Controls + Chapter Filmstrip */}
+      {/* Bottom Transport Controls + Chapter Filmstrip (hidden in fullscreen) */}
+      {!isFullscreen ? (
       <footer className="shrink-0 border-t border-slate-800/80 bg-slate-950/95 px-4 sm:px-6 py-3 space-y-3">
         <div className="max-w-4xl mx-auto space-y-2.5">
           {/* Progress Scrubber (kept LTR so timeline progresses left-to-right cleanly) */}
@@ -1340,6 +1614,7 @@ export function BlueprintStoryboardPlayer({
           </div>
         </div>
       </footer>
+      ) : null}
     </div>
   )
 }

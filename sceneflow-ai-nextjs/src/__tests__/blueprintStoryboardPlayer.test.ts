@@ -4,8 +4,10 @@ import { describe, expect, it } from 'vitest'
 import {
   buildChapterSpokenScript,
   formatPlayerClock,
+  getKenBurnsMotionForChapter,
   getNextChapterIndex,
   getPreviousChapterIndex,
+  KEN_BURNS_PRESETS,
   matchPublishedAudioLanguage,
   normalizeAudioLanguageCodes,
   normalizeStoryboardPlayerBeats,
@@ -357,5 +359,37 @@ describe('Blueprint Storyboard Player helpers', () => {
     expect(shareViewerSrc).toContain('snapshot={localizedArSnapshot}')
     expect(coreSrc).toContain('getBlueprintShareFieldCopy')
     expect(arPanelSrc).toContain('getBlueprintShareFieldCopy')
+  })
+
+  it('applies varied Ken Burns pan-and-zoom motion per chapter and expands the still frame edge-to-edge without captions in fullscreen', () => {
+    expect(KEN_BURNS_PRESETS).toHaveLength(6)
+    const ch0 = getKenBurnsMotionForChapter(0, 22)
+    const ch1 = getKenBurnsMotionForChapter(1, 22)
+    const ch6 = getKenBurnsMotionForChapter(6, 0)
+    const chLong = getKenBurnsMotionForChapter(2, 120)
+
+    expect(ch0.id).not.toBe(ch1.id)
+    expect(ch0.keyframeName).toBe(ch6.keyframeName)
+    expect(ch0.durationSec).toBe(22)
+    expect(ch6.durationSec).toBe(16)
+    expect(chLong.durationSec).toBe(45)
+
+    for (const preset of KEN_BURNS_PRESETS) {
+      expect(preset.fromTransform).toMatch(/translate3d\(/)
+      expect(preset.toTransform).toMatch(/translate3d\(/)
+      expect(preset.fromTransform).not.toBe(preset.toTransform)
+    }
+
+    const playerSrc = readSource('src/components/blueprint/BlueprintStoryboardPlayer.tsx')
+    expect(playerSrc).toContain('KEN_BURNS_KEYFRAMES_CSS')
+    expect(playerSrc).toContain('getKenBurnsMotionForChapter(activeBeat.index, durationSec)')
+    expect(playerSrc).toContain('data-ken-burns={kenBurns.id}')
+    expect(playerSrc).toContain("animationPlayState: isPlaying ? 'running' : 'paused'")
+    expect(playerSrc).toContain('prefers-reduced-motion: reduce')
+
+    // Fullscreen expands the still frame to full screen and hides the caption panel
+    expect(playerSrc).toContain("data-fullscreen-frame={isFullscreen ? 'true' : 'false'}")
+    expect(playerSrc).toContain('{!isFullscreen && showCaptions ? (')
+    expect(playerSrc).toContain('fsControlsVisible')
   })
 })
