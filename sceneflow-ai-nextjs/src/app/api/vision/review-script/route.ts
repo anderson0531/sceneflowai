@@ -32,7 +32,19 @@ interface ScriptReviewRequest {
   targetDemographic?: string
   format?: string
   contentIntent?: string
-  treatment?: { character_descriptions?: Array<{ name?: string; role?: string }> }
+  vertical?: string
+  genre?: string
+  treatment?: {
+    genre?: string
+    format?: string
+    tone?: string
+    tone_description?: string
+    visual_style?: string
+    intendedImpact?: string
+    vertical?: string
+    contentIntent?: string
+    character_descriptions?: Array<{ name?: string; role?: string }>
+  }
   previousScores?: PreviousScores
   baseScriptUpdatedAt?: string | null
 }
@@ -49,6 +61,8 @@ export async function POST(req: NextRequest) {
       targetDemographic,
       format,
       contentIntent,
+      vertical,
+      genre,
       treatment,
       baseScriptUpdatedAt,
     }: ScriptReviewRequest = await req.json()
@@ -83,6 +97,8 @@ export async function POST(req: NextRequest) {
       targetDemographic,
       format,
       contentIntent,
+      vertical,
+      genre,
       treatment,
       previousScores,
       baseScriptUpdatedAt,

@@ -79,8 +79,20 @@ export async function loadScriptForAnalysis(projectId: string): Promise<{
   targetDemographic?: string
   format?: string
   contentIntent?: string
-  treatment?: { character_descriptions?: Array<{ name?: string; role?: string }> }
-  previousScores?: { overallScore: number; categories: any[] }
+  vertical?: string
+  genre?: string
+  treatment?: {
+    genre?: string
+    format?: string
+    tone?: string
+    tone_description?: string
+    visual_style?: string
+    intendedImpact?: string
+    vertical?: string
+    contentIntent?: string
+    character_descriptions?: Array<{ name?: string; role?: string }>
+  }
+  previousScores?: { overallScore: number; categories: any[]; sceneAnalysis?: any[] }
   scriptUpdatedAt: string | null
 } | null> {
   const project = await Project.findByPk(projectId)
@@ -93,25 +105,55 @@ export async function loadScriptForAnalysis(projectId: string): Promise<{
   const characters = visionPhase.characters || storedScript.characters || []
   const filmTreatment = metadata.filmTreatmentVariant
   const previousAudience = visionPhase.reviews?.audience
+  const resolvedGenre =
+    filmTreatment?.genre ||
+    metadata.genre ||
+    (project as unknown as { genre?: string }).genre ||
+    undefined
+  const resolvedVertical =
+    metadata.vertical ||
+    metadata.productionVertical ||
+    metadata.intakeVertical ||
+    filmTreatment?.vertical ||
+    undefined
+  const resolvedFormat =
+    metadata.format ||
+    filmTreatment?.format ||
+    resolvedVertical ||
+    resolvedGenre ||
+    'short-film'
 
   return {
     script: {
       title: storedScript.title || project.title,
-      logline: storedScript.logline,
+      logline: storedScript.logline || filmTreatment?.logline,
       scenes,
       characters,
     },
     targetDemographic: metadata.targetDemographic || project.target_audience || undefined,
-    format: metadata.format || filmTreatment?.format || 'short-film',
-    contentIntent: metadata.contentIntent,
-    treatment: filmTreatment
-      ? { character_descriptions: filmTreatment.character_descriptions || characters }
-      : undefined,
+    format: resolvedFormat,
+    contentIntent: metadata.contentIntent || filmTreatment?.contentIntent || undefined,
+    vertical: resolvedVertical,
+    genre: resolvedGenre,
+    treatment: {
+      genre: resolvedGenre,
+      format: filmTreatment?.format || metadata.format,
+      tone: filmTreatment?.tone || metadata.tone,
+      tone_description: filmTreatment?.tone_description,
+      visual_style: filmTreatment?.visual_style || filmTreatment?.artStyle,
+      intendedImpact: filmTreatment?.intendedImpact,
+      vertical: resolvedVertical,
+      contentIntent: filmTreatment?.contentIntent || metadata.contentIntent,
+      character_descriptions: filmTreatment?.character_descriptions || characters,
+    },
     previousScores:
       previousAudience?.overallScore !== undefined
         ? {
             overallScore: previousAudience.overallScore,
             categories: previousAudience.categories || [],
+            sceneAnalysis: Array.isArray(previousAudience.sceneAnalysis)
+              ? previousAudience.sceneAnalysis
+              : undefined,
           }
         : undefined,
     scriptUpdatedAt: visionPhase.scriptUpdatedAt ?? null,

@@ -6,12 +6,14 @@ import {
 } from '@/lib/script/narrationPolicy'
 import { isRealEstateGenreOrText } from '@/lib/content/contentIntent'
 import { chunkProgress, planAnalysisChunks } from './chunkPlan'
+import { resolveProductionAnalysisProfile } from './contentProfiles'
 import { analyzeSceneChunk } from './scenePass'
 import { synthesizeReview } from './synthesisPass'
 import { applyHysteresis, resolveOverallScore } from './scoring'
 import type {
   AnalysisContext,
   AnalysisScript,
+  AnalysisTreatmentMeta,
   AudienceResonanceReview,
   PreviousScores,
   SceneAnalysis,
@@ -37,7 +39,9 @@ export type RunAudienceResonanceInput = {
   targetDemographic?: string
   format?: string
   contentIntent?: string
-  treatment?: { character_descriptions?: Array<{ name?: string; role?: string }> }
+  vertical?: string
+  genre?: string
+  treatment?: AnalysisTreatmentMeta
   previousScores?: PreviousScores
   /** script.scriptUpdatedAt when the run started, recorded for staleness checks. */
   baseScriptUpdatedAt?: string | null
@@ -111,9 +115,31 @@ export function detectRealEstateScript(input: RunAudienceResonanceInput): boolea
 export function buildAnalysisContext(input: RunAudienceResonanceInput): AnalysisContext {
   const scenesForAnalysis = cleanScenesForAnalysis(input.script.scenes)
   const isRealEstateTour = detectRealEstateScript(input)
-  const effectiveContentIntent = isRealEstateTour ? 'real_estate' : input.contentIntent
+  const analysisProfile = resolveProductionAnalysisProfile({
+    contentIntent: isRealEstateTour ? 'real_estate' : input.contentIntent,
+    format: isRealEstateTour ? 'real_estate_tour' : input.format,
+    vertical: input.vertical ?? input.treatment?.vertical,
+    genre: input.genre ?? input.treatment?.genre,
+    tone: input.treatment?.tone ?? input.treatment?.tone_description,
+    isRealEstateTour,
+    script: input.script,
+    treatment: input.treatment,
+  })
+  const effectiveContentIntent = isRealEstateTour
+    ? 'real_estate'
+    : input.contentIntent || analysisProfile.contentIntent
+  const effectiveFormat = isRealEstateTour
+    ? 'real_estate_tour'
+    : analysisProfile.id === 'video_memoir'
+      ? 'video_memoir'
+      : analysisProfile.id === 'training_education'
+        ? 'training'
+        : analysisProfile.id === 'documentary'
+          ? 'documentary'
+          : input.format || 'short-film'
+
   const narrationPolicy: NarrationPolicy = resolveNarrationPolicy({
-    format: isRealEstateTour ? 'real_estate_tour' : input.format || 'short-film',
+    format: effectiveFormat,
     treatment:
       input.treatment ?? {
         character_descriptions: (input.script.characters || []).map(
@@ -132,7 +158,9 @@ export function buildAnalysisContext(input: RunAudienceResonanceInput): Analysis
     contentSeed: deriveContentSeed(input.script),
     previousScores: input.previousScores,
     contentIntent: effectiveContentIntent,
-    isRealEstateTour,
+    isRealEstateTour: analysisProfile.id === 'real_estate_tour',
+    analysisProfile,
+    treatmentMeta: input.treatment,
     languageBlock: input.languageBlock,
   }
 }
@@ -197,9 +225,14 @@ export async function runAudienceResonance(
   const categories = applyHysteresis(synthesis.categories, context.previousScores)
   const { autoScoreCap } = applyShowVsTellAutoCap(
     context.showVsTellMetrics.ratio,
-    context.narrationPolicy
+    context.narrationPolicy,
+    { exemptFromCap: context.analysisProfile?.exemptFromShowVsTellCap }
   )
-  const { score } = resolveOverallScore({ sceneAnalysis, categories, autoScoreCap })
+  const { score, basis, sceneScore, dimensionalScore } = resolveOverallScore({
+    sceneAnalysis,
+    categories,
+    autoScoreCap,
+  })
 
   return {
     overallScore: score,
@@ -219,5 +252,14 @@ export async function runAudienceResonance(
     requestedModelId: synthesis.requestedModelId ?? requestedModelId,
     coverage: { analyzedScenes: sceneAnalysis.length, totalScenes },
     baseScriptUpdatedAt: input.baseScriptUpdatedAt ?? null,
+    ...(context.analysisProfile
+      ? {
+          productionProfile: {
+            id: context.analysisProfile.id,
+            label: context.analysisProfile.label,
+          },
+        }
+      : {}),
+    scoreBreakdown: { sceneScore, dimensionalScore, basis },
   }
 }

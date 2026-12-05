@@ -83,6 +83,8 @@ async function loadRunInputs(
       (payload.targetDemographic as string | undefined) ?? context.targetDemographic,
     format: context.format,
     contentIntent: context.contentIntent,
+    vertical: context.vertical,
+    genre: context.genre,
     treatment: context.treatment,
     previousScores: context.previousScores,
     languageBlock: resolvedLanguageBlock,
@@ -115,9 +117,14 @@ function assembleReview(
   const categories = applyHysteresis(synthesis.categories, analysisContext.previousScores)
   const { autoScoreCap } = applyShowVsTellAutoCap(
     analysisContext.showVsTellMetrics.ratio,
-    analysisContext.narrationPolicy
+    analysisContext.narrationPolicy,
+    { exemptFromCap: analysisContext.analysisProfile?.exemptFromShowVsTellCap }
   )
-  const { score } = resolveOverallScore({ sceneAnalysis, categories, autoScoreCap })
+  const { score, basis, sceneScore, dimensionalScore } = resolveOverallScore({
+    sceneAnalysis,
+    categories,
+    autoScoreCap,
+  })
   const totalScenes = analysisContext.scenesForAnalysis.length
 
   return {
@@ -138,6 +145,15 @@ function assembleReview(
     requestedModelId: synthesis.requestedModelId ?? requestedModelId,
     coverage: { analyzedScenes: sceneAnalysis.length, totalScenes },
     baseScriptUpdatedAt,
+    ...(analysisContext.analysisProfile
+      ? {
+          productionProfile: {
+            id: analysisContext.analysisProfile.id,
+            label: analysisContext.analysisProfile.label,
+          },
+        }
+      : {}),
+    scoreBreakdown: { sceneScore, dimensionalScore, basis },
   }
 }
 

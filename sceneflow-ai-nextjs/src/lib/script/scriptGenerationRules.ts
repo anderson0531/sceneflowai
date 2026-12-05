@@ -109,23 +109,37 @@ export const SCRIPT_SETTINGS_BY_FORMAT: Record<string, Partial<ScriptSettings>> 
     targetSceneCount: 40,
     enforceStateProgression: false
   },
+  memoir: {
+    beatToSceneRatio: 4,
+    narrationMode: 'narrative-driven',
+    maxScenesPerAct: 10,
+    targetSceneCount: 24,
+    enforceStateProgression: false
+  },
+  video_memoir: {
+    beatToSceneRatio: 4,
+    narrationMode: 'narrative-driven',
+    maxScenesPerAct: 10,
+    targetSceneCount: 24,
+    enforceStateProgression: false
+  },
   educational: {
     beatToSceneRatio: 5,
-    narrationMode: 'moderate',
+    narrationMode: 'narrative-driven',
     maxScenesPerAct: 10,
     targetSceneCount: 30,
     enforceStateProgression: false
   },
   education: {
     beatToSceneRatio: 5,
-    narrationMode: 'moderate',
+    narrationMode: 'narrative-driven',
     maxScenesPerAct: 10,
     targetSceneCount: 30,
     enforceStateProgression: false
   },
   training: {
     beatToSceneRatio: 5,
-    narrationMode: 'moderate',
+    narrationMode: 'narrative-driven',
     maxScenesPerAct: 10,
     targetSceneCount: 25,
     enforceStateProgression: false

@@ -406,9 +406,22 @@ export function getGeminiTextModel(
   return getGeminiProductModel('blueprint')
 }
 
-/** Audience Resonance (Blueprint + Production) → GA workhorse. */
+/** Audience Resonance per-scene chunk pass → GA workhorse (Flash). */
 export function getAudienceResonanceModel(): string {
   return getGeminiProductModel('audience_resonance')
+}
+
+/**
+ * Audience Resonance whole-script synthesis pass → Pro tier for deeper cross-script
+ * structural reasoning (runs once per review, with automatic Flash fallback on error).
+ * `GEMINI_MODEL` still wins as emergency global rollback.
+ */
+export function getAudienceResonanceSynthesisModel(): string {
+  const global = process.env.GEMINI_MODEL?.trim()
+  if (global) return normalizeGeminiTextModel(global)
+  const arSynthEnv = process.env.GEMINI_AR_SYNTHESIS_MODEL?.trim()
+  if (arSynthEnv) return normalizeGeminiTextModel(arSynthEnv)
+  return GEMINI_PRODUCT_MODELS.pro
 }
 
 /**

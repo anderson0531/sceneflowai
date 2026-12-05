@@ -169,13 +169,19 @@ describe('runAudienceResonance orchestration', () => {
     expect(review.requestedModelId).toBe('gemini-3.1-pro-preview')
   })
 
-  it('derives the overall score from weighted scene scores', async () => {
+  it('blends weighted scene scores (65%) with dimensional synthesis scores (35%)', async () => {
     const review = await runAudienceResonance({
       script: { title: 'Script', scenes: makeScenes(10) },
     })
 
-    // Every stubbed scene scores 80 at equal weight.
-    expect(review.overallScore).toBe(80)
+    // Stubbed scenes average 80 and stubbed categories average 75:
+    // 80 * 0.65 + 75 * 0.35 = 78.25 -> 78
+    expect(review.overallScore).toBe(78)
+    expect(review.scoreBreakdown).toEqual({
+      sceneScore: 80,
+      dimensionalScore: 75,
+      basis: 'blended',
+    })
     expect(review.baseScore).toBe(100)
   })
 

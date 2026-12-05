@@ -1,8 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { generateText } from '@/lib/vertexai/gemini'
-import { getGeminiTextModel } from '@/lib/config/modelConfig'
+import { getAudienceResonanceModel } from '@/lib/config/modelConfig'
 import { resolveRequestStoryLocale } from '@/i18n/server/requestLocale'
 import { localeDirective } from '@/lib/prompts/localeDirective'
+import { resolveProductionAnalysisProfile } from '@/lib/script/audienceResonance/contentProfiles'
+import { computeDiminishingSceneScore } from '@/lib/script/audienceResonance/scoring'
 
 export const maxDuration = 120
 export const runtime = 'nodejs'
@@ -46,6 +48,10 @@ interface AnalyzeScenesRequest {
   }
   /** Target audience profile + optional user direction (from project audienceDefinition) */
   targetDemographic?: string
+  format?: string
+  contentIntent?: string
+  genre?: string
+  vertical?: string
   audienceReview?: AudienceReviewContext
   /** Previous analysis for progressive recommendations (don't repeat old recs) */
   previousAnalyses?: Array<{
@@ -59,7 +65,17 @@ interface AnalyzeScenesRequest {
 
 export async function POST(req: NextRequest) {
   try {
-    const { projectId, script, audienceReview, previousAnalyses, targetDemographic }: AnalyzeScenesRequest = await req.json()
+    const {
+      projectId,
+      script,
+      audienceReview,
+      previousAnalyses,
+      targetDemographic,
+      format,
+      contentIntent,
+      genre,
+      vertical,
+    }: AnalyzeScenesRequest = await req.json()
 
     if (!projectId || !script?.scenes?.length) {
       return NextResponse.json(
@@ -69,7 +85,14 @@ export async function POST(req: NextRequest) {
     }
 
     const sceneCount = script.scenes.length
-    console.log(`[Scene Analysis] Analyzing ${sceneCount} scenes for project: ${projectId}${previousAnalyses?.length ? ' (progressive re-analysis)' : ''}`)
+    const profile = resolveProductionAnalysisProfile({
+      format,
+      contentIntent,
+      genre,
+      vertical,
+      script,
+    })
+    console.log(`[Scene Analysis] Analyzing ${sceneCount} scenes for project: ${projectId} [profile=${profile.id}]${previousAnalyses?.length ? ' (progressive re-analysis)' : ''}`)
 
     // Notes and recommendations quote scene content back to the creator, so the
     // analysis has to be written in the language the script is in.
@@ -83,7 +106,8 @@ export async function POST(req: NextRequest) {
       localeDirective(storyLocale, {
         properNouns,
         note: 'The JSON keys and every enum value ("pacing", "impact", "priority", "category") stay exactly as specified.',
-      })
+      }),
+      profile
     )
 
     console.log(`[Scene Analysis] Generated analysis for ${sceneAnalysis.length} scenes`)
@@ -92,6 +116,7 @@ export async function POST(req: NextRequest) {
       success: true,
       sceneAnalysis,
       sceneCount,
+      productionProfile: { id: profile.id, label: profile.label },
       generatedAt: new Date().toISOString()
     })
   } catch (error: any) {
@@ -108,7 +133,8 @@ async function generateSceneAnalysis(
   audienceReview?: AudienceReviewContext,
   previousAnalyses?: AnalyzeScenesRequest['previousAnalyses'],
   targetDemographic?: string,
-  languageBlock: string = ''
+  languageBlock: string = '',
+  profile = resolveProductionAnalysisProfile({ script })
 ): Promise<SceneAnalysis[]> {
   const sceneCount = script.scenes?.length || 0
   
@@ -205,7 +231,10 @@ SCORE CALIBRATION:
     ? `\n## TARGET AUDIENCE (CRITICAL)\n${targetDemographic.trim()}\n\nAnalyze each scene for how well it resonates with this audience. Tailor scores, notes, and recommendations accordingly.${culturalInstruction}\n`
     : ''
 
-  const prompt = `You are an expert screenplay analyst. Analyze each scene in this script and provide detailed, actionable feedback.
+  const prompt = `${profile.sceneAnalystPersona}
+
+PRODUCTION TYPE: ${profile.label}
+${profile.sceneGuardrail}
 
 Script: ${script.title || 'Untitled Script'}
 Logline: ${script.logline || 'No logline provided'}
@@ -229,25 +258,22 @@ For EACH scene (1 through ${sceneCount}), provide:
    
    Note: Be honest and calibrated. A scene that "works but has issues" is 70-79, not 85+.
 
-2. **storyWeight** (1-100): Evaluate narrative importance. A climax or major turning point is high weight (e.g., 80-100), a standard scene is medium (40-70), and a minor transition is low (10-30).
+2. **storyWeight** (1-100): ${profile.sceneMetricSemantics.storyWeight}
 
-3. **pacing**: slow / moderate / fast
-   - Consider dialogue density, action beats, tension buildup
+3. **pacing**: slow / moderate / fast — ${profile.sceneMetricSemantics.pacing}
 
-3. **tension**: low / medium / high
-   - Consider conflict, stakes, dramatic irony
+4. **tension**: low / medium / high — ${profile.sceneMetricSemantics.tension}
 
-4. **characterDevelopment**: minimal / moderate / strong
-   - Consider character reveals, growth moments, depth
+5. **characterDevelopment**: minimal / moderate / strong — ${profile.sceneMetricSemantics.characterDevelopment}
 
-5. **visualPotential**: low / medium / high
-   - Consider cinematographic opportunities, memorable imagery
+6. **visualPotential**: low / medium / high — ${profile.sceneMetricSemantics.visualPotential}
 
-6. **notes**: One sentence identifying what works well AND/OR the most impactful improvement needed
+7. **notes**: One sentence identifying what works well for this ${profile.label} format AND/OR the most impactful improvement needed
 
-8. **recommendations**: Array of 2-4 specific, actionable fixes. CRITICAL REQUIREMENTS:
+8. **recommendations**: Array of 2-4 specific, format-appropriate, actionable fixes. CRITICAL REQUIREMENTS:
    - Each must quote or reference SPECIFIC content from the scene
-   - Each must specify the category of issue (e.g., "Dialogue Issues", "Narration/Description Issues", "Pacing Issues")
+   - NEVER recommend converting non-fiction, training, memoir, podcast, commercial, or real-estate content into fictional drama
+   - Each must specify the category of issue matching this ${profile.label} format
    - Each should include the targetElement (the specific line, action, or element to change)
    - Each MUST specify impact level:
      * "structural" = requires rewriting/restructuring (e.g., condense dialogue, reorder beats, convert narration to action)
@@ -301,9 +327,10 @@ ${languageBlock}`
   console.log(`[Scene Analysis] Calling Gemini with ${tokenBudget} token budget for ${sceneCount} scenes`)
 
   const result = await generateText(prompt, {
-    model: getGeminiTextModel('flash'),
-    temperature: 0.3,
+    model: getAudienceResonanceModel(),
+    temperature: 0.2,
     maxOutputTokens: tokenBudget,
+    responseMimeType: 'application/json',
   })
 
   if (!result.text) {
@@ -326,32 +353,41 @@ ${languageBlock}`
     const parsed = JSON.parse(jsonText)
     const analyses = parsed.sceneAnalysis || parsed.scenes || []
     
-    // Validate and normalize each scene analysis
-    return analyses.map((sa: any, idx: number) => ({
-      sceneNumber: sa.sceneNumber || idx + 1,
-      sceneHeading: sa.sceneHeading || script.scenes[idx]?.heading || 'Unknown',
-      score: Math.min(100, Math.max(1, sa.score || 70)),
-      storyWeight: Math.min(100, Math.max(1, sa.storyWeight || 50)),
-      pacing: ['slow', 'moderate', 'fast'].includes(sa.pacing) ? sa.pacing : 'moderate',
-      tension: ['low', 'medium', 'high'].includes(sa.tension) ? sa.tension : 'medium',
-      characterDevelopment: ['minimal', 'moderate', 'strong'].includes(sa.characterDevelopment) ? sa.characterDevelopment : 'moderate',
-      visualPotential: ['low', 'medium', 'high'].includes(sa.visualPotential) ? sa.visualPotential : 'medium',
-      notes: sa.notes || 'No specific notes',
-      recommendations: Array.isArray(sa.recommendations) ? sa.recommendations.map((rec: any) => {
-        // Normalize recommendations to include impact and priority fields
-        if (typeof rec === 'string') {
-          return { text: rec, category: 'General', impact: 'structural' as const, priority: 'medium' as const }
-        }
-        return {
-          text: rec.text || rec,
-          category: rec.category || 'General',
-          targetElement: rec.targetElement,
-          impact: rec.impact === 'polish' ? 'polish' as const : 'structural' as const, // Default to structural
-          priority: ['high', 'medium', 'low'].includes(rec.priority) ? rec.priority : 'medium' as const, // Default to medium
-          pointsDeducted: typeof rec.pointsDeducted === 'number' ? rec.pointsDeducted : undefined
-        }
-      }) : []
-    }))
+    // Validate and normalize each scene analysis with diminishing deduction calibration
+    return analyses.map((sa: any, idx: number) => {
+      const normalizedRecs: SceneRecommendation[] = Array.isArray(sa.recommendations)
+        ? sa.recommendations.map((rec: any) => {
+            if (typeof rec === 'string') {
+              return { text: rec, category: 'General', impact: 'structural' as const, priority: 'medium' as const }
+            }
+            return {
+              text: rec.text || rec,
+              category: rec.category || 'General',
+              targetElement: rec.targetElement,
+              impact: rec.impact === 'polish' ? ('polish' as const) : ('structural' as const),
+              priority: ['high', 'medium', 'low'].includes(rec.priority) ? rec.priority : ('medium' as const),
+              pointsDeducted: typeof rec.pointsDeducted === 'number' ? rec.pointsDeducted : undefined,
+            }
+          })
+        : []
+      return {
+        sceneNumber: sa.sceneNumber || idx + 1,
+        sceneHeading: sa.sceneHeading || script.scenes[idx]?.heading || 'Unknown',
+        score: computeDiminishingSceneScore(
+          normalizedRecs,
+          typeof sa.score === 'number' ? sa.score : undefined
+        ),
+        storyWeight: Math.min(100, Math.max(1, sa.storyWeight || 50)),
+        pacing: ['slow', 'moderate', 'fast'].includes(sa.pacing) ? sa.pacing : 'moderate',
+        tension: ['low', 'medium', 'high'].includes(sa.tension) ? sa.tension : 'medium',
+        characterDevelopment: ['minimal', 'moderate', 'strong'].includes(sa.characterDevelopment)
+          ? sa.characterDevelopment
+          : 'moderate',
+        visualPotential: ['low', 'medium', 'high'].includes(sa.visualPotential) ? sa.visualPotential : 'medium',
+        notes: sa.notes || 'No specific notes',
+        recommendations: normalizedRecs,
+      }
+    })
   } catch (parseError) {
     console.error('[Scene Analysis] JSON parse error:', parseError)
     console.error('[Scene Analysis] Response preview:', jsonText.substring(0, 500))

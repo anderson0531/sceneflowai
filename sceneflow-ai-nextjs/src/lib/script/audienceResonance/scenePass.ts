@@ -1,7 +1,12 @@
 import { generateText } from '@/lib/vertexai/gemini'
 import { getAudienceResonanceModel } from '@/lib/config/modelConfig'
 import { buildScriptARShowVsTellGuidance } from '@/lib/script/narrationPolicy'
-import type { AnalysisContext, SceneAnalysis } from './types'
+import {
+  PRODUCTION_ANALYSIS_PROFILES,
+  type ProductionAnalysisProfile,
+} from './contentProfiles'
+import { clampScore, computeDiminishingSceneScore } from './scoring'
+import type { AnalysisContext, SceneAnalysis, SceneRecommendation } from './types'
 import { halveSceneChunk, type SceneChunk } from './chunkPlan'
 
 /**
@@ -26,20 +31,110 @@ export type ScenePassResult = {
 
 function formatScene(scene: any, sceneNumber: number): string {
   const heading = scene?.heading || 'Untitled'
+  const duration =
+    typeof scene?.duration === 'number' && Number.isFinite(scene.duration) && scene.duration > 0
+      ? `${Math.round(scene.duration)}s`
+      : ''
   const action = scene?.action || 'No action'
   const narration = (scene?.narration || '').trim()
   const dialogue = (scene?.dialogue || [])
     .map((d: any) => `${d?.character || 'UNKNOWN'}: ${d?.line || ''}`)
     .join('\n  ')
+  const beats = Array.isArray(scene?.beats) ? scene.beats : []
+  const shotTypes = Array.from(
+    new Set(
+      beats
+        .map((b: any) => b?.beatDirection?.shotType)
+        .filter((s: unknown): s is string => typeof s === 'string' && s.trim().length > 0)
+    )
+  ).slice(0, 6)
+  const visualSummary =
+    beats.length > 0
+      ? `Visual Coverage: ${beats.length} beats${shotTypes.length ? ` (${shotTypes.join(', ')})` : ''}`
+      : ''
 
   return [
-    `Scene ${sceneNumber}: ${heading}`,
+    `Scene ${sceneNumber}: ${heading}${duration ? ` [${duration}]` : ''}`,
     `Action: ${action}`,
     narration ? `Narration: ${narration}` : '',
     dialogue ? `Dialogue:\n  ${dialogue}` : '',
+    visualSummary,
   ]
     .filter(Boolean)
     .join('\n')
+}
+
+function summarizeNeighborScene(scene: any, sceneNumber: number, position: 'PREVIOUS' | 'NEXT'): string {
+  if (!scene) return ''
+  const heading = scene?.heading || 'Untitled'
+  const snippetSource =
+    (typeof scene?.action === 'string' && scene.action.trim()) ||
+    (typeof scene?.narration === 'string' && scene.narration.trim()) ||
+    ''
+  const snippet = snippetSource.replace(/\s+/g, ' ').slice(0, 160)
+  const dur =
+    typeof scene?.duration === 'number' && scene.duration > 0 ? ` (${Math.round(scene.duration)}s)` : ''
+  return `- ${position} (Scene ${sceneNumber}${dur}): ${heading}${snippet ? ` — ${snippet}${snippetSource.length > 160 ? '…' : ''}` : ''}`
+}
+
+function buildNeighborContext(scenesForAnalysis: any[], chunk: SceneChunk): string {
+  const prev = chunk.startIndex > 0 ? summarizeNeighborScene(scenesForAnalysis[chunk.startIndex - 1], chunk.startIndex, 'PREVIOUS') : ''
+  const next =
+    chunk.endIndex < scenesForAnalysis.length
+      ? summarizeNeighborScene(scenesForAnalysis[chunk.endIndex], chunk.endIndex + 1, 'NEXT')
+      : ''
+  const lines = [prev, next].filter(Boolean)
+  if (!lines.length) return ''
+  return `\nADJACENT SCENE CONTEXT (for transition & setup/payoff continuity only — do NOT score these):\n${lines.join('\n')}\n`
+}
+
+function buildRosterAndTreatmentContext(context: AnalysisContext): string {
+  const meta = context.treatmentMeta
+  const chars = [
+    ...(meta?.character_descriptions || []),
+    ...(context.script?.characters || []),
+  ]
+  const seen = new Set<string>()
+  const roster: string[] = []
+  for (const c of chars) {
+    const name = typeof c?.name === 'string' ? c.name.trim() : ''
+    if (!name || seen.has(name.toLowerCase())) continue
+    seen.add(name.toLowerCase())
+    const role = typeof c?.role === 'string' && c.role.trim() ? ` (${c.role.trim()})` : ''
+    roster.push(`${name}${role}`)
+    if (roster.length >= 12) break
+  }
+
+  const lines = [
+    meta?.genre ? `- Genre: ${meta.genre}` : '',
+    meta?.tone || meta?.tone_description ? `- Tone: ${meta.tone || meta.tone_description}` : '',
+    meta?.intendedImpact ? `- Intended Audience Impact: ${meta.intendedImpact}` : '',
+    roster.length ? `- Cast / Hosts / Subjects: ${roster.join(', ')}` : '',
+  ].filter(Boolean)
+
+  return lines.length ? `${lines.join('\n')}\n` : ''
+}
+
+function buildPriorSceneContext(
+  previousScenes: SceneAnalysis[] | undefined,
+  sceneNumbers: number[]
+): string {
+  if (!previousScenes?.length) return ''
+  const byNum = new Map(previousScenes.map((s) => [s.sceneNumber, s]))
+  const matched = sceneNumbers
+    .map((n) => byNum.get(n))
+    .filter((s): s is SceneAnalysis => Boolean(s))
+  if (!matched.length) return ''
+
+  const lines = matched.map((s) => {
+    const topRecs = (s.recommendations || [])
+      .slice(0, 2)
+      .map((r) => r.text)
+      .join('; ')
+    return `- Scene ${s.sceneNumber}: prior score ${s.score}${topRecs ? ` | prior feedback: ${topRecs}` : ''}`
+  })
+
+  return `\nPRIOR ANALYSIS CONTEXT (acknowledge fixes if addressed; do not blindly repeat resolved issues):\n${lines.join('\n')}\n`
 }
 
 function buildAudienceContext(targetDemographic?: string): string {
@@ -73,6 +168,12 @@ export async function analyzeSceneChunk(
   const scenes = scenesForAnalysis.slice(chunk.startIndex, chunk.endIndex)
   if (!scenes.length) return { sceneAnalysis: [] }
 
+  const profile: ProductionAnalysisProfile =
+    context.analysisProfile ??
+    (context.isRealEstateTour
+      ? PRODUCTION_ANALYSIS_PROFILES.real_estate_tour
+      : PRODUCTION_ANALYSIS_PROFILES.cinematic_drama)
+
   const { formatContext } = buildScriptARShowVsTellGuidance(narrationPolicy)
   const sceneBlocks = scenes
     .map((scene, i) => formatScene(scene, chunk.startIndex + i + 1))
@@ -87,16 +188,10 @@ export async function analyzeSceneChunk(
         }. Score only the scenes from this beat that are listed below.`
       : ''
 
-  const isRealEstateTour = context.isRealEstateTour === true
-  const personaIntro = isRealEstateTour
-    ? `You are an expert luxury real estate video director and property marketing analyst scoring individual room/location walkthrough scenes in a REAL ESTATE TOUR (NOT a fictional screenplay).
-CRITICAL GUARDRAIL: Do NOT critique for fictional screenplay conflict, dramatic tension, antagonists, or character arcs. Instead evaluate:
-- Spatial clarity and natural walkthrough transition into this room/exterior space
-- Persuasive, accurate spotlighting of key selling features, materials, natural light, views, and visualization filters (As-Is, Virtual Redesign, Lighting, Events, Additions)
-- Warm, consultative host voiceover cadence and buyer lifestyle resonance`
-    : `You are an expert screenplay analyst scoring individual scenes against a deduction rubric.`
+  const prompt = `${profile.sceneAnalystPersona}
 
-  const prompt = `${personaIntro}${buildAudienceContext(targetDemographic)}
+PRODUCTION TYPE: ${profile.label}
+${profile.sceneGuardrail}${buildAudienceContext(targetDemographic)}
 
 SCRIPT CONTEXT (for continuity only — score only the scenes listed below):
 - Title: ${script.title || 'Untitled Script'}
@@ -104,11 +199,11 @@ SCRIPT CONTEXT (for continuity only — score only the scenes listed below):
 - Total scenes in script: ${scenesForAnalysis.length}
 - You are scoring scenes ${firstNumber} through ${lastNumber}.
 ${beatLine}
-
+${buildRosterAndTreatmentContext(context)}
 FORMAT / NARRATION CONTEXT:
 ${formatContext}
-Narration policy mode: ${narrationPolicy.mode}${narrationPolicy.blueprintHasNarrator ? ' (Blueprint defines a Narrator character)' : ''}.
-
+Narration policy mode: ${narrationPolicy.mode}${narrationPolicy.blueprintHasNarrator ? ' (Blueprint defines a Narrator/Host character)' : ''}.
+${buildNeighborContext(scenesForAnalysis, chunk)}${buildPriorSceneContext(context.previousScores?.sceneAnalysis, chunk.sceneNumbers)}
 SCENES TO ANALYZE:
 ${sceneBlocks}
 
@@ -117,14 +212,14 @@ ${sceneBlocks}
 Analyze EVERY scene listed above — return exactly ${scenes.length} entries, one per scene, using the scene numbers given.
 
 For each scene provide:
-- score (1-100): 100 minus the sum of pointsDeducted across that scene's recommendations.
-- storyWeight (1-100): narrative importance. Climax or major turning point 80-100, standard scene 40-70, minor transition 10-30.
-- pacing: slow | moderate | fast
-- tension: low | medium | high
-- characterDevelopment: minimal | moderate | strong
-- visualPotential: low | medium | high
-- notes: one sentence naming what works, or the single most impactful fix.
-- recommendations: list EVERY genuine, actionable fix this scene needs — do not stop at an arbitrary number, and do not pad with filler. Each must be a concrete instruction that can be applied on its own, with a priority (high | medium | low) and pointsDeducted (high 10-15, medium 5-9, low 1-4).
+- score (1-100): Calibrated quality score for a ${profile.label} production (90+ production-ready, 80-89 strong, 75-79 solid with clear polish opportunities, 65-74 developing, <65 needs rework).
+- storyWeight (1-100): ${profile.sceneMetricSemantics.storyWeight}
+- pacing: slow | moderate | fast — ${profile.sceneMetricSemantics.pacing}
+- tension: low | medium | high — ${profile.sceneMetricSemantics.tension}
+- characterDevelopment: minimal | moderate | strong — ${profile.sceneMetricSemantics.characterDevelopment}
+- visualPotential: low | medium | high — ${profile.sceneMetricSemantics.visualPotential}
+- notes: one sentence naming what works best for this ${profile.label} format, or the single most impactful fix.
+- recommendations: list ONLY genuine, concrete, format-appropriate fixes this scene needs — do not pad with filler, and NEVER ask to convert non-fiction/training/memoir/real-estate into fictional drama. Each recommendation must name the exact line, beat, or visual element to change, with priority (high | medium | low) and pointsDeducted (high 10-15, medium 5-9, low 1-4).
 
 Return ONLY valid JSON:
 {
@@ -189,6 +284,22 @@ ${languageBlock ?? ''}`
   }
 }
 
+function normalizePacing(v: unknown): SceneAnalysis['pacing'] {
+  return v === 'slow' || v === 'fast' || v === 'moderate' ? v : 'moderate'
+}
+
+function normalizeLowMedHigh(v: unknown): 'low' | 'medium' | 'high' {
+  return v === 'low' || v === 'high' || v === 'medium' ? v : 'medium'
+}
+
+function normalizeCharDev(v: unknown): SceneAnalysis['characterDevelopment'] {
+  return v === 'minimal' || v === 'strong' || v === 'moderate' ? v : 'moderate'
+}
+
+function normalizeRecPriority(v: unknown): SceneRecommendation['priority'] {
+  return v === 'high' || v === 'low' || v === 'medium' ? v : 'medium'
+}
+
 function parseSceneAnalysis(raw: string): SceneAnalysis[] {
   if (!raw) return []
   let jsonText = raw.trim()
@@ -207,29 +318,41 @@ function parseSceneAnalysis(raw: string): SceneAnalysis[] {
 
   return list
     .filter((entry: any) => typeof entry?.sceneNumber === 'number')
-    .map((entry: any) => ({
-      sceneNumber: entry.sceneNumber,
-      sceneHeading: entry.sceneHeading || 'Untitled',
-      score: typeof entry.score === 'number' ? entry.score : 70,
-      storyWeight: typeof entry.storyWeight === 'number' ? entry.storyWeight : undefined,
-      pacing: entry.pacing ?? 'moderate',
-      tension: entry.tension ?? 'medium',
-      characterDevelopment: entry.characterDevelopment ?? 'moderate',
-      visualPotential: entry.visualPotential ?? 'medium',
-      notes: entry.notes || '',
-      recommendations: Array.isArray(entry.recommendations)
+    .map((entry: any) => {
+      const recommendations: SceneRecommendation[] = Array.isArray(entry.recommendations)
         ? entry.recommendations
-            .map((rec: any) =>
+            .map((rec: any): SceneRecommendation =>
               typeof rec === 'string'
-                ? { text: rec, priority: 'medium' as const }
+                ? { text: rec, priority: 'medium' }
                 : {
                     text: rec?.text || '',
-                    priority: rec?.priority || 'medium',
+                    priority: normalizeRecPriority(rec?.priority),
                     pointsDeducted:
-                      typeof rec?.pointsDeducted === 'number' ? rec.pointsDeducted : undefined,
+                      typeof rec?.pointsDeducted === 'number' && Number.isFinite(rec.pointsDeducted)
+                        ? clampScore(rec.pointsDeducted, 1, 15)
+                        : undefined,
                   }
             )
-            .filter((rec: { text: string }) => rec.text)
-        : [],
-    }))
+            .filter((rec: SceneRecommendation) => Boolean(rec.text))
+        : []
+
+      const rawModelScore = typeof entry.score === 'number' ? entry.score : undefined
+      const calibratedScore = computeDiminishingSceneScore(recommendations, rawModelScore)
+
+      return {
+        sceneNumber: entry.sceneNumber,
+        sceneHeading: entry.sceneHeading || 'Untitled',
+        score: calibratedScore,
+        storyWeight:
+          typeof entry.storyWeight === 'number' && Number.isFinite(entry.storyWeight)
+            ? clampScore(entry.storyWeight, 1, 100)
+            : undefined,
+        pacing: normalizePacing(entry.pacing),
+        tension: normalizeLowMedHigh(entry.tension),
+        characterDevelopment: normalizeCharDev(entry.characterDevelopment),
+        visualPotential: normalizeLowMedHigh(entry.visualPotential),
+        notes: entry.notes || '',
+        recommendations,
+      }
+    })
 }

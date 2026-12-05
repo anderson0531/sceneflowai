@@ -309,11 +309,25 @@ describe('Score resolution', () => {
     expect(sceneWeightedScore([])).toBeNull()
   })
 
-  it('prefers scene scores over dimensional scores', () => {
+  it('blends scene-weighted quality (65%) with dimensional synthesis (35%) when both exist', () => {
     const categories = [{ name: 'Dialogue Subtext', score: 40, weight: 20 }]
-    const { score, basis } = resolveOverallScore({
+    const { score, basis, sceneScore, dimensionalScore: dimScore } = resolveOverallScore({
       sceneAnalysis: [scene(1, 88, 50)],
       categories,
+      autoScoreCap: 100,
+    })
+
+    // 88 * 0.65 + 40 * 0.35 = 57.2 + 14 = 71.2 -> 71
+    expect(basis).toBe('blended')
+    expect(sceneScore).toBe(88)
+    expect(dimScore).toBe(40)
+    expect(score).toBe(71)
+  })
+
+  it('uses scene scores alone when no dimensional categories are present', () => {
+    const { score, basis } = resolveOverallScore({
+      sceneAnalysis: [scene(1, 88, 50)],
+      categories: [],
       autoScoreCap: 100,
     })
 
@@ -483,7 +497,7 @@ describe('Job lifecycle', () => {
 })
 
 describe('Model selection', () => {
-  it('pins Audience Resonance to the GA workhorse', () => {
+  it('uses GA workhorse for AR chunking/Blueprint and Pro helper with Flash fallback for synthesis', () => {
     expect(getAudienceResonanceModel()).toBe('gemini-3.8-flash')
 
     for (const relativePath of [
@@ -501,10 +515,10 @@ describe('Model selection', () => {
       expect(source, `${relativePath} should not hardcode a model`).not.toContain(
         "model: 'gemini-3.0-flash'"
       )
-      expect(source, `${relativePath} should not use Pro for AR`).not.toContain(
-        "getGeminiTextModel('pro')"
-      )
     }
+
+    const synthSource = readSource('src/lib/script/audienceResonance/synthesisPass.ts')
+    expect(synthSource).toContain('getAudienceResonanceSynthesisModel()')
   })
 
   it('keeps scene revision on the Pro tier helper', () => {

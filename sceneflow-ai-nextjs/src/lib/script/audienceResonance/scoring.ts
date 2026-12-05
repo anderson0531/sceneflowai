@@ -1,39 +1,104 @@
-import type { PreviousScores, SceneAnalysis, ScoreCategory } from './types'
+import type {
+  PreviousScores,
+  SceneAnalysis,
+  SceneRecommendation,
+  ScoreCategory,
+} from './types'
+import {
+  ALL_PRODUCTION_DIMENSION_WEIGHTS,
+  PRODUCTION_ANALYSIS_PROFILES,
+  type ProductionAnalysisProfile,
+} from './contentProfiles'
 
-/** Dimension weights, summing to 100. */
+/** Dimension weights across all 8 production profiles (each profile sums to 100). */
 export const DIMENSION_WEIGHTS: Record<string, number> = {
-  'Dialogue Subtext': 20,
-  'Structural Integrity': 20,
-  'Emotional Arc': 20,
-  'Visual Storytelling': 15,
-  'Pacing & Rhythm': 15,
-  'Show vs Tell Ratio': 10,
-  // Real Estate Property Tour dimensions (sum to 100)
-  'Buyer Desirability & Lifestyle Appeal': 25,
-  'Walkthrough Flow & Room Coverage': 20,
-  'Selling Features & Visual Framing': 20,
-  'Host Delivery & Consultative Voice': 15,
-  'Pacing & Tour Rhythm': 10,
-  'Neighborhood Value & Buyer CTA': 10,
+  ...ALL_PRODUCTION_DIMENSION_WEIGHTS,
 }
 
-export const REAL_ESTATE_DEFAULT_CATEGORIES: ScoreCategory[] = [
-  { name: 'Buyer Desirability & Lifestyle Appeal', score: 75, weight: 25 },
-  { name: 'Walkthrough Flow & Room Coverage', score: 75, weight: 20 },
-  { name: 'Selling Features & Visual Framing', score: 75, weight: 20 },
-  { name: 'Host Delivery & Consultative Voice', score: 75, weight: 15 },
-  { name: 'Pacing & Tour Rhythm', score: 75, weight: 10 },
-  { name: 'Neighborhood Value & Buyer CTA', score: 75, weight: 10 },
-]
+export const REAL_ESTATE_DEFAULT_CATEGORIES: ScoreCategory[] =
+  PRODUCTION_ANALYSIS_PROFILES.real_estate_tour.categories.map((c) => ({
+    name: c.name,
+    score: 75,
+    weight: c.weight,
+  }))
 
-export const DEFAULT_CATEGORIES: ScoreCategory[] = [
-  { name: 'Dialogue Subtext', score: 70, weight: 20 },
-  { name: 'Structural Integrity', score: 70, weight: 20 },
-  { name: 'Emotional Arc', score: 70, weight: 20 },
-  { name: 'Visual Storytelling', score: 70, weight: 15 },
-  { name: 'Pacing & Rhythm', score: 70, weight: 15 },
-  { name: 'Show vs Tell Ratio', score: 70, weight: 10 },
-]
+export const DEFAULT_CATEGORIES: ScoreCategory[] =
+  PRODUCTION_ANALYSIS_PROFILES.cinematic_drama.categories.map((c) => ({
+    name: c.name,
+    score: 70,
+    weight: c.weight,
+  }))
+
+export function defaultCategoriesForProfile(profile?: ProductionAnalysisProfile): ScoreCategory[] {
+  const target = profile ?? PRODUCTION_ANALYSIS_PROFILES.cinematic_drama
+  const base = target.id === 'real_estate_tour' ? 75 : 70
+  return target.categories.map((c) => ({
+    name: c.name,
+    score: base,
+    weight: c.weight,
+  }))
+}
+
+/** Diminishing deduction curve aligned with Blueprint AR so thorough polish notes never crater a solid scene. */
+const SCENE_DEDUCTION_WEIGHTS = [1, 0.65, 0.4, 0.25, 0.15, 0.1] as const
+const SCENE_DEDUCTION_TAIL = 0.05
+
+const PRIORITY_DEFAULT_POINTS: Record<SceneRecommendation['priority'], { min: number; max: number; mid: number }> = {
+  high: { min: 10, max: 15, mid: 12 },
+  medium: { min: 5, max: 9, mid: 7 },
+  low: { min: 1, max: 4, mid: 2 },
+}
+
+export function clampScore(n: number, min = 1, max = 100): number {
+  if (!Number.isFinite(n)) return 70
+  return Math.max(min, Math.min(max, Math.round(n)))
+}
+
+/**
+ * Deterministically compute a calibrated scene score from its recommendations
+ * using diminishing weights. Keeps thorough feedback fair and prevents raw
+ * additive deductions from tanking a strong scene with minor polish items.
+ */
+export function computeDiminishingSceneScore(
+  recommendations: SceneRecommendation[] | undefined,
+  modelScore?: number
+): number {
+  const recs = Array.isArray(recommendations) ? recommendations.filter((r) => r?.text) : []
+  if (recs.length === 0) {
+    return typeof modelScore === 'number' && Number.isFinite(modelScore)
+      ? clampScore(modelScore, 1, 100)
+      : 92
+  }
+
+  const normalizedPoints = recs
+    .map((rec) => {
+      const band = PRIORITY_DEFAULT_POINTS[rec.priority] ?? PRIORITY_DEFAULT_POINTS.medium
+      const raw =
+        typeof rec.pointsDeducted === 'number' && Number.isFinite(rec.pointsDeducted)
+          ? Math.max(1, Math.min(band.max, rec.pointsDeducted))
+          : band.mid
+      return raw
+    })
+    .sort((a, b) => b - a)
+
+  const weightedLoss = normalizedPoints.reduce((sum, pts, idx) => {
+    const w = idx < SCENE_DEDUCTION_WEIGHTS.length ? SCENE_DEDUCTION_WEIGHTS[idx] : SCENE_DEDUCTION_TAIL
+    return sum + pts * w
+  }, 0)
+
+  const computed = clampScore(100 - weightedLoss, 15, 98)
+
+  // If the model supplied an explicit calibrated score within a reasonable range
+  // of the diminishing deduction score, blend lightly (75% deterministic / 25% model)
+  // so genuine holistic craft nuances are respected without hallucinated drift.
+  if (typeof modelScore === 'number' && Number.isFinite(modelScore)) {
+    const clampedModel = clampScore(modelScore, 15, 100)
+    if (Math.abs(clampedModel - computed) <= 18) {
+      return clampScore(computed * 0.75 + clampedModel * 0.25, 15, 99)
+    }
+  }
+  return computed
+}
 
 const ANCHOR_STRENGTH = 0.2
 const MAX_DELTA = 15
@@ -104,22 +169,62 @@ export function dimensionalScore(categories: ScoreCategory[]): number | null {
   return totalWeight > 0 ? Math.round(weightedSum / totalWeight) : null
 }
 
+const SCENE_BLEND_WEIGHT = 0.65
+const DIMENSIONAL_BLEND_WEIGHT = 0.35
+
 /**
- * Final overall score: scene-weighted average preferred, dimensional average as
- * fallback, then the narration auto-cap applied.
+ * Final overall score:
+ * - When both per-scene analysis and cross-script dimensional synthesis exist,
+ *   blend 65% scene-weighted quality + 35% dimensional synthesis so cross-scene
+ *   structure, CTA, or learning-arc issues move the headline score and align
+ *   with the displayed category chart.
+ * - Falls back cleanly to scene-only or dimensional-only when one is absent,
+ *   then applies the narration auto-cap.
  */
 export function resolveOverallScore(input: {
   sceneAnalysis: SceneAnalysis[]
   categories: ScoreCategory[]
   autoScoreCap: number
-}): { score: number; basis: 'scene' | 'dimensional' | 'default' } {
+}): {
+  score: number
+  basis: 'blended' | 'scene' | 'dimensional' | 'default'
+  sceneScore: number | null
+  dimensionalScore: number | null
+} {
   const fromScenes = sceneWeightedScore(input.sceneAnalysis)
-  if (fromScenes !== null) {
-    return { score: Math.min(fromScenes, input.autoScoreCap), basis: 'scene' }
-  }
   const fromDimensions = dimensionalScore(input.categories)
-  if (fromDimensions !== null) {
-    return { score: Math.min(fromDimensions, input.autoScoreCap), basis: 'dimensional' }
+
+  if (fromScenes !== null && fromDimensions !== null) {
+    const blended = Math.round(
+      fromScenes * SCENE_BLEND_WEIGHT + fromDimensions * DIMENSIONAL_BLEND_WEIGHT
+    )
+    return {
+      score: Math.min(blended, input.autoScoreCap),
+      basis: 'blended',
+      sceneScore: fromScenes,
+      dimensionalScore: fromDimensions,
+    }
   }
-  return { score: Math.min(70, input.autoScoreCap), basis: 'default' }
+  if (fromScenes !== null) {
+    return {
+      score: Math.min(fromScenes, input.autoScoreCap),
+      basis: 'scene',
+      sceneScore: fromScenes,
+      dimensionalScore: null,
+    }
+  }
+  if (fromDimensions !== null) {
+    return {
+      score: Math.min(fromDimensions, input.autoScoreCap),
+      basis: 'dimensional',
+      sceneScore: null,
+      dimensionalScore: fromDimensions,
+    }
+  }
+  return {
+    score: Math.min(70, input.autoScoreCap),
+    basis: 'default',
+    sceneScore: null,
+    dimensionalScore: null,
+  }
 }

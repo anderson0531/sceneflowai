@@ -1,12 +1,19 @@
 import { generateText } from '@/lib/vertexai/gemini'
-import { getAudienceResonanceModel } from '@/lib/config/modelConfig'
+import {
+  getAudienceResonanceModel,
+  getAudienceResonanceSynthesisModel,
+} from '@/lib/config/modelConfig'
 import {
   applyShowVsTellAutoCap,
   buildScriptARShowVsTellGuidance,
 } from '@/lib/script/narrationPolicy'
+import {
+  PRODUCTION_ANALYSIS_PROFILES,
+  type ProductionAnalysisProfile,
+} from './contentProfiles'
 import type { SceneChunk } from './chunkPlan'
 import type { AnalysisContext, Deduction, ReviewRecommendation, SceneAnalysis, ScoreCategory } from './types'
-import { DEFAULT_CATEGORIES, REAL_ESTATE_DEFAULT_CATEGORIES } from './scoring'
+import { clampScore, defaultCategoriesForProfile } from './scoring'
 
 const SYNTHESIS_OUTPUT_CAP = 32768
 const PRIORITY_RANK: Record<string, number> = { high: 0, medium: 1, low: 2 }
@@ -36,10 +43,11 @@ function topFixes(scene: SceneAnalysis, limit = 2): string {
   return recs.map((rec) => `    - [${rec.priority}] ${rec.text}`).join('\n')
 }
 
-function formatSceneLine(scene: SceneAnalysis): string {
+function formatSceneLine(scene: SceneAnalysis, durationSec?: number): string {
   const recs = topFixes(scene)
+  const durTag = typeof durationSec === 'number' && durationSec > 0 ? `, ${Math.round(durationSec)}s` : ''
   return [
-    `  Scene ${scene.sceneNumber} (${scene.sceneHeading}) score ${scene.score}, weight ${scene.storyWeight ?? 'n/a'}`,
+    `  Scene ${scene.sceneNumber} (${scene.sceneHeading}${durTag}) score ${scene.score}, weight ${scene.storyWeight ?? 'n/a'}`,
     `    pacing ${scene.pacing}, tension ${scene.tension}, character ${scene.characterDevelopment}, visual ${scene.visualPotential}`,
     scene.notes ? `    notes: ${scene.notes}` : '',
     recs ? `    top fixes:\n${recs}` : '',
@@ -52,10 +60,18 @@ function formatSceneLine(scene: SceneAnalysis): string {
  * Deterministic summary of each analysis batch. Full per-scene recommendations
  * stay on the review; synthesis only needs the highest-priority fixes.
  */
-export function buildBatchDigest(sceneAnalysis: SceneAnalysis[], chunks?: SceneChunk[]): string {
+export function buildBatchDigest(
+  sceneAnalysis: SceneAnalysis[],
+  chunks?: SceneChunk[],
+  rawScenes?: Array<{ duration?: number }>
+): string {
   if (!sceneAnalysis.length) return 'No scene analysis available.'
 
   const byNumber = new Map(sceneAnalysis.map((scene) => [scene.sceneNumber, scene]))
+  const durationOf = (sceneNum: number): number | undefined => {
+    const raw = rawScenes?.[sceneNum - 1]
+    return typeof raw?.duration === 'number' && raw.duration > 0 ? raw.duration : undefined
+  }
   const batches: Array<{ label: string; scenes: SceneAnalysis[] }> = []
 
   if (chunks?.length) {
@@ -78,13 +94,109 @@ export function buildBatchDigest(sceneAnalysis: SceneAnalysis[], chunks?: SceneC
   }
 
   return batches
-    .map((batch) => [batch.label, ...batch.scenes.map(formatSceneLine)].join('\n'))
+    .map((batch) =>
+      [batch.label, ...batch.scenes.map((s) => formatSceneLine(s, durationOf(s.sceneNumber)))].join(
+        '\n'
+      )
+    )
     .join('\n')
+}
+
+function buildRuntimeAndCastSummary(context: AnalysisContext): string {
+  const durations = context.scenesForAnalysis
+    .map((s: any) => (typeof s?.duration === 'number' && s.duration > 0 ? s.duration : 0))
+    .filter((d: number) => d > 0)
+  const totalSec = durations.reduce((sum: number, d: number) => sum + d, 0)
+  const avgSec = durations.length > 0 ? Math.round(totalSec / durations.length) : 0
+  const mins = Math.floor(totalSec / 60)
+  const remSec = Math.round(totalSec % 60)
+  const runtimeLine =
+    totalSec > 0
+      ? `- Estimated Runtime: ${mins > 0 ? `${mins}m ${remSec}s` : `${remSec}s`} (avg ${avgSec}s/scene across ${durations.length} timed scenes)`
+      : ''
+
+  const chars = [
+    ...(context.treatmentMeta?.character_descriptions || []),
+    ...(context.script?.characters || []),
+  ]
+  const seen = new Set<string>()
+  const roster: string[] = []
+  for (const c of chars) {
+    const name = typeof c?.name === 'string' ? c.name.trim() : ''
+    if (!name || seen.has(name.toLowerCase())) continue
+    seen.add(name.toLowerCase())
+    const role = typeof c?.role === 'string' && c.role.trim() ? ` (${c.role.trim()})` : ''
+    roster.push(`${name}${role}`)
+    if (roster.length >= 10) break
+  }
+
+  return [
+    context.treatmentMeta?.genre ? `- Genre: ${context.treatmentMeta.genre}` : '',
+    context.treatmentMeta?.tone || context.treatmentMeta?.tone_description
+      ? `- Tone: ${context.treatmentMeta.tone || context.treatmentMeta.tone_description}`
+      : '',
+    runtimeLine,
+    roster.length ? `- Cast / Hosts / Subjects (${roster.length}): ${roster.join(', ')}` : `- Cast / Hosts / Subjects: ${context.script.characters?.length || 0}`,
+  ]
+    .filter(Boolean)
+    .join('\n')
+}
+
+function normalizeCategories(
+  rawCategories: unknown,
+  profile: ProductionAnalysisProfile
+): ScoreCategory[] {
+  const defaults = defaultCategoriesForProfile(profile)
+  if (!Array.isArray(rawCategories) || rawCategories.length === 0) return defaults
+
+  const byLower = new Map<string, { score: number; weight?: number }>()
+  for (const item of rawCategories as Array<Record<string, unknown>>) {
+    const name = typeof item?.name === 'string' ? item.name.trim() : ''
+    const score = typeof item?.score === 'number' ? clampScore(item.score, 1, 100) : null
+    if (name && score !== null) {
+      byLower.set(name.toLowerCase(), {
+        score,
+        weight: typeof item?.weight === 'number' ? item.weight : undefined,
+      })
+    }
+  }
+
+  // If localized labels were returned (e.g. non-English storyLocale), preserve them
+  // with clamped scores and canonical profile weights by position.
+  const matchedProfileNames = profile.categories.filter((c) => byLower.has(c.name.toLowerCase())).length
+  if (matchedProfileNames >= Math.ceil(profile.categories.length / 2)) {
+    return profile.categories.map((spec, idx) => {
+      const hit = byLower.get(spec.name.toLowerCase())
+      return {
+        name: spec.name,
+        score: hit ? hit.score : defaults[idx]!.score,
+        weight: spec.weight,
+      }
+    })
+  }
+
+  return (rawCategories as Array<Record<string, unknown>>)
+    .slice(0, profile.categories.length)
+    .map((item, idx) => ({
+      name:
+        typeof item?.name === 'string' && item.name.trim()
+          ? item.name.trim()
+          : profile.categories[idx]?.name || `Dimension ${idx + 1}`,
+      score:
+        typeof item?.score === 'number'
+          ? clampScore(item.score, 1, 100)
+          : defaults[idx]?.score ?? 70,
+      weight: profile.categories[idx]?.weight ?? (typeof item?.weight === 'number' ? item.weight : 15),
+    }))
 }
 
 /**
  * Turns the per-scene passes into a script-level verdict: dimensional scores,
  * narrative analysis, strengths, and cross-script recommendations.
+ *
+ * Uses hybrid model tiering: Pro (`getAudienceResonanceSynthesisModel()`) for
+ * deeper whole-script structural synthesis, with automatic fallback to Flash
+ * (`getAudienceResonanceModel()`) if Pro fails or is throttled.
  */
 export async function synthesizeReview(
   context: AnalysisContext,
@@ -92,128 +204,79 @@ export async function synthesizeReview(
   chunks?: SceneChunk[]
 ): Promise<SynthesisResult> {
   const { script, showVsTellMetrics, narrationPolicy, targetDemographic, languageBlock } = context
+  const profile: ProductionAnalysisProfile =
+    context.analysisProfile ??
+    (context.isRealEstateTour
+      ? PRODUCTION_ANALYSIS_PROFILES.real_estate_tour
+      : PRODUCTION_ANALYSIS_PROFILES.cinematic_drama)
+
   const { formatContext } = buildScriptARShowVsTellGuidance(narrationPolicy)
   const { autoScoreCap, autoCapReason } = applyShowVsTellAutoCap(
     showVsTellMetrics.ratio,
-    narrationPolicy
+    narrationPolicy,
+    { exemptFromCap: profile.exemptFromShowVsTellCap }
   )
 
   const audienceContext = targetDemographic?.trim()
     ? `\nTARGET AUDIENCE PROFILE:\n${targetDemographic.trim()}\n\nEvaluate resonance specifically for this audience.`
     : ''
 
-  const isRealEstateTour = context.isRealEstateTour === true
-  const prompt = isRealEstateTour
-    ? `You are an expert luxury real estate video director and buyer-conversion strategist producing a tour-level Audience Resonance verdict for a REAL ESTATE PROPERTY WALKTHROUGH TOUR (NOT a fictional screenplay). Per-scene analysis has already been completed and is provided below — synthesize it, do not repeat it.${audienceContext}
+  const dimensionsList = profile.categories
+    .map((c, idx) => `${idx + 1}. ${c.name} (weight ${c.weight}) — ${c.description}`)
+    .join('\n')
 
-CRITICAL GUARDRAIL (REAL ESTATE TOUR):
-- Do NOT evaluate fictional dialogue subtext, antagonists, screenplay conflict, or three-act drama.
-- Guided host/agent narration over architectural visuals is REQUIRED and expected in real estate tours.
-- Evaluate buyer desirability, spatial room-by-room completeness, key selling features & staging/filter clarity, consultative host tone, pacing, and private showing CTA.
+  const categoriesJsonTemplate = profile.categories
+    .map((c) => `    {"name": "${c.name}", "score": <1-100>, "weight": ${c.weight}}`)
+    .join(',\n')
 
-Tour Details:
-- Title: ${script.title || 'Untitled Property Tour'}
-- Logline: ${script.logline || 'No logline provided'}
-- Rooms / Scenes: ${context.scenesForAnalysis.length}
-- Hosts / Participants: ${script.characters?.length || 0}
-
-FORMAT / NARRATION CONTEXT:
-${formatContext}
-Narration policy mode: ${narrationPolicy.mode}.
-
-BATCHED ROOM / SCENE ANALYSIS:
-${buildBatchDigest(sceneAnalysis, chunks)}
-
-## REAL ESTATE EVALUATION DIMENSIONS (score each 1-100)
-
-1. Buyer Desirability & Lifestyle Appeal (weight 25) — Does the tour make qualified buyers envision living in or acquiring the home?
-2. Walkthrough Flow & Room Coverage (weight 20) — Is the room-by-room spatial flow seamless from curb appeal through key interiors, outdoor living, and neighborhood?
-3. Selling Features & Visual Framing (weight 20) — Are signature features, finishes, views, and visualization filters (As-Is, Virtual Redesign, Lighting, Events, Additions) highlighted clearly and accurately?
-4. Host Delivery & Consultative Voice (weight 15) — Does the agent/host voiceover sound credible, warm, and well-paced?
-5. Pacing & Tour Rhythm (weight 10) — Are room dwell times balanced without rushing hero spaces or lingering on minor ones?
-6. Neighborhood Value & Buyer CTA (weight 10) — Are neighborhood amenities framed compellingly with a clear showing/contact CTA?
-
-## SCORE CALIBRATION
-
-- 90-100: Exceptional, publication-ready luxury property tour.
-- 80-89: Very strong listing tour with minor polish opportunities.
-- 75-79: Solid walkthrough with identifiable room-coverage or feature-framing gaps.
-- 65-74: Developing draft missing key rooms, selling highlights, or showing CTA.
-- Below 65: Needs structural rework before 4K Pre-Vis.
-
-Return ONLY valid JSON:
-{
-  "categories": [
-    {"name": "Buyer Desirability & Lifestyle Appeal", "score": <1-100>, "weight": 25},
-    {"name": "Walkthrough Flow & Room Coverage", "score": <1-100>, "weight": 20},
-    {"name": "Selling Features & Visual Framing", "score": <1-100>, "weight": 20},
-    {"name": "Host Delivery & Consultative Voice", "score": <1-100>, "weight": 15},
-    {"name": "Pacing & Tour Rhythm", "score": <1-100>, "weight": 10},
-    {"name": "Neighborhood Value & Buyer CTA", "score": <1-100>, "weight": 10}
-  ],
-  "deductions": [{"reason": "<issue>", "points": <number>, "category": "<category>"}],
-  "overallScore": <estimate, max 100>,
-  "analysis": "<2-3 paragraphs referencing specific rooms/scenes>",
-  "strengths": ["<specific strength with room/scene reference>"],
-  "improvements": ["<specific issue with room/scene reference>"],
-  "recommendations": [{"text": "<cross-tour fix>", "priority": "critical|high|medium|optional", "category": "<category>"}],
-  "targetDemographic": "<primary buyer persona>",
-  "emotionalImpact": "<expected buyer reaction & showing intent>"
-}
-${languageBlock ?? ''}`
-    : `You are an expert screenplay analyst producing a script-level verdict. Per-scene analysis has already been completed and is provided below — synthesize it, do not repeat it.${audienceContext}
-
-Script Details:
-- Title: ${script.title || 'Untitled Script'}
-- Logline: ${script.logline || 'No logline provided'}
-- Scenes: ${context.scenesForAnalysis.length}
-- Characters: ${script.characters?.length || 0}
-
-FORMAT / NARRATION CONTEXT:
-${formatContext}
-Narration policy mode: ${narrationPolicy.mode}${narrationPolicy.blueprintHasNarrator ? ' (Blueprint defines a Narrator character)' : ''}.
-
+  const showMetricsBlock = !profile.exemptFromShowVsTellCap
+    ? `
 PRE-CALCULATED METRICS:
 - Show vs Tell Ratio: ${showVsTellMetrics.ratio.toFixed(1)}% narration
 - Narration Words: ${showVsTellMetrics.narrationWords}
 - Action Words: ${showVsTellMetrics.actionWords}
 - Dialogue Words: ${showVsTellMetrics.dialogueWords}
-${autoCapReason ? `- AUTO CAP: ${autoCapReason}` : ''}
+${autoCapReason ? `- AUTO CAP: ${autoCapReason}` : ''}`
+    : `
+PRE-CALCULATED METRICS:
+- Voiceover / Host Narration Words: ${showVsTellMetrics.narrationWords} (${showVsTellMetrics.ratio.toFixed(1)}% — narration is native to ${profile.label}; do NOT penalize for using narration)
+- Action / Visual Direction Words: ${showVsTellMetrics.actionWords}
+- Dialogue / Interview Words: ${showVsTellMetrics.dialogueWords}`
+
+  const prompt = `${profile.synthesisPersona} Per-scene analysis has already been completed and is provided below — synthesize it into a cross-script verdict, do not merely repeat individual scene notes.${audienceContext}
+
+PRODUCTION TYPE: ${profile.label}
+${profile.synthesisGuardrail}
+
+Production Details:
+- Title: ${script.title || 'Untitled Script'}
+- Logline: ${script.logline || 'No logline provided'}
+- Scenes / Segments: ${context.scenesForAnalysis.length}
+${buildRuntimeAndCastSummary(context)}
+
+FORMAT / NARRATION CONTEXT:
+${formatContext}
+Narration policy mode: ${narrationPolicy.mode}${narrationPolicy.blueprintHasNarrator ? ' (Blueprint defines a Narrator/Host character)' : ''}.
+${showMetricsBlock}
 
 BATCHED SCENE ANALYSIS (already scored; each block is one analysis batch):
-${buildBatchDigest(sceneAnalysis, chunks)}
+${buildBatchDigest(sceneAnalysis, chunks, context.scenesForAnalysis)}
 
-## EVALUATION DIMENSIONS (score each 1-100)
+## EVALUATION DIMENSIONS FOR ${profile.label.toUpperCase()} (score each 1-100)
 
-1. Dialogue Subtext (weight 20) — Do characters speak around what they mean?
-2. Structural Integrity (weight 20) — Does the act structure work? Are turning points clear?
-3. Emotional Arc (weight 20) — Is the emotional journey earned? Does it build and pay off?
-4. Visual Storytelling (weight 15) — Does the script think cinematically?
-5. Pacing & Rhythm (weight 15) — Does the script breathe? Are scene lengths varied?
-6. Show vs Tell Ratio (weight 10) — Is the story dramatized rather than narrated?
+${dimensionsList}
 
 ## SCORE CALIBRATION
 
-- 90-100: Exceptional, near production ready.
-- 80-89: Very good, strong craft with refinements needed.
-- 75-79: Good, solid foundation with identifiable gaps.
-- 65-74: Developing, clear potential with meaningful craft issues.
-- 50-64: Working draft needing significant revision.
-- Below 50: Early concept stage.
+${profile.calibrationNotes}
 
-Be fair and constructive — a good first draft can score 75-85. Ground every strength and improvement in a specific scene number drawn from the analysis above.
-
-Script-level recommendations must address cross-scene problems (structure, arc, escalation, through-lines) rather than restating individual scene fixes. List every genuine one.
+Be fair, specific, and constructive. Ground every strength and improvement in specific scene numbers drawn from the analysis above.
+Script-level recommendations must address cross-scene issues (overall architecture, progression, consistency, payoff/CTA) rather than repeating single-scene polish notes.
 
 Return ONLY valid JSON:
 {
   "categories": [
-    {"name": "Dialogue Subtext", "score": <1-100>, "weight": 20},
-    {"name": "Structural Integrity", "score": <1-100>, "weight": 20},
-    {"name": "Emotional Arc", "score": <1-100>, "weight": 20},
-    {"name": "Visual Storytelling", "score": <1-100>, "weight": 15},
-    {"name": "Pacing & Rhythm", "score": <1-100>, "weight": 15},
-    {"name": "Show vs Tell Ratio", "score": <1-100>, "weight": 10}
+${categoriesJsonTemplate}
   ],
   "deductions": [{"reason": "<issue>", "points": <number>, "category": "<category>"}],
   "overallScore": <estimate, max ${autoScoreCap}>,
@@ -221,21 +284,43 @@ Return ONLY valid JSON:
   "strengths": ["<specific strength with scene reference>"],
   "improvements": ["<specific issue with scene reference>"],
   "recommendations": [{"text": "<cross-scene fix>", "priority": "critical|high|medium|optional", "category": "<category>"}],
-  "targetDemographic": "<primary audience>",
-  "emotionalImpact": "<expected emotional response>"
+  "targetDemographic": "<${profile.targetDemographicHint}>",
+  "emotionalImpact": "<${profile.emotionalImpactHint}>"
 }
 ${languageBlock ?? ''}`
 
-  const result = await generateText(prompt, {
-    model: getAudienceResonanceModel(),
-    temperature: 0.15,
-    maxOutputTokens: SYNTHESIS_OUTPUT_CAP,
-    thinkingLevel: 'high',
-    responseMimeType: 'application/json',
-    timeoutMs: 180000,
-    maxRetries: 1,
-    seed: context.contentSeed,
-  })
+  const primaryModel = getAudienceResonanceSynthesisModel()
+  const fallbackModel = getAudienceResonanceModel()
+
+  let result: Awaited<ReturnType<typeof generateText>>
+  try {
+    result = await generateText(prompt, {
+      model: primaryModel,
+      temperature: 0.15,
+      maxOutputTokens: SYNTHESIS_OUTPUT_CAP,
+      thinkingLevel: 'high',
+      responseMimeType: 'application/json',
+      timeoutMs: 180000,
+      maxRetries: 1,
+      seed: context.contentSeed,
+    })
+  } catch (primaryErr) {
+    if (primaryModel === fallbackModel) throw primaryErr
+    console.warn(
+      `[Audience Resonance] Synthesis Pro model (${primaryModel}) failed; falling back to ${fallbackModel}:`,
+      primaryErr instanceof Error ? primaryErr.message : primaryErr
+    )
+    result = await generateText(prompt, {
+      model: fallbackModel,
+      temperature: 0.15,
+      maxOutputTokens: SYNTHESIS_OUTPUT_CAP,
+      thinkingLevel: 'high',
+      responseMimeType: 'application/json',
+      timeoutMs: 180000,
+      maxRetries: 1,
+      seed: context.contentSeed,
+    })
+  }
 
   if (result.finishReason === 'SAFETY') {
     throw new Error('Script synthesis was blocked by safety filters.')
@@ -266,11 +351,7 @@ ${languageBlock ?? ''}`
     : []
 
   return {
-    categories: Array.isArray(payload?.categories) && payload.categories.length
-      ? payload.categories
-      : isRealEstateTour
-        ? REAL_ESTATE_DEFAULT_CATEGORIES
-        : DEFAULT_CATEGORIES,
+    categories: normalizeCategories(payload?.categories, profile),
     deductions: Array.isArray(payload?.deductions) ? payload.deductions : [],
     analysis: payload?.analysis || 'Analysis not available.',
     strengths: Array.isArray(payload?.strengths) ? payload.strengths : [],
@@ -279,7 +360,9 @@ ${languageBlock ?? ''}`
     targetDemographic: payload?.targetDemographic || 'General audience',
     emotionalImpact: payload?.emotionalImpact || 'Varied emotional response',
     suggestedOverallScore:
-      typeof payload?.overallScore === 'number' ? payload.overallScore : undefined,
+      typeof payload?.overallScore === 'number'
+        ? clampScore(payload.overallScore, 1, autoScoreCap)
+        : undefined,
     modelId: result.modelId,
     requestedModelId: result.requestedModelId,
   }

@@ -437,7 +437,7 @@ export function buildScriptARShowVsTellGuidance(policy: NarrationPolicy): {
       autoScoreCap: 100,
       autoCapReason: '',
       formatContext:
-        'This is a narrative-driven format (documentary, news, or guided real estate property tour). Voiceover and host narration are expected storytelling tools. Do NOT penalize appropriate narration or recommend removing voiceover unless it is clearly redundant.',
+        'This is a narrative-driven format (documentary, training/education, video memoir, news, or guided real estate property tour). Voiceover and host narration are expected storytelling tools. Do NOT penalize appropriate narration or recommend removing voiceover unless it is clearly redundant.',
     }
   }
 
@@ -460,9 +460,10 @@ export function buildScriptARShowVsTellGuidance(policy: NarrationPolicy): {
 
 export function applyShowVsTellAutoCap(
   ratio: number,
-  policy: NarrationPolicy
+  policy: NarrationPolicy,
+  options?: { exemptFromCap?: boolean }
 ): { autoScoreCap: number; autoCapReason: string } {
-  if (policy.mode === 'narrative-driven') {
+  if (options?.exemptFromCap || policy.mode === 'narrative-driven') {
     return { autoScoreCap: 100, autoCapReason: '' }
   }
 
