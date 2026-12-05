@@ -18,7 +18,7 @@ describe('Pipeline demo chrome', () => {
     expect(matchPipelineDemoStage('any-token')).toBeNull()
     expect(getPipelineDemoHref('series')).toBe('/s/series/cb7cc9e663a87a074e37c62636ef8c00')
     expect(getPipelineDemoHref('blueprint')).toBe(
-      '/blueprint/share/5GDScu72NC7SWo1ioPMwzUxTg9KM2joz'
+      '/blueprint/share/LcP50b5BsWdDUbpfAtaDFBxaakVGL6PL'
     )
     expect(getPipelineDemoNextStage('blueprint')).toBe('script-ar')
     expect(getPipelineDemoNextStage('screening-room')).toBeNull()

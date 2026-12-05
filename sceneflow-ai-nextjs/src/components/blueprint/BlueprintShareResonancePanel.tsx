@@ -6,6 +6,7 @@ import type { SharedBlueprintARSnapshot } from '@/lib/blueprint/sanitizeShareAR'
 import type { BlueprintSectionAudioEntry } from '@/lib/blueprint/shareTypes'
 import { getBlueprintShareFieldCopy } from '@/lib/blueprint/blueprintShareFieldCopy'
 import { BlueprintSectionAudioPlayer } from './BlueprintSectionAudioPlayer'
+import { BlueprintProseText } from './BlueprintProseText'
 
 function scoreColor(score: number) {
   if (score >= 80) return 'text-emerald-400'
@@ -49,22 +50,22 @@ export function BlueprintShareResonancePanel({
   return (
     <section
       id="section-resonance"
-      className="space-y-4 rounded-xl border border-cyan-500/20 bg-slate-900/50 p-5"
+      className="space-y-4 rounded-xl border border-cyan-500/20 bg-slate-900/50 p-4 sm:p-5"
     >
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h3 className="flex items-center gap-2 text-lg font-semibold text-white">
-            <Radar className="h-5 w-5 text-cyan-300" />
-            {labels.audienceResonance}
+        <div className="min-w-0 flex-1">
+          <h3 className="flex items-center gap-2 text-base sm:text-lg font-semibold text-white">
+            <Radar className="h-5 w-5 text-cyan-300 shrink-0" />
+            <span className="truncate">{labels.audienceResonance}</span>
           </h3>
-          <p className="mt-1 text-sm text-gray-400">
+          <p className="mt-1 text-xs sm:text-sm text-gray-400 leading-relaxed">
             {analysis.isReadyForProduction ? labels.productionReady : labels.needsImprovement} ·{' '}
             {labels.snapshotFromShareTime}
           </p>
         </div>
-        <p className={cn('text-3xl font-bold', scoreColor(analysis.overallScore))}>
+        <p className={cn('text-2xl sm:text-3xl font-bold shrink-0 tabular-nums', scoreColor(analysis.overallScore))}>
           {analysis.overallScore}
-          <span className="ml-1 text-sm font-medium text-gray-500">/ 100</span>
+          <span className="ml-1 text-xs sm:text-sm font-medium text-gray-500">/ 100</span>
         </p>
       </div>
 
@@ -79,18 +80,20 @@ export function BlueprintShareResonancePanel({
       ) : null}
 
       {translationNarration ? (
-        <p className="text-sm leading-relaxed text-gray-300">{translationNarration}</p>
+        <BlueprintProseText text={translationNarration} size="compact" className="text-slate-200" />
       ) : analysis.summary ? (
-        <p className="text-sm leading-relaxed text-gray-300">{analysis.summary}</p>
+        <BlueprintProseText text={analysis.summary} size="compact" className="text-slate-200" />
       ) : null}
 
       {analysis.categories.length > 0 ? (
-        <ul className="space-y-2">
+        <ul className="space-y-2.5">
           {analysis.categories.map((cat) => (
             <li key={cat.name}>
-              <div className="mb-1 flex justify-between text-xs">
+              <div className="mb-1 flex justify-between gap-2 text-xs sm:text-sm">
                 <span className="text-gray-300">{cat.name}</span>
-                <span className={cn('font-medium', scoreColor(cat.score))}>{cat.score}</span>
+                <span className={cn('font-medium tabular-nums shrink-0', scoreColor(cat.score))}>
+                  {cat.score}
+                </span>
               </div>
               <div className="h-1.5 overflow-hidden rounded-full bg-gray-800">
                 <div
@@ -104,11 +107,11 @@ export function BlueprintShareResonancePanel({
       ) : null}
 
       {analysis.strengths.length > 0 ? (
-        <div>
-          <h4 className="text-xs font-semibold uppercase tracking-wide text-emerald-400/80">
+        <div className="space-y-1.5">
+          <h4 className="text-xs font-semibold uppercase tracking-wide text-emerald-400/85">
             {labels.strengths}
           </h4>
-          <ul className="mt-1 list-disc space-y-1 pl-5 text-sm text-gray-300">
+          <ul className="list-disc space-y-1.5 pl-5 text-sm leading-relaxed text-slate-200 marker:text-emerald-500/70">
             {analysis.strengths.map((item) => (
               <li key={item}>{item}</li>
             ))}
@@ -117,11 +120,11 @@ export function BlueprintShareResonancePanel({
       ) : null}
 
       {analysis.improvements.length > 0 ? (
-        <div>
-          <h4 className="text-xs font-semibold uppercase tracking-wide text-amber-400/80">
+        <div className="space-y-1.5">
+          <h4 className="text-xs font-semibold uppercase tracking-wide text-amber-400/85">
             {labels.gaps}
           </h4>
-          <ul className="mt-1 list-disc space-y-1 pl-5 text-sm text-gray-300">
+          <ul className="list-disc space-y-1.5 pl-5 text-sm leading-relaxed text-slate-200 marker:text-amber-500/70">
             {analysis.improvements.map((item) => (
               <li key={item}>{item}</li>
             ))}

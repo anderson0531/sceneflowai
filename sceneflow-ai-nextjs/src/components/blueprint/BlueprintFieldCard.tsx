@@ -7,6 +7,7 @@ import {
   type BlueprintSurfaceVariant,
 } from '@/lib/blueprint/blueprintReviewTheme'
 import { cn } from '@/lib/utils'
+import { BlueprintProseText } from './BlueprintProseText'
 
 type Props = {
   sectionId: BlueprintFixSection
@@ -40,32 +41,29 @@ export function BlueprintFieldCard({
 
   const body =
     children ??
-    (variant === 'studio' ? (
+    (emphasis === 'prominent' ? (
       <p
         className={cn(
-          emphasis === 'prominent'
+          variant === 'studio'
             ? 'text-lg font-semibold text-gray-100 leading-snug'
-            : 'text-sm text-gray-100 leading-relaxed whitespace-pre-wrap',
+            : 'sf-section-title text-xl sm:text-2xl',
           valueClassName
         )}
       >
         {trimmed}
       </p>
     ) : (
-      <p
-        className={cn(
-          emphasis === 'prominent' ? 'sf-section-title text-xl sm:text-2xl' : 'sf-review-body',
-          valueClassName
-        )}
-      >
-        {trimmed}
-      </p>
+      <BlueprintProseText
+        text={trimmed}
+        size={variant === 'studio' ? 'compact' : 'default'}
+        className={valueClassName}
+      />
     ))
 
   return (
-    <div className={cn('sf-review-field-card border-l-[3px]', cardClass, className)}>
+    <div className={cn('sf-review-field-card border-l-[3px] overflow-hidden', cardClass, className)}>
       <div className={cn('sf-review-field-card-label', labelClass)}>{label}</div>
-      <div className="mt-1.5">{body}</div>
+      <div className="mt-2">{body}</div>
     </div>
   )
 }

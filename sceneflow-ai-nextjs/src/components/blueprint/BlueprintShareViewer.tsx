@@ -715,34 +715,34 @@ export function BlueprintShareViewer({ token }: Props) {
       className="min-h-screen bg-gradient-to-b from-gray-950 via-slate-950 to-gray-950 text-gray-100"
     >
       <header
-        className="border-b border-gray-800/60 bg-gray-900/85 backdrop-blur-md sticky top-0 z-20"
+        className="border-b border-gray-800/60 bg-gray-900/90 backdrop-blur-md sticky top-0 z-20"
         style={
           brandSnapshot?.primaryColor
             ? { borderTop: `3px solid ${brandSnapshot.primaryColor}` }
             : undefined
         }
       >
-        <div className="max-w-4xl mx-auto px-4 py-3 space-y-2">
-          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+        <div className="max-w-4xl mx-auto px-3 sm:px-4 py-2 sm:py-2.5">
+          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
             {brandSnapshot?.brandName ? (
-              <div className="flex items-center gap-2.5">
+              <div className="flex items-center gap-2 min-w-0">
                 {brandSnapshot.logoUrl ? (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img
                     src={brandSnapshot.logoUrl}
                     alt={brandSnapshot.brandName}
-                    className="h-9 w-9 rounded-lg object-cover border border-gray-700"
+                    className="h-8 w-8 sm:h-9 sm:w-9 rounded-lg object-cover border border-gray-700 shrink-0"
                   />
                 ) : (
                   <div
-                    className="h-9 w-9 rounded-lg flex items-center justify-center text-white text-xs font-bold shadow-sm"
+                    className="h-8 w-8 sm:h-9 sm:w-9 rounded-lg flex items-center justify-center text-white text-xs font-bold shadow-sm shrink-0"
                     style={{ backgroundColor: brandSnapshot.primaryColor || '#7c3aed' }}
                   >
                     {brandSnapshot.brandName.slice(0, 2).toUpperCase()}
                   </div>
                 )}
-                <div className="leading-tight">
-                  <span className="font-semibold text-white block">
+                <div className="leading-tight min-w-0">
+                  <span className="font-semibold text-sm sm:text-base text-white block truncate">
                     {formatPortalCopy(portalLocale, 'producedBy', {
                       brand: brandSnapshot.brandName,
                     })}
@@ -750,7 +750,7 @@ export function BlueprintShareViewer({ token }: Props) {
                   {brandSnapshot.supportEmail ? (
                     <a
                       href={`mailto:${brandSnapshot.supportEmail}`}
-                      className="text-[11px] text-gray-400 hover:text-gray-200"
+                      className="text-[11px] text-gray-400 hover:text-gray-200 truncate block"
                     >
                       {brandSnapshot.supportEmail}
                     </a>
@@ -761,7 +761,7 @@ export function BlueprintShareViewer({ token }: Props) {
               <SceneFlowStudioBrand href="/" nameClassName="text-white" />
             )}
 
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
               {(() => {
                 const publishedFilterCodes = normalizeAudioLanguageCodes(availableAudioLanguages)
                 return (
@@ -779,7 +779,7 @@ export function BlueprintShareViewer({ token }: Props) {
                 )
               })()}
               {!isGuestReviewer && typeof shareSettings?.maxFeedbackRounds === 'number' && (
-                <span className="rounded-full border border-purple-500/40 bg-purple-500/10 px-3 py-1 text-xs font-medium text-purple-200">
+                <span className="hidden sm:inline-flex rounded-full border border-purple-500/40 bg-purple-500/10 px-2.5 py-0.5 text-[11px] font-medium text-purple-200">
                   {formatPortalCopy(portalLocale, 'roundBadge', {
                     used: shareSettings.roundsUsed ?? 0,
                     max: shareSettings.maxFeedbackRounds,
@@ -787,7 +787,7 @@ export function BlueprintShareViewer({ token }: Props) {
                 </span>
               )}
               {isGuestReviewer && (
-                <span className="rounded-full border border-cyan-500/40 bg-cyan-500/10 px-3 py-1 text-xs font-medium text-cyan-200">
+                <span className="hidden sm:inline-flex rounded-full border border-cyan-500/40 bg-cyan-500/10 px-2.5 py-0.5 text-[11px] font-medium text-cyan-200">
                   Guest Reviewer • Comment Only
                 </span>
               )}
@@ -797,7 +797,7 @@ export function BlueprintShareViewer({ token }: Props) {
                   disabled={isApproved || approvingBlueprint}
                   onClick={handleApproveBlueprint}
                   className={cn(
-                    'rounded-lg px-3.5 py-1.5 text-xs font-semibold transition shadow-sm',
+                    'rounded-lg px-3 py-1.5 text-xs font-semibold transition shadow-sm',
                     isApproved
                       ? 'bg-emerald-600/20 border border-emerald-500/40 text-emerald-300'
                       : 'bg-emerald-600 hover:bg-emerald-500 text-white'
@@ -812,7 +812,7 @@ export function BlueprintShareViewer({ token }: Props) {
                 ? !brandSnapshot.hideSceneFlowBranding && (
                     <Link
                       href="/"
-                      className="inline-flex items-center gap-1.5 rounded-full border border-slate-700/80 bg-slate-900/90 hover:border-purple-500/40 px-2.5 py-1 text-[11px] font-medium text-gray-300 hover:text-white transition shrink-0"
+                      className="hidden sm:inline-flex items-center gap-1.5 rounded-full border border-slate-700/80 bg-slate-900/90 hover:border-purple-500/40 px-2.5 py-1 text-[11px] font-medium text-gray-300 hover:text-white transition shrink-0"
                     >
                       <span className="h-1.5 w-1.5 rounded-full bg-purple-400" />
                       Powered by SceneFlow Studio
@@ -828,50 +828,8 @@ export function BlueprintShareViewer({ token }: Props) {
                   )}
             </div>
           </div>
-          {roundLimitReached && !isApproved && !isGuestReviewer && !shareSettings?.clientAutoReviseMode && (
-            <div className="rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs text-amber-200">
-              {formatPortalCopy(portalLocale, 'roundLimitReached', {
-                brand: brandSnapshot?.brandName || ownerName,
-              })}
-            </div>
-          )}
-          {isExpress4kOrder && !isGuestReviewer && (
-            <div className="rounded-xl border border-amber-400/35 bg-gradient-to-r from-amber-500/12 via-slate-900/90 to-slate-900/90 px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <div className="space-y-0.5">
-                <p className="text-xs font-semibold uppercase tracking-wider text-amber-300">
-                  {expressContinuityUrl
-                    ? 'Express 4K Cinema Film Unlocked'
-                    : 'Next Step · Same-Day Express 4K Cinema Film'}
-                </p>
-                <p className="text-xs sm:text-sm text-slate-200">
-                  {expressContinuityUrl
-                    ? 'Your balance is paid! Open your Continuity Library to upload real photos & add your 10-second pronunciation guide.'
-                    : `Your $29 Blueprint Pass is 100% credited toward your $${expressTotalUsd} Express 4K Cinema Film. Complete the $${expressBalanceUsd} balance via Whop to unlock your Continuity Library & Same-Day 4K Master.`}
-                </p>
-              </div>
-              {expressContinuityUrl ? (
-                <a
-                  href={expressContinuityUrl}
-                  className="inline-flex items-center justify-center rounded-lg bg-emerald-500 hover:bg-emerald-400 px-4 py-2 text-xs sm:text-sm font-semibold text-slate-950 transition shrink-0"
-                >
-                  Open Continuity Library →
-                </a>
-              ) : (
-                <button
-                  type="button"
-                  disabled={unlockingExpress}
-                  onClick={handleUnlockExpressFilm}
-                  className="inline-flex items-center justify-center rounded-lg bg-amber-400 hover:bg-amber-300 disabled:opacity-60 px-4 py-2 text-xs sm:text-sm font-semibold text-slate-950 transition shrink-0 shadow-sm"
-                >
-                  {unlockingExpress
-                    ? 'Opening Whop Checkout...'
-                    : `Unlock Express 4K Film ($${expressBalanceUsd}) →`}
-                </button>
-              )}
-            </div>
-          )}
         </div>
-        <nav className="max-w-4xl mx-auto px-4 pb-2.5 flex items-center gap-2 overflow-x-auto">
+        <nav className="max-w-4xl mx-auto px-3 sm:px-4 pb-2 pt-0.5 flex items-center gap-1.5 sm:gap-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           <span className="sf-review-eyebrow shrink-0 mr-1 hidden md:inline">
             {allowFeedback
               ? formatPortalCopy(portalLocale, 'blueprintReviewHeading')
@@ -885,7 +843,7 @@ export function BlueprintShareViewer({ token }: Props) {
                 type="button"
                 onClick={() => scrollToSection(s.id)}
                 className={cn(
-                  'shrink-0 text-xs sm:text-sm font-medium px-3 py-1 rounded-full border transition-colors',
+                  'shrink-0 text-xs sm:text-sm font-medium px-3 py-1.5 sm:py-1 rounded-full border transition-colors',
                   t.navIdle,
                   t.navHover
                 )}
@@ -897,7 +855,49 @@ export function BlueprintShareViewer({ token }: Props) {
         </nav>
       </header>
 
-      <main className="max-w-4xl mx-auto px-4 py-6 space-y-8 pb-36">
+      <main className="max-w-4xl mx-auto px-3 sm:px-4 py-4 sm:py-6 space-y-6 sm:space-y-8 pb-32">
+        {roundLimitReached && !isApproved && !isGuestReviewer && !shareSettings?.clientAutoReviseMode && (
+          <div className="rounded-xl border border-amber-500/40 bg-amber-500/10 px-3.5 py-2.5 text-xs sm:text-sm text-amber-200 leading-relaxed">
+            {formatPortalCopy(portalLocale, 'roundLimitReached', {
+              brand: brandSnapshot?.brandName || ownerName,
+            })}
+          </div>
+        )}
+        {isExpress4kOrder && !isGuestReviewer && (
+          <div className="rounded-xl border border-amber-400/35 bg-gradient-to-r from-amber-500/12 via-slate-900/90 to-slate-900/90 px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="space-y-1">
+              <p className="text-xs font-semibold uppercase tracking-wider text-amber-300">
+                {expressContinuityUrl
+                  ? 'Express 4K Cinema Film Unlocked'
+                  : 'Next Step · Same-Day Express 4K Cinema Film'}
+              </p>
+              <p className="text-xs sm:text-sm text-slate-200 leading-relaxed">
+                {expressContinuityUrl
+                  ? 'Your balance is paid! Open your Continuity Library to upload real photos & add your 10-second pronunciation guide.'
+                  : `Your $29 Blueprint Pass is 100% credited toward your $${expressTotalUsd} Express 4K Cinema Film. Complete the $${expressBalanceUsd} balance via Whop to unlock your Continuity Library & Same-Day 4K Master.`}
+              </p>
+            </div>
+            {expressContinuityUrl ? (
+              <a
+                href={expressContinuityUrl}
+                className="inline-flex items-center justify-center rounded-lg bg-emerald-500 hover:bg-emerald-400 px-4 py-2.5 text-xs sm:text-sm font-semibold text-slate-950 transition shrink-0"
+              >
+                Open Continuity Library →
+              </a>
+            ) : (
+              <button
+                type="button"
+                disabled={unlockingExpress}
+                onClick={handleUnlockExpressFilm}
+                className="inline-flex items-center justify-center rounded-lg bg-amber-400 hover:bg-amber-300 disabled:opacity-60 px-4 py-2.5 text-xs sm:text-sm font-semibold text-slate-950 transition shrink-0 shadow-sm"
+              >
+                {unlockingExpress
+                  ? 'Opening Whop Checkout...'
+                  : `Unlock Express 4K Film ($${expressBalanceUsd}) →`}
+              </button>
+            )}
+          </div>
+        )}
         {isGuestReviewer && (
           <div className="rounded-2xl border border-cyan-500/35 bg-gradient-to-r from-cyan-950/50 via-slate-900/90 to-slate-900/90 p-4 space-y-1 shadow-lg">
             <div className="text-sm font-semibold text-cyan-200">

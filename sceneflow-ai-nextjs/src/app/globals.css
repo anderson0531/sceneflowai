@@ -431,19 +431,19 @@
   }
 
   .sf-review-field-card {
-    @apply rounded-lg border px-4 py-3;
+    @apply rounded-lg border px-3.5 sm:px-4 py-3 sm:py-3.5;
   }
 
   .sf-review-field-card-label {
-    @apply text-sm font-semibold tracking-tight normal-case;
+    @apply text-xs sm:text-sm font-semibold tracking-tight normal-case;
   }
 
   .sf-review-body {
-    @apply text-base text-gray-200 leading-relaxed whitespace-pre-wrap;
+    @apply text-[15px] sm:text-base text-slate-200 leading-[1.7] whitespace-pre-wrap break-words;
   }
 
   .sf-review-body-muted {
-    @apply text-sm text-gray-400 leading-relaxed;
+    @apply text-sm text-gray-400 leading-relaxed break-words;
   }
 
   .input-field {

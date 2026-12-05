@@ -47,6 +47,7 @@ import type {
 import { BLUEPRINT_REVIEW_SECTION_THEME } from '@/lib/blueprint/blueprintReviewTheme'
 import { BlueprintCoreContent } from '@/components/blueprint/BlueprintCoreContent'
 import { BlueprintFieldCard } from '@/components/blueprint/BlueprintFieldCard'
+import { BlueprintProseText } from '@/components/blueprint/BlueprintProseText'
 import {
   formatChapterNumber,
   stripLeadingChapterNumber,
@@ -428,8 +429,8 @@ function IllustratedBeatsList({
                 </div>
               ) : null}
 
-              <div className="p-4 sm:p-5 space-y-3">
-                <div className="flex items-start justify-between gap-3">
+              <div className="p-3.5 sm:p-5 space-y-3">
+                <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2 sm:gap-3">
                   <div className="flex items-start gap-2.5 min-w-0">
                     {!beatImage && (
                       <span
@@ -439,7 +440,7 @@ function IllustratedBeatsList({
                         {chapterNum}
                       </span>
                     )}
-                    <h3 className="text-base sm:text-[17px] font-semibold text-white leading-snug">
+                    <h3 className="text-base sm:text-[17px] font-semibold text-white leading-snug break-words">
                       {cleanTitle}
                     </h3>
                   </div>
@@ -513,15 +514,13 @@ function IllustratedBeatsList({
                 ) : null}
 
                 {b.synopsis ? (
-                  <p className="text-sm sm:text-[15px] leading-relaxed text-slate-200">
-                    {b.synopsis}
-                  </p>
+                  <BlueprintProseText text={b.synopsis} />
                 ) : null}
 
                 {beatImpact ? (
-                  <div className="rounded-lg border border-emerald-500/20 bg-emerald-500/10 px-3 py-2 text-xs text-emerald-100 flex items-start gap-2">
-                    <Sparkles className="h-3.5 w-3.5 text-emerald-300 shrink-0 mt-0.5" />
-                    <div>
+                  <div className="rounded-lg border border-emerald-500/20 bg-emerald-500/10 px-3 py-2.5 text-xs sm:text-sm text-emerald-100 flex items-start gap-2 leading-relaxed">
+                    <Sparkles className="h-3.5 w-3.5 text-emerald-300 shrink-0 mt-1" />
+                    <div className="min-w-0 flex-1">
                       <span className="font-semibold text-emerald-300">
                         {formatPortalCopy(locale, 'beatImpactLabel')}{' '}
                       </span>
@@ -531,9 +530,14 @@ function IllustratedBeatsList({
                 ) : null}
 
                 {isPlayingThis && beatTrans ? (
-                  <p className="text-xs text-purple-200/90 italic pt-2 border-t border-slate-800">
-                    {beatTrans}
-                  </p>
+                  <div className="pt-2.5 border-t border-slate-800">
+                    <BlueprintProseText
+                      text={beatTrans}
+                      size="compact"
+                      className="text-purple-200/90"
+                      paragraphClassName="italic"
+                    />
+                  </div>
                 ) : null}
 
                 {beatChars.length > 0 ? (
@@ -669,23 +673,23 @@ function SectionContent({
                 return (
                   <div
                     key={i}
-                    className="rounded-lg border border-amber-500/15 bg-amber-500/5 px-3.5 py-3 border-l-2 border-l-amber-500/40 flex items-start gap-3"
+                    className="rounded-lg border border-amber-500/15 bg-amber-500/5 px-3.5 py-3.5 border-l-2 border-l-amber-500/40 space-y-2.5"
                   >
-                    {portrait ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img
-                        src={portrait}
-                        alt={c.name || fieldLabels.characterFallback}
-                        className="h-14 w-14 rounded-lg object-cover border border-amber-500/30 shrink-0"
-                        loading="lazy"
-                      />
-                    ) : null}
-                    <div className="min-w-0 flex-1">
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <div className="sf-review-body font-semibold text-white">
+                    <div className="flex items-center gap-3">
+                      {portrait ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img
+                          src={portrait}
+                          alt={c.name || fieldLabels.characterFallback}
+                          className="h-12 w-12 sm:h-14 sm:w-14 rounded-lg object-cover border border-amber-500/30 shrink-0"
+                          loading="lazy"
+                        />
+                      ) : null}
+                      <div className="min-w-0 flex-1 flex flex-wrap items-center justify-between gap-2">
+                        <div className="text-[15px] sm:text-base font-semibold text-white leading-snug break-words">
                           {c.name || fieldLabels.characterFallback}
                           {c.role ? (
-                            <span className="sf-review-body-muted font-normal"> — {c.role}</span>
+                            <span className="text-sm text-gray-400 font-normal"> — {c.role}</span>
                           ) : null}
                         </div>
                         {clientMode && needsPhoto && !portrait && (
@@ -695,34 +699,34 @@ function SectionContent({
                           </span>
                         )}
                       </div>
-                      {c.description ? (
-                        <p className="sf-review-body mt-1">{c.description}</p>
-                      ) : null}
-                      {impact ? (
-                        <p className="text-xs text-amber-200/90 mt-1.5">
-                          <span className="font-semibold text-amber-300">
-                            {formatPortalCopy(locale, 'characterImpactLabel')}{' '}
-                          </span>
-                          {impact}
-                        </p>
-                      ) : null}
-                      {(c as { externalGoal?: string }).externalGoal ? (
-                        <p className="sf-review-body-muted mt-1.5">
-                          <span className="sf-review-field-label normal-case tracking-normal">
-                            {fieldLabels.goal}{' '}
-                          </span>
-                          {(c as { externalGoal?: string }).externalGoal}
-                        </p>
-                      ) : null}
-                      {(c as { internalNeed?: string }).internalNeed ? (
-                        <p className="sf-review-body-muted">
-                          <span className="sf-review-field-label normal-case tracking-normal">
-                            {fieldLabels.need}{' '}
-                          </span>
-                          {(c as { internalNeed?: string }).internalNeed}
-                        </p>
-                      ) : null}
                     </div>
+                    {c.description ? (
+                      <BlueprintProseText text={c.description} />
+                    ) : null}
+                    {impact ? (
+                      <p className="text-xs sm:text-sm text-amber-200/90 leading-relaxed">
+                        <span className="font-semibold text-amber-300">
+                          {formatPortalCopy(locale, 'characterImpactLabel')}{' '}
+                        </span>
+                        {impact}
+                      </p>
+                    ) : null}
+                    {(c as { externalGoal?: string }).externalGoal ? (
+                      <p className="sf-review-body-muted">
+                        <span className="sf-review-field-label normal-case tracking-normal text-amber-200/80">
+                          {fieldLabels.goal}{' '}
+                        </span>
+                        {(c as { externalGoal?: string }).externalGoal}
+                      </p>
+                    ) : null}
+                    {(c as { internalNeed?: string }).internalNeed ? (
+                      <p className="sf-review-body-muted">
+                        <span className="sf-review-field-label normal-case tracking-normal text-amber-200/80">
+                          {fieldLabels.need}{' '}
+                        </span>
+                        {(c as { internalNeed?: string }).internalNeed}
+                      </p>
+                    ) : null}
                   </div>
                 )
               })}
@@ -737,13 +741,13 @@ function SectionContent({
               {scenes.map((loc, i) => (
                 <div
                   key={i}
-                  className="rounded-lg border border-emerald-500/15 bg-emerald-500/5 px-3.5 py-3 border-l-2 border-l-emerald-500/40"
+                  className="rounded-lg border border-emerald-500/15 bg-emerald-500/5 px-3.5 py-3.5 border-l-2 border-l-emerald-500/40 space-y-2"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="sf-review-body font-semibold text-white">
+                    <div className="text-[15px] sm:text-base font-semibold text-white leading-snug break-words">
                       {loc.name || fieldLabels.locationFallback}
                       {loc.type ? (
-                        <span className="sf-review-body-muted font-normal"> ({loc.type})</span>
+                        <span className="text-sm text-gray-400 font-normal"> ({loc.type})</span>
                       ) : null}
                     </div>
                     {clientMode && loc.needsClientPhoto && (
@@ -754,11 +758,11 @@ function SectionContent({
                     )}
                   </div>
                   {loc.location || loc.description ? (
-                    <p className="sf-review-body mt-1">{loc.location || loc.description}</p>
+                    <BlueprintProseText text={loc.location || loc.description} />
                   ) : null}
                   {loc.atmosphere ? (
-                    <p className="sf-review-body-muted mt-1">
-                      <span className="sf-review-field-label normal-case tracking-normal">
+                    <p className="sf-review-body-muted">
+                      <span className="sf-review-field-label normal-case tracking-normal text-emerald-200/80">
                         {fieldLabels.atmosphere}{' '}
                       </span>
                       {loc.atmosphere}
@@ -766,7 +770,7 @@ function SectionContent({
                   ) : null}
                   {loc.furniture_props ? (
                     <p className="sf-review-body-muted">
-                      <span className="sf-review-field-label normal-case tracking-normal">
+                      <span className="sf-review-field-label normal-case tracking-normal text-emerald-200/80">
                         {fieldLabels.props}{' '}
                       </span>
                       {loc.furniture_props}
@@ -785,13 +789,13 @@ function SectionContent({
               {props.map((prop, i) => (
                 <div
                   key={i}
-                  className="rounded-lg border border-cyan-500/15 bg-cyan-500/5 px-3.5 py-3 border-l-2 border-l-cyan-500/40"
+                  className="rounded-lg border border-cyan-500/15 bg-cyan-500/5 px-3.5 py-3.5 border-l-2 border-l-cyan-500/40 space-y-2"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="sf-review-body font-semibold text-white">
+                    <div className="text-[15px] sm:text-base font-semibold text-white leading-snug break-words">
                       {prop.name || fieldLabels.propFallback}
                       {prop.category ? (
-                        <span className="sf-review-body-muted font-normal"> — {prop.category}</span>
+                        <span className="text-sm text-gray-400 font-normal"> — {prop.category}</span>
                       ) : null}
                     </div>
                     {clientMode && prop.needsClientPhoto && (
@@ -802,11 +806,11 @@ function SectionContent({
                     )}
                   </div>
                   {prop.description ? (
-                    <p className="sf-review-body mt-1">{prop.description}</p>
+                    <BlueprintProseText text={prop.description} />
                   ) : null}
                   {prop.significance ? (
-                    <p className="sf-review-body-muted mt-1">
-                      <span className="sf-review-field-label normal-case tracking-normal">
+                    <p className="sf-review-body-muted">
+                      <span className="sf-review-field-label normal-case tracking-normal text-cyan-200/80">
                         {fieldLabels.significance}{' '}
                       </span>
                       {prop.significance}
@@ -995,14 +999,14 @@ export function BlueprintReviewSection({
     >
       <div
         className={cn(
-          'flex items-center gap-2 px-4 py-3 border-b bg-gradient-to-r to-transparent',
+          'flex items-center gap-2 px-3 sm:px-4 py-3 border-b bg-gradient-to-r to-transparent',
           theme.headerGradient,
           theme.headerBorder
         )}
       >
         <button
           type="button"
-          className="flex-1 flex items-center gap-2.5 text-left hover:bg-white/5 -mx-1 px-1 py-0.5 rounded-lg transition-colors"
+          className="min-w-0 flex-1 flex items-center gap-2 text-left hover:bg-white/5 -mx-1 px-1 py-0.5 rounded-lg transition-colors"
           onClick={onToggle}
         >
           {expanded ? (
@@ -1011,9 +1015,11 @@ export function BlueprintReviewSection({
             <ChevronRight className={cn('h-5 w-5 shrink-0', theme.iconClass)} />
           )}
           <SectionIcon className={cn('h-4 w-4 shrink-0', theme.iconClass)} aria-hidden />
-          <span className={cn('sf-section-title', theme.iconClass)}>{title}</span>
+          <span className={cn('sf-section-title text-base sm:text-lg truncate', theme.iconClass)}>
+            {title}
+          </span>
           {canFeedback && feedback.score ? (
-            <span className="text-xs font-medium text-amber-400/90 ml-1">{feedback.score}/5</span>
+            <span className="text-xs font-medium text-amber-400/90 ml-1 shrink-0">{feedback.score}/5</span>
           ) : null}
         </button>
         {allowTts && (
@@ -1024,18 +1030,19 @@ export function BlueprintReviewSection({
             status={audioPlayerStatus}
             locale={locale}
             compact
+            className="shrink-0"
           />
         )}
       </div>
 
       {expanded && (
-        <div className="px-4 pb-4 pt-3 space-y-4">
+        <div className="px-3 sm:px-4 pb-4 pt-3.5 space-y-4">
           {translationNarration?.trim() ? (
-            <div className="rounded-lg border border-purple-500/25 bg-purple-500/8 px-3 py-3">
-              <div className="sf-review-field-label text-purple-300/90 mb-1">
+            <div className="rounded-lg border border-purple-500/25 bg-purple-500/8 px-3.5 py-3 space-y-1.5">
+              <div className="sf-review-field-label text-purple-300/90">
                 Narration ({title})
               </div>
-              <p className="sf-review-body">{translationNarration}</p>
+              <BlueprintProseText text={translationNarration} />
             </div>
           ) : null}
           <SectionContent

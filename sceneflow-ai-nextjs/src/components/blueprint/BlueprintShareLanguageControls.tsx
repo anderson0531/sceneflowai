@@ -75,7 +75,7 @@ export function BlueprintShareLanguageControls({
           filterCodes={filterCodes && filterCodes.length > 0 ? filterCodes : undefined}
           size="sm"
           intent="navigate"
-          className="min-w-[144px] sm:min-w-[164px]"
+          className="min-w-[116px] sm:min-w-[156px]"
         />
       </div>
     </div>

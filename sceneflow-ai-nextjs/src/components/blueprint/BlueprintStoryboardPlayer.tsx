@@ -20,6 +20,7 @@ import {
   X,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { BlueprintProseText } from './BlueprintProseText'
 import { GroupedLanguageSelector } from '@/components/vision/GroupedLanguageSelector'
 import { toGoogleTranslateCode } from '@/constants/veoLanguages'
 import { getLocaleDirection } from '@/i18n/locale'
@@ -1158,26 +1159,28 @@ export function BlueprintStoryboardPlayer({
               </div>
             )}
 
-            {/* Subtle top vignette + chapter metadata overlay (auto-hides in fullscreen) */}
+            {/* Subtle top vignette + chapter metadata overlay (hidden on small mobile non-fullscreen stills so artwork stays clear; auto-hides in fullscreen) */}
             <div
               className={cn(
                 'pointer-events-none absolute inset-x-0 top-0 h-20 bg-gradient-to-b from-black/70 to-transparent transition-opacity duration-300',
+                !isFullscreen && 'hidden sm:block',
                 isFullscreen && !fsControlsVisible ? 'opacity-0' : 'opacity-100'
               )}
               aria-hidden
             />
             <div
               className={cn(
-                'absolute top-3 left-3 right-3 flex items-center justify-between gap-2 transition-opacity duration-300',
+                'absolute top-3 left-3 right-3 items-center justify-between gap-2 transition-opacity duration-300',
+                isFullscreen ? 'flex' : 'hidden sm:flex',
                 isFullscreen && !fsControlsVisible ? 'opacity-0 pointer-events-none' : 'opacity-100'
               )}
             >
-              <div className="flex items-center gap-1.5 flex-wrap">
-                <span className="rounded-md bg-black/75 backdrop-blur-md border border-white/15 px-2.5 py-1 text-xs font-semibold text-white">
+              <div className="flex items-center gap-1.5 flex-wrap min-w-0">
+                <span className="rounded-md bg-black/75 backdrop-blur-md border border-white/15 px-2.5 py-1 text-xs font-semibold text-white truncate max-w-[65vw] sm:max-w-md">
                   {uiCopy.chapter} {activeBeat.chapterNumber} · {activeBeat.title}
                 </span>
                 {activeBeat.eraOrAge ? (
-                  <span className="inline-flex items-center gap-1 rounded-md bg-amber-950/80 backdrop-blur-md border border-amber-400/30 px-2 py-1 text-[11px] font-medium text-amber-200">
+                  <span className="hidden sm:inline-flex items-center gap-1 rounded-md bg-amber-950/80 backdrop-blur-md border border-amber-400/30 px-2 py-1 text-[11px] font-medium text-amber-200">
                     <Clock className="h-3 w-3" />
                     {activeBeat.eraOrAge}
                   </span>
@@ -1375,9 +1378,12 @@ export function BlueprintStoryboardPlayer({
 
           {/* Caption / Narration Copy Panel (seated below artwork; hidden in fullscreen) */}
           {!isFullscreen && showCaptions ? (
-            <div className="rounded-xl border border-slate-800 bg-slate-900/80 px-4 py-3 space-y-1">
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-xs font-semibold text-cyan-300">
+            <div className="rounded-xl border border-slate-800 bg-slate-900/85 px-3.5 sm:px-4 py-3 space-y-1.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-xs sm:text-sm font-semibold text-cyan-300 leading-snug">
+                  <span className="sm:hidden text-slate-400 font-mono mr-1.5">
+                    {activeBeat.chapterNumber}
+                  </span>
                   {activeBeat.title}
                   {activeBeat.intent ? (
                     <span className="text-slate-400 font-normal"> — {activeBeat.intent}</span>
@@ -1390,9 +1396,9 @@ export function BlueprintStoryboardPlayer({
                 ) : null}
               </div>
               {activeCaption ? (
-                <p className="text-xs sm:text-sm text-slate-200 leading-relaxed line-clamp-3">
-                  {activeCaption}
-                </p>
+                <div className="max-h-40 overflow-y-auto pr-1 custom-scrollbar">
+                  <BlueprintProseText text={activeCaption} size="compact" />
+                </div>
               ) : null}
             </div>
           ) : null}
