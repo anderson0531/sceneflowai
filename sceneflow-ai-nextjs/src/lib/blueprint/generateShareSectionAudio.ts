@@ -24,7 +24,10 @@ import {
   hashSectionNarrationText,
 } from './sectionNarrationText'
 import { getPayload, isBlueprintPayload } from './shareSession'
-import { translateBlueprintNarration } from './translateBlueprintNarration'
+import {
+  translateBlueprintNarration,
+  translateBlueprintNarrationBatch,
+} from './translateBlueprintNarration'
 import { buildBlueprintARNarrationText } from './arNarrationText'
 import { stripLeadingChapterNumber } from './beatFormatting'
 import {
@@ -285,15 +288,34 @@ export async function generateShareSectionAudio(
   let succeeded = 0
   let hasRemaining = false
 
-  for (const { section, text } of plan) {
-    attempted++
-    let speakableText = text
+  // Translate all Blueprint sections in ONE batched request (uses cached Vertex
+  // service-account path first, avoiding per-section Google Translate v2 403s).
+  let translatedPlanTexts: string[] | null = null
+  if (language === DEFAULT_SHARE_AUDIO_LANGUAGE) {
+    translatedPlanTexts = plan.map((p) => p.text)
+  } else {
     try {
-      speakableText = await translateBlueprintNarration(text, language)
+      translatedPlanTexts = await translateBlueprintNarrationBatch(
+        plan.map((p) => p.text),
+        language
+      )
     } catch (err) {
-      console.error(`[generateShareSectionAudio] translate ${section}:`, err)
-      if (language !== DEFAULT_SHARE_AUDIO_LANGUAGE) continue
-      speakableText = text
+      console.error('[generateShareSectionAudio] batch translate failed:', err)
+      translatedPlanTexts = null
+    }
+  }
+
+  for (let planIdx = 0; planIdx < plan.length; planIdx++) {
+    const { section, text } = plan[planIdx]!
+    attempted++
+    let speakableText = translatedPlanTexts?.[planIdx] ?? text
+    if (language !== DEFAULT_SHARE_AUDIO_LANGUAGE && !translatedPlanTexts) {
+      try {
+        speakableText = await translateBlueprintNarration(text, language)
+      } catch (err) {
+        console.error(`[generateShareSectionAudio] translate ${section}:`, err)
+        continue
+      }
     }
 
     sectionTranslations[section] = speakableText
@@ -624,17 +646,54 @@ async function generateShareBeatAudio(params: {
 
   let hasRemaining = false
 
+  // Build all raw chapter scripts upfront and translate all missing beats in ONE
+  // batched call (reusing cached Vertex/DB translations and avoiding 15+ individual
+  // v2 REST calls that hit 403 User Rate Limit Exceeded).
+  const rawBeatTexts = beats.map((beat, i) => buildSingleBeatNarrationText(beat, i))
+  const indicesNeedingTranslation: number[] = []
+  const textsNeedingTranslation: string[] = []
+  const resolvedBeatTexts: Array<string | null> = rawBeatTexts.map((rawText, i) => {
+    if (!rawText) return null
+    if (params.language === DEFAULT_SHARE_AUDIO_LANGUAGE) return rawText
+    const key = String(i)
+    const cachedTrans = transForLang[key]?.trim()
+    const cachedAudio = existingForLang[key]
+    if (cachedTrans && cachedAudio?.url) {
+      return cachedTrans
+    }
+    indicesNeedingTranslation.push(i)
+    textsNeedingTranslation.push(rawText)
+    return null
+  })
+
+  if (textsNeedingTranslation.length > 0) {
+    try {
+      const batchTranslated = await translateBlueprintNarrationBatch(
+        textsNeedingTranslation,
+        params.language
+      )
+      indicesNeedingTranslation.forEach((beatIdx, pos) => {
+        resolvedBeatTexts[beatIdx] = batchTranslated[pos] ?? rawBeatTexts[beatIdx] ?? null
+      })
+    } catch (err) {
+      console.error('[generateShareBeatAudio] batch translate failed:', err)
+    }
+  }
+
   for (let i = 0; i < beats.length; i++) {
     const key = String(i)
-    const rawText = buildSingleBeatNarrationText(beats[i]!, i)
+    const rawText = rawBeatTexts[i]
     if (!rawText) continue
 
-    let speakableText = rawText
-    try {
-      speakableText = await translateBlueprintNarration(rawText, params.language)
-    } catch (err) {
-      console.error(`[generateShareBeatAudio] translate beat ${i}:`, err)
-      if (params.language !== DEFAULT_SHARE_AUDIO_LANGUAGE) continue
+    let speakableText = resolvedBeatTexts[i]
+    if (!speakableText) {
+      try {
+        speakableText = await translateBlueprintNarration(rawText, params.language)
+      } catch (err) {
+        console.error(`[generateShareBeatAudio] translate beat ${i}:`, err)
+        if (params.language !== DEFAULT_SHARE_AUDIO_LANGUAGE) continue
+        speakableText = rawText
+      }
     }
 
     transForLang[key] = speakableText
