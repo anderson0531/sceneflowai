@@ -10,6 +10,14 @@ import {
   resolveAvailableAudioLanguages,
   resolveBeatAudioForLanguage,
 } from '@/lib/blueprint/storyboardPlayerHelpers'
+import {
+  formatStoryboardCopy,
+  getLocalizedMusicMoodLabel,
+  getStoryboardPlayerCopy,
+  hasBuiltInStoryboardPlayerLocale,
+  STORYBOARD_PLAYER_COPY,
+  STORYBOARD_PLAYER_COPY_KEYS,
+} from '@/lib/blueprint/storyboardPlayerCopy'
 
 const root = process.cwd()
 const readSource = (rel: string) => fs.readFileSync(path.join(root, rel), 'utf8')
@@ -92,10 +100,10 @@ describe('Blueprint Storyboard Player helpers', () => {
     const shareViewerSrc = readSource('src/components/blueprint/BlueprintShareViewer.tsx')
     const shareSectionSrc = readSource('src/components/blueprint/BlueprintReviewSection.tsx')
 
-    // Player capabilities: audio, background score, navigation controls, filmstrip, language controls, strict share-mode guard
+    // Player capabilities: audio, background score, navigation controls, filmstrip, language controls, localized labels, strict share-mode guard
     expect(playerSrc).toContain('ChapterMusicPlayer')
-    expect(playerSrc).toContain('Score On')
-    expect(playerSrc).toContain('Voice On')
+    expect(playerSrc).toContain('uiCopy.scoreOn')
+    expect(playerSrc).toContain('uiCopy.voiceOn')
     expect(playerSrc).toContain('SkipBack')
     expect(playerSrc).toContain('SkipForward')
     expect(playerSrc).toContain('GroupedLanguageSelector')
@@ -112,14 +120,14 @@ describe('Blueprint Storyboard Player helpers', () => {
     expect(studioCardSrc).toContain('mode="studio"')
     expect(studioCardSrc).toContain('Play Storyboard')
 
-    // Wired prominently into Shared Blueprint Link Hero (above the fold) + Chapters section
+    // Wired prominently into Shared Blueprint Link Hero (above the fold) + Chapters section (localized)
     const heroSrc = readSource('src/components/blueprint/BlueprintReviewHero.tsx')
     expect(heroSrc).toContain('onPlayStoryboard')
-    expect(heroSrc).toContain('Play Storyboard')
+    expect(heroSrc).toContain('playerCopy.playStoryboard')
     expect(shareViewerSrc).toContain('onPlayStoryboard=')
     expect(shareViewerSrc).toContain('<BlueprintStoryboardPlayer')
     expect(shareViewerSrc).toContain('mode="share"')
-    expect(shareSectionSrc).toContain('Storyboard Player')
+    expect(shareSectionSrc).toContain('getStoryboardPlayerCopy(locale).playerTitle')
   })
 
   it('prominently showcases the Shared Blueprint & 15-Chapter Storyboard Player value proposition on the landing page', () => {
@@ -193,6 +201,62 @@ describe('Blueprint Storyboard Player helpers', () => {
 
     // Player handles autoplay block and unpublished audio clearly
     expect(playerSrc).toContain('autoplayBlocked')
-    expect(playerSrc).toContain('Switch to {code}')
+    expect(playerSrc).toContain('uiCopy.switchToLang')
+  })
+
+  it('translates all Storyboard Player control labels, chapters, and mood tags across all 14 built-in locales plus dynamic fallback', () => {
+    const en = STORYBOARD_PLAYER_COPY.en
+    expect(en.playStoryboard).toBe('Play Storyboard')
+    expect(en.voiceOn).toBe('Voice On')
+    expect(en.scoreOn).toBe('Score On')
+
+    const nonEnLocales = [
+      'es',
+      'pt',
+      'hi',
+      'zh-CN',
+      'ar',
+      'th',
+      'ja',
+      'ko',
+      'de',
+      'fr',
+      'it',
+      'nl',
+      'ru',
+    ] as const
+
+    for (const loc of nonEnLocales) {
+      const copy = getStoryboardPlayerCopy(loc)
+      for (const key of STORYBOARD_PLAYER_COPY_KEYS) {
+        expect(copy[key], `${loc}.${key} must be non-empty`).toBeTruthy()
+      }
+      expect(copy.play, `${loc}.play`).not.toBe(en.play)
+      expect(copy.chapter, `${loc}.chapter`).not.toBe(en.chapter)
+      expect(copy.voiceOn, `${loc}.voiceOn`).not.toBe(en.voiceOn)
+      expect(copy.scoreOn, `${loc}.scoreOn`).not.toBe(en.scoreOn)
+      expect(copy.captions, `${loc}.captions`).not.toBe(en.captions)
+      expect(copy.close, `${loc}.close`).not.toBe(en.close)
+    }
+
+    expect(
+      formatStoryboardCopy(getStoryboardPlayerCopy('es').chapterOf, { current: '03', total: '15' })
+    ).toBe('Capítulo 03 de 15')
+    expect(
+      formatStoryboardCopy(getStoryboardPlayerCopy('th').chapterOf, { current: '02', total: '15' })
+    ).toBe('บทที่ 02 จาก 15')
+    expect(getLocalizedMusicMoodLabel(getStoryboardPlayerCopy('fr'), 'thriller_scifi')).toBe(
+      'Musique thriller atmosphérique'
+    )
+
+    expect(hasBuiltInStoryboardPlayerLocale('es-MX')).toBe(true)
+    expect(hasBuiltInStoryboardPlayerLocale('zh-TW')).toBe(true)
+    expect(hasBuiltInStoryboardPlayerLocale('vi')).toBe(false)
+    expect(hasBuiltInStoryboardPlayerLocale('tr')).toBe(false)
+
+    const playerSrc = readSource('src/components/blueprint/BlueprintStoryboardPlayer.tsx')
+    expect(playerSrc).toContain('dynamicUiCopyCache')
+    expect(playerSrc).toContain('translatedStudioContentByKey')
+    expect(playerSrc).toContain('dir={textDirection}')
   })
 })

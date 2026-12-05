@@ -6,6 +6,7 @@ import {
   formatPortalCopy,
   type ClientPortalLocale,
 } from '@/lib/intake/clientPortalCopy'
+import { getStoryboardPlayerCopy } from '@/lib/blueprint/storyboardPlayerCopy'
 
 type Props = {
   title: string
@@ -37,13 +38,14 @@ export function BlueprintReviewHero({
   locale = 'en',
   onPlayStoryboard,
 }: Props) {
+  const playerCopy = getStoryboardPlayerCopy(locale)
   const pills = [
     genre?.trim() ? { icon: Film, label: genre.trim() } : null,
     runtimeLabel?.trim() ? { icon: Clock, label: runtimeLabel.trim() } : null,
     typeof chapterCount === 'number' && chapterCount > 0
       ? {
           icon: Layers,
-          label: `${chapterCount} ${chapterCount === 1 ? 'Chapter' : 'Chapters'}`,
+          label: `${chapterCount} ${chapterCount === 1 ? playerCopy.chapter : playerCopy.chapters}`,
         }
       : null,
     visualStyle?.trim() ? { icon: Palette, label: visualStyle.trim() } : null,
@@ -115,7 +117,7 @@ export function BlueprintReviewHero({
               title="Play narrated storyboard with background score, chapter navigation, and language controls"
             >
               <Play className="h-4 w-4 sm:h-5 sm:w-5 fill-current" />
-              <span>Play Storyboard</span>
+              <span>{playerCopy.playStoryboard}</span>
             </button>
           ) : null}
         </div>

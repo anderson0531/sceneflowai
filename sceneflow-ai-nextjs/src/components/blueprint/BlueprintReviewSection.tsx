@@ -27,6 +27,7 @@ import {
   getSpeechLangForPortalLocale,
   type ClientPortalLocale,
 } from '@/lib/intake/clientPortalCopy'
+import { getStoryboardPlayerCopy } from '@/lib/blueprint/storyboardPlayerCopy'
 import {
   BlueprintSectionAudioPlayer,
   type BlueprintSectionAudioPlayerStatus,
@@ -292,7 +293,7 @@ function IllustratedBeatsList({
               title="Open full 16:9 Storyboard Player with narration, background score, and chapter navigation"
             >
               <Film className="h-3.5 w-3.5 text-cyan-300" />
-              <span>Storyboard Player</span>
+              <span>{getStoryboardPlayerCopy(locale).playerTitle}</span>
             </button>
           ) : null}
           {allowTts && playableIndices.length > 0 ? (

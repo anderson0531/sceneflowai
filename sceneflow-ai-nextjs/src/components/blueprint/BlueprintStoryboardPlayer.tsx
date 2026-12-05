@@ -22,6 +22,7 @@ import {
 import { cn } from '@/lib/utils'
 import { GroupedLanguageSelector } from '@/components/vision/GroupedLanguageSelector'
 import { toGoogleTranslateCode } from '@/constants/veoLanguages'
+import { getLocaleDirection } from '@/i18n/locale'
 import { DEFAULT_BLUEPRINT_GEMINI_VOICE } from '@/lib/tts/blueprintTtsConstants'
 import {
   abortableSleep,
@@ -38,8 +39,25 @@ import {
   getPreviousChapterIndex,
   normalizeStoryboardPlayerBeats,
 } from '@/lib/blueprint/storyboardPlayerHelpers'
+import {
+  formatStoryboardCopy,
+  getLocalizedMusicMoodLabel,
+  getStoryboardPlayerCopy,
+  hasBuiltInStoryboardPlayerLocale,
+  STORYBOARD_PLAYER_COPY,
+  STORYBOARD_PLAYER_COPY_KEYS,
+  type StoryboardPlayerStrings,
+} from '@/lib/blueprint/storyboardPlayerCopy'
 
 const SILENT_SLIDE_DURATION_SEC = 8
+/** Module-level cache for dynamically translated UI labels (for languages beyond the 14 built-in locales). */
+const dynamicUiCopyCache = new Map<string, StoryboardPlayerStrings>()
+
+interface TranslatedStudioContent {
+  title: string
+  genre?: string
+  chapters: Array<{ title: string; intent: string; eraOrAge: string; synopsis: string }>
+}
 
 export interface BlueprintStoryboardPlayerProps {
   open: boolean
@@ -107,6 +125,164 @@ export function BlueprintStoryboardPlayer({
   const [audioNotice, setAudioNotice] = useState<string | null>(null)
   const [autoplayBlocked, setAutoplayBlocked] = useState(false)
   const [translatedStudioCaptions, setTranslatedStudioCaptions] = useState<Record<string, string>>({})
+  const [dynamicUiCopy, setDynamicUiCopy] = useState<Record<string, StoryboardPlayerStrings>>({})
+  const [translatedStudioContentByKey, setTranslatedStudioContentByKey] = useState<
+    Record<string, TranslatedStudioContent>
+  >({})
+
+  const normalizedLangKey = (language || 'en').trim().toLowerCase()
+  const baseLangCode = normalizedLangKey.startsWith('zh')
+    ? 'zh'
+    : normalizedLangKey.split('-')[0] || 'en'
+  const textDirection = getLocaleDirection(baseLangCode)
+
+  const uiCopy: StoryboardPlayerStrings = useMemo(() => {
+    if (hasBuiltInStoryboardPlayerLocale(language)) {
+      return getStoryboardPlayerCopy(language)
+    }
+    return (
+      dynamicUiCopy[normalizedLangKey] ||
+      dynamicUiCopyCache.get(normalizedLangKey) ||
+      STORYBOARD_PLAYER_COPY.en
+    )
+  }, [language, normalizedLangKey, dynamicUiCopy])
+
+  const uiCopyRef = useRef(uiCopy)
+  useEffect(() => {
+    uiCopyRef.current = uiCopy
+  }, [uiCopy])
+
+  // Batch-translate static player controls once for languages beyond the 14 built-in locales
+  useEffect(() => {
+    if (!open || hasBuiltInStoryboardPlayerLocale(language)) return
+    if (dynamicUiCopyCache.has(normalizedLangKey) || dynamicUiCopy[normalizedLangKey]) return
+
+    let cancelled = false
+    const controller = new AbortController()
+    const targetCode = toGoogleTranslateCode(language)
+    const sourceValues = STORYBOARD_PLAYER_COPY_KEYS.map((k) => STORYBOARD_PLAYER_COPY.en[k])
+
+    ;(async () => {
+      try {
+        const res = await fetch('/api/translate', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          signal: controller.signal,
+          body: JSON.stringify({
+            texts: sourceValues,
+            targetLanguage: targetCode,
+            sourceLanguage: 'en',
+          }),
+        })
+        if (!res.ok || cancelled) return
+        const data = await res.json().catch(() => ({}))
+        const translated = Array.isArray(data?.translatedTexts) ? data.translatedTexts : null
+        if (!translated || translated.length !== STORYBOARD_PLAYER_COPY_KEYS.length || cancelled) {
+          return
+        }
+        const dict = { ...STORYBOARD_PLAYER_COPY.en }
+        STORYBOARD_PLAYER_COPY_KEYS.forEach((key, i) => {
+          const val = translated[i]
+          if (typeof val === 'string' && val.trim()) {
+            dict[key] = val.trim()
+          }
+        })
+        dynamicUiCopyCache.set(normalizedLangKey, dict)
+        setDynamicUiCopy((prev) => ({ ...prev, [normalizedLangKey]: dict }))
+      } catch {
+        // Keep English fallback on transient translation errors
+      }
+    })()
+
+    return () => {
+      cancelled = true
+      controller.abort()
+    }
+  }, [open, language, normalizedLangKey, dynamicUiCopy])
+
+  // In Studio mode, batch-translate film title, genre, and all chapter cards/badges when switching languages
+  const studioContentSig = useMemo(() => {
+    if (mode !== 'studio' || baseLangCode === 'en') return ''
+    const beatSig = chapters.map((c) => `${c.title}|${c.intent}|${c.eraOrAge}`).join('§')
+    return `${normalizedLangKey}::${title}::${genre || ''}::${beatSig}`
+  }, [mode, baseLangCode, normalizedLangKey, title, genre, chapters])
+
+  useEffect(() => {
+    if (!open || mode !== 'studio' || baseLangCode === 'en' || !studioContentSig) return
+    if (translatedStudioContentByKey[studioContentSig]) return
+
+    let cancelled = false
+    const controller = new AbortController()
+    const targetCode = toGoogleTranslateCode(language)
+
+    const payloadTexts: string[] = [title, genre || '']
+    for (const ch of chapters) {
+      payloadTexts.push(ch.title, ch.intent, ch.eraOrAge, ch.synopsis)
+    }
+
+    ;(async () => {
+      try {
+        const res = await fetch('/api/translate', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          signal: controller.signal,
+          body: JSON.stringify({
+            texts: payloadTexts,
+            targetLanguage: targetCode,
+            sourceLanguage: 'en',
+          }),
+        })
+        if (!res.ok || cancelled) return
+        const data = await res.json().catch(() => ({}))
+        const translated = Array.isArray(data?.translatedTexts) ? data.translatedTexts : null
+        if (!translated || translated.length < 2 || cancelled) return
+
+        const translatedChapters = chapters.map((ch, i) => {
+          const base = 2 + i * 4
+          return {
+            title:
+              typeof translated[base] === 'string' && translated[base].trim()
+                ? translated[base].trim()
+                : ch.title,
+            intent:
+              typeof translated[base + 1] === 'string' && translated[base + 1].trim()
+                ? translated[base + 1].trim()
+                : ch.intent,
+            eraOrAge:
+              typeof translated[base + 2] === 'string' && translated[base + 2].trim()
+                ? translated[base + 2].trim()
+                : ch.eraOrAge,
+            synopsis:
+              typeof translated[base + 3] === 'string' && translated[base + 3].trim()
+                ? translated[base + 3].trim()
+                : ch.synopsis,
+          }
+        })
+
+        setTranslatedStudioContentByKey((prev) => ({
+          ...prev,
+          [studioContentSig]: {
+            title:
+              typeof translated[0] === 'string' && translated[0].trim()
+                ? translated[0].trim()
+                : title,
+            genre:
+              genre && typeof translated[1] === 'string' && translated[1].trim()
+                ? translated[1].trim()
+                : genre,
+            chapters: translatedChapters,
+          },
+        }))
+      } catch {
+        // Fallback cleanly to source English metadata
+      }
+    })()
+
+    return () => {
+      cancelled = true
+      controller.abort()
+    }
+  }, [open, mode, baseLangCode, language, studioContentSig, translatedStudioContentByKey, title, genre, chapters])
 
   const containerRef = useRef<HTMLDivElement | null>(null)
   const audioElRef = useRef<HTMLAudioElement | null>(null)
@@ -376,9 +552,9 @@ export function BlueprintStoryboardPlayer({
           if (reqSeq !== playRequestSeqRef.current || controller.signal.aborted) return
           setIsLoadingAudio(false)
           startSilentSlideTimer(
-            err instanceof Error
-              ? `Narration unavailable (${err.message}) — advancing slide with score`
-              : 'Narration unavailable — advancing slide with score'
+            err instanceof Error && err.message
+              ? `${uiCopyRef.current.noticeNarrationUnavailable} (${err.message})`
+              : uiCopyRef.current.noticeNarrationUnavailable
           )
           return
         } finally {
@@ -406,10 +582,12 @@ export function BlueprintStoryboardPlayer({
         startSilentSlideTimer(
           mode === 'share' && allowTts
             ? hasOtherPublishedLang
-              ? `Narration is not published in ${language.toUpperCase()} — switch to a published language above.`
+              ? formatStoryboardCopy(uiCopyRef.current.noticeNotPublishedInLang, {
+                  lang: language.toUpperCase(),
+                })
               : hasAnyBeatInSelectedLang
-                ? 'Chapter narration not generated for this beat — advancing with background score.'
-                : 'Narration audio has not been published for this shared Blueprint yet — playing visual storyboard with background score. (Creator: publish audio in Studio → Collaborate → Reviewer Audio.)'
+                ? uiCopyRef.current.noticeBeatNotGenerated
+                : uiCopyRef.current.noticeNotPublishedYet
             : undefined
         )
         return
@@ -441,7 +619,7 @@ export function BlueprintStoryboardPlayer({
 
       el.onerror = () => {
         if (reqSeq !== playRequestSeqRef.current) return
-        startSilentSlideTimer('Chapter audio unavailable — continuing with score')
+        startSilentSlideTimer(uiCopyRef.current.noticeAudioUnavailable)
       }
 
       try {
@@ -452,7 +630,7 @@ export function BlueprintStoryboardPlayer({
         musicPlayerRef.current?.fadeOutAndStop()
         setIsPlaying(false)
         setAutoplayBlocked(true)
-        setAudioNotice('Tap Play to start audio narration and background score.')
+        setAudioNotice(uiCopyRef.current.noticeTapPlay)
         return
       }
 
@@ -639,13 +817,34 @@ export function BlueprintStoryboardPlayer({
 
   if (!open || totalChapters === 0) return null
 
-  const activeBeat = chapters[currentIndex] || chapters[0]!
+  const translatedStudioContent = studioContentSig
+    ? translatedStudioContentByKey[studioContentSig]
+    : undefined
+  const displayTitle = translatedStudioContent?.title || title
+  const displayGenre = translatedStudioContent?.genre || genre
+  const displayChapters = translatedStudioContent
+    ? chapters.map((ch, idx) => {
+        const tr = translatedStudioContent.chapters[idx]
+        return tr
+          ? {
+              ...ch,
+              title: tr.title,
+              intent: tr.intent,
+              eraOrAge: tr.eraOrAge,
+              synopsis: tr.synopsis,
+            }
+          : ch
+      })
+    : chapters
+
+  const activeBeat = displayChapters[currentIndex] || displayChapters[0]!
   const activeImage = activeBeat.imageUrl || heroImageUrl
   const studioCaptionKey = `${activeBeat.index}:${language}:${voiceId}:${(directorNotes || '').trim()}`
   const activeCaption =
     mode === 'share'
       ? beatTranslationMap?.[String(activeBeat.index)] || activeBeat.synopsis
       : translatedStudioCaptions[studioCaptionKey] || activeBeat.synopsis
+  const localizedMoodLabel = getLocalizedMusicMoodLabel(uiCopy, musicSource.mood, musicSource.label)
   const progressPct = durationSec > 0 ? Math.min(100, (currentTimeSec / durationSec) * 100) : 0
   const hasPrev = currentIndex > 0
   const hasNext = currentIndex < totalChapters - 1
@@ -653,9 +852,10 @@ export function BlueprintStoryboardPlayer({
   return (
     <div
       ref={containerRef}
+      dir={textDirection}
       role="dialog"
       aria-modal="true"
-      aria-label={`${title} — Storyboard Player`}
+      aria-label={`${displayTitle} — ${uiCopy.playerTitle}`}
       className="fixed inset-0 z-50 flex flex-col bg-slate-950/95 backdrop-blur-md text-slate-100"
     >
       {/* Top Cinema Header Bar */}
@@ -665,19 +865,22 @@ export function BlueprintStoryboardPlayer({
             <Film className="h-4 w-4 text-cyan-400" />
           </div>
           <div className="min-w-0">
-            <h2 className="text-sm sm:text-base font-semibold text-white truncate">{title}</h2>
+            <h2 className="text-sm sm:text-base font-semibold text-white truncate">{displayTitle}</h2>
             <div className="flex items-center gap-2 text-[11px] text-slate-400">
               <span>
-                Chapter {activeBeat.chapterNumber} of {String(totalChapters).padStart(2, '0')}
+                {formatStoryboardCopy(uiCopy.chapterOf, {
+                  current: activeBeat.chapterNumber,
+                  total: String(totalChapters).padStart(2, '0'),
+                })}
               </span>
-              {genre ? (
+              {displayGenre ? (
                 <>
                   <span aria-hidden>•</span>
-                  <span className="truncate">{genre}</span>
+                  <span className="truncate">{displayGenre}</span>
                 </>
               ) : null}
               <span aria-hidden>•</span>
-              <span className="text-purple-300/90 truncate">{musicSource.label}</span>
+              <span className="text-purple-300/90 truncate">{localizedMoodLabel}</span>
             </div>
           </div>
         </div>
@@ -698,7 +901,9 @@ export function BlueprintStoryboardPlayer({
           ) : availableAudioLanguages.length > 1 ? (
             <div className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700/80 bg-slate-900/90 px-2 py-1">
               <Globe className="h-3.5 w-3.5 text-purple-400 shrink-0" />
-              <span className="text-[11px] text-slate-400 hidden sm:inline">Audio:</span>
+              <span className="text-[11px] text-slate-400 hidden sm:inline">
+                {uiCopy.audioLabel}
+              </span>
               {availableAudioLanguages.map((code) => {
                 const isSelected = language === code || language.startsWith(`${code}-`)
                 return (
@@ -729,8 +934,8 @@ export function BlueprintStoryboardPlayer({
             type="button"
             onClick={() => void handleToggleFullscreen()}
             className="inline-flex items-center justify-center rounded-lg border border-slate-700/80 bg-slate-900/80 hover:bg-slate-800 p-1.5 text-slate-300 hover:text-white transition"
-            title={isFullscreen ? 'Exit fullscreen' : 'Fullscreen'}
-            aria-label={isFullscreen ? 'Exit fullscreen' : 'Fullscreen'}
+            title={isFullscreen ? uiCopy.exitFullscreen : uiCopy.fullscreen}
+            aria-label={isFullscreen ? uiCopy.exitFullscreen : uiCopy.fullscreen}
           >
             {isFullscreen ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}
           </button>
@@ -742,10 +947,10 @@ export function BlueprintStoryboardPlayer({
               onOpenChange(false)
             }}
             className="inline-flex items-center gap-1 rounded-lg border border-slate-700/80 bg-slate-900/80 hover:border-rose-500/50 hover:text-rose-200 px-2.5 py-1.5 text-xs font-medium text-slate-200 transition"
-            aria-label="Close storyboard player"
+            aria-label={uiCopy.closePlayerAria}
           >
             <X className="h-4 w-4" />
-            <span className="hidden sm:inline">Close</span>
+            <span className="hidden sm:inline">{uiCopy.close}</span>
           </button>
         </div>
       </header>
@@ -769,7 +974,7 @@ export function BlueprintStoryboardPlayer({
             ) : (
               <div className="h-full w-full flex flex-col items-center justify-center p-8 text-center bg-gradient-to-br from-slate-900 via-indigo-950/50 to-slate-950">
                 <span className="text-xs font-mono uppercase tracking-widest text-cyan-400 mb-2">
-                  Chapter {activeBeat.chapterNumber}
+                  {uiCopy.chapter} {activeBeat.chapterNumber}
                 </span>
                 <h3 className="text-2xl sm:text-3xl font-bold text-white max-w-xl">
                   {activeBeat.title}
@@ -788,7 +993,7 @@ export function BlueprintStoryboardPlayer({
             <div className="absolute top-3 left-3 right-3 flex items-center justify-between gap-2">
               <div className="flex items-center gap-1.5 flex-wrap">
                 <span className="rounded-md bg-black/75 backdrop-blur-md border border-white/15 px-2.5 py-1 text-xs font-semibold text-white">
-                  Chapter {activeBeat.chapterNumber} · {activeBeat.title}
+                  {uiCopy.chapter} {activeBeat.chapterNumber} · {activeBeat.title}
                 </span>
                 {activeBeat.eraOrAge ? (
                   <span className="inline-flex items-center gap-1 rounded-md bg-amber-950/80 backdrop-blur-md border border-amber-400/30 px-2 py-1 text-[11px] font-medium text-amber-200">
@@ -799,7 +1004,7 @@ export function BlueprintStoryboardPlayer({
               </div>
               {activeBeat.minutes ? (
                 <span className="rounded-md bg-black/75 backdrop-blur-md border border-white/15 px-2 py-1 text-xs font-medium text-emerald-300 tabular-nums shrink-0">
-                  {activeBeat.minutes} min
+                  {activeBeat.minutes} {uiCopy.minutesUnit}
                 </span>
               ) : null}
             </div>
@@ -809,7 +1014,11 @@ export function BlueprintStoryboardPlayer({
               <div className="absolute inset-0 flex items-center justify-center bg-black/35 backdrop-blur-[1px]">
                 <div className="inline-flex items-center gap-2 rounded-full border border-cyan-500/40 bg-slate-950/90 px-4 py-2 text-xs font-medium text-cyan-200 shadow-lg">
                   <Loader2 className="h-4 w-4 animate-spin text-cyan-400" />
-                  <span>Preparing Chapter {activeBeat.chapterNumber} narration…</span>
+                  <span>
+                    {formatStoryboardCopy(uiCopy.preparingChapterNarration, {
+                      chapter: activeBeat.chapterNumber,
+                    })}
+                  </span>
                 </div>
               </div>
             ) : null}
@@ -823,7 +1032,11 @@ export function BlueprintStoryboardPlayer({
                   className="inline-flex items-center gap-2.5 rounded-full bg-emerald-500 hover:bg-emerald-400 px-6 py-3 text-sm font-bold text-slate-950 shadow-xl shadow-black/60 transition"
                 >
                   <Play className="h-4 w-4 fill-current" />
-                  <span>Start Chapter {activeBeat.chapterNumber} Narration</span>
+                  <span>
+                    {formatStoryboardCopy(uiCopy.startChapterNarration, {
+                      chapter: activeBeat.chapterNumber,
+                    })}
+                  </span>
                 </button>
               </div>
             ) : null}
@@ -848,7 +1061,7 @@ export function BlueprintStoryboardPlayer({
                       onClick={() => onLanguageChange(code)}
                       className="rounded-md border border-emerald-400/50 bg-emerald-500/20 hover:bg-emerald-500/30 px-2 py-0.5 text-[11px] font-semibold uppercase text-emerald-100 transition"
                     >
-                      Switch to {code}
+                      {formatStoryboardCopy(uiCopy.switchToLang, { lang: code.toUpperCase() })}
                     </button>
                   ))}
                 </div>
@@ -867,7 +1080,9 @@ export function BlueprintStoryboardPlayer({
                   ) : null}
                 </span>
                 {mode === 'studio' && voiceName ? (
-                  <span className="text-[11px] text-slate-400 shrink-0">Voice: {voiceName}</span>
+                  <span className="text-[11px] text-slate-400 shrink-0">
+                    {uiCopy.voiceLabel} {voiceName}
+                  </span>
                 ) : null}
               </div>
               {activeCaption ? (
@@ -883,8 +1098,8 @@ export function BlueprintStoryboardPlayer({
       {/* Bottom Transport Controls + Chapter Filmstrip */}
       <footer className="shrink-0 border-t border-slate-800/80 bg-slate-950/95 px-4 sm:px-6 py-3 space-y-3">
         <div className="max-w-4xl mx-auto space-y-2.5">
-          {/* Progress Scrubber */}
-          <div className="flex items-center gap-3">
+          {/* Progress Scrubber (kept LTR so timeline progresses left-to-right cleanly) */}
+          <div dir="ltr" className="flex items-center gap-3">
             <span className="text-[11px] font-mono text-slate-400 tabular-nums w-9 text-right">
               {formatPlayerClock(currentTimeSec)}
             </span>
@@ -896,7 +1111,7 @@ export function BlueprintStoryboardPlayer({
                 step={0.1}
                 value={Math.min(currentTimeSec, durationSec > 0 ? durationSec : 1)}
                 onChange={handleScrub}
-                aria-label="Chapter narration progress"
+                aria-label={uiCopy.narrationProgressAria}
                 className="w-full h-1.5 accent-emerald-400 cursor-pointer bg-slate-800 rounded-lg"
                 style={{
                   background: `linear-gradient(to right, rgb(52 211 153) ${progressPct}%, rgb(30 41 59) ${progressPct}%)`,
@@ -922,14 +1137,16 @@ export function BlueprintStoryboardPlayer({
                     : 'border-emerald-500/35 bg-emerald-500/12 text-emerald-200 hover:bg-emerald-500/20'
                 )}
                 aria-pressed={!narrationMuted}
-                title={narrationMuted ? 'Unmute narration' : 'Mute narration'}
+                title={narrationMuted ? uiCopy.unmuteNarration : uiCopy.muteNarration}
               >
                 {narrationMuted ? (
                   <VolumeX className="h-3.5 w-3.5" />
                 ) : (
                   <Volume2 className="h-3.5 w-3.5" />
                 )}
-                <span className="hidden sm:inline">{narrationMuted ? 'Voice Off' : 'Voice On'}</span>
+                <span className="hidden sm:inline">
+                  {narrationMuted ? uiCopy.voiceOff : uiCopy.voiceOn}
+                </span>
               </button>
 
               <button
@@ -942,21 +1159,23 @@ export function BlueprintStoryboardPlayer({
                     : 'border-slate-700 bg-slate-900 text-slate-400'
                 )}
                 aria-pressed={musicEnabled}
-                title={`${musicSource.label} (M)`}
+                title={`${localizedMoodLabel} (M)`}
               >
                 {musicEnabled ? <Music className="h-3.5 w-3.5" /> : <VolumeX className="h-3.5 w-3.5" />}
-                <span className="hidden sm:inline">{musicEnabled ? 'Score On' : 'Score Off'}</span>
+                <span className="hidden sm:inline">
+                  {musicEnabled ? uiCopy.scoreOn : uiCopy.scoreOff}
+                </span>
               </button>
             </div>
 
-            {/* Center: Chapter Transport */}
-            <div className="flex items-center gap-2">
+            {/* Center: Chapter Transport (LTR icon ordering for familiar media controls) */}
+            <div dir="ltr" className="flex items-center gap-2">
               <button
                 type="button"
                 onClick={handleRestart}
                 className="inline-flex items-center justify-center rounded-lg border border-slate-700/80 bg-slate-900 hover:bg-slate-800 p-2 text-slate-300 hover:text-white transition"
-                title="Restart from Chapter 01"
-                aria-label="Restart from Chapter 1"
+                title={uiCopy.restartFromChapter1}
+                aria-label={uiCopy.restartFromChapter1}
               >
                 <RotateCcw className="h-4 w-4" />
               </button>
@@ -966,8 +1185,8 @@ export function BlueprintStoryboardPlayer({
                 onClick={handlePrevChapter}
                 disabled={!hasPrev}
                 className="inline-flex items-center justify-center rounded-lg border border-slate-700/80 bg-slate-900 hover:bg-slate-800 disabled:opacity-40 p-2 text-slate-200 hover:text-white transition"
-                title="Previous chapter (Left arrow)"
-                aria-label="Previous chapter"
+                title={uiCopy.previousChapter}
+                aria-label={uiCopy.previousChapter}
               >
                 <SkipBack className="h-4 w-4" />
               </button>
@@ -981,8 +1200,8 @@ export function BlueprintStoryboardPlayer({
                     ? 'bg-amber-500 hover:bg-amber-400 text-slate-950'
                     : 'bg-emerald-500 hover:bg-emerald-400 text-slate-950'
                 )}
-                title={isPlaying ? 'Pause (Space)' : 'Play (Space)'}
-                aria-label={isPlaying ? 'Pause storyboard' : 'Play storyboard'}
+                title={isPlaying ? `${uiCopy.pause} (Space)` : `${uiCopy.play} (Space)`}
+                aria-label={isPlaying ? uiCopy.pauseStoryboardAria : uiCopy.playStoryboardAria}
               >
                 {isLoadingAudio ? (
                   <Loader2 className="h-4 w-4 animate-spin" />
@@ -991,7 +1210,7 @@ export function BlueprintStoryboardPlayer({
                 ) : (
                   <Play className="h-4 w-4" />
                 )}
-                <span>{isPlaying ? 'Pause' : 'Play'}</span>
+                <span>{isPlaying ? uiCopy.pause : uiCopy.play}</span>
               </button>
 
               <button
@@ -999,8 +1218,8 @@ export function BlueprintStoryboardPlayer({
                 onClick={handleNextChapter}
                 disabled={!hasNext}
                 className="inline-flex items-center justify-center rounded-lg border border-slate-700/80 bg-slate-900 hover:bg-slate-800 disabled:opacity-40 p-2 text-slate-200 hover:text-white transition"
-                title="Next chapter (Right arrow)"
-                aria-label="Next chapter"
+                title={uiCopy.nextChapter}
+                aria-label={uiCopy.nextChapter}
               >
                 <SkipForward className="h-4 w-4" />
               </button>
@@ -1018,10 +1237,10 @@ export function BlueprintStoryboardPlayer({
                     : 'border-slate-700 bg-slate-900 text-slate-400'
                 )}
                 aria-pressed={showCaptions}
-                title="Toggle chapter captions"
+                title={uiCopy.toggleCaptions}
               >
                 <Subtitles className="h-3.5 w-3.5" />
-                <span className="hidden sm:inline">Captions</span>
+                <span className="hidden sm:inline">{uiCopy.captions}</span>
               </button>
             </div>
           </div>
@@ -1030,9 +1249,9 @@ export function BlueprintStoryboardPlayer({
           <div
             ref={stripRef}
             className="flex items-center gap-2 overflow-x-auto pb-1 custom-scrollbar"
-            aria-label="Chapter navigation strip"
+            aria-label={uiCopy.chapterStripAria}
           >
-            {chapters.map((chapter) => {
+            {displayChapters.map((chapter) => {
               const isActive = chapter.index === currentIndex
               const hasShareAudio =
                 mode === 'share' ? Boolean(beatAudioMap?.[String(chapter.index)]?.url) : true
@@ -1044,7 +1263,7 @@ export function BlueprintStoryboardPlayer({
                   data-chapter-thumb={chapter.index}
                   onClick={() => void playChapterAtIndex(chapter.index)}
                   className={cn(
-                    'group shrink-0 w-32 sm:w-36 rounded-lg border overflow-hidden text-left transition',
+                    'group shrink-0 w-32 sm:w-36 rounded-lg border overflow-hidden text-start transition',
                     isActive
                       ? 'border-emerald-400 ring-1 ring-emerald-400/50 bg-emerald-950/40'
                       : 'border-slate-800 bg-slate-900/70 hover:border-slate-600'
@@ -1070,7 +1289,7 @@ export function BlueprintStoryboardPlayer({
                     {hasShareAudio ? (
                       <span
                         className="absolute top-1 right-1 h-2 w-2 rounded-full bg-emerald-400 shadow"
-                        title="Narration available"
+                        title={uiCopy.narrationAvailable}
                       />
                     ) : null}
                   </div>
