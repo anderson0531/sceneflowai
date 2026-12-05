@@ -5,6 +5,7 @@ import { Loader2, Pause, Play } from 'lucide-react'
 import { toast } from 'sonner'
 import { cn } from '@/lib/utils'
 import type { BlueprintSectionAudioEntry } from '@/lib/blueprint/shareTypes'
+import { getBlueprintShareFieldCopy } from '@/lib/blueprint/blueprintShareFieldCopy'
 
 export type BlueprintSectionAudioPlayerStatus =
   | 'idle'
@@ -21,17 +22,21 @@ type Props = {
   onRequestAudio?: () => void
   compact?: boolean
   className?: string
+  locale?: string
 }
 
 export function BlueprintSectionAudioPlayer({
   sectionId,
-  label = 'Listen',
+  label,
   audio,
   status: statusProp,
   onRequestAudio,
   compact = false,
   className,
+  locale = 'en',
 }: Props) {
+  const labels = getBlueprintShareFieldCopy(locale)
+  const resolvedLabel = label || labels.listen
   const audioRef = useRef<HTMLAudioElement | null>(null)
   const [playing, setPlaying] = useState(false)
   const [loading, setLoading] = useState(false)
@@ -83,7 +88,7 @@ export function BlueprintSectionAudioPlayer({
 
   const isPreparing = status === 'preparing'
   const isJit = status === 'jit'
-  const buttonLabel = isPreparing ? 'Preparing…' : playing ? 'Pause' : label
+  const buttonLabel = isPreparing ? labels.preparing : playing ? labels.pause : resolvedLabel
 
   return (
     <div className={cn('inline-flex items-center gap-1', className)}>
@@ -119,7 +124,7 @@ export function BlueprintSectionAudioPlayer({
               : 'border-purple-500/40 bg-purple-500/15 text-purple-200 hover:bg-purple-500/25'
         )}
         title={isJit ? 'Generate audio for this language on demand' : undefined}
-        aria-label={isPreparing ? `Preparing ${label}` : playing ? `Pause ${label}` : `Play ${label}`}
+        aria-label={isPreparing ? `${labels.preparing} ${resolvedLabel}` : playing ? `${labels.pause} ${resolvedLabel}` : resolvedLabel}
         aria-busy={isPreparing || loading}
       >
         {isPreparing || loading ? (

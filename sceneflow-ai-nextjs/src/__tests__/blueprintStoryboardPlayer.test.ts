@@ -20,6 +20,15 @@ import {
   STORYBOARD_PLAYER_COPY,
   STORYBOARD_PLAYER_COPY_KEYS,
 } from '@/lib/blueprint/storyboardPlayerCopy'
+import {
+  BLUEPRINT_SHARE_FIELD_COPY,
+  getBlueprintShareFieldCopy,
+} from '@/lib/blueprint/blueprintShareFieldCopy'
+import {
+  applyShareTranslationsToAR,
+  applyShareTranslationsToVariant,
+  collectShareTranslatableStrings,
+} from '@/lib/blueprint/useShareBlueprintTranslation'
 
 const root = process.cwd()
 const readSource = (rel: string) => fs.readFileSync(path.join(root, rel), 'utf8')
@@ -284,5 +293,69 @@ describe('Blueprint Storyboard Player helpers', () => {
     expect(shareLangControlsSrc).toContain('filterCodes?: string[]')
     expect(shareLangControlsSrc).toContain('filterCodes={filterCodes && filterCodes.length > 0 ? filterCodes : undefined}')
     expect(shareViewerSrc).toContain('publishedFilterCodes.length > 0 ? publishedFilterCodes : undefined')
+  })
+
+  it('translates Shared Blueprint field labels, Audience Resonance, cast names, and initializes audio from generated languages', () => {
+    const enFields = BLUEPRINT_SHARE_FIELD_COPY.en
+    for (const loc of ['es', 'pt', 'hi', 'zh-CN', 'ar', 'th', 'ja', 'ko', 'de', 'fr', 'it', 'nl', 'ru'] as const) {
+      const f = getBlueprintShareFieldCopy(loc)
+      expect(f.audienceResonance, `${loc}.audienceResonance`).not.toBe(enFields.audienceResonance)
+      expect(f.targetAudience, `${loc}.targetAudience`).not.toBe(enFields.targetAudience)
+      expect(f.strengths, `${loc}.strengths`).not.toBe(enFields.strengths)
+      expect(f.gaps, `${loc}.gaps`).not.toBe(enFields.gaps)
+      expect(f.listen, `${loc}.listen`).not.toBe(enFields.listen)
+    }
+
+    const sampleVariant = {
+      title: 'Phase Balance',
+      genre: 'Sci-Fi Thriller',
+      format_length: 'Short Film',
+      character_descriptions: [
+        { name: 'Nadia Chen', role: 'Grid Operator', description: 'Dissident engineer' },
+      ],
+      beats: [
+        { title: 'The Hidden Load', synopsis: 'Power surges.', characters: ['Nadia Chen'] },
+      ],
+    }
+    const sampleAR = {
+      analysis: {
+        overallScore: 88,
+        isReadyForProduction: true,
+        summary: 'Strong tension and emotional core.',
+        categories: [{ name: 'Pacing & Structure', score: 90 }],
+        strengths: ['Compelling protagonist'],
+        improvements: ['Deepen Act II stakes'],
+      },
+    }
+
+    const collected = collectShareTranslatableStrings(sampleVariant, sampleAR as any)
+    expect(collected).toContain('Nadia Chen')
+    expect(collected).toContain('Grid Operator')
+    expect(collected).toContain('Short Film')
+    expect(collected).toContain('Pacing & Structure')
+    expect(collected).toContain('Compelling protagonist')
+    expect(collected).toContain('Deepen Act II stakes')
+
+    const mockTranslate = (s: string) => `[es] ${s}`
+    const translatedVariant = applyShareTranslationsToVariant(sampleVariant, mockTranslate)!
+    const translatedAR = applyShareTranslationsToAR(sampleAR as any, mockTranslate)!
+
+    expect(translatedVariant.character_descriptions[0].name).toBe('[es] Nadia Chen')
+    expect(translatedVariant.character_descriptions[0].role).toBe('[es] Grid Operator')
+    expect(translatedVariant.beats[0].characters[0]).toBe('[es] Nadia Chen')
+    expect(translatedAR.analysis?.categories[0]?.name).toBe('[es] Pacing & Structure')
+    expect(translatedAR.analysis?.strengths[0]).toBe('[es] Compelling protagonist')
+    expect(translatedAR.analysis?.improvements[0]).toBe('[es] Deepen Act II stakes')
+
+    const shareViewerSrc = readSource('src/components/blueprint/BlueprintShareViewer.tsx')
+    const coreSrc = readSource('src/components/blueprint/BlueprintCoreContent.tsx')
+    const arPanelSrc = readSource('src/components/blueprint/BlueprintShareResonancePanel.tsx')
+
+    // Never overwrite localStorage with 'en' before share payload loads generated audio languages
+    expect(shareViewerSrc).toContain('languageInitializedRef.current')
+    expect(shareViewerSrc).toContain('useShareBlueprintTranslation')
+    expect(shareViewerSrc).toContain('snapshot={localizedArSnapshot}')
+    expect(coreSrc).toContain('getBlueprintShareFieldCopy')
+    expect(arPanelSrc).toContain('getBlueprintShareFieldCopy')
   })
 })

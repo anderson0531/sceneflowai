@@ -11,6 +11,9 @@ import {
   normalizeAudioLanguageCodes,
   resolveBeatAudioForLanguage,
 } from '@/lib/blueprint/storyboardPlayerHelpers'
+import { getBlueprintShareFieldCopy } from '@/lib/blueprint/blueprintShareFieldCopy'
+import { useShareBlueprintTranslation } from '@/lib/blueprint/useShareBlueprintTranslation'
+import { formatStoryboardCopy, getStoryboardPlayerCopy } from '@/lib/blueprint/storyboardPlayerCopy'
 import type { BlueprintSectionAudioPlayerStatus } from './BlueprintSectionAudioPlayer'
 import { BlueprintCollabChat } from './BlueprintCollabChat'
 import { Button } from '@/components/ui/Button'
@@ -90,6 +93,24 @@ function resolveSectionAudioPlayerStatus(
   return 'unavailable'
 }
 
+/** Resolve a language-keyed map cleanly across BCP-47 variants (e.g. `en-US` → `en`, `zh-CN` → `zh`). */
+function pickLangEntry<T>(
+  map: Record<string, T> | undefined | null,
+  lang: string,
+  portalLoc?: string
+): T | undefined {
+  if (!map) return undefined
+  if (map[lang] !== undefined) return map[lang]
+  const norm = normalizeAudioLanguageCodes([lang])[0]
+  if (norm && map[norm] !== undefined) return map[norm]
+  if (portalLoc && map[portalLoc] !== undefined) return map[portalLoc]
+  const lower = lang.trim().toLowerCase()
+  const ciKey = Object.keys(map).find(
+    (k) => k.toLowerCase() === lower || (norm && normalizeAudioLanguageCodes([k])[0] === norm)
+  )
+  return ciKey ? map[ciKey] : undefined
+}
+
 const SECTION_NAV: { id: BlueprintFixSection; labelKey: keyof ClientPortalStrings }[] = [
   { id: 'core', labelKey: 'sectionCoreLabel' },
   { id: 'story', labelKey: 'sectionStoryLabel' },
@@ -157,6 +178,7 @@ export function BlueprintShareViewer({ token }: Props) {
   const [unlockingExpress, setUnlockingExpress] = useState(false)
   const [audioPollStale, setAudioPollStale] = useState(false)
   const audioPollCountRef = useRef(0)
+  const languageInitializedRef = useRef(false)
 
   const loadShare = useCallback(async (opts?: { preserveLanguage?: boolean }) => {
     const res = await fetch(`/api/blueprint/share/${encodeURIComponent(token)}`, { cache: 'no-store' })
@@ -184,9 +206,33 @@ export function BlueprintShareViewer({ token }: Props) {
     setResonanceTranslations(data.payload?.resonanceTranslations || {})
     const rawLang = data.payload?.sectionAudioLanguage || 'en'
     const lang = rawLang.toLowerCase().startsWith('zh') ? 'zh' : rawLang
-    const byLang = data.payload?.sectionAudioByLanguage || {}
+    const byLang = (data.payload?.sectionAudioByLanguage || {}) as Record<
+      string,
+      BlueprintSectionAudioMap
+    >
     const beatByLang = (data.payload?.beatAudioByLanguage || {}) as BlueprintBeatAudioByLanguage
-    const flat = data.payload?.sectionAudio || byLang[lang] || byLang[rawLang] || {}
+
+    // Collect every language that actually has generated audio (beats first, then sections)
+    const generatedAudioLangs: string[] = []
+    for (const [code, beatMap] of Object.entries(beatByLang)) {
+      if (beatMap && Object.values(beatMap).some((entry) => Boolean(entry?.url))) {
+        generatedAudioLangs.push(code)
+      }
+    }
+    for (const [code, secMap] of Object.entries(byLang)) {
+      if (countSectionsWithUrl(secMap) > 0 && !generatedAudioLangs.includes(code)) {
+        generatedAudioLangs.push(code)
+      }
+    }
+
+    const langHasGeneratedAudio = (code: string | null | undefined): boolean => {
+      if (!code) return false
+      const secMap = pickLangEntry(byLang, code)
+      if (secMap && countSectionsWithUrl(secMap) > 0) return true
+      return Boolean(resolveBeatAudioForLanguage(beatByLang, code).beatAudioMap)
+    }
+
+    let resolvedInitialLang = lang
     if (!opts?.preserveLanguage) {
       if (typeof window !== 'undefined') {
         const urlLang = new URLSearchParams(window.location.search).get('lang')?.trim()
@@ -196,22 +242,30 @@ export function BlueprintShareViewer({ token }: Props) {
             : urlLang
           : null
         const stored = localStorage.getItem(SHARE_LANG_KEY(token))
-        const storedHasAudio = Boolean(
-          stored &&
-            (countSectionsWithUrl(byLang[stored]) > 0 ||
-              resolveBeatAudioForLanguage(beatByLang, stored).beatAudioMap)
-        )
-        const defaultHasAudio = Boolean(
-          countSectionsWithUrl(byLang[lang]) > 0 ||
-            resolveBeatAudioForLanguage(beatByLang, lang).beatAudioMap
-        )
-        const preferred =
-          normalizedUrlLang || (stored && (storedHasAudio || !defaultHasAudio) ? stored : lang)
-        setReviewLanguage(preferred)
+        const defaultPublished = langHasGeneratedAudio(lang)
+          ? lang
+          : generatedAudioLangs[0] || lang
+
+        if (normalizedUrlLang) {
+          resolvedInitialLang = matchPublishedAudioLanguage(normalizedUrlLang, generatedAudioLangs)
+        } else if (stored && (langHasGeneratedAudio(stored) || generatedAudioLangs.length === 0)) {
+          resolvedInitialLang = matchPublishedAudioLanguage(stored, generatedAudioLangs)
+        } else {
+          resolvedInitialLang = defaultPublished
+        }
       } else {
-        setReviewLanguage(lang)
+        resolvedInitialLang = langHasGeneratedAudio(lang) ? lang : generatedAudioLangs[0] || lang
       }
+      languageInitializedRef.current = true
+      setReviewLanguage(resolvedInitialLang)
     }
+
+    const flat =
+      pickLangEntry(byLang, resolvedInitialLang) ||
+      data.payload?.sectionAudio ||
+      byLang[lang] ||
+      byLang[rawLang] ||
+      {}
     setSectionAudioByLanguage(byLang)
     setSectionTranslations(data.payload?.sectionTranslations || {})
     setBeatAudioByLanguage(beatByLang)
@@ -278,14 +332,11 @@ export function BlueprintShareViewer({ token }: Props) {
   }, [loadShare, placeholder])
 
   useEffect(() => {
-    if (typeof window !== 'undefined') {
+    if (typeof window !== 'undefined' && languageInitializedRef.current) {
       localStorage.setItem(SHARE_LANG_KEY(token), reviewLanguage)
     }
     const portalLoc = resolveClientPortalLocale(reviewLanguage)
-    const langAudio =
-      sectionAudioByLanguage[reviewLanguage] ||
-      (reviewLanguage.startsWith(portalLoc) ? sectionAudioByLanguage[portalLoc] : undefined) ||
-      {}
+    const langAudio = pickLangEntry(sectionAudioByLanguage, reviewLanguage, portalLoc) || {}
     setSectionAudio(langAudio)
   }, [reviewLanguage, sectionAudioByLanguage, token])
 
@@ -443,10 +494,19 @@ export function BlueprintShareViewer({ token }: Props) {
     targetLocale: contentTargetLocale,
   })
 
-  const localizedTreatment = useMemo(() => {
+  const localizedFromContentMt = useMemo(() => {
     if (!treatmentForMt) return null
     return applyTreatmentVariantTranslations(treatmentForMt, resolveContent) || treatmentForMt
   }, [treatmentForMt, resolveContent])
+
+  // Public-safe translation covering anonymous share viewers, cast names/roles,
+  // locations/props, chapters, format, and the full Audience Resonance snapshot.
+  const { localizedVariant: localizedTreatment, localizedArSnapshot } =
+    useShareBlueprintTranslation({
+      variant: localizedFromContentMt,
+      arSnapshot,
+      targetLanguage: reviewLanguage,
+    })
 
   const filmTitle = String(localizedTreatment?.title || treatment?.title || 'Blueprint')
   const logline = localizedTreatment?.logline
@@ -464,9 +524,20 @@ export function BlueprintShareViewer({ token }: Props) {
     ? (reviewVariant.beats as Array<Record<string, unknown>>)
     : []
   const openShareStoryboardPlayer = (startIdx = 0) => {
+    const resolved = resolveBeatAudioForLanguage(
+      beatAudioByLanguage,
+      reviewLanguage,
+      resolveClientPortalLocale(reviewLanguage)
+    )
+    if (!resolved.matchedLanguage && resolved.publishedBeatLanguages.length > 0) {
+      setReviewLanguage(resolved.publishedBeatLanguages[0]!)
+    }
     setStoryboardStartIdx(startIdx)
     setStoryboardPlayerOpen(true)
   }
+
+  const shareFieldCopy = getBlueprintShareFieldCopy(reviewLanguage)
+  const sharePlayerCopy = getStoryboardPlayerCopy(reviewLanguage)
 
   const audioBanner = allowTts ? (
     isGeneratingAudio ? (
@@ -475,8 +546,8 @@ export function BlueprintShareViewer({ token }: Props) {
           <Loader2 className="h-4 w-4 animate-spin text-purple-300 shrink-0" />
           <span>
             {audioReadyCount > 0
-              ? `Narration preparing (${audioReadyCount}/${totalAudioSections} sections ready)…`
-              : 'Narration is being prepared by the creator…'}
+              ? `${shareFieldCopy.preparing} (${audioReadyCount}/${totalAudioSections})`
+              : shareFieldCopy.narrationPreparingHint}
           </span>
         </div>
       </div>
@@ -484,11 +555,11 @@ export function BlueprintShareViewer({ token }: Props) {
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-emerald-300/85 px-1">
         <div className="flex items-center gap-2">
           <Volume2 className="h-3.5 w-3.5 text-emerald-400 shrink-0" />
-          <span>Narration ready — tap Play Storyboard above or Listen on any section below.</span>
+          <span>{shareFieldCopy.narrationReadyHint}</span>
         </div>
         {availableAudioLanguages.length > 1 ? (
           <div className="flex flex-wrap items-center gap-1.5">
-            <span className="text-slate-400">Audio languages:</span>
+            <span className="text-slate-400">{shareFieldCopy.audioLanguagesLabel}</span>
             {availableAudioLanguages.map((langCode) => {
               const active =
                 reviewLanguage === langCode ||
@@ -517,7 +588,7 @@ export function BlueprintShareViewer({ token }: Props) {
         <div className="flex items-center gap-2.5 text-xs sm:text-sm text-slate-300">
           <Volume2 className="h-4 w-4 text-slate-400 shrink-0" />
           <span>
-            Narrated audio for this Blueprint was published in{' '}
+            {shareFieldCopy.narrationPublishedIn}{' '}
             <strong className="text-white">
               {availableAudioLanguages.map((c) => c.toUpperCase()).join(', ')}
             </strong>
@@ -532,7 +603,9 @@ export function BlueprintShareViewer({ token }: Props) {
               onClick={() => setReviewLanguage(langCode)}
               className="inline-flex items-center gap-1 rounded-lg border border-purple-500/40 bg-purple-500/15 hover:bg-purple-500/25 px-2.5 py-1 text-xs font-medium text-purple-200 uppercase transition"
             >
-              Switch to {langCode}
+              {formatStoryboardCopy(sharePlayerCopy.switchToLang, {
+                lang: langCode.toUpperCase(),
+              })}
             </button>
           ))}
         </div>
@@ -918,22 +991,13 @@ export function BlueprintShareViewer({ token }: Props) {
 
         {audioBanner}
 
-        {arSnapshot ? (
+        {localizedArSnapshot ? (
           <BlueprintShareResonancePanel
-            snapshot={arSnapshot}
-            audio={
-              resonanceAudioByLanguage[reviewLanguage] ||
-              (reviewLanguage.startsWith(portalLocale)
-                ? resonanceAudioByLanguage[portalLocale]
-                : undefined)
-            }
-            translationNarration={
-              resonanceTranslations[reviewLanguage] ||
-              (reviewLanguage.startsWith(portalLocale)
-                ? resonanceTranslations[portalLocale]
-                : undefined)
-            }
+            snapshot={localizedArSnapshot}
+            audio={pickLangEntry(resonanceAudioByLanguage, reviewLanguage, portalLocale)}
+            translationNarration={pickLangEntry(resonanceTranslations, reviewLanguage, portalLocale)}
             allowTts={allowTts}
+            locale={portalLocale}
           />
         ) : null}
 
@@ -949,25 +1013,17 @@ export function BlueprintShareViewer({ token }: Props) {
               audio={sectionAudio[s.id]}
               beatAudioMap={
                 s.id === 'beats'
-                  ? beatAudioByLanguage[reviewLanguage] ||
-                    (reviewLanguage.startsWith(portalLocale)
-                      ? beatAudioByLanguage[portalLocale]
-                      : undefined)
+                  ? resolveBeatAudioForLanguage(beatAudioByLanguage, reviewLanguage, portalLocale)
+                      .beatAudioMap
                   : undefined
               }
               beatTranslationMap={
                 s.id === 'beats'
-                  ? beatTranslations[reviewLanguage] ||
-                    (reviewLanguage.startsWith(portalLocale)
-                      ? beatTranslations[portalLocale]
-                      : undefined)
+                  ? pickLangEntry(beatTranslations, reviewLanguage, portalLocale)
                   : undefined
               }
               translationNarration={
-                sectionTranslations[reviewLanguage]?.[s.id] ||
-                (reviewLanguage.startsWith(portalLocale)
-                  ? sectionTranslations[portalLocale]?.[s.id]
-                  : undefined)
+                pickLangEntry(sectionTranslations, reviewLanguage, portalLocale)?.[s.id]
               }
               audioPlayerStatus={resolveSectionAudioPlayerStatus(
                 s.id,
@@ -1173,11 +1229,7 @@ export function BlueprintShareViewer({ token }: Props) {
             language={reviewLanguage}
             onLanguageChange={setReviewLanguage}
             beatAudioMap={resolvedBeatAudio.beatAudioMap}
-            beatTranslationMap={
-              beatTranslations[resolvedTransLang] ||
-              beatTranslations[reviewLanguage] ||
-              (reviewLanguage.startsWith(portalLocale) ? beatTranslations[portalLocale] : undefined)
-            }
+            beatTranslationMap={pickLangEntry(beatTranslations, resolvedTransLang, portalLocale)}
             availableAudioLanguages={resolvedBeatAudio.publishedBeatLanguages}
             allowTts={allowTts}
             chapterMusicUrl={chapterMusicUrl}

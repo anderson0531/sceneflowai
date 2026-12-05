@@ -5,18 +5,22 @@ import {
   getBlueprintCoreFields,
 } from '@/lib/blueprint/formatBlueprintCore'
 import { BlueprintFieldCard } from '@/components/blueprint/BlueprintFieldCard'
+import { getBlueprintShareFieldCopy } from '@/lib/blueprint/blueprintShareFieldCopy'
 
 type Props = {
   variant: Record<string, unknown>
   omitTitleInCore?: boolean
   omitLoglineInCore?: boolean
+  locale?: string
 }
 
 export function BlueprintCoreContent({
   variant,
   omitTitleInCore,
   omitLoglineInCore,
+  locale = 'en',
 }: Props) {
+  const labels = getBlueprintShareFieldCopy(locale)
   const fields = getBlueprintCoreFields(variant)
   const runtime = formatBlueprintRuntime(fields.formatLength)
   const showTitle = !omitTitleInCore && !!fields.title
@@ -31,7 +35,7 @@ export function BlueprintCoreContent({
     !!fields.date
 
   if (!hasAny) {
-    return <p className="sf-review-body-muted">No core information listed.</p>
+    return <p className="sf-review-body-muted">{labels.noCoreInfo}</p>
   }
 
   return (
@@ -39,7 +43,7 @@ export function BlueprintCoreContent({
       {showTitle ? (
         <BlueprintFieldCard
           sectionId="core"
-          label="Title"
+          label={labels.title}
           value={fields.title}
           emphasis="prominent"
         />
@@ -47,24 +51,28 @@ export function BlueprintCoreContent({
       {showLogline ? (
         <BlueprintFieldCard
           sectionId="core"
-          label="Logline"
+          label={labels.logline}
           value={fields.logline}
           valueClassName="italic text-gray-300"
         />
       ) : null}
-      <BlueprintFieldCard sectionId="core" label="Genre" value={fields.genre} />
+      <BlueprintFieldCard sectionId="core" label={labels.genre} value={fields.genre} />
       <BlueprintFieldCard
         sectionId="core"
-        label="Format"
+        label={labels.format}
         hideWhenEmpty={!runtime.display}
       >
         <span className="sf-review-body font-medium" title={runtime.raw || undefined}>
           {runtime.display}
         </span>
       </BlueprintFieldCard>
-      <BlueprintFieldCard sectionId="core" label="Target audience" value={fields.targetAudience} />
-      <BlueprintFieldCard sectionId="core" label="Writer" value={fields.authorWriter} />
-      <BlueprintFieldCard sectionId="core" label="Date" value={fields.date} />
+      <BlueprintFieldCard
+        sectionId="core"
+        label={labels.targetAudience}
+        value={fields.targetAudience}
+      />
+      <BlueprintFieldCard sectionId="core" label={labels.writer} value={fields.authorWriter} />
+      <BlueprintFieldCard sectionId="core" label={labels.date} value={fields.date} />
     </div>
   )
 }

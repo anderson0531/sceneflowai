@@ -4,6 +4,7 @@ import { Radar } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import type { SharedBlueprintARSnapshot } from '@/lib/blueprint/sanitizeShareAR'
 import type { BlueprintSectionAudioEntry } from '@/lib/blueprint/shareTypes'
+import { getBlueprintShareFieldCopy } from '@/lib/blueprint/blueprintShareFieldCopy'
 import { BlueprintSectionAudioPlayer } from './BlueprintSectionAudioPlayer'
 
 function scoreColor(score: number) {
@@ -18,6 +19,7 @@ type Props = {
   audio?: BlueprintSectionAudioEntry
   translationNarration?: string
   allowTts: boolean
+  locale?: string
 }
 
 export function BlueprintShareResonancePanel({
@@ -25,7 +27,9 @@ export function BlueprintShareResonancePanel({
   audio,
   translationNarration,
   allowTts,
+  locale = 'en',
 }: Props) {
+  const labels = getBlueprintShareFieldCopy(locale)
   const analysis = snapshot.analysis
   if (!analysis) {
     return (
@@ -35,11 +39,9 @@ export function BlueprintShareResonancePanel({
       >
         <h3 className="flex items-center gap-2 text-lg font-semibold text-white">
           <Radar className="h-5 w-5 text-cyan-300" />
-          Audience Resonance
+          {labels.audienceResonance}
         </h3>
-        <p className="mt-2 text-sm text-gray-400">
-          No Audience Resonance analysis was saved with this share.
-        </p>
+        <p className="mt-2 text-sm text-gray-400">{labels.noResonanceSaved}</p>
       </section>
     )
   }
@@ -53,11 +55,11 @@ export function BlueprintShareResonancePanel({
         <div>
           <h3 className="flex items-center gap-2 text-lg font-semibold text-white">
             <Radar className="h-5 w-5 text-cyan-300" />
-            Audience Resonance
+            {labels.audienceResonance}
           </h3>
           <p className="mt-1 text-sm text-gray-400">
-            {analysis.isReadyForProduction ? 'Production ready' : 'Needs improvement'} · snapshot
-            from share time
+            {analysis.isReadyForProduction ? labels.productionReady : labels.needsImprovement} ·{' '}
+            {labels.snapshotFromShareTime}
           </p>
         </div>
         <p className={cn('text-3xl font-bold', scoreColor(analysis.overallScore))}>
@@ -70,7 +72,8 @@ export function BlueprintShareResonancePanel({
         <BlueprintSectionAudioPlayer
           sectionId="resonance"
           audio={audio}
-          label="Listen to Audience Resonance"
+          label={labels.listenToAudienceResonance}
+          locale={locale}
           status="ready"
         />
       ) : null}
@@ -103,7 +106,7 @@ export function BlueprintShareResonancePanel({
       {analysis.strengths.length > 0 ? (
         <div>
           <h4 className="text-xs font-semibold uppercase tracking-wide text-emerald-400/80">
-            Strengths
+            {labels.strengths}
           </h4>
           <ul className="mt-1 list-disc space-y-1 pl-5 text-sm text-gray-300">
             {analysis.strengths.map((item) => (
@@ -116,7 +119,7 @@ export function BlueprintShareResonancePanel({
       {analysis.improvements.length > 0 ? (
         <div>
           <h4 className="text-xs font-semibold uppercase tracking-wide text-amber-400/80">
-            Gaps
+            {labels.gaps}
           </h4>
           <ul className="mt-1 list-disc space-y-1 pl-5 text-sm text-gray-300">
             {analysis.improvements.map((item) => (

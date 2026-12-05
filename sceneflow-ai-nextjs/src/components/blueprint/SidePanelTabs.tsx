@@ -312,6 +312,7 @@ function CollaborationContent({
   const [exportOpen, setExportOpen] = React.useState(false)
 
   const token = shareToken || (shareUrl ? shareUrl.split('/blueprint/share/')[1]?.split('?')[0] : null)
+  const audioLangInitTokenRef = React.useRef<string | null>(null)
 
   const refreshShareAudioMeta = React.useCallback(async () => {
     if (!token) return
@@ -322,8 +323,9 @@ function CollaborationContent({
       const j = await r.json()
       if (j?.success) {
         setAudioStatus(j.payload?.sectionAudioStatus)
-        if (j.payload?.sectionAudioLanguage) {
-          setAudioLanguage((prev) => prev || j.payload.sectionAudioLanguage)
+        if (j.payload?.sectionAudioLanguage && audioLangInitTokenRef.current !== token) {
+          audioLangInitTokenRef.current = token
+          setAudioLanguage(j.payload.sectionAudioLanguage)
         }
         if (j.payload?.sectionAudioVoiceId) {
           const id = j.payload.sectionAudioVoiceId as string

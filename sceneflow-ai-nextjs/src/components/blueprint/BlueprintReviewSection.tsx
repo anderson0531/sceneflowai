@@ -28,6 +28,7 @@ import {
   type ClientPortalLocale,
 } from '@/lib/intake/clientPortalCopy'
 import { getStoryboardPlayerCopy } from '@/lib/blueprint/storyboardPlayerCopy'
+import { getBlueprintShareFieldCopy } from '@/lib/blueprint/blueprintShareFieldCopy'
 import {
   BlueprintSectionAudioPlayer,
   type BlueprintSectionAudioPlayerStatus,
@@ -580,6 +581,7 @@ function SectionContent({
   locale?: ClientPortalLocale
 }) {
   const fieldStack = sectionId === 'story' ? 'space-y-4' : 'space-y-3'
+  const fieldLabels = getBlueprintShareFieldCopy(locale)
 
   switch (sectionId) {
     case 'core':
@@ -588,6 +590,7 @@ function SectionContent({
           variant={variant}
           omitTitleInCore={omitTitleInCore}
           omitLoglineInCore={omitLoglineInCore}
+          locale={locale}
         />
       )
     case 'story':
@@ -595,18 +598,22 @@ function SectionContent({
         <div className={fieldStack}>
           <BlueprintFieldCard
             sectionId="story"
-            label="Synopsis"
+            label={fieldLabels.synopsis}
             value={String(variant.synopsis || variant.content || '')}
           />
-          <BlueprintFieldCard sectionId="story" label="Setting" value={String(variant.setting || '')} />
           <BlueprintFieldCard
             sectionId="story"
-            label="Protagonist"
+            label={fieldLabels.setting}
+            value={String(variant.setting || '')}
+          />
+          <BlueprintFieldCard
+            sectionId="story"
+            label={fieldLabels.protagonist}
             value={String(variant.protagonist || '')}
           />
           <BlueprintFieldCard
             sectionId="story"
-            label="Antagonist"
+            label={fieldLabels.antagonist}
             value={String(variant.antagonist || '')}
           />
         </div>
@@ -634,7 +641,7 @@ function SectionContent({
           }>)
         : []
       if (chars.length === 0 && scenes.length === 0 && props.length === 0) {
-        return <p className="sf-review-body-muted">No continuity assets listed.</p>
+        return <p className="sf-review-body-muted">{fieldLabels.noContinuityAssets}</p>
       }
       return (
         <div className="space-y-5">
@@ -658,7 +665,7 @@ function SectionContent({
                       // eslint-disable-next-line @next/next/no-img-element
                       <img
                         src={portrait}
-                        alt={c.name || 'Character'}
+                        alt={c.name || fieldLabels.characterFallback}
                         className="h-14 w-14 rounded-lg object-cover border border-amber-500/30 shrink-0"
                         loading="lazy"
                       />
@@ -666,7 +673,7 @@ function SectionContent({
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <div className="sf-review-body font-semibold text-white">
-                          {c.name || 'Character'}
+                          {c.name || fieldLabels.characterFallback}
                           {c.role ? (
                             <span className="sf-review-body-muted font-normal"> — {c.role}</span>
                           ) : null}
@@ -692,7 +699,7 @@ function SectionContent({
                       {(c as { externalGoal?: string }).externalGoal ? (
                         <p className="sf-review-body-muted mt-1.5">
                           <span className="sf-review-field-label normal-case tracking-normal">
-                            Goal:{' '}
+                            {fieldLabels.goal}{' '}
                           </span>
                           {(c as { externalGoal?: string }).externalGoal}
                         </p>
@@ -700,7 +707,7 @@ function SectionContent({
                       {(c as { internalNeed?: string }).internalNeed ? (
                         <p className="sf-review-body-muted">
                           <span className="sf-review-field-label normal-case tracking-normal">
-                            Need:{' '}
+                            {fieldLabels.need}{' '}
                           </span>
                           {(c as { internalNeed?: string }).internalNeed}
                         </p>
@@ -724,7 +731,7 @@ function SectionContent({
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="sf-review-body font-semibold text-white">
-                      {loc.name || 'Location'}
+                      {loc.name || fieldLabels.locationFallback}
                       {loc.type ? (
                         <span className="sf-review-body-muted font-normal"> ({loc.type})</span>
                       ) : null}
@@ -742,7 +749,7 @@ function SectionContent({
                   {loc.atmosphere ? (
                     <p className="sf-review-body-muted mt-1">
                       <span className="sf-review-field-label normal-case tracking-normal">
-                        Atmosphere:{' '}
+                        {fieldLabels.atmosphere}{' '}
                       </span>
                       {loc.atmosphere}
                     </p>
@@ -750,7 +757,7 @@ function SectionContent({
                   {loc.furniture_props ? (
                     <p className="sf-review-body-muted">
                       <span className="sf-review-field-label normal-case tracking-normal">
-                        Props:{' '}
+                        {fieldLabels.props}{' '}
                       </span>
                       {loc.furniture_props}
                     </p>
@@ -772,7 +779,7 @@ function SectionContent({
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="sf-review-body font-semibold text-white">
-                      {prop.name || 'Prop'}
+                      {prop.name || fieldLabels.propFallback}
                       {prop.category ? (
                         <span className="sf-review-body-muted font-normal"> — {prop.category}</span>
                       ) : null}
@@ -790,7 +797,7 @@ function SectionContent({
                   {prop.significance ? (
                     <p className="sf-review-body-muted mt-1">
                       <span className="sf-review-field-label normal-case tracking-normal">
-                        Significance:{' '}
+                        {fieldLabels.significance}{' '}
                       </span>
                       {prop.significance}
                     </p>
@@ -825,36 +832,40 @@ function SectionContent({
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <BlueprintFieldCard
             sectionId="tone"
-            label="Art style"
+            label={fieldLabels.artStyle}
             value={toneSummary.artStyleLabel}
           />
           <BlueprintFieldCard
             sectionId="tone"
-            label="Aspect ratio"
+            label={fieldLabels.aspectRatio}
             value={toneSummary.aspectRatio}
           />
           <BlueprintFieldCard
             sectionId="tone"
-            label="Tone & Atmosphere"
+            label={fieldLabels.toneAndAtmosphere}
             value={toneSummary.toneSummary}
             className="sm:col-span-2"
           />
           <BlueprintFieldCard
             sectionId="tone"
-            label="Visual Style & Cinematography"
+            label={fieldLabels.visualStyleAndCinematography}
             value={toneSummary.visualStyleDescription}
             className="sm:col-span-2"
           />
           {toneSummary.paletteAndLighting ? (
             <BlueprintFieldCard
               sectionId="tone"
-              label="Palette & Lighting"
+              label={fieldLabels.paletteAndLighting}
               value={toneSummary.paletteAndLighting}
               className="sm:col-span-2"
             />
           ) : null}
           {toneSummary.themes.length > 0 ? (
-            <BlueprintFieldCard sectionId="tone" label="Themes" className="sm:col-span-2">
+            <BlueprintFieldCard
+              sectionId="tone"
+              label={fieldLabels.themes}
+              className="sm:col-span-2"
+            >
               <div className="flex flex-wrap gap-2">
                 {toneSummary.themes.map((themeLabel, idx) => (
                   <span
@@ -868,7 +879,11 @@ function SectionContent({
             </BlueprintFieldCard>
           ) : null}
           {toneSummary.moodReferences.length > 0 ? (
-            <BlueprintFieldCard sectionId="tone" label="Mood references" className="sm:col-span-2">
+            <BlueprintFieldCard
+              sectionId="tone"
+              label={fieldLabels.moodReferences}
+              className="sm:col-span-2"
+            >
               <div className="flex flex-wrap gap-2">
                 {toneSummary.moodReferences.map((mood, idx) => (
                   <span
@@ -884,7 +899,7 @@ function SectionContent({
           {toneSummary.scriptCraftNotes ? (
             <BlueprintFieldCard
               sectionId="tone"
-              label="Script craft direction"
+              label={fieldLabels.scriptCraftDirection}
               value={toneSummary.scriptCraftNotes}
               className="sm:col-span-2"
             />
@@ -997,6 +1012,7 @@ export function BlueprintReviewSection({
             label={formatPortalCopy(locale, 'listenButtonLabel')}
             audio={audio}
             status={audioPlayerStatus}
+            locale={locale}
             compact
           />
         )}
