@@ -177,10 +177,12 @@ describe('Share audio reliability, overwrite safety, and live progress', () => {
     }
   })
 
-  it('uses bounded TTS timeouts, heartbeat pending recovery, and source-text hashing for non-English sections', () => {
-    expect(STALE_PENDING_MS).toBeLessThanOrEqual(2 * 60 * 1000)
+  it('uses smaller share chunks, bounded TTS timeouts, heartbeat pending recovery, and source-text hashing for non-English sections', () => {
+    expect(STALE_PENDING_MS).toBeLessThanOrEqual(4 * 60 * 1000)
 
     const genSrc = readSource('src/lib/blueprint/generateShareSectionAudio.ts')
+    expect(genSrc).toContain('SHARE_SECTION_CHUNK_BYTES = 1600')
+    expect(genSrc).toContain('chunkNarrationText(text, SHARE_SECTION_CHUNK_BYTES)')
     expect(genSrc).toContain('maxRetries: 1')
     expect(genSrc).toContain('timeoutMs: chunkTimeoutMs')
     expect(genSrc).toContain('saveSharedNarrationCache')
@@ -188,7 +190,7 @@ describe('Share audio reliability, overwrite safety, and live progress', () => {
     expect(genSrc).toContain('sectionAudioStartedAt: new Date().toISOString()')
 
     const routeSrc = readSource('src/app/api/blueprint/share/[token]/audio/generate/route.ts')
-    expect(routeSrc).toContain('const IN_FLIGHT_PENDING_GUARD_MS = 90 * 1000')
+    expect(routeSrc).toContain('const IN_FLIGHT_PENDING_GUARD_MS = 3 * 60 * 1000')
     expect(routeSrc).toContain('lastError: result.lastError')
   })
 

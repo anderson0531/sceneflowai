@@ -65,11 +65,20 @@ import { getVertexAIAuthToken } from '@/lib/vertexai/client'
 
 /**
  * Mark in-flight jobs with no heartbeat update older than this as failed.
- * Because `sectionAudioStartedAt` refreshes on every saved section/beat,
- * an active run never hits this ceiling while a killed serverless function
- * recovers within 2 minutes instead of locking out the creator for 15 minutes.
+ * Because `sectionAudioStartedAt` refreshes on every section attempt/save,
+ * before Audience Resonance synthesis, and on beat checkpoints, an active run
+ * never hits this ceiling while a killed serverless function recovers in ~4m
+ * instead of locking out the creator for 15 minutes.
  */
-export const STALE_PENDING_MS = 2 * 60 * 1000
+export const STALE_PENDING_MS = 4 * 60 * 1000
+
+/**
+ * Smaller UTF-8 byte chunk budget for share section narration.
+ * Splitting long sections (e.g. `story`, `beats`, `characters`) into ~1,600-byte
+ * (~250-word) chunks keeps each Gemini-TTS call around 8-18s instead of 40-60s,
+ * preventing single-chunk HTTP timeouts.
+ */
+export const SHARE_SECTION_CHUNK_BYTES = 1600
 
 export type SectionNarrationPlanItem = {
   section: BlueprintFixSection
@@ -251,7 +260,7 @@ async function synthesizeSectionMp3(
   pacer?: SequentialAudioPacer,
   options?: { sceneDirection?: string; deliveryCues?: string[]; deadlineAt?: number }
 ): Promise<Buffer> {
-  const chunks = chunkNarrationText(text)
+  const chunks = chunkNarrationText(text, SHARE_SECTION_CHUNK_BYTES)
   if (chunks.length === 0) return Buffer.alloc(0)
   const normalizedVoice = normalizeBlueprintGeminiVoiceId(voiceId)
   const languageCode = resolveGeminiTtsLanguageCode(language || DEFAULT_SHARE_AUDIO_LANGUAGE)
@@ -271,8 +280,8 @@ async function synthesizeSectionMp3(
     for (let attempt = 0; attempt < 2; attempt++) {
       await activePacer.waitBeforeNext()
       const t0 = Date.now()
-      const remainingMs = options?.deadlineAt ? options.deadlineAt - Date.now() : 35_000
-      const chunkTimeoutMs = Math.max(12_000, Math.min(35_000, remainingMs))
+      const remainingMs = options?.deadlineAt ? options.deadlineAt - Date.now() : 65_000
+      const chunkTimeoutMs = Math.max(20_000, Math.min(65_000, remainingMs))
       try {
         buf = await synthesizeGeminiFlashMp3({
           text: chunks[i]!,
@@ -290,10 +299,18 @@ async function synthesizeSectionMp3(
         )
         break
       } catch (err) {
+        const msg = err instanceof Error ? err.message : String(err)
+        const isTimeout = /timed out|timeout/i.test(msg)
         if (attempt === 0 && isTtsRateLimitError(err)) {
           const cooldownMs = activePacer.noteRateLimit()
           console.warn(
             `[generateShareSectionAudio] 429 on chunk ${i + 1}/${chunks.length} — cooling down ${cooldownMs}ms before retry`
+          )
+          continue
+        }
+        if (attempt === 0 && isTimeout && (!options?.deadlineAt || options.deadlineAt - Date.now() > 35_000)) {
+          console.warn(
+            `[generateShareSectionAudio] timeout on chunk ${i + 1}/${chunks.length} (${chunkTimeoutMs}ms) — retrying once`
           )
           continue
         }
@@ -1385,6 +1402,17 @@ export async function runShareSectionAudioGeneration(
 
     const prevByLang = payload.sectionAudioByLanguage || {}
     const prevTrans = payload.sectionTranslations || {}
+
+    // Refresh heartbeat before Audience Resonance synthesis so the poller never
+    // mistakes an active long section + resonance run for a stale pending job.
+    await patchSessionSectionAudio(
+      sessionId,
+      {
+        sectionAudioStatus: 'pending',
+        sectionAudioStartedAt: new Date().toISOString(),
+      },
+      { language }
+    )
 
     const resonance = await generateResonanceShareAudio({
       sessionId,

@@ -15,10 +15,10 @@ export const maxDuration = 300
 
 /**
  * Guard against duplicate concurrent runs. Active runs refresh `sectionAudioStartedAt`
- * on every saved section/beat, so 90s without a heartbeat reliably indicates a dead
- * serverless invocation rather than a healthy job.
+ * on every saved section, before Audience Resonance, and on beat checkpoints, so 3m
+ * without a heartbeat indicates a dead serverless invocation rather than a healthy job.
  */
-const IN_FLIGHT_PENDING_GUARD_MS = 90 * 1000
+const IN_FLIGHT_PENDING_GUARD_MS = 3 * 60 * 1000
 const VALID_LANGUAGE_RE = /^[a-z]{2,3}(?:-[A-Za-z0-9]{2,8})?$/
 
 function normalizeRequestedLanguage(raw: unknown): string | undefined {
