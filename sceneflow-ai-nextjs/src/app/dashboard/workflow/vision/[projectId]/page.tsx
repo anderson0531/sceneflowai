@@ -10085,6 +10085,10 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
         string,
         any
       >
+      const existingStyle = readFilmingStyleFromMetadata(currentMeta)
+      if (existingStyle && JSON.stringify(existingStyle) === JSON.stringify(nextStyle)) {
+        return
+      }
       const nextMeta = {
         ...currentMeta,
         visionPhase: {
@@ -10170,7 +10174,7 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
     options?: { filmingStyle?: GlobalFilmingStyle | null }
   ) => {
     const currentScript = scriptRef.current || script
-    if (!currentScript || !projectId) return
+    if (!currentScript || !projectId || analysisStartingRef.current) return
 
     const sceneCount = currentScript.script?.scenes?.length || 0
     setAnalysisEstimate(sceneCount ? Math.round((sceneCount / 10) * 40 + 45) : undefined)
@@ -22699,6 +22703,25 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
         audienceReview={audienceReview}
         onRegenerate={handleGenerateReviews}
         isGenerating={isGeneratingReviews}
+        analysisProgress={
+          analysisStarting
+            ? 4
+            : scriptAnalysisJob.isActive
+              ? (scriptAnalysisJob.job?.progress ?? 0)
+              : null
+        }
+        analysisStatusLabel={
+          analysisStarting
+            ? 'Starting Audience Resonance analysis…'
+            : scriptAnalysisJob.job?.status === 'queued'
+              ? 'Starting Audience Resonance analysis…'
+              : scriptAnalysisJob.isActive
+                ? 'Analyzing every scene…'
+                : null
+        }
+        onCancelAnalysis={
+          scriptAnalysisJob.isActive ? () => void scriptAnalysisJob.cancel() : undefined
+        }
         projectId={projectId}
         script={script?.script}
         characters={characters}
@@ -23351,19 +23374,18 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
 
         <BackgroundJobDock
           job={
-            scriptAnalysisJob.job ??
-            (analysisStarting
+            analysisStarting
               ? {
                   id: 'starting-script-analysis',
                   job_type: 'script_analysis',
                   status: 'queued',
                   progress: 4,
                 }
-              : null)
+              : scriptAnalysisJob.job
           }
           title="Audience Resonance analysis"
           activeLabel={
-            analysisStarting && !scriptAnalysisJob.job
+            analysisStarting
               ? 'Starting analysis'
               : scriptAnalysisJob.job?.status === 'queued'
                 ? 'Starting analysis'

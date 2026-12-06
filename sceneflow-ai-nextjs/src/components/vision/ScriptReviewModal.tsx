@@ -343,6 +343,12 @@ interface ScriptReviewModalProps {
     options?: { filmingStyle?: GlobalFilmingStyle | null }
   ) => Promise<void>
   isGenerating: boolean
+  /** Live progress (0-100) for an active Audience Resonance analysis job */
+  analysisProgress?: number | null
+  /** Live human-readable status for an active Audience Resonance analysis job */
+  analysisStatusLabel?: string | null
+  /** Cancel an active Audience Resonance analysis job */
+  onCancelAnalysis?: () => void
   projectId?: string
   script?: any
   characters?: any[]
@@ -606,6 +612,9 @@ export default function ScriptReviewModal({
   scriptUpdatedAt,
   onRegenerate,
   isGenerating,
+  analysisProgress,
+  analysisStatusLabel,
+  onCancelAnalysis,
   projectId,
   script,
   characters,
@@ -767,9 +776,32 @@ export default function ScriptReviewModal({
     return formatAudienceDefinitionForPrompt(audienceDef)
   }, [audienceDef])
 
+  const [isStartingAnalysis, setIsStartingAnalysis] = useState(false)
+  const regeneratingRef = useRef(false)
+  const isAnalysisActive = isGenerating || isStartingAnalysis
+
   const handleRegenerate = async () => {
-    await onSaveFilmingStyle?.(filmingStyle)
-    await onRegenerate(buildAudiencePrompt(), { filmingStyle })
+    if (regeneratingRef.current || isGenerating || isStartingAnalysis) return
+    regeneratingRef.current = true
+    setIsStartingAnalysis(true)
+    try {
+      // Persist filming style changes in the background without blocking AR start.
+      // `/api/vision/review-script/start` receives `filmingStyle` directly in the
+      // POST body, so waiting on the project save queue (which may be draining
+      // multi-batch scene saves) previously froze the button for 60s+ with zero UI feedback.
+      const styleChanged =
+        !projectFilmingStyle ||
+        JSON.stringify(projectFilmingStyle) !== JSON.stringify(filmingStyle)
+      if (styleChanged && onSaveFilmingStyle) {
+        void Promise.resolve(onSaveFilmingStyle(filmingStyle)).catch((err) => {
+          console.warn('[ScriptReviewModal] Background filming style save failed:', err)
+        })
+      }
+      await onRegenerate(buildAudiencePrompt(), { filmingStyle })
+    } finally {
+      regeneratingRef.current = false
+      setIsStartingAnalysis(false)
+    }
   }
 
   // Review Expert voice: uses NarratorVoicePicker with curated narrator catalog
@@ -1803,7 +1835,61 @@ export default function ScriptReviewModal({
             </div>
           </div>
 
-          {reviewIsStale && (
+          {isAnalysisActive && (
+            <div
+              role="status"
+              aria-live="polite"
+              className="rounded-lg border border-cyan-500/40 bg-cyan-500/10 px-3.5 py-2.5 space-y-2"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2 text-xs text-cyan-800 dark:text-cyan-200">
+                  <Loader className="h-3.5 w-3.5 animate-spin text-cyan-500 shrink-0" />
+                  <span className="font-semibold">
+                    {isStartingAnalysis
+                      ? 'Starting Audience Resonance analysis…'
+                      : analysisStatusLabel || 'Analyzing script…'}
+                  </span>
+                  {typeof analysisProgress === 'number' && analysisProgress > 0 && !isStartingAnalysis && (
+                    <span className="rounded bg-cyan-500/20 px-1.5 py-0.5 text-[11px] font-medium tabular-nums text-cyan-700 dark:text-cyan-200">
+                      {Math.min(100, Math.max(0, Math.round(analysisProgress)))}%
+                    </span>
+                  )}
+                </div>
+                <div className="flex items-center gap-2">
+                  <span className="text-[11px] text-cyan-700/90 dark:text-cyan-300/80 hidden sm:inline">
+                    You can keep editing — we&apos;ll notify you when it&apos;s ready.
+                  </span>
+                  {isGenerating && onCancelAnalysis && (
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={onCancelAnalysis}
+                      className="h-6 px-2 text-[11px] text-rose-600 dark:text-rose-300 hover:bg-rose-500/10"
+                    >
+                      Cancel
+                    </Button>
+                  )}
+                </div>
+              </div>
+              <div className="h-1.5 w-full overflow-hidden rounded-full bg-cyan-950/30 dark:bg-slate-800">
+                <div
+                  className={cn(
+                    'h-full rounded-full bg-gradient-to-r from-cyan-500 to-violet-500 transition-[width] duration-500',
+                    isStartingAnalysis && 'animate-pulse'
+                  )}
+                  style={{
+                    width: `${
+                      isStartingAnalysis
+                        ? 8
+                        : Math.min(100, Math.max(6, analysisProgress ?? 8))
+                    }%`,
+                  }}
+                />
+              </div>
+            </div>
+          )}
+
+          {reviewIsStale && !isAnalysisActive && (
             <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2">
               <p className="text-xs text-amber-700 dark:text-amber-300">
                 Your script changed after this analysis started, so scene numbers and fixes may no
@@ -1812,12 +1898,16 @@ export default function ScriptReviewModal({
               <Button
                 variant="outline"
                 size="sm"
-                disabled={isGenerating}
+                disabled={isAnalysisActive}
                 onClick={() => void handleRegenerate()}
                 className="h-7 border-amber-500/50 text-xs text-amber-700 dark:text-amber-300"
               >
-                <RefreshCw className={`mr-1.5 h-3 w-3 ${isGenerating ? 'animate-spin' : ''}`} />
-                Re-run analysis
+                <RefreshCw className={`mr-1.5 h-3 w-3 ${isAnalysisActive ? 'animate-spin' : ''}`} />
+                {isStartingAnalysis
+                  ? 'Starting…'
+                  : isGenerating
+                    ? 'Analyzing…'
+                    : 'Re-run analysis'}
               </Button>
             </div>
           )}
@@ -1942,16 +2032,16 @@ export default function ScriptReviewModal({
                 <Button
                   variant="default"
                   size="sm"
-                  onClick={handleRegenerate}
-                  disabled={isGenerating}
+                  onClick={() => void handleRegenerate()}
+                  disabled={isAnalysisActive}
                   className="flex items-center gap-2 h-8 text-xs bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white"
                 >
-                  {isGenerating ? (
+                  {isAnalysisActive ? (
                     <Loader className="w-3.5 h-3.5 animate-spin" />
                   ) : (
                     <RefreshCw className="w-3.5 h-3.5" />
                   )}
-                  Analyze
+                  {isStartingAnalysis ? 'Starting…' : isGenerating ? 'Analyzing…' : 'Analyze'}
                 </Button>
               </div>
               {/* Scene Director Agent quick-launch button */}
@@ -2054,12 +2144,16 @@ export default function ScriptReviewModal({
                     <Button
                       variant="outline"
                       size="sm"
-                      onClick={handleRegenerate}
-                      disabled={isGenerating}
+                      onClick={() => void handleRegenerate()}
+                      disabled={isAnalysisActive}
                       className="h-7 text-xs border-amber-300 text-amber-700 hover:bg-amber-100"
                     >
-                      {isGenerating ? <Loader className="w-3 h-3 animate-spin" /> : <RefreshCw className="w-3 h-3 mr-1" />}
-                      Re-analyze
+                      {isAnalysisActive ? (
+                        <Loader className="w-3 h-3 mr-1 animate-spin" />
+                      ) : (
+                        <RefreshCw className="w-3 h-3 mr-1" />
+                      )}
+                      {isStartingAnalysis ? 'Starting…' : isGenerating ? 'Analyzing…' : 'Re-analyze'}
                     </Button>
                   </div>
                 )}
@@ -2470,12 +2564,20 @@ export default function ScriptReviewModal({
                                 <div className="mt-3 flex flex-wrap items-center gap-2">
                                   <Button
                                     size="sm"
-                                    disabled={isGenerating}
+                                    disabled={isAnalysisActive}
                                     onClick={() => void handleRegenerate()}
                                     className="bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold h-8 text-xs"
                                   >
-                                    <RefreshCw className={cn('w-3.5 h-3.5 mr-1.5', isGenerating && 'animate-spin')} />
-                                    Re-run AR Analysis
+                                    {isAnalysisActive ? (
+                                      <Loader className="w-3.5 h-3.5 mr-1.5 animate-spin" />
+                                    ) : (
+                                      <RefreshCw className="w-3.5 h-3.5 mr-1.5" />
+                                    )}
+                                    {isStartingAnalysis
+                                      ? 'Starting Analysis…'
+                                      : isGenerating
+                                        ? 'Analyzing Script…'
+                                        : 'Re-run AR Analysis'}
                                   </Button>
                                   <Button
                                     variant="outline"
@@ -2881,12 +2983,20 @@ export default function ScriptReviewModal({
                             <div className="flex flex-wrap items-center gap-2 shrink-0">
                               <Button
                                 size="sm"
-                                disabled={isGenerating}
+                                disabled={isAnalysisActive}
                                 onClick={() => void handleRegenerate()}
                                 className="bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold h-8 px-3 text-xs"
                               >
-                                <RefreshCw className={cn('w-3.5 h-3.5 mr-1.5', isGenerating && 'animate-spin')} />
-                                {isGenerating ? 'Analyzing Script…' : 'Re-run AR Analysis'}
+                                {isAnalysisActive ? (
+                                  <Loader className="w-3.5 h-3.5 mr-1.5 animate-spin" />
+                                ) : (
+                                  <RefreshCw className="w-3.5 h-3.5 mr-1.5" />
+                                )}
+                                {isStartingAnalysis
+                                  ? 'Starting Analysis…'
+                                  : isGenerating
+                                    ? 'Analyzing Script…'
+                                    : 'Re-run AR Analysis'}
                               </Button>
                               <Button
                                 variant="outline"
