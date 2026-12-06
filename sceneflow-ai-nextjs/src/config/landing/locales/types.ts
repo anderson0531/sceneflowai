@@ -93,6 +93,7 @@ export type UseCaseTrackCopy = {
   id:
     | 'memoir-services'
     | 'commercial-training'
+    | 'producer-ops-academy'
     | 'series-animation'
     | 'creator-podcast'
     | 'filmmaker-pitch'
@@ -328,13 +329,7 @@ export type StudioLandingCopy = {
   useCaseDirectory: {
     viewByUseCaseLabel: string
     viewByRoomLabel: string
-    tracks: readonly [
-      UseCaseTrackCopy,
-      UseCaseTrackCopy,
-      UseCaseTrackCopy,
-      UseCaseTrackCopy,
-      UseCaseTrackCopy,
-    ]
+    tracks: readonly UseCaseTrackCopy[]
   }
   directoryDrawer: {
     badge: string

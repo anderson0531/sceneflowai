@@ -16,6 +16,11 @@ import {
   keyFeatureScreenshotSrcForLocale,
   type KeyFeatureScreenshotVariant,
 } from '@/config/landing/keyFeatureScreenshots'
+import {
+  EN_FEATURE_FRESHNESS_OVERRIDES,
+  PLATFORM_SUITE_PILLARS,
+  PRODUCER_OPS_ACADEMY_ROOM,
+} from '@/config/landing/platformFeatureCatalog'
 import { LANDING_TRANSLATE_LANGUAGES } from '@/config/landingTranslateLanguages'
 
 const SECTION_ID = 'key-features'
@@ -84,6 +89,7 @@ const ROOM_GRADIENTS: Record<string, string> = {
   'blueprint-board': 'from-violet-500 to-fuchsia-600',
   'production-stage': 'from-emerald-500 to-teal-600',
   'screening-room': 'from-amber-500 to-orange-600',
+  'producer-ops': 'from-cyan-500 to-indigo-600',
 }
 
 const LANDING_UI_LANGUAGES_BY_REGION = LANDING_TRANSLATE_LANGUAGES.reduce<
@@ -329,7 +335,37 @@ export default function KeyFeaturesSection() {
   const locale = useLocale()
   const landingCopy = useStudioLandingCopy()
   const useCaseCopy = landingCopy.useCaseDirectory
-  const rooms = useMemo(() => t.raw('rooms') as RoomData[], [t])
+  const rooms = useMemo(() => {
+    const baseRooms = (t.raw('rooms') as RoomData[]) ?? []
+    const isEnglish = !locale || locale.toLowerCase().startsWith('en')
+
+    const applyFreshness = (feature: FeatureData): FeatureData => {
+      if (!isEnglish) return feature
+      const patch = EN_FEATURE_FRESHNESS_OVERRIDES[feature.icon]
+      return patch ? { ...feature, ...patch } : feature
+    }
+
+    const hydratedBase: RoomData[] = baseRooms.map((room) => ({
+      ...room,
+      ...(room.features ? { features: room.features.map(applyFreshness) } : {}),
+      ...(room.spend
+        ? { spend: { ...room.spend, features: room.spend.features.map(applyFreshness) } }
+        : {}),
+      ...(room.groups
+        ? {
+            groups: room.groups.map((group) => ({
+              ...group,
+              features: group.features.map(applyFreshness),
+            })),
+          }
+        : {}),
+    }))
+
+    const hasProducerOps = hydratedBase.some((r) => r.id === PRODUCER_OPS_ACADEMY_ROOM.id)
+    return hasProducerOps
+      ? hydratedBase
+      : [...hydratedBase, PRODUCER_OPS_ACADEMY_ROOM as RoomData]
+  }, [t, locale])
   const [browseMode, setBrowseMode] = useState<'live-demos' | 'use-case' | 'room'>('live-demos')
   const [activeTrackId, setActiveTrackId] = useState<string>('commercial-training')
   const [activeRoomId, setActiveRoomId] = useState<string | null>(null)
@@ -558,9 +594,66 @@ export default function KeyFeaturesSection() {
           <h2 className="text-3xl font-bold tracking-tight text-white md:text-4xl lg:text-5xl">
             {t('title')}
           </h2>
-          <p className="mx-auto mt-3 max-w-2xl text-base text-gray-400 sm:text-lg">
-            {t('subtitle')}
+          <p className="mx-auto mt-3 max-w-3xl text-base text-gray-400 sm:text-lg">
+            {!locale || locale.toLowerCase().startsWith('en')
+              ? 'Series Room · Blueprint Room · Production Stage · Screening Room · Producer Hub, Client Ops & Studio Academy.'
+              : t('subtitle')}
           </p>
+
+          {/* 6-Pillar Complete Studio Platform Map — clickable quick-jump to any operational area */}
+          <div className="mt-6 grid grid-cols-1 gap-2.5 text-left sm:grid-cols-2 lg:grid-cols-3">
+            {PLATFORM_SUITE_PILLARS.map((pillar) => {
+              const isCurrentRoom =
+                browseMode === 'room' &&
+                activeRoom?.id === pillar.targetRoomId &&
+                (!pillar.targetFeatureIcon || selected?.icon === pillar.targetFeatureIcon)
+              return (
+                <button
+                  key={pillar.id}
+                  type="button"
+                  onClick={() => {
+                    setBrowseMode('room')
+                    setActiveRoomId(pillar.targetRoomId)
+                    const targetRoom = rooms.find((r) => r.id === pillar.targetRoomId)
+                    const targetPanes = targetRoom ? panesForRoom(targetRoom) : []
+                    const matchingPane = pillar.targetFeatureIcon
+                      ? targetPanes.find((p) =>
+                          p.features.some((f) => f.icon === pillar.targetFeatureIcon)
+                        )
+                      : targetPanes[0]
+                    if (matchingPane) setActiveGroupId(matchingPane.id)
+                    else setActiveGroupId('spend')
+                    setSelectedIcon(pillar.targetFeatureIcon ?? null)
+                    setExpandedFeature(null)
+                    setDesktopDetailOffsetPx(0)
+                  }}
+                  className={cn(
+                    'group flex flex-col justify-between rounded-xl border p-3.5 transition-all cursor-pointer',
+                    isCurrentRoom
+                      ? 'border-emerald-400/60 bg-slate-800/90 shadow-md'
+                      : 'border-slate-800/90 bg-slate-900/60 hover:border-slate-700 hover:bg-slate-900/90'
+                  )}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-sm font-semibold text-white group-hover:text-emerald-200 transition-colors">
+                      {pillar.title}
+                    </span>
+                    <span
+                      className={cn(
+                        'shrink-0 rounded-full border px-2 py-0.5 text-[10px] font-semibold',
+                        pillar.accentClass
+                      )}
+                    >
+                      {pillar.badge}
+                    </span>
+                  </div>
+                  <p className="mt-1.5 text-xs leading-relaxed text-gray-400">
+                    {pillar.tagline}
+                  </p>
+                </button>
+              )
+            })}
+          </div>
 
           {/* Clean 3-Mode Switcher: Live App Walkthroughs (Real Captures) + By Use Case + By Studio Room */}
           <div className="mt-5 grid w-full grid-cols-3 items-stretch justify-center gap-1.5 rounded-xl border border-slate-800 bg-slate-900/90 p-1 sm:mt-6 sm:inline-flex sm:w-auto sm:flex-row sm:items-center sm:rounded-2xl sm:p-1.5">
@@ -700,11 +793,11 @@ export default function KeyFeaturesSection() {
           </>
         ) : (
           <>
-            {/* 4 Studio Room Tabs — Responsive 2x2 on Mobile, 4-Column on Desktop */}
+            {/* 5 Studio Room Tabs — Responsive 2-col on Mobile, 5-Column on Desktop */}
             <div
               role="tablist"
               aria-label={t('title')}
-              className="mb-4 grid grid-cols-2 gap-1.5 rounded-2xl border border-slate-800 bg-slate-900/70 p-1.5 sm:grid-cols-4"
+              className="mb-4 grid grid-cols-2 gap-1.5 rounded-2xl border border-slate-800 bg-slate-900/70 p-1.5 sm:grid-cols-3 lg:grid-cols-5"
             >
               {rooms.map((room) => {
                 const isActive = room.id === activeRoom.id

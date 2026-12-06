@@ -263,6 +263,11 @@ export const KEY_FEATURE_SCREENSHOTS: Record<string, KeyFeatureScreenshot> = {
   shipPackage: { imageUrl: DIRECT_PUBLISHING_SCREENSHOT_WEBP },
   screeningPlayer: { imageUrl: SCREENING_PLAYER_SCREENSHOT_WEBP },
   screeningCollab: { imageUrl: SCREENING_COLLAB_SCREENSHOT_WEBP },
+  producerStudio: { imageUrl: PRODUCER_WHITELABEL_LAUNCHPAD_SCREENSHOT_WEBP },
+  clientOps: { imageUrl: PRODUCTION_PLANNER_SCREENSHOT_WEBP },
+  studioAcademy: { imageUrl: '/landing/primary-value/studio-academy.webp' },
+  continuityQuarantine: { imageUrl: CLIENT_INTAKE_PORTAL_SCREENSHOT_WEBP },
+  byokSecurity: { imageUrl: BLUEPRINT_SHARE_ESTIMATOR_SCREENSHOT_WEBP },
 }
 
 export function getKeyFeatureScreenshot(icon: string): KeyFeatureScreenshot | null {

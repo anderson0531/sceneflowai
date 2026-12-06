@@ -18,6 +18,8 @@ export type LiveFeatureDemoId =
   | 'beat-first-production'
   | 'clips-flowdirector'
   | 'mixer-screening'
+  | 'producer-ops'
+  | 'studio-academy'
 
 export interface LiveDemoProofCue {
   /** Timestamp (in seconds) within the produced clip where this live UI moment occurs */
@@ -311,6 +313,92 @@ export const LIVE_FEATURE_DEMOS: readonly LiveFeatureDemoChapter[] = [
         label: 'Stakeholder Notes & Master Export',
         captureAction: 'Show the Review/Notes drawer or Export / Publish controls.',
         proofDetail: 'Collect timestamped approvals and ship finished masters directly.',
+      },
+    ],
+  },
+  {
+    id: 'producer-ops',
+    order: 7,
+    roomLabel: 'Producer & Client Ops',
+    badge: 'White-Label Agency OS',
+    title: 'White-Label Producer Hub, Team Seats & Client Ops CRM.',
+    subtitle:
+      'See how studios and Video Service Providers operate 20+ client orders under their own brand—with Team RBAC, 14-language Locale Routing, Quarantine Promotion, and Clients & Agency Ops.',
+    targetDurationSec: 55,
+    recordingStartPath: '/dashboard/producer → then /dashboard/clients',
+    rawCaptureStem: 'producer-ops',
+    gradient: 'from-cyan-500 to-indigo-600',
+    accentClass: 'text-cyan-300 border-cyan-400/40 bg-cyan-500/15',
+    relatedFeatureIcon: 'producerStudio',
+    narrationScript:
+      'For agencies and video service providers, SceneFlow includes a complete operational command center right inside the Studio Sidebar. Open Producer and Team to configure your white-label brand identity, preview your client portal header, and lock your Commercial Producer Addendum. In Team and Seats, invite Workspace Admins, Project Managers with hard monthly credit caps, and zero-credit QA Reviewers—delegating individual projects or entire multi-episode series and auto-routing client intakes across fourteen languages. Switch to Continuity and Quarantine to review EXIF-stripped client photo uploads and promote verified references in one click. Then jump into Clients and Agency Ops to monitor your Client CRM, Kanban SLA alerts, Blueprint conversion funnel, PM margin scorecard, and one-click vault draft cleanup.',
+    cues: [
+      {
+        atSec: 0,
+        label: 'Producer & Team Studio Telemetry',
+        captureAction: 'Open /dashboard/producer showing the Studio Telemetry Strip and folder tabs.',
+        proofDetail: 'Production-stage operational console for white-label studios and teams.',
+      },
+      {
+        atSec: 13,
+        label: 'Team RBAC, Series Delegation & Locale Routing',
+        captureAction: 'Show the Team & Seats tab: active roster, role selector, project/series delegation pills, and Locale Auto-Routing.',
+        proofDetail: 'Granular seat governance with monthly credit caps and 14-language PM routing.',
+      },
+      {
+        atSec: 28,
+        label: 'Client Intake & Quarantine Vault',
+        captureAction: 'Click Client Intake tab briefly, then Continuity & Quarantine showing EXIF-stripped staging review.',
+        proofDetail: 'Zero-login branded client links with isolated quarantine and 1-click promote.',
+      },
+      {
+        atSec: 41,
+        label: 'Clients & Agency Ops Command Center',
+        captureAction: 'Click "Clients & Agency Ops" to open /dashboard/clients showing Client CRM, Funnel, PM Scorecard, and Storage Hygiene.',
+        proofDetail: 'Live CRM, SLA tracking, margin scorecards, and 1-click Vault draft purge.',
+      },
+    ],
+  },
+  {
+    id: 'studio-academy',
+    order: 8,
+    roomLabel: 'Studio Academy',
+    badge: 'Press ? JIT Coach',
+    title: 'Zero-Learning-Curve Studio Academy & Live JIT Screen Maps.',
+    subtitle:
+      'Watch how solo creators and newly invited agency PMs master every room on Day 1—pressing ? anywhere for a live Screen Map, 60-second checklist, and interactive courses.',
+    targetDurationSec: 45,
+    recordingStartPath: '/dashboard/help → then press ? inside any Studio room',
+    rawCaptureStem: 'studio-academy',
+    gradient: 'from-teal-500 to-emerald-600',
+    accentClass: 'text-teal-300 border-teal-400/40 bg-teal-500/15',
+    relatedFeatureIcon: 'studioAcademy',
+    narrationScript:
+      'Great production software should never leave you staring at a blank timeline or burning credits by trial and error. That is why SceneFlow builds Studio Academy and the Just-In-Time Coach directly into every workspace. From any screen—Series Room, Blueprint Room, Production Stage, or Producer Hub—press the question mark key to open a context-aware Screen Map. In seconds, you see what every control does, follow a sixty-second workflow checklist, and trigger one-click studio actions without leaving your project. When you want a deeper walkthrough or need to onboard a new Project Manager, open Studio Academy in the sidebar for step-by-step interactive courses from first concept to published multi-language master.',
+    cues: [
+      {
+        atSec: 0,
+        label: 'Press ? Anywhere for Live Screen Map',
+        captureAction: 'Inside Production Stage or Blueprint Room, click the ? Help icon (or press ?) to slide open the JIT Coach drawer.',
+        proofDetail: 'Automatically detects your current room and highlights every active control.',
+      },
+      {
+        atSec: 13,
+        label: '60-Second Checklist & 1-Click Actions',
+        captureAction: 'Scroll through the JIT checklist items and hover a 1-click studio action button.',
+        proofDetail: 'Guided workflow steps prevent wasted compute and guesswork.',
+      },
+      {
+        atSec: 25,
+        label: 'Studio Academy Interactive Courses',
+        captureAction: 'Open /dashboard/help (Studio Academy) from the Studio Sidebar and browse course modules.',
+        proofDetail: 'Structured curriculum for solo filmmakers, showrunners, and agency PMs.',
+      },
+      {
+        atSec: 36,
+        label: 'Fast Team & PM Onboarding',
+        captureAction: 'Open a lesson card or Producer Hub course module showing guided playbooks.',
+        proofDetail: 'New collaborators ramp up on Day 1 with built-in interactive guidance.',
       },
     ],
   },

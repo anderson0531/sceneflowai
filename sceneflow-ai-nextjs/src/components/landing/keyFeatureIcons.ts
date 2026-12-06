@@ -12,6 +12,7 @@ import {
   Frame,
   Gauge,
   Globe,
+  GraduationCap,
   Image,
   KeyRound,
   Languages,
@@ -29,8 +30,10 @@ import {
   Play,
   Radar,
   Share2,
+  ShieldCheck,
   SlidersHorizontal,
   Sparkles,
+  TrendingUp,
   UserRound,
   Users,
   Wallet,
@@ -82,6 +85,11 @@ export const FEATURE_ICONS: Record<string, LucideIcon> = {
   shipPackage: Package,
   screeningPlayer: AudioLines,
   screeningCollab: Share2,
+  producerStudio: Briefcase,
+  clientOps: TrendingUp,
+  studioAcademy: GraduationCap,
+  continuityQuarantine: ShieldCheck,
+  byokSecurity: KeyRound,
 }
 
 export const KEY_FEATURE_ICON_KEYS = Object.keys(FEATURE_ICONS)

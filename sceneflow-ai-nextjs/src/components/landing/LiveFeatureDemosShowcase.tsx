@@ -231,11 +231,11 @@ export function LiveFeatureDemosShowcase({
               <MonitorPlay className="h-3 w-3" aria-hidden />
               {readyVideoCount > 0
                 ? `${readyVideoCount}/${LIVE_FEATURE_DEMOS.length} Live Captures`
-                : '6 Real-App Walkthroughs'}
+                : `${LIVE_FEATURE_DEMOS.length} Real-App Walkthroughs`}
             </span>
           </div>
           <p className="mt-1 max-w-3xl text-xs leading-relaxed text-gray-400 sm:text-sm">
-            No concept mockups or simulated slides. Watch the live production workspace run end to end—from Series Bible and Blueprint lock through Continuity Library, Beat-First Directing, Multi-Take Clips, and Zero-Login Screening.
+            No concept mockups or simulated slides. Watch the live production workspace run end to end—from Multi-Season Series Bibles and Blueprint Lock through Continuity Library, Beat-First Directing, Clips &amp; FlowDirector, Mixer &amp; Screening, Producer Hub &amp; Client Ops, and Studio Academy.
           </p>
         </div>
       </div>

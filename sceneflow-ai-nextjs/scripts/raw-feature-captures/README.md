@@ -8,3 +8,5 @@
 #   beat-first-production.mov
 #   clips-flowdirector.mov
 #   mixer-screening.mov
+#   producer-ops.mov
+#   studio-academy.mov
