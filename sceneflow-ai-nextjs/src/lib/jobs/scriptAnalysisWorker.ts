@@ -11,6 +11,7 @@ import {
   type ScriptAnalysisWorkerState,
 } from '@/lib/jobs/scriptAnalysisWorkerState'
 import { applyShowVsTellAutoCap } from '@/lib/script/narrationPolicy'
+import { normalizeFilmingStyle } from '@/lib/script/filmingStyle'
 import { chunkProgress, planAnalysisChunks } from '@/lib/script/audienceResonance/chunkPlan'
 import {
   loadScriptForAnalysis,
@@ -103,6 +104,7 @@ async function loadRunInputs(
     genre: context.genre,
     treatment: context.treatment,
     previousScores: context.previousScores,
+    filmingStyle: normalizeFilmingStyle(payload.filmingStyle) ?? context.filmingStyle,
     languageBlock: resolvedLanguageBlock,
     baseScriptUpdatedAt:
       (payload.baseScriptUpdatedAt as string | null | undefined) ?? context.scriptUpdatedAt,

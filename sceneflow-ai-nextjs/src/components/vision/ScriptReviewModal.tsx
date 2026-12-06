@@ -30,6 +30,7 @@ import {
 } from '@/lib/script/audienceResonance/highImpact'
 import {
   DEFAULT_SCENE_DIRECTOR_CONCURRENCY,
+  buildFilmingStyleRevisionGroups,
   buildSceneRecSelectionKey,
   collectInitialSelectedRecKeys,
   getArRecommendationsBackgroundState,
@@ -44,7 +45,15 @@ import {
   type PreVisPrepProgress,
   type PreVisPrepResult,
   type SceneDirectorRevisionDepth,
+  type SceneRecommendationGroup,
 } from '@/lib/vision/prepareScenesForPreVis'
+import { FilmingStylePopover } from '@/components/vision/FilmingStylePopover'
+import {
+  analyzeScriptShotGeography,
+  defaultFilmingStyleForProfile,
+  normalizeFilmingStyle,
+  type GlobalFilmingStyle,
+} from '@/lib/script/filmingStyle'
 import { dismissAgentRun, runWithAgentDock } from '@/store/useAgentRunStore'
 import { useStore } from '@/store/useStore'
 import { AnimatedScore, AnimatedProgressBar } from '@/components/ui/AnimatedScore'
@@ -322,7 +331,10 @@ interface ScriptReviewModalProps {
   onClose: () => void
   directorReview: Review | null // Deprecated, kept for compatibility
   audienceReview: AudienceResonanceReview | Review | null
-  onRegenerate: (targetDemographic?: string) => Promise<void>
+  onRegenerate: (
+    targetDemographic?: string,
+    options?: { filmingStyle?: GlobalFilmingStyle | null }
+  ) => Promise<void>
   isGenerating: boolean
   projectId?: string
   script?: any
@@ -347,6 +359,10 @@ interface ScriptReviewModalProps {
   }>) => void
   /** Project-level audience from Blueprint (single source of truth) */
   audienceDefinition?: AudienceDefinition | null
+  /** Persisted project-wide filming style & shot grammar contract */
+  filmingStyle?: GlobalFilmingStyle | null
+  /** Persist filming style changes to project.metadata.visionPhase.filmingStyle */
+  onSaveFilmingStyle?: (style: GlobalFilmingStyle) => Promise<void> | void
   /** Current script timestamp, used to detect a review that analysis outran. */
   scriptUpdatedAt?: string | null
   /** Jump to a 0-based scene in Production Studio and close this dialog. */
@@ -582,6 +598,8 @@ export default function ScriptReviewModal({
   reviewHistory = [],
   onSceneAnalysisComplete,
   audienceDefinition: projectAudienceDefinition,
+  filmingStyle: projectFilmingStyle,
+  onSaveFilmingStyle,
   onJumpToScene,
   onBatchApplySceneRevisions,
   onRefreshProject,
@@ -681,12 +699,42 @@ export default function ScriptReviewModal({
     } catch {}
   }, [audienceDef])
 
+  const [filmingStyle, setFilmingStyle] = useState<GlobalFilmingStyle>(() =>
+    normalizeFilmingStyle(projectFilmingStyle) ??
+    defaultFilmingStyleForProfile(
+      (audienceReview as { productionProfile?: { id?: any } } | null)?.productionProfile?.id
+    )
+  )
+
+  useEffect(() => {
+    if (!isOpen) return
+    const normalized = normalizeFilmingStyle(projectFilmingStyle)
+    if (normalized) {
+      setFilmingStyle(normalized)
+    } else {
+      setFilmingStyle(
+        defaultFilmingStyleForProfile(
+          (audienceReview as { productionProfile?: { id?: any } } | null)?.productionProfile?.id
+        )
+      )
+    }
+  }, [isOpen, projectFilmingStyle, audienceReview])
+
+  const handlePersistFilmingStyle = useCallback(
+    async (next: GlobalFilmingStyle) => {
+      setFilmingStyle(next)
+      await onSaveFilmingStyle?.(next)
+    },
+    [onSaveFilmingStyle]
+  )
+
   const buildAudiencePrompt = useCallback(() => {
     return formatAudienceDefinitionForPrompt(audienceDef)
   }, [audienceDef])
 
   const handleRegenerate = async () => {
-    await onRegenerate(buildAudiencePrompt())
+    await onSaveFilmingStyle?.(filmingStyle)
+    await onRegenerate(buildAudiencePrompt(), { filmingStyle })
   }
 
   // Review Expert voice: uses NarratorVoicePicker with curated narrator catalog
@@ -1126,7 +1174,11 @@ export default function ScriptReviewModal({
     getArRecommendationsBackgroundState(projectId).abortController?.abort()
   }
 
-  const handleRunPreVisPrepAgent = (overrideSelectedKeys?: Set<string>) => {
+  const handleRunPreVisPrepAgent = (
+    overrideSelectedKeys?: Set<string>,
+    explicitGroupsOverride?: SceneRecommendationGroup[],
+    filmingStyleOverride?: GlobalFilmingStyle
+  ) => {
     if (!projectId) {
       toast.error('Save the project before applying scene recommendations')
       return
@@ -1134,14 +1186,20 @@ export default function ScriptReviewModal({
     if (isRunningPreVisPrep) return
 
     const activeSelection = overrideSelectedKeys ?? selectedRecKeys
-    const initialGroups = groupSelectedRecommendationsByScene(
-      sceneAnalysis,
-      activeSelection,
-      scriptScenes,
-      localAppliedRecKeys
-    )
+    const initialGroups =
+      explicitGroupsOverride ??
+      groupSelectedRecommendationsByScene(
+        sceneAnalysis,
+        activeSelection,
+        scriptScenes,
+        localAppliedRecKeys
+      )
     if (initialGroups.length === 0) {
-      toast.info('Select at least one scene recommendation to apply')
+      toast.info(
+        explicitGroupsOverride
+          ? 'All scenes already conform to the active filming style'
+          : 'Select at least one scene recommendation to apply'
+      )
       return
     }
 
@@ -1160,6 +1218,8 @@ export default function ScriptReviewModal({
     const scriptScenesSnapshot = [...scriptScenes]
     const revisionDepthSnapshot = revisionDepth
     const directorNoteSnapshot = directorNote
+    const filmingStyleSnapshot = filmingStyleOverride ?? filmingStyle
+    const explicitGroupsSnapshot = explicitGroupsOverride
     const preserveElementsSnapshot = preserveMusic ? (['music'] as const) : ([] as const)
     const autoReanalyzeSnapshot = autoReanalyzeAfterApply
 
@@ -1239,6 +1299,8 @@ export default function ScriptReviewModal({
               revisionConcurrency: DEFAULT_SCENE_DIRECTOR_CONCURRENCY,
               revisionDepth: revisionDepthSnapshot,
               directorNote: directorNoteSnapshot,
+              filmingStyle: filmingStyleSnapshot,
+              ...(explicitGroupsSnapshot ? { explicitGroups: explicitGroupsSnapshot } : {}),
               preserveElements: [...preserveElementsSnapshot],
               signal: controller.signal,
               onProgress: (progress) => {
@@ -1670,6 +1732,17 @@ export default function ScriptReviewModal({
                     </div>
                   </PopoverContent>
                 </Popover>
+                <FilmingStylePopover
+                  value={filmingStyle}
+                  onChange={setFilmingStyle}
+                  onPersist={handlePersistFilmingStyle}
+                  scriptScenes={scriptScenes}
+                  disabled={isRunningPreVisPrep}
+                  onApplyToScenes={(scope, style) => {
+                    const groups = buildFilmingStyleRevisionGroups(scriptScenes, style, scope)
+                    handleRunPreVisPrepAgent(undefined, groups, style)
+                  }}
+                />
                 <Button
                   variant="default"
                   size="sm"
@@ -2425,6 +2498,40 @@ export default function ScriptReviewModal({
                                 Scenes &lt; 80 ({lowScoreUnappliedKeys.size})
                               </button>
                             )}
+                            {(() => {
+                              const flaggedStyleCount = analyzeScriptShotGeography(
+                                scriptScenes,
+                                filmingStyle
+                              ).filter(
+                                (g) => g.missingEstablishingShot || g.hasUnwantedEstablishingShot
+                              ).length
+                              if (scriptScenes.length === 0) return null
+                              return (
+                                <button
+                                  type="button"
+                                  disabled={isRunningPreVisPrep}
+                                  onClick={() => {
+                                    const scope = flaggedStyleCount > 0 ? 'flagged' : 'all'
+                                    const groups = buildFilmingStyleRevisionGroups(
+                                      scriptScenes,
+                                      filmingStyle,
+                                      scope
+                                    )
+                                    handleRunPreVisPrepAgent(undefined, groups, filmingStyle)
+                                  }}
+                                  className="rounded px-2 py-1 text-[11px] font-medium bg-indigo-500/20 hover:bg-indigo-500/30 border border-indigo-400/40 text-indigo-200 disabled:opacity-40 transition-colors"
+                                  title={
+                                    flaggedStyleCount > 0
+                                      ? `Apply active filming style to the ${flaggedStyleCount} scene(s) flagged by shot-geography rules`
+                                      : 'Apply active filming style across all scenes in the script'
+                                  }
+                                >
+                                  {flaggedStyleCount > 0
+                                    ? `Apply Filming Style (${flaggedStyleCount} flagged)`
+                                    : `Apply Filming Style (All ${scriptScenes.length})`}
+                                </button>
+                              )
+                            })()}
                             <button
                               type="button"
                               disabled={isRunningPreVisPrep || selectedRecCount === 0}

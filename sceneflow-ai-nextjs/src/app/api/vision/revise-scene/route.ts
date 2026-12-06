@@ -28,6 +28,14 @@ import {
   buildRevisionBeatVolumeBlock,
   buildScriptCraftPromptBlock,
 } from '@/lib/script/scriptCraftPrompt'
+import {
+  analyzeScriptShotGeography,
+  analyzeSingleSceneGeography,
+  buildFilmingStyleRevisionPromptBlock,
+  normalizeFilmingStyle,
+  readFilmingStyleFromMetadata,
+  type GlobalFilmingStyle,
+} from '@/lib/script/filmingStyle'
 import { MAX_BEATS_PER_SCENE, splitRevisedScene } from '@/lib/script/sceneDecomposition'
 import {
   clampSceneBeatTarget,
@@ -48,6 +56,8 @@ interface SceneRevisionRequest {
   customInstruction?: string
   /** Target audience profile + optional user direction */
   targetDemographic?: string
+  /** Optional creator global filming style override (falls back to persisted project metadata). */
+  filmingStyle?: GlobalFilmingStyle | null
   preserveElements?: PreserveElementInput[]
   revisionDepth?: 'light' | 'moderate' | 'deep' // light=polish, moderate=rewrite, deep=restructure
   /**
@@ -80,7 +90,11 @@ function formatNeighbourScene(scene: any, label: string): string {
   return parts.join('\n')
 }
 
-async function loadScriptCraftPromptBlock(projectId: string): Promise<string> {
+async function loadProjectRevisionContext(projectId: string): Promise<{
+  scriptCraftBlock: string
+  storedFilmingStyle: GlobalFilmingStyle | null
+  storedScenes: Array<Record<string, unknown>>
+}> {
   try {
     await sequelize.authenticate()
     const project = await Project.findByPk(projectId)
@@ -99,10 +113,24 @@ async function loadScriptCraftPromptBlock(projectId: string): Promise<string> {
         : fromVariants && typeof fromVariants === 'object'
           ? fromVariants
           : undefined
-    return buildScriptCraftPromptBlock(treatment as { scriptCraft?: unknown; scriptCraftNotes?: unknown })
+    const visionPhase = (metadata.visionPhase ?? {}) as Record<string, unknown>
+    const storedScript = (visionPhase.script ?? {}) as Record<string, unknown>
+    const nestedScript = (storedScript.script ?? {}) as Record<string, unknown>
+    const storedScenes = Array.isArray(nestedScript.scenes)
+      ? (nestedScript.scenes as Array<Record<string, unknown>>)
+      : Array.isArray(storedScript.scenes)
+        ? (storedScript.scenes as Array<Record<string, unknown>>)
+        : []
+    return {
+      scriptCraftBlock: buildScriptCraftPromptBlock(
+        treatment as { scriptCraft?: unknown; scriptCraftNotes?: unknown }
+      ),
+      storedFilmingStyle: readFilmingStyleFromMetadata(metadata),
+      storedScenes,
+    }
   } catch (error) {
-    console.warn('[Scene Revision] Could not load Blueprint scriptCraft:', error)
-    return ''
+    console.warn('[Scene Revision] Could not load Blueprint scriptCraft / filmingStyle:', error)
+    return { scriptCraftBlock: '', storedFilmingStyle: null, storedScenes: [] }
   }
 }
 
@@ -139,6 +167,7 @@ export async function POST(req: NextRequest) {
       selectedRecommendations = [],
       customInstruction = '',
       targetDemographic = '',
+      filmingStyle: rawFilmingStyle,
       preserveElements = [],
       revisionDepth = 'moderate', // Default to moderate (substantive rewrite)
       targetBeatCount,
@@ -190,6 +219,7 @@ export async function POST(req: NextRequest) {
       selectedRecommendations,
       customInstruction,
       targetDemographic,
+      filmingStyle: normalizeFilmingStyle(rawFilmingStyle),
       preserveElements,
       revisionDepth,
       targetBeats,
@@ -226,6 +256,7 @@ async function generateRevisedScene({
   selectedRecommendations,
   customInstruction,
   targetDemographic,
+  filmingStyle: requestFilmingStyle,
   preserveElements,
   revisionDepth,
   targetBeats,
@@ -239,6 +270,7 @@ async function generateRevisedScene({
   selectedRecommendations: (string | { text: string; category?: string; impact?: 'structural' | 'polish' })[]
   customInstruction: string
   targetDemographic: string
+  filmingStyle?: GlobalFilmingStyle | null
   preserveElements: PreserveElementInput[]
   revisionDepth: 'light' | 'moderate' | 'deep'
   /** Set only when the author picked a coverage density or the scene stored one. */
@@ -332,7 +364,26 @@ ${storytellingPreservationBlock}`
   const characterNames = context.characters?.map((c: any) => c.name).join(', ') || 'No characters'
   const characterProfiles = formatCharacterProfiles(context.characters)
   const beatsText = formatBeatsForRevisionPrompt(currentBeats)
-  const scriptCraftBlock = await loadScriptCraftPromptBlock(projectId)
+  const { scriptCraftBlock, storedFilmingStyle, storedScenes } =
+    await loadProjectRevisionContext(projectId)
+  const effectiveFilmingStyle = requestFilmingStyle ?? storedFilmingStyle
+  const sceneGeography = effectiveFilmingStyle
+    ? storedScenes.length > sceneIndex && sceneIndex >= 0
+      ? analyzeScriptShotGeography(
+          storedScenes.map((s, idx) => (idx === sceneIndex ? currentScene : s)),
+          effectiveFilmingStyle
+        )[sceneIndex] ?? null
+      : analyzeSingleSceneGeography(
+          currentScene,
+          context.previousScene,
+          sceneIndex,
+          effectiveFilmingStyle
+        )
+    : null
+  const filmingStyleBlock = buildFilmingStyleRevisionPromptBlock(
+    effectiveFilmingStyle,
+    sceneGeography
+  )
 
     // ── Cache-aware prompt splitting ──
     // Cacheable context: scene data, formatting rules, dialogue tags, constraints
@@ -367,7 +418,7 @@ SURROUNDING SCENES (do not rewrite these — use them to keep continuity, avoid
 repeating beats they already cover, and set up what comes next):
 ${formatNeighbourScene(context.previousScene, 'Previous Scene')}
 ${formatNeighbourScene(context.nextScene, 'Next Scene')}
-${scriptCraftBlock}
+${scriptCraftBlock}${filmingStyleBlock}
 CRITICAL: Maintain EXACT character names from the character list (${characterNames}). Do not abbreviate or modify names.
 
 WHAT SUBSTANTIVE REWRITING MEANS:
@@ -597,6 +648,7 @@ Now rewrite the scene following all the rules, constraints, and formatting requi
       context,
       sceneIndex,
       preserveElements,
+      filmingStyle: effectiveFilmingStyle,
       skipDirection: true,
     })
   }
@@ -615,6 +667,7 @@ Now rewrite the scene following all the rules, constraints, and formatting requi
     context,
     sceneIndex,
     preserveElements,
+    filmingStyle: effectiveFilmingStyle,
     skipDirection: true,
   })
 }

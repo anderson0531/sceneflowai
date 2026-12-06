@@ -7,6 +7,7 @@ import {
   applyShowVsTellAutoCap,
   buildScriptARShowVsTellGuidance,
 } from '@/lib/script/narrationPolicy'
+import { buildFilmingStyleSynthesisBlock } from '@/lib/script/filmingStyle'
 import {
   PRODUCTION_ANALYSIS_PROFILES,
   type ProductionAnalysisProfile,
@@ -243,7 +244,12 @@ PRE-CALCULATED METRICS:
 - Action / Visual Direction Words: ${showVsTellMetrics.actionWords}
 - Dialogue / Interview Words: ${showVsTellMetrics.dialogueWords}`
 
-  const prompt = `${profile.synthesisPersona} Per-scene analysis has already been completed and is provided below — synthesize it into a cross-script verdict, do not merely repeat individual scene notes.${audienceContext}
+  const filmingStyleBlock = buildFilmingStyleSynthesisBlock(
+    context.filmingStyle,
+    context.shotGeography
+  )
+
+  const prompt = `${profile.synthesisPersona} Per-scene analysis has already been completed and is provided below — synthesize it into a cross-script verdict, do not merely repeat individual scene notes.${audienceContext}${filmingStyleBlock}
 
 PRODUCTION TYPE: ${profile.label}
 ${profile.synthesisGuardrail}

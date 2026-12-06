@@ -10,6 +10,7 @@ import {
   writeScenesIntoVisionMetadata,
 } from '@/lib/sceneGeneration/attachSceneDirectionsToScript'
 import { resolveProjectArtStyle } from '@/lib/vision/artStyle'
+import { readFilmingStyleFromMetadata } from '@/lib/script/filmingStyle'
 import { generateSceneContentHash } from '@/lib/utils/contentHash'
 import {
   applyOptimizedShotPatches,
@@ -86,6 +87,10 @@ export async function POST(req: NextRequest) {
       ? visionPhase.references.objectReferences
       : []
 
+    const filmingStyle = readFilmingStyleFromMetadata(
+      project.metadata as Record<string, unknown> | undefined
+    )
+
     const directed = await runShotDirectionChunks({
       scene: scene as Record<string, unknown>,
       sceneIdx: sceneIndex,
@@ -94,6 +99,7 @@ export async function POST(req: NextRequest) {
       locationReferences: initialLocationReferences,
       objectReferences: initialObjectReferences,
       allowUnboundReferences,
+      filmingStyle,
       concurrency: getShotDirectionTextConcurrency(),
       force,
       signal: req.signal,

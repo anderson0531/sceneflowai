@@ -1,6 +1,7 @@
 import { generateText } from '@/lib/vertexai/gemini'
 import { getAudienceResonanceModel } from '@/lib/config/modelConfig'
 import { buildScriptARShowVsTellGuidance } from '@/lib/script/narrationPolicy'
+import { buildFilmingStyleARPromptBlock } from '@/lib/script/filmingStyle'
 import {
   PRODUCTION_ANALYSIS_PROFILES,
   type ProductionAnalysisProfile,
@@ -188,10 +189,15 @@ export async function analyzeSceneChunk(
         }. Score only the scenes from this beat that are listed below.`
       : ''
 
+  const chunkGeography = context.shotGeography
+    ? context.shotGeography.slice(chunk.startIndex, chunk.endIndex)
+    : undefined
+  const filmingStyleBlock = buildFilmingStyleARPromptBlock(context.filmingStyle, chunkGeography)
+
   const prompt = `${profile.sceneAnalystPersona}
 
 PRODUCTION TYPE: ${profile.label}
-${profile.sceneGuardrail}${buildAudienceContext(targetDemographic)}
+${profile.sceneGuardrail}${buildAudienceContext(targetDemographic)}${filmingStyleBlock}
 
 SCRIPT CONTEXT (for continuity only — score only the scenes listed below):
 - Title: ${script.title || 'Untitled Script'}

@@ -1,6 +1,7 @@
 import '@/models'
 import { Project } from '@/models/Project'
 import { sequelize } from '@/config/database'
+import { readFilmingStyleFromMetadata, type GlobalFilmingStyle } from '@/lib/script/filmingStyle'
 import type { AudienceResonanceReview } from './types'
 
 const MAX_REVIEW_HISTORY = 5
@@ -93,6 +94,7 @@ export async function loadScriptForAnalysis(projectId: string): Promise<{
     character_descriptions?: Array<{ name?: string; role?: string }>
   }
   previousScores?: { overallScore: number; categories: any[]; sceneAnalysis?: any[] }
+  filmingStyle?: GlobalFilmingStyle | null
   scriptUpdatedAt: string | null
 } | null> {
   const project = await Project.findByPk(projectId)
@@ -156,6 +158,7 @@ export async function loadScriptForAnalysis(projectId: string): Promise<{
               : undefined,
           }
         : undefined,
+    filmingStyle: readFilmingStyleFromMetadata(metadata),
     scriptUpdatedAt: visionPhase.scriptUpdatedAt ?? null,
   }
 }

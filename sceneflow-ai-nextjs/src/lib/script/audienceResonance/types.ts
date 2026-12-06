@@ -1,5 +1,6 @@
 import type { RecommendationPriority } from '@/types/story'
 import type { NarrationPolicy } from '@/lib/script/narrationPolicy'
+import type { GlobalFilmingStyle, SceneShotGeography } from '@/lib/script/filmingStyle'
 import type { ProductionAnalysisProfile, ProductionProfileId } from './contentProfiles'
 
 export type ReviewRecommendation = {
@@ -117,6 +118,10 @@ export type AnalysisContext = {
   analysisProfile?: ProductionAnalysisProfile
   /** Treatment/project metadata surfaced to both scene and synthesis prompts. */
   treatmentMeta?: AnalysisTreatmentMeta
+  /** Creator's persisted global filming style & shot grammar contract. */
+  filmingStyle?: GlobalFilmingStyle | null
+  /** Deterministic cross-scene shot geography audit computed over the full script. */
+  shotGeography?: SceneShotGeography[]
   /**
    * `localeDirective` block for the language the script is written in. The
    * verdict, notes and recommendations are prose the creator reads, so both

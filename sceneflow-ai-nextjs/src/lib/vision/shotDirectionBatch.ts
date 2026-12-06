@@ -8,6 +8,7 @@ import {
   type StillDirectorPatch,
 } from '@/lib/intelligence/beat-still-director-fallback'
 import { getSceneBeats, isBeatExcluded } from '@/lib/script/beatMigration'
+import type { GlobalFilmingStyle } from '@/lib/script/filmingStyle'
 import type { SceneBeat } from '@/lib/script/segmentTypes'
 import { runWithConcurrencyLimit } from '@/lib/utils/concurrency'
 import type { ProjectLookbook } from '@/lib/intelligence/project-lookbook-fallback'
@@ -350,6 +351,7 @@ export async function runShotDirectionChunks(args: {
   locationReferences?: Array<Record<string, any>>
   objectReferences?: Array<Record<string, any>>
   allowUnboundReferences?: boolean
+  filmingStyle?: GlobalFilmingStyle | null
   concurrency?: number
   chunkSize?: number
   force?: boolean
@@ -407,6 +409,7 @@ export async function runShotDirectionChunks(args: {
         ? { allowUnboundReferences: args.allowUnboundReferences }
         : {}),
       ...(sceneContext ? { sceneContext } : {}),
+      ...(args.filmingStyle ? { filmingStyle: args.filmingStyle } : {}),
       beats: chunkBeats,
     }
     try {

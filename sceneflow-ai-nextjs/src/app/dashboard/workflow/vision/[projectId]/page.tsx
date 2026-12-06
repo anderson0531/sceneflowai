@@ -437,6 +437,10 @@ import {
   type AudienceDefinition,
 } from '@/lib/types/audienceResonance'
 import {
+  readFilmingStyleFromMetadata,
+  type GlobalFilmingStyle,
+} from '@/lib/script/filmingStyle'
+import {
   mergeAppliedRecommendationIds,
   preserveAppliedRecommendationIds,
   recommendationId,
@@ -1116,6 +1120,15 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
     // Fall back to the parent series' audience so the whole series stays aligned
     return own || seriesAudienceDefinition
   }, [project?.metadata, seriesAudienceDefinition])
+
+  const projectFilmingStyle = useMemo(
+    () =>
+      readFilmingStyleFromMetadata(
+        project?.metadata as Record<string, unknown> | undefined
+      ),
+    [project?.metadata]
+  )
+  const pendingAnalysisFilmingStyleRef = useRef<GlobalFilmingStyle | null | undefined>(undefined)
 
   const showScriptImportOnboarding = useMemo(() => {
     const meta = project?.metadata as Record<string, unknown> | undefined
@@ -10058,18 +10071,52 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
     }
   }, [projectId, initialLoadComplete, Boolean(project), reloadSceneProduction])
 
+  const handleSaveFilmingStyle = useCallback(
+    async (nextStyle: GlobalFilmingStyle) => {
+      if (!projectId) return
+      const currentMeta = (projectRef.current?.metadata || project?.metadata || {}) as Record<
+        string,
+        any
+      >
+      const nextMeta = {
+        ...currentMeta,
+        visionPhase: {
+          ...(currentMeta.visionPhase || {}),
+          filmingStyle: nextStyle,
+        },
+      }
+      setProject((prev: any) => (prev ? { ...prev, metadata: nextMeta } : prev))
+      try {
+        await serializedProjectSave({ metadata: nextMeta }, 'saveFilmingStyle')
+      } catch (err) {
+        console.error('[FilmingStyle] Failed to persist filming style:', err)
+        toast.error('Failed to save filming style')
+      }
+    },
+    [projectId, project?.metadata, serializedProjectSave]
+  )
+
   const startScriptAnalysis = useCallback(
-    async (targetDemographic?: string) => {
+    async (
+      targetDemographic?: string,
+      options?: { filmingStyle?: GlobalFilmingStyle | null }
+    ) => {
       if (!projectId || analysisStartingRef.current) return
       analysisStartingRef.current = true
       setAnalysisStarting(true)
       setIsGeneratingReviews(true)
       useStore.getState().setIsGeneratingReviews(true)
       try {
+        const effectiveFilmingStyle =
+          options?.filmingStyle !== undefined ? options.filmingStyle : projectFilmingStyle
         const res = await fetch('/api/vision/review-script/start', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ projectId, targetDemographic }),
+          body: JSON.stringify({
+            projectId,
+            targetDemographic,
+            ...(effectiveFilmingStyle ? { filmingStyle: effectiveFilmingStyle } : {}),
+          }),
         })
         const data = await res.json().catch(() => ({}))
 
@@ -10108,21 +10155,25 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
         setAnalysisStarting(false)
       }
     },
-    [projectId, scriptAnalysisJob]
+    [projectId, projectFilmingStyle, scriptAnalysisJob]
   )
 
-  const handleGenerateReviews = async (targetDemographic?: string) => {
+  const handleGenerateReviews = async (
+    targetDemographic?: string,
+    options?: { filmingStyle?: GlobalFilmingStyle | null }
+  ) => {
     const currentScript = scriptRef.current || script
     if (!currentScript || !projectId) return
 
     const sceneCount = currentScript.script?.scenes?.length || 0
     setAnalysisEstimate(sceneCount ? Math.round((sceneCount / 10) * 40 + 45) : undefined)
     pendingAnalysisAudienceRef.current = targetDemographic
+    pendingAnalysisFilmingStyleRef.current = options?.filmingStyle
 
     // First run explains the background handoff; afterwards the toast suffices.
     // If an analysis is already active, start still replaces it server-side.
     if (hasAcknowledgedAnalysisHandoff()) {
-      await startScriptAnalysis(targetDemographic)
+      await startScriptAnalysis(targetDemographic, options)
       return
     }
     setAnalysisHandoffOpen(true)
@@ -22645,6 +22696,8 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
         script={script?.script}
         characters={characters}
         audienceDefinition={projectAudienceDefinition}
+        filmingStyle={projectFilmingStyle}
+        onSaveFilmingStyle={handleSaveFilmingStyle}
         scriptUpdatedAt={
           (project?.metadata?.visionPhase as Record<string, any> | undefined)?.scriptUpdatedAt ??
           null
@@ -22664,7 +22717,11 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
         sceneCount={script?.script?.scenes?.length || 0}
         estimatedSeconds={analysisEstimate}
         starting={analysisStarting}
-        onConfirm={() => void startScriptAnalysis(pendingAnalysisAudienceRef.current)}
+        onConfirm={() =>
+          void startScriptAnalysis(pendingAnalysisAudienceRef.current, {
+            filmingStyle: pendingAnalysisFilmingStyleRef.current,
+          })
+        }
         onCancel={() => setAnalysisHandoffOpen(false)}
       />
 

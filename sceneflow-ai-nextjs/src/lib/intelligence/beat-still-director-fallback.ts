@@ -14,6 +14,10 @@ import {
 import { buildPolicySafePhrasingRules } from '@/lib/generation/policySafePhrasing'
 import { buildPhysicalRealismAuthoringRules } from '@/lib/generation/physicalRealismGuidance'
 import {
+  buildFilmingStyleStillDirectorBlock,
+  type GlobalFilmingStyle,
+} from '@/lib/script/filmingStyle'
+import {
   composeBeatActionFraming,
   formatBeatPlannerReferenceCatalog,
   type BeatSequenceReferenceCatalog,
@@ -184,6 +188,8 @@ export interface DirectBeatStillRequest {
   physicalRealism?: boolean
   /** Scene-level direction and movement arc so shot batches maintain cohesive flow. */
   sceneContext?: StillDirectorSceneContext
+  /** Project-wide filming style contract so shot optimization preserves creator shot grammar. */
+  filmingStyle?: GlobalFilmingStyle | null
   /**
    * When false/omitted (default), Shot Direction aligns with each beat's existing
    * `boundContinuity` references rather than introducing unbound cast, props,
@@ -646,6 +652,10 @@ export function buildStillDirectorUserPrompt(request: DirectBeatStillRequest): s
   }
   if (request.physicalRealism) {
     parts.push(buildPhysicalRealismAuthoringRules())
+  }
+  const filmingStyleBlock = buildFilmingStyleStillDirectorBlock(request.filmingStyle)
+  if (filmingStyleBlock) {
+    parts.push(filmingStyleBlock)
   }
   parts.push('')
 

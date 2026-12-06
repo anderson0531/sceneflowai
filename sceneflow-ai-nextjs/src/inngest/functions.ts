@@ -575,6 +575,7 @@ export const processScriptAnalysis = inngest.createFunction(
         contentIntent: context.contentIntent,
         treatment: context.treatment,
         previousScores: context.previousScores,
+        filmingStyle: (payload.filmingStyle as any) ?? context.filmingStyle,
         languageBlock: localeDirective(storyLocale, {
           properNouns,
           note: 'The JSON keys and the "priority" values stay exactly as specified; "name" and "category" values are labels shown to the reader and should be localized.',

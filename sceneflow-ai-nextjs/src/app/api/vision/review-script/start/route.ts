@@ -10,6 +10,7 @@ import { CreditService } from '@/services/CreditService'
 import { BLUEPRINT_CREDITS } from '@/lib/credits/creditCosts'
 import { loadScriptForAnalysis } from '@/lib/script/audienceResonance/persistReview'
 import { planAnalysisChunks } from '@/lib/script/audienceResonance/chunkPlan'
+import { normalizeFilmingStyle } from '@/lib/script/filmingStyle'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -42,11 +43,13 @@ export async function POST(req: NextRequest) {
     }
 
     const body = await req.json().catch(() => ({}))
-    const { projectId, targetDemographic, chunkSize } = body as {
+    const { projectId, targetDemographic, chunkSize, filmingStyle: rawFilmingStyle } = body as {
       projectId?: string
       targetDemographic?: string
       chunkSize?: number
+      filmingStyle?: unknown
     }
+    const filmingStyleOverride = normalizeFilmingStyle(rawFilmingStyle)
 
     if (!projectId) {
       return NextResponse.json({ error: 'projectId required' }, { status: 400 })
@@ -97,6 +100,9 @@ export async function POST(req: NextRequest) {
         baseScriptUpdatedAt: context.scriptUpdatedAt,
         sceneCount,
         chunkCount: chunks.length,
+        ...(filmingStyleOverride ?? context.filmingStyle
+          ? { filmingStyle: filmingStyleOverride ?? context.filmingStyle }
+          : {}),
         ...(chunkSize ? { chunkSize } : {}),
       },
     })

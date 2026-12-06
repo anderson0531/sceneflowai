@@ -5,6 +5,11 @@ import {
   type NarrationPolicy,
 } from '@/lib/script/narrationPolicy'
 import { isRealEstateGenreOrText } from '@/lib/content/contentIntent'
+import {
+  analyzeScriptShotGeography,
+  normalizeFilmingStyle,
+  type GlobalFilmingStyle,
+} from '@/lib/script/filmingStyle'
 import { chunkProgress, planAnalysisChunks } from './chunkPlan'
 import { resolveProductionAnalysisProfile } from './contentProfiles'
 import { analyzeSceneChunk } from './scenePass'
@@ -51,6 +56,8 @@ export type RunAudienceResonanceInput = {
   runChunk?: RunChunk
   /** `localeDirective` block so the verdict is written in the script's language. */
   languageBlock?: string
+  /** Optional creator global filming style & shot grammar contract. */
+  filmingStyle?: GlobalFilmingStyle | null
 }
 
 /** Strips empty narration so it neither reaches the prompt nor skews Show vs Tell. */
@@ -149,6 +156,9 @@ export function buildAnalysisContext(input: RunAudienceResonanceInput): Analysis
     contentIntent: effectiveContentIntent,
   })
 
+  const filmingStyle = normalizeFilmingStyle(input.filmingStyle)
+  const shotGeography = analyzeScriptShotGeography(scenesForAnalysis, filmingStyle)
+
   return {
     script: input.script,
     scenesForAnalysis,
@@ -161,6 +171,8 @@ export function buildAnalysisContext(input: RunAudienceResonanceInput): Analysis
     isRealEstateTour: analysisProfile.id === 'real_estate_tour',
     analysisProfile,
     treatmentMeta: input.treatment,
+    filmingStyle,
+    shotGeography,
     languageBlock: input.languageBlock,
   }
 }

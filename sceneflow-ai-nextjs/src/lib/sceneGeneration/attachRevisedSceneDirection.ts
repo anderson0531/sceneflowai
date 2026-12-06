@@ -4,6 +4,7 @@
 
 import { normalizePreserveElements, type PreserveElementInput } from '@/lib/audio/cleanupAudio'
 import { generateSceneDirection } from '@/lib/sceneGeneration/generateDirection'
+import type { GlobalFilmingStyle } from '@/lib/script/filmingStyle'
 
 export async function attachCoGeneratedSceneDirection(params: {
   finalizedScene: Record<string, unknown>
@@ -11,6 +12,7 @@ export async function attachCoGeneratedSceneDirection(params: {
   context: { characters?: Array<{ name?: string }> }
   sceneIndex: number
   preserveElements: PreserveElementInput[]
+  filmingStyle?: GlobalFilmingStyle | null
   skipDirection?: boolean
 }): Promise<Record<string, unknown>> {
   const {
@@ -19,6 +21,7 @@ export async function attachCoGeneratedSceneDirection(params: {
     context,
     sceneIndex,
     preserveElements,
+    filmingStyle,
     skipDirection = false,
   } = params
 
@@ -47,6 +50,7 @@ export async function attachCoGeneratedSceneDirection(params: {
         characters: characterNames.length > 0 ? characterNames : sceneCharacters,
       },
       sceneIndex,
+      filmingStyle,
     })
 
     return { ...finalizedScene, sceneDirection }

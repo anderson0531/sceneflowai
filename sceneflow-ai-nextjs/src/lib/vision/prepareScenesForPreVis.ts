@@ -1,5 +1,10 @@
 import type { PreserveElementInput } from '@/lib/audio/cleanupAudio'
 import {
+  analyzeScriptShotGeography,
+  buildFilmingStyleSceneRecommendation,
+  type GlobalFilmingStyle,
+} from '@/lib/script/filmingStyle'
+import {
   recommendationIsHighImpact,
   recommendationId,
   recommendationText,
@@ -445,6 +450,10 @@ export interface RunPreVisScenePreparationParams {
   directorNote?: string
   /** Optional per-scene custom guidance indexed by 0-based sceneIndex */
   perSceneNotes?: Record<number, string>
+  /** Optional global filming style contract applied to every revised scene */
+  filmingStyle?: GlobalFilmingStyle | null
+  /** Optional explicit scene revision groups (used by one-click Apply Filming Style pass) */
+  explicitGroups?: SceneRecommendationGroup[]
   /** Elements to preserve across revised scenes (e.g. ['music']) */
   preserveElements?: PreserveElementInput[]
   /** Max retries per scene on transient 429/5xx errors (defaults to 1) */
@@ -472,6 +481,43 @@ export interface RunPreVisScenePreparationParams {
  * Production Agent so the user can iterate quickly on script revisions + AR re-analysis
  * inside the Audience Analysis dialog.
  */
+/**
+ * Builds deterministic SceneRecommendationGroups for a one-click Global Filming Style pass.
+ * - `scope === 'flagged'` (default): targets only scenes flagged by shot-geography rules
+ *   (e.g., location/time shifts missing an establishing shot, or unwanted establishing shots).
+ * - `scope === 'all'`: applies the filming style across every scene in the script.
+ */
+export function buildFilmingStyleRevisionGroups(
+  scriptScenes: any[],
+  filmingStyle: GlobalFilmingStyle,
+  scope: 'flagged' | 'all' = 'flagged'
+): SceneRecommendationGroup[] {
+  if (!Array.isArray(scriptScenes) || scriptScenes.length === 0) return []
+  const geography = analyzeScriptShotGeography(scriptScenes, filmingStyle)
+  const groups: SceneRecommendationGroup[] = []
+
+  for (const geo of geography) {
+    const needsGeoFix = geo.missingEstablishingShot || geo.hasUnwantedEstablishingShot
+    if (scope === 'flagged' && !needsGeoFix) continue
+
+    const recs = buildFilmingStyleSceneRecommendation(filmingStyle, geo)
+    groups.push({
+      sceneIndex: geo.sceneIndex,
+      sceneNumber: geo.sceneNumber,
+      sceneHeading: geo.heading,
+      sceneScore: 75,
+      selectedRecommendations: recs.map((text, idx) => ({
+        recId: `filming-style-${geo.sceneIndex}-${idx}`,
+        text,
+        priority: needsGeoFix && idx === 0 ? 'high' : 'medium',
+        raw: { text, category: 'Visual Storytelling', impact: 'structural' },
+      })),
+    })
+  }
+
+  return groups
+}
+
 export async function runPreVisScenePreparation(
   params: RunPreVisScenePreparationParams
 ): Promise<PreVisPrepResult> {
@@ -489,6 +535,8 @@ export async function runPreVisScenePreparation(
     revisionDepth = 'moderate',
     directorNote = '',
     perSceneNotes,
+    filmingStyle = null,
+    explicitGroups,
     preserveElements = [],
     maxTransientRetries = 1,
     retryBaseDelayMs = 1200,
@@ -500,12 +548,14 @@ export async function runPreVisScenePreparation(
     fetchImpl = fetch,
   } = params
 
-  const groups = groupSelectedRecommendationsByScene(
-    sceneAnalysis,
-    selectedKeys,
-    scriptScenes,
-    localAppliedKeys
-  )
+  const groups =
+    explicitGroups ??
+    groupSelectedRecommendationsByScene(
+      sceneAnalysis,
+      selectedKeys,
+      scriptScenes,
+      localAppliedKeys
+    )
 
   const failedRevisions: Array<{ sceneNumber: number; sceneIndex?: number; error: string }> = []
   const failedDirections: Array<{ sceneNumber: number; error: string }> = []
@@ -628,6 +678,7 @@ export async function runPreVisScenePreparation(
                   selectedRecommendations: recItems,
                   customInstruction: useHybridMode ? combinedGuidance : formattedRecList,
                   targetDemographic,
+                  ...(filmingStyle ? { filmingStyle } : {}),
                   preserveElements,
                   revisionDepth,
                   context: {

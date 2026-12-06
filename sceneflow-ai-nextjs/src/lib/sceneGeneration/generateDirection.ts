@@ -17,6 +17,10 @@ import { generateText } from '@/lib/vertexai/gemini'
 import { getGeminiProductModel } from '@/lib/config/modelConfig'
 import { getSceneBeats } from '@/lib/script/beatMigration'
 import { getSceneMovements } from '@/lib/script/sceneMovements'
+import {
+  buildFilmingStyleRevisionPromptBlock,
+  type GlobalFilmingStyle,
+} from '@/lib/script/filmingStyle'
 import type { SceneDirectionResult } from './types'
 
 export interface GenerateSceneDirectionParams {
@@ -31,6 +35,8 @@ export interface GenerateSceneDirectionParams {
   }
   /** Used only for log breadcrumbs. */
   sceneIndex?: number
+  /** Optional creator global filming style contract. */
+  filmingStyle?: GlobalFilmingStyle | null
   /** Optional AbortSignal to cancel the Vertex direction request when a run is aborted. */
   signal?: AbortSignal
 }
@@ -582,8 +588,9 @@ function normalizeBeatCoverage(raw: unknown, beatCount: number) {
 export async function generateSceneDirection(
   params: GenerateSceneDirectionParams
 ): Promise<SceneDirectionResult> {
-  const { scene, sceneIndex, signal } = params
-  const prompt = buildSceneDirectionPrompt(scene)
+  const { scene, sceneIndex, filmingStyle, signal } = params
+  const filmingStyleBlock = buildFilmingStyleRevisionPromptBlock(filmingStyle)
+  const prompt = `${buildSceneDirectionPrompt(scene)}${filmingStyleBlock}`
 
   console.log('[generateSceneDirection] Calling Gemini for scene', sceneIndex)
   const { text: responseText, finishReason } = await callGemini(prompt, sceneIndex, signal)
