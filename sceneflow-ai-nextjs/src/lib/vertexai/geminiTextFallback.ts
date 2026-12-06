@@ -31,9 +31,57 @@ export function isGeminiQuotaError(error: unknown): boolean {
   )
 }
 
-/** Next model in the quota fallback chain, or null when exhausted. */
+export function isGeminiTimeoutError(error: unknown): boolean {
+  const code = (error as { code?: string })?.code
+  if (code === 'TIMEOUT' || code === 'ETIMEDOUT') return true
+  const message = error instanceof Error ? error.message : String(error)
+  const lower = message.toLowerCase()
+  return (
+    lower.includes('timed out') ||
+    lower.includes('deadline_exceeded') ||
+    lower.includes('timeout')
+  )
+}
+
+/**
+ * True when a Gemini request failed due to quota exhaustion, timeout, or transient
+ * backend unavailability (502/503/504) and should step down the model fallback chain.
+ */
+export function isGeminiFailoverError(error: unknown): boolean {
+  if (isGeminiQuotaError(error) || isGeminiTimeoutError(error)) return true
+  const status = (error as { status?: number })?.status
+  if (status === 502 || status === 503 || status === 504) return true
+  const message = error instanceof Error ? error.message : String(error)
+  const lower = message.toLowerCase()
+  return (
+    lower.includes('502') ||
+    lower.includes('503') ||
+    lower.includes('504') ||
+    lower.includes('service unavailable') ||
+    lower.includes('temporarily unavailable') ||
+    lower.includes('unavailable') ||
+    lower.includes('overloaded')
+  )
+}
+
+/**
+ * Legacy or non-chain Gemini models that should step onto the main fallback chain
+ * instead of dead-ending when throttled, unavailable, or timed out.
+ */
+const LEGACY_FALLBACK_ENTRY: Record<string, string> = {
+  'gemini-3.1-pro-preview': GEMINI_PRODUCT_MODELS.gen4Fast,
+  'gemini-3.1-pro': GEMINI_PRODUCT_MODELS.gen4Fast,
+  'gemini-4-argon': GEMINI_PRODUCT_MODELS.flagship,
+  'gemini-4-carbon': GEMINI_PRODUCT_MODELS.flagship,
+  'gemini-4-neon-fast': GEMINI_PRODUCT_MODELS.flagship,
+}
+
+/** Next model in the quota/timeout fallback chain, or null when exhausted. */
 export function getNextGeminiFallbackModel(currentModel: string): string | null {
   const model = currentModel.trim()
+  if (LEGACY_FALLBACK_ENTRY[model]) {
+    return LEGACY_FALLBACK_ENTRY[model]
+  }
   const idx = GEMINI_QUOTA_FALLBACK_CHAIN.indexOf(
     model as (typeof GEMINI_QUOTA_FALLBACK_CHAIN)[number]
   )

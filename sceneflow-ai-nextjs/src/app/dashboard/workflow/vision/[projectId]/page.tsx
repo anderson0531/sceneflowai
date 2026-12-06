@@ -9442,11 +9442,16 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
     const advance = async () => {
       if (cancelled || inFlight) return
       inFlight = true
+      const stepController = new AbortController()
+      // Guard against international ISP/NAT gateways silently dropping idle TCP sockets
+      // while a step awaits Gemini; exceeds the 75s server LLM timeout so healthy steps complete.
+      const stepTimeoutId = setTimeout(() => stepController.abort(), 95_000)
       try {
         const res = await fetch('/api/vision/review-script/step', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           credentials: 'include',
+          signal: stepController.signal,
           body: JSON.stringify({ jobId: scriptAnalysisJobId }),
         })
         const outcome = (await res.json().catch(() => null)) as {
@@ -9475,9 +9480,11 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
         // transient HTTP error occurred — check again shortly.
         scheduleNext(res.ok ? 2500 : 4000)
       } catch {
-        // Network error — retry after backoff; polling still reflects real job state.
-        scheduleNext(4000)
+        // Network error or idle-socket abort — refresh job state and retry quickly.
+        void scriptAnalysisRefresh()
+        scheduleNext(3000)
       } finally {
+        clearTimeout(stepTimeoutId)
         inFlight = false
       }
     }

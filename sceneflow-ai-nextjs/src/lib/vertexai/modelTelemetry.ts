@@ -5,7 +5,10 @@
  * impossible to diagnose.
  */
 
-export type ModelDowngradeReason = 'model_not_found' | 'quota_exhausted'
+export type ModelDowngradeReason =
+  | 'model_not_found'
+  | 'quota_exhausted'
+  | 'timeout_or_unavailable'
 
 export type ModelDowngradeEvent = {
   requestedModel: string

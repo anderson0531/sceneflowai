@@ -287,7 +287,8 @@ export async function getOrCreateCache(
     return part
   })
 
-  const createEndpoint = `https://${location}-aiplatform.googleapis.com/v1/projects/${vertexProjectId}/locations/${location}/cachedContents`
+  const apiVersion = model.includes('preview') ? 'v1beta1' : 'v1'
+  const createEndpoint = `https://${getVertexHostname(location)}/${apiVersion}/projects/${vertexProjectId}/locations/${location}/cachedContents`
 
   const requestBody: any = {
     model: `projects/${vertexProjectId}/locations/${location}/publishers/google/models/${model}`,
@@ -318,10 +319,10 @@ export async function getOrCreateCache(
         body: JSON.stringify(requestBody)
       },
       {
-        maxRetries: 2,
-        initialDelayMs: 1000,
+        maxRetries: 0,
+        initialDelayMs: 500,
         operationName: `VertexCache Create (${zone})`,
-        timeoutMs: 30000,
+        timeoutMs: 12000,
       }
     )
 
@@ -401,7 +402,8 @@ export async function generateWithCache(
   )
 
   // Build the generateContent request referencing the cached content
-  const endpoint = `https://${location}-aiplatform.googleapis.com/v1/projects/${vertexProjectId}/locations/${location}/publishers/google/models/${model}:generateContent`
+  const apiVersion = model.includes('preview') ? 'v1beta1' : 'v1'
+  const endpoint = `https://${getVertexHostname(location)}/${apiVersion}/projects/${vertexProjectId}/locations/${location}/publishers/google/models/${model}:generateContent`
 
   const requestBody: any = {
     cachedContent: cacheEntry.resourceName,
@@ -531,7 +533,8 @@ export async function heartbeat(
   const accessToken = await getVertexAIAuthToken()
 
   // PATCH the cached content to update TTL
-  const patchEndpoint = `https://${cacheEntry.location}-aiplatform.googleapis.com/v1/${cacheEntry.resourceName}`
+  const apiVersion = cacheEntry.model.includes('preview') ? 'v1beta1' : 'v1'
+  const patchEndpoint = `https://${getVertexHostname(cacheEntry.location)}/${apiVersion}/${cacheEntry.resourceName}`
 
   const response = await fetch(patchEndpoint, {
     method: 'PATCH',
@@ -688,7 +691,7 @@ export async function getCacheEntryByResourceName(
     const locationIndex = parts.indexOf('locations')
     const location = locationIndex >= 0 ? parts[locationIndex + 1] : 'global'
     
-    const getEndpoint = `https://${location}-aiplatform.googleapis.com/v1/${resourceName}`
+    const getEndpoint = `https://${getVertexHostname(location)}/v1/${resourceName}`
     
     const response = await fetch(getEndpoint, {
       method: 'GET',
@@ -832,7 +835,7 @@ async function deleteCacheResource(resourceName: string): Promise<void> {
   const locationIndex = parts.indexOf('locations')
   const location = locationIndex >= 0 ? parts[locationIndex + 1] : 'global'
   
-  const deleteEndpoint = `https://${location}-aiplatform.googleapis.com/v1/${resourceName}`
+  const deleteEndpoint = `https://${getVertexHostname(location)}/v1/${resourceName}`
 
   const response = await fetch(deleteEndpoint, {
     method: 'DELETE',

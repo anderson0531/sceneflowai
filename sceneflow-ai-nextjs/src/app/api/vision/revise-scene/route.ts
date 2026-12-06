@@ -570,6 +570,9 @@ Now rewrite the scene following all the rules, constraints, and formatting requi
       maxOutputTokens: 65536,
       thinkingLevel: 'medium',
       responseMimeType: 'application/json',
+      timeoutMs: 75000,
+      maxRetries: 1,
+      maxRetryAfterMs: 12000,
       cacheTtlMinutes: 60
     })
 

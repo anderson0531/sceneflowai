@@ -4,7 +4,7 @@
 
 import { GoogleAuth } from 'google-auth-library'
 import { getVertexAIAuthToken } from './client'
-import { fetchWithRetry, fullJitterDelayMs, parseRetryAfterMs } from '../utils/retry'
+import { fetchWithRetry, fullJitterDelayMs, isRetryableError, parseRetryAfterMs } from '../utils/retry'
 import {
   ByokRateLimitError,
   parseGoogleServiceAccountJson,
@@ -12,7 +12,9 @@ import {
 } from '@/lib/byok/resolveProviderCredential'
 import {
   getNextGeminiFallbackModel,
+  isGeminiFailoverError,
   isGeminiQuotaError,
+  isGeminiTimeoutError,
 } from './geminiTextFallback'
 import { recordModelDowngrade } from './modelTelemetry'
 import { recordLlmTelemetry } from './llmTelemetry'
@@ -233,20 +235,29 @@ export async function generateText(
       // Never fall back to platform credentials when BYOK hits 429
       throw err
     }
-    if (isGeminiQuotaError(err) && !options.disableModelFallback) {
+    if (isGeminiFailoverError(err) && !options.disableModelFallback) {
       const nextModel = getNextGeminiFallbackModel(model)
       if (nextModel) {
+        const isQuota = isGeminiQuotaError(err)
+        const isTimeout = isGeminiTimeoutError(err)
+        const errStatus = (err as { status?: number })?.status
         recordModelDowngrade({
           requestedModel,
           resolvedModel: nextModel,
-          reason: 'quota_exhausted',
-          httpStatus: 429,
+          reason: isQuota ? 'quota_exhausted' : 'timeout_or_unavailable',
+          httpStatus: isQuota ? 429 : errStatus,
         })
         const fallbackOptions: InternalTextGenerationOptions = {
           ...options,
           model: nextModel,
           _requestedModel: requestedModel,
           _triedProjectIds: undefined,
+          ...(isTimeout
+            ? {
+                maxRetries: Math.min(options.maxRetries ?? 1, 1),
+                timeoutMs: Math.min(options.timeoutMs ?? 75000, 65000),
+              }
+            : {}),
         }
         if (nextModel.includes('2.5')) {
           fallbackOptions.thinkingLevel = 'low'
@@ -412,6 +423,17 @@ async function generateTextWithModel(
     const orderedProjects = projectIds.filter((id) => !tried.has(id))
     const candidates = orderedProjects.length > 0 ? orderedProjects : projectIds
 
+    const hasFallbackModel =
+      !options.disableModelFallback && Boolean(getNextGeminiFallbackModel(model))
+    const retryPolicy = hasFallbackModel
+      ? (err: unknown, status?: number) => {
+          // Do not burn 3+ additional 75-90s hangs retrying a full timeout on the exact
+          // same stalled model when a faster fallback model is available.
+          if (isGeminiTimeoutError(err)) return false
+          return isRetryableError(err, status)
+        }
+      : undefined
+
     let lastErr: unknown
     for (let pIdx = 0; pIdx < candidates.length; pIdx++) {
       const projectId = candidates[pIdx]
@@ -436,6 +458,7 @@ async function generateTextWithModel(
             ...(options.maxRetryAfterMs !== undefined
               ? { maxRetryAfterMs: options.maxRetryAfterMs }
               : {}),
+            ...(retryPolicy ? { isRetryable: retryPolicy } : {}),
             signal: options.signal,
           }
         )
@@ -474,15 +497,15 @@ async function generateTextWithModel(
       )
     }
 
-    if (status === 404 && isModernGemini && !options.disableModelFallback) {
-      // Chain 3.5 → 3.1-lite → 2.5 instead of leaping straight to 2.5.
+    if ((status === 404 || status === 403) && isModernGemini && !options.disableModelFallback) {
+      // Model not found or not yet enabled on this Vertex project — step down immediately.
       const fallbackModel = getNextGeminiFallbackModel(model)
       if (fallbackModel) {
         recordModelDowngrade({
           requestedModel: options._requestedModel || model,
           resolvedModel: fallbackModel,
           reason: 'model_not_found',
-          httpStatus: 404,
+          httpStatus: status,
         });
         return generateText(prompt, {
           ...options,
