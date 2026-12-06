@@ -14,7 +14,6 @@ import {
   Database,
   Zap,
   Key,
-  Briefcase,
 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { isAdminEmail } from '@/lib/adminUtils'
@@ -23,7 +22,6 @@ import { ProductPageShell, ProductPageHeader } from '@/components/product'
 /** Labels come from the catalog; only structure lives here. */
 const baseSettingsNavItems = [
   { key: 'profile', href: '/dashboard/settings/profile', icon: Users },
-  { key: 'producer', href: '/dashboard/settings/producer', icon: Briefcase },
   { key: 'integrations', href: '/dashboard/settings/integrations', icon: Zap },
   { key: 'byok', href: '/dashboard/settings/byok', icon: Key },
   { key: 'security', href: '/dashboard/settings/security', icon: Shield },

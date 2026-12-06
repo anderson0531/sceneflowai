@@ -1235,7 +1235,7 @@ export function getJitContextIdForPath(
 ): JitContextId {
   const clean = (pathname || '/dashboard').toLowerCase()
   if (clean.includes('/dashboard/clients')) return 'agency-ops'
-  if (clean.includes('/dashboard/settings/producer')) return 'producer'
+  if (clean.includes('/dashboard/producer') || clean.includes('/dashboard/settings/producer')) return 'producer'
   if (clean.includes('/dashboard/series')) return 'series'
   if (clean.includes('/dashboard/studio')) return 'blueprint'
   if (clean.includes('/dashboard/workflow/vision')) {

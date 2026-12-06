@@ -56,6 +56,9 @@ import {
   getActiveWorkspaceOwnerId,
   subscribeActiveWorkspace,
 } from '@/lib/producer/activeWorkspaceClient'
+import { fetchSubscriptionStatusCached } from '@/lib/billing/subscriptionStatusCache'
+import { hasProducerTeamAccess } from '@/lib/billing/subscriptionAccess'
+import { isAdminEmail } from '@/lib/adminUtils'
 import { ProjectsKanbanBoard } from '@/components/projects/ProjectsKanbanBoard'
 import type { KanbanStageId } from '@/lib/producer/agencyOps'
 import { toast } from 'sonner'
@@ -168,6 +171,34 @@ export default function ProjectsPage() {
 
   const router = useRouter()
   const { data: session, status: authStatus } = useSession()
+  const [canAccessProducerTeam, setCanAccessProducerTeam] = useState(false)
+
+  useEffect(() => {
+    if (authStatus !== 'authenticated' || !session?.user) {
+      setCanAccessProducerTeam(false)
+      return
+    }
+    if (isAdminEmail(session.user.email)) {
+      setCanAccessProducerTeam(true)
+      return
+    }
+    let cancelled = false
+    const userKey = session.user.id || session.user.email || '__current__'
+    void fetchSubscriptionStatusCached({ userKey }).then((payload) => {
+      if (cancelled || !payload?.success) return
+      setCanAccessProducerTeam(
+        hasProducerTeamAccess({
+          subscriptionStatus: payload.subscription?.status ?? null,
+          tierName: payload.subscription?.tier?.name ?? null,
+          collaborationSeats: payload.subscription?.tier?.collaboration_seats ?? null,
+          isAdmin: Boolean(payload.isAdmin),
+        })
+      )
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [authStatus, session?.user])
   const abortRef = useRef<AbortController | null>(null)
   const ownershipSyncedRef = useRef(false)
 
@@ -694,18 +725,22 @@ export default function ProjectsPage() {
         accent="product"
         primaryAction={
           <div className="flex flex-wrap items-center gap-2">
-            <Link href="/dashboard/clients">
-              <Button variant="secondary" className="flex items-center gap-2 border border-gray-700">
-                <BarChart3 className="w-4 h-4 text-indigo-400" />
-                Clients &amp; Ops
-              </Button>
-            </Link>
-            <Link href="/dashboard/settings/producer">
-              <Button variant="secondary" className="flex items-center gap-2 border border-gray-700">
-                <Briefcase className="w-4 h-4 text-cyan-400" />
-                Producer Hub
-              </Button>
-            </Link>
+            {canAccessProducerTeam && (
+              <>
+                <Link href="/dashboard/clients">
+                  <Button variant="secondary" className="flex items-center gap-2 border border-gray-700">
+                    <BarChart3 className="w-4 h-4 text-indigo-400" />
+                    Clients &amp; Ops
+                  </Button>
+                </Link>
+                <Link href="/dashboard/producer">
+                  <Button variant="secondary" className="flex items-center gap-2 border border-gray-700">
+                    <Briefcase className="w-4 h-4 text-cyan-400" />
+                    Producer &amp; Team
+                  </Button>
+                </Link>
+              </>
+            )}
             <Link href="/dashboard/studio/new-project">
               <Button variant="primary" className="flex items-center gap-2">
                 <Plus className="w-4 h-4" />
@@ -815,7 +850,7 @@ export default function ProjectsPage() {
             </button>
           </div>
           <Link
-            href="/dashboard/settings/producer"
+            href="/dashboard/producer"
             className="text-xs text-cyan-400 hover:text-cyan-300 underline underline-offset-2"
           >
             Manage Intake & Team →

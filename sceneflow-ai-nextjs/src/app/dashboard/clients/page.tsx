@@ -207,10 +207,10 @@ export default function AgencyClientsOpsPage() {
                 Projects &amp; Kanban
               </Button>
             </Link>
-            <Link href="/dashboard/settings/producer">
+            <Link href="/dashboard/producer">
               <Button variant="primary" className="flex items-center gap-2">
                 <Briefcase className="w-4 h-4" />
-                Producer Hub &amp; Team
+                Producer &amp; Team
               </Button>
             </Link>
           </div>
@@ -390,7 +390,7 @@ export default function AgencyClientsOpsPage() {
               description="Create a white-label Client Intake link in Producer Hub to start tracking clients, revenue, and repeat orders here."
               actionLabel="Open Producer Hub"
               onAction={() => {
-                window.location.href = '/dashboard/settings/producer'
+                window.location.href = '/dashboard/producer'
               }}
             />
           ) : (
@@ -584,7 +584,7 @@ export default function AgencyClientsOpsPage() {
               description="Share a white-label Intake link to start capturing self-serve Blueprint Pass revenue and monitoring unapproved Blueprints here."
               actionLabel="Open Producer Hub"
               onAction={() => {
-                window.location.href = '/dashboard/settings/producer'
+                window.location.href = '/dashboard/producer'
               }}
             />
           ) : (
@@ -726,7 +726,7 @@ export default function AgencyClientsOpsPage() {
               description="Invite Project Managers or QA Reviewers in Producer Hub to monitor workload, turnaround times, credit utilization, and gross margins."
               actionLabel="Invite Team Members"
               onAction={() => {
-                window.location.href = '/dashboard/settings/producer'
+                window.location.href = '/dashboard/producer'
               }}
             />
           ) : (

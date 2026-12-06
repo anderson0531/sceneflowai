@@ -3,8 +3,12 @@
 import React, { useMemo, useState, useCallback, useEffect } from 'react'
 import { usePathname, useParams } from 'next/navigation'
 import Link from 'next/link'
+import { useSession } from 'next-auth/react'
 import { useTranslations } from 'next-intl'
 import { useCredits } from '@/contexts/CreditsContext'
+import { fetchSubscriptionStatusCached } from '@/lib/billing/subscriptionStatusCache'
+import { hasProducerTeamAccess } from '@/lib/billing/subscriptionAccess'
+import { isAdminEmail } from '@/lib/adminUtils'
 import { mainNav } from '../../config/nav/globalNav'
 import { 
   getSidebarConfigForPath, 
@@ -27,7 +31,7 @@ import {
   Coins,
   Library,
   GraduationCap,
-  Compass,
+  Briefcase,
   PanelLeftClose,
   PanelLeft,
   // Icons for sections
@@ -90,10 +94,40 @@ const SIDEBAR_VISIBILITY_KEY = 'sceneflow-unified-sidebar-visible'
 
 export function GlobalSidebarUnified({ children }: GlobalSidebarProps) {
   const tNav = useTranslations('common.nav')
+  const { data: session, status: authStatus } = useSession()
   const pathname = usePathname()
   const params = useParams() as Record<string, string>
   const currentProject = useStore(s => s.currentProject)
   const { credits: creditsData } = useCredits()
+
+  // Producer & Team is only shown to users on plans that include Producer & Team features (Pro/Studio/Enterprise) or verified admins.
+  const [canAccessProducerTeam, setCanAccessProducerTeam] = useState(false)
+
+  useEffect(() => {
+    if (authStatus !== 'authenticated' || !session?.user) {
+      setCanAccessProducerTeam(false)
+      return
+    }
+    if (isAdminEmail(session.user.email)) {
+      setCanAccessProducerTeam(true)
+      return
+    }
+    let cancelled = false
+    const userKey = session.user.id || session.user.email || '__current__'
+    void fetchSubscriptionStatusCached({ userKey }).then((payload) => {
+      if (cancelled || !payload?.success) return
+      const allowed = hasProducerTeamAccess({
+        subscriptionStatus: payload.subscription?.status ?? null,
+        tierName: payload.subscription?.tier?.name ?? null,
+        collaborationSeats: payload.subscription?.tier?.collaboration_seats ?? null,
+        isAdmin: Boolean(payload.isAdmin),
+      })
+      setCanAccessProducerTeam(allowed)
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [authStatus, session?.user])
   
   // Read sidebar data from store (populated by workflow pages)
   const sidebarData = useStore(s => s.sidebarData)
@@ -342,18 +376,22 @@ export function GlobalSidebarUnified({ children }: GlobalSidebarProps) {
                   <span>{tNav(item.labelKey)}</span>
                 </Link>
               ))}
-              <Link
-                href="/property-tours"
-                className={cn(
-                  'flex items-center gap-2 py-2 text-sm font-medium rounded-lg transition-colors',
-                  pathname?.startsWith('/property-tours') || pathname?.startsWith('/dashboard/property-tours')
-                    ? 'bg-sf-primary/15 text-gray-900 dark:text-white'
-                    : 'text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800'
-                )}
-              >
-                <Compass className="w-4 h-4 text-teal-500" />
-                <span>{tNav.has('propertyTours') ? tNav('propertyTours') : 'Property Tours'}</span>
-              </Link>
+              {canAccessProducerTeam && (
+                <Link
+                  href="/dashboard/producer"
+                  className={cn(
+                    'flex items-center gap-2 py-2 text-sm font-medium rounded-lg transition-colors',
+                    pathname?.startsWith('/dashboard/producer') ||
+                      pathname?.startsWith('/dashboard/clients') ||
+                      pathname?.startsWith('/dashboard/settings/producer')
+                      ? 'bg-sf-primary/15 text-gray-900 dark:text-white'
+                      : 'text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800'
+                  )}
+                >
+                  <Briefcase className="w-4 h-4 text-indigo-400" />
+                  <span>{tNav.has('producerTeam') ? tNav('producerTeam') : 'Producer & Team'}</span>
+                </Link>
+              )}
               <Link
                 href="/dashboard/help"
                 className={cn(
