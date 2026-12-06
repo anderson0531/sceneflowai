@@ -4,11 +4,8 @@ import {
   DEFAULT_BLUEPRINT_GEMINI_VOICE,
   isGeminiTtsConfigured,
   normalizeBlueprintGeminiVoiceId,
-  synthesizeGeminiFlashMp3,
 } from '@/lib/tts/geminiFlashTts'
-import { resolveGeminiTtsLanguageCode } from '@/lib/tts/googleTtsLocale'
-import { chunkNarrationText } from '@/lib/blueprint/narrationChunks'
-import { translateBlueprintNarration } from '@/lib/blueprint/translateBlueprintNarration'
+import { resolveAssistant } from '@/lib/tts/productionAssistants'
 import {
   DEFAULT_SHARE_AUDIO_LANGUAGE,
   hashForLanguage,
@@ -19,32 +16,16 @@ import {
   SCRIPT_AR_SECTION_ORDER,
   buildScriptARNarrationText,
 } from './scriptARNarrationText'
+import {
+  ADVISOR_NARRATION_STYLE_VERSION,
+  generateAdvisorSpokenScript,
+  synthesizeAdvisorAudio,
+} from './advisorAudioServer'
 import type {
   ScriptARSectionAudioMap,
   ScriptARSectionTranslationsMap,
   ScriptARSessionPayload,
 } from './shareTypes'
-
-async function synthesizeMp3(
-  text: string,
-  voiceId: string,
-  language: string
-): Promise<Buffer> {
-  const chunks = chunkNarrationText(text)
-  if (chunks.length === 0) return Buffer.alloc(0)
-  const languageCode = resolveGeminiTtsLanguageCode(language)
-  const buffers: Buffer[] = []
-  for (const chunk of chunks) {
-    buffers.push(
-      await synthesizeGeminiFlashMp3({
-        text: chunk,
-        voiceId: normalizeBlueprintGeminiVoiceId(voiceId),
-        languageCode,
-      })
-    )
-  }
-  return buffers.length === 1 ? buffers[0]! : Buffer.concat(buffers)
-}
 
 export async function runScriptARShareAudioGeneration(
   sessionId: string,
@@ -64,6 +45,7 @@ export async function runScriptARShareAudioGeneration(
   const voiceId = normalizeBlueprintGeminiVoiceId(
     options?.voiceId || payload.sectionAudioVoiceId || DEFAULT_BLUEPRINT_GEMINI_VOICE
   )
+  const assistant = resolveAssistant(voiceId)
 
   const sectionAudio: ScriptARSectionAudioMap = {
     ...(payload.sectionAudioByLanguage?.[language] || {}),
@@ -73,28 +55,60 @@ export async function runScriptARShareAudioGeneration(
   }
 
   for (const section of SCRIPT_AR_SECTION_ORDER) {
-    const text = buildScriptARNarrationText(payload.review, section)
-    if (!text.trim()) continue
-    let speakable = text
-    try {
-      speakable = await translateBlueprintNarration(text, language)
-    } catch {
-      if (language !== DEFAULT_SHARE_AUDIO_LANGUAGE) continue
-    }
-    sectionTranslations[section] = speakable
-    const textHash = hashForLanguage(hashShareAudioContent(speakable, voiceId), language)
-    const existing = sectionAudio[section]
-    if (existing?.url && existing.textHash === textHash) continue
+    const baseText = buildScriptARNarrationText(payload.review, section, {
+      assistant,
+      scriptTitle: payload.projectTitle,
+    })
+    if (!baseText.trim()) continue
 
-    const buffer = await synthesizeMp3(speakable, voiceId, language)
-    if (!buffer.length) continue
+    const sourceHash = hashForLanguage(
+      hashShareAudioContent(`${ADVISOR_NARRATION_STYLE_VERSION}:${section}:${baseText}`, voiceId),
+      language
+    )
+    const existing = sectionAudio[section]
+    if (existing?.url && existing.textHash === sourceHash) continue
+
+    const { spokenText } = await generateAdvisorSpokenScript({
+      section,
+      assistant,
+      review: {
+        overallScore: payload.review.overallScore,
+        categories: payload.review.categories,
+        analysis: section === 'analysis' ? payload.review.analysis : undefined,
+        strengths: section === 'analysis' ? payload.review.strengths : undefined,
+        improvements: section === 'analysis' ? payload.review.improvements : undefined,
+        recommendations: section === 'recommendations' ? payload.review.recommendations : undefined,
+        sceneAnalysis:
+          section === 'recommendations' ? payload.review.sceneAnalysis.slice(0, 12) : undefined,
+        targetDemographic: payload.review.targetDemographic,
+        emotionalImpact: payload.review.emotionalImpact,
+        scriptTitle: payload.projectTitle,
+      },
+      language,
+      scriptTitle: payload.projectTitle,
+    })
+
+    if (!spokenText.trim()) continue
+    sectionTranslations[section] = spokenText
+
+    const synthesis = await synthesizeAdvisorAudio({
+      spokenText,
+      section,
+      assistantIdOrVoiceId: assistant.id,
+      language,
+      scriptTitle: payload.projectTitle,
+      overallScore: payload.review.overallScore,
+    })
+    if (!synthesis.buffer.length) continue
+
     const filename = `audio/script-resonance-share/${payload.projectId}/${sessionId}/${language}/${section}.mp3`
-    const blob = await put(filename, buffer, {
+    const blob = await put(filename, synthesis.buffer, {
       access: 'public',
       contentType: 'audio/mpeg',
       addRandomSuffix: false,
+      allowOverwrite: true,
     })
-    sectionAudio[section] = { url: blob.url, textHash }
+    sectionAudio[section] = { url: blob.url, textHash: sourceHash }
   }
 
   const next: ScriptARSessionPayload = {

@@ -7,6 +7,7 @@ import { synthesizeDesignedGeminiVoiceWav } from '@/lib/tts/geminiDesignedVoiceT
 import { isDesignedGeminiVoiceId, prepareDesignedVoiceLine } from '@/lib/tts/geminiVoiceDesign'
 import { pickGeminiBaseVoice } from '@/lib/tts/pickGeminiBaseVoice'
 import { NARRATION_CHUNK_BYTES } from '@/lib/tts/blueprintTtsConstants'
+import { resolveGeminiTtsLanguageCode } from '@/lib/tts/googleTtsLocale'
 import type { GeminiTtsAudioType } from '@/lib/tts/geminiTtsPrompt'
 import { CreditService } from '@/services/CreditService'
 import { AUDIO_CREDITS } from '@/lib/credits/creditCosts'
@@ -42,8 +43,19 @@ export async function POST(request: NextRequest) {
       )
     }
 
-    const { text, voiceId, prompt, audioType, designPrompt, projectId, userId: internalUserId } =
-      await request.json()
+    const {
+      text,
+      voiceId,
+      prompt,
+      audioType,
+      designPrompt,
+      projectId,
+      userId: internalUserId,
+      language,
+      languageCode: rawLanguageCode,
+      sceneDirection,
+      deliveryCues,
+    } = await request.json()
 
     const billingUserId =
       sessionUserId || (isInternal && typeof internalUserId === 'string' ? internalUserId : null)
@@ -58,11 +70,28 @@ export async function POST(request: NextRequest) {
 
     let cleanText = text
     let directorNotes = typeof prompt === 'string' ? prompt : undefined
-    const noteMatch = cleanText.match(/\[DirectorNote:\s*(.*?)\]/)
+    const noteMatch = cleanText.match(/\[DirectorNote:\s*([\s\S]*?)\]/)
     if (noteMatch) {
-      directorNotes = directorNotes || noteMatch[1]
-      cleanText = cleanText.replace(/\[DirectorNote:\s*(.*?)\]\s*/, '').trim()
+      directorNotes = directorNotes || noteMatch[1].trim()
+      cleanText = cleanText.replace(/\[DirectorNote:\s*[\s\S]*?\]\s*/, '').trim()
     }
+
+    const resolvedLanguageCode = resolveGeminiTtsLanguageCode(
+      typeof rawLanguageCode === 'string' && rawLanguageCode.trim()
+        ? rawLanguageCode
+        : typeof language === 'string' && language.trim()
+          ? language
+          : 'en'
+    )
+    const resolvedSceneDirection =
+      typeof sceneDirection === 'string' && sceneDirection.trim()
+        ? sceneDirection.trim()
+        : undefined
+    const resolvedDeliveryCues = Array.isArray(deliveryCues)
+      ? deliveryCues
+          .filter((c: unknown): c is string => typeof c === 'string' && c.trim().length > 0)
+          .slice(0, 8)
+      : undefined
 
     let voice = typeof voiceId === 'string' && voiceId.trim() ? voiceId.trim() : 'gemini-Kore'
     const wantsDesigned = isDesignedGeminiVoiceId(voice)
@@ -132,6 +161,9 @@ export async function POST(request: NextRequest) {
               voiceId: voice,
               directorNotes,
               audioType: ttsAudioType,
+              sceneDirection: resolvedSceneDirection,
+              deliveryCues: resolvedDeliveryCues,
+              languageCode: resolvedLanguageCode,
             })
           },
         })),

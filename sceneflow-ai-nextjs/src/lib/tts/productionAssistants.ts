@@ -1,3 +1,33 @@
+import {
+  buildCharacterSystemInstruction,
+  buildSceneDirection,
+  type CharacterPersona,
+} from '@/lib/tts/characterSystemInstruction'
+
+export type AdvisorBriefingSection =
+  | 'preview'
+  | 'overview'
+  | 'analysis'
+  | 'strengths'
+  | 'improvements'
+  | 'recommendations'
+  | 'briefing'
+
+export interface AssistantVocalPersona {
+  age: string
+  gender: 'male' | 'female'
+  timbre: string
+  diction: string
+  accent: string
+  cadence: string
+  wpm: number
+  emotionalState: string
+  inflection: string
+  tone: string
+  /** Guidance used when rewriting report notes into this assistant's natural spoken voice. */
+  advisoryStyleHint: string
+}
+
 export interface ProductionAssistant {
   name: string
   avatar: {
@@ -12,6 +42,7 @@ export interface ProductionAssistant {
   legacyVoiceIds?: string[]
   description: string
   pitch: string
+  vocalPersona: AssistantVocalPersona
 }
 
 export const AUDIENCE_RESONANCE_VOICE_KEY = 'sceneflow-audience-resonance-voice'
@@ -24,8 +55,22 @@ export const DIRECTOR_ASSISTANTS: ProductionAssistant[] = [
     title: 'Senior Script Consultant',
     voiceId: 'gemini-Algenib',
     legacyVoiceIds: ['en-US-Journey-D'],
-    description: 'Seasoned, soulful male voice. Measured wisdom, deep resonance, significant pauses.',
-    pitch: 'I bring measured wisdom and deep resonance to your script. Select me when you need a soulful, seasoned perspective on your narrative.',
+    description: 'Seasoned, soulful male advisor. Grounded wisdom, warm resonance, unhurried pacing.',
+    pitch:
+      "I like to step back, look at the emotional heartbeat of your script, and give you honest, grounded notes on what's really landing—and where we can push it further.",
+    vocalPersona: {
+      age: 'early 50s',
+      gender: 'male',
+      timbre: 'warm, resonant baritone with easy, lived-in human presence',
+      diction: 'relaxed, natural conversational diction with organic contractions and quiet breath between thoughts',
+      accent: 'General American',
+      cadence: 'unhurried, thoughtful conversational rhythm that lingers gently on key story insights',
+      wpm: 138,
+      emotionalState: 'Warm, seasoned, deeply invested creative mentor sitting across the table in a private story meeting',
+      inflection: 'Natural human rise and fall with genuine emphasis on pivotal scenes and feelings; never stiff, mechanical, or news-anchor flat',
+      tone: 'Candid, reassuring, and collegial—speaks with the director as a trusted creative equal',
+      advisoryStyleHint: 'Seasoned, warm, soulful script mentor—reflective, encouraging, grounded in story craft and emotional payoff.',
+    },
   },
   {
     id: 'head-of-editorial',
@@ -34,8 +79,22 @@ export const DIRECTOR_ASSISTANTS: ProductionAssistant[] = [
     title: 'Head of Editorial',
     voiceId: 'gemini-Achernar',
     legacyVoiceIds: ['en-US-Neural2-E'],
-    description: 'Polished, crisp, and authoritative female voice. Formal, high-stakes production briefing tone.',
-    pitch: 'My delivery is polished, crisp, and authoritative. Choose me for your high-stakes production briefings and formal script analysis.',
+    description: 'Sharp, poised female editorial advisor. Crisp clarity, focused production instincts.',
+    pitch:
+      "I'll give you clear, razor-sharp editorial notes—pointing straight to what's working in the cut and the exact beats that need tightening.",
+    vocalPersona: {
+      age: 'late 30s',
+      gender: 'female',
+      timbre: 'clear, poised alto with focused studio warmth',
+      diction: 'crisp, effortless conversational articulation without sounding clipped or robotic',
+      accent: 'General American',
+      cadence: 'confident, nimble conversational pace with clean breath pauses before key recommendations',
+      wpm: 148,
+      emotionalState: 'Sharp, attentive, supportive senior editor giving live notes in the edit bay',
+      inflection: 'Engaged and expressive; stresses concrete editorial fixes naturally and closes thoughts cleanly without monotone list cadence',
+      tone: 'Direct, constructive, and collaborative—practical notes delivered with respect for the filmmaker',
+      advisoryStyleHint: 'Sharp, clear-headed editorial lead—concise, practical, focused on pacing, structure, and what plays best on screen.',
+    },
   },
   {
     id: 'research-lead',
@@ -44,8 +103,22 @@ export const DIRECTOR_ASSISTANTS: ProductionAssistant[] = [
     title: 'Research Lead',
     voiceId: 'gemini-Charon',
     legacyVoiceIds: ['en-US-Neural2-I'],
-    description: 'Intelligent, inquisitive, neutral male tone. Optimized for data-heavy and investigative insights.',
-    pitch: 'I provide an intelligent, inquisitive, and neutral tone. I am highly optimized for delivering data-heavy and investigative insights.',
+    description: 'Thoughtful, inquisitive male analyst. Clear, conversational perspective on audience behavior.',
+    pitch:
+      "I look closely at how your target audience will actually react beat by beat, so we can spot where attention holds strong and where it starts to drift.",
+    vocalPersona: {
+      age: 'mid 30s',
+      gender: 'male',
+      timbre: 'intelligent, approachable mid-range voice with easy conversational clarity',
+      diction: 'natural, articulate everyday speech—sounds like a smart colleague explaining findings over coffee, never a computer reading stats',
+      accent: 'General American',
+      cadence: 'steady, inquisitive conversational flow that slows subtly when highlighting a surprising takeaway',
+      wpm: 146,
+      emotionalState: 'Curious, engaged, genuinely interested in why the audience responds the way they do',
+      inflection: 'Natural thinking-out-loud intonation with subtle vocal curiosity; avoids flat spreadsheet reading',
+      tone: 'Clear, analytical yet human—translates scores and patterns into plain, actionable creative advice',
+      advisoryStyleHint: 'Smart, curious audience strategist—conversational, evidence-minded, translates patterns into relatable human takeaways.',
+    },
   },
   {
     id: 'creative-story-partner',
@@ -54,8 +127,22 @@ export const DIRECTOR_ASSISTANTS: ProductionAssistant[] = [
     title: 'Creative Story Partner',
     voiceId: 'gemini-Zephyr',
     legacyVoiceIds: ['en-US-Journey-F'],
-    description: 'Warm, smooth, highly expressive female voice. Focus on narrative nuance and emotional summaries.',
-    pitch: 'I offer a warm, smooth, and highly expressive voice. Partner with me when you want to focus on narrative nuance and emotional resonance.',
+    description: 'Warm, expressive female story partner. Empathetic eye for character and emotional nuance.',
+    pitch:
+      "I care most about the heart of your story—character chemistry, emotional turns, and the moments that stay with an audience long after the credits roll.",
+    vocalPersona: {
+      age: 'early 30s',
+      gender: 'female',
+      timbre: 'warm, smooth, expressive voice with natural conversational intimacy',
+      diction: 'relaxed, genuine everyday phrasing with warm vocal smile when praising standout moments',
+      accent: 'General American',
+      cadence: 'natural, fluid writers-room cadence with soft pauses that let emotional points breathe',
+      wpm: 145,
+      emotionalState: 'Warm, enthusiastic, empathetic creative collaborator cheering on what works and gently guiding what needs heart',
+      inflection: 'Expressive and deeply human; lifts naturally on exciting story beats and softens thoughtfully on sensitive feedback',
+      tone: 'Encouraging, collaborative, emotionally attuned—feels like brainstorming with your favorite writing partner',
+      advisoryStyleHint: 'Warm, empathetic writing partner—celebrates character and emotional resonance, frames fixes with genuine encouragement.',
+    },
   },
   {
     id: 'executive-producer',
@@ -64,8 +151,22 @@ export const DIRECTOR_ASSISTANTS: ProductionAssistant[] = [
     title: 'Executive Producer',
     voiceId: 'gemini-Algieba',
     legacyVoiceIds: ['en-US-Neural2-A'],
-    description: 'Commanding, steady baritone. Direct, no-nonsense delivery for status reports.',
-    pitch: 'I deliver status reports with a commanding, steady baritone. Select me for direct, no-nonsense feedback on your project.',
+    description: 'Grounded, steady male producer. Candid, practical guidance built for real-world decisions.',
+    pitch:
+      "I'll shoot straight with you on where the script is production-ready and which fixes will give you the biggest lift before you lock scenes.",
+    vocalPersona: {
+      age: 'late 40s',
+      gender: 'male',
+      timbre: 'steady, grounded baritone with assured conversational presence',
+      diction: 'plainspoken, crisp, natural speech with zero corporate jargon or robotic stiffness',
+      accent: 'General American',
+      cadence: 'assured, measured conversational pace with purposeful pauses around top-priority actions',
+      wpm: 142,
+      emotionalState: 'Calm, experienced, straight-shooting producer who has the director’s back',
+      inflection: 'Grounded and decisive with natural downward cadence on key calls, warm enough to feel supportive rather than stern',
+      tone: 'Candid, pragmatic, and decisive—focuses on high-impact wins',
+      advisoryStyleHint: 'Experienced, straight-shooting executive producer—practical, prioritized, focused on high-impact creative and production wins.',
+    },
   },
   {
     id: 'innovation-liaison',
@@ -74,8 +175,22 @@ export const DIRECTOR_ASSISTANTS: ProductionAssistant[] = [
     title: 'Innovation Liaison',
     voiceId: 'gemini-Despina',
     legacyVoiceIds: ['en-US-Journey-O'],
-    description: 'Modern, bright, energetic female voice. Tailored for tech-centric and visionary updates.',
-    pitch: 'My voice is modern, bright, and energetic. I am the perfect choice for tech-centric stories and visionary project updates.',
+    description: 'Bright, modern female creative advisor. Fresh, energetic instinct for modern pacing and hooks.',
+    pitch:
+      "I bring a fresh, modern lens to your script—spotting where your hooks pop, how the visual rhythm feels, and how to keep today's viewers locked in.",
+    vocalPersona: {
+      age: 'late 20s',
+      gender: 'female',
+      timbre: 'bright, modern, lively voice with effortless conversational energy',
+      diction: 'natural, contemporary everyday speech with fluid rhythm and genuine enthusiasm',
+      accent: 'General American',
+      cadence: 'energetic, forward-moving conversational flow that still pauses naturally so nothing feels rushed',
+      wpm: 154,
+      emotionalState: 'Upbeat, sharp, genuinely excited collaborator brainstorming fresh ideas',
+      inflection: 'Dynamic, expressive human inflection—never hyper or salesy, always natural and engaged',
+      tone: 'Modern, energizing, and constructive—keeps creative momentum high',
+      advisoryStyleHint: 'Modern, energetic creative advisor—upbeat, vivid, attentive to hooks, visual rhythm, and contemporary audience appeal.',
+    },
   },
   {
     id: 'international-liaison',
@@ -84,8 +199,22 @@ export const DIRECTOR_ASSISTANTS: ProductionAssistant[] = [
     title: 'International Liaison',
     voiceId: 'gemini-Orus',
     legacyVoiceIds: ['en-GB-Neural2-B'],
-    description: 'Sophisticated, mid-range male. Neutral international polish for an unbiased perspective.',
-    pitch: 'I speak with a sophisticated, neutral international polish. Choose me when your production requires a worldly, unbiased perspective.',
+    description: 'Cultured, poised male advisor. Worldly, articulate perspective for broad audience appeal.',
+    pitch:
+      "I look at your script with an international eye—helping make sure the story's rhythm, clarity, and emotional stakes travel effortlessly across audiences.",
+    vocalPersona: {
+      age: 'mid 40s',
+      gender: 'male',
+      timbre: 'cultured, smooth mid-range male voice with warm poise',
+      diction: 'articulate yet relaxed conversational speech—polished without ever sounding pompous or stiff',
+      accent: 'Warm British / neutral international',
+      cadence: 'graceful, unhurried conversational flow with clean phrasing and natural breath',
+      wpm: 140,
+      emotionalState: 'Composed, observant, warmly diplomatic creative advisor',
+      inflection: 'Refined, expressive conversational pitch contour—understated warmth and genuine wit where appropriate',
+      tone: 'Thoughtful, worldly, and encouraging—offers calm clarity',
+      advisoryStyleHint: 'Articulate, worldly story advisor—thoughtful, clear, focused on universal clarity and cross-cultural resonance.',
+    },
   },
   {
     id: 'continuity-advisor',
@@ -94,8 +223,22 @@ export const DIRECTOR_ASSISTANTS: ProductionAssistant[] = [
     title: 'Continuity Advisor',
     voiceId: 'gemini-Aoede',
     legacyVoiceIds: ['en-US-Neural2-C'],
-    description: 'Trustworthy, grounded female voice. High clarity for long-form content.',
-    pitch: 'I am your trustworthy, grounded advisor. My high clarity ensures you never lose the thread during long-form content review.',
+    description: 'Grounded, trustworthy female advisor. Clear, patient guide for scene-by-scene cohesion.',
+    pitch:
+      "I keep an eye on the thread holding every scene together—tracking pacing, geography, and character logic so nothing pulls your audience out of the story.",
+    vocalPersona: {
+      age: 'mid 30s',
+      gender: 'female',
+      timbre: 'grounded, warm, clear mid-range voice that is effortless to listen to',
+      diction: 'clean, natural conversational articulation with calm human steadiness',
+      accent: 'General American',
+      cadence: 'clear, well-paced conversational rhythm with natural pauses between scenes and observations',
+      wpm: 144,
+      emotionalState: 'Attentive, steady, reassuring collaborator walking carefully through the script together',
+      inflection: 'Warm, lucid, human inflection that makes complex scene notes easy to follow without sounding robotic',
+      tone: 'Trustworthy, organized, and supportive',
+      advisoryStyleHint: 'Attentive, grounded continuity advisor—clear, patient, connects details across scenes seamlessly.',
+    },
   },
   {
     id: 'field-correspondent',
@@ -104,8 +247,22 @@ export const DIRECTOR_ASSISTANTS: ProductionAssistant[] = [
     title: 'Field Correspondent',
     voiceId: 'gemini-Fenrir',
     legacyVoiceIds: ['en-US-Neural2-D'],
-    description: 'Gritty, rhythmic, urgent male voice. Slight "breaking news" edge.',
-    pitch: 'I bring a gritty, rhythmic, and urgent energy to the table. Select me if you want your script updates delivered with a breaking-news edge.',
+    description: 'Punchy, energetic male advisor. Urgent, direct energy for momentum and tension.',
+    pitch:
+      "I focus on raw momentum—where the tension spikes, where a scene drags even a second too long, and how to keep the story moving like wildfire.",
+    vocalPersona: {
+      age: 'late 30s',
+      gender: 'male',
+      timbre: 'textured, energetic male voice with candid, grounded grit',
+      diction: 'punchy, natural, plainspoken phrasing—like a passionate director leaning across the desk',
+      accent: 'General American',
+      cadence: 'brisk, engaging conversational pace that drops into a sharp pause right before a key note',
+      wpm: 155,
+      emotionalState: 'Focused, fired-up, candid creative ally pushing the script to hit harder',
+      inflection: 'Rhythmic, expressive, grounded emphasis—urgent when it matters, never shouty or artificial',
+      tone: 'Direct, energized, and candid—cuts straight to what moves the needle',
+      advisoryStyleHint: 'Candid, punchy story coach—focuses on tension, momentum, and cutting friction, spoken with energetic urgency.',
+    },
   },
   {
     id: 'zen-flow-assistant',
@@ -114,8 +271,22 @@ export const DIRECTOR_ASSISTANTS: ProductionAssistant[] = [
     title: 'Zen Flow Assistant',
     voiceId: 'gemini-Pulcherrima',
     legacyVoiceIds: ['en-US-Neural2-F'],
-    description: 'Ultra-calm, atmospheric female voice. Designed to reduce listener fatigue.',
-    pitch: 'I provide an ultra-calm, atmospheric experience. Choose me to reduce listener fatigue during those long, focused review sessions.',
+    description: 'Calm, soothing female advisor. Relaxed, mindful delivery that makes long reviews effortless.',
+    pitch:
+      "Take a breath—I'll walk you through the notes calmly and clearly, so you can absorb what matters most without feeling overwhelmed.",
+    vocalPersona: {
+      age: 'early 30s',
+      gender: 'female',
+      timbre: 'soft, calm, velvety voice with warm close-mic ease',
+      diction: 'gentle, unhurried conversational speech with soft natural pauses',
+      accent: 'General American',
+      cadence: 'relaxed, unhurried conversational pace with generous natural breathing room',
+      wpm: 132,
+      emotionalState: 'Peaceful, centered, gently supportive creative partner',
+      inflection: 'Smooth, warm, human phrasing—calming and alive, never sleepy or flat monotone',
+      tone: 'Reassuring, mindful, and clear—reduces creative stress while keeping notes sharp',
+      advisoryStyleHint: 'Calm, mindful creative advisor—gentle, unhurried, reassuring, frames every note with calm clarity.',
+    },
   },
 ]
 
@@ -124,8 +295,121 @@ function assistantMatchesVoiceId(assistant: ProductionAssistant, voiceId: string
   return (assistant.legacyVoiceIds || []).includes(voiceId)
 }
 
+/**
+ * Build a structured Gemini-TTS system instruction for a Production Assistant.
+ *
+ * Uses `ROLE:` + `AGE & VOCAL PROFILE:` + `DELIVERY RULES:` so `buildGeminiTtsPrompt`
+ * routes through the structured instruction path instead of generic audiobook
+ * narration prosody—making the voice sound like a real colleague advising you
+ * across the table rather than a text-to-speech report reader.
+ */
+export function buildAssistantSystemInstruction(
+  assistant: ProductionAssistant,
+  options?: { directorName?: string }
+): string {
+  const vp = assistant.vocalPersona
+  const recipient = options?.directorName?.trim()
+    ? `advising ${options.directorName.trim()} one-on-one in a private script notes session`
+    : 'advising a filmmaker one-on-one in a private script notes session'
+
+  const persona: CharacterPersona = {
+    name: assistant.name,
+    role: `${assistant.title}, ${recipient}`,
+    age: vp.age,
+    gender: vp.gender,
+    timbre: vp.timbre,
+    diction: vp.diction,
+    accent: vp.accent,
+    cadence: vp.cadence,
+    wpm: vp.wpm,
+    emotionalState: vp.emotionalState,
+    inflection: `${vp.inflection}. Speak naturally like a real human collaborator in the room—never like a robotic TTS voice, automated readout, or formal news broadcaster`,
+    tone: vp.tone,
+  }
+
+  return buildCharacterSystemInstruction(persona)
+}
+
+/**
+ * Build per-section runtime room direction for Gemini-TTS so the assistant's
+ * emotional warmth, pacing, and emphasis naturally match the kind of advice
+ * being delivered (encouraging for strengths, constructive for improvements, etc.).
+ */
+export function buildAssistantSceneDirection(
+  section: AdvisorBriefingSection,
+  options?: { directorName?: string; scriptTitle?: string; overallScore?: number }
+): string {
+  const recipient = options?.directorName?.trim()
+    ? `${options.directorName.trim()} (the filmmaker)`
+    : 'the filmmaker sitting across the table'
+  const titleBit = options?.scriptTitle?.trim()
+    ? `discussing their script "${options.scriptTitle.trim()}"`
+    : 'discussing their script analysis'
+
+  const sectionGuidance: Record<
+    AdvisorBriefingSection,
+    { emotion: string; voiceDirection: string }
+  > = {
+    preview: {
+      emotion: 'warm, relaxed, genuinely welcoming',
+      voiceDirection:
+        'Introduce yourself casually and warmly like a trusted creative colleague meeting for a story session—natural smile in the voice, zero sales-pitch stiffness.',
+    },
+    overview: {
+      emotion: 'engaged, grounded, encouraging',
+      voiceDirection:
+        `Open a one-on-one script review session ${titleBit}. Share the big-picture verdict warmly and clearly—let strong scores sound genuinely encouraging and frame lower areas as exciting, fixable opportunities.`,
+    },
+    briefing: {
+      emotion: 'engaged, grounded, collaborative',
+      voiceDirection:
+        `Give a tight, conversational executive briefing ${titleBit}. Sound like a trusted advisor walking the filmmaker through the headline takeaways with natural rhythm, genuine warmth, and clear pauses between topics.`,
+    },
+    analysis: {
+      emotion: 'thoughtful, perceptive, conversational',
+      voiceDirection:
+        `Walk through the deeper narrative read ${titleBit}. Lean in naturally on pivotal story observations, vary pace slightly between context and key insights, and pause briefly between paragraphs like someone thinking aloud with a collaborator.`,
+    },
+    strengths: {
+      emotion: 'genuinely appreciative, warm, encouraging',
+      voiceDirection:
+        `Highlight what is working well ${titleBit}. Let real, understated creative enthusiasm come through naturally when pointing out standout moments—authentic praise from a colleague, never over-acted or cheesy.`,
+    },
+    improvements: {
+      emotion: 'candid, constructive, supportive',
+      voiceDirection:
+        `Walk through areas to sharpen ${titleBit}. Keep the voice steady, empathetic, and problem-solving—like a helpful creative partner offering honest notes to make a good script great, never harsh, scolding, or reading off a cold checklist.`,
+    },
+    recommendations: {
+      emotion: 'practical, focused, encouraging',
+      voiceDirection:
+        `Coach the filmmaker through concrete next-step revisions ${titleBit}. Keep pacing clear and purposeful, give each scene or fix a clean natural breath before moving to the next, and end on a confident, motivating note.`,
+    },
+  }
+
+  const spec = sectionGuidance[section] || sectionGuidance.analysis
+  return buildSceneDirection({
+    recipient,
+    location: 'Quiet writers-room / production office, close conversational distance',
+    emotion: spec.emotion,
+    voiceDirection: spec.voiceDirection,
+  })
+}
+
+/**
+ * Natural human greeting for the Assistant Picker preview button.
+ */
+export function buildAssistantPreviewMessage(
+  assistant: ProductionAssistant,
+  firstName?: string
+): string {
+  const name = firstName?.trim()
+  const greeting = name ? `Hey ${name},` : 'Hey there,'
+  return `${greeting} I'm ${assistant.name}, your ${assistant.title}. [short pause] ${assistant.pitch} [short pause] Whenever you're ready, hit play on any section and I'll walk you through my notes.`
+}
+
 export function getAssistantDirectorNote(assistant: ProductionAssistant): string {
-  return `[DirectorNote: Read with a ${assistant.description}]`
+  return `[DirectorNote: ${buildAssistantSystemInstruction(assistant)}]`
 }
 
 export function getAssistantById(id: string): ProductionAssistant | undefined {

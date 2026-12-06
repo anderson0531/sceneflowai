@@ -14,13 +14,20 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/comp
 import { cn } from '@/lib/utils'
 import {
   DIRECTOR_ASSISTANTS,
-  applyAssistantStyle,
+  buildAssistantPreviewMessage,
+  buildAssistantSceneDirection,
+  buildAssistantSystemInstruction,
   getAssistantByVoiceId,
   persistAssistantVoice,
   loadPersistedAssistantVoice,
   resolveAssistant,
   resolveAssistantGeminiVoiceId,
+  type AdvisorBriefingSection,
 } from '@/lib/tts/productionAssistants'
+import {
+  buildAdvisorNarrationScript,
+  type AdvisorNarrationReviewInput,
+} from '@/lib/script/audienceResonance/advisorNarration'
 import {
   collectTopImpactIssues,
   firstHighImpactSceneIndex,
@@ -433,16 +440,24 @@ function AssistantPickerButton({
       stopPreview()
       return
     }
-    const message = `Hi ${firstName}. I'm ${selectedAssistant.name}, your ${selectedAssistant.title}. ${selectedAssistant.pitch} I will be your voice for this session.`
-    const styled = applyAssistantStyle(message, selectedAssistant.id)
+    const message = buildAssistantPreviewMessage(selectedAssistant, firstName)
+    const systemInstruction = buildAssistantSystemInstruction(selectedAssistant, {
+      directorName: firstName,
+    })
+    const sceneDirection = buildAssistantSceneDirection('preview', {
+      directorName: firstName,
+    })
     setIsLoading(true)
     try {
       const response = await fetch('/api/tts/google', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          text: styled,
+          text: message,
           voiceId: resolveAssistantGeminiVoiceId(selectedAssistant.voiceId),
+          prompt: systemInstruction,
+          sceneDirection,
+          audioType: 'dialogue',
           language: 'en',
         }),
       })
@@ -611,6 +626,19 @@ export default function ScriptReviewModal({
   const selectedAssistant = resolveAssistant(storedVoiceId)
   const selectedVoiceId = selectedAssistant.voiceId
   const setSidebarVoiceSelection = useStore(s => s.setSidebarVoiceSelection)
+  const currentUserName = useStore(s => s.user?.name)
+  const directorFirstName =
+    (currentUserName && currentUserName.trim().split(/\s+/)[0]) ||
+    (typeof window !== 'undefined'
+      ? (() => {
+          try {
+            const stored = localStorage.getItem('authUserName')
+            return stored && stored.trim() ? stored.trim().split(/\s+/)[0] : undefined
+          } catch {
+            return undefined
+          }
+        })()
+      : undefined)
   
   const [selectedLanguage, setSelectedLanguage] = useState<string>('en') // Keep for TTS playback
   const [playingSection, setPlayingSection] = useState<string | null>(null)
@@ -624,13 +652,20 @@ export default function ScriptReviewModal({
     }
     setSharingReport(true)
     try {
-      const result = await createScriptARShare({ projectId })
+      const result = await createScriptARShare({
+        projectId,
+        language: selectedLanguage,
+        voiceId: selectedVoiceId,
+      })
       if (!result.success) {
         toast.error(result.error || 'Failed to create listen-only report')
         return
       }
       setShareUrl(result.url)
-      void triggerScriptARShareAudio(result.token, { language: selectedLanguage })
+      void triggerScriptARShareAudio(result.token, {
+        language: selectedLanguage,
+        voiceId: selectedVoiceId,
+      })
       try {
         await navigator.clipboard.writeText(result.url)
         toast.success('Listen-only report link copied')
@@ -787,7 +822,68 @@ export default function ScriptReviewModal({
     return getCachedAudio(sectionId, text) !== null
   }
 
-  const playSection = async (sectionId: string, text: string, forceRegenerate = false) => {
+  const buildAdvisorPayloadForSection = (
+    sectionId: Exclude<AdvisorBriefingSection, 'preview'>
+  ): AdvisorNarrationReviewInput => {
+    const ar = audienceReview as AudienceResonanceReview | null
+    const scenesForBrief = localSceneAnalysis || ar?.sceneAnalysis || []
+    const scriptTitle =
+      (typeof script?.title === 'string' && script.title.trim()) ||
+      (typeof script?.script?.title === 'string' && script.script.title.trim()) ||
+      undefined
+
+    switch (sectionId) {
+      case 'overview':
+      case 'briefing':
+        return {
+          overallScore: ar?.overallScore,
+          categories: ar?.categories,
+          strengths: sectionId === 'briefing' ? ar?.strengths?.slice(0, 2) : undefined,
+          improvements: sectionId === 'briefing' ? ar?.improvements?.slice(0, 2) : undefined,
+          recommendations: sectionId === 'briefing' ? ar?.recommendations?.slice(0, 2) : undefined,
+          targetDemographic: ar?.targetDemographic,
+          emotionalImpact: ar?.emotionalImpact,
+          showVsTellRatio: ar?.showVsTellRatio,
+          scriptTitle,
+          directorName: directorFirstName,
+        }
+      case 'analysis':
+        return {
+          overallScore: ar?.overallScore,
+          analysis: ar?.analysis,
+          scriptTitle,
+          directorName: directorFirstName,
+        }
+      case 'strengths':
+        return {
+          overallScore: ar?.overallScore,
+          strengths: ar?.strengths,
+          scriptTitle,
+          directorName: directorFirstName,
+        }
+      case 'improvements':
+        return {
+          overallScore: ar?.overallScore,
+          improvements: ar?.improvements,
+          scriptTitle,
+          directorName: directorFirstName,
+        }
+      case 'recommendations':
+        return {
+          overallScore: ar?.overallScore,
+          recommendations: ar?.recommendations,
+          sceneAnalysis: scenesForBrief,
+          scriptTitle,
+          directorName: directorFirstName,
+        }
+    }
+  }
+
+  const playSection = async (
+    sectionId: Exclude<AdvisorBriefingSection, 'preview'>,
+    text: string,
+    forceRegenerate = false
+  ) => {
     if (audioRef.current) {
       audioRef.current.pause()
       audioRef.current = null
@@ -798,8 +894,9 @@ export default function ScriptReviewModal({
       return
     }
 
-    const cachedUrl = !forceRegenerate ? getCachedAudio(sectionId, text) : null
-    
+    const cacheSignature = `${sectionId}::${text}`
+    const cachedUrl = !forceRegenerate ? getCachedAudio(sectionId, cacheSignature) : null
+
     if (cachedUrl) {
       audioRef.current = new Audio(cachedUrl)
       audioRef.current.onended = () => setPlayingSection(null)
@@ -816,59 +913,119 @@ export default function ScriptReviewModal({
     try {
       const assistant = resolveAssistant(selectedVoiceId)
       const voiceToUse = resolveAssistantGeminiVoiceId(assistant.voiceId)
+      const reviewData = buildAdvisorPayloadForSection(sectionId)
+      const scriptTitle = reviewData.scriptTitle
 
-      // Translate text if non-English language is selected
-      // Uses Vertex AI Translation API (service account auth) to avoid API key rate limits
-      let textToSpeak = text
-      if (selectedLanguage !== 'en') {
-        try {
-          const translateResponse = await fetch('/api/translate/vertex', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              text: text,
-              targetLanguage: selectedLanguage,
-              sourceLanguage: 'en'
-            })
-          })
-          if (translateResponse.ok) {
-            const translateData = await translateResponse.json()
-            textToSpeak = translateData.translatedText || text
-          }
-        } catch (translateErr) {
-          console.warn('Translation failed, using original text:', translateErr)
-        }
-      }
+      let audioUrl: string | null = null
 
-      // Apply the chosen assistant's persona styling
-      if (assistant) {
-        textToSpeak = applyAssistantStyle(textToSpeak, assistant.id)
-      }
-      
-      const response = await fetch('/api/tts/google', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          text: textToSpeak,
-          voiceId: voiceToUse,
-          language: selectedLanguage
+      try {
+        const advisorResponse = await fetch('/api/vision/review-script/advisor-audio', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            section: sectionId,
+            assistantId: assistant.id,
+            voiceId: voiceToUse,
+            language: selectedLanguage,
+            directorName: directorFirstName,
+            scriptTitle,
+            projectId,
+            reviewData,
+            rawText: sectionId === 'analysis' && text.trim() ? text.trim() : undefined,
+            forceRegenerate,
+          }),
         })
-      })
 
-      if (!response.ok) throw new Error('TTS failed')
+        if (advisorResponse.status === 402) {
+          toast.error('Insufficient credits for advisor audio playback')
+          return
+        }
 
-      const blob = await response.blob()
-      const url = URL.createObjectURL(blob)
-      cacheAudio(sectionId, text, url)
-      
-      audioRef.current = new Audio(url)
+        if (advisorResponse.ok) {
+          const contentType = advisorResponse.headers.get('content-type') || ''
+          if (contentType.includes('application/json')) {
+            const json = await advisorResponse.json()
+            if (typeof json?.url === 'string' && json.url) {
+              audioUrl = json.url
+            }
+          } else {
+            const blob = await advisorResponse.blob()
+            audioUrl = URL.createObjectURL(blob)
+          }
+        }
+      } catch (advisorErr) {
+        console.warn('[AR Advisor Audio] Primary endpoint failed, falling back to direct TTS:', advisorErr)
+      }
+
+      if (!audioUrl) {
+        // Fallback: deterministic conversational advisor script + structured Gemini-TTS persona
+        let fallbackScript =
+          buildAdvisorNarrationScript(reviewData, sectionId, {
+            assistant,
+            directorName: directorFirstName,
+            scriptTitle,
+            language: selectedLanguage,
+          }) || text
+
+        if (selectedLanguage !== 'en') {
+          try {
+            const translateResponse = await fetch('/api/translate/vertex', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                text: fallbackScript,
+                targetLanguage: selectedLanguage,
+                sourceLanguage: 'en',
+              }),
+            })
+            if (translateResponse.ok) {
+              const translateData = await translateResponse.json()
+              fallbackScript = translateData.translatedText || fallbackScript
+            }
+          } catch (translateErr) {
+            console.warn('Translation failed, using original text:', translateErr)
+          }
+        }
+
+        const systemInstruction = buildAssistantSystemInstruction(assistant, {
+          directorName: directorFirstName,
+        })
+        const sceneDirection = buildAssistantSceneDirection(sectionId, {
+          directorName: directorFirstName,
+          scriptTitle,
+          overallScore: reviewData.overallScore,
+        })
+
+        const response = await fetch('/api/tts/google', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            text: fallbackScript,
+            voiceId: voiceToUse,
+            prompt: systemInstruction,
+            sceneDirection,
+            audioType: 'dialogue',
+            language: selectedLanguage,
+            projectId,
+          }),
+        })
+
+        if (!response.ok) throw new Error('TTS failed')
+        const blob = await response.blob()
+        audioUrl = URL.createObjectURL(blob)
+      }
+
+      cacheAudio(sectionId, cacheSignature, audioUrl)
+
+      audioRef.current = new Audio(audioUrl)
       audioRef.current.onended = () => setPlayingSection(null)
       audioRef.current.onerror = () => setPlayingSection(null)
-      
+
       await audioRef.current.play()
       setPlayingSection(sectionId)
     } catch (err) {
       console.error('TTS error:', err)
+      toast.error('Could not play advisor audio right now')
     } finally {
       setLoadingSection(null)
     }
@@ -888,27 +1045,53 @@ export default function ScriptReviewModal({
     onClose()
   }
 
-  const AudioButton = ({ sectionId, text }: { sectionId: string; text: string }) => {
+  const AudioButton = ({
+    sectionId,
+    text,
+    label,
+    variant = 'ghost',
+    className,
+  }: {
+    sectionId: Exclude<AdvisorBriefingSection, 'preview'>
+    text: string
+    label?: string
+    variant?: 'ghost' | 'outline'
+    className?: string
+  }) => {
     const isPlaying = playingSection === sectionId
     const isLoading = loadingSection === sectionId
-    const isCached = hasCachedAudio(sectionId, text)
+    const isCached = hasCachedAudio(sectionId, `${sectionId}::${text}`)
 
     return (
-      <div className="flex items-center gap-0.5">
+      <div className="flex items-center gap-1">
         <Button
-          variant="ghost"
+          variant={variant}
           size="sm"
           onClick={() => playSection(sectionId, text, false)}
           disabled={isLoading}
-          className="h-7 w-7 p-0"
-          title={isPlaying ? 'Stop' : isCached ? 'Play (cached)' : 'Generate & play audio'}
+          className={cn(
+            label ? 'h-7 px-2.5 text-xs gap-1.5' : 'h-7 w-7 p-0',
+            className
+          )}
+          title={
+            isPlaying
+              ? `Stop ${selectedAssistant.name}`
+              : isCached
+                ? `Listen to ${selectedAssistant.name} (ready)`
+                : `Have ${selectedAssistant.name} brief you on this`
+          }
         >
           {isLoading ? (
-            <Loader className="w-4 h-4 animate-spin" />
+            <Loader className="w-3.5 h-3.5 animate-spin" />
           ) : isPlaying ? (
-            <VolumeX className="w-4 h-4 text-red-500" />
+            <VolumeX className="w-3.5 h-3.5 text-red-500" />
           ) : (
-            <Volume2 className={`w-4 h-4 ${isCached ? 'text-green-500' : 'text-blue-500'}`} />
+            <Volume2 className={`w-3.5 h-3.5 ${isCached ? 'text-green-500' : 'text-blue-500'}`} />
+          )}
+          {label && (
+            <span>
+              {isLoading ? 'Preparing…' : isPlaying ? 'Stop' : label}
+            </span>
           )}
         </Button>
         {isCached && !isPlaying && (
@@ -918,7 +1101,7 @@ export default function ScriptReviewModal({
             onClick={() => playSection(sectionId, text, true)}
             disabled={isLoading}
             className="h-6 w-6 p-0 opacity-60 hover:opacity-100"
-            title="Regenerate audio"
+            title={`Ask ${selectedAssistant.name} for a fresh take`}
           >
             <RefreshCw className="w-3 h-3 text-gray-400" />
           </Button>
@@ -1643,17 +1826,30 @@ export default function ScriptReviewModal({
           <div className="flex items-center justify-between flex-wrap gap-4">
             {/* Playback Controls */}
             <div className="flex items-center gap-3">
-              {playingSection && (
+              {playingSection ? (
                 <Button
                   variant="outline"
                   size="sm"
                   onClick={stopPlayback}
-                  className="flex items-center gap-1 text-red-500 border-red-300 h-8"
+                  className="flex items-center gap-1.5 text-red-500 border-red-300 h-8 text-xs"
                 >
-                  <VolumeX className="w-3 h-3" />
-                  Stop Playback
+                  <VolumeX className="w-3.5 h-3.5" />
+                  Stop {selectedAssistant.name}
                 </Button>
-              )}
+              ) : review ? (
+                <AudioButton
+                  sectionId="briefing"
+                  text={JSON.stringify({
+                    s: review.overallScore,
+                    c: review.categories?.map((c) => `${c.name}:${c.score}`),
+                    st: review.strengths?.[0],
+                    im: review.improvements?.[0],
+                  })}
+                  label={`Hear ${selectedAssistant.name}'s Briefing`}
+                  variant="outline"
+                  className="h-8 border-blue-500/40 text-blue-600 dark:text-blue-300 hover:bg-blue-500/10"
+                />
+              ) : null}
             </div>
 
             {/* Action Buttons */}
@@ -1914,11 +2110,16 @@ export default function ScriptReviewModal({
                     <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
                 {/* Overall Score Card */}
                 <Card>
-                  <CardHeader className="pb-2">
+                  <CardHeader className="pb-2 flex flex-row items-center justify-between gap-2">
                     <CardTitle className="flex items-center gap-2">
                       <Users className="w-5 h-5 text-purple-500" />
                       Overall Resonance Score
                     </CardTitle>
+                    <AudioButton
+                      sectionId="overview"
+                      text={`${review.overallScore}|${review.categories?.map((c) => `${c.name}:${c.score}`).join(',') || ''}|${review.targetDemographic || ''}|${review.emotionalImpact || ''}`}
+                      label="Overview"
+                    />
                   </CardHeader>
                   <CardContent>
                     <div className="text-center mb-4">
@@ -2328,7 +2529,7 @@ export default function ScriptReviewModal({
                 <Card>
                   <CardHeader className="flex flex-row items-center justify-between">
                     <CardTitle className="text-lg">✨ Strengths</CardTitle>
-                    <AudioButton sectionId="strengths" text={`Strengths: ${review.strengths.map(s => safeGetText(s)).join('. ')}`} />
+                    <AudioButton sectionId="strengths" text={review.strengths.map(s => safeGetText(s)).join(' | ')} />
                   </CardHeader>
                   <CardContent>
                     <ul className="space-y-2">
@@ -2346,7 +2547,7 @@ export default function ScriptReviewModal({
                 <Card>
                   <CardHeader className="flex flex-row items-center justify-between">
                     <CardTitle className="text-lg">⚠️ Areas for Improvement</CardTitle>
-                    <AudioButton sectionId="improvements" text={`Areas for improvement: ${review.improvements.map(i => safeGetText(i)).join('. ')}`} />
+                    <AudioButton sectionId="improvements" text={review.improvements.map(i => safeGetText(i)).join(' | ')} />
                   </CardHeader>
                   <CardContent>
                     <ul className="space-y-2">
@@ -2420,6 +2621,13 @@ export default function ScriptReviewModal({
                           </div>
 
                           <div className="flex flex-wrap items-center gap-2 shrink-0">
+                            <AudioButton
+                              sectionId="recommendations"
+                              text={`${review.recommendations?.map((r) => safeGetText(r)).join('|') || ''}::${sceneAnalysis.map((s) => `${s.sceneNumber}:${s.score}:${s.notes}`).join('|')}`}
+                              label="Walkthrough"
+                              variant="outline"
+                              className="h-9 px-3 border-white/20 bg-white/5 hover:bg-white/15 text-slate-200"
+                            />
                             <Button
                               variant="outline"
                               size="sm"
