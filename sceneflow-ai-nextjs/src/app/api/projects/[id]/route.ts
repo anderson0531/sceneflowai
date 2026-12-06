@@ -113,8 +113,12 @@ export async function GET(
     if (base64Size > 0) {
       console.log(`[Projects GET] Stripping ${Math.round(base64Size / 1024)}KB of base64 data`)
     }
-    const slimmed = slimProjectResponseMetadata(rawMetadata, { includeProduction })
-    const fitted = fitProjectResponseMetadata(slimmed)
+    const slimmed = slimProjectResponseMetadata(rawMetadata, {
+      includeProduction,
+      skipBase64Strip: base64Size === 0,
+      inPlace: true,
+    })
+    const fitted = fitProjectResponseMetadata(slimmed, { inPlace: true })
     const metadata = fitted.metadata
     const truncated = fitted.omitted.length > 0
 

@@ -493,6 +493,16 @@ export function splitScriptPutIntoFittingBatches(
 export interface SlimProjectResponseOptions {
   /** Keep `visionPhase.production`. Default omits it — that blob is what 413s GET/PUT echoes. */
   includeProduction?: boolean
+  /**
+   * Skip the deep-clone base64 strip pass when the caller already verified
+   * `calculateBase64Size(metadata) === 0`.
+   */
+  skipBase64Strip?: boolean
+  /**
+   * Mutate the passed metadata tree in place instead of cloning. Safe only
+   * when the caller owns a fresh per-request object (e.g., from `sequelize.query`).
+   */
+  inPlace?: boolean
 }
 
 /**
@@ -510,11 +520,15 @@ export function slimProjectResponseMetadata(
   options?: SlimProjectResponseOptions
 ): Record<string, any> {
   if (!metadata || typeof metadata !== 'object') return {}
-  const stripped = stripBase64FromMetadata(metadata) as Record<string, any>
+  const stripped = options?.skipBase64Strip
+    ? options.inPlace
+      ? metadata
+      : { ...metadata }
+    : (stripBase64FromMetadata(metadata) as Record<string, any>)
   const visionPhase = stripped.visionPhase
   if (!visionPhase || typeof visionPhase !== 'object') return stripped
 
-  const nextVision: Record<string, any> = { ...visionPhase }
+  const nextVision: Record<string, any> = options?.inPlace ? visionPhase : { ...visionPhase }
   const canonicalScenes = nextVision.script?.script?.scenes
   if (Array.isArray(canonicalScenes) && canonicalScenes.length > 0 && 'scenes' in nextVision) {
     delete nextVision.scenes
@@ -523,10 +537,12 @@ export function slimProjectResponseMetadata(
     delete nextVision.production
   }
 
-  const next = {
-    ...stripped,
-    visionPhase: nextVision,
-  }
+  const next = options?.inPlace
+    ? ((stripped.visionPhase = nextVision), stripped)
+    : {
+        ...stripped,
+        visionPhase: nextVision,
+      }
   stripMediaVersionPromptsInPlace(next)
   return next
 }
@@ -537,11 +553,15 @@ export function slimProjectResponseMetadata(
  */
 export function fitProjectResponseMetadata(
   metadata: Record<string, any> | null | undefined,
-  options?: { budgetBytes?: number }
+  options?: { budgetBytes?: number; inPlace?: boolean }
 ): FitProjectResponseResult {
   const budget = options?.budgetBytes ?? VERCEL_FUNCTION_RESPONSE_BUDGET_BYTES
   const next: Record<string, any> =
-    metadata && typeof metadata === 'object' ? cloneJson(metadata) : {}
+    metadata && typeof metadata === 'object'
+      ? options?.inPlace
+        ? metadata
+        : cloneJson(metadata)
+      : {}
   const omitted: ProjectResponseOmittedLayer[] = []
 
   if (stripMediaVersionPromptsInPlace(next)) {

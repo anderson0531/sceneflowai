@@ -24,6 +24,7 @@ import { resolveBaselineRuntimeMinutes } from '@/lib/treatment/duration';
 import { useStore } from '@/store/useStore'
 import { useCueStore } from "@/store/useCueStore";
 import { useEnhancedStore } from '@/store/enhancedStore';
+import { isDemoProjectId } from '@/lib/demo/demoProjectIds';
 import dynamic from 'next/dynamic';
 import { cn } from "@/lib/utils";
 import { resolveCreatorName } from '@/lib/user/displayName';
@@ -1574,7 +1575,12 @@ export default function StudioPageClient({ projectId }: StudioPageClientProps) {
           const projectData = responseData.project || responseData
           loadedProjectRef.current = projectId
           setCurrentProject(projectData)
-          setSelectedProjectId?.(projectId)
+          // Preserve an explicitly pinned normal project on the Dashboard; only
+          // auto-populate selectedProjectId when nothing valid is pinned yet.
+          const currentPinned = (useEnhancedStore.getState() as any)?.selectedProjectId
+          if (!isDemoProjectId(projectId) && (!currentPinned || isDemoProjectId(currentPinned))) {
+            setSelectedProjectId?.(projectId)
+          }
           
           console.log('[StudioPage] Loading project data:', {
             projectId,

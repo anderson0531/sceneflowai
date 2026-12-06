@@ -1,0 +1,74 @@
+import { QueryTypes } from 'sequelize'
+import { sequelize } from '@/config/database'
+
+const REQUIRED_PROJECT_INDEXES = [
+  'idx_projects_user_updated_at',
+  'idx_projects_client_orders_active',
+] as const
+
+let indexesCompleted = false
+let indexesPromise: Promise<void> | null = null
+
+async function hasProjectIndexes(names: readonly string[]): Promise<boolean> {
+  try {
+    const rows = await sequelize.query<{ indexname: string }>(
+      `SELECT indexname
+         FROM pg_indexes
+        WHERE schemaname = current_schema()
+          AND tablename = 'projects'
+          AND indexname IN (:names)`,
+      {
+        type: QueryTypes.SELECT,
+        replacements: { names: [...names] },
+      }
+    )
+    const found = new Set(rows.map((r) => r.indexname))
+    return names.every((n) => found.has(n))
+  } catch (err) {
+    console.warn('[migrateProjectsIndexes] Index probe failed:', (err as Error)?.message)
+    return false
+  }
+}
+
+/**
+ * Idempotently ensures performance indexes exist on `projects`:
+ * - `(user_id, updated_at DESC)` for fast paginated project list & dashboard reads
+ * - Partial index on active client-order rows so facet counts never decompress
+ *   TOASTed `metadata` JSONB on non-client projects.
+ *
+ * Short-circuits after a single `pg_indexes` probe per warm isolate and never
+ * throws to callers if DDL fails.
+ */
+export async function ensureProjectsPerformanceIndexes(): Promise<void> {
+  if (indexesCompleted) return
+  if (indexesPromise) return indexesPromise
+
+  indexesPromise = (async () => {
+    try {
+      if (await hasProjectIndexes(REQUIRED_PROJECT_INDEXES)) {
+        indexesCompleted = true
+        return
+      }
+
+      await sequelize.query(`
+        CREATE INDEX IF NOT EXISTS idx_projects_user_updated_at
+          ON projects (user_id, updated_at DESC);
+
+        CREATE INDEX IF NOT EXISTS idx_projects_client_orders_active
+          ON projects (user_id)
+          WHERE status <> 'archived'
+            AND LOWER(COALESCE(metadata->'clientOrder'->>'isClientProject', 'false')) = 'true';
+      `)
+      indexesCompleted = true
+    } catch (err) {
+      console.warn(
+        '[migrateProjectsIndexes] Skipped index creation:',
+        err instanceof Error ? err.message : err
+      )
+    } finally {
+      indexesPromise = null
+    }
+  })()
+
+  return indexesPromise
+}

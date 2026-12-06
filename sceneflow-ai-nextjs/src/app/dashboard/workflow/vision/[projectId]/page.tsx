@@ -10595,16 +10595,26 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
       setProjectLoadError(null)
     }
     try {
-      // Phase 1: lite mode strips base64 images for fast first paint
+      // Phase 1: fetch lite project metadata and production takes in parallel
+      // to eliminate the sequential network + DB roundtrip waterfall.
       const cacheBuster = `_t=${Date.now()}`
-      const res = await fetch(`/api/projects/${projectId}?lite=true&${cacheBuster}`, {
-        cache: 'no-store',
-        headers: {
-          'Cache-Control': 'no-cache, no-store, must-revalidate',
-          'Pragma': 'no-cache',
-          'Expires': '0'
-        }
-      })
+      const [res, productionRes] = await Promise.all([
+        fetch(`/api/projects/${projectId}?lite=true&${cacheBuster}`, {
+          cache: 'no-store',
+          headers: {
+            'Cache-Control': 'no-cache, no-store, must-revalidate',
+            'Pragma': 'no-cache',
+            'Expires': '0'
+          }
+        }),
+        fetch(`/api/projects/${projectId}/production`, {
+          cache: 'no-store',
+          headers: {
+            'Cache-Control': 'no-cache, no-store, must-revalidate',
+            Pragma: 'no-cache',
+          },
+        }).catch(() => null),
+      ])
 
       if (!res.ok) {
         const errorText = await res.text()
@@ -10625,14 +10635,6 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
         })
         throw new Error(serverMessage)
       }
-
-      const productionRes = await fetch(`/api/projects/${projectId}/production`, {
-        cache: 'no-store',
-        headers: {
-          'Cache-Control': 'no-cache, no-store, must-revalidate',
-          Pragma: 'no-cache',
-        },
-      })
       
       const contentType = res.headers.get('content-type')
       if (!contentType?.includes('application/json')) {
@@ -10644,7 +10646,7 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
       const data = await res.json()
       
       const proj = data.project || data
-      if (productionRes.ok) {
+      if (productionRes && productionRes.ok) {
         try {
           const productionData = await productionRes.json()
           const production = productionData.production
@@ -10661,7 +10663,7 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
           console.warn('[Load Project] Production fetch failed (non-fatal):', productionError)
         }
       } else {
-        console.warn('[Load Project] Production GET skipped:', productionRes.status)
+        console.warn('[Load Project] Production GET skipped:', productionRes?.status ?? 'network_error')
       }
       // Capture raw server-loaded metadata & production baseline BEFORE client migrations
       // so delta saves only upload scenes & slices that actually changed.

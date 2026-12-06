@@ -7,6 +7,7 @@ import WorkspaceMember from '@/models/WorkspaceMember'
 import ProjectAssignment from '@/models/ProjectAssignment'
 import { sequelize } from '@/config/database'
 import { ensureProducerPlatformSchema } from '@/lib/database/migrateProducerPlatform'
+import { ensureProjectsPerformanceIndexes } from '@/lib/database/migrateProjectsIndexes'
 import { SubscriptionService } from '../../../services/SubscriptionService'
 import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
@@ -22,10 +23,10 @@ import {
   type ProjectFacetCounts,
 } from '@/lib/projects/projectListQuery'
 import { buildAccessibleProjectsScope } from '@/lib/producer/workspaceProjectsQuery'
+import { ALL_DEMO_PROJECT_IDS, isDemoProjectId } from '@/lib/demo/demoProjectIds'
 import {
   getAllUiSandboxProjectSummaries,
   getUiSandboxProject,
-  isDemoProjectId,
 } from '@/lib/demo/uiSandboxProject'
 
 export const dynamic = 'force-dynamic'
@@ -36,19 +37,40 @@ const SUMMARY_METADATA_SQL = `jsonb_strip_nulls(jsonb_build_object(
   'genre', metadata->'genre',
   'format', metadata->'format',
   'duration', metadata->'duration',
+  'concept', CASE WHEN metadata->>'concept' IS NOT NULL THEN to_jsonb(LEFT(metadata->>'concept', 400)) END,
+  'tone', metadata->'tone',
+  'style', metadata->'style',
+  'targetAudience', CASE WHEN metadata->>'targetAudience' IS NOT NULL THEN to_jsonb(LEFT(metadata->>'targetAudience', 240)) END,
   'estimatedCost', metadata->'estimatedCost',
   'Cost', metadata->'Cost',
   'creditsUsed', metadata->'creditsUsed',
   'creditsBudget', metadata->'creditsBudget',
+  'estimatedTotalCredits', metadata->'estimatedTotalCredits',
+  'estimatedCreditsToComplete', metadata->'estimatedCreditsToComplete',
+  'directorScore', COALESCE(
+    metadata->'visionPhase'->'reviews'->'director'->'overallScore',
+    metadata->'directorScore'
+  ),
   'audienceScore', COALESCE(
     metadata->'visionPhase'->'reviews'->'audience'->'overallScore',
     metadata->'blueprintAudienceResonance'->'analysis'->'overallScore',
     metadata->'audienceScore'
   ),
+  'sceneCount', COALESCE(
+    CASE
+      WHEN jsonb_typeof(metadata->'visionPhase'->'script'->'script'->'scenes') = 'array'
+        THEN to_jsonb(jsonb_array_length(metadata->'visionPhase'->'script'->'script'->'scenes'))
+      WHEN jsonb_typeof(metadata->'visionPhase'->'scenes') = 'array'
+        THEN to_jsonb(jsonb_array_length(metadata->'visionPhase'->'scenes'))
+      ELSE NULL
+    END,
+    metadata->'sceneCount'
+  ),
   'seriesId', metadata->'seriesId',
   'episodeNumber', metadata->'episodeNumber',
   'billboardUrl', COALESCE(metadata->'billboardUrl', metadata->'visionPhase'->'billboardUrl'),
   'thumbnailUrl', COALESCE(metadata->'thumbnailUrl', metadata->'visionPhase'->'thumbnailUrl', metadata->'thumbnail'),
+  'thumbnailGeneratedAt', metadata->'thumbnailGeneratedAt',
   'posterUrl', metadata->'posterUrl',
   'clientOrder', metadata->'clientOrder'
 ))`
@@ -72,10 +94,31 @@ export async function GET(request: NextRequest) {
     
     if (id) {
       console.log(`[${timestamp}] [GET /api/projects] Fetching single project by id:`, id)
+      const singleQueryOptions = isSummary
+        ? {
+            attributes: [
+              'id',
+              'user_id',
+              'series_id',
+              'episode_number',
+              'title',
+              'description',
+              'genre',
+              'current_step',
+              'step_progress',
+              'status',
+              'created_at',
+              'updated_at',
+              [sequelize.literal(SUMMARY_METADATA_SQL), 'metadata'],
+            ] as any,
+          }
+        : undefined
       let p: any = null
       if (isDemoProjectId(id)) {
         try {
-          p = await Project.findByPk(id)
+          p = singleQueryOptions
+            ? await Project.findByPk(id, singleQueryOptions)
+            : await Project.findByPk(id)
         } catch {
           p = null
         }
@@ -89,7 +132,9 @@ export async function GET(request: NextRequest) {
           return response
         }
       } else {
-        p = await Project.findByPk(id)
+        p = singleQueryOptions
+          ? await Project.findByPk(id, singleQueryOptions)
+          : await Project.findByPk(id)
       }
       if (!p) {
         console.log(`[${timestamp}] [GET /api/projects] Project not found:`, id)
@@ -99,13 +144,18 @@ export async function GET(request: NextRequest) {
         id: p.id,
         title: p.title,
         description: p.description || '',
+        genre: p.genre || p.metadata?.genre || undefined,
+        series_id: p.series_id || p.metadata?.seriesId || null,
+        seriesId: p.series_id || p.metadata?.seriesId || null,
+        episode_number: p.episode_number ?? p.metadata?.episodeNumber ?? null,
+        episodeNumber: p.episode_number ?? p.metadata?.episodeNumber ?? null,
         currentStep: normalizeWorkflowStep(p.current_step),
         progress: (typeof (p.step_progress as any)?.overall === 'number' ? (p.step_progress as any).overall : 0) || 0,
         status: (p.status as any) || 'draft',
         createdAt: p.created_at,
         updatedAt: p.updated_at,
         completedSteps: Object.entries((p.step_progress as any) || {}).filter(([_, v]) => (v as number) === 100).map(([k]) => k),
-        metadata: slimProjectResponseMetadata(p.metadata || {})
+        metadata: isSummary ? (p.metadata || {}) : slimProjectResponseMetadata(p.metadata || {})
       }
       console.log(`[${timestamp}] [GET /api/projects] Sending single project response`)
       const response = NextResponse.json({ success: true, project })
@@ -160,17 +210,131 @@ export async function GET(request: NextRequest) {
     }
 
     console.log(`[${timestamp}] [GET /api/projects] Fetching projects for userId:`, resolvedUserId)
-    
+
+    // Ensure hot-path indexes asynchronously without blocking the first request
+    void ensureProjectsPerformanceIndexes()
+
+    const sandboxParam = (searchParams.get('sandbox') || '').trim().toLowerCase()
+    const includeSandbox = searchParams.get('includeSandbox') === '1' || sandboxParam === 'include'
+    const sandboxOnly = sandboxParam === 'only'
+
+    // Dedicated isolated Sandbox tab: return ONLY the 4 flagship sandbox demos
+    // (preferring any materialized DB rows so edits stay visible, merged with
+    // static offline templates) without mixing into normal production projects.
+    if (sandboxOnly) {
+      const metadataProjection = isSummary ? SUMMARY_METADATA_SQL : LITE_LIST_METADATA_SQL
+      let dbSandboxRows: any[] = []
+      try {
+        dbSandboxRows = await Project.findAll({
+          where: { id: { [Op.in]: [...ALL_DEMO_PROJECT_IDS] } },
+          attributes: [
+            'id',
+            'user_id',
+            'series_id',
+            'episode_number',
+            'title',
+            'description',
+            'genre',
+            'current_step',
+            'step_progress',
+            'status',
+            'created_at',
+            'updated_at',
+            [sequelize.literal(metadataProjection), 'metadata'],
+          ],
+        })
+      } catch (sandboxDbErr) {
+        console.warn(`[${timestamp}] [GET /api/projects] Sandbox DB read skipped:`, sandboxDbErr)
+      }
+
+      const dbById = new Map<string, any>()
+      for (const p of dbSandboxRows) {
+        dbById.set(p.id, {
+          id: p.id,
+          title: p.title,
+          description: p.description || '',
+          genre: p.genre || p.metadata?.genre || undefined,
+          series_id: p.series_id || p.metadata?.seriesId || null,
+          seriesId: p.series_id || p.metadata?.seriesId || null,
+          episode_number: p.episode_number ?? p.metadata?.episodeNumber ?? null,
+          episodeNumber: p.episode_number ?? p.metadata?.episodeNumber ?? null,
+          currentStep: normalizeWorkflowStep(p.current_step),
+          progress:
+            (typeof (p.step_progress as any)?.overall === 'number'
+              ? (p.step_progress as any).overall
+              : 0) || 0,
+          status: (p.status as any) || 'in_progress',
+          createdAt: p.created_at,
+          updatedAt: p.updated_at,
+          completedSteps: Object.entries((p.step_progress as any) || {})
+            .filter(([_, v]) => (v as number) === 100)
+            .map(([k]) => k),
+          assignedMembers: [],
+          isSandbox: true,
+          materializedInDb: true,
+          metadata: isSummary ? p.metadata || {} : slimProjectResponseMetadata(p.metadata || {}),
+        })
+      }
+
+      const staticSummaries = getAllUiSandboxProjectSummaries()
+      const staticById = new Map<string, any>()
+      for (const s of staticSummaries) {
+        staticById.set(s.id, {
+          ...s,
+          assignedMembers: [],
+          isSandbox: true,
+          materializedInDb: false,
+        })
+      }
+
+      let sandboxProjects = ALL_DEMO_PROJECT_IDS.map((demoId) => {
+        const materialized = dbById.get(demoId)
+        if (materialized) return materialized
+        return staticById.get(demoId)
+      }).filter(Boolean)
+
+      if (listParams.q) {
+        const needle = listParams.q.toLowerCase()
+        sandboxProjects = sandboxProjects.filter(
+          (p: any) =>
+            String(p.title || '').toLowerCase().includes(needle) ||
+            String(p.description || '').toLowerCase().includes(needle) ||
+            String(p.genre || p.metadata?.genre || '').toLowerCase().includes(needle)
+        )
+      }
+
+      const response = NextResponse.json({
+        success: true,
+        projects: sandboxProjects,
+        page: 1,
+        pageSize: sandboxProjects.length || pageSize,
+        total: sandboxProjects.length,
+        totalPages: 1,
+        sandboxOnly: true,
+      })
+      response.headers.set('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0')
+      response.headers.set('Pragma', 'no-cache')
+      response.headers.set('Expires', '0')
+      return response
+    }
+
     const workspaceOwnerId = searchParams.get('workspaceOwnerId') || undefined
     const scope = await buildAccessibleProjectsScope(resolvedUserId, {
       activeWorkspaceOwnerId: workspaceOwnerId,
     })
-    const baseAccessWhere = scope.where
+    // By default, isolate materialized sandbox UUIDs out of normal projects & Dashboard
+    // unless explicitly requested via `sandbox=include` or `includeSandbox=1`.
+    const baseAccessWhere = includeSandbox
+      ? scope.where
+      : {
+          [Op.and]: [scope.where, { id: { [Op.notIn]: [...ALL_DEMO_PROJECT_IDS] } }],
+        }
     const accessibleOwnerIds = scope.accessibleOwnerIds
     const selfAssignedProjectIds = scope.selfAssignedProjectIds
 
-    // Resolve PM assignment filters when requested or when computing unassigned facet.
-    // Cache the fetched rows so page PM hydration below reuses them without an extra DB query.
+    // Resolve PM assignment filters BEFORE building `where` ONLY when an explicit
+    // `assignedPm` filter is active. When `assignedPm === 'all'`, fetch assignments
+    // in parallel inside `Promise.all` below to eliminate a sequential DB roundtrip.
     let assignedProjectIdsForPm: string[] | null = null
     let allAssignedProjectIds: string[] | null = null
     let cachedWorkspaceAssignments: Array<{
@@ -178,26 +342,36 @@ export async function GET(request: NextRequest) {
       member_user_id: string
       owner_user_id: string
     }> | null = null
-    if (listParams.assignedPm !== 'all' || includeFacets) {
+
+    const fetchWorkspaceAssignments = async () => {
       try {
         const ownerIdsList = Array.from(accessibleOwnerIds)
         const allWsAssignments = await ProjectAssignment.findAll({
           where: { owner_user_id: { [Op.in]: ownerIdsList } },
           attributes: ['project_id', 'member_user_id', 'owner_user_id'],
         })
-        cachedWorkspaceAssignments = allWsAssignments.map((a) => ({
+        return allWsAssignments.map((a) => ({
           project_id: a.project_id,
           member_user_id: a.member_user_id,
           owner_user_id: a.owner_user_id,
         }))
+      } catch (assignErr) {
+        console.warn(`[${timestamp}] [GET /api/projects] Assignment filter lookup skipped:`, assignErr)
+        return null
+      }
+    }
+
+    if (listParams.assignedPm !== 'all') {
+      cachedWorkspaceAssignments = await fetchWorkspaceAssignments()
+      if (cachedWorkspaceAssignments) {
         allAssignedProjectIds = Array.from(
           new Set([
-            ...allWsAssignments.map((a) => a.project_id),
+            ...cachedWorkspaceAssignments.map((a) => a.project_id),
             ...selfAssignedProjectIds,
           ])
         )
-        if (listParams.assignedPm !== 'all' && listParams.assignedPm !== 'unassigned') {
-          const matchedIds = allWsAssignments
+        if (listParams.assignedPm !== 'unassigned') {
+          const matchedIds = cachedWorkspaceAssignments
             .filter((a) => a.member_user_id === listParams.assignedPm)
             .map((a) => a.project_id)
           if (listParams.assignedPm === resolvedUserId) {
@@ -205,8 +379,6 @@ export async function GET(request: NextRequest) {
           }
           assignedProjectIdsForPm = Array.from(new Set(matchedIds))
         }
-      } catch (assignErr) {
-        console.warn(`[${timestamp}] [GET /api/projects] Assignment filter lookup skipped:`, assignErr)
       }
     }
 
@@ -234,7 +406,12 @@ export async function GET(request: NextRequest) {
 
     const metadataProjection = isSummary ? SUMMARY_METADATA_SQL : LITE_LIST_METADATA_SQL
 
-    const [{ rows, count }, facets] = await Promise.all([
+    const assignmentsPromise =
+      listParams.assignedPm === 'all' && includeFacets
+        ? fetchWorkspaceAssignments()
+        : Promise.resolve(cachedWorkspaceAssignments)
+
+    const [{ rows, count }, coreFacetRow, clientFacetRow, parallelAssignments] = await Promise.all([
       Project.findAndCountAll({
         where,
         attributes: [
@@ -257,9 +434,10 @@ export async function GET(request: NextRequest) {
         offset,
       }),
       includeFacets
-        ? (async (): Promise<ProjectFacetCounts> => {
+        ? (async () => {
+            // Fast scalar-only facet query: touches ZERO `metadata` JSONB TOAST blobs!
             const bpList = BLUEPRINT_RAW_STEPS.map((s) => `'${s}'`).join(', ')
-            const facetRow: any = await Project.findOne({
+            return (await Project.findOne({
               where: baseAccessWhere,
               attributes: [
                 [sequelize.literal(`COUNT(*) FILTER (WHERE status <> 'archived')`), 'totalNonArchived'],
@@ -288,65 +466,96 @@ export async function GET(request: NextRequest) {
                   'completedCount',
                 ],
                 [sequelize.literal(`COUNT(*) FILTER (WHERE status = 'archived')`), 'archivedCount'],
-                [
+              ],
+              raw: true,
+            })) as any
+          })()
+        : Promise.resolve(null),
+      includeFacets
+        ? (async () => {
+            // Partial-index-backed client-order facet query: skips all non-client projects
+            // without decompressing their `metadata` JSONB blobs.
+            return (await Project.findOne({
+              where: {
+                [Op.and]: [
+                  baseAccessWhere,
+                  { status: { [Op.ne]: 'archived' } },
                   sequelize.literal(
-                    `COUNT(*) FILTER (WHERE status <> 'archived' AND LOWER(COALESCE(metadata->'clientOrder'->>'isClientProject', 'false')) = 'true')`
+                    `LOWER(COALESCE(metadata->'clientOrder'->>'isClientProject', 'false')) = 'true'`
                   ),
-                  'clientTotal',
                 ],
+              },
+              attributes: [
+                [sequelize.literal(`COUNT(*)`), 'clientTotal'],
                 [
                   sequelize.literal(
-                    `COUNT(*) FILTER (WHERE status <> 'archived' AND LOWER(COALESCE(metadata->'clientOrder'->>'isClientProject', 'false')) = 'true' AND metadata->'clientOrder'->>'actionState' = 'action_required')`
+                    `COUNT(*) FILTER (WHERE metadata->'clientOrder'->>'actionState' = 'action_required')`
                   ),
                   'actionRequiredCount',
                 ],
                 [
                   sequelize.literal(
-                    `COUNT(*) FILTER (WHERE status <> 'archived' AND LOWER(COALESCE(metadata->'clientOrder'->>'isClientProject', 'false')) = 'true' AND metadata->'clientOrder'->>'actionState' = 'waiting_on_client')`
+                    `COUNT(*) FILTER (WHERE metadata->'clientOrder'->>'actionState' = 'waiting_on_client')`
                   ),
                   'waitingOnClientCount',
                 ],
                 [
                   sequelize.literal(
-                    `COUNT(*) FILTER (WHERE status <> 'archived' AND LOWER(COALESCE(metadata->'clientOrder'->>'isClientProject', 'false')) = 'true' AND metadata->'clientOrder'->>'actionState' = 'client_approved')`
+                    `COUNT(*) FILTER (WHERE metadata->'clientOrder'->>'actionState' = 'client_approved')`
                   ),
                   'clientApprovedCount',
                 ],
               ],
               raw: true,
-            })
-            const totalNonArchived = Number(facetRow?.totalNonArchived || 0)
-            const assignedSet = new Set(allAssignedProjectIds || [])
-            // Approximate unassigned non-archived count cleanly via DB when assignments exist
-            let unassignedCount = totalNonArchived
-            if (assignedSet.size > 0) {
-              const assignedNonArchived = await Project.count({
-                where: {
-                  [Op.and]: [
-                    baseAccessWhere,
-                    { status: { [Op.ne]: 'archived' } },
-                    { id: { [Op.in]: Array.from(assignedSet) } },
-                  ],
-                },
-              })
-              unassignedCount = Math.max(0, totalNonArchived - assignedNonArchived)
-            }
-            return {
-              totalNonArchived,
-              blueprintCount: Number(facetRow?.blueprintCount || 0),
-              productionCount: Number(facetRow?.productionCount || 0),
-              activeCount: Number(facetRow?.activeCount || 0),
-              completedCount: Number(facetRow?.completedCount || 0),
-              archivedCount: Number(facetRow?.archivedCount || 0),
-              clientTotal: Number(facetRow?.clientTotal || 0),
-              actionRequiredCount: Number(facetRow?.actionRequiredCount || 0),
-              waitingOnClientCount: Number(facetRow?.waitingOnClientCount || 0),
-              clientApprovedCount: Number(facetRow?.clientApprovedCount || 0),
-              unassignedCount,
-            }
+            })) as any
           })()
         : Promise.resolve(null),
+      assignmentsPromise,
     ])
+
+    if (parallelAssignments !== null) {
+      cachedWorkspaceAssignments = parallelAssignments
+      if (allAssignedProjectIds === null) {
+        allAssignedProjectIds = Array.from(
+          new Set([
+            ...parallelAssignments.map((a) => a.project_id),
+            ...selfAssignedProjectIds,
+          ])
+        )
+      }
+    }
+
+    let facets: ProjectFacetCounts | null = null
+    if (includeFacets) {
+      const totalNonArchived = Number(coreFacetRow?.totalNonArchived || 0)
+      const assignedSet = new Set(allAssignedProjectIds || [])
+      let unassignedCount = totalNonArchived
+      if (assignedSet.size > 0) {
+        const assignedNonArchived = await Project.count({
+          where: {
+            [Op.and]: [
+              baseAccessWhere,
+              { status: { [Op.ne]: 'archived' } },
+              { id: { [Op.in]: Array.from(assignedSet) } },
+            ],
+          },
+        })
+        unassignedCount = Math.max(0, totalNonArchived - assignedNonArchived)
+      }
+      facets = {
+        totalNonArchived,
+        blueprintCount: Number(coreFacetRow?.blueprintCount || 0),
+        productionCount: Number(coreFacetRow?.productionCount || 0),
+        activeCount: Number(coreFacetRow?.activeCount || 0),
+        completedCount: Number(coreFacetRow?.completedCount || 0),
+        archivedCount: Number(coreFacetRow?.archivedCount || 0),
+        clientTotal: Number(clientFacetRow?.clientTotal || 0),
+        actionRequiredCount: Number(clientFacetRow?.actionRequiredCount || 0),
+        waitingOnClientCount: Number(clientFacetRow?.waitingOnClientCount || 0),
+        clientApprovedCount: Number(clientFacetRow?.clientApprovedCount || 0),
+        unassignedCount,
+      }
+    }
 
     // Batch-hydrate assigned PM details for the returned page.
     // Reuse workspace assignments already fetched above (and skip entirely for
@@ -427,7 +636,6 @@ export async function GET(request: NextRequest) {
       metadata: isSummary ? (p.metadata || {}) : slimProjectResponseMetadata(p.metadata || {})
     }))
 
-    const includeSandbox = searchParams.get('includeSandbox') === '1'
     const projectsWithDemo =
       includeSandbox && page === 1 && !projects.some((p: any) => isDemoProjectId(p.id))
         ? [...getAllUiSandboxProjectSummaries(), ...projects]

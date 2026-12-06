@@ -28,6 +28,7 @@ import {
   ChevronRight,
   Clapperboard,
   Library,
+  FlaskConical,
 } from 'lucide-react'
 import { useCredits } from '@/contexts/CreditsContext'
 import { useEnhancedStore } from '@/store/enhancedStore'
@@ -47,7 +48,7 @@ import {
   getProjectScenesList,
 } from '@/lib/credits/projectBudgetShared'
 import { useProjectCosts } from '@/hooks/useProjectCosts'
-import { isDemoProjectId } from '@/lib/demo/uiSandboxProject'
+import { isDemoProjectId } from '@/lib/demo/demoProjectIds'
 import {
   WORKFLOW_STEPS,
   WORKFLOW_STEP_LABELS,
@@ -170,6 +171,7 @@ interface ProjectCardProps {
   onArchive?: (projectId: string) => void
   onDelete?: (projectId: string, projectTitle: string) => void
   onPromoteToSeries?: (projectId: string) => void
+  onCloneSandbox?: (projectId: string) => void
 }
 
 export function ProjectCard({
@@ -183,6 +185,7 @@ export function ProjectCard({
   onArchive,
   onDelete,
   onPromoteToSeries,
+  onCloneSandbox,
 }: ProjectCardProps) {
   const byokSettings = useEnhancedStore((s: any) => s.byokSettings)
   const { credits: userCredits } = useCredits()
@@ -403,6 +406,18 @@ export function ProjectCard({
         </button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" className="min-w-[190px]">
+        {isDemo && onCloneSandbox && (
+          <DropdownMenuItem
+            onClick={(e) => {
+              e.stopPropagation()
+              e.preventDefault()
+              onCloneSandbox(project.id)
+            }}
+          >
+            <Copy className="w-4 h-4 mr-2 text-cyan-400" />
+            Clone to My Projects
+          </DropdownMenuItem>
+        )}
         {!isDemo && onDuplicate && (
           <DropdownMenuItem
             onClick={(e) => {
@@ -735,6 +750,12 @@ export function ProjectCard({
                     {project.title}
                   </h3>
                 </Link>
+                {isDemo && (
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-amber-500/15 text-amber-300 border border-amber-500/35">
+                    <FlaskConical className="w-3 h-3" />
+                    Sandbox
+                  </span>
+                )}
                 {seriesId && (
                   <Link
                     href={`/dashboard/series/${seriesId}`}
@@ -822,11 +843,22 @@ export function ProjectCard({
 
           {/* Right: Resume CTA + Actions Dropdown */}
           <div className="flex items-center gap-2 shrink-0">
+            {isDemo && onCloneSandbox && (
+              <button
+                type="button"
+                onClick={() => onCloneSandbox(project.id)}
+                className="inline-flex items-center justify-center gap-1.5 px-3 py-2 bg-cyan-500/15 hover:bg-cyan-500/25 text-cyan-200 border border-cyan-500/35 rounded-lg text-xs font-semibold transition-colors"
+                title="Create a full editable copy in My Projects"
+              >
+                <Copy className="w-3.5 h-3.5" />
+                Clone
+              </button>
+            )}
             <Link
               href={getResumeRoute()}
               className="flex-1 lg:flex-initial inline-flex items-center justify-center gap-1.5 px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg text-xs font-semibold shadow-sm transition-colors"
             >
-              {isDemo ? 'Explore Demo' : `Resume`}
+              {isDemo ? 'Explore Sandbox' : `Resume`}
               <ChevronRight className="w-3.5 h-3.5" />
             </Link>
             {renderActionsDropdown()}
@@ -874,9 +906,15 @@ export function ProjectCard({
 
           <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-gray-900/90 via-transparent to-black/30" />
 
-          {/* Top Left: Actions Dropdown + Pin Star Toggle */}
+          {/* Top Left: Actions Dropdown + Pin Star Toggle / Sandbox Badge */}
           <div className="absolute top-3 left-3 flex items-center gap-1.5 z-10">
             {renderActionsDropdown()}
+            {isDemo && (
+              <span className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-amber-950/85 text-amber-300 border border-amber-500/45 backdrop-blur-md">
+                <FlaskConical className="w-3.5 h-3.5" />
+                Sandbox
+              </span>
+            )}
             {!isDemo && onSelectAsCurrent && (
               <button
                 type="button"
@@ -1102,15 +1140,25 @@ export function ProjectCard({
         </div>
       </div>
 
-      {/* Primary Resume Button Footer */}
-      <div className="px-5 pb-5 pt-1">
+      {/* Primary Resume / Sandbox Footer */}
+      <div className="px-5 pb-5 pt-1 flex flex-col gap-2">
         <Link
           href={getResumeRoute()}
           className="w-full flex items-center justify-center gap-2 px-4 py-2.5 bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 text-white shadow-md shadow-indigo-500/15 rounded-lg text-sm font-semibold transition-all"
         >
-          {`Resume ${currentStepInfo.name}`}
+          {isDemo ? 'Explore Sandbox' : `Resume ${currentStepInfo.name}`}
           <ChevronRight className="w-4 h-4" />
         </Link>
+        {isDemo && onCloneSandbox && (
+          <button
+            type="button"
+            onClick={() => onCloneSandbox(project.id)}
+            className="w-full flex items-center justify-center gap-1.5 px-3 py-2 bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-200 border border-cyan-500/35 rounded-lg text-xs font-semibold transition-colors"
+          >
+            <Copy className="w-3.5 h-3.5" />
+            Clone to My Projects
+          </button>
+        )}
       </div>
 
       {renderDialogs()}

@@ -17,6 +17,7 @@ import {
   getProjectEstimatedRemainingCredits,
 } from '@/lib/credits/projectBudgetShared'
 import { useEnhancedStore } from '@/store/enhancedStore'
+import { isDemoProjectId } from '@/lib/demo/demoProjectIds'
 import { ProductPageShell, ProductSection } from '@/components/product'
 import { motion } from 'framer-motion'
 import { AlertCircle } from 'lucide-react'
@@ -36,24 +37,36 @@ function DashboardLoadingSkeleton({ ariaLabel }: { ariaLabel: string }) {
 
 export default function ClientDashboard() {
   const tHome = useTranslations('dashboard.home')
+  const { data: session } = useSession()
+  const selectedProjectId = useEnhancedStore((s: any) => s.selectedProjectId)
+  const setSelectedProjectId = useEnhancedStore((s: any) => s.setSelectedProjectId)
+  const effectiveSelectedId =
+    selectedProjectId && !isDemoProjectId(selectedProjectId) ? selectedProjectId : null
+
   const {
     credits,
     subscription,
     projects,
     recentProjects,
+    pinnedProject,
     recentSeries,
     stats,
     isLoading,
     error,
     refresh,
-  } = useDashboardData()
+  } = useDashboardData({ pinnedProjectId: effectiveSelectedId })
 
-  const { data: session } = useSession()
-  const selectedProjectId = useEnhancedStore((s: any) => s.selectedProjectId)
+  // Clear stale sandbox pin automatically so normal projects stay focused
+  useEffect(() => {
+    if (selectedProjectId && isDemoProjectId(selectedProjectId)) {
+      setSelectedProjectId?.(null)
+    }
+  }, [selectedProjectId, setSelectedProjectId])
 
-  // Honor pinned/selected project from Projects page if it exists among active projects
+  // Honor pinned/selected project from Projects page even if outside the top 24 recent items
   const featuredProject =
-    (selectedProjectId ? projects.find((p) => p.id === selectedProjectId) : null) ??
+    pinnedProject ??
+    (effectiveSelectedId ? projects.find((p) => p.id === effectiveSelectedId) : null) ??
     recentProjects[0] ??
     null
 

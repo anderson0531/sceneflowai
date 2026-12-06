@@ -17,47 +17,28 @@ import {
   type PersistedBlueprintAudienceResonance,
 } from '@/lib/types/audienceResonance'
 
-export const DEMO_PROJECT_ID = '00000000-0000-4000-8000-000000000001'
-export const DEMO_MEMOIR_PROJECT_ID = '00000000-0000-4000-8000-000000000002'
-export const DEMO_WHITE_CITY_PROJECT_ID = '00000000-0000-4000-8000-000000000003'
-export const DEMO_SILT_LINE_PROJECT_ID = '00000000-0000-4000-8000-000000000004'
-
-export const DEMO_SCREENING_SHARE_TOKEN = 'glass-ledger-screening'
-export const SANDBOX_CREDITS = 1_000_000
-
-const ALL_DEMO_PROJECT_IDS = [
-  DEMO_PROJECT_ID,
+import {
+  ALL_DEMO_PROJECT_IDS,
   DEMO_MEMOIR_PROJECT_ID,
-  DEMO_WHITE_CITY_PROJECT_ID,
+  DEMO_PROJECT_ID,
+  DEMO_SCREENING_SHARE_TOKEN,
   DEMO_SILT_LINE_PROJECT_ID,
-] as const
+  DEMO_WHITE_CITY_PROJECT_ID,
+  SANDBOX_CREDITS,
+  isDemoProjectId,
+  isDemoShareToken,
+} from '@/lib/demo/demoProjectIds'
 
-export function isDemoProjectId(id?: string | null): boolean {
-  if (!id) return false
-  const normalized = id.trim().toLowerCase()
-  return (
-    normalized === DEMO_PROJECT_ID ||
-    normalized === DEMO_MEMOIR_PROJECT_ID ||
-    normalized === DEMO_WHITE_CITY_PROJECT_ID ||
-    normalized === DEMO_SILT_LINE_PROJECT_ID ||
-    normalized === 'demo' ||
-    normalized === 'demo-project' ||
-    normalized === 'demo-production-sandbox' ||
-    normalized === 'demo-ui-sandbox' ||
-    normalized === 'ui-sandbox' ||
-    normalized === 'sandbox'
-  )
-}
-
-export function isDemoShareToken(token?: string | null): boolean {
-  if (!token) return false
-  const normalized = token.trim().toLowerCase()
-  return (
-    normalized === DEMO_SCREENING_SHARE_TOKEN ||
-    normalized === 'the-glass-ledger-ep1' ||
-    normalized === 'demo-screening' ||
-    normalized === 'demo'
-  )
+export {
+  ALL_DEMO_PROJECT_IDS,
+  DEMO_MEMOIR_PROJECT_ID,
+  DEMO_PROJECT_ID,
+  DEMO_SCREENING_SHARE_TOKEN,
+  DEMO_SILT_LINE_PROJECT_ID,
+  DEMO_WHITE_CITY_PROJECT_ID,
+  SANDBOX_CREDITS,
+  isDemoProjectId,
+  isDemoShareToken,
 }
 
 function escapeXml(text: string): string {

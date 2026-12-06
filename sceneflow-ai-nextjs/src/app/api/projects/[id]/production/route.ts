@@ -35,18 +35,31 @@ export async function GET(
     }
 
     if (isDemoProjectId(id)) {
-      const demoProduction = getUiSandboxProject(id).metadata?.visionPhase?.production || { scenes: {} }
+      let dbProduction: Record<string, unknown> | null = null
+      try {
+        dbProduction = await loadProjectProduction(id)
+      } catch {
+        dbProduction = null
+      }
+      const hasDbScenes =
+        dbProduction &&
+        typeof dbProduction === 'object' &&
+        dbProduction.scenes &&
+        typeof dbProduction.scenes === 'object' &&
+        Object.keys(dbProduction.scenes as Record<string, unknown>).length > 0
+      const production = hasDbScenes
+        ? dbProduction
+        : getUiSandboxProject(id).metadata?.visionPhase?.production || { scenes: {} }
       const response = NextResponse.json({
         success: true,
         projectId: id,
-        production: demoProduction,
-        demoMode: true,
+        production,
+        demoMode: !hasDbScenes,
       })
       response.headers.set('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0, private')
       return response
     }
 
-    await sequelize.authenticate()
     const production = await loadProjectProduction(id)
     if (!production) {
       return NextResponse.json({ error: 'Project not found' }, { status: 404 })

@@ -37,6 +37,7 @@ import {
   UserCheck,
   Columns3,
   BarChart3,
+  FlaskConical,
 } from 'lucide-react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
@@ -50,7 +51,7 @@ import { STUDIO_DISPLAY_NAMES } from '@/constants/studioDisplayNames'
 import { normalizeWorkflowStep } from '@/constants/workflowSteps'
 import { useSession } from 'next-auth/react'
 import { useEnhancedStore } from '@/store/enhancedStore'
-import { isDemoProjectId } from '@/lib/demo/uiSandboxProject'
+import { ALL_DEMO_PROJECT_IDS, isDemoProjectId } from '@/lib/demo/demoProjectIds'
 import type { ProjectFacetCounts } from '@/lib/projects/projectListQuery'
 import {
   getActiveWorkspaceOwnerId,
@@ -151,6 +152,11 @@ export default function ProjectsPage() {
   const [page, setPage] = useState(1)
   const [pageSize, setPageSize] = useState(24)
   const [viewMode, setViewMode] = useState<'grid' | 'list' | 'kanban'>('grid')
+  const [libraryMode, setLibraryMode] = useState<'projects' | 'sandbox'>('projects')
+  const [pinnedProjectSummary, setPinnedProjectSummary] = useState<{
+    id: string
+    title: string
+  } | null>(null)
   const [activeWorkspaceOwnerId, setActiveWorkspaceOwnerIdState] = useState<string>('all')
 
   // Team members for PM filter + inline & bulk PM assignment
@@ -318,24 +324,34 @@ export default function ProjectsPage() {
     setIsFetching(true)
     try {
       const userId = getUserId()
-      const qs = new URLSearchParams({
-        userId,
-        summary: '1',
-        includeFacets: '1',
-        page: String(page),
-        pageSize: String(pageSize),
-        status: filterStatus,
-        stage: filterStage,
-        clientAction: clientFilter,
-        assignedPm: assignedPmFilter,
-        locale: localeFilter,
-        vertical: verticalFilter,
-        sort: sortBy,
-      })
+      const isSandboxTab = libraryMode === 'sandbox'
+      const qs = new URLSearchParams(
+        isSandboxTab
+          ? {
+              userId,
+              summary: '1',
+              sandbox: 'only',
+            }
+          : {
+              userId,
+              summary: '1',
+              includeFacets: '1',
+              sandbox: 'exclude',
+              page: String(page),
+              pageSize: String(pageSize),
+              status: filterStatus,
+              stage: filterStage,
+              clientAction: clientFilter,
+              assignedPm: assignedPmFilter,
+              locale: localeFilter,
+              vertical: verticalFilter,
+              sort: sortBy,
+            }
+      )
       if (debouncedQuery) {
         qs.set('q', debouncedQuery)
       }
-      if (activeWorkspaceOwnerId && activeWorkspaceOwnerId !== 'all') {
+      if (!isSandboxTab && activeWorkspaceOwnerId && activeWorkspaceOwnerId !== 'all') {
         qs.set('workspaceOwnerId', activeWorkspaceOwnerId)
       }
 
@@ -361,9 +377,10 @@ export default function ProjectsPage() {
           : null
       )
 
-      // Preserve all live DB projects owned by the user (including materialized flagship
-      // Blueprint projects).
-      const effectiveList = data.projects
+      // Strictly separate normal production projects from isolated sandbox demos
+      const effectiveList = isSandboxTab
+        ? data.projects
+        : data.projects.filter((p: any) => !isDemoProjectId(p.id))
       const nonDemoProjects = effectiveList.filter((p: any) => !isDemoProjectId(p.id))
 
       setProjects(effectiveList)
@@ -374,10 +391,10 @@ export default function ProjectsPage() {
           : Math.max(1, Math.ceil((data.total || effectiveList.length) / pageSize))
       )
 
-      if (data.facets) {
+      if (!isSandboxTab && data.facets) {
         setFacets(data.facets as ProjectFacetCounts)
-      } else {
-        // Fallback local calculation when facets omitted (e.g., sandbox fallback)
+      } else if (!isSandboxTab) {
+        // Fallback local calculation when facets omitted (e.g., offline fallback)
         const nonArchived = effectiveList.filter((p: any) => p.status !== 'archived')
         setFacets({
           totalNonArchived: nonArchived.length,
@@ -408,10 +425,16 @@ export default function ProjectsPage() {
         })
       }
 
-      if (effectiveList.length > 0 && page === 1 && !debouncedQuery && filterStatus === 'all') {
+      if (
+        !isSandboxTab &&
+        nonDemoProjects.length > 0 &&
+        page === 1 &&
+        !debouncedQuery &&
+        filterStatus === 'all'
+      ) {
         const currentSelected = selectedProjectIdRef.current
-        const preferred = nonDemoProjects[0] || effectiveList[0]
-        if (!currentSelected || (nonDemoProjects.length > 0 && isDemoProjectId(currentSelected))) {
+        const preferred = nonDemoProjects[0]
+        if (!currentSelected || isDemoProjectId(currentSelected)) {
           setSelectedProjectId(preferred.id)
         }
       }
@@ -427,6 +450,7 @@ export default function ProjectsPage() {
     }
   }, [
     getUserId,
+    libraryMode,
     page,
     pageSize,
     filterStatus,
@@ -527,10 +551,20 @@ export default function ProjectsPage() {
     }
   }
 
-  // Handle selecting a project as the current project for dashboard
+  // Handle selecting/toggling a project as the pinned Dashboard project
   const handleSelectAsCurrent = (projectId: string) => {
+    if (isDemoProjectId(projectId)) return
+    if (selectedProjectId === projectId) {
+      setSelectedProjectId(null)
+      setPinnedProjectSummary(null)
+      toast.info('Unpinned from Dashboard')
+      return
+    }
     setSelectedProjectId(projectId)
     const project = projects.find((p) => p.id === projectId)
+    if (project) {
+      setPinnedProjectSummary({ id: project.id, title: project.title })
+    }
     toast.success(`"${project?.title || 'Project'}" pinned to Dashboard`)
   }
 
@@ -557,30 +591,58 @@ export default function ProjectsPage() {
     }
   }
 
+  // Full server-side duplication (reads complete DB metadata instead of stripped summary=1 card payload)
   const handleDuplicate = async (projectId: string) => {
     if (isDemoProjectId(projectId)) return
-    const project = projects.find((p) => p.id === projectId)
-    if (!project) return
-
     try {
-      const res = await fetch('/api/projects', {
+      toast.info('Duplicating project…')
+      const res = await fetch(`/api/projects/${encodeURIComponent(projectId)}/duplicate`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          userId: getUserId(),
-          title: `${project.title} (Copy)`,
-          description: project.description,
-          metadata: project.metadata,
-        }),
+        body: JSON.stringify({}),
       })
-
-      if (res.ok) {
-        void loadProjects()
-        toast.success('Project duplicated!')
+      const data = await res.json().catch(() => ({}))
+      if (!res.ok || !data.success) {
+        throw new Error(data.message || data.error || 'Failed to duplicate project')
       }
-    } catch (error) {
+      void loadProjects()
+      toast.success(`Duplicated as "${data.project?.title || 'Copy'}"`)
+    } catch (error: any) {
       console.error('Failed to duplicate:', error)
-      toast.error('Failed to duplicate project')
+      toast.error(error?.message || 'Failed to duplicate project')
+    }
+  }
+
+  // Clone an isolated Sandbox demo into a full first-class editable project under My Projects
+  const handleCloneSandbox = async (projectId: string) => {
+    if (authStatus !== 'authenticated' || !session?.user?.id) {
+      toast.error('Sign in to clone a sandbox project into My Projects')
+      return
+    }
+    try {
+      toast.info('Cloning sandbox into My Projects…')
+      const res = await fetch(`/api/projects/${encodeURIComponent(projectId)}/duplicate`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({}),
+      })
+      const data = await res.json().catch(() => ({}))
+      if (!res.ok || !data.success) {
+        throw new Error(data.message || data.error || 'Failed to clone sandbox project')
+      }
+      if (data.project?.id) {
+        setSelectedProjectId(data.project.id)
+        setPinnedProjectSummary({
+          id: data.project.id,
+          title: data.project.title || 'Cloned Project',
+        })
+      }
+      setLibraryMode('projects')
+      setPage(1)
+      toast.success(`Cloned "${data.project?.title || 'Sandbox'}" into My Projects`)
+    } catch (error: any) {
+      console.error('Failed to clone sandbox:', error)
+      toast.error(error?.message || 'Failed to clone sandbox project')
     }
   }
 
@@ -679,10 +741,56 @@ export default function ProjectsPage() {
     }
   }
 
-  const pinnedProject = useMemo(
-    () => projects.find((p) => p.id === selectedProjectId) || null,
-    [projects, selectedProjectId]
-  )
+  const pinnedProject = useMemo(() => {
+    if (!selectedProjectId || isDemoProjectId(selectedProjectId)) return null
+    const inPage = projects.find((p) => p.id === selectedProjectId)
+    if (inPage) return inPage
+    if (pinnedProjectSummary && pinnedProjectSummary.id === selectedProjectId) {
+      return pinnedProjectSummary
+    }
+    return null
+  }, [projects, selectedProjectId, pinnedProjectSummary])
+
+  // Keep the Pinned to Dashboard badge accurate even when the pinned project is on another page or filtered out
+  useEffect(() => {
+    if (
+      libraryMode !== 'projects' ||
+      !selectedProjectId ||
+      isDemoProjectId(selectedProjectId)
+    ) {
+      return
+    }
+    const inPage = projects.find((p) => p.id === selectedProjectId)
+    if (inPage) {
+      if (pinnedProjectSummary?.id !== inPage.id || pinnedProjectSummary?.title !== inPage.title) {
+        setPinnedProjectSummary({ id: inPage.id, title: inPage.title })
+      }
+      return
+    }
+    if (pinnedProjectSummary?.id === selectedProjectId) return
+
+    let active = true
+    ;(async () => {
+      try {
+        const res = await fetch(
+          `/api/projects?id=${encodeURIComponent(selectedProjectId)}&summary=1`
+        )
+        if (!res.ok || !active) return
+        const data = await res.json()
+        if (active && data?.success && data?.project?.id) {
+          setPinnedProjectSummary({
+            id: data.project.id,
+            title: data.project.title || 'Project',
+          })
+        }
+      } catch {
+        // Non-critical indicator hydration
+      }
+    })()
+    return () => {
+      active = false
+    }
+  }, [libraryMode, selectedProjectId, projects, pinnedProjectSummary])
 
   const hasActiveFilters =
     Boolean(debouncedQuery) ||
@@ -770,8 +878,99 @@ export default function ProjectsPage() {
         </div>
       )}
 
+      {/* Isolated Library Mode Switcher: My Projects vs Sandbox Demos */}
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <div className="inline-flex items-center gap-1 rounded-xl border border-gray-800 bg-gray-900/90 p-1">
+          <button
+            type="button"
+            onClick={() => {
+              if (libraryMode !== 'projects') {
+                setLibraryMode('projects')
+                setPage(1)
+                setSelectedIds(new Set())
+                setSelectionMode(false)
+              }
+            }}
+            className={`inline-flex items-center gap-2 rounded-lg px-3.5 py-1.5 text-xs font-semibold transition-all ${
+              libraryMode === 'projects'
+                ? 'bg-indigo-600 text-white shadow-sm'
+                : 'text-gray-400 hover:text-gray-200 hover:bg-gray-800/60'
+            }`}
+          >
+            <FolderOpen className="w-3.5 h-3.5" />
+            My Projects
+            <span
+              className={`rounded-full px-1.5 py-0.5 text-[10px] ${
+                libraryMode === 'projects'
+                  ? 'bg-indigo-500/40 text-indigo-100'
+                  : 'bg-gray-800 text-gray-300'
+              }`}
+            >
+              {facets.totalNonArchived}
+            </span>
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              if (libraryMode !== 'sandbox') {
+                setLibraryMode('sandbox')
+                setPage(1)
+                setSelectedIds(new Set())
+                setSelectionMode(false)
+                if (viewMode === 'kanban') setViewMode('grid')
+              }
+            }}
+            className={`inline-flex items-center gap-2 rounded-lg px-3.5 py-1.5 text-xs font-semibold transition-all ${
+              libraryMode === 'sandbox'
+                ? 'bg-amber-500/20 text-amber-200 border border-amber-500/40 shadow-sm'
+                : 'text-gray-400 hover:text-amber-200 hover:bg-gray-800/60 border border-transparent'
+            }`}
+          >
+            <FlaskConical className="w-3.5 h-3.5 text-amber-400" />
+            Sandbox
+            <span className="rounded-full bg-amber-950/80 px-1.5 py-0.5 text-[10px] text-amber-200">
+              {ALL_DEMO_PROJECT_IDS.length}
+            </span>
+          </button>
+        </div>
+
+        {/* Pinned Project Indicator (My Projects mode only) */}
+        {libraryMode === 'projects' && pinnedProject && (
+          <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-yellow-500/10 border border-yellow-500/25 text-xs">
+            <Star className="w-3.5 h-3.5 text-yellow-400 fill-yellow-400 shrink-0" />
+            <span className="text-yellow-200/90 truncate max-w-[280px]">
+              Pinned to Dashboard: <strong className="text-yellow-100">{pinnedProject.title}</strong>
+            </span>
+          </div>
+        )}
+      </div>
+
+      {/* Sandbox Isolation Banner */}
+      {libraryMode === 'sandbox' && (
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-xs text-amber-100">
+          <div className="flex items-start gap-2.5 min-w-0">
+            <FlaskConical className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
+            <div>
+              <p className="font-semibold text-amber-200">Interactive Sandbox Demos (Isolated)</p>
+              <p className="text-amber-200/80 mt-0.5">
+                Sandbox projects are kept separate from your real production projects so they never mix with Dashboard pinning, counts, or billing. Explore freely or click <strong className="text-cyan-200">Clone to My Projects</strong> on any card to create a full editable copy.
+              </p>
+            </div>
+          </div>
+          <Button
+            type="button"
+            size="sm"
+            variant="secondary"
+            onClick={() => setLibraryMode('projects')}
+            className="border border-amber-500/35 bg-gray-900/70 text-amber-100 hover:bg-gray-800 shrink-0"
+          >
+            Back to My Projects
+          </Button>
+        </div>
+      )}
+
       {/* Producer Client Action Triage Bar */}
-      {(facets.clientTotal > 0 || clientFilter !== 'all') && (
+      {libraryMode === 'projects' && (facets.clientTotal > 0 || clientFilter !== 'all') && (
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-gray-800/80 bg-gray-900/60 px-3 py-2">
           <div className="flex flex-wrap items-center gap-1.5">
             <span className="mr-1 inline-flex items-center gap-1.5 text-xs font-medium text-gray-400">
@@ -858,7 +1057,8 @@ export default function ProjectsPage() {
         </div>
       )}
 
-      {/* Studio Stage Filter Bar + Pinned Project Indicator */}
+      {/* Studio Stage Filter Bar */}
+      {libraryMode === 'projects' && (
       <div className="mb-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
         <div className="inline-flex flex-wrap items-center gap-1.5 rounded-xl border border-gray-800 bg-gray-900/80 p-1">
           <button
@@ -907,17 +1107,8 @@ export default function ProjectsPage() {
             </span>
           </button>
         </div>
-
-        {/* Pinned Project Indicator */}
-        {pinnedProject && (
-          <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-yellow-500/10 border border-yellow-500/25 text-xs">
-            <Star className="w-3.5 h-3.5 text-yellow-400 fill-yellow-400 shrink-0" />
-            <span className="text-yellow-200/90 truncate max-w-[280px]">
-              Pinned to Dashboard: <strong className="text-yellow-100">{pinnedProject.title}</strong>
-            </span>
-          </div>
-        )}
       </div>
+      )}
 
       {/* Search, Status, PM/Locale/Vertical, Sort & View Mode Controls */}
       <div className="mb-4 flex flex-col gap-3">
@@ -928,43 +1119,51 @@ export default function ProjectsPage() {
             <Input
               value={searchInput}
               onChange={(e) => setSearchInput(e.target.value)}
-              placeholder="Search all projects by title, client name, email, order code, or genre..."
+              placeholder={
+                libraryMode === 'sandbox'
+                  ? 'Filter sandbox demos by title or genre...'
+                  : 'Search all projects by title, client name, email, order code, or genre...'
+              }
               className="pl-10 w-full bg-gray-900 border-gray-800 text-white focus:ring-2 focus:ring-cyan-500/40 transition-all"
             />
           </div>
 
-          {/* Status Filter */}
-          <Select value={filterStatus} onValueChange={updateFilterAndResetPage(setFilterStatus)}>
-            <SelectTrigger className="w-full sm:w-[175px] bg-gray-900 border-gray-800 text-gray-200 hover:bg-gray-800/80 transition-all">
-              <SelectValue placeholder="Filter by status" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">All Active &amp; Drafts</SelectItem>
-              <SelectItem value="active">Active ({facets.activeCount})</SelectItem>
-              <SelectItem value="draft">Draft</SelectItem>
-              <SelectItem value="completed">Completed ({facets.completedCount})</SelectItem>
-              <SelectItem value="archived">
-                Archived{facets.archivedCount > 0 ? ` (${facets.archivedCount})` : ''}
-              </SelectItem>
-            </SelectContent>
-          </Select>
+          {libraryMode === 'projects' && (
+            <>
+              {/* Status Filter */}
+              <Select value={filterStatus} onValueChange={updateFilterAndResetPage(setFilterStatus)}>
+                <SelectTrigger className="w-full sm:w-[175px] bg-gray-900 border-gray-800 text-gray-200 hover:bg-gray-800/80 transition-all">
+                  <SelectValue placeholder="Filter by status" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All Active &amp; Drafts</SelectItem>
+                  <SelectItem value="active">Active ({facets.activeCount})</SelectItem>
+                  <SelectItem value="draft">Draft</SelectItem>
+                  <SelectItem value="completed">Completed ({facets.completedCount})</SelectItem>
+                  <SelectItem value="archived">
+                    Archived{facets.archivedCount > 0 ? ` (${facets.archivedCount})` : ''}
+                  </SelectItem>
+                </SelectContent>
+              </Select>
 
-          {/* Sort */}
-          <Select value={sortBy} onValueChange={updateFilterAndResetPage(setSortBy)}>
-            <SelectTrigger className="w-full sm:w-[175px] bg-gray-900 border-gray-800 text-gray-200 hover:bg-gray-800/80 transition-all">
-              <SelectValue placeholder="Sort by" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="recent">Recently Updated</SelectItem>
-              <SelectItem value="progress">Progress %</SelectItem>
-              <SelectItem value="alphabetical">Title (A–Z)</SelectItem>
-              <SelectItem value="created">Date Created</SelectItem>
-            </SelectContent>
-          </Select>
+              {/* Sort */}
+              <Select value={sortBy} onValueChange={updateFilterAndResetPage(setSortBy)}>
+                <SelectTrigger className="w-full sm:w-[175px] bg-gray-900 border-gray-800 text-gray-200 hover:bg-gray-800/80 transition-all">
+                  <SelectValue placeholder="Sort by" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="recent">Recently Updated</SelectItem>
+                  <SelectItem value="progress">Progress %</SelectItem>
+                  <SelectItem value="alphabetical">Title (A–Z)</SelectItem>
+                  <SelectItem value="created">Date Created</SelectItem>
+                </SelectContent>
+              </Select>
+            </>
+          )}
 
           {/* View Mode Toggle + Select Page */}
           <div className="flex items-center justify-end gap-2">
-            {selectableProjectIds.length > 0 && (
+            {libraryMode === 'projects' && selectableProjectIds.length > 0 && (
               <button
                 type="button"
                 onClick={toggleSelectMode}
@@ -1010,25 +1209,27 @@ export default function ProjectsPage() {
               >
                 <List className="w-4 h-4" />
               </button>
-              <button
-                type="button"
-                onClick={() => setViewMode('kanban')}
-                className={`p-1.5 rounded-md transition-colors ${
-                  viewMode === 'kanban'
-                    ? 'bg-cyan-500/20 text-cyan-300 border border-cyan-500/30'
-                    : 'text-gray-400 hover:text-gray-200'
-                }`}
-                title="Kanban pipeline view"
-                aria-label="Kanban pipeline view"
-              >
-                <Columns3 className="w-4 h-4" />
-              </button>
+              {libraryMode === 'projects' && (
+                <button
+                  type="button"
+                  onClick={() => setViewMode('kanban')}
+                  className={`p-1.5 rounded-md transition-colors ${
+                    viewMode === 'kanban'
+                      ? 'bg-cyan-500/20 text-cyan-300 border border-cyan-500/30'
+                      : 'text-gray-400 hover:text-gray-200'
+                  }`}
+                  title="Kanban pipeline view"
+                  aria-label="Kanban pipeline view"
+                >
+                  <Columns3 className="w-4 h-4" />
+                </button>
+              )}
             </div>
           </div>
         </div>
 
         {/* Multi-PM & White-Label Agency Filter Row */}
-        {showAgencyFilters && (
+        {libraryMode === 'projects' && showAgencyFilters && (
           <div className="flex flex-wrap items-center gap-2.5 rounded-xl border border-gray-800/70 bg-gray-900/40 px-3 py-2">
             {teamMembers.length > 0 && (
               <div className="flex items-center gap-1.5">
@@ -1104,7 +1305,7 @@ export default function ProjectsPage() {
       </div>
 
       {/* Bulk Action Bar (Shown when selection mode is active or 1+ projects selected) */}
-      {(selectionMode || selectedIds.size > 0) && (
+      {libraryMode === 'projects' && (selectionMode || selectedIds.size > 0) && (
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-cyan-500/35 bg-cyan-950/25 px-4 py-2.5">
           <div className="flex items-center gap-2 text-xs text-cyan-100">
             <CheckSquare className="w-4 h-4 text-cyan-400" />
@@ -1316,13 +1517,14 @@ export default function ProjectsPage() {
                 <ProjectCard
                   project={project}
                   viewMode={viewMode}
-                  isSelected={project.id === selectedProjectId}
+                  isSelected={libraryMode === 'projects' && project.id === selectedProjectId}
                   onSelectAsCurrent={handleSelectAsCurrent}
                   onStatusChange={handleStatusChange}
                   onDuplicate={handleDuplicate}
                   onArchive={handleArchive}
                   onDelete={handleDelete}
                   onPromoteToSeries={handlePromoteToSeries}
+                  onCloneSandbox={handleCloneSandbox}
                 />
               </div>
             )
@@ -1331,7 +1533,7 @@ export default function ProjectsPage() {
       )}
 
       {/* Server-Side Pagination & Footer Summary */}
-      {totalCount > 0 && !loading && (
+      {libraryMode === 'projects' && totalCount > 0 && !loading && (
         <div className="mt-8 pt-6 border-t border-gray-800/80 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div className="flex flex-wrap items-center gap-3 text-xs text-gray-400">

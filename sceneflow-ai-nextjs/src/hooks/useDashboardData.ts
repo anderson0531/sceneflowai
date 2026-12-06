@@ -9,6 +9,7 @@ import {
   getActiveWorkspaceOwnerId,
   subscribeActiveWorkspace,
 } from '@/lib/producer/activeWorkspaceClient'
+import { isDemoProjectId } from '@/lib/demo/demoProjectIds'
 
 // Types for dashboard data
 export interface DashboardCredits {
@@ -72,6 +73,7 @@ export interface DashboardData {
   subscription: DashboardSubscription | null
   projects: DashboardProject[]
   recentProjects: DashboardProject[]
+  pinnedProject: DashboardProject | null
   recentSeries: DashboardSeries[]
   stats: DashboardStats | null
   isLoading: boolean
@@ -79,12 +81,14 @@ export interface DashboardData {
   refresh: () => Promise<void>
 }
 
-export function useDashboardData(): DashboardData {
+export function useDashboardData(options?: { pinnedProjectId?: string | null }): DashboardData {
+  const pinnedProjectId = options?.pinnedProjectId || null
   const { data: session, status: authStatus } = useSession()
   const [credits, setCredits] = useState<DashboardCredits | null>(null)
   const [subscription, setSubscription] = useState<DashboardSubscription | null>(null)
   const [projects, setProjects] = useState<DashboardProject[]>([])
   const [recentProjects, setRecentProjects] = useState<DashboardProject[]>([])
+  const [pinnedProject, setPinnedProject] = useState<DashboardProject | null>(null)
   const [recentSeries, setRecentSeries] = useState<DashboardSeries[]>([])
   const [stats, setStats] = useState<DashboardStats | null>(null)
   const [isLoading, setIsLoading] = useState(true)
@@ -181,7 +185,10 @@ export function useDashboardData(): DashboardData {
       if (projectsRes.ok) {
         const data = await projectsRes.json()
         if (data.success && Array.isArray(data.projects)) {
-          const allProjects = data.projects as DashboardProject[]
+          // Defensively exclude any sandbox UUIDs so Dashboard only tracks real production projects
+          const allProjects = (data.projects as DashboardProject[]).filter(
+            (p) => !isDemoProjectId(p.id)
+          )
           const sorted = [...allProjects].sort(
             (a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime()
           )
@@ -199,6 +206,40 @@ export function useDashboardData(): DashboardData {
             totalSeries,
             byPhase: projectStats.byPhase,
           })
+
+          // If the user pinned a project outside the top-24 most recently updated
+          // projects, fetch its lightweight summary so Dashboard always honors the pin.
+          if (pinnedProjectId && !isDemoProjectId(pinnedProjectId)) {
+            const inTop = activeSorted.find((p) => p.id === pinnedProjectId)
+            if (inTop) {
+              setPinnedProject(inTop)
+            } else {
+              try {
+                const pinnedRes = await fetch(
+                  `/api/projects?id=${encodeURIComponent(pinnedProjectId)}&summary=1`
+                )
+                if (pinnedRes.ok) {
+                  const pinnedData = await pinnedRes.json()
+                  if (
+                    pinnedData?.success &&
+                    pinnedData?.project &&
+                    pinnedData.project.status !== 'archived' &&
+                    !isDemoProjectId(pinnedData.project.id)
+                  ) {
+                    setPinnedProject(pinnedData.project as DashboardProject)
+                  } else {
+                    setPinnedProject(null)
+                  }
+                } else {
+                  setPinnedProject(null)
+                }
+              } catch {
+                setPinnedProject(null)
+              }
+            }
+          } else {
+            setPinnedProject(null)
+          }
         } else {
           setError(data.error || 'Unable to load projects')
         }
@@ -225,7 +266,7 @@ export function useDashboardData(): DashboardData {
     } finally {
       setIsLoading(false)
     }
-  }, [session?.user?.id, authStatus, activeWorkspaceOwnerId])
+  }, [session?.user?.id, authStatus, activeWorkspaceOwnerId, pinnedProjectId])
 
   // Initial fetch
   useEffect(() => {
@@ -252,6 +293,7 @@ export function useDashboardData(): DashboardData {
     subscription,
     projects,
     recentProjects,
+    pinnedProject,
     recentSeries,
     stats,
     isLoading,
