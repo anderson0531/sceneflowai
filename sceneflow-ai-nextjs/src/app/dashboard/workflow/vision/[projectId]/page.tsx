@@ -64,6 +64,12 @@ import { resolveLineVoiceDirection } from '@/lib/tts/dialogueDirectorNotes'
 import { resolveStoryboardScenes, totalStoryboardMediaScore } from '@/lib/storyboard/resolveStoryboardScenes'
 import { mergeScenePreservingMedia } from '@/lib/storyboard/mergeSceneMedia'
 import {
+  applyCharacterSpellingUnifications,
+  detectCharacterSpellingIssues,
+  type CharacterSpellingUnification,
+} from '@/lib/character/characterSpellingUnifier'
+import { CharacterSpellingUnifyDialog } from '@/components/vision/CharacterSpellingUnifyDialog'
+import {
   applyGeneratedClipTake,
   isLanguageClipTarget,
   mergeLanguageClipVersions,
@@ -8868,13 +8874,33 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
     }
   }
   
-  // Handle character name update
+  // Handle character name update (also propagates the rename across scenes so spellings stay in sync)
   const handleUpdateCharacterName = async (characterId: string, newName: string) => {
     try {
+      const cleanName = newName.trim()
+      if (!cleanName) return
+
+      const currentChars = charactersRef.current
+      const existingChar = currentChars.find((c: any) => String(c.id) === String(characterId))
+      const oldName = typeof existingChar?.name === 'string' ? existingChar.name.trim() : ''
+      const currentScenes = scriptRef.current?.script?.scenes || script?.script?.scenes || []
+
+      if (oldName && oldName !== cleanName && currentScenes.length > 0) {
+        await handleApplyCharacterSpellingUnifications([
+          {
+            targetName: cleanName,
+            targetCharacterId: characterId,
+            variantNames: [oldName],
+            replaceInActionText: true,
+          },
+        ])
+        return
+      }
+
       const updatedCharacters = updateCharacterInList(
-        charactersRef.current,
+        currentChars,
         characterId,
-        { name: newName }
+        { name: cleanName }
       )
 
       if (projectRef.current || project) {
@@ -12867,70 +12893,112 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
     return Array.from(groups.values()).filter(group => group.length > 1)
   }
   
-  // Handler to merge duplicate characters
-  const handleMergeCharacters = async (primaryCharId: string, duplicateCharIds: string[]) => {
+  // Apply one or more character spelling unifications across Cast Library & all script scenes
+  const handleApplyCharacterSpellingUnifications = async (
+    unifications: CharacterSpellingUnification[]
+  ) => {
+    if (!Array.isArray(unifications) || unifications.length === 0) return
     try {
-      const primaryChar = characters.find(c => c.id === primaryCharId)
-      if (!primaryChar) {
-        try { 
-          const { toast } = require('sonner')
-          toast.error('Primary character not found')
-        } catch {}
-        return
-      }
-      
-      // Update all dialogue references from duplicates to primary
-      const updatedScenes = script?.script?.scenes?.map((scene: any) => ({
-        ...scene,
-        dialogue: scene.dialogue?.map((d: any) => 
-          duplicateCharIds.includes(d.characterId)
-            ? { ...d, characterId: primaryCharId, character: primaryChar.name }
-            : d
-        )
-      })) || []
-      
-      // Remove duplicate characters
-      const updatedCharacters = characters.filter(c => 
-        !duplicateCharIds.includes(c.id)
-      )
-      
-      // Save to project
+      const currentChars = charactersRef.current || characters
+      const activeScript = scriptRef.current || script
+      const currentScenes = activeScript?.script?.scenes || []
+
+      const { characters: updatedCharacters, scenes: updatedScenes, summary } =
+        applyCharacterSpellingUnifications(currentChars, currentScenes, unifications)
+
       const currentMetadata = (projectRef.current || project)?.metadata || {}
-      await serializedProjectSave({
-        metadata: {
-          ...currentMetadata,
-          visionPhase: {
-            ...currentMetadata?.visionPhase,
-            characters: updatedCharacters,
-            scenes: updatedScenes,
-            script: { ...(scriptRef.current || script).script, scenes: updatedScenes }
-          }
-        }
-      }, 'handleMergeCharacters')
-        
-      // Update local state
+      await serializedProjectSave(
+        {
+          metadata: {
+            ...currentMetadata,
+            visionPhase: {
+              ...currentMetadata?.visionPhase,
+              characters: updatedCharacters,
+              scenes: updatedScenes,
+              script: {
+                ...(activeScript?.script || currentMetadata?.visionPhase?.script || {}),
+                scenes: updatedScenes,
+              },
+            },
+          },
+        },
+        'handleApplyCharacterSpellingUnifications'
+      )
+
+      charactersRef.current = updatedCharacters
       setCharacters(updatedCharacters)
-      setScript((prev: any) => ({
-        ...prev,
-        script: { ...prev.script, scenes: updatedScenes }
-      }))
-      
-      // Close merge dialog
-      setMergeDialogOpen(false)
-      setMergePrimaryCharId('')
-      setMergeDuplicateCharIds([])
-      
+      setScript((prev: any) => {
+        const next = prev
+          ? { ...prev, script: { ...prev.script, scenes: updatedScenes } }
+          : prev
+        scriptRef.current = next
+        return next
+      })
+
       try {
         const { toast } = require('sonner')
-        toast.success(`Merged ${duplicateCharIds.length} duplicate(s) into ${primaryChar.name}`)
+        const details: string[] = []
+        if (summary.scenesUpdated > 0) {
+          details.push(`${summary.scenesUpdated} scene${summary.scenesUpdated === 1 ? '' : 's'}`)
+        }
+        if (summary.dialogueLinesUpdated > 0) {
+          details.push(
+            `${summary.dialogueLinesUpdated} dialogue line${summary.dialogueLinesUpdated === 1 ? '' : 's'}`
+          )
+        }
+        if (summary.charactersMerged > 0) {
+          details.push(
+            `${summary.charactersMerged} duplicate card${summary.charactersMerged === 1 ? '' : 's'} merged`
+          )
+        }
+        const targetLabel =
+          unifications.length === 1
+            ? `"${unifications[0]!.targetName}"`
+            : `${unifications.length} characters`
+        toast.success(
+          details.length > 0
+            ? `Unified ${targetLabel} (${details.join(', ')})`
+            : `Standardized character spellings for ${targetLabel}`
+        )
       } catch {}
     } catch (error) {
-      console.error('[Vision] Error merging characters:', error)
+      console.error('[Vision] Error unifying character spellings:', error)
       try {
         const { toast } = require('sonner')
-        toast.error('Failed to merge characters')
+        toast.error('Failed to unify character spellings')
       } catch {}
     }
+  }
+
+  // Handler to merge duplicate characters (delegates to full spelling unification engine)
+  const handleMergeCharacters = async (primaryCharId: string, duplicateCharIds: string[]) => {
+    const primaryChar = (charactersRef.current || characters).find(
+      (c: any) => c.id === primaryCharId
+    )
+    if (!primaryChar) {
+      try {
+        const { toast } = require('sonner')
+        toast.error('Primary character not found')
+      } catch {}
+      return
+    }
+    const dupNames = (charactersRef.current || characters)
+      .filter((c: any) => duplicateCharIds.includes(c.id))
+      .map((c: any) => c.name)
+      .filter(Boolean)
+
+    await handleApplyCharacterSpellingUnifications([
+      {
+        targetName: primaryChar.name,
+        targetCharacterId: primaryCharId,
+        variantNames: dupNames,
+        mergeCharacterIds: duplicateCharIds,
+        replaceInActionText: true,
+      },
+    ])
+    setMergeDialogOpen(false)
+    setMergePrimaryCharId('')
+    setMergeDuplicateCharIds([])
   }
 
   /**
@@ -21223,10 +21291,12 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
     sceneProductionState,
   ])
 
-  const duplicateCastCount = useMemo(
-    () => findPotentialDuplicates(characters).reduce((sum, group) => sum + group.length - 1, 0),
-    [characters]
+  const characterSpellingAudit = useMemo(
+    () => detectCharacterSpellingIssues(characters, script?.script?.scenes || []),
+    [characters, script?.script?.scenes]
   )
+
+  const duplicateCastCount = characterSpellingAudit.issueCount
 
   const backdropCharacters = useMemo(
     () =>
@@ -22243,6 +22313,8 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
                 onCancelReviews={() => void scriptAnalysisJob.cancel()}
                 onShowReviews={handleAudienceHeaderClick}
                 onOpenReferences={() => openReferenceLibrary('cast')}
+                characterSpellingIssueCount={characterSpellingAudit.issueCount}
+                onOpenUnifyCharacterNames={() => setMergeDialogOpen(true)}
                 onOpenPromo={openPromo}
                 onOpenProductionBuilder={() => setProductionBuilderOpen(true)}
                 isProductionAgentRunning={Boolean(productionAgentState?.running)}
@@ -22476,12 +22548,7 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
         deepLink={referenceLibraryDeepLink}
         duplicateCastCount={duplicateCastCount}
         onMergeDuplicateCast={() => {
-          const duplicates = findPotentialDuplicates(characters)
-          if (duplicates.length > 0) {
-            setMergePrimaryCharId(duplicates[0][0].id)
-            setMergeDuplicateCharIds(duplicates[0].slice(1).map((c: any) => c.id))
-            setMergeDialogOpen(true)
-          }
+          setMergeDialogOpen(true)
         }}
         projectId={projectId}
         artStyle={lockedArtStyle}
@@ -23101,110 +23168,15 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
         </DialogContent>
       </Dialog>
       
-      {/* Character Merge Dialog */}
-      <Dialog open={mergeDialogOpen} onOpenChange={setMergeDialogOpen}>
-        <DialogContent className="max-w-lg">
-          <DialogHeader>
-            <DialogTitle>{tStudio('mergeDuplicatesTitle')}</DialogTitle>
-            <DialogDescription>
-              {tStudio('mergeDuplicatesDescription')}
-            </DialogDescription>
-          </DialogHeader>
-          
-          <div className="space-y-4 py-4">
-            {(() => {
-              const duplicates = findPotentialDuplicates(characters)
-              const currentGroup = duplicates.find(group => 
-                group.some(c => c.id === mergePrimaryCharId || mergeDuplicateCharIds.includes(c.id))
-              ) || []
-              
-              if (currentGroup.length === 0) return null
-              
-              return (
-                <>
-                  <div className="space-y-2">
-                    <label className="text-sm font-semibold text-gray-900 dark:text-gray-100">
-                      {tStudio('keepThisCharacter')}
-                    </label>
-                    <Select
-                      value={mergePrimaryCharId}
-                      onValueChange={(value) => {
-                        setMergePrimaryCharId(value)
-                        // Update duplicates to be all others in the group
-                        setMergeDuplicateCharIds(
-                          currentGroup.filter(c => c.id !== value).map(c => c.id)
-                        )
-                      }}
-                    >
-                      <SelectTrigger>
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {currentGroup.map(char => (
-                          <SelectItem key={char.id} value={char.id}>
-                            {char.name}
-                            {char.voiceConfig && (
-                              <span className="ml-2 text-xs text-gray-500">{tStudio('hasVoice')}</span>
-                            )}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
-                  
-                  <div className="space-y-2">
-                    <label className="text-sm font-semibold text-gray-900 dark:text-gray-100">
-                      {tStudio('willBeMerged')}
-                    </label>
-                    <div className="p-3 bg-gray-50 dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700">
-                      {mergeDuplicateCharIds.length === 0 ? (
-                        <p className="text-sm text-gray-500">{tStudio('noDuplicatesToMerge')}</p>
-                      ) : (
-                        <ul className="space-y-1">
-                          {currentGroup
-                            .filter(c => mergeDuplicateCharIds.includes(c.id))
-                            .map(char => (
-                              <li key={char.id} className="text-sm text-gray-700 dark:text-gray-300">
-                                • {char.name}
-                              </li>
-                            ))}
-                        </ul>
-                      )}
-                    </div>
-                    <p className="text-xs text-gray-500">
-                      {tStudio('mergeDialogueNote')}
-                    </p>
-                  </div>
-                </>
-              )
-            })()}
-          </div>
-          
-          <DialogFooter>
-            <Button
-              variant="outline"
-              onClick={() => {
-                setMergeDialogOpen(false)
-                setMergePrimaryCharId('')
-                setMergeDuplicateCharIds([])
-              }}
-            >
-              {tCommon('actions.cancel')}
-            </Button>
-            <Button
-              onClick={() => {
-                if (mergePrimaryCharId && mergeDuplicateCharIds.length > 0) {
-                  handleMergeCharacters(mergePrimaryCharId, mergeDuplicateCharIds)
-                }
-              }}
-              disabled={!mergePrimaryCharId || mergeDuplicateCharIds.length === 0}
-              className="bg-blue-600 hover:bg-blue-700 text-white"
-            >
-              {tStudio('mergeCharacters')}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      {/* Character Spelling Unification & Duplicate Merge Dialog */}
+      <CharacterSpellingUnifyDialog
+        open={mergeDialogOpen}
+        onOpenChange={setMergeDialogOpen}
+        characters={characters}
+        scenes={script?.script?.scenes || []}
+        audit={characterSpellingAudit}
+        onApplyUnifications={handleApplyCharacterSpellingUnifications}
+      />
 
       {/* Hive moderation warnings (copyright / NIL — informational) */}
       {latestModerationReport && (

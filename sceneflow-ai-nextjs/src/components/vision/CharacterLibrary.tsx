@@ -1553,15 +1553,23 @@ export function CharacterLibrary({
   const castAgentCount = countCastAgentItems(castCharacters);
   const castAgentLabel = kindAgentToolbarLabel("Cast Agent", castAgentCount);
   const mergeDuplicatesButton =
-    duplicateCastCount > 0 && onMergeDuplicateCast ? (
+    onMergeDuplicateCast &&
+    (duplicateCastCount > 0 || (scenes.length > 0 && castCharacters.length > 0)) ? (
       <Button
         type="button"
         variant="outline"
         size="sm"
         onClick={onMergeDuplicateCast}
-        className="h-7 text-xs font-medium"
+        className={
+          duplicateCastCount > 0
+            ? "h-7 text-xs font-medium border-amber-400/60 bg-amber-500/15 hover:bg-amber-500/25 text-amber-200"
+            : "h-7 text-xs font-medium"
+        }
+        title="Unify inconsistent character spellings across scenes & merge duplicate Cast cards"
       >
-        Merge duplicates ({duplicateCastCount})
+        {duplicateCastCount > 0
+          ? `Fix Names (${duplicateCastCount})`
+          : "Fix Names"}
       </Button>
     ) : null;
   const showCastToolbar =
