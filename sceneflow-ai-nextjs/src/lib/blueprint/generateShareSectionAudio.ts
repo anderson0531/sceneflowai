@@ -35,6 +35,9 @@ import {
   PHANTOM_PENDING_MS,
   getSectionAudioForLanguage,
   hashForLanguage,
+  sanitizeBeatAudioMapForLanguage,
+  sanitizeResonanceAudioEntryForLanguage,
+  sanitizeSectionAudioMapForLanguage,
 } from './shareAudioPayload'
 import {
   BLUEPRINT_NARRATION_STYLE_VERSION,
@@ -357,7 +360,10 @@ export async function generateShareSectionAudio(
   const voiceId = normalizeBlueprintGeminiVoiceId(params.voiceId)
   const directorNotes = params.directorNotes
   const plan = computeSectionNarrationPlan(params.treatment)
-  const sectionAudio: BlueprintSectionAudioMap = { ...(params.existingAudio || {}) }
+  const sectionAudio: BlueprintSectionAudioMap = sanitizeSectionAudioMapForLanguage(
+    params.existingAudio,
+    language
+  )
   const sectionTranslations: BlueprintSectionTranslationsMap = {}
   const pacer =
     params.pacer ??
@@ -566,31 +572,87 @@ export async function patchSessionSectionAudio(
 
   const lang = options?.language || patch.sectionAudioLanguage || raw.sectionAudioLanguage || DEFAULT_SHARE_AUDIO_LANGUAGE
   let sectionAudio = patch.sectionAudio
-  let byLang = { ...(raw.sectionAudioByLanguage || {}) }
+    ? sanitizeSectionAudioMapForLanguage(patch.sectionAudio, lang)
+    : undefined
+  const byLang: Record<string, BlueprintSectionAudioMap> = { ...(raw.sectionAudioByLanguage || {}) }
 
-  if (options?.mergeSectionAudio && patch.sectionAudio) {
-    sectionAudio = { ...(byLang[lang] || {}), ...patch.sectionAudio }
+  if (patch.sectionAudioByLanguage) {
+    for (const [code, map] of Object.entries(patch.sectionAudioByLanguage)) {
+      const cleanIncoming = sanitizeSectionAudioMapForLanguage(map, code)
+      byLang[code] = options?.mergeSectionAudio
+        ? { ...sanitizeSectionAudioMapForLanguage(byLang[code], code), ...cleanIncoming }
+        : cleanIncoming
+    }
+  }
+
+  if (sectionAudio) {
+    const existingForLang = sanitizeSectionAudioMapForLanguage(byLang[lang], lang)
+    sectionAudio = options?.mergeSectionAudio
+      ? { ...existingForLang, ...sectionAudio }
+      : sectionAudio
     byLang[lang] = sectionAudio
-  } else if (patch.sectionAudio) {
-    byLang[lang] = patch.sectionAudio
   }
 
-  let translations = { ...(raw.sectionTranslations || {}) }
+  const translations: Record<string, BlueprintSectionTranslationsMap> = {
+    ...(raw.sectionTranslations || {}),
+  }
   if (patch.sectionTranslations) {
-    translations = { ...translations, ...patch.sectionTranslations }
+    for (const [code, map] of Object.entries(patch.sectionTranslations)) {
+      translations[code] = { ...(translations[code] || {}), ...(map || {}) }
+    }
   }
 
-  const mergedByLang = patch.sectionAudioByLanguage
-    ? { ...byLang, ...patch.sectionAudioByLanguage }
-    : byLang
+  const beatAudioByLang = { ...(raw.beatAudioByLanguage || {}) }
+  if (patch.beatAudioByLanguage) {
+    for (const [code, map] of Object.entries(patch.beatAudioByLanguage)) {
+      const cleanIncoming = sanitizeBeatAudioMapForLanguage(map, code)
+      beatAudioByLang[code] = {
+        ...sanitizeBeatAudioMapForLanguage(beatAudioByLang[code], code),
+        ...cleanIncoming,
+      }
+    }
+  }
+
+  const beatTranslations = { ...(raw.beatTranslations || {}) }
+  if (patch.beatTranslations) {
+    for (const [code, map] of Object.entries(patch.beatTranslations)) {
+      beatTranslations[code] = { ...(beatTranslations[code] || {}), ...(map || {}) }
+    }
+  }
+
+  const resonanceAudioByLang = { ...(raw.resonanceAudioByLanguage || {}) }
+  if (patch.resonanceAudioByLanguage) {
+    for (const [code, entry] of Object.entries(patch.resonanceAudioByLanguage)) {
+      const cleanEntry = sanitizeResonanceAudioEntryForLanguage(entry, code)
+      if (cleanEntry) resonanceAudioByLang[code] = cleanEntry
+    }
+  }
+
+  const resonanceTranslations = { ...(raw.resonanceTranslations || {}) }
+  if (patch.resonanceTranslations) {
+    Object.assign(resonanceTranslations, patch.resonanceTranslations)
+  }
+
+  // Only mirror into the legacy flat `sectionAudio` slot for the default language ('en'),
+  // so generating Spanish or other languages never contaminates legacy English fallback reads.
+  const nextLegacySectionAudio =
+    lang === DEFAULT_SHARE_AUDIO_LANGUAGE && sectionAudio
+      ? sectionAudio
+      : raw.sectionAudio
+        ? sanitizeSectionAudioMapForLanguage(raw.sectionAudio, DEFAULT_SHARE_AUDIO_LANGUAGE)
+        : undefined
 
   const next: BlueprintSessionPayload = {
     ...raw,
     ...patch,
     sectionAudioLanguage: patch.sectionAudioLanguage ?? lang,
-    sectionAudioByLanguage: mergedByLang,
+    sectionAudioByLanguage: byLang,
     sectionTranslations: patch.sectionTranslations ? translations : raw.sectionTranslations,
-    ...(sectionAudio && !options?.mergeSectionAudio ? { sectionAudio } : {}),
+    ...(patch.beatAudioByLanguage ? { beatAudioByLanguage: beatAudioByLang } : {}),
+    ...(patch.beatTranslations ? { beatTranslations } : {}),
+    ...(patch.resonanceAudioByLanguage ? { resonanceAudioByLanguage: resonanceAudioByLang } : {}),
+    ...(patch.resonanceTranslations ? { resonanceTranslations } : {}),
+    ...(nextLegacySectionAudio ? { sectionAudio: nextLegacySectionAudio } : {}),
   }
   await session.update({ payload: next })
 }
@@ -784,9 +846,10 @@ async function generateShareBeatAudio(params: {
   if (rawBeats.length === 0) return null
 
   const beats = rawBeats.slice(0, 24)
-  const existingForLang: BlueprintBeatAudioMap = {
-    ...(params.payload.beatAudioByLanguage?.[params.language] || {}),
-  }
+  const existingForLang: BlueprintBeatAudioMap = sanitizeBeatAudioMapForLanguage(
+    params.payload.beatAudioByLanguage?.[params.language],
+    params.language
+  )
   const transForLang: Record<string, string> = {
     ...(params.payload.beatTranslations?.[params.language] || {}),
   }
@@ -969,11 +1032,9 @@ async function generateShareBeatAudio(params: {
         unsavedBeatWrites = 0
         await params.onBeatSaved(
           {
-            ...(params.payload.beatAudioByLanguage || {}),
             [params.language]: { ...existingForLang },
           },
           {
-            ...(params.payload.beatTranslations || {}),
             [params.language]: { ...transForLang },
           }
         )
@@ -1275,16 +1336,20 @@ export async function runShareSectionAudioGeneration(
           deadlineAt,
         })
     if (beatAudio || chapterMusic) {
-      await patchSessionSectionAudio(sessionId, {
-        ...(beatAudio
-          ? {
-              beatAudioByLanguage: beatAudio.beatAudioByLanguage,
-              beatTranslations: beatAudio.beatTranslations,
-            }
-          : {}),
-        ...(chapterMusic?.chapterMusicUrl ? { chapterMusicUrl: chapterMusic.chapterMusicUrl } : {}),
-        ...(chapterMusic?.chapterMusicMood ? { chapterMusicMood: chapterMusic.chapterMusicMood } : {}),
-      })
+      await patchSessionSectionAudio(
+        sessionId,
+        {
+          ...(beatAudio
+            ? {
+                beatAudioByLanguage: { [language]: beatAudio.beatAudioByLanguage[language] || {} },
+                beatTranslations: { [language]: beatAudio.beatTranslations[language] || {} },
+              }
+            : {}),
+          ...(chapterMusic?.chapterMusicUrl ? { chapterMusicUrl: chapterMusic.chapterMusicUrl } : {}),
+          ...(chapterMusic?.chapterMusicMood ? { chapterMusicMood: chapterMusic.chapterMusicMood } : {}),
+        },
+        { language }
+      )
     }
     return {
       skipped: false,
@@ -1324,20 +1389,28 @@ export async function runShareSectionAudioGeneration(
           })
         : null
     if (resonance || beatAudio) {
-      await patchSessionSectionAudio(sessionId, {
-        ...(resonance
-          ? {
-              resonanceAudioByLanguage: resonance.resonanceAudioByLanguage,
-              resonanceTranslations: resonance.resonanceTranslations,
-            }
-          : {}),
-        ...(beatAudio
-          ? {
-              beatAudioByLanguage: beatAudio.beatAudioByLanguage,
-              beatTranslations: beatAudio.beatTranslations,
-            }
-          : {}),
-      })
+      await patchSessionSectionAudio(
+        sessionId,
+        {
+          ...(resonance
+            ? {
+                resonanceAudioByLanguage: {
+                  [language]: resonance.resonanceAudioByLanguage[language]!,
+                },
+                resonanceTranslations: {
+                  [language]: resonance.resonanceTranslations[language]!,
+                },
+              }
+            : {}),
+          ...(beatAudio
+            ? {
+                beatAudioByLanguage: { [language]: beatAudio.beatAudioByLanguage[language] || {} },
+                beatTranslations: { [language]: beatAudio.beatTranslations[language] || {} },
+              }
+            : {}),
+        },
+        { language }
+      )
     }
     console.info(`[runShareSectionAudioGeneration] up-to-date session=${sessionId} lang=${language}`)
     return {
@@ -1381,27 +1454,21 @@ export async function runShareSectionAudioGeneration(
       pacer,
       deadlineAt,
       onSectionSaved: async (partial, partialTranslations) => {
-        const prevByLang = payload!.sectionAudioByLanguage || {}
-        const prevTrans = payload!.sectionTranslations || {}
         await patchSessionSectionAudio(
           sessionId,
           {
-            sectionAudio: partial,
+            ...(language === DEFAULT_SHARE_AUDIO_LANGUAGE ? { sectionAudio: partial } : {}),
             sectionAudioStatus: 'pending',
             sectionAudioStartedAt: new Date().toISOString(),
-            sectionAudioByLanguage: { ...prevByLang, [language]: partial },
+            sectionAudioByLanguage: { [language]: partial },
             sectionTranslations: {
-              ...prevTrans,
-              [language]: { ...(prevTrans[language] || {}), ...partialTranslations },
+              [language]: partialTranslations,
             },
           },
           { mergeSectionAudio: true, language }
         )
       },
     })
-
-    const prevByLang = payload.sectionAudioByLanguage || {}
-    const prevTrans = payload.sectionTranslations || {}
 
     // Refresh heartbeat before Audience Resonance synthesis so the poller never
     // mistakes an active long section + resonance run for a stale pending job.
@@ -1450,39 +1517,50 @@ export async function runShareSectionAudioGeneration(
           })
         : null
 
-    await patchSessionSectionAudio(sessionId, {
-      sectionAudio: sectionAudio,
-      sectionAudioByLanguage: { ...prevByLang, [language]: sectionAudio },
-      sectionTranslations: {
-        ...prevTrans,
-        [language]: sectionTranslations,
+    await patchSessionSectionAudio(
+      sessionId,
+      {
+        ...(language === DEFAULT_SHARE_AUDIO_LANGUAGE ? { sectionAudio } : {}),
+        sectionAudioByLanguage: { [language]: sectionAudio },
+        sectionTranslations: {
+          [language]: sectionTranslations,
+        },
+        sectionAudioStatus: status,
+        sectionAudioVoiceId: voiceId,
+        sectionAudioDirectorNotes: directorNotes,
+        sectionAudioLanguage: language,
+        sectionAudioGeneratedAt: new Date().toISOString(),
+        ...(resonance
+          ? {
+              resonanceAudioByLanguage: {
+                [language]: resonance.resonanceAudioByLanguage[language]!,
+              },
+              resonanceTranslations: {
+                [language]: resonance.resonanceTranslations[language]!,
+              },
+            }
+          : {}),
+        ...(beatAudio
+          ? {
+              beatAudioByLanguage: {
+                [language]: beatAudio.beatAudioByLanguage[language] || {},
+              },
+              beatTranslations: {
+                [language]: beatAudio.beatTranslations[language] || {},
+              },
+            }
+          : {}),
+        ...(chapterMusic
+          ? {
+              ...(chapterMusic.chapterMusicUrl
+                ? { chapterMusicUrl: chapterMusic.chapterMusicUrl }
+                : {}),
+              chapterMusicMood: chapterMusic.chapterMusicMood,
+            }
+          : {}),
       },
-      sectionAudioStatus: status,
-      sectionAudioVoiceId: voiceId,
-      sectionAudioDirectorNotes: directorNotes,
-      sectionAudioLanguage: language,
-      sectionAudioGeneratedAt: new Date().toISOString(),
-      ...(resonance
-        ? {
-            resonanceAudioByLanguage: resonance.resonanceAudioByLanguage,
-            resonanceTranslations: resonance.resonanceTranslations,
-          }
-        : {}),
-      ...(beatAudio
-        ? {
-            beatAudioByLanguage: beatAudio.beatAudioByLanguage,
-            beatTranslations: beatAudio.beatTranslations,
-          }
-        : {}),
-      ...(chapterMusic
-        ? {
-            ...(chapterMusic.chapterMusicUrl
-              ? { chapterMusicUrl: chapterMusic.chapterMusicUrl }
-              : {}),
-            chapterMusicMood: chapterMusic.chapterMusicMood,
-          }
-        : {}),
-    })
+      { language }
+    )
 
     return {
       skipped: false,

@@ -69,7 +69,7 @@ export function BlueprintSectionAudioPlayer({
     }
     setLoading(true)
     try {
-      if (el.src !== audio.url) {
+      if (el.getAttribute('src') !== audio.url) {
         el.src = audio.url
         el.load()
       }
@@ -94,7 +94,9 @@ export function BlueprintSectionAudioPlayer({
     <div className={cn('inline-flex items-center gap-1', className)}>
       {status === 'ready' && audio?.url ? (
         <audio
+          key={audio.url}
           ref={audioRef}
+          src={audio.url}
           preload="metadata"
           onEnded={() => setPlaying(false)}
           onPause={() => setPlaying(false)}

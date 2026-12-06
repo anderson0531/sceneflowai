@@ -104,18 +104,46 @@ function invalidateAudioIfTreatmentChanged(
   prev: BlueprintSessionPayload,
   nextTreatment: Record<string, unknown>
 ): BlueprintSessionPayload {
-  const lang = getShareAudioLanguage(prev)
   const probe: BlueprintSessionPayload = { ...prev, treatment: nextTreatment }
-  if (!isShareAudioStaleForTreatment(probe, lang)) return prev
+  const langsToCheck = new Set<string>([
+    getShareAudioLanguage(prev),
+    ...Object.keys(prev.sectionAudioByLanguage || {}),
+  ])
+
+  const staleLangs: string[] = []
+  for (const lang of langsToCheck) {
+    if (isShareAudioStaleForTreatment(probe, lang)) {
+      staleLangs.push(lang)
+    }
+  }
+  if (staleLangs.length === 0) return prev
+
   const byLang = { ...(prev.sectionAudioByLanguage || {}) }
-  delete byLang[lang]
   const translations = { ...(prev.sectionTranslations || {}) }
-  delete translations[lang]
+  const beatByLang = { ...(prev.beatAudioByLanguage || {}) }
+  const beatTranslations = { ...(prev.beatTranslations || {}) }
+  const resonanceByLang = { ...(prev.resonanceAudioByLanguage || {}) }
+  const resonanceTranslations = { ...(prev.resonanceTranslations || {}) }
+
+  for (const lang of staleLangs) {
+    delete byLang[lang]
+    delete translations[lang]
+    delete beatByLang[lang]
+    delete beatTranslations[lang]
+    delete resonanceByLang[lang]
+    delete resonanceTranslations[lang]
+  }
+
   return {
     ...prev,
     treatment: nextTreatment,
+    sectionAudio: undefined,
     sectionAudioByLanguage: byLang,
     sectionTranslations: translations,
+    beatAudioByLanguage: beatByLang,
+    beatTranslations,
+    resonanceAudioByLanguage: resonanceByLang,
+    resonanceTranslations,
     sectionAudioStatus: 'idle',
     sectionAudioStartedAt: undefined,
     sectionAudioGeneratedAt: undefined,

@@ -8,7 +8,10 @@ import type {
   BlueprintBeatAudioMap,
   BlueprintSectionAudioByLanguage,
 } from './shareTypes'
-import { countSectionsWithUrl } from './shareAudioPayload'
+import {
+  countSectionsWithUrl,
+  sanitizeBeatAudioMapForLanguage,
+} from './shareAudioPayload'
 
 export interface StoryboardPlayerBeat {
   index: number
@@ -156,9 +159,15 @@ export function resolveBeatAudioForLanguage(
     return { beatAudioMap: undefined, matchedLanguage: null, publishedBeatLanguages: [] }
   }
 
-  const publishedBeatLanguages = Object.entries(beatAudioByLanguage)
-    .filter(([, map]) => hasAnyBeatAudioUrl(map))
-    .map(([code]) => code)
+  const sanitizedByLang: Record<string, BlueprintBeatAudioMap> = {}
+  for (const [code, map] of Object.entries(beatAudioByLanguage)) {
+    const clean = sanitizeBeatAudioMapForLanguage(map, code)
+    if (hasAnyBeatAudioUrl(clean)) {
+      sanitizedByLang[code] = clean
+    }
+  }
+
+  const publishedBeatLanguages = Object.keys(sanitizedByLang)
 
   const candidates: string[] = []
   const trimmed = (preferredLanguage || '').trim()
@@ -177,15 +186,25 @@ export function resolveBeatAudioForLanguage(
   }
 
   for (const cand of candidates) {
-    const direct = beatAudioByLanguage[cand]
+    const direct = sanitizedByLang[cand]
     if (hasAnyBeatAudioUrl(direct)) {
       return { beatAudioMap: direct, matchedLanguage: cand, publishedBeatLanguages }
     }
     const ciKey = publishedBeatLanguages.find((k) => k.toLowerCase() === cand.toLowerCase())
-    if (ciKey && hasAnyBeatAudioUrl(beatAudioByLanguage[ciKey])) {
+    if (ciKey && hasAnyBeatAudioUrl(sanitizedByLang[ciKey])) {
       return {
-        beatAudioMap: beatAudioByLanguage[ciKey],
+        beatAudioMap: sanitizedByLang[ciKey],
         matchedLanguage: ciKey,
+        publishedBeatLanguages,
+      }
+    }
+    const baseMatch = publishedBeatLanguages.find(
+      (k) => normalizeAudioLanguageCodes([k])[0] === normalizeAudioLanguageCodes([cand])[0]
+    )
+    if (baseMatch && hasAnyBeatAudioUrl(sanitizedByLang[baseMatch])) {
+      return {
+        beatAudioMap: sanitizedByLang[baseMatch],
+        matchedLanguage: baseMatch,
         publishedBeatLanguages,
       }
     }

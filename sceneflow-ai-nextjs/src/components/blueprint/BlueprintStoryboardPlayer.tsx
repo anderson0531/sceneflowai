@@ -37,6 +37,7 @@ import {
   buildBlueprintNarrationPromptParts,
 } from '@/lib/blueprint/blueprintEmotionalDirection'
 import type { BlueprintBeatAudioMap } from '@/lib/blueprint/shareTypes'
+import { isSameShareAudioLanguage } from '@/lib/blueprint/shareAudioPayload'
 import {
   buildChapterSpokenScript,
   formatPlayerClock,
@@ -623,11 +624,7 @@ export function BlueprintStoryboardPlayer({
         const hasOtherPublishedLang =
           mode === 'share' &&
           availableAudioLanguages.length > 0 &&
-          !availableAudioLanguages.some(
-            (code) =>
-              code.toLowerCase() === language.toLowerCase() ||
-              language.toLowerCase().startsWith(`${code.toLowerCase()}-`)
-          )
+          !availableAudioLanguages.some((code) => isSameShareAudioLanguage(code, language))
         const hasAnyBeatInSelectedLang =
           mode === 'share' &&
           Boolean(beatAudioMap && Object.values(beatAudioMap).some((entry) => Boolean(entry?.url)))
@@ -738,6 +735,8 @@ export function BlueprintStoryboardPlayer({
     if (prevLangRef.current === language) return
     prevLangRef.current = language
     if (!open) return
+    setAudioNotice(null)
+    setAutoplayBlocked(false)
     if (isPlayingRef.current) {
       void playChapterAtIndex(currentIndex)
     } else {
@@ -1355,10 +1354,8 @@ export function BlueprintStoryboardPlayer({
               <span>{audioNotice}</span>
               {mode === 'share' &&
               availableAudioLanguages.length > 0 &&
-              !availableAudioLanguages.some(
-                (code) =>
-                  code.toLowerCase() === language.toLowerCase() ||
-                  language.toLowerCase().startsWith(`${code.toLowerCase()}-`)
+              !availableAudioLanguages.some((code) =>
+                isSameShareAudioLanguage(code, language)
               ) ? (
                 <div className="flex items-center gap-1.5">
                   {availableAudioLanguages.map((code) => (

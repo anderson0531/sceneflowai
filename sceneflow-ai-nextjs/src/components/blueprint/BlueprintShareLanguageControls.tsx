@@ -5,6 +5,7 @@ import { Globe } from 'lucide-react'
 import { GroupedLanguageSelector } from '@/components/vision/GroupedLanguageSelector'
 import { GoogleTranslate } from '@/app/components/GoogleTranslate'
 import { toGoogleTranslateCode } from '@/constants/veoLanguages'
+import { normalizeAudioLanguageCodes } from '@/lib/blueprint/storyboardPlayerHelpers'
 import {
   formatPortalCopy,
   resolveClientPortalLocale,
@@ -56,7 +57,7 @@ export function BlueprintShareLanguageControls({
   }, [language, enableGoogleTranslate])
 
   const activePortalLocale = resolveClientPortalLocale(language)
-  const normalizedSelectValue = language === 'zh-CN' ? 'zh' : language
+  const normalizedSelectValue = normalizeAudioLanguageCodes([language])[0] || language
   const hasNativePortalCopy = PORTAL_LOCALE_CODES.has(normalizedSelectValue)
 
   return (

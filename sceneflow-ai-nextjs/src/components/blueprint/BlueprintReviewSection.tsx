@@ -134,6 +134,10 @@ function IllustratedBeatsList({
   const [musicEnabled, setMusicEnabled] = useState(true)
   const audioRef = useRef<HTMLAudioElement | null>(null)
   const musicPlayerRef = useRef<ChapterMusicPlayer | null>(null)
+  const beatAudioMapRef = useRef<BlueprintBeatAudioMap | undefined>(beatAudioMap)
+  const playingIdxRef = useRef<number | null>(null)
+  const sequenceModeRef = useRef(false)
+  const prevAudioSignatureRef = useRef<string>('')
 
   const musicSource = useMemo(
     () =>
@@ -161,10 +165,18 @@ function IllustratedBeatsList({
     .map((_, idx) => idx)
     .filter((idx) => Boolean(beatAudioMap?.[String(idx)]?.url))
 
+  beatAudioMapRef.current = beatAudioMap
+  playingIdxRef.current = playingIdx
+  sequenceModeRef.current = sequenceMode
+
   const stopAudio = () => {
     if (audioRef.current) {
+      audioRef.current.onended = null
+      audioRef.current.onerror = null
+      audioRef.current.ontimeupdate = null
       audioRef.current.pause()
       audioRef.current.currentTime = 0
+      audioRef.current = null
     }
     musicPlayerRef.current?.fadeOutAndStop()
     setPlayingIdx(null)
@@ -175,6 +187,7 @@ function IllustratedBeatsList({
     return () => {
       if (audioRef.current) {
         audioRef.current.pause()
+        audioRef.current = null
       }
       musicPlayerRef.current?.dispose()
       musicPlayerRef.current = null
@@ -182,10 +195,14 @@ function IllustratedBeatsList({
   }, [])
 
   const playBeatAtIndex = (idx: number, autoAdvance: boolean) => {
-    const entry = beatAudioMap?.[String(idx)]
+    const activeMap = beatAudioMapRef.current
+    const entry = activeMap?.[String(idx)]
     if (!entry?.url) return
 
     if (audioRef.current) {
+      audioRef.current.onended = null
+      audioRef.current.onerror = null
+      audioRef.current.ontimeupdate = null
       audioRef.current.pause()
     }
 
@@ -215,7 +232,11 @@ function IllustratedBeatsList({
 
     el.onended = () => {
       if (autoAdvance) {
-        const nextIdx = playableIndices.find((candidate) => candidate > idx)
+        const latestMap = beatAudioMapRef.current
+        const latestPlayable = beats
+          .map((_, i) => i)
+          .filter((i) => Boolean(latestMap?.[String(i)]?.url))
+        const nextIdx = latestPlayable.find((candidate) => candidate > idx)
         if (nextIdx !== undefined) {
           playBeatAtIndex(nextIdx, true)
           return
@@ -238,6 +259,37 @@ function IllustratedBeatsList({
       setSequenceMode(false)
     })
   }
+
+  // Keep chapter audio strictly synchronized when the viewer switches language
+  const beatAudioSignature = useMemo(() => {
+    const urls = beatAudioMap
+      ? Object.entries(beatAudioMap)
+          .sort(([a], [b]) => Number(a) - Number(b))
+          .map(([k, v]) => `${k}:${v?.url || ''}`)
+          .join('|')
+      : ''
+    return `${locale}::${urls}`
+  }, [beatAudioMap, locale])
+
+  useEffect(() => {
+    if (!prevAudioSignatureRef.current) {
+      prevAudioSignatureRef.current = beatAudioSignature
+      return
+    }
+    if (prevAudioSignatureRef.current === beatAudioSignature) return
+    prevAudioSignatureRef.current = beatAudioSignature
+
+    const activeIdx = playingIdxRef.current
+    if (activeIdx === null) return
+
+    const newUrl = beatAudioMap?.[String(activeIdx)]?.url
+    if (newUrl) {
+      playBeatAtIndex(activeIdx, sequenceModeRef.current)
+    } else {
+      stopAudio()
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [beatAudioSignature])
 
   const toggleSingleBeat = (idx: number) => {
     if (playingIdx === idx) {

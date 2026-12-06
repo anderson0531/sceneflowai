@@ -33,7 +33,12 @@ import type {
   BlueprintShareAccessRole,
   BlueprintShareSettings,
 } from '@/lib/blueprint/shareTypes'
-import { countSectionsWithUrl } from '@/lib/blueprint/shareAudioPayload'
+import {
+  countSectionsWithUrl,
+  isSameShareAudioLanguage,
+  sanitizeResonanceAudioEntryForLanguage,
+  sanitizeSectionAudioMapForLanguage,
+} from '@/lib/blueprint/shareAudioPayload'
 import { BLUEPRINT_REVIEW_SECTION_THEME } from '@/lib/blueprint/blueprintReviewTheme'
 import { BlueprintShareLanguageControls } from './BlueprintShareLanguageControls'
 import { BlueprintReviewHero } from './BlueprintReviewHero'
@@ -134,7 +139,6 @@ export function BlueprintShareViewer({ token }: Props) {
     Record<string, BlueprintSectionAudioEntry>
   >({})
   const [resonanceTranslations, setResonanceTranslations] = useState<Record<string, string>>({})
-  const [sectionAudio, setSectionAudio] = useState<BlueprintSectionAudioMap>({})
   const [sectionAudioByLanguage, setSectionAudioByLanguage] = useState<
     Record<string, BlueprintSectionAudioMap>
   >({})
@@ -202,34 +206,59 @@ export function BlueprintShareViewer({ token }: Props) {
     setAllowTts(data.payload?.shareSettings?.allowTts !== false)
     setAllowFeedback(isBlueprintFeedbackAllowed(data.payload?.shareSettings))
     setArSnapshot(data.payload?.blueprintAudienceResonance ?? null)
-    setResonanceAudioByLanguage(data.payload?.resonanceAudioByLanguage || {})
+    const rawResonanceByLang = (data.payload?.resonanceAudioByLanguage || {}) as Record<
+      string,
+      BlueprintSectionAudioEntry
+    >
+    const cleanResonanceByLang: Record<string, BlueprintSectionAudioEntry> = {}
+    for (const [code, entry] of Object.entries(rawResonanceByLang)) {
+      const clean = sanitizeResonanceAudioEntryForLanguage(entry, code)
+      if (clean) cleanResonanceByLang[code] = clean
+    }
+    setResonanceAudioByLanguage(cleanResonanceByLang)
     setResonanceTranslations(data.payload?.resonanceTranslations || {})
     const rawLang = data.payload?.sectionAudioLanguage || 'en'
     const lang = rawLang.toLowerCase().startsWith('zh') ? 'zh' : rawLang
-    const byLang = (data.payload?.sectionAudioByLanguage || {}) as Record<
+    const rawByLang = (data.payload?.sectionAudioByLanguage || {}) as Record<
       string,
       BlueprintSectionAudioMap
     >
+    const byLang: Record<string, BlueprintSectionAudioMap> = {}
+    for (const [code, map] of Object.entries(rawByLang)) {
+      const clean = sanitizeSectionAudioMapForLanguage(map, code)
+      if (Object.keys(clean).length > 0) {
+        byLang[code] = clean
+      }
+    }
     const beatByLang = (data.payload?.beatAudioByLanguage || {}) as BlueprintBeatAudioByLanguage
 
-    // Collect every language that actually has generated audio (beats first, then sections)
+    // Collect every language that actually has valid generated audio (beats first, then sections, then resonance)
     const generatedAudioLangs: string[] = []
-    for (const [code, beatMap] of Object.entries(beatByLang)) {
-      if (beatMap && Object.values(beatMap).some((entry) => Boolean(entry?.url))) {
+    const pushAudioLang = (code: string) => {
+      if (!generatedAudioLangs.some((existing) => isSameShareAudioLanguage(existing, code))) {
         generatedAudioLangs.push(code)
       }
     }
-    for (const [code, secMap] of Object.entries(byLang)) {
-      if (countSectionsWithUrl(secMap) > 0 && !generatedAudioLangs.includes(code)) {
-        generatedAudioLangs.push(code)
+    for (const code of Object.keys(beatByLang)) {
+      if (resolveBeatAudioForLanguage(beatByLang, code).beatAudioMap) {
+        pushAudioLang(code)
       }
+    }
+    for (const [code, secMap] of Object.entries(byLang)) {
+      if (countSectionsWithUrl(secMap) > 0) {
+        pushAudioLang(code)
+      }
+    }
+    for (const code of Object.keys(cleanResonanceByLang)) {
+      pushAudioLang(code)
     }
 
     const langHasGeneratedAudio = (code: string | null | undefined): boolean => {
       if (!code) return false
       const secMap = pickLangEntry(byLang, code)
       if (secMap && countSectionsWithUrl(secMap) > 0) return true
-      return Boolean(resolveBeatAudioForLanguage(beatByLang, code).beatAudioMap)
+      if (resolveBeatAudioForLanguage(beatByLang, code).beatAudioMap) return true
+      return Boolean(pickLangEntry(cleanResonanceByLang, code)?.url)
     }
 
     let resolvedInitialLang = lang
@@ -260,17 +289,10 @@ export function BlueprintShareViewer({ token }: Props) {
       setReviewLanguage(resolvedInitialLang)
     }
 
-    const flat =
-      pickLangEntry(byLang, resolvedInitialLang) ||
-      data.payload?.sectionAudio ||
-      byLang[lang] ||
-      byLang[rawLang] ||
-      {}
     setSectionAudioByLanguage(byLang)
     setSectionTranslations(data.payload?.sectionTranslations || {})
     setBeatAudioByLanguage(beatByLang)
     setBeatTranslations(data.payload?.beatTranslations || {})
-    setSectionAudio(flat)
     setAudioStatus(data.payload?.sectionAudioStatus)
     setAudioStartedAt(data.payload?.sectionAudioStartedAt)
     setChapterMusicUrl(
@@ -335,10 +357,15 @@ export function BlueprintShareViewer({ token }: Props) {
     if (typeof window !== 'undefined' && languageInitializedRef.current) {
       localStorage.setItem(SHARE_LANG_KEY(token), reviewLanguage)
     }
+  }, [reviewLanguage, token])
+
+  // Single source of truth: section audio is always derived strictly from reviewLanguage
+  // and sanitized so audio from another language can never leak into the active view.
+  const sectionAudio = useMemo(() => {
     const portalLoc = resolveClientPortalLocale(reviewLanguage)
-    const langAudio = pickLangEntry(sectionAudioByLanguage, reviewLanguage, portalLoc) || {}
-    setSectionAudio(langAudio)
-  }, [reviewLanguage, sectionAudioByLanguage, token])
+    const rawMap = pickLangEntry(sectionAudioByLanguage, reviewLanguage, portalLoc)
+    return sanitizeSectionAudioMapForLanguage(rawMap, reviewLanguage)
+  }, [sectionAudioByLanguage, reviewLanguage])
 
   useEffect(() => {
     const shouldPoll = audioStatus === 'pending' && Boolean(audioStartedAt)
@@ -457,17 +484,36 @@ export function BlueprintShareViewer({ token }: Props) {
 
   /** Languages where the Blueprint creator intentionally published narrated audio. */
   const availableAudioLanguages = useMemo(() => {
-    const langs = new Set<string>()
-    for (const [langCode, map] of Object.entries(sectionAudioByLanguage)) {
-      if (countSectionsWithUrl(map) > 0) langs.add(langCode)
-    }
-    for (const [langCode, beatMap] of Object.entries(beatAudioByLanguage)) {
-      if (beatMap && Object.values(beatMap).some((entry) => Boolean(entry?.url))) {
-        langs.add(langCode)
+    const langs: string[] = []
+    const addLang = (code: string) => {
+      if (!langs.some((existing) => isSameShareAudioLanguage(existing, code))) {
+        langs.push(code)
       }
     }
-    return Array.from(langs)
-  }, [sectionAudioByLanguage, beatAudioByLanguage])
+    for (const [langCode, map] of Object.entries(sectionAudioByLanguage)) {
+      if (countSectionsWithUrl(sanitizeSectionAudioMapForLanguage(map, langCode)) > 0) {
+        addLang(langCode)
+      }
+    }
+    for (const langCode of Object.keys(beatAudioByLanguage)) {
+      if (resolveBeatAudioForLanguage(beatAudioByLanguage, langCode).beatAudioMap) {
+        addLang(langCode)
+      }
+    }
+    for (const [langCode, entry] of Object.entries(resonanceAudioByLanguage)) {
+      if (sanitizeResonanceAudioEntryForLanguage(entry, langCode)) {
+        addLang(langCode)
+      }
+    }
+    return langs
+  }, [sectionAudioByLanguage, beatAudioByLanguage, resonanceAudioByLanguage])
+
+  const handleReviewLanguageChange = useCallback(
+    (code: string) => {
+      setReviewLanguage(matchPublishedAudioLanguage(code, availableAudioLanguages))
+    },
+    [availableAudioLanguages]
+  )
 
   const treatmentForMt = useMemo(() => {
     if (!treatment) return null
@@ -561,14 +607,12 @@ export function BlueprintShareViewer({ token }: Props) {
           <div className="flex flex-wrap items-center gap-1.5">
             <span className="text-slate-400">{shareFieldCopy.audioLanguagesLabel}</span>
             {availableAudioLanguages.map((langCode) => {
-              const active =
-                reviewLanguage === langCode ||
-                reviewLanguage.startsWith(`${langCode}-`)
+              const active = isSameShareAudioLanguage(reviewLanguage, langCode)
               return (
                 <button
                   key={langCode}
                   type="button"
-                  onClick={() => setReviewLanguage(langCode)}
+                  onClick={() => handleReviewLanguageChange(langCode)}
                   className={cn(
                     'rounded-md border px-2 py-0.5 text-[11px] font-medium uppercase transition',
                     active
@@ -600,7 +644,7 @@ export function BlueprintShareViewer({ token }: Props) {
             <button
               key={langCode}
               type="button"
-              onClick={() => setReviewLanguage(langCode)}
+              onClick={() => handleReviewLanguageChange(langCode)}
               className="inline-flex items-center gap-1 rounded-lg border border-purple-500/40 bg-purple-500/15 hover:bg-purple-500/25 px-2.5 py-1 text-xs font-medium text-purple-200 uppercase transition"
             >
               {formatStoryboardCopy(sharePlayerCopy.switchToLang, {
@@ -767,9 +811,7 @@ export function BlueprintShareViewer({ token }: Props) {
                 return (
                   <BlueprintShareLanguageControls
                     language={reviewLanguage}
-                    onLanguageChange={(code) =>
-                      setReviewLanguage(matchPublishedAudioLanguage(code, availableAudioLanguages))
-                    }
+                    onLanguageChange={handleReviewLanguageChange}
                     filterCodes={
                       publishedFilterCodes.length > 0 ? publishedFilterCodes : undefined
                     }
@@ -994,7 +1036,10 @@ export function BlueprintShareViewer({ token }: Props) {
         {localizedArSnapshot ? (
           <BlueprintShareResonancePanel
             snapshot={localizedArSnapshot}
-            audio={pickLangEntry(resonanceAudioByLanguage, reviewLanguage, portalLocale)}
+            audio={sanitizeResonanceAudioEntryForLanguage(
+              pickLangEntry(resonanceAudioByLanguage, reviewLanguage, portalLocale),
+              reviewLanguage
+            )}
             translationNarration={pickLangEntry(resonanceTranslations, reviewLanguage, portalLocale)}
             allowTts={allowTts}
             locale={portalLocale}
@@ -1227,7 +1272,7 @@ export function BlueprintShareViewer({ token }: Props) {
             beats={reviewBeats}
             initialChapterIndex={storyboardStartIdx}
             language={reviewLanguage}
-            onLanguageChange={setReviewLanguage}
+            onLanguageChange={handleReviewLanguageChange}
             beatAudioMap={resolvedBeatAudio.beatAudioMap}
             beatTranslationMap={pickLangEntry(beatTranslations, resolvedTransLang, portalLocale)}
             availableAudioLanguages={resolvedBeatAudio.publishedBeatLanguages}
