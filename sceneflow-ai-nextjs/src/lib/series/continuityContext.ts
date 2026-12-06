@@ -15,6 +15,8 @@
 import type {
   SeriesProductionBible,
   SeriesEpisodeBlueprint,
+  SeriesSeason,
+  SeriesStorylineMode,
   StoryThread,
   KeyEvent,
   EpisodeSummary,
@@ -27,6 +29,11 @@ import {
   resolveContentIntentFromMetadata,
 } from '@/lib/content/contentIntent'
 import type { SeriesLibraryLock } from '@/lib/series/bindLibraryAssets'
+import {
+  ensureSeasons,
+  getSeasonEpisodeNeighbors,
+  resolveSeriesStorylineMode,
+} from '@/lib/series/seasons'
 
 // Maximum tokens (approximate) to keep the continuity block within budget.
 // Full detail for the last 3 episodes, one-line summaries for older ones.
@@ -58,11 +65,26 @@ export function buildContinuityContext(
   totalEpisodes: number,
   format?: string,
   genre?: string,
-  referenceCatalog?: ReferenceCatalog
+  referenceCatalog?: ReferenceCatalog,
+  seriesMetadata?: Record<string, unknown>
 ): SeriesContinuityResult {
   const contentIntent = resolveContentIntentFromMetadata({ format, genre })
-  // 1. Gather episode summaries from bible (canonical) or fall back to blueprint synopses
-  const episodeSummaries = gatherEpisodeSummaries(bible, blueprints, currentEpisodeNumber)
+  const seasons = ensureSeasons(bible, blueprints, seriesMetadata)
+  const neighbors = getSeasonEpisodeNeighbors(blueprints, seasons, currentEpisodeNumber)
+  const activeSeason = neighbors.season
+  const storylineMode = resolveSeriesStorylineMode(bible, seriesMetadata, activeSeason)
+  const currentEpisode = blueprints.find((bp) => bp.episodeNumber === currentEpisodeNumber)
+
+  // 1. Gather episode summaries from bible (canonical) or fall back to blueprint synopses.
+  // In serialized seasons, include prior episodes even if still in 'blueprint' status so Episode 2+
+  // always inherits Episode 1's storyline and ending cliffhanger.
+  const episodeSummaries = gatherEpisodeSummaries(
+    bible,
+    blueprints,
+    currentEpisodeNumber,
+    storylineMode,
+    activeSeason
+  )
 
   // 2. Gather active (unresolved) story threads
   const activeStoryThreads = gatherActiveStoryThreads(bible, blueprints, currentEpisodeNumber)
@@ -73,7 +95,16 @@ export function buildContinuityContext(
   // 4. Derive current character statuses from key events
   const characterStatuses = deriveCharacterStatuses(bible, keyEvents)
 
-  // 5. Build the pre-formatted prompt block
+  // 5. Merge bible unresolved hooks with the immediately preceding episode's cliffhanger in serialized mode
+  const unresolvedHooks = [...(bible.unresolvedHooks || [])]
+  if (storylineMode === 'serialized' && neighbors.previousEpisode?.episodeHook?.trim()) {
+    const prevHook = `From Ep ${neighbors.previousEpisode.episodeNumber} ("${neighbors.previousEpisode.title}"): ${neighbors.previousEpisode.episodeHook.trim()}`
+    if (!unresolvedHooks.some((h) => h.includes(neighbors.previousEpisode!.episodeHook!.trim()))) {
+      unresolvedHooks.unshift(prevHook)
+    }
+  }
+
+  // 6. Build the pre-formatted prompt block
   const episodeCharacterIds = episodeLibraryCharacterIds(blueprints, currentEpisodeNumber)
   const lockedLibrary = lockedLibraryFromBible(bible, episodeCharacterIds)
   const referenceRoster = buildReferenceRosterFromBible(
@@ -100,9 +131,17 @@ export function buildContinuityContext(
     toneGuidelines: bible.toneGuidelines,
     visualGuidelines: bible.visualGuidelines,
     audioGuidelines: bible.audioGuidelines,
-    unresolvedHooks: bible.unresolvedHooks || [],
+    unresolvedHooks,
     contentIntent,
     referenceRoster,
+    season: activeSeason,
+    episodeInSeason: neighbors.episodeInSeason,
+    totalInSeason: neighbors.totalInSeason,
+    storylineMode,
+    previousEpisodeRecap: currentEpisode?.previousEpisodeRecap,
+    seasonArcRole: currentEpisode?.seasonArcRole,
+    nextEpisodeTitle: neighbors.nextEpisode?.title,
+    nextEpisodeLogline: neighbors.nextEpisode?.logline,
   })
 
   return {
@@ -132,7 +171,9 @@ export function buildContinuityContext(
 function gatherEpisodeSummaries(
   bible: SeriesProductionBible,
   blueprints: SeriesEpisodeBlueprint[],
-  currentEpisodeNumber: number
+  currentEpisodeNumber: number,
+  storylineMode: SeriesStorylineMode = 'episodic',
+  activeSeason?: SeriesSeason
 ): EpisodeSummary[] {
   const summaries: EpisodeSummary[] = []
 
@@ -141,17 +182,26 @@ function gatherEpisodeSummaries(
 
   for (const bp of blueprints) {
     if (bp.episodeNumber >= currentEpisodeNumber) continue // Only previous episodes
-    if (bp.status === 'blueprint') continue // Skip episodes that haven't been started
+    const inActiveSeason =
+      !activeSeason || activeSeason.episodeNumbers.includes(bp.episodeNumber)
+    // In episodic mode, skip unstarted blueprint-only episodes (legacy behavior).
+    // In serialized mode, always include prior episodes in the same season so Part X picks up Part X-1's arc & cliffhanger.
+    if (bp.status === 'blueprint' && !(storylineMode === 'serialized' && inActiveSeason)) continue
 
     const canonical = bibleSummaries.find(s => s.episodeNumber === bp.episodeNumber)
     if (canonical) {
       summaries.push(canonical)
     } else {
-      // Fallback: use blueprint synopsis as a summary
+      // Fallback: use blueprint synopsis + ending hook as a summary
+      const baseSummary = bp.synopsis || bp.logline || `Episode ${bp.episodeNumber}`
+      const hookSuffix =
+        storylineMode === 'serialized' && bp.episodeHook?.trim()
+          ? ` Ending cliffhanger: ${bp.episodeHook.trim()}`
+          : ''
       summaries.push({
         episodeNumber: bp.episodeNumber,
         title: bp.title,
-        summary: bp.synopsis || bp.logline || `Episode ${bp.episodeNumber}`,
+        summary: `${baseSummary}${hookSuffix}`,
         keyEventIds: [],
         createdAt: new Date().toISOString(),
       })
@@ -399,6 +449,14 @@ function formatContinuityPromptBlock(ctx: {
   unresolvedHooks: string[]
   contentIntent?: ContentIntent
   referenceRoster?: string
+  season?: SeriesSeason
+  episodeInSeason?: number
+  totalInSeason?: number
+  storylineMode?: SeriesStorylineMode
+  previousEpisodeRecap?: string
+  seasonArcRole?: string
+  nextEpisodeTitle?: string
+  nextEpisodeLogline?: string
 }): string {
   const intent = ctx.contentIntent ?? 'fiction'
   const leadLabel =
@@ -417,6 +475,36 @@ function formatContinuityPromptBlock(ctx: {
   if (ctx.seriesLogline) lines.push(`Series logline: ${ctx.seriesLogline}`)
   if (ctx.seriesSynopsis) lines.push(`Series synopsis: ${ctx.seriesSynopsis}`)
   lines.push(`Episode: ${ctx.currentEpisodeNumber} of ${ctx.totalEpisodes}`)
+  if (ctx.season && (ctx.storylineMode === 'serialized' || ctx.season.number > 1 || ctx.season.seasonArc)) {
+    const partLabel =
+      ctx.episodeInSeason && ctx.totalInSeason
+        ? ` — S${ctx.season.number}E${String(ctx.episodeInSeason).padStart(2, '0')} (Part ${ctx.episodeInSeason} of ${ctx.totalInSeason})`
+        : ''
+    lines.push(`Season: ${ctx.season.title}${partLabel}`)
+  }
+  if (ctx.storylineMode === 'serialized') {
+    lines.push(
+      `Storyline structure: SERIALIZED SEASON-LONG STORYLINE (this episode is one continuous chapter of Season ${ctx.season?.number ?? 1}, NOT a standalone story)`
+    )
+    if (ctx.season?.seasonArc) {
+      lines.push(`Season ${ctx.season.number} Master Arc: ${ctx.season.seasonArc}`)
+    }
+    if (ctx.seasonArcRole) {
+      lines.push(`This episode's role in the season arc: ${ctx.seasonArcRole}`)
+    }
+    if (ctx.previousEpisodeRecap) {
+      lines.push(`Direct pickup from previous episode: ${ctx.previousEpisodeRecap}`)
+    }
+    if (ctx.nextEpisodeTitle && ctx.episodeInSeason && ctx.totalInSeason && ctx.episodeInSeason < ctx.totalInSeason) {
+      lines.push(
+        `Next episode handoff: Do NOT resolve the overarching season conflict yet — end by setting up Ep ${ctx.currentEpisodeNumber + 1} ("${ctx.nextEpisodeTitle}"${ctx.nextEpisodeLogline ? `: ${ctx.nextEpisodeLogline}` : ''}).`
+      )
+    } else if (ctx.episodeInSeason && ctx.totalInSeason && ctx.episodeInSeason === ctx.totalInSeason) {
+      lines.push(
+        `Season Finale mandate: Deliver the culminating climax and payoff for Season ${ctx.season?.number ?? 1}'s overarching storyline.`
+      )
+    }
+  }
   if (ctx.setting) lines.push(`Setting: ${ctx.setting}`)
   if (ctx.protagonist?.name) {
     lines.push(`${leadLabel}: ${ctx.protagonist.name} — Goal/Role: ${ctx.protagonist.goal}${ctx.protagonist.flaw ? `, Trait: ${ctx.protagonist.flaw}` : ''}`)
@@ -552,7 +640,9 @@ export async function loadSeriesContinuityContext(
       currentEpisodeNumber,
       series.max_episodes || blueprints.length,
       meta.format,
-      series.genre
+      series.genre,
+      undefined,
+      meta
     )
   } catch (error) {
     console.error('[ContinuityContext] Failed to load series context:', error)

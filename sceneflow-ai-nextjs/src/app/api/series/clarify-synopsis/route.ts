@@ -22,6 +22,7 @@ const CREDIT_COST = TEXT_CREDITS.GEMINI_FLASH
 interface ClarifyRequestBody {
   productionFormat?: string
   episodeCount?: number
+  storylineMode?: 'serialized' | 'episodic'
   targetAudience?: string
   artStyle?: string
   surface?: string
@@ -89,6 +90,10 @@ export async function POST(request: NextRequest) {
     const prompt = buildClarifySynopsisPrompt({
       productionFormat,
       episodeCount,
+      storylineMode:
+        body.storylineMode === 'serialized' || body.storylineMode === 'episodic'
+          ? body.storylineMode
+          : undefined,
       targetAudience,
       artStyle: artStyle || undefined,
       surface,

@@ -18,6 +18,22 @@ export const ABSOLUTE_MAX_EPISODES = 40
 export type SeriesStatus = 'draft' | 'active' | 'completed' | 'archived'
 
 /**
+ * Narrative structure across episodes within a series or season:
+ * - 'serialized': One continuous, season-long storyline unfolding across episodes (e.g., 10-episode season arc).
+ * - 'episodic': Standalone episode storylines connected by shared world, cast, and recurring threads.
+ */
+export type SeriesStorylineMode = 'serialized' | 'episodic'
+
+/**
+ * Planned narrative milestone for one episode in a serialized season arc roadmap.
+ */
+export interface SeriesSeasonArcBeat {
+  seasonEpisodeNumber: number
+  arcPhase: string
+  milestone: string
+}
+
+/**
  * Series Episode Beat
  */
 export interface SeriesEpisodeBeat {
@@ -153,6 +169,14 @@ export interface SeriesEpisodeBlueprint {
   plotDevelopments?: string[]
   /** Cliffhanger or setup for next episode */
   episodeHook?: string
+  /** 1-based season number this episode belongs to */
+  seasonNumber?: number
+  /** 1-based episode index within its season (e.g., 3 in S1E03) */
+  episodeInSeason?: number
+  /** Brief recap / pickup bridge from the previous episode's ending (serialized seasons) */
+  previousEpisodeRecap?: string
+  /** Role of this episode in the overarching season arc (e.g., "Mid-Season Reversal") */
+  seasonArcRole?: string
   projectId?: string
   status: 'blueprint' | 'in_progress' | 'completed'
 }
@@ -246,6 +270,17 @@ export interface SeriesSeason {
   number: number
   title: string
   episodeNumbers: number[]
+  /** Narrative structure for this season ('serialized' season-long arc vs 'episodic' standalone episodes) */
+  storylineMode?: SeriesStorylineMode
+  /** Overarching season-long story arc summary (especially for serialized seasons) */
+  seasonArc?: string
+  /** Planned number of episodes in this season (e.g., 8, 10, 12) */
+  plannedEpisodeCount?: number
+  /** Episode-by-episode master arc roadmap generated up front for serialized continuity */
+  arcRoadmap?: SeriesSeasonArcBeat[]
+  /** Optional cliffhanger or bridge into the next season */
+  seasonCliffhanger?: string
+  createdAt?: string
 }
 
 /**
@@ -290,6 +325,8 @@ export interface SeriesProductionBible {
   episodeSummaries?: EpisodeSummary[]
   /** Open questions or cliffhangers that need resolution */
   unresolvedHooks?: string[]
+  /** Default storyline structure across the series ('serialized' vs 'episodic') */
+  storylineMode?: SeriesStorylineMode
   /** Season groupings for multi-season slates */
   seasons?: SeriesSeason[]
 }
@@ -387,10 +424,33 @@ export interface GenerateSeriesRequest {
   format?: string
   genre?: string
   tone?: string
+  /** Narrative structure: 'serialized' (season-long continuous storyline) or 'episodic' (standalone episodes). */
+  storylineMode?: SeriesStorylineMode
+  /** Optional custom title for Season 1 (defaults to "Season 1"). */
+  seasonTitle?: string
+  /** Optional overarching Season 1 arc guidance. */
+  seasonArc?: string
   /** Art style preset id locked at series inception. */
   artStyle?: string
   regenerateField?: 'title' | 'logline' | 'synopsis' | 'protagonist' | 'antagonist' | 'setting' | 'episodes' | 'characters'
   preserveExisting?: boolean
+}
+
+/**
+ * Add Episodes / New Season Request
+ */
+export interface AddEpisodesRequest {
+  count?: number
+  /** Target an existing season number (defaults to the latest season). */
+  seasonNumber?: number
+  /** When true, creates and generates a brand-new season (Season N+1). */
+  newSeason?: boolean
+  /** Custom title for a new season (e.g., "Season 2: Fallout"). */
+  seasonTitle?: string
+  /** Optional overarching story arc direction for the new season. */
+  seasonArc?: string
+  /** Narrative mode for the new season (inherits series mode if omitted). */
+  storylineMode?: SeriesStorylineMode
 }
 
 /**

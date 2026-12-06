@@ -61,9 +61,12 @@ import Link from 'next/link'
 import {
   getSeriesGreenlightTier,
   SeriesResonanceAnalysis,
+  type AddEpisodesRequest,
   type EpisodeBlueprintResponse,
   type SeriesProductionBible,
   type SeriesResonanceAxis,
+  type SeriesSeason,
+  type SeriesStorylineMode,
 } from '@/types/series'
 import { SeriesSynopsisIdeation } from '@/components/series/SeriesSynopsisIdeation'
 import { createAudienceDefinition, type AudienceDefinition } from '@/lib/types/audienceResonance'
@@ -93,7 +96,13 @@ import {
 import { useSeriesNarrationPlayer } from '@/hooks/useSeriesNarrationPlayer'
 import { STUDIO_DISPLAY_NAMES } from '@/constants/studioDisplayNames'
 import { applyOptimisticScoreDelta, axisDisplayLabel, normalizeSeriesResonanceAnalysis } from '@/lib/series/resonanceScoring'
-import { ensureSeasons, groupEpisodesBySeason } from '@/lib/series/seasons'
+import {
+  ensureSeasons,
+  formatSeasonEpisodeCode,
+  getSeasonEpisodeNeighbors,
+  groupEpisodesBySeason,
+  resolveSeriesStorylineMode,
+} from '@/lib/series/seasons'
 
 const OVERVIEW_AR_AXES: SeriesResonanceAxis['id'][] = [
   'concept-originality',
@@ -179,6 +188,7 @@ export default function SeriesStudioPage() {
   const [isAddingEpisodes, setIsAddingEpisodes] = useState(false)
   const [episodeCount, setEpisodeCount] = useState(NEW_SERIES_EPISODE_COUNT)
   const [format, setFormat] = useState(DEFAULT_SERIES_PRODUCTION_FORMAT)
+  const [storylineMode, setStorylineMode] = useState<SeriesStorylineMode>('serialized')
   const [artStyle, setArtStyle] = useState(DEFAULT_ART_STYLE)
   const [artStyleSpec, setArtStyleSpec] = useState<import('@/lib/artStyle/globalArtStyle').ArtStyleSpec | null>(null)
   const [audienceDef, setAudienceDef] = useState<AudienceDefinition>(() =>
@@ -241,6 +251,7 @@ export default function SeriesStudioPage() {
     if (!series) return
     const seed = readSeriesIdeationSeed(series)
     setFormat(seed.format)
+    setStorylineMode(seed.storylineMode)
     setEpisodeCount(seed.episodeCount)
     setArtStyle(seed.artStyle)
     setArtStyleSpec(seed.artStyleSpec)
@@ -256,11 +267,16 @@ export default function SeriesStudioPage() {
     genre?: string
     tone?: string
     format?: string
+    storylineMode?: SeriesStorylineMode
     artStyle?: string
   }) => {
     const topic = typeof meta.ideaTopic === 'string' ? meta.ideaTopic.trim() : ''
     if (!topic || !series) return
     const requestedEpisodes = meta.episodeCount || NEW_SERIES_EPISODE_COUNT
+    const resolvedMode =
+      meta.storylineMode === 'serialized' || meta.storylineMode === 'episodic'
+        ? meta.storylineMode
+        : resolveSeriesStorylineMode(series.productionBible, series.metadata)
     try {
       router.replace(`/dashboard/series/${series.id}`, { scroll: false })
       await updateSeries({ metadata: { pendingAutoGenerate: false } })
@@ -271,10 +287,14 @@ export default function SeriesStudioPage() {
           genre: meta.genre && meta.genre !== 'any' ? meta.genre : undefined,
           tone: meta.tone && meta.tone !== 'any' ? meta.tone : undefined,
           format: meta.format || 'narrative',
+          storylineMode: resolvedMode,
           artStyle: meta.artStyle || DEFAULT_ART_STYLE,
         })
       }, {
-        message: `Generating ${requestedEpisodes} episode storyline...`,
+        message:
+          resolvedMode === 'serialized'
+            ? `Generating Season 1 (${requestedEpisodes}-episode continuous storyline)...`
+            : `Generating ${requestedEpisodes} episode storyline...`,
         estimatedDuration: requestedEpisodes * 3 + 15,
         operationType: 'series-generation'
       })
@@ -305,6 +325,7 @@ export default function SeriesStudioPage() {
       genre?: string
       tone?: string
       format?: string
+      storylineMode?: SeriesStorylineMode
       pendingAutoGenerate?: boolean
       artStyle?: string
     }
@@ -379,6 +400,7 @@ export default function SeriesStudioPage() {
         metadata: {
           ideaTopic,
           format,
+          storylineMode,
           artStyle,
           ...(artStyleSpec ? { artStyleSpec: { ...artStyleSpec, confirmed: true, source: 'series' } } : {}),
           genre: lockedSynopsis?.genre ?? null,
@@ -400,10 +422,14 @@ export default function SeriesStudioPage() {
           genre: lockedSynopsis?.genre,
           tone: lockedSynopsis?.tone,
           format,
+          storylineMode,
           artStyle,
         })
       }, {
-        message: `Generating ${episodeCount} episode storyline...`,
+        message:
+          storylineMode === 'serialized'
+            ? `Generating Season 1 (${episodeCount}-episode continuous storyline)...`
+            : `Generating ${episodeCount} episode storyline...`,
         estimatedDuration: episodeCount * 3 + 15,
         operationType: 'series-generation'
       })
@@ -465,17 +491,69 @@ export default function SeriesStudioPage() {
     }
   }
 
-  const handleAddMoreEpisodes = async () => {
+  const handleAddMoreEpisodes = async (options?: AddEpisodesRequest) => {
     if (!series) return
-    
+
+    const req: AddEpisodesRequest = { count: 5, ...options }
     setIsAddingEpisodes(true)
     try {
-      await addMoreEpisodes(5)
-      toast.success('Added 5 more episodes!')
+      const result = await executeWithOverlay(
+        async () => await addMoreEpisodes(req),
+        {
+          message: req.newSeason
+            ? `Planning & generating ${req.seasonTitle || 'new season'} (${req.count ?? 5} episodes)...`
+            : `Generating ${req.count ?? 5} more episodes${req.seasonNumber ? ` for Season ${req.seasonNumber}` : ''}...`,
+          estimatedDuration: (req.count ?? 5) * 3 + 12,
+          operationType: 'series-generation',
+        }
+      )
+      if (req.newSeason && result?.season) {
+        toast.success(`Created ${result.season.title} with ${result.added} episodes!`)
+      } else {
+        toast.success(`Added ${result?.added ?? req.count ?? 5} episodes!`)
+      }
+      return result
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Failed to add episodes')
+      return null
     } finally {
       setIsAddingEpisodes(false)
+    }
+  }
+
+  const handleUpdateSeason = async (
+    seasonNumber: number,
+    patch: Partial<Pick<SeriesSeason, 'title' | 'storylineMode' | 'seasonArc'>>
+  ) => {
+    if (!series) return
+    const currentSeasons = ensureSeasons(
+      series.productionBible,
+      series.episodeBlueprints || [],
+      series.metadata
+    )
+    const updatedSeasons = currentSeasons.map((s) =>
+      s.number === seasonNumber ? { ...s, ...patch } : s
+    )
+    const nextSeriesMode =
+      seasonNumber === 1 && patch.storylineMode
+        ? patch.storylineMode
+        : series.productionBible?.storylineMode
+    try {
+      await updateSeries({
+        productionBible: {
+          ...series.productionBible,
+          ...(nextSeriesMode ? { storylineMode: nextSeriesMode } : {}),
+          seasons: updatedSeasons,
+        },
+        ...(nextSeriesMode ? { metadata: { storylineMode: nextSeriesMode } } : {}),
+      })
+      toast.success(
+        patch.storylineMode
+          ? `Season ${seasonNumber} set to ${patch.storylineMode === 'serialized' ? 'Season-Long Storyline' : 'Episodic'}`
+          : `Updated Season ${seasonNumber}`
+      )
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Failed to update season')
     }
   }
 
@@ -928,6 +1006,7 @@ export default function SeriesStudioPage() {
               selectedEpisodeId={selectedEpisodeId}
               isStarting={isStartingEpisode}
               onAddMoreEpisodes={handleAddMoreEpisodes}
+              onUpdateSeason={handleUpdateSeason}
               isAddingEpisodes={isAddingEpisodes}
               onReshapeEpisode={(episodeNumber, instruction) => {
                 void handleEditStoryline({ targetEpisodes: [episodeNumber], instruction })
@@ -1030,11 +1109,36 @@ export default function SeriesStudioPage() {
           </DialogHeader>
 
           <div className="space-y-4 pt-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 rounded-xl border border-gray-800 bg-gray-950/60 px-3.5 py-2.5">
+              <div>
+                <p className="text-xs font-semibold text-gray-200">Season 1 Length</p>
+                <p className="text-[11px] text-gray-400">Episodes to plan for Season 1</p>
+              </div>
+              <div className="inline-flex items-center gap-1 rounded-lg bg-gray-900 p-1 border border-gray-800">
+                {[3, 5, 8, 10, 12].map((count) => (
+                  <button
+                    key={count}
+                    type="button"
+                    onClick={() => setEpisodeCount(count)}
+                    className={`px-2.5 py-1 rounded-md text-xs font-medium transition-colors ${
+                      episodeCount === count
+                        ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30'
+                        : 'text-gray-400 hover:text-white'
+                    }`}
+                  >
+                    {count} eps
+                  </button>
+                ))}
+              </div>
+            </div>
+
             {isIdeateDialogOpen ? (
               <SeriesSynopsisIdeation
                 key={ideateSession}
                 format={format}
                 onFormatChange={setFormat}
+                storylineMode={storylineMode}
+                onStorylineModeChange={setStorylineMode}
                 audience={audienceDef}
                 onAudienceChange={setAudienceDef}
                 artStyle={artStyle}
@@ -1721,7 +1825,11 @@ interface EpisodesPanelProps {
   bible?: SeriesProductionBible | null
   onStartEpisode: (episodeId: string) => void
   onSelectEpisode: (episodeId: string | null) => void
-  onAddMoreEpisodes: () => void
+  onAddMoreEpisodes: (options?: AddEpisodesRequest) => Promise<any> | void
+  onUpdateSeason?: (
+    seasonNumber: number,
+    patch: Partial<Pick<SeriesSeason, 'title' | 'storylineMode' | 'seasonArc'>>
+  ) => Promise<void> | void
   selectedEpisodeId: string | null
   isStarting: boolean
   isAddingEpisodes: boolean
@@ -1736,6 +1844,7 @@ interface EpisodesPanelProps {
 
 type EpisodeStatusFilter = 'all' | 'blueprint' | 'in_progress' | 'completed'
 type EpisodeSort = 'episode' | 'status'
+const NEW_SEASON_EPISODE_OPTIONS = [3, 5, 8, 10, 12]
 
 function EpisodesPanel({
   episodes,
@@ -1744,6 +1853,7 @@ function EpisodesPanel({
   onStartEpisode,
   onSelectEpisode,
   onAddMoreEpisodes,
+  onUpdateSeason,
   selectedEpisodeId,
   isStarting,
   isAddingEpisodes,
@@ -1762,6 +1872,31 @@ function EpisodesPanel({
   const [isConnecting, setIsConnecting] = useState(false)
   const [sortBy, setSortBy] = useState<EpisodeSort>('episode')
   const [episodeDirection, setEpisodeDirection] = useState('')
+  const [selectedSeasonFilter, setSelectedSeasonFilter] = useState<number | 'all'>(1)
+  const [isNewSeasonDialogOpen, setIsNewSeasonDialogOpen] = useState(false)
+  const [newSeasonTitle, setNewSeasonTitle] = useState('')
+  const [newSeasonEpisodeCount, setNewSeasonEpisodeCount] = useState<number>(10)
+  const [newSeasonMode, setNewSeasonMode] = useState<SeriesStorylineMode>('serialized')
+  const [newSeasonArc, setNewSeasonArc] = useState('')
+  const [isUpdatingSeasonMode, setIsUpdatingSeasonMode] = useState(false)
+
+  const seasons = useMemo(
+    () => ensureSeasons(bible ?? null, episodes, narrationMetadata),
+    [bible, episodes, narrationMetadata]
+  )
+
+  // Keep selectedSeasonFilter valid when seasons load or change
+  useEffect(() => {
+    if (seasons.length === 0) return
+    if (selectedSeasonFilter !== 'all' && !seasons.some((s) => s.number === selectedSeasonFilter)) {
+      setSelectedSeasonFilter(seasons[0].number)
+    }
+  }, [seasons, selectedSeasonFilter])
+
+  const activeSeason: SeriesSeason | undefined = useMemo(() => {
+    if (selectedSeasonFilter === 'all') return undefined
+    return seasons.find((s) => s.number === selectedSeasonFilter) ?? seasons[0]
+  }, [seasons, selectedSeasonFilter])
 
   const continueEpisode = useMemo(
     () => episodes.find((ep) => ep.status === 'in_progress' && ep.projectId),
@@ -1770,6 +1905,9 @@ function EpisodesPanel({
 
   const filteredEpisodes = useMemo(() => {
     let list = [...episodes]
+    if (selectedSeasonFilter !== 'all' && activeSeason) {
+      list = list.filter((ep) => activeSeason.episodeNumbers.includes(ep.episodeNumber))
+    }
     if (statusFilter !== 'all') {
       list = list.filter((ep) => ep.status === statusFilter)
     }
@@ -1780,16 +1918,71 @@ function EpisodesPanel({
       list.sort((a, b) => (order[a.status] ?? 9) - (order[b.status] ?? 9))
     }
     return list
-  }, [episodes, statusFilter, sortBy])
+  }, [episodes, selectedSeasonFilter, activeSeason, statusFilter, sortBy])
 
   const seasonGroups = useMemo(() => {
-    const seasons = ensureSeasons(bible ?? null, episodes)
-    const grouped = groupEpisodesBySeason(filteredEpisodes, seasons)
+    const visibleSeasons =
+      selectedSeasonFilter === 'all'
+        ? seasons
+        : seasons.filter((s) => s.number === selectedSeasonFilter)
+    const grouped = groupEpisodesBySeason(filteredEpisodes, visibleSeasons)
     return grouped.filter((g) => g.episodes.length > 0)
-  }, [bible, episodes, filteredEpisodes])
+  }, [seasons, selectedSeasonFilter, filteredEpisodes])
 
   const selectedEpisode = episodes.find(ep => ep.id === selectedEpisodeId)
+  const selectedEpisodeNeighbors = useMemo(
+    () =>
+      selectedEpisode
+        ? getSeasonEpisodeNeighbors(episodes, seasons, selectedEpisode.episodeNumber)
+        : undefined,
+    [episodes, seasons, selectedEpisode]
+  )
+  const selectedEpisodeMode = resolveSeriesStorylineMode(
+    bible,
+    narrationMetadata,
+    selectedEpisodeNeighbors?.season
+  )
   const canAddMore = true
+
+  const openNewSeasonDialog = () => {
+    const nextNum = seasons.length > 0 ? Math.max(...seasons.map((s) => s.number)) + 1 : 1
+    const defaultMode = resolveSeriesStorylineMode(bible, narrationMetadata, seasons[seasons.length - 1])
+    setNewSeasonTitle(`Season ${nextNum}`)
+    setNewSeasonMode(defaultMode)
+    setNewSeasonEpisodeCount(10)
+    setNewSeasonArc('')
+    setIsNewSeasonDialogOpen(true)
+  }
+
+  const handleCreateNewSeason = async () => {
+    setIsNewSeasonDialogOpen(false)
+    const result = await onAddMoreEpisodes({
+      newSeason: true,
+      count: newSeasonEpisodeCount,
+      seasonTitle: newSeasonTitle.trim() || undefined,
+      storylineMode: newSeasonMode,
+      seasonArc: newSeasonArc.trim() || undefined,
+    })
+    if (result?.season?.number) {
+      setSelectedSeasonFilter(result.season.number)
+      const firstNew = result.newEpisodes?.[0]
+      if (firstNew?.id) {
+        onSelectEpisode(firstNew.id)
+      }
+    }
+  }
+
+  const handleToggleActiveSeasonMode = async () => {
+    if (!activeSeason || !onUpdateSeason) return
+    const currentMode = resolveSeriesStorylineMode(bible, narrationMetadata, activeSeason)
+    const nextMode: SeriesStorylineMode = currentMode === 'serialized' ? 'episodic' : 'serialized'
+    setIsUpdatingSeasonMode(true)
+    try {
+      await onUpdateSeason(activeSeason.number, { storylineMode: nextMode })
+    } finally {
+      setIsUpdatingSeasonMode(false)
+    }
+  }
 
   // --- TTS State & Logic ---
   const [voiceSelectorOpen, setVoiceSelectorOpen] = useState(false)
@@ -1879,13 +2072,145 @@ function EpisodesPanel({
   }
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+    <div className="space-y-4">
+      {/* Season Switcher Bar & Active Season Arc Overview */}
+      {seasons.length > 0 && (
+        <div className="rounded-xl border border-gray-700/80 bg-gray-800/80 p-4 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-1.5">
+              {seasons.map((season) => {
+                const mode = resolveSeriesStorylineMode(bible, narrationMetadata, season)
+                const isActive = selectedSeasonFilter === season.number
+                return (
+                  <button
+                    key={season.id}
+                    type="button"
+                    onClick={() => {
+                      setSelectedSeasonFilter(season.number)
+                      const firstInSeason = episodes.find((ep) =>
+                        season.episodeNumbers.includes(ep.episodeNumber)
+                      )
+                      if (firstInSeason && (!selectedEpisode || !season.episodeNumbers.includes(selectedEpisode.episodeNumber))) {
+                        onSelectEpisode(firstInSeason.id)
+                      }
+                    }}
+                    className={`inline-flex items-center gap-2 rounded-lg px-3 py-1.5 text-xs font-medium border transition-colors ${
+                      isActive
+                        ? 'border-purple-500/60 bg-purple-500/15 text-white'
+                        : 'border-gray-700 bg-gray-900/70 text-gray-300 hover:border-gray-600 hover:text-white'
+                    }`}
+                  >
+                    <span
+                      className={`h-1.5 w-1.5 rounded-full ${
+                        mode === 'serialized' ? 'bg-purple-400' : 'bg-cyan-400'
+                      }`}
+                    />
+                    <span>{season.title}</span>
+                    <span className="text-[11px] text-gray-400">
+                      ({season.episodeNumbers.length})
+                    </span>
+                  </button>
+                )
+              })}
+              {seasons.length > 1 && (
+                <button
+                  type="button"
+                  onClick={() => setSelectedSeasonFilter('all')}
+                  className={`rounded-lg px-3 py-1.5 text-xs font-medium border transition-colors ${
+                    selectedSeasonFilter === 'all'
+                      ? 'border-amber-500/60 bg-amber-500/15 text-amber-200'
+                      : 'border-gray-700 bg-gray-900/70 text-gray-400 hover:text-white'
+                  }`}
+                >
+                  All Seasons ({episodes.length})
+                </button>
+              )}
+            </div>
+
+            <div className="flex items-center gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={openNewSeasonDialog}
+                disabled={isAddingEpisodes}
+                className="h-8 border-purple-500/40 bg-purple-500/10 text-purple-200 hover:bg-purple-500/20 text-xs"
+              >
+                <Plus className="w-3.5 h-3.5 mr-1.5" />
+                New Season
+              </Button>
+            </div>
+          </div>
+
+          {activeSeason && (() => {
+            const activeMode = resolveSeriesStorylineMode(bible, narrationMetadata, activeSeason)
+            return (
+              <div className="flex flex-col md:flex-row md:items-start justify-between gap-3 pt-2 border-t border-gray-700/60">
+                <div className="space-y-1.5 flex-1 min-w-0">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="text-sm font-semibold text-white">{activeSeason.title}</span>
+                    <span
+                      className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-medium border ${
+                        activeMode === 'serialized'
+                          ? 'border-purple-500/40 bg-purple-500/15 text-purple-200'
+                          : 'border-cyan-500/40 bg-cyan-500/15 text-cyan-200'
+                      }`}
+                    >
+                      <GitBranch className="w-3 h-3" />
+                      {activeMode === 'serialized' ? 'Season-Long Storyline' : 'Episodic'}
+                    </span>
+                    <span className="text-xs text-gray-400">
+                      {activeSeason.episodeNumbers.length}
+                      {activeSeason.plannedEpisodeCount &&
+                      activeSeason.plannedEpisodeCount > activeSeason.episodeNumbers.length
+                        ? ` / ${activeSeason.plannedEpisodeCount}`
+                        : ''}{' '}
+                      episodes
+                    </span>
+                  </div>
+                  {activeSeason.seasonArc ? (
+                    <p className="text-xs text-gray-300 leading-relaxed line-clamp-3">
+                      {activeSeason.seasonArc}
+                    </p>
+                  ) : (
+                    <p className="text-xs text-gray-500">
+                      {activeMode === 'serialized'
+                        ? 'Episodes in this season unfold as one continuous storyline — each episode picks up from the prior cliffhanger.'
+                        : 'Episodes in this season resolve standalone stories within the shared series world.'}
+                    </p>
+                  )}
+                </div>
+
+                {onUpdateSeason && (
+                  <button
+                    type="button"
+                    disabled={isUpdatingSeasonMode}
+                    onClick={() => void handleToggleActiveSeasonMode()}
+                    className="shrink-0 self-start rounded-lg border border-gray-700 bg-gray-900/70 px-2.5 py-1.5 text-[11px] font-medium text-gray-300 hover:border-gray-600 hover:text-white disabled:opacity-50"
+                    title="Change how future episodes and Episode Blueprints treat cross-episode continuity in this season"
+                  >
+                    {isUpdatingSeasonMode
+                      ? 'Saving...'
+                      : activeMode === 'serialized'
+                        ? 'Switch to Episodic'
+                        : 'Switch to Season-Long'}
+                  </button>
+                )}
+              </div>
+            )
+          })()}
+        </div>
+      )}
+
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
       {/* Episode List */}
       <div className="lg:col-span-1 bg-gray-800 rounded-xl border border-gray-700 overflow-hidden">
         <div className="p-4 border-b border-gray-700">
           <div className="flex items-center justify-between mb-1">
-            <h3 className="font-semibold">Episode Blueprints</h3>
-            <span className="text-xs text-gray-500">{episodes.length}</span>
+            <h3 className="font-semibold">
+              {activeSeason ? `${activeSeason.title} Episodes` : 'Episode Blueprints'}
+            </h3>
+            <span className="text-xs text-gray-500">{filteredEpisodes.length}</span>
           </div>
           <div className="flex flex-wrap gap-1.5 mt-3 mb-2">
             {(['all', 'blueprint', 'in_progress', 'completed'] as EpisodeStatusFilter[]).map((f) => (
@@ -1914,7 +2239,12 @@ function EpisodesPanel({
           </Select>
           {canAddMore && (
             <Button
-              onClick={onAddMoreEpisodes}
+              onClick={() =>
+                void onAddMoreEpisodes({
+                  count: 5,
+                  seasonNumber: activeSeason?.number,
+                })
+              }
               disabled={isAddingEpisodes}
               size="sm"
               className="w-full mt-1 bg-gradient-to-r from-cyan-600 to-blue-600 hover:from-cyan-700 hover:to-blue-700"
@@ -1922,7 +2252,10 @@ function EpisodesPanel({
               {isAddingEpisodes ? (
                 <><Loader2 className="w-4 h-4 mr-2 animate-spin" /> Generating...</>
               ) : (
-                <><Plus className="w-4 h-4 mr-2" /> Add 5 More Episodes</>
+                <>
+                  <Plus className="w-4 h-4 mr-2" />
+                  {activeSeason ? `Add 5 Episodes to ${activeSeason.title}` : 'Add 5 More Episodes'}
+                </>
               )}
             </Button>
           )}
@@ -1936,19 +2269,25 @@ function EpisodesPanel({
             >
               <p className="text-xs text-blue-400 font-medium">Continue where you left off</p>
               <p className="text-sm text-white truncate">
-                EP {continueEpisode.episodeNumber}: {continueEpisode.title}
+                {formatSeasonEpisodeCode(continueEpisode, seasons)}: {continueEpisode.title}
               </p>
             </button>
           ) : null}
           {seasonGroups.map(({ season, episodes: seasonEps }) => (
             <div key={season.id}>
               {seasonGroups.length > 1 ? (
-                <div className="px-4 py-2 bg-gray-900/80 border-b border-gray-700">
+                <div className="px-4 py-2 bg-gray-900/80 border-b border-gray-700 flex items-center justify-between">
                   <p className="text-xs font-medium text-purple-300">{season.title}</p>
+                  <span className="text-[10px] text-gray-500">
+                    {resolveSeriesStorylineMode(bible, narrationMetadata, season) === 'serialized'
+                      ? 'Season-Long'
+                      : 'Episodic'}
+                  </span>
                 </div>
               ) : null}
               {seasonEps.map((ep) => {
                 const drift = getEpisodeDriftWarnings(ep, bible ?? null)
+                const epCode = formatSeasonEpisodeCode(ep, seasons)
                 return (
                   <button
                     key={ep.id}
@@ -1958,10 +2297,17 @@ function EpisodesPanel({
                     }`}
                   >
                     <div className="flex items-center gap-3">
-                      <span className="text-xs font-medium text-gray-500 w-8">EP {ep.episodeNumber}</span>
+                      <span className="text-[11px] font-mono font-semibold text-amber-300/90 w-11 shrink-0">
+                        {epCode}
+                      </span>
                       <div className="flex-1 min-w-0">
                         <p className="text-sm font-medium text-white truncate">{ep.title}</p>
                         <p className="text-xs text-gray-500 truncate">{ep.logline}</p>
+                        {ep.seasonArcRole ? (
+                          <p className="text-[10px] text-purple-300/80 truncate mt-0.5">
+                            {ep.seasonArcRole}
+                          </p>
+                        ) : null}
                       </div>
                       {drift.length > 0 ? (
                         <TooltipProvider>
@@ -1991,14 +2337,27 @@ function EpisodesPanel({
           <div className="bg-gray-800 rounded-xl border border-gray-700 p-6">
             <div className="flex items-start justify-between mb-6 gap-4">
               <div className="flex-1">
-                <div className="flex items-center gap-2 mb-2">
-                  <span className="text-xs font-medium text-amber-400">EPISODE {selectedEpisode.episodeNumber}</span>
+                <div className="flex flex-wrap items-center gap-2 mb-2">
+                  <span className="text-xs font-mono font-semibold text-amber-400">
+                    {formatSeasonEpisodeCode(selectedEpisode, seasons)}
+                  </span>
+                  {selectedEpisodeNeighbors && (
+                    <span className="text-xs text-gray-400">
+                      {selectedEpisodeNeighbors.season?.title || `Season ${selectedEpisodeNeighbors.seasonNumber}`}
+                      {' · '}Part {selectedEpisodeNeighbors.episodeInSeason} of {selectedEpisodeNeighbors.totalInSeason}
+                    </span>
+                  )}
                   <EpisodeStatusBadge status={selectedEpisode.status} />
+                  {selectedEpisode.seasonArcRole && (
+                    <span className="rounded-full border border-purple-500/35 bg-purple-500/15 px-2.5 py-0.5 text-[11px] font-medium text-purple-200">
+                      {selectedEpisode.seasonArcRole}
+                    </span>
+                  )}
                   {onEditEpisode && (
                     <Button
                       variant="ghost"
                       size="sm"
-                      className="h-6 w-6 p-0 text-gray-500 hover:text-white ml-2"
+                      className="h-6 w-6 p-0 text-gray-500 hover:text-white ml-1"
                       onClick={() => onEditEpisode(selectedEpisode.episodeNumber)}
                       title="Edit Episode"
                     >
@@ -2122,11 +2481,61 @@ function EpisodesPanel({
               )
             })()}
 
+            {/* Serialized Pickup Bridge from Previous Episode */}
+            {(selectedEpisode.previousEpisodeRecap ||
+              (selectedEpisodeMode === 'serialized' && selectedEpisodeNeighbors?.previousEpisode?.episodeHook)) && (
+              <div className="mb-5 rounded-xl border border-purple-500/30 bg-purple-500/10 p-3.5">
+                <div className="flex items-center justify-between gap-2 mb-1">
+                  <span className="text-xs font-semibold text-purple-200">
+                    Continues From Previous Episode
+                  </span>
+                  {selectedEpisodeNeighbors?.previousEpisode && (
+                    <button
+                      type="button"
+                      onClick={() => onSelectEpisode(selectedEpisodeNeighbors.previousEpisode!.id)}
+                      className="text-[11px] text-purple-300 hover:text-white underline underline-offset-2"
+                    >
+                      View {formatSeasonEpisodeCode(selectedEpisodeNeighbors.previousEpisode, seasons)}
+                    </button>
+                  )}
+                </div>
+                <p className="text-xs text-purple-100/90 leading-relaxed">
+                  {selectedEpisode.previousEpisodeRecap ||
+                    selectedEpisodeNeighbors?.previousEpisode?.episodeHook}
+                </p>
+              </div>
+            )}
+
             {/* Synopsis */}
             <div className="mb-6">
               <h4 className="text-sm font-medium text-gray-400 mb-2">Synopsis</h4>
               <p className="text-gray-300 text-sm">{selectedEpisode.synopsis}</p>
             </div>
+
+            {/* Next Episode Handoff / Cliffhanger */}
+            {selectedEpisode.episodeHook && (
+              <div className="mb-6 rounded-xl border border-cyan-500/30 bg-cyan-500/10 p-3.5">
+                <div className="flex items-center justify-between gap-2 mb-1">
+                  <span className="text-xs font-semibold text-cyan-200">
+                    {selectedEpisodeNeighbors?.nextEpisode
+                      ? 'Next Episode Handoff / Cliffhanger'
+                      : 'Season Finale Hook'}
+                  </span>
+                  {selectedEpisodeNeighbors?.nextEpisode && (
+                    <button
+                      type="button"
+                      onClick={() => onSelectEpisode(selectedEpisodeNeighbors.nextEpisode!.id)}
+                      className="text-[11px] text-cyan-300 hover:text-white underline underline-offset-2"
+                    >
+                      Go to {formatSeasonEpisodeCode(selectedEpisodeNeighbors.nextEpisode, seasons)}
+                    </button>
+                  )}
+                </div>
+                <p className="text-xs text-cyan-100/90 leading-relaxed">
+                  {selectedEpisode.episodeHook}
+                </p>
+              </div>
+            )}
 
             {onReshapeEpisode ? (
               <div className="mb-6 rounded-xl border border-amber-500/20 bg-amber-500/5 p-4">
@@ -2269,6 +2678,128 @@ function EpisodesPanel({
             voiceDescription: audioProfilePrompt
           }}
         />
+
+        {/* New Season Dialog */}
+        <Dialog open={isNewSeasonDialogOpen} onOpenChange={setIsNewSeasonDialogOpen}>
+          <DialogContent className="bg-gray-900 border-gray-700 text-white max-w-lg">
+            <DialogHeader>
+              <DialogTitle className="text-lg">Launch New Season</DialogTitle>
+              <DialogDescription className="text-gray-400 text-sm">
+                Plan and generate a new season with its own master arc, episode count, and storyline structure.
+              </DialogDescription>
+            </DialogHeader>
+
+            <div className="space-y-4 pt-2">
+              <div>
+                <label className="block text-xs font-medium text-gray-300 mb-1.5">
+                  Season Title
+                </label>
+                <Input
+                  value={newSeasonTitle}
+                  onChange={(e) => setNewSeasonTitle(e.target.value)}
+                  placeholder="e.g., Season 2: Aftermath"
+                  className="bg-gray-800 border-gray-700 text-white"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-medium text-gray-300 mb-1.5">
+                  Storyline Structure
+                </label>
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setNewSeasonMode('serialized')}
+                    className={`rounded-xl border p-2.5 text-left transition-colors ${
+                      newSeasonMode === 'serialized'
+                        ? 'border-purple-500/60 bg-purple-500/15'
+                        : 'border-gray-700 bg-gray-800/60 hover:border-gray-600'
+                    }`}
+                  >
+                    <p className="text-xs font-semibold text-white">Season-Long Storyline</p>
+                    <p className="text-[11px] text-gray-400 mt-0.5">
+                      One continuous arc across every episode
+                    </p>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setNewSeasonMode('episodic')}
+                    className={`rounded-xl border p-2.5 text-left transition-colors ${
+                      newSeasonMode === 'episodic'
+                        ? 'border-cyan-500/60 bg-cyan-500/15'
+                        : 'border-gray-700 bg-gray-800/60 hover:border-gray-600'
+                    }`}
+                  >
+                    <p className="text-xs font-semibold text-white">Episodic</p>
+                    <p className="text-[11px] text-gray-400 mt-0.5">
+                      Standalone episode plots in the shared world
+                    </p>
+                  </button>
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-medium text-gray-300 mb-1.5">
+                  Season Length
+                </label>
+                <div className="inline-flex items-center gap-1 rounded-lg bg-gray-950 p-1 border border-gray-800">
+                  {NEW_SEASON_EPISODE_OPTIONS.map((count) => (
+                    <button
+                      key={count}
+                      type="button"
+                      onClick={() => setNewSeasonEpisodeCount(count)}
+                      className={`px-3 py-1 rounded-md text-xs font-medium transition-colors ${
+                        newSeasonEpisodeCount === count
+                          ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30'
+                          : 'text-gray-400 hover:text-white'
+                      }`}
+                    >
+                      {count} eps
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-medium text-gray-300 mb-1.5">
+                  Season Arc Direction <span className="text-gray-500 font-normal">(optional)</span>
+                </label>
+                <DictationTextarea
+                  value={newSeasonArc}
+                  onChange={setNewSeasonArc}
+                  placeholder="Describe the overarching conflict, stakes, or direction for this new season..."
+                  rows={3}
+                  className="bg-gray-800 border-gray-700 text-sm text-white min-h-[84px]"
+                />
+              </div>
+            </div>
+
+            <DialogFooter className="gap-2 pt-2">
+              <Button
+                variant="outline"
+                onClick={() => setIsNewSeasonDialogOpen(false)}
+                className="border-gray-600"
+              >
+                Cancel
+              </Button>
+              <Button
+                onClick={() => void handleCreateNewSeason()}
+                disabled={isAddingEpisodes}
+                className="bg-gradient-to-r from-purple-600 to-cyan-600 hover:from-purple-700 hover:to-cyan-700"
+              >
+                {isAddingEpisodes ? (
+                  <>
+                    <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                    Generating...
+                  </>
+                ) : (
+                  `Generate ${newSeasonTitle || 'Season'} (${newSeasonEpisodeCount} eps)`
+                )}
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+      </div>
       </div>
     </div>
   )

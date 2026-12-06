@@ -18,11 +18,14 @@ import type {
   SeriesSynopsisLock,
   SynopsisMessage,
 } from '@/lib/series/clarifySynopsis'
+import type { SeriesStorylineMode } from '@/types/series'
 import { DEFAULT_ART_STYLE } from '@/lib/treatment/blueprintFoundation'
 
 interface SeriesSynopsisIdeationProps {
   format: string
   onFormatChange: (format: string) => void
+  storylineMode?: SeriesStorylineMode
+  onStorylineModeChange?: (mode: SeriesStorylineMode) => void
   audience: AudienceDefinition
   onAudienceChange: (audience: AudienceDefinition) => void
   artStyle?: string
@@ -53,6 +56,8 @@ const FALLBACK_PLACEHOLDER = 'e.g., Describe the series you want to make.'
 export function SeriesSynopsisIdeation({
   format,
   onFormatChange,
+  storylineMode = 'episodic',
+  onStorylineModeChange,
   audience,
   onAudienceChange,
   artStyle = DEFAULT_ART_STYLE,
@@ -85,7 +90,7 @@ export function SeriesSynopsisIdeation({
   const [typesOpen, setTypesOpen] = useState(false)
 
   const audienceText = (audience.description || '').trim()
-  const contextSignature = `${format}::${audienceText}`
+  const contextSignature = `${format}::${storylineMode}::${audienceText}`
   const signedRef = useRef<string | null>(initialLock ? contextSignature : null)
   const contextSignatureRef = useRef(contextSignature)
   contextSignatureRef.current = contextSignature
@@ -125,6 +130,7 @@ export function SeriesSynopsisIdeation({
         body: JSON.stringify({
           productionFormat: format,
           episodeCount,
+          storylineMode: surface === 'series' ? storylineMode : undefined,
           targetAudience: audienceText || undefined,
           artStyle,
           surface,
@@ -171,6 +177,7 @@ export function SeriesSynopsisIdeation({
     proposed,
     scope,
     seriesId,
+    storylineMode,
     surface,
     turns,
   ])
@@ -266,9 +273,67 @@ export function SeriesSynopsisIdeation({
           </div>
         ) : null}
         {showEpisodeHint ? (
-          <p className="text-xs text-gray-500 mt-2">Starts as 5 episodes.</p>
+          <p className="text-xs text-gray-500 mt-2">
+            Season 1 starts with {episodeCount} {episodeCount === 1 ? 'episode' : 'episodes'} (
+            {storylineMode === 'serialized' ? 'continuous season-long storyline' : 'episodic'}).
+          </p>
         ) : null}
       </div>
+
+      {surface === 'series' && onStorylineModeChange ? (
+        <div>
+          <label className="block text-sm font-medium text-gray-300 mb-2">
+            Season Storyline Structure
+          </label>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <button
+              type="button"
+              disabled={isClarifying}
+              onClick={() => onStorylineModeChange('serialized')}
+              className={cn(
+                'text-left rounded-xl border p-3 transition-colors',
+                storylineMode === 'serialized'
+                  ? 'border-purple-500/60 bg-purple-500/10'
+                  : 'border-gray-700 bg-gray-800/40 hover:border-gray-600',
+                isClarifying && 'cursor-not-allowed opacity-60'
+              )}
+            >
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-sm font-semibold text-white">Season-Long Storyline</span>
+                <span className="rounded-full bg-purple-500/20 px-2 py-0.5 text-[10px] font-medium text-purple-200 border border-purple-500/30">
+                  Serialized
+                </span>
+              </div>
+              <p className="text-xs text-gray-400 mt-1 leading-relaxed">
+                One continuous story unfolding in depth across all {episodeCount} episodes of Season 1, with direct cliffhanger pickups and a season finale climax.
+              </p>
+            </button>
+
+            <button
+              type="button"
+              disabled={isClarifying}
+              onClick={() => onStorylineModeChange('episodic')}
+              className={cn(
+                'text-left rounded-xl border p-3 transition-colors',
+                storylineMode === 'episodic'
+                  ? 'border-cyan-500/60 bg-cyan-500/10'
+                  : 'border-gray-700 bg-gray-800/40 hover:border-gray-600',
+                isClarifying && 'cursor-not-allowed opacity-60'
+              )}
+            >
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-sm font-semibold text-white">Episodic</span>
+                <span className="rounded-full bg-cyan-500/20 px-2 py-0.5 text-[10px] font-medium text-cyan-200 border border-cyan-500/30">
+                  Standalone
+                </span>
+              </div>
+              <p className="text-xs text-gray-400 mt-1 leading-relaxed">
+                Each episode tells and resolves its own focused story while sharing the same world, cast, and recurring threads.
+              </p>
+            </button>
+          </div>
+        </div>
+      ) : null}
 
       <div>
         <label className="flex items-center gap-2 text-sm font-medium text-gray-300 mb-2">

@@ -38,6 +38,7 @@ import {
 import Link from 'next/link'
 import Image from 'next/image'
 import type { SeriesResponse, EpisodeBlueprintResponse } from '@/types/series'
+import { ensureSeasons, resolveSeriesStorylineMode } from '@/lib/series/seasons'
 import { toast } from 'sonner'
 import { useContentTranslation } from '@/i18n/content/useContentTranslation'
 import { EMPTY_ENTITY_I18N, readEntityI18n } from '@/i18n/content/entityI18n'
@@ -141,6 +142,17 @@ export function SeriesCard({
   const displayGenre = series.genre ? resolveContent('genre').text || series.genre : undefined
   const characterCount = series.productionBible?.characters?.length || 0
   const locationCount = series.productionBible?.locations?.length || 0
+  const seasons = useMemo(
+    () =>
+      ensureSeasons(
+        series.productionBible,
+        series.episodeBlueprints || [],
+        series.metadata
+      ),
+    [series.productionBible, series.episodeBlueprints, series.metadata]
+  )
+  const seasonCount = seasons.length
+  const storylineMode = resolveSeriesStorylineMode(series.productionBible, series.metadata)
   const inProgressCount = Math.max(0, (series.startedCount || 0) - (series.completedCount || 0))
   const resonanceScore =
     (series.metadata as any)?.resonance_analysis?.greenlightScore?.score ?? null
@@ -417,17 +429,30 @@ export function SeriesCard({
                 AR {resonanceScore}
               </div>
             ) : null}
-            <div className="bg-black/80 backdrop-blur-sm px-2 py-0.5 rounded text-xs font-medium text-white flex items-center gap-1">
+            <div className="bg-black/80 backdrop-blur-sm px-2 py-0.5 rounded text-xs font-medium text-white flex items-center gap-1.5">
               <Film className="w-3 h-3 text-amber-400" />
+              {seasonCount > 0 && (
+                <>
+                  <span className="text-purple-300">
+                    {seasonCount === 1 ? 'S1' : `${seasonCount} Seasons`}
+                  </span>
+                  <span className="text-gray-500">·</span>
+                </>
+              )}
               {series.episodeCount} {series.episodeCount === 1 ? 'Episode' : 'Episodes'}
             </div>
           </div>
           
           {/* Status Badge */}
-          <div className="absolute top-2 left-2 z-10 pointer-events-none">
+          <div className="absolute top-2 left-2 z-10 pointer-events-none flex items-center gap-1.5">
             <span className={`text-xs px-2.5 py-0.5 rounded-full ${statusStyle.bg} ${statusStyle.text} backdrop-blur-sm border ${statusStyle.border}`}>
               {statusStyle.label}
             </span>
+            {storylineMode === 'serialized' && (
+              <span className="text-[11px] px-2 py-0.5 rounded-full bg-purple-500/25 text-purple-200 backdrop-blur-sm border border-purple-400/35">
+                Season-Long
+              </span>
+            )}
           </div>
         </div>
 

@@ -11,6 +11,11 @@ import {
   buildEpisodeBlueprintBrief,
   resolveSeriesTone,
 } from '@/lib/series/episodeBlueprintBrief'
+import {
+  ensureSeasons,
+  getEpisodePositionInSeason,
+  resolveSeriesStorylineMode,
+} from '@/lib/series/seasons'
 import { getArtStylePresetName } from '@/lib/treatment/blueprintFoundation'
 import { resolveSeriesArtStyleSpec, serializeArtStyleValue } from '@/lib/artStyle/globalArtStyle'
 import { v4 as uuidv4 } from 'uuid'
@@ -84,14 +89,22 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
     const visionPhaseCharacters = buildVisionPhaseCharacters(episode, bible)
     const { locationReferences, objectReferences } = buildVisionPhaseReferences(bible)
     
+    const seriesMeta = (series.metadata || {}) as Record<string, any>
+    const seasons = ensureSeasons(bible, series.episode_blueprints || [], seriesMeta)
+    const epPosition = getEpisodePositionInSeason(episode, seasons)
+    const storylineMode = resolveSeriesStorylineMode(bible, seriesMeta, epPosition.season)
+
     // Build Blueprint prime input from series data for auto-generation
-    const blueprintPrimeInput = buildEpisodeBlueprintBrief(episode, bible, series)
+    const blueprintPrimeInput = buildEpisodeBlueprintBrief(episode, bible, series, {
+      allEpisodes: series.episode_blueprints || [],
+      season: epPosition.season,
+      storylineMode,
+    })
     const seriesTone = resolveSeriesTone(bible)
     console.log(`[${timestamp}] [DEBUG_START_PROJECT] Built prime input (len: ${blueprintPrimeInput.length}):`, blueprintPrimeInput.substring(0, 100).replace(/\n/g, ' '));
 
     // Inherit the shared audience definition & locked Global Art Style from the series
     // so every episode blueprint and production matches the Shared Continuity Library.
-    const seriesMeta = (series.metadata || {}) as Record<string, any>
     const seriesArtStyleSpec = {
       ...resolveSeriesArtStyleSpec({
         seriesId,
@@ -141,6 +154,9 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
         targetAudience: inheritedAudienceDefinition?.description || undefined,
         episodeId,
         episodeNumber: episode.episodeNumber,
+        seasonNumber: epPosition.seasonNumber,
+        episodeInSeason: epPosition.episodeInSeason,
+        storylineMode,
         format: series.metadata?.format || 'narrative',
         genre: series.genre || undefined,
         tone: seriesTone,

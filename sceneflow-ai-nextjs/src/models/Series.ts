@@ -43,6 +43,14 @@ export interface SeriesEpisodeBlueprint {
   plotDevelopments?: string[]
   /** Cliffhanger or setup for next episode */
   episodeHook?: string
+  /** 1-based season number this episode belongs to */
+  seasonNumber?: number
+  /** 1-based episode index within its season */
+  episodeInSeason?: number
+  /** Brief recap / pickup bridge from the previous episode's ending */
+  previousEpisodeRecap?: string
+  /** Role of this episode in the overarching season arc */
+  seasonArcRole?: string
   projectId?: string // Linked when episode is started
   status: 'blueprint' | 'in_progress' | 'completed'
 }

@@ -31,7 +31,7 @@ import {
   type AudienceDefinition,
 } from '@/lib/types/audienceResonance'
 import type { SeriesSynopsisLock } from '@/lib/series/clarifySynopsis'
-import type { SeriesResponse } from '@/types/series'
+import type { SeriesResponse, SeriesStorylineMode } from '@/types/series'
 import {
   DEFAULT_SERIES_PRODUCTION_FORMAT,
   NEW_SERIES_EPISODE_COUNT,
@@ -73,6 +73,7 @@ export default function SeriesPage() {
   const [sortBy, setSortBy] = useState<'recent' | 'alphabetical' | 'episodes'>('recent')
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false)
   const [format, setFormat] = useState(DEFAULT_SERIES_PRODUCTION_FORMAT)
+  const [storylineMode, setStorylineMode] = useState<SeriesStorylineMode>('serialized')
   const [artStyle, setArtStyle] = useState(DEFAULT_ART_STYLE)
   const [artStyleSpec, setArtStyleSpec] = useState<import('@/lib/artStyle/globalArtStyle').ArtStyleSpec | null>(null)
   const [episodeCount, setEpisodeCount] = useState<number>(NEW_SERIES_EPISODE_COUNT)
@@ -114,6 +115,7 @@ export default function SeriesPage() {
 
   const resetCreateForm = () => {
     setFormat(DEFAULT_SERIES_PRODUCTION_FORMAT)
+    setStorylineMode('serialized')
     setArtStyle(DEFAULT_ART_STYLE)
     setArtStyleSpec(null)
     setEpisodeCount(NEW_SERIES_EPISODE_COUNT)
@@ -142,6 +144,7 @@ export default function SeriesPage() {
         metadata: {
           ideaTopic,
           format,
+          storylineMode,
           artStyle,
           ...(artStyleSpec ? { artStyleSpec: { ...artStyleSpec, confirmed: true, source: 'series' } } : {}),
           genre: lockedSynopsis?.genre,
@@ -405,8 +408,8 @@ export default function SeriesPage() {
           <div className="space-y-4 pt-4">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 rounded-xl border border-gray-800 bg-gray-950/60 px-3.5 py-2.5">
               <div>
-                <p className="text-xs font-semibold text-gray-200">Initial Season Length</p>
-                <p className="text-[11px] text-gray-400">Choose how many episode blueprints to generate first</p>
+                <p className="text-xs font-semibold text-gray-200">Season 1 Length</p>
+                <p className="text-[11px] text-gray-400">Choose how many episodes to plan for Season 1 (you can add more or launch Season 2+ later)</p>
               </div>
               <div className="inline-flex items-center gap-1 rounded-lg bg-gray-900 p-1 border border-gray-800">
                 {EPISODE_COUNT_OPTIONS.map((count) => (
@@ -430,6 +433,8 @@ export default function SeriesPage() {
               key={createSession}
               format={format}
               onFormatChange={setFormat}
+              storylineMode={storylineMode}
+              onStorylineModeChange={setStorylineMode}
               audience={audienceDef}
               onAudienceChange={setAudienceDef}
               artStyle={artStyle}

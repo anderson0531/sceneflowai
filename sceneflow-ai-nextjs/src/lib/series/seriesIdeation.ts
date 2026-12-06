@@ -12,12 +12,15 @@ import {
   resolveSeriesArtStyleSpec,
   serializeArtStyleValue,
 } from '@/lib/artStyle/globalArtStyle'
+import type { SeriesStorylineMode } from '@/types/series'
+import { resolveSeriesStorylineMode } from '@/lib/series/seasons'
 
 export interface SeriesIdeationSeedSource {
   maxEpisodes?: number
   targetAudience?: string | null
   metadata?: Record<string, unknown> | null
   productionBible?: {
+    storylineMode?: SeriesStorylineMode
     aesthetic?: {
       artStyle?: unknown
       artStyleSpec?: unknown
@@ -29,6 +32,7 @@ export interface SeriesIdeationSeedSource {
 export interface SeriesIdeationSeed {
   format: string
   episodeCount: number
+  storylineMode: SeriesStorylineMode
   artStyle: string
   artStyleSpec: ArtStyleSpec
   draft: string
@@ -119,9 +123,15 @@ export function readSeriesIdeationSeed(series: SeriesIdeationSeedSource): Series
     productionBible: series.productionBible ?? undefined,
   })
 
+  const storylineMode = resolveSeriesStorylineMode(
+    series.productionBible as any,
+    meta
+  )
+
   return {
     format,
     episodeCount,
+    storylineMode,
     artStyle: serializeArtStyleValue(artStyleSpec),
     artStyleSpec,
     draft: locked ? '' : ideaTopic,

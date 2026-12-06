@@ -11,6 +11,7 @@ import {
   isNonFictionProductionFormat,
 } from '@/config/series/productionFormats'
 import { buildArtStylePromptBlock } from '@/lib/treatment/blueprintFoundation'
+import type { SeriesStorylineMode } from '@/types/series'
 
 export type ClarifySynopsisSurface = 'series' | 'project'
 
@@ -31,6 +32,8 @@ export interface ClarifySynopsisInput {
   surface?: ClarifySynopsisSurface
   /** Project length hint. Series prompts use episode count instead. */
   scope?: string
+  /** Series storyline structure: continuous season-long serialized arc vs episodic standalone episodes. */
+  storylineMode?: SeriesStorylineMode
   /** Existing baseline blueprint when clarifying new direction in Blueprint Director. */
   baselineBlueprint?: Record<string, unknown>
 }
@@ -223,17 +226,20 @@ SCOPE: ${scope}
 TARGET AUDIENCE: ${audience || 'Not specified'}`
       : `You are a development producer helping a creator ideate a multi-episode series before an AI writes the full storyline.
 
-Use the production type, the locked art style, the target audience, and the conversation to write an optimized series synopsis. The synopsis is the brief the storyline generator will follow.
+Use the production type, the storyline structure, the locked art style, the target audience, and the conversation to write an optimized series synopsis. The synopsis is the brief the storyline generator will follow.
 
 PRODUCTION TYPE: ${format}
-EPISODE COUNT: ${episodeCount}
+SEASON 1 EPISODE COUNT: ${episodeCount}
+STORYLINE STRUCTURE: ${input.storylineMode === 'serialized' ? `Season-Long Serialized Storyline (one continuous, detailed narrative unfolding across all ${episodeCount} episodes of Season 1)` : `Episodic (standalone episode stories connected by shared world, cast, and recurring threads)`}
 TARGET AUDIENCE: ${audience || 'Not specified'}`
 
   const lengthInstruction = hasBaseline
     ? 'Write a clear 2-5 sentence direction brief describing the updated creative direction relative to the baseline blueprint.'
     : surface === 'project'
       ? 'Write a synopsis of 2-5 sentences for this single production.'
-      : `Write a synopsis of 2-5 sentences shaped for ${episodeCount} episodes.`
+      : input.storylineMode === 'serialized'
+        ? `Write a synopsis of 3-5 sentences shaped for ONE continuous, season-long storyline spanning all ${episodeCount} episodes of Season 1 (with clear beginning stakes, escalating middle turns, and a season-culminating climax).`
+        : `Write a synopsis of 2-5 sentences shaped for ${episodeCount} episodes.`
 
   const synopsisField = hasBaseline
     ? '<optimized 2-5 sentence direction brief combining the creator direction with the baseline blueprint context>'

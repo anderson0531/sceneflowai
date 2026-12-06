@@ -5,7 +5,14 @@ import { sequelize } from '@/config/database'
 import { resolveUser } from '@/lib/userHelper'
 import { callLLM } from '@/services/llmGateway'
 import { v4 as uuidv4 } from 'uuid'
-import { StoryThread } from '@/types/series'
+import { StoryThread, type SeriesSeason, type SeriesStorylineMode } from '@/types/series'
+import {
+  computeSerializedArcPhase,
+  ensureSeasons,
+  normalizeSeasonArcRoadmap,
+  normalizeStorylineMode,
+  resolveSeriesStorylineMode,
+} from '@/lib/series/seasons'
 import { SERIES_CHARACTER_NAMING_BLOCK } from '@/lib/character/characterNamingPrompt'
 import { enforceEnsembleFamilyConsistency } from '@/lib/character/characterFamily'
 import {
@@ -26,6 +33,7 @@ import {
   serializeArtStyleValue,
 } from '@/lib/artStyle/globalArtStyle'
 import {
+  buildEpisodeBatchPrompt,
   getSeriesFormatMapping,
   seriesBibleSchemaBlock,
   seriesBibleTaskBlock,
@@ -199,7 +207,10 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
       genre,
       tone,
       format = 'narrative',
-      artStyle
+      artStyle,
+      storylineMode: requestedStorylineMode,
+      seasonTitle: requestedSeasonTitle,
+      seasonArc: requestedSeasonArc,
     } = body
     
     if (!topic && !regenerateField) {
@@ -241,6 +252,17 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
       series.metadata && typeof series.metadata === 'object' && !Array.isArray(series.metadata)
         ? (series.metadata as Record<string, unknown>)
         : {}
+    const storylineMode: SeriesStorylineMode = requestedStorylineMode
+      ? normalizeStorylineMode(requestedStorylineMode)
+      : resolveSeriesStorylineMode(series.production_bible, existingMetaForStyle)
+    const seasonTitle =
+      typeof requestedSeasonTitle === 'string' && requestedSeasonTitle.trim()
+        ? requestedSeasonTitle.trim()
+        : 'Season 1'
+    const seasonArcDirection =
+      typeof requestedSeasonArc === 'string' && requestedSeasonArc.trim()
+        ? requestedSeasonArc.trim()
+        : undefined
     const requestedArtStyle = typeof artStyle === 'string' ? artStyle.trim() : ''
     const requestedArtStyleSpec = isArtStyleSpecLike((body as any)?.artStyleSpec)
       ? (body as any).artStyleSpec
@@ -304,6 +326,9 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
           genre,
           tone,
           format,
+          storylineMode,
+          seasonTitle,
+          seasonArcDirection,
           storyLocale,
           artStyle: lockedArtStyleId,
           localization: seriesLocalization,
@@ -336,6 +361,18 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
     
     updatedBible.version = incrementVersion(currentBible.version || '1.0.0')
     updatedBible.lastUpdated = new Date().toISOString()
+    updatedBible.storylineMode = storylineMode
+    if (!updatedBible.seasons?.length) {
+      const nextBlueprints = generatedData.episodeBlueprints
+        ? preserveExisting
+          ? mergeEpisodeBlueprints(series.episode_blueprints || [], generatedData.episodeBlueprints)
+          : generatedData.episodeBlueprints
+        : series.episode_blueprints || []
+      updatedBible.seasons = ensureSeasons(updatedBible, nextBlueprints, {
+        ...existingMetaForStyle,
+        storylineMode,
+      })
+    }
     if (lockedArtStyleId) {
       const resolvedArtStyle = resolveSeriesArtStyle({
         artStyle: lockedArtStyleId,
@@ -377,6 +414,7 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
       metadata: {
         ...existingMeta,
         format,
+        storylineMode,
         ...(lockedArtStyleId
           ? {
               artStyle: resolveSeriesArtStyle({
@@ -505,12 +543,19 @@ async function generateFullSeriesStoryline(
     genre?: string
     tone?: string
     format?: string
+    storylineMode?: SeriesStorylineMode
+    seasonTitle?: string
+    seasonArcDirection?: string
     storyLocale?: string
     artStyle?: string
     localization?: CharacterLocalizationContext
   }
 ): Promise<any> {
-  console.log(`[generateFullSeriesStoryline] Generating ${episodeCount} episodes with Flash workhorse`)
+  const storylineMode: SeriesStorylineMode = options.storylineMode ?? 'episodic'
+  const seasonTitle = options.seasonTitle?.trim() || 'Season 1'
+  console.log(
+    `[generateFullSeriesStoryline] Generating ${episodeCount} episodes (${storylineMode}) with Flash workhorse`
+  )
   
   const format = options.format || 'narrative'
   const artStyleBlock = options.artStyle ? buildArtStylePromptBlock(options.artStyle).trim() : ''
@@ -535,19 +580,21 @@ async function generateFullSeriesStoryline(
 
 TOPIC: ${topic}
 PRODUCTION TYPE: ${format}
+STORYLINE STRUCTURE: ${storylineMode === 'serialized' ? `SERIALIZED SEASON-LONG STORYLINE (Season 1 spans ${episodeCount} continuous chapters)` : `EPISODIC (${episodeCount} standalone episodes in a shared world)`}
+${options.seasonArcDirection ? `SEASON 1 ARC DIRECTION: ${options.seasonArcDirection}` : ''}
 ${options.genre ? `GENRE: ${options.genre}` : ''}
 ${options.tone ? `TONE: ${options.tone}` : ''}
-TOTAL PLANNED EPISODES/INSTALLMENTS: ${episodeCount}
+TOTAL PLANNED EPISODES/INSTALLMENTS IN SEASON 1: ${episodeCount}
 TO GENERATE NOW: 0
 
-${seriesBibleTaskBlock(format, episodeCount)}
+${seriesBibleTaskBlock(format, episodeCount, storylineMode, 1)}
 
 ${SERIES_CHARACTER_NAMING_BLOCK}
 ${localizationBlock ? `\n${localizationBlock}\n` : ''}
 ${mapping.mappingInstruction}
 ${artStyleBlock ? `${artStyleBlock}\nvisualGuidelines must describe how this locked art style appears on screen. Do not switch to a different medium.\n` : ''}${languageBlock}
 Return ONLY valid JSON:
-${seriesBibleSchemaBlock(format)}`
+${seriesBibleSchemaBlock(format, storylineMode, episodeCount)}`
 
   const bibleResponse = await callLLM(
     { 
@@ -582,17 +629,51 @@ ${seriesBibleSchemaBlock(format)}`
       updatedAt: new Date().toISOString()
     }))
   }
-  
+
+  // Extract Season 1 master arc & episode-by-episode roadmap from Phase 1 bible
+  const rawSeasonArc =
+    typeof parsed.productionBible?.seasonArc === 'string' && parsed.productionBible.seasonArc.trim()
+      ? parsed.productionBible.seasonArc.trim()
+      : options.seasonArcDirection || parsed.productionBible?.synopsis || ''
+  const rawSeasonCliffhanger =
+    typeof parsed.productionBible?.seasonCliffhanger === 'string' &&
+    parsed.productionBible.seasonCliffhanger.trim()
+      ? parsed.productionBible.seasonCliffhanger.trim()
+      : undefined
+  const seasonArcRoadmap = normalizeSeasonArcRoadmap(
+    parsed.productionBible?.seasonArcRoadmap,
+    episodeCount
+  )
+  const roadmapByEp = new Map(seasonArcRoadmap.map((beat) => [beat.seasonEpisodeNumber, beat]))
+
+  // Keep clean fields on productionBible and initialize Season 1
+  if (parsed.productionBible && typeof parsed.productionBible === 'object') {
+    delete parsed.productionBible.seasonArc
+    delete parsed.productionBible.seasonCliffhanger
+    delete parsed.productionBible.seasonArcRoadmap
+    parsed.productionBible.storylineMode = storylineMode
+  }
+
   if (parsed.episodeBlueprints) {
-    parsed.episodeBlueprints = parsed.episodeBlueprints.map((ep: any, i: number) => ({
-      ...ep,
-      id: ep.id || `ep_${i + 1}_${uuidv4().slice(0, 8)}`,
-      episodeNumber: ep.episodeNumber || i + 1,
-      status: 'blueprint',
-      storyThreads: ep.storyThreads || [],
-      plotDevelopments: ep.plotDevelopments || [],
-      episodeHook: ep.episodeHook || ''
-    }))
+    parsed.episodeBlueprints = parsed.episodeBlueprints.map((ep: any, i: number) => {
+      const epNum = ep.episodeNumber || i + 1
+      return {
+        ...ep,
+        id: ep.id || `ep_${epNum}_${uuidv4().slice(0, 8)}`,
+        episodeNumber: epNum,
+        seasonNumber: 1,
+        episodeInSeason: epNum,
+        seasonArcRole:
+          ep.seasonArcRole ||
+          roadmapByEp.get(epNum)?.arcPhase ||
+          (storylineMode === 'serialized' ? computeSerializedArcPhase(epNum, episodeCount) : undefined),
+        previousEpisodeRecap: ep.previousEpisodeRecap || undefined,
+        status: 'blueprint',
+        storyThreads: ep.storyThreads || [],
+        plotDevelopments: ep.plotDevelopments || [],
+        episodeHook: ep.episodeHook || ''
+      }
+    })
   }
   
   // Phase 2: Generate remaining episodes in batches if needed
@@ -603,14 +684,31 @@ ${seriesBibleSchemaBlock(format)}`
     const batchSize = Math.min(remainingCount, EPISODE_BATCH_SIZE)
     const startEpisodeNum = generatedCount + 1
     
-    console.log(`[generateFullSeriesStoryline] Generating batch: episodes ${startEpisodeNum}-${startEpisodeNum + batchSize - 1}`)
+    console.log(`[generateFullSeriesStoryline] Generating batch: S1E${String(startEpisodeNum).padStart(2, '0')}-S1E${String(startEpisodeNum + batchSize - 1).padStart(2, '0')} (${storylineMode})`)
     
     // Build continuity context from existing episodes
     const existingEpisodes = parsed.episodeBlueprints || []
-    const recentEpisodes = existingEpisodes.slice(-3)
+    const recentEpisodes = existingEpisodes.slice(-5)
     const episodeSummaries = recentEpisodes
-      .map((ep: any) => `Ep ${ep.episodeNumber}: "${ep.title}" - ${ep.logline}${ep.episodeHook ? ` [Hook: ${ep.episodeHook}]` : ''}`)
+      .map((ep: any) => `S1E${String(ep.episodeInSeason || ep.episodeNumber).padStart(2, '0')} (Ep ${ep.episodeNumber}): "${ep.title}" - ${ep.logline}${ep.episodeHook ? ` [Ending Hook: ${ep.episodeHook}]` : ''}`)
       .join('\n')
+
+    const lastEpisode = existingEpisodes[existingEpisodes.length - 1]
+    const lastBeats = Array.isArray(lastEpisode?.beats) ? lastEpisode.beats : []
+    const finalBeatObj = lastBeats[lastBeats.length - 1]
+    const previousEpisodeDetail = lastEpisode
+      ? {
+          episodeNumber: lastEpisode.episodeNumber,
+          episodeInSeason: lastEpisode.episodeInSeason || lastEpisode.episodeNumber,
+          title: lastEpisode.title || `Episode ${lastEpisode.episodeNumber}`,
+          synopsis: lastEpisode.synopsis,
+          finalBeat: finalBeatObj
+            ? `${finalBeatObj.title || 'Final Beat'}: ${finalBeatObj.description || ''}`.trim()
+            : undefined,
+          episodeHook: lastEpisode.episodeHook,
+          plotDevelopments: lastEpisode.plotDevelopments,
+        }
+      : undefined
     
     // Gather active story threads
     const activeThreads: StoryThread[] = []
@@ -626,78 +724,35 @@ ${seriesBibleSchemaBlock(format)}`
         }
       }
     }
-    
-    // Names now exist in the bible, so protect them for every subsequent batch.
-    const batchLanguageBlock = localeDirective(options.storyLocale, {
-      properNouns: buildProperNounGlossary(
-        {
-          characters: parsed.productionBible?.characters,
-          locations: parsed.productionBible?.locations,
-        },
-        [parsed.title]
-      ),
-      keepEnglishFields: ['act', 'status', 'type', 'role'],
+
+    const batchPrompt = buildEpisodeBatchPrompt({
+      seriesTitle: parsed.title,
+      logline: parsed.logline,
+      synopsis: parsed.productionBible?.synopsis || '',
+      genre: parsed.genre || options.genre,
+      tone: parsed.productionBible?.toneGuidelines || options.tone,
+      format,
+      storylineMode,
+      seasonNumber: 1,
+      seasonTitle,
+      seasonArc: rawSeasonArc || undefined,
+      seasonEpisodeStart: startEpisodeNum,
+      seasonPlannedEpisodes: episodeCount,
+      seasonArcRoadmap,
+      previousEpisodeDetail,
+      artStyle: options.artStyle,
+      characters: parsed.productionBible?.characters,
+      locations: parsed.productionBible?.locations,
+      props: parsed.productionBible?.props,
+      protagonist: parsed.productionBible?.protagonist,
+      antagonistConflict: parsed.productionBible?.antagonistConflict,
+      episodeSummaries,
+      activeThreads,
+      totalPlannedEpisodes: episodeCount,
+      startEpisodeNumber: startEpisodeNum,
+      count: batchSize,
+      storyLocale: options.storyLocale,
     })
-
-    const continuation = mapping.nonFiction
-      ? `Continue the stated subject. Each new installment must:
-1. Pick up logically from the previous installment
-2. Advance the subject, lesson, or report
-3. End with a preview of the next installment (unless finale)
-Do NOT invent a fictional plot, antagonist, or fatal flaw.`
-      : `Continue the story naturally. Each new installment must:
-1. Pick up logically from the previous installment
-2. Advance active threads
-3. End with a hook for the next installment (unless finale)`
-
-    const batchPrompt = `${mapping.personaInstruction}
-
-SERIES/PRODUCTION: ${parsed.title}
-LOGLINE: ${parsed.logline}
-SYNOPSIS: ${parsed.productionBible?.synopsis || ''}
-PRODUCTION TYPE: ${format}
-GENRE: ${parsed.genre || options.genre || 'Unspecified'}
-TONE: ${parsed.productionBible?.toneGuidelines || options.tone || ''}
-
-CHARACTERS/SUBJECTS:
-${parsed.productionBible?.characters?.map((c: any) => `- ${c.name} (${c.role}): ${c.description}`).join('\n') || 'Not specified'}
-
-${mapping.leadLabel}: ${parsed.productionBible?.protagonist?.name || 'Not specified'} - Goal/Role: ${parsed.productionBible?.protagonist?.goal || ''}, Trait: ${parsed.productionBible?.protagonist?.flaw || ''}
-
-${mapping.oppositionLabel}: ${parsed.productionBible?.antagonistConflict?.description || 'Not specified'}
-
-PREVIOUS INSTALLMENTS (last 3):
-${episodeSummaries || 'None'}
-
-${mapping.threadsLabel}:
-${activeThreads.map(t => `- ${t.name} (${t.type}): ${t.status} - ${t.description || ''}`).join('\n') || 'None yet'}
-
-TOTAL LENGTH: ${episodeCount} installments
-NOW GENERATING: ${startEpisodeNum} to ${startEpisodeNum + batchSize - 1}
-
-${continuation}
-
-${mapping.mappingInstruction}
-${artStyleBlock ? `${artStyleBlock}\nKeep every installment in this locked art style.\n` : ''}${batchLanguageBlock}
-Return ONLY valid JSON array:
-[
-  {
-    "episodeNumber": ${startEpisodeNum},
-    "title": "Title",
-    "logline": "One sentence hook",
-    "synopsis": "Full summary",
-    "beats": [
-      {"beatNumber": 1, "title": "Opening", "description": "${mapping.nonFiction ? 'Continue the subject' : 'Pickup from previous'}", "act": 1},
-      {"beatNumber": 2, "title": "Middle", "description": "${mapping.nonFiction ? 'Develop the subject' : 'Core action'}", "act": 2},
-      {"beatNumber": 3, "title": "End", "description": "${mapping.nonFiction ? 'What this installment established' : 'Climax/resolution'}", "act": 3}
-    ],
-    "characters": [{"characterId": "char_1", "role": "${mapping.nonFiction ? 'narrator' : 'protagonist'}"}],
-    "storyThreads": [{"id": "thread_1", "name": "Name", "type": "main", "status": "developing", "description": "Progress"}],
-    "plotDevelopments": ["Key development"],
-    "episodeHook": "Setup for next",
-    "status": "blueprint"
-  }
-]`
 
     const batchResponse = await callLLM(
       { 
@@ -713,21 +768,58 @@ Return ONLY valid JSON array:
     const batchParsed = safeParseJSON(batchResponse)
     const newEpisodes = Array.isArray(batchParsed) ? batchParsed : (batchParsed.episodes || batchParsed.episodeBlueprints || [])
     
-    // Add IDs and normalize
-    const normalizedEpisodes = newEpisodes.map((ep: any, i: number) => ({
-      ...ep,
-      id: `ep_${startEpisodeNum + i}_${uuidv4().slice(0, 8)}`,
-      episodeNumber: startEpisodeNum + i,
-      status: 'blueprint',
-      storyThreads: ep.storyThreads || [],
-      plotDevelopments: ep.plotDevelopments || [],
-      episodeHook: ep.episodeHook || ''
-    }))
+    // Add IDs and normalize season metadata
+    const normalizedEpisodes = newEpisodes.map((ep: any, i: number) => {
+      const epNum = startEpisodeNum + i
+      return {
+        ...ep,
+        id: `ep_${epNum}_${uuidv4().slice(0, 8)}`,
+        episodeNumber: epNum,
+        seasonNumber: 1,
+        episodeInSeason: epNum,
+        seasonArcRole:
+          (typeof ep.seasonArcRole === 'string' && ep.seasonArcRole.trim()) ||
+          roadmapByEp.get(epNum)?.arcPhase ||
+          (storylineMode === 'serialized' ? computeSerializedArcPhase(epNum, episodeCount) : undefined),
+        previousEpisodeRecap:
+          typeof ep.previousEpisodeRecap === 'string' && ep.previousEpisodeRecap.trim()
+            ? ep.previousEpisodeRecap.trim()
+            : undefined,
+        status: 'blueprint',
+        storyThreads: ep.storyThreads || [],
+        plotDevelopments: ep.plotDevelopments || [],
+        episodeHook: ep.episodeHook || ''
+      }
+    })
     
     parsed.episodeBlueprints = [...(parsed.episodeBlueprints || []), ...normalizedEpisodes]
     generatedCount = parsed.episodeBlueprints.length
     
     console.log(`[generateFullSeriesStoryline] Generated ${normalizedEpisodes.length} episodes, total: ${generatedCount}`)
+  }
+
+  // Persist Season 1 structure in productionBible.seasons
+  const season1EpisodeNumbers = (parsed.episodeBlueprints || [])
+    .map((ep: any) => ep.episodeNumber)
+    .filter((n: unknown): n is number => typeof n === 'number')
+    .sort((a: number, b: number) => a - b)
+
+  const season1: SeriesSeason = {
+    id: 'season-1',
+    number: 1,
+    title: seasonTitle,
+    episodeNumbers: season1EpisodeNumbers,
+    storylineMode,
+    ...(rawSeasonArc ? { seasonArc: rawSeasonArc } : {}),
+    plannedEpisodeCount: Math.max(episodeCount, season1EpisodeNumbers.length),
+    ...(seasonArcRoadmap.length > 0 ? { arcRoadmap: seasonArcRoadmap } : {}),
+    ...(rawSeasonCliffhanger ? { seasonCliffhanger: rawSeasonCliffhanger } : {}),
+    createdAt: new Date().toISOString(),
+  }
+  parsed.productionBible = {
+    ...(parsed.productionBible || {}),
+    storylineMode,
+    seasons: [season1],
   }
   
   return parsed

@@ -2,6 +2,7 @@
 
 import { useState, useCallback, useEffect } from 'react'
 import type {
+  AddEpisodesRequest,
   SeriesResponse,
   CreateSeriesRequest,
   UpdateSeriesRequest,
@@ -265,16 +266,21 @@ export function useSeries(seriesId: string | null) {
     }
   }, [seriesId])
 
-  const addMoreEpisodes = useCallback(async (count: number = 5) => {
+  const addMoreEpisodes = useCallback(async (countOrOptions: number | AddEpisodesRequest = 5) => {
     if (!seriesId) throw new Error('No series selected')
-    
+
+    const payload: AddEpisodesRequest =
+      typeof countOrOptions === 'number'
+        ? { count: countOrOptions }
+        : { count: 5, ...countOrOptions }
+
     setIsGenerating(true)
     
     try {
       const response = await fetch(`${API_BASE}/${seriesId}/episodes/add`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ count })
+        body: JSON.stringify(payload)
       })
       const data = await response.json()
       
@@ -282,13 +288,15 @@ export function useSeries(seriesId: string | null) {
         throw new Error(data.error || 'Failed to add episodes')
       }
       
-      // Refresh the series to get updated episodes
+      // Refresh the series to get updated episodes & seasons
       await fetchSeries()
       
       return {
         added: data.added,
         totalEpisodes: data.totalEpisodes,
         newEpisodes: data.newEpisodes,
+        season: data.season,
+        seasons: data.seasons,
         canAddMore: data.canAddMore
       }
     } catch (err) {
