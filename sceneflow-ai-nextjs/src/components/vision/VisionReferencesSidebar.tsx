@@ -27,6 +27,7 @@ import {
   slimSceneForObjectUsage,
 } from '@/lib/vision/objectBeatUsage'
 import { LocationLibrary } from './LocationLibrary'
+import { PropLibrary } from './PropLibrary'
 import { ReferenceLibraryLookupBar } from './ReferenceLibraryLookupBar'
 import {
   filterLocationReferences,
@@ -70,6 +71,11 @@ import {
 } from '@/lib/referenceLibrary/visionProjection'
 import type { ReferenceAssetRecord } from '@/types/referenceLibrary'
 import { patchLocationVersion } from '@/lib/vision/locationVersionResolve'
+import {
+  patchPropVersion,
+  withStaleDownstreamPropVersionsAfterVersionChange,
+  withStalePropVersionsAfterBaseChange,
+} from '@/lib/vision/propVersionResolve'
 
 // Extended scene type for Scene tab that includes sceneDirection
 interface SceneWithDirection {
@@ -1475,6 +1481,12 @@ export function VisionReferencesSidebar(props: VisionReferencesSidebarProps) {
     setImageEditModalOpen(true)
   }
 
+  // Handler for prop base or variation image edit (triggered from PropLibrary)
+  const handleEditPropImage = (imageUrl: string, referenceId: string, versionId?: string) => {
+    setEditingImageData({ url: imageUrl, referenceId, type: 'object', versionId })
+    setImageEditModalOpen(true)
+  }
+
   // Handler for character image edit (triggered from CharacterLibrary)
   const handleEditCharacterImage = (characterId: string, imageUrl: string) => {
     setEditingImageData({ url: imageUrl, referenceId: characterId, type: 'character', characterId })
@@ -1506,8 +1518,35 @@ export function VisionReferencesSidebar(props: VisionReferencesSidebarProps) {
         return { ...loc, imageUrl: newImageUrl }
       })
       await onUpdateLocationReferences(updatedLocations)
-    } else if ((editingImageData.type === 'scene' || editingImageData.type === 'object') && onUpdateReferenceImage) {
-      await onUpdateReferenceImage(editingImageData.type, editingImageData.referenceId, newImageUrl)
+    } else if (editingImageData.type === 'object' && editingImageData.versionId && onUpdateObjectReference) {
+      const targetProp = objectReferences.find((o) => o.id === editingImageData.referenceId)
+      if (targetProp) {
+        const patched = patchPropVersion(targetProp, editingImageData.versionId, {
+          imageUrl: newImageUrl,
+          needsImageRegen: false,
+        })
+        const cascaded = withStaleDownstreamPropVersionsAfterVersionChange(
+          patched,
+          editingImageData.versionId
+        )
+        await onUpdateObjectReference(targetProp.id, { versions: cascaded.versions })
+      }
+    } else if (editingImageData.type === 'object') {
+      const targetProp = objectReferences.find((o) => o.id === editingImageData.referenceId)
+      if (targetProp?.versions?.length && onUpdateObjectReference) {
+        const staled = withStalePropVersionsAfterBaseChange({
+          ...targetProp,
+          imageUrl: newImageUrl,
+        })
+        await onUpdateObjectReference(targetProp.id, {
+          imageUrl: newImageUrl,
+          versions: staled.versions,
+        })
+      } else if (onUpdateReferenceImage) {
+        await onUpdateReferenceImage('object', editingImageData.referenceId, newImageUrl)
+      }
+    } else if (editingImageData.type === 'scene' && onUpdateReferenceImage) {
+      await onUpdateReferenceImage('scene', editingImageData.referenceId, newImageUrl)
     }
 
     setImageEditModalOpen(false)
@@ -2221,28 +2260,32 @@ export function VisionReferencesSidebar(props: VisionReferencesSidebarProps) {
                   {libraryFilterEmptyMessage('objects', objectSceneFilter, objectQuery)}
                 </div>
               ) : (
-                visibleObjects.map((reference) => (
-                  <DraggableReferenceCard
-                    key={reference.id}
-                    reference={reference}
-                    beatCount={objectBeatCounts.get(normalizeObjectName(reference.name))}
-                    onRemove={() => onRemoveReference('object', reference.id)}
-                    onEditImage={handleEditReferenceImage}
-                    referenceType="object"
-                    projectId={projectId}
-                    artStyle={props.artStyle || props.defaultArtStyle}
-                    splitLayout={splitLayout}
-                    onOpenObjectPromptDialog={(ref) => setObjectRegenerateTarget(ref)}
-                    onOpenObjectDirector={(ref) => setObjectDirectorTarget(ref)}
-                    onUpdateObjectReference={onUpdateObjectReference}
-                    isFocused={focusedObjectId === reference.id}
-                    onImageUploaded={(refId, refType, imageUrl) => {
-                      if (onUpdateReferenceImage) {
-                        onUpdateReferenceImage(refType, refId, imageUrl)
-                      }
-                    }}
-                  />
-                ))
+                <PropLibrary
+                  objectReferences={visibleObjects}
+                  scenes={allScenes as Array<Record<string, unknown>>}
+                  objectBeatCounts={objectBeatCounts}
+                  projectId={projectId}
+                  artStyle={props.artStyle || props.defaultArtStyle}
+                  screenplayContext={screenplayContext}
+                  splitLayout={splitLayout}
+                  onRemoveProp={(refId) => onRemoveReference('object', refId)}
+                  onUpdateObjectReference={onUpdateObjectReference}
+                  onUpdateReferenceImage={onUpdateReferenceImage}
+                  onEditPropImage={handleEditPropImage}
+                  onOpenObjectPromptDialog={(ref) => setObjectRegenerateTarget(ref)}
+                  onOpenObjectDirector={(ref) => setObjectDirectorTarget(ref)}
+                  focusTarget={
+                    deepLink?.tab === 'object'
+                      ? {
+                          objectId: deepLink.objectId ?? focusedObjectId ?? undefined,
+                          versionId: deepLink.versionId,
+                          nonce: deepLink.nonce ?? 1,
+                        }
+                      : focusedObjectId
+                        ? { objectId: focusedObjectId, nonce: 0 }
+                        : null
+                  }
+                />
               )}
             </div>
           )}

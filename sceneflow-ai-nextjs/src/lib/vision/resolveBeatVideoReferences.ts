@@ -31,6 +31,10 @@ import {
   locationReferenceForGeneration,
 } from '@/lib/vision/locationVersionResolve'
 import {
+  objectReferenceForGeneration,
+  type PropBeatPosition,
+} from '@/lib/vision/propVersionResolve'
+import {
   buildCharacterReferenceEntries,
   buildLocationReferenceEntry,
   buildPropReferenceEntries,
@@ -506,8 +510,28 @@ export function resolveBeatVideoReferences(
   const propImportanceRank = (importance?: string): number =>
     importance === 'critical' ? 0 : importance === 'important' ? 1 : 2
 
+  const videoSceneNumRaw = Number(
+    (scene as { sceneNumber?: unknown; scene_number?: unknown })?.sceneNumber ??
+      (scene as { scene_number?: unknown })?.scene_number ??
+      (typeof beatSourceSceneIndex === 'number' ? beatSourceSceneIndex + 1 : 0)
+  )
+  const videoSceneBeats = getSceneBeats(scene)
+  const videoMatchedBeatIdx = beat.beatId
+    ? videoSceneBeats.findIndex((b) => b.beatId === beat.beatId)
+    : -1
+  const propBeatPosition: PropBeatPosition | undefined =
+    Number.isFinite(videoSceneNumRaw) && videoSceneNumRaw > 0
+      ? {
+          sceneNumber: videoSceneNumRaw,
+          beatIndex: videoMatchedBeatIdx >= 0 ? videoMatchedBeatIdx : 0,
+          beatId: beat.beatId,
+        }
+      : undefined
+
   const objectImageReferences = (selection.objectRefIds ?? [])
     .map((id) => objectReferences.find((o) => o.id === id))
+    .filter((o): o is VisualReference => !!o)
+    .map((obj) => (propBeatPosition ? objectReferenceForGeneration(obj, propBeatPosition) : obj))
     .filter((o): o is VisualReference => !!o?.imageUrl)
     .sort((a, b) => propImportanceRank(a.importance) - propImportanceRank(b.importance))
     .map((obj) => ({

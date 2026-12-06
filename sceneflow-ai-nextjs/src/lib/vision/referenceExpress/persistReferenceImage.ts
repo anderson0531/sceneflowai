@@ -12,6 +12,7 @@ import {
   locationFingerprint,
   locationVersionFingerprint,
   propFingerprint,
+  propVersionFingerprint,
   wardrobeFingerprint,
   type CastSource,
   type LocationSource,
@@ -223,6 +224,22 @@ export async function persistReferenceImage(input: {
           return { ...location, versions: nextVersions }
         }
 
+        if (kind === 'prop' && versionId) {
+          const prop = entry as PropSource
+          const versions = Array.isArray(prop.versions) ? prop.versions : []
+          let versionFound = false
+          const nextVersions = versions.map((version) => {
+            if (version.id !== versionId) return version
+            versionFound = true
+            staleSource =
+              propVersionFingerprint(prop, version) !== expectedFingerprint
+            return { ...version, ...patch, needsImageRegen: false }
+          })
+          if (!versionFound) return entry
+          saved = true
+          return { ...prop, versions: nextVersions }
+        }
+
         saved = true
         staleSource =
           kind === 'location'
@@ -231,7 +248,9 @@ export async function persistReferenceImage(input: {
         return {
           ...entry,
           ...patch,
-          ...(kind === 'location' && typeof patch.imageUrl === 'string' && patch.imageUrl
+          ...((kind === 'location' || kind === 'prop') &&
+          typeof patch.imageUrl === 'string' &&
+          patch.imageUrl
             ? {
                 versions: (
                   Array.isArray((entry as { versions?: unknown }).versions)

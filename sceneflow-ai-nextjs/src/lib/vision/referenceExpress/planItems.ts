@@ -23,6 +23,7 @@ import {
   parseLocationVersionRequirementId,
   sortLocationVersionsChronologically,
 } from '@/lib/vision/locationVersionResolve'
+import { sortPropVersionsChronologically } from '@/lib/vision/propVersionResolve'
 import { filterScenesForLocation } from '@/lib/vision/mountedSetFixtures'
 import {
   resolveParentLocationAnchor,
@@ -134,7 +135,22 @@ export type PropSource = {
   generationPrompt?: string
   category?: string
   importance?: string
+  dimensions?: string
   sceneNumbers?: number[]
+  versions?: Array<{
+    id?: string
+    name?: string
+    stateNotes?: string
+    imageUrl?: string
+    generationPrompt?: string
+    needsImageRegen?: boolean
+    sceneNumbers?: number[]
+    appliesFrom?: {
+      sceneNumber: number
+      beatIndex: number
+      beatId?: string
+    }
+  }>
   [key: string]: unknown
 }
 
@@ -221,6 +237,19 @@ export function propFingerprint(prop: PropSource): string {
   ])
 }
 
+export function propVersionFingerprint(
+  prop: PropSource,
+  version: NonNullable<PropSource['versions']>[number]
+): string {
+  return fingerprintSource([
+    prop.name,
+    prop.description,
+    version.name,
+    version.stateNotes,
+    version.generationPrompt,
+  ])
+}
+
 const hasImage = (url?: string): boolean => Boolean(url && url.trim())
 
 function wardrobeImageUrl(wardrobe: {
@@ -263,7 +292,9 @@ export function shouldIncludeNestedStills(scope: ReferenceExpressScope): boolean
   if (scope.sceneIndices?.length) return true
   return (
     scope.kinds?.length === 1 &&
-    (scope.kinds[0] === 'location' || scope.kinds[0] === 'cast')
+    (scope.kinds[0] === 'location' ||
+      scope.kinds[0] === 'cast' ||
+      scope.kinds[0] === 'prop')
   )
 }
 
@@ -525,6 +556,56 @@ export function planReferenceExpressItems(
       sourceFingerprint: propFingerprint(prop),
     })
   })
+
+  if (includeNested) {
+    const perPropVersionItems: ReferenceExpressItem[][] = []
+    input.props.forEach((prop) => {
+      if (!prop.id) return
+      const sortedVersions = sortPropVersionsChronologically(prop.versions || [])
+      const propVersionItems: ReferenceExpressItem[] = []
+      let upstreamUpdating = false
+      for (const version of sortedVersions) {
+        if (!version.id || !version.stateNotes?.trim()) continue
+        const propName = prop.name?.trim() || 'Prop'
+        const versionLabel = `${propName} — ${version.name?.trim() || 'Variation'}`
+        if (versionNeedsGeneration(prop, version)) {
+          propVersionItems.push({
+            kind: 'prop',
+            targetId: prop.id,
+            versionId: version.id,
+            label: versionLabel,
+            sourceFingerprint: propVersionFingerprint(prop, version),
+          })
+          upstreamUpdating = true
+        } else if (
+          upstreamUpdating &&
+          hasImage(prop.imageUrl) &&
+          hasImage(version.imageUrl)
+        ) {
+          propVersionItems.push({
+            kind: 'prop',
+            targetId: prop.id,
+            versionId: version.id,
+            label: versionLabel,
+            sourceFingerprint: propVersionFingerprint(prop, version),
+            forceRegenerate: true,
+          })
+        }
+      }
+      if (propVersionItems.length > 0) {
+        perPropVersionItems.push(propVersionItems)
+      }
+    })
+    const maxPropVersionDepth = perPropVersionItems.reduce(
+      (max, list) => Math.max(max, list.length),
+      0
+    )
+    for (let depth = 0; depth < maxPropVersionDepth; depth += 1) {
+      for (const list of perPropVersionItems) {
+        if (list[depth]) items.push(list[depth]!)
+      }
+    }
+  }
 
   return filterExpressItemsByKinds(items, kinds)
 }

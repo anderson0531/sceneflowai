@@ -17,6 +17,7 @@ const REASON_MESSAGE_KEY: Record<LibraryActionReason, string> = {
   'missing-cast-identity': 'nextAction.missingCastIdentity',
   'stale-cast-wardrobes': 'nextAction.staleCastWardrobes',
   'missing-objects': 'nextAction.missingObjects',
+  'missing-object-versions': 'nextAction.missingObjects',
 }
 
 const RUN_LABEL_KEY: Record<LibraryPrimaryAction, string> = {

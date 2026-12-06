@@ -19,6 +19,7 @@ import {
   locationFingerprint,
   locationVersionFingerprint,
   propFingerprint,
+  propVersionFingerprint,
   wardrobeFingerprint,
   type CastSource,
   type LocationSource,
@@ -32,6 +33,10 @@ import {
 } from '@/lib/vision/mountedSetFixtures'
 import { resolveParentLocationAnchor } from '@/lib/vision/locationFamily'
 import { resolveAnchorForLocationVersion } from '@/lib/vision/locationVersionResolve'
+import {
+  buildPropVariationPrompt,
+  resolveAnchorForPropVersion,
+} from '@/lib/vision/propVersionResolve'
 import {
   resolveLocationBaseGenerationPrompt,
   resolveLocationVersionGenerationPrompt,
@@ -324,6 +329,72 @@ export async function runReferenceExpressItem(input: {
     | PropSource
     | undefined
   if (!prop) return skipped(item, 'missing')
+
+  if (item.versionId) {
+    const anchor = resolveAnchorForPropVersion(prop, item.versionId)
+    const version = anchor.version
+    if (!version?.id) return skipped(item, 'missing')
+    if (!hasImage(prop.imageUrl)) return skipped(item, 'missing')
+    if (!version.stateNotes?.trim()) return skipped(item, 'missing')
+    if (hasImage(version.imageUrl) && !version.needsImageRegen && !item.forceRegenerate) {
+      return skipped(item, 'already-generated')
+    }
+
+    const anchorImageUrl = anchor.anchorImageUrl || prop.imageUrl!.trim()
+    const usedFingerprint = propVersionFingerprint(prop, version)
+    const variationPrompt =
+      typeof version.generationPrompt === 'string' && version.generationPrompt.trim()
+        ? version.generationPrompt.trim()
+        : buildPropVariationPrompt(
+            {
+              name: prop.name || item.label,
+              description: prop.description,
+              category: prop.category as ObjectCategory | undefined,
+              dimensions: prop.dimensions,
+            },
+            {
+              name: version.name || 'Variation',
+              stateNotes: version.stateNotes,
+            },
+            anchor,
+            context.artStyle
+          )
+
+    const generated = await generateObjectReferenceImage({
+      userId,
+      projectId,
+      name: `${prop.name || item.label} (${version.name || 'Variation'})`,
+      prompt: variationPrompt,
+      category: prop.category as ObjectCategory | undefined,
+      referenceImageUrl: anchorImageUrl,
+      ...(context.artStyle ? { artStyle: context.artStyle } : {}),
+      locale,
+    })
+
+    const { saved, staleSource } = await persistReferenceImage({
+      projectId,
+      kind: 'prop',
+      targetId: item.targetId,
+      versionId: version.id,
+      expectedFingerprint: usedFingerprint,
+      patch: {
+        imageUrl: generated.imageUrl,
+        generationPrompt: variationPrompt,
+        needsImageRegen: false,
+      },
+    })
+
+    if (!saved) return skipped(item, 'missing')
+    return {
+      kind: item.kind,
+      targetId: item.targetId,
+      label: item.label,
+      status: 'succeeded',
+      imageUrl: generated.imageUrl,
+      ...(staleSource ? { staleSource } : {}),
+    }
+  }
+
   if (hasImage(prop.imageUrl) && !item.forceRegenerate) return skipped(item, 'already-generated')
 
   const usedFingerprint = propFingerprint(prop)

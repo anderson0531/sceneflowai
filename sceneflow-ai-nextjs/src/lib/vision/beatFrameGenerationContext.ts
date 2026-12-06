@@ -33,6 +33,10 @@ import {
   resolveSceneNumberForLocationMatch,
 } from '@/lib/vision/frameGenerationContext'
 import {
+  objectReferenceForGeneration,
+  type PropBeatPosition,
+} from '@/lib/vision/propVersionResolve'
+import {
   resolveWardrobeForCharacter,
   resolveWardrobeIdForCharacterInScene,
 } from '@/lib/character/characterReferenceAssembly'
@@ -762,7 +766,8 @@ export function mapBeatReferenceSelectionForApi(
   selection: BeatReferenceSelection,
   projectCharacters: any[],
   locationReferences: LocationReference[],
-  objectReferences: VisualReference[]
+  objectReferences: VisualReference[],
+  beatPosition?: PropBeatPosition
 ): {
   selectedCharacters: string[]
   locationReferences: LocationReference[]
@@ -792,6 +797,7 @@ export function mapBeatReferenceSelectionForApi(
   const objects = selection.objectRefIds
     .map((id) => objectReferences.find((o) => o.id === id))
     .filter((o): o is VisualReference => !!o)
+    .map((obj) => (beatPosition ? objectReferenceForGeneration(obj, beatPosition) : obj))
 
   return {
     selectedCharacters,
@@ -898,11 +904,32 @@ export function resolveVerifiedBeatRefsForApi(args: {
       characterWardrobes: mergedWardrobes,
     }
   }
+  const resolvedSceneNum = resolveSceneNumberForLocationMatch(args.scene, args.sceneIndex)
+  const sceneBeats = getSceneBeats(args.scene)
+  const matchedBeatIdx = args.beat.beatId
+    ? sceneBeats.findIndex((b) => b.beatId === args.beat.beatId)
+    : -1
+  const resolvedBeatIdx =
+    matchedBeatIdx >= 0
+      ? matchedBeatIdx
+      : typeof (args.beat as unknown as { beatIndex?: unknown }).beatIndex === 'number'
+        ? Number((args.beat as unknown as { beatIndex: number }).beatIndex)
+        : 0
+  const beatPosition: PropBeatPosition | undefined =
+    typeof resolvedSceneNum === 'number' && resolvedSceneNum > 0
+      ? {
+          sceneNumber: resolvedSceneNum,
+          beatIndex: resolvedBeatIdx,
+          beatId: args.beat.beatId,
+        }
+      : undefined
+
   return mapBeatReferenceSelectionForApi(
     selection,
     args.projectCharacters,
     args.locationReferences,
-    args.objectReferences
+    args.objectReferences,
+    beatPosition
   )
 }
 

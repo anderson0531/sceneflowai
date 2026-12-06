@@ -3,7 +3,7 @@
  * catalog step that those agents run first.
  */
 
-import type { LocationReference, LocationVersion } from '@/types/visionReferences'
+import type { LocationReference, LocationVersion, PropVersion } from '@/types/visionReferences'
 import { extractLocation } from '@/lib/script/formatSceneHeading'
 import {
   mergeLocationVersionSyncDiff,
@@ -11,6 +11,7 @@ import {
   type LocationVersionSyncDiff,
 } from '@/lib/vision/locationScriptSync'
 import { sortLocationVersionsChronologically } from '@/lib/vision/locationVersionResolve'
+import { sortPropVersionsChronologically } from '@/lib/vision/propVersionResolve'
 import {
   extractResidentSetPiecesFromText,
   locationDescriptionWithMountedFixtures,
@@ -385,20 +386,65 @@ export function castReferenceActions(character: CastActionRow): ReferenceActionS
   return summarizeReferenceActions(items)
 }
 
-/** An object with no still is Add. Objects have no script-stale flag. */
-export function objectReferenceActions(object: {
+type ObjectActionRow = {
   id?: string
   name?: string
   imageUrl?: string
-}): ReferenceActionSummary {
-  if (hasImage(object.imageUrl)) return summarizeReferenceActions([])
-  return summarizeReferenceActions([
-    {
-      id: object.id?.trim() || 'object',
+  versions?: Array<{
+    id?: string
+    name?: string
+    stateNotes?: string
+    imageUrl?: string
+    needsImageRegen?: boolean
+    appliesFrom?: PropVersion['appliesFrom']
+    sceneNumbers?: number[]
+  }>
+}
+
+/**
+ * Base prop stills that do not exist yet are Add. Noted prop variations with no
+ * still are Missing. A drawn variation flagged stale is Changed.
+ * Variations are inspected in chronological order so `primary` points to the
+ * earliest step in the prop's variation chain.
+ */
+export function objectReferenceActions(object: ObjectActionRow): ReferenceActionSummary {
+  const items: ReferenceActionItem[] = []
+  if (!hasImage(object.imageUrl)) {
+    items.push({
+      id: 'base',
       name: object.name?.trim() || 'Object',
       action: 'add',
-    },
-  ])
+    })
+  }
+  const orderedVersions = sortPropVersionsChronologically(object.versions || [])
+  for (const [index, version] of orderedVersions.entries()) {
+    const notes = version.stateNotes?.trim()
+    const drawn = hasImage(version.imageUrl)
+    const name = version.name?.trim() || 'Prop variation'
+    const id = version.id?.trim() || `prop-version-${index}`
+    if (!drawn) {
+      if (!notes) continue
+      items.push({ id, name, action: 'missing' })
+      continue
+    }
+    if (version.needsImageRegen) {
+      items.push({ id, name, action: 'changed' })
+    }
+  }
+  return summarizeReferenceActions(items)
+}
+
+/**
+ * A prop variation is drawable once the parent prop has a base still, the
+ * variation has state notes, and the variation still is missing or marked stale.
+ */
+export function propVersionNeedsGeneration(
+  prop: { imageUrl?: string },
+  version: { stateNotes?: string; imageUrl?: string; needsImageRegen?: boolean }
+): boolean {
+  if (!hasImage(prop.imageUrl)) return false
+  if (!version.stateNotes?.trim()) return false
+  return !hasImage(version.imageUrl) || !!version.needsImageRegen
 }
 
 export function countLocationAgentItems(locations: LocationAgentRow[]): number {
@@ -423,9 +469,20 @@ export function locationAgentCopyUnits(locations: LocationAgentRow[]): {
 }
 
 export function countObjectAgentItems(
-  objects: Array<{ imageUrl?: string }>
+  objects: Array<{
+    imageUrl?: string
+    versions?: Array<{ stateNotes?: string; imageUrl?: string; needsImageRegen?: boolean }>
+  }>
 ): number {
-  return objects.filter((object) => !hasImage(object.imageUrl)).length
+  let n = 0
+  for (const object of objects) {
+    if (!hasImage(object.imageUrl)) n++
+    for (const version of object.versions || []) {
+      if (!version.stateNotes?.trim()) continue
+      if (!hasImage(version.imageUrl) || version.needsImageRegen) n++
+    }
+  }
+  return n
 }
 
 export type LibraryPrimaryAction = 'library' | 'location' | 'cast' | 'object'
@@ -438,6 +495,7 @@ export type LibraryActionReason =
   | 'missing-cast-identity'
   | 'stale-cast-wardrobes'
   | 'missing-objects'
+  | 'missing-object-versions'
 
 export type LibraryTabAttention = 'missing' | 'stale' | 'ready'
 
@@ -458,7 +516,11 @@ export type LibraryRequiredActionsInput = {
     imageUrl?: string
     versions?: Array<{ stateNotes?: string; imageUrl?: string; needsImageRegen?: boolean }>
   }> | null
-  objectReferences?: Array<{ name?: string; imageUrl?: string }> | null
+  objectReferences?: Array<{
+    name?: string
+    imageUrl?: string
+    versions?: Array<{ stateNotes?: string; imageUrl?: string; needsImageRegen?: boolean }>
+  }> | null
 }
 
 export type LibraryRequiredActionsSummary = {
@@ -480,6 +542,8 @@ export type LibraryRequiredActionsSummary = {
   }
   objects: {
     missing: number
+    missingVersions: number
+    staleVersions: number
   }
   tabAttention: {
     cast: LibraryTabAttention
@@ -509,6 +573,23 @@ function summarizeLocationBreakdown(
     }
   }
   return { missingBases, missingVersions, staleVersions }
+}
+
+function summarizeObjectBreakdown(
+  objects: NonNullable<LibraryRequiredActionsInput['objectReferences']>
+): LibraryRequiredActionsSummary['objects'] {
+  let missing = 0
+  let missingVersions = 0
+  let staleVersions = 0
+  for (const object of objects) {
+    if (!hasImage(object.imageUrl)) missing++
+    for (const version of object.versions || []) {
+      if (!version.stateNotes?.trim()) continue
+      if (!hasImage(version.imageUrl)) missingVersions++
+      else if (version.needsImageRegen) staleVersions++
+    }
+  }
+  return { missing, missingVersions, staleVersions }
 }
 
 function summarizeCastBreakdown(
@@ -544,10 +625,10 @@ export function summarizeLibraryRequiredActions(
   })
   const locations = summarizeLocationBreakdown(locationReferences)
   const cast = summarizeCastBreakdown(characters)
-  const objects = { missing: countObjectAgentItems(objectReferences) }
+  const objects = summarizeObjectBreakdown(objectReferences)
   const locationCount = countLocationAgentItems(locationReferences)
   const castCount = countCastAgentItems(characters)
-  const objectCount = objects.missing
+  const objectCount = countObjectAgentItems(objectReferences)
   const libraryMissingTotal = readiness.missingTotal
 
   let primaryAction: LibraryPrimaryAction | null = null
@@ -596,7 +677,8 @@ export function summarizeLibraryRequiredActions(
     }
   } else if (objectCount > 0) {
     primaryAction = 'object'
-    reason = 'missing-objects'
+    reason =
+      objects.missing > 0 ? 'missing-objects' : 'missing-object-versions'
     reasonCount = objectCount
   }
 
@@ -617,7 +699,10 @@ export function summarizeLibraryRequiredActions(
         locations.missingBases + locations.missingVersions,
         locations.staleVersions
       ),
-      object: tabAttention(objects.missing, 0),
+      object: tabAttention(
+        objects.missing + objects.missingVersions,
+        objects.staleVersions
+      ),
     },
   }
 }

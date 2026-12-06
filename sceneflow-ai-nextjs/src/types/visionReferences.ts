@@ -8,6 +8,47 @@ export type ObjectCategory = 'prop' | 'vehicle' | 'set-piece' | 'costume' | 'tec
 /** Importance level for prioritizing object references */
 export type ObjectImportance = 'critical' | 'important' | 'background'
 
+/**
+ * First beat at which a prop variation's physical state is visible.
+ * Sticky-forward: later beats referencing this prop keep this variation until a
+ * newer variation starts.
+ */
+export interface PropVersionAppliesFrom {
+  /** 1-based scene number */
+  sceneNumber: number
+  /** 0-based beat index within the scene */
+  beatIndex: number
+  beatId?: string
+}
+
+/**
+ * A lasting physical state variation of a prop (cracked lens, shattered casing,
+ * open lid, activated/glowing, bloodstained, etc.).
+ * Nested under the parent prop the same way set versions hang off a location.
+ * Generated from the parent's base prop still (or preceding variation still) so
+ * object identity, materials, and proportions stay locked.
+ */
+export interface PropVersion {
+  id: string
+  /** Short label shown in chips and beat selectors ("Shattered Glass", "Activated Glow") */
+  name: string
+  /** Visible physical change from the base prop (prompt delta) */
+  stateNotes: string
+  /** 1-based scene numbers this variation covers */
+  sceneNumbers?: number[]
+  /** Beat-granular start; takes precedence over sceneNumbers when present */
+  appliesFrom?: PropVersionAppliesFrom
+  /** Generated or uploaded reference still for this prop state */
+  imageUrl?: string
+  /** Prompt used to generate this variation still */
+  generationPrompt?: string
+  /** Set when script sync or base/upstream image changes require regeneration */
+  needsImageRegen?: boolean
+  /** Script evidence explaining why this variation exists */
+  reason?: string
+  createdAt: string
+}
+
 export interface VisualReference {
   id: string
   /** User-scoped global reference library asset id */
@@ -35,6 +76,18 @@ export interface VisualReference {
   aiGenerated?: boolean
   /** Cached Kling element_list ID */
   klingElementId?: string
+  /** 1-based scene numbers where this object appears (objects only) */
+  sceneNumbers?: number[]
+  /**
+   * Lasting physical state variations of this prop (cracked, opened, burned,
+   * glowing, etc.) anchored to the base prop still for cross-scene consistency.
+   */
+  versions?: PropVersion[]
+  /**
+   * Transient — set when an object reference has been resolved to a specific
+   * PropVersion for frame or video generation. Not persisted on the library entry.
+   */
+  boundVersionId?: string
   /** 
    * When true, this prop is ALWAYS included in scene generation if mentioned,
    * regardless of budget constraints. Use for signature items like hero vehicles,
