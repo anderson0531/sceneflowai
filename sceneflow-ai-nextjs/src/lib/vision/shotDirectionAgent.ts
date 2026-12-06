@@ -1,6 +1,12 @@
 import type { StillDirectorPatch } from '@/lib/intelligence/beat-still-director-fallback'
 import { getSceneBeats } from '@/lib/script/beatMigration'
 import type { SceneBeat } from '@/lib/script/segmentTypes'
+import {
+  AdaptiveConcurrencyController,
+  extractRetryAfterMs,
+  isRateLimitError,
+  parseRetryAfterHeaderMs,
+} from '@/lib/utils/adaptive-concurrency'
 import { DEFAULT_SHOT_DIRECTION_TEXT_CONCURRENCY } from '@/lib/vision/shotDirectionBatch'
 
 export interface ShotDirectionAgentResult {
@@ -74,7 +80,16 @@ export async function requestOptimizedShotDirection(args: {
     fallbackReason?: string
     patch?: StillDirectorPatch
   }
-  if (!response.ok) throw new Error(data.error || 'Direction optimize failed')
+  if (!response.ok) {
+    const err = new Error(data.error || `Direction optimize failed (HTTP ${response.status})`) as Error & {
+      status?: number
+      retryAfterMs?: number
+    }
+    err.status = response.status
+    const retryAfterMs = parseRetryAfterHeaderMs(response.headers?.get?.('retry-after'))
+    if (retryAfterMs !== undefined) err.retryAfterMs = retryAfterMs
+    throw err
+  }
   const patch = data.patch ?? {}
   if (data.usedAI === false || !patchHasDirection(patch)) {
     throw new Error(data.fallbackReason || 'Direction optimize returned no rewrite')
@@ -83,8 +98,10 @@ export async function requestOptimizedShotDirection(args: {
 }
 
 /**
- * Optimizes each shot and saves it in shot order. Requests run a few at a time;
- * saves are applied one after another so each builds on the last.
+ * Optimizes each shot and saves it in shot order. Requests run concurrently and
+ * automatically step down on 429s (halving on 1st 429, sequential on 2nd 429),
+ * retrying rate-limited shots at the stepped-down pace. Saves are applied one
+ * after another so each builds on the last.
  */
 export async function runShotDirectionAgent(args: {
   shots: SceneBeat[]
@@ -93,6 +110,10 @@ export async function runShotDirectionAgent(args: {
   onProgress?: (done: number, total: number) => void
   signal?: AbortSignal
   concurrency?: number
+  /** Max retries per shot after stepping down on 429 (default: 2). */
+  maxRateLimitRetries?: number
+  /** Optional pacing cooldown (ms) after a 429 before admitting the next shot. */
+  rateLimitCooldownMs?: number
 }): Promise<ShotDirectionAgentResult> {
   const { shots, signal } = args
   const total = shots.length
@@ -100,12 +121,33 @@ export async function runShotDirectionAgent(args: {
     1,
     Math.min(args.concurrency ?? DEFAULT_SHOT_DIRECTION_TEXT_CONCURRENCY, total || 1)
   )
+  const maxRateLimitRetries = Math.max(0, Math.floor(args.maxRateLimitRetries ?? 2))
+  const controller = new AdaptiveConcurrencyController({
+    initialConcurrency: concurrency,
+    minConcurrency: 1,
+    sequentialThreshold: 2,
+    cooldownMs: args.rateLimitCooldownMs,
+    label: 'shot-direction-agent',
+  })
+
   const results: Array<StillDirectorPatch | null | undefined> = new Array(total).fill(undefined)
+  const queue: Array<{ index: number; attempt: number }> = shots.map((_, index) => ({
+    index,
+    attempt: 0,
+  }))
   let optimized = 0
   let failed = 0
   let done = 0
   let nextToSave = 0
-  let nextToRequest = 0
+  let inFlight = 0
+  const waiters: Array<() => void> = []
+
+  const notifyWaiters = () => {
+    while (waiters.length > 0) {
+      waiters.shift()?.()
+    }
+  }
+  signal?.addEventListener('abort', notifyWaiters, { once: true })
 
   const flushSaves = () => {
     while (nextToSave < total && results[nextToSave] !== undefined) {
@@ -119,17 +161,59 @@ export async function runShotDirectionAgent(args: {
   }
 
   const worker = async () => {
-    while (!signal?.aborted && nextToRequest < total) {
-      const index = nextToRequest++
-      try {
-        results[index] = await args.requestPatch(shots[index])
-      } catch {
-        results[index] = null
-        if (!signal?.aborted) failed += 1
+    for (;;) {
+      if (signal?.aborted) return
+      const entry = queue.shift()
+      if (!entry) {
+        if (inFlight === 0) return
+        await new Promise<void>((resolve) => {
+          waiters.push(resolve)
+        })
+        continue
       }
-      done += 1
-      flushSaves()
-      if (!signal?.aborted) args.onProgress?.(done, total)
+
+      try {
+        await controller.acquire(signal)
+      } catch {
+        // Aborted while waiting for a slot
+        return
+      }
+
+      if (signal?.aborted) {
+        controller.release()
+        return
+      }
+
+      inFlight += 1
+      try {
+        results[entry.index] = await args.requestPatch(shots[entry.index])
+        done += 1
+        flushSaves()
+        if (!signal?.aborted) args.onProgress?.(done, total)
+      } catch (err) {
+        if (!signal?.aborted && isRateLimitError(err)) {
+          controller.reportRateLimit({ retryAfterMs: extractRetryAfterMs(err) })
+          if (entry.attempt < maxRateLimitRetries) {
+            queue.push({ index: entry.index, attempt: entry.attempt + 1 })
+          } else {
+            results[entry.index] = null
+            failed += 1
+            done += 1
+            flushSaves()
+            args.onProgress?.(done, total)
+          }
+        } else {
+          results[entry.index] = null
+          if (!signal?.aborted) failed += 1
+          done += 1
+          flushSaves()
+          if (!signal?.aborted) args.onProgress?.(done, total)
+        }
+      } finally {
+        inFlight = Math.max(0, inFlight - 1)
+        controller.release()
+        notifyWaiters()
+      }
     }
   }
 

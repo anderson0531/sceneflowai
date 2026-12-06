@@ -88,6 +88,16 @@ export type ReferenceExpressWorkerState = {
    * (or absent — Cast / Object / Library Agent).
    */
   catalogSync?: LocationCatalogSyncState
+  /**
+   * Adaptive per-step concurrency after 429 step-downs. Persisted across
+   * durable steps so subsequent windows stay stepped down (e.g. 6 -> 3 -> 1)
+   * instead of re-bursting into another 429 storm.
+   */
+  effectiveConcurrency?: number
+  /** Cumulative 429 / rate-limit hits seen in this job. */
+  rateLimitHits?: number
+  /** Original span of a partially-landed window while retrying remaining items. */
+  activeWindowSize?: number
 }
 
 export function readReferenceExpressWorkerState(
@@ -108,6 +118,21 @@ export function readReferenceExpressWorkerState(
         ? state.windowResults
         : {},
     catalogSync: readCatalogSyncState(state.catalogSync),
+    ...(typeof state.effectiveConcurrency === 'number' &&
+    Number.isFinite(state.effectiveConcurrency) &&
+    state.effectiveConcurrency >= 1
+      ? { effectiveConcurrency: Math.floor(state.effectiveConcurrency) }
+      : {}),
+    ...(typeof state.rateLimitHits === 'number' &&
+    Number.isFinite(state.rateLimitHits) &&
+    state.rateLimitHits >= 0
+      ? { rateLimitHits: Math.floor(state.rateLimitHits) }
+      : {}),
+    ...(typeof state.activeWindowSize === 'number' &&
+    Number.isFinite(state.activeWindowSize) &&
+    state.activeWindowSize >= 1
+      ? { activeWindowSize: Math.floor(state.activeWindowSize) }
+      : {}),
   }
 }
 

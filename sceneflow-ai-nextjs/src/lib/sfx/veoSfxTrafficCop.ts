@@ -1,4 +1,5 @@
 import { isRetryableError, sleep } from '@/lib/utils/retry'
+import { computeSteppedDownConcurrency } from '@/lib/utils/adaptive-concurrency'
 
 function parsePositiveInt(value: string | undefined, fallback: number): number {
   const n = Number(value ?? fallback)
@@ -21,6 +22,7 @@ export interface VeoSfxTrafficCopOptions {
 export class VeoSfxTrafficCop {
   private inFlight = 0
   private max: number
+  private rateLimitHits = 0
   private cooldownUntil: number | null = null
   private readonly cooldownMs: number
   private readonly onThrottle?: VeoSfxTrafficCopOptions['onThrottle']
@@ -49,10 +51,16 @@ export class VeoSfxTrafficCop {
   }
 
   reportRateLimit(): void {
-    this.max = Math.max(1, Math.floor(this.max / 2))
+    this.rateLimitHits += 1
+    this.max = computeSteppedDownConcurrency({
+      currentConcurrency: this.max,
+      rateLimitHits: this.rateLimitHits,
+      minConcurrency: 1,
+      sequentialThreshold: 2,
+    })
     this.cooldownUntil = Date.now() + this.cooldownMs
     console.warn(
-      `[VeoSfxTrafficCop] throttled to max=${this.max}, cooldown ${this.cooldownMs}ms`
+      `[VeoSfxTrafficCop] throttled to max=${this.max}, cooldown ${this.cooldownMs}ms (hits=${this.rateLimitHits})`
     )
     this.onThrottle?.(this.max, this.cooldownMs)
   }

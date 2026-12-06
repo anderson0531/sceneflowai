@@ -905,7 +905,9 @@ export async function runProductionAgent(
             generationMode: 'standard' as const,
             ...(isSequentialMode
               ? { concurrencyOverride: 1, failFastOnRateLimit: false }
-              : {}),
+              : rollingRateLimitCount >= 1
+                ? { concurrencyOverride: 2 }
+                : {}),
           }
           try {
             const res = normalizeStageStepResult(await deps.runSceneStills(sceneIndex, stepOpts))
@@ -942,7 +944,9 @@ export async function runProductionAgent(
             missingOnly: options.missingOnly,
             ...(isSequentialMode
               ? { concurrencyOverride: 1, failFastOnRateLimit: false }
-              : {}),
+              : rollingRateLimitCount >= 1
+                ? { concurrencyOverride: 2 }
+                : {}),
           }
           try {
             const res = normalizeStageStepResult(await deps.runSceneAudio(sceneIndex, stepOpts))
@@ -1436,8 +1440,8 @@ export async function runProductionAgent(
               } else if (!isPolicyErr && options.autoRerunFailedShots) {
                 try {
                   if (isFirstRateLimit) {
-                    const waitSec = Math.max(15, extractRetryAfterSec(firstErr) ?? 60)
-                    const cooldownMs = Math.min(90_000, waitSec * 1_000)
+                    const waitSec = Math.min(30, Math.max(10, extractRetryAfterSec(firstErr) ?? 15))
+                    const cooldownMs = waitSec * 1_000
                     if (!process.env.VITEST && cooldownMs > 0) {
                       deps.onProgress({
                         stage: 'clips',

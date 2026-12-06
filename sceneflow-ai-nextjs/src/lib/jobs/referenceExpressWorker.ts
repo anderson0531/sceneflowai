@@ -6,6 +6,10 @@ import {
   updateGenerationJob,
 } from '@/lib/jobs/jobService'
 import { calculateBackoffDelay, isRetryableError } from '@/lib/utils/retry'
+import {
+  computeSteppedDownConcurrency,
+  isRateLimitError,
+} from '@/lib/utils/adaptive-concurrency'
 import { runReferenceExpressItem } from '@/lib/vision/referenceExpress/runItem'
 import {
   summarizeItemResults,
@@ -22,6 +26,7 @@ import {
   type LocationExpressSelection,
 } from '@/lib/vision/referenceExpress/planItems'
 import {
+  getReferenceExpressConcurrency,
   getReferenceExpressMaxAttempts,
   isReferenceExpressLeaseHeld,
   millisUntilNextAttempt,
@@ -351,17 +356,31 @@ async function runCurrentWindow(
     return { done: false, cursor: worker.cursor, retryInMs: waitMs }
   }
 
-  const windowSize = resolveReferenceExpressStepWindow(items, worker.cursor)
+  const configuredConcurrency = getReferenceExpressConcurrency()
+  const currentConcurrency = Math.max(
+    1,
+    Math.min(configuredConcurrency, worker.effectiveConcurrency ?? configuredConcurrency)
+  )
   const landed = { ...(worker.windowResults ?? {}) }
-  const pending = Array.from({ length: windowSize }, (_, offset) => worker.cursor + offset).filter(
+  const hasPartialWindow =
+    Object.keys(landed).length > 0 &&
+    typeof worker.activeWindowSize === 'number' &&
+    worker.activeWindowSize > 0
+  const windowSize = hasPartialWindow
+    ? Math.min(worker.activeWindowSize!, items.length - worker.cursor)
+    : resolveReferenceExpressStepWindow(items, worker.cursor, currentConcurrency)
+  const allPending = Array.from({ length: windowSize }, (_, offset) => worker.cursor + offset).filter(
     (index) => !landed[String(index)]
   )
+  // Respect stepped-down concurrency even when retrying a partially-landed window
+  const pending = allPending.slice(0, currentConcurrency)
 
   await saveWorkerState(jobId, { ...worker, inFlightAt: new Date().toISOString() })
 
   const maxAttempts = getReferenceExpressMaxAttempts()
   const attempt = worker.attempt + 1
   let retryable = false
+  let stepRateLimitHits = 0
 
   const outcomes = await Promise.all(
     pending.map(async (index) => {
@@ -370,7 +389,11 @@ async function runCurrentWindow(
         return { index, result: await runReferenceExpressItem({ userId, projectId, item }) }
       } catch (err: unknown) {
         const message = err instanceof Error ? err.message : 'Reference generation failed'
-        if (isRetryableError(err, (err as { status?: number })?.status) && attempt < maxAttempts) {
+        const status = (err as { status?: number })?.status
+        if (isRateLimitError(err, status)) {
+          stepRateLimitHits += 1
+        }
+        if (isRetryableError(err, status) && attempt < maxAttempts) {
           retryable = true
           console.warn(
             `[ReferenceExpress] ${item.label} attempt ${attempt}/${maxAttempts} failed (${message}); retrying in a later step`
@@ -396,6 +419,28 @@ async function runCurrentWindow(
     if (outcome.result) landed[String(outcome.index)] = outcome.result
   }
 
+  const nextRateLimitHits = (worker.rateLimitHits ?? 0) + stepRateLimitHits
+  const nextConcurrency =
+    stepRateLimitHits > 0
+      ? computeSteppedDownConcurrency({
+          currentConcurrency,
+          rateLimitHits: nextRateLimitHits,
+          minConcurrency: 1,
+          sequentialThreshold: 2,
+        })
+      : currentConcurrency
+
+  if (nextConcurrency < currentConcurrency) {
+    console.warn(
+      `[ReferenceExpress] 429 step-down: concurrency ${currentConcurrency} -> ${nextConcurrency} (hits=${nextRateLimitHits})`
+    )
+  }
+
+  const remainingInWindow = Array.from(
+    { length: windowSize },
+    (_, offset) => worker.cursor + offset
+  ).filter((index) => !landed[String(index)])
+
   if (retryable) {
     const delay = calculateBackoffDelay(
       attempt - 1,
@@ -408,8 +453,26 @@ async function runCurrentWindow(
       nextAttemptAt: new Date(Date.now() + delay).toISOString(),
       inFlightAt: null,
       windowResults: landed,
+      activeWindowSize: windowSize,
+      effectiveConcurrency: nextConcurrency,
+      rateLimitHits: nextRateLimitHits,
     })
     return { done: false, cursor: worker.cursor, retryInMs: delay }
+  }
+
+  if (remainingInWindow.length > 0) {
+    // Stepped-down slice of the partial window succeeded cleanly; continue remaining items without extra backoff
+    await saveWorkerState(jobId, {
+      ...worker,
+      attempt: 0,
+      nextAttemptAt: null,
+      inFlightAt: null,
+      windowResults: landed,
+      activeWindowSize: windowSize,
+      effectiveConcurrency: nextConcurrency,
+      rateLimitHits: nextRateLimitHits,
+    })
+    return { done: false, cursor: worker.cursor }
   }
 
   const results = [
@@ -439,6 +502,8 @@ async function runCurrentWindow(
     results,
     inFlightAt: null,
     windowResults: {},
+    effectiveConcurrency: nextConcurrency,
+    rateLimitHits: nextRateLimitHits,
   })
 
   if (nextCursor >= nextItems.length) {

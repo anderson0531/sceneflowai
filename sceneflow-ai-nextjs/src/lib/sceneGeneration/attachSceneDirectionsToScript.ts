@@ -8,6 +8,7 @@
 
 import { generateSceneDirection } from '@/lib/sceneGeneration/generateDirection'
 import { runWithConcurrencyLimit } from '@/lib/utils/concurrency'
+import { extractRetryAfterMs, isRateLimitError } from '@/lib/utils/adaptive-concurrency'
 
 /** Parallel scene-direction calls. Text generation, not the still/clip cap. */
 export const SCENE_DIRECTION_CONCURRENCY = 6
@@ -70,48 +71,56 @@ export async function attachSceneDirectionsToScript(
   let completed = 0
   const totalToGenerate = scenes.filter((s) => !s?.sceneDirection).length
 
-  const nextScenes = await runWithConcurrencyLimit(scenes, concurrency, async (scene, index) => {
-    if (scene?.sceneDirection) {
-      skippedCount++
-      return scene
-    }
+  const nextScenes = await runWithConcurrencyLimit(
+    scenes,
+    concurrency,
+    async (scene, index, control) => {
+      if (scene?.sceneDirection) {
+        skippedCount++
+        return scene
+      }
 
-    if ((deadline !== null && Date.now() >= deadline) || options.shouldContinue?.() === false) {
-      deferredCount++
-      completed++
-      options.onProgress?.(completed, totalToGenerate, index)
-      return scene
-    }
+      if ((deadline !== null && Date.now() >= deadline) || options.shouldContinue?.() === false) {
+        deferredCount++
+        completed++
+        options.onProgress?.(completed, totalToGenerate, index)
+        return scene
+      }
 
-    try {
-      const { sceneDirection } = await generateSceneDirection({
-        scene: {
-          heading: scene.heading,
-          action: scene.action,
-          visualDescription: scene.visualDescription,
-          narration: scene.narration,
-          dialogue: scene.dialogue,
-          characters: scene.characters,
-          beats: scene.beats,
-          sceneMovements: scene.sceneMovements,
-        },
-        sceneIndex: index,
-      })
-      attachedCount++
-      completed++
-      options.onProgress?.(completed, totalToGenerate, index)
-      return { ...scene, sceneDirection }
-    } catch (err) {
-      console.warn(
-        `[attachSceneDirectionsToScript] Direction failed for scene ${index + 1}:`,
-        err
-      )
-      directionFailures.push(index)
-      completed++
-      options.onProgress?.(completed, totalToGenerate, index)
-      return scene
-    }
-  })
+      try {
+        const { sceneDirection } = await generateSceneDirection({
+          scene: {
+            heading: scene.heading,
+            action: scene.action,
+            visualDescription: scene.visualDescription,
+            narration: scene.narration,
+            dialogue: scene.dialogue,
+            characters: scene.characters,
+            beats: scene.beats,
+            sceneMovements: scene.sceneMovements,
+          },
+          sceneIndex: index,
+        })
+        attachedCount++
+        completed++
+        options.onProgress?.(completed, totalToGenerate, index)
+        return { ...scene, sceneDirection }
+      } catch (err) {
+        if (isRateLimitError(err)) {
+          control.reportRateLimit({ retryAfterMs: extractRetryAfterMs(err) })
+        }
+        console.warn(
+          `[attachSceneDirectionsToScript] Direction failed for scene ${index + 1}:`,
+          err
+        )
+        directionFailures.push(index)
+        completed++
+        options.onProgress?.(completed, totalToGenerate, index)
+        return scene
+      }
+    },
+    { label: 'scene-direction' }
+  )
 
   if (deferredCount > 0) {
     console.warn(

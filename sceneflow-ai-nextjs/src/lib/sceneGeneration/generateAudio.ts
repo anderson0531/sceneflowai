@@ -13,6 +13,11 @@ import { getEdgeVoiceConfigForResolution } from '../../lib/tts/edgeTtsVoices'
 import { resolveVeoSfxDuration } from '../../lib/sfx/veoSfxDuration'
 import { getBatchNarrationTtsText, sceneHasNarratorInDialogue } from '../../lib/script/narration'
 import { processWithConcurrency } from '../utils/concurrent-processor'
+import {
+  extractRetryAfterMs,
+  parseRetryAfterHeaderMs,
+  type ConcurrencyStepDownControl,
+} from '../utils/adaptive-concurrency'
 import { isRetryableError } from '../utils/retry'
 import { beatRequiresDistinctSfx } from '../audio/shotSfxTag'
 import { getSceneBeats } from '../script/beatMigration'
@@ -282,10 +287,14 @@ export async function generateSceneAudio(
           counts.narration += 1
         } else if (!res.ok) {
           const error = data?.error || `HTTP ${res.status}`
+          const rateLimited = isRateLimitFailure(error, res.status)
+          if (rateLimited) {
+            trafficCop?.reportRateLimit('audio')
+          }
           failures.push({
             audioType: 'narration',
             error,
-            rateLimited: isRateLimitFailure(error, res.status),
+            rateLimited,
           })
         }
       } catch (error: any) {
@@ -315,9 +324,10 @@ export async function generateSceneAudio(
   //    narrator audio in non-English languages never gets generated and the
   //    player falls back to English narration.
   if (Array.isArray(scene?.dialogue) && scene.dialogue.length > 0) {
-    const dialogueTasks = scene.dialogue.map((dialogueLine: any, dialogueIndex: number) => ({
+    const dialogueLines: any[] = scene.dialogue
+    const dialogueTasks = dialogueLines.map((dialogueLine, dialogueIndex) => ({
       id: dialogueIndex,
-      execute: async () => {
+      execute: async (control: ConcurrencyStepDownControl) => {
         if (signal?.aborted) return null
         const lineKind: 'narration' | 'dialogue' =
           dialogueLine?.kind === 'narration' ? 'narration' : 'dialogue'
@@ -409,19 +419,30 @@ export async function generateSceneAudio(
           }
 
           const error = data?.error || `HTTP ${res.status}`
+          const rateLimited = isRateLimitFailure(error, res.status)
+          if (rateLimited) {
+            trafficCop?.reportRateLimit('audio')
+            control.reportRateLimit({
+              retryAfterMs: parseRetryAfterHeaderMs(res.headers?.get?.('retry-after')),
+            })
+          }
           failures.push({
             audioType: 'dialogue',
             dialogueIndex,
             error,
-            rateLimited: isRateLimitFailure(error, res.status),
+            rateLimited,
           })
         } catch (error: any) {
           const errorMsg = error?.message || String(error)
+          const rateLimited = isRateLimitFailure(error)
+          if (rateLimited) {
+            control.reportRateLimit({ retryAfterMs: extractRetryAfterMs(error) })
+          }
           failures.push({
             audioType: 'dialogue',
             dialogueIndex,
             error: errorMsg,
-            rateLimited: isRateLimitFailure(error),
+            rateLimited,
           })
           console.error(
             `[generateSceneAudio] Dialogue failed for scene ${sceneIndex + 1} line ${dialogueIndex}:`,

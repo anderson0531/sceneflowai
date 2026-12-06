@@ -18,6 +18,7 @@
 import { useState, useCallback, useMemo, useRef, useEffect } from 'react'
 import { toast } from 'sonner'
 import { CONCURRENCY_DEFAULTS } from '@/lib/utils/concurrent-processor'
+import { computeSteppedDownConcurrency, isRateLimitError } from '@/lib/utils/adaptive-concurrency'
 import { fullJitterDelayMs } from '@/lib/utils/retry'
 import type { 
   SceneSegment, 
@@ -703,6 +704,9 @@ export function useVideoQueue(
     let sharedRateLimitUntil = 0
     let nextAllowedDispatchAt = 0
     const rollingDispatchTimestamps: number[] = []
+    let effectiveConcurrency = Math.max(1, concurrency)
+    let activeWorkers = 0
+    let rateLimitHits = 0
 
     const waitForSharedRateLimitGate = async () => {
       while (!cancelRequestedRef.current && Date.now() < sharedRateLimitUntil) {
@@ -785,13 +789,20 @@ export function useVideoQueue(
 
     report(false)
     
-    // Worker function for concurrent processing.
+    // Worker function for concurrent processing with adaptive 429 step-down.
     // Continuation parts wait until the previous part in this batch finishes.
-    // Independent shots claim the other worker slot.
+    // Independent shots claim the other worker slot up to `effectiveConcurrency`.
     const worker = async () => {
       while (!cancelRequestedRef.current) {
         await waitForSharedRateLimitGate()
         if (cancelRequestedRef.current) break
+
+        if (activeWorkers >= effectiveConcurrency) {
+          const hasUnclaimed = itemsToProcess.some((_, itemIndex) => !claimed.has(itemIndex))
+          if (!hasUnclaimed && activeWorkers === 0) break
+          await waitForClaim()
+          continue
+        }
 
         const liveSegmentsForClaim = getSegments?.() ?? segments
         const index = claimNextRunnableVideoIndex(
@@ -802,6 +813,7 @@ export function useVideoQueue(
         )
         if (index >= 0) {
           claimed.add(index)
+          activeWorkers += 1
         } else {
           const unclaimed = itemsToProcess.some((_, itemIndex) => !claimed.has(itemIndex))
           const running = itemsToProcess.some(
@@ -814,23 +826,23 @@ export function useVideoQueue(
         }
 
         const item = itemsToProcess[index]
-        await claimNextDispatchWindow()
-        if (cancelRequestedRef.current) break
-
-        setCurrentSegmentId(item.segmentId)
-        setProgress(Math.round(((completed + failed) / itemsToProcess.length) * 100))
-        markItem(item.segmentId, 'running')
         let handedOff = false
-        
-        const config = overrideConfigs?.get(item.segmentId) || item.config
-        const effectiveClipLanguage = clipLanguage || config.clipLanguage
-        const isLanguageTarget = Boolean(
-          effectiveClipLanguage && effectiveClipLanguage.trim().toLowerCase() !== 'en'
-        )
-        const liveSegments = getSegments?.() ?? segments
-        const liveSegment = liveSegments.find((s) => s.segmentId === item.segmentId)
-        
+
         try {
+          await claimNextDispatchWindow()
+          if (cancelRequestedRef.current) break
+
+          setCurrentSegmentId(item.segmentId)
+          setProgress(Math.round(((completed + failed) / itemsToProcess.length) * 100))
+          markItem(item.segmentId, 'running')
+          
+          const config = overrideConfigs?.get(item.segmentId) || item.config
+          const effectiveClipLanguage = clipLanguage || config.clipLanguage
+          const isLanguageTarget = Boolean(
+            effectiveClipLanguage && effectiveClipLanguage.trim().toLowerCase() !== 'en'
+          )
+          const liveSegments = getSegments?.() ?? segments
+          const liveSegment = liveSegments.find((s) => s.segmentId === item.segmentId)
           let batchMethod = config.mode
           const isKlingProvider = config.videoProvider === 'kling'
           if (liveSegment && isVeoChainContinuation(liveSegment) && !isLanguageTarget) {
@@ -981,37 +993,62 @@ export function useVideoQueue(
           
           // Check if this is a rate limit error
           const errorMessage = error?.message || error?.toString() || ''
-          const isRateLimit = errorMessage.toLowerCase().includes('rate limit') || 
-                             errorMessage.includes('429') ||
-                             errorMessage.includes('isRateLimited')
+          const isRateLimit =
+            isRateLimitError(error) ||
+            errorMessage.includes('isRateLimited')
           
           if (isRateLimit) {
-            // Extract retry time or default to 60 seconds (matching server-side
-            // RATE_LIMIT_COOLDOWN_MS = 60_000), then spread the resume across the
-            // full jitter window so parallel Clip runs do not wake together.
+            rateLimitHits += 1
+            const prevConcurrency = effectiveConcurrency
+            effectiveConcurrency = computeSteppedDownConcurrency({
+              currentConcurrency: effectiveConcurrency,
+              rateLimitHits,
+              minConcurrency: 1,
+              sequentialThreshold: 2,
+            })
+
+            // Honor server-supplied Retry-After when available; otherwise use a shorter
+            // initial cooldown while stepping down concurrency so retries do not stall
+            // longer than a sequential run.
             const retryMatch = errorMessage.match(/(\d+)\s*seconds?/i)
-            const parsedSeconds = retryMatch ? parseInt(retryMatch[1], 10) : 60
-            const waitSeconds = Math.max(60, Number.isFinite(parsedSeconds) ? parsedSeconds : 60)
+            const parsedSeconds = retryMatch ? parseInt(retryMatch[1], 10) : NaN
+            const waitSeconds = Number.isFinite(parsedSeconds)
+              ? Math.min(90, Math.max(15, parsedSeconds))
+              : rateLimitHits >= 2
+                ? 45
+                : 30
             const delayMs = fullJitterDelayMs({
               attempt: 0,
-              baseMs: 10_000,
-              capMs: 30_000,
+              baseMs: 3_000,
+              capMs: 10_000,
               retryAfterMs: waitSeconds * 1000,
             })
-            const jitteredSeconds = Math.max(60, Math.ceil(delayMs / 1000))
+            const jitteredSeconds = Math.max(waitSeconds, Math.ceil(delayMs / 1000))
             const cooldownUntil = Date.now() + jitteredSeconds * 1000
             sharedRateLimitUntil = Math.max(sharedRateLimitUntil, cooldownUntil)
             nextAllowedDispatchAt = Math.max(nextAllowedDispatchAt, sharedRateLimitUntil)
-            
-            console.log(`[VideoQueue] Rate limited! Pausing all workers for ${jitteredSeconds} seconds...`)
-            toast.warning(`Rate limit hit. Pausing for ${jitteredSeconds} seconds...`, {
-              duration: 5000
+
+            const stepDownNote =
+              effectiveConcurrency < prevConcurrency
+                ? effectiveConcurrency === 1
+                  ? ' Stepping down to sequential (1 at a time).'
+                  : ` Stepping down to ${effectiveConcurrency} concurrent.`
+                : ''
+            console.log(
+              `[VideoQueue] Rate limited! Concurrency ${prevConcurrency} -> ${effectiveConcurrency}; pausing workers for ${jitteredSeconds}s...`
+            )
+            toast.warning(`Rate limit hit.${stepDownNote} Pausing for ${jitteredSeconds}s...`, {
+              duration: 5000,
             })
             
             // Set paused state with countdown
             setIsRateLimitPaused(true)
             setRateLimitCountdown(jitteredSeconds)
-            markItem(item.segmentId, 'pending', `Rate limited — retrying in ${jitteredSeconds}s`)
+            markItem(
+              item.segmentId,
+              'pending',
+              `Rate limited — retrying in ${jitteredSeconds}s${effectiveConcurrency === 1 ? ' (sequential)' : ''}`
+            )
             
             // Countdown timer synchronized with sharedRateLimitUntil
             while (!cancelRequestedRef.current) {
@@ -1031,7 +1068,11 @@ export function useVideoQueue(
               const requeues = rateLimitRequeues.get(item.segmentId) ?? 0
               if (requeues < MAX_RATE_LIMIT_REQUEUES_PER_BEAT) {
                 rateLimitRequeues.set(item.segmentId, requeues + 1)
-                toast.info('Rate limit cleared. Resuming queue...')
+                toast.info(
+                  effectiveConcurrency === 1
+                    ? 'Rate limit cleared. Resuming sequentially (1 at a time)...'
+                    : `Rate limit cleared. Resuming (${effectiveConcurrency} concurrent)...`
+                )
                 itemsToProcess.push(item)
                 handedOff = true
                 notifyClaim()
@@ -1051,10 +1092,11 @@ export function useVideoQueue(
             )
           }
         } finally {
+          activeWorkers = Math.max(0, activeWorkers - 1)
           if (!handedOff) {
             finishedSegmentIds.add(item.segmentId)
-            notifyClaim()
           }
+          notifyClaim()
         }
 
         // Maintain inter-clip spacing across both serial and parallel runs

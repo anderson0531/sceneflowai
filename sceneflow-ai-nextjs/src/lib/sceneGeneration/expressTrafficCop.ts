@@ -12,6 +12,7 @@
 
 import { isRetryableError } from '../utils/retry'
 import { sleep } from '../utils/retry'
+import { computeSteppedDownConcurrency } from '../utils/adaptive-concurrency'
 import {
   isExpressFailFastRateLimitError,
   isExpressImageRateLimitError,
@@ -152,6 +153,7 @@ interface LaneState {
   inFlight: number
   max: number
   initialMax: number
+  rateLimitHits: number
   cooldownUntil: number | null
   /**
    * When the next dispatch in this lane is allowed to start. Claimed ahead of
@@ -210,6 +212,7 @@ export class ExpressTrafficCop {
         inFlight: 0,
         max: defaultLaneMax('text', options.laneMax),
         initialMax: defaultLaneMax('text', options.laneMax),
+        rateLimitHits: 0,
         cooldownUntil: null,
         nextDispatchAt: 0,
         minSpacingMs: spacingFor('text'),
@@ -221,6 +224,7 @@ export class ExpressTrafficCop {
         inFlight: 0,
         max: defaultLaneMax('image', options.laneMax),
         initialMax: defaultLaneMax('image', options.laneMax),
+        rateLimitHits: 0,
         cooldownUntil: null,
         nextDispatchAt: 0,
         minSpacingMs: spacingFor('image'),
@@ -232,6 +236,7 @@ export class ExpressTrafficCop {
         inFlight: 0,
         max: defaultLaneMax('audio', options.laneMax),
         initialMax: defaultLaneMax('audio', options.laneMax),
+        rateLimitHits: 0,
         cooldownUntil: null,
         nextDispatchAt: 0,
         minSpacingMs: spacingFor('audio'),
@@ -295,7 +300,13 @@ export class ExpressTrafficCop {
     }
 
     const state = this.lanes[lane]
-    state.max = Math.max(1, Math.floor(state.max / 2))
+    state.rateLimitHits += 1
+    state.max = computeSteppedDownConcurrency({
+      currentConcurrency: state.max,
+      rateLimitHits: state.rateLimitHits,
+      minConcurrency: 1,
+      sequentialThreshold: 2,
+    })
     const cooldownMs = this.regulated ? this.regulatedCooldownMs : this.cooldownMs
     if (applyCooldown) {
       state.cooldownUntil = Date.now() + cooldownMs
@@ -336,7 +347,11 @@ export class ExpressTrafficCop {
     this.regulated = false
     for (const lane of EXPRESS_LANES) {
       const state = this.lanes[lane]
-      state.max = Math.max(1, Math.floor(state.initialMax / 2))
+      // Only restore collateral lanes that did not personally hit 429s; keep
+      // rate-limited lanes stepped down so they do not re-enter 429 storms.
+      if (state.rateLimitHits === 0) {
+        state.max = Math.max(1, Math.floor(state.initialMax / 2))
+      }
     }
     console.info('[ExpressTrafficCop] Regulator disengaged after quiet period')
     this.emitRegulator('quiet period')

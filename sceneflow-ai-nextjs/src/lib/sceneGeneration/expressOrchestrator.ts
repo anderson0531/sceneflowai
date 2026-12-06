@@ -720,10 +720,16 @@ function buildAdaptiveBeatPoolOptions(
   emit: ExpressEmit,
   options: ExpressOptionsWithOverrides,
   signal?: AbortSignal,
-  onBeatFailed?: AdaptiveBeatPoolOptions['onBeatFailed']
+  onBeatFailed?: AdaptiveBeatPoolOptions['onBeatFailed'],
+  trafficCop?: ExpressTrafficCop
 ): AdaptiveBeatPoolOptions {
   const concurrencyOverride = resolveExpressConcurrencyOverride(options)
-  const effectiveConcurrency = concurrencyOverride ?? FRAME_AGENT_STILL_CONCURRENCY
+  const baseConcurrency = concurrencyOverride ?? FRAME_AGENT_STILL_CONCURRENCY
+  const trafficCopImageMax = trafficCop?.getSnapshot().image.max
+  const effectiveConcurrency =
+    trafficCopImageMax !== undefined
+      ? Math.max(1, Math.min(baseConcurrency, trafficCopImageMax))
+      : baseConcurrency
   return {
     initialConcurrency: effectiveConcurrency,
     maxConcurrency: effectiveConcurrency,
@@ -1476,25 +1482,31 @@ async function runSupplementalActionStartFrames(
       )
       lastImageUrl = result.imageUrl
     },
-    buildAdaptiveBeatPoolOptions(emit, options, ctx.signal, (beatIdx, err) => {
-      hadFailure = true
-      const failure = emitImageFailure(emit, ctx, err, beatIdx, 'action-start')
-      lastError = failure.error
-      if (isExpressImageRateLimitError(err)) {
-        recordRateLimitedFailure(rateLimitedFailures, {
-          sceneIndex,
-          sceneNumber,
-          phase: 'image',
-          beatIndex: beatIdx,
-          frameRole: 'action-start',
-          frameKey: resolveBeatFrameKey(ctx.scene, sceneIndex, beatIdx, 'action-start'),
-          message: failure.error,
-          retryAfterSec: extractRetryAfterSecFromError(err),
-          error: failure.error,
-        })
-      }
-      return failure.persisted
-    })
+    buildAdaptiveBeatPoolOptions(
+      emit,
+      options,
+      ctx.signal,
+      (beatIdx, err) => {
+        hadFailure = true
+        const failure = emitImageFailure(emit, ctx, err, beatIdx, 'action-start')
+        lastError = failure.error
+        if (isExpressImageRateLimitError(err)) {
+          recordRateLimitedFailure(rateLimitedFailures, {
+            sceneIndex,
+            sceneNumber,
+            phase: 'image',
+            beatIndex: beatIdx,
+            frameRole: 'action-start',
+            frameKey: resolveBeatFrameKey(ctx.scene, sceneIndex, beatIdx, 'action-start'),
+            message: failure.error,
+            retryAfterSec: extractRetryAfterSecFromError(err),
+            error: failure.error,
+          })
+        }
+        return failure.persisted
+      },
+      trafficCop
+    )
   )
 
   const orphanError = await emitOrphanBeatFailures(
@@ -1694,25 +1706,31 @@ async function runSupplementalEndFrames(
       )
       lastImageUrl = result.imageUrl
     },
-    buildAdaptiveBeatPoolOptions(emit, options, ctx.signal, (beatIdx, err) => {
-      hadFailure = true
-      const failure = emitImageFailure(emit, ctx, err, beatIdx, 'end')
-      lastError = failure.error
-      if (isExpressImageRateLimitError(err)) {
-        recordRateLimitedFailure(rateLimitedFailures, {
-          sceneIndex,
-          sceneNumber,
-          phase: 'image',
-          beatIndex: beatIdx,
-          frameRole: 'end',
-          frameKey: resolveBeatFrameKey(ctx.scene, sceneIndex, beatIdx, 'end'),
-          message: failure.error,
-          retryAfterSec: extractRetryAfterSecFromError(err),
-          error: failure.error,
-        })
-      }
-      return failure.persisted
-    })
+    buildAdaptiveBeatPoolOptions(
+      emit,
+      options,
+      ctx.signal,
+      (beatIdx, err) => {
+        hadFailure = true
+        const failure = emitImageFailure(emit, ctx, err, beatIdx, 'end')
+        lastError = failure.error
+        if (isExpressImageRateLimitError(err)) {
+          recordRateLimitedFailure(rateLimitedFailures, {
+            sceneIndex,
+            sceneNumber,
+            phase: 'image',
+            beatIndex: beatIdx,
+            frameRole: 'end',
+            frameKey: resolveBeatFrameKey(ctx.scene, sceneIndex, beatIdx, 'end'),
+            message: failure.error,
+            retryAfterSec: extractRetryAfterSecFromError(err),
+            error: failure.error,
+          })
+        }
+        return failure.persisted
+      },
+      trafficCop
+    )
   )
 
   const orphanError = await emitOrphanBeatFailures(
@@ -1785,26 +1803,32 @@ async function runBeatImages(
           await ctx.onSceneCheckpoint?.(sceneIndex)
         }
       },
-      buildAdaptiveBeatPoolOptions(emit, options, ctx.signal, (beatIdx, err) => {
-        failedStartBeatIndices.add(beatIdx)
-        hadFailure = true
-        const failure = emitImageFailure(emit, ctx, err, beatIdx, 'start')
-        lastError = failure.error
-        if (isExpressImageRateLimitError(err)) {
-          recordRateLimitedFailure(rateLimitedFailures, {
-            sceneIndex,
-            sceneNumber,
-            phase: 'image',
-            beatIndex: beatIdx,
-            frameRole: 'start',
-            frameKey: resolveBeatFrameKey(ctx.scene, sceneIndex, beatIdx, 'start'),
-            message: failure.error,
-            retryAfterSec: extractRetryAfterSecFromError(err),
-            error: failure.error,
-          })
-        }
-        return failure.persisted
-      })
+      buildAdaptiveBeatPoolOptions(
+        emit,
+        options,
+        ctx.signal,
+        (beatIdx, err) => {
+          failedStartBeatIndices.add(beatIdx)
+          hadFailure = true
+          const failure = emitImageFailure(emit, ctx, err, beatIdx, 'start')
+          lastError = failure.error
+          if (isExpressImageRateLimitError(err)) {
+            recordRateLimitedFailure(rateLimitedFailures, {
+              sceneIndex,
+              sceneNumber,
+              phase: 'image',
+              beatIndex: beatIdx,
+              frameRole: 'start',
+              frameKey: resolveBeatFrameKey(ctx.scene, sceneIndex, beatIdx, 'start'),
+              message: failure.error,
+              retryAfterSec: extractRetryAfterSecFromError(err),
+              error: failure.error,
+            })
+          }
+          return failure.persisted
+        },
+        trafficCop
+      )
     )
 
     const orphanError = await emitOrphanBeatFailures(
@@ -3029,7 +3053,7 @@ export async function runExpress(
 
   const tasks = sceneIndices.map((idx: number) => ({
     id: idx,
-    execute: async () => {
+    execute: async (control: { reportRateLimit: (opts?: { count?: number }) => void }) => {
       if (signal?.aborted) {
         return {
           sceneIndex: idx,
@@ -3041,6 +3065,7 @@ export async function runExpress(
           phasesFailed: ['direction', 'audio', 'image'] as ExpressPhase[],
         }
       }
+      const rateLimitedBefore = rateLimitedFailures.length
       const result = await runScene(
         {
           sceneIndex: idx,
@@ -3060,6 +3085,10 @@ export async function runExpress(
         trafficCop,
         rateLimitedFailures
       )
+      const newRateLimits = rateLimitedFailures.length - rateLimitedBefore
+      if (newRateLimits > 0) {
+        control.reportRateLimit({ count: newRateLimits })
+      }
       if (onSceneComplete) {
         await onSceneComplete(idx, result)
       }
@@ -3071,7 +3100,8 @@ export async function runExpress(
     tasks,
     getExpressSceneConcurrency(),
     undefined,
-    /* retryFailures */ false
+    /* retryFailures */ false,
+    { label: 'express-scenes', cooldownMs: 0 }
   )
 
   const perScene: ExpressPerSceneSummary[] = results.map((r, taskIdx) => {

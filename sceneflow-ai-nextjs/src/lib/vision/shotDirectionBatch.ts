@@ -11,6 +11,7 @@ import { getSceneBeats, isBeatExcluded } from '@/lib/script/beatMigration'
 import type { GlobalFilmingStyle } from '@/lib/script/filmingStyle'
 import type { SceneBeat } from '@/lib/script/segmentTypes'
 import { runWithConcurrencyLimit } from '@/lib/utils/concurrency'
+import { extractRetryAfterMs, isRateLimitError } from '@/lib/utils/adaptive-concurrency'
 import type { ProjectLookbook } from '@/lib/intelligence/project-lookbook-fallback'
 import {
   boundBeatReferenceSelection,
@@ -370,72 +371,83 @@ export async function runShotDirectionChunks(args: {
   const collected: Array<{ beatIndex: number; beatId?: string; patch: StillDirectorPatch }> = []
   let failed = 0
 
-  await runWithConcurrencyLimit(chunks, concurrency, async (chunk) => {
-    if (args.signal?.aborted) return
-    const chunkBeats = chunk.map(({ beat, beatIndex }) => {
-      const boundContinuity = buildBeatBoundContinuity({
-        scene: args.scene,
-        beat,
-        sceneIdx: args.sceneIdx,
-        characters: args.characters,
-        locationReferences: args.locationReferences,
-        objectReferences: args.objectReferences,
-      })
-      return {
-        beatIndex,
-        beat,
-        ...(boundContinuity ? { boundContinuity } : {}),
-        previousMoment:
-          beatIndex > 0 ? composeBeatActionFraming(beats[beatIndex - 1]) : undefined,
-        nextMoment:
-          beatIndex + 1 < beats.length
-            ? composeBeatActionFraming(beats[beatIndex + 1])
-            : undefined,
-      }
-    })
-    const chunkBoundCastNames = chunkBeats.flatMap(
-      (entry) => entry.boundContinuity?.castNames ?? []
-    )
-    const scopedCatalog = scopeShotDirectionCatalogForContinuity({
-      catalog: args.catalog,
-      scene: args.scene,
-      boundCastNames: chunkBoundCastNames,
-      allowUnboundReferences: args.allowUnboundReferences,
-    })
-    const request: DirectBeatStillRequest = {
-      mode: 'optimize',
-      catalog: scopedCatalog,
-      ...(args.allowUnboundReferences !== undefined
-        ? { allowUnboundReferences: args.allowUnboundReferences }
-        : {}),
-      ...(sceneContext ? { sceneContext } : {}),
-      ...(args.filmingStyle ? { filmingStyle: args.filmingStyle } : {}),
-      beats: chunkBeats,
-    }
-    try {
-      const result = await args.direct(request)
-      if (!result.usedAI) {
-        if (!args.signal?.aborted) failed += chunk.length
-        return
-      }
-      for (const target of chunk) {
-        const match =
-          result.patches.find((entry) => entry.beatId && entry.beatId === target.beat.beatId) ??
-          result.patches.find((entry) => entry.beatIndex === target.beatIndex)
-        if (match && shotPatchHasDirection(match.patch)) {
-          collected.push({
-            beatIndex: target.beatIndex,
-            beatId: target.beat.beatId,
-            patch: match.patch,
-          })
-        } else if (!args.signal?.aborted) {
-          failed += 1
+  await runWithConcurrencyLimit(
+    chunks,
+    concurrency,
+    async (chunk, _chunkIndex, control) => {
+      if (args.signal?.aborted) return
+      const chunkBeats = chunk.map(({ beat, beatIndex }) => {
+        const boundContinuity = buildBeatBoundContinuity({
+          scene: args.scene,
+          beat,
+          sceneIdx: args.sceneIdx,
+          characters: args.characters,
+          locationReferences: args.locationReferences,
+          objectReferences: args.objectReferences,
+        })
+        return {
+          beatIndex,
+          beat,
+          ...(boundContinuity ? { boundContinuity } : {}),
+          previousMoment:
+            beatIndex > 0 ? composeBeatActionFraming(beats[beatIndex - 1]) : undefined,
+          nextMoment:
+            beatIndex + 1 < beats.length
+              ? composeBeatActionFraming(beats[beatIndex + 1])
+              : undefined,
         }
+      })
+      const chunkBoundCastNames = chunkBeats.flatMap(
+        (entry) => entry.boundContinuity?.castNames ?? []
+      )
+      const scopedCatalog = scopeShotDirectionCatalogForContinuity({
+        catalog: args.catalog,
+        scene: args.scene,
+        boundCastNames: chunkBoundCastNames,
+        allowUnboundReferences: args.allowUnboundReferences,
+      })
+      const request: DirectBeatStillRequest = {
+        mode: 'optimize',
+        catalog: scopedCatalog,
+        ...(args.allowUnboundReferences !== undefined
+          ? { allowUnboundReferences: args.allowUnboundReferences }
+          : {}),
+        ...(sceneContext ? { sceneContext } : {}),
+        ...(args.filmingStyle ? { filmingStyle: args.filmingStyle } : {}),
+        beats: chunkBeats,
       }
-    } catch {
-      if (!args.signal?.aborted) failed += chunk.length
-    }
-  })
+      try {
+        const result = await args.direct(request)
+        if (!result.usedAI) {
+          if (result.fallbackReason && isRateLimitError(result.fallbackReason)) {
+            control.reportRateLimit({ retryAfterMs: extractRetryAfterMs(result.fallbackReason) })
+          }
+          if (!args.signal?.aborted) failed += chunk.length
+          return
+        }
+        for (const target of chunk) {
+          const match =
+            result.patches.find((entry) => entry.beatId && entry.beatId === target.beat.beatId) ??
+            result.patches.find((entry) => entry.beatIndex === target.beatIndex)
+          if (match && shotPatchHasDirection(match.patch)) {
+            collected.push({
+              beatIndex: target.beatIndex,
+              beatId: target.beat.beatId,
+              patch: match.patch,
+            })
+          } else if (!args.signal?.aborted) {
+            failed += 1
+          }
+        }
+      } catch (err) {
+        if (isRateLimitError(err)) {
+          control.reportRateLimit({ retryAfterMs: extractRetryAfterMs(err) })
+        }
+        if (!args.signal?.aborted) failed += chunk.length
+      }
+    },
+    { signal: args.signal, label: 'shot-direction-batch' }
+  )
 
   collected.sort((a, b) => a.beatIndex - b.beatIndex)
   return { patches: collected, failed, requested: targets.length }

@@ -545,5 +545,63 @@ describe('runReferenceExpressStep concurrency', () => {
     expect(mockRunItem.mock.calls.map((call) => call[0]!.item.targetId)).toEqual(['l2'])
     expect(worker()?.results.map((result) => result.targetId)).toEqual(['c1', 'l1', 'l2'])
     expect(worker()?.windowResults).toEqual({})
+    // Step-down persisted: 2 -> 1 after the 429
+    expect(worker()?.effectiveConcurrency).toBe(1)
+  })
+
+  it('steps down concurrency across retries and subsequent windows on 429s (6 -> 3 -> 1)', async () => {
+    process.env.REFERENCE_EXPRESS_CONCURRENCY = '6'
+    const eightLocations: ReferenceExpressItem[] = Array.from({ length: 8 }, (_, idx) => ({
+      kind: 'location',
+      targetId: `l${idx + 1}`,
+      label: `Location ${idx + 1}`,
+      sourceFingerprint: `fp-${idx + 1}`,
+    }))
+    row.payload = { items: eightLocations, itemCount: eightLocations.length }
+
+    // Init
+    await runReferenceExpressStep('job-1')
+    mockRunItem.mockClear()
+
+    // Window 1 fires 6 items; 1 item (l4) hits 429 -> steps down 6 -> 3
+    mockRunItem.mockImplementation(async ({ item }) => {
+      if (item.targetId === 'l4') {
+        throw Object.assign(new Error('HTTP 429 RESOURCE_EXHAUSTED'), { status: 429 })
+      }
+      return succeeded(item)
+    })
+
+    const step1 = await runReferenceExpressStep('job-1')
+    expect(step1.retryInMs).toBeGreaterThan(0)
+    expect(mockRunItem).toHaveBeenCalledTimes(6)
+    expect(worker()?.effectiveConcurrency).toBe(3)
+    expect(worker()?.rateLimitHits).toBe(1)
+
+    // Retry l4 — hits a 2nd 429 -> drops straight to sequential (1)
+    row.payload = { ...row.payload, _worker: { ...worker(), nextAttemptAt: null } }
+    mockRunItem.mockClear()
+    const step2 = await runReferenceExpressStep('job-1')
+    expect(step2.retryInMs).toBeGreaterThan(0)
+    expect(mockRunItem.mock.calls.map((c) => c[0]!.item.targetId)).toEqual(['l4'])
+    expect(worker()?.effectiveConcurrency).toBe(1)
+    expect(worker()?.rateLimitHits).toBe(2)
+
+    // Retry l4 succeeds -> advances cursor to 6 while keeping effectiveConcurrency = 1
+    row.payload = { ...row.payload, _worker: { ...worker(), nextAttemptAt: null } }
+    mockRunItem.mockClear()
+    mockRunItem.mockImplementation(async ({ item }) => succeeded(item))
+    const step3 = await runReferenceExpressStep('job-1')
+    expect(step3).toEqual({ done: false, cursor: 6 })
+    expect(worker()?.effectiveConcurrency).toBe(1)
+
+    // Remaining items l7 and l8 MUST now run sequentially (1 per step), NOT concurrently!
+    mockRunItem.mockClear()
+    expect(await runReferenceExpressStep('job-1')).toEqual({ done: false, cursor: 7 })
+    expect(mockRunItem.mock.calls.map((c) => c[0]!.item.targetId)).toEqual(['l7'])
+
+    mockRunItem.mockClear()
+    expect(await runReferenceExpressStep('job-1')).toEqual({ done: true })
+    expect(mockRunItem.mock.calls.map((c) => c[0]!.item.targetId)).toEqual(['l8'])
+    expect(row.result).toMatchObject({ total: 8, succeeded: 8, failed: 0 })
   })
 })

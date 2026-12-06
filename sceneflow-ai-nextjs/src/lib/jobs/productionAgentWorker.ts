@@ -823,7 +823,11 @@ export async function runProductionAgentWindowStep(
           projectId,
           sceneIndex,
           options,
-          concurrencyOverride: worker.isSequentialMode ? 1 : undefined,
+          concurrencyOverride: worker.isSequentialMode
+            ? 1
+            : worker.rollingRateLimitCount >= 1
+              ? 2
+              : undefined,
           failFastOnRateLimit: worker.isSequentialMode ? false : undefined,
           includeEndFrames,
         })

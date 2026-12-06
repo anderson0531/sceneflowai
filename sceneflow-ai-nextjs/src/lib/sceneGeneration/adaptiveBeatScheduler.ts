@@ -7,6 +7,7 @@
  */
 
 import { calculateBackoffDelay, isRetryableError, sleep } from '../utils/retry'
+import { computeSteppedDownConcurrency, isRateLimitError } from '../utils/adaptive-concurrency'
 import { createFrameAgentCancelledError } from './expressImageErrors'
 
 function parsePositiveInt(value: string | undefined, fallback: number): number {
@@ -221,6 +222,10 @@ export async function runAdaptiveBeatPool(
     minConcurrency,
     Math.min(maxConcurrency, options.initialConcurrency ?? maxConcurrency)
   )
+  // Effective ceiling ratchets down on 429s so AIMD never ramps back up into
+  // a concurrency level that already triggered rate limits in this run.
+  let effectiveMaxConcurrency = maxConcurrency
+  let rateLimitHits = 0
   let successStreak = 0
   let canaryChecked = false
 
@@ -293,7 +298,20 @@ export async function runAdaptiveBeatPool(
 
     if (isRetryable(err)) {
       successStreak = 0
-      const nextTarget = Math.max(minConcurrency, Math.floor(target / 2))
+      const rateLimited = isRateLimitError(err)
+      let nextTarget: number
+      if (rateLimited) {
+        rateLimitHits += 1
+        nextTarget = computeSteppedDownConcurrency({
+          currentConcurrency: target,
+          rateLimitHits,
+          minConcurrency,
+          sequentialThreshold: 2,
+        })
+        effectiveMaxConcurrency = Math.min(effectiveMaxConcurrency, nextTarget)
+      } else {
+        nextTarget = Math.max(minConcurrency, Math.floor(target / 2))
+      }
       if (nextTarget < target) {
         target = nextTarget
         options.onConcurrencyChange?.(target, 'decrease')
@@ -303,24 +321,38 @@ export async function runAdaptiveBeatPool(
     }
 
     recordFailure(beatIndex, err)
+    const rateLimited = isRateLimitError(err)
     const cooldownMs = options.cooldownMsAfterError?.(err) ?? 0
     // When postShotDelayMs > 0 (production Frame Agent), any failed shot has
     // already consumed 1–2+ Vertex runs against the 60s rolling quota window.
-    // Drop target concurrency to 1 and apply a cooldown so the failing worker
-    // does not immediately launch a 3rd shot while the sibling worker's 2nd
-    // shot is still running in the same minute.
+    // Drop target concurrency and apply a cooldown so the failing worker
+    // does not immediately launch another shot while a sibling is still running.
     const effectiveCooldownMs = Math.max(cooldownMs, postShotDelayMs * 2)
-    if (effectiveCooldownMs > 0) {
+    if (effectiveCooldownMs > 0 || (rateLimited && options.cooldownMsAfterError === undefined)) {
       successStreak = 0
-      const nextTarget = Math.max(minConcurrency, Math.floor(target / 2))
+      let nextTarget: number
+      if (rateLimited) {
+        rateLimitHits += 1
+        nextTarget = computeSteppedDownConcurrency({
+          currentConcurrency: target,
+          rateLimitHits,
+          minConcurrency,
+          sequentialThreshold: 2,
+        })
+        effectiveMaxConcurrency = Math.min(effectiveMaxConcurrency, nextTarget)
+      } else {
+        nextTarget = Math.max(minConcurrency, Math.floor(target / 2))
+      }
       if (nextTarget < target) {
         target = nextTarget
         options.onConcurrencyChange?.(target, 'decrease')
       }
-      const readyAt = Date.now() + effectiveCooldownMs
-      nextAllowedDispatchAt = Math.max(nextAllowedDispatchAt, readyAt)
-      for (const entry of queue) {
-        entry.readyAt = Math.max(entry.readyAt, readyAt)
+      if (effectiveCooldownMs > 0) {
+        const readyAt = Date.now() + effectiveCooldownMs
+        nextAllowedDispatchAt = Math.max(nextAllowedDispatchAt, readyAt)
+        for (const entry of queue) {
+          entry.readyAt = Math.max(entry.readyAt, readyAt)
+        }
       }
     }
   }
@@ -330,8 +362,8 @@ export async function runAdaptiveBeatPool(
       await runOne(entry.beatIndex, entry.attempt)
       succeeded.add(entry.beatIndex)
       successStreak += 1
-      if (successStreak >= successesToIncrease && target < maxConcurrency) {
-        target = Math.min(maxConcurrency, target + 1)
+      if (successStreak >= successesToIncrease && target < effectiveMaxConcurrency) {
+        target = Math.min(effectiveMaxConcurrency, target + 1)
         successStreak = 0
         options.onConcurrencyChange?.(target, 'increase')
       }

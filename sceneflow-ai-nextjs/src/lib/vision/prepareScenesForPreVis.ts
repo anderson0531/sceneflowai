@@ -12,6 +12,11 @@ import {
 import {
   isAbortError,
 } from '@/lib/vision/scriptInceptionFollowups'
+import { runWithConcurrencyLimit as runAdaptiveConcurrencyLimit } from '@/lib/utils/concurrency'
+import {
+  parseRetryAfterHeaderMs,
+  type ConcurrencyStepDownControl,
+} from '@/lib/utils/adaptive-concurrency'
 
 /**
  * Default concurrent `/api/vision/revise-scene` requests for the Scene Director Agent.
@@ -48,23 +53,18 @@ function isTransientRevisionStatus(status: number): boolean {
 async function runWithConcurrencyLimit<T>(
   items: readonly T[],
   limit: number,
-  worker: (item: T, index: number) => Promise<void>
+  worker: (item: T, index: number, control: ConcurrencyStepDownControl) => Promise<void>,
+  options?: { cooldownMs?: number; signal?: AbortSignal }
 ): Promise<void> {
   const concurrency = Math.max(
     1,
     Math.min(MAX_SCENE_DIRECTOR_CONCURRENCY, Math.floor(limit) || 1)
   )
-  let nextIndex = 0
-  const runners = Array.from(
-    { length: Math.min(concurrency, items.length) },
-    async () => {
-      while (nextIndex < items.length) {
-        const currentIndex = nextIndex++
-        await worker(items[currentIndex], currentIndex)
-      }
-    }
-  )
-  await Promise.all(runners)
+  await runAdaptiveConcurrencyLimit(items, concurrency, worker, {
+    cooldownMs: options?.cooldownMs,
+    signal: options?.signal,
+    label: 'scene-director-agent',
+  })
 }
 
 export interface SceneRecommendationCandidate {
@@ -580,7 +580,7 @@ export async function runPreVisScenePreparation(
       await runWithConcurrencyLimit(
         groups,
         Math.max(1, revisionConcurrency),
-        async (group) => {
+        async (group, _groupIndex, control) => {
           if (signal?.aborted) {
             throw new DOMException('Aborted', 'AbortError')
           }
@@ -701,12 +701,25 @@ export async function runPreVisScenePreparation(
                 break
               }
 
+              if (response.status === 429) {
+                const retryAfterMs = parseRetryAfterHeaderMs(response.headers?.get?.('retry-after'))
+                control.reportRateLimit({ retryAfterMs })
+              }
+
               const shouldRetry =
                 attempt < Math.max(0, maxTransientRetries) &&
                 isTransientRevisionStatus(response.status)
 
               if (shouldRetry) {
-                const delayMs = retryBaseDelayMs * (attempt + 1)
+                const retryAfterMs =
+                  response.status === 429
+                    ? parseRetryAfterHeaderMs(response.headers?.get?.('retry-after'))
+                    : undefined
+                const baseWait = retryBaseDelayMs * (attempt + 1)
+                const delayMs =
+                  retryAfterMs !== undefined
+                    ? Math.min(15_000, Math.max(baseWait, retryAfterMs))
+                    : baseWait
                 await sleepWithAbort(delayMs, signal)
                 continue
               }
@@ -766,7 +779,8 @@ export async function runPreVisScenePreparation(
               ),
             })
           }
-        }
+        },
+        { cooldownMs: retryBaseDelayMs, signal }
       )
     }
   } catch (err) {
