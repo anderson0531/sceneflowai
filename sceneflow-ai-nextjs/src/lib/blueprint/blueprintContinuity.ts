@@ -16,6 +16,7 @@ import {
   isMinimalAppearanceDescription,
 } from '@/lib/character/characterIntelligence'
 import type { LocationReference, ObjectCategory, ObjectImportance, VisualReference } from '@/types/visionReferences'
+import { allocateUniqueReferenceId } from '@/lib/vision/dedupeReferenceIds'
 
 export type BlueprintContinuitySubSection = 'all' | 'cast' | 'locations' | 'props'
 
@@ -584,14 +585,42 @@ export function buildVisionPhaseContinuityFromVariant(
 
   // 1. Merge Cast -> visionPhase.characters
   const existingCharByKey = new Map<string, Record<string, any>>()
+  const usedCharIds = new Set<string>()
   for (const ch of existingChars) {
     const key = normalizeKey(ch?.name)
     if (key) existingCharByKey.set(key, ch)
+    if (typeof ch?.id === 'string' && ch.id.trim()) usedCharIds.add(ch.id.trim())
   }
+  const assignedCharIds = new Set<string>()
 
   const characters = continuity.cast.map((c, idx) => {
     const key = normalizeKey(c.name)
     const prev = key ? existingCharByKey.get(key) : undefined
+    const reservedForOther = (candidate?: string): boolean => {
+      const trimmed = typeof candidate === 'string' ? candidate.trim() : ''
+      if (!trimmed) return false
+      if (assignedCharIds.has(trimmed)) return true
+      if (prev?.id && trimmed === prev.id) return false
+      return usedCharIds.has(trimmed)
+    }
+    const preferredCharId =
+      prev?.id && !assignedCharIds.has(prev.id)
+        ? prev.id
+        : c.id && !reservedForOther(c.id)
+          ? c.id
+          : undefined
+    const charIdPool = new Set<string>([...usedCharIds, ...assignedCharIds])
+    if (preferredCharId && prev?.id === preferredCharId) {
+      charIdPool.delete(preferredCharId)
+    }
+    const charId = allocateUniqueReferenceId(
+      preferredCharId,
+      charIdPool,
+      `char-bp-${idx + 1}`,
+      c.name
+    )
+    assignedCharIds.add(charId)
+    usedCharIds.add(charId)
     const resolvedAge = c.age ?? c.ageRange ?? prev?.age ?? prev?.ageRange
     const resolvedAppearance =
       (!isMinimalAppearanceDescription(prev?.appearanceDescription) ? prev?.appearanceDescription : '') ||
@@ -603,7 +632,7 @@ export function buildVisionPhaseContinuityFromVariant(
       ''
     return {
       ...(prev || {}),
-      id: prev?.id || c.id || `char-bp-${idx + 1}`,
+      id: charId,
       ...(c.canonicalId || prev?.canonicalId
         ? { canonicalId: c.canonicalId || prev?.canonicalId }
         : {}),
@@ -662,15 +691,36 @@ export function buildVisionPhaseContinuityFromVariant(
 
   // 2. Merge Locations -> visionPhase.references.locationReferences
   const existingLocByKey = new Map<string, LocationReference>()
+  const usedLocIds = new Set<string>()
   for (const loc of existingLocRefs) {
     const key = normalizeKey(loc?.location || loc?.locationDisplay)
     if (key) existingLocByKey.set(key, loc)
+    if (typeof loc?.id === 'string' && loc.id.trim()) usedLocIds.add(loc.id.trim())
   }
+  const assignedLocIds = new Set<string>()
 
   const nowIso = new Date().toISOString()
   const locationReferences: LocationReference[] = continuity.locations.map((loc, idx) => {
     const key = normalizeKey(loc.name)
     const prev = key ? existingLocByKey.get(key) : undefined
+    const locIdPool = new Set<string>([...usedLocIds, ...assignedLocIds])
+    const preferredLocId =
+      prev?.id && !assignedLocIds.has(prev.id)
+        ? prev.id
+        : loc.id && !locIdPool.has(loc.id.trim())
+          ? loc.id.trim()
+          : undefined
+    if (preferredLocId && prev?.id === preferredLocId) {
+      locIdPool.delete(preferredLocId)
+    }
+    const locId = allocateUniqueReferenceId(
+      preferredLocId,
+      locIdPool,
+      `loc-bp-${idx + 1}`,
+      loc.name
+    )
+    assignedLocIds.add(locId)
+    usedLocIds.add(locId)
     const intExtRaw = (loc.type || prev?.intExt || 'INT').toUpperCase()
     const intExt: LocationReference['intExt'] =
       intExtRaw === 'EXT' || intExtRaw === 'INT/EXT' || intExtRaw === 'EXT/INT'
@@ -687,7 +737,7 @@ export function buildVisionPhaseContinuityFromVariant(
 
     return {
       ...(prev || {}),
-      id: prev?.id || loc.id || `loc-bp-${idx + 1}`,
+      id: locId,
       location: prev?.location || loc.name,
       locationDisplay: prev?.locationDisplay || `${intExt}. ${loc.name.toUpperCase()}`,
       imageUrl: prev?.imageUrl || loc.referenceImage || '',
@@ -706,14 +756,35 @@ export function buildVisionPhaseContinuityFromVariant(
 
   // 3. Merge Props -> visionPhase.references.objectReferences
   const existingPropByKey = new Map<string, VisualReference>()
+  const usedPropIds = new Set<string>()
   for (const obj of existingObjRefs) {
     const key = normalizeKey(obj?.name)
     if (key) existingPropByKey.set(key, obj)
+    if (typeof obj?.id === 'string' && obj.id.trim()) usedPropIds.add(obj.id.trim())
   }
+  const assignedPropIds = new Set<string>()
 
   const objectReferences: VisualReference[] = continuity.props.map((prop, idx) => {
     const key = normalizeKey(prop.name)
     const prev = key ? existingPropByKey.get(key) : undefined
+    const propIdPool = new Set<string>([...usedPropIds, ...assignedPropIds])
+    const preferredPropId =
+      prev?.id && !assignedPropIds.has(prev.id)
+        ? prev.id
+        : prop.id && !propIdPool.has(prop.id.trim())
+          ? prop.id.trim()
+          : undefined
+    if (preferredPropId && prev?.id === preferredPropId) {
+      propIdPool.delete(preferredPropId)
+    }
+    const propId = allocateUniqueReferenceId(
+      preferredPropId,
+      propIdPool,
+      `prop-bp-${idx + 1}`,
+      prop.name
+    )
+    assignedPropIds.add(propId)
+    usedPropIds.add(propId)
     const descParts = [
       prop.description,
       prop.significance ? `Significance: ${prop.significance}` : '',
@@ -724,7 +795,7 @@ export function buildVisionPhaseContinuityFromVariant(
 
     return {
       ...(prev || {}),
-      id: prev?.id || prop.id || `prop-bp-${idx + 1}`,
+      id: propId,
       type: 'object',
       name: prev?.name || prop.name,
       description: prev?.description || descParts.join(' — ') || '',

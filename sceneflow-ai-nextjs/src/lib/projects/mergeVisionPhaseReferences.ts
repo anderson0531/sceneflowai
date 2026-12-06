@@ -6,6 +6,8 @@
  * later PUT of the new catalog cannot resurrect the previous rows.
  */
 
+import { repairDuplicateReferenceIds } from '@/lib/vision/dedupeReferenceIds'
+
 export type VisionPhaseReferenceRow = {
   id?: string
   imageUrl?: string
@@ -86,13 +88,21 @@ function mergeRowList(
   existing: VisionPhaseReferenceRow[],
   incoming: VisionPhaseReferenceRow[],
   pickImageUrl: PickPersistedImageUrl,
-  droppedIds?: Iterable<string>
+  droppedIds?: Iterable<string>,
+  fallbackPrefix = 'ref'
 ): VisionPhaseReferenceRow[] {
+  const safeExisting = repairDuplicateReferenceIds(existing, {
+    fallbackPrefix,
+  }).rows
+  const safeIncoming = repairDuplicateReferenceIds(incoming, {
+    fallbackPrefix,
+  }).rows
+
   const dropped = new Set(uniqueReferenceIds(droppedIds))
   const existingById = new Map(
-    existing.filter((row) => row?.id).map((row) => [row.id as string, row])
+    safeExisting.filter((row) => row?.id).map((row) => [row.id as string, row])
   )
-  let merged = incoming
+  let merged = safeIncoming
     .filter((row) => !row?.id || !dropped.has(String(row.id)))
     .map((incomingRef) => {
       const existingRef = incomingRef?.id ? existingById.get(incomingRef.id) : undefined
@@ -110,14 +120,14 @@ function mergeRowList(
       }
     })
 
-  const incomingIds = new Set(incoming.map((row) => row?.id).filter(Boolean) as string[])
-  const preserved = existing.filter(
+  const incomingIds = new Set(safeIncoming.map((row) => row?.id).filter(Boolean) as string[])
+  const preserved = safeExisting.filter(
     (row) => row?.id && !incomingIds.has(row.id) && !dropped.has(String(row.id))
   )
   if (preserved.length > 0) {
     merged = [...merged, ...preserved]
   }
-  return merged
+  return repairDuplicateReferenceIds(merged, { fallbackPrefix }).rows
 }
 
 /** Ids present on the previous library list but missing from the next one. */
@@ -197,18 +207,23 @@ export function mergeVisionPhaseReferences(
     sceneReferences: mergeRowList(
       asRows(existingSlice.sceneReferences),
       asRows(incomingSlice.sceneReferences),
-      pickImageUrl
+      pickImageUrl,
+      undefined,
+      'scene'
     ),
     objectReferences: mergeRowList(
       existingObjectRefs,
       incomingObjectRefs,
       pickImageUrl,
-      tombstones
+      tombstones,
+      'prop'
     ),
     locationReferences: mergeRowList(
       asRows(existingSlice.locationReferences),
       asRows(incomingSlice.locationReferences),
-      pickImageUrl
+      pickImageUrl,
+      undefined,
+      'loc'
     ),
     ...(Array.isArray(nextIgnores) ? { objectDuplicateIgnores: nextIgnores } : {}),
     ...(tombstones.length > 0 ? { droppedObjectReferenceIds: tombstones } : {}),

@@ -643,7 +643,7 @@ export function syncSceneDirectionToContinuityCatalog(args: {
 
     const extractedScale = extractPropScalePhrase(propName)
     const newObj: VisualReference = {
-      id: `obj-dir-${Date.now()}-${i}`,
+      id: `obj-dir-${Date.now()}-${i}-${Math.random().toString(36).slice(2, 7)}`,
       type: 'object',
       name: propName,
       description: propName,

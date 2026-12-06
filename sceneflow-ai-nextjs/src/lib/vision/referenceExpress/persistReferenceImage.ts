@@ -19,6 +19,7 @@ import {
   type PropSource,
 } from './planItems'
 import type { ReferenceExpressKind } from './types'
+import { repairDuplicateReferenceIds } from '@/lib/vision/dedupeReferenceIds'
 
 /**
  * Writes one generated reference image into project metadata.
@@ -201,9 +202,12 @@ export async function persistReferenceImage(input: {
     } else {
       const references: Record<string, any> = { ...(visionPhase.references || {}) }
       const key = kind === 'location' ? 'locationReferences' : 'objectReferences'
-      const list: Array<LocationSource | PropSource> = Array.isArray(references[key])
+      const rawList: Array<LocationSource | PropSource> = Array.isArray(references[key])
         ? references[key]
         : []
+      const list = repairDuplicateReferenceIds(rawList, {
+        fallbackPrefix: kind === 'location' ? 'loc' : 'prop',
+      }).rows
 
       const nextList = list.map((entry) => {
         if (entry?.id !== targetId) return entry

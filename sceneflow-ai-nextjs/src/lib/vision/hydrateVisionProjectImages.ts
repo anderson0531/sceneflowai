@@ -9,6 +9,7 @@ import {
   mergeScenePreservingMedia,
 } from '@/lib/storyboard/mergeSceneMedia'
 import type { LocationReference, VisualReference } from '@/types/visionReferences'
+import { repairDuplicateReferenceIds } from '@/lib/vision/dedupeReferenceIds'
 
 function pickImageUrl(lite: unknown, full: unknown): string | undefined {
   const fullUrl = isValidStoryboardMediaUrl(full) ? full.trim() : undefined
@@ -71,15 +72,32 @@ export function mergeVisualReferences(
   liteRefs: VisualReference[],
   fullRefs: VisualReference[]
 ): VisualReference[] {
-  if (!Array.isArray(fullRefs) || fullRefs.length === 0) return liteRefs
-  const fullById = indexById(fullRefs)
+  const safeLite = repairDuplicateReferenceIds(liteRefs, { fallbackPrefix: 'prop' }).rows
+  if (!Array.isArray(fullRefs) || fullRefs.length === 0) return safeLite
+  const safeFull = repairDuplicateReferenceIds(fullRefs, { fallbackPrefix: 'prop' }).rows
+  const fullById = indexById(safeFull)
 
-  return liteRefs.map((liteRef) => {
+  return safeLite.map((liteRef) => {
     const fullRef = liteRef?.id ? fullById.get(liteRef.id) : undefined
     if (!fullRef) return liteRef
+    const fullVersionsById = Array.isArray(fullRef.versions)
+      ? indexById(fullRef.versions)
+      : null
+    const mergedVersions =
+      Array.isArray(liteRef.versions) && fullVersionsById
+        ? liteRef.versions.map((liteVer) => {
+            const fullVer = liteVer?.id ? fullVersionsById.get(liteVer.id) : undefined
+            if (!fullVer) return liteVer
+            return {
+              ...liteVer,
+              imageUrl: pickImageUrl(liteVer.imageUrl, fullVer.imageUrl),
+            }
+          })
+        : liteRef.versions ?? fullRef.versions
     return {
       ...liteRef,
       imageUrl: pickImageUrl(liteRef.imageUrl, fullRef.imageUrl),
+      ...(mergedVersions ? { versions: mergedVersions } : {}),
     }
   })
 }
@@ -88,10 +106,12 @@ export function mergeLocationReferences(
   liteRefs: LocationReference[],
   fullRefs: LocationReference[]
 ): LocationReference[] {
-  if (!Array.isArray(fullRefs) || fullRefs.length === 0) return liteRefs
-  const fullById = indexById(fullRefs)
+  const safeLite = repairDuplicateReferenceIds(liteRefs, { fallbackPrefix: 'loc' }).rows
+  if (!Array.isArray(fullRefs) || fullRefs.length === 0) return safeLite
+  const safeFull = repairDuplicateReferenceIds(fullRefs, { fallbackPrefix: 'loc' }).rows
+  const fullById = indexById(safeFull)
 
-  return liteRefs.map((liteRef) => {
+  return safeLite.map((liteRef) => {
     const fullRef = liteRef?.id ? fullById.get(liteRef.id) : undefined
     if (!fullRef) return liteRef
     const fullVersionsById = Array.isArray(fullRef.versions)

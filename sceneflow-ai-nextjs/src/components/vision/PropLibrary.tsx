@@ -854,7 +854,7 @@ export function PropLibrary({
 
         {listVisible && (
           <div className="space-y-2">
-            {objectReferences.map((prop) => {
+            {objectReferences.map((prop, propIdx) => {
               const isExpanded = expandedPropIds.has(prop.id)
               const isGeneratingBase = generatingKey === prop.id
               const isUploadingBase = uploadingKey === prop.id
@@ -878,11 +878,11 @@ export function PropLibrary({
               const categoryMeta =
                 CATEGORY_BADGE_STYLES[prop.category || 'prop'] ||
                 CATEGORY_BADGE_STYLES.prop
-              const baseUploadId = `prop-upload-${prop.id}`
+              const baseUploadId = `prop-upload-${prop.id}-${propIdx}`
 
               return (
                 <DraggablePropCardShell
-                  key={prop.id}
+                  key={`${prop.id}-${propIdx}`}
                   prop={prop}
                   isFocused={focusedPropId === prop.id}
                 >

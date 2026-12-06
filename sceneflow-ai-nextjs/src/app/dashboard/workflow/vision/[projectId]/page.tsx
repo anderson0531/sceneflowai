@@ -237,6 +237,7 @@ import {
 } from '@/lib/character/characterReferencePrompts'
 import { resolveCastIdentityGenerationPrompt } from '@/lib/intelligence/reference-still-director-fallback'
 import { updateObjectReferenceInList } from '@/lib/vision/updateObjectReference'
+import { repairDuplicateReferenceIds } from '@/lib/vision/dedupeReferenceIds'
 import {
   mergeObjectDuplicateIgnores,
   mergeObjectRows,
@@ -2291,10 +2292,16 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
   useEffect(() => {
     const references = visionReferencesSlice
     if (references) {
-      const nextSceneRefs = references.sceneReferences ?? []
-      const nextObjectRefs = references.objectReferences ?? []
+      const nextSceneRefs = repairDuplicateReferenceIds(references.sceneReferences ?? [], {
+        fallbackPrefix: 'scene',
+      }).rows
+      const nextObjectRefs = repairDuplicateReferenceIds(references.objectReferences ?? [], {
+        fallbackPrefix: 'prop',
+      }).rows
       const nextDuplicateIgnores = references.objectDuplicateIgnores ?? []
-      const nextLocationRefs = references.locationReferences ?? []
+      const nextLocationRefs = repairDuplicateReferenceIds(references.locationReferences ?? [], {
+        fallbackPrefix: 'loc',
+      }).rows
       sceneReferencesRef.current = nextSceneRefs
       objectReferencesRef.current = nextObjectRefs
       objectDuplicateIgnoresRef.current = nextDuplicateIgnores
@@ -9362,16 +9369,25 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
       const references = visionPhase.references
       if (references) {
         if (Array.isArray(references.sceneReferences)) {
-          sceneReferencesRef.current = references.sceneReferences
-          setSceneReferences(references.sceneReferences)
+          const safeScenes = repairDuplicateReferenceIds(references.sceneReferences, {
+            fallbackPrefix: 'scene',
+          }).rows
+          sceneReferencesRef.current = safeScenes
+          setSceneReferences(safeScenes)
         }
         if (Array.isArray(references.locationReferences)) {
-          locationReferencesRef.current = references.locationReferences
-          setLocationReferences(references.locationReferences)
+          const safeLocations = repairDuplicateReferenceIds(references.locationReferences, {
+            fallbackPrefix: 'loc',
+          }).rows
+          locationReferencesRef.current = safeLocations
+          setLocationReferences(safeLocations)
         }
         if (Array.isArray(references.objectReferences)) {
-          objectReferencesRef.current = references.objectReferences
-          setObjectReferences(references.objectReferences)
+          const safeObjects = repairDuplicateReferenceIds(references.objectReferences, {
+            fallbackPrefix: 'prop',
+          }).rows
+          objectReferencesRef.current = safeObjects
+          setObjectReferences(safeObjects)
         }
         if (Array.isArray(references.objectDuplicateIgnores)) {
           objectDuplicateIgnoresRef.current = references.objectDuplicateIgnores

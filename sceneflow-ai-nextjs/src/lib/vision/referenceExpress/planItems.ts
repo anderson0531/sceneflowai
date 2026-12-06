@@ -24,6 +24,7 @@ import {
   sortLocationVersionsChronologically,
 } from '@/lib/vision/locationVersionResolve'
 import { sortPropVersionsChronologically } from '@/lib/vision/propVersionResolve'
+import { repairDuplicateReferenceIds } from '@/lib/vision/dedupeReferenceIds'
 import { filterScenesForLocation } from '@/lib/vision/mountedSetFixtures'
 import {
   resolveParentLocationAnchor,
@@ -1307,8 +1308,12 @@ export async function loadReferenceExpressContext(
 
   return {
     characters: sources.characters,
-    locations: sources.locationReferences,
-    props: sources.objectReferences,
+    locations: repairDuplicateReferenceIds(sources.locationReferences, {
+      fallbackPrefix: 'loc',
+    }).rows,
+    props: repairDuplicateReferenceIds(sources.objectReferences, {
+      fallbackPrefix: 'prop',
+    }).rows,
     scenes: sources.scenes,
     artStyle,
     artStyleSpec,
