@@ -3,10 +3,11 @@
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { useLocale, useTranslations } from 'next-intl'
-import { Sparkles, ChevronDown, ChevronRight, ImageIcon, Briefcase, Layers } from 'lucide-react'
+import { Sparkles, ChevronDown, ChevronRight, ImageIcon, Briefcase, Layers, MonitorPlay } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { FEATURE_ICONS } from './keyFeatureIcons'
 import { FeatureScreenshotFrame } from '@/components/landing/FeatureScreenshotFrame'
+import { LiveFeatureDemosShowcase } from '@/components/landing/LiveFeatureDemosShowcase'
 import type { FocusKeyFeaturePayload } from '@/components/landing/FullStudioDirectoryDrawer'
 import { useStudioLandingCopy } from '@/components/landing/useStudioLandingCopy'
 import {
@@ -329,7 +330,7 @@ export default function KeyFeaturesSection() {
   const landingCopy = useStudioLandingCopy()
   const useCaseCopy = landingCopy.useCaseDirectory
   const rooms = useMemo(() => t.raw('rooms') as RoomData[], [t])
-  const [browseMode, setBrowseMode] = useState<'use-case' | 'room'>('use-case')
+  const [browseMode, setBrowseMode] = useState<'live-demos' | 'use-case' | 'room'>('live-demos')
   const [activeTrackId, setActiveTrackId] = useState<string>('commercial-training')
   const [activeRoomId, setActiveRoomId] = useState<string | null>(null)
   const [activeGroupId, setActiveGroupId] = useState('spend')
@@ -561,8 +562,25 @@ export default function KeyFeaturesSection() {
             {t('subtitle')}
           </p>
 
-          {/* Clean 2-Mode Switcher: compact 2-col segmented toggle on mobile */}
-          <div className="mt-5 grid w-full grid-cols-2 items-stretch justify-center gap-1.5 rounded-xl border border-slate-800 bg-slate-900/90 p-1 sm:mt-6 sm:inline-flex sm:w-auto sm:flex-row sm:items-center sm:rounded-2xl sm:p-1.5">
+          {/* Clean 3-Mode Switcher: Live App Walkthroughs (Real Captures) + By Use Case + By Studio Room */}
+          <div className="mt-5 grid w-full grid-cols-3 items-stretch justify-center gap-1.5 rounded-xl border border-slate-800 bg-slate-900/90 p-1 sm:mt-6 sm:inline-flex sm:w-auto sm:flex-row sm:items-center sm:rounded-2xl sm:p-1.5">
+            <button
+              type="button"
+              title="Watch real unedited in-app walkthroughs of SceneFlow Studio"
+              onClick={() => {
+                setBrowseMode('live-demos')
+                setDesktopDetailOffsetPx(0)
+              }}
+              className={cn(
+                'inline-flex w-full items-center justify-center gap-1.5 rounded-lg px-2 py-2 text-[11px] font-semibold transition-all sm:w-auto sm:gap-2 sm:rounded-xl sm:px-4 sm:text-sm cursor-pointer',
+                browseMode === 'live-demos'
+                  ? 'bg-gradient-to-r from-emerald-500 to-teal-400 text-slate-950 shadow'
+                  : 'text-gray-300 hover:bg-slate-800 hover:text-white'
+              )}
+            >
+              <MonitorPlay className="h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0" aria-hidden />
+              <span className="whitespace-normal leading-tight">Live Walkthroughs</span>
+            </button>
             <button
               type="button"
               title={useCaseCopy.viewByUseCaseLabel}
@@ -573,7 +591,7 @@ export default function KeyFeaturesSection() {
                 setDesktopDetailOffsetPx(0)
               }}
               className={cn(
-                'inline-flex w-full items-center justify-center gap-1.5 rounded-lg px-2.5 py-2 text-[11px] font-semibold transition-all sm:w-auto sm:gap-2 sm:rounded-xl sm:px-4 sm:text-sm cursor-pointer',
+                'inline-flex w-full items-center justify-center gap-1.5 rounded-lg px-2 py-2 text-[11px] font-semibold transition-all sm:w-auto sm:gap-2 sm:rounded-xl sm:px-4 sm:text-sm cursor-pointer',
                 browseMode === 'use-case'
                   ? 'bg-gradient-to-r from-emerald-500 to-cyan-500 text-slate-950 shadow'
                   : 'text-gray-300 hover:bg-slate-800 hover:text-white'
@@ -594,7 +612,7 @@ export default function KeyFeaturesSection() {
                 setDesktopDetailOffsetPx(0)
               }}
               className={cn(
-                'inline-flex w-full items-center justify-center gap-1.5 rounded-lg px-2.5 py-2 text-[11px] font-semibold transition-all sm:w-auto sm:gap-2 sm:rounded-xl sm:px-4 sm:text-sm cursor-pointer',
+                'inline-flex w-full items-center justify-center gap-1.5 rounded-lg px-2 py-2 text-[11px] font-semibold transition-all sm:w-auto sm:gap-2 sm:rounded-xl sm:px-4 sm:text-sm cursor-pointer',
                 browseMode === 'room'
                   ? 'bg-gradient-to-r from-indigo-500 to-violet-600 text-white shadow'
                   : 'text-gray-300 hover:bg-slate-800 hover:text-white'
@@ -606,6 +624,30 @@ export default function KeyFeaturesSection() {
           </div>
         </motion.div>
 
+        {browseMode === 'live-demos' ? (
+          <LiveFeatureDemosShowcase
+            locale={locale}
+            onExploreCapability={(featureIcon) => {
+              const meta = featureCatalogByIcon.get(featureIcon)
+              if (meta) {
+                setBrowseMode('room')
+                setActiveRoomId(meta.roomId)
+                const targetRoom = rooms.find((r) => r.id === meta.roomId)
+                const targetPanes = targetRoom ? panesForRoom(targetRoom) : []
+                const matchingPane = targetPanes.find((p) =>
+                  p.features.some((f) => f.icon === featureIcon)
+                )
+                if (matchingPane) setActiveGroupId(matchingPane.id)
+                setSelectedIcon(featureIcon)
+                setExpandedFeature(null)
+              } else {
+                setBrowseMode('use-case')
+                setSelectedIcon(featureIcon)
+              }
+            }}
+          />
+        ) : (
+        <>
         {browseMode === 'use-case' ? (
           <>
             {/* 5 Use-Case Track Tabs — sleek horizontal scroll strip with right-edge fade cue on mobile */}
@@ -924,6 +966,8 @@ export default function KeyFeaturesSection() {
               </button>
             ) : null}
           </div>
+        )}
+        </>
         )}
       </div>
     </section>

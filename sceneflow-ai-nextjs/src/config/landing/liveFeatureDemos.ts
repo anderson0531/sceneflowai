@@ -1,0 +1,337 @@
+/**
+ * Live In-App Walkthrough Demos for the Landing Page Features section (`#key-features`).
+ *
+ * Each chapter pairs:
+ *  - An authentic, silent screen capture recorded directly inside SceneFlow Studio
+ *  - An automated studio voiceover (Gemini TTS) + ducked background score produced by
+ *    `scripts/produce-live-feature-demos.ts`
+ *  - Timestamped proof cues that let visitors jump directly to live UI moments
+ *
+ * Public narration rule: keep copy grounded, verifiable, and free of third-party
+ * model/vendor names so every claim is visible directly on screen.
+ */
+
+export type LiveFeatureDemoId =
+  | 'series-bible'
+  | 'blueprint-lock'
+  | 'continuity-library'
+  | 'beat-first-production'
+  | 'clips-flowdirector'
+  | 'mixer-screening'
+
+export interface LiveDemoProofCue {
+  /** Timestamp (in seconds) within the produced clip where this live UI moment occurs */
+  atSec: number
+  /** Short clickable chapter label shown below the player */
+  label: string
+  /** Exact on-screen action for the screen capture recording checklist */
+  captureAction: string
+  /** Concrete proof point shown to the landing page visitor */
+  proofDetail: string
+}
+
+export interface LiveFeatureDemoChapter {
+  id: LiveFeatureDemoId
+  order: number
+  roomLabel: string
+  badge: string
+  title: string
+  subtitle: string
+  /** Target recording duration in seconds (silent screen capture) */
+  targetDurationSec: number
+  /** Exact starting route/area inside the live app for recording */
+  recordingStartPath: string
+  /** Filename expected in `scripts/raw-feature-captures/` (any of .mov, .mp4, .webm) */
+  rawCaptureStem: string
+  /** Accent gradient matching the corresponding Studio Room */
+  gradient: string
+  /** Accent border/text tokens */
+  accentClass: string
+  /** Related capability icon key in KeyFeaturesSection for deep-linking */
+  relatedFeatureIcon: string
+  /** Full automated studio voiceover narration script */
+  narrationScript: string
+  /** Timestamped live UI proof beats */
+  cues: readonly LiveDemoProofCue[]
+}
+
+export const LIVE_FEATURE_DEMOS: readonly LiveFeatureDemoChapter[] = [
+  {
+    id: 'series-bible',
+    order: 1,
+    roomLabel: 'Series Room',
+    badge: 'Showrunner Bible',
+    title: 'One Series Bible. Every Episode Locked.',
+    subtitle:
+      'Watch a multi-episode season share canonical cast, voice profiles, locations, and props—then launch any episode straight into Blueprint with one click.',
+    targetDurationSec: 50,
+    recordingStartPath: '/dashboard/series (open an active multi-episode series)',
+    rawCaptureStem: 'series-bible',
+    gradient: 'from-indigo-500 to-violet-600',
+    accentClass: 'text-indigo-300 border-indigo-400/40 bg-indigo-500/15',
+    relatedFeatureIcon: 'seriesReview',
+    narrationScript:
+      'Every multi-episode production in SceneFlow starts in the Series Room. Here is a live season slate with an overarching story bible, episode-by-episode arcs, and a shared Continuity Library. Open the bible and you see the exact cast portraits, assigned voices, recurring locations, and signature props that stay locked across the entire season. Run Series Audience Resonance to inspect retention and pacing scores before a single script is written—or open the Series Director to refine the tone across all episodes at once. When an episode is ready, one click launches it into the Blueprint Room with its synopsis, beats, and shared cast already wired in.',
+    cues: [
+      {
+        atSec: 0,
+        label: 'Live Season Slate & Overview',
+        captureAction: 'Show the Series Room dashboard with season overview and episode cards; scroll slowly across episodes.',
+        proofDetail: 'Structured multi-episode season arcs managed from one workspace.',
+      },
+      {
+        atSec: 13,
+        label: 'Shared Cast, Locations & Props Bible',
+        captureAction: 'Switch to the Series Continuity / Bible tab showing locked cast portraits, voices, locations, and props.',
+        proofDetail: 'Canonical characters, voices, sets, and props inherited automatically.',
+      },
+      {
+        atSec: 27,
+        label: 'Series Resonance & Director',
+        captureAction: 'Open Audience Resonance scores briefly, then hover/open Series Director panel.',
+        proofDetail: 'Score retention and direct multi-episode revisions before scripting.',
+      },
+      {
+        atSec: 40,
+        label: 'One-Click Episode Launch',
+        captureAction: 'Click an episode card and hover/click "Start Episode" / "Open in Blueprint".',
+        proofDetail: 'Zero re-entry: episode outline and locked cast transfer immediately.',
+      },
+    ],
+  },
+  {
+    id: 'blueprint-lock',
+    order: 2,
+    roomLabel: 'Blueprint Room',
+    badge: 'Story & Look Lock',
+    title: 'Lock the Script Beats, Cast & Margin First.',
+    subtitle:
+      'See a live Film Treatment turn an idea into structured story beats, multi-age cast sheets, audience resonance diagnostics, and a one-click Production handoff.',
+    targetDurationSec: 49,
+    recordingStartPath: '/dashboard/studio/[projectId] (open a completed Blueprint)',
+    rawCaptureStem: 'blueprint-lock',
+    gradient: 'from-violet-500 to-fuchsia-600',
+    accentClass: 'text-fuchsia-300 border-fuchsia-400/40 bg-fuchsia-500/15',
+    relatedFeatureIcon: 'treatment',
+    narrationScript:
+      'Inside the Blueprint Room, SceneFlow turns a premise into a production-ready film treatment before you spend frame credits. Scroll the structured beat sheet—every act, turn, and duration is editable in plain language. Switch to Cast, Locations, and Props to lock exact physical appearances, wardrobe baselines, and global art style. On the right, Audience Resonance scores clarity, pacing, and emotional arc—surfacing actionable notes you choose whether to apply. Want a sharper midpoint or warmer tone? Open the Blueprint Director, review the exact diff, and when the story locks, send the entire package straight to the Production Stage.',
+    cues: [
+      {
+        atSec: 0,
+        label: 'Structured Treatment & Beat Sheet',
+        captureAction: 'Scroll smoothly through the Film Treatment overview and act-by-act beat cards.',
+        proofDetail: 'Complete beat sheet, logline, runtime estimate, and tone locked up front.',
+      },
+      {
+        atSec: 14,
+        label: 'Cast, Locations & Art Style Lock',
+        captureAction: 'Click through the Cast / Locations / Props preview tabs and show the Global Art Style badge.',
+        proofDetail: 'Visual style and character descriptions established before rendering.',
+      },
+      {
+        atSec: 27,
+        label: 'Audience Resonance & Blueprint Director',
+        captureAction: 'Open Audience Resonance panel to show real scores/recommendations, then open Blueprint Director.',
+        proofDetail: 'Director-controlled AI critiques with previewed surgical diffs.',
+      },
+      {
+        atSec: 39,
+        label: 'Production Stage Handoff',
+        captureAction: 'Click "Go to Production Stage" (or show the transition into the Vision workflow).',
+        proofDetail: 'Every beat, character, location, and prop carries straight into Production.',
+      },
+    ],
+  },
+  {
+    id: 'continuity-library',
+    order: 3,
+    roomLabel: 'Production Stage',
+    badge: 'Continuity Engine',
+    title: 'Cast, Locations & Prop Variations—All Stoplight Verified.',
+    subtitle:
+      'See the real Continuity Library in action: green/amber/red readiness stoplights, connected Location Set Versions, chronological Prop Variations, and one-click Character Spelling Unification.',
+    targetDurationSec: 68,
+    recordingStartPath: '/dashboard/workflow/vision/[projectId] → open Continuity Library dialog',
+    rawCaptureStem: 'continuity-library',
+    gradient: 'from-emerald-500 to-teal-600',
+    accentClass: 'text-emerald-300 border-emerald-400/40 bg-emerald-500/15',
+    relatedFeatureIcon: 'continuity',
+    narrationScript:
+      'Continuity is where AI film tools usually fall apart—so SceneFlow puts an entire visual continuity engine front and center. Open the Continuity Library and every asset is tracked with live stoplight readiness: green when ready, amber when changed, red when missing. In Cast, identity portraits, assigned voices, and scene wardrobes stay linked—and if a script ever introduces spelling drift like Marcus versus Marcus Thorne, one click unifies every scene and dialogue line automatically. Switch to Locations to inspect connected set versions—from an intact room to a damaged aftermath—anchored step by step from the base still. Now open Props: collapsible scene-tagged cards track dimensions, stoplights, and chronological prop variations—like a compass intact in Scene One and cracked from Scene Three onward—so every downstream still and video clip stays physically consistent.',
+    cues: [
+      {
+        atSec: 0,
+        label: 'Cast Portraits, Wardrobes & Voices',
+        captureAction: 'Open Continuity Library on the Cast tab; expand one character to show portrait, voice badge, and wardrobe.',
+        proofDetail: 'Identity, voice, and scene-level wardrobe bound per character.',
+      },
+      {
+        atSec: 17,
+        label: 'One-Click Character Spelling Unifier',
+        captureAction: 'Show/open "Unify character names" (if visible) or hover the Cast toolbar and Library Agent stoplight.',
+        proofDetail: 'Detects and repairs character name drift across scenes, dialogue, and beats.',
+      },
+      {
+        atSec: 32,
+        label: 'Locations & Connected Set Versions',
+        captureAction: 'Click Locations tab; show stoplight camera icons and expand a location with Set Versions (Base → Step 1).',
+        proofDetail: 'Chronological set-state versions anchored directly to the base establishing shot.',
+      },
+      {
+        atSec: 47,
+        label: 'Props Tab, Scene Badges & Prop Variations',
+        captureAction: 'Click Props tab; show Hide/Show list, stoplight cameras, expand a prop to show Scene badges, dimensions, and Prop Variations (+ Add variation).',
+        proofDetail: 'Props track scene usage, physical scale, and lasting state changes across scenes.',
+      },
+    ],
+  },
+  {
+    id: 'beat-first-production',
+    order: 4,
+    roomLabel: 'Production Stage',
+    badge: 'Beat-First Directing',
+    title: 'Direct Every Beat. Lock Every Keyframe.',
+    subtitle:
+      'Watch a real screenplay break into directed visual beats where cast, wardrobe, set version, and prop variation auto-bind into every keyframe—plus instant Animatic playback.',
+    targetDurationSec: 57,
+    recordingStartPath: '/dashboard/workflow/vision/[projectId] → Scene Script & Beat Storyboard',
+    rawCaptureStem: 'beat-first-production',
+    gradient: 'from-cyan-500 to-emerald-600',
+    accentClass: 'text-cyan-300 border-cyan-400/40 bg-cyan-500/15',
+    relatedFeatureIcon: 'directShot',
+    narrationScript:
+      'On the Production Stage, your script is organized scene by scene and beat by beat. Open any scene to inspect the screenplay alongside its beat breakdown—every shot carries camera framing, blocking, lighting, and dialogue timing. Click Direct Shot and you see exactly which continuity references are bound to that frame: the characters in shot, their active wardrobe, the active location state, and the exact prop variation for that moment in the story. Edit any framing note or click to generate a high-resolution start and end keyframe anchored to those locked assets. Once keyframes land, press play on the Animatic to preview your cut with synchronized dialogue, SFX, and score before rendering video.',
+    cues: [
+      {
+        atSec: 0,
+        label: 'Live Screenplay & Beat Breakdown',
+        captureAction: 'Show an expanded Scene in the Production Stage with screenplay text and beat storyboard cards.',
+        proofDetail: 'Every scene decomposes cleanly into directed, reorderable visual beats.',
+      },
+      {
+        atSec: 15,
+        label: 'Direct Shot & Auto-Bound References',
+        captureAction: 'Open Direct Shot on a beat; highlight the auto-bound cast, wardrobe, location, and prop chips.',
+        proofDetail: 'Explicit visual proof of which locked references feed every frame.',
+      },
+      {
+        atSec: 32,
+        label: 'Keyframe Stills Generation & Inspection',
+        captureAction: 'Show a crisp generated beat Start/End keyframe pair (click fullscreen or toggle Start/End).',
+        proofDetail: 'Start and end keyframes preserve faces, outfits, sets, and props.',
+      },
+      {
+        atSec: 45,
+        label: 'Instant Narrated Animatic Preview',
+        captureAction: 'Click Play on the Scene Animatic / Storyboard preview for 8–10 seconds of live playback.',
+        proofDetail: 'Verify pacing, dialogue timing, and framing before spending video credits.',
+      },
+    ],
+  },
+  {
+    id: 'clips-flowdirector',
+    order: 5,
+    roomLabel: 'Production Stage',
+    badge: 'Video & Quality Control',
+    title: 'Multi-Take Video Clips & FlowDirector Review.',
+    subtitle:
+      'Watch reference-locked video clips play back directly inside the beat workbench, compare multiple takes, run Production Agent batch pipelines, and audit continuity with FlowDirector.',
+    targetDurationSec: 50,
+    recordingStartPath: '/dashboard/workflow/vision/[projectId] → Scene with rendered video clips',
+    rawCaptureStem: 'clips-flowdirector',
+    gradient: 'from-teal-500 to-sky-600',
+    accentClass: 'text-sky-300 border-sky-400/40 bg-sky-500/15',
+    relatedFeatureIcon: 'clipsWorkbench',
+    narrationScript:
+      'When your keyframes look right, SceneFlow turns them into reference-locked motion clips right inside the same beat timeline. Watch the rendered clip play back directly in the card—keeping the exact character likeness, wardrobe, and set architecture from your keyframes. Need an alternate performance or camera move? Generate an additional take and switch between takes without losing your previous render. For full scenes, the Production Agent coordinates audio, stills, and video automatically with adaptive rate-limit pacing so large batches finish cleanly. Before moving to final mix, FlowDirector reviews the cut for visual continuity and pacing anomalies—giving you studio-grade quality control on every scene.',
+    cues: [
+      {
+        atSec: 0,
+        label: 'Play Rendered Beat Video Clip',
+        captureAction: 'Play a rendered video clip directly inside a beat card (or expanded clip preview) for 10 seconds.',
+        proofDetail: 'Real motion video generated directly from locked beat keyframes.',
+      },
+      {
+        atSec: 15,
+        label: 'Multi-Take Selector & Comparison',
+        captureAction: 'Show the Take selector pills (Take 1 / Take 2) or clip controls and switch takes.',
+        proofDetail: 'Non-destructive multi-take workflow inside every single shot.',
+      },
+      {
+        atSec: 27,
+        label: 'Production Agent & Live Progress Dock',
+        captureAction: 'Open the Production Agent modal (or show the Agent Run Dock) with scene audio/stills/video pipeline status.',
+        proofDetail: 'Automated end-to-end scene orchestration with live per-item tracking.',
+      },
+      {
+        atSec: 39,
+        label: 'FlowDirector Continuity Audit',
+        captureAction: 'Open FlowDirector / Scene Review panel showing continuity & pacing feedback.',
+        proofDetail: 'Automated AI script supervisor catches continuity drift before export.',
+      },
+    ],
+  },
+  {
+    id: 'mixer-screening',
+    order: 6,
+    roomLabel: 'Screening Room',
+    badge: 'Mix, Dub & Premiere',
+    title: 'Broadcast Mix, 70+ Languages & Zero-Login Screening.',
+    subtitle:
+      'See the multi-track audio mixer, instant multilingual stream generation, and a real shareable Screening Room player with timestamped stakeholder feedback.',
+    targetDurationSec: 56,
+    recordingStartPath: '/dashboard/workflow/vision/[projectId] → Audio Mixer / Language Streams → Screening Room',
+    rawCaptureStem: 'mixer-screening',
+    gradient: 'from-amber-500 to-orange-600',
+    accentClass: 'text-amber-300 border-amber-400/40 bg-amber-500/15',
+    relatedFeatureIcon: 'screeningPlayer',
+    narrationScript:
+      'Finally, SceneFlow finishes your film from mix to premiere in one workspace. Open the Broadcast Mixer to balance dialogue, narration, sound effects, and underscore on separate tracks with instant playback. Need global reach? Generate dubbed language streams—translating dialogue, voice performances, and subtitles across more than seventy languages while preserving your scene timing. When your cut is locked, publish straight to the Screening Room. Clients, executives, or collaborators open a clean, zero-login screening link on any device, switch audio languages on the fly, and leave frame-accurate review notes—or export your final master ready for YouTube, festivals, and broadcast.',
+    cues: [
+      {
+        atSec: 0,
+        label: 'Multi-Track Audio Mixer',
+        captureAction: 'Open the Audio Mixer / Timeline showing Dialogue, SFX, Narration, and Music tracks; nudge a track slider or play.',
+        proofDetail: 'Real multi-track mixing with stem-level volume and timing control.',
+      },
+      {
+        atSec: 15,
+        label: 'Multilingual Dubbing & Streams',
+        captureAction: 'Open Language Streams selector showing multiple active languages/dubs.',
+        proofDetail: 'Generate and manage synchronized dubbed streams across 70+ languages.',
+      },
+      {
+        atSec: 31,
+        label: 'Zero-Login Screening Room Player',
+        captureAction: 'Open the Screening Room player (or share link preview) and play the assembled cut for 10 seconds.',
+        proofDetail: 'Instant cinema-grade playback with language switching and zero login friction.',
+      },
+      {
+        atSec: 44,
+        label: 'Stakeholder Notes & Master Export',
+        captureAction: 'Show the Review/Notes drawer or Export / Publish controls.',
+        proofDetail: 'Collect timestamped approvals and ship finished masters directly.',
+      },
+    ],
+  },
+] as const
+
+export function getLiveDemoMp4Path(id: LiveFeatureDemoId): string {
+  return `/landing/live-demos/${id}.mp4`
+}
+
+export function getLiveDemoWebmPath(id: LiveFeatureDemoId): string {
+  return `/landing/live-demos/${id}.webm`
+}
+
+export function getLiveDemoPosterPath(id: LiveFeatureDemoId): string {
+  return `/landing/live-demos/${id}-poster.webp`
+}
+
+export function getLiveDemoAudioMixPath(id: LiveFeatureDemoId): string {
+  return `/landing/live-demos/audio/${id}-mix.mp3`
+}
+
+export function getLiveDemoVoiceoverPath(id: LiveFeatureDemoId): string {
+  return `/landing/live-demos/audio/${id}-vo.mp3`
+}
