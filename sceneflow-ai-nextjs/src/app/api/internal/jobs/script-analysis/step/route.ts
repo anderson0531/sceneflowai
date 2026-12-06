@@ -3,7 +3,7 @@ import { after } from 'next/server'
 import { runScriptAnalysisStep } from '@/lib/jobs/scriptAnalysisWorker'
 
 export const runtime = 'nodejs'
-export const maxDuration = 120
+export const maxDuration = 180
 
 function authorize(req: NextRequest): boolean {
   const secret = process.env.INTERNAL_JOB_SECRET || 'sceneflow-internal'

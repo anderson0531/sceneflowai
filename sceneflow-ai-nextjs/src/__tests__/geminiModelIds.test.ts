@@ -5,13 +5,19 @@ import {
   GEMINI_PRODUCT_MODELS,
   GEMINI_TEXT_MODEL_CANDIDATES,
   GEMINI_TEXT_MODELS,
+  buildThinkingConfig,
   getAudienceResonanceModel,
+  getAudienceResonanceSynthesisModel,
   getGeminiProductModel,
   getGeminiTextModel,
+  getModelFamily,
   getScriptGenerationModel,
+  isGemini4Model,
+  isModernGeminiModel,
   normalizeGeminiTextModel,
 } from '@/lib/config/modelConfig'
 import { GEMINI_QUOTA_FALLBACK_CHAIN } from '@/lib/vertexai/geminiTextFallback'
+import { resolveGemini3ThinkingLevel } from '@/lib/vertexai/gemini'
 
 const fixturePath = path.join(
   process.cwd(),
@@ -56,21 +62,27 @@ describe('normalizeGeminiTextModel', () => {
 })
 
 describe('Gateway-verified Gemini text defaults', () => {
-  it('uses gemini-3.8-flash as the GA workhorse', () => {
+  it('uses Gemini 4 Neon/Hydrogen on critical surfaces and gemini-3.8-flash as general workhorse', () => {
+    expect(GEMINI_PRODUCT_MODELS.flagship).toBe('gemini-4-neon')
+    expect(GEMINI_PRODUCT_MODELS.gen4Fast).toBe('gemini-4-hydrogen')
     expect(GEMINI_PRODUCT_MODELS.workhorse).toBe('gemini-3.8-flash')
     expect(GEMINI_PRODUCT_MODELS.prior).toBe('gemini-3.6-flash')
     expect(getGeminiProductModel('series')).toBe('gemini-3.8-flash')
+    expect(getGeminiProductModel('blueprint')).toBe('gemini-3.8-flash')
     expect(getGeminiTextModel('flash')).toBe('gemini-3.8-flash')
     expect(GEMINI_TEXT_MODELS['3-flash']).toBe('gemini-3.8-flash')
     expect(GEMINI_TEXT_MODELS['3-flash-lite']).toBe('gemini-3.5-flash-lite')
-    expect(getGeminiTextModel('pro')).toBe('gemini-3.1-pro-preview')
-    expect(getAudienceResonanceModel()).toBe('gemini-3.8-flash')
-    expect(getScriptGenerationModel()).toBe('gemini-3.8-flash')
+    expect(getGeminiTextModel('pro')).toBe('gemini-4-neon')
+    expect(getAudienceResonanceModel()).toBe('gemini-4-hydrogen')
+    expect(getAudienceResonanceSynthesisModel()).toBe('gemini-4-neon')
+    expect(getScriptGenerationModel()).toBe('gemini-4-neon')
   })
 
   it('keeps defaults and candidates inside the Gateway snapshot', () => {
     const ids = gatewayIds()
     expect(ids.has('gemini-3.0-flash')).toBe(false)
+    expect(ids.has(GEMINI_PRODUCT_MODELS.flagship)).toBe(true)
+    expect(ids.has(GEMINI_PRODUCT_MODELS.gen4Fast)).toBe(true)
     expect(ids.has(GEMINI_PRODUCT_MODELS.workhorse)).toBe(true)
     expect(ids.has(getGeminiTextModel('flash'))).toBe(true)
     expect(ids.has(getGeminiTextModel('pro'))).toBe(true)
@@ -81,7 +93,9 @@ describe('Gateway-verified Gemini text defaults', () => {
   })
 
   it('ranks candidates newest-first without invented ids', () => {
-    expect(GEMINI_TEXT_MODEL_CANDIDATES[0]).toBe(GEMINI_PRODUCT_MODELS.workhorse)
+    expect(GEMINI_TEXT_MODEL_CANDIDATES[0]).toBe(GEMINI_PRODUCT_MODELS.flagship)
+    expect(GEMINI_TEXT_MODEL_CANDIDATES[1]).toBe(GEMINI_PRODUCT_MODELS.gen4Fast)
+    expect(GEMINI_TEXT_MODEL_CANDIDATES[2]).toBe(GEMINI_PRODUCT_MODELS.workhorse)
     expect(GEMINI_TEXT_MODEL_CANDIDATES).toContain('gemini-3.7-flash')
     expect(GEMINI_TEXT_MODEL_CANDIDATES).toContain('gemini-3.6-flash')
     expect(GEMINI_TEXT_MODEL_CANDIDATES).toContain('gemini-3.5-flash')
@@ -89,15 +103,36 @@ describe('Gateway-verified Gemini text defaults', () => {
     expect(GEMINI_TEXT_MODEL_CANDIDATES).not.toContain('gemini-3.1-flash-lite-preview')
   })
 
-  it('chains pro → workhorse → prior → 3.5-flash → lite → 2.5-flash', () => {
+  it('chains gemini-4-neon → gemini-4-hydrogen → workhorse → prior → 3.5-flash → lite → 2.5-flash', () => {
     expect([...GEMINI_QUOTA_FALLBACK_CHAIN]).toEqual([
-      'gemini-3.1-pro-preview',
+      'gemini-4-neon',
+      'gemini-4-hydrogen',
       'gemini-3.8-flash',
       'gemini-3.6-flash',
       'gemini-3.5-flash',
       'gemini-3.5-flash-lite',
       'gemini-2.5-flash',
     ])
+  })
+
+  it('recognizes Gemini 4 family, global routing, and safe thinking levels', () => {
+    expect(isGemini4Model('gemini-4-neon')).toBe(true)
+    expect(isGemini4Model('gemini-4-hydrogen')).toBe(true)
+    expect(isGemini4Model('gemini-3.8-flash')).toBe(false)
+    expect(isModernGeminiModel('gemini-4-neon')).toBe(true)
+    expect(isModernGeminiModel('gemini-3.8-flash')).toBe(true)
+    expect(isModernGeminiModel('gemini-2.5-flash')).toBe(false)
+    expect(getModelFamily('gemini-4-neon')).toBe('4.0')
+    expect(getModelFamily('gemini-3.8-flash')).toBe('3.0')
+    expect(getModelFamily('gemini-2.5-flash')).toBe('2.5')
+
+    // Never pass 'minimal' to Gemini 4 (causes HTTP 400); map cleanly to LOW
+    expect(resolveGemini3ThinkingLevel('minimal', undefined, 'gemini-4-hydrogen')).toBe('LOW')
+    expect(resolveGemini3ThinkingLevel('xhigh', undefined, 'gemini-4-neon')).toBe('XHIGH')
+    expect(resolveGemini3ThinkingLevel('xhigh', undefined, 'gemini-3.8-flash')).toBe('HIGH')
+    expect(buildThinkingConfig('gemini-4-neon', { thinkingLevel: 'minimal' })).toEqual({
+      thinkingLevel: 'LOW',
+    })
   })
 })
 
@@ -146,10 +181,11 @@ describe('product surface model source guard', () => {
     expect(gatewayIds().has(GEMINI_PRODUCT_MODELS.workhorse)).toBe(true)
   })
 
-  it('resolves all four product surfaces through the workhorse pin', () => {
-    for (const surface of ['series', 'blueprint', 'script', 'audience_resonance'] as const) {
-      expect(getGeminiProductModel(surface)).toBe(GEMINI_PRODUCT_MODELS.workhorse)
-    }
+  it('resolves all four product surfaces through their Gateway-verified pins', () => {
+    expect(getGeminiProductModel('series')).toBe(GEMINI_PRODUCT_MODELS.workhorse)
+    expect(getGeminiProductModel('blueprint')).toBe(GEMINI_PRODUCT_MODELS.workhorse)
+    expect(getGeminiProductModel('script')).toBe(GEMINI_PRODUCT_MODELS.flagship)
+    expect(getGeminiProductModel('audience_resonance')).toBe(GEMINI_PRODUCT_MODELS.gen4Fast)
   })
 
   it('honors GEMINI_SCRIPT_MODEL unless GEMINI_MODEL rollback is set', () => {

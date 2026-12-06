@@ -497,8 +497,8 @@ describe('Job lifecycle', () => {
 })
 
 describe('Model selection', () => {
-  it('uses GA workhorse for AR chunking/Blueprint and Pro helper with Flash fallback for synthesis', () => {
-    expect(getAudienceResonanceModel()).toBe('gemini-3.8-flash')
+  it('uses Gemini 4 Hydrogen for AR chunking/Blueprint and Gemini 4 Neon with fallback for synthesis', () => {
+    expect(getAudienceResonanceModel()).toBe('gemini-4-hydrogen')
 
     for (const relativePath of [
       'src/app/api/treatment/audience-resonance/route.ts',
@@ -521,14 +521,14 @@ describe('Model selection', () => {
     expect(synthSource).toContain('getAudienceResonanceSynthesisModel()')
   })
 
-  it('keeps scene revision on the Pro tier helper', () => {
-    expect(getGeminiTextModel('pro')).toBe('gemini-3.1-pro-preview')
+  it('keeps scene revision on the Pro tier helper (Gemini 4 Neon)', () => {
+    expect(getGeminiTextModel('pro')).toBe('gemini-4-neon')
     const source = readSource('src/app/api/vision/revise-scene/route.ts')
     expect(source).toContain("getGeminiTextModel('pro')")
   })
 
-  it('pins script generation to the GA workhorse', () => {
-    expect(getScriptGenerationModel()).toBe('gemini-3.8-flash')
+  it('pins script generation to Gemini 4 Neon flagship', () => {
+    expect(getScriptGenerationModel()).toBe('gemini-4-neon')
 
     for (const relativePath of [
       'src/app/api/vision/generate-script/route.ts',
@@ -546,8 +546,9 @@ describe('Model selection', () => {
   })
 
   it('keeps the probe candidate list ranked newest-first', () => {
-    expect(GEMINI_TEXT_MODEL_CANDIDATES[0]).toBe('gemini-3.8-flash')
-    expect(GEMINI_TEXT_MODEL_CANDIDATES).toContain('gemini-3.1-pro-preview')
+    expect(GEMINI_TEXT_MODEL_CANDIDATES[0]).toBe('gemini-4-neon')
+    expect(GEMINI_TEXT_MODEL_CANDIDATES).toContain('gemini-4-hydrogen')
+    expect(GEMINI_TEXT_MODEL_CANDIDATES).toContain('gemini-3.8-flash')
     expect(GEMINI_TEXT_MODEL_CANDIDATES).toContain('gemini-3.5-flash')
     expect(GEMINI_TEXT_MODEL_CANDIDATES).not.toContain('gemini-3.0-flash')
   })

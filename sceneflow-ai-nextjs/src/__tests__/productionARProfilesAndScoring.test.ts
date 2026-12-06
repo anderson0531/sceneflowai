@@ -232,15 +232,16 @@ describe('Calibrated Diminishing Scene Scoring & Blended Overall Resolution', ()
 })
 
 describe('Hybrid Model Tiering, Rich Context & Legacy Route Parity', () => {
-  it('uses Flash for per-scene chunks and Pro for whole-script synthesis (with GEMINI_MODEL rollback)', () => {
+  it('uses Gemini 4 Hydrogen for per-scene chunks and Gemini 4 Neon for whole-script synthesis (with GEMINI_MODEL rollback)', () => {
     const prevGlobal = process.env.GEMINI_MODEL
     try {
       delete process.env.GEMINI_MODEL
-      expect(getAudienceResonanceModel()).toBe('gemini-3.8-flash')
-      expect(getAudienceResonanceSynthesisModel()).toBe('gemini-3.1-pro-preview')
+      expect(getAudienceResonanceModel()).toBe('gemini-4-hydrogen')
+      expect(getAudienceResonanceSynthesisModel()).toBe('gemini-4-neon')
 
-      process.env.GEMINI_MODEL = 'gemini-3.6-flash'
-      expect(getAudienceResonanceSynthesisModel()).toBe('gemini-3.6-flash')
+      process.env.GEMINI_MODEL = 'gemini-3.8-flash'
+      expect(getAudienceResonanceModel()).toBe('gemini-3.8-flash')
+      expect(getAudienceResonanceSynthesisModel()).toBe('gemini-3.8-flash')
     } finally {
       if (prevGlobal === undefined) delete process.env.GEMINI_MODEL
       else process.env.GEMINI_MODEL = prevGlobal

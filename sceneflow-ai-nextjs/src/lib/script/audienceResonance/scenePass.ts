@@ -241,9 +241,10 @@ ${languageBlock ?? ''}`
     model: getAudienceResonanceModel(),
     temperature: 0.1,
     maxOutputTokens,
-    thinkingLevel: 'high',
+    thinkingLevel: 'medium',
     responseMimeType: 'application/json',
-    timeoutMs: 180000,
+    timeoutMs: 75000,
+    maxRetryAfterMs: 12000,
     maxRetries: 1,
     seed: context.contentSeed + chunk.index + (options?.retriedSingle ? 1 : 0),
   })

@@ -37,10 +37,10 @@
       "maxDuration": 300
     },
     "src/app/api/internal/jobs/script-analysis/step/route.ts": {
-      "maxDuration": 120
+      "maxDuration": 180
     },
     "src/app/api/vision/review-script/step/route.ts": {
-      "maxDuration": 120
+      "maxDuration": 180
     },
     "src/app/api/treatment/generate-visual/route.ts": {
       "maxDuration": 300

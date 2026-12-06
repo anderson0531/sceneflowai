@@ -103,7 +103,7 @@ describe('script analysis client ticks survive Vercel 508 self-fetch', () => {
     const route = readSource(CLIENT_STEP_ROUTE)
     expect(route).toContain('getSessionUserId')
     expect(route).toContain('runScriptAnalysisStep(')
-    expect(route).toContain('maxDuration = 120')
+    expect(route).toContain('maxDuration = 180')
   })
 
   it('vision page advances the job from the browser while active', () => {
@@ -146,7 +146,7 @@ describe('script analysis worker state helpers', () => {
   })
 })
 
-describe('script analysis fast-start eliminates multi-hop startup lag', () => {
+describe('script analysis fast-start and anti-stall hardening', () => {
   it('runs chunk 0 directly in the init claim invocation without an extra round-trip', () => {
     const worker = readSource('src/lib/jobs/scriptAnalysisWorker.ts')
     expect(worker).toContain('leaseAlreadyHeld: true')
@@ -165,5 +165,15 @@ describe('script analysis fast-start eliminates multi-hop startup lag', () => {
     expect(visionPage).toContain('scheduleNext(150)')
     expect(visionPage).toContain('void scriptAnalysisRefresh()')
     expect(visionPage).toContain('scriptAnalysisJob.isActive || analysisStarting')
+  })
+
+  it('caps AR LLM request timeouts strictly below step maxDuration to prevent SIGKILL lease deadlocks', () => {
+    const scenePass = readSource('src/lib/script/audienceResonance/scenePass.ts')
+    const synthPass = readSource('src/lib/script/audienceResonance/synthesisPass.ts')
+    expect(scenePass).toContain('timeoutMs: 75000')
+    expect(scenePass).toContain('maxRetryAfterMs: 12000')
+    expect(scenePass).toContain("thinkingLevel: 'medium'")
+    expect(synthPass).toContain('timeoutMs: 75000')
+    expect(synthPass).toContain('maxRetryAfterMs: 12000')
   })
 })

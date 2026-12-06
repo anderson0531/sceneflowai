@@ -25,6 +25,8 @@ import {
 } from './safety'
 import {
   getGeminiTextModel,
+  isGemini4Model,
+  isModernGeminiModel,
   normalizeGeminiTextModel,
   type GeminiThinkingLevel,
 } from '../config/modelConfig'
@@ -111,6 +113,8 @@ export interface TextGenerationOptions {
   initialDelayMs?: number
   /** Timeout in ms for the entire request including retries (default: 90000) */
   timeoutMs?: number
+  /** Cap Retry-After sleep durations in ms so serverless steps never get SIGKILL'd waiting on 429s. */
+  maxRetryAfterMs?: number
   /** 
    * Thinking budget for Gemini 2.5 models (numeric: 0-24576, 0 disables).
    * For Gemini 3.0+ models, use thinkingLevel instead. If both are set,
@@ -174,20 +178,25 @@ export interface TextGenerationResult {
 }
 
 /**
- * Resolve Gemini 3 thinking_level from explicit thinkingLevel or legacy numeric thinkingBudget.
+ * Resolve Gemini 3 / Gemini 4 thinking_level from explicit thinkingLevel or legacy numeric thinkingBudget.
  * Prevents callers passing thinkingBudget (e.g. 1024 for thorough rigor) from silently
- * collapsing to 'LOW' on Gemini 3 models.
+ * collapsing to 'LOW' on Gemini 3/4 models, and maps 'minimal' -> 'LOW' (Gemini 4 rejects 'minimal').
  */
 export function resolveGemini3ThinkingLevel(
   thinkingLevel?: GeminiThinkingLevel,
-  thinkingBudget?: number
-): 'LOW' | 'MEDIUM' | 'HIGH' {
-  const validLevels = ['LOW', 'MEDIUM', 'HIGH'] as const
+  thinkingBudget?: number,
+  model?: string
+): 'LOW' | 'MEDIUM' | 'HIGH' | 'XHIGH' {
+  const allowXHigh = model ? isGemini4Model(model) : false
+  const validLevels = allowXHigh
+    ? (['LOW', 'MEDIUM', 'HIGH', 'XHIGH'] as const)
+    : (['LOW', 'MEDIUM', 'HIGH'] as const)
   if (thinkingLevel) {
     if (thinkingLevel === 'minimal') return 'LOW'
     const upper = thinkingLevel.toUpperCase()
+    if (upper === 'XHIGH' && !allowXHigh) return 'HIGH'
     return (validLevels as readonly string[]).includes(upper)
-      ? (upper as 'LOW' | 'MEDIUM' | 'HIGH')
+      ? (upper as 'LOW' | 'MEDIUM' | 'HIGH' | 'XHIGH')
       : 'LOW'
   }
   if (typeof thinkingBudget === 'number') {
@@ -258,21 +267,22 @@ async function generateTextWithModel(
   const isByok = Boolean(byokCred)
 
   const model = normalizeGeminiTextModel(resolvedModel);
-  const isGemini3 = model.includes('gemini-3');
+  const isModernGemini = isModernGeminiModel(model);
   const isPreview = model.includes('preview');
   const apiVersion = isPreview ? 'v1beta1' : 'v1';
 
   const requestStartTime = Date.now();
 
   // 2. CONSTRUCT CLEAN THINKING CONFIG
-  const isThinkingModel = model.includes('gemini-3') || model.includes('gemini-2.5');
+  const isThinkingModel = isModernGemini || model.includes('gemini-2.5');
   const thinking_config: any = { include_thoughts: false };
 
   if (isThinkingModel) {
-    if (isGemini3) {
+    if (isModernGemini) {
       thinking_config.thinking_level = resolveGemini3ThinkingLevel(
         options.thinkingLevel,
-        options.thinkingBudget
+        options.thinkingBudget,
+        model
       );
     } else {
       const budgets = { minimal: 0, low: 1024, medium: 4096, high: 8192 };
@@ -354,7 +364,7 @@ async function generateTextWithModel(
     const minted = await getByokGeminiAccessToken(byokCred.serviceAccountJson)
     const projectId = byokCred.projectId || minted.projectId
     const defaultLocation = process.env.VERTEX_LOCATION || process.env.GCP_REGION || 'us-central1'
-    const location = isGemini3 ? 'global' : (options.location || defaultLocation)
+    const location = isModernGemini ? 'global' : (options.location || defaultLocation)
     const baseUrl =
       location === 'global'
         ? 'https://aiplatform.googleapis.com'
@@ -391,7 +401,7 @@ async function generateTextWithModel(
     }
   } else {
     const { projectIds, location: defaultLocation } = getConfig()
-    const location = isGemini3 ? 'global' : (options.location || defaultLocation)
+    const location = isModernGemini ? 'global' : (options.location || defaultLocation)
     const baseUrl =
       location === 'global'
         ? 'https://aiplatform.googleapis.com'
@@ -420,7 +430,14 @@ async function generateTextWithModel(
             body: JSON.stringify(requestBody),
             ...(options.signal ? { signal: options.signal } : {}),
           },
-          { maxRetries, timeoutMs: timeoutToUse, signal: options.signal }
+          {
+            maxRetries,
+            timeoutMs: timeoutToUse,
+            ...(options.maxRetryAfterMs !== undefined
+              ? { maxRetryAfterMs: options.maxRetryAfterMs }
+              : {}),
+            signal: options.signal,
+          }
         )
         break
       } catch (err: any) {
@@ -457,7 +474,7 @@ async function generateTextWithModel(
       )
     }
 
-    if (status === 404 && isGemini3 && !options.disableModelFallback) {
+    if (status === 404 && isModernGemini && !options.disableModelFallback) {
       // Chain 3.5 → 3.1-lite → 2.5 instead of leaping straight to 2.5.
       const fallbackModel = getNextGeminiFallbackModel(model)
       if (fallbackModel) {
@@ -524,20 +541,22 @@ export async function streamText(
   const model = normalizeGeminiTextModel(
     (options.model || getGeminiTextModel('flash')).trim()
   );
-  const isGemini3 = model.includes('gemini-3');
+  const isModernGemini = isModernGeminiModel(model);
   const isPreview = model.includes('preview');
   const apiVersion = isPreview ? 'v1beta1' : 'v1';
 
   // 2. CONSTRUCT CLEAN THINKING CONFIG
-  const isThinkingModel = model.includes('gemini-3') || model.includes('gemini-2.5');
+  const isThinkingModel = isModernGemini || model.includes('gemini-2.5');
   const isMinimal = options.thinkingLevel === 'minimal' || options.thinkingBudget === 0;
   const thinking_config: any = { include_thoughts: false };
 
   if (isThinkingModel) {
-    if (isGemini3) {
-      const validLevels = ['LOW', 'MEDIUM', 'HIGH'];
-      const level = isMinimal ? 'LOW' : (options.thinkingLevel || 'LOW').toUpperCase();
-      thinking_config.thinking_level = validLevels.includes(level) ? level : 'LOW';
+    if (isModernGemini) {
+      thinking_config.thinking_level = resolveGemini3ThinkingLevel(
+        options.thinkingLevel,
+        options.thinkingBudget,
+        model
+      );
     } else {
       const budgets = { minimal: 0, low: 1024, medium: 4096, high: 8192 };
       const budget = options.thinkingBudget ?? budgets[options.thinkingLevel as keyof typeof budgets] ?? 1024;
@@ -592,7 +611,7 @@ export async function streamText(
     const minted = await getByokGeminiAccessToken(byokCred.serviceAccountJson)
     const projectId = byokCred.projectId || minted.projectId
     const defaultLocation = process.env.VERTEX_LOCATION || process.env.GCP_REGION || 'us-central1'
-    const location = isGemini3 ? 'global' : (options.location || defaultLocation)
+    const location = isModernGemini ? 'global' : (options.location || defaultLocation)
     const baseUrl =
       location === 'global'
         ? 'https://aiplatform.googleapis.com'
@@ -609,7 +628,7 @@ export async function streamText(
     ]
   } else {
     const { projectIds, location: defaultLocation } = getConfig()
-    const location = isGemini3 ? 'global' : (options.location || defaultLocation)
+    const location = isModernGemini ? 'global' : (options.location || defaultLocation)
     const baseUrl =
       location === 'global'
         ? 'https://aiplatform.googleapis.com'
@@ -747,9 +766,9 @@ export async function generateWithVision(
     (options.model || getGeminiTextModel('flash')).trim()
   )
 
-  const isGemini3 = model.includes('gemini-3')
+  const isModernGemini = isModernGeminiModel(model)
   const isPreview = model.includes('preview')
-  const location = isGemini3 ? 'global' : (options.location || defaultLocation)
+  const location = isModernGemini ? 'global' : (options.location || defaultLocation)
   const apiVersion = isPreview ? 'v1beta1' : 'v1'
   const baseUrl =
     location === 'global'
@@ -791,7 +810,7 @@ export async function generateWithVision(
     return part
   })
   
-  const isThinkingModel = model.includes('gemini-3') || model.includes('gemini-2.5')
+  const isThinkingModel = isModernGemini || model.includes('gemini-2.5')
 
   const generationConfig: Record<string, unknown> = {
     temperature: options.temperature ?? 0.2,
@@ -809,11 +828,13 @@ export async function generateWithVision(
     const thinkingConfig: Record<string, unknown> = { includeThoughts: !isMinimal }
 
     if (isThinkingModel) {
-      if (isGemini3) {
+      if (isModernGemini) {
         if (!isMinimal) {
-          const validLevels = ['LOW', 'MEDIUM', 'HIGH']
-          const level = (options.thinkingLevel || 'MEDIUM').toUpperCase()
-          thinkingConfig.thinkingLevel = validLevels.includes(level) ? level : 'LOW'
+          thinkingConfig.thinkingLevel = resolveGemini3ThinkingLevel(
+            options.thinkingLevel || 'medium',
+            options.thinkingBudget,
+            model
+          )
         }
       } else {
         const budgets = { minimal: 0, low: 1024, medium: 4096, high: 8192 }
@@ -831,11 +852,11 @@ export async function generateWithVision(
 
     if (isThinkingModel && !isMinimal) {
       generationConfig.thinkingConfig = thinkingConfig
-    } else if (isThinkingModel && isMinimal && isGemini3) {
-      // Omitting thinkingConfig leaves Gemini 3 on dynamic HIGH thinking, which
+    } else if (isThinkingModel && isMinimal && isModernGemini) {
+      // Omitting thinkingConfig leaves Gemini 3/4 on dynamic HIGH thinking, which
       // spends maxOutputTokens and latency budgets before JSON output finishes.
       generationConfig.thinkingConfig = { includeThoughts: false, thinkingLevel: 'LOW' }
-    } else if (isThinkingModel && isMinimal && !isGemini3) {
+    } else if (isThinkingModel && isMinimal && !isModernGemini) {
       // Omitting the config leaves Gemini 2.5 on dynamic thinking, which spends
       // the output budget before the answer is finished.
       generationConfig.thinkingConfig = { thinkingBudget: 0 }
@@ -887,11 +908,11 @@ export async function generateWithVision(
   
   if (!response.ok) {
     const errorText = await response.text()
-    const isGemini3 = model.includes('gemini-3')
+    const isModernGemini = isModernGeminiModel(model)
     const fallbackModel = getNextGeminiFallbackModel(model)
     if (
       response.status === 404 &&
-      isGemini3 &&
+      isModernGemini &&
       fallbackModel &&
       !options.disableModelFallback
     ) {

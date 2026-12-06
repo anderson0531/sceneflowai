@@ -5,11 +5,12 @@ import {
 import { isRetryableError } from '@/lib/utils/retry'
 
 /**
- * Ordered quota / 404 fallback: Pro → workhorse → prior GA → 3.5 Flash → lite → 2.5.
- * Pro leads so heavy revise calls can step down to the GA ladder.
+ * Ordered quota / 404 fallback:
+ * Gemini 4 Neon → Gemini 4 Hydrogen → Gemini 3.8 Flash → 3.6 Flash → 3.5 Flash → lite → 2.5 Flash.
  */
 export const GEMINI_QUOTA_FALLBACK_CHAIN = [
-  GEMINI_PRODUCT_MODELS.pro,
+  GEMINI_PRODUCT_MODELS.flagship,
+  GEMINI_PRODUCT_MODELS.gen4Fast,
   GEMINI_PRODUCT_MODELS.workhorse,
   GEMINI_PRODUCT_MODELS.prior,
   GEMINI_TEXT_MODELS_PREVIOUS['3.5-flash'],

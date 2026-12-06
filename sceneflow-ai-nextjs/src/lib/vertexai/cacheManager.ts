@@ -23,7 +23,14 @@
 import { getVertexAIAuthToken } from './client'
 import { fetchWithRetry } from '../utils/retry'
 import { getDefaultGeminiSafetySettings, type SafetySetting } from './safety'
-import { getGeminiTextModel, getModelFamily, buildThinkingConfig, type GeminiThinkingLevel } from '../config/modelConfig'
+import {
+  getGeminiTextModel,
+  getModelFamily,
+  getVertexHostname,
+  isModernGeminiModel,
+  buildThinkingConfig,
+  type GeminiThinkingLevel,
+} from '../config/modelConfig'
 import { createHash } from 'crypto'
 
 // =============================================================================
@@ -241,9 +248,9 @@ export async function getOrCreateCache(
   const model = options.model || getGeminiTextModel()
   const ttlMinutes = options.ttlMinutes || DEFAULT_TTL_MINUTES
   
-  // Gemini 3.x models require global endpoint
-  const isGemini3 = model.startsWith('gemini-3')
-  const location = isGemini3 ? 'global' : defaultLocation
+  // Gemini 3.x and 4.x models require global endpoint
+  const isModernGemini = isModernGeminiModel(model)
+  const location = isModernGemini ? 'global' : defaultLocation
 
   // Compute content hash for change detection
   const contentHash = hashContent(systemInstruction, contextParts)
@@ -741,12 +748,12 @@ export async function estimateTokenCount(
   try {
     const { projectId, location: defaultLocation } = getVertexConfig()
     const modelName = model || getGeminiTextModel()
-    const isGemini3 = modelName.startsWith('gemini-3')
-    const location = isGemini3 ? 'global' : defaultLocation
+    const isModernGemini = isModernGeminiModel(modelName)
+    const location = isModernGemini ? 'global' : defaultLocation
 
     const accessToken = await getVertexAIAuthToken()
 
-    const endpoint = `https://${location}-aiplatform.googleapis.com/v1/projects/${projectId}/locations/${location}/publishers/google/models/${modelName}:countTokens`
+    const endpoint = `https://${getVertexHostname(location)}/v1/projects/${projectId}/locations/${location}/publishers/google/models/${modelName}:countTokens`
 
     const vertexParts = contextParts.map(part => {
       if (part.text) return { text: part.text }

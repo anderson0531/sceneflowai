@@ -4,7 +4,7 @@ import { getJobForUser } from '@/lib/jobs/jobService'
 import { runScriptAnalysisStep } from '@/lib/jobs/scriptAnalysisWorker'
 
 export const runtime = 'nodejs'
-export const maxDuration = 120
+export const maxDuration = 180
 
 /**
  * Advance Audience Resonance by one init / chunk / synthesis / persist phase.

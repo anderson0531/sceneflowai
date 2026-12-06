@@ -318,22 +318,31 @@ export function getEnvImagenQuality(): ImagenQualityTier {
  * Model Configuration for 2026 Vertex AI Environment
  */
 
-export type GeminiThinkingLevel = 'minimal' | 'low' | 'medium' | 'high'
+export type GeminiThinkingLevel = 'minimal' | 'low' | 'medium' | 'high' | 'xhigh'
 
 /**
- * Product-facing Gemini pins. Bump ONLY `workhorse` when Google ships a new GA Flash,
- * then refresh the Gateway fixture and run tests. Set `GEMINI_MODEL` for emergency rollback.
+ * Product-facing Gemini pins.
  *
- * Verified against https://ai-gateway.vercel.sh/v1/models.
+ * Verified against https://ai-gateway.vercel.sh/v1/models (Dec 2026):
+ * - `flagship` (`gemini-4-neon`): Gemini 4 fast reasoning flagship for Script Generation,
+ *   AR Whole-Script Synthesis, and Scene Director rewrites.
+ * - `gen4Fast` (`gemini-4-hydrogen`): Gemini 4 high-efficiency workhorse for AR Per-Scene Chunks.
+ * - `workhorse` (`gemini-3.8-flash`): Gemini 3 GA Flash workhorse for Series / Blueprint /
+ *   general surfaces and immediate quota/404 failover.
+ * Set `GEMINI_MODEL` for instant emergency rollback across every surface.
  */
 export const GEMINI_PRODUCT_MODELS = {
-  /** Highest GA Flash — Series / Blueprint / Script / AR all resolve here. */
+  /** Gemini 4 flagship fast reasoning — Script Generation, AR Synthesis, Scene Revision. */
+  flagship: 'gemini-4-neon',
+  /** Gemini 4 high-efficiency workhorse — AR Per-Scene Chunks & failover under Neon. */
+  gen4Fast: 'gemini-4-hydrogen',
+  /** Highest Gemini 3 GA Flash — Series / Blueprint / general flash surfaces + fallback ladder. */
   workhorse: 'gemini-3.8-flash',
   /** Previous GA Flash used in the 404/quota fallback ladder. */
   prior: 'gemini-3.6-flash',
   lite: 'gemini-3.5-flash-lite',
-  /** Preview quality tier (guided revise full-balance, revise-scene). Not the GA workhorse. */
-  pro: 'gemini-3.1-pro-preview',
+  /** Pro quality tier (guided revise, revise-scene, synthesis) — upgraded to GA Gemini 4 Neon. */
+  pro: 'gemini-4-neon',
 } as const
 
 export type GeminiProductSurface =
@@ -343,22 +352,24 @@ export type GeminiProductSurface =
   | 'audience_resonance'
 
 /**
- * Per-surface pins. All Flash surfaces track the GA workhorse today so a
- * one-line workhorse bump upgrades Series / Blueprint / Script / AR together.
- * Script can diverge later (or via GEMINI_SCRIPT_MODEL) without another refactor.
+ * Per-surface pins.
+ * - `script`: Gemini 4 Neon (frontier narrative craft, subtext, 1M output headroom).
+ * - `audience_resonance`: Gemini 4 Hydrogen (high-throughput Gen-4 per-scene analysis).
+ * - `series` / `blueprint`: Gemini 3.8 Flash workhorse.
  */
 export const GEMINI_PRODUCT_SURFACE_MODELS: Record<GeminiProductSurface, string> = {
   series: GEMINI_PRODUCT_MODELS.workhorse,
   blueprint: GEMINI_PRODUCT_MODELS.workhorse,
-  script: GEMINI_PRODUCT_MODELS.workhorse,
-  audience_resonance: GEMINI_PRODUCT_MODELS.workhorse,
+  script: GEMINI_PRODUCT_MODELS.flagship,
+  audience_resonance: GEMINI_PRODUCT_MODELS.gen4Fast,
 }
 
 /**
  * Compatibility map — keep existing `GEMINI_TEXT_MODELS['3-flash']` call sites working.
- * `3-flash` tracks the GA workhorse so a one-line bump upgrades the whole app.
  */
 export const GEMINI_TEXT_MODELS = {
+  '4-neon': GEMINI_PRODUCT_MODELS.flagship,
+  '4-hydrogen': GEMINI_PRODUCT_MODELS.gen4Fast,
   '3-flash': GEMINI_PRODUCT_MODELS.workhorse,
   '3-flash-lite': GEMINI_PRODUCT_MODELS.lite,
   '3-pro': GEMINI_PRODUCT_MODELS.pro,
@@ -406,14 +417,14 @@ export function getGeminiTextModel(
   return getGeminiProductModel('blueprint')
 }
 
-/** Audience Resonance per-scene chunk pass → GA workhorse (Flash). */
+/** Audience Resonance per-scene chunk pass → Gemini 4 Hydrogen (high-throughput Gen-4). */
 export function getAudienceResonanceModel(): string {
   return getGeminiProductModel('audience_resonance')
 }
 
 /**
- * Audience Resonance whole-script synthesis pass → Pro tier for deeper cross-script
- * structural reasoning (runs once per review, with automatic Flash fallback on error).
+ * Audience Resonance whole-script synthesis pass → Gemini 4 Neon flagship for deep
+ * cross-script structural reasoning (runs once per review, with automatic fallback).
  * `GEMINI_MODEL` still wins as emergency global rollback.
  */
 export function getAudienceResonanceSynthesisModel(): string {
@@ -421,12 +432,12 @@ export function getAudienceResonanceSynthesisModel(): string {
   if (global) return normalizeGeminiTextModel(global)
   const arSynthEnv = process.env.GEMINI_AR_SYNTHESIS_MODEL?.trim()
   if (arSynthEnv) return normalizeGeminiTextModel(arSynthEnv)
-  return GEMINI_PRODUCT_MODELS.pro
+  return GEMINI_PRODUCT_MODELS.flagship
 }
 
 /**
- * Script generation (v1/v2 + gaps). `GEMINI_MODEL` still wins as global rollback.
- * `GEMINI_SCRIPT_MODEL` can pin script authorship independently (e.g. Pro preview).
+ * Script generation (v1/v2 + gaps) → Gemini 4 Neon flagship by default.
+ * `GEMINI_MODEL` still wins as global rollback; `GEMINI_SCRIPT_MODEL` overrides script independently.
  */
 export function getScriptGenerationModel(): string {
   const global = process.env.GEMINI_MODEL?.trim()
@@ -441,25 +452,41 @@ export function getScriptGenerationModel(): string {
  * Only Gateway-verified ids — no invented names like `gemini-3.0-flash`.
  */
 export const GEMINI_TEXT_MODEL_CANDIDATES = [
+  GEMINI_PRODUCT_MODELS.flagship,
+  GEMINI_PRODUCT_MODELS.gen4Fast,
   GEMINI_PRODUCT_MODELS.workhorse,
   'gemini-3.7-flash',
   GEMINI_PRODUCT_MODELS.prior,
   GEMINI_TEXT_MODELS_PREVIOUS['3.5-flash'],
   'gemini-3-flash',
   GEMINI_PRODUCT_MODELS.lite,
-  GEMINI_PRODUCT_MODELS.pro,
   GEMINI_TEXT_MODELS_PREVIOUS['2.5-flash'],
 ] as const
 
 
 
-export type GeminiModelFamily = '2.5' | '3.0';
+export type GeminiModelFamily = '2.5' | '3.0' | '4.0';
+
+/** True for Gemini 4 models (`gemini-4-neon`, `gemini-4-hydrogen`, `gemini-4-argon`, etc.). */
+export function isGemini4Model(model: string): boolean {
+  return typeof model === 'string' && model.trim().includes('gemini-4')
+}
+
+/** True for Gemini 3.x and Gemini 4.x models (global Vertex endpoint + string thinking_level). */
+export function isModernGeminiModel(model: string): boolean {
+  if (typeof model !== 'string') return false
+  const m = model.trim()
+  return m.includes('gemini-4') || m.includes('gemini-3')
+}
 
 /**
  * Detect which model family a model string belongs to.
  * Used to determine thinking config format, endpoint routing, etc.
  */
 export function getModelFamily(model: string): GeminiModelFamily {
+  if (isGemini4Model(model)) {
+    return '4.0';
+  }
   if (model.includes('3.0') || model.includes('3.1') || model.startsWith('gemini-3')) {
     return '3.0';
   }
@@ -471,7 +498,7 @@ export function getModelFamily(model: string): GeminiModelFamily {
  * Translates abstract levels to concrete budget numbers for older models.
  * 
  * - Gemini 2.5: numeric thinkingBudget (0 = disabled, up to 24576)
- * - Gemini 3.0+: string thinkingLevel ('minimal' | 'low' | 'medium' | 'high')
+ * - Gemini 3.0+: string thinkingLevel ('low' | 'medium' | 'high'; Gemini 4 also supports 'xhigh')
  * 
  * Returns undefined if no thinking config should be sent.
  */
@@ -481,14 +508,19 @@ export function buildThinkingConfig(
 ): Record<string, any> | undefined {
   const family = getModelFamily(model);
 
-  if (family === '3.0') {
-    // Gemini 3.0+: string-based thinking levels
+  if (family === '4.0' || family === '3.0') {
+    // Gemini 3.0 / 4.0: string-based thinking levels (never pass 'minimal' to Gemini 4)
     if (options.thinkingLevel) {
-      return { thinkingBudget: options.thinkingLevel };
+      if (options.thinkingLevel === 'minimal') {
+        return { thinkingLevel: 'LOW' }
+      }
+      if (options.thinkingLevel === 'xhigh' && family !== '4.0') {
+        return { thinkingLevel: 'HIGH' }
+      }
+      return { thinkingLevel: options.thinkingLevel.toUpperCase() };
     }
-    // Map legacy numeric 0 → 'minimal' for backward compat
     if (options.thinkingBudget === 0) {
-      return { thinkingBudget: 'minimal' };
+      return { thinkingLevel: 'LOW' };
     }
     return undefined; // Let model use its default
   }

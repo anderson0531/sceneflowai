@@ -306,23 +306,25 @@ ${languageBlock ?? ''}`
       maxOutputTokens: SYNTHESIS_OUTPUT_CAP,
       thinkingLevel: 'high',
       responseMimeType: 'application/json',
-      timeoutMs: 180000,
+      timeoutMs: 75000,
+      maxRetryAfterMs: 12000,
       maxRetries: 1,
       seed: context.contentSeed,
     })
   } catch (primaryErr) {
     if (primaryModel === fallbackModel) throw primaryErr
     console.warn(
-      `[Audience Resonance] Synthesis Pro model (${primaryModel}) failed; falling back to ${fallbackModel}:`,
+      `[Audience Resonance] Synthesis model (${primaryModel}) failed; falling back to ${fallbackModel}:`,
       primaryErr instanceof Error ? primaryErr.message : primaryErr
     )
     result = await generateText(prompt, {
       model: fallbackModel,
       temperature: 0.15,
       maxOutputTokens: SYNTHESIS_OUTPUT_CAP,
-      thinkingLevel: 'high',
+      thinkingLevel: 'medium',
       responseMimeType: 'application/json',
-      timeoutMs: 180000,
+      timeoutMs: 75000,
+      maxRetryAfterMs: 12000,
       maxRetries: 1,
       seed: context.contentSeed,
     })
