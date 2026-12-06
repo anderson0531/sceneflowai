@@ -322,7 +322,8 @@ export function advanceSaveBaselineAfterPut(
  */
 export function diffProjectPutAgainstBaseline(
   rawBody: Record<string, any>,
-  baseline: ProjectSaveBaselineSnapshot
+  baseline: ProjectSaveBaselineSnapshot,
+  options?: { preserveScriptUpdatedAt?: boolean }
 ): DiffProjectPutResult {
   if (!rawBody || typeof rawBody !== 'object') {
     return {
@@ -478,7 +479,11 @@ export function diffProjectPutAgainstBaseline(
         } else if (dirtyScenes.length === normalizedScenes.length && !partialSceneBatch) {
           // Every scene changed — keep full script (will scene-batch if > 4.25MB)
           nextVision.script = replaceScriptScenes(vision.script, normalizedScenes)
-          nextVision.scriptUpdatedAt = vision.scriptUpdatedAt || new Date().toISOString()
+          if (vision.scriptUpdatedAt) {
+            nextVision.scriptUpdatedAt = vision.scriptUpdatedAt
+          } else if (!options?.preserveScriptUpdatedAt) {
+            nextVision.scriptUpdatedAt = new Date().toISOString()
+          }
           includeScript = true
           if (implicitDeletes.length > 0) {
             deletedSceneIds = Array.from(new Set([...(deletedSceneIds || []), ...implicitDeletes]))
@@ -490,7 +495,11 @@ export function diffProjectPutAgainstBaseline(
           const scenesToSend = dirtyScenes.length > 0 ? dirtyScenes : [normalizedScenes[0]]
           omittedUnchangedScenes = Math.max(0, normalizedScenes.length - scenesToSend.length)
           nextVision.script = replaceScriptScenes(vision.script, scenesToSend)
-          nextVision.scriptUpdatedAt = vision.scriptUpdatedAt || new Date().toISOString()
+          if (vision.scriptUpdatedAt) {
+            nextVision.scriptUpdatedAt = vision.scriptUpdatedAt
+          } else if (!options?.preserveScriptUpdatedAt) {
+            nextVision.scriptUpdatedAt = new Date().toISOString()
+          }
           partialSceneBatch = true
           includeScript = true
           if (!body.partialSceneBatch && orderChanged) {

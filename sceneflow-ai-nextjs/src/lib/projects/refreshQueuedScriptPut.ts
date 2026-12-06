@@ -21,6 +21,13 @@ export type RefreshQueuedScriptPutOptions = {
   /** Replace `visionPhase.script` with `liveScript`. Default: true when liveScript is set. */
   replaceScript?: boolean
   /**
+   * Stamp a fresh `visionPhase.scriptUpdatedAt` at send time. Default: true.
+   * Set to `false` for non-editorial scene metadata writes (e.g. persisting AR
+   * per-scene scores, recomposing storyboard frame prompts, or audio cleanup)
+   * so they do not falsely flag Audience Resonance reviews as "Out of date".
+   */
+  mintScriptUpdatedAt?: boolean
+  /**
    * When set, keep only these scene ids after the live merge so a one-scene
    * persist cannot re-inflate to the full script (Vercel 413).
    */
@@ -210,7 +217,15 @@ export function refreshQueuedScriptPut<T extends Record<string, any>>(
   body: T,
   options: RefreshQueuedScriptPutOptions = {}
 ): T {
-  if (!isScriptWriterPut(body)) return body
+  const shouldMint = options.mintScriptUpdatedAt !== false
+  if (shouldMint) {
+    if (!isScriptWriterPut(body)) return body
+  } else {
+    const visionCheck = (body as VisionPhaseBody)?.metadata?.visionPhase
+    if (!visionCheck || typeof visionCheck !== 'object' || !('script' in visionCheck) || visionCheck.script == null) {
+      return body
+    }
+  }
 
   const nowIso = options.nowIso ?? new Date().toISOString()
   const replaceScript =
@@ -218,7 +233,7 @@ export function refreshQueuedScriptPut<T extends Record<string, any>>(
   const vision = body.metadata!.visionPhase as Record<string, unknown>
   const nextVision: Record<string, unknown> = {
     ...vision,
-    scriptUpdatedAt: nowIso,
+    ...(shouldMint ? { scriptUpdatedAt: nowIso } : {}),
   }
 
   if (replaceScript) {

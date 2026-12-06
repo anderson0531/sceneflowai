@@ -1187,6 +1187,7 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
         bodyToSend = refreshQueuedScriptPut(body, {
           liveScript: options.refreshLiveScript ? scriptRef.current : undefined,
           replaceScript: Boolean(options.refreshLiveScript && scriptRef.current),
+          mintScriptUpdatedAt: options.mintScriptUpdatedAt !== false,
           persistSceneIds: options.persistSceneIds,
         })
       }
@@ -1197,7 +1198,9 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
 
       // Delta-diff against last saved server baseline & peel off any `persistProduction`
       // scenes into lightweight per-scene PATCH calls so full-project PUTs never 413.
-      const delta = diffProjectPutAgainstBaseline(bodyToSend, saveBaselineRef.current)
+      const delta = diffProjectPutAgainstBaseline(bodyToSend, saveBaselineRef.current, {
+        preserveScriptUpdatedAt: options?.mintScriptUpdatedAt === false,
+      })
       bodyToSend = delta.body
 
       if (delta.changedProductionScenes.length > 0) {
@@ -1519,7 +1522,8 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
 
   const persistVisionScriptScenes = useCallback(async (
     rawUpdatedScenes: any[],
-    debugLabel?: string
+    debugLabel?: string,
+    options?: { preserveScriptUpdatedAt?: boolean }
   ): Promise<boolean> => {
     const currentScript = scriptRef.current
     const currentProject = projectRef.current
@@ -1558,17 +1562,29 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
     // Script and timestamp only — one scene when callers replaced a single
     // index. Production has its own PATCH; characters have persistVisionCharacters;
     // omitted scenes stay in the DB via mergeSceneArraysForPersistence.
+    const preserveTimestamp = options?.preserveScriptUpdatedAt === true
+    const existingScriptUpdatedAt = (
+      currentProject.metadata?.visionPhase as Record<string, any> | undefined
+    )?.scriptUpdatedAt as string | undefined
     const response = await serializedProjectSave(
       {
         metadata: {
           visionPhase: {
             script: putScript,
-            scriptUpdatedAt: new Date().toISOString(),
+            ...(preserveTimestamp
+              ? existingScriptUpdatedAt
+                ? { scriptUpdatedAt: existingScriptUpdatedAt }
+                : {}
+              : { scriptUpdatedAt: new Date().toISOString() }),
           },
         },
       },
       debugLabel || 'persistVisionScriptScenes',
-      { refreshLiveScript: true, mintScriptUpdatedAt: true, persistSceneIds }
+      {
+        refreshLiveScript: true,
+        mintScriptUpdatedAt: !preserveTimestamp,
+        persistSceneIds,
+      }
     )
 
     if (!response.ok) {
@@ -1576,13 +1592,19 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
       return false
     }
 
+    const putAck = await response.clone().json().catch(() => null)
+    const authoritativeScriptUpdatedAt =
+      typeof putAck?.scriptUpdatedAt === 'string'
+        ? putAck.scriptUpdatedAt
+        : existingScriptUpdatedAt
+
     const syncedMetadata = {
       ...currentProject.metadata,
       visionPhase: {
         ...currentProject.metadata?.visionPhase,
         script: updatedScript,
         scenes: updatedScenes,
-        scriptUpdatedAt: new Date().toISOString(),
+        ...(authoritativeScriptUpdatedAt ? { scriptUpdatedAt: authoritativeScriptUpdatedAt } : {}),
       },
     }
     const syncedProject = { ...currentProject, metadata: syncedMetadata }
@@ -2096,7 +2118,7 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
           serializedProjectSave(
             payload,
             'handleScriptChange',
-            { refreshLiveScript: true, mintScriptUpdatedAt: true }
+            { refreshLiveScript: true, mintScriptUpdatedAt: !audioRegenInProgressRef.current }
           ),
           productionPersistDrainPromiseRef.current ?? Promise.resolve(),
         ])
@@ -8070,10 +8092,12 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
                       },
                     }
                   : { script: { scenes: updatedScenes } },
-                scriptUpdatedAt: new Date().toISOString(),
+                ...(currentVisionPhase.scriptUpdatedAt
+                  ? { scriptUpdatedAt: currentVisionPhase.scriptUpdatedAt }
+                  : {}),
               }),
               'handleAudioClipChange',
-              { refreshLiveScript: true, mintScriptUpdatedAt: true }
+              { refreshLiveScript: true, mintScriptUpdatedAt: false }
             )
             
             console.log('[Audio Clip Change] Persisted to database', { sceneIndex, trackType, clipId, changes })
@@ -8164,10 +8188,12 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
               await serializedProjectSave(
                 visionPhasePut({
                   script: updatedScript ?? currentVisionPhase.script,
-                  scriptUpdatedAt: new Date().toISOString(),
+                  ...(currentVisionPhase.scriptUpdatedAt
+                    ? { scriptUpdatedAt: currentVisionPhase.scriptUpdatedAt }
+                    : {}),
                 }),
                 'handleCleanupStaleAudioUrl',
-                { refreshLiveScript: true, mintScriptUpdatedAt: true }
+                { refreshLiveScript: true, mintScriptUpdatedAt: false }
               )
 
               console.log('[Stale Audio Cleanup] Persisted cleanup')
@@ -9242,6 +9268,7 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
       setDirectorReview(null)
       setReviewsOutdated(false)
       const nextHistory = data?.project?.metadata?.visionPhase?.reviewHistory
+      const serverScriptUpdatedAt = data?.project?.metadata?.visionPhase?.scriptUpdatedAt
       setProject((prev) => {
         if (!prev) return prev
         const prevVisionPhase = (prev.metadata?.visionPhase || {}) as Record<string, any>
@@ -9253,6 +9280,9 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
               ...prevVisionPhase,
               reviews,
               reviewHistory: nextHistory ?? prevVisionPhase.reviewHistory,
+              ...(typeof serverScriptUpdatedAt === 'string'
+                ? { scriptUpdatedAt: serverScriptUpdatedAt }
+                : {}),
             },
           },
         } as typeof prev
@@ -10220,15 +10250,24 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
       }
       
       try {
+        // Persisting per-scene AR badges/scores is NOT a script edit; preserve
+        // the server's scriptUpdatedAt instead of minting a new one, otherwise
+        // saving AR's own results immediately flags the review as "Out of date".
+        const liveScriptUpdatedAt = (
+          projectRef.current?.metadata?.visionPhase as Record<string, any> | undefined
+        )?.scriptUpdatedAt ?? metadata?.visionPhase?.scriptUpdatedAt
         await serializedProjectSave({
             metadata: {
               ...metadata,
               visionPhase: {
                 ...metadata?.visionPhase,
-                script: scriptData
+                script: scriptData,
+                ...(typeof liveScriptUpdatedAt === 'string'
+                  ? { scriptUpdatedAt: liveScriptUpdatedAt }
+                  : {}),
               }
             }
-          }, 'debouncedSaveSceneAnalysis', { refreshLiveScript: true, mintScriptUpdatedAt: true })
+          }, 'debouncedSaveSceneAnalysis', { refreshLiveScript: true, mintScriptUpdatedAt: false })
       } catch (err) {
         console.error('[SceneAnalysis] Failed to persist scene analysis:', err)
       }
@@ -19347,7 +19386,8 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
 
       const saved = await persistVisionScriptScenes(
         updatedScenes,
-        'refreshAllStalePrompts'
+        'refreshAllStalePrompts',
+        { preserveScriptUpdatedAt: true }
       )
       if (!saved) {
         if (!options?.silent) toast.error('Failed to save refreshed frame prompts')
@@ -21125,7 +21165,10 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
         throw new Error(`Failed to save: ${response.status} ${errorText}`)
       }
       
-      await response.json()
+      const putAck = await response.json().catch(() => null)
+      if (typeof putAck?.scriptUpdatedAt === 'string' && metadataToPersist?.visionPhase) {
+        metadataToPersist.visionPhase.scriptUpdatedAt = putAck.scriptUpdatedAt
+      }
       return { metadata: metadataToPersist }
       
     } catch (error) {
