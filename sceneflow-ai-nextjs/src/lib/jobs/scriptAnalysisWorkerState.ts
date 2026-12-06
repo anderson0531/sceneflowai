@@ -6,9 +6,17 @@ import type { AudienceResonanceReview, SceneAnalysis } from '@/lib/script/audien
  */
 export const STEP_LEASE_MS = 210 * 1000
 
+/**
+ * Grace window when a job row is observed in `status: 'processing'` without
+ * `payload._worker` yet (e.g. a legacy row or an in-progress claim). Within
+ * this window callers treat the step as in-flight rather than terminating the
+ * client driver loop; after it, a caller recovers by re-initializing.
+ */
+export const INIT_CLAIM_GRACE_MS = 60 * 1000
+
 /** Intermediate state persisted on generation_jobs.payload._worker between step invocations. */
 export type ScriptAnalysisWorkerState = {
-  phase: 'scenes' | 'synthesis' | 'persist'
+  phase: 'init' | 'scenes' | 'synthesis' | 'persist'
   chunkIndex: number
   sceneAnalysis: SceneAnalysis[]
   modelId?: string

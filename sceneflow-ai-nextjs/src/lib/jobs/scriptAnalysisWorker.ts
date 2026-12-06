@@ -6,8 +6,10 @@ import {
   updateGenerationJob,
 } from '@/lib/jobs/jobService'
 import {
+  INIT_CLAIM_GRACE_MS,
   isStepLeaseHeld,
   readWorkerState,
+  writeWorkerState,
   type ScriptAnalysisWorkerState,
 } from '@/lib/jobs/scriptAnalysisWorkerState'
 import { applyShowVsTellAutoCap } from '@/lib/script/narrationPolicy'
@@ -68,7 +70,7 @@ async function failJob(
     message,
     metadata: { kind: 'script_analysis', dispatch: 'step_worker' },
   })
-  return { done: true, error: message }
+  return { done: true, phase: 'failed', error: message }
 }
 
 async function loadRunInputs(
@@ -175,6 +177,41 @@ function assembleReview(
   }
 }
 
+async function runInitAndFirstChunk(
+  jobId: string,
+  userId: string,
+  projectId: string,
+  payload: Record<string, unknown>
+): Promise<ScriptAnalysisStepOutcome> {
+  const inputs = await loadRunInputs(projectId, userId, payload)
+  if (!inputs.chunks.length) {
+    throw new Error('Script has no scenes to analyze')
+  }
+
+  console.log(
+    `[ScriptAnalysis] job=${jobId} initialized (${inputs.chunks.length} chunk(s)); starting chunk 1/${inputs.chunks.length}`
+  )
+
+  // Hold the lease immediately and run chunk 0 in this same invocation so
+  // analysis begins right away without an extra HTTP round-trip or idle gap.
+  const nextWorker: ScriptAnalysisWorkerState = {
+    phase: 'scenes',
+    chunkIndex: 0,
+    sceneAnalysis: [],
+    languageBlock: inputs.languageBlock,
+    inFlightAt: new Date().toISOString(),
+  }
+
+  const nextPayload = await saveWorkerState(jobId, nextWorker, {
+    payload,
+    progress: 5,
+  })
+  return await runProcessingPhase(jobId, userId, projectId, nextPayload, nextWorker, {
+    leaseAlreadyHeld: true,
+    preloadedInputs: inputs,
+  })
+}
+
 async function runProcessingPhase(
   jobId: string,
   userId: string,
@@ -197,6 +234,10 @@ async function runProcessingPhase(
   }
 
   try {
+    if (worker.phase === 'init') {
+      return await runInitAndFirstChunk(jobId, userId, projectId, payload)
+    }
+
     if (worker.phase === 'scenes') {
       const { analysisContext, chunks, languageBlock } =
         options?.preloadedInputs ??
@@ -206,12 +247,16 @@ async function runProcessingPhase(
         throw new Error(`Invalid chunk index ${worker.chunkIndex}`)
       }
 
+      console.log(
+        `[ScriptAnalysis] job=${jobId} running chunk ${worker.chunkIndex + 1}/${chunks.length} (scenes ${chunk.sceneNumbers[0]}-${chunk.sceneNumbers[chunk.sceneNumbers.length - 1]})`
+      )
       const result = await analyzeSceneChunk(analysisContext, chunk)
       const sceneAnalysis = [...worker.sceneAnalysis, ...result.sceneAnalysis]
       const modelId = result.modelId ?? worker.modelId
       const requestedModelId = result.requestedModelId ?? worker.requestedModelId
       const nextIndex = worker.chunkIndex + 1
       const hasMore = nextIndex < chunks.length
+      const nextProgress = chunkProgress(nextIndex, chunks.length)
 
       await saveWorkerState(
         jobId,
@@ -226,13 +271,17 @@ async function runProcessingPhase(
         },
         {
           payload,
-          progress: chunkProgress(nextIndex, chunks.length),
+          progress: nextProgress,
         }
+      )
+      console.log(
+        `[ScriptAnalysis] job=${jobId} completed chunk ${nextIndex}/${chunks.length} (progress=${nextProgress}%, next=${hasMore ? 'scenes' : 'synthesis'})`
       )
       return { done: false, phase: hasMore ? 'scenes' : 'synthesis' }
     }
 
     if (worker.phase === 'synthesis') {
+      console.log(`[ScriptAnalysis] job=${jobId} running synthesis`)
       const { analysisContext, chunks, languageBlock, baseScriptUpdatedAt } = await loadRunInputs(
         projectId,
         userId,
@@ -344,10 +393,30 @@ export async function runScriptAnalysisStep(jobId: string): Promise<ScriptAnalys
   try {
     if (job.status === 'processing') {
       if (!worker) {
-        return {
-          done: true,
-          error: 'Analysis worker state missing — cancel and start a new analysis',
+        // Never return `done: true` on a still-processing job: doing so would
+        // permanently stop the client step ticker while the DB row stays active.
+        // A concurrent caller can observe `processing` without `_worker` only on
+        // legacy rows or an in-progress claim; wait within the grace window,
+        // otherwise self-heal by initializing `_worker` and running chunk 0.
+        const updatedMs = job.updated_at ? new Date(job.updated_at).getTime() : NaN
+        const ageMs = Number.isFinite(updatedMs) ? Date.now() - updatedMs : INIT_CLAIM_GRACE_MS
+        if (ageMs < INIT_CLAIM_GRACE_MS) {
+          return { done: false, phase: 'claim_pending', inFlight: true }
         }
+        console.warn(
+          `[ScriptAnalysis] job=${jobId} missing _worker state after ${Math.round(ageMs / 1000)}s; self-healing init`
+        )
+        const recoveredWorker: ScriptAnalysisWorkerState = {
+          phase: 'init',
+          chunkIndex: 0,
+          sceneAnalysis: [],
+          inFlightAt: new Date().toISOString(),
+        }
+        const recoveredPayload = await saveWorkerState(jobId, recoveredWorker, {
+          payload,
+          progress: 2,
+        })
+        return await runInitAndFirstChunk(jobId, userId, projectId, recoveredPayload)
       }
       return await runProcessingPhase(jobId, userId, projectId, payload, worker)
     }
@@ -356,10 +425,18 @@ export async function runScriptAnalysisStep(jobId: string): Promise<ScriptAnalys
       return { done: true, error: `Unexpected job status: ${job.status}` }
     }
 
-    // Init runs only while queued. The conditional update is the claim, so
-    // concurrent callers cannot initialize the same job twice.
+    // Init runs only while queued. Persist `_worker` atomically in the same
+    // conditional UPDATE as `status: 'processing'` so a concurrent browser tick
+    // can never observe `status: 'processing'` with missing `_worker` state.
+    const initWorker: ScriptAnalysisWorkerState = {
+      phase: 'init',
+      chunkIndex: 0,
+      sceneAnalysis: [],
+      inFlightAt: new Date().toISOString(),
+    }
+    const claimedPayload = writeWorkerState(payload, initWorker)
     const [claimed] = await GenerationJob.update(
-      { status: 'processing', progress: 2 },
+      { status: 'processing', progress: 2, payload: claimedPayload },
       { where: { id: jobId, status: 'queued' } }
     )
 
@@ -380,31 +457,10 @@ export async function runScriptAnalysisStep(jobId: string): Promise<ScriptAnalys
       return { done: false, phase: 'claim_pending', inFlight: true }
     }
 
-    const inputs = await loadRunInputs(projectId, userId, payload)
-    if (!inputs.chunks.length) {
-      throw new Error('Script has no scenes to analyze')
-    }
-
-    // Hold the lease immediately and run chunk 0 in this same invocation so
-    // analysis begins right away without an extra HTTP round-trip or idle gap.
-    const nextWorker: ScriptAnalysisWorkerState = {
-      phase: 'scenes',
-      chunkIndex: 0,
-      sceneAnalysis: [],
-      languageBlock: inputs.languageBlock,
-      inFlightAt: new Date().toISOString(),
-    }
-
-    const nextPayload = await saveWorkerState(jobId, nextWorker, {
-      payload,
-      progress: 5,
-    })
-    return await runProcessingPhase(jobId, userId, projectId, nextPayload, nextWorker, {
-      leaseAlreadyHeld: true,
-      preloadedInputs: inputs,
-    })
+    return await runInitAndFirstChunk(jobId, userId, projectId, claimedPayload)
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : 'Script analysis failed'
+    console.error(`[ScriptAnalysis] job=${jobId} failed:`, err)
     return failJob(jobId, userId, projectId, message)
   }
 }

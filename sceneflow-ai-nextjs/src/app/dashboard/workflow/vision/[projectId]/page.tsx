@@ -9456,6 +9456,8 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
         })
         const outcome = (await res.json().catch(() => null)) as {
           done?: boolean
+          phase?: string
+          error?: string
           inFlight?: boolean
         } | null
 
@@ -9465,7 +9467,13 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
         // immediately rather than waiting for the 4s background poll interval.
         void scriptAnalysisRefresh()
 
-        if (outcome?.done) {
+        // Only stop driving when the step confirmed a terminal phase (or succeeded
+        // with done=true). Never abandon an active job on a non-terminal error.
+        const isTerminalPhase =
+          outcome?.phase === 'completed' ||
+          outcome?.phase === 'failed' ||
+          outcome?.phase === 'cancelled'
+        if (outcome?.done && (isTerminalPhase || !outcome.error)) {
           return
         }
 
