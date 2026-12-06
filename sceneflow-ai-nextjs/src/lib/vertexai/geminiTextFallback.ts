@@ -1,8 +1,36 @@
 import {
   GEMINI_PRODUCT_MODELS,
   GEMINI_TEXT_MODELS_PREVIOUS,
+  type GeminiThinkingLevel,
 } from '@/lib/config/modelConfig'
 import { isRetryableError } from '@/lib/utils/retry'
+
+/**
+ * Maximum model-downgrade hops allowed specifically on TIMEOUT errors so a
+ * slow/overloaded prompt never cascades through 5+ models (4+ minutes) and
+ * drops all the way to legacy 3.5/2.5 Flash.
+ */
+export const MAX_TIMEOUT_FALLBACK_HOPS = 2
+
+/**
+ * Step down thinking depth when failing over after a timeout so the fallback
+ * model finishes quickly instead of repeating the same thinking bottleneck.
+ */
+export function stepDownThinkingLevel(
+  level?: GeminiThinkingLevel
+): GeminiThinkingLevel {
+  switch (level) {
+    case 'xhigh':
+      return 'high'
+    case 'high':
+      return 'medium'
+    case 'medium':
+    case 'low':
+    case 'minimal':
+    default:
+      return 'low'
+  }
+}
 
 /**
  * Ordered quota / 404 fallback:

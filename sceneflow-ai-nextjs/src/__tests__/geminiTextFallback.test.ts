@@ -3,10 +3,12 @@ import path from 'path'
 import { describe, it, expect } from 'vitest'
 import {
   GEMINI_QUOTA_FALLBACK_CHAIN,
+  MAX_TIMEOUT_FALLBACK_HOPS,
   getNextGeminiFallbackModel,
   isGeminiFailoverError,
   isGeminiQuotaError,
   isGeminiTimeoutError,
+  stepDownThinkingLevel,
 } from '@/lib/vertexai/geminiTextFallback'
 
 describe('geminiTextFallback', () => {
@@ -57,6 +59,22 @@ describe('geminiTextFallback', () => {
 
   it('returns null for unknown models', () => {
     expect(getNextGeminiFallbackModel('gemini-unknown')).toBeNull()
+  })
+
+  it('steps down thinkingLevel on timeout and caps timeout fallback hops so requests cannot cascade to 3.5-flash', () => {
+    expect(MAX_TIMEOUT_FALLBACK_HOPS).toBe(2)
+    expect(stepDownThinkingLevel('xhigh')).toBe('high')
+    expect(stepDownThinkingLevel('high')).toBe('medium')
+    expect(stepDownThinkingLevel('medium')).toBe('low')
+    expect(stepDownThinkingLevel('low')).toBe('low')
+    expect(stepDownThinkingLevel(undefined)).toBe('low')
+
+    const geminiSrc = readFileSync(
+      path.join(process.cwd(), 'src/lib/vertexai/gemini.ts'),
+      'utf8'
+    )
+    expect(geminiSrc).toContain('MAX_TIMEOUT_FALLBACK_HOPS')
+    expect(geminiSrc).toContain('stepDownThinkingLevel(options.thinkingLevel)')
   })
 
   it('never builds broken global-aiplatform.googleapis.com URLs in cacheManager', () => {

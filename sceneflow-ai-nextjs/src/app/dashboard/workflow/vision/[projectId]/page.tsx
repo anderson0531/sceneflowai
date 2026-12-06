@@ -9445,7 +9445,7 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
       const stepController = new AbortController()
       // Guard against international ISP/NAT gateways silently dropping idle TCP sockets
       // while a step awaits Gemini; exceeds the 75s server LLM timeout so healthy steps complete.
-      const stepTimeoutId = setTimeout(() => stepController.abort(), 95_000)
+      const stepTimeoutId = setTimeout(() => stepController.abort(), 125_000)
       try {
         const res = await fetch('/api/vision/review-script/step', {
           method: 'POST',

@@ -68,12 +68,18 @@ export interface ProjectPutBody {
 }
 
 function cloneJson<T>(value: T): T {
-  return JSON.parse(JSON.stringify(value))
+  if (value === undefined || value === null || typeof value !== 'object') {
+    return value
+  }
+  const serialized = JSON.stringify(value)
+  if (typeof serialized !== 'string') return value
+  return JSON.parse(serialized)
 }
 
 function jsonByteLength(value: unknown): number {
   try {
     const json = JSON.stringify(value)
+    if (typeof json !== 'string') return 0
     return typeof Buffer !== 'undefined'
       ? Buffer.byteLength(json, 'utf8')
       : new TextEncoder().encode(json).length

@@ -11,10 +11,12 @@ import {
   type ResolvedVertexCredential,
 } from '@/lib/byok/resolveProviderCredential'
 import {
+  MAX_TIMEOUT_FALLBACK_HOPS,
   getNextGeminiFallbackModel,
   isGeminiFailoverError,
   isGeminiQuotaError,
   isGeminiTimeoutError,
+  stepDownThinkingLevel,
 } from './geminiTextFallback'
 import { recordModelDowngrade } from './modelTelemetry'
 import { recordLlmTelemetry } from './llmTelemetry'
@@ -214,6 +216,8 @@ type InternalTextGenerationOptions = TextGenerationOptions & {
   _requestedModel?: string
   /** Internal: platform project IDs already tried on 429 for the current model. */
   _triedProjectIds?: ReadonlySet<string>
+  /** Internal: number of timeout-triggered fallback hops already taken in this call. */
+  _timeoutFallbackCount?: number
 }
 
 /**
@@ -226,7 +230,9 @@ export async function generateText(
 ): Promise<TextGenerationResult> {
   const callerModel = (options.model || getGeminiTextModel('flash')).trim()
   const model = normalizeGeminiTextModel(callerModel)
-  const requestedModel = (options as InternalTextGenerationOptions)._requestedModel || callerModel
+  const internalOpts = options as InternalTextGenerationOptions
+  const requestedModel = internalOpts._requestedModel || callerModel
+  const timeoutHopsUsed = internalOpts._timeoutFallbackCount ?? 0
 
   try {
     return await generateTextWithModel(prompt, { ...options, model }, model)
@@ -236,10 +242,16 @@ export async function generateText(
       throw err
     }
     if (isGeminiFailoverError(err) && !options.disableModelFallback) {
+      const isQuota = isGeminiQuotaError(err)
+      const isTimeout = isGeminiTimeoutError(err)
+      if (isTimeout && timeoutHopsUsed >= MAX_TIMEOUT_FALLBACK_HOPS) {
+        console.warn(
+          `[Vertex Gemini] ${model} timed out after ${timeoutHopsUsed} timeout fallback hop(s); stopping cascade`
+        )
+        throw err
+      }
       const nextModel = getNextGeminiFallbackModel(model)
       if (nextModel) {
-        const isQuota = isGeminiQuotaError(err)
-        const isTimeout = isGeminiTimeoutError(err)
         const errStatus = (err as { status?: number })?.status
         recordModelDowngrade({
           requestedModel,
@@ -247,15 +259,33 @@ export async function generateText(
           reason: isQuota ? 'quota_exhausted' : 'timeout_or_unavailable',
           httpStatus: isQuota ? 429 : errStatus,
         })
+        const nextThinkingLevel = isTimeout
+          ? stepDownThinkingLevel(options.thinkingLevel)
+          : nextModel.includes('2.5')
+            ? 'low'
+            : options.thinkingLevel
+        const baseTimeout = options.timeoutMs ?? 90000
+        const nextTimeoutMs = isTimeout
+          ? baseTimeout > 90000
+            ? Math.min(baseTimeout, 120000)
+            : Math.min(baseTimeout, 60000)
+          : options.timeoutMs
+        if (isTimeout) {
+          console.warn(
+            `[Vertex Gemini] ${model} timed out after ${baseTimeout}ms; failing over to ${nextModel} (thinking=${nextThinkingLevel}, timeout=${nextTimeoutMs}ms)`
+          )
+        }
         const fallbackOptions: InternalTextGenerationOptions = {
           ...options,
           model: nextModel,
+          thinkingLevel: nextThinkingLevel,
           _requestedModel: requestedModel,
           _triedProjectIds: undefined,
+          _timeoutFallbackCount: isTimeout ? timeoutHopsUsed + 1 : timeoutHopsUsed,
           ...(isTimeout
             ? {
                 maxRetries: Math.min(options.maxRetries ?? 1, 1),
-                timeoutMs: Math.min(options.timeoutMs ?? 75000, 65000),
+                timeoutMs: nextTimeoutMs,
               }
             : {}),
         }

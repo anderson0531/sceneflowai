@@ -48,7 +48,12 @@ const DIALOGUE_LINE_FRAME_KEYS = [
 ] as const
 
 function cloneJson<T>(value: T): T {
-  return JSON.parse(JSON.stringify(value)) as T
+  if (value === undefined || value === null || typeof value !== 'object') {
+    return value
+  }
+  const serialized = JSON.stringify(value)
+  if (typeof serialized !== 'string') return value
+  return JSON.parse(serialized) as T
 }
 
 function setSceneBeats(scene: any, beats: SceneBeat[]): void {
@@ -130,7 +135,11 @@ function preserveActionBeats(original: any, scene: any): void {
 }
 
 function preserveMusic(original: any, scene: any): void {
-  scene.music = cloneJson(original.music)
+  if (original?.music !== undefined) {
+    scene.music = cloneJson(original.music)
+  } else {
+    delete scene.music
+  }
   Object.assign(scene, copyPreservedSceneAudioFields(original, scene, ['music']))
 }
 

@@ -806,6 +806,9 @@ function clampDuration(value: number): number {
 }
 
 function deepClone<T>(value: T): T {
+  if (value === undefined || value === null || typeof value !== 'object') {
+    return value
+  }
   if (typeof structuredClone === 'function') {
     try {
       return structuredClone(value)
@@ -813,5 +816,7 @@ function deepClone<T>(value: T): T {
       // fallthrough
     }
   }
-  return JSON.parse(JSON.stringify(value)) as T
+  const serialized = JSON.stringify(value)
+  if (typeof serialized !== 'string') return value
+  return JSON.parse(serialized) as T
 }

@@ -284,4 +284,32 @@ describe('sceneEditAudioPreservation', () => {
       true
     )
   })
+
+  it('applyScenePreservation handles preserveMusic cleanly when original.music is undefined', () => {
+    const original = baseScene()
+    delete (original as Record<string, unknown>).music
+    const revised = {
+      ...baseScene(),
+      action: 'Updated action prose.',
+      music: { description: 'Newly added score cue' },
+    }
+
+    const preserved = applyScenePreservation(original, revised, ['music'])
+    expect(preserved.action).toBe('Updated action prose.')
+    expect(preserved.music).toBeUndefined()
+    expect('music' in preserved).toBe(false)
+    expect(preserved.musicAudio).toBe(MUSIC_URL)
+
+    const withMusicObj = {
+      ...baseScene(),
+      music: { description: 'Original tense strings', tempo: 'slow' },
+    }
+    const preservedObj = applyScenePreservation(
+      withMusicObj,
+      { ...baseScene(), music: { description: 'Replaced cue' } },
+      ['music']
+    )
+    expect(preservedObj.music).toEqual({ description: 'Original tense strings', tempo: 'slow' })
+    expect(preservedObj.music).not.toBe(withMusicObj.music)
+  })
 })
