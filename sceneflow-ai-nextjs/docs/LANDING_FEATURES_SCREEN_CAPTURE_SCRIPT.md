@@ -19,6 +19,7 @@ This guide provides the complete shot-by-shot recording plan for all **8 Live Wa
 | 6 | `mixer-screening.mov` | Screening Room & Streams | `51.3s` | `/dashboard/workflow/vision/[projectId]` → Mixer / Screening |
 | 7 | `producer-ops.mov` | Producer Hub & Client Ops | `62.1s` | `/dashboard/producer` → `/dashboard/clients` |
 | 8 | `studio-academy.mov` | Studio Academy & JIT Coach (`?`) | `55.6s` | Any Studio Room (`?` drawer) → `/dashboard/help` |
+| 9 | `global-localization.mov` | Global Studio (14-Lang UI & 70+ Dubs) | `53.9s` | Top-bar Interface Language Switcher → Language Settings → Streams |
 
 ---
 
@@ -145,9 +146,36 @@ This guide provides the complete shot-by-shot recording plan for all **8 Live Wa
 
 ---
 
-## Automated Audio, Music & Video Mastering Commands
+## Chapter 9 — Global Studio: 14-Language Native Studio UI & 70+ Language Audio Dubs.
+- **File**: `scripts/raw-feature-captures/global-localization.mov`
+- **Mastered Audio Mix**: `public/landing/live-demos/audio/global-localization-mix.mp3` (**53.9s** — ready!)
+- **Start Screen**: Studio Header (`aria-label="Interface language"`) → `/dashboard/settings` → Production Stage **Streams**
+
+| Time | On-Screen Click / Action | Automated Voiceover Line |
+|---|---|---|
+| `0:00 – 0:13` | Open the top-bar **Interface Language** picker inside SceneFlow Studio showing all 14 native languages organized by region. | *"Filmmaking and client studios operate across borders—so SceneFlow is natively localized from top to bottom. Click the language selector in the studio header and the entire workspace translates instantaneously across fourteen native languages..."* |
+| `0:13 – 0:28` | Switch live across **Español**, **日本語**, and **العربية** (showing full right-to-left RTL layout mirroring!), then return to **English**. | *"...including Spanish, Japanese, Thai, Hindi, French, German, and full right-to-left Arabic—complete with localized navigation, tooltips, and production controls."* |
+| `0:28 – 0:40` | Open **Language Settings** (`/dashboard/settings`) showing independent **Interface Language** vs. **Story Language** controls. | *"Best of all, your interface language stays completely independent from your story language. A Tokyo or Madrid producer can direct in their native studio UI..."* |
+| `0:40 – 0:54` | Open Production Stage **Streams** tab showing **Multiple Synchronized Audio Dubs** across languages ready for Screening Room playback. | *"...while generating scripts, character voiceovers, and synchronized audio dubs across more than seventy languages—then let global clients switch dubbed tracks live inside the Screening Room."* |
+
+---
+
+## Automated Screen Capture (Option A) & Audio/Video Mastering Commands
 
 Run from `sceneflow-ai-nextjs/`:
+
+```bash
+# Option A: Automated Chrome screen capture against live production (sign in once interactively)
+npx tsx scripts/capture-live-feature-demos.ts --project 00000000-0000-4000-8000-000000000003
+
+# Inspect project scenes, motion clips & audio dubs only (no recording):
+npx tsx scripts/capture-live-feature-demos.ts --project 00000000-0000-4000-8000-000000000003 --inspect-only
+
+# Record a single chapter and re-master immediately:
+npx tsx scripts/capture-live-feature-demos.ts --project 00000000-0000-4000-8000-000000000003 --chapters global-localization
+```
+
+Or manual mastering commands:
 
 ```bash
 # 1. Generate (or refresh) automated studio voiceover + ducked background score MP3s

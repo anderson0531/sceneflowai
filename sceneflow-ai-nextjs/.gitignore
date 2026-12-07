@@ -159,6 +159,10 @@ yarn-error.log*
 # YouTube publish run manifests (video IDs from automated upload)
 /scripts/output/
 
+# Automated screen capture temporary Chrome profile & raw uncompressed captures
+/.tmp-capture-profile/
+/scripts/raw-feature-captures/
+
 # Property Tours demo video/audio assets are streamed from Vercel Blob CDN (see src/lib/propertyTours/demoMediaUrls.ts)
 # Keep local working binaries out of git to avoid bloating Vercel Serverless NFT bundles
 /public/media/property-tours/demo/*.mp4

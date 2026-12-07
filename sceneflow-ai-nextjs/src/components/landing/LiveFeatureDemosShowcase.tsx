@@ -235,7 +235,7 @@ export function LiveFeatureDemosShowcase({
             </span>
           </div>
           <p className="mt-1 max-w-3xl text-xs leading-relaxed text-gray-400 sm:text-sm">
-            No concept mockups or simulated slides. Watch the live production workspace run end to end—from Multi-Season Series Bibles and Blueprint Lock through Continuity Library, Beat-First Directing, Clips &amp; FlowDirector, Mixer &amp; Screening, Producer Hub &amp; Client Ops, and Studio Academy.
+            No concept mockups or simulated slides. Watch the live production workspace run end to end—from Multi-Season Series Bibles and Blueprint Lock through Continuity Library, Beat-First Directing, Clips &amp; FlowDirector, Mixer &amp; Multi-Language Dubs, Producer Hub &amp; Client Ops, Studio Academy, and our 14-Language Native Studio UI.
           </p>
         </div>
       </div>

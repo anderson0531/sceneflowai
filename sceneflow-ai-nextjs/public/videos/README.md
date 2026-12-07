@@ -7,7 +7,7 @@ The player requests:
 - `/videos/hero-pt.webm` and `/videos/hero-pt.mp4` — committed files from Blob `Hero Video (Portuguese).mp4`. These paths are not rewritten.
 - `/videos/hero-zh.webm` and `/videos/hero-zh.mp4` — committed files from Blob `Hero Video (Chinese).mp4`. These paths are not rewritten.
 - `/videos/hero-ar.webm` and `/videos/hero-ar.mp4` — committed files from Blob `Her Video (Arabic).mp4`. These paths are not rewritten.
-- `/videos/cinematic-drama-trailer.webm` and `/videos/cinematic-drama-trailer.mp4` — committed 90s Feature-Length Cinematic Drama trailer (*The White City Current*).
+- `/videos/cinematic-drama-trailer.webm` and `/videos/cinematic-drama-trailer.mp4` — committed 100s (10-clip) Feature-Length Cinematic Drama & Action trailer (*The White City Current: Phase Balance*, with 6 localized dubs: `es`, `pt`, `hi`, `zh`, `ar`, `th`).
 - `/videos/animated-series-trailer.webm` and `/videos/animated-series-trailer.mp4` — committed 90s Full-Season Animated Series trailer (*Hart House*).
 - `/videos/documentary-trailer.webm` and `/videos/documentary-trailer.mp4` — committed 90s Long-Form Documentary trailer (*The Long Thought*).
 - `/videos/training-series-trailer.webm` and `/videos/training-series-trailer.mp4` — committed 90s Multi-Module Training Series trailer (*Five Plates*).

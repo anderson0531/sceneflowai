@@ -101,10 +101,10 @@ describe('Imagine the Possibilities top cinematic video header & 60s–90s trail
     expect(heroComponent).not.toContain('runtimeLabel')
   })
 
-  it('provides 60s–90s shot-by-shot trailer scripts for all four example productions', () => {
+  it('provides 60s–100s shot-by-shot trailer scripts for all example productions', () => {
     for (const script of EXAMPLE_TRAILER_SCRIPTS) {
       expect(script.durationSeconds).toBeGreaterThanOrEqual(60)
-      expect(script.durationSeconds).toBeLessThanOrEqual(90)
+      expect(script.durationSeconds).toBeLessThanOrEqual(100)
       expect(script.blocks.length).toBeGreaterThanOrEqual(8)
       expect(script.referenceLocks.length).toBeGreaterThanOrEqual(3)
       expect(script.webmSrc).toContain('/videos/')

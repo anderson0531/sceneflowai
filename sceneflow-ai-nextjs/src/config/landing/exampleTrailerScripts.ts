@@ -95,215 +95,237 @@ export const IMAGINE_POSSIBILITIES_COPY = {
 
 export const EXAMPLE_TRAILER_SCRIPTS: readonly ExampleTrailerScript[] = [
   // ============================================================================
-  // 1. CINEMATIC DRAMA — "The White City Current" (90s · Completed Trailer)
+  // 1. CINEMATIC DRAMA — "The White City Current: Phase Balance" (100s · 10 Clips)
   // ============================================================================
   {
     id: 'drama',
     buttonLabel: 'Cinematic Drama',
-    showTitle: 'The White City Current',
-    formatBadge: '6-Episode Sci-Fi Thriller · 90s Official Trailer',
-    runtimeLabel: '1:30',
-    durationSeconds: 90,
-    tagline: 'Feature-Length Cinematic Drama. Zero Character Drift.',
+    showTitle: 'The White City Current: Phase Balance',
+    formatBadge: 'Sci-Fi Action Thriller · 100s Official Trailer (10 Clips)',
+    runtimeLabel: '1:40',
+    durationSeconds: 100,
+    tagline: 'Feature-Length Cinematic Drama & Action. Zero Character Drift.',
     logline:
-      'Forty feet beneath a frozen Chicago blackout, an isolated infrastructure archivist and a hunted reporter ignite a suppressed 1893 wireless energy manifold—and fight through two miles of sub-lakebed tunnels to liberate the city’s grid.',
+      'When a Carrington-class geomagnetic storm strikes Chicago and Midwest Power VP Julian Vane diverts hospital feeders into private vaults under The Faraday Protocol, Lead Grid Dispatcher Nadia Koury leads a rogue utility crew through a snow-swept Lower Wacker Drive car chase to manually phase-lock a 1908 rotary converter hall before the city dies in the dark.',
     artStyleLock:
-      'Anamorphic 2.39:1 Photorealism · 3200K Warm Tungsten vs Sub-Zero Slate & Violet-Teal Electromagnetic Induction Glow',
-    continuityBadge: '4 Locked Cast Sheets · 4 Subterranean & Lakefront Sets · 1893 Copper Manifold',
+      '35mm Theatrical Photorealism · 3200K Warm Amber Sodium vs Sub-Zero Cyan-Slate Blizzard & Violet-Teal Electromagnetic Corona',
+    continuityBadge: '5 Locked Cast Sheets · 4 Substation & Viaduct Sets · 1908 Triple-Pole Knife Switch',
     webmSrc: CINEMATIC_DRAMA_TRAILER_WEBM,
     mp4Src: CINEMATIC_DRAMA_TRAILER_MP4,
     backgroundMusic: {
-      title: 'Subterranean Current (90s Hybrid Orchestral Thriller Score)',
+      title: 'Phase Balance (100s Hybrid Orchestral Action-Thriller Score)',
       styleAndMood:
-        'Tense neo-noir sci-fi thriller building from solitary subterranean mystery to a soaring, emotional heroic resolution.',
-      bpmAndKey: '96 BPM · D Minor resolving to D Major at 1:20',
+        'Escalating sci-fi action thriller moving from ominous subterranean solo cello into thundering car-chase percussion, an emotional breather, and a triumphant D-major orchestral climax.',
+      bpmAndKey: '108 BPM · D Minor resolving triumphantly to D Major at 1:28',
       instrumentation:
-        'Solo close-mic cello, sub-bass heartbeat pulse, prepared felt piano, analog brass swells, and driving taiko/industrial percussion.',
-      mixLevel: '25% volume (-12 dB) under dialogue and narration VO',
+        'Close-mic solo cello, dark felt piano, pulsing analog sub-bass, thundering taiko war drums, French horn brass swells, and sweeping full symphony strings.',
+      mixLevel: '25% volume (-12 dB) sidechain-ducked under dialogue and narration VO',
       generationPrompt:
-        'Instrumental cinematic sci-fi drama trailer score, 90 seconds, 96 BPM, D minor. 0:00-0:20 intimate dark solo cello and felt piano notes with a slow sub-bass heartbeat pulse. 0:20-0:50 rising analog synth arpeggio, tense string tremolos, and metallic industrial percussion building urgency. 0:50-1:00 brief emotional solo piano breathing space. 1:00-1:20 relentless driving orchestral strings and brass horn blasts. 1:20-1:30 triumphant emotional resolution in D major fading into a warm, lingering piano and cello chord. Instrumental only, no vocals.',
+        'Epic 100-second instrumental theatrical sci-fi action thriller trailer score, 108 BPM, D minor resolving triumphantly to D major. 0:00-0:20 brooding solo cello and dark felt piano over ominous sub-bass pulse. 0:20-0:40 urgent staccato strings and industrial percussion. 0:40-1:00 explosive high-octane car chase cue with thundering taiko drums and brass horn stabs. 1:00-1:10 emotional solo cello breather. 1:10-1:28 relentless riser into a monumental climax impact. 1:28-1:40 soaring D-major orchestral triumph fading to a warm lingering chord. Instrumental only, no vocals.',
     },
     referenceLocks: [
       {
-        token: 'REF: CHAR_GIDEON',
-        name: 'Gideon Croft (58)',
-        role: 'Protagonist · Former Municipal Archivist',
+        token: 'REF: CHAR_NADIA',
+        name: 'Nadia Koury',
+        role: 'Protagonist · Lead High-Voltage Grid Dispatcher',
         description:
-          'African American man in his late 50s, grey hair and close-cropped beard, wire-rimmed spectacles, weathered charcoal wool archivist smock, calloused draftsman hands.',
+          'Lebanese-American woman, dark curls tied back, navy flame-resistant utility jacket, dielectric safety glasses.',
       },
       {
-        token: 'REF: CHAR_PIPER',
-        name: 'Piper Hayes (32)',
-        role: 'Co-Lead · Blacklisted Investigative Reporter',
+        token: 'REF: CHAR_VANE',
+        name: 'Julian Vane (45)',
+        role: 'Antagonist · Midwest Power Corp VP',
         description:
-          'Asian American woman in her early 30s, snow-dusted olive field parka, canvas messenger satchel, fierce eyes under violet-teal induction spill.',
+          'Anglo-American, razor-parted silvering hair, tailored charcoal wool overcoat over black thermal knitwear, clutching an encrypted dual-satellite toughpad.',
       },
       {
-        token: 'REF: CHAR_WARD',
-        name: 'Julian Ward (46)',
-        role: 'Antagonist · Senior Director of Corporate Risk',
+        token: 'REF: CHAR_MARCUS',
+        name: 'Marcus Alvarez (52)',
+        role: 'Co-Lead · Veteran Local 134 Union Relay Tech',
         description:
-          'Tailored matte-black tactical overcoat, bone-conduction earpiece, surgical calm under sterile high-contrast institutional lighting.',
+          'Mexican-American, barrel-chested, graying mustache, thick-rimmed safety spectacles, grease-stained safety orange canvas coveralls.',
       },
       {
-        token: 'REF: CHAR_CLARA',
-        name: 'Dr. Clara Vance-Croft (52)',
-        role: 'Memory Anchor · Late Resonance Physicist',
+        token: 'REF: CHAR_MATEO',
+        name: 'Mateo Silva (24)',
+        role: 'Supporting · Third-Year Electrical Apprentice',
         description:
-          'Asian American woman in her 50s, slate lab coat beside copper-wound 1893 calibration rig in warm amber archival projections.',
+          'Mexican-American, compact and athletic, high-visibility insulated yellow storm parka, headlamp strapped over hardhat.',
       },
       {
-        token: 'REF: PROP_MANIFOLD',
-        name: '1893 Resonant Induction Manifold',
+        token: 'REF: CHAR_THORNE',
+        name: 'Derrick Thorne (42)',
+        role: 'Pursuit Lead · Corporate Operations Chief',
+        description:
+          'African-American, broad-shouldered, high-collared black utility parka, coiled radio earpiece.',
+      },
+      {
+        token: 'REF: PROP_KNIFE_SWITCH',
+        name: '1908 Triple-Pole Manual Knife Switch & Synchroscope',
         role: 'Hero Prop Lock',
         description:
-          'Victorian brass-and-copper toroidal coil assembly with glass vacuum tubes that emit a deep violet-teal electromagnetic corona when keyed.',
+          'Antique mahogany-handled copper triple-pole switch paired with a brass mechanical synchroscope dial locked to 60 Hz phase balance.',
       },
     ],
     blocks: [
       {
         blockNumber: 1,
-        title: 'The Subterranean Vault & The Blackout Above',
+        title: 'Solar Storm Blackout & Dispatch Control',
         timecode: '0:00–0:10',
-        timing: 'Motion 0:00–0:07 · Settle 0:07–0:10',
+        timing: 'Motion 0:00–0:08 · Settle 0:08–0:10',
         narrationVo:
-          'When a city is engineered to freeze in the dark, the truth hides forty feet beneath the ice.',
+          "When a solar storm plunges Chicago into darkness, the blackout isn't an accident. Someone weaponized the grid.",
         videoPrompt:
-          'Single continuous shot inside a 1906 brick freight-tunnel vault beneath Chicago. At 0.0s, REF: CHAR_GIDEON stands center-left in his charcoal wool archivist smock before a slate blackboard covered in differential equations, his right hand writing a final chalk symbol under a warm 3200K tungsten desk lamp. From 0.5s to 4.5s, overhead tunnel work-lights flicker twice as frost crystals shimmer along the vaulted brick ceiling and a brass perimeter bell mounted on the right wall begins vibrating. From 4.5s to 7.0s, Gideon stops writing, lowers the chalk to his side, and turns his head 60 degrees toward the dark tunnel archway at frame right. From 7.0s to 10.0s, he holds still in medium close-up, breath visible in the freezing air.',
+          'Single continuous sweeping theatrical sequence in winter night Chicago. At 0.0s, aerial crane pushes through swirling snow under a violet-green geomagnetic aurora as skyscrapers along the frozen Chicago River lose power block by block. From 3.5s to 10.0s, camera enters the White City Substation Dispatch Control Room where REF: CHAR_NADIA freezes before glowing amber-red SCADA waveform monitors dropping to 59.91 Hz.',
         cameraAndLighting:
-          'Slow 35mm anamorphic dolly push-in from medium wide to medium close-up; warm 3200K tungsten key light against cold blue-slate tunnel shadows. Single continuous take.',
+          'Sweeping 35mm widescreen aerial push into intimate control-room close-up; warm amber alarm strobes vs sub-zero blizzard blue.',
         sfxAndMusic:
-          'Distant subterranean rumble and metallic tripwire chime; background score at 25% volume opens with a low solo cello pulse.',
+          'Howling winter wind, booming transformer relay trips, and 60Hz sub-bass hum; background score at 25% volume opens with brooding solo cello.',
         settleOn:
-          'Medium close-up of Gideon looking sharply toward the dark tunnel archway as his breath condenses in the cold air.',
+          'Tight medium close-up of Nadia Koury studying the failing grid waveform reflected in her dielectric safety glasses.',
       },
       {
         blockNumber: 2,
-        title: 'The Intrusion & The Cipher',
+        title: 'Julian Vane — The Faraday Protocol',
         timecode: '0:10–0:20',
-        timing: 'Motion 0:10–0:17 · Settle 0:17–0:20',
+        timing: 'Motion 0:10–0:18 · Settle 0:18–0:20',
         inSceneDialogue:
-          'PIPER HAYES: "Your wife didn’t die in a lab fire, Gideon. Vane-Calhoun killed her to bury this."',
+          'JULIAN VANE: "Initiate the Faraday Protocol. Divert hospital feeders to the private vaults—and keep Nadia Koury out of that substation."',
         videoPrompt:
-          'Single continuous over-the-shoulder two-shot in the brick tunnel vault. At 0.0s, REF: CHAR_PIPER stands center-right in her snow-dusted olive parka facing REF: CHAR_GIDEON in the left foreground across an oak drafting table. From 0.0s to 3.5s, Piper reaches into her canvas satchel with her right hand, pulls out an engraved 1893 brass cipher cylinder, and sets it firmly upright in the center of the oak table. From 3.5s to 7.0s, she slides a red-stamped corporate folder forward with her left hand while delivering her line directly to Gideon with urgent, steady eye contact. From 7.0s to 10.0s, Gideon’s right hand reaches into frame and touches the brass cylinder.',
+          'Single continuous slow dolly tracking shot inside a glass-and-concrete executive command suite above the darkened skyline. At 0.0s, REF: CHAR_VANE stands before snow-streaked panoramic glass tapping an encrypted satellite toughpad casting cold cyan light across his face. From 4.0s to 10.0s, REF: CHAR_THORNE steps forward from the shadows and touches his coiled earpiece in quiet confirmation.',
         cameraAndLighting:
-          '50mm anamorphic over-the-shoulder framing at T2.0 with a slow 10% push-in on Piper and the brass cylinder. Warm tungsten practical light on oak.',
+          '50mm slow dolly push-in; sterile cyan toughpad key light contrasting against deep charcoal architectural shadows.',
         sfxAndMusic:
-          'Solid metallic clink of brass on oak and crisp paper slide; tense string tremolos at 25% volume.',
+          'Muffled high-altitude wind, crisp electronic toughpad lock chimes, and low menacing cello at 25% volume.',
         settleOn:
-          'Tight framing on Piper’s fierce gaze and Gideon’s calloused hand resting on the 1893 brass cipher cylinder.',
+          'Julian Vane silhouetted calmly against the blacked-out skyline with Derrick Thorne poised behind him.',
       },
       {
         blockNumber: 3,
-        title: 'Igniting the Faraday Protocol',
+        title: 'Nadia Assembles the Crew',
         timecode: '0:20–0:30',
-        timing: 'Motion 0:20–0:27 · Settle 0:27–0:30',
-        narrationVo:
-          'In 1893, they built a wireless current for everyone. Tonight, it wakes up.',
+        timing: 'Motion 0:20–0:28 · Settle 0:28–0:30',
+        inSceneDialogue:
+          'NADIA KOURY: "Mercy General has forty-two minutes of backup power left. We reach the 1908 converter hall and bypass Vane by hand."',
         videoPrompt:
-          'Single continuous medium shot at the oak workbench. At 0.0s, REF: CHAR_GIDEON stands center-left with both hands poised over REF: PROP_MANIFOLD while REF: CHAR_PIPER watches from center-right. From 0.0s to 3.5s, Gideon inserts the brass cipher cylinder vertically into the central copper core of REF: PROP_MANIFOLD and twists the heavy brass locking collar 90 degrees clockwise. From 3.5s to 7.0s, the glass vacuum tubes inside the manifold ignite with a bright violet-teal electromagnetic glow that casts shimmering cyan light across both of their faces while small iron washers on the table lift two inches into the air. From 7.0s to 10.0s, both characters hold still in awe as the violet corona stabilizes.',
+          'Single continuous urgent steadicam push-in across the industrial relay mezzanine lit by amber sodium emergency lamps. At 0.0s, REF: CHAR_NADIA unfurls vintage substation schematics flat across a steel workbench. From 3.0s to 10.0s, REF: CHAR_MARCUS inspects a heavy brass master key and exchanges a resolute nod with REF: CHAR_MATEO as all three grab insulated tools and stride toward the exit doors.',
         cameraAndLighting:
-          'Low-angle 40mm anamorphic slow arc from left to right; interactive violet-teal plasma light illuminating Gideon’s spectacles and Piper’s face.',
+          '35mm urgent steadicam arc; flickering 3200K warm amber tungsten spill cutting through visible cold breath vapor.',
         sfxAndMusic:
-          'Mechanical brass lock click followed by a resonant electromagnetic hum; score swells at 25% volume with analog synth and strings.',
+          'Blueprints snapping onto steel, heavy boots on metal grating, and rising staccato strings at 25% volume.',
         settleOn:
-          'Violet-teal induction light reflecting clearly in Gideon’s wire-rimmed spectacles.',
+          'Nadia, Marcus, and Mateo locking eyes in unified resolve before heading into the storm.',
       },
       {
         blockNumber: 4,
-        title: 'The Corporate Hunter',
+        title: 'Transformer Yard Breakout',
         timecode: '0:30–0:40',
-        timing: 'Motion 0:30–0:37 · Settle 0:37–0:40',
-        inSceneDialogue:
-          'JULIAN WARD: "An 1893 harmonic spike under Sector Four. Seal the sluices—nothing leaves those tunnels breathing."',
+        timing: 'Motion 0:30–0:38 · Settle 0:38–0:40',
+        narrationVo:
+          'One utility crew against a private security force—racing a forty-two-minute countdown across a freezing city.',
         videoPrompt:
-          'Single continuous medium shot inside a dark glass operations center overlooking a blacked-out city skyline at night. At 0.0s, REF: CHAR_WARD stands centered in his tailored matte-black overcoat behind a transparent glass console glowing with a red subterranean grid map. From 0.0s to 3.5s, Ward leans forward slightly, places his left hand flat on the edge of the glass console, and watches a pulsing red circular beacon expand on the map. From 3.5s to 7.0s, he raises his right hand to touch his bone-conduction earpiece and speaks his command with cold, measured precision. From 7.0s to 10.0s, he lowers his hand and stares unblinking into the camera.',
+          'Single continuous kinetic tracking shot at night inside the blizzard-swept 345kV outdoor transformer yard. At 0.0s, bright cyan-violet corona arcs crackle across towering ceramic insulators overhead as REF: CHAR_NADIA, REF: CHAR_MARCUS, and REF: CHAR_MATEO sprint through swirling snow and steam into a rugged dark-navy municipal 4x4 utility truck. From 5.0s to 10.0s, twin matte-black corporate SUVs sweep rapidly through the perimeter gates with blazing LED lightbars.',
         cameraAndLighting:
-          '65mm anamorphic slow dolly push-in; cold steel-blue overhead institutional light with crimson map reflections on Ward’s cheekbones.',
+          '28mm wide kinetic tracking shot; electric violet-cyan corona flashes illuminating blowing snow and amber utility strobes.',
         sfxAndMusic:
-          'Low sonar-like telemetry alarm ping; low brass horn pulse in the background score at 25% volume.',
+          'Crackling high-voltage arcs, slamming truck doors, diesel V8 ignition roar, and driving industrial percussion at 25% volume.',
         settleOn:
-          'Close medium shot of Julian Ward in surgical stillness against the dark skyline.',
+          'The utility 4x4 lurching forward as pursuing black SUV headlights flood the snowy yard.',
       },
       {
         blockNumber: 5,
-        title: 'Breach in the Freight Tunnels',
+        title: 'Car Action #1 — Lower Wacker Drive Pursuit',
         timecode: '0:40–0:50',
-        timing: 'Motion 0:40–0:47 · Settle 0:47–0:50',
-        narrationVo:
-          'Hunted by a private containment directorate across forgotten subterranean corridors.',
+        timing: 'Motion 0:40–0:49 · Settle 0:49–0:50',
+        inSceneDialogue:
+          'MATEO SILVA: "Two armored SUVs closing fast on Lower Wacker! Hold on—brace for the ramp!"',
         videoPrompt:
-          'Single continuous medium-wide tracking shot in a narrow brick service corridor. At 0.0s, orange sparks and white steam billow from the far background archway while REF: CHAR_GIDEON grips a large red cast-iron pressure wheel on the left brick wall and REF: CHAR_PIPER crouches beside him clutching the glowing manifold satchel. From 0.0s to 4.0s, Gideon pulls downward with both arms to wrench the cast-iron wheel counterclockwise, releasing a thick horizontal jet of white industrial steam across the corridor behind them as red tactical laser beams slice through the vapor. From 4.0s to 7.0s, Gideon grabs Piper’s right arm and guides her forward toward the camera. From 7.0s to 10.0s, they brace beside a heavy steel hatch in the foreground.',
+          'Single continuous low-angle Russian-arm camera-car pursuit shot skimming inches above ice-slick dark asphalt inside Chicago’s subterranean Lower Wacker Drive viaduct. At 0.0s, the dark-navy municipal 4x4 utility truck with flashing amber lightbar powerslides sideways past massive square concrete pillars throwing sprays of icy slush. From 3.5s to 10.0s, two matte-black luxury pursuit SUVs weave inches behind through swirling snow mist as bright orange sparks shower off a steel curb.',
         cameraAndLighting:
-          '28mm anamorphic handheld backward tracking shot; backlit industrial steam pierced by crimson laser beams and violet satchel glow.',
+          'Low-slung dynamic Russian-arm tracking camera; sodium-vapor tunnel overheads reflecting across wet dark asphalt and flying sparks.',
         sfxAndMusic:
-          'Roaring high-pressure steam valve release and distant breach thud; driving taiko percussion at 25% volume.',
+          'Roaring V8 and turbo-diesel engines, piercing tire screeches echoing off concrete pillars, and explosive taiko car-chase percussion at 25% volume.',
         settleOn:
-          'Gideon and Piper braced beside the foreground steel hatch as laser beams cut through the billowing steam behind them.',
+          'High-speed close framing of the utility truck clearing a viaduct turn with pursuit headlights inches behind.',
       },
       {
         blockNumber: 6,
-        title: 'Memory & Resolve in the Sub-Station',
+        title: 'Car Action #2 — Ice Bridge Drift & Tunnel Escape',
         timecode: '0:50–1:00',
-        timing: 'Motion 0:50–0:57 · Settle 0:57–1:00',
+        timing: 'Motion 0:50–0:59 · Settle 0:59–1:00',
         inSceneDialogue:
-          'GIDEON CROFT: "Two miles of pack ice between us and the Crib. We couple her manifold to the lake array—or the city dies in the dark."',
+          'NADIA KOURY: "Kill the headlights! I’m taking the ice bridge straight into the lower intake tunnel!"',
         videoPrompt:
-          'Single continuous intimate two-shot inside a quiet derelict pneumatic mail station. At 0.0s, REF: CHAR_PIPER sits on a wooden crate at center-right while REF: CHAR_GIDEON kneels at center-left beside REF: PROP_MANIFOLD, which rests on the floor projecting a warm amber cone of light upward. From 0.0s to 3.5s, Gideon finishes securing a white gauze bandage over the left shoulder of Piper’s olive parka with both hands. From 3.5s to 7.0s, Gideon looks up into Piper’s eyes and delivers his line in a calm, resolute tone. From 7.0s to 10.0s, Piper nods firmly and grips the canvas strap of the manifold case with her right hand.',
+          'Single continuous high-octane winter stunt driving sequence on a snow-swept Chicago steel drawbridge at night. At 0.0s, tight cabin framing catches Nadia gripping the wheel sharply as amber dashboard beacons flash across the windshield. From 3.0s to 10.0s, sweeping exterior aerial tracking reveals the utility 4x4 executing a precision 180-degree snow drift across the icy steel bridge, leaving the pursuing black SUV spinning out into a deep snowdrift as the truck dives cleanly into the lit stone intake tunnel.',
         cameraAndLighting:
-          '50mm anamorphic profile two-shot on a locked tripod; warm 3200K amber glow from the manifold contrasting with deep slate shadows.',
+          'Dynamic cabin-to-aerial tracking transition; golden bridge streetlights piercing towering plumes of kicked-up powder snow.',
         sfxAndMusic:
-          'Percussion drops out for an emotional solo piano motif at 25% volume over quiet subterranean drips.',
+          'Tires biting icy steel bridge grating, echoing downshift roar into the stone tunnel, and brass action stabs at 25% volume.',
         settleOn:
-          'Piper nodding to Gideon with her hand locked on the glowing manifold strap.',
+          'Tail lights of the utility truck disappearing cleanly into the subterranean substation intake ramp.',
       },
       {
         blockNumber: 7,
-        title: 'The Sub-Lacustrine Traverse',
+        title: 'The 1908 Rotary Converter Hall',
         timecode: '1:00–1:10',
-        timing: 'Motion 1:00–1:07 · Settle 1:07–1:10',
-        narrationVo:
-          'Two miles beneath Lake Michigan’s pack ice, every frame holds its cast, its wardrobe, and its light.',
+        timing: 'Motion 1:00–1:08 · Settle 1:08–1:10',
+        inSceneDialogue:
+          'MARCUS ALVAREZ: "My grandfather wired this iron in nineteen-oh-eight. Throw it out of phase and the vault blows. On twelve... we hold."',
         videoPrompt:
-          'Single continuous low-angle tracking shot inside a flooded 1890s cylindrical brick water-intake tunnel. At 0.0s, REF: CHAR_GIDEON and REF: CHAR_PIPER stand waist-deep in dark freezing water at center frame, holding the waterproofed violet-glowing manifold case between them as icicles hang from the curved brick ceiling. From 0.0s to 4.5s, both characters wade three deliberate steps forward toward the camera against chest-high ripples, lifting the glowing case ten inches above the water surface. From 4.5s to 7.0s, Gideon reaches out with his left hand to grip the rusted iron rungs of a vertical shaft ladder on the left wall. From 7.0s to 10.0s, both look upward toward the frost-covered hatch above.',
+          'Single continuous reverent Steadicam reveal drifting into the monumental cathedral-like 1908 Rotary Converter Hall. At 0.0s, soaring industrial brick arches, colossal cast-iron rotary generators, and gleaming copper busbars glow under warm golden halogen work lamps. From 4.0s to 10.0s, REF: CHAR_MARCUS stands beside REF: CHAR_NADIA at REF: PROP_KNIFE_SWITCH as close focus glides onto the brass mechanical synchroscope needle trembling steadily toward twelve o’clock.',
         cameraAndLighting:
-          '35mm anamorphic water-level backward tracking shot; bioluminescent violet-teal spill from the case reflecting on dark rippling water.',
+          '50mm slow Steadicam glide; rich 3200K warm halogen shafts illuminating suspended dust motes against deep vault shadows.',
         sfxAndMusic:
-          'Heavy water sloshing and groaning overhead lake ice; accelerating string ostinato at 25% volume.',
+          'Sudden cavernous hush, steady metallic tick of the brass synchroscope, and emotional solo cello breather at 25% volume.',
         settleOn:
-          'Gideon and Piper at the base of the iron ladder looking up as frost falls from the shaft above.',
+          'Close detail of the glowing brass synchroscope dial ticking closer to dead-center twelve o’clock.',
       },
       {
         blockNumber: 8,
-        title: 'Stand on the Gale-Swept Gantry',
+        title: 'Subterranean Conduit Race',
         timecode: '1:10–1:20',
-        timing: 'Motion 1:10–1:17 · Settle 1:17–1:20',
-        inSceneDialogue:
-          'PIPER HAYES: "Broadcast is live! Light it, Gideon—now!"',
+        timing: 'Motion 1:10–1:18 · Settle 1:18–1:20',
+        narrationVo:
+          'No digital overrides. No second chances. Three miles of live copper—and one heartbeat to synchronize a city.',
         videoPrompt:
-          'Single continuous medium-wide shot on the exterior iron gantry of the offshore Two-Mile Crib in a night blizzard. At 0.0s, REF: CHAR_PIPER kneels at center-left locking a brass cable into REF: PROP_MANIFOLD while REF: CHAR_GIDEON stands at center-right gripping a tall Victorian iron flood-gate lever with both hands. From 0.0s to 3.5s, Piper looks up through blowing snow and shouts her line to Gideon. From 3.5s to 7.0s, Gideon throws his full body weight forward to pull the iron lever down 45 degrees into its locked slot, triggering a brilliant vertical column of violet-white electrical light from the manifold behind them. From 7.0s to 10.0s, both shield their eyes slightly as the tower hums with steady golden-violet light.',
+          'Single continuous high-tension thriller sequence in narrow subterranean concrete cable tunnels bathed in pulsing crimson emergency beacons. At 0.0s, REF: CHAR_THORNE leads security officers down the mist-filled corridor as a heavy steel bulkhead swings open in bright cutting sparks. From 4.5s to 10.0s, REF: CHAR_MATEO braces on a steel catwalk and locks heavy copper tie-breaker clamps onto overhead busbars with his fiberglass hot-stick in a shower of electric blue-violet corona arcs.',
         cameraAndLighting:
-          '35mm anamorphic low-angle frame in driving snow; intense violet-white arc lighting illuminating both characters against the dark lake.',
+          '35mm urgent handheld push; crimson corridor strobes contrasting against blinding electric blue-violet plasma flashes.',
         sfxAndMusic:
-          'Metallic lever clank, thunderous harmonic discharge, and full orchestral brass climax at 25% volume.',
+          'Echoing steel hatch clang, roaring high-voltage plasma crackle, and accelerating orchestral riser at 25% volume.',
         settleOn:
-          'Gideon and Piper illuminated by the steady violet-gold resonance column on the icy gantry.',
+          'Mateo Silva illuminated in electric violet-blue corona sparks as the busbar clamps lock home.',
       },
       {
         blockNumber: 9,
-        title: 'The Harmonic Transmission & SceneFlow Signature',
+        title: 'Climax — Phase Lock at Twelve O’Clock',
         timecode: '1:20–1:30',
-        timing: 'Motion 1:20–1:26 · Settle 1:26–1:30',
-        narrationVo:
-          'The White City Current. Six episodes, zero character drift—directed from script to master in SceneFlow. Imagine the possibilities.',
+        timing: 'Motion 1:20–1:28 · Settle 1:28–1:30',
+        inSceneDialogue: 'NADIA KOURY: "Locked at sixty hertz—Marcus, THROW IT NOW!"',
         videoPrompt:
-          'Single continuous wide shot from behind REF: CHAR_GIDEON and REF: CHAR_PIPER on the offshore crib at dawn. At 0.0s, REF: CHAR_GIDEON and REF: CHAR_PIPER stand side by side at the icy iron railing facing the dark frozen expanse of Lake Michigan. From 0.0s to 4.5s, a luminous ring of violet-gold light expands smoothly across the frozen surface of Lake Michigan toward the distant Chicago skyline, where rows of dark skyscrapers and shoreline streetlamps progressively light up in warm golden waves from left to right. From 4.5s to 7.0s, Piper rests her gloved right hand on Gideon’s shoulder as both watch the illuminated city horizon. From 7.0s to 10.0s, the camera holds steady on their silhouettes against the glowing golden skyline. Single continuous take, no cuts.',
+          'Single continuous monumental climax inside the 1908 Rotary Converter Hall. At 0.0s, the brass synchroscope needle locks dead-center at twelve o’clock. From 2.5s to 10.0s, REF: CHAR_NADIA and REF: CHAR_MARCUS grip REF: PROP_KNIFE_SWITCH together and throw the massive mahogany-and-copper lever down in crisp slow motion—unleashing a blinding radial surge of golden-amber and violet-cyan electromagnetic energy upward through the giant rotary coils as the iron turbines roar to life.',
         cameraAndLighting:
-          'Wide 35mm anamorphic slow pullback; breaking golden dawn light over the Newly lit skyline and soft violet rim light on both silhouettes.',
+          'Low-angle 40mm heroic slow-motion arc; explosive practical golden-amber and cyan-violet electromagnetic light sweeping the vaulted hall.',
         sfxAndMusic:
-          'Triumphant D-major orchestral resolution at 25% volume fading into a single warm piano chord.',
+          'Thunderous iron knife-switch slam, colossal sub-bass electromagnetic surge, and mammoth orchestral climax hit at 25% volume.',
         settleOn:
-          'Wide silhouette of Gideon and Piper facing the illuminated Chicago skyline at dawn.',
+          'Nadia and Marcus bathed in triumphant radiant golden-violet arc light as the 1908 rotary coils reach full synchronous power.',
+      },
+      {
+        blockNumber: 10,
+        title: 'Chicago Awakens & SceneFlow Signature',
+        timecode: '1:30–1:40',
+        timing: 'Motion 1:30–1:36 · Settle 1:36–1:40',
+        narrationVo:
+          'The White City Current. One locked cast. Cinema without limits. Directed from script to screen in SceneFlow.',
+        videoPrompt:
+          'Single continuous IMAX-scale soaring aerial helicopter pullback rising high above the glowing substation dome across the frozen Chicago River and downtown skyline at night. At 0.0s, dark city districts, hospital towers, steel bridges, and Lake Michigan’s icy shore ignite wave by wave in brilliant warm golden-amber light beneath clearing cobalt-violet aurora skies. From 5.5s to 10.0s, camera holds majestically steady over the luminous awakened skyline as the end title fades cleanly across the upper sky.',
+        cameraAndLighting:
+          'Sweeping 35mm aerial crane pullback; cascading warm golden city lights balancing against deep winter-night cobalt and violet aurora sky.',
+        sfxAndMusic:
+          'High-altitude winter wind and soaring D-major symphony resolution at 25% volume fading into a warm final piano and cello chord.',
+        settleOn:
+          'Radiant illuminated Chicago skyline beneath the crisp end-title card: THE WHITE CITY CURRENT · PHASE BALANCE · SCENEFLOW STUDIO.',
       },
     ],
   },

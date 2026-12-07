@@ -20,6 +20,7 @@ export type LiveFeatureDemoId =
   | 'mixer-screening'
   | 'producer-ops'
   | 'studio-academy'
+  | 'global-localization'
 
 export interface LiveDemoProofCue {
   /** Timestamp (in seconds) within the produced clip where this live UI moment occurs */
@@ -399,6 +400,49 @@ export const LIVE_FEATURE_DEMOS: readonly LiveFeatureDemoChapter[] = [
         label: 'Fast Team & PM Onboarding',
         captureAction: 'Open a lesson card or Producer Hub course module showing guided playbooks.',
         proofDetail: 'New collaborators ramp up on Day 1 with built-in interactive guidance.',
+      },
+    ],
+  },
+  {
+    id: 'global-localization',
+    order: 9,
+    roomLabel: 'Global Studio',
+    badge: '14-Language UI · 70+ Dubs',
+    title: '14-Language Native Studio UI & 70+ Language Audio Dubs.',
+    subtitle:
+      'Watch the entire SceneFlow Studio workspace switch instantaneously across 14 native interface languages—including full RTL Arabic—while keeping your story language and multi-language audio dubs cleanly separated.',
+    targetDurationSec: 52,
+    recordingStartPath: 'Studio Header Locale Switcher → Language Settings & Multi-Language Dubs',
+    rawCaptureStem: 'global-localization',
+    gradient: 'from-sky-500 to-indigo-600',
+    accentClass: 'text-sky-300 border-sky-400/40 bg-sky-500/15',
+    relatedFeatureIcon: 'multilanguageUi',
+    narrationScript:
+      'Filmmaking and client studios operate across borders—so SceneFlow is natively localized from top to bottom. Click the language selector in the studio header and the entire workspace translates instantaneously across fourteen native languages, including Spanish, Japanese, Thai, Hindi, French, German, and full right-to-left Arabic—complete with localized navigation, tooltips, and production controls. Best of all, your interface language stays completely independent from your story language. A Tokyo or Madrid producer can direct in their native studio UI while generating scripts, character voiceovers, and synchronized audio dubs across more than seventy languages—then let global clients switch dubbed tracks live inside the Screening Room.',
+    cues: [
+      {
+        atSec: 0,
+        label: '14-Language Studio Header Switcher',
+        captureAction: 'Open the top-bar Interface Language picker inside Studio showing all 14 native languages.',
+        proofDetail: 'Instant one-click localization across 14 studio UI languages worldwide.',
+      },
+      {
+        atSec: 13,
+        label: 'Live UI Translation & RTL Mirroring',
+        captureAction: 'Switch live across Spanish, Japanese, and full right-to-left Arabic (then return to English) showing real-time UI & layout adaptation.',
+        proofDetail: 'True native localization with full RTL layout mirroring—zero reload lag.',
+      },
+      {
+        atSec: 28,
+        label: 'UI Language vs. Story Language Separation',
+        captureAction: 'Show Language Settings / Story Locale control proving workspace UI and script language operate independently.',
+        proofDetail: 'Global teams work in their own language while authoring films in any target language.',
+      },
+      {
+        atSec: 40,
+        label: 'Multiple Synchronized Audio Dubs (70+ Languages)',
+        captureAction: 'Open Language Streams / Audio Dubs switcher showing multiple active dubbed voice tracks ready for Screening Room playback.',
+        proofDetail: 'One production ships dozens of voice-matched dubbed streams simultaneously.',
       },
     ],
   },

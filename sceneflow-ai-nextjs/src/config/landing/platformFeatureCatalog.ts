@@ -78,12 +78,12 @@ export const PLATFORM_SUITE_PILLARS: readonly PlatformSuitePillar[] = [
   },
   {
     id: 'screening',
-    title: 'Screening & Streams',
-    tagline: '6-track Broadcast Mixer, 70+ language sync, zero-login client review & publishing',
-    badge: 'Mix & Ship',
+    title: 'Screening, Dubs & 14-Lang UI',
+    tagline: '6-track Broadcast Mixer, 14-language native Studio UI, 70+ audio dubs & zero-login review',
+    badge: 'Global & Ship',
     accentClass: 'border-amber-500/35 bg-amber-500/10 text-amber-200 hover:border-amber-400/60',
     targetRoomId: 'screening-room',
-    targetFeatureIcon: 'screeningPlayer',
+    targetFeatureIcon: 'multilanguageUi',
   },
   {
     id: 'producer-ops',
@@ -373,6 +373,35 @@ export const EN_FEATURE_FRESHNESS_OVERRIDES: Record<
           title: 'End-to-End Stage 3 MP4 Renders & Screening Room Links',
           description:
             'Compiles per-scene multitrack MP4s, stitches the Master Cut, and notifies you with a private zero-login Screening Room review link.',
+        },
+      ],
+    },
+  },
+  multilanguageUi: {
+    title: '14-Language Native Studio UI & Independent Story Locale',
+    description:
+      'Switch the entire SceneFlow Studio workspace instantaneously across 14 native languages—English, Spanish, Portuguese, Hindi, Simplified Chinese, Arabic (full RTL), Thai, Japanese, Korean, German, French, Italian, Dutch, and Russian—while keeping your script/story language and 70+ dubbed audio streams completely independent.',
+    learnMore: {
+      items: [
+        {
+          title: 'Instant 14-Language Studio Interface + Full RTL Arabic',
+          description:
+            'One click in the studio header translates navigation, production controls, review rubrics, and client portals natively—including mirrored right-to-left layout for Arabic.',
+        },
+        {
+          title: 'Independent UI Locale vs. Story Language',
+          description:
+            'Global directors and agency PMs work in their own native Studio UI while authoring scripts, voiceovers, and deliverables in any target client language.',
+        },
+        {
+          title: 'Multiple Synchronized Audio Dubs (70+ Languages)',
+          description:
+            'Generate voice-matched dubbed dialogue, narration, and subtitles across 70+ languages—each preserving exact scene pacing and selectable live in the Screening Room.',
+        },
+        {
+          title: '14-Language Client Intake & Auto-Routing',
+          description:
+            'Pair native client intake forms with Producer Hub Locale Auto-Routing so Spanish, Japanese, Arabic, or French orders automatically assign to matching PMs.',
         },
       ],
     },
