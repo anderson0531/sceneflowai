@@ -146,24 +146,24 @@ const CLIP_SPECS: readonly ClipSpec[] = [
   {
     clipNumber: 3,
     slug: '03-crew-defiance',
-    title: 'Nadia Assembles the Crew',
-    prompt: `${STYLE_LOCK} Urgent steadicam push-in inside the industrial substation relay mezzanine illuminated by warm flickering amber sodium emergency lamps and drifting cold breath vapor. Nadia Koury (navy FR utility jacket, dielectric glasses) unrolls vintage substation blueprints flat onto a steel workbench and points decisively. Veteran union relay tech Marcus Alvarez (barrel-chested Mexican-American man in his 50s, graying mustache, orange canvas coveralls, thick spectacles) checks a heavy brass master key and exchanges a resolute nod with young electrical apprentice Mateo Silva (athletic Mexican-American man in his 20s, high-visibility insulated yellow Carhartt storm parka, headlamp on hardhat). All three pick up heavy insulated tools and move purposefully toward the steel exit doors. ${AUDIO_RULE} Sound effects: crisp paper blueprints unfurling on steel, echoing boots on metal grating, clinking brass keys and insulated wrenches, fluorescent lamp buzz.`,
+    title: 'Nadia Assembles the Crew (In-Scene Sync Dialogue)',
+    prompt: `${STYLE_LOCK} Single continuous urgent medium three-shot inside the warm amber-lit industrial substation relay mezzanine, slow steady Steadicam push-in. A single flat white architectural substation blueprint is ALREADY lying flat on the bare steel workbench from 0.0s—completely clean steel surface with NO loose wrenches, NO hand tools, and NO objects appearing or disappearing. Center frame: Nadia Koury (Lebanese-American woman, dark curls tied back, navy FR utility jacket, clear dielectric safety glasses) leans forward with fierce urgency, resting both palms flat on the paper blueprint as she looks intently between Marcus Alvarez (left, 50s Mexican-American man, graying mustache, orange coveralls, thick spectacles, holding a small brass key) and Mateo Silva (right, 20s Mexican-American man, yellow Carhartt storm parka, white hardhat with headlamp, listening intently and nodding firmly). Nadia speaks directly on-camera with natural, crisp, photorealistic lip-sync in English: "Mercy General has forty-two minutes of backup power left. We reach the 1908 converter hall and bypass Vane by hand." AUDIO DIRECTION: Crisp, urgent, realistic in-scene spoken English dialogue by Nadia Koury matching her exact lip movement, over very subtle quiet industrial substation hum. Strictly NO background music, NO narration, NO other speakers, NO subtitles, NO on-screen text.`,
     negativePrompt:
-      'letterbox bars, black bars, text overlay, subtitles, watermark, cartoon, spoken dialogue, music',
+      'letterbox bars, black bars, wrenches, pliers, hand tools, objects appearing out of nowhere, morphing objects, text overlay, subtitles, watermark, cartoon, background music, narrator',
     refs: [
-      { url: REFS.NADIA, referenceType: 'asset', label: 'Nadia Koury' },
+      { url: REFS.NADIA, referenceType: 'asset', label: 'Nadia Koury (speaking protagonist)' },
       { url: REFS.MARCUS, referenceType: 'asset', label: 'Marcus Alvarez' },
       { url: REFS.MATEO, referenceType: 'asset', label: 'Mateo Silva' },
     ],
-    sfxGain: 0.42,
+    sfxGain: 0.0,
   },
   {
     clipNumber: 4,
     slug: '04-transformer-yard-breakout',
     title: 'Transformer Yard Breakout',
-    prompt: `${STYLE_LOCK} High-stakes wide-to-medium kinetic tracking shot at night inside the blizzard-swept 345kV outdoor electrical transformer yard. Bright cyan-violet electrical corona arcs crackle across towering ceramic insulators overhead while swirling snow and vented steam whip through the yard. Nadia Koury (navy FR jacket), Marcus Alvarez (orange coveralls), and Mateo Silva (yellow storm parka) sprint across the icy yard and climb rapidly into a rugged matte-dark-blue municipal 4x4 utility crew truck with amber rooftop beacons flashing. Through the distant iron perimeter gates, two sleek matte-black corporate SUVs sweep rapidly into the snowy yard with bright white LED headlights cutting through the storm. ${AUDIO_RULE} Sound effects: crisp high-voltage transformer arc crackles, howling gale snowstorm, running boots crunching gravel and ice, heavy truck doors closing, powerful diesel V8 engine roaring to life.`,
+    prompt: `${STYLE_LOCK} Single continuous, unbroken 10-second Steadicam tracking shot with ZERO cuts and ZERO camera axis flips at night inside the blizzard-swept 345kV outdoor electrical transformer yard. Bright cyan-violet electrical corona arcs crackle high overhead across ceramic insulators while snow and steam blow across the yard. Parked stationary on the right half of the frame—strictly angled front-three-quarter facing SCREEN RIGHT with bright white headlights pointing RIGHT and amber rooftop lightbar flashing—is a rugged matte-dark-blue municipal 4x4 utility pickup truck. From 0.0s to 5.0s, Nadia Koury (navy FR jacket), Marcus Alvarez (orange coveralls), and Mateo Silva (yellow storm parka) sprint continuously from frame-left directly to the parked truck facing screen-right and climb rapidly inside through the open driver-side front and rear doors, slamming the doors shut while the truck remains strictly facing screen-right the entire time. From 5.0s to 10.0s, the camera pans smoothly rightward as the dark-blue 4x4 truck accelerates cleanly STRAIGHT FORWARD TOWARD SCREEN RIGHT throwing white snow spray behind its rear wheels, while two matte-black corporate SUVs burst through the snowy iron perimeter gate on the far left background and chase in the EXACT SAME LEFT-TO-RIGHT DIRECTION. CRITICAL CONTINUITY RULE: Single continuous take, no cuts, the truck NEVER changes direction or flips orientation—its front hood and headlights point strictly toward screen-right for all 10 seconds. ${AUDIO_RULE} Sound effects: high-voltage transformer arc crackles, howling snowstorm wind, boots crunching snow, heavy pickup truck doors slamming shut, powerful diesel V8 engine roaring as tires spin on snow.`,
     negativePrompt:
-      'letterbox bars, black bars, text overlay, subtitles, watermark, cartoon, spoken words, music',
+      'letterbox bars, black bars, cut, jump cut, truck flipping direction, truck facing left, reversing vehicle, morphing truck, teleporting people, text overlay, subtitles, watermark, cartoon, spoken words, music',
     refs: [
       { url: REFS.LOC_YARD, referenceType: 'asset', label: '345kV Transformer Yard' },
       { url: REFS.NADIA, referenceType: 'asset', label: 'Nadia Koury' },
@@ -587,6 +587,73 @@ async function runClipsStep(onlyClips: number[] | null, concurrency: number, for
   }
 }
 
+type NativeSyncLocale = 'en' | 'es' | 'zh'
+const NATIVE_SYNC_LOCALES: readonly NativeSyncLocale[] = ['en', 'es', 'zh'] as const
+
+const CLIP3_SYNC_DIALOGUE: Record<NativeSyncLocale, { langLabel: string; line: string }> = {
+  en: {
+    langLabel: 'English',
+    line: 'Mercy General has forty-two minutes of backup power left. We reach the 1908 converter hall and bypass Vane by hand.',
+  },
+  es: {
+    langLabel: 'Spanish',
+    line: 'Mercy General solo tiene cuarenta y dos minutos de energía. Llegaremos a la sala de mil novecientos ocho y anularemos a Vane a mano.',
+  },
+  zh: {
+    langLabel: 'Mandarin Chinese',
+    line: '仁慈总医院只剩四十二分钟备用电源。我们冲进一九零八年变流大厅，亲手绕过维恩的封锁。',
+  },
+}
+
+function buildClip3SyncSpec(locale: NativeSyncLocale): ClipSpec {
+  const { langLabel, line } = CLIP3_SYNC_DIALOGUE[locale]
+  return {
+    clipNumber: 3,
+    slug: `03-crew-defiance-${locale}`,
+    title: `Nadia Assembles the Crew (In-Scene Sync Dialogue · ${langLabel})`,
+    prompt: `${STYLE_LOCK} Single continuous urgent medium three-shot inside the warm amber-lit industrial substation relay mezzanine, slow steady Steadicam push-in. A single flat white architectural substation blueprint is ALREADY lying flat on the bare steel workbench from 0.0s—completely clean bare steel table surface with NO loose wrenches, NO hand tools, and NO objects appearing or disappearing. Center frame: Nadia Koury (Lebanese-American woman, dark curls tied back, navy FR utility jacket, clear dielectric safety glasses) leans forward with fierce urgency, resting both palms flat on the paper blueprint as she looks intently between Marcus Alvarez (left, 50s Mexican-American man, graying mustache, orange coveralls, thick spectacles, holding a small brass key) and Mateo Silva (right, 20s Mexican-American man, yellow Carhartt storm parka, white hardhat with headlamp, listening intently and nodding firmly). Nadia speaks directly on-camera with natural, crisp, photorealistic lip-sync in ${langLabel}: "${line}" AUDIO DIRECTION: Crisp, urgent, realistic in-scene spoken ${langLabel} dialogue by Nadia Koury matching her exact lip movement, over very subtle quiet industrial substation hum. Strictly NO background music, NO narration, NO other speakers, NO subtitles, NO on-screen text.`,
+    negativePrompt:
+      'letterbox bars, black bars, wrenches, pliers, hand tools, objects appearing out of nowhere, morphing objects, text overlay, subtitles, watermark, cartoon, background music, narrator',
+    refs: [
+      { url: REFS.NADIA, referenceType: 'asset', label: 'Nadia Koury (speaking protagonist)' },
+      { url: REFS.MARCUS, referenceType: 'asset', label: 'Marcus Alvarez' },
+      { url: REFS.MATEO, referenceType: 'asset', label: 'Mateo Silva' },
+    ],
+    sfxGain: 0.0,
+  }
+}
+
+async function runSyncClipsStep(concurrency: number, force: boolean) {
+  const clip4Spec = CLIP_SPECS.find((c) => c.clipNumber === 4)!
+  const targets: ClipSpec[] = [
+    clip4Spec,
+    buildClip3SyncSpec('en'),
+    buildClip3SyncSpec('es'),
+    buildClip3SyncSpec('zh'),
+  ]
+  const queue = [...targets]
+  const failures: Array<{ slug: string; error: string }> = []
+
+  async function worker() {
+    while (queue.length > 0) {
+      const next = queue.shift()
+      if (!next) break
+      try {
+        await generateSingleClip(next, force)
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : String(err)
+        console.error(`[SyncClip ${next.slug}] ERROR:`, msg)
+        failures.push({ slug: next.slug, error: msg })
+      }
+    }
+  }
+
+  await Promise.all(Array.from({ length: Math.min(concurrency, targets.length) }, () => worker()))
+  if (failures.length > 0) {
+    throw new Error(`Failed sync clips: ${failures.map((f) => `${f.slug} (${f.error})`).join('; ')}`)
+  }
+}
+
 // ============================================================================
 // STEP 2: BESPOKE 100-SECOND LYRIA 3 PRO ORCHESTRAL HYBRID SCORE
 // ============================================================================
@@ -808,110 +875,119 @@ function renderEndTitleOverlayPng(outPath: string) {
 // STEP 5: ASSEMBLE 100s MASTER VIDEO + 7 LOCALIZED DUBS (.MP4 & .WEBM)
 // ============================================================================
 
-function normalizeAllClips(): string[] {
-  const normPaths: string[] = []
-  for (const spec of CLIP_SPECS) {
-    const rawPath = join(CLIPS_DIR, `${spec.slug}.mp4`)
-    if (!existsSync(rawPath)) {
-      throw new Error(`Missing clip ${spec.clipNumber}: ${rawPath}`)
-    }
-    const normPath = join(NORM_DIR, `${spec.slug}.mp4`)
-    const dur = probeDurationSec(rawPath)
-    const audioPresent = hasAudioStream(rawPath)
-
-    // Ensure exact 10.00s video (mild tpad/clone only if Omni returned 9.8s, trim cleanly at 10.00s)
-    const padSec = dur < CLIP_DURATION_SEC ? Math.max(0, CLIP_DURATION_SEC - dur + 0.2) : 0
-    const vfParts = [
-      spec.clipNumber === 1
-        ? 'scale=2190:1232:force_original_aspect_ratio=increase'
-        : 'scale=2000:1126:force_original_aspect_ratio=increase',
-      'crop=1920:1080',
-      'fps=24',
-      'format=yuv420p',
-    ]
-    if (padSec > 0.05) {
-      vfParts.push(`tpad=stop_mode=clone:stop_duration=${padSec.toFixed(2)}`)
-    }
-    if (spec.clipNumber === 1) {
-      vfParts.push('fade=t=in:st=0:d=0.6')
-    }
-    if (spec.clipNumber === 10) {
-      vfParts.push('fade=t=out:st=8.9:d=1.1')
-    }
-
-    const args = ['-y', '-i', rawPath]
-    if (!audioPresent) {
-      args.push('-f', 'lavfi', '-t', String(CLIP_DURATION_SEC), '-i', 'anullsrc=r=48000:cl=stereo')
-    }
-
-    const af = audioPresent
-      ? `highpass=f=45,volume=${spec.sfxGain.toFixed(2)},apad=whole_dur=${CLIP_DURATION_SEC},atrim=0:${CLIP_DURATION_SEC},afade=t=in:st=0:d=0.12,afade=t=out:st=9.82:d=0.18`
-      : `anull`
-
-    args.push(
-      '-t',
-      String(CLIP_DURATION_SEC),
-      '-vf',
-      vfParts.join(','),
-      '-map',
-      '0:v:0',
-      '-map',
-      audioPresent ? '0:a:0' : '1:a:0',
-      '-af',
-      af,
-      '-c:v',
-      'libx264',
-      '-preset',
-      'fast',
-      '-crf',
-      '16',
-      '-pix_fmt',
-      'yuv420p',
-      '-c:a',
-      'pcm_s16le',
-      '-ar',
-      '48000',
-      '-ac',
-      '2',
-      normPath
-    )
-
-    console.log(`[Normalize] Clip ${spec.clipNumber}/10 (${dur.toFixed(2)}s -> 10.00s, sfxGain=${spec.sfxGain})`)
-    runFfmpeg(args, `norm-${spec.clipNumber}`)
-    normPaths.push(normPath)
+function normalizeClipFile(rawPath: string, normPath: string, clipNumber: number, sfxGain: number) {
+  if (!existsSync(rawPath)) {
+    throw new Error(`Missing clip ${clipNumber}: ${rawPath}`)
   }
-  return normPaths
+  const dur = probeDurationSec(rawPath)
+  const audioPresent = hasAudioStream(rawPath)
+
+  const padSec = dur < CLIP_DURATION_SEC ? Math.max(0, CLIP_DURATION_SEC - dur + 0.2) : 0
+  const vfParts = [
+    clipNumber === 1
+      ? 'scale=2190:1232:force_original_aspect_ratio=increase'
+      : 'scale=2000:1126:force_original_aspect_ratio=increase',
+    'crop=1920:1080',
+    'fps=24',
+    'format=yuv420p',
+  ]
+  if (padSec > 0.05) {
+    vfParts.push(`tpad=stop_mode=clone:stop_duration=${padSec.toFixed(2)}`)
+  }
+  if (clipNumber === 1) {
+    vfParts.push('fade=t=in:st=0:d=0.6')
+  }
+  if (clipNumber === 10) {
+    vfParts.push('fade=t=out:st=8.9:d=1.1')
+  }
+
+  const args = ['-y', '-i', rawPath]
+  const useSilence = !audioPresent || sfxGain <= 0
+  if (useSilence) {
+    args.push('-f', 'lavfi', '-t', String(CLIP_DURATION_SEC), '-i', 'anullsrc=r=48000:cl=stereo')
+  }
+
+  const af = useSilence
+    ? 'anull'
+    : `highpass=f=45,volume=${sfxGain.toFixed(2)},apad=whole_dur=${CLIP_DURATION_SEC},atrim=0:${CLIP_DURATION_SEC},afade=t=in:st=0:d=0.12,afade=t=out:st=9.82:d=0.18`
+
+  args.push(
+    '-t',
+    String(CLIP_DURATION_SEC),
+    '-vf',
+    vfParts.join(','),
+    '-map',
+    '0:v:0',
+    '-map',
+    useSilence ? '1:a:0' : '0:a:0',
+    '-af',
+    af,
+    '-c:v',
+    'libx264',
+    '-preset',
+    'fast',
+    '-crf',
+    '16',
+    '-pix_fmt',
+    'yuv420p',
+    '-c:a',
+    'pcm_s16le',
+    '-ar',
+    '48000',
+    '-ac',
+    '2',
+    normPath
+  )
+
+  console.log(`[Normalize] Clip ${clipNumber}/10 (${dur.toFixed(2)}s -> 10.00s, sfxGain=${sfxGain}) -> ${normPath.split('/').pop()}`)
+  runFfmpeg(args, `norm-${clipNumber}`)
 }
 
-function buildMasterVideoAndMeBed(normPaths: string[]): { silentMasterMp4: string; meBedWav: string } {
-  const concatTxt = join(NORM_DIR, 'concat.txt')
-  writeFileSync(concatTxt, normPaths.map((p) => `file '${p.replace(/'/g, "'\\''")}'`).join('\n') + '\n')
-
-  const rawConcat = join(MIX_DIR, 'concat-100s.mkv')
-  console.log('\n[Assemble] Concatenating 10 normalized 10s clips -> 100.00s timeline...')
-  runFfmpeg(['-y', '-f', 'concat', '-safe', '0', '-i', concatTxt, '-c', 'copy', rawConcat], 'concat-100s')
-
-  // Render transparent end-title overlay PNG & composite smoothly onto 95.6s -> 99.3s
-  const titlePng = join(MIX_DIR, 'end-title-overlay.png')
-  renderEndTitleOverlayPng(titlePng)
-
-  const silentMasterMp4 = join(MIX_DIR, 'master-video-100s-nosound.mp4')
-  console.log('[Assemble] Compositing end-title card over Clip 10 skyline & encoding master 1080p24 video stream...')
+function encodeWebH264(inputPath: string, outPath: string, label: string, extraFilter?: { png: string; startSec: number; endSec: number }) {
+  if (extraFilter) {
+    runFfmpeg(
+      [
+        '-y',
+        '-i',
+        inputPath,
+        '-loop',
+        '1',
+        '-t',
+        '70',
+        '-i',
+        extraFilter.png,
+        '-filter_complex',
+        `[1:v]format=rgba,fade=t=in:st=${extraFilter.startSec}:d=0.8:alpha=1,fade=t=out:st=${extraFilter.endSec}:d=1.0:alpha=1[ov];[0:v][ov]overlay=0:0:shortest=1[vout]`,
+        '-map',
+        '[vout]',
+        '-an',
+        '-c:v',
+        'libx264',
+        '-preset',
+        'medium',
+        '-crf',
+        '23',
+        '-maxrate',
+        '2.8M',
+        '-bufsize',
+        '5.6M',
+        '-pix_fmt',
+        'yuv420p',
+        '-g',
+        '48',
+        '-movflags',
+        '+faststart',
+        outPath,
+      ],
+      label
+    )
+    return
+  }
   runFfmpeg(
     [
       '-y',
       '-i',
-      rawConcat,
-      '-loop',
-      '1',
-      '-t',
-      String(TOTAL_DURATION_SEC),
-      '-i',
-      titlePng,
-      '-filter_complex',
-      `[1:v]format=rgba,fade=t=in:st=95.4:d=0.8:alpha=1,fade=t=out:st=98.9:d=1.0:alpha=1[ov];[0:v][ov]overlay=0:0:shortest=1[vout]`,
-      '-map',
-      '[vout]',
+      inputPath,
       '-an',
       '-c:v',
       'libx264',
@@ -925,25 +1001,120 @@ function buildMasterVideoAndMeBed(normPaths: string[]): { silentMasterMp4: strin
       '5.6M',
       '-pix_fmt',
       'yuv420p',
+      '-g',
+      '48',
       '-movflags',
       '+faststart',
-      silentMasterMp4,
+      outPath,
     ],
-    'master-video-h264'
+    label
   )
+}
 
-  // Extract continuous 100s clip-native SFX bus
+function encodeWebVp9(inputPath: string, outPath: string, label: string) {
+  runFfmpeg(
+    [
+      '-y',
+      '-i',
+      inputPath,
+      '-an',
+      '-c:v',
+      'libvpx-vp9',
+      '-b:v',
+      '2.1M',
+      '-maxrate',
+      '2.8M',
+      '-bufsize',
+      '5.6M',
+      '-crf',
+      '33',
+      '-row-mt',
+      '1',
+      '-cpu-used',
+      '5',
+      '-deadline',
+      'good',
+      '-pix_fmt',
+      'yuv420p',
+      outPath,
+    ],
+    label
+  )
+}
+
+function buildSegmentedMastersAndMeBed(): {
+  silentMp4BySyncLocale: Record<NativeSyncLocale, string>
+  silentWebmBySyncLocale: Record<NativeSyncLocale, string>
+  clip3NativeWavByLocale: Record<NativeSyncLocale, string>
+  meBedWav: string
+} {
+  // 1. Normalize shared clips (1, 2, 4..10)
+  const sharedNorms: Record<number, string> = {}
+  for (const spec of CLIP_SPECS) {
+    if (spec.clipNumber === 3) continue
+    const rawPath = join(CLIPS_DIR, `${spec.slug}.mp4`)
+    const normPath = join(NORM_DIR, `${spec.slug}.mp4`)
+    normalizeClipFile(rawPath, normPath, spec.clipNumber, spec.sfxGain)
+    sharedNorms[spec.clipNumber] = normPath
+  }
+
+  // 2. Normalize all 3 native lip-synced Clip 03 variants (en, es, zh) + extract their clean native dialogue WAVs
+  const clip3NormByLocale = {} as Record<NativeSyncLocale, string>
+  const clip3NativeWavByLocale = {} as Record<NativeSyncLocale, string>
+  for (const syncLoc of NATIVE_SYNC_LOCALES) {
+    const rawPath = join(CLIPS_DIR, `03-crew-defiance-${syncLoc}.mp4`)
+    const normPath = join(NORM_DIR, `03-crew-defiance-${syncLoc}.mp4`)
+    normalizeClipFile(rawPath, normPath, 3, 0.0)
+    clip3NormByLocale[syncLoc] = normPath
+
+    const wavOut = join(MIX_DIR, `clip3-native-dialogue-${syncLoc}.wav`)
+    runFfmpeg(
+      [
+        '-y',
+        '-i',
+        rawPath,
+        '-t',
+        String(CLIP_DURATION_SEC),
+        '-vn',
+        '-af',
+        'aresample=48000,aformat=channel_layouts=stereo,highpass=f=80,acompressor=threshold=-18dB:ratio=2.8:attack=10:release=140,apad=whole_dur=10,atrim=0:10,afade=t=in:st=0:d=0.12,afade=t=out:st=9.82:d=0.18',
+        '-c:a',
+        'pcm_s16le',
+        '-ar',
+        '48000',
+        '-ac',
+        '2',
+        wavOut,
+      ],
+      `extract-clip3-dialogue-${syncLoc}`
+    )
+    clip3NativeWavByLocale[syncLoc] = wavOut
+  }
+
+  // 3. Build universal 100s SFX bus (Clip 03 silent in M&E bed so zero voice bleed!)
+  const fullOrderForSfx = [
+    sharedNorms[1],
+    sharedNorms[2],
+    clip3NormByLocale.en,
+    sharedNorms[4],
+    sharedNorms[5],
+    sharedNorms[6],
+    sharedNorms[7],
+    sharedNorms[8],
+    sharedNorms[9],
+    sharedNorms[10],
+  ]
+  const sfxConcatTxt = join(NORM_DIR, 'concat-sfx.txt')
+  writeFileSync(sfxConcatTxt, fullOrderForSfx.map((p) => `file '${p.replace(/'/g, "'\\''")}'`).join('\n') + '\n')
   const sfxWav = join(MIX_DIR, 'sfx-bus-100s.wav')
-  runFfmpeg(['-y', '-i', rawConcat, '-vn', '-c:a', 'pcm_s16le', '-ar', '48000', '-ac', '2', sfxWav], 'extract-sfx')
+  runFfmpeg(['-y', '-f', 'concat', '-safe', '0', '-i', sfxConcatTxt, '-vn', '-c:a', 'pcm_s16le', '-ar', '48000', '-ac', '2', sfxWav], 'extract-sfx')
 
-  // Combine native clip SFX bus + bespoke 100s Lyria 3 Pro orchestral score into universal M&E bed
   const scoreMp3 = join(SCORE_DIR, 'lyria-100s.mp3')
   if (!existsSync(scoreMp3)) {
     throw new Error(`Missing Lyria score: ${scoreMp3}. Run --step score first.`)
   }
-
   const meBedWav = join(MIX_DIR, 'me-bed-100s.wav')
-  console.log('[Assemble] Mixing universal 100s M&E bed (clip-native SFX + Lyria 3 Pro orchestral score)...')
+  console.log('\n[Assemble] Mixing universal 100s M&E bed (clip-native SFX + Lyria 3 Pro score, Clip 03 speech-clean)...')
   runFfmpeg(
     [
       '-y',
@@ -970,26 +1141,98 @@ function buildMasterVideoAndMeBed(normPaths: string[]): { silentMasterMp4: strin
     'me-bed-mix'
   )
 
-  return { silentMasterMp4, meBedWav }
+  // 4. Encode shared pre (0-20s) and post (30-100s with end-title card at 65.4-69.9s) ONCE in H.264 & VP9
+  const preList = join(NORM_DIR, 'pre.txt')
+  writeFileSync(preList, [sharedNorms[1], sharedNorms[2]].map((p) => `file '${p.replace(/'/g, "'\\''")}'`).join('\n') + '\n')
+  const preRaw = join(MIX_DIR, 'seg-pre-raw.mkv')
+  runFfmpeg(['-y', '-f', 'concat', '-safe', '0', '-i', preList, '-c', 'copy', preRaw], 'concat-pre')
+
+  const postList = join(NORM_DIR, 'post.txt')
+  writeFileSync(
+    postList,
+    [sharedNorms[4], sharedNorms[5], sharedNorms[6], sharedNorms[7], sharedNorms[8], sharedNorms[9], sharedNorms[10]]
+      .map((p) => `file '${p.replace(/'/g, "'\\''")}'`)
+      .join('\n') + '\n'
+  )
+  const postRaw = join(MIX_DIR, 'seg-post-raw.mkv')
+  runFfmpeg(['-y', '-f', 'concat', '-safe', '0', '-i', postList, '-c', 'copy', postRaw], 'concat-post')
+
+  const titlePng = join(MIX_DIR, 'end-title-overlay.png')
+  renderEndTitleOverlayPng(titlePng)
+
+  const preH264 = join(MIX_DIR, 'seg-pre-h264.mp4')
+  const postH264 = join(MIX_DIR, 'seg-post-h264.mp4')
+  const preVp9 = join(MIX_DIR, 'seg-pre-vp9.webm')
+  const postVp9 = join(MIX_DIR, 'seg-post-vp9.webm')
+
+  console.log('[Encode] Encoding shared pre (0–20s) and post (30–100s + end title) in H.264 and VP9 once...')
+  encodeWebH264(preRaw, preH264, 'pre-h264')
+  encodeWebH264(postRaw, postH264, 'post-h264', { png: titlePng, startSec: 65.4, endSec: 68.9 })
+  encodeWebVp9(preH264, preVp9, 'pre-vp9')
+  encodeWebVp9(postH264, postVp9, 'post-vp9')
+
+  // 5. Encode each 10s Clip 03 lip-sync variant (en, es, zh) and splice instant -c copy masters!
+  const silentMp4BySyncLocale = {} as Record<NativeSyncLocale, string>
+  const silentWebmBySyncLocale = {} as Record<NativeSyncLocale, string>
+
+  for (const syncLoc of NATIVE_SYNC_LOCALES) {
+    const c3H264 = join(MIX_DIR, `seg-clip3-${syncLoc}-h264.mp4`)
+    const c3Vp9 = join(MIX_DIR, `seg-clip3-${syncLoc}-vp9.webm`)
+    console.log(`[Encode] Encoding 10s in-scene lip-sync Clip 03 (${syncLoc}) in H.264 + VP9...`)
+    encodeWebH264(clip3NormByLocale[syncLoc], c3H264, `c3-h264-${syncLoc}`)
+    encodeWebVp9(c3H264, c3Vp9, `c3-vp9-${syncLoc}`)
+
+    const mp4List = join(MIX_DIR, `master-h264-${syncLoc}.txt`)
+    writeFileSync(mp4List, [preH264, c3H264, postH264].map((p) => `file '${p.replace(/'/g, "'\\''")}'`).join('\n') + '\n')
+    const masterMp4 = join(MIX_DIR, `master-video-100s-${syncLoc}.mp4`)
+    runFfmpeg(['-y', '-f', 'concat', '-safe', '0', '-i', mp4List, '-c', 'copy', '-movflags', '+faststart', masterMp4], `splice-h264-${syncLoc}`)
+
+    const webmList = join(MIX_DIR, `master-vp9-${syncLoc}.txt`)
+    writeFileSync(webmList, [preVp9, c3Vp9, postVp9].map((p) => `file '${p.replace(/'/g, "'\\''")}'`).join('\n') + '\n')
+    const masterWebm = join(MIX_DIR, `master-video-100s-${syncLoc}.webm`)
+    runFfmpeg(['-y', '-f', 'concat', '-safe', '0', '-i', webmList, '-c', 'copy', masterWebm], `splice-vp9-${syncLoc}`)
+
+    silentMp4BySyncLocale[syncLoc] = masterMp4
+    silentWebmBySyncLocale[syncLoc] = masterWebm
+  }
+
+  return { silentMp4BySyncLocale, silentWebmBySyncLocale, clip3NativeWavByLocale, meBedWav }
 }
 
-function mixLocaleAudio(locale: TrailerLocaleId, meBedWav: string): string {
+function mixLocaleAudio(
+  locale: TrailerLocaleId,
+  meBedWav: string,
+  clip3NativeWavByLocale: Record<NativeSyncLocale, string>
+): string {
   const outWav = join(MIX_DIR, `master-audio-${locale}.wav`)
   const inputs: string[] = ['-y', '-i', meBedWav]
   const filterParts: string[] = []
   const cueLabels: string[] = []
+  const isNativeSync = (NATIVE_SYNC_LOCALES as readonly string[]).includes(locale)
 
   for (let i = 0; i < TRAILER_CUES.length; i++) {
     const cue = TRAILER_CUES[i]
+    const inputIdx = i + 1
+    const lbl = `v${i}`
+
+    if (cue.clipNumber === 3 && isNativeSync) {
+      // Use real lip-synced in-scene dialogue directly from Omni Clip 03 (starts at exact 20.00s!)
+      const nativeWav = clip3NativeWavByLocale[locale as NativeSyncLocale]
+      inputs.push('-i', nativeWav)
+      filterParts.push(
+        `[${inputIdx}:a]aresample=48000,aformat=channel_layouts=stereo,volume=1.45,adelay=20000|20000[${lbl}]`
+      )
+      cueLabels.push(`[${lbl}]`)
+      continue
+    }
+
     const cuePath = join(VO_DIR, locale, `cue-${String(cue.clipNumber).padStart(2, '0')}.mp3`)
     if (!existsSync(cuePath)) {
       throw new Error(`Missing VO cue: ${cuePath}. Run --step vo first.`)
     }
     const dur = probeDurationSec(cuePath)
-    const inputIdx = i + 1
     inputs.push('-i', cuePath)
 
-    // Mild tempo nudge only if translated line slightly exceeds its clip window
     let tempoFilter = ''
     if (dur > cue.maxDurSec) {
       const ratio = Math.min(1.22, Math.max(1.0, dur / cue.maxDurSec))
@@ -998,14 +1241,12 @@ function mixLocaleAudio(locale: TrailerLocaleId, meBedWav: string): string {
 
     const delayMs = Math.round(cue.startSec * 1000)
     const gain = cue.speaker === 'NARRATOR' ? '1.35' : '1.42'
-    const lbl = `v${i}`
     filterParts.push(
       `[${inputIdx}:a]aresample=48000,aformat=channel_layouts=stereo,${tempoFilter}highpass=f=75,volume=${gain},adelay=${delayMs}|${delayMs}[${lbl}]`
     )
     cueLabels.push(`[${lbl}]`)
   }
 
-  // Merge all 10 voice cues into one clean dialogue bus, then sidechain-duck the M&E bed around speech
   filterParts.push(
     `${cueLabels.join('')}amix=inputs=${TRAILER_CUES.length}:duration=longest:dropout_transition=0:normalize=0,apad=whole_dur=${TOTAL_DURATION_SEC},atrim=0:${TOTAL_DURATION_SEC},asplit=2[vo_mix][vo_sc]`
   )
@@ -1016,7 +1257,9 @@ function mixLocaleAudio(locale: TrailerLocaleId, meBedWav: string): string {
     `[me_ducked][vo_mix]amix=inputs=2:duration=first:dropout_transition=0:normalize=0,loudnorm=I=-14:TP=-1.5:LRA=11[aout]`
   )
 
-  console.log(`[Mix] Mixing 100s broadcast audio for locale "${locale}" (-14 LUFS, sidechain-ducked)...`)
+  console.log(
+    `[Mix] Mixing 100s broadcast audio for locale "${locale}" (${isNativeSync ? 'NATIVE LIP-SYNC Clip 03 + studio VO' : 'full studio dub'}, -14 LUFS)...`
+  )
   runFfmpeg(
     [
       ...inputs,
@@ -1040,48 +1283,20 @@ function mixLocaleAudio(locale: TrailerLocaleId, meBedWav: string): string {
 }
 
 function runAssembleStep() {
-  const normPaths = normalizeAllClips()
-  const { silentMasterMp4, meBedWav } = buildMasterVideoAndMeBed(normPaths)
-
-  // Encode WebM VP9 video stream ONCE (reused via -c:v copy for all 7 locales!)
-  const silentMasterWebm = join(MIX_DIR, 'master-video-100s-nosound.webm')
-  console.log('\n[Encode] Encoding master 1080p24 VP9 WebM video stream once (shared across all 7 locales)...')
-  runFfmpeg(
-    [
-      '-y',
-      '-i',
-      silentMasterMp4,
-      '-an',
-      '-c:v',
-      'libvpx-vp9',
-      '-b:v',
-      '2.1M',
-      '-maxrate',
-      '2.8M',
-      '-bufsize',
-      '5.6M',
-      '-crf',
-      '33',
-      '-row-mt',
-      '1',
-      '-cpu-used',
-      '5',
-      '-deadline',
-      'good',
-      '-pix_fmt',
-      'yuv420p',
-      silentMasterWebm,
-    ],
-    'master-video-vp9'
-  )
+  const { silentMp4BySyncLocale, silentWebmBySyncLocale, clip3NativeWavByLocale, meBedWav } =
+    buildSegmentedMastersAndMeBed()
 
   for (const locale of ALL_LOCALES) {
-    const audioWav = mixLocaleAudio(locale, meBedWav)
+    const audioWav = mixLocaleAudio(locale, meBedWav, clip3NativeWavByLocale)
+    const videoKey: NativeSyncLocale =
+      locale === 'es' ? 'es' : locale === 'zh' ? 'zh' : 'en'
+    const silentMasterMp4 = silentMp4BySyncLocale[videoKey]
+    const silentMasterWebm = silentWebmBySyncLocale[videoKey]
+
     const suffix = locale === 'en' ? '' : `-${locale}`
     const mp4Dest = join(OUT_DIR, `cinematic-drama-trailer${suffix}.mp4`)
     const webmDest = join(OUT_DIR, `cinematic-drama-trailer${suffix}.webm`)
 
-    // Instant stream-copy video + encode crisp AAC 160k
     runFfmpeg(
       [
         '-y',
@@ -1107,7 +1322,6 @@ function runAssembleStep() {
       `mux-mp4-${locale}`
     )
 
-    // Instant stream-copy VP9 video + encode crisp Opus 128k
     runFfmpeg(
       [
         '-y',
@@ -1132,16 +1346,15 @@ function runAssembleStep() {
     )
 
     console.log(
-      `[Publish] ${locale}: MP4 ${(statSync(mp4Dest).size / 1e6).toFixed(1)} MB | WebM ${(statSync(webmDest).size / 1e6).toFixed(1)} MB | dur=${probeDurationSec(mp4Dest).toFixed(2)}s`
+      `[Publish] ${locale} (video=${videoKey}): MP4 ${(statSync(mp4Dest).size / 1e6).toFixed(1)} MB | WebM ${(statSync(webmDest).size / 1e6).toFixed(1)} MB | dur=${probeDurationSec(mp4Dest).toFixed(2)}s`
     )
   }
 
-  // Extract a crisp hero frame from the final end-title climax + mid-chase QA stills
   runFfmpeg(
     ['-y', '-ss', '97.2', '-i', join(OUT_DIR, 'cinematic-drama-trailer.mp4'), '-frames:v', '1', '-q:v', '2', join(QA_DIR, 'final-endcard.jpg')],
     'qa-endcard'
   )
-  console.log('\nALL 14 CINEMATIC TRAILER MASTER FILES COMPLETE (100.0s, 10 clips, 7 locales)!')
+  console.log('\nALL 14 CINEMATIC TRAILER MASTER FILES COMPLETE (100.0s, 10 clips, EN/ES/ZH native lip-sync Clip 03 + 4 dubbed locales)!')
 }
 
 // ============================================================================
@@ -1169,6 +1382,9 @@ async function main() {
 
   if (step === 'clips' || step === 'all') {
     await runClipsStep(onlyClips, concurrency, force)
+  }
+  if (step === 'sync-clips' || step === 'all') {
+    await runSyncClipsStep(concurrency, force)
   }
   if (step === 'score' || step === 'all') {
     await runScoreStep(force)
