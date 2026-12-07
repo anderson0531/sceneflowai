@@ -175,20 +175,22 @@ const CLIP_SPECS: readonly ClipSpec[] = [
     clipNumber: 5,
     slug: '05-lower-wacker-car-chase',
     title: 'Car Action #1 — Lower Wacker Drive Pursuit',
-    prompt: `${STYLE_LOCK} Thrilling Hollywood cinema car-chase action shot filmed by a low-angle Russian-arm camera car skimming inches above wet, reflective dark asphalt inside Chicago's cavernous subterranean multi-level concrete roadway (Lower Wacker Drive) lined with towering square concrete pillars and glowing warm sodium-vapor overhead lights. A rugged dark-navy municipal 4x4 utility crew truck with flashing amber rooftop beacon executes a dramatic high-speed rally powerslide around massive concrete pillars, kicking up cinematic sprays of slush and snow mist. Close behind, two sleek matte-black luxury SUVs with piercing white LED headlights weave rapidly between the pillars in tight high-speed pursuit, tires screeching around corners as bright orange friction sparks trail off a low curb beside swirling winter mist. Pure exterior vehicle cinematography. ${AUDIO_RULE} Sound effects: deep roaring V8 and heavy turbo-diesel engines revving at full throttle, dramatic rubber tire screeches echoing off concrete tunnel walls, metallic scrape sparks, high-speed wind rush.`,
+    prompt: `${STYLE_LOCK} Single continuous, ultra-realistic Hollywood car-chase tracking shot filmed from a low-angle Russian-arm camera car driving steadily BACKWARD ahead of the pursuing vehicles down Chicago's straight, wet subterranean concrete roadway (Lower Wacker Drive) lined with massive square concrete pillars and glowing warm sodium-vapor ceiling lights. A rugged dark-navy municipal 4x4 pickup truck with flashing amber rooftop beacon races STRAIGHT FORWARD TOWARD THE CAMERA at high speed, weaving cleanly between two lanes around concrete pillars while throwing realistic sprays of wet road mist. Directly behind the pickup truck and driving in the EXACT SAME FORWARD DIRECTION toward the camera, two sleek matte-black pursuit SUVs with bright white LED headlights accelerate tightly in formation, headlights reflecting off the wet dark asphalt. CRITICAL PHYSICS RULE: All three vehicles face forward with headlights toward the camera and move strictly forward in the same direction for the entire 10 seconds—no spinouts, no 180-degree turns, no reversing vehicles. ${AUDIO_RULE} Sound effects: deep roaring turbo-diesel pickup and twin-turbo V8 SUV engines accelerating hard through a concrete underpass, wet tire hiss and brief rubber chirp on slick asphalt, echoing tunnel wind rush.`,
     negativePrompt:
-      'letterbox bars, black bars, text, subtitles, watermark, cartoon, CGI video game look, crash, fire, explosion, spoken words, music',
+      'letterbox bars, black bars, car driving backwards, reversing vehicle, facing opposite directions, spinout, 180 degree turn, crash, fire, explosion, text, subtitles, watermark, cartoon, CGI video game look, spoken words, music',
     refs: [],
     sfxGain: 0.65,
   },
   {
     clipNumber: 6,
     slug: '06-bridge-drift-escape',
-    title: 'Car Action #2 — Ice Bridge Drift & Tunnel Escape',
-    prompt: `${STYLE_LOCK} High-octane theatrical winter stunt-driving sequence on a snow-swept Chicago steel drawbridge at night! Opens with a tight dramatic interior vehicle shot of a determined female utility engineer in a dark navy winter jacket steering sharply with both hands on the wheel as amber dashboard beacons and sweeping outside headlights flash across the windshield. Cuts seamlessly to a sweeping low-altitude aerial exterior tracking shot as the rugged dark-navy municipal 4x4 utility truck executes a jaw-dropping precision 180-degree snow drift across the icy steel bridge deck, kicking up towering plumes of sparkling powder snow under golden bridge streetlights, leaving a pursuing black SUV spinning out safely into a deep snowdrift behind it as the utility truck accelerates smoothly down a lit stone ramp into the subterranean substation intake tunnel. ${AUDIO_RULE} Sound effects: tires biting icy steel bridge grating, deep turbo-diesel downshift roar, whoosh of heavy snow plumes, echoing engine acceleration into concrete tunnel.`,
+    title: 'Car Action #2 — Snow Bridge Run & Tunnel Escape',
+    prompt: `${STYLE_LOCK} Grounded, ultra-realistic two-beat nocturnal winter pursuit sequence in Chicago with strict real-world vehicle physics. Beat 1 (0.0s–3.5s): Tight intense interior cab shot of Nadia Koury (Lebanese-American woman, dark curls tied back, navy FR utility jacket) gripping the steering wheel firmly with both hands, eyes locked forward on the snowy road as passing amber bridge lights and falling snow streak across the windshield. Beat 2 (3.5s–10.0s): Smooth high-speed rear-three-quarter chase camera following strictly BEHIND the rugged dark-navy municipal 4x4 utility pickup truck (red taillights glowing, amber rooftop strobe flashing) as it accelerates STRAIGHT FORWARD AWAY FROM THE CAMERA across a snow-covered Chicago steel truss bridge, kicking up realistic plumes of white powder snow, then taking a sweeping right-hand exit ramp cleanly straight down into an illuminated concrete substation entrance tunnel while a pursuing black SUV brakes hard behind it in the snow. CRITICAL PHYSICS RULE: The utility truck always moves strictly forward—no 180-degree spins, no reversing, no sudden direction flips. ${AUDIO_RULE} Sound effects: tires gripping snowy steel bridge deck, deep turbo-diesel acceleration downshift, rushing winter wind, echoing engine roar entering the concrete tunnel.`,
     negativePrompt:
-      'letterbox bars, black bars, text, subtitles, watermark, cartoon, fire, explosion, injury, crash debris, spoken words, music',
-    refs: [],
+      'letterbox bars, black bars, car driving backwards, reversing truck, 180 degree spin, facing wrong way, teleporting vehicle, fire, explosion, crash debris, text, subtitles, watermark, cartoon, spoken words, music',
+    refs: [
+      { url: REFS.NADIA, referenceType: 'asset', label: 'Nadia Koury driving' },
+    ],
     sfxGain: 0.65,
   },
   {
@@ -209,11 +211,12 @@ const CLIP_SPECS: readonly ClipSpec[] = [
     clipNumber: 8,
     slug: '08-bulkhead-breach',
     title: 'Subterranean Conduit Race',
-    prompt: `${STYLE_LOCK} High-tension cinematic sequence inside narrow subterranean concrete utility cable tunnels bathed in pulsing crimson emergency beacons and drifting steam. Derrick Thorne (African-American, dark winter utility parka) leads two utility security officers striding briskly down the corridor as a heavy rusted steel service bulkhead swings open in a dramatic shower of bright welding-torch sparks and backlit mist. Dynamic cross-cut to Mateo Silva (Mexican-American, yellow Carhartt storm parka, headlamp blazing) bracing firmly on a steel catwalk and locking heavy copper tie-breaker clamps onto gleaming overhead busbars using a long fiberglass high-voltage hot-stick as brilliant electric blue-violet corona arcs illuminate his protective visor. ${AUDIO_RULE} Sound effects: bright electric arc crackle, heavy steel hatch swinging open with echoing clang, brisk footsteps echoing in concrete corridor, rising electrical transformer hum.`,
+    prompt: `${STYLE_LOCK} Grounded, photorealistic two-beat thriller sequence inside subterranean concrete utility tunnels. Beat 1 (0.0s–4.5s): Tight front-facing Steadicam tracking backward ahead of corporate operations chief Derrick Thorne (broad-shouldered African-American man, dark winter utility parka, radio earpiece) and two dark-coated security officers as they stride briskly STRAIGHT TOWARD THE CAMERA down a narrow steam-filled concrete utility tunnel illuminated by pulsing red emergency wall lamps and white backlit corridor haze—faces clearly visible facing forward the entire time. Beat 2 (4.5s–10.0s): Dynamic cut to young electrical apprentice Mateo Silva (Mexican-American, high-visibility insulated yellow Carhartt storm parka, white hardhat with headlamp, clear safety face visor) standing firmly on an industrial steel catwalk; he lifts a long yellow fiberglass high-voltage hot-stick and physically clamps its heavy copper jaw directly onto a thick solid overhead horizontal copper busbar, producing a brief, sharp, photorealistic shower of warm white-blue electrical contact sparks directly at the metal clamp touchpoint. ${AUDIO_RULE} Sound effects: brisk heavy boots striding down wet concrete tunnel, echoing metallic conduit hum, firm mechanical clamp snap onto copper busbar, realistic crisp electrical contact crackle.`,
     negativePrompt:
-      'letterbox bars, black bars, text overlay, subtitles, watermark, cartoon, weapons, firearms, violence, spoken dialogue, music',
+      'letterbox bars, black bars, walking away from camera, back of head, distorted face, extra limbs, floating lightning in mid-air, cartoon purple electricity, text overlay, subtitles, watermark, weapons, firearms, spoken dialogue, music',
     refs: [
       { url: REFS.LOC_TUNNELS, referenceType: 'asset', label: 'Utility Cable Tunnels' },
+      { url: REFS.THORNE, referenceType: 'asset', label: 'Derrick Thorne' },
       { url: REFS.MATEO, referenceType: 'asset', label: 'Mateo Silva' },
     ],
     sfxGain: 0.58,
@@ -222,13 +225,13 @@ const CLIP_SPECS: readonly ClipSpec[] = [
     clipNumber: 9,
     slug: '09-phase-lock-climax',
     title: 'Climax — Phase Lock at Twelve O’Clock',
-    prompt: `${STYLE_LOCK} Monumental theatrical climax inside the 1908 Rotary Converter Hall. Intense close-to-wide dramatic sequence: the brass synchroscope needle clicks dead-center at twelve o'clock. Nadia Koury (navy FR utility jacket) and Marcus Alvarez (orange coveralls) grip the heavy mahogany-and-copper 1908 triple-pole manual knife switch together with all their strength and throw it down in glorious crisp cinema slow motion! A colossal blinding surge of pure golden-amber and violet-cyan electromagnetic energy erupts along the copper busbars and shoots upward through the massive iron rotary coils, showering radiant sparks radially across the vaulted brick hall as the giant turbine rotors spin smoothly to life! ${AUDIO_RULE} Sound effects: thunderous mechanical iron knife-switch slam CLANK, colossal sub-bass electromagnetic power surge resonating upward, massive cast-iron rotary turbine spinning up to a triumphant harmonic hum.`,
+    prompt: `${STYLE_LOCK} Grounded, ultra-realistic Christopher Nolan practical-effects climax inside the 1908 Rotary Converter Hall—strict real-world mechanical physics and authentic cinematography, ZERO CGI neon rings or cartoon sparks. Beat 1 (0.0s–2.2s): Crisp macro close-up of the antique brass mechanical synchroscope dial as the black needle glides steadily and locks dead-center at twelve o'clock (0). Beat 2 (2.2s–6.2s): Heroic medium two-shot of Nadia Koury (dark curls, navy FR utility jacket, safety glasses) on the left and Marcus Alvarez (50s, graying mustache, orange coveralls, safety glasses) on the right standing side-by-side in front of a heavy vertical slate electrical switchboard fitted with ONE sturdy horizontal mahogany crossbar handle hinged to three massive copper knife-switch blades. Both grip the solid wooden crossbar naturally with gloved hands and pull it smoothly and heavily STRAIGHT DOWNWARD together in one decisive, physically weighted downward throw until the copper blades seat firmly into the heavy brass jaws, emitting a brief realistic flash of bright warm white-amber arc light across their faces and safety glasses. Beat 3 (6.2s–10.0s): Sweeping wide camera pullback inside the monumental vaulted brick 1908 Rotary Converter Hall as rows of warm golden industrial overhead tungsten lamps flare brightly to full power one after another down the hall and realistic white steam rises around the massive cast-iron rotary generators spinning smoothly to life. ${AUDIO_RULE} Sound effects: crisp brass synchroscope tick, heavy mechanical iron-and-copper switch THUD slamming into locked jaws, brief electric contact snap, deep resonant bass hum of colossal cast-iron turbines spinning up to synchronous 60Hz power.`,
     negativePrompt:
-      'letterbox bars, black bars, text overlay, subtitles, watermark, cartoon, spoken words, music',
+      'letterbox bars, black bars, morphing lever, weird hands, extra fingers, glowing purple neon rings, ceiling fireworks, cartoon sparks, magic aura, mannequin pose, text overlay, subtitles, watermark, spoken words, music',
     refs: [
       { url: REFS.NADIA, referenceType: 'asset', label: 'Nadia Koury' },
       { url: REFS.MARCUS, referenceType: 'asset', label: 'Marcus Alvarez' },
-      { url: REFS.PROP_KNIFE_SWITCH, referenceType: 'asset', label: '1908 Triple-Pole Manual Knife Switch' },
+      { url: REFS.LOC_CONVERTER, referenceType: 'asset', label: '1908 Rotary Converter Hall' },
     ],
     sfxGain: 0.62,
   },
@@ -552,9 +555,12 @@ async function generateSingleClip(spec: ClipSpec, force: boolean): Promise<void>
   )
 }
 
-async function runClipsStep(onlyClip: number | null, concurrency: number, force: boolean) {
-  const targets = onlyClip ? CLIP_SPECS.filter((c) => c.clipNumber === onlyClip) : [...CLIP_SPECS]
-  if (targets.length === 0) throw new Error(`Invalid --clip ${onlyClip}`)
+async function runClipsStep(onlyClips: number[] | null, concurrency: number, force: boolean) {
+  const targets =
+    onlyClips && onlyClips.length > 0
+      ? CLIP_SPECS.filter((c) => onlyClips.includes(c.clipNumber))
+      : [...CLIP_SPECS]
+  if (targets.length === 0) throw new Error(`Invalid --clip/--clips filter`)
 
   const queue = [...targets]
   const failures: Array<{ clip: number; error: string }> = []
@@ -816,7 +822,9 @@ function normalizeAllClips(): string[] {
     // Ensure exact 10.00s video (mild tpad/clone only if Omni returned 9.8s, trim cleanly at 10.00s)
     const padSec = dur < CLIP_DURATION_SEC ? Math.max(0, CLIP_DURATION_SEC - dur + 0.2) : 0
     const vfParts = [
-      'scale=2000:1126:force_original_aspect_ratio=increase',
+      spec.clipNumber === 1
+        ? 'scale=2190:1232:force_original_aspect_ratio=increase'
+        : 'scale=2000:1126:force_original_aspect_ratio=increase',
       'crop=1920:1080',
       'fps=24',
       'format=yuv420p',
@@ -1047,13 +1055,17 @@ function runAssembleStep() {
       '-c:v',
       'libvpx-vp9',
       '-b:v',
-      '0',
+      '2.1M',
+      '-maxrate',
+      '2.8M',
+      '-bufsize',
+      '5.6M',
       '-crf',
-      '32',
+      '33',
       '-row-mt',
       '1',
       '-cpu-used',
-      '4',
+      '5',
       '-deadline',
       'good',
       '-pix_fmt',
@@ -1069,7 +1081,7 @@ function runAssembleStep() {
     const mp4Dest = join(OUT_DIR, `cinematic-drama-trailer${suffix}.mp4`)
     const webmDest = join(OUT_DIR, `cinematic-drama-trailer${suffix}.webm`)
 
-    // Instant stream-copy video + encode crisp AAC 192k
+    // Instant stream-copy video + encode crisp AAC 160k
     runFfmpeg(
       [
         '-y',
@@ -1086,7 +1098,7 @@ function runAssembleStep() {
         '-c:a',
         'aac',
         '-b:a',
-        '192k',
+        '160k',
         '-movflags',
         '+faststart',
         '-shortest',
@@ -1144,12 +1156,19 @@ async function main() {
     return idx >= 0 ? argv[idx + 1] : undefined
   }
   const step = (get('--step') || 'all').toLowerCase()
-  const onlyClip = get('--clip') ? Number(get('--clip')) : null
+  const onlyClips = get('--clips')
+    ? get('--clips')!
+        .split(',')
+        .map((n) => Number(n.trim()))
+        .filter((n) => Number.isFinite(n) && n > 0)
+    : get('--clip')
+      ? [Number(get('--clip'))]
+      : null
   const concurrency = Math.max(1, Number(get('--concurrency') || '3'))
   const force = argv.includes('--force')
 
   if (step === 'clips' || step === 'all') {
-    await runClipsStep(onlyClip, concurrency, force)
+    await runClipsStep(onlyClips, concurrency, force)
   }
   if (step === 'score' || step === 'all') {
     await runScoreStep(force)
