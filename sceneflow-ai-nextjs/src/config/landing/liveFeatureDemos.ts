@@ -448,22 +448,59 @@ export const LIVE_FEATURE_DEMOS: readonly LiveFeatureDemoChapter[] = [
   },
 ] as const
 
+export const LIVE_DEMO_DUB_LOCALE_IDS = [
+  'en',
+  'es',
+  'pt',
+  'hi',
+  'zh',
+  'ar',
+  'th',
+] as const
+
+export type LiveDemoDubLocaleId = (typeof LIVE_DEMO_DUB_LOCALE_IDS)[number]
+
+/** Cache-bust version for mastered live walkthrough MP4/WebM and localized audio mixes. */
+export const LIVE_FEATURE_DEMO_MEDIA_VERSION = '20261207b'
+
+export function isLiveDemoDubLocale(locale: string | undefined | null): locale is LiveDemoDubLocaleId {
+  if (!locale) return false
+  const base = locale.toLowerCase().split('-')[0]
+  return (LIVE_DEMO_DUB_LOCALE_IDS as readonly string[]).includes(base)
+}
+
+export function resolveLiveDemoDubLocale(locale: string | undefined | null): LiveDemoDubLocaleId {
+  if (!locale) return 'en'
+  const base = locale.toLowerCase().split('-')[0]
+  return isLiveDemoDubLocale(base) ? base : 'en'
+}
+
 export function getLiveDemoMp4Path(id: LiveFeatureDemoId): string {
-  return `/landing/live-demos/${id}.mp4`
+  return `/landing/live-demos/${id}.mp4?v=${LIVE_FEATURE_DEMO_MEDIA_VERSION}`
 }
 
 export function getLiveDemoWebmPath(id: LiveFeatureDemoId): string {
-  return `/landing/live-demos/${id}.webm`
+  return `/landing/live-demos/${id}.webm?v=${LIVE_FEATURE_DEMO_MEDIA_VERSION}`
 }
 
 export function getLiveDemoPosterPath(id: LiveFeatureDemoId): string {
-  return `/landing/live-demos/${id}-poster.webp`
+  return `/landing/live-demos/${id}-poster.webp?v=${LIVE_FEATURE_DEMO_MEDIA_VERSION}`
 }
 
 export function getLiveDemoAudioMixPath(id: LiveFeatureDemoId): string {
-  return `/landing/live-demos/audio/${id}-mix.mp3`
+  return `/landing/live-demos/audio/${id}-mix.mp3?v=${LIVE_FEATURE_DEMO_MEDIA_VERSION}`
+}
+
+export function getLiveDemoLocalizedAudioMixPath(
+  id: LiveFeatureDemoId,
+  locale: LiveDemoDubLocaleId
+): string {
+  if (locale === 'en') {
+    return getLiveDemoAudioMixPath(id)
+  }
+  return `/landing/live-demos/audio/${id}-${locale}-mix.mp3?v=${LIVE_FEATURE_DEMO_MEDIA_VERSION}`
 }
 
 export function getLiveDemoVoiceoverPath(id: LiveFeatureDemoId): string {
-  return `/landing/live-demos/audio/${id}-vo.mp3`
+  return `/landing/live-demos/audio/${id}-vo.mp3?v=${LIVE_FEATURE_DEMO_MEDIA_VERSION}`
 }

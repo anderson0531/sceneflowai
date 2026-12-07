@@ -18,15 +18,20 @@ import {
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import {
+  LIVE_DEMO_DUB_LOCALE_IDS,
   LIVE_FEATURE_DEMOS,
   getLiveDemoAudioMixPath,
+  getLiveDemoLocalizedAudioMixPath,
   getLiveDemoMp4Path,
   getLiveDemoPosterPath,
   getLiveDemoWebmPath,
+  resolveLiveDemoDubLocale,
+  type LiveDemoDubLocaleId,
   type LiveFeatureDemoChapter,
   type LiveFeatureDemoId,
 } from '@/config/landing/liveFeatureDemos'
 import { LIVE_FEATURE_DEMOS_MANIFEST } from '@/config/landing/liveFeatureDemosManifest'
+import { VideoGlobeLanguageSelector } from '@/components/landing/VideoGlobeLanguageSelector'
 import {
   getKeyFeatureScreenshot,
   keyFeatureScreenshotSrcForLocale,
@@ -54,6 +59,9 @@ export function LiveFeatureDemosShowcase({
   onExploreCapability,
 }: LiveFeatureDemosShowcaseProps) {
   const [selectedId, setSelectedId] = useState<LiveFeatureDemoId>(LIVE_FEATURE_DEMOS[0].id)
+  const [audioLocale, setAudioLocale] = useState<LiveDemoDubLocaleId>(() =>
+    resolveLiveDemoDubLocale(locale)
+  )
   const [isPlaying, setIsPlaying] = useState(false)
   const [isMuted, setIsMuted] = useState(false)
   const [currentSec, setCurrentSec] = useState(0)
@@ -64,6 +72,10 @@ export function LiveFeatureDemosShowcase({
   const videoRef = useRef<HTMLVideoElement | null>(null)
   const audioRef = useRef<HTMLAudioElement | null>(null)
 
+  useEffect(() => {
+    setAudioLocale(resolveLiveDemoDubLocale(locale))
+  }, [locale])
+
   const selected: LiveFeatureDemoChapter = useMemo(
     () => LIVE_FEATURE_DEMOS.find((c) => c.id === selectedId) ?? LIVE_FEATURE_DEMOS[0],
     [selectedId]
@@ -71,8 +83,14 @@ export function LiveFeatureDemosShowcase({
 
   const mediaStatus = LIVE_FEATURE_DEMOS_MANIFEST[selected.id]
   const hasRealVideo = Boolean(mediaStatus?.hasVideo) && !videoFailed
+  const hasMultilingualDubs = Boolean(mediaStatus?.hasMultilingualDubs)
+  const useSeparateDubAudio = hasRealVideo && hasMultilingualDubs && audioLocale !== 'en'
   const hasAudioPreview = !hasRealVideo && Boolean(mediaStatus?.hasAudioMix)
-  const durationSec = mediaStatus?.durationSec || selected.targetDurationSec
+  const durationSec =
+    (hasMultilingualDubs ? mediaStatus?.localeDurationsSec?.[audioLocale] : undefined) ||
+    mediaStatus?.localeDurationsSec?.en ||
+    mediaStatus?.durationSec ||
+    selected.targetDurationSec
 
   const fallbackScreenshot = useMemo(() => {
     const shot = getKeyFeatureScreenshot(selected.relatedFeatureIcon)
@@ -113,11 +131,15 @@ export function LiveFeatureDemosShowcase({
     setIsPlaying(false)
   }, [selected.id])
 
-  // Sync mute state
+  // Sync mute state (mute video track whenever a separate localized dub audio track is active)
   useEffect(() => {
-    if (videoRef.current) videoRef.current.muted = isMuted
-    if (audioRef.current) audioRef.current.muted = isMuted
-  }, [isMuted, selected.id, hasRealVideo])
+    if (videoRef.current) {
+      videoRef.current.muted = useSeparateDubAudio ? true : isMuted
+    }
+    if (audioRef.current) {
+      audioRef.current.muted = isMuted
+    }
+  }, [isMuted, selected.id, hasRealVideo, useSeparateDubAudio])
 
   // Track fullscreen changes
   useEffect(() => {
@@ -140,56 +162,140 @@ export function LiveFeatureDemosShowcase({
     }
   }, [hasRealVideo, selected.id])
 
+  const handleSelectAudioLocale = useCallback(
+    (nextLocale: LiveDemoDubLocaleId) => {
+      if (nextLocale === audioLocale) return
+      const wasPlaying = isPlaying
+      const resumeAt = Math.max(0, currentSec)
+      if (videoRef.current) videoRef.current.pause()
+      if (audioRef.current) audioRef.current.pause()
+      setAudioLocale(nextLocale)
+
+      if (wasPlaying) {
+        window.setTimeout(() => {
+          const vid = videoRef.current
+          const aud = audioRef.current
+          const nextUsesDub = hasRealVideo && hasMultilingualDubs && nextLocale !== 'en'
+          if (vid) {
+            vid.muted = nextUsesDub ? true : isMuted
+            try {
+              vid.currentTime = Math.min(resumeAt, Number.isFinite(vid.duration) ? vid.duration : resumeAt)
+            } catch {
+              // Ignore
+            }
+            void vid.play().catch(() => undefined)
+          }
+          if (nextUsesDub && aud) {
+            aud.muted = isMuted
+            try {
+              aud.currentTime = resumeAt
+            } catch {
+              // Ignore
+            }
+            void aud.play().catch(() => undefined)
+          }
+          setIsPlaying(true)
+        }, 60)
+      }
+    },
+    [audioLocale, isPlaying, currentSec, hasRealVideo, hasMultilingualDubs, isMuted]
+  )
+
   const togglePlay = useCallback(() => {
-    const media = hasRealVideo ? videoRef.current : hasAudioPreview ? audioRef.current : null
-    if (!media) return
-    if (media.paused) {
-      const p = media.play()
-      if (p && typeof p.catch === 'function') {
-        p.catch(() => {
-          // If unmuted autoplay blocked, retry muted
-          media.muted = true
-          setIsMuted(true)
-          void media.play().catch(() => undefined)
-        })
+    const vid = hasRealVideo ? videoRef.current : null
+    const aud = useSeparateDubAudio || hasAudioPreview ? audioRef.current : null
+    const primary = useSeparateDubAudio ? aud : vid ?? aud
+    if (!primary) return
+
+    if (primary.paused) {
+      // Restart from 0 if already finished at active locale's duration
+      if (currentSec >= durationSec - 0.35) {
+        try {
+          if (vid) vid.currentTime = 0
+          if (aud) aud.currentTime = 0
+        } catch {
+          // Ignore
+        }
+        setCurrentSec(0)
+      }
+      if (vid) {
+        vid.muted = useSeparateDubAudio ? true : isMuted
+        const p = vid.play()
+        if (p && typeof p.catch === 'function') {
+          p.catch(() => {
+            vid.muted = true
+            if (!useSeparateDubAudio) setIsMuted(true)
+            void vid.play().catch(() => undefined)
+          })
+        }
+      }
+      if (aud) {
+        aud.muted = isMuted
+        if (vid && Math.abs(aud.currentTime - vid.currentTime) > 0.3) {
+          try {
+            aud.currentTime = vid.currentTime
+          } catch {
+            // Ignore
+          }
+        }
+        const p = aud.play()
+        if (p && typeof p.catch === 'function') {
+          p.catch(() => undefined)
+        }
       }
       setIsPlaying(true)
     } else {
-      media.pause()
+      vid?.pause()
+      aud?.pause()
       setIsPlaying(false)
     }
-  }, [hasRealVideo, hasAudioPreview])
+  }, [hasRealVideo, hasAudioPreview, useSeparateDubAudio, isMuted, currentSec, durationSec])
 
   const restartPlayback = useCallback(() => {
-    const media = hasRealVideo ? videoRef.current : hasAudioPreview ? audioRef.current : null
-    if (!media) return
+    const vid = hasRealVideo ? videoRef.current : null
+    const aud = useSeparateDubAudio || hasAudioPreview ? audioRef.current : null
+    if (!vid && !aud) return
     try {
-      media.currentTime = 0
+      if (vid) vid.currentTime = 0
+      if (aud) aud.currentTime = 0
     } catch {
       // Ignore
     }
     setCurrentSec(0)
-    void media.play().catch(() => undefined)
+    if (vid) {
+      vid.muted = useSeparateDubAudio ? true : isMuted
+      void vid.play().catch(() => undefined)
+    }
+    if (aud) {
+      aud.muted = isMuted
+      void aud.play().catch(() => undefined)
+    }
     setIsPlaying(true)
-  }, [hasRealVideo, hasAudioPreview])
+  }, [hasRealVideo, hasAudioPreview, useSeparateDubAudio, isMuted])
 
   const seekToSec = useCallback(
     (targetSec: number) => {
       const clamped = Math.max(0, Math.min(durationSec, targetSec))
       setCurrentSec(clamped)
-      const media = hasRealVideo ? videoRef.current : hasAudioPreview ? audioRef.current : null
-      if (!media) return
+      const vid = hasRealVideo ? videoRef.current : null
+      const aud = useSeparateDubAudio || hasAudioPreview ? audioRef.current : null
       try {
-        media.currentTime = clamped
+        if (vid) vid.currentTime = Math.min(clamped, Number.isFinite(vid.duration) ? vid.duration : clamped)
+        if (aud) aud.currentTime = clamped
       } catch {
         // Ignore before metadata
       }
-      if (media.paused) {
-        void media.play().catch(() => undefined)
-        setIsPlaying(true)
+      if (vid && vid.paused) {
+        vid.muted = useSeparateDubAudio ? true : isMuted
+        void vid.play().catch(() => undefined)
       }
+      if (aud && aud.paused) {
+        aud.muted = isMuted
+        void aud.play().catch(() => undefined)
+      }
+      setIsPlaying(true)
     },
-    [durationSec, hasRealVideo, hasAudioPreview]
+    [durationSec, hasRealVideo, hasAudioPreview, useSeparateDubAudio, isMuted]
   )
 
   const toggleFullscreen = useCallback(() => {
@@ -361,22 +467,66 @@ export function LiveFeatureDemosShowcase({
             className="relative mt-4 aspect-video w-full overflow-hidden rounded-xl border border-slate-800 bg-slate-950 shadow-inner group"
           >
             {hasRealVideo ? (
-              <video
-                key={selected.id}
-                ref={videoRef}
-                className="h-full w-full object-contain bg-black"
-                poster={mediaStatus?.hasPoster ? getLiveDemoPosterPath(selected.id) : fallbackScreenshot || undefined}
-                playsInline
-                preload="metadata"
-                onTimeUpdate={(e) => setCurrentSec(e.currentTarget.currentTime)}
-                onPlay={() => setIsPlaying(true)}
-                onPause={() => setIsPlaying(false)}
-                onEnded={() => setIsPlaying(false)}
-                onError={() => setVideoFailed(true)}
-              >
-                <source src={getLiveDemoWebmPath(selected.id)} type="video/webm" />
-                <source src={getLiveDemoMp4Path(selected.id)} type="video/mp4" />
-              </video>
+              <>
+                <video
+                  key={selected.id}
+                  ref={videoRef}
+                  className="h-full w-full object-contain bg-black"
+                  poster={mediaStatus?.hasPoster ? getLiveDemoPosterPath(selected.id) : fallbackScreenshot || undefined}
+                  playsInline
+                  preload="metadata"
+                  muted={useSeparateDubAudio ? true : isMuted}
+                  onTimeUpdate={(e) => {
+                    if (useSeparateDubAudio) return
+                    const t = e.currentTarget.currentTime
+                    setCurrentSec(t)
+                    // When baked-in English audio finishes before a longer dubbed tail, pause cleanly on the final UI frame
+                    if (durationSec > 0 && t >= durationSec && durationSec < e.currentTarget.duration - 0.6) {
+                      e.currentTarget.pause()
+                      setIsPlaying(false)
+                    }
+                  }}
+                  onPlay={() => setIsPlaying(true)}
+                  onPause={() => {
+                    if (!useSeparateDubAudio) setIsPlaying(false)
+                  }}
+                  onEnded={() => {
+                    if (!useSeparateDubAudio) setIsPlaying(false)
+                  }}
+                  onError={() => setVideoFailed(true)}
+                >
+                  <source src={getLiveDemoWebmPath(selected.id)} type="video/webm" />
+                  <source src={getLiveDemoMp4Path(selected.id)} type="video/mp4" />
+                </video>
+                {useSeparateDubAudio && (
+                  <audio
+                    key={`${selected.id}-${audioLocale}`}
+                    ref={audioRef}
+                    src={getLiveDemoLocalizedAudioMixPath(selected.id, audioLocale)}
+                    preload="auto"
+                    onTimeUpdate={(e) => {
+                      const t = e.currentTarget.currentTime
+                      setCurrentSec(t)
+                      const vid = videoRef.current
+                      if (vid && !vid.paused && Number.isFinite(vid.duration) && t < vid.duration - 0.25) {
+                        if (Math.abs(vid.currentTime - t) > 0.45) {
+                          try {
+                            vid.currentTime = t
+                          } catch {
+                            // Ignore
+                          }
+                        }
+                      }
+                    }}
+                    onPlay={() => setIsPlaying(true)}
+                    onPause={() => setIsPlaying(false)}
+                    onEnded={() => {
+                      videoRef.current?.pause()
+                      setIsPlaying(false)
+                    }}
+                  />
+                )}
+              </>
             ) : (
               <>
                 {fallbackScreenshot ? (
@@ -499,20 +649,31 @@ export function LiveFeatureDemosShowcase({
                     </span>
                   </div>
 
-                  {hasRealVideo && (
-                    <button
-                      type="button"
-                      onClick={toggleFullscreen}
-                      className="rounded-md p-1.5 hover:bg-white/15 transition-colors cursor-pointer"
-                      aria-label={isFullscreen ? 'Exit fullscreen' : 'Fullscreen'}
-                    >
-                      {isFullscreen ? (
-                        <Minimize className="h-4 w-4" />
-                      ) : (
-                        <Maximize className="h-4 w-4" />
-                      )}
-                    </button>
-                  )}
+                  <div className="flex items-center gap-1.5">
+                    {hasMultilingualDubs && (
+                      <VideoGlobeLanguageSelector
+                        activeLocale={audioLocale}
+                        onSelectLocale={handleSelectAudioLocale}
+                        availableLocales={LIVE_DEMO_DUB_LOCALE_IDS}
+                        variant="card"
+                        align="end"
+                      />
+                    )}
+                    {hasRealVideo && (
+                      <button
+                        type="button"
+                        onClick={toggleFullscreen}
+                        className="rounded-md p-1.5 hover:bg-white/15 transition-colors cursor-pointer"
+                        aria-label={isFullscreen ? 'Exit fullscreen' : 'Fullscreen'}
+                      >
+                        {isFullscreen ? (
+                          <Minimize className="h-4 w-4" />
+                        ) : (
+                          <Maximize className="h-4 w-4" />
+                        )}
+                      </button>
+                    )}
+                  </div>
                 </div>
               </div>
             )}
