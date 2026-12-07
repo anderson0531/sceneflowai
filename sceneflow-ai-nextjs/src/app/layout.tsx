@@ -30,9 +30,12 @@ import { HERO_VIDEO_BLOB_HOST, getLandingVideoCdnHost } from '@/config/landing/h
 function resolveSiteUrl(): string {
   const fromEnv = process.env.NEXT_PUBLIC_SITE_URL?.trim()
   if (fromEnv) return fromEnv.replace(/\/$/, '')
+  if (process.env.VERCEL_ENV === 'production') {
+    return LEGAL_WEBSITE
+  }
   const vercel = process.env.VERCEL_URL?.trim()
   if (vercel) return `https://${vercel.replace(/^\/+/, '')}`
-  return 'https://sceneflowai.studio'
+  return LEGAL_WEBSITE
 }
 
 const SITE_URL = resolveSiteUrl()
@@ -105,7 +108,7 @@ const organizationStructuredData = {
   email: LEGAL_SUPPORT_EMAIL,
   address: {
     '@type': 'PostalAddress',
-    streetAddress: '2900 W Anderson Ln, Suite C200',
+    streetAddress: '2900 W Anderson Ln, Ste C200 #3134',
     addressLocality: 'Austin',
     addressRegion: 'TX',
     postalCode: '78757',

@@ -226,7 +226,7 @@ export default function TermsOfServicePage() {
           <section>
             <h2 className="text-2xl font-semibold text-white mb-4">16. Contact</h2>
             <p className="text-gray-300">
-              <strong>{LEGAL_COMPANY_NAME}</strong> (Delaware LLC • EIN: {LEGAL_EIN})<br />
+              <strong>{LEGAL_COMPANY_NAME}</strong> ({LEGAL_STATE_OF_FORMATION} LLC • EIN: {LEGAL_EIN})<br />
               {LEGAL_ADDRESS}<br />
               <strong>Registered Agent:</strong> {LEGAL_REGISTERED_AGENT}<br />
               <strong>Email:</strong> {LEGAL_SUPPORT_EMAIL}<br />

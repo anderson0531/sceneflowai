@@ -1,4 +1,4 @@
-# SceneFlow Studio, LLC — NVIDIA Inception Companion Deck & L4 Verification Kit
+# SceneFlow LLC — NVIDIA Inception Companion Deck & L4 Verification Kit
 
 > **How to Use This File:** [`docs/NVIDIA_INCEPTION_APPLICATION.md`](./NVIDIA_INCEPTION_APPLICATION.md) is the canonical application copy to paste into the NVIDIA Inception portal (`https://programs.nvidia.com/phoenix/application`). Use **this file** for:
 > 1. **Pitch Deck Slides A & B** to insert into [`docs/SceneFlow_AI_Pitch_Deck_2027.pdf`](./SceneFlow_AI_Pitch_Deck_2027.pdf).
@@ -47,7 +47,7 @@ Short-form AI clip apps stall on CPU pipelines and per-clip API markups. SceneFl
 | **Q1 2027 (Launch Cohort)** | 50–150 Creators & Founding Operators | ~400 – 1,000 cuts | 750 – 2,000 L4 hrs |
 | **Q3–Q4 2027 (FY27 Exit)** | 500 Studio Businesses + Self-Serve Creators | ~4,000 – 6,000 cuts + dubs | 8,000 – 15,000 L4/L40S hrs |
 
-*(Ensure `SceneFlow_AI_Pitch_Deck_2027.pdf` also updates entity footer to `SceneFlow Studio, LLC`, pricing to `$9 / $29 PAYG / $49 / $149 / $599`, and Slide 5 phrasing to `"Autonomous Production Agent"`.)*
+*(Ensure `SceneFlow_AI_Pitch_Deck_2027.pdf` also updates entity footer to `SceneFlow LLC`, pricing to `$9 / $29 PAYG / $49 / $149 / $599`, and Slide 5 phrasing to `"Autonomous Production Agent"`.)*
 
 ---
 
@@ -62,4 +62,4 @@ Short-form AI clip apps stall on CPU pipelines and per-clip API markups. SceneFl
   1. The Cloud Run log line showing `encoder=h264_nvenc (NVIDIA L4 GPU)` (confirming it did **not** fall back to `libx264`).
   2. Actual wall-clock render time vs. CPU `libx264` to replace `[MEASURED_L4_SPEEDUP]` in `NVIDIA_INCEPTION_APPLICATION.md` and Slide A.
 - [ ] **Verify `sceneflowai.studio`** shows only the factual `NVIDIA L4 · NVENC 4K Mastering` infrastructure item in `#trust-safety` (no premature partner/Inception badge).
-- [ ] **Attach the regenerated pitch deck** (`docs/SceneFlow_AI_Pitch_Deck_2027.pdf`) with `SceneFlow Studio, LLC` footer and Slides A & B inserted, plus a direct link to `https://sceneflowai.studio` and `https://sceneflowai.studio/showcase`.
+- [ ] **Attach the regenerated pitch deck** (`docs/SceneFlow_AI_Pitch_Deck_2027.pdf`) with `SceneFlow LLC` footer and Slides A & B inserted, plus a direct link to `https://sceneflowai.studio` and `https://sceneflowai.studio/showcase`.

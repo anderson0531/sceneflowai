@@ -10,11 +10,11 @@
 
 ## Quick Status Dashboard (Check Off As You Go)
 
-- [ ] **Phase 0 (Nov 20 – Dec 2 · `$0` Cost):** LinkedIn personal Experience (`Founder & CEO, SceneFlow AI`) + LinkedIn Company Page live
-- [ ] **Phase 1 (Thu, Dec 3):** Pay GCP past-due (`018BC7-19AC32-7CE0EE` → `$0.00`) + verify `brian@sceneflowai.studio` inbound mail + file new LLC online
-- [ ] **Phase 2 (Fri–Mon, Dec 4–7):** Get free instant IRS EIN (`irs.gov`) + open business checking + update `legalCopy.ts` & Whop entity + register ElevenLabs account on `brian@sceneflowai.studio`
-- [ ] **Phase 3 (Same Day EIN Lands, Dec 4–7):** Submit **NVIDIA Inception**, **ElevenLabs Grants**, **Google Start Tier (`$2K`)**, and **Microsoft Founders Hub**
-- [ ] **Phase 4 (Mid-Dec, Dec 14–18):** Activate NVIDIA partner cloud perks + capture live multi-language screenshots (now that Vertex is active) + apply optimized pricing before Jan 2027 Wave 1 launch
+- [x] **Phase 0 (Completed Dec 7 · `$0` Cost):** LinkedIn personal Experience (`Founder & CEO at SceneFlow Studio`, `linkedin.com/in/brianeanderson1`) + LinkedIn Company Page live (`linkedin.com/company/sceneflow-studio`)
+- [x] **Phase 1 (Dec 3–7):** File **`SceneFlow LLC`** (Wyoming LLC, completed **Dec 5, 2026** via Bizee, Registered Agent: `Republic Registered Agent LLC`) + notarize USPS 1583 business address (`2900 W Anderson Ln, Ste C200 #3134, Austin, TX 78757`, received Dec 7, 2026) + free instant IRS EIN **`43-3328254`** (issued Dec 7, 2026) + ElevenLabs account on `brian@sceneflowai.studio`
+- [ ] **Phase 2 (Now):** Push `SceneFlow LLC` legal update to `main` & verify `https://sceneflowai.studio/legal` + open Mercury/Relay business checking + update Whop entity (`biz_6WdfJpp97rWaLl`)
+- [ ] **Phase 3 (Same Day EIN & Site Live):** Submit **NVIDIA Inception**, **ElevenLabs Grants**, **Google Start Tier (`$2K`)**, and **Microsoft Founders Hub**
+- [ ] **Phase 4 (Mid-Dec, Dec 14–18):** Activate NVIDIA partner cloud perks + capture live multi-language screenshots + finalize Jan 2027 Wave 1 launch
 
 ---
 
@@ -23,7 +23,7 @@
 ### Strategic Two-Entity Firewall
 | Entity | Role | Why Separated |
 | :--- | :--- | :--- |
-| **NEW LLC:** `SceneFlow Studio, LLC` · Formed Dec 2026 | **100% Pure Multi-Tenant AI SaaS Software** (`sceneflowai.studio`) | **0 months old** → passes Google Start Tier's strict `< 24 mo` founding rule (vs. `LifeFocus LLC` at 26 mos), unlocks full 5-year Scale AI window (`2026–2031`), 1:1 KYB/domain match with `SceneFlow Studio`, zero agency risk |
+| **NEW LLC:** `SceneFlow LLC` · Formed Dec 5, 2026 (Wyoming) | **100% Pure Multi-Tenant AI SaaS Software** (`sceneflowai.studio`) | **0 months old** → passes Google Start Tier's strict `< 24 mo` founding rule (vs. `LifeFocus LLC` at 26 mos), unlocks full 5-year Scale AI window (`2026–2031`), 1:1 KYB/domain match with `SceneFlow Studio`, zero agency risk |
 | **EXISTING LLC:** `LifeFocus LLC` (`EIN 99-5087112`, formed Sept 23, 2024) | **Optional Independent White-Label Video Services Cash-Bridge** *(Customer #1 on SceneFlow Pro)* | Lets you close 3–5 paid Life Memoir / Real Estate clients (`$2,500–$5,000` cash bridge) under a completely separate consumer brand without ever triggering agency disqualification on Google, NVIDIA, or ElevenLabs |
 
 ### Exact Step-by-Step Formation (Dec 3)
@@ -61,7 +61,7 @@
 
 ### Exact Whop Update Checklist (Execute Dec 4–7 Before Opening Paid Checkout)
 1. **Update Legal Entity & Payout Bank on `biz_6WdfJpp97rWaLl`:**
-   - Log into Whop Business Dashboard → Settings → Business / Payouts → update legal entity from `LifeFocus LLC` to your new **`SceneFlow Studio, LLC`**, upload the new **CP 575 EIN PDF**, and link your new **Mercury / Relay** checking account.
+   - Log into Whop Business Dashboard → Settings → Business / Payouts → update legal entity from `LifeFocus LLC` to your new **`SceneFlow LLC`**, upload the WY Articles of Organization + new **CP 575 EIN PDF**, and link your new **Mercury / Relay** checking account.
 2. **Verify Tax Remittance Module Is Enabled:**
    - Ensure Whop's **Sales Tax / VAT Remittance** module is switched ON across US states, EU, and UK so Whop genuinely remits taxes as MoR.
 3. **Sync New Plan & Annual IDs:**
@@ -109,7 +109,7 @@
 
 ### Before Dec 3 (Zero Cash Needed — Do Now)
 - [ ] Update personal LinkedIn (`Founder & CEO at SceneFlow AI`) and publish the **SceneFlow AI** LinkedIn Company Page (`https://sceneflowai.studio`).
-- [x] LLC name finalized: **`SceneFlow Studio, LLC`** — confirm state (**Wyoming** via Bizee/Northwest or **Florida**).
+- [x] LLC formed: **`SceneFlow LLC`** (Wyoming LLC, completed Dec 5, 2026 via Bizee).
 - [ ] Decide if you want me to implement the **optimized pricing updates** in [`tierCatalog.ts`](../src/lib/billing/tierCatalog.ts) + landing pricing copy before Jan 2027 launch.
 
 ### Thursday, December 3, 2026 (Execution Day 1)

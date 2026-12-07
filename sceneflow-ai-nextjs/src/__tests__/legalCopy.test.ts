@@ -24,27 +24,28 @@ const LEGAL_PAGES = [
 ]
 
 describe('legal document consistency', () => {
-  it('uses LifeFocus, LLC as the legal entity across all legal pages', () => {
+  it('uses SceneFlow LLC via LEGAL_COMPANY_NAME across all legal pages', () => {
     for (const page of LEGAL_PAGES) {
       const content = readFileSync(join(process.cwd(), page), 'utf8')
       expect(content).toContain('LEGAL_COMPANY_NAME')
       expect(content).not.toContain('SceneFlow AI Inc.')
-      expect(content).not.toContain('SceneFlow LLC')
+      expect(content).not.toContain('LifeFocus, LLC')
+      expect(content).not.toContain('Delaware LLC')
     }
   })
 
-  it('exports the expected Delaware LLC legal entity, EIN, MoR, and contact emails', () => {
-    expect(LEGAL_COMPANY_NAME).toBe('LifeFocus, LLC')
-    expect(LEGAL_EIN).toBe('99-5087112')
-    expect(LEGAL_STATE_OF_FORMATION).toBe('Delaware')
-    expect(LEGAL_FORMATION_DATE).toBe('September 23, 2024')
-    expect(LEGAL_REGISTERED_AGENT).toBe('Legalinc Corporate Services, Inc.')
+  it('exports the expected Wyoming LLC legal entity, MoR, address, and contact emails', () => {
+    expect(LEGAL_COMPANY_NAME).toBe('SceneFlow LLC')
+    expect(LEGAL_EIN).toBe('43-3328254')
+    expect(LEGAL_STATE_OF_FORMATION).toBe('Wyoming')
+    expect(LEGAL_FORMATION_DATE).toBe('December 5, 2026')
+    expect(LEGAL_REGISTERED_AGENT).toBe('Republic Registered Agent LLC')
     expect(LEGAL_SERVICE_NAME).toBe('SceneFlow Studio')
     expect(WHOP_MOR_NAME).toBe('Whop')
     expect(LEGAL_SUPPORT_EMAIL).toBe('support@sceneflowai.studio')
     expect(LEGAL_ABUSE_EMAIL).toBe('abuse@sceneflowai.studio')
     expect(LEGAL_TRUST_EMAIL).toBe('trust@sceneflowai.studio')
-    expect(LEGAL_ADDRESS).toBe('2900 W Anderson Ln, Suite C200, Austin, TX 78757, United States')
+    expect(LEGAL_ADDRESS).toBe('2900 W Anderson Ln, Ste C200 #3134, Austin, TX 78757, United States')
     expect(LEGAL_LEGAL_EMAIL).toBe('legal@sceneflowai.studio')
   })
 })

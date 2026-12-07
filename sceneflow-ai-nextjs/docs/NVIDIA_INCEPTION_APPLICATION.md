@@ -1,16 +1,18 @@
-# SceneFlow Studio, LLC — NVIDIA Inception Program Application
+# SceneFlow LLC — NVIDIA Inception Program Application
 
 > **Pre-Submission Hardening Checklist (Complete Before Clicking Submit):**
-> - [ ] **Entity Live on Site:** Form `SceneFlow Studio, LLC`, obtain EIN (`[NEW_LLC_EIN]`), update [`src/config/legal/legalCopy.ts`](../src/config/legal/legalCopy.ts), and push to `main` so `https://sceneflowai.studio/legal` matches 1:1.
+> - [x] **LLC Formed & Business Address Notarized:** `SceneFlow LLC` (Wyoming LLC, formed December 5, 2026) · `2900 W Anderson Ln, Ste C200 #3134, Austin, TX 78757, United States` (PakMail USPS 1583 received Dec 7, 2026).
+> - [x] **EIN Issued (`43-3328254`):** Plugged into [`src/config/legal/legalCopy.ts`](../src/config/legal/legalCopy.ts) — push to `main` and verify `https://sceneflowai.studio/legal` matches 1:1 before submitting.
 > - [ ] **Deploy & Benchmark L4 Cloud Run Job:** Run `./scripts/deploy-ffmpeg-renderer.sh --gpu`, execute one end-to-end 4K master render, and replace `[MEASURED_L4_SPEEDUP]` below with the actual wall-clock log ratio (`h264_nvenc` vs. `libx264` CPU).
-> - [ ] **Sync Pitch Deck:** Regenerate `docs/SceneFlow_AI_Pitch_Deck_2027.pdf` with `SceneFlow Studio, LLC` footer, updated pricing (`$9` / `$29` PAYG / `$49` / `$149` / `$599`), and Slides A & B from [`docs/NVIDIA_INCEPTION_SUBMISSION.md`](./NVIDIA_INCEPTION_SUBMISSION.md).
+> - [ ] **Sync Pitch Deck:** Regenerate `docs/SceneFlow_AI_Pitch_Deck_2027.pdf` with `SceneFlow LLC` footer, updated pricing (`$9` / `$29` PAYG / `$49` / `$149` / `$599`), and Slides A & B from [`docs/NVIDIA_INCEPTION_SUBMISSION.md`](./NVIDIA_INCEPTION_SUBMISSION.md).
 > - [ ] **Compliance:** Do **not** display an "NVIDIA Partner" or "NVIDIA Inception Member" badge until formally approved (site currently shows only factual infrastructure: `NVIDIA L4 · NVENC 4K Mastering`).
 
-> **Option A Entity Placeholders (Fill Immediately Upon Dec 4–7 LLC Approval):**
-> - **Legal Entity Name:** `SceneFlow Studio, LLC` *(DBA: SceneFlow AI / SceneFlow Studio)*
-> - **Incorporation Date:** `[DEC_2026_FORMATION_DATE]` *(< 10 years old — eligible)*
-> - **EIN / Registration #:** `[NEW_LLC_EIN]`
-> - **Registered Address:** `[NEW_LLC_ADDRESS]`
+> **Entity Details (Formed Dec 5, 2026 — Plug In EIN Once Issued):**
+> - **Legal Entity Name:** `SceneFlow LLC` *(DBA: SceneFlow AI / SceneFlow Studio)*
+> - **State of Formation:** Wyoming (`Registered Agent: Republic Registered Agent LLC · 5830 E 2nd St, Ste 7000, Casper, WY 82609`)
+> - **Incorporation Date:** `December 5, 2026` *(< 10 years old — eligible)*
+> - **EIN / Registration #:** `43-3328254`
+> - **Registered Mailing Address:** `2900 W Anderson Ln, Ste C200 #3134, Austin, TX 78757, United States`
 > - **Secondary `@sceneflowai.studio` Contact:** `[SECONDARY_EMAIL@sceneflowai.studio]` *(must receive email; avoid `info@`)*
 
 ---
@@ -19,12 +21,12 @@
 
 | Field | Value |
 |-------|-------|
-| **Legal Entity Name** | `SceneFlow Studio, LLC` *(DBA: SceneFlow AI / SceneFlow Studio)* |
+| **Legal Entity Name** | `SceneFlow LLC` *(DBA: SceneFlow AI / SceneFlow Studio)* |
 | **Website** | https://sceneflowai.studio |
 | **Showcase URL** | https://sceneflowai.studio/#production-examples |
 | **Sample White-Label Storefront** | https://sceneflowai.studio/showcase |
 | **Primary Contact** | Brian Anderson, Founder & CEO (`brian@sceneflowai.studio`) |
-| **Headquarters** | United States |
+| **Headquarters** | 2900 W Anderson Ln, Ste C200 #3134, Austin, TX 78757, United States |
 | **Stage** | Pre-Seed / Private Pre-Launch Cohort (Public 1.0 Self-Serve Checkout Opening January 2027) |
 | **Business Model** | 100% Self-Serve Multi-Tenant Generative AI Video SaaS Software *(Software subscriptions & usage credits only—SceneFlow does not sell done-for-you consulting, dev-shop, or agency production services)* |
 | **Primary AI / Deep Learning Focus** | Long-Form Generative Video Orchestration, Multi-Reference Character & Set Continuity Locking, Audio-Anchored Pre-Vis Timing, GPU-Accelerated Multi-Track 4K Mastering, and Multimodal Scene Video QA |
@@ -33,7 +35,7 @@
 
 ## 2. Executive Summary (Application Pitch)
 
-**SceneFlow Studio, LLC** (`https://sceneflowai.studio`) builds **SceneFlow Studio**, a multi-tenant generative AI video SaaS operating system (`Series Room → Blueprint Room → Production Stage → Final Cut → Screening Room`) engineered to solve the hardest bottleneck in generative media: **long-form, multi-episode narrative and commercial video production without character drift, set instability, or wasted GPU compute.**
+**SceneFlow LLC** (`https://sceneflowai.studio`) builds **SceneFlow Studio**, a multi-tenant generative AI video SaaS operating system (`Series Room → Blueprint Room → Production Stage → Final Cut → Screening Room`) engineered to solve the hardest bottleneck in generative media: **long-form, multi-episode narrative and commercial video production without character drift, set instability, or wasted GPU compute.**
 
 While first-generation AI video tools are trapped in isolated 5–10 second clips or static talking-head avatars, SceneFlow orchestrates a stateful multimodal pipeline that takes creators, filmmakers, podcasters, L&D teams, and independent agencies using our white-label portals from a plain-language concept, interview, or screenplay (`.fdx`, `.fountain`, PDF) to a continuity-locked 15-to-60+ minute 4K master across **14 storefront/UI locales** and **70+ dubbing/delivery languages**.
 

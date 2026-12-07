@@ -1,20 +1,20 @@
-# SceneFlow Studio, LLC — ElevenLabs Startup Grants Application
+# SceneFlow LLC — ElevenLabs Startup Grants Application
 
 > **Pre-Submission Hardening & Timing Warning (Read Before Submitting Feathery Form `#N5SXM9`):**
 > - **12-Month Clock Starts Upon Activation:** ElevenLabs Startup Grants is a one-shot `33,000,000`-character grant that expires 12 months from activation. Because `PRELAUNCH_ACCESS_ONLY` currently gates self-serve checkout until **January 2027**, submit either right as Wave 1 Founding Operators begin active production or immediately ahead of self-serve launch so you don't burn grant runway on an idle waitlist.
 > - **Codebase Alignment Applied Below:** Earlier drafts pitched ElevenLabs custom voice cloning (retired `410 Gone` in [`api/tts/elevenlabs/voice-clone/route.ts`](../src/app/api/tts/elevenlabs/voice-clone/route.ts)) and Blueprint share narration (currently routed to Vertex `gemini-tts` in [`api/tts/elevenlabs/route.ts`](../src/app/api/tts/elevenlabs/route.ts)). This hardened copy pitches **strictly** what runs on ElevenLabs in production code today: **Multi-Character Scene Dialogue & Narration (`eleven_multilingual_v2` / `eleven_v3`), Voice Design Studio (`text-to-voice`), ElevenLabs Music (`music_v1`), and 70+ Language Scene Dubbing**.
 > - **Mandatory Form Prerequisites:**
->   1. Update personal LinkedIn Experience to explicitly list **Founder & CEO at SceneFlow Studio / SceneFlow AI**.
->   2. Publish the **SceneFlow** LinkedIn Company Page pointing to `https://sceneflowai.studio`.
->   3. Register an ElevenLabs account on **`brian@sceneflowai.studio`** *before* submitting.
->   4. Form `SceneFlow Studio, LLC`, obtain EIN, and update [`src/config/legal/legalCopy.ts`](../src/config/legal/legalCopy.ts) live on `https://sceneflowai.studio/legal`.
+>   1. [x] Update personal LinkedIn Experience to explicitly list **Founder & CEO at SceneFlow Studio** (`https://www.linkedin.com/in/brianeanderson1`).
+>   2. [x] Publish the **SceneFlow Studio** LinkedIn Company Page pointing to `https://sceneflowai.studio` (`https://www.linkedin.com/company/sceneflow-studio`).
+>   3. [x] Register an ElevenLabs account on **`brian@sceneflowai.studio`** *(completed Dec 7, 2026)*.
+>   4. [x] Obtain EIN for `SceneFlow LLC` (`43-3328254`) and plug into [`src/config/legal/legalCopy.ts`](../src/config/legal/legalCopy.ts) *(push live to `https://sceneflowai.studio/legal` before clicking Submit)*.
 
-> **Option A Entity Placeholders (Fill Immediately Upon Dec 4–7 LLC Approval):**
-> - **Company Legal Name:** `SceneFlow Studio, LLC`
-> - **Company Registration Number (EIN):** `[NEW_LLC_EIN]`
-> - **Company Address:** `[NEW_LLC_ADDRESS]`
-> - **Applicant LinkedIn URL:** `[YOUR_LINKEDIN_URL — must list SceneFlow Studio / SceneFlow AI in Experience]`
-> - **Company LinkedIn URL:** `[SCENEFLOW_COMPANY_LINKEDIN_URL]`
+> **Entity Details (Complete — Ready for Submission Once Live on Site):**
+> - **Company Legal Name:** `SceneFlow LLC` *(Wyoming LLC, formed December 5, 2026)*
+> - **Company Registration Number (EIN):** `43-3328254`
+> - **Company Address:** `2900 W Anderson Ln, Ste C200 #3134, Austin, TX 78757, United States`
+> - **Applicant LinkedIn URL:** `https://www.linkedin.com/in/brianeanderson1`
+> - **Company LinkedIn URL:** `https://www.linkedin.com/company/sceneflow-studio`
 
 ---
 
@@ -23,7 +23,7 @@
 | Field | Value |
 | :--- | :--- |
 | **Company Name** | SceneFlow Studio *(DBA: SceneFlow AI)* |
-| **Company Legal Name** | `SceneFlow Studio, LLC` |
+| **Company Legal Name** | `SceneFlow LLC` |
 | **Website** | https://sceneflowai.studio |
 | **Live Multi-Language Audio Showcase** | https://sceneflowai.studio/#production-examples |
 | **Applicant Name & Title** | Brian Anderson, Founder & CEO |

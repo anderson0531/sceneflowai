@@ -164,7 +164,7 @@ describe('Phase 0 Marketing Infrastructure — Routes, Attribution, Nurture & Pl
     expect(SEARCH_KEYWORD_CLUSTERS).toHaveLength(3)
     expect(DAY_ONE_NEGATIVE_KEYWORDS.length).toBeGreaterThanOrEqual(10)
     expect(FUNERAL_HOME_QR_POSTCARD_SPEC.qrTargetUrl).toContain('/for/funeral-homes')
-    expect(FUNERAL_HOME_QR_POSTCARD_SPEC.returnAddress).toContain('LifeFocus, LLC')
+    expect(FUNERAL_HOME_QR_POSTCARD_SPEC.returnAddress).toContain('SceneFlow LLC')
 
     for (const vertical of ['real-estate', 'funeral-homes', 'indie-studios'] as const) {
       expect(YOUTUBE_AD_SCRIPTS.filter((s) => s.vertical === vertical)).toHaveLength(3)

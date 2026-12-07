@@ -263,7 +263,7 @@ export const FUNERAL_HOME_QR_POSTCARD_SPEC = {
   ],
   qrTargetUrl: 'https://sceneflowai.studio/for/funeral-homes?utm_source=direct_mail&utm_medium=postcard&utm_campaign=fh_postcard_feb27',
   qrCaption: 'Scan to watch a 60-second Family Tribute sample privately on your phone.',
-  returnAddress: 'LifeFocus, LLC (SceneFlow Studio) · 2900 W Anderson Ln, Suite C200, Austin, TX 78757',
+  returnAddress: 'SceneFlow LLC (SceneFlow Studio) · 2900 W Anderson Ln, Ste C200 #3134, Austin, TX 78757',
 } as const
 
 export const DIRECT_OUTBOUND_SEQUENCES: Record<NurtureVerticalId, readonly DirectOutboundTouch[]> = {

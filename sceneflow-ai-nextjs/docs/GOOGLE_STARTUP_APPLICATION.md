@@ -1,21 +1,22 @@
-# SceneFlow Studio, LLC — Google for Startups Cloud Program Application
+# SceneFlow LLC — Google for Startups Cloud Program Application
 
 > **Pre-Submission Hardening Checklist (Complete Before Clicking Submit):**
-> - [ ] **Entity Live on Site:** Form `SceneFlow Studio, LLC`, obtain EIN (`[NEW_LLC_EIN]`), update [`src/config/legal/legalCopy.ts`](../src/config/legal/legalCopy.ts), and push to `main` so `https://sceneflowai.studio/legal` matches 1:1.
-> - [ ] **Clean Billing Profile (High Priority):** Clear `018BC7-19AC32-7CE0EE` to `$0.00` balance due, and **create a fresh Google Payments Profile + Billing Account under `SceneFlow Studio, LLC`** (new EIN + Mercury/Relay card) linked to `sceneflowai-2d3e6` so prior `LifeFocus, LLC` / past-due history does not trigger automated credit-eligibility rejection.
+> - [x] **LLC Formed & Business Address Notarized:** `SceneFlow LLC` (Wyoming LLC, formed December 5, 2026) · `2900 W Anderson Ln, Ste C200 #3134, Austin, TX 78757, United States`.
+> - [x] **EIN Issued (`43-3328254`):** Plugged into [`src/config/legal/legalCopy.ts`](../src/config/legal/legalCopy.ts) — push to `main` and verify `https://sceneflowai.studio/legal` matches 1:1 before submitting.
+> - [ ] **Clean Billing Profile (High Priority):** Clear `018BC7-19AC32-7CE0EE` to `$0.00` balance due, and **create a fresh Google Payments Profile + Billing Account under `SceneFlow LLC`** (new EIN + Mercury/Relay card) linked to `sceneflowai-2d3e6` so prior `LifeFocus, LLC` / past-due history does not trigger automated credit-eligibility rejection.
 > - [ ] **Incognito Share Link Verification:** Confirm Cloud SQL + Vertex AI are live and verify all 4 share URLs below return HTTP 200 (not 404) in an Incognito browser before submitting.
 
-> **Option A Entity Placeholders (Fill Immediately Upon Dec 4–7 LLC Approval):**
-> - **Legal Entity Name:** `SceneFlow Studio, LLC` *(Formed Dec 2026 — `< 24 months` old for clean `$2,000` Start Tier + 5-year Scale AI track eligibility)*
-> - **EIN / Registration #:** `[NEW_LLC_EIN]`
-> - **Registered Address:** `[NEW_LLC_ADDRESS]`
-> - **GCP Billing Account ID:** `[NEW_LLC_BILLING_ACCOUNT_ID]` *(clean `SceneFlow Studio, LLC` billing account with `$0.00` due linked to `sceneflowai-2d3e6` under `sceneflowai.studio` org; legacy `018BC7-19AC32-7CE0EE` cleared to `$0.00`)*
+> **Entity Details (Formed Dec 5, 2026 — Plug In EIN & New Billing Account ID Before Submit):**
+> - **Legal Entity Name:** `SceneFlow LLC` *(Wyoming LLC, formed December 5, 2026 — `< 24 months` old for clean `$2,000` Start Tier + 5-year Scale AI track eligibility)*
+> - **EIN / Registration #:** `43-3328254`
+> - **Registered Mailing Address:** `2900 W Anderson Ln, Ste C200 #3134, Austin, TX 78757, United States`
+> - **GCP Billing Account ID:** `[NEW_LLC_BILLING_ACCOUNT_ID]` *(clean `SceneFlow LLC` billing account with `$0.00` due linked to `sceneflowai-2d3e6` under `sceneflowai.studio` org; legacy `018BC7-19AC32-7CE0EE` cleared to `$0.00`)*
 
 ---
 
 ## Executive Summary
 
-**Company:** `SceneFlow Studio, LLC` *(DBA: SceneFlow AI / SceneFlow Studio)*  
+**Company:** `SceneFlow LLC` *(DBA: SceneFlow AI / SceneFlow Studio)*  
 **Product Category:** Multi-Tenant Generative AI Video SaaS Platform & Continuity Operating System *(100% Self-Serve Software Subscriptions & Usage Credits — Not an Agency, Production House, or Consultancy)*  
 **Stage:** Pre-Seed / Private Pre-Launch Cohort (Public 1.0 Self-Serve Checkout Opening January 2027)  
 **Industry:** Generative AI Media Software / Creator Economy & B2B SaaS  

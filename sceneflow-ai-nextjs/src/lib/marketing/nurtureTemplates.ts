@@ -15,7 +15,7 @@ export interface NurtureEmailStep {
   ctaPath: string
 }
 
-export const COMPLIANCE_ADDRESS_LINE = `${LEGAL_COMPANY_NAME} · 2900 W Anderson Ln, Suite C200, Austin, TX 78757`
+export const COMPLIANCE_ADDRESS_LINE = `${LEGAL_COMPANY_NAME} · 2900 W Anderson Ln, Ste C200 #3134, Austin, TX 78757`
 
 export const VERTICAL_NURTURE_SEQUENCES: Record<NurtureVerticalId, readonly NurtureEmailStep[]> = {
   'real-estate': [
