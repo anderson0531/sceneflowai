@@ -190,9 +190,9 @@ export async function reconcileWhopUserPayments(
     const companyId = getWhopCompanyId()
 
     const paymentsPage = await client.payments.list({
-      company_id: companyId,
+      account_id: companyId,
       first: 25,
-    })
+    } as Parameters<typeof client.payments.list>[0])
 
     for (const payment of paymentsPage.data || []) {
       const isPaid =
@@ -211,7 +211,9 @@ export async function reconcileWhopUserPayments(
         continue
       }
 
-      const planId = payment.plan?.id
+      const planId =
+        payment.plan?.id ||
+        (payment as { variant?: { id?: string } }).variant?.id
       const metaCharter =
         (metadata.charter_offer as string | undefined) ||
         (metadata.sceneflow_charter_offer as string | undefined)
@@ -360,7 +362,10 @@ export async function verifyWebhookEventViaWhopApi(event: {
 
     if (resourceId.startsWith('pay_')) {
       const payment = await client.payments.retrieve(resourceId)
-      if (payment.company?.id !== companyId) {
+      const paymentCompanyId =
+        payment.company?.id ||
+        (payment as { account?: { id?: string } }).account?.id
+      if (paymentCompanyId !== companyId) {
         return { verified: false }
       }
       if (

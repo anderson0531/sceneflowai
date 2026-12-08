@@ -12,7 +12,7 @@
 
 - [x] **Phase 0 (Completed Dec 7 · `$0` Cost):** LinkedIn personal Experience (`Founder & CEO at SceneFlow Studio`, `linkedin.com/in/brianeanderson1`) + LinkedIn Company Page live (`linkedin.com/company/sceneflow-studio`)
 - [x] **Phase 1 (Dec 3–7):** File **`SceneFlow LLC`** (Wyoming LLC, completed **Dec 5, 2026** via Bizee, Registered Agent: `Republic Registered Agent LLC`) + notarize USPS 1583 business address (`2900 W Anderson Ln, Ste C200 #3134, Austin, TX 78757`, received Dec 7, 2026) + free instant IRS EIN **`43-3328254`** (issued Dec 7, 2026) + ElevenLabs account on `brian@sceneflowai.studio`
-- [ ] **Phase 2 (Now):** Push `SceneFlow LLC` legal update to `main` & verify `https://sceneflowai.studio/legal` + open Mercury/Relay business checking + update Whop entity (`biz_6WdfJpp97rWaLl`)
+- [ ] **Phase 2 (Now):** Push Whop `SceneFlow LLC` (`biz_1etvaX6N4hnMyb`) plan IDs to `main` & update Vercel `WHOP_*` env vars + open Mercury/Relay business checking tomorrow
 - [ ] **Phase 3 (Same Day EIN & Site Live):** Submit **NVIDIA Inception**, **ElevenLabs Grants**, **Google Start Tier (`$2K`)**, and **Microsoft Founders Hub**
 - [ ] **Phase 4 (Mid-Dec, Dec 14–18):** Activate NVIDIA partner cloud perks + capture live multi-language screenshots + finalize Jan 2027 Wave 1 launch
 

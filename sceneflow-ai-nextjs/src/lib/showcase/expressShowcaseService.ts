@@ -144,10 +144,11 @@ export async function createWhopExpressCheckoutSession(input: {
   const checkoutConfig = configuredPlanId
     ? await client.checkoutConfigurations.create({
         plan_id: configuredPlanId,
+        variant_id: configuredPlanId,
         metadata: input.metadata,
         redirect_url: redirectUrl,
         source_url: redirectUrl,
-      })
+      } as Parameters<typeof client.checkoutConfigurations.create>[0])
     : await client.checkoutConfigurations.create({
         mode: 'payment',
         currency: 'usd',
@@ -665,10 +666,10 @@ export async function reconcileExpressShowcaseOrderViaWhop(
 
     let matchedPaymentId: string | undefined
     const page = await client.payments.list({
-      company_id: companyId,
+      account_id: companyId,
       statuses: ['paid'],
       first: 30,
-    })
+    } as Parameters<typeof client.payments.list>[0])
 
     for (const payment of page.data || []) {
       const pMeta = (payment.metadata || {}) as Record<string, unknown>

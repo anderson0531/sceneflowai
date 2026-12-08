@@ -423,17 +423,17 @@ export function getTierCredits(tierName: string): number {
 }
 
 /**
- * Default live Whop company and plan IDs for SceneFlow AI Studio (biz_6WdfJpp97rWaLl).
+ * Default live Whop company and plan IDs for SceneFlow Studio / SceneFlow LLC (biz_1etvaX6N4hnMyb).
  * Environment variables take precedence when set.
  */
-export const DEFAULT_WHOP_COMPANY_ID = 'biz_6WdfJpp97rWaLl'
+export const DEFAULT_WHOP_COMPANY_ID = 'biz_1etvaX6N4hnMyb'
 
 export const DEFAULT_WHOP_PLAN_IDS: Partial<Record<BillingTierName, string>> = {
-  explorer: 'plan_7LOYto3DUb7cF',
-  hobbyist: 'plan_vO77CPr7sbWwC',
-  starter: 'plan_CzGM3h0uz0Jor',
-  pro: 'plan_veKGLrFRtGhpS',
-  studio: 'plan_iuUQ4PBH2Lapz',
+  explorer: 'plan_Em2x9Qq7gIe0I',
+  hobbyist: 'plan_THU6FKWj8DPtx',
+  starter: 'plan_Stc6rBzfl0uvX',
+  pro: 'plan_ey3mPoSExkcrq',
+  studio: 'plan_O7ykp78KYNrOB',
 }
 
 export type AddonPackId = 'addon_25' | 'addon_100' | 'addon_250'
@@ -458,7 +458,7 @@ export const ADDON_PACK_CATALOG: Record<AddonPackId, AddonPackDefinition> = {
     priceUsd: 25,
     credits: 2000,
     whopPlanEnvKey: 'WHOP_PLAN_ADDON_25',
-    defaultWhopPlanId: 'plan_ammNF5J1Gj4Kp',
+    defaultWhopPlanId: 'plan_OwdxXhn5avN6W',
     description: '2,000 credits ($0.0125/cr) — ideal for finishing a 5–15 min chapter or Promo Trailer.',
   },
   addon_100: {
@@ -468,7 +468,7 @@ export const ADDON_PACK_CATALOG: Record<AddonPackId, AddonPackDefinition> = {
     credits: 9000,
     bonusLabel: '+12.5% Bonus',
     whopPlanEnvKey: 'WHOP_PLAN_ADDON_100',
-    defaultWhopPlanId: 'plan_gXQOT2JSqDaxX',
+    defaultWhopPlanId: 'plan_x8ppKnitTXRgR',
     description: '9,000 credits ($0.0111/cr) — ideal for client film bursts, multi-chapter series, or Pre-Vis packages.',
   },
   addon_250: {
@@ -478,7 +478,7 @@ export const ADDON_PACK_CATALOG: Record<AddonPackId, AddonPackDefinition> = {
     credits: 25000,
     bonusLabel: '+25% Bonus · Pro & Agency',
     whopPlanEnvKey: 'WHOP_PLAN_ADDON_250',
-    defaultWhopPlanId: 'plan_SZVOqaDy0G0XT',
+    defaultWhopPlanId: 'plan_NKBNGN0Em43v5',
     description: '25,000 credits ($0.0100/cr) — exclusive to Operator Pro & Agency Scale subscribers running high-volume client slates.',
     eligibleTiers: ['pro', 'studio', 'enterprise'],
   },

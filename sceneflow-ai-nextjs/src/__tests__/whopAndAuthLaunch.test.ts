@@ -36,25 +36,42 @@ vi.mock('@/services/AuthService', () => ({
 
 describe('Whop Catalog & Launch Tier Configuration', () => {
   it('maps all 5 launch checkout tiers to live Whop plan IDs', () => {
-    expect(CHECKOUT_TIER_NAMES).toEqual([
-      'explorer',
-      'hobbyist',
-      'starter',
-      'pro',
-      'studio',
-    ])
+    const planEnvKeys = [
+      'WHOP_PLAN_EXPLORER',
+      'WHOP_PLAN_HOBBYIST',
+      'WHOP_PLAN_STARTER',
+      'WHOP_PLAN_PRO',
+      'WHOP_PLAN_STUDIO',
+    ] as const
+    const savedEnv = Object.fromEntries(planEnvKeys.map((k) => [k, process.env[k]]))
+    for (const k of planEnvKeys) delete process.env[k]
 
-    expect(getWhopPlanId('explorer')).toBe(DEFAULT_WHOP_PLAN_IDS.explorer)
-    expect(getWhopPlanId('hobbyist')).toBe(DEFAULT_WHOP_PLAN_IDS.hobbyist)
-    expect(getWhopPlanId('starter')).toBe(DEFAULT_WHOP_PLAN_IDS.starter)
-    expect(getWhopPlanId('pro')).toBe(DEFAULT_WHOP_PLAN_IDS.pro)
-    expect(getWhopPlanId('studio')).toBe(DEFAULT_WHOP_PLAN_IDS.studio)
+    try {
+      expect(CHECKOUT_TIER_NAMES).toEqual([
+        'explorer',
+        'hobbyist',
+        'starter',
+        'pro',
+        'studio',
+      ])
 
-    for (const tier of CHECKOUT_TIER_NAMES) {
-      expect(isValidCheckoutTier(tier)).toBe(true)
-      const planId = getWhopPlanId(tier)
-      expect(planId).toMatch(/^plan_/)
-      expect(getTierNameFromWhopPlanId(planId!)).toBe(tier)
+      expect(getWhopPlanId('explorer')).toBe(DEFAULT_WHOP_PLAN_IDS.explorer)
+      expect(getWhopPlanId('hobbyist')).toBe(DEFAULT_WHOP_PLAN_IDS.hobbyist)
+      expect(getWhopPlanId('starter')).toBe(DEFAULT_WHOP_PLAN_IDS.starter)
+      expect(getWhopPlanId('pro')).toBe(DEFAULT_WHOP_PLAN_IDS.pro)
+      expect(getWhopPlanId('studio')).toBe(DEFAULT_WHOP_PLAN_IDS.studio)
+
+      for (const tier of CHECKOUT_TIER_NAMES) {
+        expect(isValidCheckoutTier(tier)).toBe(true)
+        const planId = getWhopPlanId(tier)
+        expect(planId).toMatch(/^plan_/)
+        expect(getTierNameFromWhopPlanId(planId!)).toBe(tier)
+      }
+    } finally {
+      for (const k of planEnvKeys) {
+        if (savedEnv[k] === undefined) delete process.env[k]
+        else process.env[k] = savedEnv[k]
+      }
     }
   })
 

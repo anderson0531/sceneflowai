@@ -113,6 +113,7 @@ export async function createWhopCharterCheckoutSession(
 
   const checkoutConfig = await client.checkoutConfigurations.create({
     plan_id: planId,
+    variant_id: planId,
     allow_promo_codes: true,
     metadata: buildCleanMetadata({
       user_id: userId,
@@ -125,9 +126,12 @@ export async function createWhopCharterCheckoutSession(
     }),
     redirect_url: whopRedirectUrl,
     source_url: whopRedirectUrl,
-  })
+  } as Parameters<typeof client.checkoutConfigurations.create>[0])
 
-  const sessionPlanId = checkoutConfig.plan?.id || planId
+  const sessionPlanId =
+    checkoutConfig.plan?.id ||
+    (checkoutConfig as { variant?: { id?: string } }).variant?.id ||
+    planId
   const cleanPromo = promoCode?.trim() || undefined
   const purchaseUrl = buildWhopPurchaseUrl(
     checkoutConfig.purchase_url,
@@ -181,6 +185,7 @@ export async function createWhopCheckoutSession(
 
   const checkoutConfig = await client.checkoutConfigurations.create({
     plan_id: planId,
+    variant_id: planId,
     allow_promo_codes: true,
     metadata: buildCleanMetadata({
       user_id: userId,
@@ -190,9 +195,12 @@ export async function createWhopCheckoutSession(
     }),
     redirect_url: whopRedirectUrl,
     source_url: whopRedirectUrl,
-  })
+  } as Parameters<typeof client.checkoutConfigurations.create>[0])
 
-  const sessionPlanId = checkoutConfig.plan?.id || planId
+  const sessionPlanId =
+    checkoutConfig.plan?.id ||
+    (checkoutConfig as { variant?: { id?: string } }).variant?.id ||
+    planId
   const cleanPromo = promoCode?.trim() || undefined
   const purchaseUrl = buildWhopPurchaseUrl(
     checkoutConfig.purchase_url,
@@ -243,6 +251,7 @@ export async function createWhopAddonCheckoutSession(
 
   const checkoutConfig = await client.checkoutConfigurations.create({
     plan_id: planId,
+    variant_id: planId,
     allow_promo_codes: true,
     metadata: buildCleanMetadata({
       user_id: userId,
@@ -254,9 +263,12 @@ export async function createWhopAddonCheckoutSession(
     }),
     redirect_url: whopRedirectUrl,
     source_url: whopRedirectUrl,
-  })
+  } as Parameters<typeof client.checkoutConfigurations.create>[0])
 
-  const sessionPlanId = checkoutConfig.plan?.id || planId
+  const sessionPlanId =
+    checkoutConfig.plan?.id ||
+    (checkoutConfig as { variant?: { id?: string } }).variant?.id ||
+    planId
   const purchaseUrl = buildWhopPurchaseUrl(
     checkoutConfig.purchase_url,
     checkoutConfig.id,

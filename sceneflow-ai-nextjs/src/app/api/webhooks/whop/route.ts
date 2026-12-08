@@ -103,8 +103,11 @@ function extractPlanId(event: WhopWebhookEvent): string | undefined {
   const membershipObj = data.membership as Record<string, unknown> | undefined
   const plan =
     (data.plan as Record<string, unknown> | undefined) ||
+    (data.variant as Record<string, unknown> | undefined) ||
     membershipObj?.plan ||
-    paymentObj?.plan
+    membershipObj?.variant ||
+    paymentObj?.plan ||
+    paymentObj?.variant
 
   if (typeof plan === 'string') return plan
   if (plan && typeof plan === 'object' && typeof (plan as Record<string, unknown>).id === 'string') {
@@ -112,8 +115,11 @@ function extractPlanId(event: WhopWebhookEvent): string | undefined {
   }
 
   if (typeof data.plan_id === 'string') return data.plan_id
+  if (typeof data.variant_id === 'string') return data.variant_id
   if (typeof paymentObj?.plan_id === 'string') return paymentObj.plan_id
+  if (typeof paymentObj?.variant_id === 'string') return paymentObj.variant_id
   if (typeof membershipObj?.plan_id === 'string') return membershipObj.plan_id
+  if (typeof membershipObj?.variant_id === 'string') return membershipObj.variant_id
   return undefined
 }
 
