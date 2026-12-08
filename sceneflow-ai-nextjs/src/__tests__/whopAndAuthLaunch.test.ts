@@ -21,6 +21,9 @@ import {
   isSubscriptionExemptDashboardPath,
 } from '@/lib/billing/subscriptionAccess'
 import { getWelcomeCreditsOnSignup } from '@/lib/credits/welcomeCreditsConfig'
+import { normalizeWhopWebhookKey } from '@/lib/billing/whopClient'
+import Whop from '@whop/sdk'
+import { Webhook } from 'standardwebhooks'
 
 vi.mock('@/lib/env', () => ({
   isDemoMode: vi.fn(() => false),
@@ -266,6 +269,28 @@ describe('Subscription Access Gate & Zero Free Credits Policy', () => {
     expect(isSubscriptionExemptDashboardPath('/dashboard/studio/new-project')).toBe(false)
     expect(isSubscriptionExemptDashboardPath('/dashboard/series')).toBe(false)
     expect(isSubscriptionExemptDashboardPath('/dashboard/workflow/vision/123')).toBe(false)
+  })
+
+  it('base64-encodes Whop ws_ webhook secrets so standardwebhooks verification succeeds', () => {
+    const rawSecret = 'ws_0123456789abcdef0123456789abcdef'
+    const normalized = normalizeWhopWebhookKey(rawSecret)
+    expect(normalized).toBe(Buffer.from(rawSecret, 'utf8').toString('base64'))
+
+    const client = new Whop({ apiKey: 'test_key', webhookKey: normalized })
+    const payload = JSON.stringify({ id: 'evt_test_1', type: 'payment.succeeded', data: {} })
+    const now = new Date()
+    const sig = new Webhook(normalized!).sign('msg_test_1', now, payload)
+
+    const unwrapped = client.webhooks.unwrap(payload, {
+      headers: {
+        'webhook-id': 'msg_test_1',
+        'webhook-timestamp': String(Math.floor(now.getTime() / 1000)),
+        'webhook-signature': sig,
+      },
+    }) as { id: string; type: string }
+
+    expect(unwrapped.id).toBe('evt_test_1')
+    expect(unwrapped.type).toBe('payment.succeeded')
   })
 })
 

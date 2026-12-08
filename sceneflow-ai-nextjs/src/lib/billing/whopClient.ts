@@ -45,6 +45,20 @@ export async function ensureWhopRuntimeConfig(): Promise<void> {
   }
 }
 
+/**
+ * Normalize Whop webhook secret for `@whop/sdk` (`standardwebhooks`).
+ * Whop's v1 webhook secrets use a raw `ws_<hex>` format which contains `_` and
+ * must be Base64-encoded before passing to `standardwebhooks` (`new Whop({ webhookKey })`).
+ */
+export function normalizeWhopWebhookKey(rawSecret: string | null | undefined): string | null {
+  const cleaned = sanitizeEnvValue(rawSecret ?? undefined)
+  if (!cleaned) return null
+  if (cleaned.startsWith('ws_')) {
+    return Buffer.from(cleaned, 'utf8').toString('base64')
+  }
+  return cleaned
+}
+
 export function getWhopClient(): Whop {
   const apiKey = sanitizeEnvValue(process.env.WHOP_API_KEY)
   if (!apiKey) {
@@ -53,7 +67,7 @@ export function getWhopClient(): Whop {
 
   if (client) return client
 
-  const webhookKey = sanitizeEnvValue(process.env.WHOP_WEBHOOK_SECRET) || null
+  const webhookKey = normalizeWhopWebhookKey(process.env.WHOP_WEBHOOK_SECRET)
 
   client = new Whop({
     apiKey,
