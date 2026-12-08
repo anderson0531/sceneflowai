@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from 'next/server'
+import { after, NextRequest, NextResponse } from 'next/server'
 import Project from '@/models/Project'
 import { Series } from '@/models/Series'
 import CollabBlueprintFeedback from '@/models/CollabBlueprintFeedback'
@@ -25,6 +25,7 @@ import {
   fitProjectResponseMetadata,
   slimProjectResponseMetadata,
 } from '@/lib/projects/slimProjectPutPayload'
+import { syncProjectSummaryMetadata } from '@/lib/projects/projectSummaryMetadata'
 import { isValidStoryboardMediaUrl, mergeSceneArraysForPersistence } from '@/lib/storyboard/mergeSceneMedia'
 import { describeStaleScriptWrite } from '@/lib/storyboard/staleWriteDiff'
 import { salvageStaleWriteMedia } from '@/lib/storyboard/staleWriteSalvage'
@@ -631,6 +632,14 @@ export async function PUT(
       timestamp: new Date().toISOString()
     })
     
+    try {
+      after(() => {
+        void syncProjectSummaryMetadata(id, (project.metadata as Record<string, any>) || mergedMetadata)
+      })
+    } catch {
+      /* ignore outside Next.js request scope */
+    }
+
     return NextResponse.json(
       compactProjectPutAck({
         staleScriptWriteBlocked,

@@ -1,5 +1,6 @@
 import { QueryTypes } from 'sequelize'
 import { isDatabaseCircuitOpen, sequelize } from '@/config/database'
+import { ensureProjectSummaryColumn } from '@/lib/projects/projectSummaryMetadata'
 
 const REQUIRED_PROJECT_INDEXES = [
   'idx_projects_user_updated_at',
@@ -46,6 +47,8 @@ export async function ensureProjectsPerformanceIndexes(): Promise<void> {
 
   indexesPromise = (async () => {
     try {
+      const summaryReady = await ensureProjectSummaryColumn()
+
       if (await hasProjectIndexes(REQUIRED_PROJECT_INDEXES)) {
         indexesCompleted = true
         return
@@ -56,12 +59,16 @@ export async function ensureProjectsPerformanceIndexes(): Promise<void> {
           ON projects (user_id, updated_at DESC);
       `)
 
-      await sequelize.query(`
-        CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_projects_client_orders_active
-          ON projects (user_id)
-          WHERE status <> 'archived'
-            AND LOWER(COALESCE(metadata->'clientOrder'->>'isClientProject', 'false')) = 'true';
-      `)
+      if (summaryReady) {
+        // Index the lightweight inline `summary_metadata` column instead of
+        // TOASTed `metadata` so index creation never decompresses multi-MB JSONB blobs.
+        await sequelize.query(`
+          CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_projects_client_orders_active
+            ON projects (user_id)
+            WHERE status <> 'archived'
+              AND LOWER(COALESCE(summary_metadata->'clientOrder'->>'isClientProject', 'false')) = 'true';
+        `)
+      }
       indexesCompleted = true
     } catch (err) {
       console.warn(

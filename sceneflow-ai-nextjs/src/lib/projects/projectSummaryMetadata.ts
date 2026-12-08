@@ -1,0 +1,288 @@
+import { QueryTypes } from 'sequelize'
+import { sequelize } from '@/config/database'
+import { hasColumns } from '@/lib/database/schemaProbe'
+
+const MAX_CONCEPT_CHARS = 400
+const MAX_AUDIENCE_CHARS = 240
+const MAX_URL_CHARS = 2048
+
+function cleanShortUrl(val: unknown): string | undefined {
+  if (typeof val !== 'string') return undefined
+  const trimmed = val.trim()
+  if (!trimmed || trimmed.length > MAX_URL_CHARS) return undefined
+  // Never store inline base64 data URIs inside summary_metadata so the column
+  // always stays tiny (<2KB inline heap) and is never compressed to pg_toast.
+  if (trimmed.startsWith('data:')) return undefined
+  return trimmed
+}
+
+function cleanShortString(val: unknown, maxLen: number): string | undefined {
+  if (typeof val !== 'string') return undefined
+  const trimmed = val.trim()
+  if (!trimmed) return undefined
+  return trimmed.length > maxLen ? trimmed.slice(0, maxLen) : trimmed
+}
+
+function cleanFiniteNumber(val: unknown): number | undefined {
+  if (typeof val === 'number' && Number.isFinite(val)) return val
+  if (typeof val === 'string' && val.trim() !== '') {
+    const n = Number(val)
+    if (Number.isFinite(n)) return n
+  }
+  return undefined
+}
+
+function extractCompactClientOrder(raw: unknown): Record<string, unknown> | undefined {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return undefined
+  const src = raw as Record<string, unknown>
+  const out: Record<string, unknown> = {}
+  const scalarKeys = [
+    'isClientProject',
+    'actionState',
+    'locale',
+    'vertical',
+    'customerName',
+    'customerLabel',
+    'customerEmail',
+    'orderCode',
+    'targetDeliveryDate',
+    'kanbanStage',
+    'slaStatus',
+    'revisionRound',
+    'maxRounds',
+    'portalToken',
+    'packageName',
+  ] as const
+  for (const key of scalarKeys) {
+    const v = src[key]
+    if (v === undefined || v === null) continue
+    if (typeof v === 'string') {
+      out[key] = v.length > 240 ? v.slice(0, 240) : v
+    } else if (typeof v === 'number' || typeof v === 'boolean') {
+      out[key] = v
+    }
+  }
+  return Object.keys(out).length > 0 ? out : undefined
+}
+
+/**
+ * Extracts a compact (<2 KB) dashboard & project-card summary object from a full
+ * project `metadata` JSONB blob.
+ *
+ * Stored inline in `projects.summary_metadata` so Dashboard and Projects list
+ * queries NEVER touch or decompress multi-megabyte TOASTed `projects.metadata`.
+ */
+export function buildProjectSummaryMetadata(
+  rawMetadata: Record<string, any> | null | undefined
+): Record<string, any> {
+  if (!rawMetadata || typeof rawMetadata !== 'object') return {}
+
+  const m = rawMetadata
+  const visionPhase = m.visionPhase && typeof m.visionPhase === 'object' ? m.visionPhase : null
+
+  const scriptScenes = visionPhase?.script?.script?.scenes
+  const vpScenes = visionPhase?.scenes
+  const sceneCount = Array.isArray(scriptScenes)
+    ? scriptScenes.length
+    : Array.isArray(vpScenes)
+      ? vpScenes.length
+      : cleanFiniteNumber(m.sceneCount)
+
+  const directorScore =
+    cleanFiniteNumber(visionPhase?.reviews?.director?.overallScore) ??
+    cleanFiniteNumber(m.directorScore)
+
+  const audienceScore =
+    cleanFiniteNumber(visionPhase?.reviews?.audience?.overallScore) ??
+    cleanFiniteNumber(m.blueprintAudienceResonance?.analysis?.overallScore) ??
+    cleanFiniteNumber(m.audienceScore)
+
+  const billboardUrl =
+    cleanShortUrl(m.billboardUrl) ?? cleanShortUrl(visionPhase?.billboardUrl)
+  const thumbnailUrl =
+    cleanShortUrl(m.thumbnailUrl) ??
+    cleanShortUrl(visionPhase?.thumbnailUrl) ??
+    cleanShortUrl(m.thumbnail)
+  const posterUrl = cleanShortUrl(m.posterUrl)
+  const clientOrder = extractCompactClientOrder(m.clientOrder)
+
+  const summary: Record<string, any> = {}
+  const assign = (key: string, value: unknown) => {
+    if (value !== undefined && value !== null && value !== '') {
+      summary[key] = value
+    }
+  }
+
+  assign('genre', cleanShortString(m.genre, 120))
+  assign('format', cleanShortString(m.format, 80))
+  assign('duration', cleanFiniteNumber(m.duration) ?? cleanShortString(m.duration, 40))
+  assign('concept', cleanShortString(m.concept, MAX_CONCEPT_CHARS))
+  assign('tone', cleanShortString(m.tone, 120))
+  assign('style', cleanShortString(m.style, 120))
+  assign('targetAudience', cleanShortString(m.targetAudience, MAX_AUDIENCE_CHARS))
+  assign('estimatedCost', cleanFiniteNumber(m.estimatedCost))
+  assign('Cost', cleanFiniteNumber(m.Cost))
+  assign('creditsUsed', cleanFiniteNumber(m.creditsUsed))
+  assign('creditsBudget', cleanFiniteNumber(m.creditsBudget))
+  assign('estimatedTotalCredits', cleanFiniteNumber(m.estimatedTotalCredits))
+  assign('estimatedCreditsToComplete', cleanFiniteNumber(m.estimatedCreditsToComplete))
+  assign('directorScore', directorScore)
+  assign('audienceScore', audienceScore)
+  assign('sceneCount', sceneCount)
+  assign('seriesId', cleanShortString(m.seriesId, 64))
+  assign('episodeNumber', cleanFiniteNumber(m.episodeNumber))
+  assign('billboardUrl', billboardUrl)
+  assign('thumbnailUrl', thumbnailUrl)
+  assign('thumbnailGeneratedAt', cleanShortString(m.thumbnailGeneratedAt, 64))
+  assign('posterUrl', posterUrl)
+  if (clientOrder) summary.clientOrder = clientOrder
+
+  return summary
+}
+
+/**
+ * Fallback summary constructed purely from inline scalar `projects` columns when
+ * `summary_metadata` has not yet been backfilled for a legacy row.
+ */
+export function buildFallbackSummaryFromRow(row: Record<string, any>): Record<string, any> {
+  const out: Record<string, any> = {}
+  if (row.genre) out.genre = row.genre
+  if (row.duration != null) out.duration = row.duration
+  if (row.style) out.style = row.style
+  if (row.tone) out.tone = row.tone
+  if (typeof row.concept === 'string' && row.concept.trim()) {
+    out.concept = row.concept.trim().slice(0, MAX_CONCEPT_CHARS)
+  }
+  if (typeof row.target_audience === 'string' && row.target_audience.trim()) {
+    out.targetAudience = row.target_audience.trim().slice(0, MAX_AUDIENCE_CHARS)
+  }
+  if (row.series_id) out.seriesId = row.series_id
+  if (row.episode_number != null) out.episodeNumber = row.episode_number
+  return out
+}
+
+let summaryColumnReady = false
+let summaryColumnPromise: Promise<boolean> | null = null
+
+export function isProjectSummaryColumnReady(): boolean {
+  return summaryColumnReady
+}
+
+export function resetProjectSummaryColumnCacheForTests(): void {
+  summaryColumnReady = false
+  summaryColumnPromise = null
+}
+
+/**
+ * Ensures `projects.summary_metadata JSONB` exists (instant metadata-only DDL in
+ * PostgreSQL 15 — zero table rewrite). Memoized per warm isolate.
+ */
+export async function ensureProjectSummaryColumn(): Promise<boolean> {
+  if (summaryColumnReady) return true
+  if (summaryColumnPromise) return summaryColumnPromise
+
+  summaryColumnPromise = (async () => {
+    try {
+      if (await hasColumns('projects', ['summary_metadata'])) {
+        summaryColumnReady = true
+        return true
+      }
+      await sequelize.query(`
+        ALTER TABLE projects
+          ADD COLUMN IF NOT EXISTS summary_metadata JSONB;
+      `)
+      summaryColumnReady = true
+      return true
+    } catch (err) {
+      console.warn(
+        '[projectSummaryMetadata] Failed to ensure summary_metadata column:',
+        err instanceof Error ? err.message : err
+      )
+      return false
+    } finally {
+      summaryColumnPromise = null
+    }
+  })()
+
+  return summaryColumnPromise
+}
+
+/**
+ * Persists the compact `summary_metadata` for a project without bumping `updated_at`.
+ * Safe to invoke inside `after()` on write routes; fails soft if column is absent.
+ */
+export async function syncProjectSummaryMetadata(
+  projectId: string,
+  rawMetadata: Record<string, any> | null | undefined
+): Promise<void> {
+  if (!projectId) return
+  try {
+    const ready = await ensureProjectSummaryColumn()
+    if (!ready) return
+    const summary = buildProjectSummaryMetadata(rawMetadata)
+    await sequelize.query(
+      `UPDATE projects SET summary_metadata = :summary::jsonb WHERE id = :id`,
+      {
+        replacements: { id: projectId, summary: JSON.stringify(summary) },
+        type: QueryTypes.UPDATE,
+      }
+    )
+  } catch (err) {
+    console.warn(
+      '[projectSummaryMetadata] Failed to sync summary_metadata:',
+      err instanceof Error ? err.message : err
+    )
+  }
+}
+
+const MAX_BACKFILL_ROWS_PER_CALL = 6
+const BACKFILL_TIME_BUDGET_MS = 4_500
+
+/**
+ * Lazily backfills `summary_metadata` for legacy rows ONE ROW AT A TIME (single
+ * TOAST detoast per row in JS instead of 35x SQL `metadata->` decompressions),
+ * bounded by a strict row and time budget so small Postgres tiers never thrash.
+ */
+export async function backfillProjectSummaryMetadata(projectIds: string[]): Promise<number> {
+  if (!projectIds || projectIds.length === 0) return 0
+  const ready = await ensureProjectSummaryColumn()
+  if (!ready) return 0
+
+  const uniqueIds = Array.from(new Set(projectIds.filter(Boolean))).slice(
+    0,
+    MAX_BACKFILL_ROWS_PER_CALL
+  )
+  const startedAt = Date.now()
+  let updated = 0
+
+  for (const id of uniqueIds) {
+    if (Date.now() - startedAt > BACKFILL_TIME_BUDGET_MS) break
+    try {
+      const rows = await sequelize.query<{ id: string; metadata: Record<string, any> | null }>(
+        `SELECT id, metadata FROM projects WHERE id = :id AND summary_metadata IS NULL LIMIT 1`,
+        {
+          replacements: { id },
+          type: QueryTypes.SELECT,
+        }
+      )
+      if (!rows || rows.length === 0) continue
+      const summary = buildProjectSummaryMetadata(rows[0].metadata)
+      await sequelize.query(
+        `UPDATE projects SET summary_metadata = :summary::jsonb WHERE id = :id AND summary_metadata IS NULL`,
+        {
+          replacements: { id, summary: JSON.stringify(summary) },
+          type: QueryTypes.UPDATE,
+        }
+      )
+      updated += 1
+    } catch (err) {
+      console.warn(
+        `[projectSummaryMetadata] Backfill skipped for ${id}:`,
+        err instanceof Error ? err.message : err
+      )
+      break
+    }
+  }
+
+  return updated
+}

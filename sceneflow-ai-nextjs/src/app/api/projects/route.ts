@@ -20,6 +20,12 @@ import { resolveUser, resolveUserId } from '@/lib/userHelper'
 import { normalizeWorkflowStep } from '@/constants/workflowSteps'
 import { slimProjectResponseMetadata } from '@/lib/projects/slimProjectPutPayload'
 import {
+  backfillProjectSummaryMetadata,
+  buildFallbackSummaryFromRow,
+  ensureProjectSummaryColumn,
+  syncProjectSummaryMetadata,
+} from '@/lib/projects/projectSummaryMetadata'
+import {
   BLUEPRINT_RAW_STEPS,
   buildProjectListOrder,
   buildProjectListWhere,
@@ -37,49 +43,24 @@ export const dynamic = 'force-dynamic'
 export const revalidate = 0
 export const maxDuration = 60
 
-const SUMMARY_METADATA_SQL = `jsonb_strip_nulls(jsonb_build_object(
-  'genre', metadata->'genre',
-  'format', metadata->'format',
-  'duration', metadata->'duration',
-  'concept', CASE WHEN metadata->>'concept' IS NOT NULL THEN to_jsonb(LEFT(metadata->>'concept', 400)) END,
-  'tone', metadata->'tone',
-  'style', metadata->'style',
-  'targetAudience', CASE WHEN metadata->>'targetAudience' IS NOT NULL THEN to_jsonb(LEFT(metadata->>'targetAudience', 240)) END,
-  'estimatedCost', metadata->'estimatedCost',
-  'Cost', metadata->'Cost',
-  'creditsUsed', metadata->'creditsUsed',
-  'creditsBudget', metadata->'creditsBudget',
-  'estimatedTotalCredits', metadata->'estimatedTotalCredits',
-  'estimatedCreditsToComplete', metadata->'estimatedCreditsToComplete',
-  'directorScore', COALESCE(
-    metadata->'visionPhase'->'reviews'->'director'->'overallScore',
-    metadata->'directorScore'
-  ),
-  'audienceScore', COALESCE(
-    metadata->'visionPhase'->'reviews'->'audience'->'overallScore',
-    metadata->'blueprintAudienceResonance'->'analysis'->'overallScore',
-    metadata->'audienceScore'
-  ),
-  'sceneCount', COALESCE(
-    CASE
-      WHEN jsonb_typeof(metadata->'visionPhase'->'script'->'script'->'scenes') = 'array'
-        THEN to_jsonb(jsonb_array_length(metadata->'visionPhase'->'script'->'script'->'scenes'))
-      WHEN jsonb_typeof(metadata->'visionPhase'->'scenes') = 'array'
-        THEN to_jsonb(jsonb_array_length(metadata->'visionPhase'->'scenes'))
-      ELSE NULL
-    END,
-    metadata->'sceneCount'
-  ),
-  'seriesId', metadata->'seriesId',
-  'episodeNumber', metadata->'episodeNumber',
-  'billboardUrl', COALESCE(metadata->'billboardUrl', metadata->'visionPhase'->'billboardUrl'),
-  'thumbnailUrl', COALESCE(metadata->'thumbnailUrl', metadata->'visionPhase'->'thumbnailUrl', metadata->'thumbnail'),
-  'thumbnailGeneratedAt', metadata->'thumbnailGeneratedAt',
-  'posterUrl', metadata->'posterUrl',
-  'clientOrder', metadata->'clientOrder'
-))`
-
+/**
+ * Inline `projects.summary_metadata` keys projected on Dashboard & Projects cards
+ * (`'genre'`, `'concept'`, `'directorScore'`, `'audienceScore'`, `'sceneCount'`,
+ * `'thumbnailUrl'`, `'thumbnailGeneratedAt'`, `'posterUrl'`, `'clientOrder'`, etc.).
+ * Maintained in `src/lib/projects/projectSummaryMetadata.ts` so list queries NEVER
+ * decompress multi-megabyte TOASTed `projects.metadata` blobs in Postgres.
+ */
 const LITE_LIST_METADATA_SQL = `metadata #- '{visionPhase,production}' #- '{visionPhase,scenes}'`
+
+function schedulePostResponse(task: () => Promise<unknown>): void {
+  try {
+    after(() => {
+      void task().catch(() => {})
+    })
+  } catch {
+    /* ignore outside Next.js request scope (e.g. unit tests) */
+  }
+}
 
 // GET /api/projects?userId=<uuid or email>
 export async function GET(request: NextRequest) {
@@ -98,6 +79,7 @@ export async function GET(request: NextRequest) {
     
     if (id) {
       console.log(`[${timestamp}] [GET /api/projects] Fetching single project by id:`, id)
+      const summaryColumnReady = isSummary ? await ensureProjectSummaryColumn() : false
       const singleQueryOptions = isSummary
         ? {
             attributes: [
@@ -108,12 +90,19 @@ export async function GET(request: NextRequest) {
               'title',
               'description',
               'genre',
+              'duration',
+              'style',
+              'tone',
+              'concept',
+              'target_audience',
               'current_step',
               'step_progress',
               'status',
               'created_at',
               'updated_at',
-              [sequelize.literal(SUMMARY_METADATA_SQL), 'metadata'],
+              ...(summaryColumnReady
+                ? ([[sequelize.literal('"summary_metadata"'), 'summaryMetadata']] as any[])
+                : []),
             ] as any,
           }
         : undefined
@@ -144,22 +133,31 @@ export async function GET(request: NextRequest) {
         console.log(`[${timestamp}] [GET /api/projects] Project not found:`, id)
         return NextResponse.json({ success: false, error: 'Project not found' }, { status: 404 })
       }
+      const storedSummary = isSummary
+        ? ((p as any).getDataValue?.('summaryMetadata') ?? (p as any).summaryMetadata ?? null)
+        : null
+      if (isSummary && summaryColumnReady && !storedSummary) {
+        schedulePostResponse(() => backfillProjectSummaryMetadata([p.id]))
+      }
+      const resolvedMeta = isSummary
+        ? storedSummary || buildFallbackSummaryFromRow(p)
+        : slimProjectResponseMetadata(p.metadata || {})
       const project = {
         id: p.id,
         title: p.title,
         description: p.description || '',
-        genre: p.genre || p.metadata?.genre || undefined,
-        series_id: p.series_id || p.metadata?.seriesId || null,
-        seriesId: p.series_id || p.metadata?.seriesId || null,
-        episode_number: p.episode_number ?? p.metadata?.episodeNumber ?? null,
-        episodeNumber: p.episode_number ?? p.metadata?.episodeNumber ?? null,
+        genre: p.genre || resolvedMeta?.genre || undefined,
+        series_id: p.series_id || resolvedMeta?.seriesId || null,
+        seriesId: p.series_id || resolvedMeta?.seriesId || null,
+        episode_number: p.episode_number ?? resolvedMeta?.episodeNumber ?? null,
+        episodeNumber: p.episode_number ?? resolvedMeta?.episodeNumber ?? null,
         currentStep: normalizeWorkflowStep(p.current_step),
         progress: (typeof (p.step_progress as any)?.overall === 'number' ? (p.step_progress as any).overall : 0) || 0,
         status: (p.status as any) || 'draft',
         createdAt: p.created_at,
         updatedAt: p.updated_at,
         completedSteps: Object.entries((p.step_progress as any) || {}).filter(([_, v]) => (v as number) === 100).map(([k]) => k),
-        metadata: isSummary ? (p.metadata || {}) : slimProjectResponseMetadata(p.metadata || {})
+        metadata: resolvedMeta,
       }
       console.log(`[${timestamp}] [GET /api/projects] Sending single project response`)
       const response = NextResponse.json({ success: true, project })
@@ -232,7 +230,7 @@ export async function GET(request: NextRequest) {
     // (preferring any materialized DB rows so edits stay visible, merged with
     // static offline templates) without mixing into normal production projects.
     if (sandboxOnly) {
-      const metadataProjection = isSummary ? SUMMARY_METADATA_SQL : LITE_LIST_METADATA_SQL
+      const summaryColumnReady = isSummary ? await ensureProjectSummaryColumn() : false
       let dbSandboxRows: any[] = []
       try {
         dbSandboxRows = await Project.findAll({
@@ -245,29 +243,48 @@ export async function GET(request: NextRequest) {
             'title',
             'description',
             'genre',
+            'duration',
+            'style',
+            'tone',
+            'concept',
+            'target_audience',
             'current_step',
             'step_progress',
             'status',
             'created_at',
             'updated_at',
-            [sequelize.literal(metadataProjection), 'metadata'],
+            ...(isSummary
+              ? summaryColumnReady
+                ? ([[sequelize.literal('"summary_metadata"'), 'summaryMetadata']] as any[])
+                : []
+              : ([[sequelize.literal(LITE_LIST_METADATA_SQL), 'metadata']] as any[])),
           ],
         })
       } catch (sandboxDbErr) {
         console.warn(`[${timestamp}] [GET /api/projects] Sandbox DB read skipped:`, sandboxDbErr)
       }
 
+      const missingSandboxSummaryIds: string[] = []
       const dbById = new Map<string, any>()
       for (const p of dbSandboxRows) {
+        const storedSummary = isSummary
+          ? ((p as any).getDataValue?.('summaryMetadata') ?? (p as any).summaryMetadata ?? null)
+          : null
+        if (isSummary && summaryColumnReady && !storedSummary) {
+          missingSandboxSummaryIds.push(p.id)
+        }
+        const resolvedMeta = isSummary
+          ? storedSummary || buildFallbackSummaryFromRow(p)
+          : slimProjectResponseMetadata(p.metadata || {})
         dbById.set(p.id, {
           id: p.id,
           title: p.title,
           description: p.description || '',
-          genre: p.genre || p.metadata?.genre || undefined,
-          series_id: p.series_id || p.metadata?.seriesId || null,
-          seriesId: p.series_id || p.metadata?.seriesId || null,
-          episode_number: p.episode_number ?? p.metadata?.episodeNumber ?? null,
-          episodeNumber: p.episode_number ?? p.metadata?.episodeNumber ?? null,
+          genre: p.genre || resolvedMeta?.genre || undefined,
+          series_id: p.series_id || resolvedMeta?.seriesId || null,
+          seriesId: p.series_id || resolvedMeta?.seriesId || null,
+          episode_number: p.episode_number ?? resolvedMeta?.episodeNumber ?? null,
+          episodeNumber: p.episode_number ?? resolvedMeta?.episodeNumber ?? null,
           currentStep: normalizeWorkflowStep(p.current_step),
           progress:
             (typeof (p.step_progress as any)?.overall === 'number'
@@ -282,8 +299,12 @@ export async function GET(request: NextRequest) {
           assignedMembers: [],
           isSandbox: true,
           materializedInDb: true,
-          metadata: isSummary ? p.metadata || {} : slimProjectResponseMetadata(p.metadata || {}),
+          metadata: resolvedMeta,
         })
+      }
+
+      if (missingSandboxSummaryIds.length > 0) {
+        schedulePostResponse(() => backfillProjectSummaryMetadata(missingSandboxSummaryIds))
       }
 
       const staticSummaries = getAllUiSandboxProjectSummaries()
@@ -426,11 +447,21 @@ export async function GET(request: NextRequest) {
       q: listParams.q ? '[redacted]' : '',
     })
 
-    const metadataProjection = isSummary ? SUMMARY_METADATA_SQL : LITE_LIST_METADATA_SQL
+    const summaryColumnReady = await ensureProjectSummaryColumn()
+    const hasNarrowingFilters =
+      Boolean(listParams.q) ||
+      listParams.status !== 'all' ||
+      listParams.stage !== 'all' ||
+      listParams.clientAction !== 'all' ||
+      listParams.assignedPm !== 'all' ||
+      listParams.locale !== 'all' ||
+      listParams.vertical !== 'all'
 
     const runListQuery = async () => {
-      // Single-query page + filtered total count via COUNT(*) OVER() (eliminates
-      // the extra COUNT(*) DB connection that Project.findAndCountAll opens).
+      // ZERO-TOAST summary query: reads ONLY inline heap columns + compact
+      // `summary_metadata` (<2 KB) — NEVER touches or decompresses multi-MB
+      // TOASTed `projects.metadata`, and stops immediately at LIMIT without a
+      // full-partition COUNT(*) OVER() window scan.
       const fetchedRows = await Project.findAll({
         where,
         attributes: [
@@ -441,28 +472,33 @@ export async function GET(request: NextRequest) {
           'title',
           'description',
           'genre',
+          'duration',
+          'style',
+          'tone',
+          'concept',
+          'target_audience',
           'current_step',
           'step_progress',
           'status',
           'created_at',
           'updated_at',
-          [sequelize.literal(metadataProjection), 'metadata'],
-          [sequelize.literal('COUNT(*) OVER()'), '_totalCount'],
+          ...(isSummary
+            ? summaryColumnReady
+              ? ([[sequelize.literal('"summary_metadata"'), 'summaryMetadata']] as any[])
+              : []
+            : ([[sequelize.literal(LITE_LIST_METADATA_SQL), 'metadata']] as any[])),
         ],
         order,
         limit: pageSize,
         offset,
       })
-      let totalCount = fetchedRows.length
-      if (fetchedRows.length > 0) {
-        const rawTotal =
-          (fetchedRows[0] as any).getDataValue?.('_totalCount') ??
-          (fetchedRows[0] as any)._totalCount
-        const parsed = Number(rawTotal)
-        if (Number.isFinite(parsed) && parsed >= fetchedRows.length) {
-          totalCount = parsed
-        }
-      } else if (offset > 0) {
+
+      // Only issue a separate scalar-only COUNT(*) when the page is full or >1
+      // AND we won't already receive the exact total from coreFacetRow.
+      let totalCount: number | null = null
+      if (offset === 0 && fetchedRows.length < pageSize) {
+        totalCount = fetchedRows.length
+      } else if (!(includeFacets && !hasNarrowingFilters)) {
         totalCount = await Project.count({ where })
       }
       return { rows: fetchedRows, count: totalCount }
@@ -507,16 +543,16 @@ export async function GET(request: NextRequest) {
     }
 
     const runClientFacetQuery = async () => {
-      if (!includeFacets) return null
-      // Partial-index-backed client-order facet query: skips all non-client projects
-      // without decompressing their `metadata` JSONB blobs.
+      if (!includeFacets || !summaryColumnReady) return null
+      // Reads compact inline `summary_metadata->'clientOrder'` — touches ZERO
+      // TOASTed `projects.metadata` blobs!
       return (await Project.findOne({
         where: {
           [Op.and]: [
             baseAccessWhere,
             { status: { [Op.ne]: 'archived' } },
             sequelize.literal(
-              `LOWER(COALESCE(metadata->'clientOrder'->>'isClientProject', 'false')) = 'true'`
+              `LOWER(COALESCE(summary_metadata->'clientOrder'->>'isClientProject', 'false')) = 'true'`
             ),
           ],
         },
@@ -524,19 +560,19 @@ export async function GET(request: NextRequest) {
           [sequelize.literal(`COUNT(*)`), 'clientTotal'],
           [
             sequelize.literal(
-              `COUNT(*) FILTER (WHERE metadata->'clientOrder'->>'actionState' = 'action_required')`
+              `COUNT(*) FILTER (WHERE summary_metadata->'clientOrder'->>'actionState' = 'action_required')`
             ),
             'actionRequiredCount',
           ],
           [
             sequelize.literal(
-              `COUNT(*) FILTER (WHERE metadata->'clientOrder'->>'actionState' = 'waiting_on_client')`
+              `COUNT(*) FILTER (WHERE summary_metadata->'clientOrder'->>'actionState' = 'waiting_on_client')`
             ),
             'waitingOnClientCount',
           ],
           [
             sequelize.literal(
-              `COUNT(*) FILTER (WHERE metadata->'clientOrder'->>'actionState' = 'client_approved')`
+              `COUNT(*) FILTER (WHERE summary_metadata->'clientOrder'->>'actionState' = 'client_approved')`
             ),
             'clientApprovedCount',
           ],
@@ -551,7 +587,7 @@ export async function GET(request: NextRequest) {
         : cachedWorkspaceAssignments
 
     let rows: any[] = []
-    let count = 0
+    let rawCount: number | null = null
     let coreFacetRow: any = null
     let clientFacetRow: any = null
     let parallelAssignments: typeof cachedWorkspaceAssignments = cachedWorkspaceAssignments
@@ -564,7 +600,7 @@ export async function GET(request: NextRequest) {
         runAssignmentsQuery(),
       ])
       rows = listResult.rows
-      count = listResult.count
+      rawCount = listResult.count
       coreFacetRow = coreRes
       clientFacetRow = clientRes
       parallelAssignments = assignRes
@@ -573,7 +609,7 @@ export async function GET(request: NextRequest) {
       // concurrent Promise.all queries never pile up in the single-slot pool queue.
       const listResult = await runListQuery()
       rows = listResult.rows
-      count = listResult.count
+      rawCount = listResult.count
       if (includeFacets) {
         coreFacetRow = await runCoreFacetQuery()
         if (Number(coreFacetRow?.totalNonArchived || 0) > 0) {
@@ -585,6 +621,13 @@ export async function GET(request: NextRequest) {
         }
       }
     }
+
+    const count =
+      rawCount !== null
+        ? rawCount
+        : includeFacets && !hasNarrowingFilters && coreFacetRow
+          ? Number(coreFacetRow.totalNonArchived || rows.length)
+          : rows.length
 
     if (parallelAssignments !== null) {
       cachedWorkspaceAssignments = parallelAssignments
@@ -690,24 +733,40 @@ export async function GET(request: NextRequest) {
 
     console.log(`[${timestamp}] [GET /api/projects] Database returned ${rows.length} rows, total count: ${count}`)
 
-    const projects = rows.map((p: any) => ({
-      id: p.id,
-      title: p.title,
-      description: p.description || '',
-      genre: p.genre || p.metadata?.genre || undefined,
-      series_id: p.series_id || p.metadata?.seriesId || null,
-      seriesId: p.series_id || p.metadata?.seriesId || null,
-      episode_number: p.episode_number ?? p.metadata?.episodeNumber ?? null,
-      episodeNumber: p.episode_number ?? p.metadata?.episodeNumber ?? null,
-      currentStep: normalizeWorkflowStep(p.current_step),
-      progress: (typeof (p.step_progress as any)?.overall === 'number' ? (p.step_progress as any).overall : 0) || 0,
-      status: (p.status as any) || 'draft',
-      createdAt: p.created_at,
-      updatedAt: p.updated_at,
-      completedSteps: Object.entries((p.step_progress as any) || {}).filter(([_, v]) => (v as number) === 100).map(([k]) => k),
-      assignedMembers: assignedMembersByProject.get(p.id) || [],
-      metadata: isSummary ? (p.metadata || {}) : slimProjectResponseMetadata(p.metadata || {})
-    }))
+    const missingSummaryIds: string[] = []
+    const projects = rows.map((p: any) => {
+      const storedSummary = isSummary
+        ? ((p as any).getDataValue?.('summaryMetadata') ?? (p as any).summaryMetadata ?? null)
+        : null
+      if (isSummary && summaryColumnReady && !storedSummary) {
+        missingSummaryIds.push(p.id)
+      }
+      const resolvedMeta = isSummary
+        ? storedSummary || buildFallbackSummaryFromRow(p)
+        : slimProjectResponseMetadata(p.metadata || {})
+      return {
+        id: p.id,
+        title: p.title,
+        description: p.description || '',
+        genre: p.genre || resolvedMeta?.genre || undefined,
+        series_id: p.series_id || resolvedMeta?.seriesId || null,
+        seriesId: p.series_id || resolvedMeta?.seriesId || null,
+        episode_number: p.episode_number ?? resolvedMeta?.episodeNumber ?? null,
+        episodeNumber: p.episode_number ?? resolvedMeta?.episodeNumber ?? null,
+        currentStep: normalizeWorkflowStep(p.current_step),
+        progress: (typeof (p.step_progress as any)?.overall === 'number' ? (p.step_progress as any).overall : 0) || 0,
+        status: (p.status as any) || 'draft',
+        createdAt: p.created_at,
+        updatedAt: p.updated_at,
+        completedSteps: Object.entries((p.step_progress as any) || {}).filter(([_, v]) => (v as number) === 100).map(([k]) => k),
+        assignedMembers: assignedMembersByProject.get(p.id) || [],
+        metadata: resolvedMeta,
+      }
+    })
+
+    if (missingSummaryIds.length > 0) {
+      schedulePostResponse(() => backfillProjectSummaryMetadata(missingSummaryIds))
+    }
 
     const projectsWithDemo =
       includeSandbox && page === 1 && !projects.some((p: any) => isDemoProjectId(p.id))
@@ -717,7 +776,7 @@ export async function GET(request: NextRequest) {
     const total = count + (projectsWithDemo.length - projects.length)
     const totalPages = Math.max(1, Math.ceil(total / pageSize))
 
-    console.log(`[${timestamp}] [GET /api/projects] Sending response with ${projectsWithDemo.length} projects (total=${total}, page=${page}/${totalPages})`)
+    console.log(`[${timestamp}] [GET /api/projects] Sending response with ${projectsWithDemo.length} projects (total=${total}, page=${page}/${totalPages}, summariesPending=${missingSummaryIds.length})`)
     const response = NextResponse.json({
       success: true,
       projects: projectsWithDemo,
@@ -726,6 +785,7 @@ export async function GET(request: NextRequest) {
       total,
       totalPages,
       ...(facets ? { facets } : {}),
+      ...(missingSummaryIds.length > 0 ? { summariesPending: true } : {}),
     })
     response.headers.set('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0')
     response.headers.set('Pragma', 'no-cache')
@@ -875,6 +935,8 @@ export async function POST(request: NextRequest) {
       metadata: normalizedMeta
     } as any)
 
+    schedulePostResponse(() => syncProjectSummaryMetadata(created.id, normalizedMeta))
+
     return NextResponse.json({ success: true, project: created })
   } catch (error) {
     console.error('POST /api/projects failed:', error)
@@ -932,6 +994,9 @@ export async function PUT(request: NextRequest) {
 
     const [count] = await Project.update(updateData, { where: { id } })
     if (count === 0) return NextResponse.json({ success: false, error: 'Project not found or no changes' }, { status: 404 })
+    if (metadata !== undefined) {
+      schedulePostResponse(() => syncProjectSummaryMetadata(id, metadata))
+    }
     return NextResponse.json({ success: true, project: { id, ...updateData, metadata: updateData.metadata ? slimProjectResponseMetadata(updateData.metadata) : undefined } })
   } catch (error) {
     console.error('PUT /api/projects failed:', error)

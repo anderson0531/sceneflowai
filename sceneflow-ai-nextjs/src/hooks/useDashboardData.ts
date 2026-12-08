@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useRef } from 'react'
 import { useSession } from 'next-auth/react'
 import { computeDashboardProjectStats } from '@/lib/dashboardStats'
 import { normalizeWorkflowStep, WORKFLOW_STEP_LABELS } from '@/constants/workflowSteps'
@@ -96,6 +96,16 @@ export function useDashboardData(options?: { pinnedProjectId?: string | null }):
   const [activeWorkspaceOwnerId, setActiveWorkspaceOwnerId] = useState<string>(() =>
     getActiveWorkspaceOwnerId()
   )
+  const summaryBackfillTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const summaryBackfillRetriesRef = useRef(0)
+
+  useEffect(() => {
+    return () => {
+      if (summaryBackfillTimerRef.current) {
+        clearTimeout(summaryBackfillTimerRef.current)
+      }
+    }
+  }, [])
 
   useEffect(() => {
     setActiveWorkspaceOwnerId(getActiveWorkspaceOwnerId())
@@ -247,6 +257,19 @@ export function useDashboardData(options?: { pinnedProjectId?: string | null }):
             }
           } else {
             setPinnedProject(null)
+          }
+
+          if (summaryBackfillTimerRef.current) {
+            clearTimeout(summaryBackfillTimerRef.current)
+            summaryBackfillTimerRef.current = null
+          }
+          if (data.summariesPending && summaryBackfillRetriesRef.current < 4) {
+            summaryBackfillRetriesRef.current += 1
+            summaryBackfillTimerRef.current = setTimeout(() => {
+              void fetchDashboardData()
+            }, 5000)
+          } else if (!data.summariesPending) {
+            summaryBackfillRetriesRef.current = 0
           }
         } else {
           setError(data.error || 'Unable to load projects')

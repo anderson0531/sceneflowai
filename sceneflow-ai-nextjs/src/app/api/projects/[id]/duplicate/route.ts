@@ -1,6 +1,7 @@
-import { NextRequest, NextResponse } from 'next/server'
+import { after, NextRequest, NextResponse } from 'next/server'
 import '@/models'
 import Project from '@/models/Project'
+import { syncProjectSummaryMetadata } from '@/lib/projects/projectSummaryMetadata'
 import { assertProjectAccess, getAuthenticatedUserId } from '@/lib/projectAccess'
 import { SubscriptionService } from '@/services/SubscriptionService'
 import { normalizeWorkflowStep } from '@/constants/workflowSteps'
@@ -167,6 +168,14 @@ export async function POST(
       step_progress: sourceStepProgress,
       metadata: clonedMetadata,
     } as any)
+
+    try {
+      after(() => {
+        void syncProjectSummaryMetadata(created.id, clonedMetadata)
+      })
+    } catch {
+      /* ignore outside Next.js request scope */
+    }
 
     return NextResponse.json({
       success: true,

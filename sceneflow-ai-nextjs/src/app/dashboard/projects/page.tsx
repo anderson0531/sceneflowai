@@ -207,6 +207,16 @@ export default function ProjectsPage() {
   }, [authStatus, session?.user])
   const abortRef = useRef<AbortController | null>(null)
   const ownershipSyncedRef = useRef(false)
+  const summaryBackfillTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const summaryBackfillRetriesRef = useRef(0)
+
+  useEffect(() => {
+    return () => {
+      if (summaryBackfillTimerRef.current) {
+        clearTimeout(summaryBackfillTimerRef.current)
+      }
+    }
+  }, [])
 
   // Selected project for dashboard display
   const selectedProjectId = useEnhancedStore((s: any) => s.selectedProjectId)
@@ -448,6 +458,22 @@ export default function ProjectsPage() {
         if (!currentSelected || isDemoProjectId(currentSelected)) {
           setSelectedProjectId(preferred.id)
         }
+      }
+
+      // If legacy rows are lazily backfilling inline `summary_metadata` on the
+      // server, quietly refresh up to 4 times (5s apart) to paint thumbnails/scores
+      // without blocking initial render.
+      if (summaryBackfillTimerRef.current) {
+        clearTimeout(summaryBackfillTimerRef.current)
+        summaryBackfillTimerRef.current = null
+      }
+      if (data.summariesPending && summaryBackfillRetriesRef.current < 4) {
+        summaryBackfillRetriesRef.current += 1
+        summaryBackfillTimerRef.current = setTimeout(() => {
+          void loadProjects()
+        }, 5000)
+      } else if (!data.summariesPending) {
+        summaryBackfillRetriesRef.current = 0
       }
     } catch (error: any) {
       if (error?.name === 'AbortError') return
