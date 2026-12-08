@@ -44,6 +44,11 @@ export interface SubscriptionStatusResponse {
   one_time_tiers_purchased?: string[]
   isAdmin?: boolean
   demoFallback?: boolean
+  profile?: {
+    first_name: string | null
+    last_name: string | null
+    username: string | null
+  }
 }
 
 const MEMORY_TTL_MS = 45_000

@@ -71,6 +71,7 @@ export interface DashboardStats {
 export interface DashboardData {
   credits: DashboardCredits | null
   subscription: DashboardSubscription | null
+  userFirstName: string | null
   projects: DashboardProject[]
   recentProjects: DashboardProject[]
   pinnedProject: DashboardProject | null
@@ -86,6 +87,7 @@ export function useDashboardData(options?: { pinnedProjectId?: string | null }):
   const { data: session, status: authStatus } = useSession()
   const [credits, setCredits] = useState<DashboardCredits | null>(null)
   const [subscription, setSubscription] = useState<DashboardSubscription | null>(null)
+  const [userFirstName, setUserFirstName] = useState<string | null>(null)
   const [projects, setProjects] = useState<DashboardProject[]>([])
   const [recentProjects, setRecentProjects] = useState<DashboardProject[]>([])
   const [pinnedProject, setPinnedProject] = useState<DashboardProject | null>(null)
@@ -162,6 +164,9 @@ export function useDashboardData(options?: { pinnedProjectId?: string | null }):
 
       // Parse subscription & credits from the single cached status payload
       if (subStatusData?.success) {
+        if (subStatusData.profile?.first_name?.trim()) {
+          setUserFirstName(subStatusData.profile.first_name.trim())
+        }
         if (subStatusData.credits) {
           setCredits({
             total_credits: subStatusData.credits.total_credits || 0,
@@ -263,11 +268,11 @@ export function useDashboardData(options?: { pinnedProjectId?: string | null }):
             clearTimeout(summaryBackfillTimerRef.current)
             summaryBackfillTimerRef.current = null
           }
-          if (data.summariesPending && summaryBackfillRetriesRef.current < 4) {
+          if (data.summariesPending && summaryBackfillRetriesRef.current < 5) {
             summaryBackfillRetriesRef.current += 1
             summaryBackfillTimerRef.current = setTimeout(() => {
               void fetchDashboardData()
-            }, 5000)
+            }, 2000)
           } else if (!data.summariesPending) {
             summaryBackfillRetriesRef.current = 0
           }
@@ -322,6 +327,7 @@ export function useDashboardData(options?: { pinnedProjectId?: string | null }):
   return {
     credits,
     subscription,
+    userFirstName,
     projects,
     recentProjects,
     pinnedProject,

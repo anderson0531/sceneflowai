@@ -17,22 +17,80 @@ function getTimeAwareGreetingKey(): 'morning' | 'afternoon' | 'evening' {
 
 export interface CueCommandBarProps {
   onImportScript?: () => void
+  /** Live DB first name (hydrated from /api/subscription/status) to supersede stale JWT names. */
+  firstName?: string | null
+}
+
+interface GreetingUserLike {
+  id?: string | null
+  name?: string | null
+  email?: string | null
+  first_name?: string | null
+  username?: string | null
+}
+
+/**
+ * Resolves the user's preferred first name for the Dashboard greeting.
+ * Prefers explicit `first_name` (from live profile or NextAuth session) and
+ * avoids displaying raw usernames, user IDs, or email local-parts (e.g. `anderson0531`).
+ */
+export function resolveGreetingDisplayName(input: {
+  firstName?: string | null
+  sessionUser?: GreetingUserLike | null
+  fallbackName: string
+}): string {
+  const { firstName, sessionUser, fallbackName } = input
+
+  const explicitFirst =
+    (typeof firstName === 'string' && firstName.trim()) ||
+    (typeof sessionUser?.first_name === 'string' && sessionUser.first_name.trim()) ||
+    ''
+  if (explicitFirst) {
+    return explicitFirst.split(/\s+/)[0]
+  }
+
+  const rawName = typeof sessionUser?.name === 'string' ? sessionUser.name.trim() : ''
+  if (rawName) {
+    const emailLocal =
+      typeof sessionUser?.email === 'string' && sessionUser.email.includes('@')
+        ? sessionUser.email.split('@')[0].trim().toLowerCase()
+        : ''
+    const username =
+      typeof sessionUser?.username === 'string' ? sessionUser.username.trim().toLowerCase() : ''
+    const userId = typeof sessionUser?.id === 'string' ? sessionUser.id.trim().toLowerCase() : ''
+    const normalizedName = rawName.toLowerCase()
+
+    const isHandleOrEmail =
+      normalizedName.includes('@') ||
+      (emailLocal !== '' && normalizedName === emailLocal) ||
+      (username !== '' && normalizedName === username) ||
+      (userId !== '' && normalizedName === userId)
+
+    if (!isHandleOrEmail) {
+      return rawName.split(/\s+/)[0]
+    }
+  }
+
+  return fallbackName
 }
 
 /**
  * Hero-style welcome header with launchpad CTAs for Film Blueprint, Series Bible, and Script Import.
  */
-export function CueCommandBar({ onImportScript }: CueCommandBarProps = {}) {
+export function CueCommandBar({ onImportScript, firstName }: CueCommandBarProps = {}) {
   const { data: session } = useSession()
   const t = useTranslations('dashboard.greeting')
 
-  const userName = useMemo(() => {
-    const name = session?.user?.name?.trim()
-    if (name) {
-      return name.split(/\s+/)[0]
-    }
-    return t('fallbackName')
-  }, [session?.user?.name, t])
+  const sessionUser = session?.user as GreetingUserLike | undefined
+  const userName = useMemo(
+    () =>
+      resolveGreetingDisplayName({
+        firstName,
+        sessionUser,
+        fallbackName: t('fallbackName'),
+      }),
+    [firstName, sessionUser, t]
+  )
 
   const greetingKey = useMemo(() => getTimeAwareGreetingKey(), [])
   const greeting = t(greetingKey)

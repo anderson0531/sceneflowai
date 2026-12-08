@@ -13,6 +13,8 @@ vi.mock('@/lib/database/schemaProbe', () => ({
 }))
 
 import {
+  BACKFILL_PROJECT_SUMMARY_SQL,
+  SYNC_PROJECT_SUMMARY_SQL,
   buildFallbackSummaryFromRow,
   buildProjectSummaryMetadata,
 } from '@/lib/projects/projectSummaryMetadata'
@@ -115,6 +117,41 @@ describe('buildProjectSummaryMetadata', () => {
       seriesId: 'ser-1',
       episodeNumber: 1,
     })
+  })
+
+  it('falls back to first scene imageUrl and billboardImageUrl when top-level thumbnailUrl is absent', () => {
+    const fromScene = buildProjectSummaryMetadata({
+      visionPhase: {
+        script: {
+          script: {
+            scenes: [
+              { id: 's1', imageUrl: 'https://blob.vercel-storage.com/scene-1.jpg' },
+            ],
+          },
+        },
+      },
+    })
+    expect(fromScene.thumbnailUrl).toBe('https://blob.vercel-storage.com/scene-1.jpg')
+
+    const fromBillboardAlt = buildProjectSummaryMetadata({
+      billboardImageUrl: 'https://blob.vercel-storage.com/hero-billboard.jpg',
+    })
+    expect(fromBillboardAlt.billboardUrl).toBe('https://blob.vercel-storage.com/hero-billboard.jpg')
+  })
+
+  it('formats SYNC and BACKFILL SQL cleanly through Sequelize named parameter parser (no :summary::jsonb error)', async () => {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const { formatNamedParameters } = require('sequelize/lib/sql-string')
+    const params = {
+      id: 'fd7a2e06-f15b-4734-a9b5-4de1419aac4d',
+      summary: JSON.stringify({ thumbnailUrl: 'https://blob.vercel-storage.com/t.jpg' }),
+    }
+    const syncSql = formatNamedParameters(SYNC_PROJECT_SUMMARY_SQL, params, 'postgres')
+    const backfillSql = formatNamedParameters(BACKFILL_PROJECT_SUMMARY_SQL, params, 'postgres')
+    expect(syncSql).toContain('CAST(')
+    expect(syncSql).toContain('AS jsonb)')
+    expect(backfillSql).toContain('CAST(')
+    expect(backfillSql).toContain('summary_metadata IS NULL')
   })
 })
 

@@ -5,6 +5,7 @@ import { sequelize } from '@/config/database'
 import { uploadImageToBlob } from '@/lib/storage/blob'
 import { generateImageWithGemini } from '@/lib/gemini/imageClient'
 import { GEMINI_IMAGE_MODELS } from '@/lib/config/modelConfig'
+import { syncProjectSummaryMetadata } from '@/lib/projects/projectSummaryMetadata'
 
 export const maxDuration = 60
 
@@ -98,6 +99,7 @@ Style Requirements:
     }
 
     await project.update({ metadata: updatedMetadata })
+    await syncProjectSummaryMetadata(projectId, updatedMetadata)
 
     console.log('[Thumbnail] Successfully generated and saved thumbnail for project:', projectId)
 

@@ -82,11 +82,32 @@ export function buildProjectSummaryMetadata(
 
   const scriptScenes = visionPhase?.script?.script?.scenes
   const vpScenes = visionPhase?.scenes
-  const sceneCount = Array.isArray(scriptScenes)
-    ? scriptScenes.length
+  const altScriptScenes = visionPhase?.script?.scenes
+  const sceneArray = Array.isArray(scriptScenes)
+    ? scriptScenes
     : Array.isArray(vpScenes)
-      ? vpScenes.length
-      : cleanFiniteNumber(m.sceneCount)
+      ? vpScenes
+      : Array.isArray(altScriptScenes)
+        ? altScriptScenes
+        : Array.isArray(m.scenes)
+          ? m.scenes
+          : null
+
+  const sceneCount = sceneArray ? sceneArray.length : cleanFiniteNumber(m.sceneCount)
+
+  let firstSceneImageUrl: string | undefined
+  if (sceneArray) {
+    for (const s of sceneArray) {
+      const candidate =
+        cleanShortUrl(s?.imageUrl) ??
+        cleanShortUrl(s?.thumbnailUrl) ??
+        cleanShortUrl(s?.keyframeUrl)
+      if (candidate) {
+        firstSceneImageUrl = candidate
+        break
+      }
+    }
+  }
 
   const directorScore =
     cleanFiniteNumber(visionPhase?.reviews?.director?.overallScore) ??
@@ -98,12 +119,22 @@ export function buildProjectSummaryMetadata(
     cleanFiniteNumber(m.audienceScore)
 
   const billboardUrl =
-    cleanShortUrl(m.billboardUrl) ?? cleanShortUrl(visionPhase?.billboardUrl)
+    cleanShortUrl(m.billboardUrl) ??
+    cleanShortUrl(m.billboardImageUrl) ??
+    cleanShortUrl(visionPhase?.billboardUrl) ??
+    cleanShortUrl(visionPhase?.billboardImageUrl)
+  const posterUrl = cleanShortUrl(m.posterUrl)
+  const heroImageUrl =
+    cleanShortUrl(m.filmTreatmentVariant?.heroImage) ??
+    cleanShortUrl(m.heroImage) ??
+    cleanShortUrl(visionPhase?.heroImage)
   const thumbnailUrl =
     cleanShortUrl(m.thumbnailUrl) ??
     cleanShortUrl(visionPhase?.thumbnailUrl) ??
-    cleanShortUrl(m.thumbnail)
-  const posterUrl = cleanShortUrl(m.posterUrl)
+    cleanShortUrl(m.thumbnail) ??
+    posterUrl ??
+    firstSceneImageUrl ??
+    heroImageUrl
   const clientOrder = extractCompactClientOrder(m.clientOrder)
 
   const summary: Record<string, any> = {}
@@ -207,6 +238,9 @@ export async function ensureProjectSummaryColumn(): Promise<boolean> {
   return summaryColumnPromise
 }
 
+export const SYNC_PROJECT_SUMMARY_SQL = `UPDATE projects SET summary_metadata = CAST(:summary AS jsonb) WHERE id = :id`
+export const BACKFILL_PROJECT_SUMMARY_SQL = `UPDATE projects SET summary_metadata = CAST(:summary AS jsonb) WHERE id = :id AND summary_metadata IS NULL`
+
 /**
  * Persists the compact `summary_metadata` for a project without bumping `updated_at`.
  * Safe to invoke inside `after()` on write routes; fails soft if column is absent.
@@ -220,13 +254,10 @@ export async function syncProjectSummaryMetadata(
     const ready = await ensureProjectSummaryColumn()
     if (!ready) return
     const summary = buildProjectSummaryMetadata(rawMetadata)
-    await sequelize.query(
-      `UPDATE projects SET summary_metadata = :summary::jsonb WHERE id = :id`,
-      {
-        replacements: { id: projectId, summary: JSON.stringify(summary) },
-        type: QueryTypes.UPDATE,
-      }
-    )
+    await sequelize.query(SYNC_PROJECT_SUMMARY_SQL, {
+      replacements: { id: projectId, summary: JSON.stringify(summary) },
+      type: QueryTypes.UPDATE,
+    })
   } catch (err) {
     console.warn(
       '[projectSummaryMetadata] Failed to sync summary_metadata:',
@@ -235,8 +266,8 @@ export async function syncProjectSummaryMetadata(
   }
 }
 
-const MAX_BACKFILL_ROWS_PER_CALL = 6
-const BACKFILL_TIME_BUDGET_MS = 4_500
+const MAX_BACKFILL_ROWS_PER_CALL = 12
+const BACKFILL_TIME_BUDGET_MS = 8_000
 
 /**
  * Lazily backfills `summary_metadata` for legacy rows ONE ROW AT A TIME (single
@@ -267,13 +298,10 @@ export async function backfillProjectSummaryMetadata(projectIds: string[]): Prom
       )
       if (!rows || rows.length === 0) continue
       const summary = buildProjectSummaryMetadata(rows[0].metadata)
-      await sequelize.query(
-        `UPDATE projects SET summary_metadata = :summary::jsonb WHERE id = :id AND summary_metadata IS NULL`,
-        {
-          replacements: { id, summary: JSON.stringify(summary) },
-          type: QueryTypes.UPDATE,
-        }
-      )
+      await sequelize.query(BACKFILL_PROJECT_SUMMARY_SQL, {
+        replacements: { id, summary: JSON.stringify(summary) },
+        type: QueryTypes.UPDATE,
+      })
       updated += 1
     } catch (err) {
       console.warn(

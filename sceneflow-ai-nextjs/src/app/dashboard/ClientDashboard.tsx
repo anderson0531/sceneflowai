@@ -46,6 +46,7 @@ export default function ClientDashboard() {
   const {
     credits,
     subscription,
+    userFirstName,
     projects,
     recentProjects,
     pinnedProject,
@@ -99,7 +100,7 @@ export default function ClientDashboard() {
     <ProductPageShell className="font-sans">
       <DashboardRedirectGuard />
       <div className="space-y-6">
-        <CueCommandBar />
+        <CueCommandBar firstName={userFirstName} />
 
         {session?.user?.id && <ProjectLimitBanner userId={session.user.id} />}
 

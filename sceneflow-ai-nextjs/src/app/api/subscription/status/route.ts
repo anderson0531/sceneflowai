@@ -157,6 +157,11 @@ export async function GET(req: NextRequest) {
       },
       one_time_tiers_purchased: accountActive ? (user.one_time_tiers_purchased || []) : [],
       isAdmin: isAdminEmail(user.email),
+      profile: {
+        first_name: user.first_name || null,
+        last_name: user.last_name || null,
+        username: user.username || null,
+      },
     })
   } catch (error) {
     console.error('[Subscription Status API] Error fetching subscription status:', error)

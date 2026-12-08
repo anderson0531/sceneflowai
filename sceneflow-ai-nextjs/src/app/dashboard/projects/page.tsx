@@ -467,11 +467,11 @@ export default function ProjectsPage() {
         clearTimeout(summaryBackfillTimerRef.current)
         summaryBackfillTimerRef.current = null
       }
-      if (data.summariesPending && summaryBackfillRetriesRef.current < 4) {
+      if (data.summariesPending && summaryBackfillRetriesRef.current < 5) {
         summaryBackfillRetriesRef.current += 1
         summaryBackfillTimerRef.current = setTimeout(() => {
           void loadProjects()
-        }, 5000)
+        }, 2000)
       } else if (!data.summariesPending) {
         summaryBackfillRetriesRef.current = 0
       }
