@@ -1,11 +1,15 @@
-import { NextRequest, NextResponse } from 'next/server'
+import { after, NextRequest, NextResponse } from 'next/server'
 import { Op } from 'sequelize'
 import '@/models'
 import Project from '@/models/Project'
 import User from '@/models/User'
 import WorkspaceMember from '@/models/WorkspaceMember'
 import ProjectAssignment from '@/models/ProjectAssignment'
-import { sequelize } from '@/config/database'
+import {
+  isDatabaseCircuitOpen,
+  selectedConnectionIsPooled,
+  sequelize,
+} from '@/config/database'
 import { ensureProducerPlatformSchema } from '@/lib/database/migrateProducerPlatform'
 import { ensureProjectsPerformanceIndexes } from '@/lib/database/migrateProjectsIndexes'
 import { SubscriptionService } from '../../../services/SubscriptionService'
@@ -163,16 +167,31 @@ export async function GET(request: NextRequest) {
       return response
     }
 
+    const sandboxParam = (searchParams.get('sandbox') || '').trim().toLowerCase()
+    const includeSandbox = searchParams.get('includeSandbox') === '1' || sandboxParam === 'include'
+    const sandboxOnly = sandboxParam === 'only'
+
     // Always prefer the canonical authenticated session user so /dashboard and
     // /dashboard/projects resolve the exact same DB user_id (never drifting
     // between email vs UUID query params).
     const sessionUserId = await getAuthenticatedUserId(request)
     let resolvedUserId: string | null = sessionUserId
 
-    if (!resolvedUserId) {
+    if (!resolvedUserId && !sandboxOnly) {
       if (!userIdParam) {
         console.log(`[${timestamp}] [GET /api/projects] Missing userId`)
         return NextResponse.json({ success: false, error: 'Missing userId' }, { status: 401 })
+      }
+      if (isDatabaseCircuitOpen()) {
+        console.warn(`[${timestamp}] [GET /api/projects] Skipping duplicate resolveUserId while DB circuit breaker is open`)
+        return NextResponse.json(
+          {
+            success: false,
+            error: 'Unable to load projects right now. Please retry.',
+            databaseWarning: 'Database temporarily busy — retrying shortly',
+          },
+          { status: 503 }
+        )
       }
       try {
         resolvedUserId = await resolveUserId(userIdParam)
@@ -201,22 +220,13 @@ export async function GET(request: NextRequest) {
       }
     }
 
-    if (!resolvedUserId) {
+    if (!resolvedUserId && !sandboxOnly) {
       console.error(`[${timestamp}] [GET /api/projects] resolveUserId returned empty id for: ${userIdParam}`)
       return NextResponse.json(
         { success: false, error: 'Unable to resolve user account' },
         { status: 503 }
       )
     }
-
-    console.log(`[${timestamp}] [GET /api/projects] Fetching projects for userId:`, resolvedUserId)
-
-    // Ensure hot-path indexes asynchronously without blocking the first request
-    void ensureProjectsPerformanceIndexes()
-
-    const sandboxParam = (searchParams.get('sandbox') || '').trim().toLowerCase()
-    const includeSandbox = searchParams.get('includeSandbox') === '1' || sandboxParam === 'include'
-    const sandboxOnly = sandboxParam === 'only'
 
     // Dedicated isolated Sandbox tab: return ONLY the 4 flagship sandbox demos
     // (preferring any materialized DB rows so edits stay visible, merged with
@@ -318,8 +328,20 @@ export async function GET(request: NextRequest) {
       return response
     }
 
+    console.log(`[${timestamp}] [GET /api/projects] Fetching projects for userId:`, resolvedUserId)
+
+    // Schedule hot-path index verification AFTER response flush so it never
+    // competes with the live request for a `pool.max=1` Cloud SQL slot.
+    try {
+      after(() => {
+        void ensureProjectsPerformanceIndexes()
+      })
+    } catch {
+      /* ignore outside Next.js request scope (e.g. unit tests) */
+    }
+
     const workspaceOwnerId = searchParams.get('workspaceOwnerId') || undefined
-    const scope = await buildAccessibleProjectsScope(resolvedUserId, {
+    const scope = await buildAccessibleProjectsScope(resolvedUserId!, {
       activeWorkspaceOwnerId: workspaceOwnerId,
     })
     // By default, isolate materialized sandbox UUIDs out of normal projects & Dashboard
@@ -406,13 +428,10 @@ export async function GET(request: NextRequest) {
 
     const metadataProjection = isSummary ? SUMMARY_METADATA_SQL : LITE_LIST_METADATA_SQL
 
-    const assignmentsPromise =
-      listParams.assignedPm === 'all' && includeFacets
-        ? fetchWorkspaceAssignments()
-        : Promise.resolve(cachedWorkspaceAssignments)
-
-    const [{ rows, count }, coreFacetRow, clientFacetRow, parallelAssignments] = await Promise.all([
-      Project.findAndCountAll({
+    const runListQuery = async () => {
+      // Single-query page + filtered total count via COUNT(*) OVER() (eliminates
+      // the extra COUNT(*) DB connection that Project.findAndCountAll opens).
+      const fetchedRows = await Project.findAll({
         where,
         attributes: [
           'id',
@@ -428,90 +447,144 @@ export async function GET(request: NextRequest) {
           'created_at',
           'updated_at',
           [sequelize.literal(metadataProjection), 'metadata'],
+          [sequelize.literal('COUNT(*) OVER()'), '_totalCount'],
         ],
         order,
         limit: pageSize,
         offset,
-      }),
-      includeFacets
-        ? (async () => {
-            // Fast scalar-only facet query: touches ZERO `metadata` JSONB TOAST blobs!
-            const bpList = BLUEPRINT_RAW_STEPS.map((s) => `'${s}'`).join(', ')
-            return (await Project.findOne({
-              where: baseAccessWhere,
-              attributes: [
-                [sequelize.literal(`COUNT(*) FILTER (WHERE status <> 'archived')`), 'totalNonArchived'],
-                [
-                  sequelize.literal(
-                    `COUNT(*) FILTER (WHERE status <> 'archived' AND (current_step IS NULL OR current_step IN (${bpList})))`
-                  ),
-                  'blueprintCount',
-                ],
-                [
-                  sequelize.literal(
-                    `COUNT(*) FILTER (WHERE status <> 'archived' AND current_step IS NOT NULL AND current_step NOT IN (${bpList}))`
-                  ),
-                  'productionCount',
-                ],
-                [
-                  sequelize.literal(
-                    `COUNT(*) FILTER (WHERE status <> 'archived' AND (status::text IN ('in_progress', 'in-progress', 'active', 'draft')))`
-                  ),
-                  'activeCount',
-                ],
-                [
-                  sequelize.literal(
-                    `COUNT(*) FILTER (WHERE status <> 'archived' AND (status = 'completed' OR (CASE WHEN (step_progress->>'overall') ~ '^[0-9]+(\\.[0-9]+)?$' THEN (step_progress->>'overall')::numeric ELSE 0 END) >= 100))`
-                  ),
-                  'completedCount',
-                ],
-                [sequelize.literal(`COUNT(*) FILTER (WHERE status = 'archived')`), 'archivedCount'],
-              ],
-              raw: true,
-            })) as any
-          })()
-        : Promise.resolve(null),
-      includeFacets
-        ? (async () => {
-            // Partial-index-backed client-order facet query: skips all non-client projects
-            // without decompressing their `metadata` JSONB blobs.
-            return (await Project.findOne({
-              where: {
-                [Op.and]: [
-                  baseAccessWhere,
-                  { status: { [Op.ne]: 'archived' } },
-                  sequelize.literal(
-                    `LOWER(COALESCE(metadata->'clientOrder'->>'isClientProject', 'false')) = 'true'`
-                  ),
-                ],
-              },
-              attributes: [
-                [sequelize.literal(`COUNT(*)`), 'clientTotal'],
-                [
-                  sequelize.literal(
-                    `COUNT(*) FILTER (WHERE metadata->'clientOrder'->>'actionState' = 'action_required')`
-                  ),
-                  'actionRequiredCount',
-                ],
-                [
-                  sequelize.literal(
-                    `COUNT(*) FILTER (WHERE metadata->'clientOrder'->>'actionState' = 'waiting_on_client')`
-                  ),
-                  'waitingOnClientCount',
-                ],
-                [
-                  sequelize.literal(
-                    `COUNT(*) FILTER (WHERE metadata->'clientOrder'->>'actionState' = 'client_approved')`
-                  ),
-                  'clientApprovedCount',
-                ],
-              ],
-              raw: true,
-            })) as any
-          })()
-        : Promise.resolve(null),
-      assignmentsPromise,
-    ])
+      })
+      let totalCount = fetchedRows.length
+      if (fetchedRows.length > 0) {
+        const rawTotal =
+          (fetchedRows[0] as any).getDataValue?.('_totalCount') ??
+          (fetchedRows[0] as any)._totalCount
+        const parsed = Number(rawTotal)
+        if (Number.isFinite(parsed) && parsed >= fetchedRows.length) {
+          totalCount = parsed
+        }
+      } else if (offset > 0) {
+        totalCount = await Project.count({ where })
+      }
+      return { rows: fetchedRows, count: totalCount }
+    }
+
+    const runCoreFacetQuery = async () => {
+      if (!includeFacets) return null
+      // Fast scalar-only facet query: touches ZERO `metadata` JSONB TOAST blobs!
+      const bpList = BLUEPRINT_RAW_STEPS.map((s) => `'${s}'`).join(', ')
+      return (await Project.findOne({
+        where: baseAccessWhere,
+        attributes: [
+          [sequelize.literal(`COUNT(*) FILTER (WHERE status <> 'archived')`), 'totalNonArchived'],
+          [
+            sequelize.literal(
+              `COUNT(*) FILTER (WHERE status <> 'archived' AND (current_step IS NULL OR current_step IN (${bpList})))`
+            ),
+            'blueprintCount',
+          ],
+          [
+            sequelize.literal(
+              `COUNT(*) FILTER (WHERE status <> 'archived' AND current_step IS NOT NULL AND current_step NOT IN (${bpList}))`
+            ),
+            'productionCount',
+          ],
+          [
+            sequelize.literal(
+              `COUNT(*) FILTER (WHERE status <> 'archived' AND (status::text IN ('in_progress', 'in-progress', 'active', 'draft')))`
+            ),
+            'activeCount',
+          ],
+          [
+            sequelize.literal(
+              `COUNT(*) FILTER (WHERE status <> 'archived' AND (status = 'completed' OR (CASE WHEN (step_progress->>'overall') ~ '^[0-9]+(\\.[0-9]+)?$' THEN (step_progress->>'overall')::numeric ELSE 0 END) >= 100))`
+            ),
+            'completedCount',
+          ],
+          [sequelize.literal(`COUNT(*) FILTER (WHERE status = 'archived')`), 'archivedCount'],
+        ],
+        raw: true,
+      })) as any
+    }
+
+    const runClientFacetQuery = async () => {
+      if (!includeFacets) return null
+      // Partial-index-backed client-order facet query: skips all non-client projects
+      // without decompressing their `metadata` JSONB blobs.
+      return (await Project.findOne({
+        where: {
+          [Op.and]: [
+            baseAccessWhere,
+            { status: { [Op.ne]: 'archived' } },
+            sequelize.literal(
+              `LOWER(COALESCE(metadata->'clientOrder'->>'isClientProject', 'false')) = 'true'`
+            ),
+          ],
+        },
+        attributes: [
+          [sequelize.literal(`COUNT(*)`), 'clientTotal'],
+          [
+            sequelize.literal(
+              `COUNT(*) FILTER (WHERE metadata->'clientOrder'->>'actionState' = 'action_required')`
+            ),
+            'actionRequiredCount',
+          ],
+          [
+            sequelize.literal(
+              `COUNT(*) FILTER (WHERE metadata->'clientOrder'->>'actionState' = 'waiting_on_client')`
+            ),
+            'waitingOnClientCount',
+          ],
+          [
+            sequelize.literal(
+              `COUNT(*) FILTER (WHERE metadata->'clientOrder'->>'actionState' = 'client_approved')`
+            ),
+            'clientApprovedCount',
+          ],
+        ],
+        raw: true,
+      })) as any
+    }
+
+    const runAssignmentsQuery = async () =>
+      listParams.assignedPm === 'all' && includeFacets
+        ? fetchWorkspaceAssignments()
+        : cachedWorkspaceAssignments
+
+    let rows: any[] = []
+    let count = 0
+    let coreFacetRow: any = null
+    let clientFacetRow: any = null
+    let parallelAssignments: typeof cachedWorkspaceAssignments = cachedWorkspaceAssignments
+
+    if (selectedConnectionIsPooled) {
+      const [listResult, coreRes, clientRes, assignRes] = await Promise.all([
+        runListQuery(),
+        runCoreFacetQuery(),
+        runClientFacetQuery(),
+        runAssignmentsQuery(),
+      ])
+      rows = listResult.rows
+      count = listResult.count
+      coreFacetRow = coreRes
+      clientFacetRow = clientRes
+      parallelAssignments = assignRes
+    } else {
+      // Unpooled / Cloud SQL (`pool.max=1, maxUses=1`): run sequentially so
+      // concurrent Promise.all queries never pile up in the single-slot pool queue.
+      const listResult = await runListQuery()
+      rows = listResult.rows
+      count = listResult.count
+      if (includeFacets) {
+        coreFacetRow = await runCoreFacetQuery()
+        if (Number(coreFacetRow?.totalNonArchived || 0) > 0) {
+          clientFacetRow = await runClientFacetQuery()
+          parallelAssignments = await runAssignmentsQuery()
+        } else {
+          clientFacetRow = null
+          parallelAssignments = []
+        }
+      }
+    }
 
     if (parallelAssignments !== null) {
       cachedWorkspaceAssignments = parallelAssignments

@@ -10,7 +10,18 @@ vi.mock('@/models', () => ({
   },
 }))
 
-import { hasColumns, hasTables } from '@/lib/database/schemaProbe'
+vi.mock('@/config/database', () => ({
+  sequelize: {
+    query: (...args: unknown[]) => query(...args),
+  },
+}))
+
+import {
+  clearSchemaProbeCacheForTests,
+  hasColumns,
+  hasTables,
+  prefetchTablesAndColumns,
+} from '@/lib/database/schemaProbe'
 
 function readSource(relativePath: string): string {
   return readFileSync(path.join(process.cwd(), relativePath), 'utf8')
@@ -106,5 +117,31 @@ describe('the lazy migrations probe before issuing DDL', () => {
     expect(probeAt).toBeLessThan(createAt)
     const body = source.slice(probeAt, createAt)
     expect(body).toContain('schemaCompleted = true')
+  })
+})
+
+describe('prefetchTablesAndColumns', () => {
+  beforeEach(() => {
+    query.mockReset()
+    clearSchemaProbeCacheForTests()
+  })
+
+  it('answers hasTables and multiple hasColumns calls from one single information_schema query', async () => {
+    query.mockResolvedValue([
+      { table_name: 'customer_consents', column_name: 'consented_visual_likeness' },
+      { table_name: 'customer_consents', column_name: 'consented_voice_localization' },
+      { table_name: 'workspace_members', column_name: 'invite_token' },
+      { table_name: 'workspace_members', column_name: 'invite_expires_at' },
+    ])
+
+    await prefetchTablesAndColumns(['customer_consents', 'workspace_members'])
+    expect(query).toHaveBeenCalledTimes(1)
+
+    expect(await hasTables(['customer_consents', 'workspace_members'])).toBe(true)
+    expect(await hasColumns('customer_consents', ['consented_visual_likeness', 'consented_voice_localization'])).toBe(true)
+    expect(await hasColumns('workspace_members', ['invite_token', 'invite_expires_at'])).toBe(true)
+    expect(await hasColumns('workspace_members', ['missing_col'])).toBe(false)
+    // Still only 1 DB round trip total!
+    expect(query).toHaveBeenCalledTimes(1)
   })
 })

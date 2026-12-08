@@ -1,5 +1,9 @@
 import { sequelize } from '@/config/database'
 import { hasColumns, hasTables } from '@/lib/database/schemaProbe'
+import {
+  prefetchTablesAndColumns,
+  clearSchemaProbeCacheForTests,
+} from '@/lib/database/schemaProbe'
 
 export const COMMERCIAL_ADDENDUM_VERSION = '2026-11-v1'
 export const CUSTOMER_CONSENT_VERSION = '2026-11-v2'
@@ -13,8 +17,8 @@ const PRODUCER_TABLES = [
   'series_assignments',
 ] as const
 
-let schemaInProgress = false
 let schemaCompleted = false
+let schemaInFlight: Promise<void> | null = null
 
 /**
  * Idempotently ensures B2B2C Service Provider & Universal Team tables exist.
@@ -23,17 +27,13 @@ let schemaCompleted = false
  */
 export async function ensureProducerPlatformSchema(): Promise<void> {
   if (schemaCompleted) return
+  if (schemaInFlight) return schemaInFlight
 
-  if (schemaInProgress) {
-    for (let i = 0; i < 100; i++) {
-      await new Promise((r) => setTimeout(r, 100))
-      if (schemaCompleted) return
-    }
-    throw new Error('[migrateProducerPlatform] Schema migration timeout')
-  }
+  schemaInFlight = (async () => {
+    // Batch-probe all 6 producer tables + incremental columns in ONE single
+    // information_schema round trip (instead of 5 separate DB connections).
+    await prefetchTablesAndColumns(PRODUCER_TABLES)
 
-  schemaInProgress = true
-  try {
     if (await hasTables([...PRODUCER_TABLES])) {
       // Check incremental columns with read-only metadata probes before issuing
       // ALTER TABLE DDL (which acquires AccessExclusiveLock and stalls reads on
@@ -199,12 +199,15 @@ export async function ensureProducerPlatformSchema(): Promise<void> {
     `)
 
     schemaCompleted = true
-  } finally {
-    schemaInProgress = false
-  }
+  })().finally(() => {
+    schemaInFlight = null
+  })
+
+  return schemaInFlight
 }
 
 export function resetProducerPlatformSchemaCacheForTests(): void {
   schemaCompleted = false
-  schemaInProgress = false
+  schemaInFlight = null
+  clearSchemaProbeCacheForTests()
 }

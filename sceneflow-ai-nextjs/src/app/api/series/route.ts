@@ -5,8 +5,8 @@ import { Series, DEFAULT_MAX_EPISODES } from '@/models/Series'
 import { Project } from '@/models/Project'
 import SeriesAssignment from '@/models/SeriesAssignment'
 import WorkspaceMember from '@/models/WorkspaceMember'
-import { sequelize } from '@/config/database'
-import { resolveUser } from '@/lib/userHelper'
+import { isDatabaseCircuitOpen, sequelize } from '@/config/database'
+import { resolveUser, resolveUserId } from '@/lib/userHelper'
 import { getAuthenticatedUserId } from '@/lib/projectAccess'
 import { resolveContentIntentFromMetadata } from '@/lib/content/contentIntent'
 import { buildAccessibleSeriesWhere } from '@/lib/producer/workspaceProjectsQuery'
@@ -92,9 +92,14 @@ export async function GET(request: NextRequest) {
       if (!userIdParam) {
         return NextResponse.json({ success: false, error: 'Missing userId' }, { status: 401 })
       }
+      if (isDatabaseCircuitOpen()) {
+        return NextResponse.json(
+          { success: false, error: 'Unable to resolve user account' },
+          { status: 503 }
+        )
+      }
       try {
-        const resolvedUser = await resolveUser(userIdParam)
-        resolvedUserId = resolvedUser.id
+        resolvedUserId = await resolveUserId(userIdParam)
       } catch (err) {
         console.error(`[${timestamp}] [GET /api/series] Failed to resolve user:`, err)
         if (process.env.ALLOW_DEMO_FALLBACK === 'true' && process.env.NODE_ENV !== 'production') {

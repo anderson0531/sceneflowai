@@ -3,6 +3,11 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 const mockFindByPk = vi.fn()
 const mockResolveUser = vi.fn()
 const mockResolveUserId = vi.fn()
+const mockGetServerSession = vi.fn()
+
+vi.mock('next-auth', () => ({
+  getServerSession: (...args: unknown[]) => mockGetServerSession(...args),
+}))
 
 vi.mock('@/lib/auth', () => ({
   authOptions: {},
@@ -25,7 +30,11 @@ vi.mock('@/lib/userHelper', () => ({
   resolveUserId: (...args: unknown[]) => mockResolveUserId(...args),
 }))
 
-import { assertProjectAccess, isSyntheticTempUserEmail } from '@/lib/projectAccess'
+import {
+  assertProjectAccess,
+  getAuthenticatedUserId,
+  isSyntheticTempUserEmail,
+} from '@/lib/projectAccess'
 
 describe('isSyntheticTempUserEmail', () => {
   it('detects synthetic localStorage placeholder emails', () => {
@@ -95,5 +104,40 @@ describe('assertProjectAccess', () => {
       expect(res.status).toBe(403)
     }
     expect(update).not.toHaveBeenCalled()
+  })
+})
+
+describe('getAuthenticatedUserId DB unavailability resilience', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+  })
+
+  it('does not retry resolveUserId with email when DB is unavailable / circuit breaker is open', async () => {
+    mockGetServerSession.mockResolvedValue({
+      user: { id: 'f47ac10b-58cc-4372-a567-0e02b2c3d479', email: 'producer@sceneflowai.studio' },
+    })
+    const circuitErr = Object.assign(
+      new Error('Database circuit breaker open: Database connect timeout after 20000ms'),
+      { name: 'SequelizeConnectionRefusedError' }
+    )
+    mockResolveUserId.mockRejectedValue(circuitErr)
+
+    const result = await getAuthenticatedUserId()
+    expect(result).toBeNull()
+    expect(mockResolveUserId).toHaveBeenCalledTimes(1)
+    expect(mockResolveUserId).toHaveBeenCalledWith('f47ac10b-58cc-4372-a567-0e02b2c3d479')
+  })
+
+  it('still falls back to email lookup when user.id is genuinely not found in DB', async () => {
+    mockGetServerSession.mockResolvedValue({
+      user: { id: 'legacy-deleted-uuid', email: 'producer@sceneflowai.studio' },
+    })
+    mockResolveUserId
+      .mockRejectedValueOnce(new Error('User not found: legacy-deleted-uuid'))
+      .mockResolvedValueOnce('canonical-uuid-123')
+
+    const result = await getAuthenticatedUserId()
+    expect(result).toBe('canonical-uuid-123')
+    expect(mockResolveUserId).toHaveBeenCalledTimes(2)
   })
 })

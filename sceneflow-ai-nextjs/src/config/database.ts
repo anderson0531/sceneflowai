@@ -1,4 +1,4 @@
-import { Sequelize } from 'sequelize'
+import { Sequelize, type Options } from 'sequelize'
 import pg from 'pg'
 import dotenv from 'dotenv'
 import { mkdirSync, writeFileSync } from 'fs'
@@ -346,23 +346,35 @@ function ensureCloudSqlOpts() {
   return cloudSqlOptsPromise
 }
 
+const DB_CIRCUIT_COOLDOWN_MS = 15_000
+const DB_CONNECT_TIMEOUT_MS = 20_000
+const CONSECUTIVE_TIMEOUTS_TO_TRIP = 2
+const TIMEOUT_STRIKE_DEDUP_MS = 2_000
+const DEFAULT_POSTGRES_VERSION = process.env.DB_POSTGRES_VERSION?.trim() || '15.0.0'
+
+type SequelizeOptionsWithVersion = Options & { databaseVersion?: string }
+
 function createSequelize(): Sequelize {
   if (cloudSqlEnabled) {
-    return new Sequelize(process.env.DB_NAME!, process.env.DB_USER!, process.env.DB_PASSWORD!, {
+    const opts: SequelizeOptionsWithVersion = {
       dialect: 'postgres',
       dialectModule: pg,
+      databaseVersion: DEFAULT_POSTGRES_VERSION,
       host: '127.0.0.1',
       port: 5432,
-      dialectOptions: {},
+      dialectOptions: {
+        connectionTimeoutMillis: DB_CONNECT_TIMEOUT_MS,
+      },
       hooks: {
         beforeConnect: async (config: Record<string, unknown>) => {
-          const opts = await ensureCloudSqlOpts()
-          config.stream = opts.stream
+          const cloudOpts = await ensureCloudSqlOpts()
+          config.stream = cloudOpts.stream
           const dialectOptions =
             config.dialectOptions && typeof config.dialectOptions === 'object'
               ? (config.dialectOptions as Record<string, unknown>)
               : {}
-          dialectOptions.stream = opts.stream
+          dialectOptions.stream = cloudOpts.stream
+          dialectOptions.connectionTimeoutMillis = DB_CONNECT_TIMEOUT_MS
           config.dialectOptions = dialectOptions
           if (config.query && typeof config.query === 'object') {
             const query = config.query as Record<string, unknown>
@@ -374,14 +386,16 @@ function createSequelize(): Sequelize {
       retry,
       logging: false,
       define,
-    })
+    }
+    return new Sequelize(process.env.DB_NAME!, process.env.DB_USER!, process.env.DB_PASSWORD!, opts)
   }
 
   const isLocal = hostLooksLocal(rawConnectionString!)
   if (isLocal) {
-    return new Sequelize(rawConnectionString!, {
+    const opts: SequelizeOptionsWithVersion = {
       dialect: 'postgres',
       dialectModule: pg,
+      databaseVersion: DEFAULT_POSTGRES_VERSION,
       dialectOptions: { ssl: false },
       hooks: {
         beforeConnect: async (config: Record<string, unknown>) => {
@@ -395,17 +409,20 @@ function createSequelize(): Sequelize {
       retry,
       logging: false,
       define,
-    })
+    }
+    return new Sequelize(rawConnectionString!, opts)
   }
 
   const { host, port, username, password, database } = parsePostgresUrl(rawConnectionString!)
-  return new Sequelize(database, username, password, {
+  const opts: SequelizeOptionsWithVersion = {
     dialect: 'postgres',
     dialectModule: pg,
+    databaseVersion: DEFAULT_POSTGRES_VERSION,
     host,
     port,
     dialectOptions: {
       ssl: remoteSsl,
+      connectionTimeoutMillis: DB_CONNECT_TIMEOUT_MS,
     },
     hooks: {
       beforeConnect: async (config: Record<string, unknown>) => {
@@ -420,7 +437,8 @@ function createSequelize(): Sequelize {
     retry,
     logging: false,
     define,
-  })
+  }
+  return new Sequelize(database, username, password, opts)
 }
 
 export let sequelize = createSequelize()
@@ -508,12 +526,10 @@ async function resetDatabaseConnectionCoalesced(): Promise<void> {
  * all ~72 routes that call `sequelize.authenticate()` or models directly, without
  * threading `ensureDatabaseConnection` through each call site.
  */
-const DB_CIRCUIT_COOLDOWN_MS = 15_000
-const DB_CONNECT_TIMEOUT_MS = 20_000
-const CONSECUTIVE_TIMEOUTS_TO_TRIP = 2
 let dbCircuitOpenUntil = 0
 let dbCircuitReason = ''
 let consecutiveTimeouts = 0
+let lastTimeoutStrikeAt = 0
 
 export function isDatabaseCircuitOpen(): boolean {
   return Date.now() < dbCircuitOpenUntil
@@ -544,7 +560,13 @@ function shouldTripDatabaseCircuit(error: unknown): boolean {
   if (isTransientConnectionCapacityError(error)) return false
   if (isHardInfrastructureFailure(error)) return true
   if (isTimeoutOrTransientNetworkError(error)) {
-    consecutiveTimeouts += 1
+    const now = Date.now()
+    // Deduplicate concurrent waiters failing on the same stalled handshake so a
+    // single burst never counts as multiple consecutive timeouts.
+    if (now - lastTimeoutStrikeAt >= TIMEOUT_STRIKE_DEDUP_MS) {
+      consecutiveTimeouts += 1
+      lastTimeoutStrikeAt = now
+    }
     return consecutiveTimeouts >= CONSECUTIVE_TIMEOUTS_TO_TRIP
   }
   return false
@@ -568,7 +590,7 @@ function withConnectionTimeout<T>(
       (value) => {
         clearTimeout(timer)
         if (settled) {
-          // Never leak a pool.max=1 socket if getConnection resolves after timeout.
+          // Never leak a backend socket if the underlying connect resolves after timeout.
           onLateResolve?.(value)
           return
         }
@@ -589,15 +611,43 @@ function installGlobalSslSelfHeal(instance: Sequelize): void {
   const manager = instance.connectionManager as {
     getConnection: (options?: unknown) => Promise<unknown>
     releaseConnection?: (connection: unknown) => Promise<void> | void
+    _connect?: (config: unknown) => Promise<unknown>
+    _disconnect?: (connection: unknown) => Promise<unknown>
   }
   const originalGetConnection = manager.getConnection.bind(manager)
   const releaseLateConnection = (conn: unknown) => {
     try {
-      if (typeof manager.releaseConnection === 'function') {
-        void Promise.resolve(manager.releaseConnection(conn)).catch(() => {})
+      if (typeof manager._disconnect === 'function') {
+        void Promise.resolve(manager._disconnect(conn)).catch(() => {})
+        return
+      }
+      const pgClient = conn as { end?: () => unknown } | null
+      if (pgClient && typeof pgClient.end === 'function') {
+        void Promise.resolve(pgClient.end()).catch(() => {})
       }
     } catch {
       /* best-effort */
+    }
+  }
+
+  // Bound ONLY the actual TCP/mTLS/Cloud SQL handshake (`_connect`), NOT
+  // `pool.acquire()` queue waiting in `getConnection()`. Under Cloud SQL with
+  // `pool.max=1, maxUses=1`, concurrent Fluid Compute queries queue in
+  // `pool.acquire()` while earlier queries succeed; timing out the queue wait
+  // falsely threw `Database connect timeout` and tripped the 15s circuit breaker
+  // on a healthy database.
+  if (typeof manager._connect === 'function') {
+    const originalConnect = manager._connect.bind(manager)
+    manager._connect = async (config: unknown) => {
+      const conn = await withConnectionTimeout(
+        originalConnect(config),
+        DB_CONNECT_TIMEOUT_MS,
+        releaseLateConnection
+      )
+      dbCircuitOpenUntil = 0
+      consecutiveTimeouts = 0
+      lastTimeoutStrikeAt = 0
+      return conn
     }
   }
 
@@ -609,13 +659,10 @@ function installGlobalSslSelfHeal(instance: Sequelize): void {
     }
 
     try {
-      const conn = await withConnectionTimeout(
-        originalGetConnection(options),
-        DB_CONNECT_TIMEOUT_MS,
-        releaseLateConnection
-      )
+      const conn = await originalGetConnection(options)
       dbCircuitOpenUntil = 0
       consecutiveTimeouts = 0
+      lastTimeoutStrikeAt = 0
       return conn
     } catch (error) {
       if (shouldTripDatabaseCircuit(error)) {
@@ -645,13 +692,10 @@ function installGlobalSslSelfHeal(instance: Sequelize): void {
       )
       await resetDatabaseConnectionCoalesced()
       try {
-        const retried = await withConnectionTimeout(
-          originalGetConnection(options),
-          DB_CONNECT_TIMEOUT_MS,
-          releaseLateConnection
-        )
+        const retried = await originalGetConnection(options)
         dbCircuitOpenUntil = 0
         consecutiveTimeouts = 0
+        lastTimeoutStrikeAt = 0
         return retried
       } catch (retryError) {
         if (shouldTripDatabaseCircuit(retryError) || isSslOrCertConnectionError(retryError)) {

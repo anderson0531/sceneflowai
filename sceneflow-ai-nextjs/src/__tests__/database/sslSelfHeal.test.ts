@@ -232,4 +232,16 @@ describe('database circuit breaker & connect timeout guardrails', () => {
     expect(DATABASE_CONFIG).toContain('onLateResolve?.(value)')
     expect(DATABASE_CONFIG).toContain('consecutiveTimeouts = 0')
   })
+
+  it('bounds actual socket _connect() instead of pool.acquire() queue waiting and deduplicates burst timeouts', () => {
+    expect(DATABASE_CONFIG).toContain('manager._connect = async')
+    expect(DATABASE_CONFIG).toContain('originalConnect(config)')
+    expect(DATABASE_CONFIG).toContain('TIMEOUT_STRIKE_DEDUP_MS')
+    expect(DATABASE_CONFIG).toContain('databaseVersion: DEFAULT_POSTGRES_VERSION')
+    // getConnection must NOT wrap originalGetConnection in withConnectionTimeout (pool.acquire queue wait)
+    const getConnStart = DATABASE_CONFIG.indexOf('manager.getConnection = async')
+    const getConnBody = DATABASE_CONFIG.slice(getConnStart)
+    expect(getConnBody).not.toContain('withConnectionTimeout(\n        originalGetConnection')
+    expect(getConnBody).not.toContain('withConnectionTimeout(\n          originalGetConnection')
+  })
 })

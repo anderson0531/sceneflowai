@@ -133,14 +133,22 @@ export function useDashboardData(options?: { pinnedProjectId?: string | null }):
         seriesParams.set('workspaceOwnerId', activeWorkspaceOwnerId)
       }
 
-      const [subStatusData, projectsRes, seriesRes] = await Promise.all([
+      const projectsUrl = `/api/projects?${projectParams.toString()}`
+      const [subStatusData, initialProjectsRes, seriesRes] = await Promise.all([
         fetchSubscriptionStatusCached({
           userKey: userId,
           force: forceSubscriptionRefresh,
         }),
-        fetch(`/api/projects?${projectParams.toString()}`),
+        fetch(projectsUrl),
         fetch(`/api/series?${seriesParams.toString()}`),
       ])
+
+      // Auto-retry projects once on transient 503 (e.g. cold Cloud SQL handshake)
+      let projectsRes = initialProjectsRes
+      if (projectsRes.status === 503) {
+        await new Promise((resolve) => setTimeout(resolve, 2500))
+        projectsRes = await fetch(projectsUrl)
+      }
 
       // Parse subscription & credits from the single cached status payload
       if (subStatusData?.success) {

@@ -6,6 +6,32 @@ import { ensureUserLocaleColumnsOnce } from '@/lib/database/migrateI18n'
 
 const TAG = '[userHelper]'
 
+const USER_ID_CACHE_TTL_MS = 5 * 60 * 1000
+const USER_ID_CACHE_MAX_ENTRIES = 500
+const resolvedUserIdCache = new Map<string, { id: string; expiresAt: number }>()
+
+function getCachedResolvedUserId(key: string): string | null {
+  const entry = resolvedUserIdCache.get(key)
+  if (!entry) return null
+  if (Date.now() >= entry.expiresAt) {
+    resolvedUserIdCache.delete(key)
+    return null
+  }
+  return entry.id
+}
+
+function setCachedResolvedUserId(key: string, id: string): void {
+  if (resolvedUserIdCache.size >= USER_ID_CACHE_MAX_ENTRIES) {
+    const oldestKey = resolvedUserIdCache.keys().next().value
+    if (oldestKey !== undefined) resolvedUserIdCache.delete(oldestKey)
+  }
+  resolvedUserIdCache.set(key, { id, expiresAt: Date.now() + USER_ID_CACHE_TTL_MS })
+}
+
+export function clearResolvedUserIdCacheForTests(): void {
+  resolvedUserIdCache.clear()
+}
+
 function isUUID(str: string): boolean {
   return /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(str)
 }
@@ -27,6 +53,15 @@ function readUserId(user: User): string | undefined {
 
 function applyUserId(user: User, id: string): void {
   user.setDataValue('id', id)
+}
+
+async function fetchUserIdRawById(id: string): Promise<string | null> {
+  const rows = await sequelize.query<{ id: string }>(
+    `SELECT id::text AS id FROM public.users WHERE id = :id LIMIT 1`,
+    { replacements: { id }, type: QueryTypes.SELECT }
+  )
+  const found = rows[0]?.id
+  return found != null && found !== '' ? String(found) : null
 }
 
 async function fetchUserIdRawByEmail(email: string): Promise<string | null> {
@@ -169,17 +204,60 @@ export async function resolveUser(userIdOrEmail: string): Promise<User> {
     throw new Error(`User not found: ${userIdOrEmail}`)
   }
 
-  return ensureUserRowHasId(user)
+  const ensured = await ensureUserRowHasId(user)
+  const ensuredId = readUserId(ensured)
+  if (ensuredId) {
+    setCachedResolvedUserId(ensuredId.toLowerCase(), ensuredId)
+    const emailVal = ensured.getDataValue('email') ?? (ensured as User & { email?: string }).email
+    if (emailVal) {
+      setCachedResolvedUserId(normalizeEmail(String(emailVal)), ensuredId)
+    }
+  }
+  return ensured
 }
 
 /**
  * Resolve user ID (UUID) from either UUID or email address.
+ *
+ * Uses a fast single-column lookup + short per-isolate TTL cache so hot API
+ * routes (/api/projects, /api/series, /api/workspace/members) do not pay a full
+ * schema-probe + 40-column SELECT on every request.
  */
 export async function resolveUserId(userIdOrEmail: string): Promise<string> {
-  const user = await resolveUser(userIdOrEmail)
+  const trimmed = (userIdOrEmail || '').trim()
+  if (!trimmed) {
+    throw new Error('User ID or email is required')
+  }
+
+  const cacheKey = isUUID(trimmed) ? trimmed.toLowerCase() : normalizeEmail(trimmed)
+  const cached = getCachedResolvedUserId(cacheKey)
+  if (cached) {
+    return cached
+  }
+
+  if (isUUID(trimmed)) {
+    const rawId = await fetchUserIdRawById(trimmed)
+    if (!rawId) {
+      throw new Error(`User not found: ${trimmed}`)
+    }
+    setCachedResolvedUserId(cacheKey, rawId)
+    setCachedResolvedUserId(rawId.toLowerCase(), rawId)
+    return rawId
+  }
+
+  const rawByEmail = await fetchUserIdRawByEmail(trimmed)
+  if (rawByEmail) {
+    setCachedResolvedUserId(cacheKey, rawByEmail)
+    setCachedResolvedUserId(rawByEmail.toLowerCase(), rawByEmail)
+    return rawByEmail
+  }
+
+  const user = await resolveUser(trimmed)
   const id = readUserId(user)
   if (!id) {
-    throw new Error(`${TAG} User has no id after full resolution: ${userIdOrEmail}`)
+    throw new Error(`${TAG} User has no id after full resolution: ${trimmed}`)
   }
+  setCachedResolvedUserId(cacheKey, id)
+  setCachedResolvedUserId(id.toLowerCase(), id)
   return id
 }

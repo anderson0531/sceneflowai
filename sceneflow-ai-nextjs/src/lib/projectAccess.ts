@@ -3,6 +3,7 @@ import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
 import { AuthService } from '@/services/AuthService'
 import { resolveUser, resolveUserId } from '@/lib/userHelper'
+import { isDatabaseUnavailableError } from '@/lib/database/connectionDiagnostics'
 import Project from '@/models/Project'
 import {
   checkWorkspaceProjectAccess,
@@ -29,7 +30,10 @@ export async function getAuthenticatedUserId(req?: NextRequest): Promise<string 
     if (user?.id) {
       try {
         return await resolveUserId(user.id)
-      } catch {
+      } catch (err) {
+        if (isDatabaseUnavailableError(err)) {
+          return null
+        }
         if (user.email) return await resolveUserId(user.email)
       }
     }
@@ -48,7 +52,10 @@ export async function getAuthenticatedUserId(req?: NextRequest): Promise<string 
       if (vr.success && vr.user?.id) {
         try {
           return await resolveUserId(vr.user.id)
-        } catch {
+        } catch (err) {
+          if (isDatabaseUnavailableError(err)) {
+            return null
+          }
           if (vr.user.email) return await resolveUserId(vr.user.email)
         }
       }

@@ -293,8 +293,10 @@ export default function ProjectsPage() {
   }, [session?.user?.id])
 
   // Load workspace team members (for multi-PM filter + inline/bulk assignment)
+  // Deferred until initial project list finishes and gated on producer team access
+  // so it never competes with GET /api/projects on a pool.max=1 Cloud SQL isolate.
   useEffect(() => {
-    if (authStatus !== 'authenticated') return
+    if (authStatus !== 'authenticated' || !canAccessProducerTeam || loading) return
     let active = true
     ;(async () => {
       try {
@@ -314,7 +316,7 @@ export default function ProjectsPage() {
     return () => {
       active = false
     }
-  }, [authStatus])
+  }, [authStatus, canAccessProducerTeam, loading])
 
   const loadProjects = useCallback(async () => {
     abortRef.current?.abort()
@@ -355,9 +357,18 @@ export default function ProjectsPage() {
         qs.set('workspaceOwnerId', activeWorkspaceOwnerId)
       }
 
-      const res = await fetch(`/api/projects?${qs.toString()}`, {
+      const requestUrl = `/api/projects?${qs.toString()}`
+      let res = await fetch(requestUrl, {
         signal: controller.signal,
       })
+      // Auto-retry once on transient 503 (e.g. cold Cloud SQL connect / brief DB saturation)
+      if (res.status === 503 && !controller.signal.aborted) {
+        await new Promise((resolve) => setTimeout(resolve, 2500))
+        if (controller.signal.aborted) return
+        res = await fetch(requestUrl, {
+          signal: controller.signal,
+        })
+      }
       const data = await res.json().catch(() => ({}))
 
       if (controller.signal.aborted) return

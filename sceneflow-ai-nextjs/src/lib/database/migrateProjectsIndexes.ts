@@ -1,5 +1,5 @@
 import { QueryTypes } from 'sequelize'
-import { sequelize } from '@/config/database'
+import { isDatabaseCircuitOpen, sequelize } from '@/config/database'
 
 const REQUIRED_PROJECT_INDEXES = [
   'idx_projects_user_updated_at',
@@ -37,10 +37,11 @@ async function hasProjectIndexes(names: readonly string[]): Promise<boolean> {
  *   TOASTed `metadata` JSONB on non-client projects.
  *
  * Short-circuits after a single `pg_indexes` probe per warm isolate and never
- * throws to callers if DDL fails.
+ * throws to callers if DDL fails. Uses CONCURRENTLY so live reads/writes on
+ * `projects` are never blocked.
  */
 export async function ensureProjectsPerformanceIndexes(): Promise<void> {
-  if (indexesCompleted) return
+  if (indexesCompleted || isDatabaseCircuitOpen()) return
   if (indexesPromise) return indexesPromise
 
   indexesPromise = (async () => {
@@ -51,10 +52,12 @@ export async function ensureProjectsPerformanceIndexes(): Promise<void> {
       }
 
       await sequelize.query(`
-        CREATE INDEX IF NOT EXISTS idx_projects_user_updated_at
+        CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_projects_user_updated_at
           ON projects (user_id, updated_at DESC);
+      `)
 
-        CREATE INDEX IF NOT EXISTS idx_projects_client_orders_active
+      await sequelize.query(`
+        CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_projects_client_orders_active
           ON projects (user_id)
           WHERE status <> 'archived'
             AND LOWER(COALESCE(metadata->'clientOrder'->>'isClientProject', 'false')) = 'true';
