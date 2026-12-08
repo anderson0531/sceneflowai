@@ -1,6 +1,7 @@
 import { User, SubscriptionTier, CreditLedger, Project, sequelize } from '@/models'
 import { Op } from 'sequelize'
 import { resolveUser } from '@/lib/userHelper'
+import { isAdminEmail } from '@/lib/adminUtils'
 import {
   CHARTER_OFFER_CATALOG,
   getTierCredits,
@@ -1000,6 +1001,9 @@ export class SubscriptionService {
     maxProjects: number | null
   }> {
     const resolvedUser = await resolveUser(userId)
+    if (isAdminEmail(resolvedUser.email)) {
+      return { canCreateProject: true, currentProjects: 0, maxProjects: null }
+    }
     const userUuid = resolvedUser.id
     const subscription = await this.getUserSubscription(userUuid)
     const tier = subscription.tier
@@ -1037,15 +1041,18 @@ export class SubscriptionService {
     currentScenes: number
     maxScenes: number | null
   }> {
-    const subscription = await this.getUserSubscription(userId)
+    const resolvedUser = await resolveUser(userId)
+    if (isAdminEmail(resolvedUser.email)) {
+      return { canAddScene: true, currentScenes: 0, maxScenes: null }
+    }
+
+    const subscription = await this.getUserSubscription(resolvedUser.id)
     const tier = subscription.tier
     
     if (!tier?.max_scenes_per_project) {
       return { canAddScene: true, currentScenes: 0, maxScenes: null }
     }
     
-    // Note: projectId should already be a UUID, but we resolve user to ensure consistency
-    const resolvedUser = await resolveUser(userId)
     const project = await Project.findByPk(projectId)
     if (!project) throw new Error('Project not found')
     // Verify project belongs to user

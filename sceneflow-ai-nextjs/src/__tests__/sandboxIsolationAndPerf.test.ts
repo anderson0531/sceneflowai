@@ -85,6 +85,9 @@ describe('Phase 1: Sandbox Isolation & Normal Project Panel Controls', () => {
     expect(dupSrc).toContain('delete cloned.storyboardShareLink')
     expect(dupSrc).toContain('delete cloned.screeningRoomShareLink')
     expect(dupSrc).toContain('clonedFromSandbox: isDemo')
+
+    const subSvcSrc = readRepoFile('src/services/SubscriptionService.ts')
+    expect(subSvcSrc).toContain('isAdminEmail(resolvedUser.email)')
   })
 
   it('preserves pinned normal projects across Blueprint views and outside top 24 on Dashboard', () => {
