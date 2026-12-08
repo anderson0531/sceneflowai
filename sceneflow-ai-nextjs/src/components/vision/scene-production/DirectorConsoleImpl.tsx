@@ -2187,12 +2187,17 @@ export function DirectorConsoleRoot({
         }
       }
 
+      const requestedConcurrency =
+        typeof options.concurrency === 'number' && Number.isFinite(options.concurrency)
+          ? Math.max(1, Math.min(CONCURRENCY_DEFAULTS.VIDEO_GENERATION, Math.floor(options.concurrency)))
+          : 1
+
       processQueue({
         mode: 'selected',
         priority: 'sequence',
         delayBetween: 500,
         selectedIds: expressIds,
-        concurrency: CONCURRENCY_DEFAULTS.VIDEO_GENERATION,
+        concurrency: requestedConcurrency,
         ...(isLanguageStream ? { clipLanguage: language } : {}),
         overrideConfigs,
       })

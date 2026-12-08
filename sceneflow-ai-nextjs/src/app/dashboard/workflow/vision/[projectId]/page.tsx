@@ -23643,6 +23643,7 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
                 selectedFrameKeys: failedKeys,
                 quality: overlay.quality,
                 generationMode: overlay.generationMode,
+                concurrencyOverride: 1,
               })
             }}
             onDirectFailed={(failedKeys) => {

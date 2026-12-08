@@ -121,4 +121,30 @@ describe('Production Director optimization & per-scene agent restoration', () =>
       'count: expressOutcome?.count ?? (rateLimitedItems.length === 0 ? Math.max(1, beats.length) : 0)'
     )
   })
+
+  it('exposes a Concurrent Runs selector defaulting to 1 on both Stills Agent and Clips Agent', () => {
+    const stillsDialog = readSource('src/components/vision/ExpressSceneConfirmDialog.tsx')
+    const clipsDialog = readSource('src/components/vision/VideoAgentConfirmDialog.tsx')
+    const directorConsole = readSource('src/components/vision/scene-production/DirectorConsoleImpl.tsx')
+    const page = readSource('src/app/dashboard/workflow/vision/[projectId]/page.tsx')
+
+    // Stills Agent concurrent runs setting (default 1, selectable up to 6)
+    expect(stillsDialog).toContain('DEFAULT_STILLS_AGENT_CONCURRENCY = 1')
+    expect(stillsDialog).toContain('Concurrent Runs')
+    expect(stillsDialog).toContain('1 (Safest)')
+    expect(stillsDialog).toContain('concurrencyOverride: concurrency')
+
+    // Clips Agent concurrent runs setting (default 1, selectable up to 4)
+    expect(clipsDialog).toContain('DEFAULT_CLIPS_AGENT_CONCURRENCY = 1')
+    expect(clipsDialog).toContain('Concurrent Runs')
+    expect(clipsDialog).toContain('1 (Safest)')
+    expect(clipsDialog).toContain('concurrency,')
+
+    // Clips Agent honors selected concurrency in processQueue instead of hardcoding max
+    expect(directorConsole).toContain('options.concurrency')
+    expect(directorConsole).toContain('concurrency: requestedConcurrency')
+
+    // Failed still retries run sequentially (concurrencyOverride: 1)
+    expect(page).toContain('concurrencyOverride: 1')
+  })
 })

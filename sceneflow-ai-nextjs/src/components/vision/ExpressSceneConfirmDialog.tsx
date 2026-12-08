@@ -133,6 +133,26 @@ function numberedShotLine(number: number, description: string): { visible: strin
 
 export type ExpressSceneScope = 'missing' | 'selected'
 
+export const STILLS_AGENT_CONCURRENCY_OPTIONS = [1, 2, 3, 4, 6] as const
+export const DEFAULT_STILLS_AGENT_CONCURRENCY = 1
+const STILLS_CONCURRENCY_STORAGE_KEY = 'sceneflow.stillsAgent.concurrency'
+
+function readStoredStillsConcurrency(fallback: number): number {
+  if (typeof window === 'undefined') return fallback
+  try {
+    const raw = Number(window.localStorage.getItem(STILLS_CONCURRENCY_STORAGE_KEY))
+    if (
+      Number.isInteger(raw) &&
+      (STILLS_AGENT_CONCURRENCY_OPTIONS as readonly number[]).includes(raw)
+    ) {
+      return raw
+    }
+  } catch {
+    // Ignore storage access failures in private browsing
+  }
+  return fallback
+}
+
 export interface ExpressSceneConfirmOptions {
   scope: ExpressSceneScope
   includeEndFrames: boolean
@@ -144,6 +164,8 @@ export interface ExpressSceneConfirmOptions {
    */
   quality: StoryboardQuality
   generationMode?: StillGenerationMode
+  /** Max concurrent still generations (1 = sequential, most reliable against 429s). */
+  concurrencyOverride?: number
 }
 
 interface ExpressSceneConfirmDialogProps {
@@ -182,6 +204,7 @@ export function ExpressSceneConfirmDialog({
   const [scope, setScope] = useState<ExpressSceneScope>('missing')
   const [quality, setQuality] = useState<StoryboardQuality>(defaultQuality)
   const [generationMode, setGenerationMode] = useState<StillGenerationMode>(defaultGenerationMode)
+  const [concurrency, setConcurrency] = useState<number>(DEFAULT_STILLS_AGENT_CONCURRENCY)
   const [selectedFrameKeys, setSelectedFrameKeys] = useState<string[]>([])
   const [frameAttention, setFrameAttention] = useState<FrameAttentionFilter>('all')
   const [frameType, setFrameType] = useState<FrameTypeFilter>('all')
@@ -229,9 +252,19 @@ export function ExpressSceneConfirmDialog({
     setScope('missing')
     setQuality(defaultQuality)
     setGenerationMode(defaultGenerationMode)
+    setConcurrency(readStoredStillsConcurrency(DEFAULT_STILLS_AGENT_CONCURRENCY))
     setFrameAttention('all')
     setFrameType('all')
   }, [open, defaultQuality, defaultGenerationMode])
+
+  const handleConcurrencyChange = (next: number) => {
+    setConcurrency(next)
+    try {
+      window.localStorage.setItem(STILLS_CONCURRENCY_STORAGE_KEY, String(next))
+    } catch {
+      // Ignore storage access failures
+    }
+  }
 
   const frameFilterActive = frameAttention !== 'all' || frameType !== 'all'
 
@@ -389,6 +422,45 @@ export function ExpressSceneConfirmDialog({
             />
             <p className="text-[11px] text-teal-200/70 mt-2">
               {generationMode === 'creative' ? t('modeCreativeHint') : t('modeStandardHint')}
+            </p>
+          </div>
+
+          <div>
+            <div className="flex items-center justify-between gap-2 mb-2">
+              <p className="text-xs font-semibold uppercase tracking-wide text-gray-400">
+                Concurrent Runs
+              </p>
+              <span className="text-[10px] font-medium text-cyan-300/90">
+                {concurrency === 1 ? 'Single-shot · Most reliable' : `${concurrency} parallel`}
+              </span>
+            </div>
+            <div
+              role="radiogroup"
+              aria-label="Stills Agent concurrent runs"
+              className="inline-flex rounded-md border border-cyan-600/40 overflow-hidden"
+            >
+              {STILLS_AGENT_CONCURRENCY_OPTIONS.map((value) => (
+                <button
+                  key={value}
+                  type="button"
+                  role="radio"
+                  aria-checked={concurrency === value}
+                  disabled={isRunning}
+                  onClick={() => handleConcurrencyChange(value)}
+                  className={`px-3 py-1.5 text-xs font-medium tabular-nums transition-colors disabled:opacity-50 ${
+                    concurrency === value
+                      ? 'bg-cyan-600 text-white'
+                      : 'bg-transparent text-cyan-200/80 hover:bg-cyan-900/30'
+                  }`}
+                >
+                  {value === 1 ? '1 (Safest)' : String(value)}
+                </button>
+              ))}
+            </div>
+            <p className="text-[11px] text-cyan-200/70 mt-2">
+              {concurrency === 1
+                ? 'Generates 1 still at a time — most reliable against 429 rate limits while quotas are tight.'
+                : `Generates up to ${concurrency} stills in parallel — faster, with automatic step-down if 429 rate limits occur.`}
             </p>
           </div>
 
@@ -626,6 +698,7 @@ export function ExpressSceneConfirmDialog({
                 selectedFrameKeys,
                 quality,
                 generationMode,
+                concurrencyOverride: concurrency,
               })
             }
             disabled={isRunning || nothingSelected}
