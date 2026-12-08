@@ -6,7 +6,23 @@ const MAX_CONCEPT_CHARS = 400
 const MAX_AUDIENCE_CHARS = 240
 const MAX_URL_CHARS = 2048
 
+/**
+ * Increment whenever `buildProjectSummaryMetadata` gains new extracted fields so
+ * already-backfilled rows automatically re-hydrate once on next visit.
+ */
+export const SUMMARY_METADATA_VERSION = 2
+
+export function isProjectSummaryStale(summary: Record<string, any> | null | undefined): boolean {
+  if (!summary || typeof summary !== 'object') return true
+  const v = typeof summary._v === 'number' ? summary._v : 0
+  return v < SUMMARY_METADATA_VERSION
+}
+
 function cleanShortUrl(val: unknown): string | undefined {
+  if (val && typeof val === 'object' && !Array.isArray(val)) {
+    const obj = val as Record<string, unknown>
+    return cleanShortUrl(obj.url ?? obj.imageUrl ?? obj.src)
+  }
   if (typeof val !== 'string') return undefined
   const trimmed = val.trim()
   if (!trimmed || trimmed.length > MAX_URL_CHARS) return undefined
@@ -100,10 +116,45 @@ export function buildProjectSummaryMetadata(
     for (const s of sceneArray) {
       const candidate =
         cleanShortUrl(s?.imageUrl) ??
+        cleanShortUrl(s?.generatedImage?.url) ??
         cleanShortUrl(s?.thumbnailUrl) ??
         cleanShortUrl(s?.keyframeUrl)
       if (candidate) {
         firstSceneImageUrl = candidate
+        break
+      }
+      if (Array.isArray(s?.beats)) {
+        for (const b of s.beats) {
+          const beatCandidate =
+            cleanShortUrl(b?.imageUrl) ??
+            cleanShortUrl(b?.storyboardImageUrl) ??
+            cleanShortUrl(b?.frameUrl) ??
+            cleanShortUrl(b?.generatedImage?.url)
+          if (beatCandidate) {
+            firstSceneImageUrl = beatCandidate
+            break
+          }
+        }
+        if (firstSceneImageUrl) break
+      }
+    }
+  }
+
+  let firstReferenceImageUrl: string | undefined
+  if (Array.isArray(visionPhase?.locations)) {
+    for (const loc of visionPhase.locations) {
+      const candidate = cleanShortUrl(loc?.referenceImage) ?? cleanShortUrl(loc?.imageUrl)
+      if (candidate) {
+        firstReferenceImageUrl = candidate
+        break
+      }
+    }
+  }
+  if (!firstReferenceImageUrl && Array.isArray(visionPhase?.characters)) {
+    for (const ch of visionPhase.characters) {
+      const candidate = cleanShortUrl(ch?.referenceImage) ?? cleanShortUrl(ch?.imageUrl)
+      if (candidate) {
+        firstReferenceImageUrl = candidate
         break
       }
     }
@@ -118,26 +169,31 @@ export function buildProjectSummaryMetadata(
     cleanFiniteNumber(m.blueprintAudienceResonance?.analysis?.overallScore) ??
     cleanFiniteNumber(m.audienceScore)
 
+  const heroImageUrl =
+    cleanShortUrl(m.filmTreatmentVariant?.heroImage) ??
+    cleanShortUrl(m.filmTreatment?.heroImage) ??
+    cleanShortUrl(m.heroImage) ??
+    cleanShortUrl(visionPhase?.heroImage)
   const billboardUrl =
     cleanShortUrl(m.billboardUrl) ??
     cleanShortUrl(m.billboardImageUrl) ??
     cleanShortUrl(visionPhase?.billboardUrl) ??
-    cleanShortUrl(visionPhase?.billboardImageUrl)
-  const posterUrl = cleanShortUrl(m.posterUrl)
-  const heroImageUrl =
-    cleanShortUrl(m.filmTreatmentVariant?.heroImage) ??
-    cleanShortUrl(m.heroImage) ??
-    cleanShortUrl(visionPhase?.heroImage)
+    cleanShortUrl(visionPhase?.billboardImageUrl) ??
+    heroImageUrl
+  const posterUrl = cleanShortUrl(m.posterUrl) ?? cleanShortUrl(m.poster)
   const thumbnailUrl =
     cleanShortUrl(m.thumbnailUrl) ??
     cleanShortUrl(visionPhase?.thumbnailUrl) ??
     cleanShortUrl(m.thumbnail) ??
     posterUrl ??
     firstSceneImageUrl ??
-    heroImageUrl
+    heroImageUrl ??
+    firstReferenceImageUrl
   const clientOrder = extractCompactClientOrder(m.clientOrder)
 
-  const summary: Record<string, any> = {}
+  const summary: Record<string, any> = {
+    _v: SUMMARY_METADATA_VERSION,
+  }
   const assign = (key: string, value: unknown) => {
     if (value !== undefined && value !== null && value !== '') {
       summary[key] = value
@@ -239,7 +295,8 @@ export async function ensureProjectSummaryColumn(): Promise<boolean> {
 }
 
 export const SYNC_PROJECT_SUMMARY_SQL = `UPDATE projects SET summary_metadata = CAST(:summary AS jsonb) WHERE id = :id`
-export const BACKFILL_PROJECT_SUMMARY_SQL = `UPDATE projects SET summary_metadata = CAST(:summary AS jsonb) WHERE id = :id AND summary_metadata IS NULL`
+export const SELECT_STALE_PROJECT_SUMMARY_SQL = `SELECT id, metadata FROM projects WHERE id = :id AND (summary_metadata IS NULL OR COALESCE(CAST(summary_metadata->>'_v' AS integer), 0) < :version) LIMIT 1`
+export const BACKFILL_PROJECT_SUMMARY_SQL = `UPDATE projects SET summary_metadata = CAST(:summary AS jsonb) WHERE id = :id AND (summary_metadata IS NULL OR COALESCE(CAST(summary_metadata->>'_v' AS integer), 0) < :version)`
 
 /**
  * Persists the compact `summary_metadata` for a project without bumping `updated_at`.
@@ -290,16 +347,20 @@ export async function backfillProjectSummaryMetadata(projectIds: string[]): Prom
     if (Date.now() - startedAt > BACKFILL_TIME_BUDGET_MS) break
     try {
       const rows = await sequelize.query<{ id: string; metadata: Record<string, any> | null }>(
-        `SELECT id, metadata FROM projects WHERE id = :id AND summary_metadata IS NULL LIMIT 1`,
+        SELECT_STALE_PROJECT_SUMMARY_SQL,
         {
-          replacements: { id },
+          replacements: { id, version: SUMMARY_METADATA_VERSION },
           type: QueryTypes.SELECT,
         }
       )
       if (!rows || rows.length === 0) continue
       const summary = buildProjectSummaryMetadata(rows[0].metadata)
       await sequelize.query(BACKFILL_PROJECT_SUMMARY_SQL, {
-        replacements: { id, summary: JSON.stringify(summary) },
+        replacements: {
+          id,
+          summary: JSON.stringify(summary),
+          version: SUMMARY_METADATA_VERSION,
+        },
         type: QueryTypes.UPDATE,
       })
       updated += 1

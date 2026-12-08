@@ -23,6 +23,7 @@ import {
   backfillProjectSummaryMetadata,
   buildFallbackSummaryFromRow,
   ensureProjectSummaryColumn,
+  isProjectSummaryStale,
   syncProjectSummaryMetadata,
 } from '@/lib/projects/projectSummaryMetadata'
 import {
@@ -136,7 +137,7 @@ export async function GET(request: NextRequest) {
       const storedSummary = isSummary
         ? ((p as any).getDataValue?.('summaryMetadata') ?? (p as any).summaryMetadata ?? null)
         : null
-      if (isSummary && summaryColumnReady && !storedSummary) {
+      if (isSummary && summaryColumnReady && isProjectSummaryStale(storedSummary)) {
         schedulePostResponse(() => backfillProjectSummaryMetadata([p.id]))
       }
       const resolvedMeta = isSummary
@@ -270,7 +271,7 @@ export async function GET(request: NextRequest) {
         const storedSummary = isSummary
           ? ((p as any).getDataValue?.('summaryMetadata') ?? (p as any).summaryMetadata ?? null)
           : null
-        if (isSummary && summaryColumnReady && !storedSummary) {
+        if (isSummary && summaryColumnReady && isProjectSummaryStale(storedSummary)) {
           missingSandboxSummaryIds.push(p.id)
         }
         const resolvedMeta = isSummary
@@ -738,7 +739,7 @@ export async function GET(request: NextRequest) {
       const storedSummary = isSummary
         ? ((p as any).getDataValue?.('summaryMetadata') ?? (p as any).summaryMetadata ?? null)
         : null
-      if (isSummary && summaryColumnReady && !storedSummary) {
+      if (isSummary && summaryColumnReady && isProjectSummaryStale(storedSummary)) {
         missingSummaryIds.push(p.id)
       }
       const resolvedMeta = isSummary

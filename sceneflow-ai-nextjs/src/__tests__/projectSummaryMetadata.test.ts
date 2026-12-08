@@ -14,9 +14,12 @@ vi.mock('@/lib/database/schemaProbe', () => ({
 
 import {
   BACKFILL_PROJECT_SUMMARY_SQL,
+  SELECT_STALE_PROJECT_SUMMARY_SQL,
+  SUMMARY_METADATA_VERSION,
   SYNC_PROJECT_SUMMARY_SQL,
   buildFallbackSummaryFromRow,
   buildProjectSummaryMetadata,
+  isProjectSummaryStale,
 } from '@/lib/projects/projectSummaryMetadata'
 
 const ROOT = path.resolve(__dirname, '..', '..')
@@ -119,7 +122,23 @@ describe('buildProjectSummaryMetadata', () => {
     })
   })
 
-  it('falls back to first scene imageUrl and billboardImageUrl when top-level thumbnailUrl is absent', () => {
+  it('falls back to filmTreatmentVariant.heroImage object, scene/beat images, reference images, and billboardImageUrl', () => {
+    const fromHeroObj = buildProjectSummaryMetadata({
+      filmTreatmentVariant: {
+        heroImage: {
+          id: 'hero-1',
+          url: 'https://blob.vercel-storage.com/images/scenes/hero-poster.png',
+          status: 'ready',
+        },
+      },
+      visionPhase: {
+        characters: [{ referenceImage: 'https://blob.vercel-storage.com/char.jpg' }],
+      },
+    })
+    expect(fromHeroObj.billboardUrl).toBe('https://blob.vercel-storage.com/images/scenes/hero-poster.png')
+    expect(fromHeroObj.thumbnailUrl).toBe('https://blob.vercel-storage.com/images/scenes/hero-poster.png')
+    expect(fromHeroObj._v).toBe(SUMMARY_METADATA_VERSION)
+
     const fromScene = buildProjectSummaryMetadata({
       visionPhase: {
         script: {
@@ -133,25 +152,39 @@ describe('buildProjectSummaryMetadata', () => {
     })
     expect(fromScene.thumbnailUrl).toBe('https://blob.vercel-storage.com/scene-1.jpg')
 
+    const fromRefOnly = buildProjectSummaryMetadata({
+      visionPhase: {
+        characters: [{ referenceImage: 'https://blob.vercel-storage.com/char-ref.jpg' }],
+      },
+    })
+    expect(fromRefOnly.thumbnailUrl).toBe('https://blob.vercel-storage.com/char-ref.jpg')
+
     const fromBillboardAlt = buildProjectSummaryMetadata({
       billboardImageUrl: 'https://blob.vercel-storage.com/hero-billboard.jpg',
     })
     expect(fromBillboardAlt.billboardUrl).toBe('https://blob.vercel-storage.com/hero-billboard.jpg')
+
+    expect(isProjectSummaryStale(null)).toBe(true)
+    expect(isProjectSummaryStale({ sceneCount: 3 })).toBe(true)
+    expect(isProjectSummaryStale({ _v: SUMMARY_METADATA_VERSION })).toBe(false)
   })
 
-  it('formats SYNC and BACKFILL SQL cleanly through Sequelize named parameter parser (no :summary::jsonb error)', async () => {
+  it('formats SYNC, SELECT_STALE, and BACKFILL SQL cleanly through Sequelize named parameter parser', async () => {
     // eslint-disable-next-line @typescript-eslint/no-require-imports
     const { formatNamedParameters } = require('sequelize/lib/sql-string')
     const params = {
       id: 'fd7a2e06-f15b-4734-a9b5-4de1419aac4d',
-      summary: JSON.stringify({ thumbnailUrl: 'https://blob.vercel-storage.com/t.jpg' }),
+      summary: JSON.stringify({ _v: SUMMARY_METADATA_VERSION, thumbnailUrl: 'https://blob.vercel-storage.com/t.jpg' }),
+      version: SUMMARY_METADATA_VERSION,
     }
     const syncSql = formatNamedParameters(SYNC_PROJECT_SUMMARY_SQL, params, 'postgres')
+    const selectSql = formatNamedParameters(SELECT_STALE_PROJECT_SUMMARY_SQL, params, 'postgres')
     const backfillSql = formatNamedParameters(BACKFILL_PROJECT_SUMMARY_SQL, params, 'postgres')
     expect(syncSql).toContain('CAST(')
     expect(syncSql).toContain('AS jsonb)')
+    expect(selectSql).toContain('AS integer)')
     expect(backfillSql).toContain('CAST(')
-    expect(backfillSql).toContain('summary_metadata IS NULL')
+    expect(backfillSql).toContain('AS integer)')
   })
 })
 
