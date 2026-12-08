@@ -17,6 +17,7 @@ import {
   Plus,
   RefreshCw,
   Sparkles,
+  Upload,
   Zap,
 } from 'lucide-react'
 import { toast } from 'sonner'
@@ -26,7 +27,6 @@ import {
   ExpressSceneConfirmDialog,
   type ExpressSceneConfirmOptions,
 } from './ExpressSceneConfirmDialog'
-import { openProductionBuilder } from '@/lib/production/openProductionBuilder'
 import { SceneImageFrame, type SceneImageFrameProps } from './SceneImageFrame'
 import { GenerationErrorCard } from './GenerationErrorCard'
 import {
@@ -1129,15 +1129,7 @@ export function SceneStoryboardFrameViewer({
       toast.error(sceneExpressPreflight.errors[0])
       return
     }
-    openProductionBuilder({
-      scopeMode: 'custom',
-      sceneIndices: [Math.max(0, (scene?.sceneNumber ?? 1) - 1)],
-      stages: ['previs'],
-      previsIncludeAudio: false,
-      previsIncludeStills: true,
-      missingOnly: true,
-      contextLabel: `Scene ${scene?.sceneNumber ?? 1} · Stills`,
-    })
+    setExpressSceneDialogOpen(true)
   }, [expressGateBlocked, expressPreflightBlocks, onExpressGateBlocked, sceneExpressPreflight])
 
   const sceneExpressRunning =
@@ -1262,10 +1254,6 @@ export function SceneStoryboardFrameViewer({
         : undefined,
       onUploadCustomFrame,
       onDeleteStoryboardFrame,
-      routeGenerateToExpress:
-        isFirstTimeFrameGeneration && onExpressSceneGenerate
-          ? openExpressSceneDialog
-          : undefined,
       generateBlockedReason: isUpdatingPrompts
         ? 'Updating shot prompts — please wait…'
         : referenceGateMessage || undefined,
@@ -1299,9 +1287,6 @@ export function SceneStoryboardFrameViewer({
       wrapGenerate,
       blockedByReferences,
       referenceGateMessage,
-      isFirstTimeFrameGeneration,
-      onExpressSceneGenerate,
-      openExpressSceneDialog,
       isUpdatingPrompts,
     ]
   )
@@ -1843,237 +1828,306 @@ export function SceneStoryboardFrameViewer({
                       </div>
                     </div>
                   )}
-                  <div className="w-full rounded-lg overflow-hidden bg-gray-800/50 border border-slate-700/40">
-                    <div className="relative overflow-hidden">
-                      {activeDisplaySlot ? (
-                        <SceneImageFrame
-                          {...buildStoryboardSlotFrameProps(
-                            activeDisplaySlot,
-                            slotHandlers,
-                            slotPromptChanged(activeDisplaySlot)
-                          )}
-                          label=""
-                          imagePrompt={undefined}
-                          showControls
-                          controlsVariant="comfortable"
-                          showBorder={false}
-                          expandable
-                          className="w-full"
-                          directorTitle={
-                            activeDisplaySlot.frameRole === 'action-start'
-                              ? 'Direct Start Frame'
-                              : activeDisplaySlot.frameRole === 'end'
-                                ? 'Direct End Frame'
-                                : 'Shot Director'
-                          }
+                  {activeDisplaySlot && (() => {
+                    const activeSlotProps = buildStoryboardSlotFrameProps(
+                      activeDisplaySlot,
+                      slotHandlers,
+                      slotPromptChanged(activeDisplaySlot)
+                    )
+                    const hasActiveStill = Boolean(activeDisplaySlot.displayImageUrl && !activeDisplaySlot.isMissing)
+                    const activeGenerateLabel =
+                      activeDisplaySlot.frameRole === 'action-start'
+                        ? hasActiveStill
+                          ? 'Regenerate Start Frame'
+                          : 'Generate Start Frame'
+                        : activeDisplaySlot.frameRole === 'end'
+                          ? hasActiveStill
+                            ? 'Regenerate End Frame'
+                            : 'Generate End Frame'
+                          : hasActiveStill
+                            ? 'Regenerate Still'
+                            : 'Generate Still'
+                    const activeDirectorTitle =
+                      activeDisplaySlot.frameRole === 'action-start'
+                        ? 'Direct Start Frame'
+                        : activeDisplaySlot.frameRole === 'end'
+                          ? 'Direct End Frame'
+                          : 'Shot Director'
+                    const activeUploadInputId = `upload-still-${sceneIndex}-${activeDisplaySlot.key}`
+
+                    return (
+                      <>
+                        <input
+                          type="file"
+                          accept="image/*"
+                          className="hidden"
+                          id={activeUploadInputId}
+                          onChange={(event) => {
+                            const file = event.target.files?.[0]
+                            if (file) activeSlotProps.onUpload(file)
+                            event.target.value = ''
+                          }}
                         />
-                      ) : (
+                        <div className="w-full rounded-lg overflow-hidden bg-gray-800/50 border border-slate-700/40">
+                          <div className="relative overflow-hidden">
+                            <SceneImageFrame
+                              {...activeSlotProps}
+                              label=""
+                              imagePrompt={undefined}
+                              showControls
+                              controlsVariant="comfortable"
+                              showBorder={false}
+                              expandable
+                              className="w-full"
+                              generateTitle={activeGenerateLabel}
+                              generateLabel={activeGenerateLabel}
+                              directorTitle={activeDirectorTitle}
+                              uploadTitle="Upload still"
+                            />
+                          </div>
+                        </div>
+                        <div className="px-2 pb-1">
+                          <div className="flex items-center gap-2 min-w-0 flex-wrap">
+                            {activeDisplaySlot.beatNumber != null && (
+                              <span className="shrink-0 text-[10px] px-1.5 py-0.5 rounded-full bg-slate-700/50 text-slate-300 border border-slate-600/40 font-medium tabular-nums">
+                                Shot {activeDisplaySlot.beatNumber}
+                              </span>
+                            )}
+                            {activeBeat && formatPromoSourceLongLabel(activeBeat as PromoSceneBeat) && (
+                              <span
+                                className="shrink-0 text-[10px] px-2 py-0.5 rounded-full bg-fuchsia-500/15 text-fuchsia-200 border border-fuchsia-500/45 font-semibold tabular-nums"
+                                title={`Shared shot from ${formatPromoSourceLongLabel(activeBeat as PromoSceneBeat)} — frame & direction updates sync with ${formatPromoSourceLongLabel(activeBeat as PromoSceneBeat)}`}
+                              >
+                                Shared: {formatPromoSourceLongLabel(activeBeat as PromoSceneBeat)}
+                              </span>
+                            )}
+                            {activeDisplaySlot.frameRole === 'action-start' && (
+                              <span className="shrink-0 text-[10px] px-1.5 py-0.5 rounded bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 font-medium">
+                                Start Frame
+                              </span>
+                            )}
+                            {activeDisplaySlot.frameRole === 'end' && (
+                              <span className="shrink-0 text-[10px] px-1.5 py-0.5 rounded bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 font-medium">
+                                End Frame
+                              </span>
+                            )}
+                            {activeDisplaySlot.beatRole && (
+                              <span
+                                className={cn(
+                                  'shrink-0 text-[10px] px-1.5 py-0.5 rounded',
+                                  activeDisplaySlot.beatRole === 'title_reveal'
+                                    ? 'bg-violet-500/20 text-violet-300'
+                                    : 'bg-slate-600/40 text-slate-300'
+                                )}
+                              >
+                                {formatBeatRoleLabel(activeDisplaySlot.beatRole)}
+                              </span>
+                            )}
+                            <p className="text-sm font-semibold text-slate-200 truncate flex-1 min-w-0" title={activeDisplaySlot.label}>
+                              {activeDisplaySlot.label}
+                            </p>
+                            {onDirectorFrame && activeDisplaySlot.beatId && (
+                              <button
+                                type="button"
+                                disabled={isUpdatingPrompts}
+                                title="Shot Direction — edit framing, cast, lighting & prompts"
+                                className="inline-flex h-7 shrink-0 items-center gap-1 rounded border border-teal-800/80 px-2 text-[11px] text-teal-200 hover:bg-teal-950/40 disabled:opacity-50"
+                                onClick={() => onDirectorFrame(activeDisplaySlot)}
+                              >
+                                <Clapperboard className="w-3.5 h-3.5" />
+                                Shot Director
+                              </button>
+                            )}
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              disabled={
+                                isExpressRunning ||
+                                isUpdatingPrompts ||
+                                activeSlotProps.isGenerating ||
+                                Boolean(activeSlotProps.generateBlockedReason)
+                              }
+                              title={activeSlotProps.generateBlockedReason || activeGenerateLabel}
+                              className="h-7 shrink-0 border-indigo-500/40 text-[10px] text-indigo-200 hover:bg-indigo-500/15"
+                              onClick={() => activeSlotProps.onGenerate()}
+                            >
+                              {activeSlotProps.isGenerating || isUpdatingPrompts ? (
+                                <Loader className="w-3 h-3 mr-1 animate-spin" />
+                              ) : hasActiveStill ? (
+                                <RefreshCw className="w-3 h-3 mr-1" />
+                              ) : (
+                                <Sparkles className="w-3 h-3 mr-1" />
+                              )}
+                              {isUpdatingPrompts ? 'Updating prompts…' : activeGenerateLabel}
+                            </Button>
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              disabled={activeSlotProps.isGenerating}
+                              title="Upload still image"
+                              className="h-7 shrink-0 border-emerald-500/40 text-[10px] text-emerald-200 hover:bg-emerald-500/15"
+                              onClick={() => {
+                                document.getElementById(activeUploadInputId)?.click()
+                              }}
+                            >
+                              <Upload className="w-3 h-3 mr-1" />
+                              Upload
+                            </Button>
+                            {previewStillPrompt && (
+                              <Button
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                className="h-7 text-[10px] shrink-0 border-slate-600/50 text-slate-300 hover:bg-slate-700/50"
+                                title="Copy still prompt for Google AI Studio"
+                                onClick={() => handleCopyStillPrompt(previewStillPrompt, activeDisplaySlot.key)}
+                              >
+                                {copiedStillSlotKey === activeDisplaySlot.key ? (
+                                  <>
+                                    <Check className="w-3 h-3 mr-1 text-emerald-400" />
+                                    Copied
+                                  </>
+                                ) : (
+                                  <>
+                                    <Copy className="w-3 h-3 mr-1" />
+                                    Copy prompt
+                                  </>
+                                )}
+                              </Button>
+                            )}
+                            {activeDisplaySlot.displayImageUrl && !activeDisplaySlot.isMissing && (
+                              <Button
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                className="h-7 text-[10px] shrink-0 border-slate-600/50 text-slate-300 hover:bg-slate-700/50"
+                                title="Download still image"
+                                onClick={() => {
+                                  void saveImageFile({
+                                    url: activeDisplaySlot.displayImageUrl!,
+                                    sceneNumber,
+                                    beatNumber: activeDisplaySlot.beatNumber,
+                                    label: activeDisplaySlot.label || 'still',
+                                  })
+                                    .then((saved) => {
+                                      if (saved) toast.success('Image saved')
+                                    })
+                                    .catch(() => toast.error('Failed to download image'))
+                                }}
+                              >
+                                <Download className="w-3 h-3 mr-1" />
+                                Download
+                              </Button>
+                            )}
+                            {onSetScreeningPoster &&
+                              previewSlot &&
+                              previewSlot.displayImageUrl &&
+                              !previewSlot.isMissing &&
+                              activeDisplaySlot.frameRole !== 'end' && (
+                                <Button
+                                  type="button"
+                                  variant="outline"
+                                  size="sm"
+                                  className={cn(
+                                    'h-7 text-[10px] shrink-0',
+                                    screeningPosterFrameKey === previewSlot.key
+                                      ? 'border-emerald-500/50 text-emerald-300 bg-emerald-500/10'
+                                      : 'border-slate-600/50 text-slate-300 hover:bg-slate-700/50'
+                                  )}
+                                  onClick={() =>
+                                    onSetScreeningPoster(
+                                      screeningPosterFrameKey === previewSlot.key ? null : previewSlot
+                                    )
+                                  }
+                                >
+                                  <MonitorPlay className="w-3 h-3 mr-0.5" />
+                                  {screeningPosterFrameKey === previewSlot.key
+                                    ? 'Screening Room poster'
+                                    : 'Set as poster'}
+                                </Button>
+                              )}
+                            {onSaveBeatKenBurns &&
+                              previewSlot?.beatId &&
+                              previewSlot.displayImageUrl &&
+                              !previewSlot.isMissing &&
+                              activeDisplaySlot.frameRole !== 'end' && (
+                                <Button
+                                  type="button"
+                                  variant="outline"
+                                  size="sm"
+                                  className={cn(
+                                    'h-7 text-[10px] shrink-0',
+                                    previewBeatKenBurns?.enabled
+                                      ? 'border-cyan-500/50 text-cyan-300 bg-cyan-500/10'
+                                      : 'border-slate-600/50 text-slate-300 hover:bg-slate-700/50'
+                                  )}
+                                  onClick={() => setMotionEditorOpen(true)}
+                                >
+                                  <Move className="w-3 h-3 mr-0.5" />
+                                  {previewBeatKenBurns?.enabled ? 'Motion on' : 'Motion'}
+                                </Button>
+                              )}
+                          </div>
+                          {!activeDisplaySlot.ownImageUrl && activeDisplaySlot.imageError?.trim() && (
+                            <div className="mt-2">
+                              <GenerationErrorCard
+                                mediaType="still"
+                                rawError={activeDisplaySlot.imageError}
+                                generationMethod={activeDisplaySlot.frameRole || 'start'}
+                                provider={frameGenerationMode === 'creative' ? 'kling' : 'vertex'}
+                                prompt={previewStillPrompt}
+                                isBusy={isExpressRunning || isUpdatingPrompts}
+                                onRerun={() => activeSlotProps.onGenerate()}
+                                onOpenDirector={
+                                  onDirectorFrame && activeDisplaySlot.beatId
+                                    ? () => onDirectorFrame(activeDisplaySlot)
+                                    : undefined
+                                }
+                                onSwitchCreative={
+                                  frameGenerationMode !== 'creative' && onFrameGenerationModeChange
+                                    ? () => onFrameGenerationModeChange('creative')
+                                    : undefined
+                                }
+                                supportContext={{
+                                  sceneNumber,
+                                  beatId: activeDisplaySlot.beatId,
+                                  shotNumber: activeDisplaySlot.beatNumber,
+                                  shotLabel: activeDisplaySlot.label,
+                                  frameRole: activeDisplaySlot.frameRole || 'still',
+                                  qualityTier: frameGenerationQuality,
+                                }}
+                              />
+                            </div>
+                          )}
+                          {previewStillPrompt && (
+                            <p
+                              className="mt-1.5 text-xs text-slate-400 leading-relaxed cursor-pointer"
+                              title={previewStillPrompt}
+                              onClick={() => handleCopyStillPrompt(previewStillPrompt, activeDisplaySlot.key)}
+                            >
+                              {previewStillPrompt}
+                            </p>
+                          )}
+                        </div>
+                      </>
+                    )
+                  })()}
+                  {!activeDisplaySlot && (
+                    <div className="w-full rounded-lg overflow-hidden bg-gray-800/50 border border-slate-700/40">
+                      <div className="relative overflow-hidden">
                         <div className="aspect-video flex flex-col items-center justify-center">
                           <Camera className="w-8 h-8 text-gray-600 mb-2" />
                           <span className="text-xs text-gray-500">No pre-vis frames</span>
                         </div>
-                      )}
-                      {isGeneratingScene && !activeDisplaySlot && (
-                        <div className="absolute inset-0 bg-black/90 flex flex-col items-center justify-center z-10">
-                          <Loader className="w-10 h-10 animate-spin text-blue-400 mb-2" />
-                          <span className="text-sm text-white">Generating...</span>
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                  {activeDisplaySlot && (
-                    <div className="px-2 pb-1">
-                      <div className="flex items-center gap-2 min-w-0 flex-wrap">
-                        {activeDisplaySlot.beatNumber != null && (
-                          <span className="shrink-0 text-[10px] px-1.5 py-0.5 rounded-full bg-slate-700/50 text-slate-300 border border-slate-600/40 font-medium tabular-nums">
-                            Shot {activeDisplaySlot.beatNumber}
-                          </span>
+                        {isGeneratingScene && (
+                          <div className="absolute inset-0 bg-black/90 flex flex-col items-center justify-center z-10">
+                            <Loader className="w-10 h-10 animate-spin text-blue-400 mb-2" />
+                            <span className="text-sm text-white">Generating...</span>
+                          </div>
                         )}
-                        {activeBeat && formatPromoSourceLongLabel(activeBeat as PromoSceneBeat) && (
-                          <span
-                            className="shrink-0 text-[10px] px-2 py-0.5 rounded-full bg-fuchsia-500/15 text-fuchsia-200 border border-fuchsia-500/45 font-semibold tabular-nums"
-                            title={`Shared shot from ${formatPromoSourceLongLabel(activeBeat as PromoSceneBeat)} — frame & direction updates sync with ${formatPromoSourceLongLabel(activeBeat as PromoSceneBeat)}`}
-                          >
-                            Shared: {formatPromoSourceLongLabel(activeBeat as PromoSceneBeat)}
-                          </span>
-                        )}
-                        {activeDisplaySlot.frameRole === 'action-start' && (
-                          <span className="shrink-0 text-[10px] px-1.5 py-0.5 rounded bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 font-medium">
-                            Start Frame
-                          </span>
-                        )}
-                        {activeDisplaySlot.frameRole === 'end' && (
-                          <span className="shrink-0 text-[10px] px-1.5 py-0.5 rounded bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 font-medium">
-                            End Frame
-                          </span>
-                        )}
-                        {activeDisplaySlot.beatRole && (
-                          <span
-                            className={cn(
-                              'shrink-0 text-[10px] px-1.5 py-0.5 rounded',
-                              activeDisplaySlot.beatRole === 'title_reveal'
-                                ? 'bg-violet-500/20 text-violet-300'
-                                : 'bg-slate-600/40 text-slate-300'
-                            )}
-                          >
-                            {formatBeatRoleLabel(activeDisplaySlot.beatRole)}
-                          </span>
-                        )}
-                        <p className="text-sm font-semibold text-slate-200 truncate flex-1 min-w-0" title={activeDisplaySlot.label}>
-                          {activeDisplaySlot.label}
-                        </p>
-                        {onDirectorFrame && activeDisplaySlot.beatId && (
-                          <button
-                            type="button"
-                            className="inline-flex h-7 shrink-0 items-center gap-1 rounded border border-teal-800/80 px-2 text-[11px] text-teal-200 hover:bg-teal-950/40"
-                            onClick={() => onDirectorFrame(activeDisplaySlot)}
-                          >
-                            <Clapperboard className="w-3.5 h-3.5" />
-                            Shot Director
-                          </button>
-                        )}
-                        {previewStillPrompt && (
-                          <Button
-                            type="button"
-                            variant="outline"
-                            size="sm"
-                            className="h-7 text-[10px] shrink-0 border-slate-600/50 text-slate-300 hover:bg-slate-700/50"
-                            title="Copy still prompt for Google AI Studio"
-                            onClick={() => handleCopyStillPrompt(previewStillPrompt, activeDisplaySlot.key)}
-                          >
-                            {copiedStillSlotKey === activeDisplaySlot.key ? (
-                              <>
-                                <Check className="w-3 h-3 mr-1 text-emerald-400" />
-                                Copied
-                              </>
-                            ) : (
-                              <>
-                                <Copy className="w-3 h-3 mr-1" />
-                                Copy prompt
-                              </>
-                            )}
-                          </Button>
-                        )}
-                        {activeDisplaySlot.displayImageUrl && !activeDisplaySlot.isMissing && (
-                          <Button
-                            type="button"
-                            variant="outline"
-                            size="sm"
-                            className="h-7 text-[10px] shrink-0 border-slate-600/50 text-slate-300 hover:bg-slate-700/50"
-                            title="Download still image"
-                            onClick={() => {
-                              void saveImageFile({
-                                url: activeDisplaySlot.displayImageUrl!,
-                                sceneNumber,
-                                beatNumber: activeDisplaySlot.beatNumber,
-                                label: activeDisplaySlot.label || 'still',
-                              })
-                                .then((saved) => {
-                                  if (saved) toast.success('Image saved')
-                                })
-                                .catch(() => toast.error('Failed to download image'))
-                            }}
-                          >
-                            <Download className="w-3 h-3 mr-1" />
-                            Download
-                          </Button>
-                        )}
-                        {onSetScreeningPoster &&
-                          previewSlot &&
-                          previewSlot.displayImageUrl &&
-                          !previewSlot.isMissing &&
-                          activeDisplaySlot.frameRole !== 'end' && (
-                            <Button
-                              type="button"
-                              variant="outline"
-                              size="sm"
-                              className={cn(
-                                'h-7 text-[10px] shrink-0',
-                                screeningPosterFrameKey === previewSlot.key
-                                  ? 'border-emerald-500/50 text-emerald-300 bg-emerald-500/10'
-                                  : 'border-slate-600/50 text-slate-300 hover:bg-slate-700/50'
-                              )}
-                              onClick={() =>
-                                onSetScreeningPoster(
-                                  screeningPosterFrameKey === previewSlot.key ? null : previewSlot
-                                )
-                              }
-                            >
-                              <MonitorPlay className="w-3 h-3 mr-0.5" />
-                              {screeningPosterFrameKey === previewSlot.key
-                                ? 'Screening Room poster'
-                                : 'Set as poster'}
-                            </Button>
-                          )}
-                        {onSaveBeatKenBurns &&
-                          previewSlot?.beatId &&
-                          previewSlot.displayImageUrl &&
-                          !previewSlot.isMissing &&
-                          activeDisplaySlot.frameRole !== 'end' && (
-                            <Button
-                              type="button"
-                              variant="outline"
-                              size="sm"
-                              className={cn(
-                                'h-7 text-[10px] shrink-0',
-                                previewBeatKenBurns?.enabled
-                                  ? 'border-cyan-500/50 text-cyan-300 bg-cyan-500/10'
-                                  : 'border-slate-600/50 text-slate-300 hover:bg-slate-700/50'
-                              )}
-                              onClick={() => setMotionEditorOpen(true)}
-                            >
-                              <Move className="w-3 h-3 mr-0.5" />
-                              {previewBeatKenBurns?.enabled ? 'Motion on' : 'Motion'}
-                            </Button>
-                          )}
                       </div>
-                      {!activeDisplaySlot.ownImageUrl && activeDisplaySlot.imageError?.trim() && (
-                        <div className="mt-2">
-                          <GenerationErrorCard
-                            mediaType="still"
-                            rawError={activeDisplaySlot.imageError}
-                            generationMethod={activeDisplaySlot.frameRole || 'start'}
-                            provider={frameGenerationMode === 'creative' ? 'kling' : 'vertex'}
-                            prompt={previewStillPrompt}
-                            isBusy={isExpressRunning || isUpdatingPrompts}
-                            onRerun={() => {
-                              const slotProps = buildStoryboardSlotFrameProps(
-                                activeDisplaySlot,
-                                slotHandlers,
-                                false
-                              )
-                              slotProps.onGenerate()
-                            }}
-                            onOpenDirector={
-                              onDirectorFrame && activeDisplaySlot.beatId
-                                ? () => onDirectorFrame(activeDisplaySlot)
-                                : undefined
-                            }
-                            onSwitchCreative={
-                              frameGenerationMode !== 'creative' && onFrameGenerationModeChange
-                                ? () => onFrameGenerationModeChange('creative')
-                                : undefined
-                            }
-                            supportContext={{
-                              sceneNumber,
-                              beatId: activeDisplaySlot.beatId,
-                              shotNumber: activeDisplaySlot.beatNumber,
-                              shotLabel: activeDisplaySlot.label,
-                              frameRole: activeDisplaySlot.frameRole || 'still',
-                              qualityTier: frameGenerationQuality,
-                            }}
-                          />
-                        </div>
-                      )}
-                      {previewStillPrompt && (
-                        <p
-                          className="mt-1.5 text-xs text-slate-400 leading-relaxed cursor-pointer"
-                          title={previewStillPrompt}
-                          onClick={() => handleCopyStillPrompt(previewStillPrompt, activeDisplaySlot.key)}
-                        >
-                          {previewStillPrompt}
-                        </p>
-                      )}
                     </div>
                   )}
                 </div>

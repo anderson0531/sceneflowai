@@ -210,6 +210,14 @@ export function ProductionAgentDock({
             </div>
           </div>
           <div className="rounded-lg bg-slate-900/90 border border-slate-800 px-2 py-1.5">
+            <div className="text-xs font-extrabold text-sky-300">
+              {telemetry.audioTracksGenerated}
+            </div>
+            <div className="text-[9px] font-semibold uppercase tracking-wider text-slate-400">
+              Audio
+            </div>
+          </div>
+          <div className="rounded-lg bg-slate-900/90 border border-slate-800 px-2 py-1.5">
             <div className="text-xs font-extrabold text-purple-300">
               {telemetry.clipsGenerated}
             </div>
@@ -219,26 +227,14 @@ export function ProductionAgentDock({
           </div>
           <div
             className="rounded-lg bg-slate-900/90 border border-slate-800 px-2 py-1.5"
-            title="Shots where the Agent automatically optimized shot direction"
-          >
-            <div className="text-xs font-extrabold text-cyan-300 flex items-center justify-center gap-0.5">
-              <Sparkles className="w-3 h-3" />
-              {telemetry.shotsOptimized}
-            </div>
-            <div className="text-[9px] font-semibold uppercase tracking-wider text-slate-400">
-              Optimized
-            </div>
-          </div>
-          <div
-            className="rounded-lg bg-slate-900/90 border border-slate-800 px-2 py-1.5"
-            title="Policy-blocked shots automatically rescued via Creative Clips"
+            title="Shots optimized or automatically rescued via Creative Clips"
           >
             <div className="text-xs font-extrabold text-emerald-300 flex items-center justify-center gap-0.5">
               <ShieldCheck className="w-3 h-3" />
-              {telemetry.creativeFallbacksUsed}
+              {telemetry.shotsOptimized + telemetry.creativeFallbacksUsed}
             </div>
             <div className="text-[9px] font-semibold uppercase tracking-wider text-slate-400">
-              Creative
+              Auto-Fix
             </div>
           </div>
         </div>

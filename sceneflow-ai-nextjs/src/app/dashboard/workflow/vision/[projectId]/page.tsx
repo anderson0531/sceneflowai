@@ -19556,19 +19556,32 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
         }
       | undefined
     > => {
-      if (!projectId || !script?.script?.scenes?.[sceneIndex]) return
-      if (expressRunningRef.current || isExpressRunning) return
+      const liveScenes = scriptRef.current?.script?.scenes ?? script?.script?.scenes
+      if (!projectId || !liveScenes?.[sceneIndex]) {
+        return {
+          count: 0,
+          rateLimitedFailures: [],
+          failedItems: [{ key: 'scene-all', message: 'Scene not loaded yet' }],
+        }
+      }
+      if (expressRunningRef.current || isExpressRunning) {
+        return {
+          count: 0,
+          rateLimitedFailures: [],
+          failedItems: [{ key: 'scene-all', message: 'Another Stills run is already in progress' }],
+        }
+      }
 
       expressRunningRef.current = true
       expressAbortRef.current?.abort()
       const abortController = new AbortController()
       expressAbortRef.current = abortController
 
-      const rawSceneRecord = script.script.scenes[sceneIndex] as Record<string, unknown>
+      const rawSceneRecord = liveScenes[sceneIndex] as Record<string, unknown>
       const sceneRecord = isPromoCinematicScene(rawSceneRecord)
         ? hydratePromoSceneWithSharedShots(
             rawSceneRecord,
-            script.script.scenes,
+            liveScenes,
             sceneProductionState,
             { artStyleId: lockedArtStyle }
           ).scene
@@ -21645,10 +21658,18 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
               }
             })
 
+            const failedItems = [...(expressOutcome?.failedItems ?? [])]
+            if (!expressOutcome && rateLimitedItems.length === 0 && failedItems.length === 0) {
+              failedItems.push({
+                key: 'scene-all',
+                message: 'Stills run stopped before completing — check scene references or try Stills Agent',
+              })
+            }
+
             return {
-              count: expressOutcome?.count ?? (rateLimitedItems.length === 0 ? Math.max(1, beats.length) : 0),
+              count: expressOutcome?.count ?? 0,
               rateLimitedItems,
-              failedItems: expressOutcome?.failedItems ?? [],
+              failedItems,
             }
           },
           ensureSceneSegments: async (sceneIndex) => {

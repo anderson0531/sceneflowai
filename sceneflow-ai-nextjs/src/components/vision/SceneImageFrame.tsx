@@ -776,7 +776,7 @@ export function SceneImageFrame({
                     ? 'Content policy blocked this still'
                     : 'References were declined'
                   : evaluatedImageError?.title || 'Still generation failed'
-                : 'No scene reference yet'}
+                : 'No still shot yet'}
             </p>
             {imageError && (
               <p className="text-xs text-rose-300 text-center mb-3 max-w-xs" title={imageError}>
@@ -789,11 +789,11 @@ export function SceneImageFrame({
               {generateBlockedReason ||
                 (policyError
                   ? contentPolicyError
-                    ? 'Open Director to rewrite for Safety, or switch Frames to Creative'
-                    : 'Open Director to rewrite the prompt, or switch Frames to Creative'
+                    ? 'Open Shot Director to rewrite for Safety, or switch Frames to Creative'
+                    : 'Open Shot Director to rewrite the prompt, or switch Frames to Creative'
                   : imageError
                     ? evaluatedImageError?.suggestion || 'Click Rerun to try again, or report to Support.'
-                    : 'Create a reference image for scene consistency across production')}
+                    : 'Generate a still, open Shot Director, or upload an image')}
             </p>
             <div className="flex flex-wrap items-center justify-center gap-2">
               <Button
@@ -802,7 +802,7 @@ export function SceneImageFrame({
                   onGenerate()
                 }}
                 disabled={isGenerating || !!generateBlockedReason}
-                title={generateBlockedReason}
+                title={generateBlockedReason || generateTitle || 'Generate Still'}
                 className="bg-indigo-600 hover:bg-indigo-700"
               >
                 {isGenerating ? (
@@ -814,19 +814,25 @@ export function SceneImageFrame({
                 ) : (
                   <Sparkles className="w-4 h-4 mr-1" />
                 )}
-                {generateLabel ?? (imageError ? 'Rerun' : 'Generate')}
+                {generateLabel ?? (imageError ? 'Rerun' : 'Generate Still')}
               </Button>
-              {policyError && onDirector && (
+              {onDirector && (
                 <Button
+                  variant={policyError ? 'default' : 'outline'}
                   onClick={(e) => {
                     e.stopPropagation()
                     onDirector()
                   }}
-                  disabled={isGenerating}
-                  className="bg-teal-600 hover:bg-teal-700"
+                  disabled={isGenerating || !!generateBlockedReason}
+                  title={directorTitle || 'Shot Direction'}
+                  className={
+                    policyError
+                      ? 'bg-teal-600 hover:bg-teal-700'
+                      : 'border-teal-600/60 text-teal-200 hover:bg-teal-950/50'
+                  }
                 >
                   <Clapperboard className="w-4 h-4 mr-1" />
-                  Director
+                  {directorTitle || 'Shot Director'}
                 </Button>
               )}
               {imageError && evaluatedImageError?.canReportToSupport && (

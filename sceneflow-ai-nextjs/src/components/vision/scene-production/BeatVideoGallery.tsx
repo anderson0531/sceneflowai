@@ -1257,6 +1257,21 @@ export function BeatVideoGallery({
                           : 'Generate clip'}
                     </Button>
                   )}
+                  {previewSegment && onUpload && !languageStream && (
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      className="h-7 shrink-0 border-emerald-500/40 text-[10px] text-emerald-200 hover:bg-emerald-500/15"
+                      title="Upload clip video"
+                      onClick={() => {
+                        document.getElementById(`upload-video-${previewSegment.segmentId}`)?.click()
+                      }}
+                    >
+                      <Upload className="mr-1 h-3 w-3" />
+                      Upload
+                    </Button>
+                  )}
                   {previewSegment && languageStream && onGenerateLanguageVersion && (
                     <Button
                       type="button"

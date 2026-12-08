@@ -866,17 +866,24 @@ export async function runProductionAgent(
   // =========================================================================
   if (orderedStages.includes('previs')) {
     const previsRateLimitedQueue: RateLimitedProductionItem[] = []
-    const includeEndFrames =
-      orderedStages.includes('clips') || options.creativeClipPolicyFallback
+    const includeEndFrames = orderedStages.includes('clips')
 
     for (const sceneIndex of sceneIndices) {
       checkAborted()
       const sceneNumber = sceneIndex + 1
       const itemKey = `previs:scene-${sceneIndex}`
+      const wantAudio = options.previsIncludeAudio !== false
+      const wantStills = options.previsIncludeStills !== false
+      const previsTaskLabel =
+        wantStills && wantAudio
+          ? 'Shot Direction, Continuity Plates, Audio & Stills'
+          : wantStills
+            ? 'Shot Direction, Continuity Plates & Keyframe Stills'
+            : 'Scene Audio (Dialogue, Narration & SFX)'
 
       deps.onProgress({
         stage: 'previs',
-        subtitle: `Scene ${sceneNumber}: Building Shot Direction, Continuity Plates, Audio & Stills`,
+        subtitle: `Scene ${sceneNumber}: Building ${previsTaskLabel}`,
         progressPct: computePct(),
         itemKey,
         itemStatus: 'running',
@@ -884,8 +891,6 @@ export async function runProductionAgent(
       })
 
       try {
-        const wantAudio = options.previsIncludeAudio !== false
-        const wantStills = options.previsIncludeStills !== false
 
         if (wantStills) {
           await deps.ensureSceneDirection(sceneIndex)
