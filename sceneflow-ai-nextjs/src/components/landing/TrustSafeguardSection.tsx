@@ -9,6 +9,7 @@ import { MobileDisclosure } from '@/components/landing/MobileDisclosure'
 import { getSignupUrlForTier } from '@/lib/billing/checkoutIntent'
 import { isPrelaunchAccessModeEnabled } from '@/lib/billing/prelaunchAccess'
 import { openPrelaunchAccessModal } from '@/components/landing/PrelaunchAccessModal'
+import { NvidiaInceptionBadge } from '@/components/landing/NvidiaInceptionBadge'
 
 const SECTION_ID = 'trust-safety'
 
@@ -123,6 +124,7 @@ export function TrustSafeguardSection() {
           <span className="font-semibold uppercase tracking-wider text-gray-400">
             SaaS Cloud &amp; AI Infrastructure:
           </span>
+          <NvidiaInceptionBadge variant="pill" />
           <span className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700/80 bg-slate-950/70 px-2.5 py-1 font-medium text-gray-200">
             <Image src="/images/google-cloud-logo.png" alt="Google Cloud" width={16} height={16} />
             Google Cloud

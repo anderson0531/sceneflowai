@@ -7,6 +7,10 @@ import { useTranslations } from 'next-intl'
 import { useLocale } from 'next-intl'
 import { getLandingLocalePath } from '@/i18n/locale'
 import { LEGAL_SUPPORT_EMAIL } from '@/config/legal/legalCopy'
+import {
+  NVIDIA_INCEPTION_TRADEMARK_NOTICE,
+  NvidiaInceptionBadge,
+} from '@/components/landing/NvidiaInceptionBadge'
 
 export function Footer() {
   const t = useTranslations('footer')
@@ -158,6 +162,7 @@ export function Footer() {
           </div>
 
           <div className="flex flex-col items-center gap-3 pt-6 border-t border-gray-800/50 mb-6">
+            <NvidiaInceptionBadge variant="footer" className="mb-1" />
             <div className="flex items-center gap-2">
               <svg className="w-4 h-4 text-green-500" fill="currentColor" viewBox="0 0 20 20">
                 <path
@@ -175,6 +180,7 @@ export function Footer() {
             <div className="text-center md:text-left">
               <p className="text-gray-500 text-sm">{t('copyright')}</p>
               <p className="text-gray-600 text-xs mt-1">{t('address')}</p>
+              <p className="text-gray-600 text-[11px] mt-1.5">{NVIDIA_INCEPTION_TRADEMARK_NOTICE}</p>
             </div>
           </div>
         </div>
