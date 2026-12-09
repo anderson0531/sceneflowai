@@ -1625,7 +1625,7 @@ export function ScriptPanel({ script, onScriptChange, isUpdatingPrompts = false,
       return
     }
     const sceneId = scene?.id || `scene-${resolvedSceneIdx}`
-    const sceneNumber = Number(scene?.sceneNumber) || resolvedSceneIdx + 1
+    const sceneNumber = resolvedSceneIdx + 1
     const isBookmarked = resolvedSceneIdx === bookmarkedSceneIndex
     setBookmarkSavingSceneIdx(resolvedSceneIdx)
     try {

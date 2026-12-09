@@ -10,6 +10,7 @@ import {
   replaceSceneWithSplit,
   splitOversizedScenes,
   splitRevisedScene,
+  syncSequentialSceneNumbers,
   treatmentBeatsFromMetadata,
   MAX_BEATS_PER_SCENE,
   TARGET_BEATS_PER_SCENE,
@@ -341,5 +342,30 @@ describe('cap versus target', () => {
     const plan = planSceneDecomposition([{ title: 'A long beat', minutes: 20 }])
     const beatsPerScene = plan.entries[0].targetBeats / plan.entries[0].targetScenes
     expect(beatsPerScene).toBeLessThanOrEqual(TARGET_BEATS_PER_SCENE)
+  })
+})
+
+describe('syncSequentialSceneNumbers', () => {
+  it('returns the original array untouched when sceneNumber already matches 1-based index', () => {
+    const scenes = [
+      { id: 's1', sceneNumber: 1 },
+      { id: 's2', sceneNumber: 2 },
+      { id: 's3', sceneNumber: 3 },
+    ]
+    const result = syncSequentialSceneNumbers(scenes)
+    expect(result.changed).toBe(false)
+    expect(result.scenes).toBe(scenes)
+  })
+
+  it('renumbers drifted or off-by-one sceneNumber values to match 1-based UI order', () => {
+    const scenes = [
+      { id: 'title', sceneNumber: 0 },
+      { id: 's2', sceneNumber: 1 },
+      { id: 's14', sceneNumber: 13 },
+    ]
+    const result = syncSequentialSceneNumbers(scenes)
+    expect(result.changed).toBe(true)
+    expect(result.scenes.map((s) => s.sceneNumber)).toEqual([1, 2, 3])
+    expect(result.scenes.map((s) => s.id)).toEqual(['title', 's2', 's14'])
   })
 })

@@ -553,4 +553,16 @@ describe('Stills Agent dock persistence until all shots complete', () => {
     )
     expect(hasUnsettledFrames(afterSecondDone)).toBe(false)
   })
+
+  it('derives Stills Agent and Direct progress dock sceneNumber from 1-based sceneIndex instead of stale sceneRecord.sceneNumber', () => {
+    const stillsHandler = readHandler(PAGE, 'const handleExpressSceneGenerate = useCallback(')
+    const directHandler = readHandler(PAGE, 'const handleDirectFrameGenerate = async (options: PreVisDirectGenerationOptions) => {')
+    const pageSource = readSource(PAGE)
+
+    expect(stillsHandler).toContain('const sceneNumber = sceneIndex + 1')
+    expect(stillsHandler).not.toContain('sceneRecord.sceneNumber')
+    expect(directHandler).toContain('const sceneNumber = sceneIndex + 1')
+    expect(directHandler).not.toContain('scene.sceneNumber')
+    expect(pageSource).toContain('syncSequentialSceneNumbers')
+  })
 })

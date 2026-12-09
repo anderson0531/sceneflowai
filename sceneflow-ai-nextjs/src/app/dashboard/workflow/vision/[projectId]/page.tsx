@@ -118,7 +118,7 @@ import { restoreIncludedMixerBeats } from '@/lib/scene/mixerBeatInclude'
 import { refreshProductionSegmentVideoPrompts } from '@/lib/scene/syncBeatVideoPrompt'
 import { mergeSceneProductionData } from '@/lib/storyboard/mergeProductionMedia'
 import { invalidateChangedBeatFramesOnScene, applyDeepRestructureAssetClear, REVISION_DEPTH_SCENE_KEY, type RevisionDepth } from '@/lib/script/structuredSceneRevision'
-import { replaceSceneWithSplit } from '@/lib/script/sceneDecomposition'
+import { replaceSceneWithSplit, syncSequentialSceneNumbers } from '@/lib/script/sceneDecomposition'
 import type { BeatReferenceSelection } from '@/lib/script/segmentTypes'
 import type { ProjectLookbook } from '@/lib/intelligence/project-lookbook-fallback'
 import type { StoryboardFrameSlot } from '@/lib/storyboard/types'
@@ -1650,9 +1650,11 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
     const useResolved =
       totalStoryboardMediaScore(resolvedScenes) >
       totalStoryboardMediaScore(baseScenes)
-    const finalScenes = syncPromoSharedBeatsToSourceScenes(
+    const rawFinalScenes = syncPromoSharedBeatsToSourceScenes(
       useResolved ? resolvedScenes : baseScenes
     )
+    const { scenes: finalScenes, changed: renumberedOnRehydrate } =
+      syncSequentialSceneNumbers(rawFinalScenes)
 
     const nextScript = {
       ...loadedScript,
@@ -1697,7 +1699,7 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
     if (options?.repairIfRicher) {
       const dbScore = totalStoryboardMediaScore(dbCanonicalScenes)
       const finalScore = totalStoryboardMediaScore(finalScenes)
-      if (finalScore > dbScore) {
+      if (finalScore > dbScore || renumberedOnRehydrate) {
         await persistVisionScriptScenes(finalScenes, 'rehydrateScriptFromProject-repair')
       }
     }
@@ -11142,12 +11144,15 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
           const resolvedMediaScore = totalStoryboardMediaScore(resolvedScenes)
           const needsMediaMergePersist = resolvedMediaScore > canonicalMediaScore
 
-          const finalScenes = needsMediaMergePersist ? resolvedScenes : scenesWithCharacterIds
+          const rawFinalScenes = needsMediaMergePersist ? resolvedScenes : scenesWithCharacterIds
+          const { scenes: finalScenes, changed: renumberedOnLoad } =
+            syncSequentialSceneNumbers(rawFinalScenes)
 
-          // Check if any dialogue needed characterId migration, audio cleanup, or media merge
+          // Check if any dialogue needed characterId migration, audio cleanup, media merge, or scene numbering repair
           const needsScenePersist =
             allDeletedUrls.length > 0 ||
             needsMediaMergePersist ||
+            renumberedOnLoad ||
             finalScenes.some((scene: any, sceneIdx: number) =>
               scene.dialogue?.some((d: any, dIdx: number) =>
                 d.characterId !== priorScenes[sceneIdx]?.dialogue?.[dIdx]?.characterId
@@ -15219,8 +15224,7 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
       return
     }
 
-    const sceneNumber =
-      typeof scene.sceneNumber === 'number' ? scene.sceneNumber : sceneIndex + 1
+    const sceneNumber = sceneIndex + 1
     const generatingKey = storyboardGeneratingSlotKey(sceneIndex, slot)
     const startedAt = Date.now()
     // Close the builder so the gallery stays editable; the dock reports the fetch.
@@ -18224,6 +18228,10 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
       updatedScenes.splice(0, updatedScenes.length, ...renumberedScenes)
     } else {
       updatedScenes[sceneIndex] = cleanedScene
+      const { scenes: syncedScenes, changed } = syncSequentialSceneNumbers(updatedScenes)
+      if (changed) {
+        updatedScenes.splice(0, updatedScenes.length, ...syncedScenes)
+      }
     }
 
     let nextReviewsForSingle: Record<string, any> | undefined
@@ -18484,6 +18492,12 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
       } else {
         updatedScenes[sceneIndex] = cleanedScene
       }
+    }
+
+    const { scenes: syncedBatchScenes, changed: batchRenumbered } =
+      syncSequentialSceneNumbers(updatedScenes)
+    if (batchRenumbered) {
+      updatedScenes.splice(0, updatedScenes.length, ...syncedBatchScenes)
     }
 
     let nextReviewsForBatch: Record<string, any> | undefined
@@ -19592,8 +19606,7 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
             { artStyleId: lockedArtStyle }
           ).scene
         : rawSceneRecord
-      const sceneNumber =
-        typeof sceneRecord.sceneNumber === 'number' ? sceneRecord.sceneNumber : sceneIndex + 1
+      const sceneNumber = sceneIndex + 1
       const imageTier: 'draft' | 'final' = options?.quality === 'final' ? 'final' : 'draft'
       const generationMode: StillGenerationMode = options?.generationMode ?? frameGenerationMode
 
@@ -21112,10 +21125,11 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
       const existingVisionPhase = existingMetadata.visionPhase || {}
 
       const canonicalScenes = currentScript?.script?.scenes || []
-      const mergedScenes =
+      const rawMergedScenes =
         canonicalScenes.length > 0 && updatedScenes.length > 0
           ? mergeScenesForScriptSave(canonicalScenes, updatedScenes)
           : updatedScenes
+      const mergedScenes = syncSequentialSceneNumbers(rawMergedScenes).scenes
       
       const scriptUpdatedAt = new Date().toISOString()
       const interimMetadata = {

@@ -468,6 +468,37 @@ export function renumberScenes(scenes: Record<string, unknown>[]): Record<string
 }
 
 /**
+ * Normalize `sceneNumber` to 1-based array position (`idx + 1`) when any scene
+ * has drifted from UI order. Returns the input array unchanged when already sequential.
+ */
+export function syncSequentialSceneNumbers<T>(
+  scenes: T[]
+): { scenes: T[]; changed: boolean } {
+  if (!Array.isArray(scenes) || scenes.length === 0) {
+    return { scenes: Array.isArray(scenes) ? scenes : [], changed: false }
+  }
+  let changed = false
+  for (let idx = 0; idx < scenes.length; idx++) {
+    const scene = scenes[idx]
+    if (
+      scene &&
+      typeof scene === 'object' &&
+      (scene as Record<string, unknown>).sceneNumber !== idx + 1
+    ) {
+      changed = true
+      break
+    }
+  }
+  if (!changed) return { scenes, changed: false }
+  const next = scenes.map((scene, idx) =>
+    scene && typeof scene === 'object'
+      ? ({ ...(scene as Record<string, unknown>), sceneNumber: idx + 1 } as T)
+      : scene
+  )
+  return { scenes: next, changed: true }
+}
+
+/**
  * Replace one script scene with a revision that may have been split.
  * Part A keeps its scene id. Later parts are inserted immediately after it.
  */
