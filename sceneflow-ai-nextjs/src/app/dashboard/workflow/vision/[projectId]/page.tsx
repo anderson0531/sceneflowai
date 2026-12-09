@@ -19539,6 +19539,8 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
       options?: import('@/components/vision/ExpressSceneConfirmDialog').ExpressSceneConfirmOptions & {
         concurrencyOverride?: number
         failFastOnRateLimit?: boolean
+        /** When true (Production Agent multi-scene run), avoid popping up the single-scene overlay */
+        silentOverlay?: boolean
       }
     ): Promise<
       | {
@@ -19705,25 +19707,27 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
             })
           })()
 
-      setExpressBeatFrameOverlay({
-        visible: true,
-        sceneIndex,
-        sceneNumber,
-        language: language || 'en',
-        items: overlayItems,
-        phases: {
-          references: 'pending',
-          direction: 'pending',
-          audio: 'pending',
-          'image-plan': 'pending',
-          'still-direct': 'pending',
-          image: 'pending',
-        },
-        startedAt: Date.now(),
-        finished: false,
-        quality: imageTier,
-        generationMode,
-      })
+      if (!options?.silentOverlay) {
+        setExpressBeatFrameOverlay({
+          visible: true,
+          sceneIndex,
+          sceneNumber,
+          language: language || 'en',
+          items: overlayItems,
+          phases: {
+            references: 'pending',
+            direction: 'pending',
+            audio: 'pending',
+            'image-plan': 'pending',
+            'still-direct': 'pending',
+            image: 'pending',
+          },
+          startedAt: Date.now(),
+          finished: false,
+          quality: imageTier,
+          generationMode,
+        })
+      }
 
       const setPhase = (
         idx: number,
@@ -21628,6 +21632,20 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
             const scene = currentScenes[sceneIndex]
             if (!scene) return { count: 0, rateLimitedItems: [], failedItems: [] }
             const beats = getSceneBeats(scene)
+            const activeBeats = beats.filter((b) => !b?.excluded)
+            if (missingOnly && !onlyKeys?.length) {
+              const hasMissingStill =
+                activeBeats.length > 0
+                  ? activeBeats.some(
+                      (b) =>
+                        (!b?.storyboardImageUrl && !b?.startFrameUrl) ||
+                        (includeEndFrames && !b?.storyboardEndImageUrl)
+                    )
+                  : !scene?.imageUrl
+              if (!hasMissingStill) {
+                return { count: 0, rateLimitedItems: [], failedItems: [] }
+              }
+            }
             const expressOutcome = await handleExpressSceneGenerate(sceneIndex, lang, {
               scope: onlyKeys?.length ? 'selected' : missingOnly ? 'missing' : 'selected',
               includeEndFrames,
@@ -21636,6 +21654,7 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
               generationMode: generationMode ?? 'standard',
               concurrencyOverride,
               failFastOnRateLimit,
+              silentOverlay: true,
             })
 
             const rateLimitedItems: RateLimitedProductionItem[] = (

@@ -38,6 +38,7 @@ import {
   estimateProductionAgentRun,
   groupScenesIntoChapters,
   normalizeProductionStages,
+  sceneNeedsWorkForStages,
   summarizeProductionScenes,
   type ProductionBuilderOptions,
   type ProductionCheckpointMode,
@@ -45,6 +46,28 @@ import {
   type ProductionSceneScopeMode,
   type ProductionStageId,
 } from '@/lib/production/runProductionAgent'
+
+export const PRODUCTION_AGENT_CONCURRENCY_OPTIONS = [1, 2, 3, 4] as const
+export const DEFAULT_PRODUCTION_AGENT_CONCURRENCY = 1
+const PRODUCTION_CONCURRENCY_STORAGE_KEY = 'sceneflow.productionAgent.concurrency'
+
+function readStoredProductionConcurrency(fallback: number): number {
+  if (typeof window === 'undefined') return fallback
+  try {
+    const raw = Number(window.localStorage.getItem(PRODUCTION_CONCURRENCY_STORAGE_KEY))
+    if (
+      Number.isInteger(raw) &&
+      (PRODUCTION_AGENT_CONCURRENCY_OPTIONS as readonly number[]).includes(raw)
+    ) {
+      return raw
+    }
+  } catch {
+    // Ignore storage access failures in private browsing
+  }
+  return fallback
+}
+
+type SceneListAttentionFilter = 'all' | 'needs_work' | 'complete'
 import type { VideoGenerationQuality } from '@/lib/video/videoGenerationPolicy'
 import { useLiveRateCard } from '@/hooks/useLiveRateCard'
 
@@ -193,9 +216,11 @@ export function ProductionBuilderDialog({
   launchContext = null,
   onStartProduction,
 }: ProductionBuilderDialogProps) {
-  const [scopeMode, setScopeMode] = useState<ProductionSceneScopeMode>('all')
+  const [scopeMode, setScopeMode] = useState<ProductionSceneScopeMode>('custom')
   const [selectedChapterId, setSelectedChapterId] = useState<string>('chapter-1')
   const [selectedSceneIndices, setSelectedSceneIndices] = useState<number[]>([])
+  const [sceneFilter, setSceneFilter] = useState<SceneListAttentionFilter>('all')
+  const [autoTrackIncompleteScenes, setAutoTrackIncompleteScenes] = useState<boolean>(true)
   const [stages, setStages] = useState<ProductionStageId[]>([
     'previs',
     'clips',
@@ -203,6 +228,7 @@ export function ProductionBuilderDialog({
     'master',
   ])
   const [quality, setQuality] = useState<VideoGenerationQuality>('draft')
+  const [concurrency, setConcurrency] = useState<number>(DEFAULT_PRODUCTION_AGENT_CONCURRENCY)
   const [missingOnly, setMissingOnly] = useState<boolean>(true)
   const [optimizeShotDirection, setOptimizeShotDirection] = useState<boolean>(true)
   const [autoRerunFailedShots, setAutoRerunFailedShots] = useState<boolean>(true)
@@ -243,22 +269,65 @@ export function ProductionBuilderDialog({
     [scenes, sceneProductionState, language]
   )
 
+  const getIncompleteIndicesFor = (
+    targetStages: ProductionStageId[],
+    includeAudio: boolean,
+    includeStills: boolean
+  ): number[] =>
+    sceneSummaries
+      .filter((s) =>
+        sceneNeedsWorkForStages(s, {
+          stages: targetStages,
+          previsIncludeAudio: includeAudio,
+          previsIncludeStills: includeStills,
+        })
+      )
+      .map((s) => s.sceneIndex)
+
+  const incompleteSceneIndexSet = useMemo(
+    () =>
+      new Set(
+        getIncompleteIndicesFor(stages, previsIncludeAudio, previsIncludeStills)
+      ),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [sceneSummaries, stages, previsIncludeAudio, previsIncludeStills]
+  )
+
   // Initialize scope, scenes, and stages atomically when dialog opens so
   // contextual launches never get overwritten by a secondary scopeMode effect.
   useEffect(() => {
     if (!open) return
     const allIndices = scenes.map((_, i) => i)
+    setConcurrency(readStoredProductionConcurrency(DEFAULT_PRODUCTION_AGENT_CONCURRENCY))
+    setSceneFilter('all')
 
     if (!launchContext) {
-      setScopeMode('all')
-      setSelectedSceneIndices(allIndices)
-      setStages(['previs', 'clips', 'scenes', 'master'])
-      setMissingOnly(true)
+      const defaultStages: ProductionStageId[] = ['previs', 'clips', 'scenes', 'master']
+      const incomplete = getIncompleteIndicesFor(defaultStages, true, true)
+      setStages(defaultStages)
       setPrevisIncludeAudio(true)
       setPrevisIncludeStills(true)
+      setMissingOnly(true)
+      setScopeMode('custom')
+      setAutoTrackIncompleteScenes(true)
+      setSelectedSceneIndices(incomplete)
       setShowAutonomyOptions(false)
       return
     }
+
+    const nextStages =
+      Array.isArray(launchContext.stages) && launchContext.stages.length > 0
+        ? normalizeProductionStages(launchContext.stages)
+        : (['previs', 'clips', 'scenes', 'master'] as ProductionStageId[])
+    const nextIncludeAudio = launchContext.previsIncludeAudio !== false
+    const nextIncludeStills = launchContext.previsIncludeStills !== false
+    const nextMissingOnly =
+      typeof launchContext.missingOnly === 'boolean' ? launchContext.missingOnly : true
+
+    setStages(nextStages)
+    setPrevisIncludeAudio(nextIncludeAudio)
+    setPrevisIncludeStills(nextIncludeStills)
+    setMissingOnly(nextMissingOnly)
 
     const validContextScenes = Array.isArray(launchContext.sceneIndices)
       ? launchContext.sceneIndices.filter((idx) => idx >= 0 && idx < scenes.length)
@@ -266,58 +335,81 @@ export function ProductionBuilderDialog({
 
     if (validContextScenes.length > 0) {
       setScopeMode('custom')
+      setAutoTrackIncompleteScenes(false)
       setSelectedSceneIndices(validContextScenes)
     } else if (launchContext.scopeMode === 'chapter' && chapters.length > 0) {
       const targetChapter =
         chapters.find((c) => c.id === selectedChapterId) || chapters[0]
       setScopeMode('chapter')
+      setAutoTrackIncompleteScenes(false)
       setSelectedChapterId(targetChapter.id)
       setSelectedSceneIndices(targetChapter.sceneIndices)
-    } else if (launchContext.scopeMode === 'custom') {
-      setScopeMode('custom')
+    } else if (!nextMissingOnly) {
+      setScopeMode('all')
+      setAutoTrackIncompleteScenes(false)
       setSelectedSceneIndices(allIndices)
     } else {
-      setScopeMode('all')
-      setSelectedSceneIndices(allIndices)
+      const incomplete = getIncompleteIndicesFor(nextStages, nextIncludeAudio, nextIncludeStills)
+      setScopeMode('custom')
+      setAutoTrackIncompleteScenes(true)
+      setSelectedSceneIndices(incomplete)
     }
 
-    const nextStages =
-      Array.isArray(launchContext.stages) && launchContext.stages.length > 0
-        ? normalizeProductionStages(launchContext.stages)
-        : (['previs', 'clips', 'scenes', 'master'] as ProductionStageId[])
-    setStages(nextStages)
-    if (typeof launchContext.missingOnly === 'boolean') {
-      setMissingOnly(launchContext.missingOnly)
-    }
-    setPrevisIncludeAudio(launchContext.previsIncludeAudio !== false)
-    setPrevisIncludeStills(launchContext.previsIncludeStills !== false)
     setShowAutonomyOptions(false)
     // Intentionally initialize only on open / launchContext change
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, launchContext])
 
+  const handleConcurrencyChange = (next: number) => {
+    setConcurrency(next)
+    try {
+      window.localStorage.setItem(PRODUCTION_CONCURRENCY_STORAGE_KEY, String(next))
+    } catch {
+      // Ignore storage access failures
+    }
+  }
+
   const handleScopeModeChange = (nextMode: ProductionSceneScopeMode) => {
     setScopeMode(nextMode)
     if (nextMode === 'all') {
+      setAutoTrackIncompleteScenes(false)
+      setMissingOnly(false)
       setSelectedSceneIndices(scenes.map((_, i) => i))
     } else if (nextMode === 'chapter') {
+      setAutoTrackIncompleteScenes(false)
       const targetChapter =
         chapters.find((c) => c.id === selectedChapterId) || chapters[0]
       if (targetChapter) {
         setSelectedChapterId(targetChapter.id)
         setSelectedSceneIndices(targetChapter.sceneIndices)
       }
+    } else {
+      setAutoTrackIncompleteScenes(true)
+      setMissingOnly(true)
+      setSelectedSceneIndices(
+        getIncompleteIndicesFor(stages, previsIncludeAudio, previsIncludeStills)
+      )
     }
+  }
+
+  const syncIncompleteIfTracking = (
+    nextStages: ProductionStageId[],
+    nextAudio: boolean,
+    nextStills: boolean
+  ) => {
+    if (!autoTrackIncompleteScenes) return
+    setSelectedSceneIndices(getIncompleteIndicesFor(nextStages, nextAudio, nextStills))
   }
 
   const toggleStage = (stageId: ProductionStageId) => {
     setStages((prev) => {
       const exists = prev.includes(stageId)
-      if (exists) {
-        const next = prev.filter((s) => s !== stageId)
-        return next.length > 0 ? normalizeProductionStages(next) : prev
-      }
-      return normalizeProductionStages([...prev, stageId])
+      const next = exists
+        ? prev.filter((s) => s !== stageId)
+        : normalizeProductionStages([...prev, stageId])
+      const resolved = next.length > 0 ? normalizeProductionStages(next) : prev
+      syncIncompleteIfTracking(resolved, previsIncludeAudio, previsIncludeStills)
+      return resolved
     })
   }
 
@@ -325,32 +417,41 @@ export function ProductionBuilderDialog({
     preset: 'stills_only' | 'previs_walkaway' | 'full_master' | 'complete_premiere'
   ) => {
     if (preset === 'stills_only') {
-      setStages(['previs'])
+      const nextStages: ProductionStageId[] = ['previs']
+      setStages(nextStages)
       setPrevisIncludeAudio(false)
       setPrevisIncludeStills(true)
       setCheckpointMode('autonomous')
       setMintScreeningLink(false)
+      syncIncompleteIfTracking(nextStages, false, true)
       return
     }
     setPrevisIncludeAudio(true)
     setPrevisIncludeStills(true)
     if (preset === 'previs_walkaway') {
-      setStages(['previs', 'master'])
+      const nextStages: ProductionStageId[] = ['previs', 'master']
+      setStages(nextStages)
       setCheckpointMode('autonomous')
       setMintScreeningLink(true)
+      syncIncompleteIfTracking(nextStages, true, true)
     } else if (preset === 'full_master') {
-      setStages(['previs', 'clips', 'scenes', 'master'])
+      const nextStages: ProductionStageId[] = ['previs', 'clips', 'scenes', 'master']
+      setStages(nextStages)
       setCheckpointMode('previs_checkpoint')
       setMintScreeningLink(true)
+      syncIncompleteIfTracking(nextStages, true, true)
     } else {
-      setStages(['previs', 'clips', 'scenes', 'master', 'promo'])
+      const nextStages: ProductionStageId[] = ['previs', 'clips', 'scenes', 'master', 'promo']
+      setStages(nextStages)
       setCheckpointMode('autonomous')
       setMintScreeningLink(true)
+      syncIncompleteIfTracking(nextStages, true, true)
     }
   }
 
   const toggleCustomScene = (sceneIdx: number, checked: boolean) => {
     setScopeMode('custom')
+    setAutoTrackIncompleteScenes(false)
     setSelectedSceneIndices((prev) => {
       if (checked) return prev.includes(sceneIdx) ? prev : [...prev, sceneIdx]
       return prev.filter((i) => i !== sceneIdx)
@@ -359,18 +460,10 @@ export function ProductionBuilderDialog({
 
   const selectNeedsActionScenes = () => {
     setScopeMode('custom')
-    const incomplete = sceneSummaries
-      .filter(
-        (s) =>
-          !s.hasDirection ||
-          !s.hasAudio ||
-          s.missingStillsCount > 0 ||
-          s.completedClipsCount < s.totalClipsCount ||
-          s.policyBlockedClipsCount > 0
-      )
-      .map((s) => s.sceneIndex)
+    setAutoTrackIncompleteScenes(true)
+    setMissingOnly(true)
     setSelectedSceneIndices(
-      incomplete.length > 0 ? incomplete : scenes.map((_, i) => i)
+      getIncompleteIndicesFor(stages, previsIncludeAudio, previsIncludeStills)
     )
   }
 
@@ -385,6 +478,8 @@ export function ProductionBuilderDialog({
       quality,
       language,
       missingOnly,
+      concurrency,
+      executionProfile: concurrency === 1 ? 'sequential' : 'adaptive',
       optimizeShotDirection,
       autoRerunFailedShots,
       creativeClipPolicyFallback,
@@ -402,6 +497,7 @@ export function ProductionBuilderDialog({
       quality,
       language,
       missingOnly,
+      concurrency,
       optimizeShotDirection,
       autoRerunFailedShots,
       creativeClipPolicyFallback,
@@ -642,6 +738,7 @@ export function ProductionBuilderDialog({
                       const next = Boolean(checked)
                       if (!next && !previsIncludeAudio) return
                       setPrevisIncludeStills(next)
+                      syncIncompleteIfTracking(stages, previsIncludeAudio, next)
                     }}
                     className="h-3.5 w-3.5"
                   />
@@ -655,6 +752,7 @@ export function ProductionBuilderDialog({
                       const next = Boolean(checked)
                       if (!next && !previsIncludeStills) return
                       setPrevisIncludeAudio(next)
+                      syncIncompleteIfTracking(stages, next, previsIncludeStills)
                     }}
                     className="h-3.5 w-3.5"
                   />
@@ -664,169 +762,246 @@ export function ProductionBuilderDialog({
             )}
           </div>
 
-          {/* 2. Scene Scope Selection (All Scenes / Select Scenes / By Chapter) */}
-          <div className="rounded-xl border border-slate-800 bg-slate-900/50 p-3.5 space-y-3">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <p className="text-xs font-bold uppercase tracking-wider text-slate-300">
-                  2. Which Scenes ({selectedSceneIndices.length} of {scenes.length} Selected)
-                </p>
-                <p className="text-[11px] text-slate-400">
-                  Run across all scenes, pick specific scenes, or choose a chapter.
-                </p>
-              </div>
-              <div className="inline-flex rounded-lg border border-slate-700 bg-slate-900 overflow-hidden">
-                {(
-                  [
-                    ['all', `All Scenes (${scenes.length})`],
-                    ['custom', 'Select Scenes'],
-                    ['chapter', `By Chapter (${chapters.length})`],
-                  ] as Array<[ProductionSceneScopeMode, string]>
-                ).map(([mode, label]) => (
-                  <button
-                    key={mode}
-                    type="button"
-                    disabled={isRunning}
-                    onClick={() => handleScopeModeChange(mode)}
-                    className={cn(
-                      'px-2.5 py-1 text-xs font-semibold transition-colors',
-                      scopeMode === mode
-                        ? 'bg-cyan-500 text-slate-950'
-                        : 'text-slate-300 hover:bg-slate-800'
-                    )}
-                  >
-                    {label}
-                  </button>
-                ))}
-              </div>
-            </div>
+          {/* 2. Scene Selection Control (mirroring Stills Agent's shot picker) */}
+          {(() => {
+            const incompleteCount = incompleteSceneIndexSet.size
+            const completeCount = Math.max(0, sceneSummaries.length - incompleteCount)
+            const visibleSummaries = sceneSummaries.filter((s) => {
+              const needsWork = incompleteSceneIndexSet.has(s.sceneIndex)
+              if (sceneFilter === 'needs_work') return needsWork
+              if (sceneFilter === 'complete') return !needsWork
+              return true
+            })
 
-            {scopeMode === 'chapter' && chapters.length > 0 && (
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                {chapters.map((chapter) => {
-                  const isSelected = chapter.id === selectedChapterId
-                  return (
-                    <button
-                      key={chapter.id}
-                      type="button"
-                      disabled={isRunning}
-                      onClick={() => {
-                        setSelectedChapterId(chapter.id)
-                        setSelectedSceneIndices(chapter.sceneIndices)
-                      }}
-                      className={cn(
-                        'rounded-lg border p-2.5 text-left transition-all',
-                        isSelected
-                          ? 'border-cyan-400 bg-cyan-500/15 text-white'
-                          : 'border-slate-800 bg-slate-950/60 text-slate-300 hover:border-slate-700'
-                      )}
-                    >
-                      <div className="text-xs font-bold">{chapter.label}</div>
-                      <div className="text-[11px] text-cyan-300/90 mt-0.5">
-                        {chapter.subtitle}
-                      </div>
-                    </button>
-                  )
-                })}
-              </div>
-            )}
-
-            {scopeMode === 'custom' && (
-              <div className="space-y-2">
-                <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
-                  <div className="flex items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() => setSelectedSceneIndices(scenes.map((_, i) => i))}
-                      className="text-cyan-300 hover:underline font-medium"
-                    >
-                      Select All
-                    </button>
-                    <span className="text-slate-600">·</span>
-                    <button
-                      type="button"
-                      onClick={selectNeedsActionScenes}
-                      className="text-amber-300 hover:underline font-medium"
-                    >
-                      Select Incomplete
-                    </button>
-                    <span className="text-slate-600">·</span>
-                    <button
-                      type="button"
-                      onClick={() => setSelectedSceneIndices([])}
-                      className="text-slate-400 hover:underline"
-                    >
-                      Clear
-                    </button>
+            return (
+              <div className="rounded-xl border border-slate-800 bg-slate-900/50 p-3.5 space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <p className="text-xs font-bold uppercase tracking-wider text-slate-300">
+                      2. Select Scenes ({selectedSceneIndices.length} of {scenes.length} Selected)
+                    </p>
+                    <p className="text-[11px] text-slate-400">
+                      Completed scenes are unchecked by default so they won&apos;t be re-run unless you select them.
+                    </p>
+                  </div>
+                  <div className="inline-flex rounded-lg border border-slate-700 bg-slate-900 overflow-hidden">
+                    {(
+                      [
+                        ['custom', `Incomplete (${incompleteCount})`],
+                        ['all', `All Scenes (${scenes.length})`],
+                        ['chapter', `By Chapter (${chapters.length})`],
+                      ] as Array<[ProductionSceneScopeMode, string]>
+                    ).map(([mode, label]) => (
+                      <button
+                        key={mode}
+                        type="button"
+                        disabled={isRunning}
+                        onClick={() => handleScopeModeChange(mode)}
+                        className={cn(
+                          'px-2.5 py-1 text-xs font-semibold transition-colors',
+                          scopeMode === mode
+                            ? 'bg-cyan-500 text-slate-950'
+                            : 'text-slate-300 hover:bg-slate-800'
+                        )}
+                      >
+                        {label}
+                      </button>
+                    ))}
                   </div>
                 </div>
-                <div className="max-h-40 overflow-y-auto space-y-1.5 pr-1">
-                  {sceneSummaries.map((s) => {
-                    const checked = selectedSceneSet.has(s.sceneIndex)
-                    return (
-                      <label
-                        key={s.sceneId}
-                        className="flex items-center justify-between gap-2 rounded-lg border border-slate-800 bg-slate-950/70 px-2.5 py-1.5 cursor-pointer hover:bg-slate-900"
+
+                {scopeMode === 'chapter' && chapters.length > 0 && (
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                    {chapters.map((chapter) => {
+                      const isSelected = chapter.id === selectedChapterId
+                      return (
+                        <button
+                          key={chapter.id}
+                          type="button"
+                          disabled={isRunning}
+                          onClick={() => {
+                            setSelectedChapterId(chapter.id)
+                            setAutoTrackIncompleteScenes(false)
+                            setSelectedSceneIndices(chapter.sceneIndices)
+                          }}
+                          className={cn(
+                            'rounded-lg border p-2.5 text-left transition-all',
+                            isSelected
+                              ? 'border-cyan-400 bg-cyan-500/15 text-white'
+                              : 'border-slate-800 bg-slate-950/60 text-slate-300 hover:border-slate-700'
+                          )}
+                        >
+                          <div className="text-xs font-bold">{chapter.label}</div>
+                          <div className="text-[11px] text-cyan-300/90 mt-0.5">
+                            {chapter.subtitle}
+                          </div>
+                        </button>
+                      )
+                    })}
+                  </div>
+                )}
+
+                <div className="space-y-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                    <div className="inline-flex items-center gap-1 rounded-md border border-slate-800 bg-slate-950/80 p-0.5">
+                      {(
+                        [
+                          ['all', `All (${sceneSummaries.length})`],
+                          ['needs_work', `Needs Work (${incompleteCount})`],
+                          ['complete', `Complete (${completeCount})`],
+                        ] as Array<[SceneListAttentionFilter, string]>
+                      ).map(([filterKey, label]) => (
+                        <button
+                          key={filterKey}
+                          type="button"
+                          disabled={isRunning}
+                          onClick={() => setSceneFilter(filterKey)}
+                          className={cn(
+                            'rounded px-2 py-0.5 text-[10px] font-medium transition-colors',
+                            sceneFilter === filterKey
+                              ? 'bg-slate-700 text-white'
+                              : 'text-slate-400 hover:text-slate-200'
+                          )}
+                        >
+                          {label}
+                        </button>
+                      ))}
+                    </div>
+
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        disabled={isRunning}
+                        onClick={selectNeedsActionScenes}
+                        className="text-amber-300 hover:underline font-medium disabled:opacity-50"
                       >
-                        <div className="flex items-center gap-2 min-w-0">
-                          <Checkbox
-                            checked={checked}
-                            onCheckedChange={(v) =>
-                              toggleCustomScene(s.sceneIndex, v === true)
-                            }
-                            disabled={isRunning}
-                          />
-                          <span className="text-xs font-semibold text-slate-200 truncate">
-                            Scene {s.sceneNumber}: {s.heading}
-                          </span>
-                        </div>
-                        <div className="flex items-center gap-1.5 shrink-0 text-[10px]">
-                          <span
+                        Select Incomplete
+                      </button>
+                      <span className="text-slate-600">·</span>
+                      <button
+                        type="button"
+                        disabled={isRunning}
+                        onClick={() => {
+                          setScopeMode('all')
+                          setAutoTrackIncompleteScenes(false)
+                          setSelectedSceneIndices(scenes.map((_, i) => i))
+                        }}
+                        className="text-cyan-300 hover:underline font-medium disabled:opacity-50"
+                      >
+                        Select All
+                      </button>
+                      <span className="text-slate-600">·</span>
+                      <button
+                        type="button"
+                        disabled={isRunning}
+                        onClick={() => {
+                          setScopeMode('custom')
+                          setAutoTrackIncompleteScenes(false)
+                          setSelectedSceneIndices([])
+                        }}
+                        className="text-slate-400 hover:underline disabled:opacity-50"
+                      >
+                        Clear
+                      </button>
+                    </div>
+                  </div>
+
+                  {incompleteCount === 0 && selectedSceneIndices.length === 0 && (
+                    <div className="flex items-center gap-2 rounded-lg border border-emerald-500/35 bg-emerald-500/10 px-3 py-2 text-xs text-emerald-200">
+                      <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+                      <span>
+                        All scenes are already complete for the selected stages. Check specific scenes below (and uncheck &ldquo;Only Build Missing Assets&rdquo;) if you want to regenerate them.
+                      </span>
+                    </div>
+                  )}
+
+                  <div className="max-h-48 overflow-y-auto space-y-1.5 pr-1">
+                    {visibleSummaries.length === 0 ? (
+                      <p className="text-xs text-slate-400 text-center py-4">
+                        No scenes match this filter.
+                      </p>
+                    ) : (
+                      visibleSummaries.map((s) => {
+                        const checked = selectedSceneSet.has(s.sceneIndex)
+                        const isCompleteForStages = !incompleteSceneIndexSet.has(s.sceneIndex)
+                        return (
+                          <label
+                            key={s.sceneId}
                             className={cn(
-                              'px-1.5 py-0.5 rounded',
-                              s.hasAudio
-                                ? 'bg-emerald-500/15 text-emerald-300'
-                                : 'bg-slate-800 text-slate-400'
+                              'flex items-center justify-between gap-2 rounded-lg border px-2.5 py-1.5 cursor-pointer transition-colors',
+                              checked
+                                ? 'border-cyan-500/40 bg-slate-900/90 hover:bg-slate-900'
+                                : isCompleteForStages
+                                  ? 'border-slate-800/70 bg-slate-950/40 opacity-75 hover:opacity-100 hover:bg-slate-900/60'
+                                  : 'border-slate-800 bg-slate-950/70 hover:bg-slate-900'
                             )}
                           >
-                            Audio {s.hasAudio ? '✓' : '…'}
-                          </span>
-                          <span
-                            className={cn(
-                              'px-1.5 py-0.5 rounded',
-                              s.missingStillsCount === 0
-                                ? 'bg-emerald-500/15 text-emerald-300'
-                                : 'bg-amber-500/15 text-amber-300'
-                            )}
-                          >
-                            Stills {s.totalStillsCount - s.missingStillsCount}/{s.totalStillsCount}
-                          </span>
-                          <span
-                            className={cn(
-                              'px-1.5 py-0.5 rounded',
-                              s.completedClipsCount >= s.totalClipsCount
-                                ? 'bg-emerald-500/15 text-emerald-300'
-                                : 'bg-purple-500/15 text-purple-300'
-                            )}
-                          >
-                            Clips {s.completedClipsCount}/{s.totalClipsCount}
-                          </span>
-                        </div>
-                      </label>
-                    )
-                  })}
+                            <div className="flex items-center gap-2 min-w-0">
+                              <Checkbox
+                                checked={checked}
+                                onCheckedChange={(v) =>
+                                  toggleCustomScene(s.sceneIndex, v === true)
+                                }
+                                disabled={isRunning}
+                              />
+                              <span className="text-xs font-semibold text-slate-200 truncate">
+                                Scene {s.sceneNumber}: {s.heading}
+                              </span>
+                            </div>
+                            <div className="flex items-center gap-1.5 shrink-0 text-[10px]">
+                              {isCompleteForStages && (
+                                <span className="px-1.5 py-0.5 rounded bg-emerald-500/20 border border-emerald-500/35 text-emerald-300 font-semibold">
+                                  Complete ✓
+                                </span>
+                              )}
+                              <span
+                                className={cn(
+                                  'px-1.5 py-0.5 rounded',
+                                  s.hasAudio
+                                    ? 'bg-emerald-500/15 text-emerald-300'
+                                    : 'bg-slate-800 text-slate-400'
+                                )}
+                              >
+                                Audio {s.hasAudio ? '✓' : '…'}
+                              </span>
+                              <span
+                                className={cn(
+                                  'px-1.5 py-0.5 rounded',
+                                  s.missingStillsCount === 0
+                                    ? 'bg-emerald-500/15 text-emerald-300'
+                                    : 'bg-amber-500/15 text-amber-300'
+                                )}
+                              >
+                                Stills {s.totalStillsCount - s.missingStillsCount}/{s.totalStillsCount}
+                              </span>
+                              <span
+                                className={cn(
+                                  'px-1.5 py-0.5 rounded',
+                                  s.completedClipsCount >= s.totalClipsCount
+                                    ? 'bg-emerald-500/15 text-emerald-300'
+                                    : 'bg-purple-500/15 text-purple-300'
+                                )}
+                              >
+                                Clips {s.completedClipsCount}/{s.totalClipsCount}
+                              </span>
+                            </div>
+                          </label>
+                        )
+                      })
+                    )}
+                  </div>
                 </div>
               </div>
-            )}
-          </div>
+            )
+          })()}
 
-          {/* 3. Quality & Essential Options */}
+          {/* 3. Quality, Concurrent Runs & Run Options */}
           <div className="rounded-xl border border-slate-800 bg-slate-900/50 p-3.5 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
                 <Sliders className="w-4 h-4 text-cyan-400" />
                 <span className="text-xs font-bold uppercase tracking-wider text-slate-200">
-                  3. Quality &amp; Run Options
+                  3. Quality, Concurrency &amp; Run Options
                 </span>
               </div>
               <div className="inline-flex rounded-lg border border-slate-700 bg-slate-900 overflow-hidden">
@@ -847,6 +1022,49 @@ export function ProductionBuilderDialog({
                   </button>
                 ))}
               </div>
+            </div>
+
+            {/* Concurrent Runs selector — matches Stills Agent & Clips Agent */}
+            <div className="rounded-lg border border-cyan-500/25 bg-slate-950/70 p-3 space-y-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <span className="text-xs font-semibold text-white">Concurrent Runs</span>
+                  <span className="ml-2 text-[11px] font-medium text-cyan-300">
+                    {concurrency === 1
+                      ? 'Single-shot · Safest for unattended walk-away runs'
+                      : `Up to ${concurrency} parallel (auto-steps down on 429)`}
+                  </span>
+                </div>
+                <div
+                  role="radiogroup"
+                  aria-label="Production Agent concurrent runs"
+                  className="inline-flex rounded-md border border-cyan-600/40 overflow-hidden"
+                >
+                  {PRODUCTION_AGENT_CONCURRENCY_OPTIONS.map((value) => (
+                    <button
+                      key={value}
+                      type="button"
+                      role="radio"
+                      aria-checked={concurrency === value}
+                      disabled={isRunning}
+                      onClick={() => handleConcurrencyChange(value)}
+                      className={cn(
+                        'px-2.5 py-1 text-xs font-medium tabular-nums transition-colors disabled:opacity-50',
+                        concurrency === value
+                          ? 'bg-cyan-600 text-white'
+                          : 'bg-transparent text-cyan-200/80 hover:bg-cyan-900/30'
+                      )}
+                    >
+                      {value === 1 ? '1 (Safest)' : String(value)}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <p className="text-[11px] text-slate-400 leading-snug">
+                {concurrency === 1
+                  ? 'Runs 1 generation at a time sequentially across your selected scenes — avoids 429 rate limits so you can step away and review progress later.'
+                  : `Runs up to ${concurrency} generations concurrently per scene — faster when API quotas are high, automatically stepping down to 1 if 429 rate limits occur.`}
+              </p>
             </div>
 
             {includesClips && totalPolicyBlockedInSelection > 0 && (

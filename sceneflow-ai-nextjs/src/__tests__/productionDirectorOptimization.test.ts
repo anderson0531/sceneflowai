@@ -3,8 +3,10 @@ import { join } from 'node:path'
 import { describe, expect, it, vi } from 'vitest'
 import {
   runProductionAgent,
+  sceneNeedsWorkForStages,
   type ProductionAgentDeps,
   type ProductionBuilderOptions,
+  type ProductionSceneReadinessSummary,
 } from '@/lib/production/runProductionAgent'
 
 const ROOT = process.cwd()
@@ -146,5 +148,120 @@ describe('Production Director optimization & per-scene agent restoration', () =>
 
     // Failed still retries run sequentially (concurrencyOverride: 1)
     expect(page).toContain('concurrencyOverride: 1')
+  })
+
+  it('adds Concurrent Runs (default 1) and always-visible incomplete-first Scene Selection to Production Agent', async () => {
+    const dialog = readSource('src/components/vision/ProductionBuilderDialog.tsx')
+    const page = readSource('src/app/dashboard/workflow/vision/[projectId]/page.tsx')
+
+    // ProductionBuilderDialog concurrent runs + scene checklist with Complete badges
+    expect(dialog).toContain('DEFAULT_PRODUCTION_AGENT_CONCURRENCY = 1')
+    expect(dialog).toContain('aria-label="Production Agent concurrent runs"')
+    expect(dialog).toContain('1 (Safest)')
+    expect(dialog).toContain('sceneNeedsWorkForStages')
+    expect(dialog).toContain('Complete ✓')
+    expect(dialog).toContain('Needs Work')
+
+    // Production Agent skips blocking single-scene overlay and short-circuits already-complete scenes
+    expect(page).toContain('silentOverlay: true')
+    expect(page).toContain('if (!hasMissingStill)')
+
+    // Pure stage readiness check prevents re-running completed scenes
+    const completeStillsScene: ProductionSceneReadinessSummary = {
+      sceneIndex: 0,
+      sceneId: 'scene-1',
+      sceneNumber: 1,
+      heading: 'INT. HALLWAY - NIGHT',
+      beatCount: 4,
+      hasDirection: true,
+      hasAudio: false,
+      missingStillsCount: 0,
+      totalStillsCount: 4,
+      completedClipsCount: 0,
+      totalClipsCount: 4,
+      policyBlockedClipsCount: 0,
+      hasRenderedSceneMp4: false,
+    }
+    const missingStillsScene: ProductionSceneReadinessSummary = {
+      ...completeStillsScene,
+      sceneIndex: 1,
+      sceneId: 'scene-2',
+      sceneNumber: 2,
+      missingStillsCount: 2,
+    }
+
+    // Stills-only run: Scene 1 is complete (skipped), Scene 2 needs work
+    expect(
+      sceneNeedsWorkForStages(completeStillsScene, {
+        stages: ['previs'],
+        previsIncludeAudio: false,
+        previsIncludeStills: true,
+      })
+    ).toBe(false)
+    expect(
+      sceneNeedsWorkForStages(missingStillsScene, {
+        stages: ['previs'],
+        previsIncludeAudio: false,
+        previsIncludeStills: true,
+      })
+    ).toBe(true)
+    // Audio + Stills run: Scene 1 still needs audio
+    expect(
+      sceneNeedsWorkForStages(completeStillsScene, {
+        stages: ['previs'],
+        previsIncludeAudio: true,
+        previsIncludeStills: true,
+      })
+    ).toBe(true)
+
+    // runProductionAgent honors options.concurrency = 1 by forcing sequential non-fail-fast mode
+    const runSceneStills = vi.fn(async () => ({ count: 2, rateLimitedItems: [], failedItems: [] }))
+    const deps: ProductionAgentDeps = {
+      projectId: 'proj-walkaway',
+      projectTitle: 'Walk Away Test',
+      ensureSceneDirection: vi.fn(async () => {}),
+      ensureSceneReferences: vi.fn(async () => {}),
+      runSceneAudio: vi.fn(async () => 0),
+      runSceneStills,
+      ensureSceneSegments: vi.fn(async () => []),
+      optimizeShotDirection: vi.fn(async () => {}),
+      generateSegmentClip: vi.fn(async () => {}),
+      renderSceneMp4: vi.fn(async () => undefined),
+      assembleMasterStream: vi.fn(async () => undefined),
+      mintScreeningLink: vi.fn(async () => undefined),
+      runPromoStage: vi.fn(async () => undefined),
+      onNotify: vi.fn(async () => {}),
+      onProgress: vi.fn(),
+    }
+
+    await runProductionAgent(
+      {
+        scopeMode: 'custom',
+        selectedSceneIndices: [1],
+        stages: ['previs'],
+        previsIncludeAudio: false,
+        previsIncludeStills: true,
+        quality: 'draft',
+        language: 'en',
+        missingOnly: true,
+        concurrency: 1,
+        optimizeShotDirection: true,
+        autoRerunFailedShots: true,
+        creativeClipPolicyFallback: true,
+        checkpointMode: 'autonomous',
+        notificationFrequency: 'completion_only',
+        mintScreeningLink: false,
+      },
+      deps
+    )
+
+    expect(runSceneStills).toHaveBeenCalledWith(
+      1,
+      expect.objectContaining({
+        concurrencyOverride: 1,
+        failFastOnRateLimit: false,
+        missingOnly: true,
+      })
+    )
   })
 })

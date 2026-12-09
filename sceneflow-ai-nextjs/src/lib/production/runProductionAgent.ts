@@ -99,6 +99,8 @@ export interface ProductionBuilderOptions {
   previsIncludeStills?: boolean
   /** Execution concurrency profile ('adaptive' default; callers with BYOK or active cooldown pass 'sequential') */
   executionProfile?: 'adaptive' | 'sequential'
+  /** Explicit max concurrent generations per lane (1 = safest sequential walk-away mode against 429s) */
+  concurrency?: number
   /** Maximum Phase 2 sequential recovery passes for rate-limited (429) items (default 3) */
   maxRateLimitRecoveryPasses?: number
   /** Run Pre-Vis stills THEN audio sequentially per scene to avoid 12-way double bursts (default true) */
@@ -491,11 +493,11 @@ export function summarizeProductionScenes(
     const hasAudio = dialogueOk && narrationOk
 
     const beats = Array.isArray(scene?.beats) ? scene.beats : []
-    const totalBeats = Math.max(1, beats.length || dialogue.length || 1)
+    const activeBeats = beats.filter((beat: any) => !beat?.excluded)
+    const totalBeats = Math.max(1, activeBeats.length || dialogue.length || 1)
     let missingStillsCount = 0
-    if (beats.length > 0) {
-      for (const beat of beats) {
-        if (beat?.excluded) continue
+    if (activeBeats.length > 0) {
+      for (const beat of activeBeats) {
         if (!beat?.storyboardImageUrl && !beat?.startFrameUrl) {
           missingStillsCount += 1
         }
@@ -544,6 +546,46 @@ export function summarizeProductionScenes(
       hasRenderedSceneMp4,
     }
   })
+}
+
+/**
+ * Determine whether a scene still has unfinished work for the selected Production Agent
+ * stages (used both to auto-select incomplete scenes and to mark completed scenes).
+ */
+export function sceneNeedsWorkForStages(
+  summary: ProductionSceneReadinessSummary,
+  options: {
+    stages: ProductionStageId[]
+    previsIncludeAudio?: boolean
+    previsIncludeStills?: boolean
+  }
+): boolean {
+  const stageSet = new Set(options.stages)
+  if (stageSet.has('previs')) {
+    const wantStills = options.previsIncludeStills !== false
+    const wantAudio = options.previsIncludeAudio !== false
+    if (wantStills && (summary.missingStillsCount > 0 || !summary.hasDirection)) {
+      return true
+    }
+    if (wantAudio && !summary.hasAudio) {
+      return true
+    }
+  }
+  if (stageSet.has('clips')) {
+    if (summary.completedClipsCount < summary.totalClipsCount || summary.policyBlockedClipsCount > 0) {
+      return true
+    }
+  }
+  if (stageSet.has('scenes')) {
+    if (!summary.hasRenderedSceneMp4) {
+      return true
+    }
+  }
+  // If only master/promo stages are selected, all scenes contribute to assembly
+  if (!stageSet.has('previs') && !stageSet.has('clips') && !stageSet.has('scenes')) {
+    return true
+  }
+  return false
 }
 
 function resolveAverageClipReferenceCount(
@@ -821,7 +863,12 @@ export async function runProductionAgent(
     errors: [],
   }
 
-  let isSequentialMode = options.executionProfile === 'sequential'
+  const requestedConcurrency =
+    typeof options.concurrency === 'number' && Number.isFinite(options.concurrency)
+      ? Math.max(1, Math.min(6, Math.floor(options.concurrency)))
+      : undefined
+  let isSequentialMode =
+    options.executionProfile === 'sequential' || requestedConcurrency === 1
   let rollingRateLimitCount = 0
 
   const noteRateLimitEvent = (count = 1) => {
@@ -911,8 +958,10 @@ export async function runProductionAgent(
             ...(isSequentialMode
               ? { concurrencyOverride: 1, failFastOnRateLimit: false }
               : rollingRateLimitCount >= 1
-                ? { concurrencyOverride: 2 }
-                : {}),
+                ? { concurrencyOverride: Math.min(2, requestedConcurrency ?? 2) }
+                : requestedConcurrency !== undefined
+                  ? { concurrencyOverride: requestedConcurrency }
+                  : {}),
           }
           try {
             const res = normalizeStageStepResult(await deps.runSceneStills(sceneIndex, stepOpts))
@@ -950,8 +999,10 @@ export async function runProductionAgent(
             ...(isSequentialMode
               ? { concurrencyOverride: 1, failFastOnRateLimit: false }
               : rollingRateLimitCount >= 1
-                ? { concurrencyOverride: 2 }
-                : {}),
+                ? { concurrencyOverride: Math.min(2, requestedConcurrency ?? 2) }
+                : requestedConcurrency !== undefined
+                  ? { concurrencyOverride: requestedConcurrency }
+                  : {}),
           }
           try {
             const res = normalizeStageStepResult(await deps.runSceneAudio(sceneIndex, stepOpts))
