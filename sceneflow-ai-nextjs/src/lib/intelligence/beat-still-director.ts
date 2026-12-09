@@ -17,6 +17,7 @@ import {
 export type {
   DirectBeatStillRequest,
   StillDirectorPatch,
+  StillDirectorPreviousBeatContinuity,
 } from '@/lib/intelligence/beat-still-director-fallback'
 
 export {
@@ -24,6 +25,7 @@ export {
   applyStillDirectorPatchToScene,
   applyPolicyComplianceToPatch,
   applyPhysicalRealismToPatch,
+  buildPreviousBeatContinuity,
   isPlannerAuthoredDirectionSource,
   isProtectedStillDirectionSource,
   mergeDirectOverlaysIntoPatch,

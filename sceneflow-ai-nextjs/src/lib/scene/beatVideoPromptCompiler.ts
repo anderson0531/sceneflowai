@@ -730,7 +730,14 @@ function incomingContinuityClause(
   if (!prev) return ledgerClause
   const parts: string[] = []
   const prevShot = prev.beatDirection?.shotType?.trim()
-  if (prevShot) parts.push(`Incoming continuity from ${prevShot}`)
+  const prevAngle = prev.beatDirection?.cameraAngle?.trim()
+  if (prevShot) {
+    parts.push(
+      prevAngle && !prevShot.toLowerCase().includes(prevAngle.toLowerCase())
+        ? `Incoming continuity from ${prevShot} (${prevAngle})`
+        : `Incoming continuity from ${prevShot}`
+    )
+  }
   const currentCast = currentBeat?.beatDirection?.castInFrame
   const prevCast = Array.isArray(prev.beatDirection?.castInFrame)
     ? prev.beatDirection.castInFrame.map((name) => name.trim()).filter(Boolean)
@@ -751,6 +758,10 @@ function incomingContinuityClause(
       )
     : prevProps
   if (sharedProps.length) parts.push(`props remain: ${sharedProps.join(', ')}`)
+  const prevGaze = prev.beatDirection?.gaze?.trim()
+  if (prevGaze && sharedCast.length > 0 && !/\bno (?:characters|people|one|person)\b/i.test(prevGaze)) {
+    parts.push(`match eyeline from prior shot (${prevGaze.replace(/\.+$/, '').slice(0, 90)})`)
+  }
   if (ledgerClause) parts.push(ledgerClause)
   return parts.join('. ')
 }
@@ -1310,6 +1321,7 @@ const CROSS_SHOT_CONTINUITY_PATTERNS: RegExp[] = [
   /\bIncoming continuity from [^.]+\.?\s*/gi,
   /\bsame people already in frame:\s*[^.]+\.?\s*/gi,
   /\bprops remain:\s*[^.]+\.?\s*/gi,
+  /\bmatch eyeline from prior shot \([^)]+\)\.?\s*/gi,
   /\bShot continuity from preceding [^.]+\.?\s*/gi,
   /\bMaintain 180-degree axis:\s*[^.]+\.?\s*/gi,
   /\bConsistent scene lighting:\s*[^.]+\.?\s*/gi,

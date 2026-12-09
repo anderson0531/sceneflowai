@@ -64,16 +64,21 @@ export interface InterleavedPairPlate {
 const SCALE_ESSAY_PATTERN =
   /do not enlarge|set-piece scale|handheld \/ real-world|furniture \/ set-piece|not a second wide subject|environment plate/i
 
+const ABBREVIATION_PERIOD_RE =
+  /\b(?:Dr|Mr|Mrs|Ms|Prof|Sgt|Lt|Capt|Col|Gen|Rev|Hon|St|Jr|Sr|ft|in|cm|mm|No|vs|etc)\.|(?<=^|[\s(])[A-Z]\./gi
+
 export function clipPairDescriptor(
   text: string,
   wordCap: number = 18
 ): string {
-  const first =
-    text
-      .replace(/\s+/g, ' ')
-      .trim()
-      .split(/(?<=[a-zA-Z0-9)"'])\s*[.!?](?:\s+|$)/)[0]
-      ?.trim() || ''
+  const normalized = text.replace(/\s+/g, ' ').trim()
+  if (!normalized) return ''
+  // Protect honorifics, initials, and unit abbreviations (e.g. "Dr. Elena Vance", "6 ft.")
+  // so they do not prematurely truncate the reference caption.
+  const protectedText = normalized.replace(ABBREVIATION_PERIOD_RE, (m) => m.replace('.', '\u0000'))
+  const first = (
+    protectedText.split(/(?<=[a-zA-Z0-9)"'])\s*[.!?](?:\s+|$)/)[0]?.trim() || ''
+  ).replace(/\u0000/g, '.')
   if (!first) return ''
   return first.split(/\s+/).filter(Boolean).slice(0, wordCap).join(' ')
 }

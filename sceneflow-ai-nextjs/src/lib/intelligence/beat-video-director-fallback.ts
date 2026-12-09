@@ -5,6 +5,15 @@
  * This path writes only the production video prompt so stills stay put.
  */
 
+import {
+  buildFilmingStyleStillDirectorBlock,
+  type GlobalFilmingStyle,
+} from '@/lib/script/filmingStyle'
+import type {
+  StillDirectorBoundContinuity,
+  StillDirectorPreviousBeatContinuity,
+} from '@/lib/intelligence/beat-still-director-fallback'
+
 export type VideoDirectorMode = 'optimize' | 'rewrite'
 
 export function resolveCurrentVideoPrompt(segment: {
@@ -83,22 +92,93 @@ export function buildVideoDirectorUserPrompt(options: {
   beatLabel?: string
   actionFraming?: string
   scoreSteer?: string
+  sceneHeading?: string
+  sceneAction?: string
+  previousBeatContinuity?: StillDirectorPreviousBeatContinuity
+  nextMoment?: string
+  boundContinuity?: StillDirectorBoundContinuity
+  filmingStyle?: GlobalFilmingStyle | null
 }): string {
   const parts: string[] = []
   if (options.mode === 'rewrite') {
     parts.push(
-      'Rewrite the video prompt so camera, action, and pacing are unambiguous. Honor USER NOTES; they override conflicting motion but not the story beat or library labels.'
+      'Rewrite the video prompt so camera, action, and pacing are unambiguous and align tightly with the scene script and incoming shot continuity. Honor USER NOTES; they override conflicting motion but not the story beat or library labels.'
     )
   } else {
     parts.push(
-      'Optimize the video prompt for first-try motion. Keep the story beat. Bind reference images. Carry incoming continuity from the previous shot.'
+      'Optimize the video prompt for first-try motion in alignment with the scene script. Keep the story beat. Bind reference images. Carry incoming continuity (180-degree axis, screen-left/right geography, eyeline, wardrobe, and prop state) from the previous shot.'
     )
+  }
+  const filmingStyleBlock = buildFilmingStyleStillDirectorBlock(options.filmingStyle)
+  if (filmingStyleBlock) {
+    parts.push(filmingStyleBlock)
+  }
+  if (options.sceneHeading?.trim() || options.sceneAction?.trim()) {
+    const sceneLines = [
+      options.sceneHeading?.trim() && `Heading: ${options.sceneHeading.trim()}`,
+      options.sceneAction?.trim() && `Scene script action: ${options.sceneAction.trim().slice(0, 1200)}`,
+    ].filter(Boolean)
+    if (sceneLines.length > 0) {
+      parts.push(`SCENE SCRIPT CONTEXT:\n${sceneLines.join('\n')}`)
+    }
+  }
+  if (options.boundContinuity) {
+    const bc = options.boundContinuity
+    const bcLines: string[] = []
+    if (bc.castNames && bc.castNames.length > 0) {
+      bcLines.push(`Bound cast: ${bc.castNames.join(', ')}`)
+    }
+    if (bc.wardrobes && bc.wardrobes.length > 0) {
+      const wText = bc.wardrobes
+        .map(
+          (w) =>
+            `${w.characterName} (${w.wardrobeName}${w.description ? `: ${w.description}` : ''})`
+        )
+        .join('; ')
+      bcLines.push(`Bound wardrobe: ${wText}`)
+    }
+    if (bc.location) {
+      const locLabel = [
+        bc.location.name,
+        bc.location.versionName && `Set version: ${bc.location.versionName}`,
+        bc.location.description,
+      ]
+        .filter(Boolean)
+        .join(' — ')
+      bcLines.push(`Bound location: ${locLabel}`)
+    }
+    if (bc.propNames && bc.propNames.length > 0) {
+      bcLines.push(`Bound props: ${bc.propNames.join(', ')}`)
+    }
+    if (bcLines.length > 0) {
+      parts.push(`BOUND CONTINUITY REFERENCES:\n${bcLines.join('\n')}`)
+    }
+  }
+  if (options.previousBeatContinuity) {
+    const pc = options.previousBeatContinuity
+    const pcBits = [
+      pc.shotType && `Shot: ${pc.shotType}`,
+      pc.cameraAngle && `Angle: ${pc.cameraAngle}`,
+      pc.castInFrame && pc.castInFrame.length > 0 && `Cast: ${pc.castInFrame.join(', ')}`,
+      pc.blocking && `Blocking: ${pc.blocking}`,
+      pc.gaze && `Gaze: ${pc.gaze}`,
+      pc.endFrame && `Ended on: ${pc.endFrame}`,
+      pc.keyProps && pc.keyProps.length > 0 && `Props: ${pc.keyProps.join(', ')}`,
+    ].filter(Boolean)
+    if (pcBits.length > 0) {
+      parts.push(
+        `INCOMING CONTINUITY FROM PREVIOUS SHOT (Beat ${pc.beatIndex}): ${pcBits.join('; ')}`
+      )
+    }
   }
   if (options.beatLabel?.trim()) {
     parts.push(`BEAT: ${options.beatLabel.trim()}`)
   }
   if (options.actionFraming?.trim()) {
     parts.push(`STILL ACTION/FRAMING (shot illustration — bind refs, do not treat as a start frame to animate): ${options.actionFraming.trim()}`)
+  }
+  if (options.nextMoment?.trim()) {
+    parts.push(`NEXT SHOT (set up clean cut handoff): ${options.nextMoment.trim()}`)
   }
   if (options.scoreSteer?.trim()) {
     parts.push(options.scoreSteer.trim())

@@ -152,11 +152,24 @@ export interface StillDirectorBoundContinuity {
   propNames?: string[]
 }
 
+export interface StillDirectorPreviousBeatContinuity {
+  beatIndex: number
+  shotType?: string
+  cameraAngle?: string
+  castInFrame?: string[]
+  blocking?: string
+  gaze?: string
+  endFrame?: string
+  keyProps?: string[]
+}
+
 export interface StillDirectorBeatInput {
   beatIndex: number
   beat: SceneBeat
   previousMoment?: string
   nextMoment?: string
+  /** Structured incoming continuity from the preceding beat (including freshly directed beats). */
+  previousBeatContinuity?: StillDirectorPreviousBeatContinuity
   /** Existing continuity references bound to this shot. */
   boundContinuity?: StillDirectorBoundContinuity
 }
@@ -164,6 +177,10 @@ export interface StillDirectorBeatInput {
 export interface StillDirectorSceneContext {
   heading?: string
   sceneDescription?: string
+  /** Full raw scene script action prose (preserved even when sceneDescription is a short summary). */
+  sceneAction?: string
+  /** Compact chronological script dialogue sequence for narrative/eyeline alignment. */
+  sceneDialogueSummary?: string
   coveragePhilosophy?: string
   cameraAngle?: string
   cameraMovement?: string
@@ -173,7 +190,17 @@ export interface StillDirectorSceneContext {
   talentBlocking?: string
   emotionalBeat?: string
   movements?: Array<{ index: number; summary: string; beatStart: number; beatEnd: number }>
-  beatOutline?: Array<{ beatIndex: number; kind: string; summary: string; shotType?: string }>
+  beatOutline?: Array<{
+    beatIndex: number
+    kind: string
+    summary: string
+    shotType?: string
+    cameraAngle?: string
+    castInFrame?: string[]
+    blocking?: string
+    gaze?: string
+    endFrame?: string
+  }>
 }
 
 export interface DirectBeatStillRequest {
@@ -475,6 +502,46 @@ export function applyPhysicalRealismToPatch(patch: StillDirectorPatch): StillDir
   return { ...patch, physicalRealism: true }
 }
 
+export function buildPreviousBeatContinuity(
+  beat: SceneBeat | undefined | null,
+  beatIndex: number
+): StillDirectorPreviousBeatContinuity | undefined {
+  if (!beat) return undefined
+  const dir = beat.beatDirection
+  const shotType = trimOrUndef(dir?.shotType)
+  const cameraAngle = trimOrUndef(dir?.cameraAngle)
+  const blocking = trimOrUndef(dir?.blocking)
+  const gaze = trimOrUndef(dir?.gaze)
+  const endFrame = trimOrUndef(dir?.endFrame) ?? trimOrUndef(dir?.frozenMoment)
+  const castInFrame = Array.isArray(dir?.castInFrame)
+    ? dir.castInFrame.map((n) => String(n ?? '').trim()).filter(Boolean)
+    : undefined
+  const keyProps = Array.isArray(dir?.keyProps)
+    ? dir.keyProps.map((n) => String(n ?? '').trim()).filter(Boolean)
+    : undefined
+  if (
+    !shotType &&
+    !cameraAngle &&
+    !blocking &&
+    !gaze &&
+    !endFrame &&
+    !(castInFrame && castInFrame.length > 0) &&
+    !(keyProps && keyProps.length > 0)
+  ) {
+    return undefined
+  }
+  return {
+    beatIndex,
+    ...(shotType ? { shotType } : {}),
+    ...(cameraAngle ? { cameraAngle } : {}),
+    ...(castInFrame ? { castInFrame } : {}),
+    ...(blocking ? { blocking: blocking.slice(0, 200) } : {}),
+    ...(gaze ? { gaze: gaze.slice(0, 140) } : {}),
+    ...(endFrame ? { endFrame: endFrame.slice(0, 240) } : {}),
+    ...(keyProps && keyProps.length > 0 ? { keyProps } : {}),
+  }
+}
+
 export function buildStillDirectorSceneContext(
   scene: Record<string, unknown> | null | undefined,
   beatsInput?: SceneBeat[]
@@ -495,6 +562,26 @@ export function buildStillDirectorSceneContext(
     trimOrUndef(dir?.sceneDescription) ??
     trimOrUndef(typeof scene.visualDescription === 'string' ? scene.visualDescription : undefined) ??
     trimOrUndef(typeof scene.action === 'string' ? scene.action : undefined)
+  const rawSceneAction = trimOrUndef(typeof scene.action === 'string' ? scene.action : undefined)
+  const sceneAction =
+    rawSceneAction &&
+    rawSceneAction.toLowerCase() !== (sceneDescription ?? '').toLowerCase()
+      ? rawSceneAction.slice(0, 1600)
+      : undefined
+  const rawDialogue = Array.isArray(scene.dialogue) ? scene.dialogue : []
+  const sceneDialogueSummary =
+    rawDialogue.length > 0
+      ? rawDialogue
+          .map((d: any) => {
+            const speaker = String(d?.character || '').trim()
+            const line = String(d?.line || d?.text || '').replace(/\s+/g, ' ').trim()
+            if (!line) return ''
+            return speaker ? `${speaker}: "${line}"` : `"${line}"`
+          })
+          .filter(Boolean)
+          .join(' | ')
+          .slice(0, 1200) || undefined
+      : undefined
   const coveragePhilosophy = trimOrUndef(dir?.camera?.coveragePhilosophy)
   const cameraAngle = trimOrUndef(dir?.camera?.angle)
   const cameraMovement = trimOrUndef(dir?.camera?.movement)
@@ -523,24 +610,41 @@ export function buildStillDirectorSceneContext(
       : undefined
   const beatOutline =
     beats.length > 0
-      ? beats.map((b, idx) => ({
-          beatIndex: idx,
-          kind: b.kind,
-          shotType: b.beatDirection?.shotType,
-          summary: (
-            b.kind === 'action'
-              ? b.actionDescription || b.beatDirection?.frozenMoment || ''
-              : `${b.character || 'SPEAKER'}: ${b.line || ''}`
-          )
-            .replace(/\s+/g, ' ')
-            .trim()
-            .slice(0, 140),
-        }))
+      ? beats.map((b, idx) => {
+          const cast = Array.isArray(b.beatDirection?.castInFrame)
+            ? b.beatDirection!.castInFrame.map((n) => String(n ?? '').trim()).filter(Boolean)
+            : undefined
+          return {
+            beatIndex: idx,
+            kind: b.kind,
+            shotType: b.beatDirection?.shotType,
+            cameraAngle: b.beatDirection?.cameraAngle,
+            ...(cast ? { castInFrame: cast } : {}),
+            ...(b.beatDirection?.blocking?.trim()
+              ? { blocking: b.beatDirection.blocking.replace(/\s+/g, ' ').trim().slice(0, 120) }
+              : {}),
+            ...(b.beatDirection?.gaze?.trim()
+              ? { gaze: b.beatDirection.gaze.replace(/\s+/g, ' ').trim().slice(0, 90) }
+              : {}),
+            ...(b.beatDirection?.endFrame?.trim()
+              ? { endFrame: b.beatDirection.endFrame.replace(/\s+/g, ' ').trim().slice(0, 140) }
+              : {}),
+            summary: (
+              b.kind === 'action'
+                ? b.actionDescription || b.beatDirection?.frozenMoment || ''
+                : `${b.character || 'SPEAKER'}: ${b.line || ''}`
+            )
+              .replace(/\s+/g, ' ')
+              .trim()
+              .slice(0, 220),
+          }
+        })
       : undefined
 
   if (
     !heading &&
     !sceneDescription &&
+    !sceneAction &&
     !coveragePhilosophy &&
     !location &&
     !lightingSummary &&
@@ -553,6 +657,8 @@ export function buildStillDirectorSceneContext(
   return {
     ...(heading ? { heading } : {}),
     ...(sceneDescription ? { sceneDescription } : {}),
+    ...(sceneAction ? { sceneAction } : {}),
+    ...(sceneDialogueSummary ? { sceneDialogueSummary } : {}),
     ...(coveragePhilosophy ? { coveragePhilosophy } : {}),
     ...(cameraAngle ? { cameraAngle } : {}),
     ...(cameraMovement ? { cameraMovement } : {}),
@@ -578,26 +684,27 @@ export function previewActionFramingFromPatch(
 }
 
 export function buildStillDirectorSystemPrompt(): string {
-  return `You are a cinematographer and shot director designing unified Still + 10s Clip direction so both the still camera keyframe and the 10-second motion clip render on the first attempt.
+  return `You are a cinematographer and shot director designing unified Still + 10s Clip direction so the storyboard still engagingly illustrates the shot's defining dramatic moment AND the 10-second motion clip plays smoothly in continuity with the scene script.
 
-The current Action/Framing is often photographically ambiguous or lacks a clear 10s clip progression (startFrame → clipAction → endFrame): same expression on every face, contradictory prop placement, no screen-left/right, missing weight/contact, bodies cropped out of a two-shot, or identical start and end states. Rewrite so a viewer reads the opening keyframe pose AND the full 10s motion progression.
+The current Action/Framing is often flat, passive, or photographically ambiguous: characters standing statically before anything happens, missing the beat's dramatic visual payoff, identical expressions on every face, contradictory prop placement, no screen-left/right geography, missing weight/contact, bodies cropped out of a two-shot, or discontinuous camera sides across adjacent shots. Rewrite so the Still (frozenMoment) captures the shot's unmistakable peak visual instant AND the 10s Clip (startFrame → clipAction → endFrame) executes a clear, continuous motion progression.
 
 HARD RULES:
-1. Do not change the story beat. Do not invent people, props, or locations. Use EXACT labels from the REFERENCE LIBRARY.
-2. One frozen instant for frozenMoment / startFrame — a 1/500s exposure at t=0s before the 10s clip action completes. No temporal verbs (walking, turning, slamming) in frozenMoment. Name the settled pose, not the movement that produced it.
-3. Spatial: who is screen-left vs screen-right, who is nearer the camera, where each body plants weight, what each hand is doing, where each named prop sits or is held. Skip spatial body rules when castInFrame is empty.
+1. Stay faithful to the scene script and story beat. Do not invent people, props, or locations. Use EXACT labels from the REFERENCE LIBRARY.
+2. HERO STILL (frozenMoment) — DECISIVE PEAK INSTANT: Write ONE crisp 1/500s photographic instant that engagingly illustrates the shot's defining dramatic action, active prop engagement, emotional turn, and storytelling payoff at a glance. Do NOT stage a passive pre-action standing pose "before anything happens", and do NOT chain successive temporal stages ("walks over, grabs, then turns") that cause multi-limb ghosts. Capture the single high-tension apex configuration (e.g., leaning forward gripping the glowing cylinder while bracing against the console; leaning across the desk mid-confrontation with hand planted on the ledger; holding the smoking wrench beside cracked stone).
+3. Spatial: who is screen-left vs screen-right, who is nearer the camera, where each body plants weight (seated, kneeling, leaning, or standing), what each hand is doing, where each named prop sits or is held. Skip spatial body rules when castInFrame is empty.
 4. Distinct acting & 10s clip emotion: each visible person gets their own acting emotion conveyed through emotional state, posture, breath, and gaze — NEVER invent eye colors (e.g., "amber-hazel eyes", "blue eyes"), jaw/cheek/muscle anatomy (e.g., "tightly bunched jaw masseters", "clenched jawline"), eyebrow/nostril/eyelid geometry (e.g., "flattened eyebrows", "flared nostrils"), or bare-lip/chin contours that override the reference portrait or erase facial hair/beards. Omit emotion and gaze when castInFrame is empty; however, for 10s clips where castInFrame is empty and the shot has an environmental or dramatic arc, populate emotion with the atmospheric mood, tension, and pacing progression of the 10s clip. Never write "Gaze: No characters" or "Gaze: No people".
 5. Two-shots and group shots must keep every directed person fully in frame unless the shot type is a close-up or insert. Every person visible anywhere in the frame — including an Over-the-Shoulder foreground shoulder or back-of-head — MUST be listed in castInFrame using their exact REFERENCE LIBRARY character name. Never use Over-the-Shoulder (OTS) or Two-Shot or place a listener's back/shoulder in frame when castInFrame has only one character. On a single-character shot (castInFrame length 1, even when speaking to someone), frame a clean single with the speaker's gaze angled slightly off-camera toward the unseen listener outside the frame — never write "at the listener", "into listener's eyes", or "listener at frame edge" on a single-cast shot. NEVER include a character in castInFrame merely because their name is spoken in dialogue, mentioned in a possessive prop name, or addressed off-camera outside the frame; castInFrame must ONLY list characters physically staged on camera.
 6. Insert/Extreme Close-Up of a limb: only the specified limb/hand. Insert/Extreme Close-Up of an object with nobody in frame: describe the instrument's settled state, not a limb, hand, or face.
 7. frozenMoment repeats locked facts from the action: any physical on-screen words/signage in quotes, and what a photograph or prop actually depicts. Do not replace them with a vague label such as "production credits." actionDescription is two to four concrete sentences of the motion, with those same quoted words and depicted subjects. NEVER quote or paste spoken dialogue lines (e.g. 'delivering the line: "..."') into frozenMoment, startFrame, clipAction, or endFrame — spoken dialogue belongs strictly to audio, not visual fields.
-8. 10s CLIP PROGRESSION (startFrame, clipAction, endFrame):
-   - "startFrame": The opening visual state held during 0s–2s just as the shot begins (before the 2s–8s action and transition unfold). Do not prefix with "At t=0s," or "Start frame:" — write the concrete opening state directly. Use strictly affirmative visual nouns — never use negated target nouns like "without a single electric light", "with zero electrical light", or "with no lights on" (which prime video and image models to render lights at t=0s); instead state what IS visible in positive dark-state terms (e.g., "in total blackout with dark, unlit window glass and cold shadowed streetlamps"). Keep frozenMoment aligned with this opening keyframe so the Still serves as the 0s–2s start frame.
+8. 10s CLIP PROGRESSION (startFrame, clipAction, endFrame) vs. HERO STILL (frozenMoment):
+   - "frozenMoment": The hero Storyboard Still illustrating the shot's most compelling, legible peak visual instant (distinct from startFrame whenever the dramatic payoff happens mid-beat during clipAction; aligned with startFrame on held tableaux or intimate dialogue beats whose opening posture already carries the dramatic peak).
+   - "startFrame": The opening visual state held during 0s–2s just as the 10s clip begins (carrying incoming continuity from the previous shot's endFrame before the 2s–8s action unfolds). Do not prefix with "At t=0s," or "Start frame:" — write the concrete opening state directly. Use strictly affirmative visual nouns — never use negated target nouns like "without a single electric light", "with zero electrical light", or "with no lights on" (which prime video and image models to render lights at t=0s); instead state what IS visible in positive dark-state terms (e.g., "in total blackout with dark, unlit window glass and cold shadowed streetlamps").
    - "clipAction": 2 concrete sentences directing the timed motion progression across 2s–8s (Sentence 1: the initiating action; Sentence 2: the developing/escalating progression — how subjects, lighting, physics, and environment move and transform). Do not prefix sentences with "From t=0s to t=10s,", "From two to five seconds,", "From five to eight seconds,", or any time label — code adds the timed headers automatically.
-   - "endFrame": The terminal settled visual state during 8s–10s after the clip's action and camera movement complete. Do not prefix with "End on:" or "At t=10s," — code adds the timed label. Describe ONLY the direct physical result of the motion performed in clipAction (where the character's body/hands settle and the immediate physical consequence of their action). Never describe new board writing, wall inscriptions, or background changes in endFrame unless clipAction explicitly directed the physical action that created them.
-9. Do NOT write style, lighting essays, exclusions, F2V, or appearance of library refs — code owns those. Never describe eye colors, hair/facial-hair/beard state, jaw muscles or bone structure changes (e.g., "bunched jaw masseters", "clenched jawline", "hollowed cheeks", "gaunt face", "sunken eyes"), eyebrow/nostril/lip sculpting, eye-obscuring shadows (e.g., "deep shadows masking his eyes"), or celebrity/actor lookalike comparisons in emotion, startFrame, clipAction, endFrame, or lightingAccent, as attached character identity plates own all facial features, facial hair, and unique non-celebrity likeness.
+   - "endFrame": The terminal settled visual state during 8s–10s after the clip's action and camera movement complete, which hands off cleanly into the next shot. Do not prefix with "End on:" or "At t=10s," — code adds the timed label. Describe ONLY the direct physical result of the motion performed in clipAction (where the character's body/hands settle and the immediate physical consequence of their action). Never describe new board writing, wall inscriptions, or background changes in endFrame unless clipAction explicitly directed the physical action that created them.
+9. Do NOT write style, lighting essays, exclusions, F2V, or appearance of library refs — code owns those. Never describe eye colors, hair/facial-hair/beard state, jaw muscles or bone structure changes (e.g., "bunched jaw masseters", "clenched jawline", "hollowed cheeks", "gaunt face", "sunken eyes"), eyebrow/nostril/lip sculpting, eye-obscuring shadows (e.g., "deep shadows masking his eyes"), or celebrity/actor lookalike comparisons in emotion, frozenMoment, startFrame, clipAction, endFrame, or lightingAccent, as attached character identity plates own all facial features, facial hair, and unique non-celebrity likeness.
 10. Include audioCue only for a distinct sound the score cannot carry (a slam, a mechanism, a creature, a specific device). Omit audioCue when music should carry the shot, and never use it for generic ambience. For dialogue and narration beats, include voiceDirection (1–2 sentences of vocal delivery direction matching the directed emotion, breath, and physical staging; omit voiceDirection for action beats). Always include cameraMovement (e.g., "slow push-in", "tracking left", "static") and transition (one of CUT, CONTINUE, DISSOLVE, FADE, MATCH_CUT) for the 10s clip. Omit a field to leave it unchanged.
 11. ${buildPolicySafePhrasingRules()}
-12. SCENE SHOT FLOW & CONTINUITY: When SCENE DIRECTION & SHOT FLOW CONTEXT is provided, honor the scene's coverage philosophy, movement turns, and 180-degree camera axis. Maintain consistent screen-left / screen-right character geography and eyeline match across consecutive beats, and vary shot scales purposefully across each movement (establish geography → medium/OTS interaction → close-up or insert on emotional turns) so the sequence cuts together smoothly. When a beat is marked with Role: establishing (typically Beat 0 opening a new location), preserve its wide/establishing shotType ("Wide Establishing Shot" or "Establishing Shot") to orient the viewer spatially unless USER NOTES or VISUAL / TALENT OVERLAY explicitly ask for a different shot scale.
+12. SCENE SHOT FLOW & CONTINUITY: When SCENE DIRECTION & SHOT FLOW CONTEXT or INCOMING CONTINUITY FROM PREVIOUS SHOT is provided, honor the full scene script, coverage philosophy, movement turns, and 180-degree camera axis. Maintain consistent screen-left / screen-right character geography, eyeline match, prop placement, and lighting state across consecutive beats — and when directing multiple consecutive beats in one request, choreograph them as a seamless edited sequence (avoid repeating the exact same shot scale back-to-back; vary establish geography → medium/OTS interaction → close-up or insert on emotional/action turns). When a beat is marked with Role: establishing (typically Beat 0 opening a new location), preserve its wide/establishing shotType ("Wide Establishing Shot" or "Establishing Shot") to orient the viewer spatially unless USER NOTES or VISUAL / TALENT OVERLAY explicitly ask for a different shot scale.
 
 Output JSON only:
 {
@@ -605,16 +712,16 @@ Output JSON only:
     {
       "beatIndex": 0,
       "beatId": "bt_…",
-      "actionFraming": "shot + spatial still of this instant (proper names, not person tokens)",
+      "actionFraming": "shot + spatial hero still of this shot's decisive peak instant (proper names, not person tokens)",
       "shotType": "Two-Shot",
       "cameraAngle": "low angle",
       "actionDescription": "two to four sentences naming the motion, what each object depicts, and on-screen words in quotes",
-      "startFrame": "t=0s opening visual state before the 10s motion completes (repeats quoted words and depicted subjects)",
-      "clipAction": "10s temporal motion progression from t=0s through mid-shot to t=10s",
-      "endFrame": "t=10s terminal settled visual state after the motion and camera move complete",
-      "frozenMoment": "one settled instant that repeats those quoted words and depicted subjects",
-      "blocking": "body positions, weight, contact — omit for empty-cast object inserts unless it names a settled instrument pose",
-      "gaze": "who looks at whom — omit when castInFrame is empty",
+      "frozenMoment": "one crisp 1/500s decisive peak instant that engagingly illustrates the shot's defining action and repeats quoted words and depicted subjects",
+      "startFrame": "t=0s opening visual state of the 10s clip carrying incoming continuity from the previous shot (repeats quoted words and depicted subjects)",
+      "clipAction": "2 concrete sentences of 2s–8s temporal motion progression from startFrame through escalation",
+      "endFrame": "t=10s terminal settled visual state after the motion and camera move complete, handing off cleanly to the next shot",
+      "blocking": "body positions, screen-left/right geography, weight, contact — omit for empty-cast object inserts unless it names a settled instrument pose",
+      "gaze": "who looks at whom or which off-camera direction — omit when castInFrame is empty",
       "emotion": "Named: acting mood, breath, and posture cue (no eye colors or jaw/facial anatomy); Other: distinct cue — or atmospheric tension & pacing arc for 10s clips",
       "propInteraction": "which hand or surface holds which named prop — omit hands when nobody is in frame",
       "castInFrame": ["Exact Character Name", "Second Character Name"],
@@ -637,11 +744,11 @@ export function buildStillDirectorUserPrompt(request: DirectBeatStillRequest): s
     )
   } else if (request.mode === 'rewrite') {
     parts.push(
-      'Rewrite each beat so both the Still and the 10s Clip direction (startFrame, clipAction, emotion, endFrame, cameraMovement, blocking) are photographically unambiguous. Honor USER NOTES and overlays; they override conflicting framing but not the story beat or library labels.'
+      'Rewrite each beat so the Hero Still (frozenMoment) vividly illustrates the shot\'s decisive peak dramatic instant in alignment with the scene script, AND the 10s Clip direction (startFrame → clipAction → endFrame, emotion, cameraMovement, blocking) flows seamlessly from the previous shot. Honor USER NOTES and overlays; they override conflicting framing but not the story beat or library labels.'
     )
   } else {
     parts.push(
-      'Optimize each beat for both first-try Still legibility and 10s Clip progression (startFrame at t=0s, clipAction across 0–10s, emotion/pacing arc, and endFrame at t=10s). Keep the story beat. Thicken blocking, gaze, prop placement, cameraMovement, and distinct faces. Focus deeply on this shot\'s specific physical setting, spatial staging, lighting atmosphere, and nuanced character or atmospheric emotion so both the still frame and 10s motion clip prompts land in one take.'
+      'Optimize each beat so the Hero Still (frozenMoment) engagingly illustrates the shot\'s peak dramatic moment in tight alignment with the scene script, AND the 10s Clip progression (startFrame at t=0s carrying incoming continuity, clipAction across 2s–8s, emotion/pacing arc, and endFrame at 8s–10s) cuts smoothly with adjacent scene shots. Keep the story beat. Thicken spatial blocking, screen-left/right geography, gaze, prop interaction, cameraMovement, and distinct reference-safe character acting.'
     )
   }
   if (request.policyCompliance) {
@@ -714,6 +821,10 @@ export function buildStillDirectorUserPrompt(request: DirectBeatStillRequest): s
     if (ctx.location) ctxLines.push(`Location: ${ctx.location}`)
     if (ctx.atmosphere) ctxLines.push(`Atmosphere: ${ctx.atmosphere}`)
     if (ctx.sceneDescription) ctxLines.push(`Scene arc: ${ctx.sceneDescription}`)
+    if (ctx.sceneAction) ctxLines.push(`Full scene script action: ${ctx.sceneAction}`)
+    if (ctx.sceneDialogueSummary) {
+      ctxLines.push(`Scene dialogue script: ${ctx.sceneDialogueSummary}`)
+    }
     if (ctx.coveragePhilosophy) ctxLines.push(`Coverage philosophy: ${ctx.coveragePhilosophy}`)
     if (ctx.cameraAngle || ctx.cameraMovement) {
       ctxLines.push(
@@ -732,10 +843,24 @@ export function buildStillDirectorUserPrompt(request: DirectBeatStillRequest): s
       }
     }
     if (ctx.beatOutline && ctx.beatOutline.length > 1) {
-      ctxLines.push('Full scene shot sequence (maintain 180-degree axis and shot scale progression across these):')
+      ctxLines.push('Full scene shot sequence (maintain 180-degree axis, screen-left/right geography, eyeline match, and purposeful shot scale progression across these):')
       for (const item of ctx.beatOutline) {
-        const scale = item.shotType ? ` [${item.shotType}]` : ''
-        ctxLines.push(`  Beat ${item.beatIndex} (${item.kind})${scale}: ${item.summary}`)
+        const framingBits = [item.shotType, item.cameraAngle].filter(Boolean).join(', ')
+        const scale = framingBits ? ` [${framingBits}]` : ''
+        const castTag =
+          item.castInFrame && item.castInFrame.length > 0
+            ? ` (cast: ${item.castInFrame.join(', ')})`
+            : ''
+        const extras = [
+          item.blocking && `blocking: ${item.blocking}`,
+          item.gaze && `gaze: ${item.gaze}`,
+          item.endFrame && `ends: ${item.endFrame}`,
+        ]
+          .filter(Boolean)
+          .join(' | ')
+        ctxLines.push(
+          `  Beat ${item.beatIndex} (${item.kind})${scale}${castTag}: ${item.summary}${extras ? ` — ${extras}` : ''}`
+        )
       }
     }
     if (ctxLines.length > 0) {
@@ -819,6 +944,23 @@ export function buildStillDirectorUserPrompt(request: DirectBeatStillRequest): s
     }
     const composed = composeBeatActionFraming(beat)
     if (composed) parts.push(`Current Action/Framing: ${composed}`)
+    if (entry.previousBeatContinuity) {
+      const pc = entry.previousBeatContinuity
+      const pcBits = [
+        pc.shotType && `Shot: ${pc.shotType}`,
+        pc.cameraAngle && `Angle: ${pc.cameraAngle}`,
+        pc.castInFrame && pc.castInFrame.length > 0 && `Cast: ${pc.castInFrame.join(', ')}`,
+        pc.blocking && `Blocking: ${pc.blocking}`,
+        pc.gaze && `Gaze: ${pc.gaze}`,
+        pc.endFrame && `Ended on: ${pc.endFrame}`,
+        pc.keyProps && pc.keyProps.length > 0 && `Props: ${pc.keyProps.join(', ')}`,
+      ].filter(Boolean)
+      if (pcBits.length > 0) {
+        parts.push(
+          `INCOMING CONTINUITY FROM PREVIOUS SHOT (Beat ${pc.beatIndex} — preserve 180-degree axis, screen-left/right geography, eyeline, and prop state): ${pcBits.join('; ')}`
+        )
+      }
+    }
     if (entry.previousMoment) parts.push(`Previous beat: ${entry.previousMoment}`)
     if (entry.nextMoment) parts.push(`Next beat: ${entry.nextMoment}`)
     parts.push('')

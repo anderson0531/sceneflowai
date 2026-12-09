@@ -672,7 +672,7 @@ export function buildDualReferenceLabels(
 }
 
 export const BEAT_FRAME_ANTI_POSE_NEGATIVE_PROMPT =
-  'posing for camera, looking at camera, direct eye contact with lens, staged studio portrait, headshot, red carpet pose, hands at sides neutral stance'
+  'posing for camera, looking at camera, direct eye contact with lens, staged studio portrait, red carpet pose'
 
 /**
  * Positive statement of the constraint the removed identity negatives

@@ -516,21 +516,19 @@ describe('the route composes a beat frame from its direction', () => {
     expect(routeSrc).toContain('sceneIdentityBindPreamble({')
   })
 
-  it('attaches scene-assigned PiP combined character+wardrobe cards by default and persists missing PiP cards to Blob', () => {
+  it('defaults beat stills to discrete identity + wardrobe slots (disabling PiP card consolidation) so Pro spends all 560 visual tokens per identity plate on the face', () => {
     expect(routeSrc).toContain('const identitySlotUrl = hasWardrobeDiptych ? undefined : refPair.identityUrl')
     expect(routeSrc).toContain('const identityImageUrl = refPair.identityUrl')
-    expect(routeSrc).toContain('consolidateBeatCharacterRefsIntoPipBadges')
-    expect(routeSrc).toContain('uploadCombinedCharacterRef')
-    expect(routeSrc).toContain('persistCombinedCharacterRefUrl')
     expect(routeSrc).toContain('expandLeftoverDiptychSheetsIntoDualSlots')
     expect(routeSrc).toContain('includeWardrobeReferenceImages = true')
-    expect(routeSrc).toContain('includeWardrobeDiptych = true')
+    expect(routeSrc).toContain('includeWardrobeDiptych = false')
+    expect(routeSrc).toContain('rawDirectedFramePrompt && !isStructuredStillPrompt(rawDirectedFramePrompt)')
     const gallerySrc = readFileSync(
       join(process.cwd(), 'src/lib/vision/galleryImageGeneration.ts'),
       'utf8'
     )
     expect(gallerySrc).toContain('includeWardrobeReferenceImages: true')
-    expect(gallerySrc).toContain('includeWardrobeDiptych: true')
+    expect(gallerySrc).toContain('includeWardrobeDiptych: false')
   })
 })
 

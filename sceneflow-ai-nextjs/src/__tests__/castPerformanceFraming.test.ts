@@ -191,6 +191,28 @@ describe('insert/ECU cast grounding', () => {
     expect(framing).not.toMatch(/stands on the set floor/)
     expect(framing).not.toMatch(/fully in frame/)
   })
+
+  it('does not force floor-standing grounding on face Close-Up or seated/kneeling shots', () => {
+    const cuFraming = enrichActionFramingWithCastPerformance({
+      actionFraming:
+        'Close-Up. Cast in frame: Piper Hayes — and no other people.',
+      castNames: ['Piper Hayes'],
+      shotType: 'Close-Up',
+      defaultEmotion: 'angry',
+    })
+    expect(cuFraming).not.toMatch(/stands on the set floor/)
+    // Reference-safe emotion tells should not prescribe jaw or brow anatomy
+    expect(cuFraming).not.toMatch(/\bjaw\s+(?:clenched|set|tight)\b/i)
+    expect(cuFraming).not.toMatch(/\bbrows\s+(?:drawn|lowered|knit)\b/i)
+
+    const seatedFraming = enrichActionFramingWithCastPerformance({
+      actionFraming:
+        'Medium Shot. Gideon Croft is seated at the console reviewing readings. Cast in frame: Piper Hayes, Gideon Croft — and no other people.',
+      castNames: ['Piper Hayes', 'Gideon Croft'],
+      shotType: 'Medium Shot',
+    })
+    expect(seatedFraming).not.toMatch(/stands on the set floor/)
+  })
 })
 
 describe('applyCastPerformanceToPrompt', () => {

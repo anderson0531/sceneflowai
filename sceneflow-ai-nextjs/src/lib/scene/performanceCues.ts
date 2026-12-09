@@ -62,38 +62,39 @@ const EMOTION_VISUAL: Record<string, string> = {
   furious: 'furious, enraged expression',
 }
 
-/** Face or body nouns — if the author already named these, do not invent more. */
+/** Face, posture, or breath nouns — if the author already named these, do not invent more. */
 const FACE_BODY_TELL_PATTERN =
-  /\b(jaw|jaws|eyes?|eye|mouth|lips?|brow|brows|forehead|shoulders?|chin|teeth|nostrils?|cheeks?|pupils?|lids?)\b/i
+  /\b(jaw|jaws|eyes?|eye|mouth|lips?|brow|brows|forehead|shoulders?|chin|teeth|nostrils?|cheeks?|pupils?|lids?|posture|breath|gaze|stance|chest)\b/i
 
 /**
- * Visible still tells for short emotion labels. One instant: settled face and
- * body, no motion verbs. Longest phrases first so "sudden tension" wins over
- * "tension".
+ * Reference-safe visible still tells for short emotion labels. Conveys acting
+ * state through eyes, breath, gaze, mouth, and posture without prescribing
+ * jaw-muscle or brow bone geometry that overrides attached identity portraits.
+ * Longest phrases first so "sudden tension" wins over "tension".
  */
 const STILL_EMOTION_TELLS: Array<{ pattern: RegExp; tells: string }> = [
-  { pattern: /\bsudden tension\b/i, tells: 'eyes widened, jaw set, mouth tight, shoulders locked' },
-  { pattern: /\bhypnotic awe\b/i, tells: 'eyes wide and still, mouth parted, face slack' },
-  { pattern: /\bquiet dread\b/i, tells: 'eyes held, jaw tight, mouth closed, shoulders drawn' },
-  { pattern: /\bpanicked determination\b/i, tells: 'eyes wide, jaw set, mouth a hard line' },
-  { pattern: /\bwry resignation\b/i, tells: 'mouth a tight slant, eyes tired, brows lowered' },
-  { pattern: /\bdesperate grounding\b/i, tells: 'jaw set, eyes locked, mouth pressed shut' },
-  { pattern: /\b(awe|awed|awestruck)\b/i, tells: 'eyes wide, mouth parted, face slack' },
-  { pattern: /\b(dread|dreadful)\b/i, tells: 'eyes held, jaw tight, shoulders drawn' },
-  { pattern: /\b(tense|tension)\b/i, tells: 'jaw set, mouth tight, shoulders locked' },
-  { pattern: /\bresolute\b/i, tells: 'jaw set, eyes steady, mouth a firm line' },
-  { pattern: /\bterrified\b/i, tells: 'eyes wide, mouth open, brows raised' },
-  { pattern: /\b(scared|frightened|fearful)\b/i, tells: 'eyes wide, brows raised, mouth tight' },
-  { pattern: /\b(angry|furious|enraged)\b/i, tells: 'brows drawn, jaw clenched, mouth a hard line' },
-  { pattern: /\b(sad|grief|grieving)\b/i, tells: 'eyes downcast, mouth slack, brows drawn' },
-  { pattern: /\b(crying|tearful)\b/i, tells: 'eyes wet, mouth open, brows drawn' },
-  { pattern: /\b(exhausted|weary)\b/i, tells: 'lids heavy, mouth slack, shoulders dropped' },
-  { pattern: /\b(nervous|anxious)\b/i, tells: 'lips pressed, brows knit, jaw tight' },
-  { pattern: /\bthoughtful\b/i, tells: 'eyes unfocused, mouth closed, brows slightly knit' },
-  { pattern: /\b(cold|detached)\b/i, tells: 'eyes flat, jaw still, mouth a thin line' },
-  { pattern: /\bamused\b/i, tells: 'eyes lit, mouth a slight smile' },
-  { pattern: /\b(confident|composed)\b/i, tells: 'eyes steady, jaw easy, mouth closed' },
-  { pattern: /\b(firm|direct)\b/i, tells: 'eyes locked, jaw set, mouth a firm line' },
+  { pattern: /\bsudden tension\b/i, tells: 'eyes widened, breath held, shoulders locked' },
+  { pattern: /\bhypnotic awe\b/i, tells: 'eyes wide and fixed, mouth parted, still posture' },
+  { pattern: /\bquiet dread\b/i, tells: 'gaze held steady, breath shallow, shoulders drawn in' },
+  { pattern: /\bpanicked determination\b/i, tells: 'eyes wide and focused, tense forward lean' },
+  { pattern: /\bwry resignation\b/i, tells: 'tired eyes, slight sideways glance, shoulders dropped' },
+  { pattern: /\bdesperate grounding\b/i, tells: 'eyes locked, chest braced, tense stance' },
+  { pattern: /\b(awe|awed|awestruck)\b/i, tells: 'eyes wide, mouth parted, hushed stillness' },
+  { pattern: /\b(dread|dreadful)\b/i, tells: 'gaze fixed, breath held, shoulders drawn in' },
+  { pattern: /\b(tense|tension)\b/i, tells: 'focused gaze, breath held, shoulders locked' },
+  { pattern: /\bresolute\b/i, tells: 'eyes steady, upright braced posture' },
+  { pattern: /\bterrified\b/i, tells: 'eyes wide, mouth open, recoiling posture' },
+  { pattern: /\b(scared|frightened|fearful)\b/i, tells: 'eyes wide, breath caught, tense shoulders' },
+  { pattern: /\b(angry|furious|enraged)\b/i, tells: 'intense piercing gaze, rigid braced shoulders' },
+  { pattern: /\b(sad|grief|grieving)\b/i, tells: 'eyes downcast, heavy stillness, shoulders dropped' },
+  { pattern: /\b(crying|tearful)\b/i, tells: 'eyes glistening with tears, mouth open, trembling posture' },
+  { pattern: /\b(exhausted|weary)\b/i, tells: 'heavy-eyed fatigue, slumped shoulders' },
+  { pattern: /\b(nervous|anxious)\b/i, tells: 'darting wary gaze, guarded tense posture' },
+  { pattern: /\bthoughtful\b/i, tells: 'distant contemplative gaze, still composed posture' },
+  { pattern: /\b(cold|detached)\b/i, tells: 'flat unblinking gaze, rigid distant posture' },
+  { pattern: /\bamused\b/i, tells: 'eyes lit, slight knowing smile' },
+  { pattern: /\b(confident|composed)\b/i, tells: 'eyes steady, relaxed balanced posture' },
+  { pattern: /\b(firm|direct)\b/i, tells: 'eyes locked, grounded composed stance' },
 ]
 
 /**

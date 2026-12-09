@@ -5,6 +5,7 @@ import {
   applyVideoDirectorPromptToProduction,
   applyVideoDirectorPromptToSegment,
   buildVideoDirectorSystemPrompt,
+  buildVideoDirectorUserPrompt,
   parseVideoDirectorPrompt,
   resolveCurrentVideoPrompt,
 } from '@/lib/intelligence/beat-video-director-fallback'
@@ -110,5 +111,42 @@ describe('Videos Direction wiring', () => {
     expect(panel).toContain('layout="dialog"')
     expect(panel).toContain('setDirectBeatId(beatId)')
     expect(panel).toContain('initialSafety={directBeatSafety}')
+  })
+
+  it('enriches direct-beat-video user prompt with scene script, bound continuity, incoming shot state, and next shot handoff', () => {
+    const prompt = buildVideoDirectorUserPrompt({
+      mode: 'optimize',
+      currentPrompt: 'Marcus reaches for the brass valve.',
+      sceneHeading: 'INT. REACTOR CONTROL ROOM - NIGHT',
+      sceneAction: 'Marcus sprints to the console and wrenches the valve.',
+      boundContinuity: {
+        castNames: ['Marcus'],
+        location: { name: 'REACTOR CONTROL ROOM', versionName: 'Steam Leak' },
+        propNames: ['Brass Override Wheel'],
+      },
+      previousBeatContinuity: {
+        beatIndex: 0,
+        shotType: 'Wide Establishing Shot',
+        cameraAngle: 'eye-level',
+        blocking: 'Marcus screen-left facing screen-right.',
+        gaze: 'Marcus looks screen-right at the valve.',
+        endFrame: 'Marcus steps beside the valve.',
+      },
+      nextMoment: 'Close-Up on the gauge needle spiking into red.',
+    })
+    expect(prompt).toContain('SCENE SCRIPT CONTEXT:')
+    expect(prompt).toContain('INT. REACTOR CONTROL ROOM - NIGHT')
+    expect(prompt).toContain('BOUND CONTINUITY REFERENCES:')
+    expect(prompt).toContain('Brass Override Wheel')
+    expect(prompt).toContain('INCOMING CONTINUITY FROM PREVIOUS SHOT (Beat 0)')
+    expect(prompt).toContain('NEXT SHOT (set up clean cut handoff):')
+
+    const routeSrc = readFileSync(
+      path.resolve(__dirname, '../app/api/scene/direct-beat-video/route.ts'),
+      'utf8'
+    )
+    expect(routeSrc).toContain('buildBeatBoundContinuity')
+    expect(routeSrc).toContain('buildPreviousBeatContinuity')
+    expect(routeSrc).toContain('readFilmingStyleFromMetadata')
   })
 })

@@ -66,6 +66,30 @@ Action/Framing: person [1] clutches a file.`
     ])
     expect(sanitized).toContain('\n[SCENE COMPOSITION & BEAT]')
     expect(sanitized).not.toMatch(/\nMaster Style:[^\n]*\[SCENE/)
+
+    const modernStructured = `[REFERENCES]
+Use the images above.
+person [1] (Elara Vance) is the person in the identity image of person [1].
+
+[TASK]
+Produce one photograph of a single instant.
+
+[STILL]
+Action/Framing: Medium Shot. Elara Vance leans across the desk.
+
+[STYLE]
+Master Style: 35mm live-action film
+
+[EXCLUSIONS]
+Strictly Avoid: Mannequin geometry.`
+    const sanitizedModern = sanitizePromptForIdentityRefs(modernStructured, [
+      { name: 'Elara Vance', promptToken: 'person [1]', identityReferenceId: 1 },
+    ])
+    expect(sanitizedModern).toContain('\n[TASK]\n')
+    expect(sanitizedModern).toContain('\n[STILL]\n')
+    expect(sanitizedModern).toContain('\n[STYLE]\n')
+    expect(sanitizedModern).toContain('\n[EXCLUSIONS]\n')
+    expect(sanitizedModern).toContain('Action/Framing: Medium Shot. person [1] leans across the desk.')
   })
 
   it('filterCharactersForPromptRefs keeps only characters referenced in prompt body', () => {

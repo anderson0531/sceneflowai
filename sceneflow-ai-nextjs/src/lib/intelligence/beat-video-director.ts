@@ -11,6 +11,11 @@ import {
   parseVideoDirectorPrompt,
   type VideoDirectorMode,
 } from '@/lib/intelligence/beat-video-director-fallback'
+import type { GlobalFilmingStyle } from '@/lib/script/filmingStyle'
+import type {
+  StillDirectorBoundContinuity,
+  StillDirectorPreviousBeatContinuity,
+} from '@/lib/intelligence/beat-still-director-fallback'
 
 export type { VideoDirectorMode } from '@/lib/intelligence/beat-video-director-fallback'
 
@@ -28,6 +33,12 @@ export interface DirectBeatVideoRequest {
   beatLabel?: string
   actionFraming?: string
   scoreSteer?: string
+  sceneHeading?: string
+  sceneAction?: string
+  previousBeatContinuity?: StillDirectorPreviousBeatContinuity
+  nextMoment?: string
+  boundContinuity?: StillDirectorBoundContinuity
+  filmingStyle?: GlobalFilmingStyle | null
 }
 
 export interface DirectBeatVideoResult {

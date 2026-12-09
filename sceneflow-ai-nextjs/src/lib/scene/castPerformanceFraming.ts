@@ -10,7 +10,10 @@
  */
 
 import { expandEmotionForStill } from '@/lib/scene/performanceCues'
-import { isInsertOrExtremeCloseUp } from '@/lib/imagen/stillFramingNormalize'
+import { isFaceCloseUpShot, isInsertOrExtremeCloseUp } from '@/lib/imagen/stillFramingNormalize'
+
+const NON_STANDING_POSTURE_RE =
+  /\b(?:sit|sits|sitting|seated|kneel|kneels|kneeling|knelt|crouch|crouches|crouching|crouched|lie|lies|lying|lain|reclin(?:e|es|ing)|driving|behind\s+the\s+wheel|in\s+the\s+(?:chair|seat|car|cockpit|bed)|on\s+the\s+(?:chair|couch|sofa|bench|bed|stool))\b/i
 
 const NAME_TITLE_PATTERN =
   /^(?:dr|doctor|prof|professor|mr|mrs|ms|miss|sir|madam|capt|captain|officer|det|detective|sgt|sergeant|lt|lieutenant|col|colonel|gen|general|father|mother|sister|brother|rev|reverend|judge|mayor|president|king|queen|lord|lady|uncle|aunt)\.?$/i
@@ -401,13 +404,18 @@ export function enrichActionFramingWithCastPerformance(input: CastPerformanceInp
   }
 
   // Ground before the occupancy two-shot line, which names everyone as in-frame
-  // without placing their weight. Insert/ECU frames only a limb — floor
-  // contact and "fully in frame" pull a standing body into a macro shot.
+  // without placing their weight. Insert/ECU and face Close-Up/MCU frame only
+  // upper body or a limb — floor contact pulls a standing full-body pose into
+  // tight shots. Also skip when the action already describes a non-standing pose.
   const limbInsert = isInsertOrExtremeCloseUp(input.shotType)
+  const faceCloseUp = isFaceCloseUpShot(input.shotType)
+  const nonStandingPose = NON_STANDING_POSTURE_RE.test(framing)
   if (!limbInsert) {
-    for (const name of castNames) {
-      if (castMemberHasBodyClause(framing, name, tokenForName(name, input.tokensByName))) continue
-      framing = appendFacet(framing, groundingClause(name))
+    if (!faceCloseUp && !nonStandingPose) {
+      for (const name of castNames) {
+        if (castMemberHasBodyClause(framing, name, tokenForName(name, input.tokensByName))) continue
+        framing = appendFacet(framing, groundingClause(name))
+      }
     }
 
     if (castNames.length >= 2) {

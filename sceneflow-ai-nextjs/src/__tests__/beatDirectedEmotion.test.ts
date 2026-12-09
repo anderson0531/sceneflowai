@@ -157,7 +157,7 @@ describe('beat directed emotion prompt helpers', () => {
 
   it('formatDirectedEmotionLine produces Facial expression guidance', () => {
     expect(formatDirectedEmotionLine('scared, frightened expression')).toBe(
-      'Facial expression: scared, frightened expression — eyes wide, brows raised, mouth tight.'
+      'Facial expression: scared, frightened expression — eyes wide, breath caught, tense shoulders.'
     )
   })
 
@@ -169,7 +169,7 @@ describe('beat directed emotion prompt helpers', () => {
         speakerName: 'Piper Hayes',
       })
     ).toEqual({
-      line: 'Facial expression: quiet dread — eyes held, jaw tight, mouth closed, shoulders drawn.',
+      line: 'Facial expression: quiet dread — gaze held steady, breath shallow, shoulders drawn in.',
     })
   })
 
@@ -184,10 +184,10 @@ describe('beat directed emotion prompt helpers', () => {
     })
 
     expect(attributed.line).toContain(
-      'Facial expression (person [1] — Piper Hayes): quiet dread — eyes held, jaw tight, mouth closed, shoulders drawn.'
+      'Facial expression (person [1] — Piper Hayes): quiet dread — gaze held steady, breath shallow, shoulders drawn in.'
     )
     expect(attributed.line).toContain(
-      'Facial expression (person [2] — Professor Gideon Croft): quiet dread — eyes held, jaw tight, mouth closed, shoulders drawn.'
+      'Facial expression (person [2] — Professor Gideon Croft): quiet dread — gaze held steady, breath shallow, shoulders drawn in.'
     )
     expect(attributed.dropped).toBeUndefined()
   })
@@ -223,9 +223,9 @@ describe('beat directed emotion prompt helpers', () => {
 })
 
 describe('expandEmotionForStill', () => {
-  it('turns a short mood label into visible face and body tells', () => {
+  it('turns a short mood label into visible reference-safe acting and posture tells', () => {
     expect(expandEmotionForStill('sudden tension')).toBe(
-      'sudden tension — eyes widened, jaw set, mouth tight, shoulders locked'
+      'sudden tension — eyes widened, breath held, shoulders locked'
     )
     expect(expandEmotionForStill('hypnotic awe')).toContain('mouth parted')
   })

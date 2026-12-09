@@ -5,6 +5,7 @@ import Project from '../../../../models/Project'
 import { sequelize } from '../../../../config/database'
 import { composeBeatActionFraming } from '@/lib/intelligence/beat-sequence-planner-fallback'
 import {
+  buildPreviousBeatContinuity,
   buildStillDirectorSceneContext,
   mergeDirectOverlaysIntoPatch,
   parseStillDirectorPatch,
@@ -14,6 +15,7 @@ import {
   type StillDirectorMode,
   type StillDirectorOverlay,
 } from '@/lib/intelligence/beat-still-director-fallback'
+import { readFilmingStyleFromMetadata } from '@/lib/script/filmingStyle'
 import { directBeatStills } from '@/lib/intelligence/beat-still-director'
 import { scoreBeatDirectionFidelity } from '@/lib/intelligence/beatDirectionFidelity'
 import { getSceneBeats } from '@/lib/script/beatMigration'
@@ -167,6 +169,11 @@ export async function POST(req: NextRequest) {
       scene as Record<string, unknown>,
       beats
     )
+    const filmingStyle = readFilmingStyleFromMetadata(
+      project.metadata as Record<string, unknown> | undefined
+    )
+    const previousBeatContinuity =
+      beatIndex > 0 ? buildPreviousBeatContinuity(previous, beatIndex - 1) : undefined
     let result
     try {
       result = await directBeatStills({
@@ -176,6 +183,7 @@ export async function POST(req: NextRequest) {
             beatIndex,
             beat: effectiveBeat,
             ...(boundContinuity ? { boundContinuity } : {}),
+            ...(previousBeatContinuity ? { previousBeatContinuity } : {}),
             previousMoment: previous ? composeBeatActionFraming(previous) : undefined,
             nextMoment: next ? composeBeatActionFraming(next) : undefined,
           },
@@ -186,6 +194,7 @@ export async function POST(req: NextRequest) {
         policyCompliance,
         physicalRealism,
         allowUnboundReferences,
+        ...(filmingStyle ? { filmingStyle } : {}),
         ...(sceneContext ? { sceneContext } : {}),
       })
     } catch (error: unknown) {

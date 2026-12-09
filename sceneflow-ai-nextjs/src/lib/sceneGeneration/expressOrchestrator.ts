@@ -116,10 +116,15 @@ import {
 } from '../intelligence/shotDirectionPreflight'
 import {
   applyStillDirectorPatch,
+  buildPreviousBeatContinuity,
   buildStillDirectorSceneContext,
   shouldRunStillDirectorAuto,
 } from '../intelligence/beat-still-director-fallback'
-import { buildBeatBoundContinuity } from '../vision/shotDirectionBatch'
+import {
+  buildBeatBoundContinuity,
+  scopeShotDirectionCatalogForContinuity,
+} from '../vision/shotDirectionBatch'
+import { readFilmingStyleFromMetadata } from '../script/filmingStyle'
 import {
   resolveStoryboardGeneration,
   beatFrameNeedsGeneration,
@@ -2262,44 +2267,71 @@ async function runStillDirectorPhase(
 
     const catalog = buildExpressReferenceCatalog(project)
     const sceneContext = buildStillDirectorSceneContext(scene, beats)
+    const filmingStyle = readFilmingStyleFromMetadata(
+      project.metadata as Record<string, unknown> | undefined
+    )
+    const workingBeats: SceneBeat[] = [...beats]
     const patches: Array<{ beatIndex: number; patch: Parameters<typeof applyStillDirectorPatch>[1] }> = []
     let fallbackReason: string | undefined
     for (let offset = 0; offset < eligible.length; offset += STILL_DIRECTOR_BEAT_CHUNK) {
       if (ctx.signal?.aborted) break
       const chunk = eligible.slice(offset, offset + STILL_DIRECTOR_BEAT_CHUNK)
       try {
+        const chunkBeats = chunk.map(({ beat, beatIndex }) => {
+          const boundContinuity = buildBeatBoundContinuity({
+            scene,
+            beat,
+            sceneIdx: sceneIndex,
+            characters: projectCharacters,
+            locationReferences: references.locationReferences || [],
+            objectReferences: references.objectReferences || [],
+          })
+          const prevBeat = beatIndex > 0 ? workingBeats[beatIndex - 1] : undefined
+          const nextBeat =
+            beatIndex + 1 < workingBeats.length ? workingBeats[beatIndex + 1] : undefined
+          const previousBeatContinuity =
+            beatIndex > 0 ? buildPreviousBeatContinuity(prevBeat, beatIndex - 1) : undefined
+          return {
+            beatIndex,
+            beat,
+            ...(boundContinuity ? { boundContinuity } : {}),
+            ...(previousBeatContinuity ? { previousBeatContinuity } : {}),
+            previousMoment: prevBeat ? composeBeatActionFraming(prevBeat) : undefined,
+            nextMoment: nextBeat ? composeBeatActionFraming(nextBeat) : undefined,
+          }
+        })
+        const chunkBoundCastNames = chunkBeats.flatMap(
+          (entry) => entry.boundContinuity?.castNames ?? []
+        )
+        const scopedCatalog = scopeShotDirectionCatalogForContinuity({
+          catalog,
+          scene,
+          boundCastNames: chunkBoundCastNames,
+        })
         const result = await trafficCop.runInLane(
           'text',
           () =>
             directBeatStills({
               mode: 'optimize',
-              beats: chunk.map(({ beat, beatIndex }) => {
-                const boundContinuity = buildBeatBoundContinuity({
-                  scene,
-                  beat,
-                  sceneIdx: sceneIndex,
-                  characters: projectCharacters,
-                  locationReferences: references.locationReferences || [],
-                  objectReferences: references.objectReferences || [],
-                })
-                return {
-                  beatIndex,
-                  beat,
-                  ...(boundContinuity ? { boundContinuity } : {}),
-                  previousMoment:
-                    beatIndex > 0 ? composeBeatActionFraming(beats[beatIndex - 1]) : undefined,
-                  nextMoment:
-                    beatIndex + 1 < beats.length
-                      ? composeBeatActionFraming(beats[beatIndex + 1])
-                      : undefined,
-                }
-              }),
-              catalog,
+              beats: chunkBeats,
+              catalog: scopedCatalog,
+              ...(filmingStyle ? { filmingStyle } : {}),
               ...(sceneContext ? { sceneContext } : {}),
             }),
           ctx.signal
         )
         patches.push(...result.patches)
+        for (const directed of result.patches) {
+          const current = workingBeats[directed.beatIndex]
+          if (!current) continue
+          const applied = applyStillDirectorPatch(current, directed.patch, {
+            generatedBy: 'director',
+            skipIfProtected: true,
+            lookbook: ctx.lookbook,
+            sceneIndex,
+          })
+          workingBeats[directed.beatIndex] = applied.beat
+        }
         if (result.fallbackReason) fallbackReason = result.fallbackReason
       } catch (chunkError: unknown) {
         fallbackReason = chunkError instanceof Error ? chunkError.message : String(chunkError)

@@ -91,26 +91,21 @@ export const LEGACY_STILL_PURPOSE_LINES = [
 
 export const LEGACY_STILL_TASK_LINES = [
   'Each subject has one head, two arms and two legs, each in exactly one position. Never duplicate, blur, streak or repeat a limb to imply movement.',
+  'Produce one photograph of a single instant — a 1/500s exposure, everything in it simultaneous.',
+  'Choose the most legible instant of the described action and render only that instant: the settled pose a viewer reads the whole action from, not the movement that produced it.',
+  'Every person in frame is the specific original non-celebrity individual from their attached reference image — clone exact 1:1 craniofacial bone structure, eye shape and spacing, nose bridge, jawline, and unique facial proportions from the reference pixels, and never substitute a celebrity, famous actor, or public-figure lookalike.',
 ] as const
 
 /**
  * The job, stated before the content it applies to.
  *
- * A beat arrives described as a span of time — "impacts the floor, tumbling out
- * of the fog and curling into a fetal position" — and a model handed three
- * successive positions for one exposure renders them superimposed: a body off
- * the floor with a spare arm (production 2026-09-12). `[EXCLUSIONS]` already
- * names "multiple limbs" and "physically impossible anatomy" and did not
- * prevent it, because a negative cannot outvote a positive instruction that
- * asks for movement. So the instruction to pick one instant has to be positive,
- * and it has to come before the beat text rather than after it.
- *
- * The anatomy line is affirmative on purpose. "Never duplicate a limb" primed
- * Flash toward the anomaly it was trying to forbid (production 2026-09-15).
+ * Positive framing for one crisp 1/500s exposure capturing the decisive,
+ * visually engaging peak instant of the shot — avoiding superimposed multi-
+ * position motion ghosts while keeping the action dynamic and expressive.
  */
 export const STILL_TASK_INSTANT_LINES = [
-  'Produce one photograph of a single instant — a 1/500s exposure, everything in it simultaneous.',
-  'Choose the most legible instant of the described action and render only that instant: the settled pose a viewer reads the whole action from, not the movement that produced it.',
+  'Produce one photograph of a single instant — a crisp 1/500s exposure, everything in it simultaneous.',
+  'Stage the decisive, visually engaging peak moment of the described action with natural weight, dynamic tension, and clear storytelling readability.',
 ] as const
 
 export const STYLIZED_STILL_TASK_INSTANT_LINE_0 =
@@ -204,10 +199,10 @@ export const STILL_TASK_PAIRED_PLATES_MANDATORY_LINE =
 export const PAIRED_IDENTITY_LANDMARK_PREFIX = 'must match the IDENTITY plate'
 
 export const PAIRED_IDENTITY_NON_CELEBRITY_LOCK =
-  'exact 1:1 craniofacial bone structure, eye spacing, nose bridge, jawline, and unique non-celebrity likeness from the reference pixels (never cast or drift to a celebrity or famous actor lookalike)'
+  'exact 1:1 facial likeness and proportions from the reference pixels'
 
 export const STILL_TASK_CHARACTER_LIKENESS_LOCK_LINE =
-  'Every person in frame is the specific original non-celebrity individual from their attached reference image — clone exact 1:1 craniofacial bone structure, eye shape and spacing, nose bridge, jawline, and unique facial proportions from the reference pixels, and never substitute a celebrity, famous actor, or public-figure lookalike.'
+  'Every person in frame must match the exact 1:1 facial structure, skin tone, hair, and likeness of their attached reference image — never substitute a celebrity, famous actor, or public-figure lookalike.'
 
 export function formatPairedIdentityLandmarkLine(
   ref: StillPromptBoundRef,
@@ -219,11 +214,11 @@ export function formatPairedIdentityLandmarkLine(
   if (!hasTraits && !hasWardrobe && !ref.isComposite) return undefined
   const named = ref.name?.trim() ? `${ref.token} (${ref.name})` : ref.token
   let line = hasTraits
-    ? `${named} ${PAIRED_IDENTITY_LANDMARK_PREFIX} — ${PAIRED_IDENTITY_NON_CELEBRITY_LOCK}; portrait landmarks: ${ref.identityTraits!.trim()}`
+    ? `${named} ${PAIRED_IDENTITY_LANDMARK_PREFIX} — ${PAIRED_IDENTITY_NON_CELEBRITY_LOCK}; landmarks: ${ref.identityTraits!.trim()}`
     : `${named} ${PAIRED_IDENTITY_LANDMARK_PREFIX} — ${PAIRED_IDENTITY_NON_CELEBRITY_LOCK}`
   if (ref.isComposite) {
     line +=
-      '. Extract exact facial bone structure and unique non-celebrity likeness from the face close-up (never substitute a celebrity or famous actor lookalike) and outfit from the full-body standing figure; do not render the character-card layout or headshot overlay'
+      '. Match face from the close-up inset and outfit from the full-body figure; do not render the character-card layout or headshot overlay'
   }
   if (hasWardrobe) {
     const wardrobeLabel =

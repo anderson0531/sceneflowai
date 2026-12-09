@@ -6965,13 +6965,17 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
           id: object.id,
           name: object.name,
         })),
+        promptComposition: {
+          artStyleAnchor: lockedArtStyle,
+          lookbook: projectLookbook,
+        },
       })
       const nextScript = current?.script
         ? { ...current, script: { ...current.script, scenes: nextScenes } }
         : { ...current, scenes: nextScenes }
       await handleScriptChange(nextScript)
     },
-    [project?.id, characters, handleScriptChange]
+    [project?.id, characters, handleScriptChange, lockedArtStyle, projectLookbook]
   )
 
   const focusStudioShot = useCallback(

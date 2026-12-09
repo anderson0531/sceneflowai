@@ -33,14 +33,13 @@ function beat(beatId: string, sequenceIndex: number, overrides: Partial<SceneBea
 }
 
 describe('shot direction batches', () => {
-  it('uses single-shot focus (chunkSize = 1) and 8 concurrent shot optimizations by default', () => {
+  it('uses sequential 4-shot continuity chunks (chunkSize = 4, concurrency = 1) by default and honors env concurrency override', () => {
     const previous = process.env.SHOT_DIRECTION_TEXT_CONCURRENCY
     delete process.env.SHOT_DIRECTION_TEXT_CONCURRENCY
     try {
-      expect(SHOT_DIRECTION_BEAT_CHUNK).toBe(1)
-      expect(DEFAULT_SHOT_DIRECTION_TEXT_CONCURRENCY).toBe(8)
-      expect(DEFAULT_SHOT_DIRECTION_TEXT_CONCURRENCY).toBeGreaterThan(2)
-      expect(getShotDirectionTextConcurrency()).toBe(8)
+      expect(SHOT_DIRECTION_BEAT_CHUNK).toBe(4)
+      expect(DEFAULT_SHOT_DIRECTION_TEXT_CONCURRENCY).toBe(1)
+      expect(getShotDirectionTextConcurrency()).toBe(1)
       process.env.SHOT_DIRECTION_TEXT_CONCURRENCY = '6'
       expect(getShotDirectionTextConcurrency()).toBe(6)
     } finally {
@@ -52,7 +51,7 @@ describe('shot direction batches', () => {
     expect(route).toContain('syncSceneDirectionToContinuityCatalog')
   })
 
-  it('chunks shootable shots into single-shot requests and skips protected direction unless forced', () => {
+  it('chunks shootable shots into 4-shot continuity groups and skips protected direction unless forced', () => {
     const scene = {
       beats: [
         beat('s1', 0),
@@ -80,9 +79,7 @@ describe('shot direction batches', () => {
       's9',
       's10',
     ])
-    expect(chunkShotDirectionTargets(targets).map((chunk) => chunk.length)).toEqual([
-      1, 1, 1, 1, 1, 1, 1,
-    ])
+    expect(chunkShotDirectionTargets(targets).map((chunk) => chunk.length)).toEqual([4, 3])
     expect(chunkShotDirectionTargets(targets, 6).map((chunk) => chunk.length)).toEqual([6, 1])
     expect(shotDirectionTargets(scene, { force: true }).map((target) => target.beat.beatId)).toEqual([
       's1',
@@ -95,6 +92,48 @@ describe('shot direction batches', () => {
       's9',
       's10',
     ])
+  })
+
+  it('carries freshly directed continuity from Chunk 1 into Chunk 2 for seamless cross-shot continuity', async () => {
+    const scene = {
+      heading: 'INT. LAB - NIGHT',
+      action: 'Elara crosses to the bench and hands the drive to Marcus.',
+      beats: Array.from({ length: 5 }, (_, index) => beat(`b${index + 1}`, index)),
+    }
+    const chunk2PrevContinuity: Array<Record<string, unknown> | undefined> = []
+    await runShotDirectionChunks({
+      scene,
+      chunkSize: 4,
+      concurrency: 1,
+      direct: async (request) => {
+        if (request.beats[0].beatIndex === 4) {
+          chunk2PrevContinuity.push(request.beats[0].previousBeatContinuity as any)
+        }
+        return {
+          usedAI: true,
+          patches: request.beats.map((entry) => ({
+            beatIndex: entry.beatIndex,
+            beatId: entry.beat.beatId,
+            patch: {
+              shotType: entry.beatIndex === 3 ? 'Over-the-Shoulder' : 'Medium Shot',
+              cameraAngle: 'eye-level',
+              blocking: `Elara screen-left, Marcus screen-right in beat ${entry.beatIndex}`,
+              gaze: 'Elara looks screen-right at Marcus',
+              endFrame: `Elara extends the drive toward Marcus across the bench at beat ${entry.beatIndex}`,
+            },
+          })),
+        }
+      },
+    })
+    expect(chunk2PrevContinuity).toHaveLength(1)
+    expect(chunk2PrevContinuity[0]).toMatchObject({
+      beatIndex: 3,
+      shotType: 'Over-the-Shoulder',
+      cameraAngle: 'eye-level',
+      blocking: 'Elara screen-left, Marcus screen-right in beat 3',
+      gaze: 'Elara looks screen-right at Marcus',
+      endFrame: 'Elara extends the drive toward Marcus across the bench at beat 3',
+    })
   })
 
   it('keeps at most the concurrency in flight and drops a failed chunk', async () => {

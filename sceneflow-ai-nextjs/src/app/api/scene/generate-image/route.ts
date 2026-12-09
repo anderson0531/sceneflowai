@@ -687,7 +687,7 @@ async function postGenerateImage(req: NextRequest) {
       lookbook: passedLookbook,
       generationMode = 'default',
       includeWardrobeReferenceImages = true,
-      includeWardrobeDiptych = true,
+      includeWardrobeDiptych = false,
       fromDialog = false,
       negativePrompt,
       thinkingLevel,
@@ -2389,7 +2389,14 @@ async function postGenerateImage(req: NextRequest) {
           matchedLocationReference.promptToken || buildLocationPromptToken(1),
       }
     }
-    const directedFramePrompt = beatForPromptCompose?.beatDirection?.framePrompt?.trim()
+    const rawDirectedFramePrompt = beatForPromptCompose?.beatDirection?.framePrompt?.trim()
+    // Auto-saved structured still prompts ([REFERENCES]/[TASK]/[STILL]...) are persisted outputs
+    // that can carry stale person [N] indices or omit the live projectLookbook. Recompose them
+    // from beatDirection + live refs/lookbook; reserve direct bypass for custom prose overrides.
+    const directedFramePrompt =
+      rawDirectedFramePrompt && !isStructuredStillPrompt(rawDirectedFramePrompt)
+        ? rawDirectedFramePrompt
+        : undefined
     const persistedBeatPrompt = directedFramePrompt
       ? characterReferences.length > 0
         ? sanitizePromptForIdentityRefs(directedFramePrompt, characterReferences, {

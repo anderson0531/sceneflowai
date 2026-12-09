@@ -7,6 +7,8 @@ import {
   applyStillDirectorPatch,
   applyStillDirectorPatchToScene,
   applyPolicyComplianceToPatch,
+  buildPreviousBeatContinuity,
+  buildStillDirectorSceneContext,
   buildStillDirectorSystemPrompt,
   buildStillDirectorUserPrompt,
   mergeDirectOverlaysIntoPatch,
@@ -749,6 +751,80 @@ describe('Shot direction prompt update synchronization and generation gating', (
       { artStyleId: 'cinematic-noir' }
     )
     expect(refreshedAgain).toBeNull()
+  })
+})
+
+describe('Shot Direction peak still action & scene script continuity', () => {
+  it('decouples hero still frozenMoment (peak instant) from 0s–2s startFrame in system prompt', () => {
+    const system = buildStillDirectorSystemPrompt()
+    expect(system).toContain('DECISIVE PEAK INSTANT')
+    expect(system).toContain('distinct from startFrame whenever the dramatic payoff happens mid-beat')
+    expect(system).toContain('INCOMING CONTINUITY FROM PREVIOUS SHOT')
+  })
+
+  it('includes full scene script action, dialogue summary, and rich sibling beat state in sceneContext and user prompt', () => {
+    const scene = {
+      heading: 'INT. REACTOR CONTROL ROOM - NIGHT',
+      action:
+        'Marcus sprints to the containment console, wrenches the brass override wheel, and braces as white steam blasts from the relief pipes.',
+      dialogue: [
+        { character: 'Marcus', line: 'Shut the primary valve now!' },
+        { character: 'Elena', line: 'It is jammed — give me the torque bar!' },
+      ],
+      sceneDirection: {
+        sceneDescription: 'Short 1-sentence summary of the control room crisis.',
+      },
+      beats: [
+        beat({
+          beatId: 'b0',
+          sequenceIndex: 0,
+          beatDirection: {
+            shotType: 'Wide Establishing Shot',
+            cameraAngle: 'eye-level',
+            castInFrame: ['Marcus', 'Elena'],
+            blocking: 'Marcus screen-left at the console, Elena screen-right beside the valve.',
+            gaze: 'Marcus looks screen-right toward Elena.',
+            endFrame: 'Marcus grips the brass override wheel while Elena reaches for the torque bar.',
+          },
+        }),
+        beat({
+          beatId: 'b1',
+          sequenceIndex: 1,
+          actionDescription: 'Elena wedges the torque bar into the jammed valve.',
+        }),
+      ],
+    }
+
+    const beats = getSceneBeats(scene)
+    const sceneContext = buildStillDirectorSceneContext(scene, beats)
+    expect(sceneContext?.sceneAction).toContain('wrenches the brass override wheel')
+    expect(sceneContext?.sceneDialogueSummary).toContain('Shut the primary valve now!')
+    expect(sceneContext?.beatOutline?.[0]?.cameraAngle).toBe('eye-level')
+    expect(sceneContext?.beatOutline?.[0]?.blocking).toContain('Marcus screen-left')
+    expect(sceneContext?.beatOutline?.[0]?.endFrame).toContain('brass override wheel')
+
+    const prevContinuity = buildPreviousBeatContinuity(beats[0], 0)
+    const userPrompt = buildStillDirectorUserPrompt({
+      mode: 'optimize',
+      sceneContext,
+      beats: [{ beatIndex: 1, beat: beats[1], previousBeatContinuity: prevContinuity }],
+    })
+    expect(userPrompt).toContain('Full scene script action:')
+    expect(userPrompt).toContain('Scene dialogue script:')
+    expect(userPrompt).toContain('INCOMING CONTINUITY FROM PREVIOUS SHOT (Beat 0')
+    expect(userPrompt).toContain('Ended on: Marcus grips the brass override wheel')
+  })
+
+  it('wires filmingStyle and previousBeatContinuity in direct-beat-still and expressOrchestrator', () => {
+    const directRoute = readSource('src/app/api/scene/direct-beat-still/route.ts')
+    expect(directRoute).toContain('readFilmingStyleFromMetadata')
+    expect(directRoute).toContain('buildPreviousBeatContinuity')
+    expect(directRoute).toContain('filmingStyle')
+
+    const express = readSource('src/lib/sceneGeneration/expressOrchestrator.ts')
+    expect(express).toContain('readFilmingStyleFromMetadata')
+    expect(express).toContain('scopeShotDirectionCatalogForContinuity')
+    expect(express).toContain('buildPreviousBeatContinuity')
   })
 })
 

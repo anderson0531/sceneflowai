@@ -3,6 +3,7 @@ import {
   compileBeatVideoPrompt,
   compileBeatVideoPromptFromDirection,
   resolveBeatClipDirection,
+  sameBeatOwnVideoPrompt,
   sanitizeUnactuatedSurfaceInscriptions,
 } from '@/lib/scene/beatVideoPromptCompiler'
 import {
@@ -928,5 +929,42 @@ describe('narration beat video prompt compilation', () => {
     expect(clips[1].prompt).toBe(initialSegments[1].generatedPrompt)
     expect(clips[2].prompt).toBe(initialSegments[2].generatedPrompt)
     expect(clips[3].prompt).toBe(initialSegments[3].generatedPrompt)
+  })
+
+  it('carries forward previous shot cameraAngle and shared-cast eyeline while keeping sameBeatOwnVideoPrompt invariant', () => {
+    const prevBeat: SceneBeat = {
+      beatId: 'bt_prev',
+      sequenceIndex: 0,
+      kind: 'action',
+      actionDescription: 'Piper looks toward the vault door.',
+      beatDirection: {
+        shotType: 'Medium Shot',
+        cameraAngle: 'low angle',
+        castInFrame: ['Piper Hayes'],
+        gaze: 'Piper looks screen-right at the locked hatch',
+        generatedBy: 'director',
+      },
+    }
+    const currBeat: SceneBeat = {
+      beatId: 'bt_curr',
+      sequenceIndex: 1,
+      kind: 'action',
+      actionDescription: 'Piper grips the brass wheel and turns it.',
+      beatDirection: {
+        shotType: 'Medium Close-Up',
+        castInFrame: ['Piper Hayes'],
+        startFrame: 'Piper reaches toward the brass wheel.',
+        clipAction: 'Piper grips the wheel and turns it hard clockwise.',
+        endFrame: 'The wheel locks open.',
+        generatedBy: 'director',
+      },
+    }
+    const withPrev = compileBeatVideoPromptFromDirection(currBeat, null, { previousBeat: prevBeat })
+    const withoutPrev = compileBeatVideoPromptFromDirection(currBeat, null)
+    expect(withPrev.prompt).toContain('Incoming continuity from Medium Shot (low angle)')
+    expect(withPrev.prompt).toContain(
+      'match eyeline from prior shot (Piper looks screen-right at the locked hatch)'
+    )
+    expect(sameBeatOwnVideoPrompt(withPrev.prompt, withoutPrev.prompt)).toBe(true)
   })
 })

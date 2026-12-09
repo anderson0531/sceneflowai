@@ -4,9 +4,12 @@ import { authOptions } from '@/lib/auth'
 import Project from '../../../../models/Project'
 import { sequelize } from '../../../../config/database'
 import { composeBeatActionFraming } from '@/lib/intelligence/beat-sequence-planner-fallback'
+import { buildPreviousBeatContinuity } from '@/lib/intelligence/beat-still-director-fallback'
 import { directBeatVideo } from '@/lib/intelligence/beat-video-director'
 import type { VideoDirectorMode } from '@/lib/intelligence/beat-video-director-fallback'
 import { getSceneBeats } from '@/lib/script/beatMigration'
+import { readFilmingStyleFromMetadata } from '@/lib/script/filmingStyle'
+import { buildBeatBoundContinuity } from '@/lib/vision/shotDirectionBatch'
 import {
   formatMusicCueSteer,
   parsePersistedMusicCues,
@@ -93,6 +96,45 @@ export async function POST(req: NextRequest) {
         ? beat.actionDescription
         : beat?.line || beat?.kind
 
+    const visionPhase = project.metadata?.visionPhase || {}
+    const characters = Array.isArray(visionPhase.characters) ? visionPhase.characters : []
+    const objectReferences = Array.isArray(visionPhase.references?.objectReferences)
+      ? visionPhase.references.objectReferences
+      : []
+    const locationReferences = Array.isArray(visionPhase.references?.locationReferences)
+      ? visionPhase.references.locationReferences
+      : []
+    const boundContinuity = beat
+      ? buildBeatBoundContinuity({
+          scene: scene as Record<string, unknown>,
+          beat,
+          sceneIdx: sceneIndex,
+          characters,
+          locationReferences,
+          objectReferences,
+        })
+      : undefined
+    const previousBeatContinuity =
+      beatIndex > 0 ? buildPreviousBeatContinuity(beats[beatIndex - 1], beatIndex - 1) : undefined
+    const nextMoment =
+      beatIndex >= 0 && beatIndex + 1 < beats.length
+        ? composeBeatActionFraming(beats[beatIndex + 1])
+        : undefined
+    const rawHeading = (scene as Record<string, unknown>).heading
+    const sceneHeading =
+      typeof rawHeading === 'string'
+        ? rawHeading.trim()
+        : rawHeading && typeof rawHeading === 'object' && typeof (rawHeading as any).text === 'string'
+          ? String((rawHeading as any).text).trim()
+          : undefined
+    const sceneAction =
+      typeof (scene as Record<string, unknown>).action === 'string'
+        ? String((scene as Record<string, unknown>).action).trim()
+        : undefined
+    const filmingStyle = readFilmingStyleFromMetadata(
+      project.metadata as Record<string, unknown> | undefined
+    )
+
     try {
       const result = await directBeatVideo({
         mode: userDirection?.trim() ? 'rewrite' : 'optimize',
@@ -101,6 +143,12 @@ export async function POST(req: NextRequest) {
         beatLabel,
         actionFraming: beat ? composeBeatActionFraming(beat) : undefined,
         scoreSteer: scoreSteer || undefined,
+        ...(sceneHeading ? { sceneHeading } : {}),
+        ...(sceneAction ? { sceneAction } : {}),
+        ...(previousBeatContinuity ? { previousBeatContinuity } : {}),
+        ...(nextMoment ? { nextMoment } : {}),
+        ...(boundContinuity ? { boundContinuity } : {}),
+        ...(filmingStyle ? { filmingStyle } : {}),
       })
       return NextResponse.json({
         success: true,

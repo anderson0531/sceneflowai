@@ -123,6 +123,15 @@ describe('softenStillPhrasingForPolicy', () => {
     expect(changes).toEqual([])
   })
 
+  it('preserves ordinary dramatic contact gestures without turning them into embedded or seated phrasing', () => {
+    const natural =
+      'Elena leans forward with her palm pressed against the frosted glass, ear pressed against the steel door, while Marcus stands beside her shoulder watching the corridor.'
+    const { text, changes } = softenStillPhrasingForPolicy(natural)
+
+    expect(text).toBe(natural)
+    expect(changes).toEqual([])
+  })
+
   it('handles empty and missing direction', () => {
     expect(softenStillPhrasingForPolicy(undefined)).toEqual({ text: '', changes: [] })
     expect(softenStillPhrasingForPolicy(null)).toEqual({ text: '', changes: [] })

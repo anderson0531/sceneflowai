@@ -1,6 +1,8 @@
 import { composeBeatActionFraming } from '@/lib/intelligence/beat-sequence-planner-fallback'
 import type { BeatSequenceReferenceCatalog } from '@/lib/intelligence/beat-sequence-planner-fallback'
 import {
+  applyStillDirectorPatch,
+  buildPreviousBeatContinuity,
   buildStillDirectorSceneContext,
   shouldSkipStillDirectorAuto,
   type DirectBeatStillRequest,
@@ -25,20 +27,20 @@ import { extractSamePersonAgeStage } from '@/lib/character/ageStageContinuity'
 import type { LocationReference, VisualReference } from '@/types/visionReferences'
 
 /**
- * Single-shot focus per Still Director call (`1` beat per request).
- * Focusing on a single shot at a time allows the model to richly describe the
- * shot's setting, blocking, and emotional tells, which produces superior
- * Stills (`framePrompt`) and Clips (`videoPrompt`) prompts for one-take Agent processing.
+ * Sequential multi-shot continuity chunks (`4` consecutive beats per Still Director call).
+ * Directing consecutive shots together lets Gemini choreograph 180-degree camera axis,
+ * screen-left/right geography, shot-scale progression, and prop carryover across cuts
+ * instead of treating each shot in isolation.
  */
-export const SHOT_DIRECTION_BEAT_CHUNK = 1
+export const SHOT_DIRECTION_BEAT_CHUNK = 4
 export const SHOT_DIRECTION_CONTINUITY_BOUND_DEFAULT = true
 
 /**
- * Parallel single-shot optimizations for one scene.
- * Wider than stills and clips because this is text generation.
- * Override with SHOT_DIRECTION_TEXT_CONCURRENCY.
+ * Default sequential chunk execution within a single scene so Chunk N+1 receives
+ * the freshly directed end-state, blocking, and eyeline from Chunk N.
+ * Override with SHOT_DIRECTION_TEXT_CONCURRENCY when parallel chunking is desired.
  */
-export const DEFAULT_SHOT_DIRECTION_TEXT_CONCURRENCY = 8
+export const DEFAULT_SHOT_DIRECTION_TEXT_CONCURRENCY = 1
 
 export function getShotDirectionTextConcurrency(): number {
   const raw = Number(process.env.SHOT_DIRECTION_TEXT_CONCURRENCY)
@@ -366,6 +368,7 @@ export async function runShotDirectionChunks(args: {
   const targets = shotDirectionTargets(args.scene, { force: args.force })
   const chunks = chunkShotDirectionTargets(targets, args.chunkSize)
   const beats = getSceneBeats(args.scene)
+  const workingBeats: SceneBeat[] = [...beats]
   const sceneContext = buildStillDirectorSceneContext(args.scene, beats)
   const concurrency = Math.max(1, args.concurrency ?? getShotDirectionTextConcurrency())
   const collected: Array<{ beatIndex: number; beatId?: string; patch: StillDirectorPatch }> = []
@@ -385,16 +388,17 @@ export async function runShotDirectionChunks(args: {
           locationReferences: args.locationReferences,
           objectReferences: args.objectReferences,
         })
+        const prevBeat = beatIndex > 0 ? workingBeats[beatIndex - 1] : undefined
+        const nextBeat = beatIndex + 1 < workingBeats.length ? workingBeats[beatIndex + 1] : undefined
+        const previousBeatContinuity =
+          beatIndex > 0 ? buildPreviousBeatContinuity(prevBeat, beatIndex - 1) : undefined
         return {
           beatIndex,
           beat,
           ...(boundContinuity ? { boundContinuity } : {}),
-          previousMoment:
-            beatIndex > 0 ? composeBeatActionFraming(beats[beatIndex - 1]) : undefined,
-          nextMoment:
-            beatIndex + 1 < beats.length
-              ? composeBeatActionFraming(beats[beatIndex + 1])
-              : undefined,
+          ...(previousBeatContinuity ? { previousBeatContinuity } : {}),
+          previousMoment: prevBeat ? composeBeatActionFraming(prevBeat) : undefined,
+          nextMoment: nextBeat ? composeBeatActionFraming(nextBeat) : undefined,
         }
       })
       const chunkBoundCastNames = chunkBeats.flatMap(
@@ -435,6 +439,11 @@ export async function runShotDirectionChunks(args: {
               beatId: target.beat.beatId,
               patch: match.patch,
             })
+            const applied = applyStillDirectorPatch(workingBeats[target.beatIndex], match.patch, {
+              generatedBy: 'director',
+              skipIfProtected: false,
+            })
+            workingBeats[target.beatIndex] = applied.beat
           } else if (!args.signal?.aborted) {
             failed += 1
           }

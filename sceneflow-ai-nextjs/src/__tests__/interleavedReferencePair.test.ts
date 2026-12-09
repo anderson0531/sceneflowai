@@ -191,6 +191,33 @@ describe('buildInterleavedReferencePairCaptions', () => {
     expect(caption.name).toContain('exact 1:1 craniofacial bone structure')
     expect(caption.name).toContain('never substitute a celebrity or famous actor lookalike')
   })
+
+  it('does not prematurely truncate captions on honorific periods like Dr. or Mr.', () => {
+    const [caption] = buildInterleavedReferencePairCaptions(
+      [
+        {
+          imageUrl: 'https://example.com/vance-id.jpg',
+          name: 'Identity reference: Dr. Elena Vance',
+          role: 'identity',
+          refRole: 'identity',
+          characterName: 'Dr. Elena Vance',
+          subjectOrdinal: 1,
+        },
+      ],
+      [
+        {
+          name: 'Dr. Elena Vance',
+          promptToken: 'person [1]',
+          subjectOrdinal: 1,
+          visionDescription: PIPER_VISION,
+        },
+      ]
+    )
+
+    expect(caption.name).toContain('Facial reference for Dr. Elena Vance:')
+    expect(caption.name).toContain('East Asian')
+    expect(caption.name).toContain('exact 1:1 craniofacial bone structure')
+  })
 })
 
 describe('applyInterleavedPairCaptionsToNamedImages', () => {

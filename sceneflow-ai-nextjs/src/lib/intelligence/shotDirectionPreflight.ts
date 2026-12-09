@@ -9,6 +9,7 @@ import 'server-only'
 import { directBeatStills } from '@/lib/intelligence/beat-still-director'
 import {
   applyStillDirectorPatch,
+  buildPreviousBeatContinuity,
   type StillDirectorBoundContinuity,
   type StillDirectorSceneContext,
 } from '@/lib/intelligence/beat-still-director-fallback'
@@ -123,6 +124,8 @@ export async function rewriteThinStillBeat(args: {
         locationNames: args.catalog.locationNames ?? [],
       }
     : undefined
+  const previousBeatContinuity =
+    beatIndex > 0 ? buildPreviousBeatContinuity(beats[beatIndex - 1], beatIndex - 1) : undefined
   const result = await directBeatStills({
     mode: 'optimize',
     beats: [
@@ -130,6 +133,7 @@ export async function rewriteThinStillBeat(args: {
         beatIndex,
         beat,
         ...(args.boundContinuity ? { boundContinuity: args.boundContinuity } : {}),
+        ...(previousBeatContinuity ? { previousBeatContinuity } : {}),
         previousMoment:
           beatIndex > 0 ? composeBeatActionFraming(beats[beatIndex - 1]) : undefined,
         nextMoment:

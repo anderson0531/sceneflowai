@@ -276,9 +276,10 @@ export function sanitizePromptForIdentityRefs(
     )
   }
 
-  const isStructuredPrompt = /\[(?:GLOBAL STYLE ANCHOR|SCENE COMPOSITION & BEAT|EXCLUSIONS & BOUNDARIES)\]/i.test(
-    sanitized
-  )
+  const isStructuredPrompt =
+    /\[(?:REFERENCES|TASK|STILL|STYLE|EXCLUSIONS|GLOBAL STYLE ANCHOR|SCENE COMPOSITION\s*&\s*BEAT|EXCLUSIONS\s*&\s*BOUNDARIES)\]/i.test(
+      sanitized
+    )
   if (isStructuredPrompt) {
     return restore(
       sanitized

@@ -455,7 +455,7 @@ Strictly Avoid: Mannequin geometry.`
     expect(framing).toContain('Facial expression:')
     expect(framing).toContain('sudden tension')
     expect(framing).toMatch(/eyes widened/)
-    expect(framing).toMatch(/jaw set/)
+    expect(framing).toMatch(/breath held/)
     expect(framing).not.toMatch(/flinches as the vault lights die/)
     expect(framing).toContain('Cast in frame: Gideon Croft — and no other people.')
   })
