@@ -14,6 +14,7 @@ import { ensureCreditHoldsTable } from '@/lib/database/migrateCreditHolds'
 import { ensureProviderApiRunsTable } from '@/lib/database/migrateProviderApiRuns'
 import { ensureCreditLotsTable } from '@/lib/database/migrateCreditLots'
 import { CREDIT_EXCHANGE_RATE } from './creditCosts'
+import { getResendFromEmail } from '@/lib/email/resendClient'
 
 export interface AuditAlert {
   severity: 'warning' | 'critical'
@@ -288,9 +289,12 @@ async function dispatchAuditAlerts(report: CreditAuditReport): Promise<void> {
     process.env.CREDIT_AUDIT_ALERT_EMAIL?.trim() ||
     process.env.ADMIN_ALERT_EMAIL?.trim() ||
     ''
-  if (resendKey && alertEmail) {
-    const fromEmail =
-      process.env.RESEND_FROM_EMAIL?.trim() || 'SceneFlow AI Studio <support@sceneflowai.studio>'
+  const alertRecipients = alertEmail
+    .split(',')
+    .map((e) => e.trim())
+    .filter((e) => Boolean(e) && !/@sfai\.studio$/i.test(e))
+  if (resendKey && alertRecipients.length > 0) {
+    const fromEmail = getResendFromEmail()
     try {
       await fetch('https://api.resend.com/emails', {
         method: 'POST',
@@ -300,7 +304,7 @@ async function dispatchAuditAlerts(report: CreditAuditReport): Promise<void> {
         },
         body: JSON.stringify({
           from: fromEmail,
-          to: alertEmail.split(',').map((e) => e.trim()).filter(Boolean),
+          to: alertRecipients,
           subject: headline,
           text: `${text}\n\nGenerated: ${report.generatedAt}`,
         }),

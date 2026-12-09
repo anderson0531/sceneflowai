@@ -9,6 +9,7 @@ import {
   saveLeadToVercelBlob,
 } from '@/lib/propertyTours/vercelBlobStore'
 import type { PropertyLeadInquiryType } from '@/models/PropertyTourLead'
+import { getResendFromEmail } from '@/lib/email/resendClient'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -31,8 +32,7 @@ async function sendResendLeadNotification(args: {
   const resendKey = process.env.RESEND_API_KEY?.trim()
   if (!resendKey || !args.recipientEmail) return
 
-  const fromEmail =
-    process.env.RESEND_FROM_EMAIL?.trim() || 'SceneFlow AI Studio <support@sceneflowai.studio>'
+  const fromEmail = getResendFromEmail()
 
   await fetch('https://api.resend.com/emails', {
     method: 'POST',

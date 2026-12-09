@@ -190,7 +190,7 @@ export function PrelaunchAccessModal() {
         credits,
         message:
           data.message ||
-          'Your request is on our January early access waitlist. We will notify you by email when onboarding opens.',
+          'Your request is confirmed. We have sent a confirmation email and will contact you when the Early Access Program (EAP) starts in January 2027.',
       })
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to submit request right now.')
@@ -240,18 +240,19 @@ export function PrelaunchAccessModal() {
 
               <div className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/35 bg-emerald-500/10 px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wider text-emerald-300">
                 <ShieldCheck className="h-3.5 w-3.5" aria-hidden />
-                <span>Pre-Launch Invite Access · No Payment Today</span>
+                <span>Early Access Program (EAP) · Starts January 2027</span>
               </div>
 
               <h2
                 id={titleId}
                 className="mt-2.5 pr-8 text-xl font-bold tracking-tight text-white sm:text-2xl"
               >
-                Request Pre-Launch Studio Access
+                Request Early Access to SceneFlow Studio
               </h2>
               <p className="mt-1 text-xs leading-relaxed text-gray-300 sm:text-sm">
-                Early access opens in January. Tell us what you&apos;re building and we&apos;ll
-                notify you by email when Studio onboarding opens.
+                Our Early Access Program starts in January 2027. Share what you&apos;re building
+                and we&apos;ll send an email confirmation now and contact you as soon as EAP
+                onboarding opens.
               </p>
             </div>
 
@@ -265,9 +266,17 @@ export function PrelaunchAccessModal() {
 
                   <div>
                     <h3 className="text-lg font-bold text-white sm:text-xl">
-                      Pre-Launch Access Request Received
+                      Early Access Request Confirmed
                     </h3>
                     <p className="mt-1.5 text-sm text-gray-300">{submittedRecord.message}</p>
+                  </div>
+
+                  <div className="rounded-xl border border-cyan-500/30 bg-cyan-950/25 px-4 py-3 text-left text-xs text-cyan-100 leading-relaxed">
+                    <strong className="text-cyan-200">Check your inbox:</strong> We sent a
+                    confirmation email to <strong className="text-white">{submittedRecord.email}</strong>{' '}
+                    from <span className="font-mono text-cyan-300">support@sceneflowai.studio</span>.
+                    You&apos;ll hear from us as soon as the Early Access Program starts in{' '}
+                    <strong className="text-white">January 2027</strong>.
                   </div>
 
                   <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-4 text-left text-xs sm:text-sm space-y-1.5">
@@ -284,6 +293,10 @@ export function PrelaunchAccessModal() {
                       <span className="font-medium text-emerald-300">
                         {submittedRecord.credits.toLocaleString()} credits
                       </span>
+                    </div>
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-gray-400">EAP Launch Window</span>
+                      <span className="font-medium text-white">January 2027</span>
                     </div>
                   </div>
 
@@ -464,7 +477,7 @@ export function PrelaunchAccessModal() {
                     ) : (
                       <>
                         <Send className="h-4 w-4" aria-hidden />
-                        <span>Submit Pre-Launch Access Request</span>
+                        <span>Request Early Access</span>
                       </>
                     )}
                   </button>

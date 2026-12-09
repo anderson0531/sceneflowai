@@ -391,7 +391,7 @@ export function PrelaunchAccessRequestCard({
                       <strong className="capitalize">
                         {latestInitialRequest.requested_tier?.replace('_', ' ') || 'Explorer'}
                       </strong>
-                      ). SceneFlow AI Studio will be available for early access in <strong>January</strong>, and we will notify you by email when onboarding opens. You can also update your request details below.
+                      ). Our Early Access Program (EAP) starts in <strong>January 2027</strong>, and we will contact you by email as soon as onboarding opens. You can also update your request details below.
                     </p>
                   </div>
                 </div>

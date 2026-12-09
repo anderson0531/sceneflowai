@@ -1486,29 +1486,29 @@ export async function adminSendJanuaryWaitlistNotice(input: {
     const preset = getPrelaunchTierPreset(row.requested_tier)
 
     const officialMail = buildOfficialEmail({
-      preheader: 'SceneFlow AI Studio opens for early access in January — your request is on our priority list.',
-      heading: 'SceneFlow AI Studio Early Access Opens in January',
+      preheader: 'SceneFlow AI Studio Early Access Program (EAP) starts in January 2027 — your request is on our priority list.',
+      heading: 'SceneFlow AI Studio Early Access Starts in January 2027',
       paragraphs: [
         greeting,
-        `Thank you for requesting early access to SceneFlow AI Studio (${preset.label} tier). We wanted to share a quick schedule update: we are finalizing production capacity and rolling out our early-access cohort in January.`,
-        `Your request is active on our waitlist, and we will notify you at ${row.email} as soon as January early access opens so you can enter Studio right away.`,
+        `Thank you for requesting early access to SceneFlow AI Studio (${preset.label} tier). We wanted to share a quick schedule update: we are finalizing production capacity and starting our Early Access Program (EAP) cohort in January 2027.`,
+        `Your request is active on our waitlist, and we will contact you at ${row.email} as soon as January 2027 EAP onboarding opens so you can enter Studio right away.`,
         'If you would like to share a link to your studio, YouTube channel, portfolio, or intended film project to help prioritize onboarding, simply reply to this email.',
       ],
       ctaLabel: 'Visit SceneFlow AI Studio',
       ctaUrl: appUrl,
-      whyReceived: `You received this update because an early access request was submitted for ${row.email} at SceneFlow AI Studio.`,
+      whyReceived: `You received this update because an Early Access Program request was submitted for ${row.email} at SceneFlow AI Studio.`,
       unsubscribeUrl,
     })
 
     try {
       await sendEmail({
         to: row.email,
-        subject: 'SceneFlow AI Studio — Early Access Opens in January',
+        subject: 'SceneFlow AI Studio — Early Access Program Starts in January 2027',
         html: officialMail.html,
         text: officialMail.text,
         replyTo: LEGAL_SUPPORT_EMAIL,
         headers: listUnsubscribeHeaders(unsubscribeUrl),
-        allowFallbackFrom: true,
+        allowFallbackFrom: false,
       })
 
       const updatedNotes = buildJanuaryNoticeNote(row.admin_notes, input.adminEmail)

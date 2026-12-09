@@ -21,12 +21,28 @@ import {
   renderNurtureEmail,
   type NurtureVerticalId,
 } from '@/lib/marketing/nurtureTemplates'
+import { listUnsubscribeHeaders } from '@/lib/email/officialEmail'
+import { buildEapConfirmationEmail } from '@/lib/email/eapConfirmationEmail'
+import { getResendFromEmail, sendEmail } from '@/lib/email/resendClient'
+import { LEGAL_SUPPORT_EMAIL } from '@/config/legal/legalCopy'
 
 function resolveNurtureVertical(value?: unknown): NurtureVerticalId | null {
   if (value === 'real-estate' || value === 'funeral-homes' || value === 'indie-studios') {
     return value
   }
   return null
+}
+
+function resolveActiveAdminRecipients(): string[] {
+  const raw =
+    process.env.CREDIT_AUDIT_ALERT_EMAIL?.trim() ||
+    process.env.ADMIN_ALERT_EMAIL?.trim() ||
+    'brian@sceneflowai.studio'
+  const active = raw
+    .split(',')
+    .map((e) => e.trim())
+    .filter((e) => Boolean(e) && !/@sfai\.studio$/i.test(e))
+  return active.length > 0 ? active : ['brian@sceneflowai.studio']
 }
 
 async function sendPrelaunchRequestNotifications(
@@ -38,12 +54,9 @@ async function sendPrelaunchRequestNotifications(
   const resendKey = process.env.RESEND_API_KEY?.trim()
   if (!resendKey) return
 
-  const fromEmail =
-    process.env.RESEND_FROM_EMAIL?.trim() || 'SceneFlow AI Studio <support@sceneflowai.studio>'
-  const adminRecipient =
-    process.env.CREDIT_AUDIT_ALERT_EMAIL?.trim() ||
-    process.env.ADMIN_ALERT_EMAIL?.trim() ||
-    'brian@sceneflowai.studio'
+  // Always send from the verified sceneflowai.studio sender (never legacy sfai.studio)
+  const fromEmail = getResendFromEmail()
+  const adminRecipients = resolveActiveAdminRecipients()
   const preset = getPrelaunchTierPreset(saved.requested_tier)
   const appUrl = (process.env.NEXT_PUBLIC_APP_URL || 'https://sceneflowai.studio').replace(/\/$/, '')
   const screening = assessPrelaunchAccessRequest({
@@ -62,11 +75,11 @@ async function sendPrelaunchRequestNotifications(
   // 1. Notify admin immediately with screening summary & one-click review link
   const adminSubject =
     saved.request_type === 'additional_credits'
-      ? `[SceneFlow Pre-Launch] Additional Credits Request: ${saved.email}`
-      : `[SceneFlow Pre-Launch] [${screening.verdictLabel} ${screening.trustScore}] Access Request: ${saved.email} (${preset.id})`
+      ? `[SceneFlow EAP] Additional Credits Request: ${saved.email}`
+      : `[SceneFlow EAP] [${screening.verdictLabel} ${screening.trustScore}] Access Request: ${saved.email} (${preset.id})`
 
   const adminText = [
-    `New Pre-Launch ${saved.request_type === 'additional_credits' ? 'Credits' : 'Access'} Request`,
+    `New Early Access Program ${saved.request_type === 'additional_credits' ? 'Credits' : 'Access'} Request`,
     `Screening: ${screening.verdictLabel} (${screening.trustScore}/100 | domain=${screening.domainType} | action=${screening.suggestedAction})`,
     screening.riskSignals.length > 0 ? `Risk Signals: ${screening.riskSignals.join('; ')}` : null,
     screening.positiveSignals.length > 0
@@ -95,7 +108,7 @@ async function sendPrelaunchRequestNotifications(
     },
     body: JSON.stringify({
       from: fromEmail,
-      to: adminRecipient.split(',').map((e) => e.trim()).filter(Boolean),
+      to: adminRecipients,
       reply_to: saved.email,
       subject: adminSubject,
       text: adminText,
@@ -105,40 +118,26 @@ async function sendPrelaunchRequestNotifications(
     console.warn('[Access Requests] Admin Resend notification failed:', err)
   })
 
-  // 2. Send clean receipt confirmation (vertical-tailored Day-0 nurture when vertical is present)
+  // 2. Send polished branded confirmation email to the requestor
   if (saved.request_type === 'initial_access') {
     const firstName = saved.full_name?.trim().split(/\s+/)[0] || null
     const verticalMail = vertical ? renderNurtureEmail(vertical, 1, { firstName, appUrl }) : null
+    const confirmationMail = buildEapConfirmationEmail({
+      email: saved.email,
+      fullName: saved.full_name,
+      tierLabel: preset.label,
+      appUrl,
+    })
 
-    await fetch('https://api.resend.com/emails', {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${resendKey}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        from: fromEmail,
-        to: [saved.email],
-        subject:
-          verticalMail?.subject ??
-          'We received your SceneFlow AI Studio request — Early Access opens in January',
-        ...(verticalMail?.html ? { html: verticalMail.html } : {}),
-        text:
-          verticalMail?.text ??
-          [
-            `Hi${saved.full_name ? ` ${saved.full_name}` : ''},`,
-            '',
-            'Thank you for requesting Pre-Launch Access to SceneFlow AI Studio!',
-            '',
-            `Requested Tier: ${preset.label}`,
-            `SceneFlow AI Studio will be available for early access in January. Your request is on our waitlist, and we will notify you at ${saved.email} as soon as onboarding opens.`,
-            '',
-            `You can create your free account anytime at ${appUrl}/login?mode=signup so your approved access attaches automatically.`,
-            '',
-            '— The SceneFlow AI Studio Team',
-          ].join('\n'),
-      }),
-      signal: AbortSignal.timeout(8_000),
+    await sendEmail({
+      from: fromEmail,
+      to: saved.email,
+      replyTo: LEGAL_SUPPORT_EMAIL,
+      subject: verticalMail?.subject ?? confirmationMail.subject,
+      html: verticalMail?.html ?? confirmationMail.html,
+      text: verticalMail?.text ?? confirmationMail.text,
+      headers: listUnsubscribeHeaders(confirmationMail.unsubscribeUrl),
+      allowFallbackFrom: false,
     }).catch((err) => {
       console.warn('[Access Requests] Requester confirmation email failed:', err)
     })
@@ -291,7 +290,7 @@ export async function POST(req: NextRequest) {
       message:
         requestType === 'additional_credits'
           ? 'Your credit request has been submitted for admin review.'
-          : 'Your request is on our January early access waitlist. We will notify you by email when onboarding opens.',
+          : 'Your request is confirmed. We have sent a confirmation email and will contact you when the Early Access Program (EAP) starts in January 2027.',
     })
   } catch (error: any) {
     console.error('[Access Requests POST] Error:', error)
