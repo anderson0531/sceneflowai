@@ -562,6 +562,19 @@ export function resolveWardrobeIdForCharacterInScene(
   return typeof id === 'string' && id.trim() ? id.trim() : undefined
 }
 
+/**
+ * Legacy wardrobe-primary PiP cards were uploaded to
+ * `.../wardrobes/<id>/combined-<timestamp>.jpg` (83% full-body wardrobe,
+ * 17% circular face badge). Face-primary PiP cards use `combined-fp-<timestamp>.jpg`.
+ * When both discrete `identityUrl` and `fullBodyUrl` are available, ignore
+ * legacy `combined-<digits>.jpg` URLs so stills automatically recompose and
+ * persist the Face-Primary PiP on the next generation without user action.
+ */
+export function isLegacyWardrobePrimaryCombinedRefUrl(url?: string | null): boolean {
+  if (!url) return false
+  return /\/wardrobes\/[^/]+\/combined-\d+\.jpe?g(?:\?|$)/i.test(url.trim())
+}
+
 export function resolveCharacterReferencePair(
   args: ResolveCharacterReferencePairArgs
 ): CharacterReferencePair {
@@ -592,14 +605,21 @@ export function resolveCharacterReferencePair(
   const fullBodyUrl = trimUrl(resolvedWardrobe?.fullBodyUrl)
   const wardrobeStaleWithFullBody =
     resolvedWardrobe?.needsImageRegen === true && Boolean(fullBodyUrl)
+  const rawStoredCombinedUrl = trimUrl(resolvedWardrobe?.combinedCharacterRefUrl)
+  const legacyWardrobePrimaryPip = Boolean(
+    rawStoredCombinedUrl &&
+      identityUrl &&
+      fullBodyUrl &&
+      isLegacyWardrobePrimaryCombinedRefUrl(rawStoredCombinedUrl)
+  )
   const storedCombinedUrl =
-    includeWardrobeDiptych && !wardrobeStaleWithFullBody
-      ? trimUrl(resolvedWardrobe?.combinedCharacterRefUrl)
+    includeWardrobeDiptych && !wardrobeStaleWithFullBody && !legacyWardrobePrimaryPip
+      ? rawStoredCombinedUrl
       : undefined
 
-  // PiP-first by default: attach the stored combined card (face inset + scene wardrobe)
-  // when available; otherwise attach both identity portrait + full-body wardrobe so Stills
-  // can compose & persist the PiP card and Clips still receive both face and outfit.
+  // Face-Primary PiP by default: attach the stored combined card (primary face portrait
+  // + corner wardrobe overlay) when current; otherwise attach identity + full-body so
+  // Stills automatically compose & persist the Face-Primary PiP (`combined-fp-*.jpg`).
   const allowWardrobeImageSlots = Boolean(includeWardrobeReferenceImages || includeWardrobeDiptych)
   const wardrobeUrl =
     !storedCombinedUrl && allowWardrobeImageSlots && identityUrl && fullBodyUrl
@@ -672,7 +692,7 @@ export function buildDualReferenceLabels(
 }
 
 export const BEAT_FRAME_ANTI_POSE_NEGATIVE_PROMPT =
-  'posing for camera, looking at camera, direct eye contact with lens, staged studio portrait, red carpet pose'
+  'posing for camera, looking at camera, direct eye contact with lens, staged studio portrait, headshot, red carpet pose, hands at sides neutral stance'
 
 /**
  * Positive statement of the constraint the removed identity negatives

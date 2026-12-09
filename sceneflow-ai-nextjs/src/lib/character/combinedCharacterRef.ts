@@ -19,7 +19,7 @@ export function combinedCharacterRefUploadPath(args: {
   characterId: string
   wardrobeId: string
 }): string {
-  return `characters/${args.projectId}/${args.characterId}/wardrobes/${args.wardrobeId}/combined-${Date.now()}.jpg`
+  return `characters/${args.projectId}/${args.characterId}/wardrobes/${args.wardrobeId}/combined-fp-${Date.now()}.jpg`
 }
 
 export async function uploadCombinedCharacterRef(args: {

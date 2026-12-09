@@ -159,7 +159,7 @@ describe('buildInterleavedReferencePairCaptions', () => {
     expect(caption.name).toMatch(/^The next image is the identity and wardrobe of person \[1\]\./)
     expect(caption.name).toContain('5-foot-7 tall')
     expect(caption.name).toContain('face close-up')
-    expect(caption.name).toContain('Do not copy the character-card layout or headshot overlay')
+    expect(caption.name).toContain('Do not copy the character-card layout or wardrobe overlay')
     expect(isIdentityReferencePartName(caption.name)).toBe(false)
   })
 
@@ -187,7 +187,7 @@ describe('buildInterleavedReferencePairCaptions', () => {
       ]
     )
 
-    expect(caption.name).toContain('Do not copy the character-card layout or headshot overlay')
+    expect(caption.name).toContain('Do not copy the character-card layout or wardrobe overlay')
     expect(caption.name).toContain('exact 1:1 craniofacial bone structure')
     expect(caption.name).toContain('never substitute a celebrity or famous actor lookalike')
   })

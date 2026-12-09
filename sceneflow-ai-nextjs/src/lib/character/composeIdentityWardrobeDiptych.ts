@@ -16,23 +16,79 @@ import sharp from 'sharp'
 import { fetchReferenceImageAsBase64 } from '@/lib/storage/fetchReferenceImage'
 import { isIdentityReferencePartName } from '@/lib/vertexai/identityReferencePartName'
 
-export const COMBINED_CHARACTER_REF_WIDTH = 1920
-export const COMBINED_CHARACTER_REF_HEIGHT = 1080
+/**
+ * Face-Primary PiP canvas (1:1 square so Gemini 3 Pro Image spends ~85% of its
+ * 560 visual tokens directly on the character's identity face portrait, with
+ * the full-body wardrobe tucked cleanly into the bottom-right corner inset).
+ */
+export const COMBINED_CHARACTER_REF_WIDTH = 1024
+export const COMBINED_CHARACTER_REF_HEIGHT = 1024
 /** @deprecated Use COMBINED_CHARACTER_REF_WIDTH. */
 export const IDENTITY_WARDROBE_DIPTYCH_WIDTH = COMBINED_CHARACTER_REF_WIDTH
 /** @deprecated Use COMBINED_CHARACTER_REF_HEIGHT. */
 export const IDENTITY_WARDROBE_DIPTYCH_HEIGHT = COMBINED_CHARACTER_REF_HEIGHT
 
+/** Legacy 16:9 wardrobe-primary PiP dimensions, kept for extracting face badges from old cards. */
+const LEGACY_WARDROBE_PIP_WIDTH = 1920
+const LEGACY_WARDROBE_PIP_HEIGHT = 1080
+
 const LETTERBOX = { r: 20, g: 20, b: 20, alpha: 1 }
 
-/** ~17% of 1920×1080, within the 15–20% badge-area target. */
-const CANVAS_AREA = COMBINED_CHARACTER_REF_WIDTH * COMBINED_CHARACTER_REF_HEIGHT
+/** Legacy ~17% circular face badge geometry (1920×1080 wardrobe-primary PiP). */
+const LEGACY_CANVAS_AREA = LEGACY_WARDROBE_PIP_WIDTH * LEGACY_WARDROBE_PIP_HEIGHT
 export const FACE_BADGE_AREA_RATIO = 0.17
 export const FACE_BADGE_DIAMETER = Math.round(
-  2 * Math.sqrt((CANVAS_AREA * FACE_BADGE_AREA_RATIO) / Math.PI)
+  2 * Math.sqrt((LEGACY_CANVAS_AREA * FACE_BADGE_AREA_RATIO) / Math.PI)
 )
 export const FACE_BADGE_RING_PX = 10
 export const FACE_BADGE_PADDING_PX = 36
+
+/** Face-Primary PiP bottom-right wardrobe inset dimensions (~13% of 1024×1024). */
+export const WARDROBE_INSET_WIDTH = 300
+export const WARDROBE_INSET_HEIGHT = 450
+export const WARDROBE_INSET_LANDSCAPE_WIDTH = 420
+export const WARDROBE_INSET_LANDSCAPE_HEIGHT = 252
+export const WARDROBE_INSET_BORDER_PX = 6
+export const WARDROBE_INSET_PADDING_PX = 24
+export const WARDROBE_INSET_CORNER_RADIUS_PX = 16
+
+export function wardrobeInsetRegion(
+  wardrobeWidth?: number,
+  wardrobeHeight?: number
+): {
+  left: number
+  top: number
+  width: number
+  height: number
+  outerLeft: number
+  outerTop: number
+  outerWidth: number
+  outerHeight: number
+  border: number
+} {
+  const isLandscape =
+    typeof wardrobeWidth === 'number' &&
+    typeof wardrobeHeight === 'number' &&
+    wardrobeWidth > wardrobeHeight
+  const width = isLandscape ? WARDROBE_INSET_LANDSCAPE_WIDTH : WARDROBE_INSET_WIDTH
+  const height = isLandscape ? WARDROBE_INSET_LANDSCAPE_HEIGHT : WARDROBE_INSET_HEIGHT
+  const border = WARDROBE_INSET_BORDER_PX
+  const outerWidth = width + border * 2
+  const outerHeight = height + border * 2
+  const outerLeft = COMBINED_CHARACTER_REF_WIDTH - WARDROBE_INSET_PADDING_PX - outerWidth
+  const outerTop = COMBINED_CHARACTER_REF_HEIGHT - WARDROBE_INSET_PADDING_PX - outerHeight
+  return {
+    left: outerLeft + border,
+    top: outerTop + border,
+    width,
+    height,
+    outerLeft,
+    outerTop,
+    outerWidth,
+    outerHeight,
+    border,
+  }
+}
 
 const DUAL_WARDROBE_TEXT =
   ', wearing the outfit shown in their wardrobe reference image'
@@ -98,7 +154,7 @@ export function pipBadgeExtractRegion(
   height: number
 ): { left: number; top: number; width: number; height: number } | null {
   if (!isSixteenByNine(width, height)) return null
-  const scale = Math.min(width / COMBINED_CHARACTER_REF_WIDTH, height / COMBINED_CHARACTER_REF_HEIGHT)
+  const scale = Math.min(width / LEGACY_WARDROBE_PIP_WIDTH, height / LEGACY_WARDROBE_PIP_HEIGHT)
   const diameter = Math.round(FACE_BADGE_DIAMETER * scale)
   const ring = Math.round(FACE_BADGE_RING_PX * scale)
   const padding = Math.round(FACE_BADGE_PADDING_PX * scale)
@@ -119,20 +175,20 @@ function isNearCream(r: number, g: number, b: number): boolean {
 }
 
 /**
- * True when the plate is our 16:9 full-body canvas with a cream-ringed face badge
+ * True when the plate is our legacy 16:9 full-body canvas with a cream-ringed face badge
  * in the top-right — leftover PiP cards that waste Pro's 560-token tile on wardrobe.
  */
 export async function looksLikeComposedPipCard(buffer: Buffer): Promise<boolean> {
   const meta = await sharp(buffer).metadata()
   const width = meta.width ?? 0
   const height = meta.height ?? 0
-  if (width !== COMBINED_CHARACTER_REF_WIDTH || height !== COMBINED_CHARACTER_REF_HEIGHT) {
+  if (width !== LEGACY_WARDROBE_PIP_WIDTH || height !== LEGACY_WARDROBE_PIP_HEIGHT) {
     return false
   }
   const diameter = FACE_BADGE_DIAMETER
   const ring = FACE_BADGE_RING_PX
   const outer = diameter + ring * 2
-  const left = COMBINED_CHARACTER_REF_WIDTH - FACE_BADGE_PADDING_PX - outer
+  const left = LEGACY_WARDROBE_PIP_WIDTH - FACE_BADGE_PADDING_PX - outer
   const top = FACE_BADGE_PADDING_PX
   const cx = left + Math.floor(outer / 2)
   const samples: Array<[number, number]> = [
@@ -417,17 +473,23 @@ export async function splitLeftoverDiptychUrl(args: {
   }
 }
 
-async function circularFaceBadge(identityBuffer: Buffer, diameter: number): Promise<Buffer> {
-  const croppedFace = await cropIdentityPlateForPro(identityBuffer)
-  const resized = await sharp(croppedFace.buffer)
-    .resize(diameter, diameter, { fit: 'cover', position: 'centre' })
+async function roundedWardrobeInset(
+  wardrobeBuffer: Buffer,
+  width: number,
+  height: number
+): Promise<Buffer> {
+  const resized = await sharp(wardrobeBuffer)
+    .resize(width, height, {
+      fit: 'contain',
+      background: LETTERBOX,
+    })
     .ensureAlpha()
     .toBuffer()
 
-  const radius = diameter / 2
+  const radius = WARDROBE_INSET_CORNER_RADIUS_PX
   const mask = Buffer.from(
-    `<svg xmlns="http://www.w3.org/2000/svg" width="${diameter}" height="${diameter}">` +
-      `<circle cx="${radius}" cy="${radius}" r="${radius}" fill="white"/></svg>`
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}">` +
+      `<rect x="0" y="0" width="${width}" height="${height}" rx="${radius}" ry="${radius}" fill="white"/></svg>`
   )
 
   return sharp(resized)
@@ -436,47 +498,59 @@ async function circularFaceBadge(identityBuffer: Buffer, diameter: number): Prom
     .toBuffer()
 }
 
-function badgeRingSvg(outer: number, innerDiameter: number): Buffer {
-  const cx = outer / 2
-  const outerR = outer / 2
-  const innerR = innerDiameter / 2 + 2
+function wardrobeInsetFrameSvg(
+  outerWidth: number,
+  outerHeight: number,
+  border: number
+): Buffer {
+  const outerR = WARDROBE_INSET_CORNER_RADIUS_PX + border
+  const innerR = WARDROBE_INSET_CORNER_RADIUS_PX + 2
+  const innerInset = Math.max(2, border - 2)
   return Buffer.from(
-    `<svg xmlns="http://www.w3.org/2000/svg" width="${outer}" height="${outer}">` +
-      `<circle cx="${cx}" cy="${cx}" r="${outerR}" fill="#f4f1ea"/>` +
-      `<circle cx="${cx}" cy="${cx}" r="${innerR}" fill="#1a1a1a"/>` +
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${outerWidth}" height="${outerHeight}">` +
+      `<rect x="0" y="0" width="${outerWidth}" height="${outerHeight}" rx="${outerR}" ry="${outerR}" fill="#f4f1ea"/>` +
+      `<rect x="${innerInset}" y="${innerInset}" width="${outerWidth - innerInset * 2}" height="${outerHeight - innerInset * 2}" rx="${innerR}" ry="${innerR}" fill="#1a1a1a"/>` +
       `</svg>`
   )
 }
 
 /**
- * Full-body wardrobe as the canvas, identity close-up as a circular corner badge.
- * `contain` on the wardrobe keeps a multi-pose turnaround from being cropped
- * into a random panel.
+ * Face-Primary PiP: high-res north-weighted identity portrait fills the 1024×1024
+ * 1:1 canvas (~85% of Gemini Pro's 560 visual tokens) while the full-body wardrobe
+ * sits as a compact rounded overlay in the bottom-right corner (leaving the head,
+ * eyes, hair, and jawline 100% unobstructed). `contain` on the wardrobe inset keeps
+ * full-body outfits and multi-pose turnarounds uncropped from head to toe.
  */
 export async function composeIdentityWardrobePipBuffers(
   identityBuffer: Buffer,
   wardrobeBuffer: Buffer
 ): Promise<Buffer> {
-  const base = await sharp(wardrobeBuffer)
+  const croppedFace = await cropIdentityPlateForPro(identityBuffer)
+  const base = await sharp(croppedFace.buffer)
     .resize(COMBINED_CHARACTER_REF_WIDTH, COMBINED_CHARACTER_REF_HEIGHT, {
-      fit: 'contain',
-      background: LETTERBOX,
+      fit: 'cover',
+      position: 'north',
     })
     .toBuffer()
 
-  const diameter = FACE_BADGE_DIAMETER
-  const ring = FACE_BADGE_RING_PX
-  const outer = diameter + ring * 2
-  const circular = await circularFaceBadge(identityBuffer, diameter)
-  const left = COMBINED_CHARACTER_REF_WIDTH - FACE_BADGE_PADDING_PX - outer
-  const top = FACE_BADGE_PADDING_PX
+  const wardrobeMeta = await sharp(wardrobeBuffer).metadata()
+  const region = wardrobeInsetRegion(wardrobeMeta.width, wardrobeMeta.height)
+  const inset = await roundedWardrobeInset(wardrobeBuffer, region.width, region.height)
 
   return sharp(base)
     .composite([
-      { input: badgeRingSvg(outer, diameter), left, top },
-      { input: circular, left: left + ring, top: top + ring },
+      {
+        input: wardrobeInsetFrameSvg(region.outerWidth, region.outerHeight, region.border),
+        left: region.outerLeft,
+        top: region.outerTop,
+      },
+      {
+        input: inset,
+        left: region.left,
+        top: region.top,
+      },
     ])
-    .jpeg({ quality: 90 })
+    .jpeg({ quality: 92 })
     .toBuffer()
 }
 

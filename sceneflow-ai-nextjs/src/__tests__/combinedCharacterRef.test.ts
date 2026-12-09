@@ -39,13 +39,13 @@ describe('combinedCharacterRef', () => {
     vi.clearAllMocks()
   })
 
-  it('names the upload after project, character, and wardrobe', () => {
+  it('names the upload after project, character, and wardrobe with the face-primary prefix', () => {
     const path = combinedCharacterRefUploadPath({
       projectId: 'p1',
       characterId: 'c1',
       wardrobeId: 'w1',
     })
-    expect(path).toContain('characters/p1/c1/wardrobes/w1/combined-')
+    expect(path).toContain('characters/p1/c1/wardrobes/w1/combined-fp-')
     expect(path.endsWith('.jpg')).toBe(true)
   })
 

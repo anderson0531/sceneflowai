@@ -189,7 +189,7 @@ function characterCompositeDescriptor(
   const outfit = rawOutfit ? clipPairDescriptor(rawOutfit, 12) : undefined
   const detailParts = [traits, outfit].filter(Boolean)
   const detail = detailParts.length > 0 ? `: ${detailParts.join('; ')}` : ''
-  return `Use face close-up for exact 1:1 craniofacial bone structure and unique non-celebrity facial identity and full-body standing figure for wardrobe of ${characterName}${detail}; never substitute a celebrity or famous actor lookalike; Do not copy the character-card layout or headshot overlay`
+  return `Use primary face close-up for exact 1:1 craniofacial bone structure and unique non-celebrity facial identity and full-body standing figure for wardrobe of ${characterName}${detail}; never substitute a celebrity or famous actor lookalike; Do not copy the character-card layout or wardrobe overlay`
 }
 
 function wardrobeDescriptor(character: InterleavedPairCharacter | undefined): string {

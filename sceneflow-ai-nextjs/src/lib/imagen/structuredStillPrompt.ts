@@ -93,7 +93,7 @@ export const LEGACY_STILL_TASK_LINES = [
   'Each subject has one head, two arms and two legs, each in exactly one position. Never duplicate, blur, streak or repeat a limb to imply movement.',
   'Produce one photograph of a single instant — a 1/500s exposure, everything in it simultaneous.',
   'Choose the most legible instant of the described action and render only that instant: the settled pose a viewer reads the whole action from, not the movement that produced it.',
-  'Every person in frame is the specific original non-celebrity individual from their attached reference image — clone exact 1:1 craniofacial bone structure, eye shape and spacing, nose bridge, jawline, and unique facial proportions from the reference pixels, and never substitute a celebrity, famous actor, or public-figure lookalike.',
+  'Every person in frame must match the exact 1:1 facial structure, skin tone, hair, and likeness of their attached reference image — never substitute a celebrity, famous actor, or public-figure lookalike.',
 ] as const
 
 /**
@@ -199,10 +199,10 @@ export const STILL_TASK_PAIRED_PLATES_MANDATORY_LINE =
 export const PAIRED_IDENTITY_LANDMARK_PREFIX = 'must match the IDENTITY plate'
 
 export const PAIRED_IDENTITY_NON_CELEBRITY_LOCK =
-  'exact 1:1 facial likeness and proportions from the reference pixels'
+  'exact 1:1 craniofacial bone structure, eye spacing, nose bridge, jawline, and unique non-celebrity likeness from the reference pixels (never cast or drift to a celebrity or famous actor lookalike)'
 
 export const STILL_TASK_CHARACTER_LIKENESS_LOCK_LINE =
-  'Every person in frame must match the exact 1:1 facial structure, skin tone, hair, and likeness of their attached reference image — never substitute a celebrity, famous actor, or public-figure lookalike.'
+  'Every person in frame is the specific original non-celebrity individual from their attached reference image — clone exact 1:1 craniofacial bone structure, eye shape and spacing, nose bridge, jawline, and unique facial proportions from the reference pixels, and never substitute a celebrity, famous actor, or public-figure lookalike.'
 
 export function formatPairedIdentityLandmarkLine(
   ref: StillPromptBoundRef,
@@ -214,11 +214,11 @@ export function formatPairedIdentityLandmarkLine(
   if (!hasTraits && !hasWardrobe && !ref.isComposite) return undefined
   const named = ref.name?.trim() ? `${ref.token} (${ref.name})` : ref.token
   let line = hasTraits
-    ? `${named} ${PAIRED_IDENTITY_LANDMARK_PREFIX} — ${PAIRED_IDENTITY_NON_CELEBRITY_LOCK}; landmarks: ${ref.identityTraits!.trim()}`
+    ? `${named} ${PAIRED_IDENTITY_LANDMARK_PREFIX} — ${PAIRED_IDENTITY_NON_CELEBRITY_LOCK}; portrait landmarks: ${ref.identityTraits!.trim()}`
     : `${named} ${PAIRED_IDENTITY_LANDMARK_PREFIX} — ${PAIRED_IDENTITY_NON_CELEBRITY_LOCK}`
   if (ref.isComposite) {
     line +=
-      '. Match face from the close-up inset and outfit from the full-body figure; do not render the character-card layout or headshot overlay'
+      '. Extract exact facial bone structure and unique non-celebrity likeness from the primary face close-up (never substitute a celebrity or famous actor lookalike) and outfit from the full-body standing figure; do not render the character-card layout or wardrobe overlay'
   }
   if (hasWardrobe) {
     const wardrobeLabel =

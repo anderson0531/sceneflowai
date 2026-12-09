@@ -572,4 +572,59 @@ describe('characterReferenceAssembly', () => {
     expect(pair.wardrobeUrl).toBe('https://example.com/brian34-suit.jpg')
     expect(pair.hasDualReferences).toBe(true)
   })
+
+  it('auto-upgrades legacy wardrobe-primary combined-<timestamp>.jpg URLs when discrete face + full-body exist, while reusing face-primary combined-fp-<timestamp>.jpg', () => {
+    const legacyPair = resolveCharacterReferencePair({
+      character: {
+        name: 'Nadia Koury',
+        referenceImage: 'https://blob.example/characters/p1/c1/face.jpg',
+        wardrobes: [
+          {
+            id: 'w1',
+            name: 'FR Utility',
+            description: 'Navy FR utility jacket',
+            fullBodyUrl: 'https://blob.example/characters/p1/c1/wardrobes/w1/body.jpg',
+            combinedCharacterRefUrl:
+              'https://blob.example/characters/p1/c1/wardrobes/w1/combined-1762812345678.jpg',
+            isDefault: true,
+          },
+        ],
+      },
+      includeWardrobeReferenceImages: true,
+      includeWardrobeDiptych: true,
+    })
+
+    // Legacy wardrobe-primary URL is bypassed so stills recompose + persist Face-Primary PiP
+    expect(legacyPair.hasWardrobeDiptych).toBe(false)
+    expect(legacyPair.hasDualReferences).toBe(true)
+    expect(legacyPair.identityUrl).toBe('https://blob.example/characters/p1/c1/face.jpg')
+    expect(legacyPair.wardrobeUrl).toBe('https://blob.example/characters/p1/c1/wardrobes/w1/body.jpg')
+
+    const facePrimaryPair = resolveCharacterReferencePair({
+      character: {
+        name: 'Nadia Koury',
+        referenceImage: 'https://blob.example/characters/p1/c1/face.jpg',
+        wardrobes: [
+          {
+            id: 'w1',
+            name: 'FR Utility',
+            description: 'Navy FR utility jacket',
+            fullBodyUrl: 'https://blob.example/characters/p1/c1/wardrobes/w1/body.jpg',
+            combinedCharacterRefUrl:
+              'https://blob.example/characters/p1/c1/wardrobes/w1/combined-fp-1762812345678.jpg',
+            isDefault: true,
+          },
+        ],
+      },
+      includeWardrobeReferenceImages: true,
+      includeWardrobeDiptych: true,
+    })
+
+    // Upgraded Face-Primary PiP URL is attached directly as a single combined slot
+    expect(facePrimaryPair.hasWardrobeDiptych).toBe(true)
+    expect(facePrimaryPair.hasStoredCombinedCharacterRef).toBe(true)
+    expect(facePrimaryPair.wardrobeDiptychUrl).toBe(
+      'https://blob.example/characters/p1/c1/wardrobes/w1/combined-fp-1762812345678.jpg'
+    )
+  })
 })

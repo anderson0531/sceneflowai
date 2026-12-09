@@ -6,6 +6,7 @@ import {
   FACE_BADGE_DIAMETER,
   FACE_BADGE_PADDING_PX,
   FACE_BADGE_RING_PX,
+  wardrobeInsetRegion,
   composeIdentityWardrobeDiptych,
   composeIdentityWardrobePipBuffers,
   composePipFromDiptychBuffer,
@@ -39,54 +40,68 @@ function pixelAt(
   return [data[i], data[i + 1], data[i + 2]]
 }
 
-function badgeCenter(): { x: number; y: number } {
-  const outer = FACE_BADGE_DIAMETER + FACE_BADGE_RING_PX * 2
-  const left = COMBINED_CHARACTER_REF_WIDTH - FACE_BADGE_PADDING_PX - outer
-  const top = FACE_BADGE_PADDING_PX
+function wardrobeInsetCenter(wardrobeWidth?: number, wardrobeHeight?: number): { x: number; y: number } {
+  const region = wardrobeInsetRegion(wardrobeWidth, wardrobeHeight)
   return {
-    x: left + FACE_BADGE_RING_PX + Math.floor(FACE_BADGE_DIAMETER / 2),
-    y: top + FACE_BADGE_RING_PX + Math.floor(FACE_BADGE_DIAMETER / 2),
+    x: region.left + Math.floor(region.width / 2),
+    y: region.top + Math.floor(region.height / 2),
   }
 }
 
 describe('composeIdentityWardrobePipBuffers', () => {
-  it('emits a 16:9 canvas with a circular face badge and no vertical seam', async () => {
+  it('emits a 1:1 Face-Primary PiP canvas with the identity portrait dominating and wardrobe in the bottom-right corner', async () => {
     const identity = await solidJpeg(400, 400, { r: 180, g: 40, b: 40 })
-    const wardrobe = await solidJpeg(800, 200, { r: 40, g: 80, b: 180 })
+    const wardrobe = await solidJpeg(400, 600, { r: 40, g: 80, b: 180 })
 
     const composed = await composeIdentityWardrobePipBuffers(identity, wardrobe)
     const meta = await sharp(composed).metadata()
     expect(meta.width).toBe(COMBINED_CHARACTER_REF_WIDTH)
     expect(meta.height).toBe(COMBINED_CHARACTER_REF_HEIGHT)
+    expect(meta.width).toBe(1024)
+    expect(meta.height).toBe(1024)
     expect(meta.format).toBe('jpeg')
 
     const { data, info } = await sharp(composed).raw().toBuffer({ resolveWithObject: true })
-    const { x: bx, y: by } = badgeCenter()
-    const [br, bg, bb] = pixelAt(data, info, bx, by)
-    expect(br).toBeGreaterThan(120)
-    expect(bg).toBeLessThan(80)
+    // Upper-center / primary face area (~85% of canvas) is the identity portrait (red)
+    const [fr, fg, fb] = pixelAt(data, info, 512, 320)
+    expect(fr).toBeGreaterThan(120)
+    expect(fb).toBeLessThan(80)
 
-    const [cr, cg, cb] = pixelAt(data, info, 960, 540)
-    expect(cb).toBeGreaterThan(120)
-    expect(cr).toBeLessThan(80)
+    // Bottom-right wardrobe inset holds the wardrobe plate (blue)
+    const { x: wx, y: wy } = wardrobeInsetCenter(400, 600)
+    const [wr, wg, wb] = pixelAt(data, info, wx, wy)
+    expect(wb).toBeGreaterThan(120)
+    expect(wr).toBeLessThan(80)
 
     const seam = await hasVerticalCenterSeam(composed)
     expect(seam).toBe(false)
   })
 
-  it('letterboxes a wide wardrobe sheet instead of cropping it', async () => {
-    const identity = await solidJpeg(200, 200, { r: 10, g: 10, b: 10 })
+  it('letterboxes a wide landscape wardrobe turnaround inside the bottom-right inset without cropping it', async () => {
+    const identity = await solidJpeg(400, 400, { r: 180, g: 40, b: 40 })
     const wardrobe = await solidJpeg(1200, 200, { r: 0, g: 255, b: 0 })
 
     const composed = await composeIdentityWardrobePipBuffers(identity, wardrobe)
     const { data, info } = await sharp(composed).raw().toBuffer({ resolveWithObject: true })
 
-    const [r, g, b] = pixelAt(data, info, 20, 8)
-    expect(r).toBeLessThan(40)
-    expect(g).toBeLessThan(40)
-    expect(b).toBeLessThan(40)
+    // Primary canvas center-top remains the identity portrait (red)
+    const [fr, fg] = pixelAt(data, info, 512, 320)
+    expect(fr).toBeGreaterThan(120)
+    expect(fg).toBeLessThan(80)
 
-    const [, midG] = pixelAt(data, info, 400, Math.floor(info.height / 2))
+    // Inside the landscape inset, top letterbox bar is dark and middle stripe is green
+    const region = wardrobeInsetRegion(1200, 200)
+    const [lr, lg, lb] = pixelAt(data, info, region.left + 40, region.top + 8)
+    expect(lr).toBeLessThan(40)
+    expect(lg).toBeLessThan(40)
+    expect(lb).toBeLessThan(40)
+
+    const [, midG] = pixelAt(
+      data,
+      info,
+      region.left + Math.floor(region.width / 2),
+      region.top + Math.floor(region.height / 2)
+    )
     expect(midG).toBeGreaterThan(200)
   })
 
@@ -94,7 +109,7 @@ describe('composeIdentityWardrobePipBuffers', () => {
     expect(stitchIdentityWardrobeBuffers).toBe(composeIdentityWardrobePipBuffers)
   })
 
-  it('north-crops a tall 9:16 portrait so the circular PiP badge captures the upper face instead of the chest', async () => {
+  it('north-crops a tall 9:16 portrait so the primary Face-Primary PiP canvas captures the upper face instead of the chest', async () => {
     const topHead = await solidJpeg(600, 600, { r: 220, g: 30, b: 30 })
     const lowerTorso = await solidJpeg(600, 600, { r: 20, g: 200, b: 40 })
     const tallPortrait = await sharp({
@@ -110,15 +125,15 @@ describe('composeIdentityWardrobePipBuffers', () => {
 
     const composed = await composeIdentityWardrobePipBuffers(tallPortrait, wardrobe)
     const { data, info } = await sharp(composed).raw().toBuffer({ resolveWithObject: true })
-    const { x: bx, y: by } = badgeCenter()
-    const [br, bg] = pixelAt(data, info, bx, by)
-    expect(br).toBeGreaterThan(150)
-    expect(bg).toBeLessThan(80)
+    // Primary canvas shows the upper face (red), not the lower torso (green)
+    const [fr, fg] = pixelAt(data, info, 512, 320)
+    expect(fr).toBeGreaterThan(150)
+    expect(fg).toBeLessThan(80)
   })
 })
 
 describe('diptych split then PiP', () => {
-  it('splits a 50/50 sheet and rebuilds it as a corner-badge reference', async () => {
+  it('splits a 50/50 sheet and rebuilds it as a Face-Primary PiP reference', async () => {
     const left = await solidJpeg(960, 1080, { r: 200, g: 30, b: 30 })
     const right = await solidJpeg(960, 1080, { r: 30, g: 180, b: 40 })
     const diptych = await sharp({
@@ -144,12 +159,14 @@ describe('diptych split then PiP', () => {
 
     const pip = await composePipFromDiptychBuffer(diptych)
     const { data, info } = await sharp(pip).raw().toBuffer({ resolveWithObject: true })
-    const { x: bx, y: by } = badgeCenter()
-    const [br] = pixelAt(data, info, bx, by)
-    expect(br).toBeGreaterThan(120)
+    // Left panel (identity, red) fills the main canvas
+    const [fr] = pixelAt(data, info, 512, 320)
+    expect(fr).toBeGreaterThan(120)
 
-    const [, midG] = pixelAt(data, info, 960, 540)
-    expect(midG).toBeGreaterThan(120)
+    // Right panel (wardrobe, green) fills the bottom-right corner inset
+    const { x: wx, y: wy } = wardrobeInsetCenter(960, 1080)
+    const [, wg] = pixelAt(data, info, wx, wy)
+    expect(wg).toBeGreaterThan(120)
     expect(await hasVerticalCenterSeam(pip)).toBe(false)
   })
 })
@@ -530,12 +547,24 @@ describe('cropIdentityPlateForPro', () => {
     expect(meta.height).toBe(IDENTITY_PRO_CU_SIZE)
   })
 
-  it('extracts the PiP face badge instead of the full-body canvas', async () => {
-    const identity = await solidJpeg(400, 400, { r: 180, g: 40, b: 40 })
-    const wardrobe = await solidJpeg(800, 200, { r: 40, g: 80, b: 180 })
-    const pip = await composeIdentityWardrobePipBuffers(identity, wardrobe)
+  it('extracts the legacy 1920x1080 PiP face badge instead of the full-body canvas', async () => {
+    const outer = FACE_BADGE_DIAMETER + FACE_BADGE_RING_PX * 2
+    const left = 1920 - FACE_BADGE_PADDING_PX - outer
+    const top = FACE_BADGE_PADDING_PX
+    const ringSvg = Buffer.from(
+      `<svg xmlns="http://www.w3.org/2000/svg" width="${outer}" height="${outer}">` +
+        `<circle cx="${outer / 2}" cy="${outer / 2}" r="${outer / 2}" fill="#f4f1ea"/>` +
+        `<circle cx="${outer / 2}" cy="${outer / 2}" r="${FACE_BADGE_DIAMETER / 2}" fill="#b42828"/>` +
+        `</svg>`
+    )
+    const legacyPip = await sharp({
+      create: { width: 1920, height: 1080, channels: 3, background: { r: 40, g: 80, b: 180 } },
+    })
+      .composite([{ input: ringSvg, left, top }])
+      .jpeg()
+      .toBuffer()
 
-    const result = await cropIdentityPlateForPro(pip)
+    const result = await cropIdentityPlateForPro(legacyPip)
     expect(result.cropped).toBe(true)
     expect(result.reason).toBe('pip-badge')
 
