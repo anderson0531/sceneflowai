@@ -94,6 +94,7 @@ export const LEGACY_STILL_TASK_LINES = [
   'Produce one photograph of a single instant — a 1/500s exposure, everything in it simultaneous.',
   'Choose the most legible instant of the described action and render only that instant: the settled pose a viewer reads the whole action from, not the movement that produced it.',
   'Every person in frame must match the exact 1:1 facial structure, skin tone, hair, and likeness of their attached reference image — never substitute a celebrity, famous actor, or public-figure lookalike.',
+  'The visible face and upper body match the IDENTITY plate — same bone structure, skin, and hair. Do not invent a different face.',
 ] as const
 
 /**
@@ -134,7 +135,7 @@ export const STILL_TASK_FACE_CLOSE_UP_LINES = [
  * the identity plate and invent a face (production 2026-09-21, Gideon CU).
  */
 export const STILL_TASK_FACE_CLOSE_UP_IDENTITY_PLATE_LINES = [
-  'The visible face and upper body match the IDENTITY plate — same bone structure, skin, and hair. Do not invent a different face.',
+  'The visible face and upper body match the identity image — same bone structure, skin, and hair. Do not invent a different face.',
   'Visible hands keep one settled pose. Do not pull back to a standing full-length figure.',
 ] as const
 
@@ -195,8 +196,9 @@ export const STILL_TASK_PAIRED_PROP_SCALE_LINE =
 export const STILL_TASK_PAIRED_PLATES_MANDATORY_LINE =
   'The attached reference plates are required source material. Each person, prop, and location takes appearance from its paired plate.'
 
-/** HUD-free Pro identity lock — no send-index / `[REFERENCES]` (those typeset onto the still). */
-export const PAIRED_IDENTITY_LANDMARK_PREFIX = 'must match the IDENTITY plate'
+/** HUD-free Pro identity lock — aligned with per-image caption and lead wording. */
+export const PAIRED_IDENTITY_LANDMARK_PREFIX = 'must match the identity image'
+export const PAIRED_COMPOSITE_LANDMARK_PREFIX = 'must match the identity and wardrobe image'
 
 export const PAIRED_IDENTITY_NON_CELEBRITY_LOCK =
   'exact 1:1 craniofacial bone structure, eye spacing, nose bridge, jawline, and unique non-celebrity likeness from the reference pixels (never cast or drift to a celebrity or famous actor lookalike)'
@@ -213,12 +215,15 @@ export function formatPairedIdentityLandmarkLine(
   const hasWardrobe = Boolean(ref.wardrobeClause?.trim())
   if (!hasTraits && !hasWardrobe && !ref.isComposite) return undefined
   const named = ref.name?.trim() ? `${ref.token} (${ref.name})` : ref.token
+  const plateRef = ref.isComposite
+    ? `${PAIRED_COMPOSITE_LANDMARK_PREFIX} of ${ref.token}`
+    : `${PAIRED_IDENTITY_LANDMARK_PREFIX} of ${ref.token}`
   let line = hasTraits
-    ? `${named} ${PAIRED_IDENTITY_LANDMARK_PREFIX} — ${PAIRED_IDENTITY_NON_CELEBRITY_LOCK}; portrait landmarks: ${ref.identityTraits!.trim()}`
-    : `${named} ${PAIRED_IDENTITY_LANDMARK_PREFIX} — ${PAIRED_IDENTITY_NON_CELEBRITY_LOCK}`
+    ? `${named} ${plateRef} — portrait landmarks: ${ref.identityTraits!.trim()}`
+    : `${named} ${plateRef}`
   if (ref.isComposite) {
     line +=
-      '. Extract exact facial bone structure and unique non-celebrity likeness from the primary face close-up (never substitute a celebrity or famous actor lookalike) and outfit from the full-body standing figure; do not render the character-card layout or wardrobe overlay'
+      '. Extract facial likeness from the primary face close-up and outfit from the inset full-body figure; do not render the character-card layout or wardrobe overlay'
   }
   if (hasWardrobe) {
     const wardrobeLabel =
@@ -720,7 +725,7 @@ const STILL_BOILERPLATE_PREFIXES = [
   /^Clothes of person \[\d+\]/i,
   /^prop \[\d+\](?: \([^)]+\))? is the object in the prop image/i,
   /^location \[\d+\](?: \([^)]+\))? is the place in the location image/i,
-  /^person \[\d+\](?: \([^)]+\))? must match the IDENTITY plate/i,
+  /^person \[\d+\](?: \([^)]+\))? must match the (?:IDENTITY plate|identity(?:\s+and\s+wardrobe)?\s+image)\b/i,
   /^Garments at the collar and shoulders:/i,
   /^Proportional scale lock:/i,
   /^The .+ in this frame is the unit mounted on location \[\d+\]/i,

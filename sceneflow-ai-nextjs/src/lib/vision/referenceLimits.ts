@@ -36,6 +36,25 @@ export function getMaxReferenceImagesForTier(
 }
 
 /**
+ * Final/Pro stills send discrete face-cropped identity + wardrobe plates whenever
+ * the total plate count fits under MAX_REFERENCE_IMAGES_PRO (10). Only Flash
+ * draft animatics, explicit close-ups (handled separately), or >10-plate casts
+ * compress into PiP character cards.
+ */
+export function shouldUseWardrobeDiptychForPro(args: {
+  includeWardrobeDiptych: boolean
+  isBeatCloseUpFraming: boolean
+  useFlashDraftTier: boolean
+  discretePlateCount: number
+  maxProPlates?: number
+}): boolean {
+  if (!args.includeWardrobeDiptych || args.isBeatCloseUpFraming) return false
+  if (args.useFlashDraftTier) return true
+  const maxProPlates = args.maxProPlates ?? MAX_REFERENCE_IMAGES_PRO
+  return args.discretePlateCount > maxProPlates
+}
+
+/**
  * Auto-upgrade eco to designer when any reference images are needed.
  * Reference-bearing generations use designer tier (10 refs for Fal Kling O3), not eco (3 refs).
  */
@@ -109,6 +128,8 @@ export interface PrioritizedReferenceImage {
   propDimensions?: string
   /** Location description; used to lock door/ceiling scale on the send-time overlay. */
   locationDescription?: string
+  /** Location INT/EXT indicator from script heading; used to skip exterior scale overlays. */
+  locationIntExt?: string
   /** Explicit canonical architectural scale for the location. */
   canonicalScale?: Partial<LocationCanonicalScale>
   /** True when this plate is a post-change location version, not the intact base. */
@@ -661,6 +682,7 @@ export function buildLocationReferenceEntry(
     location?: string
     name?: string
     description?: string
+    intExt?: string
     promptToken?: string
     boundVersionId?: string | null
     canonicalScale?: Partial<LocationCanonicalScale>
@@ -677,6 +699,7 @@ export function buildLocationReferenceEntry(
     provisionalIndex: refImageIndex,
     locationName,
     locationDescription: location.description,
+    ...(location.intExt ? { locationIntExt: location.intExt } : {}),
     canonicalScale: location.canonicalScale,
     promptToken: location.promptToken,
     currentSetState: Boolean(location.boundVersionId?.trim()),

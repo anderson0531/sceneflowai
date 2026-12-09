@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest'
 import {
   MAX_REFERENCE_IMAGES_ECO,
   MAX_REFERENCE_IMAGES_FLASH_ANIMATIC,
+  MAX_REFERENCE_IMAGES_PRO,
   MAX_VERTEX_GEMINI_REFERENCE_IMAGES,
+  buildLocationReferenceEntry,
   buildPropReferenceMappingLines,
   buildSubjectCountGuardrail,
   getMaxReferenceImagesForTier,
@@ -11,6 +13,7 @@ import {
   remapLibraryPromptTokens,
   resolveEffectiveImageTier,
   selectReferenceImagesInOrder,
+  shouldUseWardrobeDiptychForPro,
   omitWardrobePlatesForFaceCloseUp,
   type PrioritizedReferenceImage,
 } from '@/lib/vision/referenceLimits'
@@ -769,5 +772,81 @@ describe('omitWardrobePlatesForFaceCloseUp', () => {
     )
     expect(dropped.map((item) => item.refRole)).toEqual(['wardrobe'])
     expect(kept.map((item) => item.role)).toEqual(['identity', 'location', 'prop-critical'])
+  })
+})
+
+describe('shouldUseWardrobeDiptychForPro', () => {
+  it('sends discrete plates on Final/Pro when total plate count fits under MAX_REFERENCE_IMAGES_PRO (10)', () => {
+    expect(
+      shouldUseWardrobeDiptychForPro({
+        includeWardrobeDiptych: true,
+        isBeatCloseUpFraming: false,
+        useFlashDraftTier: false,
+        discretePlateCount: 8,
+      })
+    ).toBe(false)
+    expect(
+      shouldUseWardrobeDiptychForPro({
+        includeWardrobeDiptych: true,
+        isBeatCloseUpFraming: false,
+        useFlashDraftTier: false,
+        discretePlateCount: MAX_REFERENCE_IMAGES_PRO,
+      })
+    ).toBe(false)
+  })
+
+  it('falls back to PiP when discrete plates exceed MAX_REFERENCE_IMAGES_PRO or on Flash draft', () => {
+    expect(
+      shouldUseWardrobeDiptychForPro({
+        includeWardrobeDiptych: true,
+        isBeatCloseUpFraming: false,
+        useFlashDraftTier: false,
+        discretePlateCount: MAX_REFERENCE_IMAGES_PRO + 1,
+      })
+    ).toBe(true)
+    expect(
+      shouldUseWardrobeDiptychForPro({
+        includeWardrobeDiptych: true,
+        isBeatCloseUpFraming: false,
+        useFlashDraftTier: true,
+        discretePlateCount: 4,
+      })
+    ).toBe(true)
+  })
+
+  it('always disables PiP on face close-ups or explicit opt-out', () => {
+    expect(
+      shouldUseWardrobeDiptychForPro({
+        includeWardrobeDiptych: true,
+        isBeatCloseUpFraming: true,
+        useFlashDraftTier: true,
+        discretePlateCount: 12,
+      })
+    ).toBe(false)
+    expect(
+      shouldUseWardrobeDiptychForPro({
+        includeWardrobeDiptych: false,
+        isBeatCloseUpFraming: false,
+        useFlashDraftTier: true,
+        discretePlateCount: 12,
+      })
+    ).toBe(false)
+  })
+
+  it('buildLocationReferenceEntry preserves location metadata and intExt for scale overlay', () => {
+    const entry = buildLocationReferenceEntry(
+      {
+        imageUrl: 'https://example.com/gantry.jpg',
+        location: 'WHITE CITY SUBSTATION - 345KV STEP-DOWN GANTRY',
+        description: 'Steel lattice gantry in freezing yard',
+        intExt: 'EXT',
+        canonicalScale: { ceilingHeightFt: 24 },
+      },
+      2
+    )
+    expect(entry?.locationName).toBe('WHITE CITY SUBSTATION - 345KV STEP-DOWN GANTRY')
+    expect(entry?.locationDescription).toBe('Steel lattice gantry in freezing yard')
+    expect(entry?.locationIntExt).toBe('EXT')
+    expect(entry?.canonicalScale).toEqual({ ceilingHeightFt: 24 })
   })
 })

@@ -162,7 +162,10 @@ import {
   uploadCombinedCharacterRef,
   wardrobeExpectedFingerprint,
 } from '@/lib/character/combinedCharacterRef'
-import { overlayLocationScaleOnReferenceImages } from '@/lib/vision/locationScaleOverlay'
+import {
+  overlayLocationScaleOnReferenceImages,
+  type OverlayableLocationReference,
+} from '@/lib/vision/locationScaleOverlay'
 import {
   buildCombinedCharacterConsumptionLine,
   combinedCharacterReferenceInstruction,
@@ -202,6 +205,7 @@ import {
 import { buildStillDirectorSceneContext } from '@/lib/intelligence/beat-still-director-fallback'
 import { applyBeatsToScene } from '@/lib/script/beatMigration'
 import {
+  MAX_REFERENCE_IMAGES_PRO,
   buildSubjectCountGuardrail,
   getMaxReferenceImagesForTier,
   buildCharacterReferenceEntries,
@@ -212,6 +216,7 @@ import {
   remapLibraryPromptTokens,
   resolveEffectiveImageTier,
   selectReferenceImagesInOrder,
+  shouldUseWardrobeDiptychForPro,
   omitWardrobePlatesForFaceCloseUp,
   type VertexImageTier,
 } from '@/lib/vision/referenceLimits'
@@ -259,7 +264,10 @@ import {
   isTransientExpressImageError,
   resolveExpressImageErrorStatus,
 } from '@/lib/sceneGeneration/expressImageErrors'
-import { isVertexImageAbortedByClient } from '@/lib/vertexai/vertexImageClient'
+import {
+  isVertexImageAbortedByClient,
+  type VertexReferenceImage,
+} from '@/lib/vertexai/vertexImageClient'
 import { runInSceneImageAdmission } from '@/lib/vertexai/vertexImageGate'
 import { evaluateGenerationErrorForApi } from '@/lib/errors/generationErrorServerEvaluator'
 
@@ -1950,17 +1958,62 @@ async function postGenerateImage(req: NextRequest) {
       }
     }
 
+    const beatActionFramingPreview = beatForEmotion
+      ? composeBeatActionFraming(beatForEmotion)
+      : undefined
     const isBeatCloseUpFraming =
       isBeatFrame &&
       isFaceCloseUpShot(
         resolveStillShotClass(
           effectiveShotType,
-          beatForEmotion ? composeBeatActionFraming(beatForEmotion) : undefined
+          beatActionFramingPreview
         ).shotHint || effectiveShotType
       )
-    const effectiveIncludeWardrobeDiptych = Boolean(
-      includeWardrobeDiptych && !isBeatCloseUpFraming
-    )
+    const discreteCharacterPlateCount = characterObjects.reduce((count: number, char: any) => {
+      const discretePair = resolveCharacterReferencePair({
+        character: char,
+        scene: sceneData as Record<string, unknown>,
+        sceneIndex,
+        characterWardrobes: effectiveCharacterWardrobes,
+        includeWardrobeReferenceImages,
+        includeWardrobeDiptych: false,
+      })
+      if (discretePair.identityUrl) {
+        return (
+          count +
+          (discretePair.wardrobeUrl || discretePair.wardrobeDiptychUrl ? 2 : 1)
+        )
+      }
+      return count + (discretePair.wardrobeUrl ? 1 : 0)
+    }, 0)
+    const beatPropMatchCorpus = isBeatFrame
+      ? [
+          beatActionFramingPreview,
+          beatForEmotion?.actionDescription,
+          ...(beatForEmotion?.beatDirection?.keyProps ?? []),
+        ]
+          .filter(Boolean)
+          .join('\n')
+      : ''
+    const discretePropPlateCount = detectedObjectReferences.filter((obj: any) => {
+      if (!obj?.imageUrl) return false
+      if (!isBeatFrame || skipObjectAutoDetection) return true
+      return resolveLibraryItemPromptMatch(beatPropMatchCorpus, obj).matched
+    }).length
+    const discreteLocationPlateCount =
+      matchedLocationReference?.imageUrl ||
+      (!isBeatFrame && autoDetectLocations && projectLocationRefs.length > 0)
+        ? 1
+        : 0
+    const discretePlateCount =
+      discreteCharacterPlateCount + discretePropPlateCount + discreteLocationPlateCount
+    const effectiveIncludeWardrobeDiptych = shouldUseWardrobeDiptychForPro({
+      includeWardrobeDiptych: Boolean(includeWardrobeDiptych),
+      isBeatCloseUpFraming,
+      useFlashDraftTier,
+      discretePlateCount,
+      maxProPlates: MAX_REFERENCE_IMAGES_PRO,
+    })
 
     const beatFrameHairLockNeeded =
       isBeatFrame && beatFrameNeedsHairLock(fullSceneContext, effectiveShotType)
@@ -3338,7 +3391,7 @@ async function postGenerateImage(req: NextRequest) {
           // same person/prop/location token the instruction uses. Pro then
           // omits the [REFERENCES] wall so those tokens are not typeset onto
           // the still.
-          const allReferenceImages = useInterleavedProRefs
+          const captionedReferenceImages = useInterleavedProRefs
             ? buildInterleavedReferencePairCaptions(
                 selectedReferenceImages,
                 characterReferences
@@ -3347,6 +3400,24 @@ async function postGenerateImage(req: NextRequest) {
                 imageUrl: ref.imageUrl,
                 name: ref.name,
               }))
+          // Preserve location metadata for overlayLocationScaleOnReferenceImages
+          // before reducing to Vertex { imageUrl, name, ... } entries.
+          const allReferenceImages: Array<
+            OverlayableLocationReference & VertexReferenceImage & { imageUrl: string; name: string }
+          > = captionedReferenceImages.map((ref, idx) => {
+            const selected = selectedReferenceImages[idx]
+            if (!selected) return ref
+            return {
+              ...ref,
+              ...(selected.role ? { role: selected.role } : {}),
+              ...(selected.locationName ? { locationName: selected.locationName } : {}),
+              ...(selected.locationDescription
+                ? { locationDescription: selected.locationDescription }
+                : {}),
+              ...(selected.locationIntExt ? { locationIntExt: selected.locationIntExt } : {}),
+              ...(selected.canonicalScale ? { canonicalScale: selected.canonicalScale } : {}),
+            }
+          })
           const selectedReferenceUrls = new Set(selectedReferenceImages.map((ref) => ref.imageUrl))
           const cappedObjectImageReferences = objectImageReferences.filter((obj) =>
             selectedReferenceUrls.has(obj.imageUrl)
@@ -3807,11 +3878,18 @@ async function postGenerateImage(req: NextRequest) {
               ? joinPromptBlocks(subjectCountGuardrail, structuredStill)
               : sanitizedGeminiPrompt
 
-            const vertexReferenceImages = await overlayLocationScaleOnReferenceImages(
+            const preppedReferenceImages = await overlayLocationScaleOnReferenceImages(
               allReferenceImages.length > 0
                 ? await cropIdentityReferenceImagesForPro(allReferenceImages)
                 : allReferenceImages
             )
+            const vertexReferenceImages: VertexReferenceImage[] = preppedReferenceImages.map((ref) => ({
+              imageUrl: ref.imageUrl,
+              name: ref.name,
+              ...(ref.base64Image ? { base64Image: ref.base64Image } : {}),
+              ...(ref.mimeType ? { mimeType: ref.mimeType } : {}),
+              ...(ref.proIdentityCrop ? { proIdentityCrop: ref.proIdentityCrop } : {}),
+            }))
             const vertexResult = await generateImageWithVertexKlingFallback({
               prompt: vertexPrompt,
               aspectRatio: '16:9',

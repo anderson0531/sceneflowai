@@ -516,19 +516,28 @@ describe('the route composes a beat frame from its direction', () => {
     expect(routeSrc).toContain('sceneIdentityBindPreamble({')
   })
 
-  it('defaults beat stills to PiP character+wardrobe cards on medium/wide shots while gating PiP off on face close-ups', () => {
+  it('sends discrete face-cropped identity + wardrobe plates on Final/Pro when fitting under MAX_REFERENCE_IMAGES_PRO and gates PiP off on face close-ups', () => {
     expect(routeSrc).toContain('const identitySlotUrl = hasWardrobeDiptych ? undefined : refPair.identityUrl')
     expect(routeSrc).toContain('const identityImageUrl = refPair.identityUrl')
     expect(routeSrc).toContain('expandLeftoverDiptychSheetsIntoDualSlots')
     expect(routeSrc).toContain('includeWardrobeReferenceImages = true')
     expect(routeSrc).toContain('includeWardrobeDiptych = true')
-    expect(routeSrc).toContain('includeWardrobeDiptych && !isBeatCloseUpFraming')
+    expect(routeSrc).toContain('shouldUseWardrobeDiptychForPro({')
+    expect(routeSrc).toContain('maxProPlates: MAX_REFERENCE_IMAGES_PRO')
     const gallerySrc = readFileSync(
       join(process.cwd(), 'src/lib/vision/galleryImageGeneration.ts'),
       'utf8'
     )
     expect(gallerySrc).toContain('includeWardrobeReferenceImages: true')
     expect(gallerySrc).toContain('includeWardrobeDiptych: true')
+  })
+
+  it('preserves location metadata on reference images before overlayLocationScaleOnReferenceImages and strips extra fields into vertexReferenceImages', () => {
+    expect(routeSrc).toContain('locationIntExt: selected.locationIntExt')
+    expect(routeSrc).toContain('locationDescription: selected.locationDescription')
+    expect(routeSrc).toContain('const preppedReferenceImages = await overlayLocationScaleOnReferenceImages(')
+    expect(routeSrc).toContain('const vertexReferenceImages: VertexReferenceImage[] = preppedReferenceImages.map((ref) => ({')
+    expect(routeSrc).toContain('referenceImages: vertexReferenceImages')
   })
 })
 

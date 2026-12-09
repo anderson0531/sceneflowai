@@ -82,6 +82,26 @@ describe('locationScaleOverlay', () => {
     expect(result[1]?.base64Image).toBe(original.toString('base64'))
   })
 
+  it('skips location scale overlay when locationIntExt is EXT even if caption lacks EXT.', async () => {
+    const original = await solidJpeg(800, 450, { r: 20, g: 180, b: 40 })
+    const result = await overlayLocationScaleOnReferenceImages([
+      {
+        name: 'The next image is the identity of person [1].',
+        role: 'identity',
+        base64Image: original.toString('base64'),
+      },
+      {
+        name: 'The next image is location [1]. Environment reference: Built-in set architecture',
+        role: 'location',
+        locationName: 'WHITE CITY SUBSTATION - 345KV STEP-DOWN GANTRY',
+        locationDescription: 'High-voltage steel lattice yard under winter overcast',
+        locationIntExt: 'EXT',
+        base64Image: original.toString('base64'),
+      },
+    ])
+    expect(result[1]?.base64Image).toBe(original.toString('base64'))
+  })
+
   it('skips location scale overlay when no character references are attached (empty-cast shots)', async () => {
     const original = await solidJpeg(800, 450, { r: 20, g: 180, b: 40 })
     const result = await overlayLocationScaleOnReferenceImages([

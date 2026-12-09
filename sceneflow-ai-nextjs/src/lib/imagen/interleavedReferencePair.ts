@@ -9,6 +9,7 @@
 import { buildIdentityPromptToken } from '@/lib/imagen/promptOptimizer'
 import { buildIdentityTraitsClause } from '@/lib/imagen/identityTraitsClause'
 import { isPictureProp, PICTURE_PROP_OBJECT_DESCRIPTOR } from '@/lib/imagen/pictureProp'
+import { formatConsistentWardrobeDescription } from '@/lib/character/characterReferenceAssembly'
 import { formatWardrobeLegendClause } from '@/lib/imagen/structuredStillPrompt'
 import { toCharacterPromptAlias } from '@/lib/character/characterPromptAlias'
 import { formatNextImageCaption } from '@/lib/vision/referenceImageBinding'
@@ -65,7 +66,7 @@ const SCALE_ESSAY_PATTERN =
   /do not enlarge|set-piece scale|handheld \/ real-world|furniture \/ set-piece|not a second wide subject|environment plate/i
 
 const ABBREVIATION_PERIOD_RE =
-  /\b(?:Dr|Mr|Mrs|Ms|Prof|Sgt|Lt|Capt|Col|Gen|Rev|Hon|St|Jr|Sr|ft|in|cm|mm|No|vs|etc)\.|(?<=^|[\s(])[A-Z]\./gi
+  /\b(?:INT|EXT)\.\s*\/\s*(?:INT|EXT)\.|(?:\b(?:Dr|Mr|Mrs|Ms|Prof|Sgt|Lt|Capt|Col|Gen|Rev|Hon|St|Jr|Sr|ft|in|cm|mm|No|vs|etc|INT|EXT)\.)|(?<=^|[\s(])[A-Z]\./gi
 
 export function clipPairDescriptor(
   text: string,
@@ -73,14 +74,36 @@ export function clipPairDescriptor(
 ): string {
   const normalized = text.replace(/\s+/g, ' ').trim()
   if (!normalized) return ''
-  // Protect honorifics, initials, and unit abbreviations (e.g. "Dr. Elena Vance", "6 ft.")
-  // so they do not prematurely truncate the reference caption.
-  const protectedText = normalized.replace(ABBREVIATION_PERIOD_RE, (m) => m.replace('.', '\u0000'))
+  // Protect honorifics, initials, unit abbreviations, and INT./EXT. headings
+  // (e.g. "Dr. Elena Vance", "6 ft.", "INT. VAULT") so they do not prematurely truncate.
+  const protectedText = normalized.replace(ABBREVIATION_PERIOD_RE, (m) =>
+    m.replace(/\./g, '\u0000')
+  )
   const first = (
     protectedText.split(/(?<=[a-zA-Z0-9)"'])\s*[.!?](?:\s+|$)/)[0]?.trim() || ''
   ).replace(/\u0000/g, '.')
   if (!first) return ''
-  return first.split(/\s+/).filter(Boolean).slice(0, wordCap).join(' ')
+  const words = first.split(/\s+/).filter(Boolean)
+  if (words.length <= wordCap) return first
+  const sliced = words.slice(0, wordCap)
+  while (sliced.length > 6) {
+    const lastRaw = sliced[sliced.length - 1]
+    const lastClean = lastRaw
+      .replace(/^[^a-zA-Z0-9]+|[^a-zA-Z0-9]+$/g, '')
+      .toLowerCase()
+    const prevRaw = sliced[sliced.length - 2] ?? ''
+    if (
+      /^(?:a|an|the|and|or|with|without|over|under|beneath|in|on|of|for|to|from|by|at|into)$/i.test(
+        lastClean
+      ) ||
+      (/[,;]$/.test(prevRaw) && !/[.,;!?]$/.test(lastRaw))
+    ) {
+      sliced.pop()
+      continue
+    }
+    break
+  }
+  return sliced.join(' ').replace(/[.;,\s]+$/g, '').trim()
 }
 
 export function formatInterleavedReferencePair(args: {
@@ -152,6 +175,17 @@ function findCharacter(
   })
 }
 
+function normalizeCaptionSubSentences(text: string): string {
+  const protectedText = text.replace(ABBREVIATION_PERIOD_RE, (m) =>
+    m.replace(/\./g, '\u0000')
+  )
+  return protectedText
+    .replace(/(?<=[a-zA-Z0-9)"'])\.\s+/g, '; ')
+    .replace(/\u0000/g, '.')
+    .replace(/[.;,\s]+$/g, '')
+    .trim()
+}
+
 function identityDescriptor(
   characterName: string,
   character: InterleavedPairCharacter | undefined
@@ -167,7 +201,7 @@ function identityDescriptor(
   const base = traits
     ? `Facial reference for ${characterName}: ${traits}`
     : `Facial reference for ${characterName}`
-  return `${base}; clone exact 1:1 craniofacial bone structure and unique non-celebrity likeness from this photo, never a celebrity or famous actor lookalike`
+  return `${base}; clone exact 1:1 craniofacial bone structure and likeness from this photo`
 }
 
 function characterCompositeDescriptor(
@@ -183,20 +217,26 @@ function characterCompositeDescriptor(
     gender: character?.gender,
     wordCap: 10,
   })
-  const rawOutfit = formatWardrobeLegendClause(
-    character?.wardrobeDescription || character?.defaultWardrobe || character?.wardrobe
+  const rawOutfit = formatConsistentWardrobeDescription(
+    {
+      description:
+        character?.wardrobeDescription || character?.defaultWardrobe || character?.wardrobe,
+    },
+    undefined,
+    { wordCap: 24 }
   )
-  const outfit = rawOutfit ? clipPairDescriptor(rawOutfit, 12) : undefined
+  const outfit = rawOutfit ? normalizeCaptionSubSentences(rawOutfit) : undefined
   const detailParts = [traits, outfit].filter(Boolean)
   const detail = detailParts.length > 0 ? `: ${detailParts.join('; ')}` : ''
-  return `Use primary face close-up for exact 1:1 craniofacial bone structure and unique non-celebrity facial identity and full-body standing figure for wardrobe of ${characterName}${detail}; never substitute a celebrity or famous actor lookalike; Do not copy the character-card layout or wardrobe overlay`
+  return `Use primary face close-up for exact 1:1 facial identity and inset full-body figure for wardrobe of ${characterName}${detail}`
 }
 
 function wardrobeDescriptor(character: InterleavedPairCharacter | undefined): string {
   const clause = formatWardrobeLegendClause(
     character?.wardrobeDescription || character?.defaultWardrobe || character?.wardrobe
   )
-  return clause ? `Outfit reference: ${clause}` : 'Outfit reference: full-body wardrobe'
+  const normalized = clause ? normalizeCaptionSubSentences(clause) : ''
+  return normalized ? `Outfit reference: ${normalized}` : 'Outfit reference: full-body wardrobe'
 }
 
 function objectDescriptor(

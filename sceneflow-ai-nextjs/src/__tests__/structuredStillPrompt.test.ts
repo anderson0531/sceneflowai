@@ -1781,7 +1781,8 @@ describe('identity traits reach every reference-bearing frame', () => {
     })
 
     expect(prompt).toContain(PAIRED_IDENTITY_LANDMARK_PREFIX)
-    expect(prompt).toContain('person [1] (Gideon Croft) must match the IDENTITY plate')
+    expect(prompt).toContain('person [1] (Gideon Croft) must match the identity image of person [1]')
+    expect(prompt).not.toContain('IDENTITY plate')
     expect(prompt).toMatch(/medium-brown skin/)
     expect(prompt).toContain('Garments at the collar and shoulders:')
     expect(prompt).not.toContain('Reference image 1')
@@ -1888,8 +1889,10 @@ describe('identity traits reach every reference-bearing frame', () => {
         omitReferencesSection: true,
       })
       expect(prompt).toContain(STILL_TASK_CHARACTER_LIKENESS_LOCK_LINE)
-      expect(prompt).toContain(PAIRED_IDENTITY_NON_CELEBRITY_LOCK)
+      expect(prompt).toContain(PAIRED_IDENTITY_LANDMARK_PREFIX)
       expect(prompt).toContain('never substitute a celebrity, famous actor, or public-figure lookalike')
+      expect(prompt.match(/famous actor/gi) ?? []).toHaveLength(1)
+      expect(prompt.match(/celebrity/gi) ?? []).toHaveLength(2)
       expect(actionFramingFromStoredPrompt(prompt)).toBe(
         `${shotType}. person [1] inspects the brass gauge.`
       )

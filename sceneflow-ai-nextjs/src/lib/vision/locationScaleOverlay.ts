@@ -24,6 +24,7 @@ export interface OverlayableLocationReference {
   role?: string
   locationName?: string
   locationDescription?: string
+  locationIntExt?: string
   canonicalScale?: Partial<LocationCanonicalScale>
 }
 
@@ -127,7 +128,9 @@ async function overlayLocationScaleOnOneReference<T extends OverlayableLocationR
   ref: T
 ): Promise<T> {
   if (!isLocationReferencePartName(ref.name, ref.role, ref.locationName)) return ref
-  if (isExteriorLocation(ref.locationDescription, ref.locationName || ref.name)) return ref
+  if (isExteriorLocation(ref.locationDescription, ref.locationName || ref.name, ref.locationIntExt)) {
+    return ref
+  }
   try {
     const scale = extractLocationCanonicalScale(
       ref.locationDescription,

@@ -409,6 +409,28 @@ describe('characterReferenceAssembly', () => {
     ).toBe(
       'a dust-covered, rugged dark charcoal/slate canvas archivist smock and utilitarian work trousers over thermal underlayers'
     )
+
+    expect(
+      formatConsistentWardrobeDescription(
+        {
+          description:
+            'Orange canvas coveralls damp and soaked across shoulders from melting snow, increasingly weathered at the cuffs',
+        },
+        undefined,
+        { wordCap: 12 }
+      )
+    ).toBe('Orange canvas coveralls damp and soaked across shoulders from melting snow')
+
+    expect(
+      formatConsistentWardrobeDescription(
+        {
+          description:
+            'Heavy hooded duck canvas storm parka in high-visibility safety yellow/ochre over dark insulated bibs',
+        },
+        undefined,
+        { wordCap: 12 }
+      )
+    ).toBe('Heavy hooded duck canvas storm parka in high-visibility safety yellow/ochre')
   })
 
   it('buildCharacterHairDescription formats bald and colored styles', () => {

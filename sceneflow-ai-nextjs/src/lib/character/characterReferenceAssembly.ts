@@ -198,6 +198,30 @@ const DANGLING_WARDROBE_TAIL_WORDS = new Set([
   'topped',
   'paired',
   'layered',
+  'dark',
+  'light',
+  'deep',
+  'pale',
+  'bright',
+  'muted',
+  'faded',
+  'heavy',
+  'thick',
+  'thin',
+  'damp',
+  'wet',
+  'soaked',
+  'worn',
+  'increasingly',
+  'visibly',
+  'heavily',
+  'slightly',
+  'partially',
+  'neatly',
+  'loosely',
+  'tightly',
+  'freshly',
+  'lightly',
 ])
 
 const NARRATIVE_WARDROBE_PARENTHETICAL_RE =
@@ -276,11 +300,19 @@ export function formatConsistentWardrobeDescription(
 
   const sliced = words.slice(0, wordCap)
   while (sliced.length > 6) {
-    const lastClean = sliced[sliced.length - 1]
+    const lastRaw = sliced[sliced.length - 1]
+    const lastClean = lastRaw
       .replace(/^[^a-zA-Z0-9]+|[^a-zA-Z0-9]+$/g, '')
       .toLowerCase()
-    if (!DANGLING_WARDROBE_TAIL_WORDS.has(lastClean)) break
-    sliced.pop()
+    const prevRaw = sliced[sliced.length - 2] ?? ''
+    if (
+      DANGLING_WARDROBE_TAIL_WORDS.has(lastClean) ||
+      (/[,;]$/.test(prevRaw) && !/[.,;!?]$/.test(lastRaw))
+    ) {
+      sliced.pop()
+      continue
+    }
+    break
   }
 
   return sliced.join(' ').replace(/[.;,\s]+$/g, '').trim() || undefined

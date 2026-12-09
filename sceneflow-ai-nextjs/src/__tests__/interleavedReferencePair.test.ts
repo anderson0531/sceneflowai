@@ -77,8 +77,9 @@ describe('buildInterleavedReferencePairCaptions', () => {
     )
     expect(captions[0].name).toMatch(/East Asian/)
     expect(captions[0].name).toContain(
-      'clone exact 1:1 craniofacial bone structure and unique non-celebrity likeness from this photo, never a celebrity or famous actor lookalike'
+      'clone exact 1:1 craniofacial bone structure and likeness from this photo'
     )
+    expect(captions[0].name).not.toMatch(/celebrity/i)
     expect(captions[1].name).toMatch(
       /^The next image is the wardrobe of person \[1\]\. Outfit reference:/
     )
@@ -159,11 +160,11 @@ describe('buildInterleavedReferencePairCaptions', () => {
     expect(caption.name).toMatch(/^The next image is the identity and wardrobe of person \[1\]\./)
     expect(caption.name).toContain('5-foot-7 tall')
     expect(caption.name).toContain('face close-up')
-    expect(caption.name).toContain('Do not copy the character-card layout or wardrobe overlay')
+    expect(caption.name).not.toContain('Do not copy the character-card layout or wardrobe overlay')
     expect(isIdentityReferencePartName(caption.name)).toBe(false)
   })
 
-  it('preserves the anti-card instruction on a composite plate even with full vision traits and long wardrobe text', () => {
+  it('keeps complete wardrobe text without mid-clause truncation or lookalike/overlay repetition', () => {
     const [caption] = buildInterleavedReferencePairCaptions(
       [
         {
@@ -182,14 +183,33 @@ describe('buildInterleavedReferencePairCaptions', () => {
           subjectOrdinal: 1,
           visionDescription: PIPER_VISION,
           wardrobeDescription:
-            'Heavy soot-caked dark canvas duster/parka over a damp dark wool knit sweater, rugged utility trousers, and heavy boots',
+            'Heavy hooded duck canvas storm parka in high-visibility safety yellow/ochre over dark insulated bibs and heavy boots',
         },
       ]
     )
 
-    expect(caption.name).toContain('Do not copy the character-card layout or wardrobe overlay')
-    expect(caption.name).toContain('exact 1:1 craniofacial bone structure')
-    expect(caption.name).toContain('never substitute a celebrity or famous actor lookalike')
+    expect(caption.name).toContain('over dark insulated bibs and heavy boots')
+    expect(caption.name).toContain('exact 1:1 facial identity')
+    expect(caption.name).not.toMatch(/celebrity/i)
+    expect(caption.name).not.toContain('Do not copy the character-card layout or wardrobe overlay')
+  })
+
+  it('does not truncate INT./EXT. location descriptions in clipPairDescriptor', () => {
+    const [caption] = buildInterleavedReferencePairCaptions([
+      {
+        imageUrl: 'https://example.com/vault.jpg',
+        role: 'location',
+        locationName: 'WHITE CITY SUBSTATION - CONVERTER VAULT STAIRWELL',
+        locationDescription:
+          'INT. WHITE CITY SUBSTATION - CONVERTER VAULT STAIRWELL. Damp concrete stairs beside copper busbars.',
+        promptToken: 'location [1]',
+      },
+    ])
+
+    expect(caption.name).toBe(
+      'The next image is location [1]. Environment reference: INT. WHITE CITY SUBSTATION - CONVERTER VAULT STAIRWELL'
+    )
+    expect(caption.name).not.toBe('The next image is location [1]. Environment reference: INT')
   })
 
   it('does not prematurely truncate captions on honorific periods like Dr. or Mr.', () => {

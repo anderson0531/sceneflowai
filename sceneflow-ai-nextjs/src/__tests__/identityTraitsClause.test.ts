@@ -225,7 +225,7 @@ describe('identity traits in the [REFERENCES] legend', () => {
     expect(legend).not.toMatch(/overcoat/i)
   })
 
-  it('emits a HUD-free IDENTITY plate lock without a send-index legend', () => {
+  it('emits a HUD-free identity image lock aligned with the plate caption without a send-index legend', () => {
     const identityOnly = stillRefsFromAttachedImages({
       selected: [{ sendIndex: 1, characterName: 'Gideon Croft', refRole: 'identity' }],
       characterReferences: [
@@ -241,10 +241,30 @@ describe('identity traits in the [REFERENCES] legend', () => {
     })
 
     const line = formatPairedIdentityLandmarkLine(identityOnly[0])
-    expect(line).toContain('person [1] (Gideon Croft) must match the IDENTITY plate')
+    expect(line).toContain('person [1] (Gideon Croft) must match the identity image of person [1]')
     expect(line).toMatch(/medium-brown skin/)
     expect(line).toContain('Garments at the collar and shoulders:')
     expect(line).not.toContain('Reference image')
+    expect(line).not.toContain('IDENTITY plate')
+
+    const composite = stillRefsFromAttachedImages({
+      selected: [{ sendIndex: 1, characterName: 'Gideon Croft', refRole: 'wardrobe-diptych' }],
+      characterReferences: [
+        {
+          name: 'Gideon Croft',
+          promptToken: 'person [1]',
+          subjectOrdinal: 1,
+          visionDescription: GIDEON_VISION,
+        },
+      ],
+      includeAttachedIdentityTraits: true,
+    })
+    const compositeLine = formatPairedIdentityLandmarkLine(composite[0])
+    expect(compositeLine).toContain(
+      'person [1] (Gideon Croft) must match the identity and wardrobe image of person [1]'
+    )
+    expect(compositeLine).toContain('do not render the character-card layout or wardrobe overlay')
+    expect(compositeLine).not.toMatch(/celebrity/i)
   })
 
   it('leaves prop and location lines without identity traits', () => {
