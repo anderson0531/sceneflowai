@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  MAX_GEMINI_CHARACTER_PLATES,
   MAX_REFERENCE_IMAGES_ECO,
   MAX_REFERENCE_IMAGES_FLASH_ANIMATIC,
   MAX_REFERENCE_IMAGES_PRO,
@@ -810,6 +811,30 @@ describe('shouldUseWardrobeDiptychForPro', () => {
         isBeatCloseUpFraming: false,
         useFlashDraftTier: true,
         discretePlateCount: 4,
+      })
+    ).toBe(true)
+  })
+
+  it('consolidates 3+ character casts (>4 human plates) into PiP cards even when total plates <= 10 while keeping 1-2 character casts discrete', () => {
+    // 2 characters (4 human plates) + 1 prop + 1 location = 6 total -> stays discrete
+    expect(
+      shouldUseWardrobeDiptychForPro({
+        includeWardrobeDiptych: true,
+        isBeatCloseUpFraming: false,
+        useFlashDraftTier: false,
+        discretePlateCount: 6,
+        discreteCharacterPlateCount: MAX_GEMINI_CHARACTER_PLATES,
+      })
+    ).toBe(false)
+
+    // 3 characters (6 human plates) + 1 prop + 1 location = 8 total (<=10) -> consolidates to 3 PiP cards
+    expect(
+      shouldUseWardrobeDiptychForPro({
+        includeWardrobeDiptych: true,
+        isBeatCloseUpFraming: false,
+        useFlashDraftTier: false,
+        discretePlateCount: 8,
+        discreteCharacterPlateCount: 6,
       })
     ).toBe(true)
   })

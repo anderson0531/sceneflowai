@@ -220,7 +220,41 @@ export const GEMINI_IMAGE_MODELS = {
   flash: 'gemini-3.1-flash-image',
   /** GA Nano Banana Pro — Final/designer; global endpoint; supports 4K + imageSize */
   pro: 'gemini-3-pro-image',
+  /** GA Nano Banana 2.1 — realism + wide aspect fixes; global endpoint; 1K/2K/4K + thinkingLevel */
+  nanoBanana21: 'gemini-nano-banana-2.1',
+  /** GA Nano Banana 3 — spatial reasoning & object isolation; global endpoint; 1K/2K/4K + thinkingLevel */
+  nanoBanana3: 'gemini-nano-banana-3',
 } as const;
+
+/**
+ * Active designer/Final Gemini image model, honoring optional `VERTEX_GEMINI_IMAGE_PRO_MODEL`
+ * overrides (e.g. Preview A/B tests with `gemini-nano-banana-3`). Safe in client components.
+ */
+export function resolveDesignerGeminiImageModel(): string {
+  const override =
+    typeof process !== 'undefined' ? process.env?.VERTEX_GEMINI_IMAGE_PRO_MODEL?.trim() : '';
+  return override || GEMINI_IMAGE_MODELS.pro;
+}
+
+/**
+ * Designer/Pro-capable Gemini image model IDs that use Pro interleaved reference layout,
+ * explicit `imageSize` (`2K`/`4K`), and extended provider timeout ceilings.
+ */
+export function isDesignerGeminiImageModel(model: string): boolean {
+  return (
+    model.includes('pro-image') ||
+    model.includes('nano-banana-2.1') ||
+    model.includes('nano-banana-3')
+  );
+}
+
+/**
+ * Models supporting configurable `generationConfig.thinkingConfig.thinkingLevel`
+ * on Vertex Gemini Image `generateContent`.
+ */
+export function supportsGeminiImageThinkingLevel(model: string): boolean {
+  return model.includes('nano-banana-2.1') || model.includes('nano-banana-3');
+}
 
 /** Vertex image tier used by vertexImageClient. */
 export type GeminiImageTier = 'eco' | 'designer' | 'director';

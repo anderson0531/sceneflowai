@@ -197,6 +197,16 @@ describe('lens normalization', () => {
     expect(stripLensSubjectNote('Anamorphic 40mm for depth')).toBe('Anamorphic 40mm for depth')
   })
 
+  it('closes parenthetical lens lists cleanly when stripping a subject note inside parentheses', () => {
+    expect(
+      stripLensSubjectNote(
+        'Large-format digital capture with Panavision C-Series Anamorphic primes (primarily 35mm, 50mm, 85mm, with occasional 24mm for wide establishing architectural vistas)'
+      )
+    ).toBe(
+      'Large-format digital capture with Panavision C-Series Anamorphic primes (primarily 35mm, 50mm, 85mm, with occasional 24mm)'
+    )
+  })
+
   it('recognizes the shots a detail lens belongs on', () => {
     expect(isDetailShot('Extreme Close-Up')).toBe(true)
     expect(isDetailShot('Insert Shot')).toBe(true)

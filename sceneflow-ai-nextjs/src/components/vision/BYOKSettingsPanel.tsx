@@ -93,8 +93,10 @@ export function BYOKSettingsPanel({
                 <SelectContent>
                   {settings.imageProvider === 'google' && (
                     <>
-                      <SelectItem value={GEMINI_IMAGE_MODELS.flash}>Gemini 3.1 Flash Image</SelectItem>
-                      <SelectItem value={GEMINI_IMAGE_MODELS.pro}>Gemini 3 Pro Image</SelectItem>
+                      <SelectItem value={GEMINI_IMAGE_MODELS.flash}>Gemini 3.1 Flash Image (Nano Banana 2)</SelectItem>
+                      <SelectItem value={GEMINI_IMAGE_MODELS.pro}>Gemini 3 Pro Image (Nano Banana Pro)</SelectItem>
+                      <SelectItem value={GEMINI_IMAGE_MODELS.nanoBanana21}>Gemini Nano Banana 2.1</SelectItem>
+                      <SelectItem value={GEMINI_IMAGE_MODELS.nanoBanana3}>Gemini Nano Banana 3</SelectItem>
                     </>
                   )}
                   {settings.imageProvider === 'openai' && (

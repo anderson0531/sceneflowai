@@ -75,3 +75,94 @@ export function sanitizeBeatStillPrompt(prompt: string): string {
   }
   return tidyPrompt(`${next}${tail}`)
 }
+
+/**
+ * CGI/animation nouns that prime non-photoreal aesthetics when placed inside
+ * Gemini multimodal's positive text prompt (`generateContent` has no true
+ * negative-prompt field). Stripped only when sending photorealistic prompts.
+ */
+const GEMINI_PHOTOREAL_PRIMED_TERMS_RE =
+  /\b(?:mannequin geometry|plastic skin|cartoon style|cartoon|3d render aesthetics|3d render|canvas textures|cel shading|storyboard sketch|anime|illustration|painting|sketch)\b\s*,?\s*/gi
+
+const GEMINI_NO_STYLE_CLAUSES_RE =
+  /(?:,?\s*\bno\s+(?:illustration|cartoon|anime|3d render|cel shading|storyboard sketch|painting|sketch)\b)+/gi
+
+const GEMINI_PHOTOREAL_STYLE_REINFORCEMENT =
+  'Photographed on 35mm cinema stock with organic fine film grain, natural human skin pores and surface texture, authentic optical lens flare, and realistic lighting falloff.'
+
+function cleanPhotorealNegativeList(body: string): string {
+  return body
+    .replace(GEMINI_PHOTOREAL_PRIMED_TERMS_RE, '')
+    .replace(/Maintain 100% photographic realism when art style is photorealistic\.?/gi, '')
+    .replace(/Strictly Avoid:\s*(?=\.|,|$)/gi, '')
+    .replace(/\s+,/g, ',')
+    .replace(/,\s*,+/g, ',')
+    .replace(/:\s*,\s*/g, ': ')
+    .replace(/,\s*\./g, '.')
+    .replace(/\s+\./g, '.')
+    .replace(/^\s*[,.]\s*/gm, '')
+    .replace(/\s{2,}/g, ' ')
+    .trim()
+}
+
+/** Remove CGI/animation medium words from a comma-separated negative list on photoreal Gemini calls. */
+export function sanitizePhotorealNegativeTermsForGemini(
+  negativePrompt: string,
+  options?: { isPhotorealistic?: boolean }
+): string {
+  if (!negativePrompt || options?.isPhotorealistic === false) return negativePrompt
+  return cleanPhotorealNegativeList(negativePrompt)
+    .replace(/^,\s*|,\s*$/g, '')
+    .trim()
+}
+
+/**
+ * Prepare a structured prompt right before Vertex Gemini multimodal dispatch.
+ *
+ * Keeps `[EXCLUSIONS]` focused on anatomy, physics, and typography guardrails by
+ * stripping CGI/animation aesthetic buzzwords (`cartoon style`, `3D render`,
+ * `plastic skin`, `anime`, `illustration`) from positive text, and ensures
+ * photorealistic `[STYLE]` sections always anchor genuine optical film & skin
+ * texture (even when a lookbook specifies `"digital realism"`).
+ */
+export function sanitizePromptForGeminiMultimodal(
+  prompt: string,
+  options?: { isPhotorealistic?: boolean }
+): string {
+  if (!prompt || options?.isPhotorealistic === false) return prompt
+
+  let next = prompt.replace(GEMINI_NO_STYLE_CLAUSES_RE, '')
+
+  // Clean `[EXCLUSIONS]` without touching story nouns elsewhere
+  next = next.replace(/(\[EXCLUSIONS\]\s*)([\s\S]*)$/i, (_full, header: string, body: string) => {
+    const cleaned = cleanPhotorealNegativeList(body)
+    return cleaned ? `${header}${cleaned}` : ''
+  })
+
+  // Clean trailing AVOID/negative additions lines
+  next = next.replace(
+    /^(\s*(?:AVOID the following in the generated image:|[-*]\s*AVOID:)\s*)([^\n]+)$/gim,
+    (_full, prefix: string, list: string) => {
+      const cleaned = cleanPhotorealNegativeList(list)
+      return cleaned ? `${prefix}${cleaned}` : ''
+    }
+  )
+  next = next.replace(
+    /^(\s*[-*]\s*Output must look like a live-action photograph or film frame[^\n]*)$/gim,
+    'Output must look like a genuine live-action 35mm film frame with natural skin pores and optical camera texture.'
+  )
+
+  // Reinforce authentic optical/skin texture inside `[STYLE]` when absent
+  const styleMatch = next.match(/(\[STYLE\]\s*\n?)([\s\S]*?)(?=\n+\[(?:EXCLUSIONS|STILL|TASK|REFERENCES)\]|$)/i)
+  if (styleMatch) {
+    const styleBody = styleMatch[2].trim()
+    const hasSkinAndFilm =
+      /natural skin texture and pores|natural human skin pores|organic fine film grain/i.test(styleBody)
+    if (styleBody && !hasSkinAndFilm) {
+      const updatedStyle = `${styleBody} ${GEMINI_PHOTOREAL_STYLE_REINFORCEMENT}`
+      next = next.replace(styleMatch[0], `${styleMatch[1]}${updatedStyle}`)
+    }
+  }
+
+  return tidyPrompt(next)
+}

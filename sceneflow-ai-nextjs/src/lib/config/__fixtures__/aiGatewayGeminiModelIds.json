@@ -22,6 +22,8 @@
   "gemini-4-neon-fast",
   "gemini-embedding-001",
   "gemini-embedding-2",
+  "gemini-nano-banana-2.1",
+  "gemini-nano-banana-3",
   "gemini-omni-1.2-flash",
   "gemini-omni-flash-preview"
 ]

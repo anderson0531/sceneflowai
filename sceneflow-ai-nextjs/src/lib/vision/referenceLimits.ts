@@ -24,6 +24,16 @@ export const MAX_REFERENCE_IMAGES_FLASH_ANIMATIC = 6
 /** Fal Kling O3 Omni: max 10 total elements + image_urls */
 export const MAX_REFERENCE_IMAGES_PRO = 10
 export const MAX_FAL_KLING_REFERENCE_SLOTS = 10
+/**
+ * Vertex Gemini character-consistency ceiling across human-bearing plates.
+ *
+ * Google documents max 4 character-consistency images on Nano Banana 2 / 2.1 / 3
+ * and max 5 on Nano Banana Pro (`gemini-3-pro-image`). Because full-body wardrobe
+ * plates also contain faces and human figures, sending discrete identity +
+ * wardrobe plates for 3+ characters produces 6+ human plates and causes identity
+ * blending across subjects on wide shots.
+ */
+export const MAX_GEMINI_CHARACTER_PLATES = 4
 
 export type VertexImageTier = 'eco' | 'designer' | 'director'
 
@@ -37,21 +47,30 @@ export function getMaxReferenceImagesForTier(
 
 /**
  * Final/Pro stills send discrete face-cropped identity + wardrobe plates whenever
- * the total plate count fits under MAX_REFERENCE_IMAGES_PRO (10). Only Flash
- * draft animatics, explicit close-ups (handled separately), or >10-plate casts
- * compress into PiP character cards.
+ * both the total plate count fits under MAX_REFERENCE_IMAGES_PRO (10) AND the
+ * character-plate count fits within MAX_GEMINI_CHARACTER_PLATES (4). Flash draft
+ * animatics or 3+ character dual-ref casts consolidate into Face-Primary cards
+ * so each cast member occupies 1 character slot instead of 2; face close-ups
+ * omit wardrobe plates separately.
  */
 export function shouldUseWardrobeDiptychForPro(args: {
   includeWardrobeDiptych: boolean
   isBeatCloseUpFraming: boolean
   useFlashDraftTier: boolean
   discretePlateCount: number
+  discreteCharacterPlateCount?: number
   maxProPlates?: number
+  maxCharacterPlates?: number
 }): boolean {
   if (!args.includeWardrobeDiptych || args.isBeatCloseUpFraming) return false
   if (args.useFlashDraftTier) return true
   const maxProPlates = args.maxProPlates ?? MAX_REFERENCE_IMAGES_PRO
-  return args.discretePlateCount > maxProPlates
+  if (args.discretePlateCount > maxProPlates) return true
+  const maxCharacterPlates = args.maxCharacterPlates ?? MAX_GEMINI_CHARACTER_PLATES
+  return (
+    args.discreteCharacterPlateCount != null &&
+    args.discreteCharacterPlateCount > maxCharacterPlates
+  )
 }
 
 /**

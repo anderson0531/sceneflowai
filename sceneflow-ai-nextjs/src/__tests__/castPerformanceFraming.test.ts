@@ -103,6 +103,43 @@ describe('enrichActionFramingWithCastPerformance', () => {
     expect(framing).not.toMatch(/Facial expression \(person \[2\]\):\s*person \[1\]:/)
     expect(framing).not.toMatch(/Facial expression \(Piper Hayes\):\s*person \[1\]:/)
   })
+
+  it('deduplicates identical shared expressions in 3+ character casts into one grouped cue and stays idempotent', () => {
+    const threeShot =
+      'Wide Establishing Shot, eye-level angle. person [1] balances on wet grating; person [2] leans against stanchions; person [3] watches overhead cable. Cast in frame: person [1], person [2], person [3] — and no other people.'
+    const enriched = enrichActionFramingWithCastPerformance({
+      actionFraming: threeShot,
+      castNames: ['Mateo Silva', 'Marcus Alvarez', 'Nadia Koury'],
+      tokensByName: {
+        'Mateo Silva': 'person [1]',
+        'Marcus Alvarez': 'person [2]',
+        'Nadia Koury': 'person [3]',
+      },
+      defaultEmotion: 'Hyper-vigilant dread; jaws clenched and shallow chest breathing.',
+    })
+
+    const exprMatches = enriched.match(/Facial expression \([^)]+\):/g) ?? []
+    expect(exprMatches).toHaveLength(1)
+    expect(enriched).toContain(
+      'Facial expression (Mateo Silva, Marcus Alvarez, Nadia Koury): Hyper-vigilant dread; jaws clenched and shallow chest breathing.'
+    )
+
+    const tokenized = enriched
+      .replace(/Mateo Silva/g, 'person [1]')
+      .replace(/Marcus Alvarez/g, 'person [2]')
+      .replace(/Nadia Koury/g, 'person [3]')
+    const reapplied = enrichActionFramingWithCastPerformance({
+      actionFraming: tokenized,
+      castNames: ['Mateo Silva', 'Marcus Alvarez', 'Nadia Koury'],
+      tokensByName: {
+        'Mateo Silva': 'person [1]',
+        'Marcus Alvarez': 'person [2]',
+        'Nadia Koury': 'person [3]',
+      },
+      defaultEmotion: 'Hyper-vigilant dread; jaws clenched and shallow chest breathing.',
+    })
+    expect(reapplied.match(/Facial expression \([^)]+\):/g)).toHaveLength(1)
+  })
 })
 
 describe('parseNamedCastEmotions', () => {

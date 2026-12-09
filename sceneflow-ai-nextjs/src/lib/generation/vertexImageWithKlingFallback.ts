@@ -7,6 +7,7 @@
  * each policy failure; the image client keeps identity-ref jobs on pro.
  */
 
+import { isDesignerGeminiImageModel } from '@/lib/config/modelConfig'
 import {
   generateVertexImage,
   type GenerateVertexImageOptions,
@@ -65,12 +66,14 @@ export async function generateImageWithVertexKlingFallback(
         `[VertexImagePolicy] Attempt ${attempt}/${maxAttempts} blocked: ${lastError.slice(0, 180)}`
       )
       // When an eco/flash identity-ref frame already escalated internally to
-      // gemini-3-pro-image (`escalateEcoRefusalToPro`) and that rewritten pro
+      // designer (`escalateEcoRefusalToPro`) and that rewritten designer
       // attempt also failed, two Vertex calls have already been spent for this
-      // still. Do not fire a 3rd redundant pro call.
+      // still. Do not fire a 3rd redundant designer call.
+      const errorModelMatch = lastError.match(/\bmodel=([^\s,)]+)/)
       if (
         currentOptions.modelTier === 'eco' &&
-        lastError.includes('model=gemini-3-pro-image')
+        (lastError.includes('model=gemini-3-pro-image') ||
+          (errorModelMatch?.[1] ? isDesignerGeminiImageModel(errorModelMatch[1]) : false))
       ) {
         break
       }

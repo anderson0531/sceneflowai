@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { sanitizeBeatStillPrompt } from '@/lib/imagen/sanitizeBeatStillPrompt'
+import {
+  sanitizeBeatStillPrompt,
+  sanitizePhotorealNegativeTermsForGemini,
+  sanitizePromptForGeminiMultimodal,
+} from '@/lib/imagen/sanitizeBeatStillPrompt'
 
 describe('sanitizeBeatStillPrompt', () => {
   it('strips panel-routing and diptych language from persisted still copy', () => {
@@ -51,5 +55,36 @@ describe('sanitizeBeatStillPrompt', () => {
     expect(clean).toMatch(/\[EXCLUSIONS\][\s\S]*picture-in-picture/)
     expect(clean).toMatch(/\[EXCLUSIONS\][\s\S]*\bpip\b/)
     expect(clean).toMatch(/\[EXCLUSIONS\][\s\S]*collage/)
+  })
+})
+
+describe('sanitizePromptForGeminiMultimodal', () => {
+  it('strips CGI/animation medium terms from photorealistic exclusions while preserving anatomy and text guardrails', () => {
+    const prompt = `[STYLE]
+Master Style: A large-format digital realism.
+
+[EXCLUSIONS]
+Strictly Avoid: Mannequin geometry, plastic skin, cartoon style, 3D render aesthetics, canvas textures, faceless figures, extra limbs, deformed anatomy, text overlay, captions, subtitles, watermark, anime, illustration. Maintain 100% photographic realism when art style is photorealistic`
+
+    const clean = sanitizePromptForGeminiMultimodal(prompt, { isPhotorealistic: true })
+    expect(clean).not.toMatch(/mannequin|plastic skin|cartoon|3D render|canvas textures|anime|illustration/i)
+    expect(clean).toContain('faceless figures, extra limbs, deformed anatomy')
+    expect(clean).toContain('text overlay, captions, subtitles, watermark')
+    expect(clean).toContain('natural human skin pores')
+    expect(clean).toContain('organic fine film grain')
+  })
+
+  it('leaves stylized prompts untouched when isPhotorealistic is false', () => {
+    const stylized = '[STYLE]\nStudio Ghibli hand-drawn anime.\n\n[EXCLUSIONS]\nStrictly Avoid: photorealistic, extra limbs.'
+    expect(sanitizePromptForGeminiMultimodal(stylized, { isPhotorealistic: false })).toBe(stylized)
+  })
+
+  it('cleans photoreal negative lists while leaving anatomy terms', () => {
+    expect(
+      sanitizePhotorealNegativeTermsForGemini(
+        'mannequin geometry, plastic skin, cartoon style, 3D render, faceless figures, extra limbs',
+        { isPhotorealistic: true }
+      )
+    ).toBe('faceless figures, extra limbs')
   })
 })

@@ -375,6 +375,15 @@ export function resolveEffectiveStillShotType(args: {
  * ("for depth", "for compression") describe the lens rather than a subject and
  * are kept.
  */
+function balanceTrailingParens(candidate: string, original: string): string {
+  const origOpen = (original.match(/\(/g) ?? []).length
+  const origClose = (original.match(/\)/g) ?? []).length
+  if (origOpen !== origClose) return candidate
+  const open = (candidate.match(/\(/g) ?? []).length
+  const close = (candidate.match(/\)/g) ?? []).length
+  return open > close ? `${candidate}${')'.repeat(open - close)}` : candidate
+}
+
 export function stripLensSubjectNote(lensAndFormat?: string | null): string {
   const raw = tidy(lensAndFormat ?? '')
   if (!raw) return ''
@@ -388,7 +397,7 @@ export function stripLensSubjectNote(lensAndFormat?: string | null): string {
       const purpose = tidy(match[2])
       if (!head) return tidy(clause)
       const namesASubject = / \bon\b /i.test(` ${purpose} `) || purpose.split(' ').length > 3
-      return namesASubject ? head : tidy(clause)
+      return namesASubject ? balanceTrailingParens(head, clause) : tidy(clause)
     })
     .filter(Boolean)
     .join('; ')

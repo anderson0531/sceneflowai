@@ -524,6 +524,8 @@ describe('the route composes a beat frame from its direction', () => {
     expect(routeSrc).toContain('includeWardrobeDiptych = true')
     expect(routeSrc).toContain('shouldUseWardrobeDiptychForPro({')
     expect(routeSrc).toContain('maxProPlates: MAX_REFERENCE_IMAGES_PRO')
+    expect(routeSrc).toContain('discreteCharacterPlateCount')
+    expect(routeSrc).toContain('maxCharacterPlates: MAX_GEMINI_CHARACTER_PLATES')
     const gallerySrc = readFileSync(
       join(process.cwd(), 'src/lib/vision/galleryImageGeneration.ts'),
       'utf8'

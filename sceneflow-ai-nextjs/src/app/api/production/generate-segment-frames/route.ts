@@ -38,7 +38,11 @@ import {
   cropIdentityReferenceImagesForPro,
 } from '@/lib/character/composeIdentityWardrobeDiptych'
 import { overlayLocationScaleOnReferenceImages } from '@/lib/vision/locationScaleOverlay'
-import { sanitizeBeatStillPrompt } from '@/lib/imagen/sanitizeBeatStillPrompt'
+import {
+  sanitizeBeatStillPrompt,
+  sanitizePhotorealNegativeTermsForGemini,
+  sanitizePromptForGeminiMultimodal,
+} from '@/lib/imagen/sanitizeBeatStillPrompt'
 import { applyInterleavedPairCaptionsToNamedImages } from '@/lib/imagen/interleavedReferencePair'
 import {
   STILL_SECTION_TASK,
@@ -70,7 +74,10 @@ import {
 } from '@/lib/generation/stillPolicy'
 import type { PrioritizedReferenceImage } from '@/lib/vision/referenceLimits'
 import { IMAGE_CREDITS } from '@/lib/credits/creditCosts'
-import { GEMINI_IMAGE_MODELS } from '@/lib/config/modelConfig'
+import {
+  GEMINI_IMAGE_MODELS,
+  resolveDesignerGeminiImageModel,
+} from '@/lib/config/modelConfig'
 
 function isValidInternalFrameRequest(req: NextRequest): boolean {
   const jobSecret = process.env.INTERNAL_JOB_SECRET || 'sceneflow-internal'
@@ -1069,7 +1076,7 @@ Render this scene in ${selectedStyle.name} style.`
         ? 'kling-omni-image'
         : modelTier === 'eco'
           ? GEMINI_IMAGE_MODELS.flash
-          : GEMINI_IMAGE_MODELS.pro
+          : resolveDesignerGeminiImageModel()
       const startFloorCredits = useCreativeStart
         ? IMAGE_CREDITS.FAL_KLING_IMAGE
         : modelTier === 'eco'
@@ -1157,13 +1164,19 @@ Render this scene in ${selectedStyle.name} style.`
                 : allReferenceImages
             )
             const result = await generateImageWithGeminiStudio({
-              prompt: studioPrompt,
+              prompt: isPhotorealistic
+                ? sanitizePromptForGeminiMultimodal(studioPrompt, { isPhotorealistic: true })
+                : studioPrompt,
               aspectRatio: aspectRatio as '16:9' | '9:16' | '1:1',
               imageSize: modelTier === 'eco' ? '1K' : '2K',
               referenceImages: studioReferenceImages.length > 0 ? studioReferenceImages : undefined,
               modelTier,
               thinkingLevel,
-              negativePrompt: mergedNegativePrompt
+              negativePrompt: isPhotorealistic
+                ? sanitizePhotorealNegativeTermsForGemini(mergedNegativePrompt, {
+                    isPhotorealistic: true,
+                  })
+                : mergedNegativePrompt
             })
             startImageDataUrl = result.imageBase64
           }
@@ -1334,7 +1347,7 @@ Render this scene in ${selectedStyle.name} style.`
       console.log('[Generate Frames] End frame via edit API (keyframeEnd, no reference images)')
 
       const endFrameModel =
-        modelTier === 'eco' ? GEMINI_IMAGE_MODELS.flash : GEMINI_IMAGE_MODELS.pro
+        modelTier === 'eco' ? GEMINI_IMAGE_MODELS.flash : resolveDesignerGeminiImageModel()
       const meteredEnd = await executeMeteredProviderCall({
         userId: billingUserId,
         projectId: projectId || null,

@@ -322,15 +322,19 @@ function alreadyHasExpressionFor(
   name: string,
   token?: string
 ): boolean {
-  const haystack = actionFraming.toLowerCase()
-  const labels = [
-    name,
-    token,
-    ...characterNameAliases(name),
-  ]
-    .map((value) => value?.trim().toLowerCase())
-    .filter(Boolean)
-  return labels.some((label) => haystack.includes(`facial expression (${label})`))
+  const labels = new Set(
+    [name, token, ...characterNameAliases(name)]
+      .map((value) => value?.trim().toLowerCase())
+      .filter((value): value is string => Boolean(value))
+  )
+  for (const match of actionFraming.matchAll(/\bFacial expression\s*\(([^)]+)\)\s*:/gi)) {
+    const parts = match[1]
+      .split(',')
+      .map((part) => part.trim().toLowerCase())
+      .filter(Boolean)
+    if (parts.some((part) => labels.has(part))) return true
+  }
+  return false
 }
 
 const DIRECTED_EMOTION_FOOTER =
@@ -432,6 +436,7 @@ export function enrichActionFramingWithCastPerformance(input: CastPerformanceInp
     unlabeledFacePresent = false
   }
 
+  const pendingExpressions: Array<{ name: string; expanded: string }> = []
   for (const name of expressionNames) {
     const token = tokenForName(name, input.tokensByName)
     const rawEmotion = emotionForCastMember(name, emotionsByName, defaultEmotion)
@@ -455,7 +460,26 @@ export function enrichActionFramingWithCastPerformance(input: CastPerformanceInp
       continue
     }
     if (alreadyHasExpressionFor(framing, name, token)) continue
-    framing = appendFacet(framing, expanded, `Facial expression (${name})`)
+    pendingExpressions.push({ name, expanded })
+  }
+
+  // In 3+ person shots where every cast member shares an identical beat-level
+  // expression, emit one combined Facial expression cue instead of repeating
+  // the identical clause three times (which homogenizes expressions on wide stills).
+  const distinctPending = new Set(
+    pendingExpressions.map((entry) => entry.expanded.toLowerCase().replace(/[.!?:;]+$/, '').trim())
+  )
+  if (pendingExpressions.length >= 3 && distinctPending.size === 1) {
+    const namesLabel = pendingExpressions.map((entry) => entry.name).join(', ')
+    framing = appendFacet(
+      framing,
+      pendingExpressions[0].expanded,
+      `Facial expression (${namesLabel})`
+    )
+  } else {
+    for (const entry of pendingExpressions) {
+      framing = appendFacet(framing, entry.expanded, `Facial expression (${entry.name})`)
+    }
   }
 
   return stripLeakedExpressionPrefixesInFraming(framing).replace(/\s+/g, ' ').trim()

@@ -22,6 +22,7 @@ export const VEO_PREMIUM_MODEL_ID = 'veo-3.1-generate-001'
 export const KLING_OMNI_MODEL_ID = 'kling-v3-omni'
 export const GEMINI_STILL_MODEL_ID = 'gemini-3.1-flash-image'
 export const GEMINI_PRO_STILL_MODEL_ID = 'gemini-3-pro-image-preview'
+export const GEMINI_NANO_BANANA_STILL_MODEL_ID = 'gemini-nano-banana-3'
 
 export const OMNI_PRICING_SOURCE_URL = 'https://ai.google.dev/gemini-api/docs/pricing'
 export const KLING_PRICING_SOURCE_URL = 'https://kling.ai/document-api/pricing/base/video.md'
@@ -261,6 +262,42 @@ export const SEEDED_PROVIDER_RATES: SeededProviderRate[] = [
     usdPerUnit: 0.24,
     sourceUrl: OMNI_PRICING_SOURCE_URL,
     notes: 'Gemini 3 Pro Image 4K (director tier) with reference conditioning ($0.240/image, 50 credit floor).',
+  },
+  {
+    operation: 'gemini_nano_banana_still_1k',
+    provider: 'google_vertex',
+    category: 'image_generation',
+    model: GEMINI_NANO_BANANA_STILL_MODEL_ID,
+    resolution: null,
+    audio: null,
+    metric: 'per_image',
+    usdPerUnit: 0.0336,
+    sourceUrl: OMNI_PRICING_SOURCE_URL,
+    notes: 'Gemini Nano Banana 2.1 / 3 1K still ($0.0336/image).',
+  },
+  {
+    operation: 'gemini_nano_banana_still_2k',
+    provider: 'google_vertex',
+    category: 'image_generation',
+    model: GEMINI_NANO_BANANA_STILL_MODEL_ID,
+    resolution: null,
+    audio: null,
+    metric: 'per_image',
+    usdPerUnit: 0.0504,
+    sourceUrl: OMNI_PRICING_SOURCE_URL,
+    notes: 'Gemini Nano Banana 2.1 / 3 2K still ($0.0504/image).',
+  },
+  {
+    operation: 'gemini_nano_banana_still_4k',
+    provider: 'google_vertex',
+    category: 'image_generation',
+    model: GEMINI_NANO_BANANA_STILL_MODEL_ID,
+    resolution: null,
+    audio: null,
+    metric: 'per_image',
+    usdPerUnit: 0.1134,
+    sourceUrl: OMNI_PRICING_SOURCE_URL,
+    notes: 'Gemini Nano Banana 2.1 / 3 4K still ($0.1134/image).',
   },
   {
     operation: 'veo_lite_sfx',
@@ -507,6 +544,15 @@ export function operationForImage(args: {
 }): string {
   const model = (args.model || '').toLowerCase()
   const rawRes = (args.resolution || '').toLowerCase().replace(/\s+/g, '')
+  if (model.includes('nano-banana-3') || model.includes('nano-banana-2.1')) {
+    if (rawRes === '4k' || rawRes === '2160p' || rawRes === 'uhd') {
+      return 'gemini_nano_banana_still_4k'
+    }
+    if (rawRes === '2k' || rawRes === '1080p' || rawRes === '1440p' || rawRes === 'qhd') {
+      return 'gemini_nano_banana_still_2k'
+    }
+    return 'gemini_nano_banana_still_1k'
+  }
   if (model.includes('pro') || model.includes('designer') || model.includes('director')) {
     if (rawRes === '4k' || rawRes === '2160p' || rawRes === 'uhd' || model.includes('director')) {
       return 'gemini_pro_still_4k'

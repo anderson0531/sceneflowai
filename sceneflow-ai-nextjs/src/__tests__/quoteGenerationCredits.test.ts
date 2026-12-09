@@ -108,6 +108,20 @@ describe('quoteGenerationCredits', () => {
       imageCount: 1,
       floorCredits: 50,
     })
+    const nanoBanana3_2k = quoteGenerationCredits({
+      kind: 'still',
+      model: 'gemini-nano-banana-3',
+      resolution: '1080p',
+      imageCount: 1,
+      floorCredits: 30,
+    })
+    const nanoBanana3_4k = quoteGenerationCredits({
+      kind: 'still',
+      model: 'gemini-nano-banana-3',
+      resolution: '4k',
+      imageCount: 1,
+      floorCredits: 50,
+    })
     expect(flash.operation).toBe('gemini_still')
     expect(flash.providerUsd).toBeCloseTo(0.067, 3)
     expect(flash.credits).toBe(14)
@@ -120,6 +134,10 @@ describe('quoteGenerationCredits', () => {
     expect(pro4k.operation).toBe('gemini_pro_still_4k')
     expect(pro4k.providerUsd).toBeCloseTo(0.24, 3)
     expect(pro4k.credits).toBe(50)
+    expect(nanoBanana3_2k.operation).toBe('gemini_nano_banana_still_2k')
+    expect(nanoBanana3_2k.providerUsd).toBeCloseTo(0.0504, 4)
+    expect(nanoBanana3_4k.operation).toBe('gemini_nano_banana_still_4k')
+    expect(nanoBanana3_4k.providerUsd).toBeCloseTo(0.1134, 4)
   })
 
   it('adds a flat ingredient surcharge and applies BYOK only for media kinds', () => {

@@ -1,6 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { generateImageWithGemini } from '@/lib/gemini/imageClient'
-import { GEMINI_IMAGE_MODELS } from '@/lib/config/modelConfig'
+import {
+  GEMINI_IMAGE_MODELS,
+  resolveDesignerGeminiImageModel,
+} from '@/lib/config/modelConfig'
 import { generateImageWithVertexKlingFallback } from '@/lib/generation/vertexImageWithKlingFallback'
 import {
   ContentPolicyExhaustedError,
@@ -115,7 +118,11 @@ import {
 } from '@/lib/imagen/structuredStillPrompt'
 import { buildInterleavedReferencePairCaptions } from '@/lib/imagen/interleavedReferencePair'
 import { formatImagesAboveBinding } from '@/lib/vision/referenceImageBinding'
-import { sanitizeBeatStillPrompt } from '@/lib/imagen/sanitizeBeatStillPrompt'
+import {
+  sanitizeBeatStillPrompt,
+  sanitizePhotorealNegativeTermsForGemini,
+  sanitizePromptForGeminiMultimodal,
+} from '@/lib/imagen/sanitizeBeatStillPrompt'
 import {
   collectEntityMaskPhrases,
   detectCharactersInText,
@@ -150,6 +157,7 @@ import {
   formatConsistentWardrobeDescription,
   sceneIdentityBindPreamble,
   EXPRESSION_OVERRIDE_INSTRUCTION,
+  isWideEstablishingShotType,
   resolveCharacterReferencePair,
 } from '@/lib/character/characterReferenceAssembly'
 import {
@@ -205,6 +213,7 @@ import {
 import { buildStillDirectorSceneContext } from '@/lib/intelligence/beat-still-director-fallback'
 import { applyBeatsToScene } from '@/lib/script/beatMigration'
 import {
+  MAX_GEMINI_CHARACTER_PLATES,
   MAX_REFERENCE_IMAGES_PRO,
   buildSubjectCountGuardrail,
   getMaxReferenceImagesForTier,
@@ -1040,7 +1049,10 @@ async function postGenerateImage(req: NextRequest) {
               projectId: projectId || null,
               route: '/api/scene/generate-image',
               provider: 'vertex',
-              model: resolvedModelTier === 'eco' ? GEMINI_IMAGE_MODELS.flash : GEMINI_IMAGE_MODELS.pro,
+              model:
+                resolvedModelTier === 'eco'
+                  ? GEMINI_IMAGE_MODELS.flash
+                  : resolveDesignerGeminiImageModel(),
               operation: 'beat_start_frame',
               quoteInput: {
                 kind: 'still',
@@ -2012,7 +2024,9 @@ async function postGenerateImage(req: NextRequest) {
       isBeatCloseUpFraming,
       useFlashDraftTier,
       discretePlateCount,
+      discreteCharacterPlateCount,
       maxProPlates: MAX_REFERENCE_IMAGES_PRO,
+      maxCharacterPlates: MAX_GEMINI_CHARACTER_PLATES,
     })
 
     const beatFrameHairLockNeeded =
@@ -3199,7 +3213,7 @@ async function postGenerateImage(req: NextRequest) {
     const plannedModelId = isCreativeStillGeneration(stillGenerationMode)
       ? 'kling-omni-image'
       : is4KImage || isPlannedProStill
-        ? GEMINI_IMAGE_MODELS.pro
+        ? resolveDesignerGeminiImageModel()
         : GEMINI_IMAGE_MODELS.flash
     const plannedQuote = await resolveGenerationQuote({
       kind: 'still',
@@ -3304,7 +3318,9 @@ async function postGenerateImage(req: NextRequest) {
 
           console.log(
             `[Scene Image] Using Vertex Gemini Image (tier=${effectiveImageTier}, storyboardQuality=${resolvedGen.storyboardQuality}, model=${
-              effectiveImageTier === 'eco' ? GEMINI_IMAGE_MODELS.flash : GEMINI_IMAGE_MODELS.pro
+              effectiveImageTier === 'eco'
+                ? GEMINI_IMAGE_MODELS.flash
+                : resolveDesignerGeminiImageModel()
             }${useFlashDraftTier ? ', draft beat' : ''}) for reference images`
           )
 
@@ -3874,9 +3890,17 @@ async function postGenerateImage(req: NextRequest) {
             const sanitizedGeminiPrompt = isBeatFrame
               ? sanitizeBeatStillPrompt(geminiPrompt)
               : geminiPrompt
-            const vertexPrompt = useInterleavedProRefs
+            const rawVertexPrompt = useInterleavedProRefs
               ? joinPromptBlocks(subjectCountGuardrail, structuredStill)
               : sanitizedGeminiPrompt
+            const isPhotoreal = isPhotorealisticArtStyle(artStyle)
+            const vertexPrompt = sanitizePromptForGeminiMultimodal(rawVertexPrompt, {
+              isPhotorealistic: isPhotoreal,
+            })
+            const vertexNegativePrompt = sanitizePhotorealNegativeTermsForGemini(
+              finalNegativePrompt,
+              { isPhotorealistic: isPhotoreal }
+            )
 
             const preppedReferenceImages = await overlayLocationScaleOnReferenceImages(
               allReferenceImages.length > 0
@@ -3895,8 +3919,19 @@ async function postGenerateImage(req: NextRequest) {
               aspectRatio: '16:9',
               imageSize: effectiveImageSize,
               referenceImages: vertexReferenceImages,
-              ...(isBeatFrame ? {} : { negativePrompt: finalNegativePrompt }),
+              ...(isBeatFrame || !vertexNegativePrompt
+                ? {}
+                : { negativePrompt: vertexNegativePrompt }),
               ...(effectiveImageTier ? { modelTier: effectiveImageTier } : {}),
+              ...(effectiveImageTier !== 'eco'
+                ? {
+                    thinkingLevel:
+                      isWideEstablishingShotType(effectiveShotType) ||
+                      characterObjects.length >= 2
+                        ? 'high'
+                        : 'medium',
+                  }
+                : {}),
               failFastOnRateLimit:
                 requestedFailFastOnRateLimit === false
                   ? false
@@ -3972,7 +4007,14 @@ async function postGenerateImage(req: NextRequest) {
             generationProvider = 'kling'
             wasPolicyFallback = true
           } else {
-            const imagenPrompt = imagenStill
+            const isPhotoreal = isPhotorealisticArtStyle(artStyle)
+            const imagenPrompt = sanitizePromptForGeminiMultimodal(imagenStill, {
+              isPhotorealistic: isPhotoreal,
+            })
+            const vertexNegativePrompt = sanitizePhotorealNegativeTermsForGemini(
+              finalNegativePrompt,
+              { isPhotorealistic: isPhotoreal }
+            )
             const effectivePersonGeneration = effectiveExcludeCharacters
               ? 'dont_allow'
               : personGeneration || 'allow_adult'
@@ -3982,7 +4024,9 @@ async function postGenerateImage(req: NextRequest) {
               imageSize: effectiveImageSize,
               quality: effectiveImagenQuality,
               personGeneration: effectivePersonGeneration,
-              negativePrompt: finalNegativePrompt,
+              ...(isBeatFrame || !vertexNegativePrompt
+                ? {}
+                : { negativePrompt: vertexNegativePrompt }),
               deadlineAt: imageDeadlineAt,
               signal: req.signal,
             })

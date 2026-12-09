@@ -15,7 +15,12 @@ import {
 } from '@/lib/byok/resolveProviderCredential'
 import { fetchReferenceImageAsBase64 } from '@/lib/storage/fetchReferenceImage'
 import { escalateImagePromptForRetry } from '@/lib/generation/imagePolicyEscalation'
-import { GEMINI_IMAGE_MODELS } from '@/lib/config/modelConfig'
+import {
+  GEMINI_IMAGE_MODELS,
+  isDesignerGeminiImageModel,
+  resolveDesignerGeminiImageModel,
+  supportsGeminiImageThinkingLevel,
+} from '@/lib/config/modelConfig'
 import { priorityPaygoHeaders } from '@/lib/vertexai/priorityPaygo'
 import { runInVertexImageGate } from '@/lib/vertexai/vertexImageGate'
 import {
@@ -36,7 +41,7 @@ import { identityPlatesNeed560Warn } from '@/lib/vertexai/identityReferencePartN
 export { identityPlatesNeed560Warn, isIdentityReferencePartName } from '@/lib/vertexai/identityReferencePartName'
 
 export type VertexImageTier = 'eco' | 'designer' | 'director'
-export type VertexThinkingLevel = 'low' | 'high'
+export type VertexThinkingLevel = 'minimal' | 'low' | 'medium' | 'high'
 
 const GEMINI_IMAGE_TIER_CONFIG = {
   eco: { model: GEMINI_IMAGE_MODELS.flash, maxResolution: '2K' },
@@ -123,7 +128,7 @@ function boundedTimeout(ceiling: number, deadlineAt: number | undefined): number
 }
 
 function providerTimeoutFor(model: string, deadlineAt: number | undefined): number {
-  const ceiling = model.includes('pro-image') ? PRO_REQUEST_TIMEOUT_MS : FLASH_REQUEST_TIMEOUT_MS
+  const ceiling = isDesignerGeminiImageModel(model) ? PRO_REQUEST_TIMEOUT_MS : FLASH_REQUEST_TIMEOUT_MS
   return boundedTimeout(ceiling, deadlineAt)
 }
 
@@ -404,9 +409,10 @@ export function resolveVertexGeminiImageEndpoint(args: {
   regionalLocation: string
   regionPinned?: boolean
 }): { endpoint: string; effectiveLocation: string; apiVersion: string } {
-  const isGemini3 = args.model.includes('gemini-3')
+  const requiresGlobalEndpoint =
+    args.model.includes('gemini-3') || args.model.includes('nano-banana')
   const effectiveLocation =
-    isGemini3 || !args.regionPinned ? 'global' : args.regionalLocation
+    requiresGlobalEndpoint || !args.regionPinned ? 'global' : args.regionalLocation
   const isPreview = args.model.includes('preview')
   const apiVersion = isPreview ? 'v1beta1' : 'v1'
   const baseUrl =
@@ -510,7 +516,27 @@ export type VertexResponsePart = {
 }
 
 export function usesProImageReferenceLayout(model: string): boolean {
-  return model.includes('pro-image')
+  return isDesignerGeminiImageModel(model)
+}
+
+export function resolveGeminiImageThinkingConfig(
+  model: string,
+  thinkingLevel?: VertexThinkingLevel
+): { thinkingLevel: 'MINIMAL' | 'LOW' | 'MEDIUM' | 'HIGH' } | undefined {
+  if (!supportsGeminiImageThinkingLevel(model)) return undefined
+  const envLevel =
+    typeof process !== 'undefined'
+      ? (process.env.VERTEX_GEMINI_IMAGE_THINKING_LEVEL?.trim().toLowerCase() as
+          | VertexThinkingLevel
+          | undefined)
+      : undefined
+  const resolved = thinkingLevel || envLevel
+  if (!resolved) return undefined
+  const upper = resolved.toUpperCase()
+  if (upper === 'MINIMAL' || upper === 'LOW' || upper === 'MEDIUM' || upper === 'HIGH') {
+    return { thinkingLevel: upper }
+  }
+  return undefined
 }
 
 export function effectiveImageSizeForModel(
@@ -686,7 +712,7 @@ function logPromptImageTokenUsage(
       `[Vertex Gemini Image] 0 IMAGE tokens with ${referenceCount} reference(s) attached — Vertex dropped the parts`
     )
   } else if (
-    model.includes('pro-image') &&
+    isDesignerGeminiImageModel(model) &&
     perRef != null &&
     perRef <= 560 &&
     identityPlatesNeed560Warn(referenceImages)
@@ -831,8 +857,7 @@ async function generateVertexGeminiImageAttempt(
   if (tier === 'eco' || useFlashFallback) {
     model = GEMINI_IMAGE_TIER_CONFIG.eco.model
   } else {
-    model =
-      process.env.VERTEX_GEMINI_IMAGE_PRO_MODEL || GEMINI_IMAGE_TIER_CONFIG.designer.model
+    model = resolveDesignerGeminiImageModel()
   }
 
   let endpoint: string
@@ -957,10 +982,12 @@ async function generateVertexGeminiImageAttempt(
   const attachMs = Date.now() - attemptStarted
 
   const effectiveImageSize = effectiveImageSizeForModel(model, options.imageSize)
+  const thinkingConfig = resolveGeminiImageThinkingConfig(model, options.thinkingLevel)
   const requestBody = {
     contents: [{ role: 'user', parts }],
     generationConfig: {
       responseModalities: ['TEXT', 'IMAGE'],
+      ...(thinkingConfig ? { thinkingConfig } : {}),
       ...(options.aspectRatio || effectiveImageSize
         ? {
             imageConfig: {
@@ -1032,7 +1059,7 @@ async function generateVertexGeminiImageAttempt(
     })
   } catch (error) {
     if (error instanceof Error && error.name === 'AbortError') {
-      if (model.includes('pro-image') && canFallbackToEcoTier(options)) {
+      if (isDesignerGeminiImageModel(model) && canFallbackToEcoTier(options)) {
         console.warn(
           `[Vertex Gemini Image] ${model} timed out after ${providerTimeoutFor(model, options.deadlineAt)}ms, falling back to ${GEMINI_IMAGE_TIER_CONFIG.eco.model}`
         )
@@ -1041,7 +1068,7 @@ async function generateVertexGeminiImageAttempt(
         }
         return generateVertexGeminiImage({ ...options, modelTier: 'eco' }, 0)
       }
-      if (model.includes('pro-image') && referenceCountExceedsEcoCap(options.referenceImages)) {
+      if (isDesignerGeminiImageModel(model) && referenceCountExceedsEcoCap(options.referenceImages)) {
         console.warn(
           `[Vertex Gemini Image] ${model} timed out with ${options.referenceImages?.length ?? 0} refs (exceeds eco cap ${MAX_REFERENCE_IMAGES_ECO}); retrying pro model`
         )
@@ -1118,7 +1145,7 @@ async function generateVertexGeminiImageAttempt(
         } after ${retryCount + 1} attempt(s): ${errorText}`
       )
     }
-    if (response.status === 429 && model.includes('pro-image')) {
+    if (response.status === 429 && isDesignerGeminiImageModel(model)) {
       if (hasIdentityReferenceImages(options)) {
         const allowIdentityRefRetry =
           retryCount < MAX_RETRIES && !deadlinePassed(options.deadlineAt)
@@ -1188,7 +1215,7 @@ async function generateVertexGeminiImageAttempt(
     }
     if (
       response.status === 404 &&
-      model.includes('pro-image') &&
+      isDesignerGeminiImageModel(model) &&
       referenceCountExceedsEcoCap(options.referenceImages)
     ) {
       console.warn(
@@ -1207,7 +1234,7 @@ async function generateVertexGeminiImageAttempt(
     throw new Error(`Vertex Gemini Image error ${response.status}: ${errorText}`)
   }
 
-  if (!isByok && model.includes('pro-image')) proModelRateLimitedUntil = null
+  if (!isByok && isDesignerGeminiImageModel(model)) proModelRateLimitedUntil = null
 
   const data = await response.json()
   logPromptImageTokenUsage(

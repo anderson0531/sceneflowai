@@ -8,6 +8,7 @@ import {
   countPromptImageTokens,
   effectiveImageSizeForModel,
   usesProImageReferenceLayout,
+  resolveGeminiImageThinkingConfig,
   generateVertexGeminiImage,
   identityPlatesNeed560Warn,
   isIdentityReferencePartName,
@@ -274,9 +275,41 @@ describe('effectiveImageSizeForModel', () => {
 })
 
 describe('usesProImageReferenceLayout', () => {
-  it('is true only for pro-image model ids', () => {
+  it('is true for pro-image and Nano Banana 2.1 / 3 designer model ids', () => {
     expect(usesProImageReferenceLayout(GEMINI_IMAGE_MODELS.pro)).toBe(true)
+    expect(usesProImageReferenceLayout(GEMINI_IMAGE_MODELS.nanoBanana21)).toBe(true)
+    expect(usesProImageReferenceLayout(GEMINI_IMAGE_MODELS.nanoBanana3)).toBe(true)
     expect(usesProImageReferenceLayout(GEMINI_IMAGE_MODELS.flash)).toBe(false)
+  })
+})
+
+describe('resolveGeminiImageThinkingConfig & Nano Banana 3 routing', () => {
+  it('routes Nano Banana 3 and 2.1 to global v1 endpoint even when a region is pinned', () => {
+    for (const model of [GEMINI_IMAGE_MODELS.nanoBanana3, GEMINI_IMAGE_MODELS.nanoBanana21]) {
+      const { effectiveLocation, apiVersion, endpoint } = resolveVertexGeminiImageEndpoint({
+        model,
+        projectId: 'sceneflowai-test',
+        regionalLocation: 'us-central1',
+        regionPinned: true,
+      })
+      expect(effectiveLocation).toBe('global')
+      expect(apiVersion).toBe('v1')
+      expect(endpoint).toBe(
+        `https://aiplatform.googleapis.com/v1/projects/sceneflowai-test/locations/global/publishers/google/models/${model}:generateContent`
+      )
+      expect(gatewayIds().has(model)).toBe(true)
+    }
+  })
+
+  it('emits thinkingConfig only on models supporting selectable thinking levels', () => {
+    expect(resolveGeminiImageThinkingConfig(GEMINI_IMAGE_MODELS.nanoBanana3, 'high')).toEqual({
+      thinkingLevel: 'HIGH',
+    })
+    expect(resolveGeminiImageThinkingConfig(GEMINI_IMAGE_MODELS.nanoBanana21, 'medium')).toEqual({
+      thinkingLevel: 'MEDIUM',
+    })
+    expect(resolveGeminiImageThinkingConfig(GEMINI_IMAGE_MODELS.pro, 'high')).toBeUndefined()
+    expect(resolveGeminiImageThinkingConfig(GEMINI_IMAGE_MODELS.flash, 'low')).toBeUndefined()
   })
 })
 
@@ -488,6 +521,39 @@ describe('generateVertexGeminiImage request shape', () => {
       imageSize: '2K',
     })
     expect(body.generationConfig.mediaResolution).toBeUndefined()
+    expect(body.generationConfig.thinkingConfig).toBeUndefined()
+  })
+
+  it('sends thinkingConfig and 2K imageConfig when VERTEX_GEMINI_IMAGE_PRO_MODEL uses gemini-nano-banana-3', async () => {
+    const previous = process.env.VERTEX_GEMINI_IMAGE_PRO_MODEL
+    process.env.VERTEX_GEMINI_IMAGE_PRO_MODEL = GEMINI_IMAGE_MODELS.nanoBanana3
+    try {
+      const fetchMock = vi.fn().mockResolvedValue(imageResponse())
+      vi.stubGlobal('fetch', fetchMock)
+
+      await generateVertexGeminiImage({
+        prompt: 'WIDE SCENE PROMPT',
+        modelTier: 'designer',
+        imageSize: '2K',
+        aspectRatio: '16:9',
+        thinkingLevel: 'high',
+        referenceImages: [
+          { base64Image: 'aaa', mimeType: 'image/png', name: 'person [1]' },
+        ],
+      })
+
+      const url = String(fetchMock.mock.calls[0]?.[0])
+      expect(url).toContain('/locations/global/publishers/google/models/gemini-nano-banana-3:generateContent')
+      const body = requestBodyFromFetch(fetchMock)
+      expect(body.generationConfig.imageConfig).toEqual({
+        aspectRatio: '16:9',
+        imageSize: '2K',
+      })
+      expect(body.generationConfig.thinkingConfig).toEqual({ thinkingLevel: 'HIGH' })
+    } finally {
+      if (previous === undefined) delete process.env.VERTEX_GEMINI_IMAGE_PRO_MODEL
+      else process.env.VERTEX_GEMINI_IMAGE_PRO_MODEL = previous
+    }
   })
 
   it('classifies identity labels separately from wardrobe and props', () => {
