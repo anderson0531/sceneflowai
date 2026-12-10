@@ -328,7 +328,10 @@ interface ProductionReadiness {
 
 interface ScriptPanelProps {
   script: any
-  onScriptChange: (script: any, options?: { trustIncomingAudio?: boolean }) => void
+  onScriptChange: (
+    script: any,
+    options?: { trustIncomingAudio?: boolean; serverScriptUpdatedAt?: string }
+  ) => void
   /** Apply one server-confirmed audio slot without a full-project GET refresh. */
   onAudioSlotSaved?: (payload: AudioSlotSavedPayload) => void
   isGenerating: boolean
@@ -4840,7 +4843,10 @@ interface SceneCardProps {
   // Ken Burns toggle and script updates
   scenes?: any[]
   script?: any
-  onScriptChange?: (script: any, options?: { trustIncomingAudio?: boolean }) => void
+  onScriptChange?: (
+    script: any,
+    options?: { trustIncomingAudio?: boolean; serverScriptUpdatedAt?: string }
+  ) => void
   // Image edit modal access
   setEditingImageData?: (data: { url: string; sceneIdx: number; segmentId?: string; frameType?: 'start' | 'end'; sceneId?: string } | null) => void
   setImageEditModalOpen?: (open: boolean) => void
@@ -5998,7 +6004,10 @@ function SceneCard({
   const sceneNarrationCues = useMemo(() => getSceneNarrationCues(scene), [scene])
 
   const handleNarrationSceneUpdated = useCallback(
-    async (updatedScene: Record<string, unknown>) => {
+    async (
+      updatedScene: Record<string, unknown>,
+      meta?: { scriptUpdatedAt?: string }
+    ) => {
       if (!onScriptChange || !script || !Array.isArray(scenes)) return
       const current = scenes[sceneIdx]
       if (!current) return
@@ -6007,10 +6016,15 @@ function SceneCard({
         ...current,
         ...updatedScene,
       }
-      await onScriptChange({
-        ...script,
-        script: { ...script.script, scenes: updatedScenes },
-      })
+      await onScriptChange(
+        {
+          ...script,
+          script: { ...script.script, scenes: updatedScenes },
+        },
+        meta?.scriptUpdatedAt
+          ? { serverScriptUpdatedAt: meta.scriptUpdatedAt }
+          : undefined
+      )
     },
     [onScriptChange, script, scenes, sceneIdx]
   )

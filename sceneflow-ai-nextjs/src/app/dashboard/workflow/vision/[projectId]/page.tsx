@@ -44,6 +44,11 @@ import {
   refreshQueuedScriptPut,
 } from '@/lib/projects/refreshQueuedScriptPut'
 import {
+  applyVisionPhasePatchToProject,
+  mergeFetchedProjectPreservingPendingBookmark,
+  shouldAdvanceScriptTimestamp,
+} from '@/lib/projects/visionProjectStateSync'
+import {
   applyScenePreservation,
   shouldRegenerateSceneDirection,
   shouldSkipBeatRederivation,
@@ -1092,6 +1097,9 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
   const scriptRef = useRef<any>(null)
   const projectRef = useRef<any>(null)
   const charactersRef = useRef<any[]>([])
+  const sceneBookmarkRef = useRef<SceneBookmark | null>(null)
+  const bookmarkMutationSeqRef = useRef(0)
+  const pendingBookmarkSaveCountRef = useRef(0)
   /** Serializes wardrobe persist updates per character to avoid concurrent read-modify-write races. */
   const wardrobePersistQueuesRef = useRef<Map<string, Promise<void>>>(new Map())
   /** Blocks stale handleScriptChange saves from reverting audio during bulk regen. */
@@ -1152,6 +1160,31 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
   useEffect(() => { projectRef.current = project }, [project])
   useEffect(() => { charactersRef.current = characters }, [characters])
 
+  const updateProjectState = useCallback(
+    (
+      visionPatch:
+        | Record<string, unknown>
+        | ((prevVisionPhase: Record<string, any>) => Record<string, unknown>),
+      metadataPatch?: Record<string, unknown>,
+      options?: { allowTimestampRewind?: boolean }
+    ) => {
+      if (projectRef.current) {
+        projectRef.current = applyVisionPhasePatchToProject(
+          projectRef.current,
+          visionPatch,
+          metadataPatch,
+          options
+        )
+      }
+      setProject((prev) =>
+        applyVisionPhasePatchToProject(prev, visionPatch, metadataPatch, options)
+      )
+    },
+    []
+  )
+  const updateProjectStateRef = useRef(updateProjectState)
+  updateProjectStateRef.current = updateProjectState
+
   // [REVERSION-DEBUG] Helper to create script fingerprint for tracking stale writes
   const getScriptFingerprint = (s: any) => {
     if (!s) return 'null'
@@ -1191,10 +1224,16 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
         options?.mintScriptUpdatedAt ||
         options?.persistSceneIds?.length
       ) {
+        const liveScriptUpdatedAt = (
+          projectRef.current?.metadata?.visionPhase as Record<string, any> | undefined
+        )?.scriptUpdatedAt as string | undefined
         bodyToSend = refreshQueuedScriptPut(body, {
           liveScript: options.refreshLiveScript ? scriptRef.current : undefined,
           replaceScript: Boolean(options.refreshLiveScript && scriptRef.current),
           mintScriptUpdatedAt: options.mintScriptUpdatedAt !== false,
+          ...(options.mintScriptUpdatedAt === false && liveScriptUpdatedAt
+            ? { liveScriptUpdatedAt }
+            : {}),
           persistSceneIds: options.persistSceneIds,
         })
       }
@@ -1274,23 +1313,19 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
               setScript(serverScript)
               scriptRef.current = serverScript
               setScriptEditedAt(Date.now())
-              const currentProject = projectRef.current
-              if (currentProject) {
-                const refreshedProject = {
-                  ...currentProject,
-                  metadata: {
-                    ...currentProject.metadata,
-                    visionPhase: {
-                      ...currentProject.metadata?.visionPhase,
-                      script: serverScript,
-                      scenes: serverScript?.script?.scenes,
-                      ...(typeof serverAt === 'string' ? { scriptUpdatedAt: serverAt } : {}),
-                    },
-                  },
-                }
-                projectRef.current = refreshedProject
-                setProject(refreshedProject)
-                saveBaselineRef.current = captureSaveBaselineFromMetadata(refreshedProject.metadata)
+              updateProjectStateRef.current(
+                {
+                  script: serverScript,
+                  scenes: serverScript?.script?.scenes,
+                  ...(typeof serverAt === 'string' ? { scriptUpdatedAt: serverAt } : {}),
+                },
+                undefined,
+                { allowTimestampRewind: true }
+              )
+              if (projectRef.current?.metadata) {
+                saveBaselineRef.current = captureSaveBaselineFromMetadata(
+                  projectRef.current.metadata
+                )
               }
               toast.warning(
                 'That script edit did not save because a newer copy was already stored. The editor was updated to match.'
@@ -1429,24 +1464,14 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
       const persistedReferences = { ...references }
       delete persistedReferences.replaceObjectReferences
 
-      const existingMetadata = currentProject?.metadata || {}
-      const existingVisionPhase = existingMetadata.visionPhase || {}
-      const nextMetadata = {
-        ...existingMetadata,
-        visionPhase: {
-          ...existingVisionPhase,
+      if (currentProject) {
+        updateProjectState((prevVision) => ({
           ...options.extraVisionPhase,
           references: {
-            ...(existingVisionPhase.references || {}),
+            ...(prevVision.references || {}),
             ...persistedReferences,
           },
-        },
-      }
-
-      if (currentProject) {
-        const syncedProject = { ...currentProject, metadata: nextMetadata }
-        projectRef.current = syncedProject
-        setProject(syncedProject)
+        }))
       }
 
       return serializedProjectSave(
@@ -1457,7 +1482,7 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
         options.debugLabel
       )
     },
-    [project, serializedProjectSave]
+    [project, serializedProjectSave, updateProjectState]
   )
 
   const persistVisionCharacters = useCallback(
@@ -1466,58 +1491,41 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
       setCharacters(charactersToSave)
 
       const currentProject = projectRef.current || project
-      const existingMetadata = currentProject?.metadata || {}
-      const existingVisionPhase = existingMetadata.visionPhase || {}
+      const existingVisionPhase = currentProject?.metadata?.visionPhase || {}
       const currentScript = scriptRef.current || script
       const currentScenes =
         currentScript?.script?.scenes ??
         existingVisionPhase.scenes ??
         scenes
 
-      const syncedMetadata = {
-        ...existingMetadata,
-        visionPhase: {
-          ...existingVisionPhase,
-          script: currentScript,
-          scenes: currentScenes,
-          characters: charactersToSave,
-        },
-      }
-
       const response = await serializedProjectSave(
         visionPhasePut({ characters: charactersToSave }),
         debugLabel || 'persistVisionCharacters'
       )
 
-      if (response.ok && currentProject) {
-        const syncedProject = { ...currentProject, metadata: syncedMetadata }
-        projectRef.current = syncedProject
-        setProject(syncedProject)
+      if (response.ok) {
+        const latestScript = scriptRef.current || currentScript
+        const latestScenes = latestScript?.script?.scenes ?? currentScenes
+        updateProjectState({
+          script: latestScript,
+          scenes: latestScenes,
+          characters: charactersToSave,
+        })
       }
 
       return response
     },
-    [project, script, scenes, serializedProjectSave]
+    [project, script, scenes, serializedProjectSave, updateProjectState]
   )
 
   const handleDismissImportOnboarding = useCallback(async () => {
     if (!project?.id || isDismissingImportOnboarding) return
     setIsDismissingImportOnboarding(true)
     try {
-      const freshMetadata = { ...(projectRef.current || project)?.metadata }
-      const freshVisionPhase = { ...(freshMetadata.visionPhase || {}) }
-      freshVisionPhase.importOnboardingDismissed = true
-      freshMetadata.visionPhase = freshVisionPhase
-
-      setProject((prev: any) =>
-        prev ? { ...prev, metadata: freshMetadata } : prev
-      )
-      if (projectRef.current) {
-        projectRef.current = { ...projectRef.current, metadata: freshMetadata }
-      }
+      updateProjectState({ importOnboardingDismissed: true })
 
       await serializedProjectSave(
-        { metadata: freshMetadata },
+        visionPhasePut({ importOnboardingDismissed: true }),
         'dismiss-import-onboarding'
       )
     } catch (error) {
@@ -1525,7 +1533,7 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
     } finally {
       setIsDismissingImportOnboarding(false)
     }
-  }, [project, isDismissingImportOnboarding, serializedProjectSave])
+  }, [project?.id, isDismissingImportOnboarding, serializedProjectSave, updateProjectState])
 
   const persistVisionScriptScenes = useCallback(async (
     rawUpdatedScenes: any[],
@@ -1587,11 +1595,7 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
         },
       },
       debugLabel || 'persistVisionScriptScenes',
-      {
-        refreshLiveScript: true,
-        mintScriptUpdatedAt: !preserveTimestamp,
-        persistSceneIds,
-      }
+      { refreshLiveScript: true, mintScriptUpdatedAt: !preserveTimestamp, persistSceneIds }
     )
 
     if (!response.ok) {
@@ -1605,18 +1609,15 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
         ? putAck.scriptUpdatedAt
         : existingScriptUpdatedAt
 
-    const syncedMetadata = {
-      ...currentProject.metadata,
-      visionPhase: {
-        ...currentProject.metadata?.visionPhase,
+    if (!putAck?.staleScriptWriteBlocked) {
+      updateProjectStateRef.current({
         script: updatedScript,
         scenes: updatedScenes,
-        ...(authoritativeScriptUpdatedAt ? { scriptUpdatedAt: authoritativeScriptUpdatedAt } : {}),
-      },
+        ...(authoritativeScriptUpdatedAt
+          ? { scriptUpdatedAt: authoritativeScriptUpdatedAt }
+          : {}),
+      })
     }
-    const syncedProject = { ...currentProject, metadata: syncedMetadata }
-    projectRef.current = syncedProject
-    setProject(syncedProject)
 
     return true
   }, [serializedProjectSave])
@@ -1676,25 +1677,13 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
      * the whole script as a stale write. That is the 43-minute `deltaMs` in the
      * `STALE SCRIPT WRITE BLOCKED` logs.
      */
-    const currentProject = projectRef.current
-    if (currentProject) {
-      const refreshedProject = {
-        ...currentProject,
-        metadata: {
-          ...currentProject.metadata,
-          visionPhase: {
-            ...currentProject.metadata?.visionPhase,
-            ...(typeof visionPhase?.scriptUpdatedAt === 'string'
-              ? { scriptUpdatedAt: visionPhase.scriptUpdatedAt }
-              : {}),
-            script: sanitizedScript,
-            scenes: finalScenes,
-          },
-        },
-      }
-      projectRef.current = refreshedProject
-      setProject(refreshedProject)
-    }
+    updateProjectState({
+      ...(typeof visionPhase?.scriptUpdatedAt === 'string'
+        ? { scriptUpdatedAt: visionPhase.scriptUpdatedAt }
+        : {}),
+      script: sanitizedScript,
+      scenes: finalScenes,
+    })
 
     if (options?.repairIfRicher) {
       const dbScore = totalStoryboardMediaScore(dbCanonicalScenes)
@@ -1703,7 +1692,7 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
         await persistVisionScriptScenes(finalScenes, 'rehydrateScriptFromProject-repair')
       }
     }
-  }, [persistVisionScriptScenes])
+  }, [persistVisionScriptScenes, updateProjectState])
 
   
   // Collapsible sidebar sections
@@ -2056,7 +2045,7 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
 
   const handleScriptChange = useCallback(async (
     updatedScript: any,
-    options?: { trustIncomingAudio?: boolean }
+    options?: { trustIncomingAudio?: boolean; serverScriptUpdatedAt?: string }
   ) => {
     const canonical = scriptRef.current
     const incomingScenes = updatedScript?.script?.scenes || []
@@ -2085,6 +2074,10 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
     scriptRef.current = mergedScript
     setScriptEditedAt(Date.now())
     syncProductionPromptsForScenes(mergedScenes)
+
+    if (typeof options?.serverScriptUpdatedAt === 'string' && options.serverScriptUpdatedAt) {
+      updateProjectState({ scriptUpdatedAt: options.serverScriptUpdatedAt })
+    }
     
     // Guard: Don't save if projectId is invalid
     if (!isValidProjectId(projectId)) {
@@ -2099,29 +2092,21 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
     
     // Save to database
     // RACE CONDITION FIX: Use projectRef for latest metadata instead of stale closure
-    const currentProject = projectRef.current || project
+    const currentProject = projectRef.current
     if (mergedScenes.length > 0 && currentProject) {
       beginPromptSync()
       try {
-        const existingMetadata = currentProject?.metadata || {}
-        const existingVisionPhase = existingMetadata.visionPhase || {}
+        const existingVisionPhase = currentProject?.metadata?.visionPhase || {}
         // Preserve existing timestamp unless this is a substantive script edit (not audio regen)
         const existingScriptUpdatedAt = existingVisionPhase.scriptUpdatedAt as string | undefined
         const scriptUpdatedAt = audioRegenInProgressRef.current
           ? existingScriptUpdatedAt || new Date().toISOString()
           : new Date().toISOString()
         
-        const payload = {
-          metadata: {
-            ...existingMetadata,
-            visionPhase: {
-              ...existingVisionPhase,
-              script: mergedScript,
-              scenes: mergedScenes,
-              scriptUpdatedAt
-            }
-          }
-        }
+        const payload = visionPhasePut({
+          script: mergedScript,
+          scriptUpdatedAt,
+        })
         
         const [response] = await Promise.all([
           serializedProjectSave(
@@ -2139,6 +2124,21 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
             toast.error('Failed to save script changes')
           } catch {}
         } else {
+          const putAck = await response.clone().json().catch(() => null)
+          if (!putAck?.staleScriptWriteBlocked) {
+            const latestScript = scriptRef.current || mergedScript
+            const latestScenes = latestScript?.script?.scenes ?? mergedScenes
+            const syncedAt = !putAck?.skippedNoOp
+              ? typeof putAck?.scriptUpdatedAt === 'string'
+                ? putAck.scriptUpdatedAt
+                : scriptUpdatedAt
+              : undefined
+            updateProjectState({
+              script: latestScript,
+              scenes: latestScenes,
+              ...(syncedAt ? { scriptUpdatedAt: syncedAt } : {}),
+            })
+          }
           console.log('[handleScriptChange] Script saved to database')
         }
       } catch (error) {
@@ -2151,7 +2151,7 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
         endPromptSync()
       }
     }
-  }, [projectId, syncProductionPromptsForScenes, beginPromptSync, endPromptSync])
+  }, [projectId, serializedProjectSave, syncProductionPromptsForScenes, beginPromptSync, endPromptSync, updateProjectState])
 
   const handleAudioSlotSaved = useCallback((payload: AudioSlotSavedPayload) => {
     setScript((prev) => {
@@ -2334,11 +2334,14 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
   useEffect(() => {
     const bookmark = visionBookmarkSlice
     if (bookmark && (bookmark.sceneId || bookmark.sceneNumber)) {
-      setSceneBookmark({
+      const normalizedBookmark: SceneBookmark = {
         sceneId: bookmark.sceneId || `scene-${bookmark.sceneNumber ?? 1}`,
         sceneNumber: Number(bookmark.sceneNumber) || 1
-      })
+      }
+      sceneBookmarkRef.current = normalizedBookmark
+      setSceneBookmark(normalizedBookmark)
     } else {
+      sceneBookmarkRef.current = null
       setSceneBookmark(null)
     }
   }, [project?.id, visionBookmarkSlice])
@@ -2939,38 +2942,37 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
   const handleBookmarkScene = useCallback(
     async (bookmark: SceneBookmark | null) => {
       if (!projectId) return
-      setSceneBookmark(bookmark)
-      setProject(prev => {
-        if (!prev) return prev
-        const prevMetadata = prev.metadata || {}
-        const nextVisionPhase = {
-          ...(prevMetadata.visionPhase || {}),
-          bookmark: bookmark ? bookmark : null
-        }
-        return {
-          ...prev,
-          metadata: {
-            ...prevMetadata,
-            visionPhase: nextVisionPhase
-          }
-        }
-      })
+      const normalizedBookmark = bookmark ? bookmark : null
+      const previousBookmark = sceneBookmarkRef.current
+      const mutationSeq = ++bookmarkMutationSeqRef.current
+      sceneBookmarkRef.current = normalizedBookmark
+      setSceneBookmark(normalizedBookmark)
+      updateProjectState({ bookmark: normalizedBookmark })
+      pendingBookmarkSaveCountRef.current += 1
 
       try {
         const res = await serializedProjectSave(
-          visionPhasePut({ bookmark: bookmark ? bookmark : null }),
+          visionPhasePut({ bookmark: normalizedBookmark }),
           'handleSaveBookmark'
         )
         if (!res.ok) throw new Error(`Bookmark save failed: ${res.status}`)
       } catch (error) {
         console.error('[Bookmark] Failed to save bookmark', error)
-        try {
-          const { toast } = require('sonner')
-          toast.error('Failed to save bookmark')
-        } catch {}
+        if (bookmarkMutationSeqRef.current === mutationSeq) {
+          const rollbackBookmark = previousBookmark ?? null
+          sceneBookmarkRef.current = rollbackBookmark
+          setSceneBookmark(rollbackBookmark)
+          updateProjectState({ bookmark: rollbackBookmark })
+        }
+        throw error
+      } finally {
+        pendingBookmarkSaveCountRef.current = Math.max(
+          0,
+          pendingBookmarkSaveCountRef.current - 1
+        )
       }
     },
-    [serializedProjectSave]
+    [projectId, serializedProjectSave, updateProjectState]
   )
 
   // Handle marking workflow steps as complete
@@ -8083,7 +8085,7 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
               idx === sceneIndex ? updateScene(scene) : scene
             )
             
-            const currentMetadata = project.metadata ?? {}
+            const currentMetadata = projectRef.current?.metadata ?? project.metadata ?? {}
             const currentVisionPhase = currentMetadata.visionPhase ?? {}
             
             const nextVisionPhase = {
@@ -8622,15 +8624,7 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
 
     const currentProject = projectRef.current || project
     if (currentProject) {
-      const updatedProject = {
-        ...currentProject,
-        metadata: {
-          ...currentProject.metadata,
-          imageQuality: quality,
-        },
-      }
-      projectRef.current = updatedProject
-      setProject(updatedProject)
+      updateProjectState({}, { imageQuality: quality })
 
       try {
         await serializedProjectSave(
@@ -8663,19 +8657,10 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
 
     const currentProject = projectRef.current || project
     if (currentProject) {
-      const updatedProject = {
-        ...currentProject,
-        metadata: {
-          ...currentProject.metadata,
-          visionPhase: {
-            ...currentProject.metadata?.visionPhase,
-            narrationVoice: voiceConfig,
-            characters: updatedCharacters,
-          },
-        },
-      }
-      projectRef.current = updatedProject
-      setProject(updatedProject)
+      updateProjectState({
+        narrationVoice: voiceConfig,
+        characters: updatedCharacters,
+      })
 
       try {
         await serializedProjectSave(
@@ -8741,22 +8726,13 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
     
     const currentProject = projectRef.current || project
     if (currentProject) {
-      const updatedProject = {
-        ...currentProject,
-        metadata: {
-          ...currentProject.metadata,
-          visionPhase: {
-            ...currentProject.metadata?.visionPhase,
-            characters: updatedCharacters,
-            narrationVoice:
-              updatedCharacter.type === 'narrator' ? voiceConfig : narrationVoice,
-            descriptionVoice:
-              updatedCharacter.type === 'description' ? voiceConfig : descriptionVoice,
-          },
-        },
-      }
-      projectRef.current = updatedProject
-      setProject(updatedProject)
+      updateProjectState({
+        characters: updatedCharacters,
+        narrationVoice:
+          updatedCharacter.type === 'narrator' ? voiceConfig : narrationVoice,
+        descriptionVoice:
+          updatedCharacter.type === 'description' ? voiceConfig : descriptionVoice,
+      })
 
       // Save to database via delta PUT so unrelated slices are untouched
       try {
@@ -9184,6 +9160,7 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
 
     const hydrateImages = async () => {
       setIsHydratingImages(true)
+      const bookmarkSeqAtFetchStart = bookmarkMutationSeqRef.current
       try {
         console.log('[VisionPage] Phase 2: hydrating deferred images...')
         // Move leftover data URIs to Blob first. Project GET no longer echoes
@@ -9245,7 +9222,24 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
         // delta PUTs compare against real URLs rather than Phase 1 'deferred' sentinels.
         saveBaselineRef.current = captureSaveBaselineFromMetadata(fullProj.metadata)
 
-        const hydratedProject = { ...fullProj, metadata: hydrated.projectMetadata }
+        const bookmarkChangedDuringHydration =
+          bookmarkMutationSeqRef.current !== bookmarkSeqAtFetchStart ||
+          pendingBookmarkSaveCountRef.current > 0
+        const { project: hydratedProject, preservedBookmark } =
+          mergeFetchedProjectPreservingPendingBookmark(
+            { ...fullProj, metadata: hydrated.projectMetadata },
+            {
+              bookmarkChangedDuringFetch: bookmarkChangedDuringHydration,
+              pendingBookmark: sceneBookmarkRef.current,
+            }
+          )
+        if (preservedBookmark && pendingBookmarkSaveCountRef.current === 0) {
+          saveBaselineRef.current.visionKeyDigests.set(
+            'bookmark',
+            fastJsonFingerprint(sceneBookmarkRef.current ?? null)
+          )
+        }
+
         setProject(hydratedProject)
         projectRef.current = hydratedProject
         useStore.getState().setCurrentProject(hydratedProject)
@@ -9254,7 +9248,7 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
           pendingPersistAfterHydrationRef.current = false
           try {
             await serializedProjectSave(
-              { metadata: hydrated.projectMetadata },
+              { metadata: hydratedProject.metadata },
               'phase2-hydrate-persist'
             )
           } catch (persistErr) {
@@ -10603,6 +10597,7 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
     try {
       // Phase 1: fetch lite project metadata and production takes in parallel
       // to eliminate the sequential network + DB roundtrip waterfall.
+      const bookmarkSeqAtLoadStart = bookmarkMutationSeqRef.current
       const cacheBuster = `_t=${Date.now()}`
       const [res, productionRes] = await Promise.all([
         fetch(`/api/projects/${projectId}?lite=true&${cacheBuster}`, {
@@ -10651,16 +10646,16 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
       
       const data = await res.json()
       
-      const proj = data.project || data
+      const rawProj = data.project || data
       if (productionRes && productionRes.ok) {
         try {
           const productionData = await productionRes.json()
           const production = productionData.production
           if (production && typeof production === 'object') {
-            proj.metadata = {
-              ...proj.metadata,
+            rawProj.metadata = {
+              ...rawProj.metadata,
               visionPhase: {
-                ...proj.metadata?.visionPhase,
+                ...rawProj.metadata?.visionPhase,
                 production,
               },
             }
@@ -10673,7 +10668,22 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
       }
       // Capture raw server-loaded metadata & production baseline BEFORE client migrations
       // so delta saves only upload scenes & slices that actually changed.
-      saveBaselineRef.current = captureSaveBaselineFromMetadata(proj.metadata)
+      saveBaselineRef.current = captureSaveBaselineFromMetadata(rawProj.metadata)
+
+      const bookmarkChangedDuringLoad =
+        bookmarkMutationSeqRef.current !== bookmarkSeqAtLoadStart ||
+        pendingBookmarkSaveCountRef.current > 0
+      const { project: proj, preservedBookmark } =
+        mergeFetchedProjectPreservingPendingBookmark(rawProj, {
+          bookmarkChangedDuringFetch: bookmarkChangedDuringLoad,
+          pendingBookmark: sceneBookmarkRef.current,
+        })
+      if (preservedBookmark && pendingBookmarkSaveCountRef.current === 0) {
+        saveBaselineRef.current.visionKeyDigests.set(
+          'bookmark',
+          fastJsonFingerprint(sceneBookmarkRef.current ?? null)
+        )
+      }
 
       const liteMode = !!data.liteMode
       const base64Size = typeof data.base64Size === 'number' ? data.base64Size : 0
@@ -10703,6 +10713,7 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
         })
       }
 
+      projectRef.current = proj
       setProject(proj)
       // Keep global store in sync so Final Cut / sidebar links that rely on `currentProject` work
       useStore.getState().setCurrentProject(proj)
@@ -10919,15 +10930,7 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
               sceneCount: visionPhase.script?.script?.scenes?.length || 0
             })
             queuePersist(
-              {
-                metadata: {
-                  ...proj.metadata,
-                  visionPhase: {
-                    ...visionPhase,
-                    characters: charactersWithRole,
-                  },
-                },
-              },
+              visionPhasePut({ characters: charactersWithRole }),
               'loadProject-voiceConfigFix'
             )
           }
@@ -10949,15 +10952,7 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
               sceneCount: visionPhase.script?.script?.scenes?.length || 0
             })
             queuePersist(
-              {
-                metadata: {
-                  ...proj.metadata,
-                  visionPhase: {
-                    ...visionPhase,
-                    characters: charactersWithIds,
-                  },
-                },
-              },
+              visionPhasePut({ characters: charactersWithIds }),
               'loadProject-characterIdMigration'
             )
           }
@@ -11015,15 +11010,7 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
           if (needsWardrobeDedup) {
             console.log('[Load Project] Saving wardrobe deduplication')
             queuePersist(
-              {
-                metadata: {
-                  ...proj.metadata,
-                  visionPhase: {
-                    ...visionPhase,
-                    characters: charactersWithIds,
-                  },
-                },
-              },
+              visionPhasePut({ characters: charactersWithIds }),
               'loadProject-wardrobeDedup'
             )
           }
@@ -11048,15 +11035,7 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
                         // Save to visionPhase.narrationVoice for backward compatibility
             if (!visionPhase.narrationVoice || visionPhase.narrationVoice.voiceId !== narratorChar.voiceConfig.voiceId) {
               queuePersist(
-                {
-                  metadata: {
-                    ...proj.metadata,
-                    visionPhase: {
-                      ...visionPhase,
-                      narrationVoice: narratorChar.voiceConfig,
-                    },
-                  },
-                },
+                visionPhasePut({ narrationVoice: narratorChar.voiceConfig }),
                 'loadProject-narrationVoiceSync'
               )
             }
@@ -11070,15 +11049,7 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
 
             if (!visionPhase.descriptionVoice || visionPhase.descriptionVoice.voiceId !== descriptionChar.voiceConfig.voiceId) {
               queuePersist(
-                {
-                  metadata: {
-                    ...proj.metadata,
-                    visionPhase: {
-                      ...visionPhase,
-                      descriptionVoice: descriptionChar.voiceConfig,
-                    },
-                  },
-                },
+                visionPhasePut({ descriptionVoice: descriptionChar.voiceConfig }),
                 'loadProject-descriptionVoiceSync'
               )
             }
@@ -11176,21 +11147,16 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
             }
             setScenes(finalScenes)
 
-            const syncedMetadata = {
-              ...proj.metadata,
-              visionPhase: {
-                ...visionPhase,
-                scenes: finalScenes,
-                script: nextScript ?? loadedScript,
-              },
-            }
-            const syncedProject = { ...proj, metadata: syncedMetadata }
-            projectRef.current = syncedProject
+            updateProjectState({
+              scenes: finalScenes,
+              script: nextScript ?? loadedScript,
+            })
 
             queuePersist(
-              {
-                metadata: syncedMetadata,
-              },
+              visionPhasePut({
+                scenes: finalScenes,
+                script: nextScript ?? loadedScript,
+              }),
               'loadProject-mediaRepair'
             )
           } else {
@@ -11239,15 +11205,7 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
 
           if (narrationNeedsSave) {
             queuePersist(
-              {
-                metadata: {
-                  ...proj.metadata,
-                  visionPhase: {
-                    ...visionPhase,
-                    narrationVoice: correctedNarrationVoice,
-                  },
-                },
-              },
+              visionPhasePut({ narrationVoice: correctedNarrationVoice }),
               'loadProject-narrationVoiceConfig'
             )
           }
@@ -16275,25 +16233,41 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
         sceneDirectionKeys: s.sceneDirection ? Object.keys(s.sceneDirection) : []
       })))
 
-      const payload = {
-        metadata: {
-          ...(projectRef.current || project).metadata,
-          visionPhase: {
-            ...(projectRef.current || project)?.metadata?.visionPhase,
-            script: scriptRef.current || script,
-            characters: characters,
-            scenes: currentScenes
-          }
-        }
-      }
+      const liveScript = scriptRef.current || script
+      const liveCharacters = charactersRef.current.length > 0 ? charactersRef.current : characters
+      const liveScenes = liveScript?.script?.scenes || currentScenes
+      const manualSaveAt = new Date().toISOString()
+      const payload = visionPhasePut({
+        script: liveScript,
+        characters: liveCharacters,
+        scriptUpdatedAt: manualSaveAt,
+      })
 
-      console.log('[REVERSION-DEBUG][SaveProject] Saving script:', getScriptFingerprint(scriptRef.current || script), 'refFP:', getScriptFingerprint(scriptRef.current), 'closureFP:', getScriptFingerprint(script))
-      const response = await serializedProjectSave(payload, 'handleSaveProject')
+      console.log('[REVERSION-DEBUG][SaveProject] Saving script:', getScriptFingerprint(liveScript), 'refFP:', getScriptFingerprint(scriptRef.current), 'closureFP:', getScriptFingerprint(script))
+      const response = await serializedProjectSave(payload, 'handleSaveProject', {
+        refreshLiveScript: true,
+        mintScriptUpdatedAt: true,
+      })
 
       if (!response.ok) {
         const errorText = await response.text()
         console.error('[SaveProject] Failed:', errorText)
         throw new Error(`Save failed: ${response.status}`)
+      }
+
+      const putAck = await response.clone().json().catch(() => null)
+      if (!putAck?.staleScriptWriteBlocked) {
+        const syncedAt = !putAck?.skippedNoOp
+          ? typeof putAck?.scriptUpdatedAt === 'string'
+            ? putAck.scriptUpdatedAt
+            : manualSaveAt
+          : undefined
+        updateProjectState({
+          script: scriptRef.current || liveScript,
+          scenes: (scriptRef.current || liveScript)?.script?.scenes ?? liveScenes,
+          characters: liveCharacters,
+          ...(syncedAt ? { scriptUpdatedAt: syncedAt } : {}),
+        })
       }
 
       console.log('[SaveProject] Successfully saved project')
@@ -18285,21 +18259,14 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
       // CRITICAL: Sync project state so subsequent saves don't overwrite with stale metadata.
       // Without this, handleBackgroundDirectionGeneration (and any save triggered after)
       // would spread project.metadata containing the OLD scenes, reverting the edit.
-      setProject((prev: any) => {
-        if (!prev) return prev
-        const updated = {
-          ...prev,
-          metadata: saveResult?.metadata ?? {
-            ...prev.metadata,
-            visionPhase: {
-              ...prev.metadata?.visionPhase,
-              script: updatedScript,
-              scenes: persistedScenes
-            }
-          }
-        }
-        projectRef.current = updated
-        return updated
+      const savedVision = saveResult?.metadata?.visionPhase as Record<string, any> | undefined
+      updateProjectState({
+        script: savedVision?.script ?? updatedScript,
+        scenes: persistedScenes,
+        ...(typeof savedVision?.scriptUpdatedAt === 'string'
+          ? { scriptUpdatedAt: savedVision.scriptUpdatedAt }
+          : {}),
+        ...(nextReviewsForSingle ? { reviews: nextReviewsForSingle } : {}),
       })
 
       if (nextAudienceForSingle) {
@@ -18540,21 +18507,14 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
     scriptRef.current = updatedScript
     setScript(updatedScript)
 
-    setProject((prev: any) => {
-      if (!prev) return prev
-      const updated = {
-        ...prev,
-        metadata: saveResult?.metadata ?? {
-          ...prev.metadata,
-          visionPhase: {
-            ...prev.metadata?.visionPhase,
-            script: updatedScript,
-            scenes: persistedScenes,
-          },
-        },
-      }
-      projectRef.current = updated
-      return updated
+    const batchSavedVision = saveResult?.metadata?.visionPhase as Record<string, any> | undefined
+    updateProjectState({
+      script: batchSavedVision?.script ?? updatedScript,
+      scenes: persistedScenes,
+      ...(typeof batchSavedVision?.scriptUpdatedAt === 'string'
+        ? { scriptUpdatedAt: batchSavedVision.scriptUpdatedAt }
+        : {}),
+      ...(nextReviewsForBatch ? { reviews: nextReviewsForBatch } : {}),
     })
 
     if (nextAudienceForBatch) {
@@ -21289,6 +21249,28 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
       const putAck = await response.json().catch(() => null)
       if (typeof putAck?.scriptUpdatedAt === 'string' && metadataToPersist?.visionPhase) {
         metadataToPersist.visionPhase.scriptUpdatedAt = putAck.scriptUpdatedAt
+      }
+      if (!putAck?.staleScriptWriteBlocked) {
+        const syncedAt = !putAck?.skippedNoOp
+          ? typeof putAck?.scriptUpdatedAt === 'string'
+            ? putAck.scriptUpdatedAt
+            : scriptUpdatedAt
+          : undefined
+        updateProjectState((prevVision) => ({
+          script: derivedScript,
+          scenes: derivedScenes,
+          ...(syncedAt ? { scriptUpdatedAt: syncedAt } : {}),
+          ...(updatedReviews ? { reviews: updatedReviews } : {}),
+          ...(castAutoSync.changed ? { characters: castAutoSync.characters } : {}),
+          ...(locationAutoSync.changed
+            ? {
+                references: {
+                  ...(prevVision.references || {}),
+                  locationReferences: locationAutoSync.locations,
+                },
+              }
+            : {}),
+        }))
       }
       return { metadata: metadataToPersist }
       

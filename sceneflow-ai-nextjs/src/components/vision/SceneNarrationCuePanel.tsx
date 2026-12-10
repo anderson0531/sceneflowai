@@ -60,7 +60,10 @@ export interface SceneNarrationCuePanelProps {
   activeLanguage?: string
   onActiveLanguageChange?: (lang: string) => void
   availableLanguages?: string[]
-  onSceneUpdated?: (updatedScene: Record<string, unknown>) => void | Promise<void>
+  onSceneUpdated?: (
+    updatedScene: Record<string, unknown>,
+    meta?: { scriptUpdatedAt?: string }
+  ) => void | Promise<void>
   compact?: boolean
 }
 
@@ -285,7 +288,11 @@ export function SceneNarrationCuePanel({
   }, [playingAudioUrl])
 
   const commitUpdatedCuesLocally = useCallback(
-    async (nextCues: SceneNarrationCue[], serverSavedScene?: Record<string, unknown>) => {
+    async (
+      nextCues: SceneNarrationCue[],
+      serverSavedScene?: Record<string, unknown>,
+      serverScriptUpdatedAt?: unknown
+    ) => {
       setDraftCues(nextCues)
       setIsDirty(false)
       const nextScene = serverSavedScene
@@ -297,7 +304,12 @@ export function SceneNarrationCuePanel({
           }
         : applySceneNarrationCues(scene, nextCues)
       lastServerSnapshotRef.current = JSON.stringify(nextCues)
-      await onSceneUpdated?.(nextScene)
+      await onSceneUpdated?.(
+        nextScene,
+        typeof serverScriptUpdatedAt === 'string'
+          ? { scriptUpdatedAt: serverScriptUpdatedAt }
+          : undefined
+      )
     },
     [scene, onSceneUpdated]
   )
@@ -405,7 +417,7 @@ export function SceneNarrationCuePanel({
         })
         const data = await res.json().catch(() => ({}))
         if (!res.ok) throw new Error(data.error || 'Failed to save narration cues')
-        await commitUpdatedCuesLocally(data.cues || next, data.scene)
+        await commitUpdatedCuesLocally(data.cues || next, data.scene, data.scriptUpdatedAt)
         toast.success('Narration cue removed')
       } catch (err) {
         toast.error(err instanceof Error ? err.message : 'Failed to remove cue')
@@ -437,7 +449,7 @@ export function SceneNarrationCuePanel({
       })
       const data = await res.json().catch(() => ({}))
       if (!res.ok) throw new Error(data.error || 'Failed to save narration cues')
-      await commitUpdatedCuesLocally(data.cues || draftCues, data.scene)
+      await commitUpdatedCuesLocally(data.cues || draftCues, data.scene, data.scriptUpdatedAt)
       toast.success('Narration cues saved')
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Failed to save narration cues')
@@ -478,7 +490,7 @@ export function SceneNarrationCuePanel({
       const data = await res.json().catch(() => ({}))
       if (!res.ok) throw new Error(data.error || 'AI Narration Director failed')
       const nextCues: SceneNarrationCue[] = Array.isArray(data.cues) ? data.cues : []
-      await commitUpdatedCuesLocally(nextCues, data.scene)
+      await commitUpdatedCuesLocally(nextCues, data.scene, data.scriptUpdatedAt)
       toast.success(
         `Planned & synthesized ${nextCues.length} shot-aligned narration cue${nextCues.length === 1 ? '' : 's'}`
       )
@@ -534,7 +546,7 @@ export function SceneNarrationCuePanel({
         const data = await res.json().catch(() => ({}))
         if (!res.ok) throw new Error(data.error || 'Narration audio synthesis failed')
         const nextCues: SceneNarrationCue[] = Array.isArray(data.cues) ? data.cues : draftCues
-        await commitUpdatedCuesLocally(nextCues, data.scene)
+        await commitUpdatedCuesLocally(nextCues, data.scene, data.scriptUpdatedAt)
         toast.success(
           options?.translateOnly
             ? `Translated cues to ${languageDisplayName(currentLang)}`

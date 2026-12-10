@@ -14,10 +14,18 @@
 
 import { mergeScenePreservingMedia } from '@/lib/storyboard/mergeSceneMedia'
 import { salvageStaleWriteMedia } from '@/lib/storyboard/staleWriteSalvage'
+import { shouldAdvanceScriptTimestamp } from '@/lib/projects/visionProjectStateSync'
 
 export type RefreshQueuedScriptPutOptions = {
   liveScript?: unknown
   nowIso?: string
+  /**
+   * Live `visionPhase.scriptUpdatedAt` from `projectRef.current` at send time.
+   * When `mintScriptUpdatedAt` is `false`, a non-editorial write that waited
+   * behind an earlier save adopts this newer timestamp instead of replaying
+   * its stale enqueue-time timestamp.
+   */
+  liveScriptUpdatedAt?: string
   /** Replace `visionPhase.script` with `liveScript`. Default: true when liveScript is set. */
   replaceScript?: boolean
   /**
@@ -231,9 +239,18 @@ export function refreshQueuedScriptPut<T extends Record<string, any>>(
   const replaceScript =
     options.replaceScript !== false && options.liveScript != null
   const vision = body.metadata!.visionPhase as Record<string, unknown>
+  const preservedUpdatedAt =
+    !shouldMint &&
+    shouldAdvanceScriptTimestamp(vision.scriptUpdatedAt, options.liveScriptUpdatedAt)
+      ? options.liveScriptUpdatedAt
+      : undefined
   const nextVision: Record<string, unknown> = {
     ...vision,
-    ...(shouldMint ? { scriptUpdatedAt: nowIso } : {}),
+    ...(shouldMint
+      ? { scriptUpdatedAt: nowIso }
+      : preservedUpdatedAt
+        ? { scriptUpdatedAt: preservedUpdatedAt }
+        : {}),
   }
 
   if (replaceScript) {

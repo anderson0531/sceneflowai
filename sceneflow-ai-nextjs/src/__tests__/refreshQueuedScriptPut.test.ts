@@ -181,6 +181,29 @@ describe('refreshQueuedScriptPut', () => {
       { id: 'sc_2', heading: 'TUNNEL — live' },
     ])
   })
+
+  it('upgrades queued timestamp with newer liveScriptUpdatedAt when mintScriptUpdatedAt is false', () => {
+    const queued = scriptPut(QUEUED_SCRIPT, QUEUED_AT)
+    const sent = refreshQueuedScriptPut(queued, {
+      liveScript: LIVE_SCRIPT,
+      mintScriptUpdatedAt: false,
+      liveScriptUpdatedAt: SEND_AT,
+    })
+
+    expect(sent.metadata.visionPhase.scriptUpdatedAt).toBe(SEND_AT)
+    expect(sent.metadata.visionPhase.script).toEqual(LIVE_SCRIPT)
+  })
+
+  it('does not rewind queued timestamp if liveScriptUpdatedAt is older when mintScriptUpdatedAt is false', () => {
+    const queued = scriptPut(QUEUED_SCRIPT, SEND_AT)
+    const sent = refreshQueuedScriptPut(queued, {
+      liveScript: LIVE_SCRIPT,
+      mintScriptUpdatedAt: false,
+      liveScriptUpdatedAt: QUEUED_AT,
+    })
+
+    expect(sent.metadata.visionPhase.scriptUpdatedAt).toBe(SEND_AT)
+  })
 })
 
 describe('scenesToPersistForScriptPut', () => {
