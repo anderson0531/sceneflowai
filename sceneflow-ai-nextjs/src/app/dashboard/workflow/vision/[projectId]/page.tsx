@@ -3542,12 +3542,13 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
     ) => {
       let imageUrl: string | undefined
       if (payload.file) {
-        if (!project?.id) {
+        const activeProjectId = projectRef.current?.id || project?.id || projectId
+        if (!activeProjectId) {
           throw new Error('Project must be loaded before adding references.')
         }
         const safeName = payload.file.name.replace(/\s+/g, '-').toLowerCase()
         const filename = `${type}-reference-${crypto.randomUUID()}-${safeName}`
-        imageUrl = await uploadAssetViaAPI(payload.file, project.id)
+        imageUrl = await uploadAssetViaAPI(payload.file, activeProjectId)
       }
 
       const newReference: VisualReference = {
@@ -3583,7 +3584,7 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
         console.error('[handleCreateReference] Error saving reference:', error)
       }
     },
-    [persistObjectLibrary, project?.id]
+    [persistObjectLibrary, project?.id, projectId]
   )
 
   const handleRemoveReference = useCallback(
@@ -4816,7 +4817,8 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
 
   const handleInitializeSceneProduction = useCallback(
     async (sceneId: string, { targetDuration, generationOptions, segments: prePardsedSegments }: { targetDuration: number; generationOptions?: any; segments?: any[]; deriveFromBeats?: boolean }) => {
-      if (!project?.id) {
+      const activeProjectId = projectRef.current?.id || project?.id || projectId
+      if (!activeProjectId) {
         throw new Error('Project must be loaded before segmenting a scene.')
       }
 
@@ -4867,7 +4869,7 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
-              projectId: project.id,
+              projectId: activeProjectId,
               language: 'en',
               existingSegments: sceneProductionStateRef.current[sceneId]?.segments ?? [],
             }),
@@ -4916,7 +4918,7 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          projectId: project.id,
+          projectId: activeProjectId,
           preferredDuration: targetDuration,
           // Pass establishing shot settings if provided
           establishingShot: generationOptions?.establishingShot,
@@ -4964,7 +4966,7 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
         toast.success(`Scene split into ${productionData.segments.length} blocks.`)
       } catch {}
     },
-    [project?.id, applySceneProductionUpdate, script?.script?.scenes, handleScriptChange, script]
+    [project?.id, projectId, applySceneProductionUpdate, script?.script?.scenes, handleScriptChange, script]
   )
 
   const handleApproveStoryboard = useCallback(
@@ -5382,7 +5384,8 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
         includeCaptions?: boolean
       }
     ) => {
-      if (!project?.id) {
+      const activeProjectId = projectRef.current?.id || project?.id || projectId
+      if (!activeProjectId) {
         throw new Error('Project must be loaded before generating assets.')
       }
       const clipLanguage = options?.clipLanguage
@@ -5577,7 +5580,7 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
               headers: { 'Content-Type': 'application/json' },
               credentials: 'include',
               body: JSON.stringify({
-                projectId: project.id,
+                projectId: activeProjectId,
                 segmentId,
                 prompt,
                 negativePrompt: options?.negativePrompt,
@@ -5625,7 +5628,7 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
             generationMethod: effectiveGenerationMethod,
             qualityTier: effectiveQualityTier,
             sceneId,
-            projectId: project.id,
+            projectId: activeProjectId,
             sceneImageUrl: sceneImageUrlForApi,
             previousSegmentAssetUrl,
             previousSegmentLastFrameUrl,
@@ -6233,7 +6236,7 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
                         // No endFrameUrl — this is the key difference from FTV
                         generationMethod: 'I2V',
                         sceneId,
-                        projectId: project?.id,
+                        projectId: activeProjectId,
                         negativePrompt: options?.negativePrompt,
                         duration: options?.duration,
                         aspectRatio: options?.aspectRatio,
@@ -6433,7 +6436,7 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
                             ? 'I2V'
                             : options?.generationMethod,
                         sceneId,
-                        projectId: project?.id,
+                        projectId: activeProjectId,
                         negativePrompt: options?.negativePrompt,
                         duration: options?.duration,
                         aspectRatio: options?.aspectRatio,
@@ -6639,7 +6642,7 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
         segmentGenerateInFlightRef.current.delete(inFlightKey)
       }
     },
-    [applySceneProductionUpdate, project?.id, sceneProductionState, script, videoGenerationQuality, videoGenerationMode]
+    [applySceneProductionUpdate, project?.id, projectId, sceneProductionState, script, videoGenerationQuality, videoGenerationMode]
   )
 
   const promoDeriveInflightRef = useRef<
@@ -6652,7 +6655,8 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
         (segment) => segment.beatId === beatId && segment.segmentId
       )
       if (existing?.segmentId) return existing.segmentId
-      if (!project?.id) {
+      const activeProjectId = projectRef.current?.id || project?.id || projectId
+      if (!activeProjectId) {
         throw new Error('Project must be loaded before generating a promo clip.')
       }
 
@@ -6665,7 +6669,7 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify({
-                projectId: project.id,
+                projectId: activeProjectId,
                 language: 'en',
                 existingSegments: sceneProductionStateRef.current[sceneId]?.segments ?? [],
               }),
@@ -6703,7 +6707,7 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
       if (!segmentId) throw new Error('This shot has no production segment yet')
       return segmentId
     },
-    [applySceneProductionUpdate, project?.id]
+    [applySceneProductionUpdate, project?.id, projectId]
   )
 
   const generatePromoClip = useCallback(
@@ -6925,9 +6929,10 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
 
   const optimizePromoSourceShot = useCallback(
     async (shot: { sceneIndex: number; beatId: string; policyBlocked?: boolean }) => {
-      if (!project?.id) throw new Error('Project must be loaded before optimizing direction.')
+      const activeProjectId = projectRef.current?.id || project?.id || projectId
+      if (!activeProjectId) throw new Error('Project must be loaded before optimizing direction.')
       const patch = await requestOptimizedShotDirection({
-        projectId: project.id,
+        projectId: activeProjectId,
         sceneIndex: shot.sceneIndex,
         beatId: shot.beatId,
         policyCompliance: shot.policyBlocked === true,
@@ -6979,7 +6984,7 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
         : { ...current, scenes: nextScenes }
       await handleScriptChange(nextScript)
     },
-    [project?.id, characters, handleScriptChange, lockedArtStyle, projectLookbook]
+    [project?.id, projectId, characters, handleScriptChange, lockedArtStyle, projectLookbook]
   )
 
   const focusStudioShot = useCallback(
@@ -7005,8 +7010,9 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
 
   const handleRunContinuityAgent = useCallback(
     async ({ beatPlan }: { beatPlan: Array<{ sceneIndex: number; beatId: string }> }) => {
-      if (!project?.id) throw new Error('Project must be loaded before Continuity Agent runs.')
-      const runId = `continuity-agent-${project.id}`
+      const activeProjectId = projectRef.current?.id || project?.id || projectId
+      if (!activeProjectId) throw new Error('Project must be loaded before Continuity Agent runs.')
+      const runId = `continuity-agent-${activeProjectId}`
       startAgentRun({
         id: runId,
         title: 'Continuity Agent',
@@ -7028,7 +7034,7 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
         throw error
       }
     },
-    [project?.id]
+    [project?.id, projectId]
   )
 
   const handleRunPromoAgent = useCallback(
@@ -7039,8 +7045,9 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
       aspectRatio,
       audienceDefinition,
     }: PromoAgentRunRequest) => {
-      if (!project?.id) throw new Error('Project must be loaded before Promo Agent runs.')
-      const runId = `promo-agent-${project.id}`
+      const activeProjectId = projectRef.current?.id || project?.id || projectId
+      if (!activeProjectId) throw new Error('Project must be loaded before Promo Agent runs.')
+      const runId = `promo-agent-${activeProjectId}`
       const promoLanguage = language || 'en'
       const frame = aspectRatio === '9:16' ? '9:16' : '16:9'
       const languageClips = new Set<string>()
@@ -7093,7 +7100,7 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
-            projectId: project.id,
+            projectId: activeProjectId,
             action,
             targetDurationSec,
             language: promoLanguage,
@@ -7192,6 +7199,7 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
     },
     [
       project?.id,
+      projectId,
       ensurePromoShotSegment,
       generatePromoClip,
       optimizePromoSourceShot,
@@ -13210,31 +13218,13 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
       throw new Error('Failed to sync references for Library Agent')
     }
 
-    setProject((prev) => {
-      if (!prev) return prev
-      return {
-        ...prev,
-        metadata: {
-          ...prev.metadata,
-          visionPhase: {
-            ...prev.metadata?.visionPhase,
-            characters: charactersRef.current,
-            references: persistedReferences,
-          },
-        },
-      }
-    })
-    projectRef.current = {
-      ...projectRef.current,
-      metadata: {
-        ...projectRef.current?.metadata,
-        visionPhase: {
-          ...projectRef.current?.metadata?.visionPhase,
-          characters: charactersRef.current,
-          references: persistedReferences,
-        },
+    updateProjectState((prevVision) => ({
+      characters: charactersRef.current,
+      references: {
+        ...(prevVision.references || {}),
+        ...persistedReferences,
       },
-    }
+    }))
   }
 
   const upsertLocationInList = (
@@ -14192,12 +14182,13 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
     const scene = scenes[sceneIndex] as Record<string, unknown> | undefined
     if (!scene || isSceneOutline(scene) || !sceneHasScreenplayBody(scene)) return
     if (isSceneScriptReadyForReferences(scene)) return
-    if (!project?.id) throw new Error('Project must be loaded before Continuity Agent runs.')
+    const activeProjectId = projectRef.current?.id || project?.id || projectId
+    if (!activeProjectId) throw new Error('Project must be loaded before Continuity Agent runs.')
     const directionResponse = await fetch('/api/scene/generate-direction', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        projectId: project.id,
+        projectId: activeProjectId,
         sceneIndex,
         scene: {
           heading: scene.heading,
@@ -14287,6 +14278,11 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
   }
   ensurePromoContinuityRef.current = ensurePromoContinuityPlates
 
+  const refreshPromoSceneDirectionRef = useRef(refreshPromoSceneDirection)
+  refreshPromoSceneDirectionRef.current = refreshPromoSceneDirection
+  const handleExpressGenerateReferencesRef = useRef(handleExpressGenerateReferences)
+  handleExpressGenerateReferencesRef.current = handleExpressGenerateReferences
+
   /**
    * The scene card's Continuity Agent — updates scene direction if needed,
    * syncs continuity references from scene & shot direction, and draws any
@@ -14315,7 +14311,7 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
       try {
         if (continuity.needsSceneDirection) {
           toast.info(`Updating scene direction for Scene ${sceneIndex + 1}…`)
-          await refreshPromoSceneDirection(sceneIndex)
+          await refreshPromoSceneDirectionRef.current(sceneIndex)
         }
 
         const currentScenes = scriptRef.current?.script?.scenes ?? scriptRef.current?.scenes ?? []
@@ -14349,7 +14345,7 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
           })
         }
 
-        return await handleExpressGenerateReferences(
+        return await handleExpressGenerateReferencesRef.current(
           {
             sceneIndices: [sceneIndex],
             itemKeys: options?.itemKeys,
@@ -14365,7 +14361,7 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
       }
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [projectId, referenceExpressJob.isActive]
+    [projectId, project?.id, referenceExpressJob.isActive]
   )
 
   const handleRegenerateScene = async (sceneIndex: number) => {
@@ -21394,7 +21390,9 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
 
   const handleStartProductionAgent = useCallback(
     async (options: ProductionBuilderOptions) => {
-      if (!project?.id) {
+      const liveProject = projectRef.current || project
+      const activeProjectId = liveProject?.id || projectId
+      if (!activeProjectId) {
         toast.error('Save or load the project before starting the Production Agent.')
         return
       }
@@ -21431,8 +21429,8 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
 
       try {
         const finalTelemetry = await runProductionAgent(options, {
-          projectId: project.id,
-          projectTitle: project.title || script?.title || 'Project',
+          projectId: activeProjectId,
+          projectTitle: liveProject?.title || scriptRef.current?.title || script?.title || 'Project',
           signal: abortController.signal,
           ensureSceneDirection: async (sceneIndex) => {
             const currentScenes =
@@ -21450,7 +21448,7 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
-                  projectId: project.id,
+                  projectId: activeProjectId,
                   sceneIndex,
                   scene,
                 }),
@@ -21491,7 +21489,7 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
             ) {
               try {
                 const shotRes = await requestSceneShotDirection({
-                  projectId: project.id,
+                  projectId: activeProjectId,
                   sceneIndex,
                   force: needsRefresh || !options.missingOnly,
                   signal: abortController.signal,
@@ -21849,7 +21847,7 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
-                  projectId: project.id,
+                  projectId: activeProjectId,
                   sceneId,
                   sceneNumber: sceneIndex + 1,
                   resolution: options.quality === 'final' ? '1080p' : '720p',
@@ -21905,7 +21903,7 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify({
-                projectId: project.id,
+                projectId: activeProjectId,
                 linkType: 'screening-room',
                 language: lang,
                 playbackMode: stage === 'promo' ? 'promo' : 'stream',
@@ -21921,7 +21919,7 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify({
-                projectId: project.id,
+                projectId: activeProjectId,
                 action: 'plan',
                 targetDurationSec: 60,
                 language: lang,
@@ -21959,7 +21957,7 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
-                  projectId: project.id,
+                  projectId: activeProjectId,
                   type:
                     notification.kind === 'run_completed'
                       ? 'job_completed'
@@ -21981,7 +21979,7 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
             notifyIfHidden({
               title: notification.title,
               body: notification.message,
-              tag: `production-agent-${project.id}`,
+              tag: `production-agent-${activeProjectId}`,
             })
 
             // 3. In-app toast with direct Screening Room link
@@ -22003,7 +22001,7 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
           },
           onProgress: (update) => {
             saveProductionAgentCheckpoint({
-              projectId: project.id,
+              projectId: activeProjectId,
               status: 'running',
               options,
               stage: update.stage,
@@ -22035,7 +22033,7 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
             }),
         })
 
-        clearProductionAgentCheckpoint(project.id)
+        clearProductionAgentCheckpoint(activeProjectId)
         setProductionAgentState((prev) =>
           prev
             ? {
@@ -22056,7 +22054,7 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
       } catch (err) {
         const msg = err instanceof Error ? err.message : 'Production Agent stopped'
         saveProductionAgentCheckpoint({
-          projectId: project.id,
+          projectId: activeProjectId,
           status: 'failed',
           options,
           stage: options.stages[0] || 'previs',
@@ -22088,6 +22086,7 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
     },
     [
       project?.id,
+      projectId,
       project?.title,
       script?.title,
       handleScriptChange,

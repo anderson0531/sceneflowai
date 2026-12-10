@@ -179,4 +179,18 @@ describe('Vision page bookmark and scriptUpdatedAt sync wiring', () => {
     expect(narrationCuePanelSource).toContain('data.scriptUpdatedAt')
     expect(scriptPanelSource).toContain('serverScriptUpdatedAt: meta.scriptUpdatedAt')
   })
+
+  it('prevents stale pre-load closures in Continuity Agent / Stills Agent reference preflight', () => {
+    const refreshStart = visionPageSource.indexOf('const refreshPromoSceneDirection = async')
+    const refreshEnd = visionPageSource.indexOf('const ensurePromoContinuityPlates = async', refreshStart)
+    const refreshFn = visionPageSource.slice(refreshStart, refreshEnd)
+    expect(refreshFn).toContain('projectRef.current?.id || project?.id || projectId')
+
+    const sceneRefsStart = visionPageSource.indexOf('const handleExpressSceneReferences = useCallback')
+    const sceneRefsEnd = visionPageSource.indexOf('const handleRegenerateScene = async', sceneRefsStart)
+    const sceneRefsFn = visionPageSource.slice(sceneRefsStart, sceneRefsEnd)
+    expect(sceneRefsFn).toContain('refreshPromoSceneDirectionRef.current(')
+    expect(sceneRefsFn).toContain('handleExpressGenerateReferencesRef.current(')
+    expect(sceneRefsFn).toContain('[projectId, project?.id, referenceExpressJob.isActive]')
+  })
 })
