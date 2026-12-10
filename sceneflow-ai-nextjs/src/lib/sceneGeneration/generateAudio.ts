@@ -24,6 +24,7 @@ import { getSceneBeats } from '../script/beatMigration'
 import { getExpressAudioConcurrency, type ExpressTrafficCop } from './expressTrafficCop'
 import { resolveLineVoiceDirection } from '../../lib/tts/dialogueDirectorNotes'
 import { audioSourceFingerprintForSpoken } from '../audio/beatAudioStale'
+import { hasDialogueAudioForLine } from '@/components/vision/scene-production/audioTrackBuilder'
 import type { SceneAudioAsset, SceneAudioCounts, SceneAudioFailure, SceneAudioResult } from './types'
 
 function isRateLimitFailure(error: unknown, status?: number): boolean {
@@ -40,7 +41,10 @@ export interface GenerateSceneAudioParams {
   /** Locale of dialog/narration ('en' by default). */
   language?: string
   /** Pre-translated narration/dialogue map keyed by sceneIndex. */
-  storedTranslations?: Record<number, { narration?: string; dialogue?: string[] }>
+  storedTranslations?: Record<
+    number,
+    { narration?: string; dialogue?: string[]; dialogueByLineId?: Record<string, string> }
+  >
   includeMusic?: boolean
   includeSFX?: boolean
   /** Existing SFX URLs (by index) to preserve when regenerating. */
@@ -339,16 +343,16 @@ export async function generateSceneAudio(
       id: dialogueIndex,
       execute: async (control: ConcurrencyStepDownControl) => {
         if (signal?.aborted) return null
-        if (skipExisting) {
-          const langEntries = Array.isArray(scene?.dialogueAudio?.[language])
-            ? scene.dialogueAudio[language]
-            : language === 'en' && Array.isArray(scene?.dialogueAudio)
-              ? scene.dialogueAudio
-              : []
-          const existingLine = langEntries[dialogueIndex]
-          if (existingLine && typeof existingLine.audioUrl === 'string' && existingLine.audioUrl.trim()) {
-            return null
-          }
+        if (
+          skipExisting &&
+          hasDialogueAudioForLine(scene, {
+            language,
+            lineId: dialogueLine?.lineId,
+            dialogueIndex,
+            character: dialogueLine?.character,
+          })
+        ) {
+          return null
         }
         const lineKind: 'narration' | 'dialogue' =
           dialogueLine?.kind === 'narration' ? 'narration' : 'dialogue'
@@ -384,7 +388,9 @@ export async function generateSceneAudio(
         }
 
         const sceneTranslation = storedTranslations?.[sceneIndex]
-        const storedDialogueLine = sceneTranslation?.dialogue?.[dialogueIndex]
+        const storedDialogueLine =
+          (dialogueLine?.lineId && sceneTranslation?.dialogueByLineId?.[dialogueLine.lineId]) ||
+          sceneTranslation?.dialogue?.[dialogueIndex]
         const dialogueText = storedDialogueLine || dialogueLine.line
         const voiceDirection = resolveLineVoiceDirection(dialogueLine, scene)
 

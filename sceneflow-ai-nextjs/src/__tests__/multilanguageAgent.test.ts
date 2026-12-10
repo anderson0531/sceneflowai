@@ -277,4 +277,54 @@ describe('Incremental translation caching & source wiring', () => {
     expect(page).toContain('MultilanguageAgentDialog')
     expect(page).toContain('handleRunMultilanguageAgent')
   })
+
+  it('matches Arabic dialogue audio by lineId/dialogueIndex when Scene Audio Agent wrote entries out of positional order and tolerates translation errors', async () => {
+    const outOfOrderScenes = [
+      {
+        id: 'scene-ar',
+        dialogue: [
+          { lineId: 'ln_0', character: 'ALICE', line: 'First line.' },
+          { lineId: 'ln_1', character: 'BOB', line: 'Second line... SCAD.' },
+        ],
+        dialogueAudio: {
+          ar: [
+            // Generated only line 1 via Scene Audio Agent first (sitting at index 0)
+            { lineId: 'ln_1', dialogueIndex: 1, character: 'BOB', audioUrl: 'https://cdn.example/ar-1.mp3' },
+          ],
+        },
+      },
+    ]
+
+    const arCoverage = assessLanguageCoverage({ scenes: outOfOrderScenes, language: 'ar' })
+    expect(arCoverage.status).toBe('partial')
+    expect(arCoverage.totalDialogueLines).toBe(2)
+    expect(arCoverage.missingDialogueLines).toBe(1)
+
+    vi.mocked(translateWithVertexAI).mockRejectedValueOnce(new Error('Transient translate failure'))
+    const project = {
+      metadata: {
+        visionPhase: {
+          translations: {
+            ar: {
+              0: {
+                beatsByBeatId: { b1: { overlayText: 'تسمية توضيحية', overlayEdited: true } },
+              },
+            },
+          },
+        },
+      },
+    }
+
+    await expect(
+      ensureLanguageStreamTranslations(project, outOfOrderScenes as any, 'ar', [0], {
+        forceRetranslate: true,
+      })
+    ).resolves.toBeUndefined()
+
+    const savedSceneTrans = (project.metadata.visionPhase.translations as Record<string, any>).ar[0]
+    expect(savedSceneTrans.dialogue).toHaveLength(2)
+    expect(savedSceneTrans.beatsByBeatId).toEqual({
+      b1: { overlayText: 'تسمية توضيحية', overlayEdited: true },
+    })
+  })
 })

@@ -82,3 +82,46 @@ export function isBeatCaptionManuallyEdited(
 ): boolean {
   return sceneTranslation?.beatsByBeatId?.[beatId]?.overlayEdited === true
 }
+
+/** Merge two single-scene translation records without dropping beatsByBeatId or script fields. */
+export function mergeSceneTranslationRecord<T extends Record<string, any>>(
+  base: T | undefined,
+  incoming: T | undefined
+): T {
+  const merged = { ...(base || {}), ...(incoming || {}) } as Record<string, any>
+  if (base?.beatsByBeatId || incoming?.beatsByBeatId) {
+    merged.beatsByBeatId = {
+      ...(base?.beatsByBeatId || {}),
+      ...(incoming?.beatsByBeatId || {}),
+    }
+  }
+  return merged as T
+}
+
+/** Merge scene-indexed translation maps for one language (`Record<sceneIdx, SceneTranslation>`). */
+export function mergeLanguageTranslationMaps<T extends Record<string, any>>(
+  baseLangMap: Record<string, T> | undefined,
+  incomingLangMap: Record<string, T> | undefined
+): Record<string, T> {
+  const next: Record<string, T> = { ...(baseLangMap || {}) }
+  if (!incomingLangMap || typeof incomingLangMap !== 'object') return next
+  for (const [sceneKey, incomingScene] of Object.entries(incomingLangMap)) {
+    if (!incomingScene || typeof incomingScene !== 'object') continue
+    next[sceneKey] = mergeSceneTranslationRecord(baseLangMap?.[sceneKey], incomingScene)
+  }
+  return next
+}
+
+/** Merge per-language translation maps (`Record<lang, Record<sceneIdx, SceneTranslation>>`). */
+export function mergeTranslationsByLanguage(
+  baseTranslations: Record<string, Record<string, any>> | undefined,
+  incomingTranslations: Record<string, Record<string, any>> | undefined
+): Record<string, Record<string, any>> {
+  const next: Record<string, Record<string, any>> = { ...(baseTranslations || {}) }
+  if (!incomingTranslations || typeof incomingTranslations !== 'object') return next
+  for (const [lang, incomingLangMap] of Object.entries(incomingTranslations)) {
+    if (!incomingLangMap || typeof incomingLangMap !== 'object') continue
+    next[lang] = mergeLanguageTranslationMaps(baseTranslations?.[lang], incomingLangMap)
+  }
+  return next
+}

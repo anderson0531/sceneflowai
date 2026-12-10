@@ -377,6 +377,10 @@ import {
   type ProjectStream,
 } from '@/lib/streams/projectStreams'
 import { backfillBeatCaptionsForLanguage } from '@/lib/storyboard/beatCaptionTranslations'
+import {
+  mergeLanguageTranslationMaps,
+  mergeTranslationsByLanguage,
+} from '@/lib/storyboard/playerTranslations'
 import { backfillMixerTextForScene } from '@/lib/storyboard/mixerTextTranslations'
 import { getLanguageName } from '@/constants/languages'
 import { getSceneProductionStateFromMetadata } from '@/lib/final-cut/projectProductionState'
@@ -1683,10 +1687,31 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
      * the whole script as a stale write. That is the 43-minute `deltaMs` in the
      * `STALE SCRIPT WRITE BLOCKED` logs.
      */
+    const serverTranslations =
+      visionPhase?.translations && typeof visionPhase.translations === 'object'
+        ? mergeTranslationsByLanguage(
+            projectRef.current?.metadata?.visionPhase?.translations as
+              | Record<string, Record<string, any>>
+              | undefined,
+            visionPhase.translations as Record<string, Record<string, any>>
+          )
+        : undefined
+    const serverPlayerLabels =
+      visionPhase?.playerLabels && typeof visionPhase.playerLabels === 'object'
+        ? {
+            ...((projectRef.current?.metadata?.visionPhase?.playerLabels as
+              | Record<string, Record<string, string>>
+              | undefined) ?? {}),
+            ...(visionPhase.playerLabels as Record<string, Record<string, string>>),
+          }
+        : undefined
+
     updateProjectState({
       ...(typeof visionPhase?.scriptUpdatedAt === 'string'
         ? { scriptUpdatedAt: visionPhase.scriptUpdatedAt }
         : {}),
+      ...(serverTranslations ? { translations: serverTranslations } : {}),
+      ...(serverPlayerLabels ? { playerLabels: serverPlayerLabels } : {}),
       script: sanitizedScript,
       scenes: finalScenes,
     })
@@ -2413,10 +2438,15 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
       const existingMetadata = currentProject?.metadata || {}
       const existingVisionPhase = existingMetadata.visionPhase || {}
       const existingTranslations = existingVisionPhase.translations || {}
-      
+      const existingLangMap = existingTranslations?.[langCode] as Record<string, any> | undefined
+      const mergedLangMap = mergeLanguageTranslationMaps(
+        existingLangMap,
+        translations as Record<string, any>
+      )
+
       const updatedTranslations = {
         ...existingTranslations,
-        [langCode]: translations
+        [langCode]: mergedLangMap,
       }
       
       const response = await serializedProjectSave(
@@ -19305,6 +19335,9 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
               let totalScenes =
                 (scriptRef.current?.script?.scenes ?? script?.script?.scenes ?? []).length || 1
               let completedScenes = 0
+              let succeededScenes = 0
+              let failedScenes = 0
+              let firstSceneFailure: string | undefined
               let streamError: string | undefined
 
               try {
@@ -19320,9 +19353,28 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
                       const event = JSON.parse(line.slice(6))
                       if (event.type === 'start' && typeof event.sceneCount === 'number') {
                         totalScenes = Math.max(1, event.sceneCount)
+                      } else if (event.type === 'phase-done') {
+                        if (event.phase === 'audio' && event.ok === false && !firstSceneFailure && event.error) {
+                          firstSceneFailure = String(event.error)
+                        }
                       } else if (event.type === 'scene-done') {
                         completedScenes += 1
+                        if (event.ok === false) {
+                          failedScenes += 1
+                          if (!firstSceneFailure && event.error) {
+                            firstSceneFailure = String(event.error)
+                          }
+                        } else {
+                          succeededScenes += 1
+                        }
                         onSceneProgress?.(completedScenes, totalScenes)
+                      } else if (event.type === 'complete') {
+                        if (typeof event.successScenes === 'number') {
+                          succeededScenes = event.successScenes
+                        }
+                        if (typeof event.failedScenes === 'number') {
+                          failedScenes = event.failedScenes
+                        }
                       } else if (event.type === 'error') {
                         streamError = String(event.error || 'Language audio stream error')
                       }
@@ -19340,6 +19392,11 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
               }
               if (streamError) {
                 throw new Error(streamError)
+              }
+              if (failedScenes > 0 && succeededScenes === 0) {
+                throw new Error(
+                  firstSceneFailure || `Audio generation failed for ${getLanguageName(language)}`
+                )
               }
 
               const refreshed = await fetch(`/api/projects/${activeProjectId}?_t=${Date.now()}`, {

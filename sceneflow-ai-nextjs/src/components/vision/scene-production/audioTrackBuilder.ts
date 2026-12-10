@@ -331,6 +331,51 @@ export function findDialogueAudioForLine(
   return null
 }
 
+/**
+ * True when a dialogue line has a usable audio URL under `language`, matching by
+ * `lineId` / `dialogueIndex` / `character` first and falling back to positional
+ * index only when that slot does not belong to a different line.
+ */
+export function hasDialogueAudioForLine(
+  scene: any,
+  options: {
+    language?: string
+    lineId?: string
+    dialogueIndex?: number
+    character?: string
+  }
+): boolean {
+  const matched = findDialogueAudioForLine(scene, options)
+  const matchedUrl = matched?.audioUrl ?? matched?.url
+  if (typeof matchedUrl === 'string' && matchedUrl.trim().length > 0) {
+    return true
+  }
+
+  const lang = options.language || 'en'
+  const idx = options.dialogueIndex
+  if (typeof idx !== 'number' || idx < 0) return false
+
+  const arr: any[] = Array.isArray(scene?.dialogueAudio)
+    ? lang === 'en'
+      ? scene.dialogueAudio
+      : []
+    : Array.isArray(scene?.dialogueAudio?.[lang])
+      ? scene.dialogueAudio[lang]
+      : []
+  const positional = arr[idx]
+  if (!positional || typeof positional !== 'object') return false
+  const posUrl = positional.audioUrl ?? positional.url
+  if (typeof posUrl !== 'string' || !posUrl.trim()) return false
+
+  const posLineId = typeof positional.lineId === 'string' ? positional.lineId.trim() : ''
+  const targetLineId = typeof options.lineId === 'string' ? options.lineId.trim() : ''
+  if (posLineId && targetLineId && posLineId !== targetLineId) return false
+  if (typeof positional.dialogueIndex === 'number' && positional.dialogueIndex !== idx) {
+    return false
+  }
+  return true
+}
+
 /** Match SceneTimelineV2 visual clip duration for one segment. */
 export function getSegmentBaseDurationSeconds(seg: any): number {
   const s = typeof seg.startTime === 'number' && Number.isFinite(seg.startTime) ? seg.startTime : 0

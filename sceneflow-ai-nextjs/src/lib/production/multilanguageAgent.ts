@@ -13,6 +13,7 @@
  */
 
 import type { SceneProductionData } from '@/components/vision/scene-production/types'
+import { hasDialogueAudioForLine } from '@/components/vision/scene-production/audioTrackBuilder'
 import { isPromoCinematicScene } from '@/lib/publish/buildPromoScene'
 import { getLanguageDisplayName } from '@/lib/publish/buildLanguageAudioTrack'
 import { normalizeStreamLanguage } from '@/lib/scene/languageClipVersions'
@@ -301,19 +302,15 @@ export function assessLanguageCoverage(input: {
     totalScenesWithSpeech += 1
     let sceneMissing = false
 
-    const langDialogueAudio = Array.isArray(scene.dialogueAudio?.[language])
-      ? scene.dialogueAudio[language]
-      : language === 'en' && Array.isArray(scene.dialogueAudio)
-        ? scene.dialogueAudio
-        : []
-
     for (let dIdx = 0; dIdx < dialogue.length; dIdx++) {
       totalDialogueLines += 1
-      const entry = langDialogueAudio[dIdx]
-      const hasAudio =
-        entry &&
-        typeof entry === 'object' &&
-        (hasUsableAudioUrl(entry.audioUrl) || hasUsableAudioUrl(entry.url))
+      const lineItem = dialogue[dIdx]
+      const hasAudio = hasDialogueAudioForLine(scene, {
+        language,
+        lineId: lineItem?.lineId,
+        dialogueIndex: dIdx,
+        character: lineItem?.character,
+      })
       if (!hasAudio) {
         missingDialogueLines += 1
         sceneMissing = true

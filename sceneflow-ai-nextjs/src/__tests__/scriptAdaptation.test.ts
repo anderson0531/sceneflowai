@@ -15,6 +15,7 @@ import {
   computeTargetSyllableWindow,
   estimateSyllables,
   isStoredTranslationTimedForShot,
+  isTruncatedTimedTranslation,
   TIMED_DIALOGUE_ADAPTATION_SYSTEM_INSTRUCTION,
   translateAndAdaptTimedDialogue,
 } from '@/lib/translation/scriptAdaptation'
@@ -29,6 +30,22 @@ describe('estimateSyllables', () => {
   it('supports cjk fallback estimation', () => {
     const count = estimateSyllables('こんにちは世界', 'ja')
     expect(count).toBeGreaterThan(0)
+  })
+
+  it('counts Arabic syllables accurately when mixed with Latin acronyms like SCAD', () => {
+    const pureArabic = estimateSyllables('[sharp, hushed] ملفات الفصل ميتة', 'ar')
+    const mixedArabic = estimateSyllables('[sharp, hushed] ملفات الفصل ميتة... SCAD', 'ar')
+    expect(pureArabic).toBeGreaterThanOrEqual(7)
+    expect(mixedArabic).toBe(pureArabic + 1)
+
+    const englishLine = '[sharp, hushed] The chapter files are dead... SCAD.'
+    expect(
+      isTruncatedTimedTranslation(
+        englishLine,
+        '[sharp, hushed] ملفات الفصل ميتة... SCAD',
+        'ar'
+      )
+    ).toBe(false)
   })
 })
 
@@ -226,6 +243,27 @@ describe('Timed Dialogue Adaptation & Translation', () => {
 
     expect(result.translatedText).toBe('[fragile, weeping] Ella sabía que yo huiría.')
     expect(result.diagnostics.usedFallback).toBe(true)
+  })
+
+  it('accepts Arabic LLM adaptation mixed with Latin acronyms like SCAD without falling back to Vertex', async () => {
+    const englishLine = '[sharp, hushed] The chapter files are dead... SCAD.'
+    const arabicAdapted = '[sharp, hushed] ملفات الفصل ميتة... SCAD'
+    vi.mocked(generateText).mockResolvedValueOnce({
+      text: arabicAdapted,
+      finishReason: 'STOP',
+    } as any)
+
+    const result = await translateAndAdaptTimedDialogue({
+      sourceText: englishLine,
+      targetLanguage: 'ar',
+      targetDurationSeconds: 6,
+    })
+
+    expect(generateText).toHaveBeenCalledOnce()
+    expect(translateWithVertexAI).not.toHaveBeenCalled()
+    expect(result.translatedText).toBe(arabicAdapted)
+    expect(result.diagnostics.strategy).toBe('llm-rewrite')
+    expect(result.diagnostics.usedFallback).toBe(false)
   })
 })
 

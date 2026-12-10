@@ -14,6 +14,7 @@ import {
   resolveProjectSceneReferenceReadiness,
 } from '@/lib/vision/referenceReadiness'
 import { resolveProjectArtStyle } from '@/lib/vision/artStyle'
+import { mergeTranslationsByLanguage } from '@/lib/storyboard/playerTranslations'
 
 export const runtime = 'nodejs'
 export const maxDuration = 600
@@ -133,10 +134,10 @@ async function persistExpressScenes(
             ...freshVisionPhase,
             ...(orchestratedVisionPhase.translations
               ? {
-                  translations: {
-                    ...((freshVisionPhase.translations as Record<string, unknown>) || {}),
-                    ...(orchestratedVisionPhase.translations as Record<string, unknown>),
-                  },
+                  translations: mergeTranslationsByLanguage(
+                    freshVisionPhase.translations as Record<string, Record<string, any>> | undefined,
+                    orchestratedVisionPhase.translations as Record<string, Record<string, any>>
+                  ),
                 }
               : {}),
             ...(orchestratedVisionPhase.playerLabels

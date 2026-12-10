@@ -145,6 +145,7 @@ import {
   getSceneNarrationCues,
 } from '../script/sceneNarrationCues'
 import { synthesizeCuesForLanguages } from '../audio/narrationCueServerService'
+import { hasDialogueAudioForLine } from '@/components/vision/scene-production/audioTrackBuilder'
 
 const EXPRESS_SKIP_LIKENESS = { skipLikenessValidation: true }
 
@@ -640,12 +641,18 @@ function sceneNeedsAudio(scene: any, language: string): boolean {
     !wantsStandaloneNarration ||
     !!scene?.narrationAudio?.[language]?.url
   const dialogue = Array.isArray(scene?.dialogue) ? scene.dialogue : []
-  const dialogueAudio = scene?.dialogueAudio?.[language]
   const dialogueOk =
     dialogue.length === 0 ||
-    (Array.isArray(dialogueAudio) &&
-      dialogueAudio.length >= dialogue.length &&
-      dialogueAudio.every((d: any) => d && d.audioUrl))
+    dialogue.every((d: any, dIdx: number) => {
+      const text = String(d?.line ?? d?.text ?? '').trim()
+      if (!text) return true
+      return hasDialogueAudioForLine(scene, {
+        language,
+        lineId: d?.lineId,
+        dialogueIndex: dIdx,
+        character: d?.character,
+      })
+    })
   const narrationCues = getSceneNarrationCues(scene)
   const cuesOk =
     narrationCues.length === 0 ||
@@ -1030,7 +1037,7 @@ async function runAudioPhase(
         language,
         storedTranslations: storedTranslations as Record<
           number,
-          { narration?: string; dialogue?: string[] }
+          { narration?: string; dialogue?: string[]; dialogueByLineId?: Record<string, string> }
         >,
         includeMusic: options.dialogueOnly
           ? false
@@ -1096,6 +1103,28 @@ async function runAudioPhase(
     }
 
     const hasRateLimitedFailures = result.failures?.some((f) => f.rateLimited) ?? false
+    const failureCount = result.failures?.length ?? 0
+    const generatedSpokenCount = result.counts.dialogue + result.counts.narration
+    if (failureCount > 0 && generatedSpokenCount === 0) {
+      const firstError = result.failures![0]?.error || 'Audio generation failed'
+      safeEmit(emit, {
+        type: 'phase-done',
+        sceneIndex,
+        sceneNumber,
+        phase: 'audio',
+        ok: false,
+        counts: result.counts,
+        error: firstError,
+        rateLimited: hasRateLimitedFailures,
+      })
+      return {
+        ok: false,
+        skipped: false,
+        counts: result.counts,
+        error: firstError,
+        rateLimited: hasRateLimitedFailures,
+      }
+    }
 
     safeEmit(emit, {
       type: 'phase-done',
@@ -3102,9 +3131,16 @@ export async function runExpress(
   }
 
   if (options.dialogueOnly && options.language && options.language !== 'en') {
-    await ensureLanguageStreamTranslations(project, scenes, options.language, sceneIndices, {
-      forceRetranslate: !!options.regenerate,
-    })
+    try {
+      await ensureLanguageStreamTranslations(project, scenes, options.language, sceneIndices, {
+        forceRetranslate: !!options.regenerate,
+      })
+    } catch (transErr: any) {
+      console.warn(
+        `[Express] Pre-translation warning for ${options.language}, continuing with per-line fallback:`,
+        transErr?.message || transErr
+      )
+    }
   }
 
   const rateLimitedFailures: ExpressRateLimitedFailure[] = []

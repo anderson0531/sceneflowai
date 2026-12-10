@@ -92,54 +92,10 @@ export function preserveLeadingPerformanceCue(
   return cleanBody
 }
 
-/**
- * Estimate spoken syllable count, ignoring bracketed `[performance]` tags and
- * preserving accented vowels in Romance and other alphabetic languages.
- */
-export function estimateSyllables(text: string, language: string = 'en'): number {
-  const withoutCues = (text || '').replace(/\[[^\]]*\]/g, ' ').trim()
-  if (!withoutCues) return 0
-
-  // Basic fallback for CJK languages where syllable splitting by words is not reliable.
-  if (/^(zh|ja|ko)/i.test(language)) {
-    const cjkChars = (
-      withoutCues.match(/[\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uac00-\ud7af]/g) || []
-    ).length
-    if (cjkChars > 0) {
-      return Math.max(1, Math.round(cjkChars * 0.9))
-    }
-  }
-
-  // Cyrillic and Greek have explicit vowel letters per syllable.
-  if (/[\u0370-\u03ff\u0400-\u04ff]/.test(withoutCues)) {
-    const vowelMatches = withoutCues
-      .toLowerCase()
-      .match(/[аеёиоуыэюяіїєґαεηιουωάέήίόύώϊϋΐΰaeiouy]+/g)
-    if (vowelMatches && vowelMatches.length > 0) {
-      return vowelMatches.length
-    }
-  }
-
-  // Non-Latin scripts (Arabic, Hebrew, Indic/Devanagari, Thai, etc.) where ASCII folding strips letters.
-  const nonLatinWords = withoutCues
-    .replace(/[\p{M}]/gu, '')
-    .match(/[^\p{Script=Latin}\p{P}\p{Z}\p{S}\d]+/gu)
-  if (nonLatinWords && nonLatinWords.length > 0 && !/[a-zA-Z]{2,}/.test(withoutCues)) {
-    let nonLatinSyllables = 0
-    for (const token of nonLatinWords) {
-      const letters = (token.match(/\p{L}/gu) || []).length
-      if (letters > 0) {
-        nonLatinSyllables += Math.max(1, Math.round(letters * 0.55))
-      }
-    }
-    if (nonLatinSyllables > 0) {
-      return nonLatinSyllables
-    }
-  }
-
+function estimateLatinScriptSyllables(text: string, language: string = 'en'): number {
   // Separate Romance hiatuses where an accented weak vowel (í, ú) meets a strong vowel (a, e, o)
   // before NFD accent folding (e.g. "sabía" -> "sabí'a", "huiría" -> "huirí'a").
-  const withHiatusSplit = withoutCues
+  const withHiatusSplit = text
     .replace(/([aeoAEOáéóÁÉÓ])([íúÍÚ])/g, "$1'$2")
     .replace(/([íúÍÚ])([aeoAEOáéóÁÉÓ])/g, "$1'$2")
 
@@ -181,7 +137,7 @@ export function estimateSyllables(text: string, language: string = 'en'): number
         .replace(/gu([ei])/g, 'g$1')
         .replace(/^y(?=[aeiou])/, '')
       const matches = cleaned.match(/[aeiouy]{1,2}/g)
-      let wordSyllables = Math.max(1, matches ? matches.length : 1)
+      const wordSyllables = Math.max(1, matches ? matches.length : 1)
       const startsWithLinkableVowel = /^h?[aeiou]/.test(cleaned)
       if (isRomance && prevEndedWithVowel && startsWithLinkableVowel && syllables > 0) {
         // Sinalefa: adjacent vowels across word boundaries merge in spoken Romance cadence
@@ -197,6 +153,62 @@ export function estimateSyllables(text: string, language: string = 'en'): number
   }
 
   return syllables
+}
+
+/**
+ * Estimate spoken syllable count, ignoring bracketed `[performance]` tags and
+ * supporting both pure non-Latin scripts and mixed lines containing Latin acronyms
+ * or proper nouns (e.g. Arabic/Japanese text containing "SCAD").
+ */
+export function estimateSyllables(text: string, language: string = 'en'): number {
+  const withoutCues = (text || '').replace(/\[[^\]]*\]/g, ' ').trim()
+  if (!withoutCues) return 0
+
+  let totalSyllables = 0
+  let remaining = withoutCues
+
+  // 1. CJK characters (counted alongside any Latin acronyms/names in the same line).
+  const cjkRegex = /[\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uac00-\ud7af]/g
+  const cjkMatches = remaining.match(cjkRegex)
+  if (cjkMatches && cjkMatches.length > 0) {
+    totalSyllables += Math.max(1, Math.round(cjkMatches.length * 0.9))
+    remaining = remaining.replace(cjkRegex, ' ')
+  }
+
+  // 2. Cyrillic and Greek scripts (explicit vowel letters per syllable).
+  const cyrillicGreekRegex = /[\u0370-\u03ff\u0400-\u04ff]+/g
+  const cyrillicGreekTokens = remaining.match(cyrillicGreekRegex)
+  if (cyrillicGreekTokens && cyrillicGreekTokens.length > 0) {
+    for (const token of cyrillicGreekTokens) {
+      const vowelMatches = token
+        .toLowerCase()
+        .match(/[аеёиоуыэюяіїєґαεηιουωάέήίόύώϊϋΐΰ]+/g)
+      totalSyllables += Math.max(1, vowelMatches ? vowelMatches.length : 1)
+    }
+    remaining = remaining.replace(cyrillicGreekRegex, ' ')
+  }
+
+  // 3. Remaining non-Latin scripts (Arabic, Hebrew, Devanagari, Thai, etc.) even when
+  // mixed with Latin acronyms or character names like "SCAD".
+  const nonLatinTokens = remaining
+    .replace(/[\p{M}]/gu, '')
+    .match(/[^\p{Script=Latin}\p{P}\p{Z}\p{S}\d]+/gu)
+  if (nonLatinTokens && nonLatinTokens.length > 0) {
+    for (const token of nonLatinTokens) {
+      const letters = (token.match(/\p{L}/gu) || []).length
+      if (letters > 0) {
+        totalSyllables += Math.max(1, Math.round(letters * 0.55))
+      }
+    }
+    remaining = remaining
+      .replace(/[\p{M}]/gu, '')
+      .replace(/[^\p{Script=Latin}\p{P}\p{Z}\p{S}\d]+/gu, ' ')
+  }
+
+  // 4. Latin words, acronyms, and numbers (either standalone or mixed with non-Latin scripts).
+  totalSyllables += estimateLatinScriptSyllables(remaining, language)
+
+  return totalSyllables
 }
 
 const SLOW_CADENCE_REGEX =

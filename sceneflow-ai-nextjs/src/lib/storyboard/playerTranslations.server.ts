@@ -41,14 +41,43 @@ function readSceneDescription(scene: Record<string, unknown>): string {
   return ''
 }
 
-async function translateText(text: string, targetLanguage: string): Promise<string> {
+async function translateTextSafe(text: string, targetLanguage: string): Promise<string> {
   if (!text.trim() || targetLanguage === 'en') return text
-  const result = await translateWithVertexAI({
-    text,
-    targetLanguage,
-    sourceLanguage: 'en',
-  })
-  return result.translatedText
+  try {
+    const result = await translateWithVertexAI({
+      text,
+      targetLanguage,
+      sourceLanguage: 'en',
+    })
+    return result.translatedText?.trim() ? result.translatedText : text
+  } catch (err) {
+    console.warn(
+      `[playerTranslations] Vertex translation failed for ${targetLanguage}, keeping source fallback:`,
+      err instanceof Error ? err.message : err
+    )
+    return text
+  }
+}
+
+async function mapWithConcurrency<T, R>(
+  items: T[],
+  concurrency: number,
+  worker: (item: T, index: number) => Promise<R>
+): Promise<R[]> {
+  if (items.length === 0) return []
+  const results = new Array<R>(items.length)
+  let nextIndex = 0
+  const poolSize = Math.max(1, Math.min(concurrency, items.length))
+  await Promise.all(
+    Array.from({ length: poolSize }, async () => {
+      while (true) {
+        const idx = nextIndex++
+        if (idx >= items.length) break
+        results[idx] = await worker(items[idx]!, idx)
+      }
+    })
+  )
+  return results
 }
 
 /** Translate fixed UI labels once per language stream. */
@@ -60,12 +89,17 @@ export async function ensurePlayerLabels(
 
   const playerLabelsRoot =
     (visionPhase.playerLabels as Record<string, PlayerLabelMap> | undefined) ?? {}
-  if (playerLabelsRoot[language]) return playerLabelsRoot[language]
+  const existing = playerLabelsRoot[language]
+  if (existing && Object.keys(existing).length > 0) {
+    return existing
+  }
 
   const labelMap: PlayerLabelMap = {}
-  for (const key of PREVIS_PLAYER_LABEL_KEYS) {
-    labelMap[key] = await translateText(key, language)
-  }
+  await Promise.all(
+    PREVIS_PLAYER_LABEL_KEYS.map(async (key) => {
+      labelMap[key] = await translateTextSafe(key, language)
+    })
+  )
 
   playerLabelsRoot[language] = labelMap
   visionPhase.playerLabels = playerLabelsRoot
@@ -75,7 +109,8 @@ export async function ensurePlayerLabels(
 /** Translate scene script fields for overlay + TTS reuse. */
 export async function translateSceneForLanguage(
   scene: Record<string, unknown>,
-  language: string
+  language: string,
+  existingTranslation?: SceneTranslation
 ): Promise<SceneTranslation> {
   if (language === 'en') {
     const dialogue = Array.isArray(scene.dialogue)
@@ -97,16 +132,13 @@ export async function translateSceneForLanguage(
   const dialogueLines = Array.isArray(scene.dialogue) ? scene.dialogue : []
   const sceneBeats = getSceneBeats(scene)
 
-  const translatedDialogue: string[] = []
   const dialogueByLineId: Record<string, string> = {}
-  for (const line of dialogueLines) {
+  const translatedDialogue = await mapWithConcurrency(dialogueLines, 3, async (line) => {
     const row = line as { line?: unknown; text?: unknown; lineId?: unknown; id?: unknown } | undefined
     const text = String(row?.line ?? row?.text ?? '').trim()
     const lineId = String(row?.lineId ?? row?.id ?? '').trim()
-    if (!text) {
-      translatedDialogue.push('')
-      continue
-    }
+    if (!text) return ''
+
     const matchingBeat = sceneBeats.find(
       (b) => (lineId && b.lineId === lineId) || b.line?.trim() === text
     )
@@ -119,18 +151,29 @@ export async function translateSceneForLanguage(
           : 10
       )
     )
-    const adapted = await translateAndAdaptTimedDialogue({
-      sourceText: text,
-      targetLanguage: language,
-      sourceLanguage: 'en',
-      targetDurationSeconds,
-    })
-    const translatedLine = adapted.translatedText || (await translateText(text, language))
-    translatedDialogue.push(translatedLine)
+    let translatedLine = ''
+    try {
+      const adapted = await translateAndAdaptTimedDialogue({
+        sourceText: text,
+        targetLanguage: language,
+        sourceLanguage: 'en',
+        targetDurationSeconds,
+      })
+      translatedLine = adapted.translatedText?.trim() || ''
+    } catch (adaptErr) {
+      console.warn(
+        `[playerTranslations] Timed dialogue adaptation threw for ${language}, falling back to Vertex:`,
+        adaptErr instanceof Error ? adaptErr.message : adaptErr
+      )
+    }
+    if (!translatedLine) {
+      translatedLine = await translateTextSafe(text, language)
+    }
     if (lineId && translatedLine) {
       dialogueByLineId[lineId] = translatedLine
     }
-  }
+    return translatedLine
+  })
 
   const signageSources = new Set<string>()
   for (const beat of sceneBeats) {
@@ -155,21 +198,31 @@ export async function translateSceneForLanguage(
   }
 
   const signageByText: Record<string, string> = {}
-  for (const src of signageSources) {
-    const rawTrans = await translateText(src, language)
-    if (rawTrans?.trim()) {
-      signageByText[src] = preserveSignageCaseAndFormulaStyle(src, rawTrans)
-    }
-  }
+  const [translatedHeading, translatedDescription, translatedAction, translatedNarration] =
+    await Promise.all([
+      heading ? translateTextSafe(heading, language) : Promise.resolve(undefined),
+      description ? translateTextSafe(description, language) : Promise.resolve(undefined),
+      action ? translateTextSafe(action, language) : Promise.resolve(undefined),
+      narration ? translateTextSafe(narration, language) : Promise.resolve(undefined),
+      mapWithConcurrency(Array.from(signageSources), 4, async (src) => {
+        const rawTrans = await translateTextSafe(src, language)
+        if (rawTrans?.trim()) {
+          signageByText[src] = preserveSignageCaseAndFormulaStyle(src, rawTrans)
+        }
+      }),
+    ])
 
   return {
-    heading: heading ? await translateText(heading, language) : undefined,
-    description: description ? await translateText(description, language) : undefined,
-    action: action ? await translateText(action, language) : undefined,
-    narration: narration ? await translateText(narration, language) : undefined,
+    heading: translatedHeading,
+    description: translatedDescription,
+    action: translatedAction,
+    narration: translatedNarration,
     dialogue: translatedDialogue,
     ...(Object.keys(dialogueByLineId).length > 0 ? { dialogueByLineId } : {}),
     ...(Object.keys(signageByText).length > 0 ? { signageByText } : {}),
+    ...(existingTranslation?.beatsByBeatId
+      ? { beatsByBeatId: existingTranslation.beatsByBeatId }
+      : {}),
   }
 }
 
@@ -228,15 +281,24 @@ export async function ensureLanguageStreamTranslations(
   if (!translationsRoot[language]) translationsRoot[language] = {}
   visionPhase.translations = translationsRoot
 
-  for (const sceneIndex of sceneIndices) {
+  await mapWithConcurrency(sceneIndices, 3, async (sceneIndex) => {
     const scene = scenes[sceneIndex]
-    if (!scene) continue
-    if (
-      !options?.forceRetranslate &&
-      sceneTranslationAlreadyComplete(translationsRoot[language][sceneIndex], scene)
-    ) {
-      continue
+    if (!scene) return
+    const existing = translationsRoot[language]?.[sceneIndex]
+    if (!options?.forceRetranslate && sceneTranslationAlreadyComplete(existing, scene)) {
+      return
     }
-    translationsRoot[language][sceneIndex] = await translateSceneForLanguage(scene, language)
-  }
+    try {
+      translationsRoot[language]![sceneIndex] = await translateSceneForLanguage(
+        scene,
+        language,
+        existing
+      )
+    } catch (sceneErr) {
+      console.warn(
+        `[playerTranslations] Failed translating scene ${sceneIndex + 1} for ${language}:`,
+        sceneErr instanceof Error ? sceneErr.message : sceneErr
+      )
+    }
+  })
 }
