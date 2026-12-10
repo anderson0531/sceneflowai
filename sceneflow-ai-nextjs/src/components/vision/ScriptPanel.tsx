@@ -649,6 +649,8 @@ interface ScriptPanelProps {
   onPendingSceneReferencesHandled?: () => void
   pendingDirectShot?: DirectShotTarget | null
   onPendingDirectShotHandled?: () => void
+  pendingWorkflowTab?: string | null
+  onPendingWorkflowTabHandled?: () => void
   /** Select a source shot. Promo rows pass openDialog false so the dialog stays closed. */
   onOpenDirectShot?: (request: DirectShotRequest) => void
   /** Language streams configured in Production → Streams. */
@@ -1005,7 +1007,7 @@ function SortableSceneCard({ id, onAddScene, onDeleteScene, onEditScene, onGener
 }
 
 // Film context fix deployed v3 - 2025-02-20 with default projectTitle
-export function ScriptPanel({ script, onScriptChange, isUpdatingPrompts = false, onAudioSlotSaved, isGenerating, onExpandScene, onExpandAllScenes, onGenerateSceneImage, characters = [], projectId, projectMetadata = null, visualStyle, projectAspectRatio = '16:9', validationWarnings = {}, validationInfo = {}, onDismissValidationWarning, onPlayAudio, onGenerateSceneAudio, onGenerateLanguageStream, isGeneratingAudio, productionReadiness = undefined, onPlayScript, onOpenScreeningRoom, onAddScene, onDeleteScene, onReorderScenes, directorScore, audienceScore, onGenerateReviews, isGeneratingReviews, onCancelReviews, onShowReviews, onOpenReferences, characterSpellingIssueCount = 0, onOpenUnifyCharacterNames, onOpenPromo, onOpenProductionBuilder, isProductionAgentRunning = false, onShowTreatmentReview, onOpenGlobalArtStyle, onRefactorFoundation, onEditScene, onEditSceneWithRecommendations, onPolishScene, polishingSceneIndex = null, revealPolishSceneIndex = null, onTogglePolishRecommendation, onUpdateSceneAudio, onDeleteSceneAudio, onEnhanceSceneContext, onGenerateSceneScore, generatingScoreFor, getScoreColorClass, hasBYOK = false, onOpenBYOK, generatingDirectionFor, onGenerateAllCharacters, sceneProductionData = {}, sceneProductionReferences = {}, onInitializeSceneProduction, onSegmentPromptChange, onSegmentKeyframeChange, onSegmentDialogueAssignmentChange, onSegmentGenerate, onSegmentUpload, onSegmentAnimaticSettingsChange, onRenderedSceneUrlChange, onProductionDataChange, onResetSegments, onAddSegment, onAddFullSegment, onDeleteSegment, onSegmentResize, onReorderSegments, onAudioClipChange, onCleanupStaleAudioUrl, onAddEstablishingShot, onEstablishingShotStyleChange, onBackdropVideoGenerated, onGenerateEndFrame, onEndFrameGenerated, sceneAudioTracks = {}, bookmarkedScene, onBookmarkScene, onJumpToBookmark, showDashboard = false, onToggleDashboard, onOpenAssets, isGeneratingKeyframe = false, generatingKeyframeSceneNumber = null, selectedSceneIndex = null, onSelectSceneIndex, productionProgressSlot, onAddToReferenceLibrary, openScriptEditorWithInstruction = null, onClearScriptEditorInstruction, onMarkWorkflowComplete, onDismissStaleWarning, onSyncPreVisToScript, sceneReferences = [], objectReferences = [], locationReferences = [], onExpressSceneReferences, isExpressGeneratingReferences = false, onOpenReferenceLibrary, onAddDirectedLocationVersion, onUpdateRequirementInline, onSyncContinuityCatalog, onSelectTake, onDeleteTake, onGenerateSegmentFrames, onEditFrame, onUploadFrame, generatingFrameForSegment = null, generatingFramePhase = null, projectTitle = '', projectLogline = '', projectDuration, seriesInfo = null, storedTranslations, onSaveTranslations, onAnalyzeScene, analyzingSceneIndex = null, onResyncAudioTiming, resyncingAudioSceneIndex = null, recentlyUpdatedSceneIndex = null, focusedSceneIndex = null, onJumpToImpactScene, onToggleAudienceRecommendation, onRegenerateScript, isRegeneratingScript = false, onModerationReport, onAudioRunReport, onVideoRunReport, onVideoRunCancelReady, onSceneRenderQueued, onApproveStoryboard, approvingStoryboardFor = null, onReorderBeats, onGenerateBeatFrame, onGenerateBeatStartFrame, onGenerateBeatEndFrame, onGenerateBeatFrames, onUsePrevEndFrameAsStart, onDeleteBeatStartFrame, onDeleteBeatEndFrame, onGenerateDialogueFrame, onUploadBeatFrame, onUploadDialogueFrame, onSaveEditedBeatFrame, onRestoreStillVersion, onSaveBeatKenBurns, onSetScreeningPoster, onSaveEditedDialogueFrame, onSaveEditedCustomFrame, onSaveEditedStoryboardScene, onDirectFrame, onDirectorFrame, generatingDirectSlotKey = null, onAddStoryboardFrame, onDeleteStoryboardFrame, onGenerateCustomFrame, onUploadCustomFrame, onUploadStoryboardScene, onExpressSceneGenerate, frameGenerationQuality = 'draft', onFrameGenerationQualityChange, frameGenerationMode = 'standard', onFrameGenerationModeChange, videoGenerationQuality = 'draft', onVideoGenerationQualityChange, videoGenerationMode = 'standard', onVideoGenerationModeChange, videoSourceMethod = 'reference', onVideoSourceMethodChange, expressStatus, expressGateBlocked = false, onExpressGateBlocked, isExpressRunning = false, narrationVoice, pendingSpeakerAssign = null, onPendingSpeakerAssignHandled, pendingSceneReferencesIndex = null, onPendingSceneReferencesHandled, pendingDirectShot = null, onPendingDirectShotHandled, onOpenDirectShot, projectStreams = [] }: ScriptPanelProps) {
+export function ScriptPanel({ script, onScriptChange, isUpdatingPrompts = false, onAudioSlotSaved, isGenerating, onExpandScene, onExpandAllScenes, onGenerateSceneImage, characters = [], projectId, projectMetadata = null, visualStyle, projectAspectRatio = '16:9', validationWarnings = {}, validationInfo = {}, onDismissValidationWarning, onPlayAudio, onGenerateSceneAudio, onGenerateLanguageStream, isGeneratingAudio, productionReadiness = undefined, onPlayScript, onOpenScreeningRoom, onAddScene, onDeleteScene, onReorderScenes, directorScore, audienceScore, onGenerateReviews, isGeneratingReviews, onCancelReviews, onShowReviews, onOpenReferences, characterSpellingIssueCount = 0, onOpenUnifyCharacterNames, onOpenPromo, onOpenProductionBuilder, isProductionAgentRunning = false, onShowTreatmentReview, onOpenGlobalArtStyle, onRefactorFoundation, onEditScene, onEditSceneWithRecommendations, onPolishScene, polishingSceneIndex = null, revealPolishSceneIndex = null, onTogglePolishRecommendation, onUpdateSceneAudio, onDeleteSceneAudio, onEnhanceSceneContext, onGenerateSceneScore, generatingScoreFor, getScoreColorClass, hasBYOK = false, onOpenBYOK, generatingDirectionFor, onGenerateAllCharacters, sceneProductionData = {}, sceneProductionReferences = {}, onInitializeSceneProduction, onSegmentPromptChange, onSegmentKeyframeChange, onSegmentDialogueAssignmentChange, onSegmentGenerate, onSegmentUpload, onSegmentAnimaticSettingsChange, onRenderedSceneUrlChange, onProductionDataChange, onResetSegments, onAddSegment, onAddFullSegment, onDeleteSegment, onSegmentResize, onReorderSegments, onAudioClipChange, onCleanupStaleAudioUrl, onAddEstablishingShot, onEstablishingShotStyleChange, onBackdropVideoGenerated, onGenerateEndFrame, onEndFrameGenerated, sceneAudioTracks = {}, bookmarkedScene, onBookmarkScene, onJumpToBookmark, showDashboard = false, onToggleDashboard, onOpenAssets, isGeneratingKeyframe = false, generatingKeyframeSceneNumber = null, selectedSceneIndex = null, onSelectSceneIndex, productionProgressSlot, onAddToReferenceLibrary, openScriptEditorWithInstruction = null, onClearScriptEditorInstruction, onMarkWorkflowComplete, onDismissStaleWarning, onSyncPreVisToScript, sceneReferences = [], objectReferences = [], locationReferences = [], onExpressSceneReferences, isExpressGeneratingReferences = false, onOpenReferenceLibrary, onAddDirectedLocationVersion, onUpdateRequirementInline, onSyncContinuityCatalog, onSelectTake, onDeleteTake, onGenerateSegmentFrames, onEditFrame, onUploadFrame, generatingFrameForSegment = null, generatingFramePhase = null, projectTitle = '', projectLogline = '', projectDuration, seriesInfo = null, storedTranslations, onSaveTranslations, onAnalyzeScene, analyzingSceneIndex = null, onResyncAudioTiming, resyncingAudioSceneIndex = null, recentlyUpdatedSceneIndex = null, focusedSceneIndex = null, onJumpToImpactScene, onToggleAudienceRecommendation, onRegenerateScript, isRegeneratingScript = false, onModerationReport, onAudioRunReport, onVideoRunReport, onVideoRunCancelReady, onSceneRenderQueued, onApproveStoryboard, approvingStoryboardFor = null, onReorderBeats, onGenerateBeatFrame, onGenerateBeatStartFrame, onGenerateBeatEndFrame, onGenerateBeatFrames, onUsePrevEndFrameAsStart, onDeleteBeatStartFrame, onDeleteBeatEndFrame, onGenerateDialogueFrame, onUploadBeatFrame, onUploadDialogueFrame, onSaveEditedBeatFrame, onRestoreStillVersion, onSaveBeatKenBurns, onSetScreeningPoster, onSaveEditedDialogueFrame, onSaveEditedCustomFrame, onSaveEditedStoryboardScene, onDirectFrame, onDirectorFrame, generatingDirectSlotKey = null, onAddStoryboardFrame, onDeleteStoryboardFrame, onGenerateCustomFrame, onUploadCustomFrame, onUploadStoryboardScene, onExpressSceneGenerate, frameGenerationQuality = 'draft', onFrameGenerationQualityChange, frameGenerationMode = 'standard', onFrameGenerationModeChange, videoGenerationQuality = 'draft', onVideoGenerationQualityChange, videoGenerationMode = 'standard', onVideoGenerationModeChange, videoSourceMethod = 'reference', onVideoSourceMethodChange, expressStatus, expressGateBlocked = false, onExpressGateBlocked, isExpressRunning = false, narrationVoice, pendingSpeakerAssign = null, onPendingSpeakerAssignHandled, pendingSceneReferencesIndex = null, onPendingSceneReferencesHandled, pendingDirectShot = null, onPendingDirectShotHandled, pendingWorkflowTab = null, onPendingWorkflowTabHandled, onOpenDirectShot, projectStreams = [] }: ScriptPanelProps) {
 
   const tStudio = useTranslations('production.studio')
   const tCommon = useTranslations('common')
@@ -1528,6 +1530,14 @@ export function ScriptPanel({ script, onScriptChange, isUpdatingPrompts = false,
       : 0 // Default to first scene
     return [{ scene: scenes[idx], originalIndex: idx }]
   }, [scenes, selectedSceneIndex])
+
+  const [lastStorySceneIdx, setLastStorySceneIdx] = useState<number | null>(null)
+  useEffect(() => {
+    const active = displayedScenes[0]
+    if (active && !isPromoCinematicScene(active.scene)) {
+      setLastStorySceneIdx(active.originalIndex)
+    }
+  }, [displayedScenes])
 
   const hydratedPromoByIndex = useMemo(() => {
     const map = new Map<
@@ -2134,7 +2144,7 @@ export function ScriptPanel({ script, onScriptChange, isUpdatingPrompts = false,
         duration,
         saveToBlob: true,
         projectId: projectId || 'temp',
-        sceneId: `scene-${sceneIdx}`,
+        sceneId: String(scene.id || scene.sceneId || `scene-${sceneIdx}`),
       })
       const audioUrl = data.url
 
@@ -2201,7 +2211,7 @@ export function ScriptPanel({ script, onScriptChange, isUpdatingPrompts = false,
         duration,
         saveToBlob: true,
         projectId: projectId || 'temp',
-        sceneId: `scene-${sceneIdx}`,
+        sceneId: String(scene.id || scene.sceneId || `scene-${sceneIdx}`),
         cueId,
       })
 
@@ -4263,6 +4273,9 @@ export function ScriptPanel({ script, onScriptChange, isUpdatingPrompts = false,
                       onPendingSceneReferencesHandled={onPendingSceneReferencesHandled}
                       pendingDirectShot={pendingDirectShot}
                       onPendingDirectShotHandled={onPendingDirectShotHandled}
+                      pendingWorkflowTab={pendingWorkflowTab}
+                      onPendingWorkflowTabHandled={onPendingWorkflowTabHandled}
+                      lastStorySceneIdx={lastStorySceneIdx}
                       onOpenDirectShot={onOpenDirectShot}
                       onOpenPromo={onOpenPromo}
                       storedTranslations={storedTranslations}
@@ -4964,6 +4977,9 @@ interface SceneCardProps {
   onPendingSceneReferencesHandled?: () => void
   pendingDirectShot?: DirectShotTarget | null
   onPendingDirectShotHandled?: () => void
+  pendingWorkflowTab?: string | null
+  onPendingWorkflowTabHandled?: () => void
+  lastStorySceneIdx?: number | null
   onOpenDirectShot?: (request: DirectShotRequest) => void
   onOpenPromo?: () => void
   storedTranslations?: ProjectTranslations
@@ -5199,6 +5215,9 @@ function SceneCard({
   onPendingSceneReferencesHandled,
   pendingDirectShot = null,
   onPendingDirectShotHandled,
+  pendingWorkflowTab = null,
+  onPendingWorkflowTabHandled,
+  lastStorySceneIdx = null,
   onOpenDirectShot,
   onOpenPromo,
   storedTranslations,
@@ -5307,6 +5326,26 @@ function SceneCard({
     }
     onPendingDirectShotHandled?.()
   }, [pendingDirectShot, sceneIdx, sceneBeatsForTabs, onPendingDirectShotHandled])
+
+  useEffect(() => {
+    if (!pendingWorkflowTab) return
+    const validTabs: ProductionWorkflowTab[] = [
+      'direction',
+      'beats',
+      'narration',
+      'music',
+      'references',
+      'previs',
+      'video',
+      'review',
+      'mixer',
+      'streams',
+    ]
+    if (validTabs.includes(pendingWorkflowTab as ProductionWorkflowTab)) {
+      setActiveSceneTab(pendingWorkflowTab as ProductionWorkflowTab)
+    }
+    onPendingWorkflowTabHandled?.()
+  }, [pendingWorkflowTab, sceneIdx, onPendingWorkflowTabHandled])
   const [lockingSceneDirection, setLockingSceneDirection] = useState(false)
   const [syncingSceneReferences, setSyncingSceneReferences] = useState(false)
   const shotDirectionRunning = false
@@ -6670,6 +6709,20 @@ function SceneCard({
     scene.summary ||
     ''
 
+  const returnStorySceneIdx = useMemo(() => {
+    if (!Array.isArray(scenes) || !isPromoCinematicScene(scene)) return null
+    if (
+      typeof lastStorySceneIdx === 'number' &&
+      lastStorySceneIdx >= 0 &&
+      lastStorySceneIdx < scenes.length &&
+      !isPromoCinematicScene(scenes[lastStorySceneIdx])
+    ) {
+      return lastStorySceneIdx
+    }
+    const firstStoryIdx = scenes.findIndex((s: any) => !isPromoCinematicScene(s))
+    return firstStoryIdx >= 0 ? firstStoryIdx : null
+  }, [scenes, scene, lastStorySceneIdx])
+
   return (
     <div
       ref={cardRef}
@@ -6850,71 +6903,94 @@ function SceneCard({
                     )}
                   </div>
                   <div 
-                    className="space-y-0.5 max-h-52 overflow-y-scroll pr-1 [&::-webkit-scrollbar]:w-2 [&::-webkit-scrollbar-track]:bg-gray-800 [&::-webkit-scrollbar-track]:rounded [&::-webkit-scrollbar-thumb]:bg-gray-600 [&::-webkit-scrollbar-thumb]:rounded [&::-webkit-scrollbar-thumb]:hover:bg-gray-500"
+                    className="space-y-1 max-h-60 overflow-y-scroll pr-1 [&::-webkit-scrollbar]:w-2 [&::-webkit-scrollbar-track]:bg-gray-800 [&::-webkit-scrollbar-track]:rounded [&::-webkit-scrollbar-thumb]:bg-gray-600 [&::-webkit-scrollbar-thumb]:rounded [&::-webkit-scrollbar-thumb]:hover:bg-gray-500"
                     style={{
                       scrollbarWidth: 'thin',
                       scrollbarColor: '#4b5563 #1f2937'
                     }}
                   >
-                    {Array.from({ length: totalScenes }, (_, i) => {
-                      const isCurrentScene = i === sceneIdx
-                      const isBookmarked = i === bookmarkedSceneIndex
-                      const listScene = scenes?.[i]
-                      const isListPromo = isPromoCinematicScene(listScene)
-                      const mark = navigationTimeline.marks[i]
-                      const score = listScene?.audienceAnalysis?.score
-                      const hasScore = typeof score === 'number'
-                      return (
-                        <button
-                          key={i}
-                          onClick={(e) => {
-                            e.stopPropagation()
-                            if (onNavigateScene && !isCurrentScene) {
-                              onNavigateScene(i)
-                            }
-                          }}
-                          className={`w-full flex items-center gap-2 px-2 py-1.5 rounded text-left transition-colors ${
-                            isCurrentScene
-                              ? isListPromo
-                                ? 'bg-fuchsia-600/30 text-fuchsia-200'
-                                : 'bg-purple-600/30 text-purple-300'
-                              : 'hover:bg-gray-800 text-gray-300 hover:text-white'
-                          }`}
-                        >
-                          <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded min-w-[32px] text-center ${
-                            isCurrentScene
-                              ? isListPromo
-                                ? 'bg-fuchsia-500 text-white'
-                                : 'bg-purple-500 text-white'
-                              : isListPromo
-                                ? 'bg-fuchsia-900/60 text-fuchsia-200 border border-fuchsia-500/40'
-                                : 'bg-gray-700 text-gray-300'
-                          }`}>
-                            {sceneNavBadgeLabel(listScene, i, scenes)}
-                          </span>
-                          <span className="text-xs truncate flex-1" title={sceneHeadingLabel(listScene, i)}>
-                            {sceneHeadingLabel(listScene, i)}
-                          </span>
-                          <span className="text-[10px] tabular-nums text-gray-400 flex-shrink-0">
-                            {formatNavigationClock(mark?.durationSeconds ?? 0)}
-                          </span>
-                          <span
-                            className={`text-[10px] font-semibold tabular-nums px-1.5 py-0.5 rounded border flex-shrink-0 min-w-[28px] text-center ${
-                              hasScore ? audienceScoreClass(score) : 'bg-gray-800 text-gray-500 border-gray-700'
+                    {(() => {
+                      const allIndices = Array.from({ length: totalScenes }, (_, i) => i)
+                      const storyIndices = allIndices.filter((i) => !isPromoCinematicScene(scenes?.[i]))
+                      const promoIndices = allIndices.filter((i) => isPromoCinematicScene(scenes?.[i]))
+                      const renderJumpRow = (i: number) => {
+                        const isCurrentScene = i === sceneIdx
+                        const isBookmarked = i === bookmarkedSceneIndex
+                        const listScene = scenes?.[i]
+                        const isListPromo = isPromoCinematicScene(listScene)
+                        const mark = navigationTimeline.marks[i]
+                        const score = listScene?.audienceAnalysis?.score
+                        const hasScore = typeof score === 'number'
+                        return (
+                          <button
+                            key={i}
+                            onClick={(e) => {
+                              e.stopPropagation()
+                              if (onNavigateScene && !isCurrentScene) {
+                                onNavigateScene(i)
+                              }
+                            }}
+                            className={`w-full flex items-center gap-2 px-2 py-1.5 rounded text-left transition-colors ${
+                              isCurrentScene
+                                ? isListPromo
+                                  ? 'bg-fuchsia-600/30 text-fuchsia-200'
+                                  : 'bg-purple-600/30 text-purple-300'
+                                : 'hover:bg-gray-800 text-gray-300 hover:text-white'
                             }`}
-                            title={hasScore ? `Audience Resonance ${score}` : 'No Audience Resonance score'}
                           >
-                            {hasScore ? score : '—'}
-                          </span>
-                          {isBookmarked && (
-                            <Bookmark className="w-3.5 h-3.5 text-amber-400 fill-amber-400 flex-shrink-0" />
+                            <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded min-w-[32px] text-center ${
+                              isCurrentScene
+                                ? isListPromo
+                                  ? 'bg-fuchsia-500 text-white'
+                                  : 'bg-purple-500 text-white'
+                                : isListPromo
+                                  ? 'bg-fuchsia-900/60 text-fuchsia-200 border border-fuchsia-500/40'
+                                  : 'bg-gray-700 text-gray-300'
+                            }`}>
+                              {sceneNavBadgeLabel(listScene, i, scenes)}
+                            </span>
+                            <span className="text-xs truncate flex-1" title={sceneHeadingLabel(listScene, i)}>
+                              {sceneHeadingLabel(listScene, i)}
+                            </span>
+                            <span className="text-[10px] tabular-nums text-gray-400 flex-shrink-0">
+                              {formatNavigationClock(mark?.durationSeconds ?? 0)}
+                            </span>
+                            <span
+                              className={`text-[10px] font-semibold tabular-nums px-1.5 py-0.5 rounded border flex-shrink-0 min-w-[28px] text-center ${
+                                hasScore ? audienceScoreClass(score) : 'bg-gray-800 text-gray-500 border-gray-700'
+                              }`}
+                              title={hasScore ? `Audience Resonance ${score}` : 'No Audience Resonance score'}
+                            >
+                              {hasScore ? score : '—'}
+                            </span>
+                            {isBookmarked && (
+                              <Bookmark className="w-3.5 h-3.5 text-amber-400 fill-amber-400 flex-shrink-0" />
+                            )}
+                            {isCurrentScene && (
+                              <CheckCircle className="w-3.5 h-3.5 text-purple-400 flex-shrink-0" />
+                            )}
+                          </button>
+                        )
+                      }
+                      return (
+                        <>
+                          {storyIndices.length > 0 && promoIndices.length > 0 && (
+                            <div className="px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+                              Story Scenes ({storyIndices.length})
+                            </div>
                           )}
-                          {isCurrentScene && (
-                            <CheckCircle className="w-3.5 h-3.5 text-purple-400 flex-shrink-0" />
+                          <div className="space-y-0.5">{storyIndices.map(renderJumpRow)}</div>
+                          {promoIndices.length > 0 && (
+                            <div className={storyIndices.length > 0 ? 'pt-1.5 mt-1.5 border-t border-slate-800 space-y-0.5' : 'space-y-0.5'}>
+                              <div className="px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-fuchsia-300/80">
+                                Promo Campaigns ({promoIndices.length})
+                              </div>
+                              {promoIndices.map(renderJumpRow)}
+                            </div>
                           )}
-                        </button>
+                        </>
                       )
-                    })}
+                    })()}
                   </div>
                 </PopoverContent>
               </Popover>
@@ -6927,7 +7003,98 @@ function SceneCard({
               const activePromoEntry = promoEntries.find((p) => p.index === sceneIdx) || promoEntries[0]
               return (
                 <div className="flex items-center gap-1">
-                  {activePromoEntry && (
+                  {returnStorySceneIdx !== null && onNavigateScene && (
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation()
+                        onNavigateScene(returnStorySceneIdx)
+                      }}
+                      className="inline-flex items-center gap-1 rounded-full border border-slate-600/60 bg-slate-900/70 px-2 py-0.5 text-[10px] font-semibold text-slate-200 hover:border-indigo-400/60 hover:bg-slate-800 hover:text-white transition-colors"
+                      title={`Return to ${sceneHeadingLabel(scenes?.[returnStorySceneIdx], returnStorySceneIdx)}`}
+                    >
+                      <span>← S{returnStorySceneIdx + 1}</span>
+                    </button>
+                  )}
+                  {activePromoEntry && promoEntries.length > 1 ? (
+                    <Popover>
+                      <PopoverTrigger asChild>
+                        <button
+                          type="button"
+                          data-testid="scene-nav-promo-button"
+                          onClick={(e) => e.stopPropagation()}
+                          className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-semibold transition-colors ${
+                            isPromoCinematicScene(scene)
+                              ? 'border-fuchsia-400 bg-fuchsia-500/25 text-fuchsia-100'
+                              : 'border-fuchsia-500/40 bg-fuchsia-950/40 text-fuchsia-200 hover:bg-fuchsia-500/20'
+                          }`}
+                          title="Switch between Promo campaigns or open Promo Builder"
+                        >
+                          <Clapperboard className="w-3 h-3" />
+                          <span>Promos ({promoEntries.length})</span>
+                          <ChevronDown className="w-2.5 h-2.5 opacity-75" />
+                        </button>
+                      </PopoverTrigger>
+                      <PopoverContent
+                        className="w-72 p-2 bg-slate-900 border-slate-700"
+                        align="start"
+                        sideOffset={8}
+                        onClick={(e) => e.stopPropagation()}
+                      >
+                        <div className="flex items-center justify-between px-2 py-1 mb-1 border-b border-slate-800">
+                          <span className="text-[11px] font-semibold text-fuchsia-200">
+                            Promo Campaigns ({promoEntries.length})
+                          </span>
+                          {onOpenPromo && (
+                            <button
+                              type="button"
+                              onClick={() => onOpenPromo()}
+                              className="text-[10px] font-semibold text-fuchsia-300 hover:text-fuchsia-100"
+                            >
+                              Open Builder
+                            </button>
+                          )}
+                        </div>
+                        <div className="space-y-1 max-h-48 overflow-y-auto">
+                          {promoEntries.map((entry) => {
+                            const isCurrentPromo = entry.index === sceneIdx
+                            const mark = navigationTimeline.marks[entry.index]
+                            return (
+                              <button
+                                key={entry.index}
+                                type="button"
+                                onClick={() => {
+                                  if (onNavigateScene && !isCurrentPromo) {
+                                    onNavigateScene(entry.index)
+                                  } else if (onOpenPromo) {
+                                    onOpenPromo()
+                                  }
+                                }}
+                                className={`w-full flex items-center gap-2 px-2 py-1.5 rounded text-left text-xs transition-colors ${
+                                  isCurrentPromo
+                                    ? 'bg-fuchsia-600/30 text-fuchsia-100 border border-fuchsia-500/40'
+                                    : 'text-slate-200 hover:bg-slate-800'
+                                }`}
+                              >
+                                <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-fuchsia-900/70 text-fuchsia-200">
+                                  P{entry.promoNumber}
+                                </span>
+                                <span className="truncate flex-1">
+                                  {promoSceneDisplayName(entry.scene, entry.promoNumber)}
+                                </span>
+                                <span className="text-[10px] tabular-nums text-slate-400">
+                                  {formatNavigationClock(mark?.durationSeconds ?? 0)}
+                                </span>
+                                {isCurrentPromo && (
+                                  <CheckCircle className="w-3.5 h-3.5 text-fuchsia-300 shrink-0" />
+                                )}
+                              </button>
+                            )
+                          })}
+                        </div>
+                      </PopoverContent>
+                    </Popover>
+                  ) : activePromoEntry ? (
                     <button
                       type="button"
                       data-testid="scene-nav-promo-button"
@@ -6951,11 +7118,9 @@ function SceneCard({
                       }
                     >
                       <Clapperboard className="w-3 h-3" />
-                      <span>
-                        {promoEntries.length > 1 ? `Promos (${promoEntries.length})` : 'Promo'}
-                      </span>
+                      <span>Promo</span>
                     </button>
-                  )}
+                  ) : null}
                   {!activePromoEntry && onOpenPromo && (
                     <button
                       type="button"
@@ -7001,7 +7166,9 @@ function SceneCard({
                 <TooltipContent className="bg-gray-900 dark:bg-gray-800 text-white border border-gray-700">
                   <div className="text-xs space-y-0.5">
                     <p>
-                      {(navigationMark?.beatCount ?? 0)} {(navigationMark?.beatCount ?? 0) === 1 ? 'shot' : 'shots'} × 10s
+                      {isPromoCinematicScene(scene)
+                        ? `${navigationMark?.beatCount ?? 0} promo ${(navigationMark?.beatCount ?? 0) === 1 ? 'shot' : 'shots'} (exact cut timing)`
+                        : `${navigationMark?.beatCount ?? 0} ${(navigationMark?.beatCount ?? 0) === 1 ? 'shot' : 'shots'} × 10s`}
                     </p>
                     <p>Duration: {formatNavigationClock(sceneDurationSeconds)}</p>
                     <p>Starts at: {formatNavigationClock(timelineStartSeconds)}</p>
@@ -7205,8 +7372,21 @@ function SceneCard({
                   {isPromoCinematicScene(scene) && (
                     <>
                       <span className="inline-flex items-center gap-1 rounded-full border border-fuchsia-500/40 bg-fuchsia-500/15 px-2.5 py-0.5 text-[11px] font-medium text-fuchsia-200">
-                        Shared Shots Scene
+                        Shared + Original Promo Shots
                       </span>
+                      {returnStorySceneIdx !== null && onNavigateScene && (
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation()
+                            onNavigateScene(returnStorySceneIdx)
+                          }}
+                          className="inline-flex items-center gap-1 rounded-md border border-slate-600/60 bg-slate-900/80 px-2.5 py-1 text-xs font-medium text-slate-200 hover:bg-slate-800 hover:text-white transition-colors"
+                          title={`Return to ${sceneHeadingLabel(scenes?.[returnStorySceneIdx], returnStorySceneIdx)}`}
+                        >
+                          ← Scene {returnStorySceneIdx + 1}
+                        </button>
+                      )}
                       {onOpenPromo && (
                         <button
                           type="button"
@@ -7884,7 +8064,7 @@ function SceneCard({
                             ) : (
                               <span
                                 className="inline-flex h-8 max-w-[11rem] sm:max-w-[15rem] items-center truncate rounded-md border border-indigo-500/40 bg-slate-900 px-2.5 py-0 text-xs font-semibold leading-normal text-white"
-                                title={`Scene ${sceneNumber}: ${formattedHeading}`}
+                                title={sceneNavOptionLabel(scene, sceneIdx, totalScenes ?? 1, scenes)}
                               >
                                 {sceneNavBadgeLabel(scene, sceneIdx, scenes)}: {formattedHeading}
                               </span>
@@ -8097,7 +8277,7 @@ function SceneCard({
                                     </span>
                                   ) : (
                                     <span className="inline-flex items-center gap-1 rounded border border-amber-400/35 bg-amber-950/40 px-2 py-0.5 text-[11px] font-medium text-amber-200">
-                                      Promo Shot {activePromoShotNum} • Promo Voiceover / Owned Beat
+                                      Promo Shot {activePromoShotNum} • {activePromoBeat?.isCustomPromoShot ? 'Original Promo Shot (Promo-Owned)' : 'Promo Voiceover / Owned Beat'}
                                     </span>
                                   )}
                                   <span className="text-[11px] text-slate-300">
@@ -8110,6 +8290,19 @@ function SceneCard({
                                   )}
                                 </div>
                                 <div className="flex flex-wrap items-center gap-1.5">
+                                  {returnStorySceneIdx !== null && onNavigateScene && (
+                                    <button
+                                      type="button"
+                                      onClick={(e) => {
+                                        e.stopPropagation()
+                                        onNavigateScene(returnStorySceneIdx)
+                                      }}
+                                      className="inline-flex items-center gap-1 rounded border border-slate-600/60 bg-slate-900/90 px-2 py-1 text-[11px] font-semibold text-slate-200 hover:bg-slate-800 hover:text-white transition-colors"
+                                      title={`Return to ${sceneHeadingLabel(scenes?.[returnStorySceneIdx], returnStorySceneIdx)}`}
+                                    >
+                                      ← Scene {returnStorySceneIdx + 1}
+                                    </button>
+                                  )}
                                   {activeSourceSceneIdx !== null && onNavigateScene && (
                                     <button
                                       type="button"

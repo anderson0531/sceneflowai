@@ -62,6 +62,15 @@ interface ModelPick {
   beatId: string
   durationSec: number
   trailerRole?: PromoTrailerRole
+  isCustomPromoShot?: boolean
+  label?: string
+  beatRole?: string
+  beatKind?: string
+  overlayText?: string
+  shotType?: string
+  cameraMovement?: string
+  visualIntent?: string
+  sceneId?: string
 }
 
 function clampTarget(targetDurationSec: number | undefined): number {
@@ -93,26 +102,37 @@ function readPicks(raw: unknown): unknown[] | null {
 }
 
 function toBeatPlan(shot: PromoShotCatalogEntry, pick: ModelPick, score: number): PromoTrailerBeatPlan {
+  const isCustom = pick.isCustomPromoShot === true || shot.sceneIndex < 0
   return {
-    sceneId: shot.sceneId,
+    sceneId: isCustom ? (pick.sceneId || shot.sceneId || 'promo-custom') : shot.sceneId,
     beatId: shot.beatId,
-    sceneIndex: shot.sceneIndex,
+    sceneIndex: isCustom ? -1 : shot.sceneIndex,
     startSec: 0,
     endSec: pick.durationSec,
     durationSec: pick.durationSec,
     score,
-    label: shot.label,
+    label: pick.label?.trim() || shot.label,
     frameUrl: shot.frameUrl,
     videoUrl: shot.videoUrl,
-    beatRole: shot.beatRole,
-    beatKind: shot.beatKind,
+    beatRole: pick.beatRole || shot.beatRole,
+    beatKind: pick.beatKind || shot.beatKind,
     ...(shot.character ? { character: shot.character } : {}),
     ...(shot.characterId ? { characterId: shot.characterId } : {}),
     ...(shot.lineId ? { lineId: shot.lineId } : {}),
     ...(shot.voiceDirection ? { voiceDirection: shot.voiceDirection } : {}),
     trailerRole: pick.trailerRole,
     ...(shot.cinematicType ? { cinematicType: shot.cinematicType } : {}),
-    ...(shot.overlayText ? { overlayText: shot.overlayText } : {}),
+    ...(pick.overlayText?.trim() || shot.overlayText
+      ? { overlayText: pick.overlayText?.trim() || shot.overlayText }
+      : {}),
+    ...(isCustom
+      ? {
+          isCustomPromoShot: true,
+          ...(pick.shotType?.trim() ? { shotType: pick.shotType.trim() } : {}),
+          ...(pick.cameraMovement?.trim() ? { cameraMovement: pick.cameraMovement.trim() } : {}),
+          ...(pick.visualIntent?.trim() ? { visualIntent: pick.visualIntent.trim() } : {}),
+        }
+      : {}),
   }
 }
 
@@ -138,7 +158,13 @@ export function normalizePromoModelPlan(opts: {
   const selected: Array<{ shot: PromoShotCatalogEntry; pick: ModelPick }> = []
   const seen = new Set<string>()
 
-  const push = (shot: PromoShotCatalogEntry, durationSec: number, trailerRole: unknown, index: number) => {
+  const push = (
+    shot: PromoShotCatalogEntry,
+    durationSec: number,
+    trailerRole: unknown,
+    index: number,
+    customMeta?: Partial<ModelPick>
+  ) => {
     const key = `${shot.sceneIndex}:${shot.beatId}`
     if (seen.has(key)) return
     seen.add(key)
@@ -149,6 +175,7 @@ export function normalizePromoModelPlan(opts: {
         beatId: shot.beatId,
         durationSec: clampClip(shot, durationSec),
         trailerRole: asTrailerRole(trailerRole, shot.beatRole),
+        ...customMeta,
       },
     })
   }
@@ -157,8 +184,71 @@ export function normalizePromoModelPlan(opts: {
     if (!raw || typeof raw !== 'object') continue
     const record = raw as Record<string, unknown>
     const sceneIndex = typeof record.sceneIndex === 'number' ? record.sceneIndex : Number(record.sceneIndex)
-    const beatId = typeof record.beatId === 'string' ? record.beatId : ''
-    if (!beatId || !Number.isInteger(sceneIndex)) continue
+    const beatId = typeof record.beatId === 'string' ? record.beatId.trim() : ''
+    if (!beatId) continue
+    const isCustom = record.isCustomPromoShot === true
+    if (isCustom) {
+      const label = typeof record.label === 'string' ? record.label.trim() : ''
+      if (!label) continue
+      const beatRole =
+        typeof record.beatRole === 'string' && record.beatRole.trim()
+          ? record.beatRole.trim()
+          : record.trailerRole === 'hook'
+            ? 'opening'
+            : record.trailerRole === 'peak'
+              ? 'climax'
+              : record.trailerRole === 'button'
+                ? 'title_reveal'
+                : 'progression'
+      const beatKind =
+        typeof record.beatKind === 'string' && record.beatKind.trim()
+          ? record.beatKind.trim()
+          : 'action'
+      const duration =
+        typeof record.durationSec === 'number'
+          ? record.durationSec
+          : typeof record.endSec === 'number' && typeof record.startSec === 'number'
+            ? record.endSec - record.startSec
+            : 5
+      const customEntry: PromoShotCatalogEntry = {
+        sceneId:
+          typeof record.sceneId === 'string' && record.sceneId.trim()
+            ? record.sceneId.trim()
+            : 'promo-custom',
+        sceneIndex: -1,
+        beatId,
+        beatIndex: selected.length,
+        label,
+        beatRole,
+        beatKind,
+        overlayText: typeof record.overlayText === 'string' ? record.overlayText.trim() || undefined : undefined,
+        hero: false,
+        hasStill: typeof record.frameUrl === 'string' && Boolean(record.frameUrl.trim()),
+        hasClip: typeof record.videoUrl === 'string' && Boolean(record.videoUrl.trim()),
+        frameUrl: typeof record.frameUrl === 'string' ? record.frameUrl.trim() || undefined : undefined,
+        videoUrl: typeof record.videoUrl === 'string' ? record.videoUrl.trim() || undefined : undefined,
+        durationSec: duration,
+      }
+      push(customEntry, duration, record.trailerRole, selected.length, {
+        isCustomPromoShot: true,
+        sceneId: customEntry.sceneId,
+        label,
+        beatRole,
+        beatKind,
+        overlayText: customEntry.overlayText,
+        shotType: typeof record.shotType === 'string' ? record.shotType.trim() || undefined : undefined,
+        cameraMovement:
+          typeof record.cameraMovement === 'string'
+            ? record.cameraMovement.trim() || undefined
+            : undefined,
+        visualIntent:
+          typeof record.visualIntent === 'string'
+            ? record.visualIntent.trim() || undefined
+            : undefined,
+      })
+      continue
+    }
+    if (!Number.isInteger(sceneIndex)) continue
     const shot = byKey.get(`${sceneIndex}:${beatId}`)
     if (!shot) continue
     const duration =
@@ -305,17 +395,18 @@ ${JSON.stringify(shots)}
 Rules:
 - Judge the shot by its dramatic and visual promise, not by whether a still or clip already exists.
 - hasStill and hasClip are production notes. A shot with neither can still be the best shot in the trailer.
+- You are NOT limited to existing story shots. Whenever the trailer needs a stronger visual hook, dramatic montage insert, bridge beat, or custom title/CTA button that existing scenes lack, you may compose original promo-only shots with: {"sceneIndex":-1,"beatId":"promo_custom_1","isCustomPromoShot":true,"label":"Concise cinematic visual action","beatRole":"opening|progression|climax|title_reveal","beatKind":"action","shotType":"Wide Low Angle","cameraMovement":"Push-in","overlayText":"Optional on-screen title/tagline","durationSec":5,"trailerRole":"hook|rise|peak|button"}.
+- Never invent fake sceneIndex >= 0 ids — only use existing catalog sceneIndex/beatId pairs for story shots, and always set sceneIndex: -1 + isCustomPromoShot: true for original promo-only shots.
 - Choose shots and pacing that resonate with the target audience.
 - When director notes are present, follow them and revise the current plan instead of ignoring it.
 - Order the trailer for impact: hook, then rising shots, then a peak, then the title as the button. Do not follow screenplay order.
 - Open the trailer hook on a non-dialogue establishing or action shot (kind: "action") when available so the promo voice-over narration can dub cleanly over the opening shot.
 - Cover the blueprint beat promises. Do not replay them in screenplay order.
-- End on the title_reveal shot from the title sequence. A credit beat is not the title.
+- End on the title_reveal shot from the title sequence (or a custom button title card if the script has none). A credit beat is not the title.
 - Include every shot marked hero.
 - At most one introduction of each protagonist, unless the director note asks to keep another.
 - Dialogue durationSec is the spoken length, an integer from 4 to 10. Action, title, and credit shots stay between 4 and 6.
 - The durations should add up close to the target.
-- Do not invent sceneIndex or beatId values.
 - trailerRole is one of: hook, rise, peak, button.
 
 Return JSON only:

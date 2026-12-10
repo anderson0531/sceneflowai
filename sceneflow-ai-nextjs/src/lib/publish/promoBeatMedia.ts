@@ -49,11 +49,15 @@ function productionForBeat(
   sceneProductionState: Record<string, unknown> | undefined
 ): { segments?: PromoBeatSegment[] } | undefined {
   if (!sceneProductionState) return undefined
-  const byId = sceneProductionState[beat.sceneId]
-  if (byId && typeof byId === 'object') return byId as { segments?: PromoBeatSegment[] }
-  const byIndex = sceneProductionState[`scene-${beat.sceneIndex}`]
-  if (byIndex && typeof byIndex === 'object') {
-    return byIndex as { segments?: PromoBeatSegment[] }
+  if (beat.sceneId) {
+    const byId = sceneProductionState[beat.sceneId]
+    if (byId && typeof byId === 'object') return byId as { segments?: PromoBeatSegment[] }
+  }
+  if (beat.sceneIndex >= 0) {
+    const byIndex = sceneProductionState[`scene-${beat.sceneIndex}`]
+    if (byIndex && typeof byIndex === 'object') {
+      return byIndex as { segments?: PromoBeatSegment[] }
+    }
   }
   return undefined
 }
@@ -83,7 +87,8 @@ function findPromoFallbackSegment(
   excludeSegment?: PromoBeatSegment
 ): PromoBeatSegment | undefined {
   if (!sceneProductionState || !beat.beatId) return undefined
-  const sharedPrefix = `bt_promo_${beat.sceneIndex}_${beat.beatId}_`
+  const sharedPrefix =
+    beat.sceneIndex >= 0 ? `bt_promo_${beat.sceneIndex}_${beat.beatId}_` : null
   for (const value of Object.values(sceneProductionState)) {
     if (!value || typeof value !== 'object') continue
     const segments = (value as { segments?: PromoBeatSegment[] }).segments
@@ -92,11 +97,22 @@ function findPromoFallbackSegment(
       (seg) =>
         seg !== excludeSegment &&
         (seg.beatId === beat.beatId ||
-          (typeof seg.beatId === 'string' && seg.beatId.startsWith(sharedPrefix)))
+          (sharedPrefix && typeof seg.beatId === 'string' && seg.beatId.startsWith(sharedPrefix)))
     )
     if (match) return match
   }
   return undefined
+}
+
+function resolveSegmentWithFallback(
+  beat: PromoTrailerBeatPlan,
+  sceneProductionState: Record<string, unknown> | undefined
+): PromoBeatSegment | undefined {
+  const direct = matchingSegment(productionForBeat(beat, sceneProductionState)?.segments, beat.beatId)
+  if (direct && segmentHasPlayableVideo(direct)) return direct
+  const fallback = findPromoFallbackSegment(beat, sceneProductionState, direct)
+  if (fallback && segmentHasPlayableVideo(fallback)) return fallback
+  return direct || fallback
 }
 
 /** Prefer the live production clip over a URL frozen into the plan. */
@@ -122,10 +138,7 @@ export function resolvePromoBeatMedia(
   beat: PromoTrailerBeatPlan,
   sceneProductionState?: Record<string, unknown>
 ): PromoBeatMedia {
-  const segment = matchingSegment(
-    productionForBeat(beat, sceneProductionState)?.segments,
-    beat.beatId
-  )
+  const segment = resolveSegmentWithFallback(beat, sceneProductionState)
 
   if (segment) {
     const live = segmentHasPlayableVideo(segment)

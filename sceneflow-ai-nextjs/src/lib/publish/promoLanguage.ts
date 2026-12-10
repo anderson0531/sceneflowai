@@ -39,6 +39,7 @@ export interface PromoBeatClipRequest {
 }
 
 export interface PromoAgentRunRequest {
+  promoId?: string
   beatPlan: PromoTrailerBeatPlan[]
   targetDurationSec: number
   language?: string

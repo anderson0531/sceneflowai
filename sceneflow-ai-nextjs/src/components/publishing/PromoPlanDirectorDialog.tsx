@@ -129,8 +129,7 @@ export function PromoPlanDirectorDialog({
           Promo Director
         </DialogTitle>
         <DialogDescription className="text-sm text-slate-400">
-          Audience Resonance reviews this cut. Apply recommendations revises the shot plan. A
-          note does the same for anything you add.
+          Audience Resonance reviews this cut. Apply recommendations revises the shot plan, or instruct the director to blend existing scenes with new original promo shots and tighten pacing.
         </DialogDescription>
 
         {shownFindings.length > 0 ? (
@@ -167,13 +166,19 @@ export function PromoPlanDirectorDialog({
             <p className="text-[10px] uppercase tracking-wide text-slate-500">
               {draft ? 'Draft plan' : 'Current plan'}
             </p>
-            {shown.map((beat, index) => (
-              <p key={`${beat.sceneIndex}-${beat.beatId}-${index}`} className="truncate text-[11px] text-slate-300">
-                {index + 1}. S{beat.sceneIndex + 1}
-                {beat.trailerRole ? ` · ${beat.trailerRole}` : ''} · {beat.durationSec ?? beat.endSec - beat.startSec}s
-                {beat.label ? ` · ${beat.label}` : ''}
-              </p>
-            ))}
+            {shown.map((beat, index) => {
+              const isOriginal = beat.isCustomPromoShot || beat.sceneIndex < 0
+              return (
+                <p key={`${beat.sceneIndex}-${beat.beatId}-${index}`} className="truncate text-[11px] text-slate-300">
+                  {index + 1}.{' '}
+                  <span className={isOriginal ? 'text-amber-300 font-semibold' : ''}>
+                    {isOriginal ? 'Promo Original' : `S${beat.sceneIndex + 1}`}
+                  </span>
+                  {beat.trailerRole ? ` · ${beat.trailerRole}` : ''} · {beat.durationSec ?? beat.endSec - beat.startSec}s
+                  {beat.label ? ` · ${beat.label}` : ''}
+                </p>
+              )
+            })}
           </div>
         ) : (
           <p className="text-xs text-slate-500">
@@ -188,7 +193,7 @@ export function PromoPlanDirectorDialog({
             onChange={setNote}
             rows={3}
             disabled={sending || applying}
-            placeholder="Open on the chase. Keep it warmer for this audience. End on the title."
+            placeholder="Open with an original hook shot, pull key conflict beats from S2–S4, tighten the montage, and end on a bold title reveal."
             className="min-w-0"
           />
         </label>

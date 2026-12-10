@@ -4,22 +4,28 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { toast } from 'sonner'
 import {
-  Download,
+  AlertTriangle,
   Bot,
-  Images,
   ChevronDown,
   ChevronUp,
+  Clapperboard,
+  Download,
   Film,
+  Globe,
+  Images,
+  ListMusic,
   Loader2,
+  Mic,
+  Music,
   Play,
+  Plus,
+  Sliders,
   Sparkles,
   Square,
-  Clapperboard,
-  Plus,
-  Trash2,
-  Globe,
   Target,
-  Mic,
+  Trash2,
+  Video,
+  Wand2,
 } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 import { cn } from '@/lib/utils'
@@ -37,6 +43,9 @@ import {
   type PromoServerPersistedDelta,
 } from '@/lib/publish/promoSceneApi'
 import {
+  buildRenderedNarrationCueTracks,
+  createCustomPromoShot,
+  isCustomPromoShot,
   movePromoShot,
   placePromoShot,
   promoNarrationStartSec,
@@ -71,6 +80,7 @@ import {
 import { PromoCutPreview, type PromoCutPreviewHandle } from '@/components/publishing/PromoCutPreview'
 import {
   PROMO_CAMPAIGN_PRESETS,
+  buildPromoMusicPromptForCampaign,
   findPromoSceneIndex,
   findPromoScenes,
   getPromoCampaignPreset,
@@ -100,6 +110,7 @@ import type { SceneProductionData } from '@/components/vision/scene-production/t
 const MULTILANG_CAMPAIGN_CHOICES = [
   { code: 'en', label: 'English' },
   { code: 'es', label: 'Spanish' },
+  { code: 'ar', label: 'Arabic' },
   { code: 'fr', label: 'French' },
   { code: 'de', label: 'German' },
   { code: 'ja', label: 'Japanese' },
@@ -125,8 +136,21 @@ export interface PublishingPromoTabProps {
   onPromoServerPersisted?: (delta: PromoServerPersistedDelta) => void
   /** Jump to Screening Room Promo mode after render. */
   onPreviewPromo?: (language?: string) => void
-  /** Focus the promo scene in Studio / Director Console. */
-  onOpenPromoInStudio?: (sceneId: string) => void
+  /** Focus the promo scene in Studio / Director Console (optionally selecting a workflow tab). */
+  onOpenPromoInStudio?: (
+    sceneId: string,
+    tab?:
+      | 'direction'
+      | 'beats'
+      | 'narration'
+      | 'music'
+      | 'references'
+      | 'previs'
+      | 'video'
+      | 'review'
+      | 'mixer'
+      | 'streams'
+  ) => void
   /** Generate a source-frame clip, or a translated dialogue clip when clipLanguage is set. */
   onGenerateBeatClip?: (input: PromoBeatClipRequest) => Promise<void>
   /** Produce missing plan clips, narration, and music. The run lives on the page. */
@@ -152,6 +176,7 @@ function initialDuration(metadata: unknown): PromoDuration {
 }
 
 function sourceDirectionOptimized(scenes: unknown[], beat: PromoTrailerBeatPlan): boolean {
+  if (isCustomPromoShot(beat) || beat.sceneIndex < 0) return false
   const scene = scenes[beat.sceneIndex]
   if (!scene || typeof scene !== 'object') return false
   const source = getSceneBeats(scene as Record<string, unknown>).find(
@@ -398,6 +423,15 @@ export function PublishingPromoTab({
   const [selectedRenderedStreamId, setSelectedRenderedStreamId] = useState<string>('')
   const [multilangGenerating, setMultilangGenerating] = useState(false)
   const [showNarrationCueStudio, setShowNarrationCueStudio] = useState<boolean>(false)
+  const [showCustomShotComposer, setShowCustomShotComposer] = useState<boolean>(false)
+  const [customShotLabel, setCustomShotLabel] = useState('')
+  const [customShotRole, setCustomShotRole] = useState<'hook' | 'rise' | 'peak' | 'button'>('hook')
+  const [customShotType, setCustomShotType] = useState('Establishing Wide')
+  const [customShotCamera, setCustomShotCamera] = useState('Slow Push-In')
+  const [customShotDuration, setCustomShotDuration] = useState<number>(4)
+  const [customShotIntent, setCustomShotIntent] = useState('')
+  const [musicBriefDraft, setMusicBriefDraft] = useState('')
+  const [musicBriefDirty, setMusicBriefDirty] = useState(false)
 
   const promoSceneIndex = useMemo(
     () => (creatingNewPromo ? -1 : findPromoSceneIndex(scenes, activePromoId || undefined)),
@@ -408,6 +442,36 @@ export function PublishingPromoTab({
     if (creatingNewPromo) return null
     return promoSceneIndex >= 0 ? (scenes[promoSceneIndex] as Record<string, unknown>) : null
   }, [scenes, promoSceneIndex, creatingNewPromo])
+
+  const activePromoTargetId = String(promoScene?.id || promoScene?.sceneId || activePromoId || '')
+
+  const defaultCampaignMusicPrompt = useMemo(
+    () =>
+      buildPromoMusicPromptForCampaign({
+        title: projectTitle,
+        campaignName,
+        campaignPreset,
+        campaignObjective,
+      }),
+    [projectTitle, campaignName, campaignPreset, campaignObjective]
+  )
+
+  useEffect(() => {
+    if (musicBriefDirty) return
+    const saved =
+      typeof promoScene?.music === 'string' && promoScene.music.trim()
+        ? promoScene.music.trim()
+        : defaultCampaignMusicPrompt
+    setMusicBriefDraft(saved)
+  }, [activePromoTargetId, promoScene?.music, defaultCampaignMusicPrompt, musicBriefDirty])
+
+  const promoSceneMusicCues = useMemo(() => {
+    if (!promoScene || !Array.isArray(promoScene.sceneMusicCues)) return []
+    return promoScene.sceneMusicCues.filter(
+      (c): c is { cueId?: string; label?: string; prompt?: string; description?: string; url?: string } =>
+        Boolean(c && typeof c === 'object')
+    )
+  }, [promoScene])
 
   const promoNarrationCues = useMemo(
     () => (promoScene ? getSceneNarrationCues(promoScene) : []),
@@ -454,6 +518,7 @@ export function PublishingPromoTab({
       setCreatingNewPromo(false)
       setConfirmDeletePromoId(null)
       setPreviewing(false)
+      setMusicBriefDirty(false)
       setActivePromoId(summary.promoId)
       setCampaignName(summary.name)
       if (summary.preset) setCampaignPreset(summary.preset)
@@ -531,6 +596,7 @@ export function PublishingPromoTab({
       }
       setBeatPlan([])
       setAnalysis(null)
+      setMusicBriefDirty(false)
     },
     [promoScenes.length]
   )
@@ -615,26 +681,48 @@ export function PublishingPromoTab({
   const timelineRows = useMemo(
     () =>
       timelineBeats.map((beat) => {
-        const target = resolveDirectShotTarget(scenes, {
-          sceneId: beat.sceneId,
-          sceneIndex: beat.sceneIndex,
-          beatId: beat.beatId,
-        })
-        const localizedBeat = { ...beat, ...readPromoShotLocalization(scenes, beat) }
+        const custom = isCustomPromoShot(beat)
+        const target = custom
+          ? null
+          : resolveDirectShotTarget(scenes, {
+              sceneId: beat.sceneId,
+              sceneIndex: beat.sceneIndex,
+              beatId: beat.beatId,
+            })
+        const resolvedBeat =
+          custom && promoSceneIndex >= 0
+            ? {
+                ...beat,
+                sceneId: beat.sceneId || String(promoScene?.id || activePromoId || ''),
+              }
+            : beat
+        const localizedBeat = { ...resolvedBeat, ...readPromoShotLocalization(scenes, resolvedBeat) }
         const playback = resolvePromoPlayback(
           localizedBeat,
           sceneProductionState as Record<string, unknown> | undefined,
           language
         )
+        const customShotNumber =
+          custom && promoScene
+            ? (() => {
+                const idx = promoSceneBeats.findIndex((b) => b.beatId === beat.beatId)
+                return idx >= 0 ? idx + 1 : null
+              })()
+            : null
         return {
           beat: localizedBeat,
+          isCustom: custom,
           key: `${beat.sceneIndex}-${beat.beatId}`,
           playback,
-          sceneNumber: (target?.sceneIndex ?? beat.sceneIndex) + 1,
-          shotNumber: target ? directShotNumber(scenes[target.sceneIndex], beat.beatId) : null,
+          sceneNumber: custom ? 0 : (target?.sceneIndex ?? beat.sceneIndex) + 1,
+          shotNumber: custom
+            ? customShotNumber
+            : target
+              ? directShotNumber(scenes[target.sceneIndex], beat.beatId)
+              : null,
         }
       }),
-    [timelineBeats, sceneProductionState, scenes, language]
+    [timelineBeats, sceneProductionState, scenes, language, promoScene, promoSceneIndex, promoSceneBeats, activePromoId]
   )
 
   const includedRows = timelineRows.filter((row) => promoShotIncluded(row.beat))
@@ -904,7 +992,13 @@ export function PublishingPromoTab({
     async (
       action: 'plan' | 'upsert' | 'timeline' | 'narration' | 'music',
       beatPlanBody?: PromoTrailerBeatPlan[],
-      extraOpts?: { targetLanguages?: string[]; createNew?: boolean }
+      extraOpts?: {
+        targetLanguages?: string[]
+        createNew?: boolean
+        musicPrompt?: string
+        regenerateScript?: boolean
+        autoAddNarration?: boolean
+      }
     ) => {
       const shouldCreateNew = extraOpts?.createNew ?? (creatingNewPromo && action === 'upsert')
       const slimClientPromo = shouldCreateNew
@@ -928,6 +1022,15 @@ export function PublishingPromoTab({
           aspect,
           audienceDefinition: audiencePayload,
           sceneScores,
+          ...(typeof extraOpts?.musicPrompt === 'string' && extraOpts.musicPrompt.trim()
+            ? { musicPrompt: extraOpts.musicPrompt.trim() }
+            : {}),
+          ...(extraOpts?.regenerateScript !== undefined
+            ? { regenerateScript: extraOpts.regenerateScript }
+            : {}),
+          ...(extraOpts?.autoAddNarration !== undefined
+            ? { autoAddNarration: extraOpts.autoAddNarration }
+            : {}),
           ...(slimClientPromo ? { clientPromoScene: slimClientPromo } : {}),
           sceneProductionState: slimPromoProductionStateForRequest(sceneProductionState),
           ...(beatPlanBody?.length &&
@@ -1141,23 +1244,51 @@ export function PublishingPromoTab({
   )
 
   const handleRegenAudio = useCallback(
-    async (action: 'narration' | 'music') => {
+    async (
+      action: 'narration' | 'music',
+      opts?: { regenerateScript?: boolean; musicPrompt?: string }
+    ) => {
       setAudioGenerating(action)
       try {
-        await postScene(action)
-        toast.success(action === 'narration' ? 'Narration ready' : 'Music ready')
+        const musicPrompt =
+          action === 'music'
+            ? (opts?.musicPrompt ?? musicBriefDraft).trim() || undefined
+            : undefined
+        if (opts?.regenerateScript !== undefined || musicPrompt) {
+          await postScene(action, undefined, {
+            ...(opts?.regenerateScript !== undefined
+              ? { regenerateScript: opts.regenerateScript }
+              : {}),
+            ...(musicPrompt ? { musicPrompt } : {}),
+          })
+        } else {
+          await postScene(action)
+        }
+        if (action === 'music') setMusicBriefDirty(false)
+        toast.success(action === 'narration' ? 'Narration ready' : 'Promo music ready')
       } catch (err) {
         toast.error(err instanceof Error ? err.message : action === 'narration' ? 'Narration failed' : 'Music failed')
       } finally {
         setAudioGenerating(null)
       }
     },
-    [postScene]
+    [postScene, musicBriefDraft]
   )
 
   const handleGenerateBeatClip = useCallback(
     async (key: string, beat: PromoTrailerBeatPlan, playback: { segmentId?: string; thumbnailUrl?: string }) => {
       if (!onGenerateBeatClip) return
+      const isCustom = isCustomPromoShot(beat)
+      const resolvedSceneIndex =
+        isCustom || beat.sceneIndex < 0
+          ? promoSceneIndex >= 0
+            ? promoSceneIndex
+            : 0
+          : beat.sceneIndex
+      const resolvedSceneId =
+        isCustom || !beat.sceneId
+          ? activePromoTargetId || beat.sceneId
+          : beat.sceneId
       const decision = promoAgentShotNeedsGeneration({
         ...readPromoShotLocalization(scenes, beat),
         language,
@@ -1167,9 +1298,9 @@ export function PublishingPromoTab({
       setGeneratingBeatKey(key)
       try {
         await onGenerateBeatClip({
-          sceneId: beat.sceneId,
+          sceneId: resolvedSceneId,
           beatId: beat.beatId,
-          sceneIndex: beat.sceneIndex,
+          sceneIndex: resolvedSceneIndex,
           segmentId: playback.segmentId,
           frameUrl: playback.thumbnailUrl || beat.frameUrl,
           durationSec: beat.durationSec ?? Math.max(0, beat.endSec - beat.startSec),
@@ -1189,7 +1320,7 @@ export function PublishingPromoTab({
         setGeneratingBeatKey(null)
       }
     },
-    [onGenerateBeatClip, language, aspect, scenes]
+    [onGenerateBeatClip, language, aspect, scenes, promoSceneIndex, activePromoTargetId]
   )
 
   const handleRunPromoAgent = useCallback(async () => {
@@ -1201,6 +1332,7 @@ export function PublishingPromoTab({
     setAgentRunning(true)
     try {
       await onRunPromoAgent({
+        promoId: activePromoTargetId || undefined,
         beatPlan: playing,
         targetDurationSec: targetDuration,
         language,
@@ -1212,7 +1344,7 @@ export function PublishingPromoTab({
     } finally {
       setAgentRunning(false)
     }
-  }, [onRunPromoAgent, timelineBeats, targetDuration, language, aspect, audiencePayload])
+  }, [onRunPromoAgent, activePromoTargetId, timelineBeats, targetDuration, language, aspect, audiencePayload])
 
   const handleRunContinuityAgent = useCallback(async () => {
     const playing = timelineBeats.filter((beat) => promoShotIncluded(beat))
@@ -1224,7 +1356,12 @@ export function PublishingPromoTab({
     try {
       await onRunContinuityAgent({
         beatPlan: playing.map((beat) => ({
-          sceneIndex: beat.sceneIndex,
+          sceneIndex:
+            isCustomPromoShot(beat) || beat.sceneIndex < 0
+              ? promoSceneIndex >= 0
+                ? promoSceneIndex
+                : 0
+              : beat.sceneIndex,
           beatId: beat.beatId,
         })),
       })
@@ -1233,7 +1370,7 @@ export function PublishingPromoTab({
     } finally {
       setContinuityRunning(false)
     }
-  }, [onRunContinuityAgent, timelineBeats])
+  }, [onRunContinuityAgent, timelineBeats, promoSceneIndex])
 
   const handleRenderTrailer = useCallback(async () => {
     const source = (beatPlan.length > 0 ? beatPlan : timelineBeats)
@@ -1266,6 +1403,8 @@ export function PublishingPromoTab({
       return
     }
 
+    const narrationCues = buildRenderedNarrationCueTracks(promoNarrationCues, plan, language)
+
     setPreviewing(false)
     setRendering(true)
     try {
@@ -1280,6 +1419,7 @@ export function PublishingPromoTab({
           title: projectTitle,
           narrationAudioUrl,
           narrationStartSec: promoNarrationStartSec(source, narrationStartShotKey),
+          ...(narrationCues.length > 0 ? { narrationCues } : {}),
           musicAudioUrl,
           aspect,
           language,
@@ -1345,6 +1485,7 @@ export function PublishingPromoTab({
     projectTitle,
     narrationAudioUrl,
     narrationStartShotKey,
+    promoNarrationCues,
     scenes,
     musicAudioUrl,
     aspect,
@@ -1596,7 +1737,7 @@ export function PublishingPromoTab({
           </div>
         </div>
 
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-fuchsia-500/35 bg-fuchsia-950/20 px-3 py-2.5">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-fuchsia-500/35 bg-fuchsia-950/20 px-3 py-2.5">
           <div className="flex flex-wrap items-center gap-2">
             <Button
               size="sm"
@@ -1617,84 +1758,371 @@ export function PublishingPromoTab({
               <Clapperboard className="w-4 h-4 mr-1.5" />
               Promo Director
             </Button>
+            {onRunContinuityAgent && includedRows.length > 0 ? (
+              <Button
+                size="sm"
+                variant="outline"
+                data-testid="promo-run-continuity-btn"
+                onClick={() => void handleRunContinuityAgent()}
+                disabled={continuityRunning || agentRunning || planning}
+                className="border-zinc-700 text-zinc-200 hover:bg-zinc-800"
+                title="Draw any missing wardrobe, location, or prop reference plates for this promo cut"
+              >
+                {continuityRunning ? (
+                  <Loader2 className="w-3.5 h-3.5 animate-spin mr-1.5" />
+                ) : (
+                  <Images className="w-3.5 h-3.5 mr-1.5 text-cyan-300" />
+                )}
+                Draw Continuity
+              </Button>
+            ) : null}
+            {onRunPromoAgent && includedRows.length > 0 ? (
+              <Button
+                size="sm"
+                variant="outline"
+                data-testid="promo-run-agent-btn"
+                onClick={() => void handleRunPromoAgent()}
+                disabled={agentRunning || continuityRunning || planning}
+                className="border-indigo-500/50 bg-indigo-500/10 text-indigo-100 hover:bg-indigo-500/20"
+                title="Generate missing shot stills/clips, voiceover cues, and promo score"
+              >
+                {agentRunning ? (
+                  <Loader2 className="w-3.5 h-3.5 animate-spin mr-1.5" />
+                ) : (
+                  <Bot className="w-3.5 h-3.5 mr-1.5 text-indigo-300" />
+                )}
+                Run Promo Agent
+              </Button>
+            ) : null}
           </div>
-          {promoScene && onOpenPromoInStudio ? (
-            <Button
-              size="sm"
-              data-testid="open-promo-in-studio-btn"
-              className="h-8 shrink-0 border border-fuchsia-400/50 bg-gradient-to-r from-fuchsia-600 to-indigo-600 px-3.5 text-xs font-semibold text-white shadow-md shadow-fuchsia-950/50 hover:from-fuchsia-500 hover:to-indigo-500"
-              onClick={() => onOpenPromoInStudio(String(promoScene.id || promoScene.sceneId || activePromoId || ''))}
-            >
-              <Clapperboard className="w-3.5 h-3.5 mr-1.5" />
-              Open Promo Scene in Studio
-            </Button>
-          ) : null}
+          <div className="flex flex-wrap items-center gap-2">
+            {includedRows.length > 0 ? (
+              <Button
+                size="sm"
+                variant="outline"
+                data-testid="promo-render-mp4-btn"
+                onClick={() => void handleRenderTrailer()}
+                disabled={rendering || planning || agentRunning}
+                className="h-8 border-emerald-500/50 bg-emerald-500/10 px-3 text-xs font-medium text-emerald-100 hover:bg-emerald-500/20"
+                title={`${readyClipCount}/${includedRows.length} clips ready for MP4 stitch`}
+              >
+                {rendering ? (
+                  <Loader2 className="w-3.5 h-3.5 animate-spin mr-1.5" />
+                ) : (
+                  <Video className="w-3.5 h-3.5 mr-1.5 text-emerald-300" />
+                )}
+                Render Promo MP4 ({readyClipCount}/{includedRows.length})
+              </Button>
+            ) : null}
+            {promoScene && onOpenPromoInStudio ? (
+              <Button
+                size="sm"
+                data-testid="open-promo-in-studio-btn"
+                className="h-8 shrink-0 border border-fuchsia-400/50 bg-gradient-to-r from-fuchsia-600 to-indigo-600 px-3.5 text-xs font-semibold text-white shadow-md shadow-fuchsia-950/50 hover:from-fuchsia-500 hover:to-indigo-500"
+                onClick={() => onOpenPromoInStudio(activePromoTargetId)}
+              >
+                <Clapperboard className="w-3.5 h-3.5 mr-1.5" />
+                Open Promo Scene in Studio
+              </Button>
+            ) : null}
+          </div>
         </div>
+
+        {/* Multi-Language & Delivery Controls */}
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-zinc-800/80 bg-zinc-950/70 px-3 py-2 text-xs">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="inline-flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wider text-zinc-400">
+              <Globe className="w-3.5 h-3.5 text-cyan-300" />
+              Active Language
+            </span>
+            <select
+              value={language}
+              onChange={(e) => setLanguage(e.target.value)}
+              className="h-7 rounded border border-zinc-700 bg-zinc-900 px-2 text-xs text-zinc-100"
+            >
+              {languages.map((code) => (
+                <option key={code} value={code}>
+                  {getLanguageDisplayName(code)} ({code.toUpperCase()})
+                </option>
+              ))}
+            </select>
+            <GroupedLanguageSelector
+              value={language}
+              onValueChange={(nextCode: string) => {
+                if (!languages.includes(nextCode)) {
+                  setExtraLanguages((prev) => Array.from(new Set([...prev, nextCode])))
+                }
+                setLanguage(nextCode)
+              }}
+              size="sm"
+            />
+            <div className="hidden lg:flex flex-wrap items-center gap-1">
+              {MULTILANG_CAMPAIGN_CHOICES.slice(0, 5).map((choice) => {
+                const includedLang = languages.includes(choice.code)
+                return (
+                  <button
+                    key={choice.code}
+                    type="button"
+                    onClick={() => {
+                      if (includedLang && choice.code !== 'en' && choice.code !== language) {
+                        setExtraLanguages((prev) => prev.filter((c) => c !== choice.code))
+                      } else {
+                        setExtraLanguages((prev) => Array.from(new Set([...prev, choice.code])))
+                        setLanguage(choice.code)
+                      }
+                    }}
+                    className={cn(
+                      'rounded px-1.5 py-0.5 text-[10px] border transition-colors',
+                      language === choice.code
+                        ? 'border-cyan-400 bg-cyan-500/20 text-cyan-100'
+                        : includedLang
+                          ? 'border-zinc-700 bg-zinc-800/80 text-zinc-200'
+                          : 'border-zinc-800 text-zinc-500 hover:text-zinc-300'
+                    )}
+                    title={
+                      includedLang
+                        ? `Switch promo preview/audio to ${choice.label}`
+                        : `Add ${choice.label} to promo campaign`
+                    }
+                  >
+                    {choice.code.toUpperCase()}
+                  </button>
+                )
+              })}
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            {promoScene && !creatingNewPromo ? (
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => void handleGenerateMultilangNarration()}
+                disabled={multilangGenerating || Boolean(audioGenerating)}
+                className="h-7 border-cyan-500/40 bg-cyan-500/10 px-2 text-[10px] text-cyan-100 hover:bg-cyan-500/20"
+                title={`Synthesize narration tracks across ${languages.map((l) => l.toUpperCase()).join(', ')}`}
+              >
+                {multilangGenerating ? (
+                  <Loader2 className="w-3 h-3 animate-spin mr-1" />
+                ) : (
+                  <Globe className="w-3 h-3 mr-1" />
+                )}
+                Sync Voiceover ({languages.length} langs)
+              </Button>
+            ) : null}
+            <label className="inline-flex items-center gap-1.5 text-[11px] text-zinc-300 cursor-pointer select-none">
+              <input
+                type="checkbox"
+                checked={watermarkEnabled}
+                onChange={(e) => setWatermarkEnabled(e.target.checked)}
+                className="h-3.5 w-3.5 rounded border-zinc-700 bg-zinc-900 accent-fuchsia-500"
+              />
+              <span>Studio watermark</span>
+            </label>
+          </div>
+        </div>
+
+        {/* Audience Resonance & Readiness Findings */}
+        {directorFindings.length > 0 && (
+          <div className="mb-4 rounded-lg border border-amber-500/30 bg-amber-950/15 px-3 py-2">
+            <div className="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+              <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-amber-200">
+                <AlertTriangle className="w-3.5 h-3.5 text-amber-300" />
+                Audience Resonance Review ({directorFindings.length})
+              </span>
+              <button
+                type="button"
+                onClick={() => setDirectorOpen(true)}
+                className="text-[11px] font-medium text-fuchsia-300 hover:text-fuchsia-100"
+              >
+                Revise with Promo Director →
+              </button>
+            </div>
+            <div className="grid gap-1 sm:grid-cols-2">
+              {directorFindings.slice(0, 4).map((finding, idx) => (
+                <p
+                  key={`${finding.category}-${idx}`}
+                  className="truncate text-[11px] text-zinc-300"
+                  title={finding.text}
+                >
+                  <span className="text-[10px] uppercase text-amber-300/90 mr-1">
+                    [{finding.category}]
+                  </span>
+                  {finding.text}
+                </p>
+              ))}
+            </div>
+          </div>
+        )}
 
         {promoScene && !creatingNewPromo && (
           <div
             data-testid="promo-audio-tracks-bar"
-            className="mb-4 grid gap-2 sm:grid-cols-2"
+            className="mb-4 space-y-2"
           >
-            <PromoAudioRow
-              label="Promo Music Track"
-              detail={
-                typeof promoScene.music === 'string' && promoScene.music.trim()
-                  ? promoScene.music.trim()
-                  : 'Cinematic promotional trailer score'
-              }
-              ready={Boolean(musicAudioUrl)}
-              generating={audioGenerating === 'music'}
-              disabled={Boolean(audioGenerating) || planning}
-              onGenerate={() => void handleRegenAudio('music')}
-              extra={
-                musicAudioUrl ? (
-                  <audio
-                    controls
-                    preload="metadata"
-                    src={musicAudioUrl}
-                    className="h-7 max-w-[150px]"
-                  />
-                ) : null
-              }
-            />
-            <PromoAudioRow
-              label="Promo Voiceover"
-              detail={
-                narrationDetailFor(promoScene, language) ||
-                'Shot-aligned trailer voiceover cues'
-              }
-              ready={Boolean(narrationAudioUrl)}
-              generating={audioGenerating === 'narration'}
-              disabled={Boolean(audioGenerating) || planning}
-              onGenerate={() => void handleRegenAudio('narration')}
-              extra={
-                <div className="flex items-center gap-1.5">
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    onClick={() => setShowNarrationCueStudio((v) => !v)}
-                    className={cn(
-                      'h-7 shrink-0 px-2 text-[10px] border',
-                      showNarrationCueStudio || promoNarrationCues.length > 0
-                        ? 'border-indigo-500/50 bg-indigo-500/15 text-indigo-200'
-                        : 'border-zinc-700 text-zinc-300'
-                    )}
-                  >
-                    <Mic className="h-3 w-3 mr-1" />
-                    Cues{promoNarrationCues.length > 0 ? ` (${promoNarrationCues.length})` : ''}
-                  </Button>
-                  {narrationAudioUrl && promoNarrationCues.length <= 1 ? (
+            <div className="grid gap-2 sm:grid-cols-2">
+              <div className="rounded border border-zinc-800 bg-zinc-950/80 p-2 space-y-1.5">
+                <div className="flex items-center gap-2">
+                  <div className="min-w-0 flex-1">
+                    <p className="text-[11px] text-zinc-100 flex items-center gap-1.5">
+                      <Music className="h-3 w-3 text-fuchsia-300 shrink-0" />
+                      <span>Promo Music Track</span>
+                      <span className={cn(Boolean(musicAudioUrl) ? 'text-emerald-300' : 'text-amber-300')}>
+                        {Boolean(musicAudioUrl) ? 'Ready' : 'Needed'}
+                      </span>
+                      {promoSceneMusicCues.length > 1 && (
+                        <span className="rounded bg-fuchsia-500/15 px-1.5 py-0.5 text-[9px] font-medium text-fuchsia-200">
+                          {promoSceneMusicCues.length} movements
+                        </span>
+                      )}
+                    </p>
+                    <p className="truncate text-[10px] text-zinc-500">
+                      {typeof promoScene.music === 'string' && promoScene.music.trim()
+                        ? promoScene.music.trim()
+                        : defaultCampaignMusicPrompt}
+                    </p>
+                  </div>
+                  {musicAudioUrl ? (
                     <audio
                       controls
                       preload="metadata"
-                      src={narrationAudioUrl}
-                      className="h-7 max-w-[130px]"
+                      src={musicAudioUrl}
+                      className="h-7 max-w-[140px]"
                     />
                   ) : null}
+                  {onOpenPromoInStudio && activePromoTargetId ? (
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      className="h-7 shrink-0 px-2 text-[10px] text-fuchsia-200 hover:bg-fuchsia-500/15"
+                      onClick={() => onOpenPromoInStudio(activePromoTargetId, 'music')}
+                      title="Open this promo scene's Music tab in Studio"
+                    >
+                      <ListMusic className="h-3 w-3 mr-1" />
+                      Music Studio ↗
+                    </Button>
+                  ) : null}
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    className="h-7 shrink-0 px-2 text-[10px]"
+                    disabled={Boolean(audioGenerating) || planning}
+                    title={musicAudioUrl ? 'Regenerate promo music track with brief' : 'Generate promo music track'}
+                    onClick={() => void handleRegenAudio('music', { musicPrompt: musicBriefDraft })}
+                  >
+                    {audioGenerating === 'music' ? (
+                      <Loader2 className="h-3 w-3 animate-spin" />
+                    ) : musicAudioUrl ? (
+                      'Regen'
+                    ) : (
+                      'Generate'
+                    )}
+                  </Button>
                 </div>
-              }
-            />
+                <div className="flex items-center gap-1.5">
+                  <input
+                    type="text"
+                    value={musicBriefDraft}
+                    onChange={(e) => {
+                      setMusicBriefDirty(true)
+                      setMusicBriefDraft(e.target.value)
+                    }}
+                    placeholder="Direct the promo score mood, instrumentation & climax rise..."
+                    className="h-7 flex-1 min-w-0 rounded border border-zinc-800 bg-zinc-900/80 px-2 text-[11px] text-zinc-200 focus:border-fuchsia-500 focus:outline-none"
+                  />
+                  {musicBriefDirty && (
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      className="h-7 shrink-0 px-2 text-[10px] text-fuchsia-200 hover:bg-fuchsia-500/15"
+                      disabled={Boolean(audioGenerating) || planning}
+                      onClick={() => void handleRegenAudio('music', { musicPrompt: musicBriefDraft })}
+                    >
+                      Score Brief
+                    </Button>
+                  )}
+                </div>
+              </div>
+
+              <div className="rounded border border-zinc-800 bg-zinc-950/80 p-2 space-y-1.5">
+                <PromoAudioRow
+                  label="Promo Voiceover"
+                  detail={
+                    narrationDetailFor(promoScene, language) ||
+                    'Auto-planned shot-aligned trailer voiceover cues'
+                  }
+                  ready={Boolean(narrationAudioUrl)}
+                  generating={audioGenerating === 'narration'}
+                  disabled={Boolean(audioGenerating) || planning}
+                  onGenerate={() => void handleRegenAudio('narration')}
+                  extra={
+                    <div className="flex flex-wrap items-center gap-1">
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => setShowNarrationCueStudio((v) => !v)}
+                        className={cn(
+                          'h-7 shrink-0 px-2 text-[10px] border',
+                          showNarrationCueStudio || promoNarrationCues.length > 0
+                            ? 'border-indigo-500/50 bg-indigo-500/15 text-indigo-200'
+                            : 'border-zinc-700 text-zinc-300'
+                        )}
+                      >
+                        <Mic className="h-3 w-3 mr-1" />
+                        Cues{promoNarrationCues.length > 0 ? ` (${promoNarrationCues.length})` : ''}
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        disabled={Boolean(audioGenerating) || planning}
+                        onClick={() => void handleRegenAudio('narration', { regenerateScript: true })}
+                        className="h-7 shrink-0 px-2 text-[10px] text-zinc-300 hover:bg-zinc-800"
+                        title="Auto-draft fresh trailer narration cues & synthesize voiceover"
+                      >
+                        <Wand2 className="h-3 w-3 mr-1 text-indigo-300" />
+                        Rewrite
+                      </Button>
+                      {onOpenPromoInStudio && activePromoTargetId ? (
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          className="h-7 shrink-0 px-2 text-[10px] text-indigo-200 hover:bg-indigo-500/15"
+                          onClick={() => onOpenPromoInStudio(activePromoTargetId, 'narration')}
+                          title="Open this promo scene's Narration tab in Studio"
+                        >
+                          Narration Tab ↗
+                        </Button>
+                      ) : null}
+                      {narrationAudioUrl && promoNarrationCues.length <= 1 ? (
+                        <audio
+                          controls
+                          preload="metadata"
+                          src={narrationAudioUrl}
+                          className="h-7 max-w-[120px]"
+                        />
+                      ) : null}
+                    </div>
+                  }
+                />
+                {promoNarrationCues.length <= 1 && includedRows.length > 0 && (
+                  <div className="flex items-center gap-2 px-1 text-[10px] text-zinc-400">
+                    <span>Legacy VO starts on:</span>
+                    <select
+                      value={narrationStartShotKey}
+                      onChange={(e) => setNarrationStartShotKey(e.target.value)}
+                      className="h-6 rounded border border-zinc-800 bg-zinc-900 px-1.5 text-[10px] text-zinc-200"
+                    >
+                      <option value="">First shot (0s)</option>
+                      {includedRows.map((row, idx) => (
+                        <option key={row.key} value={promoShotKey(row.beat)}>
+                          {`#${idx + 1} · ${row.isCustom ? 'Promo Original' : `S${row.sceneNumber}`}${row.beat.label ? ` — ${row.beat.label.slice(0, 32)}` : ''}`}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                )}
+              </div>
+            </div>
           </div>
         )}
 
@@ -1781,7 +2209,7 @@ export function PublishingPromoTab({
                     >
                       {clipRows.map((row) => (
                         <option key={row.key} value={row.key}>
-                          {`S${row.sceneNumber}${row.shotNumber ? ` · Shot ${row.shotNumber}` : ''}${
+                          {`${row.isCustom ? 'Promo Original' : `S${row.sceneNumber}${row.shotNumber ? ` · Shot ${row.shotNumber}` : ''}`}${
                             row.beat.trailerRole ? ` (${row.beat.trailerRole})` : ''
                           }`}
                         </option>
@@ -1872,8 +2300,9 @@ export function PublishingPromoTab({
                     <p className="text-[11px] text-zinc-400">
                       Previewing clip:{' '}
                       <span className="font-medium text-zinc-200">
-                        S{activeClipRow.sceneNumber}
-                        {activeClipRow.shotNumber ? ` · Shot ${activeClipRow.shotNumber}` : ''}
+                        {activeClipRow.isCustom
+                          ? 'Promo Original'
+                          : `S${activeClipRow.sceneNumber}${activeClipRow.shotNumber ? ` · Shot ${activeClipRow.shotNumber}` : ''}`}
                       </span>
                       {activeClipRow.beat.label ? ` — ${activeClipRow.beat.label}` : ''}
                     </p>
@@ -1940,18 +2369,150 @@ export function PublishingPromoTab({
 
         {(timelineRows.length > 0 || shotCatalog.length > 0) && (
           <div className="rounded-lg border border-zinc-800 bg-zinc-950/60 p-3">
-            <div className="mb-2 flex items-center justify-between gap-2">
+            <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
               <p className="text-[10px] font-semibold uppercase tracking-wider text-zinc-400">
                 Shot timeline ({timelineRows.length} shots)
               </p>
-              <p className="text-[11px] text-zinc-400">
-                {includedRows.length} active
-                {timelineRows.length > includedRows.length
-                  ? ` · ${timelineRows.length - includedRows.length} excluded`
-                  : ''}
-                {' · '}Edit shot timing in Mixer
-              </p>
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  data-testid="toggle-custom-promo-shot-btn"
+                  onClick={() => setShowCustomShotComposer((v) => !v)}
+                  className={cn(
+                    'inline-flex items-center gap-1 rounded border px-2 py-0.5 text-[10px] font-semibold transition-colors',
+                    showCustomShotComposer
+                      ? 'border-amber-400/60 bg-amber-500/20 text-amber-100'
+                      : 'border-fuchsia-500/40 bg-fuchsia-950/30 text-fuchsia-200 hover:bg-fuchsia-500/15'
+                  )}
+                >
+                  <Plus className="h-3 w-3" />
+                  Original Promo Shot
+                </button>
+                <p className="text-[11px] text-zinc-400">
+                  {includedRows.length} active
+                  {timelineRows.length > includedRows.length
+                    ? ` · ${timelineRows.length - includedRows.length} excluded`
+                    : ''}
+                  {' · '}Edit shot timing in Mixer
+                </p>
+              </div>
             </div>
+            {showCustomShotComposer && (
+              <div
+                data-testid="custom-promo-shot-composer"
+                className="mb-3 rounded-lg border border-amber-500/35 bg-amber-950/15 p-2.5 space-y-2"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[10px] font-semibold uppercase tracking-wider text-amber-200">
+                    Compose Original Promo-Only Shot (Beyond Existing Story Scenes)
+                  </span>
+                </div>
+                <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+                  <label className="block text-[10px] text-zinc-400 sm:col-span-2">
+                    Visual Description / Hero Beat
+                    <input
+                      type="text"
+                      value={customShotLabel}
+                      onChange={(e) => setCustomShotLabel(e.target.value)}
+                      placeholder="e.g., Storm-lit wide reveal of the vault door fracturing under tension"
+                      className="mt-1 h-7 w-full rounded border border-zinc-700 bg-zinc-950 px-2 text-xs text-zinc-100"
+                    />
+                  </label>
+                  <label className="block text-[10px] text-zinc-400">
+                    Promo Role
+                    <select
+                      value={customShotRole}
+                      onChange={(e) => setCustomShotRole(e.target.value as 'hook' | 'rise' | 'peak' | 'button')}
+                      className="mt-1 h-7 w-full rounded border border-zinc-700 bg-zinc-950 px-2 text-xs text-zinc-100"
+                    >
+                      <option value="hook">hook (Cold Open)</option>
+                      <option value="rise">rise (Escalation / Montage)</option>
+                      <option value="peak">peak (Climax Peak)</option>
+                      <option value="button">button (Title / Reveal)</option>
+                    </select>
+                  </label>
+                  <label className="block text-[10px] text-zinc-400">
+                    Duration (sec)
+                    <select
+                      value={customShotDuration}
+                      onChange={(e) => setCustomShotDuration(Number(e.target.value))}
+                      className="mt-1 h-7 w-full rounded border border-zinc-700 bg-zinc-950 px-2 text-xs text-zinc-100"
+                    >
+                      {[3, 4, 5, 6, 8].map((s) => (
+                        <option key={s} value={s}>
+                          {s}s
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <label className="block text-[10px] text-zinc-400">
+                    Shot Framing
+                    <input
+                      type="text"
+                      value={customShotType}
+                      onChange={(e) => setCustomShotType(e.target.value)}
+                      placeholder="Establishing Wide"
+                      className="mt-1 h-7 w-full rounded border border-zinc-700 bg-zinc-950 px-2 text-xs text-zinc-100"
+                    />
+                  </label>
+                  <label className="block text-[10px] text-zinc-400">
+                    Camera Motion
+                    <input
+                      type="text"
+                      value={customShotCamera}
+                      onChange={(e) => setCustomShotCamera(e.target.value)}
+                      placeholder="Slow Push-In"
+                      className="mt-1 h-7 w-full rounded border border-zinc-700 bg-zinc-950 px-2 text-xs text-zinc-100"
+                    />
+                  </label>
+                  <label className="block text-[10px] text-zinc-400 sm:col-span-2">
+                    Cinematic / Editing Intent (Optional)
+                    <input
+                      type="text"
+                      value={customShotIntent}
+                      onChange={(e) => setCustomShotIntent(e.target.value)}
+                      placeholder="e.g., Match cut from blue spark to silhouette"
+                      className="mt-1 h-7 w-full rounded border border-zinc-700 bg-zinc-950 px-2 text-xs text-zinc-100"
+                    />
+                  </label>
+                </div>
+                <div className="flex items-center justify-end gap-2">
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    className="h-7 px-2 text-[10px] text-zinc-400"
+                    onClick={() => setShowCustomShotComposer(false)}
+                  >
+                    Cancel
+                  </Button>
+                  <Button
+                    size="sm"
+                    data-testid="add-custom-promo-shot-btn"
+                    disabled={!customShotLabel.trim() || timelineSaving}
+                    className="h-7 bg-amber-600 hover:bg-amber-500 px-2.5 text-[10px] font-semibold text-white"
+                    onClick={() => {
+                      const customShot = createCustomPromoShot({
+                        promoSceneId: activePromoTargetId || undefined,
+                        label: customShotLabel.trim(),
+                        durationSec: customShotDuration,
+                        trailerRole: customShotRole,
+                        shotType: customShotType.trim() || undefined,
+                        cameraMovement: customShotCamera.trim() || undefined,
+                        visualIntent: customShotIntent.trim() || undefined,
+                      })
+                      void commitTimeline(placePromoShot(timelineBeats, customShot, addPosition)).then(() => {
+                        setCustomShotLabel('')
+                        setCustomShotIntent('')
+                        setShowCustomShotComposer(false)
+                      })
+                    }}
+                  >
+                    <Plus className="h-3 w-3 mr-1" />
+                    Insert Original Shot at #{Math.max(1, addPosition)}
+                  </Button>
+                </div>
+              </div>
+            )}
             {shotCatalog.length > 0 ? (
               <div className="mb-2 flex flex-wrap items-end gap-2">
                 <label className="min-w-[10rem] text-[10px] text-zinc-500">
@@ -2018,18 +2579,25 @@ export function PublishingPromoTab({
               </div>
             ) : null}
             <div className="flex flex-col gap-1.5">
-              {timelineRows.map(({ beat, key, playback, sceneNumber, shotNumber }, index) => {
+              {timelineRows.map(({ beat, isCustom, key, playback, sceneNumber, shotNumber }, index) => {
                 const broken = brokenBeatKeys.has(key)
                 const hasClip = playback.hasClip && !broken
                 const included = promoShotIncluded(beat)
                 const showImage = Boolean(playback.thumbnailUrl || beat.frameUrl) && !broken && !hasClip
                 const showVideo = hasClip && Boolean(playback.videoUrl)
                 const thumb = playback.thumbnailUrl || beat.frameUrl
+                const rowDurationSec = Math.max(
+                  1,
+                  Math.round(beat.durationSec ?? Math.max(1, beat.endSec - beat.startSec))
+                )
                 return (
                   <div
                     key={key}
                     className={cn(
-                      'flex items-center gap-2 rounded border border-zinc-800 bg-zinc-950/80 px-2 py-1.5',
+                      'flex items-center gap-2 rounded border px-2 py-1.5',
+                      isCustom
+                        ? 'border-amber-500/30 bg-amber-950/10'
+                        : 'border-zinc-800 bg-zinc-950/80',
                       !included && 'opacity-50'
                     )}
                     title={beat.label}
@@ -2089,15 +2657,65 @@ export function PublishingPromoTab({
                       ) : null}
                     </div>
                     <div className="min-w-0 flex-1">
-                      <p className="text-[11px] text-zinc-100">
-                        S{sceneNumber}
-                        {shotNumber ? ` · Shot ${shotNumber}` : ''}
-                        {beat.trailerRole ? ` · ${beat.trailerRole}` : ''}
+                      <p className="text-[11px] text-zinc-100 flex flex-wrap items-center gap-1.5">
+                        {isCustom ? (
+                          <span className="rounded bg-amber-500/20 px-1.5 py-0.5 text-[9px] font-semibold text-amber-200">
+                            Promo Original
+                          </span>
+                        ) : (
+                          <span>
+                            S{sceneNumber}
+                            {shotNumber ? ` · Shot ${shotNumber}` : ''}
+                          </span>
+                        )}
+                        {beat.trailerRole ? (
+                          <span className="text-fuchsia-300">· {beat.trailerRole}</span>
+                        ) : null}
+                        <span className="text-zinc-500 tabular-nums">· {rowDurationSec}s</span>
                       </p>
                       {beat.label ? (
                         <p className="truncate text-[10px] text-zinc-500">{beat.label}</p>
                       ) : null}
                     </div>
+                    {onOpenDirectShot && (!isCustom || promoSceneIndex >= 0) ? (
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        className="h-7 shrink-0 px-2 text-[10px] text-zinc-300 hover:text-white"
+                        title="Direct this shot's visual, still, or audio direction"
+                        onClick={() =>
+                          onOpenDirectShot({
+                            sceneId: isCustom
+                              ? activePromoTargetId
+                              : beat.sceneId || `scene-${beat.sceneIndex}`,
+                            beatId: beat.beatId,
+                            sceneIndex: isCustom ? promoSceneIndex : beat.sceneIndex,
+                          })
+                        }
+                      >
+                        <Sliders className="h-3 w-3 mr-1" />
+                        Direct
+                      </Button>
+                    ) : null}
+                    {onGenerateBeatClip && (!isCustom || promoSceneIndex >= 0) ? (
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        className="h-7 shrink-0 px-2 text-[10px] text-indigo-200 hover:bg-indigo-500/15"
+                        disabled={generatingBeatKey === key || timelineSaving}
+                        title={hasClip ? 'Regenerate video clip for this shot' : 'Generate video clip for this shot'}
+                        onClick={() => void handleGenerateBeatClip(key, beat, playback)}
+                      >
+                        {generatingBeatKey === key ? (
+                          <Loader2 className="h-3 w-3 animate-spin" />
+                        ) : (
+                          <>
+                            <Video className="h-3 w-3 mr-1" />
+                            {hasClip ? 'Regen Clip' : 'Gen Clip'}
+                          </>
+                        )}
+                      </Button>
+                    ) : null}
                     {showVideo ? (
                       <Button
                         size="sm"

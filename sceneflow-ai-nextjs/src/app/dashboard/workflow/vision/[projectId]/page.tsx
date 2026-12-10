@@ -542,6 +542,7 @@ import {
   type PromoBeatClipRequest,
 } from '@/lib/publish/promoLanguage'
 import { runPromoAgent } from '@/lib/publish/runPromoAgent'
+import type { PromoTrailerBeatPlan } from '@/types/publishingAssets'
 import { isOptimizedShotDirection } from '@/lib/publish/promoShotCatalog'
 import {
   composeLanguageClipPrompt,
@@ -1022,6 +1023,7 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
   const [characters, setCharacters] = useState<any[]>([])
   const [scenes, setScenes] = useState<Scene[]>([])
   const [selectedSceneIndex, setSelectedSceneIndex] = useState<number | null>(null)
+  const [pendingSceneWorkflowTab, setPendingSceneWorkflowTab] = useState<string | null>(null)
   const [isGenerating, setIsGenerating] = useState(false)
   const [isRegeneratingScript, setIsRegeneratingScript] = useState(false)
   const [isSaving, setIsSaving] = useState(false)
@@ -7039,6 +7041,7 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
 
   const handleRunPromoAgent = useCallback(
     async ({
+      promoId,
       beatPlan,
       targetDurationSec,
       language,
@@ -7053,8 +7056,26 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
       const languageClips = new Set<string>()
       const beatKinds = new Map<string, string | undefined>()
       const scriptScenes = scriptRef.current?.script?.scenes ?? scriptRef.current?.scenes ?? []
+      const resolvedPromoSceneIdx = findPromoSceneIndex(scriptScenes, promoId)
+      const resolvedPromoScene =
+        resolvedPromoSceneIdx >= 0
+          ? (scriptScenes[resolvedPromoSceneIdx] as Record<string, unknown>)
+          : undefined
+      const resolvedPromoSceneId =
+        String(resolvedPromoScene?.id || resolvedPromoScene?.sceneId || promoId || '').trim() ||
+        undefined
       const shots = beatPlan.map((beat) => {
-        const localizedBeat = { ...beat, ...readPromoShotLocalization(scriptScenes, beat) }
+        const isCustomBeat = beat.isCustomPromoShot === true || beat.sceneIndex < 0
+        const effectiveSceneIndex =
+          isCustomBeat && resolvedPromoSceneIdx >= 0 ? resolvedPromoSceneIdx : beat.sceneIndex
+        const effectiveSceneId =
+          isCustomBeat && resolvedPromoSceneId ? resolvedPromoSceneId : beat.sceneId
+        const effectiveBeat: PromoTrailerBeatPlan = {
+          ...beat,
+          sceneIndex: effectiveSceneIndex,
+          sceneId: effectiveSceneId,
+        }
+        const localizedBeat = { ...effectiveBeat, ...readPromoShotLocalization(scriptScenes, effectiveBeat) }
         const media = resolvePromoBeatMedia(
           localizedBeat,
           sceneProductionStateRef.current as Record<string, unknown>
@@ -7065,7 +7086,7 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
           promoLanguage
         )
         const decision = promoAgentShotNeedsGeneration({
-          ...readPromoShotLocalization(scriptScenes, beat),
+          ...readPromoShotLocalization(scriptScenes, effectiveBeat),
           language: promoLanguage,
           hasMasterClip: media.hasClip,
           hasLanguageClip: playback.hasLanguageClip,
@@ -7073,19 +7094,18 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
         const key = `clip:${beat.sceneIndex}:${beat.beatId}`
         if (decision.localized) languageClips.add(key)
         beatKinds.set(key, beat.beatKind)
-        const sourceScene = (scriptRef.current?.script?.scenes ?? scriptRef.current?.scenes ?? [])[
-          beat.sceneIndex
-        ]
+        const sourceScene = effectiveSceneIndex >= 0 ? scriptScenes[effectiveSceneIndex] : undefined
         const sourceBeat = getSceneBeats(sourceScene).find((entry) => entry.beatId === beat.beatId)
         const optimizeDirection =
           decision.generate &&
+          effectiveSceneIndex >= 0 &&
           (media.policyBlocked === true || !isOptimizedShotDirection(sourceBeat?.beatDirection))
         return {
           key,
-          sceneId: beat.sceneId,
+          sceneId: effectiveSceneId,
           beatId: beat.beatId,
-          sceneIndex: beat.sceneIndex,
-          label: beat.label || `Scene ${beat.sceneIndex + 1}`,
+          sceneIndex: effectiveSceneIndex,
+          label: beat.label || (isCustomBeat ? 'Original Promo Shot' : `Scene ${beat.sceneIndex + 1}`),
           durationSec: beat.durationSec ?? Math.max(0, beat.endSec - beat.startSec),
           frameUrl: media.thumbnailUrl || playback.thumbnailUrl || beat.frameUrl,
           hasClip: !decision.generate,
@@ -7102,6 +7122,7 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
           body: JSON.stringify({
             projectId: activeProjectId,
             action,
+            ...(promoId ? { promoId } : {}),
             targetDurationSec,
             language: promoLanguage,
             aspect: frame,
@@ -7139,7 +7160,9 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
           { key: 'continuity', label: 'Continuity', status: 'pending' as const },
           ...shots.map((shot) => ({
             key: shot.key,
-            label: `S${shot.sceneIndex + 1} · ${shot.label}`,
+            label: shot.sceneIndex >= 0 && shot.sceneIndex !== resolvedPromoSceneIdx
+              ? `S${shot.sceneIndex + 1} · ${shot.label}`
+              : `Promo · ${shot.label}`,
             status: (shot.hasClip ? 'done' : 'pending') as 'done' | 'pending',
           })),
           { key: 'narration', label: 'Narration', status: 'pending' as const },
@@ -7158,10 +7181,21 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
               beatId: shot.beatId,
               policyBlocked: shot.policyBlocked,
             }),
-          ensureContinuity: () =>
-            ensurePromoContinuityRef.current(
-              beatPlan.map((beat) => ({ sceneIndex: beat.sceneIndex, beatId: beat.beatId }))
-            ),
+          ensureContinuity: () => {
+            const liveScenes = scriptRef.current?.script?.scenes ?? scriptRef.current?.scenes ?? []
+            const promoIdxNow = findPromoSceneIndex(liveScenes, promoId)
+            const targets = beatPlan
+              .map((beat) => ({
+                sceneIndex:
+                  (beat.isCustomPromoShot === true || beat.sceneIndex < 0) && promoIdxNow >= 0
+                    ? promoIdxNow
+                    : beat.sceneIndex,
+                beatId: beat.beatId,
+              }))
+              .filter((t) => t.sceneIndex >= 0)
+            if (targets.length === 0) return Promise.resolve()
+            return ensurePromoContinuityRef.current(targets)
+          },
           generateClip: (shot, _method, segmentId) =>
             generatePromoClip({
               sceneId: shot.sceneId,
@@ -22308,8 +22342,9 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
                 onPendingSceneReferencesHandled={() => setPendingSceneReferencesIndex(null)}
                 pendingDirectShot={pendingDirectShot}
                 onPendingDirectShotHandled={() => setPendingDirectShot(null)}
+                pendingWorkflowTab={pendingSceneWorkflowTab}
+                onPendingWorkflowTabHandled={() => setPendingSceneWorkflowTab(null)}
                 onOpenDirectShot={focusStudioShot}
-                narrationVoice={narrationVoice}
                 onGenerateLanguageStream={handleGenerateLanguageStream}
                 isGeneratingAudio={isGeneratingAudio}
                 productionReadiness={productionReadiness}
@@ -22801,7 +22836,7 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
             return updated
           })
         }}
-        onOpenPromoInStudio={(promoSceneId) => {
+        onOpenPromoInStudio={(promoSceneId, targetTab) => {
           setPromoStudioOpen(false)
           setProductionViewWithUrl('studio')
           const currentScenes = scriptRef.current?.script?.scenes || script?.script?.scenes || []
@@ -22811,6 +22846,9 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
               : findPromoSceneIndex(currentScenes)
           if (targetIdx >= 0) {
             setSelectedSceneIndex(targetIdx)
+            if (targetTab) {
+              setPendingSceneWorkflowTab(targetTab)
+            }
           }
         }}
         onGenerateBeatClip={handleGeneratePromoBeatClip}

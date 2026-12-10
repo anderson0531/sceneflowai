@@ -83,6 +83,14 @@ export interface PromoTrailerBeatPlan {
   trailerRole?: PromoTrailerRole
   /** Missing means the shot plays. False keeps it on the timeline and out of the cut. */
   included?: boolean
+  /** True when composed specifically for the promo rather than reused from a source scene beat. */
+  isCustomPromoShot?: boolean
+  /** Optional framing / shot type hint for original promo shots (e.g. "Low-Angle Wide", "Macro Insert"). */
+  shotType?: string
+  /** Optional camera motion hint for original promo shots (e.g. "Fast push-in", "Orbit"). */
+  cameraMovement?: string
+  /** Optional visual prompt / staging intent for original promo shots. */
+  visualIntent?: string
 }
 
 export type PromoFrameAspect = '16:9' | '9:16'

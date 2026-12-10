@@ -152,6 +152,8 @@ export interface PromoSceneBeat extends SceneBeat {
   sourceShotNumber?: number
   /** Copied production clip URL for trailer stitch / seeded segments. */
   promoVideoUrl?: string
+  /** True when generated exclusively for the promo rather than shared from a source scene. */
+  isCustomPromoShot?: boolean
 }
 
 /** Compact pill badge for a shared promo beat, e.g. `"S2 · Shot 3"` (or `"S2"` if shot number is unknown). */
@@ -224,12 +226,108 @@ export interface PromoSceneRecord {
   promoBeatPlan?: PromoTrailerBeatPlan[]
 }
 
+export const PRESET_MUSIC_BRIEFS: Record<
+  PromoCampaignPresetId,
+  {
+    master: string
+    act1Intent: string
+    act1Brief: string
+    act2Intent: string
+    act2Brief: string
+  }
+> = {
+  theatrical_trailer: {
+    master:
+      'modern orchestral hybrid trailer score, resonant low piano pulses, tense string ostinato, sweeping brass build, impactful braam hits, unforgettable final chord, instrumental only, no vocals',
+    act1Intent: 'Hook & Rising Stakes',
+    act1Brief:
+      'atmospheric low piano pulse, sparse high strings, subtle sub-bass tension riser building curiosity and momentum, instrumental only, no vocals',
+    act2Intent: 'Dramatic Climax & Title Reveal',
+    act2Brief:
+      'driving hybrid trailer percussion, soaring French horns and sweeping strings escalating to an intense climax hit followed by a warm resonant title ring-out, instrumental only, no vocals',
+  },
+  social_vertical_hook: {
+    master:
+      'punchy modern kinetic trailer groove, immediate sub-bass impact drop, crisp percussive snaps, tight rhythmic synth pulse, quick rising build, instrumental only, no vocals',
+    act1Intent: '3-Second Scroll-Stopper Hook',
+    act1Brief:
+      'immediate low-end impact transient, tight rhythmic synth tick and crisp percussive groove engineered to grab attention instantly, instrumental only, no vocals',
+    act2Intent: 'Fast Escalation & Cliffhanger Hit',
+    act2Brief:
+      'accelerated rhythmic drive with sharp snare build, energetic bassline, and clean hard stop on final beat, instrumental only, no vocals',
+  },
+  character_spotlight: {
+    master:
+      'intimate emotive film score, warm expressive solo cello and delicate felt piano evolving into luminous heartfelt orchestral strings, instrumental only, no vocals',
+    act1Intent: 'Intimate Character Motif',
+    act1Brief:
+      'delicate felt piano and expressive solo cello leaving clean harmonic space for spoken dialogue and voiceover, instrumental only, no vocals',
+    act2Intent: 'Emotional Swell & Resonance',
+    act2Brief:
+      'sweeping warm string ensemble lifting an emotional melodic motif into a poignant, lingering resolution, instrumental only, no vocals',
+  },
+  high_octane_action: {
+    master:
+      'high-octane kinetic action score, pounding taiko drums, gritty industrial synth bass, staccato low brass stabs, relentless escalating tempo, explosive finale, instrumental only, no vocals',
+    act1Intent: 'Kinetic Pulse & Pursuit',
+    act1Brief:
+      'propulsive taiko percussion groove, pulsing analog bassline, and tight staccato string ostinato creating immediate forward urgency, instrumental only, no vocals',
+    act2Intent: 'Full-Throttle Peak & Stinger',
+    act2Brief:
+      'thunderous drums, snarling low brass stabs, and rapid rhythmic risers culminating in an explosive trailer stinger hit, instrumental only, no vocals',
+  },
+  mystery_cliffhanger: {
+    master:
+      'brooding suspense mystery score, eerie glass harmonics, detuned piano notes, bowed contrabass swells, ticking clockwork pulse, haunting unresolved finale, instrumental only, no vocals',
+    act1Intent: 'Enigmatic Tension & Questions',
+    act1Brief:
+      'sparse clockwork percussive tick, glassy harmonics, and ominous low string drones evoking hidden secrets, instrumental only, no vocals',
+    act2Intent: 'Haunting Reveal & Cliffhanger Sting',
+    act2Brief:
+      'swelling dissonant strings and deep sub-bass surge cutting sharply to a haunting unresolved piano note on the title beat, instrumental only, no vocals',
+  },
+  global_multilanguage: {
+    master:
+      'universally resonant prestige cinema score, memorable melodic motif on strings and piano, warm rhythmic momentum leaving clear midrange for multi-language voiceover, instrumental only, no vocals',
+    act1Intent: 'Universal Story Invitation',
+    act1Brief:
+      'clear, inviting acoustic piano and airy strings motif mixed with wide midrange clarity for international narration and dialogue, instrumental only, no vocals',
+    act2Intent: 'Global Theatrical Lift',
+    act2Brief:
+      'uplifting cinematic orchestra swelling across soaring strings and warm brass into a bold, memorable closing theme, instrumental only, no vocals',
+  },
+}
+
+export function buildPromoMusicPromptForCampaign(opts: {
+  title?: string
+  campaignName?: string
+  campaignPreset?: PromoCampaignPresetId
+  campaignObjective?: string
+}): string {
+  const title = opts.title?.trim() || 'this production'
+  const preset = opts.campaignPreset ? PRESET_MUSIC_BRIEFS[opts.campaignPreset] : undefined
+  const baseStyle =
+    preset?.master ||
+    'cinematic promotional trailer score, building tension, emotional swell, memorable theme, instrumental only, no vocals'
+  const objective = opts.campaignObjective?.trim()
+  const parts = [
+    `Trailer underscore for "${title}"${opts.campaignName?.trim() ? ` (${opts.campaignName.trim()})` : ''}`,
+    objective ? `focusing on ${objective}` : undefined,
+    baseStyle,
+  ].filter(Boolean)
+  return parts.join(' — ')
+}
+
 export function buildPromoSceneMusicCues(opts: {
   beatsCount: number
   musicPrompt: string
   musicAudio?: string
   durationSec?: number
   existingCues?: unknown
+  campaignPreset?: PromoCampaignPresetId
+  campaignObjective?: string
+  title?: string
+  beatPlan?: PromoTrailerBeatPlan[]
 }): SceneMusicCue[] {
   const endIdx = Math.max(0, opts.beatsCount - 1)
   if (Array.isArray(opts.existingCues) && opts.existingCues.length > 0) {
@@ -285,13 +383,69 @@ export function buildPromoSceneMusicCues(opts: {
       })
     }
   }
+
+  const preset = opts.campaignPreset ? PRESET_MUSIC_BRIEFS[opts.campaignPreset] : undefined
+  const activePlan = (opts.beatPlan || []).filter((b) => promoShotIncluded(b))
+  const canSplitIntoTwoActs =
+    opts.beatsCount >= 4 &&
+    (opts.durationSec ?? 0) >= 30 &&
+    !opts.musicAudio?.trim()
+
+  if (canSplitIntoTwoActs) {
+    const rawPeakIdx = activePlan.findIndex(
+      (b) => b.trailerRole === 'peak' || b.beatRole === 'climax' || b.trailerRole === 'button'
+    )
+    const splitAt =
+      rawPeakIdx >= 2 && rawPeakIdx <= endIdx
+        ? rawPeakIdx
+        : Math.max(2, Math.floor(opts.beatsCount / 2))
+    const act1End = Math.min(endIdx - 1, splitAt - 1)
+    const act2Start = act1End + 1
+    const act1Dur = activePlan
+      .slice(0, act1End + 1)
+      .reduce((sum, b) => sum + (b.durationSec ?? 5), 0)
+    const act2Dur = activePlan
+      .slice(act2Start)
+      .reduce((sum, b) => sum + (b.durationSec ?? 5), 0)
+    const focusClause = opts.campaignObjective?.trim()
+      ? ` Tailored for: ${opts.campaignObjective.trim()}.`
+      : ''
+
+    return [
+      {
+        cueId: `cue-0-${act1End}`,
+        beatStart: 0,
+        beatEnd: act1End,
+        description: `${preset?.act1Brief || opts.musicPrompt}${focusClause}`.trim(),
+        intent: preset?.act1Intent || 'Promo Hook & Escalation',
+        entry: 'swell',
+        exit: 'fade',
+        ...(act1Dur > 0 ? { duration: Math.round(act1Dur) } : {}),
+        generatedBy: 'derived',
+        volume: 0.35,
+      },
+      {
+        cueId: `cue-${act2Start}-${endIdx}`,
+        beatStart: act2Start,
+        beatEnd: endIdx,
+        description: `${preset?.act2Brief || opts.musicPrompt}${focusClause}`.trim(),
+        intent: preset?.act2Intent || 'Climax Escalation & Title Reveal',
+        entry: 'swell',
+        exit: 'tail',
+        ...(act2Dur > 0 ? { duration: Math.round(act2Dur) } : {}),
+        generatedBy: 'derived',
+        volume: 0.38,
+      },
+    ]
+  }
+
   return [
     {
       cueId: `cue-0-${endIdx}`,
       beatStart: 0,
       beatEnd: endIdx,
       description: opts.musicPrompt,
-      intent: 'Escalating promotional trailer momentum and emotional hook',
+      intent: preset?.act2Intent || 'Escalating promotional trailer momentum and emotional hook',
       entry: 'swell',
       exit: 'tail',
       ...(opts.musicAudio?.trim() ? { url: opts.musicAudio.trim() } : {}),
@@ -488,10 +642,18 @@ function buildPromoBeats(
     const durationSec = plan.durationSec ?? plan.endSec - plan.startSec
     const label = plan.label || `Promo moment ${index + 1}`
     const kind = plan.beatKind === 'dialogue' ? 'dialogue' : 'action'
-    const isClimax = Boolean(plan.isClimaxCandidate)
+    const isClimax = Boolean(
+      (plan as { isClimaxCandidate?: boolean }).isClimaxCandidate ||
+        plan.trailerRole === 'peak' ||
+        plan.beatRole === 'climax'
+    )
+    const isCustomShot = plan.isCustomPromoShot === true || plan.sceneIndex < 0
     const existingIdx = Array.isArray(existingBeats)
       ? existingBeats.findIndex((candidate, candIdx) => {
           if (usedExistingIndices.has(candIdx) || !candidate) return false
+          if (isCustomShot) {
+            return Boolean(plan.beatId && candidate.beatId === plan.beatId)
+          }
           if (
             plan.beatId &&
             candidate.sourceSceneIndex === plan.sceneIndex &&
@@ -514,15 +676,17 @@ function buildPromoBeats(
       usedExistingIndices.add(existingIdx)
     }
     const defaultBeatDirection: PromoSceneBeat['beatDirection'] = {
-      shotType: isClimax ? 'Dynamic medium close-up' : 'Medium cinematic shot',
+      shotType: plan.shotType?.trim() || (isClimax ? 'Dynamic medium close-up' : 'Medium cinematic shot'),
       cameraAngle: isClimax ? 'Low heroic angle' : 'Eye-level cinematic framing',
-      cameraMovement: isClimax ? 'Rapid dramatic push-in' : 'Controlled tracking movement',
-      frozenMoment: label,
-      blocking: label,
+      cameraMovement:
+        plan.cameraMovement?.trim() ||
+        (isClimax ? 'Rapid dramatic push-in' : 'Controlled tracking movement'),
+      frozenMoment: plan.visualIntent?.trim() || label,
+      blocking: plan.visualIntent?.trim() || label,
       emotion: isClimax ? 'Peak dramatic tension' : 'Heightened trailer momentum',
       lightingAccent: 'High-contrast cinematic lighting',
       transition: 'CUT',
-      generatedBy: 'planner',
+      generatedBy: isCustomShot ? 'user' : 'planner',
     }
     return {
       ...(existingMatch
@@ -548,19 +712,21 @@ function buildPromoBeats(
               : {}),
           }
         : {}),
-      beatId:
-        existingMatch?.beatId?.trim() ||
-        `bt_promo_${plan.sceneIndex}_${plan.beatId || 'shot'}_${index}`,
+      beatId: isCustomShot
+        ? plan.beatId || existingMatch?.beatId || `promo_custom_${index}`
+        : existingMatch?.beatId?.trim() ||
+          `bt_promo_${plan.sceneIndex}_${plan.beatId || 'shot'}_${index}`,
       sequenceIndex: index,
       kind,
       actionDescription: label,
+      ...(plan.overlayText?.trim() ? { overlayText: plan.overlayText.trim() } : {}),
       ...(kind === 'dialogue'
         ? {
             line: label,
             lineId:
               plan.lineId?.trim() ||
               (existingMatch?.kind === 'dialogue' ? existingMatch.lineId?.trim() : undefined) ||
-              `ln_promo_${plan.sceneIndex}_${index}`,
+              `ln_promo_${Math.max(0, plan.sceneIndex)}_${index}`,
             ...(plan.character?.trim() ? { character: plan.character.trim() } : {}),
             ...(plan.characterId?.trim() ? { characterId: plan.characterId.trim() } : {}),
             ...(plan.voiceDirection?.trim() ? { voiceDirection: plan.voiceDirection.trim() } : {}),
@@ -573,9 +739,13 @@ function buildPromoBeats(
       storyboardImageUrl: plan.frameUrl || existingMatch?.storyboardImageUrl,
       durationSeconds: durationSec,
       musicEnabled: existingMatch?.musicEnabled ?? true,
-      sourceSceneId: plan.sceneId || existingMatch?.sourceSceneId,
-      sourceBeatId: plan.beatId || existingMatch?.sourceBeatId,
-      sourceSceneIndex: plan.sceneIndex,
+      ...(isCustomShot
+        ? { isCustomPromoShot: true }
+        : {
+            sourceSceneId: plan.sceneId || existingMatch?.sourceSceneId,
+            sourceBeatId: plan.beatId || existingMatch?.sourceBeatId,
+            sourceSceneIndex: plan.sceneIndex,
+          }),
       promoVideoUrl: plan.videoUrl || existingMatch?.promoVideoUrl,
       beatDirection:
         existingMatch?.beatDirection && Object.keys(existingMatch.beatDirection).length > 0
@@ -991,9 +1161,12 @@ export function buildPromoSceneFromPlan(input: BuildPromoSceneInput): BuildPromo
   const musicPrompt =
     typeof input.existingPromoScene?.music === 'string' && input.existingPromoScene.music.trim()
       ? input.existingPromoScene.music.trim()
-      : `Cinematic promotional trailer score for "${title}"${
-          campaignName ? ` (${campaignName})` : ''
-        }, building tension, emotional swell, memorable theme, no vocals`
+      : buildPromoMusicPromptForCampaign({
+          title,
+          campaignName,
+          campaignPreset,
+          campaignObjective,
+        })
   const existingCues = Array.isArray(input.existingPromoScene?.sceneMusicCues)
     ? (input.existingPromoScene?.sceneMusicCues as Array<Record<string, unknown>>)
     : undefined
@@ -1012,6 +1185,10 @@ export function buildPromoSceneFromPlan(input: BuildPromoSceneInput): BuildPromo
     musicAudio,
     durationSec: input.targetDurationSec,
     existingCues,
+    campaignPreset,
+    campaignObjective,
+    title,
+    beatPlan: input.beatPlan,
   })
   const scene: PromoSceneRecord = {
     id: existingId,

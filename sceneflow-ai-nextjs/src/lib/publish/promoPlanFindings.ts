@@ -134,6 +134,7 @@ function referenceFindings(input: PromoPlanFindingsInput): PromoPlanFinding[] {
   let usedBeatSelection = false
 
   for (const row of input.beatPlan) {
+    if (row.sceneIndex < 0 || row.isCustomPromoShot) continue
     const scene = input.scenes[row.sceneIndex]
     if (!scene || typeof scene !== 'object') continue
     const beat = getSceneBeats(scene as Record<string, unknown>).find(
@@ -163,7 +164,7 @@ function referenceFindings(input: PromoPlanFindingsInput): PromoPlanFinding[] {
 
   if (usedBeatSelection) return findings
 
-  const sceneIndices = [...new Set(input.beatPlan.map((row) => row.sceneIndex))]
+  const sceneIndices = [...new Set(input.beatPlan.map((row) => row.sceneIndex).filter((idx) => idx >= 0))]
   if (sceneIndices.length === 0) return findings
   const requirements = resolveProjectSceneRequirements(
     {
@@ -269,6 +270,8 @@ export function collectPromoPlanFindings(input: PromoPlanFindingsInput): PromoPl
   findings.push(...referenceFindings(input))
 
   for (const row of input.beatPlan) {
+    const isCustom = row.sceneIndex < 0 || row.isCustomPromoShot === true
+    if (isCustom) continue
     const scene = input.scenes[row.sceneIndex]
     const beat =
       scene && typeof scene === 'object'

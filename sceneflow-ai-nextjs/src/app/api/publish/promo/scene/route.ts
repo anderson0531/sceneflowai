@@ -40,6 +40,11 @@ import {
   planShotAlignedNarrationCuesWithModel,
   synthesizeCuesForLanguages,
 } from '@/lib/audio/narrationCueServerService'
+import {
+  applySceneNarrationCues,
+  beatHasOnCameraDialogue,
+  parsePersistedNarrationCues,
+} from '@/lib/script/sceneNarrationCues'
 import { upsertPublishingState } from '@/lib/publish/publishingState'
 import {
   planPromoTrailer,
@@ -70,6 +75,7 @@ import type {
   PromoTrailerBeatPlan,
 } from '@/types/publishingAssets'
 import {
+  buildPromoMusicPromptForCampaign,
   buildPromoSceneFromPlan,
   buildPromoSceneMusicCues,
   findPromoSceneIndex,
@@ -447,6 +453,10 @@ export async function POST(request: NextRequest) {
       speakerType?: 'narrator' | 'character'
       characterId?: string
       characterName?: string
+      autoAddNarration?: boolean
+      regenerateScript?: boolean
+      musicPrompt?: string
+      cueId?: string
     }
 
     const projectId = (body.projectId || '').trim()
@@ -780,6 +790,54 @@ export async function POST(request: NextRequest) {
         artStyleId: resolveProjectArtStyle(metadata),
       })
 
+      // Auto-plan shot-aligned Narration overlay cues through the Narration section
+      // whenever the promo includes visual/non-dialogue shots and has no authored cues yet.
+      if (
+        body.autoAddNarration !== false &&
+        (!Array.isArray(scene.sceneNarrationCues) || scene.sceneNarrationCues.length === 0) &&
+        scene.beats.some((beat) => !beatHasOnCameraDialogue(beat))
+      ) {
+        try {
+          const campaignStrategyText = [presetDef?.directorStrategyPrompt, campaignObjective]
+            .filter(Boolean)
+            .join('\n')
+          const shotInputs = buildNarrationPlanningInputsFromBeats(scene.beats, {
+            promoBeatPlan: plan.beatPlan,
+          })
+          const plannedCues = await planShotAlignedNarrationCuesWithModel({
+            title: project.title || 'Untitled',
+            logline: typeof project.description === 'string' ? project.description : undefined,
+            genre: typeof project.genre === 'string' ? project.genre : undefined,
+            sceneHeading: scene.heading,
+            isPromo: true,
+            audienceText,
+            campaignStrategyText: campaignStrategyText || undefined,
+            directorNotes: planInput.directorNotes,
+            language,
+            beats: scene.beats,
+            shots: shotInputs,
+            speakerType: body.speakerType === 'character' ? 'character' : 'narrator',
+            characterId: body.characterId,
+            characterName: body.characterName,
+            allowOverDialogue: false,
+          })
+          if (plannedCues.length > 0) {
+            const applied = applySceneNarrationCues(
+              scene as unknown as Record<string, unknown>,
+              plannedCues
+            )
+            scene.sceneNarrationCues =
+              (applied.sceneNarrationCues as typeof scene.sceneNarrationCues) ?? plannedCues
+            scene.narrationCuesAuthoritative = true
+            if (typeof applied.narration === 'string' && applied.narration.trim()) {
+              scene.narration = applied.narration
+            }
+          }
+        } catch (autoNarrationErr) {
+          console.warn('[Promo Scene] Auto-narration cue planning skipped:', autoNarrationErr)
+        }
+      }
+
       const analysis = await reviewPlan(plan.beatPlan)
 
       const savedMetadata = await commitPromoMetadataMutation(projectId, (latestMeta) => {
@@ -912,8 +970,22 @@ export async function POST(request: NextRequest) {
       const shotInputs = buildNarrationPlanningInputsFromBeats(scene.beats, {
         promoBeatPlan: plan.beatPlan,
       })
+      const existingSectionCues = parsePersistedNarrationCues(
+        promoScene.sceneNarrationCues,
+        scene.beats
+      )
+      const reuseExistingSectionCues =
+        body.regenerateScript !== true &&
+        existingSectionCues.length > 0 &&
+        existingSectionCues.some((cue) =>
+          Boolean(
+            cue.byLanguage?.[language]?.text?.trim() ||
+              cue.byLanguage?.en?.text?.trim() ||
+              Object.values(cue.byLanguage || {})[0]?.text?.trim()
+          )
+        )
       const narrationCreditCost =
-        TEXT_CREDITS.GEMINI_FLASH +
+        (reuseExistingSectionCues ? 0 : TEXT_CREDITS.GEMINI_FLASH) +
         Math.max(1, languagesToGenerate.length) * AUDIO_CREDITS.ELEVENLABS_SFX
       const meteredNarration = await executeMeteredProviderCall({
         userId: ownerUserId,
@@ -926,24 +998,26 @@ export async function POST(request: NextRequest) {
         estimatedCogsUsd: Number((0.02 + Math.max(1, languagesToGenerate.length) * 0.04).toFixed(3)),
         meta: { action: 'narration', languages: languagesToGenerate },
         execute: async () => {
-          const plannedCues = await planShotAlignedNarrationCuesWithModel({
-            title: project.title || 'Untitled',
-            logline: typeof project.description === 'string' ? project.description : undefined,
-            genre: typeof project.genre === 'string' ? project.genre : undefined,
-            sceneHeading: scene.heading,
-            isPromo: true,
-            audienceText,
-            campaignStrategyText: campaignStrategyText || undefined,
-            directorNotes:
-              typeof body.directorNotes === 'string' ? body.directorNotes.trim() : undefined,
-            language,
-            beats: scene.beats,
-            shots: shotInputs,
-            speakerType: body.speakerType === 'character' ? 'character' : 'narrator',
-            characterId: body.characterId,
-            characterName: body.characterName,
-            allowOverDialogue: false,
-          })
+          const plannedCues = reuseExistingSectionCues
+            ? existingSectionCues
+            : await planShotAlignedNarrationCuesWithModel({
+                title: project.title || 'Untitled',
+                logline: typeof project.description === 'string' ? project.description : undefined,
+                genre: typeof project.genre === 'string' ? project.genre : undefined,
+                sceneHeading: scene.heading,
+                isPromo: true,
+                audienceText,
+                campaignStrategyText: campaignStrategyText || undefined,
+                directorNotes:
+                  typeof body.directorNotes === 'string' ? body.directorNotes.trim() : undefined,
+                language,
+                beats: scene.beats,
+                shots: shotInputs,
+                speakerType: body.speakerType === 'character' ? 'character' : 'narrator',
+                characterId: body.characterId,
+                characterName: body.characterName,
+                allowOverDialogue: false,
+              })
 
           return await synthesizeCuesForLanguages({
             cues: plannedCues,
@@ -952,7 +1026,7 @@ export async function POST(request: NextRequest) {
             characters,
             narrationVoice,
             contextSummary: `${project.title || 'Untitled'}: ${campaignStrategyText || ''}`.trim(),
-            forceRegenerate: true,
+            forceRegenerate: body.regenerateScript === true || !reuseExistingSectionCues,
           })
         },
       })
@@ -1048,19 +1122,60 @@ export async function POST(request: NextRequest) {
         )
       }
 
+      const requestedCueId =
+        typeof body.cueId === 'string' && body.cueId.trim() ? body.cueId.trim() : undefined
+      const existingCues = Array.isArray(promoScene.sceneMusicCues)
+        ? (promoScene.sceneMusicCues as Array<Record<string, unknown>>)
+        : []
+      const matchedCue = requestedCueId
+        ? existingCues.find((c) => c && typeof c === 'object' && c.cueId === requestedCueId)
+        : undefined
+      const resolvedPreset =
+        campaignPreset ??
+        (typeof promoScene.campaignPreset === 'string'
+          ? (promoScene.campaignPreset as PromoCampaignPresetId)
+          : undefined)
+      const resolvedObjective =
+        campaignObjective ||
+        (typeof promoScene.campaignObjective === 'string'
+          ? promoScene.campaignObjective.trim()
+          : undefined)
+      const resolvedCampaignName =
+        campaignName ||
+        (typeof promoScene.campaignName === 'string' ? promoScene.campaignName.trim() : undefined)
       const musicPrompt =
-        typeof promoScene.music === 'string' && promoScene.music.trim()
-          ? promoScene.music
-          : `Cinematic promotional trailer score for "${project.title}", building tension, emotional swell, memorable theme, no vocals`
+        (typeof body.musicPrompt === 'string' && body.musicPrompt.trim()) ||
+        (typeof body.directorNotes === 'string' && body.directorNotes.trim()
+          ? `${buildPromoMusicPromptForCampaign({
+              title: project.title,
+              campaignName: resolvedCampaignName,
+              campaignPreset: resolvedPreset,
+              campaignObjective: resolvedObjective,
+            })} — Director note: ${body.directorNotes.trim()}`
+          : undefined) ||
+        (typeof matchedCue?.description === 'string' && matchedCue.description.trim()) ||
+        (typeof promoScene.music === 'string' && promoScene.music.trim()) ||
+        buildPromoMusicPromptForCampaign({
+          title: project.title,
+          campaignName: resolvedCampaignName,
+          campaignPreset: resolvedPreset,
+          campaignObjective: resolvedObjective,
+        })
+
+      const cueDurationSec =
+        typeof matchedCue?.duration === 'number' && matchedCue.duration > 0
+          ? matchedCue.duration
+          : targetDurationSec
 
       const music = await generateMusicTrackServer(
         baseUrl,
         {
           text: musicPrompt,
-          duration: clampGenerationDuration(targetDurationSec),
+          duration: clampGenerationDuration(cueDurationSec),
           saveToBlob: true,
           projectId,
           sceneId: String(promoScene.id || 'promo'),
+          ...(requestedCueId ? { cueId: requestedCueId } : {}),
         },
         cookie
       )
@@ -1083,14 +1198,41 @@ export async function POST(request: NextRequest) {
             ? { ...(baseScenes[targetIdx] as Record<string, unknown>) }
             : { ...promoScene }
         const promoBeatsCount = Array.isArray(basePromo.beats) ? basePromo.beats.length : 1
-        basePromo.music = musicPrompt
-        basePromo.musicAudio = music.url
+        if (!requestedCueId || requestedCueId === existingCues[0]?.cueId) {
+          basePromo.music = musicPrompt
+          basePromo.musicAudio = music.url
+        } else if (!basePromo.musicAudio) {
+          basePromo.musicAudio = music.url
+        }
+        const rawExistingCues = Array.isArray(basePromo.sceneMusicCues)
+          ? (basePromo.sceneMusicCues as Array<Record<string, unknown>>).map((c, idx) => {
+              if (!c || typeof c !== 'object') return c
+              if (requestedCueId ? c.cueId === requestedCueId : idx === 0) {
+                return {
+                  ...c,
+                  description: musicPrompt,
+                  url: music.url,
+                  generatedBy: body.musicPrompt?.trim() || body.directorNotes?.trim() ? 'user' : c.generatedBy || 'derived',
+                  ...(typeof music.duration === 'number' && music.duration > 0
+                    ? { fileDuration: music.duration }
+                    : {}),
+                }
+              }
+              return c
+            })
+          : undefined
         basePromo.sceneMusicCues = buildPromoSceneMusicCues({
           beatsCount: promoBeatsCount,
           musicPrompt,
           musicAudio: music.url,
           durationSec: targetDurationSec,
-          existingCues: basePromo.sceneMusicCues,
+          existingCues: rawExistingCues,
+          campaignPreset: resolvedPreset,
+          campaignObjective: resolvedObjective,
+          title: project.title,
+          beatPlan: Array.isArray(basePromo.promoBeatPlan)
+            ? (basePromo.promoBeatPlan as PromoTrailerBeatPlan[])
+            : undefined,
         })
         updatedPromoScene = basePromo
         if (targetIdx >= 0 && targetIdx < baseScenes.length) {
