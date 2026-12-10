@@ -21,6 +21,10 @@ import {
 import { toast } from 'sonner'
 import { cn } from '@/lib/utils'
 import { GenerationErrorCard } from '@/components/vision/GenerationErrorCard'
+import {
+  evaluateGenerationError,
+  shouldSuppressGenerationErrorCard,
+} from '@/lib/errors/generationErrorIntelligence'
 import type {
   ProductionAgentTelemetry,
   ProductionCheckpointGate,
@@ -355,13 +359,23 @@ export function ProductionAgentDock({
 
 function ProductionAgentErrorTray({ errors }: { errors: string[] }) {
   const [expanded, setExpanded] = useState(false)
+  const visibleErrors = errors.filter(
+    (errText) =>
+      !shouldSuppressGenerationErrorCard(
+        evaluateGenerationError({
+          mediaType: /still|frame|image/i.test(errText) ? 'still' : 'clip',
+          rawError: errText,
+        })
+      )
+  )
+  if (visibleErrors.length === 0) return null
   return (
     <div className="rounded-xl border border-amber-500/35 bg-amber-500/10 px-2.5 py-2 space-y-2">
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-1.5 min-w-0 text-[11px] font-semibold text-amber-200">
           <AlertTriangle className="w-3.5 h-3.5 text-amber-400 shrink-0" />
           <span className="truncate">
-            Needs Attention ({errors.length})
+            Needs Attention ({visibleErrors.length})
           </span>
         </div>
         <button
@@ -376,12 +390,12 @@ function ProductionAgentErrorTray({ errors }: { errors: string[] }) {
       </div>
       {!expanded ? (
         <p className="text-[11px] text-amber-100/85 line-clamp-2">
-          {errors[0]}
-          {errors.length > 1 ? ` (+${errors.length - 1} more)` : ''}
+          {visibleErrors[0]}
+          {visibleErrors.length > 1 ? ` (+${visibleErrors.length - 1} more)` : ''}
         </p>
       ) : (
         <div className="max-h-64 overflow-y-auto space-y-2 pr-0.5">
-          {errors.slice(0, 6).map((errText, idx) => (
+          {visibleErrors.slice(0, 6).map((errText, idx) => (
             <GenerationErrorCard
               key={`${idx}-${errText.slice(0, 32)}`}
               mediaType={/still|frame|image/i.test(errText) ? 'still' : 'clip'}

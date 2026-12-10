@@ -280,6 +280,7 @@ describe('formatExpressImageErrorForUser', () => {
     )
     const formatted = formatExpressImageErrorForUser(raw)
     expect(formatted).not.toContain('{"error"')
-    expect(formatted).toContain('report to Support')
+    expect(formatted).not.toContain('Support')
+    expect(formatted).toContain('rerun')
   })
 })

@@ -1,15 +1,17 @@
 'use client'
 
 import React, { useEffect, useState, useRef } from 'react'
-import { ImageIcon, Sparkles, Upload, Download, Wand2, Loader2, CheckCircle2, RefreshCw, FolderPlus, Trash2, AlertTriangle, SlidersHorizontal, Maximize2, Minimize2, Zap, Clapperboard, LifeBuoy } from 'lucide-react'
+import { ImageIcon, Sparkles, Upload, Download, Wand2, Loader2, CheckCircle2, RefreshCw, FolderPlus, Trash2, AlertTriangle, SlidersHorizontal, Maximize2, Minimize2, Zap, Clapperboard } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 import { motion, AnimatePresence } from 'framer-motion'
 import { toast } from 'sonner'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { saveImageFile } from '@/lib/download/saveFile'
 import { isImageContentPolicyError, isStillPolicyImageError } from '@/lib/generation/stillPolicy'
-import { evaluateGenerationError } from '@/lib/errors/generationErrorIntelligence'
-import { openSupportErrorReport } from '@/components/vision/ReportGenerationErrorDialog'
+import {
+  evaluateGenerationError,
+  shouldSuppressGenerationErrorCard,
+} from '@/lib/errors/generationErrorIntelligence'
 import {
   DeferredImageSkeleton,
   isDeferredImageUrl,
@@ -397,6 +399,8 @@ export function SceneImageFrame({
   const evaluatedImageError = imageError
     ? evaluateGenerationError({ mediaType: 'still', rawError: imageError })
     : null
+  const showCardError =
+    Boolean(imageError) && (policyError || !shouldSuppressGenerationErrorCard(evaluatedImageError))
   const useOverlayControls =
     compact ||
     alwaysShowControls ||
@@ -732,7 +736,7 @@ export function SceneImageFrame({
           </>
         ) : compact ? (
           <div className="w-full h-full flex flex-col items-center justify-center">
-            {imageError ? (
+            {showCardError ? (
               <span
                 className="mb-1 rounded border border-rose-500/50 bg-rose-950/70 px-1.5 py-0.5 text-[9px] font-medium text-rose-200"
                 title={imageError}
@@ -770,7 +774,7 @@ export function SceneImageFrame({
               <ImageIcon className="w-12 h-12 text-indigo-400/50" />
             </div>
             <p className="text-sm text-gray-400 text-center mb-2">
-              {imageError
+              {showCardError
                 ? policyError
                   ? contentPolicyError
                     ? 'Content policy blocked this still'
@@ -778,7 +782,7 @@ export function SceneImageFrame({
                   : evaluatedImageError?.title || 'Still generation failed'
                 : 'No still shot yet'}
             </p>
-            {imageError && (
+            {showCardError && (
               <p className="text-xs text-rose-300 text-center mb-3 max-w-xs" title={imageError}>
                 {policyError
                   ? imageError
@@ -791,8 +795,8 @@ export function SceneImageFrame({
                   ? contentPolicyError
                     ? 'Open Shot Director to rewrite for Safety, or switch Frames to Creative'
                     : 'Open Shot Director to rewrite the prompt, or switch Frames to Creative'
-                  : imageError
-                    ? evaluatedImageError?.suggestion || 'Click Rerun to try again, or report to Support.'
+                  : showCardError
+                    ? evaluatedImageError?.suggestion || 'Click Rerun to try again.'
                     : 'Generate a still, open Shot Director, or upload an image')}
             </p>
             <div className="flex flex-wrap items-center justify-center gap-2">
@@ -833,32 +837,6 @@ export function SceneImageFrame({
                 >
                   <Clapperboard className="w-4 h-4 mr-1" />
                   {directorTitle || 'Shot Director'}
-                </Button>
-              )}
-              {imageError && evaluatedImageError?.canReportToSupport && (
-                <Button
-                  variant="outline"
-                  onClick={(e) => {
-                    e.stopPropagation()
-                    openSupportErrorReport({
-                      mediaType: 'still',
-                      rawError: imageError,
-                      technicalDetails: imageError,
-                      title: evaluatedImageError.title,
-                      explanation: evaluatedImageError.explanation,
-                      recommendedAction: evaluatedImageError.primaryCta.label,
-                      prompt: promptPreview,
-                      context: {
-                        sceneNumber,
-                        shotNumber: beatNumber,
-                        shotLabel: label,
-                      },
-                    })
-                  }}
-                  className="border-cyan-500/40 text-cyan-200 hover:bg-cyan-950/40"
-                >
-                  <LifeBuoy className="w-4 h-4 mr-1" />
-                  Report to Support
                 </Button>
               )}
               <Button

@@ -28,7 +28,6 @@ import {
   Home,
   Settings,
   MessageCircle,
-  LifeBuoy,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import {
@@ -44,7 +43,6 @@ import {
 } from '@/config/help/helpAcademyConfig'
 import { AnnotatedStudioScreenshot } from '@/components/help/AnnotatedStudioScreenshot'
 import { InsetRoomTourPlayer } from '@/components/landing/InsetRoomTourPlayer'
-import { openSupportErrorReport } from '@/components/vision/ReportGenerationErrorDialog'
 import {
   openJitHelp,
   ACADEMY_PROGRESS_STORAGE_KEY,
@@ -1431,20 +1429,6 @@ export default function HelpPage() {
             </Link>
           </div>
           <div className="flex flex-wrap items-center gap-4">
-            <button
-              type="button"
-              onClick={() =>
-                openSupportErrorReport({
-                  mediaType: 'general',
-                  title: 'Studio Support Request',
-                  explanation: 'Submit a bug report, billing inquiry, or white-label onboarding question.',
-                })
-              }
-              className="inline-flex items-center gap-1.5 text-emerald-400 hover:text-emerald-300 font-semibold"
-            >
-              <LifeBuoy className="w-4 h-4" />
-              <span>Submit Support Ticket</span>
-            </button>
             <a
               href="mailto:support@sceneflowai.studio"
               className="inline-flex items-center gap-1.5 text-cyan-400 hover:text-cyan-300 font-semibold"

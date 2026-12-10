@@ -38,6 +38,7 @@ Given a raw upstream API error message, return ONLY valid JSON:
 
 Rules:
 - Never mention Vercel, API keys, environment variables, HTTP status codes, JSON, Vertex, or stack traces.
+- Never tell the user to contact support or submit a bug report.
 - Keep explanation + suggestion under 260 characters combined.
 - Default ctaAction to "rerun" when the error is transient, internal, or unclear.`
 
@@ -121,7 +122,8 @@ export async function evaluateGenerationErrorForApi(
         action,
         label: AI_ACTION_LABELS[action][input.mediaType],
       },
-      recommendSupportEscalation: action === 'rerun' || base.recommendSupportEscalation,
+      canReportToSupport: false,
+      recommendSupportEscalation: false,
     }
 
     if (evalCache.size >= EVAL_CACHE_MAX) {

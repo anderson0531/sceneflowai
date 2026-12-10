@@ -18,7 +18,6 @@ import { cn } from '@/lib/utils'
 import { wardrobesForScene } from '@/lib/character/characterReferenceAssembly'
 import { ImageEditModal } from '@/components/vision/ImageEditModal'
 import { GenerationErrorCard } from '@/components/vision/GenerationErrorCard'
-import { openSupportErrorReport } from '@/components/vision/ReportGenerationErrorDialog'
 import { AnalyzeKeyframeRiskPanel } from './AnalyzeKeyframeRiskPanel'
 import { 
   CINEMATIC_ELEMENT_TYPES, 
@@ -1086,28 +1085,6 @@ export function SegmentPromptBuilder({
                   />
                 )}
                 <div className="flex items-center gap-3">
-                  <button
-                    onClick={() => {
-                      openSupportErrorReport({
-                        mediaType: mode === 'video' ? 'clip' : 'still',
-                        rawError: localError,
-                        technicalDetails:
-                          segment.errorDetails ||
-                          segment.lastContentPolicyFailure?.vertexRaiDetails ||
-                          localError,
-                        prompt: getRawPrompt() || undefined,
-                        context: {
-                          beatId: segment.beatId,
-                          segmentId: segment.segmentId,
-                          shotNumber: segment.sequenceIndex + 1,
-                          generationMethod: mode === 'video' ? generationMethod : 'still',
-                        },
-                      })
-                    }}
-                    className="text-xs text-cyan-300 hover:text-cyan-200 underline"
-                  >
-                    Report to Support
-                  </button>
                   <button
                     onClick={() => {
                       setLocalError(null)

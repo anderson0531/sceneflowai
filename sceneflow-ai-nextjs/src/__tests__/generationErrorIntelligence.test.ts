@@ -5,7 +5,10 @@ vi.mock('@/lib/vertexai/gemini', () => ({
 }))
 
 import { generateText } from '@/lib/vertexai/gemini'
-import { evaluateGenerationError } from '@/lib/errors/generationErrorIntelligence'
+import {
+  evaluateGenerationError,
+  shouldSuppressGenerationErrorCard,
+} from '@/lib/errors/generationErrorIntelligence'
 import {
   clearGenerationErrorEvalCache,
   evaluateGenerationErrorForApi,
@@ -30,7 +33,8 @@ describe('evaluateGenerationError', () => {
     expect(res.primaryCta).toEqual({ action: 'retry_i2v', label: 'Retry with Start Frame' })
     expect(res.secondaryCta).toEqual({ action: 'rewrite_director', label: 'Shot Director' })
     expect(res.noCreditsCharged).toBe(true)
-    expect(res.canReportToSupport).toBe(true)
+    expect(res.canReportToSupport).toBe(false)
+    expect(shouldSuppressGenerationErrorCard(res)).toBe(false)
     expect(res.explanation).not.toContain('content_blocked')
     expect(res.technicalDetails).toContain('content_blocked')
   })
@@ -85,8 +89,11 @@ describe('evaluateGenerationError', () => {
     expect(res.retryAfterSeconds).toBe(60)
     expect(res.explanation).toContain('60s')
     expect(res.primaryCta).toEqual({ action: 'rerun', label: 'Rerun Clip' })
-    expect(res.canReportToSupport).toBe(true)
-    expect(res.recommendSupportEscalation).toBe(true)
+    expect(res.canReportToSupport).toBe(false)
+    expect(res.recommendSupportEscalation).toBe(false)
+    expect(res.suppressCardNotification).toBe(true)
+    expect(shouldSuppressGenerationErrorCard(res)).toBe(true)
+    expect(res.suggestion).not.toMatch(/support/i)
   })
 
   it('hides server/env jargon on provider configuration errors while recommending Support escalation', () => {
@@ -102,8 +109,9 @@ describe('evaluateGenerationError', () => {
     expect(res.explanation).not.toContain('VIDEO_AGGREGATOR_API_KEY')
     expect(res.explanation).not.toContain('Vercel')
     expect(res.primaryCta).toEqual({ action: 'rerun', label: 'Rerun Clip' })
-    expect(res.canReportToSupport).toBe(true)
-    expect(res.recommendSupportEscalation).toBe(true)
+    expect(res.canReportToSupport).toBe(false)
+    expect(res.recommendSupportEscalation).toBe(false)
+    expect(res.suggestion).not.toMatch(/support/i)
     expect(res.technicalDetails).toContain('VIDEO_AGGREGATOR_API_KEY')
   })
 
@@ -123,7 +131,11 @@ describe('evaluateGenerationError', () => {
     })
     expect(timeout.category).toBe('timeout')
     expect(timeout.primaryCta).toEqual({ action: 'rerun', label: 'Rerun Still' })
-    expect(timeout.recommendSupportEscalation).toBe(true)
+    expect(timeout.canReportToSupport).toBe(false)
+    expect(timeout.recommendSupportEscalation).toBe(false)
+    expect(timeout.suppressCardNotification).toBe(true)
+    expect(shouldSuppressGenerationErrorCard(timeout)).toBe(true)
+    expect(timeout.suggestion).not.toMatch(/support/i)
 
     const credits = evaluateGenerationError({
       mediaType: 'clip',
@@ -153,8 +165,9 @@ describe('evaluateGenerationError', () => {
     expect(res.title).toBe('Still Generation Failed')
     expect(res.explanation).not.toContain('TypeError')
     expect(res.primaryCta).toEqual({ action: 'rerun', label: 'Rerun Still' })
-    expect(res.canReportToSupport).toBe(true)
-    expect(res.recommendSupportEscalation).toBe(true)
+    expect(res.canReportToSupport).toBe(false)
+    expect(res.recommendSupportEscalation).toBe(false)
+    expect(res.suggestion).not.toMatch(/support/i)
     expect(res.technicalDetails).toBe(raw)
   })
 })
@@ -189,7 +202,8 @@ describe('evaluateGenerationErrorForApi', () => {
     expect(enriched.title).toBe('Unsupported Aspect Ratio')
     expect(enriched.explanation).toContain('16:9')
     expect(enriched.primaryCta).toEqual({ action: 'rerun', label: 'Rerun Clip' })
-    expect(enriched.canReportToSupport).toBe(true)
+    expect(enriched.canReportToSupport).toBe(false)
+    expect(enriched.recommendSupportEscalation).toBe(false)
     expect(enriched.technicalDetails).toContain('aspect_ratio 21:9')
 
     clearGenerationErrorEvalCache()
@@ -202,5 +216,43 @@ describe('evaluateGenerationErrorForApi', () => {
     })
     expect(fallback.category).toBe('invalid_request')
     expect(fallback.primaryCta.action).toBe('rerun')
+  })
+
+  it('suppresses redundant card notifications for busy/timeout errors including persisted summaries', () => {
+    const busySummary = evaluateGenerationError({
+      mediaType: 'still',
+      rawError: 'AI service busy — wait a moment and rerun',
+    })
+    expect(busySummary.category).toBe('rate_limited')
+    expect(busySummary.suppressCardNotification).toBe(true)
+    expect(shouldSuppressGenerationErrorCard(busySummary)).toBe(true)
+    expect(busySummary.canReportToSupport).toBe(false)
+
+    const expressRateLimit = evaluateGenerationError({
+      mediaType: 'still',
+      rawError: 'Rate limited — retry this frame',
+    })
+    expect(expressRateLimit.category).toBe('rate_limited')
+    expect(shouldSuppressGenerationErrorCard(expressRateLimit)).toBe(true)
+
+    const timeoutExplanation = evaluateGenerationError({
+      mediaType: 'clip',
+      rawError: 'The AI provider took too long to finish rendering this clip. No credits were charged.',
+    })
+    expect(timeoutExplanation.category).toBe('timeout')
+    expect(timeoutExplanation.suppressCardNotification).toBe(true)
+    expect(shouldSuppressGenerationErrorCard(timeoutExplanation)).toBe(true)
+    expect(timeoutExplanation.canReportToSupport).toBe(false)
+
+    // Even legacy persisted errorGuidance objects without suppressCardNotification are suppressed
+    expect(
+      shouldSuppressGenerationErrorCard({ category: 'timeout', suppressCardNotification: undefined })
+    ).toBe(true)
+    expect(
+      shouldSuppressGenerationErrorCard({
+        category: 'rate_limited',
+        suppressCardNotification: undefined,
+      })
+    ).toBe(true)
   })
 })

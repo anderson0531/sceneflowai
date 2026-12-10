@@ -91,7 +91,7 @@ export function clipFailureTooltip(message: string): string {
     if (isContentPolicyFailureMessage(trimmed)) {
       return 'Content policy blocked. Select this shot to rewrite it or switch to Creative.'
     }
-    return 'Clip generation failed — select this shot to rerun or report to Support.'
+    return 'Clip generation failed — select this shot to rerun.'
   }
   const sentence = (trimmed.match(/^.*?[.!?](?:\s|$)/)?.[0] ?? trimmed).trim()
   if (!isContentPolicyFailureMessage(trimmed)) return sentence

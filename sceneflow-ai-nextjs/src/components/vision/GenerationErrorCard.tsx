@@ -9,7 +9,6 @@ import {
   Check,
   Clapperboard,
   HelpCircle,
-  LifeBuoy,
   Loader2,
   RefreshCw,
   Search,
@@ -21,6 +20,7 @@ import { Button } from '@/components/ui/Button'
 import { cn } from '@/lib/utils'
 import {
   evaluateGenerationError,
+  shouldSuppressGenerationErrorCard,
   type EvaluatedGenerationError,
   type GenerationMediaType,
   type GenerationRecoveryAction,
@@ -32,10 +32,6 @@ import {
   type ShotErrorResolution,
 } from '@/lib/errors/shotErrorInvestigator'
 import type { SupportReportContext } from '@/lib/support/generationErrorReport'
-import {
-  ReportGenerationErrorDialog,
-  type SupportErrorReportPayload,
-} from '@/components/vision/ReportGenerationErrorDialog'
 import { openJitHelp } from '@/components/help/JitHelpDrawer'
 
 export interface GenerationErrorCardProps {
@@ -63,7 +59,6 @@ export interface GenerationErrorCardProps {
   onApplyRevisedPrompt?: (revisedPrompt: string) => void | Promise<void>
   onRegeneratePortrait?: (refName?: string, guidance?: string) => void | Promise<void>
   onDismiss?: () => void
-  onReportToSupport?: (payload: SupportErrorReportPayload) => void
   className?: string
 }
 
@@ -92,12 +87,10 @@ export function GenerationErrorCard({
   onApplyRevisedPrompt,
   onRegeneratePortrait,
   onDismiss,
-  onReportToSupport,
   className,
 }: GenerationErrorCardProps) {
   const locale = useLocale()
   const errorCardCopy = useMemo(() => getHelpUiCopy(locale).errorCard, [locale])
-  const [localReportOpen, setLocalReportOpen] = useState(false)
   const [investigating, setInvestigating] = useState(false)
   const [investigation, setInvestigation] = useState<ShotErrorInvestigationResult | null>(null)
   const [applyingResolutionId, setApplyingResolutionId] = useState<string | null>(null)
@@ -115,6 +108,10 @@ export function GenerationErrorCard({
       hasStartFrame,
       isFTVRelated,
     })
+
+  if (shouldSuppressGenerationErrorCard(evaluated)) {
+    return null
+  }
 
   const rawDiag = [
     technicalDetails,
@@ -233,36 +230,10 @@ export function GenerationErrorCard({
         }
       : null
 
-  const reportPayload: SupportErrorReportPayload = {
-    mediaType,
-    rawError: typeof rawError === 'string' ? rawError : undefined,
-    technicalDetails: rawDiag || undefined,
-    statusCode,
-    errorCode: errorCode || undefined,
-    title: evaluated.title,
-    explanation: `${evaluated.explanation} ${evaluated.suggestion}`.trim(),
-    recommendedAction: evaluated.primaryCta.label,
-    prompt,
-    context: {
-      ...supportContext,
-      generationMethod: supportContext?.generationMethod ?? generationMethod ?? undefined,
-      provider: supportContext?.provider ?? provider ?? undefined,
-    },
-  }
-
-  const handleOpenSupport = () => {
-    if (onReportToSupport) {
-      onReportToSupport(reportPayload)
-      return
-    }
-    setLocalReportOpen(true)
-  }
-
   const isWarning = evaluated.severity === 'warning'
 
   return (
-    <>
-      <div
+    <div
         className={cn(
           'rounded-lg border p-3 space-y-2.5',
           isWarning
@@ -554,7 +525,7 @@ export function GenerationErrorCard({
           </div>
         )}
 
-        {(showTechnicalToggle || evaluated.canReportToSupport) && (
+        {showTechnicalToggle && (
           <details className="rounded border border-slate-800/80 bg-black/30 px-2.5 py-1">
             <summary className="cursor-pointer select-none text-[10px] text-slate-400 hover:text-slate-200">
               {errorCardCopy.technicalDetailsSummary}
@@ -573,29 +544,10 @@ export function GenerationErrorCard({
                 <HelpCircle className="h-3 w-3" />
                 {errorCardCopy.troubleshootingGuideBtn}
               </button>
-              {evaluated.canReportToSupport && (
-                <button
-                  type="button"
-                  onClick={handleOpenSupport}
-                  className="inline-flex items-center gap-1 text-[10px] text-slate-400 hover:text-slate-200 underline-offset-2 hover:underline"
-                >
-                  <LifeBuoy className="h-3 w-3" />
-                  {errorCardCopy.reportBugBtn}
-                </button>
-              )}
             </div>
           </details>
         )}
-      </div>
-
-      {!onReportToSupport && (
-        <ReportGenerationErrorDialog
-          open={localReportOpen}
-          onOpenChange={setLocalReportOpen}
-          payload={reportPayload}
-        />
-      )}
-    </>
+    </div>
   )
 }
 

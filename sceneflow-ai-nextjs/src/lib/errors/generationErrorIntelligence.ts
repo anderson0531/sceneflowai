@@ -2,8 +2,8 @@
  * Unified Intelligent Error Evaluation for Still and Clip Generation.
  *
  * Converts raw upstream AI/API errors (Vertex Omni, Veo, Gemini Image, Kling,
- * Renderful, storage, rate limits, credits) into clear, non-technical explanations,
- * deterministic recovery CTAs, and customer-support escalation metadata.
+ * Renderful, storage, rate limits, credits) into clear, non-technical explanations
+ * and deterministic recovery CTAs.
  *
  * Safe to import in both server routes and client components.
  */
@@ -60,13 +60,33 @@ export interface EvaluatedGenerationError {
   secondaryCta?: EvaluatedGenerationCta
   /** True when the failure occurred before a billable asset completed */
   noCreditsCharged: boolean
-  /** Whether to offer the "Report to Support" escalation button */
+  /**
+   * True for transient upstream conditions (timeout, rate limit) already tracked
+   * in Agent status docks with rerun controls, so shot/frame cards stay clean.
+   */
+  suppressCardNotification?: boolean
+  /** @deprecated Kept as false; server failures are monitored via runtime logs */
   canReportToSupport: boolean
-  /** True when CTA is Rerun or error indicates an upstream/system issue */
+  /** @deprecated Kept as false; server failures are monitored via runtime logs */
   recommendSupportEscalation: boolean
   retryAfterSeconds?: number
-  /** Raw upstream error preserved strictly for collapsible details & support tickets */
+  /** Raw upstream error preserved strictly for collapsible details */
   technicalDetails?: string
+}
+
+/**
+ * Returns true when an evaluated error should not render a card-level alert
+ * because Agent status tracking & rerun controls already surface it.
+ */
+export function shouldSuppressGenerationErrorCard(
+  evaluated: Pick<EvaluatedGenerationError, 'category' | 'suppressCardNotification'> | null | undefined
+): boolean {
+  if (!evaluated) return false
+  return Boolean(
+    evaluated.suppressCardNotification ||
+      evaluated.category === 'timeout' ||
+      evaluated.category === 'rate_limited'
+  )
 }
 
 export interface EvaluateGenerationErrorInput {
@@ -396,7 +416,7 @@ export function evaluateGenerationError(
       shortSummary: 'Insufficient credits',
       primaryCta: { action: 'top_up_credits', label: 'View Credits' },
       noCreditsCharged: true,
-      canReportToSupport: true,
+      canReportToSupport: false,
       recommendSupportEscalation: false,
       technicalDetails,
     }
@@ -419,7 +439,7 @@ export function evaluateGenerationError(
       primaryCta: { action: 'rewrite_director', label: 'Shot Director' },
       secondaryCta: { action: 'switch_creative', label: 'Switch to Creative' },
       noCreditsCharged: true,
-      canReportToSupport: true,
+      canReportToSupport: false,
       recommendSupportEscalation: false,
       technicalDetails,
     }
@@ -456,7 +476,7 @@ export function evaluateGenerationError(
         ? { action: 'rewrite_director', label: 'Shot Director' }
         : { action: 'switch_creative', label: 'Switch to Creative' },
       noCreditsCharged: true,
-      canReportToSupport: true,
+      canReportToSupport: false,
       recommendSupportEscalation: false,
       technicalDetails,
     }
@@ -488,7 +508,7 @@ export function evaluateGenerationError(
           ? { action: 'rerun', label: rerunLabel }
           : { action: 'switch_creative', label: 'Switch to Creative' },
         noCreditsCharged: true,
-        canReportToSupport: true,
+        canReportToSupport: false,
         recommendSupportEscalation: false,
         technicalDetails,
       }
@@ -512,7 +532,7 @@ export function evaluateGenerationError(
         ? { action: 'rerun', label: rerunLabel }
         : { action: 'switch_creative', label: 'Switch to Creative' },
       noCreditsCharged: true,
-      canReportToSupport: true,
+      canReportToSupport: false,
       recommendSupportEscalation: false,
       technicalDetails,
     }
@@ -534,8 +554,8 @@ export function evaluateGenerationError(
       primaryCta: { action: 'rerun', label: rerunLabel },
       secondaryCta: { action: 'rewrite_director', label: 'Shot Director' },
       noCreditsCharged: false,
-      canReportToSupport: true,
-      recommendSupportEscalation: true,
+      canReportToSupport: false,
+      recommendSupportEscalation: false,
       technicalDetails,
     }
   }
@@ -558,7 +578,7 @@ export function evaluateGenerationError(
       primaryCta: { action: 'regenerate_previous', label: 'Regenerate Previous Shot' },
       secondaryCta: { action: 'rerun', label: rerunLabel },
       noCreditsCharged: true,
-      canReportToSupport: true,
+      canReportToSupport: false,
       recommendSupportEscalation: false,
       technicalDetails,
     }
@@ -584,8 +604,8 @@ export function evaluateGenerationError(
       primaryCta: { action: 'rerun', label: rerunLabel },
       secondaryCta: { action: 'open_references', label: 'Review References' },
       noCreditsCharged: true,
-      canReportToSupport: true,
-      recommendSupportEscalation: true,
+      canReportToSupport: false,
+      recommendSupportEscalation: false,
       technicalDetails,
     }
   }
@@ -630,7 +650,7 @@ export function evaluateGenerationError(
       shortSummary: 'Permission denied',
       primaryCta: { action: 'dismiss', label: 'Dismiss' },
       noCreditsCharged: true,
-      canReportToSupport: true,
+      canReportToSupport: false,
       recommendSupportEscalation: false,
       technicalDetails,
     }
@@ -642,7 +662,8 @@ export function evaluateGenerationError(
     codeLow === 'quota' ||
     codeLow === 'quota_exceeded' ||
     codeLow === 'ratelimited' ||
-    matchesAny(low, RATE_LIMIT_MARKERS)
+    matchesAny(low, RATE_LIMIT_MARKERS) ||
+    low.includes('ai service busy')
   ) {
     const waitCopy = retryAfterSeconds
       ? ` Please wait about ${retryAfterSeconds}s before retrying.`
@@ -653,31 +674,38 @@ export function evaluateGenerationError(
       severity: 'warning',
       title: 'AI Service Temporarily Busy',
       explanation: `High demand temporarily rate-limited this ${mediaNoun} request.${waitCopy} No credits were charged.`,
-      suggestion: `Click ${rerunLabel} in a moment, or report to Support if rate limits persist.`,
+      suggestion: `Wait a moment and use ${rerunLabel} or the agent rerun controls.`,
       shortSummary: 'AI service busy — wait a moment and rerun',
       primaryCta: { action: 'rerun', label: rerunLabel },
       noCreditsCharged: true,
-      canReportToSupport: true,
-      recommendSupportEscalation: true,
+      suppressCardNotification: true,
+      canReportToSupport: false,
+      recommendSupportEscalation: false,
       retryAfterSeconds,
       technicalDetails,
     }
   }
 
   // 13. Timeout (504 / Deadline Exceeded)
-  if (status === 504 || codeLow === 'upstream_timeout' || matchesAny(low, TIMEOUT_MARKERS)) {
+  if (
+    status === 504 ||
+    codeLow === 'upstream_timeout' ||
+    matchesAny(low, TIMEOUT_MARKERS) ||
+    low.includes('took too long to finish rendering')
+  ) {
     return {
       mediaType,
       category: 'timeout',
       severity: 'error',
       title: 'Generation Timed Out',
       explanation: `The AI provider took too long to finish rendering this ${mediaNoun}. No credits were charged.`,
-      suggestion: `Click ${rerunLabel} to try again. If timeouts continue, report this to Support for escalation.`,
+      suggestion: `Use ${rerunLabel} or the agent rerun controls to try again.`,
       shortSummary: 'Generation timed out — rerun shot',
       primaryCta: { action: 'rerun', label: rerunLabel },
       noCreditsCharged: true,
-      canReportToSupport: true,
-      recommendSupportEscalation: true,
+      suppressCardNotification: true,
+      canReportToSupport: false,
+      recommendSupportEscalation: false,
       technicalDetails,
     }
   }
@@ -690,12 +718,12 @@ export function evaluateGenerationError(
       severity: 'error',
       title: 'Could Not Save Media',
       explanation: `The ${mediaNoun} finished rendering, but saving the file to cloud storage failed.`,
-      suggestion: `Click ${rerunLabel} to try again, or report this to SceneFlow Support so we can resolve it.`,
-      shortSummary: 'Could not save generated media — rerun or report',
+      suggestion: `Click ${rerunLabel} to try again.`,
+      shortSummary: 'Could not save generated media — rerun shot',
       primaryCta: { action: 'rerun', label: rerunLabel },
       noCreditsCharged: false,
-      canReportToSupport: true,
-      recommendSupportEscalation: true,
+      canReportToSupport: false,
+      recommendSupportEscalation: false,
       technicalDetails,
     }
   }
@@ -716,12 +744,12 @@ export function evaluateGenerationError(
       title: 'AI Engine Temporarily Unavailable',
       explanation:
         'The generation service encountered an upstream outage or configuration issue and could not complete this shot. No credits were charged.',
-      suggestion: `Click ${rerunLabel} to retry, or report this error to SceneFlow Support for immediate escalation.`,
-      shortSummary: 'AI engine unavailable — rerun or report to Support',
+      suggestion: `Click ${rerunLabel} in a moment to retry this shot.`,
+      shortSummary: 'AI engine unavailable — rerun shot',
       primaryCta: { action: 'rerun', label: rerunLabel },
       noCreditsCharged: true,
-      canReportToSupport: true,
-      recommendSupportEscalation: true,
+      canReportToSupport: false,
+      recommendSupportEscalation: false,
       technicalDetails,
     }
   }
@@ -735,12 +763,12 @@ export function evaluateGenerationError(
       title: 'Shot Request Rejected by Provider',
       explanation:
         'The AI engine could not process one of the settings or reference inputs for this shot. No credits were charged.',
-      suggestion: `Click ${rerunLabel} to retry cleanly, or report this error to SceneFlow Support so our team can inspect and fix it.`,
-      shortSummary: 'Request rejected by AI provider — rerun or report to Support',
+      suggestion: `Adjust the shot settings or prompt in Shot Director, then click ${rerunLabel}.`,
+      shortSummary: 'Request rejected by AI provider — rerun shot',
       primaryCta: { action: 'rerun', label: rerunLabel },
       noCreditsCharged: true,
-      canReportToSupport: true,
-      recommendSupportEscalation: true,
+      canReportToSupport: false,
+      recommendSupportEscalation: false,
       technicalDetails,
     }
   }
@@ -752,12 +780,12 @@ export function evaluateGenerationError(
     severity: 'error',
     title: `${mediaTitleNoun} Generation Failed`,
     explanation: `An unexpected error interrupted this ${mediaNoun} generation before completion.`,
-    suggestion: `Click ${rerunLabel} to try again. If the issue persists, report it to SceneFlow Support for fast escalation.`,
-    shortSummary: `${mediaTitleNoun} generation failed — rerun or report to Support`,
+    suggestion: `Click ${rerunLabel} to try again.`,
+    shortSummary: `${mediaTitleNoun} generation failed — rerun shot`,
     primaryCta: { action: 'rerun', label: rerunLabel },
     noCreditsCharged: true,
-    canReportToSupport: true,
-    recommendSupportEscalation: true,
+    canReportToSupport: false,
+    recommendSupportEscalation: false,
     technicalDetails,
   }
 }

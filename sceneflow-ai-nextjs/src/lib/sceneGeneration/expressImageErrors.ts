@@ -270,5 +270,5 @@ export function formatExpressImageErrorForUser(err: unknown): string {
   }
   if (!msg) return 'Generation failed'
   const evaluated = evaluateGenerationError({ mediaType: 'still', rawError: err })
-  return evaluated.shortSummary || 'Still generation failed — rerun or report to Support'
+  return evaluated.shortSummary || 'Still generation failed — rerun shot'
 }

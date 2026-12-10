@@ -226,9 +226,6 @@ import { toast } from 'sonner'
 import { SceneImageQuotaToast } from '@/components/vision/SceneImageQuotaToast'
 import { evaluateGenerationError } from '@/lib/errors/generationErrorIntelligence'
 import {
-  openSupportErrorReport,
-} from '@/components/vision/ReportGenerationErrorDialog'
-import {
   applyBatchWardrobeSuggestions,
   applyCharacterWardrobeMutation,
   resolveCharacterId,
@@ -4231,31 +4228,6 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
         toast.error(guidance.title, {
           description: guidance.explanation,
           duration: 12000,
-          ...(guidance.canReportToSupport
-            ? {
-                action: {
-                  label: 'Report to Support',
-                  onClick: () =>
-                    openSupportErrorReport({
-                      mediaType: 'still',
-                      rawError: error instanceof Error ? error.message : String(error),
-                      technicalDetails:
-                        (error as { technicalDetails?: string })?.technicalDetails ||
-                        (error instanceof Error ? error.message : String(error)),
-                      title: guidance.title,
-                      explanation: guidance.explanation,
-                      recommendedAction: guidance.primaryCta.label,
-                      prompt: segmentPrompt,
-                      context: {
-                        projectId: project?.id,
-                        projectTitle: project?.title,
-                        segmentId,
-                        frameRole: 'end',
-                      },
-                    }),
-                },
-              }
-            : {}),
         })
         return null
       }
@@ -4789,31 +4761,6 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
           toast.error(guidance.title, {
             description: guidance.explanation,
             duration: 12000,
-            ...(guidance.canReportToSupport
-              ? {
-                  action: {
-                    label: 'Report to Support',
-                    onClick: () =>
-                      openSupportErrorReport({
-                        mediaType: 'still',
-                        rawError: error instanceof Error ? error.message : String(error),
-                        technicalDetails:
-                          (error as { technicalDetails?: string })?.technicalDetails ||
-                          (error instanceof Error ? error.message : String(error)),
-                        title: guidance.title,
-                        explanation: guidance.explanation,
-                        recommendedAction: guidance.primaryCta.label,
-                        context: {
-                          projectId: project?.id,
-                          projectTitle: project?.title,
-                          sceneId,
-                          segmentId,
-                          frameRole: frameType,
-                        },
-                      }),
-                  },
-                }
-              : {}),
           })
         }
       } finally {
@@ -6604,44 +6551,6 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
             toast.error(evaluatedClipGuidance.title, {
               description: evaluatedClipGuidance.explanation,
               duration: 12000,
-              ...(evaluatedClipGuidance.canReportToSupport
-                ? {
-                    action: {
-                      label: 'Report to Support',
-                      onClick: () =>
-                        openSupportErrorReport({
-                          mediaType: mode === 'T2I' ? 'still' : 'clip',
-                          rawError: errorMessage,
-                          technicalDetails: errorDetails || errorMessage,
-                          statusCode: (error as any)?.status,
-                          errorCode: (error as any)?.code,
-                          title: evaluatedClipGuidance.title,
-                          explanation: evaluatedClipGuidance.explanation,
-                          recommendedAction: evaluatedClipGuidance.primaryCta.label,
-                          prompt:
-                            options?.prompt ||
-                            failedSeg?.userEditedPrompt ||
-                            failedSeg?.generatedPrompt ||
-                            undefined,
-                          context: {
-                            projectId: project?.id,
-                            projectTitle: project?.title,
-                            sceneId,
-                            beatId: failedSeg?.beatId,
-                            segmentId,
-                            shotNumber:
-                              typeof failedSeg?.sequenceIndex === 'number'
-                                ? failedSeg.sequenceIndex + 1
-                                : undefined,
-                            generationMethod: options?.generationMethod || mode,
-                            provider: options?.videoProvider,
-                            resolution: options?.resolution,
-                            qualityTier: options?.qualityTier,
-                          },
-                        }),
-                    },
-                  }
-                : {}),
             })
           }
         } catch {}
@@ -13137,28 +13046,6 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
         toast.error(guidance.title, {
           description: guidance.explanation,
           duration: 12000,
-          ...(guidance.canReportToSupport
-            ? {
-                action: {
-                  label: 'Report to Support',
-                  onClick: () =>
-                    openSupportErrorReport({
-                      mediaType: 'still',
-                      rawError: error?.message || String(error),
-                      technicalDetails: error?.message || String(error),
-                      title: guidance.title,
-                      explanation: guidance.explanation,
-                      recommendedAction: guidance.primaryCta.label,
-                      context: {
-                        projectId,
-                        projectTitle: project?.title,
-                        sceneNumber: sceneIdx + 1,
-                        frameRole: 'scene-reference',
-                      },
-                    }),
-                },
-              }
-            : {}),
         })
       } catch {}
       failAgentRun(runId, guidance.shortSummary)
@@ -14673,30 +14560,6 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
           toast.error(guidance.title, {
             description: guidance.explanation,
             duration: 12000,
-            ...(guidance.canReportToSupport
-              ? {
-                  action: {
-                    label: 'Report to Support',
-                    onClick: () =>
-                      openSupportErrorReport({
-                        mediaType: 'still',
-                        rawError: error instanceof Error ? error.message : String(error),
-                        technicalDetails:
-                          (error as any)?.technicalDetails ||
-                          (error instanceof Error ? error.message : String(error)),
-                        title: guidance.title,
-                        explanation: guidance.explanation,
-                        recommendedAction: guidance.primaryCta.label,
-                        context: {
-                          projectId,
-                          projectTitle: project?.title,
-                          sceneNumber: sceneIdx + 1,
-                          frameRole: 'establishing',
-                        },
-                      }),
-                  },
-                }
-              : {}),
           })
         } catch {}
       }
@@ -15597,31 +15460,6 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
         toast.error(guidance.title, {
           description: guidance.explanation,
           duration: 12000,
-          ...(guidance.canReportToSupport
-            ? {
-                action: {
-                  label: 'Report to Support',
-                  onClick: () =>
-                    openSupportErrorReport({
-                      mediaType: 'still',
-                      rawError: message,
-                      technicalDetails: tech,
-                      title: guidance.title,
-                      explanation: guidance.explanation,
-                      recommendedAction: guidance.primaryCta.label,
-                      context: {
-                        projectId,
-                        projectTitle: project?.title,
-                        sceneNumber,
-                        beatId: slot.beatId,
-                        shotNumber: slot.beatNumber,
-                        shotLabel: slot.label,
-                        frameRole: slot.frameRole || 'still',
-                      },
-                    }),
-                },
-              }
-            : {}),
         })
       }
       finishDirectFrameRun({ status: 'error', error: tech })

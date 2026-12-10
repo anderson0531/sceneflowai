@@ -23,7 +23,6 @@ import {
   AlertCircle,
   GraduationCap,
   Film,
-  LifeBuoy,
   RotateCcw,
   MessageSquare,
   Send,
@@ -44,7 +43,6 @@ import { getHelpUiCopy } from '@/config/help/helpUiCopy'
 import type { StudioCoachAction, StudioCoachReply } from '@/lib/help/studioCoachEngine'
 import { AnnotatedStudioScreenshot } from './AnnotatedStudioScreenshot'
 import { InsetRoomTourPlayer } from '@/components/landing/InsetRoomTourPlayer'
-import { openSupportErrorReport } from '@/components/vision/ReportGenerationErrorDialog'
 
 export const JIT_HELP_OPEN_EVENT = 'sceneflow:open-jit-help'
 export const ACADEMY_PROGRESS_STORAGE_KEY = 'sceneflow-academy-completed-steps-v1'
@@ -912,26 +910,6 @@ export function JitHelpDrawer() {
                       ))}
                     </div>
                   )}
-
-                  {/* Escalate to Human Support */}
-                  <div className="pt-2 border-t border-slate-800/80 flex justify-end">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setIsOpen(false)
-                        openSupportErrorReport({
-                          mediaType: 'general',
-                          title: `Studio Coach Escalation (${activeGuide.shortTitle})`,
-                          explanation: 'Share what you were trying to do and our team will help.',
-                          userNote: coachTurns.slice(-1)[0]?.question,
-                        })
-                      }}
-                      className="inline-flex items-center gap-1.5 text-xs font-medium text-emerald-400 hover:text-emerald-300"
-                    >
-                      <LifeBuoy className="w-3.5 h-3.5" />
-                      <span>{ui.drawer.coachStillStuckBtn}</span>
-                    </button>
-                  </div>
                 </div>
               )}
 
@@ -1344,22 +1322,6 @@ export function JitHelpDrawer() {
                   )}
                 </div>
                 <div className="flex items-center gap-3">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setIsOpen(false)
-                      openSupportErrorReport({
-                        mediaType: 'general',
-                        title: `Support Request (${activeGuide.shortTitle})`,
-                        explanation: 'Tell us what you need help with or describe the issue you encountered.',
-                      })
-                    }}
-                    className="inline-flex items-center gap-1 font-medium text-slate-300 hover:text-white transition-colors"
-                  >
-                    <LifeBuoy className="w-3.5 h-3.5 text-emerald-400" />
-                    <span>{ui.drawer.reportIssueBtn}</span>
-                  </button>
-                  <span className="text-slate-700">|</span>
                   <Link
                     href="/dashboard/help"
                     onClick={() => setIsOpen(false)}
