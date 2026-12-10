@@ -7,6 +7,7 @@ import { ImaginePossibilitiesHero } from '@/components/landing/ImaginePossibilit
 import { DualTrackGatewayStrip } from '@/components/landing/DualTrackGatewayStrip'
 import { BlueprintStoryboardSpotlight } from '@/components/landing/BlueprintStoryboardSpotlight'
 import StudioGuidedTourSection from '@/components/landing/StudioGuidedTourSection'
+import { SceneProductionLineSection } from '@/components/landing/SceneProductionLineSection'
 import ProductionExamplesSection from '@/components/landing/ProductionExamplesSection'
 import { LongformCinemaCraftShowcase } from '@/components/showcase/LongformCinemaCraftShowcase'
 import { IndieCreatorMonetizationSection } from '@/components/landing/IndieCreatorMonetizationSection'
@@ -55,6 +56,9 @@ export default function LandingPageClient() {
 
       {/* 2. Guided 4-Room Studio Visual Tour (Creator / Business Lens) */}
       <StudioGuidedTourSection />
+
+      {/* 2b. Interactive 10-Station Scene Production Line (Expert Baseline + Voice/Text Directing) */}
+      <SceneProductionLineSection />
 
       {/* 3. Playable Production Examples Across 6 Genres */}
       <ProductionExamplesSection />

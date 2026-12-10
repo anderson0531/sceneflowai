@@ -1,0 +1,265 @@
+export type ProductionStationId =
+  | 'direction'
+  | 'audio'
+  | 'narration'
+  | 'music'
+  | 'continuity'
+  | 'stills'
+  | 'clips'
+  | 'flowdirector'
+  | 'mixer'
+  | 'streams'
+
+export type ProductionStationPhase = 'plan-sound' | 'visuals-motion' | 'review-ship'
+
+export interface ProductionStation {
+  id: ProductionStationId
+  step: string
+  label: string
+  shortLabel: string
+  phase: ProductionStationPhase
+  phaseLabel: string
+  accent:
+    | 'cyan'
+    | 'emerald'
+    | 'amber'
+    | 'violet'
+    | 'sky'
+    | 'fuchsia'
+    | 'indigo'
+    | 'teal'
+    | 'rose'
+    | 'blue'
+  tagline: string
+  headline: string
+  baselineTitle: string
+  baselineSummary: string
+  directorCommand: string
+  directedOutcome: string
+  deliverable: string
+  nextStationLabel: string
+  badges: readonly string[]
+}
+
+export const SCENE_PRODUCTION_LINE_PHASES: ReadonlyArray<{
+  id: ProductionStationPhase
+  label: string
+  range: string
+}> = [
+  { id: 'plan-sound', label: 'Plan & Sound', range: '01 – 04' },
+  { id: 'visuals-motion', label: 'Visuals & Motion', range: '05 – 07' },
+  { id: 'review-ship', label: 'Review, Cut & Ship', range: '08 – 10' },
+]
+
+export const SCENE_PRODUCTION_STATIONS: readonly ProductionStation[] = [
+  {
+    id: 'direction',
+    step: '01',
+    label: 'Direction',
+    shortLabel: 'Direction',
+    phase: 'plan-sound',
+    phaseLabel: 'Plan & Sound',
+    accent: 'cyan',
+    tagline: 'Every shot planned before a single frame renders.',
+    headline: 'Start from a solid cinema baseline—then direct every shot.',
+    baselineTitle: 'Complete Shot-by-Shot Baseline',
+    baselineSummary:
+      'SceneFlow drafts camera framing, lens, blocking, pacing, audio cues, music beats, stills, and motion intent for every shot automatically.',
+    directorCommand:
+      'Make shot 3 a tight handheld over-the-shoulder, hold two seconds on the trembling hand before the cut, and shift the light to cold sodium vapor.',
+    directedOutcome:
+      'Shot 3 updates framing, lens (35mm → 85mm), hold duration, and lighting mood across audio, stills, and clip prompts—leaving shots 1, 2, and 4 untouched.',
+    deliverable: 'Structured Shot Direction Pack (Camera · Audio · Music · Stills · Clips)',
+    nextStationLabel: '02 · Audio',
+    badges: ['Every Shot Covered', 'Speech or Text', 'Zero Prompt Syntax'],
+  },
+  {
+    id: 'audio',
+    step: '02',
+    label: 'Audio',
+    shortLabel: 'Audio',
+    phase: 'plan-sound',
+    phaseLabel: 'Plan & Sound',
+    accent: 'emerald',
+    tagline: 'Shot-by-shot dialogue & SFX in 70+ languages.',
+    headline: 'Direct character dialogue and motivated SFX on every shot.',
+    baselineTitle: 'Cast-Matched Voices & Timed SFX',
+    baselineSummary:
+      'Every line is voiced by your cast’s locked vocal profile and paired with beat-timed environmental SFX—ready to localize across 70+ languages.',
+    directorCommand:
+      'Deliver Marcus’s line quieter—almost under his breath—and layer a heavy metallic transformer hum plus distant snow-wind under the pause.',
+    directedOutcome:
+      'Vocal delivery shifts to hushed tension while two discrete SFX stems lock to the beat markers, synced for all target language tracks.',
+    deliverable: 'Per-Shot Dialogue & SFX Stems (70+ Languages Ready)',
+    nextStationLabel: '03 · Narration',
+    badges: ['70+ Languages', 'Cast Voice Lock', 'Per-Shot SFX'],
+  },
+  {
+    id: 'narration',
+    step: '03',
+    label: 'Narration',
+    shortLabel: 'Narration',
+    phase: 'plan-sound',
+    phaseLabel: 'Plan & Sound',
+    accent: 'amber',
+    tagline: 'Multi-shot voiceover that carries the story forward.',
+    headline: 'Weave custom narration overlays across multiple shots.',
+    baselineTitle: 'Storyteller Overlay Track',
+    baselineSummary:
+      'Add bespoke narration tracks that span seamlessly across multiple shots—purpose-built for training modules, memoirs, documentaries, and property tours.',
+    directorCommand:
+      'Add a warm, reflective narrator bridge across shots 2 through 4 explaining why this substation mattered to the city, landing just before the arc flash.',
+    directedOutcome:
+      'A continuous multi-shot narration ribbon spans cuts 2–4 with natural breathing pauses and automatic music ducking.',
+    deliverable: 'Continuous Multi-Shot Narration Overlay',
+    nextStationLabel: '04 · Music',
+    badges: ['Spans Multiple Shots', 'Training & Memoirs', 'Auto-Ducked'],
+  },
+  {
+    id: 'music',
+    step: '04',
+    label: 'Music',
+    shortLabel: 'Music',
+    phase: 'plan-sound',
+    phaseLabel: 'Plan & Sound',
+    accent: 'violet',
+    tagline: 'Bespoke cinematic score directed to the emotional arc.',
+    headline: 'Generate and direct original scores that advance the scene.',
+    baselineTitle: 'Genre-Matched Underscore Cue',
+    baselineSummary:
+      'SceneFlow scores the scene’s emotional beats with cinema-grade instrumentation that leaves clean headroom for dialogue and narration.',
+    directorCommand:
+      'Hold the strings sparse through the stairwell descent, then swell low brass and pulsing percussion the moment the copper busbars ignite.',
+    directedOutcome:
+      'Dynamic tension curve reshapes to sparse strings → brass swell → percussive peak, hitting the exact ignition beat on frame.',
+    deliverable: 'Directed Original Score Stem',
+    nextStationLabel: '05 · Continuity',
+    badges: ['Custom Score Cues', 'Tension-Curve Sync', 'Dialogue Headroom'],
+  },
+  {
+    id: 'continuity',
+    step: '05',
+    label: 'Continuity',
+    shortLabel: 'Continuity',
+    phase: 'visuals-motion',
+    phaseLabel: 'Visuals & Motion',
+    accent: 'sky',
+    tagline: 'Just-In-Time & pre-rendered reference control.',
+    headline: 'Lock what stays constant. Evolve what changes on set.',
+    baselineTitle: 'Scene-Scoped Reference Matrix',
+    baselineSummary:
+      'Review and update the exact character, wardrobe, location, and prop plates needed for this scene—combining pre-rendered locks with Just-In-Time (JIT) evolving states.',
+    directorCommand:
+      'Keep Marcus’s 1:1 face lock, switch his coveralls to snow-soaked orange for this scene, and update the vault plate with scorch marks from Scene 11.',
+    directedOutcome:
+      'Core identity stays locked while JIT scene-state plates render the weathered wardrobe and scorched vault without overwriting earlier scenes.',
+    deliverable: 'Verified Cast, Wardrobe, Location & Prop Plates',
+    nextStationLabel: '06 · Stills',
+    badges: ['JIT + Pre-Rendered', '1:1 Identity Lock', 'Evolving Props & Sets'],
+  },
+  {
+    id: 'stills',
+    step: '06',
+    label: 'Stills',
+    shortLabel: 'Stills',
+    phase: 'visuals-motion',
+    phaseLabel: 'Visuals & Motion',
+    accent: 'fuchsia',
+    tagline: 'Direct & render 4K action shots—master or pre-vis.',
+    headline: 'Stage 4K action keyframes for 4K masters or exact pre-vis.',
+    baselineTitle: 'Continuity-Locked 4K Keyframes',
+    baselineSummary:
+      'Generate crisp 4K action stills straight from your direction and continuity plates—ready to ship as a 4K Cinema Cut or lock exact framing before motion spend.',
+    directorCommand:
+      'Push the camera lower for more scale, cast violet corona reflections across the wet concrete, and keep all three characters looking up at the overhead rails.',
+    directedOutcome:
+      '4K keyframe re-stages with dramatic low-angle perspective, wet floor corona reflections, and aligned three-person eye-lines.',
+    deliverable: 'Approved 4K Action Stills (4K Master or Pre-Vis)',
+    nextStationLabel: '07 · Clips',
+    badges: ['4K Action Stills', '4K Master Ready', 'Exact Motion Pre-Vis'],
+  },
+  {
+    id: 'clips',
+    step: '07',
+    label: 'Clips',
+    shortLabel: 'Clips',
+    phase: 'visuals-motion',
+    phaseLabel: 'Visuals & Motion',
+    accent: 'indigo',
+    tagline: 'Full-motion shots built to cut into masters.',
+    headline: 'Direct full-motion clips that edit into scenes, chapters & masters.',
+    baselineTitle: 'Motion-Directed Scene Clips',
+    baselineSummary:
+      'Approved 4K keyframes animate into continuity-locked full-motion clips engineered to cut together cleanly into complete scenes, chapters, and master videos.',
+    directorCommand:
+      'Give shot 4 a slow forward dolly with flickering overhead arc light—keep Mateo’s footwork grounded and natural with zero camera whip.',
+    directedOutcome:
+      'Full-motion clip locks to the approved start frame with controlled dolly physics, realistic arc flicker, and clean cut-in/cut-out tails.',
+    deliverable: 'Full-Motion Clips → Scene, Chapter & Master Videos',
+    nextStationLabel: '08 · FlowDirector',
+    badges: ['Full-Motion Clips', 'Scene → Chapter → Master', 'Keyframe-Locked'],
+  },
+  {
+    id: 'flowdirector',
+    step: '08',
+    label: 'FlowDirector',
+    shortLabel: 'FlowDirector',
+    phase: 'review-ship',
+    phaseLabel: 'Review, Cut & Ship',
+    accent: 'teal',
+    tagline: 'Your AI supervising director on every pass.',
+    headline: 'Expert AI review of stills, clips & full scenes—with actionable fixes.',
+    baselineTitle: 'Automated Cinematography & Continuity Audit',
+    baselineSummary:
+      'FlowDirector inspects every still, motion clip, and assembled scene—surfacing continuity drift, eye-line breaks, pacing dips, and actionable fixes.',
+    directorCommand:
+      'Audit shots 1 through 6 for any continuity or eye-line mismatches and apply the recommended framing tighten on shot 4.',
+    directedOutcome:
+      'FlowDirector flags a subtle eye-line mismatch on shot 4, applies the surgical fix in one click, and raises scene readiness from 86% to 98%.',
+    deliverable: 'QC-Verified Stills, Clips & Scene Cut',
+    nextStationLabel: '09 · Mixer',
+    badges: ['Stills · Clips · Scene', 'Actionable Feedback', '1-Click Apply'],
+  },
+  {
+    id: 'mixer',
+    step: '09',
+    label: 'Mixer',
+    shortLabel: 'Mixer',
+    phase: 'review-ship',
+    phaseLabel: 'Review, Cut & Ship',
+    accent: 'rose',
+    tagline: 'Full editorial control over the full-motion scene.',
+    headline: 'Fine-tune every cut, stem, and fade in one broadcast timeline.',
+    baselineTitle: 'Pre-Synced Multi-Track Scene Assembly',
+    baselineSummary:
+      'Full-motion clips, dialogue, narration, SFX, and original score arrive pre-assembled on a multi-track timeline for complete editorial precision.',
+    directorCommand:
+      'Trim half a second off the head of shot 2, bring the narration up 2 dB over the transformer hum, and extend the music tail into black.',
+    directedOutcome:
+      'Shot 2 tightens cleanly, the narration automation curve lifts +2 dB across the hum, and the score tail resolves smoothly into the fade-out.',
+    deliverable: 'Broadcast-Mixed Full-Motion Scene Master',
+    nextStationLabel: '10 · Streams',
+    badges: ['Multi-Track NLE', 'Full Edit Control', 'Broadcast Levels'],
+  },
+  {
+    id: 'streams',
+    step: '10',
+    label: 'Streams',
+    shortLabel: 'Streams',
+    phase: 'review-ship',
+    phaseLabel: 'Review, Cut & Ship',
+    accent: 'blue',
+    tagline: 'One directed scene. Every global language stream.',
+    headline: 'Manage and ship synchronized multi-language streams from one cut.',
+    baselineTitle: 'Master Cut + Localized Stream Hub',
+    baselineSummary:
+      'Lock your visual edit, SFX, and score once—then manage multiple synchronized language streams without re-editing or drifting out of phase.',
+    directorCommand:
+      'Publish Spanish, Japanese, and Portuguese streams from this locked cut, keeping the original SFX and score mix intact.',
+    directedOutcome:
+      'Three localized vocal streams snap into frame-accurate phase with the master video, SFX, and score—ready for global screening and export.',
+    deliverable: 'Multi-Language Global Master Streams',
+    nextStationLabel: '01 · Direction (Next Scene)',
+    badges: ['Multi-Language Streams', 'Locked SFX & Score', 'Global Delivery'],
+  },
+] as const

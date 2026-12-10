@@ -610,7 +610,7 @@
         "id": "production-stage",
         "label": "Production Stage",
         "headline": "From script to master, all in one room.",
-        "promise": "The Blueprint is locked. Your cast is cast. Now, step onto the Production Stage. Every chapter, scene, and shot is organized into a fullscreen linear workflow—from Direction, Audio, Music, Continuity, Stills, and Clips through FlowDirector to the Broadcast Mixer and Multi-Language Streams. You direct the intent; intelligent agents execute the generation.",
+        "promise": "The Blueprint is locked. Your cast is cast. Now, step onto the Production Stage. Every chapter, scene, and shot is organized into a fullscreen linear workflow—from Direction, Audio, Narration, Music, Continuity, Stills, and Clips through FlowDirector to the Broadcast Mixer and Multi-Language Streams. You direct the intent; intelligent agents execute the generation.",
         "groups": [
           {
             "id": "direct-control",
@@ -621,13 +621,13 @@
               {
                 "icon": "sceneWorkflow",
                 "title": "Scene Production Workflow (Fullscreen)",
-                "description": "Open the dedicated Fullscreen Scene Production Studio to direct every stage of a scene from one unified 9-tab command bar (`Direction · Audio · Music · Continuity · Stills · Clips · FlowDirector · Mixer · Streams`). Reorder shots in the left-hand Shot Rail with live readiness badges, inspect the 16:9 Still & Clip Stage alongside structured camera, blocking, emotion, and lighting cards, and track end-to-end scene completion without losing context.",
-                "screenshot": "Scene Production Workflow (Fullscreen) — 9-tab linear studio, sortable Shot Rail, and structured Shot Direction Workbench",
+                "description": "Open the dedicated Fullscreen Scene Production Studio to direct every stage of a scene from one unified 10-station command bar (`Direction · Audio · Narration · Music · Continuity · Stills · Clips · FlowDirector · Mixer · Streams`). Reorder shots in the left-hand Shot Rail with live readiness badges, inspect the 16:9 Still & Clip Stage alongside structured camera, blocking, emotion, and lighting cards, and track end-to-end scene completion without losing context.",
+                "screenshot": "Scene Production Workflow (Fullscreen) — 10-station linear studio, sortable Shot Rail, and structured Shot Direction Workbench",
                 "learnMore": {
                   "items": [
                     {
-                      "title": "9-tab fullscreen linear studio",
-                      "description": "Move fluidly across Direction, Audio, Music, Continuity, Stills, Clips, FlowDirector, Mixer, and Streams inside a distraction-free fullscreen workspace."
+                      "title": "10-station fullscreen linear studio",
+                      "description": "Move fluidly across Direction, Audio, Narration, Music, Continuity, Stills, Clips, FlowDirector, Mixer, and Streams inside a distraction-free fullscreen workspace."
                     },
                     {
                       "title": "Sortable Shot Rail & live badges",
