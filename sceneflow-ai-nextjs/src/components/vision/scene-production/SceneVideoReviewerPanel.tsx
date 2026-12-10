@@ -54,6 +54,7 @@ import {
   normalizeRecommendationShotPatch,
   normalizeReviewLanguageCode,
   resolveBeatForRecommendation,
+  resolveFlowDirectorShotFix,
   setSceneVideoReviewForLanguage,
   type AnomalyOrigin,
   type AnomalySeverity,
@@ -841,9 +842,15 @@ export function SceneVideoReviewerPanel({
 
       // Mark applied on the review state as well
       const appliedSet = new Set(result.appliedIds)
+      const appliedBeatSet = new Set(result.updatedBeatIds)
       const updatedReview: SceneVideoReviewResult | null = review
         ? {
             ...review,
+            shotBreakdown: review.shotBreakdown.map((shot) =>
+              shot.beatId && appliedBeatSet.has(shot.beatId)
+                ? { ...shot, fixApplied: true, fixAppliedAt: appliedAt }
+                : shot
+            ),
             recommendations: review.recommendations.map((r) =>
               appliedSet.has(r.id) ? { ...r, applied: true, appliedAt } : r
             ),
@@ -1065,6 +1072,14 @@ export function SceneVideoReviewerPanel({
       review.shotBreakdown[0]
     )
   }, [review?.shotBreakdown, selectedShotNumber])
+
+  const selectedShotFix = useMemo(() => {
+    if (!review || !selectedShotAssessment) return null
+    return resolveFlowDirectorShotFix({
+      review,
+      shot: selectedShotAssessment,
+    })
+  }, [review, selectedShotAssessment])
 
   const selectedShotMedia = useMemo(() => {
     return (
@@ -1697,8 +1712,14 @@ export function SceneVideoReviewerPanel({
                         onClick={() =>
                           onOpenDirectShotWithRecommendation({
                             beatId: selectedShotAssessment.beatId!,
-                            instruction: '',
+                            instruction: selectedShotFix?.instruction || '',
+                            patch: selectedShotFix?.patch,
                           })
+                        }
+                        title={
+                          selectedShotFix?.instruction
+                            ? 'Opens Shot Director pre-populated with instructions to fix this shot'
+                            : 'Open Shot Director for this shot'
                         }
                         className="inline-flex items-center gap-1 rounded border border-teal-700/70 bg-teal-950/50 px-2 py-0.5 text-[11px] text-teal-200 hover:bg-teal-900/50"
                       >
@@ -1719,6 +1740,44 @@ export function SceneVideoReviewerPanel({
                     <span className="font-medium text-slate-400">Continuity: </span>
                     {selectedShotAssessment.continuityNote}
                   </p>
+                  {selectedShotFix?.instruction && (
+                    <div
+                      className={`mt-1.5 rounded-md border p-2 text-[11px] ${
+                        selectedShotFix.applied
+                          ? 'border-emerald-500/30 bg-emerald-950/20 text-emerald-200'
+                          : 'border-amber-500/35 bg-amber-950/25 text-amber-100'
+                      }`}
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-1.5">
+                        <span className="font-semibold uppercase tracking-wide text-[10px] text-amber-300">
+                          {selectedShotFix.applied
+                            ? 'Shot Direction Fix Applied'
+                            : 'Auto-Populated Shot Fix Direction'}
+                        </span>
+                        {!selectedShotFix.applied &&
+                          selectedShotAssessment.beatId &&
+                          onOpenDirectShotWithRecommendation && (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                onOpenDirectShotWithRecommendation({
+                                  beatId: selectedShotAssessment.beatId!,
+                                  instruction: selectedShotFix.instruction,
+                                  patch: selectedShotFix.patch,
+                                })
+                              }
+                              className="inline-flex items-center gap-1 rounded border border-teal-500/40 bg-teal-950/60 px-2 py-0.5 text-[10px] font-semibold text-teal-200 hover:bg-teal-900/60"
+                            >
+                              <Clapperboard className="h-2.5 w-2.5" />
+                              Review &amp; Apply Fix
+                            </button>
+                          )}
+                      </div>
+                      <p className="mt-1 leading-relaxed text-slate-200">
+                        {selectedShotFix.instruction}
+                      </p>
+                    </div>
+                  )}
                 </div>
               )}
             </div>

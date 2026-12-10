@@ -22,6 +22,10 @@ import type {
 } from '@/lib/script/segmentTypes'
 import type { StillDirectorPatch } from '@/lib/intelligence/beat-still-director-fallback'
 import {
+  markFlowDirectorShotFixAppliedOnScene,
+  resolveFlowDirectorShotFixForBeat,
+} from '@/lib/intelligence/scene-video-reviewer-types'
+import {
   compileBeatVideoPromptFromDirection,
   resolveBeatClipDirection,
 } from '@/lib/scene/beatVideoPromptCompiler'
@@ -109,6 +113,8 @@ export interface BeatDirectionEditorProps {
   onChangeClipDuration?: (seconds: number) => void
   /** Aspect ratio for surgical frame refinement. */
   aspectRatio?: '16:9' | '9:16' | '1:1' | '4:3' | '3:4'
+  /** Active language code for matching language-specific FlowDirector shot diagnostics. */
+  selectedLanguage?: string
 }
 
 export interface DirectionCharacter {
@@ -280,6 +286,7 @@ export function BeatDirectionEditor({
   clipDurationOptions,
   onChangeClipDuration,
   aspectRatio = '16:9',
+  selectedLanguage = 'en',
 }: BeatDirectionEditorProps) {
   const [expanded, setExpanded] = useState(layout === 'board')
   const [directorOpenInternal, setDirectorOpenInternal] = useState(false)
@@ -293,6 +300,24 @@ export function BeatDirectionEditor({
   const summary = useMemo(() => summarizeDirection(direction), [direction])
   const [promptsOpen, setPromptsOpen] = useState(false)
   const sceneRecord = scenes[sceneIdx] as Record<string, unknown> | undefined
+  const flowDirectorFix = useMemo(
+    () =>
+      resolveFlowDirectorShotFixForBeat({
+        scene: sceneRecord,
+        beatId: beat.beatId,
+        shotNumber: (beat.sequenceIndex ?? 0) + 1,
+        language: selectedLanguage,
+      }),
+    [sceneRecord, beat.beatId, beat.sequenceIndex, selectedLanguage]
+  )
+  const effectiveInitialInstruction = initialInstruction?.trim()
+    ? initialInstruction
+    : flowDirectorFix && !flowDirectorFix.applied
+      ? flowDirectorFix.instruction
+      : ''
+  const effectiveInitialPatch =
+    initialPatch ??
+    (flowDirectorFix && !flowDirectorFix.applied ? flowDirectorFix.patch ?? null : null)
   const sceneDirection = (sceneRecord?.sceneDirection ??
     sceneRecord?.detailedDirection ??
     null) as DetailedSceneDirection | null
@@ -411,6 +436,23 @@ export function BeatDirectionEditor({
   ): BeatDirection | undefined =>
     alignDirectionToConnectedObjects(nextDirection, namesForSelection(selection)) ?? nextDirection
 
+  const markBeatFlowDirectorApplied = () => {
+    if (!onScriptChange || !Array.isArray(scenes) || !scenes[sceneIdx]) return
+    const nextScenes = [...scenes]
+    nextScenes[sceneIdx] = markFlowDirectorShotFixAppliedOnScene(
+      nextScenes[sceneIdx],
+      beat.beatId,
+      selectedLanguage
+    )
+    void onScriptChange({
+      ...script,
+      script: script?.script
+        ? { ...script.script, scenes: nextScenes }
+        : undefined,
+      ...(script?.script ? {} : { scenes: nextScenes }),
+    })
+  }
+
   const saveDirectionPreview = (
     patch: StillDirectorPatch,
     options?: {
@@ -420,23 +462,32 @@ export function BeatDirectionEditor({
     }
   ) => {
     if (!onScriptChange) return
+    const updatedScenes = saveDirectorPatchToScenes({
+      scenes,
+      sceneIdx,
+      beatId: beat.beatId,
+      patch,
+      referenceSelection,
+      characters,
+      objectReferences,
+      promptComposition,
+      allowUnboundReferences: options?.allowUnboundReferences,
+      policyCompliance: options?.policyCompliance,
+      physicalRealism: options?.physicalRealism,
+      flowDirectorAppliedAt: flowDirectorFix ? new Date().toISOString() : undefined,
+    })
+    if (updatedScenes[sceneIdx]) {
+      updatedScenes[sceneIdx] = markFlowDirectorShotFixAppliedOnScene(
+        updatedScenes[sceneIdx],
+        beat.beatId,
+        selectedLanguage
+      )
+    }
     return onScriptChange({
       ...script,
       script: {
         ...script.script,
-        scenes: saveDirectorPatchToScenes({
-          scenes,
-          sceneIdx,
-          beatId: beat.beatId,
-          patch,
-          referenceSelection,
-          characters,
-          objectReferences,
-          promptComposition,
-          allowUnboundReferences: options?.allowUnboundReferences,
-          policyCompliance: options?.policyCompliance,
-          physicalRealism: options?.physicalRealism,
-        }),
+        scenes: updatedScenes,
       },
     })
   }
@@ -685,8 +736,10 @@ export function BeatDirectionEditor({
       onToggleObject={toggleObject}
       onSelectLocation={selectLocation}
       initialSafety={initialSafety}
-      initialInstruction={initialInstruction}
-      initialPatch={initialPatch}
+      initialInstruction={effectiveInitialInstruction}
+      initialPatch={effectiveInitialPatch}
+      flowDirectorFix={flowDirectorFix}
+      onFlowDirectorApplied={markBeatFlowDirectorApplied}
     />
   )
 
@@ -750,6 +803,26 @@ export function BeatDirectionEditor({
 
       {open && (
         <div className={layout === 'board' ? 'space-y-3 px-3 pb-3' : 'space-y-3 px-3 pb-3 pt-1'}>
+          {flowDirectorFix && !flowDirectorFix.applied && (
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-amber-500/35 bg-amber-950/25 px-2.5 py-2 text-xs text-amber-100">
+              <div className="min-w-0 flex-1 space-y-0.5">
+                <p className="text-[10px] font-semibold uppercase tracking-wide text-amber-300">
+                  FlowDirector Fix Pre-Populated · Score {flowDirectorFix.score}/100
+                </p>
+                <p className="text-[11px] leading-snug text-slate-200 line-clamp-2">
+                  {flowDirectorFix.instruction}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setDirectorOpen(true)}
+                className="inline-flex shrink-0 items-center gap-1 rounded border border-teal-500/40 bg-teal-950/60 px-2.5 py-1 text-[11px] font-medium text-teal-200 hover:bg-teal-900/60"
+              >
+                <Clapperboard className="h-3 w-3" />
+                Open Shot Director
+              </button>
+            </div>
+          )}
           {beatProse ? (
             <p className="text-sm leading-relaxed text-slate-200">{beatProse}</p>
           ) : !hasStructuredDirection ? (

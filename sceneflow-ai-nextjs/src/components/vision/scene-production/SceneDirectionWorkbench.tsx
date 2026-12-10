@@ -45,6 +45,7 @@ interface SceneDirectionWorkbenchProps {
   shotDirectorProgress?: { done: number; total: number } | null
   shotDirectorRunning?: boolean
   disabledShotDirector?: boolean
+  selectedLanguage?: string
 }
 
 function joinParts(parts: Array<string | undefined | null>): string {
@@ -81,6 +82,7 @@ export function SceneDirectionWorkbench({
   shotDirectorProgress,
   shotDirectorRunning,
   disabledShotDirector,
+  selectedLanguage = 'en',
 }: SceneDirectionWorkbenchProps) {
   const [descriptionOpen, setDescriptionOpen] = useState(false)
   const sceneDir = scene.sceneDirection as DetailedSceneDirection | undefined
@@ -308,6 +310,7 @@ export function SceneDirectionWorkbench({
                   locationReferences={locationReferences}
                   objectReferences={objectReferences}
                   projectId={projectId}
+                  selectedLanguage={selectedLanguage}
                 />
               </div>
             ) : null

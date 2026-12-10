@@ -27,6 +27,7 @@ import {
   applyPhysicalRealismToPatch,
   type StillDirectorPatch,
 } from '@/lib/intelligence/beat-still-director-fallback'
+import type { FlowDirectorShotFix } from '@/lib/intelligence/scene-video-reviewer-types'
 import {
   PHYSICAL_REALISM_PREVIEW_SUMMARY,
   PHYSICAL_REALISM_REFINE_CHIP_TEXT,
@@ -103,6 +104,10 @@ export interface BeatDirectorDialogProps {
   initialInstruction?: string
   /** Pre-load a proposed StillDirectorPatch preview (e.g. from Scene Video Reviewer). */
   initialPatch?: StillDirectorPatch | null
+  /** Active FlowDirector shot diagnosis/fix context used to pre-populate Shot Director. */
+  flowDirectorFix?: FlowDirectorShotFix | null
+  /** Notifies parent when frame refinement or save resolves an active FlowDirector issue. */
+  onFlowDirectorApplied?: () => void
   characters: DirectorCharacter[]
   locationReferences: DirectorLocation[]
   objectReferences: DirectorObject[]
@@ -243,11 +248,21 @@ export function BeatDirectorDialog({
   initialSafety = false,
   initialInstruction = '',
   initialPatch = null,
+  flowDirectorFix = null,
+  onFlowDirectorApplied,
 }: BeatDirectorDialogProps) {
   const t = useTranslations('production.direction.beatDirector')
   const [modeTab, setModeTab] = useState<DirectorModeTab>('direct')
-  const [instruction, setInstruction] = useState(initialInstruction)
-  const [preview, setPreview] = useState<StillDirectorPatch | null>(initialPatch)
+  const resolvedInitialInstruction =
+    initialInstruction?.trim()
+      ? initialInstruction
+      : flowDirectorFix && !flowDirectorFix.applied
+        ? flowDirectorFix.instruction
+        : ''
+  const [instruction, setInstruction] = useState(resolvedInitialInstruction)
+  const [preview, setPreview] = useState<StillDirectorPatch | null>(
+    initialPatch ?? flowDirectorFix?.patch ?? null
+  )
   const [previewing, setPreviewing] = useState(false)
   const [optimizing, setOptimizing] = useState(false)
   const [saving, setSaving] = useState(false)
@@ -282,13 +297,18 @@ export function BeatDirectorDialog({
 
   useEffect(() => {
     if (!open) return
+    const nextInstruction = initialInstruction?.trim()
+      ? initialInstruction
+      : flowDirectorFix && !flowDirectorFix.applied
+        ? flowDirectorFix.instruction
+        : ''
     setModeTab('direct')
-    setInstruction(initialInstruction || '')
-    setPreview(initialPatch ?? null)
+    setInstruction(nextInstruction)
+    setPreview(initialPatch ?? (flowDirectorFix && !flowDirectorFix.applied ? flowDirectorFix.patch ?? null : null))
     setSafety(initialSafety || Boolean(beat.beatDirection?.policyCompliance))
     setPhysicalRealism(Boolean(beat.beatDirection?.physicalRealism))
     setAllowUnboundReferences(false)
-    setRefineInstruction('')
+    setRefineInstruction(nextInstruction)
     setWorkingFrameUrl(currentFrameImageUrl ?? '')
     setEditedFrameUrl(null)
     setShowOriginalCompare(false)
@@ -304,6 +324,7 @@ export function BeatDirectorDialog({
     beat.beatDirection?.physicalRealism,
     initialInstruction,
     initialPatch,
+    flowDirectorFix,
     currentFrameImageUrl,
     defaultSelectedCharRefKeys,
     fallbackCharRefKeys,
@@ -749,6 +770,7 @@ export function BeatDirectorDialog({
     setSaving(true)
     try {
       await onSaveEditedFrame(editedFrameUrl)
+      onFlowDirectorApplied?.()
       onOpenChange(false)
     } catch (error) {
       toast.error(error instanceof Error ? error.message : 'Failed to save refined frame')
@@ -880,6 +902,22 @@ export function BeatDirectorDialog({
               ))}
             </div>
 
+            {flowDirectorFix && !flowDirectorFix.applied && refineInstruction.trim() && (
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-amber-500/35 bg-amber-950/25 px-2.5 py-1.5 text-[11px] text-amber-100">
+                <span>
+                  Pre-populated from FlowDirector (Shot #{flowDirectorFix.shotNumber} · Score{' '}
+                  {flowDirectorFix.score}/100)
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setRefineInstruction('')}
+                  className="text-[10px] font-medium text-amber-300 hover:text-amber-200 underline"
+                >
+                  Clear
+                </button>
+              </div>
+            )}
+
             <label className="flex min-w-0 flex-col gap-1 text-xs">
               <span className="text-[10px] uppercase text-slate-500">
                 Surgical adjustment instruction (spoken or typed)
@@ -950,6 +988,22 @@ export function BeatDirectorDialog({
                     )
                   })}
                 </div>
+              </div>
+            )}
+
+            {flowDirectorFix && !flowDirectorFix.applied && instruction.trim() && (
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-amber-500/35 bg-amber-950/25 px-2.5 py-1.5 text-[11px] text-amber-100">
+                <span>
+                  Pre-populated from FlowDirector (Shot #{flowDirectorFix.shotNumber} · Score{' '}
+                  {flowDirectorFix.score}/100) — click Preview direction or Optimize to generate updated prompts.
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setInstruction('')}
+                  className="text-[10px] font-medium text-amber-300 hover:text-amber-200 underline"
+                >
+                  Clear
+                </button>
               </div>
             )}
 

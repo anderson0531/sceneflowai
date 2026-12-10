@@ -268,6 +268,8 @@ export interface BeatDirection {
    * physical camera capture.
    */
   physicalRealism?: boolean
+  /** ISO timestamp when a Shot Director save/refinement resolved an active FlowDirector review on this beat. */
+  flowDirectorAppliedAt?: string
   /** ISO timestamp of last write. */
   updatedAt?: string
 }

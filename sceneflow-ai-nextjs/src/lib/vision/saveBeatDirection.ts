@@ -1130,6 +1130,11 @@ export function saveDirectorPatchToScenes(args: {
    * When explicitly false, clears `physicalRealism` from `beatDirection`.
    */
   physicalRealism?: boolean
+  /**
+   * Optional ISO timestamp stamping `beatDirection.flowDirectorAppliedAt` when
+   * saving from Shot Director to mark an active FlowDirector review item resolved.
+   */
+  flowDirectorAppliedAt?: string
 }): any[] {
   const beat = getSceneBeats(args.scenes[args.sceneIdx] ?? {}).find(
     (entry) => entry.beatId === args.beatId
@@ -1159,6 +1164,9 @@ export function saveDirectorPatchToScenes(args: {
     merged.physicalRealism = true
   } else if (effectivePhysicalRealism === false) {
     delete merged.physicalRealism
+  }
+  if (args.flowDirectorAppliedAt) {
+    merged.flowDirectorAppliedAt = args.flowDirectorAppliedAt
   }
   let nextReferenceSelection = args.referenceSelection
   if (args.characters && args.characters.length > 0 && Array.isArray(merged.castInFrame)) {

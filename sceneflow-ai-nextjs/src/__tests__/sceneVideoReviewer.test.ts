@@ -3,12 +3,17 @@ import { join } from 'path'
 import { describe, expect, it } from 'vitest'
 import {
   applyShotDirectorRecommendationsToScenes,
+  extractLowScoreCauseClauses,
   getSceneVideoReviewForLanguage,
   getSceneVideoReviewsMap,
+  markFlowDirectorShotFixAppliedOnScene,
   mergeShotDirectorPatches,
   normalizeRecommendationShotPatch,
   resolveBeatForRecommendation,
+  resolveFlowDirectorShotFix,
+  resolveFlowDirectorShotFixForBeat,
   setSceneVideoReviewForLanguage,
+  synthesizeFlowDirectorShotFixInstruction,
   type SceneVideoRecommendation,
   type SceneVideoReviewResult,
 } from '@/lib/intelligence/scene-video-reviewer-types'
@@ -836,5 +841,164 @@ describe('Multimodal Scene Video Reviewer — Language-Distinctive Analysis & Sa
 
     expect(getSceneVideoReviewForLanguage(merged, 'en')?.arScore).toBe(91)
     expect(getSceneVideoReviewForLanguage(merged, 'es')?.arScore).toBe(83)
+  })
+})
+
+describe('FlowDirector Low-Score Shot Fix Auto-Population', () => {
+  it('extracts concrete causes from mixed feedback while filtering purely positive traits', () => {
+    const lowShot = {
+      shotNumber: 2,
+      beatId: 'beat-crt',
+      score: 78,
+      status: 'warning' as const,
+      scriptComplianceScore: 80,
+      scriptComplianceNote:
+        'Telemetry text displays required metrics, but scanline drift introduces minor text degradation.',
+      visualQualityNote: 'CRT curvature is accurate; text exhibits slight jitter.',
+      continuityNote: 'Maintains green phosphor palette seen on console displays.',
+      hasVideoClip: true,
+      hasKeyframe: true,
+      anomalyIds: [],
+    }
+
+    const causes = extractLowScoreCauseClauses(lowShot)
+    expect(causes.map((c) => c.clause)).toEqual([
+      'scanline drift introduces minor text degradation',
+      'text exhibits slight jitter',
+    ])
+
+    const synthesized = synthesizeFlowDirectorShotFixInstruction({
+      shot: lowShot,
+      anomalies: [],
+      recommendations: [],
+    })
+    expect(synthesized).not.toBeNull()
+    expect(synthesized!.instruction).toContain('scanline drift introduces minor text degradation')
+    expect(synthesized!.instruction).toContain('text exhibits slight jitter')
+    expect(synthesized!.instruction).not.toContain('green phosphor palette')
+  })
+
+  it('auto-populates fixInstruction during normalizeReviewResult and resolves unapplied beat fixes cleanly', () => {
+    const shots = [
+      {
+        shotNumber: 1,
+        beatId: 'beat-clean',
+        segmentId: 'seg-1',
+        timecodeRange: '00:00 - 00:06',
+        kind: 'action' as const,
+        scriptText: 'Exterior console overview.',
+      },
+      {
+        shotNumber: 2,
+        beatId: 'beat-crt',
+        segmentId: 'seg-2',
+        timecodeRange: '00:06 - 00:12',
+        kind: 'action' as const,
+        scriptText: 'Close-up on CRT telemetry display.',
+      },
+    ]
+
+    const normalized = normalizeReviewResult(
+      {
+        arScore: 84,
+        directorScore: 79,
+        shotBreakdown: [
+          {
+            shotNumber: 1,
+            beatId: 'beat-clean',
+            score: 92,
+            status: 'pass',
+            scriptComplianceScore: 94,
+            scriptComplianceNote: 'Matches written action cleanly.',
+            visualQualityNote: 'Lighting and framing are sharp and natural.',
+            continuityNote: 'Consistent with scene palette.',
+          },
+          {
+            shotNumber: 2,
+            beatId: 'beat-crt',
+            score: 76,
+            status: 'warning',
+            scriptComplianceScore: 78,
+            scriptComplianceNote:
+              'Telemetry text displays required metrics, but scanline drift introduces minor text degradation.',
+            visualQualityNote: 'CRT curvature is accurate; text exhibits slight jitter.',
+            continuityNote: 'Maintains green phosphor palette seen on console displays.',
+          },
+        ],
+        anomalies: [],
+        recommendations: [],
+      },
+      {
+        sceneId: 'scene-crt',
+        sceneNumber: 1,
+        reviewedSource: 'shot_clips',
+        reviewedClipCount: 2,
+        reviewedKeyframeCount: 2,
+        referencePlateCount: 1,
+        shots,
+        modelId: 'gemini-3.8-flash',
+      }
+    )
+
+    // Clean shot stays unflagged
+    expect(normalized.shotBreakdown[0].fixInstruction).toBeUndefined()
+    expect(resolveFlowDirectorShotFix({ review: normalized, beatId: 'beat-clean' })).toBeNull()
+
+    // Low-scoring shot automatically carries fixInstruction
+    expect(normalized.shotBreakdown[1].fixInstruction).toContain('scanline drift')
+    expect(normalized.shotBreakdown[1].fixInstruction).toContain('text exhibits slight jitter')
+
+    let scene: Record<string, any> = {
+      id: 'scene-crt',
+      sceneNumber: 1,
+      beats: shots.map((s, idx) => ({
+        beatId: s.beatId,
+        sequenceIndex: idx,
+        kind: 'action',
+        actionDescription: s.scriptText,
+      })),
+    }
+    scene = setSceneVideoReviewForLanguage(scene, 'en', normalized)
+
+    const beatFix = resolveFlowDirectorShotFixForBeat({
+      scene,
+      beatId: 'beat-crt',
+      shotNumber: 2,
+      language: 'en',
+    })
+    expect(beatFix).not.toBeNull()
+    expect(beatFix!.score).toBe(76)
+    expect(beatFix!.instruction).toContain('scanline drift')
+    expect(beatFix!.instruction).toContain('slight jitter')
+
+    // Once Shot Director saves/applies the fix, it clears for that beat
+    const appliedScene = markFlowDirectorShotFixAppliedOnScene(scene, 'beat-crt', 'en')
+    expect(
+      resolveFlowDirectorShotFixForBeat({
+        scene: appliedScene,
+        beatId: 'beat-crt',
+        shotNumber: 2,
+        language: 'en',
+      })
+    ).toBeNull()
+  })
+
+  it('wires auto-populated shot fix instructions into SceneVideoReviewerPanel, BeatDirectionEditor, and BeatDirectorDialog', () => {
+    const reviewerPanel = readSource(
+      'src/components/vision/scene-production/SceneVideoReviewerPanel.tsx'
+    )
+    expect(reviewerPanel).toContain('resolveFlowDirectorShotFix')
+    expect(reviewerPanel).toContain("instruction: selectedShotFix?.instruction || ''")
+    expect(reviewerPanel).toContain('Auto-Populated Shot Fix Direction')
+
+    const beatEditor = readSource('src/components/vision/BeatDirectionEditor.tsx')
+    expect(beatEditor).toContain('resolveFlowDirectorShotFixForBeat')
+    expect(beatEditor).toContain('markFlowDirectorShotFixAppliedOnScene')
+    expect(beatEditor).toContain('flowDirectorFix={flowDirectorFix}')
+
+    const beatDialog = readSource('src/components/vision/BeatDirectorDialog.tsx')
+    expect(beatDialog).toContain('flowDirectorFix')
+    expect(beatDialog).toContain('setRefineInstruction(nextInstruction)')
+    expect(beatDialog).toContain('Pre-populated from FlowDirector')
   })
 })

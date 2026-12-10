@@ -5321,6 +5321,8 @@ function SceneCard({
     setActiveSceneTab('direction')
     setSelectedBeatId(pendingDirectShot.beatId)
     if (pendingDirectShot.openDialog !== false) {
+      setDirectBeatInstruction('')
+      setDirectBeatPatch(null)
       setDirectBeatSafety(pendingDirectShot.safety === true)
       setDirectBeatId(pendingDirectShot.beatId)
     }
@@ -7955,6 +7957,8 @@ function SceneCard({
                           : undefined
                       }
                       onDirectBeat={(beatId, options) => {
+                        setDirectBeatInstruction('')
+                        setDirectBeatPatch(null)
                         setDirectBeatSafety(options?.safety === true)
                         setDirectBeatId(beatId)
                       }}
@@ -8355,6 +8359,7 @@ function SceneCard({
                       locationReferences={locationReferences}
                       objectReferences={objectReferences}
                       projectId={projectId}
+                      selectedLanguage={selectedLanguage}
                       onNavigateScene={onNavigateScene}
                     />
                   </TabsContent>
@@ -9016,6 +9021,7 @@ function SceneCard({
                           locationReferences={locationReferences}
                           objectReferences={objectReferences}
                           projectId={projectId}
+                          selectedLanguage={selectedLanguage}
                           targetSurface={isClipSurface ? 'clip' : 'still'}
                           clipTargetMethod={
                             videoGenerationMode === 'creative'

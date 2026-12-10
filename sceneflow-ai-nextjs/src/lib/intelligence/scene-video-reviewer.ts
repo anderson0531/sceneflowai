@@ -13,6 +13,7 @@ import {
   ANOMALY_CATEGORY_LABELS,
   normalizeRecommendationShotPatch,
   normalizeReviewLanguageCode,
+  synthesizeFlowDirectorShotFixInstruction,
   type AnomalyCategory,
   type AnomalyOrigin,
   type AnomalySeverity,
@@ -733,6 +734,7 @@ Your job has THREE core deliverables:
    - Evaluate every shot in the Shot Ledger against its written script beat, dialogue, cast in frame, key props, and camera direction.
    - Identify concrete anomalies with exact shotNumber, beatId, segmentId, timecode, category, severity ('critical' | 'major' | 'minor'), and origin ('frame' | 'motion' | 'both' | 'script' | 'audio').
    - Distinguish whether a visual problem originates in the static start keyframe ('frame' -> requires Shot Director prompt update + keyframe regeneration) or only during video motion ('motion' -> requires Shot Director camera/motion/negativePrompt refinement + video clip retake), or in the script/pacing itself ('script').
+   - Whenever a shot scores below 85, has status 'warning' or 'fail', or notes any flaw in Script Compliance, Visual & Motion, or Continuity (e.g. text degradation, scanline drift, jitter, lighting jump, wardrobe mismatch), populate "fixInstruction" on that shotBreakdown item with concise, imperative Shot Director instructions fixing the cause of the low score while preserving passing elements.
 
 3. OPTIONAL, ROUTABLE RECOMMENDATIONS ('shot_director' vs 'scene_director'):
    - Every recommendation MUST specify its routing target:
@@ -962,7 +964,8 @@ Return ONLY a single valid JSON object with this exact structure:
       "scriptComplianceScore": <0-100>,
       "scriptComplianceNote": "<how well the shot matches its written beat, cast, props, and dialogue>",
       "visualQualityNote": "<assessment of composition, motion stability, lighting, and realism>",
-      "continuityNote": "<identity, wardrobe, prop, and eyeline continuity with adjacent shots>"
+      "continuityNote": "<identity, wardrobe, prop, and eyeline continuity with adjacent shots>",
+      "fixInstruction": "<if score < 85, status is warning/fail, or any note flags an issue, write direct Shot Director instructions to fix the exact cause of the low score while preserving passing traits; otherwise omit>"
     }
   ],
   "anomalies": [
@@ -1317,6 +1320,9 @@ export function normalizeReviewResult(
       hasVideoClip: !!shot.videoClipUrl,
       hasKeyframe: !!shot.startFrameUrl,
       anomalyIds: shotAnomalies.map((a) => a.id),
+      ...(typeof rawMatch.fixInstruction === 'string' && rawMatch.fixInstruction.trim()
+        ? { fixInstruction: rawMatch.fixInstruction.trim() }
+        : {}),
     }
   })
 
@@ -1437,6 +1443,21 @@ export function normalizeReviewResult(
     })
     .filter((rec): rec is SceneVideoRecommendation => rec !== null)
 
+  // Guarantee every shot with a low score, warning/fail status, anomaly, or defect feedback
+  // carries concrete fixInstruction so Shot Director auto-populates ready-to-run repair steps.
+  const enrichedShotBreakdown: ShotReviewAssessment[] = shotBreakdown.map((shot) => {
+    const synthesized = synthesizeFlowDirectorShotFixInstruction({
+      shot,
+      anomalies,
+      recommendations,
+    })
+    if (!synthesized?.instruction) return shot
+    return {
+      ...shot,
+      fixInstruction: shot.fixInstruction?.trim() || synthesized.instruction,
+    }
+  })
+
   // 4. Calibrate scene-level AR Score, Director Score, and Overall Score
   const { arScore, directorScore, overallScore } = calibrateSceneReviewScores({
     rawArScore,
@@ -1444,7 +1465,7 @@ export function normalizeReviewResult(
     rawOverallScore: raw.overallScore,
     previousArScore: context.previousArScore,
     totalShots: context.shots.length,
-    shotBreakdown,
+    shotBreakdown: enrichedShotBreakdown,
     anomalies,
     recommendationsCount: recommendations.length,
   })
@@ -1587,7 +1608,7 @@ export function normalizeReviewResult(
         : audiencePerspective.summary,
     audiencePerspective,
     directorPerspective,
-    shotBreakdown,
+    shotBreakdown: enrichedShotBreakdown,
     anomalies,
     recommendations,
   }

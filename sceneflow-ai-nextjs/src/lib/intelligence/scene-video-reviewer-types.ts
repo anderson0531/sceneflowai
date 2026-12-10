@@ -117,6 +117,11 @@ export interface ShotReviewAssessment {
   hasVideoClip: boolean
   hasKeyframe: boolean
   anomalyIds: string[]
+  /** Ready-to-run Shot Director instruction fixing the cause(s) of a low score or anomaly on this shot. */
+  fixInstruction?: string
+  /** True once Shot Direction or Frame Refinement has been applied after this review. */
+  fixApplied?: boolean
+  fixAppliedAt?: string
 }
 
 export interface SceneVideoRecommendation {
@@ -595,6 +600,380 @@ export function applyShotDirectorRecommendationsToScenes(args: {
     updatedBeatIds,
     segmentPromptUpdates,
   }
+}
+
+// ============================================================================
+// Shot-Level FlowDirector Auto-Fix Synthesis & Resolution Helpers
+// ============================================================================
+
+export const FLOWDIRECTOR_LOW_SHOT_SCORE_THRESHOLD = 85
+
+export interface FlowDirectorShotFix {
+  beatId?: string
+  shotNumber: number
+  score: number
+  status: ShotReviewAssessment['status']
+  isLowScore: boolean
+  instruction: string
+  causes: string[]
+  patch?: StillDirectorPatch
+  recommendationIds: string[]
+  reviewGeneratedAt?: string
+  applied: boolean
+}
+
+const DEFECT_CLAUSE_PATTERN =
+  /\b(?:drift\w*|degrad\w*|jitter\w*|blur\w*|flicker\w*|artifact\w*|morph\w*|garbl\w*|gibberish|distort\w*|clip(?:ping|ped)?|cut\s*off|missing|lack\w*|inconsist\w*|mismatch\w*|incorrect\w*|wrong|weak\w*|unstabl\w*|frozen|stiff\w*|static|offset\w*|underexpos\w*|overexpos\w*|washed\s*out|muddy|pixelat\w*|noise|grainy|warping|unreadable|illegible|sloppy|jump\w*|pop\w*|violat\w*|deviat\w*|fail\w*|issue\w*|problem\w*|minor\b|slight\b|subtle\b|poor\w*|needs?\s+(?:fix|work|improv|adjust|refin)|too\s+(?:fast|slow|dark|bright|tight|loose)|out\s+of\s+sync|not\s+(?:clear|visible|accurate|match\w*|align\w*)|does\s+not|doesn't|fails\s+to|unable\s+to|obstruct\w*|extra\s+(?:object|person|limb|finger|hand)|duplicate\w*|hallucinat\w*|smear\w*|tear\w*|shimmer\w*|strobe\w*)/i
+
+const NEGATED_NON_DEFECT_PATTERN =
+  /\b(?:no|without|zero|free\s+of)\s+(?:significant\s+|major\s+|noticeable\s+|critical\s+)?(?:jitter|drift|degrad\w*|artifact\w*|blur\w*|flicker\w*|issue\w*|problem\w*|anomal\w*|defect\w*|error\w*)/i
+
+const PURELY_POSITIVE_CLAUSE_PATTERN =
+  /\b(?:maintains?|matches?|matching|accurate\w*|displays?\s+required|consistent\w*|clean\w*|sharp\w*|crisp\w*|well[- ]lit|good|solid|strong|cohesiv\w*|natural\w*|fluid\w*|smooth\w*|proper\w*|faithful\w*|intact|stays?\s+consistent|holds?\s+steady|persists?\s+accurately|passes?)\b/i
+
+function splitFeedbackClauses(note: string): string[] {
+  const normalized = note.replace(/\s+/g, ' ').trim()
+  if (!normalized) return []
+  const coarseParts = normalized
+    .split(/(?:;\s*|\.\s+|\s*[—–]\s*|,\s*but\s+|\s+\bbut\b\s+|,\s*however\s+|;\s*however\s+|,\s*although\s+|,\s*yet\s+)/i)
+    .map((part) => part.replace(/^[.,;:\s]+|[.,;:\s]+$/g, '').trim())
+    .filter(Boolean)
+
+  const clauses: string[] = []
+  for (const part of coarseParts) {
+    const whileMatch = part.match(/^(.+?),\s+while\s+(.+)$/i)
+    if (
+      whileMatch &&
+      (PURELY_POSITIVE_CLAUSE_PATTERN.test(whileMatch[1]) || DEFECT_CLAUSE_PATTERN.test(whileMatch[2]))
+    ) {
+      clauses.push(whileMatch[1].trim(), whileMatch[2].trim())
+    } else {
+      clauses.push(part)
+    }
+  }
+  return clauses
+}
+
+function isClausePurelyPositive(clause: string): boolean {
+  const cleaned = clause.trim()
+  if (!cleaned) return true
+  if (NEGATED_NON_DEFECT_PATTERN.test(cleaned)) return true
+  if (DEFECT_CLAUSE_PATTERN.test(cleaned)) return false
+  return PURELY_POSITIVE_CLAUSE_PATTERN.test(cleaned)
+}
+
+/**
+ * Extract concrete low-score / defect clauses from FlowDirector's shot feedback notes
+ * (`Script Compliance`, `Visual & Motion`, `Continuity`), filtering out purely positive remarks.
+ */
+export function extractLowScoreCauseClauses(
+  shot: Pick<
+    ShotReviewAssessment,
+    | 'score'
+    | 'scriptComplianceScore'
+    | 'status'
+    | 'scriptComplianceNote'
+    | 'visualQualityNote'
+    | 'continuityNote'
+  >
+): Array<{ area: string; clause: string }> {
+  const notes: Array<{ area: string; text?: string }> = [
+    { area: 'Script Compliance', text: shot.scriptComplianceNote },
+    { area: 'Visual & Motion', text: shot.visualQualityNote },
+    { area: 'Continuity', text: shot.continuityNote },
+  ]
+  const lowScore =
+    shot.status !== 'pass' ||
+    shot.score < FLOWDIRECTOR_LOW_SHOT_SCORE_THRESHOLD ||
+    shot.scriptComplianceScore < FLOWDIRECTOR_LOW_SHOT_SCORE_THRESHOLD
+
+  const explicitDefects: Array<{ area: string; clause: string }> = []
+  const nonPositiveFallback: Array<{ area: string; clause: string }> = []
+
+  for (const note of notes) {
+    if (!note.text?.trim()) continue
+    for (const clause of splitFeedbackClauses(note.text)) {
+      if (NEGATED_NON_DEFECT_PATTERN.test(clause)) continue
+      if (DEFECT_CLAUSE_PATTERN.test(clause)) {
+        explicitDefects.push({ area: note.area, clause })
+      } else if (lowScore && !isClausePurelyPositive(clause)) {
+        nonPositiveFallback.push({ area: note.area, clause })
+      }
+    }
+  }
+
+  return explicitDefects.length > 0 ? explicitDefects : nonPositiveFallback
+}
+
+function shotMatchesBeatOrNumber(
+  candidate: { beatId?: string; segmentId?: string; shotNumber?: number },
+  target: { beatId?: string; segmentId?: string; shotNumber?: number }
+): boolean {
+  if (target.beatId && candidate.beatId && candidate.beatId === target.beatId) return true
+  if (target.segmentId && candidate.segmentId && candidate.segmentId === target.segmentId) return true
+  if (
+    typeof target.shotNumber === 'number' &&
+    typeof candidate.shotNumber === 'number' &&
+    candidate.shotNumber === target.shotNumber
+  ) {
+    return true
+  }
+  return false
+}
+
+/**
+ * Build a clear, actionable Shot Director instruction to fix the cause(s) of a low score
+ * on a shot while keeping passing visual, script, and continuity traits intact.
+ */
+export function synthesizeFlowDirectorShotFixInstruction(args: {
+  shot: ShotReviewAssessment
+  anomalies?: SceneVideoAnomaly[]
+  recommendations?: SceneVideoRecommendation[]
+}): { instruction: string; causes: string[] } | null {
+  const { shot, anomalies = [], recommendations = [] } = args
+  const shotAnomalies = anomalies.filter(
+    (anom) =>
+      shot.anomalyIds.includes(anom.id) ||
+      shotMatchesBeatOrNumber(anom, {
+        beatId: shot.beatId,
+        segmentId: shot.segmentId,
+        shotNumber: shot.shotNumber,
+      })
+  )
+  const matchingRecs = recommendations.filter(
+    (rec) =>
+      rec.target === 'shot_director' &&
+      !rec.applied &&
+      shotMatchesBeatOrNumber(rec, {
+        beatId: shot.beatId,
+        segmentId: shot.segmentId,
+        shotNumber: shot.shotNumber,
+      })
+  )
+
+  const extractedClauses = extractLowScoreCauseClauses(shot)
+  const causes: string[] = []
+  const seenLower = new Set<string>()
+  const pushCause = (label: string) => {
+    const trimmed = label.trim()
+    const key = trimmed.toLowerCase()
+    if (!trimmed || seenLower.has(key)) return
+    seenLower.add(key)
+    causes.push(trimmed)
+  }
+
+  for (const entry of extractedClauses) {
+    pushCause(`${entry.area}: ${entry.clause}`)
+  }
+  for (const anom of shotAnomalies) {
+    const text = (anom.description || anom.title || '').trim()
+    if (text) pushCause(text)
+  }
+
+  const isLowScore =
+    shot.status !== 'pass' ||
+    shot.score < FLOWDIRECTOR_LOW_SHOT_SCORE_THRESHOLD ||
+    shot.scriptComplianceScore < FLOWDIRECTOR_LOW_SHOT_SCORE_THRESHOLD ||
+    shotAnomalies.length > 0 ||
+    matchingRecs.length > 0 ||
+    extractedClauses.length > 0 ||
+    Boolean(shot.fixInstruction?.trim())
+
+  if (!isLowScore) return null
+
+  const explicitFix = shot.fixInstruction?.trim()
+  const recInstructions = matchingRecs
+    .map((r) => r.directorInstruction?.trim())
+    .filter((text): text is string => Boolean(text))
+
+  if (explicitFix) {
+    const extras = recInstructions.filter(
+      (instr) => !explicitFix.toLowerCase().includes(instr.toLowerCase())
+    )
+    const combined = extras.length > 0 ? `${explicitFix} ${extras.join(' ')}` : explicitFix
+    return { instruction: combined.trim(), causes }
+  }
+
+  if (recInstructions.length > 0) {
+    const base = recInstructions.join(' ')
+    const unmentionedClauses = extractedClauses.filter(
+      ({ clause }) => !base.toLowerCase().includes(clause.toLowerCase().slice(0, 24))
+    )
+    if (unmentionedClauses.length > 0) {
+      const detail = unmentionedClauses.map((c) => `${c.clause} (${c.area})`).join('; ')
+      return {
+        instruction: `${base.replace(/[. ]*$/, '')}. Also fix: ${detail}.`,
+        causes,
+      }
+    }
+    return { instruction: base, causes }
+  }
+
+  if (extractedClauses.length > 0) {
+    const issueSummary = extractedClauses
+      .map((entry) => `${entry.clause} (${entry.area})`)
+      .join('; ')
+    return {
+      instruction: `Fix FlowDirector issues for Shot #${shot.shotNumber} (Score ${shot.score}/100): Resolve ${issueSummary}. Keep passing framing, lighting, and continuity intact.`,
+      causes,
+    }
+  }
+
+  if (shotAnomalies.length > 0) {
+    const anomalySummary = shotAnomalies
+      .map((a) => (a.description || a.title).trim())
+      .filter(Boolean)
+      .join('; ')
+    return {
+      instruction: `Fix FlowDirector anomalies for Shot #${shot.shotNumber} (Score ${shot.score}/100): ${anomalySummary}.`,
+      causes,
+    }
+  }
+
+  return {
+    instruction: `Refine Shot #${shot.shotNumber} direction to improve FlowDirector score (${shot.score}/100) — sharpen script beat compliance, visual clarity, and continuity.`,
+    causes,
+  }
+}
+
+/**
+ * Resolve actionable Shot Director fix instructions and optional patch for a specific shot
+ * within a FlowDirector `SceneVideoReviewResult`.
+ */
+export function resolveFlowDirectorShotFix(args: {
+  review: SceneVideoReviewResult | null | undefined
+  shot?: ShotReviewAssessment | null
+  beatId?: string
+  segmentId?: string
+  shotNumber?: number
+  onlyUnapplied?: boolean
+}): FlowDirectorShotFix | null {
+  const { review, beatId, segmentId, shotNumber, onlyUnapplied = false } = args
+  if (!review) return null
+
+  const shot =
+    args.shot ??
+    review.shotBreakdown?.find((s) =>
+      shotMatchesBeatOrNumber(s, { beatId, segmentId, shotNumber })
+    ) ??
+    null
+
+  if (!shot) return null
+
+  const shotRecs = (review.recommendations ?? []).filter(
+    (rec) =>
+      rec.target === 'shot_director' &&
+      shotMatchesBeatOrNumber(rec, {
+        beatId: shot.beatId || beatId,
+        segmentId: shot.segmentId || segmentId,
+        shotNumber: shot.shotNumber || shotNumber,
+      })
+  )
+
+  const unappliedRecs = shotRecs.filter((r) => !r.applied)
+  const recsApplied = shotRecs.length > 0 && unappliedRecs.length === 0
+  const applied = Boolean(shot.fixApplied || recsApplied)
+  if (onlyUnapplied && applied) return null
+
+  const synthesized = synthesizeFlowDirectorShotFixInstruction({
+    shot,
+    anomalies: review.anomalies ?? [],
+    recommendations: review.recommendations ?? [],
+  })
+  if (!synthesized) return null
+
+  const primaryPatch = unappliedRecs
+    .map((r) => normalizeRecommendationShotPatch(r.shotPatch))
+    .find((p): p is StillDirectorPatch => Boolean(p))
+
+  return {
+    beatId: shot.beatId || beatId,
+    shotNumber: shot.shotNumber,
+    score: shot.score,
+    status: shot.status,
+    isLowScore:
+      shot.status !== 'pass' ||
+      shot.score < FLOWDIRECTOR_LOW_SHOT_SCORE_THRESHOLD ||
+      shot.scriptComplianceScore < FLOWDIRECTOR_LOW_SHOT_SCORE_THRESHOLD,
+    instruction: synthesized.instruction,
+    causes: synthesized.causes,
+    patch: primaryPatch,
+    recommendationIds: unappliedRecs.map((r) => r.id),
+    reviewGeneratedAt: review.generatedAt,
+    applied,
+  }
+}
+
+/**
+ * Look up the active FlowDirector fix instructions for a `SceneBeat` on a scene
+ * (for auto-populating Shot Director whenever a shot scored poorly or has unresolved issues).
+ */
+export function resolveFlowDirectorShotFixForBeat(args: {
+  scene: Record<string, any> | null | undefined
+  beatId: string
+  shotNumber?: number
+  language?: string | null
+}): FlowDirectorShotFix | null {
+  const { scene, beatId, shotNumber, language } = args
+  if (!scene || !beatId) return null
+
+  const review =
+    getSceneVideoReviewForLanguage(scene, language || 'en') ??
+    getSceneVideoReviewForLanguage(scene, 'en')
+  if (!review) return null
+
+  const beats = getSceneBeats(scene)
+  const beat = beats.find((b) => b.beatId === beatId)
+  const appliedAt = beat?.beatDirection?.flowDirectorAppliedAt
+  if (appliedAt && review.generatedAt) {
+    const appliedMs = Date.parse(appliedAt)
+    const reviewMs = Date.parse(review.generatedAt)
+    if (Number.isFinite(appliedMs) && Number.isFinite(reviewMs) && appliedMs >= reviewMs) {
+      return null
+    }
+  }
+
+  return resolveFlowDirectorShotFix({
+    review,
+    beatId,
+    shotNumber,
+    onlyUnapplied: true,
+  })
+}
+
+/**
+ * Mark matching FlowDirector shot assessments & recommendations as applied on a scene
+ * after Shot Director saves or refines the beat.
+ */
+export function markFlowDirectorShotFixAppliedOnScene<T extends Record<string, any>>(
+  scene: T,
+  beatId: string,
+  language?: string | null
+): T {
+  if (!scene || typeof scene !== 'object' || !beatId) return scene
+  const nowIso = new Date().toISOString()
+  const reviewsMap = getSceneVideoReviewsMap(scene)
+  const targetLang = language ? normalizeReviewLanguageCode(language) : null
+  let nextScene: T = { ...scene }
+
+  const markReview = (rev: SceneVideoReviewResult): SceneVideoReviewResult => ({
+    ...rev,
+    shotBreakdown: (rev.shotBreakdown ?? []).map((shot) =>
+      shot.beatId === beatId ? { ...shot, fixApplied: true, fixAppliedAt: nowIso } : shot
+    ),
+    recommendations: (rev.recommendations ?? []).map((rec) =>
+      rec.target === 'shot_director' && rec.beatId === beatId && !rec.applied
+        ? { ...rec, applied: true, appliedAt: nowIso }
+        : rec
+    ),
+  })
+
+  for (const [langKey, rev] of Object.entries(reviewsMap)) {
+    if (targetLang && langKey !== targetLang && langKey !== 'en') continue
+    nextScene = setSceneVideoReviewForLanguage(nextScene, langKey, markReview(rev))
+  }
+
+  return nextScene
 }
 
 /**
