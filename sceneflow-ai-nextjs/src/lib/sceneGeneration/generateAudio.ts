@@ -53,6 +53,8 @@ export interface GenerateSceneAudioParams {
   parallelMode?: boolean
   /** When set, each TTS request acquires an audio lane slot. */
   trafficCop?: ExpressTrafficCop
+  /** When true, keep existing non-empty narration/dialogue audio URLs for the target language instead of regenerating them. */
+  skipExisting?: boolean
   /** Abort remaining audio requests when the parent run is cancelled. */
   signal?: AbortSignal
 }
@@ -219,6 +221,7 @@ export async function generateSceneAudio(
     authCookie,
     parallelMode = false,
     trafficCop,
+    skipExisting = false,
     signal,
   } = params
 
@@ -247,6 +250,13 @@ export async function generateSceneAudio(
 
   const runLegacyNarration = async () => {
   if (signal?.aborted) return
+  const existingNarrationUrl =
+    typeof scene?.narrationAudio?.[language]?.url === 'string'
+      ? scene.narrationAudio[language].url.trim()
+      : language === 'en' && typeof scene?.narrationAudioUrl === 'string'
+        ? scene.narrationAudioUrl.trim()
+        : ''
+  if (skipExisting && existingNarrationUrl) return
   if (narrationVoice && !hasNarratorInDialogue) {
     const sceneTranslation = storedTranslations?.[sceneIndex]
     const storedNarration = sceneTranslation?.narration
@@ -329,6 +339,17 @@ export async function generateSceneAudio(
       id: dialogueIndex,
       execute: async (control: ConcurrencyStepDownControl) => {
         if (signal?.aborted) return null
+        if (skipExisting) {
+          const langEntries = Array.isArray(scene?.dialogueAudio?.[language])
+            ? scene.dialogueAudio[language]
+            : language === 'en' && Array.isArray(scene?.dialogueAudio)
+              ? scene.dialogueAudio
+              : []
+          const existingLine = langEntries[dialogueIndex]
+          if (existingLine && typeof existingLine.audioUrl === 'string' && existingLine.audioUrl.trim()) {
+            return null
+          }
+        }
         const lineKind: 'narration' | 'dialogue' =
           dialogueLine?.kind === 'narration' ? 'narration' : 'dialogue'
         const resolved = resolveDialogueTtsVoice({

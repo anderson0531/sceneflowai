@@ -113,6 +113,9 @@ interface SceneGalleryProps {
   playerLabelsByLanguage?: Record<string, PlayerLabelMap>
   /** Generate dialogue/narration for a new language stream (Express dialogue-only). */
   onGenerateLanguage?: (language: string) => Promise<void> | void
+  /** Open the batch Multi-Language Agent builder. */
+  onOpenMultilanguageAgent?: () => void
+  isMultilanguageAgentRunning?: boolean
   /** Per-scene production data for all-scene video playback. */
   sceneProductionState?: Record<string, SceneProductionData>
   /** Persist Screening Room per-scene mix into production mixer settings. */
@@ -156,6 +159,8 @@ export function SceneGallery({
   sceneTranslationsByLanguage,
   playerLabelsByLanguage,
   onGenerateLanguage,
+  onOpenMultilanguageAgent,
+  isMultilanguageAgentRunning = false,
   sceneProductionState,
   onSceneMixChange,
   beatCaptionSettings,
@@ -865,6 +870,23 @@ export function SceneGallery({
               {tScreening('generateStreamDescription')}
             </DialogDescription>
           </DialogHeader>
+          {onOpenMultilanguageAgent ? (
+            <div className="rounded-lg border border-cyan-500/30 bg-cyan-950/20 px-3 py-2 flex items-center justify-between gap-2 text-xs">
+              <span className="text-slate-300">Adding multiple languages after Pre-Vis or 4K?</span>
+              <button
+                type="button"
+                onClick={() => {
+                  setLanguageGenDialogOpen(false)
+                  setPendingLanguage(null)
+                  onOpenMultilanguageAgent()
+                }}
+                disabled={languageGenLoading || isExpressRunning || isMultilanguageAgentRunning}
+                className="font-semibold text-cyan-300 hover:text-cyan-200 shrink-0"
+              >
+                Multi-Language Agent →
+              </button>
+            </div>
+          ) : null}
           <DialogFooter className="gap-2 sm:gap-0">
             <Button
               type="button"

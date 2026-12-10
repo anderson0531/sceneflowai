@@ -136,6 +136,15 @@ import {
 import { isStoryboardNoCharacterScene } from '../script/sceneClassification'
 import { buildEndFramePrompt, buildStartFramePrompt } from '../scene/deriveSegmentsFromBeats'
 import { ensureLanguageStreamTranslations } from '../storyboard/playerTranslations.server'
+import {
+  DEFAULT_BLUEPRINT_GEMINI_VOICE,
+  DEFAULT_BLUEPRINT_GEMINI_VOICE_LABEL,
+} from '../tts/blueprintTtsConstants'
+import {
+  applySceneNarrationCues,
+  getSceneNarrationCues,
+} from '../script/sceneNarrationCues'
+import { synthesizeCuesForLanguages } from '../audio/narrationCueServerService'
 
 const EXPRESS_SKIP_LIKENESS = { skipLikenessValidation: true }
 
@@ -637,7 +646,19 @@ function sceneNeedsAudio(scene: any, language: string): boolean {
     (Array.isArray(dialogueAudio) &&
       dialogueAudio.length >= dialogue.length &&
       dialogueAudio.every((d: any) => d && d.audioUrl))
-  return !(narrationOk && dialogueOk)
+  const narrationCues = getSceneNarrationCues(scene)
+  const cuesOk =
+    narrationCues.length === 0 ||
+    narrationCues.every((cue) => {
+      const hasAnyBaselineText = Boolean(
+        cue.byLanguage?.[language]?.text?.trim() ||
+          cue.byLanguage?.en?.text?.trim() ||
+          Object.values(cue.byLanguage || {}).some((entry) => entry?.text?.trim())
+      )
+      if (!hasAnyBaselineText) return true
+      return Boolean(cue.byLanguage?.[language]?.audioUrl?.trim())
+    })
+  return !(narrationOk && dialogueOk && cuesOk)
 }
 
 function sceneNeedsEstablishingImage(scene: any): boolean {
@@ -969,7 +990,7 @@ async function runAudioPhase(
   const musicReadyScene = ensureSceneMusicFromDirection(scene)
   Object.assign(scene, musicReadyScene)
 
-  if (!options.regenerate && !options.dialogueOnly && !sceneNeedsAudio(scene, language)) {
+  if (!options.regenerate && !sceneNeedsAudio(scene, language)) {
     safeEmit(emit, {
       type: 'phase-done',
       sceneIndex,
@@ -991,22 +1012,14 @@ async function runAudioPhase(
 
   try {
     const visionPhase = project?.metadata?.visionPhase || {}
-    const narrationVoice = visionPhase.narrationVoice
     const characters = visionPhase.characters || []
+    const narrationVoice = visionPhase.narrationVoice || {
+      provider: 'google',
+      voiceId: DEFAULT_BLUEPRINT_GEMINI_VOICE,
+      voiceName: DEFAULT_BLUEPRINT_GEMINI_VOICE_LABEL,
+    }
     const storedTranslations =
       (language !== 'en' && visionPhase.translations?.[language]) || {}
-
-    if (!narrationVoice) {
-      safeEmit(emit, {
-        type: 'phase-done',
-        sceneIndex,
-        sceneNumber,
-        phase: 'audio',
-        ok: false,
-        error: 'Narration voice not configured',
-      })
-      return { ok: false, skipped: false, error: 'Narration voice not configured' }
-    }
 
     const result = await generateSceneAudio({
         projectId: options.projectId,
@@ -1027,10 +1040,46 @@ async function runAudioPhase(
         authCookie,
         parallelMode: true,
         trafficCop,
+        skipExisting: !options.regenerate,
         ...(ctx.signal ? { signal: ctx.signal } : {}),
       })
 
     applyAudioAssetsToScene(scene, language, result)
+
+    const existingNarrationCues = getSceneNarrationCues(scene)
+    if (existingNarrationCues.length > 0 && !ctx.signal?.aborted) {
+      try {
+        const beforeUrls = new Map(
+          existingNarrationCues.map((c) => [c.cueId, c.byLanguage?.[language]?.audioUrl || ''])
+        )
+        const sceneContextSummary =
+          (typeof scene.action === 'string' && scene.action.trim()) ||
+          (typeof scene.visualDescription === 'string' && scene.visualDescription.trim()) ||
+          undefined
+        const updatedCues = await synthesizeCuesForLanguages({
+          cues: existingNarrationCues,
+          languages: [language],
+          beats: getSceneBeats(scene),
+          characters,
+          narrationVoice,
+          contextSummary: sceneContextSummary,
+          forceRegenerate: !!options.regenerate,
+        })
+        Object.assign(scene, applySceneNarrationCues(scene, updatedCues))
+        const newlyGeneratedCueCount = updatedCues.filter((c) => {
+          const nextUrl = c.byLanguage?.[language]?.audioUrl?.trim() || ''
+          return nextUrl.length > 0 && nextUrl !== (beforeUrls.get(c.cueId) || '')
+        }).length
+        if (newlyGeneratedCueCount > 0) {
+          result.counts.narration += newlyGeneratedCueCount
+        }
+      } catch (cueErr: any) {
+        console.warn(
+          `[runAudioPhase] Narration cue synthesis warning for scene ${sceneIndex + 1} (${language}):`,
+          cueErr?.message || String(cueErr)
+        )
+      }
+    }
 
     if (result.failures?.length) {
       for (const failure of result.failures) {
@@ -2841,7 +2890,7 @@ async function runScene(
 
     const aRes = await runAudioPhase(
       ctx,
-      { ...options, regenerate: options.regenerate ?? true },
+      { ...options, regenerate: options.regenerate ?? false },
       project,
       baseUrl,
       authCookie,
@@ -3053,7 +3102,9 @@ export async function runExpress(
   }
 
   if (options.dialogueOnly && options.language && options.language !== 'en') {
-    await ensureLanguageStreamTranslations(project, scenes, options.language, sceneIndices)
+    await ensureLanguageStreamTranslations(project, scenes, options.language, sceneIndices, {
+      forceRetranslate: !!options.regenerate,
+    })
   }
 
   const rateLimitedFailures: ExpressRateLimitedFailure[] = []

@@ -375,6 +375,7 @@ import {
 import { promoteCompletedSceneRender } from '@/lib/video/promoteRenderToBlob'
 import type { SceneRenderQueuedInfo } from '@/lib/video/sceneRenderQueue'
 import {
+  buildDraftStream,
   getProjectStreams,
   type ProjectStream,
 } from '@/lib/streams/projectStreams'
@@ -388,11 +389,16 @@ import { Button, buttonVariants } from '@/components/ui/Button'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { Share2, ArrowRight, ArrowLeft, Play, Volume2, Image as ImageIcon, Copy, Check, X, Settings, Info, ChevronDown, ChevronUp, ChevronRight, Eye, Sparkles, BarChart3, Save, Home, FolderOpen, Key, CreditCard, User, Bookmark, FileText, Coins, ExternalLink, CheckCircle2, Circle, Music, Video, Loader2, Clapperboard, Layers, Film, Bot, AlertTriangle, RefreshCw } from 'lucide-react'
+import { Share2, ArrowRight, ArrowLeft, Play, Volume2, Image as ImageIcon, Copy, Check, X, Settings, Info, ChevronDown, ChevronUp, ChevronRight, Eye, Sparkles, BarChart3, Save, Home, FolderOpen, Key, CreditCard, User, Bookmark, FileText, Coins, ExternalLink, CheckCircle2, Circle, Music, Video, Loader2, Clapperboard, Layers, Film, Bot, AlertTriangle, RefreshCw, Languages } from 'lucide-react'
 import {
   ProductionBuilderDialog,
   type ProductionBuilderLaunchContext,
 } from '@/components/vision/ProductionBuilderDialog'
+import { MultilanguageAgentDialog } from '@/components/vision/MultilanguageAgentDialog'
+import {
+  runMultilanguageAgent,
+  type MultilanguageAgentOptions,
+} from '@/lib/production/multilanguageAgent'
 import {
   saveProductionAgentCheckpoint,
   loadProductionAgentCheckpoint,
@@ -521,6 +527,7 @@ import {
 import { resolvePromoBeatMedia, resolvePromoPlayback } from '@/lib/publish/promoBeatMedia'
 import {
   findPromoSceneIndex,
+  findPromoScenes,
   hydratePromoSceneWithSharedShots,
   isPromoCinematicScene,
   removePromoSceneFromScenes,
@@ -19328,14 +19335,17 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
         setIsGeneratingAudio(false)
       }
 
-      const scenes = script?.script?.scenes
+      const scenes = scriptRef.current?.script?.scenes ?? script?.script?.scenes
+      const latestTranslations =
+        (projectRef.current?.metadata?.visionPhase?.translations as typeof storedTranslations | undefined) ??
+        storedTranslations
       if (!scenes?.length || !handleSaveTranslations) return
 
       try {
         const count = await backfillBeatCaptionsForLanguage({
           language,
           scenes,
-          storedTranslations,
+          storedTranslations: latestTranslations,
           onSaveTranslations: handleSaveTranslations,
         })
         if (count > 0) {
@@ -19350,7 +19360,8 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
 
       try {
         let mixerTextCount = 0
-        for (const [sceneId, productionData] of Object.entries(sceneProductionState)) {
+        const latestProduction = sceneProductionStateRef.current ?? sceneProductionState
+        for (const [sceneId, productionData] of Object.entries(latestProduction)) {
           if (!productionData) continue
           const { productionData: updated, count } = await backfillMixerTextForScene(
             language,
@@ -19378,6 +19389,225 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
       handleSaveTranslations,
       sceneProductionState,
       applySceneProductionUpdate,
+    ]
+  )
+
+  const [multilanguageAgentOpen, setMultilanguageAgentOpen] = useState(false)
+  const [multilanguageAgentRunning, setMultilanguageAgentRunning] = useState(false)
+
+  const handleRunMultilanguageAgent = useCallback(
+    async (options: MultilanguageAgentOptions) => {
+      const activeProjectId = projectRef.current?.id || project?.id || projectId
+      if (!activeProjectId || multilanguageAgentRunning) return
+
+      setMultilanguageAgentRunning(true)
+      try {
+        const result = await runMultilanguageAgent({
+          projectId: activeProjectId,
+          options,
+          callbacks: {
+            getLatestScenes: () =>
+              scriptRef.current?.script?.scenes ??
+              scriptRef.current?.scenes ??
+              script?.script?.scenes ??
+              [],
+            getLatestStreams: () => getProjectStreams(projectRef.current?.metadata),
+            ensureDraftStreams: async (targetLanguages) => {
+              const current = getProjectStreams(projectRef.current?.metadata)
+              const existingSet = new Set(current.map((s) => s.language))
+              const missingDrafts = targetLanguages
+                .filter((lang) => lang !== 'en' && !existingSet.has(lang))
+                .map((lang) => buildDraftStream(lang))
+              if (missingDrafts.length > 0) {
+                await handleSaveProjectStreams([...current, ...missingDrafts])
+              }
+            },
+            executeLanguageAudioPass: async ({
+              language,
+              regenerate,
+              sceneIndices,
+              concurrencyProfile,
+              signal,
+              onSceneProgress,
+            }) => {
+              const response = await fetch('/api/vision/express', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                signal,
+                body: JSON.stringify({
+                  projectId: activeProjectId,
+                  language,
+                  artStyle: lockedArtStyle || 'photorealistic',
+                  includeMusic: false,
+                  includeSFX: false,
+                  dialogueOnly: true,
+                  regenerate,
+                  storyboardQuality: 'draft',
+                  ...(Array.isArray(sceneIndices) && sceneIndices.length > 0
+                    ? { sceneIndices }
+                    : {}),
+                  ...(concurrencyProfile === 'safe' ? { concurrencyOverride: 1 } : {}),
+                }),
+              })
+
+              if (!response.ok || !response.body) {
+                const errText = await response.text().catch(() => '')
+                throw new Error(
+                  `Failed to start ${getLanguageName(language)} audio (${response.status}): ${errText.slice(0, 120)}`
+                )
+              }
+
+              const reader = response.body.getReader()
+              const cancelOnAbort = () => {
+                void reader.cancel().catch(() => {})
+              }
+              signal.addEventListener('abort', cancelOnAbort, { once: true })
+              const decoder = new TextDecoder()
+              let buffer = ''
+              let totalScenes =
+                (scriptRef.current?.script?.scenes ?? script?.script?.scenes ?? []).length || 1
+              let completedScenes = 0
+              let streamError: string | undefined
+
+              try {
+                while (true) {
+                  const { done, value } = await reader.read()
+                  if (done) break
+                  buffer += decoder.decode(value, { stream: true })
+                  const lines = buffer.split('\n')
+                  buffer = lines.pop() || ''
+                  for (const line of lines) {
+                    if (!line.startsWith('data: ')) continue
+                    try {
+                      const event = JSON.parse(line.slice(6))
+                      if (event.type === 'start' && typeof event.sceneCount === 'number') {
+                        totalScenes = Math.max(1, event.sceneCount)
+                      } else if (event.type === 'scene-done') {
+                        completedScenes += 1
+                        onSceneProgress?.(completedScenes, totalScenes)
+                      } else if (event.type === 'error') {
+                        streamError = String(event.error || 'Language audio stream error')
+                      }
+                    } catch {
+                      // Ignore malformed SSE lines
+                    }
+                  }
+                }
+              } finally {
+                signal.removeEventListener('abort', cancelOnAbort)
+              }
+
+              if (signal.aborted) {
+                throw new Error('Cancelled')
+              }
+              if (streamError) {
+                throw new Error(streamError)
+              }
+
+              const refreshed = await fetch(`/api/projects/${activeProjectId}?_t=${Date.now()}`, {
+                cache: 'no-store',
+                headers: { 'Cache-Control': 'no-cache' },
+              })
+              if (refreshed.ok) {
+                const data = await refreshed.json()
+                const proj = data.project || data
+                await rehydrateScriptFromProject(proj, {
+                  mergeClientScenes: true,
+                  repairIfRicher: true,
+                })
+              }
+            },
+            postProcessLanguage: async ({
+              language,
+              includeCaptionsAndLabels,
+              includePromoNarration,
+            }) => {
+              const latestScenes =
+                scriptRef.current?.script?.scenes ?? script?.script?.scenes ?? []
+              if (includeCaptionsAndLabels && latestScenes.length > 0) {
+                const latestTranslations =
+                  (projectRef.current?.metadata?.visionPhase?.translations as
+                    | typeof storedTranslations
+                    | undefined) ?? storedTranslations
+                if (handleSaveTranslations) {
+                  await backfillBeatCaptionsForLanguage({
+                    language,
+                    scenes: latestScenes,
+                    storedTranslations: latestTranslations,
+                    onSaveTranslations: handleSaveTranslations,
+                  }).catch((err) =>
+                    console.warn('[MultiLangAgent] Caption backfill warning:', err)
+                  )
+                }
+
+                const latestProd = sceneProductionStateRef.current ?? sceneProductionState
+                for (const [sceneId, productionData] of Object.entries(latestProd)) {
+                  if (!productionData) continue
+                  const { productionData: updated, count } = await backfillMixerTextForScene(
+                    language,
+                    productionData
+                  ).catch(() => ({ productionData, count: 0 }))
+                  if (count > 0) {
+                    applySceneProductionUpdate(sceneId, () => updated)
+                  }
+                }
+              }
+
+              if (includePromoNarration && latestScenes.length > 0) {
+                const promos = findPromoScenes(latestScenes)
+                for (const promo of promos) {
+                  await fetch('/api/publish/promo/scene', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                      projectId: activeProjectId,
+                      action: 'narration',
+                      promoId: promo.promoId,
+                      language,
+                      targetLanguages: [language],
+                    }),
+                  }).catch((err) =>
+                    console.warn('[MultiLangAgent] Promo narration sync warning:', err)
+                  )
+                }
+              }
+            },
+            onOpenStreams: () => setProductionViewWithUrl('streams'),
+            onOpenScreeningRoom: () => setProductionViewWithUrl('screening'),
+          },
+        })
+
+        const readyCount = result.succeededLanguages.length + result.skippedLanguages.length
+        if (result.cancelled) {
+          toast.info(`Multi-Language Agent stopped (${readyCount} completed)`)
+        } else if (result.failedLanguages.length > 0) {
+          toast.warning(
+            `Multi-Language Agent finished: ${readyCount} ready, ${result.failedLanguages.length} failed`
+          )
+        } else if (readyCount > 0) {
+          toast.success(
+            options.mode === 'full_motion_dub' || options.mode === 'full_motion_clips'
+              ? `Dialogue audio ready for ${readyCount} language${readyCount === 1 ? '' : 's'} — open Production Streams to dub or generate clips`
+              : `Multi-Language Agent complete — ${readyCount} language${readyCount === 1 ? '' : 's'} ready for Pre-Vis & Screening`
+          )
+        }
+      } finally {
+        setMultilanguageAgentRunning(false)
+      }
+    },
+    [
+      project?.id,
+      projectId,
+      multilanguageAgentRunning,
+      script?.script?.scenes,
+      handleSaveProjectStreams,
+      lockedArtStyle,
+      rehydrateScriptFromProject,
+      storedTranslations,
+      handleSaveTranslations,
+      sceneProductionState,
+      applySceneProductionUpdate,
+      setProductionViewWithUrl,
     ]
   )
 
@@ -22275,6 +22505,23 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
             type="button"
             variant="outline"
             size="sm"
+            data-testid="header-multilang-agent-btn"
+            onClick={() => setMultilanguageAgentOpen(true)}
+            title="Open Multi-Language Agent — Add translated dialogue, narration cues & language streams after baseline 4K or Full Motion"
+            className="h-9 rounded-full border-violet-500/45 bg-gradient-to-r from-violet-500/15 to-cyan-500/15 text-violet-200 hover:from-violet-500/25 hover:to-cyan-500/25 hover:border-violet-400/70 font-semibold"
+          >
+            {multilanguageAgentRunning ? (
+              <Loader2 className="w-4 h-4 mr-1.5 text-violet-300 animate-spin" />
+            ) : (
+              <Languages className="w-4 h-4 mr-1.5 text-violet-300" />
+            )}
+            <span className="hidden md:inline">Languages Agent</span>
+            <span className="md:hidden">Langs</span>
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
             onClick={() => setProductionBuilderOpen(true)}
             title="Open Production Agent — Build Pre-Vis, Clips, Scenes, Master & Screening Link autonomously"
             className="h-9 rounded-full border-cyan-500/45 bg-gradient-to-r from-cyan-500/15 to-purple-500/15 text-cyan-200 hover:from-cyan-500/25 hover:to-purple-500/25 hover:border-cyan-400/70 font-semibold"
@@ -22570,6 +22817,8 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
                     onOpenPromo={openPromo}
                     openPackageShipSignal={packageShipSignal}
                     onGenerateLanguage={handleGenerateLanguageStream}
+                    onOpenMultilanguageAgent={() => setMultilanguageAgentOpen(true)}
+                    isMultilanguageAgentRunning={multilanguageAgentRunning}
                     onPreviewStream={handlePreviewStream}
                     sceneProductionState={sceneProductionState}
                     onPersistSceneProduction={applySceneProductionUpdate}
@@ -22600,6 +22849,8 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
                     sceneTranslationsByLanguage={storedTranslations}
                     playerLabelsByLanguage={playerLabelsByLanguage}
                     onGenerateLanguage={handleGenerateLanguageStream}
+                    onOpenMultilanguageAgent={() => setMultilanguageAgentOpen(true)}
+                    isMultilanguageAgentRunning={multilanguageAgentRunning}
                     sceneProductionState={sceneProductionState}
                     onSceneMixChange={handleScreeningSceneMixChange}
                     beatCaptionSettings={beatCaptionSettings}
@@ -22880,6 +23131,16 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
           resumableProductionOptionsRef.current = opts
           void handleStartProductionAgent(opts)
         }}
+      />
+
+      <MultilanguageAgentDialog
+        open={multilanguageAgentOpen}
+        onOpenChange={setMultilanguageAgentOpen}
+        scenes={script?.script?.scenes || []}
+        sceneProductionState={sceneProductionState}
+        streams={projectStreams}
+        isRunning={multilanguageAgentRunning}
+        onStart={handleRunMultilanguageAgent}
       />
 
       {/* Generation Progress Indicator */}

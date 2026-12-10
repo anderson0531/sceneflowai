@@ -87,6 +87,7 @@ export const SCENE_AUDIO_FIELD_KEYS = [
   'musicDuration',
   'musicFileDuration',
   'sceneMusicCues',
+  'sceneNarrationCues',
   'sfxAudio',
   'sfxSourceMeta',
   'dialogueAudioGeneratedAt',
@@ -860,6 +861,10 @@ export function incomingAudioFieldHasContent(key: string, value: unknown): boole
 
   if (key === 'sfxSourceMeta') {
     return Array.isArray(value) && value.some((m) => m != null && m !== '')
+  }
+
+  if (key === 'sceneNarrationCues') {
+    return Array.isArray(value) && value.length > 0
   }
 
   if (key === 'dialogueAudio') {

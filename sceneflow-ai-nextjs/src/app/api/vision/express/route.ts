@@ -132,10 +132,20 @@ async function persistExpressScenes(
           visionPhase: {
             ...freshVisionPhase,
             ...(orchestratedVisionPhase.translations
-              ? { translations: orchestratedVisionPhase.translations }
+              ? {
+                  translations: {
+                    ...((freshVisionPhase.translations as Record<string, unknown>) || {}),
+                    ...(orchestratedVisionPhase.translations as Record<string, unknown>),
+                  },
+                }
               : {}),
             ...(orchestratedVisionPhase.playerLabels
-              ? { playerLabels: orchestratedVisionPhase.playerLabels }
+              ? {
+                  playerLabels: {
+                    ...((freshVisionPhase.playerLabels as Record<string, unknown>) || {}),
+                    ...(orchestratedVisionPhase.playerLabels as Record<string, unknown>),
+                  },
+                }
               : {}),
             ...(orchestratedVisionPhase.lookbook
               ? { lookbook: orchestratedVisionPhase.lookbook }

@@ -173,6 +173,37 @@ export async function translateSceneForLanguage(
   }
 }
 
+function sceneTranslationAlreadyComplete(
+  existing: SceneTranslation | undefined,
+  scene: Record<string, unknown>
+): boolean {
+  if (!existing || typeof existing !== 'object') return false
+  const dialogueLines = Array.isArray(scene.dialogue) ? scene.dialogue : []
+  if (dialogueLines.length > 0) {
+    if (!Array.isArray(existing.dialogue) || existing.dialogue.length < dialogueLines.length) {
+      return false
+    }
+    for (let i = 0; i < dialogueLines.length; i++) {
+      const srcLine = String(
+        (dialogueLines[i] as { line?: unknown; text?: unknown } | undefined)?.line ??
+          (dialogueLines[i] as { line?: unknown; text?: unknown } | undefined)?.text ??
+          ''
+      ).trim()
+      if (srcLine && !existing.dialogue[i]?.trim()) {
+        return false
+      }
+    }
+  }
+  const hasNarration = typeof scene.narration === 'string' && scene.narration.trim().length > 0
+  if (hasNarration && !existing.narration?.trim()) return false
+  return Boolean(
+    dialogueLines.length > 0 ||
+      hasNarration ||
+      existing.heading?.trim() ||
+      existing.description?.trim()
+  )
+}
+
 /**
  * Populate visionPhase.translations[lang] and playerLabels[lang] for dialogue-only runs.
  * Mutates project.metadata.visionPhase in place.
@@ -181,7 +212,8 @@ export async function ensureLanguageStreamTranslations(
   project: { metadata?: Record<string, unknown> },
   scenes: Record<string, unknown>[],
   language: string,
-  sceneIndices: number[]
+  sceneIndices: number[],
+  options?: { forceRetranslate?: boolean }
 ): Promise<void> {
   if (language === 'en') return
 
@@ -199,6 +231,12 @@ export async function ensureLanguageStreamTranslations(
   for (const sceneIndex of sceneIndices) {
     const scene = scenes[sceneIndex]
     if (!scene) continue
+    if (
+      !options?.forceRetranslate &&
+      sceneTranslationAlreadyComplete(translationsRoot[language][sceneIndex], scene)
+    ) {
+      continue
+    }
     translationsRoot[language][sceneIndex] = await translateSceneForLanguage(scene, language)
   }
 }

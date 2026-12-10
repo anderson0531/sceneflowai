@@ -114,6 +114,8 @@ export interface ProductionStreamsManagerProps {
   /** Increment to open Package & Ship when navigating here from external menus/guides. */
   openPackageShipSignal?: number
   onGenerateLanguage: (language: string) => Promise<void>
+  onOpenMultilanguageAgent?: () => void
+  isMultilanguageAgentRunning?: boolean
   onPreviewStream: (language: string) => void
   sceneProductionState: Record<string, SceneProductionData>
   onPersistSceneProduction: (
@@ -1038,6 +1040,8 @@ export function ProductionStreamsManager({
   onOpenPromo,
   openPackageShipSignal = 0,
   onGenerateLanguage,
+  onOpenMultilanguageAgent,
+  isMultilanguageAgentRunning = false,
   onPreviewStream,
   sceneProductionState,
   onPersistSceneProduction,
@@ -1402,6 +1406,21 @@ export function ProductionStreamsManager({
                 Publish to Property Explorer
               </Button>
             ) : null}
+            {onOpenMultilanguageAgent ? (
+              <Button
+                size="sm"
+                data-testid="streams-open-multilang-agent-btn"
+                onClick={onOpenMultilanguageAgent}
+                className="bg-gradient-to-r from-cyan-600 to-violet-600 hover:from-cyan-500 hover:to-violet-500 text-white font-medium"
+              >
+                {isMultilanguageAgentRunning ? (
+                  <Loader2 className="w-4 h-4 mr-1.5 animate-spin" />
+                ) : (
+                  <Languages className="w-4 h-4 mr-1.5" />
+                )}
+                Multi-Language Agent
+              </Button>
+            ) : null}
             <Button
               size="sm"
               variant="outline"
@@ -1416,36 +1435,50 @@ export function ProductionStreamsManager({
         </div>
 
         {addLanguageOpen ? (
-          <div className="rounded-xl border border-zinc-700/70 bg-zinc-900/60 p-4 flex flex-wrap items-end gap-3">
-            <div className="flex flex-col gap-1.5 min-w-[200px]">
-              <label className="text-[11px] uppercase tracking-wider text-zinc-400 font-medium">
-                Language Stream
-              </label>
-              <select
-                value={selectedNewLanguage}
-                onChange={(e) => setSelectedNewLanguage(e.target.value)}
-                className="bg-zinc-950 text-zinc-200 text-sm rounded-md px-3 py-2 border border-zinc-700"
+          <div className="rounded-xl border border-zinc-700/70 bg-zinc-900/60 p-4 flex flex-wrap items-end justify-between gap-3">
+            <div className="flex flex-wrap items-end gap-3">
+              <div className="flex flex-col gap-1.5 min-w-[200px]">
+                <label className="text-[11px] uppercase tracking-wider text-zinc-400 font-medium">
+                  Language Stream
+                </label>
+                <select
+                  value={selectedNewLanguage}
+                  onChange={(e) => setSelectedNewLanguage(e.target.value)}
+                  className="bg-zinc-950 text-zinc-200 text-sm rounded-md px-3 py-2 border border-zinc-700"
+                >
+                  {addableLanguages.map((code) => (
+                    <option key={code} value={code}>
+                      {getLanguageDisplayName(code)}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <Button
+                size="sm"
+                className="bg-sf-primary hover:bg-sf-accent text-white"
+                disabled={addingLanguage}
+                onClick={() => void handleAddLanguage()}
               >
-                {addableLanguages.map((code) => (
-                  <option key={code} value={code}>
-                    {getLanguageDisplayName(code)}
-                  </option>
-                ))}
-              </select>
+                {addingLanguage ? (
+                  <Loader2 className="w-4 h-4 mr-1.5 animate-spin" />
+                ) : (
+                  <Plus className="w-4 h-4 mr-1.5" />
+                )}
+                Generate Stream
+              </Button>
             </div>
-            <Button
-              size="sm"
-              className="bg-sf-primary hover:bg-sf-accent text-white"
-              disabled={addingLanguage}
-              onClick={() => void handleAddLanguage()}
-            >
-              {addingLanguage ? (
-                <Loader2 className="w-4 h-4 mr-1.5 animate-spin" />
-              ) : (
-                <Plus className="w-4 h-4 mr-1.5" />
-              )}
-              Generate Stream
-            </Button>
+            {onOpenMultilanguageAgent ? (
+              <button
+                type="button"
+                onClick={() => {
+                  setAddLanguageOpen(false)
+                  onOpenMultilanguageAgent()
+                }}
+                className="text-xs font-medium text-cyan-300 hover:text-cyan-200"
+              >
+                Add multiple languages in one batch →
+              </button>
+            ) : null}
           </div>
         ) : null}
 
