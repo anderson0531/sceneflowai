@@ -13,9 +13,9 @@
 export const FLAGSHIP_PRODUCTION_ID = 'drama' as const
 
 export const CINEMATIC_DRAMA_SOURCE_BLOB_URL =
-  'https://xxavfkdhdebrqida.public.blob.vercel-storage.com/English-Video-v11.mp4'
+  'https://xxavfkdhdebrqida.public.blob.vercel-storage.com/English-Video-v2%20%281%29.mp4'
 
-export const CINEMATIC_DRAMA_TRAILER_VERSION = '20261207c'
+export const CINEMATIC_DRAMA_TRAILER_VERSION = '20261210'
 
 /** Same-path public files. The query busts previously cached trailers. */
 export const CINEMATIC_DRAMA_TRAILER_WEBM = `/videos/cinematic-drama-trailer.webm?v=${CINEMATIC_DRAMA_TRAILER_VERSION}`

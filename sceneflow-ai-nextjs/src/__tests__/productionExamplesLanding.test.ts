@@ -520,7 +520,7 @@ describe('Production showcase videos', () => {
       getProductionShowcaseVideoLocales('drama').map((locale) => [locale.id, locale.src])
     )
 
-    expect(byId.en).toContain('English-Video-v11.mp4')
+    expect(byId.en).toContain('English-Video-v2%20%281%29.mp4')
     expect(byId.es).toContain('Spanish-Video-v1.mp4')
     expect(byId.zh).toContain('Chinese-Mandarin-Video-v1.mp4')
     expect(byId.ar).toContain('Arabic-Video-v2.mp4')
@@ -658,10 +658,10 @@ describe('Production showcase screening embeds', () => {
   it('ships a trailer and pipeline doors on every example before the longform master exists', () => {
     expect(getProductionExampleMedia('drama').isFlagship).toBe(true)
     expect(getProductionExampleMedia('drama').trailerSrc).toBe(
-      '/videos/cinematic-drama-trailer.webm?v=20261207c'
+      '/videos/cinematic-drama-trailer.webm?v=20261210'
     )
     expect(getProductionExampleMedia('drama').trailerMp4Src).toBe(
-      '/videos/cinematic-drama-trailer.mp4?v=20261207c'
+      '/videos/cinematic-drama-trailer.mp4?v=20261210'
     )
     expect(getProductionExampleMedia('drama').longformHref).toBeNull()
     expect(getProductionExampleMedia('animation').isFlagship).toBe(false)
