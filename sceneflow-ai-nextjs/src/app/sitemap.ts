@@ -12,6 +12,7 @@ function resolveSiteUrl(): string {
 const SITE_URL = resolveSiteUrl()
 
 const MARKETING_SITEMAP_PATHS = [
+  '/about',
   '/for/real-estate',
   '/for/funeral-homes',
   '/for/indie-studios',

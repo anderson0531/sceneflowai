@@ -40,6 +40,7 @@ export function Footer() {
       { name: tNav('trustSafety'), href: '#trust-safety' },
     ],
     legal: [
+      { name: 'About & Leadership', href: '/about' },
       { name: t('links.privacy'), href: '/privacy' },
       { name: t('links.terms'), href: '/terms' },
       { name: t('links.trustSafety'), href: '/trust-safety' },

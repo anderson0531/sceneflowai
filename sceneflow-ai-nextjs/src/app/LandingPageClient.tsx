@@ -20,6 +20,7 @@ import { TrustSafeguardSection } from '@/components/landing/TrustSafeguardSectio
 import { ForFilmmakersSection } from '@/components/landing/ForFilmmakersSection'
 import { PersistLandingLocale } from '@/components/i18n/PersistLandingLocale'
 import { AttributionCapture } from '@/components/marketing/AttributionCapture'
+import { FounderSection } from './components/FounderSection'
 import { FinalCTA } from './components/FinalCTA'
 import { Footer } from './components/Footer'
 import { isPrelaunchAccessModeEnabled } from '@/lib/billing/prelaunchAccess'
@@ -88,6 +89,9 @@ export default function LandingPageClient() {
       {/* 8. Trust, IP Safeguard & Google Cloud Infrastructure + Originals Seed */}
       <TrustSafeguardSection />
       <ForFilmmakersSection />
+
+      {/* 8b. Founding Team & Leadership */}
+      <FounderSection />
 
       {/* 9. High-Contrast Final CTA & Footer */}
       <FinalCTA />
