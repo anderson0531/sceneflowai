@@ -22,23 +22,44 @@ export function narrationByteLength(text: string): number {
   return Buffer.byteLength(text, 'utf8')
 }
 
-/** Split on code points so a multi-byte character is never cut in half. */
+/** Split an oversized piece on whitespace/clause boundaries when possible, falling back to code-point slicing. */
 function sliceByBytes(text: string, maxBytes: number): string[] {
   const out: string[] = []
+  const words = text.split(/(\s+)/)
   let current = ''
   let currentBytes = 0
 
-  for (const char of text) {
-    const charBytes = narrationByteLength(char)
-    if (currentBytes + charBytes > maxBytes && current) {
-      out.push(current)
-      current = ''
-      currentBytes = 0
-    }
-    current += char
-    currentBytes += charBytes
+  const flushCurrent = () => {
+    if (current.trim()) out.push(current.trim())
+    current = ''
+    currentBytes = 0
   }
-  if (current) out.push(current)
+
+  for (const token of words) {
+    if (!token) continue
+    const tokenBytes = narrationByteLength(token)
+    if (currentBytes + tokenBytes <= maxBytes) {
+      current += token
+      currentBytes += tokenBytes
+      continue
+    }
+    flushCurrent()
+    if (tokenBytes <= maxBytes) {
+      current = token.trimStart()
+      currentBytes = narrationByteLength(current)
+    } else {
+      // Single unbroken run larger than budget: slice cleanly on Unicode code points.
+      for (const char of token) {
+        const charBytes = narrationByteLength(char)
+        if (currentBytes + charBytes > maxBytes && current) {
+          flushCurrent()
+        }
+        current += char
+        currentBytes += charBytes
+      }
+    }
+  }
+  flushCurrent()
 
   return out
 }
@@ -69,7 +90,7 @@ export function chunkNarrationText(text: string, maxBytes = 1200): string[] {
   }
 
   for (const para of paragraphs) {
-    const sentences = para.match(/[^.!?]+[.!?]+|[^.!?]+$/g) || [para]
+    const sentences = para.match(/[^.!?。！？؟]+[.!?。！？؟]+|[^.!?。！？؟]+$/g) || [para]
     for (const sentence of sentences) {
       const piece = sentence.trim()
       if (!piece) continue

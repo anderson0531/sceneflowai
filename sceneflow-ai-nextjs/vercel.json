@@ -147,6 +147,9 @@
     "src/app/api/blueprint/share/[token]/audio/generate/route.ts": {
       "maxDuration": 300
     },
+    "src/app/api/series/share/[token]/narration/route.ts": {
+      "maxDuration": 180
+    },
     "src/app/api/sfx/extract-clip-audio/route.ts": {
       "maxDuration": 300
     },

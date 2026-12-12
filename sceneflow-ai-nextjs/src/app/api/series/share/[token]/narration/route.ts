@@ -16,14 +16,22 @@ import {
 import {
   DEFAULT_BLUEPRINT_GEMINI_VOICE,
   DEFAULT_GEMINI_TTS_MODEL,
-  NARRATION_CHUNK_BYTES,
 } from '@/lib/tts/blueprintTtsConstants'
 import { synthesizeGeminiFlashMp3 } from '@/lib/tts/geminiFlashTts'
 import { resolveGeminiTtsLanguageCode } from '@/lib/tts/googleTtsLocale'
 import { findSeriesByShareToken } from '@/lib/series/findSeriesByShareToken'
 
 export const dynamic = 'force-dynamic'
-export const maxDuration = 60
+export const maxDuration = 180
+
+/**
+ * Smaller UTF-8 chunk budget (~450 Thai/CJK/Arabic chars or ~220 English words)
+ * keeps each Gemini Flash TTS call around 6-14s instead of 40-60s, avoiding
+ * gateway timeouts on long multi-byte language sections.
+ */
+const SERIES_SHARE_CHUNK_BYTES = 1400
+const SERIES_SHARE_CHUNK_CONCURRENCY = 3
+const SERIES_SHARE_CHUNK_TIMEOUT_MS = 45_000
 
 const VALID_LANGUAGE_RE = /^[a-z]{2,3}(?:-[A-Za-z0-9]{2,8})?$/
 
@@ -127,20 +135,28 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       })
     }
 
-    const chunks = chunkNarrationText(spoken, NARRATION_CHUNK_BYTES)
-    const buffers: Buffer[] = []
-    for (const chunk of chunks) {
-      buffers.push(
-        await synthesizeGeminiFlashMp3({
-          text: chunk,
-          voiceId,
-          languageCode,
-          audioType: 'narration',
-          directorNotes,
-          sceneDirection,
-          deliveryCues,
-        })
+    const chunks = chunkNarrationText(spoken, SERIES_SHARE_CHUNK_BYTES)
+    const buffers: Buffer[] = new Array(chunks.length)
+    for (let start = 0; start < chunks.length; start += SERIES_SHARE_CHUNK_CONCURRENCY) {
+      const batch = chunks.slice(start, start + SERIES_SHARE_CHUNK_CONCURRENCY)
+      const batchBuffers = await Promise.all(
+        batch.map((chunk) =>
+          synthesizeGeminiFlashMp3({
+            text: chunk,
+            voiceId,
+            languageCode,
+            audioType: 'narration',
+            directorNotes,
+            sceneDirection,
+            deliveryCues,
+            timeoutMs: SERIES_SHARE_CHUNK_TIMEOUT_MS,
+            maxRetries: 2,
+          })
+        )
       )
+      batchBuffers.forEach((buf, offset) => {
+        buffers[start + offset] = buf
+      })
     }
     const audio = buffers.length === 1 ? buffers[0]! : Buffer.concat(buffers)
     if (!audio.length) {

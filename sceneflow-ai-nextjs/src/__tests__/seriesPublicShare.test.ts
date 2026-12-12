@@ -11,6 +11,7 @@ import {
   collectSeriesShareTranslatableStrings,
   normalizeSeriesShareLanguage,
 } from '@/lib/series/useShareSeriesTranslation'
+import { chunkNarrationText, narrationByteLength } from '@/lib/blueprint/narrationChunks'
 
 const ROOT = path.resolve(__dirname, '../..')
 
@@ -108,5 +109,33 @@ describe('public series share', () => {
     expect(view).toContain('useShareSeriesTranslation')
     expect(view).toContain('JSON.stringify({ section, episodeNumber, language })')
     expect(view).toContain('dir={dir}')
+  })
+
+  it('chunks long Thai narration cleanly within 1400 UTF-8 bytes and configures 180s timeout', () => {
+    const thaiClause = 'ความลับใต้เมืองใหญ่กำลังจะถูกเปิดเผยในคืนนี้ '
+    const longThai = thaiClause.repeat(60)
+    expect(narrationByteLength(longThai)).toBeGreaterThan(5000)
+
+    const chunks = chunkNarrationText(longThai, 1400)
+    expect(chunks.length).toBeGreaterThan(3)
+    for (const chunk of chunks) {
+      expect(narrationByteLength(chunk)).toBeLessThanOrEqual(1400)
+      expect(chunk.length).toBeGreaterThan(0)
+    }
+
+    const route = readFileSync(
+      path.join(ROOT, 'src/app/api/series/share/[token]/narration/route.ts'),
+      'utf8'
+    )
+    expect(route).toContain('export const maxDuration = 180')
+    expect(route).toContain('SERIES_SHARE_CHUNK_BYTES = 1400')
+    expect(route).toContain('Promise.all')
+
+    const vercelConfig = JSON.parse(readFileSync(path.join(ROOT, 'vercel.json'), 'utf8')) as {
+      functions?: Record<string, { maxDuration?: number }>
+    }
+    expect(
+      vercelConfig.functions?.['src/app/api/series/share/[token]/narration/route.ts']?.maxDuration
+    ).toBe(180)
   })
 })

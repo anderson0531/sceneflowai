@@ -66,6 +66,7 @@ function ListenButton({
   stopLabel?: string
 }) {
   const audioRef = useRef<HTMLAudioElement | null>(null)
+  const readySrcRef = useRef<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [playing, setPlaying] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -73,11 +74,13 @@ function ListenButton({
   useEffect(() => {
     audioRef.current?.pause()
     audioRef.current = null
+    readySrcRef.current = null
     setPlaying(false)
     setError(null)
     return () => {
       audioRef.current?.pause()
       audioRef.current = null
+      readySrcRef.current = null
     }
   }, [section, episodeNumber, language])
 
@@ -87,9 +90,39 @@ function ListenButton({
     setPlaying(false)
   }
 
+  const startPlayback = async (src: string) => {
+    const audio = new Audio(src)
+    audioRef.current = audio
+    audio.onended = () => setPlaying(false)
+    audio.onerror = () => setPlaying(false)
+    try {
+      await audio.play()
+      setPlaying(true)
+    } catch (playErr) {
+      // If autoplay was blocked after an async synthesis wait, keep the URL ready
+      // so a single tap plays immediately without re-fetching.
+      if (playErr instanceof DOMException && playErr.name === 'NotAllowedError') {
+        setError('Audio ready — click Listen again to play')
+        setPlaying(false)
+        return
+      }
+      throw playErr
+    }
+  }
+
   const play = async () => {
     if (playing) {
       stop()
+      return
+    }
+    if (readySrcRef.current) {
+      setError(null)
+      try {
+        await startPlayback(readySrcRef.current)
+      } catch (err) {
+        setError(err instanceof Error ? err.message : 'Could not play this section')
+        setPlaying(false)
+      }
       return
     }
     setBusy(true)
@@ -109,12 +142,8 @@ function ListenButton({
         ? URL.createObjectURL(await response.blob())
         : ((await response.json()) as { audioUrl?: string }).audioUrl
       if (!src) throw new Error('Could not play this section')
-      const audio = new Audio(src)
-      audioRef.current = audio
-      audio.onended = () => setPlaying(false)
-      audio.onerror = () => setPlaying(false)
-      await audio.play()
-      setPlaying(true)
+      readySrcRef.current = src
+      await startPlayback(src)
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not play this section')
       setPlaying(false)
