@@ -585,7 +585,12 @@ export function getIntentScoringRubric(intent: ContentIntent): IntentScoringRubr
 }
 
 export function getIntentRevisionGuardrail(intent: ContentIntent): string {
-  if (intent === 'fiction') return ''
+  if (intent === 'fiction') {
+    return `GENRE, TONE & STORYLINE PRESERVATION (MANDATORY):
+- Preserve the treatment's established genre, comedic/supportive/instructional or dramatic register, setting atmosphere, and core premise.
+- NEVER convert a comedy, comedic coaching episode, dramedy, satire, or lighter/supportive story into a grim, brooding, rain-soaked noir or prestige drama.
+- Strengthen audience resonance strictly WITHIN the creator's chosen genre, tone, and (when present) approved Series Bible—do NOT refactor the story into a different genre or darker world unless the creator explicitly requests a genre/tone change.`
+  }
   return `CONTENT INTENT: ${getIntentLabel(intent)}.
 Maintain this content intent throughout revisions. Improve audience resonance WITHOUT converting factual, instructional, commercial, or conversational content into fictional narrative.
 Do NOT add invented protagonists, antagonists, three-act drama, or character ghosts unless explicitly requested.`

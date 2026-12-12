@@ -13,6 +13,7 @@ import { scheduleBlueprintGuidedReviseStep } from '@/lib/jobs/dispatchBlueprintG
 import type { BlueprintFixSection } from '@/lib/types/audienceResonance'
 import { resolveExistingContentStoryLocale } from '@/i18n/server/storyLocale'
 import { englishForModel } from '@/i18n/server/requestLocale'
+import { loadProjectSeriesBlueprintContext } from '@/lib/series/loadProjectSeriesContext'
 
 export const runtime = 'nodejs'
 export const maxDuration = 60
@@ -120,6 +121,8 @@ export async function POST(request: NextRequest) {
     const intentTextForRouting =
       storyLocale === 'en' ? undefined : await englishForModel(userIntent, storyLocale)
 
+    const seriesContext = await loadProjectSeriesBlueprintContext(projectId)
+
     const payload = buildGuidedRevisePayload({
       incomingVariant,
       userIntent,
@@ -129,6 +132,7 @@ export async function POST(request: NextRequest) {
       contentIntent: bodyIntent,
       storyLocale,
       intentTextForRouting,
+      seriesContextBlock: seriesContext?.promptBlock,
     })
 
     if (!payload.intentText.trim() && payload.selectedRecs.length === 0) {
@@ -200,6 +204,7 @@ export async function POST(request: NextRequest) {
       focusScope: focusScope ?? 'all',
       contentIntent: payload.contentIntent,
       storyLocale: payload.storyLocale,
+      ...(payload.seriesContextBlock ? { seriesContextBlock: payload.seriesContextBlock } : {}),
       rawVariant: payload.rawVariant,
       preservedCharacterAssets: payload.preservedCharacterAssets,
     }

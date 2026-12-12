@@ -22,6 +22,7 @@ import {
   getIntentRevisionGuardrail,
   resolveContentIntent,
 } from '@/lib/content/contentIntent'
+import { loadProjectSeriesBlueprintContext } from '@/lib/series/loadProjectSeriesContext'
 
 const BLUEPRINT_REFINE_CREDIT_COST = BLUEPRINT_CREDITS.BLUEPRINT_REFINE // 10 credits
 
@@ -244,10 +245,13 @@ export async function POST(request: NextRequest) {
           )
         : ''
 
+    const seriesContext = await loadProjectSeriesBlueprintContext(body.projectId)
+    const seriesLockBlock = seriesContext?.promptBlock ? `\n${seriesContext.promptBlock}\n` : ''
+
     const prompt = `${getSectionContext(section, contentIntent)}
 
 ${getIntentRevisionGuardrail(contentIntent)}
-${CREATOR_DIRECTION_IS_INTENT}
+${CREATOR_DIRECTION_IS_INTENT}${seriesLockBlock}
 ${runtimeLockBlock ? `${runtimeLockBlock}\n` : ''}${languageBlock}
 
 You are an expert content blueprint editor. REWRITE the specified fields to achieve what the creator is after.

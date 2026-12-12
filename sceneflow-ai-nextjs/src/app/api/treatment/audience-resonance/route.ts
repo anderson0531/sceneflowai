@@ -27,6 +27,7 @@ import {
 } from '@/lib/treatment/blueprintAudienceScorer'
 import { MAX_BEATS } from '@/lib/treatment/blueprintRevisionTypes'
 import { persistBlueprintARToProject } from '@/lib/treatment/persistBlueprintAR'
+import { loadProjectSeriesBlueprintContext } from '@/lib/series/loadProjectSeriesContext'
 import { resolveExistingContentStoryLocale } from '@/i18n/server/storyLocale'
 import { buildProperNounGlossary, localeDirective } from '@/lib/prompts/localeDirective'
 import {
@@ -52,8 +53,12 @@ export interface AudienceResonanceRequestBody {
     logline?: string
     synopsis?: string
     genre?: string
+    tone?: string
     tone_description?: string
     visual_style?: string
+    format_length?: string
+    themes?: unknown
+    mood_references?: unknown
     target_audience?: string
     protagonist?: string
     antagonist?: string
@@ -90,14 +95,25 @@ function buildPrompt(
   tone?: string,
   appliedIds: string[] = [],
   contentIntent?: ContentIntent,
-  languageBlock: string = ''
+  languageBlock: string = '',
+  seriesContextBlock: string = ''
 ): string {
+  const effectiveGenre =
+    (typeof treatment.genre === 'string' && treatment.genre.trim()) ||
+    (typeof genre === 'string' && genre.trim()) ||
+    'unspecified'
+  const effectiveTone =
+    (typeof treatment.tone_description === 'string' && treatment.tone_description.trim()) ||
+    (typeof treatment.tone === 'string' && treatment.tone.trim()) ||
+    (typeof tone === 'string' && tone.trim()) ||
+    'unspecified'
+
   const intent: ContentIntent =
-    contentIntent && !(contentIntent === 'fiction' && detectRealEstateTreatment(treatment, genre))
+    contentIntent && !(contentIntent === 'fiction' && detectRealEstateTreatment(treatment, effectiveGenre))
       ? contentIntent
-      : detectRealEstateTreatment(treatment, genre)
+      : detectRealEstateTreatment(treatment, effectiveGenre)
         ? 'real_estate'
-        : resolveContentIntent(genre || treatment.genre)
+        : resolveContentIntent(effectiveGenre)
   const rubric = getIntentScoringRubric(intent)
   const { lead, opposition } = rubric.primaryFieldLabels
   const preset = audienceDefinition.presetId
@@ -139,15 +155,28 @@ function buildPrompt(
       ? `\nThe user already applied fixes for recommendation IDs: ${appliedIds.join(', ')}. Do NOT repeat those issues. Acknowledge improvements. Prefer remaining lower-priority polish. Do NOT invent new high or critical issues unless they are clearly still present in the treatment.`
       : ''
 
+  const themesText = Array.isArray(treatment.themes)
+    ? treatment.themes.map((t) => String(t || '').trim()).filter(Boolean).join(', ')
+    : typeof treatment.themes === 'string'
+      ? treatment.themes.trim()
+      : ''
+  const seriesBlock = seriesContextBlock ? `\n\n${seriesContextBlock}\n` : ''
+
   return `You are an expert ${rubric.persona} evaluating a ${intent === 'fiction' ? 'FILM TREATMENT' : 'CONTENT BLUEPRINT'} for TARGET AUDIENCE RESONANCE.
 
 ${rubric.guardrail}
 
+CRITICAL — PRESERVE CREATOR GENRE, TONE & APPROVED STORYLINE:
+- Established Genre: ${effectiveGenre}
+- Established Tone & Register: ${effectiveTone}${treatment.visual_style ? `\n- Established Visual Style: ${truncate(treatment.visual_style, 300)}` : ''}${themesText ? `\n- Themes: ${truncate(themesText, 240)}` : ''}
+- Content Intent: ${intent}
+- NEVER refactor a comedy, comedic life-coaching episode, dramedy, satire, educational, or supportive story into a dark/gritty prestige drama or noir thriller.
+- Judge and recommend improvements strictly WITHIN the story's established genre, tone, and premise (e.g., for comedic coaching or comedy, evaluate comic rhythm, relatable examples, clear traps/solutions, warmth, and payoff—NOT grimdark stakes or bleak noir visuals).
+- Never recommend making the setting, visuals, or tone darker, bleaker, or more dramatic unless the creator's established genre/tone explicitly calls for it.${seriesBlock}
+
 CRITICAL — TARGET AUDIENCE PROFILE:
 ${audienceBlock}${presetHint}${culturalBlock}
 ${appliedBlock}
-
-Secondary context (genre/tone only): Genre: ${genre || treatment.genre || 'unspecified'} | Tone: ${tone || treatment.tone_description || 'unspecified'} | Content Intent: ${intent}
 
 SCORING RULES (MANDATORY):
 1. Start at baseScore 100.
@@ -163,8 +192,8 @@ SCORING RULES (MANDATORY):
 6. Report honest per-gap points. The SERVER recomputes overallScore with balanced (diminishing) weighting — your overallScore field is a hint only.
 7. Priority point bands: critical 12–18, high 10–15, medium 5–9, low 1–4, optional 1–3. Reserve low and optional for genuine polish; do not label a substantive gap as polish.
 8. Be fair: strong treatments with only polish left often land 85–95 AFTER server scoring. Reserve below 65 for major audience misalignment. Do not invent critical gaps just to fill a band.
-9. Evaluate ONLY how well this content resonates with the TARGET AUDIENCE above.
-10. Do NOT penalize non-fiction/commercial content for missing fictional screenplay elements (antagonist arc, three-act drama, character ghost) unless content intent is fiction.
+9. Evaluate ONLY how well this content resonates with the TARGET AUDIENCE above, WITHIN its established genre, tone, and approved series storyline.
+10. Do NOT penalize non-fiction, comedic coaching, or commercial content for missing heavy dramatic screenplay tropes (gritty angst, bleak noir atmosphere, tragic three-act drama) when those contradict the established genre/tone.
 11. Judge the ENTIRE beat sheet below, not just the opening beats. Long-form blueprints are normal here.
 
 TREATMENT:
@@ -250,11 +279,24 @@ export async function POST(request: NextRequest) {
       projectId: body.projectId,
       userIdOrEmail: userId,
     })
+    // Load canonical Series Bible & episode continuity when this Blueprint belongs to a Series
+    // so AR preserves the approved genre, tone, and storyline rather than refactoring it into drama.
+    const seriesContext = await loadProjectSeriesBlueprintContext(body.projectId)
+    const effectiveGenreArg =
+      (typeof treatment.genre === 'string' && treatment.genre.trim()) ||
+      seriesContext?.seriesGenre ||
+      genre
+    const effectiveToneArg =
+      (typeof treatment.tone_description === 'string' && treatment.tone_description.trim()) ||
+      (typeof treatment.tone === 'string' && treatment.tone.trim()) ||
+      seriesContext?.seriesTone ||
+      tone
+
     const prompt = buildPrompt(
       treatment,
       audienceDefinition,
-      genre,
-      tone,
+      effectiveGenreArg,
+      effectiveToneArg,
       appliedIds,
       contentIntent,
       localeDirective(storyLocale, {
@@ -264,7 +306,8 @@ export async function POST(request: NextRequest) {
         ),
         note:
           'The JSON keys, the "fixSection" values (core, story, tone, beats, characters), and the "priority" values stay exactly as specified.',
-      })
+      }),
+      seriesContext?.promptBlock || ''
     )
 
     // Give the model more room to reason when validating cultural nuance

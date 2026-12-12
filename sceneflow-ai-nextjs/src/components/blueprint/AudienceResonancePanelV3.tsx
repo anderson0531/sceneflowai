@@ -315,9 +315,19 @@ export function AudienceResonancePanelV3({
     const prevScore = analysis?.overallScore ?? null
 
     try {
-      const intent = legacyIntent || normalizeAudienceIntent()
+      const treatmentGenre =
+        typeof treatment.genre === 'string' && treatment.genre.trim()
+          ? treatment.genre.trim()
+          : undefined
+      const treatmentTone =
+        (typeof treatment.tone_description === 'string' && treatment.tone_description.trim()) ||
+        (typeof treatment.tone === 'string' && treatment.tone.trim()) ||
+        undefined
+      // Never inject DEFAULT_INTENT's hardcoded `'drama'` / `'dark-gritty'` over the treatment's own genre & tone.
+      const resolvedGenre = treatmentGenre || legacyIntent?.primaryGenre || undefined
+      const resolvedTone = treatmentTone || legacyIntent?.toneProfile || undefined
       const contentIntent =
-        contentIntentProp ?? resolveContentIntent(treatment.genre as string | undefined)
+        contentIntentProp ?? resolveContentIntent(resolvedGenre)
       const response = await fetch('/api/treatment/audience-resonance', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -330,10 +340,14 @@ export function AudienceResonancePanelV3({
             logline: treatment.logline,
             synopsis: treatment.synopsis,
             genre: treatment.genre,
+            tone: treatment.tone,
             tone_description: treatment.tone_description || treatment.tone,
             visual_style: treatment.visual_style,
             artStyle: treatment.artStyle,
             aspectRatio: treatment.aspectRatio,
+            format_length: treatment.format_length,
+            themes: treatment.themes,
+            mood_references: treatment.mood_references,
             protagonist: treatment.protagonist,
             antagonist: treatment.antagonist,
             setting: treatment.setting,
@@ -342,8 +356,8 @@ export function AudienceResonancePanelV3({
           },
           audienceDefinition,
           legacyOwnerId: legacyOwnerIdFromStorage(),
-          genre: intent.primaryGenre,
-          tone: intent.toneProfile,
+          genre: resolvedGenre,
+          tone: resolvedTone,
           contentIntent,
           appliedRecommendationIds: appliedIds,
           iteration: (savedBlueprintAR?.iterationCount ?? 0) + 1,

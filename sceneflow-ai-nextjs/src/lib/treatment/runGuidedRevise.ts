@@ -56,6 +56,8 @@ export type GuidedRevisePayload = {
   contentIntent: ContentIntent
   /** Language the creator authors in; each rewrite pass must answer in it. */
   storyLocale?: string
+  /** Approved Series Bible & tone lock when this project belongs to a Series. */
+  seriesContextBlock?: string
 }
 
 export type GuidedReviseResult = {
@@ -261,7 +263,8 @@ export async function runPlannerStep(
       payload.intentText,
       payload.selectedRecs,
       payload.focusScope,
-      payload.contentIntent
+      payload.contentIntent,
+      payload.seriesContextBlock
     )
     // The plan is small and has a usable fallback, so truncation here is tolerated.
     const { data: planRaw } = await runGeminiJsonStep(
@@ -308,6 +311,7 @@ export async function runSectionRewriteStep(
       partialPatch,
       includeNarrativeReasoning: isLast,
       storyLocale: payload.storyLocale,
+      seriesContextBlock: payload.seriesContextBlock,
     }
   )
   const { data: sectionPatch, truncatedBy } = await runGeminiJsonStep(
@@ -345,7 +349,10 @@ export async function runConsolidatedRewrite(
     payload.intentText,
     payload.selectedRecs,
     payload.contentIntent,
-    { storyLocale: payload.storyLocale }
+    {
+      storyLocale: payload.storyLocale,
+      seriesContextBlock: payload.seriesContextBlock,
+    }
   )
   const { data: patch, truncatedBy } = await runGeminiJsonStep(
     'rewriter:all',
@@ -539,6 +546,7 @@ export function buildGuidedRevisePayload(input: {
   contentIntent?: ContentIntent
   storyLocale?: string
   intentTextForRouting?: string
+  seriesContextBlock?: string
 }): GuidedRevisePayload {
   const { variant: rawVariant, preservedCharacterAssets } =
     stripHeavyFieldsFromVariant(input.incomingVariant)
@@ -569,6 +577,7 @@ export function buildGuidedRevisePayload(input: {
     focusScope: input.focusScope,
     contentIntent,
     storyLocale: input.storyLocale,
+    seriesContextBlock: input.seriesContextBlock,
   }
 }
 
@@ -596,6 +605,7 @@ export function payloadFromJobRecord(
     focusScope: stored.focusScope as BlueprintFixSection | 'all' | undefined,
     contentIntent,
     storyLocale: stored.storyLocale as string | undefined,
+    seriesContextBlock: (stored.seriesContextBlock as string | undefined) || undefined,
   }
 }
 

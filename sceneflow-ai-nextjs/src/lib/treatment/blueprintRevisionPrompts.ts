@@ -337,7 +337,8 @@ export function buildPlannerPrompt(
   userIntent: string,
   recs: BlueprintAudienceRecommendation[],
   focusScope?: BlueprintFixSection | 'all',
-  contentIntent?: ContentIntent
+  contentIntent?: ContentIntent,
+  seriesContextBlock?: string
 ): string {
   const intent = contentIntent ?? resolveContentIntent(String(variant.genre || ''))
   const trimmed = trimVariantForPrompt(variant)
@@ -354,7 +355,7 @@ export function buildPlannerPrompt(
 
 The user provides DIRECTION only — your job is to plan which blueprint sections must change together so the content stays coherent.
 ${CREATOR_DIRECTION_IS_INTENT}
-${intentGuard}${runtimeLockBlock ? `\n${runtimeLockBlock}` : ''}
+${intentGuard}${runtimeLockBlock ? `\n${runtimeLockBlock}` : ''}${seriesContextBlock ? `\n\n${seriesContextBlock}` : ''}
 
 CURRENT BLUEPRINT (summary):
 ${compactJson(trimmed)}
@@ -385,6 +386,8 @@ export interface RewriterPromptOptions {
   includeNarrativeReasoning?: boolean
   /** Language the creator authors in; the revision must come back in it. */
   storyLocale?: string
+  /** Canonical Series Bible & tone lock when revising an episode belonging to a Series. */
+  seriesContextBlock?: string
 }
 
 export function buildRewriterPrompt(
@@ -395,7 +398,7 @@ export function buildRewriterPrompt(
   contentIntent?: ContentIntent,
   options: RewriterPromptOptions = {}
 ): string {
-  const { partialPatch, includeNarrativeReasoning = true, storyLocale } = options
+  const { partialPatch, includeNarrativeReasoning = true, storyLocale, seriesContextBlock } = options
   const intent = contentIntent ?? resolveContentIntent(String(variant.genre || ''))
   const trimmed = trimVariantForPrompt(variant)
   const allFields = new Set<string>()
@@ -458,7 +461,7 @@ ${runtimeLockBlock ? `- ${runtimeLockBlock}\n` : ''}- Every beat you return MUST
 - character_descriptions, scene_descriptions, prop_descriptions: preserve existing participant, location, and prop NAMES unless the creator explicitly requests a rename or replacement. Every character MUST be a single individual (NEVER a group like "Friends" or "Neighbors") and MUST preserve each individual's accurate "ethnicity", "gender", and "appearance" matching their biographical description (NEVER copy another character's ethnicity across unrelated individuals). When a person appears across multiple distinct ages/decades (>= 10 years apart), model them as separate "Full Name (Age NN)" entries (e.g. "John Miller (Age 16)", "John Miller (Age 32)", "John Miller (Age 62)") rather than outfits on one character.
 - Return ONLY fields you modify — do not echo unchanged fields.
 ${CREATOR_DIRECTION_IS_INTENT}
-${intentGuard}${runtimeLockBlock ? `\n${runtimeLockBlock}` : ''}
+${intentGuard}${runtimeLockBlock ? `\n${runtimeLockBlock}` : ''}${seriesContextBlock ? `\n\n${seriesContextBlock}` : ''}
 
 CHANGE PLAN:
 ${compactJson(plan)}
