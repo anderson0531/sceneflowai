@@ -594,6 +594,113 @@ export default function StudioPageClient({ projectId }: StudioPageClientProps) {
       requestBlueprintReanalyze,
     ]
   )
+
+  const handleBlueprintArtStyleChange = useCallback(
+    async (
+      variantId: string,
+      nextArtStyle: string,
+      nextArtStyleSpec?: import('@/lib/artStyle/globalArtStyle').ArtStyleSpec
+    ) => {
+      const {
+        buildArtStyleSpecFromValue,
+        normalizeArtStyleSpec,
+        serializeArtStyleValue,
+      } = await import('@/lib/artStyle/globalArtStyle')
+      const { getArtStylePresetName } = await import('@/lib/treatment/blueprintFoundation')
+
+      const baseSpec = nextArtStyleSpec
+        ? normalizeArtStyleSpec(nextArtStyleSpec, nextArtStyle)
+        : buildArtStyleSpecFromValue(nextArtStyle)
+      const confirmedSpec = {
+        ...baseSpec,
+        lockedBySeriesId: undefined,
+        lockedBySeriesTitle: undefined,
+        confirmed: true,
+        confirmedAt: new Date().toISOString(),
+        source: baseSpec.source === 'ai-recommended' ? ('ai-recommended' as const) : ('blueprint' as const),
+      }
+      const serialized = serializeArtStyleValue(confirmedSpec)
+      const presetDisplayName = getArtStylePresetName(serialized)
+
+      const existingVariants =
+        ((useGuideStore.getState().guide as any)?.treatmentVariants as Array<Record<string, unknown>>) || []
+      const targetBefore =
+        existingVariants.find((v) => String(v.id) === String(variantId)) || existingVariants[0]
+      const normalizedPatched = normalizeVariantFoundation({
+        ...(targetBefore || {}),
+        artStyle: serialized,
+        artStyleSpec: confirmedSpec,
+        visual_style:
+          confirmedSpec.presetId && confirmedSpec.presetId !== 'custom'
+            ? presetDisplayName
+            : confirmedSpec.stylePrompt || confirmedSpec.title,
+      })
+
+      updateTreatmentVariant(variantId, {
+        artStyle: normalizedPatched.artStyle,
+        artStyleSpec: normalizedPatched.artStyleSpec,
+        visual_style: normalizedPatched.visual_style,
+      })
+
+      const latestVariantsAfterPatch =
+        ((useGuideStore.getState().guide as any)?.treatmentVariants as Array<Record<string, unknown>>) || []
+      const existingMeta = (currentProject?.metadata || {}) as Record<string, any>
+      const existingVisionPhase = existingMeta.visionPhase as Record<string, any> | undefined
+      const visionPhasePatch = {
+        ...(existingVisionPhase || {}),
+        artStyle: serialized,
+        artStyleSpec: confirmedSpec,
+        lookbook: null,
+      }
+
+      if (currentProject) {
+        setCurrentProject({
+          ...currentProject,
+          metadata: {
+            ...existingMeta,
+            artStyle: serialized,
+            artStyleSpec: confirmedSpec,
+            treatmentVariants: latestVariantsAfterPatch,
+            ...(existingMeta.filmTreatmentVariant
+              ? { filmTreatmentVariant: normalizedPatched }
+              : {}),
+            visionPhase: visionPhasePatch,
+          } as typeof currentProject.metadata,
+        })
+      }
+
+      if (projectId && !projectId.startsWith('new-project') && latestVariantsAfterPatch.length > 0) {
+        if (autoSaveDebounceRef.current) {
+          clearTimeout(autoSaveDebounceRef.current)
+        }
+        const ok = await persistBlueprintMetadata({
+          artStyle: serialized,
+          artStyleSpec: confirmedSpec,
+          treatmentVariants: latestVariantsAfterPatch,
+          ...(existingMeta.filmTreatmentVariant
+            ? { filmTreatmentVariant: normalizedPatched }
+            : {}),
+          visionPhase: {
+            artStyle: serialized,
+            artStyleSpec: confirmedSpec,
+            lookbook: null,
+          },
+        })
+        if (ok) {
+          setIsSaved(true)
+          setSaveError(false)
+          toast.success(`Art style updated to ${confirmedSpec.title || presetDisplayName}`)
+        } else {
+          setSaveError(true)
+          toast.error('Could not save art style to database. Please click Save.')
+        }
+        void syncActiveBlueprintShare(normalizedPatched)
+      } else {
+        toast.success(`Art style set to ${confirmedSpec.title || presetDisplayName}`)
+      }
+    },
+    [projectId, updateTreatmentVariant, currentProject, setCurrentProject]
+  )
   
   const applyShareResult = useCallback(
     (result: { token: string; sessionId: string; url: string }, copy = true) => {
@@ -2428,6 +2535,7 @@ export default function StudioPageClient({ projectId }: StudioPageClientProps) {
                   startProductionEnabled={checklist.blueprintGenerated}
                   onOpenCollaborate={openCollaboratePanel}
                   onOpenFoundation={openFoundationPanel}
+                  onArtStyleChange={handleBlueprintArtStyleChange}
                   projectFormat={currentProject?.metadata?.format ?? null}
                   projectId={projectId}
                   seriesContext={seriesContext}

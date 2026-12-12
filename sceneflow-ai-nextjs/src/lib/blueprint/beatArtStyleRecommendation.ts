@@ -1,10 +1,32 @@
 import { artStylePresets, type ArtStylePreset } from '@/constants/artStylePresets'
-import { findArtStylePreset } from '@/lib/artStyle/globalArtStyle'
+import {
+  type ArtStyleSpec,
+  buildArtStyleSpecFromValue,
+  findArtStylePreset,
+  isArtStyleSpecLike,
+  normalizeArtStyleSpec,
+  serializeArtStyleValue,
+} from '@/lib/artStyle/globalArtStyle'
+import { getArtStyleNegativeTerms, getArtStylePromptSuffix } from '@/lib/vision/artStyle'
 
 export type BeatArtStyleRecommendation = {
   styleId: string
   styleName: string
   reason: string
+}
+
+export interface ResolvedBeatArtStyle {
+  styleId: string
+  styleName: string
+  promptSuffix: string
+  negativeTerms: string
+  isPhotorealistic: boolean
+  spec?: ArtStyleSpec
+  source:
+    | 'request_override'
+    | 'blueprint_spec'
+    | 'blueprint_preset'
+    | 'storyline_recommendation'
 }
 
 /**
@@ -161,4 +183,106 @@ export function isPhotorealisticBeatStyle(styleId: string | null | undefined): b
     normalized === 'live-action' ||
     normalized === 'cinematic'
   )
+}
+
+function buildResolvedFromSpec(
+  rawSpec: Partial<ArtStyleSpec>,
+  source: ResolvedBeatArtStyle['source']
+): ResolvedBeatArtStyle {
+  const spec = normalizeArtStyleSpec(rawSpec)
+  const serialized = serializeArtStyleValue(spec)
+  const preset = spec.presetId && spec.presetId !== 'custom' ? findArtStylePreset(spec.presetId) : undefined
+  const styleId = preset?.id || serialized || 'photorealistic'
+  const isPhotoreal = spec.medium === 'live-action'
+  const promptSuffix =
+    spec.stylePrompt?.trim() ||
+    preset?.promptSuffix ||
+    getArtStylePromptSuffix(styleId)
+  const negativeTerms =
+    Array.isArray(spec.negativeTerms) && spec.negativeTerms.length > 0
+      ? spec.negativeTerms.join(', ')
+      : getArtStyleNegativeTerms(styleId)
+
+  return {
+    styleId,
+    styleName: spec.title || preset?.name || styleId,
+    promptSuffix,
+    negativeTerms,
+    isPhotorealistic: isPhotoreal,
+    spec,
+    source,
+  }
+}
+
+function buildResolvedFromValue(
+  value: string,
+  source: ResolvedBeatArtStyle['source']
+): ResolvedBeatArtStyle {
+  const trimmed = value.trim()
+  const preset = findArtStylePreset(trimmed)
+  if (preset) {
+    return {
+      styleId: preset.id,
+      styleName: preset.name,
+      promptSuffix: getArtStylePromptSuffix(preset.id),
+      negativeTerms: getArtStyleNegativeTerms(preset.id),
+      isPhotorealistic: isPhotorealisticBeatStyle(preset.id),
+      source,
+    }
+  }
+  const spec = buildArtStyleSpecFromValue(trimmed)
+  return buildResolvedFromSpec(spec, source)
+}
+
+/**
+ * Resolve the effective visual art style for Blueprint beat illustrations.
+ *
+ * Precedence:
+ * 1. Explicit request override (`requestedArtStyleSpec` or non-'auto'/'blueprint' `requestedArtStyle`)
+ * 2. Blueprint's explicit art style (`variant.artStyleSpec`, `variant.artStyle`, or `projectMetadata.artStyleSpec`/`artStyle`)
+ * 3. Storyline recommendation fallback when no art style is set on the Blueprint
+ */
+export function resolveEffectiveBeatArtStyle(
+  variant: Record<string, unknown> | null | undefined,
+  options?: {
+    requestedArtStyle?: string | null
+    requestedArtStyleSpec?: unknown
+    projectMetadata?: Record<string, unknown> | null
+  }
+): ResolvedBeatArtStyle {
+  if (isArtStyleSpecLike(options?.requestedArtStyleSpec)) {
+    return buildResolvedFromSpec(options.requestedArtStyleSpec, 'request_override')
+  }
+
+  const reqStyleRaw =
+    typeof options?.requestedArtStyle === 'string' ? options.requestedArtStyle.trim() : ''
+  const reqStyleLower = reqStyleRaw.toLowerCase()
+  if (reqStyleRaw && reqStyleLower !== 'auto' && reqStyleLower !== 'blueprint') {
+    return buildResolvedFromValue(reqStyleRaw, 'request_override')
+  }
+
+  // Respect explicit Blueprint ArtStyleSpec (custom or confirmed preset)
+  if (variant && isArtStyleSpecLike(variant.artStyleSpec)) {
+    return buildResolvedFromSpec(variant.artStyleSpec, 'blueprint_spec')
+  }
+
+  // Respect explicit Blueprint artStyle string (preset ID or custom style description)
+  const variantArtStyle =
+    variant && typeof variant.artStyle === 'string' ? variant.artStyle.trim() : ''
+  if (variantArtStyle) {
+    return buildResolvedFromValue(variantArtStyle, 'blueprint_preset')
+  }
+
+  // Fallback to project-level metadata art style (e.g. inherited from Series or Vision)
+  const meta = options?.projectMetadata
+  if (meta && isArtStyleSpecLike(meta.artStyleSpec)) {
+    return buildResolvedFromSpec(meta.artStyleSpec, 'blueprint_spec')
+  }
+  const metaArtStyle = meta && typeof meta.artStyle === 'string' ? meta.artStyle.trim() : ''
+  if (metaArtStyle) {
+    return buildResolvedFromValue(metaArtStyle, 'blueprint_preset')
+  }
+
+  const recommendation = recommendArtStyleForStoryline(variant)
+  return buildResolvedFromValue(recommendation.styleId, 'storyline_recommendation')
 }

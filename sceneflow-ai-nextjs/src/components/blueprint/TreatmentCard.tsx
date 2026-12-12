@@ -20,11 +20,22 @@ import {
   runBeatIllustrationQueue,
   type BeatIllustrationProgress,
 } from '@/lib/blueprint/beatIllustrationQueue'
-import { recommendArtStyleForStoryline } from '@/lib/blueprint/beatArtStyleRecommendation'
+import {
+  recommendArtStyleForStoryline,
+  resolveEffectiveBeatArtStyle,
+} from '@/lib/blueprint/beatArtStyleRecommendation'
 import { resolveBlueprintToneSummary } from '@/lib/blueprint/formatBlueprintTone'
 import { artStylePresets } from '@/constants/artStylePresets'
+import {
+  type ArtStyleSpec,
+  buildArtStyleSpecFromPreset,
+  buildArtStyleSpecFromValue,
+  findArtStylePreset,
+  serializeArtStyleValue,
+} from '@/lib/artStyle/globalArtStyle'
+import { ArtStyleDirectorField } from '@/components/art-style/ArtStyleDirectorField'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import { ChevronDown, MessageSquare, Loader2, Wand2, X, User, Users, Clock, MapPin, Package, Film, ExternalLink, Lightbulb, SparklesIcon, Award, RotateCcw, FileText, ArrowRight, Volume2, Image as ImageIcon, Play, Languages } from 'lucide-react'
+import { ChevronDown, MessageSquare, Loader2, Wand2, X, User, Users, Clock, MapPin, Package, Film, ExternalLink, Lightbulb, SparklesIcon, Award, RotateCcw, FileText, ArrowRight, Volume2, Image as ImageIcon, Play, Languages, Palette, RefreshCw } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 import { Tooltip, TooltipContent, TooltipTrigger, TooltipProvider } from '@/components/ui/tooltip'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
@@ -67,6 +78,7 @@ import { BLUEPRINT_ACTIVATE_SECTION_EVENT } from '@/lib/blueprint/blueprintProgr
 import {
   getArtStylePresetName,
   resolveVariantArtStyle,
+  resolveVariantArtStyleSpec,
   resolveVariantAspectRatio,
 } from '@/lib/treatment/blueprintFoundation'
 import {
@@ -119,6 +131,12 @@ export type TreatmentCardProps = {
   onOpenCollaborate?: () => void
   /** Opens the side panel on Foundation, where Narrative Reasoning now lives. */
   onOpenFoundation?: () => void
+  /** Persists Blueprint art style changes (preset or custom ArtStyleSpec) to variant, project metadata & Production Stage. */
+  onArtStyleChange?: (
+    variantId: string,
+    artStyle: string,
+    artStyleSpec?: ArtStyleSpec
+  ) => Promise<void> | void
   /** Project's production format, used when the variant predates storing its own. */
   projectFormat?: string | null
   /** Existing project id so Regenerate receives series continuity and the library lock. */
@@ -157,6 +175,7 @@ export function TreatmentCard({
   startProductionEnabled = true,
   onOpenCollaborate,
   onOpenFoundation,
+  onArtStyleChange,
   projectFormat,
   projectId: projectIdProp,
   seriesContext,
@@ -291,11 +310,68 @@ export function TreatmentCard({
     translated: number
     shared: number
   } | null>(null)
-  const [beatIllustrationStyle, setBeatIllustrationStyle] = useState<string>('auto')
+  const [artStyleDialogOpen, setArtStyleDialogOpen] = useState(false)
+  const [artStyleDraft, setArtStyleDraft] = useState<{
+    variantId: string
+    artStyle: string
+    artStyleSpec?: ArtStyleSpec | null
+  } | null>(null)
+  const [isSavingArtStyle, setIsSavingArtStyle] = useState(false)
+  const [artStyleChangedNeedsReillustrate, setArtStyleChangedNeedsReillustrate] = useState(false)
   const [storyboardPlayerOpen, setStoryboardPlayerOpen] = useState(false)
   const [storyboardPlayerStartIdx, setStoryboardPlayerStartIdx] = useState(0)
   const illustrateAbortRef = useRef<AbortController | null>(null)
   const translateIllustrationAbortRef = useRef<AbortController | null>(null)
+
+  const applyBlueprintArtStyle = useCallback(
+    async (variantId: string, nextArtStyle: string, nextArtStyleSpec?: ArtStyleSpec) => {
+      const spec = nextArtStyleSpec ?? buildArtStyleSpecFromValue(nextArtStyle)
+      const serialized = serializeArtStyleValue(spec)
+      const hasExistingIllustrations = (() => {
+        const currentVariants = (useGuideStore.getState().guide as any)?.treatmentVariants || []
+        const target = currentVariants.find((item: any) => item.id === variantId)
+        return (
+          Array.isArray(target?.beats) &&
+          target.beats.some((b: any) => Boolean(resolveBeatIllustrationUrl(b, 'en')))
+        )
+      })()
+
+      setIsSavingArtStyle(true)
+      try {
+        if (onArtStyleChange) {
+          await onArtStyleChange(variantId, serialized, spec)
+        } else {
+          const preset = findArtStylePreset(serialized)
+          updateTreatmentVariant?.(variantId, {
+            artStyle: serialized,
+            artStyleSpec: spec,
+            visual_style: preset ? preset.name : spec.stylePrompt || spec.title,
+          })
+        }
+        if (hasExistingIllustrations) {
+          setArtStyleChangedNeedsReillustrate(true)
+        }
+      } finally {
+        setIsSavingArtStyle(false)
+      }
+    },
+    [onArtStyleChange, updateTreatmentVariant]
+  )
+
+  const openArtStyleDirector = useCallback((variant: Record<string, any>) => {
+    const spec = resolveVariantArtStyleSpec(variant)
+    const editableSpec: ArtStyleSpec = {
+      ...spec,
+      lockedBySeriesId: undefined,
+      lockedBySeriesTitle: undefined,
+    }
+    setArtStyleDraft({
+      variantId: String(variant.id),
+      artStyle: serializeArtStyleValue(editableSpec),
+      artStyleSpec: editableSpec,
+    })
+    setArtStyleDialogOpen(true)
+  }, [])
 
   const activeIllustrationLang = normalizeBeatIllustrationLanguage(tts.selectedLanguage)
   const [illustrationTargetLang, setIllustrationTargetLang] = useState<string>(() =>
@@ -373,6 +449,7 @@ export function TreatmentCard({
           runBeat: async (idx, _attempt, signal) => {
             const latestVariants = (useGuideStore.getState().guide as any)?.treatmentVariants || []
             const latestVariant = latestVariants.find((v: any) => v.id === variantId)
+            const liveBeatStyle = resolveEffectiveBeatArtStyle(latestVariant as Record<string, unknown>)
             const res = await fetch('/api/blueprint/beats/illustrate', {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
@@ -381,9 +458,8 @@ export function TreatmentCard({
                 projectId,
                 variantId,
                 beatIndex: idx,
-                ...(beatIllustrationStyle && beatIllustrationStyle !== 'auto'
-                  ? { artStyle: beatIllustrationStyle }
-                  : {}),
+                artStyle: liveBeatStyle.styleId,
+                ...(liveBeatStyle.spec ? { artStyleSpec: liveBeatStyle.spec } : {}),
                 ...(Array.isArray(latestVariant?.beats) && latestVariant.beats.length > 0
                   ? { beats: latestVariant.beats }
                   : {}),
@@ -428,6 +504,7 @@ export function TreatmentCard({
 
         // Consolidate Blueprint share session sync once after a multi-beat run
         if (isBatchRun && queueResult.completedIndices.length > 0) {
+          setArtStyleChangedNeedsReillustrate(false)
           void fetch('/api/blueprint/beats/illustrate', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
@@ -476,7 +553,7 @@ export function TreatmentCard({
         setIllustrateProgress(null)
       }
     },
-    [projectId, beatIllustrationStyle]
+    [projectId]
   )
 
   const handleTranslateBeatIllustrations = useCallback(
@@ -1020,11 +1097,88 @@ export function TreatmentCard({
               const continuity = resolveBlueprintContinuity(v as any, sharedContinuitySource)
               const characterCount = continuity.counts.cast
               const continuityCount = continuity.counts.total
+              const resolvedArtSpec = resolveVariantArtStyleSpec(v as Record<string, unknown>)
+              const resolvedArtPreset =
+                resolvedArtSpec.presetId && resolvedArtSpec.presetId !== 'custom'
+                  ? findArtStylePreset(resolvedArtSpec.presetId)
+                  : findArtStylePreset(resolveVariantArtStyle(v as Record<string, unknown>))
+              const currentArtSelectValue = resolvedArtPreset ? resolvedArtPreset.id : '__custom__'
+              const currentArtDisplayLabel =
+                resolvedArtPreset?.name || resolvedArtSpec.title || toneSummary.artStyleLabel
+              const hasAnyBeatIllustrations =
+                Array.isArray((v as any).beats) &&
+                (v as any).beats.some((b: any) => Boolean(resolveBeatIllustrationUrl(b, 'en')))
               return (
                 <div className="space-y-5 text-sm">
                   {/* Callout */}
                   <div className="p-4 rounded-lg border border-slate-700/60 border-l-4 border-l-sf-primary bg-slate-800/50">
-                    <div className={`text-lg font-bold text-gray-100 ${v.id===activeVariant.id ? flashIf('title') : ''}`}>{titleText || t('fields.treatmentFallback')}</div>
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                      <div className={`text-lg font-bold text-gray-100 ${v.id===activeVariant.id ? flashIf('title') : ''}`}>{titleText || t('fields.treatmentFallback')}</div>
+                      {/* Global Blueprint Art Style quick control — syncs to Beat Illustrations & Production */}
+                      <div className="inline-flex flex-wrap items-center gap-1.5">
+                        <span className="inline-flex items-center gap-1 text-[11px] font-medium text-slate-400">
+                          <Palette className="w-3.5 h-3.5 text-cyan-400" />
+                          <span>{t('fields.artStyle')}:</span>
+                        </span>
+                        <select
+                          aria-label="Blueprint art style"
+                          value={currentArtSelectValue}
+                          disabled={isSavingArtStyle || illustratingBeatKey !== null}
+                          onChange={(e) => {
+                            const nextId = e.target.value
+                            if (nextId === '__custom__') {
+                              openArtStyleDirector(v as Record<string, any>)
+                              return
+                            }
+                            const nextSpec = buildArtStyleSpecFromPreset(nextId, {
+                              confirmed: true,
+                              source: 'blueprint',
+                            })
+                            void applyBlueprintArtStyle(v.id, nextId, nextSpec)
+                          }}
+                          title="Blueprint visual art style — automatically applies to Beat Illustrations and Production Stage"
+                          className="rounded-md border border-slate-700 bg-slate-900/90 px-2 py-1 text-xs font-medium text-slate-100 hover:border-cyan-500/50 focus:border-cyan-400 focus:outline-none disabled:opacity-50 max-w-[200px] truncate"
+                        >
+                          {!resolvedArtPreset && (
+                            <option value="__custom__">Custom: {currentArtDisplayLabel}</option>
+                          )}
+                          {artStylePresets.map((preset) => (
+                            <option key={preset.id} value={preset.id}>
+                              {preset.name}
+                            </option>
+                          ))}
+                        </select>
+                        <button
+                          type="button"
+                          disabled={isSavingArtStyle || illustratingBeatKey !== null}
+                          onClick={() => openArtStyleDirector(v as Record<string, any>)}
+                          className="inline-flex items-center gap-1 rounded-md border border-cyan-500/35 bg-cyan-500/10 hover:bg-cyan-500/20 disabled:opacity-50 px-2 py-1 text-xs font-medium text-cyan-200 transition"
+                          title="Customize art style with AI direction, custom prompt, or reference medium"
+                        >
+                          {isSavingArtStyle ? (
+                            <Loader2 className="w-3 h-3 animate-spin" />
+                          ) : (
+                            <Wand2 className="w-3 h-3 text-cyan-300" />
+                          )}
+                          <span>Customize</span>
+                        </button>
+                        {artStyleChangedNeedsReillustrate &&
+                          hasAnyBeatIllustrations &&
+                          projectId &&
+                          !projectId.startsWith('new-project') && (
+                            <button
+                              type="button"
+                              disabled={illustratingBeatKey !== null}
+                              onClick={() => void handleIllustrateBeat(v.id, undefined, true)}
+                              className="inline-flex items-center gap-1 rounded-md border border-amber-500/40 bg-amber-500/15 hover:bg-amber-500/25 disabled:opacity-50 px-2 py-1 text-xs font-medium text-amber-200 transition"
+                              title={`Re-illustrate all chapter visuals in ${currentArtDisplayLabel}`}
+                            >
+                              <RefreshCw className="w-3 h-3" />
+                              <span>Re-illustrate Beats</span>
+                            </button>
+                          )}
+                      </div>
+                    </div>
                     {/* Logline lives in the hero overlay and the Core field; a third
                         copy here pushed the blueprint body further down the page. */}
                     {!tts.enabled && (
@@ -1229,11 +1383,71 @@ export function TreatmentCard({
                         sectionId="tone"
                         variant="studio"
                         label={t('fields.artStyle')}
-                        value={toneSummary.artStyleLabel}
+                        hideWhenEmpty={false}
                         valueClassName={
                           v.id === activeVariant.id ? flashIf('artStyle') || flashIf('visual_style') : undefined
                         }
-                      />
+                      >
+                        <div className="space-y-2">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <select
+                              aria-label="Tone section art style"
+                              value={currentArtSelectValue}
+                              disabled={isSavingArtStyle || illustratingBeatKey !== null}
+                              onChange={(e) => {
+                                const nextId = e.target.value
+                                if (nextId === '__custom__') {
+                                  openArtStyleDirector(v as Record<string, any>)
+                                  return
+                                }
+                                const nextSpec = buildArtStyleSpecFromPreset(nextId, {
+                                  confirmed: true,
+                                  source: 'blueprint',
+                                })
+                                void applyBlueprintArtStyle(v.id, nextId, nextSpec)
+                              }}
+                              className="flex-1 min-w-[160px] rounded-md border border-slate-700 bg-slate-900/90 px-2.5 py-1.5 text-sm font-medium text-gray-100 hover:border-cyan-500/50 focus:border-cyan-400 focus:outline-none disabled:opacity-50"
+                            >
+                              {!resolvedArtPreset && (
+                                <option value="__custom__">Custom: {currentArtDisplayLabel}</option>
+                              )}
+                              {artStylePresets.map((preset) => (
+                                <option key={preset.id} value={preset.id}>
+                                  {preset.name}
+                                </option>
+                              ))}
+                            </select>
+                            <button
+                              type="button"
+                              disabled={isSavingArtStyle || illustratingBeatKey !== null}
+                              onClick={() => openArtStyleDirector(v as Record<string, any>)}
+                              className="inline-flex items-center gap-1.5 rounded-md border border-cyan-500/40 bg-cyan-500/10 hover:bg-cyan-500/20 disabled:opacity-50 px-2.5 py-1.5 text-xs font-medium text-cyan-200 transition"
+                            >
+                              <Palette className="w-3.5 h-3.5 text-cyan-300" />
+                              <span>Customize / AI Direct</span>
+                            </button>
+                          </div>
+                          {resolvedArtSpec.stylePrompt && (
+                            <p className="text-[11px] text-slate-400 leading-relaxed line-clamp-2">
+                              {resolvedArtSpec.stylePrompt}
+                            </p>
+                          )}
+                          <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-400">
+                            <span>Applies to Beat Illustrations, Continuity &amp; Production Stage.</span>
+                            {hasAnyBeatIllustrations && projectId && !projectId.startsWith('new-project') && (
+                              <button
+                                type="button"
+                                disabled={illustratingBeatKey !== null}
+                                onClick={() => void handleIllustrateBeat(v.id, undefined, true)}
+                                className="inline-flex items-center gap-1 text-cyan-300 hover:text-cyan-200 disabled:opacity-50 font-medium"
+                              >
+                                <RefreshCw className="w-3 h-3" />
+                                <span>Re-illustrate Beats</span>
+                              </button>
+                            )}
+                          </div>
+                        </div>
+                      </BlueprintFieldCard>
                       <BlueprintFieldCard
                         sectionId="tone"
                         variant="studio"
@@ -1396,31 +1610,55 @@ export function TreatmentCard({
                         )}
                         {projectId && !projectId.startsWith('new-project') && Array.isArray((v as any).beats) && (v as any).beats.length > 0 && (() => {
                           const recommended = recommendArtStyleForStoryline(v as Record<string, unknown>)
+                          const effectiveBeatStyle = resolveEffectiveBeatArtStyle(v as Record<string, unknown>)
                           return (
                             <div className="inline-flex items-center gap-1.5 flex-wrap">
                               <select
                                 aria-label="Beat visual art style"
-                                value={beatIllustrationStyle}
-                                onChange={(e) => setBeatIllustrationStyle(e.target.value)}
-                                disabled={illustratingBeatKey !== null}
-                                title={`Recommended for this storyline: ${recommended.styleName} — ${recommended.reason}`}
-                                className="rounded-lg border border-slate-700/80 bg-slate-900/90 px-2 py-1 text-xs text-slate-200 focus:border-cyan-500/60 focus:outline-none max-w-[200px] truncate"
+                                value={currentArtSelectValue}
+                                onChange={(e) => {
+                                  const nextId = e.target.value
+                                  if (nextId === '__custom__') {
+                                    openArtStyleDirector(v as Record<string, any>)
+                                    return
+                                  }
+                                  const nextSpec = buildArtStyleSpecFromPreset(nextId, {
+                                    confirmed: true,
+                                    source: 'blueprint',
+                                  })
+                                  void applyBlueprintArtStyle(v.id, nextId, nextSpec)
+                                }}
+                                disabled={illustratingBeatKey !== null || isSavingArtStyle}
+                                title={`Blueprint Art Style (${effectiveBeatStyle.styleName}) — applies to Beat Illustrations and Production. Recommended for storyline: ${recommended.styleName}`}
+                                className="rounded-lg border border-slate-700/80 bg-slate-900/90 px-2 py-1 text-xs text-slate-200 focus:border-cyan-500/60 focus:outline-none max-w-[210px] truncate"
                               >
-                                <option value="auto">
-                                  Recommended: {recommended.styleName}
-                                </option>
+                                {!resolvedArtPreset && (
+                                  <option value="__custom__">
+                                    Blueprint: {currentArtDisplayLabel}
+                                  </option>
+                                )}
                                 {artStylePresets.map((preset) => (
                                   <option key={preset.id} value={preset.id}>
                                     {preset.name}
+                                    {preset.id === recommended.styleId ? ' (Recommended)' : ''}
                                   </option>
                                 ))}
                               </select>
                               <button
                                 type="button"
+                                disabled={illustratingBeatKey !== null || isSavingArtStyle}
+                                onClick={() => openArtStyleDirector(v as Record<string, any>)}
+                                className="inline-flex items-center gap-1 rounded-lg border border-slate-700/80 bg-slate-900/90 hover:border-cyan-500/50 hover:text-cyan-200 disabled:opacity-50 px-2 py-1 text-xs text-slate-300 transition"
+                                title="Customize Blueprint & Beat Illustration art style with AI direction"
+                              >
+                                <Palette className="w-3.5 h-3.5 text-cyan-400" />
+                              </button>
+                              <button
+                                type="button"
                                 disabled={illustratingBeatKey !== null}
                                 onClick={() => void handleIllustrateBeat(v.id)}
                                 className="inline-flex items-center gap-1.5 rounded-lg border border-cyan-500/30 bg-cyan-500/10 hover:bg-cyan-500/20 disabled:opacity-50 px-2.5 py-1 text-xs font-medium text-cyan-200 transition"
-                                title={`Generate 16:9 chapter visuals (${beatIllustrationStyle === 'auto' ? recommended.styleName : artStylePresets.find((p) => p.id === beatIllustrationStyle)?.name || beatIllustrationStyle})`}
+                                title={`Generate 16:9 chapter visuals in ${effectiveBeatStyle.styleName}`}
                               >
                                 {illustratingBeatKey === `${v.id}:all` ? (
                                   <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -2239,6 +2477,63 @@ export function TreatmentCard({
                 {t('regenerate.confirmAction')}
               </Button>
             </DialogFooter>
+          </DialogContent>
+        </Dialog>
+        {/* Blueprint Art Style Director Dialog */}
+        <Dialog open={artStyleDialogOpen} onOpenChange={setArtStyleDialogOpen}>
+          <DialogContent className="max-w-2xl bg-slate-900 border-slate-700 text-white max-h-[90vh] overflow-y-auto">
+            <DialogHeader>
+              <DialogTitle className="flex items-center gap-2 text-lg text-white">
+                <Palette className="h-5 w-5 text-cyan-400" />
+                Blueprint Art Style
+              </DialogTitle>
+              <DialogDescription className="text-slate-400 text-xs">
+                Choose a preset, request an AI recommendation from your storyline, or describe a custom look.
+                Changes apply immediately to Blueprint Beat Illustrations, Continuity References, and Production Stage.
+              </DialogDescription>
+            </DialogHeader>
+            {artStyleDraft && (
+              <ArtStyleDirectorField
+                artStyle={artStyleDraft.artStyle}
+                artStyleSpec={artStyleDraft.artStyleSpec}
+                onArtStyleChange={(nextStyle, nextSpec) => {
+                  setArtStyleDraft((prev) =>
+                    prev
+                      ? { ...prev, artStyle: nextStyle, artStyleSpec: nextSpec ?? prev.artStyleSpec }
+                      : prev
+                  )
+                }}
+                onConfirmSave={async (confirmedStyle, confirmedSpec) => {
+                  await applyBlueprintArtStyle(artStyleDraft.variantId, confirmedStyle, confirmedSpec)
+                  setArtStyleDialogOpen(false)
+                }}
+                storyContext={{
+                  title: typeof activeVariant?.title === 'string' ? activeVariant.title : undefined,
+                  logline: typeof activeVariant?.logline === 'string' ? activeVariant.logline : undefined,
+                  storyline:
+                    typeof activeVariant?.synopsis === 'string'
+                      ? activeVariant.synopsis
+                      : typeof activeVariant?.content === 'string'
+                        ? activeVariant.content
+                        : undefined,
+                  genre: typeof activeVariant?.genre === 'string' ? activeVariant.genre : undefined,
+                  tone:
+                    typeof activeVariant?.tone_description === 'string'
+                      ? activeVariant.tone_description
+                      : typeof activeVariant?.tone === 'string'
+                        ? activeVariant.tone
+                        : undefined,
+                  targetAudience:
+                    typeof activeVariant?.target_audience === 'string'
+                      ? activeVariant.target_audience
+                      : undefined,
+                  aspectRatio: resolveVariantAspectRatio(activeVariant as Record<string, unknown>),
+                  isSeries: Boolean(seriesContext?.seriesId),
+                }}
+                scopeLabel="blueprint"
+                surface="slate"
+              />
+            )}
           </DialogContent>
         </Dialog>
         {/* Blueprint Reimagine Dialog - Major story changes */}

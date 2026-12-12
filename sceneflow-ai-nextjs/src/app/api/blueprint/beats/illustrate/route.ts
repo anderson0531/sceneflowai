@@ -18,7 +18,7 @@ import {
 import { isBeatIllustrationRateLimitError } from '@/lib/blueprint/beatIllustrationQueue'
 import {
   isPhotorealisticBeatStyle,
-  recommendArtStyleForStoryline,
+  resolveEffectiveBeatArtStyle,
 } from '@/lib/blueprint/beatArtStyleRecommendation'
 import { stripLeadingChapterNumber } from '@/lib/blueprint/beatFormatting'
 
@@ -34,8 +34,10 @@ interface IllustrateBeatsBody {
   variantId?: string
   beatIndex?: number
   force?: boolean
-  /** Optional art style preset override (omit or pass 'auto' to use the storyline recommendation). */
+  /** Optional art style preset override (omit or pass 'auto'/'blueprint' to use the Blueprint's locked art style). */
   artStyle?: string
+  /** Optional structured ArtStyleSpec from the Blueprint (supports custom/AI-directed visual styles). */
+  artStyleSpec?: Record<string, unknown> | null
   /** Optional live client beats snapshot so unsaved edits/durations are never overwritten by a stale DB read. */
   beats?: Array<Record<string, any>>
   /** Skip per-beat share session sync during multi-beat client-queued runs (caller syncs once at the end). */
@@ -51,8 +53,10 @@ export function buildBeatStoryboardPrompt(params: {
   artStyleId: string
   artStyleSuffix: string
   negativeTerms?: string
+  isPhotorealistic?: boolean
 }): string {
-  const { beat, beatIndex, variant, artStyleId, artStyleSuffix, negativeTerms } = params
+  const { beat, beatIndex, variant, artStyleId, artStyleSuffix, negativeTerms, isPhotorealistic } =
+    params
   const rawTitle = String(beat.title || `Chapter ${beatIndex + 1}`).trim()
   const title = stripLeadingChapterNumber(rawTitle) || `Chapter ${beatIndex + 1}`
   const synopsis = String(beat.synopsis || beat.intent || '').trim()
@@ -63,7 +67,10 @@ export function buildBeatStoryboardPrompt(params: {
     ? beat.characters.map((c) => String(c || '').trim()).filter(Boolean)
     : []
 
-  const photoreal = isPhotorealisticBeatStyle(artStyleId)
+  const photoreal =
+    typeof isPhotorealistic === 'boolean'
+      ? isPhotorealistic
+      : isPhotorealisticBeatStyle(artStyleId)
   const openingFrame = photoreal
     ? `Photorealistic 16:9 live-action cinema film still for Chapter ${beatIndex + 1}: "${title}". Shot on 35mm anamorphic cinema lens, real human actors, authentic skin and wardrobe textures, natural filmic lighting.`
     : `16:9 widescreen production keyframe for Chapter ${beatIndex + 1}: "${title}".`
@@ -106,6 +113,7 @@ export async function POST(request: NextRequest) {
       beatIndex,
       force = false,
       artStyle: requestedArtStyle,
+      artStyleSpec: requestedArtStyleSpec,
       beats: clientBeats,
       skipShareSync = false,
       syncShareOnly = false,
@@ -248,17 +256,15 @@ export async function POST(request: NextRequest) {
       userIdOrEmail: billingOwnerId,
     })
 
-    const explicitStyle =
-      typeof requestedArtStyle === 'string' &&
-      requestedArtStyle.trim() &&
-      requestedArtStyle.trim().toLowerCase() !== 'auto'
-        ? requestedArtStyle.trim()
-        : null
-    const recommendation = recommendArtStyleForStoryline(variant)
-    const effectiveArtStyleId =
-      explicitStyle || recommendation.styleId || resolveVariantArtStyle(variant) || 'photorealistic'
-    const artStyleSuffix = getArtStylePromptSuffix(effectiveArtStyleId)
-    const negativeTerms = getArtStyleNegativeTerms(effectiveArtStyleId)
+    const resolvedBeatStyle = resolveEffectiveBeatArtStyle(variant, {
+      requestedArtStyle,
+      requestedArtStyleSpec,
+      projectMetadata: metadata,
+    })
+    const effectiveArtStyleId = resolvedBeatStyle.styleId
+    const artStyleSuffix = resolvedBeatStyle.promptSuffix
+    const negativeTerms = resolvedBeatStyle.negativeTerms
+    const isPhotoreal = resolvedBeatStyle.isPhotorealistic
 
     const visionChars: Array<Record<string, any>> = Array.isArray(
       metadata.visionPhase?.characters
@@ -291,6 +297,7 @@ export async function POST(request: NextRequest) {
           artStyleId: effectiveArtStyleId,
           artStyleSuffix,
           negativeTerms,
+          isPhotorealistic: isPhotoreal,
         })
 
         // Attach up to 2 Continuity character portrait references matching beat.characters
