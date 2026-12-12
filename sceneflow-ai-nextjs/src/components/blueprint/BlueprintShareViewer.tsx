@@ -1053,6 +1053,7 @@ export function BlueprintShareViewer({ token }: Props) {
               sectionId={s.id}
               title={formatPortalCopy(portalLocale, s.labelKey)}
               variant={reviewVariant}
+              reviewLanguage={reviewLanguage}
               expanded={!!expanded[s.id]}
               onToggle={() => setExpanded((p) => ({ ...p, [s.id]: !p[s.id] }))}
               audio={sectionAudio[s.id]}

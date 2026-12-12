@@ -24,6 +24,8 @@ export interface StoryboardPlayerBeat {
   settingHint: string
   minutes?: number
   imageUrl?: string
+  imageUrlsByLanguage?: Record<string, string>
+  imageHasText?: boolean
   characters: string[]
 }
 
@@ -58,6 +60,19 @@ export function normalizeStoryboardPlayerBeats(
       (typeof raw?.storyboardStillUrl === 'string' && raw.storyboardStillUrl.trim()) ||
       (typeof raw?.stillUrl === 'string' && raw.stillUrl.trim()) ||
       undefined
+    const rawImageUrlsByLang =
+      raw?.imageUrlsByLanguage && typeof raw.imageUrlsByLanguage === 'object'
+        ? (raw.imageUrlsByLanguage as Record<string, unknown>)
+        : null
+    const imageUrlsByLanguage: Record<string, string> = {}
+    if (rawImageUrlsByLang) {
+      for (const [k, v] of Object.entries(rawImageUrlsByLang)) {
+        if (typeof v === 'string' && v.trim()) {
+          imageUrlsByLanguage[k] = v.trim()
+        }
+      }
+    }
+    const imageHasText = typeof raw?.imageHasText === 'boolean' ? raw.imageHasText : undefined
     const characters = Array.isArray(raw?.characters)
       ? raw.characters.map((c) => String(c || '').trim()).filter(Boolean)
       : []
@@ -73,6 +88,8 @@ export function normalizeStoryboardPlayerBeats(
       settingHint,
       minutes,
       imageUrl,
+      ...(Object.keys(imageUrlsByLanguage).length > 0 ? { imageUrlsByLanguage } : {}),
+      ...(typeof imageHasText === 'boolean' ? { imageHasText } : {}),
       characters,
     }
   })

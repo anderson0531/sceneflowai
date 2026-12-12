@@ -8,8 +8,12 @@ import { useShallow } from 'zustand/react/shallow'
 import { useGuideStore } from '@/store/useGuideStore'
 import {
   extractBeatIllustrationsMap,
+  isBeatIllustrationLocalizedForLanguage,
   mergeBeatIllustrationsIntoBeats,
+  normalizeBeatIllustrationLanguage,
+  resolveBeatIllustrationUrl,
 } from '@/lib/blueprint/mergeBeatIllustrations'
+import { LANDING_TRANSLATE_LANGUAGES } from '@/config/landingTranslateLanguages'
 import {
   BEAT_ILLUSTRATION_CONCURRENCY,
   collectBeatIndicesToIllustrate,
@@ -20,7 +24,7 @@ import { recommendArtStyleForStoryline } from '@/lib/blueprint/beatArtStyleRecom
 import { resolveBlueprintToneSummary } from '@/lib/blueprint/formatBlueprintTone'
 import { artStylePresets } from '@/constants/artStylePresets'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import { ChevronDown, MessageSquare, Loader2, Wand2, X, User, Users, Clock, MapPin, Package, Film, ExternalLink, Lightbulb, SparklesIcon, Award, RotateCcw, FileText, ArrowRight, Volume2, Image as ImageIcon, Play } from 'lucide-react'
+import { ChevronDown, MessageSquare, Loader2, Wand2, X, User, Users, Clock, MapPin, Package, Film, ExternalLink, Lightbulb, SparklesIcon, Award, RotateCcw, FileText, ArrowRight, Volume2, Image as ImageIcon, Play, Languages } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 import { Tooltip, TooltipContent, TooltipTrigger, TooltipProvider } from '@/components/ui/tooltip'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
@@ -280,10 +284,29 @@ export function TreatmentCard({
   const [narrationMode, setNarrationMode] = useState<BlueprintNarrationMode>('synopsis')
   const [illustratingBeatKey, setIllustratingBeatKey] = useState<string | null>(null)
   const [illustrateProgress, setIllustrateProgress] = useState<BeatIllustrationProgress | null>(null)
+  const [translatingBeatKey, setTranslatingBeatKey] = useState<string | null>(null)
+  const [translateBeatProgress, setTranslateBeatProgress] = useState<{
+    completed: number
+    total: number
+    translated: number
+    shared: number
+  } | null>(null)
   const [beatIllustrationStyle, setBeatIllustrationStyle] = useState<string>('auto')
   const [storyboardPlayerOpen, setStoryboardPlayerOpen] = useState(false)
   const [storyboardPlayerStartIdx, setStoryboardPlayerStartIdx] = useState(0)
   const illustrateAbortRef = useRef<AbortController | null>(null)
+  const translateIllustrationAbortRef = useRef<AbortController | null>(null)
+
+  const activeIllustrationLang = normalizeBeatIllustrationLanguage(tts.selectedLanguage)
+  const [illustrationTargetLang, setIllustrationTargetLang] = useState<string>(() =>
+    activeIllustrationLang !== 'en' ? activeIllustrationLang : 'es'
+  )
+
+  useEffect(() => {
+    if (activeIllustrationLang !== 'en') {
+      setIllustrationTargetLang(activeIllustrationLang)
+    }
+  }, [activeIllustrationLang])
 
   const openStoryboardPlayer = useCallback(
     (startIndex = 0) => {
@@ -297,11 +320,16 @@ export function TreatmentCard({
   useEffect(() => {
     return () => {
       illustrateAbortRef.current?.abort()
+      translateIllustrationAbortRef.current?.abort()
     }
   }, [])
 
   const handleCancelIllustrateBeats = useCallback(() => {
     illustrateAbortRef.current?.abort()
+  }, [])
+
+  const handleCancelTranslateIllustrations = useCallback(() => {
+    translateIllustrationAbortRef.current?.abort()
   }, [])
 
   const handleIllustrateBeat = useCallback(
@@ -449,6 +477,179 @@ export function TreatmentCard({
       }
     },
     [projectId, beatIllustrationStyle]
+  )
+
+  const handleTranslateBeatIllustrations = useCallback(
+    async (variantId: string, rawTargetLang: string, beatIndex?: number, force = false) => {
+      const { toast } = await import('sonner')
+      if (!projectId || projectId.startsWith('new-project')) {
+        toast.error('Save the Blueprint project before translating illustrations')
+        return
+      }
+      const targetLang = normalizeBeatIllustrationLanguage(rawTargetLang)
+      if (!targetLang || targetLang === 'en') {
+        toast.info('Select a non-English language to translate illustrations')
+        return
+      }
+
+      // Sync Blueprint preview/audio language to the chosen target language so translated frames display immediately.
+      if (normalizeBeatIllustrationLanguage(tts.selectedLanguage) !== targetLang) {
+        tts.setSelectedLanguage(rawTargetLang)
+      }
+
+      const currentVariants = (useGuideStore.getState().guide as any)?.treatmentVariants || []
+      const currentVariant = currentVariants.find((v: any) => v.id === variantId)
+      const rawBeats: Array<Record<string, any>> = Array.isArray(currentVariant?.beats)
+        ? currentVariant.beats
+        : []
+
+      const indices =
+        typeof beatIndex === 'number'
+          ? rawBeats[beatIndex] && resolveBeatIllustrationUrl(rawBeats[beatIndex], 'en')
+            ? [beatIndex]
+            : []
+          : rawBeats
+              .map((b, idx) => ({ idx, hasImg: Boolean(resolveBeatIllustrationUrl(b, 'en')) }))
+              .filter((item) => item.hasImg)
+              .map((item) => item.idx)
+
+      if (indices.length === 0) {
+        toast.info('Generate beat illustrations first before translating')
+        return
+      }
+
+      const key = typeof beatIndex === 'number' ? `${variantId}:${beatIndex}` : `${variantId}:all`
+      const isBatchRun = indices.length > 1
+      const controller = new AbortController()
+      translateIllustrationAbortRef.current = controller
+      setTranslatingBeatKey(key)
+      setTranslateBeatProgress({ completed: 0, total: indices.length, translated: 0, shared: 0 })
+
+      let totalTranslated = 0
+      let totalShared = 0
+      let totalAlready = 0
+      let totalFailed = 0
+      let lastError = ''
+
+      try {
+        for (let pos = 0; pos < indices.length; pos++) {
+          if (controller.signal.aborted) break
+          const idx = indices[pos]!
+          const latestVariants = (useGuideStore.getState().guide as any)?.treatmentVariants || []
+          const latestVariant = latestVariants.find((v: any) => v.id === variantId)
+
+          const res = await fetch('/api/blueprint/beats/translate-illustrations', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            signal: controller.signal,
+            body: JSON.stringify({
+              projectId,
+              variantId,
+              targetLanguage: targetLang,
+              beatIndex: idx,
+              force,
+              ...(Array.isArray(latestVariant?.beats) && latestVariant.beats.length > 0
+                ? { beats: latestVariant.beats }
+                : {}),
+              skipShareSync: isBatchRun,
+            }),
+          })
+          const data = await res.json().catch(() => ({}))
+          if (!res.ok || !data.success) {
+            totalFailed += 1
+            lastError = data.error || `Chapter ${idx + 1} illustration translation failed`
+            if (res.status === 402) {
+              toast.error(lastError)
+              break
+            }
+          } else {
+            totalTranslated += Number(data.translatedCount || 0)
+            totalShared += Number(data.sharedNoTextCount || 0)
+            totalAlready += Number(data.skippedAlreadyTranslatedCount || 0)
+            const patches =
+              data.patchesByIndex && typeof data.patchesByIndex === 'object'
+                ? data.patchesByIndex
+                : extractBeatIllustrationsMap(data.beats)
+            if (Object.keys(patches).length > 0) {
+              const storeVariants = (useGuideStore.getState().guide as any)?.treatmentVariants || []
+              const storeVariant = storeVariants.find((v: any) => v.id === variantId)
+              if (storeVariant && Array.isArray(storeVariant.beats)) {
+                const mergedBeats = mergeBeatIllustrationsIntoBeats(storeVariant.beats, patches)
+                ;(useGuideStore.getState() as any).updateTreatmentVariant?.(variantId, {
+                  beats: mergedBeats,
+                })
+              }
+            }
+          }
+
+          setTranslateBeatProgress({
+            completed: pos + 1,
+            total: indices.length,
+            translated: totalTranslated,
+            shared: totalShared,
+          })
+        }
+
+        if (isBatchRun && (totalTranslated > 0 || totalShared > 0)) {
+          void fetch('/api/blueprint/beats/illustrate', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              projectId,
+              variantId,
+              syncShareOnly: true,
+            }),
+          }).catch(() => {})
+        }
+
+        const langOption = LANDING_TRANSLATE_LANGUAGES.find(
+          (l) => normalizeBeatIllustrationLanguage(l.code) === targetLang
+        )
+        const langLabel = langOption ? langOption.englishName : targetLang.toUpperCase()
+
+        if (controller.signal.aborted) {
+          toast.info(
+            `Cancelled — translated ${totalTranslated}, shared ${totalShared} text-free illustrations`
+          )
+        } else if (totalFailed > 0 && totalTranslated === 0 && totalShared === 0) {
+          toast.error(lastError || 'Illustration translation failed')
+        } else {
+          const parts: string[] = []
+          if (totalTranslated > 0) {
+            parts.push(
+              `Translated ${totalTranslated} illustration${totalTranslated === 1 ? '' : 's'} with text to ${langLabel}`
+            )
+          }
+          if (totalShared > 0) {
+            parts.push(
+              `shared ${totalShared} text-free illustration${totalShared === 1 ? '' : 's'} (0 credits)`
+            )
+          }
+          if (totalAlready > 0 && totalTranslated === 0 && totalShared === 0) {
+            parts.push(
+              `${totalAlready} illustration${totalAlready === 1 ? '' : 's'} already translated for ${langLabel}`
+            )
+          }
+          const summary = parts.join(' · ') || `Illustrations checked for ${langLabel}`
+          if (totalFailed > 0) {
+            toast.warning(`${summary} (${totalFailed} failed)`)
+          } else {
+            toast.success(summary)
+          }
+        }
+      } catch (err) {
+        if (!controller.signal.aborted) {
+          toast.error(err instanceof Error ? err.message : 'Illustration translation failed')
+        }
+      } finally {
+        if (translateIllustrationAbortRef.current === controller) {
+          translateIllustrationAbortRef.current = null
+        }
+        setTranslatingBeatKey(null)
+        setTranslateBeatProgress(null)
+      }
+    },
+    [projectId, tts]
   )
   // Character state removed - all character management moved to Vision phase
 
@@ -1243,6 +1444,73 @@ export function TreatmentCard({
                                   <span>Cancel</span>
                                 </button>
                               )}
+                              {Array.isArray((v as any).beats) &&
+                                (v as any).beats.some((b: any) =>
+                                  Boolean(resolveBeatIllustrationUrl(b, 'en'))
+                                ) && (
+                                  <div className="inline-flex items-center gap-1.5">
+                                    <select
+                                      aria-label="Illustration translation language"
+                                      value={illustrationTargetLang}
+                                      disabled={translatingBeatKey !== null || illustratingBeatKey !== null}
+                                      onChange={(e) => {
+                                        const nextCode = e.target.value
+                                        setIllustrationTargetLang(nextCode)
+                                        tts.setSelectedLanguage(nextCode)
+                                      }}
+                                      className="rounded-lg border border-slate-700/80 bg-slate-900/90 px-2 py-1 text-[11px] font-medium text-slate-200 hover:border-purple-500/50 focus:border-purple-400 focus:outline-none disabled:opacity-50"
+                                      title="Target language for translating illustrations with visible text"
+                                    >
+                                      {LANDING_TRANSLATE_LANGUAGES.filter((l) => l.code !== 'en').map(
+                                        (lang) => (
+                                          <option
+                                            key={lang.code}
+                                            value={normalizeBeatIllustrationLanguage(lang.code)}
+                                          >
+                                            {lang.name}
+                                          </option>
+                                        )
+                                      )}
+                                    </select>
+                                    <button
+                                      type="button"
+                                      disabled={
+                                        translatingBeatKey !== null || illustratingBeatKey !== null
+                                      }
+                                      onClick={() =>
+                                        void handleTranslateBeatIllustrations(
+                                          v.id,
+                                          illustrationTargetLang
+                                        )
+                                      }
+                                      className="inline-flex items-center gap-1.5 rounded-lg border border-purple-500/35 bg-purple-500/10 hover:bg-purple-500/20 disabled:opacity-50 px-2.5 py-1 text-xs font-medium text-purple-200 transition"
+                                      title="Scan illustrations for visible text/captions and translate only those with text; text-free illustrations are shared across languages at 0 credits"
+                                    >
+                                      {translatingBeatKey === `${v.id}:all` ? (
+                                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                                      ) : (
+                                        <Languages className="w-3.5 h-3.5 text-purple-300" />
+                                      )}
+                                      <span>
+                                        {translatingBeatKey === `${v.id}:all` &&
+                                        translateBeatProgress
+                                          ? `Translating ${translateBeatProgress.completed}/${translateBeatProgress.total}…`
+                                          : 'Translate Illustrations'}
+                                      </span>
+                                    </button>
+                                    {translatingBeatKey === `${v.id}:all` && (
+                                      <button
+                                        type="button"
+                                        onClick={handleCancelTranslateIllustrations}
+                                        className="inline-flex items-center gap-1 rounded-lg border border-slate-600/70 bg-slate-900/80 hover:border-rose-500/50 hover:text-rose-200 px-2 py-1 text-xs font-medium text-slate-300 transition"
+                                        title="Cancel remaining illustration translations"
+                                      >
+                                        <X className="w-3 h-3" />
+                                        <span>Cancel</span>
+                                      </button>
+                                    )}
+                                  </div>
+                                )}
                             </div>
                           )
                         })()}
@@ -1284,11 +1552,23 @@ export function TreatmentCard({
                             )
                             const beatEra = typeof b.eraOrAge === 'string' ? b.eraOrAge.trim() : ''
                             const beatImpact = typeof b.impact === 'string' ? b.impact.trim() : ''
-                            const beatImg = b.imageUrl || b.storyboardStillUrl || b.stillUrl || ''
+                            const beatImg = resolveBeatIllustrationUrl(b, activeIllustrationLang)
+                            const isBeatLocalizedImg = isBeatIllustrationLocalizedForLanguage(
+                              b,
+                              activeIllustrationLang
+                            )
+                            const isBeatSharedNoText =
+                              activeIllustrationLang !== 'en' &&
+                              Boolean(beatImg) &&
+                              !isBeatLocalizedImg &&
+                              b.imageHasText === false
                             const isThisBeatIllustrating =
                               illustratingBeatKey === `${v.id}:${idx}` ||
                               (illustratingBeatKey === `${v.id}:all` &&
                                 Boolean(illustrateProgress?.activeIndices.includes(idx)))
+                            const isThisBeatTranslating =
+                              translatingBeatKey === `${v.id}:${idx}` ||
+                              translatingBeatKey === `${v.id}:all`
                             const beatCharacters: string[] = Array.isArray(b.characters)
                               ? b.characters.map((ch: unknown) => String(ch || '').trim()).filter(Boolean)
                               : []
@@ -1303,6 +1583,16 @@ export function TreatmentCard({
                                     className="w-full h-full object-cover"
                                     loading="lazy"
                                   />
+                                  {isBeatLocalizedImg ? (
+                                    <span className="absolute top-2 right-2 inline-flex items-center gap-1 rounded-full border border-purple-400/50 bg-slate-950/80 backdrop-blur px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-purple-200">
+                                      <Languages className="w-3 h-3 text-purple-300" />
+                                      Translated ({activeIllustrationLang})
+                                    </span>
+                                  ) : isBeatSharedNoText ? (
+                                    <span className="absolute top-2 right-2 inline-flex items-center gap-1 rounded-full border border-emerald-400/40 bg-slate-950/80 backdrop-blur px-2 py-0.5 text-[10px] font-medium text-emerald-200">
+                                      Shared · No text
+                                    </span>
+                                  ) : null}
                                 </div>
                               ) : null}
                               <div className="flex items-start justify-between gap-3">
@@ -1329,20 +1619,45 @@ export function TreatmentCard({
                                     <span>Play</span>
                                   </button>
                                   {projectId && !projectId.startsWith('new-project') && (
-                                    <button
-                                      type="button"
-                                      disabled={illustratingBeatKey !== null}
-                                      onClick={() => void handleIllustrateBeat(v.id, idx, true)}
-                                      className="inline-flex items-center gap-1 rounded border border-slate-600/70 bg-slate-900/70 hover:border-cyan-500/40 px-2 py-0.5 text-[11px] text-slate-300 hover:text-cyan-200 disabled:opacity-50"
-                                      title={beatImg ? 'Regenerate storyboard frame' : 'Generate 16:9 storyboard frame'}
-                                    >
-                                      {isThisBeatIllustrating ? (
-                                        <Loader2 className="w-3 h-3 animate-spin" />
-                                      ) : (
-                                        <ImageIcon className="w-3 h-3 text-cyan-400" />
+                                    <>
+                                      <button
+                                        type="button"
+                                        disabled={illustratingBeatKey !== null || translatingBeatKey !== null}
+                                        onClick={() => void handleIllustrateBeat(v.id, idx, true)}
+                                        className="inline-flex items-center gap-1 rounded border border-slate-600/70 bg-slate-900/70 hover:border-cyan-500/40 px-2 py-0.5 text-[11px] text-slate-300 hover:text-cyan-200 disabled:opacity-50"
+                                        title={beatImg ? 'Regenerate storyboard frame' : 'Generate 16:9 storyboard frame'}
+                                      >
+                                        {isThisBeatIllustrating ? (
+                                          <Loader2 className="w-3 h-3 animate-spin" />
+                                        ) : (
+                                          <ImageIcon className="w-3 h-3 text-cyan-400" />
+                                        )}
+                                        <span>{beatImg ? 'Redraw' : 'Illustrate'}</span>
+                                      </button>
+                                      {beatImg && activeIllustrationLang !== 'en' && (
+                                        <button
+                                          type="button"
+                                          disabled={illustratingBeatKey !== null || translatingBeatKey !== null}
+                                          onClick={() =>
+                                            void handleTranslateBeatIllustrations(
+                                              v.id,
+                                              activeIllustrationLang,
+                                              idx,
+                                              true
+                                            )
+                                          }
+                                          className="inline-flex items-center gap-1 rounded border border-purple-500/40 bg-purple-500/10 hover:bg-purple-500/20 px-2 py-0.5 text-[11px] text-purple-200 disabled:opacity-50"
+                                          title={`Check for visible text and translate this illustration into ${activeIllustrationLang.toUpperCase()} (text-free frames stay shared)`}
+                                        >
+                                          {isThisBeatTranslating ? (
+                                            <Loader2 className="w-3 h-3 animate-spin" />
+                                          ) : (
+                                            <Languages className="w-3 h-3 text-purple-300" />
+                                          )}
+                                          <span>{isBeatLocalizedImg ? 'Re-translate' : 'Translate'}</span>
+                                        </button>
                                       )}
-                                      <span>{beatImg ? 'Redraw' : 'Illustrate'}</span>
-                                    </button>
+                                    </>
                                   )}
                                   <div className="text-xs px-2 py-0.5 rounded border border-emerald-500/30 bg-emerald-500/10 text-emerald-300 font-medium">{t('fields.minutesSuffix', { value: Number(b.minutes||0).toFixed(2) })}</div>
                                 </div>

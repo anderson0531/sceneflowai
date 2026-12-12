@@ -56,6 +56,7 @@ import { resolveBlueprintToneSummary } from '@/lib/blueprint/formatBlueprintTone
 import { resolveShareChapterMusicSource } from '@/lib/blueprint/chapterBackgroundMusic'
 import { ChapterMusicPlayer } from '@/lib/blueprint/chapterMusicPlayer'
 import { analyzeBeatEmotion } from '@/lib/blueprint/blueprintEmotionalDirection'
+import { resolveBeatIllustrationUrl } from '@/lib/blueprint/mergeBeatIllustrations'
 
 interface NormalizedReviewBeat {
   title?: string
@@ -68,6 +69,8 @@ interface NormalizedReviewBeat {
   imageUrl?: string
   storyboardStillUrl?: string
   stillUrl?: string
+  imageUrlsByLanguage?: Record<string, string>
+  imageHasText?: boolean
   deliveryFormat?: string
   deliveryFormatHint?: string
   settingHint?: string
@@ -117,6 +120,7 @@ function IllustratedBeatsList({
   allowTts,
   audioGenerating = false,
   locale = 'en',
+  reviewLanguage,
 }: {
   beats: NormalizedReviewBeat[]
   variant: Record<string, unknown>
@@ -128,6 +132,7 @@ function IllustratedBeatsList({
   allowTts?: boolean
   audioGenerating?: boolean
   locale?: ClientPortalLocale
+  reviewLanguage?: string
 }) {
   const [playingIdx, setPlayingIdx] = useState<number | null>(null)
   const [sequenceMode, setSequenceMode] = useState(false)
@@ -419,7 +424,7 @@ function IllustratedBeatsList({
           const beatImpact = typeof b.impact === 'string' ? b.impact.trim() : ''
           const beatSetting = typeof b.settingHint === 'string' ? b.settingHint.trim() : ''
           const beatIntent = typeof b.intent === 'string' ? b.intent.trim() : ''
-          const beatImage = b.imageUrl || b.storyboardStillUrl || b.stillUrl || ''
+          const beatImage = resolveBeatIllustrationUrl(b, reviewLanguage || locale)
           const formatRaw = b.deliveryFormat || b.deliveryFormatHint || ''
           const isArchival = formatRaw === 'archival_photo'
           const isAiVideo = formatRaw === 'ai_reenactment'
@@ -631,6 +636,7 @@ function SectionContent({
   audioGenerating,
   clientMode,
   locale = 'en',
+  reviewLanguage,
 }: {
   sectionId: BlueprintFixSection
   variant: Record<string, unknown>
@@ -645,6 +651,7 @@ function SectionContent({
   audioGenerating?: boolean
   clientMode?: boolean
   locale?: ClientPortalLocale
+  reviewLanguage?: string
 }) {
   const fieldStack = sectionId === 'story' ? 'space-y-4' : 'space-y-3'
   const fieldLabels = getBlueprintShareFieldCopy(locale)
@@ -889,6 +896,7 @@ function SectionContent({
           allowTts={allowTts}
           audioGenerating={audioGenerating}
           locale={locale}
+          reviewLanguage={reviewLanguage}
         />
       )
     }
@@ -1000,6 +1008,7 @@ type Props = {
   omitTitleInCore?: boolean
   translationNarration?: string
   locale?: ClientPortalLocale
+  reviewLanguage?: string
 }
 
 export function BlueprintReviewSection({
@@ -1024,6 +1033,7 @@ export function BlueprintReviewSection({
   omitTitleInCore,
   translationNarration,
   locale = 'en',
+  reviewLanguage,
 }: Props) {
   const theme = BLUEPRINT_REVIEW_SECTION_THEME[sectionId]
   const SectionIcon = theme.Icon
@@ -1111,6 +1121,7 @@ export function BlueprintReviewSection({
             audioGenerating={audioPlayerStatus === 'preparing'}
             clientMode={clientMode}
             locale={locale}
+            reviewLanguage={reviewLanguage}
           />
 
           {canFeedback && onFeedbackChange && (

@@ -38,6 +38,7 @@ import {
 } from '@/lib/blueprint/blueprintEmotionalDirection'
 import type { BlueprintBeatAudioMap } from '@/lib/blueprint/shareTypes'
 import { isSameShareAudioLanguage } from '@/lib/blueprint/shareAudioPayload'
+import { resolveBeatIllustrationUrl } from '@/lib/blueprint/mergeBeatIllustrations'
 import {
   buildChapterSpokenScript,
   formatPlayerClock,
@@ -985,7 +986,7 @@ export function BlueprintStoryboardPlayer({
     : chapters
 
   const activeBeat = displayChapters[currentIndex] || displayChapters[0]!
-  const activeImage = activeBeat.imageUrl || heroImageUrl
+  const activeImage = resolveBeatIllustrationUrl(activeBeat, language) || heroImageUrl
   const kenBurns = getKenBurnsMotionForChapter(activeBeat.index, durationSec)
   const studioCaptionKey = `${activeBeat.index}:${language}:${voiceId}:${(directorNotes || '').trim()}`
   const activeCaption =
@@ -1563,7 +1564,7 @@ export function BlueprintStoryboardPlayer({
               const isActive = chapter.index === currentIndex
               const hasShareAudio =
                 mode === 'share' ? Boolean(beatAudioMap?.[String(chapter.index)]?.url) : true
-              const thumbImg = chapter.imageUrl || heroImageUrl
+              const thumbImg = resolveBeatIllustrationUrl(chapter, language) || heroImageUrl
               return (
                 <button
                   key={chapter.index}

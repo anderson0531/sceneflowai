@@ -337,6 +337,7 @@ export async function POST(request: NextRequest) {
           imageUrl: blobUrl,
           storyboardStillUrl: blobUrl,
           illustratedAt,
+          clearLocalizedImages: true,
         }
         illustratedByIndex[idx] = imagePatch
         beats[idx] = {
