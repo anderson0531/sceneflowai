@@ -51,6 +51,14 @@ describe('Blueprint Share chapter background music', () => {
       })
     ).toBe('intimate_warm')
 
+    expect(
+      resolveChapterMusicMood({
+        title: 'Dockside Playbook',
+        genre: 'Comedic Life Coaching',
+        tone: 'Wry, witty, uplifting mentor comedy',
+      })
+    ).toBe('upbeat_modern')
+
     expect(resolveChapterMusicMood({ title: 'Untitled' })).toBe('prestige_drama')
   })
 

@@ -1,20 +1,31 @@
 /**
- * Genre- & Tone-Matched Background Music for Blueprint Share Chapter Narration
+ * Genre- & Tone-Matched Background Music for Blueprint Share & Studio Chapter Narration
  *
- * Selects an appropriate cinematic underscore profile from a Blueprint's genre,
- * tone, and visual style, builds a bespoke instrumental Lyria prompt for
+ * Selects an upbeat, compelling, cinematic underscore profile from a Blueprint's
+ * genre, tone, and visual style, builds a bespoke instrumental Lyria prompt for
  * creator-triggered share audio generation, and resolves the client playback
- * source (creator-generated Lyria MP3 > static ambient track > warm Web Audio
- * cinematic underscore bed).
+ * source (creator-generated Lyria MP3 > curated static track > melodic, rhythmic
+ * Web Audio plucked-arpeggio & warm pad underscore).
  */
 
 export type ChapterMusicMood =
+  | 'upbeat_modern'
   | 'thriller_scifi'
   | 'prestige_drama'
   | 'documentary'
   | 'epic_adventure'
   | 'intimate_warm'
   | 'luxury_ambient'
+
+export const CHAPTER_MUSIC_MOOD_ORDER: readonly ChapterMusicMood[] = [
+  'upbeat_modern',
+  'epic_adventure',
+  'documentary',
+  'intimate_warm',
+  'luxury_ambient',
+  'prestige_drama',
+  'thriller_scifi',
+] as const
 
 export interface ChapterMusicProfile {
   mood: ChapterMusicMood
@@ -23,123 +34,165 @@ export interface ChapterMusicProfile {
   staticTrackUrl?: string
   /** Target playback volume for MP3 underscore under narration (0–1). */
   mp3Volume: number
-  /** Target master gain for Web Audio synthesized cinematic pad under narration. */
+  /** Target master gain for Web Audio synthesized underscore under narration. */
   synthGain: number
-  /** Low-pass filter cutoff (Hz) kept below vocal presence band (1kHz–4kHz). */
+  /** Base tempo in BPM for the rhythmic plucked-arpeggio groove. */
+  bpm: number
+  /** Relative gain (0–1) for the melodic acoustic/electric-piano arpeggiator layer. */
+  arpeggioGain: number
+  /** Low-pass filter cutoff (Hz) kept warm below the vocal presence band. */
   filterCutoffHz: number
-  /** Slow filter breathing LFO rate (Hz). */
+  /** Filter breathing LFO rate (Hz). */
   lfoRateHz: number
-  /** 3-step chord progression (Hz) for subtle harmonic motion across chapters. */
+  /** 4-step uplifting chord progression (Hz) for musical motion across chapters. */
   chordsHz: ReadonlyArray<readonly number[]>
-  /** Root bass pedal notes (Hz) paired with each chord step. */
+  /** Root bass notes (Hz) paired with each chord step. */
   bassHz: readonly number[]
   /** Prompt phrasing used when generating a bespoke Lyria instrumental score. */
   lyriaStyleBrief: string
 }
 
 const CHAPTER_MUSIC_PROFILES: Record<ChapterMusicMood, ChapterMusicProfile> = {
-  thriller_scifi: {
-    mood: 'thriller_scifi',
-    label: 'Atmospheric Thriller Score',
-    mp3Volume: 0.17,
-    synthGain: 0.11,
-    filterCutoffHz: 540,
-    lfoRateHz: 0.08,
-    // Dm9 -> Bbmaj7/D -> Asus4 (dark, tense, cinematic sci-fi thriller)
+  upbeat_modern: {
+    mood: 'upbeat_modern',
+    label: 'Upbeat & Inspiring Score',
+    mp3Volume: 0.19,
+    synthGain: 0.12,
+    bpm: 108,
+    arpeggioGain: 0.34,
+    filterCutoffHz: 940,
+    lfoRateHz: 0.16,
+    // Cadd9 -> G6 -> Am7 -> Fmaj9 (bright, uplifting, infectious modern groove)
     chordsHz: [
-      [146.83, 174.61, 220.0, 261.63, 329.63],
-      [146.83, 174.61, 233.08, 293.66, 329.63],
-      [146.83, 164.81, 220.0, 293.66, 329.63],
+      [261.63, 293.66, 329.63, 392.0, 523.25],
+      [196.0, 246.94, 293.66, 329.63, 392.0],
+      [220.0, 261.63, 329.63, 392.0, 493.88],
+      [174.61, 220.0, 261.63, 329.63, 392.0],
     ],
-    bassHz: [73.42, 58.27, 55.0],
+    bassHz: [130.81, 98.0, 110.0, 87.31],
     lyriaStyleBrief:
-      'Dramatic sci-fi thriller film score, pulsing deep analog synth bass, rising cinematic string swells, tense percussive momentum, dark atmospheric suspense with emotional lift beneath dramatic voiceover narration',
+      'Upbeat, energetic, feel-good modern cinematic underscore, bright plucked acoustic guitar and warm electric piano grooves, crisp light rhythmic percussion, optimistic melodic hooks and compelling forward momentum crafted for engaging narration',
   },
   epic_adventure: {
     mood: 'epic_adventure',
     label: 'Cinematic Adventure Score',
-    mp3Volume: 0.18,
-    synthGain: 0.11,
-    filterCutoffHz: 680,
-    lfoRateHz: 0.1,
-    // D5/9 -> Cmaj9 -> Gsus2 (expansive, heroic Dorian lift)
+    mp3Volume: 0.19,
+    synthGain: 0.12,
+    bpm: 112,
+    arpeggioGain: 0.32,
+    filterCutoffHz: 860,
+    lfoRateHz: 0.14,
+    // Dadd9 -> A6 -> Bm7 -> Gmaj9 (soaring, heroic, upbeat forward drive)
     chordsHz: [
-      [146.83, 220.0, 293.66, 329.63],
-      [130.81, 196.0, 246.94, 293.66],
-      [196.0, 220.0, 293.66, 392.0],
+      [293.66, 329.63, 369.99, 440.0, 587.33],
+      [220.0, 277.18, 329.63, 369.99, 440.0],
+      [246.94, 293.66, 369.99, 440.0, 554.37],
+      [196.0, 246.94, 293.66, 369.99, 440.0],
     ],
-    bassHz: [73.42, 65.41, 98.0],
+    bassHz: [146.83, 110.0, 123.47, 98.0],
     lyriaStyleBrief:
-      'Sweeping cinematic adventure film score, soaring orchestral strings, heroic French horn swells, driving cinematic percussion pulse, dynamic builds and emotional peaks crafted for dramatic storytelling narration',
+      'Uplifting sweeping cinematic adventure score, soaring bright orchestral strings, energetic rhythmic marimba and percussion pulse, heroic French horn lift and compelling momentum crafted for inspiring storytelling narration',
   },
   documentary: {
     mood: 'documentary',
-    label: 'Documentary Underscore',
-    mp3Volume: 0.17,
-    synthGain: 0.1,
-    filterCutoffHz: 640,
-    lfoRateHz: 0.07,
-    // Am9 -> Fmaj7 -> Cmaj9 (thoughtful, investigative, grounded prestige doc)
+    label: 'Modern Documentary Groove',
+    mp3Volume: 0.18,
+    synthGain: 0.11,
+    bpm: 104,
+    arpeggioGain: 0.31,
+    filterCutoffHz: 840,
+    lfoRateHz: 0.12,
+    // Cmaj9 -> G6 -> Em7 -> Fmaj9 (curious, bright, compelling modern doc groove)
     chordsHz: [
-      [110.0, 164.81, 196.0, 246.94, 261.63],
-      [174.61, 220.0, 261.63, 329.63],
-      [130.81, 196.0, 246.94, 293.66],
+      [261.63, 329.63, 392.0, 493.88, 587.33],
+      [196.0, 246.94, 293.66, 329.63, 392.0],
+      [164.81, 246.94, 293.66, 329.63, 392.0],
+      [174.61, 220.0, 261.63, 329.63, 392.0],
     ],
-    bassHz: [55.0, 87.31, 65.41],
+    bassHz: [130.81, 98.0, 82.41, 87.31],
     lyriaStyleBrief:
-      'Compelling prestige documentary film score, expressive piano motifs, swelling cello and violin ensemble, building investigative momentum and emotional drama beneath cinematic narration',
+      'Compelling, energetic modern documentary underscore, crisp rhythmic marimba and felt piano arpeggios, bright pizzicato strings, inquisitive forward pulse and uplifting momentum beneath engaging voiceover narration',
   },
   intimate_warm: {
     mood: 'intimate_warm',
-    label: 'Warm Emotional Score',
+    label: 'Warm Uplifting Score',
     mp3Volume: 0.18,
-    synthGain: 0.1,
-    filterCutoffHz: 700,
-    lfoRateHz: 0.06,
-    // Ebmaj7 -> Cm9 -> Abmaj7 (tender, human, nostalgic warmth)
+    synthGain: 0.11,
+    bpm: 98,
+    arpeggioGain: 0.28,
+    filterCutoffHz: 860,
+    lfoRateHz: 0.11,
+    // Gmaj9 -> Dadd9 -> Em7 -> Cmaj9 (sunlit, heartwarming, optimistic human glow)
     chordsHz: [
-      [155.56, 196.0, 233.08, 293.66],
-      [130.81, 155.56, 196.0, 233.08, 293.66],
-      [103.83, 155.56, 207.65, 246.94],
+      [196.0, 246.94, 293.66, 369.99, 440.0],
+      [293.66, 329.63, 369.99, 440.0, 587.33],
+      [164.81, 246.94, 293.66, 392.0, 493.88],
+      [261.63, 329.63, 392.0, 493.88, 587.33],
     ],
-    bassHz: [77.78, 65.41, 103.83],
+    bassHz: [98.0, 146.83, 82.41, 130.81],
     lyriaStyleBrief:
-      'Deeply moving cinema underscore, expressive soaring strings and heartfelt felt piano, sweeping emotional swells and tender vulnerability crafted to evoke emotion beneath voiceover narration',
+      'Heartwarming, sunlit, uplifting cinema underscore, gentle acoustic guitar fingerpicking, hopeful bright felt piano melodies, warm radiant string swells crafted to inspire beneath expressive narration',
   },
   luxury_ambient: {
     mood: 'luxury_ambient',
-    label: 'Ambient Lounge Score',
-    staticTrackUrl: '/media/property-tours/demo/music-twilight-lounge.mp3',
-    mp3Volume: 0.16,
-    synthGain: 0.09,
-    filterCutoffHz: 720,
-    lfoRateHz: 0.06,
-    // Fmaj9 -> Dm9 -> Bbmaj7
+    label: 'Sunlit Coastal Lounge',
+    staticTrackUrl: '/media/property-tours/demo/music-coastal-ambient.mp3',
+    mp3Volume: 0.18,
+    synthGain: 0.11,
+    bpm: 102,
+    arpeggioGain: 0.29,
+    filterCutoffHz: 880,
+    lfoRateHz: 0.12,
+    // Fmaj9 -> Cmaj9 -> G6 -> Dm9 (breezy, aspirational luxury groove)
     chordsHz: [
-      [174.61, 220.0, 261.63, 329.63],
-      [146.83, 174.61, 220.0, 261.63],
-      [116.54, 174.61, 220.0, 293.66],
+      [174.61, 220.0, 261.63, 329.63, 392.0],
+      [261.63, 329.63, 392.0, 493.88, 587.33],
+      [196.0, 246.94, 293.66, 329.63, 392.0],
+      [146.83, 220.0, 261.63, 329.63, 440.0],
     ],
-    bassHz: [87.31, 73.42, 58.27],
+    bassHz: [87.31, 130.81, 98.0, 146.83],
     lyriaStyleBrief:
-      'Refined luxury cinematic underscore, lush warm synth pads, uplifting modern lounge grooves, inspiring harmonic blooms beneath expressive voiceover narration',
+      'Uplifting, sunlit luxury architectural lounge score, bright electric piano grooves, breezy modern percussive rhythm, aspirational harmonic blooms beneath expressive voiceover narration',
   },
   prestige_drama: {
     mood: 'prestige_drama',
-    label: 'Cinematic Drama Score',
-    mp3Volume: 0.17,
-    synthGain: 0.1,
-    filterCutoffHz: 620,
-    lfoRateHz: 0.075,
-    // Cm9 -> Abmaj7 -> Gm7 (evocative, prestige cinema strings/pads)
+    label: 'Compelling Modern Cinema',
+    mp3Volume: 0.18,
+    synthGain: 0.11,
+    bpm: 100,
+    arpeggioGain: 0.3,
+    filterCutoffHz: 840,
+    lfoRateHz: 0.12,
+    // Fmaj9 -> Cmaj9 -> G6 -> Am9 (warm, cinematic, optimistic forward motion — never dreary)
     chordsHz: [
-      [130.81, 155.56, 196.0, 233.08, 293.66],
-      [103.83, 155.56, 207.65, 261.63],
-      [98.0, 146.83, 196.0, 233.08],
+      [174.61, 220.0, 261.63, 329.63, 392.0],
+      [261.63, 329.63, 392.0, 493.88, 587.33],
+      [196.0, 246.94, 293.66, 329.63, 440.0],
+      [220.0, 261.63, 329.63, 392.0, 493.88],
     ],
-    bassHz: [65.41, 51.91, 49.0],
+    bassHz: [87.31, 130.81, 98.0, 110.0],
     lyriaStyleBrief:
-      'Sweeping prestige cinema drama score, expressive string ensemble, resonant cello surges, emotional crescendos and dramatic tension designed to elevate cinematic storytelling narration',
+      'Compelling, uplifting modern cinema underscore, rhythmic bright piano ostinato, warm soaring string ensemble, crisp forward energy and inspiring emotional lift designed to captivate beneath storytelling narration',
+  },
+  thriller_scifi: {
+    mood: 'thriller_scifi',
+    label: 'Propulsive Sci-Fi Pulse',
+    mp3Volume: 0.18,
+    synthGain: 0.11,
+    bpm: 108,
+    arpeggioGain: 0.3,
+    filterCutoffHz: 680,
+    lfoRateHz: 0.14,
+    // Dm9 -> Fmaj7 -> Cmaj9 -> Gsus4 (sleek, driving, energizing — high-momentum sci-fi)
+    chordsHz: [
+      [146.83, 220.0, 261.63, 329.63, 440.0],
+      [174.61, 220.0, 261.63, 329.63, 440.0],
+      [261.63, 329.63, 392.0, 493.88, 587.33],
+      [196.0, 261.63, 293.66, 392.0, 440.0],
+    ],
+    bassHz: [73.42, 87.31, 130.81, 98.0],
+    lyriaStyleBrief:
+      'Sleek, propulsive sci-fi thriller score, crisp rhythmic synth arpeggios, tight energetic pulse, soaring modern string lifts and compelling high-stakes momentum beneath dramatic voiceover narration',
   },
 }
 
@@ -190,6 +243,14 @@ export function resolveChapterMusicMood(
     )
   ) {
     return 'luxury_ambient'
+  }
+
+  if (
+    /\b(comed\w*|sitcom|humor\w*|witty|satir\w*|life\s*coach\w*|coaching|mentor\w*|uplift\w*|upbeat|playful|feel[- ]good|motivational|self[- ]help|podcast|talk\s*show|startup|entrepreneur|marketing|commercial|brand\s*story|lifestyle|how[- ]to|tutorial)\b/.test(
+      combined
+    )
+  ) {
+    return 'upbeat_modern'
   }
 
   if (
@@ -249,7 +310,7 @@ export function buildBlueprintChapterMusicPrompt(
   const prompt = [
     profile.lyriaStyleBrief + '.',
     ...contextParts,
-    'Strictly instrumental cinematic film score, zero vocals, zero lyrics, rich orchestral dynamics with expressive emotional swells and driving momentum suitable beneath dramatic voiceover narration.',
+    'Strictly instrumental cinematic film score, zero vocals, zero lyrics, upbeat compelling energy, bright melodic movement and clean headroom beneath voiceover narration.',
   ].join(' ')
 
   return { mood, prompt }
@@ -271,10 +332,10 @@ export type ResolvedChapterMusicSource =
     }
 
 /**
- * Resolve the background music playback source for Blueprint Share chapter narration:
+ * Resolve the background music playback source for Blueprint Share & Studio chapter narration:
  * 1. Creator-generated Lyria underscore (`chapterMusicUrl`) if present.
- * 2. Curated static ambient MP3 track if the mood provides one (`luxury_ambient`).
- * 3. Instant zero-latency Web Audio cinematic pad underscore matched to genre/tone.
+ * 2. Curated static MP3 track if the mood provides one (`luxury_ambient`).
+ * 3. Instant zero-latency Web Audio upbeat plucked-arpeggio & warm pad underscore.
  */
 export function resolveShareChapterMusicSource(params: {
   chapterMusicUrl?: string | null

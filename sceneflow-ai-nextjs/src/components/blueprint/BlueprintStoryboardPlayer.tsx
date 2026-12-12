@@ -30,7 +30,11 @@ import {
   BLUEPRINT_TTS_RATE_LIMIT_COOLDOWN_MS,
   isTtsRateLimitError,
 } from '@/lib/blueprint/blueprintAudioPacer'
-import { resolveShareChapterMusicSource } from '@/lib/blueprint/chapterBackgroundMusic'
+import {
+  CHAPTER_MUSIC_MOOD_ORDER,
+  resolveShareChapterMusicSource,
+  type ChapterMusicMood,
+} from '@/lib/blueprint/chapterBackgroundMusic'
 import { ChapterMusicPlayer } from '@/lib/blueprint/chapterMusicPlayer'
 import {
   analyzeBeatEmotion,
@@ -138,6 +142,7 @@ export function BlueprintStoryboardPlayer({
   const [isLoadingAudio, setIsLoadingAudio] = useState(false)
   const [narrationMuted, setNarrationMuted] = useState(false)
   const [musicEnabled, setMusicEnabled] = useState(true)
+  const [selectedMusicMoodOverride, setSelectedMusicMoodOverride] = useState<ChapterMusicMood | null>(null)
   const [showCaptions, setShowCaptions] = useState(true)
   const [isFullscreen, setIsFullscreen] = useState(false)
   const [fsControlsVisible, setFsControlsVisible] = useState(true)
@@ -325,11 +330,11 @@ export function BlueprintStoryboardPlayer({
   const musicSource = useMemo(
     () =>
       resolveShareChapterMusicSource({
-        chapterMusicUrl,
-        chapterMusicMood,
+        chapterMusicUrl: selectedMusicMoodOverride ? undefined : chapterMusicUrl,
+        chapterMusicMood: selectedMusicMoodOverride ?? chapterMusicMood,
         treatment: variant ?? { title, genre },
       }),
-    [chapterMusicUrl, chapterMusicMood, variant, title, genre]
+    [chapterMusicUrl, chapterMusicMood, selectedMusicMoodOverride, variant, title, genre]
   )
 
   const chapterEmotionProfiles = useMemo(
@@ -1475,6 +1480,22 @@ export function BlueprintStoryboardPlayer({
                   {musicEnabled ? uiCopy.scoreOn : uiCopy.scoreOff}
                 </span>
               </button>
+
+              {musicEnabled && !chapterMusicUrl && (
+                <select
+                  aria-label="Background score mood"
+                  value={musicSource.mood}
+                  onChange={(e) => setSelectedMusicMoodOverride(e.target.value as ChapterMusicMood)}
+                  className="hidden md:inline-block rounded-lg border border-purple-500/30 bg-slate-900/90 px-2 py-1.5 text-xs text-purple-100 hover:border-purple-400/60 focus:border-purple-400 focus:outline-none max-w-[175px] truncate"
+                  title={localizedMoodLabel}
+                >
+                  {CHAPTER_MUSIC_MOOD_ORDER.map((moodId) => (
+                    <option key={moodId} value={moodId}>
+                      {getLocalizedMusicMoodLabel(uiCopy, moodId)}
+                    </option>
+                  ))}
+                </select>
+              )}
             </div>
 
             {/* Center: Chapter Transport (LTR icon ordering for familiar media controls) */}

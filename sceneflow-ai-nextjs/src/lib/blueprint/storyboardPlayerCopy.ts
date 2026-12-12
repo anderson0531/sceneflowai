@@ -51,6 +51,7 @@ export interface StoryboardPlayerStrings {
   noticeNotPublishedInLang: string
   noticeBeatNotGenerated: string
   noticeNotPublishedYet: string
+  mood_upbeat_modern: string
   mood_thriller_scifi: string
   mood_epic_adventure: string
   mood_documentary: string
@@ -99,6 +100,7 @@ export const STORYBOARD_PLAYER_COPY_KEYS = [
   'noticeNotPublishedInLang',
   'noticeBeatNotGenerated',
   'noticeNotPublishedYet',
+  'mood_upbeat_modern',
   'mood_thriller_scifi',
   'mood_epic_adventure',
   'mood_documentary',
@@ -148,7 +150,8 @@ const EN: StoryboardPlayerStrings = {
   noticeBeatNotGenerated: 'Chapter narration not generated for this beat — advancing with background score.',
   noticeNotPublishedYet:
     'Narration audio has not been published for this shared Blueprint yet — playing visual storyboard with background score. (Creator: publish audio in Studio → Collaborate → Reviewer Audio.)',
-  mood_thriller_scifi: 'Atmospheric Thriller Score',
+  mood_upbeat_modern: 'Upbeat & Inspiring Score',
+  mood_thriller_scifi: 'Propulsive Sci-Fi Pulse',
   mood_epic_adventure: 'Cinematic Adventure Score',
   mood_documentary: 'Documentary Underscore',
   mood_prestige_drama: 'Prestige Drama Score',
@@ -199,6 +202,7 @@ export const STORYBOARD_PLAYER_COPY: Record<ClientPortalLocale, StoryboardPlayer
     noticeBeatNotGenerated: 'Narración no generada para este capítulo — avanzando con música de fondo.',
     noticeNotPublishedYet:
       'La narración de audio aún no se ha publicado para este Blueprint compartido — reproduciendo storyboard visual con música de fondo. (Creador: publica el audio en Studio → Colaborar → Audio del revisor.)',
+    mood_upbeat_modern: 'Banda sonora vibrante e inspiradora',
     mood_thriller_scifi: 'Banda sonora de thriller atmosférico',
     mood_epic_adventure: 'Banda sonora de aventura épica',
     mood_documentary: 'Música de fondo documental',
@@ -247,6 +251,7 @@ export const STORYBOARD_PLAYER_COPY: Record<ClientPortalLocale, StoryboardPlayer
     noticeBeatNotGenerated: 'Narração não gerada para este capítulo — avançando com trilha sonora.',
     noticeNotPublishedYet:
       'A narração ainda não foi publicada para este Blueprint compartilhado — exibindo storyboard visual com trilha sonora. (Criador: publique o áudio em Studio → Colaborar → Áudio do revisor.)',
+    mood_upbeat_modern: 'Trilha vibrante e inspiradora',
     mood_thriller_scifi: 'Trilha de suspense atmosférico',
     mood_epic_adventure: 'Trilha de aventura cinematográfica',
     mood_documentary: 'Trilha documental',
@@ -295,6 +300,7 @@ export const STORYBOARD_PLAYER_COPY: Record<ClientPortalLocale, StoryboardPlayer
     noticeBeatNotGenerated: 'इस अध्याय का नैरेशन तैयार नहीं है — बैकग्राउंड संगीत के साथ आगे बढ़ रहे हैं।',
     noticeNotPublishedYet:
       'इस साझा Blueprint के लिए नैरेशन ऑडियो अभी प्रकाशित नहीं किया गया है — बैकग्राउंड संगीत के साथ विज़ुअल स्टोरीबोर्ड चल रहा है।',
+    mood_upbeat_modern: 'ऊर्जावान और प्रेरक स्कोर',
     mood_thriller_scifi: 'एटमॉस्फेरिक थ्रिलर स्कोर',
     mood_epic_adventure: 'सिनेमैटिक एडवेंचर स्कोर',
     mood_documentary: 'डॉक्यूमेंट्री अंडरस्कोर',
@@ -343,6 +349,7 @@ export const STORYBOARD_PLAYER_COPY: Record<ClientPortalLocale, StoryboardPlayer
     noticeBeatNotGenerated: '此章节尚未生成旁白 — 随背景配乐继续播放。',
     noticeNotPublishedYet:
       '此共享 Blueprint 尚未发布旁白音频 — 正在以背景配乐播放视觉分镜。（创作者：请在 Studio → 协作 → 审核音频中发布。）',
+    mood_upbeat_modern: '明快鼓舞配乐',
     mood_thriller_scifi: '氛围悬疑配乐',
     mood_epic_adventure: '电影冒险配乐',
     mood_documentary: '纪录片背景配乐',
@@ -391,6 +398,7 @@ export const STORYBOARD_PLAYER_COPY: Record<ClientPortalLocale, StoryboardPlayer
     noticeBeatNotGenerated: 'لم يتم إنشاء سرد لهذا الفصل — المتابعة مع الموسيقى الخلفية.',
     noticeNotPublishedYet:
       'لم يتم نشر السرد الصوتي لهذا المخطط المشارك بعد — يتم عرض لوحة القصة المرئية مع موسيقى خلفية.',
+    mood_upbeat_modern: 'موسيقى مبهجة وملهمة',
     mood_thriller_scifi: 'موسيقى تشويق سينمائية',
     mood_epic_adventure: 'موسيقى مغامرة ملحمية',
     mood_documentary: 'موسيقى وثائقية',
@@ -439,6 +447,7 @@ export const STORYBOARD_PLAYER_COPY: Record<ClientPortalLocale, StoryboardPlayer
     noticeBeatNotGenerated: 'ยังไม่ได้สร้างเสียงบรรยายสำหรับบทนี้ — เล่นต่อพร้อมดนตรีประกอบ',
     noticeNotPublishedYet:
       'ยังไม่ได้เผยแพร่เสียงบรรยายสำหรับ Blueprint ที่แชร์นี้ — กำลังเล่นสตอรี่บอร์ดพร้อมดนตรีประกอบ (ผู้สร้าง: เผยแพร่เสียงใน Studio → Collaborate → Reviewer Audio)',
+    mood_upbeat_modern: 'ดนตรีสดใสและสร้างแรงบันดาลใจ',
     mood_thriller_scifi: 'ดนตรีทริลเลอร์บรรยากาศเข้มข้น',
     mood_epic_adventure: 'ดนตรีผจญภัยระดับภาพยนตร์',
     mood_documentary: 'ดนตรีประกอบสารคดี',
@@ -487,6 +496,7 @@ export const STORYBOARD_PLAYER_COPY: Record<ClientPortalLocale, StoryboardPlayer
     noticeBeatNotGenerated: 'このチャプターのナレーションは未生成です — BGMで続行します。',
     noticeNotPublishedYet:
       'この共有Blueprintのナレーション音声はまだ公開されていません — BGM付きでビジュアル再生中です。',
+    mood_upbeat_modern: '明るく前向きなインスパイアBGM',
     mood_thriller_scifi: 'アトモスフェリック・スリラーBGM',
     mood_epic_adventure: 'シネマティック・アドベンチャーBGM',
     mood_documentary: 'ドキュメンタリー・アンダースコア',
@@ -535,6 +545,7 @@ export const STORYBOARD_PLAYER_COPY: Record<ClientPortalLocale, StoryboardPlayer
     noticeBeatNotGenerated: '이 챕터의 내레이션이 생성되지 않았습니다 — 배경음악으로 계속 재생합니다.',
     noticeNotPublishedYet:
       '이 공유 Blueprint의 내레이션 오디오가 아직 게시되지 않았습니다 — 배경음악과 함께 비주얼 스토리보드를 재생합니다.',
+    mood_upbeat_modern: '경쾌하고 영감을 주는 스코어',
     mood_thriller_scifi: '분위기 있는 스릴러 스코어',
     mood_epic_adventure: '시네마틱 어드벤처 스코어',
     mood_documentary: '다큐멘터리 배경음악',
@@ -583,6 +594,7 @@ export const STORYBOARD_PLAYER_COPY: Record<ClientPortalLocale, StoryboardPlayer
     noticeBeatNotGenerated: 'Erzählung für dieses Kapitel nicht erzeugt — Weiter mit Hintergrundmusik.',
     noticeNotPublishedYet:
       'Für diesen geteilten Blueprint wurde noch keine Audio-Erzählung veröffentlicht — visuelles Storyboard läuft mit Hintergrundmusik.',
+    mood_upbeat_modern: 'Lebhafter, inspirierender Score',
     mood_thriller_scifi: 'Atmosphärischer Thriller-Score',
     mood_epic_adventure: 'Filmischer Abenteuer-Score',
     mood_documentary: 'Dokumentar-Untermalung',
@@ -631,6 +643,7 @@ export const STORYBOARD_PLAYER_COPY: Record<ClientPortalLocale, StoryboardPlayer
     noticeBeatNotGenerated: 'Narration non générée pour ce chapitre — poursuite avec musique de fond.',
     noticeNotPublishedYet:
       'La narration audio n’a pas encore été publiée pour ce Blueprint partagé — lecture visuelle avec musique de fond.',
+    mood_upbeat_modern: 'Musique entraînante et inspirante',
     mood_thriller_scifi: 'Musique thriller atmosphérique',
     mood_epic_adventure: 'Musique d’aventure cinématique',
     mood_documentary: 'Musique documentaire',
@@ -679,6 +692,7 @@ export const STORYBOARD_PLAYER_COPY: Record<ClientPortalLocale, StoryboardPlayer
     noticeBeatNotGenerated: 'Narrazione non generata per questo capitolo — continuo con la musica.',
     noticeNotPublishedYet:
       'La narrazione audio non è ancora stata pubblicata per questo Blueprint condiviso — riproduzione visiva con colonna sonora.',
+    mood_upbeat_modern: 'Colonna sonora vivace e ispiratrice',
     mood_thriller_scifi: 'Colonna sonora thriller atmosferico',
     mood_epic_adventure: 'Colonna sonora avventura cinematografica',
     mood_documentary: 'Sottofondo documentario',
@@ -727,6 +741,7 @@ export const STORYBOARD_PLAYER_COPY: Record<ClientPortalLocale, StoryboardPlayer
     noticeBeatNotGenerated: 'Vertelling niet gegenereerd voor dit hoofdstuk — doorgaan met achtergrondmuziek.',
     noticeNotPublishedYet:
       'Audiovertelling is nog niet gepubliceerd voor deze gedeelde Blueprint — visueel storyboard speelt af met achtergrondmuziek.',
+    mood_upbeat_modern: 'Opbeurende, inspirerende score',
     mood_thriller_scifi: 'Atmosferische thriller-score',
     mood_epic_adventure: 'Filmische avonturen-score',
     mood_documentary: 'Documentaire-achtergrondmuziek',
@@ -775,6 +790,7 @@ export const STORYBOARD_PLAYER_COPY: Record<ClientPortalLocale, StoryboardPlayer
     noticeBeatNotGenerated: 'Озвучка для этой главы не создана — продолжаем с фоновой музыкой.',
     noticeNotPublishedYet:
       'Аудиоозвучка ещё не опубликована для этого Blueprint — воспроизводится визуальная раскадровка с фоновой музыкой.',
+    mood_upbeat_modern: 'Бодрый вдохновляющий саундтрек',
     mood_thriller_scifi: 'Атмосферный триллер-саундтрек',
     mood_epic_adventure: 'Кинематографический приключенческий саундтрек',
     mood_documentary: 'Документальная фоновая музыка',

@@ -4,16 +4,15 @@
  * Client-side dynamic background underscore player for Blueprint chapter narration.
  *
  * Supports:
- * - Looping MP3 underscore (creator-generated Lyria score or curated ambient bed)
- *   with smooth scene-responsive volume swells: gentle under intimate scenes,
- *   building through suspense, driving higher for action, and cresting cleanly
- *   for climax scenes while keeping narrator speech intelligible.
- * - Expressive Web Audio cinematic underscore fallback matched to the Blueprint's
+ * - Looping MP3 underscore (creator-generated Lyria score or curated upbeat track)
+ *   with smooth scene-responsive volume swells while keeping narrator speech crisp.
+ * - Upbeat, compelling Web Audio synthesizer underscore matched to the Blueprint's
  *   genre & tone with real-time emotional automation:
- *   - Dynamic master gain + low-pass filter bloom (opens wide on action/climax)
- *   - Cinematic orchestral shimmer/brass swell layer on climax, triumph & reveals
- *   - Driving rhythmic bass/ostinato pulse on suspense, action & climax scenes
- *   - Adaptive chord progression tempo + smooth within-chapter crescendo arc
+ *   - Melodic plucked electric-piano / acoustic-mallet 8th-note arpeggiator cycling
+ *     through uplifting 4-chord progressions (eliminates flat/dreary ambient drones)
+ *   - Airy harmonic pad glue tucked softly beneath the melodic pluck
+ *   - Warm rhythmic bass bounce + optional driving pulse on action/climax chapters
+ *   - Cinematic shimmer lift & smooth within-chapter crescendo arc
  */
 
 import type { ChapterMusicProfile, ResolvedChapterMusicSource } from './chapterBackgroundMusic'
@@ -22,13 +21,17 @@ import {
   type ChapterMusicDynamics,
 } from './blueprintEmotionalDirection'
 
-const FADE_IN_SEC = 1.15
-const FADE_OUT_SEC = 1.25
-const DEFAULT_CHORD_STEP_MS = 8500
+const FADE_IN_SEC = 0.85
+const FADE_OUT_SEC = 1.05
+const DEFAULT_CHORD_STEP_MS = 4600
 const MAX_MP3_VOLUME = 0.46
 const MIN_MP3_VOLUME = 0.08
 const MAX_SYNTH_GAIN = 0.28
 const MIN_SYNTH_GAIN = 0.05
+
+// Upbeat 8-step melodic arpeggio contour indices over a 5-note chord voicing
+const ARP_PATTERN = [0, 2, 3, 4, 2, 3, 1, 4] as const
+const ARP_VELOCITY = [1.0, 0.72, 0.88, 0.94, 0.7, 0.84, 0.76, 0.92] as const
 
 export interface DynamicMusicLevels {
   mp3Volume: number
@@ -40,6 +43,8 @@ export interface DynamicMusicLevels {
   pulseGain: number
   pulseBpm: number
   chordStepMs: number
+  arpBpm: number
+  arpGain: number
 }
 
 /**
@@ -68,10 +73,10 @@ export function computeDynamicMusicLevels(
   )
 
   const filterMult = dynamics.filterMultiplier + dynamics.crescendoBoost * 0.85 * crescendoArc
-  const filterCutoffHz = Math.min(2300, Math.max(360, Math.round(profile.filterCutoffHz * filterMult)))
+  const filterCutoffHz = Math.min(2600, Math.max(380, Math.round(profile.filterCutoffHz * filterMult)))
 
-  const lfoRateHz = Math.min(0.45, Math.max(0.04, profile.lfoRateHz * dynamics.lfoMultiplier))
-  const lfoDepthHz = Math.round(filterCutoffHz * (0.2 + 0.12 * dynamics.intensity))
+  const lfoRateHz = Math.min(0.45, Math.max(0.05, profile.lfoRateHz * dynamics.lfoMultiplier))
+  const lfoDepthHz = Math.round(filterCutoffHz * (0.18 + 0.1 * dynamics.intensity))
 
   const shimmerGain = Math.min(
     0.34,
@@ -82,6 +87,21 @@ export function computeDynamicMusicLevels(
     Math.max(0, dynamics.pulseIntensity * (0.24 + 0.16 * crescendoArc))
   )
 
+  const baseBpm = profile.bpm || 104
+  const arpBpm = Math.max(
+    86,
+    Math.min(132, Math.round(baseBpm + (dynamics.intensity - 0.5) * 18))
+  )
+  const baseArpGain = profile.arpeggioGain ?? 0.3
+  const arpGain = Math.min(
+    0.52,
+    Math.max(0.14, baseArpGain * (0.78 + 0.42 * dynamics.intensity + 0.18 * crescendoArc))
+  )
+
+  // Scale down sluggish chord durations so harmonic progressions stay upbeat and engaging
+  const rawChordMs = dynamics.chordStepMs || DEFAULT_CHORD_STEP_MS
+  const scaledChordMs = Math.round(rawChordMs * 0.62)
+
   return {
     mp3Volume,
     synthGain,
@@ -91,7 +111,9 @@ export function computeDynamicMusicLevels(
     shimmerGain,
     pulseGain,
     pulseBpm: Math.max(55, Math.min(145, Math.round(dynamics.pulseBpm))),
-    chordStepMs: Math.max(3200, Math.min(12000, Math.round(dynamics.chordStepMs || DEFAULT_CHORD_STEP_MS))),
+    chordStepMs: Math.max(2400, Math.min(7200, scaledChordMs)),
+    arpBpm,
+    arpGain,
   }
 }
 
@@ -111,6 +133,7 @@ export class ChapterMusicPlayer {
   private audioCtx: AudioContext | null = null
   private masterGain: GainNode | null = null
   private padFilter: BiquadFilterNode | null = null
+  private arpBusGain: GainNode | null = null
   private lfoOsc: OscillatorNode | null = null
   private lfoGain: GainNode | null = null
   private bassOsc: OscillatorNode | null = null
@@ -123,10 +146,13 @@ export class ChapterMusicPlayer {
   private activeOscillators: OscillatorNode[] = []
   private chordTimer: ReturnType<typeof setInterval> | null = null
   private pulseTimer: ReturnType<typeof setInterval> | null = null
+  private arpTimer: ReturnType<typeof setInterval> | null = null
   private chordStep = 0
   private pulseStep = 0
+  private arpStep = 0
   private activeChordStepMs = DEFAULT_CHORD_STEP_MS
   private activePulseBpm = 0
+  private activeArpBpm = 0
 
   constructor(source: ResolvedChapterMusicSource) {
     this.source = source
@@ -148,7 +174,7 @@ export class ChapterMusicPlayer {
 
   /**
    * Apply scene-specific emotional dynamics (climax, action, suspense, intimate, etc.)
-   * and smoothly transition volume, brightness, shimmer, and rhythmic pulse.
+   * and smoothly transition volume, brightness, arpeggio energy, shimmer, and pulse.
    */
   setSceneDynamics(nextDynamics: ChapterMusicDynamics): void {
     this.dynamics = { ...nextDynamics }
@@ -161,7 +187,7 @@ export class ChapterMusicPlayer {
 
   /**
    * Update normalized playback progress (0..1) within the active chapter so
-   * high-energy scenes build through an organic crescendo arc.
+   * scenes build through an organic crescendo arc.
    */
   setChapterProgress(progress01: number): void {
     const clamped = Number.isFinite(progress01) ? Math.max(0, Math.min(1, progress01)) : 0
@@ -274,10 +300,19 @@ export class ChapterMusicPlayer {
     this.activePulseBpm = 0
   }
 
+  private clearArpTimer(): void {
+    if (this.arpTimer) {
+      clearInterval(this.arpTimer)
+      this.arpTimer = null
+    }
+    this.activeArpBpm = 0
+  }
+
   private clearTimers(): void {
     this.clearFadeTimer()
     this.clearChordTimer()
     this.clearPulseTimer()
+    this.clearArpTimer()
   }
 
   private resetSynthNodeRefs(): void {
@@ -286,6 +321,7 @@ export class ChapterMusicPlayer {
     this.shimmerOscs = []
     this.masterGain = null
     this.padFilter = null
+    this.arpBusGain = null
     this.lfoOsc = null
     this.lfoGain = null
     this.bassOsc = null
@@ -327,7 +363,7 @@ export class ChapterMusicPlayer {
       const levels = this.getCurrentLevels()
       this.startUrlTrack(this.source.url, levels.mp3Volume)
     } else {
-      this.startWebAudioPad()
+      this.startWebAudioGroove()
     }
   }
 
@@ -374,13 +410,17 @@ export class ChapterMusicPlayer {
         if (this.padFilter) {
           this.padFilter.frequency.cancelScheduledValues(now)
           this.padFilter.frequency.setValueAtTime(
-            Math.max(120, this.padFilter.frequency.value),
+            Math.max(160, this.padFilter.frequency.value),
             now
           )
           this.padFilter.frequency.exponentialRampToValueAtTime(
             levels.filterCutoffHz,
             now + safeRamp
           )
+        }
+
+        if (this.arpBusGain) {
+          this.arpBusGain.gain.setTargetAtTime(levels.arpGain, now, 0.3)
         }
 
         if (this.lfoOsc && this.lfoGain) {
@@ -399,13 +439,14 @@ export class ChapterMusicPlayer {
             now + safeRamp
           )
           this.shimmerFilter.frequency.setTargetAtTime(
-            Math.min(2600, Math.round(levels.filterCutoffHz * 1.25)),
+            Math.min(2800, Math.round(levels.filterCutoffHz * 1.35)),
             now,
             0.4
           )
         }
 
         this.syncChordSchedule(levels.chordStepMs)
+        this.syncArpSchedule(levels.arpBpm)
         this.syncPulseSchedule(levels.pulseGain, levels.pulseBpm)
       } catch {
         /* ignore Web Audio scheduling errors */
@@ -425,10 +466,10 @@ export class ChapterMusicPlayer {
       el.loop = true
       el.volume = 0
       el.onerror = () => {
-        // If an external URL fails to load, gracefully fall back to the Web Audio cinematic score
+        // Gracefully fall back to the upbeat Web Audio groove if URL fails
         this.audioEl = null
         if (this.active && !this.muted) {
-          this.startWebAudioPad()
+          this.startWebAudioGroove()
         }
       }
       this.audioEl = el
@@ -437,7 +478,6 @@ export class ChapterMusicPlayer {
     const el = this.audioEl
     if (!el) return
 
-    // If already playing continuously across chapters, smoothly ramp to the new scene's target level
     if (!el.paused) {
       this.rampAudioElVolume(el, targetVolume, this.dynamics.rampSec)
       return
@@ -450,11 +490,104 @@ export class ChapterMusicPlayer {
         this.rampAudioElVolume(el, targetVolume, FADE_IN_SEC)
       })
       .catch(() => {
-        // Fallback to Web Audio if HTMLAudioElement playback is blocked
         if (this.active && !this.muted) {
-          this.startWebAudioPad()
+          this.startWebAudioGroove()
         }
       })
+  }
+
+  /**
+   * Triggers a single warm, plucked electric-piano / acoustic-mallet note with
+   * a bright transient attack and natural acoustic decay — replaces flat drones
+   * with upbeat, compelling melodic movement.
+   */
+  private triggerPluckNote(freqHz: number, velocity: number, isDownbeat: boolean): void {
+    const ctx = this.audioCtx
+    const bus = this.arpBusGain
+    if (!ctx || !bus || !this.active || this.muted) return
+
+    try {
+      const now = ctx.currentTime
+      const pluckFilter = ctx.createBiquadFilter()
+      pluckFilter.type = 'lowpass'
+      pluckFilter.Q.setValueAtTime(1.2, now)
+      const peakCutoff = isDownbeat ? 2500 : 1950
+      pluckFilter.frequency.setValueAtTime(peakCutoff, now)
+      pluckFilter.frequency.exponentialRampToValueAtTime(520, now + 0.34)
+
+      const env = ctx.createGain()
+      const peakGain = Math.min(0.65, 0.42 * velocity)
+      env.gain.setValueAtTime(0.0001, now)
+      env.gain.linearRampToValueAtTime(peakGain, now + 0.014)
+      env.gain.exponentialRampToValueAtTime(0.0001, now + 0.42)
+
+      // Fundamental warm triangle + subtle bright overtone sine
+      const bodyOsc = ctx.createOscillator()
+      bodyOsc.type = 'triangle'
+      bodyOsc.frequency.setValueAtTime(Math.max(80, freqHz), now)
+
+      const bellOsc = ctx.createOscillator()
+      const bellGain = ctx.createGain()
+      bellOsc.type = 'sine'
+      bellOsc.frequency.setValueAtTime(Math.max(160, freqHz * 2), now)
+      bellGain.gain.setValueAtTime(0.22, now)
+
+      bodyOsc.connect(pluckFilter)
+      bellOsc.connect(bellGain)
+      bellGain.connect(pluckFilter)
+      pluckFilter.connect(env)
+      env.connect(bus)
+
+      bodyOsc.start(now)
+      bellOsc.start(now)
+      bodyOsc.stop(now + 0.46)
+      bellOsc.stop(now + 0.46)
+
+      // On downbeats, add a gentle warm plucked bass bounce for forward groove
+      if (isDownbeat) {
+        const profile = this.source.profile
+        const bassNote = profile.bassHz[this.chordStep % profile.bassHz.length] || 110
+        const bassPluck = ctx.createOscillator()
+        const bassEnv = ctx.createGain()
+        bassPluck.type = 'sine'
+        bassPluck.frequency.setValueAtTime(Math.max(55, bassNote), now)
+        bassEnv.gain.setValueAtTime(0.0001, now)
+        bassEnv.gain.linearRampToValueAtTime(0.42, now + 0.018)
+        bassEnv.gain.exponentialRampToValueAtTime(0.0001, now + 0.52)
+        bassPluck.connect(bassEnv)
+        bassEnv.connect(bus)
+        bassPluck.start(now)
+        bassPluck.stop(now + 0.56)
+      }
+    } catch {
+      /* ignore transient Web Audio errors */
+    }
+  }
+
+  private syncArpSchedule(bpm: number): void {
+    if (this.arpTimer && Math.abs(this.activeArpBpm - bpm) < 4) return
+    this.clearArpTimer()
+    this.activeArpBpm = bpm
+    // Crisp 8th-note rhythmic arpeggio interval (e.g. ~278ms at 108 BPM)
+    const eighthNoteMs = Math.max(200, Math.round(60_000 / bpm / 2))
+
+    const fireStep = () => {
+      if (!this.active || this.muted || !this.audioCtx || !this.arpBusGain) return
+      const profile = this.source.profile
+      const chord = profile.chordsHz[this.chordStep % profile.chordsHz.length] || [
+        261.63, 329.63, 392.0, 523.25,
+      ]
+      const patternPos = this.arpStep % ARP_PATTERN.length
+      const noteIdx = ARP_PATTERN[patternPos] % chord.length
+      const freq = chord[noteIdx] || chord[0] || 261.63
+      const velocity = ARP_VELOCITY[patternPos] ?? 0.85
+      const isDownbeat = patternPos === 0 || patternPos === 4
+      this.arpStep += 1
+      this.triggerPluckNote(freq, velocity, isDownbeat)
+    }
+
+    fireStep()
+    this.arpTimer = setInterval(fireStep, eighthNoteMs)
   }
 
   private syncChordSchedule(stepMs: number): void {
@@ -462,8 +595,8 @@ export class ChapterMusicPlayer {
     this.clearChordTimer()
     this.activeChordStepMs = stepMs
     const profile = this.source.profile
-    const initialChord = profile.chordsHz[0] || [146.83, 220.0, 293.66]
-    const initialBass = profile.bassHz[0] || 73.42
+    const initialChord = profile.chordsHz[0] || [261.63, 329.63, 392.0, 523.25]
+    const initialBass = profile.bassHz[0] || 130.81
 
     this.chordTimer = setInterval(() => {
       if (!this.active || this.muted || !this.audioCtx || !this.bassOsc) return
@@ -471,24 +604,23 @@ export class ChapterMusicPlayer {
       const nextChord = profile.chordsHz[this.chordStep] || initialChord
       const nextBass = profile.bassHz[this.chordStep] || initialBass
       const t = this.audioCtx.currentTime
-      const glideSec = Math.min(2.4, Math.max(1.1, stepMs / 3600))
+      const glideSec = Math.min(1.4, Math.max(0.55, stepMs / 4800))
       try {
-        this.bassOsc.frequency.exponentialRampToValueAtTime(Math.max(30, nextBass), t + glideSec)
+        this.bassOsc.frequency.exponentialRampToValueAtTime(Math.max(40, nextBass), t + glideSec)
         if (this.pulseOsc) {
           this.pulseOsc.frequency.exponentialRampToValueAtTime(
-            Math.max(40, nextBass * 1.5),
-            t + 0.6
+            Math.max(50, nextBass * 1.5),
+            t + 0.4
           )
         }
         this.chordOscs.forEach((osc, idx) => {
           const targetFreq = nextChord[idx % nextChord.length] || initialChord[0]!
-          osc.frequency.exponentialRampToValueAtTime(Math.max(40, targetFreq), t + glideSec)
+          osc.frequency.exponentialRampToValueAtTime(Math.max(80, targetFreq), t + glideSec)
         })
         this.shimmerOscs.forEach((osc, idx) => {
           const baseFreq = nextChord[idx % nextChord.length] || initialChord[0]!
-          // Upper octave + resonant fifth harmonic for cinematic string/brass lift
           const shimmerFreq = idx === 0 ? baseFreq * 2 : baseFreq * 1.5
-          osc.frequency.exponentialRampToValueAtTime(Math.max(80, shimmerFreq), t + glideSec)
+          osc.frequency.exponentialRampToValueAtTime(Math.max(120, shimmerFreq), t + glideSec)
         })
       } catch {
         /* ignore */
@@ -510,24 +642,22 @@ export class ChapterMusicPlayer {
     if (this.pulseTimer && Math.abs(this.activePulseBpm - bpm) < 4) return
     this.clearPulseTimer()
     this.activePulseBpm = bpm
-    // Eighth-note driving pulse for action/climax, quarter-note heartbeat for suspense
     const subdivision = bpm >= 100 ? 2 : 1
-    const intervalMs = Math.max(180, Math.round((60_000 / bpm) / subdivision))
+    const intervalMs = Math.max(180, Math.round(60_000 / bpm / subdivision))
 
     this.pulseTimer = setInterval(() => {
       if (!this.active || this.muted || !this.audioCtx || !this.pulseEnvGain) return
       const levels = this.getCurrentLevels()
       if (levels.pulseGain <= 0.015) return
       const now = this.audioCtx.currentTime
-      // Accent beat 1 slightly stronger for cinematic orchestral propulsion
       const accent = this.pulseStep % 4 === 0 ? 1.15 : this.pulseStep % 2 === 0 ? 0.92 : 0.72
       this.pulseStep += 1
-      const peak = Math.min(0.48, levels.pulseGain * accent)
-      const decaySec = Math.min(0.28, (intervalMs / 1000) * 0.78)
+      const peak = Math.min(0.45, levels.pulseGain * accent)
+      const decaySec = Math.min(0.24, (intervalMs / 1000) * 0.72)
       try {
         this.pulseEnvGain.gain.cancelScheduledValues(now)
         this.pulseEnvGain.gain.setValueAtTime(0.0001, now)
-        this.pulseEnvGain.gain.linearRampToValueAtTime(peak, now + 0.025)
+        this.pulseEnvGain.gain.linearRampToValueAtTime(peak, now + 0.02)
         this.pulseEnvGain.gain.exponentialRampToValueAtTime(0.0001, now + decaySec)
       } catch {
         /* ignore */
@@ -535,9 +665,8 @@ export class ChapterMusicPlayer {
     }, intervalMs)
   }
 
-  private startWebAudioPad(): void {
+  private startWebAudioGroove(): void {
     if (this.activeOscillators.length > 0 && this.audioCtx && this.masterGain) {
-      // Already running — smoothly ramp to the current chapter's dynamic levels
       this.applyDynamicLevels(this.dynamics.rampSec)
       return
     }
@@ -567,9 +696,9 @@ export class ChapterMusicPlayer {
       const filter = ctx.createBiquadFilter()
       filter.type = 'lowpass'
       filter.frequency.setValueAtTime(levels.filterCutoffHz, now)
-      filter.Q.setValueAtTime(1.05, now)
+      filter.Q.setValueAtTime(0.85, now)
 
-      // Organic filter sweep for cinematic movement (scales up in action/climax)
+      // Gentle filter breathing LFO
       const lfo = ctx.createOscillator()
       const lfoGain = ctx.createGain()
       lfo.type = 'sine'
@@ -578,6 +707,12 @@ export class ChapterMusicPlayer {
       lfo.connect(lfoGain)
       lfoGain.connect(filter.frequency)
       lfo.start(now)
+
+      // Dedicated melodic plucked-arpeggio bus routed straight into master for bright clarity
+      const arpBus = ctx.createGain()
+      arpBus.gain.setValueAtTime(levels.arpGain, now)
+      arpBus.connect(master)
+      this.arpBusGain = arpBus
 
       filter.connect(master)
       master.connect(ctx.destination)
@@ -588,28 +723,28 @@ export class ChapterMusicPlayer {
       this.lfoGain = lfoGain
 
       const chordOscs: OscillatorNode[] = []
-      const initialChord = profile.chordsHz[0] || [146.83, 220.0, 293.66]
-      const initialBass = profile.bassHz[0] || 73.42
+      const initialChord = profile.chordsHz[0] || [261.63, 329.63, 392.0, 523.25]
+      const initialBass = profile.bassHz[0] || 130.81
 
-      // Warm sub-bass pedal voice
+      // Soft warm bass foundation (kept light so it supports the pluck groove without droning)
       const bassOsc = ctx.createOscillator()
       const bassGain = ctx.createGain()
       bassOsc.type = 'sine'
       bassOsc.frequency.setValueAtTime(initialBass, now)
-      bassGain.gain.setValueAtTime(0.44, now)
+      bassGain.gain.setValueAtTime(0.24, now)
       bassOsc.connect(bassGain)
       bassGain.connect(filter)
       bassOsc.start(now)
       this.bassOsc = bassOsc
 
-      // Softly detuned warm pad voices for lush stereo film-score body
-      const voiceGainScale = 0.24 / Math.max(1, initialChord.length)
+      // Airy harmonic pad glue tucked softly beneath the melodic arpeggiator
+      const voiceGainScale = 0.14 / Math.max(1, initialChord.length)
       initialChord.forEach((freq, i) => {
         const osc = ctx.createOscillator()
         const voiceGain = ctx.createGain()
         osc.type = i % 2 === 0 ? 'triangle' : 'sine'
         osc.frequency.setValueAtTime(freq, now)
-        osc.detune.setValueAtTime(i % 2 === 0 ? -5 : 5, now)
+        osc.detune.setValueAtTime(i % 2 === 0 ? -4 : 4, now)
         voiceGain.gain.setValueAtTime(voiceGainScale, now)
         osc.connect(voiceGain)
         voiceGain.connect(filter)
@@ -618,14 +753,14 @@ export class ChapterMusicPlayer {
       })
       this.chordOscs = chordOscs
 
-      // Cinematic string/brass shimmer lift layer (blooms on climax, action, triumph, revelation)
+      // Bright upper harmonic shimmer lift (blooms on action/triumph/climax)
       const shimmerFilter = ctx.createBiquadFilter()
       shimmerFilter.type = 'lowpass'
       shimmerFilter.frequency.setValueAtTime(
-        Math.min(2600, Math.round(levels.filterCutoffHz * 1.25)),
+        Math.min(2800, Math.round(levels.filterCutoffHz * 1.35)),
         now
       )
-      shimmerFilter.Q.setValueAtTime(0.9, now)
+      shimmerFilter.Q.setValueAtTime(0.8, now)
 
       const shimmerGain = ctx.createGain()
       shimmerGain.gain.setValueAtTime(Math.max(0.0001, levels.shimmerGain), now)
@@ -636,16 +771,16 @@ export class ChapterMusicPlayer {
 
       const shimmerOscs: OscillatorNode[] = []
       const shimmerSeedFreqs = [
-        (initialChord[0] || 146.83) * 2,
-        (initialChord[1] || 220.0) * 1.5,
+        (initialChord[0] || 261.63) * 2,
+        (initialChord[1] || 329.63) * 1.5,
       ]
       shimmerSeedFreqs.forEach((freq, i) => {
         const osc = ctx.createOscillator()
         const g = ctx.createGain()
-        osc.type = 'sawtooth'
+        osc.type = 'triangle'
         osc.frequency.setValueAtTime(freq, now)
-        osc.detune.setValueAtTime(i === 0 ? -7 : 7, now)
-        g.gain.setValueAtTime(0.11, now)
+        osc.detune.setValueAtTime(i === 0 ? -6 : 6, now)
+        g.gain.setValueAtTime(0.12, now)
         osc.connect(g)
         g.connect(shimmerFilter)
         osc.start(now)
@@ -653,18 +788,18 @@ export class ChapterMusicPlayer {
       })
       this.shimmerOscs = shimmerOscs
 
-      // Rhythmic low-end cinematic pulse layer (active during suspense, action, and climax)
+      // Energetic rhythmic pulse layer (active during suspense, action, and climax)
       const pulseFilter = ctx.createBiquadFilter()
       pulseFilter.type = 'lowpass'
-      pulseFilter.frequency.setValueAtTime(340, now)
-      pulseFilter.Q.setValueAtTime(1.4, now)
+      pulseFilter.frequency.setValueAtTime(420, now)
+      pulseFilter.Q.setValueAtTime(1.2, now)
 
       const pulseEnvGain = ctx.createGain()
       pulseEnvGain.gain.setValueAtTime(0.0001, now)
 
       const pulseOsc = ctx.createOscillator()
-      pulseOsc.type = 'sawtooth'
-      pulseOsc.frequency.setValueAtTime(Math.max(40, initialBass * 1.5), now)
+      pulseOsc.type = 'triangle'
+      pulseOsc.frequency.setValueAtTime(Math.max(50, initialBass * 1.5), now)
       pulseOsc.connect(pulseFilter)
       pulseFilter.connect(pulseEnvGain)
       pulseEnvGain.connect(master)
@@ -676,8 +811,10 @@ export class ChapterMusicPlayer {
       this.activeOscillators = [lfo, bassOsc, pulseOsc, ...chordOscs, ...shimmerOscs]
       this.chordStep = 0
       this.pulseStep = 0
+      this.arpStep = 0
 
       this.syncChordSchedule(levels.chordStepMs)
+      this.syncArpSchedule(levels.arpBpm)
       this.syncPulseSchedule(levels.pulseGain, levels.pulseBpm)
     } catch {
       /* Web Audio unavailable */
