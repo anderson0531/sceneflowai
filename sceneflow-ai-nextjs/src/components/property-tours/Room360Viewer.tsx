@@ -50,7 +50,9 @@ const FRAGMENT_SHADER_SRC = `
     float lon = atan(dir.x, -dir.z);
     float lat = asin(clamp(dir.y, -1.0, 1.0));
 
-    vec2 eqUv = vec2(lon / (2.0 * PI) + 0.5, 0.5 - lat / PI);
+    // Wrap horizontally via fract() so TEXTURE_WRAP_S can use CLAMP_TO_EDGE
+    // (guarantees universal WebGL 1/2 support for NPOT 2K/4K/8K Nano Banana 3 panoramas)
+    vec2 eqUv = vec2(fract(lon / (2.0 * PI) + 0.5), clamp(0.5 - lat / PI, 0.001, 0.999));
     gl_FragColor = texture2D(u_tex, eqUv);
   }
 `
@@ -111,7 +113,9 @@ export function Room360Viewer({
     setLoading(true)
     setError(null)
 
-    const gl = canvas.getContext('webgl', { antialias: true, preserveDrawingBuffer: false })
+    const gl =
+      (canvas.getContext('webgl2', { antialias: true, preserveDrawingBuffer: false }) as WebGLRenderingContext | null) ||
+      canvas.getContext('webgl', { antialias: true, preserveDrawingBuffer: false })
     if (!gl) {
       setError('WebGL is unavailable in this browser.')
       setLoading(false)
@@ -151,7 +155,7 @@ export function Room360Viewer({
 
     const tex = gl.createTexture()
     gl.bindTexture(gl.TEXTURE_2D, tex)
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT)
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE)
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE)
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR)
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR)
@@ -247,10 +251,16 @@ export function Room360Viewer({
     stateRef.current.dragging = false
   }
 
-  const handleWheel = (e: React.WheelEvent<HTMLCanvasElement>) => {
-    e.preventDefault()
-    setFov((prev) => Math.max(45, Math.min(105, prev + (e.deltaY > 0 ? 4 : -4))))
-  }
+  useEffect(() => {
+    const canvas = canvasRef.current
+    if (!canvas) return
+    const onNativeWheel = (e: WheelEvent) => {
+      e.preventDefault()
+      setFov((prev) => Math.max(45, Math.min(105, prev + (e.deltaY > 0 ? 4 : -4))))
+    }
+    canvas.addEventListener('wheel', onNativeWheel, { passive: false })
+    return () => canvas.removeEventListener('wheel', onNativeWheel)
+  }, [])
 
   const handleResetView = () => {
     stateRef.current.yaw = 0
@@ -260,14 +270,18 @@ export function Room360Viewer({
   }
 
   return (
-    <div className={`relative w-full h-full bg-slate-950 overflow-hidden select-none ${className}`}>
+    <div
+      onTouchStart={(e) => e.stopPropagation()}
+      onTouchMove={(e) => e.stopPropagation()}
+      onTouchEnd={(e) => e.stopPropagation()}
+      className={`relative w-full h-full bg-slate-950 overflow-hidden select-none ${className}`}
+    >
       <canvas
         ref={canvasRef}
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerUp}
         onPointerCancel={handlePointerUp}
-        onWheel={handleWheel}
         className="w-full h-full block cursor-grab active:cursor-grabbing touch-none"
       />
 

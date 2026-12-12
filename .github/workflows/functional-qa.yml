@@ -1,0 +1,66 @@
+name: SceneFlow Functional QA & Live Smoke
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      target_url:
+        description: 'Live Vercel URL to smoke test (Production or Preview)'
+        required: false
+        default: 'https://sceneflowai.studio'
+      series_share_url:
+        description: 'Optional public Series share path (e.g. /s/series/<token>)'
+        required: false
+        default: ''
+
+jobs:
+  layer1-workflow-functional-tests:
+    name: Layer 1 — Cross-Stage Functional Workflow Tests ($0 AI)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: sceneflow-ai-nextjs
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: 'npm'
+          cache-dependency-path: sceneflow-ai-nextjs/package-lock.json
+      - run: npm ci
+      - name: Run Layer 1 Functional Workflow & Guardrail Suite
+        run: npx vitest run src/__tests__/workflowFunctionalAudit.test.ts src/__tests__/nanoBanana3Capabilities.test.ts src/__tests__/blueprintArSeriesFidelity.test.ts src/__tests__/blueprintBeatArtStyle.test.ts src/__tests__/seriesPublicShare.test.ts src/__tests__/propertyTours.test.ts
+
+  layer2-live-vercel-smoke:
+    name: Layer 2 — Playwright Live Vercel Smoke ($0 AI)
+    if: github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/main'
+    needs: layer1-workflow-functional-tests
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: sceneflow-ai-nextjs
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: 'npm'
+          cache-dependency-path: sceneflow-ai-nextjs/package-lock.json
+      - run: npm ci
+      - name: Install Playwright Chromium (on-demand via npx)
+        run: npx --yes playwright@1.52.0 install chromium --with-deps
+      - name: Run Live Smoke Suite against Vercel
+        env:
+          PLAYWRIGHT_BASE_URL: ${{ github.event.inputs.target_url || 'https://sceneflowai.studio' }}
+          PLAYWRIGHT_SERIES_SHARE_URL: ${{ github.event.inputs.series_share_url }}
+          VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
+        run: npx --yes @playwright/test@1.52.0 test --project=desktop-chromium
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-report
+          path: sceneflow-ai-nextjs/playwright-report/
+          retention-days: 7

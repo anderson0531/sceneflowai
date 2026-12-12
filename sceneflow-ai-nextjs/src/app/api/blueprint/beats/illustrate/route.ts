@@ -513,7 +513,11 @@ export async function POST(request: NextRequest) {
       generatedCount,
       creditsCharged,
       artStyleUsed: effectiveArtStyleId,
-      recommendedArtStyle: recommendation,
+      recommendedArtStyle: {
+        styleId: resolvedBeatStyle.styleId,
+        styleName: resolvedBeatStyle.styleName,
+        source: resolvedBeatStyle.source,
+      },
       beats,
       illustratedByIndex,
       ...(errors.length > 0 ? { partialErrors: errors } : {}),
