@@ -1,11 +1,10 @@
 /**
  * Genre- & Tone-Matched Background Music for Blueprint Share & Studio Chapter Narration
  *
- * Selects an upbeat, compelling, cinematic underscore profile from a Blueprint's
+ * Selects a compelling, studio-mastered cinematic instrumental score from a Blueprint's
  * genre, tone, and visual style, builds a bespoke instrumental Lyria prompt for
  * creator-triggered share audio generation, and resolves the client playback
- * source (creator-generated Lyria MP3 > curated static track > melodic, rhythmic
- * Web Audio plucked-arpeggio & warm pad underscore).
+ * source (creator-generated Lyria MP3 > curated studio-mastered cinematic MP3 library).
  */
 
 export type ChapterMusicMood =
@@ -27,26 +26,48 @@ export const CHAPTER_MUSIC_MOOD_ORDER: readonly ChapterMusicMood[] = [
   'thriller_scifi',
 ] as const
 
+/**
+ * Curated library of studio-mastered instrumental cinematic scores hosted on
+ * SceneFlow's Vercel Blob CDN. Every mood maps to a distinct full-production MP3
+ * score so playback never falls back to browser oscillator drones.
+ */
+export const CURATED_CINEMATIC_SCORE_URLS: Record<ChapterMusicMood, string> = {
+  upbeat_modern:
+    'https://xxavfkdhdebrqida.public.blob.vercel-storage.com/Uplifting%20Acoustic%20Commercial%20Track.mp3',
+  epic_adventure:
+    'https://xxavfkdhdebrqida.public.blob.vercel-storage.com/Triumphant%20Electronic%20Cinematic%20Media%20Anthem.mp3',
+  documentary:
+    'https://xxavfkdhdebrqida.public.blob.vercel-storage.com/Cinematic%20Documentary%20Score%20Composition.mp3',
+  intimate_warm:
+    'https://xxavfkdhdebrqida.public.blob.vercel-storage.com/Nostalgic%20Family%20Memoir%20Orchestral%20Score%20%281%29.mp3',
+  luxury_ambient:
+    'https://xxavfkdhdebrqida.public.blob.vercel-storage.com/Luxury%20Real%20Estate%20Cinematic%20Score.mp3',
+  prestige_drama:
+    'https://xxavfkdhdebrqida.public.blob.vercel-storage.com/Modern%20Electronic%20Orchestral%20Score.mp3',
+  thriller_scifi:
+    'https://xxavfkdhdebrqida.public.blob.vercel-storage.com/Percussive%20Beat-Driven%20Instrumental%20Track.mp3',
+}
+
 export interface ChapterMusicProfile {
   mood: ChapterMusicMood
   label: string
-  /** Optional static public MP3 bed for moods with curated audio assets. */
-  staticTrackUrl?: string
+  /** Studio-mastered curated cinematic MP3 underscore URL for this mood. */
+  staticTrackUrl: string
   /** Target playback volume for MP3 underscore under narration (0–1). */
   mp3Volume: number
-  /** Target master gain for Web Audio synthesized underscore under narration. */
+  /** Reference dynamic gain scale used by computeDynamicMusicLevels. */
   synthGain: number
-  /** Base tempo in BPM for the rhythmic plucked-arpeggio groove. */
+  /** Reference tempo in BPM for dynamic pacing calculations. */
   bpm: number
-  /** Relative gain (0–1) for the melodic acoustic/electric-piano arpeggiator layer. */
+  /** Reference melodic energy weight (0–1). */
   arpeggioGain: number
-  /** Low-pass filter cutoff (Hz) kept warm below the vocal presence band. */
+  /** Reference filter brightness (Hz) for dynamic level curves. */
   filterCutoffHz: number
-  /** Filter breathing LFO rate (Hz). */
+  /** Reference breathing rate (Hz). */
   lfoRateHz: number
-  /** 4-step uplifting chord progression (Hz) for musical motion across chapters. */
+  /** Harmonic chord progression reference (Hz). */
   chordsHz: ReadonlyArray<readonly number[]>
-  /** Root bass notes (Hz) paired with each chord step. */
+  /** Root bass notes reference (Hz). */
   bassHz: readonly number[]
   /** Prompt phrasing used when generating a bespoke Lyria instrumental score. */
   lyriaStyleBrief: string
@@ -56,13 +77,13 @@ const CHAPTER_MUSIC_PROFILES: Record<ChapterMusicMood, ChapterMusicProfile> = {
   upbeat_modern: {
     mood: 'upbeat_modern',
     label: 'Upbeat & Inspiring Score',
-    mp3Volume: 0.19,
+    staticTrackUrl: CURATED_CINEMATIC_SCORE_URLS.upbeat_modern,
+    mp3Volume: 0.18,
     synthGain: 0.12,
     bpm: 108,
     arpeggioGain: 0.34,
     filterCutoffHz: 940,
     lfoRateHz: 0.16,
-    // Cadd9 -> G6 -> Am7 -> Fmaj9 (bright, uplifting, infectious modern groove)
     chordsHz: [
       [261.63, 293.66, 329.63, 392.0, 523.25],
       [196.0, 246.94, 293.66, 329.63, 392.0],
@@ -76,13 +97,13 @@ const CHAPTER_MUSIC_PROFILES: Record<ChapterMusicMood, ChapterMusicProfile> = {
   epic_adventure: {
     mood: 'epic_adventure',
     label: 'Cinematic Adventure Score',
-    mp3Volume: 0.19,
+    staticTrackUrl: CURATED_CINEMATIC_SCORE_URLS.epic_adventure,
+    mp3Volume: 0.18,
     synthGain: 0.12,
     bpm: 112,
     arpeggioGain: 0.32,
     filterCutoffHz: 860,
     lfoRateHz: 0.14,
-    // Dadd9 -> A6 -> Bm7 -> Gmaj9 (soaring, heroic, upbeat forward drive)
     chordsHz: [
       [293.66, 329.63, 369.99, 440.0, 587.33],
       [220.0, 277.18, 329.63, 369.99, 440.0],
@@ -96,13 +117,13 @@ const CHAPTER_MUSIC_PROFILES: Record<ChapterMusicMood, ChapterMusicProfile> = {
   documentary: {
     mood: 'documentary',
     label: 'Modern Documentary Groove',
-    mp3Volume: 0.18,
+    staticTrackUrl: CURATED_CINEMATIC_SCORE_URLS.documentary,
+    mp3Volume: 0.17,
     synthGain: 0.11,
     bpm: 104,
     arpeggioGain: 0.31,
     filterCutoffHz: 840,
     lfoRateHz: 0.12,
-    // Cmaj9 -> G6 -> Em7 -> Fmaj9 (curious, bright, compelling modern doc groove)
     chordsHz: [
       [261.63, 329.63, 392.0, 493.88, 587.33],
       [196.0, 246.94, 293.66, 329.63, 392.0],
@@ -116,13 +137,13 @@ const CHAPTER_MUSIC_PROFILES: Record<ChapterMusicMood, ChapterMusicProfile> = {
   intimate_warm: {
     mood: 'intimate_warm',
     label: 'Warm Uplifting Score',
-    mp3Volume: 0.18,
+    staticTrackUrl: CURATED_CINEMATIC_SCORE_URLS.intimate_warm,
+    mp3Volume: 0.17,
     synthGain: 0.11,
     bpm: 98,
     arpeggioGain: 0.28,
     filterCutoffHz: 860,
     lfoRateHz: 0.11,
-    // Gmaj9 -> Dadd9 -> Em7 -> Cmaj9 (sunlit, heartwarming, optimistic human glow)
     chordsHz: [
       [196.0, 246.94, 293.66, 369.99, 440.0],
       [293.66, 329.63, 369.99, 440.0, 587.33],
@@ -136,14 +157,13 @@ const CHAPTER_MUSIC_PROFILES: Record<ChapterMusicMood, ChapterMusicProfile> = {
   luxury_ambient: {
     mood: 'luxury_ambient',
     label: 'Sunlit Coastal Lounge',
-    staticTrackUrl: '/media/property-tours/demo/music-coastal-ambient.mp3',
-    mp3Volume: 0.18,
+    staticTrackUrl: CURATED_CINEMATIC_SCORE_URLS.luxury_ambient,
+    mp3Volume: 0.17,
     synthGain: 0.11,
     bpm: 102,
     arpeggioGain: 0.29,
     filterCutoffHz: 880,
     lfoRateHz: 0.12,
-    // Fmaj9 -> Cmaj9 -> G6 -> Dm9 (breezy, aspirational luxury groove)
     chordsHz: [
       [174.61, 220.0, 261.63, 329.63, 392.0],
       [261.63, 329.63, 392.0, 493.88, 587.33],
@@ -157,13 +177,13 @@ const CHAPTER_MUSIC_PROFILES: Record<ChapterMusicMood, ChapterMusicProfile> = {
   prestige_drama: {
     mood: 'prestige_drama',
     label: 'Compelling Modern Cinema',
-    mp3Volume: 0.18,
+    staticTrackUrl: CURATED_CINEMATIC_SCORE_URLS.prestige_drama,
+    mp3Volume: 0.17,
     synthGain: 0.11,
     bpm: 100,
     arpeggioGain: 0.3,
     filterCutoffHz: 840,
     lfoRateHz: 0.12,
-    // Fmaj9 -> Cmaj9 -> G6 -> Am9 (warm, cinematic, optimistic forward motion — never dreary)
     chordsHz: [
       [174.61, 220.0, 261.63, 329.63, 392.0],
       [261.63, 329.63, 392.0, 493.88, 587.33],
@@ -177,13 +197,13 @@ const CHAPTER_MUSIC_PROFILES: Record<ChapterMusicMood, ChapterMusicProfile> = {
   thriller_scifi: {
     mood: 'thriller_scifi',
     label: 'Propulsive Sci-Fi Pulse',
-    mp3Volume: 0.18,
+    staticTrackUrl: CURATED_CINEMATIC_SCORE_URLS.thriller_scifi,
+    mp3Volume: 0.17,
     synthGain: 0.11,
     bpm: 108,
     arpeggioGain: 0.3,
     filterCutoffHz: 680,
     lfoRateHz: 0.14,
-    // Dm9 -> Fmaj7 -> Cmaj9 -> Gsus4 (sleek, driving, energizing — high-momentum sci-fi)
     chordsHz: [
       [146.83, 220.0, 261.63, 329.63, 440.0],
       [174.61, 220.0, 261.63, 329.63, 440.0],
@@ -334,8 +354,8 @@ export type ResolvedChapterMusicSource =
 /**
  * Resolve the background music playback source for Blueprint Share & Studio chapter narration:
  * 1. Creator-generated Lyria underscore (`chapterMusicUrl`) if present.
- * 2. Curated static MP3 track if the mood provides one (`luxury_ambient`).
- * 3. Instant zero-latency Web Audio upbeat plucked-arpeggio & warm pad underscore.
+ * 2. Curated studio-mastered cinematic MP3 score matched to the Blueprint's mood
+ *    (all 7 moods resolve directly to real studio MP3 tracks — never oscillator drones).
  */
 export function resolveShareChapterMusicSource(params: {
   chapterMusicUrl?: string | null

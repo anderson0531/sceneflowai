@@ -1298,6 +1298,27 @@ export function BlueprintStoryboardPlayer({
                         {musicEnabled ? <Music className="h-3.5 w-3.5" /> : <VolumeX className="h-3.5 w-3.5" />}
                         <span className="hidden sm:inline">{musicEnabled ? uiCopy.scoreOn : uiCopy.scoreOff}</span>
                       </button>
+                      {musicEnabled && (
+                        <select
+                          aria-label="Background score style"
+                          value={chapterMusicUrl && !selectedMusicMoodOverride ? '__custom__' : musicSource.mood}
+                          onChange={(e) => {
+                            const val = e.target.value
+                            setSelectedMusicMoodOverride(val === '__custom__' ? null : (val as ChapterMusicMood))
+                          }}
+                          className="hidden sm:inline-block rounded-lg border border-white/20 bg-black/70 px-2 py-1.5 text-xs text-white hover:border-white/40 focus:border-purple-400 focus:outline-none max-w-[180px] truncate"
+                          title={localizedMoodLabel}
+                        >
+                          {chapterMusicUrl ? (
+                            <option value="__custom__">Custom Score</option>
+                          ) : null}
+                          {CHAPTER_MUSIC_MOOD_ORDER.map((moodId) => (
+                            <option key={moodId} value={moodId} className="bg-slate-900 text-white">
+                              {getLocalizedMusicMoodLabel(uiCopy, moodId)}
+                            </option>
+                          ))}
+                        </select>
+                      )}
                     </div>
                     <div dir="ltr" className="flex items-center gap-2">
                       <button
@@ -1481,14 +1502,20 @@ export function BlueprintStoryboardPlayer({
                 </span>
               </button>
 
-              {musicEnabled && !chapterMusicUrl && (
+              {musicEnabled && (
                 <select
-                  aria-label="Background score mood"
-                  value={musicSource.mood}
-                  onChange={(e) => setSelectedMusicMoodOverride(e.target.value as ChapterMusicMood)}
-                  className="hidden md:inline-block rounded-lg border border-purple-500/30 bg-slate-900/90 px-2 py-1.5 text-xs text-purple-100 hover:border-purple-400/60 focus:border-purple-400 focus:outline-none max-w-[175px] truncate"
+                  aria-label="Background score style"
+                  value={chapterMusicUrl && !selectedMusicMoodOverride ? '__custom__' : musicSource.mood}
+                  onChange={(e) => {
+                    const val = e.target.value
+                    setSelectedMusicMoodOverride(val === '__custom__' ? null : (val as ChapterMusicMood))
+                  }}
+                  className="inline-block rounded-lg border border-purple-500/30 bg-slate-900/90 px-2 py-1.5 text-xs text-purple-100 hover:border-purple-400/60 focus:border-purple-400 focus:outline-none max-w-[140px] sm:max-w-[195px] truncate"
                   title={localizedMoodLabel}
                 >
+                  {chapterMusicUrl ? (
+                    <option value="__custom__">Custom Score</option>
+                  ) : null}
                   {CHAPTER_MUSIC_MOOD_ORDER.map((moodId) => (
                     <option key={moodId} value={moodId}>
                       {getLocalizedMusicMoodLabel(uiCopy, moodId)}

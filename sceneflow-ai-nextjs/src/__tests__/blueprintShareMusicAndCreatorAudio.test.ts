@@ -3,6 +3,8 @@ import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 import {
   buildBlueprintChapterMusicPrompt,
+  CHAPTER_MUSIC_MOOD_ORDER,
+  CURATED_CINEMATIC_SCORE_URLS,
   resolveChapterMusicMood,
   resolveShareChapterMusicSource,
 } from '@/lib/blueprint/chapterBackgroundMusic'
@@ -77,7 +79,7 @@ describe('Blueprint Share chapter background music', () => {
     expect(prompt).toContain('Subterranean power vaults')
   })
 
-  it('prefers creator-generated chapterMusicUrl, uses curated MP3 for luxury ambient, and falls back to synth underscore', () => {
+  it('prefers creator-generated chapterMusicUrl and resolves every mood to a distinct studio cinematic MP3 without oscillator humming', () => {
     const custom = resolveShareChapterMusicSource({
       chapterMusicUrl: 'https://blob.example/chapter-underscore.mp3',
       chapterMusicMood: 'thriller_scifi',
@@ -92,16 +94,33 @@ describe('Blueprint Share chapter background music', () => {
       treatment: { contentIntent: 'real_estate', isRealEstateTour: true },
     })
     expect(realEstate.mode).toBe('url')
+    expect(realEstate.mood).toBe('luxury_ambient')
     if (realEstate.mode === 'url') {
-      expect(realEstate.url).toContain('/media/property-tours/demo/music-')
+      expect(realEstate.url).toBe(CURATED_CINEMATIC_SCORE_URLS.luxury_ambient)
     }
 
-    const thrillerFallback = resolveShareChapterMusicSource({
+    const thrillerScore = resolveShareChapterMusicSource({
       treatment: { genre: 'Sci-Fi Thriller' },
     })
-    expect(thrillerFallback.mode).toBe('synth')
-    expect(thrillerFallback.mood).toBe('thriller_scifi')
-    expect(thrillerFallback.profile.filterCutoffHz).toBeLessThan(800)
+    expect(thrillerScore.mode).toBe('url')
+    expect(thrillerScore.mood).toBe('thriller_scifi')
+    expect(thrillerScore.profile.filterCutoffHz).toBeLessThan(800)
+
+    // Every mood resolves to a distinct studio-mastered MP3 URL (zero synth drone fallback)
+    const resolvedUrls = new Set<string>()
+    for (const mood of CHAPTER_MUSIC_MOOD_ORDER) {
+      const resolved = resolveShareChapterMusicSource({ chapterMusicMood: mood })
+      expect(resolved.mode).toBe('url')
+      if (resolved.mode === 'url') {
+        expect(resolved.url).toMatch(/^https:\/\/.*\.mp3$/i)
+        resolvedUrls.add(resolved.url)
+      }
+    }
+    expect(resolvedUrls.size).toBe(CHAPTER_MUSIC_MOOD_ORDER.length)
+
+    // Guardrail: ChapterMusicPlayer never uses Web Audio oscillator drones
+    const playerSrc = readSource('src/lib/blueprint/chapterMusicPlayer.ts')
+    expect(playerSrc).not.toContain('createOscillator')
   })
 
   it('wires chapter background music and Score toggle into IllustratedBeatsList and removes viewer generation from shared links', () => {
