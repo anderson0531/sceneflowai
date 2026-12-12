@@ -19,7 +19,9 @@ import {
   GEMINI_IMAGE_MODELS,
   isDesignerGeminiImageModel,
   resolveDesignerGeminiImageModel,
+  resolveNanoBanana3Model,
   supportsGeminiImageThinkingLevel,
+  supportsNanoBanana3Features,
 } from '@/lib/config/modelConfig'
 import { priorityPaygoHeaders } from '@/lib/vertexai/priorityPaygo'
 import { runInVertexImageGate } from '@/lib/vertexai/vertexImageGate'
@@ -423,21 +425,36 @@ export function resolveVertexGeminiImageEndpoint(args: {
   return { endpoint, effectiveLocation, apiVersion }
 }
 
+export type VertexImageSize = '1K' | '2K' | '4K' | '8K'
+export type VertexImageTask = 'UPSCALE' | 'SVG_LAYERING'
+export type VertexImageBackground = 'TRANSPARENT' | 'OPAQUE' | 'AUTO'
+export type VertexImageReferenceType = 'BASE_IMAGE' | 'MASK'
+
 export interface VertexReferenceImage {
   imageUrl?: string
   base64Image?: string
   mimeType?: string
   name?: string
   proIdentityCrop?: 'cropped' | 'already-tight' | 'skipped'
+  /** Nano Banana 3 hard-mask metadata: marks the base image vs binary edit mask (white=edit, black=lock). */
+  referenceType?: VertexImageReferenceType
 }
 
 export interface GenerateVertexImageOptions {
   prompt: string
-  aspectRatio?: '1:1' | '2:3' | '3:2' | '3:4' | '4:3' | '4:5' | '5:4' | '9:16' | '16:9' | '21:9'
-  imageSize?: '1K' | '2K' | '4K'
+  aspectRatio?: '1:1' | '2:3' | '3:2' | '3:4' | '4:3' | '4:5' | '5:4' | '9:16' | '16:9' | '21:9' | '2:1'
+  imageSize?: VertexImageSize
   referenceImages?: VertexReferenceImage[]
   modelTier?: VertexImageTier
+  /** Explicit Vertex model override (e.g. `GEMINI_IMAGE_MODELS.nanoBanana3` for NB3-only tasks). */
+  modelOverride?: string
   thinkingLevel?: VertexThinkingLevel
+  /** Nano Banana 3 specialized task (`UPSCALE` for 2K/4K/8K direct upsampling, `SVG_LAYERING` for layered SVG). */
+  imageTask?: VertexImageTask
+  /** Nano Banana 3 alpha transparency / background mode (`TRANSPARENT` for RGBA PNG cutouts). */
+  imageBackground?: VertexImageBackground
+  /** Override response modalities (e.g. `['IMAGE']` for direct upscale / mask edits). */
+  responseModalities?: Array<'TEXT' | 'IMAGE'>
   negativePrompt?: string
   /**
    * Express fail-fast: one Vertex attempt, then throw.
@@ -504,6 +521,7 @@ export type VertexTextPart = { text: string }
 
 export type VertexInlineImagePart = {
   inlineData: { mimeType: string; data: string }
+  imageMetadata?: { referenceType: VertexImageReferenceType }
 }
 
 export type VertexMultimodalPart = VertexTextPart | VertexInlineImagePart
@@ -541,19 +559,26 @@ export function resolveGeminiImageThinkingConfig(
 
 export function effectiveImageSizeForModel(
   model: string,
-  imageSize?: '1K' | '2K' | '4K'
-): '1K' | '2K' | '4K' | undefined {
-  return model.includes('flash-image') ? undefined : imageSize
+  imageSize?: VertexImageSize
+): VertexImageSize | undefined {
+  if (model.includes('flash-image')) return undefined
+  if (imageSize === '8K' && !supportsNanoBanana3Features(model)) return '4K'
+  return imageSize
 }
 
-type AttachedReferenceImage = { mimeType: string; data: string; name?: string }
+type AttachedReferenceImage = {
+  mimeType: string
+  data: string
+  name?: string
+  referenceType?: VertexImageReferenceType
+}
 
 async function resolveAttachedReferenceImages(
   referenceImages: VertexReferenceImage[],
   requireAllReferenceImages?: boolean
 ): Promise<AttachedReferenceImage[]> {
   const resolved = await Promise.all(
-    referenceImages.map(async (ref) => {
+    referenceImages.map(async (ref): Promise<AttachedReferenceImage | null> => {
       let base64Data = ref.base64Image
       let mimeType = ref.mimeType || 'image/jpeg'
 
@@ -573,7 +598,12 @@ async function resolveAttachedReferenceImages(
       }
       if (base64Data.includes(',')) base64Data = base64Data.split(',')[1] || base64Data
 
-      return { mimeType, data: base64Data, name: ref.name }
+      return {
+        mimeType,
+        data: base64Data,
+        name: ref.name,
+        ...(ref.referenceType ? { referenceType: ref.referenceType } : {}),
+      }
     })
   )
   const attached = resolved.filter((item): item is AttachedReferenceImage => item != null)
@@ -621,9 +651,16 @@ export async function buildMultimodalParts(
     if (caption) {
       parts.push({ text: caption.endsWith('\n') ? caption : `${caption}\n` })
     }
-    parts.push({ inlineData: { mimeType: ref.mimeType, data: ref.data } })
+    parts.push({
+      inlineData: { mimeType: ref.mimeType, data: ref.data },
+      ...(ref.referenceType
+        ? { imageMetadata: { referenceType: ref.referenceType } }
+        : {}),
+    })
   }
-  parts.push({ text: fullPrompt })
+  if (fullPrompt.trim().length > 0) {
+    parts.push({ text: fullPrompt })
+  }
   return parts
 }
 
@@ -854,7 +891,9 @@ async function generateVertexGeminiImageAttempt(
     Date.now() < proModelRateLimitedUntil
 
   let model: string
-  if (tier === 'eco' || useFlashFallback) {
+  if (options.modelOverride?.trim()) {
+    model = options.modelOverride.trim()
+  } else if (tier === 'eco' || useFlashFallback) {
     model = GEMINI_IMAGE_TIER_CONFIG.eco.model
   } else {
     model = resolveDesignerGeminiImageModel()
@@ -983,16 +1022,25 @@ async function generateVertexGeminiImageAttempt(
 
   const effectiveImageSize = effectiveImageSizeForModel(model, options.imageSize)
   const thinkingConfig = resolveGeminiImageThinkingConfig(model, options.thinkingLevel)
+  const effectiveTask = supportsNanoBanana3Features(model) ? options.imageTask : undefined
+  const effectiveBackground = supportsNanoBanana3Features(model)
+    ? options.imageBackground
+    : undefined
+  const hasImageConfig = Boolean(
+    options.aspectRatio || effectiveImageSize || effectiveTask || effectiveBackground
+  )
   const requestBody = {
     contents: [{ role: 'user', parts }],
     generationConfig: {
-      responseModalities: ['TEXT', 'IMAGE'],
+      responseModalities: options.responseModalities ?? ['TEXT', 'IMAGE'],
       ...(thinkingConfig ? { thinkingConfig } : {}),
-      ...(options.aspectRatio || effectiveImageSize
+      ...(hasImageConfig
         ? {
             imageConfig: {
               ...(options.aspectRatio && { aspectRatio: options.aspectRatio }),
               ...(effectiveImageSize && { imageSize: effectiveImageSize }),
+              ...(effectiveTask && { task: effectiveTask }),
+              ...(effectiveBackground && { background: effectiveBackground }),
             },
           }
         : {}),
@@ -1314,10 +1362,11 @@ export interface VertexImageEditOptions {
   referenceImage?: string
   referenceImages?: Array<{ imageUrl: string; name?: string }>
   aspectRatio?: GenerateVertexImageOptions['aspectRatio']
-  imageSize?: '1K' | '2K'
+  imageSize?: '1K' | '2K' | '4K'
   editIntent?: 'default' | 'keyframeStart' | 'keyframeEnd' | 'preVisEdit'
   segmentDurationSeconds?: number
   modelTier?: VertexImageTier
+  modelOverride?: string
   thinkingLevel?: VertexThinkingLevel
   negativePrompt?: string
   /** Appended when identity + wardrobe refs are both sent. */
@@ -1327,6 +1376,38 @@ export interface VertexImageEditOptions {
   signal?: AbortSignal
   byokCredential?: ResolvedVertexCredential
   bucketNamespace?: string
+}
+
+function parseImageInputToVertexRef(
+  input: string,
+  meta: { name?: string; referenceType?: VertexImageReferenceType; defaultMimeType?: string } = {}
+): VertexReferenceImage {
+  const trimmed = input.trim()
+  if (trimmed.startsWith('data:')) {
+    const m = trimmed.match(/^data:([^;]+);base64,(.+)$/)
+    if (m) {
+      return {
+        base64Image: m[2],
+        mimeType: m[1],
+        ...(meta.name ? { name: meta.name } : {}),
+        ...(meta.referenceType ? { referenceType: meta.referenceType } : {}),
+      }
+    }
+  }
+  if (/^https?:\/\//i.test(trimmed)) {
+    return {
+      imageUrl: trimmed,
+      ...(meta.name ? { name: meta.name } : {}),
+      ...(meta.referenceType ? { referenceType: meta.referenceType } : {}),
+    }
+  }
+  // Treat raw base64 strings directly as inlineData
+  return {
+    base64Image: trimmed,
+    mimeType: meta.defaultMimeType || 'image/png',
+    ...(meta.name ? { name: meta.name } : {}),
+    ...(meta.referenceType ? { referenceType: meta.referenceType } : {}),
+  }
 }
 
 export async function editVertexImage(options: VertexImageEditOptions): Promise<VertexImageResult> {
@@ -1404,9 +1485,213 @@ export async function editVertexImage(options: VertexImageEditOptions): Promise<
     imageSize: options.imageSize || '1K',
     referenceImages,
     modelTier: options.modelTier,
+    modelOverride: options.modelOverride,
     thinkingLevel: options.thinkingLevel,
     negativePrompt: options.negativePrompt,
     failFastOnRateLimit: options.failFastOnRateLimit,
+    deadlineAt: options.deadlineAt,
+    signal: options.signal,
+    byokCredential: options.byokCredential,
+    bucketNamespace: options.bucketNamespace,
+  })
+}
+
+// =============================================================================
+// NANO BANANA 3 EXCLUSIVE OPERATIONS (HARD MASKS, 8K UPSCALE, RGBA CUTOUT, DEPTH)
+// =============================================================================
+
+export interface VertexMaskInpaintOptions {
+  /** Base image (data URL, HTTP URL, or raw base64) */
+  sourceImage: string
+  /** Binary PNG mask (white = region to edit, black = pixel-locked region) */
+  maskImage: string
+  /** Natural-language instruction for the masked region */
+  instruction: string
+  /** Optional additional consistency references (characters, props, materials) */
+  referenceImages?: Array<{ imageUrl: string; name?: string }>
+  aspectRatio?: GenerateVertexImageOptions['aspectRatio']
+  imageSize?: '1K' | '2K' | '4K'
+  thinkingLevel?: VertexThinkingLevel
+  negativePrompt?: string
+  deadlineAt?: number
+  signal?: AbortSignal
+  byokCredential?: ResolvedVertexCredential
+  bucketNamespace?: string
+}
+
+/**
+ * Hard mask-based regional editing via Nano Banana 3 (`gemini-nano-banana-3`).
+ * Supplies `BASE_IMAGE` and `MASK` via `Part.imageMetadata.referenceType` so unmasked
+ * pixels remain strictly locked (ideal for continuity fixes and pixel-locked virtual staging).
+ */
+export async function inpaintVertexImageWithMask(
+  options: VertexMaskInpaintOptions
+): Promise<VertexImageResult> {
+  const refs: VertexReferenceImage[] = [
+    parseImageInputToVertexRef(options.sourceImage, {
+      referenceType: 'BASE_IMAGE',
+      defaultMimeType: 'image/jpeg',
+    }),
+    parseImageInputToVertexRef(options.maskImage, {
+      referenceType: 'MASK',
+      defaultMimeType: 'image/png',
+    }),
+  ]
+
+  for (const ref of options.referenceImages ?? []) {
+    if (!ref.imageUrl?.trim()) continue
+    refs.push(parseImageInputToVertexRef(ref.imageUrl, { name: ref.name || 'reference' }))
+  }
+
+  const prompt =
+    `Edit ONLY the white masked region of the base image according to this direction: ${options.instruction.trim()}\n` +
+    'Strictly preserve all unmasked (black) pixels, camera perspective, lighting continuity, and boundaries unchanged.'
+
+  return generateVertexGeminiImage({
+    prompt,
+    referenceImages: refs,
+    aspectRatio: options.aspectRatio,
+    imageSize: options.imageSize || '2K',
+    modelTier: 'designer',
+    modelOverride: resolveNanoBanana3Model(),
+    thinkingLevel: options.thinkingLevel ?? 'medium',
+    responseModalities: ['IMAGE'],
+    negativePrompt: options.negativePrompt,
+    requireAllReferenceImages: true,
+    deadlineAt: options.deadlineAt,
+    signal: options.signal,
+    byokCredential: options.byokCredential,
+    bucketNamespace: options.bucketNamespace,
+  })
+}
+
+export interface VertexImageUpscaleOptions {
+  /** Source image to upsample (data URL, HTTP URL, or raw base64; 8K requires ~2K input) */
+  sourceImage: string
+  /** Target upscale resolution tier */
+  targetSize: '2K' | '4K' | '8K'
+  deadlineAt?: number
+  signal?: AbortSignal
+  byokCredential?: ResolvedVertexCredential
+  bucketNamespace?: string
+}
+
+/**
+ * Direct image upscaling (2K, 4K, or 8K) via Nano Banana 3 (`imageConfig.task = 'UPSCALE'`).
+ * Preserves exact composition, layout, and aspect ratio without generative redraw.
+ * Per Vertex AI REST specification, sends image-only input (no text prompt).
+ */
+export async function upscaleVertexImage(
+  options: VertexImageUpscaleOptions
+): Promise<VertexImageResult> {
+  const sourceRef = parseImageInputToVertexRef(options.sourceImage, {
+    defaultMimeType: 'image/png',
+  })
+
+  return generateVertexGeminiImage({
+    prompt: '',
+    referenceImages: [sourceRef],
+    imageSize: options.targetSize,
+    imageTask: 'UPSCALE',
+    modelTier: 'designer',
+    modelOverride: resolveNanoBanana3Model(),
+    responseModalities: ['IMAGE'],
+    requireAllReferenceImages: true,
+    deadlineAt: options.deadlineAt,
+    signal: options.signal,
+    byokCredential: options.byokCredential,
+    bucketNamespace: options.bucketNamespace,
+  })
+}
+
+export interface VertexImageCutoutOptions {
+  /** Source image containing the subject/prop/wardrobe to isolate */
+  sourceImage: string
+  /** What to isolate onto a transparent background (e.g. "the brass compass on the desk") */
+  subjectDescription: string
+  imageSize?: '1K' | '2K' | '4K'
+  thinkingLevel?: VertexThinkingLevel
+  deadlineAt?: number
+  signal?: AbortSignal
+  byokCredential?: ResolvedVertexCredential
+  bucketNamespace?: string
+}
+
+/**
+ * Native RGBA transparent cutout via Nano Banana 3 (`imageConfig.background = 'TRANSPARENT'`).
+ * Extracts a clean, isolated character, wardrobe, or prop plate onto a transparent alpha canvas.
+ */
+export async function generateVertexImageCutout(
+  options: VertexImageCutoutOptions
+): Promise<VertexImageResult> {
+  const sourceRef = parseImageInputToVertexRef(options.sourceImage, {
+    name: 'Source frame',
+    defaultMimeType: 'image/png',
+  })
+  const subject = options.subjectDescription.trim() || 'the primary foreground subject'
+  const prompt =
+    `Isolate ${subject} cleanly from the source image onto a completely transparent RGBA background. ` +
+    'Preserve exact appearance, proportions, fine edges, textures, and lighting of the isolated subject; remove all surrounding background elements.'
+
+  return generateVertexGeminiImage({
+    prompt,
+    referenceImages: [sourceRef],
+    imageSize: options.imageSize || '2K',
+    imageBackground: 'TRANSPARENT',
+    modelTier: 'designer',
+    modelOverride: resolveNanoBanana3Model(),
+    thinkingLevel: options.thinkingLevel ?? 'medium',
+    responseModalities: ['IMAGE'],
+    requireAllReferenceImages: true,
+    deadlineAt: options.deadlineAt,
+    signal: options.signal,
+    byokCredential: options.byokCredential,
+    bucketNamespace: options.bucketNamespace,
+  })
+}
+
+export interface VertexImageDepthMapOptions {
+  /** Source scene or room image */
+  sourceImage: string
+  /** 'depth' = pixel-aligned metric depth map; 'normals' = camera-space 3D surface normals */
+  mapType?: 'depth' | 'normals'
+  imageSize?: '1K' | '2K'
+  aspectRatio?: GenerateVertexImageOptions['aspectRatio']
+  deadlineAt?: number
+  signal?: AbortSignal
+  byokCredential?: ResolvedVertexCredential
+  bucketNamespace?: string
+}
+
+/**
+ * Promptable Dense Visual Perception via Nano Banana 3 (`gemini-nano-banana-3`).
+ * Generates a pixel-aligned metric depth map or camera-space 3D surface normal map
+ * for 2.5D/3D real estate parallax and camera-consistent staging workflows.
+ */
+export async function generateVertexImageDepthMap(
+  options: VertexImageDepthMapOptions
+): Promise<VertexImageResult> {
+  const mapType = options.mapType ?? 'depth'
+  const sourceRef = parseImageInputToVertexRef(options.sourceImage, {
+    name: 'Source architectural view',
+    defaultMimeType: 'image/jpeg',
+  })
+
+  const prompt =
+    mapType === 'normals'
+      ? 'Generate an exact pixel-aligned camera-space 3D surface normal map (XYZ-to-RGB encoded) of this scene. Strip all textures, colors, and lighting; output only accurate geometric surface orientations matching every wall, floor, ceiling, and object edge.'
+      : 'Generate an exact pixel-aligned smooth grayscale metric depth map of this scene (white = closest to camera, black = farthest distance in meters). Match every architectural boundary, doorway, furniture contour, and perspective line with exact pixel registration. No text, no legend, no borders.'
+
+  return generateVertexGeminiImage({
+    prompt,
+    referenceImages: [sourceRef],
+    aspectRatio: options.aspectRatio,
+    imageSize: options.imageSize || '2K',
+    modelTier: 'designer',
+    modelOverride: resolveNanoBanana3Model(),
+    thinkingLevel: 'medium',
+    responseModalities: ['IMAGE'],
+    requireAllReferenceImages: true,
     deadlineAt: options.deadlineAt,
     signal: options.signal,
     byokCredential: options.byokCredential,

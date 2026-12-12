@@ -25,7 +25,15 @@ import {
   Package,
   Users,
   MapPin,
+  Paintbrush,
+  Crop,
+  Sparkles,
+  Copy,
+  Scissors,
 } from 'lucide-react'
+import { ImageMaskEditor } from './ImageMaskEditor'
+import { MasterPlateCropSelector } from './MasterPlateCropSelector'
+import type { NormalizedCropRegion } from '@/lib/imagen/masterPlateCrop'
 import {
   appendUseTheseReferencesClause,
   buildFrameEditCorrectionInstruction,
@@ -72,9 +80,13 @@ interface ImageEditModalProps {
   aspectRatio?: '16:9' | '9:16' | '1:1' | '4:3' | '3:4'
   /** Called when edit is saved with new image URL */
   onSave: (newImageUrl: string) => void
+  /** Optional callback when a zoomed/cropped region or RGBA cutout is extracted as a new continuity reference */
+  onExtractReference?: (referenceUrl: string, label: string) => void
   /** Optional custom title */
   title?: string
 }
+
+type ImageEditTab = 'instruction' | 'mask' | 'zoom_extract'
 
 function ReferenceTile({
   imageUrl,
@@ -151,13 +163,34 @@ export function ImageEditModal({
   defaultSelectedLocationIds,
   aspectRatio = '16:9',
   onSave,
+  onExtractReference,
   title,
 }: ImageEditModalProps) {
+  const [activeTab, setActiveTab] = useState<ImageEditTab>('instruction')
   const [isProcessing, setIsProcessing] = useState(false)
   const [editedImageUrl, setEditedImageUrl] = useState<string | null>(null)
   const [workingSourceUrl, setWorkingSourceUrl] = useState(imageUrl)
   const [showComparison, setShowComparison] = useState(false)
   const [instruction, setInstruction] = useState('')
+  const [useNanoBanana3, setUseNanoBanana3] = useState(true)
+  const [maskBase64, setMaskBase64] = useState<string>('')
+  const [cropRegion, setCropRegion] = useState<NormalizedCropRegion>({
+    x: 0.2,
+    y: 0.2,
+    width: 0.45,
+    height: 0.45,
+  })
+  const [cropLabel, setCropLabel] = useState('')
+  const [upscaleBeforeCrop, setUpscaleBeforeCrop] = useState<'none' | '4K' | '8K'>('8K')
+  const [upscaledMaster, setUpscaledMaster] = useState<{
+    url: string
+    tier: '4K' | '8K'
+    dimensions?: { width: number; height: number }
+  } | null>(null)
+  const [extractedRefs, setExtractedRefs] = useState<
+    Array<{ id: string; url: string; label: string; dimensions?: string; kind: 'crop' | 'cutout' }>
+  >([])
+  const [cutoutSubject, setCutoutSubject] = useState('')
   const [selectedPropIds, setSelectedPropIds] = useState<string[]>([])
   const [selectedLocationIds, setSelectedLocationIds] = useState<string[]>([])
   const [selectedCharRefKeys, setSelectedCharRefKeys] = useState<FrameEditReferenceSelectionKey[]>(
@@ -188,6 +221,13 @@ export function ImageEditModal({
       setEditedImageUrl(null)
       setShowComparison(false)
       setCorrectionProgress(null)
+      setActiveTab('instruction')
+      setMaskBase64('')
+      setUpscaledMaster(null)
+      setUpscaleBeforeCrop('8K')
+      setExtractedRefs([])
+      setCropLabel('')
+      setCutoutSubject('')
     }
   }, [open, imageUrl])
 
@@ -196,6 +236,9 @@ export function ImageEditModal({
       setEditedImageUrl(null)
       setShowComparison(false)
       setInstruction('')
+      setMaskBase64('')
+      setUpscaledMaster(null)
+      setExtractedRefs([])
       setSelectedPropIds([])
       setSelectedLocationIds([])
       setSelectedCharRefKeys([])
@@ -283,10 +326,11 @@ export function ImageEditModal({
         mode: 'instruction',
         sourceImage: args.sourceImage,
         instruction: args.instruction,
+        useNanoBanana3,
         subjectReference: legacySubject,
         referenceImages: args.referenceImages.length > 0 ? args.referenceImages : undefined,
         aspectRatio,
-        imageSize: '1K',
+        imageSize: useNanoBanana3 ? '2K' : '1K',
         modelTier,
         saveToBlob: true,
         blobPrefix: `edited-${imageType}`,
@@ -345,6 +389,172 @@ export function ImageEditModal({
     } catch (error: unknown) {
       const message = error instanceof Error ? error.message : 'Failed to edit image'
       console.error('[ImageEditModal] Edit failed:', error)
+      toast.error(message)
+    } finally {
+      setIsProcessing(false)
+    }
+  }
+
+  const handleMaskEdit = async () => {
+    if (!maskBase64) {
+      toast.error('Paint over the region you want to edit first')
+      return
+    }
+    if (!instruction.trim()) {
+      toast.error('Please enter a direction for the masked region')
+      return
+    }
+
+    setIsProcessing(true)
+    try {
+      const selectedKeys = new Set(selectedCharRefKeys)
+      const prioritizedRefs = buildFrameEditReferenceImages({
+        characterReferences: characterReferences ?? [],
+        selectedKeys,
+        objectReferences,
+        selectedPropIds,
+        locationStills,
+        selectedLocationIds,
+      })
+      const referenceImages = prioritizedRefs.map((ref) => ({
+        imageUrl: ref.imageUrl,
+        name: ref.name,
+      }))
+      const instructionWithRefs = appendUseTheseReferencesClause(
+        instruction.trim(),
+        referenceImages
+      )
+
+      const response = await fetch('/api/image/edit', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          mode: 'inpaint',
+          sourceImage: workingSourceUrl || imageUrl,
+          maskImage: maskBase64,
+          instruction: instructionWithRefs,
+          referenceImages: referenceImages.length > 0 ? referenceImages : undefined,
+          aspectRatio,
+          imageSize: '2K',
+          saveToBlob: true,
+          blobPrefix: `inpaint-${imageType}`,
+        }),
+      })
+      const data = await response.json()
+      if (!response.ok || !data.imageUrl) {
+        throw new Error(data.error || 'Masked edit failed')
+      }
+
+      setWorkingSourceUrl(data.imageUrl)
+      setEditedImageUrl(data.imageUrl)
+      setShowComparison(true)
+      toast.success('Masked edit applied with Nano Banana 3!')
+    } catch (error: unknown) {
+      const message = error instanceof Error ? error.message : 'Failed to apply masked edit'
+      console.error('[ImageEditModal] Mask edit failed:', error)
+      toast.error(message)
+    } finally {
+      setIsProcessing(false)
+    }
+  }
+
+  const handleExtractZoomRegion = async () => {
+    setIsProcessing(true)
+    try {
+      const effectiveSource = upscaledMaster?.url || workingSourceUrl || imageUrl
+      const effectiveUpscale = upscaledMaster ? 'none' : upscaleBeforeCrop
+      const label = cropLabel.trim() || `${imageType}-detail-${extractedRefs.length + 1}`
+
+      const response = await fetch('/api/image/extract-region', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          sourceImage: effectiveSource,
+          region: cropRegion,
+          upscaleBeforeCrop: effectiveUpscale,
+          label,
+          blobPrefix: `master-crop-${imageType}`,
+        }),
+      })
+      const data = await response.json()
+      if (!response.ok || !data.croppedImageUrl) {
+        throw new Error(data.error || 'Failed to extract zoomed reference')
+      }
+
+      if (data.wasUpscaled && data.masterImageUrl && (data.upscaleTarget === '4K' || data.upscaleTarget === '8K')) {
+        setUpscaledMaster({
+          url: data.masterImageUrl,
+          tier: data.upscaleTarget,
+          dimensions: data.masterDimensions,
+        })
+        setUpscaleBeforeCrop('none')
+      }
+
+      const dimLabel =
+        data.cropDimensions?.width && data.cropDimensions?.height
+          ? `${data.cropDimensions.width}×${data.cropDimensions.height}px`
+          : undefined
+
+      setExtractedRefs((prev) => [
+        {
+          id: `crop-${Date.now()}`,
+          url: data.croppedImageUrl,
+          label,
+          dimensions: dimLabel,
+          kind: 'crop',
+        },
+        ...prev,
+      ])
+      toast.success(
+        data.wasUpscaled
+          ? `Upscaled master to ${data.upscaleTarget} & extracted ${dimLabel || 'reference'}! Additional crops from this master are free.`
+          : `Extracted ${dimLabel || 'zoomed'} reference plate!`
+      )
+    } catch (error: unknown) {
+      const message = error instanceof Error ? error.message : 'Failed to extract region'
+      console.error('[ImageEditModal] Zoom extract failed:', error)
+      toast.error(message)
+    } finally {
+      setIsProcessing(false)
+    }
+  }
+
+  const handleExtractCutout = async () => {
+    setIsProcessing(true)
+    try {
+      const subject = cutoutSubject.trim() || 'the primary foreground subject'
+      const response = await fetch('/api/image/edit', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          mode: 'cutout',
+          sourceImage: workingSourceUrl || imageUrl,
+          instruction: subject,
+          imageSize: '2K',
+          saveToBlob: true,
+          blobPrefix: `cutout-${imageType}`,
+        }),
+      })
+      const data = await response.json()
+      if (!response.ok || !data.imageUrl) {
+        throw new Error(data.error || 'Cutout extraction failed')
+      }
+
+      const label = cutoutSubject.trim() || `${imageType}-cutout`
+      setExtractedRefs((prev) => [
+        {
+          id: `cutout-${Date.now()}`,
+          url: data.imageUrl,
+          label,
+          dimensions: 'RGBA PNG',
+          kind: 'cutout',
+        },
+        ...prev,
+      ])
+      toast.success('Transparent RGBA cutout extracted via Nano Banana 3!')
+    } catch (error: unknown) {
+      const message = error instanceof Error ? error.message : 'Failed to extract RGBA cutout'
+      console.error('[ImageEditModal] Cutout failed:', error)
       toast.error(message)
     } finally {
       setIsProcessing(false)
@@ -494,8 +704,64 @@ export function ImageEditModal({
           {modalTitle}
         </DialogTitle>
         <DialogDescription className="text-slate-400">
-          Type a direction, or Correct one reference at a time — the model typically updates a single subject per edit.
+          Direct natural-language edits, pixel-locked Nano Banana 3 mask inpainting, or 8K master zoom-to-reference extraction.
         </DialogDescription>
+
+        {!showComparison && (
+          <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-b border-slate-800 pb-3">
+            <div className="inline-flex rounded-lg bg-slate-800/90 p-1 border border-slate-700">
+              <button
+                type="button"
+                onClick={() => setActiveTab('instruction')}
+                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium transition-colors ${
+                  activeTab === 'instruction'
+                    ? 'bg-purple-600 text-white'
+                    : 'text-slate-300 hover:text-white'
+                }`}
+              >
+                <Wand2 className="w-3.5 h-3.5" />
+                Direct Edit
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveTab('mask')}
+                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium transition-colors ${
+                  activeTab === 'mask'
+                    ? 'bg-cyan-600 text-white'
+                    : 'text-slate-300 hover:text-white'
+                }`}
+              >
+                <Paintbrush className="w-3.5 h-3.5" />
+                Mask Edit (NB3)
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveTab('zoom_extract')}
+                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium transition-colors ${
+                  activeTab === 'zoom_extract'
+                    ? 'bg-emerald-600 text-white'
+                    : 'text-slate-300 hover:text-white'
+                }`}
+              >
+                <Crop className="w-3.5 h-3.5" />
+                8K Zoom &amp; Ref
+              </button>
+            </div>
+
+            {activeTab === 'instruction' && (
+              <label className="flex items-center gap-2 text-xs text-slate-300 cursor-pointer select-none">
+                <input
+                  type="checkbox"
+                  checked={useNanoBanana3}
+                  onChange={(e) => setUseNanoBanana3(e.target.checked)}
+                  className="rounded border-slate-600 bg-slate-800 text-purple-500"
+                />
+                <Sparkles className="w-3.5 h-3.5 text-amber-400" />
+                <span>Nano Banana 3</span>
+              </label>
+            )}
+          </div>
+        )}
 
         {showComparison && editedImageUrl ? (
           <div className="space-y-4">
@@ -551,16 +817,213 @@ export function ImageEditModal({
               </Button>
             </div>
           </div>
+        ) : activeTab === 'zoom_extract' ? (
+          <div className="space-y-4 mt-2">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <div className="flex items-center justify-between">
+                  <Label className="text-slate-300">
+                    Master Plate{upscaledMaster ? ` (${upscaledMaster.tier} ready)` : ''}
+                  </Label>
+                  {upscaledMaster && (
+                    <span className="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">
+                      {upscaledMaster.tier} Locked · $0 Extra Crops
+                    </span>
+                  )}
+                </div>
+                <MasterPlateCropSelector
+                  imageUrl={upscaledMaster?.url || sourceForEdit}
+                  region={cropRegion}
+                  onChange={setCropRegion}
+                />
+              </div>
+
+              <div className="space-y-4">
+                <div className="p-3 rounded-lg bg-slate-800/80 border border-slate-700 space-y-3">
+                  <div className="flex items-center gap-2 text-xs font-semibold text-emerald-300">
+                    <Crop className="w-4 h-4" />
+                    Zoom &amp; Crop Continuity Reference
+                  </div>
+                  <p className="text-[11px] text-slate-400">
+                    Upscale one approved establishing frame to 4K/8K via Nano Banana 3, then crop
+                    pixel-exact reference plates (props, wardrobe, faces, signage) with zero AI drift.
+                  </p>
+
+                  <div className="space-y-1.5">
+                    <Label className="text-xs text-slate-300">Reference Label</Label>
+                    <input
+                      type="text"
+                      value={cropLabel}
+                      onChange={(e) => setCropLabel(e.target.value)}
+                      placeholder="e.g. Console telemetry readout, Ray's workbench..."
+                      className="w-full px-2.5 py-1.5 rounded bg-slate-900 border border-slate-600 text-xs text-white placeholder:text-slate-500"
+                    />
+                  </div>
+
+                  {!upscaledMaster && (
+                    <div className="space-y-1.5">
+                      <Label className="text-xs text-slate-300">Upscale Master Plate First</Label>
+                      <div className="grid grid-cols-3 gap-1.5">
+                        {(['none', '4K', '8K'] as const).map((tier) => (
+                          <button
+                            key={tier}
+                            type="button"
+                            onClick={() => setUpscaleBeforeCrop(tier)}
+                            className={`px-2 py-1.5 rounded text-xs font-medium border transition-colors ${
+                              upscaleBeforeCrop === tier
+                                ? 'bg-emerald-600/30 border-emerald-400 text-emerald-200'
+                                : 'bg-slate-900 border-slate-700 text-slate-400 hover:text-slate-200'
+                            }`}
+                          >
+                            {tier === 'none' ? 'Current Res' : `${tier} (NB3)`}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  <Button
+                    onClick={handleExtractZoomRegion}
+                    disabled={isProcessing}
+                    className="w-full bg-emerald-600 hover:bg-emerald-700"
+                  >
+                    {isProcessing ? (
+                      <>
+                        <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                        {upscaledMaster || upscaleBeforeCrop === 'none'
+                          ? 'Cropping Region...'
+                          : `Upscaling Master to ${upscaleBeforeCrop} & Cropping...`}
+                      </>
+                    ) : (
+                      <>
+                        <Crop className="w-4 h-4 mr-2" />
+                        {upscaledMaster
+                          ? `Extract Region from ${upscaledMaster.tier} Master`
+                          : upscaleBeforeCrop === 'none'
+                            ? 'Extract Zoomed Region'
+                            : `Upscale to ${upscaleBeforeCrop} & Extract Region`}
+                      </>
+                    )}
+                  </Button>
+                </div>
+
+                <div className="p-3 rounded-lg bg-slate-800/80 border border-slate-700 space-y-2.5">
+                  <div className="flex items-center gap-2 text-xs font-semibold text-cyan-300">
+                    <Scissors className="w-4 h-4" />
+                    Transparent RGBA Cutout (Nano Banana 3)
+                  </div>
+                  <input
+                    type="text"
+                    value={cutoutSubject}
+                    onChange={(e) => setCutoutSubject(e.target.value)}
+                    placeholder="What to isolate (e.g. 'the brass desk lamp', 'Ray Callahan')"
+                    className="w-full px-2.5 py-1.5 rounded bg-slate-900 border border-slate-600 text-xs text-white placeholder:text-slate-500"
+                  />
+                  <Button
+                    onClick={handleExtractCutout}
+                    disabled={isProcessing}
+                    variant="outline"
+                    className="w-full border-cyan-700 text-cyan-200 hover:bg-cyan-950/40"
+                  >
+                    <Scissors className="w-4 h-4 mr-2" />
+                    Extract Transparent Cutout
+                  </Button>
+                </div>
+              </div>
+            </div>
+
+            {extractedRefs.length > 0 && (
+              <div className="space-y-2 pt-2 border-t border-slate-800">
+                <Label className="text-slate-300">
+                  Extracted Continuity References ({extractedRefs.length})
+                </Label>
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                  {extractedRefs.map((ref) => (
+                    <div
+                      key={ref.id}
+                      className="rounded-lg border border-slate-700 bg-slate-800/70 overflow-hidden"
+                    >
+                      <div className="aspect-video bg-[repeating-conic-gradient(#1e293b_0%_25%,#0f172a_0%_50%)] bg-[length:16px_16px] flex items-center justify-center overflow-hidden">
+                        <img
+                          src={ref.url}
+                          alt={ref.label}
+                          className="w-full h-full object-contain"
+                        />
+                      </div>
+                      <div className="p-2 space-y-1.5">
+                        <div className="flex items-center justify-between gap-1">
+                          <span className="text-xs font-medium text-white truncate">
+                            {ref.label}
+                          </span>
+                          {ref.dimensions && (
+                            <span className="text-[10px] text-slate-400 shrink-0">
+                              {ref.dimensions}
+                            </span>
+                          )}
+                        </div>
+                        <div className="flex flex-wrap gap-1">
+                          {onExtractReference && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                onExtractReference(ref.url, ref.label)
+                                toast.success(`Added "${ref.label}" as reference`)
+                              }}
+                              className="text-[10px] px-2 py-0.5 rounded bg-emerald-600 text-white hover:bg-emerald-500"
+                            >
+                              Save Ref
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setEditedImageUrl(ref.url)
+                              setShowComparison(true)
+                            }}
+                            className="text-[10px] px-2 py-0.5 rounded bg-purple-600/80 text-white hover:bg-purple-500"
+                          >
+                            Use Frame
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              void navigator.clipboard?.writeText(ref.url)
+                              toast.success('Copied reference URL')
+                            }}
+                            className="text-[10px] px-1.5 py-0.5 rounded border border-slate-600 text-slate-300 hover:border-slate-400 inline-flex items-center gap-1"
+                          >
+                            <Copy className="w-2.5 h-2.5" />
+                            URL
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
         ) : (
           <div className="space-y-4 mt-4">
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
                 <Label className="text-slate-300">
-                  Source Image{hasWorkingChanges ? ' (latest)' : ''}
+                  {activeTab === 'mask'
+                    ? 'Paint Mask (White = Edit, Black = Pixel-Lock)'
+                    : `Source Image${hasWorkingChanges ? ' (latest)' : ''}`}
                 </Label>
-                <div className="aspect-square bg-black rounded-lg overflow-hidden border border-slate-700">
-                  <img src={sourceForEdit} alt="Source" className="w-full h-full object-contain" />
-                </div>
+                {activeTab === 'mask' ? (
+                  <ImageMaskEditor
+                    imageUrl={sourceForEdit}
+                    width={420}
+                    height={420}
+                    onMaskChange={setMaskBase64}
+                  />
+                ) : (
+                  <div className="aspect-square bg-black rounded-lg overflow-hidden border border-slate-700">
+                    <img src={sourceForEdit} alt="Source" className="w-full h-full object-contain" />
+                  </div>
+                )}
               </div>
 
               <div className="space-y-2">
@@ -802,19 +1265,32 @@ export function ImageEditModal({
                 </Button>
 
                 <Button
-                  onClick={handleEdit}
-                  disabled={isProcessing || !instruction.trim()}
-                  className="w-full bg-purple-600 hover:bg-purple-700"
+                  onClick={activeTab === 'mask' ? handleMaskEdit : handleEdit}
+                  disabled={
+                    isProcessing ||
+                    !instruction.trim() ||
+                    (activeTab === 'mask' && !maskBase64)
+                  }
+                  className={
+                    activeTab === 'mask'
+                      ? 'w-full bg-cyan-600 hover:bg-cyan-700'
+                      : 'w-full bg-purple-600 hover:bg-purple-700'
+                  }
                 >
                   {isProcessing && !correctionProgress ? (
                     <>
                       <Loader2 className="w-4 h-4 mr-2 animate-spin" />
                       Processing...
                     </>
+                  ) : activeTab === 'mask' ? (
+                    <>
+                      <Paintbrush className="w-4 h-4 mr-2" />
+                      Apply Masked Edit (Nano Banana 3)
+                    </>
                   ) : (
                     <>
                       <Wand2 className="w-4 h-4 mr-2" />
-                      Apply Edit
+                      Apply Edit{useNanoBanana3 ? ' (NB3)' : ''}
                     </>
                   )}
                 </Button>

@@ -222,7 +222,7 @@ export const GEMINI_IMAGE_MODELS = {
   pro: 'gemini-3-pro-image',
   /** GA Nano Banana 2.1 — realism + wide aspect fixes; global endpoint; 1K/2K/4K + thinkingLevel */
   nanoBanana21: 'gemini-nano-banana-2.1',
-  /** GA Nano Banana 3 — spatial reasoning & object isolation; global endpoint; 1K/2K/4K + thinkingLevel */
+  /** GA Nano Banana 3 — spatial reasoning, hard masks, RGBA cutouts, depth maps, and 8K upscale; global endpoint */
   nanoBanana3: 'gemini-nano-banana-3',
 } as const;
 
@@ -234,6 +234,21 @@ export function resolveDesignerGeminiImageModel(): string {
   const override =
     typeof process !== 'undefined' ? process.env?.VERTEX_GEMINI_IMAGE_PRO_MODEL?.trim() : '';
   return override || GEMINI_IMAGE_MODELS.pro;
+}
+
+/**
+ * Explicit Nano Banana 3 model resolver for capabilities exclusive to `gemini-nano-banana-3`
+ * (hard-mask inpainting, 8K direct upscaling, RGBA transparent cutouts, metric depth/normals).
+ */
+export function resolveNanoBanana3Model(): string {
+  const override =
+    typeof process !== 'undefined' ? process.env?.VERTEX_GEMINI_NANO_BANANA_3_MODEL?.trim() : '';
+  return override || GEMINI_IMAGE_MODELS.nanoBanana3;
+}
+
+/** Returns true when a model supports Nano Banana 3 exclusive features (hard masks, 8K upscale, RGBA cutouts). */
+export function supportsNanoBanana3Features(model: string): boolean {
+  return model.includes('nano-banana-3');
 }
 
 /**

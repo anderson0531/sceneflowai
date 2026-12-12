@@ -170,6 +170,12 @@ export interface PropertyVariantAsset {
   addition?: PropertyAdditionId
   imageUrl: string
   motionVideoUrl?: string | null
+  /** Optional Nano Banana 3 seamless 2:1 equirectangular 360° room panorama (4K/8K upscaled) */
+  panorama360Url?: string | null
+  /** Optional Nano Banana 3 pixel-aligned metric depth map for 2.5D/3D room parallax */
+  depthMapUrl?: string | null
+  /** Optional Nano Banana 3 direct 8K upscaled master plate */
+  master8kUrl?: string | null
   isVirtuallyModified: boolean
   promptSummary?: string
   generatedAt: string
@@ -244,6 +250,10 @@ export interface PropertyRoom {
   overviewClips?: PropertyRoomOverviewClip[]
   /** Target overview duration in seconds (typically 30s-60s) before live media metadata overrides it */
   overviewTargetDurationSec?: number
+  /** Optional room-level Nano Banana 3 seamless 2:1 equirectangular 360° room view (4K/8K) */
+  panorama360Url?: string | null
+  /** Optional room-level Nano Banana 3 metric depth map for 3D depth parallax */
+  depthMapUrl?: string | null
 }
 
 export interface PropertyTourDTO {

@@ -81,6 +81,7 @@ import {
   type SceneVisualMode,
   type StructuredMenuSection,
 } from './TourStructuredMenu'
+import { Room360Viewer } from './Room360Viewer'
 import {
   OVERVIEW_DEFAULT_DURATION_SEC,
   computeOverviewClipState,
@@ -524,6 +525,14 @@ export function InteractivePropertyPlayer({
     () => getRoomOverviewClips(activeRoom),
     [activeRoom]
   )
+  const activePanorama360Url =
+    resolved.variant?.panorama360Url || activeRoom?.panorama360Url || null
+  const [view360Active, setView360Active] = useState(false)
+  useEffect(() => {
+    if (!activePanorama360Url && view360Active) {
+      setView360Active(false)
+    }
+  }, [activePanorama360Url, view360Active])
   const activeRoomTargetDurationSec =
     activeRoom?.overviewTargetDurationSec ?? OVERVIEW_DEFAULT_DURATION_SEC
   const activeRoomIndex = useMemo(() => {
@@ -2741,6 +2750,28 @@ export function InteractivePropertyPlayer({
               : 'aspect-[4/3] sm:aspect-video min-h-[250px] sm:min-h-[360px] max-h-[68vh] mx-auto'
           } ${compareMode ? 'cursor-ew-resize touch-none' : ''}`}
         >
+          {/* Nano Banana 3 Interactive 360° Equirectangular Room View */}
+          {activePanorama360Url && view360Active && (
+            <div className="absolute inset-0 z-30">
+              <Room360Viewer
+                panoramaUrl={activePanorama360Url}
+                roomName={activeRoomDisplayName}
+                onExit={() => setView360Active(false)}
+              />
+            </div>
+          )}
+
+          {activePanorama360Url && !view360Active && (
+            <button
+              type="button"
+              onClick={() => setView360Active(true)}
+              className="absolute bottom-14 right-3 z-20 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-black/70 hover:bg-cyan-600/90 backdrop-blur-md border border-cyan-400/50 text-xs font-medium text-white shadow-lg transition-colors"
+            >
+              <Compass className="w-3.5 h-3.5 text-cyan-300" />
+              360° Room View
+            </button>
+          )}
+
           {/* Animated N/E/S/W Perspective Visual */}
           <AnimatePresence initial={false} custom={slideDir} mode="popLayout">
             <motion.div

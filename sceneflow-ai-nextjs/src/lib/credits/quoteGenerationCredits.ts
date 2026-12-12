@@ -300,6 +300,18 @@ export const SEEDED_PROVIDER_RATES: SeededProviderRate[] = [
     notes: 'Gemini Nano Banana 2.1 / 3 4K still ($0.1134/image).',
   },
   {
+    operation: 'gemini_nano_banana_still_8k',
+    provider: 'google_vertex',
+    category: 'image_generation',
+    model: GEMINI_NANO_BANANA_STILL_MODEL_ID,
+    resolution: null,
+    audio: null,
+    metric: 'per_image',
+    usdPerUnit: 0.3402,
+    sourceUrl: OMNI_PRICING_SOURCE_URL,
+    notes: 'Gemini Nano Banana 3 8K direct upscale (11,340 image output tokens, $0.3402/image).',
+  },
+  {
     operation: 'veo_lite_sfx',
     provider: 'google_vertex',
     category: 'audio_sfx',
@@ -545,6 +557,9 @@ export function operationForImage(args: {
   const model = (args.model || '').toLowerCase()
   const rawRes = (args.resolution || '').toLowerCase().replace(/\s+/g, '')
   if (model.includes('nano-banana-3') || model.includes('nano-banana-2.1')) {
+    if (rawRes === '8k' || rawRes === '4320p') {
+      return 'gemini_nano_banana_still_8k'
+    }
     if (rawRes === '4k' || rawRes === '2160p' || rawRes === 'uhd') {
       return 'gemini_nano_banana_still_4k'
     }

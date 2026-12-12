@@ -213,6 +213,68 @@ export function buildPropertyPerspectivePrompt(args: {
   return lines.join('\n')
 }
 
+/**
+ * Build a Nano Banana 3 seamless 360° × 180° equirectangular room panorama prompt (`2:1` aspect).
+ * Engineered for VR/web 360° room orbiters and optional 4K/8K direct upscaling.
+ */
+export function buildProperty360EquirectangularPrompt(args: {
+  room: PropertyRoom
+  style: PropertyStyleId
+  lighting: PropertyLightingId
+  lifestyle: PropertyLifestyleId
+  event?: PropertyEventId
+  addition?: PropertyAdditionId
+  hasReferencePlates: boolean
+  customInstructions?: string
+}): string {
+  const stylePreset =
+    PROPERTY_STYLE_PRESETS.find((s) => s.id === args.style) ?? PROPERTY_STYLE_PRESETS[1]
+  const lightingPreset =
+    PROPERTY_LIGHTING_PRESETS.find((l) => l.id === args.lighting) ?? PROPERTY_LIGHTING_PRESETS[0]
+  const lifestylePreset =
+    PROPERTY_LIFESTYLE_PRESETS.find((ls) => ls.id === args.lifestyle) ?? PROPERTY_LIFESTYLE_PRESETS[0]
+  const eventPreset =
+    args.event && args.event !== 'none'
+      ? PROPERTY_EVENT_PRESETS.find((e) => e.id === args.event)
+      : undefined
+  const additionPreset =
+    args.addition && args.addition !== 'none'
+      ? PROPERTY_ADDITION_PRESETS.find((a) => a.id === args.addition)
+      : undefined
+
+  const lines: string[] = [
+    `Full 360-degree × 180-degree seamless equirectangular VR architectural panorama of the ${args.room.name}, captured from a single centered tripod at eye level (~5 ft / 1.5m).`,
+    'PROJECTION & SEAM ALIGNMENT: Exact 2:1 equirectangular spherical projection with a strictly level horizon along the exact vertical centerline (50% height). The left border (0°) and right border (360°) MUST wrap seamlessly with continuous wall lines, ceiling moldings, flooring planks, and lighting so there is zero visible vertical seam in an interactive 360° viewer.',
+    `REDESIGN STYLE (${stylePreset.label}): ${stylePreset.promptGuidance}`,
+    `LIGHTING (${lightingPreset.label}): ${lightingPreset.promptGuidance}`,
+    `LIFESTYLE STAGING (${lifestylePreset.label}): ${lifestylePreset.promptGuidance}`,
+  ]
+
+  if (eventPreset) {
+    lines.push(`LIVE EVENT SCENARIO (${eventPreset.label}): ${eventPreset.promptGuidance}`)
+  }
+  if (additionPreset) {
+    lines.push(`ARCHITECTURAL ADDITION (${additionPreset.label}): ${additionPreset.promptGuidance}`)
+  }
+  if (args.hasReferencePlates) {
+    lines.push(
+      'ARCHITECTURAL GROUNDING: Match the exact room geometry, flooring planks, cabinetry, wall materials, window placements, and furniture from the attached reference views of this room, projecting them faithfully across the full 360° interior without duplicating walls or hallucinating impossible corridors.'
+    )
+  }
+  if (args.room.description?.trim()) {
+    lines.push(`ROOM CONTEXT: ${args.room.description.trim()}`)
+  }
+  if (args.customInstructions?.trim()) {
+    lines.push(`ADDITIONAL DIRECTIVE: ${args.customInstructions.trim()}`)
+  }
+
+  lines.push(
+    'OUTPUT QUALITY: Ultra-sharp photorealistic architectural photography, crisp clean zenith (ceiling) and nadir (floor) with no tripod visible, natural balanced HDR exposure, zero text, zero logos, zero watermarks.'
+  )
+
+  return lines.join('\n')
+}
+
 export function buildPropertyTourUrls(slug: string, baseUrl?: string): {
   shareUrl: string
   embedUrl: string

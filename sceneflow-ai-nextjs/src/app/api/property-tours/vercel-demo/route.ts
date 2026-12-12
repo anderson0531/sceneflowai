@@ -29,8 +29,9 @@ export const maxDuration = 120
 
 const AI_GATEWAY_CHAT_URL = 'https://ai-gateway.vercel.sh/v1/chat/completions'
 const VERCEL_GATEWAY_IMAGE_MODELS = [
-  'google/gemini-2.5-flash-image',
+  'google/gemini-nano-banana-3',
   'google/gemini-3-pro-image',
+  'google/gemini-2.5-flash-image',
 ] as const
 
 function extractImageDataUrlFromGatewayPayload(payload: any): string | null {

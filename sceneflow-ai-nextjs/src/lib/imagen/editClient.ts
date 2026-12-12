@@ -1,11 +1,10 @@
 /**
  * Image Editing Client for SceneFlow Studio
  *
- * Vertex AI Imagen endpoints (including `imagen-3.0-capability-001`) were retired on
- * 2026-06-30, so editing now runs on Gemini Image via `editVertexImage`:
+ * Editing runs on Vertex AI Gemini Image (including Nano Banana 3 `gemini-nano-banana-3`):
  * 1. Instruction-Based Editing - natural language edit, source sent as a reference image
  * 2. Outpainting - target aspect ratio passed through Gemini's imageConfig
- * 3. Mask-Based Editing (Inpainting) - unsupported; Gemini has no user-mask equivalent
+ * 3. Mask-Based Editing (Inpainting) - Nano Banana 3 hard mask (`BASE_IMAGE` + `MASK` parts)
  *
  * SERVER-SIDE ONLY - Do not import this file in client components
  *
@@ -13,7 +12,10 @@
  */
 
 import { EditMode, AspectRatioPreset } from '@/types/imageEdit'
-import { editVertexImage } from '@/lib/vertexai/vertexImageClient'
+import {
+  editVertexImage,
+  inpaintVertexImageWithMask,
+} from '@/lib/vertexai/vertexImageClient'
 
 // Re-export types for API route usage
 export type { EditMode, AspectRatioPreset }
@@ -136,25 +138,43 @@ export async function editImageWithInstruction(
 }
 
 // ============================================================================
-// Mask-Based Editing (unsupported after Imagen retirement)
+// Mask-Based Editing (Nano Banana 3 Hard Mask: BASE_IMAGE + MASK)
 // ============================================================================
 
 /**
- * Mask-based inpainting is unavailable. It required `imagen-3.0-capability-001`
- * (`MASK_MODE_USER_PROVIDED`), which was retired on 2026-06-30, and Gemini Image
- * has no user-supplied mask equivalent.
+ * Hard mask-based inpainting via Nano Banana 3 (`gemini-nano-banana-3`).
+ * White pixels in `maskImage` denote regions to regenerate; black pixels are strictly locked.
  */
 export async function inpaintImage(options: MaskEditOptions): Promise<EditResult> {
-  const reason =
-    'Mask-based inpainting is unavailable: the Imagen capability endpoint was retired on 2026-06-30 and Gemini Image does not accept user-provided masks. Use instruction-based editing instead.'
-  console.warn('[Image Edit] Inpainting requested but unsupported')
-  return {
-    imageDataUrl: '',
-    originalImageUrl: options.sourceImage,
-    mode: 'inpaint',
-    success: false,
-    unsupported: true,
-    error: reason,
+  const { sourceImage, maskImage, prompt, negativePrompt } = options
+
+  console.log('[Image Edit] Starting Nano Banana 3 hard-mask inpainting...')
+
+  try {
+    const result = await inpaintVertexImageWithMask({
+      sourceImage,
+      maskImage,
+      instruction: prompt,
+      ...(negativePrompt ? { negativePrompt } : {}),
+    })
+
+    console.log(`[Image Edit] Mask inpainting completed via ${result.modelId}`)
+
+    return {
+      imageDataUrl: `data:${result.mimeType};base64,${result.imageBase64}`,
+      originalImageUrl: sourceImage,
+      mode: 'inpaint',
+      success: true,
+    }
+  } catch (error: any) {
+    console.error('[Image Edit] Mask inpainting failed:', error.message)
+    return {
+      imageDataUrl: '',
+      originalImageUrl: sourceImage,
+      mode: 'inpaint',
+      success: false,
+      error: error.message,
+    }
   }
 }
 

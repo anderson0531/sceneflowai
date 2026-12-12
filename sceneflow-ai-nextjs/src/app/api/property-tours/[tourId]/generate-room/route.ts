@@ -6,13 +6,22 @@ import { authOptions } from '@/lib/auth'
 import { PropertyTour } from '@/models'
 import { resolveUser } from '@/lib/userHelper'
 import { ensurePropertyToursSchema } from '@/lib/database/migratePropertyTours'
-import { generateVertexGeminiImage } from '@/lib/vertexai/vertexImageClient'
+import {
+  generateVertexGeminiImage,
+  generateVertexImageDepthMap,
+  inpaintVertexImageWithMask,
+  upscaleVertexImage,
+} from '@/lib/vertexai/vertexImageClient'
 import { uploadImageToBlob } from '@/lib/storage/blob'
 import { executeMeteredProviderCall } from '@/lib/credits/meteredGateway'
 import { IMAGE_CREDITS } from '@/lib/credits/creditCosts'
-import { GEMINI_PRO_STILL_MODEL_ID } from '@/lib/credits/quoteGenerationCredits'
+import { GEMINI_NANO_BANANA_STILL_MODEL_ID } from '@/lib/credits/quoteGenerationCredits'
+import { resolveNanoBanana3Model } from '@/lib/config/modelConfig'
 import { resolveVertexCredentialForUser } from '@/lib/byok/resolveProviderCredential'
-import { buildPropertyPerspectivePrompt } from '@/lib/propertyTours/hostingPolicy'
+import {
+  buildProperty360EquirectangularPrompt,
+  buildPropertyPerspectivePrompt,
+} from '@/lib/propertyTours/hostingPolicy'
 import {
   COMPASS_DIRECTIONS,
   type CompassDirection,
@@ -63,6 +72,14 @@ export async function POST(
       lifestyle?: PropertyLifestyleId
       directions?: CompassDirection[]
       customInstructions?: string
+      /** Optional binary mask (white=edit, black=pixel-lock) for Nano Banana 3 masked virtual staging */
+      maskImage?: string
+      /** Optional Nano Banana 3 seamless 2:1 equirectangular 360° room panorama generation */
+      generate360Panorama?: boolean
+      /** Target resolution for the 360° room panorama ('2K' native, or '4K'/'8K' direct NB3 upscale) */
+      panoramaResolution?: '2K' | '4K' | '8K'
+      /** Optional Nano Banana 3 pixel-aligned metric depth map for 2.5D/3D parallax */
+      generateDepthMap?: boolean
     }
 
     const roomId = String(body.roomId || '').trim()
@@ -148,19 +165,22 @@ export async function POST(
       })
 
       try {
+        const nanoBanana3Model = resolveNanoBanana3Model()
+        const useMaskStaging = Boolean(body.maskImage?.trim() && isHttpPhoto && originalPhoto)
+
         const metered = await executeMeteredProviderCall({
           userId: user.id,
           projectId: null,
           route: '/api/property-tours/[tourId]/generate-room',
           provider: 'vertex',
-          model: GEMINI_PRO_STILL_MODEL_ID,
-          operation: 'gemini_pro_still_2k',
+          model: GEMINI_NANO_BANANA_STILL_MODEL_ID,
+          operation: 'gemini_nano_banana_still_2k',
           credentialSource,
           ref: `property_tour:${tour.id}:${room.id}:${dir}`,
           quoteInput: {
             kind: 'still',
             provider: 'google_vertex',
-            model: GEMINI_PRO_STILL_MODEL_ID,
+            model: GEMINI_NANO_BANANA_STILL_MODEL_ID,
             resolution: '2k',
             imageCount: 1,
             floorCredits: IMAGE_CREDITS.SCENE_REFERENCE,
@@ -172,17 +192,34 @@ export async function POST(
             style,
             lighting,
             lifestyle,
+            maskedStaging: useMaskStaging,
           },
           execute: async () => {
-            const imgResult = await generateVertexGeminiImage({
-              prompt,
-              aspectRatio: '16:9',
-              imageSize: '2K',
-              modelTier: 'pro',
-              referenceImages: referenceImages.length > 0 ? referenceImages : undefined,
-              byokCredential: vertexCred,
-              bucketNamespace: vertexCred.bucketNamespace,
-            })
+            const imgResult = useMaskStaging && originalPhoto && body.maskImage
+              ? await inpaintVertexImageWithMask({
+                  sourceImage: originalPhoto,
+                  maskImage: body.maskImage,
+                  instruction: prompt,
+                  referenceImages: hasAnchorRef && anchorImageUrl
+                    ? [{ imageUrl: anchorImageUrl, name: `Approved ${room.name} style lock` }]
+                    : undefined,
+                  aspectRatio: '16:9',
+                  imageSize: '2K',
+                  thinkingLevel: 'medium',
+                  byokCredential: vertexCred,
+                  bucketNamespace: vertexCred.bucketNamespace,
+                })
+              : await generateVertexGeminiImage({
+                  prompt,
+                  aspectRatio: '16:9',
+                  imageSize: '2K',
+                  modelTier: 'designer',
+                  modelOverride: nanoBanana3Model,
+                  thinkingLevel: 'medium',
+                  referenceImages: referenceImages.length > 0 ? referenceImages : undefined,
+                  byokCredential: vertexCred,
+                  bucketNamespace: vertexCred.bucketNamespace,
+                })
             const dataUrl = `data:${imgResult.mimeType};base64,${imgResult.imageBase64}`
             const blobUrl = await uploadImageToBlob(
               dataUrl,
@@ -248,6 +285,200 @@ export async function POST(
       }
     }
 
+    // -------------------------------------------------------------------------
+    // OPTIONAL NANO BANANA 3 SPATIAL PACK: 360° Equirectangular Panorama + Metric Depth Map
+    // -------------------------------------------------------------------------
+    let panorama360Url: string | null = room.panorama360Url ?? null
+    let depthMapUrl: string | null = room.depthMapUrl ?? null
+
+    if (body.generate360Panorama) {
+      const panoRefs: Array<{ imageUrl: string; name: string }> = []
+      if (anchorImageUrl && /^https?:\/\//i.test(anchorImageUrl)) {
+        panoRefs.push({
+          imageUrl: anchorImageUrl,
+          name: `Approved ${room.name} (${anchorDir} primary view)`,
+        })
+      }
+      for (const dir of COMPASS_DIRECTIONS) {
+        if (dir === anchorDir) continue
+        const variantUrl = room.perspectives[dir]?.variants.find(
+          (v) => v.style === style && v.lighting === lighting && v.lifestyle === lifestyle
+        )?.imageUrl
+        const candidateUrl = variantUrl || room.perspectives[dir]?.originalImageUrl
+        if (candidateUrl && /^https?:\/\//i.test(candidateUrl) && panoRefs.length < 4) {
+          panoRefs.push({
+            imageUrl: candidateUrl,
+            name: `${room.name} (${dir} wall reference)`,
+          })
+        }
+      }
+
+      const panoPrompt = buildProperty360EquirectangularPrompt({
+        room,
+        style,
+        lighting,
+        lifestyle,
+        hasReferencePlates: panoRefs.length > 0,
+        customInstructions,
+      })
+      const targetPanoRes: '2K' | '4K' | '8K' =
+        body.panoramaResolution === '8K' || body.panoramaResolution === '4K'
+          ? body.panoramaResolution
+          : '4K'
+
+      try {
+        const nanoBanana3Model = resolveNanoBanana3Model()
+        const panoMetered = await executeMeteredProviderCall({
+          userId: user.id,
+          projectId: null,
+          route: '/api/property-tours/[tourId]/generate-room',
+          provider: 'vertex',
+          model: GEMINI_NANO_BANANA_STILL_MODEL_ID,
+          operation:
+            targetPanoRes === '8K'
+              ? 'gemini_nano_banana_still_8k'
+              : targetPanoRes === '4K'
+                ? 'gemini_nano_banana_still_4k'
+                : 'gemini_nano_banana_still_2k',
+          credentialSource,
+          ref: `property_tour:${tour.id}:${room.id}:360_${targetPanoRes.toLowerCase()}`,
+          quoteInput: {
+            kind: 'still',
+            provider: 'google_vertex',
+            model: GEMINI_NANO_BANANA_STILL_MODEL_ID,
+            resolution: targetPanoRes.toLowerCase(),
+            imageCount: 1,
+            floorCredits: IMAGE_CREDITS.SCENE_REFERENCE,
+          },
+          meta: {
+            tourId: tour.id,
+            roomId: room.id,
+            kind: 'panorama_360',
+            targetResolution: targetPanoRes,
+          },
+          execute: async () => {
+            const basePano = await generateVertexGeminiImage({
+              prompt: panoPrompt,
+              aspectRatio: '2:1',
+              imageSize: '2K',
+              modelTier: 'designer',
+              modelOverride: nanoBanana3Model,
+              thinkingLevel: 'high',
+              referenceImages: panoRefs.length > 0 ? panoRefs : undefined,
+              byokCredential: vertexCred,
+              bucketNamespace: vertexCred.bucketNamespace,
+            })
+
+            let finalBase64 = basePano.imageBase64
+            let finalMime = basePano.mimeType
+
+            if (targetPanoRes === '4K' || targetPanoRes === '8K') {
+              const upscaled = await upscaleVertexImage({
+                sourceImage: `data:${basePano.mimeType};base64,${basePano.imageBase64}`,
+                targetSize: targetPanoRes,
+                byokCredential: vertexCred,
+                bucketNamespace: vertexCred.bucketNamespace,
+              })
+              finalBase64 = upscaled.imageBase64
+              finalMime = upscaled.mimeType
+            }
+
+            const blobUrl = await uploadImageToBlob(
+              `data:${finalMime};base64,${finalBase64}`,
+              `property-tours/${tour.id}/${room.id}/panorama-360-${targetPanoRes.toLowerCase()}-${style}-${Date.now()}.png`
+            )
+            return { blobUrl, modelId: basePano.modelId }
+          },
+        })
+
+        panorama360Url = panoMetered.result.blobUrl
+        room.panorama360Url = panorama360Url
+        const anchorPerspective = room.perspectives[anchorDir]
+        if (anchorPerspective?.variants.length) {
+          anchorPerspective.variants[0] = {
+            ...anchorPerspective.variants[0],
+            panorama360Url,
+          }
+        }
+        totalCreditsCharged += panoMetered.creditsCharged
+        rooms[roomIdx] = room
+        tour.blueprint_rooms = rooms
+        tour.total_generation_credits =
+          Number(tour.total_generation_credits || 0) + panoMetered.creditsCharged
+        tour.changed('blueprint_rooms', true)
+        await tour.save()
+      } catch (err: any) {
+        const msg = err instanceof Error ? err.message : '360° panorama generation failed'
+        console.error('[PropertyTour generate-room] 360° panorama failed:', msg)
+        errors.push(`360° Panorama: ${msg}`)
+      }
+    }
+
+    if (body.generateDepthMap && (anchorImageUrl || panorama360Url)) {
+      const depthSourceUrl = anchorImageUrl || panorama360Url!
+      try {
+        const depthMetered = await executeMeteredProviderCall({
+          userId: user.id,
+          projectId: null,
+          route: '/api/property-tours/[tourId]/generate-room',
+          provider: 'vertex',
+          model: GEMINI_NANO_BANANA_STILL_MODEL_ID,
+          operation: 'gemini_nano_banana_still_2k',
+          credentialSource,
+          ref: `property_tour:${tour.id}:${room.id}:depth_map`,
+          quoteInput: {
+            kind: 'still',
+            provider: 'google_vertex',
+            model: GEMINI_NANO_BANANA_STILL_MODEL_ID,
+            resolution: '2k',
+            imageCount: 1,
+            floorCredits: IMAGE_CREDITS.SCENE_REFERENCE,
+          },
+          meta: {
+            tourId: tour.id,
+            roomId: room.id,
+            kind: 'metric_depth_map',
+          },
+          execute: async () => {
+            const depthRes = await generateVertexImageDepthMap({
+              sourceImage: depthSourceUrl,
+              mapType: 'depth',
+              imageSize: '2K',
+              aspectRatio: '16:9',
+              byokCredential: vertexCred,
+              bucketNamespace: vertexCred.bucketNamespace,
+            })
+            const blobUrl = await uploadImageToBlob(
+              `data:${depthRes.mimeType};base64,${depthRes.imageBase64}`,
+              `property-tours/${tour.id}/${room.id}/depth-map-${style}-${Date.now()}.png`
+            )
+            return { blobUrl, modelId: depthRes.modelId }
+          },
+        })
+
+        depthMapUrl = depthMetered.result.blobUrl
+        room.depthMapUrl = depthMapUrl
+        const anchorPerspective = room.perspectives[anchorDir]
+        if (anchorPerspective?.variants.length) {
+          anchorPerspective.variants[0] = {
+            ...anchorPerspective.variants[0],
+            depthMapUrl,
+          }
+        }
+        totalCreditsCharged += depthMetered.creditsCharged
+        rooms[roomIdx] = room
+        tour.blueprint_rooms = rooms
+        tour.total_generation_credits =
+          Number(tour.total_generation_credits || 0) + depthMetered.creditsCharged
+        tour.changed('blueprint_rooms', true)
+        await tour.save()
+      } catch (err: any) {
+        const msg = err instanceof Error ? err.message : 'Metric depth map generation failed'
+        console.error('[PropertyTour generate-room] Depth map failed:', msg)
+        errors.push(`Depth Map: ${msg}`)
+      }
+    }
+
     // Ensure style/lighting/lifestyle are listed in tour's available toggle menus
     const nextStyles = Array.from(new Set([...(tour.available_styles || ['as_is']), style]))
     const nextLighting = Array.from(new Set([...(tour.available_lighting || ['daylight']), lighting]))
@@ -262,6 +493,8 @@ export async function POST(
     return NextResponse.json({
       tour: tour.toDTO(),
       generatedDirections,
+      panorama360Url,
+      depthMapUrl,
       totalCreditsCharged,
       errors: errors.length > 0 ? errors : undefined,
     })

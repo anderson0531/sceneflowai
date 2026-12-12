@@ -21,6 +21,7 @@ export interface GeminiStudioImageOptions {
     name?: string
   }>
   modelTier?: ModelTier
+  modelOverride?: string
   thinkingLevel?: ThinkingLevel
   negativePrompt?: string
 }
@@ -37,10 +38,11 @@ export interface GeminiStudioEditOptions {
   referenceImage?: string
   referenceImages?: Array<{ imageUrl: string; name?: string }>
   aspectRatio?: GeminiStudioImageOptions['aspectRatio']
-  imageSize?: '1K' | '2K'
+  imageSize?: '1K' | '2K' | '4K'
   editIntent?: 'default' | 'keyframeStart' | 'keyframeEnd' | 'preVisEdit'
   segmentDurationSeconds?: number
   modelTier?: ModelTier
+  modelOverride?: string
   thinkingLevel?: ThinkingLevel
   negativePrompt?: string
   failFastOnRateLimit?: boolean
@@ -62,6 +64,7 @@ export async function generateImageWithGeminiStudio(
       name: r.name,
     })),
     modelTier: options.modelTier,
+    modelOverride: options.modelOverride,
     thinkingLevel: options.thinkingLevel,
     negativePrompt: options.negativePrompt,
   })
@@ -81,6 +84,7 @@ export async function editImageWithGeminiStudio(
     editIntent: options.editIntent,
     segmentDurationSeconds: options.segmentDurationSeconds,
     modelTier: options.modelTier,
+    modelOverride: options.modelOverride,
     thinkingLevel: options.thinkingLevel,
     negativePrompt: options.negativePrompt,
     failFastOnRateLimit: options.failFastOnRateLimit,
