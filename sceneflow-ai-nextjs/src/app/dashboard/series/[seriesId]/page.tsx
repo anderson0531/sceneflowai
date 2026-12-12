@@ -55,9 +55,16 @@ import {
 import { useSeriesStudio } from '@/hooks/useSeries'
 import { useProcessWithOverlay } from '@/hooks/useProcessWithOverlay'
 import { useSession } from 'next-auth/react'
+import { useTranslations } from 'next-intl'
 import { useRouter, useParams, useSearchParams } from 'next/navigation'
 import { toast } from 'sonner'
 import Link from 'next/link'
+import { useContentTranslation } from '@/i18n/content/useContentTranslation'
+import { EMPTY_ENTITY_I18N, readEntityI18n } from '@/i18n/content/entityI18n'
+import {
+  applySeriesTranslations,
+  buildSeriesDisplayFields,
+} from '@/i18n/content/buildSeriesDisplayFields'
 import {
   getSeriesGreenlightTier,
   SeriesResonanceAnalysis,
@@ -167,6 +174,29 @@ export default function SeriesStudioPage() {
     editMode,
     setEditMode
   } = useSeriesStudio(seriesId, userId)
+
+  const tStudio = useTranslations('series.studio')
+  const tDetail = useTranslations('series.detail')
+  const tFields = useTranslations('series.fields')
+  const tContinuity = useTranslations('series.continuity')
+
+  const seriesEntityI18n = useMemo(
+    () => (series?.metadata ? readEntityI18n({ metadata: series.metadata }) : EMPTY_ENTITY_I18N),
+    [series?.metadata]
+  )
+  const seriesDisplayFields = useMemo(
+    () => buildSeriesDisplayFields(series, selectedEpisodeId),
+    [series, selectedEpisodeId]
+  )
+  const { resolve: resolveSeriesContent, isLoading: isTranslatingSeries } = useContentTranslation({
+    fields: seriesDisplayFields,
+    i18n: seriesEntityI18n,
+    enabled: Boolean(series),
+  })
+  const displaySeries = useMemo(
+    () => (series ? applySeriesTranslations(series, resolveSeriesContent) : null),
+    [series, resolveSeriesContent]
+  )
 
   const [activeTab, setActiveTab] = useState(() => searchParams?.get('tab') || 'overview')
   const [continuitySection, setContinuitySection] = useState<
@@ -818,6 +848,9 @@ export default function SeriesStudioPage() {
 
   const bible = series.productionBible
   const episodes = series.episodeBlueprints || []
+  const localizedSeries = displaySeries ?? series
+  const displayBible = localizedSeries.productionBible ?? bible
+  const displayEpisodes = localizedSeries.episodeBlueprints || episodes
   const navigateTab = (tab: string) => {
     setActiveTab(tab)
     router.replace(`/dashboard/series/${series.id}?tab=${tab}`, { scroll: false })
@@ -825,10 +858,10 @@ export default function SeriesStudioPage() {
 
   const seriesStatusLabel =
     {
-      draft: 'Draft',
-      active: 'Active',
-      completed: 'Completed',
-      archived: 'Archived',
+      draft: tStudio('statusDraft'),
+      active: tStudio('statusActive'),
+      completed: tStudio('statusCompleted'),
+      archived: tStudio('statusArchived'),
     }[series.status] ?? series.status
 
   const idleActionClass = 'border border-white/25 text-gray-200 hover:bg-white/5'
@@ -847,24 +880,29 @@ export default function SeriesStudioPage() {
         <div className="max-w-7xl mx-auto px-4 py-6">
           <nav aria-label="Breadcrumb" className="mb-4 flex items-center gap-2 text-sm text-gray-400">
             <Link href="/dashboard/series" className="hover:text-white">
-              {STUDIO_DISPLAY_NAMES.series}
+              {tStudio('title') || STUDIO_DISPLAY_NAMES.series}
             </Link>
             <span aria-hidden="true">/</span>
-            <span className="truncate text-gray-200">{series.title}</span>
+            <span className="truncate text-gray-200">{localizedSeries.title}</span>
           </nav>
 
           <div className="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-6">
             <div className="min-w-0">
               <div className="mb-2 flex items-center gap-3">
-                {series.genre ? (
+                {localizedSeries.genre ? (
                   <span className="rounded-full border border-white/10 bg-white/5 px-2.5 py-1 text-xs font-medium text-gray-300">
-                    {series.genre}
+                    {localizedSeries.genre}
                   </span>
                 ) : null}
                 <span className="text-xs text-gray-400">{seriesStatusLabel}</span>
+                {isTranslatingSeries ? (
+                  <span className="inline-flex items-center gap-1 rounded-full border border-purple-500/30 bg-purple-500/10 px-2 py-0.5 text-[11px] text-purple-200">
+                    <Loader2 className="h-3 w-3 animate-spin" />
+                  </span>
+                ) : null}
               </div>
               <div className="group mb-2 flex items-center gap-2">
-                <h1 className="text-3xl font-bold text-white lg:text-4xl">{series.title}</h1>
+                <h1 className="text-3xl font-bold text-white lg:text-4xl">{localizedSeries.title}</h1>
                 <Button
                   variant="ghost"
                   size="icon"
@@ -876,7 +914,7 @@ export default function SeriesStudioPage() {
                 </Button>
               </div>
               <p className="max-w-xl text-sm text-gray-400 line-clamp-2">
-                {bible?.logline || series.logline || 'Generate a storyline to get started with your series.'}
+                {displayBible?.logline || localizedSeries.logline || 'Generate a storyline to get started with your series.'}
               </p>
             </div>
 
@@ -898,8 +936,8 @@ export default function SeriesStudioPage() {
                 aria-pressed={isResonancePanelOpen}
               >
                 {resonanceAnalysis?.greenlightScore?.score
-                  ? `Audience Resonance · ${resonanceAnalysis.greenlightScore.score}`
-                  : 'Audience Resonance'}
+                  ? `${tDetail('resonance')} · ${resonanceAnalysis.greenlightScore.score}`
+                  : tDetail('resonance')}
               </Button>
               {bible?.synopsis ? (
                 <TooltipProvider>
@@ -930,8 +968,8 @@ export default function SeriesStudioPage() {
           </div>
 
           <SeriesHeroHealthStrip
-            bible={bible}
-            episodes={episodes}
+            bible={displayBible}
+            episodes={displayEpisodes}
             resonanceAnalysis={resonanceAnalysis}
             onNavigate={(tab) => navigateTab(tab)}
             onAnalyzeResonance={() => setIsResonancePanelOpen(true)}
@@ -945,20 +983,20 @@ export default function SeriesStudioPage() {
           <TabsList className="mb-6 h-auto border-white/10 bg-gray-900/50 p-1">
             <TabsTrigger value="overview" className={seriesTabClass}>
               <LayoutGrid className="w-4 h-4" />
-              Overview
+              {tDetail('productionBible')}
             </TabsTrigger>
             <TabsTrigger value="episodes" className={seriesTabClass}>
               <Film className="w-4 h-4" />
-              Episodes
+              {tDetail('episodes')}
               <span className="rounded-full bg-white/10 px-1.5 py-0.5 text-xs">{series.episodeCount}</span>
             </TabsTrigger>
             <TabsTrigger value="continuity" className={seriesTabClass}>
               <GitBranch className="w-4 h-4" />
-              Consistency
+              {tContinuity('title')}
             </TabsTrigger>
             <TabsTrigger value="reference-library" className={seriesTabClass}>
               <BookOpen className="w-4 h-4" />
-              Continuity
+              {tDetail('referenceLibrary')}
             </TabsTrigger>
             <TabsTrigger value="publishing" className={seriesTabClass}>
               <Share2 className="w-4 h-4" />
@@ -969,7 +1007,8 @@ export default function SeriesStudioPage() {
           {/* Overview Tab */}
           <TabsContent value="overview">
             <OverviewPanel
-              series={series}
+              series={localizedSeries}
+              sourceSeries={series}
               resonanceAnalysis={resonanceAnalysis}
               onRegenerate={handleRegenerateField}
               isGenerating={isGenerating}
@@ -997,9 +1036,10 @@ export default function SeriesStudioPage() {
           {/* Episodes Tab */}
           <TabsContent value="episodes">
             <EpisodesPanel
-              episodes={episodes}
+              episodes={displayEpisodes}
+              sourceEpisodes={episodes}
               seriesId={series.id}
-              bible={bible}
+              bible={displayBible}
               onStartEpisode={handleStartEpisode}
               onSelectEpisode={setSelectedEpisodeId}
               onEditEpisode={handleEditSpecificEpisode}
@@ -1035,9 +1075,9 @@ export default function SeriesStudioPage() {
           <TabsContent value="continuity">
             <SeriesContinuityPanel
               seriesId={series.id}
-              seriesTitle={series.title}
-              bible={bible}
-              episodes={episodes}
+              seriesTitle={localizedSeries.title}
+              bible={displayBible}
+              episodes={displayEpisodes}
               bibleEvents={
                 (series.metadata as Record<string, unknown> | undefined)?.series_bible_events as
                   | import('@/types/series').SeriesBibleEvent[]
@@ -1051,9 +1091,9 @@ export default function SeriesStudioPage() {
           <TabsContent value="reference-library">
             <SeriesReferenceLibraryPanel
               seriesId={series.id}
-              seriesTitle={series.title}
-              bible={bible}
-              episodeBlueprints={episodes}
+              seriesTitle={localizedSeries.title}
+              bible={displayBible}
+              episodeBlueprints={displayEpisodes}
               episodeProjects={episodeProjects}
               initialSection={refLibrarySection}
               onRegenerateCharacters={() => handleRegenerateField('characters')}
@@ -1066,8 +1106,8 @@ export default function SeriesStudioPage() {
           <TabsContent value="publishing">
             <SeriesPublishingPanel
               seriesId={series.id}
-              seriesTitle={series.title}
-              episodes={episodes}
+              seriesTitle={localizedSeries.title}
+              episodes={displayEpisodes}
             />
           </TabsContent>
         </Tabs>
@@ -1408,6 +1448,7 @@ export default function SeriesStudioPage() {
 
 interface OverviewPanelProps {
   series: any
+  sourceSeries?: any
   resonanceAnalysis: SeriesResonanceAnalysis | null
   onRegenerate: (field: string) => void
   isGenerating: boolean
@@ -1479,6 +1520,7 @@ function ResonanceScoreBar({ label, score }: { label: string; score?: number }) 
 
 function OverviewPanel({
   series,
+  sourceSeries,
   resonanceAnalysis,
   onRegenerate,
   isGenerating,
@@ -1486,7 +1528,11 @@ function OverviewPanel({
   onOpenBibleSync,
   onNarrationSaved,
 }: OverviewPanelProps) {
+  const tFields = useTranslations('series.fields')
+  const tDetail = useTranslations('series.detail')
   const bible = series.productionBible
+  const canonicalSeries = sourceSeries ?? series
+  const canonicalBible = canonicalSeries.productionBible
   const [shareUrl, setShareUrl] = useState<string | null>(null)
   const [isSharing, setIsSharing] = useState(false)
 
@@ -1520,10 +1566,10 @@ function OverviewPanel({
     seriesId: series.id,
     section: 'overview',
     text: seriesOverviewNarrationText({
-      logline: series.logline,
-      productionBible: bible,
+      logline: canonicalSeries.logline,
+      productionBible: canonicalBible,
     }),
-    saved: readOverviewNarration(series.metadata),
+    saved: readOverviewNarration(canonicalSeries.metadata),
     voiceId: selectedVoiceId,
     prompt: audioProfilePrompt,
     onSaved: onNarrationSaved,
@@ -1605,11 +1651,11 @@ function OverviewPanel({
           </div>
           <div className="space-y-4">
             <div>
-              <label className="block text-xs font-medium text-amber-400/80 mb-1.5 uppercase tracking-wide">Logline</label>
+              <label className="block text-xs font-medium text-amber-400/80 mb-1.5 uppercase tracking-wide">{tFields('logline')}</label>
               <p className="text-gray-200 text-lg leading-relaxed">{bible?.logline || series.logline || 'No logline yet'}</p>
             </div>
             <div className="pt-2 border-t border-gray-700/50">
-              <label className="block text-xs font-medium text-gray-500 mb-1.5 uppercase tracking-wide">Synopsis</label>
+              <label className="block text-xs font-medium text-gray-500 mb-1.5 uppercase tracking-wide">{tFields('synopsis')}</label>
               <p className="text-gray-300 text-sm whitespace-pre-wrap leading-relaxed">
                 {bible?.synopsis || 'No synopsis yet. Generate a storyline to get started.'}
               </p>
@@ -1641,7 +1687,7 @@ function OverviewPanel({
         {/* Setting */}
         <div className={overviewCardClass}>
           <div className="flex items-center justify-between mb-4">
-            <h3 className="font-semibold text-lg">Setting</h3>
+            <h3 className="font-semibold text-lg">{tFields('setting')}</h3>
             <Button
               variant="ghost"
               size="sm"
@@ -1725,7 +1771,7 @@ function OverviewPanel({
       <div className="space-y-6">
         <div className={overviewCardClass}>
           <div className="flex items-center justify-between mb-4">
-            <h3 className={overviewHeadingClass}>Audience Resonance</h3>
+            <h3 className={overviewHeadingClass}>{tDetail('resonance')}</h3>
             {onAnalyzeResonance ? (
               <Button
                 variant="outline"
@@ -1821,6 +1867,7 @@ function OverviewPanel({
 
 interface EpisodesPanelProps {
   episodes: EpisodeBlueprintResponse[]
+  sourceEpisodes?: EpisodeBlueprintResponse[]
   seriesId: string
   bible?: SeriesProductionBible | null
   onStartEpisode: (episodeId: string) => void
@@ -1848,6 +1895,7 @@ const NEW_SEASON_EPISODE_OPTIONS = [3, 5, 8, 10, 12]
 
 function EpisodesPanel({
   episodes,
+  sourceEpisodes,
   seriesId,
   bible,
   onStartEpisode,
@@ -1865,6 +1913,7 @@ function EpisodesPanel({
   narrationMetadata,
   onNarrationSaved,
 }: EpisodesPanelProps) {
+  const tFields = useTranslations('series.fields')
   const [statusFilter, setStatusFilter] = useState<EpisodeStatusFilter>('all')
   const [connectEpisodeId, setConnectEpisodeId] = useState<string | null>(null)
   const [connectProjects, setConnectProjects] = useState<Array<{ id: string; title: string; preferred: boolean }>>([])
@@ -1930,6 +1979,9 @@ function EpisodesPanel({
   }, [seasons, selectedSeasonFilter, filteredEpisodes])
 
   const selectedEpisode = episodes.find(ep => ep.id === selectedEpisodeId)
+  const canonicalSelectedEpisode = (sourceEpisodes ?? episodes).find(
+    (ep) => ep.id === selectedEpisodeId
+  )
   const selectedEpisodeNeighbors = useMemo(
     () =>
       selectedEpisode
@@ -1998,7 +2050,7 @@ function EpisodesPanel({
     seriesId,
     section: 'episode',
     episodeId: selectedEpisode?.id,
-    text: seriesEpisodeNarrationText(selectedEpisode),
+    text: seriesEpisodeNarrationText(canonicalSelectedEpisode ?? selectedEpisode),
     saved: selectedEpisode ? readEpisodeNarration(narrationMetadata, selectedEpisode.id) : null,
     voiceId: selectedVoiceId,
     prompt: audioProfilePrompt,
@@ -2508,7 +2560,7 @@ function EpisodesPanel({
 
             {/* Synopsis */}
             <div className="mb-6">
-              <h4 className="text-sm font-medium text-gray-400 mb-2">Synopsis</h4>
+              <h4 className="text-sm font-medium text-gray-400 mb-2">{tFields('synopsis')}</h4>
               <p className="text-gray-300 text-sm">{selectedEpisode.synopsis}</p>
             </div>
 
