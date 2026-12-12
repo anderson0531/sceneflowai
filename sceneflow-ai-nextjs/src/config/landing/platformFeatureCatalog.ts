@@ -70,7 +70,7 @@ export const PLATFORM_SUITE_PILLARS: readonly PlatformSuitePillar[] = [
   {
     id: 'production',
     title: 'Production Stage',
-    tagline: 'Stoplight Continuity (Cast, Sets, Props), Beat-First directing & Unified Agent',
+    tagline: 'Nano Banana 3 8K Master-to-Ref, pixel-locked mask edits, Stoplight Continuity & Unified Agent',
     badge: 'Direct & Build',
     accentClass: 'border-emerald-500/35 bg-emerald-500/10 text-emerald-200 hover:border-emerald-400/60',
     targetRoomId: 'production-stage',
@@ -320,30 +320,59 @@ export const EN_FEATURE_FRESHNESS_OVERRIDES: Record<
     },
   },
   continuity: {
-    title: 'The Continuity Library (Cast, Sets & Prop Variations)',
+    title: 'The Continuity Library (Nano Banana 3 · 8K Master-to-Ref & Cutouts)',
     description:
-      'Absolute visual and vocal consistency across your entire film or multi-season series. Track every asset with live green/amber/red readiness stoplights—combining locked Cast portraits, wardrobes & 1-click Character Spelling Unification, connected Location Set Versions, and chronological Prop Variations (e.g., intact in Scene 1, damaged from Scene 3 onward) so downstream stills and video clips never drift.',
+      'Absolute visual and vocal consistency across your entire film or multi-season series. Track every asset with live green/amber/red readiness stoplights—combining locked Cast portraits, wardrobes & 1-click Character Spelling Unification, connected Location Set Versions, chronological Prop Variations, and Nano Banana 3 8K Master-to-Ref extraction (upscale one approved establishing plate to 8K and crop pixel-exact prop, wardrobe, or face plates at $0 extra AI cost, plus native RGBA cutouts).',
     learnMore: {
       items: [
         {
-          title: 'Live Stoplight Readiness & 1-Click Character Spelling Unifier',
+          title: '8K Master Plate → Zoom & Crop Continuity References (Nano Banana 3)',
           description:
-            'Green/amber/red stoplights track asset readiness across every scene, while 1-click Character Name Unification automatically repairs script spelling drift (e.g., Marcus vs. Marcus Thorne) across scenes and dialogue.',
+            'Upscale a single approved establishing shot to 4K or 8K via Nano Banana 3, then drag-select and crop crisp 1080p–2K reference plates for props, signage, set corners, or faces—delivering 100% pixel-exact continuity instead of separate generations that drift.',
         },
         {
-          title: 'Connected Location Set Versions & Lighting States',
+          title: 'Native Transparent RGBA Cutouts for Props & Wardrobe',
           description:
-            'Generate sequential set states (Intact → Storm Damage → Aftermath) anchored directly to the base establishing shot so architecture and camera geometry stay consistent.',
+            'Isolate any approved hero prop, garment, or subject onto a clean transparent RGBA PNG in one click so downstream shots lock exact textures and proportions across scenes.',
         },
         {
-          title: 'Chronological Prop Variations & Scene Tags',
+          title: 'Live Stoplight Readiness, Set Versions & Prop Variations',
           description:
-            'Manage hero props with collapsible scene-tagged cards, dimensions, stoplights, and chronological prop variations that evolve accurately across acts without overwriting earlier scenes.',
+            'Green/amber/red stoplights track asset readiness across every scene, pairing sequential set states (Intact → Storm Damage → Aftermath), chronological prop variations, and 1-click Character Spelling Unification.',
         },
         {
           title: 'Facial Identity, PiP Wardrobes & Hybrid Uploads',
           description:
             'Pair discrete facial portraits, PiP full-body wardrobe composites, cloned voices, and uploaded live-action or vintage reference photos in one canonical vault.',
+        },
+      ],
+    },
+  },
+  stillsWorkbench: {
+    title: 'Fullscreen Stills & Nano Banana 3 Edit Studio',
+    description:
+      'Direct, refine, and upscale production keyframes without re-rolling the entire frame. Powered by Google Vertex AI Nano Banana 3, combine natural-language directing with pixel-locked Hard-Mask Inpainting (paint over a single prop, sign, hand, or wardrobe fix while locking all unmasked pixels), 8K direct upscaling with drag-to-crop reference extraction, and native RGBA cutouts.',
+    learnMore: {
+      items: [
+        {
+          title: 'Pixel-Locked Hard-Mask Inpainting (Nano Banana 3)',
+          description:
+            'Paint directly over any localized continuity defect—a wrong prop, garbled monitor text, hand artifact, or wardrobe tweak—while Nano Banana 3 strictly locks all unmasked pixels, camera perspective, and lighting.',
+        },
+        {
+          title: 'Direct 4K / 8K Upscaling & Drag-to-Crop References',
+          description:
+            'Upscale an approved still directly to 4K or 8K without generative redraw, then crop unlimited high-resolution detail plates from the cached master at zero additional AI cost.',
+        },
+        {
+          title: 'Native RGBA Transparent Cutout Extraction',
+          description:
+            'Extract clean foreground subjects, props, or wardrobe elements onto transparent RGBA PNG canvases straight from any storyboard or production frame.',
+        },
+        {
+          title: 'Selectable Spatial Thinking & Reference Correction',
+          description:
+            'Leverage Nano Banana 3 spatial reasoning for complex multi-character blocking, straight architectural verticals, and 1-click per-character, prop, or location reference correction.',
         },
       ],
     },

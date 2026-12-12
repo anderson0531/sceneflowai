@@ -144,18 +144,18 @@ export const SCENE_PRODUCTION_STATIONS: readonly ProductionStation[] = [
     phase: 'visuals-motion',
     phaseLabel: 'Visuals & Motion',
     accent: 'sky',
-    tagline: 'Just-In-Time & pre-rendered reference control.',
-    headline: 'Lock what stays constant. Evolve what changes on set.',
-    baselineTitle: 'Scene-Scoped Reference Matrix',
+    tagline: '8K Master-to-Ref extraction, RGBA cutouts & JIT locks.',
+    headline: 'Lock what stays constant. Zoom into 8K masters for zero-drift refs.',
+    baselineTitle: 'Scene-Scoped Reference Matrix (Nano Banana 3)',
     baselineSummary:
-      'Review and update the exact character, wardrobe, location, and prop plates needed for this scene—combining pre-rendered locks with Just-In-Time (JIT) evolving states.',
+      'Combine pre-rendered cast, wardrobe, location, and prop locks with Nano Banana 3 8K master zoom-to-reference crops and transparent RGBA cutouts—extracting pixel-exact detail plates from one master instead of separate drifting generations.',
     directorCommand:
-      'Keep Marcus’s 1:1 face lock, switch his coveralls to snow-soaked orange for this scene, and update the vault plate with scorch marks from Scene 11.',
+      'Upscale our approved vault establishing shot to 8K, crop the scorched control panel as a locked prop plate, and isolate Marcus’s snow-soaked orange coveralls as an RGBA cutout.',
     directedOutcome:
-      'Core identity stays locked while JIT scene-state plates render the weathered wardrobe and scorched vault without overwriting earlier scenes.',
-    deliverable: 'Verified Cast, Wardrobe, Location & Prop Plates',
+      'Core identity stays locked while the 8K master yields pixel-exact prop and wardrobe reference plates at $0 extra generation cost—with zero overwrite of earlier scenes.',
+    deliverable: 'Verified Cast, 8K-Cropped Prop/Set Plates & RGBA Cutouts',
     nextStationLabel: '06 · Stills',
-    badges: ['JIT + Pre-Rendered', '1:1 Identity Lock', 'Evolving Props & Sets'],
+    badges: ['8K Zoom-to-Ref', 'RGBA Cutouts (NB3)', '1:1 Identity Lock'],
   },
   {
     id: 'stills',
@@ -165,18 +165,18 @@ export const SCENE_PRODUCTION_STATIONS: readonly ProductionStation[] = [
     phase: 'visuals-motion',
     phaseLabel: 'Visuals & Motion',
     accent: 'fuchsia',
-    tagline: 'Direct & render 4K action shots—master or pre-vis.',
-    headline: 'Stage 4K action keyframes for 4K masters or exact pre-vis.',
-    baselineTitle: 'Continuity-Locked 4K Keyframes',
+    tagline: 'Nano Banana 3 keyframes, hard-mask fixes & 8K upscale.',
+    headline: 'Stage 4K/8K action keyframes—and fix any detail with pixel-locked masks.',
+    baselineTitle: 'Continuity-Locked Keyframes & Hard-Mask Studio',
     baselineSummary:
-      'Generate crisp 4K action stills straight from your direction and continuity plates—ready to ship as a 4K Cinema Cut or lock exact framing before motion spend.',
+      'Generate crisp action stills ready for 4K Cinema Cuts or exact motion pre-vis, then paint a Nano Banana 3 hard mask to repair a single prop, sign, or hand while locking all unmasked pixels untouched.',
     directorCommand:
-      'Push the camera lower for more scale, cast violet corona reflections across the wet concrete, and keep all three characters looking up at the overhead rails.',
+      'Mask just the overhead telemetry display to crisp green phosphor text and push corona reflections across the wet floor—keep all three actors and camera framing pixel-locked.',
     directedOutcome:
-      '4K keyframe re-stages with dramatic low-angle perspective, wet floor corona reflections, and aligned three-person eye-lines.',
-    deliverable: 'Approved 4K Action Stills (4K Master or Pre-Vis)',
+      'Nano Banana 3 regenerates only the masked display region while keeping cast faces, wardrobe, and background architecture 100% intact, ready for 4K/8K mastering.',
+    deliverable: 'Approved 4K/8K Action Stills (Mask-Refined & Master Ready)',
     nextStationLabel: '07 · Clips',
-    badges: ['4K Action Stills', '4K Master Ready', 'Exact Motion Pre-Vis'],
+    badges: ['Pixel-Locked Masks', '4K & 8K Upscale', 'Exact Motion Pre-Vis'],
   },
   {
     id: 'clips',

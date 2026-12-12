@@ -34,14 +34,14 @@ const TOUR_AUDIO_SAMPLES = [
 const PILLARS = [
   {
     icon: Compass,
-    title: 'Licensed Aerials, Curb Appeal & N/E/S/W Grounding',
-    desc: 'Combines VSP/broker-captured aerial & exterior photos, compliant map/neighborhood context, and 4-wall room captures for straight-vertical cinema — zero fisheye distortion.',
+    title: '8K 360° Room Panoramas & 3D Depth Views (Nano Banana 3)',
+    desc: 'Interactive WebGL 360° equirectangular room orbiters upscaled to 4K/8K, paired with metric depth maps for 3D parallax and cross-angle N/E/S/W grounding — no LiDAR rig required.',
     accent: 'text-cyan-400',
   },
   {
     icon: Sparkles,
-    title: 'AI Redesigns, Virtual Staging & Additions',
-    desc: 'Instant Before/After Compare slider and 1-tap View Original toggle for remodels (est. $85K–$110K Kitchen concept) and structural add-ons (+Wine Bar, +Pool, +Guest Casita ADU).',
+    title: 'Pixel-Locked Mask Staging, Redesigns & Additions',
+    desc: 'Swap furniture, cabinetry, or finishes using Nano Banana 3 hard-mask editing while locking walls, windows, and 360° seams untouched — with Before/After Compare and structural add-ons (+Wine Bar, +Pool, +ADU).',
     accent: 'text-emerald-400',
   },
   {
@@ -124,7 +124,7 @@ export function ImmersiveTourSpotlightSection() {
                 Optional Real Estate Add-On · SceneFlow Immersive Tour™
               </span>
               <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1 text-[11px] font-semibold text-emerald-300">
-                In Addition to Promo &amp; Master Videos
+                Powered by Nano Banana 3 · 8K 360° &amp; 3D Depth
               </span>
             </div>
 
@@ -442,7 +442,7 @@ export function ImmersiveTourSpotlightSection() {
                     Optional Add-On: SceneFlow Immersive Tour™
                   </p>
                   <p className="mt-0.5 text-[11px] leading-relaxed text-cyan-100/80">
-                    Interactive 360° buyer microsite with Before/After Remodels, Live Events, Additions &amp; EN/ES/JA/TH Agent Sync.
+                    Interactive 8K 360° &amp; 3D depth buyer microsite with pixel-locked masked staging, Before/After Remodels, Live Events, Additions &amp; EN/ES/JA/TH Agent Sync.
                   </p>
                 </div>
               </div>
