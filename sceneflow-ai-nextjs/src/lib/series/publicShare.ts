@@ -274,7 +274,7 @@ function joinSentences(parts: Array<string | undefined>): string {
 /** Spoken copy for one share section. Callers cannot supply their own text. */
 export function seriesShareNarrationText(
   share: PublicSeriesShare,
-  section: 'overview' | 'episode',
+  section: 'overview' | 'episode' | 'cast',
   episodeNumber?: number
 ): string {
   if (section === 'overview') {
@@ -287,6 +287,14 @@ export function seriesShareNarrationText(
         ? `Protagonist. ${share.protagonist.name}${share.protagonist.goal ? `. ${share.protagonist.goal}` : ''}`
         : undefined,
     ])
+  }
+
+  if (section === 'cast') {
+    if (!share.characters.length) return ''
+    const entries = share.characters.map((ch) =>
+      joinSentences([`${ch.name}, ${ch.role}.`, ch.description])
+    )
+    return joinSentences([`${share.title}. Cast.`, ...entries])
   }
 
   const episode = share.episodes.find((item) => item.episodeNumber === episodeNumber)
@@ -302,4 +310,43 @@ export function seriesShareNarrationText(
     beats || undefined,
     episode.hook ? `Hook. ${episode.hook}` : undefined,
   ])
+}
+
+/**
+ * Compelling, actor-facing Gemini-TTS voice direction for Series share sections.
+ * Always kept in English so it steers vocal dynamics consistently across every
+ * target narration language.
+ */
+export function buildSeriesShareVoiceDirection(
+  share: PublicSeriesShare,
+  section: 'overview' | 'episode' | 'cast'
+): string {
+  const genreContext = share.genre
+    ? ` Honor the emotional texture and pacing of a ${share.genre} production.`
+    : ''
+
+  if (section === 'overview') {
+    return (
+      'Speak as a charismatic, prestige showrunner pitching a breakout series to a captivated audience. ' +
+      'Open with warm intrigue, vary your cadence with natural breaths, bring vivid emphasis to the world and stakes, ' +
+      'and land the protagonist’s drive with magnetic conviction—never flat or robotic.' +
+      genreContext
+    )
+  }
+
+  if (section === 'cast') {
+    return (
+      'Introduce the ensemble with vibrant, engaging storytelling presence. ' +
+      'Give each character crisp vocal warmth and lively emphasis on what makes them compelling, ' +
+      'pausing naturally between characters so every portrait lands clearly.' +
+      genreContext
+    )
+  }
+
+  return (
+    'Perform as an evocative, cinematic storyteller guiding the listener through an unmissable episode. ' +
+    'Build rising momentum across each story beat—leaning in with intimate focus on quiet or tense turns, ' +
+    'lifting energy as conflict escalates, and letting the closing hook land with irresistible intrigue.' +
+    genreContext
+  )
 }

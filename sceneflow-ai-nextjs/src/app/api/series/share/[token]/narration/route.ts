@@ -6,7 +6,13 @@ import {
   storeNarrationAudio,
 } from '@/lib/blueprint/narrationAudioCache'
 import { chunkNarrationText } from '@/lib/blueprint/narrationChunks'
-import { buildPublicSeriesShare, seriesShareNarrationText } from '@/lib/series/publicShare'
+import { buildBlueprintNarrationPromptParts } from '@/lib/blueprint/blueprintEmotionalDirection'
+import { translateBlueprintNarration } from '@/lib/blueprint/translateBlueprintNarration'
+import {
+  buildPublicSeriesShare,
+  buildSeriesShareVoiceDirection,
+  seriesShareNarrationText,
+} from '@/lib/series/publicShare'
 import {
   DEFAULT_BLUEPRINT_GEMINI_VOICE,
   DEFAULT_GEMINI_TTS_MODEL,
@@ -19,10 +25,23 @@ import { findSeriesByShareToken } from '@/lib/series/findSeriesByShareToken'
 export const dynamic = 'force-dynamic'
 export const maxDuration = 60
 
+const VALID_LANGUAGE_RE = /^[a-z]{2,3}(?:-[A-Za-z0-9]{2,8})?$/
+
+function normalizeRequestedLanguage(raw: unknown): string {
+  if (typeof raw !== 'string') return 'en'
+  const trimmed = raw.trim()
+  if (!trimmed || !VALID_LANGUAGE_RE.test(trimmed)) return 'en'
+  const lower = trimmed.toLowerCase()
+  if (lower === 'en' || lower.startsWith('en-')) return 'en'
+  if (lower === 'zh' || lower.startsWith('zh-') || lower.startsWith('cmn-')) return 'zh'
+  return lower.split('-')[0] || 'en'
+}
+
 /**
  * POST /api/series/share/[token]/narration
- * Speaks a section of the shared Series Bible. The text is built from the
- * series record. Callers cannot submit their own script.
+ * Speaks a section of the shared Series Bible in the requested language.
+ * The text is built from the series record (and translated server-side when
+ * a non-English language is selected). Callers cannot submit their own script.
  */
 export async function POST(request: NextRequest, { params }: { params: Promise<{ token: string }> }) {
   try {
@@ -35,11 +54,21 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     const body = (await request.json().catch(() => ({}))) as {
       section?: string
       episodeNumber?: number
+      language?: string
     }
-    const section = body.section === 'episode' ? 'episode' : body.section === 'overview' ? 'overview' : null
+    const section =
+      body.section === 'episode'
+        ? 'episode'
+        : body.section === 'overview'
+          ? 'overview'
+          : body.section === 'cast'
+            ? 'cast'
+            : null
     if (!section) {
       return NextResponse.json({ success: false, error: 'section is required' }, { status: 400 })
     }
+
+    const requestedLanguage = normalizeRequestedLanguage(body.language)
 
     const share = buildPublicSeriesShare({
       title: series.title,
@@ -48,20 +77,54 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       bible: (series.production_bible || {}) as Record<string, unknown>,
       episodes: series.episode_blueprints || [],
     })
-    const spoken = seriesShareNarrationText(share, section, body.episodeNumber)
-    if (!spoken.trim()) {
+    const sourceSpoken = seriesShareNarrationText(share, section, body.episodeNumber)
+    if (!sourceSpoken.trim()) {
       return NextResponse.json({ success: false, error: 'Nothing to read in this section' }, { status: 400 })
     }
 
+    const spoken =
+      requestedLanguage === 'en'
+        ? sourceSpoken
+        : await translateBlueprintNarration(sourceSpoken, requestedLanguage, 'en')
+
     const voiceId = DEFAULT_BLUEPRINT_GEMINI_VOICE
-    const languageCode = resolveGeminiTtsLanguageCode('en')
+    const languageCode = resolveGeminiTtsLanguageCode(requestedLanguage)
     const model = process.env.GEMINI_TTS_MODEL?.trim() || DEFAULT_GEMINI_TTS_MODEL
+
+    // Analyze dramatic tone from the English source script so emotional pacing and
+    // showrunner storytelling direction steer Gemini-TTS consistently in every language.
+    const { directorNotes, sceneDirection, deliveryCues } = buildBlueprintNarrationPromptParts({
+      text: sourceSpoken,
+      section: section === 'episode' ? 'beats' : section,
+      genre: share.genre,
+      treatment: {
+        title: share.title,
+        logline: share.logline,
+        genre: share.genre,
+        setting: share.setting,
+      },
+      userDirectorNotes: buildSeriesShareVoiceDirection(share, section),
+    })
+
     const pathname = narrationAudioPathname(
-      hashNarrationAudio({ text: spoken, voiceId, languageCode, model })
+      hashNarrationAudio({
+        text: spoken,
+        voiceId,
+        directorNotes,
+        sceneDirection,
+        languageCode,
+        model,
+      })
     )
     const cached = await findCachedNarrationAudio(pathname)
     if (cached) {
-      return NextResponse.json({ success: true, audioUrl: cached, cached: true })
+      return NextResponse.json({
+        success: true,
+        audioUrl: cached,
+        cached: true,
+        language: requestedLanguage,
+        languageCode,
+      })
     }
 
     const chunks = chunkNarrationText(spoken, NARRATION_CHUNK_BYTES)
@@ -73,6 +136,9 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
           voiceId,
           languageCode,
           audioType: 'narration',
+          directorNotes,
+          sceneDirection,
+          deliveryCues,
         })
       )
     }
@@ -83,7 +149,13 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
 
     const stored = await storeNarrationAudio(pathname, audio)
     if (stored) {
-      return NextResponse.json({ success: true, audioUrl: stored, cached: false })
+      return NextResponse.json({
+        success: true,
+        audioUrl: stored,
+        cached: false,
+        language: requestedLanguage,
+        languageCode,
+      })
     }
 
     return new Response(audio, {

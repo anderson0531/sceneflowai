@@ -16,6 +16,13 @@ import {
   Sparkles,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { RTL_LOCALES } from '@/i18n/locale'
+import { BlueprintShareLanguageControls } from '@/components/blueprint/BlueprintShareLanguageControls'
+import {
+  normalizeSeriesShareLanguage,
+  useShareSeriesTranslation,
+  type SeriesShareUiKey,
+} from '@/lib/series/useShareSeriesTranslation'
 import type { PublicSeriesEpisode, PublicSeriesShare } from '@/lib/series/publicShare'
 
 type TabId = 'overview' | 'episodes' | 'cast'
@@ -47,10 +54,16 @@ function ListenButton({
   token,
   section,
   episodeNumber,
+  language,
+  listenLabel = 'Listen',
+  stopLabel = 'Stop',
 }: {
   token: string
-  section: 'overview' | 'episode'
+  section: 'overview' | 'episode' | 'cast'
   episodeNumber?: number
+  language: string
+  listenLabel?: string
+  stopLabel?: string
 }) {
   const audioRef = useRef<HTMLAudioElement | null>(null)
   const [busy, setBusy] = useState(false)
@@ -58,11 +71,15 @@ function ListenButton({
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
+    audioRef.current?.pause()
+    audioRef.current = null
+    setPlaying(false)
+    setError(null)
     return () => {
       audioRef.current?.pause()
       audioRef.current = null
     }
-  }, [section, episodeNumber])
+  }, [section, episodeNumber, language])
 
   const stop = () => {
     audioRef.current?.pause()
@@ -81,7 +98,7 @@ function ListenButton({
       const response = await fetch(`/api/series/share/${encodeURIComponent(token)}/narration`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ section, episodeNumber }),
+        body: JSON.stringify({ section, episodeNumber, language }),
       })
       if (!response.ok) {
         const data = (await response.json().catch(() => ({}))) as { error?: string }
@@ -121,7 +138,7 @@ function ListenButton({
         ) : (
           <Play className="h-3.5 w-3.5" />
         )}
-        {playing ? 'Stop' : 'Listen'}
+        {playing ? stopLabel : listenLabel}
       </button>
       {error ? <p className="max-w-[16rem] text-right text-[11px] text-red-300">{error}</p> : null}
     </div>
@@ -135,6 +152,7 @@ function EpisodePremierePlayer({
   onSelectLanguage,
   joinCode,
   joinUrl,
+  tUi,
 }: {
   episode: PublicSeriesEpisode
   seriesTitle: string
@@ -142,6 +160,7 @@ function EpisodePremierePlayer({
   onSelectLanguage: (lang: string) => void
   joinCode?: string
   joinUrl?: string
+  tUi: (key: SeriesShareUiKey) => string
 }) {
   const videoRef = useRef<HTMLVideoElement | null>(null)
   const [copiedShare, setCopiedShare] = useState(false)
@@ -227,7 +246,7 @@ function EpisodePremierePlayer({
               className="inline-flex items-center gap-2 rounded-full bg-amber-500 px-5 py-2.5 text-sm font-semibold text-slate-950 hover:bg-amber-400"
             >
               <Play className="h-4 w-4" />
-              Watch Episode Stream
+              {tUi('watchEpisodeStream')}
             </a>
           </div>
         ) : null}
@@ -266,12 +285,12 @@ function EpisodePremierePlayer({
             {copiedShare ? (
               <>
                 <Check className="h-3.5 w-3.5 text-emerald-400" />
-                Copied Share Post
+                {tUi('copiedSharePost')}
               </>
             ) : (
               <>
                 <Share2 className="h-3.5 w-3.5" />
-                Copy WhatsApp / FB Post
+                {tUi('copySharePost')}
               </>
             )}
           </button>
@@ -283,7 +302,7 @@ function EpisodePremierePlayer({
               rel="noopener noreferrer"
               className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/5 px-3 py-1.5 text-xs font-medium text-slate-200 hover:bg-white/10"
             >
-              Watch on YouTube
+              {tUi('watchOnYouTube')}
               <ExternalLink className="h-3.5 w-3.5" />
             </a>
           ) : null}
@@ -293,7 +312,7 @@ function EpisodePremierePlayer({
       {episode.chapters && episode.chapters.length > 0 ? (
         <div className="border-t border-white/10 px-4 py-3">
           <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-            Chapters
+            {tUi('chapters')}
           </p>
           <div className="mt-2 flex flex-wrap gap-1.5">
             {episode.chapters.map((ch, idx) => (
@@ -342,15 +361,15 @@ export function SeriesShareView({
       share.episodes[0]?.episodeNumber ??
       null
   )
-  const [selectedLanguage, setSelectedLanguage] = useState<string>(
-    initialLanguage || share.publishing?.defaultLanguages?.[0] || 'en'
+  const [selectedLanguage, setSelectedLanguage] = useState<string>(() =>
+    normalizeSeriesShareLanguage(initialLanguage || share.publishing?.defaultLanguages?.[0] || 'en')
   )
 
   // Subscriber opt-in bar state
   const [subEmail, setSubEmail] = useState('')
   const [subName, setSubName] = useState('')
-  const [subLang, setSubLang] = useState<string>(
-    initialLanguage || share.publishing?.defaultLanguages?.[0] || 'en'
+  const [subLang, setSubLang] = useState<string>(() =>
+    normalizeSeriesShareLanguage(initialLanguage || share.publishing?.defaultLanguages?.[0] || 'en')
   )
   const [submittingSub, setSubmittingSub] = useState(false)
   const [subFeedback, setSubFeedback] = useState<{
@@ -358,6 +377,33 @@ export function SeriesShareView({
     text: string
   } | null>(null)
   const [copiedCode, setCopiedCode] = useState(false)
+
+  const handleLanguageChange = (nextLang: string) => {
+    const normalized = normalizeSeriesShareLanguage(nextLang)
+    setSelectedLanguage(normalized)
+    if (SUBSCRIBER_LANGUAGE_OPTIONS.some((opt) => opt.code === normalized)) {
+      setSubLang(normalized)
+    }
+    if (typeof window !== 'undefined') {
+      try {
+        const url = new URL(window.location.href)
+        if (normalized === 'en') {
+          url.searchParams.delete('lang')
+        } else {
+          url.searchParams.set('lang', normalized)
+        }
+        window.history.replaceState(null, '', url.toString())
+      } catch {
+        /* ignore history errors */
+      }
+    }
+  }
+
+  const { localizedShare, tUi, isTranslating, normalizedLanguage } = useShareSeriesTranslation({
+    share,
+    targetLanguage: selectedLanguage,
+  })
+  const dir = RTL_LOCALES.has(normalizedLanguage) ? 'rtl' : 'ltr'
 
   useEffect(() => {
     if (!share.publishing?.searchEngineNoIndex || typeof document === 'undefined') return
@@ -371,20 +417,24 @@ export function SeriesShareView({
   }, [share.publishing?.searchEngineNoIndex])
 
   const episode =
-    share.episodes.find((item) => item.episodeNumber === episodeNumber) ?? share.episodes[0]
+    localizedShare.episodes.find((item) => item.episodeNumber === episodeNumber) ??
+    localizedShare.episodes[0]
 
   const tabs: Array<{ id: TabId; label: string }> = [
-    { id: 'overview', label: 'Overview' },
-    { id: 'episodes', label: `Episodes${share.episodes.length ? ` · ${share.episodes.length}` : ''}` },
-    { id: 'cast', label: 'Cast' },
+    { id: 'overview', label: tUi('overview') },
+    {
+      id: 'episodes',
+      label: `${tUi('episodes')}${localizedShare.episodes.length ? ` · ${localizedShare.episodes.length}` : ''}`,
+    },
+    { id: 'cast', label: tUi('cast') },
   ]
 
-  const branding = share.publishing?.branding
+  const branding = localizedShare.publishing?.branding
   const accentColor = branding?.accentColor || '#f59e0b'
-  const showSubscribeBar = Boolean(share.publishing?.allowPublicSubscriptions)
+  const showSubscribeBar = Boolean(localizedShare.publishing?.allowPublicSubscriptions)
   const activePlaylists = useMemo(
-    () => (share.publishing?.playlists || []).filter((pl) => Boolean(pl.url)),
-    [share.publishing?.playlists]
+    () => (localizedShare.publishing?.playlists || []).filter((pl) => Boolean(pl.url)),
+    [localizedShare.publishing?.playlists]
   )
 
   const handleSubscribe = async (e: React.FormEvent) => {
@@ -434,7 +484,7 @@ export function SeriesShareView({
   }
 
   return (
-    <div className="min-h-screen bg-slate-950 text-white">
+    <div dir={dir} className="min-h-screen bg-slate-950 text-white">
       <header className="border-b border-white/10 bg-slate-950/90">
         <div className="mx-auto flex max-w-5xl flex-wrap items-start justify-between gap-4 px-4 py-8 sm:px-6">
           <div className="flex min-w-0 items-start gap-4">
@@ -442,7 +492,7 @@ export function SeriesShareView({
               // eslint-disable-next-line @next/next/no-img-element
               <img
                 src={branding.logoUrl}
-                alt={branding.studioName || share.title}
+                alt={branding.studioName || localizedShare.title}
                 className="h-12 w-12 shrink-0 rounded-xl border border-white/15 object-cover"
               />
             ) : (
@@ -463,24 +513,66 @@ export function SeriesShareView({
             )}
             <div className="min-w-0">
               <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-amber-300">
-                {branding?.studioName || (hasAnyPublished ? 'Series Premiere Hub' : 'Series Bible')}
+                {branding?.studioName ||
+                  (hasAnyPublished ? tUi('seriesPremiereHub') : tUi('seriesBible'))}
               </p>
-              <h1 className="mt-1 text-3xl font-semibold tracking-tight">{share.title}</h1>
-              {share.logline ? (
+              <h1 className="mt-1 text-3xl font-semibold tracking-tight">{localizedShare.title}</h1>
+              {localizedShare.logline ? (
                 <p className="mt-2 max-w-2xl text-sm leading-relaxed text-slate-300">
-                  {share.logline}
+                  {localizedShare.logline}
                 </p>
               ) : null}
               <p className="mt-3 text-xs text-slate-500">
-                {share.genre ? `${share.genre} · ` : ''}
-                {share.episodes.length} episode{share.episodes.length === 1 ? '' : 's'}
+                {localizedShare.genre ? `${localizedShare.genre} · ` : ''}
+                {localizedShare.episodes.length}{' '}
+                {localizedShare.episodes.length === 1
+                  ? tUi('episodeSingular')
+                  : tUi('episodesPlural')}
               </p>
             </div>
           </div>
-          {tab === 'overview' ? <ListenButton token={token} section="overview" /> : null}
-          {tab === 'episodes' && episode ? (
-            <ListenButton token={token} section="episode" episodeNumber={episode.episodeNumber} />
-          ) : null}
+          <div className="flex flex-wrap items-center gap-2.5">
+            <BlueprintShareLanguageControls
+              language={normalizedLanguage}
+              onLanguageChange={handleLanguageChange}
+              enableGoogleTranslate={false}
+              compact
+            />
+            {isTranslating ? (
+              <span className="inline-flex items-center gap-1 rounded-full border border-purple-400/30 bg-purple-500/10 px-2.5 py-1 text-[11px] text-purple-200">
+                <Loader2 className="h-3 w-3 animate-spin" />
+                {tUi('translating')}
+              </span>
+            ) : null}
+            {tab === 'overview' ? (
+              <ListenButton
+                token={token}
+                section="overview"
+                language={normalizedLanguage}
+                listenLabel={tUi('listen')}
+                stopLabel={tUi('stop')}
+              />
+            ) : null}
+            {tab === 'episodes' && episode ? (
+              <ListenButton
+                token={token}
+                section="episode"
+                episodeNumber={episode.episodeNumber}
+                language={normalizedLanguage}
+                listenLabel={tUi('listen')}
+                stopLabel={tUi('stop')}
+              />
+            ) : null}
+            {tab === 'cast' && localizedShare.characters.length > 0 ? (
+              <ListenButton
+                token={token}
+                section="cast"
+                language={normalizedLanguage}
+                listenLabel={tUi('listen')}
+                stopLabel={tUi('stop')}
+              />
+            ) : null}
+          </div>
         </div>
         <nav aria-label="Series review" className="mx-auto flex max-w-5xl gap-2 px-4 pb-4 sm:px-6">
           {tabs.map((item) => (
@@ -509,14 +601,12 @@ export function SeriesShareView({
               <div className="flex items-center gap-2.5">
                 <Bell className="h-4 w-4 text-cyan-400" />
                 <h2 className="text-sm font-semibold text-white">
-                  {share.publishing?.mode === 'family_legacy'
-                    ? 'Follow this family series for new chapters'
-                    : 'Get notified when new episodes premiere'}
+                  {localizedShare.publishing?.mode === 'family_legacy'
+                    ? tUi('subscribeFamilyHeading')
+                    : tUi('subscribeHeading')}
                 </h2>
               </div>
-              <span className="text-xs text-slate-400">
-                Delivered in your preferred language · Unsubscribe anytime
-              </span>
+              <span className="text-xs text-slate-400">{tUi('subscribeSubtitle')}</span>
             </div>
 
             <form
@@ -558,7 +648,7 @@ export function SeriesShareView({
                 className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-cyan-600 px-4 py-2 text-sm font-semibold text-white hover:bg-cyan-500 disabled:opacity-60"
               >
                 {submittingSub ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-                Subscribe
+                {tUi('subscribe')}
               </button>
             </form>
 
@@ -577,41 +667,41 @@ export function SeriesShareView({
 
         {tab === 'overview' ? (
           <div className="grid gap-4">
-            {share.synopsis ? (
+            {localizedShare.synopsis ? (
               <section className="rounded-2xl border border-white/10 bg-white/[0.03] p-6">
                 <h2 className="text-xs font-semibold uppercase tracking-widest text-slate-400">
-                  Synopsis
+                  {tUi('synopsis')}
                 </h2>
                 <p className="mt-3 whitespace-pre-wrap text-sm leading-relaxed text-slate-100">
-                  {share.synopsis}
+                  {localizedShare.synopsis}
                 </p>
               </section>
             ) : null}
-            {share.setting ? (
+            {localizedShare.setting ? (
               <section className="rounded-2xl border border-white/10 bg-white/[0.03] p-6">
                 <h2 className="text-xs font-semibold uppercase tracking-widest text-slate-400">
-                  Setting
+                  {tUi('setting')}
                 </h2>
                 <p className="mt-3 whitespace-pre-wrap text-sm leading-relaxed text-slate-100">
-                  {share.setting}
+                  {localizedShare.setting}
                 </p>
               </section>
             ) : null}
-            {share.protagonist?.name ? (
+            {localizedShare.protagonist?.name ? (
               <section className="rounded-2xl border border-white/10 bg-white/[0.03] p-6">
                 <h2 className="text-xs font-semibold uppercase tracking-widest text-slate-400">
-                  Protagonist
+                  {tUi('protagonist')}
                 </h2>
-                <p className="mt-3 text-lg font-medium">{share.protagonist.name}</p>
-                {share.protagonist.goal ? (
-                  <p className="mt-1 text-sm text-slate-300">{share.protagonist.goal}</p>
+                <p className="mt-3 text-lg font-medium">{localizedShare.protagonist.name}</p>
+                {localizedShare.protagonist.goal ? (
+                  <p className="mt-1 text-sm text-slate-300">{localizedShare.protagonist.goal}</p>
                 ) : null}
               </section>
             ) : null}
             {activePlaylists.length > 0 ? (
               <section className="rounded-2xl border border-white/10 bg-white/[0.03] p-6">
                 <h2 className="text-xs font-semibold uppercase tracking-widest text-slate-400">
-                  YouTube Playlists
+                  {tUi('youtubePlaylists')}
                 </h2>
                 <div className="mt-3 flex flex-wrap gap-2">
                   {activePlaylists.map((pl) => (
@@ -629,19 +719,21 @@ export function SeriesShareView({
                 </div>
               </section>
             ) : null}
-            {!share.synopsis && !share.setting && !share.protagonist?.name ? (
-              <p className="text-sm text-slate-400">The series overview is still being written.</p>
+            {!localizedShare.synopsis &&
+            !localizedShare.setting &&
+            !localizedShare.protagonist?.name ? (
+              <p className="text-sm text-slate-400">{tUi('overviewWriting')}</p>
             ) : null}
           </div>
         ) : null}
 
         {tab === 'episodes' ? (
-          share.episodes.length === 0 || !episode ? (
-            <p className="text-sm text-slate-400">Episode blueprints will appear here.</p>
+          localizedShare.episodes.length === 0 || !episode ? (
+            <p className="text-sm text-slate-400">{tUi('episodesPending')}</p>
           ) : (
             <div className="grid gap-6 lg:grid-cols-[16rem_minmax(0,1fr)]">
               <ol className="space-y-2">
-                {share.episodes.map((item) => {
+                {localizedShare.episodes.map((item) => {
                   const current = item.episodeNumber === episode.episodeNumber
                   return (
                     <li key={item.episodeNumber}>
@@ -658,11 +750,11 @@ export function SeriesShareView({
                       >
                         <div className="flex items-center justify-between gap-2">
                           <p className="text-[11px] uppercase tracking-wide text-slate-500">
-                            Episode {item.episodeNumber}
+                            {tUi('episode')} {item.episodeNumber}
                           </p>
                           {item.published ? (
                             <span className="rounded-full bg-emerald-500/20 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-emerald-300">
-                              Watch
+                              {tUi('watch')}
                             </span>
                           ) : null}
                         </div>
@@ -675,14 +767,15 @@ export function SeriesShareView({
               <article className="rounded-2xl border border-white/10 bg-white/[0.03] p-6">
                 <EpisodePremierePlayer
                   episode={episode}
-                  seriesTitle={share.title}
-                  selectedLanguage={selectedLanguage}
-                  onSelectLanguage={setSelectedLanguage}
-                  joinCode={share.publishing?.joinCode}
-                  joinUrl={share.publishing?.joinUrl}
+                  seriesTitle={localizedShare.title}
+                  selectedLanguage={normalizedLanguage}
+                  onSelectLanguage={handleLanguageChange}
+                  joinCode={localizedShare.publishing?.joinCode}
+                  joinUrl={localizedShare.publishing?.joinUrl}
+                  tUi={tUi}
                 />
                 <p className="text-[11px] uppercase tracking-widest text-amber-300">
-                  Episode {episode.episodeNumber}
+                  {tUi('episode')} {episode.episodeNumber}
                 </p>
                 <h2 className="mt-2 text-2xl font-semibold">{episode.title}</h2>
                 {episode.logline ? (
@@ -701,7 +794,9 @@ export function SeriesShareView({
                           {beat.beatNumber > 0 ? `${beat.beatNumber}. ` : ''}
                           {beat.title}
                           {beat.act ? (
-                            <span className="ml-2 text-xs text-slate-500">Act {beat.act}</span>
+                            <span className="ml-2 text-xs text-slate-500">
+                              {tUi('act')} {beat.act}
+                            </span>
                           ) : null}
                         </p>
                         {beat.description ? (
@@ -713,7 +808,7 @@ export function SeriesShareView({
                 ) : null}
                 {episode.hook ? (
                   <p className="mt-6 border-t border-white/10 pt-4 text-sm text-slate-200">
-                    <span className="font-medium text-amber-200">Hook. </span>
+                    <span className="font-medium text-amber-200">{tUi('hook')} </span>
                     {episode.hook}
                   </p>
                 ) : null}
@@ -723,11 +818,11 @@ export function SeriesShareView({
         ) : null}
 
         {tab === 'cast' ? (
-          share.characters.length === 0 ? (
-            <p className="text-sm text-slate-400">Cast will appear here.</p>
+          localizedShare.characters.length === 0 ? (
+            <p className="text-sm text-slate-400">{tUi('castPending')}</p>
           ) : (
             <ul className="grid gap-3 sm:grid-cols-2">
-              {share.characters.map((character) => (
+              {localizedShare.characters.map((character) => (
                 <li
                   key={character.name}
                   className="rounded-2xl border border-white/10 bg-white/[0.03] p-5"
@@ -745,18 +840,18 @@ export function SeriesShareView({
           )
         ) : null}
 
-        {share.publishing?.joinCode && share.publishing?.joinUrl ? (
+        {localizedShare.publishing?.joinCode && localizedShare.publishing?.joinUrl ? (
           <section className="rounded-2xl border border-emerald-500/25 bg-emerald-950/20 p-5 flex flex-wrap items-center justify-between gap-4">
             <div className="space-y-1">
               <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-emerald-300">
                 <Sparkles className="h-3.5 w-3.5" />
-                {share.publishing.mode === 'family_legacy'
-                  ? 'Add Another Family Chapter'
-                  : 'Contribute to This Series'}
+                {localizedShare.publishing.mode === 'family_legacy'
+                  ? tUi('addFamilyChapter')
+                  : tUi('contributeSeries')}
               </div>
               <p className="text-sm text-slate-200">
-                {share.publishing.joinCtaText ||
-                  `Want to add another chapter to ${share.title}?`}
+                {localizedShare.publishing.joinCtaText ||
+                  `Want to add another chapter to ${localizedShare.title}?`}
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-2">
@@ -766,13 +861,13 @@ export function SeriesShareView({
                 className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-400/30 bg-slate-900/80 px-3 py-2 font-mono text-xs text-emerald-200 hover:bg-slate-900"
               >
                 {copiedCode ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
-                {share.publishing.joinCode}
+                {localizedShare.publishing.joinCode}
               </button>
               <a
-                href={share.publishing.joinUrl}
+                href={localizedShare.publishing.joinUrl}
                 className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-500"
               >
-                Start a Chapter
+                {tUi('startChapter')}
                 <ExternalLink className="h-3.5 w-3.5" />
               </a>
             </div>

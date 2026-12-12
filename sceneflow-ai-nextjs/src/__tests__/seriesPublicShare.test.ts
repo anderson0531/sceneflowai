@@ -1,7 +1,16 @@
 import { describe, expect, it } from 'vitest'
 import { readFileSync } from 'fs'
 import path from 'path'
-import { buildPublicSeriesShare, seriesShareNarrationText } from '@/lib/series/publicShare'
+import {
+  buildPublicSeriesShare,
+  buildSeriesShareVoiceDirection,
+  seriesShareNarrationText,
+} from '@/lib/series/publicShare'
+import {
+  applySeriesShareTranslations,
+  collectSeriesShareTranslatableStrings,
+  normalizeSeriesShareLanguage,
+} from '@/lib/series/useShareSeriesTranslation'
 
 const ROOT = path.resolve(__dirname, '../..')
 
@@ -47,15 +56,57 @@ describe('public series share', () => {
     expect(seriesShareNarrationText(share, 'episode', 2)).toContain('Second tide')
     expect(seriesShareNarrationText(share, 'episode', 2)).toContain('The gate stays open.')
     expect(seriesShareNarrationText(share, 'episode', 9)).toBe('')
+    expect(seriesShareNarrationText(share, 'cast')).toContain('Mara')
+    expect(seriesShareNarrationText(share, 'cast')).toContain('Harbor engineer')
   })
 
-  it('builds narration on the server from the series record', () => {
+  it('builds multilingual narration on the server from the series record', () => {
     const route = readFileSync(
       path.join(ROOT, 'src/app/api/series/share/[token]/narration/route.ts'),
       'utf8'
     )
     expect(route).toContain('seriesShareNarrationText')
+    expect(route).toContain('translateBlueprintNarration')
+    expect(route).toContain('resolveGeminiTtsLanguageCode(requestedLanguage)')
+    expect(route).toContain('buildBlueprintNarrationPromptParts')
+    expect(route).toContain('buildSeriesShareVoiceDirection')
     expect(route).not.toContain('body.text')
     expect(route).toContain('findCachedNarrationAudio')
+
+    expect(buildSeriesShareVoiceDirection(share, 'overview')).toContain('Drama')
+    expect(buildSeriesShareVoiceDirection(share, 'episode')).toContain('storyteller')
+    expect(buildSeriesShareVoiceDirection(share, 'cast')).toContain('ensemble')
+  })
+
+  it('normalizes languages and translates visible text without mutating URLs or numbers', () => {
+    expect(normalizeSeriesShareLanguage('en-US')).toBe('en')
+    expect(normalizeSeriesShareLanguage('cmn-CN')).toBe('zh')
+    expect(normalizeSeriesShareLanguage('ar-EG')).toBe('ar')
+    expect(normalizeSeriesShareLanguage('es-MX')).toBe('es')
+
+    const strings = collectSeriesShareTranslatableStrings(share)
+    expect(strings).toContain('The White City')
+    expect(strings).toContain('Second tide')
+    expect(strings).toContain('Harbor engineer')
+    expect(strings).toContain('The gate stays open.')
+
+    const translated = applySeriesShareTranslations(share, (raw) => `[es] ${raw}`)
+    expect(translated.title).toBe('[es] The White City')
+    expect(translated.episodes[1]?.title).toBe('[es] Second tide')
+    expect(translated.episodes[1]?.episodeNumber).toBe(2)
+    expect(translated.episodes[1]?.beats[0]?.beatNumber).toBe(1)
+    expect(translated.episodes[1]?.beats[0]?.act).toBe(1)
+    expect(translated.characters[0]?.description).toBe('[es] Harbor engineer')
+  })
+
+  it('wires multilingual text and audio controls into SeriesShareView', () => {
+    const view = readFileSync(
+      path.join(ROOT, 'src/components/series/SeriesShareView.tsx'),
+      'utf8'
+    )
+    expect(view).toContain('BlueprintShareLanguageControls')
+    expect(view).toContain('useShareSeriesTranslation')
+    expect(view).toContain('JSON.stringify({ section, episodeNumber, language })')
+    expect(view).toContain('dir={dir}')
   })
 })
