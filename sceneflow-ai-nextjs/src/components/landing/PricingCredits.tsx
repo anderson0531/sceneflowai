@@ -37,6 +37,9 @@ const PERSPECTIVE_ICONS = [Film, Layers, Tv, Clapperboard] as const
 export function PricingCredits() {
   const locale = useLocale()
   const t = useTranslations('pricing')
+  const tExtras = useTranslations('pricingExtras')
+  const trX = (key: string, fallback: string) =>
+    localizeUsdText(tExtras.has(key) ? tExtras(key) : fallback, locale)
   const { data: session } = useSession()
   const prelaunchOnly = isPrelaunchAccessModeEnabled()
 
@@ -147,11 +150,11 @@ export function PricingCredits() {
           <PricingTierGrid onSelectTier={handlePlanClick} />
         </div>
 
-        {/* Concrete Two-Track Credit Tier Comparison Table (collapsed on mobile to eliminate 720px horizontal-scroll duplication) */}
+        {/* Concrete Two-Track Credit Tier Comparison Table */}
         <MobileDisclosure
-          title="Compare All 5 Credit Tiers Side-by-Side"
-          subtitle="Credits, per-credit rates, Continuity Vault storage & VSP margin math"
-          badge="Table"
+          title={trX('compareDisclosureTitle', 'Compare All 5 Credit Tiers Side-by-Side')}
+          subtitle={trX('compareDisclosureSubtitle', 'Credits, per-credit rates, Continuity Vault storage & VSP margin math')}
+          badge={trX('compareDisclosureBadge', 'Table')}
           icon={<Layers className="w-4 h-4 text-indigo-300" />}
           locale={locale}
           accent="indigo"
@@ -165,10 +168,10 @@ export function PricingCredits() {
           <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
             <div>
               <p className="text-[11px] sm:text-xs font-bold uppercase tracking-[0.16em] text-indigo-300">
-                Two-Track Credit Tier Comparison · Creators &amp; White-Label Video Studios
+                {trX('tableEyebrow', 'Two-Track Credit Tier Comparison · Creators & White-Label Video Studios')}
               </p>
               <h3 className="mt-1 text-base sm:text-lg font-bold text-white">
-                Compare Usage Credits, Continuity Vault Storage &amp; White-Label Rights
+                {trX('tableTitle', 'Compare Usage Credits, Continuity Vault Storage & White-Label Rights')}
               </h3>
             </div>
             <div className="flex flex-wrap items-center gap-2">
@@ -176,13 +179,13 @@ export function PricingCredits() {
                 href="#white-label-studios"
                 className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-400/40 bg-emerald-500/15 px-3 py-1.5 text-xs font-semibold text-emerald-200 transition-colors hover:bg-emerald-500/25 hover:text-white"
               >
-                <span>{localizeUsdText('See $29 / $149 / $599 VSP Margins →', locale)}</span>
+                <span>{trX('seeVspMargins', 'See $29 / $149 / $599 VSP Margins →')}</span>
               </a>
               <a
                 href={locale && locale !== 'en' ? `/showcase?lang=${encodeURIComponent(locale)}` : '/showcase'}
                 className="inline-flex items-center gap-1.5 rounded-lg border border-amber-400/40 bg-amber-500/15 px-3 py-1.5 text-xs font-semibold text-amber-200 transition-colors hover:bg-amber-500/25 hover:text-white"
               >
-                <span>Preview a Sample White-Label Client Storefront →</span>
+                <span>{trX('previewStorefront', 'Preview a Sample White-Label Client Storefront →')}</span>
               </a>
             </div>
           </div>
@@ -191,17 +194,18 @@ export function PricingCredits() {
             <table className="w-full min-w-[720px] text-left text-xs border-collapse">
               <thead>
                 <tr className="border-b border-white/10 text-[11px] uppercase tracking-wider text-slate-400">
-                  <th className="py-2.5 pr-4 font-semibold">Tier</th>
-                  <th className="py-2.5 px-3 font-semibold">Track</th>
-                  <th className="py-2.5 px-3 font-semibold">Price &amp; Billing</th>
-                  <th className="py-2.5 px-3 font-semibold">Included Credits &amp; Rate</th>
-                  <th className="py-2.5 px-3 font-semibold">Continuity Vault</th>
-                  <th className="py-2.5 pl-3 font-semibold">Capabilities &amp; VSP Credit-Cost vs. Client-Fee Math</th>
+                  <th className="py-2.5 pr-4 font-semibold">{trX('tableCols.tier', 'Tier')}</th>
+                  <th className="py-2.5 px-3 font-semibold">{trX('tableCols.track', 'Track')}</th>
+                  <th className="py-2.5 px-3 font-semibold">{trX('tableCols.price', 'Price & Billing')}</th>
+                  <th className="py-2.5 px-3 font-semibold">{trX('tableCols.credits', 'Included Credits & Rate')}</th>
+                  <th className="py-2.5 px-3 font-semibold">{trX('tableCols.vault', 'Continuity Vault')}</th>
+                  <th className="py-2.5 pl-3 font-semibold">{trX('tableCols.capabilities', 'Capabilities & VSP Credit-Cost vs. Client-Fee Math')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-white/10 text-slate-200">
                 {[
                   {
+                    idx: 0,
                     tier: '$9 Explorer',
                     track: 'Test Flight',
                     trackClass: 'bg-amber-500/15 text-amber-200 border-amber-400/30',
@@ -211,6 +215,7 @@ export function PricingCredits() {
                     bestFor: 'Full 4-Room studio test drive, Blueprint AR & first voiced scene',
                   },
                   {
+                    idx: 1,
                     tier: '$29 Creator Starter PAYG',
                     track: 'Track 1 · Creators',
                     trackClass: 'bg-indigo-500/15 text-indigo-200 border-indigo-400/30',
@@ -220,6 +225,7 @@ export function PricingCredits() {
                     bestFor: 'Solo filmmakers & trailers with zero monthly commitment',
                   },
                   {
+                    idx: 2,
                     tier: '$49/mo Creator Studio',
                     track: 'Track 1 · Creators',
                     trackClass: 'bg-indigo-500/15 text-indigo-200 border-indigo-400/30',
@@ -229,6 +235,7 @@ export function PricingCredits() {
                     bestFor: 'Episodic chapters, podcasts, live-action hybrid mixing & Pre-Vis',
                   },
                   {
+                    idx: 3,
                     tier: '$149/mo Operator Pro',
                     track: 'Track 2 · White-Label VSP',
                     trackClass: 'bg-emerald-500/15 text-emerald-200 border-emerald-400/35',
@@ -240,6 +247,7 @@ export function PricingCredits() {
                     highlight: true,
                   },
                   {
+                    idx: 4,
                     tier: '$599/mo Agency Scale',
                     track: 'Track 2 · White-Label VSP',
                     trackClass: 'bg-emerald-500/15 text-emerald-200 border-emerald-400/35',
@@ -255,24 +263,26 @@ export function PricingCredits() {
                     className={row.highlight ? 'bg-emerald-950/25' : 'hover:bg-white/[0.02]'}
                   >
                     <td className="py-3 pr-4 font-bold text-white whitespace-nowrap">
-                      {localizeUsdText(row.tier, locale)}
+                      {trX(`tableRows.${row.idx}.tier`, row.tier)}
                     </td>
                     <td className="py-3 px-3 whitespace-nowrap">
                       <span
                         className={`inline-flex rounded-md border px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide ${row.trackClass}`}
                       >
-                        {row.track}
+                        {trX(`tableRows.${row.idx}.track`, row.track)}
                       </span>
                     </td>
                     <td className="py-3 px-3 font-semibold text-white whitespace-nowrap tabular-nums">
-                      {localizeUsdText(row.price, locale)}
+                      {trX(`tableRows.${row.idx}.price`, row.price)}
                     </td>
                     <td className="py-3 px-3 font-mono text-emerald-300 whitespace-nowrap">
-                      {localizeUsdText(row.credits, locale)}
+                      {trX(`tableRows.${row.idx}.credits`, row.credits)}
                     </td>
-                    <td className="py-3 px-3 text-slate-300 whitespace-nowrap">{row.vault}</td>
+                    <td className="py-3 px-3 text-slate-300 whitespace-nowrap">
+                      {trX(`tableRows.${row.idx}.vault`, row.vault)}
+                    </td>
                     <td className="py-3 pl-3 text-slate-300 leading-snug">
-                      {localizeUsdText(row.bestFor, locale)}
+                      {trX(`tableRows.${row.idx}.bestFor`, row.bestFor)}
                     </td>
                   </tr>
                 ))}
@@ -282,37 +292,41 @@ export function PricingCredits() {
           </div>
         </MobileDisclosure>
 
-        {/* Plain-English Credit Guide (Compact 2x2 grid on mobile so exact credit costs stay visible in half the height) */}
+        {/* Plain-English Credit Guide */}
         <div className="mb-8 sm:mb-12 rounded-2xl border border-indigo-500/20 bg-slate-900/75 p-4 sm:p-5">
           <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
             <p className="text-[11px] sm:text-xs font-bold uppercase tracking-[0.16em] text-cyan-300">
-              Plain-English Credit Guide · Know Exact Cost Before You Render
+              {trX('creditGuideEyebrow', 'Plain-English Credit Guide · Know Exact Cost Before You Render')}
             </p>
             <span className="text-[11px] text-slate-400">
-              {localizeUsdText(
-                'Pro/Scale Bulk Pack: $0.0100/cr ($250 / 25,000 cr) · $9 Explorer: 750 cr ($0.0120/cr) · BYOK = 20% platform fee',
-                locale
+              {trX(
+                'creditGuideNote',
+                'Pro/Scale Bulk Pack: $0.0100/cr ($250 / 25,000 cr) · $9 Explorer: 750 cr ($0.0120/cr) · BYOK = 20% platform fee'
               )}
             </span>
           </div>
           <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-4 text-xs">
             {[
               {
+                idx: 0,
                 label: 'Blueprint & Story Bible',
                 cost: '~25–60 cr',
                 note: 'Iterate scripts, Audience Resonance scores & beats before rendering frames.',
               },
               {
+                idx: 1,
                 label: 'Stills & 4-Wall Staging',
                 cost: '~10–30 cr / frame',
                 note: 'Cross-angle locked 4-wall room staging ~120 cr total.',
               },
               {
+                idx: 2,
                 label: '4K / 1080p Cinema Clips',
                 cost: '~120–220 cr / 8s',
                 note: 'Veo 3.1 motion & native lip-sync shots with pre-render cost preview.',
               },
               {
+                idx: 3,
                 label: 'Global Audio & Tour Playback',
                 cost: 'Low-compute · 0 cr playback',
                 note: 'Swap 70+ voiceover tracks without re-rendering video · 0 cr viewer views.',
@@ -323,12 +337,16 @@ export function PricingCredits() {
                 className="rounded-xl border border-white/10 bg-slate-950/75 p-3"
               >
                 <div className="flex items-center justify-between gap-2">
-                  <span className="font-bold text-white">{item.label}</span>
+                  <span className="font-bold text-white">
+                    {trX(`creditGuideItems.${item.idx}.label`, item.label)}
+                  </span>
                 </div>
                 <div className="mt-1 font-mono text-xs font-semibold text-emerald-300">
-                  {item.cost}
+                  {trX(`creditGuideItems.${item.idx}.cost`, item.cost)}
                 </div>
-                <p className="mt-1 text-[11px] leading-snug text-slate-400">{item.note}</p>
+                <p className="mt-1 text-[11px] leading-snug text-slate-400">
+                  {trX(`creditGuideItems.${item.idx}.note`, item.note)}
+                </p>
               </div>
             ))}
           </div>

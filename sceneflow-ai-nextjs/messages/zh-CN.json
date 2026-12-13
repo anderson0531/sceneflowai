@@ -1556,7 +1556,31 @@
     "workflow": "工作流程",
     "platformWalkthrough": "平台导览",
     "whiteLabelStudios": "白标视频工作室",
-    "creditPricing": "积分定价"
+    "creditPricing": "积分定价",
+    "whatItIs": "它是什么",
+    "howItWorks": "运作原理",
+    "howToMonetize": "如何实现变现",
+    "longformBlueprint": "Blueprint 完整术语",
+    "overviewWhatItIs": "概述 · SceneFlow 是什么",
+    "blueprint30Min": "30分钟 Blueprint 故事板",
+    "productionLine10": "10工位生产线",
+    "studioAtlasAndFeatures": "交互式工作室图集与特色功能",
+    "overviewMonetize": "概览 · 两条自动化路径",
+    "socialSmartTvSub": "社交媒体与智能电视（电影级内容 · 纪录片 · 播客）",
+    "whiteLabelSub": "白标工作室（回忆录与房地产）",
+    "immersiveTourSub": "沉浸式导览™（8K 360° 全景）",
+    "immersiveTourShort": "沉浸式游览™",
+    "immersiveTourFull": "SceneFlow 沉浸式导览™ (8K 360°)",
+    "mobileAct1": "01 · 什么是 SceneFlow",
+    "mobileAct2": "02 · SceneFlow 的工作原理",
+    "mobileAct3": "03 · 如何实现 SceneFlow 变现",
+    "mobileAct4": "04 · 价格与信任",
+    "footerWhatItIs": "什么是 SceneFlow",
+    "footerHowItWorks": "SceneFlow 的工作原理",
+    "footerStudioAtlas": "交互式工作室图集",
+    "footerSocialSmartTv": "社交媒体与智能电视",
+    "footerAboutLeadership": "关于我们与领导团队",
+    "requestAccess": "申请访问权限"
   },
   "floatingNav": {
     "whoItsFor": "受众路径",
@@ -2248,17 +2272,34 @@
           "headline": "借助全流程自动化，以直降 50%–80% 的成本同时推进 20 个客户项目",
           "description": "启用白标客户门户与项目经理积分上限，在共享蓝图中核验净利率，调度全自动智能体推进 20 条客户产线，由 FlowDirector 一键重制镜头并输出 70+ 语言版本。",
           "featureIcons": [
-            "producerLaunchpad",
+            "producerStudio",
+            "clientOps",
+            "continuityQuarantine",
             "blueprintShare",
             "productionAgent",
             "scriptSupervisor",
             "budget",
-            "castLocations",
-            "musicScore",
-            "stillsWorkbench",
-            "clipsWorkbench",
+            "byokSecurity",
+            "studioAcademy",
             "multilanguageUi",
             "screeningPlayer"
+          ]
+        },
+        {
+          "id": "producer-ops-academy",
+          "tabLabel": "经纪人中心、客户运营与学院",
+          "badge": "Agency OS · 多 PM RBAC · 按 ? 键 · JIT 教练",
+          "headline": "白标运营、客户 CRM、隔离金库与零曲线入驻",
+          "description": "涵盖代理机构与制作团队在内容生成之外所需的一切：制片人与团队工作台、客户及代理机构运营（CRM、SLA 看板、销售漏斗与资产库管理）、去除 EXIF 信息的连贯性隔离区、BYOK（自带密钥）支持与移动端配套应用，以及内置“Studio Academy”与即时（JIT）辅导功能。",
+          "featureIcons": [
+            "producerStudio",
+            "clientOps",
+            "studioAcademy",
+            "continuityQuarantine",
+            "byokSecurity",
+            "clientIntake",
+            "producerLaunchpad",
+            "blueprintShare"
           ]
         },
         {
@@ -2536,7 +2577,9 @@
     "languageSelectTooltip": "语言（{language}）",
     "inSceneSync": "画面级语言同步",
     "requestPreLaunchAccess": "申请抢先体验资格",
-    "videoLanguageCount": "{count, plural, other {# 种语言}}"
+    "videoLanguageCount": "{count, plural, other {# 种语言}}",
+    "supportingCreditsLine": "按使用量计费 · 无需向代理商分成 · 支持 14 种界面语言及 70 多条音轨",
+    "pricingShort": "定价"
   },
   "twoModes": {
     "eyebrow": "我们消除的阻力",
@@ -4845,5 +4888,817 @@
     "mute": "静音",
     "unmute": "取消静音",
     "expandVideo": "展开视频"
+  },
+  "landingActs": {
+    "whatIs": {
+      "actNumber": "第一幕",
+      "eyebrow": "什么是 SceneFlow",
+      "headline": "专为保持连贯性的长篇电影打造的自动化 AI 电影制片厂——而非仅仅制作 10 秒短片。",
+      "summary": "深入了解涵盖六大类型的实际制作项目，见证 SceneFlow 如何在时长超过一小时的电影长片及多集剧集中，精准锁定角色、取景地、服装以及 70 多种语言的旁白内容。",
+      "quickLinks": {
+        "formats": "6种可播放格式",
+        "continuity": "长篇叙事连贯性技艺",
+        "howItWorks": "跳转至工作原理",
+        "monetize": "跳转至如何实现变现"
+      }
+    },
+    "howItWorks": {
+      "actNumber": "第二幕",
+      "eyebrow": "SceneFlow 的工作原理",
+      "headline": "从构思到可分享的分镜脚本，全程不到 30 分钟——随后自动生成 4K 母片。",
+      "summary": "深入了解分两个阶段的 Blueprint 工作流程、4 间工作室、包含 10 个工位的指导式生产线，以及交互式的 Studio Atlas。",
+      "quickLinks": {
+        "storyboard": "30分钟分镜脚本",
+        "studioTour": "四室工作室参观",
+        "productionLine": "10站线路",
+        "studioAtlas": "交互式工作室图集"
+      }
+    }
+  },
+  "productionExamplesExtras": {
+    "genreTabs": {
+      "drama": "电影感剧情片",
+      "animation": "动画剧集",
+      "documentary": "纪录片",
+      "training": "培训系列",
+      "podcast": "视频播客",
+      "memoir": "人生回忆录"
+    },
+    "liveBadge": "直播",
+    "liveBannerLead": "“15章蓝图”分镜播放器与放映室今日上线",
+    "liveBannerTail": "立即启动实时共享 Blueprint 播放器；全动态 4K 母版可在确认后进行缩放。"
+  },
+  "blueprintSpotlight": {
+    "badge": "共享 Blueprint 与 15 章节分镜播放器",
+    "titleLead": "让您的愿景在……变为现实",
+    "titleAccent": "30分钟以内",
+    "titleTail": "——那就分享它吧。",
+    "subtitleLead": "每一份 Blueprint 现均附带一个交互式组件。",
+    "subtitleHighlight": "16:9 旁白式分镜播放器",
+    "subtitleMid": "——包含多达 15 个图文并茂的章节、电影级旁白、风格契合的背景配乐，以及由创作者发布的多语言音频。只需分享一个链接，即可实现即时对齐或获取客户确认。",
+    "subtitleBefore": "在……之前",
+    "subtitleTail": "致力于全面采用 4K 动态影像制作。",
+    "stage1": {
+      "pill": "第一阶段 · 30分钟以内",
+      "subPill": "自动化自助服务",
+      "title": "共享 Blueprint 与 15 章节分镜播放器",
+      "desc": "一套完整且可直接播放的视觉化提案，您可以即刻生成并分享——无论是用于验证故事节点、汇集家庭回忆，还是在投入制作资金前争取客户认可，它都是理想之选。",
+      "bullets": [
+        {
+          "lead": "16:9 影院级分镜播放器：",
+          "body": "直接在 Blueprint 顶部即可使用播放/暂停、章节缩略图导航、进度滑块、字幕及全屏功能。"
+        },
+        {
+          "lead": "电影感旁白 + 背景配乐：",
+          "body": "采用高品质的经典叙述者音色，搭配风格契合的背景音乐，且音乐在每个章节处都能利落自然地降低音量，为讲述留出空间。"
+        },
+        {
+          "lead": "创作者可控的多语言音频：",
+          "body": "在 Studio 中发布预设的音频语言——观众可流畅切换语言，且不会产生未经授权的生成行为或消耗额度。"
+        },
+        {
+          "lead": "即时分享链接与审批：",
+          "body": "只需发送一个链接，家人、投资者或客户即可观看、收听、评论并进行审批。"
+        }
+      ],
+      "tags": [
+        "最多 15 个有声章节",
+        "风格匹配评分",
+        "受保护的只读链接"
+      ]
+    },
+    "stage2": {
+      "pill": "阶段 2 · Blueprint 获批时",
+      "subPill": "影院全面升级",
+      "title": "全4K动态影像制作与放映室",
+      "desc": "一旦包含15个章节的蓝图方案敲定并获批，即可无缝转入逐场4K制作，无需任何返工——完整保留所有角色、服装及剧情节点。",
+      "bullets": [
+        {
+          "lead": "完整制作剧本与连贯性资料库：",
+          "body": "将已获批的章节扩展为分镜头剧本，并确定角色面貌、服装、场景及道具。"
+        },
+        {
+          "lead": "多角色对白、音效与配乐混音：",
+          "body": "为各个角色选定配音，叠加自定义音效与定制音乐片段，并在 Screening Room 中进行预览。"
+        },
+        {
+          "lead": "4K 静态图像、全动态 Veo/Omni 视频片段及 70 多种语言配音：",
+          "body": "只有在各方就故事达成一致后，才交付“当日版”4K影院级剪辑或渲染全动态剧集母版。"
+        }
+      ],
+      "tags": [
+        "渲染支出零浪费",
+        "支持 4K 影院级画质与全动态影像"
+      ]
+    },
+    "scenarios": [
+      {
+        "title": "创作者与电影人",
+        "body": "不到 30 分钟，即可将项目提案转化为包含 15 个章节、配有旁白的交互式分镜演示——在投入制作 4K 动态渲染画面之前，先验证故事能否引起合作伙伴或投资人的共鸣。"
+      },
+      {
+        "title": "自助式家族史与回忆录",
+        "body": "自动生成影片蓝图，并立即与亲朋好友分享“故事板播放器”链接——在最终成片制作前，大家可以一同观看、聆听并添加珍贵回忆。"
+      },
+      {
+        "title": "白标代理机构与代理商",
+        "body": "自助式 Blueprints 允许房地产经纪人和代理机构直接与客户分享带有解说的可视化分镜脚本，以便在购买完整的 4K 制作服务之前快速获得确认。"
+      }
+    ],
+    "ctaPrimary": "体验实时共享的 Blueprint 播放器",
+    "ctaSecondary": "探索现场制作案例"
+  },
+  "sceneProductionLine": {
+    "badge": "探秘 Production Stage · 十工位场景生产线",
+    "titleLead": "从专家基准入手。",
+    "titleAccent": "用通俗易懂的语言指导每一个细节。",
+    "subtitle": "无需再为空白的提示词输入框而苦恼，也无需满足于无法精细调整的“黑盒”式 AI 输出。SceneFlow 在全部 10 个工作站上构建了电影级的创作基准，并赋予你“导演麦克风”般的掌控力——让你能够通过语音或文字，针对每一个镜头、轨道和画面下达自然的指令。",
+    "modeBaseline": "1. 专家基准",
+    "modeDirected": "2. 语音或文字指令",
+    "stationPrefix": "车站",
+    "overrideActive": "主管覆盖已启用 · 查看基准",
+    "viewingBaseline": "查看基准 · 预览导向",
+    "stationOutput": "站点输出：",
+    "nextPrefix": "接下来：",
+    "step1Label": "步骤 1 · 专家基准",
+    "autoBuilt": "自动构建",
+    "step2Label": "步骤 2 · 说出或输入方向",
+    "appliedLabel": "已申请 ✓",
+    "clickToPreview": "点击预览",
+    "resultLabel": "结果：",
+    "bottomNote": "既可以通过语音或文本手动指导单个情节节点，也可以让 SceneFlow 的 Production Agents 在整场戏中执行操作，同时由您把控最终剪辑权。",
+    "ctaExamples": "查看可运行示例",
+    "ctaStartDirecting": "开始在演播室进行执导",
+    "phases": {
+      "plan-sound": "规划与稳健",
+      "visuals-motion": "视觉与动态",
+      "review-ship": "审核、剪辑与发布"
+    },
+    "stations": {
+      "direction": {
+        "label": "方向",
+        "phaseLabel": "规划与稳健",
+        "tagline": "在渲染任何一帧画面之前，每一个镜头都已规划完毕。",
+        "headline": "以扎实的电影基准为起点——随后执导每一个镜头。",
+        "baselineTitle": "完整的逐镜头基准",
+        "baselineSummary": "SceneFlow 自动为每个镜头起草构图、镜头选择、场面调度、节奏、音频提示、音乐节拍、静帧画面及运动意图。",
+        "directorCommand": "将镜头3处理为紧凑的手持越肩镜头，在切镜前让画面在颤抖的手部停留两秒，并将光线调整为冷色调的钠灯光。",
+        "directedOutcome": "镜头 3 更新了音频、静态图像及片段提示中的构图、镜头（35mm → 85mm）、画面停留时长和光影氛围，而镜头 1、2 和 4 保持不变。",
+        "deliverable": "结构化拍摄指导包（摄影 · 音频 · 音乐 · 静态图像 · 视频片段）",
+        "nextStationLabel": "02 · 音频",
+        "badges": [
+          "全方位覆盖每一次拍摄",
+          "语音或文本",
+          "零提示语法"
+        ]
+      },
+      "audio": {
+        "label": "音频",
+        "phaseLabel": "规划与稳健",
+        "tagline": "涵盖 70 多种语言的逐镜头对白与音效。",
+        "headline": "每个镜头中均包含角色直接对话与具有明确动机的音效。",
+        "baselineTitle": "匹配角色的配音与精准同步的音效",
+        "baselineSummary": "每一句台词均由确定的配音角色音色演绎，并搭配与节奏精准同步的环境音效，随时准备进行 70 多种语言的本地化。",
+        "directorCommand": "以更低的声音——近乎耳语——说出马库斯的台词，并在停顿处叠加变压器沉重的金属嗡嗡声以及远处的风雪声。",
+        "directedOutcome": "人声演绎转为低沉而充满张力的状态，同时两路独立的音效（SFX）分轨与节拍标记精准对齐，并针对所有目标语言音轨保持同步。",
+        "deliverable": "分镜头对白与音效分轨（支持 70 多种语言）",
+        "nextStationLabel": "03 · 旁白",
+        "badges": [
+          "70多种语言",
+          "投屏语音锁定",
+          "单次射击音效"
+        ]
+      },
+      "narration": {
+        "label": "旁白",
+        "phaseLabel": "规划与稳健",
+        "tagline": "贯穿多个镜头的旁白，推动了故事的发展。",
+        "headline": "将定制的旁白叠层穿插融入多个镜头之中。",
+        "baselineTitle": "讲述者叠加轨道",
+        "baselineSummary": "添加可无缝贯穿多个镜头的定制旁白——专为培训课程、回忆录、纪录片及房产展示而打造。",
+        "directorCommand": "在第2至第4个镜头之间，加入一段语调温暖、引人深思的旁白，阐述这座变电站对这座城市的重要性，并让这段旁白在电弧闪光出现前恰好结束。",
+        "directedOutcome": "一段贯穿第2至第4个镜头的连续旁白，包含自然的呼吸停顿，并伴有自动音乐闪避效果。",
+        "deliverable": "跨多镜头的连续旁白叠加",
+        "nextStationLabel": "04 · 音乐",
+        "badges": [
+          "跨越多个镜头",
+          "培训与回忆录",
+          "自动闪避"
+        ]
+      },
+      "music": {
+        "label": "音乐",
+        "phaseLabel": "规划与稳健",
+        "tagline": "为情感脉络量身打造的电影级配乐。",
+        "headline": "创作并指导能推动场景发展的原创配乐。",
+        "baselineTitle": "风格匹配的背景音乐片段",
+        "baselineSummary": "SceneFlow 运用电影级乐器编配为场景的情感起伏进行配乐，同时为对白和旁白留出了清晰的听觉空间。",
+        "directorCommand": "在沿楼梯下行的过程中，保持弦乐音色稀疏；而在铜制汇流排瞬间点亮的时刻，让低音铜管乐与律动感强烈的打击乐声势骤然增强。",
+        "directedOutcome": "动态张力曲线重塑为稀疏的弦乐 → 铜管乐渐强 → 打击乐高潮，精准契合画面上的触发节点。",
+        "deliverable": "指定原创配乐分轨",
+        "nextStationLabel": "05 · 连续性",
+        "badges": [
+          "自定义配乐片段",
+          "张力曲线同步",
+          "对白动态余量"
+        ]
+      },
+      "continuity": {
+        "label": "连续性",
+        "phaseLabel": "视觉与动态",
+        "tagline": "8K 主素材至参考素材提取、RGBA 抠像及 JIT 锁定。",
+        "headline": "锁定恒定不变的要素。放大 8K 母版画面，获取零漂移的参考依据。",
+        "baselineTitle": "场景作用域引用矩阵（Nano Banana 3）",
+        "baselineSummary": "将预渲染的演员、服装、场景及道具锁定素材，与 Nano Banana 3 8K 母版（基于参考构图缩放裁剪）及透明 RGBA 抠像素材相结合——从而从单一母版中提取像素级精确的细节图层，避免了使用多代复制导致画质偏差的问题。",
+        "directorCommand": "将已获批的金库全景镜头放大至 8K 分辨率，裁剪出烧焦的控制面板作为固定的道具素材，并将 Marcus 身上那件被雪浸透的橙色连体工作服提取为 RGBA 抠像素材。",
+        "directedOutcome": "在保持核心形象不变的同时，8K母版能生成像素级精确的道具与服装参考画面，且无需额外生成成本，更不会覆盖之前的场景。",
+        "deliverable": "经核实的演员素材、8K 裁剪道具/场景底板及 RGBA 抠像素材",
+        "nextStationLabel": "06 · 剧照",
+        "badges": [
+          "8K 缩放至参考画面",
+          "RGBA 抠图 (NB3)",
+          "1:1 身份锁定"
+        ]
+      },
+      "stills": {
+        "label": "剧照",
+        "phaseLabel": "视觉与动态",
+        "tagline": "Nano Banana 3 关键帧、硬遮罩修复及 8K 超分辨率放大。",
+        "headline": "设置 4K/8K 动态关键帧，并利用像素级锁定遮罩精细调整各项细节。",
+        "baselineTitle": "连续性锁定关键帧与硬遮罩工作室",
+        "baselineSummary": "生成适用于 4K 影院级剪辑或精确动态预演的清晰动作静帧，随后绘制 Nano Banana 3 硬遮罩以修复单个道具、标志或手部，同时锁定所有未被遮罩的像素，确保其不受影响。",
+        "directorCommand": "仅对头顶上方的遥测显示屏进行遮罩处理，呈现清晰锐利的绿色荧光文字，并将光晕反射效果延伸至湿润的地面——同时确保三位演员及摄像机取景保持像素级的精准锁定。",
+        "directedOutcome": "Nano Banana 3 仅重构遮罩显示的区域，同时确保演员面部、服装及背景建筑保持 100% 完整，满足 4K/8K 母版制作要求。",
+        "deliverable": "已获批的 4K/8K 动态剧照（已精修蒙版，可直接用于母版制作）",
+        "nextStationLabel": "07 · 精彩片段",
+        "badges": [
+          "像素锁定蒙版",
+          "4K 与 8K 升频",
+          "精确运动预演"
+        ]
+      },
+      "clips": {
+        "label": "片段",
+        "phaseLabel": "视觉与动态",
+        "tagline": "专为剪入主素材而制作的全动态镜头。",
+        "headline": "执导全动态片段，并将其剪辑为场景、章节及母片。",
+        "baselineTitle": "运动引导的场景片段",
+        "baselineSummary": "经确认的 4K 关键帧被制作成连贯的全动态片段，这些片段经过精心设计，可无缝剪辑组合成完整的场景、章节及成片。",
+        "directorCommand": "拍摄第4个镜头时，采用缓慢向前推进的移动镜头（dolly in），并配合头顶闪烁的弧光灯效果——务必保持Mateo的步法稳健自然，避免任何突兀的镜头甩动。",
+        "directedOutcome": "全动态片段锁定于经确认的起始帧，具备受控的推拉镜头（dolly）物理效果、逼真的电弧闪烁感，以及干净利落的切入与切出效果。",
+        "deliverable": "全动态片段 → 场景、章节与主视频",
+        "nextStationLabel": "08 · FlowDirector",
+        "badges": [
+          "全动态视频片段",
+          "场景 → 章节 → 主控",
+          "关键帧锁定"
+        ]
+      },
+      "flowdirector": {
+        "label": "FlowDirector",
+        "phaseLabel": "审核、剪辑与发布",
+        "tagline": "每一次迭代中的 AI 监制。",
+        "headline": "由 AI 专家对静帧、片段及完整场景进行评估，并提供可操作的改进建议。",
+        "baselineTitle": "自动化摄影与连贯性审核",
+        "baselineSummary": "FlowDirector 逐一检查每一帧静止画面、动态片段及组接场景，识别连贯性偏差、视线不连贯、节奏起伏等问题，并提供可行的修正方案。",
+        "directorCommand": "检查第1至6号镜头，确认是否存在连贯性或视线不匹配的问题，并对第4号镜头应用建议的更紧凑构图。",
+        "directedOutcome": "FlowDirector 标记出镜头 4 中细微的视线不匹配问题，一键完成精准修复，并将场景就绪度从 86% 提升至 98%。",
+        "deliverable": "经质检确认的剧照、片段及场景剪辑",
+        "nextStationLabel": "09 · 混音台",
+        "badges": [
+          "剧照 · 片段 · 场景",
+          "可付诸行动的反馈",
+          "一键申请"
+        ]
+      },
+      "mixer": {
+        "label": "搅拌机",
+        "phaseLabel": "审核、剪辑与发布",
+        "tagline": "对全动态场景拥有完全的编辑控制权。",
+        "headline": "在同一个广播时间轴上，精细调整每一次剪辑、音频分轨（stem）及淡入淡出效果。",
+        "baselineTitle": "预同步多轨场景组装",
+        "baselineSummary": "全动态片段、对白、旁白、音效及原创配乐已预先排列在多轨道时间轴上，确保剪辑的绝对精准。",
+        "directorCommand": "将镜头 2 的开头剪掉半秒，将旁白音量调高 2 dB 以盖过变压器的嗡嗡声，并将音乐尾音延伸至黑场。",
+        "directedOutcome": "镜头2的剪辑处理得干脆利落，旁白的自动化曲线在背景嗡嗡声处提升了2分贝，配乐的尾音也平滑地过渡到了淡出效果。",
+        "deliverable": "广播级混合全动态场景主控",
+        "nextStationLabel": "10 · 流",
+        "badges": [
+          "多轨道非线性编辑",
+          "完全编辑控制权",
+          "广播电平"
+        ]
+      },
+      "streams": {
+        "label": "流",
+        "phaseLabel": "审核、剪辑与发布",
+        "tagline": "一场执导场景，覆盖全球各类语言流。",
+        "headline": "基于同一剪辑版本，管理并分发同步的多语言流。",
+        "baselineTitle": "主剪辑版 + 本地化流媒体中心",
+        "baselineSummary": "只需一次性锁定画面剪辑、音效和配乐，即可管理多路同步的语言版本，无需重新剪辑，也无需担心音画不同步。",
+        "directorCommand": "基于此定剪版本发布西班牙语、日语和葡萄牙语版本，并保留原有的音效与配乐混音。",
+        "directedOutcome": "三路本地化配音音频流与主视频、音效及配乐实现帧级精准同步，随时可供全球放映与导出。",
+        "deliverable": "多语言全球主数据流",
+        "nextStationLabel": "01 · 走向（下一场景）",
+        "badges": [
+          "多语言流",
+          "已锁定的音效与配乐",
+          "全球配送"
+        ]
+      }
+    }
+  },
+  "keyFeaturesExtras": {
+    "subtitleUnified": "在 Interactive Studio Atlas 中查看每一个界面与控件，观看未经剪辑的实时录屏，或按使用场景进行浏览。",
+    "tabStudioAtlas": "Studio Atlas",
+    "tabStudioAtlasTitle": "查看全部 7 个工作室界面、40 个工作区以及 7 种语言的引导解说",
+    "tabLiveWalkthroughs": "实时演示",
+    "tabLiveWalkthroughsTitle": "观看 SceneFlow Studio 真实、未经剪辑的应用内操作演示视频",
+    "atlasStatsSuffix": "核心界面 · 工作区 · 控件 · 7-Lang Studio 语音",
+    "atlasHeadline": "在此探索每一个界面、标签页和控件",
+    "atlasDescription": "选择下方任意工作区，即可直接展开包含 Spotlight X-Ray 标注点、即时控件搜索及七种语言导览解说的 Interactive Studio Atlas——无需打开新窗口。",
+    "showAtlasCta": "显示交互式工作室图集",
+    "atlasScreens": {
+      "dashboard": {
+        "title": "仪表盘",
+        "badge": "指挥中心"
+      },
+      "projects": {
+        "title": "项目",
+        "badge": "看板与目录"
+      },
+      "series-room": {
+        "title": "系列展厅",
+        "badge": "共同的圣经与正典"
+      },
+      "producer-team": {
+        "title": "制片人与团队",
+        "badge": "代理与白标"
+      },
+      "blueprint-room": {
+        "title": "蓝图室",
+        "badge": "话术与共鸣质量评估"
+      },
+      "production-stage": {
+        "title": "Production Stage",
+        "badge": "10站式影院线路"
+      },
+      "screening-room": {
+        "title": "放映室",
+        "badge": "审核与全球出口"
+      }
+    }
+  },
+  "monetizeHub": {
+    "eyebrow": "第三篇 · SceneFlow 变现之道 · 一套信用引擎 · 两种构建方式",
+    "titleLead": "将一台量产发动机转化为……",
+    "titleAccent": "两种自动化收入模式。",
+    "subtitle": "规模化运营影视、纪录片及播客系列内容，实现社交媒体与智能电视端的自动化变现；或者运营一家完全贴牌（White-Label）的视频制作工作室，提供视频回忆录、房地产8K全景（360°）导览及培训视频制作服务，且无需向平台分成。",
+    "mobileTabSocial": "社交与智能电视",
+    "mobileTabWhiteLabel": "白标工作室",
+    "social": {
+      "eyebrow": "路径 1 · 社交媒体与智能电视变现",
+      "title": "电影、纪录片和播客系列",
+      "badge": "自动化",
+      "formats": [
+        "电影系列和电影",
+        "纪录片系列",
+        "自动化播客系列",
+        "70 多种语言 MLA"
+      ],
+      "description": "将一个宇宙锁定在连续性库中，并自动播放电影系列、纪录片和视频播客中的重复剧集。 Stack YouTube 智能电视中贴片 AdSense（4-10 美元以上 RPM）、自动 Shorts/Reels 剪辑包、70 多种语言 MLA 覆盖范围、品牌赞助、Patreon 和 Tubi/FAST 许可。",
+      "bullets": [
+        {
+          "lead": "30分钟以下：",
+          "body": "分享一个带插图的 15 章叙述故事板播放器，并在完整 4K 制作之前提供乐谱"
+        },
+        {
+          "lead": "自动化系列管道：",
+          "body": "批量剧集指导、70 多种语言的 MLA 音轨和 Hour-1 YouTube Hype 发布提醒"
+        },
+        {
+          "lead": "",
+          "body": "Audience Resonance™ 故事 QA 旨在保护 YPP 创收和广告每千次展示收入"
+        }
+      ],
+      "ctaPrimary": "探索社交和智能电视路径",
+      "ctaSecondary": "查看信用定价"
+    },
+    "whitelabel": {
+      "eyebrow": "路径 2 · 白标客户端工作室 (VSP)",
+      "title": "视频回忆录、房地产和品牌工作室",
+      "badge": "0% 收益分享",
+      "formats": [
+        "视频回忆录",
+        "房地产+8K 360°旅游™",
+        "培训和标准操作程序",
+        "品牌影片"
+      ],
+      "description": "使用 SceneFlow 作为您的隐形后端，提供批量信用等级、80%–88% 的净利润以及视频回忆录、房地产 8K 360° 沉浸式旅游™、培训/SOP 和品牌电影的品牌客户门户。",
+      "bullets": [
+        {
+          "lead": "自动化自助服务 Blueprint：",
+          "body": "客户与代理商可与家人或买家分享包含 15 个章节的“分镜播放器”（Storyboard Player），以便在下单制作 4K 版本前进行确认。"
+        },
+        {
+          "lead": "房地产旗舰级附加组件：",
+          "body": "交互式 8K 360° 室内全景、改造前后对比、实时活动，以及支持英/西/日/泰语的经纪人同步功能"
+        },
+        {
+          "lead": "",
+          "body": "100% 白标接入、自定义域名及企业级扩展能力"
+        }
+      ],
+      "ctaPrimary": "探索白标工作室",
+      "ctaSecondary": "8K 360° 实时导览演示"
+    },
+    "filterLabel": "显示如下：",
+    "filterAll": "两条路径",
+    "filterSocial": "路径 1：社交与智能电视",
+    "filterWhiteLabel": "路径 2：白标与房地产"
+  },
+  "indieMonetization": {
+    "eyebrow": "路径 1 · 社交媒体与智能电视变现 · 结合自动化",
+    "titleLead": "实现电影、纪录片及播客系列的自动化制作。",
+    "titleAccent": "掌控智能电视与社交触达。",
+    "subtitle": "相比传统流媒体应用，观众正越来越多地通过客厅智能电视观看 YouTube 纪录片、独立电影长片及视频播客系列节目。只需确立一套核心节目策划方案（Series Bible），即可实现单集内容的自动化批量制作及 70 多种语言的 MLA 配音，进而构建起五重叠加的社交与流媒体复合收益体系。",
+    "smartTvCaption": "30–60分钟客厅智能电视节目形态",
+    "smartTvBadge": "Shorts RPM 提升 100 倍",
+    "mobileTabs": {
+      "scifi": "电影般的",
+      "docs": "纪录片",
+      "podcast": "播客"
+    },
+    "lanes": {
+      "scifi": {
+        "badge": "Lane 1 · 电影感系列",
+        "metric": "7天热度IP",
+        "title": "共享宇宙科幻/剧情剧集与长篇电影",
+        "body": "在 Series Room 中锁定演员阵容、拍摄地点与基调，实现剧集自动生成，随后封装时长 45–60 分钟的“完整电影”版本以供电视电影之夜播放。将对话连贯性处理任务导向 Veo 3.1，将动态动作场景交由 Kling 处理，最后触发 YouTube 预热提醒（于播出前一小时发布）。"
+      },
+      "docs": {
+        "badge": "第二赛道 · 纪录片系列",
+        "metric": "一级市场 RPM：4–10 美元及以上",
+        "title": "纪录片、深度科学解析与历史类纪实剧",
+        "body": "客厅场景下的观众热衷于观看时长 30 至 60 分钟的深度内容，涵盖太空、物理、古代文明、工程奇迹及商业史等题材。将 Express 4K Cinema 与自动化历史场景重现技术相结合，既能实现极低的计算成本，又能确保高用户留存率，同时带来对广告主极具吸引力的 RPM（每千次展示收入）。"
+      },
+      "podcast": {
+        "badge": "第三泳道 · 播客系列",
+        "metric": "自动化节奏",
+        "title": "自动化视频播客与视觉散文系列",
+        "body": "利用统一的演播室场景和克隆或授权的声音，制作每周播出的多主持节目、深度调查解析或评论类节目矩阵。自动生成适用于 YouTube 和 Spotify 的 16:9 完整视频节目、支持 70 多种语言的 MLA（多语言音频）配音，以及竖屏 Shorts/Reels 精彩片段，从而实现全渠道赞助创收。"
+      }
+    },
+    "stackTitle": "独立 AI 工作室的五层收入架构",
+    "stackSubtitle": "AdSense（RPM 1.50–10美元以上） · 70多家MLA · CPM 15–35美元的赞助商 · Patreon · Tubi/FAST（100% IP所有权）",
+    "stackNote": "一个具备持续性的IP资产组合 · 五大复利增长的收入来源",
+    "layers": [
+      {
+        "tag": "RPM 1.50美元–10美元以上",
+        "title": "智能电视视频中插广告",
+        "detail": "时长 30–60 分钟、适合放松观看的纪录片、深度科普内容及独立电影，能带来 4–6 个以上的视频中插广告位以及高价值的客厅电视端 CPM（千次展示成本）——其收益表现是 Shorts 短视频 0.03 美元 RPM（每千次观看收入）的 100 倍。"
+      },
+      {
+        "tag": "全球覆盖范围扩大 2 至 4 倍",
+        "title": "70多种语言MLA乘数",
+        "detail": "利用“多语言音频”功能，无需重新剪辑画面，即可在同一个 YouTube 视频中添加西班牙语、葡萄牙语、印地语、阿拉伯语、日语和泰语的原生音频轨道。"
+      },
+      {
+        "tag": "15–35美元 CPM",
+        "title": "视频中段品牌赞助",
+        "detail": "来自科技、游戏、VPN、教育和AI领域的赞助商，其投放决策依据的是平均播放速度（而非单纯的订阅用户数），这使得那些表现突出的内容能够转化为价值5,000至15,000美元（甚至更高）的赞助节目。"
+      },
+      {
+        "tag": "每月 1,000–10,000+ 美元",
+        "title": "Patreon、会员制与付费造势",
+        "detail": "在发布周期间，通过提供抢先体验、系列创作指南（Series Bibles）、幕后工作流程、剧情投票以及 YouTube 付费预热（Paid Hype）等权益，将超级粉丝转化为长期会员。"
+      },
+      {
+        "tag": "保留 100% 知识产权",
+        "title": "Tubi 与 FAST 节目库授权",
+        "detail": "将已制作完成的45至90分钟长片及多集剧集进行打包，与Tubi、Freevee和Filmhub达成非独家FAST流媒体合作，同时保留完整的IP所有权。"
+      }
+    ],
+    "safeguardBadge": "专为符合 YouTube“非真实内容”政策并保护广告 RPM 而设计",
+    "safeguardBody": "YouTube 取消了对批量生成、内容同质化短片的变现资格，转而大力扶持由人类主导创作的原创叙事影片。SceneFlow 整合了六项原本分散的服务，提供 Audience Resonance™ 故事质量评估、Continuity Vault 连贯性锁定、Veo/Kling 混合动态技术、70 多种语言的 MLA 同步以及“首小时热度”发布提醒。",
+    "safeguardBullets": [
+      "完整保留故事情节（而非零散片段）",
+      "内置 7 天 YouTube 预热邮件触发机制",
+      "合成媒体披露与 RPM 防护机制"
+    ],
+    "ctaPrelaunch": "申请抢先体验权限",
+    "ctaLaunch": "创办你的独立工作室（9美元）",
+    "ctaCompare": "比较 Creator 和 Studio 方案"
+  },
+  "videoServicesExtras": {
+    "pathBadge": "路径 2 · 客户白标工作室",
+    "mobileStrip": {
+      "blueprint": "蓝图",
+      "express4k": "Express 4K",
+      "fullMotion": "全动态",
+      "netSuffix": "净"
+    },
+    "ladderDisclosureTitle": "白标产品阶梯报价（$29 / $149 / $599）与额度计算",
+    "ladderDisclosureSubtitle": "80%–88% 净利润率 · 0% 收入分成 · 149 美元 Pro 版与 599 美元 Scale 版明细",
+    "ladderEyebrow": "白标工作室单体经济模型 · 29美元 / 149美元 / 599美元客户报价阶梯",
+    "ladderTitle": "在自助式蓝图（Blueprints）、极速 4K 视频及全动态影片项目中，保持 80%–88% 的净利润率。",
+    "zeroRevShare": "0% SceneFlow 收入分成",
+    "creditTiersLink": "额度层级（$149 专业版 · $599 规模版）→",
+    "tiers": [
+      {
+        "detail": "实现客户信息自动采集，生成结构化“蓝图”（Blueprint）及“受众共鸣度”（Audience Resonance™）评分；筛选合格买家，并提供可用于影片升级的抵扣额度。",
+        "price": "29美元",
+        "offer": "付费蓝图通行证",
+        "badge": "自筹资金型潜在客户磁铁",
+        "compute": "约 3.90 美元的计算费用",
+        "pm": "0分钟 PM ($0)",
+        "profit": "+25美元净利润",
+        "margin": "约 86% 的利润率"
+      },
+      {
+        "price": "149美元",
+        "offer": "4K 影院速览 / 静态影像与音频导览",
+        "badge": "白标客户店面层级示例",
+        "compute": "约 6 美元的计算资源",
+        "pm": "约15分钟（下午/傍晚）（约12美元）",
+        "profit": "+131美元净利润",
+        "margin": "约 88% 的利润率",
+        "detail": "当日自动生成4K画面、Ken Burns动态效果、克隆或匹配照片风格的AI旁白及立体声配乐——是制作回忆录与快速房产展示视频的理想之选。"
+      },
+      {
+        "price": "599美元",
+        "offer": "全动态 4K 影片 / 互动导览",
+        "badge": "产品经理主导的旗舰级",
+        "compute": "约 34 美元的计算资源",
+        "pm": "约90分钟 PM（约$88）",
+        "profit": "+477美元净利润",
+        "margin": "约 80% 的利润率",
+        "detail": "由项目经理主导的 Veo 3.1 全动态场景、实景混合剪辑、全方位虚拟软装，以及支持 70 多种语言配音的真人解说互动房产导览。"
+      }
+    ],
+    "previewStorefrontDemo": "预览白标客户店面示例（149美元演示版）→",
+    "previewStorefrontShort": "预览白标客户店面示例 →",
+    "proMath": {
+      "title": "每月 149 美元 Operator Pro · 每月 10,000 积分",
+      "badge": "已解锁 $0.0100/cr 批量套餐",
+      "item1Lead": "4K / 静态图像+音频快速导览：",
+      "item1Body": "约 600 点额度（成本约 6–9 美元）+ 约 15 分钟项目管理 → 149 美元客户收费 = 131 美元净收益（利润率约 88%）。每月包含的 10,000 点额度可支持约 16 个客户订单（每月总收入 2,384 美元）。",
+      "item2Lead": "全动态 4K 影片 / 互动导览：",
+      "item2Body": "约 3,400 点数（成本约 34 美元）+ 约 90 分钟项目管理 → 599 美元客户收费 = 477 美元净收益（利润率约 80%）。仅需一笔客户订单，即可收回 Operator Pro 成本的三倍。"
+    },
+    "scaleMath": {
+      "title": "代理商规模版 $599/月 · 45,000 点数/月",
+      "badge": "10 PM Seats · 自定义域名",
+      "item1Lead": "高频快速发布计划：",
+      "item1Body": "每月包含 45,000 点额度（打包单价约 0.0133 美元/点），可支持约 75 笔 Express 4K 订单（每笔约 600 点）；按 149 美元的客户收费计算，在 0% 收入分成模式下，每月总收入为 11,175 美元。",
+      "item2Lead": "综合豪华经纪与代理业务阵容：",
+      "item2Body": "10个全动态4K导览（约34,000点数，单价599美元）+ 18个快速导览（约10,800点数，单价149美元）= 每月总收入8,672美元（未计入250美元/25,000点数的充值费用，即单价0.0100美元/点数）。"
+    }
+  },
+  "immersiveTour": {
+    "eyebrowPrimary": "可选房地产增值服务 · SceneFlow 沉浸式导览™",
+    "eyebrowSecondary": "由 Nano Banana 3 驱动 · 8K 360° 全景与 3D 深度感知",
+    "titleLead": "利用……提升房地产套餐品质",
+    "titleAccent": "SceneFlow 沉浸式之旅™",
+    "subtitle": "这是一项针对房地产业务的高利润增值服务，除了房源宣传片和主导览视频外，还能为买家提供独特的360°互动体验。只需在SceneFlow Blueprint & Production平台制作一次，即可选择以“静态图像+纯音频”形式交付（成本更低，支持当日快速交付），或以“全动态视频”形式交付（包含项目经理指导的4K漫游、改造前后对比、现场活动及多语言经纪人同步解说）——该服务支持100%白标定制，并可嵌入任何经纪公司网站。",
+    "ctaExperienceDemo": "体验实时演示 (/tour/demo)",
+    "ctaStudio": "白标导览制作平台",
+    "tab360": "8K 360° 房间全景",
+    "tabAerial": "4K 航拍巡游",
+    "roomGreatRoom": "临海大厅",
+    "roomGreatRoomShort": "360°全景大厅",
+    "roomKitchen": "专业级厨房改造",
+    "roomKitchenShort": "主厨厨房 360°",
+    "aerialLocationBadge": "加州马里布 · 黄金时刻航拍巡游",
+    "viewerHint360": "拖动以 360° 环视 · Nano Banana 3 · 使用 + / − 缩放",
+    "panoCaptionEyebrow": "加州马里布 Oceanfront Terrace 742号 · 8K 360° 等距柱状投影环绕视图",
+    "panoCaptionDesc": "通过 Nano Banana 3 基于北/东/南/西向标定板进行定位——无需 LiDAR 装置。",
+    "openFullTour": "开启完整导览",
+    "openPlayer": "打开播放器",
+    "portalBadge": "直播门户 · 9 个专题空间 · 27 场深度解析 · 英 / 西 / 日 / 泰",
+    "aerialHeadline": "探索 8K 全景（北/东/南/西），对比改造、活动与扩建项目",
+    "audioHearSample": "收听代理人解说样音：",
+    "audioPlayingPrefix": "玩家代理旁白：",
+    "miniCards": {
+      "orbiterLive": "直播",
+      "orbiterBadge": "8K 360° 环绕拍摄系统",
+      "orbiterLabel": "Switch 360° 空间",
+      "remodelBadge": "重新设计",
+      "remodelLabel": "改造前后",
+      "eventsBadge": "现场活动",
+      "eventsLabel": "日落鸡尾酒会",
+      "additionsBadge": "增补内容",
+      "additionsLabel": "+ 独立客用小屋（ADU）"
+    },
+    "packageDisclosureTitle": "包含内容：三部分套装与四种互动模式",
+    "packageDisclosureSubtitle": "宣传短片 + 核心导览视频 + 可选 360° 全景漫游 · 重新设计 · 活动 · 经纪人协同",
+    "packageDisclosureBadge": "4种模式",
+    "pillars": [
+      {
+        "title": "8K 360° 房间全景与 3D 深度视图 (Nano Banana 3)",
+        "desc": "支持交互式 WebGL 360° 等距柱状投影（Equirectangular）的室内环视视图，经超分辨率处理提升至 4K/8K 画质，并结合度量级深度图实现 3D 视差效果及基于东南西北（N/E/S/W）方位的多角度空间定位——无需 LiDAR 设备。"
+      },
+      {
+        "title": "像素锁定遮罩的布局、重设计与新增",
+        "desc": "利用 Nano Banana 3 的硬遮罩（hard-mask）编辑功能更换家具、橱柜或饰面，同时锁定墙壁、窗户及 360° 全景拼接处保持不变；支持“修改前后”对比及结构增项功能（如增设吧台、泳池或附属居住单元 ADU）。"
+      },
+      {
+        "title": "现场活动与买家生活方式匹配",
+        "desc": "买家憧憬着周日的家庭聚会、黄昏鸡尾酒会，以及契合其生活方式的个性化推荐。"
+      },
+      {
+        "title": "In-Scene Agent 同步与英/西/日/泰语旁白",
+        "desc": "超过 60 分钟由销售代表主导的顾问式销售解说，涵盖英语、西班牙语、日语和泰语的本土化内容。"
+      }
+    ],
+    "vspCallout": {
+      "title": "专为视频服务提供商（VSP）打造",
+      "badge": "100% 白标",
+      "body": "SceneFlow 的计费完全基于 VSP 的输入项：即 VSP 月度订阅与白标托管层级（包含活跃房源位），以及 Vertex AI / AI Gateway 生产额度——且 AI 播放不产生边际成本。VSP 可自主设定面向下游的经纪服务套餐及客户定价。",
+      "chips": [
+        "8K 360° 房间全景图",
+        "主导览视频 + 社交媒体短视频",
+        "生活方式匹配",
+        "插件模拟器",
+        "EN · ES · JA · TH (泰语)"
+      ]
+    },
+    "mobileHookLead": "不仅仅是价值800万美元的豪宅：",
+    "mobileHookTail": "按比例扩展，涵盖从两居室公寓（约 10–15 分钟）到大型庄园（60 分钟）的各类规模。",
+    "mobileHookBadge": "10分钟路程的公寓 → 60分钟路程的庄园",
+    "sizingDisclosureTitle": "精准定价：两居室公寓（10分钟）→ 豪华庄园（60分钟）",
+    "sizingDisclosureSubtitle": "按比例扣除点数 · 另含完整的“宣传+母带+巡演”三合一套餐",
+    "sizingDisclosureBadge": "三层",
+    "stackCards": [
+      {
+        "title": "宣传视频与社交媒体短视频",
+        "desc": "打造极具吸引力的 1–3 分钟房源预告片及竖屏短视频，旨在触达 MLS、Instagram 和 YouTube 平台上的潜在买家。"
+      },
+      {
+        "title": "主卧套房导览视频",
+        "desc": "情节连贯的动态视频母片（或自动生成的4K母片），完整呈现房产及其周边社区的特色故事。"
+      },
+      {
+        "title": "可选附加项目：SceneFlow 沉浸式游览™",
+        "desc": "面向买家的交互式 8K 360° 全景与 3D 深度微型网站，具备像素级精准遮罩的虚拟布景、改造前后对比、实时活动、扩建展示以及支持英/西/日/泰语的经纪人同步功能。"
+      }
+    ],
+    "tiersEyebrow": "适配各类物业 · 成本随空间规模与运行时间相应调整",
+    "tiersIntro": "我们的演示案例是一处价值 845 万美元的马里布豪宅，旨在全面展示其功能；不过，得益于自动化技术，SceneFlow Immersive Tour™ 同样适用于普通房源（例如两居室公寓），且制作耗时大幅缩短（约 10–15 分钟，而传统方式需 60 分钟），成本也相应降低。",
+    "tiers": [
+      {
+        "tier": "两居室公寓/联排别墅",
+        "scope": "3–4 个空间 · 约 10–15 分钟",
+        "costHint": "按比例（约占总遗产的 20%–25%）",
+        "detail": "展示客厅与厨房、主卧套房、公寓大楼设施（屋顶泳池、健身房、礼宾服务）以及周边步行生活圈与交通状况的 8K 360° 全景影像。"
+      },
+      {
+        "tier": "郊区独栋住宅",
+        "scope": "5–6 个车位 · 约 25–30 分钟",
+        "costHint": "按比例（约占总遗产的 50%）",
+        "detail": "极具吸引力的外观，8K 360度全景展示的大型起居室与厨房改造方案，主卧，后院露台，以及周边的学校与公园。"
+      },
+      {
+        "tier": "豪华建筑杰作级庄园",
+        "scope": "8–9+ 个空格 · 45–60+ 分钟",
+        "costHint": "全方位多空间展示",
+        "detail": "包含航拍视角、全套 8K 360° 室内全景、改造前后对比、ADU（附属居住单元）或泳池增建展示、现场活动拍摄，以及支持英、西、日、泰语的经纪人同步出镜讲解。"
+      }
+    ],
+    "disclaimerLead": "AI 可视化与房产信息准确性声明：",
+    "disclaimerBody": "SceneFlow Immersive Tour™（沉浸式导览）场景基于房产实拍照片、结构尺寸及现有建筑特征构建，并经由 AI 增强，旨在帮助买家直观感受空间并激发生活灵感。买家可随时切换至“原始（实况）”视图或使用“对比原始”功能，查看未经修改的房源实拍影像。"
+  },
+  "pricingExtras": {
+    "prelaunchBannerLead": "发布前受邀访问权限：",
+    "prelaunchBannerBody": "自助结账功能已暂停。请选择下方任一方案，申请 Studio 抢先体验权限及由管理员分配的额度——今日无需支付费用。",
+    "explorerRateLine": "一次性 · $0.0120/点数 · 90天",
+    "mobileFilterAll": "所有方案 (4)",
+    "mobileFilterCreators": "创作者（29–49美元）",
+    "mobileFilterVsps": "VSP（149–599美元）",
+    "track1Header": "板块一 · 创作者与独立电影人",
+    "track1Sub": "29美元 按需付费 · 49美元/月 工作室版",
+    "track2Header": "方向 2 · 白标视频工作室 (VSP)",
+    "track2Sub": "代理商零分成 · 每月 149–599 美元",
+    "track1Pill": "赛道 1 · 创作者",
+    "track2Pill": "路径 2 · 白标 VSP",
+    "oneTimePayg": "一次性 · 按需付费",
+    "noMonthlyBill": "无需按月缴费 · 额度有效期 12 个月",
+    "annualSaveSuffix": "/年 · 免费 2 个月",
+    "creditsPayg": "点数（按需付费）",
+    "compareDisclosureTitle": "并排对比全部 5 个信用等级",
+    "compareDisclosureSubtitle": "点数、单点费率、Continuity Vault 存储及 VSP 利润率计算",
+    "compareDisclosureBadge": "表格",
+    "tableEyebrow": "双轨额度层级对比 · 创作者与白标视频工作室",
+    "tableTitle": "比较使用额度、Continuity Vault 存储空间及白标权限",
+    "seeVspMargins": "查看 $29 / $149 / $599 VSP 利润率 →",
+    "previewStorefront": "预览白标客户店面示例 →",
+    "tableCols": {
+      "tier": "层级",
+      "track": "追踪",
+      "price": "价格与账单",
+      "credits": "包含额度与费率",
+      "vault": "连续性保险库",
+      "capabilities": "能力与 VSP 额度成本及客户收费的测算对比"
+    },
+    "tableRows": [
+      {
+        "tier": "9美元探索者",
+        "track": "TestFlight",
+        "price": "一次性 9 美元",
+        "credits": "750 点数（$0.0120/点数 · 90 天）",
+        "vault": "5 GB（30 天试用）",
+        "bestFor": "完整四室工作室体验、Blueprint AR 及首个配音场景"
+      },
+      {
+        "tier": "29美元创作者入门版（按需付费）",
+        "track": "赛道 1 · 创作者",
+        "price": "29美元按需付费",
+        "credits": "2,000 点数（$0.0145/点数 · 12 个月）",
+        "vault": "25 GB · 1 个语音克隆",
+        "bestFor": "面向独立电影制作人与预告片制作，无需每月绑定合约"
+      },
+      {
+        "tier": "创作者工作室：每月 49 美元",
+        "track": "赛道 1 · 创作者",
+        "price": "每月 49 美元（每年 490 美元）",
+        "credits": "每月 4,500 点数（$0.0109/点数）",
+        "vault": "50 GB · 2 个语音克隆",
+        "bestFor": "分集内容、播客、真人实拍混合制作及预演（Pre-Vis）"
+      },
+      {
+        "tier": "Operator Pro 每月 149 美元",
+        "track": "路径 2 · 白标 VSP",
+        "price": "每月 149 美元（每年 1,490 美元）",
+        "credits": "每月 10,000 cr · 批量单价 $0.0100/cr",
+        "vault": "150 GB · 25 个客户门户",
+        "bestFor": "白标门户、4K Veo 3.1、3个席位、BYOK（自带密钥）、0% 收入分成 · 示例：约600点数（成本约6–9美元）的 Express 4K 漫游 → 客户收费149美元（净收益率约88%）；10,000点数可支持每月约16个 Express 订单或3个 Full-Motion（599美元）订单。"
+      },
+      {
+        "tier": "代理机构规模版：每月 599 美元",
+        "track": "路径 2 · 白标 VSP",
+        "price": "每月 599 美元（每年 5,990 美元）",
+        "credits": "每月 45,000 点 · 批量单价 $0.0100/点",
+        "vault": "750 GB · 无限门户",
+        "bestFor": "支持自定义域名，包含 10 个带额度上限的 PM/QA 席位，以及 4K+ 优先队列 · 示例：每月 4.5 万点数可支持约 75 个 Express 任务（单价 149 美元，总值 1.11 万美元），或 10 个 Full-Motion 任务（单价 599 美元）加 18 个 Express 任务（总值 8600 美元）（此为批量充值前的测算）"
+      }
+    ],
+    "creditGuideEyebrow": "通俗易懂的信贷指南 · 办理前明确确切费用",
+    "creditGuideNote": "Pro/Scale 批量包：$0.0100/cr（$250 / 25,000 cr） · $9 Explorer：750 cr（$0.0120/cr） · BYOK = 20% 平台费",
+    "creditGuideItems": [
+      {
+        "label": "蓝图与故事圣经",
+        "cost": "约 25–60 学分",
+        "note": "在渲染画面之前，对剧本、观众共鸣评分及叙事节点进行迭代优化。"
+      },
+      {
+        "label": "静态影像与全景实景搭建",
+        "cost": "约 10–30 cr/帧",
+        "note": "采用交叉角度、固定四壁布局的场景搭建，总计约 120 个镜头。"
+      },
+      {
+        "label": "4K / 1080p 电影级片段",
+        "cost": "约 120–220 cr / 8秒",
+        "note": "Veo 3.1 动态与原生口型同步镜头，支持预渲染成本预览。"
+      },
+      {
+        "label": "全局音频与巡演回放",
+        "cost": "低算力 · 0 积分播放",
+        "note": "无需重新渲染视频即可切换 70 多条配音轨道 · 0 次观看。"
+      }
+    ]
+  },
+  "trustExtras": {
+    "disclosureSubtitle": "客户照片、语音及故事绝不用于训练共享 AI · 移除 EXIF GPS 信息 · 一键彻底清除",
+    "infraLabel": "SaaS 云与 AI 基础设施：",
+    "requestPreLaunchAccess": "申请抢先体验权限"
+  },
+  "founderSection": {
+    "badge": "领导力",
+    "titleLead": "由……建造",
+    "titleAccent": "企业云领域资深专家",
+    "subtitle": "凭借三十余年的技术领先优势，如今致力于让每位创作者都拥有一个功能完备的影视制作工作室。",
+    "role": "创始人兼首席执行官",
+    "bio1": "Brian 是一位资深技术领袖，拥有超过 30 年的从业经验，专精于 IT 转型与大规模系统架构领域。他最近曾在亚马逊云科技（AWS）任职六年，担任服务业务拓展负责人及业务实践经理；在此期间，他领导了针对州和地方政府的全国性咨询业务，致力于推动企业级客户的云应用与数字化转型战略落地。",
+    "bio2": "在加入 AWS 之前，Brian 曾担任休斯顿市的首席顾问，负责设计并主导实施了全球规模最大的市政无线宽带网络——该项目荣获“2010 年度社区无线宽带网络”奖项。",
+    "bio3": "他拥有宾夕法尼亚大学组织动力学理学硕士学位和德雷塞尔大学信息技术理学学士学位。借助 SceneFlow Studio，Brian 正利用其在云原生架构和人工智能赋能生产力方面的深厚专长，实现云规模下的影视级制作。",
+    "highlights": [
+      {
+        "title": "在 AWS 的 6 年",
+        "description": "服务业务拓展负责人兼业务实践经理"
+      },
+      {
+        "title": "企业级规模",
+        "description": "领导了面向州及地方政府的全国性咨询业务"
+      },
+      {
+        "title": "屡获殊荣",
+        "description": "2010年度社区无线宽带网络"
+      },
+      {
+        "title": "高等教育",
+        "description": "组织动力学理学硕士（宾夕法尼亚大学）• 信息技术理学学士（德雷塞尔大学）"
+      }
+    ],
+    "quote": "SceneFlow Studio 是 Google 生成式 AI 视频能力的商业展示平台。我们的成功有力地证明了 Veo 3.1、Imagen 3 和 Gemini 3.1 Pro 均已成为可投入生产的创意工具。",
+    "attribution": "—— Brian Anderson，创始人"
   }
 }

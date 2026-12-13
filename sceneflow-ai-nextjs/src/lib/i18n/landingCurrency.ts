@@ -85,10 +85,28 @@ export function localizeUsdText(text: string, locale?: string | null): string {
   if (!text) return text
   const cfg = getLandingCurrencyConfig(locale)
   if (cfg.code === 'USD') return text
-  return text.replace(
+  const withPrefixHandled = text.replace(
     /(?<![A-Za-z])\$(\d{1,3}(?:,\d{3})*(?:\.\d+)?|\d+(?:\.\d+)?)([KkMmBb])?(?![A-Za-z])/g,
     (_match, rawNum: string, suffix?: string) => {
       const numeric = Number(rawNum.replace(/,/g, ''))
+      if (!Number.isFinite(numeric)) return _match
+      return formatLandingCurrency(numeric, locale, suffix ?? '')
+    }
+  )
+  // Also handle postfix USD emitted by European/Slavic translators (e.g. "9 $", "0,0120 $", "1.490 $")
+  return withPrefixHandled.replace(
+    /(?<![A-Za-z0-9])(\d+(?:[.,]\d+)?)([KkMmBb])?\s*\$(?![A-Za-z])/g,
+    (_match, rawNum: string, suffix?: string) => {
+      // Distinguish European decimal comma ("0,0120") from thousands separator ("1,490" or "1.490")
+      let normalized = rawNum
+      if (/^\d{1,3}\.\d{3}$/.test(rawNum)) {
+        normalized = rawNum.replace(/\./g, '')
+      } else if (/^\d{1,3},\d{3}$/.test(rawNum)) {
+        normalized = rawNum.replace(/,/g, '')
+      } else {
+        normalized = rawNum.replace(',', '.')
+      }
+      const numeric = Number(normalized)
       if (!Number.isFinite(numeric)) return _match
       return formatLandingCurrency(numeric, locale, suffix ?? '')
     }

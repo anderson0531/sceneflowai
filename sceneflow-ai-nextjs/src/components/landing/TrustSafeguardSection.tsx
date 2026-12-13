@@ -22,6 +22,8 @@ const TIER_GRADIENTS = [
 export function TrustSafeguardSection() {
   const locale = useLocale()
   const t = useTranslations('trustSafeguard')
+  const tExtras = useTranslations('trustExtras')
+  const trX = (key: string, fallback: string) => (tExtras.has(key) ? tExtras(key) : fallback)
   const rawTiers = t.raw('tiers')
   const tiers = (Array.isArray(rawTiers) ? rawTiers : []) as Array<{
     id: string
@@ -83,7 +85,10 @@ export function TrustSafeguardSection() {
 
         <MobileDisclosure
           title={`${t('title')} ${t('titleAccent')}`}
-          subtitle="Client photos, voices & stories never train shared AI · EXIF GPS stripped · 1-click purge"
+          subtitle={trX(
+            'disclosureSubtitle',
+            'Client photos, voices & stories never train shared AI · EXIF GPS stripped · 1-click purge'
+          )}
           badge={`${tiers.length}`}
           icon={<Shield className="w-4 h-4 text-cyan-400" />}
           locale={locale}
@@ -122,7 +127,7 @@ export function TrustSafeguardSection() {
         {/* Enterprise Cloud & AI Infrastructure Strip (consolidated from InfrastructureSection) */}
         <div className="mb-8 flex flex-wrap items-center justify-center gap-3 rounded-xl border border-slate-800/80 bg-slate-900/60 px-4 py-3 text-xs text-gray-300">
           <span className="font-semibold uppercase tracking-wider text-gray-400">
-            SaaS Cloud &amp; AI Infrastructure:
+            {trX('infraLabel', 'SaaS Cloud & AI Infrastructure:')}
           </span>
           <NvidiaInceptionBadge variant="pill" />
           <span className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700/80 bg-slate-950/70 px-2.5 py-1 font-medium text-gray-200">
@@ -161,7 +166,7 @@ export function TrustSafeguardSection() {
               }}
               className="inline-flex w-full sm:w-auto items-center justify-center gap-2 px-6 py-3 rounded-xl bg-gradient-to-r from-cyan-400 via-teal-400 to-cyan-500 text-slate-950 font-semibold shadow-lg shadow-cyan-500/25 hover:brightness-110 transition-all cursor-pointer"
             >
-              Request Pre-Launch Access
+              {trX('requestPreLaunchAccess', 'Request Pre-Launch Access')}
               <ArrowRight className="w-4 h-4" />
             </button>
           ) : (

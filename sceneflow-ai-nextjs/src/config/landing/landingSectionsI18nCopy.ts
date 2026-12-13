@@ -1,0 +1,733 @@
+/**
+ * Canonical English copy for all landing page Acts, Menus, and Spotlight sections
+ * previously rendered with inline English strings.
+ *
+ * Wired into `src/i18n/buildEnMessages.ts` (`messages/en.json`) and translated
+ * across all 13 non-English landing UI locales via `scripts/sync-landing-locale-messages.ts`.
+ */
+
+import {
+  SCENE_PRODUCTION_LINE_PHASES,
+  SCENE_PRODUCTION_STATIONS,
+} from '@/config/landing/sceneProductionLine'
+
+export const NAV_EXTRAS_COPY = {
+  whatItIs: 'What It Is',
+  howItWorks: 'How It Works',
+  howToMonetize: 'How to Monetize',
+  longformBlueprint: 'Longform Blueprint',
+  overviewWhatItIs: 'Overview · What SceneFlow Is',
+  blueprint30Min: '30-Min Blueprint Storyboard',
+  productionLine10: '10-Station Production Line',
+  studioAtlasAndFeatures: 'Interactive Studio Atlas & Features',
+  overviewMonetize: 'Overview · Two Automated Paths',
+  socialSmartTvSub: 'Social Media & Smart TV (Cinematic · Docs · Podcasts)',
+  whiteLabelSub: 'White-Label Studios (Memoirs & Real Estate)',
+  immersiveTourSub: 'Immersive Tour™ (8K 360° Panoramas)',
+  immersiveTourShort: 'Immersive Tour™',
+  immersiveTourFull: 'SceneFlow Immersive Tour™ (8K 360°)',
+  mobileAct1: '01 · What SceneFlow Is',
+  mobileAct2: '02 · How SceneFlow Works',
+  mobileAct3: '03 · How to Monetize SceneFlow',
+  mobileAct4: '04 · Pricing & Trust',
+  footerWhatItIs: 'What SceneFlow Is',
+  footerHowItWorks: 'How SceneFlow Works',
+  footerStudioAtlas: 'Interactive Studio Atlas',
+  footerSocialSmartTv: 'Social Media & Smart TV',
+  footerAboutLeadership: 'About & Leadership',
+} as const
+
+export const HERO_EXTRAS_COPY = {
+  supportingCreditsLine:
+    'Usage-based credits · No agency revenue share · 14 interface languages & 70+ audio tracks',
+  pricingShort: 'Pricing',
+} as const
+
+export const LANDING_ACTS_COPY = {
+  whatIs: {
+    actNumber: 'Act 01',
+    eyebrow: 'What SceneFlow Is',
+    headline:
+      'An Automated AI Film Studio for Continuity-Locked Long-Form Cinema — Not 10-Second Clips.',
+    summary:
+      'Inspect live 6-genre productions and see how SceneFlow locks characters, locations, wardrobe, and 70+ language narration across 1-hour+ features and multi-episode series.',
+    quickLinks: {
+      formats: '6 Playable Formats',
+      continuity: 'Longform Continuity Craft',
+      howItWorks: 'Jump to How It Works',
+      monetize: 'Jump to How to Monetize',
+    },
+  },
+  howItWorks: {
+    actNumber: 'Act 02',
+    eyebrow: 'How SceneFlow Works',
+    headline:
+      'From Concept to Shareable Storyboard in Under 30 Minutes — Then Automated 4K Master Production.',
+    summary:
+      'Walk through the 2-stage Blueprint workflow, the 4 studio rooms, the 10-station directed production line, and the interactive Studio Atlas.',
+    quickLinks: {
+      storyboard: '30-Min Storyboard',
+      studioTour: '4-Room Studio Tour',
+      productionLine: '10-Station Line',
+      studioAtlas: 'Interactive Studio Atlas',
+    },
+  },
+} as const
+
+export const PRODUCTION_EXAMPLES_EXTRAS_COPY = {
+  genreTabs: {
+    drama: 'Cinematic Drama',
+    animation: 'Animated Series',
+    documentary: 'Documentary',
+    training: 'Training Series',
+    podcast: 'Video Podcast',
+    memoir: 'Life Memoir',
+  },
+  liveBadge: 'Live',
+  liveBannerLead: '15-Chapter Blueprint Storyboard Player & Screening Room Live Today',
+  liveBannerTail:
+    'Launch a live Shared Blueprint Player now; full-motion 4K masters scale on signoff.',
+} as const
+
+export const BLUEPRINT_SPOTLIGHT_COPY = {
+  badge: 'Shared Blueprint & 15-Chapter Storyboard Player',
+  titleLead: 'Bring Your Vision to Life in',
+  titleAccent: 'Under 30 Minutes',
+  titleTail: '— Then Share It.',
+  subtitleLead: 'Every Blueprint now ships with an interactive',
+  subtitleHighlight: '16:9 Narrated Storyboard Player',
+  subtitleMid:
+    '—complete with up to 15 illustrated chapters, cinematic voiceover, genre-matched background score, and creator-published multi-language audio. Share one link for instant alignment or client signoff',
+  subtitleBefore: 'before',
+  subtitleTail: 'committing to full 4K motion production.',
+  stage1: {
+    pill: 'Stage 1 · Under 30 Minutes',
+    subPill: 'Automated Self-Service',
+    title: 'Shared Blueprint & 15-Chapter Storyboard Player',
+    desc: 'A complete, playable visual pitch you can generate and share immediately—ideal for validating story beats, gathering family memories, or winning client approval before production spend.',
+    bullets: [
+      {
+        lead: '16:9 Cinema Storyboard Player:',
+        body: 'Play/Pause, chapter filmstrip navigation, scrubber, captions, and fullscreen right from the top of the Blueprint.',
+      },
+      {
+        lead: 'Cinematic Narration + Background Score:',
+        body: 'Default prestige storyteller voice paired with genre-matched underscore that ducks cleanly beneath every chapter.',
+      },
+      {
+        lead: 'Creator-Controlled Multi-Language Audio:',
+        body: 'Publish intentional audio languages from Studio—viewers switch languages cleanly with zero unauthorized generation or credit drain.',
+      },
+      {
+        lead: 'Instant Share Link & Signoff:',
+        body: 'Send one link to family, investors, or clients to watch, listen, comment, and approve.',
+      },
+    ],
+    tags: [
+      'Up to 15 Narrated Chapters',
+      'Genre-Matched Score',
+      'Protected Read-Only Link',
+    ],
+  },
+  stage2: {
+    pill: 'Stage 2 · On Blueprint Approval',
+    subPill: 'Full Cinema Upgrade',
+    title: 'Full 4K Motion Production & Screening Room',
+    desc: 'Once the 15-chapter Blueprint is locked and signed off, upgrade seamlessly into scene-by-scene 4K production with zero rework—preserving every character, wardrobe, and story beat.',
+    bullets: [
+      {
+        lead: 'Full Production Script & Continuity Vault:',
+        body: 'Expand approved chapters into shot-level scripts with locked character faces, wardrobes, locations, and props.',
+      },
+      {
+        lead: 'Multi-Voice Dialogue, SFX & Score Mixing:',
+        body: 'Cast individual character voices, layer custom sound effects and bespoke music cues, and preview in the Screening Room.',
+      },
+      {
+        lead: '4K Stills, Full-Motion Veo/Omni Clips & 70+ Language Dubs:',
+        body: 'Ship a Same-Day 4K Cinema Cut or render full-motion episodic masters only after everyone agrees on the story.',
+      },
+    ],
+    tags: ['Zero Wasted Render Spend', '4K Cinema & Full-Motion Ready'],
+  },
+  scenarios: [
+    {
+      title: 'Creators & Filmmakers',
+      body: 'Turn a pitch into a playable 15-chapter narrated storyboard in under 30 minutes—test story resonance with collaborators or backers before investing in 4K motion renders.',
+    },
+    {
+      title: 'Self-Service Family & Memoir',
+      body: 'Generate an automated Blueprint and immediately share the Storyboard Player link with family and friends—everyone watches, listens, and adds memories before final film production.',
+    },
+    {
+      title: 'White-Label Agencies & Agents',
+      body: 'Self-service Blueprints let real estate agents and agencies share a narrated visual storyboard directly with clients for fast signoff before purchasing full 4K production.',
+    },
+  ],
+  ctaPrimary: 'Experience a Live Shared Blueprint Player',
+  ctaSecondary: 'Explore Live Production Examples',
+} as const
+
+export const SCENE_PRODUCTION_LINE_COPY = {
+  badge: 'Inside the Production Stage · 10-Station Scene Production Line',
+  titleLead: 'Start With an Expert Baseline.',
+  titleAccent: 'Direct Every Detail in Plain Language.',
+  subtitle:
+    'Never wrestle with a blank prompt box—and never settle for black-box AI output you can’t refine. SceneFlow builds a cinema-grade baseline across all 10 stations, then gives you the director’s mic to speak or type natural instructions over every shot, track, and frame.',
+  modeBaseline: '1. Expert Baseline',
+  modeDirected: '2. Speak or Type to Direct',
+  stationPrefix: 'Station',
+  overrideActive: 'Director Override Active · View Baseline',
+  viewingBaseline: 'Viewing Baseline · Preview Directed',
+  stationOutput: 'Station Output:',
+  nextPrefix: 'Next:',
+  step1Label: 'Step 1 · Expert Baseline',
+  autoBuilt: 'AUTO-BUILT',
+  step2Label: 'Step 2 · Speak or Type Direction',
+  appliedLabel: 'Applied ✓',
+  clickToPreview: 'Click to Preview',
+  resultLabel: 'Result:',
+  bottomNote:
+    'Direct a single beat manually by voice or text—or let SceneFlow’s Production Agents execute across the entire scene while you keep final cut.',
+  ctaExamples: 'See Playable Examples',
+  ctaStartDirecting: 'Start Directing in Studio',
+  phases: Object.fromEntries(SCENE_PRODUCTION_LINE_PHASES.map((p) => [p.id, p.label])),
+  stations: Object.fromEntries(
+    SCENE_PRODUCTION_STATIONS.map((s) => [
+      s.id,
+      {
+        label: s.label,
+        phaseLabel: s.phaseLabel,
+        tagline: s.tagline,
+        headline: s.headline,
+        baselineTitle: s.baselineTitle,
+        baselineSummary: s.baselineSummary,
+        directorCommand: s.directorCommand,
+        directedOutcome: s.directedOutcome,
+        deliverable: s.deliverable,
+        nextStationLabel: s.nextStationLabel,
+        badges: [...s.badges],
+      },
+    ])
+  ),
+} as const
+
+export const KEY_FEATURES_EXTRAS_COPY = {
+  subtitleUnified:
+    'Inspect every screen and control in the Interactive Studio Atlas, watch unedited live captures, or browse by use case.',
+  tabStudioAtlas: 'Studio Atlas',
+  tabStudioAtlasTitle:
+    'Inspect all 7 studio screens, 40 workspaces, and 7-language guided narration',
+  tabLiveWalkthroughs: 'Live Walkthroughs',
+  tabLiveWalkthroughsTitle: 'Watch real unedited in-app video walkthroughs of SceneFlow Studio',
+  atlasStatsSuffix: 'Core Screens · Workspaces · Controls · 7-Lang Studio Voice',
+  atlasHeadline: 'Explore every screen, tab, and control right here',
+  atlasDescription:
+    'Pick any workspace below to expand the Interactive Studio Atlas inline with Spotlight X-Ray pins, instant control search, and 7-language guided narration—no new window required.',
+  showAtlasCta: 'Show Interactive Studio Atlas',
+  atlasScreens: {
+    dashboard: { title: 'Dashboard', badge: 'Command Center' },
+    projects: { title: 'Projects', badge: 'Kanban & Catalog' },
+    'series-room': { title: 'Series Room', badge: 'Shared Bible & Canon' },
+    'producer-team': { title: 'Producer & Team', badge: 'Agency & White-Label' },
+    'blueprint-room': { title: 'Blueprint Room', badge: 'Script & Resonance QA' },
+    'production-stage': { title: 'Production Stage', badge: '10-Station Cinema Line' },
+    'screening-room': { title: 'Screening Room', badge: 'Review & Global Export' },
+  },
+} as const
+
+export const MONETIZE_HUB_COPY = {
+  eyebrow: 'Act 03 · How to Monetize SceneFlow · One Credit Engine · Two Ways to Build',
+  titleLead: 'Turn One Production Engine Into',
+  titleAccent: 'Two Automated Revenue Models.',
+  subtitle:
+    'Scale recurring Cinematic, Documentary & Podcast series for automated Social Media & Smart TV monetization — or operate a 100% White-Label Client Video Studio delivering Video Memoirs, Real Estate 8K 360° Tours, and Training films with zero SceneFlow revenue share.',
+  mobileTabSocial: 'Social & Smart TV',
+  mobileTabWhiteLabel: 'White-Label Studios',
+  social: {
+    eyebrow: 'Path 1 · Social Media & Smart TV Monetization',
+    title: 'Cinematic, Documentary & Podcast Series',
+    badge: 'With Automation',
+    formats: [
+      'Cinematic Series & Movies',
+      'Documentary Series',
+      'Automated Podcast Series',
+      '70+ Language MLA',
+    ],
+    description:
+      'Lock one universe in your Continuity Vault and automate recurring episodes across Cinematic Series, Documentaries, and Video Podcasts. Stack YouTube Smart TV mid-roll AdSense ($4–$10+ RPM), automated Shorts/Reels clip packs, 70+ language MLA reach, brand sponsorships, Patreon & Tubi/FAST licensing.',
+    bullets: [
+      {
+        lead: 'Under 30 min:',
+        body: 'Share an illustrated 15-chapter Narrated Storyboard Player with score before full 4K production',
+      },
+      {
+        lead: 'Automated Series Pipeline:',
+        body: 'Batch episode direction, 70+ language MLA audio tracks & Hour-1 YouTube Hype launch alerts',
+      },
+      {
+        lead: '',
+        body: 'Audience Resonance™ story QA built to protect YPP monetization & Ad RPM',
+      },
+    ],
+    ctaPrimary: 'Explore Social & Smart TV Path',
+    ctaSecondary: 'View Credit Pricing',
+  },
+  whitelabel: {
+    eyebrow: 'Path 2 · White-Label Client Studios (VSPs)',
+    title: 'Video Memoirs, Real Estate & Brand Studios',
+    badge: '0% Rev Share',
+    formats: [
+      'Video Memoirs',
+      'Real Estate + 8K 360° Tours™',
+      'Training & SOPs',
+      'Brand Films',
+    ],
+    description:
+      'Use SceneFlow as your invisible backend with bulk credit tiers, 80%–88% net margins, and branded client portals for Video Memoirs, Real Estate 8K 360° Immersive Tours™, Training/SOPs, and Brand Films.',
+    bullets: [
+      {
+        lead: 'Automated Self-Service Blueprints:',
+        body: 'Clients & agents share the 15-chapter Storyboard Player with family or buyers for signoff before ordering 4K production',
+      },
+      {
+        lead: 'Real Estate Flagship Add-On:',
+        body: 'Interactive 8K 360° Room Panoramas, Before/After Remodels, Live Events & EN/ES/JA/TH Agent Sync',
+      },
+      {
+        lead: '',
+        body: '100% white-label intake, custom domains & BYOK Enterprise scaling',
+      },
+    ],
+    ctaPrimary: 'Explore White-Label Studios',
+    ctaSecondary: 'Live 8K 360° Tour Demo',
+  },
+  filterLabel: 'Show Below:',
+  filterAll: 'Both Paths',
+  filterSocial: 'Path 1: Social & Smart TV',
+  filterWhiteLabel: 'Path 2: White-Label & Real Estate',
+} as const
+
+export const INDIE_MONETIZATION_COPY = {
+  eyebrow: 'Path 1 · Social Media & Smart TV Monetization · With Automation',
+  titleLead: 'Automate Cinematic, Documentary & Podcast Series.',
+  titleAccent: 'Own Smart TV & Social Reach.',
+  subtitle:
+    'Audiences increasingly watch more YouTube documentaries, indie cinema features, and video podcast series on living-room Smart TVs than legacy streaming apps. Lock one Series Bible, automate repeatable episode production and 70+ language MLA dubs, and stack five compounding social & streaming revenue layers.',
+  smartTvCaption: '30–60 Min Living-Room Smart TV Format',
+  smartTvBadge: '100x Shorts RPM',
+  mobileTabs: {
+    scifi: 'Cinematic',
+    docs: 'Documentary',
+    podcast: 'Podcasts',
+  },
+  lanes: {
+    scifi: {
+      badge: 'Lane 1 · Cinematic Series',
+      metric: '7-Day Hype IP',
+      title: 'Shared-Universe Sci-Fi / Drama Series & (Full Movie) Features',
+      body: 'Lock cast, locations, and tone in Series Room, automate recurring episodes, then package 45–60 minute (Full Movie) cuts for TV movie night. Route dialogue continuity to Veo 3.1 and kinetic action to Kling—then trigger Hour-1 YouTube Hype alerts.',
+    },
+    docs: {
+      badge: 'Lane 2 · Documentary Series',
+      metric: '$4–$10+ Tier-1 RPM',
+      title: 'Documentaries, Science Deep-Dives & Historical Docudramas',
+      body: 'Living-room viewers actively binge 30–60 minute deep dives on space, physics, ancient civilizations, engineering marvels, and business history. Combine Express 4K Cinema with automated historical reenactments for ultra-low compute cost, high retention, and advertiser-friendly RPMs.',
+    },
+    podcast: {
+      badge: 'Lane 3 · Podcast Series',
+      metric: 'Automated Cadence',
+      title: 'Automated Video Podcast & Visual-Essay Series',
+      body: 'Run weekly multi-host shows, investigative explainers, or commentary networks with consistent studio sets and cloned/licensed voices. Automatically generate full 16:9 YouTube & Spotify Video episodes, 70+ language MLA dubs, and vertical Shorts/Reels highlight clips for omnichannel sponsorship revenue.',
+    },
+  },
+  stackTitle: 'The 5-Layer Indie AI Studio Revenue Stack',
+  stackSubtitle:
+    'AdSense ($1.50–$10+ RPM) · 70+ MLA · $15–$35 CPM Sponsors · Patreon · Tubi/FAST (100% IP)',
+  stackNote: 'One continuity-locked IP catalog · Five compounding income streams',
+  layers: [
+    {
+      tag: '$1.50–$10+ RPM',
+      title: 'Smart TV Mid-Roll AdSense',
+      detail:
+        '30–60 min lean-back documentaries, science deep-dives, and indie movies unlock 4–6+ mid-roll slots and premium living-room TV CPMs—100x stronger than $0.03 Shorts RPM.',
+    },
+    {
+      tag: '2x–4x Global Reach',
+      title: '70+ Language MLA Multiplier',
+      detail:
+        'Attach native Spanish, Portuguese, Hindi, Arabic, Japanese, and Thai audio tracks inside the same YouTube video via Multi-Language Audio without re-editing visuals.',
+    },
+    {
+      tag: '$15–$35 CPM',
+      title: 'Mid-Roll Brand Sponsorships',
+      detail:
+        'Tech, gaming, VPN, education, and AI sponsors buy on average view velocity—not raw subscriber count—turning breakout releases into $5K–$15K+ sponsored episodes.',
+    },
+    {
+      tag: '$1K–$10K+/mo',
+      title: 'Patreon, Memberships & Paid Hype',
+      detail:
+        'Convert superfans into recurring members with early access, Series Bibles, behind-the-scenes workflows, story voting, and YouTube Paid Hype during launch week.',
+    },
+    {
+      tag: 'Retain 100% IP',
+      title: 'Tubi & FAST Catalog Licensing',
+      detail:
+        'Package completed 45–90 minute features and multi-episode seasons for non-exclusive FAST streaming deals on Tubi, Freevee, and Filmhub while keeping full IP ownership.',
+    },
+  ],
+  safeguardBadge: 'Built to Pass YouTube’s Inauthentic Content Policy & Protect Ad RPM',
+  safeguardBody:
+    'YouTube demonetizes generic prompt-spammed clips—but actively rewards original, human-directed narrative films. SceneFlow replaces 6 disconnected subscriptions with Audience Resonance™ story QA, Continuity Vault locks, Hybrid Veo/Kling motion, 70+ language MLA sync, and Hour-1 Hype Launch Alerts.',
+  safeguardBullets: [
+    'Real storyline retention (not random clips)',
+    'Built-in 7-Day YouTube Hype email triggers',
+    'Synthetic Media disclosure & RPM guardrails',
+  ],
+  ctaPrelaunch: 'Request Pre-Launch Access',
+  ctaLaunch: 'Launch Your Indie Studio ($9)',
+  ctaCompare: 'Compare Creator & Studio Plans',
+} as const
+
+export const VIDEO_SERVICES_EXTRAS_COPY = {
+  pathBadge: 'Path 2 · White-Label Client Studios',
+  mobileStrip: {
+    blueprint: 'Blueprint',
+    express4k: 'Express 4K',
+    fullMotion: 'Full Motion',
+    netSuffix: 'net',
+  },
+  ladderDisclosureTitle: 'White-Label Offer Ladder ($29 / $149 / $599) & Credit Math',
+  ladderDisclosureSubtitle:
+    '80%–88% net margin · 0% SceneFlow rev share · $149 Pro & $599 Scale breakdown',
+  ladderEyebrow: 'White-Label Studio Unit Economics · $29 / $149 / $599 Client Offer Ladder',
+  ladderTitle:
+    'Keep 80%–88% Net Margin Across Self-Serve Blueprints, Express 4K & Full-Motion Films',
+  zeroRevShare: '0% SceneFlow Revenue Share',
+  creditTiersLink: 'Credit Tiers ($149 Pro · $599 Scale) →',
+  tiers: [
+    {
+      price: '$29',
+      offer: 'Paid Blueprint Pass',
+      badge: 'Self-Funding Lead Magnet',
+      compute: '~$3.90 compute',
+      pm: '0 min PM ($0)',
+      profit: '+$25 net profit',
+      margin: '~86% margin',
+      detail:
+        'Automated client intake, structured Blueprint & Audience Resonance™ score. Qualifies buyers and credits toward film upgrades.',
+    },
+    {
+      price: '$149',
+      offer: 'Express 4K Cinema / Stills+Audio Tour',
+      badge: 'Sample White-Label Client Storefront Tier',
+      compute: '~$6 compute',
+      pm: '~15 min PM (~$12)',
+      profit: '+$131 net profit',
+      margin: '~88% margin',
+      detail:
+        'Same-day automated 4K frames, Ken Burns motion, cloned or photo-matched AI voiceover & stereo score — ideal for memoirs & fast real estate tours.',
+    },
+    {
+      price: '$599',
+      offer: 'Full-Motion 4K Film / Interactive Tour',
+      badge: 'PM-Directed Flagship Tier',
+      compute: '~$34 compute',
+      pm: '~90 min PM (~$88)',
+      profit: '+$477 net profit',
+      margin: '~80% margin',
+      detail:
+        'PM-directed Veo 3.1 full-motion scenes, live-action hybrid cuts, 4-wall virtual staging & hosted Interactive Property Tour with 70+ language dubs.',
+    },
+  ],
+  previewStorefrontDemo: 'Preview a Sample White-Label Client Storefront ($149 Demo) →',
+  previewStorefrontShort: 'Preview a Sample White-Label Client Storefront →',
+  proMath: {
+    title: '$149/mo Operator Pro · 10,000 cr/mo',
+    badge: '$0.0100/cr Bulk Pack Unlocked',
+    item1Lead: 'Express 4K / Stills+Audio Tour:',
+    item1Body:
+      '~600 cr (~$6–$9 credit cost) + ~15 min PM → $149 client fee = +$131 net (~88% margin). Included 10,000 cr/mo covers ~16 client orders ($2,384 gross/mo).',
+    item2Lead: 'Full-Motion 4K Film / Interactive Tour:',
+    item2Body:
+      '~3,400 cr (~$34 credit cost) + ~90 min PM → $599 client fee = +$477 net (~80% margin). Client Order #1 pays for Operator Pro 3× over.',
+  },
+  scaleMath: {
+    title: '$599/mo Agency Scale · 45,000 cr/mo',
+    badge: '10 PM Seats · Custom Domain',
+    item1Lead: 'High-Volume Express Slate:',
+    item1Body:
+      '45,000 included cr/mo (~$0.0133/cr bundled) fuels ~75 Express 4K orders (~600 cr each) at $149 client fee = $11,175/mo gross on 0% SceneFlow rev share.',
+    item2Lead: 'Mixed Luxury Brokerage & Agency Slate:',
+    item2Body:
+      '10 Full-Motion 4K tours (~34,000 cr @ $599) + 18 Express tours (~10,800 cr @ $149) = $8,672/mo gross before $250 / 25,000 cr ($0.0100/cr) top-ups.',
+  },
+} as const
+
+export const IMMERSIVE_TOUR_COPY = {
+  eyebrowPrimary: 'Optional Real Estate Add-On · SceneFlow Immersive Tour™',
+  eyebrowSecondary: 'Powered by Nano Banana 3 · 8K 360° & 3D Depth',
+  titleLead: 'Elevate Real Estate Packages With',
+  titleAccent: 'SceneFlow Immersive Tour™',
+  subtitle:
+    'An optional high-margin addition for Real Estate offerings that delivers a unique interactive 360° buyer experience in addition to the listing’s promotional reels and Master Walkthrough Video. Produce once inside SceneFlow Blueprint & Production and deliver in Stills + Audio Only (lower cost & faster same-day delivery) or Full Motion Video (PM-directed 4K flythroughs, before/after remodels, live events & multilingual agent sync) — 100% white-label and embeddable on any brokerage site.',
+  ctaExperienceDemo: 'Experience Live Tour (/tour/demo)',
+  ctaStudio: 'White-Label Tour Studio',
+  tab360: '8K 360° Room Panorama',
+  tabAerial: '4K Aerial Flythrough',
+  roomGreatRoom: 'Oceanfront Great Room',
+  roomGreatRoomShort: 'Great Room 360°',
+  roomKitchen: 'Chef’s Kitchen Remodel',
+  roomKitchenShort: 'Chef’s Kitchen 360°',
+  aerialLocationBadge: 'Malibu, CA · Golden Hour Flythrough',
+  viewerHint360: 'Drag to look around 360° · Nano Banana 3 · Use + / − to zoom',
+  panoCaptionEyebrow: '742 Oceanfront Terrace · Malibu, CA · 8K 360° Equirectangular Orbiter',
+  panoCaptionDesc:
+    'Grounded in N/E/S/W listing plates via Nano Banana 3 — zero LiDAR rig required.',
+  openFullTour: 'Open Full Tour',
+  openPlayer: 'Open Player',
+  portalBadge: 'Live Portal · 9 Spaces · 27 Deep-Dives · EN / ES / JA / TH',
+  aerialHeadline: 'Explore 8K 360°, N/E/S/W, Compare Remodels, Events & Additions',
+  audioHearSample: 'Hear Agent Narration Sample:',
+  audioPlayingPrefix: 'Playing Agent Narration:',
+  miniCards: {
+    orbiterLive: 'Live',
+    orbiterBadge: '8K 360° Orbiter',
+    orbiterLabel: 'Switch 360° Room',
+    remodelBadge: 'Redesign',
+    remodelLabel: 'Before / After Remodel',
+    eventsBadge: 'Live Events',
+    eventsLabel: 'Sunset Cocktail Party',
+    additionsBadge: 'Additions',
+    additionsLabel: '+ Guest Casita ADU',
+  },
+  packageDisclosureTitle: 'What’s Included: 3-Part Package & 4 Interactive Modes',
+  packageDisclosureSubtitle:
+    'Promo Reels + Master Walkthrough + Optional 360° Tour · Redesigns · Events · Agent Sync',
+  packageDisclosureBadge: '4 Modes',
+  pillars: [
+    {
+      title: '8K 360° Room Panoramas & 3D Depth Views (Nano Banana 3)',
+      desc: 'Interactive WebGL 360° equirectangular room orbiters upscaled to 4K/8K, paired with metric depth maps for 3D parallax and cross-angle N/E/S/W grounding — no LiDAR rig required.',
+    },
+    {
+      title: 'Pixel-Locked Mask Staging, Redesigns & Additions',
+      desc: 'Swap furniture, cabinetry, or finishes using Nano Banana 3 hard-mask editing while locking walls, windows, and 360° seams untouched — with Before/After Compare and structural add-ons (+Wine Bar, +Pool, +ADU).',
+    },
+    {
+      title: 'Live Events & Buyer Lifestyle Matching',
+      desc: 'Buyers envision Sunday family gatherings, twilight cocktail parties, and personalized recommendations matched to how they live.',
+    },
+    {
+      title: 'In-Scene Agent Sync & EN / ES / JA / TH Narration',
+      desc: '60+ minutes of agent-directed consultative sales commentary and native localization across English, Spanish, Japanese, and Thai (ภาษาไทย).',
+    },
+  ],
+  vspCallout: {
+    title: 'Built for Video Service Providers (VSPs)',
+    badge: '100% White-Label',
+    body: 'SceneFlow bills strictly on VSP inputs: monthly VSP subscription & white-label hosting tier (active listing slots) plus Vertex AI / AI Gateway production credits — with zero marginal AI playback cost. VSPs set their own downstream brokerage packages and client pricing independently.',
+    chips: [
+      '8K 360° Room Panoramas',
+      'Master Walkthrough + Social Reels',
+      'Lifestyle Matching',
+      'Add-On Simulator',
+      'EN · ES · JA · TH (ไทย)',
+    ],
+  },
+  mobileHookLead: 'Not just $8M estates:',
+  mobileHookTail: 'scales proportionally from a 2-BR Condo (~10–15 min) to a 60-min estate.',
+  mobileHookBadge: '10 Min Condo → 60 Min Estate',
+  sizingDisclosureTitle: 'Right-Sized Pricing: 2-BR Condo (10 Min) → Luxury Estate (60 Min)',
+  sizingDisclosureSubtitle:
+    'Proportional credit cost · Plus complete 3-part Promo + Master + Tour bundle stack',
+  sizingDisclosureBadge: '3 Tiers',
+  stackCards: [
+    {
+      title: 'Promotional Video & Social Reels',
+      desc: 'High-impact 1–3 min listing trailer & vertical reels built to capture MLS, Instagram & YouTube buyers.',
+    },
+    {
+      title: 'Master Property Walkthrough Video',
+      desc: 'Continuity-locked Motion Video Master (or automated 4K master) telling the full property & neighborhood story.',
+    },
+    {
+      title: 'Optional Add-On: SceneFlow Immersive Tour™',
+      desc: 'Interactive 8K 360° & 3D depth buyer microsite with pixel-locked masked staging, Before/After Remodels, Live Events, Additions & EN/ES/JA/TH Agent Sync.',
+    },
+  ],
+  tiersEyebrow: 'Right-Sized for Every Property · Cost Scales Directly With Spaces & Runtime',
+  tiersIntro:
+    'Our demo features an $8.45M Malibu estate to showcase full range — yet SceneFlow automation makes SceneFlow Immersive Tour™ accessible for everyday listings like a 2-bedroom condo (~10–15 min vs. 60 min = proportional cost).',
+  tiers: [
+    {
+      tier: '2-Bedroom Condo / Townhome',
+      scope: '3–4 Spaces · ~10–15 Min',
+      costHint: 'Proportional (~20–25% of full estate)',
+      detail:
+        '8K 360° room panoramas for living & kitchen, primary suite, condo building amenities (rooftop pool, gym, concierge) & walkable neighborhood/transit.',
+    },
+    {
+      tier: 'Single-Family Suburban Home',
+      scope: '5–6 Spaces · ~25–30 Min',
+      costHint: 'Proportional (~50% of full estate)',
+      detail:
+        'Curb appeal, 8K 360° great room & kitchen remodel concept, primary bedroom, backyard patio, plus local schools & parks.',
+    },
+    {
+      tier: 'Luxury / Architectural Estate',
+      scope: '8–9+ Spaces · 45–60+ Min',
+      costHint: 'Full Multi-Space Showcase',
+      detail:
+        'Aerial approach, full 8K 360° room suite, Before/After remodels, ADU/pool additions, live events & EN/ES/JA/TH Agent Sync.',
+    },
+  ],
+  disclaimerLead: 'AI Visualization & Property Accuracy Notice:',
+  disclaimerBody:
+    'SceneFlow Immersive Tour™ scenes are AI-enhanced for buyer visualization and lifestyle inspiration, grounded directly in actual property photos, structural dimensions, and existing architectural features. Buyers can toggle Original (As-Is) or Compare Original at any time to inspect unaltered listing photography.',
+} as const
+
+export const PRICING_EXTRAS_COPY = {
+  prelaunchBannerLead: 'Pre-Launch Invite Access:',
+  prelaunchBannerBody:
+    'Self-serve checkout is paused. Select any tier below to request early Studio access and admin-allocated credits — no payment collected today.',
+  explorerRateLine: 'one-time · $0.0120/cr · 90 days',
+  mobileFilterAll: 'All Plans (4)',
+  mobileFilterCreators: 'Creators ($29–$49)',
+  mobileFilterVsps: 'VSPs ($149–$599)',
+  track1Header: 'Track 1 · Creators & Indie Filmmakers',
+  track1Sub: '$29 PAYG · $49/mo Studio',
+  track2Header: 'Track 2 · White-Label Video Studios (VSPs)',
+  track2Sub: '0% Agency Rev Share · $149–$599/mo',
+  track1Pill: 'Track 1 · Creators',
+  track2Pill: 'Track 2 · White-Label VSP',
+  oneTimePayg: 'one-time · PAYG',
+  noMonthlyBill: 'No monthly bill · 12-month credit shelf life',
+  annualSaveSuffix: '/yr · 2 months free',
+  creditsPayg: 'Credits (PAYG)',
+  compareDisclosureTitle: 'Compare All 5 Credit Tiers Side-by-Side',
+  compareDisclosureSubtitle: 'Credits, per-credit rates, Continuity Vault storage & VSP margin math',
+  compareDisclosureBadge: 'Table',
+  tableEyebrow: 'Two-Track Credit Tier Comparison · Creators & White-Label Video Studios',
+  tableTitle: 'Compare Usage Credits, Continuity Vault Storage & White-Label Rights',
+  seeVspMargins: 'See $29 / $149 / $599 VSP Margins →',
+  previewStorefront: 'Preview a Sample White-Label Client Storefront →',
+  tableCols: {
+    tier: 'Tier',
+    track: 'Track',
+    price: 'Price & Billing',
+    credits: 'Included Credits & Rate',
+    vault: 'Continuity Vault',
+    capabilities: 'Capabilities & VSP Credit-Cost vs. Client-Fee Math',
+  },
+  tableRows: [
+    {
+      tier: '$9 Explorer',
+      track: 'Test Flight',
+      price: '$9 one-time',
+      credits: '750 cr ($0.0120/cr · 90 days)',
+      vault: '5 GB (30-day trial)',
+      bestFor: 'Full 4-Room studio test drive, Blueprint AR & first voiced scene',
+    },
+    {
+      tier: '$29 Creator Starter PAYG',
+      track: 'Track 1 · Creators',
+      price: '$29 Pay-As-You-Go',
+      credits: '2,000 cr ($0.0145/cr · 12 mo)',
+      vault: '25 GB · 1 voice clone',
+      bestFor: 'Solo filmmakers & trailers with zero monthly commitment',
+    },
+    {
+      tier: '$49/mo Creator Studio',
+      track: 'Track 1 · Creators',
+      price: '$49/mo ($490/yr)',
+      credits: '4,500 cr/mo ($0.0109/cr)',
+      vault: '50 GB · 2 voice clones',
+      bestFor: 'Episodic chapters, podcasts, live-action hybrid mixing & Pre-Vis',
+    },
+    {
+      tier: '$149/mo Operator Pro',
+      track: 'Track 2 · White-Label VSP',
+      price: '$149/mo ($1,490/yr)',
+      credits: '10,000 cr/mo · $0.0100/cr bulk',
+      vault: '150 GB · 25 client portals',
+      bestFor:
+        'White-label portals, 4K Veo 3.1, 3 seats, BYOK, 0% rev share · Example: ~600 cr (~$6–$9) Express 4K tour → $149 client fee (~88% net); 10k cr fuels ~16 Express or 3 Full-Motion ($599) orders/mo',
+    },
+    {
+      tier: '$599/mo Agency Scale',
+      track: 'Track 2 · White-Label VSP',
+      price: '$599/mo ($5,990/yr)',
+      credits: '45,000 cr/mo · $0.0100/cr bulk',
+      vault: '750 GB · Unlimited portals',
+      bestFor:
+        'Custom Domain, 10 PM/QA seats with credit caps, 4K+ priority queue · Example: 45k cr/mo fuels ~75 Express ($149 = $11.1k gross) or 10 Full-Motion ($599) + 18 Express ($8.6k gross) before bulk top-ups',
+    },
+  ],
+  creditGuideEyebrow: 'Plain-English Credit Guide · Know Exact Cost Before You Render',
+  creditGuideNote:
+    'Pro/Scale Bulk Pack: $0.0100/cr ($250 / 25,000 cr) · $9 Explorer: 750 cr ($0.0120/cr) · BYOK = 20% platform fee',
+  creditGuideItems: [
+    {
+      label: 'Blueprint & Story Bible',
+      cost: '~25–60 cr',
+      note: 'Iterate scripts, Audience Resonance scores & beats before rendering frames.',
+    },
+    {
+      label: 'Stills & 4-Wall Staging',
+      cost: '~10–30 cr / frame',
+      note: 'Cross-angle locked 4-wall room staging ~120 cr total.',
+    },
+    {
+      label: '4K / 1080p Cinema Clips',
+      cost: '~120–220 cr / 8s',
+      note: 'Veo 3.1 motion & native lip-sync shots with pre-render cost preview.',
+    },
+    {
+      label: 'Global Audio & Tour Playback',
+      cost: 'Low-compute · 0 cr playback',
+      note: 'Swap 70+ voiceover tracks without re-rendering video · 0 cr viewer views.',
+    },
+  ],
+} as const
+
+export const TRUST_EXTRAS_COPY = {
+  disclosureSubtitle:
+    'Client photos, voices & stories never train shared AI · EXIF GPS stripped · 1-click purge',
+  infraLabel: 'SaaS Cloud & AI Infrastructure:',
+  requestPreLaunchAccess: 'Request Pre-Launch Access',
+} as const
+
+export const FOUNDER_SECTION_COPY = {
+  badge: 'Leadership',
+  titleLead: 'Built by an',
+  titleAccent: 'Enterprise Cloud Veteran',
+  subtitle:
+    '30+ years of technology leadership, now focused on putting a complete film & series studio in every creator’s hands',
+  role: 'Founder & CEO',
+  bio1: 'Brian is a veteran technology leader with 30+ years of experience specializing in IT transformation and large-scale systems architecture. Most recently, he spent 6 years at Amazon Web Services (AWS) as a Services Business Development Leader and Practice Manager, where he led national consulting practices for State and Local Government, driving cloud adoption and digital transformation strategies for enterprise-level customers.',
+  bio2: 'Prior to AWS, Brian served as a Principal Consultant for the City of Houston, where he designed and directed the implementation of the world’s largest municipal wireless broadband network—a project recognized as the 2010 Community Broadband Wireless Network of the Year.',
+  bio3: 'He holds a Master of Science in Organizational Dynamics from the University of Pennsylvania and a BS in IT from Drexel University. With SceneFlow Studio, Brian is leveraging his deep expertise in cloud-native architecture and AI-powered productivity to deliver studio-grade film and series production at cloud scale.',
+  highlights: [
+    {
+      title: '6 Years at AWS',
+      description: 'Services Business Development Leader & Practice Manager',
+    },
+    {
+      title: 'Enterprise Scale',
+      description: 'Led national consulting practices for State & Local Government',
+    },
+    {
+      title: 'Award-Winning',
+      description: '2010 Community Broadband Wireless Network of the Year',
+    },
+    {
+      title: 'Advanced Education',
+      description: 'MS Organizational Dynamics (Penn) • BS IT (Drexel)',
+    },
+  ],
+  quote:
+    '“SceneFlow Studio is the commercial showcase for Google’s generative AI video capabilities. Our success directly validates Veo 3.1, Imagen 3, and Gemini 3.1 Pro as production-ready creative tools.”',
+  attribution: '— Brian Anderson, Founder',
+} as const

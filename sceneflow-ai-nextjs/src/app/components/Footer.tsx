@@ -18,31 +18,27 @@ export function Footer() {
   const tFilmmakers = useTranslations('forFilmmakers')
   const locale = useLocale()
 
-  const isEnLocale = !locale || locale === 'en'
+  const trNav = (key: string, fallback: string) => (tNav.has(key) ? tNav(key) : fallback)
   const footerLinks = {
     product: [
-      { name: isEnLocale ? 'What SceneFlow Is' : tNav('productionExamples'), href: '#what-is-sceneflow' },
-      { name: isEnLocale ? 'How SceneFlow Works' : (tNav.has('studioTour') ? tNav('studioTour') : 'Studio Tour'), href: '#how-it-works' },
-      { name: isEnLocale ? 'Interactive Studio Atlas' : t('links.features'), href: '#key-features' },
-      { name: isEnLocale ? 'Credit Pricing' : t('links.pricing'), href: '#credit-pricing' },
+      { name: trNav('footerWhatItIs', 'What SceneFlow Is'), href: '#what-is-sceneflow' },
+      { name: trNav('footerHowItWorks', 'How SceneFlow Works'), href: '#how-it-works' },
+      { name: trNav('footerStudioAtlas', 'Interactive Studio Atlas'), href: '#key-features' },
+      { name: trNav('creditPricing', t('links.pricing')), href: '#credit-pricing' },
     ],
     resources: [
-      { name: isEnLocale ? 'How to Monetize' : 'How to Monetize', href: '#monetize' },
-      { name: 'Social Media & Smart TV', href: '#indie-creator-monetization' },
+      { name: trNav('howToMonetize', 'How to Monetize'), href: '#monetize' },
+      { name: trNav('footerSocialSmartTv', 'Social Media & Smart TV'), href: '#indie-creator-monetization' },
       {
-        name: isEnLocale
-          ? 'White-Label Studios'
-          : tNav.has('videoServices')
-            ? tNav('videoServices')
-            : 'White-Label Studios',
+        name: trNav('whiteLabelStudios', trNav('videoServices', 'White-Label Studios')),
         href: '#white-label-studios',
       },
-      { name: 'SceneFlow Immersive Tour™', href: '#immersive-tour' },
+      { name: trNav('immersiveTourFull', 'SceneFlow Immersive Tour™'), href: '#immersive-tour' },
       { name: tFilmmakers('badge'), href: '#for-filmmakers' },
       { name: tNav('trustSafety'), href: '#trust-safety' },
     ],
     legal: [
-      { name: 'About & Leadership', href: '/about' },
+      { name: trNav('footerAboutLeadership', 'About & Leadership'), href: '/about' },
       { name: t('links.privacy'), href: '/privacy' },
       { name: t('links.terms'), href: '/terms' },
       { name: t('links.trustSafety'), href: '/trust-safety' },

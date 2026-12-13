@@ -1554,7 +1554,31 @@
     "openMenu": "Apri menu",
     "closeMenu": "Chiudi menu",
     "whiteLabelStudios": "Studi White-Label",
-    "creditPricing": "Prezzi Crediti"
+    "creditPricing": "Prezzi Crediti",
+    "whatItIs": "Cos'è",
+    "howItWorks": "Come funziona",
+    "howToMonetize": "Come monetizzare",
+    "longformBlueprint": "Testo esteso Blueprint",
+    "overviewWhatItIs": "Panoramica · Cos'è SceneFlow",
+    "blueprint30Min": "Storyboard Blueprint da 30 minuti",
+    "productionLine10": "Linea di produzione a 10 stazioni",
+    "studioAtlasAndFeatures": "Atlante interattivo dello studio e funzionalità",
+    "overviewMonetize": "Panoramica · Due percorsi automatizzati",
+    "socialSmartTvSub": "Social media e Smart TV (Cinema · Documentari · Podcast)",
+    "whiteLabelSub": "Studi White-Label (Memorie e Immobiliare)",
+    "immersiveTourSub": "Tour immersivo™ (panorami a 360° in 8K)",
+    "immersiveTourShort": "Tour immersivo™",
+    "immersiveTourFull": "SceneFlow Tour immersivo™ (8K 360°)",
+    "mobileAct1": "01 · Cos'è SceneFlow",
+    "mobileAct2": "02 · Come funziona SceneFlow",
+    "mobileAct3": "03 · Come monetizzare SceneFlow",
+    "mobileAct4": "04 · Prezzi e fiducia",
+    "footerWhatItIs": "Cos'è SceneFlow",
+    "footerHowItWorks": "Come funziona SceneFlow",
+    "footerStudioAtlas": "Atlante interattivo dello studio",
+    "footerSocialSmartTv": "Social media e Smart TV",
+    "footerAboutLeadership": "Chi siamo e leadership",
+    "requestAccess": "Richiedi l'accesso"
   },
   "floatingNav": {
     "whoItsFor": "Sentieri",
@@ -2246,17 +2270,34 @@
           "headline": "Gestisci 20 Progetti Clienti Paralleli al 50%–80% di Costo in Meno con Automazione",
           "description": "Avvia portali white-label e tetti crediti PM, verifica margini netti su Blueprint condivisi, lancia il Production Agent unificato su Audio Pre-Vis, Keyframe Stills, Clip in Movimento e Render Scena MP4 con recupero autoriparante [Investigate], revisiona in FlowDirector e consegna 70+ lingue.",
           "featureIcons": [
-            "producerLaunchpad",
+            "producerStudio",
+            "clientOps",
+            "continuityQuarantine",
             "blueprintShare",
             "productionAgent",
             "scriptSupervisor",
             "budget",
-            "castLocations",
-            "musicScore",
-            "stillsWorkbench",
-            "clipsWorkbench",
+            "byokSecurity",
+            "studioAcademy",
             "multilanguageUi",
             "screeningPlayer"
+          ]
+        },
+        {
+          "id": "producer-ops-academy",
+          "tabLabel": "Producer Hub, Client Ops e Academy",
+          "badge": "Agency OS · RBAC per più PM · Premi ? per il coach JIT",
+          "headline": "Operatività White-Label, CRM Clienti, Quarantine Vault e Onboarding Zero-Curve",
+          "description": "Tutto ciò che serve ad agenzie e team di produzione oltre alla fase di generazione: Studio per Producer e Team, gestione Clienti e Operations di agenzia (CRM, Kanban basati su SLA, gestione Funnel e Vault), sistema di \"Continuity Quarantine\" con rimozione dei dati EXIF, supporto BYOK (Bring Your Own Key) e app mobile companion, oltre a una Studio Academy integrata con coaching \"Just-in-Time\" on-demand.",
+          "featureIcons": [
+            "producerStudio",
+            "clientOps",
+            "studioAcademy",
+            "continuityQuarantine",
+            "byokSecurity",
+            "clientIntake",
+            "producerLaunchpad",
+            "blueprintShare"
           ]
         },
         {
@@ -2534,7 +2575,9 @@
     "languageSelectTooltip": "Lingua ({language})",
     "inSceneSync": "Sincronizzazione in scena",
     "requestPreLaunchAccess": "Richiedi l'accesso pre-lancio",
-    "videoLanguageCount": "{count, plural, =1 {# language} other {# languages}}"
+    "videoLanguageCount": "{count, plural, =1 {# language} other {# languages}}",
+    "supportingCreditsLine": "Crediti basati sull'utilizzo · Nessuna condivisione dei ricavi con l'agenzia · 14 lingue dell'interfaccia e oltre 70 tracce audio",
+    "pricingShort": "Prezzi"
   },
   "twoModes": {
     "eyebrow": "Le frizioni che eliminiamo",
@@ -4843,5 +4886,817 @@
     "mute": "Disattiva audio",
     "unmute": "Riattiva audio",
     "expandVideo": "Espandi video"
+  },
+  "landingActs": {
+    "whatIs": {
+      "actNumber": "Atto 01",
+      "eyebrow": "Cos'è SceneFlow",
+      "headline": "Uno studio cinematografico automatizzato basato sull'IA per il cinema di lunga durata con continuità garantita — non clip da 10 secondi.",
+      "summary": "Esamina produzioni dal vivo appartenenti a sei generi diversi e scopri come SceneFlow consolida personaggi, location, costumi e narrazioni in oltre 70 lingue, sia per lungometraggi di oltre un'ora che per serie a più episodi.",
+      "quickLinks": {
+        "formats": "6 formati giocabili",
+        "continuity": "Arte della continuità nella narrazione a lungo respiro",
+        "howItWorks": "Vai a Come funziona",
+        "monetize": "Vai a Come monetizzare"
+      }
+    },
+    "howItWorks": {
+      "actNumber": "Atto 02",
+      "eyebrow": "Come funziona SceneFlow",
+      "headline": "Dal concept allo storyboard condivisibile in meno di 30 minuti, seguiti dalla produzione automatizzata del master in 4K.",
+      "summary": "Scopri il flusso di lavoro in due fasi, le quattro sale studio, la linea di produzione guidata a dieci postazioni e lo Studio Atlas interattivo.",
+      "quickLinks": {
+        "storyboard": "Storyboard da 30 minuti",
+        "studioTour": "Tour dello studio di 4 stanze",
+        "productionLine": "Linea a 10 stazioni",
+        "studioAtlas": "Atlante interattivo dello studio"
+      }
+    }
+  },
+  "productionExamplesExtras": {
+    "genreTabs": {
+      "drama": "Dramma cinematografico",
+      "animation": "Serie animata",
+      "documentary": "Documentario",
+      "training": "Serie di formazione",
+      "podcast": "Video podcast",
+      "memoir": "Memorie di vita"
+    },
+    "liveBadge": "Dal vivo",
+    "liveBannerLead": "Player dello storyboard e sala di proiezione per il \"Blueprint\" in 15 capitoli: online da oggi",
+    "liveBannerTail": "Avvia subito un player Shared Blueprint in tempo reale; i master 4K full-motion vengono ridimensionati al momento dell'approvazione finale."
+  },
+  "blueprintSpotlight": {
+    "badge": "Blueprint condiviso e lettore di storyboard in 15 capitoli",
+    "titleLead": "Dai vita alla tua visione a",
+    "titleAccent": "In meno di 30 minuti",
+    "titleTail": "— Allora condividilo.",
+    "subtitleLead": "Ogni Blueprint viene ora fornito con un elemento interattivo",
+    "subtitleHighlight": "Lettore di storyboard narrato in formato 16:9",
+    "subtitleMid": "—con un massimo di 15 capitoli illustrati, voce narrante di qualità cinematografica, colonna sonora in linea con il genere e audio multilingua pubblicato dall'autore. Condividi un unico link per un allineamento immediato o per l'approvazione del cliente.",
+    "subtitleBefore": "prima",
+    "subtitleTail": "impegnarsi nella produzione video interamente in 4K.",
+    "stage1": {
+      "pill": "Fase 1 · Meno di 30 minuti",
+      "subPill": "Self-service automatizzato",
+      "title": "Blueprint condiviso e lettore di storyboard in 15 capitoli",
+      "desc": "Un pitch visivo completo e interattivo, generabile e condivisibile all'istante: la soluzione ideale per convalidare i passaggi chiave della storia, raccogliere ricordi di famiglia o ottenere l'approvazione del cliente prima di sostenere i costi di produzione.",
+      "bullets": [
+        {
+          "lead": "Lettore storyboard cinematografico 16:9:",
+          "body": "Riproduzione/Pausa, navigazione tramite sequenza di capitoli, barra di scorrimento, sottotitoli e modalità a schermo intero, direttamente dalla parte superiore del Blueprint."
+        },
+        {
+          "lead": "Narrazione cinematografica + Colonna sonora di sottofondo:",
+          "body": "Una voce narrante di alto profilo, abbinata a un sottofondo musicale adatto al genere che si abbassa in modo fluido e preciso sotto ogni capitolo."
+        },
+        {
+          "lead": "Audio multilingua gestito dal creatore:",
+          "body": "Pubblica lingue audio specifiche da Studio: gli spettatori possono passare da una lingua all'altra in modo fluido, senza generazioni non autorizzate né consumo di crediti."
+        },
+        {
+          "lead": "Link di condivisione immediata e approvazione:",
+          "body": "Invia un unico link a familiari, investitori o clienti per guardare, ascoltare, commentare e approvare."
+        }
+      ],
+      "tags": [
+        "Fino a 15 capitoli narrati",
+        "Punteggio basato sulla corrispondenza di genere",
+        "Link protetto di sola lettura"
+      ]
+    },
+    "stage2": {
+      "pill": "Fase 2 · All'approvazione di Blueprint",
+      "subPill": "Aggiornamento completo dell'impianto cinema",
+      "title": "Sala di produzione video e proiezione in 4K",
+      "desc": "Una volta approvato e finalizzato il progetto in 15 capitoli, passa senza soluzione di continuità alla produzione in 4K scena per scena, senza necessità di rifacimenti: ogni personaggio, costume e snodo narrativo rimarrà invariato.",
+      "bullets": [
+        {
+          "lead": "Archivio completo della sceneggiatura di produzione e della continuità:",
+          "body": "Sviluppa i capitoli approvati in sceneggiature dettagliate inquadratura per inquadratura, definendo in modo definitivo volti dei personaggi, costumi, location e oggetti di scena."
+        },
+        {
+          "lead": "Mixaggio di dialoghi a più voci, effetti sonori e colonna sonora:",
+          "body": "Assegna le voci ai singoli personaggi, sovrapponi effetti sonori personalizzati e brani musicali su misura, e visualizza un'anteprima nella sala di proiezione."
+        },
+        {
+          "lead": "Immagini fisse in 4K, clip in movimento (Veo/Omni) e doppiaggi in oltre 70 lingue:",
+          "body": "Distribuisci una versione cinematografica in 4K in giornata o renderizza i master episodici in full-motion solo dopo che tutti avranno concordato sulla storia."
+        }
+      ],
+      "tags": [
+        "Nessuno spreco di spesa per il rendering",
+        "Pronto per cinema 4K e Full-Motion"
+      ]
+    },
+    "scenarios": [
+      {
+        "title": "Creator e filmmaker",
+        "body": "Trasforma un pitch in uno storyboard narrato e giocabile di 15 capitoli in meno di 30 minuti: verifica l'efficacia della storia con collaboratori o finanziatori prima di investire in render animati in 4K."
+      },
+      {
+        "title": "Servizio autonomo per storie di famiglia e memorie",
+        "body": "Genera automaticamente una bozza del progetto e condividi subito il link dello Storyboard Player con familiari e amici: tutti potranno guardare, ascoltare e aggiungere ricordi prima della produzione finale del film."
+      },
+      {
+        "title": "Agenzie e agenti white-label",
+        "body": "Gli strumenti self-service Blueprint consentono ad agenti e agenzie immobiliari di condividere uno storyboard visivo commentato direttamente con i clienti, per una rapida approvazione prima di procedere all'acquisto della produzione completa in 4K."
+      }
+    ],
+    "ctaPrimary": "Prova un player Blueprint condiviso in tempo reale.",
+    "ctaSecondary": "Esplora esempi di produzione dal vivo"
+  },
+  "sceneProductionLine": {
+    "badge": "All'interno della linea di produzione scenica a 10 stazioni Production Stage",
+    "titleLead": "Parti da una base di riferimento esperta.",
+    "titleAccent": "Gestisci ogni dettaglio con un linguaggio semplice e chiaro.",
+    "subtitle": "Non dovrai più lottare con una casella di testo vuota, né accontentarti di output AI \"black-box\" impossibili da perfezionare. SceneFlow crea una base di qualità cinematografica su tutte e 10 le postazioni, offrendoti poi il microfono del regista per impartire istruzioni in linguaggio naturale — a voce o per iscritto — su ogni inquadratura, traccia e fotogramma.",
+    "modeBaseline": "1. Baseline di riferimento degli esperti",
+    "modeDirected": "2. Parla o digita per dare indicazioni",
+    "stationPrefix": "Stazione",
+    "overrideActive": "Override del direttore attivo · Visualizza baseline",
+    "viewingBaseline": "Visualizzazione baseline · Anteprima diretta",
+    "stationOutput": "Output della stazione:",
+    "nextPrefix": "Successivo:",
+    "step1Label": "Fase 1 · Baseline degli esperti",
+    "autoBuilt": "AUTO-COSTRUITO",
+    "step2Label": "Passaggio 2 · Pronuncia o digita la direzione",
+    "appliedLabel": "Candidatura inviata ✓",
+    "clickToPreview": "Clicca per l'anteprima",
+    "resultLabel": "Risultato:",
+    "bottomNote": "Dirigi manualmente un singolo passaggio tramite voce o testo, oppure lascia che gli Production Agents di SceneFlow gestiscano l'intera scena, mantenendo tu il controllo sul montaggio finale.",
+    "ctaExamples": "Visualizza esempi giocabili",
+    "ctaStartDirecting": "Inizia a dirigere in studio",
+    "phases": {
+      "plan-sound": "Plan & Sound",
+      "visuals-motion": "Visual e motion",
+      "review-ship": "Revisione, taglio e spedizione"
+    },
+    "stations": {
+      "direction": {
+        "label": "Direzione",
+        "phaseLabel": "Plan & Sound",
+        "tagline": "Ogni inquadratura viene pianificata prima che venga renderizzato anche solo un singolo fotogramma.",
+        "headline": "Parti da una solida base cinematografica, poi dirigi ogni inquadratura.",
+        "baselineTitle": "Baseline completa colpo per colpo",
+        "baselineSummary": "SceneFlow elabora automaticamente bozze relative a inquadratura, obiettivi, messa in scena, ritmo, segnali audio, battute musicali, immagini fisse e intenzioni di movimento per ogni ripresa.",
+        "directorCommand": "Realizza l'inquadratura 3 come un primo piano stretto a mano libera \"sopra la spalla\", soffermati per due secondi sulla mano tremante prima dello stacco e porta l'illuminazione su una tonalità fredda da vapori di sodio.",
+        "directedOutcome": "L'inquadratura 3 aggiorna l'inquadratura, l'obiettivo (da 35 mm a 85 mm), la durata di mantenimento e l'atmosfera luminosa per i prompt relativi ad audio, immagini fisse e clip, lasciando invariate le inquadrature 1, 2 e 4.",
+        "deliverable": "Pacchetto strutturato di indicazioni per le riprese (Riprese video · Audio · Musica · Immagini fisse · Clip)",
+        "nextStationLabel": "02 · Audio",
+        "badges": [
+          "Ogni colpo coperto",
+          "Voce o testo",
+          "Sintassi Zero-Prompt"
+        ]
+      },
+      "audio": {
+        "label": "Audio",
+        "phaseLabel": "Plan & Sound",
+        "tagline": "Dialoghi ed effetti sonori inquadratura per inquadratura in oltre 70 lingue.",
+        "headline": "Dialoghi diretti dei personaggi ed effetti sonori motivati in ogni inquadratura.",
+        "baselineTitle": "Voci corrispondenti al cast ed effetti sonori sincronizzati",
+        "baselineSummary": "Ogni battuta è interpretata utilizzando il profilo vocale definito del cast e abbinata a effetti sonori ambientali sincronizzati al ritmo: il tutto è pronto per la localizzazione in oltre 70 lingue.",
+        "directorCommand": "Recita la battuta di Marcus a voce più bassa — quasi sottovoce — e sovrapponi alla pausa un pesante ronzio metallico da trasformatore insieme al suono lontano del vento tra la neve.",
+        "directedOutcome": "L'interpretazione vocale vira verso una tensione sommessa, mentre due distinti stem di effetti sonori si agganciano ai marker del beat, sincronizzati per tutte le tracce nelle lingue di destinazione.",
+        "deliverable": "Stem di dialoghi ed effetti sonori per singola inquadratura (oltre 70 lingue disponibili)",
+        "nextStationLabel": "03 · Narrazione",
+        "badges": [
+          "Oltre 70 lingue",
+          "Blocco vocale Cast",
+          "Effetti sonori per singolo colpo"
+        ]
+      },
+      "narration": {
+        "label": "Narrazione",
+        "phaseLabel": "Plan & Sound",
+        "tagline": "Voce fuori campo che accompagna una sequenza di più inquadrature e fa avanzare la storia.",
+        "headline": "Integra narrazioni personalizzate su più inquadrature.",
+        "baselineTitle": "Traccia di sovrapposizione del narratore",
+        "baselineSummary": "Aggiungi tracce di narrazione personalizzate che si estendono fluidamente su più inquadrature, ideate appositamente per moduli di formazione, memorie, documentari e tour di immobili.",
+        "directorCommand": "Inserisci un commento fuori campo dal tono caldo e riflessivo che copra le inquadrature dalla 2 alla 4, spiegando l'importanza di questa sottostazione per la città e concludendosi appena prima dell'arco elettrico.",
+        "directedOutcome": "Un flusso narrativo continuo composto da più inquadrature si estende sui tagli 2-4, con pause naturali per la respirazione e abbassamento automatico del volume della musica.",
+        "deliverable": "Sovrapposizione narrativa continua su più inquadrature",
+        "nextStationLabel": "04 · Musica",
+        "badges": [
+          "Si estende su più inquadrature",
+          "Formazione e memorie",
+          "Auto-attenuato"
+        ]
+      },
+      "music": {
+        "label": "Musica",
+        "phaseLabel": "Plan & Sound",
+        "tagline": "Colonna sonora cinematografica su misura, concepita per seguire l'arco emotivo.",
+        "headline": "Creare e dirigere colonne sonore originali che fanno avanzare la scena.",
+        "baselineTitle": "Brano di sottofondo musicale coerente con il genere",
+        "baselineSummary": "SceneFlow accompagna i momenti emotivi della scena con una strumentazione di qualità cinematografica, lasciando ampio spazio pulito per i dialoghi e la narrazione.",
+        "directorCommand": "Mantieni gli archi rarefatti durante la discesa lungo la tromba delle scale, poi fai crescere gli ottoni gravi e le percussioni pulsanti nel momento in cui le barre collettrici in rame si accendono.",
+        "directedOutcome": "La curva di tensione dinamica si rimodula passando da archi rarefatti → crescendo di ottoni → picco percussivo, colpendo l'esatto battito di innesco al fotogramma.",
+        "deliverable": "Stem della colonna sonora originale diretta",
+        "nextStationLabel": "05 · Continuità",
+        "badges": [
+          "Frammenti musicali personalizzati",
+          "Sincronizzazione della curva di tensione",
+          "Margine dinamico per il dialogo"
+        ]
+      },
+      "continuity": {
+        "label": "Continuità",
+        "phaseLabel": "Visual e motion",
+        "tagline": "Estrazione 8K da Master a Reference, ritagli RGBA e blocchi JIT.",
+        "headline": "Blocca ciò che rimane costante. Ingrandisci i master 8K per ottenere riferimenti privi di deriva.",
+        "baselineTitle": "Matrice di riferimento con ambito di scena (Nano Banana 3)",
+        "baselineSummary": "Combina elementi pre-renderizzati (cast, costumi, location e oggetti di scena) con ritagli \"zoom-to-reference\" e scontorni RGBA trasparenti derivati dal master 8K Nano Banana 3, estraendo così plate di dettaglio pixel-perfect da un unico master anziché da generazioni separate soggette a deriva.",
+        "directorCommand": "Esegui l'upscaling a 8K dell'inquadratura di ambientazione del caveau (versione approvata), ritaglia il pannello di controllo bruciato come elemento fisso (prop plate) e isola la tuta arancione di Marcus, inzuppata di neve, creando un ritaglio RGBA.",
+        "directedOutcome": "L'identità fondamentale rimane invariata, mentre il master 8K genera tavole di riferimento per oggetti di scena e costumi con precisione al pixel e a costo di generazione aggiuntivo pari a zero, senza sovrascrivere le scene precedenti.",
+        "deliverable": "Cast verificato, plate di oggetti di scena/set ritagliate in 8K e ritagli RGBA",
+        "nextStationLabel": "06 · Fotogrammi",
+        "badges": [
+          "Zoom su riferimento 8K",
+          "Ritagli RGBA (NB3)",
+          "Associazione univoca dell'identità"
+        ]
+      },
+      "stills": {
+        "label": "Fotogrammi",
+        "phaseLabel": "Visual e motion",
+        "tagline": "Keyframe, correzioni della maschera netta e upscale in 8K per Nano Banana 3.",
+        "headline": "Imposta keyframe d'azione in 4K/8K e perfeziona ogni dettaglio con maschere ancorate ai pixel.",
+        "baselineTitle": "Keyframe con continuità bloccata e Studio per maschere nette",
+        "baselineSummary": "Genera fotogrammi d'azione nitidi, pronti per tagli cinematografici in 4K o per una pre-visualizzazione precisa del movimento, quindi dipingi una maschera netta \"Nano Banana 3\" per correggere un singolo oggetto di scena, un cartello o una mano, mantenendo intatti tutti i pixel non mascherati.",
+        "directorCommand": "Applica una maschera solo al display di telemetria a soffitto per ottenere caratteri nitidi in fosforo verde e proietta i riflessi a corona sul pavimento bagnato; mantieni i tre attori e l'inquadratura della telecamera perfettamente bloccati a livello di pixel.",
+        "directedOutcome": "Nano Banana 3 rigenera esclusivamente l'area di visualizzazione mascherata, mantenendo intatti al 100% i volti degli attori, i costumi e l'architettura di sfondo, pronti per il mastering in 4K/8K.",
+        "deliverable": "Fotogrammi d'azione 4K/8K approvati (maschere rifinite e pronti per il master)",
+        "nextStationLabel": "07 · Clip",
+        "badges": [
+          "Maschere con pixel bloccati",
+          "Upscaling 4K e 8K",
+          "Pre-visualizzazione del movimento esatto"
+        ]
+      },
+      "clips": {
+        "label": "Clip",
+        "phaseLabel": "Visual e motion",
+        "tagline": "Riprese in movimento realizzate per essere montate insieme alle riprese principali.",
+        "headline": "Dirigi clip video in pieno movimento da montare in scene, capitoli e master.",
+        "baselineTitle": "Clip di scena guidate dal movimento",
+        "baselineSummary": "I keyframe 4K approvati vengono animati in clip a movimento completo dalla continuità garantita, progettate per essere montate in modo fluido in scene, capitoli e video master completi.",
+        "directorCommand": "Per l'inquadratura 4, realizza una lenta carrellata in avanti con una luce ad arco sospesa e tremolante; mantieni il gioco di gambe di Mateo ben saldo a terra e naturale, evitando qualsiasi movimento brusco della telecamera.",
+        "directedOutcome": "La clip in movimento si aggancia al fotogramma iniziale approvato, con una fisica di movimento della camera controllata, uno sfarfallio dell'arco realistico e punti di attacco e stacco netti.",
+        "deliverable": "Clip video in movimento → Video di scene, capitoli e master",
+        "nextStationLabel": "08 · FlowDirector",
+        "badges": [
+          "Filmati in movimento",
+          "Scena → Capitolo → Master",
+          "Keyframe bloccato"
+        ]
+      },
+      "flowdirector": {
+        "label": "FlowDirector",
+        "phaseLabel": "Revisione, taglio e spedizione",
+        "tagline": "Il tuo regista supervisore basato su IA per ogni passaggio.",
+        "headline": "Analisi esperta tramite IA di fotogrammi, clip e scene complete, con suggerimenti pratici per le correzioni.",
+        "baselineTitle": "Audit automatizzato di cinematografia e continuità",
+        "baselineSummary": "FlowDirector esamina ogni fotogramma, clip video e scena montata, individuando discrepanze di continuità, interruzioni della linea dello sguardo, cali di ritmo e interventi correttivi concreti.",
+        "directorCommand": "Verifica le inquadrature dalla 1 alla 6 per individuare eventuali incongruenze di continuità o della linea dello sguardo e applica la restrizione dell'inquadratura consigliata per la ripresa numero 4.",
+        "directedOutcome": "FlowDirector segnala una sottile incongruenza nella linea dello sguardo nell'inquadratura 4, applica la correzione mirata con un solo clic e porta il livello di prontezza della scena dall'86% al 98%.",
+        "deliverable": "Fotogrammi, clip e tagli di scena verificati tramite controllo qualità",
+        "nextStationLabel": "09 · Mixer",
+        "badges": [
+          "Fotogrammi · Clip · Scena",
+          "Feedback operativo",
+          "Candidatura con un clic"
+        ]
+      },
+      "mixer": {
+        "label": "Mixer",
+        "phaseLabel": "Revisione, taglio e spedizione",
+        "tagline": "Pieno controllo editoriale sulla sequenza in movimento.",
+        "headline": "Perfeziona ogni taglio, stem e dissolvenza in un'unica timeline di trasmissione.",
+        "baselineTitle": "Assemblaggio di scene multitraccia pre-sincronizzate",
+        "baselineSummary": "Clip video, dialoghi, narrazione, effetti sonori e colonna sonora originale vengono forniti già assemblati su una timeline multitraccia, garantendo una precisione di montaggio assoluta.",
+        "directorCommand": "Accorcia di mezzo secondo l'inizio dell'inquadratura 2, alza il livello della voce fuori campo di 2 dB rispetto al ronzio del trasformatore e prolunga la coda della musica fino al nero.",
+        "directedOutcome": "L'inquadratura 2 si stringe in modo pulito, la curva di automazione della narrazione si alza di 2 dB in corrispondenza del ronzio e la coda della colonna sonora sfocia fluidamente nel fade-out.",
+        "deliverable": "Master della scena in movimento completo con mixaggio broadcast",
+        "nextStationLabel": "10 · Flussi",
+        "badges": [
+          "NLE multitraccia",
+          "Controllo completo di modifica",
+          "Livelli di trasmissione"
+        ]
+      },
+      "streams": {
+        "label": "Flussi",
+        "phaseLabel": "Revisione, taglio e spedizione",
+        "tagline": "Un'unica scena diretta. Streaming in tutte le lingue del mondo.",
+        "headline": "Gestisci e distribuisci flussi multilingua sincronizzati a partire da un unico montaggio.",
+        "baselineTitle": "Master Cut + Hub di streaming localizzato",
+        "baselineSummary": "Blocca una sola volta il montaggio video, gli effetti sonori e la colonna sonora, quindi gestisci più flussi linguistici sincronizzati senza dover rimontare o rischiare problemi di fuori sincrono.",
+        "directorCommand": "Pubblica i flussi in spagnolo, giapponese e portoghese a partire da questo montaggio definitivo, mantenendo intatto il mix originale di effetti sonori e colonna sonora.",
+        "directedOutcome": "Tre flussi vocali localizzati si allineano con precisione al singolo fotogramma rispetto al video master, agli effetti sonori e alla colonna sonora, pronti per la proiezione e l'esportazione a livello globale.",
+        "deliverable": "Flussi master globali multilingua",
+        "nextStationLabel": "01 · Regia (Scena successiva)",
+        "badges": [
+          "Flussi multilingua",
+          "Effetti sonori e colonna sonora definitivi",
+          "Consegna globale"
+        ]
+      }
+    }
+  },
+  "keyFeaturesExtras": {
+    "subtitleUnified": "Esamina ogni schermata e controllo nell'Interactive Studio Atlas, guarda le registrazioni dal vivo non modificate o naviga in base ai casi d'uso.",
+    "tabStudioAtlas": "Studio Atlas",
+    "tabStudioAtlasTitle": "Esplora tutte le 7 schermate dello studio, i 40 spazi di lavoro e la narrazione guidata in 7 lingue.",
+    "tabLiveWalkthroughs": "Dimostrazioni guidate in diretta",
+    "tabLiveWalkthroughsTitle": "Guarda video dimostrativi reali e non modificati di SceneFlow Studio direttamente nell'app.",
+    "atlasStatsSuffix": "Schermate principali · Aree di lavoro · Controlli · Voce di studio in 7 lingue",
+    "atlasHeadline": "Esplora ogni schermata, scheda e controllo proprio qui",
+    "atlasDescription": "Seleziona un'area di lavoro tra quelle elencate per espandere l'Interactive Studio Atlas direttamente nella pagina, con i pin Spotlight X-Ray, la ricerca immediata dei controlli e la narrazione guidata in 7 lingue: non è necessario aprire una nuova finestra.",
+    "showAtlasCta": "Mostra l'atlante interattivo dello studio",
+    "atlasScreens": {
+      "dashboard": {
+        "title": "Dashboard",
+        "badge": "Centro di comando"
+      },
+      "projects": {
+        "title": "Progetti",
+        "badge": "Kanban e catalogo"
+      },
+      "series-room": {
+        "title": "Series Room",
+        "badge": "Bibbia e canone condivisi"
+      },
+      "producer-team": {
+        "title": "Produttore e team",
+        "badge": "Agenzie e White-Label"
+      },
+      "blueprint-room": {
+        "title": "Blueprint Room",
+        "badge": "QA di script e risonanza"
+      },
+      "production-stage": {
+        "title": "Production Stage",
+        "badge": "Linea Cinema a 10 stazioni"
+      },
+      "screening-room": {
+        "title": "Screening Room",
+        "badge": "Revisione ed esportazione globale"
+      }
+    }
+  },
+  "monetizeHub": {
+    "eyebrow": "Atto 03 · Come monetizzare SceneFlow · Un unico motore di credito · Due modalità di realizzazione",
+    "titleLead": "Trasforma un motore di produzione in",
+    "titleAccent": "Due modelli di ricavo automatizzati.",
+    "subtitle": "Espandi serie ricorrenti di stampo cinematografico, documentaristico e podcast per una monetizzazione automatizzata su social media e Smart TV, oppure gestisci uno studio video per clienti interamente white-label, realizzando video-memorie, tour immobiliari a 360° in 8K e filmati di formazione senza alcuna condivisione dei ricavi.",
+    "mobileTabSocial": "Social e Smart TV",
+    "mobileTabWhiteLabel": "Studi White-Label",
+    "social": {
+      "eyebrow": "Percorso 1 · Monetizzazione di social media e Smart TV",
+      "title": "Serie cinematografiche, documentari e podcast",
+      "badge": "Con l'automazione",
+      "formats": [
+        "Serie cinematografiche e film",
+        "Serie di documentari",
+        "Serie di podcast automatizzati",
+        "MLA per oltre 70 lingue"
+      ],
+      "description": "Blocca un universo nel tuo Continuity Vault e automatizza gli episodi ricorrenti di serie cinematografiche, documentari e podcast video. Combina AdSense mid-roll per YouTube Smart TV ($4–$10+ RPM), pacchetti di clip automatizzati per cortometraggi/reels, copertura MLA in oltre 70 lingue, sponsorizzazioni di marchi, licenze Patreon e Tubi/FAST.",
+      "bullets": [
+        {
+          "lead": "Meno di 30 minuti:",
+          "body": "Condividi uno storyboard player illustrato di 15 capitoli con la colonna sonora prima della produzione completa in 4K"
+        },
+        {
+          "lead": "Pipeline in serie automatizzata:",
+          "body": "Direzione degli episodi in batch, tracce audio MLA in oltre 70 lingue e avvisi di lancio di YouTube Hype della prima ora"
+        },
+        {
+          "lead": "",
+          "body": "Storia di Audience Resonance™ QA creata per proteggere la monetizzazione YPP e gli RPM degli annunci"
+        }
+      ],
+      "ctaPrimary": "Esplora il percorso Social e Smart TV",
+      "ctaSecondary": "Visualizza i prezzi del credito"
+    },
+    "whitelabel": {
+      "eyebrow": "Percorso 2 · White-Label Client Studios (VSP)",
+      "title": "Memorie video, studi immobiliari e di marca",
+      "badge": "Quota di ricavo 0%",
+      "formats": [
+        "Videomemorie",
+        "Settore immobiliare + Tour 8K a 360°™",
+        "Formazione e SOP",
+        "Film di marca"
+      ],
+      "description": "Utilizza SceneFlow come backend invisibile con livelli di credito in blocco, margini netti dell'80%–88% e portali clienti brandizzati per video memorie, Real Estate 8K 360° Immersive Tours™, formazione/SOP e brand film.",
+      "bullets": [
+        {
+          "lead": "Blueprint self-service automatizzato:",
+          "body": "Clienti e agenti condividono lo Storyboard Player (composto da 15 capitoli) con familiari o acquirenti per ottenere l'approvazione prima di commissionare la produzione in 4K."
+        },
+        {
+          "lead": "Modulo aggiuntivo di punta per il settore immobiliare:",
+          "body": "Panorami interattivi degli ambienti a 360° in 8K, confronti prima/dopo le ristrutturazioni, eventi dal vivo e sincronizzazione degli agenti (EN/ES/JA/TH)"
+        },
+        {
+          "lead": "",
+          "body": "Processo di acquisizione 100% white-label, domini personalizzati e scalabilità Enterprise"
+        }
+      ],
+      "ctaPrimary": "Scopri gli studi white-label",
+      "ctaSecondary": "Demo di tour a 360° in 8K dal vivo"
+    },
+    "filterLabel": "Mostra qui sotto:",
+    "filterAll": "Entrambi i percorsi",
+    "filterSocial": "Percorso 1: Social e Smart TV",
+    "filterWhiteLabel": "Percorso 2: White-label e settore immobiliare"
+  },
+  "indieMonetization": {
+    "eyebrow": "Percorso 1 · Monetizzazione di social media e Smart TV · Con automazione",
+    "titleLead": "Automatizza serie cinematografiche, documentarie e podcast.",
+    "titleAccent": "Domina la reach su Smart TV e social.",
+    "subtitle": "Il pubblico guarda sempre più documentari YouTube, film indipendenti e serie di video-podcast sulle Smart TV del salotto, preferendole alle tradizionali app di streaming. Definisci una \"Series Bible\" definitiva, automatizza la produzione seriale degli episodi e il doppiaggio MLA in oltre 70 lingue, e integra cinque flussi di ricavi sinergici provenienti da social e streaming.",
+    "smartTvCaption": "Format da 30-60 minuti per Smart TV in salotto",
+    "smartTvBadge": "RPM degli Shorts 100 volte superiore",
+    "mobileTabs": {
+      "scifi": "Cinematografico",
+      "docs": "Documentario",
+      "podcast": "Podcast"
+    },
+    "lanes": {
+      "scifi": {
+        "badge": "Corsia 1 · Serie Cinematic",
+        "metric": "IP Hype di 7 giorni",
+        "title": "Serie e lungometraggi di fantascienza e drammatici ambientati in un universo condiviso",
+        "body": "Definisci cast, location e tono in Series Room, automatizza gli episodi ricorrenti e prepara versioni da 45–60 minuti (formato film completo) per la serata film in TV. Indirizza la continuità dei dialoghi a Veo 3.1 e le sequenze d'azione dinamica a Kling, quindi attiva gli avvisi di hype su YouTube a un'ora dal lancio."
+      },
+      "docs": {
+        "badge": "Corsia 2 · Serie documentaristica",
+        "metric": "RPM Tier-1 da 4 a oltre 10 $",
+        "title": "Documentari, approfondimenti scientifici e docudrammi storici",
+        "body": "Il pubblico domestico segue con entusiasmo maratone di approfondimenti (da 30 a 60 minuti) su spazio, fisica, civiltà antiche, meraviglie dell'ingegneria e storia aziendale. Combina Express 4K Cinema con ricostruzioni storiche automatizzate per ottenere costi di elaborazione estremamente ridotti, un'elevata fidelizzazione del pubblico e RPM vantaggiosi per gli inserzionisti."
+      },
+      "podcast": {
+        "badge": "Corsia 3 · Serie di podcast",
+        "metric": "Cadenza automatizzata",
+        "title": "Serie di video-podcast e video-saggi automatizzati",
+        "body": "Gestisci programmi settimanali con più conduttori, approfondimenti investigativi o network di commento, mantenendo un'identità visiva coerente e utilizzando voci clonate o in licenza. Genera automaticamente episodi video completi in formato 16:9 per YouTube e Spotify, doppiaggi in oltre 70 lingue tramite MLA e clip verticali (Shorts/Reels) con i momenti salienti, per massimizzare i ricavi pubblicitari su più canali."
+      }
+    },
+    "stackTitle": "La struttura dei ricavi a 5 livelli di uno studio di AI indipendente",
+    "stackSubtitle": "AdSense (RPM $1,50–$10+) · Oltre 70 MLA · Sponsor con CPM $15–$35 · Patreon · Tubi/FAST (100% IP)",
+    "stackNote": "Un catalogo di proprietà intellettuali a continuità garantita · Cinque flussi di reddito a capitalizzazione composta",
+    "layers": [
+      {
+        "tag": "RPM da 1,50 $ a oltre 10 $",
+        "title": "Annunci mid-roll AdSense per Smart TV",
+        "detail": "Documentari, approfondimenti scientifici e film indipendenti da 30-60 minuti — pensati per una fruizione rilassata — consentono di inserire 4-6 (o più) spazi pubblicitari *mid-roll* e di ottenere CPM *premium* tipici della TV domestica: valori fino a 100 volte superiori rispetto all'RPM di 0,03 $ degli Shorts."
+      },
+      {
+        "tag": "Portata globale da 2 a 4 volte superiore",
+        "title": "Moltiplicatore MLA per oltre 70 lingue",
+        "detail": "Aggiungi tracce audio in lingua originale (spagnolo, portoghese, hindi, arabo, giapponese e thailandese) allo stesso video YouTube tramite la funzione Audio multilingua, senza dover rimontare le immagini."
+      },
+      {
+        "tag": "CPM di 15–35 $",
+        "title": "Sponsorizzazioni di brand mid-roll",
+        "detail": "Gli sponsor dei settori tech, gaming, VPN, istruzione e AI acquistano spazi basandosi sulla velocità di visualizzazione media – anziché sul numero assoluto di iscritti – trasformando i contenuti di grande successo in episodi sponsorizzati dal valore compreso tra i 5.000 e oltre 15.000 dollari."
+      },
+      {
+        "tag": "1.000 $ – 10.000 $+ al mese",
+        "title": "Patreon, abbonamenti e hype a pagamento",
+        "detail": "Trasforma i superfan in membri ricorrenti offrendo accesso anticipato, \"Series Bible\", workflow dietro le quinte, votazioni sulla storia e YouTube Paid Hype durante la settimana di lancio."
+      },
+      {
+        "tag": "Mantenere il 100% della proprietà intellettuale",
+        "title": "Licenza del catalogo Tubi e FAST",
+        "detail": "Raggruppare lungometraggi completati (da 45 a 90 minuti) e stagioni a più episodi per accordi di streaming FAST non esclusivi su Tubi, Freevee e Filmhub, mantenendo la piena proprietà della proprietà intellettuale."
+      }
+    ],
+    "safeguardBadge": "Realizzato per superare la policy di YouTube sui contenuti non autentici e proteggere l'RPM pubblicitario.",
+    "safeguardBody": "YouTube penalizza economicamente i video generici creati in serie tramite prompt, ma premia attivamente i film narrativi originali diretti da esseri umani. SceneFlow sostituisce sei abbonamenti scollegati tra loro con funzionalità integrate: controllo qualità narrativo Audience Resonance™, protezione della coerenza visiva (Continuity Vault), animazione ibrida Veo/Kling, sincronizzazione MLA in oltre 70 lingue e avvisi di lancio \"Hype\" immediati.",
+    "safeguardBullets": [
+      "Mantenimento della continuità narrativa (non clip casuali)",
+      "Trigger email integrati per la campagna \"Hype\" di 7 giorni su YouTube",
+      "Informativa sui contenuti sintetici e misure di salvaguardia RPM"
+    ],
+    "ctaPrelaunch": "Richiedi l'accesso pre-lancio",
+    "ctaLaunch": "Lancia il tuo studio indie (9 $)",
+    "ctaCompare": "Confronta i piani Creator e Studio"
+  },
+  "videoServicesExtras": {
+    "pathBadge": "Percorso 2 · Studio white-label per i clienti",
+    "mobileStrip": {
+      "blueprint": "Blueprint",
+      "express4k": "Express 4K",
+      "fullMotion": "Movimento completo",
+      "netSuffix": "rete"
+    },
+    "ladderDisclosureTitle": "Scala di offerte white-label ($29 / $149 / $599) e calcolo dei crediti",
+    "ladderDisclosureSubtitle": "Margine netto 80%–88% · Revenue share 0% · Dettaglio costi: 149 $ (Pro) e 599 $ (Scale)",
+    "ladderEyebrow": "Economia dell'unità di business \"White-Label Studio\" · Scala di offerta per i clienti: $29 / $149 / $599",
+    "ladderTitle": "Mantieni un margine netto dell'80%–88% su Blueprints self-service, Express 4K e filmati Full-Motion.",
+    "zeroRevShare": "Quota di ricavi SceneFlow dello 0%",
+    "creditTiersLink": "Livelli di credito ($149 Pro · $599 Scale) →",
+    "tiers": [
+      {
+        "price": "29 $",
+        "offer": "Pass Blueprint a pagamento",
+        "badge": "Lead magnet autofinanziato",
+        "compute": "~3,90 $ per il calcolo",
+        "pm": "0 min PM ($0)",
+        "profit": "+25 $ di utile netto",
+        "margin": "Margine di circa l'86%",
+        "detail": "Acquisizione automatizzata dei clienti e punteggio strutturato basato su Blueprint e Audience Resonance™. Qualifica gli acquirenti e genera crediti per l'upgrade dei film."
+      },
+      {
+        "price": "149 $",
+        "offer": "Tour Express Cinema 4K / Immagini e Audio",
+        "badge": "Esempio di livello di vetrina cliente white-label",
+        "compute": "~6 $ per le risorse di calcolo",
+        "pm": "~15 min PM (~12 $)",
+        "profit": "+131 $ di utile netto",
+        "margin": "Margine di circa l'88%",
+        "detail": "Immagini 4K automatizzate in giornata, effetto Ken Burns, voce fuori campo AI (clonata o abbinata all'immagine) e colonna sonora stereo: l'ideale per memorie e tour immobiliari rapidi."
+      },
+      {
+        "price": "599 $",
+        "offer": "Filmato 4K in movimento / Tour interattivo",
+        "badge": "Livello di punta gestito dal PM",
+        "compute": "~34 $ per il calcolo",
+        "pm": "~90 min PM (~$88)",
+        "profit": "+477 $ di utile netto",
+        "margin": "Margine di circa l'80%",
+        "detail": "Scene in movimento completo Veo 3.1 (gestite dal PM), montaggi ibridi live-action, virtual staging a 360° (4 pareti) e tour interattivo della proprietà con voce fuori campo in oltre 70 lingue."
+      }
+    ],
+    "previewStorefrontDemo": "Visualizza un'anteprima di un esempio di vetrina clienti white-label (Demo a 149 $) →",
+    "previewStorefrontShort": "Visualizza un'anteprima di una vetrina clienti white-label di esempio →",
+    "proMath": {
+      "title": "149 $/mese Operator Pro · 10.000 crediti/mese",
+      "badge": "Pacchetto convenienza a $0,0100/cr sbloccato",
+      "item1Lead": "Tour Express 4K / Immagini fisse e audio:",
+      "item1Body": "~600 crediti (costo crediti ~6–9 $) + ~15 min di gestione → tariffa cliente 149 $ = +131 $ netti (margine ~88%). La quota inclusa di 10.000 crediti/mese copre ~16 ordini cliente (2.384 $ lordi/mese).",
+      "item2Lead": "Filmato 4K in movimento / Tour interattivo:",
+      "item2Body": "~3.400 crediti (costo crediti ~34 $) + ~90 min di gestione progetto → tariffa cliente 599 $ = +477 $ netti (margine ~80%). Il primo ordine del cliente ripaga il costo di Operator Pro tre volte."
+    },
+    "scaleMath": {
+      "title": "599 $/mese Agency Scale · 45.000 crediti/mese",
+      "badge": "Posti per le 22:00 · Dominio personalizzato",
+      "item1Lead": "Programma rapido ad alto volume:",
+      "item1Body": "45.000 crediti inclusi al mese (circa 0,0133 $ per credito nel pacchetto) alimentano circa 75 ordini Express 4K (circa 600 crediti ciascuno) a una tariffa cliente di 149 $, pari a un lordo mensile di 11.175 $ con una quota di ricavi (rev share) dello 0%.",
+      "item2Lead": "Selezione mista di società di intermediazione e agenzie di lusso:",
+      "item2Body": "10 tour Full-Motion 4K (~34.000 cr a $599) + 18 tour Express (~10.800 cr a $149) = $8.672/mese lordi, al netto delle ricariche da $250 / 25.000 cr ($0,0100/cr)."
+    }
+  },
+  "immersiveTour": {
+    "eyebrowPrimary": "Opzione immobiliare aggiuntiva · SceneFlow Immersive Tour™",
+    "eyebrowSecondary": "Basato su Nano Banana 3 · 8K 360° e profondità 3D",
+    "titleLead": "Valorizza i pacchetti immobiliari con",
+    "titleAccent": "Tour immersivo SceneFlow™",
+    "subtitle": "Un'aggiunta opzionale ad alto margine per le offerte immobiliari, che offre agli acquirenti un'esperienza interattiva a 360° unica, affiancandosi ai video promozionali e al video di presentazione principale dell'immobile. Il contenuto viene creato una sola volta tramite il flusso di lavoro e la produzione dedicati, per poi essere distribuito in formato immagini fisse con audio (soluzione più economica e rapida, con consegna in giornata) oppure come video completo (riprese aeree in 4K dirette da un project manager, confronti \"prima/dopo\" le ristrutturazioni, eventi dal vivo e sincronizzazione multilingue dell'agente); la soluzione è interamente white-label e integrabile in qualsiasi sito web di agenzie immobiliari.",
+    "ctaExperienceDemo": "Scopri il tour dal vivo (/tour/demo)",
+    "ctaStudio": "Tour Studio White-Label",
+    "tab360": "Panorama della stanza a 360° in 8K",
+    "tabAerial": "Sorvolo aereo in 4K",
+    "roomGreatRoom": "Ampio soggiorno fronte oceano",
+    "roomGreatRoomShort": "Great Room a 360°",
+    "roomKitchen": "Ristrutturazione di una cucina professionale",
+    "roomKitchenShort": "Chef’s Kitchen 360°",
+    "aerialLocationBadge": "Malibu, California · Sorvolo durante l'ora d'oro",
+    "viewerHint360": "Trascina per guardarti intorno a 360° · Nano Banana 3 · Usa + / − per zoomare",
+    "panoCaptionEyebrow": "742 Oceanfront Terrace · Malibu, CA · Orbiter 360° equirettangolare 8K",
+    "panoCaptionDesc": "Riferimento a terra tramite piastre di orientamento N/E/S/W e Nano Banana 3: non è richiesto alcun sistema LiDAR.",
+    "openFullTour": "Apri il tour completo",
+    "openPlayer": "Apri lettore",
+    "portalBadge": "Portale Live · 9 Spazi · 27 Approfondimenti · EN / ES / JA / TH",
+    "aerialHeadline": "Esplora viste a 360° in 8K (N/E/S/O) e confronta ristrutturazioni, eventi e ampliamenti.",
+    "audioHearSample": "Ascolta un esempio di narrazione dell'agente:",
+    "audioPlayingPrefix": "Narrazione dell'agente giocante:",
+    "miniCards": {
+      "orbiterLive": "Dal vivo",
+      "orbiterBadge": "Orbiter a 360° in 8K",
+      "orbiterLabel": "Sala Switch 360°",
+      "remodelBadge": "Riprogettazione",
+      "remodelLabel": "Prima / Dopo la ristrutturazione",
+      "eventsBadge": "Eventi dal vivo",
+      "eventsLabel": "Cocktail party al tramonto",
+      "additionsBadge": "Aggiunte",
+      "additionsLabel": "+ Dependance / Unità abitativa accessoria (ADU)"
+    },
+    "packageDisclosureTitle": "Cosa è incluso: pacchetto in 3 parti e 4 modalità interattive",
+    "packageDisclosureSubtitle": "Video promozionali + Tour completo + Tour a 360° opzionale · Restyling · Eventi · Sincronizzazione con gli agenti",
+    "packageDisclosureBadge": "4 modalità",
+    "pillars": [
+      {
+        "title": "Panorami di stanze a 360° in 8K e viste di profondità 3D (Nano Banana 3)",
+        "desc": "Visualizzazioni interattive WebGL a 360° (equirettangolari) con navigazione orbitale dell'ambiente, upscalate a 4K/8K e abbinate a mappe di profondità metriche per l'effetto parallasse 3D e il corretto orientamento spaziale (N/E/S/W); non è richiesta alcuna strumentazione LiDAR."
+      },
+      {
+        "title": "Preparazione delle maschere con pixel bloccati, riprogettazioni e aggiunte",
+        "desc": "Sostituisci arredi, mobili o finiture utilizzando la funzione di editing \"hard-mask\" di Nano Banana 3, mantenendo intatti pareti, finestre e giunzioni a 360° — il tutto con la funzione di confronto Prima/Dopo e l'aggiunta di elementi strutturali (+Wine Bar, +Piscina, +ADU)."
+      },
+      {
+        "title": "Eventi dal vivo e abbinamento basato sullo stile di vita dell'acquirente",
+        "desc": "Gli acquirenti immaginano ritrovi domenicali in famiglia, cocktail al tramonto e suggerimenti personalizzati in linea con il loro stile di vita."
+      },
+      {
+        "title": "Sincronizzazione In-Scene Agent e narrazione in EN / ES / JA / TH",
+        "desc": "Oltre 60 minuti di commento alla vendita consulenziale guidata dall'agente e localizzazione nativa in inglese, spagnolo, giapponese e thailandese."
+      }
+    ],
+    "vspCallout": {
+      "title": "Realizzato per i fornitori di servizi video (VSP)",
+      "badge": "100% White-Label",
+      "body": "La fatturazione si basa esclusivamente sui parametri VSP: abbonamento mensile VSP e livello di hosting white-label (slot per annunci attivi), più crediti di produzione Vertex AI / AI Gateway, con un costo marginale di riproduzione AI pari a zero. I VSP definiscono autonomamente i propri pacchetti di intermediazione a valle e le tariffe per i clienti.",
+      "chips": [
+        "Panorami di stanze a 360° in 8K",
+        "Video walkthrough completo + Reel per i social",
+        "Compatibilità di stile di vita",
+        "Simulatore di componenti aggiuntivi",
+        "EN · ES · JA · TH (Thai)"
+      ]
+    },
+    "mobileHookLead": "Non solo tenute da 8 milioni di dollari:",
+    "mobileHookTail": "si adatta proporzionalmente, passando da un appartamento con due camere da letto (circa 10–15 minuti) a una grande proprietà che richiede 60 minuti.",
+    "mobileHookBadge": "10 minuti in appartamento → 60 minuti in villa",
+    "sizingDisclosureTitle": "Tariffe su misura: Appartamento con 2 camere (10 min) → Residenza di lusso (60 min)",
+    "sizingDisclosureSubtitle": "Costo in crediti proporzionale · Più pacchetto completo in 3 parti: Promo + Master + Tour",
+    "sizingDisclosureBadge": "3 livelli",
+    "stackCards": [
+      {
+        "title": "Video promozionali e Reel per i social",
+        "desc": "Trailer dell'immobile (1–3 minuti) e Reel verticali ad alto impatto, realizzati per catturare l'attenzione degli acquirenti su MLS, Instagram e YouTube."
+      },
+      {
+        "title": "Video di presentazione della proprietà",
+        "desc": "Master video a montaggio fluido (o master 4K automatizzato) che racconta l'intera storia della proprietà e del quartiere."
+      },
+      {
+        "title": "Opzione aggiuntiva: SceneFlow Immersive Tour™",
+        "desc": "Microsito interattivo per acquirenti (8K, 360° e profondità 3D) con staging in maschera a posizionamento millimetrico, visualizzazione \"prima/dopo\" delle ristrutturazioni, eventi dal vivo, ampliamenti e sincronizzazione con agenti (EN/ES/JA/TH)."
+      }
+    ],
+    "tiersEyebrow": "Dimensionata su misura per ogni struttura · I costi variano in proporzione agli spazi e alla durata di utilizzo",
+    "tiersIntro": "La nostra demo presenta una proprietà da 8,45 milioni di dollari a Malibu per mostrare l'intera gamma di possibilità; tuttavia, l'automazione di SceneFlow rende SceneFlow Immersive Tour™ accessibile anche per annunci immobiliari standard, come un appartamento con due camere da letto (~10–15 minuti contro 60 minuti = costo proporzionale).",
+    "tiers": [
+      {
+        "tier": "Appartamento o villetta a schiera con 2 camere da letto",
+        "scope": "3–4 posti · ~10–15 min",
+        "costHint": "Proporzionale (~20–25% dell'intero patrimonio)",
+        "detail": "Panorami a 360° in 8K di soggiorno e cucina, suite padronale, servizi del condominio (piscina panoramica, palestra, portineria) e contesto del quartiere (accessibilità a piedi e trasporti)."
+      },
+      {
+        "tier": "Casa unifamiliare suburbana",
+        "scope": "5–6 posti · ~25–30 min",
+        "costHint": "Proporzionale (~50% dell'intero patrimonio)",
+        "detail": "Aspetto esterno accattivante, concept di ristrutturazione a 360° in 8K per la zona giorno open-space e la cucina, camera padronale, patio nel giardino sul retro, oltre a scuole e parchi della zona."
+      },
+      {
+        "tier": "Residenza di lusso dal design architettonico",
+        "scope": "8–9+ Spazi · 45–60+ Min",
+        "costHint": "Presentazione completa di più spazi",
+        "detail": "Riprese aeree, suite completa di ambienti a 360° in 8K, confronti \"prima/dopo\" delle ristrutturazioni, integrazione di unità abitative accessorie (ADU) e piscine, eventi dal vivo e coordinamento con agenti (lingue: EN/ES/JA/TH)."
+      }
+    ],
+    "disclaimerLead": "Avviso su visualizzazioni tramite IA e accuratezza dell'immobile:",
+    "disclaimerBody": "Le scene degli SceneFlow Immersive Tour™ sono ottimizzate tramite intelligenza artificiale per favorire la visualizzazione da parte degli acquirenti e offrire ispirazione sullo stile di vita, basandosi direttamente su foto reali dell'immobile, dimensioni strutturali ed elementi architettonici esistenti. Gli acquirenti possono passare in qualsiasi momento alla visualizzazione \"Originale (stato attuale)\" o utilizzare la funzione di confronto con l'originale per esaminare le fotografie dell'annuncio non modificate."
+  },
+  "pricingExtras": {
+    "prelaunchBannerLead": "Accesso su invito pre-lancio:",
+    "prelaunchBannerBody": "La procedura di acquisto autonomo è temporaneamente sospesa. Seleziona un piano tra quelli elencati per richiedere l'accesso anticipato a Studio e crediti assegnati dall'amministratore: non verrà effettuato alcun addebito oggi.",
+    "explorerRateLine": "una tantum · 0,0120 $ / credito · 90 giorni",
+    "mobileFilterAll": "Tutti i piani (4)",
+    "mobileFilterCreators": "Creator ($29–$49)",
+    "mobileFilterVsps": "VSP (149 $ – 599 $)",
+    "track1Header": "Percorso 1 · Creator e filmmaker indipendenti",
+    "track1Sub": "29 $ a consumo · 49 $/mese Studio",
+    "track2Header": "Percorso 2 · Studi video white-label (VSP)",
+    "track2Sub": "0% di condivisione dei ricavi per l'agenzia · 149–599 $/mese",
+    "track1Pill": "Traccia 1 · Creatori",
+    "track2Pill": "Percorso 2 · VSP White-Label",
+    "oneTimePayg": "una tantum · a consumo",
+    "noMonthlyBill": "Nessuna bolletta mensile · Credito valido 12 mesi",
+    "annualSaveSuffix": "/anno · 2 mesi gratis",
+    "creditsPayg": "Crediti (PAYG)",
+    "compareDisclosureTitle": "Confronta fianco a fianco tutte e 5 le fasce di merito creditizio",
+    "compareDisclosureSubtitle": "Crediti, tariffe per credito, archiviazione Continuity Vault e calcolo del margine VSP",
+    "compareDisclosureBadge": "Tavolo",
+    "tableEyebrow": "Confronto tra i livelli di crediti (doppio percorso) · Creator e studi video white-label",
+    "tableTitle": "Confronta crediti di utilizzo, spazio di archiviazione Continuity Vault e diritti white-label.",
+    "seeVspMargins": "Visualizza i margini VSP da $29 / $149 / $599 →",
+    "previewStorefront": "Visualizza un'anteprima di una vetrina clienti white-label di esempio →",
+    "tableCols": {
+      "tier": "Livello",
+      "track": "Traccia",
+      "price": "Prezzi e fatturazione",
+      "credits": "Crediti inclusi e tariffa",
+      "vault": "Archivio di continuità",
+      "capabilities": "Funzionalità e calcolo comparativo: costo dei crediti VSP rispetto alle commissioni applicate al cliente"
+    },
+    "tableRows": [
+      {
+        "tier": "$9 Explorer",
+        "track": "Volo di prova",
+        "price": "9 $ una tantum",
+        "credits": "750 cr ($0,0120/cr · 90 giorni)",
+        "vault": "5 GB (prova di 30 giorni)",
+        "bestFor": "Test completo dello studio a 4 stanze, AR Blueprint e prima scena doppiata"
+      },
+      {
+        "tier": "Creator Starter PAYG a 29 $",
+        "track": "Traccia 1 · Creatori",
+        "price": "29 $ a consumo",
+        "credits": "2.000 cr (0,0145 $/cr · 12 mesi)",
+        "vault": "25 GB · 1 clone vocale",
+        "bestFor": "Filmmaker indipendenti e trailer senza alcun vincolo mensile"
+      },
+      {
+        "tier": "Creator Studio a 49 $/mese",
+        "track": "Traccia 1 · Creatori",
+        "price": "49 $/mese (490 $/anno)",
+        "credits": "4.500 cr/mese ($0,0109/cr)",
+        "vault": "50 GB · 2 cloni vocali",
+        "bestFor": "Capitoli a episodi, podcast, mixaggio ibrido live-action e pre-visualizzazione"
+      },
+      {
+        "tier": "149 $/mese Operator Pro",
+        "track": "Percorso 2 · VSP White-Label",
+        "price": "149 $/mese (1.490 $/anno)",
+        "credits": "10.000 cr/mese · $0,0100/cr (acquisto in blocco)",
+        "vault": "150 GB · 25 portali clienti",
+        "bestFor": "Portali white-label, 4K Veo 3.1, 3 postazioni, BYOK, 0% di condivisione dei ricavi · Esempio: ~600 crediti (~$6–$9) per un tour Express 4K → tariffa cliente di $149 (~88% netto); 10.000 crediti consentono di realizzare ~16 ordini Express o 3 ordini Full-Motion ($599) al mese."
+      },
+      {
+        "tier": "599 $/mese Agency Scale",
+        "track": "Percorso 2 · VSP White-Label",
+        "price": "599 $/mese (5.990 $/anno)",
+        "credits": "45.000 cr/mese · $0,0100/cr (acquisto in blocco)",
+        "vault": "750 GB · Portali illimitati",
+        "bestFor": "Dominio personalizzato, 10 postazioni PM/QA con limiti di credito, coda prioritaria 4K+ · Esempio: 45.000 crediti/mese coprono circa 75 test Express (149 $ = 11.100 $ lordi) oppure 10 Full-Motion (599 $) + 18 Express (8.600 $ lordi), prima di eventuali ricariche aggiuntive in blocco."
+      }
+    ],
+    "creditGuideEyebrow": "Guida al credito in linguaggio semplice · Conosci il costo esatto prima di erogare la prestazione",
+    "creditGuideNote": "Pacchetto cumulativo Pro/Scale: 0,0100 $/cr (250 $ / 25.000 cr) · 9 $ Explorer: 750 cr (0,0120 $/cr) · BYOK = commissione di piattaforma del 20%",
+    "creditGuideItems": [
+      {
+        "label": "Blueprint e Bibbia della storia",
+        "cost": "~25–60 cr",
+        "note": "Esegui l'iterazione di script, punteggi Audience Resonance e beat prima di renderizzare i fotogrammi."
+      },
+      {
+        "label": "Immagini fisse e allestimento scenico",
+        "cost": "~10–30 cr / fotogramma",
+        "note": "Allestimento ambiente a 4 pareti con inquadrature incrociate bloccate; totale ~120 cr."
+      },
+      {
+        "label": "Clip cinematografiche 4K / 1080p",
+        "cost": "~120–220 cr / 8 s",
+        "note": "Sequenze Veo 3.1 con animazione e lip-sync nativo, comprensive di anteprima dei costi pre-render."
+      },
+      {
+        "label": "Audio globale e riproduzione per tour",
+        "cost": "Basso carico di calcolo · Riproduzione a 0 crediti",
+        "note": "Sostituisci oltre 70 tracce di voce fuori campo senza rieseguire il rendering del video · 0 visualizzazioni."
+      }
+    ]
+  },
+  "trustExtras": {
+    "disclosureSubtitle": "Foto, voci e storie dei clienti non vengono mai usate per addestrare l'IA condivisa · Dati GPS EXIF rimossi · Cancellazione con un clic",
+    "infraLabel": "Infrastruttura Cloud e AI per SaaS:",
+    "requestPreLaunchAccess": "Richiedi l'accesso pre-lancio"
+  },
+  "founderSection": {
+    "badge": "Leadership",
+    "titleLead": "Costruito da un",
+    "titleAccent": "Esperto di cloud enterprise",
+    "subtitle": "Oltre 30 anni di leadership tecnologica, ora incentrati sul mettere uno studio completo per film e serie nelle mani di ogni creator.",
+    "role": "Fondatore e CEO",
+    "bio1": "Brian è un esperto leader nel settore tecnologico con oltre 30 anni di esperienza, specializzato nella trasformazione IT e nell'architettura di sistemi su larga scala. Più di recente, ha trascorso sei anni presso Amazon Web Services (AWS) in qualità di Services Business Development Leader e Practice Manager, guidando le divisioni di consulenza nazionali dedicate alla pubblica amministrazione (statale e locale) e promuovendo l'adozione del cloud e le strategie di trasformazione digitale per clienti di livello enterprise.",
+    "bio2": "Prima di entrare in AWS, Brian ha ricoperto il ruolo di Principal Consultant per la città di Houston, dove ha progettato e diretto la realizzazione della più grande rete municipale a banda larga wireless al mondo, un progetto insignito del titolo di \"Community Broadband Wireless Network of the Year\" nel 2010.",
+    "bio3": "Ha conseguito un Master of Science in Organizational Dynamics presso l'Università della Pennsylvania e una laurea in Informatica presso la Drexel University. Con SceneFlow Studio, Brian sfrutta la sua profonda competenza nelle architetture cloud-native e nella produttività basata sull'IA per realizzare produzioni cinematografiche e seriali di qualità professionale su scala cloud.",
+    "highlights": [
+      {
+        "title": "6 anni in AWS",
+        "description": "Responsabile dello sviluppo commerciale dei servizi e Practice Manager"
+      },
+      {
+        "title": "Scala enterprise",
+        "description": "Ha guidato le practice di consulenza a livello nazionale per la Pubblica Amministrazione statale e locale."
+      },
+      {
+        "title": "Pluripremiato",
+        "description": "Rete wireless a banda larga comunitaria dell'anno 2010"
+      },
+      {
+        "title": "Istruzione superiore",
+        "description": "Laurea magistrale in Dinamiche organizzative (Penn) • Laurea in Informatica (Drexel)"
+      }
+    ],
+    "quote": "“SceneFlow Studio è la vetrina commerciale delle funzionalità di intelligenza artificiale generativa video di Google. Il nostro successo conferma direttamente Veo 3.1, Imagen 3 e Gemini 3.1 Pro come strumenti creativi pronti per la produzione.”",
+    "attribution": "— Brian Anderson, Fondatore"
   }
 }

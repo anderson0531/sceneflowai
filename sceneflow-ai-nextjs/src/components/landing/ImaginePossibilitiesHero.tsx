@@ -619,7 +619,11 @@ export function ImaginePossibilitiesHero() {
                 >
                   <CreditCard className="h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0 text-cyan-300" aria-hidden />
                   <span className="whitespace-normal leading-tight">
-                    {isEnLocale ? 'Credit Pricing' : 'Pricing'}
+                    {isEnLocale
+                      ? 'Credit Pricing'
+                      : tHero.has('pricingShort')
+                        ? tHero('pricingShort')
+                        : 'Pricing'}
                   </span>
                 </button>
               </div>
@@ -631,7 +635,9 @@ export function ImaginePossibilitiesHero() {
               animate={{ opacity: 1 }}
               transition={{ duration: prefersReducedMotion ? 0 : 0.7, delay: prefersReducedMotion ? 0 : 0.42 }}
             >
-              Usage-based credits · No agency revenue share · 14 interface languages &amp; 70+ audio tracks
+              {tHero.has('supportingCreditsLine')
+                ? tHero('supportingCreditsLine')
+                : 'Usage-based credits · No agency revenue share · 14 interface languages & 70+ audio tracks'}
             </motion.p>
           </div>
         </div>

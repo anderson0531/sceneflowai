@@ -597,6 +597,18 @@ export const LANDING_NAMESPACES = [
   'screeningRoom',
   'trustSafeguard',
   'forFilmmakers',
+  'landingActs',
+  'productionExamplesExtras',
+  'blueprintSpotlight',
+  'sceneProductionLine',
+  'keyFeaturesExtras',
+  'monetizeHub',
+  'indieMonetization',
+  'videoServicesExtras',
+  'immersiveTour',
+  'pricingExtras',
+  'trustExtras',
+  'founderSection',
 ] as const
 
 export const PRIORITY_LANDING_NAMESPACES = [

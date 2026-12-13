@@ -41,24 +41,17 @@ export function Header() {
   const isAuthenticated = !!session?.user
   const user = session?.user
 
-  const isEnLocale = !locale || locale === 'en'
-  const whatItIsLabel = isEnLocale ? 'What It Is' : (t.has('productionExamples') ? t('productionExamples') : 'What It Is')
-  const howItWorksLabel = isEnLocale ? 'How It Works' : (t.has('studioTour') ? t('studioTour') : 'How It Works')
-  const monetizeLabel = isEnLocale ? 'How to Monetize' : (t.has('whiteLabelStudios') ? t('whiteLabelStudios') : 'How to Monetize')
-  const blueprintNavLabel = t.has('longformBlueprint') ? t('longformBlueprint') : 'Longform Blueprint'
-  const whiteLabelStudiosLabel = isEnLocale
-    ? 'White-Label Studios'
-    : t.has('whiteLabelStudios')
-      ? t('whiteLabelStudios')
-      : t.has('videoServices')
-        ? t('videoServices')
-        : 'White-Label Studios'
-  const creditPricingLabel = isEnLocale
-    ? 'Credit Pricing'
-    : t.has('creditPricing')
-      ? t('creditPricing')
-      : t('plansPricing')
-  const immersiveTourLabel = 'Immersive Tour™'
+  const tr = (key: string, fallback: string) => (t.has(key) ? t(key) : fallback)
+  const whatItIsLabel = tr('whatItIs', 'What It Is')
+  const howItWorksLabel = tr('howItWorks', 'How It Works')
+  const monetizeLabel = tr('howToMonetize', 'How to Monetize')
+  const blueprintNavLabel = tr('longformBlueprint', 'Longform Blueprint')
+  const whiteLabelStudiosLabel = tr(
+    'whiteLabelStudios',
+    tr('videoServices', 'White-Label Studios')
+  )
+  const creditPricingLabel = tr('creditPricing', tr('plansPricing', 'Credit Pricing'))
+  const immersiveTourLabel = tr('immersiveTourShort', 'Immersive Tour™')
   const mobileQuickSections = [
     { id: 'what-is-sceneflow', label: whatItIsLabel },
     { id: 'how-it-works', label: howItWorksLabel },
@@ -267,7 +260,7 @@ export function Header() {
                   <DropdownMenuContent align="start" className="w-60 bg-slate-950/95 border-white/15 text-slate-100 backdrop-blur-xl">
                     <DropdownMenuItem onClick={() => scrollToSection('what-is-sceneflow')} className="cursor-pointer">
                       <Sparkles className="w-4 h-4 mr-2 text-cyan-400" />
-                      <span>Overview · What SceneFlow Is</span>
+                      <span>{tr('overviewWhatItIs', 'Overview · What SceneFlow Is')}</span>
                     </DropdownMenuItem>
                     <DropdownMenuItem onClick={() => scrollToSection('production-examples')} className="cursor-pointer">
                       <Clapperboard className="w-4 h-4 mr-2 text-cyan-400" />
@@ -308,19 +301,19 @@ export function Header() {
                   <DropdownMenuContent align="start" className="w-64 bg-slate-950/95 border-white/15 text-slate-100 backdrop-blur-xl">
                     <DropdownMenuItem onClick={() => scrollToSection('shared-blueprint-player')} className="cursor-pointer">
                       <Play className="w-4 h-4 mr-2 text-emerald-400" />
-                      <span>30-Min Blueprint Storyboard</span>
+                      <span>{tr('blueprint30Min', '30-Min Blueprint Storyboard')}</span>
                     </DropdownMenuItem>
                     <DropdownMenuItem onClick={() => scrollToSection('studio-tour')} className="cursor-pointer">
                       <Layers className="w-4 h-4 mr-2 text-cyan-400" />
-                      <span>{t.has('studioTour') ? t('studioTour') : '4-Room Studio Tour'}</span>
+                      <span>{tr('studioTour', 'Studio Tour')}</span>
                     </DropdownMenuItem>
                     <DropdownMenuItem onClick={() => scrollToSection('scene-production-line')} className="cursor-pointer">
                       <Clapperboard className="w-4 h-4 mr-2 text-violet-400" />
-                      <span>10-Station Production Line</span>
+                      <span>{tr('productionLine10', '10-Station Production Line')}</span>
                     </DropdownMenuItem>
                     <DropdownMenuItem onClick={() => scrollToSection('key-features')} className="cursor-pointer">
                       <Compass className="w-4 h-4 mr-2 text-cyan-300" />
-                      <span>Interactive Studio Atlas &amp; {t('keyFeatures')}</span>
+                      <span>{tr('studioAtlasAndFeatures', 'Interactive Studio Atlas & Features')}</span>
                     </DropdownMenuItem>
                   </DropdownMenuContent>
                 </DropdownMenu>
@@ -353,20 +346,20 @@ export function Header() {
                   <DropdownMenuContent align="start" className="w-72 bg-slate-950/95 border-white/15 text-slate-100 backdrop-blur-xl">
                     <DropdownMenuItem onClick={() => scrollToSection('monetize')} className="cursor-pointer">
                       <TrendingUp className="w-4 h-4 mr-2 text-emerald-400" />
-                      <span>Overview · Two Automated Paths</span>
+                      <span>{tr('overviewMonetize', 'Overview · Two Automated Paths')}</span>
                     </DropdownMenuItem>
                     <DropdownMenuSeparator className="bg-white/10" />
                     <DropdownMenuItem onClick={() => scrollToSection('indie-creator-monetization')} className="cursor-pointer">
                       <Tv className="w-4 h-4 mr-2 text-indigo-400" />
-                      <span>Social Media &amp; Smart TV (Cinematic · Docs · Podcasts)</span>
+                      <span>{tr('socialSmartTvSub', 'Social Media & Smart TV (Cinematic · Docs · Podcasts)')}</span>
                     </DropdownMenuItem>
                     <DropdownMenuItem onClick={() => scrollToSection('white-label-studios')} className="cursor-pointer">
                       <Briefcase className="w-4 h-4 mr-2 text-emerald-400" />
-                      <span>{whiteLabelStudiosLabel} (Memoirs &amp; Real Estate)</span>
+                      <span>{tr('whiteLabelSub', 'White-Label Studios (Memoirs & Real Estate)')}</span>
                     </DropdownMenuItem>
                     <DropdownMenuItem onClick={() => scrollToSection('immersive-tour')} className="cursor-pointer">
                       <Compass className="w-4 h-4 mr-2 text-cyan-400" />
-                      <span>{immersiveTourLabel} (8K 360° Panoramas)</span>
+                      <span>{tr('immersiveTourSub', 'Immersive Tour™ (8K 360° Panoramas)')}</span>
                     </DropdownMenuItem>
                   </DropdownMenuContent>
                 </DropdownMenu>
@@ -555,7 +548,7 @@ export function Header() {
               <div className="xl:hidden max-h-[calc(100dvh-4rem)] overflow-y-auto pb-5 border-t border-gray-800/70 bg-sf-brand-navy/98">
                 <nav className="flex flex-col space-y-1 pt-3">
                   <p className="px-3 pt-1 pb-0.5 text-[10px] font-bold uppercase tracking-[0.18em] text-cyan-300/80">
-                    01 · What SceneFlow Is
+                    {tr('mobileAct1', '01 · What SceneFlow Is')}
                   </p>
                   <button type="button" onClick={() => scrollToSection('what-is-sceneflow')} className="flex items-center gap-2 text-gray-200 hover:text-white hover:bg-slate-800/60 transition-colors cursor-pointer font-medium text-sm text-left py-2 px-3 rounded-lg">
                     <Sparkles className="w-4 h-4 text-cyan-400" />
@@ -571,23 +564,23 @@ export function Header() {
                   </button>
 
                   <p className="px-3 pt-2.5 pb-0.5 text-[10px] font-bold uppercase tracking-[0.18em] text-violet-300/80">
-                    02 · How SceneFlow Works
+                    {tr('mobileAct2', '02 · How SceneFlow Works')}
                   </p>
                   <button type="button" onClick={() => scrollToSection('shared-blueprint-player')} className="flex items-center gap-2 text-gray-200 hover:text-white hover:bg-slate-800/60 transition-colors cursor-pointer font-medium text-sm text-left py-2 px-3 rounded-lg">
                     <Play className="w-4 h-4 text-emerald-400" />
-                    30-Min Blueprint Storyboard
+                    {tr('blueprint30Min', '30-Min Blueprint Storyboard')}
                   </button>
                   <button type="button" onClick={() => scrollToSection('studio-tour')} className="flex items-center gap-2 text-gray-200 hover:text-white hover:bg-slate-800/60 transition-colors cursor-pointer font-medium text-sm text-left py-2 px-3 rounded-lg">
                     <Layers className="w-4 h-4 text-sf-primary" />
-                    {t.has('studioTour') ? t('studioTour') : '4-Room Studio Tour'}
+                    {tr('studioTour', 'Studio Tour')}
                   </button>
                   <button type="button" onClick={() => scrollToSection('key-features')} className="flex items-center gap-2 text-gray-200 hover:text-white hover:bg-slate-800/60 transition-colors cursor-pointer font-medium text-sm text-left py-2 px-3 rounded-lg">
                     <Compass className="w-4 h-4 text-cyan-400" />
-                    Interactive Studio Atlas &amp; {t('keyFeatures')}
+                    {tr('studioAtlasAndFeatures', 'Interactive Studio Atlas & Features')}
                   </button>
 
                   <p className="px-3 pt-2.5 pb-0.5 text-[10px] font-bold uppercase tracking-[0.18em] text-emerald-300/80">
-                    03 · How to Monetize SceneFlow
+                    {tr('mobileAct3', '03 · How to Monetize SceneFlow')}
                   </p>
                   <button type="button" onClick={() => scrollToSection('monetize')} className="flex items-center gap-2 text-emerald-200 hover:text-white hover:bg-emerald-500/15 transition-colors cursor-pointer font-semibold text-sm text-left py-2 px-3 rounded-lg">
                     <TrendingUp className="w-4 h-4 text-emerald-400" />
@@ -595,7 +588,7 @@ export function Header() {
                   </button>
                   <button type="button" onClick={() => scrollToSection('indie-creator-monetization')} className="flex items-center gap-2 text-indigo-200 hover:text-white hover:bg-indigo-500/15 transition-colors cursor-pointer font-medium text-sm text-left py-2 px-3 rounded-lg">
                     <Tv className="w-4 h-4 text-indigo-400" />
-                    Social Media &amp; Smart TV (Cinematic · Docs · Podcasts)
+                    {tr('socialSmartTvSub', 'Social Media & Smart TV (Cinematic · Docs · Podcasts)')}
                   </button>
                   <button type="button" onClick={() => scrollToSection('white-label-studios')} className="flex items-center gap-2 text-emerald-200 hover:text-white hover:bg-emerald-500/15 transition-colors cursor-pointer font-medium text-sm text-left py-2 px-3 rounded-lg">
                     <Briefcase className="w-4 h-4 text-emerald-400" />
@@ -603,11 +596,11 @@ export function Header() {
                   </button>
                   <button type="button" onClick={() => scrollToSection('immersive-tour')} className="flex items-center gap-2 text-cyan-200 hover:text-white hover:bg-cyan-500/15 transition-colors cursor-pointer font-medium text-sm text-left py-2 px-3 rounded-lg">
                     <Compass className="w-4 h-4 text-cyan-400" />
-                    SceneFlow Immersive Tour™ (8K 360°)
+                    {tr('immersiveTourFull', 'SceneFlow Immersive Tour™ (8K 360°)')}
                   </button>
 
                   <p className="px-3 pt-2.5 pb-0.5 text-[10px] font-bold uppercase tracking-[0.18em] text-slate-400">
-                    04 · Pricing &amp; Trust
+                    {tr('mobileAct4', '04 · Pricing & Trust')}
                   </p>
                   <button type="button" onClick={() => scrollToSection('credit-pricing')} className="flex items-center gap-2 text-cyan-200 hover:text-white hover:bg-cyan-500/15 transition-colors cursor-pointer font-medium text-sm text-left py-2 px-3 rounded-lg">
                     <CreditCard className="w-4 h-4 text-cyan-400" />

@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import dynamic from 'next/dynamic'
-import { useLocale } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
 import { Header } from './components/Header'
 import { ImaginePossibilitiesHero } from '@/components/landing/ImaginePossibilitiesHero'
 import { LandingActDivider } from '@/components/landing/LandingActDivider'
@@ -48,6 +48,8 @@ const WHITE_LABEL_MONETIZE_HASHES = new Set([
 
 export default function LandingPageClient() {
   const locale = useLocale()
+  const tActs = useTranslations('landingActs')
+  const trAct = (key: string, fallback: string) => (tActs.has(key) ? tActs(key) : fallback)
   const prelaunchOnly = isPrelaunchAccessModeEnabled()
   const [monetizeTrack, setMonetizeTrack] = useState<MonetizeTrackFilter>('all')
 
@@ -85,17 +87,23 @@ export default function LandingPageClient() {
       {/* ACT 1 · WHAT SCENEFLOW IS — Playable 6-Format Proof + Longform Continuity Craft */}
       <LandingActDivider
         id="what-is-sceneflow"
-        actNumber="Act 01"
-        eyebrow="What SceneFlow Is"
-        headline="An Automated AI Film Studio for Continuity-Locked Long-Form Cinema — Not 10-Second Clips."
-        summary="Inspect live 6-genre productions and see how SceneFlow locks characters, locations, wardrobe, and 70+ language narration across 1-hour+ features and multi-episode series."
+        actNumber={trAct('whatIs.actNumber', 'Act 01')}
+        eyebrow={trAct('whatIs.eyebrow', 'What SceneFlow Is')}
+        headline={trAct(
+          'whatIs.headline',
+          'An Automated AI Film Studio for Continuity-Locked Long-Form Cinema — Not 10-Second Clips.'
+        )}
+        summary={trAct(
+          'whatIs.summary',
+          'Inspect live 6-genre productions and see how SceneFlow locks characters, locations, wardrobe, and 70+ language narration across 1-hour+ features and multi-episode series.'
+        )}
         accent="cyan"
         showNvidiaBadge
         quickLinks={[
-          { id: 'production-examples', label: '6 Playable Formats' },
-          { id: 'longform-differentiation', label: 'Longform Continuity Craft' },
-          { id: 'how-it-works', label: 'Jump to How It Works' },
-          { id: 'monetize', label: 'Jump to How to Monetize' },
+          { id: 'production-examples', label: trAct('whatIs.quickLinks.formats', '6 Playable Formats') },
+          { id: 'longform-differentiation', label: trAct('whatIs.quickLinks.continuity', 'Longform Continuity Craft') },
+          { id: 'how-it-works', label: trAct('whatIs.quickLinks.howItWorks', 'Jump to How It Works') },
+          { id: 'monetize', label: trAct('whatIs.quickLinks.monetize', 'Jump to How to Monetize') },
         ]}
       />
       <ProductionExamplesSection />
@@ -107,16 +115,22 @@ export default function LandingPageClient() {
       {/* ACT 2 · HOW SCENEFLOW WORKS — 30-Min Blueprint -> 4-Room Studio -> 10-Station Line -> Studio Atlas */}
       <LandingActDivider
         id="how-it-works"
-        actNumber="Act 02"
-        eyebrow="How SceneFlow Works"
-        headline="From Concept to Shareable Storyboard in Under 30 Minutes — Then Automated 4K Master Production."
-        summary="Walk through the 2-stage Blueprint workflow, the 4 studio rooms, the 10-station directed production line, and the interactive Studio Atlas."
+        actNumber={trAct('howItWorks.actNumber', 'Act 02')}
+        eyebrow={trAct('howItWorks.eyebrow', 'How SceneFlow Works')}
+        headline={trAct(
+          'howItWorks.headline',
+          'From Concept to Shareable Storyboard in Under 30 Minutes — Then Automated 4K Master Production.'
+        )}
+        summary={trAct(
+          'howItWorks.summary',
+          'Walk through the 2-stage Blueprint workflow, the 4 studio rooms, the 10-station directed production line, and the interactive Studio Atlas.'
+        )}
         accent="violet"
         quickLinks={[
-          { id: 'shared-blueprint-player', label: '30-Min Storyboard' },
-          { id: 'studio-tour', label: '4-Room Studio Tour' },
-          { id: 'scene-production-line', label: '10-Station Line' },
-          { id: 'key-features', label: 'Interactive Studio Atlas' },
+          { id: 'shared-blueprint-player', label: trAct('howItWorks.quickLinks.storyboard', '30-Min Storyboard') },
+          { id: 'studio-tour', label: trAct('howItWorks.quickLinks.studioTour', '4-Room Studio Tour') },
+          { id: 'scene-production-line', label: trAct('howItWorks.quickLinks.productionLine', '10-Station Line') },
+          { id: 'key-features', label: trAct('howItWorks.quickLinks.studioAtlas', 'Interactive Studio Atlas') },
         ]}
       />
       <BlueprintStoryboardSpotlight />

@@ -368,6 +368,8 @@ function FeatureDetail({
 
 export default function KeyFeaturesSection() {
   const t = useTranslations('keyFeatures')
+  const tExtras = useTranslations('keyFeaturesExtras')
+  const trX = (key: string, fallback: string) => (tExtras.has(key) ? tExtras(key) : fallback)
   const locale = useLocale()
   const landingCopy = useStudioLandingCopy()
   const useCaseCopy = landingCopy.useCaseDirectory
@@ -600,16 +602,20 @@ export default function KeyFeaturesSection() {
             {t('title')}
           </h2>
           <p className="mx-auto mt-3 max-w-3xl text-base text-gray-400 sm:text-lg">
-            {!locale || locale.toLowerCase().startsWith('en')
-              ? 'Inspect every screen and control in the Interactive Studio Atlas, watch unedited live captures, or browse by use case.'
-              : t('subtitle')}
+            {trX(
+              'subtitleUnified',
+              'Inspect every screen and control in the Interactive Studio Atlas, watch unedited live captures, or browse by use case.'
+            )}
           </p>
 
           {/* Unified 3-Mode Switcher: Interactive Studio Atlas (Default) | Live Video Walkthroughs | By Use Case */}
           <div className="mt-6 grid w-full grid-cols-3 items-stretch justify-center gap-1.5 rounded-xl border border-slate-800 bg-slate-900/90 p-1 sm:inline-flex sm:w-auto sm:flex-row sm:items-center sm:rounded-2xl sm:p-1.5">
             <button
               type="button"
-              title="Inspect all 7 studio screens, 40 workspaces, and 7-language guided narration"
+              title={trX(
+                'tabStudioAtlasTitle',
+                'Inspect all 7 studio screens, 40 workspaces, and 7-language guided narration'
+              )}
               onClick={() => {
                 setBrowseMode('atlas')
                 setDesktopDetailOffsetPx(0)
@@ -622,11 +628,16 @@ export default function KeyFeaturesSection() {
               )}
             >
               <MapPin className="h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0" aria-hidden />
-              <span className="whitespace-normal leading-tight">Studio Atlas</span>
+              <span className="whitespace-normal leading-tight">
+                {trX('tabStudioAtlas', 'Studio Atlas')}
+              </span>
             </button>
             <button
               type="button"
-              title="Watch real unedited in-app video walkthroughs of SceneFlow Studio"
+              title={trX(
+                'tabLiveWalkthroughsTitle',
+                'Watch real unedited in-app video walkthroughs of SceneFlow Studio'
+              )}
               onClick={() => {
                 setBrowseMode('live-demos')
                 setDesktopDetailOffsetPx(0)
@@ -639,7 +650,9 @@ export default function KeyFeaturesSection() {
               )}
             >
               <MonitorPlay className="h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0" aria-hidden />
-              <span className="whitespace-normal leading-tight">Live Walkthroughs</span>
+              <span className="whitespace-normal leading-tight">
+                {trX('tabLiveWalkthroughs', 'Live Walkthroughs')}
+              </span>
             </button>
             <button
               type="button"
@@ -679,17 +692,22 @@ export default function KeyFeaturesSection() {
                   <div className="inline-flex items-center gap-1.5 rounded-full border border-cyan-400/35 bg-cyan-500/10 px-2.5 py-0.5 text-[11px] font-semibold text-cyan-300">
                     <MapPin className="h-3 w-3" aria-hidden />
                     <span>
-                      {atlasStats.screenCount} Core Screens · {atlasStats.subScreenCount} Workspaces ·{' '}
-                      {atlasStats.hotspotCount} Controls · 7-Lang Studio Voice
+                      {atlasStats.screenCount} / {atlasStats.subScreenCount} /{' '}
+                      {atlasStats.hotspotCount} ·{' '}
+                      {trX(
+                        'atlasStatsSuffix',
+                        'Core Screens · Workspaces · Controls · 7-Lang Studio Voice'
+                      )}
                     </span>
                   </div>
                   <h3 className="mt-2.5 text-lg font-bold text-white sm:text-xl">
-                    Explore every screen, tab, and control right here
+                    {trX('atlasHeadline', 'Explore every screen, tab, and control right here')}
                   </h3>
                   <p className="mt-1 max-w-2xl text-xs leading-relaxed text-slate-400 sm:text-sm">
-                    Pick any workspace below to expand the Interactive Studio Atlas inline with
-                    Spotlight X-Ray pins, instant control search, and 7-language guided narration—no
-                    new window required.
+                    {trX(
+                      'atlasDescription',
+                      'Pick any workspace below to expand the Interactive Studio Atlas inline with Spotlight X-Ray pins, instant control search, and 7-language guided narration—no new window required.'
+                    )}
                   </p>
                 </div>
 
@@ -698,7 +716,7 @@ export default function KeyFeaturesSection() {
                   onClick={() => setAtlasExpanded(true)}
                   className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-cyan-500 to-indigo-600 px-5 py-2.5 text-xs font-semibold text-white shadow-lg shadow-cyan-500/15 transition-opacity hover:opacity-90 sm:text-sm cursor-pointer"
                 >
-                  <span>Show Interactive Studio Atlas</span>
+                  <span>{trX('showAtlasCta', 'Show Interactive Studio Atlas')}</span>
                   <ChevronDown className="h-4 w-4" aria-hidden />
                 </button>
               </div>
@@ -707,6 +725,8 @@ export default function KeyFeaturesSection() {
               <div className="mt-5 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
                 {WALKTHROUGH_SCREENS.map((screen) => {
                   const Icon = ATLAS_SCREEN_ICONS[screen.id]
+                  const locTitle = trX(`atlasScreens.${screen.id}.title`, screen.shortTitle)
+                  const locBadge = trX(`atlasScreens.${screen.id}.badge`, screen.badge)
                   return (
                     <button
                       key={screen.id}
@@ -723,14 +743,14 @@ export default function KeyFeaturesSection() {
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center justify-between gap-2">
                           <span className="text-sm font-semibold text-white group-hover:text-cyan-200 transition-colors">
-                            {screen.shortTitle}
+                            {locTitle}
                           </span>
                           <span className="shrink-0 rounded-md bg-slate-900 px-1.5 py-0.5 text-[10px] font-semibold tabular-nums text-slate-400">
                             {screen.subScreens.length}
                           </span>
                         </div>
                         <p className="mt-0.5 text-xs leading-snug text-slate-400">
-                          {screen.badge}
+                          {locBadge}
                         </p>
                       </div>
                     </button>

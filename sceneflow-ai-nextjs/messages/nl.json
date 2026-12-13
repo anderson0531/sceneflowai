@@ -1554,7 +1554,31 @@
     "openMenu": "Menu openen",
     "closeMenu": "Menu sluiten",
     "whiteLabelStudios": "White-Label Studio’s",
-    "creditPricing": "Credit-prijzen"
+    "creditPricing": "Credit-prijzen",
+    "whatItIs": "Wat het is",
+    "howItWorks": "Hoe het werkt",
+    "howToMonetize": "Hoe je er geld mee kunt verdienen",
+    "longformBlueprint": "Blauwdruk voor longform-content",
+    "overviewWhatItIs": "Overzicht · Wat SceneFlow is",
+    "blueprint30Min": "Storyboard voor Blueprint (30 minuten)",
+    "productionLine10": "Productielijn met 10 stations",
+    "studioAtlasAndFeatures": "Interactieve Studio-atlas & functies",
+    "overviewMonetize": "Overzicht · Twee geautomatiseerde trajecten",
+    "socialSmartTvSub": "Sociale media & smart-tv (Cinematisch · Documentaires · Podcasts)",
+    "whiteLabelSub": "White-labelstudio's (memoires & vastgoed)",
+    "immersiveTourSub": "Immersive Tour™ (8K 360°-panorama's)",
+    "immersiveTourShort": "Immersive Tour™",
+    "immersiveTourFull": "SceneFlow Immersive Tour™ (8K 360°)",
+    "mobileAct1": "01 · Wat SceneFlow is",
+    "mobileAct2": "02 · Hoe SceneFlow werkt",
+    "mobileAct3": "03 · Hoe SceneFlow te gelde te maken",
+    "mobileAct4": "04 · Prijzen & Vertrouwen",
+    "footerWhatItIs": "Wat SceneFlow is",
+    "footerHowItWorks": "Hoe SceneFlow werkt",
+    "footerStudioAtlas": "Interactieve Studio-atlas",
+    "footerSocialSmartTv": "Sociale media & smart-tv",
+    "footerAboutLeadership": "Over ons & Leiderschap",
+    "requestAccess": "Toegang aanvragen"
   },
   "floatingNav": {
     "whoItsFor": "Paden",
@@ -2246,17 +2270,34 @@
           "headline": "Beheer 20 Gelijktijdige Klantprojecten tegen 50%–80% Lagere Kosten met Automatisering",
           "description": "Start white-label portalen & PM-creditlimieten, controleer nettomarges op gedeelde Blueprints, stuur de geünificeerde Production Agent aan over Pre-Vis Audio, Keyframe Stills, Motion Clips en MP4 Scènerenders met zelfherstellend [Investigate]-herstel, toets in FlowDirector en lever 70+ talen.",
           "featureIcons": [
-            "producerLaunchpad",
+            "producerStudio",
+            "clientOps",
+            "continuityQuarantine",
             "blueprintShare",
             "productionAgent",
             "scriptSupervisor",
             "budget",
-            "castLocations",
-            "musicScore",
-            "stillsWorkbench",
-            "clipsWorkbench",
+            "byokSecurity",
+            "studioAcademy",
             "multilanguageUi",
             "screeningPlayer"
+          ]
+        },
+        {
+          "id": "producer-ops-academy",
+          "tabLabel": "Producer Hub, Client Operations & Academy",
+          "badge": "Agency OS · RBAC voor meerdere PM's · Druk op ? voor JIT-coach",
+          "headline": "White-label-activiteiten, CRM voor klanten, quarantaine-kluis & Zero-Curve-onboarding",
+          "description": "Alles wat bureaus en productieteams nodig hebben, naast de daadwerkelijke generatie: Producer & Team Studio, Clients & Agency Ops (CRM, SLA Kanban, Funnel- & Vault-beheer), Continuity Quarantine (met verwijderde EXIF-data), BYOK-integratie + mobiele app, en een geïntegreerde Studio Academy met on-demand coaching.",
+          "featureIcons": [
+            "producerStudio",
+            "clientOps",
+            "studioAcademy",
+            "continuityQuarantine",
+            "byokSecurity",
+            "clientIntake",
+            "producerLaunchpad",
+            "blueprintShare"
           ]
         },
         {
@@ -2534,7 +2575,9 @@
     "languageSelectTooltip": "Taal ({language})",
     "inSceneSync": "Synchronisatie binnen de scène",
     "requestPreLaunchAccess": "Toegang vóór de lancering aanvragen",
-    "videoLanguageCount": "{count, plural, =1 {# language} other {# languages}}"
+    "videoLanguageCount": "{count, plural, =1 {# language} other {# languages}}",
+    "supportingCreditsLine": "Credits op basis van gebruik · Geen omzetdeling met bureaus · 14 interfacetalen & 70+ audiotracks",
+    "pricingShort": "Prijzen"
   },
   "twoModes": {
     "eyebrow": "De wrijving die we wegnemen",
@@ -4843,5 +4886,817 @@
     "mute": "Dempen",
     "unmute": "Geluid inschakelen",
     "expandVideo": "Video uitvouwen"
+  },
+  "landingActs": {
+    "whatIs": {
+      "actNumber": "Akte 1",
+      "eyebrow": "Wat SceneFlow is",
+      "headline": "Een geautomatiseerde AI-filmstudio voor speelfilms met behoud van continuïteit — geen clips van 10 seconden.",
+      "summary": "Bekijk live producties in zes genres en zie hoe SceneFlow personages, locaties, kostuums en voice-overs in meer dan 70 talen vastlegt voor speelfilms van meer dan een uur en series met meerdere afleveringen.",
+      "quickLinks": {
+        "formats": "6 afspeelbare formaten",
+        "continuity": "Het ambacht van continuïteit in langlopende producties",
+        "howItWorks": "Ga naar Hoe het werkt",
+        "monetize": "Ga naar: Hoe je geld kunt verdienen"
+      }
+    },
+    "howItWorks": {
+      "actNumber": "Akte 2",
+      "eyebrow": "Hoe SceneFlow werkt",
+      "headline": "Van concept naar deelbaar storyboard in minder dan 30 minuten — gevolgd door geautomatiseerde productie van de 4K-master.",
+      "summary": "Doorloop de tweedelige Blueprint-workflow, de vier studioruimtes, de aangestuurde productielijn met tien stations en de interactieve Studio Atlas.",
+      "quickLinks": {
+        "storyboard": "Storyboard van 30 minuten",
+        "studioTour": "Rondleiding door de studio met vier kamers",
+        "productionLine": "Lijn met 10 stations",
+        "studioAtlas": "Interactieve Studio-atlas"
+      }
+    }
+  },
+  "productionExamplesExtras": {
+    "genreTabs": {
+      "drama": "Cinematografisch drama",
+      "animation": "Animatieserie",
+      "documentary": "Documentaire",
+      "training": "Trainingsreeks",
+      "podcast": "Videopodcast",
+      "memoir": "Levensmemoires"
+    },
+    "liveBadge": "Live",
+    "liveBannerLead": "Storyboard-speler met 15 hoofdstukken en screeningsruimte vandaag live",
+    "liveBannerTail": "Start nu een live Shared Blueprint-speler; full-motion 4K-masters schalen bij goedkeuring."
+  },
+  "blueprintSpotlight": {
+    "badge": "Gedeelde Blueprint & Storyboard-speler met 15 hoofdstukken",
+    "titleLead": "Breng je visie tot leven in",
+    "titleAccent": "Binnen 30 minuten",
+    "titleTail": "— Deel het dan.",
+    "subtitleLead": "Elke Blueprint wordt nu geleverd met een interactieve",
+    "subtitleHighlight": "16:9-speler voor storyboards met voice-over",
+    "subtitleMid": "—compleet met maximaal 15 geïllustreerde hoofdstukken, een filmische voice-over, bij het genre passende achtergrondmuziek en door de maker gepubliceerde meertalige audio. Deel één link voor directe afstemming of goedkeuring door de klant.",
+    "subtitleBefore": "voor",
+    "subtitleTail": "kiezen voor volledige 4K-videoproductie.",
+    "stage1": {
+      "pill": "Fase 1 · Minder dan 30 minuten",
+      "subPill": "Geautomatiseerde zelfbediening",
+      "title": "Gedeelde Blueprint & Storyboard-speler met 15 hoofdstukken",
+      "desc": "Een complete, afspeelbare visuele pitch die je direct kunt genereren en delen – ideaal om verhaalelementen te valideren, familieherinneringen te verzamelen of goedkeuring van de klant te krijgen voordat er productiekosten worden gemaakt.",
+      "bullets": [
+        {
+          "lead": "16:9 Cinema-storyboardspeler:",
+          "body": "Afspelen/pauzeren, navigatie via een hoofdstukkenbalk, schuifbalk, ondertiteling en volledig scherm, direct vanaf de bovenkant van de Blueprint."
+        },
+        {
+          "lead": "Cinematische voice-over + achtergrondmuziek:",
+          "body": "Een hoogwaardige vertelstem, gecombineerd met bij het genre passende achtergrondmuziek die bij elk hoofdstuk soepel naar de achtergrond zakt."
+        },
+        {
+          "lead": "Door de maker beheerde meertalige audio:",
+          "body": "Publiceer vanuit Studio specifieke audiotalen; kijkers schakelen naadloos tussen talen, zonder ongeoorloofde generatie of onnodig verbruik van credits."
+        },
+        {
+          "lead": "Directe deel-link & goedkeuring:",
+          "body": "Stuur één link naar familie, investeerders of klanten om te kijken, luisteren, reageren en goedkeuren."
+        }
+      ],
+      "tags": [
+        "Tot 15 ingesproken hoofdstukken",
+        "Op genre afgestemde score",
+        "Beveiligde link met alleen-lezen-toegang"
+      ]
+    },
+    "stage2": {
+      "pill": "Fase 2 · Bij goedkeuring van Blueprint",
+      "subPill": "Volledige bioscoopupgrade",
+      "title": "Volledige 4K-videoproductie- en vertoningsruimte",
+      "desc": "Zodra het Blueprint (bestaande uit 15 hoofdstukken) is vastgelegd en goedgekeurd, schakelt u naadloos over naar een 4K-productie per scène zonder dat er aanpassingen nodig zijn; elk personage, elk kostuum en elk verhaalelement blijft daarbij behouden.",
+      "bullets": [
+        {
+          "lead": "Archief voor volledig productiescript en continuïteit:",
+          "body": "Werk goedgekeurde hoofdstukken uit tot scripts op shotniveau, met vastgelegde gezichten, kostuums, locaties en rekwisieten voor de personages."
+        },
+        {
+          "lead": "Mixage van meerstemmige dialogen, SFX en filmmuziek:",
+          "body": "Selecteer stemmen voor individuele personages, voeg lagen van aangepaste geluidseffecten en speciaal gecomponeerde muziekfragmenten toe, en bekijk het resultaat in de Screening Room."
+        },
+        {
+          "lead": "4K-stilstaande beelden, full-motion Veo/Omni-clips & nasynchronisatie in meer dan 70 talen:",
+          "body": "Lever een 4K-bioscoopversie op dezelfde dag of render de uiteindelijke masters van de afleveringen pas nadat iedereen het eens is over het verhaal."
+        }
+      ],
+      "tags": [
+        "Geen verspilling van renderbudget",
+        "Geschikt voor 4K-cinema en full-motion"
+      ]
+    },
+    "scenarios": [
+      {
+        "title": "Creators & filmmakers",
+        "body": "Zet een pitch in minder dan 30 minuten om in een speelbaar storyboard met voice-over en 15 hoofdstukken; toets de impact van het verhaal bij samenwerkingspartners of financiers voordat je investeert in 4K-motionrenders."
+      },
+      {
+        "title": "Zelfservice voor familiegeschiedenis en memoires",
+        "body": "Genereer een geautomatiseerd storyboard-ontwerp en deel direct de Storyboard Player-link met familie en vrienden; iedereen kan kijken, luisteren en herinneringen toevoegen vóór de uiteindelijke filmproductie."
+      },
+      {
+        "title": "White-labelbureaus en -agenten",
+        "body": "Met self-service Blueprints kunnen makelaars en makelaarskantoren een visueel storyboard met voice-over rechtstreeks met klanten delen, zodat deze snel goedkeuring kunnen geven voordat de volledige 4K-productie wordt aangeschaft."
+      }
+    ],
+    "ctaPrimary": "Ervaar een live, gedeelde Blueprint-speler",
+    "ctaSecondary": "Bekijk voorbeelden van liveproducties"
+  },
+  "sceneProductionLine": {
+    "badge": "Een kijkje bij de Production Stage · Productielijn voor scènes met 10 stations",
+    "titleLead": "Begin met een referentiepunt van experts.",
+    "titleAccent": "Stuur elk detail aan in begrijpelijke taal.",
+    "subtitle": "Worstel nooit meer met een leeg invoerveld en neem geen genoegen met 'black-box'-AI-output die je niet kunt bijsturen. SceneFlow creëert een hoogwaardige basis voor alle 10 stadia en geeft je vervolgens de regisseursmicrofoon in handen, zodat je natuurlijke instructies kunt inspreken of typen voor elk shot, elk spoor en elk frame.",
+    "modeBaseline": "1. Referentiekader van experts",
+    "modeDirected": "2. Spreek of typ om aan te sturen",
+    "stationPrefix": "Station",
+    "overrideActive": "Overbrugging door directeur actief · Basislijn weergeven",
+    "viewingBaseline": "Basislijn bekijken · Voorbeeldweergave (gericht)",
+    "stationOutput": "Output van het station:",
+    "nextPrefix": "Volgende:",
+    "step1Label": "Stap 1 · Referentiekader van experts",
+    "autoBuilt": "Automatisch gebouwd",
+    "step2Label": "Stap 2 · Spreek of typ de routebeschrijving",
+    "appliedLabel": "Gesolliciteerd ✓",
+    "clickToPreview": "Klik voor een voorbeeld",
+    "resultLabel": "Resultaat:",
+    "bottomNote": "Regisseer een specifiek moment handmatig via spraak of tekst, of laat de Production Agents van SceneFlow de volledige scène uitvoeren, terwijl jij de eindregie in handen houdt.",
+    "ctaExamples": "Bekijk speelbare voorbeelden",
+    "ctaStartDirecting": "Begin met regisseren in de studio",
+    "phases": {
+      "plan-sound": "Plan & Sound",
+      "visuals-motion": "Beeld & Beweging",
+      "review-ship": "Controleren, snijden en verzenden"
+    },
+    "stations": {
+      "direction": {
+        "label": "Richting",
+        "phaseLabel": "Plan & Sound",
+        "tagline": "Elk shot wordt gepland voordat er ook maar één frame wordt gerenderd.",
+        "headline": "Ga uit van een solide filmische basis – en regisseer vervolgens elk shot.",
+        "baselineTitle": "Volledige baseline per shot",
+        "baselineSummary": "SceneFlow stelt automatisch concepten op voor camerakader, lens, blocking, tempo, audio-aanwijzingen, muziekbeats, stills en bewegingsintentie voor elke shot.",
+        "directorCommand": "Maak van shot 3 een krappe 'over-the-shoulder'-opname uit de losse hand, houd het beeld twee seconden vast op de trillende hand vóór de overgang, en verander de belichting naar koud natriumlicht.",
+        "directedOutcome": "Shot 3 past de kadrering, de lens (35 mm → 85 mm), de duur van het beeld en de belichtingssfeer aan voor audio-, stilstaand-beeld- en clip-prompts, terwijl shots 1, 2 en 4 ongewijzigd blijven.",
+        "deliverable": "Gestructureerd pakket voor opname-aansturing (Camera · Audio · Muziek · Stills · Clips)",
+        "nextStationLabel": "02 · Audio",
+        "badges": [
+          "Elk schot gedekt",
+          "Spraak of tekst",
+          "Zero-prompt-syntaxis"
+        ]
+      },
+      "audio": {
+        "label": "Audio",
+        "phaseLabel": "Plan & Sound",
+        "tagline": "Dialoog en geluidseffecten per shot in meer dan 70 talen.",
+        "headline": "Directe dialoog van personages en gemotiveerde geluidseffecten bij elk shot.",
+        "baselineTitle": "Bij de cast passende stemmen & getimede geluidseffecten",
+        "baselineSummary": "Elke regel wordt ingesproken volgens het vastgelegde stemprofiel van je cast en gecombineerd met op het ritme afgestemde omgevingsgeluiden (SFX) – klaar voor lokalisatie in meer dan 70 talen.",
+        "directorCommand": "Laat Marcus zijn zin zachter uitspreken – bijna binnensmonds – en leg tijdens de pauze een zwaar, metaalachtig gezoem van een transformator en het geluid van verre sneeuwwind eronder.",
+        "directedOutcome": "De stemvoordracht verschuift naar ingehouden spanning, terwijl twee afzonderlijke SFX-stems zich vastzetten op de beatmarkers, gesynchroniseerd voor alle doeltaaltracks.",
+        "deliverable": "Dialoog- en SFX-stems per shot (beschikbaar in meer dan 70 talen)",
+        "nextStationLabel": "03 · Vertelling",
+        "badges": [
+          "Meer dan 70 talen",
+          "Spraakvergrendeling voor Cast",
+          "SFX per shot"
+        ]
+      },
+      "narration": {
+        "label": "Vertelling",
+        "phaseLabel": "Plan & Sound",
+        "tagline": "Voice-over over meerdere shots die het verhaal voortstuwt.",
+        "headline": "Verweef aangepaste voice-overs door meerdere shots heen.",
+        "baselineTitle": "Overlay-spoor voor de verteller",
+        "baselineSummary": "Voeg op maat gemaakte voice-overs toe die naadloos over meerdere shots heen lopen – speciaal ontwikkeld voor trainingsmodules, memoires, documentaires en rondleidingen door vastgoed.",
+        "directorCommand": "Voeg over de shots 2 tot en met 4 een warme, beschouwende voice-over toe die uitlegt waarom dit onderstation belangrijk was voor de stad, en die eindigt vlak voor de vlamboog.",
+        "directedOutcome": "Een doorlopend vertelspoor over meerdere shots beslaat de cuts 2 tot en met 4, inclusief natuurlijke adempauzes en automatische volumeverlaging van de muziek.",
+        "deliverable": "Doorlopende voice-over over meerdere shots",
+        "nextStationLabel": "04 · Muziek",
+        "badges": [
+          "Beslaat meerdere shots",
+          "Training en memoires",
+          "Automatisch gedempt"
+        ]
+      },
+      "music": {
+        "label": "Muziek",
+        "phaseLabel": "Plan & Sound",
+        "tagline": "Op maat gemaakte filmmuziek, afgestemd op de emotionele boog.",
+        "headline": "Creëer en regisseer originele muziek die de scène vooruithelpt.",
+        "baselineTitle": "Bij het genre passende achtergrondmuziek",
+        "baselineSummary": "SceneFlow voorziet de emotionele momenten van de scène van een soundtrack met instrumentatie van bioscoopkwaliteit, die voldoende ruimte laat voor dialoog en voice-over.",
+        "directorCommand": "Houd de strijkers ingetogen tijdens de afdaling in het trappenhuis en laat vervolgens het lage koper en de pulserende percussie aanzwellen op het moment dat de koperen stroomrails ontbranden.",
+        "directedOutcome": "De dynamische spanningsboog transformeert van ijle strijkers → aanzwellend koper → percussieve piek, waarbij het moment van ontsteking exact op het juiste beeldkader valt.",
+        "deliverable": "Stem van de geregisseerde originele filmmuziek",
+        "nextStationLabel": "05 · Continuïteit",
+        "badges": [
+          "Op maat gemaakte muziekfragmenten",
+          "Synchronisatie van de spanningscurve",
+          "Dialoog-headroom"
+        ]
+      },
+      "continuity": {
+        "label": "Continuïteit",
+        "phaseLabel": "Beeld & Beweging",
+        "tagline": "Extractie van referentie uit 8K-master, RGBA-uitsneden & JIT-vergrendelingen.",
+        "headline": "Zet vast wat constant blijft. Zoom in op 8K-masters voor referentiepunten zonder verloop.",
+        "baselineTitle": "Referentiematrix met scènebereik (Nano Banana 3)",
+        "baselineSummary": "Combineer vooraf gerenderde vastleggingen van cast, kostuums, locaties en rekwisieten met Nano Banana 3 8K-masteruitsneden (zoom-naar-referentie) en transparante RGBA-vrijstellingen, waarbij pixel-exacte detailopnamen uit één master worden gehaald in plaats van uit afzonderlijke generaties die onderling kunnen afwijken.",
+        "directorCommand": "Schaal onze goedgekeurde overzichtsshot van de kluis op naar 8K, snijd het verschroeide bedieningspaneel uit als een statische 'prop plate' en isoleer Marcus's met sneeuw doordrenkte oranje overall als een RGBA-uitsnede.",
+        "directedOutcome": "De kernidentiteit blijft behouden, terwijl de 8K-master pixel-exacte referentiebeelden van rekwisieten en kostuums oplevert tegen nul extra generatiekosten – zonder dat eerdere scènes worden overschreven.",
+        "deliverable": "Geverifieerde cast, 8K-bijgesneden rekwisiet-/set-opnames & RGBA-uitsneden",
+        "nextStationLabel": "06 · Filmbeelden",
+        "badges": [
+          "8K Zoom-naar-Ref",
+          "RGBA-uitsneden (NB3)",
+          "1-op-1-identiteitsvergrendeling"
+        ]
+      },
+      "stills": {
+        "label": "Filmbeelden",
+        "phaseLabel": "Beeld & Beweging",
+        "tagline": "Nano Banana 3-keyframes, correcties aan harde maskers & 8K-upscale.",
+        "headline": "Zet 4K/8K-actie-keyframes op en verfijn details met pixel-vergrendelde maskers.",
+        "baselineTitle": "Continuïteitsvergrendelde keyframes & Hard-Mask Studio",
+        "baselineSummary": "Genereer haarscherpe actie-stills die geschikt zijn voor 4K-bioscoopmontages of nauwkeurige bewegings-previs, en schilder vervolgens een Nano Banana 3-hardmasker om een specifiek rekwisiet, bord of hand te herstellen, terwijl alle niet-gemaskeerde pixels onaangeroerd blijven.",
+        "directorCommand": "Maskeer alleen het telemetriescherm bovenin tot scherpe, groene fosfortekst en laat corona-reflecties over de natte vloer lopen – houd de drie acteurs en de camerakadering pixelvast op hun plek.",
+        "directedOutcome": "Nano Banana 3 regenereert uitsluitend het gemaskeerde weergavegebied, terwijl de gezichten van de acteurs, de kostuums en de architectuur op de achtergrond 100% intact blijven, klaar voor 4K/8K-mastering.",
+        "deliverable": "Goedgekeurde 4K/8K-actiestills (maskers verfijnd & klaar voor de master)",
+        "nextStationLabel": "07 · Clips",
+        "badges": [
+          "Aan pixels gekoppelde maskers",
+          "4K- en 8K-upscaling",
+          "Pre-visualisatie van exacte bewegingen"
+        ]
+      },
+      "clips": {
+        "label": "Fragmenten",
+        "phaseLabel": "Beeld & Beweging",
+        "tagline": "Volledige bewegingsopnamen die zijn gemaakt om in masteropnamen te worden gemonteerd.",
+        "headline": "Regisseer full-motion clips die worden gemonteerd tot scènes, hoofdstukken en masters.",
+        "baselineTitle": "Op beweging gebaseerde scènefragmenten",
+        "baselineSummary": "Goedgekeurde 4K-keyframes worden geanimeerd tot clips met vloeiende beweging en behoud van continuïteit, die zo zijn ontworpen dat ze naadloos kunnen worden samengevoegd tot complete scènes, hoofdstukken en mastervideo's.",
+        "directorCommand": "Voer voor shot 4 een langzame dolly-beweging naar voren uit, gecombineerd met flikkerend booglicht van boven; zorg ervoor dat Mateo’s voetenwerk geaard en natuurlijk oogt, zonder abrupte camerabewegingen.",
+        "directedOutcome": "De full-motion clip sluit naadloos aan op het goedgekeurde startframe, met gecontroleerde dolly-bewegingen, realistisch flikkeren van de boog en strakke in- en uitloopmomenten.",
+        "deliverable": "Full-motion clips → Scène-, hoofdstuk- en mastervideo's",
+        "nextStationLabel": "08 · FlowDirector",
+        "badges": [
+          "Full-motion clips",
+          "Scène → Hoofdstuk → Master",
+          "Aan keyframes gekoppeld"
+        ]
+      },
+      "flowdirector": {
+        "label": "FlowDirector",
+        "phaseLabel": "Controleren, snijden en verzenden",
+        "tagline": "Jouw AI-regiesupervisor bij elke versie.",
+        "headline": "Deskundige AI-analyse van stills, clips en volledige scènes – inclusief concrete verbeterpunten.",
+        "baselineTitle": "Geautomatiseerde audit van cinematografie en continuïteit",
+        "baselineSummary": "FlowDirector inspecteert elk stilstaand beeld, elke videoclip en elke gemonteerde scène, en signaleert daarbij continuïteitsfouten, onderbrekingen in de kijklijnen, tempodips en concrete verbeterpunten.",
+        "directorCommand": "Controleer shots 1 tot en met 6 op eventuele continuïteitsfouten of afwijkingen in de kijkrichting, en pas bij shot 4 de aanbevolen krappere kadrering toe.",
+        "directedOutcome": "FlowDirector signaleert een subtiele afwijking in de kijklijn in shot 4, voert de nauwkeurige correctie met één klik uit en verhoogt de gereedheid van de scène van 86% naar 98%.",
+        "deliverable": "Op kwaliteit gecontroleerde stills, clips en scène-cuts",
+        "nextStationLabel": "09 · Mixer",
+        "badges": [
+          "Stillbeelden · Fragmenten · Scène",
+          "Concrete feedback",
+          "Solliciteren met één klik"
+        ]
+      },
+      "mixer": {
+        "label": "Mixer",
+        "phaseLabel": "Controleren, snijden en verzenden",
+        "tagline": "Volledige redactionele controle over de full-motion scène.",
+        "headline": "Verfijn elke knip, stem en fade in één broadcast-tijdlijn.",
+        "baselineTitle": "Vooraf gesynchroniseerde samenstelling van scènes uit meerdere sporen",
+        "baselineSummary": "Videoclips, dialogen, voice-over, geluidseffecten en originele muziek worden kant-en-klaar aangeleverd op een tijdlijn met meerdere sporen, voor volledige precisie bij de montage.",
+        "directorCommand": "Kort het begin van shot 2 met een halve seconde in, verhoog het volume van het commentaar met 2 dB ten opzichte van de brom van de transformator, en laat de muziek uitlopen in het zwart.",
+        "directedOutcome": "Shot 2 wordt strak aangesloten, de automatiseringscurve van de voice-over gaat ter hoogte van de brom 2 dB omhoog en het staartje van de muziek vloeit soepel over in de fade-out.",
+        "deliverable": "Voor uitzending gemixte master van een scène met volledige beweging",
+        "nextStationLabel": "10 · Streams",
+        "badges": [
+          "NLE met meerdere sporen",
+          "Volledige bewerkingscontrole",
+          "Uitzendniveaus"
+        ]
+      },
+      "streams": {
+        "label": "Streams",
+        "phaseLabel": "Controleren, snijden en verzenden",
+        "tagline": "Eén geregisseerde scène. Elke wereldwijde taalstream.",
+        "headline": "Beheer en lever gesynchroniseerde meertalige streams vanuit één montage.",
+        "baselineTitle": "Master-versie + gelokaliseerde stream-hub",
+        "baselineSummary": "Zet de beeldmontage, geluidseffecten en muziek één keer vast, en beheer vervolgens meerdere gesynchroniseerde taalsporen zonder opnieuw te hoeven monteren of synchronisatieverlies op te lopen.",
+        "directorCommand": "Publiceer Spaanse, Japanse en Portugese streams op basis van deze definitieve montage, waarbij de oorspronkelijke mix van geluidseffecten en muziek behouden blijft.",
+        "directedOutcome": "Drie gelokaliseerde spraaksporen vallen frame-nauwkeurig in fase met de mastervideo, de geluidseffecten en de muziek – klaar voor wereldwijde vertoning en export.",
+        "deliverable": "Wereldwijde meertalige masterstreams",
+        "nextStationLabel": "01 · Regie (Volgende scène)",
+        "badges": [
+          "Meertalige streams",
+          "Vastgelegde geluidseffecten en muziek",
+          "Wereldwijde levering"
+        ]
+      }
+    }
+  },
+  "keyFeaturesExtras": {
+    "subtitleUnified": "Bekijk elk scherm en elk bedieningselement in de Interactive Studio Atlas, bekijk onbewerkte live-opnames of blader op basis van gebruiksscenario's.",
+    "tabStudioAtlas": "Studio Atlas",
+    "tabStudioAtlasTitle": "Bekijk alle 7 studioschermen, 40 werkruimtes en de begeleidende uitleg in 7 talen.",
+    "tabLiveWalkthroughs": "Live rondleidingen",
+    "tabLiveWalkthroughsTitle": "Bekijk echte, onbewerkte in-app videorondleidingen van SceneFlow Studio",
+    "atlasStatsSuffix": "Kernschermen · Werkruimtes · Bedieningselementen · 7-Lang Studio Voice",
+    "atlasHeadline": "Verken elk scherm, elk tabblad en elk bedieningselement hier",
+    "atlasDescription": "Selecteer een van de onderstaande werkruimtes om de Interactive Studio Atlas direct uit te klappen, inclusief Spotlight X-Ray-markers, een directe zoekfunctie voor bedieningselementen en gesproken toelichting in zeven talen – zonder dat er een nieuw venster nodig is.",
+    "showAtlasCta": "Toon Interactive Studio Atlas",
+    "atlasScreens": {
+      "dashboard": {
+        "title": "Dashboard",
+        "badge": "Commandocentrum"
+      },
+      "projects": {
+        "title": "Projecten",
+        "badge": "Kanban & catalogus"
+      },
+      "series-room": {
+        "title": "Serieruimte",
+        "badge": "Gedeelde Bijbel en canon"
+      },
+      "producer-team": {
+        "title": "Producent & team",
+        "badge": "Bureau & White-label"
+      },
+      "blueprint-room": {
+        "title": "Tekeningenruimte",
+        "badge": "QA voor script en resonantie"
+      },
+      "production-stage": {
+        "title": "Production StageIJN",
+        "badge": "Cinema Line met 10 stations"
+      },
+      "screening-room": {
+        "title": "Screening Room",
+        "badge": "Beoordeling & wereldwijde export"
+      }
+    }
+  },
+  "monetizeHub": {
+    "eyebrow": "Deel 03 · Hoe SceneFlow te gelde te maken · Eén credit-engine · Twee manieren om te bouwen",
+    "titleLead": "Verander één productiemotor in",
+    "titleAccent": "Twee geautomatiseerde verdienmodellen.",
+    "subtitle": "Schaal terugkerende filmische producties, documentaires en podcastseries op voor geautomatiseerde inkomstengenerering via social media en smart-tv — of beheer een 100% white-label videostudio voor klanten die videobiografieën, 8K 360°-rondleidingen voor vastgoed en trainingsfilms levert, zonder enige afdracht van inkomsten.",
+    "mobileTabSocial": "Social & Smart TV",
+    "mobileTabWhiteLabel": "White-labelstudio's",
+    "social": {
+      "eyebrow": "Traject 1 · Monetarisering via social media en smart-tv",
+      "title": "Filmische, documentaire- en podcastseries",
+      "badge": "Met automatisering",
+      "formats": [
+        "Filmische series en films",
+        "Documentaire serie",
+        "Geautomatiseerde podcastserie",
+        "70+ Taal-MLA"
+      ],
+      "description": "Vergrendel één universum in uw Continuity Vault en automatiseer terugkerende afleveringen in filmseries, documentaires en videopodcasts. Stapel YouTube Smart TV midroll AdSense ($4–$10+ RPM), geautomatiseerde Shorts/Reels-clippakketten, MLA-bereik in meer dan 70 talen, merksponsoring, Patreon- en Tubi/FAST-licenties.",
+      "bullets": [
+        {
+          "lead": "Minder dan 30 minuten:",
+          "body": "Deel een geïllustreerde verteld storyboard-speler van 15 hoofdstukken met partituur voordat de volledige 4K-productie plaatsvindt"
+        },
+        {
+          "lead": "Geautomatiseerde seriepijplijn:",
+          "body": "Batch-afleveringsrichting, MLA-audiotracks in meer dan 70 talen en YouTube Hype-lanceringswaarschuwingen in uur 1"
+        },
+        {
+          "lead": "",
+          "body": "Audience Resonance™ verhaal QA gebouwd om het genereren van inkomsten en advertentie-RPM tijdens het YPP te beschermen"
+        }
+      ],
+      "ctaPrimary": "Ontdek het sociale en slimme tv-pad",
+      "ctaSecondary": "Bekijk kredietprijzen"
+    },
+    "whitelabel": {
+      "eyebrow": "Pad 2 · White-Label Client Studios (VSP's)",
+      "title": "Videomemoires, vastgoed- en merkstudio's",
+      "badge": "0% omzetaandeel",
+      "formats": [
+        "Video-memoires",
+        "Vastgoed + 8K 360° Tours™",
+        "Training en SOP's",
+        "Merkfilms"
+      ],
+      "description": "Gebruik SceneFlow als uw onzichtbare backend met bulkkredietniveaus, 80%-88% nettomarges en merkeigen klantportals voor videomemoires, Real Estate 8K 360° Immersive Tours™, training/SOP's en merkfilms.",
+      "bullets": [
+        {
+          "lead": "Geautomatiseerde zelfbedieningsBlueprint's:",
+          "body": "Klanten en makelaars delen de Storyboard Player (met 15 hoofdstukken) met familie of kopers ter goedkeuring, voordat ze de 4K-productie bestellen."
+        },
+        {
+          "lead": "Belangrijkste vastgoed-add-on:",
+          "body": "Interactieve 8K 360°-kamerpanorama's, voor-en-na-beelden van renovaties, live-evenementen & synchronisatie met makelaars (EN/ES/JA/TH)"
+        },
+        {
+          "lead": "",
+          "body": "100% white-label intake, aangepaste domeinen & Enterprise-schaling"
+        }
+      ],
+      "ctaPrimary": "Ontdek white-label studio's",
+      "ctaSecondary": "Live 8K 360°-tourdemo"
+    },
+    "filterLabel": "Hieronder weergeven:",
+    "filterAll": "Beide paden",
+    "filterSocial": "Traject 1: Social & Smart TV",
+    "filterWhiteLabel": "Traject 2: White-label & vastgoed"
+  },
+  "indieMonetization": {
+    "eyebrow": "Traject 1 · Monetarisering via social media & smart-tv · Met automatisering",
+    "titleLead": "Automatiseer filmische, documentaire- en podcastseries.",
+    "titleAccent": "Beheers Smart TV- en social-bereik.",
+    "subtitle": "Publiek kijkt steeds vaker naar YouTube-documentaires, onafhankelijke films en videopodcastseries op smart-tv's in de woonkamer dan via traditionele streaming-apps. Leg één 'series bible' vast, automatiseer de productie van terugkerende afleveringen en nasynchronisatie in meer dan 70 talen, en combineer vijf elkaar versterkende inkomstenstromen uit social media en streaming.",
+    "smartTvCaption": "Smart-tv-format voor de woonkamer (30–60 minuten)",
+    "smartTvBadge": "100x Shorts-RPM",
+    "mobileTabs": {
+      "scifi": "Cinematografisch",
+      "docs": "Documentaire",
+      "podcast": "Podcasts"
+    },
+    "lanes": {
+      "scifi": {
+        "badge": "Baan 1 · Cinematic Series",
+        "metric": "7-daagse Hype IP",
+        "title": "Sci-fi/dramaseries en speelfilms in een gedeeld universum",
+        "body": "Leg de cast, locaties en toon vast in Series Room, automatiseer terugkerende afleveringen en stel vervolgens versies van 45 tot 60 minuten (speelfilmlengte) samen voor de tv-filmavond. Stuur de dialoogcontinuïteit door naar Veo 3.1 en de kinetische actie naar Kling, en activeer vervolgens de YouTube-hypemeldingen voor het eerste uur."
+      },
+      "docs": {
+        "badge": "Lane 2 · Documentaireserie",
+        "metric": "$4–$10+ Tier-1 RPM",
+        "title": "Documentaires, diepgaande wetenschapsprogramma's & historische docudrama's",
+        "body": "Kijkers in de woonkamer bingewatchen actief diepgaande programma's van 30 tot 60 minuten over de ruimte, natuurkunde, oude beschavingen, technische hoogstandjes en bedrijfsgeschiedenis. Combineer Express 4K Cinema met geautomatiseerde historische reconstructies voor extreem lage rekenkosten, een hoge retentie en voor adverteerders aantrekkelijke RPM's."
+      },
+      "podcast": {
+        "badge": "Lane 3 · Podcastserie",
+        "metric": "Geautomatiseerd ritme",
+        "title": "Geautomatiseerde videopodcast- en visuele-essayreeks",
+        "body": "Produceer wekelijkse programma's met meerdere presentatoren, diepgaande uitlegvideo's of commentaarnetwerken, gebruikmakend van consistente studioconcepten en gekloonde of gelicentieerde stemmen. Genereer automatisch volledige 16:9-videoafleveringen voor YouTube en Spotify, nasynchronisaties in meer dan 70 talen (MLA) en verticale hoogtepunten (Shorts/Reels) om sponsorinkomsten via meerdere kanalen te genereren."
+      }
+    },
+    "stackTitle": "De 5-laagse omzetstructuur voor indie-AI-studio's",
+    "stackSubtitle": "AdSense ($1,50–$10+ RPM) · 70+ MLA · Sponsors ($15–$35 CPM) · Patreon · Tubi/FAST (100% IP)",
+    "stackNote": "Eén IP-portfolio met gegarandeerde continuïteit · Vijf cumulerende inkomstenstromen",
+    "layers": [
+      {
+        "tag": "$1,50–$10+ RPM",
+        "title": "Smart TV-mid-roll-AdSense",
+        "detail": "Documentaires, diepgaande wetenschappelijke video's en indie-films van 30 tot 60 minuten maken 4 tot meer dan 6 mid-roll-advertentieplekken en premium CPM-tarieven voor tv-kijken in de woonkamer mogelijk – 100 keer hoger dan de RPM van $ 0,03 voor Shorts."
+      },
+      {
+        "tag": "2 tot 4 keer groter wereldwijd bereik",
+        "title": "MLA-multiplier voor meer dan 70 talen",
+        "detail": "Voeg audiotracks in het Spaans, Portugees, Hindi, Arabisch, Japans en Thai (ingesproken door moedertaalsprekers) toe aan dezelfde YouTube-video via 'Multi-Language Audio', zonder de beelden opnieuw te hoeven monteren."
+      },
+      {
+        "tag": "$15–$35 CPM",
+        "title": "Mid-roll merksponsoring",
+        "detail": "Sponsors uit de sectoren tech, gaming, VPN, onderwijs en AI kopen in op basis van de gemiddelde kijksnelheid – niet het ruwe aantal abonnees – waardoor doorbraak-releases veranderen in gesponsorde afleveringen die $5.000 tot meer dan $15.000 opleveren."
+      },
+      {
+        "tag": "$1.000 – $10.000+/maand",
+        "title": "Patreon, lidmaatschappen & betaalde hype",
+        "detail": "Zet superfans om in terugkerende leden met vroege toegang, 'series bibles', workflows van achter de schermen, stemrondes voor verhaallijnen en YouTube Paid Hype tijdens de lanceringsweek."
+      },
+      {
+        "tag": "Behoud 100% van de intellectuele eigendom",
+        "title": "Licentiëring van Tubi- en FAST-catalogi",
+        "detail": "Bundelde voltooide speelfilms (45–90 minuten) en seizoenen met meerdere afleveringen voor niet-exclusieve FAST-streamingdeals op Tubi, Freevee en Filmhub, met behoud van het volledige intellectuele eigendom."
+      }
+    ],
+    "safeguardBadge": "Ontwikkeld om te voldoen aan YouTube's beleid inzake niet-authentieke content en de advertentie-RPM te beschermen.",
+    "safeguardBody": "YouTube stopt met het monetizen van generieke, door prompt-spam gegenereerde clips, maar beloont actief originele, door mensen geregisseerde verhalende films. SceneFlow vervangt zes losstaande abonnementen door Audience Resonance™ (story-QA, Continuity Vault-beveiliging, hybride Veo/Kling-beweging, MLA-synchronisatie voor meer dan 70 talen en 'Hour-1 Hype'-lanceringsmeldingen).",
+    "safeguardBullets": [
+      "Behoud van de daadwerkelijke verhaallijn (geen willekeurige fragmenten)",
+      "Ingebouwde e-mailtriggers voor de 7-daagse YouTube-hype",
+      "Openbaarmaking van synthetische media & RPM-waarborgen"
+    ],
+    "ctaPrelaunch": "Toegang vóór de lancering aanvragen",
+    "ctaLaunch": "Start je indie-studio ($9)",
+    "ctaCompare": "Vergelijk Creator- en Studio-abonnementen"
+  },
+  "videoServicesExtras": {
+    "pathBadge": "Traject 2 · White-label klantstudio's",
+    "mobileStrip": {
+      "blueprint": "Blueprint",
+      "express4k": "Express 4K",
+      "fullMotion": "Volledig beweegbaar",
+      "netSuffix": "netto"
+    },
+    "ladderDisclosureTitle": "White-label aanbodladder ($29 / $149 / $599) & berekening van credits",
+    "ladderDisclosureSubtitle": "80%–88% nettomarge · 0% omzetaandeel · Uitsplitsing: $149 Pro & $599 Scale",
+    "ladderEyebrow": "Unit-economie van de white-label studio · Klantaanbodladder van $29 / $149 / $599",
+    "ladderTitle": "Behoud een nettomarge van 80%–88% op self-service Blueprints, Express 4K en Full-Motion Films.",
+    "zeroRevShare": "0% SceneFlow-omzetaandeel",
+    "creditTiersLink": "Creditniveaus ($149 Pro · $599 Scale) →",
+    "tiers": [
+      {
+        "price": "$29",
+        "offer": "Betaalde Blueprint-pas",
+        "badge": "Zelf-financierende leadmagneet",
+        "compute": "~$3,90 aan rekenkracht",
+        "pm": "0 min PM ($0)",
+        "profit": "+$25 nettowinst",
+        "margin": "~86% marge",
+        "detail": "Geautomatiseerde klantintake, gestructureerde Blueprint- & Audience Resonance™-score. Kwalificeert kopers en levert tegoed op voor film-upgrades."
+      },
+      {
+        "price": "$149",
+        "offer": "Express 4K-bioscoop / Tour met stilstaand beeld en audio",
+        "badge": "Voorbeeld van een white-label klant-storefrontniveau",
+        "compute": "~6 dollar aan rekenkracht",
+        "pm": "~15 min. PM (~$12)",
+        "profit": "+$131 nettowinst",
+        "margin": "~88% marge",
+        "detail": "Geautomatiseerde 4K-beelden, Ken Burns-animatie, gekloonde of op de foto afgestemde AI-voice-over en stereomuziek – allemaal nog dezelfde dag geleverd; ideaal voor levensverhalen en snelle vastgoedpresentaties."
+      },
+      {
+        "price": "$599",
+        "offer": "Full-motion 4K-film / Interactieve rondleiding",
+        "badge": "Door PM aangestuurd topsegment",
+        "compute": "~$34 aan rekenkracht",
+        "pm": "~90 min PM (~$88)",
+        "profit": "+$477 nettowinst",
+        "margin": "~80% marge",
+        "detail": "Door een projectmanager aangestuurde full-motion scènes, hybride live-action montages, virtuele inrichting van de volledige ruimte en een begeleide interactieve vastgoedtour met nasynchronisatie in meer dan 70 talen."
+      }
+    ],
+    "previewStorefrontDemo": "Bekijk een voorbeeld van een white-label klanten-storefront ($149-demo) →",
+    "previewStorefrontShort": "Bekijk een voorbeeld van een white-label klant-storefront →",
+    "proMath": {
+      "title": "$149/maand Operator Pro · 10.000 cr/maand",
+      "badge": "Bulkpakket van $0,0100/cr ontgrendeld",
+      "item1Lead": "Express 4K / Tour met stilstaande beelden en audio:",
+      "item1Body": "~600 cr (~$6–$9 aan creditkosten) + ~15 min projectmanagement → $149 klanttarief = +$131 netto (~88% marge). De inbegrepen 10.000 cr/maand dekt ~16 klantorders ($2.384 bruto/maand).",
+      "item2Lead": "Full-motion 4K-film / Interactieve rondleiding:",
+      "item2Body": "~3.400 credits (~$34 aan creditkosten) + ~90 min. projectmanagement → $599 klanttarief = +$477 netto (~80% marge). Klantopdracht nr. 1 betaalt Operator Pro drie keer terug."
+    },
+    "scaleMath": {
+      "title": "$599/mnd Agency Scale · 45.000 cr/mnd",
+      "badge": "10 PM-zitplaatsen · Aangepast domein",
+      "item1Lead": "High-Volume Express Slate:",
+      "item1Body": "45.000 inbegrepen credits per maand (à ca. $0,0133 per credit in bundelvorm) maken ca. 75 Express 4K-bestellingen mogelijk (à ca. 600 credits per stuk) tegen een klanttarief van $149, wat neerkomt op $11.175 bruto per maand bij een omzetdeling van 0%.",
+      "item2Lead": "Gevarieerd aanbod van luxe makelaars- en agentschapsdiensten:",
+      "item2Body": "10 Full-Motion 4K-tours (~34.000 cr à $599) + 18 Express-tours (~10.800 cr à $149) = $8.672/maand bruto, vóór tegoedaanvullingen van $250 / 25.000 cr ($0,0100/cr)."
+    }
+  },
+  "immersiveTour": {
+    "eyebrowPrimary": "Optionele vastgoed-add-on · SceneFlow Immersive Tour™",
+    "eyebrowSecondary": "Aangedreven door Nano Banana 3 · 8K 360° & 3D-diepte",
+    "titleLead": "Til vastgoedpakketten naar een hoger niveau met",
+    "titleAccent": "SceneFlow Immersive Tour™",
+    "subtitle": "Een optionele, lucratieve toevoeging voor vastgoedaanbod die kopers een unieke, interactieve 360°-ervaring biedt, aanvullend op de promotievideo's en de uitgebreide rondleidingsvideo (Master Walkthrough Video) van de woning. U produceert de content eenmalig via SceneFlow Blueprint & Production en kiest vervolgens voor levering als stilstaande beelden met audio (lagere kosten en snellere levering op dezelfde dag) of als volledige video (4K-vluchten door de woning onder regie van een projectmanager, voor-en-na-beelden van renovaties, live-evenementen en meertalige voice-overs van de makelaar) — 100% white-label en eenvoudig te integreren op elke makelaarswebsite.",
+    "ctaExperienceDemo": "Ervaar de live tour (/tour/demo)",
+    "ctaStudio": "White-label tourstudio",
+    "tab360": "8K 360°-kamerpanorama",
+    "tabAerial": "4K-luchtvlucht",
+    "roomGreatRoom": "Ruime woonkamer aan zee",
+    "roomGreatRoomShort": "Grote ruimte 360°",
+    "roomKitchen": "Renovatie van een professionele keuken",
+    "roomKitchenShort": "Chef’s Kitchen 360°",
+    "aerialLocationBadge": "Malibu, CA · Vlucht tijdens het gouden uur",
+    "viewerHint360": "Sleep om 360° rond te kijken · Nano Banana 3 · Gebruik + / − om in of uit te zoomen",
+    "panoCaptionEyebrow": "742 Oceanfront Terrace · Malibu, CA · 8K 360°-equirectangulaire orbiter",
+    "panoCaptionDesc": "Gekoppeld aan N/O/Z/W-richtplaten via Nano Banana 3 — geen LiDAR-opstelling vereist.",
+    "openFullTour": "Volledige rondleiding openen",
+    "openPlayer": "Speler openen",
+    "portalBadge": "Live-portaal · 9 ruimtes · 27 diepgaande sessies · EN / ES / JA / TH",
+    "aerialHeadline": "Verken 8K 360°-beelden (N/O/Z/W) en vergelijk verbouwingen, evenementen en uitbreidingen.",
+    "audioHearSample": "Beluister een voorbeeld van de voice-over door de agent:",
+    "audioPlayingPrefix": "Vertelling van de spelende agent:",
+    "miniCards": {
+      "orbiterLive": "Live",
+      "orbiterBadge": "8K 360°-orbiter",
+      "orbiterLabel": "Switch 360°-ruimte",
+      "remodelBadge": "Herontwerp",
+      "remodelLabel": "Voor / na de verbouwing",
+      "eventsBadge": "Live-evenementen",
+      "eventsLabel": "Cocktailparty bij zonsondergang",
+      "additionsBadge": "Toevoegingen",
+      "additionsLabel": "+ Gastenverblijf / Bijgebouw"
+    },
+    "packageDisclosureTitle": "Wat is inbegrepen: 3-delig pakket & 4 interactieve modi",
+    "packageDisclosureSubtitle": "Promovideo's + Hoofd-rondleiding + Optionele 360°-tour · Herontwerpen · Evenementen · Afstemming met makelaars",
+    "packageDisclosureBadge": "4 modi",
+    "pillars": [
+      {
+        "title": "8K 360°-kamerpanorama's & 3D-dieptebeelden (Nano Banana 3)",
+        "desc": "Interactieve WebGL 360°-equirectangulaire kamerweergaven (opgeschaald naar 4K/8K), gecombineerd met metrische dieptekaarten voor 3D-parallax en oriëntatie op de windrichtingen (N/O/Z/W) — zonder dat daarvoor LiDAR-apparatuur nodig is."
+      },
+      {
+        "title": "Opzet, herontwerp en toevoegingen van pixel-locked maskers",
+        "desc": "Vervang meubels, kasten of afwerkingen met behulp van Nano Banana 3 'hard-mask'-bewerking, terwijl muren, ramen en 360°-naden ongemoeid blijven — inclusief een 'voor/na'-vergelijking en structurele toevoegingen (+wijnbar, +zwembad, +bijgebouw/ADU)."
+      },
+      {
+        "title": "Live-evenementen & matching op basis van levensstijl van kopers",
+        "desc": "Kopers zien zondagse familiebijeenkomsten, cocktailparty's bij zonsondergang en gepersonaliseerde aanbevelingen die aansluiten bij hun levensstijl voor zich."
+      },
+      {
+        "title": "Synchronisatie van In-Scene Agent en voice-over in EN / ES / JA / TH",
+        "desc": "Meer dan 60 minuten aan toelichting op consultatieve verkoop vanuit het perspectief van de agent, inclusief lokalisatie door moedertaalsprekers in het Engels, Spaans, Japans en Thai."
+      }
+    ],
+    "vspCallout": {
+      "title": "Ontwikkeld voor aanbieders van videodiensten (VSP's)",
+      "badge": "100% white-label",
+      "body": "SceneFlow factureert uitsluitend op basis van VSP-componenten: een maandelijks VSP-abonnement en white-label hostingniveau (actieve vermeldingen), plus Vertex AI / AI Gateway-productiecredits — zonder marginale kosten voor het afspelen van AI-content. VSPs bepalen zelfstandig hun eigen doorverkooppakketten en prijzen voor klanten.",
+      "chips": [
+        "8K 360°-kamerpanorama's",
+        "Uitgebreide rondleiding + Sociale media-reels",
+        "Lifestyle-matching",
+        "Add-on-simulator",
+        "EN · ES · JA · TH (Thais)"
+      ]
+    },
+    "mobileHookLead": "Niet alleen landgoederen van 8 miljoen dollar:",
+    "mobileHookTail": "schaalt evenredig van een appartement met twee slaapkamers (ca. 10–15 min) naar een landgoed (60 min).",
+    "mobileHookBadge": "Appartement op 10 minuten → Landgoed op 60 minuten",
+    "sizingDisclosureTitle": "Prijs op maat: Appartement met 2 slaapkamers (10 min) → Luxe landhuis (60 min)",
+    "sizingDisclosureSubtitle": "Proportionele kosten in credits · Plus compleet 3-delig pakket: Promo + Master + Tour",
+    "sizingDisclosureBadge": "3 niveaus",
+    "stackCards": [
+      {
+        "title": "Promotievideo & Social Reels",
+        "desc": "Impactvolle listing-trailers (1–3 minuten) en verticale reels, ontworpen om kopers op MLS, Instagram en YouTube te bereiken."
+      },
+      {
+        "title": "Hoofdvideo van de rondgang door de woning",
+        "desc": "Continuïteitsvaste videomaster (of geautomatiseerde 4K-master) die het volledige verhaal van de woning en de buurt vertelt."
+      },
+      {
+        "title": "Optionele toevoeging: SceneFlow Immersive Tour™",
+        "desc": "Interactieve 8K 360°- en 3D-dieptemicrosite voor kopers, voorzien van pixel-locked gemaskeerde staging, voor-en-na-beelden van renovaties, live-evenementen, uitbreidingen en synchronisatie met makelaars (EN/ES/JA/TH)."
+      }
+    ],
+    "tiersEyebrow": "Afgestemd op elk pand · Kosten schalen direct mee met het aantal ruimtes en de gebruiksduur",
+    "tiersIntro": "Onze demo toont een landgoed in Malibu ter waarde van $8,45 miljoen om de volledige mogelijkheden te demonstreren; dankzij de automatisering is de SceneFlow Immersive Tour™ echter ook toegankelijk voor reguliere woningen, zoals een appartement met twee slaapkamers (~10–15 min versus 60 min = evenredige kosten).",
+    "tiers": [
+      {
+        "tier": "Appartement/stadswoning met 2 slaapkamers",
+        "scope": "3–4 plekken · ~10–15 min.",
+        "costHint": "Proportioneel (~20–25% van de totale nalatenschap)",
+        "detail": "8K 360°-panorama's van woonkamer en keuken, de hoofdslaapkamer, faciliteiten van het appartementencomplex (zwembad op het dak, fitnessruimte, conciërge) en de beloopbare buurt/het openbaar vervoer."
+      },
+      {
+        "tier": "Vrijstaande woning in een buitenwijk",
+        "scope": "5–6 plekken · ~25–30 min.",
+        "costHint": "Proportioneel (~50% van de volledige nalatenschap)",
+        "detail": "Aantrekkelijke uitstraling, 8K 360°-concept voor de renovatie van de woonkamer en keuken, hoofdslaapkamer, terras in de achtertuin, plus lokale scholen en parken."
+      },
+      {
+        "tier": "Luxe landgoed met architectonische waarde",
+        "scope": "8–9+ vakken · 45–60+ min.",
+        "costHint": "Volledige presentatie van meerdere ruimtes",
+        "detail": "Luchtopnames, volledige 8K 360°-tour, voor-en-na-beelden van renovaties, toevoegingen zoals bijgebouwen (ADU's) en zwembaden, live-evenementen & synchronisatie met makelaars (EN/ES/JA/TH)."
+      }
+    ],
+    "disclaimerLead": "Informatie over AI-visualisatie en nauwkeurigheid van de woninggegevens:",
+    "disclaimerBody": "De scènes van de Immersive Tour™ zijn met AI verrijkt om kopers te helpen zich een voorstelling van de woning te maken en inspiratie op te doen voor hun levensstijl; ze zijn direct gebaseerd op daadwerkelijke foto's van het pand, bouwkundige afmetingen en bestaande architectonische kenmerken. Kopers kunnen op elk moment schakelen naar de originele weergave (zoals de woning nu is) of het origineel vergelijken, om zo de onbewerkte foto's van de woning te bekijken."
+  },
+  "pricingExtras": {
+    "prelaunchBannerLead": "Toegang via uitnodiging vóór de lancering:",
+    "prelaunchBannerBody": "Het zelfbedieningsproces voor betalingen is tijdelijk onderbroken. Kies hieronder een pakket om vervroegde toegang tot Studio en door een beheerder toegekende credits aan te vragen; er wordt vandaag niets in rekening gebracht.",
+    "explorerRateLine": "eenmalig · $0,0120/cr · 90 dagen",
+    "mobileFilterAll": "Alle abonnementen (4)",
+    "mobileFilterCreators": "Creators ($29–$49)",
+    "mobileFilterVsps": "VSP's ($149–$599)",
+    "track1Header": "Traject 1 · Makers & onafhankelijke filmmakers",
+    "track1Sub": "$29 PAYG · $49/maand Studio",
+    "track2Header": "Traject 2 · White-label videostudio's (VSP's)",
+    "track2Sub": "0% omzetdeling voor bureaus · $149–$599/maand",
+    "track1Pill": "Spoor 1 · Makers",
+    "track2Pill": "Traject 2 · White-label VSP",
+    "oneTimePayg": "eenmalig · betalen naar gebruik",
+    "noMonthlyBill": "Geen maandelijkse factuur · Tegoed 12 maanden geldig",
+    "annualSaveSuffix": "/jaar · 2 maanden gratis",
+    "creditsPayg": "Credits (PAYG)",
+    "compareDisclosureTitle": "Vergelijk alle 5 kredietniveaus naast elkaar",
+    "compareDisclosureSubtitle": "Credits, tarieven per credit, Continuity Vault-opslag & berekening van de VSP-marge",
+    "compareDisclosureBadge": "Tafel",
+    "tableEyebrow": "Vergelijking van credit-niveaus (twee sporen) · Creators & White-label videostudio's",
+    "tableTitle": "Vergelijk gebruikscredits, Continuity Vault-opslag en white-labelrechten",
+    "seeVspMargins": "Bekijk VSP-marges van $29 / $149 / $599 →",
+    "previewStorefront": "Bekijk een voorbeeld van een white-label klant-storefront →",
+    "tableCols": {
+      "tier": "Niveau",
+      "track": "Spoor",
+      "price": "Prijs en facturering",
+      "credits": "Inbegrepen tegoeden & tarief",
+      "vault": "Continuïteitskluis",
+      "capabilities": "Mogelijkheden en de berekening van VSP-creditkosten versus klanttarieven"
+    },
+    "tableRows": [
+      {
+        "tier": "$9 Explorer",
+        "track": "Testvlucht",
+        "price": "$9 eenmalig",
+        "credits": "750 cr ($0,0120/cr · 90 dagen)",
+        "vault": "5 GB (proefversie van 30 dagen)",
+        "bestFor": "Volledige testrun van de studio met 4 ruimtes, Blueprint AR & eerste scène met stemacteerwerk"
+      },
+      {
+        "tier": "$29 Creator Starter PAYG",
+        "track": "Spoor 1 · Makers",
+        "price": "$29 betalen naar verbruik",
+        "credits": "2.000 cr ($0,0145/cr · 12 mnd)",
+        "vault": "25 GB · 1 stemkloon",
+        "bestFor": "Solo-filmmakers & trailers zonder maandelijkse verplichting"
+      },
+      {
+        "tier": "$49/maand Creator Studio",
+        "track": "Spoor 1 · Makers",
+        "price": "$49/maand ($490/jaar)",
+        "credits": "4.500 cr/maand ($0,0109/cr)",
+        "vault": "50 GB · 2 stemklonen",
+        "bestFor": "Episodische hoofdstukken, podcasts, live-action hybride mixen & pre-vis"
+      },
+      {
+        "tier": "$149/maand Operator Pro",
+        "track": "Traject 2 · White-label VSP",
+        "price": "$149/maand ($1.490/jaar)",
+        "credits": "10.000 cr/maand · $0,0100/cr bij afname in bulk",
+        "vault": "150 GB · 25 klantportals",
+        "bestFor": "White-label portals, 4K Veo 3.1, 3 licenties, BYOK, 0% omzetdeling · Voorbeeld: ~600 credits (~$6–$9) voor een Express 4K-tour → $149 klanttarief (~88% netto); 10.000 credits zijn goed voor ~16 Express- of 3 Full-Motion-bestellingen ($599) per maand"
+      },
+      {
+        "tier": "$599/maand Agency Scale",
+        "track": "Traject 2 · White-label VSP",
+        "price": "$599/maand ($5.990/jaar)",
+        "credits": "45.000 cr/maand · $0,0100/cr bulk",
+        "vault": "750 GB · Onbeperkte portals",
+        "bestFor": "Eigen domein, 10 PM/QA-licenties met kredietlimieten, prioriteitswachtrij voor 4K+ · Voorbeeld: 45k credits/maand is goed voor ca. 75 Express-tests ($149 = $11,1k bruto) of 10 Full-Motion-tests ($599) + 18 Express-tests ($8,6k bruto) vóór extra tegoedinkoop"
+      }
+    ],
+    "creditGuideEyebrow": "Heldere gids over krediet · Ken de exacte kosten voordat u de dienst verleent",
+    "creditGuideNote": "Pro/Scale-bulkpakket: $0,0100/cr ($250 / 25.000 cr) · $9 Explorer: 750 cr ($0,0120/cr) · BYOK = 20% platformkosten",
+    "creditGuideItems": [
+      {
+        "label": "Blueprint & Story Bible",
+        "cost": "~25–60 cr",
+        "note": "Doorloop scripts, Audience Resonance-scores en beats voordat frames worden gerenderd."
+      },
+      {
+        "label": "Stills & 4-Wall Staging",
+        "cost": "~10–30 cr / frame",
+        "note": "Opstelling van een ruimte met vier wanden en vastgelegde hoeken; totaal ca. 120 cr."
+      },
+      {
+        "label": "4K / 1080p-filmfragmenten",
+        "cost": "~120–220 cr / 8 s",
+        "note": "Veo 3.1-shots met animatie en native lip-sync, inclusief kostenindicatie op basis van pre-rendering."
+      },
+      {
+        "label": "Algemene audio & tour-playback",
+        "cost": "Lage rekenkracht · 0 cr afspelen",
+        "note": "Wissel meer dan 70 voice-overtracks uit zonder de video opnieuw te renderen · 0 weergaven."
+      }
+    ]
+  },
+  "trustExtras": {
+    "disclosureSubtitle": "Foto's, stemmen en verhalen van klanten worden nooit gebruikt om gedeelde AI te trainen · EXIF-GPS-gegevens verwijderd · Met één klik wissen",
+    "infraLabel": "SaaS-cloud- en AI-infrastructuur:",
+    "requestPreLaunchAccess": "Toegang vóór de lancering aanvragen"
+  },
+  "founderSection": {
+    "badge": "Leiderschap",
+    "titleLead": "Gebouwd door een",
+    "titleAccent": "Veteraan in enterprise-cloud",
+    "subtitle": "Meer dan 30 jaar technologisch leiderschap, nu gericht op het in handen geven van een complete studio voor films en series aan elke maker.",
+    "role": "Oprichter & CEO",
+    "bio1": "Brian is een ervaren technologieleider met meer dan 30 jaar ervaring, gespecialiseerd in IT-transformatie en grootschalige systeemarchitectuur. De afgelopen zes jaar was hij werkzaam bij Amazon Web Services (AWS) als Services Business Development Leader en Practice Manager; in deze functies leidde hij nationale consultingteams voor de publieke sector (overheidsinstanties op staats- en lokaal niveau) en stimuleerde hij de adoptie van cloudoplossingen en digitale transformatiestrategieën bij grote zakelijke klanten.",
+    "bio2": "Voordat hij bij AWS aan de slag ging, was Brian werkzaam als Principal Consultant voor de stad Houston; daar ontwierp en leidde hij de implementatie van 's werelds grootste gemeentelijke draadloze breedbandnetwerk – een project dat werd bekroond tot 'Community Broadband Wireless Network of the Year' in 2010.",
+    "bio3": "Hij behaalde een Master of Science in Organizational Dynamics aan de University of Pennsylvania en een Bachelor of Science in IT aan Drexel University. Met SceneFlow Studio benut Brian zijn diepgaande expertise op het gebied van cloud-native architectuur en AI-gestuurde productiviteit om film- en serieproducties van studiokwaliteit op cloud-schaal te realiseren.",
+    "highlights": [
+      {
+        "title": "6 jaar bij AWS",
+        "description": "Leider Business Development Services & Practice Manager"
+      },
+      {
+        "title": "Enterprise-schaal",
+        "description": "Leidde nationale adviespraktijken voor regionale en lokale overheden"
+      },
+      {
+        "title": "Bekroond",
+        "description": "Draadloos breedbandnetwerk voor de gemeenschap van het jaar 2010"
+      },
+      {
+        "title": "Vervolgonderwijs",
+        "description": "MSc Organizational Dynamics (Penn) • BSc IT (Drexel)"
+      }
+    ],
+    "quote": "“SceneFlow Studio is het commerciële uithangbord voor de generatieve AI-videomogelijkheden van Google. Ons succes bevestigt direct dat Veo 3.1, Imagen 3 en Gemini 3.1 Pro productieklare creatieve tools zijn.”",
+    "attribution": "— Brian Anderson, oprichter"
   }
 }

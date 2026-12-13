@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
+import { useTranslations } from 'next-intl'
 import {
   ArrowLeft,
   ArrowRight,
@@ -118,10 +119,30 @@ const ACCENT_STYLES: Record<
 }
 
 export function SceneProductionLineSection() {
+  const t = useTranslations('sceneProductionLine')
+  const tr = (key: string, fallback: string) => (t.has(key) ? t(key) : fallback)
   const [activeIndex, setActiveIndex] = useState(0)
   const [mode, setMode] = useState<ProductionVisualMode>('directed')
 
-  const activeStation = SCENE_PRODUCTION_STATIONS[activeIndex] ?? SCENE_PRODUCTION_STATIONS[0]
+  const rawStation = SCENE_PRODUCTION_STATIONS[activeIndex] ?? SCENE_PRODUCTION_STATIONS[0]
+  const stKey = `stations.${rawStation.id}`
+  const localizedBadges = t.has(`${stKey}.badges`)
+    ? (t.raw(`${stKey}.badges`) as string[])
+    : rawStation.badges
+  const activeStation = {
+    ...rawStation,
+    label: tr(`${stKey}.label`, rawStation.label),
+    phaseLabel: tr(`${stKey}.phaseLabel`, rawStation.phaseLabel),
+    tagline: tr(`${stKey}.tagline`, rawStation.tagline),
+    headline: tr(`${stKey}.headline`, rawStation.headline),
+    baselineTitle: tr(`${stKey}.baselineTitle`, rawStation.baselineTitle),
+    baselineSummary: tr(`${stKey}.baselineSummary`, rawStation.baselineSummary),
+    directorCommand: tr(`${stKey}.directorCommand`, rawStation.directorCommand),
+    directedOutcome: tr(`${stKey}.directedOutcome`, rawStation.directedOutcome),
+    deliverable: tr(`${stKey}.deliverable`, rawStation.deliverable),
+    nextStationLabel: tr(`${stKey}.nextStationLabel`, rawStation.nextStationLabel),
+    badges: Array.isArray(localizedBadges) ? localizedBadges : rawStation.badges,
+  }
   const accentStyle = ACCENT_STYLES[activeStation.accent]
   const ActiveIcon = STATION_ICONS[activeStation.id]
 
@@ -158,21 +179,21 @@ export function SceneProductionLineSection() {
         <div className="mx-auto max-w-4xl text-center">
           <div className="inline-flex flex-wrap items-center justify-center gap-2 rounded-full border border-cyan-400/35 bg-cyan-500/10 px-3.5 py-1 text-[11px] font-bold uppercase tracking-[0.16em] text-cyan-200">
             <Clapperboard className="h-3.5 w-3.5" aria-hidden />
-            <span>Inside the Production Stage · 10-Station Scene Production Line</span>
+            <span>{tr('badge', 'Inside the Production Stage · 10-Station Scene Production Line')}</span>
           </div>
 
           <h2 className="mt-4 text-balance text-3xl font-bold tracking-tight text-white sm:text-4xl lg:text-5xl">
-            Start With an Expert Baseline.{' '}
+            {tr('titleLead', 'Start With an Expert Baseline.')}{' '}
             <span className="bg-gradient-to-r from-cyan-300 via-violet-300 to-amber-300 bg-clip-text text-transparent">
-              Direct Every Detail in Plain Language.
+              {tr('titleAccent', 'Direct Every Detail in Plain Language.')}
             </span>
           </h2>
 
           <p className="mx-auto mt-4 max-w-3xl text-sm leading-relaxed text-slate-300 sm:text-base lg:text-lg">
-            Never wrestle with a blank prompt box—and never settle for black-box AI output you
-            can’t refine. SceneFlow builds a cinema-grade baseline across all 10 stations, then
-            gives you the director’s mic to <strong className="text-white">speak or type</strong>{' '}
-            natural instructions over every shot, track, and frame.
+            {tr(
+              'subtitle',
+              'Never wrestle with a blank prompt box—and never settle for black-box AI output you can’t refine. SceneFlow builds a cinema-grade baseline across all 10 stations, then gives you the director’s mic to speak or type natural instructions over every shot, track, and frame.'
+            )}
           </p>
 
           {/* Interactive 2-Step Cadence Toggle */}
@@ -188,7 +209,7 @@ export function SceneProductionLineSection() {
               )}
             >
               <Sparkles className="h-3.5 w-3.5 text-cyan-300" aria-hidden />
-              <span>1. Expert Baseline</span>
+              <span>{tr('modeBaseline', '1. Expert Baseline')}</span>
             </button>
             <button
               type="button"
@@ -201,7 +222,7 @@ export function SceneProductionLineSection() {
               )}
             >
               <Mic className="h-3.5 w-3.5" aria-hidden />
-              <span>2. Speak or Type to Direct</span>
+              <span>{tr('modeDirected', '2. Speak or Type to Direct')}</span>
             </button>
           </div>
         </div>
@@ -221,7 +242,7 @@ export function SceneProductionLineSection() {
                 )}
               >
                 <span className="font-mono text-[10px] opacity-80">{phase.range}</span>
-                <span>{phase.label}</span>
+                <span>{tr(`phases.${phase.id}`, phase.label)}</span>
               </div>
             )
           })}
@@ -237,6 +258,7 @@ export function SceneProductionLineSection() {
             const Icon = STATION_ICONS[station.id]
             const isSelected = idx === activeIndex
             const style = ACCENT_STYLES[station.accent]
+            const stationLabel = tr(`stations.${station.id}.label`, station.label)
             return (
               <button
                 key={station.id}
@@ -272,7 +294,7 @@ export function SceneProductionLineSection() {
                     {station.step}
                   </div>
                   <div className="truncate text-xs font-bold text-white sm:text-sm">
-                    {station.label}
+                    {stationLabel}
                   </div>
                 </div>
               </button>
@@ -300,7 +322,7 @@ export function SceneProductionLineSection() {
                   >
                     <ActiveIcon className="h-3.5 w-3.5" aria-hidden />
                     <span>
-                      Station {activeStation.step} · {activeStation.label}
+                      {tr('stationPrefix', 'Station')} {activeStation.step} · {activeStation.label}
                     </span>
                   </span>
                   <span className="hidden text-xs text-slate-400 sm:inline">
@@ -322,12 +344,12 @@ export function SceneProductionLineSection() {
                   {mode === 'directed' ? (
                     <>
                       <CheckCircle2 className="h-3.5 w-3.5" aria-hidden />
-                      <span>Director Override Active · View Baseline</span>
+                      <span>{tr('overrideActive', 'Director Override Active · View Baseline')}</span>
                     </>
                   ) : (
                     <>
                       <Mic className="h-3.5 w-3.5" aria-hidden />
-                      <span>Viewing Baseline · Preview Directed</span>
+                      <span>{tr('viewingBaseline', 'Viewing Baseline · Preview Directed')}</span>
                     </>
                   )}
                 </button>
@@ -350,7 +372,7 @@ export function SceneProductionLineSection() {
               <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/10 bg-slate-950/80 px-4 py-2.5 text-xs">
                 <div className="min-w-0">
                   <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                    Station Output:{' '}
+                    {tr('stationOutput', 'Station Output:')}{' '}
                   </span>
                   <span className="font-semibold text-white">{activeStation.deliverable}</span>
                 </div>
@@ -368,7 +390,9 @@ export function SceneProductionLineSection() {
                     onClick={goNext}
                     className="inline-flex items-center gap-1.5 rounded-lg border border-cyan-400/35 bg-cyan-500/15 px-3 py-1.5 text-xs font-semibold text-cyan-100 hover:bg-cyan-500/25 transition cursor-pointer"
                   >
-                    <span>Next: {activeStation.nextStationLabel}</span>
+                    <span>
+                      {tr('nextPrefix', 'Next:')} {activeStation.nextStationLabel}
+                    </span>
                     <ArrowRight className="h-3.5 w-3.5" aria-hidden />
                   </button>
                 </div>
@@ -409,9 +433,11 @@ export function SceneProductionLineSection() {
                 <div className="flex items-center justify-between gap-2">
                   <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-cyan-300">
                     <Sparkles className="h-3.5 w-3.5" aria-hidden />
-                    Step 1 · Expert Baseline
+                    {tr('step1Label', 'Step 1 · Expert Baseline')}
                   </span>
-                  <span className="font-mono text-[10px] text-slate-400">AUTO-BUILT</span>
+                  <span className="font-mono text-[10px] text-slate-400">
+                    {tr('autoBuilt', 'AUTO-BUILT')}
+                  </span>
                 </div>
                 <p className="mt-1.5 text-xs font-semibold text-white sm:text-sm">
                   {activeStation.baselineTitle}
@@ -436,7 +462,7 @@ export function SceneProductionLineSection() {
                   <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-amber-300">
                     <Mic className="h-3.5 w-3.5" aria-hidden />
                     <Keyboard className="h-3.5 w-3.5" aria-hidden />
-                    Step 2 · Speak or Type Direction
+                    {tr('step2Label', 'Step 2 · Speak or Type Direction')}
                   </span>
                   <span
                     className={cn(
@@ -446,7 +472,9 @@ export function SceneProductionLineSection() {
                         : 'bg-white/10 text-slate-300'
                     )}
                   >
-                    {mode === 'directed' ? 'Applied ✓' : 'Click to Preview'}
+                    {mode === 'directed'
+                      ? tr('appliedLabel', 'Applied ✓')
+                      : tr('clickToPreview', 'Click to Preview')}
                   </span>
                 </div>
 
@@ -455,7 +483,8 @@ export function SceneProductionLineSection() {
                 </blockquote>
 
                 <p className="mt-2.5 text-xs leading-relaxed text-slate-300">
-                  <strong className="text-white">Result:</strong> {activeStation.directedOutcome}
+                  <strong className="text-white">{tr('resultLabel', 'Result:')}</strong>{' '}
+                  {activeStation.directedOutcome}
                 </p>
               </button>
             </div>
@@ -465,8 +494,10 @@ export function SceneProductionLineSection() {
         {/* Bottom Proof & CTA Strip */}
         <div className="mt-8 flex flex-col items-center justify-between gap-4 rounded-2xl border border-white/10 bg-slate-900/50 px-5 py-4 sm:flex-row">
           <p className="text-center text-xs leading-relaxed text-slate-300 sm:text-left sm:text-sm">
-            Direct a single beat manually by voice or text—or let SceneFlow’s Production Agents
-            execute across the entire scene while <strong className="text-white">you keep final cut</strong>.
+            {tr(
+              'bottomNote',
+              'Direct a single beat manually by voice or text—or let SceneFlow’s Production Agents execute across the entire scene while you keep final cut.'
+            )}
           </p>
           <div className="flex shrink-0 flex-wrap items-center justify-center gap-2.5">
             <button
@@ -474,7 +505,7 @@ export function SceneProductionLineSection() {
               onClick={() => scrollToSection('production-examples')}
               className="inline-flex items-center gap-2 rounded-xl border border-cyan-400/40 bg-cyan-500/10 px-4 py-2.5 text-xs font-semibold text-cyan-100 hover:bg-cyan-500/20 transition cursor-pointer sm:text-sm"
             >
-              <span>See Playable Examples</span>
+              <span>{tr('ctaExamples', 'See Playable Examples')}</span>
               <ArrowRight className="h-4 w-4" aria-hidden />
             </button>
             <button
@@ -482,7 +513,7 @@ export function SceneProductionLineSection() {
               onClick={() => scrollToSection('pricing')}
               className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-cyan-400 to-violet-400 px-4 py-2.5 text-xs font-bold text-slate-950 shadow-lg shadow-cyan-950/40 hover:opacity-95 transition cursor-pointer sm:text-sm"
             >
-              <span>Start Directing in Studio</span>
+              <span>{tr('ctaStartDirecting', 'Start Directing in Studio')}</span>
               <ArrowRight className="h-4 w-4" aria-hidden />
             </button>
           </div>

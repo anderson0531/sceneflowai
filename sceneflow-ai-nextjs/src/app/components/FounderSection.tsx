@@ -1,29 +1,45 @@
 'use client';
 
 import { motion } from 'framer-motion';
+import { useTranslations } from 'next-intl';
 import { Linkedin, Mail, Award, Building2, GraduationCap, Cloud, Zap } from 'lucide-react';
 
 export function FounderSection() {
+  const t = useTranslations('founderSection');
+  const tr = (key: string, fallback: string) => (t.has(key) ? t(key) : fallback);
+
   const highlights = [
     {
       icon: Cloud,
-      title: '6 Years at AWS',
-      description: 'Services Business Development Leader & Practice Manager',
+      title: tr('highlights.0.title', '6 Years at AWS'),
+      description: tr(
+        'highlights.0.description',
+        'Services Business Development Leader & Practice Manager'
+      ),
     },
     {
       icon: Building2,
-      title: 'Enterprise Scale',
-      description: 'Led national consulting practices for State & Local Government',
+      title: tr('highlights.1.title', 'Enterprise Scale'),
+      description: tr(
+        'highlights.1.description',
+        'Led national consulting practices for State & Local Government'
+      ),
     },
     {
       icon: Award,
-      title: 'Award-Winning',
-      description: '2010 Community Broadband Wireless Network of the Year',
+      title: tr('highlights.2.title', 'Award-Winning'),
+      description: tr(
+        'highlights.2.description',
+        '2010 Community Broadband Wireless Network of the Year'
+      ),
     },
     {
       icon: GraduationCap,
-      title: 'Advanced Education',
-      description: 'MS Organizational Dynamics (Penn) • BS IT (Drexel)',
+      title: tr('highlights.3.title', 'Advanced Education'),
+      description: tr(
+        'highlights.3.description',
+        'MS Organizational Dynamics (Penn) • BS IT (Drexel)'
+      ),
     },
   ];
 
@@ -40,16 +56,21 @@ export function FounderSection() {
         >
           <div className="inline-flex items-center px-4 py-2 bg-purple-500/10 border border-purple-500/20 rounded-full mb-4">
             <Zap className="w-4 h-4 text-purple-400 mr-2" />
-            <span className="text-purple-300 text-sm font-medium">Leadership</span>
+            <span className="text-purple-300 text-sm font-medium">
+              {tr('badge', 'Leadership')}
+            </span>
           </div>
           <h2 className="text-3xl sm:text-4xl font-bold text-white mb-4">
-            Built by an{' '}
+            {tr('titleLead', 'Built by an')}{' '}
             <span className="bg-gradient-to-r from-cyan-400 to-purple-400 bg-clip-text text-transparent">
-              Enterprise Cloud Veteran
+              {tr('titleAccent', 'Enterprise Cloud Veteran')}
             </span>
           </h2>
           <p className="text-gray-400 max-w-2xl mx-auto">
-            30+ years of technology leadership, now focused on putting a complete film &amp; series studio in every creator&apos;s hands
+            {tr(
+              'subtitle',
+              '30+ years of technology leadership, now focused on putting a complete film & series studio in every creator’s hands'
+            )}
           </p>
         </motion.div>
 
@@ -64,7 +85,7 @@ export function FounderSection() {
           <div className="bg-gradient-to-br from-slate-800/60 to-slate-900/60 rounded-3xl p-6 sm:p-8 lg:p-10 border border-white/10 relative overflow-hidden">
             {/* Background Accent */}
             <div className="absolute top-0 right-0 w-64 h-64 bg-gradient-to-br from-cyan-500/10 to-purple-500/10 rounded-full blur-3xl" />
-            
+
             <div className="relative">
               {/* Profile Header */}
               <div className="flex flex-col sm:flex-row items-center sm:items-start gap-6 mb-8">
@@ -78,13 +99,15 @@ export function FounderSection() {
                     <Cloud className="w-5 h-5 text-white" />
                   </div>
                 </div>
-                
+
                 {/* Name & Title */}
                 <div className="text-center sm:text-left">
                   <h3 className="text-2xl sm:text-3xl font-bold text-white mb-1">Brian Anderson</h3>
-                  <p className="text-cyan-400 font-medium mb-2">Founder & CEO</p>
+                  <p className="text-cyan-400 font-medium mb-2">
+                    {tr('role', 'Founder & CEO')}
+                  </p>
                   <p className="text-gray-400 text-sm">SceneFlow LLC</p>
-                  
+
                   {/* Social Links */}
                   <div className="flex justify-center sm:justify-start gap-3 mt-4">
                     <a
@@ -108,23 +131,24 @@ export function FounderSection() {
               </div>
 
               {/* Bio */}
-              <div className="mb-8">
+              <div className="mb-8 space-y-4">
                 <p className="text-gray-300 leading-relaxed">
-                  Brian is a veteran technology leader with <span className="text-white font-medium">30+ years of experience</span> specializing 
-                  in IT transformation and large-scale systems architecture. Most recently, he spent 6 years at 
-                  <span className="text-orange-400 font-medium"> Amazon Web Services (AWS)</span> as a Services Business Development 
-                  Leader and Practice Manager, where he led national consulting practices for State and Local Government, 
-                  driving cloud adoption and digital transformation strategies for enterprise-level customers.
+                  {tr(
+                    'bio1',
+                    'Brian is a veteran technology leader with 30+ years of experience specializing in IT transformation and large-scale systems architecture. Most recently, he spent 6 years at Amazon Web Services (AWS) as a Services Business Development Leader and Practice Manager, where he led national consulting practices for State and Local Government, driving cloud adoption and digital transformation strategies for enterprise-level customers.'
+                  )}
                 </p>
-                <p className="text-gray-300 leading-relaxed mt-4">
-                  Prior to AWS, Brian served as a Principal Consultant for the City of Houston, where he designed and directed 
-                  the implementation of the <span className="text-cyan-400 font-medium">world&apos;s largest municipal wireless broadband network</span>—a 
-                  project recognized as the 2010 Community Broadband Wireless Network of the Year.
+                <p className="text-gray-300 leading-relaxed">
+                  {tr(
+                    'bio2',
+                    'Prior to AWS, Brian served as a Principal Consultant for the City of Houston, where he designed and directed the implementation of the world’s largest municipal wireless broadband network—a project recognized as the 2010 Community Broadband Wireless Network of the Year.'
+                  )}
                 </p>
-                <p className="text-gray-300 leading-relaxed mt-4">
-                  He holds a Master of Science in Organizational Dynamics from the University of Pennsylvania and a BS in IT from Drexel University.
-                  With SceneFlow Studio, Brian is leveraging his deep expertise in cloud-native architecture and AI-powered 
-                  productivity to <span className="text-purple-400 font-medium">deliver studio-grade film and series production at cloud scale</span>.
+                <p className="text-gray-300 leading-relaxed">
+                  {tr(
+                    'bio3',
+                    'He holds a Master of Science in Organizational Dynamics from the University of Pennsylvania and a BS in IT from Drexel University. With SceneFlow Studio, Brian is leveraging his deep expertise in cloud-native architecture and AI-powered productivity to deliver studio-grade film and series production at cloud scale.'
+                  )}
                 </p>
               </div>
 
@@ -132,7 +156,7 @@ export function FounderSection() {
               <div className="grid sm:grid-cols-2 gap-4">
                 {highlights.map((item, index) => (
                   <motion.div
-                    key={item.title}
+                    key={index}
                     initial={{ opacity: 0, y: 10 }}
                     whileInView={{ opacity: 1, y: 0 }}
                     viewport={{ once: true }}
@@ -162,10 +186,12 @@ export function FounderSection() {
           className="text-center mt-12 max-w-3xl mx-auto"
         >
           <blockquote className="text-xl sm:text-2xl text-gray-300 italic">
-            &ldquo;SceneFlow Studio is the commercial showcase for Google&apos;s generative AI video capabilities. 
-            Our success directly validates Veo 3.1, Imagen 3, and Gemini 3.1 Pro as production-ready creative tools.&rdquo;
+            {tr(
+              'quote',
+              '“SceneFlow Studio is the commercial showcase for Google’s generative AI video capabilities. Our success directly validates Veo 3.1, Imagen 3, and Gemini 3.1 Pro as production-ready creative tools.”'
+            )}
           </blockquote>
-          <p className="text-gray-500 mt-4">— Brian Anderson, Founder</p>
+          <p className="text-gray-500 mt-4">{tr('attribution', '— Brian Anderson, Founder')}</p>
         </motion.div>
       </div>
     </section>

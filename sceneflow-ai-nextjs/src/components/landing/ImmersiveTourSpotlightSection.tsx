@@ -2,7 +2,7 @@
 
 import React, { useRef, useState } from 'react'
 import Link from 'next/link'
-import { useLocale } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
 import {
   ArrowRight,
   Building2,
@@ -29,6 +29,8 @@ import { getDemoMediaUrl } from '@/lib/propertyTours/demoMediaUrls'
 const DEMO_360_PANORAMAS = [
   {
     id: 'great-room',
+    labelKey: 'roomGreatRoom',
+    shortLabelKey: 'roomGreatRoomShort',
     label: 'Oceanfront Great Room',
     shortLabel: 'Great Room 360°',
     url: getDemoMediaUrl('pano-great-room-coastal-360.webp'),
@@ -36,6 +38,8 @@ const DEMO_360_PANORAMAS = [
   },
   {
     id: 'kitchen',
+    labelKey: 'roomKitchen',
+    shortLabelKey: 'roomKitchenShort',
     label: "Chef's Kitchen Remodel",
     shortLabel: "Chef's Kitchen 360°",
     url: getDemoMediaUrl('pano-kitchen-remodel-360.webp'),
@@ -79,6 +83,9 @@ const PILLARS = [
 
 export function ImmersiveTourSpotlightSection() {
   const locale = useLocale()
+  const t = useTranslations('immersiveTour')
+  const tr = (key: string, fallback: string) =>
+    localizeUsdText(t.has(key) ? t(key) : fallback, locale)
   const [showcaseMode, setShowcaseMode] = useState<'360' | 'aerial'>('360')
   const [activePanoId, setActivePanoId] =
     useState<(typeof DEMO_360_PANORAMAS)[number]['id']>('great-room')
@@ -90,6 +97,7 @@ export function ImmersiveTourSpotlightSection() {
 
   const activePano =
     DEMO_360_PANORAMAS.find((p) => p.id === activePanoId) ?? DEMO_360_PANORAMAS[0]
+  const activePanoLabel = tr(activePano.labelKey, activePano.label)
 
   const activeSample =
     TOUR_AUDIO_SAMPLES.find((s) => s.code === audioLang) ?? TOUR_AUDIO_SAMPLES[0]
@@ -154,30 +162,25 @@ export function ImmersiveTourSpotlightSection() {
             <div className="inline-flex flex-wrap items-center gap-2">
               <span className="inline-flex items-center gap-1.5 rounded-full border border-cyan-500/35 bg-cyan-500/10 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-cyan-300">
                 <Compass className="h-3.5 w-3.5" />
-                Optional Real Estate Add-On · SceneFlow Immersive Tour™
+                {tr('eyebrowPrimary', 'Optional Real Estate Add-On · SceneFlow Immersive Tour™')}
               </span>
               <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1 text-[11px] font-semibold text-emerald-300">
-                Powered by Nano Banana 3 · 8K 360° &amp; 3D Depth
+                {tr('eyebrowSecondary', 'Powered by Nano Banana 3 · 8K 360° & 3D Depth')}
               </span>
             </div>
 
             <h2 className="text-2xl sm:text-4xl lg:text-5xl font-bold tracking-tight text-white">
-              Elevate Real Estate Packages With{' '}
+              {tr('titleLead', 'Elevate Real Estate Packages With')}{' '}
               <span className="bg-gradient-to-r from-cyan-400 via-teal-300 to-emerald-400 bg-clip-text text-transparent">
-                SceneFlow Immersive Tour™
+                {tr('titleAccent', 'SceneFlow Immersive Tour™')}
               </span>
             </h2>
 
             <p className="text-sm sm:text-base text-slate-300 leading-relaxed">
-              An optional high-margin addition for Real Estate offerings that delivers a unique{' '}
-              <strong className="text-white">interactive 360° buyer experience</strong>{' '}
-              <em>in addition to</em> the listing&apos;s promotional reels and Master Walkthrough
-              Video. Produce once inside SceneFlow Blueprint &amp; Production and deliver in{' '}
-              <strong className="text-emerald-300">Stills + Audio Only</strong> (lower cost &amp;
-              faster same-day delivery) or{' '}
-              <strong className="text-cyan-300">Full Motion Video</strong> (PM-directed 4K
-              flythroughs, before/after remodels, live events &amp; multilingual agent sync) — 100%
-              white-label and embeddable on any brokerage site.
+              {tr(
+                'subtitle',
+                'An optional high-margin addition for Real Estate offerings that delivers a unique interactive 360° buyer experience in addition to the listing’s promotional reels and Master Walkthrough Video. Produce once inside SceneFlow Blueprint & Production and deliver in Stills + Audio Only (lower cost & faster same-day delivery) or Full Motion Video (PM-directed 4K flythroughs, before/after remodels, live events & multilingual agent sync) — 100% white-label and embeddable on any brokerage site.'
+              )}
             </p>
           </div>
 
@@ -188,7 +191,7 @@ export function ImmersiveTourSpotlightSection() {
               className="inline-flex flex-1 sm:flex-initial min-h-[44px] items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-cyan-500 to-teal-400 px-5 py-3 text-sm font-bold text-slate-950 shadow-lg shadow-cyan-500/20 hover:opacity-95 transition-opacity"
             >
               <Compass className="h-4 w-4 shrink-0" />
-              <span>Experience Live Tour (/tour/demo)</span>
+              <span>{tr('ctaExperienceDemo', 'Experience Live Tour (/tour/demo)')}</span>
               <ArrowRight className="h-4 w-4 shrink-0" />
             </Link>
             <Link
@@ -196,7 +199,7 @@ export function ImmersiveTourSpotlightSection() {
               className="inline-flex flex-1 sm:flex-initial min-h-[44px] items-center justify-center gap-2 rounded-xl border border-white/15 bg-white/5 px-4 py-3 text-sm font-semibold text-white hover:bg-white/10 transition-colors"
             >
               <ExternalLink className="h-4 w-4 shrink-0 text-cyan-400" />
-              <span>White-Label Tour Studio</span>
+              <span>{tr('ctaStudio', 'White-Label Tour Studio')}</span>
             </Link>
           </div>
         </div>
@@ -224,7 +227,7 @@ export function ImmersiveTourSpotlightSection() {
                   }`}
                 >
                   <Compass className="h-3.5 w-3.5 text-cyan-400 shrink-0" aria-hidden />
-                  <span>8K 360° Room Panorama</span>
+                  <span>{tr('tab360', '8K 360° Room Panorama')}</span>
                 </button>
                 <button
                   type="button"
@@ -238,7 +241,7 @@ export function ImmersiveTourSpotlightSection() {
                   }`}
                 >
                   <Video className="h-3.5 w-3.5 text-emerald-400 shrink-0" aria-hidden />
-                  <span>4K Aerial Flythrough</span>
+                  <span>{tr('tabAerial', '4K Aerial Flythrough')}</span>
                 </button>
               </div>
 
@@ -258,7 +261,7 @@ export function ImmersiveTourSpotlightSection() {
                             : 'border-white/10 bg-slate-900/70 text-slate-400 hover:border-white/25 hover:text-white'
                         }`}
                       >
-                        {pano.shortLabel}
+                        {tr(pano.shortLabelKey, pano.shortLabel)}
                       </button>
                     )
                   })}
@@ -266,7 +269,7 @@ export function ImmersiveTourSpotlightSection() {
               ) : (
                 <span className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-slate-900/80 px-2.5 py-1 text-[10px] sm:text-[11px] font-semibold text-slate-300">
                   <Sparkles className="h-3 w-3 text-cyan-400 shrink-0" aria-hidden />
-                  <span>Malibu, CA · Golden Hour Flythrough</span>
+                  <span>{tr('aerialLocationBadge', 'Malibu, CA · Golden Hour Flythrough')}</span>
                 </span>
               )}
             </div>
@@ -279,18 +282,27 @@ export function ImmersiveTourSpotlightSection() {
                 >
                   <Room360Viewer
                     panoramaUrl={activePano.url}
-                    roomName={activePano.label}
+                    roomName={activePanoLabel}
                     enableWheelZoom={false}
-                    hintText="Drag to look around 360° · Nano Banana 3 · Use + / − to zoom"
+                    hintText={tr(
+                      'viewerHint360',
+                      'Drag to look around 360° · Nano Banana 3 · Use + / − to zoom'
+                    )}
                   />
                 </div>
                 <div className="flex flex-wrap items-center justify-between gap-2 px-1">
                   <div className="min-w-0">
                     <p className="text-[10px] sm:text-[11px] font-semibold uppercase tracking-wider text-cyan-300">
-                      742 Oceanfront Terrace · Malibu, CA · 8K 360° Equirectangular Orbiter
+                      {tr(
+                        'panoCaptionEyebrow',
+                        '742 Oceanfront Terrace · Malibu, CA · 8K 360° Equirectangular Orbiter'
+                      )}
                     </p>
                     <p className="text-xs text-slate-300 leading-snug">
-                      Grounded in N/E/S/W listing plates via Nano Banana 3 — zero LiDAR rig required.
+                      {tr(
+                        'panoCaptionDesc',
+                        'Grounded in N/E/S/W listing plates via Nano Banana 3 — zero LiDAR rig required.'
+                      )}
                     </p>
                   </div>
                   <Link
@@ -298,7 +310,7 @@ export function ImmersiveTourSpotlightSection() {
                     target="_blank"
                     className="shrink-0 inline-flex items-center gap-1 rounded-full bg-cyan-500 px-3 py-1.5 text-[11px] sm:text-xs font-bold text-slate-950 hover:bg-cyan-400 transition-colors"
                   >
-                    <span>Open Full Tour</span>
+                    <span>{tr('openFullTour', 'Open Full Tour')}</span>
                     <ArrowRight className="h-3.5 w-3.5" />
                   </Link>
                 </div>
@@ -322,7 +334,9 @@ export function ImmersiveTourSpotlightSection() {
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-white/20 bg-black/75 px-2.5 py-1 text-[10px] sm:text-[11px] font-semibold text-white backdrop-blur-md">
                       <Sparkles className="h-3 w-3 shrink-0 text-cyan-400" />
-                      <span className="truncate">Live Portal · 9 Spaces · 27 Deep-Dives · EN / ES / JA / TH</span>
+                      <span className="truncate">
+                        {tr('portalBadge', 'Live Portal · 9 Spaces · 27 Deep-Dives · EN / ES / JA / TH')}
+                      </span>
                     </div>
                     <button
                       type="button"
@@ -345,7 +359,10 @@ export function ImmersiveTourSpotlightSection() {
                         742 Oceanfront Terrace · Malibu, CA
                       </p>
                       <p className="text-xs sm:text-base font-bold text-white leading-snug">
-                        Explore 8K 360°, N/E/S/W, Compare Remodels, Events &amp; Additions
+                        {tr(
+                          'aerialHeadline',
+                          'Explore 8K 360°, N/E/S/W, Compare Remodels, Events & Additions'
+                        )}
                       </p>
                     </div>
                     <Link
@@ -353,7 +370,7 @@ export function ImmersiveTourSpotlightSection() {
                       target="_blank"
                       className="shrink-0 inline-flex items-center gap-1 rounded-full bg-cyan-500 px-3 py-1.5 text-[11px] sm:text-xs font-bold text-slate-950 hover:bg-cyan-400 transition-colors"
                     >
-                      <span>Open Player</span>
+                      <span>{tr('openPlayer', 'Open Player')}</span>
                       <ArrowRight className="h-3.5 w-3.5" />
                     </Link>
                   </div>
@@ -371,8 +388,8 @@ export function ImmersiveTourSpotlightSection() {
                 )}
                 <span>
                   {audioPlaying
-                    ? `Playing ${activeSample.label} Agent Narration…`
-                    : 'Hear Agent Narration Sample:'}
+                    ? `${tr('audioPlayingPrefix', 'Playing Agent Narration:')} ${activeSample.label}…`
+                    : tr('audioHearSample', 'Hear Agent Narration Sample:')}
                 </span>
               </div>
               <div className="flex items-center gap-1.5">
@@ -382,7 +399,7 @@ export function ImmersiveTourSpotlightSection() {
                     <button
                       key={sample.code}
                       type="button"
-                      title={`Play ${sample.label} agent narration sample`}
+                      title={sample.label}
                       aria-pressed={isActive}
                       onClick={() => handlePlayAudioLang(sample.code)}
                       className={`inline-flex min-h-[30px] items-center gap-1 rounded-lg border px-2.5 py-1 text-[11px] font-bold transition-colors cursor-pointer ${
@@ -415,43 +432,43 @@ export function ImmersiveTourSpotlightSection() {
               >
                 <img
                   src={activePano.thumb}
-                  alt="8K 360° Room Panorama"
+                  alt={tr('tab360', '8K 360° Room Panorama')}
                   loading="lazy"
                   className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/15 to-transparent" />
                 <div className="absolute top-1.5 right-1.5 inline-flex items-center gap-1 rounded-full bg-cyan-500/90 px-1.5 py-0.5 text-[8px] font-bold uppercase tracking-wider text-slate-950">
                   <Compass className="h-2.5 w-2.5" aria-hidden />
-                  <span>Live</span>
+                  <span>{tr('miniCards.orbiterLive', 'Live')}</span>
                 </div>
                 <div className="absolute bottom-1.5 left-2 right-2">
                   <span className="block text-[9px] font-bold uppercase tracking-wider text-cyan-300">
-                    8K 360° Orbiter
+                    {tr('miniCards.orbiterBadge', '8K 360° Orbiter')}
                   </span>
                   <span className="block truncate text-[11px] font-semibold text-white">
-                    Switch 360° Room
+                    {tr('miniCards.orbiterLabel', 'Switch 360° Room')}
                   </span>
                 </div>
               </button>
               {[
                 {
                   src: '/images/property-tours/demo/kitchen-n-remodel.jpg',
-                  label: 'Before / After Remodel',
-                  badge: 'Redesign',
+                  label: tr('miniCards.remodelLabel', 'Before / After Remodel'),
+                  badge: tr('miniCards.remodelBadge', 'Redesign'),
                 },
                 {
                   src: '/images/property-tours/demo/great-room-event-party.jpg',
-                  label: 'Sunset Cocktail Party',
-                  badge: 'Live Events',
+                  label: tr('miniCards.eventsLabel', 'Sunset Cocktail Party'),
+                  badge: tr('miniCards.eventsBadge', 'Live Events'),
                 },
                 {
                   src: '/images/property-tours/demo/addition-adu-cabana.jpg',
-                  label: '+ Guest Casita ADU',
-                  badge: 'Additions',
+                  label: tr('miniCards.additionsLabel', '+ Guest Casita ADU'),
+                  badge: tr('miniCards.additionsBadge', 'Additions'),
                 },
               ].map((card) => (
                 <Link
-                  key={card.label}
+                  key={card.src}
                   href="/tour/demo"
                   target="_blank"
                   className="group relative w-[64%] shrink-0 sm:w-auto overflow-hidden rounded-lg border border-white/10 aspect-video bg-slate-900"
@@ -476,12 +493,18 @@ export function ImmersiveTourSpotlightSection() {
             </div>
           </div>
 
-          {/* Right Feature Pillars + Offering Stack (Collapsed on mobile into high-signal MobileDisclosure; always visible on md+) */}
+          {/* Right Feature Pillars + Offering Stack */}
           <div className="lg:col-span-5 flex flex-col justify-between gap-4">
             <MobileDisclosure
-              title="What’s Included: 3-Part Package & 4 Interactive Modes"
-              subtitle="Promo Reels + Master Walkthrough + Optional 360° Tour · Redesigns · Events · Agent Sync"
-              badge="4 Modes"
+              title={tr(
+                'packageDisclosureTitle',
+                'What’s Included: 3-Part Package & 4 Interactive Modes'
+              )}
+              subtitle={tr(
+                'packageDisclosureSubtitle',
+                'Promo Reels + Master Walkthrough + Optional 360° Tour · Redesigns · Events · Agent Sync'
+              )}
+              badge={tr('packageDisclosureBadge', '4 Modes')}
               icon={<Sparkles className="h-4 w-4 text-cyan-300" aria-hidden />}
               locale={locale}
               accent="cyan"
@@ -489,17 +512,17 @@ export function ImmersiveTourSpotlightSection() {
             >
               <div className="flex flex-col gap-3">
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-3">
-                  {PILLARS.map(({ icon: Icon, title, desc, accent }) => (
+                  {PILLARS.map(({ icon: Icon, title, desc, accent }, idx) => (
                     <div
                       key={title}
                       className="rounded-xl border border-white/10 bg-slate-900/75 p-4 hover:border-white/20 transition-colors"
                     >
                       <div className="flex items-center gap-2 text-sm font-bold text-white">
                         <Icon className={`h-4 w-4 shrink-0 ${accent}`} />
-                        <span>{title}</span>
+                        <span>{tr(`pillars.${idx}.title`, title)}</span>
                       </div>
                       <p className="mt-1 text-xs leading-relaxed text-slate-400">
-                        {localizeUsdText(desc, locale)}
+                        {tr(`pillars.${idx}.desc`, desc)}
                       </p>
                     </div>
                   ))}
@@ -510,39 +533,38 @@ export function ImmersiveTourSpotlightSection() {
                   <div className="flex items-center justify-between gap-2">
                     <span className="inline-flex items-center gap-1.5 text-xs font-bold text-cyan-200">
                       <Building2 className="h-4 w-4 text-cyan-400" />
-                      Built for Video Service Providers (VSPs)
+                      {tr('vspCallout.title', 'Built for Video Service Providers (VSPs)')}
                     </span>
                     <span className="rounded-full bg-cyan-500/20 px-2 py-0.5 text-[10px] font-bold text-cyan-200">
-                      100% White-Label
+                      {tr('vspCallout.badge', '100% White-Label')}
                     </span>
                   </div>
                   <p className="text-xs text-slate-300 leading-relaxed">
-                    SceneFlow bills strictly on <strong className="text-white">VSP inputs</strong>:
-                    monthly VSP subscription &amp; white-label hosting tier (active listing slots)
-                    plus Vertex AI / AI Gateway production credits — with zero marginal AI playback
-                    cost. VSPs set their own downstream brokerage packages and client pricing
-                    independently.
+                    {tr(
+                      'vspCallout.body',
+                      'SceneFlow bills strictly on VSP inputs: monthly VSP subscription & white-label hosting tier (active listing slots) plus Vertex AI / AI Gateway production credits — with zero marginal AI playback cost. VSPs set their own downstream brokerage packages and client pricing independently.'
+                    )}
                   </p>
                   <div className="flex flex-wrap items-center gap-3 pt-1 text-[11px] text-slate-300">
                     <span className="inline-flex items-center gap-1">
                       <Compass className="h-3.5 w-3.5 text-cyan-400" />
-                      8K 360° Room Panoramas
+                      {tr('vspCallout.chips.0', '8K 360° Room Panoramas')}
                     </span>
                     <span className="inline-flex items-center gap-1">
                       <Sparkles className="h-3.5 w-3.5 text-amber-400" />
-                      Master Walkthrough + Social Reels
+                      {tr('vspCallout.chips.1', 'Master Walkthrough + Social Reels')}
                     </span>
                     <span className="inline-flex items-center gap-1">
                       <HeartHandshake className="h-3.5 w-3.5 text-violet-400" />
-                      Lifestyle Matching
+                      {tr('vspCallout.chips.2', 'Lifestyle Matching')}
                     </span>
                     <span className="inline-flex items-center gap-1">
                       <Hammer className="h-3.5 w-3.5 text-emerald-400" />
-                      Add-On Simulator
+                      {tr('vspCallout.chips.3', 'Add-On Simulator')}
                     </span>
                     <span className="inline-flex items-center gap-1">
                       <Globe className="h-3.5 w-3.5 text-cyan-400" />
-                      EN · ES · JA · TH (ไทย)
+                      {tr('vspCallout.chips.4', 'EN · ES · JA · TH (ไทย)')}
                     </span>
                   </div>
                 </div>
@@ -551,24 +573,33 @@ export function ImmersiveTourSpotlightSection() {
           </div>
         </div>
 
-        {/* Always-Visible Mobile Hook Banner: "10 Min Condo -> 60 Min Estate" so everyday realtors never miss proportional pricing */}
+        {/* Always-Visible Mobile Hook Banner */}
         <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-emerald-500/30 bg-emerald-950/25 px-3.5 py-2.5 md:hidden">
           <div className="text-xs text-slate-200">
             <strong className="text-emerald-200">
-              {localizeUsdText('Not just $8M estates:', locale)}
+              {tr('mobileHookLead', 'Not just $8M estates:')}
             </strong>{' '}
-            scales proportionally from a <strong className="text-white">2-BR Condo (~10–15 min)</strong> to a 60-min estate.
+            {tr(
+              'mobileHookTail',
+              'scales proportionally from a 2-BR Condo (~10–15 min) to a 60-min estate.'
+            )}
           </div>
           <span className="rounded-md border border-emerald-400/35 bg-emerald-500/15 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-emerald-200">
-            10 Min Condo → 60 Min Estate
+            {tr('mobileHookBadge', '10 Min Condo → 60 Min Estate')}
           </span>
         </div>
 
-        {/* Offering Stack + Proportional Scope Tiers (Collapsed on mobile into MobileDisclosure #2; full grid on md+) */}
+        {/* Offering Stack + Proportional Scope Tiers */}
         <MobileDisclosure
-          title="Right-Sized Pricing: 2-BR Condo (10 Min) → Luxury Estate (60 Min)"
-          subtitle="Proportional credit cost · Plus complete 3-part Promo + Master + Tour bundle stack"
-          badge="3 Tiers"
+          title={tr(
+            'sizingDisclosureTitle',
+            'Right-Sized Pricing: 2-BR Condo (10 Min) → Luxury Estate (60 Min)'
+          )}
+          subtitle={tr(
+            'sizingDisclosureSubtitle',
+            'Proportional credit cost · Plus complete 3-part Promo + Master + Tour bundle stack'
+          )}
+          badge={tr('sizingDisclosureBadge', '3 Tiers')}
           icon={<Building2 className="h-4 w-4 text-emerald-300" aria-hidden />}
           locale={locale}
           accent="emerald"
@@ -585,9 +616,14 @@ export function ImmersiveTourSpotlightSection() {
                   1
                 </span>
                 <div className="min-w-0">
-                  <p className="text-xs font-bold text-white">Promotional Video &amp; Social Reels</p>
+                  <p className="text-xs font-bold text-white">
+                    {tr('stackCards.0.title', 'Promotional Video & Social Reels')}
+                  </p>
                   <p className="mt-0.5 text-[11px] leading-relaxed text-slate-400">
-                    High-impact 1–3 min listing trailer &amp; vertical reels built to capture MLS, Instagram &amp; YouTube buyers.
+                    {tr(
+                      'stackCards.0.desc',
+                      'High-impact 1–3 min listing trailer & vertical reels built to capture MLS, Instagram & YouTube buyers.'
+                    )}
                   </p>
                 </div>
               </div>
@@ -596,9 +632,14 @@ export function ImmersiveTourSpotlightSection() {
                   2
                 </span>
                 <div className="min-w-0">
-                  <p className="text-xs font-bold text-white">Master Property Walkthrough Video</p>
+                  <p className="text-xs font-bold text-white">
+                    {tr('stackCards.1.title', 'Master Property Walkthrough Video')}
+                  </p>
                   <p className="mt-0.5 text-[11px] leading-relaxed text-slate-400">
-                    Continuity-locked Motion Video Master (or automated 4K master) telling the full property &amp; neighborhood story.
+                    {tr(
+                      'stackCards.1.desc',
+                      'Continuity-locked Motion Video Master (or automated 4K master) telling the full property & neighborhood story.'
+                    )}
                   </p>
                 </div>
               </div>
@@ -608,16 +649,19 @@ export function ImmersiveTourSpotlightSection() {
                 </span>
                 <div className="min-w-0">
                   <p className="text-xs font-bold text-cyan-200">
-                    Optional Add-On: SceneFlow Immersive Tour™
+                    {tr('stackCards.2.title', 'Optional Add-On: SceneFlow Immersive Tour™')}
                   </p>
                   <p className="mt-0.5 text-[11px] leading-relaxed text-cyan-100/80">
-                    Interactive 8K 360° &amp; 3D depth buyer microsite with pixel-locked masked staging, Before/After Remodels, Live Events, Additions &amp; EN/ES/JA/TH Agent Sync.
+                    {tr(
+                      'stackCards.2.desc',
+                      'Interactive 8K 360° & 3D depth buyer microsite with pixel-locked masked staging, Before/After Remodels, Live Events, Additions & EN/ES/JA/TH Agent Sync.'
+                    )}
                   </p>
                 </div>
               </div>
             </div>
 
-            {/* Proportional Scope & Everyday Property Accessibility Strip (Not Just $8M Estates!) */}
+            {/* Proportional Scope & Everyday Property Accessibility Strip */}
             <div
               data-testid="landing-immersive-tour-proportional-tiers"
               className="rounded-2xl border border-emerald-500/25 bg-gradient-to-r from-slate-900/90 via-emerald-950/20 to-slate-900/90 p-4 sm:p-5 space-y-3"
@@ -625,27 +669,27 @@ export function ImmersiveTourSpotlightSection() {
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <p className="text-[11px] font-bold uppercase tracking-wider text-emerald-300">
-                    Right-Sized for Every Property · Cost Scales Directly With Spaces &amp; Runtime
+                    {tr(
+                      'tiersEyebrow',
+                      'Right-Sized for Every Property · Cost Scales Directly With Spaces & Runtime'
+                    )}
                   </p>
                   <p className="mt-0.5 text-xs sm:text-sm text-slate-300">
-                    {localizeUsdText(
-                      'Our demo features an $8.45M Malibu estate to showcase full range — yet SceneFlow automation makes',
-                      locale
-                    )}{' '}
-                    <strong className="text-white">SceneFlow Immersive Tour™</strong>{' '}
-                    accessible for everyday listings like a{' '}
-                    <strong className="text-emerald-200">2-bedroom condo</strong> (~10–15 min vs. 60
-                    min = proportional cost).
+                    {tr(
+                      'tiersIntro',
+                      'Our demo features an $8.45M Malibu estate to showcase full range — yet SceneFlow automation makes SceneFlow Immersive Tour™ accessible for everyday listings like a 2-bedroom condo (~10–15 min vs. 60 min = proportional cost).'
+                    )}
                   </p>
                 </div>
                 <span className="rounded-full border border-emerald-400/35 bg-emerald-500/15 px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-emerald-200 shrink-0">
-                  10 Min Condo → 60 Min Estate
+                  {tr('mobileHookBadge', '10 Min Condo → 60 Min Estate')}
                 </span>
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                 {[
                   {
+                    idx: 0,
                     tier: '2-Bedroom Condo / Townhome',
                     scope: '3–4 Spaces · ~10–15 Min',
                     costHint: 'Proportional (~20–25% of full estate)',
@@ -655,6 +699,7 @@ export function ImmersiveTourSpotlightSection() {
                     badge: 'text-emerald-300',
                   },
                   {
+                    idx: 1,
                     tier: 'Single-Family Suburban Home',
                     scope: '5–6 Spaces · ~25–30 Min',
                     costHint: 'Proportional (~50% of full estate)',
@@ -664,6 +709,7 @@ export function ImmersiveTourSpotlightSection() {
                     badge: 'text-cyan-300',
                   },
                   {
+                    idx: 2,
                     tier: 'Luxury / Architectural Estate',
                     scope: '8–9+ Spaces · 45–60+ Min',
                     costHint: 'Full Multi-Space Showcase',
@@ -679,15 +725,19 @@ export function ImmersiveTourSpotlightSection() {
                   >
                     <div>
                       <div className="flex items-center justify-between gap-2">
-                        <span className="text-xs font-bold text-white">{item.tier}</span>
+                        <span className="text-xs font-bold text-white">
+                          {tr(`tiers.${item.idx}.tier`, item.tier)}
+                        </span>
                       </div>
                       <div className={`mt-0.5 text-[11px] font-semibold ${item.badge}`}>
-                        {item.scope}
+                        {tr(`tiers.${item.idx}.scope`, item.scope)}
                       </div>
-                      <p className="mt-1.5 text-[11px] leading-relaxed text-slate-300">{item.detail}</p>
+                      <p className="mt-1.5 text-[11px] leading-relaxed text-slate-300">
+                        {tr(`tiers.${item.idx}.detail`, item.detail)}
+                      </p>
                     </div>
                     <div className="pt-2 border-t border-white/10 text-[10px] font-semibold text-slate-400">
-                      {item.costHint}
+                      {tr(`tiers.${item.idx}.costHint`, item.costHint)}
                     </div>
                   </div>
                 ))}
@@ -700,13 +750,13 @@ export function ImmersiveTourSpotlightSection() {
         <div className="flex items-start gap-3 rounded-xl border border-white/10 bg-slate-900/60 px-4 py-3 text-xs text-slate-400">
           <ShieldCheck className="h-4 w-4 text-cyan-400 shrink-0 mt-0.5" />
           <p className="leading-relaxed">
-            <strong className="text-slate-200">AI Visualization &amp; Property Accuracy Notice:</strong>{' '}
-            SceneFlow Immersive Tour™ scenes are AI-enhanced for buyer visualization and lifestyle
-            inspiration, grounded directly in actual property photos, structural dimensions, and
-            existing architectural features. Buyers can toggle{' '}
-            <strong className="text-white">Original (As-Is)</strong> or{' '}
-            <strong className="text-white">Compare Original</strong> at any time to inspect
-            unaltered listing photography.
+            <strong className="text-slate-200">
+              {tr('disclaimerLead', 'AI Visualization & Property Accuracy Notice:')}
+            </strong>{' '}
+            {tr(
+              'disclaimerBody',
+              'SceneFlow Immersive Tour™ scenes are AI-enhanced for buyer visualization and lifestyle inspiration, grounded directly in actual property photos, structural dimensions, and existing architectural features. Buyers can toggle Original (As-Is) or Compare Original at any time to inspect unaltered listing photography.'
+            )}
           </p>
         </div>
       </div>

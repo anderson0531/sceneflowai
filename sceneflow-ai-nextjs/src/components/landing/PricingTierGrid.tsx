@@ -27,6 +27,9 @@ export function PricingTierGrid({
   const t = useTranslations('pricing.tierGrid')
   const tPlans = useTranslations('pricing.plans')
   const tTopUps = useTranslations('pricing.creditTopUps')
+  const tExtras = useTranslations('pricingExtras')
+  const trX = (key: string, fallback: string) =>
+    localizeUsdText(tExtras.has(key) ? tExtras(key) : fallback, locale)
   const prelaunchOnly = isPrelaunchAccessModeEnabled()
   const [expandedPlans, setExpandedPlans] = useState<Record<string, boolean>>({})
   const [mobileTrackFilter, setMobileTrackFilter] = useState<'all' | 'creator' | 'vsp'>('all')
@@ -48,7 +51,13 @@ export function PricingTierGrid({
           <p className="inline-flex flex-wrap items-center justify-center gap-2 text-xs sm:text-sm font-medium text-emerald-200">
             <ShieldCheck className="w-4 h-4 text-emerald-400 shrink-0" />
             <span>
-              <strong className="text-white">Pre-Launch Invite Access:</strong> Self-serve checkout is paused. Select any tier below to request early Studio access and admin-allocated credits — no payment collected today.
+              <strong className="text-white">
+                {trX('prelaunchBannerLead', 'Pre-Launch Invite Access:')}
+              </strong>{' '}
+              {trX(
+                'prelaunchBannerBody',
+                'Self-serve checkout is paused. Select any tier below to request early Studio access and admin-allocated credits — no payment collected today.'
+              )}
             </span>
           </p>
         </div>
@@ -88,7 +97,7 @@ export function PricingTierGrid({
                     : t('creditsPerMonth').replace('/mo', '')}
                 </div>
                 <div className="text-[11px] font-mono text-slate-400">
-                  {localizeUsdText('one-time · $0.0120/cr · 90 days', locale)}
+                  {trX('explorerRateLine', 'one-time · $0.0120/cr · 90 days')}
                 </div>
               </div>
               <Button
@@ -126,9 +135,9 @@ export function PricingTierGrid({
         aria-label="Filter pricing plans by track"
       >
         {[
-          { id: 'all', label: 'All Plans (4)' },
-          { id: 'creator', label: localizeUsdText('Creators ($29–$49)', locale) },
-          { id: 'vsp', label: localizeUsdText('VSPs ($149–$599)', locale) },
+          { id: 'all', label: trX('mobileFilterAll', 'All Plans (4)') },
+          { id: 'creator', label: trX('mobileFilterCreators', 'Creators ($29–$49)') },
+          { id: 'vsp', label: trX('mobileFilterVsps', 'VSPs ($149–$599)') },
         ].map((tab) => {
           const isActive = mobileTrackFilter === tab.id
           return (
@@ -155,18 +164,18 @@ export function PricingTierGrid({
       <div className="hidden xl:grid xl:grid-cols-4 gap-6 -mb-8">
         <div className="col-span-2 flex items-center justify-between rounded-xl border border-indigo-500/30 bg-indigo-950/25 px-4 py-2">
           <span className="text-[11px] font-bold uppercase tracking-[0.16em] text-indigo-300">
-            Track 1 · Creators &amp; Indie Filmmakers
+            {trX('track1Header', 'Track 1 · Creators & Indie Filmmakers')}
           </span>
           <span className="text-[11px] text-slate-400">
-            {localizeUsdText('$29 PAYG · $49/mo Studio', locale)}
+            {trX('track1Sub', '$29 PAYG · $49/mo Studio')}
           </span>
         </div>
         <div className="col-span-2 flex items-center justify-between rounded-xl border border-emerald-500/35 bg-emerald-950/25 px-4 py-2">
           <span className="text-[11px] font-bold uppercase tracking-[0.16em] text-emerald-300">
-            Track 2 · White-Label Video Studios (VSPs)
+            {trX('track2Header', 'Track 2 · White-Label Video Studios (VSPs)')}
           </span>
           <span className="text-[11px] text-slate-400">
-            {localizeUsdText('0% Agency Rev Share · $149–$599/mo', locale)}
+            {trX('track2Sub', '0% Agency Rev Share · $149–$599/mo')}
           </span>
         </div>
       </div>
@@ -220,7 +229,9 @@ export function PricingTierGrid({
                         : 'border-indigo-400/35 bg-indigo-500/15 text-indigo-300'
                     )}
                   >
-                    {isVspTrack ? 'Track 2 · White-Label VSP' : 'Track 1 · Creators'}
+                    {isVspTrack
+                      ? trX('track2Pill', 'Track 2 · White-Label VSP')
+                      : trX('track1Pill', 'Track 1 · Creators')}
                   </span>
                   {isPayg && (
                     <span className="inline-flex items-center rounded-md border border-amber-400/35 bg-amber-500/15 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-amber-200">
@@ -242,18 +253,19 @@ export function PricingTierGrid({
                     {formatLandingCurrency(plan.price, locale)}
                   </span>
                   <span className="text-sm text-gray-400">
-                    {isPayg ? 'one-time · PAYG' : t('perMonth')}
+                    {isPayg ? trX('oneTimePayg', 'one-time · PAYG') : t('perMonth')}
                   </span>
                 </div>
                 {isPayg ? (
                   <p className="mt-1 text-[11px] font-medium text-amber-300/90">
-                    No monthly bill · 12-month credit shelf life
+                    {trX('noMonthlyBill', 'No monthly bill · 12-month credit shelf life')}
                   </p>
                 ) : (
                   typeof plan.annualPrice === 'number' &&
                   plan.annualPrice > 0 && (
                     <p className="mt-1 text-[11px] font-medium text-emerald-300/90 tabular-nums">
-                      {formatLandingCurrency(plan.annualPrice, locale)}/yr · 2 months free
+                      {formatLandingCurrency(plan.annualPrice, locale)}
+                      {trX('annualSaveSuffix', '/yr · 2 months free')}
                     </p>
                   )
                 )}
@@ -261,13 +273,13 @@ export function PricingTierGrid({
 
               <div className="grid grid-cols-2 gap-2.5 mb-4 sm:mb-5">
                 <div
-                  title={`${isPayg ? 'PAYG Credits' : t('creditsPerMonth')}: ${plan.includedCredits.toLocaleString()}`}
+                  title={`${isPayg ? trX('creditsPayg', 'Credits (PAYG)') : t('creditsPerMonth')}: ${plan.includedCredits.toLocaleString()}`}
                   className="p-2.5 rounded-lg bg-gray-800/50 border border-gray-700/50"
                 >
                   <div className="flex items-center gap-1.5 mb-1">
                     <Zap className="w-3.5 h-3.5 text-amber-400 shrink-0" />
                     <span className="text-[11px] leading-tight text-gray-400 whitespace-normal break-words">
-                      {isPayg ? 'Credits (PAYG)' : t('creditsPerMonth')}
+                      {isPayg ? trX('creditsPayg', 'Credits (PAYG)') : t('creditsPerMonth')}
                     </span>
                   </div>
                   <div className="text-base font-bold text-white">

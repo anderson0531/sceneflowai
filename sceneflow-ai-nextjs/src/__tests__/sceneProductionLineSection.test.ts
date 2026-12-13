@@ -1,8 +1,10 @@
 import React from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
+import { NextIntlClientProvider } from 'next-intl'
 import { readFileSync } from 'fs'
 import { join } from 'path'
 import { describe, expect, it } from 'vitest'
+import enMessages from '../../messages/en.json'
 import {
   SCENE_PRODUCTION_STATIONS,
 } from '@/config/landing/sceneProductionLine'
@@ -51,7 +53,13 @@ describe('SceneProductionLineSection (10-Station Scene Production Line)', () => 
   })
 
   it('renders the section and all 10 bespoke station visuals cleanly in both baseline and directed modes', () => {
-    const sectionHtml = renderToStaticMarkup(React.createElement(SceneProductionLineSection))
+    const sectionHtml = renderToStaticMarkup(
+      React.createElement(
+        NextIntlClientProvider,
+        { locale: 'en', messages: enMessages },
+        React.createElement(SceneProductionLineSection)
+      )
+    )
     expect(sectionHtml).toContain(`id="${SCENE_PRODUCTION_LINE_SECTION_ID}"`)
     expect(sectionHtml).toContain('Start With an Expert Baseline.')
     expect(sectionHtml).toContain('Direct Every Detail in Plain Language.')

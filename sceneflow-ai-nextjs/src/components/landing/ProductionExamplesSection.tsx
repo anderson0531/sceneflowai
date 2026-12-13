@@ -52,11 +52,13 @@ export const PRODUCTION_EXAMPLES_SECTION_ID = 'production-examples'
 function TabbedGenreShowcase({
   cards,
   t,
+  tExtras,
   locale,
   isMobileView,
 }: {
   cards: ProductionStyleCardData[]
   t: ReturnType<typeof useTranslations<'productionShowcase'>>
+  tExtras: ReturnType<typeof useTranslations<'productionExamplesExtras'>>
   locale: string
   isMobileView: boolean
 }) {
@@ -69,6 +71,8 @@ function TabbedGenreShowcase({
 
   if (!activeCard) return null
 
+  const liveBadgeLabel = tExtras.has('liveBadge') ? tExtras('liveBadge') : 'Live'
+
   return (
     <div className="mb-10 sm:mb-12 space-y-4 sm:space-y-5">
       {/* Compact Horizontal Scrollable 6-Genre Pill Rail on Mobile, Wrapped Centered Bar on Desktop */}
@@ -80,7 +84,10 @@ function TabbedGenreShowcase({
         >
           {cards.map((card) => {
             const isSelected = card.id === activeCard.id
-            const tabLabel = SHORT_GENRE_TAB_LABELS[card.id] ?? card.badge ?? card.title
+            const tabKey = `genreTabs.${card.id}`
+            const tabLabel = tExtras.has(tabKey)
+              ? tExtras(tabKey)
+              : (SHORT_GENRE_TAB_LABELS[card.id] ?? card.badge ?? card.title)
             const cardMedia = getProductionExampleMedia(card.id)
             const hasLiveProof = cardMedia.milestones.some(
               (m) => !m.placeholder && Boolean(m.href) && !m.href.includes('example-')
@@ -103,7 +110,7 @@ function TabbedGenreShowcase({
                 {hasLiveProof && (
                   <span className="inline-flex items-center gap-1 rounded-full border border-emerald-400/40 bg-emerald-500/15 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-emerald-300">
                     <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse" aria-hidden />
-                    Live
+                    {liveBadgeLabel}
                   </span>
                 )}
               </button>
@@ -131,6 +138,7 @@ function TabbedGenreShowcase({
 export default function ProductionExamplesSection() {
   const locale = useLocale()
   const t = useTranslations('productionShowcase')
+  const tExtras = useTranslations('productionExamplesExtras')
   const cards = useMemo(() => t.raw('cards') as ProductionStyleCardData[], [t])
   const [isMobileView, setIsMobileView] = useState(false)
 
@@ -186,16 +194,20 @@ export default function ProductionExamplesSection() {
             <Sparkles className="h-3.5 w-3.5 text-emerald-300 shrink-0" aria-hidden />
             <span>
               <strong className="font-semibold text-white">
-                15-Chapter Blueprint Storyboard Player &amp; Screening Room Live Today
+                {tExtras.has('liveBannerLead')
+                  ? tExtras('liveBannerLead')
+                  : '15-Chapter Blueprint Storyboard Player & Screening Room Live Today'}
               </strong>
               {' · '}
-              Launch a live Shared Blueprint Player now; full-motion 4K masters scale on signoff.
+              {tExtras.has('liveBannerTail')
+                ? tExtras('liveBannerTail')
+                : 'Launch a live Shared Blueprint Player now; full-motion 4K masters scale on signoff.'}
             </span>
           </div>
         </motion.div>
 
         {/* Single unified genre pill rail + mounted player across mobile & desktop (eliminates 6-row mobile accordion chrome & duplicate videos) */}
-        <TabbedGenreShowcase cards={cards} t={t} locale={locale} isMobileView={isMobileView} />
+        <TabbedGenreShowcase cards={cards} t={t} tExtras={tExtras} locale={locale} isMobileView={isMobileView} />
 
         <motion.div
           className="text-center"

@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import Link from 'next/link'
 import { motion } from 'framer-motion'
-import { useLocale } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
 import {
   ArrowDownRight,
   ArrowRight,
@@ -119,6 +119,9 @@ export function computeServiceEconomics(input: {
 
 export function VideoServicesSpotlightSection() {
   const locale = useLocale()
+  const tExtras = useTranslations('videoServicesExtras')
+  const trX = (key: string, fallback: string) =>
+    localizeUsdText(tExtras.has(key) ? tExtras(key) : fallback, locale)
   const formatMoney = (amountUsd: number) => formatLandingCurrency(amountUsd, locale)
   const localizeMoneyText = (text: string) => localizeUsdText(text, locale)
   const studioCopy = useStudioLandingCopy()
@@ -197,7 +200,7 @@ export function VideoServicesSpotlightSection() {
           <div className="mb-3 flex flex-wrap items-center justify-center gap-2">
             <span className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-400/35 bg-emerald-500/15 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.16em] text-emerald-200">
               <Building2 className="h-3.5 w-3.5 text-emerald-300" aria-hidden />
-              <span>Path 2 · White-Label Client Studios</span>
+              <span>{trX('pathBadge', 'Path 2 · White-Label Client Studios')}</span>
             </span>
             <p className="!mb-0 text-[11px] sm:text-xs font-semibold uppercase tracking-[0.18em] text-emerald-300">
               <TrendingUp className="me-1.5 inline h-3.5 w-3.5 align-[-2px] text-emerald-400" aria-hidden />
@@ -234,9 +237,9 @@ export function VideoServicesSpotlightSection() {
           className="mb-3 grid grid-cols-3 gap-2 md:hidden"
         >
           {[
-            { price: '$29', label: 'Blueprint', margin: '~86%' },
-            { price: '$149', label: 'Express 4K', margin: '~88%' },
-            { price: '$599', label: 'Full Motion', margin: '~80%' },
+            { price: '$29', label: trX('mobileStrip.blueprint', 'Blueprint'), margin: '~86%' },
+            { price: '$149', label: trX('mobileStrip.express4k', 'Express 4K'), margin: '~88%' },
+            { price: '$599', label: trX('mobileStrip.fullMotion', 'Full Motion'), margin: '~80%' },
           ].map((item) => (
             <div
               key={item.price}
@@ -246,15 +249,17 @@ export function VideoServicesSpotlightSection() {
                 {localizeMoneyText(item.price)}
               </div>
               <div className="text-[10px] font-semibold text-slate-300">{item.label}</div>
-              <div className="mt-0.5 text-[10px] font-bold text-emerald-300">{item.margin} net</div>
+              <div className="mt-0.5 text-[10px] font-bold text-emerald-300">
+                {item.margin} {trX('mobileStrip.netSuffix', 'net')}
+              </div>
             </div>
           ))}
         </div>
 
         {/* Concrete $29 / $149 / $599 VSP Client Margin Comparison Block (collapsed on mobile so video appears immediately) */}
         <MobileDisclosure
-          title={localizeMoneyText('White-Label Offer Ladder ($29 / $149 / $599) & Credit Math')}
-          subtitle={localizeMoneyText('80%–88% net margin · 0% SceneFlow rev share · $149 Pro & $599 Scale breakdown')}
+          title={trX('ladderDisclosureTitle', 'White-Label Offer Ladder ($29 / $149 / $599) & Credit Math')}
+          subtitle={trX('ladderDisclosureSubtitle', '80%–88% net margin · 0% SceneFlow rev share · $149 Pro & $599 Scale breakdown')}
           badge="80–88%"
           icon={<DollarSign className="h-4 w-4 text-emerald-300" aria-hidden />}
           locale={locale}
@@ -269,21 +274,21 @@ export function VideoServicesSpotlightSection() {
           <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
             <div>
               <p className="!mb-0 text-[11px] font-bold uppercase tracking-[0.16em] text-emerald-300">
-                {localizeMoneyText('White-Label Studio Unit Economics · $29 / $149 / $599 Client Offer Ladder')}
+                {trX('ladderEyebrow', 'White-Label Studio Unit Economics · $29 / $149 / $599 Client Offer Ladder')}
               </p>
               <h3 className="mt-1 text-base sm:text-xl font-bold text-white">
-                Keep 80%–88% Net Margin Across Self-Serve Blueprints, Express 4K &amp; Full-Motion Films
+                {trX('ladderTitle', 'Keep 80%–88% Net Margin Across Self-Serve Blueprints, Express 4K & Full-Motion Films')}
               </h3>
             </div>
             <div className="flex flex-wrap items-center gap-2">
               <span className="rounded-md border border-emerald-400/30 bg-emerald-500/15 px-2.5 py-1 text-[11px] font-semibold text-emerald-200">
-                0% SceneFlow Revenue Share
+                {trX('zeroRevShare', '0% SceneFlow Revenue Share')}
               </span>
               <a
                 href="#credit-pricing"
                 className="inline-flex items-center gap-1 rounded-md border border-indigo-400/35 bg-indigo-500/15 px-2.5 py-1 text-[11px] font-semibold text-indigo-200 transition-colors hover:bg-indigo-500/25 hover:text-white"
               >
-                <span>{localizeMoneyText('Credit Tiers ($149 Pro · $599 Scale) →')}</span>
+                <span>{trX('creditTiersLink', 'Credit Tiers ($149 Pro · $599 Scale) →')}</span>
               </a>
             </div>
           </div>
@@ -291,6 +296,7 @@ export function VideoServicesSpotlightSection() {
           <div className="grid grid-cols-1 gap-3.5 lg:grid-cols-3">
             {[
               {
+                idx: 0,
                 price: '$29',
                 offer: 'Paid Blueprint Pass',
                 badge: 'Self-Funding Lead Magnet',
@@ -303,6 +309,7 @@ export function VideoServicesSpotlightSection() {
                 highlight: false,
               },
               {
+                idx: 1,
                 price: '$149',
                 offer: 'Express 4K Cinema / Stills+Audio Tour',
                 badge: 'Sample White-Label Client Storefront Tier',
@@ -316,6 +323,7 @@ export function VideoServicesSpotlightSection() {
                 showcaseCta: true,
               },
               {
+                idx: 2,
                 price: '$599',
                 offer: 'Full-Motion 4K Film / Interactive Tour',
                 badge: 'PM-Directed Flagship Tier',
@@ -343,23 +351,28 @@ export function VideoServicesSpotlightSection() {
                       {localizeMoneyText(tier.price)}
                     </span>
                     <span className="rounded-full border border-emerald-400/40 bg-emerald-500/20 px-2.5 py-0.5 text-[11px] font-bold text-emerald-200">
-                      {tier.margin}
+                      {trX(`tiers.${tier.idx}.margin`, tier.margin)}
                     </span>
                   </div>
                   <p className="!mb-0 mt-1 text-[10px] font-bold uppercase tracking-wider text-amber-300">
-                    {tier.badge}
+                    {trX(`tiers.${tier.idx}.badge`, tier.badge)}
                   </p>
-                  <h4 className="mt-1.5 text-sm sm:text-base font-bold text-white">{tier.offer}</h4>
-                  <p className="!mb-0 mt-2 text-xs leading-relaxed text-slate-300">{tier.detail}</p>
+                  <h4 className="mt-1.5 text-sm sm:text-base font-bold text-white">
+                    {trX(`tiers.${tier.idx}.offer`, tier.offer)}
+                  </h4>
+                  <p className="!mb-0 mt-2 text-xs leading-relaxed text-slate-300">
+                    {trX(`tiers.${tier.idx}.detail`, tier.detail)}
+                  </p>
                 </div>
 
                 <div className="mt-4 pt-3 border-t border-white/10 space-y-2">
                   <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-400">
                     <span>
-                      {localizeMoneyText(tier.compute)} · {localizeMoneyText(tier.pm)}
+                      {trX(`tiers.${tier.idx}.compute`, tier.compute)} ·{' '}
+                      {trX(`tiers.${tier.idx}.pm`, tier.pm)}
                     </span>
                     <span className="font-bold text-emerald-300 tabular-nums">
-                      {localizeMoneyText(tier.profit)}
+                      {trX(`tiers.${tier.idx}.profit`, tier.profit)}
                     </span>
                   </div>
                   {tier.showcaseCta && (
@@ -368,7 +381,12 @@ export function VideoServicesSpotlightSection() {
                       className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg border border-amber-400/45 bg-amber-500/15 px-3 py-2 text-xs font-bold text-amber-200 transition-colors hover:border-amber-300 hover:bg-amber-500/25 hover:text-white"
                     >
                       <Sparkles className="h-3.5 w-3.5 shrink-0 text-amber-300" aria-hidden />
-                      <span>{localizeMoneyText('Preview a Sample White-Label Client Storefront ($149 Demo) →')}</span>
+                      <span>
+                        {trX(
+                          'previewStorefrontDemo',
+                          'Preview a Sample White-Label Client Storefront ($149 Demo) →'
+                        )}
+                      </span>
                     </Link>
                   )}
                 </div>
@@ -384,22 +402,28 @@ export function VideoServicesSpotlightSection() {
             <div className="rounded-xl border border-emerald-400/25 bg-slate-950/85 p-3.5 sm:p-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="text-xs font-bold text-white">
-                  {localizeMoneyText('$149/mo Operator Pro · 10,000 cr/mo')}
+                  {trX('proMath.title', '$149/mo Operator Pro · 10,000 cr/mo')}
                 </span>
                 <span className="rounded-md bg-emerald-500/15 border border-emerald-400/30 px-2 py-0.5 font-mono text-[10px] font-semibold text-emerald-200">
-                  {localizeMoneyText('$0.0100/cr Bulk Pack Unlocked')}
+                  {trX('proMath.badge', '$0.0100/cr Bulk Pack Unlocked')}
                 </span>
               </div>
               <ul className="mt-2 space-y-1.5 text-[11px] leading-snug text-slate-300">
                 <li>
-                  <strong className="text-emerald-300">Express 4K / Stills+Audio Tour:</strong>{' '}
-                  {localizeMoneyText(
+                  <strong className="text-emerald-300">
+                    {trX('proMath.item1Lead', 'Express 4K / Stills+Audio Tour:')}
+                  </strong>{' '}
+                  {trX(
+                    'proMath.item1Body',
                     '~600 cr (~$6–$9 credit cost) + ~15 min PM → $149 client fee = +$131 net (~88% margin). Included 10,000 cr/mo covers ~16 client orders ($2,384 gross/mo).'
                   )}
                 </li>
                 <li>
-                  <strong className="text-cyan-300">Full-Motion 4K Film / Interactive Tour:</strong>{' '}
-                  {localizeMoneyText(
+                  <strong className="text-cyan-300">
+                    {trX('proMath.item2Lead', 'Full-Motion 4K Film / Interactive Tour:')}
+                  </strong>{' '}
+                  {trX(
+                    'proMath.item2Body',
                     '~3,400 cr (~$34 credit cost) + ~90 min PM → $599 client fee = +$477 net (~80% margin). Client Order #1 pays for Operator Pro 3× over.'
                   )}
                 </li>
@@ -409,22 +433,28 @@ export function VideoServicesSpotlightSection() {
             <div className="rounded-xl border border-cyan-400/25 bg-slate-950/85 p-3.5 sm:p-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="text-xs font-bold text-white">
-                  {localizeMoneyText('$599/mo Agency Scale · 45,000 cr/mo')}
+                  {trX('scaleMath.title', '$599/mo Agency Scale · 45,000 cr/mo')}
                 </span>
                 <span className="rounded-md bg-cyan-500/15 border border-cyan-400/30 px-2 py-0.5 font-mono text-[10px] font-semibold text-cyan-200">
-                  10 PM Seats · Custom Domain
+                  {trX('scaleMath.badge', '10 PM Seats · Custom Domain')}
                 </span>
               </div>
               <ul className="mt-2 space-y-1.5 text-[11px] leading-snug text-slate-300">
                 <li>
-                  <strong className="text-emerald-300">High-Volume Express Slate:</strong>{' '}
-                  {localizeMoneyText(
+                  <strong className="text-emerald-300">
+                    {trX('scaleMath.item1Lead', 'High-Volume Express Slate:')}
+                  </strong>{' '}
+                  {trX(
+                    'scaleMath.item1Body',
                     '45,000 included cr/mo (~$0.0133/cr bundled) fuels ~75 Express 4K orders (~600 cr each) at $149 client fee = $11,175/mo gross on 0% SceneFlow rev share.'
                   )}
                 </li>
                 <li>
-                  <strong className="text-cyan-300">Mixed Luxury Brokerage &amp; Agency Slate:</strong>{' '}
-                  {localizeMoneyText(
+                  <strong className="text-cyan-300">
+                    {trX('scaleMath.item2Lead', 'Mixed Luxury Brokerage & Agency Slate:')}
+                  </strong>{' '}
+                  {trX(
+                    'scaleMath.item2Body',
                     '10 Full-Motion 4K tours (~34,000 cr @ $599) + 18 Express tours (~10,800 cr @ $149) = $8,672/mo gross before $250 / 25,000 cr ($0.0100/cr) top-ups.'
                   )}
                 </li>
@@ -451,11 +481,11 @@ export function VideoServicesSpotlightSection() {
               </a>
               <Link
                 href={locale && locale !== 'en' ? `/showcase?lang=${encodeURIComponent(locale)}` : '/showcase'}
-                title="Preview a Sample White-Label Client Storefront ($149 Express Demo — VSPs set their own client pricing)"
+                title={trX('previewStorefrontShort', 'Preview a Sample White-Label Client Storefront →')}
                 className="inline-flex items-center gap-1.5 rounded-lg border border-amber-400/45 bg-amber-500/15 px-2.5 py-1 text-[11px] font-bold text-amber-200 transition-colors hover:border-amber-300 hover:bg-amber-500/25 hover:text-white"
               >
                 <Sparkles className="h-3 w-3 shrink-0 text-amber-300" aria-hidden />
-                <span>Preview a Sample White-Label Client Storefront →</span>
+                <span>{trX('previewStorefrontShort', 'Preview a Sample White-Label Client Storefront →')}</span>
               </Link>
             </div>
           </div>

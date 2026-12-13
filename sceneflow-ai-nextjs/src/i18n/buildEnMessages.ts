@@ -64,6 +64,22 @@ import {
   SIMPLE_WALKTHROUGH_STEPS,
   SIMPLE_WALKTHROUGH_UI,
 } from '@/config/landing/simpleWalkthroughCopy'
+import {
+  BLUEPRINT_SPOTLIGHT_COPY,
+  FOUNDER_SECTION_COPY,
+  HERO_EXTRAS_COPY,
+  IMMERSIVE_TOUR_COPY,
+  INDIE_MONETIZATION_COPY,
+  KEY_FEATURES_EXTRAS_COPY,
+  LANDING_ACTS_COPY,
+  MONETIZE_HUB_COPY,
+  NAV_EXTRAS_COPY,
+  PRICING_EXTRAS_COPY,
+  PRODUCTION_EXAMPLES_EXTRAS_COPY,
+  SCENE_PRODUCTION_LINE_COPY,
+  TRUST_EXTRAS_COPY,
+  VIDEO_SERVICES_EXTRAS_COPY,
+} from '@/config/landing/landingSectionsI18nCopy'
 import { getLandingPlans } from '@/lib/billing/tierCatalog'
 
 export function buildEnMessages() {
@@ -77,6 +93,7 @@ export function buildEnMessages() {
         'Transform your ideas into professional videos with AI-powered workflow automation',
     },
     nav: {
+      ...NAV_EXTRAS_COPY,
       overview: 'Overview',
       videoServices: 'White-Label Studios',
       whiteLabelStudios: 'White-Label Studios',
@@ -99,6 +116,7 @@ export function buildEnMessages() {
       primaryNavigation: 'Primary navigation',
       openMenu: 'Open menu',
       closeMenu: 'Close menu',
+      requestAccess: 'Request Access',
     },
     floatingNav: {
       whoItsFor: 'Paths',
@@ -144,7 +162,20 @@ export function buildEnMessages() {
       inSceneSync: 'In-Scene Sync',
       requestPreLaunchAccess: 'Request Pre-Launch Access',
       videoLanguageCount: '{count, plural, =1 {# language} other {# languages}}',
+      ...HERO_EXTRAS_COPY,
     },
+    landingActs: LANDING_ACTS_COPY,
+    productionExamplesExtras: PRODUCTION_EXAMPLES_EXTRAS_COPY,
+    blueprintSpotlight: BLUEPRINT_SPOTLIGHT_COPY,
+    sceneProductionLine: SCENE_PRODUCTION_LINE_COPY,
+    keyFeaturesExtras: KEY_FEATURES_EXTRAS_COPY,
+    monetizeHub: MONETIZE_HUB_COPY,
+    indieMonetization: INDIE_MONETIZATION_COPY,
+    videoServicesExtras: VIDEO_SERVICES_EXTRAS_COPY,
+    immersiveTour: IMMERSIVE_TOUR_COPY,
+    pricingExtras: PRICING_EXTRAS_COPY,
+    trustExtras: TRUST_EXTRAS_COPY,
+    founderSection: FOUNDER_SECTION_COPY,
     twoModes: TWO_MODES_COPY,
     directControl: DIRECT_CONTROL_COPY,
     publishCut: PUBLISH_CUT_COPY,
