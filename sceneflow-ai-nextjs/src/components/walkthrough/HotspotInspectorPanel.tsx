@@ -10,10 +10,14 @@ import {
   Coins,
   Lightbulb,
   Link2,
+  Loader2,
   MapPin,
   Pause,
   Play,
+  RotateCcw,
   Sparkles,
+  Volume2,
+  VolumeX,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import type {
@@ -21,6 +25,7 @@ import type {
   WalkthroughScreen,
   WalkthroughSubScreen,
 } from '@/config/walkthrough/catalog'
+import type { NarrationSpeed } from './useWalkthroughNarration'
 
 export interface HotspotInspectorPanelProps {
   screen: WalkthroughScreen
@@ -31,6 +36,15 @@ export interface HotspotInspectorPanelProps {
   autoTourActive: boolean
   autoTourProgressPct: number
   onToggleAutoTour: () => void
+  /** Studio Narration state & controls */
+  narrationEnabled: boolean
+  isNarrationLoading: boolean
+  isNarrating: boolean
+  narrationSpeed: NarrationSpeed
+  onToggleNarrationEnabled: () => void
+  onPlaySingleNarration: () => void
+  onReplayNarration: () => void
+  onCycleNarrationSpeed: () => void
   onPrev: () => void
   onNext: () => void
   onCopyDeepLink: () => void
@@ -52,6 +66,14 @@ export function HotspotInspectorPanel({
   autoTourActive,
   autoTourProgressPct,
   onToggleAutoTour,
+  narrationEnabled,
+  isNarrationLoading,
+  isNarrating,
+  narrationSpeed,
+  onToggleNarrationEnabled,
+  onPlaySingleNarration,
+  onReplayNarration,
+  onCycleNarrationSpeed,
   onPrev,
   onNext,
   onCopyDeepLink,
@@ -74,9 +96,9 @@ export function HotspotInspectorPanel({
       aria-label="Control Inspector"
       className="flex flex-col rounded-2xl border border-slate-800/90 bg-slate-900/80 shadow-2xl backdrop-blur-sm overflow-hidden"
     >
-      {/* Top Guided Tour Bar */}
-      <div className="border-b border-slate-800/90 bg-slate-950/75 px-4 py-3">
-        <div className="flex items-center justify-between gap-2">
+      {/* Top Guided Tour + Studio Narration Bar */}
+      <div className="space-y-2.5 border-b border-slate-800/90 bg-slate-950/75 px-4 py-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <button
             type="button"
             onClick={onToggleAutoTour}
@@ -88,9 +110,9 @@ export function HotspotInspectorPanel({
             )}
           >
             {autoTourActive ? (
-              <Pause className="h-3.5 w-3.5" aria-hidden />
+              <Pause className="h-3.5 w-3.5 shrink-0" aria-hidden />
             ) : (
-              <Play className="h-3.5 w-3.5" aria-hidden />
+              <Play className="h-3.5 w-3.5 shrink-0" aria-hidden />
             )}
             <span>{autoTourActive ? 'Pause Guided Tour' : 'Play Guided Tour'}</span>
           </button>
@@ -120,17 +142,88 @@ export function HotspotInspectorPanel({
           </div>
         </div>
 
-        {/* Auto-Tour Smooth Progress Rail */}
-        <div className="mt-2.5 h-1 w-full overflow-hidden rounded-full bg-slate-800">
+        {/* Studio Voiceover Controls Row */}
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-800/90 bg-slate-900/75 px-2.5 py-1.5">
+          <div className="flex items-center gap-2 min-w-0">
+            <button
+              type="button"
+              onClick={onToggleNarrationEnabled}
+              className={cn(
+                'inline-flex items-center gap-1.5 rounded-lg border px-2 py-1 text-[11px] font-semibold transition-colors cursor-pointer',
+                narrationEnabled
+                  ? 'border-emerald-500/45 bg-emerald-500/15 text-emerald-200'
+                  : 'border-slate-700 bg-slate-950/70 text-slate-400 hover:text-white'
+              )}
+              title={narrationEnabled ? 'Mute tour voiceover' : 'Enable tour voiceover'}
+            >
+              {narrationEnabled ? (
+                <Volume2 className="h-3.5 w-3.5 shrink-0" aria-hidden />
+              ) : (
+                <VolumeX className="h-3.5 w-3.5 shrink-0" aria-hidden />
+              )}
+              <span>{narrationEnabled ? 'Voice On' : 'Muted'}</span>
+            </button>
+
+            {isNarrationLoading ? (
+              <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-cyan-300">
+                <Loader2 className="h-3 w-3 animate-spin" aria-hidden />
+                <span>Loading voice…</span>
+              </span>
+            ) : isNarrating ? (
+              <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-emerald-300">
+                <span className="inline-flex items-end gap-0.5 h-3" aria-hidden>
+                  <span className="w-0.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                  <span className="w-0.5 h-3 rounded-full bg-cyan-400 animate-pulse [animation-delay:120ms]" />
+                  <span className="w-0.5 h-2 rounded-full bg-emerald-400 animate-pulse [animation-delay:240ms]" />
+                </span>
+                <span>Narrating</span>
+              </span>
+            ) : (
+              <button
+                type="button"
+                onClick={onPlaySingleNarration}
+                className="text-[11px] font-semibold text-cyan-300 hover:text-cyan-200 transition-colors cursor-pointer"
+              >
+                Listen to control
+              </button>
+            )}
+          </div>
+
+          <div className="flex items-center gap-1">
+            {isNarrating || autoTourActive ? (
+              <button
+                type="button"
+                onClick={onReplayNarration}
+                className="rounded-md p-1 text-slate-400 transition-colors hover:bg-slate-800 hover:text-white cursor-pointer"
+                title="Replay control narration"
+                aria-label="Replay control narration"
+              >
+                <RotateCcw className="h-3.5 w-3.5" aria-hidden />
+              </button>
+            ) : null}
+            <button
+              type="button"
+              onClick={onCycleNarrationSpeed}
+              className="rounded-md border border-slate-700/80 bg-slate-950/70 px-1.5 py-0.5 text-[10px] font-bold tabular-nums text-slate-300 transition-colors hover:border-cyan-400/50 hover:text-white cursor-pointer"
+              title="Change narration playback speed"
+            >
+              {narrationSpeed}×
+            </button>
+          </div>
+        </div>
+
+        {/* Auto-Tour / Narration Smooth Progress Rail */}
+        <div className="h-1 w-full overflow-hidden rounded-full bg-slate-800">
           <div
             className={cn(
               'h-full rounded-full bg-gradient-to-r transition-all duration-150',
               screen.accentGradient
             )}
             style={{
-              width: autoTourActive
-                ? `${Math.min(100, Math.max(0, autoTourProgressPct))}%`
-                : `${Math.round(((hotspot.number) / subScreen.hotspots.length) * 100)}%`,
+              width:
+                autoTourActive || isNarrating
+                  ? `${Math.min(100, Math.max(0, autoTourProgressPct))}%`
+                  : `${Math.round((hotspot.number / subScreen.hotspots.length) * 100)}%`,
             }}
           />
         </div>
@@ -149,8 +242,8 @@ export function HotspotInspectorPanel({
             {hotspot.number}
           </span>
           <span className="inline-flex items-center gap-1 rounded-full border border-slate-700/80 bg-slate-950/80 px-2.5 py-0.5 text-[11px] font-medium text-cyan-300">
-            <MapPin className="h-3 w-3" aria-hidden />
-            {hotspot.locationTag}
+            <MapPin className="h-3 w-3 shrink-0" aria-hidden />
+            <span className="whitespace-normal leading-tight">{hotspot.locationTag}</span>
           </span>
         </div>
 
@@ -191,13 +284,13 @@ export function HotspotInspectorPanel({
 
         {/* Workspace Context Card */}
         <div className="rounded-xl border border-slate-800 bg-slate-950/60 p-3">
-          <div className="flex items-center justify-between gap-2 text-[11px] text-slate-400">
+          <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-400">
             <span className="font-semibold text-slate-300">{subScreen.title}</span>
-            <code className="rounded bg-slate-900 px-1.5 py-0.5 text-[10px] text-cyan-300">
+            <code className="rounded bg-slate-900 px-1.5 py-0.5 text-[10px] text-cyan-300 break-all">
               {screen.routeHint}
             </code>
           </div>
-          <p className="mt-1 text-xs leading-relaxed text-slate-400">
+          <p className="mt-1.5 text-xs leading-relaxed text-slate-400">
             {subScreen.summary}
           </p>
         </div>

@@ -26,6 +26,7 @@ import {
 import { getSignupUrlForTier } from '@/lib/billing/checkoutIntent'
 import {
   buildFlatWalkthroughSequence,
+  buildHotspotNarrationScript,
   buildWalkthroughHref,
   getWalkthroughHotspot,
   getWalkthroughScreen,
@@ -40,9 +41,14 @@ import {
 import { InteractiveScreenCanvas } from './InteractiveScreenCanvas'
 import { HotspotInspectorPanel } from './HotspotInspectorPanel'
 import { GlobalControlSearchModal } from './GlobalControlSearchModal'
+import {
+  useWalkthroughNarration,
+  type NarrationSpeed,
+} from './useWalkthroughNarration'
 
-const AUTO_TOUR_INTERVAL_MS = 8500
+const AUTO_TOUR_SILENT_INTERVAL_MS = 8500
 const AUTO_TOUR_TICK_MS = 120
+const NARRATION_SPEEDS: readonly NarrationSpeed[] = [1, 1.15, 1.3]
 
 const SCREEN_ICONS: Record<WalkthroughScreenId, React.ComponentType<{ className?: string }>> = {
   dashboard: LayoutDashboard,
@@ -85,7 +91,10 @@ export function WalkthroughAtlasClient({
     return getWalkthroughHotspot(initialSub, initialPin).id
   })
   const [autoTourActive, setAutoTourActive] = useState<boolean>(initialMode === 'tour')
-  const [autoTourElapsedMs, setAutoTourElapsedMs] = useState<number>(0)
+  const [narrationEnabled, setNarrationEnabled] = useState<boolean>(true)
+  const [singlePinSpeaking, setSinglePinSpeaking] = useState<boolean>(false)
+  const [narrationSpeed, setNarrationSpeed] = useState<NarrationSpeed>(1)
+  const [silentTourElapsedMs, setSilentTourElapsedMs] = useState<number>(0)
   const [searchOpen, setSearchOpen] = useState<boolean>(Boolean(initialSearchQuery))
 
   const stats = useMemo(() => getWalkthroughStats(), [])
@@ -111,6 +120,28 @@ export function WalkthroughAtlasClient({
     return idx >= 0 ? idx : 0
   }, [flatSequence, activeScreen.id, activeSubScreen.id, activeHotspot.id])
 
+  const nextCursor = useMemo(
+    () => flatSequence[(flatIndex + 1) % flatSequence.length],
+    [flatSequence, flatIndex]
+  )
+
+  const activeNarrationScript = useMemo(
+    () => buildHotspotNarrationScript(activeScreen, activeSubScreen, activeHotspot),
+    [activeScreen, activeSubScreen, activeHotspot]
+  )
+
+  const nextNarrationScript = useMemo(
+    () =>
+      nextCursor
+        ? buildHotspotNarrationScript(
+            nextCursor.screen,
+            nextCursor.subScreen,
+            nextCursor.hotspot
+          )
+        : undefined,
+    [nextCursor]
+  )
+
   // Keep browser URL cleanly synced for instant deep-link sharing without scroll jumps
   useEffect(() => {
     if (typeof window === 'undefined') return
@@ -130,7 +161,8 @@ export function WalkthroughAtlasClient({
     setScreenId(nextScreen.id)
     setSubScreenId(firstSub.id)
     setHotspotId(firstSub.hotspots[0].id)
-    setAutoTourElapsedMs(0)
+    setSinglePinSpeaking(false)
+    setSilentTourElapsedMs(0)
   }, [])
 
   const selectSubScreen = useCallback(
@@ -138,14 +170,16 @@ export function WalkthroughAtlasClient({
       const nextSub = getWalkthroughSubScreen(activeScreen, nextSubId)
       setSubScreenId(nextSub.id)
       setHotspotId(nextSub.hotspots[0].id)
-      setAutoTourElapsedMs(0)
+      setSinglePinSpeaking(false)
+      setSilentTourElapsedMs(0)
     },
     [activeScreen]
   )
 
   const selectHotspot = useCallback((nextHotspot: WalkthroughHotspot) => {
     setHotspotId(nextHotspot.id)
-    setAutoTourElapsedMs(0)
+    setSinglePinSpeaking(false)
+    setSilentTourElapsedMs(0)
   }, [])
 
   const stepControl = useCallback(
@@ -159,21 +193,46 @@ export function WalkthroughAtlasClient({
       setScreenId(cursor.screen.id)
       setSubScreenId(cursor.subScreen.id)
       setHotspotId(cursor.hotspot.id)
-      setAutoTourElapsedMs(0)
+      setSinglePinSpeaking(false)
+      setSilentTourElapsedMs(0)
     },
     [activeScreen.id, activeSubScreen.id, activeHotspot.id]
   )
 
-  // Guided Auto-Tour ticker
+  const shouldSpeakNarration =
+    (autoTourActive && narrationEnabled) || (singlePinSpeaking && narrationEnabled)
+
+  const handleNarrationEnded = useCallback(() => {
+    if (autoTourActive) {
+      stepControl(1)
+    } else {
+      setSinglePinSpeaking(false)
+    }
+  }, [autoTourActive, stepControl])
+
+  const narration = useWalkthroughNarration({
+    script: activeNarrationScript,
+    cacheKey: `${locale || 'en'}:${activeScreen.id}:${activeSubScreen.id}:${activeHotspot.id}`,
+    nextScript: nextNarrationScript,
+    nextCacheKey: nextCursor
+      ? `${locale || 'en'}:${nextCursor.screen.id}:${nextCursor.subScreen.id}:${nextCursor.hotspot.id}`
+      : undefined,
+    locale: locale || 'en',
+    shouldSpeak: shouldSpeakNarration,
+    speed: narrationSpeed,
+    onNarrationEnded: handleNarrationEnded,
+  })
+
+  // Silent reading-timer ticker ONLY when Auto-Tour is running with voice muted
   useEffect(() => {
-    if (!autoTourActive) {
-      setAutoTourElapsedMs(0)
+    if (!autoTourActive || narrationEnabled) {
+      setSilentTourElapsedMs(0)
       return
     }
     const timer = window.setInterval(() => {
-      setAutoTourElapsedMs((prev) => {
+      setSilentTourElapsedMs((prev) => {
         const next = prev + AUTO_TOUR_TICK_MS
-        if (next >= AUTO_TOUR_INTERVAL_MS) {
+        if (next >= AUTO_TOUR_SILENT_INTERVAL_MS) {
           stepControl(1)
           return 0
         }
@@ -181,7 +240,7 @@ export function WalkthroughAtlasClient({
       })
     }, AUTO_TOUR_TICK_MS)
     return () => window.clearInterval(timer)
-  }, [autoTourActive, stepControl])
+  }, [autoTourActive, narrationEnabled, stepControl])
 
   // Global keyboard shortcuts (Cmd/Ctrl+K search, Left/Right step, 1-9 direct pin)
   useEffect(() => {
@@ -233,7 +292,8 @@ export function WalkthroughAtlasClient({
     setSubScreenId(hit.subScreenId)
     setHotspotId(hit.hotspot.id)
     setAutoTourActive(false)
-    setAutoTourElapsedMs(0)
+    setSinglePinSpeaking(false)
+    setSilentTourElapsedMs(0)
   }, [])
 
   const handleCopyDeepLink = useCallback(() => {
@@ -246,11 +306,49 @@ export function WalkthroughAtlasClient({
     navigator.clipboard?.writeText(url).catch(() => {})
   }, [activeScreen.id, activeSubScreen.id, activeHotspot.id])
 
+  const handleToggleAutoTour = useCallback(() => {
+    setAutoTourActive((prev) => {
+      const next = !prev
+      if (!next) {
+        setSinglePinSpeaking(false)
+      }
+      return next
+    })
+  }, [])
+
+  const handleToggleNarrationEnabled = useCallback(() => {
+    setNarrationEnabled((prev) => {
+      const next = !prev
+      if (!next) {
+        setSinglePinSpeaking(false)
+        narration.stop()
+      }
+      return next
+    })
+  }, [narration])
+
+  const handlePlaySingleNarration = useCallback(() => {
+    setNarrationEnabled(true)
+    setSinglePinSpeaking(true)
+    narration.replay()
+  }, [narration])
+
+  const handleCycleNarrationSpeed = useCallback(() => {
+    setNarrationSpeed((cur) => {
+      const idx = NARRATION_SPEEDS.indexOf(cur)
+      return NARRATION_SPEEDS[(idx + 1) % NARRATION_SPEEDS.length]
+    })
+  }, [])
+
+  const effectiveProgressPct = shouldSpeakNarration
+    ? narration.progressPct
+    : (silentTourElapsedMs / AUTO_TOUR_SILENT_INTERVAL_MS) * 100
+
   return (
-    <div className="min-h-screen bg-slate-950 text-white">
+    <div className="min-h-screen bg-slate-950 text-white overflow-x-clip">
       {/* Slim Full-Width Studio Atlas Top Bar */}
       <header className="sticky top-0 z-40 border-b border-slate-800/90 bg-slate-950/90 backdrop-blur-md">
-        <div className="mx-auto flex h-16 max-w-[1600px] items-center justify-between gap-3 px-4 sm:px-6">
+        <div className="mx-auto flex min-h-16 max-w-[1680px] flex-wrap items-center justify-between gap-2 px-4 py-2 sm:px-6">
           <div className="flex min-w-0 items-center gap-3">
             <SceneFlowStudioBrand href={homeHref} />
             <span className="hidden h-5 w-px bg-slate-800 sm:block" aria-hidden />
@@ -258,18 +356,18 @@ export function WalkthroughAtlasClient({
               <p className="text-xs font-bold uppercase tracking-[0.16em] text-cyan-300">
                 Interactive Studio Atlas
               </p>
-              <p className="truncate text-[11px] text-slate-400">
+              <p className="text-[11px] text-slate-400">
                 {stats.screenCount} Core Screens · {stats.subScreenCount} Workspaces ·{' '}
                 {stats.hotspotCount} Controls
               </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-2 sm:gap-3">
+          <div className="flex items-center gap-2 sm:gap-2.5">
             <button
               type="button"
               onClick={() => setSearchOpen(true)}
-              className="inline-flex items-center gap-2 rounded-xl border border-slate-700/90 bg-slate-900/90 px-3 py-1.5 text-xs font-medium text-slate-300 transition-colors hover:border-cyan-400/50 hover:text-white cursor-pointer"
+              className="inline-flex items-center gap-2 rounded-xl border border-slate-700/90 bg-slate-900/90 px-2.5 py-1.5 text-xs font-medium text-slate-300 transition-colors hover:border-cyan-400/50 hover:text-white cursor-pointer sm:px-3"
             >
               <Search className="h-3.5 w-3.5 text-cyan-400" aria-hidden />
               <span className="hidden sm:inline">Search controls…</span>
@@ -280,7 +378,7 @@ export function WalkthroughAtlasClient({
 
             <Link
               href={`${homeHref}#key-features`}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-800 bg-slate-900/70 px-3 py-1.5 text-xs font-semibold text-slate-300 transition-colors hover:border-slate-700 hover:text-white"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-800 bg-slate-900/70 px-2.5 py-1.5 text-xs font-semibold text-slate-300 transition-colors hover:border-slate-700 hover:text-white sm:px-3"
             >
               <ArrowLeft className="h-3.5 w-3.5" aria-hidden />
               <span className="hidden md:inline">Back to Overview</span>
@@ -290,7 +388,7 @@ export function WalkthroughAtlasClient({
               <button
                 type="button"
                 onClick={() => openPrelaunchAccessModal({ source: 'walkthrough_header' })}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-cyan-500 to-indigo-600 px-3.5 py-1.5 text-xs font-semibold text-white shadow-lg transition-opacity hover:opacity-90 cursor-pointer"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-cyan-500 to-indigo-600 px-3 py-1.5 text-xs font-semibold text-white shadow-lg transition-opacity hover:opacity-90 cursor-pointer sm:px-3.5"
               >
                 <Sparkles className="h-3.5 w-3.5" aria-hidden />
                 <span>Request Access</span>
@@ -298,7 +396,7 @@ export function WalkthroughAtlasClient({
             ) : (
               <Link
                 href={signupUrl}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-cyan-500 to-indigo-600 px-3.5 py-1.5 text-xs font-semibold text-white shadow-lg transition-opacity hover:opacity-90"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-cyan-500 to-indigo-600 px-3 py-1.5 text-xs font-semibold text-white shadow-lg transition-opacity hover:opacity-90 sm:px-3.5"
               >
                 <Sparkles className="h-3.5 w-3.5" aria-hidden />
                 <span>Start Free</span>
@@ -308,12 +406,12 @@ export function WalkthroughAtlasClient({
         </div>
       </header>
 
-      {/* Main Atlas Body: Left 7-Screen Rail + Center Stage + Right Control Inspector */}
-      <div className="mx-auto max-w-[1600px] px-4 py-5 sm:px-6 lg:py-6">
-        {/* Mobile Horizontal 7-Screen Selector */}
+      {/* Main Atlas Body: Responsive 1-col (<lg), 2-col (lg), 3-col (xl+) */}
+      <div className="mx-auto max-w-[1680px] px-4 py-5 sm:px-6 lg:py-6">
+        {/* Mobile & Tablet Horizontal 7-Screen Selector (< lg) */}
         <nav
           aria-label="SceneFlow Studio Screens"
-          className="mb-4 flex gap-2 overflow-x-auto pb-1.5 lg:hidden"
+          className="mb-4 flex gap-2 overflow-x-auto pb-2 lg:hidden"
         >
           {WALKTHROUGH_SCREENS.map((screen) => {
             const Icon = SCREEN_ICONS[screen.id]
@@ -324,25 +422,32 @@ export function WalkthroughAtlasClient({
                 type="button"
                 onClick={() => selectScreen(screen.id)}
                 className={cn(
-                  'inline-flex shrink-0 items-center gap-2 rounded-xl border px-3 py-2 text-xs font-semibold transition-all cursor-pointer',
+                  'flex shrink-0 flex-col items-start gap-1 rounded-xl border px-3 py-2 text-left transition-all cursor-pointer min-w-[148px]',
                   isSelected
                     ? 'border-cyan-400/60 bg-slate-800/95 text-white shadow'
                     : 'border-slate-800 bg-slate-900/70 text-slate-400 hover:text-white'
                 )}
               >
-                <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden />
-                <span>{screen.shortTitle}</span>
-                <span className="rounded-full bg-slate-950/80 px-1.5 py-0.5 text-[10px] text-slate-400">
-                  {screen.subScreens.length}
+                <div className="flex w-full items-center justify-between gap-2">
+                  <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-white">
+                    <Icon className="h-3.5 w-3.5 shrink-0 text-cyan-300" aria-hidden />
+                    <span>{screen.shortTitle}</span>
+                  </span>
+                  <span className="rounded-full bg-slate-950/90 px-1.5 py-0.5 text-[10px] font-semibold text-slate-400">
+                    {screen.subScreens.length}
+                  </span>
+                </div>
+                <span className="text-[11px] leading-tight text-slate-400">
+                  {screen.badge}
                 </span>
               </button>
             )
           })}
         </nav>
 
-        <div className="grid grid-cols-1 gap-5 lg:grid-cols-12 lg:items-start">
-          {/* Desktop Left Rail: 7 Core Screens */}
-          <aside className="hidden lg:col-span-2 lg:block sticky top-20">
+        <div className="grid grid-cols-1 gap-5 lg:grid-cols-[268px_minmax(0,1fr)] xl:grid-cols-[276px_minmax(0,1fr)_364px] 2xl:grid-cols-[292px_minmax(0,1fr)_384px] lg:items-start">
+          {/* Desktop Left Rail: Generous Fixed Width — Zero Cropped Titles or Descriptions */}
+          <aside className="hidden lg:block lg:sticky lg:top-20">
             <p className="mb-2.5 px-2 text-[11px] font-bold uppercase tracking-[0.16em] text-slate-500">
               7 Studio Screens
             </p>
@@ -356,15 +461,15 @@ export function WalkthroughAtlasClient({
                     type="button"
                     onClick={() => selectScreen(screen.id)}
                     className={cn(
-                      'group flex w-full items-center gap-2.5 rounded-xl border px-3 py-2.5 text-left transition-all cursor-pointer',
+                      'group flex w-full items-start gap-3 rounded-xl border px-3 py-2.5 text-left transition-all cursor-pointer',
                       isSelected
                         ? 'border-cyan-400/50 bg-slate-900 text-white shadow-lg shadow-cyan-500/10'
-                        : 'border-transparent bg-transparent text-slate-400 hover:border-slate-800 hover:bg-slate-900/60 hover:text-slate-100'
+                        : 'border-transparent bg-transparent text-slate-300 hover:border-slate-800 hover:bg-slate-900/60 hover:text-white'
                     )}
                   >
                     <div
                       className={cn(
-                        'flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border text-xs',
+                        'mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border text-xs',
                         isSelected
                           ? 'border-cyan-400/50 bg-cyan-500/15 text-cyan-300'
                           : 'border-slate-800 bg-slate-900 text-slate-400 group-hover:text-slate-200'
@@ -373,11 +478,23 @@ export function WalkthroughAtlasClient({
                       <Icon className="h-4 w-4" aria-hidden />
                     </div>
                     <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-semibold leading-tight">
-                        {screen.shortTitle}
-                      </p>
-                      <p className="mt-0.5 truncate text-[11px] text-slate-500">
-                        {screen.subScreens.length} views · {screen.badge}
+                      <div className="flex items-start justify-between gap-2">
+                        <p className="whitespace-normal text-sm font-semibold leading-snug text-white">
+                          {screen.shortTitle}
+                        </p>
+                        <span
+                          className={cn(
+                            'mt-0.5 shrink-0 rounded-md px-1.5 py-0.5 text-[10px] font-semibold tabular-nums',
+                            isSelected
+                              ? 'bg-cyan-500/20 text-cyan-200'
+                              : 'bg-slate-900 text-slate-400'
+                          )}
+                        >
+                          {screen.subScreens.length}
+                        </span>
+                      </div>
+                      <p className="mt-0.5 whitespace-normal text-xs leading-snug text-slate-400">
+                        {screen.badge}
                       </p>
                     </div>
                   </button>
@@ -385,49 +502,49 @@ export function WalkthroughAtlasClient({
               })}
             </nav>
 
-            <div className="mt-5 rounded-xl border border-slate-800/80 bg-slate-900/40 p-3 text-[11px] text-slate-400">
+            <div className="mt-5 rounded-xl border border-slate-800/80 bg-slate-900/40 p-3.5 text-[11px] text-slate-400">
               <p className="font-semibold text-slate-300">Keyboard Shortcuts</p>
-              <ul className="mt-1.5 space-y-1">
-                <li className="flex justify-between">
+              <ul className="mt-2 space-y-1.5">
+                <li className="flex items-center justify-between gap-2">
                   <span>Step Controls</span>
-                  <kbd className="rounded bg-slate-800 px-1.5 text-slate-300">← / →</kbd>
+                  <kbd className="rounded bg-slate-800 px-1.5 py-0.5 text-slate-300">← / →</kbd>
                 </li>
-                <li className="flex justify-between">
+                <li className="flex items-center justify-between gap-2">
                   <span>Jump to Pin</span>
-                  <kbd className="rounded bg-slate-800 px-1.5 text-slate-300">1 – 9</kbd>
+                  <kbd className="rounded bg-slate-800 px-1.5 py-0.5 text-slate-300">1 – 9</kbd>
                 </li>
-                <li className="flex justify-between">
+                <li className="flex items-center justify-between gap-2">
                   <span>Search All</span>
-                  <kbd className="rounded bg-slate-800 px-1.5 text-slate-300">⌘K</kbd>
+                  <kbd className="rounded bg-slate-800 px-1.5 py-0.5 text-slate-300">⌘K</kbd>
                 </li>
               </ul>
             </div>
           </aside>
 
           {/* Center Column: Screen Header + Sub-Screen Tabs + Interactive Canvas */}
-          <main className="space-y-4 lg:col-span-7">
+          <main className="min-w-0 space-y-4">
             {/* Active Screen Intro Strip */}
             <div className="rounded-2xl border border-slate-800/90 bg-slate-900/60 p-4 sm:p-5">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span
-                    className={cn(
-                      'rounded-full border px-2.5 py-0.5 text-[11px] font-semibold',
-                      activeScreen.accentBadgeClass
-                    )}
-                  >
-                    Screen {activeScreen.order} of {WALKTHROUGH_SCREENS.length} · {activeScreen.badge}
-                  </span>
-                  <code className="rounded-md border border-slate-800 bg-slate-950 px-2 py-0.5 text-[11px] text-slate-400">
-                    {activeScreen.routeHint}
-                  </code>
-                </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <span
+                  className={cn(
+                    'rounded-full border px-2.5 py-0.5 text-[11px] font-semibold',
+                    activeScreen.accentBadgeClass
+                  )}
+                >
+                  Screen {activeScreen.order} of {WALKTHROUGH_SCREENS.length} · {activeScreen.badge}
+                </span>
+                <code className="rounded-md border border-slate-800 bg-slate-950 px-2 py-0.5 text-[11px] text-slate-400 break-all">
+                  {activeScreen.routeHint}
+                </code>
               </div>
-              <h1 className="mt-2.5 text-xl font-bold tracking-tight text-white sm:text-2xl">
+              <h1 className="mt-2.5 text-lg font-bold tracking-tight text-white sm:text-2xl">
                 {activeScreen.title} —{' '}
                 <span className="text-cyan-300">{activeSubScreen.title}</span>
               </h1>
-              <p className="mt-1 text-sm text-slate-400">{activeSubScreen.subtitle}</p>
+              <p className="mt-1 text-xs leading-relaxed text-slate-400 sm:text-sm">
+                {activeSubScreen.subtitle}
+              </p>
 
               {/* Sub-Screen Tab Strip */}
               <div
@@ -466,12 +583,13 @@ export function WalkthroughAtlasClient({
               activeHotspot={activeHotspot}
               onSelectHotspot={selectHotspot}
               autoTourActive={autoTourActive}
+              isNarrating={narration.isSpeaking}
               locale={locale}
             />
           </main>
 
-          {/* Right Column: Docked Control Inspector */}
-          <div className="lg:col-span-3 lg:sticky lg:top-20">
+          {/* Right Column: Docked Control Inspector (below canvas on lg, right rail on xl+) */}
+          <div className="min-w-0 lg:col-start-2 xl:col-start-auto xl:sticky xl:top-20">
             <HotspotInspectorPanel
               screen={activeScreen}
               subScreen={activeSubScreen}
@@ -479,8 +597,16 @@ export function WalkthroughAtlasClient({
               flatIndex={flatIndex}
               totalHotspots={flatSequence.length}
               autoTourActive={autoTourActive}
-              autoTourProgressPct={(autoTourElapsedMs / AUTO_TOUR_INTERVAL_MS) * 100}
-              onToggleAutoTour={() => setAutoTourActive((v) => !v)}
+              autoTourProgressPct={effectiveProgressPct}
+              onToggleAutoTour={handleToggleAutoTour}
+              narrationEnabled={narrationEnabled}
+              isNarrationLoading={narration.isLoading}
+              isNarrating={narration.isSpeaking}
+              narrationSpeed={narrationSpeed}
+              onToggleNarrationEnabled={handleToggleNarrationEnabled}
+              onPlaySingleNarration={handlePlaySingleNarration}
+              onReplayNarration={narration.replay}
+              onCycleNarrationSpeed={handleCycleNarrationSpeed}
               onPrev={() => stepControl(-1)}
               onNext={() => stepControl(1)}
               onCopyDeepLink={handleCopyDeepLink}

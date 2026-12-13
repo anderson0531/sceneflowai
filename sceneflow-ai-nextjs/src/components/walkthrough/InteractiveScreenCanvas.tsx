@@ -27,6 +27,8 @@ export interface InteractiveScreenCanvasProps {
   onSelectHotspot: (hotspot: WalkthroughHotspot) => void
   /** When true, automatically zooms & pans smoothly to the active hotspot */
   autoTourActive: boolean
+  /** True while the studio narrator is actively speaking the current hotspot */
+  isNarrating?: boolean
   locale?: string
 }
 
@@ -36,6 +38,7 @@ export function InteractiveScreenCanvas({
   activeHotspot,
   onSelectHotspot,
   autoTourActive,
+  isNarrating = false,
   locale = 'en',
 }: InteractiveScreenCanvasProps) {
   const [viewMode, setViewMode] = useState<'map' | 'video'>('map')
@@ -125,7 +128,7 @@ export function InteractiveScreenCanvas({
           {subScreen.isLiveCapture ? (
             <span className="hidden items-center gap-1 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-0.5 text-[11px] font-medium text-emerald-300 sm:inline-flex">
               <Sparkles className="h-3 w-3" aria-hidden />
-              {media.isLocalized ? '5K Localized Capture' : '5K Live Studio Capture'}
+              {media.isLocalized ? '5K Localized Capture' : 'High-DPI Studio Capture'}
             </span>
           ) : (
             <span className="hidden items-center gap-1 rounded-full border border-slate-700 bg-slate-800/70 px-2.5 py-0.5 text-[11px] font-medium text-slate-300 sm:inline-flex">
@@ -390,6 +393,25 @@ export function InteractiveScreenCanvas({
               )
             })}
           </div>
+
+          {/* Live Narration Caption Pill overlaid cleanly at bottom of viewport while speaking */}
+          {isNarrating ? (
+            <div className="pointer-events-none sticky bottom-3 left-0 right-0 z-40 mx-auto mt-auto flex justify-center px-4 pb-1">
+              <div className="inline-flex max-w-[92%] items-center gap-2.5 rounded-full border border-cyan-400/45 bg-slate-950/90 px-4 py-1.5 text-xs font-medium text-slate-100 shadow-2xl backdrop-blur-md">
+                <span className="inline-flex items-end gap-0.5 h-3 shrink-0" aria-hidden>
+                  <span className="w-0.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                  <span className="w-0.5 h-3 rounded-full bg-cyan-400 animate-pulse [animation-delay:120ms]" />
+                  <span className="w-0.5 h-2 rounded-full bg-emerald-400 animate-pulse [animation-delay:240ms]" />
+                </span>
+                <span className="truncate">
+                  <strong className="text-cyan-300">
+                    {activeHotspot.number}. {activeHotspot.title}
+                  </strong>
+                  <span className="text-slate-300"> — {activeHotspot.locationTag}</span>
+                </span>
+              </div>
+            </div>
+          ) : null}
         </div>
       )}
 
@@ -406,7 +428,7 @@ export function InteractiveScreenCanvas({
                 onSelectHotspot(hotspot)
               }}
               className={cn(
-                'inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-medium transition-all cursor-pointer',
+                'inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-left text-xs font-medium transition-all cursor-pointer',
                 isActive
                   ? 'border-cyan-400/60 bg-cyan-500/15 text-white shadow-sm'
                   : 'border-slate-800 bg-slate-950/70 text-slate-300 hover:border-slate-700 hover:text-white'
@@ -414,13 +436,13 @@ export function InteractiveScreenCanvas({
             >
               <span
                 className={cn(
-                  'inline-flex h-4 w-4 items-center justify-center rounded-full text-[10px] font-bold',
+                  'inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full text-[10px] font-bold',
                   isActive ? 'bg-cyan-400 text-slate-950' : 'bg-slate-800 text-slate-300'
                 )}
               >
                 {hotspot.number}
               </span>
-              <span className="max-w-[180px] truncate">{hotspot.title}</span>
+              <span className="whitespace-normal leading-snug">{hotspot.title}</span>
             </button>
           )
         })}

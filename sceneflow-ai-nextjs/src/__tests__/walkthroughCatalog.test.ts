@@ -1,6 +1,9 @@
+import { existsSync, readFileSync } from 'node:fs'
+import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 import {
   buildFlatWalkthroughSequence,
+  buildHotspotNarrationScript,
   buildWalkthroughHref,
   getWalkthroughHotspot,
   getWalkthroughScreen,
@@ -41,8 +44,9 @@ describe('Walkthrough Studio Atlas catalog integrity', () => {
     expect(stats.screenCount).toBe(7)
     expect(stats.subScreenCount).toBe(40)
     expect(stats.hotspotCount).toBeGreaterThanOrEqual(130)
-    expect(stats.liveCaptureCount).toBeGreaterThanOrEqual(25)
+    expect(stats.liveCaptureCount).toBe(40)
 
+    const publicDir = path.resolve(__dirname, '../../public')
     const seenSubIds = new Set<string>()
     const seenHotspotIds = new Set<string>()
 
@@ -52,10 +56,13 @@ describe('Walkthrough Studio Atlas catalog integrity', () => {
         const subKey = `${screen.id}/${sub.id}`
         expect(seenSubIds.has(subKey)).toBe(false)
         seenSubIds.add(subKey)
+        expect(sub.isLiveCapture).toBe(true)
 
         const media = resolveWalkthroughScreenshot(sub, 'en')
         expect(media.src).toBeTruthy()
         expect(media.src.startsWith('/')).toBe(true)
+        const cleanDiskPath = path.join(publicDir, media.src.split('?')[0])
+        expect(existsSync(cleanDiskPath)).toBe(true)
 
         expect(sub.hotspots.length).toBeGreaterThan(0)
         sub.hotspots.forEach((pin, index) => {
@@ -163,5 +170,27 @@ describe('Walkthrough Studio Atlas catalog integrity', () => {
     })
     expect(String(screenMeta.title)).toContain('Production Stage')
     expect(String(screenMeta.title)).toContain('FlowDirector QA')
+  })
+
+  it('generates clean spoken-first narration scripts for every hotspot and keeps left rail text uncropped', () => {
+    for (const cursor of buildFlatWalkthroughSequence()) {
+      const spoken = buildHotspotNarrationScript(
+        cursor.screen,
+        cursor.subScreen,
+        cursor.hotspot
+      )
+      expect(spoken.length).toBeGreaterThan(30)
+      expect(spoken).not.toContain('→')
+      expect(spoken).not.toContain('↔')
+      expect(spoken).not.toContain('|')
+    }
+
+    const clientSrc = readFileSync(
+      path.resolve(__dirname, '../components/walkthrough/WalkthroughAtlasClient.tsx'),
+      'utf8'
+    )
+    expect(clientSrc).toContain('lg:grid-cols-[268px_minmax(0,1fr)]')
+    expect(clientSrc).toContain('xl:grid-cols-[276px_minmax(0,1fr)_364px]')
+    expect(clientSrc).toContain('useWalkthroughNarration')
   })
 })

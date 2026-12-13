@@ -994,17 +994,17 @@ export const WALKTHROUGH_SCREENS_PRODUCTION: readonly WalkthroughScreen[] = [
         shortTitle: 'Analytics & QR',
         subtitle: 'Completion/watch-time KPIs, 6-emotion audience breakdown, A/B testing, and printable 4×6 QR Cards.',
         aspectMode: '16/9',
-        screenshotKey: 'screeningPlayer',
-        isLiveCapture: false,
+        screenshotSrc: '/landing/walkthrough/screening-analytics-hub.webp',
+        isLiveCapture: true,
         summary:
           'Analyze audience retention and emotional resonance across every shared screening, run A/B cut tests, configure password/invite access, and print 4×6 QR Keepsake Cards for living-room sharing.',
         hotspots: [
           {
             id: 'sr-hub-kpis-filters',
             number: 1,
-            xPct: 48,
-            yPct: 16,
-            spotlight: { leftPct: 4, topPct: 6, widthPct: 92, heightPct: 20 },
+            xPct: 55,
+            yPct: 19,
+            spotlight: { leftPct: 13, topPct: 9, widthPct: 85, heightPct: 18 },
             title: 'Project Filter, 4 Screening Tabs & Engagement KPIs',
             locationTag: '/screening-room · Top',
             howItWorks:
@@ -1014,9 +1014,9 @@ export const WALKTHROUGH_SCREENS_PRODUCTION: readonly WalkthroughScreen[] = [
           {
             id: 'sr-hub-emotion-breakdown',
             number: 2,
-            xPct: 32,
+            xPct: 38,
             yPct: 58,
-            spotlight: { leftPct: 4, topPct: 32, widthPct: 54, heightPct: 54 },
+            spotlight: { leftPct: 13, topPct: 29, widthPct: 51, heightPct: 68 },
             title: '6-Emotion Audience Breakdown & A/B Cut Testing',
             locationTag: 'EmotionBreakdown & ABTestModal',
             howItWorks:
@@ -1026,9 +1026,9 @@ export const WALKTHROUGH_SCREENS_PRODUCTION: readonly WalkthroughScreen[] = [
           {
             id: 'sr-hub-qr-keepsake',
             number: 3,
-            xPct: 78,
-            yPct: 58,
-            spotlight: { leftPct: 60, topPct: 32, widthPct: 36, heightPct: 54 },
+            xPct: 81,
+            yPct: 62,
+            spotlight: { leftPct: 64, topPct: 29, widthPct: 34, heightPct: 68 },
             title: 'Printable 4×6 QR Keepsake Card Generator',
             locationTag: 'KeepsakeQrCardDialog',
             howItWorks:

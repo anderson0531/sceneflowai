@@ -241,3 +241,46 @@ export function buildWalkthroughHref(
   const qs = params.toString()
   return qs ? `${base}?${qs}` : base
 }
+
+/**
+ * Produces an engaging, spoken-first studio narration script for any walkthrough control.
+ * Cleans visual symbols (arrows, slashes, pipes) so neural TTS delivers natural pacing.
+ */
+export function buildHotspotNarrationScript(
+  screen: WalkthroughScreen,
+  subScreen: WalkthroughSubScreen,
+  hotspot: WalkthroughHotspot
+): string {
+  const cleanForSpeech = (raw: string) =>
+    raw
+      .replace(/→/g, ' to ')
+      .replace(/↔/g, ' and ')
+      .replace(/\s*\|\s*/g, ', ')
+      .replace(/\s*·\s*/g, ', ')
+      .replace(/\(e\.g\.\s*/gi, '(for example, ')
+      .replace(/\s+/g, ' ')
+      .trim()
+
+  if (hotspot.narration && hotspot.narration.trim()) {
+    return cleanForSpeech(hotspot.narration)
+  }
+
+  const parts: string[] = []
+  if (hotspot.number === 1) {
+    parts.push(
+      `Welcome to ${screen.title}: ${subScreen.shortTitle}. First, take a look at ${hotspot.title}.`
+    )
+  } else {
+    parts.push(`Next up: ${hotspot.title}.`)
+  }
+
+  parts.push(hotspot.howItWorks)
+
+  if (hotspot.proTip) {
+    parts.push(`Director's tip: ${hotspot.proTip}`)
+  } else if (hotspot.creditNote) {
+    parts.push(`Good to know: ${hotspot.creditNote}`)
+  }
+
+  return cleanForSpeech(parts.join(' '))
+}

@@ -46,6 +46,8 @@ export interface WalkthroughHotspot {
   locationTag: string
   /** Clear explanation of what the control does and how it works */
   howItWorks: string
+  /** Optional custom spoken-first narrator script for Guided Tour audio */
+  narration?: string
   /** Practical workflow tip or creative/business benefit */
   proTip?: string
   /** Optional credit cost or efficiency note */

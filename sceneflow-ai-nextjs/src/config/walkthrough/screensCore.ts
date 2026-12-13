@@ -29,21 +29,23 @@ export const WALKTHROUGH_SCREENS_CORE: readonly WalkthroughScreen[] = [
         shortTitle: 'Command Center',
         subtitle: 'Greeting bar, studio KPIs, pinned project billboard, and one-click resume.',
         aspectMode: '16/9',
-        screenshotSrc: '/images/help/dashboard-command-screenshot.svg',
-        isLiveCapture: false,
+        screenshotSrc: '/landing/walkthrough/dashboard-command-center.webp',
+        isLiveCapture: true,
         summary:
           'Your daily entry point into SceneFlow: check active projects, credit balance, and Audience Resonance readiness, then jump straight back into your pinned production.',
         hotspots: [
           {
             id: 'global-shell-workspace',
             number: 1,
-            xPct: 14,
-            yPct: 8,
-            spotlight: { leftPct: 2, topPct: 2, widthPct: 30, heightPct: 12 },
+            xPct: 26,
+            yPct: 4,
+            spotlight: { leftPct: 1, topPct: 1, widthPct: 35, heightPct: 7 },
             title: 'Workspace Switcher & Global Chrome',
             locationTag: 'Top Bar · Left',
             howItWorks:
               'Switch effortlessly between your personal studio, All Workspaces, or external agency workspaces. Each workspace entry displays your role badge (Owner, Admin, PM, or QA) alongside monthly credit consumption.',
+            narration:
+              'Welcome to SceneFlow Studio! Up here in the top bar, the Workspace Switcher lets you hop between your personal studio and client agency accounts in one click, with live role badges and credit balances always visible.',
             proTip:
               'Press ? or Cmd/Ctrl + / from any screen to open the floating Studio Coach drawer without leaving your current workspace.',
             tags: ['workspace', 'switcher', 'agency', 'roles', 'sidebar', 'global header'],
@@ -51,9 +53,9 @@ export const WALKTHROUGH_SCREENS_CORE: readonly WalkthroughScreen[] = [
           {
             id: 'command-bar-ctas',
             number: 2,
-            xPct: 80,
-            yPct: 14,
-            spotlight: { leftPct: 60, topPct: 8, widthPct: 38, heightPct: 12 },
+            xPct: 86,
+            yPct: 13,
+            spotlight: { leftPct: 74, topPct: 9, widthPct: 25, heightPct: 8 },
             title: 'Hero Greeting & Primary Launch Bar',
             locationTag: 'Dashboard Header',
             howItWorks:
@@ -64,9 +66,9 @@ export const WALKTHROUGH_SCREENS_CORE: readonly WalkthroughScreen[] = [
           {
             id: 'overview-kpi-strip',
             number: 3,
-            xPct: 48,
-            yPct: 28,
-            spotlight: { leftPct: 4, topPct: 21, widthPct: 92, heightPct: 14 },
+            xPct: 55,
+            yPct: 25,
+            spotlight: { leftPct: 13, topPct: 18, widthPct: 85, heightPct: 15 },
             title: 'Studio Overview KPI Strip',
             locationTag: 'Top Metric Cards',
             howItWorks:
@@ -78,9 +80,9 @@ export const WALKTHROUGH_SCREENS_CORE: readonly WalkthroughScreen[] = [
           {
             id: 'featured-project-billboard',
             number: 4,
-            xPct: 24,
-            yPct: 58,
-            spotlight: { leftPct: 4, topPct: 39, widthPct: 42, heightPct: 42 },
+            xPct: 32,
+            yPct: 60,
+            spotlight: { leftPct: 14, topPct: 39, widthPct: 36, heightPct: 44 },
             title: 'Pinned Project Billboard & Key Art Actions',
             locationTag: 'Continue Working · Left',
             howItWorks:
@@ -92,9 +94,9 @@ export const WALKTHROUGH_SCREENS_CORE: readonly WalkthroughScreen[] = [
           {
             id: 'project-health-next-step',
             number: 5,
-            xPct: 72,
-            yPct: 60,
-            spotlight: { leftPct: 47, topPct: 39, widthPct: 49, heightPct: 44 },
+            xPct: 74,
+            yPct: 63,
+            spotlight: { leftPct: 50, topPct: 40, widthPct: 47, heightPct: 44 },
             title: '3-Column Health Grid & Next Step Resume',
             locationTag: 'Continue Working · Right',
             howItWorks:
@@ -109,17 +111,17 @@ export const WALKTHROUGH_SCREENS_CORE: readonly WalkthroughScreen[] = [
         shortTitle: 'Launchpad & Budget',
         subtitle: 'Quick-resume lists, 6-card workflow launchpad, and pipeline credit forecasting.',
         aspectMode: '16/9',
-        screenshotSrc: '/images/help/dashboard-command-screenshot.svg',
-        isLiveCapture: false,
+        screenshotSrc: '/landing/walkthrough/dashboard-launchpad-budget.webp',
+        isLiveCapture: true,
         summary:
           'Jump into recent standalone films or series, trigger specialized creation paths from the 6-card Studio Launchpad, and monitor monthly burn against estimated pipeline finish costs.',
         hotspots: [
           {
             id: 'recent-work-switcher',
             number: 1,
-            xPct: 28,
-            yPct: 36,
-            spotlight: { leftPct: 4, topPct: 14, widthPct: 54, heightPct: 44 },
+            xPct: 37,
+            yPct: 34,
+            spotlight: { leftPct: 13, topPct: 10, widthPct: 48, heightPct: 49 },
             title: 'Recent Work Tabbed Panel',
             locationTag: 'Middle Row · Left',
             howItWorks:
@@ -130,9 +132,9 @@ export const WALKTHROUGH_SCREENS_CORE: readonly WalkthroughScreen[] = [
           {
             id: 'studio-launchpad-grid',
             number: 2,
-            xPct: 78,
-            yPct: 36,
-            spotlight: { leftPct: 60, topPct: 14, widthPct: 36, heightPct: 44 },
+            xPct: 80,
+            yPct: 34,
+            spotlight: { leftPct: 61, topPct: 10, widthPct: 37, heightPct: 49 },
             title: '6-Card Studio Launchpad',
             locationTag: 'Middle Row · Right',
             howItWorks:
@@ -144,9 +146,9 @@ export const WALKTHROUGH_SCREENS_CORE: readonly WalkthroughScreen[] = [
           {
             id: 'budget-credit-forecast',
             number: 3,
-            xPct: 45,
+            xPct: 56,
             yPct: 78,
-            spotlight: { leftPct: 4, topPct: 62, widthPct: 92, heightPct: 32 },
+            spotlight: { leftPct: 13, topPct: 60, widthPct: 85, heightPct: 38 },
             title: 'Budget & Credit Forecast Widget',
             locationTag: 'Bottom Forecast Strip',
             howItWorks:
@@ -162,17 +164,17 @@ export const WALKTHROUGH_SCREENS_CORE: readonly WalkthroughScreen[] = [
         shortTitle: 'Settings & BYOK',
         subtitle: 'Profile localization, YouTube/Facebook/TikTok OAuth, Vertex BYOK keys, and storage hygiene.',
         aspectMode: '16/9',
-        screenshotSrc: '/images/help/credits-byok-screenshot.svg',
-        isLiveCapture: false,
+        screenshotSrc: '/landing/walkthrough/dashboard-settings-byok.webp',
+        isLiveCapture: true,
         summary:
           'Configure studio-wide preferences, connect direct social publishing channels, bring your own cloud AI keys, manage subscription tiers and credit packs, and clean up storage.',
         hotspots: [
           {
             id: 'settings-profile-locale',
             number: 1,
-            xPct: 22,
-            yPct: 26,
-            spotlight: { leftPct: 4, topPct: 14, widthPct: 40, heightPct: 26 },
+            xPct: 34,
+            yPct: 35,
+            spotlight: { leftPct: 13, topPct: 17, widthPct: 42, heightPct: 36 },
             title: 'Profile & Language Settings',
             locationTag: 'Settings · Profile',
             howItWorks:
@@ -183,9 +185,9 @@ export const WALKTHROUGH_SCREENS_CORE: readonly WalkthroughScreen[] = [
           {
             id: 'settings-social-oauth',
             number: 2,
-            xPct: 74,
-            yPct: 26,
-            spotlight: { leftPct: 48, topPct: 14, widthPct: 48, heightPct: 26 },
+            xPct: 77,
+            yPct: 35,
+            spotlight: { leftPct: 55, topPct: 17, widthPct: 43, heightPct: 36 },
             title: 'Social Publishing OAuth Integrations',
             locationTag: 'Settings · Integrations',
             howItWorks:
@@ -196,9 +198,9 @@ export const WALKTHROUGH_SCREENS_CORE: readonly WalkthroughScreen[] = [
           {
             id: 'settings-byok-keys',
             number: 3,
-            xPct: 26,
-            yPct: 70,
-            spotlight: { leftPct: 4, topPct: 48, widthPct: 44, heightPct: 42 },
+            xPct: 34,
+            yPct: 75,
+            spotlight: { leftPct: 13, topPct: 54, widthPct: 42, heightPct: 43 },
             title: 'Bring Your Own Key (BYOK) Cloud Routing',
             locationTag: 'Settings · BYOK',
             howItWorks:
@@ -210,9 +212,9 @@ export const WALKTHROUGH_SCREENS_CORE: readonly WalkthroughScreen[] = [
           {
             id: 'settings-billing-storage',
             number: 4,
-            xPct: 74,
-            yPct: 70,
-            spotlight: { leftPct: 50, topPct: 48, widthPct: 46, heightPct: 42 },
+            xPct: 77,
+            yPct: 75,
+            spotlight: { leftPct: 55, topPct: 54, widthPct: 43, heightPct: 43 },
             title: 'Billing, Top-Up Credit Vault & Storage Manager',
             locationTag: 'Settings · Billing & Storage',
             howItWorks:
@@ -246,17 +248,17 @@ export const WALKTHROUGH_SCREENS_CORE: readonly WalkthroughScreen[] = [
         shortTitle: 'Library & Triage',
         subtitle: 'My Projects vs. Sandbox switcher, client triage pills, agency filters, and bulk PM assignment.',
         aspectMode: '16/9',
-        screenshotKey: 'budget',
-        isLiveCapture: false,
+        screenshotSrc: '/landing/walkthrough/projects-library-filters.webp',
+        isLiveCapture: true,
         summary:
           'Filter hundreds of studio productions in milliseconds by workflow stage, client approval state, assigned Project Manager, client locale, or business vertical—then apply bulk updates.',
         hotspots: [
           {
             id: 'projects-sandbox-switcher',
             number: 1,
-            xPct: 18,
+            xPct: 28,
             yPct: 12,
-            spotlight: { leftPct: 3, topPct: 5, widthPct: 36, heightPct: 14 },
+            spotlight: { leftPct: 13, topPct: 9, widthPct: 26, heightPct: 7 },
             title: 'My Projects vs. Sandbox Mode',
             locationTag: 'Library Header',
             howItWorks:
@@ -267,8 +269,8 @@ export const WALKTHROUGH_SCREENS_CORE: readonly WalkthroughScreen[] = [
             id: 'projects-client-triage',
             number: 2,
             xPct: 50,
-            yPct: 26,
-            spotlight: { leftPct: 3, topPct: 20, widthPct: 94, heightPct: 13 },
+            yPct: 19,
+            spotlight: { leftPct: 13, topPct: 16, widthPct: 85, heightPct: 7 },
             title: 'Client Order Triage Bar',
             locationTag: 'Triage Strip',
             howItWorks:
@@ -279,9 +281,9 @@ export const WALKTHROUGH_SCREENS_CORE: readonly WalkthroughScreen[] = [
           {
             id: 'projects-search-stage-toolbar',
             number: 3,
-            xPct: 46,
-            yPct: 44,
-            spotlight: { leftPct: 3, topPct: 36, widthPct: 94, heightPct: 16 },
+            xPct: 55,
+            yPct: 27,
+            spotlight: { leftPct: 13, topPct: 23, widthPct: 85, heightPct: 8 },
             title: 'Stage Pills, Search, Sort & View Switcher',
             locationTag: 'Primary Filter Bar',
             howItWorks:
@@ -291,9 +293,9 @@ export const WALKTHROUGH_SCREENS_CORE: readonly WalkthroughScreen[] = [
           {
             id: 'projects-agency-filters',
             number: 4,
-            xPct: 40,
-            yPct: 62,
-            spotlight: { leftPct: 3, topPct: 54, widthPct: 76, heightPct: 15 },
+            xPct: 46,
+            yPct: 35,
+            spotlight: { leftPct: 13, topPct: 31, widthPct: 85, heightPct: 7 },
             title: 'Multi-PM, Locale & Vertical Agency Filters',
             locationTag: 'Agency Filter Row',
             howItWorks:
@@ -303,9 +305,9 @@ export const WALKTHROUGH_SCREENS_CORE: readonly WalkthroughScreen[] = [
           {
             id: 'projects-bulk-actions',
             number: 5,
-            xPct: 74,
-            yPct: 80,
-            spotlight: { leftPct: 18, topPct: 72, widthPct: 78, heightPct: 16 },
+            xPct: 68,
+            yPct: 42,
+            spotlight: { leftPct: 13, topPct: 38, widthPct: 85, heightPct: 7 },
             title: 'Multi-Select Bulk Action Bar',
             locationTag: 'Selection Bar',
             howItWorks:
@@ -320,17 +322,17 @@ export const WALKTHROUGH_SCREENS_CORE: readonly WalkthroughScreen[] = [
         shortTitle: 'Card & Budget',
         subtitle: 'Pinning, inline status, Director/Audience scores, budget caps, and Promote to Series.',
         aspectMode: '16/9',
-        screenshotKey: 'budget',
-        isLiveCapture: false,
+        screenshotSrc: '/landing/walkthrough/projects-card-budget.webp',
+        isLiveCapture: true,
         summary:
           'Every project card surfaces production progress, dual review scores, real-time credit variance, and lifecycle actions—including promoting a standalone film into a multi-episode Series.',
         hotspots: [
           {
             id: 'card-pin-stage-badges',
             number: 1,
-            xPct: 24,
-            yPct: 22,
-            spotlight: { leftPct: 5, topPct: 10, widthPct: 42, heightPct: 24 },
+            xPct: 29,
+            yPct: 14,
+            spotlight: { leftPct: 14, topPct: 11, widthPct: 31, heightPct: 7 },
             title: 'Pin Star, Stage & Series Episode Badges',
             locationTag: 'Project Card · Header',
             howItWorks:
@@ -340,9 +342,9 @@ export const WALKTHROUGH_SCREENS_CORE: readonly WalkthroughScreen[] = [
           {
             id: 'card-status-scores',
             number: 2,
-            xPct: 72,
-            yPct: 30,
-            spotlight: { leftPct: 50, topPct: 14, widthPct: 44, heightPct: 30 },
+            xPct: 36,
+            yPct: 60,
+            spotlight: { leftPct: 14, topPct: 55, widthPct: 42, heightPct: 9 },
             title: 'Inline Status Dropdown & Review Scores',
             locationTag: 'Project Card · Status',
             howItWorks:
@@ -352,9 +354,9 @@ export const WALKTHROUGH_SCREENS_CORE: readonly WalkthroughScreen[] = [
           {
             id: 'card-budget-calculator',
             number: 3,
-            xPct: 34,
-            yPct: 68,
-            spotlight: { leftPct: 6, topPct: 52, widthPct: 52, heightPct: 32 },
+            xPct: 78,
+            yPct: 29,
+            spotlight: { leftPct: 58, topPct: 10, widthPct: 40, heightPct: 40 },
             title: 'Credits & Production Budget Calculator',
             locationTag: 'Project Card · Budget Box',
             howItWorks:
@@ -366,8 +368,8 @@ export const WALKTHROUGH_SCREENS_CORE: readonly WalkthroughScreen[] = [
             id: 'card-overflow-promote',
             number: 4,
             xPct: 78,
-            yPct: 74,
-            spotlight: { leftPct: 60, topPct: 54, widthPct: 34, heightPct: 36 },
+            yPct: 70,
+            spotlight: { leftPct: 58, topPct: 51, widthPct: 40, heightPct: 46 },
             title: 'Resume CTA & Overflow Menu (Promote to Series)',
             locationTag: 'Project Card · Footer',
             howItWorks:
@@ -384,17 +386,17 @@ export const WALKTHROUGH_SCREENS_CORE: readonly WalkthroughScreen[] = [
         shortTitle: 'Agency Kanban',
         subtitle: 'End-to-end delivery board with SLA health badges, target dates, and inline stage moves.',
         aspectMode: '16/9',
-        screenshotKey: 'budget',
-        isLiveCapture: false,
+        screenshotSrc: '/landing/walkthrough/projects-agency-kanban.webp',
+        isLiveCapture: true,
         summary:
           'Manage concurrent client orders visually across six standardized delivery stages with overdue/due-soon SLA tracking, inline delivery date scheduling, and instant stage transitions.',
         hotspots: [
           {
             id: 'kanban-six-columns',
             number: 1,
-            xPct: 50,
+            xPct: 55,
             yPct: 20,
-            spotlight: { leftPct: 3, topPct: 8, widthPct: 94, heightPct: 24 },
+            spotlight: { leftPct: 13, topPct: 17, widthPct: 85, heightPct: 7 },
             title: '6 Standardized Production Columns',
             locationTag: 'Kanban Columns',
             howItWorks:
@@ -404,9 +406,9 @@ export const WALKTHROUGH_SCREENS_CORE: readonly WalkthroughScreen[] = [
           {
             id: 'kanban-sla-badges',
             number: 2,
-            xPct: 24,
-            yPct: 54,
-            spotlight: { leftPct: 5, topPct: 38, widthPct: 38, heightPct: 32 },
+            xPct: 63,
+            yPct: 27,
+            spotlight: { leftPct: 55, topPct: 22, widthPct: 16, heightPct: 14 },
             title: 'Real-Time SLA Health Badges',
             locationTag: 'Kanban Card · Top',
             howItWorks:
@@ -416,9 +418,9 @@ export const WALKTHROUGH_SCREENS_CORE: readonly WalkthroughScreen[] = [
           {
             id: 'kanban-inline-date-move',
             number: 3,
-            xPct: 72,
-            yPct: 68,
-            spotlight: { leftPct: 48, topPct: 48, widthPct: 46, heightPct: 38 },
+            xPct: 21,
+            yPct: 43,
+            spotlight: { leftPct: 14, topPct: 35, widthPct: 14, heightPct: 16 },
             title: 'Inline Target Date Picker & Stage Move',
             locationTag: 'Kanban Card · Footer',
             howItWorks:
@@ -727,17 +729,17 @@ export const WALKTHROUGH_SCREENS_CORE: readonly WalkthroughScreen[] = [
         shortTitle: 'Reference Library',
         subtitle: 'Shared visual vault across episodes with bi-directional Import/Export diff transfers.',
         aspectMode: '16/9',
-        screenshotKey: 'continuity',
-        isLiveCapture: false,
+        screenshotSrc: '/landing/walkthrough/series-reference-library.webp',
+        isLiveCapture: true,
         summary:
           'Maintain canonical portraits, voice/wardrobe counts, locations, and signature props across your entire season, and transfer entities cleanly between episodes and the Series Bible.',
         hotspots: [
           {
             id: 'series-ref-transfer',
             number: 1,
-            xPct: 72,
-            yPct: 14,
-            spotlight: { leftPct: 44, topPct: 5, widthPct: 52, heightPct: 16 },
+            xPct: 79,
+            yPct: 12,
+            spotlight: { leftPct: 60, topPct: 9, widthPct: 38, heightPct: 7 },
             title: 'Bi-Directional Import & Export Transfer Dialog',
             locationTag: 'Reference Library · Top Bar',
             howItWorks:
@@ -747,9 +749,9 @@ export const WALKTHROUGH_SCREENS_CORE: readonly WalkthroughScreen[] = [
           {
             id: 'series-ref-episode-filter',
             number: 2,
-            xPct: 30,
-            yPct: 28,
-            spotlight: { leftPct: 4, topPct: 22, widthPct: 62, heightPct: 12 },
+            xPct: 42,
+            yPct: 21,
+            spotlight: { leftPct: 13, topPct: 17, widthPct: 65, heightPct: 7 },
             title: 'Episode Scope Filter Strip',
             locationTag: 'Filter Pills',
             howItWorks:
@@ -759,9 +761,9 @@ export const WALKTHROUGH_SCREENS_CORE: readonly WalkthroughScreen[] = [
           {
             id: 'series-ref-entity-tabs',
             number: 3,
-            xPct: 50,
-            yPct: 64,
-            spotlight: { leftPct: 4, topPct: 38, widthPct: 92, heightPct: 54 },
+            xPct: 52,
+            yPct: 55,
+            spotlight: { leftPct: 13, topPct: 25, widthPct: 85, heightPct: 72 },
             title: 'Cast, Locations, Props & Settings Sub-Tabs',
             locationTag: 'Reference Vault Grid',
             howItWorks:
@@ -838,17 +840,17 @@ export const WALKTHROUGH_SCREENS_CORE: readonly WalkthroughScreen[] = [
         shortTitle: 'Publish & Distribute',
         subtitle: 'YouTube playlist taxonomy, Series Join Codes, multilingual opt-in subscribers, and zero-login handoffs.',
         aspectMode: '16/9',
-        screenshotKey: 'shipPackage',
-        isLiveCapture: false,
+        screenshotSrc: '/landing/walkthrough/series-publish-distribute.webp',
+        isLiveCapture: true,
         summary:
           'Turn a completed series into an audience-growing release channel: sync structured YouTube playlists, onboard multilingual opt-in subscribers, and ship per-episode metadata and client publish links.',
         hotspots: [
           {
             id: 'series-pub-playlists',
             number: 1,
-            xPct: 28,
-            yPct: 26,
-            spotlight: { leftPct: 4, topPct: 10, widthPct: 48, heightPct: 32 },
+            xPct: 34,
+            yPct: 32,
+            spotlight: { leftPct: 13, topPct: 17, widthPct: 42, heightPct: 32 },
             title: 'Publishing Mode & YouTube Playlist Taxonomy',
             locationTag: 'Publishing · Card 1',
             howItWorks:
@@ -858,9 +860,9 @@ export const WALKTHROUGH_SCREENS_CORE: readonly WalkthroughScreen[] = [
           {
             id: 'series-pub-joincode',
             number: 2,
-            xPct: 74,
-            yPct: 26,
-            spotlight: { leftPct: 54, topPct: 10, widthPct: 42, heightPct: 32 },
+            xPct: 77,
+            yPct: 32,
+            spotlight: { leftPct: 55, topPct: 17, widthPct: 43, heightPct: 32 },
             title: 'Series Join Code, Premiere Hub & Channel Binding',
             locationTag: 'Publishing · Card 2',
             howItWorks:
@@ -870,9 +872,9 @@ export const WALKTHROUGH_SCREENS_CORE: readonly WalkthroughScreen[] = [
           {
             id: 'series-pub-subscribers',
             number: 3,
-            xPct: 28,
-            yPct: 70,
-            spotlight: { leftPct: 4, topPct: 48, widthPct: 44, heightPct: 44 },
+            xPct: 31,
+            yPct: 72,
+            spotlight: { leftPct: 13, topPct: 50, widthPct: 37, heightPct: 47 },
             title: 'Multilingual Opt-In Subscriber Manager',
             locationTag: 'Publishing · Card 3',
             howItWorks:
@@ -882,9 +884,9 @@ export const WALKTHROUGH_SCREENS_CORE: readonly WalkthroughScreen[] = [
           {
             id: 'series-pub-matrix',
             number: 4,
-            xPct: 74,
-            yPct: 70,
-            spotlight: { leftPct: 50, topPct: 48, widthPct: 46, heightPct: 44 },
+            xPct: 75,
+            yPct: 72,
+            spotlight: { leftPct: 50, topPct: 50, widthPct: 48, heightPct: 47 },
             title: 'Episode Distribution Matrix & 1-Tap Announcements',
             locationTag: 'Episode Matrix',
             howItWorks:
@@ -978,17 +980,17 @@ export const WALKTHROUGH_SCREENS_CORE: readonly WalkthroughScreen[] = [
         shortTitle: 'Team & Routing',
         subtitle: 'Role-based seat governance, monthly credit caps, project/series delegation, and language routing.',
         aspectMode: '16/9',
-        screenshotKey: 'producerLaunchpad',
-        isLiveCapture: false,
+        screenshotSrc: '/landing/walkthrough/producer-team-routing.webp',
+        isLiveCapture: true,
         summary:
           'Scale to a multi-PM production house safely: invite Admins, Project Managers, or zero-credit QA Reviewers, cap monthly credit spend per seat, and auto-route client intakes by language.',
         hotspots: [
           {
             id: 'team-roster-table',
             number: 1,
-            xPct: 48,
-            yPct: 24,
-            spotlight: { leftPct: 4, topPct: 10, widthPct: 92, heightPct: 26 },
+            xPct: 55,
+            yPct: 33,
+            spotlight: { leftPct: 13, topPct: 17, widthPct: 85, heightPct: 32 },
             title: 'Studio Team Roster & Seat Controls',
             locationTag: 'Team Tab · Roster',
             howItWorks:
@@ -998,9 +1000,9 @@ export const WALKTHROUGH_SCREENS_CORE: readonly WalkthroughScreen[] = [
           {
             id: 'team-locale-routing',
             number: 2,
-            xPct: 30,
-            yPct: 66,
-            spotlight: { leftPct: 4, topPct: 42, widthPct: 46, heightPct: 48 },
+            xPct: 34,
+            yPct: 74,
+            spotlight: { leftPct: 13, topPct: 50, widthPct: 42, heightPct: 47 },
             title: '15-Locale Intake Auto-Routing Matrix',
             locationTag: 'Team Tab · Locale Routing',
             howItWorks:
@@ -1010,9 +1012,9 @@ export const WALKTHROUGH_SCREENS_CORE: readonly WalkthroughScreen[] = [
           {
             id: 'team-invite-delegation',
             number: 3,
-            xPct: 74,
-            yPct: 66,
-            spotlight: { leftPct: 52, topPct: 42, widthPct: 44, heightPct: 48 },
+            xPct: 77,
+            yPct: 74,
+            spotlight: { leftPct: 55, topPct: 50, widthPct: 43, heightPct: 47 },
             title: 'Invite & Granular Project/Series Delegation',
             locationTag: 'Team Tab · Invite Form',
             howItWorks:
@@ -1090,17 +1092,17 @@ export const WALKTHROUGH_SCREENS_CORE: readonly WalkthroughScreen[] = [
         shortTitle: 'Quarantine Vault',
         subtitle: 'Zero-login client photo uploads with automatic EXIF GPS stripping, review staging, and post-delivery purge.',
         aspectMode: '16/9',
-        screenshotKey: 'clientIntake',
-        isLiveCapture: false,
+        screenshotSrc: '/landing/walkthrough/producer-continuity-quarantine.webp',
+        isLiveCapture: true,
         summary:
           'Collect family photos, talent headshots, or location references from clients safely: every upload is quarantined with GPS EXIF stripped until your producer promotes it to Continuity.',
         hotspots: [
           {
             id: 'quarantine-portal-generator',
             number: 1,
-            xPct: 48,
-            yPct: 22,
-            spotlight: { leftPct: 4, topPct: 10, widthPct: 92, heightPct: 24 },
+            xPct: 55,
+            yPct: 26,
+            spotlight: { leftPct: 13, topPct: 17, widthPct: 85, heightPct: 20 },
             title: 'Shared Continuity Upload Portal Generator',
             locationTag: 'Continuity Tab · Top',
             howItWorks:
@@ -1110,9 +1112,9 @@ export const WALKTHROUGH_SCREENS_CORE: readonly WalkthroughScreen[] = [
           {
             id: 'quarantine-staging-grid',
             number: 2,
-            xPct: 48,
+            xPct: 55,
             yPct: 60,
-            spotlight: { leftPct: 4, topPct: 40, widthPct: 92, heightPct: 36 },
+            spotlight: { leftPct: 13, topPct: 38, widthPct: 85, heightPct: 44 },
             title: 'Quarantine Staging Review Grid (EXIF Stripped)',
             locationTag: 'Quarantine Queue',
             howItWorks:
@@ -1122,9 +1124,9 @@ export const WALKTHROUGH_SCREENS_CORE: readonly WalkthroughScreen[] = [
           {
             id: 'quarantine-promote-purge',
             number: 3,
-            xPct: 72,
-            yPct: 86,
-            spotlight: { leftPct: 44, topPct: 78, widthPct: 52, heightPct: 16 },
+            xPct: 76,
+            yPct: 90,
+            spotlight: { leftPct: 13, topPct: 84, widthPct: 85, heightPct: 13 },
             title: 'Promote to Continuity & Post-Delivery Raw Purge',
             locationTag: 'Quarantine Actions',
             howItWorks:
@@ -1139,17 +1141,17 @@ export const WALKTHROUGH_SCREENS_CORE: readonly WalkthroughScreen[] = [
         shortTitle: 'Brand & Legal',
         subtitle: 'Custom logo, accent color, support email, custom terms URL, and real-time portal header preview.',
         aspectMode: '16/9',
-        screenshotKey: 'producerLaunchpad',
-        isLiveCapture: false,
+        screenshotSrc: '/landing/walkthrough/producer-brand-legal.webp',
+        isLiveCapture: true,
         summary:
           'Control every pixel your clients see across intake portals, blueprint shares, and screening links with instant visual preview of your white-label header.',
         hotspots: [
           {
             id: 'brand-identity-fields',
             number: 1,
-            xPct: 30,
-            yPct: 46,
-            spotlight: { leftPct: 4, topPct: 14, widthPct: 52, heightPct: 72 },
+            xPct: 35,
+            yPct: 54,
+            spotlight: { leftPct: 13, topPct: 17, widthPct: 45, heightPct: 80 },
             title: 'White-Label Brand & Guardrail Controls',
             locationTag: 'Brand & Legal · Left Form',
             howItWorks:
@@ -1159,9 +1161,9 @@ export const WALKTHROUGH_SCREENS_CORE: readonly WalkthroughScreen[] = [
           {
             id: 'brand-live-preview',
             number: 2,
-            xPct: 76,
-            yPct: 46,
-            spotlight: { leftPct: 58, topPct: 18, widthPct: 38, heightPct: 56 },
+            xPct: 78,
+            yPct: 48,
+            spotlight: { leftPct: 59, topPct: 17, widthPct: 39, heightPct: 80 },
             title: 'Live Client Portal Header Preview',
             locationTag: 'Brand & Legal · Right Preview',
             howItWorks:
@@ -1176,17 +1178,17 @@ export const WALKTHROUGH_SCREENS_CORE: readonly WalkthroughScreen[] = [
         shortTitle: 'Clients & Ops',
         subtitle: 'Client CRM directory, Blueprint conversion funnel, PM margin scorecard, and storage draft purge.',
         aspectMode: '16/9',
-        screenshotKey: 'budget',
-        isLiveCapture: false,
+        screenshotSrc: '/landing/walkthrough/producer-clients-ops.webp',
+        isLiveCapture: true,
         summary:
           'Your agency command dashboard: monitor revenue, gross margins, SLA risks, self-serve Blueprint leads, PM workloads, and reclaimable vault storage in one workspace.',
         hotspots: [
           {
             id: 'agency-five-kpis',
             number: 1,
-            xPct: 50,
-            yPct: 14,
-            spotlight: { leftPct: 4, topPct: 6, widthPct: 92, heightPct: 16 },
+            xPct: 55,
+            yPct: 19,
+            spotlight: { leftPct: 13, topPct: 14, widthPct: 85, heightPct: 11 },
             title: '5 Agency Executive KPIs',
             locationTag: 'Clients Ops · Top Strip',
             howItWorks:
@@ -1196,9 +1198,9 @@ export const WALKTHROUGH_SCREENS_CORE: readonly WalkthroughScreen[] = [
           {
             id: 'agency-crm-directory',
             number: 2,
-            xPct: 26,
-            yPct: 46,
-            spotlight: { leftPct: 4, topPct: 28, widthPct: 44, heightPct: 34 },
+            xPct: 34,
+            yPct: 44,
+            spotlight: { leftPct: 13, topPct: 27, widthPct: 42, heightPct: 36 },
             title: 'Client CRM Directory',
             locationTag: 'Tab 1 · CRM',
             howItWorks:
@@ -1208,9 +1210,9 @@ export const WALKTHROUGH_SCREENS_CORE: readonly WalkthroughScreen[] = [
           {
             id: 'agency-blueprint-funnel',
             number: 3,
-            xPct: 74,
-            yPct: 46,
-            spotlight: { leftPct: 50, topPct: 28, widthPct: 46, heightPct: 34 },
+            xPct: 77,
+            yPct: 44,
+            spotlight: { leftPct: 55, topPct: 27, widthPct: 43, heightPct: 36 },
             title: 'Self-Serve Blueprint Funnel & Nudge Tools',
             locationTag: 'Tab 2 · Blueprint Funnel',
             howItWorks:
@@ -1220,9 +1222,9 @@ export const WALKTHROUGH_SCREENS_CORE: readonly WalkthroughScreen[] = [
           {
             id: 'agency-pm-scorecard-storage',
             number: 4,
-            xPct: 50,
+            xPct: 56,
             yPct: 80,
-            spotlight: { leftPct: 4, topPct: 66, widthPct: 92, heightPct: 28 },
+            spotlight: { leftPct: 13, topPct: 64, widthPct: 85, heightPct: 33 },
             title: 'PM Workload Scorecard & Storage Draft Purge',
             locationTag: 'Tabs 3 & 4 · Scorecard & Hygiene',
             howItWorks:
@@ -1237,17 +1239,17 @@ export const WALKTHROUGH_SCREENS_CORE: readonly WalkthroughScreen[] = [
         shortTitle: 'Property Tours',
         subtitle: 'N/E/S/W cross-angle room generator, interactive 360° buyer player, brokerage branding, and lead analytics.',
         aspectMode: '16/9',
-        screenshotKey: 'producerLaunchpad',
-        isLiveCapture: false,
+        screenshotSrc: '/landing/walkthrough/producer-property-tours.webp',
+        isLiveCapture: true,
         summary:
           'Build interactive, brokerage-branded Living Property Explorers with cross-angle-locked AI interior redesigns, Before/After sliders, multilingual AI guides, and built-in buyer lead capture.',
         hotspots: [
           {
             id: 'proptour-nesw-generator',
             number: 1,
-            xPct: 30,
-            yPct: 32,
-            spotlight: { leftPct: 4, topPct: 12, widthPct: 50, heightPct: 40 },
+            xPct: 35,
+            yPct: 39,
+            spotlight: { leftPct: 13, topPct: 17, widthPct: 45, heightPct: 45 },
             title: 'Rooms & Cross-Angle Locked N/E/S/W Generator',
             locationTag: 'Property Studio · Rooms Tab',
             howItWorks:
@@ -1257,9 +1259,9 @@ export const WALKTHROUGH_SCREENS_CORE: readonly WalkthroughScreen[] = [
           {
             id: 'proptour-interactive-player',
             number: 2,
-            xPct: 76,
-            yPct: 32,
-            spotlight: { leftPct: 56, topPct: 12, widthPct: 40, heightPct: 40 },
+            xPct: 78,
+            yPct: 39,
+            spotlight: { leftPct: 58, topPct: 17, widthPct: 40, heightPct: 45 },
             title: 'Interactive Buyer Player & 360° Preview',
             locationTag: 'Property Studio · Preview Tab',
             howItWorks:
@@ -1269,9 +1271,9 @@ export const WALKTHROUGH_SCREENS_CORE: readonly WalkthroughScreen[] = [
           {
             id: 'proptour-branding-leads',
             number: 3,
-            xPct: 50,
-            yPct: 76,
-            spotlight: { leftPct: 4, topPct: 58, widthPct: 92, heightPct: 34 },
+            xPct: 56,
+            yPct: 80,
+            spotlight: { leftPct: 13, topPct: 63, widthPct: 85, heightPct: 34 },
             title: 'Brokerage Branding, Embed Code & Buyer Leads CRM',
             locationTag: 'Tabs · Branding & Buyer Leads',
             howItWorks:
