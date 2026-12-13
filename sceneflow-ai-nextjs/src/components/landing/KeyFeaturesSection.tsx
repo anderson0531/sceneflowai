@@ -3,23 +3,22 @@
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { useLocale, useTranslations } from 'next-intl'
-import { Sparkles, ChevronDown, ChevronRight, ImageIcon, Briefcase, Layers, MonitorPlay } from 'lucide-react'
+import { Sparkles, ChevronDown, ChevronRight, ImageIcon, Briefcase, MapPin, MonitorPlay } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { FEATURE_ICONS } from './keyFeatureIcons'
 import { FeatureScreenshotFrame } from '@/components/landing/FeatureScreenshotFrame'
 import { LiveFeatureDemosShowcase } from '@/components/landing/LiveFeatureDemosShowcase'
-import { WalkthroughAtlasLauncherStrip } from '@/components/walkthrough/WalkthroughAtlasLauncherStrip'
+import { WalkthroughAtlasClient } from '@/components/walkthrough/WalkthroughAtlasClient'
+import type { WalkthroughScreenId } from '@/config/walkthrough/types'
 import type { FocusKeyFeaturePayload } from '@/components/landing/FullStudioDirectoryDrawer'
 import { useStudioLandingCopy } from '@/components/landing/useStudioLandingCopy'
 import {
   getKeyFeatureScreenshot,
-  keyFeatureScreenshotSrc,
   keyFeatureScreenshotSrcForLocale,
   type KeyFeatureScreenshotVariant,
 } from '@/config/landing/keyFeatureScreenshots'
 import {
   EN_FEATURE_FRESHNESS_OVERRIDES,
-  PLATFORM_SUITE_PILLARS,
   PRODUCER_OPS_ACADEMY_ROOM,
 } from '@/config/landing/platformFeatureCatalog'
 import { LANDING_TRANSLATE_LANGUAGES } from '@/config/landingTranslateLanguages'
@@ -91,6 +90,14 @@ const ROOM_GRADIENTS: Record<string, string> = {
   'production-stage': 'from-emerald-500 to-teal-600',
   'screening-room': 'from-amber-500 to-orange-600',
   'producer-ops': 'from-cyan-500 to-indigo-600',
+}
+
+const LEGACY_ROOM_TO_ATLAS_SCREEN: Record<string, WalkthroughScreenId> = {
+  'series-desk': 'series-room',
+  'blueprint-board': 'blueprint-room',
+  'production-stage': 'production-stage',
+  'screening-room': 'screening-room',
+  'producer-ops': 'producer-team',
 }
 
 const LANDING_UI_LANGUAGES_BY_REGION = LANDING_TRANSLATE_LANGUAGES.reduce<
@@ -367,10 +374,9 @@ export default function KeyFeaturesSection() {
       ? hydratedBase
       : [...hydratedBase, PRODUCER_OPS_ACADEMY_ROOM as RoomData]
   }, [t, locale])
-  const [browseMode, setBrowseMode] = useState<'live-demos' | 'use-case' | 'room'>('live-demos')
+  const [browseMode, setBrowseMode] = useState<'atlas' | 'live-demos' | 'use-case'>('atlas')
+  const [atlasScreenId, setAtlasScreenId] = useState<WalkthroughScreenId>('dashboard')
   const [activeTrackId, setActiveTrackId] = useState<string>('commercial-training')
-  const [activeRoomId, setActiveRoomId] = useState<string | null>(null)
-  const [activeGroupId, setActiveGroupId] = useState('spend')
   const [selectedIcon, setSelectedIcon] = useState<string | null>('producerLaunchpad')
   const [expandedFeature, setExpandedFeature] = useState<string | null>(null)
   const [isDesktop, setIsDesktop] = useState<boolean>(() => readIsDesktopViewport())
@@ -430,17 +436,15 @@ export default function KeyFeaturesSection() {
   useEffect(() => {
     const syncRoomFromHash = () => {
       const hash = window.location.hash.replace(/^#/, '')
-      if (!rooms.some((room) => room.id === hash)) return
-      setBrowseMode('room')
-      setActiveRoomId(hash)
-      setActiveGroupId('spend')
-      setSelectedIcon(null)
-      setExpandedFeature(null)
+      const mappedScreen = LEGACY_ROOM_TO_ATLAS_SCREEN[hash]
+      if (!mappedScreen) return
+      setBrowseMode('atlas')
+      setAtlasScreenId(mappedScreen)
     }
     syncRoomFromHash()
     window.addEventListener('hashchange', syncRoomFromHash)
     return () => window.removeEventListener('hashchange', syncRoomFromHash)
-  }, [rooms])
+  }, [])
 
   const featureCatalogByIcon = useMemo(() => {
     const map = new Map<string, { feature: FeatureData; roomId: string; roomLabel: string }>()
@@ -463,7 +467,7 @@ export default function KeyFeaturesSection() {
 
   const activeTrack =
     useCaseCopy.tracks.find((track) => track.id === activeTrackId) ?? useCaseCopy.tracks[0]
-  const useCaseFeatures = useMemo(
+  const visibleFeatures = useMemo(
     () =>
       activeTrack.featureIcons
         .filter((icon) => !RETIRED_FEATURE_ICONS.has(icon))
@@ -472,30 +476,16 @@ export default function KeyFeaturesSection() {
     [activeTrack, featureCatalogByIcon]
   )
 
-  const activeRoom = rooms.find((room) => room.id === activeRoomId) ?? rooms[0]
-  const panes = activeRoom ? panesForRoom(activeRoom) : []
-  const activePane = panes.find((pane) => pane.id === activeGroupId) ?? panes[0]
-  const roomVisibleFeatures = activeRoom
-    ? featuresForRoom(activeRoom, activePane?.id ?? 'spend').filter(
-        (f) => !RETIRED_FEATURE_ICONS.has(f.icon)
-      )
-    : []
-
-  const visibleFeatures = browseMode === 'use-case' ? useCaseFeatures : roomVisibleFeatures
   const selected =
     visibleFeatures.find((feature) => feature.icon === selectedIcon) ?? visibleFeatures[0]
   const selectedRoomMeta = selected ? featureCatalogByIcon.get(selected.icon) : undefined
   const gradient =
-    browseMode === 'use-case'
-      ? (ROOM_GRADIENTS[selectedRoomMeta?.roomId ?? 'series-desk'] ??
-        ROOM_GRADIENTS['series-desk'])
-      : ROOM_GRADIENTS[activeRoom?.id ?? 'series-desk']
+    ROOM_GRADIENTS[selectedRoomMeta?.roomId ?? 'series-desk'] ??
+    ROOM_GRADIENTS['series-desk']
 
-  // On desktop (`lg+`), align the video player card vertically with the selected feature item
-  // using container-relative bounding rects (never raw `offsetTop` against `document.body`),
-  // clamped to `[0, listHeight - detailHeight]` while CSS `lg:sticky lg:top-24` keeps it in viewport on scroll.
+  // On desktop (`lg+`), align the detail card vertically with the selected use-case feature item
   useEffect(() => {
-    if (typeof window === 'undefined' || !selected || !isDesktop) {
+    if (typeof window === 'undefined' || !selected || !isDesktop || browseMode !== 'use-case') {
       setDesktopDetailOffsetPx(0)
       return
     }
@@ -532,8 +522,6 @@ export default function KeyFeaturesSection() {
     visibleFeatures,
     browseMode,
     activeTrackId,
-    activeRoomId,
-    activeGroupId,
     expandedFeature,
   ])
 
@@ -544,29 +532,7 @@ export default function KeyFeaturesSection() {
     setDesktopDetailOffsetPx(0)
   }
 
-  const selectRoom = (id: string) => {
-    setBrowseMode('room')
-    setActiveRoomId(id)
-    setActiveGroupId('spend')
-    setSelectedIcon(null)
-    setExpandedFeature(null)
-    setDesktopDetailOffsetPx(0)
-    const nextHash = `#${id}`
-    if (window.location.hash !== nextHash) {
-      window.history.replaceState(null, '', nextHash)
-    }
-  }
-
-  const selectGroup = (id: string) => {
-    setActiveGroupId(id)
-    setSelectedIcon(null)
-    setExpandedFeature(null)
-    setDesktopDetailOffsetPx(0)
-  }
-
-  if (!activeRoom || !selected) return null
-
-  const screenshot = getKeyFeatureScreenshot(selected.icon)
+  const screenshot = selected ? getKeyFeatureScreenshot(selected.icon) : null
 
   const detailLabels = {
     learnMoreLabel: t('learnMoreLabel'),
@@ -574,8 +540,10 @@ export default function KeyFeaturesSection() {
     screenshotLabel: t('screenshotLabel'),
     landingUiLanguagesLabel: t('landingUiLanguagesLabel'),
   }
-  const toggleSelectedLearnMore = () =>
+  const toggleSelectedLearnMore = () => {
+    if (!selected) return
     setExpandedFeature((current) => (current === selected.icon ? null : selected.icon))
+  }
 
   return (
     <section
@@ -583,8 +551,13 @@ export default function KeyFeaturesSection() {
       className="scroll-mt-24 md:scroll-mt-28 overflow-x-clip bg-gradient-to-b from-gray-950 via-slate-950 to-gray-950 pt-16 pb-16 sm:pt-24 md:py-24"
     >
       <span id="production-agent" className="block h-0 w-0 scroll-mt-24" aria-hidden />
+      <span id="series-desk" className="block h-0 w-0 scroll-mt-24" aria-hidden />
+      <span id="blueprint-board" className="block h-0 w-0 scroll-mt-24" aria-hidden />
+      <span id="production-stage" className="block h-0 w-0 scroll-mt-24" aria-hidden />
+      <span id="screening-room" className="block h-0 w-0 scroll-mt-24" aria-hidden />
+      <span id="producer-ops" className="block h-0 w-0 scroll-mt-24" aria-hidden />
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        {/* Clean, Focused Header — Zero Redundant Oval Badges or Callout Clutter */}
+        {/* Clean, Focused Header — Unified 3-Mode Explorer (Zero Redundant Pillar Walls) */}
         <motion.div
           className="mb-8 text-center"
           initial={{ opacity: 0, y: 16 }}
@@ -597,70 +570,32 @@ export default function KeyFeaturesSection() {
           </h2>
           <p className="mx-auto mt-3 max-w-3xl text-base text-gray-400 sm:text-lg">
             {!locale || locale.toLowerCase().startsWith('en')
-              ? 'Series Room · Blueprint Room · Production Stage · Screening Room · Producer Hub, Client Ops & Studio Academy.'
+              ? 'Inspect every screen and control in the Interactive Studio Atlas, watch unedited live captures, or browse by use case.'
               : t('subtitle')}
           </p>
 
-          {/* 6-Pillar Complete Studio Platform Map — clickable quick-jump to any operational area */}
-          <div className="mt-6 grid grid-cols-1 gap-2.5 text-left sm:grid-cols-2 lg:grid-cols-3">
-            {PLATFORM_SUITE_PILLARS.map((pillar) => {
-              const isCurrentRoom =
-                browseMode === 'room' &&
-                activeRoom?.id === pillar.targetRoomId &&
-                (!pillar.targetFeatureIcon || selected?.icon === pillar.targetFeatureIcon)
-              return (
-                <button
-                  key={pillar.id}
-                  type="button"
-                  onClick={() => {
-                    setBrowseMode('room')
-                    setActiveRoomId(pillar.targetRoomId)
-                    const targetRoom = rooms.find((r) => r.id === pillar.targetRoomId)
-                    const targetPanes = targetRoom ? panesForRoom(targetRoom) : []
-                    const matchingPane = pillar.targetFeatureIcon
-                      ? targetPanes.find((p) =>
-                          p.features.some((f) => f.icon === pillar.targetFeatureIcon)
-                        )
-                      : targetPanes[0]
-                    if (matchingPane) setActiveGroupId(matchingPane.id)
-                    else setActiveGroupId('spend')
-                    setSelectedIcon(pillar.targetFeatureIcon ?? null)
-                    setExpandedFeature(null)
-                    setDesktopDetailOffsetPx(0)
-                  }}
-                  className={cn(
-                    'group flex flex-col justify-between rounded-xl border p-3.5 transition-all cursor-pointer',
-                    isCurrentRoom
-                      ? 'border-emerald-400/60 bg-slate-800/90 shadow-md'
-                      : 'border-slate-800/90 bg-slate-900/60 hover:border-slate-700 hover:bg-slate-900/90'
-                  )}
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-sm font-semibold text-white group-hover:text-emerald-200 transition-colors">
-                      {pillar.title}
-                    </span>
-                    <span
-                      className={cn(
-                        'shrink-0 rounded-full border px-2 py-0.5 text-[10px] font-semibold',
-                        pillar.accentClass
-                      )}
-                    >
-                      {pillar.badge}
-                    </span>
-                  </div>
-                  <p className="mt-1.5 text-xs leading-relaxed text-gray-400">
-                    {pillar.tagline}
-                  </p>
-                </button>
-              )
-            })}
-          </div>
-
-          {/* Clean 3-Mode Switcher: Live App Walkthroughs (Real Captures) + By Use Case + By Studio Room */}
-          <div className="mt-5 grid w-full grid-cols-3 items-stretch justify-center gap-1.5 rounded-xl border border-slate-800 bg-slate-900/90 p-1 sm:mt-6 sm:inline-flex sm:w-auto sm:flex-row sm:items-center sm:rounded-2xl sm:p-1.5">
+          {/* Unified 3-Mode Switcher: Interactive Studio Atlas (Default) | Live Video Walkthroughs | By Use Case */}
+          <div className="mt-6 grid w-full grid-cols-3 items-stretch justify-center gap-1.5 rounded-xl border border-slate-800 bg-slate-900/90 p-1 sm:inline-flex sm:w-auto sm:flex-row sm:items-center sm:rounded-2xl sm:p-1.5">
             <button
               type="button"
-              title="Watch real unedited in-app walkthroughs of SceneFlow Studio"
+              title="Inspect all 7 studio screens, 40 workspaces, and 7-language guided narration"
+              onClick={() => {
+                setBrowseMode('atlas')
+                setDesktopDetailOffsetPx(0)
+              }}
+              className={cn(
+                'inline-flex w-full items-center justify-center gap-1.5 rounded-lg px-2 py-2 text-[11px] font-semibold transition-all sm:w-auto sm:gap-2 sm:rounded-xl sm:px-4 sm:text-sm cursor-pointer',
+                browseMode === 'atlas'
+                  ? 'bg-gradient-to-r from-cyan-500 to-indigo-600 text-white shadow'
+                  : 'text-gray-300 hover:bg-slate-800 hover:text-white'
+              )}
+            >
+              <MapPin className="h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0" aria-hidden />
+              <span className="whitespace-normal leading-tight">Studio Atlas</span>
+            </button>
+            <button
+              type="button"
+              title="Watch real unedited in-app video walkthroughs of SceneFlow Studio"
               onClick={() => {
                 setBrowseMode('live-demos')
                 setDesktopDetailOffsetPx(0)
@@ -696,54 +631,30 @@ export default function KeyFeaturesSection() {
                 {useCaseCopy.viewByUseCaseLabel}
               </span>
             </button>
-            <button
-              type="button"
-              title={useCaseCopy.viewByRoomLabel}
-              onClick={() => {
-                setBrowseMode('room')
-                setSelectedIcon(null)
-                setExpandedFeature(null)
-                setDesktopDetailOffsetPx(0)
-              }}
-              className={cn(
-                'inline-flex w-full items-center justify-center gap-1.5 rounded-lg px-2 py-2 text-[11px] font-semibold transition-all sm:w-auto sm:gap-2 sm:rounded-xl sm:px-4 sm:text-sm cursor-pointer',
-                browseMode === 'room'
-                  ? 'bg-gradient-to-r from-indigo-500 to-violet-600 text-white shadow'
-                  : 'text-gray-300 hover:bg-slate-800 hover:text-white'
-              )}
-            >
-              <Layers className="h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0" aria-hidden />
-              <span className="whitespace-normal leading-tight">{useCaseCopy.viewByRoomLabel}</span>
-            </button>
           </div>
         </motion.div>
 
-        {browseMode === 'live-demos' ? (
+        {browseMode === 'atlas' ? (
+          <WalkthroughAtlasClient embedded initialScreenId={atlasScreenId} />
+        ) : browseMode === 'live-demos' ? (
           <LiveFeatureDemosShowcase
             locale={locale}
             onExploreCapability={(featureIcon) => {
               const meta = featureCatalogByIcon.get(featureIcon)
-              if (meta) {
-                setBrowseMode('room')
-                setActiveRoomId(meta.roomId)
-                const targetRoom = rooms.find((r) => r.id === meta.roomId)
-                const targetPanes = targetRoom ? panesForRoom(targetRoom) : []
-                const matchingPane = targetPanes.find((p) =>
-                  p.features.some((f) => f.icon === featureIcon)
-                )
-                if (matchingPane) setActiveGroupId(matchingPane.id)
-                setSelectedIcon(featureIcon)
-                setExpandedFeature(null)
+              const mappedScreen = meta
+                ? LEGACY_ROOM_TO_ATLAS_SCREEN[meta.roomId]
+                : undefined
+              if (mappedScreen) {
+                setAtlasScreenId(mappedScreen)
+                setBrowseMode('atlas')
               } else {
                 setBrowseMode('use-case')
                 setSelectedIcon(featureIcon)
               }
             }}
           />
-        ) : (
+        ) : selected ? (
         <>
-        {browseMode === 'use-case' ? (
-          <>
             {/* 5 Use-Case Track Tabs — sleek horizontal scroll strip with right-edge fade cue on mobile */}
             <div className="relative mb-4 sm:mb-5">
               <div
@@ -791,81 +702,6 @@ export default function KeyFeaturesSection() {
                 {activeTrack.description}
               </p>
             </div>
-          </>
-        ) : (
-          <>
-            {/* 5 Studio Room Tabs — Responsive 2-col on Mobile, 5-Column on Desktop */}
-            <div
-              role="tablist"
-              aria-label={t('title')}
-              className="mb-4 grid grid-cols-2 gap-1.5 rounded-2xl border border-slate-800 bg-slate-900/70 p-1.5 sm:grid-cols-3 lg:grid-cols-5"
-            >
-              {rooms.map((room) => {
-                const isActive = room.id === activeRoom.id
-                return (
-                  <button
-                    key={room.id}
-                    id={room.id}
-                    type="button"
-                    role="tab"
-                    title={room.label}
-                    aria-selected={isActive}
-                    aria-controls="key-features-feature-stage"
-                    onClick={() => selectRoom(room.id)}
-                    className={cn(
-                      'rounded-xl px-3 py-2.5 text-center text-xs font-semibold leading-snug transition-all sm:text-sm cursor-pointer',
-                      isActive
-                        ? `bg-gradient-to-r ${ROOM_GRADIENTS[room.id] ?? gradient} text-white shadow-md`
-                        : 'text-gray-400 hover:bg-slate-800/70 hover:text-white'
-                    )}
-                  >
-                    <span className="whitespace-normal break-words">{room.label}</span>
-                  </button>
-                )
-              })}
-            </div>
-
-            {panes.length > 1 ? (
-              <div
-                role="tablist"
-                aria-label={activeRoom.label}
-                className="mb-5 flex flex-wrap gap-1.5"
-              >
-                {panes.map((pane) => {
-                  const isActive = pane.id === (activePane?.id ?? panes[0].id)
-                  return (
-                    <button
-                      key={pane.id}
-                      id={`key-feature-group-${pane.id}`}
-                      type="button"
-                      role="tab"
-                      title={pane.label}
-                      aria-selected={isActive}
-                      onClick={() => selectGroup(pane.id)}
-                      className={cn(
-                        'rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer',
-                        isActive
-                          ? 'border-emerald-400/50 bg-emerald-500/15 text-emerald-100'
-                          : 'border-slate-800 bg-slate-900/60 text-gray-400 hover:border-slate-700 hover:text-white'
-                      )}
-                    >
-                      <span className="whitespace-normal break-words">{pane.label}</span>
-                    </button>
-                  )
-                })}
-              </div>
-            ) : null}
-
-            <div className="mb-6 border-l-2 border-indigo-400/60 pl-4">
-              <h3 className="text-base font-semibold text-white sm:text-lg">
-                {activePane?.headline || activeRoom.headline || activeRoom.label}
-              </h3>
-              <p className="mt-1 max-w-4xl text-xs leading-relaxed text-gray-400 sm:text-sm">
-                {activePane?.description || activeRoom.promise}
-              </p>
-            </div>
-          </>
-        )}
 
         {/* Unified Narrated Capabilities Stage:
             - Mobile (< lg): Inline Accordion (player opens directly below tapped feature)
@@ -1062,10 +898,7 @@ export default function KeyFeaturesSection() {
           </div>
         )}
         </>
-        )}
-
-        {/* Compact 7-Screen Interactive Studio Atlas Launcher Strip */}
-        <WalkthroughAtlasLauncherStrip />
+        ) : null}
       </div>
     </section>
   )

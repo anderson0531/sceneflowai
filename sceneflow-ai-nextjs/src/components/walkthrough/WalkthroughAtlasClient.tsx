@@ -8,6 +8,7 @@ import {
   Briefcase,
   Clapperboard,
   Compass,
+  ExternalLink,
   Film,
   FolderOpen,
   LayoutDashboard,
@@ -76,6 +77,11 @@ export interface WalkthroughAtlasClientProps {
   initialPin?: string
   initialMode?: 'explore' | 'tour'
   initialSearchQuery?: string
+  /**
+   * When true, renders as a sleek inline explorer inside `#key-features` without
+   * duplicating the site header, prelaunch modal, or mutating the landing page URL.
+   */
+  embedded?: boolean
 }
 
 export function WalkthroughAtlasClient({
@@ -84,6 +90,7 @@ export function WalkthroughAtlasClient({
   initialPin,
   initialMode = 'explore',
   initialSearchQuery,
+  embedded = false,
 }: WalkthroughAtlasClientProps) {
   const locale = useLocale()
   const homeHref = getLandingLocalePath(locale)
@@ -165,9 +172,22 @@ export function WalkthroughAtlasClient({
     )
   }, [audioLocale, activeHotspot.id, activeHotspot.howItWorks])
 
-  // Keep browser URL cleanly synced for instant deep-link sharing without scroll jumps
+  // Sync external initialScreenId/initialSubScreenId changes when embedded inside #key-features
   useEffect(() => {
-    if (typeof window === 'undefined') return
+    if (!embedded) return
+    const nextScreen = getWalkthroughScreen(initialScreenId)
+    const nextSub = getWalkthroughSubScreen(nextScreen, initialSubScreenId)
+    const nextPin = getWalkthroughHotspot(nextSub, initialPin)
+    setScreenId(nextScreen.id)
+    setSubScreenId(nextSub.id)
+    setHotspotId(nextPin.id)
+    setSinglePinSpeaking(false)
+    setSilentTourElapsedMs(0)
+  }, [embedded, initialScreenId, initialSubScreenId, initialPin])
+
+  // Keep browser URL cleanly synced on standalone /walkthrough route (never mutate landing URL when embedded)
+  useEffect(() => {
+    if (embedded || typeof window === 'undefined') return
     const nextHref = buildWalkthroughHref(activeScreen.id, activeSubScreen.id, {
       pin: activeHotspot.id,
       mode: autoTourActive ? 'tour' : 'explore',
@@ -176,7 +196,7 @@ export function WalkthroughAtlasClient({
     if (current !== nextHref) {
       window.history.replaceState(null, '', nextHref)
     }
-  }, [activeScreen.id, activeSubScreen.id, activeHotspot.id, autoTourActive])
+  }, [embedded, activeScreen.id, activeSubScreen.id, activeHotspot.id, autoTourActive])
 
   const selectScreen = useCallback((nextScreenId: WalkthroughScreenId) => {
     const nextScreen = getWalkthroughScreen(nextScreenId)
@@ -283,8 +303,9 @@ export function WalkthroughAtlasClient({
     return () => window.clearInterval(timer)
   }, [autoTourActive, narrationEnabled, stepControl])
 
-  // Global keyboard shortcuts (Cmd/Ctrl+K search, Left/Right step, 1-9 direct pin)
+  // Global keyboard shortcuts (standalone /walkthrough only so we never hijack landing page typing/scrolling)
   useEffect(() => {
+    if (embedded) return
     const onKeyDown = (event: KeyboardEvent) => {
       const target = event.target as HTMLElement | null
       const isInput =
@@ -326,7 +347,7 @@ export function WalkthroughAtlasClient({
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [searchOpen, stepControl, activeSubScreen.hotspots, selectHotspot])
+  }, [embedded, searchOpen, stepControl, activeSubScreen.hotspots, selectHotspot])
 
   const handleSelectSearchHit = useCallback((hit: WalkthroughSearchHit) => {
     setScreenId(hit.screenId)
@@ -404,6 +425,186 @@ export function WalkthroughAtlasClient({
     playbackMode !== 'off'
       ? narration.progressPct
       : (silentTourElapsedMs / AUTO_TOUR_SILENT_INTERVAL_MS) * 100
+
+  const fullscreenAtlasHref = buildWalkthroughHref(activeScreen.id, activeSubScreen.id, {
+    pin: activeHotspot.id,
+  })
+
+  if (embedded) {
+    return (
+      <div className="space-y-4 text-left">
+        {/* Clean Top 7-Screen Pill Bar + Search & Fullscreen Actions */}
+        <div className="rounded-2xl border border-slate-800/90 bg-slate-900/70 p-3.5 sm:p-4 shadow-xl">
+          <div className="flex flex-wrap items-center justify-between gap-2.5">
+            <nav
+              aria-label="SceneFlow Studio Screens"
+              className="flex flex-wrap items-center gap-1.5"
+            >
+              {WALKTHROUGH_SCREENS.map((screen) => {
+                const Icon = SCREEN_ICONS[screen.id]
+                const isSelected = screen.id === activeScreen.id
+                return (
+                  <button
+                    key={screen.id}
+                    type="button"
+                    onClick={() => selectScreen(screen.id)}
+                    className={cn(
+                      'inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold transition-all cursor-pointer',
+                      isSelected
+                        ? 'border-cyan-400/60 bg-cyan-500/15 text-white shadow-sm shadow-cyan-500/15'
+                        : 'border-slate-800 bg-slate-950/75 text-slate-300 hover:border-slate-700 hover:text-white'
+                    )}
+                  >
+                    <Icon
+                      className={cn(
+                        'h-3.5 w-3.5 shrink-0',
+                        isSelected ? 'text-cyan-300' : 'text-slate-400'
+                      )}
+                      aria-hidden
+                    />
+                    <span>{screen.shortTitle}</span>
+                    <span className="rounded-md bg-slate-900/90 px-1.5 py-0.5 text-[10px] font-semibold tabular-nums text-slate-400">
+                      {screen.subScreens.length}
+                    </span>
+                  </button>
+                )
+              })}
+            </nav>
+
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setSearchOpen(true)}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-slate-700/90 bg-slate-950/80 px-3 py-1.5 text-xs font-medium text-slate-300 transition-colors hover:border-cyan-400/50 hover:text-white cursor-pointer"
+              >
+                <Search className="h-3.5 w-3.5 text-cyan-400" aria-hidden />
+                <span>Search {stats.hotspotCount} controls</span>
+              </button>
+              <Link
+                href={fullscreenAtlasHref}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-slate-700/90 bg-slate-950/80 px-3 py-1.5 text-xs font-semibold text-cyan-200 transition-colors hover:border-cyan-400/60 hover:bg-cyan-500/10"
+                title="Open full-screen Interactive Studio Atlas"
+              >
+                <span>Fullscreen</span>
+                <ExternalLink className="h-3.5 w-3.5" aria-hidden />
+              </Link>
+            </div>
+          </div>
+
+          {/* Sub-Screen Tabs + Active Workspace Summary */}
+          <div className="mt-3.5 border-t border-slate-800/80 pt-3.5">
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <div>
+                <h3 className="text-base font-bold text-white sm:text-lg">
+                  {activeScreen.title} —{' '}
+                  <span className="text-cyan-300">{activeSubScreen.title}</span>
+                </h3>
+                <p className="mt-0.5 text-xs text-slate-400 sm:text-sm">
+                  {activeSubScreen.subtitle}
+                </p>
+              </div>
+              <span
+                className={cn(
+                  'rounded-full border px-2.5 py-0.5 text-[11px] font-semibold',
+                  activeScreen.accentBadgeClass
+                )}
+              >
+                {activeScreen.badge}
+              </span>
+            </div>
+
+            <div
+              role="tablist"
+              aria-label={`${activeScreen.title} sub-screens`}
+              className="mt-3 flex flex-wrap gap-1.5"
+            >
+              {activeScreen.subScreens.map((sub, idx) => {
+                const isActive = sub.id === activeSubScreen.id
+                return (
+                  <button
+                    key={sub.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={isActive}
+                    onClick={() => selectSubScreen(sub.id)}
+                    className={cn(
+                      'inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-semibold transition-all cursor-pointer',
+                      isActive
+                        ? 'border-cyan-400/60 bg-cyan-500/15 text-white'
+                        : 'border-slate-800 bg-slate-950/70 text-slate-400 hover:border-slate-700 hover:text-slate-200'
+                    )}
+                  >
+                    <span className="text-[10px] font-bold text-slate-500">{idx + 1}.</span>
+                    <span>{sub.shortTitle}</span>
+                  </button>
+                )
+              })}
+            </div>
+          </div>
+        </div>
+
+        {/* Spacious 2-Column Stage (~70% Interactive Canvas + ~30% Guided Tour Inspector) */}
+        <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_360px] xl:grid-cols-[minmax(0,1fr)_384px] lg:items-start">
+          <div className="min-w-0">
+            <InteractiveScreenCanvas
+              subScreen={activeSubScreen}
+              roomLabel={activeScreen.title}
+              activeHotspot={activeHotspot}
+              onSelectHotspot={selectHotspot}
+              autoTourActive={autoTourActive}
+              isNarrating={narration.isSpeaking}
+              narrationCaption={activeLocalizedCaption}
+              locale={audioLocale}
+            />
+          </div>
+
+          <div className="min-w-0 lg:sticky lg:top-24">
+            <HotspotInspectorPanel
+              screen={activeScreen}
+              subScreen={activeSubScreen}
+              hotspot={activeHotspot}
+              flatIndex={flatIndex}
+              totalHotspots={flatSequence.length}
+              autoTourActive={autoTourActive}
+              autoTourProgressPct={effectiveProgressPct}
+              onToggleAutoTour={handleToggleAutoTour}
+              audioLocale={audioLocale}
+              localizedCaption={activeLocalizedCaption}
+              narrationEnabled={narrationEnabled}
+              isNarrationLoading={narration.isLoading}
+              isNarrating={narration.isSpeaking}
+              narrationSpeed={narrationSpeed}
+              onChangeAudioLocale={handleChangeAudioLocale}
+              onToggleNarrationEnabled={handleToggleNarrationEnabled}
+              onPlaySingleNarration={handlePlaySingleNarration}
+              onReplayNarration={handleReplayNarration}
+              onCycleNarrationSpeed={handleCycleNarrationSpeed}
+              onPrev={() => stepControl(-1)}
+              onNext={() => stepControl(1)}
+              onCopyDeepLink={handleCopyDeepLink}
+              primaryCtaHref={signupUrl}
+              primaryCtaLabel={prelaunchOnly ? 'Request Early Access' : 'Try This in SceneFlow'}
+              onPrimaryCtaClick={
+                prelaunchOnly
+                  ? () =>
+                      openPrelaunchAccessModal({
+                        source: `walkthrough_${activeScreen.id}`,
+                      })
+                  : undefined
+              }
+            />
+          </div>
+        </div>
+
+        <GlobalControlSearchModal
+          open={searchOpen}
+          initialQuery={initialSearchQuery}
+          onClose={() => setSearchOpen(false)}
+          onSelectHit={handleSelectSearchHit}
+        />
+      </div>
+    )
+  }
 
   return (
     <div className="min-h-screen bg-slate-950 text-white overflow-x-clip">

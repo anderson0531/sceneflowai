@@ -237,4 +237,15 @@ describe('Walkthrough Studio Atlas catalog integrity', () => {
     expect(hookSrc).not.toContain('speechSynthesis')
     expect(hookSrc).not.toContain('/api/tts/edge')
   })
+
+  it('embeds Interactive Studio Atlas as the primary unified tab in KeyFeaturesSection without redundant pillar clutter', () => {
+    const keyFeaturesSrc = readFileSync(
+      path.resolve(__dirname, '../components/landing/KeyFeaturesSection.tsx'),
+      'utf8'
+    )
+    expect(keyFeaturesSrc).toContain("useState<'atlas' | 'live-demos' | 'use-case'>('atlas')")
+    expect(keyFeaturesSrc).toContain('<WalkthroughAtlasClient embedded initialScreenId={atlasScreenId} />')
+    expect(keyFeaturesSrc).not.toContain('PLATFORM_SUITE_PILLARS')
+    expect(keyFeaturesSrc).not.toContain('<WalkthroughAtlasLauncherStrip')
+  })
 })
