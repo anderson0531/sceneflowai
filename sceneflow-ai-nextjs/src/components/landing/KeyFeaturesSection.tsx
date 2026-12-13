@@ -8,6 +8,7 @@ import { cn } from '@/lib/utils'
 import { FEATURE_ICONS } from './keyFeatureIcons'
 import { FeatureScreenshotFrame } from '@/components/landing/FeatureScreenshotFrame'
 import { LiveFeatureDemosShowcase } from '@/components/landing/LiveFeatureDemosShowcase'
+import { WalkthroughAtlasLauncherStrip } from '@/components/walkthrough/WalkthroughAtlasLauncherStrip'
 import type { FocusKeyFeaturePayload } from '@/components/landing/FullStudioDirectoryDrawer'
 import { useStudioLandingCopy } from '@/components/landing/useStudioLandingCopy'
 import {
@@ -1062,6 +1063,9 @@ export default function KeyFeaturesSection() {
         )}
         </>
         )}
+
+        {/* Compact 7-Screen Interactive Studio Atlas Launcher Strip */}
+        <WalkthroughAtlasLauncherStrip />
       </div>
     </section>
   )

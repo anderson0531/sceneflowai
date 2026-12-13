@@ -18,6 +18,14 @@ const MARKETING_SITEMAP_PATHS = [
   '/for/indie-studios',
   '/property-tours',
   '/showcase',
+  '/walkthrough',
+  '/walkthrough/dashboard',
+  '/walkthrough/projects',
+  '/walkthrough/series-room',
+  '/walkthrough/producer-team',
+  '/walkthrough/blueprint-room',
+  '/walkthrough/production-stage',
+  '/walkthrough/screening-room',
 ] as const
 
 export default function sitemap(): MetadataRoute.Sitemap {
