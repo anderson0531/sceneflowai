@@ -111,7 +111,9 @@ export function ForFilmmakersSection() {
                 onClick={() => setIsFormOpen((prev) => !prev)}
                 className="shrink-0 w-full sm:w-auto border-cyan-400/40 text-cyan-200 hover:bg-cyan-500/15 hover:text-white"
               >
-                {isFormOpen ? 'Close Application' : 'Apply for Seed Cohort'}
+                {isFormOpen
+                  ? (t.has('closeApplication') ? t('closeApplication') : 'Close Application')
+                  : (t.has('applyButton') ? t('applyButton') : 'Apply for Seed Cohort')}
               </Button>
             ) : null}
           </div>

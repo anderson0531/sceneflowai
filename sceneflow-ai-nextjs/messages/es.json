@@ -1529,8 +1529,8 @@
     "cta": "Abrir Estudio ($9)"
   },
   "metadata": {
-    "title": "SceneFlow Studio - Creación de video con IA",
-    "description": "Transforma tus ideas en videos profesionales con automatización de flujo de trabajo impulsada por IA"
+    "title": "SceneFlow Studio — Sistema operativo de IA para producción cinematográfica y de vídeo de marca blanca",
+    "description": "Dirige largometrajes, series de varios episodios, documentales y producciones de marca blanca para clientes generados con IA, garantizando la continuidad de los personajes, recorridos en 360° a resolución 8K y doblaje a más de 70 idiomas."
   },
   "nav": {
     "overview": "Descripción general",
@@ -4839,7 +4839,9 @@
     "confirmInvalidTitle": "Ese enlace no es válido.",
     "confirmInvalidBody": "Solicite una nueva confirmación desde el formulario del cineasta.",
     "confirmHome": "Volver a SceneFlow",
-    "privacy": "Primero enviamos un enlace de confirmación por correo electrónico. Solo para editores. Sin spam."
+    "privacy": "Primero enviamos un enlace de confirmación por correo electrónico. Solo para editores. Sin spam.",
+    "applyButton": "Postúlate a la cohorte Seed",
+    "closeApplication": "Cerrar aplicación"
   },
   "finalCta": {
     "title": "Creado para las historias que deben perdurar.",
@@ -5246,7 +5248,8 @@
         "title": "Screening Room",
         "badge": "Revisión y exportación global"
       }
-    }
+    },
+    "tourBadge30s": "Tour para treintañeros"
   },
   "monetizeHub": {
     "eyebrow": "Acto 03 · Cómo monetizar SceneFlow · Un motor de crédito · Dos formas de construirlo",
@@ -5664,7 +5667,14 @@
         "cost": "Bajo consumo de cómputo · Reproducción de 0 créditos",
         "note": "Intercambia más de 70 pistas de voz en off sin volver a renderizar el video · 0 visualizaciones."
       }
-    ]
+    ],
+    "vspExampleLabel": "Ejemplo: Costo del crédito frente a comisión del cliente",
+    "vspExamplePro": "~600 cr (~$6–$9) por tour Express 4K → tarifa al cliente de $149 (~88% neto). 10.000 cr/mes permiten realizar ~16 pedidos Express o 3 pedidos Full-Motion ($599).",
+    "vspExampleScale": "45.000 créditos/mes (~0,0133 $/cr + 0,0100 $/cr por volumen) permiten realizar unos 75 trabajos Express (149 $) o 13 trabajos Full-Motion (599 $) para clientes al mes, generando unos ingresos brutos de entre 8.000 y más de 11.000 $.",
+    "showFewer": "Mostrar menos",
+    "moreIncluded": "+{count} más incluidos",
+    "byokDisclosureTitleSuffix": "Paquetes adicionales ($25–$250) y BYOK",
+    "byokDisclosureSubtitle": "Alojamiento en Continuity Vault, paquetes de recarga de 12 meses y orquestación BYOK al 20 %"
   },
   "trustExtras": {
     "disclosureSubtitle": "Las fotos, voces e historias de los clientes nunca se utilizan para entrenar IA compartida · Datos GPS EXIF eliminados · Borrado con un solo clic",

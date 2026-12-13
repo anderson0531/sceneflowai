@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 import { LEGAL_COMPANY_NAME, LEGAL_SERVICE_NAME, LEGAL_WEBSITE } from '@/config/legal/legalCopy'
+import { getDefaultOgImage } from '@/lib/seo/siteUrl'
 
 export type LegalPageId =
   | 'privacy'
@@ -89,6 +90,7 @@ export function buildLegalMetadata(page: LegalPageEntry): Metadata {
       url: `${LEGAL_WEBSITE}${page.href}`,
       siteName: LEGAL_SERVICE_NAME,
       type: 'website',
+      images: [getDefaultOgImage(LEGAL_WEBSITE)],
     },
   }
 }

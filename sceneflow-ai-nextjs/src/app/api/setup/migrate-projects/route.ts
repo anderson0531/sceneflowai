@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { QueryTypes } from 'sequelize'
+import { requireAdminSession } from '@/lib/admin/requireAdmin'
 import { sequelize } from '@/config/database'
 import '@/models'
 
@@ -56,6 +57,10 @@ async function migrateTable(table: string, col: string, from: string, to: string
 }
 
 export async function GET() {
+  const admin = await requireAdminSession()
+  if (!admin.authorized) {
+    return NextResponse.json({ error: 'Forbidden: admin access required' }, { status: 403 })
+  }
   try {
     await sequelize.authenticate()
 
@@ -132,6 +137,10 @@ export async function GET() {
 }
 
 export async function POST(request: NextRequest) {
+  const admin = await requireAdminSession()
+  if (!admin.authorized) {
+    return NextResponse.json({ error: 'Forbidden: admin access required' }, { status: 403 })
+  }
   try {
     await sequelize.authenticate()
     const { fromUserId, toUserId } = (await request.json()) || {}

@@ -26,21 +26,17 @@ import {
 } from '@/config/legal/legalCopy'
 import { LEGAL_HUB_PAGE, LEGAL_PAGES } from '@/config/legal/legalPages'
 import { HERO_VIDEO_BLOB_HOST, getLandingVideoCdnHost } from '@/config/landing/heroVideoLocales'
+import {
+  DEFAULT_OG_IMAGE_ALT,
+  DEFAULT_OG_IMAGE_HEIGHT,
+  DEFAULT_OG_IMAGE_PATH,
+  DEFAULT_OG_IMAGE_WIDTH,
+  resolveCanonicalSiteUrl,
+} from '@/lib/seo/siteUrl'
 
-function resolveSiteUrl(): string {
-  const fromEnv = process.env.NEXT_PUBLIC_SITE_URL?.trim()
-  if (fromEnv) return fromEnv.replace(/\/$/, '')
-  if (process.env.VERCEL_ENV === 'production') {
-    return LEGAL_WEBSITE
-  }
-  const vercel = process.env.VERCEL_URL?.trim()
-  if (vercel) return `https://${vercel.replace(/^\/+/, '')}`
-  return LEGAL_WEBSITE
-}
-
-const SITE_URL = resolveSiteUrl()
+const SITE_URL = resolveCanonicalSiteUrl()
 const SITE_DESCRIPTION =
-  'Direct feature-length AI films, multi-episode series, documentaries, and client productions with locked character continuity and 70+ language dubbing.'
+  'Direct feature-length AI films, multi-episode series, documentaries, and white-label client productions with locked character continuity, 8K 360° tours, and 70+ language dubbing.'
 
 const structuredData = {
   '@context': 'https://schema.org',
@@ -169,17 +165,24 @@ export const metadata: Metadata = {
   openGraph: {
     type: 'website',
     siteName: 'SceneFlow Studio',
-    title: 'SceneFlow Studio',
+    title: 'SceneFlow Studio — AI Film & White-Label Video Production OS',
     description: SITE_DESCRIPTION,
     url: SITE_URL,
-    images: ['/brand/sf-logo-lockup.png'],
+    images: [
+      {
+        url: DEFAULT_OG_IMAGE_PATH,
+        width: DEFAULT_OG_IMAGE_WIDTH,
+        height: DEFAULT_OG_IMAGE_HEIGHT,
+        alt: DEFAULT_OG_IMAGE_ALT,
+      },
+    ],
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'SceneFlow Studio',
+    title: 'SceneFlow Studio — AI Film & White-Label Video Production OS',
     description: SITE_DESCRIPTION,
     creator: '@sceneflowai',
-    images: ['/brand/sf-logo-lockup.png'],
+    images: [DEFAULT_OG_IMAGE_PATH],
   },
   other: {
     'mobile-web-app-capable': 'yes',

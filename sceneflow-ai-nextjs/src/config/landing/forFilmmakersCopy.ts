@@ -22,6 +22,8 @@ export const FOR_FILMMAKERS_COPY = {
   },
   submit: 'Submit application',
   submitting: 'Sending…',
+  applyButton: 'Apply for Seed Cohort',
+  closeApplication: 'Close Application',
   successTitle: 'Check your inbox.',
   successBody: 'We sent a confirmation link. Click it to lock in your Seed application. Nothing else.',
   errorEmpty: 'Fill in every field so we can review your pilot.',

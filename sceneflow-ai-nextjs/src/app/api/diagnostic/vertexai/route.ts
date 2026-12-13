@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { requireAdminSession } from '@/lib/admin/requireAdmin'
 import { getVertexAIAuthToken } from '@/lib/vertexai/client'
 import { GEMINI_IMAGE_MODELS } from '@/lib/config/modelConfig'
 import { resolveVertexGeminiImageEndpoint } from '@/lib/vertexai/vertexImageClient'
@@ -6,6 +7,10 @@ import { resolveVertexGeminiImageEndpoint } from '@/lib/vertexai/vertexImageClie
 export const runtime = 'nodejs'
 
 export async function GET(_req: NextRequest) {
+  const admin = await requireAdminSession()
+  if (!admin.authorized) {
+    return NextResponse.json({ error: 'Forbidden: admin access required' }, { status: 403 })
+  }
   const projectId = process.env.VERTEX_PROJECT_ID || process.env.GCP_PROJECT_ID || null
   const location = process.env.VERTEX_LOCATION || process.env.GCP_REGION || 'us-central1'
   

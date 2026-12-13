@@ -225,6 +225,7 @@ export const KEY_FEATURES_EXTRAS_COPY = {
   atlasDescription:
     'Pick any workspace below to expand the Interactive Studio Atlas inline with Spotlight X-Ray pins, instant control search, and 7-language guided narration—no new window required.',
   showAtlasCta: 'Show Interactive Studio Atlas',
+  tourBadge30s: '30s Tour',
   atlasScreens: {
     dashboard: { title: 'Dashboard', badge: 'Command Center' },
     projects: { title: 'Projects', badge: 'Kanban & Catalog' },
@@ -606,6 +607,16 @@ export const PRICING_EXTRAS_COPY = {
   noMonthlyBill: 'No monthly bill · 12-month credit shelf life',
   annualSaveSuffix: '/yr · 2 months free',
   creditsPayg: 'Credits (PAYG)',
+  vspExampleLabel: 'Credit-Cost vs. Client-Fee Example',
+  vspExamplePro:
+    '~600 cr (~$6–$9) Express 4K tour → $149 client fee (~88% net). 10,000 cr/mo fuels ~16 Express or 3 Full-Motion ($599) orders.',
+  vspExampleScale:
+    '45,000 cr/mo (~$0.0133/cr + $0.0100/cr bulk) fuels ~75 Express ($149) or 13 Full-Motion ($599) client jobs/mo — $8k–$11k+ gross.',
+  showFewer: 'Show fewer',
+  moreIncluded: '+{count} more included',
+  byokDisclosureTitleSuffix: 'Add-On Packs ($25–$250) & BYOK',
+  byokDisclosureSubtitle:
+    'Continuity Vault hosting, 12-month top-up packs & 20% BYOK orchestration',
   compareDisclosureTitle: 'Compare All 5 Credit Tiers Side-by-Side',
   compareDisclosureSubtitle: 'Credits, per-credit rates, Continuity Vault storage & VSP margin math',
   compareDisclosureBadge: 'Table',

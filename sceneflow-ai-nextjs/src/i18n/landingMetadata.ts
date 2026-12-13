@@ -1,30 +1,26 @@
 import type { Metadata } from 'next'
 import { getTranslations } from 'next-intl/server'
 import { LANDING_LOCALES, getLandingLocaleDirection, isLandingLocale } from '@/i18n/locale'
-
-function resolveSiteUrl(): string {
-  const fromEnv = process.env.NEXT_PUBLIC_SITE_URL?.trim()
-  if (fromEnv) return fromEnv.replace(/\/$/, '')
-  const vercel = process.env.VERCEL_URL?.trim()
-  if (vercel) return `https://${vercel.replace(/^\/+/, '')}`
-  return 'https://sceneflowai.com'
-}
-
-const SITE_URL = resolveSiteUrl()
+import { getDefaultOgImage, resolveCanonicalSiteUrl } from '@/lib/seo/siteUrl'
 
 export async function generateLandingMetadata(locale: string): Promise<Metadata> {
   if (!isLandingLocale(locale)) return {}
+
+  const siteUrl = resolveCanonicalSiteUrl()
+  const ogImage = getDefaultOgImage(siteUrl)
 
   const t = await getTranslations({ locale, namespace: 'metadata' })
   const title = t('title')
   const description = t('description')
   const localePath = locale === 'en' ? '' : `/${locale}`
-  const canonical = `${SITE_URL}${localePath}`
+  const canonical = `${siteUrl}${localePath}`
 
-  const languages: Record<string, string> = {}
+  const languages: Record<string, string> = {
+    'x-default': siteUrl,
+  }
   for (const code of LANDING_LOCALES) {
     const path = code === 'en' ? '' : `/${code}`
-    languages[code] = `${SITE_URL}${path}`
+    languages[code] = `${siteUrl}${path}`
   }
 
   return {
@@ -35,10 +31,20 @@ export async function generateLandingMetadata(locale: string): Promise<Metadata>
       languages,
     },
     openGraph: {
+      type: 'website',
+      siteName: 'SceneFlow Studio',
       title,
       description,
       url: canonical,
       locale: locale.replace('-', '_'),
+      images: [ogImage],
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title,
+      description,
+      creator: '@sceneflowai',
+      images: [ogImage.url],
     },
     other: {
       'content-language': locale,

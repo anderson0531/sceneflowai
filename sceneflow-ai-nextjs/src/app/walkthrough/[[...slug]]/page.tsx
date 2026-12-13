@@ -33,13 +33,13 @@ export async function generateMetadata({ params }: WalkthroughPageProps): Promis
     const screen = getWalkthroughScreen(rawScreen)
     const sub = getWalkthroughSubScreen(screen, rawSub)
     return {
-      title: `${screen.title}: ${sub.shortTitle} — Interactive Studio Walkthrough | SceneFlow Studio`,
+      title: `${screen.title}: ${sub.shortTitle} — Interactive Studio Walkthrough`,
       description: `${sub.subtitle} Explore all ${stats.screenCount} SceneFlow screens and ${stats.hotspotCount} interactive controls.`,
     }
   }
 
   return {
-    title: 'Interactive Studio Atlas — 7-Screen Platform Walkthrough | SceneFlow Studio',
+    title: 'Interactive Studio Atlas — 7-Screen Platform Walkthrough',
     description: `Inspect every screen, sub-screen, and control across SceneFlow Studio: Dashboard, Projects, Series Room, Producer & Team, Blueprint Room, Production Stage, and Screening Room (${stats.subScreenCount} workspaces, ${stats.hotspotCount} annotated controls).`,
   }
 }

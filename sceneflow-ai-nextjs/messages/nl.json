@@ -1529,8 +1529,8 @@
     "cta": "Launch Studio ($9)"
   },
   "metadata": {
-    "title": "SceneFlow Studio - Videocreatie met AI",
-    "description": "Zet je ideeën om in professionele video's met workflowautomatisering op basis van AI."
+    "title": "SceneFlow Studio — AI-platform voor film- en white-label videoproductie",
+    "description": "Regisseer AI-speelfilms, series met meerdere afleveringen, documentaires en white-label klantproducties met consistente personages, 8K 360°-tours en nasynchronisatie in meer dan 70 talen."
   },
   "nav": {
     "overview": "Overzicht",
@@ -4837,7 +4837,9 @@
     "confirmInvalidTitle": "Die link is niet geldig.",
     "confirmInvalidBody": "Vraag een nieuwe bevestiging aan via het formulier voor filmmakers.",
     "confirmHome": "Terug naar SceneFlow",
-    "privacy": "We sturen eerst een bevestigingslink per e-mail. Alleen voor redacteuren. Geen spam."
+    "privacy": "We sturen eerst een bevestigingslink per e-mail. Alleen voor redacteuren. Geen spam.",
+    "applyButton": "Meld je aan voor de Seed-cohort",
+    "closeApplication": "Toepassing sluiten"
   },
   "finalCta": {
     "title": "Gebouwd voor de verhalen die stand moeten houden.",
@@ -5244,7 +5246,8 @@
         "title": "Screening Room",
         "badge": "Beoordeling & wereldwijde export"
       }
-    }
+    },
+    "tourBadge30s": "Tour voor dertigers"
   },
   "monetizeHub": {
     "eyebrow": "Deel 03 · Hoe SceneFlow te gelde te maken · Eén credit-engine · Twee manieren om te bouwen",
@@ -5662,7 +5665,14 @@
         "cost": "Lage rekenkracht · 0 cr afspelen",
         "note": "Wissel meer dan 70 voice-overtracks uit zonder de video opnieuw te renderen · 0 weergaven."
       }
-    ]
+    ],
+    "vspExampleLabel": "Voorbeeld: kredietkosten versus cliëntvergoeding",
+    "vspExamplePro": "~600 cr (~$6–$9) Express 4K-tour → $149 klanttarief (~88% netto). 10.000 cr/maand is goed voor ~16 Express- of 3 Full-Motion-opdrachten ($599).",
+    "vspExampleScale": "45.000 credits per maand (~$0,0133/credit + $0,0100/credit bulk) maken circa 75 Express- ($149) of 13 Full-Motion- ($599) klantopdrachten per maand mogelijk — goed voor een bruto-opbrengst van $8.000 tot meer dan $11.000.",
+    "showFewer": "Minder weergeven",
+    "moreIncluded": "+{count} extra inbegrepen",
+    "byokDisclosureTitleSuffix": "Aanvullende pakketten ($25–$250) & BYOK",
+    "byokDisclosureSubtitle": "Continuity Vault-hosting, opwaardeerpakketten voor 12 maanden & 20% BYOK-orkestratie"
   },
   "trustExtras": {
     "disclosureSubtitle": "Foto's, stemmen en verhalen van klanten worden nooit gebruikt om gedeelde AI te trainen · EXIF-GPS-gegevens verwijderd · Met één klik wissen",

@@ -1529,8 +1529,8 @@
     "cta": "Iniciar Estúdio ($9)"
   },
   "metadata": {
-    "title": "SceneFlow Studio - Criação de vídeo com IA",
-    "description": "Transforme suas ideias em vídeos profissionais com automação de fluxo de trabalho impulsionada por IA"
+    "title": "SceneFlow Studio — Sistema operacional de IA para produção de filmes e vídeos white-label",
+    "description": "Dirija filmes de longa-metragem, séries de múltiplos episódios, documentários e produções *white-label* para clientes utilizando IA, com continuidade de personagens garantida, tours 360° em 8K e dublagem em mais de 70 idiomas."
   },
   "nav": {
     "overview": "Visão geral",
@@ -4839,7 +4839,9 @@
     "confirmInvalidTitle": "Esse link não é válido.",
     "confirmInvalidBody": "Solicite uma nova confirmação a partir do formulário do cineasta.",
     "confirmHome": "Voltar para SceneFlow",
-    "privacy": "Primeiro, enviamos um link de confirmação por e-mail. Apenas para editores. Sem spam."
+    "privacy": "Primeiro, enviamos um link de confirmação por e-mail. Apenas para editores. Sem spam.",
+    "applyButton": "Inscreva-se para a turma Seed",
+    "closeApplication": "Fechar aplicativo"
   },
   "finalCta": {
     "title": "Feito para as histórias que precisam perdurar.",
@@ -5246,7 +5248,8 @@
         "title": "Screening Room",
         "badge": "Revisão e Exportação Global"
       }
-    }
+    },
+    "tourBadge30s": "Turnê dos anos 30"
   },
   "monetizeHub": {
     "eyebrow": "Ato 03 · Como monetizar o SceneFlow · Um motor de crédito · Duas formas de construir",
@@ -5664,7 +5667,14 @@
         "cost": "Baixo consumo de processamento · Reprodução de 0 cr",
         "note": "Troque mais de 70 faixas de narração sem renderizar o vídeo novamente · 0 visualizações."
       }
-    ]
+    ],
+    "vspExampleLabel": "Exemplo: Custo do Crédito vs. Taxa Cobrada do Cliente",
+    "vspExamplePro": "~600 cr (~US$ 6–US$ 9) por tour Express 4K → US$ 149 de taxa para o cliente (~88% líquido). 10.000 cr/mês viabilizam ~16 pedidos Express ou 3 pedidos Full-Motion (US$ 599).",
+    "vspExampleScale": "45.000 créditos/mês (~US$ 0,0133/cr + US$ 0,0100/cr em volume) viabilizam cerca de 75 projetos Express (US$ 149) ou 13 projetos Full-Motion (US$ 599) para clientes por mês — gerando uma receita bruta de US$ 8 mil a mais de US$ 11 mil.",
+    "showFewer": "Mostrar menos",
+    "moreIncluded": "Mais {count} incluídos",
+    "byokDisclosureTitleSuffix": "Pacotes adicionais (US$ 25 – US$ 250) e BYOK",
+    "byokDisclosureSubtitle": "Hospedagem do Continuity Vault, pacotes de recarga de 12 meses e orquestração de BYOK de 20%"
   },
   "trustExtras": {
     "disclosureSubtitle": "Fotos, vozes e histórias de clientes nunca são usadas para treinar IA compartilhada · Dados de GPS EXIF removidos · Exclusão com um clique",

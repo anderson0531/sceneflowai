@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { requireAdminSession } from '@/lib/admin/requireAdmin';
 import { getStorageClient } from '@/lib/storage/gcs';
 import { getVertexAIAuthToken } from '@/lib/vertexai/client';
 import { getImagenSafetyFilterLevel, getImagenPersonGeneration } from '@/lib/vertexai/safety';
@@ -6,6 +7,10 @@ import { getImagenSafetyFilterLevel, getImagenPersonGeneration } from '@/lib/ver
 export const maxDuration = 120; // Increased for new AI image models
 
 export async function POST(req: NextRequest) {
+  const admin = await requireAdminSession();
+  if (!admin.authorized) {
+    return NextResponse.json({ error: 'Forbidden: admin access required' }, { status: 403 });
+  }
   const logs: string[] = [];
   const log = (msg: string) => {
     console.log(msg);

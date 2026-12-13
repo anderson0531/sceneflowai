@@ -14,6 +14,7 @@
  */
 
 import { NextRequest, NextResponse } from 'next/server'
+import { requireAdminSession } from '@/lib/admin/requireAdmin'
 import { migrateModerationViolations } from '@/lib/database/migrateModerationViolations'
 import { migrateSeriesFeature, rollbackSeriesFeature } from '@/lib/database/migrateSeriesFeature'
 import { migrateTargetAudienceToText } from '@/lib/database/migrateTargetAudienceToText'
@@ -22,6 +23,10 @@ export const dynamic = 'force-dynamic'
 export const revalidate = 0
 
 export async function POST(request: NextRequest) {
+  const admin = await requireAdminSession()
+  if (!admin.authorized) {
+    return NextResponse.json({ error: 'Forbidden: admin access required' }, { status: 403 })
+  }
   try {
     const { searchParams } = new URL(request.url)
     const migrationType = searchParams.get('type') || 'all'
@@ -86,6 +91,10 @@ export async function POST(request: NextRequest) {
 
 // Also support GET for checking migration status
 export async function GET(request: NextRequest) {
+  const admin = await requireAdminSession()
+  if (!admin.authorized) {
+    return NextResponse.json({ error: 'Forbidden: admin access required' }, { status: 403 })
+  }
   return NextResponse.json({
     availableMigrations: [
       { type: 'all', description: 'Run all pending migrations' },

@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server'
 import { QueryTypes } from 'sequelize'
+import { requireAdminSession } from '@/lib/admin/requireAdmin'
 import { sequelize, ensureDatabaseConnection, getDatabaseConnectionInfo } from '@/config/database'
 import { extractConnectionErrorCodes } from '@/lib/database/connectionDiagnostics'
 import '@/models'
@@ -7,6 +8,10 @@ import '@/models'
 export const dynamic = 'force-dynamic'
 
 export async function GET() {
+  const admin = await requireAdminSession()
+  if (!admin.authorized) {
+    return NextResponse.json({ error: 'Forbidden: admin access required' }, { status: 403 })
+  }
   const results: Record<string, unknown> = {}
 
   try {

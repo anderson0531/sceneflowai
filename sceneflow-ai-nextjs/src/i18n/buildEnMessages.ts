@@ -88,9 +88,9 @@ export function buildEnMessages() {
   return {
     ...JSON_MAINTAINED_COPY,
     metadata: {
-      title: 'SceneFlow Studio - AI-Powered Video Creation',
+      title: 'SceneFlow Studio — AI Film & White-Label Video Production OS',
       description:
-        'Transform your ideas into professional videos with AI-powered workflow automation',
+        'Direct feature-length AI films, multi-episode series, documentaries, and white-label client productions with locked character continuity, 8K 360° tours, and 70+ language dubbing.',
     },
     nav: {
       ...NAV_EXTRAS_COPY,

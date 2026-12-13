@@ -1,10 +1,15 @@
 import { NextResponse } from 'next/server'
+import { requireAdminSession } from '@/lib/admin/requireAdmin'
 
 export const runtime = 'nodejs'
 import { sequelize } from '@/config/database'
 import '@/models/User' // Import User model to register it
 
 export async function POST() {
+  const admin = await requireAdminSession()
+  if (!admin.authorized) {
+    return NextResponse.json({ error: 'Forbidden: admin access required' }, { status: 403 })
+  }
   try {
     console.log('🔌 Setting up database...')
     

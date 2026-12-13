@@ -54,8 +54,12 @@ describe('legal page discoverability', () => {
       'utf8'
     )
     expect(header).toContain('scrollToTop')
-    expect(header).toContain("t('overview')")
-    expect(header.indexOf("t('overview')")).toBeLessThan(header.indexOf("t('keyFeatures')"))
+    expect(header).toContain("tr('whatItIs', 'What It Is')")
+    expect(header).toContain("tr('howItWorks', 'How It Works')")
+    expect(header).toContain("tr('howToMonetize', 'How to Monetize')")
+    expect(header.indexOf("scrollToSection('what-is-sceneflow')")).toBeLessThan(
+      header.indexOf("scrollToSection('key-features')")
+    )
     expect(enMessages.nav.overview).toBe('Overview')
     expect(header).toContain("scrollToSection('trust-safety')")
     expect(header).toContain("t('trustSafety')")

@@ -1,12 +1,23 @@
 import { NextRequest, NextResponse } from 'next/server'
 import Project from '@/models/Project'
 import { sequelize } from '@/config/database'
+import { requireAdminSession } from '@/lib/admin/requireAdmin'
 import { 
   migrateProjectMedia, 
   calculateBase64Size 
 } from '@/lib/storage/mediaStorage'
 
 export const dynamic = 'force-dynamic'
+
+async function isAuthorizedAdmin(request: NextRequest): Promise<boolean> {
+  const adminKey = process.env.ADMIN_API_KEY?.trim()
+  const authHeader = request.headers.get('authorization')
+  if (adminKey && authHeader === `Bearer ${adminKey}`) {
+    return true
+  }
+  const session = await requireAdminSession()
+  return session.authorized
+}
 
 /**
  * POST /api/admin/migrate-media
@@ -20,14 +31,8 @@ export const dynamic = 'force-dynamic'
  */
 export async function POST(request: NextRequest) {
   try {
-    // Basic admin check - you may want to add proper auth
-    const authHeader = request.headers.get('authorization')
-    const adminKey = process.env.ADMIN_API_KEY
-    
-    // Allow if admin key matches OR if running locally
-    const isLocal = request.headers.get('host')?.includes('localhost')
-    if (!isLocal && adminKey && authHeader !== `Bearer ${adminKey}`) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+    if (!(await isAuthorizedAdmin(request))) {
+      return NextResponse.json({ error: 'Forbidden: admin access required' }, { status: 403 })
     }
     
     const searchParams = request.nextUrl.searchParams
@@ -137,6 +142,9 @@ export async function POST(request: NextRequest) {
  */
 export async function GET(request: NextRequest) {
   try {
+    if (!(await isAuthorizedAdmin(request))) {
+      return NextResponse.json({ error: 'Forbidden: admin access required' }, { status: 403 })
+    }
     await sequelize.authenticate()
     
     const searchParams = request.nextUrl.searchParams

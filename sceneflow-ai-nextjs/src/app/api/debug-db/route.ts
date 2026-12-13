@@ -1,10 +1,15 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { requireAdminSession } from '@/lib/admin/requireAdmin'
 import { extractConnectionErrorCodes } from '@/lib/database/connectionDiagnostics'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
 
 export async function GET(request: NextRequest) {
+  const admin = await requireAdminSession()
+  if (!admin.authorized) {
+    return NextResponse.json({ error: 'Forbidden: admin access required' }, { status: 403 })
+  }
   try {
     // Check environment variables
     const envCheck = {

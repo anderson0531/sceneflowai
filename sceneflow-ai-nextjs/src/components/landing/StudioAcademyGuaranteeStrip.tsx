@@ -23,6 +23,12 @@ export const STUDIO_ACADEMY_STRIP_ID = 'studio-academy'
 export function StudioAcademyGuaranteeStrip() {
   const locale = useLocale()
   const tCommon = useTranslations('common')
+  const tKeyExtras = useTranslations('keyFeaturesExtras')
+  const tTrustExtras = useTranslations('trustExtras')
+  const tourBadge30s = tKeyExtras.has('tourBadge30s') ? tKeyExtras('tourBadge30s') : '30s Tour'
+  const requestAccessLabel = tTrustExtras.has('requestPreLaunchAccess')
+    ? tTrustExtras('requestPreLaunchAccess')
+    : 'Request Pre-Launch Access'
   const copy = useStudioLandingCopy().academyStrip
   const prelaunchOnly = isPrelaunchAccessModeEnabled()
   const [theaterOpen, setTheaterOpen] = useState(false)
@@ -100,7 +106,7 @@ export function StudioAcademyGuaranteeStrip() {
                       <span className="absolute bottom-2 inset-x-3 flex items-center justify-between gap-2 text-xs font-semibold text-cyan-100">
                         <span className="whitespace-normal leading-snug">{copy.watchAcademyCta}</span>
                         <span className="shrink-0 rounded bg-cyan-500/20 px-1.5 py-0.5 text-[10px] font-bold text-cyan-200">
-                          30s Tour
+                          {tourBadge30s}
                         </span>
                       </span>
                     </div>
@@ -116,7 +122,7 @@ export function StudioAcademyGuaranteeStrip() {
               {prelaunchOnly ? (
                 <button
                   type="button"
-                  title="Request Pre-Launch Access"
+                  title={requestAccessLabel}
                   onClick={() => {
                     if (!openPrelaunchAccessModal({ tier: 'explorer', source: 'studio-academy' })) {
                       window.location.href = getSignupUrlForTier('explorer')
@@ -124,7 +130,7 @@ export function StudioAcademyGuaranteeStrip() {
                   }}
                   className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-cyan-400 via-teal-400 to-cyan-500 px-4 py-3 text-sm font-semibold text-slate-950 shadow-lg shadow-cyan-500/20 transition-all hover:brightness-110 cursor-pointer"
                 >
-                  <span>Request Pre-Launch Access</span>
+                  <span>{requestAccessLabel}</span>
                   <ArrowRight className="h-4 w-4 shrink-0" aria-hidden />
                 </button>
               ) : (

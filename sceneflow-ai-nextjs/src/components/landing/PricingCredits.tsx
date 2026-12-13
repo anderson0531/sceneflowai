@@ -418,8 +418,8 @@ export function PricingCredits() {
 
         {/* Studio Membership + Continuity Vault, Add-On Packs ($25–$250) & BYOK (Collapsible on mobile) */}
         <MobileDisclosure
-          title={localizeUsdText(`${membershipModel.title} · Add-On Packs ($25–$250) & BYOK`, locale)}
-          subtitle={localizeUsdText('Continuity Vault hosting, 12-month top-up packs & 20% BYOK orchestration', locale)}
+          title={`${membershipModel.title} · ${trX('byokDisclosureTitleSuffix', 'Add-On Packs ($25–$250) & BYOK')}`}
+          subtitle={trX('byokDisclosureSubtitle', 'Continuity Vault hosting, 12-month top-up packs & 20% BYOK orchestration')}
           badge="BYOK"
           icon={<HardDrive className="w-4 h-4 text-cyan-400" />}
           locale={locale}

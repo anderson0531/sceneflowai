@@ -1529,8 +1529,8 @@
     "cta": "Launch Studio（9ドル）"
   },
   "metadata": {
-    "title": "SceneFlow Studio - AIを活用した動画制作",
-    "description": "AIを活用したワークフローの自動化で、アイデアをプロ品質の動画に。"
+    "title": "SceneFlow Studio — AI映画・ホワイトラベル動画制作OS",
+    "description": "キャラクターの一貫性を維持した長編AI映画、複数話構成のシリーズ、ドキュメンタリー、クライアント向けホワイトラベル作品の制作・監督に加え、8K 360度ツアーや70言語以上の吹き替え制作も行います。"
   },
   "nav": {
     "overview": "概要",
@@ -4837,7 +4837,9 @@
     "confirmInvalidTitle": "そのリンクは無効です。",
     "confirmInvalidBody": "映像作家向けフォームから、新たな確認を依頼してください。",
     "confirmHome": "SceneFlowに戻る",
-    "privacy": "まず確認用リンクをメールでお送りします。編集者限定。スパムは送信しません。"
+    "privacy": "まず確認用リンクをメールでお送りします。編集者限定。スパムは送信しません。",
+    "applyButton": "シード・コホートに申し込む",
+    "closeApplication": "アプリケーションを閉じる"
   },
   "finalCta": {
     "title": "語り継ぐべき物語のために。",
@@ -5244,7 +5246,8 @@
         "title": "試写室",
         "badge": "レビューと世界への輸出"
       }
-    }
+    },
+    "tourBadge30s": "30代向けツアー"
   },
   "monetizeHub": {
     "eyebrow": "Act 03 · SceneFlowの収益化方法 · 単一のクレジットエンジン · 2つの構築手法",
@@ -5662,7 +5665,14 @@
         "cost": "低負荷 · 0クレジット再生",
         "note": "動画を再レンダリングすることなく、70種類以上のナレーショントラックを切り替え可能 · 視聴回数 0回"
       }
-    ]
+    ],
+    "vspExampleLabel": "信用コストと顧客手数料の比較例",
+    "vspExamplePro": "「Express 4Kツアー」：約600クレジット（約6～9ドル）→ 顧客への請求額149ドル（純利益率約88%）。月間10,000クレジットで、「Express」なら約16件、「Full-Motion」（599ドル）なら3件の注文に対応可能。",
+    "vspExampleScale": "月間45,000クレジット（単価約0.0133ドル＋バルク単価0.0100ドル）で、月あたり約75件の「Express」（149ドル）または13件の「Full-Motion」（599ドル）の案件に対応可能となり、8,000ドル～11,000ドル超の売上を生み出します。",
+    "showFewer": "表示を減らす",
+    "moreIncluded": "さらに {count} 点が含まれます",
+    "byokDisclosureTitleSuffix": "アドオンパック（25ドル～250ドル）＆ BYOK",
+    "byokDisclosureSubtitle": "Continuity Vaultホスティング、12ヶ月分追加パック、および20% BYOKオーケストレーション"
   },
   "trustExtras": {
     "disclosureSubtitle": "クライアントの写真、音声、ストーリーが共有AIの学習に使われることはありません · EXIFのGPS情報は削除 · ワンクリックで完全削除",

@@ -1,10 +1,15 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { requireAdminSession } from '@/lib/admin/requireAdmin'
 import { migrateUsersSubscriptionColumns } from '@/lib/database/migrateUsersSubscription'
 
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
 
 export async function POST(request: NextRequest) {
+  const admin = await requireAdminSession()
+  if (!admin.authorized) {
+    return NextResponse.json({ error: 'Forbidden: admin access required' }, { status: 403 })
+  }
   const logs: string[] = []
   
   try {

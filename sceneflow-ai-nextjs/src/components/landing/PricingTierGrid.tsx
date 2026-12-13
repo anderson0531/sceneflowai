@@ -303,20 +303,20 @@ export function PricingTierGrid({
               {isVspTrack && (
                 <div className="mb-4 rounded-xl border border-emerald-400/25 bg-emerald-950/30 px-3 py-2.5 text-[11px] leading-snug text-emerald-100/95">
                   <div className="font-bold uppercase tracking-wider text-[10px] text-emerald-300 mb-1">
-                    Credit-Cost vs. Client-Fee Example
+                    {trX('vspExampleLabel', 'Credit-Cost vs. Client-Fee Example')}
                   </div>
                   {plan.id === 'pro' ? (
                     <p className="m-0 text-slate-200">
-                      {localizeUsdText(
-                        '~600 cr (~$6–$9) Express 4K tour → $149 client fee (~88% net). 10,000 cr/mo fuels ~16 Express or 3 Full-Motion ($599) orders.',
-                        locale
+                      {trX(
+                        'vspExamplePro',
+                        '~600 cr (~$6–$9) Express 4K tour → $149 client fee (~88% net). 10,000 cr/mo fuels ~16 Express or 3 Full-Motion ($599) orders.'
                       )}
                     </p>
                   ) : (
                     <p className="m-0 text-slate-200">
-                      {localizeUsdText(
-                        '45,000 cr/mo (~$0.0133/cr + $0.0100/cr bulk) fuels ~75 Express ($149) or 13 Full-Motion ($599) client jobs/mo — $8k–$11k+ gross.',
-                        locale
+                      {trX(
+                        'vspExampleScale',
+                        '45,000 cr/mo (~$0.0133/cr + $0.0100/cr bulk) fuels ~75 Express ($149) or 13 Full-Motion ($599) client jobs/mo — $8k–$11k+ gross.'
                       )}
                     </p>
                   )}
@@ -353,8 +353,10 @@ export function PricingTierGrid({
                   >
                     <span>
                       {expandedPlans[plan.id]
-                        ? 'Show fewer'
-                        : `+${planFeatures.length - 3} more included`}
+                        ? trX('showFewer', 'Show fewer')
+                        : tExtras.has('moreIncluded')
+                          ? tExtras('moreIncluded', { count: planFeatures.length - 3 })
+                          : `+${planFeatures.length - 3} more included`}
                     </span>
                     <ChevronDown
                       className={cn(

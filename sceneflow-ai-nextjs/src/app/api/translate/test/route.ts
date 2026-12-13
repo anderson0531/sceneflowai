@@ -8,11 +8,16 @@
  */
 
 import { NextRequest, NextResponse } from 'next/server'
+import { requireAdminSession } from '@/lib/admin/requireAdmin'
 import { translateWithVertexAI } from '@/lib/vertexai/translate'
 
 export const maxDuration = 30
 
 export async function GET(req: NextRequest) {
+  const admin = await requireAdminSession()
+  if (!admin.authorized) {
+    return NextResponse.json({ error: 'Forbidden: admin access required' }, { status: 403 })
+  }
   const targetLang = req.nextUrl.searchParams.get('lang') || 'es'
   const testText = 'Hello, how are you today? The weather is beautiful.'
   

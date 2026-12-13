@@ -4,7 +4,7 @@ import { KeepsakeCinemaStorefront } from '@/components/showcase/KeepsakeCinemaSt
 import { resolveClientPortalLocale } from '@/lib/intake/clientPortalCopy'
 
 export const metadata: Metadata = {
-  title: 'Keepsake Cinema — Sample White-Label Client Storefront (Motion Video & $149 4K Demo) | SceneFlow Studio',
+  title: 'Keepsake Cinema — Sample White-Label Client Storefront (Motion Video & $149 4K Demo)',
   description:
     'Interactive Sample White-Label Client Storefront powered by SceneFlow Studio. Showcases Motion Video as the flagship target output, sells $29 Blueprints & $149 Automated 4K Masters live, and features the optional SceneFlow Immersive Tour™ real estate add-on.',
 }

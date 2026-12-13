@@ -5,7 +5,7 @@ import { FoundingOperatorsClient } from '@/components/landing/FoundingOperatorsC
 export const dynamic = 'force-dynamic'
 
 export const metadata: Metadata = {
-  title: 'Founding Video Service Operator Charter | SceneFlow Studio',
+  title: 'Founding Video Service Operator Charter',
   description:
     'Launch a high-margin White-Label Video Memoir, Real Estate Tour, or Corporate Training studio with 90 days of SceneFlow Pro + 18,000 production credits.',
 }

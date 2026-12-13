@@ -28,7 +28,7 @@ export async function generateMetadata({ searchParams }: WorkflowPageProps): Pro
   const ogImagePath = getWorkflowSlideImageUrl(WORKFLOW_PRESENTATION_SLIDES[0], lang)
 
   return {
-    title: `${ui.pageTitle} (${currency.blueprintPass}) | SceneFlow Studio`,
+    title: `${ui.pageTitle} (${currency.blueprintPass})`,
     description: ui.pageSubtitle,
     openGraph: {
       title: `${ui.pageTitle} | SceneFlow Studio`,

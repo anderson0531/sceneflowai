@@ -1529,8 +1529,8 @@
     "cta": "启动工作室 ($9)"
   },
   "metadata": {
-    "title": "SceneFlow Studio - AI 智能视频创作",
-    "description": "通过 AI 驱动的工作流自动化，将您的创意转化为专业视频"
+    "title": "SceneFlow Studio — AI 影视与白标视频制作操作系统",
+    "description": "执导长篇AI电影、多集系列剧、纪录片及客户定制项目（白标制作），确保角色形象连贯一致，并提供8K 360度全景导览及70多种语言配音服务。"
   },
   "nav": {
     "overview": "概述",
@@ -4839,7 +4839,9 @@
     "confirmInvalidTitle": "该链接无效。",
     "confirmInvalidBody": "通过“电影制作人”表单请求新的确认。",
     "confirmHome": "返回 SceneFlow",
-    "privacy": "我们会先发送一封包含确认链接的邮件。仅限编辑，拒绝垃圾邮件。"
+    "privacy": "我们会先发送一封包含确认链接的邮件。仅限编辑，拒绝垃圾邮件。",
+    "applyButton": "申请种子期项目",
+    "closeApplication": "关闭应用程序"
   },
   "finalCta": {
     "title": "专为那些必须经久留存的故事而打造。",
@@ -5246,7 +5248,8 @@
         "title": "放映室",
         "badge": "审核与全球出口"
       }
-    }
+    },
+    "tourBadge30s": "30多岁人群之旅"
   },
   "monetizeHub": {
     "eyebrow": "第三篇 · SceneFlow 变现之道 · 一套信用引擎 · 两种构建方式",
@@ -5664,7 +5667,14 @@
         "cost": "低算力 · 0 积分播放",
         "note": "无需重新渲染视频即可切换 70 多条配音轨道 · 0 次观看。"
       }
-    ]
+    ],
+    "vspExampleLabel": "信贷成本与客户费用对比示例",
+    "vspExamplePro": "约 600 cr（约 6–9 美元）的 Express 4K 漫游导览 → 149 美元客户收费（约 88% 净收益）。每月 10,000 cr 的额度可支持约 16 笔 Express 订单或 3 笔全动态（Full-Motion，售价 599 美元）订单。",
+    "vspExampleScale": "每月 45,000 点额度（约合 0.0133 美元/点，批量购买价 0.0100 美元/点）可支持约 75 个“快速版”（Express，149 美元）或 13 个“全动态版”（Full-Motion，599 美元）客户项目——带来 8,000 至 11,000 美元以上的总收入。",
+    "showFewer": "显示较少",
+    "moreIncluded": "另包含 {count} 项",
+    "byokDisclosureTitleSuffix": "附加包（25–250 美元）与 BYOK",
+    "byokDisclosureSubtitle": "Continuity Vault 托管、12 个月充值包及 20% BYOK 编排服务"
   },
   "trustExtras": {
     "disclosureSubtitle": "客户照片、语音及故事绝不用于训练共享 AI · 移除 EXIF GPS 信息 · 一键彻底清除",

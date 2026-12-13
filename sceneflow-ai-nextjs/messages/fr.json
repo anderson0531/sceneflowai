@@ -1529,8 +1529,8 @@
     "cta": "Launch Studio (9 $)"
   },
   "metadata": {
-    "title": "SceneFlow Studio - Création de vidéos assistée par IA",
-    "description": "Transformez vos idées en vidéos professionnelles grâce à l'automatisation des flux de travail basée sur l'IA."
+    "title": "SceneFlow Studio — Système d'exploitation pour la production de films et de vidéos en marque blanche par IA",
+    "description": "Réalisez des longs métrages, des séries à épisodes multiples, des documentaires et des productions en marque blanche générés par IA, avec une continuité visuelle des personnages garantie, des visites à 360° en 8K et un doublage en plus de 70 langues."
   },
   "nav": {
     "overview": "Aperçu",
@@ -4837,7 +4837,9 @@
     "confirmInvalidTitle": "Ce lien n’est pas valide.",
     "confirmInvalidBody": "Demandez une nouvelle confirmation via le formulaire destiné au cinéaste.",
     "confirmHome": "Retour à SceneFlow",
-    "privacy": "Nous envoyons d'abord un lien de confirmation par e-mail. Éditeurs uniquement. Pas de spam."
+    "privacy": "Nous envoyons d'abord un lien de confirmation par e-mail. Éditeurs uniquement. Pas de spam.",
+    "applyButton": "Postuler pour la cohorte Seed",
+    "closeApplication": "Fermer l'application"
   },
   "finalCta": {
     "title": "Conçu pour les histoires qui doivent tenir.",
@@ -5244,7 +5246,8 @@
         "title": "Screening Room",
         "badge": "Examen et exportation globale"
       }
-    }
+    },
+    "tourBadge30s": "Circuit pour les trentenaires"
   },
   "monetizeHub": {
     "eyebrow": "Acte 03 · Comment monétiser SceneFlow · Un moteur de crédit · Deux méthodes de conception",
@@ -5662,7 +5665,14 @@
         "cost": "Faible consommation de ressources · Lecture à 0 crédit",
         "note": "Remplacez plus de 70 pistes de voix off sans ré-encoder la vidéo · 0 vue."
       }
-    ]
+    ],
+    "vspExampleLabel": "Exemple : coût du crédit par rapport aux frais facturés au client",
+    "vspExamplePro": "Visite Express 4K à ~600 cr (~6–9 $) → Tarif client de 149 $ (~88 % net). Un crédit de 10 000 cr/mois permet de réaliser environ 16 commandes Express ou 3 commandes Full-Motion (599 $).",
+    "vspExampleScale": "45 000 crédits/mois (env. 0,0133 $/crédit + 0,0100 $/crédit en gros volume) permettent de réaliser environ 75 projets clients « Express » (149 $) ou 13 projets « Full-Motion » (599 $) par mois, générant un chiffre d'affaires brut de 8 000 $ à plus de 11 000 $.",
+    "showFewer": "Afficher moins",
+    "moreIncluded": "+{count} de plus inclus",
+    "byokDisclosureTitleSuffix": "Packs additionnels (25 $ – 250 $) et BYOK",
+    "byokDisclosureSubtitle": "Hébergement Continuity Vault, packs de recharge de 12 mois et orchestration BYOK à 20 %"
   },
   "trustExtras": {
     "disclosureSubtitle": "Les photos, voix et histoires des clients ne servent jamais à entraîner une IA partagée · Données GPS EXIF supprimées · Suppression en un clic",

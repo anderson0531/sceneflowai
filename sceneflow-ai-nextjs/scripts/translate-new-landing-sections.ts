@@ -35,6 +35,7 @@ config({ path: join(ROOT, '.env.vercel.local') })
 config({ path: join(ROOT, '.env.local'), override: true })
 
 const TARGET_NAMESPACES = [
+  'metadata',
   'nav',
   'hero',
   'landingActs',
@@ -48,6 +49,7 @@ const TARGET_NAMESPACES = [
   'immersiveTour',
   'pricingExtras',
   'trustExtras',
+  'forFilmmakers',
   'founderSection',
 ] as const
 
@@ -92,13 +94,18 @@ async function syncOneLocale(en: Record<string, unknown>, locale: string) {
   const missingFlat: Record<string, string> = {}
   const structuralFlat: Record<string, string> = {}
 
+  const forceArg = process.argv.find((a) => a.startsWith('--force-keys='))
+  const forcedKeys = new Set(
+    forceArg ? forceArg.slice('--force-keys='.length).split(',').filter(Boolean) : []
+  )
+
   for (const [path, enVal] of Object.entries(enFlat)) {
     if (shouldSkipTranslation(path, enVal) || !enVal.trim()) {
       if (existingFlat[path] !== enVal) structuralFlat[path] = enVal
       continue
     }
     const cur = existingFlat[path]
-    if (cur === undefined) {
+    if (cur === undefined || forcedKeys.has(path)) {
       missingFlat[path] = enVal
     }
   }

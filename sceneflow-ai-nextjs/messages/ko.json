@@ -1529,8 +1529,8 @@
     "cta": "Launch Studio ($9)"
   },
   "metadata": {
-    "title": "SceneFlow Studio - AI 기반 영상 제작",
-    "description": "AI 기반 워크플로 자동화로 아이디어를 전문가급 영상으로 바꿔보세요."
+    "title": "SceneFlow Studio — AI 영화 및 화이트 라벨 영상 제작 OS",
+    "description": "캐릭터 일관성이 유지되는 장편 AI 영화, 다수 에피소드로 구성된 시리즈, 다큐멘터리, 그리고 고객사 브랜드로 출시되는 화이트 라벨(white-label) 콘텐츠를 비롯해 8K 360° 투어 및 70개 이상 언어의 더빙 작업을 총괄 제작합니다."
   },
   "nav": {
     "overview": "개요",
@@ -4837,7 +4837,9 @@
     "confirmInvalidTitle": "해당 링크는 유효하지 않습니다.",
     "confirmInvalidBody": "영화 제작자 양식을 통해 새로운 확인을 요청하십시오.",
     "confirmHome": "SceneFlow으로 돌아가기",
-    "privacy": "먼저 확인 링크를 이메일로 보내드립니다. 에디터 전용이며, 스팸은 발송하지 않습니다."
+    "privacy": "먼저 확인 링크를 이메일로 보내드립니다. 에디터 전용이며, 스팸은 발송하지 않습니다.",
+    "applyButton": "Seed 코호트 지원하기",
+    "closeApplication": "애플리케이션 닫기"
   },
   "finalCta": {
     "title": "오래도록 간직되어야 할 이야기를 위해 만들어졌습니다.",
@@ -5244,7 +5246,8 @@
         "title": "상영실",
         "badge": "검토 및 글로벌 수출"
       }
-    }
+    },
+    "tourBadge30s": "30대 투어"
   },
   "monetizeHub": {
     "eyebrow": "Act 03 · SceneFlow 수익화 방법 · 단일 크레딧 엔진 · 두 가지 구축 방식",
@@ -5662,7 +5665,14 @@
         "cost": "저연산 · 0 크레딧 재생",
         "note": "영상 재렌더링 없이 70개 이상의 보이스오버 트랙 교체 · 시청자 조회수 0회."
       }
-    ]
+    ],
+    "vspExampleLabel": "신용 비용 대 고객 수수료 예시",
+    "vspExamplePro": "약 600 크레딧(약 6~9달러)의 Express 4K 투어 → 고객 비용 149달러(순수익 약 88%). 월 10,000 크레딧으로 Express 상품 약 16건 또는 Full-Motion 상품(599달러) 3건을 진행할 수 있습니다.",
+    "vspExampleScale": "월 45,000 크레딧(크레딧당 약 $0.0133 + 대량 구매 시 $0.0100)으로 월 약 75건의 Express($149) 또는 13건의 Full-Motion($599) 고객 작업을 수행할 수 있으며, 이를 통해 $8,000~$11,000 이상의 총매출을 올릴 수 있습니다.",
+    "showFewer": "간략히 보기",
+    "moreIncluded": "+{count}개 추가 포함",
+    "byokDisclosureTitleSuffix": "추가 팩($25–$250) 및 BYOK",
+    "byokDisclosureSubtitle": "Continuity Vault 호스팅, 12개월 추가 충전 팩 및 20% BYOK 오케스트레이션"
   },
   "trustExtras": {
     "disclosureSubtitle": "고객의 사진, 음성, 이야기는 공유 AI 학습에 절대 사용되지 않음 · EXIF GPS 정보 제거 · 클릭 한 번으로 데이터 완전 삭제",

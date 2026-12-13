@@ -1,21 +1,14 @@
 import type { MetadataRoute } from 'next'
-
-function resolveSiteUrl(): string {
-  const fromEnv = process.env.NEXT_PUBLIC_SITE_URL?.trim()
-  if (fromEnv) return fromEnv.replace(/\/$/, '')
-  const vercel = process.env.VERCEL_URL?.trim()
-  if (vercel) return `https://${vercel.replace(/^\/+/, '')}`
-  return 'https://sceneflowai.studio'
-}
-
-const SITE_URL = resolveSiteUrl()
+import { resolveCanonicalSiteUrl } from '@/lib/seo/siteUrl'
 
 export default function robots(): MetadataRoute.Robots {
+  const siteUrl = resolveCanonicalSiteUrl()
   return {
     rules: {
       userAgent: '*',
       allow: '/',
+      disallow: ['/admin', '/api/', '/dashboard', '/setup-database', '/test-neon'],
     },
-    sitemap: `${SITE_URL}/sitemap.xml`,
+    sitemap: `${siteUrl}/sitemap.xml`,
   }
 }

@@ -1529,8 +1529,8 @@
     "cta": "Launch Studio (9 $)"
   },
   "metadata": {
-    "title": "SceneFlow Studio – KI-gestützte Videoerstellung",
-    "description": "Verwandeln Sie Ihre Ideen in professionelle Videos – mit KI-gestützter Workflow-Automatisierung."
+    "title": "SceneFlow Studio — KI-Betriebssystem für Film- und White-Label-Videoproduktion",
+    "description": "Produzieren Sie KI-Filme in Spielfilmlänge, mehrteilige Serien, Dokumentationen und White-Label-Kundenproduktionen – mit konsistenter Charakterdarstellung, 8K-360°-Touren und Synchronisation in über 70 Sprachen."
   },
   "nav": {
     "overview": "Übersicht",
@@ -4837,7 +4837,9 @@
     "confirmInvalidTitle": "Dieser Link ist nicht gültig.",
     "confirmInvalidBody": "Fordern Sie eine neue Bestätigung über das Formular für Filmemacher an.",
     "confirmHome": "Zurück zu SceneFlow",
-    "privacy": "Wir senden zunächst einen Bestätigungslink per E-Mail. Nur für Redakteure. Kein Spam."
+    "privacy": "Wir senden zunächst einen Bestätigungslink per E-Mail. Nur für Redakteure. Kein Spam.",
+    "applyButton": "Für die Seed-Kohorte bewerben",
+    "closeApplication": "Anwendung schließen"
   },
   "finalCta": {
     "title": "Gemacht für die Geschichten, die Bestand haben müssen.",
@@ -5244,7 +5246,8 @@
         "title": "Screening Room",
         "badge": "Überprüfung & weltweiter Export"
       }
-    }
+    },
+    "tourBadge30s": "Tour für 30-Jährige"
   },
   "monetizeHub": {
     "eyebrow": "Akt 03 · Monetarisierung von SceneFlow · Eine Credit-Engine · Zwei Wege zur Umsetzung",
@@ -5662,7 +5665,14 @@
         "cost": "Geringer Rechenaufwand · Wiedergabe für 0 Credits",
         "note": "Tauschen Sie über 70 Voiceover-Spuren aus, ohne das Video neu zu rendern · 0 Zuschaueraufrufe."
       }
-    ]
+    ],
+    "vspExampleLabel": "Beispiel: Kreditkosten im Vergleich zur Kunden-Gebühr",
+    "vspExamplePro": "~600 cr (~6–9 $) Express-4K-Tour → 149 $ Kundenpreis (~88 % netto). 10.000 cr/Monat ermöglichen ~16 Express- oder 3 Full-Motion-Aufträge (599 $).",
+    "vspExampleScale": "45.000 Credits/Monat (ca. 0,0133 $/Credit + 0,0100 $/Credit bei Großabnahme) ermöglichen monatlich ca. 75 Kundenaufträge im „Express“-Format (149 $) oder 13 im „Full-Motion“-Format (599 $) – das entspricht einem Bruttoumsatz von 8.000 $ bis über 11.000 $.",
+    "showFewer": "Weniger anzeigen",
+    "moreIncluded": "+{count} weitere enthalten",
+    "byokDisclosureTitleSuffix": "Zusatzpakete (25 $–250 $) & BYOK",
+    "byokDisclosureSubtitle": "Continuity-Vault-Hosting, 12-monatige Erweiterungspakete & 20 % BYOK-Orchestrierung"
   },
   "trustExtras": {
     "disclosureSubtitle": "Fotos, Stimmen und Geschichten von Kunden werden nie zum Training gemeinsamer KI-Modelle verwendet · EXIF-GPS-Daten entfernt · Löschung mit einem Klick",

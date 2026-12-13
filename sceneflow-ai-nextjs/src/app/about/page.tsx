@@ -17,9 +17,10 @@ import {
   LEGAL_SUPPORT_EMAIL,
   LEGAL_WEBSITE,
 } from '@/config/legal/legalCopy'
+import { getDefaultOgImage } from '@/lib/seo/siteUrl'
 
 export const metadata: Metadata = {
-  title: 'About & Founding Team | SceneFlow Studio',
+  title: 'About & Founding Team',
   description:
     'Meet the founding team and leadership behind SceneFlow LLC and SceneFlow Studio — an AI film & series production platform built natively on Google Cloud.',
   alternates: {
@@ -32,6 +33,7 @@ export const metadata: Metadata = {
     url: `${LEGAL_WEBSITE}/about`,
     siteName: LEGAL_SERVICE_NAME,
     type: 'website',
+    images: [getDefaultOgImage(LEGAL_WEBSITE)],
   },
 }
 
