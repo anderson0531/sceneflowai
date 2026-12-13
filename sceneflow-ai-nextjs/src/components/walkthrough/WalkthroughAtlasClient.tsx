@@ -26,7 +26,6 @@ import {
 import { getSignupUrlForTier } from '@/lib/billing/checkoutIntent'
 import {
   buildFlatWalkthroughSequence,
-  buildHotspotNarrationScript,
   buildWalkthroughHref,
   getWalkthroughHotspot,
   getWalkthroughScreen,
@@ -38,12 +37,18 @@ import {
   type WalkthroughScreenId,
   type WalkthroughSearchHit,
 } from '@/config/walkthrough/catalog'
+import {
+  normalizeWalkthroughAudioLocale,
+  type WalkthroughAudioLocaleId,
+} from '@/config/walkthrough/walkthroughAudioManifest'
+import walkthroughNarrationScripts from '@/config/walkthrough/walkthroughNarrationScripts.json'
 import { InteractiveScreenCanvas } from './InteractiveScreenCanvas'
 import { HotspotInspectorPanel } from './HotspotInspectorPanel'
 import { GlobalControlSearchModal } from './GlobalControlSearchModal'
 import {
   useWalkthroughNarration,
   type NarrationSpeed,
+  type WalkthroughPlaybackMode,
 } from './useWalkthroughNarration'
 
 const AUTO_TOUR_SILENT_INTERVAL_MS = 8500
@@ -59,6 +64,11 @@ const SCREEN_ICONS: Record<WalkthroughScreenId, React.ComponentType<{ className?
   'production-stage': Clapperboard,
   'screening-room': Film,
 }
+
+const LOCALIZED_SCRIPTS = walkthroughNarrationScripts as Record<
+  WalkthroughAudioLocaleId,
+  Record<string, string>
+>
 
 export interface WalkthroughAtlasClientProps {
   initialScreenId: WalkthroughScreenId
@@ -80,6 +90,9 @@ export function WalkthroughAtlasClient({
   const prelaunchOnly = isPrelaunchAccessModeEnabled()
   const signupUrl = getSignupUrlForTier('explorer')
 
+  const [audioLocale, setAudioLocale] = useState<WalkthroughAudioLocaleId>(() =>
+    normalizeWalkthroughAudioLocale(locale)
+  )
   const [screenId, setScreenId] = useState<WalkthroughScreenId>(initialScreenId)
   const [subScreenId, setSubScreenId] = useState<string>(() => {
     const initialScreen = getWalkthroughScreen(initialScreenId)
@@ -94,11 +107,27 @@ export function WalkthroughAtlasClient({
   const [narrationEnabled, setNarrationEnabled] = useState<boolean>(true)
   const [singlePinSpeaking, setSinglePinSpeaking] = useState<boolean>(false)
   const [narrationSpeed, setNarrationSpeed] = useState<NarrationSpeed>(1)
+  const [seekNonce, setSeekNonce] = useState<number>(0)
   const [silentTourElapsedMs, setSilentTourElapsedMs] = useState<number>(0)
   const [searchOpen, setSearchOpen] = useState<boolean>(Boolean(initialSearchQuery))
 
   const stats = useMemo(() => getWalkthroughStats(), [])
   const flatSequence = useMemo(() => buildFlatWalkthroughSequence(), [])
+
+  // Flat list of sub-screens in order for instant next-chapter preloading & advancement
+  const flatSubScreens = useMemo(() => {
+    const list: { screenId: WalkthroughScreenId; subScreenId: string; firstPinId: string }[] = []
+    for (const s of WALKTHROUGH_SCREENS) {
+      for (const sub of s.subScreens) {
+        list.push({
+          screenId: s.id,
+          subScreenId: sub.id,
+          firstPinId: sub.hotspots[0].id,
+        })
+      }
+    }
+    return list
+  }, [])
 
   const activeScreen = useMemo(() => getWalkthroughScreen(screenId), [screenId])
   const activeSubScreen = useMemo(
@@ -120,27 +149,21 @@ export function WalkthroughAtlasClient({
     return idx >= 0 ? idx : 0
   }, [flatSequence, activeScreen.id, activeSubScreen.id, activeHotspot.id])
 
-  const nextCursor = useMemo(
-    () => flatSequence[(flatIndex + 1) % flatSequence.length],
-    [flatSequence, flatIndex]
-  )
+  const nextSubScreenEntry = useMemo(() => {
+    const idx = flatSubScreens.findIndex(
+      (item) => item.screenId === activeScreen.id && item.subScreenId === activeSubScreen.id
+    )
+    if (idx === -1) return flatSubScreens[0]
+    return flatSubScreens[(idx + 1) % flatSubScreens.length]
+  }, [flatSubScreens, activeScreen.id, activeSubScreen.id])
 
-  const activeNarrationScript = useMemo(
-    () => buildHotspotNarrationScript(activeScreen, activeSubScreen, activeHotspot),
-    [activeScreen, activeSubScreen, activeHotspot]
-  )
-
-  const nextNarrationScript = useMemo(
-    () =>
-      nextCursor
-        ? buildHotspotNarrationScript(
-            nextCursor.screen,
-            nextCursor.subScreen,
-            nextCursor.hotspot
-          )
-        : undefined,
-    [nextCursor]
-  )
+  const activeLocalizedCaption = useMemo(() => {
+    return (
+      LOCALIZED_SCRIPTS[audioLocale]?.[activeHotspot.id] ??
+      LOCALIZED_SCRIPTS.en?.[activeHotspot.id] ??
+      activeHotspot.howItWorks
+    )
+  }, [audioLocale, activeHotspot.id, activeHotspot.howItWorks])
 
   // Keep browser URL cleanly synced for instant deep-link sharing without scroll jumps
   useEffect(() => {
@@ -163,6 +186,7 @@ export function WalkthroughAtlasClient({
     setHotspotId(firstSub.hotspots[0].id)
     setSinglePinSpeaking(false)
     setSilentTourElapsedMs(0)
+    setSeekNonce((n) => n + 1)
   }, [])
 
   const selectSubScreen = useCallback(
@@ -172,6 +196,7 @@ export function WalkthroughAtlasClient({
       setHotspotId(nextSub.hotspots[0].id)
       setSinglePinSpeaking(false)
       setSilentTourElapsedMs(0)
+      setSeekNonce((n) => n + 1)
     },
     [activeScreen]
   )
@@ -180,6 +205,7 @@ export function WalkthroughAtlasClient({
     setHotspotId(nextHotspot.id)
     setSinglePinSpeaking(false)
     setSilentTourElapsedMs(0)
+    setSeekNonce((n) => n + 1)
   }, [])
 
   const stepControl = useCallback(
@@ -195,32 +221,47 @@ export function WalkthroughAtlasClient({
       setHotspotId(cursor.hotspot.id)
       setSinglePinSpeaking(false)
       setSilentTourElapsedMs(0)
+      setSeekNonce((n) => n + 1)
     },
     [activeScreen.id, activeSubScreen.id, activeHotspot.id]
   )
 
-  const shouldSpeakNarration =
-    (autoTourActive && narrationEnabled) || (singlePinSpeaking && narrationEnabled)
+  const playbackMode: WalkthroughPlaybackMode = useMemo(() => {
+    if (!narrationEnabled) return 'off'
+    if (autoTourActive) return 'tour'
+    if (singlePinSpeaking) return 'single'
+    return 'off'
+  }, [narrationEnabled, autoTourActive, singlePinSpeaking])
 
-  const handleNarrationEnded = useCallback(() => {
-    if (autoTourActive) {
-      stepControl(1)
-    } else {
-      setSinglePinSpeaking(false)
-    }
-  }, [autoTourActive, stepControl])
+  // Called by continuous Guided Tour audio as time crosses into the next pin
+  const handleCueHotspotChange = useCallback((cuePinId: string) => {
+    setHotspotId(cuePinId)
+  }, [])
+
+  // Called when a sub-screen chapter MP3 ends during Guided Tour -> advance to next sub-screen
+  const handleChapterEnded = useCallback(() => {
+    if (!nextSubScreenEntry) return
+    setScreenId(nextSubScreenEntry.screenId)
+    setSubScreenId(nextSubScreenEntry.subScreenId)
+    setHotspotId(nextSubScreenEntry.firstPinId)
+    setSeekNonce((n) => n + 1)
+  }, [nextSubScreenEntry])
+
+  const handleSingleEnded = useCallback(() => {
+    setSinglePinSpeaking(false)
+  }, [])
 
   const narration = useWalkthroughNarration({
-    script: activeNarrationScript,
-    cacheKey: `${locale || 'en'}:${activeScreen.id}:${activeSubScreen.id}:${activeHotspot.id}`,
-    nextScript: nextNarrationScript,
-    nextCacheKey: nextCursor
-      ? `${locale || 'en'}:${nextCursor.screen.id}:${nextCursor.subScreen.id}:${nextCursor.hotspot.id}`
-      : undefined,
-    locale: locale || 'en',
-    shouldSpeak: shouldSpeakNarration,
+    subScreenId: activeSubScreen.id,
+    nextSubScreenId: nextSubScreenEntry?.subScreenId,
+    hotspotId: activeHotspot.id,
+    audioLocale,
+    playbackMode,
     speed: narrationSpeed,
-    onNarrationEnded: handleNarrationEnded,
+    seekNonce,
+    onCueHotspotChange: handleCueHotspotChange,
+    onChapterEnded: handleChapterEnded,
+    onSingleEnded: handleSingleEnded,
   })
 
   // Silent reading-timer ticker ONLY when Auto-Tour is running with voice muted
@@ -294,6 +335,7 @@ export function WalkthroughAtlasClient({
     setAutoTourActive(false)
     setSinglePinSpeaking(false)
     setSilentTourElapsedMs(0)
+    setSeekNonce((n) => n + 1)
   }, [])
 
   const handleCopyDeepLink = useCallback(() => {
@@ -309,7 +351,10 @@ export function WalkthroughAtlasClient({
   const handleToggleAutoTour = useCallback(() => {
     setAutoTourActive((prev) => {
       const next = !prev
-      if (!next) {
+      if (next) {
+        setSinglePinSpeaking(false)
+        setSeekNonce((n) => n + 1)
+      } else {
         setSinglePinSpeaking(false)
       }
       return next
@@ -322,16 +367,31 @@ export function WalkthroughAtlasClient({
       if (!next) {
         setSinglePinSpeaking(false)
         narration.stop()
+      } else if (autoTourActive) {
+        setSeekNonce((n) => n + 1)
       }
       return next
     })
-  }, [narration])
+  }, [narration, autoTourActive])
 
   const handlePlaySingleNarration = useCallback(() => {
     setNarrationEnabled(true)
     setSinglePinSpeaking(true)
-    narration.replay()
-  }, [narration])
+    setSeekNonce((n) => n + 1)
+  }, [])
+
+  const handleReplayNarration = useCallback(() => {
+    setNarrationEnabled(true)
+    if (!autoTourActive) {
+      setSinglePinSpeaking(true)
+    }
+    setSeekNonce((n) => n + 1)
+  }, [autoTourActive])
+
+  const handleChangeAudioLocale = useCallback((nextLoc: WalkthroughAudioLocaleId) => {
+    setAudioLocale(nextLoc)
+    setSeekNonce((n) => n + 1)
+  }, [])
 
   const handleCycleNarrationSpeed = useCallback(() => {
     setNarrationSpeed((cur) => {
@@ -340,9 +400,10 @@ export function WalkthroughAtlasClient({
     })
   }, [])
 
-  const effectiveProgressPct = shouldSpeakNarration
-    ? narration.progressPct
-    : (silentTourElapsedMs / AUTO_TOUR_SILENT_INTERVAL_MS) * 100
+  const effectiveProgressPct =
+    playbackMode !== 'off'
+      ? narration.progressPct
+      : (silentTourElapsedMs / AUTO_TOUR_SILENT_INTERVAL_MS) * 100
 
   return (
     <div className="min-h-screen bg-slate-950 text-white overflow-x-clip">
@@ -358,7 +419,7 @@ export function WalkthroughAtlasClient({
               </p>
               <p className="text-[11px] text-slate-400">
                 {stats.screenCount} Core Screens · {stats.subScreenCount} Workspaces ·{' '}
-                {stats.hotspotCount} Controls
+                {stats.hotspotCount} Controls · 7 Languages
               </p>
             </div>
           </div>
@@ -584,7 +645,8 @@ export function WalkthroughAtlasClient({
               onSelectHotspot={selectHotspot}
               autoTourActive={autoTourActive}
               isNarrating={narration.isSpeaking}
-              locale={locale}
+              narrationCaption={activeLocalizedCaption}
+              locale={audioLocale}
             />
           </main>
 
@@ -599,13 +661,16 @@ export function WalkthroughAtlasClient({
               autoTourActive={autoTourActive}
               autoTourProgressPct={effectiveProgressPct}
               onToggleAutoTour={handleToggleAutoTour}
+              audioLocale={audioLocale}
+              localizedCaption={activeLocalizedCaption}
               narrationEnabled={narrationEnabled}
               isNarrationLoading={narration.isLoading}
               isNarrating={narration.isSpeaking}
               narrationSpeed={narrationSpeed}
+              onChangeAudioLocale={handleChangeAudioLocale}
               onToggleNarrationEnabled={handleToggleNarrationEnabled}
               onPlaySingleNarration={handlePlaySingleNarration}
-              onReplayNarration={narration.replay}
+              onReplayNarration={handleReplayNarration}
               onCycleNarrationSpeed={handleCycleNarrationSpeed}
               onPrev={() => stepControl(-1)}
               onNext={() => stepControl(1)}

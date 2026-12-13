@@ -8,6 +8,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Coins,
+  Globe2,
   Lightbulb,
   Link2,
   Loader2,
@@ -25,6 +26,10 @@ import type {
   WalkthroughScreen,
   WalkthroughSubScreen,
 } from '@/config/walkthrough/catalog'
+import {
+  WALKTHROUGH_AUDIO_LOCALES,
+  type WalkthroughAudioLocaleId,
+} from '@/config/walkthrough/walkthroughAudioManifest'
 import type { NarrationSpeed } from './useWalkthroughNarration'
 
 export interface HotspotInspectorPanelProps {
@@ -37,10 +42,13 @@ export interface HotspotInspectorPanelProps {
   autoTourProgressPct: number
   onToggleAutoTour: () => void
   /** Studio Narration state & controls */
+  audioLocale: WalkthroughAudioLocaleId
+  localizedCaption?: string
   narrationEnabled: boolean
   isNarrationLoading: boolean
   isNarrating: boolean
   narrationSpeed: NarrationSpeed
+  onChangeAudioLocale: (locale: WalkthroughAudioLocaleId) => void
   onToggleNarrationEnabled: () => void
   onPlaySingleNarration: () => void
   onReplayNarration: () => void
@@ -66,10 +74,13 @@ export function HotspotInspectorPanel({
   autoTourActive,
   autoTourProgressPct,
   onToggleAutoTour,
+  audioLocale,
+  localizedCaption,
   narrationEnabled,
   isNarrationLoading,
   isNarrating,
   narrationSpeed,
+  onChangeAudioLocale,
   onToggleNarrationEnabled,
   onPlaySingleNarration,
   onReplayNarration,
@@ -142,73 +153,99 @@ export function HotspotInspectorPanel({
           </div>
         </div>
 
-        {/* Studio Voiceover Controls Row */}
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-800/90 bg-slate-900/75 px-2.5 py-1.5">
-          <div className="flex items-center gap-2 min-w-0">
-            <button
-              type="button"
-              onClick={onToggleNarrationEnabled}
-              className={cn(
-                'inline-flex items-center gap-1.5 rounded-lg border px-2 py-1 text-[11px] font-semibold transition-colors cursor-pointer',
-                narrationEnabled
-                  ? 'border-emerald-500/45 bg-emerald-500/15 text-emerald-200'
-                  : 'border-slate-700 bg-slate-950/70 text-slate-400 hover:text-white'
-              )}
-              title={narrationEnabled ? 'Mute tour voiceover' : 'Enable tour voiceover'}
-            >
-              {narrationEnabled ? (
-                <Volume2 className="h-3.5 w-3.5 shrink-0" aria-hidden />
-              ) : (
-                <VolumeX className="h-3.5 w-3.5 shrink-0" aria-hidden />
-              )}
-              <span>{narrationEnabled ? 'Voice On' : 'Muted'}</span>
-            </button>
-
-            {isNarrationLoading ? (
-              <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-cyan-300">
-                <Loader2 className="h-3 w-3 animate-spin" aria-hidden />
-                <span>Loading voice…</span>
-              </span>
-            ) : isNarrating ? (
-              <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-emerald-300">
-                <span className="inline-flex items-end gap-0.5 h-3" aria-hidden>
-                  <span className="w-0.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                  <span className="w-0.5 h-3 rounded-full bg-cyan-400 animate-pulse [animation-delay:120ms]" />
-                  <span className="w-0.5 h-2 rounded-full bg-emerald-400 animate-pulse [animation-delay:240ms]" />
-                </span>
-                <span>Narrating</span>
-              </span>
-            ) : (
+        {/* Studio Voiceover Controls Row + 7-Language Audio Picker */}
+        <div className="space-y-2 rounded-xl border border-slate-800/90 bg-slate-900/75 px-2.5 py-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2 min-w-0">
               <button
                 type="button"
-                onClick={onPlaySingleNarration}
-                className="text-[11px] font-semibold text-cyan-300 hover:text-cyan-200 transition-colors cursor-pointer"
+                onClick={onToggleNarrationEnabled}
+                className={cn(
+                  'inline-flex items-center gap-1.5 rounded-lg border px-2 py-1 text-[11px] font-semibold transition-colors cursor-pointer',
+                  narrationEnabled
+                    ? 'border-emerald-500/45 bg-emerald-500/15 text-emerald-200'
+                    : 'border-slate-700 bg-slate-950/70 text-slate-400 hover:text-white'
+                )}
+                title={narrationEnabled ? 'Mute studio narrator' : 'Enable studio narrator'}
               >
-                Listen to control
+                {narrationEnabled ? (
+                  <Volume2 className="h-3.5 w-3.5 shrink-0" aria-hidden />
+                ) : (
+                  <VolumeX className="h-3.5 w-3.5 shrink-0" aria-hidden />
+                )}
+                <span>{narrationEnabled ? 'Studio Voice' : 'Muted'}</span>
               </button>
-            )}
+
+              {isNarrationLoading ? (
+                <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-cyan-300">
+                  <Loader2 className="h-3 w-3 animate-spin" aria-hidden />
+                  <span>Buffering…</span>
+                </span>
+              ) : isNarrating ? (
+                <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-emerald-300">
+                  <span className="inline-flex items-end gap-0.5 h-3" aria-hidden>
+                    <span className="w-0.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                    <span className="w-0.5 h-3 rounded-full bg-cyan-400 animate-pulse [animation-delay:120ms]" />
+                    <span className="w-0.5 h-2 rounded-full bg-emerald-400 animate-pulse [animation-delay:240ms]" />
+                  </span>
+                  <span>Narrating</span>
+                </span>
+              ) : (
+                <button
+                  type="button"
+                  onClick={onPlaySingleNarration}
+                  className="text-[11px] font-semibold text-cyan-300 hover:text-cyan-200 transition-colors cursor-pointer"
+                >
+                  Listen to control
+                </button>
+              )}
+            </div>
+
+            <div className="flex items-center gap-1">
+              {isNarrating || autoTourActive ? (
+                <button
+                  type="button"
+                  onClick={onReplayNarration}
+                  className="rounded-md p-1 text-slate-400 transition-colors hover:bg-slate-800 hover:text-white cursor-pointer"
+                  title="Replay control narration"
+                  aria-label="Replay control narration"
+                >
+                  <RotateCcw className="h-3.5 w-3.5" aria-hidden />
+                </button>
+              ) : null}
+              <button
+                type="button"
+                onClick={onCycleNarrationSpeed}
+                className="rounded-md border border-slate-700/80 bg-slate-950/70 px-1.5 py-0.5 text-[10px] font-bold tabular-nums text-slate-300 transition-colors hover:border-cyan-400/50 hover:text-white cursor-pointer"
+                title="Change narration playback speed"
+              >
+                {narrationSpeed}×
+              </button>
+            </div>
           </div>
 
-          <div className="flex items-center gap-1">
-            {isNarrating || autoTourActive ? (
-              <button
-                type="button"
-                onClick={onReplayNarration}
-                className="rounded-md p-1 text-slate-400 transition-colors hover:bg-slate-800 hover:text-white cursor-pointer"
-                title="Replay control narration"
-                aria-label="Replay control narration"
-              >
-                <RotateCcw className="h-3.5 w-3.5" aria-hidden />
-              </button>
-            ) : null}
-            <button
-              type="button"
-              onClick={onCycleNarrationSpeed}
-              className="rounded-md border border-slate-700/80 bg-slate-950/70 px-1.5 py-0.5 text-[10px] font-bold tabular-nums text-slate-300 transition-colors hover:border-cyan-400/50 hover:text-white cursor-pointer"
-              title="Change narration playback speed"
-            >
-              {narrationSpeed}×
-            </button>
+          {/* 7-Language Studio Tour Audio Selector */}
+          <div className="flex flex-wrap items-center gap-1 pt-1 border-t border-slate-800/80">
+            <Globe2 className="mr-0.5 h-3.5 w-3.5 shrink-0 text-cyan-400" aria-hidden />
+            {WALKTHROUGH_AUDIO_LOCALES.map((loc) => {
+              const isSelected = loc.id === audioLocale
+              return (
+                <button
+                  key={loc.id}
+                  type="button"
+                  onClick={() => onChangeAudioLocale(loc.id)}
+                  title={`Tour narration in ${loc.nativeLabel}`}
+                  className={cn(
+                    'rounded-md px-1.5 py-0.5 text-[10px] font-bold transition-colors cursor-pointer',
+                    isSelected
+                      ? 'bg-cyan-500/25 text-cyan-200 ring-1 ring-cyan-400/50'
+                      : 'text-slate-400 hover:bg-slate-800 hover:text-white'
+                  )}
+                >
+                  {loc.code}
+                </button>
+              )
+            })}
           </div>
         </div>
 
@@ -255,6 +292,24 @@ export function HotspotInspectorPanel({
             {hotspot.howItWorks}
           </p>
         </div>
+
+        {/* Localized Voiceover Transcript Card when listening in a non-English language */}
+        {audioLocale !== 'en' && localizedCaption ? (
+          <div
+            dir={audioLocale === 'ar' ? 'rtl' : 'ltr'}
+            className="rounded-xl border border-cyan-500/30 bg-cyan-500/10 p-3.5"
+          >
+            <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-cyan-300">
+              <Globe2 className="h-3.5 w-3.5 shrink-0" aria-hidden />
+              <span>
+                {WALKTHROUGH_AUDIO_LOCALES.find((l) => l.id === audioLocale)?.nativeLabel} Narration
+              </span>
+            </div>
+            <p className="mt-1.5 text-xs leading-relaxed text-cyan-50/95">
+              {localizedCaption}
+            </p>
+          </div>
+        ) : null}
 
         {/* Pro Tip Callout */}
         {hotspot.proTip ? (

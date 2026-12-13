@@ -23,6 +23,11 @@ import { WalkthroughAtlasClient } from '@/components/walkthrough/WalkthroughAtla
 import { InteractiveScreenCanvas } from '@/components/walkthrough/InteractiveScreenCanvas'
 import { HotspotInspectorPanel } from '@/components/walkthrough/HotspotInspectorPanel'
 import { GlobalControlSearchModal } from '@/components/walkthrough/GlobalControlSearchModal'
+import {
+  getWalkthroughChapterAudio,
+  WALKTHROUGH_AUDIO_LOCALES,
+  WALKTHROUGH_AUDIO_MANIFEST,
+} from '@/config/walkthrough/walkthroughAudioManifest'
 
 describe('Walkthrough Studio Atlas catalog integrity', () => {
   it('covers exactly the 7 approved core screens and excludes Studio Academy', () => {
@@ -192,5 +197,44 @@ describe('Walkthrough Studio Atlas catalog integrity', () => {
     expect(clientSrc).toContain('lg:grid-cols-[268px_minmax(0,1fr)]')
     expect(clientSrc).toContain('xl:grid-cols-[276px_minmax(0,1fr)_364px]')
     expect(clientSrc).toContain('useWalkthroughNarration')
+  })
+
+  it('ships pre-rendered 7-language CDN studio audio for all 40 sub-screens with zero robotic TTS fallback', () => {
+    expect(WALKTHROUGH_AUDIO_LOCALES.map((l) => l.id)).toEqual([
+      'en',
+      'es',
+      'pt',
+      'hi',
+      'zh',
+      'ar',
+      'th',
+    ])
+
+    let totalChapters = 0
+    for (const loc of WALKTHROUGH_AUDIO_LOCALES) {
+      for (const screen of WALKTHROUGH_SCREENS) {
+        for (const sub of screen.subScreens) {
+          const entry = getWalkthroughChapterAudio(sub.id, loc.id)
+          expect(entry).toBeTruthy()
+          expect(entry!.url.startsWith('https://')).toBe(true)
+          expect(entry!.durationSec).toBeGreaterThan(1)
+          for (const pin of sub.hotspots) {
+            const cue = entry!.cues[pin.id]
+            expect(cue).toBeTruthy()
+            expect(cue.endSec).toBeGreaterThan(cue.startSec)
+          }
+          totalChapters += 1
+        }
+      }
+    }
+    expect(totalChapters).toBe(280)
+    expect(Object.keys(WALKTHROUGH_AUDIO_MANIFEST)).toHaveLength(7)
+
+    const hookSrc = readFileSync(
+      path.resolve(__dirname, '../components/walkthrough/useWalkthroughNarration.ts'),
+      'utf8'
+    )
+    expect(hookSrc).not.toContain('speechSynthesis')
+    expect(hookSrc).not.toContain('/api/tts/edge')
   })
 })

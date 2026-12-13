@@ -29,6 +29,8 @@ export interface InteractiveScreenCanvasProps {
   autoTourActive: boolean
   /** True while the studio narrator is actively speaking the current hotspot */
   isNarrating?: boolean
+  /** Optional localized spoken subtitle line shown in the floating caption pill */
+  narrationCaption?: string
   locale?: string
 }
 
@@ -39,6 +41,7 @@ export function InteractiveScreenCanvas({
   onSelectHotspot,
   autoTourActive,
   isNarrating = false,
+  narrationCaption,
   locale = 'en',
 }: InteractiveScreenCanvasProps) {
   const [viewMode, setViewMode] = useState<'map' | 'video'>('map')
@@ -397,17 +400,26 @@ export function InteractiveScreenCanvas({
           {/* Live Narration Caption Pill overlaid cleanly at bottom of viewport while speaking */}
           {isNarrating ? (
             <div className="pointer-events-none sticky bottom-3 left-0 right-0 z-40 mx-auto mt-auto flex justify-center px-4 pb-1">
-              <div className="inline-flex max-w-[92%] items-center gap-2.5 rounded-full border border-cyan-400/45 bg-slate-950/90 px-4 py-1.5 text-xs font-medium text-slate-100 shadow-2xl backdrop-blur-md">
+              <div
+                dir={locale === 'ar' ? 'rtl' : 'ltr'}
+                className="inline-flex max-w-[94%] items-center gap-2.5 rounded-2xl border border-cyan-400/45 bg-slate-950/92 px-4 py-2 text-xs font-medium text-slate-100 shadow-2xl backdrop-blur-md"
+              >
                 <span className="inline-flex items-end gap-0.5 h-3 shrink-0" aria-hidden>
                   <span className="w-0.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
                   <span className="w-0.5 h-3 rounded-full bg-cyan-400 animate-pulse [animation-delay:120ms]" />
                   <span className="w-0.5 h-2 rounded-full bg-emerald-400 animate-pulse [animation-delay:240ms]" />
                 </span>
-                <span className="truncate">
-                  <strong className="text-cyan-300">
-                    {activeHotspot.number}. {activeHotspot.title}
-                  </strong>
-                  <span className="text-slate-300"> — {activeHotspot.locationTag}</span>
+                <span className="line-clamp-2 leading-snug">
+                  {narrationCaption ? (
+                    narrationCaption
+                  ) : (
+                    <>
+                      <strong className="text-cyan-300">
+                        {activeHotspot.number}. {activeHotspot.title}
+                      </strong>
+                      <span className="text-slate-300"> — {activeHotspot.locationTag}</span>
+                    </>
+                  )}
                 </span>
               </div>
             </div>

@@ -1,74 +1,112 @@
 'use client'
 
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import {
+  getWalkthroughChapterAudio,
+  type WalkthroughAudioLocaleId,
+  type WalkthroughChapterAudio,
+} from '@/config/walkthrough/walkthroughAudioManifest'
 
 export type NarrationSpeed = 1 | 1.15 | 1.3
+export type WalkthroughPlaybackMode = 'off' | 'tour' | 'single'
 
 export interface UseWalkthroughNarrationOptions {
-  /** Spoken-first narration script for the currently focused control */
-  script: string
-  /** Stable cache key for this control + locale */
-  cacheKey: string
-  /** Optional next control script/cacheKey to warm-cache seamlessly */
-  nextScript?: string
-  nextCacheKey?: string
-  /** Active BCP-47 / landing locale (defaults to 'en') */
-  locale?: string
-  /** True when Guided Tour is running OR user clicked Play Narration on current pin */
-  shouldSpeak: boolean
-  /** Playback rate multiplier */
+  subScreenId: string
+  nextSubScreenId?: string
+  hotspotId: string
+  audioLocale: WalkthroughAudioLocaleId
+  playbackMode: WalkthroughPlaybackMode
   speed: NarrationSpeed
-  /** Fired shortly after narration finishes speaking the current control */
-  onNarrationEnded?: () => void
+  /** Increment when user explicitly selects a pin, steps Prev/Next, or replays */
+  seekNonce: number
+  /** Fired during continuous Guided Tour playback when audio crosses into the next pin */
+  onCueHotspotChange?: (hotspotId: string) => void
+  /** Fired when a full sub-screen chapter finishes in Guided Tour mode */
+  onChapterEnded?: () => void
+  /** Fired when a single-control listen clip finishes */
+  onSingleEnded?: () => void
 }
 
 export interface UseWalkthroughNarrationResult {
   isLoading: boolean
   isSpeaking: boolean
+  /** 0–100 progress within the active hotspot's cue window */
   progressPct: number
-  usingBrowserFallback: boolean
-  errorMessage: string | null
-  replay: () => void
+  hasAudio: boolean
+  chapterAudio: WalkthroughChapterAudio | null
   stop: () => void
 }
 
-const MAX_CACHE_ENTRIES = 36
+function findHotspotForTime(
+  chapter: WalkthroughChapterAudio,
+  timeSec: number
+): string | null {
+  let matchedId: string | null = null
+  let bestStart = -1
+  for (const [id, cue] of Object.entries(chapter.cues)) {
+    // Allow a small 0.12s lookahead so the spotlight leads the narrator naturally
+    if (timeSec + 0.12 >= cue.startSec && cue.startSec >= bestStart) {
+      bestStart = cue.startSec
+      matchedId = id
+    }
+  }
+  return matchedId
+}
 
 /**
- * Studio-voiced Guided Tour narration hook backed by `/api/tts/edge` (cached
- * neural voiceover with lookahead pre-fetching) plus graceful Web Speech fallback.
+ * Instant, CDN-backed 7-language Guided Tour audio player.
+ * Streams pre-rendered Chirp 3: HD (`Charon`) chapter MP3s directly from Vercel Blob
+ * with millisecond-accurate cue syncing and next-chapter preloading.
  */
 export function useWalkthroughNarration({
-  script,
-  cacheKey,
-  nextScript,
-  nextCacheKey,
-  locale = 'en',
-  shouldSpeak,
+  subScreenId,
+  nextSubScreenId,
+  hotspotId,
+  audioLocale,
+  playbackMode,
   speed,
-  onNarrationEnded,
+  seekNonce,
+  onCueHotspotChange,
+  onChapterEnded,
+  onSingleEnded,
 }: UseWalkthroughNarrationOptions): UseWalkthroughNarrationResult {
+  const chapterAudio = useMemo(
+    () => getWalkthroughChapterAudio(subScreenId, audioLocale),
+    [subScreenId, audioLocale]
+  )
+  const nextChapterAudio = useMemo(
+    () => (nextSubScreenId ? getWalkthroughChapterAudio(nextSubScreenId, audioLocale) : null),
+    [nextSubScreenId, audioLocale]
+  )
+
   const [isLoading, setIsLoading] = useState(false)
   const [isSpeaking, setIsSpeaking] = useState(false)
   const [progressPct, setProgressPct] = useState(0)
-  const [usingBrowserFallback, setUsingBrowserFallback] = useState(false)
-  const [errorMessage, setErrorMessage] = useState<string | null>(null)
-  const [replayNonce, setReplayNonce] = useState(0)
 
   const audioRef = useRef<HTMLAudioElement | null>(null)
-  const cacheRef = useRef<Map<string, string>>(new Map())
-  const inflightRef = useRef<Map<string, Promise<string>>>(new Map())
-  const endDelayTimerRef = useRef<number | null>(null)
-  const onEndedRef = useRef(onNarrationEnded)
-  const speedRef = useRef(speed)
+  const preloaderRef = useRef<HTMLAudioElement | null>(null)
+  const loadedUrlRef = useRef<string>('')
+  const activeHotspotRef = useRef<string>(hotspotId)
+  const playbackModeRef = useRef<WalkthroughPlaybackMode>(playbackMode)
+  const chapterRef = useRef<WalkthroughChapterAudio | null>(chapterAudio)
+  const speedRef = useRef<NarrationSpeed>(speed)
+  const onCueChangeRef = useRef(onCueHotspotChange)
+  const onChapterEndedRef = useRef(onChapterEnded)
+  const onSingleEndedRef = useRef(onSingleEnded)
+  const chapterEndTimerRef = useRef<number | null>(null)
 
-  onEndedRef.current = onNarrationEnded
+  activeHotspotRef.current = hotspotId
+  playbackModeRef.current = playbackMode
+  chapterRef.current = chapterAudio
   speedRef.current = speed
+  onCueChangeRef.current = onCueHotspotChange
+  onChapterEndedRef.current = onChapterEnded
+  onSingleEndedRef.current = onSingleEnded
 
   const clearEndTimer = useCallback(() => {
-    if (endDelayTimerRef.current !== null) {
-      window.clearTimeout(endDelayTimerRef.current)
-      endDelayTimerRef.current = null
+    if (chapterEndTimerRef.current !== null) {
+      window.clearTimeout(chapterEndTimerRef.current)
+      chapterEndTimerRef.current = null
     }
   }, [])
 
@@ -76,259 +114,221 @@ export function useWalkthroughNarration({
     clearEndTimer()
     if (audioRef.current) {
       audioRef.current.pause()
-      try {
-        audioRef.current.currentTime = 0
-      } catch {
-        // ignore before load
-      }
-    }
-    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
-      try {
-        window.speechSynthesis.cancel()
-      } catch {
-        // ignore
-      }
     }
     setIsLoading(false)
     setIsSpeaking(false)
     setProgressPct(0)
   }, [clearEndTimer])
 
-  const fetchAudioUrl = useCallback(
-    async (key: string, text: string, lang: string): Promise<string> => {
-      const existing = cacheRef.current.get(key)
-      if (existing) return existing
+  // Initialize reusable HTMLAudioElement once on client
+  useEffect(() => {
+    if (typeof window === 'undefined') return
+    const audio = new Audio()
+    audio.preload = 'auto'
+    audioRef.current = audio
 
-      const inflight = inflightRef.current.get(key)
-      if (inflight) return inflight
+    const handleWaiting = () => {
+      if (playbackModeRef.current !== 'off') setIsLoading(true)
+    }
+    const handlePlaying = () => {
+      setIsLoading(false)
+      setIsSpeaking(true)
+    }
+    const handlePause = () => {
+      setIsSpeaking(false)
+    }
+    const handleError = () => {
+      setIsLoading(false)
+      setIsSpeaking(false)
+    }
+    const handleTimeUpdate = () => {
+      const chap = chapterRef.current
+      const mode = playbackModeRef.current
+      if (!chap || mode === 'off') return
+      const t = audio.currentTime
 
-      const promise = (async () => {
-        const res = await fetch('/api/tts/edge', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            text,
-            language: lang || 'en',
-          }),
-        })
-        if (!res.ok) {
-          throw new Error(`TTS HTTP ${res.status}`)
-        }
-        const blob = await res.blob()
-        const blobUrl = URL.createObjectURL(blob)
-
-        // Evict oldest entry when cache exceeds limit
-        if (cacheRef.current.size >= MAX_CACHE_ENTRIES) {
-          const oldestKey = cacheRef.current.keys().next().value
-          if (oldestKey) {
-            const oldUrl = cacheRef.current.get(oldestKey)
-            if (oldUrl) URL.revokeObjectURL(oldUrl)
-            cacheRef.current.delete(oldestKey)
+      // Single-pin mode: pause cleanly right at the pin's cue end
+      if (mode === 'single') {
+        const cue = chap.cues[activeHotspotRef.current]
+        if (cue) {
+          const span = Math.max(0.25, cue.endSec - cue.startSec)
+          const pct = Math.min(100, Math.max(0, ((t - cue.startSec) / span) * 100))
+          setProgressPct(pct)
+          if (t >= cue.endSec - 0.04) {
+            audio.pause()
+            setProgressPct(100)
+            setIsSpeaking(false)
+            onSingleEndedRef.current?.()
           }
         }
-        cacheRef.current.set(key, blobUrl)
-        return blobUrl
-      })().finally(() => {
-        inflightRef.current.delete(key)
-      })
+        return
+      }
 
-      inflightRef.current.set(key, promise)
-      return promise
-    },
-    []
-  )
+      // Guided Tour mode: drive spotlight & inspector directly from audio time
+      if (mode === 'tour') {
+        const cuePin = findHotspotForTime(chap, t)
+        if (cuePin && cuePin !== activeHotspotRef.current) {
+          activeHotspotRef.current = cuePin
+          onCueChangeRef.current?.(cuePin)
+        }
+        const activeCue = chap.cues[activeHotspotRef.current]
+        if (activeCue) {
+          const span = Math.max(0.25, activeCue.endSec - activeCue.startSec)
+          const pct = Math.min(100, Math.max(0, ((t - activeCue.startSec) / span) * 100))
+          setProgressPct(pct)
+        }
+      }
+    }
+    const handleEnded = () => {
+      setProgressPct(100)
+      setIsSpeaking(false)
+      if (playbackModeRef.current === 'tour') {
+        clearEndTimer()
+        chapterEndTimerRef.current = window.setTimeout(() => {
+          if (playbackModeRef.current === 'tour') {
+            onChapterEndedRef.current?.()
+          }
+        }, 650)
+      } else if (playbackModeRef.current === 'single') {
+        onSingleEndedRef.current?.()
+      }
+    }
 
-  // Live speed update without restarting audio
+    audio.addEventListener('waiting', handleWaiting)
+    audio.addEventListener('playing', handlePlaying)
+    audio.addEventListener('pause', handlePause)
+    audio.addEventListener('error', handleError)
+    audio.addEventListener('timeupdate', handleTimeUpdate)
+    audio.addEventListener('ended', handleEnded)
+
+    return () => {
+      clearEndTimer()
+      audio.pause()
+      audio.removeEventListener('waiting', handleWaiting)
+      audio.removeEventListener('playing', handlePlaying)
+      audio.removeEventListener('pause', handlePause)
+      audio.removeEventListener('error', handleError)
+      audio.removeEventListener('timeupdate', handleTimeUpdate)
+      audio.removeEventListener('ended', handleEnded)
+      audio.src = ''
+      audioRef.current = null
+      if (preloaderRef.current) {
+        preloaderRef.current.src = ''
+        preloaderRef.current = null
+      }
+    }
+  }, [clearEndTimer])
+
+  // Apply playback rate live
   useEffect(() => {
     if (audioRef.current) {
       audioRef.current.playbackRate = speed
     }
   }, [speed])
 
-  // Clean up object URLs and playback on unmount
+  // Warm-preload the current & upcoming sub-screen chapter MP3s in the background
   useEffect(() => {
-    const cache = cacheRef.current
-    return () => {
-      clearEndTimer()
-      if (audioRef.current) {
-        audioRef.current.pause()
-        audioRef.current.src = ''
-      }
-      if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
-        try {
-          window.speechSynthesis.cancel()
-        } catch {
-          // ignore
-        }
-      }
-      for (const url of cache.values()) {
-        URL.revokeObjectURL(url)
-      }
-      cache.clear()
+    if (typeof window === 'undefined') return
+    const audio = audioRef.current
+    if (audio && chapterAudio?.url && loadedUrlRef.current !== chapterAudio.url) {
+      loadedUrlRef.current = chapterAudio.url
+      audio.src = chapterAudio.url
+      audio.load()
     }
-  }, [clearEndTimer])
+    if (nextChapterAudio?.url && nextChapterAudio.url !== chapterAudio?.url) {
+      if (!preloaderRef.current) {
+        preloaderRef.current = new Audio()
+        preloaderRef.current.preload = 'auto'
+      }
+      if (preloaderRef.current.src !== nextChapterAudio.url) {
+        preloaderRef.current.src = nextChapterAudio.url
+        preloaderRef.current.load()
+      }
+    }
+  }, [chapterAudio?.url, nextChapterAudio?.url])
 
-  // Speak current script whenever active
+  // Start / seek playback whenever mode, chapter URL, or explicit seekNonce changes
   useEffect(() => {
-    if (!shouldSpeak || !script.trim()) {
-      stop()
+    const audio = audioRef.current
+    if (!audio) return
+
+    clearEndTimer()
+
+    if (playbackMode === 'off' || !chapterAudio?.url) {
+      audio.pause()
+      setIsLoading(false)
+      setIsSpeaking(false)
+      setProgressPct(0)
       return
     }
 
     let cancelled = false
-    setErrorMessage(null)
-    setUsingBrowserFallback(false)
-    setProgressPct(0)
+    const targetCue = chapterAudio.cues[activeHotspotRef.current]
+    const targetSec = targetCue ? targetCue.startSec : 0
 
-    const scheduleAdvance = () => {
-      clearEndTimer()
-      endDelayTimerRef.current = window.setTimeout(() => {
-        if (!cancelled) {
-          onEndedRef.current?.()
-        }
-      }, 950)
-    }
-
-    const speakWithBrowserFallback = () => {
-      if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
-        setIsLoading(false)
-        setIsSpeaking(false)
-        setErrorMessage('Audio narration unavailable in this browser.')
-        return
+    const seekAndPlay = async () => {
+      if (loadedUrlRef.current !== chapterAudio.url) {
+        loadedUrlRef.current = chapterAudio.url
+        audio.src = chapterAudio.url
+        audio.load()
       }
-      try {
-        window.speechSynthesis.cancel()
-        const utterance = new SpeechSynthesisUtterance(script)
-        utterance.lang = locale || 'en-US'
-        utterance.rate = speedRef.current
-        setUsingBrowserFallback(true)
-        setIsLoading(false)
 
-        const estimatedMs = Math.max(3500, (script.length / 15) * 1000 / speedRef.current)
-        const startedAt = Date.now()
-        const ticker = window.setInterval(() => {
-          if (cancelled) {
-            window.clearInterval(ticker)
-            return
-          }
-          const pct = Math.min(98, ((Date.now() - startedAt) / estimatedMs) * 100)
-          setProgressPct(pct)
-        }, 120)
-
-        utterance.onstart = () => {
-          if (!cancelled) setIsSpeaking(true)
-        }
-        utterance.onend = () => {
-          window.clearInterval(ticker)
-          if (!cancelled) {
-            setProgressPct(100)
-            setIsSpeaking(false)
-            scheduleAdvance()
-          }
-        }
-        utterance.onerror = () => {
-          window.clearInterval(ticker)
-          if (!cancelled) {
-            setIsSpeaking(false)
-          }
-        }
-        window.speechSynthesis.speak(utterance)
-      } catch {
-        setIsLoading(false)
-        setIsSpeaking(false)
-      }
-    }
-
-    const run = async () => {
-      stop()
+      audio.playbackRate = speedRef.current
       setIsLoading(true)
-      try {
-        const blobUrl = await fetchAudioUrl(cacheKey, script, locale)
-        if (cancelled) return
+      setProgressPct(0)
 
-        // Warm-cache the upcoming hotspot in the background
-        if (nextCacheKey && nextScript) {
-          void fetchAudioUrl(nextCacheKey, nextScript, locale).catch(() => {})
+      const performSeek = () => {
+        try {
+          audio.currentTime = targetSec
+        } catch {
+          // Ignore seek before metadata; will retry on loadedmetadata
         }
+      }
 
-        if (!audioRef.current) {
-          audioRef.current = new Audio()
-        }
-        const audio = audioRef.current
-        audio.pause()
-        audio.src = blobUrl
-        audio.playbackRate = speedRef.current
-
-        audio.ontimeupdate = () => {
-          if (cancelled) return
-          if (audio.duration && Number.isFinite(audio.duration) && audio.duration > 0) {
-            setProgressPct(Math.min(100, (audio.currentTime / audio.duration) * 100))
+      if (audio.readyState >= 1) {
+        performSeek()
+      } else {
+        await new Promise<void>((resolve) => {
+          const onReady = () => {
+            audio.removeEventListener('loadedmetadata', onReady)
+            audio.removeEventListener('error', onReady)
+            resolve()
           }
-        }
-        audio.onplaying = () => {
-          if (cancelled) return
+          audio.addEventListener('loadedmetadata', onReady, { once: true })
+          audio.addEventListener('error', onReady, { once: true })
+        })
+        if (cancelled) return
+        performSeek()
+      }
+
+      if (cancelled) return
+      try {
+        await audio.play()
+        if (!cancelled) {
           setIsLoading(false)
           setIsSpeaking(true)
         }
-        audio.onended = () => {
-          if (cancelled) return
-          setProgressPct(100)
-          setIsSpeaking(false)
-          scheduleAdvance()
-        }
-        audio.onerror = () => {
-          if (cancelled) return
-          speakWithBrowserFallback()
-        }
-
-        await audio.play()
       } catch {
         if (!cancelled) {
-          speakWithBrowserFallback()
+          setIsLoading(false)
+          setIsSpeaking(false)
         }
       }
     }
 
-    void run()
+    void seekAndPlay()
 
     return () => {
       cancelled = true
-      clearEndTimer()
-      if (audioRef.current) {
-        audioRef.current.pause()
-      }
-      if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
-        try {
-          window.speechSynthesis.cancel()
-        } catch {
-          // ignore
-        }
-      }
     }
-  }, [
-    shouldSpeak,
-    script,
-    cacheKey,
-    nextScript,
-    nextCacheKey,
-    locale,
-    replayNonce,
-    fetchAudioUrl,
-    stop,
-    clearEndTimer,
-  ])
-
-  const replay = useCallback(() => {
-    setReplayNonce((n) => n + 1)
-  }, [])
+  }, [playbackMode, chapterAudio, seekNonce, clearEndTimer])
 
   return {
     isLoading,
     isSpeaking,
     progressPct,
-    usingBrowserFallback,
-    errorMessage,
-    replay,
+    hasAudio: Boolean(chapterAudio?.url),
+    chapterAudio,
     stop,
   }
 }
