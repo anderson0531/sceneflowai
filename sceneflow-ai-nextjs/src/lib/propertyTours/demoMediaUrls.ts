@@ -367,6 +367,8 @@ export const DEMO_MEDIA_URLS: Record<string, string> = {
   'persp-terrace-w-es.mp3': 'https://xxavfkdhdebrqida.public.blob.vercel-storage.com/property-tours/demo/persp-terrace-w-es.mp3',
   'persp-terrace-w-ja.mp3': 'https://xxavfkdhdebrqida.public.blob.vercel-storage.com/property-tours/demo/persp-terrace-w-ja.mp3',
   'persp-terrace-w-th.mp3': 'https://xxavfkdhdebrqida.public.blob.vercel-storage.com/property-tours/demo/persp-terrace-w-th.mp3',
+  'pano-great-room-coastal-360.webp': 'https://xxavfkdhdebrqida.public.blob.vercel-storage.com/property-tours/demo/pano-great-room-coastal-360.webp',
+  'pano-kitchen-remodel-360.webp': 'https://xxavfkdhdebrqida.public.blob.vercel-storage.com/property-tours/demo/pano-kitchen-remodel-360.webp',
   'plate-features-e.jpg': 'https://xxavfkdhdebrqida.public.blob.vercel-storage.com/property-tours/demo/plate-features-e.jpg',
   'plate-features-n.jpg': 'https://xxavfkdhdebrqida.public.blob.vercel-storage.com/property-tours/demo/plate-features-n.jpg',
   'plate-features-s.jpg': 'https://xxavfkdhdebrqida.public.blob.vercel-storage.com/property-tours/demo/plate-features-s.jpg',

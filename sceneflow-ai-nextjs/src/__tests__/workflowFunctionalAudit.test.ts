@@ -21,7 +21,11 @@ import { computePixelCropRect, cropMasterPlateBuffer } from '@/lib/imagen/master
 import { effectiveImageSizeForModel } from '@/lib/vertexai/vertexImageClient'
 import { GEMINI_IMAGE_MODELS } from '@/lib/config/modelConfig'
 import { quoteGenerationCredits } from '@/lib/credits/quoteGenerationCredits'
-import { buildProperty360EquirectangularPrompt } from '@/lib/propertyTours/hostingPolicy'
+import {
+  buildProperty360EquirectangularPrompt,
+  buildSampleDemoRooms,
+} from '@/lib/propertyTours/hostingPolicy'
+import { DEMO_MEDIA_URLS } from '@/lib/propertyTours/demoMediaUrls'
 import type { PropertyRoom } from '@/lib/propertyTours/types'
 import type { ArtStyleSpec } from '@/lib/artStyle/globalArtStyle'
 
@@ -180,6 +184,27 @@ describe('Stage 3 — Property Tours 3D & 360° Spatial Contracts', () => {
     expect(src).toContain('fract(lon / (2.0 * PI) + 0.5)')
     expect(src).toContain('{ passive: false }')
     expect(src).toContain('onTouchStart={(e) => e.stopPropagation()}')
+  })
+
+  it('wires 8K 360° room panoramas into Malibu demo rooms and the Immersive Tour landing showcase', () => {
+    expect(DEMO_MEDIA_URLS['pano-great-room-coastal-360.webp']).toContain(
+      'public.blob.vercel-storage.com/property-tours/demo/pano-great-room-coastal-360.webp'
+    )
+    expect(DEMO_MEDIA_URLS['pano-kitchen-remodel-360.webp']).toContain(
+      'public.blob.vercel-storage.com/property-tours/demo/pano-kitchen-remodel-360.webp'
+    )
+
+    const demoRooms = buildSampleDemoRooms()
+    const greatRoom = demoRooms.find((r) => r.id === 'room-great-room-demo')
+    const kitchen = demoRooms.find((r) => r.id === 'room-kitchen-demo')
+    expect(greatRoom?.panorama360Url).toBe(DEMO_MEDIA_URLS['pano-great-room-coastal-360.webp'])
+    expect(kitchen?.panorama360Url).toBe(DEMO_MEDIA_URLS['pano-kitchen-remodel-360.webp'])
+
+    const landingSrc = readRepoFile('src/components/landing/ImmersiveTourSpotlightSection.tsx')
+    expect(landingSrc).toContain('Room360Viewer')
+    expect(landingSrc).toContain('enableWheelZoom={false}')
+    expect(landingSrc).toContain('pano-great-room-coastal-360.webp')
+    expect(landingSrc).toContain('pano-kitchen-remodel-360.webp')
   })
 })
 

@@ -10,6 +10,10 @@ interface Room360ViewerProps {
   roomName?: string
   /** Optional close handler */
   onExit?: () => void
+  /** Allow scroll-wheel FOV zoom (disable on scrolling landing pages to avoid scroll-jacking) */
+  enableWheelZoom?: boolean
+  /** Optional custom footer hint text */
+  hintText?: string
   className?: string
 }
 
@@ -77,6 +81,8 @@ export function Room360Viewer({
   panoramaUrl,
   roomName,
   onExit,
+  enableWheelZoom = true,
+  hintText,
   className = '',
 }: Room360ViewerProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
@@ -252,6 +258,7 @@ export function Room360Viewer({
   }
 
   useEffect(() => {
+    if (!enableWheelZoom) return
     const canvas = canvasRef.current
     if (!canvas) return
     const onNativeWheel = (e: WheelEvent) => {
@@ -260,7 +267,7 @@ export function Room360Viewer({
     }
     canvas.addEventListener('wheel', onNativeWheel, { passive: false })
     return () => canvas.removeEventListener('wheel', onNativeWheel)
-  }, [])
+  }, [enableWheelZoom])
 
   const handleResetView = () => {
     stateRef.current.yaw = 0
@@ -351,8 +358,8 @@ export function Room360Viewer({
         </div>
       </div>
 
-      <div className="absolute bottom-3 left-1/2 -translate-x-1/2 px-3 py-1 rounded-full bg-black/55 backdrop-blur-md border border-white/10 text-[11px] text-slate-300 pointer-events-none">
-        Drag to look around 360° · Scroll to zoom
+      <div className="absolute bottom-3 left-1/2 -translate-x-1/2 px-3 py-1 rounded-full bg-black/55 backdrop-blur-md border border-white/10 text-[11px] text-slate-300 pointer-events-none whitespace-nowrap">
+        {hintText ?? (enableWheelZoom ? 'Drag to look around 360° · Scroll to zoom' : 'Drag to look around 360° · Use + / − to zoom')}
       </div>
     </div>
   )

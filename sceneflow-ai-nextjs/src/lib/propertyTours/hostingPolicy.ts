@@ -600,6 +600,7 @@ export function buildSampleDemoRooms(): PropertyRoom[] {
       description: 'Panoramic coastal living room with 14-foot glass sliders, white oak plank floors, and exposed cedar beams.',
       renovationEstimateUsd: 42000,
       anchorDirection: 'N',
+      panorama360Url: getDemoMediaUrl('pano-great-room-coastal-360.webp'),
       narrationAudioUrl: getDemoMediaUrl('narration-great-room-en.mp3'),
       narrationScript:
         'Step into the Oceanfront Great Room — the architectural centerpiece of the residence. Starting along the North panoramic glass wall, fourteen-foot motorized Fleetwood pocket sliders retract completely into the structure at the touch of a Lutron keypad, merging the wide-plank white oak lounge with the infinity terrace and Pacific horizon. As the camera pans East, take in the floor-to-ceiling honed French limestone hearth, rift-cut oak built-ins, and pre-plumbed entertaining niche engineered for a custom 400-bottle glass wine wall. Turning South reveals the sculptural floating white oak staircase and double-height gallery foyer, while the West sightline sweeps effortlessly across the open dining pavilion into the Chef Kitchen — comfortably hosting thirty-five guests or quiet family evenings.',
@@ -922,6 +923,7 @@ export function buildSampleDemoRooms(): PropertyRoom[] {
       description: 'Compare the dated cherry/granite existing kitchen against a bespoke Taj Mahal quartzite & rift-cut oak remodel.',
       renovationEstimateUsd: 95000,
       anchorDirection: 'N',
+      panorama360Url: getDemoMediaUrl('pano-kitchen-remodel-360.webp'),
       narrationAudioUrl: getDemoMediaUrl('narration-kitchen-en.mp3'),
       narrationScript:
         "Step into the Chef's Kitchen, where discerning buyers and investors unlock the strongest immediate equity. Anchoring the North view is a twelve-foot bookmatched Taj Mahal quartzite waterfall island framed by rift-cut white oak inset cabinetry, unlacquered brass hardware, and seating for six. Tucked behind seamless pocket millwork sits a dedicated butler's scullery equipped with panel-ready Sub-Zero refrigeration, a forty-eight-inch Wolf dual-fuel range, and twin Miele dishwashers. Panning East connects directly across the dining table so hosts remain part of every conversation; South frames the limestone fireplace; and West opens straight onto the oceanfront pool deck. Drag Compare anytime to inspect the unaltered existing kitchen with zero structural walls moved.",

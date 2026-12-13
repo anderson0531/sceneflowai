@@ -17,12 +17,31 @@ import {
   ShieldCheck,
   Sparkles,
   UserCheck,
+  Video,
   Volume2,
   VolumeX,
 } from 'lucide-react'
 import { MobileDisclosure } from '@/components/landing/MobileDisclosure'
+import { Room360Viewer } from '@/components/property-tours/Room360Viewer'
 import { localizeUsdText } from '@/lib/i18n/landingCurrency'
 import { getDemoMediaUrl } from '@/lib/propertyTours/demoMediaUrls'
+
+const DEMO_360_PANORAMAS = [
+  {
+    id: 'great-room',
+    label: 'Oceanfront Great Room',
+    shortLabel: 'Great Room 360°',
+    url: getDemoMediaUrl('pano-great-room-coastal-360.webp'),
+    thumb: '/images/property-tours/demo/great-room-n-coastal.jpg',
+  },
+  {
+    id: 'kitchen',
+    label: "Chef's Kitchen Remodel",
+    shortLabel: "Chef's Kitchen 360°",
+    url: getDemoMediaUrl('pano-kitchen-remodel-360.webp'),
+    thumb: '/images/property-tours/demo/kitchen-n-remodel.jpg',
+  },
+] as const
 
 const TOUR_AUDIO_SAMPLES = [
   { code: 'en', label: 'EN', src: getDemoMediaUrl('narration-neighborhood-en.mp3') },
@@ -60,14 +79,28 @@ const PILLARS = [
 
 export function ImmersiveTourSpotlightSection() {
   const locale = useLocale()
+  const [showcaseMode, setShowcaseMode] = useState<'360' | 'aerial'>('360')
+  const [activePanoId, setActivePanoId] =
+    useState<(typeof DEMO_360_PANORAMAS)[number]['id']>('great-room')
   const [previewPlaying, setPreviewPlaying] = useState(false)
   const [audioLang, setAudioLang] = useState<(typeof TOUR_AUDIO_SAMPLES)[number]['code']>('en')
   const [audioPlaying, setAudioPlaying] = useState(false)
   const videoRef = useRef<HTMLVideoElement | null>(null)
   const audioRef = useRef<HTMLAudioElement | null>(null)
 
+  const activePano =
+    DEMO_360_PANORAMAS.find((p) => p.id === activePanoId) ?? DEMO_360_PANORAMAS[0]
+
   const activeSample =
     TOUR_AUDIO_SAMPLES.find((s) => s.code === audioLang) ?? TOUR_AUDIO_SAMPLES[0]
+
+  const selectShowcaseMode = (mode: '360' | 'aerial') => {
+    if (mode === '360' && videoRef.current && !videoRef.current.paused) {
+      videoRef.current.pause()
+      setPreviewPlaying(false)
+    }
+    setShowcaseMode(mode)
+  }
 
   const toggleVideoPreview = () => {
     const vid = videoRef.current
@@ -170,50 +203,94 @@ export function ImmersiveTourSpotlightSection() {
 
         {/* Visual Showcase + Feature Pillars */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6 items-stretch">
-          {/* Left Visual Mosaic: Inline Motion Video Preview + 1-Tap EN/ES/JA/TH Agent Audio Sample */}
+          {/* Left Visual Mosaic: Interactive 8K 360° Room Orbiter + Aerial Video + EN/ES/JA/TH Agent Audio */}
           <div className="lg:col-span-7 flex flex-col justify-between rounded-2xl border border-white/15 bg-slate-950/90 p-3 sm:p-4 shadow-2xl space-y-3">
-            <div className="group relative block overflow-hidden rounded-xl border border-white/10 aspect-[4/3] sm:aspect-video bg-black">
-              <video
-                ref={videoRef}
-                src={getDemoMediaUrl('clip-aerial-approach-golden.mp4')}
-                poster="/images/property-tours/demo/aerial-coastal-approach.jpg"
-                muted
-                loop
-                playsInline
-                preload="metadata"
-                onPlay={() => setPreviewPlaying(true)}
-                onPause={() => setPreviewPlaying(false)}
-                className="h-full w-full object-cover"
-              />
-              <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/85 via-black/20 to-black/35" />
-              <div className="absolute inset-0 flex flex-col justify-between p-3 sm:p-4">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-white/20 bg-black/75 px-2.5 py-1 text-[10px] sm:text-[11px] font-semibold text-white backdrop-blur-md">
-                    <Sparkles className="h-3 w-3 shrink-0 text-cyan-400" />
-                    <span className="truncate">Live Portal · 9 Spaces · 27 Deep-Dives · EN / ES / JA / TH</span>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={toggleVideoPreview}
-                    title={previewPlaying ? 'Pause aerial flythrough preview' : 'Play aerial flythrough preview'}
-                    aria-label={previewPlaying ? 'Pause aerial flythrough preview' : 'Play aerial flythrough preview'}
-                    className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-cyan-400/50 bg-black/75 text-cyan-300 backdrop-blur-md hover:bg-cyan-500/20 cursor-pointer"
-                  >
-                    {previewPlaying ? (
-                      <Pause className="h-4 w-4" aria-hidden />
-                    ) : (
-                      <Play className="h-4 w-4 fill-current ms-0.5" aria-hidden />
-                    )}
-                  </button>
-                </div>
+            {/* Showcase Mode & 360° Room Switcher Bar */}
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div
+                role="tablist"
+                aria-label="Immersive Tour showcase mode"
+                className="inline-flex items-center rounded-xl border border-white/10 bg-slate-900/90 p-1 gap-1"
+              >
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={showcaseMode === '360'}
+                  onClick={() => selectShowcaseMode('360')}
+                  className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[11px] sm:text-xs font-bold transition-colors cursor-pointer ${
+                    showcaseMode === '360'
+                      ? 'bg-cyan-500/20 text-cyan-200 border border-cyan-400/45 shadow-sm'
+                      : 'text-slate-400 hover:text-white border border-transparent'
+                  }`}
+                >
+                  <Compass className="h-3.5 w-3.5 text-cyan-400 shrink-0" aria-hidden />
+                  <span>8K 360° Room Panorama</span>
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={showcaseMode === 'aerial'}
+                  onClick={() => selectShowcaseMode('aerial')}
+                  className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[11px] sm:text-xs font-bold transition-colors cursor-pointer ${
+                    showcaseMode === 'aerial'
+                      ? 'bg-cyan-500/20 text-cyan-200 border border-cyan-400/45 shadow-sm'
+                      : 'text-slate-400 hover:text-white border border-transparent'
+                  }`}
+                >
+                  <Video className="h-3.5 w-3.5 text-emerald-400 shrink-0" aria-hidden />
+                  <span>4K Aerial Flythrough</span>
+                </button>
+              </div>
 
-                <div className="flex flex-wrap items-end justify-between gap-2">
+              {showcaseMode === '360' ? (
+                <div className="flex items-center gap-1.5" role="group" aria-label="Select 360 room panorama">
+                  {DEMO_360_PANORAMAS.map((pano) => {
+                    const isSelected = activePanoId === pano.id
+                    return (
+                      <button
+                        key={pano.id}
+                        type="button"
+                        aria-pressed={isSelected}
+                        onClick={() => setActivePanoId(pano.id)}
+                        className={`inline-flex items-center rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition-colors cursor-pointer ${
+                          isSelected
+                            ? 'border-emerald-400/60 bg-emerald-500/15 text-emerald-200'
+                            : 'border-white/10 bg-slate-900/70 text-slate-400 hover:border-white/25 hover:text-white'
+                        }`}
+                      >
+                        {pano.shortLabel}
+                      </button>
+                    )
+                  })}
+                </div>
+              ) : (
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-slate-900/80 px-2.5 py-1 text-[10px] sm:text-[11px] font-semibold text-slate-300">
+                  <Sparkles className="h-3 w-3 text-cyan-400 shrink-0" aria-hidden />
+                  <span>Malibu, CA · Golden Hour Flythrough</span>
+                </span>
+              )}
+            </div>
+
+            {showcaseMode === '360' ? (
+              <div className="space-y-2">
+                <div
+                  data-testid="landing-immersive-tour-360-viewer"
+                  className="relative overflow-hidden rounded-xl border border-cyan-400/30 aspect-[4/3] sm:aspect-video bg-slate-950 shadow-inner"
+                >
+                  <Room360Viewer
+                    panoramaUrl={activePano.url}
+                    roomName={activePano.label}
+                    enableWheelZoom={false}
+                    hintText="Drag to look around 360° · Nano Banana 3 · Use + / − to zoom"
+                  />
+                </div>
+                <div className="flex flex-wrap items-center justify-between gap-2 px-1">
                   <div className="min-w-0">
                     <p className="text-[10px] sm:text-[11px] font-semibold uppercase tracking-wider text-cyan-300">
-                      742 Oceanfront Terrace · Malibu, CA
+                      742 Oceanfront Terrace · Malibu, CA · 8K 360° Equirectangular Orbiter
                     </p>
-                    <p className="text-xs sm:text-base font-bold text-white leading-snug">
-                      Explore N/E/S/W, Compare Remodels, Events &amp; Additions
+                    <p className="text-xs text-slate-300 leading-snug">
+                      Grounded in N/E/S/W listing plates via Nano Banana 3 — zero LiDAR rig required.
                     </p>
                   </div>
                   <Link
@@ -221,12 +298,68 @@ export function ImmersiveTourSpotlightSection() {
                     target="_blank"
                     className="shrink-0 inline-flex items-center gap-1 rounded-full bg-cyan-500 px-3 py-1.5 text-[11px] sm:text-xs font-bold text-slate-950 hover:bg-cyan-400 transition-colors"
                   >
-                    <span>Open Player</span>
+                    <span>Open Full Tour</span>
                     <ArrowRight className="h-3.5 w-3.5" />
                   </Link>
                 </div>
               </div>
-            </div>
+            ) : (
+              <div className="group relative block overflow-hidden rounded-xl border border-white/10 aspect-[4/3] sm:aspect-video bg-black">
+                <video
+                  ref={videoRef}
+                  src={getDemoMediaUrl('clip-aerial-approach-golden.mp4')}
+                  poster="/images/property-tours/demo/aerial-coastal-approach.jpg"
+                  muted
+                  loop
+                  playsInline
+                  preload="metadata"
+                  onPlay={() => setPreviewPlaying(true)}
+                  onPause={() => setPreviewPlaying(false)}
+                  className="h-full w-full object-cover"
+                />
+                <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/85 via-black/20 to-black/35" />
+                <div className="absolute inset-0 flex flex-col justify-between p-3 sm:p-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-white/20 bg-black/75 px-2.5 py-1 text-[10px] sm:text-[11px] font-semibold text-white backdrop-blur-md">
+                      <Sparkles className="h-3 w-3 shrink-0 text-cyan-400" />
+                      <span className="truncate">Live Portal · 9 Spaces · 27 Deep-Dives · EN / ES / JA / TH</span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={toggleVideoPreview}
+                      title={previewPlaying ? 'Pause aerial flythrough preview' : 'Play aerial flythrough preview'}
+                      aria-label={previewPlaying ? 'Pause aerial flythrough preview' : 'Play aerial flythrough preview'}
+                      className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-cyan-400/50 bg-black/75 text-cyan-300 backdrop-blur-md hover:bg-cyan-500/20 cursor-pointer"
+                    >
+                      {previewPlaying ? (
+                        <Pause className="h-4 w-4" aria-hidden />
+                      ) : (
+                        <Play className="h-4 w-4 fill-current ms-0.5" aria-hidden />
+                      )}
+                    </button>
+                  </div>
+
+                  <div className="flex flex-wrap items-end justify-between gap-2">
+                    <div className="min-w-0">
+                      <p className="text-[10px] sm:text-[11px] font-semibold uppercase tracking-wider text-cyan-300">
+                        742 Oceanfront Terrace · Malibu, CA
+                      </p>
+                      <p className="text-xs sm:text-base font-bold text-white leading-snug">
+                        Explore 8K 360°, N/E/S/W, Compare Remodels, Events &amp; Additions
+                      </p>
+                    </div>
+                    <Link
+                      href="/tour/demo"
+                      target="_blank"
+                      className="shrink-0 inline-flex items-center gap-1 rounded-full bg-cyan-500 px-3 py-1.5 text-[11px] sm:text-xs font-bold text-slate-950 hover:bg-cyan-400 transition-colors"
+                    >
+                      <span>Open Player</span>
+                      <ArrowRight className="h-3.5 w-3.5" />
+                    </Link>
+                  </div>
+                </div>
+              </div>
+            )}
 
             {/* 1-Tap Native Agent Narration Audio Sample Bar (EN / ES / JA / TH) */}
             <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-cyan-500/20 bg-slate-900/85 px-3 py-2">
@@ -266,8 +399,40 @@ export function ImmersiveTourSpotlightSection() {
               </div>
             </div>
 
-            {/* 3 Mini Mode Previews (swipeable strip on narrow mobile, 3-col grid on sm+) */}
-            <div className="flex gap-2.5 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:grid sm:grid-cols-3 sm:overflow-visible sm:pb-0">
+            {/* 4 Mini Mode Previews (swipeable strip on narrow mobile, 4-col grid on sm+) */}
+            <div className="flex gap-2.5 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:grid sm:grid-cols-4 sm:overflow-visible sm:pb-0">
+              <button
+                type="button"
+                onClick={() => {
+                  selectShowcaseMode('360')
+                  setActivePanoId((prev) => (prev === 'great-room' ? 'kitchen' : 'great-room'))
+                }}
+                className={`group relative w-[64%] shrink-0 sm:w-auto overflow-hidden rounded-lg border aspect-video bg-slate-900 text-left cursor-pointer transition-all ${
+                  showcaseMode === '360'
+                    ? 'border-cyan-400/80 ring-1 ring-cyan-400/40'
+                    : 'border-white/10 hover:border-cyan-400/40'
+                }`}
+              >
+                <img
+                  src={activePano.thumb}
+                  alt="8K 360° Room Panorama"
+                  loading="lazy"
+                  className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/15 to-transparent" />
+                <div className="absolute top-1.5 right-1.5 inline-flex items-center gap-1 rounded-full bg-cyan-500/90 px-1.5 py-0.5 text-[8px] font-bold uppercase tracking-wider text-slate-950">
+                  <Compass className="h-2.5 w-2.5" aria-hidden />
+                  <span>Live</span>
+                </div>
+                <div className="absolute bottom-1.5 left-2 right-2">
+                  <span className="block text-[9px] font-bold uppercase tracking-wider text-cyan-300">
+                    8K 360° Orbiter
+                  </span>
+                  <span className="block truncate text-[11px] font-semibold text-white">
+                    Switch 360° Room
+                  </span>
+                </div>
+              </button>
               {[
                 {
                   src: '/images/property-tours/demo/kitchen-n-remodel.jpg',
@@ -359,6 +524,10 @@ export function ImmersiveTourSpotlightSection() {
                     independently.
                   </p>
                   <div className="flex flex-wrap items-center gap-3 pt-1 text-[11px] text-slate-300">
+                    <span className="inline-flex items-center gap-1">
+                      <Compass className="h-3.5 w-3.5 text-cyan-400" />
+                      8K 360° Room Panoramas
+                    </span>
                     <span className="inline-flex items-center gap-1">
                       <Sparkles className="h-3.5 w-3.5 text-amber-400" />
                       Master Walkthrough + Social Reels
@@ -481,7 +650,7 @@ export function ImmersiveTourSpotlightSection() {
                     scope: '3–4 Spaces · ~10–15 Min',
                     costHint: 'Proportional (~20–25% of full estate)',
                     detail:
-                      'Living & kitchen, primary suite, condo building amenities (rooftop pool, gym, concierge) & walkable neighborhood/transit.',
+                      '8K 360° room panoramas for living & kitchen, primary suite, condo building amenities (rooftop pool, gym, concierge) & walkable neighborhood/transit.',
                     border: 'border-emerald-400/35 bg-emerald-500/[0.06]',
                     badge: 'text-emerald-300',
                   },
@@ -490,7 +659,7 @@ export function ImmersiveTourSpotlightSection() {
                     scope: '5–6 Spaces · ~25–30 Min',
                     costHint: 'Proportional (~50% of full estate)',
                     detail:
-                      'Curb appeal, great room, kitchen remodel concept, primary bedroom, backyard patio, plus local schools & parks.',
+                      'Curb appeal, 8K 360° great room & kitchen remodel concept, primary bedroom, backyard patio, plus local schools & parks.',
                     border: 'border-cyan-400/30 bg-cyan-500/[0.05]',
                     badge: 'text-cyan-300',
                   },
@@ -499,7 +668,7 @@ export function ImmersiveTourSpotlightSection() {
                     scope: '8–9+ Spaces · 45–60+ Min',
                     costHint: 'Full Multi-Space Showcase',
                     detail:
-                      'Aerial approach, full room suite, Before/After remodels, ADU/pool additions, live events & EN/ES/JA/TH Agent Sync.',
+                      'Aerial approach, full 8K 360° room suite, Before/After remodels, ADU/pool additions, live events & EN/ES/JA/TH Agent Sync.',
                     border: 'border-white/15 bg-slate-950/60',
                     badge: 'text-amber-300',
                   },

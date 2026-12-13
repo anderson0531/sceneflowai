@@ -359,7 +359,8 @@ export async function POST(
           execute: async () => {
             const basePano = await generateVertexGeminiImage({
               prompt: panoPrompt,
-              aspectRatio: '2:1',
+              // Vertex Gemini Image accepts '21:9' (not '2:1'); Room360Viewer maps NPOT panoramas cleanly
+              aspectRatio: '21:9',
               imageSize: '2K',
               modelTier: 'designer',
               modelOverride: nanoBanana3Model,
