@@ -6,13 +6,15 @@ import { useLocale } from 'next-intl'
 import {
   ArrowLeft,
   Briefcase,
+  ChevronUp,
   Clapperboard,
   Compass,
-  ExternalLink,
   Film,
   FolderOpen,
   LayoutDashboard,
   Library,
+  Maximize2,
+  Minimize2,
   Search,
   Sparkles,
 } from 'lucide-react'
@@ -82,6 +84,8 @@ export interface WalkthroughAtlasClientProps {
    * duplicating the site header, prelaunch modal, or mutating the landing page URL.
    */
   embedded?: boolean
+  /** Optional callback to collapse the inline Atlas section back to its compact preview bar */
+  onCollapse?: () => void
 }
 
 export function WalkthroughAtlasClient({
@@ -91,6 +95,7 @@ export function WalkthroughAtlasClient({
   initialMode = 'explore',
   initialSearchQuery,
   embedded = false,
+  onCollapse,
 }: WalkthroughAtlasClientProps) {
   const locale = useLocale()
   const homeHref = getLandingLocalePath(locale)
@@ -117,6 +122,24 @@ export function WalkthroughAtlasClient({
   const [seekNonce, setSeekNonce] = useState<number>(0)
   const [silentTourElapsedMs, setSilentTourElapsedMs] = useState<number>(0)
   const [searchOpen, setSearchOpen] = useState<boolean>(Boolean(initialSearchQuery))
+  const [inlineFullViewport, setInlineFullViewport] = useState<boolean>(false)
+
+  // Allow Escape to exit in-page full-viewport view without leaving the landing page
+  useEffect(() => {
+    if (!inlineFullViewport) return
+    const prevOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    const onEsc = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !searchOpen) {
+        setInlineFullViewport(false)
+      }
+    }
+    window.addEventListener('keydown', onEsc)
+    return () => {
+      document.body.style.overflow = prevOverflow
+      window.removeEventListener('keydown', onEsc)
+    }
+  }, [inlineFullViewport, searchOpen])
 
   const stats = useMemo(() => getWalkthroughStats(), [])
   const flatSequence = useMemo(() => buildFlatWalkthroughSequence(), [])
@@ -426,15 +449,18 @@ export function WalkthroughAtlasClient({
       ? narration.progressPct
       : (silentTourElapsedMs / AUTO_TOUR_SILENT_INTERVAL_MS) * 100
 
-  const fullscreenAtlasHref = buildWalkthroughHref(activeScreen.id, activeSubScreen.id, {
-    pin: activeHotspot.id,
-  })
-
   if (embedded) {
     return (
-      <div className="space-y-4 text-left">
-        {/* Clean Top 7-Screen Pill Bar + Search & Fullscreen Actions */}
-        <div className="rounded-2xl border border-slate-800/90 bg-slate-900/70 p-3.5 sm:p-4 shadow-xl">
+      <div
+        className={cn(
+          'space-y-4 text-left',
+          inlineFullViewport &&
+            'fixed inset-0 z-[105] overflow-y-auto bg-slate-950/98 px-4 py-5 backdrop-blur-md sm:px-6 lg:px-8'
+        )}
+      >
+        <div className={cn(inlineFullViewport && 'mx-auto max-w-[1600px] space-y-4')}>
+        {/* Clean Top 7-Screen Pill Bar + Search, In-Page Full View & Hide Atlas Controls */}
+        <div className="rounded-2xl border border-slate-800/90 bg-slate-900/75 p-3.5 sm:p-4 shadow-xl">
           <div className="flex flex-wrap items-center justify-between gap-2.5">
             <nav
               aria-label="SceneFlow Studio Screens"
@@ -471,7 +497,7 @@ export function WalkthroughAtlasClient({
               })}
             </nav>
 
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
                 onClick={() => setSearchOpen(true)}
@@ -480,14 +506,45 @@ export function WalkthroughAtlasClient({
                 <Search className="h-3.5 w-3.5 text-cyan-400" aria-hidden />
                 <span>Search {stats.hotspotCount} controls</span>
               </button>
-              <Link
-                href={fullscreenAtlasHref}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-slate-700/90 bg-slate-950/80 px-3 py-1.5 text-xs font-semibold text-cyan-200 transition-colors hover:border-cyan-400/60 hover:bg-cyan-500/10"
-                title="Open full-screen Interactive Studio Atlas"
+              <button
+                type="button"
+                onClick={() => setInlineFullViewport((v) => !v)}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-slate-700/90 bg-slate-950/80 px-3 py-1.5 text-xs font-semibold text-cyan-200 transition-colors hover:border-cyan-400/60 hover:bg-cyan-500/10 cursor-pointer"
+                title={
+                  inlineFullViewport
+                    ? 'Exit full view back to landing section'
+                    : 'Expand Atlas to full viewport without leaving this page'
+                }
               >
-                <span>Fullscreen</span>
-                <ExternalLink className="h-3.5 w-3.5" aria-hidden />
-              </Link>
+                {inlineFullViewport ? (
+                  <>
+                    <Minimize2 className="h-3.5 w-3.5" aria-hidden />
+                    <span>Exit Full View</span>
+                  </>
+                ) : (
+                  <>
+                    <Maximize2 className="h-3.5 w-3.5" aria-hidden />
+                    <span>Expand View</span>
+                  </>
+                )}
+              </button>
+              {onCollapse ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setInlineFullViewport(false)
+                    setAutoTourActive(false)
+                    setSinglePinSpeaking(false)
+                    narration.stop()
+                    onCollapse()
+                  }}
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-slate-700/90 bg-slate-950/80 px-3 py-1.5 text-xs font-semibold text-slate-300 transition-colors hover:border-slate-500 hover:text-white cursor-pointer"
+                  title="Collapse Interactive Studio Atlas"
+                >
+                  <span>Hide Atlas</span>
+                  <ChevronUp className="h-3.5 w-3.5" aria-hidden />
+                </button>
+              ) : null}
             </div>
           </div>
 
@@ -594,6 +651,7 @@ export function WalkthroughAtlasClient({
               }
             />
           </div>
+        </div>
         </div>
 
         <GlobalControlSearchModal

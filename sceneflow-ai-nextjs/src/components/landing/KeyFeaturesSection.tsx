@@ -3,13 +3,31 @@
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { useLocale, useTranslations } from 'next-intl'
-import { Sparkles, ChevronDown, ChevronRight, ImageIcon, Briefcase, MapPin, MonitorPlay } from 'lucide-react'
+import {
+  Briefcase,
+  ChevronDown,
+  ChevronRight,
+  Clapperboard,
+  Compass,
+  Film,
+  FolderOpen,
+  ImageIcon,
+  LayoutDashboard,
+  Library,
+  MapPin,
+  MonitorPlay,
+  Sparkles,
+} from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { FEATURE_ICONS } from './keyFeatureIcons'
 import { FeatureScreenshotFrame } from '@/components/landing/FeatureScreenshotFrame'
 import { LiveFeatureDemosShowcase } from '@/components/landing/LiveFeatureDemosShowcase'
 import { WalkthroughAtlasClient } from '@/components/walkthrough/WalkthroughAtlasClient'
-import type { WalkthroughScreenId } from '@/config/walkthrough/types'
+import {
+  getWalkthroughStats,
+  WALKTHROUGH_SCREENS,
+  type WalkthroughScreenId,
+} from '@/config/walkthrough/catalog'
 import type { FocusKeyFeaturePayload } from '@/components/landing/FullStudioDirectoryDrawer'
 import { useStudioLandingCopy } from '@/components/landing/useStudioLandingCopy'
 import {
@@ -98,6 +116,16 @@ const LEGACY_ROOM_TO_ATLAS_SCREEN: Record<string, WalkthroughScreenId> = {
   'production-stage': 'production-stage',
   'screening-room': 'screening-room',
   'producer-ops': 'producer-team',
+}
+
+const ATLAS_SCREEN_ICONS: Record<WalkthroughScreenId, typeof LayoutDashboard> = {
+  dashboard: LayoutDashboard,
+  projects: FolderOpen,
+  'series-room': Library,
+  'producer-team': Briefcase,
+  'blueprint-room': Compass,
+  'production-stage': Clapperboard,
+  'screening-room': Film,
 }
 
 const LANDING_UI_LANGUAGES_BY_REGION = LANDING_TRANSLATE_LANGUAGES.reduce<
@@ -376,6 +404,8 @@ export default function KeyFeaturesSection() {
   }, [t, locale])
   const [browseMode, setBrowseMode] = useState<'atlas' | 'live-demos' | 'use-case'>('atlas')
   const [atlasScreenId, setAtlasScreenId] = useState<WalkthroughScreenId>('dashboard')
+  const [atlasExpanded, setAtlasExpanded] = useState<boolean>(false)
+  const atlasStats = useMemo(() => getWalkthroughStats(), [])
   const [activeTrackId, setActiveTrackId] = useState<string>('commercial-training')
   const [selectedIcon, setSelectedIcon] = useState<string | null>('producerLaunchpad')
   const [expandedFeature, setExpandedFeature] = useState<string | null>(null)
@@ -440,6 +470,7 @@ export default function KeyFeaturesSection() {
       if (!mappedScreen) return
       setBrowseMode('atlas')
       setAtlasScreenId(mappedScreen)
+      setAtlasExpanded(true)
     }
     syncRoomFromHash()
     window.addEventListener('hashchange', syncRoomFromHash)
@@ -635,7 +666,79 @@ export default function KeyFeaturesSection() {
         </motion.div>
 
         {browseMode === 'atlas' ? (
-          <WalkthroughAtlasClient embedded initialScreenId={atlasScreenId} />
+          atlasExpanded ? (
+            <WalkthroughAtlasClient
+              embedded
+              initialScreenId={atlasScreenId}
+              onCollapse={() => setAtlasExpanded(false)}
+            />
+          ) : (
+            <div className="rounded-2xl border border-cyan-500/25 bg-gradient-to-br from-slate-900/95 via-slate-900/85 to-indigo-950/55 p-5 sm:p-6 text-left shadow-2xl">
+              <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+                <div className="min-w-0">
+                  <div className="inline-flex items-center gap-1.5 rounded-full border border-cyan-400/35 bg-cyan-500/10 px-2.5 py-0.5 text-[11px] font-semibold text-cyan-300">
+                    <MapPin className="h-3 w-3" aria-hidden />
+                    <span>
+                      {atlasStats.screenCount} Core Screens · {atlasStats.subScreenCount} Workspaces ·{' '}
+                      {atlasStats.hotspotCount} Controls · 7-Lang Studio Voice
+                    </span>
+                  </div>
+                  <h3 className="mt-2.5 text-lg font-bold text-white sm:text-xl">
+                    Explore every screen, tab, and control right here
+                  </h3>
+                  <p className="mt-1 max-w-2xl text-xs leading-relaxed text-slate-400 sm:text-sm">
+                    Pick any workspace below to expand the Interactive Studio Atlas inline with
+                    Spotlight X-Ray pins, instant control search, and 7-language guided narration—no
+                    new window required.
+                  </p>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => setAtlasExpanded(true)}
+                  className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-cyan-500 to-indigo-600 px-5 py-2.5 text-xs font-semibold text-white shadow-lg shadow-cyan-500/15 transition-opacity hover:opacity-90 sm:text-sm cursor-pointer"
+                >
+                  <span>Show Interactive Studio Atlas</span>
+                  <ChevronDown className="h-4 w-4" aria-hidden />
+                </button>
+              </div>
+
+              {/* 7 Direct Inline-Expand Screen Pills */}
+              <div className="mt-5 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
+                {WALKTHROUGH_SCREENS.map((screen) => {
+                  const Icon = ATLAS_SCREEN_ICONS[screen.id]
+                  return (
+                    <button
+                      key={screen.id}
+                      type="button"
+                      onClick={() => {
+                        setAtlasScreenId(screen.id)
+                        setAtlasExpanded(true)
+                      }}
+                      className="group flex items-start gap-2.5 rounded-xl border border-slate-800/90 bg-slate-950/75 p-3 text-left transition-all hover:border-cyan-400/50 hover:bg-slate-900 cursor-pointer"
+                    >
+                      <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-slate-800 bg-slate-900 text-cyan-300 transition-colors group-hover:border-cyan-400/40 group-hover:bg-cyan-500/15">
+                        <Icon className="h-4 w-4" aria-hidden />
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-sm font-semibold text-white group-hover:text-cyan-200 transition-colors">
+                            {screen.shortTitle}
+                          </span>
+                          <span className="shrink-0 rounded-md bg-slate-900 px-1.5 py-0.5 text-[10px] font-semibold tabular-nums text-slate-400">
+                            {screen.subScreens.length}
+                          </span>
+                        </div>
+                        <p className="mt-0.5 text-xs leading-snug text-slate-400">
+                          {screen.badge}
+                        </p>
+                      </div>
+                    </button>
+                  )
+                })}
+              </div>
+            </div>
+          )
         ) : browseMode === 'live-demos' ? (
           <LiveFeatureDemosShowcase
             locale={locale}
@@ -647,6 +750,7 @@ export default function KeyFeaturesSection() {
               if (mappedScreen) {
                 setAtlasScreenId(mappedScreen)
                 setBrowseMode('atlas')
+                setAtlasExpanded(true)
               } else {
                 setBrowseMode('use-case')
                 setSelectedIcon(featureIcon)
