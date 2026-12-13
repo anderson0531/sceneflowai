@@ -3,7 +3,7 @@
 import { Button } from '@/components/ui/Button'
 import { trackCta } from '@/lib/analytics'
 import { motion } from 'framer-motion'
-import { Menu, X, User, LogOut, Shield, Sparkles, ChevronDown, LayoutDashboard, Clapperboard, ArrowRight, Compass, CreditCard, Briefcase, Layers, Smartphone, Film } from 'lucide-react'
+import { Menu, X, User, LogOut, Shield, Sparkles, ChevronDown, LayoutDashboard, Clapperboard, Compass, CreditCard, Briefcase, Layers, Film, TrendingUp, Tv, Play } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useSession, signOut } from 'next-auth/react'
 import {
@@ -36,12 +36,15 @@ export function Header() {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false)
   const [scrollProgress, setScrollProgress] = useState(0)
   const [isScrolled, setIsScrolled] = useState(false)
-  const [activeSectionId, setActiveSectionId] = useState<string>('studio-tour')
+  const [activeSectionId, setActiveSectionId] = useState<string>('what-is-sceneflow')
   const { data: session } = useSession()
   const isAuthenticated = !!session?.user
   const user = session?.user
 
   const isEnLocale = !locale || locale === 'en'
+  const whatItIsLabel = isEnLocale ? 'What It Is' : (t.has('productionExamples') ? t('productionExamples') : 'What It Is')
+  const howItWorksLabel = isEnLocale ? 'How It Works' : (t.has('studioTour') ? t('studioTour') : 'How It Works')
+  const monetizeLabel = isEnLocale ? 'How to Monetize' : (t.has('whiteLabelStudios') ? t('whiteLabelStudios') : 'How to Monetize')
   const blueprintNavLabel = t.has('longformBlueprint') ? t('longformBlueprint') : 'Longform Blueprint'
   const whiteLabelStudiosLabel = isEnLocale
     ? 'White-Label Studios'
@@ -57,13 +60,11 @@ export function Header() {
       : t('plansPricing')
   const immersiveTourLabel = 'Immersive Tour™'
   const mobileQuickSections = [
-    { id: 'studio-tour', label: t.has('studioTour') ? t('studioTour') : 'Studio Tour' },
-    { id: 'production-examples', label: t('productionExamples') },
-    { id: 'longform-differentiation', label: blueprintNavLabel },
-    { id: 'white-label-studios', label: whiteLabelStudiosLabel },
+    { id: 'what-is-sceneflow', label: whatItIsLabel },
+    { id: 'how-it-works', label: howItWorksLabel },
+    { id: 'monetize', label: monetizeLabel },
     { id: 'immersive-tour', label: immersiveTourLabel },
     { id: 'credit-pricing', label: creditPricingLabel },
-    { id: 'key-features', label: t('keyFeatures') },
     { id: 'trust-safety', label: t('trustSafety') },
   ] as const
 
@@ -91,12 +92,19 @@ export function Header() {
   useEffect(() => {
     if (typeof window === 'undefined' || typeof IntersectionObserver === 'undefined') return
     const sectionPairs: Array<{ elId: string; navId: string }> = [
-      { elId: 'studio-tour', navId: 'studio-tour' },
-      { elId: 'production-examples', navId: 'production-examples' },
-      { elId: 'longform-differentiation', navId: 'longform-differentiation' },
-      { elId: 'white-label-studios', navId: 'white-label-studios' },
-      { elId: 'immersive-tour', navId: 'immersive-tour' },
-      { elId: 'key-features', navId: 'key-features' },
+      { elId: 'what-is-sceneflow', navId: 'what-is-sceneflow' },
+      { elId: 'production-examples', navId: 'what-is-sceneflow' },
+      { elId: 'longform-differentiation', navId: 'what-is-sceneflow' },
+      { elId: 'how-it-works', navId: 'how-it-works' },
+      { elId: 'shared-blueprint-player', navId: 'how-it-works' },
+      { elId: 'studio-tour', navId: 'how-it-works' },
+      { elId: 'scene-production-line', navId: 'how-it-works' },
+      { elId: 'key-features', navId: 'how-it-works' },
+      { elId: 'monetize', navId: 'monetize' },
+      { elId: 'indie-creator-monetization', navId: 'monetize' },
+      { elId: 'white-label-studios', navId: 'monetize' },
+      { elId: 'immersive-tour', navId: 'monetize' },
+      { elId: 'pricing', navId: 'credit-pricing' },
       { elId: 'credit-pricing', navId: 'credit-pricing' },
       { elId: 'trust-safety', navId: 'trust-safety' },
     ]
@@ -227,79 +235,167 @@ export function Header() {
               />
             </div>
             
-            {/* Navigation Links - Center (safe auto-margins center when spacious & scroll from 0 without clipping when narrow) */}
+            {/* Navigation Links - Center: Exact 5-Act Page Flow (What It Is -> How It Works -> How to Monetize -> Pricing -> Trust) */}
             <nav
               aria-label={t.has('primaryNavigation') ? t('primaryNavigation') : 'Primary navigation'}
-              className="flex flex-1 min-w-0 items-center gap-0.5 2xl:gap-1 overflow-x-auto px-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden [&>*:first-child]:ml-auto [&>*:last-child]:mr-auto"
+              className="flex flex-1 min-w-0 items-center gap-1 2xl:gap-2 overflow-x-auto px-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden [&>*:first-child]:ml-auto [&>*:last-child]:mr-auto"
             >
-              <button
-                type="button"
-                title={t.has('studioTour') ? t('studioTour') : 'Studio Tour'}
-                onClick={() => scrollToSection('studio-tour')}
-                className="flex shrink-0 items-center whitespace-nowrap px-2 2xl:px-3 py-1.5 text-xs 2xl:text-[13px] text-gray-300 hover:text-white transition-colors cursor-pointer font-medium rounded-lg hover:bg-slate-800/50"
-              >
-                <span>{t.has('studioTour') ? t('studioTour') : 'Studio Tour'}</span>
-              </button>
+              {/* Act 1: What It Is */}
+              <div className="inline-flex shrink-0 items-center rounded-lg">
+                <button
+                  type="button"
+                  title={whatItIsLabel}
+                  onClick={() => scrollToSection('what-is-sceneflow')}
+                  className={`flex shrink-0 items-center whitespace-nowrap ps-2.5 pe-1 2xl:ps-3 py-1.5 text-xs 2xl:text-[13px] transition-colors cursor-pointer font-medium rounded-s-lg hover:bg-slate-800/50 ${
+                    activeSectionId === 'what-is-sceneflow'
+                      ? 'text-cyan-300'
+                      : 'text-gray-200 hover:text-white'
+                  }`}
+                >
+                  <span>{whatItIsLabel}</span>
+                </button>
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <button
+                      type="button"
+                      aria-label="What SceneFlow Is submenu"
+                      className="flex h-7 w-6 items-center justify-center rounded-e-lg text-gray-400 hover:bg-slate-800/60 hover:text-white transition-colors cursor-pointer"
+                    >
+                      <ChevronDown className="h-3.5 w-3.5" aria-hidden />
+                    </button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="start" className="w-60 bg-slate-950/95 border-white/15 text-slate-100 backdrop-blur-xl">
+                    <DropdownMenuItem onClick={() => scrollToSection('what-is-sceneflow')} className="cursor-pointer">
+                      <Sparkles className="w-4 h-4 mr-2 text-cyan-400" />
+                      <span>Overview · What SceneFlow Is</span>
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onClick={() => scrollToSection('production-examples')} className="cursor-pointer">
+                      <Clapperboard className="w-4 h-4 mr-2 text-cyan-400" />
+                      <span>{t('productionExamples')}</span>
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onClick={() => scrollToSection('longform-differentiation')} className="cursor-pointer">
+                      <Film className="w-4 h-4 mr-2 text-emerald-400" />
+                      <span>{blueprintNavLabel}</span>
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              </div>
 
-              <button
-                type="button"
-                title={t('productionExamples')}
-                onClick={() => scrollToSection('production-examples')}
-                className="flex shrink-0 items-center whitespace-nowrap px-2 2xl:px-3 py-1.5 text-xs 2xl:text-[13px] text-gray-300 hover:text-white transition-colors cursor-pointer font-medium rounded-lg hover:bg-slate-800/50"
-              >
-                <span>{t('productionExamples')}</span>
-              </button>
+              {/* Act 2: How It Works */}
+              <div className="inline-flex shrink-0 items-center rounded-lg">
+                <button
+                  type="button"
+                  title={howItWorksLabel}
+                  onClick={() => scrollToSection('how-it-works')}
+                  className={`flex shrink-0 items-center whitespace-nowrap ps-2.5 pe-1 2xl:ps-3 py-1.5 text-xs 2xl:text-[13px] transition-colors cursor-pointer font-medium rounded-s-lg hover:bg-slate-800/50 ${
+                    activeSectionId === 'how-it-works'
+                      ? 'text-violet-300'
+                      : 'text-gray-200 hover:text-white'
+                  }`}
+                >
+                  <span>{howItWorksLabel}</span>
+                </button>
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <button
+                      type="button"
+                      aria-label="How SceneFlow Works submenu"
+                      className="flex h-7 w-6 items-center justify-center rounded-e-lg text-gray-400 hover:bg-slate-800/60 hover:text-white transition-colors cursor-pointer"
+                    >
+                      <ChevronDown className="h-3.5 w-3.5" aria-hidden />
+                    </button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="start" className="w-64 bg-slate-950/95 border-white/15 text-slate-100 backdrop-blur-xl">
+                    <DropdownMenuItem onClick={() => scrollToSection('shared-blueprint-player')} className="cursor-pointer">
+                      <Play className="w-4 h-4 mr-2 text-emerald-400" />
+                      <span>30-Min Blueprint Storyboard</span>
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onClick={() => scrollToSection('studio-tour')} className="cursor-pointer">
+                      <Layers className="w-4 h-4 mr-2 text-cyan-400" />
+                      <span>{t.has('studioTour') ? t('studioTour') : '4-Room Studio Tour'}</span>
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onClick={() => scrollToSection('scene-production-line')} className="cursor-pointer">
+                      <Clapperboard className="w-4 h-4 mr-2 text-violet-400" />
+                      <span>10-Station Production Line</span>
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onClick={() => scrollToSection('key-features')} className="cursor-pointer">
+                      <Compass className="w-4 h-4 mr-2 text-cyan-300" />
+                      <span>Interactive Studio Atlas &amp; {t('keyFeatures')}</span>
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              </div>
 
-              <button
-                type="button"
-                title={blueprintNavLabel}
-                onClick={() => scrollToSection('longform-differentiation')}
-                className="flex shrink-0 items-center whitespace-nowrap px-2 2xl:px-3 py-1.5 text-xs 2xl:text-[13px] text-emerald-300 hover:text-emerald-200 transition-colors cursor-pointer font-medium rounded-lg hover:bg-emerald-500/10"
-              >
-                <span>{blueprintNavLabel}</span>
-              </button>
+              {/* Act 3: How to Monetize */}
+              <div className="inline-flex shrink-0 items-center rounded-lg">
+                <button
+                  type="button"
+                  title={monetizeLabel}
+                  onClick={() => scrollToSection('monetize')}
+                  className={`flex shrink-0 items-center whitespace-nowrap ps-2.5 pe-1 2xl:ps-3 py-1.5 text-xs 2xl:text-[13px] transition-colors cursor-pointer font-semibold rounded-s-lg hover:bg-emerald-500/10 ${
+                    activeSectionId === 'monetize'
+                      ? 'text-emerald-200 bg-emerald-500/15'
+                      : 'text-emerald-300 hover:text-emerald-200'
+                  }`}
+                >
+                  <span>{monetizeLabel}</span>
+                </button>
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <button
+                      type="button"
+                      aria-label="How to Monetize submenu"
+                      className="flex h-7 w-6 items-center justify-center rounded-e-lg text-emerald-300/80 hover:bg-emerald-500/15 hover:text-emerald-200 transition-colors cursor-pointer"
+                    >
+                      <ChevronDown className="h-3.5 w-3.5" aria-hidden />
+                    </button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="start" className="w-72 bg-slate-950/95 border-white/15 text-slate-100 backdrop-blur-xl">
+                    <DropdownMenuItem onClick={() => scrollToSection('monetize')} className="cursor-pointer">
+                      <TrendingUp className="w-4 h-4 mr-2 text-emerald-400" />
+                      <span>Overview · Two Automated Paths</span>
+                    </DropdownMenuItem>
+                    <DropdownMenuSeparator className="bg-white/10" />
+                    <DropdownMenuItem onClick={() => scrollToSection('indie-creator-monetization')} className="cursor-pointer">
+                      <Tv className="w-4 h-4 mr-2 text-indigo-400" />
+                      <span>Social Media &amp; Smart TV (Cinematic · Docs · Podcasts)</span>
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onClick={() => scrollToSection('white-label-studios')} className="cursor-pointer">
+                      <Briefcase className="w-4 h-4 mr-2 text-emerald-400" />
+                      <span>{whiteLabelStudiosLabel} (Memoirs &amp; Real Estate)</span>
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onClick={() => scrollToSection('immersive-tour')} className="cursor-pointer">
+                      <Compass className="w-4 h-4 mr-2 text-cyan-400" />
+                      <span>{immersiveTourLabel} (8K 360° Panoramas)</span>
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              </div>
 
-              <button
-                type="button"
-                title={whiteLabelStudiosLabel}
-                onClick={() => scrollToSection('white-label-studios')}
-                className="flex shrink-0 items-center whitespace-nowrap px-2 2xl:px-3 py-1.5 text-xs 2xl:text-[13px] text-emerald-300 hover:text-emerald-200 transition-colors cursor-pointer font-semibold rounded-lg hover:bg-emerald-500/10"
-              >
-                <span>{whiteLabelStudiosLabel}</span>
-              </button>
-
-              <button
-                type="button"
-                title="SceneFlow Immersive Tour™"
-                onClick={() => scrollToSection('immersive-tour')}
-                className="flex shrink-0 items-center whitespace-nowrap px-2 2xl:px-3 py-1.5 text-xs 2xl:text-[13px] text-cyan-300 hover:text-cyan-200 transition-colors cursor-pointer font-semibold rounded-lg hover:bg-cyan-500/10"
-              >
-                <span>{immersiveTourLabel}</span>
-              </button>
-
+              {/* Act 4: Credit Pricing */}
               <button
                 type="button"
                 title={creditPricingLabel}
                 onClick={() => scrollToSection('credit-pricing')}
-                className="flex shrink-0 items-center whitespace-nowrap px-2 2xl:px-3 py-1.5 text-xs 2xl:text-[13px] text-cyan-200 hover:text-white transition-colors cursor-pointer font-semibold rounded-lg hover:bg-cyan-500/10"
+                className={`flex shrink-0 items-center whitespace-nowrap px-2.5 2xl:px-3 py-1.5 text-xs 2xl:text-[13px] transition-colors cursor-pointer font-semibold rounded-lg hover:bg-cyan-500/10 ${
+                  activeSectionId === 'credit-pricing'
+                    ? 'text-white bg-cyan-500/15'
+                    : 'text-cyan-200 hover:text-white'
+                }`}
               >
                 <span>{creditPricingLabel}</span>
               </button>
 
-              <button
-                type="button"
-                title={t('keyFeatures')}
-                onClick={() => scrollToSection('key-features')}
-                className="flex shrink-0 items-center whitespace-nowrap px-2 2xl:px-3 py-1.5 text-xs 2xl:text-[13px] text-gray-300 hover:text-white transition-colors cursor-pointer font-medium rounded-lg hover:bg-slate-800/50"
-              >
-                <span>{t('keyFeatures')}</span>
-              </button>
-
+              {/* Act 5: Trust & Safety */}
               <button
                 type="button"
                 title={t('trustSafety')}
                 onClick={() => scrollToSection('trust-safety')}
-                className="flex shrink-0 items-center whitespace-nowrap px-2 2xl:px-3 py-1.5 text-xs 2xl:text-[13px] text-gray-300 hover:text-white transition-colors cursor-pointer font-medium rounded-lg hover:bg-slate-800/50"
+                className={`flex shrink-0 items-center whitespace-nowrap px-2.5 2xl:px-3 py-1.5 text-xs 2xl:text-[13px] transition-colors cursor-pointer font-medium rounded-lg hover:bg-slate-800/50 ${
+                  activeSectionId === 'trust-safety'
+                    ? 'text-cyan-300'
+                    : 'text-gray-300 hover:text-white'
+                }`}
               >
                 <span>{t('trustSafety')}</span>
               </button>
@@ -441,7 +537,7 @@ export function Header() {
                       onClick={() => scrollToSection(item.id)}
                       className={`shrink-0 whitespace-nowrap rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition-colors cursor-pointer ${
                         isActive
-                          ? item.id === 'longform-differentiation'
+                          ? item.id === 'monetize'
                             ? 'border-emerald-400/60 bg-emerald-500/20 text-emerald-200'
                             : 'border-cyan-400/60 bg-cyan-500/20 text-cyan-100'
                           : 'border-white/10 bg-slate-900/75 text-gray-300 hover:border-white/25 hover:text-white'
@@ -458,42 +554,66 @@ export function Header() {
             {isMobileMenuOpen && (
               <div className="xl:hidden max-h-[calc(100dvh-4rem)] overflow-y-auto pb-5 border-t border-gray-800/70 bg-sf-brand-navy/98">
                 <nav className="flex flex-col space-y-1 pt-3">
-                  <p className="px-3 pt-1 pb-0.5 text-[10px] font-bold uppercase tracking-[0.18em] text-slate-400">
-                    Explore Studio
+                  <p className="px-3 pt-1 pb-0.5 text-[10px] font-bold uppercase tracking-[0.18em] text-cyan-300/80">
+                    01 · What SceneFlow Is
                   </p>
-                  <button type="button" onClick={() => scrollToSection('studio-tour')} className="flex items-center gap-2 text-gray-200 hover:text-white hover:bg-slate-800/60 transition-colors cursor-pointer font-medium text-sm text-left py-2.5 px-3 rounded-lg">
-                    <Layers className="w-4 h-4 text-sf-primary" />
-                    {t.has('studioTour') ? t('studioTour') : 'Studio Tour'}
+                  <button type="button" onClick={() => scrollToSection('what-is-sceneflow')} className="flex items-center gap-2 text-gray-200 hover:text-white hover:bg-slate-800/60 transition-colors cursor-pointer font-medium text-sm text-left py-2 px-3 rounded-lg">
+                    <Sparkles className="w-4 h-4 text-cyan-400" />
+                    {whatItIsLabel}
                   </button>
-                  <button type="button" onClick={() => scrollToSection('production-examples')} className="flex items-center gap-2 text-gray-200 hover:text-white hover:bg-slate-800/60 transition-colors cursor-pointer font-medium text-sm text-left py-2.5 px-3 rounded-lg">
+                  <button type="button" onClick={() => scrollToSection('production-examples')} className="flex items-center gap-2 text-gray-200 hover:text-white hover:bg-slate-800/60 transition-colors cursor-pointer font-medium text-sm text-left py-2 px-3 rounded-lg">
                     <Clapperboard className="w-4 h-4 text-sf-primary" />
                     {t('productionExamples')}
                   </button>
-                  <button type="button" onClick={() => scrollToSection('longform-differentiation')} className="flex items-center gap-2 text-emerald-200 hover:text-white hover:bg-emerald-500/15 transition-colors cursor-pointer font-medium text-sm text-left py-2.5 px-3 rounded-lg">
+                  <button type="button" onClick={() => scrollToSection('longform-differentiation')} className="flex items-center gap-2 text-emerald-200 hover:text-white hover:bg-emerald-500/15 transition-colors cursor-pointer font-medium text-sm text-left py-2 px-3 rounded-lg">
                     <Film className="w-4 h-4 text-emerald-400" />
                     {blueprintNavLabel}
                   </button>
-                  <button type="button" onClick={() => scrollToSection('key-features')} className="flex items-center gap-2 text-gray-200 hover:text-white hover:bg-slate-800/60 transition-colors cursor-pointer font-medium text-sm text-left py-2.5 px-3 rounded-lg">
-                    <Sparkles className="w-4 h-4 text-sf-primary" />
-                    {t('keyFeatures')}
+
+                  <p className="px-3 pt-2.5 pb-0.5 text-[10px] font-bold uppercase tracking-[0.18em] text-violet-300/80">
+                    02 · How SceneFlow Works
+                  </p>
+                  <button type="button" onClick={() => scrollToSection('shared-blueprint-player')} className="flex items-center gap-2 text-gray-200 hover:text-white hover:bg-slate-800/60 transition-colors cursor-pointer font-medium text-sm text-left py-2 px-3 rounded-lg">
+                    <Play className="w-4 h-4 text-emerald-400" />
+                    30-Min Blueprint Storyboard
+                  </button>
+                  <button type="button" onClick={() => scrollToSection('studio-tour')} className="flex items-center gap-2 text-gray-200 hover:text-white hover:bg-slate-800/60 transition-colors cursor-pointer font-medium text-sm text-left py-2 px-3 rounded-lg">
+                    <Layers className="w-4 h-4 text-sf-primary" />
+                    {t.has('studioTour') ? t('studioTour') : '4-Room Studio Tour'}
+                  </button>
+                  <button type="button" onClick={() => scrollToSection('key-features')} className="flex items-center gap-2 text-gray-200 hover:text-white hover:bg-slate-800/60 transition-colors cursor-pointer font-medium text-sm text-left py-2 px-3 rounded-lg">
+                    <Compass className="w-4 h-4 text-cyan-400" />
+                    Interactive Studio Atlas &amp; {t('keyFeatures')}
                   </button>
 
                   <p className="px-3 pt-2.5 pb-0.5 text-[10px] font-bold uppercase tracking-[0.18em] text-emerald-300/80">
-                    Business, Pricing &amp; Trust
+                    03 · How to Monetize SceneFlow
                   </p>
-                  <button type="button" onClick={() => scrollToSection('white-label-studios')} className="flex items-center gap-2 text-emerald-200 hover:text-white hover:bg-emerald-500/15 transition-colors cursor-pointer font-medium text-sm text-left py-2.5 px-3 rounded-lg">
+                  <button type="button" onClick={() => scrollToSection('monetize')} className="flex items-center gap-2 text-emerald-200 hover:text-white hover:bg-emerald-500/15 transition-colors cursor-pointer font-semibold text-sm text-left py-2 px-3 rounded-lg">
+                    <TrendingUp className="w-4 h-4 text-emerald-400" />
+                    {monetizeLabel}
+                  </button>
+                  <button type="button" onClick={() => scrollToSection('indie-creator-monetization')} className="flex items-center gap-2 text-indigo-200 hover:text-white hover:bg-indigo-500/15 transition-colors cursor-pointer font-medium text-sm text-left py-2 px-3 rounded-lg">
+                    <Tv className="w-4 h-4 text-indigo-400" />
+                    Social Media &amp; Smart TV (Cinematic · Docs · Podcasts)
+                  </button>
+                  <button type="button" onClick={() => scrollToSection('white-label-studios')} className="flex items-center gap-2 text-emerald-200 hover:text-white hover:bg-emerald-500/15 transition-colors cursor-pointer font-medium text-sm text-left py-2 px-3 rounded-lg">
                     <Briefcase className="w-4 h-4 text-emerald-400" />
                     {whiteLabelStudiosLabel}
                   </button>
-                  <button type="button" onClick={() => scrollToSection('immersive-tour')} className="flex items-center gap-2 text-cyan-200 hover:text-white hover:bg-cyan-500/15 transition-colors cursor-pointer font-medium text-sm text-left py-2.5 px-3 rounded-lg">
+                  <button type="button" onClick={() => scrollToSection('immersive-tour')} className="flex items-center gap-2 text-cyan-200 hover:text-white hover:bg-cyan-500/15 transition-colors cursor-pointer font-medium text-sm text-left py-2 px-3 rounded-lg">
                     <Compass className="w-4 h-4 text-cyan-400" />
-                    SceneFlow Immersive Tour™
+                    SceneFlow Immersive Tour™ (8K 360°)
                   </button>
-                  <button type="button" onClick={() => scrollToSection('credit-pricing')} className="flex items-center gap-2 text-cyan-200 hover:text-white hover:bg-cyan-500/15 transition-colors cursor-pointer font-medium text-sm text-left py-2.5 px-3 rounded-lg">
+
+                  <p className="px-3 pt-2.5 pb-0.5 text-[10px] font-bold uppercase tracking-[0.18em] text-slate-400">
+                    04 · Pricing &amp; Trust
+                  </p>
+                  <button type="button" onClick={() => scrollToSection('credit-pricing')} className="flex items-center gap-2 text-cyan-200 hover:text-white hover:bg-cyan-500/15 transition-colors cursor-pointer font-medium text-sm text-left py-2 px-3 rounded-lg">
                     <CreditCard className="w-4 h-4 text-cyan-400" />
                     {creditPricingLabel}
                   </button>
-                  <button type="button" onClick={() => scrollToSection('trust-safety')} className="flex items-center gap-2 text-gray-200 hover:text-white hover:bg-slate-800/60 transition-colors cursor-pointer font-medium text-sm text-left py-2.5 px-3 rounded-lg">
+                  <button type="button" onClick={() => scrollToSection('trust-safety')} className="flex items-center gap-2 text-gray-200 hover:text-white hover:bg-slate-800/60 transition-colors cursor-pointer font-medium text-sm text-left py-2 px-3 rounded-lg">
                     <Shield className="w-4 h-4 text-sf-primary" />
                     {t('trustSafety')}
                   </button>

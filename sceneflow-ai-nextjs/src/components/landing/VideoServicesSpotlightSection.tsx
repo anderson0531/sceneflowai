@@ -194,10 +194,16 @@ export function VideoServicesSpotlightSection() {
           viewport={{ once: true }}
           transition={{ duration: 0.55 }}
         >
-          <p className="mb-3 text-[11px] sm:text-xs font-semibold uppercase tracking-[0.18em] text-emerald-300">
-            <TrendingUp className="me-1.5 inline h-3.5 w-3.5 align-[-2px] text-emerald-400" aria-hidden />
-            <span>{copy.eyebrow}</span>
-          </p>
+          <div className="mb-3 flex flex-wrap items-center justify-center gap-2">
+            <span className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-400/35 bg-emerald-500/15 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.16em] text-emerald-200">
+              <Building2 className="h-3.5 w-3.5 text-emerald-300" aria-hidden />
+              <span>Path 2 · White-Label Client Studios</span>
+            </span>
+            <p className="!mb-0 text-[11px] sm:text-xs font-semibold uppercase tracking-[0.18em] text-emerald-300">
+              <TrendingUp className="me-1.5 inline h-3.5 w-3.5 align-[-2px] text-emerald-400" aria-hidden />
+              <span>{copy.eyebrow}</span>
+            </p>
+          </div>
 
           <h2 className="text-balance text-3xl font-bold tracking-tight text-white sm:text-4xl lg:text-5xl">
             {localizeMoneyText(copy.title)}{' '}

@@ -149,13 +149,15 @@ describe('Blueprint Storyboard Player helpers', () => {
     const gatewaySrc = readSource('src/components/landing/DualTrackGatewayStrip.tsx')
     const landingCopySrc = readSource('src/config/landing/worldClassLandingCopy.ts')
 
-    // Mounted right after DualTrackGatewayStrip and ahead of StudioGuidedTourSection
-    const gatewayIdx = landingSrc.indexOf('<DualTrackGatewayStrip />')
+    // Mounted at the opening of Act 02 (How SceneFlow Works), ahead of StudioGuidedTourSection and DualTrackGatewayStrip (Act 03 Monetization)
+    const howItWorksIdx = landingSrc.indexOf('id="how-it-works"')
     const spotlightIdx = landingSrc.indexOf('<BlueprintStoryboardSpotlight />')
     const tourIdx = landingSrc.indexOf('<StudioGuidedTourSection />')
-    expect(gatewayIdx).toBeGreaterThan(-1)
-    expect(spotlightIdx).toBeGreaterThan(gatewayIdx)
+    const gatewayIdx = landingSrc.indexOf('<DualTrackGatewayStrip')
+    expect(howItWorksIdx).toBeGreaterThan(-1)
+    expect(spotlightIdx).toBeGreaterThan(howItWorksIdx)
     expect(tourIdx).toBeGreaterThan(spotlightIdx)
+    expect(gatewayIdx).toBeGreaterThan(tourIdx)
 
     // Clearly communicates < 30 min turnaround, 15-chapter storyboard vs Full 4K distinction, and automated self-service sharing
     expect(spotlightSrc).toContain('Under 30 Minutes')

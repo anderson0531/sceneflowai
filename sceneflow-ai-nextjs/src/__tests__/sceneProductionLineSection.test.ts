@@ -36,18 +36,18 @@ describe('SceneProductionLineSection (10-Station Scene Production Line)', () => 
     }
   })
 
-  it('mounts in LandingPageClient after StudioGuidedTourSection and before ProductionExamplesSection', () => {
+  it('mounts in LandingPageClient inside Act 02 (How It Works) after StudioGuidedTourSection and before KeyFeaturesSection', () => {
     const landingSrc = readFileSync(
       join(process.cwd(), 'src/app/LandingPageClient.tsx'),
       'utf8'
     )
     const tourIdx = landingSrc.indexOf('<StudioGuidedTourSection />')
     const lineIdx = landingSrc.indexOf('<SceneProductionLineSection />')
-    const examplesIdx = landingSrc.indexOf('<ProductionExamplesSection />')
+    const featuresIdx = landingSrc.indexOf('<KeyFeaturesSection />')
 
     expect(tourIdx).toBeGreaterThan(-1)
     expect(lineIdx).toBeGreaterThan(tourIdx)
-    expect(examplesIdx).toBeGreaterThan(lineIdx)
+    expect(featuresIdx).toBeGreaterThan(lineIdx)
   })
 
   it('renders the section and all 10 bespoke station visuals cleanly in both baseline and directed modes', () => {

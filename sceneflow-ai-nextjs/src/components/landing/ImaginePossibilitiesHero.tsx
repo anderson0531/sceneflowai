@@ -588,10 +588,16 @@ export function ImaginePossibilitiesHero() {
                   type="button"
                   title={isEnLocale ? 'White-Label Studios' : studioCopy.heroDock.businessCta}
                   onClick={() => {
-                    const target =
-                      document.getElementById('white-label-studios') ||
-                      document.getElementById('video-services')
-                    target?.scrollIntoView({ behavior: 'smooth' })
+                    if (typeof window !== 'undefined') {
+                      window.history.replaceState(null, '', '#white-label-studios')
+                      window.dispatchEvent(new HashChangeEvent('hashchange'))
+                    }
+                    requestAnimationFrame(() => {
+                      const target =
+                        document.getElementById('white-label-studios') ||
+                        document.getElementById('video-services')
+                      target?.scrollIntoView({ behavior: 'smooth' })
+                    })
                   }}
                   className="inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 sm:gap-2 rounded-xl sm:rounded-full border border-emerald-400/40 bg-black/65 px-3 py-2.5 sm:px-5 sm:py-3 text-xs sm:text-base font-semibold text-white backdrop-blur-md transition-colors hover:border-emerald-300 hover:bg-emerald-950/60 sm:w-auto cursor-pointer"
                 >

@@ -9,11 +9,13 @@ import {
   Flame,
   Globe,
   Layers,
+  Mic,
   ShieldCheck,
   Sparkles,
   TrendingUp,
   Tv,
   Users,
+  Zap,
 } from 'lucide-react'
 import { MobileDisclosure } from '@/components/landing/MobileDisclosure'
 import { openPrelaunchAccessModal } from '@/components/landing/PrelaunchAccessModal'
@@ -67,7 +69,7 @@ const MONETIZATION_LAYERS = [
 export function IndieCreatorMonetizationSection() {
   const locale = useLocale()
   const prelaunchOnly = isPrelaunchAccessModeEnabled()
-  const [mobileLane, setMobileLane] = useState<'docs' | 'scifi'>('docs')
+  const [mobileLane, setMobileLane] = useState<'scifi' | 'docs' | 'podcast'>('scifi')
 
   const scrollTo = (id: string, fallbackId?: string) => {
     const el =
@@ -84,25 +86,25 @@ export function IndieCreatorMonetizationSection() {
         {/* Header + Living-Room Smart TV Visual Anchor */}
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-center">
           <div className="lg:col-span-7 text-center lg:text-start">
-            <div className="inline-flex items-center gap-2 rounded-full border border-indigo-400/35 bg-indigo-500/15 px-3.5 py-1 text-xs font-semibold uppercase tracking-[0.16em] text-indigo-200">
+            <div className="inline-flex items-center gap-2 rounded-lg border border-indigo-400/35 bg-indigo-500/15 px-3.5 py-1 text-xs font-semibold uppercase tracking-[0.16em] text-indigo-200">
               <Tv className="h-3.5 w-3.5 text-indigo-300" aria-hidden />
-              Solo AI Film Studios &amp; Indie Channels · Wide-Open Market
+              Path 1 · Social Media &amp; Smart TV Monetization · With Automation
             </div>
             <h2 className="mt-4 text-2xl font-bold tracking-tight text-white sm:text-4xl lg:text-5xl">
-              Own the Living-Room Smart TV Shift.{' '}
+              Automate Cinematic, Documentary &amp; Podcast Series.{' '}
               <span className="bg-gradient-to-r from-indigo-300 via-cyan-300 to-emerald-300 bg-clip-text text-transparent">
-                Build a Monetized Indie Studio.
+                Own Smart TV &amp; Social Reach.
               </span>
             </h2>
             <p className="mt-3 sm:mt-4 text-sm leading-relaxed text-slate-300 sm:text-base">
               Audiences increasingly watch more{' '}
               <strong className="text-white">
-                YouTube documentaries, science deep-dives, and indie full movies on living-room
-                Smart TVs
+                YouTube documentaries, indie cinema features, and video podcast series on
+                living-room Smart TVs
               </strong>{' '}
-              than legacy streaming apps. Solo AI studios with under 25K subscribers are already
-              hitting 500K–1M+ views in 24 hours—and SceneFlow gives you the continuity and
-              distribution stack to win.
+              than legacy streaming apps. Lock one Series Bible, automate repeatable episode
+              production and 70+ language MLA dubs, and stack five compounding social &amp;
+              streaming revenue layers.
             </p>
           </div>
 
@@ -125,92 +127,134 @@ export function IndieCreatorMonetizationSection() {
           </div>
         </div>
 
-        {/* Mobile 2-Tab Lane Switcher (< lg) to cut stacked vertical wall in half */}
+        {/* Mobile 3-Tab Series Lane Switcher (< lg) */}
         <div
-          className="mt-6 grid grid-cols-2 gap-1.5 rounded-xl border border-white/10 bg-slate-900/85 p-1 lg:hidden"
+          className="mt-6 grid grid-cols-3 gap-1.5 rounded-xl border border-white/10 bg-slate-900/85 p-1 lg:hidden"
           role="tablist"
-          aria-label="Choose Indie Studio Lane"
+          aria-label="Choose Social Media Series Lane"
         >
           <button
             type="button"
             role="tab"
-            title="Lane 1: High-RPM Smart TV Binge"
-            aria-selected={mobileLane === 'docs'}
-            onClick={() => setMobileLane('docs')}
-            className={`min-h-[40px] rounded-lg px-2.5 py-2 text-xs font-bold transition-colors cursor-pointer ${
-              mobileLane === 'docs'
-                ? 'bg-cyan-500/20 text-cyan-100 border border-cyan-400/50'
-                : 'text-slate-300 border border-transparent'
-            }`}
-          >
-            {localizeUsdText('Docs & Science · $4–$10 RPM', locale)}
-          </button>
-          <button
-            type="button"
-            role="tab"
-            title="Lane 2: Shared-Universe Sci-Fi & Movies"
+            title="Lane 1: Cinematic Series & Full Movies"
             aria-selected={mobileLane === 'scifi'}
             onClick={() => setMobileLane('scifi')}
-            className={`min-h-[40px] rounded-lg px-2.5 py-2 text-xs font-bold transition-colors cursor-pointer ${
+            className={`min-h-[40px] rounded-lg px-2 py-2 text-[11px] font-bold transition-colors cursor-pointer ${
               mobileLane === 'scifi'
                 ? 'bg-indigo-500/25 text-indigo-100 border border-indigo-400/50'
                 : 'text-slate-300 border border-transparent'
             }`}
           >
-            Sci-Fi &amp; Movies · Hype IP
+            Cinematic
+          </button>
+          <button
+            type="button"
+            role="tab"
+            title="Lane 2: Documentaries & Science Deep-Dives"
+            aria-selected={mobileLane === 'docs'}
+            onClick={() => setMobileLane('docs')}
+            className={`min-h-[40px] rounded-lg px-2 py-2 text-[11px] font-bold transition-colors cursor-pointer ${
+              mobileLane === 'docs'
+                ? 'bg-cyan-500/20 text-cyan-100 border border-cyan-400/50'
+                : 'text-slate-300 border border-transparent'
+            }`}
+          >
+            Documentary
+          </button>
+          <button
+            type="button"
+            role="tab"
+            title="Lane 3: Automated Video Podcast Series"
+            aria-selected={mobileLane === 'podcast'}
+            onClick={() => setMobileLane('podcast')}
+            className={`min-h-[40px] rounded-lg px-2 py-2 text-[11px] font-bold transition-colors cursor-pointer ${
+              mobileLane === 'podcast'
+                ? 'bg-fuchsia-500/20 text-fuchsia-100 border border-fuchsia-400/50'
+                : 'text-slate-300 border border-transparent'
+            }`}
+          >
+            Podcasts
           </button>
         </div>
 
-        {/* Two Winning Solo Studio Lanes */}
-        <div className="mt-4 lg:mt-10 grid grid-cols-1 gap-5 lg:grid-cols-2">
-          <div
-            className={`rounded-2xl border border-cyan-500/25 bg-slate-900/80 p-5 sm:p-6 ${
-              mobileLane === 'docs' ? 'block' : 'hidden lg:block'
-            }`}
-          >
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-cyan-400/35 bg-cyan-500/15 px-3 py-0.5 text-[11px] font-semibold text-cyan-200">
-                Lane 1 · High-RPM Smart TV Binge
-              </span>
-              <span className="text-xs font-semibold text-emerald-300">
-                {localizeUsdText('$4–$10+ Tier-1 RPM', locale)}
-              </span>
-            </div>
-            <h3 className="mt-3 text-lg sm:text-xl font-bold text-white">
-              Documentaries, Science Deep-Dives &amp; Historical Docudramas
-            </h3>
-            <p className="mt-2 text-xs sm:text-sm leading-relaxed text-slate-300">
-              Living-room viewers actively search for 30–60 minute deep dives on space, physics,
-              ancient civilizations, engineering marvels, and true business history. Combine
-              Express 4K Cinema with selective Full-Motion historical reenactments for ultra-low
-              compute cost, high retention, and zero graphic-violence ad restrictions.
-            </p>
-          </div>
-
+        {/* Three Automated Social Media & Smart TV Series Lanes */}
+        <div className="mt-4 lg:mt-10 grid grid-cols-1 gap-5 lg:grid-cols-3">
           <div
             className={`rounded-2xl border border-indigo-500/30 bg-slate-900/80 p-5 sm:p-6 ${
               mobileLane === 'scifi' ? 'block' : 'hidden lg:block'
             }`}
           >
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-indigo-400/35 bg-indigo-500/15 px-3 py-0.5 text-[11px] font-semibold text-indigo-200">
-                Lane 2 · Viral Breakout &amp; Fandom IP
+              <span className="inline-flex items-center gap-1.5 rounded-lg border border-indigo-400/35 bg-indigo-500/15 px-2.5 py-0.5 text-[11px] font-semibold text-indigo-200">
+                <Clapperboard className="h-3 w-3" aria-hidden />
+                Lane 1 · Cinematic Series
               </span>
-              <span className="inline-flex items-center gap-1 text-xs font-semibold text-amber-300">
+              <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-amber-300">
                 <Flame className="h-3.5 w-3.5" aria-hidden />
-                7-Day YouTube Hype Multiplier
+                7-Day Hype IP
               </span>
             </div>
-            <h3 className="mt-3 text-lg sm:text-xl font-bold text-white">
-              Shared-Universe Sci-Fi / Thriller Series &amp; (Full Movie) Features
+            <h3 className="mt-3 text-lg font-bold text-white">
+              Shared-Universe Sci-Fi / Drama Series &amp; (Full Movie) Features
             </h3>
             <p className="mt-2 text-xs sm:text-sm leading-relaxed text-slate-300">
-              Lock one original universe in Series Room, ship monthly episodes, then package
-              45–60 minute <strong className="text-white">(Full Movie)</strong> cuts for TV movie
-              night. Route dialogue &amp; character continuity to{' '}
-              <strong className="text-white">Veo 3.1</strong> and kinetic action choreography to{' '}
-              <strong className="text-white">Kling</strong>—then mobilize subscribers in Hour 1 to
-              hit YouTube&rsquo;s Hype Leaderboard.
+              Lock cast, locations, and tone in Series Room, automate recurring episodes, then
+              package 45–60 minute <strong className="text-white">(Full Movie)</strong> cuts for TV
+              movie night. Route dialogue continuity to <strong className="text-white">Veo 3.1</strong>{' '}
+              and kinetic action to <strong className="text-white">Kling</strong>—then trigger
+              Hour-1 YouTube Hype alerts.
+            </p>
+          </div>
+
+          <div
+            className={`rounded-2xl border border-cyan-500/25 bg-slate-900/80 p-5 sm:p-6 ${
+              mobileLane === 'docs' ? 'block' : 'hidden lg:block'
+            }`}
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="inline-flex items-center gap-1.5 rounded-lg border border-cyan-400/35 bg-cyan-500/15 px-2.5 py-0.5 text-[11px] font-semibold text-cyan-200">
+                <Tv className="h-3 w-3" aria-hidden />
+                Lane 2 · Documentary Series
+              </span>
+              <span className="text-[11px] font-semibold text-emerald-300">
+                {localizeUsdText('$4–$10+ Tier-1 RPM', locale)}
+              </span>
+            </div>
+            <h3 className="mt-3 text-lg font-bold text-white">
+              Documentaries, Science Deep-Dives &amp; Historical Docudramas
+            </h3>
+            <p className="mt-2 text-xs sm:text-sm leading-relaxed text-slate-300">
+              Living-room viewers actively binge 30–60 minute deep dives on space, physics, ancient
+              civilizations, engineering marvels, and business history. Combine Express 4K Cinema
+              with automated historical reenactments for ultra-low compute cost, high retention, and
+              advertiser-friendly RPMs.
+            </p>
+          </div>
+
+          <div
+            className={`rounded-2xl border border-fuchsia-500/30 bg-slate-900/80 p-5 sm:p-6 ${
+              mobileLane === 'podcast' ? 'block' : 'hidden lg:block'
+            }`}
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="inline-flex items-center gap-1.5 rounded-lg border border-fuchsia-400/35 bg-fuchsia-500/15 px-2.5 py-0.5 text-[11px] font-semibold text-fuchsia-200">
+                <Mic className="h-3 w-3" aria-hidden />
+                Lane 3 · Podcast Series
+              </span>
+              <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-cyan-300">
+                <Zap className="h-3.5 w-3.5" aria-hidden />
+                Automated Cadence
+              </span>
+            </div>
+            <h3 className="mt-3 text-lg font-bold text-white">
+              Automated Video Podcast &amp; Visual-Essay Series
+            </h3>
+            <p className="mt-2 text-xs sm:text-sm leading-relaxed text-slate-300">
+              Run weekly multi-host shows, investigative explainers, or commentary networks with
+              consistent studio sets and cloned/licensed voices. Automatically generate full 16:9
+              YouTube &amp; Spotify Video episodes,{' '}
+              <strong className="text-white">70+ language MLA dubs</strong>, and vertical
+              Shorts/Reels highlight clips for omnichannel sponsorship revenue.
             </p>
           </div>
         </div>

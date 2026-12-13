@@ -1,10 +1,15 @@
 'use client'
 
+import { useEffect, useState } from 'react'
 import dynamic from 'next/dynamic'
 import { useLocale } from 'next-intl'
 import { Header } from './components/Header'
 import { ImaginePossibilitiesHero } from '@/components/landing/ImaginePossibilitiesHero'
-import { DualTrackGatewayStrip } from '@/components/landing/DualTrackGatewayStrip'
+import { LandingActDivider } from '@/components/landing/LandingActDivider'
+import {
+  DualTrackGatewayStrip,
+  type MonetizeTrackFilter,
+} from '@/components/landing/DualTrackGatewayStrip'
 import { BlueprintStoryboardSpotlight } from '@/components/landing/BlueprintStoryboardSpotlight'
 import StudioGuidedTourSection from '@/components/landing/StudioGuidedTourSection'
 import { SceneProductionLineSection } from '@/components/landing/SceneProductionLineSection'
@@ -33,9 +38,37 @@ const PrelaunchAccessModal = dynamic(
   { ssr: false }
 )
 
+const SOCIAL_MONETIZE_HASHES = new Set(['indie-creator-monetization'])
+const WHITE_LABEL_MONETIZE_HASHES = new Set([
+  'white-label-studios',
+  'white-label-studio',
+  'video-services',
+  'immersive-tour',
+])
+
 export default function LandingPageClient() {
   const locale = useLocale()
   const prelaunchOnly = isPrelaunchAccessModeEnabled()
+  const [monetizeTrack, setMonetizeTrack] = useState<MonetizeTrackFilter>('all')
+
+  // Automatically reveal the corresponding monetization track when deep-linking via hash or header nav
+  useEffect(() => {
+    const syncTrackFromHash = () => {
+      const hash = window.location.hash.replace(/^#/, '')
+      if (!hash) return
+      if (SOCIAL_MONETIZE_HASHES.has(hash)) {
+        setMonetizeTrack((prev) => (prev === 'whitelabel' ? 'all' : prev))
+      } else if (WHITE_LABEL_MONETIZE_HASHES.has(hash)) {
+        setMonetizeTrack((prev) => (prev === 'social' ? 'all' : prev))
+      }
+    }
+    syncTrackFromHash()
+    window.addEventListener('hashchange', syncTrackFromHash)
+    return () => window.removeEventListener('hashchange', syncTrackFromHash)
+  }, [])
+
+  const showSocialMonetize = monetizeTrack === 'all' || monetizeTrack === 'social'
+  const showWhiteLabelMonetize = monetizeTrack === 'all' || monetizeTrack === 'whitelabel'
 
   return (
     <div id="main-content" className="min-h-screen bg-gray-950 text-white overflow-x-clip">
@@ -46,54 +79,74 @@ export default function LandingPageClient() {
       {prelaunchOnly ? <PrelaunchAccessModal /> : null}
       {prelaunchOnly ? <ExitIntentPopup /> : null}
 
-      {/* 1. Full-Bleed Cinematic 6-Genre Dubbed Trailer Showcase */}
+      {/* ACT 0 · HERO ("WOW") — Full-Bleed Cinematic 6-Genre Dubbed Trailer Showcase */}
       <ImaginePossibilitiesHero />
 
-      {/* 1b. Dual-Track Self-Selection Strip (Global Creators vs. White-Label VSPs) */}
-      <DualTrackGatewayStrip />
-
-      {/* 1c. Shared Blueprint & 15-Chapter Storyboard Player (< 30 Min vs Full 4K Production) */}
-      <BlueprintStoryboardSpotlight />
-
-      {/* 2. Guided 4-Room Studio Visual Tour (Creator / Business Lens) */}
-      <StudioGuidedTourSection />
-
-      {/* 2b. Interactive 10-Station Scene Production Line (Expert Baseline + Voice/Text Directing) */}
-      <SceneProductionLineSection />
-
-      {/* 3. Playable Production Examples Across 6 Genres */}
+      {/* ACT 1 · WHAT SCENEFLOW IS — Playable 6-Format Proof + Longform Continuity Craft */}
+      <LandingActDivider
+        id="what-is-sceneflow"
+        actNumber="Act 01"
+        eyebrow="What SceneFlow Is"
+        headline="An Automated AI Film Studio for Continuity-Locked Long-Form Cinema — Not 10-Second Clips."
+        summary="Inspect live 6-genre productions and see how SceneFlow locks characters, locations, wardrobe, and 70+ language narration across 1-hour+ features and multi-episode series."
+        accent="cyan"
+        showNvidiaBadge
+        quickLinks={[
+          { id: 'production-examples', label: '6 Playable Formats' },
+          { id: 'longform-differentiation', label: 'Longform Continuity Craft' },
+          { id: 'how-it-works', label: 'Jump to How It Works' },
+          { id: 'monetize', label: 'Jump to How to Monetize' },
+        ]}
+      />
       <ProductionExamplesSection />
-
-      {/* 4. Featured Interactive Longform Blueprint · 1-Hour+ Feature OR Multi-Episode Series */}
       <LongformCinemaCraftShowcase
         variant="studio"
         locale={resolveClientPortalLocale(locale)}
       />
 
-      {/* 4b. Solo AI Film Studio & Living-Room Smart TV Indie Monetization */}
-      <IndieCreatorMonetizationSection />
-
-      {/* 5. Video Business Engine & Monthly Profit Estimator */}
-      <VideoServicesSpotlightSection />
-
-      {/* 5b. SceneFlow Immersive Tour — 60+ Min Agent-Directed Living Property Explorer */}
-      <ImmersiveTourSpotlightSection />
-
-      {/* 6. Curated Studio Capabilities Explorer */}
+      {/* ACT 2 · HOW SCENEFLOW WORKS — 30-Min Blueprint -> 4-Room Studio -> 10-Station Line -> Studio Atlas */}
+      <LandingActDivider
+        id="how-it-works"
+        actNumber="Act 02"
+        eyebrow="How SceneFlow Works"
+        headline="From Concept to Shareable Storyboard in Under 30 Minutes — Then Automated 4K Master Production."
+        summary="Walk through the 2-stage Blueprint workflow, the 4 studio rooms, the 10-station directed production line, and the interactive Studio Atlas."
+        accent="violet"
+        quickLinks={[
+          { id: 'shared-blueprint-player', label: '30-Min Storyboard' },
+          { id: 'studio-tour', label: '4-Room Studio Tour' },
+          { id: 'scene-production-line', label: '10-Station Line' },
+          { id: 'key-features', label: 'Interactive Studio Atlas' },
+        ]}
+      />
+      <BlueprintStoryboardSpotlight />
+      <StudioGuidedTourSection />
+      <SceneProductionLineSection />
       <KeyFeaturesSection />
-
-      {/* 7. Zero-Learning-Curve Studio Academy Onboarding + Pricing */}
       <StudioAcademyGuaranteeStrip />
-      <PricingCredits />
 
-      {/* 8. Trust, IP Safeguard & Google Cloud Infrastructure + Originals Seed */}
+      {/* ACT 3 · HOW TO MONETIZE SCENEFLOW — Unified Dual-Path Revenue Chapter */}
+      <DualTrackGatewayStrip
+        activeTrack={monetizeTrack}
+        onSelectTrack={setMonetizeTrack}
+      />
+
+      {/* Path 1 · Social Media & Smart TV Monetization (Cinematic, Documentary & Automated Podcast Series) */}
+      {showSocialMonetize ? <IndieCreatorMonetizationSection /> : null}
+
+      {/* Path 2 · White-Label Client Studios (Video Memoirs, Real Estate + 8K 360° Tours, Training & Brand) */}
+      {showWhiteLabelMonetize ? (
+        <>
+          <VideoServicesSpotlightSection />
+          <ImmersiveTourSpotlightSection />
+        </>
+      ) : null}
+
+      {/* ACT 4 · CREDIT PRICING, TRUST & ACTION */}
+      <PricingCredits />
       <TrustSafeguardSection />
       <ForFilmmakersSection />
-
-      {/* 8b. Founding Team & Leadership */}
       <FounderSection />
-
-      {/* 9. High-Contrast Final CTA & Footer */}
       <FinalCTA />
       <Footer />
     </div>

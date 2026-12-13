@@ -21,12 +21,14 @@ export function Footer() {
   const isEnLocale = !locale || locale === 'en'
   const footerLinks = {
     product: [
-      { name: tNav.has('studioTour') ? tNav('studioTour') : 'Studio Tour', href: '#studio-tour' },
-      { name: tNav('productionExamples'), href: '#production-examples' },
-      { name: t('links.features'), href: '#key-features' },
+      { name: isEnLocale ? 'What SceneFlow Is' : tNav('productionExamples'), href: '#what-is-sceneflow' },
+      { name: isEnLocale ? 'How SceneFlow Works' : (tNav.has('studioTour') ? tNav('studioTour') : 'Studio Tour'), href: '#how-it-works' },
+      { name: isEnLocale ? 'Interactive Studio Atlas' : t('links.features'), href: '#key-features' },
       { name: isEnLocale ? 'Credit Pricing' : t('links.pricing'), href: '#credit-pricing' },
     ],
     resources: [
+      { name: isEnLocale ? 'How to Monetize' : 'How to Monetize', href: '#monetize' },
+      { name: 'Social Media & Smart TV', href: '#indie-creator-monetization' },
       {
         name: isEnLocale
           ? 'White-Label Studios'
@@ -59,10 +61,16 @@ export function Footer() {
   ]
 
   const scrollToSection = (sectionId: string) => {
-    const element = document.getElementById(sectionId)
-    if (element) {
-      element.scrollIntoView({ behavior: 'smooth' })
+    if (typeof window !== 'undefined') {
+      window.history.replaceState(null, '', `#${sectionId}`)
+      window.dispatchEvent(new HashChangeEvent('hashchange'))
     }
+    requestAnimationFrame(() => {
+      const element = document.getElementById(sectionId)
+      if (element) {
+        element.scrollIntoView({ behavior: 'smooth' })
+      }
+    })
   }
 
   return (
