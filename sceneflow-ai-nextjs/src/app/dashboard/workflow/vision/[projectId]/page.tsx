@@ -1248,9 +1248,17 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
         })
       }
 
-      const fullIncomingScenes =
-        bodyToSend?.metadata?.visionPhase?.script?.script?.scenes ??
-        bodyToSend?.metadata?.visionPhase?.script?.scenes
+      // `refreshQueuedScriptPut` narrows `bodyToSend` to `persistSceneIds` and sets
+      // `bodyToSend.partialSceneBatch = true` (leaving the original `body.partialSceneBatch`
+      // undefined). Never treat a pre-delta partial subset as the full scene list when
+      // advancing `saveBaselineRef` — doing so would shrink `sceneOrderIds` and wipe
+      // digests for all untouched scenes, forcing the next save (e.g. Express sync) to
+      // re-upload every scene in the project.
+      const isPreDeltaPartial = Boolean(body.partialSceneBatch || bodyToSend.partialSceneBatch)
+      const fullIncomingScenes = isPreDeltaPartial
+        ? undefined
+        : (bodyToSend?.metadata?.visionPhase?.script?.script?.scenes ??
+           bodyToSend?.metadata?.visionPhase?.script?.scenes)
 
       // Delta-diff against last saved server baseline & peel off any `persistProduction`
       // scenes into lightweight per-scene PATCH calls so full-project PUTs never 413.
@@ -1406,7 +1414,7 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
             last = await putOne(
               batches[i],
               `${label}#${i + 1}/${batches.length}`,
-              isFinal && !body.partialSceneBatch && Array.isArray(fullIncomingScenes)
+              isFinal && !isPreDeltaPartial && Array.isArray(fullIncomingScenes)
                 ? fullIncomingScenes
                 : undefined
             )
@@ -1416,7 +1424,7 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
           advanceSaveBaselineAfterPut(
             saveBaselineRef.current,
             bodyToSend,
-            !body.partialSceneBatch && Array.isArray(fullIncomingScenes)
+            !isPreDeltaPartial && Array.isArray(fullIncomingScenes)
               ? fullIncomingScenes
               : undefined
           )
@@ -1427,7 +1435,7 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
       return putOne(
         bodyToSend,
         label,
-        !body.partialSceneBatch && Array.isArray(fullIncomingScenes)
+        !isPreDeltaPartial && Array.isArray(fullIncomingScenes)
           ? fullIncomingScenes
           : undefined
       )
@@ -1721,7 +1729,24 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
       const finalScore = totalStoryboardMediaScore(finalScenes)
       if (finalScore > dbScore || renumberedOnRehydrate) {
         await persistVisionScriptScenes(finalScenes, 'rehydrateScriptFromProject-repair')
+        return
       }
+    }
+
+    if (saveBaselineRef.current.initialized) {
+      advanceSaveBaselineAfterPut(
+        saveBaselineRef.current,
+        {
+          metadata: {
+            visionPhase: {
+              script: sanitizedScript,
+              ...(serverTranslations ? { translations: serverTranslations } : {}),
+              ...(serverPlayerLabels ? { playerLabels: serverPlayerLabels } : {}),
+            },
+          },
+        },
+        finalScenes
+      )
     }
   }, [persistVisionScriptScenes, updateProjectState])
 
@@ -9208,6 +9233,12 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
         setObjectReferences(hydrated.objectReferences)
         setLocationReferences(hydrated.locationReferences)
 
+        // Normalize Postgres JSONB key order in script dialogue/segments before capturing
+        // the server baseline so `sanitizeScriptDialogueLines` never falsely marks untouched
+        // scenes dirty in delta saves.
+        if (fullProj?.metadata?.visionPhase?.script) {
+          sanitizeScriptDialogueLines(fullProj.metadata.visionPhase.script)
+        }
         // Update server baseline from the full server snapshot so Phase 2 & subsequent
         // delta PUTs compare against real URLs rather than Phase 1 'deferred' sentinels.
         saveBaselineRef.current = captureSaveBaselineFromMetadata(fullProj.metadata)
@@ -10656,6 +10687,12 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
       } else {
         console.warn('[Load Project] Production GET skipped:', productionRes?.status ?? 'network_error')
       }
+      // Normalize Postgres JSONB key order in script dialogue/segments before capturing
+      // the server baseline so `sanitizeScriptDialogueLines` does not reorder keys on
+      // every scene and cause delta saves to re-upload all 26 unchanged scenes.
+      if (rawProj?.metadata?.visionPhase?.script) {
+        sanitizeScriptDialogueLines(rawProj.metadata.visionPhase.script)
+      }
       // Capture raw server-loaded metadata & production baseline BEFORE client migrations
       // so delta saves only upload scenes & slices that actually changed.
       saveBaselineRef.current = captureSaveBaselineFromMetadata(rawProj.metadata)
@@ -10778,6 +10815,8 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
       })
       if (visionPhase) {
         let loadedScript: any = visionPhase.script ?? null
+        let hasLoadMigration = false
+        let finalMetadata: Record<string, any> | null = null
 
         if (visionPhase.script) {
           // Migrate audio structure if needed
@@ -10807,7 +10846,7 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
           const beatMigration = migrateProjectToBeats(segmentMigration.metadata)
           const startFrameMigration = migrateProjectBeatsToStartFrameOnly(beatMigration.metadata)
           const setContextMigration = migrateProjectBeatSetContext(startFrameMigration.metadata)
-          const finalMetadata = setContextMigration.metadata
+          finalMetadata = setContextMigration.metadata
           const finalScript = finalMetadata.visionPhase?.script ?? migratedScript
           loadedScript = finalScript
 
@@ -10841,10 +10880,7 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
                 migratedSceneCount: setContextMigration.migratedSceneCount,
               })
             }
-            queuePersist(
-              { metadata: finalMetadata, persistProduction: true },
-              'loadProject-migration'
-            )
+            hasLoadMigration = true
           }
           
           setScript(sanitizeScriptDialogueLines(finalScript))
@@ -11131,27 +11167,54 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
                 }
               : loadedScript
 
+            const sanitizedNextScript = nextScript
+              ? sanitizeScriptDialogueLines(nextScript)
+              : loadedScript
             if (nextScript) {
-              loadedScript = nextScript
-              setScript(sanitizeScriptDialogueLines(nextScript))
+              loadedScript = sanitizedNextScript
+              setScript(sanitizedNextScript)
             }
             setScenes(finalScenes)
 
             updateProjectState({
               scenes: finalScenes,
-              script: nextScript ?? loadedScript,
+              script: sanitizedNextScript,
             })
 
-            queuePersist(
-              visionPhasePut({
-                scenes: finalScenes,
-                script: nextScript ?? loadedScript,
-              }),
-              'loadProject-mediaRepair'
-            )
+            if (hasLoadMigration && finalMetadata) {
+              finalMetadata = {
+                ...finalMetadata,
+                visionPhase: {
+                  ...(finalMetadata?.visionPhase || {}),
+                  scenes: finalScenes,
+                  script: sanitizedNextScript,
+                },
+              }
+              queuePersist(
+                { metadata: finalMetadata, persistProduction: true },
+                'loadProject-migration'
+              )
+              hasLoadMigration = false
+            } else {
+              queuePersist(
+                visionPhasePut({
+                  scenes: finalScenes,
+                  script: sanitizedNextScript,
+                }),
+                'loadProject-mediaRepair'
+              )
+            }
           } else {
             setScenes(finalScenes)
           }
+        }
+
+        if (hasLoadMigration && finalMetadata) {
+          queuePersist(
+            { metadata: finalMetadata, persistProduction: true },
+            'loadProject-migration'
+          )
+          hasLoadMigration = false
         }
         
         // Handle case where there are no characters but narrationVoice exists

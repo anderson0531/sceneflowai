@@ -1,3 +1,5 @@
+import fs from 'node:fs'
+import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 import {
   advanceSaveBaselineAfterPut,
@@ -6,6 +8,7 @@ import {
   extractPublishingMetadataPatch,
   mergePublishingMetadataPatch,
 } from '@/lib/projects/deltaProjectSave'
+import { refreshQueuedScriptPut } from '@/lib/projects/refreshQueuedScriptPut'
 import { splitScriptPutIntoFittingBatches } from '@/lib/projects/slimProjectPutPayload'
 import { mergeSceneArraysForPersistence } from '@/lib/storyboard/mergeSceneMedia'
 import { buildOAuthPopupHtmlResponse } from '@/lib/publish/oauthPopupResponse'
@@ -198,6 +201,78 @@ describe('deltaProjectSave — Dirty scene & slice diffing', () => {
       'promo-1791551192964',
     ])
     expect(merged[1].heading).toBe('SCENE 2 EDITED')
+  })
+
+  it('keeps untouched scene digests when persistSceneIds scopes a PUT to 2 scenes before Express sync', () => {
+    const loaded = buildHeavyMetadata(26)
+    const baseline = captureSaveBaselineFromMetadata(loaded)
+    expect(baseline.sceneOrderIds).toHaveLength(26)
+
+    // Simulate handleGenerateBeatFrameImage mutating scenes[0] + scenes[25] and saving with persistSceneIds
+    const cloned = JSON.parse(JSON.stringify(loaded))
+    cloned.visionPhase.script.script.scenes[0].beats[0].beatDirection = 'Updated beat 1 direction'
+    cloned.visionPhase.script.script.scenes[25].beats[0].beatDirection = 'Updated promo beat 1'
+
+    const rawBody = {
+      metadata: {
+        visionPhase: {
+          script: cloned.visionPhase.script,
+          scriptUpdatedAt: '2026-11-11T05:05:00.000Z',
+        },
+      },
+    }
+    const refreshed = refreshQueuedScriptPut(rawBody, {
+      liveScript: cloned.visionPhase.script,
+      replaceScript: true,
+      mintScriptUpdatedAt: true,
+      persistSceneIds: ['scene-1', 'scene-26'],
+    })
+    expect(refreshed.partialSceneBatch).toBe(true)
+    expect(refreshed.metadata?.visionPhase?.script?.script?.scenes).toHaveLength(2)
+
+    const delta = diffProjectPutAgainstBaseline(refreshed, baseline)
+    expect(delta.noOp).toBe(false)
+    expect(delta.body.partialSceneBatch).toBe(true)
+
+    // Pre-delta partial puts must pass `undefined` for `fullScenesAfterSave` so the other 24 digests survive
+    advanceSaveBaselineAfterPut(baseline, delta.body, undefined)
+    expect(baseline.sceneOrderIds).toHaveLength(26)
+    expect(baseline.sceneDigestsById.size).toBe(26)
+
+    // Immediately following syncVisionReferencesForExpress({ includeScript: true }) must be a 0-PUT no-op!
+    const expressSyncDiff = diffProjectPutAgainstBaseline(
+      {
+        metadata: {
+          visionPhase: {
+            characters: cloned.visionPhase.characters,
+            references: cloned.visionPhase.references,
+            script: cloned.visionPhase.script,
+          },
+        },
+      },
+      baseline
+    )
+    expect(expressSyncDiff.noOp).toBe(true)
+    expect(expressSyncDiff.dirtySceneIds).toEqual([])
+    expect(expressSyncDiff.omittedUnchangedScenes).toBe(26)
+  })
+
+  it('guards Vision page serializedProjectSave against partialSceneBatch baseline wipe and Express route against duplicate DB persists', () => {
+    const pageSrc = fs.readFileSync(
+      path.join(process.cwd(), 'src/app/dashboard/workflow/vision/[projectId]/page.tsx'),
+      'utf8'
+    )
+    expect(pageSrc).toContain(
+      'const isPreDeltaPartial = Boolean(body.partialSceneBatch || bodyToSend.partialSceneBatch)'
+    )
+    expect(pageSrc).not.toContain('!body.partialSceneBatch && Array.isArray(fullIncomingScenes)')
+
+    const expressRouteSrc = fs.readFileSync(
+      path.join(process.cwd(), 'src/app/api/vision/express/route.ts'),
+      'utf8'
+    )
+    expect(expressRouteSrc).toContain('fingerprintExpressPersistState')
+    expect(expressRouteSrc).toContain('lastPersistedFingerprint')
   })
 })
 

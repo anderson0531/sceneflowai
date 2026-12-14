@@ -199,7 +199,7 @@ export function mergeLiveScriptWithQueuedMedia(
   const mergedScenes = salvagedScenes.map((liveScene, index) => {
     const liveId = sceneIdentity(liveScene)
     const queuedScene = liveId ? queuedById.get(liveId) : queuedScenes[index]
-    if (!queuedScene) return liveScene
+    if (!queuedScene || queuedScene === liveScene) return liveScene
     const spread = {
       ...queuedScene,
       ...liveScene,

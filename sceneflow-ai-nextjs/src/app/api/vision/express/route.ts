@@ -15,6 +15,7 @@ import {
 } from '@/lib/vision/referenceReadiness'
 import { resolveProjectArtStyle } from '@/lib/vision/artStyle'
 import { mergeTranslationsByLanguage } from '@/lib/storyboard/playerTranslations'
+import { fastJsonFingerprint } from '@/lib/projects/deltaProjectSave'
 
 export const runtime = 'nodejs'
 export const maxDuration = 600
@@ -84,6 +85,35 @@ function getFreshDbScenes(freshVisionPhase: any): any[] {
     freshVisionPhase?.script?.scenes ||
     []
   )
+}
+
+/**
+ * Cheap fingerprint of the Express-mutable project slices so consecutive
+ * `onSceneCheckpoint` -> `onSceneComplete` -> final save hooks skip redundant
+ * full-project `SELECT ... FOR UPDATE` + JSONB `UPDATE` roundtrips when nothing
+ * changed since the last committed persist.
+ */
+function fingerprintExpressPersistState(
+  orchestratedProject: any,
+  sceneIndices?: number[]
+): string {
+  const visionPhase = orchestratedProject?.metadata?.visionPhase || {}
+  const allScenes = getOrchestratedScenes(orchestratedProject)
+  const scopedScenes =
+    Array.isArray(sceneIndices) && sceneIndices.length > 0
+      ? allScenes.filter(
+          (scene, idx) =>
+            sceneIndices.includes(idx) ||
+            scene?.cinematicType === 'promo' ||
+            scene?.isPromo === true
+        )
+      : allScenes
+  return fastJsonFingerprint({
+    scenes: scopedScenes,
+    lookbook: visionPhase.lookbook,
+    translations: visionPhase.translations,
+    playerLabels: visionPhase.playerLabels,
+  })
 }
 
 async function persistExpressScenes(
@@ -376,10 +406,16 @@ export async function POST(req: NextRequest) {
       }, 15_000)
 
       let persistChain: Promise<void> = Promise.resolve()
+      let lastPersistedFingerprint: string | null = null
       const enqueueCheckpointPersist = (auditLabel?: string): Promise<void> => {
         const next = persistChain.then(async () => {
           if (streamAbortController.signal.aborted) return
+          const nextFingerprint = fingerprintExpressPersistState(project, options.sceneIndices)
+          if (lastPersistedFingerprint && nextFingerprint === lastPersistedFingerprint) {
+            return
+          }
           await persistExpressScenes(projectId, project, options, auditLabel)
+          lastPersistedFingerprint = nextFingerprint
         })
         persistChain = next.catch(() => {})
         return next

@@ -182,6 +182,16 @@ describe('Phase 1 — Prompt Hygiene, Scale Anchors & Continuity Fixes', () => {
     expect(res.sanitizedPrompt.toLowerCase()).toContain('closed glass jar')
     expect(res.sanitizedPrompt.toLowerCase()).not.toContain('hollywood star')
   })
+
+  it('lintShotPromptConsistency does not flag changed=true for harmless whitespace when issues is empty', () => {
+    const res = lintShotPromptConsistency({
+      assetKind: 'still',
+      prompt: 'Elara Vance leans over the copper ledger in the archive vault.  Soft 2700K lamp light.',
+    })
+    expect(res.ok).toBe(true)
+    expect(res.issues).toEqual([])
+    expect(res.changed).toBe(false)
+  })
 })
 
 describe('Phase 2 — Self-Healing [Investigate] Diagnostic Engine', () => {

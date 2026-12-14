@@ -214,12 +214,14 @@ export function lintShotPromptConsistency(input: {
     })
   }
 
-  sanitized = sanitized.replace(/\s{2,}/g, ' ').replace(/\.\s*\./g, '.').trim()
+  if (issues.length > 0) {
+    sanitized = sanitized.replace(/\s{2,}/g, ' ').replace(/\.\s*\./g, '.').trim()
+  }
   const hasErrors = issues.some((i) => i.severity === 'error')
   return {
     ok: !hasErrors,
     issues,
     sanitizedPrompt: sanitized,
-    changed: sanitized !== original,
+    changed: issues.length > 0 && sanitized !== original,
   }
 }
