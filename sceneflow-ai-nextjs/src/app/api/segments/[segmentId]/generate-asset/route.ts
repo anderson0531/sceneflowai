@@ -67,6 +67,7 @@ import {
   promoteMethodForResolvedRefs,
   type MethodSelectionResult,
 } from '@/lib/vision/intelligentMethodSelection'
+import { getVeoModel } from '@/lib/config/modelConfig'
 import type { StemSeparationResult } from '@/lib/audio/stemSeparation'
 import { autoSanitizePrompt } from '@/utils/promptModerator'
 import { isVertexContentPolicyError } from '@/lib/generation/contentPolicy'
@@ -134,6 +135,8 @@ interface GenerateAssetRequest {
   frameRate?: 24 | 30
   thinkingLevel?: 'minimal' | 'low' | 'medium' | 'high'
   omniMultiShot?: boolean
+  /** Standard Vertex engine selector (false routes kinetic action F2V to Veo 3.1 predictLongRunning). */
+  preferOmni?: boolean
   qualityTier?: 'fast' | 'premium'  // Veo quality tier - FTV benefits from premium
   // Context for intelligent method selection
   segmentIndex?: number
@@ -233,6 +236,7 @@ export async function POST(
       frameRate,
       thinkingLevel,
       omniMultiShot,
+      preferOmni,
       qualityTier,  // User-selected quality tier (FTV defaults to premium)
       // Context for intelligent method selection
       segmentIndex = 0,
@@ -1122,7 +1126,9 @@ export async function POST(
           ? await resolveGenerationQuote({
               kind: 'clip',
               provider: 'google_vertex',
-              model: videoModel || undefined,
+              model:
+                videoModel ||
+                (preferOmni === false ? getVeoModel(qualityTier || 'fast') : undefined),
               resolution: resolution || (qualityTier === 'premium' ? '1080p' : '720p'),
               durationSeconds: previewDuration,
               audio: true,
@@ -1216,6 +1222,7 @@ export async function POST(
         frameRate,
         thinkingLevel,
         omniMultiShot,
+        preferOmni,
         qualityTier,
         guidePrompt,
         isEstablishingShot,

@@ -606,6 +606,27 @@ export async function POST(request: NextRequest) {
           userIdOrEmail: (project as any).user_id,
         })
 
+        let standaloneRefs: {
+          locationReferences?: any[]
+          objectReferences?: any[]
+        } | undefined
+        if (!referenceCatalogBlock) {
+          const visionRefs = ((project as any).metadata?.visionPhase?.references || {}) as Record<string, any>
+          if (
+            Array.isArray(visionRefs.locationReferences) ||
+            Array.isArray(visionRefs.objectReferences)
+          ) {
+            standaloneRefs = {
+              locationReferences: Array.isArray(visionRefs.locationReferences)
+                ? visionRefs.locationReferences
+                : undefined,
+              objectReferences: Array.isArray(visionRefs.objectReferences)
+                ? visionRefs.objectReferences
+                : undefined,
+            }
+          }
+        }
+
         // Story context is identical for every chunk, so build it once.
         const sharedContext = buildSharedScriptContext(
           treatment,
@@ -623,7 +644,8 @@ export async function POST(request: NextRequest) {
             ),
           }),
           referenceCatalogBlock,
-          decompositionPlan
+          decompositionPlan,
+          standaloneRefs
         )
 
         let sceneLimitWarning: { generated: number; allowed: number } | null = null
@@ -1702,6 +1724,61 @@ interface SharedScriptContext {
   languageBlock: string
 }
 
+function buildStandaloneBlueprintAssetsBlock(
+  treatment: any,
+  standaloneRefs?: { locationReferences?: any[]; objectReferences?: any[] }
+): string {
+  const seenLocations = new Set<string>()
+  const locations: string[] = []
+  const addLocation = (name?: string, detail?: string) => {
+    const cleanName = typeof name === 'string' ? name.trim() : ''
+    if (!cleanName) return
+    const key = cleanName.toLowerCase()
+    if (seenLocations.has(key) || locations.length >= 16) return
+    seenLocations.add(key)
+    const cleanDetail = typeof detail === 'string' ? detail.trim().slice(0, 140) : ''
+    locations.push(cleanDetail ? `• ${cleanName}: ${cleanDetail}` : `• ${cleanName}`)
+  }
+
+  for (const loc of standaloneRefs?.locationReferences || []) {
+    addLocation(loc?.location || loc?.name, loc?.description || loc?.atmosphere)
+  }
+  for (const loc of Array.isArray(treatment?.scene_descriptions) ? treatment.scene_descriptions : []) {
+    addLocation(loc?.name || loc?.location, loc?.description || loc?.atmosphere)
+  }
+
+  const seenProps = new Set<string>()
+  const props: string[] = []
+  const addProp = (name?: string, detail?: string) => {
+    const cleanName = typeof name === 'string' ? name.trim() : ''
+    if (!cleanName) return
+    const key = cleanName.toLowerCase()
+    if (seenProps.has(key) || props.length >= 16) return
+    seenProps.add(key)
+    const cleanDetail = typeof detail === 'string' ? detail.trim().slice(0, 140) : ''
+    props.push(cleanDetail ? `• ${cleanName}: ${cleanDetail}` : `• ${cleanName}`)
+  }
+
+  for (const prop of standaloneRefs?.objectReferences || []) {
+    addProp(prop?.name, prop?.description || prop?.significance)
+  }
+  for (const prop of Array.isArray(treatment?.prop_descriptions) ? treatment.prop_descriptions : []) {
+    addProp(prop?.name, prop?.description || prop?.significance)
+  }
+
+  if (locations.length === 0 && props.length === 0) return ''
+  const parts: string[] = ['=== BLUEPRINT LOCATIONS & KEY PROPS (KEEP CONSISTENT) ===']
+  if (locations.length > 0) {
+    parts.push('Locations (use consistent scene headings matching these locations when set here):')
+    parts.push(...locations)
+  }
+  if (props.length > 0) {
+    parts.push('Key Props (use exact prop names in beatDirection.keyProps when featured):')
+    parts.push(...props)
+  }
+  return parts.join('\n')
+}
+
 function buildSharedScriptContext(
   treatment: any,
   targetDuration: number,
@@ -1713,7 +1790,8 @@ function buildSharedScriptContext(
   seriesContinuityBlock: string = '',
   languageBlock: string = '',
   referenceCatalogBlock: string = '',
-  decompositionPlan?: SceneDecompositionPlan
+  decompositionPlan?: SceneDecompositionPlan,
+  standaloneRefs?: { locationReferences?: any[]; objectReferences?: any[] }
 ): SharedScriptContext {
   const intent = contentIntent || resolveContentIntentFromMetadata({ format, genre: treatment.genre })
   const policy = narrationPolicy ?? resolveNarrationPolicy({ format, treatment, contentIntent })
@@ -1808,6 +1886,10 @@ CHARACTER DETAILS:\n${characters.map((c: any) => {
       ? `\n\n${formatDecompositionPromptBlock(decompositionPlan)}`
       : ''
 
+  const standaloneBlueprintAssetsBlock = !referenceCatalogBlock
+    ? buildStandaloneBlueprintAssetsBlock(treatment, standaloneRefs)
+    : ''
+
   const storyBlock = `${formatLabel} TREATMENT:
 Title: ${treatment.title}
 Logline: ${treatment.logline}
@@ -1824,7 +1906,7 @@ ${characters.length > 0 ? `\n${buildCharacterDialogueExamples(characters)}` : ''
 ${storyBeatsText}
 ${decompositionBlock}
 ${seriesContinuityBlock ? `\n${seriesContinuityBlock}` : ''}
-${referenceCatalogBlock ? `\n${referenceCatalogBlock}` : ''}
+${referenceCatalogBlock ? `\n${referenceCatalogBlock}` : standaloneBlueprintAssetsBlock ? `\n${standaloneBlueprintAssetsBlock}` : ''}
 ${referenceCatalogBlock ? `\nREFERENCE ASSET SELECTION (MANDATORY):
 - Assign libraryAssetId from the catalog to each scene character when a catalog match exists.
 - Assign locationAssetId per scene heading when the location matches the catalog.

@@ -47,19 +47,19 @@ export function capPatchSize(patch: Record<string, unknown>): Record<string, unk
   if (Array.isArray(out.character_descriptions)) {
     out.character_descriptions = (out.character_descriptions as Array<Record<string, unknown>>).slice(
       0,
-      8
+      12
     )
   }
   if (Array.isArray(out.scene_descriptions)) {
     out.scene_descriptions = (out.scene_descriptions as Array<Record<string, unknown>>).slice(
       0,
-      8
+      12
     )
   }
   if (Array.isArray(out.prop_descriptions)) {
     out.prop_descriptions = (out.prop_descriptions as Array<Record<string, unknown>>).slice(
       0,
-      8
+      12
     )
   }
   return out

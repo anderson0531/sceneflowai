@@ -29,11 +29,11 @@ const baseConfig: VideoGenerationConfig = {
 }
 
 describe('resolveVideoGeneration', () => {
-  it('maps Draft + Standard to Vertex fast 720p with default reference sourceMethod', () => {
+  it('maps Draft + Standard to Vertex fast 720p with default auto per-shot sourceMethod', () => {
     expect(resolveVideoGeneration({ quality: 'draft', mode: 'standard' })).toEqual({
       quality: 'draft',
       mode: 'standard',
-      sourceMethod: 'reference',
+      sourceMethod: 'auto',
       videoProvider: 'vertex',
       qualityTier: 'fast',
       resolution: '720p',
@@ -42,11 +42,11 @@ describe('resolveVideoGeneration', () => {
     })
   })
 
-  it('maps Final + Standard to Vertex premium 1080p with default reference sourceMethod', () => {
+  it('maps Final + Standard to Vertex premium 1080p with default auto per-shot sourceMethod', () => {
     expect(resolveVideoGeneration({ quality: 'final', mode: 'standard' })).toEqual({
       quality: 'final',
       mode: 'standard',
-      sourceMethod: 'reference',
+      sourceMethod: 'auto',
       videoProvider: 'vertex',
       qualityTier: 'premium',
       resolution: '1080p',
@@ -55,7 +55,15 @@ describe('resolveVideoGeneration', () => {
     })
   })
 
-  it('allows Standard mode to opt into Frame (F2V) sourceMethod', () => {
+  it('allows Standard mode to opt into explicit Reference or Frame (F2V) sourceMethod', () => {
+    expect(
+      resolveVideoGeneration({ quality: 'draft', mode: 'standard', sourceMethod: 'reference' })
+    ).toMatchObject({
+      quality: 'draft',
+      mode: 'standard',
+      sourceMethod: 'reference',
+      videoProvider: 'vertex',
+    })
     expect(
       resolveVideoGeneration({ quality: 'draft', mode: 'standard', sourceMethod: 'frame' })
     ).toMatchObject({
@@ -149,15 +157,16 @@ describe('estimateVideoAgentCredits', () => {
 })
 
 describe('parse helpers', () => {
-  it('accepts draft/final, standard/creative, and reference/frame only', () => {
+  it('accepts draft/final, standard/creative, and auto/reference/frame only', () => {
     expect(parseVideoGenerationQuality('draft')).toBe('draft')
     expect(parseVideoGenerationQuality('final')).toBe('final')
     expect(parseVideoGenerationQuality('max')).toBeUndefined()
     expect(parseVideoGenerationMode('standard')).toBe('standard')
     expect(parseVideoGenerationMode('creative')).toBe('creative')
     expect(parseVideoGenerationMode('safety')).toBeUndefined()
+    expect(parseVideoSourceMethod('auto')).toBe('auto')
     expect(parseVideoSourceMethod('reference')).toBe('reference')
     expect(parseVideoSourceMethod('frame')).toBe('frame')
-    expect(parseVideoSourceMethod('auto')).toBeUndefined()
+    expect(parseVideoSourceMethod('invalid')).toBeUndefined()
   })
 })

@@ -401,7 +401,7 @@ export function finalizeStructuredRevisedScene(
   currentScene: Record<string, unknown>,
   preserveElements: PreserveElementInput[],
   context: { characters?: any[] },
-  options?: { revisionDepth?: RevisionDepth; targetBeats?: number }
+  options?: { revisionDepth?: RevisionDepth; targetBeats?: number; skipDirectionHash?: boolean }
 ): Record<string, unknown> {
   const revisionDepth = options?.revisionDepth ?? 'moderate'
   const isDeep = revisionDepth === 'deep'
@@ -466,7 +466,9 @@ export function finalizeStructuredRevisedScene(
 
   finalScene = relinkSceneCharacterIds(finalScene, context?.characters)
   finalScene = stampSceneBeatTarget(finalScene, options?.targetBeats)
-  finalScene = stampSceneDirectionContentHash(finalScene)
+  if (!options?.skipDirectionHash) {
+    finalScene = stampSceneDirectionContentHash(finalScene)
+  }
 
   return stampRevisionDepth(finalScene, revisionDepth)
 }
@@ -476,7 +478,7 @@ export function finalizeFlatRevisedScene(
   currentScene: Record<string, unknown>,
   preserveElements: PreserveElementInput[],
   context: { characters?: any[] },
-  options?: { revisionDepth?: RevisionDepth; targetBeats?: number }
+  options?: { revisionDepth?: RevisionDepth; targetBeats?: number; skipDirectionHash?: boolean }
 ): Record<string, unknown> {
   const revisionDepth = options?.revisionDepth ?? 'moderate'
   const isDeep = revisionDepth === 'deep'
@@ -519,7 +521,9 @@ export function finalizeFlatRevisedScene(
 
   finalScene = relinkSceneCharacterIds(finalScene, context?.characters)
   finalScene = stampSceneBeatTarget(finalScene, options?.targetBeats)
-  finalScene = stampSceneDirectionContentHash(finalScene)
+  if (!options?.skipDirectionHash) {
+    finalScene = stampSceneDirectionContentHash(finalScene)
+  }
 
   return stampRevisionDepth(finalScene, revisionDepth)
 }

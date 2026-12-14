@@ -275,6 +275,7 @@ export interface DirectorConsoleProps {
       frameRate?: 24 | 30
       thinkingLevel?: 'minimal' | 'low' | 'medium' | 'high'
       omniMultiShot?: boolean
+      preferOmni?: boolean
       qualityTier?: 'fast' | 'premium'
       klingModel?: string
       klingQuality?: 'std' | 'pro' | '4k'
@@ -647,7 +648,7 @@ export function DirectorConsoleRoot({
   const [selectedSegment, setSelectedSegment] = useState<SceneSegment | null>(null)
   const [videoAgentDialogOpen, setVideoAgentDialogOpen] = useState(false)
   const [localVideoSourceMethod, setLocalVideoSourceMethod] =
-    useState<VideoSourceMethod>('reference')
+    useState<VideoSourceMethod>('auto')
   const effectiveVideoSourceMethod: VideoSourceMethod =
     videoGenerationMode === 'creative'
       ? 'frame'
@@ -2934,7 +2935,7 @@ export function DirectorConsoleRoot({
         useBeatFrameAsStart: isFrameMethod ? true : Boolean(config?.useBeatFrameAsStart),
         generationMethod: effectiveMethod,
         videoProvider: sessionPolicy.videoProvider,
-        qualityTier: sessionPolicy.qualityTier,
+        qualityTier: config?.qualityTier ?? sessionPolicy.qualityTier,
         klingModel: sessionPolicy.klingModel,
         klingQuality: sessionPolicy.klingQuality,
         aspectRatio: config?.aspectRatio,
@@ -2943,6 +2944,7 @@ export function DirectorConsoleRoot({
         frameRate: config?.frameRate,
         thinkingLevel: config?.thinkingLevel,
         omniMultiShot: config?.omniMultiShot,
+        preferOmni: config?.preferOmni,
         clipLanguage: language,
         includeCaptions: composed.includeCaptions,
       })
@@ -3324,9 +3326,11 @@ export function DirectorConsoleRoot({
             </span>
           </TooltipTrigger>
           <TooltipContent className="max-w-xs">
-            {effectiveVideoSourceMethod === 'frame'
-              ? 'Frame-to-Video (F2V): sends Start and End action frames with the F2V transition prompt.'
-              : 'Reference-to-Video (Ingredients): sends Continuity Library reference plates with optimized script direction.'}
+            {effectiveVideoSourceMethod === 'auto'
+              ? 'Auto (Per-Shot Router): routes Action shots to Veo 3.1 Bookend F2V, Continuation & Dialogue Close-Ups to F2V, and fresh multi-subject staging to Omni Ingredients (REF).'
+              : effectiveVideoSourceMethod === 'frame'
+                ? 'Frame-to-Video (F2V): sends Start and End action frames with the F2V transition prompt.'
+                : 'Reference-to-Video (Ingredients): sends Continuity Library reference plates with optimized script direction.'}
           </TooltipContent>
         </Tooltip>
       </div>

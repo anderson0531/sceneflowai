@@ -504,7 +504,7 @@ describe('generateVertexGeminiImage request shape', () => {
     })
 
     const body = requestBodyFromFetch(fetchMock)
-    expect(String(fetchMock.mock.calls[0]?.[0])).toContain(GEMINI_IMAGE_MODELS.pro)
+    expect(String(fetchMock.mock.calls[0]?.[0])).toContain(GEMINI_IMAGE_MODELS.nanoBanana3)
     const parts = body.contents[0].parts
     expect(parts.at(-1)).toEqual({ text: 'SCENE PROMPT' })
     expect(parts.slice(0, -1)).toHaveLength(10)

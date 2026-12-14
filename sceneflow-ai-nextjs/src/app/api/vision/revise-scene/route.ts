@@ -94,6 +94,7 @@ async function loadProjectRevisionContext(projectId: string): Promise<{
   scriptCraftBlock: string
   storedFilmingStyle: GlobalFilmingStyle | null
   storedScenes: Array<Record<string, unknown>>
+  boundAssetsBlock: string
 }> {
   try {
     await sequelize.authenticate()
@@ -121,20 +122,59 @@ async function loadProjectRevisionContext(projectId: string): Promise<{
       : Array.isArray(storedScript.scenes)
         ? (storedScript.scenes as Array<Record<string, unknown>>)
         : []
+    const refs = (visionPhase.references ?? {}) as Record<string, unknown>
+    const locRefs = Array.isArray(refs.locationReferences)
+      ? (refs.locationReferences as Array<Record<string, any>>)
+      : []
+    const objRefs = Array.isArray(refs.objectReferences)
+      ? (refs.objectReferences as Array<Record<string, any>>)
+      : []
+    const assetLines: string[] = []
+    if (locRefs.length > 0) {
+      assetLines.push(
+        `Locations: ${locRefs
+          .slice(0, 12)
+          .map((l) => {
+            const name = String(l?.location || l?.name || '').trim()
+            const desc = String(l?.description || l?.atmosphere || '').trim().slice(0, 80)
+            return name ? (desc ? `${name} (${desc})` : name) : ''
+          })
+          .filter(Boolean)
+          .join('; ')}`
+      )
+    }
+    if (objRefs.length > 0) {
+      assetLines.push(
+        `Key Props: ${objRefs
+          .slice(0, 14)
+          .map((o) => {
+            const name = String(o?.name || '').trim()
+            const desc = String(o?.description || '').trim().slice(0, 80)
+            return name ? (desc ? `${name} (${desc})` : name) : ''
+          })
+          .filter(Boolean)
+          .join('; ')}`
+      )
+    }
+    const boundAssetsBlock =
+      assetLines.length > 0
+        ? `\nBOUND PROJECT LOCATIONS & KEY PROPS (keep exact names in beatDirection.keyProps and staging):\n${assetLines.map((l) => `- ${l}`).join('\n')}\n`
+        : ''
     return {
       scriptCraftBlock: buildScriptCraftPromptBlock(
         treatment as { scriptCraft?: unknown; scriptCraftNotes?: unknown }
       ),
       storedFilmingStyle: readFilmingStyleFromMetadata(metadata),
       storedScenes,
+      boundAssetsBlock,
     }
   } catch (error) {
     console.warn('[Scene Revision] Could not load Blueprint scriptCraft / filmingStyle:', error)
-    return { scriptCraftBlock: '', storedFilmingStyle: null, storedScenes: [] }
+    return { scriptCraftBlock: '', storedFilmingStyle: null, storedScenes: [], boundAssetsBlock: '' }
   }
 }
 
-/** Character voice/role detail, so rewritten dialogue stays in character. */
+/** Character voice/role/wardrobe detail, so rewritten dialogue and blocking stay consistent. */
 function formatCharacterProfiles(characters: any[]): string {
   if (!characters?.length) return 'No characters'
   return characters
@@ -142,8 +182,11 @@ function formatCharacterProfiles(characters: any[]): string {
       const bits = [c?.name || 'UNKNOWN']
       if (c?.role) bits.push(`role: ${c.role}`)
       if (c?.description) bits.push(`description: ${String(c.description).slice(0, 240)}`)
-      if (c?.voiceProfile || c?.personality) {
-        bits.push(`voice: ${String(c.voiceProfile || c.personality).slice(0, 200)}`)
+      const wardrobe = c?.defaultWardrobe || c?.wardrobeDescription
+      if (wardrobe) bits.push(`wardrobe: ${String(wardrobe).slice(0, 160)}`)
+      const voice = c?.voiceFingerprint || c?.voiceDescription || c?.voiceProfile || c?.personality
+      if (voice) {
+        bits.push(`voice: ${String(voice).slice(0, 200)}`)
       }
       return `- ${bits.join(' | ')}`
     })
@@ -364,7 +407,7 @@ ${storytellingPreservationBlock}`
   const characterNames = context.characters?.map((c: any) => c.name).join(', ') || 'No characters'
   const characterProfiles = formatCharacterProfiles(context.characters)
   const beatsText = formatBeatsForRevisionPrompt(currentBeats)
-  const { scriptCraftBlock, storedFilmingStyle, storedScenes } =
+  const { scriptCraftBlock, storedFilmingStyle, storedScenes, boundAssetsBlock } =
     await loadProjectRevisionContext(projectId)
   const effectiveFilmingStyle = requestFilmingStyle ?? storedFilmingStyle
   const sceneGeography = effectiveFilmingStyle
@@ -413,7 +456,7 @@ ${context.logline ? `Logline: ${context.logline}` : ''}
 
 CHARACTERS (keep every rewritten line true to these):
 ${characterProfiles}
-
+${boundAssetsBlock}
 SURROUNDING SCENES (do not rewrite these — use them to keep continuity, avoid
 repeating beats they already cover, and set up what comes next):
 ${formatNeighbourScene(context.previousScene, 'Previous Scene')}
@@ -634,6 +677,9 @@ Now rewrite the scene following all the rules, constraints, and formatting requi
     )
   }
 
+  const shouldSkipDirectionHash =
+    revisionDepth !== 'light' && !normalizedPreserve.includes('sceneDirection')
+
   if (isStructuredRevisionResponse(parsed)) {
     console.log(
       `[Scene Revision] Using structured beats response: ${currentBeats.length} beats in, ${parsed.beats.length} out (target ${targetBeats}, split above ${MAX_BEATS_PER_SCENE}, depth ${revisionDepth})`
@@ -643,7 +689,7 @@ Now rewrite the scene following all the rules, constraints, and formatting requi
       currentScene,
       preserveElements,
       context,
-      { revisionDepth, targetBeats }
+      { revisionDepth, targetBeats, skipDirectionHash: shouldSkipDirectionHash }
     )
     return attachCoGeneratedSceneDirection({
       finalizedScene: finalized,
@@ -662,7 +708,7 @@ Now rewrite the scene following all the rules, constraints, and formatting requi
     currentScene,
     preserveElements,
     context,
-    { revisionDepth, targetBeats }
+    { revisionDepth, targetBeats, skipDirectionHash: shouldSkipDirectionHash }
   )
   return attachCoGeneratedSceneDirection({
     finalizedScene: finalized,

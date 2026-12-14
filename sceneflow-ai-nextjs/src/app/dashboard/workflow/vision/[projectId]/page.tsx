@@ -1015,7 +1015,7 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
   /** Session default: Standard (Google Veo) or Creative (Kling). Not persisted. */
   const [videoGenerationMode, setVideoGenerationMode] = useState<VideoGenerationMode>('standard')
   /** Session default source method: Reference (Continuity Library) or Frame (F2V start+end frames). Not persisted. */
-  const [videoSourceMethod, setVideoSourceMethod] = useState<VideoSourceMethod>('reference')
+  const [videoSourceMethod, setVideoSourceMethod] = useState<VideoSourceMethod>('auto')
   // Series/Episode context for subtitle display
   const [seriesInfo, setSeriesInfo] = useState<{
     seriesTitle: string
@@ -5339,6 +5339,7 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
         frameRate?: 24 | 30
         thinkingLevel?: 'minimal' | 'low' | 'medium' | 'high'
         omniMultiShot?: boolean
+        preferOmni?: boolean
         generationMethod?: 'T2V' | 'I2V' | 'FTV' | 'EXT' | 'REF'
         endFrameUrl?: string
         referenceImages?: Array<{ url: string; type?: 'style' | 'character'; name?: string; role?: string }> | string[]
@@ -5630,6 +5631,7 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
             frameRate: options?.frameRate,
             thinkingLevel: options?.thinkingLevel,
             omniMultiShot: options?.omniMultiShot,
+            preferOmni: options?.preferOmni,
             // Pass guidePrompt containing voice/dialogue/SFX for Veo 3.1 audio generation
             guidePrompt: options?.guidePrompt,
             segmentIndex: segmentIndexForApi,
@@ -21924,6 +21926,7 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
             mode,
             quality,
             sourceMethod,
+            preferOmni,
             startFrameUrl,
             endFrameUrl,
             durationSec,
@@ -21939,8 +21942,11 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
               mode,
               sourceMethod,
             })
+            const effectiveMethodIsFrame =
+              policy.sourceMethod === 'frame' ||
+              (policy.sourceMethod === 'auto' && Boolean(startFrameUrl && endFrameUrl))
             const genMethod =
-              policy.sourceMethod === 'frame'
+              effectiveMethodIsFrame
                 ? startFrameUrl && endFrameUrl
                   ? 'FTV'
                   : startFrameUrl
@@ -21970,6 +21976,7 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
                 qualityTier: policy.qualityTier,
                 resolution: policy.resolution,
                 generationMethod: genMethod,
+                ...(preferOmni !== undefined ? { preferOmni } : {}),
                 startFrameUrl,
                 endFrameUrl,
                 duration: durationSec,

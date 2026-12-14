@@ -43,6 +43,7 @@ import {
   sanitizePhotorealNegativeTermsForGemini,
   sanitizePromptForGeminiMultimodal,
 } from '@/lib/imagen/sanitizeBeatStillPrompt'
+import { lintShotPromptConsistency } from '@/lib/vision/lintShotPromptConsistency'
 import { applyInterleavedPairCaptionsToNamedImages } from '@/lib/imagen/interleavedReferencePair'
 import {
   STILL_SECTION_TASK,
@@ -1058,6 +1059,14 @@ Render this scene in ${selectedStyle.name} style.`
         geminiPrompt = `${STILL_SECTION_TASK}\n${proLead}\n\n${geminiPrompt}`
       }
       
+      const startLint = lintShotPromptConsistency({ prompt: geminiPrompt, assetKind: 'still' })
+      if (startLint.changed) {
+        console.log(
+          `[Generate Frames] Pre-flight linter repaired start frame prompt (${startLint.issues.map((i) => i.code).join(', ')})`
+        )
+        geminiPrompt = startLint.sanitizedPrompt
+      }
+
       const studioPrompt = geminiPrompt
       const useCreativeStart = isCreativeStillGeneration(stillGenerationMode)
 
@@ -1341,6 +1350,14 @@ Render this scene in ${selectedStyle.name} style.`
       if (transitionType === 'CONTINUE') {
         endFramePrompt =
           `TEMPORAL CONTINUITY: Direct edit of the start frame — same beat continues; preserve wardrobe, props, and set unless the beat explicitly changes them.\n\n${endFramePrompt}`
+      }
+
+      const endLint = lintShotPromptConsistency({ prompt: endFramePrompt!, assetKind: 'still' })
+      if (endLint.changed) {
+        console.log(
+          `[Generate Frames] Pre-flight linter repaired end frame prompt (${endLint.issues.map((i) => i.code).join(', ')})`
+        )
+        endFramePrompt = endLint.sanitizedPrompt
       }
 
       // End keyframe = directed edit of start frame only (no identity/object refs — manual edit handles those)

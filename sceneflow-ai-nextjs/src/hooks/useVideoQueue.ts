@@ -122,6 +122,7 @@ export function useVideoQueue(
       frameRate?: 24 | 30
       thinkingLevel?: 'minimal' | 'low' | 'medium' | 'high'
       omniMultiShot?: boolean
+      preferOmni?: boolean
       generationMethod?: VideoGenerationMethod
       guidePrompt?: string
       previousSegmentVeoRef?: string
@@ -953,6 +954,7 @@ export function useVideoQueue(
               frameRate: config.frameRate,
               thinkingLevel: config.thinkingLevel,
               omniMultiShot: config.omniMultiShot,
+              preferOmni: config.preferOmni,
               generationMethod: batchMethod,
               guidePrompt: config.guidePrompt,
               previousSegmentVeoRef,

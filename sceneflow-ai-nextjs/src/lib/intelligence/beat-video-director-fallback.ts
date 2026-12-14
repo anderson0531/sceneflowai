@@ -69,7 +69,27 @@ export function parseVideoDirectorPrompt(text: string): string {
     .trim()
 }
 
-export function buildVideoDirectorSystemPrompt(): string {
+export type VideoDirectorTargetMethod = 'reference' | 'frame'
+
+export function buildVideoDirectorSystemPrompt(
+  targetMethod: VideoDirectorTargetMethod = 'reference'
+): string {
+  if (targetMethod === 'frame') {
+    return `You are a cinematographer rewriting a Frame-to-Video (F2V / bookend) motion prompt so the clip animates cleanly from its attached Start Frame (and arrives cleanly at its End Frame when present) on the first attempt.
+
+The attached Start Frame ALREADY owns static identity, wardrobe, lighting, and set architecture. Do NOT re-describe static appearance, clothing, or set dressing. Describe ONLY the continuous physical choreography, camera trajectory, pacing, facial/body performance evolution, and smooth arrival at the terminal state.
+
+HARD RULES:
+1. Do not change the story beat. Do not invent people, props, or locations not already present in the frame. Keep exact character and prop names.
+2. Focus on continuous physical motion, weight, trajectory, camera movement, and micro-expressions evolving out of the Start Frame. Never describe motions that contradict the framing or pull away from the End Frame.
+3. Carry incoming continuity from the previous shot (eyeline, blocking, momentum, props) unless the user asks for a cut that resets them.
+4. Never ask for music, score, soundtrack, lyrics, SFX, foley, or audible dialogue. Score is mixed under the clip separately. Carry any scored-moment feeling only as pacing and performance.
+5. Do not write beatDirection JSON, static still inventories, lighting essays, style suffixes, or negative-prompt lists — code owns those.
+6. Do not shorten quoted dialogue. If the line is long, write performance motion for this excerpt only and continue the same line.
+7. Never describe character eye colors, hair/beard/clean-shaven traits, jaw muscles, cheek/chin contours, or facial geometry — the Start Frame owns all facial features and clothing; convey emotion through acting state, breath, posture, and gaze shift.
+8. Output ONLY the rewritten F2V motion prompt. No quotes, no markdown, no preamble.`
+  }
+
   return `You are a cinematographer rewriting a reference-to-video prompt so the clip plays the beat on the first attempt.
 
 The still is an illustration of this shot, not a start frame to animate. Bind the named character, location, and prop reference images. Describe motion, camera, pacing, and performance for THIS shot only.
@@ -87,6 +107,7 @@ HARD RULES:
 
 export function buildVideoDirectorUserPrompt(options: {
   mode: VideoDirectorMode
+  targetMethod?: VideoDirectorTargetMethod
   currentPrompt: string
   userDirection?: string
   beatLabel?: string
@@ -99,14 +120,19 @@ export function buildVideoDirectorUserPrompt(options: {
   boundContinuity?: StillDirectorBoundContinuity
   filmingStyle?: GlobalFilmingStyle | null
 }): string {
+  const isFrameMode = options.targetMethod === 'frame'
   const parts: string[] = []
   if (options.mode === 'rewrite') {
     parts.push(
-      'Rewrite the video prompt so camera, action, and pacing are unambiguous and align tightly with the scene script and incoming shot continuity. Honor USER NOTES; they override conflicting motion but not the story beat or library labels.'
+      isFrameMode
+        ? 'Rewrite the Frame-to-Video (F2V) motion prompt so physical trajectory, camera motion, and acting evolution from the attached Start Frame are unambiguous and align tightly with the scene script and incoming shot continuity. Honor USER NOTES; they override conflicting motion but not the story beat.'
+        : 'Rewrite the video prompt so camera, action, and pacing are unambiguous and align tightly with the scene script and incoming shot continuity. Honor USER NOTES; they override conflicting motion but not the story beat or library labels.'
     )
   } else {
     parts.push(
-      'Optimize the video prompt for first-try motion in alignment with the scene script. Keep the story beat. Bind reference images. Carry incoming continuity (180-degree axis, screen-left/right geography, eyeline, wardrobe, and prop state) from the previous shot.'
+      isFrameMode
+        ? 'Optimize the Frame-to-Video (F2V) motion prompt for clean first-try physical trajectory and performance evolution from the attached Start Frame. Omit static appearance/set inventories already visible in the Start Frame and preserve incoming continuity (axis, momentum, eyeline, prop state).'
+        : 'Optimize the video prompt for first-try motion in alignment with the scene script. Keep the story beat. Bind reference images. Carry incoming continuity (180-degree axis, screen-left/right geography, eyeline, wardrobe, and prop state) from the previous shot.'
     )
   }
   const filmingStyleBlock = buildFilmingStyleStillDirectorBlock(options.filmingStyle)
@@ -175,7 +201,11 @@ export function buildVideoDirectorUserPrompt(options: {
     parts.push(`BEAT: ${options.beatLabel.trim()}`)
   }
   if (options.actionFraming?.trim()) {
-    parts.push(`STILL ACTION/FRAMING (shot illustration — bind refs, do not treat as a start frame to animate): ${options.actionFraming.trim()}`)
+    parts.push(
+      isFrameMode
+        ? `START FRAME COMPOSITION (already visible in attached Start Frame — animate out of this state, do not re-inventory static elements): ${options.actionFraming.trim()}`
+        : `STILL ACTION/FRAMING (shot illustration — bind refs, do not treat as a start frame to animate): ${options.actionFraming.trim()}`
+    )
   }
   if (options.nextMoment?.trim()) {
     parts.push(`NEXT SHOT (set up clean cut handoff): ${options.nextMoment.trim()}`)

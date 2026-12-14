@@ -2,6 +2,10 @@ import '@/models'
 import { Project } from '@/models/Project'
 import { sequelize } from '@/config/database'
 import { readFilmingStyleFromMetadata, type GlobalFilmingStyle } from '@/lib/script/filmingStyle'
+import {
+  formatAudienceDefinitionForPrompt,
+  type AudienceDefinition,
+} from '@/lib/types/audienceResonance'
 import type { AudienceResonanceReview } from './types'
 
 const MAX_REVIEW_HISTORY = 5
@@ -125,6 +129,29 @@ export async function loadScriptForAnalysis(projectId: string): Promise<{
     resolvedGenre ||
     'short-film'
 
+  const savedAudienceDef = metadata.audienceDefinition as AudienceDefinition | undefined
+  const hasSavedAudienceDef = Boolean(
+    savedAudienceDef &&
+      typeof savedAudienceDef === 'object' &&
+      (savedAudienceDef.description?.trim() ||
+        savedAudienceDef.customDirection?.trim() ||
+        (savedAudienceDef.profile &&
+          Object.values(savedAudienceDef.profile).some(
+            (v) => typeof v === 'string' && v.trim().length > 0
+          )) ||
+        (savedAudienceDef.culturalSignals &&
+          Object.values(savedAudienceDef.culturalSignals).some(
+            (v) => Array.isArray(v) && v.length > 0
+          )))
+  )
+  const resolvedTargetDemographic =
+    (hasSavedAudienceDef && savedAudienceDef
+      ? formatAudienceDefinitionForPrompt(savedAudienceDef)
+      : '') ||
+    metadata.targetDemographic ||
+    project.target_audience ||
+    undefined
+
   return {
     script: {
       title: storedScript.title || project.title,
@@ -132,7 +159,7 @@ export async function loadScriptForAnalysis(projectId: string): Promise<{
       scenes,
       characters,
     },
-    targetDemographic: metadata.targetDemographic || project.target_audience || undefined,
+    targetDemographic: resolvedTargetDemographic,
     format: resolvedFormat,
     contentIntent: metadata.contentIntent || filmTreatment?.contentIntent || undefined,
     vertical: resolvedVertical,

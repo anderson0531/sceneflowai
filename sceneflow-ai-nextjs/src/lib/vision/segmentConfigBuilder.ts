@@ -63,6 +63,7 @@ import type { LocationReference } from '@/types/visionReferences'
 import type { VisualReference } from '@/types/visionReferences'
 import { optimizeStandardOmniSettings } from '@/lib/intelligence/standard-shot-settings'
 import { isOmniInteractionContinuationRef } from '@/lib/config/modelConfig'
+import { resolveShotClipRoute } from '@/lib/video/resolveShotClipRoute'
 
 export { STANDARD_TAKE_DURATION_SECONDS } from '@/lib/intelligence/standard-shot-settings'
 
@@ -1298,49 +1299,59 @@ export function buildConsolidatedTakeConfig(
     sourceMethod,
   })
 
-  const preferFrameMode =
-    takeMode === 'creative' ||
-    policy.sourceMethod === 'frame' ||
-    (sourceMethod == null &&
-      savedConfig?.approvalStatus === 'user-approved' &&
-      (savedConfig.mode === 'FTV' || savedConfig.mode === 'I2V'))
-
   const fullScene = (guideContext?.fullScene ?? null) as Record<string, unknown> | null
   const f2vFrames = resolveF2VFrameUrls(segment, fullScene)
   const segFrames = resolveSegmentFrameUrls(segment, sceneImageUrl, fullScene)
-
-  let effectiveStartFrameUrl =
-    (preferFrameMode ? f2vFrames.startFrameUrl : null) ||
-    resolveEffectiveStartFrameUrl(segment, fullScene, sceneImageUrl) ||
-    savedConfig?.startFrameUrl?.trim() ||
-    segment.startFrameUrl?.trim() ||
-    segment.references?.startFrameUrl?.trim() ||
-    null
 
   const allBeats = getSceneBeats(fullScene)
   const beatIndex = segment.beatId
     ? allBeats.findIndex((entry) => entry.beatId === segment.beatId)
     : -1
   const beat = beatIndex >= 0 ? allBeats[beatIndex] : undefined
+  const previousBeat = beatIndex > 0 ? allBeats[beatIndex - 1] : undefined
   const isContinuousCut =
     isContinuation ||
     segment.transitionType === 'CONTINUE' ||
     segment.veoTimelineContinuation === true ||
     beat?.beatDirection?.transition === 'CONTINUE'
 
-  if (preferFrameMode && !effectiveStartFrameUrl && isContinuousCut && allSegments.length > 1) {
+  const userSavedFrameMode =
+    sourceMethod == null &&
+    savedConfig?.approvalStatus === 'user-approved' &&
+    (savedConfig.mode === 'FTV' || savedConfig.mode === 'I2V')
+  const requestedRouteMethod: VideoSourceMethod =
+    takeMode === 'creative'
+      ? 'frame'
+      : userSavedFrameMode
+        ? 'frame'
+        : policy.sourceMethod
+
+  const canConsiderFrameStart = requestedRouteMethod !== 'reference'
+  let effectiveStartFrameUrl =
+    (canConsiderFrameStart ? f2vFrames.startFrameUrl : null) ||
+    resolveEffectiveStartFrameUrl(segment, fullScene, sceneImageUrl) ||
+    savedConfig?.startFrameUrl?.trim() ||
+    segment.startFrameUrl?.trim() ||
+    segment.references?.startFrameUrl?.trim() ||
+    null
+
+  let previousLastFrameUrl: string | null = null
+  if (allSegments.length > 1) {
     const segIdx = allSegments.findIndex((s) => s.segmentId === segment.segmentId)
     if (segIdx > 0) {
       const prevSeg = allSegments[segIdx - 1]
       const prevBeat = prevSeg?.beatId
         ? allBeats.find((b) => b.beatId === prevSeg.beatId)
         : allBeats[segIdx - 1]
-      effectiveStartFrameUrl =
+      previousLastFrameUrl =
         prevBeat?.storyboardEndImageUrl?.trim() ||
         prevSeg?.endFrameUrl?.trim() ||
         prevSeg?.references?.endFrameUrl?.trim() ||
         null
     }
+  }
+  if (canConsiderFrameStart && !effectiveStartFrameUrl && isContinuousCut && previousLastFrameUrl) {
+    effectiveStartFrameUrl = previousLastFrameUrl
   }
 
   const rawEnd =
@@ -1360,22 +1371,86 @@ export function buildConsolidatedTakeConfig(
   )
   const refCount = Array.isArray(resolvedReferenceImages) ? resolvedReferenceImages.length : 0
 
+  const dialogueText =
+    segment.dialogueLines?.map((d) => d.line).join(' ') ||
+    segment.dialoguePortion?.excerpt ||
+    (beat?.kind === 'dialogue' ? beat.line || '' : '')
+  const spokenEstimate = dialogueText.trim()
+    ? Math.ceil(dialogueText.split(/\s+/).length / 2.5)
+    : undefined
+  const extVeoRef = isContinuation
+    ? resolveVeoRefForExtension(allSegments, segment)
+    : undefined
+
+  const rawDurationForRoute = isContinuation
+    ? 10
+    : savedConfig?.approvalStatus === 'user-approved' && savedConfig.duration
+      ? savedConfig.duration
+      : autoConfig.duration || 10
+
+  const shotRoute = resolveShotClipRoute({
+    requestedSourceMethod: requestedRouteMethod,
+    mode: takeMode,
+    quality: policy.quality,
+    shotType:
+      beat?.beatDirection?.shotType ||
+      segment.shotType ||
+      segment.segmentDirection?.shotType ||
+      undefined,
+    actionText: [
+      beat?.actionDescription,
+      beat?.beatDirection?.clipAction,
+      beat?.beatDirection?.blocking,
+      segment.action,
+      segment.actionPrompt,
+      segment.segmentDirection?.talentAction,
+    ]
+      .filter(Boolean)
+      .join(' '),
+    dialogueText,
+    cameraMovement:
+      beat?.beatDirection?.cameraMovement ||
+      segment.cameraMovement ||
+      segment.segmentDirection?.cameraMovement ||
+      undefined,
+    beatKind: beat?.kind,
+    sceneHeading: guideContext?.scene?.heading,
+    castCount: Array.isArray(beat?.beatDirection?.castInFrame)
+      ? beat.beatDirection.castInFrame.length
+      : undefined,
+    isEstablishingShot: segment.isEstablishingShot,
+    isContinuation: isContinuousCut,
+    previousShotType: previousBeat?.beatDirection?.shotType,
+    hasStartFrame: Boolean(effectiveStartFrameUrl),
+    hasEndFrame: Boolean(effectiveEndFrameUrl),
+    hasPreviousLastFrame: Boolean(previousLastFrameUrl),
+    hasPreviousOmniRef: isOmniInteractionContinuationRef(extVeoRef),
+    refCount,
+    spokenDurationSeconds: spokenEstimate,
+    requestedDuration: rawDurationForRoute,
+  })
+
   const userOptedBeatStart =
     savedConfig?.approvalStatus === 'user-approved' && savedConfig.useBeatFrameAsStart === true
-  const useBeatFrameAsStart = preferFrameMode || userOptedBeatStart
 
   let effectiveMethod: VideoGenerationMethod
-  if (isContinuation) {
+  if (isContinuation && shotRoute.method === 'EXT') {
     effectiveMethod = 'EXT'
-  } else if (preferFrameMode && effectiveStartFrameUrl) {
-    effectiveMethod = effectiveEndFrameUrl ? 'FTV' : 'I2V'
-  } else if (refCount > 0) {
+  } else if (shotRoute.method === 'FTV' || shotRoute.method === 'I2V') {
+    effectiveMethod = shotRoute.method
+  } else if (shotRoute.method === 'REF') {
     effectiveMethod = 'REF'
-  } else if (useBeatFrameAsStart && effectiveStartFrameUrl) {
+  } else if (userOptedBeatStart && effectiveStartFrameUrl) {
     effectiveMethod = effectiveEndFrameUrl ? 'FTV' : 'I2V'
   } else {
-    effectiveMethod = 'T2V'
+    effectiveMethod = shotRoute.method
   }
+
+  const preferFrameMode =
+    shotRoute.resolvedSourceMethod === 'frame' ||
+    effectiveMethod === 'FTV' ||
+    effectiveMethod === 'I2V'
+  const useBeatFrameAsStart = preferFrameMode || userOptedBeatStart
 
   const isFrameMode = effectiveMethod === 'FTV' || effectiveMethod === 'I2V'
   const targetMethod: 'reference' | 'frame' = isFrameMode ? 'frame' : 'reference'
@@ -1441,13 +1516,6 @@ export function buildConsolidatedTakeConfig(
       autoConfig.visualPrompt
   }
 
-  const dialogueText = segment.dialogueLines?.map((d) => d.line).join(' ') || ''
-  const spokenEstimate = dialogueText.trim()
-    ? Math.ceil(dialogueText.split(/\s+/).length / 2.5)
-    : undefined
-  const extVeoRef = isContinuation
-    ? resolveVeoRefForExtension(allSegments, segment)
-    : undefined
   const optimized = optimizeStandardOmniSettings({
     segment,
     sceneHeading: guideContext?.scene?.heading,
@@ -1459,22 +1527,24 @@ export function buildConsolidatedTakeConfig(
     hasOmniInteractionRef: isOmniInteractionContinuationRef(extVeoRef),
   })
 
-  const rawDuration = isContinuation
-    ? 10
-    : (savedConfig?.approvalStatus === 'user-approved' && savedConfig.duration
-        ? savedConfig.duration
-        : autoConfig.duration || 10)
-  const duration = snapDuration
-    ? snapDuration(rawDuration, takeMode === 'creative', quality)
-    : takeMode === 'creative'
-      ? Math.min(15, Math.max(3, Math.round(rawDuration)))
-      : rawDuration <= 5
-        ? 4
-        : rawDuration <= 7
-          ? 6
-          : rawDuration <= 9
-            ? 8
-            : 10
+  const rawDuration =
+    takeMode === 'standard' && (!shotRoute.preferOmni || requestedRouteMethod === 'auto')
+      ? shotRoute.duration
+      : rawDurationForRoute
+  const duration =
+    takeMode === 'standard' && !shotRoute.preferOmni
+      ? shotRoute.duration
+      : snapDuration
+        ? snapDuration(rawDuration, takeMode === 'creative', quality)
+        : takeMode === 'creative'
+          ? Math.min(15, Math.max(3, Math.round(rawDuration)))
+          : rawDuration <= 5
+            ? 4
+            : rawDuration <= 7
+              ? 6
+              : rawDuration <= 9
+                ? 8
+                : 10
 
   const effectiveResolution =
     quality != null
@@ -1485,9 +1555,10 @@ export function buildConsolidatedTakeConfig(
 
   const effectiveQualityTier =
     takeMode === 'standard'
-      ? effectiveResolution === '1080p' || effectiveResolution === '4k'
-        ? 'premium'
-        : 'fast'
+      ? shotRoute.qualityTierOverride ??
+        (effectiveResolution === '1080p' || effectiveResolution === '4k'
+          ? 'premium'
+          : 'fast')
       : policy.qualityTier
 
   const attachStart =
@@ -1517,10 +1588,15 @@ export function buildConsolidatedTakeConfig(
         : undefined,
     frameRate: takeMode === 'standard' ? optimized.frameRate : undefined,
     thinkingLevel: takeMode === 'standard' ? optimized.thinkingLevel : undefined,
-    omniMultiShot: takeMode === 'standard' ? optimized.omniMultiShot : undefined,
+    omniMultiShot:
+      takeMode === 'standard' && shotRoute.preferOmni ? optimized.omniMultiShot : undefined,
+    preferOmni: takeMode === 'standard' ? shotRoute.preferOmni : false,
+    bookendRecommended: shotRoute.bookendRecommended || undefined,
     optimizedSettingsReason:
       takeMode === 'standard'
-        ? optimized.reason.replace(/\b(?:360p|720p|1080p|4k)\b/i, effectiveResolution)
+        ? requestedRouteMethod === 'auto' || !shotRoute.preferOmni
+          ? `${shotRoute.reason} · ${effectiveResolution}`
+          : optimized.reason.replace(/\b(?:360p|720p|1080p|4k)\b/i, effectiveResolution)
         : undefined,
     approvalStatus:
       savedConfig?.approvalStatus === 'user-approved' ? 'user-approved' : 'auto-ready',

@@ -160,7 +160,7 @@ export function VideoAgentConfirmDialog({
   onConfirm,
   defaultQuality = 'draft',
   defaultGenerationMode = 'standard',
-  defaultSourceMethod = 'reference',
+  defaultSourceMethod = 'auto',
   defaultIncludeCaptions = false,
   streamLanguage = 'en',
   streamLanguageLabel,
@@ -326,9 +326,11 @@ export function VideoAgentConfirmDialog({
               ariaLabel="Video clip source method"
             />
             <p className="text-[11px] text-indigo-200/70 mt-2">
-              {effectiveSourceMethod === 'frame'
-                ? 'Frame-to-Video (F2V): interpolates between each shot’s Start Frame and End Frame with the F2V transition prompt.'
-                : 'Reference-to-Video (Ingredients): sends Continuity Library reference plates with the optimized scene direction prompt.'}
+              {effectiveSourceMethod === 'auto'
+                ? 'Auto (Per-Shot Router): routes Action shots to Veo 3.1 Bookend F2V, Continuation & Dialogue Close-Ups to F2V, and fresh multi-subject staging to Omni Ingredients (REF).'
+                : effectiveSourceMethod === 'frame'
+                  ? 'Frame-to-Video (F2V): interpolates between each shot’s Start Frame and End Frame with the F2V transition prompt.'
+                  : 'Reference-to-Video (Ingredients): sends Continuity Library reference plates with the optimized scene direction prompt.'}
             </p>
           </div>
 

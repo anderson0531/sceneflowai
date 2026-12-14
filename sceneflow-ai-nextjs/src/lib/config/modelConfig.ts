@@ -227,13 +227,15 @@ export const GEMINI_IMAGE_MODELS = {
 } as const;
 
 /**
- * Active designer/Final Gemini image model, honoring optional `VERTEX_GEMINI_IMAGE_PRO_MODEL`
- * overrides (e.g. Preview A/B tests with `gemini-nano-banana-3`). Safe in client components.
+ * Active designer/Final Gemini image model — defaults to Nano Banana 3 (`gemini-nano-banana-3`)
+ * for superior multi-reference continuity, spatial reasoning, and configurable `thinkingLevel`.
+ * Set `VERTEX_GEMINI_IMAGE_PRO_MODEL=gemini-3-pro-image` for instant zero-code rollback.
+ * Safe in client components.
  */
 export function resolveDesignerGeminiImageModel(): string {
   const override =
     typeof process !== 'undefined' ? process.env?.VERTEX_GEMINI_IMAGE_PRO_MODEL?.trim() : '';
-  return override || GEMINI_IMAGE_MODELS.pro;
+  return override || GEMINI_IMAGE_MODELS.nanoBanana3;
 }
 
 /**
@@ -318,7 +320,7 @@ export function getImagenModel(
 ): string {
   return geminiImageTierForQuality(quality, hasReferenceImages) === 'eco'
     ? GEMINI_IMAGE_MODELS.flash
-    : GEMINI_IMAGE_MODELS.pro;
+    : resolveDesignerGeminiImageModel();
 }
 
 /** Estimated cost per image for each Imagen tier */

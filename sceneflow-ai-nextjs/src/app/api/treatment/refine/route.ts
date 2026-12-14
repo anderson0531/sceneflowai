@@ -211,7 +211,9 @@ export async function POST(request: NextRequest) {
         title: b.title || `Beat ${i + 1}`,
         intent: b.intent || '',
         minutes: b.minutes || 0,
-        synopsis: typeof b.synopsis === 'string' ? b.synopsis.substring(0, 600) : ''
+        synopsis: typeof b.synopsis === 'string' ? b.synopsis.substring(0, 600) : '',
+        ...(b.eraOrAge ? { eraOrAge: b.eraOrAge } : {}),
+        ...(Array.isArray(b.characters) && b.characters.length > 0 ? { characters: b.characters } : {}),
       }))
     }
 

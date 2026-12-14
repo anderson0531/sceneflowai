@@ -29,6 +29,7 @@ import {
   type VideoGenerationQuality,
   type VideoSourceMethod,
 } from '@/lib/video/videoGenerationPolicy'
+import { resolveShotClipRoute } from '@/lib/video/resolveShotClipRoute'
 import { isStillPolicyImageError } from '@/lib/generation/stillPolicy'
 
 export type ProductionStageId = 'previs' | 'clips' | 'scenes' | 'master' | 'promo'
@@ -213,6 +214,15 @@ export interface ProductionAgentShotDescriptor {
   endFrameUrl?: string
   policyBlocked?: boolean
   directionOptimized?: boolean
+  /** Optional shot metadata used by the Phase 2 Per-Shot Clip Auto-Router */
+  shotType?: string
+  actionText?: string
+  dialogueText?: string
+  cameraMovement?: string
+  isContinuation?: boolean
+  isEstablishingShot?: boolean
+  castCount?: number
+  refCount?: number
 }
 
 export interface ProductionAgentDeps {
@@ -263,6 +273,7 @@ export interface ProductionAgentDeps {
     mode: VideoGenerationMode
     quality: VideoGenerationQuality
     sourceMethod: VideoSourceMethod
+    preferOmni?: boolean
     startFrameUrl?: string
     endFrameUrl?: string
     durationSec?: number
@@ -1403,9 +1414,42 @@ export async function runProductionAgent(
               }
             }
 
-            // Attempt 1: Standard video generation
-            const defaultSourceMethod: VideoSourceMethod =
-              shot.hasStartFrame && shot.hasEndFrame ? 'frame' : 'reference'
+            // Attempt 1: Per-shot Auto-Router (Phase 2)
+            // Routes Continuation -> F2V, hero_action -> Veo 3.1 Bookend F2V (preferOmni: false),
+            // Dialogue CU -> Omni F2V, Fresh Staging -> Omni REF, Establishing Hero Still -> Omni F2V.
+            const hasRichShotMetadata = Boolean(
+              shot.shotType ||
+                shot.actionText ||
+                shot.dialogueText ||
+                shot.cameraMovement ||
+                shot.isContinuation ||
+                shot.isEstablishingShot ||
+                typeof shot.refCount === 'number'
+            )
+            const shotRoute = resolveShotClipRoute({
+              requestedSourceMethod: 'auto',
+              mode: 'standard',
+              quality: options.quality,
+              shotType: shot.shotType,
+              actionText: shot.actionText ?? shot.label,
+              dialogueText: shot.dialogueText,
+              cameraMovement: shot.cameraMovement,
+              isContinuation: shot.isContinuation,
+              isEstablishingShot: shot.isEstablishingShot,
+              castCount: shot.castCount,
+              hasStartFrame: shot.hasStartFrame,
+              hasEndFrame: shot.hasEndFrame,
+              refCount: shot.refCount ?? (hasRichShotMetadata ? 0 : 1),
+              requestedDuration: shot.durationSec,
+            })
+            const defaultSourceMethod: VideoSourceMethod = hasRichShotMetadata
+              ? shotRoute.resolvedSourceMethod
+              : shot.hasStartFrame && shot.hasEndFrame
+                ? 'frame'
+                : 'reference'
+            const defaultPreferOmni = shotRoute.preferOmni
+            const defaultDurationSec =
+              shotRoute.preferOmni === false ? shotRoute.duration : shot.durationSec
             try {
               await deps.generateSegmentClip({
                 sceneIndex,
@@ -1414,9 +1458,10 @@ export async function runProductionAgent(
                 mode: 'standard',
                 quality: options.quality,
                 sourceMethod: defaultSourceMethod,
+                ...(defaultPreferOmni === false ? { preferOmni: false } : {}),
                 startFrameUrl: shot.startFrameUrl,
                 endFrameUrl: shot.endFrameUrl,
-                durationSec: shot.durationSec,
+                durationSec: defaultDurationSec,
               })
               telemetry.clipsGenerated += 1
               continue
@@ -1435,6 +1480,13 @@ export async function runProductionAgent(
               let queuedForRecovery = false
 
               if (isPolicyErr && targetBeatId && options.optimizeShotDirection) {
+                // Never downgrade high-kinetic action F2V into Omni REF on a policy retry;
+                // Omni REF hallucinates physical action. Keep F2V + Veo 3.1 after direction softening.
+                const preserveActionF2V =
+                  shotRoute.motionClass === 'hero_action' && shot.hasStartFrame
+                const retrySourceMethod: VideoSourceMethod = preserveActionF2V
+                  ? 'frame'
+                  : 'reference'
                 try {
                   deps.onProgress({
                     stage: 'clips',
@@ -1456,9 +1508,13 @@ export async function runProductionAgent(
                     beatId: shot.beatId,
                     mode: 'standard',
                     quality: options.quality,
-                    sourceMethod: 'reference',
+                    sourceMethod: retrySourceMethod,
+                    ...(preserveActionF2V ? { preferOmni: false } : {}),
                     startFrameUrl: shot.startFrameUrl,
-                    durationSec: shot.durationSec,
+                    ...(preserveActionF2V && shot.endFrameUrl
+                      ? { endFrameUrl: shot.endFrameUrl }
+                      : {}),
+                    durationSec: preserveActionF2V ? defaultDurationSec : shot.durationSec,
                   })
                   telemetry.clipsGenerated += 1
                   recoveredOnSecondAttempt = true
@@ -1475,7 +1531,7 @@ export async function runProductionAgent(
                         message: secondErr instanceof Error ? secondErr.message : String(secondErr),
                       },
                       shot,
-                      sourceMethod: 'reference',
+                      sourceMethod: retrySourceMethod,
                     })
                     queuedForRecovery = true
                   } else if (

@@ -134,6 +134,7 @@ import {
   type VideoSourceMethod,
 } from '@/lib/video/videoGenerationPolicy'
 import { VideoSourceMethodToggle } from '@/components/vision/StoryboardGenerationModeToggle'
+import { resolveShotClipRoute } from '@/lib/video/resolveShotClipRoute'
 
 type AggregatorDisabledReason =
   | 'ok'
@@ -1008,9 +1009,29 @@ export const DirectorDialog: React.FC<DirectorDialogProps> = ({
       mode: nextTakeMode,
       sourceMethod: videoSourceMethod,
     })
+    const autoRoute =
+      nextTakeMode === 'standard' && policy.sourceMethod === 'auto'
+        ? resolveShotClipRoute({
+            requestedSourceMethod: 'auto',
+            mode: 'standard',
+            quality: policy.quality,
+            shotType: segment.shotType || segment.segmentDirection?.shotType,
+            actionText: [segment.action, segment.actionPrompt, segment.segmentDirection?.talentAction]
+              .filter(Boolean)
+              .join(' '),
+            dialogueText: segment.dialogueLines?.map((d) => d.line).join(' '),
+            cameraMovement: segment.cameraMovement || segment.segmentDirection?.cameraMovement,
+            isEstablishingShot: segment.isEstablishingShot,
+            isContinuation,
+            hasStartFrame: Boolean(effectiveStartFrameUrl || autoConfig.startFrameUrl),
+            hasEndFrame: Boolean(effectiveEndFrameUrl),
+            refCount: autoResolvedRefs.entries.length,
+          })
+        : null
     const preferFrameMode =
       nextTakeMode === 'creative' ||
       policy.sourceMethod === 'frame' ||
+      autoRoute?.resolvedSourceMethod === 'frame' ||
       (videoSourceMethod == null &&
         (savedConfig?.mode === 'FTV' || savedConfig?.mode === 'I2V'))
     const initialMode = isContinuation
@@ -1652,7 +1673,29 @@ export const DirectorDialog: React.FC<DirectorDialogProps> = ({
   const handleDialogSourceMethodChange = useCallback(
     (nextSource: VideoSourceMethod) => {
       markSettingsEdited()
-      if (nextSource === 'frame') {
+      const resolvedNext: 'reference' | 'frame' =
+        nextSource === 'auto'
+          ? resolveShotClipRoute({
+              requestedSourceMethod: 'auto',
+              mode: takeMode,
+              quality: videoGenerationQuality === 'final' ? 'final' : 'draft',
+              shotType: segment.shotType || segment.segmentDirection?.shotType,
+              actionText: [
+                segment.action,
+                segment.actionPrompt,
+                segment.segmentDirection?.talentAction,
+              ]
+                .filter(Boolean)
+                .join(' '),
+              dialogueText: segment.dialogueLines?.map((d) => d.line).join(' '),
+              cameraMovement: segment.cameraMovement || segment.segmentDirection?.cameraMovement,
+              isEstablishingShot: segment.isEstablishingShot,
+              hasStartFrame: Boolean(effectiveStartFrameUrl || autoConfig.startFrameUrl),
+              hasEndFrame: Boolean(effectiveEndFrameUrl),
+              refCount: autoResolvedRefs.entries.length,
+            }).resolvedSourceMethod
+          : nextSource
+      if (resolvedNext === 'frame') {
         setUseBeatFrameAsStart(true)
         setMode(effectiveEndFrameUrl ? 'FRAME_TO_VIDEO' : 'IMAGE_TO_VIDEO')
         if (effectiveEndFrameUrl && !segment.userEditedPrompt?.trim()) {
@@ -1671,7 +1714,16 @@ export const DirectorDialog: React.FC<DirectorDialogProps> = ({
         }
       }
     },
-    [markSettingsEdited, effectiveEndFrameUrl, segment, autoConfig]
+    [
+      markSettingsEdited,
+      takeMode,
+      videoGenerationQuality,
+      effectiveStartFrameUrl,
+      effectiveEndFrameUrl,
+      autoResolvedRefs.entries.length,
+      segment,
+      autoConfig,
+    ]
   )
 
   return (

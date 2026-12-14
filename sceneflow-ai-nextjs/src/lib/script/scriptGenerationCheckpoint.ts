@@ -34,14 +34,14 @@ export function prioritizeFirstSceneChunk(chunks: SceneChunk[]): SceneChunk[] {
 
   const leadChunk: SceneChunk = {
     ...first,
-    partIndex: 1,
+    partIndex: 0,
     partCount: newPartCount,
     sceneCount: 1,
     sceneNumberStart: first.sceneNumberStart,
   }
   const remainderChunk: SceneChunk = {
     ...first,
-    partIndex: 2,
+    partIndex: 1,
     partCount: newPartCount,
     sceneCount: first.sceneCount - 1,
     sceneNumberStart: first.sceneNumberStart + 1,

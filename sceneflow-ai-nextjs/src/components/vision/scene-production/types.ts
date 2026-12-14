@@ -339,6 +339,15 @@ export interface VideoGenerationConfig {
   thinkingLevel?: 'minimal' | 'low' | 'medium' | 'high'
   /** Omni cinematic multi-shot on Standard take (not Kling storyboard). */
   omniMultiShot?: boolean
+  /**
+   * Standard Vertex engine selector:
+   * - true / undefined -> Gemini Omni 1.2 Flash (Interactions API)
+   * - false -> Veo 3.1 predictLongRunning (`veo-3.1-generate-001` / `veo-3.1-fast-generate-001`)
+   *   for high-kinetic action F2V shots.
+   */
+  preferOmni?: boolean
+  /** True when auto-router recommends generating an End Frame bookend for kinetic action F2V. */
+  bookendRecommended?: boolean
   /** Human-readable summary from shot intelligence auto-select. */
   optimizedSettingsReason?: string
   

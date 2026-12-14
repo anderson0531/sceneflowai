@@ -47,8 +47,8 @@ export type VertexThinkingLevel = 'minimal' | 'low' | 'medium' | 'high'
 
 const GEMINI_IMAGE_TIER_CONFIG = {
   eco: { model: GEMINI_IMAGE_MODELS.flash, maxResolution: '2K' },
-  designer: { model: GEMINI_IMAGE_MODELS.pro, maxResolution: '4K' },
-  director: { model: GEMINI_IMAGE_MODELS.pro, maxResolution: '4K' },
+  designer: { model: GEMINI_IMAGE_MODELS.nanoBanana3, maxResolution: '4K' },
+  director: { model: GEMINI_IMAGE_MODELS.nanoBanana3, maxResolution: '4K' },
 } as const
 
 let proModelRateLimitedUntil: number | null = null
@@ -248,7 +248,7 @@ function escalateEcoRefusalToPro(
     return null
   }
   console.warn(
-    `[Vertex Gemini Image] ${model} returned no image for an identity-ref frame (${reason}); escalating to ${GEMINI_IMAGE_TIER_CONFIG.designer.model}`
+    `[Vertex Gemini Image] ${model} returned no image for an identity-ref frame (${reason}); escalating to ${resolveDesignerGeminiImageModel()}`
   )
   const softenedPrompt = escalateImagePromptForRetry(options.prompt, 1, {
     skipProductionStillFraming: options.skipProductionStillFraming,

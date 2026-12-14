@@ -37,6 +37,7 @@ import {
 import { sanitizeBlueprintCharactersAndBeats } from '@/lib/character/ageStageContinuity'
 import { enforceEnsembleFamilyConsistency } from '@/lib/character/characterFamily'
 import { inferLocaleDefaultEthnicityHint } from '@/lib/character/characterIntelligence'
+import { attachContinuityManifestToTreatment } from '@/lib/blueprint/continuityManifest'
 
 export const MAX_GEMINI_JSON_CHARS = 150_000
 
@@ -480,6 +481,19 @@ export function finalizeGuidedRevise(
     if (Array.isArray(mergedWithAssets.beats)) {
       mergedWithAssets.beats = sanitized.beats
     }
+  }
+
+  const manifestSourceChanged =
+    Array.isArray(fieldPatch.character_descriptions) ||
+    Array.isArray(fieldPatch.scene_descriptions) ||
+    Array.isArray(fieldPatch.prop_descriptions)
+
+  if (manifestSourceChanged) {
+    const { treatment: withManifest, manifest } = attachContinuityManifestToTreatment(
+      mergedWithAssets as Record<string, any>
+    )
+    Object.assign(mergedWithAssets, withManifest)
+    fieldPatch.continuityManifest = manifest
   }
 
   for (const key of ['character_descriptions', 'scene_descriptions', 'prop_descriptions'] as const) {

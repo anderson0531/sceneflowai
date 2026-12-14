@@ -2,8 +2,15 @@ import { NextRequest, NextResponse } from 'next/server'
 import { generateImageWithGemini } from '@/lib/gemini/imageClient'
 import {
   GEMINI_IMAGE_MODELS,
+  isDesignerGeminiImageModel,
   resolveDesignerGeminiImageModel,
 } from '@/lib/config/modelConfig'
+import { lintShotPromptConsistency } from '@/lib/vision/lintShotPromptConsistency'
+import {
+  selectFullContinuityAuditPlates,
+  type ReferenceAdherencePlate,
+} from '@/lib/imagen/referenceAdherence'
+import { scheduleAsyncStillContinuityAudit } from '@/lib/scene/auditStillContinuityAsync'
 import { generateImageWithVertexKlingFallback } from '@/lib/generation/vertexImageWithKlingFallback'
 import {
   ContentPolicyExhaustedError,
@@ -1192,7 +1199,10 @@ async function postGenerateImage(req: NextRequest) {
             projectId: projectId || null,
             route: '/api/scene/generate-image',
             provider: 'vertex',
-            model: resolvedModelTier === 'eco' ? GEMINI_IMAGE_MODELS.flash : GEMINI_IMAGE_MODELS.pro,
+            model:
+              resolvedModelTier === 'eco'
+                ? GEMINI_IMAGE_MODELS.flash
+                : resolveDesignerGeminiImageModel(),
             operation: 'beat_end_frame',
             quoteInput: {
               kind: 'still',
@@ -3257,6 +3267,8 @@ async function postGenerateImage(req: NextRequest) {
       meta: { sceneIndex, beatId: beatId ?? null, frameType, imageSize: effectiveImageSize },
     })
 
+    let asyncAuditPlates: ReferenceAdherencePlate[] = []
+
     while (generationAttempt < maxGenerationAttempts) {
       try {
         generationAttempt++
@@ -3454,6 +3466,28 @@ async function postGenerateImage(req: NextRequest) {
                 sendIndex: entry.sendIndex!,
               }
             })
+
+          asyncAuditPlates = selectFullContinuityAuditPlates({
+            identities: cappedImageReferences
+              .filter((r) => r.refRole === 'identity' || r.refRole === 'wardrobe-diptych')
+              .map((r) => ({ name: r.characterName, imageUrl: r.imageUrl })),
+            wardrobes: cappedImageReferences
+              .filter((r) => r.refRole === 'wardrobe')
+              .map((r) => ({ name: `${r.characterName} wardrobe`, imageUrl: r.imageUrl })),
+            locations: cappedLocationReference?.imageUrl
+              ? [
+                  {
+                    name: cappedLocationReference.location || cappedLocationReference.name || 'Location',
+                    imageUrl: cappedLocationReference.imageUrl,
+                  },
+                ]
+              : [],
+            objects: cappedObjectImageReferences.map((obj) => ({
+              name: obj.name,
+              description: obj.description,
+              imageUrl: obj.imageUrl,
+            })),
+          })
           
           console.log(`[Scene Image] Labeled reference images: ${allReferenceImages.map(r => r.name).join(', ')}`)
           
@@ -3893,10 +3927,20 @@ async function postGenerateImage(req: NextRequest) {
             const rawVertexPrompt = useInterleavedProRefs
               ? joinPromptBlocks(subjectCountGuardrail, structuredStill)
               : sanitizedGeminiPrompt
-            const isPhotoreal = isPhotorealisticArtStyle(artStyle)
-            const vertexPrompt = sanitizePromptForGeminiMultimodal(rawVertexPrompt, {
-              isPhotorealistic: isPhotoreal,
+            const vertexLint = lintShotPromptConsistency({
+              prompt: rawVertexPrompt,
+              assetKind: 'still',
             })
+            if (vertexLint.changed) {
+              console.log(
+                `[Scene Image] Pre-flight linter repaired still prompt (${vertexLint.issues.map((i) => i.code).join(', ')})`
+              )
+            }
+            const isPhotoreal = isPhotorealisticArtStyle(artStyle)
+            const vertexPrompt = sanitizePromptForGeminiMultimodal(
+              vertexLint.changed ? vertexLint.sanitizedPrompt : rawVertexPrompt,
+              { isPhotorealistic: isPhotoreal }
+            )
             const vertexNegativePrompt = sanitizePhotorealNegativeTermsForGemini(
               finalNegativePrompt,
               { isPhotorealistic: isPhotoreal }
@@ -3982,7 +4026,16 @@ async function postGenerateImage(req: NextRequest) {
                 allowTypography,
               })
             : optimizedPrompt
-          const imagenStill = isBeatFrame ? sanitizeBeatStillPrompt(imagenStillRaw) : imagenStillRaw
+          const imagenStillLint = lintShotPromptConsistency({
+            prompt: isBeatFrame ? sanitizeBeatStillPrompt(imagenStillRaw) : imagenStillRaw,
+            assetKind: 'still',
+          })
+          if (imagenStillLint.changed) {
+            console.log(
+              `[Scene Image] Pre-flight linter repaired text-only still prompt (${imagenStillLint.issues.map((i) => i.code).join(', ')})`
+            )
+          }
+          const imagenStill = imagenStillLint.sanitizedPrompt
           promptForResponse = imagenStill
           if (isCreativeStillGeneration(stillGenerationMode)) {
             if (!getKlingFallbackProvider()) {
@@ -4140,6 +4193,7 @@ async function postGenerateImage(req: NextRequest) {
 
     // 3. Settle escrowed credits on success (fail-closed)
     const isProStill =
+      isDesignerGeminiImageModel(generationModelId) ||
       generationModelId.toLowerCase().includes('pro') ||
       resolvedGen.storyboardQuality === 'final'
     const isFinal4K = String(effectiveImageSize) === '4K'
@@ -4244,6 +4298,27 @@ async function postGenerateImage(req: NextRequest) {
       model: generationModelId,
       elapsedMs: Date.now() - routeStart,
     })
+
+    // Phase 1B: Decoupled post-response VLM continuity audit (zero sync latency,
+    // zero resampling, never blocks or holds the Vertex image lane).
+    if (
+      isBeatFrame &&
+      (frameRole || 'start') === 'start' &&
+      projectId &&
+      typeof sceneIndex === 'number' &&
+      sceneIndex >= 0 &&
+      asyncAuditPlates.length > 0
+    ) {
+      scheduleAsyncStillContinuityAudit({
+        projectId,
+        sceneIndex,
+        beatId: beatForEmotion?.beatId ?? beatId ?? null,
+        beatIndex: effectiveBeatIndex >= 0 ? effectiveBeatIndex : null,
+        imageUrl,
+        shotType: effectiveShotType,
+        plates: asyncAuditPlates,
+      })
+    }
 
     return NextResponse.json(response)
   } catch (error: any) {

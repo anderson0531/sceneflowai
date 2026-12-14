@@ -76,9 +76,9 @@ describe('flash-to-pro escalation for identity-ref frames', () => {
 
     const result = await generateVertexGeminiImage(animaticBeatOptions())
 
-    expect(modelsCalled(fetchMock)).toEqual([GEMINI_IMAGE_MODELS.flash, GEMINI_IMAGE_MODELS.pro])
+    expect(modelsCalled(fetchMock)).toEqual([GEMINI_IMAGE_MODELS.flash, GEMINI_IMAGE_MODELS.nanoBanana3])
     expect(result.imageBase64).toBe('aW1hZ2U=')
-    expect(result.modelId).toBe(GEMINI_IMAGE_MODELS.pro)
+    expect(result.modelId).toBe(GEMINI_IMAGE_MODELS.nanoBanana3)
   })
 
   it('retries on pro when flash returns a text-only refusal', async () => {
@@ -90,7 +90,7 @@ describe('flash-to-pro escalation for identity-ref frames', () => {
 
     const result = await generateVertexGeminiImage(animaticBeatOptions())
 
-    expect(modelsCalled(fetchMock)).toEqual([GEMINI_IMAGE_MODELS.flash, GEMINI_IMAGE_MODELS.pro])
+    expect(modelsCalled(fetchMock)).toEqual([GEMINI_IMAGE_MODELS.flash, GEMINI_IMAGE_MODELS.nanoBanana3])
     expect(result.imageBase64).toBe('aW1hZ2U=')
   })
 
@@ -103,7 +103,7 @@ describe('flash-to-pro escalation for identity-ref frames', () => {
 
     await generateVertexGeminiImage(animaticBeatOptions())
 
-    expect(modelsCalled(fetchMock)).toEqual([GEMINI_IMAGE_MODELS.flash, GEMINI_IMAGE_MODELS.pro])
+    expect(modelsCalled(fetchMock)).toEqual([GEMINI_IMAGE_MODELS.flash, GEMINI_IMAGE_MODELS.nanoBanana3])
   })
 
   it('escalates only once, so a pro refusal is not retried in a loop', async () => {
@@ -112,7 +112,7 @@ describe('flash-to-pro escalation for identity-ref frames', () => {
 
     await expect(generateVertexGeminiImage(animaticBeatOptions())).rejects.toThrow(/IMAGE_SAFETY/)
 
-    expect(modelsCalled(fetchMock)).toEqual([GEMINI_IMAGE_MODELS.flash, GEMINI_IMAGE_MODELS.pro])
+    expect(modelsCalled(fetchMock)).toEqual([GEMINI_IMAGE_MODELS.flash, GEMINI_IMAGE_MODELS.nanoBanana3])
   })
 
   it('does not escalate an eco frame that carries no references', async () => {
@@ -138,7 +138,7 @@ describe('flash-to-pro escalation for identity-ref frames', () => {
       failFastOnRateLimit: true,
     })
 
-    expect(modelsCalled(fetchMock)).toEqual([GEMINI_IMAGE_MODELS.flash, GEMINI_IMAGE_MODELS.pro])
+    expect(modelsCalled(fetchMock)).toEqual([GEMINI_IMAGE_MODELS.flash, GEMINI_IMAGE_MODELS.nanoBanana3])
     expect(result.imageBase64).toBe('aW1hZ2U=')
     expect(result.policyRefusalRecovered).toBe(true)
   })

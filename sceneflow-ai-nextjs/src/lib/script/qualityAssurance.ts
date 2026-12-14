@@ -525,10 +525,39 @@ export function autoFixScript(
       const scene = fixedScenes[issue.sceneIndex]
       if (scene?.dialogue?.[issue.dialogueIndex]) {
         const dlg = scene.dialogue[issue.dialogueIndex]
+        const previousCharacter = dlg.character
         const closeMatch = findCloseMatch(dlg.character, approvedCharacters)
         if (closeMatch) {
           dlg.character = closeMatch.name
           if (closeMatch.id) dlg.characterId = closeMatch.id
+          // Keep structured scene.beats[] synchronized with legacy scene.dialogue[]
+          if (Array.isArray(scene.beats) && scene.beats.length > 0) {
+            let dlgCursor = 0
+            for (const beat of scene.beats as Array<Record<string, any>>) {
+              if (beat?.kind === 'dialogue') {
+                if (
+                  dlgCursor === issue.dialogueIndex ||
+                  (previousCharacter &&
+                    typeof beat.character === 'string' &&
+                    beat.character.trim().toLowerCase() === previousCharacter.trim().toLowerCase() &&
+                    (beat.line === dlg.line || beat.line === dlg.text))
+                ) {
+                  beat.character = closeMatch.name
+                  if (closeMatch.id) beat.characterId = closeMatch.id
+                  if (Array.isArray(beat.beatDirection?.castInFrame) && previousCharacter) {
+                    beat.beatDirection.castInFrame = beat.beatDirection.castInFrame.map((name: string) =>
+                      typeof name === 'string' &&
+                      name.trim().toLowerCase() === previousCharacter.trim().toLowerCase()
+                        ? closeMatch.name
+                        : name
+                    )
+                  }
+                  if (dlgCursor === issue.dialogueIndex) break
+                }
+                dlgCursor++
+              }
+            }
+          }
           fixedCount++
         }
       }
@@ -595,11 +624,28 @@ export function autoFixScript(
           const dlg = scene.dialogue[issue.dialogueIndex]
           const text = dlg.line || dlg.text || ''
           if (text && !hasEmotionTag(text)) {
+            const taggedText = `[neutral] ${text}`
             // Add neutral tag as default
             if (dlg.line) {
-              dlg.line = `[neutral] ${text}`
+              dlg.line = taggedText
             } else if (dlg.text) {
-              dlg.text = `[neutral] ${text}`
+              dlg.text = taggedText
+            }
+            // Mirror emotion tag onto the matching dialogue beat in scene.beats[]
+            if (Array.isArray(scene.beats) && scene.beats.length > 0) {
+              let dlgCursor = 0
+              for (const beat of scene.beats as Array<Record<string, any>>) {
+                if (beat?.kind === 'dialogue') {
+                  if (dlgCursor === issue.dialogueIndex) {
+                    const beatText = typeof beat.line === 'string' ? beat.line : ''
+                    if (beatText && !hasEmotionTag(beatText)) {
+                      beat.line = `[neutral] ${beatText}`
+                    }
+                    break
+                  }
+                  dlgCursor++
+                }
+              }
             }
             fixedCount++
           }

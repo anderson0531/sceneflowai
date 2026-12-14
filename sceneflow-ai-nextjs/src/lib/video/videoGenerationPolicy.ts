@@ -15,7 +15,7 @@ import { OMNI_MODEL_ID, quoteGenerationCredits } from '@/lib/credits/quoteGenera
 
 export type VideoGenerationQuality = 'draft' | 'final'
 export type VideoGenerationMode = 'standard' | 'creative'
-export type VideoSourceMethod = 'reference' | 'frame'
+export type VideoSourceMethod = 'auto' | 'reference' | 'frame'
 
 export const SCENEFLOW_VIDEO_KLING_MODEL = 'kling-v3-omni' as const
 
@@ -43,7 +43,7 @@ export function parseVideoGenerationMode(value: unknown): VideoGenerationMode | 
 }
 
 export function parseVideoSourceMethod(value: unknown): VideoSourceMethod | undefined {
-  if (value === 'reference' || value === 'frame') return value
+  if (value === 'auto' || value === 'reference' || value === 'frame') return value
   return undefined
 }
 
@@ -54,13 +54,16 @@ export function resolveVideoGeneration(opts?: {
 }): VideoGenerationParams {
   const quality: VideoGenerationQuality = opts?.quality === 'final' ? 'final' : 'draft'
   const mode: VideoGenerationMode = opts?.mode === 'creative' ? 'creative' : 'standard'
-  // Creative (Kling) requires F2V (frame); Standard defaults to 'reference' unless 'frame' is chosen.
+  // Creative (Kling) requires F2V (frame); Standard defaults to per-shot 'auto' routing
+  // unless the user explicitly locks 'reference' (Ingredients) or 'frame' (F2V).
   const sourceMethod: VideoSourceMethod =
     mode === 'creative'
       ? 'frame'
       : opts?.sourceMethod === 'frame'
         ? 'frame'
-        : 'reference'
+        : opts?.sourceMethod === 'reference'
+          ? 'reference'
+          : 'auto'
 
   if (mode === 'creative') {
     return {
@@ -127,7 +130,7 @@ export const VIDEO_PROVIDER_CAPABILITIES: Record<VideoProviderId, VideoProviderC
     supportsReferenceImages: true,
     maxReferenceImages: 8,
     supportsBookendFrames: true,
-    maxSingleTakeSeconds: 8,
+    maxSingleTakeSeconds: 10,
     supportedResolutions: ['720p', '1080p'],
   },
   kling: {

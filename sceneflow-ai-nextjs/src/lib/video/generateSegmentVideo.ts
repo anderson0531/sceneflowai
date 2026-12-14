@@ -4,7 +4,10 @@
 
 import { downloadProductionVideo } from '@/lib/gemini/productionVideoClient'
 import { generateVideoWithVeoKlingFallback } from '@/lib/generation/veoWithKlingFallback'
-import { ContentPolicyExhaustedError } from '@/lib/generation/contentPolicy'
+import {
+  ContentPolicyExhaustedError,
+  isVertexContentPolicyError,
+} from '@/lib/generation/contentPolicy'
 import {
   deidentifyPromptForProminentPersonPolicy,
   deidentifyReferenceImageLabel,
@@ -27,7 +30,13 @@ import {
   type VideoGenerationMethod,
   type MethodSelectionResult,
 } from '@/lib/vision/intelligentMethodSelection'
-import { getQualityForMethod, DEFAULT_VEO_CLIP_DURATION, type VeoClipDuration } from '@/lib/config/modelConfig'
+import {
+  clampDurationForVeoPredictLongRunning,
+  DEFAULT_VEO_CLIP_DURATION,
+  getQualityForMethod,
+  resolveVideoModel,
+  type VeoClipDuration,
+} from '@/lib/config/modelConfig'
 import { sanitizeOmniRefLabel } from '@/lib/gemini/cleanOmniRefPrompt'
 import {
   bindingsFromReferenceRecords,
@@ -135,6 +144,13 @@ export interface GenerateSegmentVideoInput {
   thinkingLevel?: import('@/lib/config/modelConfig').GeminiThinkingLevel
   /** Omni cinematic multi-shot (Standard take; not Kling storyboard). */
   omniMultiShot?: boolean
+  /**
+   * Vertex Standard engine selector:
+   * - true / undefined -> Gemini Omni 1.2 Flash (Interactions API)
+   * - false -> Veo 3.1 predictLongRunning (`veo-3.1-generate-001` / `veo-3.1-fast-generate-001`)
+   *   used by the per-shot auto-router for kinetic `hero_action` F2V shots.
+   */
+  preferOmni?: boolean
   qualityTier?: 'fast' | 'premium'
   guidePrompt?: string
   isEstablishingShot?: boolean
@@ -288,6 +304,7 @@ export async function generateSegmentVideoCore(
     frameRate,
     thinkingLevel,
     omniMultiShot,
+    preferOmni,
     qualityTier,
     guidePrompt,
     isEstablishingShot = false,
@@ -385,7 +402,7 @@ export async function generateSegmentVideoCore(
   let effectiveDuration: VeoClipDuration = DEFAULT_VEO_CLIP_DURATION
   let klingDurationSeconds = duration ?? (expressMode ? 10 : 10)
 
-  const isStandardOmni = videoProvider === 'vertex'
+  const isStandardOmni = videoProvider === 'vertex' && preferOmni !== false
 
   if (videoProvider === 'kling') {
     klingDurationSeconds = Math.min(15, Math.max(3, duration ?? (expressMode ? 10 : 10)))
@@ -400,21 +417,23 @@ export async function generateSegmentVideoCore(
       else effectiveDuration = 10
     }
   } else {
+    // Veo 3.1 predictLongRunning (`preferOmni === false`): FTV mandates 8s stability,
+    // I2V/T2V clamp to 4/6/8s max (never 10s, which would silently re-route back to Omni).
     const requiresStabilityDuration =
       method === 'FTV' ||
-      (method === 'REF' && referenceImages && referenceImages.length > 0) ||
-      resolution === '1080p'
+      (method === 'REF' && referenceImages && referenceImages.length > 0)
     if (requiresStabilityDuration) {
       effectiveDuration = DEFAULT_VEO_CLIP_DURATION
     } else if (duration) {
-      if (duration <= 5) effectiveDuration = 4
-      else if (duration <= 7) effectiveDuration = 6
-      else if (duration <= 9) effectiveDuration = 8
-      else effectiveDuration = 10
+      effectiveDuration = clampDurationForVeoPredictLongRunning(duration)
+    } else {
+      effectiveDuration = method === 'I2V' ? 6 : DEFAULT_VEO_CLIP_DURATION
     }
   }
 
-  const effectiveQualityTier = qualityTier || getQualityForMethod(method)
+  const defaultMethodTier = getQualityForMethod(method)
+  let effectiveQualityTier: 'fast' | 'premium' =
+    qualityTier || (defaultMethodTier === 'premium' ? 'premium' : 'fast')
   const defaultVertexResolution =
     effectiveQualityTier === 'premium' ? '1080p' : '720p'
   const effectiveResolution =
@@ -622,6 +641,7 @@ export async function generateSegmentVideoCore(
   let responseKlingModel: string | undefined
   let aggregatorVendor: string | undefined
   let billingModelId: string | undefined
+  let executedVertexModel: string | undefined
   let modelUpgraded: boolean | undefined
   let effectiveAggregatorType: string | undefined
   let upgradeLabel: string | undefined
@@ -838,11 +858,20 @@ export async function generateSegmentVideoCore(
       throw e
     }
   } else try {
+    const plannedVertexModel = resolveVideoModel(effectiveQualityTier, {
+      durationSeconds: effectiveDuration,
+      sourceVideo:
+        typeof videoOptions.sourceVideo === 'string' ? videoOptions.sourceVideo : undefined,
+      hasReferenceImages: Boolean(
+        !usesFrameConditioningOnly && referenceImages && referenceImages.length > 0
+      ),
+      preferOmni: isStandardOmni,
+    })
     console.log(
-      `[Segment Video] requestedMethod=${generationMethod || genType || 'T2V'} effectiveMethod=${method} referenceImages=${labeledRefUrls.length} requiredReferenceCount=${String(videoOptions.requiredReferenceCount ?? 0)}`
+      `[Segment Video] requestedMethod=${generationMethod || genType || 'T2V'} effectiveMethod=${method} preferOmni=${isStandardOmni} plannedModel=${plannedVertexModel} duration=${effectiveDuration}s referenceImages=${labeledRefUrls.length} requiredReferenceCount=${String(videoOptions.requiredReferenceCount ?? 0)}`
     )
     console.log('[Segment Video] Routing to Vertex')
-    const genResult = await generateVideoWithVeoKlingFallback({
+    let genResult = await generateVideoWithVeoKlingFallback({
       prompt: enhancedPrompt,
       negativePrompt,
       method,
@@ -850,6 +879,40 @@ export async function generateSegmentVideoCore(
       referenceFallbackPrompt,
       allowPolicyFallback,
     })
+    executedVertexModel = plannedVertexModel
+
+    // Quality-first safety net: when Veo 3.1 Premium (`veo-3.1-generate-001`) handles a kinetic
+    // action F2V shot and hits a transient non-policy/non-429 backend/VRAM error, automatically
+    // retry once on Veo 3.1 Fast (`veo-3.1-fast-generate-001`) so the user still gets clean F2V.
+    if (
+      genResult.status === 'FAILED' &&
+      !isStandardOmni &&
+      effectiveQualityTier === 'premium' &&
+      !isVertexContentPolicyError(genResult.error || '') &&
+      !isVertexRateLimitMessage(genResult.error || '')
+    ) {
+      console.warn(
+        `[Segment Video] Veo 3.1 Premium action F2V failed with transient backend error (${(genResult.error || '').slice(0, 140)}); retrying on Veo 3.1 Fast`
+      )
+      effectiveQualityTier = 'fast'
+      const fastVideoOptions: VideoGenerationOptions = {
+        ...(videoOptions as VideoGenerationOptions),
+        quality: 'fast',
+        preferOmni: false,
+      }
+      executedVertexModel = resolveVideoModel('fast', {
+        durationSeconds: effectiveDuration,
+        preferOmni: false,
+      })
+      genResult = await generateVideoWithVeoKlingFallback({
+        prompt: enhancedPrompt,
+        negativePrompt,
+        method,
+        videoOptions: fastVideoOptions,
+        referenceFallbackPrompt,
+        allowPolicyFallback,
+      })
+    }
 
     generationProvider = genResult.generationProvider
     fallbackModelFamily = genResult.fallbackModelFamily
@@ -1019,8 +1082,8 @@ export async function generateSegmentVideoCore(
         ? selectedVideoModel
         : generationProvider === 'kling'
           ? responseKlingModel
-          : undefined,
-    billingModelId,
+          : executedVertexModel,
+    billingModelId: billingModelId ?? executedVertexModel,
     modelUpgraded,
     effectiveAggregatorType,
     upgradeLabel,

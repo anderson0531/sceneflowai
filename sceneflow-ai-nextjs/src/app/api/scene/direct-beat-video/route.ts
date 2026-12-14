@@ -34,6 +34,12 @@ export async function POST(req: NextRequest) {
     const currentPrompt =
       typeof body.currentPrompt === 'string' ? body.currentPrompt : ''
     const mode = body.mode as VideoDirectorMode
+    const targetMethod =
+      body.targetMethod === 'frame'
+        ? ('frame' as const)
+        : body.targetMethod === 'reference'
+          ? ('reference' as const)
+          : undefined
     const enteredUserDirection =
       typeof body.userDirection === 'string' ? body.userDirection : undefined
 
@@ -138,6 +144,7 @@ export async function POST(req: NextRequest) {
     try {
       const result = await directBeatVideo({
         mode: userDirection?.trim() ? 'rewrite' : 'optimize',
+        ...(targetMethod ? { targetMethod } : {}),
         currentPrompt,
         userDirection,
         beatLabel,

@@ -293,9 +293,13 @@ function applyReferenceStatusForWinner(
     ? String(canonBeat.storyboardImageUrl).trim()
     : undefined
   const owner =
-    winnerUrl && incomingUrl === winnerUrl
+    winnerUrl &&
+    incomingUrl === winnerUrl &&
+    isReferenceStatus(incomingBeat.storyboardImageReferenceStatus)
       ? incomingBeat
-      : winnerUrl && canonUrl === winnerUrl
+      : winnerUrl &&
+          canonUrl === winnerUrl &&
+          isReferenceStatus(canonBeat.storyboardImageReferenceStatus)
         ? canonBeat
         : null
   const status = owner?.storyboardImageReferenceStatus
@@ -307,10 +311,27 @@ function applyReferenceStatusForWinner(
     } else {
       delete merged.storyboardImageReferenceReason
     }
+    const ownerAny = owner as Record<string, unknown>
+    for (const extraKey of [
+      'storyboardImageReferenceDefectCategory',
+      'storyboardImageReferenceRepairAction',
+      'storyboardImageReferenceEditInstruction',
+      'storyboardImageReferenceAuditedAt',
+    ] as const) {
+      if (ownerAny[extraKey] !== undefined) {
+        merged[extraKey] = ownerAny[extraKey]
+      } else {
+        delete merged[extraKey]
+      }
+    }
     return
   }
   delete merged.storyboardImageReferenceStatus
   delete merged.storyboardImageReferenceReason
+  delete merged.storyboardImageReferenceDefectCategory
+  delete merged.storyboardImageReferenceRepairAction
+  delete merged.storyboardImageReferenceEditInstruction
+  delete merged.storyboardImageReferenceAuditedAt
 }
 
 function mergeBeatsArray(

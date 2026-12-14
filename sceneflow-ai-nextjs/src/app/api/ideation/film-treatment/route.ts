@@ -868,6 +868,7 @@ async function generateFilmTreatment(
             wardrobeAccessories: String(c?.wardrobeAccessories || ''),
             ...(c?.appearance ? { appearance: String(c.appearance) } : {}),
             description: String(c?.description || ''),
+            ...(c?.voiceFingerprint ? { voiceFingerprint: String(c.voiceFingerprint) } : {}),
             ...(c?.voiceDescription ? { voiceDescription: String(c.voiceDescription) } : {}),
             ...(c?.samePersonGroupId ? { samePersonGroupId: String(c.samePersonGroupId) } : {}),
             ...(Array.isArray(c?.familyRelationships) ? { familyRelationships: c.familyRelationships } : {}),

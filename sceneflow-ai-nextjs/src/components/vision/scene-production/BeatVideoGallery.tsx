@@ -183,8 +183,8 @@ interface BeatVideoGalleryProps {
   onToggleClipCaptions?: (segmentId: string, nextIncludeCaptions: boolean) => void
   /** Whether shot/clip prompts are currently being updated or saved. */
   isUpdatingPrompts?: boolean
-  /** Active clip source conditioning mode ('reference' | 'frame'). */
-  sourceMethod?: 'reference' | 'frame'
+  /** Active clip source conditioning mode ('auto' | 'reference' | 'frame'). */
+  sourceMethod?: 'auto' | 'reference' | 'frame'
   /** Active clip engine mode ('standard' | 'creative'). */
   generationMode?: 'standard' | 'creative'
   /** Update per-shot clip duration directly without opening a legacy dialog. */
@@ -228,7 +228,7 @@ export function BeatVideoGallery({
   generatingLanguageClipId = null,
   onToggleClipCaptions,
   isUpdatingPrompts = false,
-  sourceMethod = 'reference',
+  sourceMethod = 'auto',
   generationMode = 'standard',
   onChangeDuration,
 }: BeatVideoGalleryProps) {

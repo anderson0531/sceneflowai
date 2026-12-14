@@ -281,7 +281,7 @@ describe('Script generation background job, checkpointing, and notifications', (
         blueprintBeatIndex: 0,
         beatTitle: 'Act I',
         beatDescription: 'Opening',
-        partIndex: 1,
+        partIndex: 0,
         partCount: 1,
         sceneCount: 3,
         sceneNumberStart: 1,
@@ -290,7 +290,7 @@ describe('Script generation background job, checkpointing, and notifications', (
         blueprintBeatIndex: 1,
         beatTitle: 'Act II',
         beatDescription: 'Escalation',
-        partIndex: 1,
+        partIndex: 0,
         partCount: 1,
         sceneCount: 4,
         sceneNumberStart: 4,
@@ -301,14 +301,14 @@ describe('Script generation background job, checkpointing, and notifications', (
     expect(prioritized).toHaveLength(3)
     expect(prioritized[0]).toMatchObject({
       blueprintBeatIndex: 0,
-      partIndex: 1,
+      partIndex: 0,
       partCount: 2,
       sceneCount: 1,
       sceneNumberStart: 1,
     })
     expect(prioritized[1]).toMatchObject({
       blueprintBeatIndex: 0,
-      partIndex: 2,
+      partIndex: 1,
       partCount: 2,
       sceneCount: 2,
       sceneNumberStart: 2,

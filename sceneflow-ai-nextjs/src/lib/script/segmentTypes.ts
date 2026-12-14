@@ -326,6 +326,21 @@ export interface SceneBeat {
   storyboardImageReferenceStatus?: StoryboardReferenceStatus
   /** One sentence from the adherence check, shown when the status is not a pass. */
   storyboardImageReferenceReason?: string
+  /** Structured defect category from the async VLM still continuity audit. */
+  storyboardImageReferenceDefectCategory?:
+    | 'none'
+    | 'identity_mismatch'
+    | 'wardrobe_drift'
+    | 'location_mismatch'
+    | 'prop_defect'
+    | 'axis_violation'
+    | 'gibberish_or_slop'
+  /** Recommended next repair action from the async VLM still continuity audit. */
+  storyboardImageReferenceRepairAction?: 'none' | 'inpaint_mask' | 'regenerate'
+  /** Optional one-sentence targeted edit instruction when repairAction is inpaint_mask. */
+  storyboardImageReferenceEditInstruction?: string
+  /** ISO timestamp when the async VLM still continuity audit completed. */
+  storyboardImageReferenceAuditedAt?: string
   /** Optional F2V start frame illustrating the starting action of the shot (t=0s). */
   storyboardStartImageUrl?: string
   storyboardStartImagePrompt?: string

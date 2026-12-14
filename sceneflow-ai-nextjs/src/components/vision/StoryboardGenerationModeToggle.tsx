@@ -8,6 +8,7 @@ import { useStillCreativeAvailable } from '@/components/vision/useStillCreativeA
 export interface VideoSourceMethodToggleProps {
   value: VideoSourceMethod
   onChange: (value: VideoSourceMethod) => void
+  autoLabel?: string
   referenceLabel?: string
   frameLabel?: string
   disabled?: boolean
@@ -19,14 +20,17 @@ export interface VideoSourceMethodToggleProps {
 }
 
 /**
- * Indigo Reference/Frame segmented control used on the Clips toolbar, Direct Clip modal,
+ * Indigo Auto/Reference/Frame segmented control used on the Clips toolbar, Direct Clip modal,
  * and in the Clips Agent confirm dialog.
+ * - Auto: Per-shot smart router (Continuation -> F2V, Kinetic Action -> Veo 3.1 Bookend F2V,
+ *   Dialogue CU -> Omni F2V, Fresh Staging -> Omni REF, Establishing Still -> Omni F2V)
  * - Reference: Ingredients / Continuity Library references-to-video (REF)
  * - Frame: Frame-to-Video (F2V / I2V) using Start + End action frames
  */
 export function VideoSourceMethodToggle({
   value,
   onChange,
+  autoLabel = 'Auto',
   referenceLabel = 'Reference',
   frameLabel = 'Frame',
   disabled = false,
@@ -48,21 +52,23 @@ export function VideoSourceMethodToggle({
       role="group"
       aria-label={ariaLabel}
     >
-      {(['reference', 'frame'] as VideoSourceMethod[]).map((option) => {
+      {(['auto', 'reference', 'frame'] as VideoSourceMethod[]).map((option) => {
         const selected = value === option
         const optionDisabled =
-          disabled || (option === 'reference' && referenceDisabled)
+          disabled || ((option === 'reference' || option === 'auto') && referenceDisabled)
         return (
           <button
             key={option}
             type="button"
             disabled={optionDisabled}
             title={
-              option === 'reference' && referenceDisabled
+              (option === 'reference' || option === 'auto') && referenceDisabled
                 ? referenceDisabledHint
-                : option === 'reference'
-                  ? 'Reference-to-Video (Ingredients): sends Continuity Library reference plates with optimized direction'
-                  : 'Frame-to-Video (F2V): sends Start and End action frames with transition motion prompt'
+                : option === 'auto'
+                  ? 'Auto (Per-Shot Smart Router): routes Action shots to Veo 3.1 Bookend F2V, Continuation & Dialogue Close-Ups to F2V, and fresh multi-subject staging to Omni Ingredients (REF)'
+                  : option === 'reference'
+                    ? 'Reference-to-Video (Ingredients): sends Continuity Library reference plates with optimized direction'
+                    : 'Frame-to-Video (F2V): sends Start and End action frames with transition motion prompt'
             }
             onClick={() => onChange(option)}
             className={cn(
@@ -73,7 +79,11 @@ export function VideoSourceMethodToggle({
                 : 'bg-transparent text-indigo-200/80 hover:bg-indigo-900/30'
             )}
           >
-            {option === 'reference' ? referenceLabel : frameLabel}
+            {option === 'auto'
+              ? autoLabel
+              : option === 'reference'
+                ? referenceLabel
+                : frameLabel}
           </button>
         )
       })}

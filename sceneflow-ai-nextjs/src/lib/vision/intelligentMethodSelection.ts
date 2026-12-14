@@ -117,45 +117,82 @@ export function selectOptimalMethod(context: MethodSelectionContext): MethodSele
     shotType,
     previousShotType,
     hasDialogue,
+    hasSignificantMotion,
   } = context
   
   const isFirstSegment = segmentIndex === 0
   const hasReferences = hasCharacterRefs
   const shotTypeChanged = previousShotType && shotType && previousShotType !== shotType
   const isCloseUp = shotType === 'close-up' || shotType === 'extreme-close-up'
+  const hasFrameAnchor = Boolean(hasStartFrameUrl || hasSceneImage)
   
-  // Decision Tree
+  // Decision Tree (per-shot archetype order: Continuation -> Kinetic Action -> Dialogue CU -> Fresh Staging REF -> Establishing F2V)
 
-  // Rule 0: Character/beat references → REF (Omni reference_to_video, up to 8 images)
-  if (hasCharacterRefs) {
+  // Rule 1: Continuation with valid prior Veo/Omni video ref and unchanged framing → EXT
+  if (!isFirstSegment && !shotTypeChanged && hasPreviousVeoRef) {
     return {
-      method: 'REF',
-      confidence: 0.98,
-      reasoning: 'Beat references resolved — Omni REF preserves character, wardrobe, location, and props',
-      fallbackMethod: hasStartFrameUrl ? 'I2V' : undefined,
+      method: 'EXT',
+      confidence: 0.95,
+      reasoning:
+        isCloseUp && hasDialogue
+          ? 'Close-up with dialogue - EXT provides seamless lip sync and expression continuity'
+          : 'Continuation of same shot type - EXT provides seamless transition',
     }
   }
 
-  // Rule 0b: Start frame without refs → I2V
-  if (hasStartFrameUrl) {
+  // Rule 2: Kinetic action shot with approved keyframes → FTV (bookend) or I2V (never Omni REF)
+  if (hasSignificantMotion && hasStartFrameUrl) {
     return {
-      method: 'I2V',
-      confidence: 0.92,
-      reasoning: 'Approved storyboard start frame — I2V animates from keyframe',
-      fallbackMethod: hasEndFrameUrl ? 'FTV' : undefined,
+      method: hasEndFrameUrl ? 'FTV' : 'I2V',
+      confidence: hasEndFrameUrl ? 0.96 : 0.9,
+      reasoning: hasEndFrameUrl
+        ? 'High-kinetic action shot with start and end keyframes — FTV bookends physical motion cleanly'
+        : 'High-kinetic action shot with start keyframe — I2V grounds motion physics cleanly',
+      fallbackMethod: hasReferences ? 'REF' : 'T2V',
     }
   }
-  
-  // Rule 1: Establishing shot with scene image → I2V (animate the scene image)
-  if (isEstablishingShot && hasSceneImage) {
+
+  // Rule 3: Dialogue close-up with approved start frame → FTV/I2V (locks face & expression)
+  if (isCloseUp && hasDialogue && hasStartFrameUrl) {
     return {
-      method: 'I2V',
+      method: hasEndFrameUrl ? 'FTV' : 'I2V',
+      confidence: 0.94,
+      reasoning: 'Dialogue close-up with approved frame — F2V locks facial identity and lip-sync performance',
+      fallbackMethod: hasReferences ? 'REF' : undefined,
+    }
+  }
+
+  // Rule 4: Establishing / atmospheric shot with scene or start frame and no cast refs → I2V/FTV
+  if (isEstablishingShot && hasFrameAnchor && !hasReferences) {
+    return {
+      method: hasStartFrameUrl && hasEndFrameUrl ? 'FTV' : 'I2V',
       confidence: 0.95,
       reasoning: 'Establishing shot with scene image - I2V animates the composed scene frame',
     }
   }
+
+  // Rule 5: Fresh camera staging / multi-subject blocking with character/library refs → REF
+  if (hasCharacterRefs) {
+    return {
+      method: 'REF',
+      confidence: 0.94,
+      reasoning: 'Beat references resolved — Omni REF preserves character, wardrobe, location, and props with staging freedom',
+      fallbackMethod: hasStartFrameUrl ? 'I2V' : undefined,
+    }
+  }
+
+  // Rule 6: Approved start frame without library refs → FTV or I2V
+  if (hasStartFrameUrl) {
+    return {
+      method: hasEndFrameUrl ? 'FTV' : 'I2V',
+      confidence: 0.92,
+      reasoning: hasEndFrameUrl
+        ? 'Approved storyboard start and end frames — FTV interpolates between keyframes'
+        : 'Approved storyboard start frame — I2V animates from keyframe',
+    }
+  }
   
-  // Rule 2: First segment with scene image → I2V
+  // Rule 7: First segment with scene image → I2V
   if (isFirstSegment && hasSceneImage) {
     return {
       method: 'I2V',
@@ -165,81 +202,13 @@ export function selectOptimalMethod(context: MethodSelectionContext): MethodSele
     }
   }
   
-  // Rule 3: First segment without scene image but has character refs → REF
-  if (isFirstSegment && !hasSceneImage && hasReferences) {
-    return {
-      method: 'REF',
-      confidence: 0.85,
-      reasoning: 'First segment with character references - REF maintains character consistency',
-      warnings: ['Consider generating a scene image for better visual consistency'],
-    }
-  }
-  
-  // Rule 4: First segment without any references → T2V
-  if (isFirstSegment && !hasSceneImage && !hasReferences) {
-    return {
-      method: 'T2V',
-      confidence: 0.60,
-      reasoning: 'First segment without references - basic T2V generation',
-      warnings: [
-        'No scene image available - visual consistency may vary',
-        'Consider adding character reference images',
-      ],
-    }
-  }
-  
-  // Rule 5: Close-up with dialogue and previous Veo ref → EXT (seamless continuation)
-  if (isCloseUp && hasDialogue && hasPreviousVeoRef) {
-    return {
-      method: 'EXT',
-      confidence: 0.95,
-      reasoning: 'Close-up with dialogue - EXT provides seamless lip sync and expression continuity',
-    }
-  }
-  
-  // Rule 6: Close-up with previous Veo ref (no dialogue) → EXT
-  if (isCloseUp && hasPreviousVeoRef && !shotTypeChanged) {
-    return {
-      method: 'EXT',
-      confidence: 0.85,
-      reasoning: 'Close-up continuation - EXT maintains visual continuity',
-    }
-  }
-  
-  // Rule 7: Shot type changed with character refs → REF (allows model creative freedom)
-  if (shotTypeChanged && hasReferences) {
-    return {
-      method: 'REF',
-      confidence: 0.85,
-      reasoning: 'Shot type changed - REF allows creative camera repositioning while maintaining character consistency',
-    }
-  }
-  
-  // Rule 8: Same shot type with previous Veo ref → EXT
-  if (!shotTypeChanged && hasPreviousVeoRef) {
-    return {
-      method: 'EXT',
-      confidence: 0.80,
-      reasoning: 'Continuation of same shot type - EXT provides seamless transition',
-    }
-  }
-  
-  // Rule 9: Has previous last frame but no Veo ref → I2V with last frame
-  if (hasPreviousLastFrame && !hasPreviousVeoRef) {
+  // Rule 8: Has previous last frame but no Veo ref → I2V with last frame
+  if (!isFirstSegment && hasPreviousLastFrame && !hasPreviousVeoRef) {
     return {
       method: 'I2V',
-      confidence: 0.75,
+      confidence: 0.78,
       reasoning: 'Previous frame available but no Veo reference - I2V with last frame as start',
       warnings: ['Video was regenerated - using I2V instead of EXT'],
-    }
-  }
-  
-  // Rule 10: Has character refs but no other context → REF
-  if (hasReferences) {
-    return {
-      method: 'REF',
-      confidence: 0.70,
-      reasoning: 'Default with character references - REF maintains consistency',
     }
   }
   
@@ -410,6 +379,7 @@ export function buildMethodSelectionContext(
   },
   previousSegment?: {
     activeAssetUrl?: string | null
+    generatedPrompt?: string | null
     takes?: Array<{ veoVideoRef?: string }>
   },
   totalSegments: number = 1,
@@ -417,6 +387,7 @@ export function buildMethodSelectionContext(
 ): MethodSelectionContext {
   const prompt = segment.generatedPrompt || ''
   const shotType = detectShotType(prompt)
+  const previousPrompt = previousSegment?.generatedPrompt || ''
   
   // Check if previous segment has a Veo reference
   const hasPreviousVeoRef = previousSegment?.takes?.some(t => t.veoVideoRef) || false
@@ -443,7 +414,7 @@ export function buildMethodSelectionContext(
     hasPreviousVeoRef,
     isEstablishingShot: segment.isEstablishingShot || false,
     shotType,
-    previousShotType: previousSegment ? detectShotType(prompt) : undefined,
+    previousShotType: previousPrompt ? detectShotType(previousPrompt) : undefined,
     hasDialogue: hasDialogueInPrompt(prompt),
     hasSignificantMotion: hasMotionInPrompt(prompt),
   }
