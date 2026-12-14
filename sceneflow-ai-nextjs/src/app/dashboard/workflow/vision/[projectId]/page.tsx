@@ -88,6 +88,13 @@ import {
   unionRowsById,
 } from '@/lib/storyboard/mediaVersions'
 import {
+  cacheLastFrameUrlOnSegments,
+  findPreviousActiveBeat,
+  resolveOrExtractClipLastFrameUrl,
+  resolvePreviousShotClipEndSource,
+  resolveSegmentClipEndSource,
+} from '@/lib/vision/prevClipLastFrame'
+import {
   isPreVisStale,
   refreshSceneBeatStillPrompts,
   restampPreVisHashIfScriptCurrent,
@@ -4441,7 +4448,10 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
         let previousEndFrameUrl: string | undefined = options?.previousEndFrameUrl
         if (!previousEndFrameUrl && segmentIndex > 0) {
           const prevSeg = productionData?.segments?.[segmentIndex - 1]
-          previousEndFrameUrl = prevSeg?.endFrameUrl || prevSeg?.references?.endFrameUrl
+          previousEndFrameUrl =
+            prevSeg?.endFrameUrl ||
+            prevSeg?.references?.endFrameUrl ||
+            resolveSegmentClipEndSource(prevSeg)?.cachedLastFrameUrl
         }
         
         const fromDialog = options?.fromDialog === true
@@ -5832,7 +5842,7 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
           try {
             console.log('[Segment Generate] Server did not return lastFrameUrl, extracting client-side...')
             const { extractAndUploadLastFrame } = await import('@/lib/video/clientVideoUtils')
-            lastFrameUrl = await extractAndUploadLastFrame(data.assetUrl, segmentId)
+            lastFrameUrl = await extractAndUploadLastFrame(data.assetUrl, segmentId, projectId)
             console.log('[Segment Generate] Client-side frame extracted:', lastFrameUrl)
           } catch (frameError) {
             console.warn('[Segment Generate] Client-side frame extraction failed:', frameError)
@@ -14970,6 +14980,182 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
     }
   }
 
+  /**
+   * Cross-shot clip continuity: pull the actual final frame of the previous shot's rendered
+   * video clip (reusing cached `lastFrameUrl` when aligned with the active take, or extracting
+   * & uploading on demand) and stamp it onto the current shot's dedicated Start Frame so a user
+   * can generate Shot N with References and continue Shot N+1 using Frames.
+   */
+  const handleUsePrevClipEndFrameAsStart = async (
+    sceneIdx: number,
+    beatId: string,
+    options?: { streamLanguage?: string }
+  ): Promise<string | null> => {
+    const initialScenes = scriptRef.current?.script?.scenes ?? script?.script?.scenes
+    if (!Array.isArray(initialScenes)) return null
+    const scene = initialScenes[sceneIdx]
+    if (!scene) return null
+
+    const rawBeatIdx = resolveRawBeatIndex(scene, { beatId })
+    if (rawBeatIdx === undefined || rawBeatIdx <= 0) {
+      toast.error('No previous shot available')
+      return null
+    }
+
+    const prodMap = sceneProductionStateRef.current ?? sceneProductionState
+    const sceneKeyCandidates = [scene.sceneId, scene.id, `scene-${sceneIdx}`].filter(
+      (k): k is string => typeof k === 'string' && k.trim().length > 0
+    )
+    const sceneId =
+      sceneKeyCandidates.find((k) => Boolean(prodMap[k]?.segments?.length)) ||
+      sceneKeyCandidates[0] ||
+      `scene-${sceneIdx}`
+    const beats = getSceneBeats(scene)
+    const segments = prodMap[sceneId]?.segments ?? []
+    let clipSource = resolvePreviousShotClipEndSource({
+      beats,
+      currentBeatId: beatId,
+      segments,
+      streamLanguage: options?.streamLanguage,
+    })
+    let clipOwnerSceneId = sceneId
+
+    // Promo scenes can share shots from story scenes; if the previous shot is shared
+    // and its rendered clip lives on the source scene's production data, resolve it there.
+    if (!clipSource?.hasRenderedClip) {
+      const prevBeat = findPreviousActiveBeat(beats, beatId)
+      const promoPrev = prevBeat?.prevBeat as
+        | { sourceSceneIndex?: number; sourceBeatId?: string }
+        | undefined
+      if (
+        prevBeat &&
+        promoPrev?.sourceBeatId &&
+        typeof promoPrev.sourceSceneIndex === 'number' &&
+        promoPrev.sourceSceneIndex >= 0
+      ) {
+        const sourceScene = initialScenes[promoPrev.sourceSceneIndex]
+        if (sourceScene) {
+          const sourceKeys = [
+            sourceScene.sceneId,
+            sourceScene.id,
+            `scene-${promoPrev.sourceSceneIndex}`,
+          ].filter((k): k is string => typeof k === 'string' && k.trim().length > 0)
+          const sourceSceneId =
+            sourceKeys.find((k) => Boolean(prodMap[k]?.segments?.length)) || sourceKeys[0]
+          const sourceSegments = sourceSceneId ? prodMap[sourceSceneId]?.segments ?? [] : []
+          const matchingSourceSegments = sourceSegments
+            .filter((s) => s.beatId === promoPrev.sourceBeatId)
+            .sort((a, b) => {
+              const partA = a.dialoguePortion?.partIndex ?? 0
+              const partB = b.dialoguePortion?.partIndex ?? 0
+              if (partA !== partB) return partA - partB
+              return (a.sequenceIndex ?? 0) - (b.sequenceIndex ?? 0)
+            })
+          for (let i = matchingSourceSegments.length - 1; i >= 0; i -= 1) {
+            const resolved = resolveSegmentClipEndSource(matchingSourceSegments[i], {
+              streamLanguage: options?.streamLanguage,
+            })
+            if (resolved?.hasRenderedClip && sourceSceneId) {
+              clipSource = {
+                prevBeatNumber: prevBeat.prevBeatNumber,
+                prevBeatId: prevBeat.prevBeat.beatId,
+                ...resolved,
+              }
+              clipOwnerSceneId = sourceSceneId
+              break
+            }
+          }
+        }
+      }
+    }
+
+    if (!clipSource?.hasRenderedClip) {
+      toast.error('Previous shot does not have a rendered clip yet')
+      return null
+    }
+    const resolvedClipSource = clipSource
+
+    let loadingToastId: string | number | undefined
+    let clipLastFrameUrl: string
+    let extractedNow = false
+    try {
+      const resolved = await resolveOrExtractClipLastFrameUrl(
+        resolvedClipSource,
+        async (videoUrl, segmentId) => {
+          loadingToastId = toast.loading(
+            `Extracting final frame from Shot ${resolvedClipSource.prevBeatNumber} clip…`
+          )
+          const { extractAndUploadLastFrame } = await import('@/lib/video/clientVideoUtils')
+          return extractAndUploadLastFrame(videoUrl, segmentId, projectId)
+        }
+      )
+      clipLastFrameUrl = resolved.url
+      extractedNow = resolved.extractedNow
+    } catch (err: any) {
+      if (loadingToastId !== undefined) toast.dismiss(loadingToastId)
+      console.error('[handleUsePrevClipEndFrameAsStart] Failed to extract clip end frame:', err)
+      toast.error(err?.message || 'Failed to extract end frame from previous shot clip')
+      return null
+    } finally {
+      if (loadingToastId !== undefined) toast.dismiss(loadingToastId)
+    }
+
+    if (extractedNow) {
+      applySceneProductionUpdate(clipOwnerSceneId, (current) => {
+        if (!current?.segments?.length) return current
+        return {
+          ...current,
+          segments: cacheLastFrameUrlOnSegments(current.segments, {
+            segmentId: resolvedClipSource.segmentId,
+            lastFrameUrl: clipLastFrameUrl,
+            takeId: resolvedClipSource.takeId,
+            videoUrl: resolvedClipSource.videoUrl,
+            languageKey: resolvedClipSource.languageKey,
+          }),
+        }
+      })
+    }
+
+    const latestScenes = scriptRef.current?.script?.scenes ?? initialScenes
+    const latestScene = latestScenes[sceneIdx]
+    const latestRawBeatIdx = latestScene ? resolveRawBeatIndex(latestScene, { beatId }) : rawBeatIdx
+    if (latestRawBeatIdx === undefined) return null
+
+    const currentBeatNumber =
+      (typeof beats[rawBeatIdx]?.sequenceIndex === 'number'
+        ? beats[rawBeatIdx].sequenceIndex
+        : rawBeatIdx) + 1
+
+    const updatedScenes = latestScenes.map((s: any, idx: number) =>
+      idx === sceneIdx
+        ? stampPreVisContentHash(
+            applyBeatStoryboardImageToScene(s, latestRawBeatIdx, clipLastFrameUrl, {
+              frameRole: 'action-start',
+              source: 'edit',
+            })
+          )
+        : s
+    )
+
+    setScript((prev: any) => ({
+      ...prev,
+      script: { ...prev?.script, scenes: updatedScenes },
+    }))
+
+    try {
+      await persistVisionScriptScenes(updatedScenes, 'handleUsePrevClipEndFrameAsStart')
+      syncBeatStartFrameToProduction(sceneId, beatId, clipLastFrameUrl)
+      toast.success(
+        `Set Shot ${currentBeatNumber} Start Frame from Shot ${resolvedClipSource.prevBeatNumber} Clip End`
+      )
+      return clipLastFrameUrl
+    } catch (err) {
+      console.error('[handleUsePrevClipEndFrameAsStart] Failed to save:', err)
+      toast.error('Failed to update start frame from clip end')
+      return null
+    }
+  }
+
   const handleDeleteBeatStartFrame = async (sceneIdx: number, beatId: string) => {
     if (!script?.script?.scenes) return
     const scene = script.script.scenes[sceneIdx]
@@ -22722,6 +22908,7 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
                 onGenerateBeatEndFrame={handleRequestGenerateBeatEndFrame}
                 onGenerateBeatFrames={handleRequestGenerateBeatFrames}
                 onUsePrevEndFrameAsStart={handleUsePrevEndFrameAsStart}
+                onUsePrevClipEndFrameAsStart={handleUsePrevClipEndFrameAsStart}
                 onDeleteBeatStartFrame={handleDeleteBeatStartFrame}
                 onDeleteBeatEndFrame={handleDeleteBeatEndFrame}
                 onGenerateDialogueFrame={handleGenerateDialogueFrameImage}

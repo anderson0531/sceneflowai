@@ -10,6 +10,7 @@ import {
   Clapperboard,
   Copy,
   Download,
+  Film,
   Loader,
   Move,
   MonitorPlay,
@@ -109,6 +110,8 @@ import { Button } from '@/components/ui/Button'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 import { FrameMotionEditor } from './FrameMotionEditor'
 import type { BeatKenBurnsSettings } from '@/lib/storyboard/kenBurnsFrame'
+import type { SceneSegment } from './scene-production/types'
+import { resolvePreviousShotClipEndSource } from '@/lib/vision/prevClipLastFrame'
 
 const frameShowLabels: Record<FrameAttentionFilter, string> = {
   all: 'All',
@@ -179,6 +182,10 @@ export interface SceneStoryboardFrameViewerProps {
   onGenerateBeatEndFrame?: (beatId: string) => Promise<void>
   onGenerateBeatFrames?: (beatId: string) => Promise<void>
   onUsePrevEndFrameAsStart?: (beatId: string) => Promise<void>
+  /** Pull the final frame from the previous shot's rendered video clip and set it as this shot's Start Frame. */
+  onUsePrevClipEndFrameAsStart?: (beatId: string) => Promise<string | null | void>
+  /** Production segments for this scene (used to detect rendered previous-shot clips for continuity). */
+  productionSegments?: SceneSegment[]
   onDeleteBeatStartFrame?: (beatId: string) => Promise<void>
   onDeleteBeatEndFrame?: (beatId: string) => Promise<void>
   onDirectFrame?: (slot: StoryboardFrameSlot) => void
@@ -558,6 +565,8 @@ export function SceneStoryboardFrameViewer({
   onGenerateBeatEndFrame,
   onGenerateBeatFrames,
   onUsePrevEndFrameAsStart,
+  onUsePrevClipEndFrameAsStart,
+  productionSegments,
   onDeleteBeatStartFrame,
   onDeleteBeatEndFrame,
   onDirectFrame,
@@ -603,6 +612,7 @@ export function SceneStoryboardFrameViewer({
   const [editModalOpen, setEditModalOpen] = useState(false)
   const [motionEditorOpen, setMotionEditorOpen] = useState(false)
   const [editingFrame, setEditingFrame] = useState<EditingFrame | null>(null)
+  const [extractingPrevClipBeatId, setExtractingPrevClipBeatId] = useState<string | null>(null)
 
   const frameSlots = useMemo(
     () => enumerateStoryboardFrameSlots(scene, undefined, { startFramesOnly: true }),
@@ -794,6 +804,17 @@ export function SceneStoryboardFrameViewer({
       hasOwnEndFrame: !!prevEndUrl,
     }
   }, [activeBeatIndex, sceneBeats])
+
+  const prevBeatClipForContinuity = useMemo(
+    () =>
+      resolvePreviousShotClipEndSource({
+        beats: sceneBeats,
+        currentBeatId: previewSlot?.beatId,
+        segments: productionSegments,
+        streamLanguage: selectedLanguage,
+      }),
+    [sceneBeats, previewSlot?.beatId, productionSegments, selectedLanguage]
+  )
 
   const actionStartSlotForActiveBeat = useMemo<StoryboardFrameSlot | null>(() => {
     if (!previewSlot?.beatId) return null
@@ -1762,6 +1783,35 @@ export function SceneStoryboardFrameViewer({
                             <RefreshCw className="w-3 h-3 mr-1" />
                             Use Shot {prevBeatForContinuity.beatNumber}{' '}
                             {prevBeatForContinuity.hasOwnEndFrame ? 'End' : 'Frame'} as Start
+                          </Button>
+                        )}
+                        {prevBeatClipForContinuity?.hasRenderedClip && onUsePrevClipEndFrameAsStart && (
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            disabled={extractingPrevClipBeatId === previewSlot.beatId}
+                            className="h-7 text-[11px] border-emerald-500/40 text-emerald-200 bg-emerald-500/10 hover:bg-emerald-500/20"
+                            title={`Pull the final frame from Shot ${prevBeatClipForContinuity.prevBeatNumber}'s rendered video clip as this shot's Start Frame to continue in Frames mode`}
+                            onClick={async () => {
+                              const targetBeatId = previewSlot.beatId!
+                              setActiveBeatFrameRole('action-start')
+                              setExtractingPrevClipBeatId(targetBeatId)
+                              try {
+                                await onUsePrevClipEndFrameAsStart(targetBeatId)
+                              } finally {
+                                setExtractingPrevClipBeatId((curr) =>
+                                  curr === targetBeatId ? null : curr
+                                )
+                              }
+                            }}
+                          >
+                            {extractingPrevClipBeatId === previewSlot.beatId ? (
+                              <Loader className="w-3 h-3 mr-1 animate-spin" />
+                            ) : (
+                              <Film className="w-3 h-3 mr-1" />
+                            )}
+                            Use Shot {prevBeatClipForContinuity.prevBeatNumber} Clip End as Start
                           </Button>
                         )}
                         {(onGenerateBeatFrames || onGenerateBeatStartFrame || onGenerateBeatEndFrame) && (

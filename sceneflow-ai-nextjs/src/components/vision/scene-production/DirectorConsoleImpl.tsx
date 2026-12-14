@@ -395,6 +395,11 @@ export interface DirectorConsoleProps {
   onPlayScene?: () => void
   /** Open Direct Beat for this clip so beat direction stays the prompt source. */
   onDirectBeat?: (beatId: string, options?: { safety?: boolean }) => void
+  /** Pull the final frame from the previous shot's rendered clip and set it as this shot's Start Frame. */
+  onUsePrevClipEndFrameAsStart?: (
+    beatId: string,
+    options?: { streamLanguage?: string }
+  ) => Promise<string | null | void>
   /** Shared beat selection with Direction, Audio, and Pre-Vis. */
   selectedBeatId?: string | null
   onSelectBeat?: (beatId: string) => void
@@ -487,6 +492,7 @@ export function DirectorConsoleRoot({
   onOpenPreVis,
   onPlayScene,
   onDirectBeat,
+  onUsePrevClipEndFrameAsStart,
   selectedBeatId = null,
   onSelectBeat,
   selectedLanguage,
@@ -3465,6 +3471,18 @@ export function DirectorConsoleRoot({
         }}
         generatingClipId={isRendering ? currentSegmentId : null}
         onDirectBeat={onDirectBeat}
+        onUsePrevClipEndFrameAsStart={
+          onUsePrevClipEndFrameAsStart
+            ? async (beatId) => {
+                const appliedUrl = await onUsePrevClipEndFrameAsStart(beatId, {
+                  streamLanguage: productionTarget.language,
+                })
+                if (appliedUrl && effectiveVideoSourceMethod !== 'frame') {
+                  onVideoSourceMethodChange?.('frame')
+                }
+              }
+            : undefined
+        }
         onRestoreTake={handleRestoreVideoTake}
         selectedBeatId={selectedBeatId}
         onSelectBeat={onSelectBeat}

@@ -40,6 +40,7 @@ import {
   resolveEffectiveStartFrameUrl,
   resolveF2VFrameUrls,
 } from '@/lib/vision/segmentConfigBuilder'
+import { resolvePreviousShotClipEndSource } from '@/lib/vision/prevClipLastFrame'
 import type { DetailedSceneDirection } from '@/types/scene-direction'
 
 export interface BuildBeatVideoClipsArgs {
@@ -131,6 +132,12 @@ export function buildBeatVideoClips({
         previousBeat?.storyboardEndImageUrl?.trim() ||
         null
     )
+    const previousClipEndSource = resolvePreviousShotClipEndSource({
+      beats: allBeats,
+      currentBeatId: beat.beatId,
+      segments,
+      streamLanguage,
+    })
     const effectiveStartFrameUrl = segment
       ? resolveEffectiveStartFrameUrl(segment, sceneRecord ?? undefined)
       : beat.storyboardStartImageUrl?.trim() || beat.storyboardImageUrl?.trim() || null
@@ -378,6 +385,7 @@ export function buildBeatVideoClips({
       f2vStartUrl: f2v.startFrameUrl,
       f2vEndUrl: f2v.endFrameUrl,
       previousEndFrameUrl,
+      ...(previousClipEndSource ? { previousClipEndSource } : {}),
       segment,
       queueItem: item,
       imageTier: resolveSegmentClipTier(beat, segment, item?.config),

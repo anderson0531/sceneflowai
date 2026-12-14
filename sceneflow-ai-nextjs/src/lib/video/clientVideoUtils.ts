@@ -5,6 +5,106 @@
  * This is used as a fallback when server-side FFmpeg is unavailable.
  */
 
+function extractVideoFrameOnce(
+  videoUrl: string,
+  timeSeconds: number
+): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const video = document.createElement('video')
+    video.crossOrigin = 'anonymous'
+    video.muted = true
+    video.playsInline = true
+    video.preload = 'auto'
+
+    let settled = false
+    let timeoutId: ReturnType<typeof setTimeout> | null = null
+
+    const cleanup = () => {
+      if (timeoutId !== null) {
+        clearTimeout(timeoutId)
+        timeoutId = null
+      }
+      video.onloadedmetadata = null
+      video.onloadeddata = null
+      video.onseeked = null
+      video.onerror = null
+      video.removeAttribute('src')
+      video.remove()
+    }
+
+    const fail = (error: unknown) => {
+      if (settled) return
+      settled = true
+      cleanup()
+      reject(error instanceof Error ? error : new Error(String(error)))
+    }
+
+    const succeed = (base64: string) => {
+      if (settled) return
+      settled = true
+      cleanup()
+      resolve(base64)
+    }
+
+    const captureCurrentFrame = () => {
+      try {
+        if (!video.videoWidth || !video.videoHeight) {
+          fail(new Error('Video frame dimensions unavailable'))
+          return
+        }
+        const canvas = document.createElement('canvas')
+        canvas.width = video.videoWidth
+        canvas.height = video.videoHeight
+
+        const ctx = canvas.getContext('2d')
+        if (!ctx) {
+          fail(new Error('Could not get canvas context'))
+          return
+        }
+
+        ctx.drawImage(video, 0, 0, canvas.width, canvas.height)
+        const base64 = canvas.toDataURL('image/jpeg', 0.9)
+        succeed(base64)
+      } catch (error) {
+        fail(error)
+      }
+    }
+
+    video.onloadedmetadata = () => {
+      if (!Number.isFinite(video.duration) || video.duration <= 0) {
+        fail(new Error('Video duration unavailable'))
+        return
+      }
+      // If timeSeconds is -1, seek to 0.1s before end to avoid black trailing frames
+      const targetTime =
+        timeSeconds < 0
+          ? Math.max(0, video.duration - 0.1)
+          : Math.min(Math.max(0, timeSeconds), video.duration)
+
+      if (Math.abs(video.currentTime - targetTime) < 0.001 && video.readyState >= 2) {
+        captureCurrentFrame()
+        return
+      }
+      video.currentTime = targetTime
+    }
+
+    video.onseeked = () => {
+      captureCurrentFrame()
+    }
+
+    video.onerror = () => {
+      fail(new Error(`Failed to load video: ${video.error?.message || 'Unknown error'}`))
+    }
+
+    timeoutId = setTimeout(() => {
+      fail(new Error('Video load timeout'))
+    }, 30000)
+
+    video.src = videoUrl
+    video.load()
+  })
+}
+
 /**
  * Extract a frame from a video at a specific time
  * @param videoUrl - URL of the video
@@ -15,66 +115,21 @@ export async function extractVideoFrame(
   videoUrl: string,
   timeSeconds: number = -1
 ): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const video = document.createElement('video')
-    video.crossOrigin = 'anonymous'
-    video.preload = 'metadata'
-    
-    const cleanup = () => {
-      video.remove()
-    }
-    
-    video.onloadedmetadata = () => {
-      // If timeSeconds is -1, seek to near the end
-      const targetTime = timeSeconds < 0 
-        ? Math.max(0, video.duration - 0.1) // 0.1s before end
-        : Math.min(timeSeconds, video.duration)
-      
-      video.currentTime = targetTime
-    }
-    
-    video.onseeked = () => {
+  try {
+    return await extractVideoFrameOnce(videoUrl, timeSeconds)
+  } catch (directError) {
+    // Fallback through same-origin video proxy when remote video storage lacks CORS headers
+    // (e.g., GCS signed URLs) and canvas capture fails or taints.
+    if (/^https?:\/\//i.test(videoUrl)) {
+      const proxiedUrl = `/api/proxy-video?url=${encodeURIComponent(videoUrl)}`
       try {
-        // Create canvas matching video dimensions
-        const canvas = document.createElement('canvas')
-        canvas.width = video.videoWidth
-        canvas.height = video.videoHeight
-        
-        const ctx = canvas.getContext('2d')
-        if (!ctx) {
-          cleanup()
-          reject(new Error('Could not get canvas context'))
-          return
-        }
-        
-        // Draw the video frame to canvas
-        ctx.drawImage(video, 0, 0, canvas.width, canvas.height)
-        
-        // Convert to base64 JPEG
-        const base64 = canvas.toDataURL('image/jpeg', 0.9)
-        
-        cleanup()
-        resolve(base64)
-      } catch (error) {
-        cleanup()
-        reject(error)
+        return await extractVideoFrameOnce(proxiedUrl, timeSeconds)
+      } catch {
+        throw directError
       }
     }
-    
-    video.onerror = () => {
-      cleanup()
-      reject(new Error(`Failed to load video: ${video.error?.message || 'Unknown error'}`))
-    }
-    
-    // Set timeout for loading
-    setTimeout(() => {
-      cleanup()
-      reject(new Error('Video load timeout'))
-    }, 30000)
-    
-    video.src = videoUrl
-    video.load()
-  })
+    throw directError
+  }
 }
 
 /**
@@ -173,7 +228,8 @@ export async function extractThumbnail(
  */
 export async function uploadFrameToServer(
   base64Image: string,
-  filename: string
+  filename: string,
+  projectId?: string
 ): Promise<string> {
   const response = await fetch('/api/segments/upload-frame', {
     method: 'POST',
@@ -182,6 +238,7 @@ export async function uploadFrameToServer(
     body: JSON.stringify({
       image: base64Image,
       filename,
+      ...(projectId ? { projectId } : {}),
     }),
   })
   
@@ -201,13 +258,19 @@ export async function uploadFrameToServer(
  * 
  * @param videoUrl - URL of the video
  * @param segmentId - Segment ID for naming
+ * @param projectId - Optional project ID for organizing uploaded frame storage
  * @returns URL of the uploaded frame
  */
 export async function extractAndUploadLastFrame(
   videoUrl: string,
-  segmentId: string
+  segmentId: string,
+  projectId?: string
 ): Promise<string> {
   const base64 = await extractLastFrame(videoUrl)
-  const url = await uploadFrameToServer(base64, `segments/${segmentId}/last_frame.jpg`)
+  const url = await uploadFrameToServer(
+    base64,
+    `segments/${segmentId}/last_frame.jpg`,
+    projectId
+  )
   return url
 }

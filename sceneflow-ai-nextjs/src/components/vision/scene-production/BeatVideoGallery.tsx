@@ -35,6 +35,7 @@ import {
   type SceneBeatStageMarker,
 } from '@/components/vision/scene-production/SceneBeatStage'
 import type { DirectorQueueItem, SceneSegment } from './types'
+import type { PreviousShotClipEndSource } from '@/lib/vision/prevClipLastFrame'
 import {
   clipFailureTooltip,
   isContentPolicyFailureMessage,
@@ -122,6 +123,8 @@ export interface BeatVideoClip {
   f2vStartUrl?: string | null
   f2vEndUrl?: string | null
   previousEndFrameUrl?: string | null
+  /** Previous shot's rendered video clip metadata for pulling its final frame as this shot's Start Frame. */
+  previousClipEndSource?: PreviousShotClipEndSource
   segment?: SceneSegment
   queueItem?: DirectorQueueItem
   /** Pre-Vis frame tier for this beat. Clips do not store their own Draft | Final. */
@@ -193,6 +196,8 @@ interface BeatVideoGalleryProps {
   onSwitchCreative?: (segment: SceneSegment) => void
   /** Retry an FTV-blocked clip using Start Frame only (I2V). */
   onRetryI2V?: (segment: SceneSegment) => void
+  /** Pull the final frame from the previous shot's rendered clip and set it as this shot's Start Frame. */
+  onUsePrevClipEndFrameAsStart?: (beatId: string) => Promise<void>
 }
 
 export function BeatVideoGallery({
@@ -214,6 +219,7 @@ export function BeatVideoGallery({
   onRestoreTake,
   onSwitchCreative,
   onRetryI2V,
+  onUsePrevClipEndFrameAsStart,
   onOpenPreVis,
   generatingClipId,
   selectedBeatId = null,
@@ -237,6 +243,7 @@ export function BeatVideoGallery({
   const [quality, setQuality] = useState<VideoQualityFilter>('all')
   const [isPreviewPlaying, setIsPreviewPlaying] = useState(false)
   const [isPreviewFullscreen, setIsPreviewFullscreen] = useState(false)
+  const [extractingClipEndBeatId, setExtractingClipEndBeatId] = useState<string | null>(null)
   const previewVideoRef = useRef<HTMLVideoElement>(null)
   const previewStageRef = useRef<HTMLDivElement>(null)
 
@@ -624,7 +631,12 @@ export function BeatVideoGallery({
             {preview &&
               (sourceMethod === 'frame' ||
                 generationMode === 'creative' ||
-                Boolean(preview.f2vStartUrl || preview.f2vEndUrl)) && (
+                Boolean(preview.f2vStartUrl || preview.f2vEndUrl) ||
+                Boolean(
+                  preview.beatId &&
+                    preview.previousClipEndSource?.hasRenderedClip &&
+                    onUsePrevClipEndFrameAsStart
+                )) && (
                 <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-700/50 bg-slate-900/60 px-2.5 py-1.5">
                   <div className="flex flex-wrap items-center gap-1.5">
                     <span className="rounded bg-indigo-500/20 px-2 py-0.5 text-[10px] font-semibold text-indigo-200 border border-indigo-500/30">
@@ -671,18 +683,50 @@ export function BeatVideoGallery({
                       End Frame
                     </span>
                   </div>
-                  {onOpenPreVis && (
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="outline"
-                      onClick={onOpenPreVis}
-                      className="h-6 border-slate-600/60 px-2 text-[10px] text-slate-300 hover:bg-slate-800"
-                    >
-                      <Camera className="mr-1 h-3 w-3" />
-                      Open Stills
-                    </Button>
-                  )}
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    {preview.beatId &&
+                      preview.previousClipEndSource?.hasRenderedClip &&
+                      onUsePrevClipEndFrameAsStart && (
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="outline"
+                          disabled={extractingClipEndBeatId === preview.beatId}
+                          onClick={async () => {
+                            const targetBeatId = preview.beatId!
+                            setExtractingClipEndBeatId(targetBeatId)
+                            try {
+                              await onUsePrevClipEndFrameAsStart(targetBeatId)
+                            } finally {
+                              setExtractingClipEndBeatId((curr) =>
+                                curr === targetBeatId ? null : curr
+                              )
+                            }
+                          }}
+                          title={`Pull the final frame from Shot ${preview.previousClipEndSource.prevBeatNumber}'s rendered video clip as this shot's Start Frame and continue using Frames`}
+                          className="h-6 border-emerald-500/40 bg-emerald-500/10 px-2 text-[10px] text-emerald-200 hover:bg-emerald-500/20"
+                        >
+                          {extractingClipEndBeatId === preview.beatId ? (
+                            <Loader2 className="mr-1 h-3 w-3 animate-spin" />
+                          ) : (
+                            <Film className="mr-1 h-3 w-3" />
+                          )}
+                          Use Shot {preview.previousClipEndSource.prevBeatNumber} Clip End as Start
+                        </Button>
+                      )}
+                    {onOpenPreVis && (
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        onClick={onOpenPreVis}
+                        className="h-6 border-slate-600/60 px-2 text-[10px] text-slate-300 hover:bg-slate-800"
+                      >
+                        <Camera className="mr-1 h-3 w-3" />
+                        Open Stills
+                      </Button>
+                    )}
+                  </div>
                 </div>
               )}
             <div className="flex flex-wrap items-center justify-between gap-2 px-1">
