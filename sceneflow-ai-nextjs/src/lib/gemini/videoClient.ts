@@ -18,6 +18,7 @@ import {
 import {
   assertOmniReferenceImagesAttached,
   buildOmniInteractionRequestBody,
+  compressVideoConditioningImageBuffer,
   extractVideoFromOmniInteraction,
   formatOmniDuration,
   formatOmniInteractionErrorMessage,
@@ -216,10 +217,11 @@ async function urlToBase64(url: string): Promise<{ base64: string; mimeType: str
     throw new Error(`Failed to fetch image: ${response.status}`)
   }
   const contentType = response.headers.get('content-type') || 'image/png'
-  const buffer = await response.arrayBuffer()
+  const rawBuffer = Buffer.from(await response.arrayBuffer())
+  const { buffer, mimeType } = await compressVideoConditioningImageBuffer(rawBuffer, contentType)
   return {
-    base64: Buffer.from(buffer).toString('base64'),
-    mimeType: contentType.split(';')[0] // Remove charset if present
+    base64: buffer.toString('base64'),
+    mimeType,
   }
 }
 
@@ -1237,32 +1239,53 @@ export async function waitForVideoCompletion(
   operationName: string,
   maxWaitSeconds: number = 300,
   pollIntervalSeconds: number = 10,
-  opts?: { byokCredential?: ResolvedVertexCredential }
+  opts?: { byokCredential?: ResolvedVertexCredential; initialDelaySeconds?: number }
 ): Promise<VideoGenerationResult> {
   const startTime = Date.now()
   const maxWaitMs = maxWaitSeconds * 1000
+  const initialDelayMs = Math.max(0, (opts?.initialDelaySeconds ?? 0) * 1000)
+
+  if (initialDelayMs > 0) {
+    const remainingMs = maxWaitMs - (Date.now() - startTime)
+    if (remainingMs > 0) {
+      await new Promise((resolve) => setTimeout(resolve, Math.min(initialDelayMs, remainingMs)))
+    }
+  }
+
+  let sleptIntoDeadline = false
 
   while (Date.now() - startTime < maxWaitMs) {
+    sleptIntoDeadline = false
     const status = await checkVideoGenerationStatus(operationName, opts)
 
     if (status.status === 'COMPLETED' || status.status === 'FAILED') {
       return status
     }
 
-    const retryAfterSeconds =
-      typeof status.retryAfterSeconds === 'number' && status.retryAfterSeconds > 0
-        ? status.retryAfterSeconds
-        : pollIntervalSeconds
     const pollWindowMs = Math.max(0, pollIntervalSeconds) * 1000
-    const delayMs = fullJitterDelayMs({
-      attempt: 0,
-      baseMs: pollWindowMs,
-      capMs: pollWindowMs,
-      retryAfterMs: retryAfterSeconds * 1000,
-    })
+    const hasExplicitRetryAfter =
+      typeof status.retryAfterSeconds === 'number' && status.retryAfterSeconds > 0
+    const delayMs = hasExplicitRetryAfter
+      ? fullJitterDelayMs({
+          attempt: 0,
+          baseMs: pollWindowMs,
+          capMs: pollWindowMs,
+          retryAfterMs: status.retryAfterSeconds! * 1000,
+        })
+      : // Normal PROCESSING poll: stay within [80%, 100%] of pollIntervalSeconds
+        // rather than adding a full extra poll window on top (which turned 20s into 20–40s).
+        Math.round(pollWindowMs * (0.8 + Math.random() * 0.2))
     const remainingMs = maxWaitMs - (Date.now() - startTime)
     if (remainingMs <= 0) break
-    await new Promise(resolve => setTimeout(resolve, Math.min(delayMs, remainingMs)))
+    await new Promise((resolve) => setTimeout(resolve, Math.min(delayMs, remainingMs)))
+    sleptIntoDeadline = true
+  }
+
+  if (sleptIntoDeadline) {
+    const finalStatus = await checkVideoGenerationStatus(operationName, opts)
+    if (finalStatus.status === 'COMPLETED' || finalStatus.status === 'FAILED') {
+      return finalStatus
+    }
   }
 
   return {

@@ -46,6 +46,7 @@ import {
   isVertexBurstRateLimitMessage,
   isVertexRateLimitMessage,
 } from '@/lib/gemini/vertexRateLimit'
+import { isOmniInteractionOperation } from '@/lib/gemini/omniVideoInteractions'
 import {
   acquireVertexDispatchSlot,
   getBucketCooldownRemainingMs,
@@ -744,13 +745,24 @@ export async function waitForProductionVideoCompletion(
   provider: 'vertex' | 'gemini',
   maxWaitSeconds: number = 240,
   pollIntervalSeconds: number = 10,
-  opts?: { byokCredential?: ResolvedVertexCredential }
+  opts?: { byokCredential?: ResolvedVertexCredential; initialDelaySeconds?: number }
 ): Promise<ProductionVideoResult> {
   if (provider === 'gemini') {
     const result = await waitForGeminiVideoCompletion(operationName, maxWaitSeconds, pollIntervalSeconds)
     return { ...result, provider: 'gemini' }
   } else {
-    const result = await waitForVideoCompletion(operationName, maxWaitSeconds, pollIntervalSeconds, opts)
+    // Omni video jobs take ~60–180s to synthesize; skip the immediate t=0s status
+    // poll right after submission so we don't burn quota or transfer echoed base64 for nothing.
+    const effectiveOpts =
+      opts?.initialDelaySeconds === undefined && isOmniInteractionOperation(operationName)
+        ? { ...opts, initialDelaySeconds: Math.min(15, Math.max(0, pollIntervalSeconds)) }
+        : opts
+    const result = await waitForVideoCompletion(
+      operationName,
+      maxWaitSeconds,
+      pollIntervalSeconds,
+      effectiveOpts
+    )
     return { ...result, provider: 'vertex' }
   }
 }

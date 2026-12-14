@@ -44,6 +44,8 @@ import {
   isNextImageCaption,
 } from '@/lib/vision/referenceImageBinding'
 import { isVertexRateLimitMessage, VERTEX_RATE_LIMIT_RETRY_AFTER_SECONDS } from '@/lib/gemini/vertexRateLimit'
+import { isOmniTimeoutOrDeadlineError } from '@/lib/gemini/omniVideoInteractions'
+export { isOmniTimeoutOrDeadlineError }
 import { neutralizeReferenceConflictPrompt } from '@/lib/gemini/neutralizeReferenceConflictPrompt'
 import {
   prioritizeAndCapOmniVideoReferences,
@@ -267,6 +269,7 @@ export interface GenerateSegmentVideoResult {
   aggregatorJobId?: string
   klingJobId?: string
   wasVeoFallback?: boolean
+  wasOmniTimeoutFailover?: boolean
   klingModel?: string
   asyncPending?: boolean
   resolution?: '360p' | '720p' | '1080p' | '4k' | '4K'
@@ -436,7 +439,7 @@ export async function generateSegmentVideoCore(
     qualityTier || (defaultMethodTier === 'premium' ? 'premium' : 'fast')
   const defaultVertexResolution =
     effectiveQualityTier === 'premium' ? '1080p' : '720p'
-  const effectiveResolution =
+  let effectiveResolution =
     videoProvider === 'kling'
       ? (klingQuality === 'std' ? '720p' : klingQuality === '4k' ? '4k' : resolution || '1080p')
       : method === 'EXT' && !isStandardOmni
@@ -642,6 +645,7 @@ export async function generateSegmentVideoCore(
   let aggregatorVendor: string | undefined
   let billingModelId: string | undefined
   let executedVertexModel: string | undefined
+  let wasOmniTimeoutFailover = false
   let modelUpgraded: boolean | undefined
   let effectiveAggregatorType: string | undefined
   let upgradeLabel: string | undefined
@@ -881,6 +885,68 @@ export async function generateSegmentVideoCore(
     })
     executedVertexModel = plannedVertexModel
 
+    // Automatic GA failover: when Preview `gemini-omni-1.2-flash` (`global` Interactions API)
+    // stalls at our 240s poll ceiling or fails with Google's `deadline_exceeded`, fail over once
+    // to GA Veo 3.1 (`veo-3.1-generate-001` on `us-central1`) so the user gets a completed clip.
+    if (
+      genResult.status === 'FAILED' &&
+      isStandardOmni &&
+      isOmniTimeoutOrDeadlineError(genResult.error) &&
+      (method !== 'EXT' || Boolean(videoOptions.startFrame))
+    ) {
+      const failoverMethod: VideoGenerationMethod = method === 'EXT' ? 'I2V' : method
+      // Veo 3.1 `referenceImages` (`asset` mode) requires `veo-3.1-generate-001` (`premium`);
+      // for frame/text modes preserve the user's tier (`premium` on Final, `fast` on Draft).
+      const failoverQuality: 'fast' | 'premium' =
+        failoverMethod === 'REF' ? 'premium' : effectiveQualityTier
+      const failoverDuration = clampDurationForVeoPredictLongRunning(effectiveDuration)
+      const failoverResolution =
+        effectiveResolution.toLowerCase() === '4k' ? '1080p' : effectiveResolution
+      const failoverModel = resolveVideoModel(failoverQuality, {
+        durationSeconds: failoverDuration,
+        preferOmni: false,
+      })
+
+      console.warn(
+        `[Segment Video] Omni 1.2 Flash stalled/timed out (${(genResult.error || '').slice(0, 140)}); failing over to GA ${failoverModel} (method=${failoverMethod}, duration=${failoverDuration}s, resolution=${failoverResolution})`
+      )
+
+      const {
+        requiredReferenceCount: _omitRequiredRefCount,
+        sourceVideo: _omitSourceVideo,
+        ...baseVeoOptions
+      } = videoOptions as VideoGenerationOptions
+      const veoFailoverOptions: VideoGenerationOptions = {
+        ...baseVeoOptions,
+        quality: failoverQuality,
+        durationSeconds: failoverDuration,
+        resolution: failoverResolution as '720p' | '1080p',
+        preferOmni: false,
+      }
+
+      const failoverResult = await generateVideoWithVeoKlingFallback({
+        prompt: enhancedPrompt,
+        negativePrompt,
+        method: failoverMethod,
+        videoOptions: veoFailoverOptions,
+        referenceFallbackPrompt,
+        allowPolicyFallback,
+      })
+
+      if (failoverResult.status === 'COMPLETED') {
+        genResult = failoverResult
+        executedVertexModel = failoverModel
+        effectiveDuration = failoverDuration
+        effectiveResolution = failoverResolution
+        effectiveQualityTier = failoverQuality
+        wasOmniTimeoutFailover = true
+      } else {
+        console.warn(
+          `[Segment Video] GA ${failoverModel} failover after Omni timeout also failed: ${(failoverResult.error || '').slice(0, 180)}`
+        )
+      }
+    }
+
     // Quality-first safety net: when Veo 3.1 Premium (`veo-3.1-generate-001`) handles a kinetic
     // action F2V shot and hits a transient non-policy/non-429 backend/VRAM error, automatically
     // retry once on Veo 3.1 Fast (`veo-3.1-fast-generate-001`) so the user still gets clean F2V.
@@ -1090,6 +1156,7 @@ export async function generateSegmentVideoCore(
     aggregatorVendor,
     klingJobId,
     wasVeoFallback,
+    wasOmniTimeoutFailover,
     klingModel: responseKlingModel,
     resolution: effectiveResolution as '360p' | '720p' | '1080p' | '4k' | '4K',
     qualityTier: effectiveQualityTier,

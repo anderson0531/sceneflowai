@@ -3,7 +3,9 @@ import {
   appendNegativePrompt,
   assertOmniReferenceImagesAttached,
   buildOmniInteractionRequestBody,
+  compressVideoConditioningImageBuffer,
   countOmniReferenceImageParts,
+  VIDEO_CONDITIONING_IMAGE_COMPRESS_THRESHOLD_BYTES,
   compactOmniNegativePrompt,
   extractVideoFromOmniInteraction,
   formatOmniDuration,
@@ -380,5 +382,33 @@ describe('omniVideoInteractions helpers', () => {
     const sceneText = textParts[textParts.length - 1]
     expect(sceneText).toBe('Scene with references.')
     expect(textParts.join('\n')).not.toContain('Negative prompt (exclude)')
+  })
+
+  it('leaves small images untouched and compresses oversized >350KB PNGs to JPEG', async () => {
+    const small = Buffer.from('small-image-bytes')
+    const unchanged = await compressVideoConditioningImageBuffer(small, 'image/png')
+    expect(unchanged.compressed).toBe(false)
+    expect(unchanged.mimeType).toBe('image/png')
+    expect(unchanged.buffer).toBe(small)
+
+    // Synthesize a high-entropy 1200x1200 PNG (>350KB uncompressed) with sharp
+    const { default: sharp } = await import('sharp')
+    const width = 900
+    const height = 900
+    const raw = Buffer.alloc(width * height * 3)
+    let seed = 1337
+    for (let i = 0; i < raw.length; i++) {
+      seed = (seed * 1664525 + 1013904223) >>> 0
+      raw[i] = (seed >>> 24) & 0xff
+    }
+    const largePng = await sharp(raw, { raw: { width, height, channels: 3 } })
+      .png({ compressionLevel: 0 })
+      .toBuffer()
+    expect(largePng.length).toBeGreaterThan(VIDEO_CONDITIONING_IMAGE_COMPRESS_THRESHOLD_BYTES)
+
+    const result = await compressVideoConditioningImageBuffer(largePng, 'image/png')
+    expect(result.compressed).toBe(true)
+    expect(result.mimeType).toBe('image/jpeg')
+    expect(result.buffer.length).toBeLessThan(largePng.length / 2)
   })
 })

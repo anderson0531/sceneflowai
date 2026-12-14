@@ -113,7 +113,7 @@ import {
 } from '@/lib/translation/scriptAdaptation'
 import type { PromoSceneBeat } from '@/lib/publish/buildPromoScene'
 
-export const maxDuration = 300 // 5 minutes for video generation
+export const maxDuration = 600 // 10 minutes (Fluid Compute) for video generation + timeout failover
 export const runtime = 'nodejs'
 
 interface GenerateAssetRequest {
@@ -1357,14 +1357,17 @@ export async function POST(
           referenceImageCount,
           userKeyUsed,
         })
-        finalCredits = finalQuote.credits
+        finalCredits = videoResult.wasOmniTimeoutFailover
+          ? Math.min(finalQuote.credits, activeHoldCredits)
+          : finalQuote.credits
         finalCogsUsd = finalQuote.cogsUsd
         finalOperation = finalQuote.operation
         finalModel = finalQuote.model
         finalResolution = finalQuote.resolution
         finalMeta = {
           ...finalMeta,
-          qualityTier: qualityTier || 'fast',
+          qualityTier: responseQualityTier || qualityTier || 'fast',
+          ...(videoResult.wasOmniTimeoutFailover ? { wasOmniTimeoutFailover: true } : {}),
         }
       }
 

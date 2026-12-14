@@ -226,6 +226,31 @@ export function isOmniInteractionOperation(operationName: string): boolean {
   return operationName.includes('/interactions/')
 }
 
+/**
+ * Detect Vertex `gemini-omni-1.2-flash` preview stalls (our 240s poll timeout or
+ * Google's own `deadline_exceeded`) so callers can cleanly fail over to GA Veo 3.1.
+ */
+export function isOmniTimeoutOrDeadlineError(message: string | null | undefined): boolean {
+  if (!message) return false
+  const lower = message.toLowerCase()
+  if (
+    lower.includes('content_blocked') ||
+    lower.includes('content safety') ||
+    lower.includes('policy') ||
+    lower.includes('429') ||
+    lower.includes('too_many_requests') ||
+    lower.includes('rate limit')
+  ) {
+    return false
+  }
+  return (
+    lower.includes('timed out') ||
+    lower.includes('timeout') ||
+    lower.includes('deadline_exceeded') ||
+    lower.includes('deadline exceeded')
+  )
+}
+
 /** Normalize interaction id for polling (strip optional prefix) */
 export function normalizeOmniInteractionId(operationName: string): string {
   if (operationName.startsWith('interaction:')) {
@@ -245,16 +270,64 @@ export function resolveOmniPreviousInteractionId(sourceVideo?: string): string |
   return undefined
 }
 
+/** Images above 350 KB (e.g. 2–8 MB uncompressed PNGs) are re-encoded to JPEG q=90 before inline video conditioning. */
+export const VIDEO_CONDITIONING_IMAGE_COMPRESS_THRESHOLD_BYTES = 350 * 1024
+const VIDEO_CONDITIONING_IMAGE_MAX_EDGE = 1920
+const VIDEO_CONDITIONING_IMAGE_JPEG_QUALITY = 90
+
+/**
+ * Re-encode oversized inline reference/frame images (especially 2–8 MB PNGs) to
+ * visually lossless 1080p JPEG so Vertex Interactions requests and echoed status
+ * poll responses stay lean instead of moving 40–70 MB of base64 per clip.
+ */
+export async function compressVideoConditioningImageBuffer(
+  buffer: Buffer,
+  mimeType: string
+): Promise<{ buffer: Buffer; mimeType: string; compressed: boolean }> {
+  const cleanMime = (mimeType || 'image/png').split(';')[0].trim().toLowerCase()
+  if (buffer.length <= VIDEO_CONDITIONING_IMAGE_COMPRESS_THRESHOLD_BYTES) {
+    return { buffer, mimeType: cleanMime, compressed: false }
+  }
+  try {
+    const { default: sharp } = await import('sharp')
+    const compressed = await sharp(buffer, { limitInputPixels: 64_000_000 })
+      .rotate()
+      .resize({
+        width: VIDEO_CONDITIONING_IMAGE_MAX_EDGE,
+        height: VIDEO_CONDITIONING_IMAGE_MAX_EDGE,
+        fit: 'inside',
+        withoutEnlargement: true,
+      })
+      .flatten({ background: { r: 0, g: 0, b: 0 } })
+      .jpeg({ quality: VIDEO_CONDITIONING_IMAGE_JPEG_QUALITY, mozjpeg: true })
+      .toBuffer()
+
+    if (compressed.length > 0 && compressed.length < buffer.length) {
+      console.log(
+        `[Omni Video] Compressed inline image (${cleanMime} ${Math.round(buffer.length / 1024)}KB -> image/jpeg ${Math.round(compressed.length / 1024)}KB)`
+      )
+      return { buffer: compressed, mimeType: 'image/jpeg', compressed: true }
+    }
+  } catch (err) {
+    console.warn(
+      '[Omni Video] Inline image compression skipped; using original bytes:',
+      err instanceof Error ? err.message : String(err)
+    )
+  }
+  return { buffer, mimeType: cleanMime, compressed: false }
+}
+
 async function urlToBase64(url: string): Promise<{ base64: string; mimeType: string }> {
   const response = await fetch(url)
   if (!response.ok) {
     throw new Error(`Failed to fetch image: ${response.status}`)
   }
   const contentType = response.headers.get('content-type') || 'image/png'
-  const buffer = await response.arrayBuffer()
+  const rawBuffer = Buffer.from(await response.arrayBuffer())
+  const { buffer, mimeType } = await compressVideoConditioningImageBuffer(rawBuffer, contentType)
   return {
-    base64: Buffer.from(buffer).toString('base64'),
-    mimeType: contentType.split(';')[0],
+    base64: buffer.toString('base64'),
+    mimeType,
   }
 }
 
@@ -267,7 +340,19 @@ async function resolveImageBase64(
   if (source.startsWith('data:')) {
     const match = source.match(/^data:([^;]+);base64,(.+)$/)
     if (match) {
-      return { mimeType: match[1], base64: match[2] }
+      const rawBuffer = Buffer.from(match[2], 'base64')
+      const { buffer, mimeType } = await compressVideoConditioningImageBuffer(rawBuffer, match[1])
+      return { mimeType, base64: buffer.toString('base64') }
+    }
+  }
+  const rawBuffer = Buffer.from(source, 'base64')
+  if (rawBuffer.length > VIDEO_CONDITIONING_IMAGE_COMPRESS_THRESHOLD_BYTES) {
+    const { buffer, mimeType, compressed } = await compressVideoConditioningImageBuffer(
+      rawBuffer,
+      'image/png'
+    )
+    if (compressed) {
+      return { base64: buffer.toString('base64'), mimeType }
     }
   }
   return { base64: source, mimeType: 'image/png' }

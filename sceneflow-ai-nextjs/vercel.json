@@ -93,6 +93,9 @@
     "src/app/api/cron/credit-audit/route.ts": {
       "maxDuration": 120
     },
+    "src/app/api/segments/[segmentId]/generate-asset/route.ts": {
+      "maxDuration": 600
+    },
     "src/app/api/segments/[segmentId]/upload-video/route.ts": {
       "maxDuration": 60
     },
