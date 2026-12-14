@@ -195,12 +195,11 @@ describe('Omni timeout / deadline_exceeded failover to GA Veo 3.1', () => {
     expect(routeSrc).toContain('export const maxDuration = 600')
     expect(routeSrc).toContain('wasOmniTimeoutFailover')
 
+    // Route-level `export const maxDuration = 600` configures Vercel directly; keep vercel.json <= 50 functions
     const vercelJson = JSON.parse(
       fs.readFileSync(path.join(process.cwd(), 'vercel.json'), 'utf8')
-    )
-    expect(
-      vercelJson.functions['src/app/api/segments/[segmentId]/generate-asset/route.ts']?.maxDuration
-    ).toBe(600)
+    ) as { functions?: Record<string, unknown> }
+    expect(Object.keys(vercelJson.functions ?? {}).length).toBeLessThanOrEqual(50)
 
     const genSegSrc = fs.readFileSync(
       path.join(process.cwd(), 'src/lib/video/generateSegmentVideo.ts'),
