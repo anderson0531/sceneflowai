@@ -944,7 +944,7 @@ export function FramePromptDialog({
     }
 
     onGenerate(options)
-  }, [segment, frameType, customPrompt, buildNegativePrompt, usePreviousEndFrame, previousEndFrameUrl, onGenerate, selectedCharacters, characters, selectedWardrobes, objectReferences, selectedObjectRefIds, locationReferences, selectedLocationRefIds, selectedLocationVersionIds, mode, visualSetup, artStyle, modelTier, thinkingLevel, advancedBaselinePrompt])
+  }, [segment, frameType, customPrompt, buildNegativePrompt, usePreviousEndFrame, startTransitionMode, previousEndFrameUrl, onGenerate, selectedCharacters, characters, selectedWardrobes, objectReferences, selectedObjectRefIds, locationReferences, selectedLocationRefIds, selectedLocationVersionIds, mode, visualSetup, artStyle, modelTier, thinkingLevel, advancedBaselinePrompt])
 
   const isGenerateDisabled = useMemo(() => {
     if (isGenerating) return true
@@ -1063,7 +1063,10 @@ export function FramePromptDialog({
                             ? "border-blue-500 bg-blue-500/10 ring-1 ring-blue-500/50" 
                             : "border-slate-700 bg-slate-800/50 hover:bg-slate-800"
                         )}
-                        onClick={() => setStartTransitionMode('camera_cut')}
+                        onClick={() => {
+                          setStartTransitionMode('camera_cut')
+                          setUsePreviousEndFrame(false)
+                        }}
                       >
                         <div className="flex items-start gap-3">
                           <div className={cn(
@@ -1092,7 +1095,10 @@ export function FramePromptDialog({
                             ? "border-blue-500 bg-blue-500/10 ring-1 ring-blue-500/50" 
                             : "border-slate-700 bg-slate-800/50 hover:bg-slate-800"
                         )}
-                        onClick={() => setStartTransitionMode('continuous')}
+                        onClick={() => {
+                          setStartTransitionMode('continuous')
+                          setUsePreviousEndFrame(true)
+                        }}
                       >
                         <div className="flex items-start gap-3">
                           <div className={cn(
@@ -1121,7 +1127,10 @@ export function FramePromptDialog({
                             ? "border-blue-500 bg-blue-500/10 ring-1 ring-blue-500/50" 
                             : "border-slate-700 bg-slate-800/50 hover:bg-slate-800"
                         )}
-                        onClick={() => setStartTransitionMode('none')}
+                        onClick={() => {
+                          setStartTransitionMode('none')
+                          setUsePreviousEndFrame(false)
+                        }}
                       >
                         <div className="flex items-start gap-3">
                           <div className={cn(
@@ -1431,7 +1440,11 @@ export function FramePromptDialog({
                       <Checkbox
                         id="use-prev-frame"
                         checked={usePreviousEndFrame}
-                        onCheckedChange={(checked) => setUsePreviousEndFrame(checked === true)}
+                        onCheckedChange={(checked) => {
+                          const enabled = checked === true
+                          setUsePreviousEndFrame(enabled)
+                          setStartTransitionMode(enabled ? 'continuous' : 'camera_cut')
+                        }}
                         className="mt-0.5"
                       />
                       <div className="flex-1">

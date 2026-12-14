@@ -39,6 +39,10 @@ import { getGeminiImageSafetySettings } from '@/lib/vertexai/safety'
 import { MAX_REFERENCE_IMAGES_ECO } from '@/lib/vision/referenceLimits'
 import { combineAbortSignals } from '@/lib/utils/abortSignals'
 import { identityPlatesNeed560Warn } from '@/lib/vertexai/identityReferencePartName'
+import {
+  measureKeyframeVisualDelta,
+  resolveImageSourceToBuffer,
+} from '@/lib/vision/keyframeDeltaCheck'
 
 export { identityPlatesNeed560Warn, isIdentityReferencePartName } from '@/lib/vertexai/identityReferencePartName'
 
@@ -1376,7 +1380,15 @@ export interface VertexImageEditOptions {
   signal?: AbortSignal
   byokCredential?: ResolvedVertexCredential
   bucketNamespace?: string
+  /** Internal guard to avoid infinite clone-retry recursion on keyframeEnd. */
+  _skipCloneCheck?: boolean
 }
+
+export const KEYFRAME_END_OPENING_FRAME_CAPTION =
+  'OPENING FRAME REFERENCE (t=0s — continuity anchor ONLY; do NOT pixel-copy static poses, expressions, or identical framing; generate the distinct later film frame at t=T)'
+
+export const KEYFRAME_END_RECOMPOSE_OPENING_CAPTION =
+  'PREVIOUS OPENING FRAME (t=0s — DO NOT DUPLICATE THIS POSE, EXPRESSION, OR CAMERA CROP; re-compose the new t=T concluding frame distinctly)'
 
 function parseImageInputToVertexRef(
   input: string,
@@ -1410,7 +1422,26 @@ function parseImageInputToVertexRef(
   }
 }
 
-export async function editVertexImage(options: VertexImageEditOptions): Promise<VertexImageResult> {
+/**
+ * Build the prompt and reference-image array for `editVertexImage`.
+ *
+ * Crucially, `keyframeEnd` must NOT caption the opening frame `"source-to-edit"` or open
+ * with `"DIRECTED EDIT: Edit the start frame..."`, because Nano Banana 3 interprets that
+ * phrasing as surgical in-place image editing and pixel-locks 99%+ of the start frame.
+ */
+export function buildVertexImageEditRequest(
+  options: Pick<
+    VertexImageEditOptions,
+    | 'sourceImage'
+    | 'instruction'
+    | 'referenceImage'
+    | 'referenceImages'
+    | 'editIntent'
+    | 'segmentDurationSeconds'
+    | 'dualReferenceInstruction'
+  >,
+  recomposeRetry = false
+): { editPrompt: string; referenceImages: VertexReferenceImage[] } {
   const intent = options.editIntent ?? 'default'
   const dur =
     typeof options.segmentDurationSeconds === 'number' &&
@@ -1426,13 +1457,24 @@ export async function editVertexImage(options: VertexImageEditOptions): Promise<
         : `START keyframe (t=0s). Primary image is the reference Shot Still.`
     editPrompt = `${durLine}\n\nDIRECTED EDIT:\n${options.instruction}\n\nPreserve scene architecture, cast identity, and lighting continuity.`
   } else if (intent === 'keyframeEnd') {
+    const isNoPeople = /\bno people in frame\b/i.test(options.instruction)
     const durLine =
       dur != null && dur > 0
-        ? `END keyframe (t=T) of a ~${dur}s video clip for Frame-to-Video (F2V) interpolation. Primary image is the START frame (t=0s).`
-        : `END keyframe (t=T) for Frame-to-Video (F2V) interpolation. Primary image is the START frame (t=0s).`
+        ? `SEQUENTIAL FILM FRAME GENERATION — CONCLUDING END KEYFRAME (t=T) captured ~${dur}s AFTER the attached Opening Frame (t=0s) for Frame-to-Video (F2V) interpolation.`
+        : `SEQUENTIAL FILM FRAME GENERATION — CONCLUDING END KEYFRAME (t=T) captured AFTER the attached Opening Frame (t=0s) for Frame-to-Video (F2V) interpolation.`
+    const recomposeHeader = recomposeRetry
+      ? isNoPeople
+        ? '\n\nRE-COMPOSE OVERRIDE (CRITICAL): The prior render copied the opening frame too closely. Generate a freshly re-composed, visibly distinct concluding film still — advance camera perspective/scale/crop, lighting sweep, and environmental dynamics noticeably while keeping world architecture and lighting mood consistent without adding people.'
+        : '\n\nRE-COMPOSE OVERRIDE (CRITICAL): The prior render copied the opening frame too closely. Generate a freshly re-staged, visibly distinct concluding film still — move active characters into their completed t=T blocking/posture, change head turns/facial expressions/gaze/hand gestures, advance props, and shift camera perspective/scale/crop noticeably while keeping actor identities, wardrobe, location architecture, and lighting mood consistent.'
+      : ''
+    const mandatoryDelta = isNoPeople
+      ? 'Execute the full camera movement (perspective shift, focal scale change, 3D parallax, framing progression) and environmental or lighting motion so the concluding keyframe is unmistakably advanced from t=0s while preserving world architecture and lighting atmosphere. Do not add people.'
+      : 'Physically re-stage and re-pose every active character (body orientation, stance, hand gestures, head turn, facial expression, and gaze) and execute the full camera movement (perspective shift, focal scale change, 3D parallax, framing progression) so the concluding keyframe is unmistakably advanced from t=0s while preserving cast identity, wardrobe, world architecture, and lighting atmosphere.'
     editPrompt =
-      `${durLine}\n\nDIRECTED EDIT:\n${options.instruction}\n\n` +
-      'Execute the full camera movement (perspective shift, focal scale change, 3D parallax, framing progression) and subject or environmental motion from t=0s to t=T so the END keyframe is visibly progressed from the START frame while preserving world architecture, lighting atmosphere, and character identity.'
+      `${durLine}\n` +
+      'The attached Opening Frame (t=0s) shows ONLY how the shot begins. Generate a NEW, visibly progressed concluding still frame at t=T — NEVER pixel-copy or return a frozen version of the opening frame.' +
+      `${recomposeHeader}\n\nREQUIRED VISUAL PROGRESSION (t=0s → t=T):\n${options.instruction}\n\n` +
+      `MANDATORY DIFFERENCE FROM OPENING FRAME:\n${mandatoryDelta}`
   } else if (intent === 'preVisEdit') {
     editPrompt =
       `PRE-VIS STORYBOARD EDIT:\n${options.instruction}\n\n` +
@@ -1444,46 +1486,44 @@ export async function editVertexImage(options: VertexImageEditOptions): Promise<
     editPrompt = `Edit this image: ${options.instruction}\nPreserve identity, framing, and lighting unless the edit requires otherwise.`
   }
 
-  const referenceImages: VertexReferenceImage[] = []
+  const sourceCaption =
+    intent === 'keyframeEnd'
+      ? recomposeRetry
+        ? KEYFRAME_END_RECOMPOSE_OPENING_CAPTION
+        : KEYFRAME_END_OPENING_FRAME_CAPTION
+      : 'source-to-edit'
 
-  if (options.sourceImage.startsWith('data:')) {
-    const m = options.sourceImage.match(/^data:([^;]+);base64,(.+)$/)
-    if (m) referenceImages.push({ base64Image: m[2], mimeType: m[1], name: 'source-to-edit' })
-  } else {
-    referenceImages.push({ imageUrl: options.sourceImage, name: 'source-to-edit' })
-  }
+  const sourceRef = parseImageInputToVertexRef(options.sourceImage, { name: sourceCaption })
+  const auxRefs: VertexReferenceImage[] = []
 
   if (options.referenceImage) {
-    if (options.referenceImage.startsWith('data:')) {
-      const m = options.referenceImage.match(/^data:([^;]+);base64,(.+)$/)
-      if (m) referenceImages.push({ base64Image: m[2], mimeType: m[1], name: 'identity-reference' })
-    } else {
-      referenceImages.push({ imageUrl: options.referenceImage, name: 'identity-reference' })
-    }
+    auxRefs.push(parseImageInputToVertexRef(options.referenceImage, { name: 'identity-reference' }))
   }
 
   for (const ref of options.referenceImages ?? []) {
     if (!ref.imageUrl?.trim()) continue
-    const url = ref.imageUrl.trim()
-    if (url.startsWith('data:')) {
-      const m = url.match(/^data:([^;]+);base64,(.+)$/)
-      if (m) {
-        referenceImages.push({
-          base64Image: m[2],
-          mimeType: m[1],
-          name: ref.name || 'reference',
-        })
-      }
-    } else {
-      referenceImages.push({ imageUrl: url, name: ref.name || 'reference' })
-    }
+    auxRefs.push(parseImageInputToVertexRef(ref.imageUrl.trim(), { name: ref.name || 'reference' }))
   }
 
-  return generateVertexGeminiImage({
-    prompt: editPrompt,
+  // On a clone-retry recompose pass, place cast/location/prop plates BEFORE the opening frame
+  // so Nano Banana 3 treats the opening frame as secondary continuity rather than an image-0 pixel canvas.
+  const referenceImages: VertexReferenceImage[] =
+    intent === 'keyframeEnd' && recomposeRetry && auxRefs.length > 0
+      ? [...auxRefs, sourceRef]
+      : [sourceRef, ...auxRefs]
+
+  return { editPrompt, referenceImages }
+}
+
+export async function editVertexImage(options: VertexImageEditOptions): Promise<VertexImageResult> {
+  const intent = options.editIntent ?? 'default'
+  const firstBuilt = buildVertexImageEditRequest(options, false)
+
+  const firstResult = await generateVertexGeminiImage({
+    prompt: firstBuilt.editPrompt,
     aspectRatio: options.aspectRatio || '1:1',
     imageSize: options.imageSize || '1K',
-    referenceImages,
+    referenceImages: firstBuilt.referenceImages,
     modelTier: options.modelTier,
     modelOverride: options.modelOverride,
     thinkingLevel: options.thinkingLevel,
@@ -1494,6 +1534,66 @@ export async function editVertexImage(options: VertexImageEditOptions): Promise<
     byokCredential: options.byokCredential,
     bucketNamespace: options.bucketNamespace,
   })
+
+  if (
+    intent !== 'keyframeEnd' ||
+    options._skipCloneCheck ||
+    options.signal?.aborted ||
+    deadlinePassed(options.deadlineAt)
+  ) {
+    return firstResult
+  }
+
+  try {
+    const [startBuf, endBuf1] = await Promise.all([
+      resolveImageSourceToBuffer(options.sourceImage),
+      resolveImageSourceToBuffer(firstResult.imageBase64),
+    ])
+    const delta1 = startBuf && endBuf1 ? await measureKeyframeVisualDelta(startBuf, endBuf1) : null
+    if (delta1) {
+      console.log(
+        `[Vertex Gemini Image] keyframeEnd visual delta (attempt 1): meanAbsDiff=${delta1.meanAbsDiff}, pctChanged=${delta1.pctPixelsChanged}%, isNearClone=${delta1.isNearClone}`
+      )
+    }
+    if (delta1?.isNearClone && startBuf && !options.signal?.aborted && !deadlinePassed(options.deadlineAt)) {
+      console.warn(
+        `[Vertex Gemini Image] keyframeEnd near-clone detected (meanAbsDiff=${delta1.meanAbsDiff}, pctChanged=${delta1.pctPixelsChanged}%) — retrying once with re-compose override`
+      )
+      const retryBuilt = buildVertexImageEditRequest(options, true)
+      const retryResult = await generateVertexGeminiImage({
+        prompt: retryBuilt.editPrompt,
+        aspectRatio: options.aspectRatio || '1:1',
+        imageSize: options.imageSize || '1K',
+        referenceImages: retryBuilt.referenceImages,
+        modelTier: options.modelTier,
+        modelOverride: options.modelOverride,
+        thinkingLevel: options.thinkingLevel,
+        negativePrompt: options.negativePrompt,
+        failFastOnRateLimit: options.failFastOnRateLimit,
+        deadlineAt: options.deadlineAt,
+        signal: options.signal,
+        byokCredential: options.byokCredential,
+        bucketNamespace: options.bucketNamespace,
+      })
+      const endBuf2 = await resolveImageSourceToBuffer(retryResult.imageBase64)
+      const delta2 = endBuf2 ? await measureKeyframeVisualDelta(startBuf, endBuf2) : null
+      if (delta2) {
+        console.log(
+          `[Vertex Gemini Image] keyframeEnd visual delta (re-compose retry): meanAbsDiff=${delta2.meanAbsDiff}, pctChanged=${delta2.pctPixelsChanged}%, isNearClone=${delta2.isNearClone}`
+        )
+      }
+      if (!delta2 || delta2.meanAbsDiff >= delta1.meanAbsDiff || delta2.pctPixelsChanged > delta1.pctPixelsChanged) {
+        return retryResult
+      }
+    }
+  } catch (deltaErr) {
+    console.warn(
+      '[Vertex Gemini Image] keyframeEnd clone guard skipped:',
+      deltaErr instanceof Error ? deltaErr.message : String(deltaErr)
+    )
+  }
+
+  return firstResult
 }
 
 // =============================================================================

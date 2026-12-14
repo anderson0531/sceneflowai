@@ -101,6 +101,12 @@ export interface PreVisEndFrameEditArgs {
   endFramePrompt?: string | null
   customPrompt?: string | null
   fallbackActionPrompt?: string | null
+  /** Physical movement / beat action unfolding between t=0s and t=T so the model re-stages poses instead of cloning t=0s. */
+  actionProgression?: string | null
+  /** Emotional / facial expression evolution across the shot. */
+  emotionShift?: string | null
+  /** True when the opening start frame was copied from the previous shot's end frame. */
+  startFrameCopiedFromPreviousShot?: boolean
   durationSeconds?: number
 }
 
@@ -111,9 +117,14 @@ const START_FRAME_CONTINUITY_PREAMBLE =
   'Maintain absolute physics and visual continuity with consistent lighting and location.'
 
 const END_FRAME_CONTINUITY_PREAMBLE =
-  'Edit the start frame image to generate the concluding end frame (t=T) of the shot based on the camera motion, action, and temporal changes through the clip. ' +
-  'Allow the background perspective, spatial scale, parallax, framing crop, and subject pose or position to evolve naturally to reflect the completed movement from t=0s to t=T so the start and end frames create a clear motion delta for Frame-to-Video (F2V) generation. ' +
-  'Maintain world and character identity continuity within the same location and lighting atmosphere without hallucinating unrelated objects.'
+  'Generate a NEW, visibly distinct concluding film frame (t=T) captured after the shot\'s camera motion, physical blocking, emotional expression shift, and temporal changes have unfolded from the opening frame (t=0s). ' +
+  'DO NOT pixel-copy or freeze the opening frame\'s static poses, facial expressions, or unchanged camera framing — actively re-stage and re-pose characters, advance prop positions, and evolve background perspective, spatial scale, parallax, and framing crop so the start and end frames create an unmistakable motion delta for Frame-to-Video (F2V) generation. ' +
+  'Preserve world and character identity continuity within the same location and lighting atmosphere without hallucinating unrelated objects.'
+
+const END_FRAME_NO_PEOPLE_CONTINUITY_PREAMBLE =
+  'Generate a NEW, visibly distinct concluding film frame (t=T) captured after the shot\'s camera motion, lighting progression, and environmental changes have unfolded from the opening frame (t=0s). ' +
+  'DO NOT pixel-copy or freeze the opening frame\'s unchanged framing or static elements — actively evolve background perspective, spatial scale, parallax, framing crop, and atmospheric or particulate motion so the start and end frames create an unmistakable motion delta for Frame-to-Video (F2V) generation. ' +
+  'Preserve world architecture, lighting atmosphere, and any on-screen typography without adding people or unrelated objects.'
 
 function sanitizeFramePromptSentence(value?: string | null): string {
   return normalize(value)
@@ -139,13 +150,16 @@ export function stripFrameEditPreamble(value?: string | null): string {
   if (text.startsWith(END_FRAME_CONTINUITY_PREAMBLE)) {
     text = text.slice(END_FRAME_CONTINUITY_PREAMBLE.length).trim()
   }
+  if (text.startsWith(END_FRAME_NO_PEOPLE_CONTINUITY_PREAMBLE)) {
+    text = text.slice(END_FRAME_NO_PEOPLE_CONTINUITY_PREAMBLE.length).trim()
+  }
   text = text
     .replace(
       /^Edit the reference shot still to illustrate the starting action of the shot[\s\S]*?consistent lighting and location\.\s*/i,
       ''
     )
     .replace(
-      /^Edit the start frame image to (?:reflect movement that aligns with the beat action|generate the concluding end frame)[\s\S]*?(?:consistent lighting and location|hallucinating unrelated objects)\.\s*/i,
+      /^(?:Edit the start frame image to (?:reflect movement that aligns with the beat action|generate the concluding end frame)|Generate a NEW, visibly distinct concluding film frame \(t=T\))[\s\S]*?(?:consistent lighting and location|hallucinating unrelated objects|adding people or unrelated objects)\.\s*/i,
       ''
     )
     .trim()
@@ -228,32 +242,68 @@ export function buildPreVisEndFrameEditInstruction(
   args: PreVisEndFrameEditArgs
 ): string {
   const custom = stripFrameEditPreamble(args.customPrompt)
-  if (custom) {
-    return `${END_FRAME_CONTINUITY_PREAMBLE}\n\nConcluding end frame direction (t=T): ${custom}`
-  }
-
   const endDelta = stripFrameEditPreamble(args.endFramePrompt)
   const strippedStart = stripFrameEditPreamble(args.startFramePrompt)
   const fallback = sanitizeFramePromptSentence(
     stripDialoguePrompt(normalize(args.fallbackActionPrompt))
   )
   const startVisual = strippedStart || fallback
+  const actionDelta = sanitizeFramePromptSentence(
+    stripDialoguePrompt(stripFrameEditPreamble(args.actionProgression))
+  )
+  const emotionDelta = sanitizeFramePromptSentence(normalize(args.emotionShift))
+  const isNoPeopleShot = /\bno people in frame\b/i.test(
+    `${custom} ${endDelta} ${startVisual} ${actionDelta}`
+  )
+  const preamble = isNoPeopleShot
+    ? END_FRAME_NO_PEOPLE_CONTINUITY_PREAMBLE
+    : END_FRAME_CONTINUITY_PREAMBLE
+  const prevShotNote = args.startFrameCopiedFromPreviousShot
+    ? isNoPeopleShot
+      ? ' The attached opening frame carries over from the preceding shot\'s closing composition — visibly advance camera framing, perspective, lighting, and environmental motion into this shot\'s distinct concluding state.'
+      : ' The attached opening frame carries over from the preceding shot\'s closing composition — visibly transform character blocking, posture, expression, gaze, and camera framing into this shot\'s distinct concluding state.'
+    : ''
+
+  if (custom) {
+    return `${preamble}${prevShotNote}\n\nConcluding end frame direction (t=T): ${custom}`
+  }
 
   if (endDelta && isVisualEndFrameDelta(endDelta)) {
-    return `${END_FRAME_CONTINUITY_PREAMBLE}\n\nConcluding end frame direction (t=T): ${endDelta}`
+    const extraBlocks: string[] = []
+    if (
+      actionDelta &&
+      !endDelta.toLowerCase().includes(actionDelta.slice(0, 48).toLowerCase())
+    ) {
+      extraBlocks.push(`Action & blocking completed between t=0s and t=T: ${actionDelta}`)
+    }
+    if (
+      !isNoPeopleShot &&
+      emotionDelta &&
+      !endDelta.toLowerCase().includes(emotionDelta.slice(0, 32).toLowerCase())
+    ) {
+      extraBlocks.push(`Emotional & expression shift by t=T: ${emotionDelta}`)
+    }
+    const deltaSection = extraBlocks.length > 0 ? `\n\n${extraBlocks.join('\n')}` : ''
+    return `${preamble}${prevShotNote}${deltaSection}\n\nConcluding end frame direction (t=T): ${endDelta}`
   }
 
   if (startVisual) {
-    return `${END_FRAME_CONTINUITY_PREAMBLE}\n\nConcluding end frame direction (t=T): Advance the camera perspective, spatial framing, and subject or environmental motion from the opening state (${startVisual}) to the completed end-of-clip state.`
+    const moveTarget = isNoPeopleShot
+      ? 'camera perspective, spatial framing, lighting, and environmental motion'
+      : 'camera perspective, spatial framing, character posture/expression, and scene motion'
+    return `${preamble}${prevShotNote}\n\nConcluding end frame direction (t=T): Advance the ${moveTarget} from the opening state (${startVisual}) to the completed end-of-clip state.`
   }
 
   const dur =
     typeof args.durationSeconds === 'number' && args.durationSeconds > 0
       ? args.durationSeconds
       : undefined
+  const moveTarget = isNoPeopleShot
+    ? 'camera perspective, framing, lighting, and environmental motion'
+    : 'camera perspective, framing, character posture/expression, and scene motion'
   const fallbackText =
     dur != null
-      ? `Advance camera perspective, framing, and scene motion over ~${dur}s to the completed end-of-clip state while maintaining world and lighting continuity.`
-      : 'Advance camera perspective, framing, and scene motion to the completed end-of-clip state while maintaining world and lighting continuity.'
-  return `${END_FRAME_CONTINUITY_PREAMBLE}\n\nConcluding end frame direction (t=T): ${fallbackText}`
+      ? `Advance ${moveTarget} over ~${dur}s to the completed end-of-clip state while maintaining world and lighting continuity.`
+      : `Advance ${moveTarget} to the completed end-of-clip state while maintaining world and lighting continuity.`
+  return `${preamble}${prevShotNote}\n\nConcluding end frame direction (t=T): ${fallbackText}`
 }

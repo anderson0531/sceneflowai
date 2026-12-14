@@ -1139,6 +1139,14 @@ async function postGenerateImage(req: NextRequest) {
             beat.storyboardImagePrompt?.trim() ||
             beat.actionDescription?.trim() ||
             ''
+          const prevBeat = effectiveBeatIndex > 0 ? beats[effectiveBeatIndex - 1] : null
+          const startFrameCopiedFromPreviousShot = Boolean(
+            prevBeat &&
+              resolvedStartUrl &&
+              (resolvedStartUrl === prevBeat.storyboardEndImageUrl?.trim() ||
+                resolvedStartUrl === prevBeat.storyboardStartImageUrl?.trim() ||
+                resolvedStartUrl === prevBeat.storyboardImageUrl?.trim())
+          )
           const userCustomPrompt =
             typeof customPrompt === 'string' && customPrompt.trim()
               ? customPrompt.trim()
@@ -1150,6 +1158,8 @@ async function postGenerateImage(req: NextRequest) {
                 shotStillPrompt,
                 beat,
                 durationSeconds,
+                startFrameUrl: resolvedStartUrl,
+                startFrameCopiedFromPreviousShot,
               })
           const endPrompt =
             userCustomPrompt ||
@@ -1166,9 +1176,18 @@ async function postGenerateImage(req: NextRequest) {
             }) ||
             shotStillPrompt ||
             endPrompt
+          const beatActionProgression =
+            beat.beatDirection?.clipAction?.trim() ||
+            beat.actionDescription?.trim() ||
+            beat.beatDirection?.blocking?.trim() ||
+            undefined
+          const beatEmotionShift = beat.beatDirection?.emotion?.trim() || undefined
           const baseEndInstruction = buildPreVisEndFrameEditInstruction({
             startFramePrompt: startPromptForEnd,
             endFramePrompt: endPrompt,
+            actionProgression: beatActionProgression,
+            emotionShift: beatEmotionShift,
+            startFrameCopiedFromPreviousShot,
             durationSeconds,
           })
           const instruction = !isPhotorealisticArtStyle(artStyle)
@@ -1189,7 +1208,19 @@ async function postGenerateImage(req: NextRequest) {
           const bookendReferenceImages = bookendRefs.labeledRefs
             .filter((r) => Boolean(r.url && r.url.trim() && r.url !== resolvedStartUrl))
             .slice(0, 5)
-            .map((r) => ({ imageUrl: r.url, name: r.name }))
+            .map((r) => {
+              const cleanName =
+                r.characterName?.trim()
+                  ? r.role === 'wardrobe'
+                    ? `Wardrobe reference for ${r.characterName.trim()} (continuity only)`
+                    : `Character identity reference: ${r.characterName.trim()}`
+                  : r.locationName?.trim()
+                    ? `Location reference: ${r.locationName.trim()}`
+                    : r.propName?.trim()
+                      ? `Prop reference: ${r.propName.trim()}`
+                      : r.name
+              return { imageUrl: r.url, name: cleanName }
+            })
           const bookendImageSize: '1K' | '2K' =
             String(effectiveImageSize) === '2K' || String(effectiveImageSize) === '4K' ? '2K' : '1K'
 

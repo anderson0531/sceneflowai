@@ -47,6 +47,20 @@ export interface ClipBookendDirectorRequest {
   shotStillPrompt?: string | null
   beat?: SceneBeat | null
   durationSeconds?: number
+  /** Actual opening Start Frame URL/data URL (t=0s) so the bookend director can inspect it visually and invalidate stale cache on Start Frame swap. */
+  startFrameUrl?: string | null
+  /** True when the Start Frame was copied from the preceding shot's End Frame for cross-shot continuity. */
+  startFrameCopiedFromPreviousShot?: boolean
+}
+
+export function buildClipBookendDirectorCacheKey(request: ClipBookendDirectorRequest): string {
+  const beatId = request.beat?.beatId || ''
+  const duration = request.durationSeconds ?? ''
+  const cast = (request.beat?.beatDirection?.castInFrame ?? []).join(',')
+  const props = (request.beat?.beatDirection?.keyProps ?? []).join(',')
+  const startUrl = (request.startFrameUrl || '').trim()
+  const prevFlag = request.startFrameCopiedFromPreviousShot ? 'prev' : ''
+  return `${beatId}|${duration}|${cast}|${props}|${startUrl}|${prevFlag}|${request.clipPrompt.trim()}|${(request.shotStillPrompt || '').trim()}`
 }
 
 export interface ClipBookendPrompts {
@@ -357,13 +371,32 @@ Output JSON only:
 }`
 }
 
-export function buildClipBookendDirectorUserPrompt(request: ClipBookendDirectorRequest): string {
+export function buildClipBookendDirectorUserPrompt(
+  request: ClipBookendDirectorRequest,
+  options?: { hasOpeningFrameImage?: boolean }
+): string {
   const parts: string[] = [
     'Create the aligned t=0s Start Frame still prompt and the F2V-progressed t=T End Frame still prompt based on the motion and changes across this CLIP PROMPT:',
     '',
     'CLIP PROMPT:',
     request.clipPrompt.trim(),
   ]
+
+  if (options?.hasOpeningFrameImage) {
+    parts.push(
+      '',
+      'ATTACHED OPENING FRAME IMAGE (t=0s):',
+      request.startFrameCopiedFromPreviousShot
+        ? 'The attached image is the ACTUAL opening Start Frame (copied from the previous shot\'s End Frame for cross-shot continuity). Visually inspect where each character currently stands, their current posture/head angle/expression/gaze, prop positions, and current camera framing — then write "endFramePrompt" as an explicit visual transformation FROM this opening image TO this shot\'s clearly progressed concluding t=T state (new blocking/pose, shifted expression and gaze, completed prop interaction, and progressed camera framing/scale). Do NOT describe a static match to the opening image.'
+        : 'The attached image is the ACTUAL opening Start Frame (t=0s). Visually inspect each character\'s current pose, position, expression, prop placement, and camera crop — then write "endFramePrompt" to explicitly contrast and advance those visual elements into a unmistakably distinct concluding t=T frame so the image generator does not return a clone of t=0s.'
+    )
+  } else if (request.startFrameCopiedFromPreviousShot) {
+    parts.push(
+      '',
+      'CROSS-SHOT CONTINUITY NOTE:',
+      'This shot\'s Start Frame is copied directly from the previous shot\'s End Frame. Ensure "endFramePrompt" explicitly directs concrete character movement, body/head re-staging, facial expression & gaze evolution, prop changes, and camera framing progression so the End Frame visibly advances beyond the carried-over Start Frame.'
+    )
+  }
 
   if (request.shotStillPrompt?.trim()) {
     parts.push('', 'SHOT STILL CONTEXT:', request.shotStillPrompt.trim())

@@ -98,9 +98,15 @@ export function resolveStartFrameGenerationPlan(params: {
   frameType: 'start' | 'end' | 'both'
   providedStartFrameUrl?: string | null
   forceRegenerateStart?: boolean
+  startTransitionMode?: 'camera_cut' | 'continuous' | 'none'
+  previousEndFrameUrl?: string | null
 }): { skipStartGeneration: boolean; preservedStartUrl?: string } {
   const preservedStartUrl = params.providedStartFrameUrl?.trim() || undefined
+  // Explicit continuous shot copying previous segment's end frame must never be shadowed by an older Pre-Vis still.
+  const copyPrevEndAsStart =
+    params.startTransitionMode === 'continuous' && Boolean(params.previousEndFrameUrl?.trim())
   const skipStartGeneration =
+    !copyPrevEndAsStart &&
     !!preservedStartUrl &&
     (params.frameType === 'both' ||
       (params.frameType === 'start' && !params.forceRegenerateStart))
@@ -209,6 +215,7 @@ interface FrameGenerationRequest {
   customPrompt?: string          // User-edited prompt to use instead of actionPrompt
   negativePrompt?: string        // Elements to avoid in generation
   usePreviousEndFrame?: boolean  // Copy previous end frame as start frame (skip generation)
+  startTransitionMode?: 'camera_cut' | 'continuous' | 'none'
   /** When true, regenerate start even if startFrameUrl (Pre-Vis) is already set */
   forceRegenerateStart?: boolean
   
@@ -503,6 +510,8 @@ export async function POST(req: NextRequest) {
       frameType,
       providedStartFrameUrl,
       forceRegenerateStart,
+      startTransitionMode,
+      previousEndFrameUrl,
     })
     
     // Both the typed prompt and the stored action text can be in the creator's
@@ -1219,26 +1228,36 @@ Render this scene in ${selectedStyle.name} style.`
         )
       }
       
+      const copiedPrevEndAsStart = Boolean(
+        startTransitionMode === 'continuous' && previousEndFrameUrl
+      )
       const usePreVisEditPath =
-        !!preservedStartUrl || !!providedStartFramePrompt?.trim()
+        !!preservedStartUrl || !!providedStartFramePrompt?.trim() || copiedPrevEndAsStart
 
-      // Pre-Vis anchored: minimal directed edit from start-frame visual (no scene-direction bloat)
+      // Pre-Vis anchored: minimal directed progression from start-frame visual (no scene-direction bloat)
       if (customPrompt?.trim()) {
         endFramePrompt = buildPreVisEndFrameEditInstruction({
           customPrompt,
           endFramePrompt: providedEndFramePrompt,
+          actionProgression: effectivePrompt,
+          emotionShift: segmentDir?.emotionalBeat,
+          startFrameCopiedFromPreviousShot: copiedPrevEndAsStart,
           durationSeconds: duration,
         })
-        console.log('[Generate Frames] Using custom Pre-Vis end frame edit')
+        console.log('[Generate Frames] Using custom Pre-Vis end frame progression')
       } else if (usePreVisEditPath) {
         endFramePrompt = buildPreVisEndFrameEditInstruction({
           startFramePrompt: providedStartFramePrompt,
           endFramePrompt: providedEndFramePrompt,
           fallbackActionPrompt: effectivePrompt,
+          actionProgression: effectivePrompt,
+          emotionShift: segmentDir?.emotionalBeat,
+          startFrameCopiedFromPreviousShot: copiedPrevEndAsStart,
           durationSeconds: duration,
         })
-        console.log('[Generate Frames] Using Pre-Vis minimal end frame edit', {
+        console.log('[Generate Frames] Using Pre-Vis minimal end frame progression', {
           beatId: beatId || 'n/a',
+          copiedPrevEndAsStart,
         })
       } else if (segmentDir?.keyframeEndDescription && segmentDir.keyframeEndDescription.trim().length > 20) {
         let keyframePrompt = segmentDir.keyframeEndDescription.trim()
@@ -1349,7 +1368,7 @@ Render this scene in ${selectedStyle.name} style.`
 
       if (transitionType === 'CONTINUE') {
         endFramePrompt =
-          `TEMPORAL CONTINUITY: Direct edit of the start frame — same beat continues; preserve wardrobe, props, and set unless the beat explicitly changes them.\n\n${endFramePrompt}`
+          `TEMPORAL CONTINUITY: Sequential continuation from the opening frame — advance character posture, blocking, facial expression, and camera framing to the completed end state while preserving wardrobe, props, and set unless the beat explicitly changes them.\n\n${endFramePrompt}`
       }
 
       const endLint = lintShotPromptConsistency({ prompt: endFramePrompt!, assetKind: 'still' })

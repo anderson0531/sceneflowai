@@ -68,6 +68,16 @@ describe('resolveStartFrameGenerationPlan', () => {
     expect(plan.skipStartGeneration).toBe(false)
     expect(plan.preservedStartUrl).toBeUndefined()
   })
+
+  it('does not skip start copy when continuous mode explicitly copies previousEndFrameUrl even if a Pre-Vis still exists', () => {
+    const plan = resolveStartFrameGenerationPlan({
+      frameType: 'both',
+      providedStartFrameUrl: PREVIZ_URL,
+      startTransitionMode: 'continuous',
+      previousEndFrameUrl: 'https://example.com/prev-shot-end.png',
+    })
+    expect(plan.skipStartGeneration).toBe(false)
+  })
 })
 
 describe('resolveEndFrameEditReferenceImage', () => {

@@ -5,8 +5,14 @@
 
 import 'server-only'
 
-import { generateText, type TextGenerationOptions } from '@/lib/vertexai/gemini'
 import {
+  generateText,
+  generateWithVision,
+  type TextGenerationOptions,
+  type VisionPart,
+} from '@/lib/vertexai/gemini'
+import {
+  buildClipBookendDirectorCacheKey,
   buildClipBookendDirectorSystemPrompt,
   buildClipBookendDirectorUserPrompt,
   parseClipBookendDirectorResponse,
@@ -14,6 +20,7 @@ import {
   type ClipBookendPrompts,
 } from '@/lib/intelligence/clip-frame-bookend-director-fallback'
 import { buildEndFramePrompt, buildStartFramePrompt } from '@/lib/scene/deriveSegmentsFromBeats'
+import { resolveImageSourceToBuffer } from '@/lib/vision/keyframeDeltaCheck'
 
 export type {
   ClipBookendDirectorRequest,
@@ -35,11 +42,29 @@ const BOOKEND_CACHE_TTL_MS = 10 * 60 * 1000
 const inFlightBookendRequests = new Map<string, Promise<DirectClipFrameBookendsResult>>()
 
 function getCacheKey(request: ClipBookendDirectorRequest): string {
-  const beatId = request.beat?.beatId || ''
-  const duration = request.durationSeconds ?? ''
-  const cast = (request.beat?.beatDirection?.castInFrame ?? []).join(',')
-  const props = (request.beat?.beatDirection?.keyProps ?? []).join(',')
-  return `${beatId}|${duration}|${cast}|${props}|${request.clipPrompt.trim()}|${(request.shotStillPrompt || '').trim()}`
+  return buildClipBookendDirectorCacheKey(request)
+}
+
+async function prepareOpeningFrameVisionInlineData(
+  startFrameUrl?: string | null
+): Promise<{ mimeType: string; data: string } | null> {
+  const raw = (startFrameUrl || '').trim()
+  if (!raw) return null
+  try {
+    const buf = await resolveImageSourceToBuffer(raw, 6_000)
+    if (!buf?.length) return null
+    const { default: sharp } = await import('sharp')
+    const resized = await sharp(buf, { limitInputPixels: 64_000_000 })
+      .rotate()
+      .resize({ width: 640, height: 640, fit: 'inside', withoutEnlargement: true })
+      .flatten({ background: { r: 0, g: 0, b: 0 } })
+      .jpeg({ quality: 75, mozjpeg: true })
+      .toBuffer()
+    if (!resized.length) return null
+    return { mimeType: 'image/jpeg', data: resized.toString('base64') }
+  } catch {
+    return null
+  }
 }
 
 export async function directClipFrameBookends(
@@ -84,7 +109,19 @@ export async function directClipFrameBookends(
         timeoutMs: 45_000,
       }
 
-      const response = await generateText(buildClipBookendDirectorUserPrompt(request), options)
+      const openingFrameInline = await prepareOpeningFrameVisionInlineData(request.startFrameUrl)
+      const userPrompt = buildClipBookendDirectorUserPrompt(request, {
+        hasOpeningFrameImage: Boolean(openingFrameInline),
+      })
+      const response = openingFrameInline
+        ? await generateWithVision(
+            [
+              { inlineData: openingFrameInline } satisfies VisionPart,
+              { text: userPrompt } satisfies VisionPart,
+            ],
+            options
+          )
+        : await generateText(userPrompt, options)
       let cleanText = response.text.trim()
       if (cleanText.startsWith('```')) {
         cleanText = cleanText.replace(/^```(?:json)?\s*\n?/, '').replace(/\n?```\s*$/, '')
