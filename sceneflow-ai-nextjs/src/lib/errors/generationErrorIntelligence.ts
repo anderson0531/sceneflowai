@@ -173,6 +173,7 @@ const STORAGE_MARKERS = [
   'could not be saved',
   'failed to save',
   'vercel-blob',
+  'vercel blob',
   'blob upload',
   'upload failed',
   'returned base64 data',

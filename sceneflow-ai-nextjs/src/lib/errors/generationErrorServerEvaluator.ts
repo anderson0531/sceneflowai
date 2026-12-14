@@ -89,7 +89,7 @@ export async function evaluateGenerationErrorForApi(
         responseMimeType: 'application/json',
         temperature: 0.1,
         maxOutputTokens: 256,
-        timeoutMs: 2800,
+        timeoutMs: 4500,
         thinkingLevel: 'minimal',
         maxRetries: 0,
       }

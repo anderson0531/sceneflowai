@@ -74,6 +74,14 @@ function buildBlobPath(filename: string, projectId = 'default'): string {
 }
 
 /**
+ * Return the explicit public Blob read-write token when configured so `@vercel/blob`
+ * v2+ never hijacks public uploads/deletes onto a private `BLOB_STORE_ID` via OIDC.
+ */
+export function getPublicBlobToken(): string | undefined {
+  return process.env.BLOB_READ_WRITE_TOKEN?.trim() || undefined
+}
+
+/**
  * Upload a base64 image to Vercel Blob storage.
  */
 export async function uploadImageToBlob(
@@ -83,10 +91,12 @@ export async function uploadImageToBlob(
 ): Promise<string> {
   const { buffer, contentType } = parseBase64Image(base64Data)
   const blobPath = buildBlobPath(filename, projectId)
+  const token = getPublicBlobToken()
 
   const blob = await put(blobPath, buffer, {
     access: 'public',
     contentType: inferContentType(blobPath, contentType),
+    ...(token ? { token } : {}),
   })
 
   console.log('[Blob Storage] Uploaded to Vercel Blob:', blob.url)
@@ -103,9 +113,11 @@ export async function uploadVideoToBlob(
   metadata?: Record<string, string>
 ): Promise<string> {
   const blobPath = buildBlobPath(filename, projectId)
+  const token = getPublicBlobToken()
   const blob = await put(blobPath, videoBuffer, {
     access: 'public',
     contentType: 'video/mp4',
+    ...(token ? { token } : {}),
     ...(metadata ? { addRandomSuffix: false } : {}),
   })
   console.log('[Blob Storage] Uploaded video to Vercel Blob:', blob.url)

@@ -6,6 +6,7 @@
  */
 
 import { put, del } from '@vercel/blob'
+import { getPublicBlobToken } from '@/lib/storage/blob'
 
 export interface MediaItem {
   id: string
@@ -70,10 +71,12 @@ export async function uploadBase64ToBlob(
   const ext = mimeType.includes('png') ? 'png' : mimeType.includes('video') ? 'mp4' : 'jpg'
   const fullPath = `${folder}/${filename}.${ext}`
   
-  // Upload to Vercel Blob
+  // Upload to Vercel Blob (explicit public token prevents OIDC BLOB_STORE_ID hijacking)
+  const token = getPublicBlobToken()
   const blob = await put(fullPath, buffer, {
     access: 'public',
     contentType: mimeType,
+    ...(token ? { token } : {}),
   })
   
   console.log(`[MediaStorage] Uploaded to blob: ${blob.url} (${buffer.length} bytes)`)

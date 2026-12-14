@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { del } from '@vercel/blob'
+import { getPublicBlobToken } from '@/lib/storage/blob'
 import { deleteFromGCS, isGcsSignedUrl } from '@/lib/storage/gcsAssets'
 
 export const runtime = 'nodejs'
@@ -43,7 +44,8 @@ export async function POST(req: NextRequest) {
     if (vercelUrls.length > 0) {
       console.log(`[Blob Delete] Deleting ${vercelUrls.length} Vercel blob(s)...`)
       try {
-        await del(vercelUrls)
+        const token = getPublicBlobToken()
+        await del(vercelUrls, token ? { token } : undefined)
         deletedCount += vercelUrls.length
         console.log(`[Blob Delete] Deleted ${vercelUrls.length} Vercel blob(s)`)
       } catch (error: any) {

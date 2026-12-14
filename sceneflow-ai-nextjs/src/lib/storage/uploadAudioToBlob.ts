@@ -1,4 +1,5 @@
 import { put } from '@vercel/blob'
+import { getPublicBlobToken } from '@/lib/storage/blob'
 
 export const AUDIO_BLOB_MAX_SIZE = 10 * 1024 * 1024 // 10MB
 
@@ -50,9 +51,11 @@ export async function uploadAudioToBlob(
   const extension = file.name.split('.').pop() || 'mp3'
   const blobPath = `audio/uploads/${projectId}/${timestamp}-${randomId}.${extension}`
 
+  const token = getPublicBlobToken()
   const blob = await put(blobPath, buffer, {
     access: 'public',
     contentType: file.type || 'audio/mpeg',
+    ...(token ? { token } : {}),
   })
 
   return {

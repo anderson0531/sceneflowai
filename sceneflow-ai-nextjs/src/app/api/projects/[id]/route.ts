@@ -633,8 +633,8 @@ export async function PUT(
     })
     
     try {
-      after(() => {
-        void syncProjectSummaryMetadata(id, (project.metadata as Record<string, any>) || mergedMetadata)
+      after(async () => {
+        await syncProjectSummaryMetadata(id, (project.metadata as Record<string, any>) || mergedMetadata)
       })
     } catch {
       /* ignore outside Next.js request scope */

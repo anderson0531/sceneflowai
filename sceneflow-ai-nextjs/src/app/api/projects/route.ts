@@ -55,8 +55,8 @@ const LITE_LIST_METADATA_SQL = `metadata #- '{visionPhase,production}' #- '{visi
 
 function schedulePostResponse(task: () => Promise<unknown>): void {
   try {
-    after(() => {
-      void task().catch(() => {})
+    after(async () => {
+      await task().catch(() => {})
     })
   } catch {
     /* ignore outside Next.js request scope (e.g. unit tests) */
@@ -355,8 +355,8 @@ export async function GET(request: NextRequest) {
     // Schedule hot-path index verification AFTER response flush so it never
     // competes with the live request for a `pool.max=1` Cloud SQL slot.
     try {
-      after(() => {
-        void ensureProjectsPerformanceIndexes()
+      after(async () => {
+        await ensureProjectsPerformanceIndexes()
       })
     } catch {
       /* ignore outside Next.js request scope (e.g. unit tests) */

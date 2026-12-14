@@ -170,8 +170,8 @@ export async function POST(
     } as any)
 
     try {
-      after(() => {
-        void syncProjectSummaryMetadata(created.id, clonedMetadata)
+      after(async () => {
+        await syncProjectSummaryMetadata(created.id, clonedMetadata)
       })
     } catch {
       /* ignore outside Next.js request scope */
