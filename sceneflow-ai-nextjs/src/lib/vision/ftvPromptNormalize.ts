@@ -181,40 +181,79 @@ export function buildMinimalFtvPerformPrompt(
   return extractSpeaksQuotedPerformCue(narrowedFallbackText)
 }
 
+export interface CompileFtvTransitionPromptOptions {
+  /** True when both startFrame and endFrame are attached (FTV). False for start-frame-only (I2V). Defaults to true. */
+  hasEndFrame?: boolean
+}
+
 /**
- * Compile an FTV (Frame-to-Video) transition prompt that preserves BOTH
- * physical transition motion (camera movement, continuous 0s–10s action, closing keyframe arrival)
- * AND any spoken dialogue cue, while stripping static environment/character/wardrobe blocks
- * and `0s–2s` / `8s–10s` hold buckets that otherwise cause the clip to hold the start pose
- * and jump to the end frame in the final 2 seconds.
+ * Compile a Frame-mode (FTV / I2V) transition prompt that preserves physical transition
+ * motion, emotional/facial performance, camera movement, and spoken dialogue while
+ * stripping Reference-mode static setup blocks (`0s–2s` start holds, `Shot`/`Angle`/`Props`,
+ * cast/prop negative inventories, cross-shot REF recaps, and static lighting/style suffixes).
  */
-export function compileFtvTransitionPrompt(raw: string): string {
+export function compileFtvTransitionPrompt(
+  raw: string,
+  options?: CompileFtvTransitionPromptOptions
+): string {
   if (!raw?.trim()) return ''
+  const hasEndFrame = options?.hasEndFrame !== false
   let narrowed = narrowPromptForFtvFrameLock(raw)
-  // Drop static 0s–2s start-frame hold and static t=0s pose clauses that anchor the clip to the start image
+  // Drop static 0s–2s start-frame hold and REF-only static metadata / inventory clauses
   narrowed = narrowed
     .replace(
-      /\s*\b0s[–-]2s\s*\(Start frame\):\s*[\s\S]*?(?=\s+(?:\d+s[–-]\d+s\s*\([^)]+\)|Continuous motion|Coverage|Lens|Space|Shot|Angle|Camera|Blocking|Emotion|Gaze|Prop interaction|Props|Lighting|End on|Sound|Only these people|No people in frame):|$)/gi,
+      /\s*\b0s[–-]2s\s*\(Start frame\):\s*[\s\S]*?(?=\s+(?:\d+s[–-]\d+s\s*\([^)]+\)|Smooth continuous motion|Continuous motion|Coverage|Lens|Space|Shot|Angle|Camera|Blocking|Emotion|Gaze|Prop interaction|Props|Lighting|End on|Arrive naturally|Sound|Only these people|No people in frame):|$)/gi,
       ''
     )
     .replace(
       /\b2s[–-][58]s\s*\(Action\):\s*/gi,
-      'Continuous motion from start frame to end frame (0s–10s): '
+      hasEndFrame
+        ? 'Smooth continuous motion from start frame to end frame: '
+        : 'Smooth continuous motion from the start frame: '
     )
     .replace(/\b5s[–-]8s\s*\(Action progression\):\s*/gi, '')
     .replace(
       /\b8s[–-]10s\s*\(End frame\):\s*(?:End on:\s*)?/gi,
-      'Smoothly reach the closing keyframe state by the end of the shot: '
+      hasEndFrame ? 'Arrive naturally at the end frame: ' : ''
     )
-    .replace(/\b(?:Coverage|Lens|Space|Gaze|Prop interaction|Lighting):\s*[^.!?]+[.!?]\s*/gi, '')
     .replace(
-      /\s*\bBlocking:\s*[\s\S]*?(?=\s+(?:Emotion|Gaze|Prop interaction|Props|Lighting|\d+s[–-]\d+s\s*\([^)]+\)|Smoothly reach|End on|Sound|Only these people|No people in frame|Only these objects):|$)/gi,
+      /\b(?:Coverage|Lens|Space|Shot|Angle|Gaze|Prop interaction|Props?|Lighting):\s*[^.!?]+[.!?]\s*/gi,
+      ''
+    )
+    .replace(
+      /\s*\bBlocking:\s*[\s\S]*?(?=\s+(?:Emotion|Gaze|Prop interaction|Props|Lighting|\d+s[–-]\d+s\s*\([^)]+\)|Smoothly reach|Arrive naturally|End on|Sound|Only these people|No people in frame|Only these objects):|$)/gi,
+      ''
+    )
+    .replace(
+      /\s*\bOnly these people are visible:[^.]+\.(?:\s*No other people[^.]*\.)?/gi,
+      ''
+    )
+    .replace(/\s*\bNo people in frame\.?/gi, '')
+    .replace(
+      /\s*\bOnly these objects:[^.]+\.(?:\s*Do not add other objects\.?)?/gi,
+      ''
+    )
+    .replace(/\s*\bDo not add objects\.?/gi, '')
+    .replace(/\s*\bIncoming continuity from [^.]+\.?/gi, '')
+    .replace(/\s*\bsame people already in frame:\s*[^.]+\.?/gi, '')
+    .replace(/\s*\bprops remain:\s*[^.]+\.?/gi, '')
+    .replace(/\s*\bmatch eyeline from prior shot \([^)]+\)\.?/gi, '')
+    .replace(/\s*\bConsistent scene lighting:\s*[^.]+\.?/gi, '')
+    .replace(/\s*\bCarryover state:\s*[^.]+\.?/gi, '')
+    .replace(/\s*\bEnvironment state:\s*[^.]+\.?/gi, '')
+    .replace(
+      /\s*\bphotorealistic,\s*cinematic motion,\s*professional cinematography,\s*natural lighting,\s*(?:shallow|deep) depth of field\.?/gi,
       ''
     )
     .replace(
       /\bHold the 0s[–-]2s start state before initiating the 2s[–-]8s progression,\s*and settle cleanly into the 8s[–-]10s end frame without inventing unstated events or extra cuts\b/gi,
-      'Progress smoothly and continuously from the start frame across the entire shot duration to arrive naturally at the end frame without holding the opening pose or jumping in the final 2 seconds'
+      hasEndFrame
+        ? 'Transition smoothly and continuously across the full shot duration from start frame to end frame with natural weight and expression, without holding the opening pose or jumping at the end'
+        : 'Animate smoothly and continuously out of the start frame with natural weight and expression while preserving framing, identity, and lighting'
     )
+    .replace(/\s*\.\s*\./g, '.')
+    .replace(/\s{2,}/g, ' ')
+    .replace(/^[.\s]+/, '')
     .trim()
 
   const performCue = extractSpeaksQuotedPerformCue(raw)

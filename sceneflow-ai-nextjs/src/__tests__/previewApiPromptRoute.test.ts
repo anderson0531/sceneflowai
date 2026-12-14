@@ -66,4 +66,35 @@ describe('POST /api/segments/[segmentId]/preview-api-prompt', () => {
     expect(data.apiPrompt).toContain("ELARA says: 'Hello there.'")
     expect(data.apiPrompt).toContain('native synchronized audio')
   })
+
+  it('forwards hasEndFrame for FTV previews, strips REF static inventory bloat, and suppresses lip movement on silent clips', async () => {
+    vi.mocked(getServerSession).mockResolvedValue({ user: { id: 'user-1' } } as never)
+
+    const req = new NextRequest('http://localhost/api/segments/seg-1/preview-api-prompt', {
+      method: 'POST',
+      body: JSON.stringify({
+        prompt:
+          '0s–2s (Start frame): Elara stands by the doorway. 2s–8s (Action): Elara steps forward and closes the heavy ledger. Shot: Medium Shot. Angle: Eye level. Props: Ledger. Camera: Slow push-in. Emotion: quiet resolve. Only these people are visible: Elara. No other people. Only these objects: Ledger. Do not add other objects. No spoken dialogue. photorealistic, cinematic motion, professional cinematography, natural lighting, shallow depth of field',
+        generationMethod: 'FTV',
+        startFrameUrl: 'https://blob.test/start.jpg',
+        endFrameUrl: 'https://blob.test/end.jpg',
+      }),
+    })
+
+    const res = await POST(req, { params })
+    const data = await res.json()
+
+    expect(res.status).toBe(200)
+    expect(data.apiPrompt).toContain('Smooth continuous motion from start frame to end frame:')
+    expect(data.apiPrompt).toContain('Camera: Slow push-in.')
+    expect(data.apiPrompt).toContain('Emotion: quiet resolve.')
+    expect(data.apiPrompt).toContain('Transition smoothly from the start frame composition and pose')
+    expect(data.apiPrompt).not.toContain('0s–2s (Start frame):')
+    expect(data.apiPrompt).not.toContain('Shot:')
+    expect(data.apiPrompt).not.toContain('Angle:')
+    expect(data.apiPrompt).not.toContain('Props:')
+    expect(data.apiPrompt).not.toContain('Only these people are visible:')
+    expect(data.apiPrompt).not.toContain('Only these objects:')
+    expect(data.apiPrompt).not.toContain('prioritize natural lip movement')
+  })
 })

@@ -33,6 +33,7 @@ import {
   type GuidePromptSceneContext,
 } from '@/lib/scene/segmentGuidePrompt'
 import {
+  compileFtvTransitionPrompt,
   narrowPromptForFtvFrameLock,
   buildMinimalFtvPerformPrompt,
   FTV_SILENT_MOTION_HINT,
@@ -178,7 +179,7 @@ export function generateFTVMotionPrompt(segment: SceneSegment, skipAnchoringPhra
     basePrompt = parts.join('. ') || 'Subtle ambient motion and natural movement.'
   }
 
-  basePrompt = narrowPromptForFtvFrameLock(basePrompt)
+  basePrompt = compileFtvTransitionPrompt(basePrompt, { hasEndFrame: true })
   basePrompt = sanitizeFTVPrompt(basePrompt)
 
   const cameraMovement = segment.cameraMovement || ''
@@ -976,6 +977,14 @@ export function buildDraftVideoGenerationConfig(
   const method = detectRecommendedMethod(segment, sceneImageUrl, allSegments, guideContext)
   const confidence = calculateConfidence(segment, method)
   const approvalStatus = determineApprovalStatus(segment)
+  const { startFrameUrl: resolvedStart, endFrameUrl: resolvedEnd } = resolveSegmentFrameUrls(
+    segment,
+    sceneImageUrl,
+    guideContext?.fullScene
+  )
+  const draftTargetMethod: 'reference' | 'frame' =
+    method === 'FTV' || method === 'I2V' ? 'frame' : 'reference'
+  const draftHasEndFrame = Boolean(method === 'FTV' && resolvedEnd)
   let effectiveSegment = segment
   if (guideContext?.fullScene && segment.beatId && !segment.userInstruction?.trim()) {
     const fullScene = guideContext.fullScene as Record<string, unknown>
@@ -987,14 +996,15 @@ export function buildDraftVideoGenerationConfig(
         segment.dialoguePortion?.excerpt?.trim() || beat.line?.trim() || undefined
       const userEdited = segment.userEditedPrompt?.trim()
       const hasGenuineUserEdited = Boolean(
-        userEdited && !isStaleSavedVideoPrompt(beat, userEdited, spokenLine)
+        userEdited && !isStaleSavedVideoPrompt(beat, userEdited, spokenLine, draftTargetMethod)
       )
       const currentGenerated = segment.generatedPrompt?.trim() || ''
       if (
         !hasGenuineUserEdited &&
         (beatDirectionOwnsVideoPrompt(beat) ||
+          draftTargetMethod === 'frame' ||
           !currentGenerated ||
-          isStaleSavedVideoPrompt(beat, currentGenerated, spokenLine))
+          isStaleSavedVideoPrompt(beat, currentGenerated, spokenLine, draftTargetMethod))
       ) {
         const previousBeat = beatIndex > 0 ? sceneBeats[beatIndex - 1] : undefined
         const musicCue = resolveBeatMusicCue(
@@ -1006,6 +1016,8 @@ export function buildDraftVideoGenerationConfig(
           null) as any
         const compiledPrompt = compileBeatVideoPromptFromDirection(beat, sceneDirection, {
           previousBeat,
+          targetMethod: draftTargetMethod,
+          hasEndFrame: draftHasEndFrame,
           ...(segment.dialoguePortion?.excerpt?.trim()
             ? { excerpt: segment.dialoguePortion.excerpt.trim() }
             : {}),
@@ -1022,12 +1034,6 @@ export function buildDraftVideoGenerationConfig(
   }
   const motionPrompt = generateMotionPrompt(effectiveSegment, sceneImageUrl)
   const visualPrompt = generateVisualPrompt(effectiveSegment, sceneImageUrl)
-
-  const { startFrameUrl: resolvedStart } = resolveSegmentFrameUrls(
-    segment,
-    sceneImageUrl,
-    guideContext?.fullScene
-  )
 
   const guidePrompt =
     guideContext?.scene && segmentHasBatchGuideDialogue(segment)
@@ -1475,6 +1481,7 @@ export function buildConsolidatedTakeConfig(
     ? compileBeatVideoPromptFromDirection(beat, sceneDirection, {
         ...(artStyleId ? { artStyleId } : {}),
         targetMethod,
+        hasEndFrame: Boolean(effectiveMethod === 'FTV' && effectiveEndFrameUrl),
         previousBeat:
           activeBeatIndex > 0
             ? activeBeats[activeBeatIndex - 1]

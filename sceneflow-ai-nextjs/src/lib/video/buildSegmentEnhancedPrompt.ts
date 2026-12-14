@@ -79,7 +79,7 @@ export function buildSegmentEnhancedPrompt(
   } = input
 
   const promptAlreadyCarriesCompiledDialogue =
-    /\b(?:speaks naturally|speaks with natural lip sync|Voiceover narration|The only spoken line is|No spoken dialogue)\b/i.test(
+    /\b(?:speaks naturally|speaks with natural lip sync|Voiceover narration|The only spoken line is|No spoken dialogue|Mouths remain closed; no spoken dialogue)\b/i.test(
       prompt || ''
     )
   const effectiveGuidePrompt = promptAlreadyCarriesCompiledDialogue ? undefined : guidePrompt
@@ -99,8 +99,8 @@ export function buildSegmentEnhancedPrompt(
   }
 
   let enhancedPrompt =
-    method === 'FTV'
-      ? compileFtvTransitionPrompt(prompt)
+    method === 'FTV' || method === 'I2V'
+      ? compileFtvTransitionPrompt(prompt, { hasEndFrame: method === 'FTV' ? hasEndFrame : false })
       : prompt
   if (method === 'FTV' && !enhancedPrompt.trim()) {
     enhancedPrompt = 'Natural motion and expression between the two keyframes.'
@@ -184,11 +184,25 @@ export function buildSegmentEnhancedPrompt(
     }
   }
 
+  const promptDeclaresSilent =
+    /\b(?:no spoken dialogue|mouths remain closed|silent visual action)\b/i.test(enhancedPrompt)
+  const promptCarriesSpokenDialogue =
+    !promptDeclaresSilent &&
+    (Boolean(effectiveGuidePrompt?.trim()) ||
+      /\b(?:speaks naturally|speaks with natural lip sync|speaks,\s*"|The only spoken line is:|Deliver with natural lip sync)\b/i.test(
+        enhancedPrompt
+      ))
+
   enhancedPrompt = appendFtvTransitionStabilityTokens(
-    method === 'FTV' ? normalizeVeoSuspiciousPunctuation(enhancedPrompt) : enhancedPrompt,
+    method === 'FTV' || method === 'I2V'
+      ? normalizeVeoSuspiciousPunctuation(enhancedPrompt)
+      : enhancedPrompt,
     method,
     segmentIndex,
-    { hasEndFrame }
+    {
+      hasEndFrame,
+      hasDialogue: promptDeclaresSilent ? false : promptCarriesSpokenDialogue ? true : undefined,
+    }
   )
 
   return { enhancedPrompt, referenceFallbackPrompt }

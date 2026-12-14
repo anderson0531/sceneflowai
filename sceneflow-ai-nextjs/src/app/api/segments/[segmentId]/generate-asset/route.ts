@@ -669,16 +669,76 @@ export async function POST(
             ),
             Math.max(activeBeatIndex, 0)
           )
-          const targetMethodForPrompt: 'reference' | 'frame' =
-            resolvedGenerationMethod === 'FTV' || resolvedGenerationMethod === 'I2V'
-              ? 'frame'
-              : 'reference'
+          const dropStaleStartFrameIfNeeded = (candidateBeat: SceneBeat) => {
+            const trimmedStart = startFrameUrl?.trim()
+            const hasDedicatedActionStart =
+              Boolean(candidateBeat.storyboardStartImageUrl?.trim()) &&
+              trimmedStart === candidateBeat.storyboardStartImageUrl?.trim()
+            const startFrameDirection = candidateBeat.beatDirection?.startFrame?.trim() || ''
+            const directsDarkStart =
+              /\b(?:pitch-black|blackout|complete darkness|unlit|dark shadow|zero electrical light|without a single electric)\b/i.test(
+                startFrameDirection
+              )
+            const stillDescribesLit =
+              /\b(?:blazing|incandescent|illuminated|glowing|golden glare|amber highlights)\b/i.test(
+                `${candidateBeat.beatDirection?.frozenMoment || ''} ${candidateBeat.storyboardImagePrompt || ''}`
+              )
+            if (
+              resolvedVideoProvider === 'vertex' &&
+              trimmedStart &&
+              !endFrameUrl?.trim() &&
+              resolvedGenerationMethod !== 'EXT' &&
+              !hasDedicatedActionStart &&
+              (isBeatFrameStale(candidateBeat) ||
+                (Boolean(startFrameDirection) &&
+                  trimmedStart !== candidateBeat.storyboardImageUrl?.trim()) ||
+                (directsDarkStart && stillDescribesLit))
+            ) {
+              console.log(
+                `[Segment Asset Generation] Dropping stale/mismatched startFrameUrl for beat ${beatId} so Omni follows timed 0s–2s startFrame prompt direction`
+              )
+              startFrameUrl = undefined
+              if (genType === 'I2V') genType = 'T2V'
+              if (resolvedGenerationMethod === 'I2V') resolvedGenerationMethod = 'T2V'
+              return true
+            }
+            return false
+          }
+
+          const resolveTargetMethodForPrompt = (): {
+            targetMethod: 'reference' | 'frame'
+            hasEndFrame: boolean
+          } => {
+            const hasStart = Boolean(startFrameUrl?.trim())
+            const hasEnd = Boolean(endFrameUrl?.trim())
+            const hasClientRefs = Array.isArray(referenceImages) && referenceImages.length > 0
+            if (resolvedGenerationMethod === 'FTV') {
+              return { targetMethod: 'frame', hasEndFrame: hasEnd }
+            }
+            if (resolvedGenerationMethod === 'I2V') {
+              return { targetMethod: 'frame', hasEndFrame: hasEnd }
+            }
+            // Handle AUTO / unspecified generationMethod when frames will condition the clip
+            if (
+              (!resolvedGenerationMethod || resolvedGenerationMethod === 'AUTO') &&
+              hasStart &&
+              (hasEnd || genType === 'I2V' || !hasClientRefs)
+            ) {
+              return { targetMethod: 'frame', hasEndFrame: hasEnd }
+            }
+            return { targetMethod: 'reference', hasEndFrame: false }
+          }
+
+          // Drop stale/mismatched startFrameUrl BEFORE choosing frame vs reference compilation
+          dropStaleStartFrameIfNeeded(beat)
+          const initialPromptTarget = resolveTargetMethodForPrompt()
           const compiled = compileBeatVideoPromptFromDirection(
             beat,
             sceneDirection as DetailedSceneDirection | null,
             {
               artStyleId,
-              targetMethod: targetMethodForPrompt,
+              targetMethod: initialPromptTarget.targetMethod,
+              hasEndFrame: initialPromptTarget.hasEndFrame,
               previousBeat:
                 activeBeatIndex > 0
                   ? activeBeats[activeBeatIndex - 1]
@@ -737,31 +797,35 @@ export async function POST(
                 ...(musicCue ? { musicCue } : {}),
                 catalog: buildExpressReferenceCatalog(cachedProject),
               })
+              const droppedAfterPreflight =
+                prepared.beat !== beat ? dropStaleStartFrameIfNeeded(prepared.beat) : false
               if (
                 prepared.beat !== beat ||
+                droppedAfterPreflight ||
                 !englishCompiledPrompt ||
                 prepared.prompt !== englishCompiledPrompt
               ) {
-                const isFrameMethod =
-                  resolvedGenerationMethod === 'FTV' || resolvedGenerationMethod === 'I2V'
-                const recompiledPrompt = isFrameMethod
-                  ? compileBeatVideoPromptFromDirection(
-                      prepared.beat,
-                      sceneDirection as DetailedSceneDirection | null,
-                      {
-                        artStyleId,
-                        targetMethod: 'frame',
-                        previousBeat:
-                          activeBeatIndex > 0
-                            ? activeBeats[activeBeatIndex - 1]
-                            : beatIndex > 0
-                              ? beats[beatIndex - 1]
-                              : undefined,
-                        sceneState: activeBeatIndex >= 0 ? stateLedger[activeBeatIndex] : undefined,
-                        ...(musicCue ? { musicCue } : {}),
-                      }
-                    ).prompt
-                  : prepared.prompt
+                const postPreflightTarget = resolveTargetMethodForPrompt()
+                const recompiledPrompt =
+                  postPreflightTarget.targetMethod === 'frame'
+                    ? compileBeatVideoPromptFromDirection(
+                        prepared.beat,
+                        sceneDirection as DetailedSceneDirection | null,
+                        {
+                          artStyleId,
+                          targetMethod: 'frame',
+                          hasEndFrame: postPreflightTarget.hasEndFrame,
+                          previousBeat:
+                            activeBeatIndex > 0
+                              ? activeBeats[activeBeatIndex - 1]
+                              : beatIndex > 0
+                                ? beats[beatIndex - 1]
+                                : undefined,
+                          sceneState: activeBeatIndex >= 0 ? stateLedger[activeBeatIndex] : undefined,
+                          ...(musicCue ? { musicCue } : {}),
+                        }
+                      ).prompt
+                    : prepared.prompt
                 prompt = await localizeCompiledBeatPrompt(prepared.beat, recompiledPrompt)
               }
               if (prepared.beat !== beat && beatIndex >= 0) {
@@ -787,37 +851,6 @@ export async function POST(
                 preflightError
               )
             }
-          }
-
-          const trimmedStart = startFrameUrl?.trim()
-          const hasDedicatedActionStart =
-            Boolean(beat.storyboardStartImageUrl?.trim()) &&
-            trimmedStart === beat.storyboardStartImageUrl?.trim()
-          const startFrameDirection = beat.beatDirection?.startFrame?.trim() || ''
-          const directsDarkStart =
-            /\b(?:pitch-black|blackout|complete darkness|unlit|dark shadow|zero electrical light|without a single electric)\b/i.test(
-              startFrameDirection
-            )
-          const stillDescribesLit =
-            /\b(?:blazing|incandescent|illuminated|glowing|golden glare|amber highlights)\b/i.test(
-              `${beat.beatDirection?.frozenMoment || ''} ${beat.storyboardImagePrompt || ''}`
-            )
-          if (
-            resolvedVideoProvider === 'vertex' &&
-            trimmedStart &&
-            !endFrameUrl?.trim() &&
-            resolvedGenerationMethod !== 'EXT' &&
-            !hasDedicatedActionStart &&
-            (isBeatFrameStale(beat) ||
-              (Boolean(startFrameDirection) && trimmedStart !== beat.storyboardImageUrl?.trim()) ||
-              (directsDarkStart && stillDescribesLit))
-          ) {
-            console.log(
-              `[Segment Asset Generation] Dropping stale/mismatched startFrameUrl for beat ${beatId} so Omni follows timed 0s–2s startFrame prompt direction`
-            )
-            startFrameUrl = undefined
-            if (genType === 'I2V') genType = 'T2V'
-            if (resolvedGenerationMethod === 'I2V') resolvedGenerationMethod = 'T2V'
           }
         }
       }

@@ -96,9 +96,14 @@ export interface CompileBeatVideoPromptOptions {
   /**
    * Target video conditioning mode:
    * - 'reference' (default): Reference-to-Video (R2V) using character/location/prop reference plates.
-   * - 'frame': Frame-to-Video (FTV / I2V) conditioned on Start and End keyframe images.
+   * - 'frame': Frame-to-Video (FTV / I2V) conditioned on Start Frame (and optional End Frame) images.
    */
   targetMethod?: 'reference' | 'frame'
+  /**
+   * When `targetMethod === 'frame'`, indicates whether a distinct End Frame is attached (`FTV`)
+   * vs. Start Frame only (`I2V`). Defaults to `true` when omitted.
+   */
+  hasEndFrame?: boolean
 }
 
 function normalizeLine(text: string): string {
@@ -558,30 +563,38 @@ export function beatVideoFidelityClose(
     spokenLine?: string
     coreText?: string
     targetMethod?: 'reference' | 'frame'
+    hasEndFrame?: boolean
   }
 ): string {
   const parts: string[] = []
+  const isFrameMode = options?.targetMethod === 'frame'
   const cast = beat.beatDirection?.castInFrame
   const singleCast = isSingleCastBeat(beat)
-  if (Array.isArray(cast)) {
-    const names = cast.map((name) => name.trim()).filter(Boolean)
-    parts.push(
-      names.length === 0
-        ? 'No people in frame'
-        : names.length === 1
-          ? `Only these people are visible: ${names[0]}. No other people, no foreground silhouette or back of another person's head (any listener is off-camera out of frame)`
-          : `Only these people are visible: ${names.join(', ')}. No other people`
-    )
-  }
 
-  const props = beat.beatDirection?.keyProps
-  if (Array.isArray(props)) {
-    const names = props.map((name) => name.trim()).filter(Boolean)
-    parts.push(
-      names.length === 0
-        ? 'Do not add objects'
-        : `Only these objects: ${names.join(', ')}. Do not add other objects`
-    )
+  // In Frame mode (FTV/I2V), Start/End frame pixels already lock cast and visible props.
+  // Repeating REF-style negative-presence inventories ("No other people, no foreground
+  // silhouette...", "Do not add other objects") causes token leakage and crowds out motion.
+  if (!isFrameMode) {
+    if (Array.isArray(cast)) {
+      const names = cast.map((name) => name.trim()).filter(Boolean)
+      parts.push(
+        names.length === 0
+          ? 'No people in frame'
+          : names.length === 1
+            ? `Only these people are visible: ${names[0]}. No other people, no foreground silhouette or back of another person's head (any listener is off-camera out of frame)`
+            : `Only these people are visible: ${names.join(', ')}. No other people`
+      )
+    }
+
+    const props = beat.beatDirection?.keyProps
+    if (Array.isArray(props)) {
+      const names = props.map((name) => name.trim()).filter(Boolean)
+      parts.push(
+        names.length === 0
+          ? 'Do not add objects'
+          : `Only these objects: ${names.join(', ')}. Do not add other objects`
+      )
+    }
   }
 
   const rawStatedAction = stripLeadingTimeLabel(
@@ -593,9 +606,11 @@ export function beatVideoFidelityClose(
     ? sanitizeSingleCastListenerPhrasing(rawStatedAction)
     : rawStatedAction
   const isTimedClip = hasExplicitTimedClipDirection(beat)
-  if (options?.targetMethod === 'frame') {
+  if (isFrameMode) {
     parts.push(
-      'Progress smoothly and continuously from the start frame across the entire shot duration to arrive naturally at the end frame without holding the opening pose or jumping in the final 2 seconds'
+      options?.hasEndFrame === false
+        ? 'Animate smoothly and continuously out of the start frame with natural weight and expression while preserving framing, identity, and lighting'
+        : 'Transition smoothly and continuously across the full shot duration from start frame to end frame with natural weight and expression, without holding the opening pose or jumping at the end'
     )
   } else if (isTimedClip) {
     parts.push(
@@ -613,10 +628,10 @@ export function beatVideoFidelityClose(
     if (line) {
       parts.push(`The only spoken line is: "${line}"`)
     } else if (beat.kind === 'narration') {
-      parts.push('No spoken dialogue')
+      parts.push(isFrameMode ? 'Mouths remain closed; no spoken dialogue' : 'No spoken dialogue')
     }
   } else {
-    parts.push('No spoken dialogue')
+    parts.push(isFrameMode ? 'Mouths remain closed; no spoken dialogue' : 'No spoken dialogue')
   }
 
   return parts.join('. ')
@@ -782,18 +797,29 @@ function finishVideoPrompt(args: {
   spokenLine?: string
   continuity?: string
   targetMethod?: 'reference' | 'frame'
+  hasEndFrame?: boolean
+  continuesSameLine?: boolean
+  artStyleId?: string
 }): BeatVideoPromptResult {
+  const isFrameMode = args.targetMethod === 'frame'
   let core = args.core.trim()
   if (args.steer && !tokenAlreadyInPrompt(args.steer, core)) {
     core = normalizePromptJoin(core, args.steer)
   }
-  if (args.continuity && !tokenAlreadyInPrompt(args.continuity, core)) {
+  // Frame mode already anchors composition, cast, props, and lighting in pixels;
+  // only carry cross-shot continuity when continuing the exact same spoken line.
+  if (
+    args.continuity &&
+    (!isFrameMode || args.continuesSameLine === true) &&
+    !tokenAlreadyInPrompt(args.continuity, core)
+  ) {
     core = normalizePromptJoin(core, args.continuity)
   }
   const fidelity = beatVideoFidelityClose(args.beat, {
     spokenLine: args.spokenLine,
     coreText: core,
     targetMethod: args.targetMethod,
+    hasEndFrame: args.hasEndFrame,
   })
   if (fidelity && !tokenAlreadyInPrompt(fidelity, core)) {
     core = normalizePromptJoin(core, fidelity)
@@ -811,7 +837,11 @@ function finishVideoPrompt(args: {
   const isWideLandscapeShot = /\b(?:wide|establish|aerial|long\s+shot|master)\b/i.test(
     args.beat.beatDirection?.shotType || ''
   )
-  const rawStyle = args.styleSuffix.trim()
+  // In Frame mode, keyframes already lock photorealistic lighting and DoF; only keep
+  // explicit non-photorealistic art-style tags so stylized animation stays on-model.
+  const includeStyleSuffix =
+    !isFrameMode || Boolean(args.artStyleId && !isPhotorealisticArtStyle(args.artStyleId))
+  const rawStyle = includeStyleSuffix ? args.styleSuffix.trim() : ''
   const style = isWideLandscapeShot
     ? rawStyle.replace(/\bshallow depth of field\b/gi, 'deep depth of field')
     : rawStyle
@@ -869,15 +899,21 @@ function flattenActionForContinuousFrameBridge(actionText: string): string {
     .join('. ')
 }
 
+const DYNAMIC_GAZE_TRANSITION_RE =
+  /\b(?:shift|shifts|shifting|turn|turns|turning|glance|glances|glancing|look|looks|looking|lift|lifts|lifting|drop|drops|dropping|narrow|narrows|narrowing|widen|widens|widening|soften|softens|softening|avoid|avoids|avoiding|meet|meets|meeting|flick|flicks|flicking|dart|darts|darting|track|tracks|tracking)\b/i
+
 /**
  * Dedicated Frame-to-Video (`targetMethod === 'frame'`) prompt compiler.
  *
- * Unlike Reference-to-Video (which must describe `0s–2s` start hold, static blocking,
- * and `8s–10s` end state from scratch), Frame mode receives the Start Frame and End Frame
- * images as pixel boundary conditions. Including `0s–2s (Start frame)` and `8s–10s (End frame)`
- * holds causes the video model to freeze on the start frame and jump to the end frame
- * in the final 2 seconds. This compiler emits continuous 0s–10s transition motion
- * plus lip-sync dialogue and camera movement without static `t=0s` pose anchors.
+ * Unlike Reference-to-Video (which must describe `0s–2s` start hold, static framing/props,
+ * cast/prop occupancy inventories, lighting, and `8s–10s` end state from scratch), Frame mode
+ * receives the Start Frame (and optional End Frame) as pixel boundary conditions.
+ * This compiler emits lean choreography focused strictly on:
+ * 1. Continuous physical motion bridging Start Frame → End Frame (no hardcoded `(0s–10s)`),
+ * 2. Foregrounded emotional & facial expression evolution (acting state, gaze shift, breath),
+ * 3. Smooth arrival at the closing keyframe (when End Frame is present),
+ * 4. Dynamic camera trajectory only (omitting static Shot/Angle/Props/lighting/style essays),
+ * 5. Natural lip-sync dialogue or explicit closed-mouth silent cue.
  */
 export function compileBeatFrameVideoPrompt(
   beat: SceneBeat,
@@ -891,12 +927,12 @@ export function compileBeatFrameVideoPrompt(
   const spokenLine = hasSpokenDialogue(beat, options?.excerpt)
     ? spokenLineOf(beat, options?.excerpt)
     : undefined
+  const hasEndFrame = options?.hasEndFrame !== false
 
   const resolved = resolveBeatClipDirection(beat, sceneDirection, {
     musicCue: options?.musicCue,
   })
   const direction = beat.beatDirection
-  const singleCast = isSingleCastBeat(beat)
 
   const segments: string[] = []
   if (beat.kind === 'dialogue' || beat.kind === 'narration') {
@@ -908,45 +944,47 @@ export function compileBeatFrameVideoPrompt(
     : stripLeadingTimeLabel(beat.actionDescription || direction?.blocking)
   if (continuousAction) {
     segments.push(
-      `Continuous motion from start frame to end frame (0s–10s): ${continuousAction.replace(/\.+$/, '')}`
+      hasEndFrame
+        ? `Smooth continuous motion from start frame to end frame: ${continuousAction.replace(/\.+$/, '')}`
+        : `Smooth continuous motion from the start frame: ${continuousAction.replace(/\.+$/, '')}`
     )
   }
 
+  // Foreground emotional & facial expression evolution between keyframes
+  const emotionText = (
+    resolved.emotion ||
+    sanitizeEmotionForModeration(direction?.emotion) ||
+    ''
+  ).trim()
+  const rawGaze = direction?.gaze?.trim() || ''
+  const dynamicGaze =
+    rawGaze &&
+    DYNAMIC_GAZE_TRANSITION_RE.test(rawGaze) &&
+    !/\bno (?:characters|people|one|person)\b/i.test(rawGaze)
+      ? rawGaze.replace(/\.+$/, '')
+      : ''
+  const emotionParts = [
+    emotionText ? emotionText.replace(/\.+$/, '') : '',
+    dynamicGaze && !tokenAlreadyInPrompt(dynamicGaze, `${continuousAction || ''} ${emotionText}`)
+      ? dynamicGaze
+      : '',
+  ].filter(Boolean)
+  if (emotionParts.length > 0) {
+    segments.push(`Emotion & expression: ${emotionParts.join('; ')}`)
+  }
+
   if (
+    hasEndFrame &&
     resolved.endFrame &&
     (!continuousAction || !tokenAlreadyInPrompt(resolved.endFrame.slice(0, 40), continuousAction))
   ) {
-    segments.push(
-      `Smoothly reach the closing keyframe state by the end of the shot: ${resolved.endFrame.replace(/\.+$/, '')}`
-    )
+    segments.push(`Arrive naturally at the end frame: ${resolved.endFrame.replace(/\.+$/, '')}`)
   }
 
   let core = normalizePromptJoin(...segments)
   const frameClauses: string[] = []
-  pushClause(
-    frameClauses,
-    core,
-    'Shot',
-    normalizeSingleCastShotType(direction?.shotType, singleCast)
-  )
-  pushClause(frameClauses, frameClauses.join('. ') + ' ' + core, 'Angle', direction?.cameraAngle)
-  pushClause(
-    frameClauses,
-    frameClauses.join('. ') + ' ' + core,
-    'Camera',
-    direction?.cameraMovement
-  )
-  pushClause(
-    frameClauses,
-    frameClauses.join('. ') + ' ' + core,
-    'Emotion',
-    resolved.emotion || sanitizeEmotionForModeration(direction?.emotion)
-  )
-  const props = direction?.keyProps?.map((name) => name.trim()).filter(Boolean) ?? []
-  if (props.length > 0) {
-    pushClause(frameClauses, frameClauses.join('. ') + ' ' + core, 'Props', props.join(', '))
-  }
-  pushClause(frameClauses, frameClauses.join('. ') + ' ' + core, 'Sound', direction?.audioCue)
+  pushClause(frameClauses, core, 'Camera', direction?.cameraMovement)
+  pushClause(frameClauses, `${frameClauses.join('. ')} ${core}`, 'Sound', direction?.audioCue)
 
   if (frameClauses.length > 0) {
     core = normalizePromptJoin(core, frameClauses.join('. '))
@@ -962,6 +1000,9 @@ export function compileBeatFrameVideoPrompt(
     spokenLine,
     continuity: incomingContinuityClause(options, beat),
     targetMethod: 'frame',
+    hasEndFrame,
+    continuesSameLine: options?.continuesSameLine,
+    artStyleId,
   })
 }
 
@@ -1036,7 +1077,7 @@ export function isStaleSavedVideoPrompt(
   }
 
   const isCompilerGenerated =
-    /\b(?:No spoken dialogue|The only spoken line is:|The only action is:|End on:|Continuous motion from start frame to end frame|photorealistic,\s*cinematic motion|cinematic 35mm live-action,\s*cinematic motion)/i.test(
+    /\b(?:No spoken dialogue|Mouths remain closed; no spoken dialogue|The only spoken line is:|The only action is:|End on:|Continuous motion from start frame to end frame|Smooth continuous motion from (?:the )?start frame|photorealistic,\s*cinematic motion|cinematic 35mm live-action,\s*cinematic motion)/i.test(
       trimmed
     )
   if (!isCompilerGenerated) {
@@ -1071,7 +1112,10 @@ export function isStaleSavedVideoPrompt(
     targetMethod === 'frame' &&
     (/\b0s[–-]2s\s*\(Start frame\):/i.test(trimmed) ||
       /\b8s[–-]10s\s*\(End frame\):/i.test(trimmed) ||
-      /\bHold the 0s[–-]2s start state\b/i.test(trimmed))
+      /\bHold the 0s[–-]2s start state\b/i.test(trimmed) ||
+      /\bOnly these people are visible:/i.test(trimmed) ||
+      /\bOnly these objects:/i.test(trimmed) ||
+      /\bContinuous motion from start frame to end frame \(0s[–-]10s\):/i.test(trimmed))
   ) {
     return true
   }
@@ -1079,7 +1123,10 @@ export function isStaleSavedVideoPrompt(
   if (
     targetMethod !== 'frame' &&
     (/\bContinuous motion from start frame to end frame\b/i.test(trimmed) ||
-      /\bProgress smoothly and continuously from the start frame\b/i.test(trimmed))
+      /\bSmooth continuous motion from (?:the )?start frame\b/i.test(trimmed) ||
+      /\bProgress smoothly and continuously from the start frame\b/i.test(trimmed) ||
+      /\bTransition smoothly and continuously across the full shot duration\b/i.test(trimmed) ||
+      /\bAnimate smoothly and continuously out of the start frame\b/i.test(trimmed))
   ) {
     return true
   }
@@ -1098,6 +1145,7 @@ export function isStaleSavedVideoPrompt(
   const cleanFrozen = stripLeadingTimeLabel(d?.frozenMoment)
 
   if (
+    targetMethod !== 'frame' &&
     hasExplicitTimedClipDirection(beat) &&
     !/0s[–-]2s\s*\(Start frame\):/i.test(trimmed) &&
     !/2s[–-][58]s\s*\(Action\):/i.test(trimmed)
@@ -1138,7 +1186,7 @@ export function isStaleSavedVideoPrompt(
     return tokenAlreadyInPrompt(snippet.slice(0, 48), trimmed)
   }
 
-  if (cleanStart && !checkExpectedSnippet(cleanStart)) {
+  if (targetMethod !== 'frame' && cleanStart && !checkExpectedSnippet(cleanStart)) {
     return true
   }
   if (cleanClipAction && !checkExpectedSnippet(cleanClipAction)) {
@@ -1148,6 +1196,7 @@ export function isStaleSavedVideoPrompt(
     return true
   }
   if (
+    targetMethod !== 'frame' &&
     !cleanEnd &&
     cleanFrozen &&
     !checkExpectedSnippet(cleanFrozen)
@@ -1165,7 +1214,7 @@ export function isStaleSavedVideoPrompt(
   if (d?.cameraMovement?.trim() && !tokenAlreadyInPrompt(d.cameraMovement, trimmed)) {
     return true
   }
-  if (d?.blocking?.trim() && !checkExpectedSnippet(d.blocking)) {
+  if (targetMethod !== 'frame' && d?.blocking?.trim() && !checkExpectedSnippet(d.blocking)) {
     return true
   }
   if (d?.emotion?.trim() && !checkExpectedSnippet(d.emotion)) {

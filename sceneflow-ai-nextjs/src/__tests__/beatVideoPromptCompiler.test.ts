@@ -689,21 +689,29 @@ describe('narration beat video prompt compilation', () => {
 
     const framePrompt = compileBeatVideoPromptFromDirection(gideonBeat, null, {
       targetMethod: 'frame',
+      hasEndFrame: true,
     }).prompt
     expect(framePrompt).toContain(
-      'Continuous motion from start frame to end frame (0s–10s):'
+      'Smooth continuous motion from start frame to end frame:'
     )
+    expect(framePrompt).toContain('Emotion & expression:')
+    expect(framePrompt).toContain('Arrive naturally at the end frame:')
     expect(framePrompt).toContain(
-      'Smoothly reach the closing keyframe state by the end of the shot:'
+      'Transition smoothly and continuously across the full shot duration from start frame to end frame with natural weight and expression, without holding the opening pose or jumping at the end'
     )
-    expect(framePrompt).toContain(
-      'Progress smoothly and continuously from the start frame across the entire shot duration to arrive naturally at the end frame without holding the opening pose or jumping in the final 2 seconds'
-    )
+    expect(framePrompt).toContain('Camera: slow handheld push-in')
+    expect(framePrompt).not.toContain('(0s–10s)')
     expect(framePrompt).not.toContain('0s–2s (Start frame):')
     expect(framePrompt).not.toContain('8s–10s (End frame):')
     expect(framePrompt).not.toContain('Hold the 0s–2s start state')
+    expect(framePrompt).not.toContain('Shot:')
+    expect(framePrompt).not.toContain('Angle:')
+    expect(framePrompt).not.toContain('Props:')
+    expect(framePrompt).not.toContain('Only these people are visible:')
+    expect(framePrompt).not.toContain('Only these objects:')
     expect(framePrompt).not.toContain('Blocking:')
     expect(framePrompt).not.toContain('Prop interaction:')
+    expect(framePrompt).not.toContain('photorealistic, cinematic motion')
   })
 
   it('counts Arabic syllables and binds person [1] across possessive apostrophes, Char_ aliases, and first names in translated prompts', () => {

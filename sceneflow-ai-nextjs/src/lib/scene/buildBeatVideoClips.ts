@@ -158,6 +158,7 @@ export function buildBeatVideoClips({
     const compiledFromDirection = compileBeatVideoPromptFromDirection(beat, sceneDirection, {
       previousBeat,
       targetMethod,
+      hasEndFrame: Boolean(f2v.endFrameUrl),
       ...(musicCue ? { musicCue } : {}),
     }).prompt
     const narrationLine = beat.kind === 'narration' ? beat.line?.trim() : undefined

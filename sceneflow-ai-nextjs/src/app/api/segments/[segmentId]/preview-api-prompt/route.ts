@@ -95,6 +95,7 @@ export async function POST(
       method,
       referenceImages,
       segmentIndex: body.segmentIndex ?? 0,
+      hasEndFrame: Boolean(method === 'FTV' && body.endFrameUrl?.trim()),
       audioContext: body.audioContext,
     })
 

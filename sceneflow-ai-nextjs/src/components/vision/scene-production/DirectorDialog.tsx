@@ -135,6 +135,12 @@ import {
 } from '@/lib/video/videoGenerationPolicy'
 import { VideoSourceMethodToggle } from '@/components/vision/StoryboardGenerationModeToggle'
 import { resolveShotClipRoute } from '@/lib/video/resolveShotClipRoute'
+import { compileBeatVideoPromptFromDirection } from '@/lib/scene/beatVideoPromptCompiler'
+import { compileFtvTransitionPrompt } from '@/lib/vision/ftvPromptNormalize'
+import { getSceneBeats, isBeatExcluded } from '@/lib/script/beatMigration'
+import { buildSceneStateLedger } from '@/lib/scene/sceneStateLedger'
+import { parsePersistedMusicCues, resolveBeatMusicCue } from '@/lib/script/sceneMusicCues'
+import type { DetailedSceneDirection } from '@/types/scene-direction'
 
 type AggregatorDisabledReason =
   | 'ok'
@@ -494,6 +500,7 @@ export const DirectorDialog: React.FC<DirectorDialogProps> = ({
   const [isModifyingPrompt, setIsModifyingPrompt] = useState(false)
   const [isOptimizingForMode, setIsOptimizingForMode] = useState(false)
   const [promptHistory, setPromptHistory] = useState<string[]>([])  // For undo support
+  const promptUserEditedInDialogRef = useRef(false)
   
   // Reference images state (Omni REF — up to 8 labeled references)
   const [referenceImages, setReferenceImages] = useState<DirectorReferenceEntry[]>([])
@@ -987,6 +994,70 @@ export const DirectorDialog: React.FC<DirectorDialogProps> = ({
     }
   }, [segment])
   
+  const resolveDialogPromptForTargetMethod = useCallback(
+    (targetMethod: 'reference' | 'frame', hasEndFrame: boolean): string => {
+      const sceneRecord = (scene as unknown as Record<string, unknown> | undefined) ?? null
+      if (sceneRecord && segment.beatId) {
+        const allBeats = getSceneBeats(sceneRecord)
+        const beatIndex = allBeats.findIndex((entry) => entry.beatId === segment.beatId)
+        const beat = beatIndex >= 0 ? allBeats[beatIndex] : undefined
+        if (beat) {
+          const activeBeats = allBeats.filter((entry) => !isBeatExcluded(entry))
+          const activeBeatIndex = activeBeats.findIndex((entry) => entry.beatId === beat.beatId)
+          const stateLedger = buildSceneStateLedger(activeBeats)
+          const musicCue =
+            activeBeatIndex >= 0
+              ? resolveBeatMusicCue(
+                  parsePersistedMusicCues(sceneRecord.sceneMusicCues, activeBeats),
+                  activeBeatIndex
+                )
+              : undefined
+          const sceneDirection = ((sceneRecord.sceneDirection ??
+            sceneRecord.detailedDirection ??
+            null) || null) as DetailedSceneDirection | null
+          const compiled = compileBeatVideoPromptFromDirection(beat, sceneDirection, {
+            targetMethod,
+            hasEndFrame,
+            previousBeat:
+              activeBeatIndex > 0
+                ? activeBeats[activeBeatIndex - 1]
+                : beatIndex > 0
+                  ? allBeats[beatIndex - 1]
+                  : undefined,
+            sceneState: activeBeatIndex >= 0 ? stateLedger[activeBeatIndex] : undefined,
+            ...(segment.dialoguePortion?.excerpt?.trim()
+              ? { excerpt: segment.dialoguePortion.excerpt.trim() }
+              : {}),
+            continuesSameLine: (segment.dialoguePortion?.partIndex ?? 0) > 0,
+            ...(musicCue ? { musicCue } : {}),
+          }).prompt
+          if (compiled?.trim()) return compiled.trim()
+        }
+      }
+      if (targetMethod === 'frame') {
+        if (hasEndFrame) return generateFTVMotionPrompt(segment)
+        const narrowed = compileFtvTransitionPrompt(autoConfig.visualPrompt || autoConfig.prompt, {
+          hasEndFrame: false,
+        })
+        return narrowed || autoConfig.visualPrompt || autoConfig.prompt
+      }
+      return autoConfig.visualPrompt || autoConfig.prompt
+    },
+    [scene, segment, autoConfig.visualPrompt, autoConfig.prompt]
+  )
+
+  const syncDialogPromptForTargetMethod = useCallback(
+    (targetMethod: 'reference' | 'frame', hasEndFrame: boolean) => {
+      if (promptUserEditedInDialogRef.current || segment.userEditedPrompt?.trim()) return
+      const nextPrompt = resolveDialogPromptForTargetMethod(targetMethod, hasEndFrame)
+      if (!nextPrompt?.trim()) return
+      setVisualPrompt(nextPrompt)
+      setMotionPrompt(nextPrompt)
+      setPrompt(nextPrompt)
+    },
+    [resolveDialogPromptForTargetMethod, segment.userEditedPrompt]
+  )
+
   const initializeDialogState = useCallback(() => {
     const isContinuation =
       segment.veoTimelineContinuation ||
@@ -1044,18 +1115,19 @@ export const DirectorDialog: React.FC<DirectorDialogProps> = ({
           ? 'REFERENCE_IMAGES'
           : uiModeForMethod(autoConfig.mode)
 
+    promptUserEditedInDialogRef.current = false
     setMode(initialMode)
-    const initialPrompt =
-      preferFrameMode && effectiveEndFrameUrl && !segment.userEditedPrompt?.trim()
-        ? generateFTVMotionPrompt(segment)
-        : autoConfig.prompt
+    const initialTarget: 'reference' | 'frame' =
+      preferFrameMode && !isContinuation ? 'frame' : 'reference'
+    const initialPrompt = segment.userEditedPrompt?.trim()
+      ? segment.userEditedPrompt.trim()
+      : resolveDialogPromptForTargetMethod(
+          initialTarget,
+          Boolean(initialTarget === 'frame' && effectiveEndFrameUrl)
+        )
     setPrompt(initialPrompt)
     setMotionPrompt(initialPrompt)
-    setVisualPrompt(
-      preferFrameMode && effectiveEndFrameUrl && !segment.userEditedPrompt?.trim()
-        ? initialPrompt
-        : autoConfig.visualPrompt
-    )
+    setVisualPrompt(initialPrompt)
     setNegativePrompt(autoConfig.negativePrompt)
     setAspectRatio(lockedVideoAspect)
     const normalizedResolution = (autoConfig.resolution || '720p').toLowerCase() as
@@ -1143,6 +1215,7 @@ export const DirectorDialog: React.FC<DirectorDialogProps> = ({
     videoGenerationMode,
     videoSourceMethod,
     effectiveEndFrameUrl,
+    resolveDialogPromptForTargetMethod,
   ])
 
   const resolveStandardEffectiveMethod = useCallback(
@@ -1698,20 +1771,11 @@ export const DirectorDialog: React.FC<DirectorDialogProps> = ({
       if (resolvedNext === 'frame') {
         setUseBeatFrameAsStart(true)
         setMode(effectiveEndFrameUrl ? 'FRAME_TO_VIDEO' : 'IMAGE_TO_VIDEO')
-        if (effectiveEndFrameUrl && !segment.userEditedPrompt?.trim()) {
-          const ftvPrompt = generateFTVMotionPrompt(segment)
-          setVisualPrompt(ftvPrompt)
-          setMotionPrompt(ftvPrompt)
-          setPrompt(ftvPrompt)
-        }
+        syncDialogPromptForTargetMethod('frame', Boolean(effectiveEndFrameUrl))
       } else {
         setUseBeatFrameAsStart(false)
         setMode('REFERENCE_IMAGES')
-        if (!segment.userEditedPrompt?.trim()) {
-          setVisualPrompt(autoConfig.visualPrompt)
-          setMotionPrompt(autoConfig.motionPrompt)
-          setPrompt(autoConfig.prompt)
-        }
+        syncDialogPromptForTargetMethod('reference', false)
       }
     },
     [
@@ -1723,6 +1787,7 @@ export const DirectorDialog: React.FC<DirectorDialogProps> = ({
       autoResolvedRefs.entries.length,
       segment,
       autoConfig,
+      syncDialogPromptForTargetMethod,
     ]
   )
 
@@ -1872,11 +1937,15 @@ export const DirectorDialog: React.FC<DirectorDialogProps> = ({
                       disabled={value === 'IMAGE_TO_VIDEO' && !tabStates.IMAGE_TO_VIDEO}
                       onClick={() => {
                         markSettingsEdited()
-                        setMode(
-                          value === 'IMAGE_TO_VIDEO' && effectiveEndFrameUrl
-                            ? 'FRAME_TO_VIDEO'
-                            : value
-                        )
+                        if (value === 'IMAGE_TO_VIDEO') {
+                          setUseBeatFrameAsStart(true)
+                          setMode(effectiveEndFrameUrl ? 'FRAME_TO_VIDEO' : 'IMAGE_TO_VIDEO')
+                          syncDialogPromptForTargetMethod('frame', Boolean(effectiveEndFrameUrl))
+                        } else {
+                          setUseBeatFrameAsStart(false)
+                          setMode(value)
+                          syncDialogPromptForTargetMethod('reference', false)
+                        }
                       }}
                     >
                       {label}
@@ -2393,6 +2462,7 @@ export const DirectorDialog: React.FC<DirectorDialogProps> = ({
                 value={visualPrompt}
                 onChange={(e) => {
                   if (readOnlyPrompts) return
+                  promptUserEditedInDialogRef.current = true
                   setVisualPrompt(e.target.value)
                 }}
                 readOnly={readOnlyPrompts}
@@ -2414,11 +2484,14 @@ export const DirectorDialog: React.FC<DirectorDialogProps> = ({
                         checked={useBeatFrameAsStart}
                         onCheckedChange={(c) => {
                           const checked = c === true
+                          markSettingsEdited()
                           setUseBeatFrameAsStart(checked)
                           if (checked) {
-                            if (referenceImages.length === 0) setMode('IMAGE_TO_VIDEO')
+                            setMode(effectiveEndFrameUrl ? 'FRAME_TO_VIDEO' : 'IMAGE_TO_VIDEO')
+                            syncDialogPromptForTargetMethod('frame', Boolean(effectiveEndFrameUrl))
                           } else {
                             setMode('REFERENCE_IMAGES')
+                            syncDialogPromptForTargetMethod('reference', false)
                           }
                         }}
                       />
