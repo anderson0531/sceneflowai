@@ -357,6 +357,8 @@ export async function scoreReferenceAdherence(input: {
   generatedImageUrl: string
   plates: ReferenceAdherencePlate[]
   shotType?: string | null
+  /** Optional retry/timeout override for decoupled async background audits (`after()`). */
+  visionOptions?: { maxRetries?: number; timeoutMs?: number }
 }): Promise<ReferenceAdherenceResult | null> {
   if (input.plates.length === 0) return null
 
@@ -381,7 +383,10 @@ export async function scoreReferenceAdherence(input: {
     { text: buildAdherencePrompt(input.plates, input.shotType) },
   ]
 
-  const result = await generateWithVision(parts, REFERENCE_ADHERENCE_VISION_OPTIONS)
+  const result = await generateWithVision(parts, {
+    ...REFERENCE_ADHERENCE_VISION_OPTIONS,
+    ...(input.visionOptions ?? {}),
+  })
   let parsed: unknown
   try {
     parsed = safeParseJsonFromText(result.text)

@@ -154,6 +154,12 @@ export async function auditAndPersistBeatStillContinuity(
       generatedImageUrl: input.imageUrl,
       plates: input.plates,
       shotType: input.shotType,
+      // Decoupled async background audit (`after()`): allow up to 2 backoff retries
+      // so transient Vertex 429 bursts right after still generation do not drop the badge.
+      visionOptions: {
+        maxRetries: 2,
+        timeoutMs: 25_000,
+      },
     })
 
     if (!result) {

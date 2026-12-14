@@ -19,7 +19,7 @@ import {
 import { auditAndPersistBeatStillContinuity } from '@/lib/scene/auditStillContinuityAsync'
 import { getSceneBeats } from '@/lib/script/beatMigration'
 
-export const maxDuration = 30
+export const maxDuration = 60
 export const runtime = 'nodejs'
 
 interface AuditStillRequestBody {
