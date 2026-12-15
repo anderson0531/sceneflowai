@@ -17,6 +17,7 @@ export const NAV_EXTRAS_COPY = {
   howToMonetize: 'How to Monetize',
   longformBlueprint: 'Longform Blueprint',
   overviewWhatItIs: 'Overview · What SceneFlow Is',
+  threeStepWorkflow: '3-Step Workflow (Autopilot + Control)',
   blueprint30Min: '30-Min Blueprint Storyboard',
   productionLine10: '10-Station Production Line',
   studioAtlasAndFeatures: 'Interactive Studio Atlas & Features',
@@ -47,10 +48,9 @@ export const LANDING_ACTS_COPY = {
   whatIs: {
     actNumber: 'Act 01',
     eyebrow: 'What SceneFlow Is',
-    headline:
-      'An Automated AI Film Studio for Continuity-Locked Long-Form Cinema — Not 10-Second Clips.',
+    headline: 'Continuity-Locked Long-Form Cinema — Not 10-Second Prompt Clips.',
     summary:
-      'Inspect live 6-genre productions and see how SceneFlow locks characters, locations, wardrobe, and 70+ language narration across 1-hour+ features and multi-episode series.',
+      'Inspect live 6-genre productions and see how SceneFlow locks characters, locations, wardrobe, and 70+ language dubbing across 1-hour+ films and multi-episode series.',
     quickLinks: {
       formats: '6 Playable Formats',
       continuity: 'Longform Continuity Craft',
@@ -61,11 +61,11 @@ export const LANDING_ACTS_COPY = {
   howItWorks: {
     actNumber: 'Act 02',
     eyebrow: 'How SceneFlow Works',
-    headline:
-      'From Concept to Shareable Storyboard in Under 30 Minutes — Then Automated 4K Master Production.',
+    headline: 'Autopilot From Script to 4K Master — With Shot-by-Shot Director Control.',
     summary:
-      'Walk through the 2-stage Blueprint workflow, the 4 studio rooms, the 10-station directed production line, and the interactive Studio Atlas.',
+      'Go from concept to a shareable 16:9 storyboard in under 30 minutes, run automated scene production, and refine any shot whenever you want precision.',
     quickLinks: {
+      threeSteps: '3-Step Workflow',
       storyboard: '30-Min Storyboard',
       studioTour: '4-Room Studio Tour',
       productionLine: '10-Station Line',
@@ -391,7 +391,60 @@ export const INDIE_MONETIZATION_COPY = {
   ctaCompare: 'Compare Creator & Studio Plans',
 } as const
 
+export const HOW_IT_WORKS_SIMPLE_COPY = {
+  autopilotLabel: 'Autopilot',
+  controlLabel: 'Director Control',
+  step1: {
+    stepLabel: 'Step 01',
+    title: 'Blueprint & Continuity Lock',
+    timing: '~30 min',
+    summary:
+      'Turn a 1-sentence concept or script into a narrated 16:9 storyboard and lock cast faces, wardrobes, locations, and props once before spending render credits.',
+    autopilot:
+      'Auto-generates treatment, script, visual reference vault & a shareable storyboard player.',
+    control:
+      'Revise any scene, assign per-shot wardrobes or location states, and check story strength first.',
+  },
+  step2: {
+    stepLabel: 'Step 02',
+    title: 'Automated Scene Production',
+    timing: 'Autopilot + Override',
+    summary:
+      'Produce voice-acted dialogue, narration, music, SFX, start/end stills, and video clips automatically across every scene—without prompt slot machines.',
+    autopilot:
+      'Run the Production Agent to batch-generate audio, keyframes, and clips in continuity order.',
+    control:
+      'Open Shot Director on any shot to adjust framing, refine pixels in place, or steer motion.',
+  },
+  step3: {
+    stepLabel: 'Step 03',
+    title: 'Review, Dub & Deliver 4K Masters',
+    timing: '70+ Languages',
+    summary:
+      'Audit visual continuity with FlowDirector calibrated to your audience bar, mix multi-track sound, dub natively into 70+ languages, and publish or hand off to clients.',
+    autopilot:
+      '1-click FlowDirector visual QA (Social, Creator, or Cinema bar), native dubbing & 4K export.',
+    control:
+      'Dispatch targeted pickups per shot, fine-tune audio stems in Mixer, or share branded client portals.',
+  },
+  deepDiveTitle: 'Want to inspect every room, agent, and control under the hood?',
+  deepDiveSubtitle:
+    'Explore the full 7-screen Interactive Studio Atlas or expand the 4-room tour & 10-station breakdown right here.',
+  openAtlasCta: 'Explore Full Studio Walkthrough',
+  expandBreakdownCta: 'Inspect Studio Tour & Stations',
+  hideBreakdownCta: 'Hide Full Breakdown',
+} as const
+
 export const VIDEO_SERVICES_EXTRAS_COPY = {
+  realEstateHubEyebrow:
+    'Dedicated White-Label Verticals · Real Estate 8K 360° Tours™ & Memoirs',
+  realEstateHubTitle:
+    'Launch a Real Estate 8K 360° Tour Studio, Life Memoir Service, or Indie Agency',
+  realEstateHubDesc:
+    'Explore dedicated vertical playbooks—including interactive 8K 360° room orbiters, Before/After remodel staging, and native EN/ES/JA/TH Agent Sync on our Real Estate hub.',
+  realEstateHubCta: 'Real Estate & 8K 360° Tours',
+  memoirHubCta: 'Video Memoirs',
+  indieStudiosHubCta: 'Indie & Brand Studios',
   pathBadge: 'Path 2 · White-Label Client Studios',
   mobileStrip: {
     blueprint: 'Blueprint',

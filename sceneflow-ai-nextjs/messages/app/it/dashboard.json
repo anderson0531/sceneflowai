@@ -88,7 +88,12 @@
     "byokTitle": "BYOK e Cloud Keys",
     "byokDesc": "Collega le tue chiavi dei provider di IA per la fatturazione diretta",
     "academyTitle": "Studio Academy",
-    "academyDesc": "Tour interattivo di 10 minuti e guide operative per i workflow"
+    "academyDesc": "Tour interattivo di 10 minuti e guide operative per i workflow",
+    "creatorMode": "Creator",
+    "studioMode": "White-Label",
+    "clientProjectsTitle": "Portale Clienti e Ordini",
+    "clientProjectsDesc": "Gestisci link di brief brandizzati, revisioni e consegne white-label",
+    "newClientBlueprintTitle": "Nuovo Blueprint Cliente"
   },
   "budget": {
     "title": "Previsione di budget e credito",

@@ -88,7 +88,12 @@
     "byokTitle": "BYOKおよびクラウドキー",
     "byokDesc": "直接課金を行うために、独自のAIプロバイダーキーを接続してください。",
     "academyTitle": "スタジオ・アカデミー",
-    "academyDesc": "10分間のインタラクティブ・ツアーとワークフロー・プレイブック"
+    "academyDesc": "10分間のインタラクティブ・ツアーとワークフロー・プレイブック",
+    "creatorMode": "クリエイター",
+    "studioMode": "ホワイトラベル",
+    "clientProjectsTitle": "顧客ポータル＆案件管理",
+    "clientProjectsDesc": "自社ブランドの受付リンク、顧客レビュー、納品を管理",
+    "newClientBlueprintTitle": "新規クライアントBlueprint"
   },
   "budget": {
     "title": "予算および与信の予測",

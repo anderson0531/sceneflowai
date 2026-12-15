@@ -18,6 +18,7 @@ import {
 } from '@/lib/credits/projectBudgetShared'
 import { useEnhancedStore } from '@/store/enhancedStore'
 import { isDemoProjectId } from '@/lib/demo/demoProjectIds'
+import { hasProducerTeamAccess } from '@/lib/billing/subscriptionAccess'
 import { ProductPageShell, ProductSection } from '@/components/product'
 import { motion } from 'framer-motion'
 import { AlertCircle } from 'lucide-react'
@@ -146,7 +147,16 @@ export default function ClientDashboard() {
                 />
               </div>
               <motion.div className="lg:col-span-2">
-                <DashboardQuickStart />
+                <DashboardQuickStart
+                  defaultIntent={
+                    hasProducerTeamAccess({
+                      subscriptionStatus: subscription?.status ?? null,
+                      tierName: subscription?.tier?.name ?? null,
+                    })
+                      ? 'studio'
+                      : 'creator'
+                  }
+                />
               </motion.div>
             </div>
 

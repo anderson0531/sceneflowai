@@ -57,19 +57,19 @@ export function ImaginePossibilitiesHero() {
 
   const isEnLocale = !locale || locale === 'en'
   const heroEyebrow = isEnLocale
-    ? 'AUTOMATED LONG-FORM AI VIDEO PRODUCTION ENGINE · USAGE CREDITS · 14 UI LANGUAGES'
+    ? 'AUTOMATED AI FILM STUDIO · AUTOPILOT OR SHOT-BY-SHOT CONTROL'
     : tHero.has('eyebrow')
       ? tHero('eyebrow')
       : ''
   const headline = isEnLocale
-    ? 'Automated Long-Form AI Video Production for Creators & White-Label Studios.'
+    ? 'Direct Full-Length AI Films & Client Videos — Automated From Script to 4K.'
     : tHero.has('headline')
       ? tHero('headline')
       : tPossibilities.has('headline')
         ? tPossibilities('headline')
         : IMAGINE_POSSIBILITIES_COPY.headline
   const heroTagline = isEnLocale
-    ? 'SceneFlow is an automated long-form AI video production engine powered by usage credits—built for creators producing continuity-locked 1-hour+ films and series, and for white-label video studios delivering high-margin client productions worldwide.'
+    ? 'Lock characters, wardrobes, and locations once. Run automated production from screenplay to 4K master in 70+ languages—or step into Shot Director anytime you want precision.'
     : studioCopy.heroDock.tagline
   const categoriesAriaLabel = tPossibilities.has('categoriesAriaLabel')
     ? tPossibilities('categoriesAriaLabel')
@@ -583,62 +583,64 @@ export function ImaginePossibilitiesHero() {
                 <span className="whitespace-normal leading-tight">{primaryHeroCtaLabel}</span>
                 <ArrowRight className="h-4 w-4 shrink-0" aria-hidden />
               </button>
-              <div className="grid grid-cols-2 gap-2 sm:contents">
-                <button
-                  type="button"
-                  title={isEnLocale ? 'White-Label Studios' : studioCopy.heroDock.businessCta}
-                  onClick={() => {
-                    if (typeof window !== 'undefined') {
-                      window.history.replaceState(null, '', '#white-label-studios')
-                      window.dispatchEvent(new HashChangeEvent('hashchange'))
-                    }
-                    requestAnimationFrame(() => {
-                      const target =
-                        document.getElementById('white-label-studios') ||
-                        document.getElementById('video-services')
-                      target?.scrollIntoView({ behavior: 'smooth' })
-                    })
-                  }}
-                  className="inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 sm:gap-2 rounded-xl sm:rounded-full border border-emerald-400/40 bg-black/65 px-3 py-2.5 sm:px-5 sm:py-3 text-xs sm:text-base font-semibold text-white backdrop-blur-md transition-colors hover:border-emerald-300 hover:bg-emerald-950/60 sm:w-auto cursor-pointer"
-                >
-                  <Briefcase className="h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0 text-emerald-300" aria-hidden />
-                  <span className="whitespace-normal leading-tight">
-                    {isEnLocale ? 'White-Label Studios' : studioCopy.heroDock.businessCta}
-                  </span>
-                </button>
-                <button
-                  type="button"
-                  title="Credit Pricing"
-                  onClick={() => {
+              <button
+                type="button"
+                title={isEnLocale ? 'Run a White-Label Studio' : studioCopy.heroDock.businessCta}
+                onClick={() => {
+                  if (typeof window !== 'undefined') {
+                    window.history.replaceState(null, '', '#white-label-studios')
+                    window.dispatchEvent(new HashChangeEvent('hashchange'))
+                  }
+                  requestAnimationFrame(() => {
                     const target =
-                      document.getElementById('credit-pricing') ||
-                      document.getElementById('pricing')
+                      document.getElementById('white-label-studios') ||
+                      document.getElementById('video-services') ||
+                      document.getElementById('monetize')
                     target?.scrollIntoView({ behavior: 'smooth' })
-                  }}
-                  className="inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 sm:gap-2 rounded-xl sm:rounded-full border border-white/25 bg-black/60 px-3 py-2.5 sm:px-5 sm:py-3 text-xs sm:text-base font-semibold text-white backdrop-blur-md transition-colors hover:border-cyan-400/50 hover:bg-black/80 sm:w-auto cursor-pointer"
-                >
-                  <CreditCard className="h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0 text-cyan-300" aria-hidden />
-                  <span className="whitespace-normal leading-tight">
-                    {isEnLocale
-                      ? 'Credit Pricing'
-                      : tHero.has('pricingShort')
-                        ? tHero('pricingShort')
-                        : 'Pricing'}
-                  </span>
-                </button>
-              </div>
+                  })
+                }}
+                className="inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 sm:gap-2 rounded-xl sm:rounded-full border border-emerald-400/45 bg-black/65 px-4 py-2.5 sm:px-5 sm:py-3 text-sm sm:text-base font-semibold text-white backdrop-blur-md transition-colors hover:border-emerald-300 hover:bg-emerald-950/60 sm:w-auto cursor-pointer"
+              >
+                <Briefcase className="h-4 w-4 shrink-0 text-emerald-300" aria-hidden />
+                <span className="whitespace-normal leading-tight">
+                  {isEnLocale ? 'Run a White-Label Studio' : studioCopy.heroDock.businessCta}
+                </span>
+              </button>
             </motion.div>
 
-            <motion.p
-              className="mx-auto mt-3 text-[11px] sm:text-xs font-medium text-slate-300/90 drop-shadow-[0_2px_8px_rgba(0,0,0,0.95)]"
+            <motion.div
+              className="mx-auto mt-3 flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-[11px] sm:text-xs font-medium text-slate-300/90 drop-shadow-[0_2px_8px_rgba(0,0,0,0.95)]"
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               transition={{ duration: prefersReducedMotion ? 0 : 0.7, delay: prefersReducedMotion ? 0 : 0.42 }}
             >
-              {tHero.has('supportingCreditsLine')
-                ? tHero('supportingCreditsLine')
-                : 'Usage-based credits · No agency revenue share · 14 interface languages & 70+ audio tracks'}
-            </motion.p>
+              <span>
+                {tHero.has('supportingCreditsLine')
+                  ? tHero('supportingCreditsLine')
+                  : 'Pay-as-you-go usage credits · 0% agency rev share · 14 UI languages'}
+              </span>
+              <span aria-hidden className="text-slate-500">·</span>
+              <button
+                type="button"
+                title="Credit Pricing"
+                onClick={() => {
+                  const target =
+                    document.getElementById('credit-pricing') ||
+                    document.getElementById('pricing')
+                  target?.scrollIntoView({ behavior: 'smooth' })
+                }}
+                className="inline-flex items-center gap-1 text-cyan-300 underline-offset-4 hover:text-cyan-200 hover:underline cursor-pointer"
+              >
+                <CreditCard className="h-3 w-3 shrink-0" aria-hidden />
+                <span>
+                  {isEnLocale
+                    ? 'View Credit Pricing'
+                    : tHero.has('pricingShort')
+                      ? tHero('pricingShort')
+                      : 'Pricing'}
+                </span>
+              </button>
+            </motion.div>
           </div>
         </div>
       </section>

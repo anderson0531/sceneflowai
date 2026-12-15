@@ -1580,7 +1580,8 @@
     "footerStudioAtlas": "交互式工作室图集",
     "footerSocialSmartTv": "社交媒体与智能电视",
     "footerAboutLeadership": "关于我们与领导团队",
-    "requestAccess": "申请访问权限"
+    "requestAccess": "申请访问权限",
+    "threeStepWorkflow": "三步工作流（自动模式 + 导演控制）"
   },
   "floatingNav": {
     "whoItsFor": "受众路径",
@@ -4913,7 +4914,8 @@
         "storyboard": "30分钟分镜脚本",
         "studioTour": "四室工作室参观",
         "productionLine": "10站线路",
-        "studioAtlas": "交互式工作室图集"
+        "studioAtlas": "交互式工作室图集",
+        "threeSteps": "三步工作流"
       }
     }
   },
@@ -5455,7 +5457,13 @@
       "item1Body": "每月包含 45,000 点额度（打包单价约 0.0133 美元/点），可支持约 75 笔 Express 4K 订单（每笔约 600 点）；按 149 美元的客户收费计算，在 0% 收入分成模式下，每月总收入为 11,175 美元。",
       "item2Lead": "综合豪华经纪与代理业务阵容：",
       "item2Body": "10个全动态4K导览（约34,000点数，单价599美元）+ 18个快速导览（约10,800点数，单价149美元）= 每月总收入8,672美元（未计入250美元/25,000点数的充值费用，即单价0.0100美元/点数）。"
-    }
+    },
+    "realEstateHubEyebrow": "白标行业方案 · 房产 8K 360° 全景漫游™ 与人生回忆录",
+    "realEstateHubTitle": "打造房产 8K 360° 漫游工作室、影像回忆录服务或独立制片代理",
+    "realEstateHubDesc": "探索专属行业方案——在房产专题页体验交互式 8K 360° 房间全景、改造前后对比及多语种经纪人同步解说。",
+    "realEstateHubCta": "房产与 8K 360° 漫游",
+    "memoirHubCta": "影像回忆录",
+    "indieStudiosHubCta": "独立与品牌工作室"
   },
   "immersiveTour": {
     "eyebrowPrimary": "可选房地产增值服务 · SceneFlow 沉浸式导览™",
@@ -5710,5 +5718,38 @@
     ],
     "quote": "SceneFlow Studio 是 Google 生成式 AI 视频能力的商业展示平台。我们的成功有力地证明了 Veo 3.1、Imagen 3 和 Gemini 3.1 Pro 均已成为可投入生产的创意工具。",
     "attribution": "—— Brian Anderson，创始人"
+  },
+  "howItWorksSimple": {
+    "autopilotLabel": "自动模式",
+    "controlLabel": "导演精细控制",
+    "step1": {
+      "stepLabel": "步骤 01",
+      "title": "蓝图与连续性锁定",
+      "timing": "约 30 分钟",
+      "summary": "将一句话创意或剧本转化为带旁白的 16:9 故事板，在消耗渲染积分前先锁定角色面孔、服装、场景与道具。",
+      "autopilot": "自动生成故事大纲、剧本、视觉参考库与可分享故事板播放器。",
+      "control": "随时修改任意场景、按镜头指定服装或场景状态，并预先评估故事共鸣。"
+    },
+    "step2": {
+      "stepLabel": "步骤 02",
+      "title": "自动化场景制作",
+      "timing": "自动 + 精调",
+      "summary": "在每个场景中自动生成对白、旁白、配乐、音效、首尾静帧与视频片段——告别提示词抽卡。",
+      "autopilot": "运行制作代理，按连续性顺序批量生成音频、关键帧与视频片段。",
+      "control": "随时在任意镜头打开 Shot Director 调整构图、局部精修画面或控制运镜。"
+    },
+    "step3": {
+      "stepLabel": "步骤 03",
+      "title": "审核、配音与 4K 成片交付",
+      "timing": "70+ 语言",
+      "summary": "按目标受众标准使用 FlowDirector 审片、混音、70+ 语言原生配音，并发布或以自有品牌交付客户。",
+      "autopilot": "一键 FlowDirector 视觉质检（社交 / 创作者 / 院线档）、原生配音与 4K 导出。",
+      "control": "按镜头下发精准补拍、在混音台微调音轨，或发送白标客户审片门户。"
+    },
+    "deepDiveTitle": "想深入查看每个工作室房间、智能体与专业控制项？",
+    "deepDiveSubtitle": "前往完整的 7 屏交互式工作室图谱，或在此展开 4 室导览与 10 工位拆解。",
+    "openAtlasCta": "浏览完整工作室导览",
+    "expandBreakdownCta": "展开工作室导览与工位",
+    "hideBreakdownCta": "收起完整拆解"
   }
 }

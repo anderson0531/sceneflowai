@@ -51,7 +51,7 @@ export function DualTrackGatewayStrip({
   const t = useTranslations('monetizeHub')
   const tr = (key: string, fallback: string) =>
     localizeUsdText(t.has(key) ? t(key) : fallback, locale)
-  const [internalTrack, setInternalTrack] = useState<MonetizeTrackFilter>('all')
+  const [internalTrack, setInternalTrack] = useState<MonetizeTrackFilter>('social')
   const [mobileCard, setMobileCard] = useState<MobileCardTab>('social')
 
   const currentTrack = activeTrack ?? internalTrack
@@ -65,14 +65,16 @@ export function DualTrackGatewayStrip({
     requiredTrack: 'social' | 'whitelabel',
     fallbackId?: string
   ) => {
-    if (currentTrack !== 'all' && currentTrack !== requiredTrack) {
+    if (currentTrack !== requiredTrack) {
       setTrack(requiredTrack)
     }
     requestAnimationFrame(() => {
-      const el =
-        document.getElementById(targetId) ??
-        (fallbackId ? document.getElementById(fallbackId) : null)
-      el?.scrollIntoView({ behavior: 'smooth' })
+      requestAnimationFrame(() => {
+        const el =
+          document.getElementById(targetId) ??
+          (fallbackId ? document.getElementById(fallbackId) : null)
+        el?.scrollIntoView({ behavior: 'smooth' })
+      })
     })
   }
 
@@ -399,12 +401,12 @@ export function DualTrackGatewayStrip({
             >
               {(
                 [
-                  { id: 'all', label: tr('filterAll', 'Both Paths') },
                   { id: 'social', label: tr('filterSocial', 'Path 1: Social & Smart TV') },
                   {
                     id: 'whitelabel',
                     label: tr('filterWhiteLabel', 'Path 2: White-Label & Real Estate'),
                   },
+                  { id: 'all', label: tr('filterAll', 'Both Paths') },
                 ] as const
               ).map((opt) => {
                 const selected = currentTrack === opt.id

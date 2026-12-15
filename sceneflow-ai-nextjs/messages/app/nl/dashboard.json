@@ -88,7 +88,12 @@
     "byokTitle": "BYOK & Cloud-sleutels",
     "byokDesc": "Koppel je eigen API-sleutels van AI-aanbieders voor directe facturering",
     "academyTitle": "Studio Academy",
-    "academyDesc": "Interactieve rondleiding van 10 minuten & workflow-playbooks"
+    "academyDesc": "Interactieve rondleiding van 10 minuten & workflow-playbooks",
+    "creatorMode": "Creator",
+    "studioMode": "White-Label",
+    "clientProjectsTitle": "Klantportaal & Opdrachten",
+    "clientProjectsDesc": "Beheer gebrande intake-links, klantreviews en white-label leveringen",
+    "newClientBlueprintTitle": "Nieuwe Klant-Blueprint"
   },
   "budget": {
     "title": "Budget- en kredietprognose",

@@ -30,6 +30,13 @@ import { SceneProductionManager } from './scene-production/SceneProductionManage
 import { SceneProductionDirector } from './scene-production/SceneProductionDirector'
 import { SceneVideoReviewerPanel } from './scene-production/SceneVideoReviewerPanel'
 import { getBestSceneFlowDirectorBadge } from '@/lib/intelligence/scene-video-reviewer-types'
+import {
+  SCENE_MACRO_STAGES,
+  getMacroStageForTab,
+  resolveTabForMacroStage,
+  type SceneMacroStageId,
+  type SceneWorkflowTabId,
+} from '@/lib/vision/sceneWorkflowStages'
 import type { StillDirectorPatch } from '@/lib/intelligence/beat-still-director-fallback'
 import { SegmentFrameTimeline } from './scene-production/SegmentFrameTimeline'
 import { AddSegmentDialog } from './scene-production/AddSegmentDialog'
@@ -5297,22 +5304,27 @@ function SceneCard({
     onPendingSpeakerAssignHandled?.()
   }, [pendingSpeakerAssign, sceneIdx, onPendingSpeakerAssignHandled])
 
-  type ProductionWorkflowTab =
-    | 'direction'
-    | 'beats'
-    | 'narration'
-    | 'music'
-    | 'references'
-    | 'previs'
-    | 'video'
-    | 'review'
-    | 'mixer'
-    | 'streams'
+  type ProductionWorkflowTab = SceneWorkflowTabId
   const [activeSceneTab, setActiveSceneTab] = useState<ProductionWorkflowTab>('direction')
+  const [lastTabByMacroStage, setLastTabByMacroStage] = useState<
+    Partial<Record<SceneMacroStageId, ProductionWorkflowTab>>
+  >({})
+  const activeMacroStage: SceneMacroStageId = getMacroStageForTab(activeSceneTab)
+  useEffect(() => {
+    setLastTabByMacroStage((prev) =>
+      prev[activeMacroStage] === activeSceneTab
+        ? prev
+        : { ...prev, [activeMacroStage]: activeSceneTab }
+    )
+  }, [activeMacroStage, activeSceneTab])
+  const handleSelectMacroStage = (stageId: SceneMacroStageId) => {
+    const nextTab = resolveTabForMacroStage(stageId, lastTabByMacroStage)
+    setActiveSceneTab(nextTab)
+  }
   const sceneToolbarControl =
     'h-8 px-2.5 text-xs rounded-md inline-flex items-center gap-1.5 transition-colors disabled:opacity-50'
   const sceneTabTriggerClass =
-    'inline-flex h-8 items-center gap-1.5 px-2.5 py-0 text-xs font-medium text-slate-400 hover:text-white data-[state=active]:bg-indigo-600 data-[state=active]:text-sm data-[state=active]:font-bold data-[state=active]:text-white'
+    'inline-flex h-7 items-center gap-1.5 rounded-md px-2.5 py-0 text-xs font-medium text-slate-400 hover:text-white data-[state=active]:bg-indigo-600/85 data-[state=active]:font-semibold data-[state=active]:text-white'
 
   const sceneBeatsForTabs = useMemo(() => getSceneBeats(scene), [scene])
   const [directBeatId, setDirectBeatId] = useState<string | null>(null)
@@ -8042,87 +8054,269 @@ function SceneCard({
                     >
                       <div
                         data-testid="scene-workflow-menu-bar"
-                        className="flex shrink-0 items-center justify-between gap-2 rounded-lg border border-indigo-500/40 bg-slate-950 px-2 py-1 shadow-md"
+                        className="flex shrink-0 flex-col gap-1 rounded-lg border border-indigo-500/40 bg-slate-950 px-2 py-1.5 shadow-md"
                       >
-                        {workflowFullscreen && (
-                          <div
-                            data-testid="scene-workflow-fullscreen-header"
-                            className="flex shrink-0 items-center gap-1.5 border-r border-slate-800 pr-2.5"
-                          >
-                            <button
-                              type="button"
-                              onClick={(e) => {
-                                e.stopPropagation()
-                                if (onNavigateScene && sceneIdx > 0) {
-                                  onNavigateScene(sceneIdx - 1)
-                                }
-                              }}
-                              disabled={sceneIdx === 0}
-                              aria-label="Previous scene"
-                              title="Previous scene (Alt+←)"
-                              className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-slate-700/80 bg-slate-900 text-slate-300 transition-colors hover:bg-slate-800 hover:text-white disabled:cursor-not-allowed disabled:opacity-30"
+                        <div className="flex items-center justify-between gap-2">
+                          {workflowFullscreen && (
+                            <div
+                              data-testid="scene-workflow-fullscreen-header"
+                              className="flex shrink-0 items-center gap-1.5 border-r border-slate-800 pr-2.5"
                             >
-                              <ChevronLeft className="h-3.5 w-3.5" />
-                            </button>
-                            {totalScenes && totalScenes > 1 && Array.isArray(scenes) ? (
-                              <select
-                                aria-label="Jump to scene"
-                                value={sceneIdx}
-                                onChange={(e) => {
-                                  const nextIdx = Number(e.target.value)
-                                  if (Number.isFinite(nextIdx) && onNavigateScene) {
-                                    onNavigateScene(nextIdx)
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation()
+                                  if (onNavigateScene && sceneIdx > 0) {
+                                    onNavigateScene(sceneIdx - 1)
                                   }
                                 }}
-                                title={sceneNavOptionLabel(scene, sceneIdx, totalScenes, scenes)}
-                                className="h-8 max-w-[11rem] sm:max-w-[15rem] lg:max-w-[19rem] rounded-md border border-indigo-500/40 bg-slate-900 px-2.5 py-0 text-xs font-semibold leading-normal text-white focus:outline-none focus:ring-1 focus:ring-indigo-500 cursor-pointer"
+                                disabled={sceneIdx === 0}
+                                aria-label="Previous scene"
+                                title="Previous scene (Alt+←)"
+                                className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-slate-700/80 bg-slate-900 text-slate-300 transition-colors hover:bg-slate-800 hover:text-white disabled:cursor-not-allowed disabled:opacity-30"
                               >
-                                {scenes.map((listScene: any, idx: number) => (
-                                  <option key={idx} value={idx}>
-                                    {sceneNavOptionLabel(listScene, idx, totalScenes, scenes)}
-                                  </option>
-                                ))}
-                              </select>
-                            ) : (
-                              <span
-                                className="inline-flex h-8 max-w-[11rem] sm:max-w-[15rem] items-center truncate rounded-md border border-indigo-500/40 bg-slate-900 px-2.5 py-0 text-xs font-semibold leading-normal text-white"
-                                title={sceneNavOptionLabel(scene, sceneIdx, totalScenes ?? 1, scenes)}
+                                <ChevronLeft className="h-3.5 w-3.5" />
+                              </button>
+                              {totalScenes && totalScenes > 1 && Array.isArray(scenes) ? (
+                                <select
+                                  aria-label="Jump to scene"
+                                  value={sceneIdx}
+                                  onChange={(e) => {
+                                    const nextIdx = Number(e.target.value)
+                                    if (Number.isFinite(nextIdx) && onNavigateScene) {
+                                      onNavigateScene(nextIdx)
+                                    }
+                                  }}
+                                  title={sceneNavOptionLabel(scene, sceneIdx, totalScenes, scenes)}
+                                  className="h-8 max-w-[11rem] sm:max-w-[15rem] lg:max-w-[19rem] rounded-md border border-indigo-500/40 bg-slate-900 px-2.5 py-0 text-xs font-semibold leading-normal text-white focus:outline-none focus:ring-1 focus:ring-indigo-500 cursor-pointer"
+                                >
+                                  {scenes.map((listScene: any, idx: number) => (
+                                    <option key={idx} value={idx}>
+                                      {sceneNavOptionLabel(listScene, idx, totalScenes, scenes)}
+                                    </option>
+                                  ))}
+                                </select>
+                              ) : (
+                                <span
+                                  className="inline-flex h-8 max-w-[11rem] sm:max-w-[15rem] items-center truncate rounded-md border border-indigo-500/40 bg-slate-900 px-2.5 py-0 text-xs font-semibold leading-normal text-white"
+                                  title={sceneNavOptionLabel(scene, sceneIdx, totalScenes ?? 1, scenes)}
+                                >
+                                  {sceneNavBadgeLabel(scene, sceneIdx, scenes)}: {formattedHeading}
+                                </span>
+                              )}
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation()
+                                  if (onNavigateScene && totalScenes && sceneIdx < totalScenes - 1) {
+                                    onNavigateScene(sceneIdx + 1)
+                                  }
+                                }}
+                                disabled={!totalScenes || sceneIdx >= totalScenes - 1}
+                                aria-label="Next scene"
+                                title="Next scene (Alt+→)"
+                                className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-slate-700/80 bg-slate-900 text-slate-300 transition-colors hover:bg-slate-800 hover:text-white disabled:cursor-not-allowed disabled:opacity-30"
                               >
-                                {sceneNavBadgeLabel(scene, sceneIdx, scenes)}: {formattedHeading}
-                              </span>
-                            )}
-                            <button
-                              type="button"
-                              onClick={(e) => {
-                                e.stopPropagation()
-                                if (onNavigateScene && totalScenes && sceneIdx < totalScenes - 1) {
-                                  onNavigateScene(sceneIdx + 1)
-                                }
-                              }}
-                              disabled={!totalScenes || sceneIdx >= totalScenes - 1}
-                              aria-label="Next scene"
-                              title="Next scene (Alt+→)"
-                              className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-slate-700/80 bg-slate-900 text-slate-300 transition-colors hover:bg-slate-800 hover:text-white disabled:cursor-not-allowed disabled:opacity-30"
+                                <ChevronRight className="h-3.5 w-3.5" />
+                              </button>
+                            </div>
+                          )}
+
+                          {/* 5 Clustered Macro Stages (Prep · Sound · Visuals · Review · Deliver) */}
+                          <div className="min-w-0 flex-1 overflow-x-auto overflow-y-hidden">
+                            <div
+                              role="group"
+                              aria-label="Scene workflow stages"
+                              data-testid="scene-macro-stage-bar"
+                              className="inline-flex h-auto w-max min-w-full flex-nowrap items-center gap-1 p-0.5"
                             >
-                              <ChevronRight className="h-3.5 w-3.5" />
-                            </button>
+                              {(() => {
+                                const flowBadge = getBestSceneFlowDirectorBadge(
+                                  scene,
+                                  selectedLanguage
+                                )
+                                const prepNeedsAttention =
+                                  missingSceneReferenceCount > 0 || staleSceneReferenceCount > 0
+                                const soundNeedsAttention =
+                                  audioTabStats.total > 0 &&
+                                  audioTabStats.ready < audioTabStats.total
+                                const visualsClipPending =
+                                  slots.clipStats.total > 0 &&
+                                  slots.clipStats.rendered < slots.clipStats.total
+
+                                return SCENE_MACRO_STAGES.map((stage) => {
+                                  const isActive = activeMacroStage === stage.id
+                                  const StageIcon =
+                                    stage.id === 'prep'
+                                      ? Library
+                                      : stage.id === 'sound'
+                                        ? Volume2
+                                        : stage.id === 'visuals'
+                                          ? Film
+                                          : stage.id === 'review'
+                                            ? Eye
+                                            : Clapperboard
+
+                                  let stagePill: React.ReactNode = null
+                                  if (stage.id === 'prep' && sceneRequiredReferences.length > 0) {
+                                    stagePill = (
+                                      <span
+                                        className={`text-[10px] font-medium ${
+                                          prepNeedsAttention ? 'text-amber-400' : 'opacity-70'
+                                        }`}
+                                      >
+                                        ({sceneRequiredReferences.length - missingSceneReferenceCount}/
+                                        {sceneRequiredReferences.length})
+                                      </span>
+                                    )
+                                  } else if (stage.id === 'sound' && sceneBeatsForTabs.length > 0) {
+                                    stagePill = (
+                                      <span
+                                        className={`text-[10px] font-medium ${
+                                          soundNeedsAttention ? 'text-amber-400' : 'opacity-70'
+                                        }`}
+                                      >
+                                        ({audioTabStats.total > 0
+                                          ? `${audioTabStats.ready}/${audioTabStats.total}`
+                                          : sceneBeatsForTabs.length})
+                                      </span>
+                                    )
+                                  } else if (
+                                    stage.id === 'visuals' &&
+                                    (preVisFrameStats.total > 0 || slots.clipStats.total > 0)
+                                  ) {
+                                    stagePill = (
+                                      <span
+                                        className={`text-[10px] font-medium ${
+                                          visualsClipPending ? 'text-amber-300' : 'opacity-75'
+                                        }`}
+                                      >
+                                        ({preVisFrameStats.withImage}/{preVisFrameStats.total}
+                                        {slots.clipStats.total > 0
+                                          ? ` · ${slots.clipStats.rendered}/${slots.clipStats.total}`
+                                          : ''}
+                                        )
+                                      </span>
+                                    )
+                                  } else if (stage.id === 'review' && flowBadge) {
+                                    stagePill = (
+                                      <span
+                                        title={`Latest ${flowBadge.stageLabel} review (${selectedLanguage.toUpperCase()}): ${flowBadge.score}/100`}
+                                        className="text-[10px] font-semibold text-emerald-300"
+                                      >
+                                        ({flowBadge.stageLabel} {flowBadge.score})
+                                      </span>
+                                    )
+                                  } else if (stage.id === 'deliver' && slots.streamCount > 0) {
+                                    stagePill = (
+                                      <span className="text-[10px] font-medium text-cyan-300">
+                                        ({slots.streamCount})
+                                      </span>
+                                    )
+                                  }
+
+                                  return (
+                                    <button
+                                      key={stage.id}
+                                      type="button"
+                                      data-testid={`scene-stage-${stage.id}`}
+                                      aria-pressed={isActive}
+                                      title={stage.description}
+                                      onClick={() => handleSelectMacroStage(stage.id)}
+                                      className={`inline-flex h-8 shrink-0 items-center gap-1.5 rounded-md px-3 text-xs transition-colors cursor-pointer ${
+                                        isActive
+                                          ? 'bg-indigo-600 font-bold text-white shadow-sm'
+                                          : 'font-medium text-slate-300 hover:bg-slate-800/80 hover:text-white'
+                                      }`}
+                                    >
+                                      <span
+                                        className={`text-[10px] font-mono ${
+                                          isActive ? 'text-indigo-200' : 'text-slate-500'
+                                        }`}
+                                      >
+                                        {stage.stepNumber}.
+                                      </span>
+                                      <StageIcon className="h-3.5 w-3.5 shrink-0" />
+                                      <span>{stage.label}</span>
+                                      {stagePill}
+                                    </button>
+                                  )
+                                })
+                              })()}
+                            </div>
                           </div>
-                        )}
-                        <div className="min-w-0 flex-1 overflow-x-auto overflow-y-hidden">
+
+                          {setWorkflowFullscreen && (
+                            <div className="flex shrink-0 items-center border-l border-slate-800 pl-1.5">
+                              <TooltipProvider>
+                                <Tooltip>
+                                  <TooltipTrigger asChild>
+                                    <button
+                                      type="button"
+                                      onClick={(e) => {
+                                        e.stopPropagation()
+                                        setWorkflowFullscreen(!workflowFullscreen)
+                                      }}
+                                      aria-label={
+                                        workflowFullscreen
+                                          ? 'Exit scene workflow fullscreen'
+                                          : 'Open scene workflow in fullscreen window'
+                                      }
+                                      aria-pressed={workflowFullscreen}
+                                      className="inline-flex h-8 items-center gap-1.5 rounded-md border border-indigo-500/40 bg-indigo-500/15 px-2.5 py-0 text-xs font-medium leading-normal text-indigo-200 transition-colors hover:bg-indigo-500/25 hover:text-white"
+                                    >
+                                      {workflowFullscreen ? (
+                                        <>
+                                          <Minimize2 className="h-3.5 w-3.5 shrink-0" />
+                                          <span className="hidden sm:inline">Exit Fullscreen</span>
+                                        </>
+                                      ) : (
+                                        <>
+                                          <Maximize2 className="h-3.5 w-3.5 shrink-0" />
+                                          <span className="hidden sm:inline">Fullscreen</span>
+                                        </>
+                                      )}
+                                    </button>
+                                  </TooltipTrigger>
+                                  <TooltipContent className="bg-gray-900 dark:bg-gray-800 text-white border border-gray-700">
+                                    {workflowFullscreen
+                                      ? 'Return scene workflow to standard view (Esc)'
+                                      : 'Expand scene workflow to fit fullscreen window'}
+                                  </TooltipContent>
+                                </Tooltip>
+                              </TooltipProvider>
+                            </div>
+                          )}
+                        </div>
+
+                        {/* Contextual Sub-Stage Strip (shows only the active macro stage's sub-tabs; collapses on single-tool Review stage) */}
+                        <div
+                          className={`min-w-0 overflow-x-auto overflow-y-hidden border-t border-slate-800/80 pt-1 ${
+                            activeMacroStage === 'review' ? 'hidden' : 'block'
+                          }`}
+                        >
                           <TabsList
                             aria-label="Scene workflow"
-                            className="inline-flex h-auto w-max min-w-full flex-nowrap items-center gap-0.5 border-0 bg-transparent p-0.5 text-slate-400"
+                            className="inline-flex h-auto w-max min-w-full flex-nowrap items-center gap-1 border-0 bg-transparent p-0 text-slate-400"
                           >
                             <TabsTrigger
                               value="direction"
-                              className={sceneTabTriggerClass}
+                              className={`${sceneTabTriggerClass} ${
+                                activeMacroStage === 'prep' ? '' : 'hidden'
+                              }`}
                             >
                               <Film className="w-3.5 h-3.5 shrink-0" />
                               Direction
                             </TabsTrigger>
-                            <TabsTrigger value="beats" title="Dialogue, narration, and sound effects for each shot" className={sceneTabTriggerClass}>
+                            <TabsTrigger
+                              value="beats"
+                              title="Dialogue and sound effects for each shot"
+                              className={`${sceneTabTriggerClass} ${
+                                activeMacroStage === 'sound' ? '' : 'hidden'
+                              }`}
+                            >
                               <FileText className="w-3.5 h-3.5 shrink-0" />
-                              Audio
+                              Dialogue &amp; SFX
                               {sceneBeatsForTabs.length > 0 && (
                                 <span
                                   className={`text-[10px] font-medium ${
@@ -8139,7 +8333,9 @@ function SceneCard({
                             <TabsTrigger
                               value="narration"
                               title="Shot-aligned narration overlay, multi-language voiceover, and Cast assignment"
-                              className={sceneTabTriggerClass}
+                              className={`${sceneTabTriggerClass} ${
+                                activeMacroStage === 'sound' ? '' : 'hidden'
+                              }`}
                             >
                               <Mic className="w-3.5 h-3.5 shrink-0" />
                               Narration
@@ -8149,11 +8345,21 @@ function SceneCard({
                                 </span>
                               )}
                             </TabsTrigger>
-                            <TabsTrigger value="music" className={sceneTabTriggerClass}>
+                            <TabsTrigger
+                              value="music"
+                              className={`${sceneTabTriggerClass} ${
+                                activeMacroStage === 'sound' ? '' : 'hidden'
+                              }`}
+                            >
                               <Music className="w-3.5 h-3.5 shrink-0" />
                               Music
                             </TabsTrigger>
-                            <TabsTrigger value="references" className={sceneTabTriggerClass}>
+                            <TabsTrigger
+                              value="references"
+                              className={`${sceneTabTriggerClass} ${
+                                activeMacroStage === 'prep' ? '' : 'hidden'
+                              }`}
+                            >
                               <Library className="w-3.5 h-3.5 shrink-0" />
                               Continuity
                               {sceneRequiredReferences.length > 0 && (
@@ -8169,7 +8375,12 @@ function SceneCard({
                                 </span>
                               )}
                             </TabsTrigger>
-                            <TabsTrigger value="previs" className={sceneTabTriggerClass}>
+                            <TabsTrigger
+                              value="previs"
+                              className={`${sceneTabTriggerClass} ${
+                                activeMacroStage === 'visuals' ? '' : 'hidden'
+                              }`}
+                            >
                               <Clapperboard className="w-3.5 h-3.5 shrink-0" />
                               Stills
                               {preVisFrameStats.total > 0 && (
@@ -8178,7 +8389,11 @@ function SceneCard({
                                 </span>
                               )}
                             </TabsTrigger>
-                            <TabsTrigger value="video" className={sceneTabTriggerClass}>
+                            <TabsTrigger value="video"
+                              className={`${sceneTabTriggerClass} ${
+                                activeMacroStage === 'visuals' ? '' : 'hidden'
+                              }`}
+                            >
                               <Film className="w-3.5 h-3.5 shrink-0" />
                               Clips
                               {slots.clipStats.total > 0 && (
@@ -8193,7 +8408,12 @@ function SceneCard({
                                 </span>
                               )}
                             </TabsTrigger>
-                            <TabsTrigger value="review" title="FlowDirector — Stage-specific multimodal review for Stills, Clips, and Scene renders before Mixer and Streams" className={sceneTabTriggerClass}>
+                            <TabsTrigger value="review"
+                              title="FlowDirector — Stage-specific multimodal review for Stills, Clips, and Scene renders before Mixer and Streams"
+                              className={`${sceneTabTriggerClass} ${
+                                activeMacroStage === 'review' ? '' : 'hidden'
+                              }`}
+                            >
                               <Eye className="w-3.5 h-3.5 shrink-0" />
                               FlowDirector
                               {(() => {
@@ -8211,57 +8431,26 @@ function SceneCard({
                                 ) : null
                               })()}
                             </TabsTrigger>
-                            <TabsTrigger value="mixer" className={sceneTabTriggerClass}>
+                            <TabsTrigger value="mixer"
+                              className={`${sceneTabTriggerClass} ${
+                                activeMacroStage === 'deliver' ? '' : 'hidden'
+                              }`}
+                            >
                               <Clapperboard className="w-3.5 h-3.5 shrink-0" />
                               Mixer
                             </TabsTrigger>
-                            <TabsTrigger value="streams" title="Language versions of this scene" className={sceneTabTriggerClass}>
+                            <TabsTrigger
+                              value="streams"
+                              title="Language versions of this scene"
+                              className={`${sceneTabTriggerClass} ${
+                                activeMacroStage === 'deliver' ? '' : 'hidden'
+                              }`}
+                            >
                               <ListVideo className="w-3.5 h-3.5 shrink-0" />
                               Streams
                             </TabsTrigger>
                           </TabsList>
                         </div>
-                        {setWorkflowFullscreen && (
-                          <div className="flex shrink-0 items-center border-l border-slate-800 pl-1.5">
-                            <TooltipProvider>
-                              <Tooltip>
-                                <TooltipTrigger asChild>
-                                  <button
-                                    type="button"
-                                    onClick={(e) => {
-                                      e.stopPropagation()
-                                      setWorkflowFullscreen(!workflowFullscreen)
-                                    }}
-                                    aria-label={
-                                      workflowFullscreen
-                                        ? 'Exit scene workflow fullscreen'
-                                        : 'Open scene workflow in fullscreen window'
-                                    }
-                                    aria-pressed={workflowFullscreen}
-                                    className="inline-flex h-8 items-center gap-1.5 rounded-md border border-indigo-500/40 bg-indigo-500/15 px-2.5 py-0 text-xs font-medium leading-normal text-indigo-200 transition-colors hover:bg-indigo-500/25 hover:text-white"
-                                  >
-                                    {workflowFullscreen ? (
-                                      <>
-                                        <Minimize2 className="h-3.5 w-3.5 shrink-0" />
-                                        <span className="hidden sm:inline">Exit Fullscreen</span>
-                                      </>
-                                    ) : (
-                                      <>
-                                        <Maximize2 className="h-3.5 w-3.5 shrink-0" />
-                                        <span className="hidden sm:inline">Fullscreen</span>
-                                      </>
-                                    )}
-                                  </button>
-                                </TooltipTrigger>
-                                <TooltipContent className="bg-gray-900 dark:bg-gray-800 text-white border border-gray-700">
-                                  {workflowFullscreen
-                                    ? 'Return scene workflow to standard view (Esc)'
-                                    : 'Expand scene workflow to fit fullscreen window'}
-                                </TooltipContent>
-                              </Tooltip>
-                            </TooltipProvider>
-                          </div>
-                        )}
                       </div>
 
                       <div

@@ -88,7 +88,12 @@
     "byokTitle": "BYOK et clés Cloud",
     "byokDesc": "Connectez vos propres clés de fournisseur d'IA pour une facturation directe.",
     "academyTitle": "Studio Academy",
-    "academyDesc": "Visite interactive de 10 minutes et guides de workflows"
+    "academyDesc": "Visite interactive de 10 minutes et guides de workflows",
+    "creatorMode": "Créateur",
+    "studioMode": "Marque Blanche",
+    "clientProjectsTitle": "Portail Clients & Commandes",
+    "clientProjectsDesc": "Gérez vos liens de brief, revues clients et livraisons marque blanche",
+    "newClientBlueprintTitle": "Nouveau Blueprint Client"
   },
   "budget": {
     "title": "Prévisions budgétaires et de crédit",

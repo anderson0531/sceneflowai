@@ -88,7 +88,12 @@
     "byokTitle": "BYOK & Cloud-Schlüssel",
     "byokDesc": "Verbinden Sie Ihre eigenen API-Schlüssel der KI-Anbieter für die direkte Abrechnung.",
     "academyTitle": "Studio Academy",
-    "academyDesc": "Interaktive 10-Minuten-Tour & Workflow-Playbooks"
+    "academyDesc": "Interaktive 10-Minuten-Tour & Workflow-Playbooks",
+    "creatorMode": "Creator",
+    "studioMode": "White-Label",
+    "clientProjectsTitle": "Kundenportal & Aufträge",
+    "clientProjectsDesc": "Gebrandete Intake-Links, Kunden-Reviews & White-Label-Lieferungen verwalten",
+    "newClientBlueprintTitle": "Neues Kunden-Blueprint"
   },
   "budget": {
     "title": "Budget- und Kreditprognose",

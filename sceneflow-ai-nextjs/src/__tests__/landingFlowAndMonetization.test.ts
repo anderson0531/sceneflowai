@@ -6,7 +6,7 @@ const ROOT = process.cwd()
 const readSource = (relPath: string) => readFileSync(join(ROOT, relPath), 'utf8')
 
 describe('Landing Page 4-Act Narrative Flow & How to Monetize Architecture', () => {
-  it('follows Hero -> What SceneFlow Is -> How SceneFlow Works -> How to Monetize -> Pricing -> Trust', () => {
+  it('follows Hero -> What SceneFlow Is -> Streamlined 3-Step How It Works -> Focused How to Monetize -> Pricing -> Trust', () => {
     const landing = readSource('src/app/LandingPageClient.tsx')
 
     const orderedMarkers = [
@@ -15,6 +15,7 @@ describe('Landing Page 4-Act Narrative Flow & How to Monetize Architecture', () 
       '<ProductionExamplesSection />',
       '<LongformCinemaCraftShowcase',
       'id="how-it-works"',
+      '<HowItWorksThreeStepSection',
       '<BlueprintStoryboardSpotlight />',
       '<StudioGuidedTourSection />',
       '<SceneProductionLineSection />',
@@ -23,7 +24,6 @@ describe('Landing Page 4-Act Narrative Flow & How to Monetize Architecture', () 
       '<DualTrackGatewayStrip',
       '<IndieCreatorMonetizationSection />',
       '<VideoServicesSpotlightSection />',
-      '<ImmersiveTourSpotlightSection />',
       '<PricingCredits />',
       '<TrustSafeguardSection />',
     ]
@@ -34,6 +34,35 @@ describe('Landing Page 4-Act Narrative Flow & How to Monetize Architecture', () 
       expect(idx, `expected ${marker} in LandingPageClient.tsx`).toBeGreaterThan(lastIdx)
       lastIdx = idx
     }
+
+    // Streamlined homepage defaults: deep-dive breakdown collapsed & single active monetization track ('social')
+    expect(landing).toContain("useState<MonetizeTrackFilter>('social')")
+    expect(landing).toContain('useState(false)')
+    expect(landing).not.toContain('<ImmersiveTourSpotlightSection')
+
+    // Legacy hash anchors preserved when studio deep-dive is collapsed
+    expect(landing).toContain('<span id="studio-tour" />')
+    expect(landing).toContain('<span id="scene-production-line" />')
+    expect(landing).toContain('<span id="key-features" />')
+  })
+
+  it('presents a 3-Step Autopilot + Director Control flow with /walkthrough link and moves 8K 360° orbiter to /for/real-estate', () => {
+    const threeStep = readSource('src/components/landing/HowItWorksThreeStepSection.tsx')
+    expect(threeStep).toContain('Blueprint & Continuity Lock')
+    expect(threeStep).toContain('Automated Scene Production')
+    expect(threeStep).toContain('Review, Dub & Deliver 4K Masters')
+    expect(threeStep).toContain('href="/walkthrough"')
+    expect(threeStep).toContain('data-testid="toggle-studio-deep-dive"')
+
+    const vsp = readSource('src/components/landing/VideoServicesSpotlightSection.tsx')
+    expect(vsp).toContain('id="immersive-tour"')
+    expect(vsp).toContain('href="/for/real-estate"')
+    expect(vsp).toContain('href="/for/funeral-homes"')
+    expect(vsp).toContain('href="/for/indie-studios"')
+
+    const realEstate = readSource('src/components/marketing/RealEstateVerticalPage.tsx')
+    expect(realEstate).toContain('Room360Viewer')
+    expect(realEstate).toContain('data-testid="real-estate-360-orbiter-section"')
   })
 
   it('removes placeholder images from DualTrackGatewayStrip and organizes How to Monetize into Social Media Automation vs White-Label', () => {

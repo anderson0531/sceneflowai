@@ -88,7 +88,12 @@
     "byokTitle": "BYOK и Cloud Keys",
     "byokDesc": "Подключите собственные ключи провайдеров ИИ для прямой оплаты",
     "academyTitle": "Studio Academy",
-    "academyDesc": "Интерактивный 10-минутный обзор и сценарии рабочих процессов"
+    "academyDesc": "Интерактивный 10-минутный обзор и сценарии рабочих процессов",
+    "creatorMode": "Автор",
+    "studioMode": "White-Label",
+    "clientProjectsTitle": "Клиентский портал и заказы",
+    "clientProjectsDesc": "Управляйте брендированными брифами, ревью и white-label выдачей",
+    "newClientBlueprintTitle": "Новый клиентский блюпринт"
   },
   "budget": {
     "title": "Прогноз бюджета и кредитных показателей",

@@ -88,7 +88,12 @@
     "byokTitle": "Claves BYOK y Nube",
     "byokDesc": "Conecta tus propias claves de IA para facturación directa",
     "academyTitle": "Academia del Estudio",
-    "academyDesc": "Recorrido interactivo de 10 minutos y guías de flujo"
+    "academyDesc": "Recorrido interactivo de 10 minutos y guías de flujo",
+    "creatorMode": "Creador",
+    "studioMode": "Marca Blanca",
+    "clientProjectsTitle": "Portal de Clientes y Pedidos",
+    "clientProjectsDesc": "Gestiona enlaces de ingreso, revisiones y entregas de marca blanca",
+    "newClientBlueprintTitle": "Nuevo Blueprint de Cliente"
   },
   "budget": {
     "title": "Presupuesto y Pronóstico de Créditos",

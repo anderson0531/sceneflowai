@@ -88,7 +88,12 @@
     "byokTitle": "Chaves BYOK e Nuvem",
     "byokDesc": "Conecte suas próprias chaves de IA para cobrança direta",
     "academyTitle": "Academia do Estúdio",
-    "academyDesc": "Tour interativo de 10 minutos e guias de fluxo"
+    "academyDesc": "Tour interativo de 10 minutos e guias de fluxo",
+    "creatorMode": "Criador",
+    "studioMode": "White-Label",
+    "clientProjectsTitle": "Portal de Clientes e Pedidos",
+    "clientProjectsDesc": "Gerencie links de briefing, revisões e entregas white-label",
+    "newClientBlueprintTitle": "Novo Blueprint de Cliente"
   },
   "budget": {
     "title": "Orçamento e Previsão de Créditos",

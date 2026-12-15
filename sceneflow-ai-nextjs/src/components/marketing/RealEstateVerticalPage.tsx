@@ -15,8 +15,22 @@ import {
   VolumeX,
 } from 'lucide-react'
 import { VerticalLandingShell } from '@/components/marketing/VerticalLandingShell'
+import { Room360Viewer } from '@/components/property-tours/Room360Viewer'
 import { trackMarketingEvent } from '@/lib/marketing/attribution'
 import { getDemoMediaUrl } from '@/lib/propertyTours/demoMediaUrls'
+
+const DEMO_360_PANORAMAS = [
+  {
+    id: 'great-room',
+    label: 'Oceanfront Great Room · 8K 360°',
+    url: getDemoMediaUrl('pano-great-room-coastal-360.webp'),
+  },
+  {
+    id: 'kitchen',
+    label: "Chef's Kitchen Remodel · 8K 360°",
+    url: getDemoMediaUrl('pano-kitchen-remodel-360.webp'),
+  },
+] as const
 
 const AUDIO_TRACKS = [
   { code: 'en', label: 'EN', src: getDemoMediaUrl('narration-neighborhood-en.mp3') },
@@ -27,10 +41,14 @@ const AUDIO_TRACKS = [
 
 export function RealEstateVerticalPage() {
   const [videoPlaying, setVideoPlaying] = useState(false)
+  const [activePanoId, setActivePanoId] =
+    useState<(typeof DEMO_360_PANORAMAS)[number]['id']>('great-room')
   const [audioLang, setAudioLang] = useState<(typeof AUDIO_TRACKS)[number]['code']>('en')
   const [audioPlaying, setAudioPlaying] = useState(false)
   const videoRef = useRef<HTMLVideoElement | null>(null)
   const audioRef = useRef<HTMLAudioElement | null>(null)
+  const activePano =
+    DEMO_360_PANORAMAS.find((p) => p.id === activePanoId) ?? DEMO_360_PANORAMAS[0]
 
   const toggleVideo = () => {
     const el = videoRef.current
@@ -246,6 +264,54 @@ export function RealEstateVerticalPage() {
                 </Link>
               ))}
             </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Interactive 8K 360° Room Orbiter Showcase */}
+      <section
+        id="immersive-tour"
+        data-testid="real-estate-360-orbiter-section"
+        className="border-t border-cyan-500/20 bg-slate-950 py-12 sm:py-16 px-4 sm:px-6"
+      >
+        <div className="mx-auto max-w-7xl space-y-5">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+            <div className="max-w-2xl">
+              <p className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.16em] text-cyan-300">
+                <Compass className="h-3.5 w-3.5" aria-hidden />
+                Interactive WebGL 8K 360° Room Orbiter · No LiDAR Rig Required
+              </p>
+              <h2 className="mt-1.5 text-2xl sm:text-3xl font-bold text-white">
+                Drag to Explore Pixel-Locked 360° Rooms &amp; Remodels
+              </h2>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              {DEMO_360_PANORAMAS.map((pano) => {
+                const selected = pano.id === activePano.id
+                return (
+                  <button
+                    key={pano.id}
+                    type="button"
+                    onClick={() => setActivePanoId(pano.id)}
+                    className={`rounded-xl border px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
+                      selected
+                        ? 'border-cyan-400/70 bg-cyan-500/20 text-cyan-100'
+                        : 'border-white/15 bg-slate-900 text-slate-300 hover:border-white/30 hover:text-white'
+                    }`}
+                  >
+                    {pano.label}
+                  </button>
+                )
+              })}
+            </div>
+          </div>
+
+          <div className="overflow-hidden rounded-2xl border border-cyan-500/30 bg-black shadow-2xl">
+            <Room360Viewer
+              imageUrl={activePano.url}
+              title={activePano.label}
+              heightClass="h-[340px] sm:h-[460px]"
+            />
           </div>
         </div>
       </section>

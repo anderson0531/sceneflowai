@@ -1578,7 +1578,8 @@
     "footerStudioAtlas": "Interactieve Studio-atlas",
     "footerSocialSmartTv": "Sociale media & smart-tv",
     "footerAboutLeadership": "Over ons & Leiderschap",
-    "requestAccess": "Toegang aanvragen"
+    "requestAccess": "Toegang aanvragen",
+    "threeStepWorkflow": "3-Stappen Workflow (Autopilot + Regie)"
   },
   "floatingNav": {
     "whoItsFor": "Paden",
@@ -4911,7 +4912,8 @@
         "storyboard": "Storyboard van 30 minuten",
         "studioTour": "Rondleiding door de studio met vier kamers",
         "productionLine": "Lijn met 10 stations",
-        "studioAtlas": "Interactieve Studio-atlas"
+        "studioAtlas": "Interactieve Studio-atlas",
+        "threeSteps": "3-Stappen Workflow"
       }
     }
   },
@@ -5453,7 +5455,13 @@
       "item1Body": "45.000 inbegrepen credits per maand (à ca. $0,0133 per credit in bundelvorm) maken ca. 75 Express 4K-bestellingen mogelijk (à ca. 600 credits per stuk) tegen een klanttarief van $149, wat neerkomt op $11.175 bruto per maand bij een omzetdeling van 0%.",
       "item2Lead": "Gevarieerd aanbod van luxe makelaars- en agentschapsdiensten:",
       "item2Body": "10 Full-Motion 4K-tours (~34.000 cr à $599) + 18 Express-tours (~10.800 cr à $149) = $8.672/maand bruto, vóór tegoedaanvullingen van $250 / 25.000 cr ($0,0100/cr)."
-    }
+    },
+    "realEstateHubEyebrow": "White-Label Verticals · Vastgoed 8K 360° Tours™ & Videoherinneringen",
+    "realEstateHubTitle": "Start een Vastgoed 8K 360° Studio, Levensverhaalservice of Indie Agency",
+    "realEstateHubDesc": "Ontdek branchegerichte playbooks met interactieve 8K 360° kamers, Voor/Na-verbouwingen en meertalige makelaarsstem op de Vastgoed-hub.",
+    "realEstateHubCta": "Vastgoed & 8K 360° Tours",
+    "memoirHubCta": "Videoherinneringen",
+    "indieStudiosHubCta": "Indie & Merkstudio’s"
   },
   "immersiveTour": {
     "eyebrowPrimary": "Optionele vastgoed-add-on · SceneFlow Immersive Tour™",
@@ -5708,5 +5716,38 @@
     ],
     "quote": "“SceneFlow Studio is het commerciële uithangbord voor de generatieve AI-videomogelijkheden van Google. Ons succes bevestigt direct dat Veo 3.1, Imagen 3 en Gemini 3.1 Pro productieklare creatieve tools zijn.”",
     "attribution": "— Brian Anderson, oprichter"
+  },
+  "howItWorksSimple": {
+    "autopilotLabel": "Autopilot",
+    "controlLabel": "Regiecontrole",
+    "step1": {
+      "stepLabel": "Stap 01",
+      "title": "Blueprint & Continuïteit Vergrendelen",
+      "timing": "~30 min",
+      "summary": "Zet een idee of script om in een ingesproken 16:9 storyboard en leg gezichten, kleding, locaties en rekwisieten vast vóór je rendercredits gebruikt.",
+      "autopilot": "Genereert automatisch treatment, script, referentiekluis en deelbare storyboardspeler.",
+      "control": "Pas elke scène aan, wijs kleding of locatiestatus per shot toe en test het verhaal vooraf."
+    },
+    "step2": {
+      "stepLabel": "Stap 02",
+      "title": "Geautomatiseerde Scèneproductie",
+      "timing": "Autopilot + Regie",
+      "summary": "Produceer dialogen, voice-over, muziek, SFX, begin-/eindstills en videoclips automatisch voor elke scène.",
+      "autopilot": "Start de Production Agent om audio, keyframes en clips in continuïteitsvolgorde te maken.",
+      "control": "Open Shot Director bij elk shot voor kadrering, pixelverfijning of camerabeweging."
+    },
+    "step3": {
+      "stepLabel": "Stap 03",
+      "title": "Review, Nasynchronisatie & 4K-Levering",
+      "timing": "70+ Talen",
+      "summary": "Controleer visuele continuïteit met FlowDirector op jouw kwaliteitsniveau, mix audio, dub in 70+ talen en lever onder eigen merk.",
+      "autopilot": "1-klik FlowDirector QA (Social, Creator of Cinema), native dubbing & 4K-export.",
+      "control": "Voer gerichte shot-aanpassingen door, verfijn sporen in de Mixer of deel white-label portals."
+    },
+    "deepDiveTitle": "Wil je elke studioruimte, agent en instelling onder de motorkap bekijken?",
+    "deepDiveSubtitle": "Verken de volledige Interactieve Studio Atlas of klap hier de 4-ruimten tour en 10 stations uit.",
+    "openAtlasCta": "Volledige Studio-Rondleiding Openen",
+    "expandBreakdownCta": "Toon Tour & Stations Hier",
+    "hideBreakdownCta": "Details Verbergen"
   }
 }

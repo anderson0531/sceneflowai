@@ -1580,7 +1580,8 @@
     "footerStudioAtlas": "Atlas de estudio interactivo",
     "footerSocialSmartTv": "Redes sociales y Smart TV",
     "footerAboutLeadership": "Quiénes somos y liderazgo",
-    "requestAccess": "Solicitar acceso"
+    "requestAccess": "Solicitar acceso",
+    "threeStepWorkflow": "Flujo en 3 Pasos (Piloto Automático + Control)"
   },
   "floatingNav": {
     "whoItsFor": "Caminos",
@@ -4913,7 +4914,8 @@
         "storyboard": "Storyboard de 30 minutos",
         "studioTour": "Recorrido por el estudio de 4 habitaciones",
         "productionLine": "Línea de 10 estaciones",
-        "studioAtlas": "Atlas de estudio interactivo"
+        "studioAtlas": "Atlas de estudio interactivo",
+        "threeSteps": "Flujo en 3 Pasos"
       }
     }
   },
@@ -5455,7 +5457,13 @@
       "item1Body": "Los 45.000 créditos mensuales incluidos (a un coste combinado de ~0,0133 $ por crédito) permiten procesar ~75 pedidos Express 4K (~600 créditos cada uno) con una tarifa de cliente de 149 $, lo que genera unos ingresos brutos de 11.175 $ al mes con un reparto de ingresos del 0 %.",
       "item2Lead": "Selección mixta de agencias y firmas de corretaje de lujo:",
       "item2Body": "10 recorridos 4K de movimiento completo (~34.000 créditos a 599 $) + 18 recorridos Express (~10.800 créditos a 149 $) = 8.672 $ brutos al mes, antes de las recargas de 250 $ por 25.000 créditos (0,0100 $ por crédito)."
-    }
+    },
+    "realEstateHubEyebrow": "Verticales de Marca Blanca · Tours Inmobiliarios 8K 360°™ y Memorias",
+    "realEstateHubTitle": "Lanza un Estudio de Tours 8K 360°, Memorias en Video o Agencia Creativa",
+    "realEstateHubDesc": "Explora nuestras páginas verticales—incluyendo orbitadores 360° 8K interactivos, remodelaciones Antes/Después y narración de agente en EN/ES/JA/TH.",
+    "realEstateHubCta": "Bienes Raíces y Tours 8K 360°",
+    "memoirHubCta": "Memorias en Video",
+    "indieStudiosHubCta": "Estudios Indie y Marcas"
   },
   "immersiveTour": {
     "eyebrowPrimary": "Complemento inmobiliario opcional · SceneFlow Immersive Tour™",
@@ -5710,5 +5718,38 @@
     ],
     "quote": "“SceneFlow Studio es el escaparate comercial de las capacidades de vídeo con IA generativa de Google. Nuestro éxito valida directamente Veo 3.1, Imagen 3 y Gemini 3.1 Pro como herramientas creativas listas para producción.”",
     "attribution": "— Brian Anderson, fundador"
+  },
+  "howItWorksSimple": {
+    "autopilotLabel": "Piloto Automático",
+    "controlLabel": "Control del Director",
+    "step1": {
+      "stepLabel": "Paso 01",
+      "title": "Blueprint y Bloqueo de Continuidad",
+      "timing": "~30 min",
+      "summary": "Convierte una idea o guion en un storyboard narrado 16:9 y bloquea rostros, vestuario, locaciones y utilería antes de gastar créditos de render.",
+      "autopilot": "Genera tratamiento, guion, bóveda de referencias visuales y reproductor compartible.",
+      "control": "Edita cualquier escena, asigna vestuario o estados de locación por plano y valida la historia."
+    },
+    "step2": {
+      "stepLabel": "Paso 02",
+      "title": "Producción Automatizada de Escenas",
+      "timing": "Automático + Control",
+      "summary": "Produce diálogos, narración, música, SFX, fotogramas clave y clips de video automáticamente en cada escena—sin ruletas de prompts.",
+      "autopilot": "Ejecuta el Agente de Producción para generar audio, stills y clips en orden de continuidad.",
+      "control": "Abre Shot Director en cualquier plano para ajustar encuadre, refinar píxeles o dirigir el movimiento."
+    },
+    "step3": {
+      "stepLabel": "Paso 03",
+      "title": "Revisión, Doblaje y Entrega en 4K",
+      "timing": "70+ Idiomas",
+      "summary": "Audita la continuidad visual con FlowDirector según tu nivel de audiencia, mezcla pistas, dobla a 70+ idiomas y entrega con tu propia marca.",
+      "autopilot": "QA visual FlowDirector en 1 clic (Social, Creador o Cine), doblaje nativo y exportación 4K.",
+      "control": "Aplica correcciones por plano, ajusta pistas en el Mixer o envía portales de cliente de marca blanca."
+    },
+    "deepDiveTitle": "¿Quieres inspeccionar cada sala, agente y control en detalle?",
+    "deepDiveSubtitle": "Explora el Atlas Interactivo del Estudio de 7 pantallas o expande aquí el recorrido y las 10 estaciones.",
+    "openAtlasCta": "Explorar Recorrido Completo del Estudio",
+    "expandBreakdownCta": "Ver Recorrido y Estaciones Aquí",
+    "hideBreakdownCta": "Ocultar Desglose Completo"
   }
 }

@@ -12,6 +12,7 @@ import {
   Building2,
   CheckCircle2,
   Columns3,
+  Compass,
   DollarSign,
   Globe2,
   GraduationCap,
@@ -1232,6 +1233,65 @@ export function VideoServicesSpotlightSection() {
             </div>
           </div>
         </details>
+
+        {/* Dedicated White-Label Vertical Hubs & Real Estate 8K 360° Immersive Tours™ Gateway */}
+        <div
+          id="immersive-tour"
+          data-testid="white-label-vertical-hubs"
+          className="mt-8 scroll-mt-24 rounded-2xl border border-cyan-500/30 bg-gradient-to-br from-cyan-950/30 via-slate-900/90 to-emerald-950/25 p-5 sm:p-6"
+        >
+          <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+            <div className="max-w-2xl space-y-1.5">
+              <p className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.16em] text-cyan-300">
+                <Compass className="h-3.5 w-3.5 shrink-0 text-cyan-400" aria-hidden />
+                <span>
+                  {trX(
+                    'realEstateHubEyebrow',
+                    'Dedicated White-Label Verticals · Real Estate 8K 360° Tours™ & Memoirs'
+                  )}
+                </span>
+              </p>
+              <h3 className="text-lg font-bold text-white sm:text-xl">
+                {trX(
+                  'realEstateHubTitle',
+                  'Launch a Real Estate 8K 360° Tour Studio, Life Memoir Service, or Indie Agency'
+                )}
+              </h3>
+              <p className="text-xs leading-relaxed text-slate-300 sm:text-sm">
+                {trX(
+                  'realEstateHubDesc',
+                  'Explore dedicated vertical playbooks—including interactive 8K 360° room orbiters, Before/After remodel staging, and native EN/ES/JA/TH Agent Sync on our Real Estate hub.'
+                )}
+              </p>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+              <Link
+                href="/for/real-estate"
+                data-testid="vertical-hub-real-estate"
+                className="inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-cyan-400 to-emerald-400 px-4 py-2 text-xs font-bold text-slate-950 shadow-md shadow-cyan-500/15 transition-opacity hover:opacity-95"
+              >
+                <Compass className="h-3.5 w-3.5 shrink-0" aria-hidden />
+                <span>{trX('realEstateHubCta', 'Real Estate & 8K 360° Tours')}</span>
+                <ArrowRight className="h-3.5 w-3.5 shrink-0" aria-hidden />
+              </Link>
+              <Link
+                href="/for/funeral-homes"
+                className="inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl border border-emerald-400/35 bg-emerald-500/10 px-3.5 py-2 text-xs font-semibold text-emerald-100 transition-colors hover:bg-emerald-500/20"
+              >
+                <HeartHandshake className="h-3.5 w-3.5 shrink-0 text-emerald-300" aria-hidden />
+                <span>{trX('memoirHubCta', 'Video Memoirs')}</span>
+              </Link>
+              <Link
+                href="/for/indie-studios"
+                className="inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl border border-white/15 bg-slate-950/75 px-3.5 py-2 text-xs font-semibold text-slate-200 transition-colors hover:border-cyan-400/50 hover:text-white"
+              >
+                <Building2 className="h-3.5 w-3.5 shrink-0 text-cyan-300" aria-hidden />
+                <span>{trX('indieStudiosHubCta', 'Indie & Brand Studios')}</span>
+              </Link>
+            </div>
+          </div>
+        </div>
       </div>
     </section>
   )

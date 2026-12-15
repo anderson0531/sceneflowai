@@ -1578,7 +1578,8 @@
     "footerStudioAtlas": "Atlas de studio interactif",
     "footerSocialSmartTv": "Réseaux sociaux et Smart TV",
     "footerAboutLeadership": "À propos et direction",
-    "requestAccess": "Demander l'accès"
+    "requestAccess": "Demander l'accès",
+    "threeStepWorkflow": "Workflow en 3 Étapes (Pilote auto + Contrôle)"
   },
   "floatingNav": {
     "whoItsFor": "Sentiers",
@@ -4911,7 +4912,8 @@
         "storyboard": "Storyboard en 30 minutes",
         "studioTour": "Visite d'un studio de 4 pièces",
         "productionLine": "Ligne à 10 postes",
-        "studioAtlas": "Atlas de studio interactif"
+        "studioAtlas": "Atlas de studio interactif",
+        "threeSteps": "Workflow en 3 Étapes"
       }
     }
   },
@@ -5453,7 +5455,13 @@
       "item1Body": "45 000 crédits inclus par mois (soit environ 0,0133 $ le crédit en formule groupée) permettent de traiter environ 75 commandes Express 4K (à raison de ~600 crédits chacune) facturées 149 $ au client, soit un revenu brut de 11 175 $ par mois sans partage de revenus (0 %).",
       "item2Lead": "Sélection variée de courtiers et d'agences de luxe :",
       "item2Body": "10 visites 4K en mouvement fluide (~34 000 crédits à 599 $) + 18 visites Express (~10 800 crédits à 149 $) = 8 672 $/mois de revenu brut, avant les recharges de 250 $ pour 25 000 crédits (0,0100 $/crédit)."
-    }
+    },
+    "realEstateHubEyebrow": "Verticales Marque Blanche · Visites Immobilières 8K 360°™ & Mémoires",
+    "realEstateHubTitle": "Lancez un Studio Immobilier 8K 360°, Service de Mémoires ou Agence Indie",
+    "realEstateHubDesc": "Découvrez nos pages dédiées : visites interactives 8K 360°, avant/après rénovation et narration d’agent multilingue sur le hub Immobilier.",
+    "realEstateHubCta": "Immobilier & Visites 8K 360°",
+    "memoirHubCta": "Mémoires Vidéo",
+    "indieStudiosHubCta": "Studios Indie & Marques"
   },
   "immersiveTour": {
     "eyebrowPrimary": "Option immobilière · Visite immersive SceneFlow™",
@@ -5708,5 +5716,38 @@
     ],
     "quote": "« SceneFlow Studio constitue la vitrine commerciale des capacités de Google en matière d’IA générative vidéo. Notre succès confirme directement que Veo 3.1, Imagen 3 et Gemini 3.1 Pro sont des outils créatifs prêts pour la production. »",
     "attribution": "— Brian Anderson, fondateur"
+  },
+  "howItWorksSimple": {
+    "autopilotLabel": "Pilote Automatique",
+    "controlLabel": "Contrôle Réalisateur",
+    "step1": {
+      "stepLabel": "Étape 01",
+      "title": "Blueprint et Verrou de Continuité",
+      "timing": "~30 min",
+      "summary": "Transformez une idée ou un script en storyboard narré 16:9 et verrouillez visages, costumes, décors et accessoires avant de dépenser des crédits.",
+      "autopilot": "Génère automatiquement le traitement, le script, le coffre de références et le lecteur partageable.",
+      "control": "Modifiez chaque scène, assignez costumes ou états de décor par plan et validez l’histoire."
+    },
+    "step2": {
+      "stepLabel": "Étape 02",
+      "title": "Production Automatisée des Scènes",
+      "timing": "Auto + Précision",
+      "summary": "Produisez dialogues, voix off, musique, bruitages, images clés début/fin et clips vidéo automatiquement pour chaque scène.",
+      "autopilot": "Lancez l’Agent de Production pour générer audio, images clés et clips dans l’ordre continu.",
+      "control": "Ouvrez Shot Director sur n’importe quel plan pour cadrer, retoucher l’image ou diriger le mouvement."
+    },
+    "step3": {
+      "stepLabel": "Étape 03",
+      "title": "Revue, Doublage et Livraison 4K",
+      "timing": "70+ Langues",
+      "summary": "Auditez la continuité visuelle avec FlowDirector selon votre exigence, mixez les pistes, doublez en 70+ langues et livrez sous votre marque.",
+      "autopilot": "QA visuelle FlowDirector en 1 clic (Social, Créateur ou Cinéma), doublage natif et export 4K.",
+      "control": "Appliquez des retouches par plan, ajustez le mixage ou partagez un portail client marque blanche."
+    },
+    "deepDiveTitle": "Envie d’inspecter chaque salle, agent et réglage en détail ?",
+    "deepDiveSubtitle": "Parcourez l’Atlas Interactif du Studio sur 7 écrans ou dépliez ici la visite 4 salles et les 10 stations.",
+    "openAtlasCta": "Explorer la Visite Complète du Studio",
+    "expandBreakdownCta": "Voir la Visite et les Stations Ici",
+    "hideBreakdownCta": "Masquer le Détail"
   }
 }

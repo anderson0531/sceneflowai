@@ -1578,7 +1578,8 @@
     "footerStudioAtlas": "Interaktiver Studio-Atlas",
     "footerSocialSmartTv": "Social Media & Smart-TV",
     "footerAboutLeadership": "Über uns & Führung",
-    "requestAccess": "Zugriff anfordern"
+    "requestAccess": "Zugriff anfordern",
+    "threeStepWorkflow": "3-Schritte-Workflow (Autopilot + Regie)"
   },
   "floatingNav": {
     "whoItsFor": "Wege",
@@ -4911,7 +4912,8 @@
         "storyboard": "30-Minuten-Storyboard",
         "studioTour": "Rundgang durch das 4-Zimmer-Studio",
         "productionLine": "10-Stationen-Linie",
-        "studioAtlas": "Interaktiver Studio-Atlas"
+        "studioAtlas": "Interaktiver Studio-Atlas",
+        "threeSteps": "3-Schritte-Workflow"
       }
     }
   },
@@ -5453,7 +5455,13 @@
       "item1Body": "45.000 enthaltene Credits/Monat (gebündelt ca. 0,0133 $/Credit) ermöglichen ca. 75 Express-4K-Aufträge (je ca. 600 Credits) bei einer Kundengebühr von 149 $ = 11.175 $ Bruttoeinnahmen/Monat bei 0 % Umsatzbeteiligung.",
       "item2Lead": "Gemischtes Portfolio aus Luxusmakler- und Agenturdienstleistungen:",
       "item2Body": "10 Full-Motion-4K-Touren (~34.000 Credits à 599 $) + 18 Express-Touren (~10.800 Credits à 149 $) = 8.672 $ Brutto/Monat, vor Aufstockungen von 250 $ für 25.000 Credits (0,0100 $/Credit)."
-    }
+    },
+    "realEstateHubEyebrow": "White-Label-Branchen · Immobilien 8K 360°-Touren™ & Erinnerungsfilme",
+    "realEstateHubTitle": "Starte ein Immobilien-8K-360°-Studio, Biografie-Service oder Indie-Agentur",
+    "realEstateHubDesc": "Entdecke branchenspezifische Playbooks inklusive interaktiver 8K-360°-Raumansichten, Vorher/Nachher-Staging und mehrsprachiger Makler-Synchro.",
+    "realEstateHubCta": "Immobilien & 8K 360°-Touren",
+    "memoirHubCta": "Erinnerungsfilme",
+    "indieStudiosHubCta": "Indie- & Markenstudios"
   },
   "immersiveTour": {
     "eyebrowPrimary": "Optionales Immobilien-Add-on · SceneFlow Immersive Tour™",
@@ -5708,5 +5716,38 @@
     ],
     "quote": "„SceneFlow Studio ist das kommerzielle Aushängeschild für die Fähigkeiten von Google im Bereich der generativen KI-Videoproduktion. Unser Erfolg bestätigt unmittelbar, dass Veo 3.1, Imagen 3 und Gemini 3.1 Pro produktionsreife Kreativwerkzeuge sind.“",
     "attribution": "— Brian Anderson, Gründer"
+  },
+  "howItWorksSimple": {
+    "autopilotLabel": "Autopilot",
+    "controlLabel": "Regie-Kontrolle",
+    "step1": {
+      "stepLabel": "Schritt 01",
+      "title": "Blueprint & Kontinuitäts-Sperre",
+      "timing": "~30 Min.",
+      "summary": "Verwandle eine Idee oder ein Skript in ein vertontes 16:9-Storyboard und fixiere Gesichter, Kostüme, Schauplätze und Requisiten vor dem Rendern.",
+      "autopilot": "Erzeugt Treatment, Drehbuch, Referenz-Vault und teilbaren Storyboard-Player automatisch.",
+      "control": "Bearbeite jede Szene, weise Kostüme pro Einstellung zu und prüfe die Dramaturgie vorab."
+    },
+    "step2": {
+      "stepLabel": "Schritt 02",
+      "title": "Automatisierte Szenenproduktion",
+      "timing": "Autopilot + Eingriff",
+      "summary": "Erstelle Dialoge, Voice-over, Musik, SFX, Start-/Endbilder und Videoclips automatisch für jede Szene – ohne Prompt-Lotterie.",
+      "autopilot": "Der Production Agent erstellt Audio, Keyframes und Clips in fortlaufender Reihenfolge.",
+      "control": "Öffne jederzeit den Shot Director für Bildausschnitt, Pixel-Verfeinerung oder Kamerafahrt."
+    },
+    "step3": {
+      "stepLabel": "Schritt 03",
+      "title": "Review, Synchronisation & 4K-Master",
+      "timing": "70+ Sprachen",
+      "summary": "Prüfe die Bildkontinuität mit FlowDirector passend zu deinem Zielpublikum, mische Tonspuren, synchronisiere in 70+ Sprachen und liefere im eigenen Branding.",
+      "autopilot": "1-Klick-FlowDirector-QA (Social, Creator oder Kino), native Synchronisation & 4K-Export.",
+      "control": "Wende gezielte Shot-Korrekturen an, justiere Spuren im Mixer oder teile White-Label-Portale."
+    },
+    "deepDiveTitle": "Möchtest du jeden Studio-Raum, Agenten und Regler im Detail sehen?",
+    "deepDiveSubtitle": "Erkunde den interaktiven 7-Screen Studio Atlas oder klappe hier die 4-Raum-Tour und 10 Stationen auf.",
+    "openAtlasCta": "Vollständige Studio-Tour öffnen",
+    "expandBreakdownCta": "Tour & Stationen hier anzeigen",
+    "hideBreakdownCta": "Details ausblenden"
   }
 }

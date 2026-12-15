@@ -88,7 +88,12 @@
     "byokTitle": "BYOK 与云端密钥",
     "byokDesc": "接入自有 AI 服务密钥以实现直连计费",
     "academyTitle": "工作室学院",
-    "academyDesc": "10 分钟互动导览与实战工作流指南"
+    "academyDesc": "10 分钟互动导览与实战工作流指南",
+    "creatorMode": "创作者",
+    "studioMode": "白标工作室",
+    "clientProjectsTitle": "客户门户与订单",
+    "clientProjectsDesc": "管理品牌化需求表单、客户审片与白标交付",
+    "newClientBlueprintTitle": "新建客户蓝图"
   },
   "budget": {
     "title": "预算与积分预测",

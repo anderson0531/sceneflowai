@@ -51,12 +51,10 @@ export function Header() {
     tr('videoServices', 'White-Label Studios')
   )
   const creditPricingLabel = tr('creditPricing', tr('plansPricing', 'Credit Pricing'))
-  const immersiveTourLabel = tr('immersiveTourShort', 'Immersive Tour™')
   const mobileQuickSections = [
     { id: 'what-is-sceneflow', label: whatItIsLabel },
     { id: 'how-it-works', label: howItWorksLabel },
     { id: 'monetize', label: monetizeLabel },
-    { id: 'immersive-tour', label: immersiveTourLabel },
     { id: 'credit-pricing', label: creditPricingLabel },
     { id: 'trust-safety', label: t('trustSafety') },
   ] as const
@@ -89,6 +87,7 @@ export function Header() {
       { elId: 'production-examples', navId: 'what-is-sceneflow' },
       { elId: 'longform-differentiation', navId: 'what-is-sceneflow' },
       { elId: 'how-it-works', navId: 'how-it-works' },
+      { elId: 'how-it-works-steps', navId: 'how-it-works' },
       { elId: 'shared-blueprint-player', navId: 'how-it-works' },
       { elId: 'studio-tour', navId: 'how-it-works' },
       { elId: 'scene-production-line', navId: 'how-it-works' },
@@ -299,6 +298,10 @@ export function Header() {
                     </button>
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="start" className="w-64 bg-slate-950/95 border-white/15 text-slate-100 backdrop-blur-xl">
+                    <DropdownMenuItem onClick={() => scrollToSection('how-it-works-steps')} className="cursor-pointer">
+                      <Sparkles className="w-4 h-4 mr-2 text-violet-400" />
+                      <span>{tr('threeStepWorkflow', '3-Step Workflow (Autopilot + Control)')}</span>
+                    </DropdownMenuItem>
                     <DropdownMenuItem onClick={() => scrollToSection('shared-blueprint-player')} className="cursor-pointer">
                       <Play className="w-4 h-4 mr-2 text-emerald-400" />
                       <span>{tr('blueprint30Min', '30-Min Blueprint Storyboard')}</span>
@@ -307,11 +310,7 @@ export function Header() {
                       <Layers className="w-4 h-4 mr-2 text-cyan-400" />
                       <span>{tr('studioTour', 'Studio Tour')}</span>
                     </DropdownMenuItem>
-                    <DropdownMenuItem onClick={() => scrollToSection('scene-production-line')} className="cursor-pointer">
-                      <Clapperboard className="w-4 h-4 mr-2 text-violet-400" />
-                      <span>{tr('productionLine10', '10-Station Production Line')}</span>
-                    </DropdownMenuItem>
-                    <DropdownMenuItem onClick={() => scrollToSection('key-features')} className="cursor-pointer">
+                    <DropdownMenuItem onClick={() => { window.location.href = '/walkthrough' }} className="cursor-pointer">
                       <Compass className="w-4 h-4 mr-2 text-cyan-300" />
                       <span>{tr('studioAtlasAndFeatures', 'Interactive Studio Atlas & Features')}</span>
                     </DropdownMenuItem>
@@ -357,7 +356,7 @@ export function Header() {
                       <Briefcase className="w-4 h-4 mr-2 text-emerald-400" />
                       <span>{tr('whiteLabelSub', 'White-Label Studios (Memoirs & Real Estate)')}</span>
                     </DropdownMenuItem>
-                    <DropdownMenuItem onClick={() => scrollToSection('immersive-tour')} className="cursor-pointer">
+                    <DropdownMenuItem onClick={() => { window.location.href = '/for/real-estate' }} className="cursor-pointer">
                       <Compass className="w-4 h-4 mr-2 text-cyan-400" />
                       <span>{tr('immersiveTourSub', 'Immersive Tour™ (8K 360° Panoramas)')}</span>
                     </DropdownMenuItem>
@@ -566,15 +565,15 @@ export function Header() {
                   <p className="px-3 pt-2.5 pb-0.5 text-[10px] font-bold uppercase tracking-[0.18em] text-violet-300/80">
                     {tr('mobileAct2', '02 · How SceneFlow Works')}
                   </p>
+                  <button type="button" onClick={() => scrollToSection('how-it-works-steps')} className="flex items-center gap-2 text-gray-200 hover:text-white hover:bg-slate-800/60 transition-colors cursor-pointer font-medium text-sm text-left py-2 px-3 rounded-lg">
+                    <Sparkles className="w-4 h-4 text-violet-400" />
+                    {tr('threeStepWorkflow', '3-Step Workflow (Autopilot + Control)')}
+                  </button>
                   <button type="button" onClick={() => scrollToSection('shared-blueprint-player')} className="flex items-center gap-2 text-gray-200 hover:text-white hover:bg-slate-800/60 transition-colors cursor-pointer font-medium text-sm text-left py-2 px-3 rounded-lg">
                     <Play className="w-4 h-4 text-emerald-400" />
                     {tr('blueprint30Min', '30-Min Blueprint Storyboard')}
                   </button>
-                  <button type="button" onClick={() => scrollToSection('studio-tour')} className="flex items-center gap-2 text-gray-200 hover:text-white hover:bg-slate-800/60 transition-colors cursor-pointer font-medium text-sm text-left py-2 px-3 rounded-lg">
-                    <Layers className="w-4 h-4 text-sf-primary" />
-                    {tr('studioTour', 'Studio Tour')}
-                  </button>
-                  <button type="button" onClick={() => scrollToSection('key-features')} className="flex items-center gap-2 text-gray-200 hover:text-white hover:bg-slate-800/60 transition-colors cursor-pointer font-medium text-sm text-left py-2 px-3 rounded-lg">
+                  <button type="button" onClick={() => { setIsMobileMenuOpen(false); window.location.href = '/walkthrough' }} className="flex items-center gap-2 text-gray-200 hover:text-white hover:bg-slate-800/60 transition-colors cursor-pointer font-medium text-sm text-left py-2 px-3 rounded-lg">
                     <Compass className="w-4 h-4 text-cyan-400" />
                     {tr('studioAtlasAndFeatures', 'Interactive Studio Atlas & Features')}
                   </button>
@@ -594,7 +593,7 @@ export function Header() {
                     <Briefcase className="w-4 h-4 text-emerald-400" />
                     {whiteLabelStudiosLabel}
                   </button>
-                  <button type="button" onClick={() => scrollToSection('immersive-tour')} className="flex items-center gap-2 text-cyan-200 hover:text-white hover:bg-cyan-500/15 transition-colors cursor-pointer font-medium text-sm text-left py-2 px-3 rounded-lg">
+                  <button type="button" onClick={() => { setIsMobileMenuOpen(false); window.location.href = '/for/real-estate' }} className="flex items-center gap-2 text-cyan-200 hover:text-white hover:bg-cyan-500/15 transition-colors cursor-pointer font-medium text-sm text-left py-2 px-3 rounded-lg">
                     <Compass className="w-4 h-4 text-cyan-400" />
                     {tr('immersiveTourFull', 'SceneFlow Immersive Tour™ (8K 360°)')}
                   </button>

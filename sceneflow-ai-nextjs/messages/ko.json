@@ -1578,7 +1578,8 @@
     "footerStudioAtlas": "인터랙티브 스튜디오 아틀라스",
     "footerSocialSmartTv": "소셜 미디어 및 스마트 TV",
     "footerAboutLeadership": "소개 및 경영진",
-    "requestAccess": "액세스 요청"
+    "requestAccess": "액세스 요청",
+    "threeStepWorkflow": "3단계 워크플로 (자동화 + 디렉터 제어)"
   },
   "floatingNav": {
     "whoItsFor": "경로",
@@ -4911,7 +4912,8 @@
         "storyboard": "30분 스토리보드",
         "studioTour": "4개 공간 스튜디오 투어",
         "productionLine": "10개 역 노선",
-        "studioAtlas": "인터랙티브 스튜디오 아틀라스"
+        "studioAtlas": "인터랙티브 스튜디오 아틀라스",
+        "threeSteps": "3단계 워크플로"
       }
     }
   },
@@ -5453,7 +5455,13 @@
       "item1Body": "월 45,000 크레딧(번들가 기준 크레딧당 약 $0.0133) 제공으로 건당 $149의 고객 수수료가 적용되는 Express 4K 주문(건당 약 600 크레딧 소요) 약 75건을 처리할 수 있으며, 이는 수익 배분율 0% 조건 하에 월 총액 $11,175의 매출에 해당합니다.",
       "item2Lead": "다양한 럭셔리 중개 및 에이전시 라인업:",
       "item2Body": "Full-Motion 4K 투어 10건(약 34,000 크레딧, 건당 $599) + Express 투어 18건(약 10,800 크레딧, 건당 $149) = 월 총매출 $8,672 (크레딧 추가 구매 비용 $250/25,000 크레딧(크레딧당 $0.0100) 제외)."
-    }
+    },
+    "realEstateHubEyebrow": "화이트라벨 전용 업종 · 부동산 8K 360° 투어™ 및 영상 회고록",
+    "realEstateHubTitle": "부동산 8K 360° 투어 스튜디오, 영상 회고록 또는 인디 에이전시 시작",
+    "realEstateHubDesc": "인터랙티브 8K 360° 룸 뷰어, 리모델링 전후 비교, 다국어 중개인 내레이션을 부동산 전용 허브에서 확인하세요.",
+    "realEstateHubCta": "부동산 & 8K 360° 투어",
+    "memoirHubCta": "영상 회고록",
+    "indieStudiosHubCta": "인디 & 브랜드 스튜디오"
   },
   "immersiveTour": {
     "eyebrowPrimary": "부동산용 선택 추가 상품 · SceneFlow Immersive Tour™",
@@ -5708,5 +5716,38 @@
     ],
     "quote": "“SceneFlow Studio은 Google의 생성형 AI 비디오 기술력을 보여주는 상업용 쇼케이스입니다. 이번 성공은 Veo 3.1, Imagen 3, Gemini 3.1 Pro가 실무 제작에 즉시 투입 가능한 창작 도구임을 확실하게 입증합니다.”",
     "attribution": "— 브라이언 앤더슨, 설립자"
+  },
+  "howItWorksSimple": {
+    "autopilotLabel": "자동 제작",
+    "controlLabel": "디렉터 정밀 제어",
+    "step1": {
+      "stepLabel": "단계 01",
+      "title": "블루프린트 및 연속성 고정",
+      "timing": "약 30분",
+      "summary": "아이디어나 대본을 내레이션 16:9 스토리보드로 변환하고 렌더링 크레딧을 쓰기 전에 인물, 의상, 장소, 소품을 한 번에 고정합니다.",
+      "autopilot": "트리트먼트, 대본, 비주얼 레퍼런스 볼트, 공유형 스토리보드 플레이어를 자동 생성합니다.",
+      "control": "원하는 장면을 수정하고 샷별 의상·장소 상태를 지정하며 스토리 완성도를 먼저 검증합니다."
+    },
+    "step2": {
+      "stepLabel": "단계 02",
+      "title": "자동화 장면 프로덕션",
+      "timing": "자동 + 세부 제어",
+      "summary": "대사, 내레이션, 음악, 효과음, 시작/종료 스틸, 비디오 클립을 프롬프트 뽑기 없이 모든 장면에서 자동으로 제작합니다.",
+      "autopilot": "프로덕션 에이전트가 연속성 순서대로 오디오, 키프레임, 클립을 일괄 생성합니다.",
+      "control": "어느 샷에서나 Shot Director를 열어 구도 조정, 부분 픽셀 보정, 모션 연출을 제어합니다."
+    },
+    "step3": {
+      "stepLabel": "단계 03",
+      "title": "리뷰, 다국어 더빙 및 4K 마스터 납품",
+      "timing": "70+ 언어",
+      "summary": "대상 시청자 기준에 맞춘 FlowDirector 영상 검수, 오디오 믹싱, 70+ 언어 더빙, 자체 브랜드 납품까지 한 번에 완료합니다.",
+      "autopilot": "원클릭 FlowDirector 품질 검수(소셜/크리에이터/시네마), 네이티브 더빙 및 4K 내보내기.",
+      "control": "샷별 정밀 픽업 적용, 믹서 트랙 미세 조정, 화이트라벨 클라이언트 포털 공유."
+    },
+    "deepDiveTitle": "스튜디오의 모든 룸, 에이전트, 제어 기능을 자세히 살펴볼까요?",
+    "deepDiveSubtitle": "전체 7화면 인터랙티브 스튜디오 아틀라스를 열거나 여기에서 4룸 투어와 10공정 상세를 펼칠 수 있습니다.",
+    "openAtlasCta": "전체 스튜디오 둘러보기",
+    "expandBreakdownCta": "투어 및 10공정 여기서 보기",
+    "hideBreakdownCta": "상세 접기"
   }
 }

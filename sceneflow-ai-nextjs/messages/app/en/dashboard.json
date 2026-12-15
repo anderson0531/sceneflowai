@@ -88,7 +88,12 @@
     "byokTitle": "BYOK & Cloud Keys",
     "byokDesc": "Connect your own AI provider keys for direct billing",
     "academyTitle": "Studio Academy",
-    "academyDesc": "Interactive 10-minute tour & workflow playbooks"
+    "academyDesc": "Interactive 10-minute tour & workflow playbooks",
+    "creatorMode": "Creator",
+    "studioMode": "White-Label",
+    "clientProjectsTitle": "Client Portal & Orders",
+    "clientProjectsDesc": "Manage branded intake links, client reviews & white-label deliveries",
+    "newClientBlueprintTitle": "New Client Blueprint"
   },
   "budget": {
     "title": "Budget & Credit Forecast",

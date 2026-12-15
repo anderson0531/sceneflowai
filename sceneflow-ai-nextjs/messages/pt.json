@@ -1580,7 +1580,8 @@
     "footerStudioAtlas": "Atlas de Estúdio Interativo",
     "footerSocialSmartTv": "Redes sociais e Smart TV",
     "footerAboutLeadership": "Sobre e Liderança",
-    "requestAccess": "Solicitar acesso"
+    "requestAccess": "Solicitar acesso",
+    "threeStepWorkflow": "Fluxo em 3 Etapas (Piloto Automático + Controle)"
   },
   "floatingNav": {
     "whoItsFor": "Caminhos",
@@ -4913,7 +4914,8 @@
         "storyboard": "Storyboard de 30 minutos",
         "studioTour": "Tour pelo estúdio de 4 ambientes",
         "productionLine": "Linha de 10 estações",
-        "studioAtlas": "Atlas de Estúdio Interativo"
+        "studioAtlas": "Atlas de Estúdio Interativo",
+        "threeSteps": "Fluxo em 3 Etapas"
       }
     }
   },
@@ -5455,7 +5457,13 @@
       "item1Body": "45.000 créditos incluídos por mês (custo em pacote de ~US$ 0,0133/cr) viabilizam ~75 pedidos do Express 4K (~600 cr cada) a uma taxa de US$ 149 para o cliente = US$ 11.175/mês de receita bruta, com participação na receita de 0%.",
       "item2Lead": "Seleção Mista de Corretoras e Agências de Luxo:",
       "item2Body": "10 tours 4K com movimento completo (~34.000 créditos a US$ 599) + 18 tours Express (~10.800 créditos a US$ 149) = US$ 8.672/mês (receita bruta), antes das recargas de US$ 250 / 25.000 créditos (US$ 0,0100/crédito)."
-    }
+    },
+    "realEstateHubEyebrow": "Verticais White-Label · Tours Imobiliários 8K 360°™ e Memórias",
+    "realEstateHubTitle": "Lance um Estúdio Imobiliário 8K 360°, Serviço de Memórias ou Agência Indie",
+    "realEstateHubDesc": "Conheça playbooks dedicados—incluindo panoramas 8K 360° interativos, reformas Antes/Depois e narração multilíngue na página Imobiliária.",
+    "realEstateHubCta": "Imóveis e Tours 8K 360°",
+    "memoirHubCta": "Memórias em Vídeo",
+    "indieStudiosHubCta": "Estúdios Indie e Marcas"
   },
   "immersiveTour": {
     "eyebrowPrimary": "Complemento Imobiliário Opcional · SceneFlow Immersive Tour™",
@@ -5710,5 +5718,38 @@
     ],
     "quote": "O SceneFlow Studio é a vitrine comercial das capacidades de vídeo com IA generativa do Google. Nosso sucesso valida diretamente o Veo 3.1, o Imagen 3 e o Gemini 3.1 Pro como ferramentas criativas prontas para produção.",
     "attribution": "— Brian Anderson, Fundador"
+  },
+  "howItWorksSimple": {
+    "autopilotLabel": "Piloto Automático",
+    "controlLabel": "Controle de Direção",
+    "step1": {
+      "stepLabel": "Etapa 01",
+      "title": "Blueprint e Trava de Continuidade",
+      "timing": "~30 min",
+      "summary": "Transforme uma ideia ou roteiro em storyboard narrado 16:9 e fixe rostos, figurinos, locações e objetos antes de gastar créditos de render.",
+      "autopilot": "Gera automaticamente tratamento, roteiro, cofre de referências e player compartilhável.",
+      "control": "Edite qualquer cena, defina figurinos por plano e valide a força narrativa antes de produzir."
+    },
+    "step2": {
+      "stepLabel": "Etapa 02",
+      "title": "Produção Automatizada de Cenas",
+      "timing": "Automático + Controle",
+      "summary": "Produza diálogos, narração, trilha, SFX, stills de início/fim e videoclipes automaticamente em cada cena.",
+      "autopilot": "Execute o Agente de Produção para gerar áudio, keyframes e clipes em ordem de continuidade.",
+      "control": "Abra o Shot Director em qualquer plano para ajustar enquadramento, refinar pixels ou guiar o movimento."
+    },
+    "step3": {
+      "stepLabel": "Etapa 03",
+      "title": "Revisão, Dublagem e Entrega 4K",
+      "timing": "70+ Idiomas",
+      "summary": "Revise a continuidade visual com o FlowDirector calibrado ao seu público, mixe áudio, duble em 70+ idiomas e entregue sob sua marca.",
+      "autopilot": "QA visual FlowDirector em 1 clique (Social, Criador ou Cinema), dublagem nativa e master 4K.",
+      "control": "Aplique ajustes pontuais por plano, refine faixas no Mixer ou compartilhe portais white-label."
+    },
+    "deepDiveTitle": "Quer inspecionar cada sala, agente e controle nos detalhes?",
+    "deepDiveSubtitle": "Explore o Atlas Interativo do Estúdio em 7 telas ou expanda aqui o tour completo e as 10 estações.",
+    "openAtlasCta": "Explorar Tour Completo do Estúdio",
+    "expandBreakdownCta": "Ver Tour e Estações Aqui",
+    "hideBreakdownCta": "Ocultar Detalhamento"
   }
 }

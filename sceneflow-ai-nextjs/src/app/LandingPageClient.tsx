@@ -11,13 +11,13 @@ import {
   type MonetizeTrackFilter,
 } from '@/components/landing/DualTrackGatewayStrip'
 import { BlueprintStoryboardSpotlight } from '@/components/landing/BlueprintStoryboardSpotlight'
+import { HowItWorksThreeStepSection } from '@/components/landing/HowItWorksThreeStepSection'
 import StudioGuidedTourSection from '@/components/landing/StudioGuidedTourSection'
 import { SceneProductionLineSection } from '@/components/landing/SceneProductionLineSection'
 import ProductionExamplesSection from '@/components/landing/ProductionExamplesSection'
 import { LongformCinemaCraftShowcase } from '@/components/showcase/LongformCinemaCraftShowcase'
 import { IndieCreatorMonetizationSection } from '@/components/landing/IndieCreatorMonetizationSection'
 import { VideoServicesSpotlightSection } from '@/components/landing/VideoServicesSpotlightSection'
-import { ImmersiveTourSpotlightSection } from '@/components/landing/ImmersiveTourSpotlightSection'
 import KeyFeaturesSection from '@/components/landing/KeyFeaturesSection'
 import StudioAcademyGuaranteeStrip from '@/components/landing/StudioAcademyGuaranteeStrip'
 import PricingCredits from '@/components/landing/PricingCredits'
@@ -45,23 +45,39 @@ const WHITE_LABEL_MONETIZE_HASHES = new Set([
   'video-services',
   'immersive-tour',
 ])
+const STUDIO_DEEP_DIVE_HASHES = new Set([
+  'studio-tour',
+  'scene-production-line',
+  'key-features',
+])
 
 export default function LandingPageClient() {
   const locale = useLocale()
   const tActs = useTranslations('landingActs')
   const trAct = (key: string, fallback: string) => (tActs.has(key) ? tActs(key) : fallback)
   const prelaunchOnly = isPrelaunchAccessModeEnabled()
-  const [monetizeTrack, setMonetizeTrack] = useState<MonetizeTrackFilter>('all')
+  // Default to Path 1 (Creators) instead of stacking both monetization chapters simultaneously (~65% less scroll)
+  const [monetizeTrack, setMonetizeTrack] = useState<MonetizeTrackFilter>('social')
+  // Deep-dive 4-room tour, 10-station line & Studio Atlas collapse behind a clean toggle + /walkthrough CTA
+  const [showStudioDeepDive, setShowStudioDeepDive] = useState(false)
 
-  // Automatically reveal the corresponding monetization track when deep-linking via hash or header nav
+  // Automatically reveal the corresponding monetization track or studio deep-dive when deep-linking via hash or header nav
   useEffect(() => {
     const syncTrackFromHash = () => {
       const hash = window.location.hash.replace(/^#/, '')
       if (!hash) return
       if (SOCIAL_MONETIZE_HASHES.has(hash)) {
-        setMonetizeTrack((prev) => (prev === 'whitelabel' ? 'all' : prev))
+        setMonetizeTrack('social')
       } else if (WHITE_LABEL_MONETIZE_HASHES.has(hash)) {
-        setMonetizeTrack((prev) => (prev === 'social' ? 'all' : prev))
+        setMonetizeTrack('whitelabel')
+      }
+      if (STUDIO_DEEP_DIVE_HASHES.has(hash)) {
+        setShowStudioDeepDive(true)
+        requestAnimationFrame(() => {
+          requestAnimationFrame(() => {
+            document.getElementById(hash)?.scrollIntoView({ behavior: 'smooth' })
+          })
+        })
       }
     }
     syncTrackFromHash()
@@ -91,11 +107,11 @@ export default function LandingPageClient() {
         eyebrow={trAct('whatIs.eyebrow', 'What SceneFlow Is')}
         headline={trAct(
           'whatIs.headline',
-          'An Automated AI Film Studio for Continuity-Locked Long-Form Cinema — Not 10-Second Clips.'
+          'Continuity-Locked Long-Form Cinema — Not 10-Second Prompt Clips.'
         )}
         summary={trAct(
           'whatIs.summary',
-          'Inspect live 6-genre productions and see how SceneFlow locks characters, locations, wardrobe, and 70+ language narration across 1-hour+ features and multi-episode series.'
+          'Inspect live 6-genre productions and see how SceneFlow locks characters, locations, wardrobe, and 70+ language dubbing across 1-hour+ films and multi-episode series.'
         )}
         accent="cyan"
         showNvidiaBadge
@@ -112,34 +128,50 @@ export default function LandingPageClient() {
         locale={resolveClientPortalLocale(locale)}
       />
 
-      {/* ACT 2 · HOW SCENEFLOW WORKS — 30-Min Blueprint -> 4-Room Studio -> 10-Station Line -> Studio Atlas */}
+      {/* ACT 2 · HOW SCENEFLOW WORKS — Crisp 3-Step Visual Flow + Live 30-Min Blueprint Player + On-Demand Deep Dive */}
       <LandingActDivider
         id="how-it-works"
         actNumber={trAct('howItWorks.actNumber', 'Act 02')}
         eyebrow={trAct('howItWorks.eyebrow', 'How SceneFlow Works')}
         headline={trAct(
           'howItWorks.headline',
-          'From Concept to Shareable Storyboard in Under 30 Minutes — Then Automated 4K Master Production.'
+          'Autopilot From Script to 4K Master — With Shot-by-Shot Director Control.'
         )}
         summary={trAct(
           'howItWorks.summary',
-          'Walk through the 2-stage Blueprint workflow, the 4 studio rooms, the 10-station directed production line, and the interactive Studio Atlas.'
+          'Go from concept to a shareable 16:9 storyboard in under 30 minutes, run automated scene production, and refine any shot whenever you want precision.'
         )}
         accent="violet"
         quickLinks={[
+          { id: 'how-it-works-steps', label: trAct('howItWorks.quickLinks.threeSteps', '3-Step Workflow') },
           { id: 'shared-blueprint-player', label: trAct('howItWorks.quickLinks.storyboard', '30-Min Storyboard') },
-          { id: 'studio-tour', label: trAct('howItWorks.quickLinks.studioTour', '4-Room Studio Tour') },
-          { id: 'scene-production-line', label: trAct('howItWorks.quickLinks.productionLine', '10-Station Line') },
-          { id: 'key-features', label: trAct('howItWorks.quickLinks.studioAtlas', 'Interactive Studio Atlas') },
+          { id: 'studio-tour', label: trAct('howItWorks.quickLinks.studioTour', 'Full Studio Tour') },
+          { id: 'monetize', label: trAct('whatIs.quickLinks.monetize', 'Jump to How to Monetize') },
         ]}
       />
+      <HowItWorksThreeStepSection
+        showDeepDive={showStudioDeepDive}
+        onToggleDeepDive={() => setShowStudioDeepDive((prev) => !prev)}
+      />
       <BlueprintStoryboardSpotlight />
-      <StudioGuidedTourSection />
-      <SceneProductionLineSection />
-      <KeyFeaturesSection />
+
+      {/* Legacy hash anchors preserved cleanly even while deep-dive breakdown is collapsed */}
+      {!showStudioDeepDive ? (
+        <div aria-hidden className="sr-only">
+          <span id="studio-tour" />
+          <span id="scene-production-line" />
+          <span id="key-features" />
+        </div>
+      ) : (
+        <div data-testid="studio-deep-dive-container">
+          <StudioGuidedTourSection />
+          <SceneProductionLineSection />
+          <KeyFeaturesSection />
+        </div>
+      )}
       <StudioAcademyGuaranteeStrip />
 
-      {/* ACT 3 · HOW TO MONETIZE SCENEFLOW — Unified Dual-Path Revenue Chapter */}
+      {/* ACT 3 · HOW TO MONETIZE SCENEFLOW — Unified Dual-Path Gateway (1 Active Deep-Dive Track at a Time) */}
       <DualTrackGatewayStrip
         activeTrack={monetizeTrack}
         onSelectTrack={setMonetizeTrack}
@@ -148,13 +180,8 @@ export default function LandingPageClient() {
       {/* Path 1 · Social Media & Smart TV Monetization (Cinematic, Documentary & Automated Podcast Series) */}
       {showSocialMonetize ? <IndieCreatorMonetizationSection /> : null}
 
-      {/* Path 2 · White-Label Client Studios (Video Memoirs, Real Estate + 8K 360° Tours, Training & Brand) */}
-      {showWhiteLabelMonetize ? (
-        <>
-          <VideoServicesSpotlightSection />
-          <ImmersiveTourSpotlightSection />
-        </>
-      ) : null}
+      {/* Path 2 · White-Label Client Studios (Video Memoirs, Real Estate + 8K 360° Hub Link, Training & Brand) */}
+      {showWhiteLabelMonetize ? <VideoServicesSpotlightSection /> : null}
 
       {/* ACT 4 · CREDIT PRICING, TRUST & ACTION */}
       <PricingCredits />

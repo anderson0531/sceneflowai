@@ -1578,7 +1578,8 @@
     "primaryNavigation": "Primary navigation",
     "openMenu": "Open menu",
     "closeMenu": "Close menu",
-    "requestAccess": "Request Access"
+    "requestAccess": "Request Access",
+    "threeStepWorkflow": "3-Step Workflow (Autopilot + Control)"
   },
   "floatingNav": {
     "whoItsFor": "Paths",
@@ -2583,8 +2584,8 @@
     "whatIs": {
       "actNumber": "Act 01",
       "eyebrow": "What SceneFlow Is",
-      "headline": "An Automated AI Film Studio for Continuity-Locked Long-Form Cinema — Not 10-Second Clips.",
-      "summary": "Inspect live 6-genre productions and see how SceneFlow locks characters, locations, wardrobe, and 70+ language narration across 1-hour+ features and multi-episode series.",
+      "headline": "Continuity-Locked Long-Form Cinema — Not 10-Second Prompt Clips.",
+      "summary": "Inspect live 6-genre productions and see how SceneFlow locks characters, locations, wardrobe, and 70+ language dubbing across 1-hour+ films and multi-episode series.",
       "quickLinks": {
         "formats": "6 Playable Formats",
         "continuity": "Longform Continuity Craft",
@@ -2595,13 +2596,14 @@
     "howItWorks": {
       "actNumber": "Act 02",
       "eyebrow": "How SceneFlow Works",
-      "headline": "From Concept to Shareable Storyboard in Under 30 Minutes — Then Automated 4K Master Production.",
-      "summary": "Walk through the 2-stage Blueprint workflow, the 4 studio rooms, the 10-station directed production line, and the interactive Studio Atlas.",
+      "headline": "Autopilot From Script to 4K Master — With Shot-by-Shot Director Control.",
+      "summary": "Go from concept to a shareable 16:9 storyboard in under 30 minutes, run automated scene production, and refine any shot whenever you want precision.",
       "quickLinks": {
         "storyboard": "30-Min Storyboard",
         "studioTour": "4-Room Studio Tour",
         "productionLine": "10-Station Line",
-        "studioAtlas": "Interactive Studio Atlas"
+        "studioAtlas": "Interactive Studio Atlas",
+        "threeSteps": "3-Step Workflow"
       }
     }
   },
@@ -3143,7 +3145,13 @@
       "item1Body": "45,000 included cr/mo (~$0.0133/cr bundled) fuels ~75 Express 4K orders (~600 cr each) at $149 client fee = $11,175/mo gross on 0% SceneFlow rev share.",
       "item2Lead": "Mixed Luxury Brokerage & Agency Slate:",
       "item2Body": "10 Full-Motion 4K tours (~34,000 cr @ $599) + 18 Express tours (~10,800 cr @ $149) = $8,672/mo gross before $250 / 25,000 cr ($0.0100/cr) top-ups."
-    }
+    },
+    "realEstateHubEyebrow": "Dedicated White-Label Verticals · Real Estate 8K 360° Tours™ & Memoirs",
+    "realEstateHubTitle": "Launch a Real Estate 8K 360° Tour Studio, Life Memoir Service, or Indie Agency",
+    "realEstateHubDesc": "Explore dedicated vertical playbooks—including interactive 8K 360° room orbiters, Before/After remodel staging, and native EN/ES/JA/TH Agent Sync on our Real Estate hub.",
+    "realEstateHubCta": "Real Estate & 8K 360° Tours",
+    "memoirHubCta": "Video Memoirs",
+    "indieStudiosHubCta": "Indie & Brand Studios"
   },
   "immersiveTour": {
     "eyebrowPrimary": "Optional Real Estate Add-On · SceneFlow Immersive Tour™",
@@ -5707,5 +5715,38 @@
     "mute": "Mute",
     "unmute": "Unmute",
     "expandVideo": "Expand Video"
+  },
+  "howItWorksSimple": {
+    "autopilotLabel": "Autopilot",
+    "controlLabel": "Director Control",
+    "step1": {
+      "stepLabel": "Step 01",
+      "title": "Blueprint & Continuity Lock",
+      "timing": "~30 min",
+      "summary": "Turn a 1-sentence concept or script into a narrated 16:9 storyboard and lock cast faces, wardrobes, locations, and props once before spending render credits.",
+      "autopilot": "Auto-generates treatment, script, visual reference vault & a shareable storyboard player.",
+      "control": "Revise any scene, assign per-shot wardrobes or location states, and check story strength first."
+    },
+    "step2": {
+      "stepLabel": "Step 02",
+      "title": "Automated Scene Production",
+      "timing": "Autopilot + Override",
+      "summary": "Produce voice-acted dialogue, narration, music, SFX, start/end stills, and video clips automatically across every scene—without prompt slot machines.",
+      "autopilot": "Run the Production Agent to batch-generate audio, keyframes, and clips in continuity order.",
+      "control": "Open Shot Director on any shot to adjust framing, refine pixels in place, or steer motion."
+    },
+    "step3": {
+      "stepLabel": "Step 03",
+      "title": "Review, Dub & Deliver 4K Masters",
+      "timing": "70+ Languages",
+      "summary": "Audit visual continuity with FlowDirector calibrated to your audience bar, mix multi-track sound, dub natively into 70+ languages, and publish or hand off to clients.",
+      "autopilot": "1-click FlowDirector visual QA (Social, Creator, or Cinema bar), native dubbing & 4K export.",
+      "control": "Dispatch targeted pickups per shot, fine-tune audio stems in Mixer, or share branded client portals."
+    },
+    "deepDiveTitle": "Want to inspect every room, agent, and control under the hood?",
+    "deepDiveSubtitle": "Explore the full 7-screen Interactive Studio Atlas or expand the 4-room tour & 10-station breakdown right here.",
+    "openAtlasCta": "Explore Full Studio Walkthrough",
+    "expandBreakdownCta": "Inspect Studio Tour & Stations",
+    "hideBreakdownCta": "Hide Full Breakdown"
   }
 }
