@@ -1563,7 +1563,7 @@
     "longformBlueprint": "Blueprint 完整术语",
     "overviewWhatItIs": "概述 · SceneFlow 是什么",
     "blueprint30Min": "30分钟 Blueprint 故事板",
-    "productionLine10": "10工位生产线",
+    "productionLine10": "5 阶段场景制作管线",
     "studioAtlasAndFeatures": "交互式工作室图集与特色功能",
     "overviewMonetize": "概览 · 两条自动化路径",
     "socialSmartTvSub": "社交媒体与智能电视（电影级内容 · 纪录片 · 播客）",
@@ -2580,7 +2580,8 @@
     "requestPreLaunchAccess": "申请抢先体验资格",
     "videoLanguageCount": "{count, plural, other {# 种语言}}",
     "supportingCreditsLine": "按使用量计费 · 无需向代理商分成 · 支持 14 种界面语言及 70 多条音轨",
-    "pricingShort": "定价"
+    "pricingShort": "定价",
+    "renderedViaCredits": "使用 SceneFlow 积分渲染"
   },
   "twoModes": {
     "eyebrow": "我们消除的阻力",
@@ -4913,7 +4914,7 @@
       "quickLinks": {
         "storyboard": "30分钟分镜脚本",
         "studioTour": "四室工作室参观",
-        "productionLine": "10站线路",
+        "productionLine": "5 阶段管线",
         "studioAtlas": "交互式工作室图集",
         "threeSteps": "三步工作流"
       }
@@ -5013,16 +5014,16 @@
     "ctaSecondary": "探索现场制作案例"
   },
   "sceneProductionLine": {
-    "badge": "探秘 Production Stage · 十工位场景生产线",
+    "badge": "深入制作舞台 · 5 阶段场景制作管线",
     "titleLead": "从专家基准入手。",
     "titleAccent": "用通俗易懂的语言指导每一个细节。",
-    "subtitle": "无需再为空白的提示词输入框而苦恼，也无需满足于无法精细调整的“黑盒”式 AI 输出。SceneFlow 在全部 10 个工作站上构建了电影级的创作基准，并赋予你“导演麦克风”般的掌控力——让你能够通过语音或文字，针对每一个镜头、轨道和画面下达自然的指令。",
+    "subtitle": "告别空白提示词与不可控黑盒。SceneFlow 在全部 5 个制作阶段（筹备、声音、画面、审片、交付）自动构建电影级基准，并让你通过语音或文字精细导演每个镜头。",
     "modeBaseline": "1. 专家基准",
     "modeDirected": "2. 语音或文字指令",
-    "stationPrefix": "车站",
+    "stationPrefix": "阶段",
     "overrideActive": "主管覆盖已启用 · 查看基准",
     "viewingBaseline": "查看基准 · 预览导向",
-    "stationOutput": "站点输出：",
+    "stationOutput": "阶段产出：",
     "nextPrefix": "接下来：",
     "step1Label": "步骤 1 · 专家基准",
     "autoBuilt": "自动构建",
@@ -5030,18 +5031,20 @@
     "appliedLabel": "已申请 ✓",
     "clickToPreview": "点击预览",
     "resultLabel": "结果：",
-    "bottomNote": "既可以通过语音或文本手动指导单个情节节点，也可以让 SceneFlow 的 Production Agents 在整场戏中执行操作，同时由您把控最终剪辑权。",
+    "bottomNote": "通过语音或文字微调单个镜头——或让制作智能体自动跑完全部 5 个阶段，由你掌控最终成片。",
     "ctaExamples": "查看可运行示例",
     "ctaStartDirecting": "开始在演播室进行执导",
     "phases": {
-      "plan-sound": "规划与稳健",
-      "visuals-motion": "视觉与动态",
-      "review-ship": "审核、剪辑与发布"
+      "prep": "筹备",
+      "sound": "声音",
+      "visuals": "画面",
+      "review": "审片",
+      "deliver": "交付"
     },
     "stations": {
       "direction": {
         "label": "方向",
-        "phaseLabel": "规划与稳健",
+        "phaseLabel": "1. 筹备",
         "tagline": "在渲染任何一帧画面之前，每一个镜头都已规划完毕。",
         "headline": "以扎实的电影基准为起点——随后执导每一个镜头。",
         "baselineTitle": "完整的逐镜头基准",
@@ -5049,7 +5052,7 @@
         "directorCommand": "将镜头3处理为紧凑的手持越肩镜头，在切镜前让画面在颤抖的手部停留两秒，并将光线调整为冷色调的钠灯光。",
         "directedOutcome": "镜头 3 更新了音频、静态图像及片段提示中的构图、镜头（35mm → 85mm）、画面停留时长和光影氛围，而镜头 1、2 和 4 保持不变。",
         "deliverable": "结构化拍摄指导包（摄影 · 音频 · 音乐 · 静态图像 · 视频片段）",
-        "nextStationLabel": "02 · 音频",
+        "nextStationLabel": "1. 筹备 · 连续性",
         "badges": [
           "全方位覆盖每一次拍摄",
           "语音或文本",
@@ -5057,8 +5060,8 @@
         ]
       },
       "audio": {
-        "label": "音频",
-        "phaseLabel": "规划与稳健",
+        "label": "对白与音效",
+        "phaseLabel": "2. 声音",
         "tagline": "涵盖 70 多种语言的逐镜头对白与音效。",
         "headline": "每个镜头中均包含角色直接对话与具有明确动机的音效。",
         "baselineTitle": "匹配角色的配音与精准同步的音效",
@@ -5066,7 +5069,7 @@
         "directorCommand": "以更低的声音——近乎耳语——说出马库斯的台词，并在停顿处叠加变压器沉重的金属嗡嗡声以及远处的风雪声。",
         "directedOutcome": "人声演绎转为低沉而充满张力的状态，同时两路独立的音效（SFX）分轨与节拍标记精准对齐，并针对所有目标语言音轨保持同步。",
         "deliverable": "分镜头对白与音效分轨（支持 70 多种语言）",
-        "nextStationLabel": "03 · 旁白",
+        "nextStationLabel": "2. 声音 · 旁白",
         "badges": [
           "70多种语言",
           "投屏语音锁定",
@@ -5075,7 +5078,7 @@
       },
       "narration": {
         "label": "旁白",
-        "phaseLabel": "规划与稳健",
+        "phaseLabel": "2. 声音",
         "tagline": "贯穿多个镜头的旁白，推动了故事的发展。",
         "headline": "将定制的旁白叠层穿插融入多个镜头之中。",
         "baselineTitle": "讲述者叠加轨道",
@@ -5083,7 +5086,7 @@
         "directorCommand": "在第2至第4个镜头之间，加入一段语调温暖、引人深思的旁白，阐述这座变电站对这座城市的重要性，并让这段旁白在电弧闪光出现前恰好结束。",
         "directedOutcome": "一段贯穿第2至第4个镜头的连续旁白，包含自然的呼吸停顿，并伴有自动音乐闪避效果。",
         "deliverable": "跨多镜头的连续旁白叠加",
-        "nextStationLabel": "04 · 音乐",
+        "nextStationLabel": "2. 声音 · 音乐",
         "badges": [
           "跨越多个镜头",
           "培训与回忆录",
@@ -5092,7 +5095,7 @@
       },
       "music": {
         "label": "音乐",
-        "phaseLabel": "规划与稳健",
+        "phaseLabel": "2. 声音",
         "tagline": "为情感脉络量身打造的电影级配乐。",
         "headline": "创作并指导能推动场景发展的原创配乐。",
         "baselineTitle": "风格匹配的背景音乐片段",
@@ -5100,7 +5103,7 @@
         "directorCommand": "在沿楼梯下行的过程中，保持弦乐音色稀疏；而在铜制汇流排瞬间点亮的时刻，让低音铜管乐与律动感强烈的打击乐声势骤然增强。",
         "directedOutcome": "动态张力曲线重塑为稀疏的弦乐 → 铜管乐渐强 → 打击乐高潮，精准契合画面上的触发节点。",
         "deliverable": "指定原创配乐分轨",
-        "nextStationLabel": "05 · 连续性",
+        "nextStationLabel": "3. 画面 · 剧照",
         "badges": [
           "自定义配乐片段",
           "张力曲线同步",
@@ -5109,7 +5112,7 @@
       },
       "continuity": {
         "label": "连续性",
-        "phaseLabel": "视觉与动态",
+        "phaseLabel": "1. 筹备",
         "tagline": "8K 主素材至参考素材提取、RGBA 抠像及 JIT 锁定。",
         "headline": "锁定恒定不变的要素。放大 8K 母版画面，获取零漂移的参考依据。",
         "baselineTitle": "场景作用域引用矩阵（Nano Banana 3）",
@@ -5117,7 +5120,7 @@
         "directorCommand": "将已获批的金库全景镜头放大至 8K 分辨率，裁剪出烧焦的控制面板作为固定的道具素材，并将 Marcus 身上那件被雪浸透的橙色连体工作服提取为 RGBA 抠像素材。",
         "directedOutcome": "在保持核心形象不变的同时，8K母版能生成像素级精确的道具与服装参考画面，且无需额外生成成本，更不会覆盖之前的场景。",
         "deliverable": "经核实的演员素材、8K 裁剪道具/场景底板及 RGBA 抠像素材",
-        "nextStationLabel": "06 · 剧照",
+        "nextStationLabel": "2. 声音 · 对白与音效",
         "badges": [
           "8K 缩放至参考画面",
           "RGBA 抠图 (NB3)",
@@ -5126,7 +5129,7 @@
       },
       "stills": {
         "label": "剧照",
-        "phaseLabel": "视觉与动态",
+        "phaseLabel": "3. 画面",
         "tagline": "Nano Banana 3 关键帧、硬遮罩修复及 8K 超分辨率放大。",
         "headline": "设置 4K/8K 动态关键帧，并利用像素级锁定遮罩精细调整各项细节。",
         "baselineTitle": "连续性锁定关键帧与硬遮罩工作室",
@@ -5134,7 +5137,7 @@
         "directorCommand": "仅对头顶上方的遥测显示屏进行遮罩处理，呈现清晰锐利的绿色荧光文字，并将光晕反射效果延伸至湿润的地面——同时确保三位演员及摄像机取景保持像素级的精准锁定。",
         "directedOutcome": "Nano Banana 3 仅重构遮罩显示的区域，同时确保演员面部、服装及背景建筑保持 100% 完整，满足 4K/8K 母版制作要求。",
         "deliverable": "已获批的 4K/8K 动态剧照（已精修蒙版，可直接用于母版制作）",
-        "nextStationLabel": "07 · 精彩片段",
+        "nextStationLabel": "3. 画面 · 片段",
         "badges": [
           "像素锁定蒙版",
           "4K 与 8K 升频",
@@ -5143,7 +5146,7 @@
       },
       "clips": {
         "label": "片段",
-        "phaseLabel": "视觉与动态",
+        "phaseLabel": "3. 画面",
         "tagline": "专为剪入主素材而制作的全动态镜头。",
         "headline": "执导全动态片段，并将其剪辑为场景、章节及母片。",
         "baselineTitle": "运动引导的场景片段",
@@ -5151,7 +5154,7 @@
         "directorCommand": "拍摄第4个镜头时，采用缓慢向前推进的移动镜头（dolly in），并配合头顶闪烁的弧光灯效果——务必保持Mateo的步法稳健自然，避免任何突兀的镜头甩动。",
         "directedOutcome": "全动态片段锁定于经确认的起始帧，具备受控的推拉镜头（dolly）物理效果、逼真的电弧闪烁感，以及干净利落的切入与切出效果。",
         "deliverable": "全动态片段 → 场景、章节与主视频",
-        "nextStationLabel": "08 · FlowDirector",
+        "nextStationLabel": "4. 审片 · FlowDirector",
         "badges": [
           "全动态视频片段",
           "场景 → 章节 → 主控",
@@ -5160,7 +5163,7 @@
       },
       "flowdirector": {
         "label": "FlowDirector",
-        "phaseLabel": "审核、剪辑与发布",
+        "phaseLabel": "4. 审片",
         "tagline": "每一次迭代中的 AI 监制。",
         "headline": "由 AI 专家对静帧、片段及完整场景进行评估，并提供可操作的改进建议。",
         "baselineTitle": "自动化摄影与连贯性审核",
@@ -5168,7 +5171,7 @@
         "directorCommand": "检查第1至6号镜头，确认是否存在连贯性或视线不匹配的问题，并对第4号镜头应用建议的更紧凑构图。",
         "directedOutcome": "FlowDirector 标记出镜头 4 中细微的视线不匹配问题，一键完成精准修复，并将场景就绪度从 86% 提升至 98%。",
         "deliverable": "经质检确认的剧照、片段及场景剪辑",
-        "nextStationLabel": "09 · 混音台",
+        "nextStationLabel": "5. 交付 · 搅拌机",
         "badges": [
           "剧照 · 片段 · 场景",
           "可付诸行动的反馈",
@@ -5177,7 +5180,7 @@
       },
       "mixer": {
         "label": "搅拌机",
-        "phaseLabel": "审核、剪辑与发布",
+        "phaseLabel": "5. 交付",
         "tagline": "对全动态场景拥有完全的编辑控制权。",
         "headline": "在同一个广播时间轴上，精细调整每一次剪辑、音频分轨（stem）及淡入淡出效果。",
         "baselineTitle": "预同步多轨场景组装",
@@ -5185,7 +5188,7 @@
         "directorCommand": "将镜头 2 的开头剪掉半秒，将旁白音量调高 2 dB 以盖过变压器的嗡嗡声，并将音乐尾音延伸至黑场。",
         "directedOutcome": "镜头2的剪辑处理得干脆利落，旁白的自动化曲线在背景嗡嗡声处提升了2分贝，配乐的尾音也平滑地过渡到了淡出效果。",
         "deliverable": "广播级混合全动态场景主控",
-        "nextStationLabel": "10 · 流",
+        "nextStationLabel": "5. 交付 · 流",
         "badges": [
           "多轨道非线性编辑",
           "完全编辑控制权",
@@ -5194,7 +5197,7 @@
       },
       "streams": {
         "label": "流",
-        "phaseLabel": "审核、剪辑与发布",
+        "phaseLabel": "5. 交付",
         "tagline": "一场执导场景，覆盖全球各类语言流。",
         "headline": "基于同一剪辑版本，管理并分发同步的多语言流。",
         "baselineTitle": "主剪辑版 + 本地化流媒体中心",
@@ -5202,13 +5205,22 @@
         "directorCommand": "基于此定剪版本发布西班牙语、日语和葡萄牙语版本，并保留原有的音效与配乐混音。",
         "directedOutcome": "三路本地化配音音频流与主视频、音效及配乐实现帧级精准同步，随时可供全球放映与导出。",
         "deliverable": "多语言全球主数据流",
-        "nextStationLabel": "01 · 走向（下一场景）",
+        "nextStationLabel": "1. 筹备 · 方向",
         "badges": [
           "多语言流",
           "已锁定的音效与配乐",
           "全球配送"
         ]
       }
+    },
+    "stagePrefix": "阶段",
+    "stageToolsLabel": "工具",
+    "stageSummaries": {
+      "prep": "规划镜头调度并锁定角色与场景参考",
+      "sound": "角色配音、旁白解说与定制原声配乐",
+      "visuals": "4K 关键静帧、蒙版精修与全动态视频片段",
+      "review": "AI 视觉质检与一键镜头补拍修复",
+      "deliver": "多轨混剪与 70+ 语言同步配音流"
     }
   },
   "keyFeaturesExtras": {
@@ -5244,7 +5256,7 @@
       },
       "production-stage": {
         "title": "Production Stage",
-        "badge": "10站式影院线路"
+        "badge": "5 阶段场景制作管线"
       },
       "screening-room": {
         "title": "放映室",
@@ -5747,9 +5759,56 @@
       "control": "按镜头下发精准补拍、在混音台微调音轨，或发送白标客户审片门户。"
     },
     "deepDiveTitle": "想深入查看每个工作室房间、智能体与专业控制项？",
-    "deepDiveSubtitle": "前往完整的 7 屏交互式工作室图谱，或在此展开 4 室导览与 10 工位拆解。",
+    "deepDiveSubtitle": "探索完整的 7 屏交互式工作室图谱，或在此展开 4 室导览与 5 阶段制作管线详解。",
     "openAtlasCta": "浏览完整工作室导览",
-    "expandBreakdownCta": "展开工作室导览与工位",
-    "hideBreakdownCta": "收起完整拆解"
+    "expandBreakdownCta": "查看 4 室导览与 5 阶段管线",
+    "hideBreakdownCta": "收起完整拆解",
+    "pipeline5": {
+      "eyebrow": "每个场景内部 · 5 阶段制作管线",
+      "title": "1. 筹备 → 2. 声音 → 3. 画面 → 4. 审片 → 5. 交付",
+      "subtitle": "自动驾驶端到端执行全部 5 个阶段——点击任意阶段查看实时控制面板。",
+      "stages": {
+        "prep": {
+          "label": "筹备",
+          "summary": "规划镜头调度并锁定角色与场景参考",
+          "tools": [
+            "分镜导演",
+            "连续性"
+          ]
+        },
+        "sound": {
+          "label": "声音",
+          "summary": "角色配音、旁白解说与定制原声配乐",
+          "tools": [
+            "对白与音效",
+            "旁白",
+            "音乐"
+          ]
+        },
+        "visuals": {
+          "label": "画面",
+          "summary": "4K 关键静帧、蒙版精修与全动态视频片段",
+          "tools": [
+            "静帧",
+            "视频片段"
+          ]
+        },
+        "review": {
+          "label": "审片",
+          "summary": "AI 视觉质检与一键镜头补拍修复",
+          "tools": [
+            "FlowDirector"
+          ]
+        },
+        "deliver": {
+          "label": "交付",
+          "summary": "多轨混剪与 70+ 语言同步配音流",
+          "tools": [
+            "混音台",
+            "多语流"
+          ]
+        }
+      }
+    }
   }
 }

@@ -573,7 +573,7 @@ export function StudioDoorWalkthroughModal({
                       'w-full rounded-xl border p-3 text-left transition-all cursor-pointer',
                       isCurrent
                         ? 'border-cyan-400/50 bg-cyan-500/10 text-white shadow-[0_0_20px_rgba(34,211,238,0.1)]'
-                        : 'border-white/8 bg-slate-900/55 text-slate-300 hover:border-white/20 hover:bg-slate-900/90 hover:text-white'
+                        : 'border-white/10 bg-slate-900/55 text-slate-300 hover:border-white/20 hover:bg-slate-900/90 hover:text-white'
                     )}
                   >
                     <div className="mb-1 flex items-center justify-between gap-2 text-[11px] font-semibold">

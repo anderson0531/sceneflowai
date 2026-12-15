@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { useLocale, useTranslations } from 'next-intl'
 import {
@@ -33,7 +33,7 @@ const SOCIAL_SERIES_FORMATS = [
   'Cinematic Series & Movies',
   'Documentary Series',
   'Automated Podcast Series',
-  '70+ Language MLA',
+  '70+ Language Dubbing',
 ] as const
 
 const WHITE_LABEL_VERTICALS = [
@@ -58,6 +58,20 @@ export function DualTrackGatewayStrip({
   const setTrack = (track: MonetizeTrackFilter) => {
     setInternalTrack(track)
     onSelectTrack?.(track)
+  }
+
+  // Keep mobile preview card synchronized when track changes externally (e.g. Hero/Header deep links)
+  useEffect(() => {
+    if (activeTrack === 'social' || activeTrack === 'whitelabel') {
+      setMobileCard(activeTrack)
+    }
+  }, [activeTrack])
+
+  const selectMobileCard = (nextCard: MobileCardTab) => {
+    setMobileCard(nextCard)
+    if (currentTrack !== 'all' && currentTrack !== nextCard) {
+      setTrack(nextCard)
+    }
   }
 
   const scrollToTrackTarget = (
@@ -100,7 +114,7 @@ export function DualTrackGatewayStrip({
     >
       <div
         aria-hidden
-        className="pointer-events-none absolute -top-20 left-1/2 h-64 w-[760px] -translate-x-1/2 rounded-full bg-gradient-to-r from-indigo-500/12 via-cyan-500/10 to-emerald-500/12 blur-[120px]"
+        className="pointer-events-none absolute -top-20 left-1/2 h-64 w-[760px] -translate-x-1/2 rounded-full bg-gradient-to-r from-indigo-500/15 via-cyan-500/10 to-emerald-500/15 blur-[120px]"
       />
 
       <div className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
@@ -144,7 +158,7 @@ export function DualTrackGatewayStrip({
             role="tab"
             title={tr('mobileTabSocial', 'Social & Smart TV')}
             aria-selected={mobileCard === 'social'}
-            onClick={() => setMobileCard('social')}
+            onClick={() => selectMobileCard('social')}
             className={`inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-lg px-2.5 py-2 text-xs font-bold transition-colors cursor-pointer ${
               mobileCard === 'social'
                 ? 'bg-indigo-500/25 text-indigo-100 border border-indigo-400/50'
@@ -159,7 +173,7 @@ export function DualTrackGatewayStrip({
             role="tab"
             title={tr('mobileTabWhiteLabel', 'White-Label Studios')}
             aria-selected={mobileCard === 'whitelabel'}
-            onClick={() => setMobileCard('whitelabel')}
+            onClick={() => selectMobileCard('whitelabel')}
             className={`inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-lg px-2.5 py-2 text-xs font-bold transition-colors cursor-pointer ${
               mobileCard === 'whitelabel'
                 ? 'bg-emerald-500/25 text-emerald-100 border border-emerald-400/50'
@@ -218,7 +232,7 @@ export function DualTrackGatewayStrip({
               <p className="mt-4 text-xs leading-relaxed text-slate-300 sm:text-sm">
                 {tr(
                   'social.description',
-                  'Lock one universe in your Continuity Vault and automate recurring episodes across Cinematic Series, Documentaries, and Video Podcasts. Stack YouTube Smart TV mid-roll AdSense ($4–$10+ RPM), automated Shorts/Reels clip packs, 70+ language MLA reach, brand sponsorships, Patreon & Tubi/FAST licensing.'
+                  'Lock one universe in your Continuity Vault and automate recurring episodes across Cinematic Series, Documentaries, and Video Podcasts. Stack YouTube Smart TV mid-roll AdSense ($4–$10+ RPM), automated Shorts/Reels clip packs, 70+ language dubbing reach, brand sponsorships, Patreon & Tubi/FAST licensing.'
                 )}
               </p>
 
@@ -243,7 +257,7 @@ export function DualTrackGatewayStrip({
                     </strong>{' '}
                     {tr(
                       'social.bullets.1.body',
-                      'Batch episode direction, 70+ language MLA audio tracks & Hour-1 YouTube Hype launch alerts'
+                      'Batch episode direction, 70+ language dubbed audio tracks & Hour-1 YouTube Hype launch alerts'
                     )}
                   </span>
                 </li>

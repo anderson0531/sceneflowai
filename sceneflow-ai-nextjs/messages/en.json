@@ -1538,8 +1538,9 @@
     "howToMonetize": "How to Monetize",
     "longformBlueprint": "Longform Blueprint",
     "overviewWhatItIs": "Overview · What SceneFlow Is",
+    "threeStepWorkflow": "3-Step Workflow (Autopilot + Control)",
     "blueprint30Min": "30-Min Blueprint Storyboard",
-    "productionLine10": "10-Station Production Line",
+    "productionLine10": "5-Stage Scene Pipeline",
     "studioAtlasAndFeatures": "Interactive Studio Atlas & Features",
     "overviewMonetize": "Overview · Two Automated Paths",
     "socialSmartTvSub": "Social Media & Smart TV (Cinematic · Docs · Podcasts)",
@@ -1578,8 +1579,7 @@
     "primaryNavigation": "Primary navigation",
     "openMenu": "Open menu",
     "closeMenu": "Close menu",
-    "requestAccess": "Request Access",
-    "threeStepWorkflow": "3-Step Workflow (Autopilot + Control)"
+    "requestAccess": "Request Access"
   },
   "floatingNav": {
     "whoItsFor": "Paths",
@@ -2578,7 +2578,8 @@
     "requestPreLaunchAccess": "Request Pre-Launch Access",
     "videoLanguageCount": "{count, plural, =1 {# language} other {# languages}}",
     "supportingCreditsLine": "Usage-based credits · No agency revenue share · 14 interface languages & 70+ audio tracks",
-    "pricingShort": "Pricing"
+    "pricingShort": "Pricing",
+    "renderedViaCredits": "Rendered via SceneFlow Credits"
   },
   "landingActs": {
     "whatIs": {
@@ -2599,13 +2600,93 @@
       "headline": "Autopilot From Script to 4K Master — With Shot-by-Shot Director Control.",
       "summary": "Go from concept to a shareable 16:9 storyboard in under 30 minutes, run automated scene production, and refine any shot whenever you want precision.",
       "quickLinks": {
+        "threeSteps": "3-Step Workflow",
         "storyboard": "30-Min Storyboard",
         "studioTour": "4-Room Studio Tour",
-        "productionLine": "10-Station Line",
-        "studioAtlas": "Interactive Studio Atlas",
-        "threeSteps": "3-Step Workflow"
+        "productionLine": "5-Stage Pipeline",
+        "studioAtlas": "Interactive Studio Atlas"
       }
     }
+  },
+  "howItWorksSimple": {
+    "autopilotLabel": "Autopilot",
+    "controlLabel": "Director Control",
+    "step1": {
+      "stepLabel": "Step 01",
+      "title": "Blueprint & Continuity Lock",
+      "timing": "~30 min",
+      "summary": "Turn a 1-sentence concept or script into a narrated 16:9 storyboard and lock cast faces, wardrobes, locations, and props once before spending render credits.",
+      "autopilot": "Auto-generates treatment, script, visual reference vault & a shareable storyboard player.",
+      "control": "Revise any scene, assign per-shot wardrobes or location states, and check story strength first."
+    },
+    "step2": {
+      "stepLabel": "Step 02",
+      "title": "Automated Scene Production",
+      "timing": "Autopilot + Override",
+      "summary": "Produce voice-acted dialogue, narration, music, SFX, start/end stills, and video clips automatically across every scene—without prompt slot machines.",
+      "autopilot": "Run the Production Agent to batch-generate audio, keyframes, and clips in continuity order.",
+      "control": "Open Shot Director on any shot to adjust framing, refine pixels in place, or steer motion."
+    },
+    "step3": {
+      "stepLabel": "Step 03",
+      "title": "Review, Dub & Deliver 4K Masters",
+      "timing": "70+ Languages",
+      "summary": "Audit visual continuity with FlowDirector calibrated to your audience bar, mix multi-track sound, dub natively into 70+ languages, and publish or hand off to clients.",
+      "autopilot": "1-click FlowDirector visual QA (Social, Creator, or Cinema bar), native dubbing & 4K export.",
+      "control": "Dispatch targeted pickups per shot, fine-tune audio stems in Mixer, or share branded client portals."
+    },
+    "pipeline5": {
+      "eyebrow": "Inside Every Scene · 5-Stage Production Pipeline",
+      "title": "1. Prep → 2. Sound → 3. Visuals → 4. Review → 5. Deliver",
+      "subtitle": "Autopilot runs all 5 stages end-to-end — click any stage to inspect live controls.",
+      "stages": {
+        "prep": {
+          "label": "Prep",
+          "summary": "Plan camera framing & lock cast/set refs",
+          "tools": [
+            "Direction",
+            "Continuity"
+          ]
+        },
+        "sound": {
+          "label": "Sound",
+          "summary": "Cast voices, voiceover & bespoke score",
+          "tools": [
+            "Dialogue & SFX",
+            "Narration",
+            "Music"
+          ]
+        },
+        "visuals": {
+          "label": "Visuals",
+          "summary": "4K keyframes, masks & full-motion clips",
+          "tools": [
+            "Stills",
+            "Clips"
+          ]
+        },
+        "review": {
+          "label": "Review",
+          "summary": "AI visual QA & 1-click shot pickups",
+          "tools": [
+            "FlowDirector"
+          ]
+        },
+        "deliver": {
+          "label": "Deliver",
+          "summary": "Multi-track cut & 70+ language dubs",
+          "tools": [
+            "Mixer",
+            "Streams"
+          ]
+        }
+      }
+    },
+    "deepDiveTitle": "Want to inspect every room, agent, and control under the hood?",
+    "deepDiveSubtitle": "Explore the full 7-screen Interactive Studio Atlas or expand the 4-room tour & 5-stage pipeline breakdown right here.",
+    "openAtlasCta": "Explore Full Studio Walkthrough",
+    "expandBreakdownCta": "Inspect 4-Room Tour & 5-Stage Pipeline",
+    "hideBreakdownCta": "Hide Full Breakdown"
   },
   "productionExamplesExtras": {
     "genreTabs": {
@@ -2701,16 +2782,18 @@
     "ctaSecondary": "Explore Live Production Examples"
   },
   "sceneProductionLine": {
-    "badge": "Inside the Production Stage · 10-Station Scene Production Line",
+    "badge": "Inside the Production Stage · 5-Stage Scene Pipeline",
     "titleLead": "Start With an Expert Baseline.",
     "titleAccent": "Direct Every Detail in Plain Language.",
-    "subtitle": "Never wrestle with a blank prompt box—and never settle for black-box AI output you can’t refine. SceneFlow builds a cinema-grade baseline across all 10 stations, then gives you the director’s mic to speak or type natural instructions over every shot, track, and frame.",
+    "subtitle": "Never wrestle with a blank prompt box—and never settle for black-box AI output you can’t refine. SceneFlow builds a cinema-grade baseline across all 5 production stages (Prep, Sound, Visuals, Review, Deliver), then gives you the director’s mic to speak or type natural instructions over every shot, track, and frame.",
     "modeBaseline": "1. Expert Baseline",
     "modeDirected": "2. Speak or Type to Direct",
-    "stationPrefix": "Station",
+    "stagePrefix": "Stage",
+    "stageToolsLabel": "Tools",
+    "stationPrefix": "Stage",
     "overrideActive": "Director Override Active · View Baseline",
     "viewingBaseline": "Viewing Baseline · Preview Directed",
-    "stationOutput": "Station Output:",
+    "stationOutput": "Stage Output:",
     "nextPrefix": "Next:",
     "step1Label": "Step 1 · Expert Baseline",
     "autoBuilt": "AUTO-BUILT",
@@ -2718,18 +2801,27 @@
     "appliedLabel": "Applied ✓",
     "clickToPreview": "Click to Preview",
     "resultLabel": "Result:",
-    "bottomNote": "Direct a single beat manually by voice or text—or let SceneFlow’s Production Agents execute across the entire scene while you keep final cut.",
+    "bottomNote": "Direct a single shot manually by voice or text—or let SceneFlow’s Production Agents execute across all 5 stages while you keep final cut.",
     "ctaExamples": "See Playable Examples",
     "ctaStartDirecting": "Start Directing in Studio",
     "phases": {
-      "plan-sound": "Plan & Sound",
-      "visuals-motion": "Visuals & Motion",
-      "review-ship": "Review, Cut & Ship"
+      "prep": "Prep",
+      "sound": "Sound",
+      "visuals": "Visuals",
+      "review": "Review",
+      "deliver": "Deliver"
+    },
+    "stageSummaries": {
+      "prep": "Shot Direction & Continuity locks",
+      "sound": "Dialogue & SFX, Narration & Score",
+      "visuals": "4K Keyframe Stills & Motion Clips",
+      "review": "FlowDirector Visual QA & 1-Click Fixes",
+      "deliver": "Multi-Track Mixer & Global Streams"
     },
     "stations": {
       "direction": {
         "label": "Direction",
-        "phaseLabel": "Plan & Sound",
+        "phaseLabel": "1. Prep",
         "tagline": "Every shot planned before a single frame renders.",
         "headline": "Start from a solid cinema baseline—then direct every shot.",
         "baselineTitle": "Complete Shot-by-Shot Baseline",
@@ -2737,16 +2829,33 @@
         "directorCommand": "Make shot 3 a tight handheld over-the-shoulder, hold two seconds on the trembling hand before the cut, and shift the light to cold sodium vapor.",
         "directedOutcome": "Shot 3 updates framing, lens (35mm → 85mm), hold duration, and lighting mood across audio, stills, and clip prompts—leaving shots 1, 2, and 4 untouched.",
         "deliverable": "Structured Shot Direction Pack (Camera · Audio · Music · Stills · Clips)",
-        "nextStationLabel": "02 · Audio",
+        "nextStationLabel": "1. Prep · Continuity",
         "badges": [
           "Every Shot Covered",
           "Speech or Text",
           "Zero Prompt Syntax"
         ]
       },
+      "continuity": {
+        "label": "Continuity",
+        "phaseLabel": "1. Prep",
+        "tagline": "8K Master-to-Ref extraction, RGBA cutouts & JIT locks.",
+        "headline": "Lock what stays constant. Zoom into 8K masters for zero-drift refs.",
+        "baselineTitle": "Scene-Scoped Reference Matrix (Nano Banana 3)",
+        "baselineSummary": "Combine pre-rendered cast, wardrobe, location, and prop locks with Nano Banana 3 8K master zoom-to-reference crops and transparent RGBA cutouts—extracting pixel-exact detail plates from one master instead of separate drifting generations.",
+        "directorCommand": "Upscale our approved vault establishing shot to 8K, crop the scorched control panel as a locked prop plate, and isolate Marcus’s snow-soaked orange coveralls as an RGBA cutout.",
+        "directedOutcome": "Core identity stays locked while the 8K master yields pixel-exact prop and wardrobe reference plates at $0 extra generation cost—with zero overwrite of earlier scenes.",
+        "deliverable": "Verified Cast, 8K-Cropped Prop/Set Plates & RGBA Cutouts",
+        "nextStationLabel": "2. Sound · Dialogue & SFX",
+        "badges": [
+          "8K Zoom-to-Ref",
+          "RGBA Cutouts (NB3)",
+          "1:1 Identity Lock"
+        ]
+      },
       "audio": {
-        "label": "Audio",
-        "phaseLabel": "Plan & Sound",
+        "label": "Dialogue & SFX",
+        "phaseLabel": "2. Sound",
         "tagline": "Shot-by-shot dialogue & SFX in 70+ languages.",
         "headline": "Direct character dialogue and motivated SFX on every shot.",
         "baselineTitle": "Cast-Matched Voices & Timed SFX",
@@ -2754,7 +2863,7 @@
         "directorCommand": "Deliver Marcus’s line quieter—almost under his breath—and layer a heavy metallic transformer hum plus distant snow-wind under the pause.",
         "directedOutcome": "Vocal delivery shifts to hushed tension while two discrete SFX stems lock to the beat markers, synced for all target language tracks.",
         "deliverable": "Per-Shot Dialogue & SFX Stems (70+ Languages Ready)",
-        "nextStationLabel": "03 · Narration",
+        "nextStationLabel": "2. Sound · Narration",
         "badges": [
           "70+ Languages",
           "Cast Voice Lock",
@@ -2763,7 +2872,7 @@
       },
       "narration": {
         "label": "Narration",
-        "phaseLabel": "Plan & Sound",
+        "phaseLabel": "2. Sound",
         "tagline": "Multi-shot voiceover that carries the story forward.",
         "headline": "Weave custom narration overlays across multiple shots.",
         "baselineTitle": "Storyteller Overlay Track",
@@ -2771,7 +2880,7 @@
         "directorCommand": "Add a warm, reflective narrator bridge across shots 2 through 4 explaining why this substation mattered to the city, landing just before the arc flash.",
         "directedOutcome": "A continuous multi-shot narration ribbon spans cuts 2–4 with natural breathing pauses and automatic music ducking.",
         "deliverable": "Continuous Multi-Shot Narration Overlay",
-        "nextStationLabel": "04 · Music",
+        "nextStationLabel": "2. Sound · Music",
         "badges": [
           "Spans Multiple Shots",
           "Training & Memoirs",
@@ -2780,7 +2889,7 @@
       },
       "music": {
         "label": "Music",
-        "phaseLabel": "Plan & Sound",
+        "phaseLabel": "2. Sound",
         "tagline": "Bespoke cinematic score directed to the emotional arc.",
         "headline": "Generate and direct original scores that advance the scene.",
         "baselineTitle": "Genre-Matched Underscore Cue",
@@ -2788,50 +2897,33 @@
         "directorCommand": "Hold the strings sparse through the stairwell descent, then swell low brass and pulsing percussion the moment the copper busbars ignite.",
         "directedOutcome": "Dynamic tension curve reshapes to sparse strings → brass swell → percussive peak, hitting the exact ignition beat on frame.",
         "deliverable": "Directed Original Score Stem",
-        "nextStationLabel": "05 · Continuity",
+        "nextStationLabel": "3. Visuals · Stills",
         "badges": [
           "Custom Score Cues",
           "Tension-Curve Sync",
           "Dialogue Headroom"
         ]
       },
-      "continuity": {
-        "label": "Continuity",
-        "phaseLabel": "Visuals & Motion",
-        "tagline": "8K Master-to-Ref extraction, RGBA cutouts & JIT locks.",
-        "headline": "Lock what stays constant. Zoom into 8K masters for zero-drift refs.",
-        "baselineTitle": "Scene-Scoped Reference Matrix (Nano Banana 3)",
-        "baselineSummary": "Combine pre-rendered cast, wardrobe, location, and prop locks with Nano Banana 3 8K master zoom-to-reference crops and transparent RGBA cutouts—extracting pixel-exact detail plates from one master instead of separate drifting generations.",
-        "directorCommand": "Upscale our approved vault establishing shot to 8K, crop the scorched control panel as a locked prop plate, and isolate Marcus’s snow-soaked orange coveralls as an RGBA cutout.",
-        "directedOutcome": "Core identity stays locked while the 8K master yields pixel-exact prop and wardrobe reference plates at $0 extra generation cost—with zero overwrite of earlier scenes.",
-        "deliverable": "Verified Cast, 8K-Cropped Prop/Set Plates & RGBA Cutouts",
-        "nextStationLabel": "06 · Stills",
-        "badges": [
-          "8K Zoom-to-Ref",
-          "RGBA Cutouts (NB3)",
-          "1:1 Identity Lock"
-        ]
-      },
       "stills": {
         "label": "Stills",
-        "phaseLabel": "Visuals & Motion",
+        "phaseLabel": "3. Visuals",
         "tagline": "Nano Banana 3 keyframes, hard-mask fixes & 8K upscale.",
         "headline": "Stage 4K/8K action keyframes—and fix any detail with pixel-locked masks.",
         "baselineTitle": "Continuity-Locked Keyframes & Hard-Mask Studio",
-        "baselineSummary": "Generate crisp action stills ready for 4K Cinema Cuts or exact motion pre-vis, then paint a Nano Banana 3 hard mask to repair a single prop, sign, or hand while locking all unmasked pixels untouched.",
+        "baselineSummary": "Generate crisp action stills ready for 4K Cinema Cuts or exact motion keyframes, then paint a Nano Banana 3 hard mask to repair a single prop, sign, or hand while locking all unmasked pixels untouched.",
         "directorCommand": "Mask just the overhead telemetry display to crisp green phosphor text and push corona reflections across the wet floor—keep all three actors and camera framing pixel-locked.",
         "directedOutcome": "Nano Banana 3 regenerates only the masked display region while keeping cast faces, wardrobe, and background architecture 100% intact, ready for 4K/8K mastering.",
         "deliverable": "Approved 4K/8K Action Stills (Mask-Refined & Master Ready)",
-        "nextStationLabel": "07 · Clips",
+        "nextStationLabel": "3. Visuals · Clips",
         "badges": [
           "Pixel-Locked Masks",
           "4K & 8K Upscale",
-          "Exact Motion Pre-Vis"
+          "Start/End Keyframes"
         ]
       },
       "clips": {
         "label": "Clips",
-        "phaseLabel": "Visuals & Motion",
+        "phaseLabel": "3. Visuals",
         "tagline": "Full-motion shots built to cut into masters.",
         "headline": "Direct full-motion clips that edit into scenes, chapters & masters.",
         "baselineTitle": "Motion-Directed Scene Clips",
@@ -2839,7 +2931,7 @@
         "directorCommand": "Give shot 4 a slow forward dolly with flickering overhead arc light—keep Mateo’s footwork grounded and natural with zero camera whip.",
         "directedOutcome": "Full-motion clip locks to the approved start frame with controlled dolly physics, realistic arc flicker, and clean cut-in/cut-out tails.",
         "deliverable": "Full-Motion Clips → Scene, Chapter & Master Videos",
-        "nextStationLabel": "08 · FlowDirector",
+        "nextStationLabel": "4. Review · FlowDirector",
         "badges": [
           "Full-Motion Clips",
           "Scene → Chapter → Master",
@@ -2848,24 +2940,24 @@
       },
       "flowdirector": {
         "label": "FlowDirector",
-        "phaseLabel": "Review, Cut & Ship",
-        "tagline": "Your AI supervising director on every pass.",
+        "phaseLabel": "4. Review",
+        "tagline": "Your AI supervising director calibrated to your audience bar.",
         "headline": "Expert AI review of stills, clips & full scenes—with actionable fixes.",
         "baselineTitle": "Automated Cinematography & Continuity Audit",
-        "baselineSummary": "FlowDirector inspects every still, motion clip, and assembled scene—surfacing continuity drift, eye-line breaks, pacing dips, and actionable fixes.",
+        "baselineSummary": "FlowDirector inspects every still, motion clip, and assembled scene—calibrated for Social, Creator, or Cinema standards—surfacing continuity drift, eye-line breaks, and one-click pickups.",
         "directorCommand": "Audit shots 1 through 6 for any continuity or eye-line mismatches and apply the recommended framing tighten on shot 4.",
         "directedOutcome": "FlowDirector flags a subtle eye-line mismatch on shot 4, applies the surgical fix in one click, and raises scene readiness from 86% to 98%.",
         "deliverable": "QC-Verified Stills, Clips & Scene Cut",
-        "nextStationLabel": "09 · Mixer",
+        "nextStationLabel": "5. Deliver · Mixer",
         "badges": [
           "Stills · Clips · Scene",
-          "Actionable Feedback",
+          "Social / Creator / Cinema Bar",
           "1-Click Apply"
         ]
       },
       "mixer": {
         "label": "Mixer",
-        "phaseLabel": "Review, Cut & Ship",
+        "phaseLabel": "5. Deliver",
         "tagline": "Full editorial control over the full-motion scene.",
         "headline": "Fine-tune every cut, stem, and fade in one broadcast timeline.",
         "baselineTitle": "Pre-Synced Multi-Track Scene Assembly",
@@ -2873,7 +2965,7 @@
         "directorCommand": "Trim half a second off the head of shot 2, bring the narration up 2 dB over the transformer hum, and extend the music tail into black.",
         "directedOutcome": "Shot 2 tightens cleanly, the narration automation curve lifts +2 dB across the hum, and the score tail resolves smoothly into the fade-out.",
         "deliverable": "Broadcast-Mixed Full-Motion Scene Master",
-        "nextStationLabel": "10 · Streams",
+        "nextStationLabel": "5. Deliver · Streams",
         "badges": [
           "Multi-Track NLE",
           "Full Edit Control",
@@ -2882,7 +2974,7 @@
       },
       "streams": {
         "label": "Streams",
-        "phaseLabel": "Review, Cut & Ship",
+        "phaseLabel": "5. Deliver",
         "tagline": "One directed scene. Every global language stream.",
         "headline": "Manage and ship synchronized multi-language streams from one cut.",
         "baselineTitle": "Master Cut + Localized Stream Hub",
@@ -2890,7 +2982,7 @@
         "directorCommand": "Publish Spanish, Japanese, and Portuguese streams from this locked cut, keeping the original SFX and score mix intact.",
         "directedOutcome": "Three localized vocal streams snap into frame-accurate phase with the master video, SFX, and score—ready for global screening and export.",
         "deliverable": "Multi-Language Global Master Streams",
-        "nextStationLabel": "01 · Direction (Next Scene)",
+        "nextStationLabel": "1. Prep · Direction (Next Scene)",
         "badges": [
           "Multi-Language Streams",
           "Locked SFX & Score",
@@ -2933,7 +3025,7 @@
       },
       "production-stage": {
         "title": "Production Stage",
-        "badge": "10-Station Cinema Line"
+        "badge": "5-Stage Scene Pipeline"
       },
       "screening-room": {
         "title": "Screening Room",
@@ -2956,9 +3048,9 @@
         "Cinematic Series & Movies",
         "Documentary Series",
         "Automated Podcast Series",
-        "70+ Language MLA"
+        "70+ Language Dubbing"
       ],
-      "description": "Lock one universe in your Continuity Vault and automate recurring episodes across Cinematic Series, Documentaries, and Video Podcasts. Stack YouTube Smart TV mid-roll AdSense ($4–$10+ RPM), automated Shorts/Reels clip packs, 70+ language MLA reach, brand sponsorships, Patreon & Tubi/FAST licensing.",
+      "description": "Lock one universe in your Continuity Vault and automate recurring episodes across Cinematic Series, Documentaries, and Video Podcasts. Stack YouTube Smart TV mid-roll AdSense ($4–$10+ RPM), automated Shorts/Reels clip packs, 70+ language dubbing reach, brand sponsorships, Patreon & Tubi/FAST licensing.",
       "bullets": [
         {
           "lead": "Under 30 min:",
@@ -2966,7 +3058,7 @@
         },
         {
           "lead": "Automated Series Pipeline:",
-          "body": "Batch episode direction, 70+ language MLA audio tracks & Hour-1 YouTube Hype launch alerts"
+          "body": "Batch episode direction, 70+ language dubbed audio tracks & Hour-1 YouTube Hype launch alerts"
         },
         {
           "lead": "",
@@ -3013,7 +3105,7 @@
     "eyebrow": "Path 1 · Social Media & Smart TV Monetization · With Automation",
     "titleLead": "Automate Cinematic, Documentary & Podcast Series.",
     "titleAccent": "Own Smart TV & Social Reach.",
-    "subtitle": "Audiences increasingly watch more YouTube documentaries, indie cinema features, and video podcast series on living-room Smart TVs than legacy streaming apps. Lock one Series Bible, automate repeatable episode production and 70+ language MLA dubs, and stack five compounding social & streaming revenue layers.",
+    "subtitle": "Audiences increasingly watch more YouTube documentaries, indie cinema features, and video podcast series on living-room Smart TVs than legacy streaming apps. Lock one Series Bible, automate repeatable episode production and 70+ language dubbing, and stack five compounding social & streaming revenue layers.",
     "smartTvCaption": "30–60 Min Living-Room Smart TV Format",
     "smartTvBadge": "100x Shorts RPM",
     "mobileTabs": {
@@ -3038,11 +3130,11 @@
         "badge": "Lane 3 · Podcast Series",
         "metric": "Automated Cadence",
         "title": "Automated Video Podcast & Visual-Essay Series",
-        "body": "Run weekly multi-host shows, investigative explainers, or commentary networks with consistent studio sets and cloned/licensed voices. Automatically generate full 16:9 YouTube & Spotify Video episodes, 70+ language MLA dubs, and vertical Shorts/Reels highlight clips for omnichannel sponsorship revenue."
+        "body": "Run weekly multi-host shows, investigative explainers, or commentary networks with consistent studio sets and cloned/licensed voices. Automatically generate full 16:9 YouTube & Spotify Video episodes, 70+ language audio dubs, and vertical Shorts/Reels highlight clips for omnichannel sponsorship revenue."
       }
     },
     "stackTitle": "The 5-Layer Indie AI Studio Revenue Stack",
-    "stackSubtitle": "AdSense ($1.50–$10+ RPM) · 70+ MLA · $15–$35 CPM Sponsors · Patreon · Tubi/FAST (100% IP)",
+    "stackSubtitle": "AdSense ($1.50–$10+ RPM) · 70+ Dubs · $15–$35 CPM Sponsors · Patreon · Tubi/FAST (100% IP)",
     "stackNote": "One continuity-locked IP catalog · Five compounding income streams",
     "layers": [
       {
@@ -3052,7 +3144,7 @@
       },
       {
         "tag": "2x–4x Global Reach",
-        "title": "70+ Language MLA Multiplier",
+        "title": "70+ Language Dubbing Multiplier",
         "detail": "Attach native Spanish, Portuguese, Hindi, Arabic, Japanese, and Thai audio tracks inside the same YouTube video via Multi-Language Audio without re-editing visuals."
       },
       {
@@ -3072,7 +3164,7 @@
       }
     ],
     "safeguardBadge": "Built to Pass YouTube’s Inauthentic Content Policy & Protect Ad RPM",
-    "safeguardBody": "YouTube demonetizes generic prompt-spammed clips—but actively rewards original, human-directed narrative films. SceneFlow replaces 6 disconnected subscriptions with Audience Resonance™ story QA, Continuity Vault locks, Hybrid Veo/Kling motion, 70+ language MLA sync, and Hour-1 Hype Launch Alerts.",
+    "safeguardBody": "YouTube demonetizes generic prompt-spammed clips—but actively rewards original, human-directed narrative films. SceneFlow replaces 6 disconnected subscriptions with Audience Resonance™ story QA, Continuity Vault locks, Hybrid Veo/Kling motion, 70+ language audio dubbing, and Hour-1 Hype Launch Alerts.",
     "safeguardBullets": [
       "Real storyline retention (not random clips)",
       "Built-in 7-Day YouTube Hype email triggers",
@@ -3083,6 +3175,12 @@
     "ctaCompare": "Compare Creator & Studio Plans"
   },
   "videoServicesExtras": {
+    "realEstateHubEyebrow": "Dedicated White-Label Verticals · Real Estate 8K 360° Tours™ & Memoirs",
+    "realEstateHubTitle": "Launch a Real Estate 8K 360° Tour Studio, Life Memoir Service, or Indie Agency",
+    "realEstateHubDesc": "Explore dedicated vertical playbooks—including interactive 8K 360° room orbiters, Before/After remodel staging, and native EN/ES/JA/TH Agent Sync on our Real Estate hub.",
+    "realEstateHubCta": "Real Estate & 8K 360° Tours",
+    "memoirHubCta": "Video Memoirs",
+    "indieStudiosHubCta": "Indie & Brand Studios",
     "pathBadge": "Path 2 · White-Label Client Studios",
     "mobileStrip": {
       "blueprint": "Blueprint",
@@ -3145,13 +3243,7 @@
       "item1Body": "45,000 included cr/mo (~$0.0133/cr bundled) fuels ~75 Express 4K orders (~600 cr each) at $149 client fee = $11,175/mo gross on 0% SceneFlow rev share.",
       "item2Lead": "Mixed Luxury Brokerage & Agency Slate:",
       "item2Body": "10 Full-Motion 4K tours (~34,000 cr @ $599) + 18 Express tours (~10,800 cr @ $149) = $8,672/mo gross before $250 / 25,000 cr ($0.0100/cr) top-ups."
-    },
-    "realEstateHubEyebrow": "Dedicated White-Label Verticals · Real Estate 8K 360° Tours™ & Memoirs",
-    "realEstateHubTitle": "Launch a Real Estate 8K 360° Tour Studio, Life Memoir Service, or Indie Agency",
-    "realEstateHubDesc": "Explore dedicated vertical playbooks—including interactive 8K 360° room orbiters, Before/After remodel staging, and native EN/ES/JA/TH Agent Sync on our Real Estate hub.",
-    "realEstateHubCta": "Real Estate & 8K 360° Tours",
-    "memoirHubCta": "Video Memoirs",
-    "indieStudiosHubCta": "Indie & Brand Studios"
+    }
   },
   "immersiveTour": {
     "eyebrowPrimary": "Optional Real Estate Add-On · SceneFlow Immersive Tour™",
@@ -5715,38 +5807,5 @@
     "mute": "Mute",
     "unmute": "Unmute",
     "expandVideo": "Expand Video"
-  },
-  "howItWorksSimple": {
-    "autopilotLabel": "Autopilot",
-    "controlLabel": "Director Control",
-    "step1": {
-      "stepLabel": "Step 01",
-      "title": "Blueprint & Continuity Lock",
-      "timing": "~30 min",
-      "summary": "Turn a 1-sentence concept or script into a narrated 16:9 storyboard and lock cast faces, wardrobes, locations, and props once before spending render credits.",
-      "autopilot": "Auto-generates treatment, script, visual reference vault & a shareable storyboard player.",
-      "control": "Revise any scene, assign per-shot wardrobes or location states, and check story strength first."
-    },
-    "step2": {
-      "stepLabel": "Step 02",
-      "title": "Automated Scene Production",
-      "timing": "Autopilot + Override",
-      "summary": "Produce voice-acted dialogue, narration, music, SFX, start/end stills, and video clips automatically across every scene—without prompt slot machines.",
-      "autopilot": "Run the Production Agent to batch-generate audio, keyframes, and clips in continuity order.",
-      "control": "Open Shot Director on any shot to adjust framing, refine pixels in place, or steer motion."
-    },
-    "step3": {
-      "stepLabel": "Step 03",
-      "title": "Review, Dub & Deliver 4K Masters",
-      "timing": "70+ Languages",
-      "summary": "Audit visual continuity with FlowDirector calibrated to your audience bar, mix multi-track sound, dub natively into 70+ languages, and publish or hand off to clients.",
-      "autopilot": "1-click FlowDirector visual QA (Social, Creator, or Cinema bar), native dubbing & 4K export.",
-      "control": "Dispatch targeted pickups per shot, fine-tune audio stems in Mixer, or share branded client portals."
-    },
-    "deepDiveTitle": "Want to inspect every room, agent, and control under the hood?",
-    "deepDiveSubtitle": "Explore the full 7-screen Interactive Studio Atlas or expand the 4-room tour & 10-station breakdown right here.",
-    "openAtlasCta": "Explore Full Studio Walkthrough",
-    "expandBreakdownCta": "Inspect Studio Tour & Stations",
-    "hideBreakdownCta": "Hide Full Breakdown"
   }
 }

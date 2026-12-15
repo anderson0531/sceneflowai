@@ -7,7 +7,7 @@
  */
 
 import {
-  SCENE_PRODUCTION_LINE_PHASES,
+  SCENE_PIPELINE_STAGES,
   SCENE_PRODUCTION_STATIONS,
 } from '@/config/landing/sceneProductionLine'
 
@@ -19,7 +19,7 @@ export const NAV_EXTRAS_COPY = {
   overviewWhatItIs: 'Overview · What SceneFlow Is',
   threeStepWorkflow: '3-Step Workflow (Autopilot + Control)',
   blueprint30Min: '30-Min Blueprint Storyboard',
-  productionLine10: '10-Station Production Line',
+  productionLine10: '5-Stage Scene Pipeline',
   studioAtlasAndFeatures: 'Interactive Studio Atlas & Features',
   overviewMonetize: 'Overview · Two Automated Paths',
   socialSmartTvSub: 'Social Media & Smart TV (Cinematic · Docs · Podcasts)',
@@ -42,6 +42,7 @@ export const HERO_EXTRAS_COPY = {
   supportingCreditsLine:
     'Usage-based credits · No agency revenue share · 14 interface languages & 70+ audio tracks',
   pricingShort: 'Pricing',
+  renderedViaCredits: 'Rendered via SceneFlow Credits',
 } as const
 
 export const LANDING_ACTS_COPY = {
@@ -68,7 +69,7 @@ export const LANDING_ACTS_COPY = {
       threeSteps: '3-Step Workflow',
       storyboard: '30-Min Storyboard',
       studioTour: '4-Room Studio Tour',
-      productionLine: '10-Station Line',
+      productionLine: '5-Stage Pipeline',
       studioAtlas: 'Interactive Studio Atlas',
     },
   },
@@ -169,17 +170,19 @@ export const BLUEPRINT_SPOTLIGHT_COPY = {
 } as const
 
 export const SCENE_PRODUCTION_LINE_COPY = {
-  badge: 'Inside the Production Stage · 10-Station Scene Production Line',
+  badge: 'Inside the Production Stage · 5-Stage Scene Pipeline',
   titleLead: 'Start With an Expert Baseline.',
   titleAccent: 'Direct Every Detail in Plain Language.',
   subtitle:
-    'Never wrestle with a blank prompt box—and never settle for black-box AI output you can’t refine. SceneFlow builds a cinema-grade baseline across all 10 stations, then gives you the director’s mic to speak or type natural instructions over every shot, track, and frame.',
+    'Never wrestle with a blank prompt box—and never settle for black-box AI output you can’t refine. SceneFlow builds a cinema-grade baseline across all 5 production stages (Prep, Sound, Visuals, Review, Deliver), then gives you the director’s mic to speak or type natural instructions over every shot, track, and frame.',
   modeBaseline: '1. Expert Baseline',
   modeDirected: '2. Speak or Type to Direct',
-  stationPrefix: 'Station',
+  stagePrefix: 'Stage',
+  stageToolsLabel: 'Tools',
+  stationPrefix: 'Stage',
   overrideActive: 'Director Override Active · View Baseline',
   viewingBaseline: 'Viewing Baseline · Preview Directed',
-  stationOutput: 'Station Output:',
+  stationOutput: 'Stage Output:',
   nextPrefix: 'Next:',
   step1Label: 'Step 1 · Expert Baseline',
   autoBuilt: 'AUTO-BUILT',
@@ -188,10 +191,11 @@ export const SCENE_PRODUCTION_LINE_COPY = {
   clickToPreview: 'Click to Preview',
   resultLabel: 'Result:',
   bottomNote:
-    'Direct a single beat manually by voice or text—or let SceneFlow’s Production Agents execute across the entire scene while you keep final cut.',
+    'Direct a single shot manually by voice or text—or let SceneFlow’s Production Agents execute across all 5 stages while you keep final cut.',
   ctaExamples: 'See Playable Examples',
   ctaStartDirecting: 'Start Directing in Studio',
-  phases: Object.fromEntries(SCENE_PRODUCTION_LINE_PHASES.map((p) => [p.id, p.label])),
+  phases: Object.fromEntries(SCENE_PIPELINE_STAGES.map((p) => [p.id, p.label])),
+  stageSummaries: Object.fromEntries(SCENE_PIPELINE_STAGES.map((p) => [p.id, p.summary])),
   stations: Object.fromEntries(
     SCENE_PRODUCTION_STATIONS.map((s) => [
       s.id,
@@ -232,7 +236,7 @@ export const KEY_FEATURES_EXTRAS_COPY = {
     'series-room': { title: 'Series Room', badge: 'Shared Bible & Canon' },
     'producer-team': { title: 'Producer & Team', badge: 'Agency & White-Label' },
     'blueprint-room': { title: 'Blueprint Room', badge: 'Script & Resonance QA' },
-    'production-stage': { title: 'Production Stage', badge: '10-Station Cinema Line' },
+    'production-stage': { title: 'Production Stage', badge: '5-Stage Scene Pipeline' },
     'screening-room': { title: 'Screening Room', badge: 'Review & Global Export' },
   },
 } as const
@@ -253,10 +257,10 @@ export const MONETIZE_HUB_COPY = {
       'Cinematic Series & Movies',
       'Documentary Series',
       'Automated Podcast Series',
-      '70+ Language MLA',
+      '70+ Language Dubbing',
     ],
     description:
-      'Lock one universe in your Continuity Vault and automate recurring episodes across Cinematic Series, Documentaries, and Video Podcasts. Stack YouTube Smart TV mid-roll AdSense ($4–$10+ RPM), automated Shorts/Reels clip packs, 70+ language MLA reach, brand sponsorships, Patreon & Tubi/FAST licensing.',
+      'Lock one universe in your Continuity Vault and automate recurring episodes across Cinematic Series, Documentaries, and Video Podcasts. Stack YouTube Smart TV mid-roll AdSense ($4–$10+ RPM), automated Shorts/Reels clip packs, 70+ language dubbing reach, brand sponsorships, Patreon & Tubi/FAST licensing.',
     bullets: [
       {
         lead: 'Under 30 min:',
@@ -264,7 +268,7 @@ export const MONETIZE_HUB_COPY = {
       },
       {
         lead: 'Automated Series Pipeline:',
-        body: 'Batch episode direction, 70+ language MLA audio tracks & Hour-1 YouTube Hype launch alerts',
+        body: 'Batch episode direction, 70+ language dubbed audio tracks & Hour-1 YouTube Hype launch alerts',
       },
       {
         lead: '',
@@ -314,7 +318,7 @@ export const INDIE_MONETIZATION_COPY = {
   titleLead: 'Automate Cinematic, Documentary & Podcast Series.',
   titleAccent: 'Own Smart TV & Social Reach.',
   subtitle:
-    'Audiences increasingly watch more YouTube documentaries, indie cinema features, and video podcast series on living-room Smart TVs than legacy streaming apps. Lock one Series Bible, automate repeatable episode production and 70+ language MLA dubs, and stack five compounding social & streaming revenue layers.',
+    'Audiences increasingly watch more YouTube documentaries, indie cinema features, and video podcast series on living-room Smart TVs than legacy streaming apps. Lock one Series Bible, automate repeatable episode production and 70+ language dubbing, and stack five compounding social & streaming revenue layers.',
   smartTvCaption: '30–60 Min Living-Room Smart TV Format',
   smartTvBadge: '100x Shorts RPM',
   mobileTabs: {
@@ -339,12 +343,12 @@ export const INDIE_MONETIZATION_COPY = {
       badge: 'Lane 3 · Podcast Series',
       metric: 'Automated Cadence',
       title: 'Automated Video Podcast & Visual-Essay Series',
-      body: 'Run weekly multi-host shows, investigative explainers, or commentary networks with consistent studio sets and cloned/licensed voices. Automatically generate full 16:9 YouTube & Spotify Video episodes, 70+ language MLA dubs, and vertical Shorts/Reels highlight clips for omnichannel sponsorship revenue.',
+      body: 'Run weekly multi-host shows, investigative explainers, or commentary networks with consistent studio sets and cloned/licensed voices. Automatically generate full 16:9 YouTube & Spotify Video episodes, 70+ language audio dubs, and vertical Shorts/Reels highlight clips for omnichannel sponsorship revenue.',
     },
   },
   stackTitle: 'The 5-Layer Indie AI Studio Revenue Stack',
   stackSubtitle:
-    'AdSense ($1.50–$10+ RPM) · 70+ MLA · $15–$35 CPM Sponsors · Patreon · Tubi/FAST (100% IP)',
+    'AdSense ($1.50–$10+ RPM) · 70+ Dubs · $15–$35 CPM Sponsors · Patreon · Tubi/FAST (100% IP)',
   stackNote: 'One continuity-locked IP catalog · Five compounding income streams',
   layers: [
     {
@@ -355,7 +359,7 @@ export const INDIE_MONETIZATION_COPY = {
     },
     {
       tag: '2x–4x Global Reach',
-      title: '70+ Language MLA Multiplier',
+      title: '70+ Language Dubbing Multiplier',
       detail:
         'Attach native Spanish, Portuguese, Hindi, Arabic, Japanese, and Thai audio tracks inside the same YouTube video via Multi-Language Audio without re-editing visuals.',
     },
@@ -380,7 +384,7 @@ export const INDIE_MONETIZATION_COPY = {
   ],
   safeguardBadge: 'Built to Pass YouTube’s Inauthentic Content Policy & Protect Ad RPM',
   safeguardBody:
-    'YouTube demonetizes generic prompt-spammed clips—but actively rewards original, human-directed narrative films. SceneFlow replaces 6 disconnected subscriptions with Audience Resonance™ story QA, Continuity Vault locks, Hybrid Veo/Kling motion, 70+ language MLA sync, and Hour-1 Hype Launch Alerts.',
+    'YouTube demonetizes generic prompt-spammed clips—but actively rewards original, human-directed narrative films. SceneFlow replaces 6 disconnected subscriptions with Audience Resonance™ story QA, Continuity Vault locks, Hybrid Veo/Kling motion, 70+ language audio dubbing, and Hour-1 Hype Launch Alerts.',
   safeguardBullets: [
     'Real storyline retention (not random clips)',
     'Built-in 7-Day YouTube Hype email triggers',
@@ -427,11 +431,43 @@ export const HOW_IT_WORKS_SIMPLE_COPY = {
     control:
       'Dispatch targeted pickups per shot, fine-tune audio stems in Mixer, or share branded client portals.',
   },
+  pipeline5: {
+    eyebrow: 'Inside Every Scene · 5-Stage Production Pipeline',
+    title: '1. Prep → 2. Sound → 3. Visuals → 4. Review → 5. Deliver',
+    subtitle: 'Autopilot runs all 5 stages end-to-end — click any stage to inspect live controls.',
+    stages: {
+      prep: {
+        label: 'Prep',
+        summary: 'Plan camera framing & lock cast/set refs',
+        tools: ['Direction', 'Continuity'],
+      },
+      sound: {
+        label: 'Sound',
+        summary: 'Cast voices, voiceover & bespoke score',
+        tools: ['Dialogue & SFX', 'Narration', 'Music'],
+      },
+      visuals: {
+        label: 'Visuals',
+        summary: '4K keyframes, masks & full-motion clips',
+        tools: ['Stills', 'Clips'],
+      },
+      review: {
+        label: 'Review',
+        summary: 'AI visual QA & 1-click shot pickups',
+        tools: ['FlowDirector'],
+      },
+      deliver: {
+        label: 'Deliver',
+        summary: 'Multi-track cut & 70+ language dubs',
+        tools: ['Mixer', 'Streams'],
+      },
+    },
+  },
   deepDiveTitle: 'Want to inspect every room, agent, and control under the hood?',
   deepDiveSubtitle:
-    'Explore the full 7-screen Interactive Studio Atlas or expand the 4-room tour & 10-station breakdown right here.',
+    'Explore the full 7-screen Interactive Studio Atlas or expand the 4-room tour & 5-stage pipeline breakdown right here.',
   openAtlasCta: 'Explore Full Studio Walkthrough',
-  expandBreakdownCta: 'Inspect Studio Tour & Stations',
+  expandBreakdownCta: 'Inspect 4-Room Tour & 5-Stage Pipeline',
   hideBreakdownCta: 'Hide Full Breakdown',
 } as const
 

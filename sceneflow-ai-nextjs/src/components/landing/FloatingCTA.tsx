@@ -80,7 +80,7 @@ export default function FloatingCTA() {
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, y: 100 }}
           transition={{ type: 'spring', stiffness: 300, damping: 30 }}
-          className="xl:hidden fixed bottom-0 left-0 right-0 z-50 px-4 sm:px-5 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] bg-gradient-to-t from-slate-950 via-slate-950/98 to-slate-950/92 border-t border-slate-800/60 backdrop-blur-md"
+          className="xl:hidden fixed bottom-0 left-0 right-0 z-50 px-4 sm:px-5 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] bg-gradient-to-t from-slate-950 via-slate-950/95 to-slate-950/90 border-t border-slate-800/60 backdrop-blur-md"
         >
           <div className="flex w-full items-center gap-2 max-w-md mx-auto">
             <button

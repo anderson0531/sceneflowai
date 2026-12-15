@@ -168,7 +168,7 @@ export function FounderSection() {
                     </div>
                     <div>
                       <h4 className="text-white font-medium text-sm">{item.title}</h4>
-                      <p className="text-gray-500 text-xs mt-0.5">{item.description}</p>
+                      <p className="text-slate-400 text-xs mt-0.5">{item.description}</p>
                     </div>
                   </motion.div>
                 ))}
@@ -191,7 +191,7 @@ export function FounderSection() {
               '“SceneFlow Studio is the commercial showcase for Google’s generative AI video capabilities. Our success directly validates Veo 3.1, Imagen 3, and Gemini 3.1 Pro as production-ready creative tools.”'
             )}
           </blockquote>
-          <p className="text-gray-500 mt-4">{tr('attribution', '— Brian Anderson, Founder')}</p>
+          <p className="text-slate-400 mt-4">{tr('attribution', '— Brian Anderson, Founder')}</p>
         </motion.div>
       </div>
     </section>

@@ -1561,7 +1561,7 @@
     "longformBlueprint": "Testo esteso Blueprint",
     "overviewWhatItIs": "Panoramica · Cos'è SceneFlow",
     "blueprint30Min": "Storyboard Blueprint da 30 minuti",
-    "productionLine10": "Linea di produzione a 10 stazioni",
+    "productionLine10": "Pipeline di scena in 5 fasi",
     "studioAtlasAndFeatures": "Atlante interattivo dello studio e funzionalità",
     "overviewMonetize": "Panoramica · Due percorsi automatizzati",
     "socialSmartTvSub": "Social media e Smart TV (Cinema · Documentari · Podcast)",
@@ -2578,7 +2578,8 @@
     "requestPreLaunchAccess": "Richiedi l'accesso pre-lancio",
     "videoLanguageCount": "{count, plural, =1 {# language} other {# languages}}",
     "supportingCreditsLine": "Crediti basati sull'utilizzo · Nessuna condivisione dei ricavi con l'agenzia · 14 lingue dell'interfaccia e oltre 70 tracce audio",
-    "pricingShort": "Prezzi"
+    "pricingShort": "Prezzi",
+    "renderedViaCredits": "Renderizzato con crediti SceneFlow"
   },
   "twoModes": {
     "eyebrow": "Le frizioni che eliminiamo",
@@ -4911,7 +4912,7 @@
       "quickLinks": {
         "storyboard": "Storyboard da 30 minuti",
         "studioTour": "Tour dello studio di 4 stanze",
-        "productionLine": "Linea a 10 stazioni",
+        "productionLine": "Pipeline in 5 fasi",
         "studioAtlas": "Atlante interattivo dello studio",
         "threeSteps": "Flusso in 3 Fasi"
       }
@@ -5011,16 +5012,16 @@
     "ctaSecondary": "Esplora esempi di produzione dal vivo"
   },
   "sceneProductionLine": {
-    "badge": "All'interno della linea di produzione scenica a 10 stazioni Production Stage",
+    "badge": "Nel Teatro di Produzione · Pipeline di scena in 5 fasi",
     "titleLead": "Parti da una base di riferimento esperta.",
     "titleAccent": "Gestisci ogni dettaglio con un linguaggio semplice e chiaro.",
-    "subtitle": "Non dovrai più lottare con una casella di testo vuota, né accontentarti di output AI \"black-box\" impossibili da perfezionare. SceneFlow crea una base di qualità cinematografica su tutte e 10 le postazioni, offrendoti poi il microfono del regista per impartire istruzioni in linguaggio naturale — a voce o per iscritto — su ogni inquadratura, traccia e fotogramma.",
+    "subtitle": "Basta prompt vuoti e risultati incontrollabili. SceneFlow crea una base cinematografica in tutte e 5 le fasi (Prep, Audio, Visual, Revisione, Consegna) e ti lascia dirigere ogni inquadratura con voce o testo.",
     "modeBaseline": "1. Baseline di riferimento degli esperti",
     "modeDirected": "2. Parla o digita per dare indicazioni",
-    "stationPrefix": "Stazione",
+    "stationPrefix": "Fase",
     "overrideActive": "Override del direttore attivo · Visualizza baseline",
     "viewingBaseline": "Visualizzazione baseline · Anteprima diretta",
-    "stationOutput": "Output della stazione:",
+    "stationOutput": "Output della fase:",
     "nextPrefix": "Successivo:",
     "step1Label": "Fase 1 · Baseline degli esperti",
     "autoBuilt": "AUTO-COSTRUITO",
@@ -5028,18 +5029,20 @@
     "appliedLabel": "Candidatura inviata ✓",
     "clickToPreview": "Clicca per l'anteprima",
     "resultLabel": "Risultato:",
-    "bottomNote": "Dirigi manualmente un singolo passaggio tramite voce o testo, oppure lascia che gli Production Agents di SceneFlow gestiscano l'intera scena, mantenendo tu il controllo sul montaggio finale.",
+    "bottomNote": "Dirigi un singolo piano con voce o testo, oppure lascia che gli Agenti eseguano tutte e 5 le fasi mantenendo il final cut.",
     "ctaExamples": "Visualizza esempi giocabili",
     "ctaStartDirecting": "Inizia a dirigere in studio",
     "phases": {
-      "plan-sound": "Plan & Sound",
-      "visuals-motion": "Visual e motion",
-      "review-ship": "Revisione, taglio e spedizione"
+      "prep": "Prep",
+      "sound": "Audio",
+      "visuals": "Visual",
+      "review": "Revisione",
+      "deliver": "Consegna"
     },
     "stations": {
       "direction": {
         "label": "Direzione",
-        "phaseLabel": "Plan & Sound",
+        "phaseLabel": "1. Prep",
         "tagline": "Ogni inquadratura viene pianificata prima che venga renderizzato anche solo un singolo fotogramma.",
         "headline": "Parti da una solida base cinematografica, poi dirigi ogni inquadratura.",
         "baselineTitle": "Baseline completa colpo per colpo",
@@ -5047,7 +5050,7 @@
         "directorCommand": "Realizza l'inquadratura 3 come un primo piano stretto a mano libera \"sopra la spalla\", soffermati per due secondi sulla mano tremante prima dello stacco e porta l'illuminazione su una tonalità fredda da vapori di sodio.",
         "directedOutcome": "L'inquadratura 3 aggiorna l'inquadratura, l'obiettivo (da 35 mm a 85 mm), la durata di mantenimento e l'atmosfera luminosa per i prompt relativi ad audio, immagini fisse e clip, lasciando invariate le inquadrature 1, 2 e 4.",
         "deliverable": "Pacchetto strutturato di indicazioni per le riprese (Riprese video · Audio · Musica · Immagini fisse · Clip)",
-        "nextStationLabel": "02 · Audio",
+        "nextStationLabel": "1. Prep · Continuità",
         "badges": [
           "Ogni colpo coperto",
           "Voce o testo",
@@ -5055,8 +5058,8 @@
         ]
       },
       "audio": {
-        "label": "Audio",
-        "phaseLabel": "Plan & Sound",
+        "label": "Dialoghi e SFX",
+        "phaseLabel": "2. Audio",
         "tagline": "Dialoghi ed effetti sonori inquadratura per inquadratura in oltre 70 lingue.",
         "headline": "Dialoghi diretti dei personaggi ed effetti sonori motivati in ogni inquadratura.",
         "baselineTitle": "Voci corrispondenti al cast ed effetti sonori sincronizzati",
@@ -5064,7 +5067,7 @@
         "directorCommand": "Recita la battuta di Marcus a voce più bassa — quasi sottovoce — e sovrapponi alla pausa un pesante ronzio metallico da trasformatore insieme al suono lontano del vento tra la neve.",
         "directedOutcome": "L'interpretazione vocale vira verso una tensione sommessa, mentre due distinti stem di effetti sonori si agganciano ai marker del beat, sincronizzati per tutte le tracce nelle lingue di destinazione.",
         "deliverable": "Stem di dialoghi ed effetti sonori per singola inquadratura (oltre 70 lingue disponibili)",
-        "nextStationLabel": "03 · Narrazione",
+        "nextStationLabel": "2. Audio · Narrazione",
         "badges": [
           "Oltre 70 lingue",
           "Blocco vocale Cast",
@@ -5073,7 +5076,7 @@
       },
       "narration": {
         "label": "Narrazione",
-        "phaseLabel": "Plan & Sound",
+        "phaseLabel": "2. Audio",
         "tagline": "Voce fuori campo che accompagna una sequenza di più inquadrature e fa avanzare la storia.",
         "headline": "Integra narrazioni personalizzate su più inquadrature.",
         "baselineTitle": "Traccia di sovrapposizione del narratore",
@@ -5081,7 +5084,7 @@
         "directorCommand": "Inserisci un commento fuori campo dal tono caldo e riflessivo che copra le inquadrature dalla 2 alla 4, spiegando l'importanza di questa sottostazione per la città e concludendosi appena prima dell'arco elettrico.",
         "directedOutcome": "Un flusso narrativo continuo composto da più inquadrature si estende sui tagli 2-4, con pause naturali per la respirazione e abbassamento automatico del volume della musica.",
         "deliverable": "Sovrapposizione narrativa continua su più inquadrature",
-        "nextStationLabel": "04 · Musica",
+        "nextStationLabel": "2. Audio · Musica",
         "badges": [
           "Si estende su più inquadrature",
           "Formazione e memorie",
@@ -5090,7 +5093,7 @@
       },
       "music": {
         "label": "Musica",
-        "phaseLabel": "Plan & Sound",
+        "phaseLabel": "2. Audio",
         "tagline": "Colonna sonora cinematografica su misura, concepita per seguire l'arco emotivo.",
         "headline": "Creare e dirigere colonne sonore originali che fanno avanzare la scena.",
         "baselineTitle": "Brano di sottofondo musicale coerente con il genere",
@@ -5098,7 +5101,7 @@
         "directorCommand": "Mantieni gli archi rarefatti durante la discesa lungo la tromba delle scale, poi fai crescere gli ottoni gravi e le percussioni pulsanti nel momento in cui le barre collettrici in rame si accendono.",
         "directedOutcome": "La curva di tensione dinamica si rimodula passando da archi rarefatti → crescendo di ottoni → picco percussivo, colpendo l'esatto battito di innesco al fotogramma.",
         "deliverable": "Stem della colonna sonora originale diretta",
-        "nextStationLabel": "05 · Continuità",
+        "nextStationLabel": "3. Visual · Fotogrammi",
         "badges": [
           "Frammenti musicali personalizzati",
           "Sincronizzazione della curva di tensione",
@@ -5107,7 +5110,7 @@
       },
       "continuity": {
         "label": "Continuità",
-        "phaseLabel": "Visual e motion",
+        "phaseLabel": "1. Prep",
         "tagline": "Estrazione 8K da Master a Reference, ritagli RGBA e blocchi JIT.",
         "headline": "Blocca ciò che rimane costante. Ingrandisci i master 8K per ottenere riferimenti privi di deriva.",
         "baselineTitle": "Matrice di riferimento con ambito di scena (Nano Banana 3)",
@@ -5115,7 +5118,7 @@
         "directorCommand": "Esegui l'upscaling a 8K dell'inquadratura di ambientazione del caveau (versione approvata), ritaglia il pannello di controllo bruciato come elemento fisso (prop plate) e isola la tuta arancione di Marcus, inzuppata di neve, creando un ritaglio RGBA.",
         "directedOutcome": "L'identità fondamentale rimane invariata, mentre il master 8K genera tavole di riferimento per oggetti di scena e costumi con precisione al pixel e a costo di generazione aggiuntivo pari a zero, senza sovrascrivere le scene precedenti.",
         "deliverable": "Cast verificato, plate di oggetti di scena/set ritagliate in 8K e ritagli RGBA",
-        "nextStationLabel": "06 · Fotogrammi",
+        "nextStationLabel": "2. Audio · Dialoghi e SFX",
         "badges": [
           "Zoom su riferimento 8K",
           "Ritagli RGBA (NB3)",
@@ -5124,7 +5127,7 @@
       },
       "stills": {
         "label": "Fotogrammi",
-        "phaseLabel": "Visual e motion",
+        "phaseLabel": "3. Visual",
         "tagline": "Keyframe, correzioni della maschera netta e upscale in 8K per Nano Banana 3.",
         "headline": "Imposta keyframe d'azione in 4K/8K e perfeziona ogni dettaglio con maschere ancorate ai pixel.",
         "baselineTitle": "Keyframe con continuità bloccata e Studio per maschere nette",
@@ -5132,7 +5135,7 @@
         "directorCommand": "Applica una maschera solo al display di telemetria a soffitto per ottenere caratteri nitidi in fosforo verde e proietta i riflessi a corona sul pavimento bagnato; mantieni i tre attori e l'inquadratura della telecamera perfettamente bloccati a livello di pixel.",
         "directedOutcome": "Nano Banana 3 rigenera esclusivamente l'area di visualizzazione mascherata, mantenendo intatti al 100% i volti degli attori, i costumi e l'architettura di sfondo, pronti per il mastering in 4K/8K.",
         "deliverable": "Fotogrammi d'azione 4K/8K approvati (maschere rifinite e pronti per il master)",
-        "nextStationLabel": "07 · Clip",
+        "nextStationLabel": "3. Visual · Clip",
         "badges": [
           "Maschere con pixel bloccati",
           "Upscaling 4K e 8K",
@@ -5141,7 +5144,7 @@
       },
       "clips": {
         "label": "Clip",
-        "phaseLabel": "Visual e motion",
+        "phaseLabel": "3. Visual",
         "tagline": "Riprese in movimento realizzate per essere montate insieme alle riprese principali.",
         "headline": "Dirigi clip video in pieno movimento da montare in scene, capitoli e master.",
         "baselineTitle": "Clip di scena guidate dal movimento",
@@ -5149,7 +5152,7 @@
         "directorCommand": "Per l'inquadratura 4, realizza una lenta carrellata in avanti con una luce ad arco sospesa e tremolante; mantieni il gioco di gambe di Mateo ben saldo a terra e naturale, evitando qualsiasi movimento brusco della telecamera.",
         "directedOutcome": "La clip in movimento si aggancia al fotogramma iniziale approvato, con una fisica di movimento della camera controllata, uno sfarfallio dell'arco realistico e punti di attacco e stacco netti.",
         "deliverable": "Clip video in movimento → Video di scene, capitoli e master",
-        "nextStationLabel": "08 · FlowDirector",
+        "nextStationLabel": "4. Revisione · FlowDirector",
         "badges": [
           "Filmati in movimento",
           "Scena → Capitolo → Master",
@@ -5158,7 +5161,7 @@
       },
       "flowdirector": {
         "label": "FlowDirector",
-        "phaseLabel": "Revisione, taglio e spedizione",
+        "phaseLabel": "4. Revisione",
         "tagline": "Il tuo regista supervisore basato su IA per ogni passaggio.",
         "headline": "Analisi esperta tramite IA di fotogrammi, clip e scene complete, con suggerimenti pratici per le correzioni.",
         "baselineTitle": "Audit automatizzato di cinematografia e continuità",
@@ -5166,7 +5169,7 @@
         "directorCommand": "Verifica le inquadrature dalla 1 alla 6 per individuare eventuali incongruenze di continuità o della linea dello sguardo e applica la restrizione dell'inquadratura consigliata per la ripresa numero 4.",
         "directedOutcome": "FlowDirector segnala una sottile incongruenza nella linea dello sguardo nell'inquadratura 4, applica la correzione mirata con un solo clic e porta il livello di prontezza della scena dall'86% al 98%.",
         "deliverable": "Fotogrammi, clip e tagli di scena verificati tramite controllo qualità",
-        "nextStationLabel": "09 · Mixer",
+        "nextStationLabel": "5. Consegna · Mixer",
         "badges": [
           "Fotogrammi · Clip · Scena",
           "Feedback operativo",
@@ -5175,7 +5178,7 @@
       },
       "mixer": {
         "label": "Mixer",
-        "phaseLabel": "Revisione, taglio e spedizione",
+        "phaseLabel": "5. Consegna",
         "tagline": "Pieno controllo editoriale sulla sequenza in movimento.",
         "headline": "Perfeziona ogni taglio, stem e dissolvenza in un'unica timeline di trasmissione.",
         "baselineTitle": "Assemblaggio di scene multitraccia pre-sincronizzate",
@@ -5183,7 +5186,7 @@
         "directorCommand": "Accorcia di mezzo secondo l'inizio dell'inquadratura 2, alza il livello della voce fuori campo di 2 dB rispetto al ronzio del trasformatore e prolunga la coda della musica fino al nero.",
         "directedOutcome": "L'inquadratura 2 si stringe in modo pulito, la curva di automazione della narrazione si alza di 2 dB in corrispondenza del ronzio e la coda della colonna sonora sfocia fluidamente nel fade-out.",
         "deliverable": "Master della scena in movimento completo con mixaggio broadcast",
-        "nextStationLabel": "10 · Flussi",
+        "nextStationLabel": "5. Consegna · Flussi",
         "badges": [
           "NLE multitraccia",
           "Controllo completo di modifica",
@@ -5192,7 +5195,7 @@
       },
       "streams": {
         "label": "Flussi",
-        "phaseLabel": "Revisione, taglio e spedizione",
+        "phaseLabel": "5. Consegna",
         "tagline": "Un'unica scena diretta. Streaming in tutte le lingue del mondo.",
         "headline": "Gestisci e distribuisci flussi multilingua sincronizzati a partire da un unico montaggio.",
         "baselineTitle": "Master Cut + Hub di streaming localizzato",
@@ -5200,13 +5203,22 @@
         "directorCommand": "Pubblica i flussi in spagnolo, giapponese e portoghese a partire da questo montaggio definitivo, mantenendo intatto il mix originale di effetti sonori e colonna sonora.",
         "directedOutcome": "Tre flussi vocali localizzati si allineano con precisione al singolo fotogramma rispetto al video master, agli effetti sonori e alla colonna sonora, pronti per la proiezione e l'esportazione a livello globale.",
         "deliverable": "Flussi master globali multilingua",
-        "nextStationLabel": "01 · Regia (Scena successiva)",
+        "nextStationLabel": "1. Prep · Direzione",
         "badges": [
           "Flussi multilingua",
           "Effetti sonori e colonna sonora definitivi",
           "Consegna globale"
         ]
       }
+    },
+    "stagePrefix": "Fase",
+    "stageToolsLabel": "Strumenti",
+    "stageSummaries": {
+      "prep": "Pianifica inquadrature e blocca cast e ambientazioni",
+      "sound": "Voci del cast, narrazione e colonna sonora originale",
+      "visuals": "Fotogrammi chiave 4K, maschere e clip animate",
+      "review": "Controllo qualità visiva AI e correzioni in 1 clic",
+      "deliver": "Montaggio multitraccia e doppiaggio in 70+ lingue"
     }
   },
   "keyFeaturesExtras": {
@@ -5242,7 +5254,7 @@
       },
       "production-stage": {
         "title": "Production Stage",
-        "badge": "Linea Cinema a 10 stazioni"
+        "badge": "Pipeline di scena in 5 fasi"
       },
       "screening-room": {
         "title": "Screening Room",
@@ -5745,9 +5757,56 @@
       "control": "Applica ritocchi mirati per inquadratura, bilancia il Mixer o condividi portali clienti white-label."
     },
     "deepDiveTitle": "Vuoi esplorare ogni sala, agente e controllo nel dettaglio?",
-    "deepDiveSubtitle": "Apri l’Atlante Interattivo dello Studio a 7 schermate oppure espandi qui il tour e le 10 stazioni.",
+    "deepDiveSubtitle": "Esplora l’Atlante Interattivo in 7 schermate o apri qui il tour in 4 sale e la pipeline in 5 fasi.",
     "openAtlasCta": "Esplora il Tour Completo dello Studio",
-    "expandBreakdownCta": "Mostra Tour e Stazioni Qui",
-    "hideBreakdownCta": "Nascondi Dettagli"
+    "expandBreakdownCta": "Esplora tour 4 sale e pipeline in 5 fasi",
+    "hideBreakdownCta": "Nascondi Dettagli",
+    "pipeline5": {
+      "eyebrow": "In ogni scena · Pipeline di produzione in 5 fasi",
+      "title": "1. Prep → 2. Audio → 3. Visual → 4. Revisione → 5. Consegna",
+      "subtitle": "L’autopilota esegue tutte e 5 le fasi — clicca su una fase per esplorare i controlli live.",
+      "stages": {
+        "prep": {
+          "label": "Prep",
+          "summary": "Pianifica inquadrature e blocca cast e ambientazioni",
+          "tools": [
+            "Regia",
+            "Continuità"
+          ]
+        },
+        "sound": {
+          "label": "Audio",
+          "summary": "Voci del cast, narrazione e colonna sonora originale",
+          "tools": [
+            "Dialoghi e SFX",
+            "Narrazione",
+            "Musica"
+          ]
+        },
+        "visuals": {
+          "label": "Visual",
+          "summary": "Fotogrammi chiave 4K, maschere e clip animate",
+          "tools": [
+            "Fotogrammi",
+            "Clip"
+          ]
+        },
+        "review": {
+          "label": "Revisione",
+          "summary": "Controllo qualità visiva AI e correzioni in 1 clic",
+          "tools": [
+            "FlowDirector"
+          ]
+        },
+        "deliver": {
+          "label": "Consegna",
+          "summary": "Montaggio multitraccia e doppiaggio in 70+ lingue",
+          "tools": [
+            "Mixer",
+            "Stream"
+          ]
+        }
+      }
+    }
   }
 }

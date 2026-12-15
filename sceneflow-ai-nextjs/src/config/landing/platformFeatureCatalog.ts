@@ -377,6 +377,35 @@ export const EN_FEATURE_FRESHNESS_OVERRIDES: Record<
       ],
     },
   },
+  scriptSupervisor: {
+    title: 'FlowDirector — Visual Resonance QA & Audience Bar Scoring',
+    description:
+      'Automated visual QA inside Stage 4 (Review) of the 5-Stage Pipeline across Stills, Clips, and full Scenes. Calibrate grading with the Audience Quality Bar (Social, Creator, or Cinema) or flip to Verdict Only, inspect 5 explained Visual Resonance dimensions, track independent per-stage scores with live media currency, and dispatch 1-click Shot Director pickups.',
+    learnMore: {
+      items: [
+        {
+          title: 'Audience Quality Bar (Social · Creator · Cinema) & Verdict Toggle',
+          description:
+            'Calibrate pass thresholds to your audience—Social (72+), Creator (80+), or Cinema (88+)—or toggle Scores Off to view clear Ready to Ship / Polish Recommended verdicts without score anxiety.',
+        },
+        {
+          title: '5 Explained Visual Resonance Dimensions',
+          description:
+            'Inspect weighted rubrics tailored to each stage (Script & Beat Fidelity, Character & World Continuity, Framing & Composition, Lighting & Visual Style, and Emotional Storytelling) with inline explanations.',
+        },
+        {
+          title: 'Independent Per-Stage Scores (Stills · Clips · Scene)',
+          description:
+            'Each stage stores its own score and currency state independently—so regenerating a still or clip marks only that stage stale while keeping other passes clearly labeled.',
+        },
+        {
+          title: 'Shot-by-Shot Compliance & 1-Click Shot Director Pickups',
+          description:
+            'Click any shot card to inspect its start/end still or clip alongside auto-populated Shot Fix Direction, then apply selected pickups in one click.',
+        },
+      ],
+    },
+  },
   productionAgent: {
     title: 'The Unified Production Agent (Adaptive & Resumable)',
     description:

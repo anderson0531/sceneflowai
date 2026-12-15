@@ -36,7 +36,7 @@ const MONETIZATION_LAYERS = [
     icon: Globe,
     accent: 'text-cyan-300',
     tag: '2x–4x Global Reach',
-    title: '70+ Language MLA Multiplier',
+    title: '70+ Language Dubbing Multiplier',
     detail:
       'Attach native Spanish, Portuguese, Hindi, Arabic, Japanese, and Thai audio tracks inside the same YouTube video via Multi-Language Audio without re-editing visuals.',
   },
@@ -103,7 +103,7 @@ export function IndieCreatorMonetizationSection() {
             <p className="mt-3 sm:mt-4 text-sm leading-relaxed text-slate-300 sm:text-base">
               {tr(
                 'subtitle',
-                'Audiences increasingly watch more YouTube documentaries, indie cinema features, and video podcast series on living-room Smart TVs than legacy streaming apps. Lock one Series Bible, automate repeatable episode production and 70+ language MLA dubs, and stack five compounding social & streaming revenue layers.'
+                'Audiences increasingly watch more YouTube documentaries, indie cinema features, and video podcast series on living-room Smart TVs than legacy streaming apps. Lock one Series Bible, automate repeatable episode production and 70+ language dubbing, and stack five compounding social & streaming revenue layers.'
               )}
             </p>
           </div>
@@ -254,7 +254,7 @@ export function IndieCreatorMonetizationSection() {
             <p className="mt-2 text-xs sm:text-sm leading-relaxed text-slate-300">
               {tr(
                 'lanes.podcast.body',
-                'Run weekly multi-host shows, investigative explainers, or commentary networks with consistent studio sets and cloned/licensed voices. Automatically generate full 16:9 YouTube & Spotify Video episodes, 70+ language MLA dubs, and vertical Shorts/Reels highlight clips for omnichannel sponsorship revenue.'
+                'Run weekly multi-host shows, investigative explainers, or commentary networks with consistent studio sets and cloned/licensed voices. Automatically generate full 16:9 YouTube & Spotify Video episodes, 70+ language audio dubs, and vertical Shorts/Reels highlight clips for omnichannel sponsorship revenue.'
               )}
             </p>
           </div>
@@ -286,7 +286,7 @@ export function IndieCreatorMonetizationSection() {
           title={tr('stackTitle', 'The 5-Layer Indie AI Studio Revenue Stack')}
           subtitle={tr(
             'stackSubtitle',
-            'AdSense ($1.50–$10+ RPM) · 70+ MLA · $15–$35 CPM Sponsors · Patreon · Tubi/FAST (100% IP)'
+            'AdSense ($1.50–$10+ RPM) · 70+ Dubs · $15–$35 CPM Sponsors · Patreon · Tubi/FAST (100% IP)'
           )}
           badge="5"
           icon={<TrendingUp className="h-4 w-4 text-emerald-300" aria-hidden />}
@@ -345,7 +345,7 @@ export function IndieCreatorMonetizationSection() {
               <p className="text-xs sm:text-sm leading-relaxed text-slate-200">
                 {tr(
                   'safeguardBody',
-                  'YouTube demonetizes generic prompt-spammed clips—but actively rewards original, human-directed narrative films. SceneFlow replaces 6 disconnected subscriptions with Audience Resonance™ story QA, Continuity Vault locks, Hybrid Veo/Kling motion, 70+ language MLA sync, and Hour-1 Hype Launch Alerts.'
+                  'YouTube demonetizes generic prompt-spammed clips—but actively rewards original, human-directed narrative films. SceneFlow replaces 6 disconnected subscriptions with Audience Resonance™ story QA, Continuity Vault locks, Hybrid Veo/Kling motion, 70+ language audio dubbing, and Hour-1 Hype Launch Alerts.'
                 )}
               </p>
               <div className="hidden sm:flex flex-wrap gap-3 pt-1 text-xs text-slate-300">

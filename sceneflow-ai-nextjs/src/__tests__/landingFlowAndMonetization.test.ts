@@ -18,7 +18,7 @@ describe('Landing Page 4-Act Narrative Flow & How to Monetize Architecture', () 
       '<HowItWorksThreeStepSection',
       '<BlueprintStoryboardSpotlight />',
       '<StudioGuidedTourSection />',
-      '<SceneProductionLineSection />',
+      '<SceneProductionLineSection',
       '<KeyFeaturesSection />',
       '<StudioAcademyGuaranteeStrip />',
       '<DualTrackGatewayStrip',

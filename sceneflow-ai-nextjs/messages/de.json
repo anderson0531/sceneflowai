@@ -1561,7 +1561,7 @@
     "longformBlueprint": "Ausführliche Bezeichnung: Blueprint",
     "overviewWhatItIs": "Überblick · Was SceneFlow ist",
     "blueprint30Min": "Storyboard für das 30-minütige Blueprint-Programm",
-    "productionLine10": "10-Stationen-Fertigungslinie",
+    "productionLine10": "5-Stufen-Szenen-Pipeline",
     "studioAtlasAndFeatures": "Interaktiver Studio-Atlas & Funktionen",
     "overviewMonetize": "Überblick · Zwei automatisierte Wege",
     "socialSmartTvSub": "Social Media & Smart TV (Cinematic · Dokumentationen · Podcasts)",
@@ -2578,7 +2578,8 @@
     "requestPreLaunchAccess": "Zugang vor dem Start anfordern",
     "videoLanguageCount": "{count, plural, =1 {# language} other {# languages}}",
     "supportingCreditsLine": "Nutzungsbasierte Credits · Keine Umsatzbeteiligung für Agenturen · 14 Sprachen für die Benutzeroberfläche & über 70 Audiospuren",
-    "pricingShort": "Preise"
+    "pricingShort": "Preise",
+    "renderedViaCredits": "Mit SceneFlow-Credits gerendert"
   },
   "twoModes": {
     "eyebrow": "Die Reibung, die wir beseitigen",
@@ -4911,7 +4912,7 @@
       "quickLinks": {
         "storyboard": "30-Minuten-Storyboard",
         "studioTour": "Rundgang durch das 4-Zimmer-Studio",
-        "productionLine": "10-Stationen-Linie",
+        "productionLine": "5-Stufen-Pipeline",
         "studioAtlas": "Interaktiver Studio-Atlas",
         "threeSteps": "3-Schritte-Workflow"
       }
@@ -5011,16 +5012,16 @@
     "ctaSecondary": "Entdecken Sie Beispiele für Live-Produktionen"
   },
   "sceneProductionLine": {
-    "badge": "Ein Blick in die Production Stage – 10-Stationen-Produktionslinie für Szenen",
+    "badge": "In der Production Stage · 5-Stufen-Szenen-Pipeline",
     "titleLead": "Beginnen Sie mit einer Experten-Basislinie.",
     "titleAccent": "Steuern Sie jedes Detail in klarer Sprache.",
-    "subtitle": "Kämpfen Sie nie wieder mit einem leeren Eingabefeld – und geben Sie sich nicht mit KI-Ergebnissen zufrieden, die wie in einer „Black Box“ entstehen und sich nicht verfeinern lassen. SceneFlow erstellt eine Basis in Kinoqualität für alle 10 Stationen und gibt Ihnen dann das Mikrofon des Regisseurs an die Hand, damit Sie natürliche Anweisungen für jede Einstellung, jede Spur und jeden Frame einsprechen oder eintippen können.",
+    "subtitle": "Nie wieder leere Prompt-Boxen oder starre Blackbox-Ergebnisse. SceneFlow erstellt eine Kino-Basis über alle 5 Produktionsstufen (Vorbereitung, Ton, Bild, Prüfung, Auslieferung) und lässt dich jede Einstellung per Sprache oder Text steuern.",
     "modeBaseline": "1. Experten-Referenzwert",
     "modeDirected": "2. Sprechen oder tippen, um Anweisungen zu geben",
-    "stationPrefix": "Station",
+    "stationPrefix": "Stufe",
     "overrideActive": "Direktoren-Übersteuerung aktiv · Basislinie anzeigen",
     "viewingBaseline": "Basislinie anzeigen · Vorschau gesteuert",
-    "stationOutput": "Stationsausgabe:",
+    "stationOutput": "Stufen-Ergebnis:",
     "nextPrefix": "Als Nächstes:",
     "step1Label": "Schritt 1 · Experten-Referenzwert",
     "autoBuilt": "Automatisch erstellt",
@@ -5028,18 +5029,20 @@
     "appliedLabel": "Beworben ✓",
     "clickToPreview": "Für eine Vorschau klicken",
     "resultLabel": "Ergebnis:",
-    "bottomNote": "Steuern Sie einen einzelnen Handlungsabschnitt manuell per Sprache oder Text – oder lassen Sie die Production Agents von SceneFlow die gesamte Szene umsetzen, während Sie die letzte Entscheidung über den Schnitt behalten.",
+    "bottomNote": "Steuere einzelne Einstellungen per Sprache oder Text – oder lass Produktions-Agenten alle 5 Stufen ausführen, während du den Final Cut behältst.",
     "ctaExamples": "Siehe spielbare Beispiele",
     "ctaStartDirecting": "Beginnen Sie mit der Regiearbeit im Studio",
     "phases": {
-      "plan-sound": "Plan & Sound",
-      "visuals-motion": "Visuals & Motion",
-      "review-ship": "Prüfen, Zuschneiden & Versenden"
+      "prep": "Prep",
+      "sound": "Ton",
+      "visuals": "Bild",
+      "review": "Prüfung",
+      "deliver": "Auslieferung"
     },
     "stations": {
       "direction": {
         "label": "Richtung",
-        "phaseLabel": "Plan & Sound",
+        "phaseLabel": "1. Prep",
         "tagline": "Jede Einstellung wird geplant, bevor auch nur ein einziger Frame gerendert wird.",
         "headline": "Gehen Sie von einer soliden filmischen Basis aus – und inszenieren Sie dann jede Einstellung.",
         "baselineTitle": "Vollständige Baseline auf Schlag-für-Schlag-Basis",
@@ -5047,7 +5050,7 @@
         "directorCommand": "Gestalte Einstellung 3 als enge Handkamera-Aufnahme über die Schulter, verweile vor dem Schnitt zwei Sekunden auf der zitternden Hand und stelle das Licht auf kaltes Natriumdampflicht um.",
         "directedOutcome": "Einstellung 3 aktualisiert Bildausschnitt, Objektiv (35 mm → 85 mm), Haltedauer und Lichtstimmung für Audio-, Standbild- und Clip-Prompts – während die Einstellungen 1, 2 und 4 unverändert bleiben.",
         "deliverable": "Strukturiertes Paket für die Regieanweisung (Kamera · Audio · Musik · Standbilder · Clips)",
-        "nextStationLabel": "02 · Audio",
+        "nextStationLabel": "1. Prep · Kontinuität",
         "badges": [
           "Jeder Schuss abgedeckt",
           "Sprache oder Text",
@@ -5055,8 +5058,8 @@
         ]
       },
       "audio": {
-        "label": "Audio",
-        "phaseLabel": "Plan & Sound",
+        "label": "Dialog & SFX",
+        "phaseLabel": "2. Ton",
         "tagline": "Dialoge und Soundeffekte – Einstellung für Einstellung – in über 70 Sprachen.",
         "headline": "Direkter Dialog der Charaktere und motivierte Soundeffekte in jeder Einstellung.",
         "baselineTitle": "Auf die Besetzung abgestimmte Stimmen & zeitlich präzise Soundeffekte",
@@ -5064,7 +5067,7 @@
         "directorCommand": "Lass Marcus seinen Satz leiser sprechen – fast nur gemurmelt – und lege unter die Pause das schwere, metallische Summen eines Transformators sowie das Geräusch von fernem Schneewind.",
         "directedOutcome": "Die Stimmführung wechselt zu gedämpfter Spannung, während zwei separate SFX-Stems passgenau auf die Beat-Marker ausgerichtet werden – synchronisiert für alle Spuren in den Zielsprachen.",
         "deliverable": "Dialog- und SFX-Stems pro Einstellung (über 70 Sprachen verfügbar)",
-        "nextStationLabel": "03 · Erzählung",
+        "nextStationLabel": "2. Ton · Erzählung",
         "badges": [
           "Über 70 Sprachen",
           "Sprachsperre aktivieren",
@@ -5073,7 +5076,7 @@
       },
       "narration": {
         "label": "Erzählung",
-        "phaseLabel": "Plan & Sound",
+        "phaseLabel": "2. Ton",
         "tagline": "Über mehrere Einstellungen hinweg laufender Voiceover, der die Geschichte vorantreibt.",
         "headline": "Verweben Sie individuelle Erzähl-Overlays mit mehreren Einstellungen.",
         "baselineTitle": "Storyteller-Overlay-Spur",
@@ -5081,7 +5084,7 @@
         "directorCommand": "Fügen Sie über die Einstellungen 2 bis 4 hinweg einen warmen, nachdenklichen Kommentar des Sprechers ein, der erklärt, warum dieses Umspannwerk für die Stadt von Bedeutung war – und der genau vor dem Lichtbogen endet.",
         "directedOutcome": "Ein durchgehendes, über mehrere Einstellungen reichendes Erzählband erstreckt sich über die Schnitte 2 bis 4 – mit natürlichen Atempausen und automatischer Absenkung der Musiklautstärke.",
         "deliverable": "Durchgehende Erzähl-Überlagerung über mehrere Einstellungen hinweg",
-        "nextStationLabel": "04 · Musik",
+        "nextStationLabel": "2. Ton · Musik",
         "badges": [
           "Erstreckt sich über mehrere Einstellungen",
           "Ausbildung & Erinnerungen",
@@ -5090,7 +5093,7 @@
       },
       "music": {
         "label": "Musik",
-        "phaseLabel": "Plan & Sound",
+        "phaseLabel": "2. Ton",
         "tagline": "Maßgeschneiderte Filmmusik, abgestimmt auf den emotionalen Spannungsbogen.",
         "headline": "Entwickle und leite Originalkompositionen, die die Szene voranbringen.",
         "baselineTitle": "Genre-passendes Hintergrundmusik-Stück",
@@ -5098,7 +5101,7 @@
         "directorCommand": "Lass die Streicher während des Abstiegs im Treppenhaus spärlich erklingen und verstärke dann das tiefe Blech sowie die pulsierende Perkussion in dem Moment, in dem die Kupferschienen aufleuchten.",
         "directedOutcome": "Der dynamische Spannungsverlauf wandelt sich von spärlichen Streichern über ein Blechbläser-Crescendo hin zu einem perkussiven Höhepunkt, der exakt auf den Zündschlag trifft – bildgenau.",
         "deliverable": "Stem der Original-Filmmusik (nach Regieanweisung)",
-        "nextStationLabel": "05 · Kontinuität",
+        "nextStationLabel": "3. Bild · Standbilder",
         "badges": [
           "Maßgeschneiderte Musik-Cues",
           "Synchronisierung der Spannungskurve",
@@ -5107,7 +5110,7 @@
       },
       "continuity": {
         "label": "Kontinuität",
-        "phaseLabel": "Visuals & Motion",
+        "phaseLabel": "1. Prep",
         "tagline": "Extraktion von Referenzen aus 8K-Mastern, RGBA-Freistellungen & JIT-Locks.",
         "headline": "Fixieren Sie, was unverändert bleibt. Zoomen Sie in 8K-Master, um driftfreie Referenzen zu erhalten.",
         "baselineTitle": "Referenzmatrix mit Szenen-Geltungsbereich (Nano Banana 3)",
@@ -5115,7 +5118,7 @@
         "directorCommand": "Skaliere unsere freigegebene Totale des Tresorraums auf 8K hoch, schneide das versengte Bedienfeld als statisches Element (Prop-Plate) aus und stelle Marcus’ schneenassen, orangefarbenen Overall als RGBA-Freisteller frei.",
         "directedOutcome": "Die Kernidentität bleibt gewahrt, während das 8K-Master pixelgenaue Referenzaufnahmen für Requisiten und Kostüme liefert – ohne zusätzliche Erstellungskosten und ohne Überschreiben früherer Szenen.",
         "deliverable": "Verifizierte Darsteller, 8K-zugeschnittene Requisiten-/Set-Aufnahmen & RGBA-Freisteller",
-        "nextStationLabel": "06 · Standbilder",
+        "nextStationLabel": "2. Ton · Dialog & SFX",
         "badges": [
           "8K-Zoom auf Referenz",
           "RGBA-Freisteller (NB3)",
@@ -5124,7 +5127,7 @@
       },
       "stills": {
         "label": "Standbilder",
-        "phaseLabel": "Visuals & Motion",
+        "phaseLabel": "3. Bild",
         "tagline": "Nano Banana 3 Keyframes, Korrekturen an der harten Maske & 8K-Upscaling.",
         "headline": "Inszenieren Sie Action-Keyframes in 4K/8K – und korrigieren Sie jedes Detail mit pixelgenauen Masken.",
         "baselineTitle": "Kontinuitätsgebundene Keyframes & Hard-Mask-Studio",
@@ -5132,7 +5135,7 @@
         "directorCommand": "Maskiere nur die Telemetrie-Anzeige über Kopf so, dass scharfer grüner Phosphor-Text entsteht, und lass Korona-Reflexionen über den nassen Boden wandern – halte dabei alle drei Darsteller sowie den Bildausschnitt pixelgenau fixiert.",
         "directedOutcome": "Nano Banana 3 regeneriert ausschließlich den maskierten Bildbereich, während die Gesichter der Darsteller, die Kostüme und die Architektur im Hintergrund zu 100 % erhalten bleiben – bereit für das 4K/8K-Mastering.",
         "deliverable": "Freigegebene 4K/8K-Action-Standbilder (maskenoptimiert & masterfertig)",
-        "nextStationLabel": "07 · Clips",
+        "nextStationLabel": "3. Bild · Clips",
         "badges": [
           "Pixelgebundene Masken",
           "4K- & 8K-Upscaling",
@@ -5141,7 +5144,7 @@
       },
       "clips": {
         "label": "Clips",
-        "phaseLabel": "Visuals & Motion",
+        "phaseLabel": "3. Bild",
         "tagline": "Vollbewegte Aufnahmen, die für den Schnitt in Master-Aufnahmen konzipiert sind.",
         "headline": "Erstellen Sie Full-Motion-Clips, die sich zu Szenen, Kapiteln und Master-Sequenzen zusammenfügen lassen.",
         "baselineTitle": "Bewegungsgesteuerte Szenen-Clips",
@@ -5149,7 +5152,7 @@
         "directorCommand": "Führe für Einstellung 4 einen langsamen Kamera-Dolly nach vorne aus, begleitet von flackerndem Bogenlicht von oben – achte darauf, dass Mateos Beinarbeit geerdet und natürlich wirkt, ohne ruckartige Kamerabewegungen.",
         "directedOutcome": "Der Full-Motion-Clip rastet am freigegebenen Start-Frame ein – mit kontrollierter Dolly-Physik, realistischem Lichtbogenflackern sowie sauberen Ein- und Ausblendungen.",
         "deliverable": "Full-Motion-Clips → Szenen-, Kapitel- & Master-Videos",
-        "nextStationLabel": "08 · FlowDirector",
+        "nextStationLabel": "4. Prüfung · FlowDirector",
         "badges": [
           "Full-Motion-Clips",
           "Szene → Kapitel → Master",
@@ -5158,7 +5161,7 @@
       },
       "flowdirector": {
         "label": "FlowDirector",
-        "phaseLabel": "Prüfen, Zuschneiden & Versenden",
+        "phaseLabel": "4. Prüfung",
         "tagline": "Ihr KI-Regieassistent bei jedem Durchlauf.",
         "headline": "KI-gestützte Expertenanalyse von Standbildern, Clips und ganzen Szenen – inklusive konkreter Verbesserungsvorschläge.",
         "baselineTitle": "Automatisierte Überprüfung von Kameraführung und Kontinuität",
@@ -5166,7 +5169,7 @@
         "directorCommand": "Überprüfen Sie die Einstellungen 1 bis 6 auf etwaige Anschlussfehler oder Unstimmigkeiten im Blickverlauf und wenden Sie bei Einstellung 4 den empfohlenen engeren Bildausschnitt an.",
         "directedOutcome": "FlowDirector markiert eine subtile Abweichung der Blickachse in Einstellung 4, führt die punktgenaue Korrektur mit einem Klick durch und steigert die Fertigstellungsrate der Szene von 86 % auf 98 %.",
         "deliverable": "Qualitätsgeprüfte Standbilder, Clips & Szenenschnitt",
-        "nextStationLabel": "09 · Mixer",
+        "nextStationLabel": "5. Auslieferung · Mixer",
         "badges": [
           "Standbilder · Clips · Szene",
           "Konkretes Feedback",
@@ -5175,7 +5178,7 @@
       },
       "mixer": {
         "label": "Mixer",
-        "phaseLabel": "Prüfen, Zuschneiden & Versenden",
+        "phaseLabel": "5. Auslieferung",
         "tagline": "Volle redaktionelle Kontrolle über die Full-Motion-Szene.",
         "headline": "Feinabstimmung jedes Schnitts, Stems und Fades auf einer einzigen Broadcast-Timeline.",
         "baselineTitle": "Vorab synchronisierte Mehrspur-Szenenzusammenstellung",
@@ -5183,7 +5186,7 @@
         "directorCommand": "Kürze den Anfang von Einstellung 2 um eine halbe Sekunde, hebe den Kommentar gegenüber dem Transformatorbrummen um 2 dB an und verlängere das Musikende bis in die Schwarzblende hinein.",
         "directedOutcome": "Einstellung 2 wird sauber gestrafft, die Automationskurve des Sprecherkommentars hebt sich im Bereich des Brummgeräuschs um 2 dB an, und das Ausklingen der Filmmusik geht fließend in die Ausblendung über.",
         "deliverable": "Broadcast-gemischter Master einer Full-Motion-Szene",
-        "nextStationLabel": "10 · Streams",
+        "nextStationLabel": "5. Auslieferung · Streams",
         "badges": [
           "Mehrspur-NLE",
           "Volle Bearbeitungskontrolle",
@@ -5192,7 +5195,7 @@
       },
       "streams": {
         "label": "Streams",
-        "phaseLabel": "Prüfen, Zuschneiden & Versenden",
+        "phaseLabel": "5. Auslieferung",
         "tagline": "Eine inszenierte Szene. Jeder globale Sprach-Stream.",
         "headline": "Verwalten und liefern Sie synchronisierte, mehrsprachige Streams auf Basis eines einzigen Schnitts.",
         "baselineTitle": "Master-Schnitt + lokalisierter Stream-Hub",
@@ -5200,13 +5203,22 @@
         "directorCommand": "Veröffentlichen Sie spanische, japanische und portugiesische Streams auf der Basis dieses finalen Schnitts, wobei die ursprüngliche Mischung aus Soundeffekten und Filmmusik unverändert bleibt.",
         "directedOutcome": "Drei lokalisierte Sprachspuren rasten bildgenau in die Synchronität mit dem Master-Video, den Soundeffekten und der Filmmusik ein – bereit für die weltweite Vorführung und den Export.",
         "deliverable": "Globale mehrsprachige Master-Streams",
-        "nextStationLabel": "01 · Regieanweisung (Nächste Szene)",
+        "nextStationLabel": "1. Prep · Richtung",
         "badges": [
           "Mehrsprachige Streams",
           "Fixierte Soundeffekte & Filmmusik",
           "Weltweite Lieferung"
         ]
       }
+    },
+    "stagePrefix": "Stufe",
+    "stageToolsLabel": "Werkzeuge",
+    "stageSummaries": {
+      "prep": "Kamera-Framing planen & Cast-/Set-Referenzen sperren",
+      "sound": "Cast-Stimmen, Voiceover & maßgeschneiderter Score",
+      "visuals": "4K-Keyframes, Masken-Fixes & Full-Motion-Clips",
+      "review": "KI-Visuelle QA & 1-Klick-Shot-Korrekturen",
+      "deliver": "Multitrack-Schnitt & 70+ Sprachsynchronisationen"
     }
   },
   "keyFeaturesExtras": {
@@ -5242,7 +5254,7 @@
       },
       "production-stage": {
         "title": "Production Stage",
-        "badge": "10-Stationen-Kinolinie"
+        "badge": "5-Stufen-Szenen-Pipeline"
       },
       "screening-room": {
         "title": "Screening Room",
@@ -5745,9 +5757,56 @@
       "control": "Wende gezielte Shot-Korrekturen an, justiere Spuren im Mixer oder teile White-Label-Portale."
     },
     "deepDiveTitle": "Möchtest du jeden Studio-Raum, Agenten und Regler im Detail sehen?",
-    "deepDiveSubtitle": "Erkunde den interaktiven 7-Screen Studio Atlas oder klappe hier die 4-Raum-Tour und 10 Stationen auf.",
+    "deepDiveSubtitle": "Erkunde den interaktiven 7-Screen-Studio-Atlas oder klappe hier die 4-Raum-Tour & 5-Stufen-Pipeline auf.",
     "openAtlasCta": "Vollständige Studio-Tour öffnen",
-    "expandBreakdownCta": "Tour & Stationen hier anzeigen",
-    "hideBreakdownCta": "Details ausblenden"
+    "expandBreakdownCta": "4-Raum-Tour & 5-Stufen-Pipeline ansehen",
+    "hideBreakdownCta": "Details ausblenden",
+    "pipeline5": {
+      "eyebrow": "In jeder Szene · 5-Stufen-Produktions-Pipeline",
+      "title": "1. Prep → 2. Ton → 3. Bild → 4. Prüfung → 5. Auslieferung",
+      "subtitle": "Autopilot durchläuft alle 5 Stufen nahtlos — klicke auf eine Stufe für Live-Kontrollen.",
+      "stages": {
+        "prep": {
+          "label": "Prep",
+          "summary": "Kamera-Framing planen & Cast-/Set-Referenzen sperren",
+          "tools": [
+            "Regie",
+            "Kontinuität"
+          ]
+        },
+        "sound": {
+          "label": "Ton",
+          "summary": "Cast-Stimmen, Voiceover & maßgeschneiderter Score",
+          "tools": [
+            "Dialog & SFX",
+            "Erzähler",
+            "Musik"
+          ]
+        },
+        "visuals": {
+          "label": "Bild",
+          "summary": "4K-Keyframes, Masken-Fixes & Full-Motion-Clips",
+          "tools": [
+            "Stills",
+            "Clips"
+          ]
+        },
+        "review": {
+          "label": "Prüfung",
+          "summary": "KI-Visuelle QA & 1-Klick-Shot-Korrekturen",
+          "tools": [
+            "FlowDirector"
+          ]
+        },
+        "deliver": {
+          "label": "Auslieferung",
+          "summary": "Multitrack-Schnitt & 70+ Sprachsynchronisationen",
+          "tools": [
+            "Mixer",
+            "Streams"
+          ]
+        }
+      }
+    }
   }
 }

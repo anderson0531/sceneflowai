@@ -13,7 +13,11 @@ import {
 import { BlueprintStoryboardSpotlight } from '@/components/landing/BlueprintStoryboardSpotlight'
 import { HowItWorksThreeStepSection } from '@/components/landing/HowItWorksThreeStepSection'
 import StudioGuidedTourSection from '@/components/landing/StudioGuidedTourSection'
-import { SceneProductionLineSection } from '@/components/landing/SceneProductionLineSection'
+import {
+  FOCUS_PIPELINE_STAGE_EVENT,
+  SceneProductionLineSection,
+} from '@/components/landing/SceneProductionLineSection'
+import type { ProductionStageId } from '@/config/landing/sceneProductionLine'
 import ProductionExamplesSection from '@/components/landing/ProductionExamplesSection'
 import { LongformCinemaCraftShowcase } from '@/components/showcase/LongformCinemaCraftShowcase'
 import { IndieCreatorMonetizationSection } from '@/components/landing/IndieCreatorMonetizationSection'
@@ -58,26 +62,49 @@ export default function LandingPageClient() {
   const prelaunchOnly = isPrelaunchAccessModeEnabled()
   // Default to Path 1 (Creators) instead of stacking both monetization chapters simultaneously (~65% less scroll)
   const [monetizeTrack, setMonetizeTrack] = useState<MonetizeTrackFilter>('social')
-  // Deep-dive 4-room tour, 10-station line & Studio Atlas collapse behind a clean toggle + /walkthrough CTA
+  // Deep-dive 4-room tour, 5-stage pipeline console & Studio Atlas collapse behind a clean toggle + /walkthrough CTA
   const [showStudioDeepDive, setShowStudioDeepDive] = useState(false)
+  const [selectedPipelineStage, setSelectedPipelineStage] = useState<ProductionStageId>('prep')
+
+  const handleSelectPipelineStage = (stageId: ProductionStageId) => {
+    setSelectedPipelineStage(stageId)
+    setShowStudioDeepDive(true)
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(
+        new CustomEvent(FOCUS_PIPELINE_STAGE_EVENT, { detail: { stageId } })
+      )
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          document
+            .getElementById('scene-production-line')
+            ?.scrollIntoView({ behavior: 'smooth' })
+        })
+      })
+    }
+  }
 
   // Automatically reveal the corresponding monetization track or studio deep-dive when deep-linking via hash or header nav
   useEffect(() => {
+    const scrollAfterReveal = (targetId: string) => {
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          document.getElementById(targetId)?.scrollIntoView({ behavior: 'smooth' })
+        })
+      })
+    }
     const syncTrackFromHash = () => {
       const hash = window.location.hash.replace(/^#/, '')
       if (!hash) return
       if (SOCIAL_MONETIZE_HASHES.has(hash)) {
         setMonetizeTrack('social')
+        scrollAfterReveal(hash)
       } else if (WHITE_LABEL_MONETIZE_HASHES.has(hash)) {
         setMonetizeTrack('whitelabel')
+        scrollAfterReveal(hash)
       }
       if (STUDIO_DEEP_DIVE_HASHES.has(hash)) {
         setShowStudioDeepDive(true)
-        requestAnimationFrame(() => {
-          requestAnimationFrame(() => {
-            document.getElementById(hash)?.scrollIntoView({ behavior: 'smooth' })
-          })
-        })
+        scrollAfterReveal(hash)
       }
     }
     syncTrackFromHash()
@@ -89,7 +116,7 @@ export default function LandingPageClient() {
   const showWhiteLabelMonetize = monetizeTrack === 'all' || monetizeTrack === 'whitelabel'
 
   return (
-    <div id="main-content" className="min-h-screen bg-gray-950 text-white overflow-x-clip">
+    <div id="main-content" className="landing-surface min-h-screen bg-gray-950 text-white overflow-x-clip">
       <PersistLandingLocale />
       <AttributionCapture vertical="general" />
       <Header />
@@ -144,14 +171,15 @@ export default function LandingPageClient() {
         accent="violet"
         quickLinks={[
           { id: 'how-it-works-steps', label: trAct('howItWorks.quickLinks.threeSteps', '3-Step Workflow') },
+          { id: 'scene-production-line', label: trAct('howItWorks.quickLinks.productionLine', '5-Stage Pipeline') },
           { id: 'shared-blueprint-player', label: trAct('howItWorks.quickLinks.storyboard', '30-Min Storyboard') },
           { id: 'studio-tour', label: trAct('howItWorks.quickLinks.studioTour', 'Full Studio Tour') },
-          { id: 'monetize', label: trAct('whatIs.quickLinks.monetize', 'Jump to How to Monetize') },
         ]}
       />
       <HowItWorksThreeStepSection
         showDeepDive={showStudioDeepDive}
         onToggleDeepDive={() => setShowStudioDeepDive((prev) => !prev)}
+        onSelectPipelineStage={handleSelectPipelineStage}
       />
       <BlueprintStoryboardSpotlight />
 
@@ -165,7 +193,7 @@ export default function LandingPageClient() {
       ) : (
         <div data-testid="studio-deep-dive-container">
           <StudioGuidedTourSection />
-          <SceneProductionLineSection />
+          <SceneProductionLineSection initialStageId={selectedPipelineStage} />
           <KeyFeaturesSection />
         </div>
       )}

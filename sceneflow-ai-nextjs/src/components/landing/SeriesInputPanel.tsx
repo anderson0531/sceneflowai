@@ -487,7 +487,7 @@ export function SeriesInputPanel({ cardId }: { cardId: string }) {
             aria-modal="true"
             aria-label={`${expandedMember.name} — Character Sheet`}
             onClick={closeCastModal}
-            className="fixed inset-0 z-[120] flex items-center justify-center bg-black/88 p-4 backdrop-blur-md sm:p-6"
+            className="fixed inset-0 z-[120] flex items-center justify-center bg-black/90 p-4 backdrop-blur-md sm:p-6"
           >
             <div
               onClick={(event) => event.stopPropagation()}

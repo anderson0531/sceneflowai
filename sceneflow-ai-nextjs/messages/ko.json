@@ -1561,7 +1561,7 @@
     "longformBlueprint": "Blueprint 상세 설명",
     "overviewWhatItIs": "개요 · SceneFlow이란 무엇인가",
     "blueprint30Min": "30분 분량 Blueprint 스토리보드",
-    "productionLine10": "10스테이션 생산 라인",
+    "productionLine10": "5단계 씬 프로덕션 파이프라인",
     "studioAtlasAndFeatures": "인터랙티브 스튜디오 아틀라스 및 기능",
     "overviewMonetize": "개요 · 두 가지 자동화 경로",
     "socialSmartTvSub": "소셜 미디어 및 스마트 TV (시네마틱 · 다큐멘터리 · 팟캐스트)",
@@ -2578,7 +2578,8 @@
     "requestPreLaunchAccess": "사전 출시 액세스 요청",
     "videoLanguageCount": "{count, plural, =1 {# language} other {# languages}}",
     "supportingCreditsLine": "사용량 기반 크레딧 · 대행사 수익 공유 없음 · 14개 인터페이스 언어 및 70개 이상의 오디오 트랙",
-    "pricingShort": "가격"
+    "pricingShort": "가격",
+    "renderedViaCredits": "SceneFlow 크레딧으로 렌더링됨"
   },
   "twoModes": {
     "eyebrow": "우리가 제거하는 마찰",
@@ -4911,7 +4912,7 @@
       "quickLinks": {
         "storyboard": "30분 스토리보드",
         "studioTour": "4개 공간 스튜디오 투어",
-        "productionLine": "10개 역 노선",
+        "productionLine": "5단계 파이프라인",
         "studioAtlas": "인터랙티브 스튜디오 아틀라스",
         "threeSteps": "3단계 워크플로"
       }
@@ -5011,16 +5012,16 @@
     "ctaSecondary": "라이브 프로덕션 사례 살펴보기"
   },
   "sceneProductionLine": {
-    "badge": "Production Stage 내부 · 10개 스테이션 구성의 장면 제작 라인",
+    "badge": "프로덕션 스테이지 내부 · 5단계 씬 프로덕션 파이프라인",
     "titleLead": "전문가 수준의 기준선으로 시작하십시오.",
     "titleAccent": "모든 세부 사항을 알기 쉬운 언어로 지시하십시오.",
-    "subtitle": "텅 빈 프롬프트 입력창과 씨름하거나, 수정이 불가능한 '블랙박스' 방식의 AI 결과물에 만족할 필요가 없습니다. SceneFlow은 10개 스테이션 전반에 걸쳐 영화 수준의 작업 기반을 구축한 뒤, 여러분에게 감독의 마이크를 쥐여줍니다. 이를 통해 모든 샷, 트랙, 프레임에 대해 자연스러운 언어로 지시 사항을 말하거나 입력할 수 있습니다.",
+    "subtitle": "빈 프롬프트 창과 씨름하지 마세요. SceneFlow는 5개 제작 단계(준비, 사운드, 비주얼, 리뷰, 납품) 전반에 시네마급 기준선을 자동 생성하고 음성이나 텍스트로 모든 샷을 직접 연출할 수 있게 합니다.",
     "modeBaseline": "1. 전문가 기준선",
     "modeDirected": "2. 말하거나 입력하여 지시하기",
-    "stationPrefix": "역",
+    "stationPrefix": "단계",
     "overrideActive": "이사 재량권(Director Override) 활성화 · 기준선 보기",
     "viewingBaseline": "기준선 보기 · 지시된 미리보기",
-    "stationOutput": "스테이션 출력:",
+    "stationOutput": "단계 결과물:",
     "nextPrefix": "다음:",
     "step1Label": "1단계 · 전문가 기준선",
     "autoBuilt": "자동 빌드",
@@ -5028,18 +5029,20 @@
     "appliedLabel": "지원 완료 ✓",
     "clickToPreview": "클릭하여 미리보기",
     "resultLabel": "결과:",
-    "bottomNote": "음성이나 텍스트로 특정 비트(beat)를 직접 연출하거나, SceneFlow의 Production Agents이 전체 장면을 수행하도록 맡기고 최종 편집권은 직접 유지하십시오.",
+    "bottomNote": "음성이나 텍스트로 단일 샷을 세밀하게 연출하거나 프로덕션 에이전트가 5단계를 자동 실행하도록 맡기세요.",
     "ctaExamples": "실행 가능한 예제 보기",
     "ctaStartDirecting": "스튜디오에서 연출을 시작하세요",
     "phases": {
-      "plan-sound": "계획과 사운드",
-      "visuals-motion": "비주얼 & 모션",
-      "review-ship": "검토, 절단 및 발송"
+      "prep": "준비",
+      "sound": "사운드",
+      "visuals": "비주얼",
+      "review": "리뷰",
+      "deliver": "납품"
     },
     "stations": {
       "direction": {
         "label": "방향",
-        "phaseLabel": "계획과 사운드",
+        "phaseLabel": "1. 준비",
         "tagline": "단 한 프레임도 렌더링하기 전에 모든 샷을 계획합니다.",
         "headline": "탄탄한 영화적 기본기에서 시작해, 모든 샷을 연출하십시오.",
         "baselineTitle": "전체 샷별 기준선",
@@ -5047,7 +5050,7 @@
         "directorCommand": "3번 샷은 어깨 너머로 타이트하게 잡는 핸드헬드 촬영으로 하고, 컷하기 전 떨리는 손을 2초간 유지하며, 조명은 차가운 느낌의 나트륨등 색감으로 바꾸세요.",
         "directedOutcome": "샷 3은 오디오, 스틸, 클립 프롬프트 전반에 걸쳐 프레이밍, 렌즈(35mm → 85mm), 유지 시간, 조명 분위기를 업데이트하며, 샷 1, 2, 4는 변경하지 않습니다.",
         "deliverable": "체계적인 샷 연출 패키지 (카메라 · 오디오 · 음악 · 스틸 · 클립)",
-        "nextStationLabel": "02 · 오디오",
+        "nextStationLabel": "1. 준비 · 연속성",
         "badges": [
           "모든 샷을 아우르는 커버리지",
           "음성 또는 텍스트",
@@ -5055,8 +5058,8 @@
         ]
       },
       "audio": {
-        "label": "오디오",
-        "phaseLabel": "계획과 사운드",
+        "label": "대사 및 SFX",
+        "phaseLabel": "2. 사운드",
         "tagline": "70개 이상의 언어로 제공되는 샷별 대사 및 효과음.",
         "headline": "모든 샷에 캐릭터의 직접적인 대사와 상황에 부합하는 효과음(SFX)을 배치합니다.",
         "baselineTitle": "배역 맞춤형 음성 및 타이밍에 맞춘 효과음",
@@ -5064,7 +5067,7 @@
         "directorCommand": "마커스의 대사는 더 낮게, 거의 혼잣말하듯 읊조리듯 처리하고, 그 대사 사이의 멈춤 구간에는 묵직하고 금속적인 변압기 웅웅거리는 소리와 멀리서 들려오는 눈보라 소리를 겹쳐 넣으세요.",
         "directedOutcome": "보컬은 숨죽인 듯한 긴장감이 감도는 톤으로 바뀌고, 두 개의 개별 SFX 스템은 모든 타겟 언어 트랙에 맞춰 비트 마커에 정확히 정렬됩니다.",
         "deliverable": "샷별 대사 및 효과음(SFX) 스템 (70개 이상 언어 지원)",
-        "nextStationLabel": "03 · 내레이션",
+        "nextStationLabel": "2. 사운드 · 내레이션",
         "badges": [
           "70개 이상의 언어",
           "캐스트 보이스 락",
@@ -5073,7 +5076,7 @@
       },
       "narration": {
         "label": "내레이션",
-        "phaseLabel": "계획과 사운드",
+        "phaseLabel": "2. 사운드",
         "tagline": "이야기를 전개해 나가는 다중 샷 보이스오버.",
         "headline": "여러 샷에 걸쳐 맞춤형 내레이션 오버레이를 자연스럽게 구성해 보세요.",
         "baselineTitle": "스토리텔러 오버레이 트랙",
@@ -5081,7 +5084,7 @@
         "directorCommand": "샷 2에서 4에 걸쳐, 이 변전소가 도시에 왜 중요했는지 설명하는 따뜻하고 회상적인 내레이션을 삽입하되, 아크 플래시(arc flash)가 발생하기 직전에 마무리되도록 하세요.",
         "directedOutcome": "자연스러운 호흡 멈춤과 자동 음악 볼륨 감소(ducking)가 적용된 연속적인 다중 샷 내레이션이 2~4번 컷에 걸쳐 이어집니다.",
         "deliverable": "연속 다중 샷 내레이션 오버레이",
-        "nextStationLabel": "04 · 음악",
+        "nextStationLabel": "2. 사운드 · 음악",
         "badges": [
           "여러 샷에 걸쳐 있음",
           "훈련 및 회고록",
@@ -5090,7 +5093,7 @@
       },
       "music": {
         "label": "음악",
-        "phaseLabel": "계획과 사운드",
+        "phaseLabel": "2. 사운드",
         "tagline": "감정의 흐름에 맞춰 특별히 제작된 영화적 음악",
         "headline": "장면을 전개시키는 오리지널 스코어를 작곡하고 연출하십시오.",
         "baselineTitle": "장르에 부합하는 배경 음악 큐",
@@ -5098,7 +5101,7 @@
         "directorCommand": "계단으로 내려가는 동안에는 현악기 소리를 절제하여 유지하다가, 구리 버스바가 점화되는 순간 저음역 금관악기와 박동감 넘치는 타악기 소리를 고조시키십시오.",
         "directedOutcome": "역동적인 긴장감의 흐름이 '절제된 현악기 → 고조되는 금관악기 → 타악기 중심의 절정'으로 변화하며, 영상의 정확한 발화(ignition) 시점에 맞춰 타격감을 선사합니다.",
         "deliverable": "연출된 오리지널 스코어 스템",
-        "nextStationLabel": "05 · 연속성",
+        "nextStationLabel": "3. 비주얼 · 스틸컷",
         "badges": [
           "맞춤형 스코어 큐",
           "텐션 커브 동기화",
@@ -5107,7 +5110,7 @@
       },
       "continuity": {
         "label": "연속성",
-        "phaseLabel": "비주얼 & 모션",
+        "phaseLabel": "1. 준비",
         "tagline": "8K 마스터-참조(Master-to-Ref) 추출, RGBA 컷아웃 및 JIT 잠금.",
         "headline": "변하지 않는 요소를 고정하세요. 8K 마스터를 확대하여 위치 변화(drift)가 없는 기준점을 확보하세요.",
         "baselineTitle": "씬 범위 참조 행렬 (Nano Banana 3)",
@@ -5115,7 +5118,7 @@
         "directorCommand": "승인된 금고 설정 샷(establishing shot)을 8K로 업스케일하고, 그을린 제어 패널을 고정된 프롭 플레이트(prop plate)로 크롭한 뒤, 눈에 젖은 마커스의 주황색 작업복을 RGBA 컷아웃으로 분리하십시오.",
         "directedOutcome": "핵심 정체성은 그대로 유지되는 한편, 8K 마스터를 통해 픽셀 단위까지 정확한 소품 및 의상 참조 이미지를 추가 비용 없이 생성할 수 있으며, 기존 장면을 덮어쓸 필요도 없습니다.",
         "deliverable": "검증된 출연진, 8K 크롭 소품/세트 플레이트 및 RGBA 컷아웃",
-        "nextStationLabel": "06 · 스틸컷",
+        "nextStationLabel": "2. 사운드 · 대사 및 SFX",
         "badges": [
           "8K Zoom-to-Ref",
           "RGBA 컷아웃 (NB3)",
@@ -5124,7 +5127,7 @@
       },
       "stills": {
         "label": "스틸컷",
-        "phaseLabel": "비주얼 & 모션",
+        "phaseLabel": "3. 비주얼",
         "tagline": "Nano Banana 3 키프레임, 하드 마스크 수정 및 8K 업스케일.",
         "headline": "4K/8K 액션 키프레임을 설정하고, 픽셀 고정 마스크로 세부 사항을 정교하게 보정하세요.",
         "baselineTitle": "연속성 고정 키프레임 및 하드 마스크 스튜디오",
@@ -5132,7 +5135,7 @@
         "directorCommand": "머리 위 텔레메트리 디스플레이만 선명한 녹색 형광 텍스트로 마스킹하고 젖은 바닥 위로 코로나 반사광이 퍼지게 하되, 세 명의 배우와 카메라 프레이밍은 픽셀 단위로 고정된 상태를 유지하십시오.",
         "directedOutcome": "Nano Banana 3는 출연진의 얼굴, 의상, 배경 건축물을 100% 온전히 유지한 채 마스킹된 디스플레이 영역만 재생성하여 4K/8K 마스터링에 대비할 수 있게 합니다.",
         "deliverable": "승인된 4K/8K 액션 스틸 (마스크 보정 및 마스터 작업 완료)",
-        "nextStationLabel": "07 · 클립",
+        "nextStationLabel": "3. 비주얼 · 클립",
         "badges": [
           "픽셀 고정 마스크",
           "4K 및 8K 업스케일",
@@ -5141,7 +5144,7 @@
       },
       "clips": {
         "label": "클립",
-        "phaseLabel": "비주얼 & 모션",
+        "phaseLabel": "3. 비주얼",
         "tagline": "마스터 영상에 삽입할 수 있도록 제작된 풀 모션 샷.",
         "headline": "장면, 챕터 및 마스터로 편집 가능한 풀 모션 클립을 연출하십시오.",
         "baselineTitle": "움직임 기반 장면 클립",
@@ -5149,7 +5152,7 @@
         "directorCommand": "4번 샷은 머리 위 아크 조명이 깜빡이는 가운데 천천히 앞으로 다가가는 돌리(dolly) 무브먼트로 촬영하되, 카메라를 급격하게 휘두르는 동작 없이 마테오의 풋워크가 안정적이고 자연스럽게 유지되도록 하십시오.",
         "directedOutcome": "풀 모션 클립은 제어된 돌리(dolly) 물리 효과, 사실적인 아크 플리커(arc flicker), 그리고 깔끔한 컷인/컷아웃 처리와 함께 승인된 시작 프레임에 정확히 고정됩니다.",
         "deliverable": "풀 모션 클립 → 장면, 챕터 및 마스터 영상",
-        "nextStationLabel": "08 · FlowDirector",
+        "nextStationLabel": "4. 리뷰 · FlowDirector",
         "badges": [
           "풀 모션 영상",
           "장면 → 챕터 → 마스터",
@@ -5158,7 +5161,7 @@
       },
       "flowdirector": {
         "label": "FlowDirector",
-        "phaseLabel": "검토, 절단 및 발송",
+        "phaseLabel": "4. 리뷰",
         "tagline": "모든 작업 단계에서 함께하는 AI 감독관",
         "headline": "스틸 이미지, 클립, 전체 장면에 대한 전문가급 AI 분석 및 실행 가능한 개선 방안 제공.",
         "baselineTitle": "자동화된 촬영 및 연속성 검사",
@@ -5166,7 +5169,7 @@
         "directorCommand": "샷 1부터 6까지 연속성이나 시선(eye-line) 불일치 여부를 점검하고, 샷 4에는 권장된 대로 프레이밍을 타이트하게 조정하십시오.",
         "directedOutcome": "FlowDirector은 샷 4에서 미세한 시선 불일치를 포착하여 클릭 한 번으로 정밀하게 수정하고, 장면 완성도를 86%에서 98%로 높입니다.",
         "deliverable": "QC 검수 완료 스틸, 클립 및 장면 컷",
-        "nextStationLabel": "09 · 믹서",
+        "nextStationLabel": "5. 납품 · 믹서",
         "badges": [
           "스틸 · 클립 · 장면",
           "실행 가능한 피드백",
@@ -5175,7 +5178,7 @@
       },
       "mixer": {
         "label": "믹서",
-        "phaseLabel": "검토, 절단 및 발송",
+        "phaseLabel": "5. 납품",
         "tagline": "풀 모션 장면에 대한 완전한 편집 권한.",
         "headline": "단일 방송 타임라인에서 모든 컷, 스템, 페이드를 정밀하게 조정하세요.",
         "baselineTitle": "사전 동기화된 멀티트랙 장면 구성",
@@ -5183,7 +5186,7 @@
         "directorCommand": "샷 2의 시작 부분에서 0.5초를 잘라내고, 변압기 험(hum) 소리보다 내레이션 볼륨을 2dB 높인 뒤, 음악의 끝부분을 블랙 화면 구간까지 연장하세요.",
         "directedOutcome": "샷 2는 깔끔하게 타이트해지고, 내레이션 오토메이션 커브는 험(hum) 구간에서 +2dB 상승하며, 스코어의 꼬리 부분은 페이드아웃으로 매끄럽게 마무리됩니다.",
         "deliverable": "방송용으로 믹싱된 풀 모션 장면 마스터",
-        "nextStationLabel": "10 · 스트림",
+        "nextStationLabel": "5. 납품 · 스트림",
         "badges": [
           "멀티트랙 NLE",
           "전체 편집 제어",
@@ -5192,7 +5195,7 @@
       },
       "streams": {
         "label": "스트림",
-        "phaseLabel": "검토, 절단 및 발송",
+        "phaseLabel": "5. 납품",
         "tagline": "하나의 연출된 장면. 전 세계 언어별 스트리밍.",
         "headline": "단일 컷에서 동기화된 다국어 스트림을 관리하고 송출하세요.",
         "baselineTitle": "마스터 컷 + 현지화 스트림 허브",
@@ -5200,13 +5203,22 @@
         "directorCommand": "원본 SFX 및 스코어 믹스를 그대로 유지한 채, 이 확정된 편집본(locked cut)을 기반으로 스페인어, 일본어, 포르투갈어 스트림을 발행하십시오.",
         "directedOutcome": "세 가지 현지화된 보컬 스트림이 마스터 영상, 효과음(SFX), 배경 음악과 프레임 단위의 정밀도로 완벽하게 동기화되어, 전 세계 상영 및 수출을 위한 준비를 마쳤습니다.",
         "deliverable": "다국어 글로벌 마스터 스트림",
-        "nextStationLabel": "01 · 연출 (다음 장면)",
+        "nextStationLabel": "1. 준비 · 방향",
         "badges": [
           "다국어 스트림",
           "확정된 효과음 및 음악",
           "글로벌 배송"
         ]
       }
+    },
+    "stagePrefix": "단계",
+    "stageToolsLabel": "도구",
+    "stageSummaries": {
+      "prep": "샷 구도 설계 및 캐스트·세트 레퍼런스 고정",
+      "sound": "캐스트 대사, 내레이션 및 오리지널 음악 스코어",
+      "visuals": "4K 키프레임 스틸, 마스크 보정 및 풀모션 클립",
+      "review": "AI 비주얼 품질 검수 및 원클릭 샷 픽업",
+      "deliver": "멀티트랙 믹싱 및 70개 이상 언어 더빙 스트림"
     }
   },
   "keyFeaturesExtras": {
@@ -5242,7 +5254,7 @@
       },
       "production-stage": {
         "title": "Production Stage",
-        "badge": "10개 역 시네마 라인"
+        "badge": "5단계 씬 프로덕션 파이프라인"
       },
       "screening-room": {
         "title": "상영실",
@@ -5745,9 +5757,56 @@
       "control": "샷별 정밀 픽업 적용, 믹서 트랙 미세 조정, 화이트라벨 클라이언트 포털 공유."
     },
     "deepDiveTitle": "스튜디오의 모든 룸, 에이전트, 제어 기능을 자세히 살펴볼까요?",
-    "deepDiveSubtitle": "전체 7화면 인터랙티브 스튜디오 아틀라스를 열거나 여기에서 4룸 투어와 10공정 상세를 펼칠 수 있습니다.",
+    "deepDiveSubtitle": "7개 화면의 인터랙티브 스튜디오 아틀라스를 탐색하거나 이곳에서 4룸 투어와 5단계 파이프라인을 펼쳐 보세요.",
     "openAtlasCta": "전체 스튜디오 둘러보기",
-    "expandBreakdownCta": "투어 및 10공정 여기서 보기",
-    "hideBreakdownCta": "상세 접기"
+    "expandBreakdownCta": "4룸 투어 및 5단계 파이프라인 보기",
+    "hideBreakdownCta": "상세 접기",
+    "pipeline5": {
+      "eyebrow": "모든 씬 내부 · 5단계 프로덕션 파이프라인",
+      "title": "1. 준비 → 2. 사운드 → 3. 비주얼 → 4. 리뷰 → 5. 납품",
+      "subtitle": "오토파일럿이 5단계를 끝까지 실행합니다 — 원하는 단계를 클릭해 라이브 컨트롤을 확인하세요.",
+      "stages": {
+        "prep": {
+          "label": "준비",
+          "summary": "샷 구도 설계 및 캐스트·세트 레퍼런스 고정",
+          "tools": [
+            "디렉션",
+            "연속성"
+          ]
+        },
+        "sound": {
+          "label": "사운드",
+          "summary": "캐스트 대사, 내레이션 및 오리지널 음악 스코어",
+          "tools": [
+            "대사 및 SFX",
+            "내레이션",
+            "음악"
+          ]
+        },
+        "visuals": {
+          "label": "비주얼",
+          "summary": "4K 키프레임 스틸, 마스크 보정 및 풀모션 클립",
+          "tools": [
+            "스틸",
+            "클립"
+          ]
+        },
+        "review": {
+          "label": "리뷰",
+          "summary": "AI 비주얼 품질 검수 및 원클릭 샷 픽업",
+          "tools": [
+            "FlowDirector"
+          ]
+        },
+        "deliver": {
+          "label": "납품",
+          "summary": "멀티트랙 믹싱 및 70개 이상 언어 더빙 스트림",
+          "tools": [
+            "믹서",
+            "스트림"
+          ]
+        }
+      }
+    }
   }
 }

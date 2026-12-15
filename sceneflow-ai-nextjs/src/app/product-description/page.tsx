@@ -51,7 +51,7 @@ Traditional video production requires large crews and weeks of coordination, whi
 SceneFlow Studio unifies the entire production lifecycle in one cloud-native platform:
 - **Concept to Shareable Storyboard in Under 30 Minutes**: Generates structured treatments, Audience Resonance™ story QA, and a playable 16:9 15-chapter Narrated Storyboard Player with background score before committing 4K motion spend.
 - **Continuity Vault & Reference Libraries**: Locks character likenesses, wardrobes, locations, and props across 360+ shots and multi-episode seasons.
-- **10-Station Scene Production Line**: Builds an expert cinema-grade baseline across every station, then lets directors refine shots, dialogue, SFX, and pacing in plain language by voice or text.
+- **5-Stage Scene Production Pipeline**: Builds an expert cinema-grade baseline across 1. Prep (Direction & Continuity), 2. Sound (Dialogue & SFX, Narration, Music), 3. Visuals (Stills & Clips), 4. Review (FlowDirector), and 5. Deliver (Mixer & Streams), then lets directors refine any shot in plain language by voice or text.
 - **Global Localization**: 14 interface languages and 70+ language neural voiceover & dubbing tracks without re-rendering video.
 - **Optional SceneFlow Immersive Tour™ (Real Estate)**: Interactive 8K 360° WebGL room panoramas, pixel-locked mask staging, Before/After remodels, live events, and EN/ES/JA/TH agent sync grounded in listing photography.
 
@@ -68,7 +68,7 @@ SceneFlow Studio unifies the entire production lifecycle in one cloud-native pla
 - **Audience Resonance™ QA**: Scores narrative hook, pacing, emotional arc, and viewer retention before full render spend.
 - **Shared 15-Chapter Narrated Storyboard Player**: One protected read-only link for investor, family, or client signoff before upgrading to 4K motion.
 
-### Room 3: Production Stage (10-Station Directed Cinema Line)
+### Room 3: Production Stage (5-Stage Scene Pipeline: Prep · Sound · Visuals · Review · Deliver)
 - **Visual Grounding & Character Continuity**: Nano Banana 3 (Gemini 3 Image) and Imagen 3 reference-locked keyframes, 4-wall room staging, and masked editing.
 - **Full-Motion Video Synthesis**: Google Veo 3.1 cinematic motion and native lip-sync shots with frame-level segment control and pre-render credit previews.
 - **Soundstage & Multi-Track Audio**: ElevenLabs neural voices, verified consent voice cloning, AI background score, contextual SFX, and 70+ language dubbing.
@@ -138,7 +138,7 @@ const WORKFLOW_ROOMS = [
   },
   {
     phase: 3,
-    name: 'Production Stage (10-Station Line)',
+    name: 'Production Stage (5-Stage Scene Pipeline)',
     icon: Clapperboard,
     cardClass: 'bg-gradient-to-r from-blue-900/20 to-gray-800/50 border-blue-700/30',
     badgeClass: 'bg-blue-500/20',

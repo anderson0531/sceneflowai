@@ -256,7 +256,7 @@ export function Header() {
                       <ChevronDown className="h-3.5 w-3.5" aria-hidden />
                     </button>
                   </DropdownMenuTrigger>
-                  <DropdownMenuContent align="start" className="w-60 bg-slate-950/95 border-white/15 text-slate-100 backdrop-blur-xl">
+                  <DropdownMenuContent align="start" className="landing-surface w-60 bg-slate-950/95 border-white/15 text-slate-100 backdrop-blur-xl">
                     <DropdownMenuItem onClick={() => scrollToSection('what-is-sceneflow')} className="cursor-pointer">
                       <Sparkles className="w-4 h-4 mr-2 text-cyan-400" />
                       <span>{tr('overviewWhatItIs', 'Overview · What SceneFlow Is')}</span>
@@ -297,10 +297,14 @@ export function Header() {
                       <ChevronDown className="h-3.5 w-3.5" aria-hidden />
                     </button>
                   </DropdownMenuTrigger>
-                  <DropdownMenuContent align="start" className="w-64 bg-slate-950/95 border-white/15 text-slate-100 backdrop-blur-xl">
+                  <DropdownMenuContent align="start" className="landing-surface w-64 bg-slate-950/95 border-white/15 text-slate-100 backdrop-blur-xl">
                     <DropdownMenuItem onClick={() => scrollToSection('how-it-works-steps')} className="cursor-pointer">
                       <Sparkles className="w-4 h-4 mr-2 text-violet-400" />
                       <span>{tr('threeStepWorkflow', '3-Step Workflow (Autopilot + Control)')}</span>
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onClick={() => scrollToSection('scene-production-line')} className="cursor-pointer">
+                      <Clapperboard className="w-4 h-4 mr-2 text-cyan-400" />
+                      <span>{tr('productionLine10', '5-Stage Scene Pipeline')}</span>
                     </DropdownMenuItem>
                     <DropdownMenuItem onClick={() => scrollToSection('shared-blueprint-player')} className="cursor-pointer">
                       <Play className="w-4 h-4 mr-2 text-emerald-400" />
@@ -342,7 +346,7 @@ export function Header() {
                       <ChevronDown className="h-3.5 w-3.5" aria-hidden />
                     </button>
                   </DropdownMenuTrigger>
-                  <DropdownMenuContent align="start" className="w-72 bg-slate-950/95 border-white/15 text-slate-100 backdrop-blur-xl">
+                  <DropdownMenuContent align="start" className="landing-surface w-72 bg-slate-950/95 border-white/15 text-slate-100 backdrop-blur-xl">
                     <DropdownMenuItem onClick={() => scrollToSection('monetize')} className="cursor-pointer">
                       <TrendingUp className="w-4 h-4 mr-2 text-emerald-400" />
                       <span>{tr('overviewMonetize', 'Overview · Two Automated Paths')}</span>
@@ -544,7 +548,7 @@ export function Header() {
 
             {/* Mobile Menu Dropdown */}
             {isMobileMenuOpen && (
-              <div className="xl:hidden max-h-[calc(100dvh-4rem)] overflow-y-auto pb-5 border-t border-gray-800/70 bg-sf-brand-navy/98">
+              <div className="xl:hidden max-h-[calc(100dvh-4rem)] overflow-y-auto pb-5 border-t border-gray-800/70 bg-sf-brand-navy/95">
                 <nav className="flex flex-col space-y-1 pt-3">
                   <p className="px-3 pt-1 pb-0.5 text-[10px] font-bold uppercase tracking-[0.18em] text-cyan-300/80">
                     {tr('mobileAct1', '01 · What SceneFlow Is')}
@@ -568,6 +572,10 @@ export function Header() {
                   <button type="button" onClick={() => scrollToSection('how-it-works-steps')} className="flex items-center gap-2 text-gray-200 hover:text-white hover:bg-slate-800/60 transition-colors cursor-pointer font-medium text-sm text-left py-2 px-3 rounded-lg">
                     <Sparkles className="w-4 h-4 text-violet-400" />
                     {tr('threeStepWorkflow', '3-Step Workflow (Autopilot + Control)')}
+                  </button>
+                  <button type="button" onClick={() => scrollToSection('scene-production-line')} className="flex items-center gap-2 text-gray-200 hover:text-white hover:bg-slate-800/60 transition-colors cursor-pointer font-medium text-sm text-left py-2 px-3 rounded-lg">
+                    <Clapperboard className="w-4 h-4 text-cyan-400" />
+                    {tr('productionLine10', '5-Stage Scene Pipeline')}
                   </button>
                   <button type="button" onClick={() => scrollToSection('shared-blueprint-player')} className="flex items-center gap-2 text-gray-200 hover:text-white hover:bg-slate-800/60 transition-colors cursor-pointer font-medium text-sm text-left py-2 px-3 rounded-lg">
                     <Play className="w-4 h-4 text-emerald-400" />

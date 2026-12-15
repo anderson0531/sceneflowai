@@ -36,7 +36,7 @@ export function BlueprintStoryboardSpotlight() {
     <section
       id={BLUEPRINT_STORYBOARD_SPOTLIGHT_ID}
       aria-label="Shared Blueprint and 15-Chapter Storyboard Player"
-      className="relative scroll-mt-24 overflow-hidden border-b border-white/10 bg-gradient-to-b from-slate-950 via-[#09101E] to-slate-950 py-14 sm:py-22"
+      className="relative scroll-mt-24 overflow-hidden border-b border-white/10 bg-gradient-to-b from-slate-950 via-[#09101E] to-slate-950 py-14 sm:py-24"
     >
       {/* Subtle theatrical ambient glow */}
       <div

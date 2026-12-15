@@ -99,7 +99,7 @@ export function LongformChapterAnatomy({ variant, locale }: LongformChapterAnato
 
   const accentText = isStorefront ? 'text-[#F0CB92]' : 'text-emerald-300'
   const accentBorder = isStorefront ? 'border-[#DFB473]/35' : 'border-emerald-400/35'
-  const accentBgSoft = isStorefront ? 'bg-[#DFB473]/12' : 'bg-emerald-500/12'
+  const accentBgSoft = isStorefront ? 'bg-[#DFB473]/12' : 'bg-emerald-500/15'
   const activeModeBtn = isStorefront
     ? 'bg-[#DFB473] !text-[#090B12] shadow-md shadow-[#DFB473]/25'
     : 'bg-emerald-400 !text-[#090B12] shadow-md shadow-emerald-500/25'
@@ -140,7 +140,7 @@ export function LongformChapterAnatomy({ variant, locale }: LongformChapterAnato
         <div
           role="group"
           aria-label={copy.eyebrow}
-          className="grid w-full grid-cols-1 gap-1.5 rounded-xl border border-white/12 bg-black/45 p-1 min-[420px]:grid-cols-2 sm:inline-flex sm:w-auto"
+          className="grid w-full grid-cols-1 gap-1.5 rounded-xl border border-white/15 bg-black/45 p-1 min-[420px]:grid-cols-2 sm:inline-flex sm:w-auto"
         >
           <button
             type="button"
@@ -185,7 +185,7 @@ export function LongformChapterAnatomy({ variant, locale }: LongformChapterAnato
       {activeVertical === 'realestate' ? (
         <div
           data-testid="realestate-underwriting-anatomy"
-          className="rounded-2xl border border-white/12 bg-gradient-to-br from-[#0F1423] via-[#0B0F1A] to-[#080B13] p-4 sm:p-7 shadow-2xl shadow-black/50 space-y-4 sm:space-y-6"
+          className="rounded-2xl border border-white/15 bg-gradient-to-br from-[#0F1423] via-[#0B0F1A] to-[#080B13] p-4 sm:p-7 shadow-2xl shadow-black/50 space-y-4 sm:space-y-6"
         >
           <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 sm:gap-5">
             <div className="space-y-2 max-w-3xl">
@@ -447,7 +447,7 @@ export function LongformChapterAnatomy({ variant, locale }: LongformChapterAnato
                 className="flex-1 flex flex-col"
                 contentClassName="flex-1 md:flex md:flex-col"
               >
-                <div className="flex-1 flex flex-col justify-between gap-4 rounded-2xl border border-white/12 bg-gradient-to-br from-[#12182B] via-[#0B101D] to-[#080B13] p-4 sm:p-5">
+                <div className="flex-1 flex flex-col justify-between gap-4 rounded-2xl border border-white/15 bg-gradient-to-br from-[#12182B] via-[#0B101D] to-[#080B13] p-4 sm:p-5">
                   <div className="space-y-3.5 sm:space-y-4">
                     <div className="md:hidden rounded-xl border border-white/10 bg-white/[0.03] p-3 space-y-1">
                       <div className="flex items-center gap-2 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
@@ -521,7 +521,7 @@ export function LongformChapterAnatomy({ variant, locale }: LongformChapterAnato
           </div>
         </div>
       ) : (
-        <div className="rounded-2xl border border-white/12 bg-gradient-to-br from-[#0F1423] via-[#0B0F1A] to-[#080B13] p-4 sm:p-7 shadow-2xl shadow-black/50 space-y-4 sm:space-y-6">
+        <div className="rounded-2xl border border-white/15 bg-gradient-to-br from-[#0F1423] via-[#0B0F1A] to-[#080B13] p-4 sm:p-7 shadow-2xl shadow-black/50 space-y-4 sm:space-y-6">
         <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 sm:gap-5">
           <div className="space-y-2 max-w-3xl">
             <p
@@ -831,7 +831,7 @@ export function LongformChapterAnatomy({ variant, locale }: LongformChapterAnato
               className="flex-1 flex flex-col"
               contentClassName="flex-1 md:flex md:flex-col"
             >
-              <div className="flex-1 flex flex-col justify-between gap-4 rounded-2xl border border-white/12 bg-gradient-to-br from-[#12182B] via-[#0B101D] to-[#080B13] p-4 sm:p-5">
+              <div className="flex-1 flex flex-col justify-between gap-4 rounded-2xl border border-white/15 bg-gradient-to-br from-[#12182B] via-[#0B101D] to-[#080B13] p-4 sm:p-5">
                 <div className="space-y-3.5 sm:space-y-4">
                   {/* Mobile-only What You Provide card inside disclosure */}
                   <div className="md:hidden rounded-xl border border-white/10 bg-white/[0.03] p-3 space-y-1">
@@ -930,7 +930,7 @@ export function LongformChapterAnatomy({ variant, locale }: LongformChapterAnato
       >
         <div
           data-testid="longform-vs-shortform-math"
-          className="rounded-2xl border border-white/12 bg-[#080C15]/95 p-4 sm:p-6 shadow-xl shadow-black/40 space-y-4 sm:space-y-5"
+          className="rounded-2xl border border-white/15 bg-[#080C15]/95 p-4 sm:p-6 shadow-xl shadow-black/40 space-y-4 sm:space-y-5"
         >
           <div className="hidden md:block max-w-3xl space-y-1.5">
             <h4 className="font-serif text-lg sm:text-xl font-semibold text-white">

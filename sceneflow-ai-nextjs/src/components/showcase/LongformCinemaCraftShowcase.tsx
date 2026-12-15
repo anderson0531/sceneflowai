@@ -94,7 +94,7 @@ export function LongformCinemaCraftShowcase({
       <div
         aria-hidden
         className={`pointer-events-none absolute -top-28 start-1/2 -translate-x-1/2 rtl:translate-x-1/2 w-[780px] h-[340px] rounded-full blur-[120px] ${
-          isStorefront ? 'bg-[#DFB473]/10' : 'bg-emerald-500/12'
+          isStorefront ? 'bg-[#DFB473]/10' : 'bg-emerald-500/15'
         }`}
       />
 
@@ -408,7 +408,7 @@ export function LongformCinemaCraftShowcase({
                       <div
                         key={card.id}
                         data-testid={`lift-card-${card.id}`}
-                        className="rounded-2xl border border-white/12 bg-gradient-to-b from-[#111728]/95 to-[#090D18] p-4 sm:p-5 flex flex-col justify-between gap-4 shadow-xl shadow-black/40"
+                        className="rounded-2xl border border-white/15 bg-gradient-to-b from-[#111728]/95 to-[#090D18] p-4 sm:p-5 flex flex-col justify-between gap-4 shadow-xl shadow-black/40"
                       >
                         <div className="space-y-3">
                           <div className="flex items-center justify-between gap-2">

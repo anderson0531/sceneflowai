@@ -1561,7 +1561,7 @@
     "longformBlueprint": "Blauwdruk voor longform-content",
     "overviewWhatItIs": "Overzicht · Wat SceneFlow is",
     "blueprint30Min": "Storyboard voor Blueprint (30 minuten)",
-    "productionLine10": "Productielijn met 10 stations",
+    "productionLine10": "5-fasen scènepijplijn",
     "studioAtlasAndFeatures": "Interactieve Studio-atlas & functies",
     "overviewMonetize": "Overzicht · Twee geautomatiseerde trajecten",
     "socialSmartTvSub": "Sociale media & smart-tv (Cinematisch · Documentaires · Podcasts)",
@@ -2578,7 +2578,8 @@
     "requestPreLaunchAccess": "Toegang vóór de lancering aanvragen",
     "videoLanguageCount": "{count, plural, =1 {# language} other {# languages}}",
     "supportingCreditsLine": "Credits op basis van gebruik · Geen omzetdeling met bureaus · 14 interfacetalen & 70+ audiotracks",
-    "pricingShort": "Prijzen"
+    "pricingShort": "Prijzen",
+    "renderedViaCredits": "Gerenderd met SceneFlow-credits"
   },
   "twoModes": {
     "eyebrow": "De wrijving die we wegnemen",
@@ -4911,7 +4912,7 @@
       "quickLinks": {
         "storyboard": "Storyboard van 30 minuten",
         "studioTour": "Rondleiding door de studio met vier kamers",
-        "productionLine": "Lijn met 10 stations",
+        "productionLine": "5-fasen pijplijn",
         "studioAtlas": "Interactieve Studio-atlas",
         "threeSteps": "3-Stappen Workflow"
       }
@@ -5011,16 +5012,16 @@
     "ctaSecondary": "Bekijk voorbeelden van liveproducties"
   },
   "sceneProductionLine": {
-    "badge": "Een kijkje bij de Production Stage · Productielijn voor scènes met 10 stations",
+    "badge": "In de Productiestudio · 5-fasen scènepijplijn",
     "titleLead": "Begin met een referentiepunt van experts.",
     "titleAccent": "Stuur elk detail aan in begrijpelijke taal.",
-    "subtitle": "Worstel nooit meer met een leeg invoerveld en neem geen genoegen met 'black-box'-AI-output die je niet kunt bijsturen. SceneFlow creëert een hoogwaardige basis voor alle 10 stadia en geeft je vervolgens de regisseursmicrofoon in handen, zodat je natuurlijke instructies kunt inspreken of typen voor elk shot, elk spoor en elk frame.",
+    "subtitle": "Nooit meer worstelen met lege prompts. SceneFlow bouwt een bioscoopwaardige basis over alle 5 productiefasen (Voorbereiding, Geluid, Beeld, Review, Oplevering) en laat je elk shot met spraak of tekst regisseren.",
     "modeBaseline": "1. Referentiekader van experts",
     "modeDirected": "2. Spreek of typ om aan te sturen",
-    "stationPrefix": "Station",
+    "stationPrefix": "Fase",
     "overrideActive": "Overbrugging door directeur actief · Basislijn weergeven",
     "viewingBaseline": "Basislijn bekijken · Voorbeeldweergave (gericht)",
-    "stationOutput": "Output van het station:",
+    "stationOutput": "Fase-output:",
     "nextPrefix": "Volgende:",
     "step1Label": "Stap 1 · Referentiekader van experts",
     "autoBuilt": "Automatisch gebouwd",
@@ -5028,18 +5029,20 @@
     "appliedLabel": "Gesolliciteerd ✓",
     "clickToPreview": "Klik voor een voorbeeld",
     "resultLabel": "Resultaat:",
-    "bottomNote": "Regisseer een specifiek moment handmatig via spraak of tekst, of laat de Production Agents van SceneFlow de volledige scène uitvoeren, terwijl jij de eindregie in handen houdt.",
+    "bottomNote": "Regisseer één shot via spraak of tekst — of laat Productie-Agents alle 5 fasen uitvoeren terwijl jij de final cut houdt.",
     "ctaExamples": "Bekijk speelbare voorbeelden",
     "ctaStartDirecting": "Begin met regisseren in de studio",
     "phases": {
-      "plan-sound": "Plan & Sound",
-      "visuals-motion": "Beeld & Beweging",
-      "review-ship": "Controleren, snijden en verzenden"
+      "prep": "Prep",
+      "sound": "Geluid",
+      "visuals": "Beeld",
+      "review": "Review",
+      "deliver": "Oplevering"
     },
     "stations": {
       "direction": {
         "label": "Richting",
-        "phaseLabel": "Plan & Sound",
+        "phaseLabel": "1. Prep",
         "tagline": "Elk shot wordt gepland voordat er ook maar één frame wordt gerenderd.",
         "headline": "Ga uit van een solide filmische basis – en regisseer vervolgens elk shot.",
         "baselineTitle": "Volledige baseline per shot",
@@ -5047,7 +5050,7 @@
         "directorCommand": "Maak van shot 3 een krappe 'over-the-shoulder'-opname uit de losse hand, houd het beeld twee seconden vast op de trillende hand vóór de overgang, en verander de belichting naar koud natriumlicht.",
         "directedOutcome": "Shot 3 past de kadrering, de lens (35 mm → 85 mm), de duur van het beeld en de belichtingssfeer aan voor audio-, stilstaand-beeld- en clip-prompts, terwijl shots 1, 2 en 4 ongewijzigd blijven.",
         "deliverable": "Gestructureerd pakket voor opname-aansturing (Camera · Audio · Muziek · Stills · Clips)",
-        "nextStationLabel": "02 · Audio",
+        "nextStationLabel": "1. Prep · Continuïteit",
         "badges": [
           "Elk schot gedekt",
           "Spraak of tekst",
@@ -5055,8 +5058,8 @@
         ]
       },
       "audio": {
-        "label": "Audio",
-        "phaseLabel": "Plan & Sound",
+        "label": "Dialoog & SFX",
+        "phaseLabel": "2. Geluid",
         "tagline": "Dialoog en geluidseffecten per shot in meer dan 70 talen.",
         "headline": "Directe dialoog van personages en gemotiveerde geluidseffecten bij elk shot.",
         "baselineTitle": "Bij de cast passende stemmen & getimede geluidseffecten",
@@ -5064,7 +5067,7 @@
         "directorCommand": "Laat Marcus zijn zin zachter uitspreken – bijna binnensmonds – en leg tijdens de pauze een zwaar, metaalachtig gezoem van een transformator en het geluid van verre sneeuwwind eronder.",
         "directedOutcome": "De stemvoordracht verschuift naar ingehouden spanning, terwijl twee afzonderlijke SFX-stems zich vastzetten op de beatmarkers, gesynchroniseerd voor alle doeltaaltracks.",
         "deliverable": "Dialoog- en SFX-stems per shot (beschikbaar in meer dan 70 talen)",
-        "nextStationLabel": "03 · Vertelling",
+        "nextStationLabel": "2. Geluid · Vertelling",
         "badges": [
           "Meer dan 70 talen",
           "Spraakvergrendeling voor Cast",
@@ -5073,7 +5076,7 @@
       },
       "narration": {
         "label": "Vertelling",
-        "phaseLabel": "Plan & Sound",
+        "phaseLabel": "2. Geluid",
         "tagline": "Voice-over over meerdere shots die het verhaal voortstuwt.",
         "headline": "Verweef aangepaste voice-overs door meerdere shots heen.",
         "baselineTitle": "Overlay-spoor voor de verteller",
@@ -5081,7 +5084,7 @@
         "directorCommand": "Voeg over de shots 2 tot en met 4 een warme, beschouwende voice-over toe die uitlegt waarom dit onderstation belangrijk was voor de stad, en die eindigt vlak voor de vlamboog.",
         "directedOutcome": "Een doorlopend vertelspoor over meerdere shots beslaat de cuts 2 tot en met 4, inclusief natuurlijke adempauzes en automatische volumeverlaging van de muziek.",
         "deliverable": "Doorlopende voice-over over meerdere shots",
-        "nextStationLabel": "04 · Muziek",
+        "nextStationLabel": "2. Geluid · Muziek",
         "badges": [
           "Beslaat meerdere shots",
           "Training en memoires",
@@ -5090,7 +5093,7 @@
       },
       "music": {
         "label": "Muziek",
-        "phaseLabel": "Plan & Sound",
+        "phaseLabel": "2. Geluid",
         "tagline": "Op maat gemaakte filmmuziek, afgestemd op de emotionele boog.",
         "headline": "Creëer en regisseer originele muziek die de scène vooruithelpt.",
         "baselineTitle": "Bij het genre passende achtergrondmuziek",
@@ -5098,7 +5101,7 @@
         "directorCommand": "Houd de strijkers ingetogen tijdens de afdaling in het trappenhuis en laat vervolgens het lage koper en de pulserende percussie aanzwellen op het moment dat de koperen stroomrails ontbranden.",
         "directedOutcome": "De dynamische spanningsboog transformeert van ijle strijkers → aanzwellend koper → percussieve piek, waarbij het moment van ontsteking exact op het juiste beeldkader valt.",
         "deliverable": "Stem van de geregisseerde originele filmmuziek",
-        "nextStationLabel": "05 · Continuïteit",
+        "nextStationLabel": "3. Beeld · Filmbeelden",
         "badges": [
           "Op maat gemaakte muziekfragmenten",
           "Synchronisatie van de spanningscurve",
@@ -5107,7 +5110,7 @@
       },
       "continuity": {
         "label": "Continuïteit",
-        "phaseLabel": "Beeld & Beweging",
+        "phaseLabel": "1. Prep",
         "tagline": "Extractie van referentie uit 8K-master, RGBA-uitsneden & JIT-vergrendelingen.",
         "headline": "Zet vast wat constant blijft. Zoom in op 8K-masters voor referentiepunten zonder verloop.",
         "baselineTitle": "Referentiematrix met scènebereik (Nano Banana 3)",
@@ -5115,7 +5118,7 @@
         "directorCommand": "Schaal onze goedgekeurde overzichtsshot van de kluis op naar 8K, snijd het verschroeide bedieningspaneel uit als een statische 'prop plate' en isoleer Marcus's met sneeuw doordrenkte oranje overall als een RGBA-uitsnede.",
         "directedOutcome": "De kernidentiteit blijft behouden, terwijl de 8K-master pixel-exacte referentiebeelden van rekwisieten en kostuums oplevert tegen nul extra generatiekosten – zonder dat eerdere scènes worden overschreven.",
         "deliverable": "Geverifieerde cast, 8K-bijgesneden rekwisiet-/set-opnames & RGBA-uitsneden",
-        "nextStationLabel": "06 · Filmbeelden",
+        "nextStationLabel": "2. Geluid · Dialoog & SFX",
         "badges": [
           "8K Zoom-naar-Ref",
           "RGBA-uitsneden (NB3)",
@@ -5124,7 +5127,7 @@
       },
       "stills": {
         "label": "Filmbeelden",
-        "phaseLabel": "Beeld & Beweging",
+        "phaseLabel": "3. Beeld",
         "tagline": "Nano Banana 3-keyframes, correcties aan harde maskers & 8K-upscale.",
         "headline": "Zet 4K/8K-actie-keyframes op en verfijn details met pixel-vergrendelde maskers.",
         "baselineTitle": "Continuïteitsvergrendelde keyframes & Hard-Mask Studio",
@@ -5132,7 +5135,7 @@
         "directorCommand": "Maskeer alleen het telemetriescherm bovenin tot scherpe, groene fosfortekst en laat corona-reflecties over de natte vloer lopen – houd de drie acteurs en de camerakadering pixelvast op hun plek.",
         "directedOutcome": "Nano Banana 3 regenereert uitsluitend het gemaskeerde weergavegebied, terwijl de gezichten van de acteurs, de kostuums en de architectuur op de achtergrond 100% intact blijven, klaar voor 4K/8K-mastering.",
         "deliverable": "Goedgekeurde 4K/8K-actiestills (maskers verfijnd & klaar voor de master)",
-        "nextStationLabel": "07 · Clips",
+        "nextStationLabel": "3. Beeld · Fragmenten",
         "badges": [
           "Aan pixels gekoppelde maskers",
           "4K- en 8K-upscaling",
@@ -5141,7 +5144,7 @@
       },
       "clips": {
         "label": "Fragmenten",
-        "phaseLabel": "Beeld & Beweging",
+        "phaseLabel": "3. Beeld",
         "tagline": "Volledige bewegingsopnamen die zijn gemaakt om in masteropnamen te worden gemonteerd.",
         "headline": "Regisseer full-motion clips die worden gemonteerd tot scènes, hoofdstukken en masters.",
         "baselineTitle": "Op beweging gebaseerde scènefragmenten",
@@ -5149,7 +5152,7 @@
         "directorCommand": "Voer voor shot 4 een langzame dolly-beweging naar voren uit, gecombineerd met flikkerend booglicht van boven; zorg ervoor dat Mateo’s voetenwerk geaard en natuurlijk oogt, zonder abrupte camerabewegingen.",
         "directedOutcome": "De full-motion clip sluit naadloos aan op het goedgekeurde startframe, met gecontroleerde dolly-bewegingen, realistisch flikkeren van de boog en strakke in- en uitloopmomenten.",
         "deliverable": "Full-motion clips → Scène-, hoofdstuk- en mastervideo's",
-        "nextStationLabel": "08 · FlowDirector",
+        "nextStationLabel": "4. Review · FlowDirector",
         "badges": [
           "Full-motion clips",
           "Scène → Hoofdstuk → Master",
@@ -5158,7 +5161,7 @@
       },
       "flowdirector": {
         "label": "FlowDirector",
-        "phaseLabel": "Controleren, snijden en verzenden",
+        "phaseLabel": "4. Review",
         "tagline": "Jouw AI-regiesupervisor bij elke versie.",
         "headline": "Deskundige AI-analyse van stills, clips en volledige scènes – inclusief concrete verbeterpunten.",
         "baselineTitle": "Geautomatiseerde audit van cinematografie en continuïteit",
@@ -5166,7 +5169,7 @@
         "directorCommand": "Controleer shots 1 tot en met 6 op eventuele continuïteitsfouten of afwijkingen in de kijkrichting, en pas bij shot 4 de aanbevolen krappere kadrering toe.",
         "directedOutcome": "FlowDirector signaleert een subtiele afwijking in de kijklijn in shot 4, voert de nauwkeurige correctie met één klik uit en verhoogt de gereedheid van de scène van 86% naar 98%.",
         "deliverable": "Op kwaliteit gecontroleerde stills, clips en scène-cuts",
-        "nextStationLabel": "09 · Mixer",
+        "nextStationLabel": "5. Oplevering · Mixer",
         "badges": [
           "Stillbeelden · Fragmenten · Scène",
           "Concrete feedback",
@@ -5175,7 +5178,7 @@
       },
       "mixer": {
         "label": "Mixer",
-        "phaseLabel": "Controleren, snijden en verzenden",
+        "phaseLabel": "5. Oplevering",
         "tagline": "Volledige redactionele controle over de full-motion scène.",
         "headline": "Verfijn elke knip, stem en fade in één broadcast-tijdlijn.",
         "baselineTitle": "Vooraf gesynchroniseerde samenstelling van scènes uit meerdere sporen",
@@ -5183,7 +5186,7 @@
         "directorCommand": "Kort het begin van shot 2 met een halve seconde in, verhoog het volume van het commentaar met 2 dB ten opzichte van de brom van de transformator, en laat de muziek uitlopen in het zwart.",
         "directedOutcome": "Shot 2 wordt strak aangesloten, de automatiseringscurve van de voice-over gaat ter hoogte van de brom 2 dB omhoog en het staartje van de muziek vloeit soepel over in de fade-out.",
         "deliverable": "Voor uitzending gemixte master van een scène met volledige beweging",
-        "nextStationLabel": "10 · Streams",
+        "nextStationLabel": "5. Oplevering · Streams",
         "badges": [
           "NLE met meerdere sporen",
           "Volledige bewerkingscontrole",
@@ -5192,7 +5195,7 @@
       },
       "streams": {
         "label": "Streams",
-        "phaseLabel": "Controleren, snijden en verzenden",
+        "phaseLabel": "5. Oplevering",
         "tagline": "Eén geregisseerde scène. Elke wereldwijde taalstream.",
         "headline": "Beheer en lever gesynchroniseerde meertalige streams vanuit één montage.",
         "baselineTitle": "Master-versie + gelokaliseerde stream-hub",
@@ -5200,13 +5203,22 @@
         "directorCommand": "Publiceer Spaanse, Japanse en Portugese streams op basis van deze definitieve montage, waarbij de oorspronkelijke mix van geluidseffecten en muziek behouden blijft.",
         "directedOutcome": "Drie gelokaliseerde spraaksporen vallen frame-nauwkeurig in fase met de mastervideo, de geluidseffecten en de muziek – klaar voor wereldwijde vertoning en export.",
         "deliverable": "Wereldwijde meertalige masterstreams",
-        "nextStationLabel": "01 · Regie (Volgende scène)",
+        "nextStationLabel": "1. Prep · Richting",
         "badges": [
           "Meertalige streams",
           "Vastgelegde geluidseffecten en muziek",
           "Wereldwijde levering"
         ]
       }
+    },
+    "stagePrefix": "Fase",
+    "stageToolsLabel": "Tools",
+    "stageSummaries": {
+      "prep": "Plan kadrering en vergrendel cast- & setreferenties",
+      "sound": "Caststemmen, voice-over en muziekscore op maat",
+      "visuals": "4K-keyframes, maskerfixes en full-motion clips",
+      "review": "AI-visuele controle en 1-klik shotcorrecties",
+      "deliver": "Multitrack-mixer en nasynchronisatie in 70+ talen"
     }
   },
   "keyFeaturesExtras": {
@@ -5242,7 +5254,7 @@
       },
       "production-stage": {
         "title": "Production StageIJN",
-        "badge": "Cinema Line met 10 stations"
+        "badge": "5-fasen scènepijplijn"
       },
       "screening-room": {
         "title": "Screening Room",
@@ -5745,9 +5757,56 @@
       "control": "Voer gerichte shot-aanpassingen door, verfijn sporen in de Mixer of deel white-label portals."
     },
     "deepDiveTitle": "Wil je elke studioruimte, agent en instelling onder de motorkap bekijken?",
-    "deepDiveSubtitle": "Verken de volledige Interactieve Studio Atlas of klap hier de 4-ruimten tour en 10 stations uit.",
+    "deepDiveSubtitle": "Verken de interactieve 7-schermen Studio Atlas of klap hier de 4-kamertour en 5-fasen pijplijn uit.",
     "openAtlasCta": "Volledige Studio-Rondleiding Openen",
-    "expandBreakdownCta": "Toon Tour & Stations Hier",
-    "hideBreakdownCta": "Details Verbergen"
+    "expandBreakdownCta": "Bekijk 4-kamertour & 5-fasen pijplijn",
+    "hideBreakdownCta": "Details Verbergen",
+    "pipeline5": {
+      "eyebrow": "In elke scène · 5-fasen productiepijplijn",
+      "title": "1. Prep → 2. Geluid → 3. Beeld → 4. Review → 5. Oplevering",
+      "subtitle": "Autopilot voert alle 5 fasen uit — klik op een fase om de live besturing te bekijken.",
+      "stages": {
+        "prep": {
+          "label": "Prep",
+          "summary": "Plan kadrering en vergrendel cast- & setreferenties",
+          "tools": [
+            "Regie",
+            "Continuïteit"
+          ]
+        },
+        "sound": {
+          "label": "Geluid",
+          "summary": "Caststemmen, voice-over en muziekscore op maat",
+          "tools": [
+            "Dialoog & SFX",
+            "Vertelling",
+            "Muziek"
+          ]
+        },
+        "visuals": {
+          "label": "Beeld",
+          "summary": "4K-keyframes, maskerfixes en full-motion clips",
+          "tools": [
+            "Stills",
+            "Clips"
+          ]
+        },
+        "review": {
+          "label": "Review",
+          "summary": "AI-visuele controle en 1-klik shotcorrecties",
+          "tools": [
+            "FlowDirector"
+          ]
+        },
+        "deliver": {
+          "label": "Oplevering",
+          "summary": "Multitrack-mixer en nasynchronisatie in 70+ talen",
+          "tools": [
+            "Mixer",
+            "Streams"
+          ]
+        }
+      }
+    }
   }
 }

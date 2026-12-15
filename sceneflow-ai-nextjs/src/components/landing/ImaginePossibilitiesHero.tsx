@@ -336,7 +336,7 @@ export function ImaginePossibilitiesHero() {
         className="relative min-h-[100dvh] w-full overflow-hidden bg-gray-950 text-white"
       >
         {/* Background Video Layer — full-bleed cinematic framing */}
-        <div className="absolute inset-x-0 bottom-0 top-16 overflow-hidden xl:inset-0">
+        <div className="absolute inset-x-0 bottom-0 top-14 sm:top-16 overflow-hidden xl:inset-0">
           <video
             ref={videoRef}
             poster={activePoster}
@@ -439,10 +439,15 @@ export function ImaginePossibilitiesHero() {
         )}
 
         {/* Top Bar: Credit-Footprint Pill (left, sm+) + Background Video Controls (right) */}
-        <div className="absolute inset-x-0 top-16 z-20 flex items-center justify-between bg-gradient-to-b from-black/80 to-transparent px-4 pt-3 pb-8 xl:top-20">
+        <div className="absolute inset-x-0 top-14 sm:top-16 z-20 flex items-center justify-between bg-gradient-to-b from-black/80 to-transparent px-4 pt-3 pb-8 xl:top-20">
           <div className="hidden sm:inline-flex items-center gap-2 rounded-full border border-white/15 bg-black/65 px-3 py-1.5 text-[11px] font-semibold text-cyan-200 backdrop-blur-md">
             <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" aria-hidden />
-            <span>{activeCategoryLabel} · Rendered via SceneFlow Credits</span>
+            <span>
+              {activeCategoryLabel} ·{' '}
+              {tHero.has('renderedViaCredits')
+                ? tHero('renderedViaCredits')
+                : 'Rendered via SceneFlow Credits'}
+            </span>
           </div>
           <div className="ml-auto flex items-center gap-2">
             <VideoGlobeLanguageSelector

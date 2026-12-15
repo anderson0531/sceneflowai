@@ -183,9 +183,9 @@ export function Footer() {
 
           <div className="flex flex-col md:flex-row justify-between items-center pt-6 border-t border-gray-800/50">
             <div className="text-center md:text-left">
-              <p className="text-gray-500 text-sm">{t('copyright')}</p>
-              <p className="text-gray-600 text-xs mt-1">{t('address')}</p>
-              <p className="text-gray-600 text-[11px] mt-1.5">{NVIDIA_INCEPTION_TRADEMARK_NOTICE}</p>
+              <p className="text-slate-400 text-sm">{t('copyright')}</p>
+              <p className="text-slate-400 text-xs mt-1">{t('address')}</p>
+              <p className="text-slate-400 text-[11px] mt-1.5">{NVIDIA_INCEPTION_TRADEMARK_NOTICE}</p>
             </div>
           </div>
         </div>

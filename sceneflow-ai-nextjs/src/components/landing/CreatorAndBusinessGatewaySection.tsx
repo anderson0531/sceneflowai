@@ -26,7 +26,7 @@ const CARD_THEMES = {
   aspiring: {
     icon: Sparkles,
     border: 'border-cyan-500/30 hover:border-cyan-400/55',
-    glow: 'from-cyan-500/12 via-sky-500/5 to-transparent',
+    glow: 'from-cyan-500/15 via-sky-500/5 to-transparent',
     kickerText: 'text-cyan-300',
     iconBox: 'border-cyan-400/30 bg-cyan-500/15 text-cyan-300',
     check: 'text-cyan-400',
@@ -35,7 +35,7 @@ const CARD_THEMES = {
   experienced: {
     icon: Clapperboard,
     border: 'border-violet-500/30 hover:border-violet-400/55',
-    glow: 'from-violet-500/12 via-indigo-500/5 to-transparent',
+    glow: 'from-violet-500/15 via-indigo-500/5 to-transparent',
     kickerText: 'text-violet-300',
     iconBox: 'border-violet-400/30 bg-violet-500/15 text-violet-300',
     check: 'text-violet-400',

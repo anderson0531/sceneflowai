@@ -6,28 +6,40 @@ import { join } from 'path'
 import { describe, expect, it } from 'vitest'
 import enMessages from '../../messages/en.json'
 import {
+  SCENE_PIPELINE_STAGES,
   SCENE_PRODUCTION_STATIONS,
 } from '@/config/landing/sceneProductionLine'
+import { SCENE_MACRO_STAGES } from '@/lib/vision/sceneWorkflowStages'
 import {
   SceneProductionLineSection,
   SCENE_PRODUCTION_LINE_SECTION_ID,
 } from '@/components/landing/SceneProductionLineSection'
 import { SceneProductionLineVisual } from '@/components/landing/SceneProductionLineVisuals'
 
-describe('SceneProductionLineSection (10-Station Scene Production Line)', () => {
-  it('defines all 10 stations in exact production order with baseline + natural-language direction copy', () => {
+describe('SceneProductionLineSection (5-Stage Scene Production Pipeline)', () => {
+  it('aligns the 5 macro stages 1:1 with in-app SCENE_MACRO_STAGES and maps all 10 interactive tools in exact order', () => {
+    expect(SCENE_PIPELINE_STAGES).toHaveLength(5)
+    expect(SCENE_PIPELINE_STAGES.map((s) => `${s.stepNumber}. ${s.label}`)).toEqual([
+      '1. Prep',
+      '2. Sound',
+      '3. Visuals',
+      '4. Review',
+      '5. Deliver',
+    ])
+    expect(SCENE_PIPELINE_STAGES.map((s) => s.id)).toEqual(SCENE_MACRO_STAGES.map((s) => s.id))
+
     expect(SCENE_PRODUCTION_STATIONS).toHaveLength(10)
-    expect(SCENE_PRODUCTION_STATIONS.map((s) => `${s.step}:${s.label}`)).toEqual([
-      '01:Direction',
-      '02:Audio',
-      '03:Narration',
-      '04:Music',
-      '05:Continuity',
-      '06:Stills',
-      '07:Clips',
-      '08:FlowDirector',
-      '09:Mixer',
-      '10:Streams',
+    expect(SCENE_PRODUCTION_STATIONS.map((s) => `${s.stageId}:${s.label}`)).toEqual([
+      'prep:Direction',
+      'prep:Continuity',
+      'sound:Dialogue & SFX',
+      'sound:Narration',
+      'sound:Music',
+      'visuals:Stills',
+      'visuals:Clips',
+      'review:FlowDirector',
+      'deliver:Mixer',
+      'deliver:Streams',
     ])
 
     for (const station of SCENE_PRODUCTION_STATIONS) {
@@ -44,7 +56,7 @@ describe('SceneProductionLineSection (10-Station Scene Production Line)', () => 
       'utf8'
     )
     const tourIdx = landingSrc.indexOf('<StudioGuidedTourSection />')
-    const lineIdx = landingSrc.indexOf('<SceneProductionLineSection />')
+    const lineIdx = landingSrc.indexOf('<SceneProductionLineSection')
     const featuresIdx = landingSrc.indexOf('<KeyFeaturesSection />')
 
     expect(tourIdx).toBeGreaterThan(-1)
@@ -52,7 +64,7 @@ describe('SceneProductionLineSection (10-Station Scene Production Line)', () => 
     expect(featuresIdx).toBeGreaterThan(lineIdx)
   })
 
-  it('renders the section and all 10 bespoke station visuals cleanly in both baseline and directed modes', () => {
+  it('renders the 5-stage pipeline rail and all 10 bespoke tool visuals cleanly in both baseline and directed modes', () => {
     const sectionHtml = renderToStaticMarkup(
       React.createElement(
         NextIntlClientProvider,
@@ -61,13 +73,20 @@ describe('SceneProductionLineSection (10-Station Scene Production Line)', () => 
       )
     )
     expect(sectionHtml).toContain(`id="${SCENE_PRODUCTION_LINE_SECTION_ID}"`)
+    expect(sectionHtml).toContain('5-Stage Scene Pipeline')
+    expect(sectionHtml).not.toContain('10-Station')
     expect(sectionHtml).toContain('Start With an Expert Baseline.')
     expect(sectionHtml).toContain('Direct Every Detail in Plain Language.')
     expect(sectionHtml).toContain('1. Expert Baseline')
     expect(sectionHtml).toContain('2. Speak or Type to Direct')
 
+    for (const stage of SCENE_PIPELINE_STAGES) {
+      expect(sectionHtml).toContain(`${stage.stepNumber}. ${stage.label}`)
+    }
+
+    const decodedHtml = sectionHtml.replace(/&amp;/g, '&')
     for (const station of SCENE_PRODUCTION_STATIONS) {
-      expect(sectionHtml).toContain(station.label)
+      expect(decodedHtml).toContain(station.label)
       const baselineSvg = renderToStaticMarkup(
         React.createElement(SceneProductionLineVisual, {
           stationId: station.id,

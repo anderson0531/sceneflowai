@@ -327,8 +327,8 @@ export function ProductionStyleCard({
                       onClick={() => openReviewDoor(milestone.id)}
                       className={`flex w-full cursor-pointer items-center justify-between gap-2 rounded-lg border px-3.5 py-2.5 text-sm font-semibold text-white transition-all shadow-sm ${
                         isScreening
-                          ? 'border-cyan-400/45 bg-cyan-500/12 hover:border-cyan-400/80 hover:bg-cyan-500/20'
-                          : 'border-purple-400/45 bg-purple-500/12 hover:border-purple-400/80 hover:bg-purple-500/20'
+                          ? 'border-cyan-400/45 bg-cyan-500/15 hover:border-cyan-400/80 hover:bg-cyan-500/20'
+                          : 'border-purple-400/45 bg-purple-500/15 hover:border-purple-400/80 hover:bg-purple-500/20'
                       }`}
                     >
                       <span className="inline-flex items-center gap-2 min-w-0">

@@ -23,21 +23,21 @@ interface LandingActDividerProps {
 const ACCENT_STYLES = {
   cyan: {
     border: 'border-cyan-500/20',
-    glow: 'from-cyan-500/12 via-slate-950 to-slate-950',
+    glow: 'from-cyan-500/15 via-slate-950 to-slate-950',
     pill: 'border-cyan-400/35 bg-cyan-500/10 text-cyan-300',
     dot: 'bg-cyan-400',
     linkHover: 'hover:border-cyan-400/50 hover:text-cyan-200',
   },
   violet: {
     border: 'border-violet-500/20',
-    glow: 'from-violet-500/12 via-slate-950 to-slate-950',
+    glow: 'from-violet-500/15 via-slate-950 to-slate-950',
     pill: 'border-violet-400/35 bg-violet-500/10 text-violet-200',
     dot: 'bg-violet-400',
     linkHover: 'hover:border-violet-400/50 hover:text-violet-200',
   },
   emerald: {
     border: 'border-emerald-500/20',
-    glow: 'from-emerald-500/12 via-slate-950 to-slate-950',
+    glow: 'from-emerald-500/15 via-slate-950 to-slate-950',
     pill: 'border-emerald-400/35 bg-emerald-500/10 text-emerald-300',
     dot: 'bg-emerald-400',
     linkHover: 'hover:border-emerald-400/50 hover:text-emerald-200',
