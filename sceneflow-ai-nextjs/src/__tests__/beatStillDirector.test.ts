@@ -643,6 +643,13 @@ describe('Shot direction prompt update synchronization and generation gating', (
     expect(dialog).toContain("{saving ? 'Updating prompts…' : 'Save direction'}")
     expect(editor).toContain('return onScriptChange({')
 
+    // BeatDirectorDialog closes immediately on Save / Save & Shoot before awaiting network persistence or generation
+    const saveDirIdx = dialog.indexOf('const saveDirection = async')
+    const saveDirCloseIdx = dialog.indexOf('onOpenChange(false)', saveDirIdx)
+    const saveDirAwaitIdx = dialog.indexOf('await onSaveDirection(', saveDirIdx)
+    expect(saveDirCloseIdx).toBeGreaterThan(saveDirIdx)
+    expect(saveDirCloseIdx).toBeLessThan(saveDirAwaitIdx)
+
     // useVideoQueue tracks configInputSignature, exposes isUpdatingPrompts, includes autoConfigs in contentHash,
     // and refreshes cached userConfigs when autoConfig.prompt changes after a direction save.
     expect(videoQueue).toContain('isUpdatingPrompts: boolean')

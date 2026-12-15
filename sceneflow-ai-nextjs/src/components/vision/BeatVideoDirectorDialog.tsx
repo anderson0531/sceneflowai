@@ -104,8 +104,8 @@ export function BeatVideoDirectorDialog({
     const prompt = (rewrittenPrompt || currentPrompt).trim()
     if (!generate && !rewrittenPrompt.trim()) return
     if (!prompt) return
-    await onSave({ prompt, generate })
     onOpenChange(false)
+    await onSave({ prompt, generate })
   }
 
   const busy = isRewriting || isGenerating

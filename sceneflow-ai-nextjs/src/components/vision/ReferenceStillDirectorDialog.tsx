@@ -127,8 +127,8 @@ export function ReferenceStillDirectorDialog({
     if (!generate && !rewrittenPrompt) return
     const source = rewrittenPrompt || currentPrompt
     const prompt = safety ? applyPolicyComplianceToPrompt(source) : source
-    await onSave({ prompt, generate })
     onOpenChange(false)
+    await onSave({ prompt, generate })
   }
 
   const busy = isRewriting || isGenerating

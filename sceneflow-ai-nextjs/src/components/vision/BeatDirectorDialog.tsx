@@ -541,19 +541,19 @@ export function BeatDirectorDialog({
   const saveDirection = async (andGenerate = false) => {
     if (!preview || saving) return
     setSaving(true)
+    const patchToSaveBase = safety ? applyPolicyComplianceToPatch(preview) : preview
+    const patchToSave = physicalRealism
+      ? applyPhysicalRealismToPatch(patchToSaveBase)
+      : patchToSaveBase
+    setInstruction('')
+    setPreview(null)
+    onOpenChange(false)
     try {
-      let patchToSave = safety ? applyPolicyComplianceToPatch(preview) : preview
-      if (physicalRealism) {
-        patchToSave = applyPhysicalRealismToPatch(patchToSave)
-      }
       await onSaveDirection(patchToSave, {
         allowUnboundReferences,
         policyCompliance: safety,
         physicalRealism,
       })
-      setInstruction('')
-      setPreview(null)
-      onOpenChange(false)
       if (andGenerate && onSaveAndGenerate) {
         await onSaveAndGenerate()
       }
@@ -597,13 +597,13 @@ export function BeatDirectorDialog({
   const saveOptionTogglesOnly = async () => {
     if (!hasUnsavedToggleChange || saving) return
     setSaving(true)
+    onOpenChange(false)
     try {
       await onSaveDirection(buildCurrentDirectionPatch(), {
         allowUnboundReferences,
         policyCompliance: safety,
         physicalRealism,
       })
-      onOpenChange(false)
     } catch (error) {
       toast.error(error instanceof Error ? error.message : 'Failed to save shot options')
     } finally {
@@ -615,6 +615,7 @@ export function BeatDirectorDialog({
     if (!onSaveAndGenerate || saving) return
     const currentPolicy = Boolean(beat.beatDirection?.policyCompliance)
     const currentRealism = Boolean(beat.beatDirection?.physicalRealism)
+    onOpenChange(false)
     if (safety !== currentPolicy || physicalRealism !== currentRealism) {
       setSaving(true)
       try {
@@ -630,7 +631,6 @@ export function BeatDirectorDialog({
       }
       setSaving(false)
     }
-    onOpenChange(false)
     await onSaveAndGenerate()
   }
 
@@ -768,10 +768,10 @@ export function BeatDirectorDialog({
   const saveRefinedFrame = async () => {
     if (!editedFrameUrl || !onSaveEditedFrame || saving) return
     setSaving(true)
+    onOpenChange(false)
     try {
       await onSaveEditedFrame(editedFrameUrl)
       onFlowDirectorApplied?.()
-      onOpenChange(false)
     } catch (error) {
       toast.error(error instanceof Error ? error.message : 'Failed to save refined frame')
     } finally {
