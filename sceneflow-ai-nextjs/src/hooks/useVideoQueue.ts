@@ -502,7 +502,7 @@ export function useVideoQueue(
         prompt: '',
         motionPrompt: '',
         visualPrompt: '',
-        negativePrompt: '',
+        negativePrompt: segment.negativePrompt?.trim() || '',
         aspectRatio: videoAspect,
         resolution: '720p' as const,
         duration: 6,

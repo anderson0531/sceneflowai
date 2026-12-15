@@ -3,16 +3,26 @@ import { join } from 'path'
 import { describe, expect, it } from 'vitest'
 import {
   applyShotDirectorRecommendationsToScenes,
+  computeFlowDirectorStageMediaHash,
+  evaluateFlowDirectorReviewCurrency,
+  evaluateScoreForTolerance,
   extractLowScoreCauseClauses,
+  getBestSceneFlowDirectorBadge,
   getSceneVideoReviewForLanguage,
+  getSceneVideoReviewForStage,
+  getSceneVideoReviewsByStageForLanguage,
   getSceneVideoReviewsMap,
   markFlowDirectorShotFixAppliedOnScene,
   mergeShotDirectorPatches,
   normalizeRecommendationShotPatch,
   resolveBeatForRecommendation,
+  resolveDisplayVisualDimensions,
   resolveFlowDirectorShotFix,
   resolveFlowDirectorShotFixForBeat,
+  resolveToleranceAdjustedScore,
+  resolveToleranceAdjustedShotStatus,
   setSceneVideoReviewForLanguage,
+  setSceneVideoReviewForStage,
   synthesizeFlowDirectorShotFixInstruction,
   type SceneVideoRecommendation,
   type SceneVideoReviewResult,
@@ -291,7 +301,12 @@ describe('Multimodal Scene Video Reviewer — Shot Ledger & Result Normalization
 
     expect(result.arScore).toBe(81)
     expect(result.previousArScore).toBe(74)
-    expect(result.directorScore).toBe(76)
+    // Legacy Director perspective removed — directorScore and overallScore mirror unified arScore
+    expect(result.directorScore).toBe(result.arScore)
+    expect(result.overallScore).toBe(result.arScore)
+    expect(result.reviewedStage).toBe('clips')
+    expect(result.visualDimensions).toHaveLength(5)
+    expect(result.visualDimensions!.every((d) => Boolean(d.description && d.feedback))).toBe(true)
     expect(result.shotBreakdown).toHaveLength(2)
     expect(result.shotBreakdown[0].status).toBe('pass')
     expect(result.shotBreakdown[1].status).toBe('warning')
@@ -360,17 +375,18 @@ describe('Multimodal Scene Video Reviewer — Shot Ledger & Result Normalization
       shots,
       modelId: 'gemini-3.8-flash',
       previousArScore: 88,
+      toleranceTier: 'cinema',
     })
 
-    // 1 minor anomaly on 1 of 4 shots should only dip AR score by ~3 points (88 -> 85), never 66!
+    // 1 minor anomaly on 1 of 4 shots should only dip score by ~3 points (88 -> 85), never 66!
     expect(result.arScore).toBeGreaterThanOrEqual(84)
     expect(result.arScore).toBeLessThanOrEqual(87)
-    // Director score must be more critical than Audience score, but also proportional
-    expect(result.directorScore).toBeLessThan(result.arScore)
-    expect(result.directorScore).toBeGreaterThanOrEqual(78)
+    // Unified single-perspective scoring keeps directorScore and overallScore equal to arScore
+    expect(result.directorScore).toBe(result.arScore)
+    expect(result.overallScore).toBe(result.arScore)
   })
 
-  it('calibrates Director Score to always be more critical than Audience Score (never 91 Director vs 88 Audience)', () => {
+  it('unifies visual score (removing legacy dual Director penalty) and applies audience tolerance floors', () => {
     const fourShotScene = {
       id: 'scene-4shots',
       sceneNumber: 2,
@@ -384,22 +400,15 @@ describe('Multimodal Scene Video Reviewer — Shot Ledger & Result Normalization
     }
     const shots = buildShotContextLedger(fourShotScene)
 
-    // Simulate LLM returning arScore: 88 and directorScore: 91 after applying the fix
-    const rawInverted = {
+    const rawClean = {
       arScore: 88,
       directorScore: 91,
       overallScore: 90,
-      directorPerspective: {
-        directorScore: 91,
-        scriptComplianceScore: 92,
-        continuityScore: 91,
-        technicalExecutionScore: 90,
-      },
       anomalies: [],
       recommendations: [],
     }
 
-    const result = normalizeReviewResult(rawInverted, {
+    const result = normalizeReviewResult(rawClean, {
       sceneId: 'scene-4shots',
       sceneNumber: 2,
       sceneHeading: 'INT. LAB - NIGHT',
@@ -410,25 +419,59 @@ describe('Multimodal Scene Video Reviewer — Shot Ledger & Result Normalization
       shots,
       modelId: 'gemini-3.8-flash',
       previousArScore: 85,
+      toleranceTier: 'standard',
     })
 
     expect(result.arScore).toBe(88)
-    expect(result.directorScore).toBeLessThan(result.arScore)
-    expect(result.directorScore).toBe(86)
-    expect(result.directorPerspective.directorScore).toBe(result.directorScore)
-    expect(result.directorPerspective.scriptComplianceScore).toBeLessThanOrEqual(result.arScore)
+    expect(result.directorScore).toBe(88)
+    expect(result.overallScore).toBe(88)
+    expect(result.directorPerspective).toBeUndefined()
 
-    // Also verify direct calibrateSceneReviewScores helper
-    const directCalibrated = calibrateSceneReviewScores({
-      rawArScore: 88,
-      rawDirectorScore: 91,
+    // Verify tolerance-aware calibration applies lighter penalties for Social vs Cinema
+    const majorAnomalies = [
+      {
+        id: 'a-major-1',
+        shotNumber: 1,
+        category: 'lighting_jump' as const,
+        severity: 'major' as const,
+        origin: 'frame' as const,
+        title: 'Warmth shift on collar',
+        description: 'Noticeably warmer highlight.',
+        evidence: 'Shot 1',
+      },
+      {
+        id: 'a-major-2',
+        shotNumber: 2,
+        category: 'prop_inconsistency' as const,
+        severity: 'major' as const,
+        origin: 'frame' as const,
+        title: 'Prop shifted slightly',
+        description: 'Prop shifted position between cuts.',
+        evidence: 'Shot 2',
+      },
+    ]
+    const socialCal = calibrateSceneReviewScores({
+      rawArScore: 68,
+      rawDirectorScore: 65,
       totalShots: 4,
       shotBreakdown: result.shotBreakdown,
-      anomalies: [],
-      recommendationsCount: 1,
+      anomalies: majorAnomalies,
+      recommendationsCount: 2,
+      toleranceTier: 'social',
     })
-    expect(directCalibrated.arScore).toBe(88)
-    expect(directCalibrated.directorScore).toBe(85)
+    const cinemaCal = calibrateSceneReviewScores({
+      rawArScore: 68,
+      rawDirectorScore: 65,
+      totalShots: 4,
+      shotBreakdown: result.shotBreakdown,
+      anomalies: majorAnomalies,
+      recommendationsCount: 2,
+      toleranceTier: 'cinema',
+    })
+    expect(socialCal.audienceAnomalyPenalty).toBeLessThan(cinemaCal.audienceAnomalyPenalty)
+    expect(socialCal.arScore).toBeGreaterThan(cinemaCal.arScore)
+    expect(socialCal.directorScore).toBe(socialCal.arScore)
+    expect(cinemaCal.directorScore).toBe(cinemaCal.arScore)
   })
 })
 
@@ -1000,5 +1043,468 @@ describe('FlowDirector Low-Score Shot Fix Auto-Population', () => {
     expect(beatDialog).toContain('flowDirectorFix')
     expect(beatDialog).toContain('setRefineInstruction(nextInstruction)')
     expect(beatDialog).toContain('Pre-populated from FlowDirector')
+  })
+})
+
+describe('FlowDirector Phase 1 — Tolerance Tiers, 5 Explained Dimensions & Per-Stage Currency', () => {
+  it('evaluates verdicts and shot statuses cleanly across Social, Creator, and Cinema tolerance tiers', () => {
+    // Score 74: Ready to Ship for Social (70+), Quick Polish for Creator (78+), Needs Pickup for Cinema (88+/75+)
+    expect(evaluateScoreForTolerance(74, 'social').verdict).toBe('ready')
+    expect(evaluateScoreForTolerance(74, 'standard').verdict).toBe('polish')
+    expect(evaluateScoreForTolerance(74, 'cinema').verdict).toBe('needs_pickup')
+
+    // Score 82: Ready for Social & Creator, Quick Polish for Cinema
+    expect(evaluateScoreForTolerance(82, 'standard').verdict).toBe('ready')
+    expect(evaluateScoreForTolerance(82, 'cinema').verdict).toBe('polish')
+
+    // Relative score projection when user switches tolerance bar in UI
+    expect(resolveToleranceAdjustedScore(74, 'cinema', 'social')).toBe(84)
+    expect(resolveToleranceAdjustedScore(74, 'cinema', 'standard')).toBe(79)
+    expect(resolveToleranceAdjustedScore(82, 'standard', 'standard')).toBe(82)
+
+    // Single minor anomaly: passes on Social/Creator when adjusted score meets ship bar, warns on Cinema
+    const shotWithMinor = { score: 80, status: 'warning' as const, anomalyIds: ['a-minor'] }
+    const minorAnoms = [
+      {
+        id: 'a-minor',
+        shotNumber: 1,
+        category: 'lighting_jump' as const,
+        severity: 'minor' as const,
+        origin: 'frame' as const,
+        title: 'Slight highlight warmth shift',
+        description: 'Marginally warmer specular rim.',
+        evidence: 'Shot 1',
+      },
+    ]
+    expect(
+      resolveToleranceAdjustedShotStatus({
+        shot: shotWithMinor,
+        anomalies: minorAnoms,
+        reviewTier: 'standard',
+        displayTier: 'standard',
+      }).status
+    ).toBe('pass')
+    expect(
+      resolveToleranceAdjustedShotStatus({
+        shot: shotWithMinor,
+        anomalies: minorAnoms,
+        reviewTier: 'cinema',
+        displayTier: 'cinema',
+      }).status
+    ).toBe('warning')
+  })
+
+  it('produces 5 stage-specific explained visual dimensions summing to 100% weight for Stills, Clips, and Scene', () => {
+    const baseScene = {
+      id: 'scene-dims',
+      sceneNumber: 1,
+      heading: 'INT. STUDY - NIGHT',
+      beats: [{ beatId: 'b-1', sequenceIndex: 0, kind: 'action' as const, text: 'Marcus turns.' }],
+    }
+    const shots = buildShotContextLedger(baseScene)
+
+    const stillsReview = normalizeReviewResult(
+      { arScore: 84, visualDimensions: [{ id: 'script_fidelity', score: 86, feedback: 'Keyframes depict Marcus clearly.' }] },
+      {
+        sceneId: 'scene-dims',
+        sceneNumber: 1,
+        sceneHeading: 'INT. STUDY - NIGHT',
+        reviewedSource: 'keyframes_only',
+        reviewedClipCount: 0,
+        reviewedKeyframeCount: 1,
+        referencePlateCount: 2,
+        shots,
+        modelId: 'gemini-3.8-flash',
+      }
+    )
+    const clipsReview = normalizeReviewResult(
+      { arScore: 81 },
+      {
+        sceneId: 'scene-dims',
+        sceneNumber: 1,
+        sceneHeading: 'INT. STUDY - NIGHT',
+        reviewedSource: 'shot_clips',
+        reviewedClipCount: 1,
+        reviewedKeyframeCount: 1,
+        referencePlateCount: 2,
+        shots,
+        modelId: 'gemini-3.8-flash',
+      }
+    )
+    const sceneReview = normalizeReviewResult(
+      { arScore: 86 },
+      {
+        sceneId: 'scene-dims',
+        sceneNumber: 1,
+        sceneHeading: 'INT. STUDY - NIGHT',
+        reviewedSource: 'rendered_mp4',
+        reviewedClipCount: 1,
+        reviewedKeyframeCount: 1,
+        referencePlateCount: 2,
+        shots,
+        modelId: 'gemini-3.8-flash',
+      }
+    )
+
+    for (const rev of [stillsReview, clipsReview, sceneReview]) {
+      const dims = resolveDisplayVisualDimensions(rev)
+      expect(dims).toHaveLength(5)
+      const totalWeight = dims.reduce((sum, d) => sum + (d.weight || 0), 0)
+      expect(totalWeight).toBe(100)
+      for (const dim of dims) {
+        expect(dim.description && dim.description.length > 15).toBe(true)
+        expect(dim.feedback && dim.feedback.length > 10).toBe(true)
+      }
+    }
+
+    // Distinct dimension names tailored to each stage
+    expect(resolveDisplayVisualDimensions(stillsReview).map((d) => d.id)).toContain('script_fidelity')
+    expect(resolveDisplayVisualDimensions(clipsReview).map((d) => d.id)).toContain('motion_realism')
+    expect(resolveDisplayVisualDimensions(sceneReview).map((d) => d.id)).toContain('audiovisual_lipsync')
+  })
+
+  it('stores Stills, Clips, and Scene reviews independently per language, merges safely, and labels workflow badge explicitly', () => {
+    const makeStageReview = (
+      stage: 'stills' | 'clips' | 'scene',
+      arScore: number,
+      generatedAt: string
+    ): SceneVideoReviewResult => ({
+      sceneId: 'scene-stage',
+      sceneNumber: 1,
+      sceneHeading: 'INT. STUDY - NIGHT',
+      reviewedLanguage: 'en',
+      reviewedStage: stage,
+      toleranceTier: 'standard',
+      reviewedSource:
+        stage === 'stills' ? 'keyframes_only' : stage === 'clips' ? 'shot_clips' : 'rendered_mp4',
+      reviewedClipCount: stage === 'stills' ? 0 : 2,
+      reviewedKeyframeCount: 2,
+      referencePlateCount: 2,
+      generatedAt,
+      modelId: 'gemini-3.8-flash',
+      arScore,
+      directorScore: arScore,
+      overallScore: arScore,
+      executiveSummary: `${stage} summary`,
+      audiencePerspective: {
+        arScore,
+        summary: `${stage} summary`,
+        emotionalArcAssessment: 'Clear',
+        narrativeClarity: 'Clear',
+        pacingAndMomentum: 'Steady',
+        dimensions: [],
+      },
+      directorPerspective: {
+        directorScore: arScore,
+        summary: `${stage} summary`,
+        scriptComplianceScore: arScore,
+        continuityScore: arScore,
+        technicalExecutionScore: arScore,
+        coverageAndBlockingNotes: 'Solid',
+        dimensions: [],
+      },
+      shotBreakdown: [],
+      anomalies: [],
+      recommendations: [],
+    })
+
+    let scene: Record<string, any> = { id: 'scene-stage', sceneNumber: 1 }
+    scene = setSceneVideoReviewForStage(
+      scene,
+      'en',
+      'stills',
+      makeStageReview('stills', 86, '2026-12-15T01:00:00.000Z')
+    )
+    expect(getBestSceneFlowDirectorBadge(scene, 'en')).toMatchObject({
+      stage: 'stills',
+      stageLabel: 'Stills',
+      score: 86,
+    })
+
+    // Adding Clips review does NOT overwrite Stills review!
+    scene = setSceneVideoReviewForStage(
+      scene,
+      'en',
+      'clips',
+      makeStageReview('clips', 78, '2026-12-15T02:00:00.000Z')
+    )
+    expect(getSceneVideoReviewForStage(scene, 'en', 'stills')?.arScore).toBe(86)
+    expect(getSceneVideoReviewForStage(scene, 'en', 'clips')?.arScore).toBe(78)
+    expect(getSceneVideoReviewForStage(scene, 'en', 'scene')).toBeNull()
+    expect(getBestSceneFlowDirectorBadge(scene, 'en')).toMatchObject({
+      stage: 'clips',
+      stageLabel: 'Clips',
+      score: 78,
+    })
+
+    // Adding Scene review promotes badge to Scene while preserving Stills & Clips
+    scene = setSceneVideoReviewForStage(
+      scene,
+      'en',
+      'scene',
+      makeStageReview('scene', 84, '2026-12-15T03:00:00.000Z')
+    )
+    const allStages = getSceneVideoReviewsByStageForLanguage(scene, 'en')
+    expect(allStages.stills?.arScore).toBe(86)
+    expect(allStages.clips?.arScore).toBe(78)
+    expect(allStages.scene?.arScore).toBe(84)
+    expect(getBestSceneFlowDirectorBadge(scene, 'en')).toMatchObject({
+      stage: 'scene',
+      stageLabel: 'Scene',
+      score: 84,
+    })
+
+    // Concurrent merge preserves independent per-stage slots across saves
+    const siblingSave = setSceneVideoReviewForStage(
+      { id: 'scene-stage', sceneNumber: 1 },
+      'es',
+      'clips',
+      makeStageReview('clips', 82, '2026-12-15T04:00:00.000Z')
+    )
+    const merged = mergeScenePreservingMedia(scene, siblingSave)
+    expect(getSceneVideoReviewForStage(merged, 'en', 'stills')?.arScore).toBe(86)
+    expect(getSceneVideoReviewForStage(merged, 'en', 'scene')?.arScore).toBe(84)
+    expect(getSceneVideoReviewForStage(merged, 'es', 'clips')?.arScore).toBe(82)
+  })
+
+  it('detects outdated FlowDirector reviews when stills, end frames, clips, or scene MP4 URLs change', () => {
+    const initialShots = [
+      {
+        shotNumber: 1,
+        startFrameUrl: 'https://blob.example/s1-start-v1.png',
+        endFrameUrl: 'https://blob.example/s1-end-v1.png',
+        videoClipUrl: 'https://blob.example/s1-clip-v1.mp4',
+      },
+      {
+        shotNumber: 2,
+        startFrameUrl: 'https://blob.example/s2-start-v1.png',
+        endFrameUrl: null,
+        videoClipUrl: 'https://blob.example/s2-clip-v1.mp4',
+      },
+    ]
+
+    const stillsHash = computeFlowDirectorStageMediaHash({
+      stage: 'stills',
+      shots: initialShots,
+    })
+    const fakeStillsReview = {
+      mediaHash: stillsHash.mediaHash,
+      inspectedShotUrls: stillsHash.inspectedShotUrls,
+    } as SceneVideoReviewResult
+
+    expect(
+      evaluateFlowDirectorReviewCurrency({
+        review: fakeStillsReview,
+        stage: 'stills',
+        shots: initialShots,
+      }).isOutdated
+    ).toBe(false)
+
+    // Updating Shot 1's END frame invalidates Stills currency
+    const updatedEndFrameShots = [
+      { ...initialShots[0], endFrameUrl: 'https://blob.example/s1-end-v2.png' },
+      initialShots[1],
+    ]
+    const stillsStale = evaluateFlowDirectorReviewCurrency({
+      review: fakeStillsReview,
+      stage: 'stills',
+      shots: updatedEndFrameShots,
+    })
+    expect(stillsStale.isOutdated).toBe(true)
+    expect(stillsStale.changedCount).toBe(1)
+    expect(stillsStale.summary).toContain('1 still updated')
+
+    // Updating Shot 2's clip invalidates Clips currency, not Stills
+    const clipsHash = computeFlowDirectorStageMediaHash({
+      stage: 'clips',
+      shots: initialShots,
+    })
+    const fakeClipsReview = {
+      mediaHash: clipsHash.mediaHash,
+      inspectedShotUrls: clipsHash.inspectedShotUrls,
+    } as SceneVideoReviewResult
+    const updatedClipShots = [
+      initialShots[0],
+      { ...initialShots[1], videoClipUrl: 'https://blob.example/s2-clip-v2.mp4' },
+    ]
+    const clipsStale = evaluateFlowDirectorReviewCurrency({
+      review: fakeClipsReview,
+      stage: 'clips',
+      shots: updatedClipShots,
+    })
+    expect(clipsStale.isOutdated).toBe(true)
+    expect(clipsStale.summary).toContain('1 clip updated')
+  })
+})
+
+describe('FlowDirector Phase 2 & 3 — Fix Execution Completeness, Multimodal Accuracy & Route Security', () => {
+  it('folds videoMotionGuidance into beatDirection.clipAction, marks segment isStale without freezing userEditedPrompt, and resolves Start & End keyframes in ledger', () => {
+    const scenes = [
+      {
+        id: 'scene-p2',
+        sceneNumber: 1,
+        heading: 'INT. STUDY - NIGHT',
+        beats: [
+          {
+            beatId: 'b-1',
+            sequenceIndex: 0,
+            kind: 'action' as const,
+            text: 'Marcus stands motionless while Elara leans over the ledger.',
+            storyboardStartImageUrl: 'https://blob.example/b1-start.png',
+            storyboardEndImageUrl: 'https://blob.example/b1-end.png',
+            beatDirection: {
+              shotType: 'Medium Two-Shot',
+              clipAction: 'Marcus stands screen-right watching Elara.',
+            },
+          },
+        ],
+        segments: [
+          {
+            segmentId: 'seg-1',
+            beatId: 'b-1',
+            sequenceIndex: 0,
+            videoPrompt: 'Old prompt',
+            isStale: false,
+          },
+        ],
+      },
+    ]
+
+    // Phase 3: ledger resolves BOTH start and end frame URLs
+    const ledger = buildShotContextLedger(scenes[0], scenes[0].segments)
+    expect(ledger[0].startFrameUrl).toBe('https://blob.example/b1-start.png')
+    expect(ledger[0].endFrameUrl).toBe('https://blob.example/b1-end.png')
+
+    const rec: SceneVideoRecommendation = {
+      id: 'rec-motion',
+      title: 'Hold Steady Camera and Slow Hand Glide',
+      description: 'Avoid sudden whip motion on Marcus.',
+      rationale: 'Eliminates temporal hand morphing.',
+      priority: 'high',
+      estimatedArImpact: 6,
+      target: 'shot_director',
+      category: 'motion_retake',
+      shotNumber: 1,
+      beatId: 'b-1',
+      segmentId: 'seg-1',
+      directorInstruction: 'Keep camera locked and glide smoothly.',
+      shotPatch: { cameraMovement: 'Slow Dolly-In' },
+      videoMotionGuidance: 'Slow steady thumb press against the silver watch chain; no sudden head whip.',
+      negativePromptAdditions: 'morphing fingers, jittery camera',
+    }
+
+    const res = applyShotDirectorRecommendationsToScenes({
+      scenes,
+      sceneIdx: 0,
+      recommendations: [{ recommendation: rec }],
+      characters: [{ id: 'c-marcus', name: 'Marcus' }, { id: 'c-elara', name: 'Elara' }],
+      locationReferences: [],
+      objectReferences: [],
+    })
+
+    const updatedBeat = getSceneBeats(res.scenes[0])[0] as any
+    expect(updatedBeat.beatDirection?.clipAction).toContain('Slow steady thumb press')
+    expect(typeof updatedBeat.beatDirection?.flowDirectorAppliedAt).toBe('string')
+    const updatedSeg = res.scenes[0].segments[0]
+    expect(updatedSeg.isStale).toBe(true)
+    expect(updatedSeg.userEditedPrompt).toBeUndefined()
+    expect(updatedSeg.negativePrompt).toBe('morphing fingers, jittery camera')
+  })
+
+  it('preserves audio_mixer target during review normalization', () => {
+    const ledger = buildShotContextLedger({
+      id: 'scene-audio',
+      sceneNumber: 1,
+      heading: 'INT. HALL - DAY',
+      beats: [{ beatId: 'b-1', sequenceIndex: 0, kind: 'dialogue' as const, text: 'Hello.' }],
+    })
+
+    const result = normalizeReviewResult(
+      {
+        arScore: 77,
+        recommendations: [
+          {
+            id: 'rec-audio-1',
+            title: 'Shift Dialogue Track +180ms in Mixer',
+            description: 'Lip movement leads spoken audio by ~180ms.',
+            rationale: 'Restores clean lip-sync.',
+            priority: 'high',
+            estimatedArImpact: 5,
+            target: 'audio_mixer',
+            category: 'audio_sync',
+            shotNumber: 1,
+            directorInstruction: 'Offset Shot 1 dialogue cue by +180ms in the Mixer.',
+          },
+        ],
+      },
+      {
+        sceneId: 'scene-audio',
+        sceneNumber: 1,
+        sceneHeading: 'INT. HALL - DAY',
+        reviewedSource: 'rendered_mp4',
+        reviewedClipCount: 1,
+        reviewedKeyframeCount: 1,
+        referencePlateCount: 0,
+        shots: ledger,
+        modelId: 'gemini-3.8-flash',
+      }
+    )
+
+    expect(result.recommendations[0].target).toBe('audio_mixer')
+  })
+
+  it('wires Phase 1–3 contracts across UI, video queue, Vertex AI Gemini client, and review API route', () => {
+    // 1. Negative prompts wired into segmentConfigBuilder and useVideoQueue
+    const segConfigBuilder = readSource('src/lib/vision/segmentConfigBuilder.ts')
+    expect(segConfigBuilder).toContain('segment.negativePrompt')
+    const videoQueue = readSource('src/hooks/useVideoQueue.ts')
+    expect(videoQueue).toContain('segment.negativePrompt')
+
+    // 2. SceneVideoReviewerPanel UX overhaul: no Director card, has tolerance + Verdict Only + inline feedback + Start/End + Audio/Mixer + quick regen
+    const panel = readSource('src/components/vision/scene-production/SceneVideoReviewerPanel.tsx')
+    expect(panel).not.toContain('Director Execution &amp; Compliance')
+    expect(panel).toContain('Audience quality tolerance')
+    expect(panel).toContain('Verdict Only')
+    expect(panel).toContain('{dim.feedback}')
+    expect(panel).toContain('monitorStillRole')
+    expect(panel).toContain('Regenerate Still')
+    expect(panel).toContain('Retake Clip')
+    expect(panel).toContain('Open Audio Tab')
+    expect(panel).toContain('resolvedBeat.beatIndex + 1')
+    expect(panel).not.toContain('resolvedBeat.shotNumber')
+
+    // 3. ScriptPanel stage-explicit tab badge & audio/mixer/regen callbacks
+    const scriptPanel = readSource('src/components/vision/ScriptPanel.tsx')
+    expect(scriptPanel).toContain('getBestSceneFlowDirectorBadge')
+    expect(scriptPanel).toContain('onOpenAudioTab')
+    expect(scriptPanel).toContain('onOpenMixerTab')
+    expect(scriptPanel).toContain('onRegenerateBeatStill')
+    expect(scriptPanel).toContain('onRegenerateBeatClip')
+
+    // 4. Vertex AI Gemini client supports fps, mediaResolution, and responseSchema
+    const gemini = readSource('src/lib/vertexai/gemini.ts')
+    expect(gemini).toContain('fps?: number')
+    expect(gemini).toContain('mediaResolution?:')
+    expect(gemini).toContain('responseSchema?:')
+
+    // 5. Multimodal reviewer attaches End Keyframes, caps inline bytes, stages large blobs to GCS, sets 2 FPS on clips, and guards 0-media hallucination
+    const reviewer = readSource('src/lib/intelligence/scene-video-reviewer.ts')
+    expect(reviewer).toContain('END KEYFRAME STILL')
+    expect(reviewer).toContain('MAX_TOTAL_INLINE_BYTES')
+    expect(reviewer).toContain('uploadToGCS')
+    expect(reviewer).toContain('flowdirector-stage-')
+    expect(reviewer).toContain('fps: 2')
+    expect(reviewer).toContain('mediaResolution')
+    expect(reviewer).toContain('No rendered shot clips could be loaded for Clips inspection.')
+    expect(reviewer).toContain('No shot stills/keyframes exist yet to inspect.')
+
+    // 6. API route closes empty-projectId auth bypass, accepts toleranceTier, and stores per-stage
+    const route = readSource('src/app/api/vision/review-scene-video/route.ts')
+    expect(route).toContain('const demoMode = Boolean(projectId) && isDemoProjectId(projectId)')
+    expect(route).toContain('if (!demoMode) {')
+    expect(route).toContain("return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })")
+    expect(route).toContain('getSceneVideoReviewForStage')
+    expect(route).toContain('setSceneVideoReviewForStage')
+    expect(route).toContain('normalizeToleranceTier')
   })
 })

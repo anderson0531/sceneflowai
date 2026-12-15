@@ -1088,7 +1088,7 @@ export function buildDraftVideoGenerationConfig(
     thinkingLevel: optimized.thinkingLevel,
     omniMultiShot: optimized.omniMultiShot,
     optimizedSettingsReason: optimized.reason,
-    negativePrompt: '',
+    negativePrompt: segment.negativePrompt?.trim() || '',
     approvalStatus,
     confidence,
     guidePrompt: guidePrompt || undefined,
@@ -1581,7 +1581,11 @@ export function buildConsolidatedTakeConfig(
     prompt: resolvedPrompt,
     motionPrompt: resolvedPrompt,
     visualPrompt: resolvedPrompt,
-    negativePrompt: savedConfig?.negativePrompt || autoConfig.negativePrompt || '',
+    negativePrompt:
+      [savedConfig?.negativePrompt?.trim(), autoConfig.negativePrompt?.trim()]
+        .filter(Boolean)
+        .filter((val, idx, arr) => arr.indexOf(val) === idx)
+        .join(', ') || '',
     guidePrompt: autoConfig.guidePrompt || savedConfig?.guidePrompt || undefined,
     aspectRatio: autoConfig.aspectRatio,
     startFrameUrl: attachStart ? effectiveStartFrameUrl : null,

@@ -795,11 +795,15 @@ export interface VisionPart {
   videoMetadata?: {
     startOffset?: string
     endOffset?: string
+    fps?: number
   }
 }
 
 export interface VisionGenerationOptions extends TextGenerationOptions {
-  // Vision-specific options can be added here
+  /** Control Gemini multimodal token density / visual detail (e.g., HIGH for stills/text, MEDIUM for clips/scenes). */
+  mediaResolution?: 'MEDIA_RESOLUTION_LOW' | 'MEDIA_RESOLUTION_MEDIUM' | 'MEDIA_RESOLUTION_HIGH'
+  /** Optional JSON Schema enforced natively by Vertex AI structured outputs when responseMimeType is application/json. */
+  responseSchema?: Record<string, unknown>
 }
 
 /** Default wall clock for a vision generateContent call, matching generateText. */
@@ -872,6 +876,12 @@ export async function generateWithVision(
   }
   if (options.responseMimeType) {
     generationConfig.responseMimeType = options.responseMimeType
+  }
+  if (options.responseSchema) {
+    generationConfig.responseSchema = options.responseSchema
+  }
+  if (options.mediaResolution) {
+    generationConfig.mediaResolution = options.mediaResolution
   }
 
   const thinkingExplicit =

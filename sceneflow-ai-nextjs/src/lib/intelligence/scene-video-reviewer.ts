@@ -11,14 +11,21 @@ import { getAudienceResonanceModel, getGeminiTextModel } from '@/lib/config/mode
 import type { StillDirectorPatch } from '@/lib/intelligence/beat-still-director-fallback'
 import {
   ANOMALY_CATEGORY_LABELS,
+  FLOWDIRECTOR_TOLERANCE_PRESETS,
+  STAGE_DIMENSION_DEFINITIONS,
+  computeFlowDirectorStageMediaHash,
   normalizeRecommendationShotPatch,
   normalizeReviewLanguageCode,
+  normalizeToleranceTier,
+  reviewStageFromSource,
   synthesizeFlowDirectorShotFixInstruction,
   type AnomalyCategory,
   type AnomalyOrigin,
   type AnomalySeverity,
   type AudiencePerspectiveReview,
   type DirectorPerspectiveReview,
+  type FlowDirectorReviewStage,
+  type FlowDirectorToleranceTier,
   type PerspectiveDimension,
   type RecommendationCategory,
   type RecommendationTarget,
@@ -44,6 +51,7 @@ import {
   downloadGcsAssetFromHttpsUrl,
   isGcsUri,
   parseGcsHttpsUrl,
+  uploadToGCS,
 } from '@/lib/storage/gcsAssets'
 import { safeParseJsonFromText } from '@/lib/safeJson'
 import { generateWithVision, type VisionPart } from '@/lib/vertexai/gemini'
@@ -52,11 +60,13 @@ import { generateWithVision, type VisionPart } from '@/lib/vertexai/gemini'
 // Constants & Caps
 // ============================================================================
 
-const MAX_INLINE_VIDEO_BYTES = 18 * 1024 * 1024 // 18 MB inline cap per video clip
-const MAX_INLINE_IMAGE_BYTES = 6 * 1024 * 1024 // 6 MB inline cap per image
+const MAX_INLINE_VIDEO_BYTES = 12 * 1024 * 1024 // 12 MB max single inline video
+const MAX_TOTAL_INLINE_BYTES = 14 * 1024 * 1024 // ~18.7 MB base64 cumulative ceiling (<20 MB Vertex cap)
+const MAX_GCS_STAGE_VIDEO_BYTES = 120 * 1024 * 1024 // 120 MB cap for ephemeral GCS fileData staging
+const MAX_INLINE_IMAGE_BYTES = 4 * 1024 * 1024 // 4 MB inline cap per image
 const MAX_SHOT_CLIPS_IN_PROMPT = 10
 const MAX_KEYFRAMES_IN_PROMPT = 12
-const MAX_REFERENCE_PLATES = 6
+const MAX_REFERENCE_PLATES = 8
 const MEDIA_FETCH_TIMEOUT_MS = 15_000
 
 const VALID_ANOMALY_CATEGORIES = new Set<AnomalyCategory>([
@@ -75,7 +85,11 @@ const VALID_ANOMALY_CATEGORIES = new Set<AnomalyCategory>([
 
 const VALID_SEVERITIES = new Set<AnomalySeverity>(['critical', 'major', 'minor'])
 const VALID_ORIGINS = new Set<AnomalyOrigin>(['frame', 'motion', 'both', 'script', 'audio'])
-const VALID_TARGETS = new Set<RecommendationTarget>(['shot_director', 'scene_director'])
+const VALID_TARGETS = new Set<RecommendationTarget>([
+  'shot_director',
+  'scene_director',
+  'audio_mixer',
+])
 const VALID_REC_CATEGORIES = new Set<RecommendationCategory>([
   'visual_prompt',
   'camera_blocking',
@@ -166,6 +180,17 @@ export interface ReviewerReferenceCatalog {
     referenceImage?: string
     defaultWardrobe?: string
     type?: string
+    wardrobes?: Array<{
+      id?: string
+      name?: string
+      description?: string
+      sceneNumbers?: number[]
+      isDefault?: boolean
+      headshotUrl?: string
+      fullBodyUrl?: string
+      previewImageUrl?: string
+      combinedCharacterRefUrl?: string
+    }>
   }>
   locationReferences?: Array<{
     id: string
@@ -174,6 +199,13 @@ export interface ReviewerReferenceCatalog {
     description?: string
     imageUrl?: string
     sceneNumbers?: number[]
+    versions?: Array<{
+      id?: string
+      name?: string
+      imageUrl?: string
+      stateNotes?: string
+      appliesFromScene?: number
+    }>
   }>
   objectReferences?: Array<{
     id: string
@@ -185,6 +217,7 @@ export interface ReviewerReferenceCatalog {
 }
 
 export interface ReviewSceneVideoInput {
+  projectId?: string
   sceneId: string
   sceneNumber: number
   sceneIndex: number
@@ -198,6 +231,8 @@ export interface ReviewSceneVideoInput {
   previousArScore?: number
   language?: string
   sceneTranslation?: StoredSceneLines | null
+  /** Audience quality tolerance tier ('social' | 'standard' | 'cinema'). Defaults to 'standard'. */
+  toleranceTier?: FlowDirectorToleranceTier
 }
 
 // ============================================================================
@@ -225,15 +260,11 @@ export function toVertexGcsUri(url: string | undefined | null): string | null {
   return `gs://${parsed.bucketName}/${decodedPath}`
 }
 
-/**
- * Fetch a media URL (image or video) into base64 `inlineData`.
- * Supports `data:` URLs, GCS HTTPS URLs (via service account fallback), and standard HTTPS URLs.
- */
-export async function fetchMediaAsInlinePart(
+async function fetchMediaBuffer(
   url: string,
   defaultMimeType: string,
   maxBytes: number
-): Promise<VisionPart | null> {
+): Promise<{ buffer: Buffer; mimeType: string } | null> {
   if (!url || typeof url !== 'string') return null
   const trimmed = url.trim()
   if (!trimmed) return null
@@ -242,17 +273,14 @@ export async function fetchMediaAsInlinePart(
     if (trimmed.startsWith('data:')) {
       const match = trimmed.match(/^data:([^;]+);base64,(.+)$/)
       if (match) {
-        return {
-          inlineData: {
-            mimeType: match[1] || defaultMimeType,
-            data: match[2],
-          },
+        const buffer = Buffer.from(match[2], 'base64')
+        if (buffer.byteLength <= maxBytes) {
+          return { buffer, mimeType: match[1] || defaultMimeType }
         }
       }
       return null
     }
 
-    // Try standard HTTPS fetch with timeout first
     const controller = new AbortController()
     const timer = setTimeout(() => controller.abort(), MEDIA_FETCH_TIMEOUT_MS)
     try {
@@ -261,7 +289,7 @@ export async function fetchMediaAsInlinePart(
         const contentLength = Number(response.headers.get('content-length') || 0)
         if (contentLength > maxBytes) {
           console.warn(
-            `[SceneVideoReviewer] Skipping inline media (${contentLength} bytes > ${maxBytes}): ${trimmed.slice(0, 80)}`
+            `[SceneVideoReviewer] Skipping media (${contentLength} bytes > ${maxBytes}): ${trimmed.slice(0, 80)}`
           )
           return null
         }
@@ -275,26 +303,18 @@ export async function fetchMediaAsInlinePart(
         const rawMime = response.headers.get('content-type')?.split(';')[0]?.trim()
         const mimeType =
           rawMime && rawMime !== 'application/octet-stream' ? rawMime : defaultMimeType
-        return {
-          inlineData: {
-            mimeType,
-            data: Buffer.from(arrayBuffer).toString('base64'),
-          },
-        }
+        return { buffer: Buffer.from(arrayBuffer), mimeType }
       }
     } finally {
       clearTimeout(timer)
     }
 
-    // Fallback to GCS service account download if private GCS URL
     if (parseGcsHttpsUrl(trimmed)) {
       const downloaded = await downloadGcsAssetFromHttpsUrl(trimmed)
       if (downloaded.buffer.byteLength <= maxBytes) {
         return {
-          inlineData: {
-            mimeType: downloaded.contentType || defaultMimeType,
-            data: downloaded.buffer.toString('base64'),
-          },
+          buffer: downloaded.buffer,
+          mimeType: downloaded.contentType || defaultMimeType,
         }
       }
     }
@@ -309,17 +329,46 @@ export async function fetchMediaAsInlinePart(
 }
 
 /**
+ * Fetch a media URL (image or video) into base64 `inlineData`.
+ * Supports `data:` URLs, GCS HTTPS URLs (via service account fallback), and standard HTTPS URLs.
+ */
+export async function fetchMediaAsInlinePart(
+  url: string,
+  defaultMimeType: string,
+  maxBytes: number
+): Promise<VisionPart | null> {
+  const loaded = await fetchMediaBuffer(url, defaultMimeType, maxBytes)
+  if (!loaded) return null
+  return {
+    inlineData: {
+      mimeType: loaded.mimeType,
+      data: loaded.buffer.toString('base64'),
+    },
+  }
+}
+
+/**
  * Resolve a video URL into a Vertex AI `VisionPart`.
- * When `preferFileUri` is true and the URL points to GCS, returns a `fileData` part (`gs://...`).
- * Otherwise fetches as base64 `inlineData`.
+ * - When `preferFileUri` is true and the URL points to GCS, returns a `fileData` part (`gs://...`).
+ * - Otherwise downloads the video and uses `inlineData` if within `maxInlineBytes`.
+ * - If a non-GCS video (e.g., Vercel Blob full-scene MP4) exceeds `maxInlineBytes` and GCS
+ *   credentials are available, stages it ephemerally to GCS so Vertex AI can ingest it via
+ *   `fileData` (`gs://...`) without hitting the 20 MB inline payload ceiling.
  */
 export async function resolveVideoVisionPart(
   url: string,
-  options: { preferFileUri?: boolean } = { preferFileUri: true }
-): Promise<{ part: VisionPart; usedFileUri: boolean } | null> {
+  options: {
+    preferFileUri?: boolean
+    maxInlineBytes?: number
+    projectId?: string
+    videoMetadata?: { fps?: number; startOffset?: string; endOffset?: string }
+  } = { preferFileUri: true }
+): Promise<{ part: VisionPart; usedFileUri: boolean; inlineBytes: number } | null> {
   if (!url || typeof url !== 'string') return null
   const trimmed = url.trim()
   if (!trimmed) return null
+
+  const videoMeta = options.videoMetadata
 
   if (options.preferFileUri !== false) {
     const gcsUri = toVertexGcsUri(trimmed)
@@ -330,16 +379,69 @@ export async function resolveVideoVisionPart(
             mimeType: 'video/mp4',
             fileUri: gcsUri,
           },
+          ...(videoMeta ? { videoMetadata: videoMeta } : {}),
         },
         usedFileUri: true,
+        inlineBytes: 0,
       }
     }
   }
 
-  const inline = await fetchMediaAsInlinePart(trimmed, 'video/mp4', MAX_INLINE_VIDEO_BYTES)
-  if (inline) {
-    return { part: inline, usedFileUri: false }
+  const inlineCap = Math.min(
+    MAX_INLINE_VIDEO_BYTES,
+    Math.max(0, options.maxInlineBytes ?? MAX_INLINE_VIDEO_BYTES)
+  )
+  const canStageGcs = Boolean(process.env.GOOGLE_APPLICATION_CREDENTIALS_JSON?.trim())
+  const fetchLimit = canStageGcs ? MAX_GCS_STAGE_VIDEO_BYTES : inlineCap
+  if (fetchLimit <= 0) return null
+
+  const loaded = await fetchMediaBuffer(trimmed, 'video/mp4', fetchLimit)
+  if (!loaded) return null
+
+  if (loaded.buffer.byteLength <= inlineCap) {
+    return {
+      part: {
+        inlineData: {
+          mimeType: loaded.mimeType,
+          data: loaded.buffer.toString('base64'),
+        },
+        ...(videoMeta ? { videoMetadata: videoMeta } : {}),
+      },
+      usedFileUri: false,
+      inlineBytes: loaded.buffer.byteLength,
+    }
   }
+
+  if (canStageGcs) {
+    try {
+      const staged = await uploadToGCS(loaded.buffer, {
+        projectId: options.projectId || 'flowdirector-review',
+        category: 'renders',
+        subcategory: 'scenes',
+        filename: `flowdirector-stage-${Date.now()}-${Math.random().toString(36).slice(2, 8)}.mp4`,
+        contentType: loaded.mimeType || 'video/mp4',
+      })
+      if (staged.gcsPath) {
+        return {
+          part: {
+            fileData: {
+              mimeType: loaded.mimeType || 'video/mp4',
+              fileUri: staged.gcsPath,
+            },
+            ...(videoMeta ? { videoMetadata: videoMeta } : {}),
+          },
+          usedFileUri: true,
+          inlineBytes: 0,
+        }
+      }
+    } catch (stageErr) {
+      console.warn(
+        '[SceneVideoReviewer] Ephemeral GCS video staging failed:',
+        stageErr instanceof Error ? stageErr.message : String(stageErr)
+      )
+    }
+  }
+
   return null
 }
 
@@ -482,12 +584,16 @@ export function buildShotContextLedger(
       const startFrameUrl =
         matchedSegment?.startFrameUrl ||
         matchedSegment?.references?.startFrameUrl ||
+        beat.storyboardStartImageUrl ||
         beat.storyboardImageUrl ||
+        (beat as { imageUrl?: string }).imageUrl ||
         undefined
       const endFrameUrl =
         matchedSegment?.endFrameUrl ||
         matchedSegment?.references?.endFrameUrl ||
-        beat.endFrameImageUrl ||
+        beat.storyboardEndImageUrl ||
+        (beat as { endFrameImageUrl?: string }).endFrameImageUrl ||
+        (beat as { endImageUrl?: string }).endImageUrl ||
         undefined
 
       const dir = beat.beatDirection
@@ -717,38 +823,38 @@ export function selectRenderedStreamForReview(
 // Multimodal Prompt Construction
 // ============================================================================
 
-const SYSTEM_INSTRUCTION = `You are SceneFlow AI's Chief Multimodal Scene Reviewer — combining the analytical rigor of an Executive Film Director, Script Supervisor, Continuity Editor, and Target Audience Test Panel.
-
-You are inspecting actual generated video clips (MP4), rendered scene streams, start/end keyframes, canonical character/location/prop reference plates, and the screenplay/shot direction ledger.
+const SYSTEM_INSTRUCTION = `You are SceneFlow AI's FlowDirector — a unified Multimodal Visual Resonance Reviewer evaluating generated Stills, Shot Clips, or Rendered Scene MP4s against the screenplay, shot direction, and canonical reference plates.
 
 Your job has THREE core deliverables:
-1. DUAL-PERSPECTIVE EVALUATION & SCORING (WITH PROPORTIONAL SHOT WEIGHTING & CRITICAL DIRECTOR CALIBRATION):
-   - AUDIENCE PERSPECTIVE & AR SCORE (0-100): Evaluate the scene holistically as a discerning target viewer watching the sequence. Assess Emotional Impact, Narrative Clarity, Pacing & Momentum, Character Connection, and Audio-Visual Cohesion. Viewers experience story and emotion holistically and forgive isolated technical quirks that do not break narrative immersion.
-   - DIRECTOR PERSPECTIVE & DIRECTOR SCORE (0-100): Evaluate the scene as a strictly more critical Executive Film Director, Script Supervisor, and Continuity Editor. Assess Script & Beat Compliance, Character Identity & Wardrobe Continuity, Camera & Blocking Execution, Temporal & Motion Stability (checking for morphing, dead/frozen motion, physics glitches, gibberish text), and Lighting & Atmospheric Cohesion.
+1. UNIFIED VISUAL RESONANCE SCORING (ALIGNED WITH AUDIENCE RESONANCE & ACTIVE QUALITY TOLERANCE TIER):
+   - Evaluate from ONE unified viewer-centered production perspective (do NOT invent a separate competing "Director" score).
+   - Strictly follow the active AUDIENCE TOLERANCE TIER provided in the user prompt (Social/Casual vs. Creator/Pro Web vs. Cinema/Broadcast) when deciding severity and point deductions.
+   - Score the exact 5 stage-specific "visualDimensions" requested in the schema — ONLY grade criteria relevant to the inspected stage (e.g., never penalize static Stills for missing audio or video motion).
+   - For EVERY dimension in "visualDimensions", write a concrete 1–2 sentence "feedback" explanation stating clearly WHY it received that score (referencing specific shots or visual evidence).
    - CRITICAL SCORING CALIBRATION RULES:
-     * PROPORTIONAL SHOT-WEIGHTED DEDUCTIONS: If a scene has N shots (e.g. 4 shots) and an anomaly occurs in only 1 shot while the other N-1 shots succeed, weight the scene-level penalty proportionally by 1/N. A single minor anomaly in 1 of 4 shots should reduce the scene AR Score by only ~2-4 points (e.g. 88 -> 85), NEVER by 15-25 points.
-     * SCORE STABILITY ACROSS ITERATIONS: When a Previous AR Score is provided, anchor your evaluation to that baseline and adjust proportionally based on resolved issues vs. newly introduced anomalies.
-     * DIRECTOR IS ALWAYS MORE CRITICAL THAN AUDIENCE: Because the Director scrutinizes technical craft, continuity locks, 180-degree axis, framing precision, and strict beat compliance far more harshly than a general audience, "directorScore" MUST ALWAYS be lower than or equal to "arScore" (typically 2 to 8 points lower than "arScore", and never higher than "arScore").
+     * PROPORTIONAL SHOT-WEIGHTED DEDUCTIONS: If a scene has N shots (e.g. 4 shots) and an issue occurs in only 1 shot while the other N-1 shots succeed, weight the scene-level penalty proportionally by 1/N. A single minor issue in 1 of 4 shots should reduce the scene score by only ~1–4 points, NEVER 15–25 points.
+     * SCORE STABILITY ACROSS ITERATIONS: When a Previous Score for the SAME stage is provided, anchor your evaluation to that baseline and adjust proportionally based on resolved issues vs. newly introduced anomalies.
 
 2. SHOT-BY-SHOT COMPLIANCE & ANOMALY DETECTION:
    - Evaluate every shot in the Shot Ledger against its written script beat, dialogue, cast in frame, key props, and camera direction.
    - Identify concrete anomalies with exact shotNumber, beatId, segmentId, timecode, category, severity ('critical' | 'major' | 'minor'), and origin ('frame' | 'motion' | 'both' | 'script' | 'audio').
-   - Distinguish whether a visual problem originates in the static start keyframe ('frame' -> requires Shot Director prompt update + keyframe regeneration) or only during video motion ('motion' -> requires Shot Director camera/motion/negativePrompt refinement + video clip retake), or in the script/pacing itself ('script').
-   - Whenever a shot scores below 85, has status 'warning' or 'fail', or notes any flaw in Script Compliance, Visual & Motion, or Continuity (e.g. text degradation, scanline drift, jitter, lighting jump, wardrobe mismatch), populate "fixInstruction" on that shotBreakdown item with concise, imperative Shot Director instructions fixing the cause of the low score while preserving passing elements.
+   - Distinguish whether a visual problem originates in a static keyframe ('frame' -> update Shot Direction + regenerate still/keyframe), only during video motion ('motion' -> refine camera/motion/negativePrompt + retake clip), in audio/timing ('audio' -> Audio/Mixer adjustment), or in script pacing ('script' -> Scene Director).
+   - Whenever a shot falls below the active tolerance tier's pickup bar or has an actionable anomaly, populate "fixInstruction" on that shotBreakdown item with concise, imperative Shot Director instructions fixing the exact root cause while preserving passing elements.
 
-3. OPTIONAL, ROUTABLE RECOMMENDATIONS ('shot_director' vs 'scene_director'):
+3. OPTIONAL, ROUTABLE RECOMMENDATIONS ('shot_director' | 'scene_director' | 'audio_mixer'):
    - Every recommendation MUST specify its routing target:
-     * "target": "shot_director" — Use this for ALL shot-specific visual corrections, camera angle/shot type/movement adjustments, talent blocking, facial expression/gaze, lighting accents, character/prop continuity fixes, or video motion artifact fixes.
-       - You MUST populate "shotNumber" (1-based), "beatId", "segmentId" (if present), "directorInstruction" (clear imperative instruction for the Shot Director), and "shotPatch" (structured StillDirectorPatch fields: shotType, cameraAngle, cameraMovement, frozenMoment, actionDescription, blocking, gaze, emotion, propInteraction, lightingAccent, castInFrame, keyProps, transition).
-       - When a motion artifact (morphing, extra limbs, jitter, gibberish text) is present, also populate "negativePromptAdditions" with specific comma-separated negative tokens.
-       - Set "regenerateKeyframeRecommended": true if the start frame itself has an identity, wardrobe, prop, or framing error.
-     * "target": "scene_director" — Use this ONLY for multi-shot structural revisions, dialogue rewrites, narrative pacing adjustments across the scene, or missing story beats that require editing the scene script.
-       - Populate "directorInstruction" with a clear, actionable Scene Director instruction and set "revisionDepth" ('light' | 'moderate' | 'deep').
+     * "target": "shot_director" — Use this for ALL shot-specific visual corrections, framing/camera/blocking adjustments, expression/gaze, lighting, character/prop continuity fixes, or video motion artifact fixes.
+       - Populate "shotNumber" (1-based), "beatId", "segmentId" (if present), "directorInstruction", and "shotPatch" (structured StillDirectorPatch fields including startFrame, clipAction, endFrame, frozenMoment, shotType, cameraAngle, cameraMovement, blocking, gaze, emotion, propInteraction, lightingAccent, castInFrame, keyProps, transition).
+       - When a motion artifact (morphing, extra limbs, jitter, gibberish text) is present, populate "negativePromptAdditions" with specific comma-separated negative tokens AND "videoMotionGuidance" with concrete motion stability guidance.
+       - Set "regenerateKeyframeRecommended": true if the start/end still itself has an identity, wardrobe, prop, or framing error.
+     * "target": "audio_mixer" — Use this for dialogue lip-sync timing drift, audio level/cue sync, or dubbed cadence issues in Clips/Scene renders.
+     * "target": "scene_director" — Use this ONLY for multi-shot structural revisions, dialogue rewrites, or narrative pacing changes requiring script edits.
 
 Respond ONLY with valid JSON matching the requested schema.`
 
 export function buildSceneTextPrompt(args: {
   sceneNumber: number
+  sceneHeading?: string
   scene: Record<string, unknown>
   shots: NormalizedShotContext[]
   reviewedSource: ResolvedReviewSource
@@ -757,6 +863,7 @@ export function buildSceneTextPrompt(args: {
   previousArScore?: number
   language?: string | null
   sceneTranslation?: StoredSceneLines | null
+  toleranceTier?: FlowDirectorToleranceTier
 }): string {
   const {
     sceneNumber,
@@ -770,14 +877,21 @@ export function buildSceneTextPrompt(args: {
     sceneTranslation,
   } = args
 
+  const toleranceTier = normalizeToleranceTier(args.toleranceTier)
+  const toleranceSpec = FLOWDIRECTOR_TOLERANCE_PRESETS[toleranceTier]
+  const stage: FlowDirectorReviewStage = reviewStageFromSource(reviewedSource)
+  const stageDims = STAGE_DIMENSION_DEFINITIONS[stage]
+
   const langKey = normalizeStreamLanguage(language || 'en')
   const languageLabel = resolveLanguageDisplayName(langKey)
   const isLocalizedReview = isLanguageClipTarget(langKey)
 
   const heading =
-    typeof scene.heading === 'string'
+    args.sceneHeading ||
+    (typeof scene.heading === 'string'
       ? scene.heading
-      : (scene.heading as { text?: string } | undefined)?.text || `Scene ${sceneNumber}`
+      : (scene.heading as { text?: string } | undefined)?.text) ||
+    `Scene ${sceneNumber}`
   const action = String(scene.action || scene.visualDescription || '').trim()
   const narration = String(scene.narration || '').trim()
   const dialogueList = Array.isArray(scene.dialogue) ? scene.dialogue : []
@@ -859,18 +973,25 @@ export function buildSceneTextPrompt(args: {
     .join('\n\n')
 
   const modeFocusGuidance =
-    reviewedSource === 'keyframes_only'
-      ? 'MODE FOCUS — STILLS (KEYFRAMES): You are inspecting the static shot keyframe stills and canonical reference plates prior to or independent of video motion. Focus on character identity, wardrobe, prop continuity, framing/composition, lighting, and script beat compliance. Set anomaly origin to "frame" (or "script") and set "regenerateKeyframeRecommended": true on visual shot fixes.'
-      : reviewedSource === 'shot_clips'
-        ? 'MODE FOCUS — CLIPS (SHOT VIDEO CLIPS): You are inspecting the individual rendered shot video clips (MP4). Focus on temporal motion stability, morphing/anatomy artifacts, camera movement execution, performance, and shot-to-shot continuity.'
-        : 'MODE FOCUS — SCENE (RENDERED SCENE MP4): You are inspecting the assembled full-scene MP4 stream. Focus on holistic pacing, cut transitions, audio-visual synchronization, dialogue timing, and end-to-end audience resonance.'
+    stage === 'stills'
+      ? 'MODE FOCUS — STILLS (KEYFRAMES): You are inspecting static shot Start and End keyframe stills alongside canonical reference plates prior to or independent of video motion. Evaluate script fidelity, character/wardrobe/prop continuity, Start-to-End visual progression, framing/composition, lighting/style cohesion, and emotional storytelling. Do NOT penalize static stills for lacking audio or video motion. Set anomaly origin to "frame" (or "script") and set "regenerateKeyframeRecommended": true on visual shot fixes.'
+      : stage === 'clips'
+        ? 'MODE FOCUS — CLIPS (SHOT VIDEO CLIPS): You are inspecting individual rendered shot video clips (MP4). Focus on temporal motion stability, morphing/anatomy artifacts, camera movement execution, acting performance, and shot-to-shot continuity.'
+        : 'MODE FOCUS — SCENE (RENDERED SCENE MP4): You are inspecting the assembled full-scene MP4 stream. Focus on holistic story arc, cut rhythm/pacing, audio-visual synchronization and lip-sync, world continuity, and final viewer polish.'
+
+  const stageDimensionsSchemaLines = stageDims
+    .map(
+      (dim) =>
+        `    { "id": "${dim.id}", "name": "${dim.name}", "weight": ${dim.weight}, "score": <0-100>, "feedback": "<1-2 concise sentences explaining why this score was given, citing specific shots>" }`
+    )
+    .join(',\n')
 
   const languageVersionSection = isLocalizedReview
     ? `
 --- TARGET LANGUAGE VERSION EVALUATION: ${languageLabel.toUpperCase()} (${langKey.toUpperCase()}) ---
 You are specifically evaluating the ${languageLabel} (${langKey.toUpperCase()}) language version of Scene ${sceneNumber}.
-Your scores ("arScore", "directorScore", "overallScore"), executive summary, perspective dimensions, shot breakdown notes, anomalies, and recommendations MUST distinctively reflect this ${languageLabel} version:
-1. DUBBING CADENCE, LIP-SYNC & TEMPORAL FIT: Evaluate whether the ${languageLabel} dialogue delivery and lip movements fit naturally within each shot's timecode window without rushing, premature cutoffs, or audio-visual desynchronization (flag issues as category="audio_sync_mismatch", origin="audio" or "motion").
+Your unified score ("arScore"), executive summary, 5 visual dimensions, shot breakdown notes, anomalies, and recommendations MUST distinctively reflect this ${languageLabel} version:
+1. DUBBING CADENCE, LIP-SYNC & TEMPORAL FIT: Evaluate whether the ${languageLabel} dialogue delivery and lip movements fit naturally within each shot's timecode window without rushing, premature cutoffs, or audio-visual desynchronization (flag issues as category="audio_sync_mismatch", origin="audio" or "motion", target="audio_mixer").
 2. EMOTIONAL & SUBTEXT LOCALIZATION FIDELITY: Assess how effectively the ${languageLabel} adaptation preserves the emotional tone, character urgency, and dramatic subtext for a native ${languageLabel} audience.
 3. LOCALIZED SIGNAGE, TITLES & BURNED-IN CAPTIONS: Inspect whether any on-screen titles or environmental signage are properly rendered in ${languageLabel}, and flag any unintended burned-in subtitles/captions or garbled text as category="gibberish_text".
 4. UNLOCALIZED MASTER CLIP DETECTION: If any spoken or title shot in the ledger is marked clipLanguageSource="MASTER_EN_FALLBACK", flag that the shot is still using the English master clip and needs a localized ${languageLabel} clip render.
@@ -883,13 +1004,15 @@ ${localizedDialogueBlock || '  (See per-shot localized prompts and beats in Shot
 `
     : ''
 
-  return `=== MULTIMODAL SCENE VIDEO REVIEW REQUEST ===
+  return `=== MULTIMODAL SCENE VISUAL REVIEW REQUEST ===
 Scene Number: ${sceneNumber}
 Scene Heading: ${heading}
 Target Review Language: ${languageLabel} (${langKey.toUpperCase()})
-Review Mode / Source: ${reviewedSource}${streamLabel ? ` (${streamLabel})` : ''}
+Review Stage / Source: ${stage.toUpperCase()} (${reviewedSource})${streamLabel ? ` (${streamLabel})` : ''}
+Quality Standard / Tolerance Tier: ${toleranceSpec.label} (Ship Bar: ${toleranceSpec.shipThreshold}+)
+${toleranceSpec.rubricGuidance}
 ${modeFocusGuidance}
-${typeof previousArScore === 'number' ? `Previous AR Score: ${previousArScore}/100` : ''}
+${typeof previousArScore === 'number' ? `Previous ${stage.toUpperCase()} Stage Score: ${previousArScore}/100` : ''}
 ${languageVersionSection}
 --- SCREENPLAY CONTEXT ---
 Action / Visual Description:
@@ -920,38 +1043,17 @@ ${shotLedgerText}
 --- OUTPUT JSON SCHEMA ---
 Return ONLY a single valid JSON object with this exact structure:
 {
-  "arScore": <number 0-100>,
-  "directorScore": <number 0-100>,
-  "overallScore": <number 0-100>,
-  "executiveSummary": "<2-3 sentence synthesis of the scene's visual/video execution and resonance>",
+  "arScore": <number 0-100 representing the weighted average of the 5 visualDimensions below, calibrated to the ${toleranceSpec.label} tier>,
+  "executiveSummary": "<2-3 sentence synthesis of what works well in this ${stage} stage and the highest-value optional pickup(s)>",
+  "visualDimensions": [
+${stageDimensionsSchemaLines}
+  ],
   "audiencePerspective": {
-    "arScore": <number 0-100>,
-    "summary": "<audience perspective critique>",
-    "emotionalArcAssessment": "<how the emotional arc lands visually and aurally>",
-    "narrativeClarity": "<whether a viewer clearly understands the story beat and visual progression>",
-    "pacingAndMomentum": "<cut rhythm, shot durations, and visual energy>",
-    "dimensions": [
-      { "id": "emotional_impact", "name": "Emotional Impact", "score": <0-100>, "feedback": "<specific note>" },
-      { "id": "narrative_clarity", "name": "Narrative Clarity", "score": <0-100>, "feedback": "<specific note>" },
-      { "id": "pacing_momentum", "name": "Pacing & Momentum", "score": <0-100>, "feedback": "<specific note>" },
-      { "id": "character_connection", "name": "Character Connection", "score": <0-100>, "feedback": "<specific note>" },
-      { "id": "audiovisual_cohesion", "name": "Audio-Visual Cohesion", "score": <0-100>, "feedback": "<specific note>" }
-    ]
-  },
-  "directorPerspective": {
-    "directorScore": <number 0-100>,
-    "summary": "<director and script supervisor critique>",
-    "scriptComplianceScore": <number 0-100>,
-    "continuityScore": <number 0-100>,
-    "technicalExecutionScore": <number 0-100>,
-    "coverageAndBlockingNotes": "<assessment of shot progression, 180-degree axis, eyelines, and camera blocking>",
-    "dimensions": [
-      { "id": "script_compliance", "name": "Script & Beat Compliance", "score": <0-100>, "feedback": "<specific note>" },
-      { "id": "continuity_identity", "name": "Identity & Continuity", "score": <0-100>, "feedback": "<specific note>" },
-      { "id": "camera_blocking", "name": "Camera & Blocking Execution", "score": <0-100>, "feedback": "<specific note>" },
-      { "id": "motion_stability", "name": "Motion & Temporal Stability", "score": <0-100>, "feedback": "<specific note>" },
-      { "id": "lighting_atmosphere", "name": "Lighting & Atmosphere", "score": <0-100>, "feedback": "<specific note>" }
-    ]
+    "arScore": <same unified 0-100 score>,
+    "summary": "<viewer-facing synthesis for this ${stage} stage>",
+    "emotionalArcAssessment": "<how the emotional arc lands visually>",
+    "narrativeClarity": "<how clearly the story beat reads>",
+    "pacingAndMomentum": "<visual rhythm and energy>"
   },
   "shotBreakdown": [
     {
@@ -963,9 +1065,9 @@ Return ONLY a single valid JSON object with this exact structure:
       "status": "pass" | "warning" | "fail",
       "scriptComplianceScore": <0-100>,
       "scriptComplianceNote": "<how well the shot matches its written beat, cast, props, and dialogue>",
-      "visualQualityNote": "<assessment of composition, motion stability, lighting, and realism>",
+      "visualQualityNote": "<assessment of composition, motion/still clarity, lighting, and realism>",
       "continuityNote": "<identity, wardrobe, prop, and eyeline continuity with adjacent shots>",
-      "fixInstruction": "<if score < 85, status is warning/fail, or any note flags an issue, write direct Shot Director instructions to fix the exact cause of the low score while preserving passing traits; otherwise omit>"
+      "fixInstruction": "<if score < ${toleranceSpec.shotFixThreshold}, status is warning/fail, or an actionable defect exists, write concise imperative Shot Director instructions fixing the exact cause while preserving passing traits; otherwise omit>"
     }
   ],
   "anomalies": [
@@ -988,21 +1090,24 @@ Return ONLY a single valid JSON object with this exact structure:
       "id": "rec-1",
       "title": "<concise recommendation title>",
       "description": "<what this change accomplishes>",
-      "rationale": "<why this improves AR score, continuity, or script compliance>",
+      "rationale": "<why this improves visual quality, continuity, or viewer resonance>",
       "priority": "high" | "medium" | "low",
       "estimatedArImpact": <integer 1-15>,
-      "target": "shot_director" | "scene_director",
+      "target": "shot_director" | "scene_director" | "audio_mixer",
       "category": "visual_prompt" | "camera_blocking" | "continuity_fix" | "motion_retake" | "script_pacing" | "dialogue_polish" | "audio_sync",
       "shotNumber": <1-based integer when target is shot_director>,
       "beatId": "<exact beatId when target is shot_director>",
       "segmentId": "<exact segmentId when target is shot_director>",
       "timecode": "<MM:SS - MM:SS>",
-      "directorInstruction": "<complete, actionable instruction to execute in Shot Director or Scene Director>",
+      "directorInstruction": "<complete, actionable instruction to execute in Shot Director, Scene Director, or Audio/Mixer>",
       "shotPatch": {
         "shotType": "<optional updated shot type, e.g. Medium Close-Up>",
         "cameraAngle": "<optional updated angle, e.g. Eye-Level>",
         "cameraMovement": "<optional updated movement, e.g. Slow Push-In>",
         "frozenMoment": "<optional updated keyframe frozen moment description>",
+        "startFrame": "<optional updated t=0s start frame staging>",
+        "clipAction": "<optional updated 2s-8s clip motion progression>",
+        "endFrame": "<optional updated t=10s settled end frame staging>",
         "actionDescription": "<optional updated beat action description>",
         "blocking": "<optional precise spatial blocking and posture>",
         "gaze": "<optional eyeline/gaze direction>",
@@ -1015,7 +1120,7 @@ Return ONLY a single valid JSON object with this exact structure:
       "negativePromptAdditions": "<comma-separated negative tokens if suppressing morphing/artifacts>",
       "videoMotionGuidance": "<optional motion constraint note for clip regeneration>",
       "regenerateKeyframeRecommended": <boolean>,
-      "revisionDepth": "light" | "moderate"
+      "revisionDepth": "light" | "moderate" | "deep"
     }
   ]
 }`
@@ -1032,24 +1137,24 @@ function clampScore(value: unknown, fallback: number = 75): number {
 }
 
 /**
- * Deterministically calibrate Scene Video Review scores so that:
+ * Deterministically calibrate FlowDirector's unified Visual Resonance score so that:
  * 1. Localized shot anomalies deduct proportionally to shot share (`1 / totalShots`)
- *    rather than causing 20+ point scene-wide cliff drops (e.g. 1 anomaly in 1 of 4 shots
- *    deducts ~2-4 points from AR Score, not 22 points).
- * 2. Re-evaluations with `previousArScore` are anchored against uncalibrated LLM score swings.
- * 3. The Director Perspective (`directorScore`) is strictly more critical than the Audience
- *    Perspective (`arScore`), weighting technical/continuity/compliance deductions more heavily
- *    and never exceeding `arScore`.
+ *    and according to the active Quality Tolerance Tier (`social` | `standard` | `cinema`).
+ * 2. Re-evaluations with `previousArScore` (same stage & language) are anchored against
+ *    uncalibrated LLM score swings.
+ * 3. Unified perspective: `overallScore` and legacy `directorScore` both equal `arScore`
+ *    (aligned with Audience Resonance — no artificial separate Director penalty).
  */
 export function calibrateSceneReviewScores(args: {
   rawArScore: number
-  rawDirectorScore: number
+  rawDirectorScore?: number
   rawOverallScore?: unknown
   previousArScore?: number
   totalShots: number
   shotBreakdown: ShotReviewAssessment[]
   anomalies: SceneVideoAnomaly[]
   recommendationsCount: number
+  toleranceTier?: FlowDirectorToleranceTier
 }): {
   arScore: number
   directorScore: number
@@ -1059,18 +1164,22 @@ export function calibrateSceneReviewScores(args: {
 } {
   const {
     rawArScore,
-    rawDirectorScore,
-    rawOverallScore,
     previousArScore,
     shotBreakdown,
     anomalies,
-    recommendationsCount,
   } = args
+  const toleranceTier = normalizeToleranceTier(args.toleranceTier)
   const totalShots = Math.max(1, args.totalShots || shotBreakdown.length || 1)
 
-  // 1. Compute proportional scene-level anomaly penalties weighted by shot share (1 / N)
+  // Severity weights scale cleanly with the active audience tolerance tier
+  const weights =
+    toleranceTier === 'social'
+      ? { critical: 18, major: 10, minor: 4 }
+      : toleranceTier === 'cinema'
+        ? { critical: 26, major: 16, minor: 8 }
+        : { critical: 22, major: 14, minor: 6 }
+
   let audienceAnomalyPenalty = 0
-  let directorAnomalyPenalty = 0
 
   for (const anomaly of anomalies) {
     const isShotLocalized = Boolean(anomaly.shotNumber || anomaly.beatId)
@@ -1078,23 +1187,22 @@ export function calibrateSceneReviewScores(args: {
       ? 1 / totalShots
       : Math.min(1, 2 / Math.max(2, totalShots))
 
-    const audSeverityWeight =
-      anomaly.severity === 'critical' ? 26 : anomaly.severity === 'major' ? 16 : 8
-    const dirSeverityWeight =
-      anomaly.severity === 'critical' ? 36 : anomaly.severity === 'major' ? 24 : 14
+    const severityWeight =
+      anomaly.severity === 'critical'
+        ? weights.critical
+        : anomaly.severity === 'major'
+          ? weights.major
+          : weights.minor
 
-    audienceAnomalyPenalty += audSeverityWeight * shotShare
-    directorAnomalyPenalty += dirSeverityWeight * shotShare
+    audienceAnomalyPenalty += severityWeight * shotShare
   }
 
-  // 2. Compute shot-weighted average score
   const shotAvg =
     shotBreakdown.length > 0
       ? shotBreakdown.reduce((sum, s) => sum + s.score, 0) / shotBreakdown.length
       : rawArScore
 
-  // 3. Stabilize Audience Resonance (AR) Score against uncalibrated single-shot cliff drops
-  let arScore = clampScore(rawArScore, 76)
+  let arScore = clampScore(rawArScore, 78)
 
   // Floor based on shot-weighted average minus proportional penalty
   const shotWeightedFloor = Math.max(
@@ -1105,7 +1213,7 @@ export function calibrateSceneReviewScores(args: {
     arScore = shotWeightedFloor
   }
 
-  // Floor based on previousArScore when re-evaluating after iterative fixes/anomalies
+  // Floor based on previousArScore (same stage & language) when re-evaluating
   if (typeof previousArScore === 'number' && Number.isFinite(previousArScore) && previousArScore > 0) {
     const maxAllowedDropFromPrev =
       anomalies.length === 0
@@ -1117,54 +1225,14 @@ export function calibrateSceneReviewScores(args: {
     }
   }
 
-  arScore = clampScore(arScore, 76)
-
-  // 4. Calibrate Director Score to always be more critical than Audience Score (directorScore < arScore)
-  //    while also preventing uncalibrated cliff drops on localized shot anomalies.
-  const extraDirectorPenalty = Math.max(
-    0,
-    Math.round(directorAnomalyPenalty - audienceAnomalyPenalty)
-  )
-  const baseCriticalityGap = anomalies.length > 0 || recommendationsCount > 0 ? 3 : 2
-  const minDirectorGap = Math.min(
-    12,
-    Math.max(2, baseCriticalityGap + Math.floor(extraDirectorPenalty * 0.5))
-  )
-  const maxDirectorGap = Math.max(
-    minDirectorGap + 2,
-    Math.ceil(directorAnomalyPenalty) + 4
-  )
-
-  const maxAllowedDirectorScore = Math.max(0, arScore - minDirectorGap)
-  const minAllowedDirectorScore = Math.max(0, arScore - maxDirectorGap)
-
-  let directorScore = clampScore(rawDirectorScore, maxAllowedDirectorScore)
-  if (directorScore > maxAllowedDirectorScore) {
-    directorScore = maxAllowedDirectorScore
-  } else if (directorScore < minAllowedDirectorScore) {
-    directorScore = Math.max(
-      minAllowedDirectorScore,
-      Math.round(arScore - Math.max(minDirectorGap, Math.ceil(directorAnomalyPenalty)))
-    )
-  }
-
-  directorScore = clampScore(directorScore, Math.max(0, arScore - minDirectorGap))
-
-  // 5. Recompute overallScore consistently when arScore or directorScore was calibrated
-  const compositeScore = Math.round(arScore * 0.5 + directorScore * 0.5)
-  const scoresWereAdjusted =
-    arScore !== clampScore(rawArScore, 76) ||
-    directorScore !== clampScore(rawDirectorScore, 74)
-  const overallScore = scoresWereAdjusted
-    ? compositeScore
-    : clampScore(rawOverallScore, compositeScore)
+  arScore = clampScore(arScore, 78)
 
   return {
     arScore,
-    directorScore,
-    overallScore,
+    directorScore: arScore,
+    overallScore: arScore,
     audienceAnomalyPenalty,
-    directorAnomalyPenalty,
+    directorAnomalyPenalty: audienceAnomalyPenalty,
   }
 }
 
@@ -1177,6 +1245,11 @@ export function normalizeReviewResult(
     reviewedLanguage?: string
     reviewedLanguageLabel?: string
     reviewedSource: ResolvedReviewSource
+    reviewedStage?: FlowDirectorReviewStage
+    toleranceTier?: FlowDirectorToleranceTier
+    mediaHash?: string
+    inspectedShotUrls?: Record<string, string>
+    uninspectedShotNumbers?: number[]
     reviewedStreamId?: string
     reviewedStreamLabel?: string
     reviewedVideoUrl?: string
@@ -1190,9 +1263,13 @@ export function normalizeReviewResult(
 ): SceneVideoReviewResult {
   const rawAud = (raw.audiencePerspective ?? {}) as Record<string, unknown>
   const rawDir = (raw.directorPerspective ?? {}) as Record<string, unknown>
+  const toleranceTier = normalizeToleranceTier(context.toleranceTier)
+  const toleranceSpec = FLOWDIRECTOR_TOLERANCE_PRESETS[toleranceTier]
+  const reviewedStage: FlowDirectorReviewStage =
+    context.reviewedStage ?? reviewStageFromSource(context.reviewedSource)
 
-  const rawArScore = clampScore(raw.arScore ?? rawAud.arScore, 76)
-  const rawDirectorScore = clampScore(raw.directorScore ?? rawDir.directorScore, 74)
+  const rawArScore = clampScore(raw.arScore ?? rawAud.arScore, 78)
+  const rawDirectorScore = clampScore(raw.directorScore ?? rawDir.directorScore, rawArScore)
 
   // 1. Normalize anomalies first so shot breakdown and score calibration can weight them
   const rawAnomalies = Array.isArray(raw.anomalies) ? raw.anomalies : []
@@ -1284,9 +1361,12 @@ export function normalizeReviewResult(
     }
 
     const status: 'pass' | 'warning' | 'fail' =
-      rawStatus === 'fail' || hasCritical || score < 60
+      rawStatus === 'fail' || hasCritical || score < toleranceSpec.polishThreshold
         ? 'fail'
-        : rawStatus === 'warning' || hasMajor || score < 70 || shotAnomalies.length > 0
+        : rawStatus === 'warning' ||
+            hasMajor ||
+            score < toleranceSpec.shipThreshold ||
+            (toleranceSpec.minorCountsAsWarning && shotAnomalies.length > 0)
           ? 'warning'
           : 'pass'
 
@@ -1355,14 +1435,16 @@ export function normalizeReviewResult(
         (Number.isInteger(shotNum) && shotNum >= 1 ? context.shots[shotNum - 1] : undefined)
 
       const rawTarget = String(obj.target || '').trim() as RecommendationTarget
-      // Default visual/camera/continuity/motion categories or shot-bound items to 'shot_director'
       const isSceneLevelCategory =
         category === 'script_pacing' || category === 'dialogue_polish'
+      const isAudioCategory = category === 'audio_sync'
       const target: RecommendationTarget = VALID_TARGETS.has(rawTarget)
         ? rawTarget
-        : isSceneLevelCategory && !matchedShot
-          ? 'scene_director'
-          : 'shot_director'
+        : isAudioCategory
+          ? 'audio_mixer'
+          : isSceneLevelCategory && !matchedShot
+            ? 'scene_director'
+            : 'shot_director'
 
       // If target is shot_director but no shot was matched, bind to first shot with an anomaly or Shot 1
       const effectiveShot =
@@ -1443,13 +1525,14 @@ export function normalizeReviewResult(
     })
     .filter((rec): rec is SceneVideoRecommendation => rec !== null)
 
-  // Guarantee every shot with a low score, warning/fail status, anomaly, or defect feedback
+  // Guarantee every shot below the active tolerance bar or with actionable feedback
   // carries concrete fixInstruction so Shot Director auto-populates ready-to-run repair steps.
   const enrichedShotBreakdown: ShotReviewAssessment[] = shotBreakdown.map((shot) => {
     const synthesized = synthesizeFlowDirectorShotFixInstruction({
       shot,
       anomalies,
       recommendations,
+      toleranceTier,
     })
     if (!synthesized?.instruction) return shot
     return {
@@ -1458,7 +1541,7 @@ export function normalizeReviewResult(
     }
   })
 
-  // 4. Calibrate scene-level AR Score, Director Score, and Overall Score
+  // 4. Calibrate unified scene-level score according to active tolerance tier
   const { arScore, directorScore, overallScore } = calibrateSceneReviewScores({
     rawArScore,
     rawDirectorScore,
@@ -1468,53 +1551,55 @@ export function normalizeReviewResult(
     shotBreakdown: enrichedShotBreakdown,
     anomalies,
     recommendationsCount: recommendations.length,
+    toleranceTier,
   })
 
   const arLiftDelta = Math.max(0, arScore - rawArScore)
-  const dirCapDelta = Math.max(0, rawDirectorScore - directorScore)
+  const stageDimensionDefs = STAGE_DIMENSION_DEFINITIONS[reviewedStage]
+  const rawVisualDims = Array.isArray(raw.visualDimensions)
+    ? raw.visualDimensions
+    : Array.isArray(rawAud.dimensions)
+      ? rawAud.dimensions
+      : []
 
-  const normalizeDimensions = (
-    rawList: unknown,
-    defaults: Array<{ id: string; name: string; score: number; feedback: string }>,
-    options?: { liftBy?: number; capDelta?: number; maxScore?: number }
-  ): PerspectiveDimension[] => {
-    if (!Array.isArray(rawList) || rawList.length === 0) return defaults
-    return rawList.slice(0, 6).map((item, idx) => {
-      const obj = (item ?? {}) as Record<string, unknown>
-      const def = defaults[idx] ?? {
-        id: `dim-${idx + 1}`,
-        name: `Dimension ${idx + 1}`,
-        score: arScore,
-        feedback: '',
-      }
-      let dimScore = clampScore(obj.score, def.score)
-      if (options?.liftBy && options.liftBy > 0) {
-        dimScore = clampScore(dimScore + Math.round(options.liftBy * 0.8), def.score)
-      }
-      if (options?.capDelta && options.capDelta > 0) {
-        dimScore = clampScore(dimScore - options.capDelta, def.score)
-      }
-      if (typeof options?.maxScore === 'number') {
-        dimScore = Math.min(dimScore, options.maxScore)
-      }
-      return {
-        id: typeof obj.id === 'string' && obj.id.trim() ? obj.id.trim() : def.id,
-        name: typeof obj.name === 'string' && obj.name.trim() ? obj.name.trim() : def.name,
-        score: dimScore,
-        feedback:
-          typeof obj.feedback === 'string' && obj.feedback.trim()
-            ? obj.feedback.trim()
-            : def.feedback,
-      }
-    })
-  }
+  const visualDimensions: PerspectiveDimension[] = stageDimensionDefs.map((def, idx) => {
+    const match =
+      (rawVisualDims.find(
+        (entry: any) =>
+          entry &&
+          typeof entry === 'object' &&
+          (entry.id === def.id ||
+            String(entry.name || '').trim().toLowerCase() === def.name.toLowerCase())
+      ) as Record<string, unknown> | undefined) ??
+      (rawVisualDims[idx] && typeof rawVisualDims[idx] === 'object'
+        ? (rawVisualDims[idx] as Record<string, unknown>)
+        : undefined)
+
+    let dimScore = clampScore(match?.score, arScore)
+    if (arLiftDelta > 0) {
+      dimScore = clampScore(dimScore + Math.round(arLiftDelta * 0.8), arScore)
+    }
+    return {
+      id: def.id,
+      name: def.name,
+      weight: def.weight,
+      description: def.description,
+      score: dimScore,
+      feedback:
+        typeof match?.feedback === 'string' && match.feedback.trim()
+          ? match.feedback.trim()
+          : def.defaultFeedback,
+    }
+  })
 
   const audiencePerspective: AudiencePerspectiveReview = {
     arScore,
     summary:
       typeof rawAud.summary === 'string' && rawAud.summary.trim()
         ? rawAud.summary.trim()
-        : 'Scene delivers clear narrative intent with room to sharpen visual pacing and emotional beats.',
+        : typeof raw.executiveSummary === 'string' && raw.executiveSummary.trim()
+          ? raw.executiveSummary.trim()
+          : 'Scene delivers clear visual intent with optional pickups available below.',
     emotionalArcAssessment:
       typeof rawAud.emotionalArcAssessment === 'string' && rawAud.emotionalArcAssessment.trim()
         ? rawAud.emotionalArcAssessment.trim()
@@ -1527,55 +1612,7 @@ export function normalizeReviewResult(
       typeof rawAud.pacingAndMomentum === 'string' && rawAud.pacingAndMomentum.trim()
         ? rawAud.pacingAndMomentum.trim()
         : 'Shot cadence maintains steady momentum.',
-    dimensions: normalizeDimensions(
-      rawAud.dimensions,
-      [
-        { id: 'emotional_impact', name: 'Emotional Impact', score: arScore, feedback: 'Emotional tone aligns with scene intent.' },
-        { id: 'narrative_clarity', name: 'Narrative Clarity', score: arScore, feedback: 'Visual storytelling communicates the core beat.' },
-        { id: 'pacing_momentum', name: 'Pacing & Momentum', score: arScore, feedback: 'Rhythm across shots supports engagement.' },
-        { id: 'character_connection', name: 'Character Connection', score: arScore, feedback: 'Character presence anchors viewer focus.' },
-        { id: 'audiovisual_cohesion', name: 'Audio-Visual Cohesion', score: arScore, feedback: 'Visuals and audio cues complement one another.' },
-      ],
-      { liftBy: arLiftDelta }
-    ),
-  }
-
-  const adjustDirectorSubScore = (rawSub: unknown): number => {
-    const base = clampScore(rawSub, directorScore)
-    if (dirCapDelta > 0) {
-      return clampScore(Math.min(arScore, base - dirCapDelta), directorScore)
-    }
-    return base
-  }
-
-  const scriptComplianceScore = adjustDirectorSubScore(rawDir.scriptComplianceScore)
-  const continuityScore = adjustDirectorSubScore(rawDir.continuityScore)
-  const technicalExecutionScore = adjustDirectorSubScore(rawDir.technicalExecutionScore)
-
-  const directorPerspective: DirectorPerspectiveReview = {
-    directorScore,
-    summary:
-      typeof rawDir.summary === 'string' && rawDir.summary.trim()
-        ? rawDir.summary.trim()
-        : 'Visual execution largely follows the shot ledger, with targeted shot-level refinements recommended below.',
-    scriptComplianceScore,
-    continuityScore,
-    technicalExecutionScore,
-    coverageAndBlockingNotes:
-      typeof rawDir.coverageAndBlockingNotes === 'string' && rawDir.coverageAndBlockingNotes.trim()
-        ? rawDir.coverageAndBlockingNotes.trim()
-        : 'Coverage follows standard continuity progression.',
-    dimensions: normalizeDimensions(
-      rawDir.dimensions,
-      [
-        { id: 'script_compliance', name: 'Script & Beat Compliance', score: scriptComplianceScore, feedback: 'Adherence to written action and dialogue beats.' },
-        { id: 'continuity_identity', name: 'Identity & Continuity', score: continuityScore, feedback: 'Character, wardrobe, and prop consistency across cuts.' },
-        { id: 'camera_blocking', name: 'Camera & Blocking Execution', score: directorScore, feedback: 'Framing, camera movement, and spatial blocking.' },
-        { id: 'motion_stability', name: 'Motion & Temporal Stability', score: technicalExecutionScore, feedback: 'Temporal coherence and motion realism.' },
-        { id: 'lighting_atmosphere', name: 'Lighting & Atmosphere', score: directorScore, feedback: 'Lighting continuity and tonal atmosphere.' },
-      ],
-      { capDelta: dirCapDelta }
-    ),
+    dimensions: visualDimensions,
   }
 
   const resolvedLang = normalizeReviewLanguageCode(context.reviewedLanguage || 'en')
@@ -1589,6 +1626,13 @@ export function normalizeReviewResult(
     reviewedLanguage: resolvedLang,
     reviewedLanguageLabel: resolvedLangLabel,
     reviewedSource: context.reviewedSource,
+    reviewedStage,
+    toleranceTier,
+    ...(context.mediaHash ? { mediaHash: context.mediaHash } : {}),
+    ...(context.inspectedShotUrls ? { inspectedShotUrls: context.inspectedShotUrls } : {}),
+    ...(context.uninspectedShotNumbers && context.uninspectedShotNumbers.length > 0
+      ? { uninspectedShotNumbers: context.uninspectedShotNumbers }
+      : {}),
     reviewedStreamId: context.reviewedStreamId,
     reviewedStreamLabel: context.reviewedStreamLabel,
     reviewedVideoUrl: context.reviewedVideoUrl,
@@ -1606,8 +1650,8 @@ export function normalizeReviewResult(
       typeof raw.executiveSummary === 'string' && raw.executiveSummary.trim()
         ? raw.executiveSummary.trim()
         : audiencePerspective.summary,
+    visualDimensions,
     audiencePerspective,
-    directorPerspective,
     shotBreakdown: enrichedShotBreakdown,
     anomalies,
     recommendations,
@@ -1695,6 +1739,7 @@ export async function reviewSceneVideoMultimodal(
   input: ReviewSceneVideoInput
 ): Promise<SceneVideoReviewResult> {
   const sourceMode: SceneVideoReviewSourceMode = input.sourceMode || 'auto'
+  const toleranceTier: FlowDirectorToleranceTier = normalizeToleranceTier(input.toleranceTier)
   const selectedStream = selectRenderedStreamForReview(
     input.productionStreams,
     input.renderedSceneUrl,
@@ -1712,7 +1757,7 @@ export async function reviewSceneVideoMultimodal(
   const shotsWithClips = shots.filter((s) => !!s.videoClipUrl)
   const shotsWithKeyframes = shots.filter((s) => !!s.startFrameUrl)
 
-  const { includeRenderedMp4, includeShotClips, includeKeyframes } =
+  const { effectiveMode, includeRenderedMp4, includeShotClips, includeKeyframes } =
     resolveMediaInclusionForSourceMode({
       sourceMode,
       hasRenderedStream: Boolean(selectedStream && selectedStream.url.length > 0),
@@ -1722,27 +1767,45 @@ export async function reviewSceneVideoMultimodal(
 
   const parts: VisionPart[] = []
   let usedAnyGcsFileUri = false
+  let inlineBytesUsed = 0
   const gcsVideoRetryList: Array<{ partIndex: number; url: string }> = []
 
-  // 1. Attach Canonical Reference Plates (Character / Location / Prop)
+  // 1. Attach Canonical Reference Plates (preferring scene-specific wardrobe & active location version plates)
   let referencePlateCount = 0
   const refCandidates: Array<{ label: string; url: string }> = []
   for (const char of input.references?.characters || []) {
-    if (char.type !== 'narrator' && char.referenceImage) {
+    if (char.type === 'narrator') continue
+    const wardrobes = Array.isArray(char.wardrobes) ? char.wardrobes : []
+    const sceneWardrobe =
+      wardrobes.find((w) => Array.isArray(w.sceneNumbers) && w.sceneNumbers.includes(input.sceneNumber)) ??
+      wardrobes.find((w) => w.isDefault) ??
+      wardrobes[0]
+    const wardrobeUrl =
+      sceneWardrobe?.combinedCharacterRefUrl ||
+      sceneWardrobe?.headshotUrl ||
+      sceneWardrobe?.fullBodyUrl ||
+      sceneWardrobe?.previewImageUrl
+    const plateUrl = wardrobeUrl || char.referenceImage
+    if (plateUrl) {
+      const wardrobeTag = sceneWardrobe?.name ? ` (${sceneWardrobe.name})` : ''
       refCandidates.push({
-        label: `[CANONICAL CHARACTER REFERENCE — ${char.name}]`,
-        url: char.referenceImage,
+        label: `[CANONICAL CHARACTER REFERENCE — ${char.name}${wardrobeTag}]`,
+        url: plateUrl,
       })
     }
   }
   for (const loc of input.references?.locationReferences || []) {
-    if (
-      loc.imageUrl &&
-      (!loc.sceneNumbers || loc.sceneNumbers.includes(input.sceneNumber))
-    ) {
+    if (loc.sceneNumbers && !loc.sceneNumbers.includes(input.sceneNumber)) continue
+    const versions = Array.isArray(loc.versions) ? loc.versions : []
+    const activeVersion = versions
+      .filter((v) => v.imageUrl && (v.appliesFromScene == null || v.appliesFromScene <= input.sceneNumber))
+      .sort((a, b) => (b.appliesFromScene ?? 0) - (a.appliesFromScene ?? 0))[0]
+    const locUrl = activeVersion?.imageUrl || loc.imageUrl
+    if (locUrl) {
+      const verTag = activeVersion?.name ? ` (${activeVersion.name})` : ''
       refCandidates.push({
-        label: `[CANONICAL LOCATION REFERENCE — ${loc.location || loc.name || 'Location'}]`,
-        url: loc.imageUrl,
+        label: `[CANONICAL LOCATION REFERENCE — ${loc.location || loc.name || 'Location'}${verTag}]`,
+        url: locUrl,
       })
     }
   }
@@ -1758,15 +1821,24 @@ export async function reviewSceneVideoMultimodal(
     }
   }
 
+  // Reserve a bounded portion of the inline budget (up to 4 MB) for reference plates so clips/stills always fit
+  const maxRefInlineBudget = 4 * 1024 * 1024
   for (const candidate of refCandidates.slice(0, MAX_REFERENCE_PLATES)) {
-    const imgPart = await fetchMediaAsInlinePart(
-      candidate.url,
-      'image/jpeg',
-      MAX_INLINE_IMAGE_BYTES
+    const remainingRefBudget = Math.min(
+      MAX_INLINE_IMAGE_BYTES,
+      maxRefInlineBudget - inlineBytesUsed
     )
-    if (imgPart) {
+    if (remainingRefBudget <= 0) break
+    const loaded = await fetchMediaBuffer(candidate.url, 'image/jpeg', remainingRefBudget)
+    if (loaded) {
       parts.push({ text: candidate.label })
-      parts.push(imgPart)
+      parts.push({
+        inlineData: {
+          mimeType: loaded.mimeType,
+          data: loaded.buffer.toString('base64'),
+        },
+      })
+      inlineBytesUsed += loaded.buffer.byteLength
       referencePlateCount += 1
     }
   }
@@ -1776,6 +1848,8 @@ export async function reviewSceneVideoMultimodal(
   if (includeRenderedMp4 && selectedStream) {
     const resolvedVideo = await resolveVideoVisionPart(selectedStream.url, {
       preferFileUri: true,
+      maxInlineBytes: Math.max(0, MAX_TOTAL_INLINE_BYTES - inlineBytesUsed),
+      projectId: input.projectId,
     })
     if (resolvedVideo) {
       parts.push({
@@ -1783,6 +1857,7 @@ export async function reviewSceneVideoMultimodal(
       })
       const idx = parts.push(resolvedVideo.part) - 1
       attachedRenderedMp4 = true
+      inlineBytesUsed += resolvedVideo.inlineBytes
       if (resolvedVideo.usedFileUri) {
         usedAnyGcsFileUri = true
         gcsVideoRetryList.push({ partIndex: idx, url: selectedStream.url })
@@ -1790,50 +1865,112 @@ export async function reviewSceneVideoMultimodal(
     }
   }
 
-  // 3. Attach Shot Video Clips (when Clips mode is selected) or Keyframe Stills (when Stills mode is selected)
+  // 3. Attach Shot Video Clips (Clips mode, 2 FPS sampling) or Start+End Keyframes (Stills mode)
   let reviewedClipCount = 0
   let reviewedKeyframeCount = 0
+  const uninspectedShotNumbers: number[] = []
 
   for (const shot of shots) {
-    if (
-      includeShotClips &&
-      shot.videoClipUrl &&
-      reviewedClipCount < MAX_SHOT_CLIPS_IN_PROMPT
-    ) {
-      const resolvedClip = await resolveVideoVisionPart(shot.videoClipUrl, {
-        preferFileUri: true,
-      })
-      if (resolvedClip) {
-        parts.push({
-          text: `[SHOT #${shot.shotNumber} VIDEO CLIP (MP4) — beatId="${shot.beatId}"${shot.segmentId ? `, segmentId="${shot.segmentId}"` : ''}, timecode="${shot.timecodeRange}"]`,
+    let shotVisuallyAttached = false
+
+    if (includeShotClips && shot.videoClipUrl) {
+      if (reviewedClipCount < MAX_SHOT_CLIPS_IN_PROMPT) {
+        const remainingBudget = Math.max(0, MAX_TOTAL_INLINE_BYTES - inlineBytesUsed)
+        const resolvedClip = await resolveVideoVisionPart(shot.videoClipUrl, {
+          preferFileUri: true,
+          maxInlineBytes: remainingBudget,
+          projectId: input.projectId,
+          videoMetadata: { fps: 2 },
         })
-        const idx = parts.push(resolvedClip.part) - 1
-        reviewedClipCount += 1
-        if (resolvedClip.usedFileUri) {
-          usedAnyGcsFileUri = true
-          gcsVideoRetryList.push({ partIndex: idx, url: shot.videoClipUrl })
+        if (resolvedClip) {
+          parts.push({
+            text: `[SHOT #${shot.shotNumber} VIDEO CLIP (MP4) — beatId="${shot.beatId}"${shot.segmentId ? `, segmentId="${shot.segmentId}"` : ''}, timecode="${shot.timecodeRange}"]`,
+          })
+          const idx = parts.push(resolvedClip.part) - 1
+          reviewedClipCount += 1
+          inlineBytesUsed += resolvedClip.inlineBytes
+          shotVisuallyAttached = true
+          if (resolvedClip.usedFileUri) {
+            usedAnyGcsFileUri = true
+            gcsVideoRetryList.push({ partIndex: idx, url: shot.videoClipUrl })
+          }
         }
+      }
+      if (!shotVisuallyAttached) {
+        uninspectedShotNumbers.push(shot.shotNumber)
       }
     }
 
-    if (
-      includeKeyframes &&
-      shot.startFrameUrl &&
-      reviewedKeyframeCount < MAX_KEYFRAMES_IN_PROMPT
-    ) {
-      const framePart = await fetchMediaAsInlinePart(
-        shot.startFrameUrl,
-        'image/jpeg',
-        MAX_INLINE_IMAGE_BYTES
-      )
-      if (framePart) {
-        parts.push({
-          text: `[SHOT #${shot.shotNumber} START KEYFRAME STILL — beatId="${shot.beatId}"]`,
-        })
-        parts.push(framePart)
-        reviewedKeyframeCount += 1
+    if (includeKeyframes && shot.startFrameUrl) {
+      if (reviewedKeyframeCount < MAX_KEYFRAMES_IN_PROMPT) {
+        const remainingBudget = Math.min(
+          MAX_INLINE_IMAGE_BYTES,
+          Math.max(0, MAX_TOTAL_INLINE_BYTES - inlineBytesUsed)
+        )
+        if (remainingBudget > 0) {
+          const startLoaded = await fetchMediaBuffer(shot.startFrameUrl, 'image/jpeg', remainingBudget)
+          if (startLoaded) {
+            parts.push({
+              text: `[SHOT #${shot.shotNumber} START KEYFRAME STILL — beatId="${shot.beatId}"]`,
+            })
+            parts.push({
+              inlineData: {
+                mimeType: startLoaded.mimeType,
+                data: startLoaded.buffer.toString('base64'),
+              },
+            })
+            inlineBytesUsed += startLoaded.buffer.byteLength
+            reviewedKeyframeCount += 1
+            shotVisuallyAttached = true
+          }
+        }
+        // Attach dedicated End Keyframe when present & distinct so FlowDirector inspects F2V pairs
+        if (
+          shot.endFrameUrl &&
+          shot.endFrameUrl.trim() !== shot.startFrameUrl.trim()
+        ) {
+          const endBudget = Math.min(
+            MAX_INLINE_IMAGE_BYTES,
+            Math.max(0, MAX_TOTAL_INLINE_BYTES - inlineBytesUsed)
+          )
+          if (endBudget > 0) {
+            const endLoaded = await fetchMediaBuffer(shot.endFrameUrl, 'image/jpeg', endBudget)
+            if (endLoaded) {
+              parts.push({
+                text: `[SHOT #${shot.shotNumber} END KEYFRAME STILL — beatId="${shot.beatId}"]`,
+              })
+              parts.push({
+                inlineData: {
+                  mimeType: endLoaded.mimeType,
+                  data: endLoaded.buffer.toString('base64'),
+                },
+              })
+              inlineBytesUsed += endLoaded.buffer.byteLength
+            }
+          }
+        }
+      }
+      if (!shotVisuallyAttached) {
+        uninspectedShotNumbers.push(shot.shotNumber)
       }
     }
+  }
+
+  // Prevent silent text-only hallucinations when the requested stage's media failed to load
+  if (!attachedRenderedMp4 && reviewedClipCount === 0 && reviewedKeyframeCount === 0) {
+    if (effectiveMode === 'rendered_mp4') {
+      throw new Error(
+        'Could not load the rendered Scene MP4 for visual inspection (it may exceed the inline video limit). Render or re-export the scene MP4, or review Clips/Stills directly.'
+      )
+    }
+    if (effectiveMode === 'shot_clips') {
+      throw new Error(
+        'No rendered shot clips could be loaded for Clips inspection. Render at least one clip first, or switch FlowDirector to Stills mode.'
+      )
+    }
+    throw new Error(
+      'No shot stills/keyframes exist yet to inspect. Generate Stills first before running FlowDirector.'
+    )
   }
 
   const reviewedSource: ResolvedReviewSource =
@@ -1844,6 +1981,13 @@ export async function reviewSceneVideoMultimodal(
         : reviewedClipCount > 0
           ? 'shot_clips'
           : 'keyframes_only'
+  const reviewedStage: FlowDirectorReviewStage = reviewStageFromSource(reviewedSource)
+
+  const { mediaHash, inspectedShotUrls } = computeFlowDirectorStageMediaHash({
+    stage: reviewedStage,
+    shots,
+    renderedStreamUrl: selectedStream?.url ?? null,
+  })
 
   // 4. Append Full Screenplay, Shot Ledger & Schema Instructions
   const promptText = buildSceneTextPrompt({
@@ -1856,10 +2000,13 @@ export async function reviewSceneVideoMultimodal(
     previousArScore: input.previousArScore,
     language: effectiveLanguage,
     sceneTranslation: input.sceneTranslation,
+    toleranceTier,
   })
   parts.push({ text: promptText })
 
   const preferredModel = getAudienceResonanceModel() || getGeminiTextModel('flash')
+  const mediaResolution =
+    reviewedStage === 'stills' ? 'MEDIA_RESOLUTION_HIGH' : 'MEDIA_RESOLUTION_MEDIUM'
   let visionResponse
 
   try {
@@ -1869,26 +2016,32 @@ export async function reviewSceneVideoMultimodal(
       temperature: 0.2,
       maxOutputTokens: 8192,
       responseMimeType: 'application/json',
+      mediaResolution,
       thinkingLevel: 'low',
       timeoutMs: 120_000,
     })
   } catch (err) {
     // If Vertex AI rejected a gs:// fileUri (e.g. cross-project IAM or bucket ACL),
-    // automatically convert gs:// video parts to inline base64 and retry!
+    // automatically convert gs:// video parts to inline base64 (within safe cap) and retry.
     if (usedAnyGcsFileUri && gcsVideoRetryList.length > 0) {
       console.warn(
         '[SceneVideoReviewer] Retrying multimodal review with inline video bytes after fileData error:',
         err instanceof Error ? err.message : String(err)
       )
       const fallbackParts = [...parts]
+      let retryInlineBytes = inlineBytesUsed
       for (const item of gcsVideoRetryList) {
-        const inlineVideo = await fetchMediaAsInlinePart(
-          item.url,
-          'video/mp4',
-          MAX_INLINE_VIDEO_BYTES
-        )
-        if (inlineVideo) {
-          fallbackParts[item.partIndex] = inlineVideo
+        const remaining = Math.max(0, MAX_TOTAL_INLINE_BYTES - retryInlineBytes)
+        if (remaining <= 0) break
+        const loaded = await fetchMediaBuffer(item.url, 'video/mp4', remaining)
+        if (loaded) {
+          fallbackParts[item.partIndex] = {
+            inlineData: {
+              mimeType: loaded.mimeType,
+              data: loaded.buffer.toString('base64'),
+            },
+          }
+          retryInlineBytes += loaded.buffer.byteLength
         }
       }
       visionResponse = await generateWithVision(fallbackParts, {
@@ -1897,6 +2050,7 @@ export async function reviewSceneVideoMultimodal(
         temperature: 0.2,
         maxOutputTokens: 8192,
         responseMimeType: 'application/json',
+        mediaResolution,
         thinkingLevel: 'low',
         timeoutMs: 120_000,
       })
@@ -1918,6 +2072,11 @@ export async function reviewSceneVideoMultimodal(
     reviewedLanguage: effectiveLanguage,
     reviewedLanguageLabel: effectiveLanguageLabel,
     reviewedSource,
+    reviewedStage,
+    toleranceTier,
+    mediaHash,
+    inspectedShotUrls,
+    uninspectedShotNumbers,
     reviewedStreamId: selectedStream?.streamId,
     reviewedStreamLabel: selectedStream?.streamLabel,
     reviewedVideoUrl: selectedStream?.url ?? shotsWithClips[0]?.videoClipUrl,

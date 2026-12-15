@@ -54,7 +54,9 @@ export async function directBeatStills(
   const options: TextGenerationOptions = {
     systemInstruction: buildStillDirectorSystemPrompt(),
     temperature: 0.4,
-    maxOutputTokens: 8192,
+    // Give multi-beat chunks extra output headroom so thinking tokens never compress
+    // startFrame/clipAction/endFrame down to terse 1-sentence stubs.
+    maxOutputTokens: request.beats.length > 1 ? 12288 : 8192,
     responseMimeType: 'application/json',
     thinkingLevel: 'high',
     timeoutMs: 120_000,

@@ -12,16 +12,19 @@ import {
   Eye,
   Film,
   Globe,
+  Hash,
+  Info,
   Layers,
   Loader2,
   Play,
   RefreshCw,
   ShieldAlert,
+  SlidersHorizontal,
   Sparkles,
   Target,
   TrendingUp,
-  Users,
   Video,
+  Volume2,
   Wand2,
   XCircle,
 } from 'lucide-react'
@@ -46,18 +49,28 @@ import type { StillDirectorPatch } from '@/lib/intelligence/beat-still-director-
 import type { ProjectLookbook } from '@/lib/intelligence/project-lookbook-fallback'
 import {
   ANOMALY_CATEGORY_LABELS,
+  FLOWDIRECTOR_STAGE_LABELS,
+  FLOWDIRECTOR_TOLERANCE_PRESETS,
   RECOMMENDATION_CATEGORY_LABELS,
   applyShotDirectorRecommendationsToScenes,
-  getSceneVideoReviewForLanguage,
-  getSceneVideoReviewsMap,
+  evaluateFlowDirectorReviewCurrency,
+  evaluateScoreForTolerance,
+  getSceneVideoReviewsByStageForLanguage,
   mergeShotDirectorPatches,
   normalizeRecommendationShotPatch,
   normalizeReviewLanguageCode,
+  normalizeToleranceTier,
   resolveBeatForRecommendation,
+  resolveDisplayVisualDimensions,
   resolveFlowDirectorShotFix,
-  setSceneVideoReviewForLanguage,
+  resolveToleranceAdjustedScore,
+  resolveToleranceAdjustedShotStatus,
+  reviewStageFromSource,
+  setSceneVideoReviewForStage,
   type AnomalyOrigin,
   type AnomalySeverity,
+  type FlowDirectorReviewStage,
+  type FlowDirectorToleranceTier,
   type SceneVideoAnomaly,
   type SceneVideoRecommendation,
   type SceneVideoReviewResult,
@@ -142,6 +155,14 @@ export interface SceneVideoReviewerPanelProps {
       recSource?: 'director' | 'audience'
     }
   ) => void
+  /** Jump to the Audio tab for audio/lip-sync pickups. */
+  onOpenAudioTab?: () => void
+  /** Jump to the Mixer tab for scene-level sync/timing pickups. */
+  onOpenMixerTab?: () => void
+  /** Regenerate a shot's still frame directly after applying a FlowDirector pickup. */
+  onRegenerateBeatStill?: (beatId: string) => void | Promise<void>
+  /** Retake a shot's video clip directly after applying a FlowDirector pickup. */
+  onRegenerateBeatClip?: (beatId: string) => void
   /** Callback when a new review is completed so parent can sync state if needed */
   onReviewComplete?: (review: SceneVideoReviewResult) => void
   /** Currently selected scene language code (e.g. 'en', 'es') */
@@ -163,22 +184,33 @@ export interface SceneVideoReviewerDialogProps extends SceneVideoReviewerPanelPr
   onOpenChange: (open: boolean) => void
 }
 
-type RecommendationFilter = 'all' | 'shot_director' | 'scene_director' | 'unapplied'
+type RecommendationFilter = 'all' | 'shot_director' | 'scene_director' | 'audio_mixer' | 'unapplied'
+
+const FLOWDIRECTOR_TOLERANCE_STORAGE_KEY = 'sceneflow-flowdirector-tolerance'
+const FLOWDIRECTOR_SHOW_SCORES_STORAGE_KEY = 'sceneflow-flowdirector-show-scores'
 
 // ============================================================================
 // Formatting & Styling Helpers
 // ============================================================================
 
-function getScoreBadgeColor(score: number): string {
-  if (score >= 85) return 'text-emerald-300 border-emerald-500/40 bg-emerald-500/15'
-  if (score >= 70) return 'text-amber-300 border-amber-500/40 bg-amber-500/15'
-  return 'text-rose-300 border-rose-500/40 bg-rose-500/15'
+function readStoredToleranceTier(): FlowDirectorToleranceTier {
+  if (typeof window === 'undefined') return 'standard'
+  try {
+    const raw = window.localStorage.getItem(FLOWDIRECTOR_TOLERANCE_STORAGE_KEY)
+    return raw ? normalizeToleranceTier(raw) : 'standard'
+  } catch {
+    return 'standard'
+  }
 }
 
-function getScoreBarColor(score: number): string {
-  if (score >= 85) return 'bg-emerald-500'
-  if (score >= 70) return 'bg-amber-500'
-  return 'bg-rose-500'
+function readStoredShowNumericScores(): boolean {
+  if (typeof window === 'undefined') return true
+  try {
+    const raw = window.localStorage.getItem(FLOWDIRECTOR_SHOW_SCORES_STORAGE_KEY)
+    return raw === 'false' ? false : true
+  } catch {
+    return true
+  }
 }
 
 function getSeverityBadge(severity: AnomalySeverity): {
@@ -299,6 +331,10 @@ export function SceneVideoReviewerPanel({
   promptComposition,
   onOpenDirectShotWithRecommendation,
   onEditSceneWithRecommendations,
+  onOpenAudioTab,
+  onOpenMixerTab,
+  onRegenerateBeatStill,
+  onRegenerateBeatClip,
   onReviewComplete,
   selectedLanguage,
   availableLanguages,
@@ -308,29 +344,28 @@ export function SceneVideoReviewerPanel({
 }: SceneVideoReviewerPanelProps) {
   const normalizedPropLanguage = normalizeReviewLanguageCode(selectedLanguage || 'en')
   const [reviewLanguage, setReviewLanguage] = useState<string>(normalizedPropLanguage)
-  const [localReviewsByLanguage, setLocalReviewsByLanguage] = useState<
-    Record<string, SceneVideoReviewResult>
-  >(() => getSceneVideoReviewsMap(scene))
-
-  const review: SceneVideoReviewResult | null = useMemo(() => {
-    return (
-      localReviewsByLanguage[reviewLanguage] ??
-      getSceneVideoReviewForLanguage(scene, reviewLanguage) ??
-      null
-    )
-  }, [localReviewsByLanguage, reviewLanguage, scene])
+  const [toleranceTier, setToleranceTier] = useState<FlowDirectorToleranceTier>(() =>
+    readStoredToleranceTier()
+  )
+  const [showNumericScores, setShowNumericScores] = useState<boolean>(() =>
+    readStoredShowNumericScores()
+  )
+  const [localStageReviews, setLocalStageReviews] = useState<
+    Record<string, Partial<Record<FlowDirectorReviewStage, SceneVideoReviewResult>>>
+  >(() => ({
+    [normalizedPropLanguage]: getSceneVideoReviewsByStageForLanguage(scene, normalizedPropLanguage),
+  }))
 
   const [isReviewing, setIsReviewing] = useState(false)
   const [sourceMode, setSourceMode] = useState<SceneVideoReviewSourceMode>(() => {
-    const initialRev = getSceneVideoReviewForLanguage(scene, normalizedPropLanguage)
-    if (initialRev?.reviewedSource === 'rendered_mp4') return 'rendered_mp4'
-    if (initialRev?.reviewedSource === 'shot_clips') return 'shot_clips'
-    if (initialRev?.reviewedSource === 'keyframes_only') return 'stills'
+    const initialByStage = getSceneVideoReviewsByStageForLanguage(scene, normalizedPropLanguage)
+    if (initialByStage.scene) return 'rendered_mp4'
+    if (initialByStage.clips) return 'shot_clips'
+    if (initialByStage.stills) return 'stills'
     return 'stills'
   })
   const [hasUserChosenSourceMode, setHasUserChosenSourceMode] = useState(false)
   const [selectedStreamId, setSelectedStreamId] = useState<string>('')
-  const [activePerspectiveTab, setActivePerspectiveTab] = useState<'both' | 'audience' | 'director'>('both')
   const [recFilter, setRecFilter] = useState<RecommendationFilter>('all')
   const [selectedRecIds, setSelectedRecIds] = useState<Set<string>>(new Set())
   const [applyingRecId, setApplyingRecId] = useState<string | null>(null)
@@ -343,35 +378,96 @@ export function SceneVideoReviewerPanel({
   } | null>(null)
   const [selectedShotNumber, setSelectedShotNumber] = useState<number>(1)
   const [monitorMode, setMonitorMode] = useState<'stills' | 'clips' | 'scene'>('stills')
+  const [monitorStillRole, setMonitorStillRole] = useState<'start' | 'end'>('start')
   const [expandedRecIds, setExpandedRecIds] = useState<Set<string>>(new Set())
   const videoRef = useRef<HTMLVideoElement | null>(null)
+
+  const activeStage: FlowDirectorReviewStage = reviewStageFromSource(sourceMode)
+
+  const stageReviewsForLanguage: Partial<Record<FlowDirectorReviewStage, SceneVideoReviewResult>> =
+    useMemo(() => {
+      const persisted = getSceneVideoReviewsByStageForLanguage(scene, reviewLanguage)
+      const local = localStageReviews[reviewLanguage] ?? {}
+      const merged: Partial<Record<FlowDirectorReviewStage, SceneVideoReviewResult>> = {
+        ...persisted,
+      }
+      for (const stage of ['stills', 'clips', 'scene'] as const) {
+        const localRev = local[stage]
+        if (!localRev) continue
+        const persistedRev = merged[stage]
+        const localMs = Date.parse(localRev.generatedAt || '') || 0
+        const persistedMs = Date.parse(persistedRev?.generatedAt || '') || 0
+        if (!persistedRev || localMs >= persistedMs) {
+          merged[stage] = localRev
+        }
+      }
+      return merged
+    }, [localStageReviews, reviewLanguage, scene])
+
+  const review: SceneVideoReviewResult | null = stageReviewsForLanguage[activeStage] ?? null
+
+  const handleToleranceChange = useCallback((nextTier: FlowDirectorToleranceTier) => {
+    setToleranceTier(nextTier)
+    try {
+      window.localStorage.setItem(FLOWDIRECTOR_TOLERANCE_STORAGE_KEY, nextTier)
+    } catch {
+      // ignore storage errors
+    }
+  }, [])
+
+  const handleToggleShowNumericScores = useCallback(() => {
+    setShowNumericScores((prev) => {
+      const next = !prev
+      try {
+        window.localStorage.setItem(FLOWDIRECTOR_SHOW_SCORES_STORAGE_KEY, String(next))
+      } catch {
+        // ignore storage errors
+      }
+      return next
+    })
+  }, [])
 
   // Keep reviewLanguage synced when parent selectedLanguage changes
   useEffect(() => {
     setReviewLanguage(normalizedPropLanguage)
   }, [normalizedPropLanguage])
 
-  // Reset local review cache when switching scenes, and merge persisted reviews on scene updates
+  // Reset local review cache when switching scenes
   useEffect(() => {
-    setLocalReviewsByLanguage(getSceneVideoReviewsMap(scene))
+    setLocalStageReviews({
+      [normalizedPropLanguage]: getSceneVideoReviewsByStageForLanguage(
+        scene,
+        normalizedPropLanguage
+      ),
+    })
   }, [sceneId])
 
   useEffect(() => {
-    const persistedMap = getSceneVideoReviewsMap(scene)
-    if (Object.keys(persistedMap).length > 0) {
-      setLocalReviewsByLanguage((prev) => ({
+    const persisted = getSceneVideoReviewsByStageForLanguage(scene, reviewLanguage)
+    if (Object.keys(persisted).length > 0) {
+      setLocalStageReviews((prev) => ({
         ...prev,
-        ...persistedMap,
+        [reviewLanguage]: {
+          ...(prev[reviewLanguage] ?? {}),
+          ...persisted,
+        },
       }))
     }
-  }, [scene?.videoReviewsByLanguage, scene?.videoReview, sceneId])
+  }, [scene?.videoReviewsByStage, scene?.videoReviewsByLanguage, scene?.videoReview, sceneId, reviewLanguage])
 
-  const setReviewForLanguage = useCallback(
-    (lang: string, nextRev: SceneVideoReviewResult) => {
+  const setReviewForStageAndLanguage = useCallback(
+    (lang: string, stage: FlowDirectorReviewStage, nextRev: SceneVideoReviewResult) => {
       const norm = normalizeReviewLanguageCode(lang)
-      setLocalReviewsByLanguage((prev) => ({
+      setLocalStageReviews((prev) => ({
         ...prev,
-        [norm]: nextRev,
+        [norm]: {
+          ...(prev[norm] ?? {}),
+          [stage]: {
+            ...nextRev,
+            reviewedLanguage: norm,
+            reviewedStage: stage,
+          },
+        },
       }))
     },
     []
@@ -387,7 +483,7 @@ export function SceneVideoReviewerPanel({
     [onLanguageChange]
   )
 
-  // Auto-select unapplied high-priority recommendations when a fresh review arrives or language switches
+  // Auto-select unapplied high-priority recommendations when a fresh review arrives or stage/language switches
   useEffect(() => {
     if (!review?.recommendations) {
       setSelectedRecIds(new Set())
@@ -400,7 +496,7 @@ export function SceneVideoReviewerPanel({
       }
     }
     setSelectedRecIds(initialSelected)
-  }, [review?.generatedAt, reviewLanguage])
+  }, [review?.generatedAt, reviewLanguage, activeStage])
 
   // Extract segments, streams, and beats for readiness counters and monitor playback
   const segments = useMemo(() => {
@@ -452,7 +548,7 @@ export function SceneVideoReviewerPanel({
         if (l) codes.add(normalizeReviewLanguageCode(l))
       }
     }
-    for (const l of Object.keys(localReviewsByLanguage)) {
+    for (const l of Object.keys(localStageReviews)) {
       if (l) codes.add(normalizeReviewLanguageCode(l))
     }
     if (reviewLanguage) {
@@ -466,7 +562,7 @@ export function SceneVideoReviewerPanel({
     segments,
     scene?.dialogueAudio,
     scene?.narrationAudio,
-    localReviewsByLanguage,
+    localStageReviews,
     reviewLanguage,
   ])
 
@@ -495,6 +591,7 @@ export function SceneVideoReviewerPanel({
       videoUrl?: string
       usingMasterFallback?: boolean
       frameUrl?: string
+      endFrameUrl?: string
       label: string
     }> = []
 
@@ -535,7 +632,13 @@ export function SceneVideoReviewerPanel({
       const frameUrl =
         seg?.startFrameUrl ||
         seg?.references?.startFrameUrl ||
+        beat?.storyboardStartImageUrl ||
         beat?.storyboardImageUrl ||
+        undefined
+      const endFrameUrl =
+        seg?.endFrameUrl ||
+        seg?.references?.endFrameUrl ||
+        beat?.storyboardEndImageUrl ||
         undefined
       const speakerName = (beat as any)?.character || beat?.speaker
       items.push({
@@ -545,6 +648,7 @@ export function SceneVideoReviewerPanel({
         videoUrl,
         usingMasterFallback,
         frameUrl,
+        endFrameUrl,
         label:
           (beat?.kind === 'spoken' ||
             (beat?.kind as string) === 'dialogue' ||
@@ -662,6 +766,7 @@ export function SceneVideoReviewerPanel({
           sceneId,
           language: targetLanguage,
           sourceMode,
+          toleranceTier,
           streamId: selectedStreamId || undefined,
           sceneOverride: scene,
           sceneTranslation: storedSceneTranslation,
@@ -673,27 +778,34 @@ export function SceneVideoReviewerPanel({
             locationReferences,
             objectReferences,
           },
-          previousArScore: review?.arScore,
+          // Anchor ONLY against the previous review of the SAME stage & language
+          previousArScore: stageReviewsForLanguage[activeStage]?.arScore,
         }),
       })
       const data = await response.json()
       if (!response.ok || !data.review) {
         throw new Error(data.error || 'Scene video review failed')
       }
+      const rawReview = data.review as SceneVideoReviewResult
+      const resolvedStage: FlowDirectorReviewStage =
+        rawReview.reviewedStage ?? reviewStageFromSource(rawReview.reviewedSource)
       const nextReview: SceneVideoReviewResult = {
-        ...(data.review as SceneVideoReviewResult),
+        ...rawReview,
         reviewedLanguage: targetLanguage,
         reviewedLanguageLabel: targetLanguageName,
+        reviewedStage: resolvedStage,
+        toleranceTier: rawReview.toleranceTier ?? toleranceTier,
       }
-      setReviewForLanguage(targetLanguage, nextReview)
+      setReviewForStageAndLanguage(targetLanguage, resolvedStage, nextReview)
       onReviewComplete?.(nextReview)
 
-      // Persist review onto in-memory script scenes (per-language map + backward-compatible videoReview)
+      // Persist review onto in-memory script scenes (per-stage + per-language maps)
       if (onScriptChange && Array.isArray(scenes) && scenes[sceneIndex]) {
         const nextScenes = [...scenes]
-        nextScenes[sceneIndex] = setSceneVideoReviewForLanguage(
+        nextScenes[sceneIndex] = setSceneVideoReviewForStage(
           nextScenes[sceneIndex],
           targetLanguage,
+          resolvedStage,
           nextReview
         )
         onScriptChange({
@@ -705,8 +817,11 @@ export function SceneVideoReviewerPanel({
         })
       }
 
+      const verdict = evaluateScoreForTolerance(nextReview.arScore, toleranceTier)
       toast.success(
-        `Scene ${sceneNumber} (${targetLanguage.toUpperCase()}) reviewed — AR Score ${nextReview.arScore} · Director Score ${nextReview.directorScore}`
+        `Scene ${sceneNumber} ${FLOWDIRECTOR_STAGE_LABELS[resolvedStage]} (${targetLanguage.toUpperCase()}) reviewed — ${
+          showNumericScores ? `${nextReview.arScore}/100 · ` : ''
+        }${verdict.label}`
       )
     } catch (error) {
       toast.error(
@@ -792,7 +907,7 @@ export function SceneVideoReviewerPanel({
         const rec = shotRecs[i]
         const resolvedBeat = resolveBeatForRecommendation(scene, rec, segments as any)
         if (!resolvedBeat) continue
-        const targetShotNumber = rec.shotNumber ?? resolvedBeat.shotNumber
+        const targetShotNumber = rec.shotNumber ?? resolvedBeat.beatIndex + 1
         setApplyingRecId(rec.id)
         setApplyingProgress({
           current: i + 1,
@@ -858,10 +973,11 @@ export function SceneVideoReviewerPanel({
         : null
 
       if (updatedReview) {
-        setReviewForLanguage(reviewLanguage, updatedReview)
-        result.scenes[sceneIndex] = setSceneVideoReviewForLanguage(
+        setReviewForStageAndLanguage(reviewLanguage, activeStage, updatedReview)
+        result.scenes[sceneIndex] = setSceneVideoReviewForStage(
           result.scenes[sceneIndex],
           reviewLanguage,
+          activeStage,
           updatedReview
         )
       }
@@ -875,30 +991,39 @@ export function SceneVideoReviewerPanel({
         ...(script?.script ? {} : { scenes: result.scenes }),
       })
 
-      // Also synchronize sceneProductionData segments so Video Queue reflects prompt + negativePrompt immediately
-      if (result.segmentPromptUpdates.length > 0) {
-        for (const segUpdate of result.segmentPromptUpdates) {
-          if (segUpdate.videoPrompt && onSegmentPromptChange) {
-            onSegmentPromptChange(sceneId, segUpdate.segmentId, segUpdate.videoPrompt)
+      // Atomically synchronize sceneProductionData segments (generatedPrompt, videoPrompt,
+      // negativePrompt, and isStale: true) WITHOUT calling onSegmentPromptChange (which would
+      // freeze userEditedPrompt and override Frames-vs-References prompt compilation).
+      if (
+        result.segmentPromptUpdates.length > 0 &&
+        onProductionDataChange &&
+        productionData &&
+        Array.isArray(productionData.segments)
+      ) {
+        const updatedProdSegments = productionData.segments.map((seg: any) => {
+          const match = result.segmentPromptUpdates.find(
+            (u) => u.segmentId === seg.segmentId || (u.beatId && u.beatId === seg.beatId)
+          )
+          if (!match) return seg
+          const existingNeg = typeof seg.negativePrompt === 'string' ? seg.negativePrompt.trim() : ''
+          const mergedNeg = match.negativePrompt
+            ? existingNeg && !existingNeg.includes(match.negativePrompt)
+              ? `${existingNeg}, ${match.negativePrompt}`
+              : match.negativePrompt
+            : existingNeg || undefined
+          return {
+            ...seg,
+            isStale: true,
+            ...(match.videoPrompt
+              ? { videoPrompt: match.videoPrompt, generatedPrompt: match.videoPrompt }
+              : {}),
+            ...(mergedNeg ? { negativePrompt: mergedNeg } : {}),
           }
-        }
-        if (onProductionDataChange && productionData && Array.isArray(productionData.segments)) {
-          const updatedProdSegments = productionData.segments.map((seg: any) => {
-            const match = result.segmentPromptUpdates.find(
-              (u) => u.segmentId === seg.segmentId || (u.beatId && u.beatId === seg.beatId)
-            )
-            if (!match) return seg
-            return {
-              ...seg,
-              ...(match.videoPrompt ? { videoPrompt: match.videoPrompt } : {}),
-              ...(match.negativePrompt ? { negativePrompt: match.negativePrompt } : {}),
-            }
-          })
-          onProductionDataChange(sceneId, {
-            ...productionData,
-            segments: updatedProdSegments,
-          })
-        }
+        })
+        onProductionDataChange(sceneId, {
+          ...productionData,
+          segments: updatedProdSegments,
+        })
       }
 
       // Deselect applied IDs
@@ -910,8 +1035,8 @@ export function SceneVideoReviewerPanel({
 
       toast.success(
         result.appliedIds.length === 1
-          ? 'Applied Shot Director fix — shot direction, still prompt, and video prompt updated.'
-          : `Applied ${result.appliedIds.length} Shot Director fixes — shot directions and prompts updated.`,
+          ? 'Applied Shot Director fix — direction & prompts updated. Regenerate the still or retake the clip to refresh visuals.'
+          : `Applied ${result.appliedIds.length} Shot Director fixes — directions & prompts updated. Regenerate stills or retake clips to refresh visuals.`,
         { id: toastId }
       )
     } catch (err) {
@@ -975,12 +1100,13 @@ export function SceneVideoReviewerPanel({
           appliedIds.has(r.id) ? { ...r, applied: true, appliedAt } : r
         ),
       }
-      setReviewForLanguage(reviewLanguage, updatedRev)
+      setReviewForStageAndLanguage(reviewLanguage, activeStage, updatedRev)
       if (onScriptChange && Array.isArray(scenes) && scenes[sceneIndex]) {
         const nextScenes = [...scenes]
-        nextScenes[sceneIndex] = setSceneVideoReviewForLanguage(
+        nextScenes[sceneIndex] = setSceneVideoReviewForStage(
           nextScenes[sceneIndex],
           reviewLanguage,
+          activeStage,
           updatedRev
         )
         onScriptChange({
@@ -1034,6 +1160,7 @@ export function SceneVideoReviewerPanel({
     return list.filter((rec) => {
       if (recFilter === 'shot_director') return rec.target === 'shot_director'
       if (recFilter === 'scene_director') return rec.target === 'scene_director'
+      if (recFilter === 'audio_mixer') return rec.target === 'audio_mixer'
       if (recFilter === 'unapplied') return !rec.applied
       return true
     })
@@ -1053,6 +1180,25 @@ export function SceneVideoReviewerPanel({
     [selectedRecommendations]
   )
 
+  const displayedScore = useMemo(() => {
+    if (!review) return null
+    return resolveToleranceAdjustedScore(review.arScore, review.toleranceTier, toleranceTier)
+  }, [review, toleranceTier])
+
+  const displayedPreviousScore = useMemo(() => {
+    if (!review || typeof review.previousArScore !== 'number') return undefined
+    return resolveToleranceAdjustedScore(
+      review.previousArScore,
+      review.toleranceTier,
+      toleranceTier
+    )
+  }, [review, toleranceTier])
+
+  const activeVerdict = useMemo(() => {
+    if (displayedScore === null) return null
+    return evaluateScoreForTolerance(displayedScore, toleranceTier)
+  }, [displayedScore, toleranceTier])
+
   const projectedArGain = useMemo(() => {
     return selectedRecommendations.reduce(
       (sum, r) => sum + (r.applied ? 0 : r.estimatedArImpact || 0),
@@ -1061,9 +1207,49 @@ export function SceneVideoReviewerPanel({
   }, [selectedRecommendations])
 
   const projectedArScore = useMemo(() => {
-    if (!review) return null
-    return Math.min(99, review.arScore + projectedArGain)
-  }, [review, projectedArGain])
+    if (displayedScore === null) return null
+    return Math.min(99, displayedScore + projectedArGain)
+  }, [displayedScore, projectedArGain])
+
+  const displayVisualDimensions = useMemo(() => {
+    if (!review) return []
+    return resolveDisplayVisualDimensions(review).map((dim) => ({
+      ...dim,
+      adjustedScore: resolveToleranceAdjustedScore(dim.score, review.toleranceTier, toleranceTier),
+    }))
+  }, [review, toleranceTier])
+
+  // Stage-specific media currency (staleness) for all 3 stages
+  const stageCurrencyByMode = useMemo(() => {
+    const ledgerShots = shotMediaItems.map((item) => ({
+      shotNumber: item.shotNumber,
+      startFrameUrl: item.frameUrl,
+      endFrameUrl: item.endFrameUrl,
+      videoClipUrl: item.videoUrl,
+    }))
+    return {
+      stills: evaluateFlowDirectorReviewCurrency({
+        review: stageReviewsForLanguage.stills,
+        stage: 'stills',
+        shots: ledgerShots,
+        renderedStreamUrl: activeStreamUrl,
+      }),
+      clips: evaluateFlowDirectorReviewCurrency({
+        review: stageReviewsForLanguage.clips,
+        stage: 'clips',
+        shots: ledgerShots,
+        renderedStreamUrl: activeStreamUrl,
+      }),
+      scene: evaluateFlowDirectorReviewCurrency({
+        review: stageReviewsForLanguage.scene,
+        stage: 'scene',
+        shots: ledgerShots,
+        renderedStreamUrl: activeStreamUrl,
+      }),
+    }
+  }, [stageReviewsForLanguage, shotMediaItems, activeStreamUrl])
+
+  const activeCurrency = stageCurrencyByMode[activeStage]
 
   const selectedShotAssessment: ShotReviewAssessment | undefined = useMemo(() => {
     if (!review?.shotBreakdown?.length) return undefined
@@ -1078,8 +1264,9 @@ export function SceneVideoReviewerPanel({
     return resolveFlowDirectorShotFix({
       review,
       shot: selectedShotAssessment,
+      toleranceTier,
     })
-  }, [review, selectedShotAssessment])
+  }, [review, selectedShotAssessment, toleranceTier])
 
   const selectedShotMedia = useMemo(() => {
     return (
@@ -1116,209 +1303,314 @@ export function SceneVideoReviewerPanel({
       className={`flex flex-col gap-4 rounded-xl border border-slate-800 bg-slate-950/90 p-4 text-slate-100 ${className}`}
     >
       {/* 1. Top Control & Media Readiness Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-slate-800/90 bg-slate-900/70 px-3.5 py-2.5">
-        <div className="flex flex-wrap items-center gap-2.5">
-          <div className="flex items-center gap-2">
-            <span className="flex h-7 w-7 items-center justify-center rounded-md bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">
-              <Eye className="h-4 w-4" />
-            </span>
-            <div>
-              <div className="flex items-center gap-2">
-                <h3 className="text-sm font-semibold text-white">
-                  FlowDirector · Scene {sceneNumber}
-                </h3>
-                <span className="inline-flex items-center gap-1 rounded border border-indigo-500/40 bg-indigo-950/60 px-1.5 py-0.5 text-[10px] font-semibold text-indigo-200">
-                  <Globe className="h-2.5 w-2.5 text-indigo-400" />
-                  {getLanguageName(reviewLanguage)} ({reviewLanguage.toUpperCase()})
-                </span>
-                {review?.modelId && (
-                  <span className="rounded border border-slate-700 bg-slate-800/80 px-1.5 py-0.5 text-[10px] font-mono text-slate-300">
-                    {review.modelId}
+      <div className="flex flex-col gap-2.5 rounded-lg border border-slate-800/90 bg-slate-900/70 px-3.5 py-2.5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <div className="flex items-center gap-2">
+              <span className="flex h-7 w-7 items-center justify-center rounded-md bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">
+                <Eye className="h-4 w-4" />
+              </span>
+              <div>
+                <div className="flex items-center gap-2">
+                  <h3 className="text-sm font-semibold text-white">
+                    FlowDirector · Scene {sceneNumber}
+                  </h3>
+                  <span className="inline-flex items-center gap-1 rounded border border-indigo-500/40 bg-indigo-950/60 px-1.5 py-0.5 text-[10px] font-semibold text-indigo-200">
+                    <Globe className="h-2.5 w-2.5 text-indigo-400" />
+                    {getLanguageName(reviewLanguage)} ({reviewLanguage.toUpperCase()})
                   </span>
-                )}
+                  {review?.modelId && (
+                    <span className="rounded border border-slate-700 bg-slate-800/80 px-1.5 py-0.5 text-[10px] font-mono text-slate-300">
+                      {review.modelId}
+                    </span>
+                  )}
+                </div>
+                <p className="text-[11px] text-slate-400">
+                  Unified visual quality, script compliance, continuity &amp; anomaly review — route optional pickups to Shot Director, Scene Director, or Audio / Mixer
+                </p>
               </div>
-              <p className="text-[11px] text-slate-400">
-                Multimodal Audience Resonance (AR), script compliance, continuity &amp; anomaly log — route optional pickups to Shot Director or Scene Director
-              </p>
+            </div>
+
+            <div className="hidden h-5 w-px bg-slate-800 sm:block" />
+
+            {/* Language Version Switcher with Per-Language Stage Scores */}
+            <div
+              role="group"
+              aria-label="Language version"
+              className="flex flex-wrap items-center gap-1 text-[11px]"
+            >
+              {availableReviewLanguages.map((langCode) => {
+                const persistedByStage = getSceneVideoReviewsByStageForLanguage(scene, langCode)
+                const localByStage = localStageReviews[langCode] ?? {}
+                const mergedByStage: Partial<
+                  Record<FlowDirectorReviewStage, SceneVideoReviewResult>
+                > = { ...persistedByStage, ...localByStage }
+                const langStageReview =
+                  mergedByStage[activeStage] ??
+                  mergedByStage.scene ??
+                  mergedByStage.clips ??
+                  mergedByStage.stills ??
+                  null
+                const langStageKey: FlowDirectorReviewStage | null = mergedByStage[activeStage]
+                  ? activeStage
+                  : mergedByStage.scene
+                    ? 'scene'
+                    : mergedByStage.clips
+                      ? 'clips'
+                      : mergedByStage.stills
+                        ? 'stills'
+                        : null
+                const langAdjScore =
+                  langStageReview && typeof langStageReview.arScore === 'number'
+                    ? resolveToleranceAdjustedScore(
+                        langStageReview.arScore,
+                        langStageReview.toleranceTier,
+                        toleranceTier
+                      )
+                    : null
+                const langVerdict =
+                  langAdjScore !== null
+                    ? evaluateScoreForTolerance(langAdjScore, toleranceTier)
+                    : null
+                const isSelected = langCode === reviewLanguage
+                return (
+                  <button
+                    key={langCode}
+                    type="button"
+                    onClick={() => handleSelectLanguage(langCode)}
+                    disabled={isReviewing}
+                    title={`Inspect ${getLanguageName(langCode)} (${langCode.toUpperCase()}) version${
+                      langAdjScore !== null && langStageKey && langVerdict
+                        ? ` — ${FLOWDIRECTOR_STAGE_LABELS[langStageKey]}: ${
+                            showNumericScores ? `${langAdjScore}/100` : langVerdict.label
+                          } (${langVerdict.label})`
+                        : ' — Not yet reviewed'
+                    }`}
+                    className={`inline-flex items-center gap-1.5 rounded-md border px-2 py-0.5 font-medium transition-colors ${
+                      isSelected
+                        ? 'border-indigo-500/70 bg-indigo-600/25 text-white shadow-sm'
+                        : 'border-slate-700/80 bg-slate-900/90 text-slate-300 hover:border-slate-600 hover:text-white'
+                    }`}
+                  >
+                    <span className="font-semibold uppercase">{langCode}</span>
+                    {langAdjScore !== null && langStageKey && langVerdict ? (
+                      <span
+                        className={`rounded px-1 py-0.2 text-[10px] font-semibold ${langVerdict.badgeClassName}`}
+                      >
+                        {FLOWDIRECTOR_STAGE_LABELS[langStageKey]}{' '}
+                        {showNumericScores
+                          ? langAdjScore
+                          : langVerdict.verdict === 'ready'
+                            ? '✓'
+                            : langVerdict.verdict === 'polish'
+                              ? '•'
+                              : '!'}
+                      </span>
+                    ) : (
+                      <span className="text-[10px] text-slate-500">—</span>
+                    )}
+                  </button>
+                )
+              })}
             </div>
           </div>
 
-          <div className="hidden h-5 w-px bg-slate-800 sm:block" />
-
-          {/* Language Version Switcher with Per-Language Saved Scores */}
-          <div
-            role="group"
-            aria-label="Language version"
-            className="flex flex-wrap items-center gap-1 text-[11px]"
-          >
-            {availableReviewLanguages.map((langCode) => {
-              const langReview =
-                localReviewsByLanguage[langCode] ??
-                getSceneVideoReviewForLanguage(scene, langCode)
-              const isSelected = langCode === reviewLanguage
-              return (
-                <button
-                  key={langCode}
-                  type="button"
-                  onClick={() => handleSelectLanguage(langCode)}
-                  disabled={isReviewing}
-                  title={`Inspect ${getLanguageName(langCode)} (${langCode.toUpperCase()}) version${
-                    typeof langReview?.arScore === 'number'
-                      ? ` — Saved AR ${langReview.arScore} · Director ${langReview.directorScore}`
-                      : ' — Not yet reviewed'
-                  }`}
-                  className={`inline-flex items-center gap-1.5 rounded-md border px-2 py-0.5 font-medium transition-colors ${
-                    isSelected
-                      ? 'border-indigo-500/70 bg-indigo-600/25 text-white shadow-sm'
-                      : 'border-slate-700/80 bg-slate-900/90 text-slate-300 hover:border-slate-600 hover:text-white'
-                  }`}
-                >
-                  <span className="font-semibold uppercase">{langCode}</span>
-                  {typeof langReview?.arScore === 'number' ? (
-                    <span
-                      className={`rounded px-1 py-0.2 text-[10px] font-semibold ${
-                        langReview.arScore >= 85
-                          ? 'bg-emerald-500/20 text-emerald-300'
-                          : langReview.arScore >= 70
-                            ? 'bg-amber-500/20 text-amber-300'
-                            : 'bg-rose-500/20 text-rose-300'
-                      }`}
-                    >
-                      AR {langReview.arScore}
-                    </span>
-                  ) : (
-                    <span className="text-[10px] text-slate-500">—</span>
-                  )}
-                </button>
-              )
-            })}
-          </div>
-
-          <div className="hidden h-5 w-px bg-slate-800 sm:block" />
-
-          {/* Media Readiness Pills */}
-          <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
-            <span
-              className={`inline-flex items-center gap-1 rounded-md border px-2 py-0.5 ${
-                hasRenderedStream
-                  ? 'border-emerald-500/40 bg-emerald-950/40 text-emerald-300'
-                  : 'border-slate-700 bg-slate-900 text-slate-400'
-              }`}
+          {/* Audience Tolerance Tier + Score Visibility Toggle */}
+          <div className="flex flex-wrap items-center gap-2">
+            <div
+              role="group"
+              aria-label="Audience quality tolerance"
+              className="inline-flex h-7 items-center rounded-md border border-slate-700/90 bg-slate-950 p-0.5 text-[11px]"
+              title="Set your audience quality bar — adjusts pass thresholds and grading strictness without re-shooting"
             >
-              <Film className="h-3 w-3" />
-              {completedStreamsForLanguage.length > 0
-                ? `${completedStreamsForLanguage.length} ${reviewLanguage.toUpperCase()} MP4${completedStreamsForLanguage.length > 1 ? 's' : ''}`
-                : renderedSceneUrl
-                  ? '1 Rendered MP4'
-                  : `No ${reviewLanguage.toUpperCase()} MP4`}
-            </span>
-            <span
-              className={`inline-flex items-center gap-1 rounded-md border px-2 py-0.5 ${
-                readyClipCount > 0
-                  ? 'border-teal-500/40 bg-teal-950/40 text-teal-300'
-                  : 'border-slate-700 bg-slate-900 text-slate-400'
-              }`}
+              <span className="inline-flex items-center gap-1 px-1.5 text-[10px] font-medium text-slate-400">
+                <SlidersHorizontal className="h-3 w-3 text-slate-500" />
+                <span className="hidden sm:inline">Bar</span>
+              </span>
+              {(['social', 'standard', 'cinema'] as const).map((tier) => {
+                const preset = FLOWDIRECTOR_TOLERANCE_PRESETS[tier]
+                const isActive = toleranceTier === tier
+                return (
+                  <button
+                    key={tier}
+                    type="button"
+                    onClick={() => handleToleranceChange(tier)}
+                    disabled={isReviewing}
+                    title={preset.subtitle}
+                    className={`h-6 rounded px-2 font-medium transition-colors ${
+                      isActive
+                        ? tier === 'social'
+                          ? 'bg-emerald-600/80 text-white shadow-sm'
+                          : tier === 'cinema'
+                            ? 'bg-amber-600/80 text-white shadow-sm'
+                            : 'bg-indigo-600 text-white shadow-sm'
+                        : 'text-slate-400 hover:text-slate-200'
+                    }`}
+                  >
+                    {preset.shortLabel}
+                  </button>
+                )
+              })}
+            </div>
+
+            <button
+              type="button"
+              onClick={handleToggleShowNumericScores}
+              aria-pressed={showNumericScores}
               title={
-                reviewLanguage !== 'en'
-                  ? `${localizedClipCount} dedicated ${getLanguageName(reviewLanguage)} clip(s); ${Math.max(0, readyClipCount - localizedClipCount)} using English master fallback`
-                  : undefined
+                showNumericScores
+                  ? 'Showing numeric scores — click for Verdict Only mode (Ready to Ship / Quick Polish / Needs Pickup)'
+                  : 'Verdict Only mode active — click to show numeric /100 scores'
               }
-            >
-              <Video className="h-3 w-3" />
-              {reviewLanguage !== 'en'
-                ? `${localizedClipCount}/${shotMediaItems.length} ${reviewLanguage.toUpperCase()} Clips`
-                : `${readyClipCount}/${shotMediaItems.length} Shot Clips`}
-            </span>
-            <span
-              className={`inline-flex items-center gap-1 rounded-md border px-2 py-0.5 ${
-                readyKeyframeCount > 0
-                  ? 'border-cyan-500/40 bg-cyan-950/40 text-cyan-300'
-                  : 'border-slate-700 bg-slate-900 text-slate-400'
+              className={`inline-flex h-7 items-center gap-1 rounded-md border px-2 text-[11px] font-medium transition-colors ${
+                showNumericScores
+                  ? 'border-slate-700 bg-slate-900 text-slate-200 hover:border-slate-600'
+                  : 'border-emerald-500/50 bg-emerald-950/50 text-emerald-200 hover:bg-emerald-900/50'
               }`}
             >
-              <Layers className="h-3 w-3" />
-              {readyKeyframeCount}/{shotMediaItems.length} Keyframes
-            </span>
+              <Hash className="h-3 w-3" />
+              <span>{showNumericScores ? 'Scores On' : 'Verdict Only'}</span>
+            </button>
           </div>
         </div>
 
-        {/* 3-Option Analysis Mode Selector (Stills | Clips | Scene) + Run Review CTA */}
-        <div className="flex flex-wrap items-center gap-2">
-          <div
-            role="group"
-            aria-label="Review media source"
-            className="inline-flex h-8 items-center rounded-lg border border-slate-700 bg-slate-950 p-0.5 text-xs"
-          >
-            <button
-              type="button"
-              onClick={() => handleSelectSourceMode('stills')}
-              disabled={isReviewing}
-              title="Analyze Shot Keyframe Stills (identity, wardrobe, props, framing & script compliance)"
-              className={`inline-flex h-7 items-center gap-1.5 rounded-md px-2.5 font-medium transition-colors ${
-                sourceMode === 'stills'
-                  ? 'bg-cyan-600 text-white shadow-sm'
-                  : 'text-slate-400 hover:text-slate-200'
-              }`}
+        {/* Second row: 3-Stage Analysis Mode Selector (each with independent saved score & staleness) + Run CTA */}
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-800/80 pt-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <div
+              role="group"
+              aria-label="Review media source"
+              className="inline-flex flex-wrap items-center gap-0.5 rounded-lg border border-slate-700 bg-slate-950 p-0.5 text-xs"
             >
-              <Layers className="h-3.5 w-3.5" />
-              <span>Stills</span>
-              <span className="text-[10px] opacity-80">
-                ({readyKeyframeCount}/{shotMediaItems.length})
-              </span>
-            </button>
-            <button
-              type="button"
-              onClick={() => handleSelectSourceMode('shot_clips')}
-              disabled={isReviewing}
-              title="Analyze Shot Video Clips (motion stability, camera movement & shot continuity)"
-              className={`inline-flex h-7 items-center gap-1.5 rounded-md px-2.5 font-medium transition-colors ${
-                sourceMode === 'shot_clips'
-                  ? 'bg-teal-600 text-white shadow-sm'
-                  : 'text-slate-400 hover:text-slate-200'
-              }`}
-            >
-              <Video className="h-3.5 w-3.5" />
-              <span>Clips</span>
-              <span className="text-[10px] opacity-80">
-                ({readyClipCount}/{shotMediaItems.length})
-              </span>
-            </button>
-            <button
-              type="button"
-              onClick={() => handleSelectSourceMode('rendered_mp4')}
-              disabled={isReviewing}
-              title="Analyze Full Rendered Scene MP4 (pacing, cuts, audio-visual sync & audience resonance)"
-              className={`inline-flex h-7 items-center gap-1.5 rounded-md px-2.5 font-medium transition-colors ${
-                sourceMode === 'rendered_mp4'
-                  ? 'bg-indigo-600 text-white shadow-sm'
-                  : 'text-slate-400 hover:text-slate-200'
-              }`}
-            >
-              <Film className="h-3.5 w-3.5" />
-              <span>Scene</span>
-              <span className="text-[10px] opacity-80">
-                ({completedStreamsForLanguage.length || (renderedSceneUrl ? 1 : 0)})
-              </span>
-            </button>
-          </div>
+              {(
+                [
+                  {
+                    mode: 'stills' as const,
+                    stage: 'stills' as const,
+                    label: 'Stills',
+                    countLabel: `${readyKeyframeCount}/${shotMediaItems.length}`,
+                    icon: Layers,
+                    activeClass: 'bg-cyan-600 text-white shadow-sm',
+                    onSelect: () => handleSelectSourceMode('stills'),
+                    baseTitle:
+                      'Analyze Shot Start & End Keyframe Stills (script fidelity, identity, wardrobe, props, framing & lighting)',
+                  },
+                  {
+                    mode: 'shot_clips' as const,
+                    stage: 'clips' as const,
+                    label: 'Clips',
+                    countLabel:
+                      reviewLanguage !== 'en'
+                        ? `${localizedClipCount}/${shotMediaItems.length}`
+                        : `${readyClipCount}/${shotMediaItems.length}`,
+                    icon: Video,
+                    activeClass: 'bg-teal-600 text-white shadow-sm',
+                    onSelect: () => handleSelectSourceMode('shot_clips'),
+                    baseTitle:
+                      'Analyze Shot Video Clips (motion realism, character continuity, camera craft & performance)',
+                  },
+                  {
+                    mode: 'rendered_mp4' as const,
+                    stage: 'scene' as const,
+                    label: 'Scene',
+                    countLabel: `${completedStreamsForLanguage.length || (renderedSceneUrl ? 1 : 0)}`,
+                    icon: Film,
+                    activeClass: 'bg-indigo-600 text-white shadow-sm',
+                    onSelect: () => handleSelectSourceMode('rendered_mp4'),
+                    baseTitle:
+                      'Analyze Full Rendered Scene MP4 (story arc, pacing, audio-visual lip sync & overall craft)',
+                  },
+                ] as const
+              ).map((item) => {
+                const Icon = item.icon
+                const isSelected = sourceMode === item.mode
+                const stageRev = stageReviewsForLanguage[item.stage]
+                const stageCurrency = stageCurrencyByMode[item.stage]
+                const stageAdj =
+                  stageRev && typeof stageRev.arScore === 'number'
+                    ? resolveToleranceAdjustedScore(
+                        stageRev.arScore,
+                        stageRev.toleranceTier,
+                        toleranceTier
+                      )
+                    : null
+                const stageVerdict =
+                  stageAdj !== null
+                    ? evaluateScoreForTolerance(stageAdj, toleranceTier)
+                    : null
+                const fullTitle = [
+                  item.baseTitle,
+                  stageAdj !== null && stageVerdict
+                    ? `Saved ${item.label}: ${showNumericScores ? `${stageAdj}/100` : stageVerdict.label}`
+                    : `No ${item.label} review saved yet`,
+                  stageCurrency.isOutdated && stageCurrency.summary
+                    ? `Outdated: ${stageCurrency.summary}`
+                    : null,
+                ]
+                  .filter(Boolean)
+                  .join(' · ')
+                return (
+                  <button
+                    key={item.mode}
+                    type="button"
+                    onClick={item.onSelect}
+                    disabled={isReviewing}
+                    title={fullTitle}
+                    className={`inline-flex h-7 items-center gap-1.5 rounded-md px-2.5 font-medium transition-colors ${
+                      isSelected
+                        ? item.activeClass
+                        : 'text-slate-400 hover:text-slate-200'
+                    }`}
+                  >
+                    <Icon className="h-3.5 w-3.5" />
+                    <span>{item.label}</span>
+                    <span className="text-[10px] opacity-80">({item.countLabel})</span>
+                    {stageAdj !== null && stageVerdict && (
+                      <span
+                        className={`inline-flex items-center gap-0.5 rounded px-1 py-0.2 text-[10px] font-semibold ${
+                          isSelected
+                            ? 'bg-black/25 text-white'
+                            : stageVerdict.badgeClassName
+                        }`}
+                      >
+                        {showNumericScores
+                          ? stageAdj
+                          : stageVerdict.verdict === 'ready'
+                            ? '✓'
+                            : stageVerdict.verdict === 'polish'
+                              ? '•'
+                              : '!'}
+                      </span>
+                    )}
+                    {stageCurrency.isOutdated && (
+                      <span
+                        aria-label={`${item.label} review outdated`}
+                        className="h-2 w-2 rounded-full bg-amber-400 ring-2 ring-amber-400/30"
+                      />
+                    )}
+                  </button>
+                )
+              })}
+            </div>
 
-          {sourceMode === 'rendered_mp4' && completedStreamsForLanguage.length > 1 && (
-            <select
-              aria-label="Select rendered stream"
-              value={selectedStreamId}
-              onChange={(e) => setSelectedStreamId(e.target.value)}
-              disabled={isReviewing}
-              className="h-8 rounded-md border border-slate-700 bg-slate-900 px-2 text-xs text-slate-200 focus:border-indigo-500 focus:outline-none"
-            >
-              <option value="">Latest {reviewLanguage.toUpperCase()} Video Stream</option>
-              {completedStreamsForLanguage.map((s: any) => (
-                <option key={s.id} value={s.id}>
-                  {s.streamType === 'animatic' ? 'Animatic' : 'Video'} ·{' '}
-                  {(s.language || reviewLanguage).toUpperCase()}
-                </option>
-              ))}
-            </select>
-          )}
+            {sourceMode === 'rendered_mp4' && completedStreamsForLanguage.length > 1 && (
+              <select
+                aria-label="Select rendered stream"
+                value={selectedStreamId}
+                onChange={(e) => setSelectedStreamId(e.target.value)}
+                disabled={isReviewing}
+                className="h-8 rounded-md border border-slate-700 bg-slate-900 px-2 text-xs text-slate-200 focus:border-indigo-500 focus:outline-none"
+              >
+                <option value="">Latest {reviewLanguage.toUpperCase()} Video Stream</option>
+                {completedStreamsForLanguage.map((s: any) => (
+                  <option key={s.id} value={s.id}>
+                    {s.streamType === 'animatic' ? 'Animatic' : 'Video'} ·{' '}
+                    {(s.language || reviewLanguage).toUpperCase()}
+                  </option>
+                ))}
+              </select>
+            )}
+          </div>
 
           <Button
             type="button"
@@ -1330,57 +1622,53 @@ export function SceneVideoReviewerPanel({
             {isReviewing ? (
               <>
                 <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                Inspecting{' '}
-                {sourceMode === 'stills'
-                  ? 'Stills'
-                  : sourceMode === 'shot_clips'
-                    ? 'Clips'
-                    : 'Scene'}
-                ...
+                Inspecting {FLOWDIRECTOR_STAGE_LABELS[activeStage]}...
               </>
             ) : review ? (
               <>
                 <RefreshCw className="h-3.5 w-3.5" />
-                Re-Run FlowDirector (
-                {sourceMode === 'stills'
-                  ? 'Stills'
-                  : sourceMode === 'shot_clips'
-                    ? 'Clips'
-                    : 'Scene'}
-                )
+                Re-Run FlowDirector ({FLOWDIRECTOR_STAGE_LABELS[activeStage]})
               </>
             ) : (
               <>
                 <Sparkles className="h-3.5 w-3.5" />
-                Run FlowDirector (
-                {sourceMode === 'stills'
-                  ? 'Stills'
-                  : sourceMode === 'shot_clips'
-                    ? 'Clips'
-                    : 'Scene'}
-                )
+                Run FlowDirector ({FLOWDIRECTOR_STAGE_LABELS[activeStage]})
               </>
             )}
           </Button>
         </div>
       </div>
 
-      {/* Empty State before first review */}
+      {/* Empty State before first review for THIS specific stage & language */}
       {!review && !isReviewing && (
         <div className="flex flex-col items-center justify-center gap-3 rounded-xl border border-dashed border-slate-800 bg-slate-900/40 px-6 py-10 text-center">
           <div className="flex h-12 w-12 items-center justify-center rounded-full bg-indigo-500/15 text-indigo-400 border border-indigo-500/30">
-            <Video className="h-6 w-6" />
+            {activeStage === 'stills' ? (
+              <Layers className="h-6 w-6 text-cyan-400" />
+            ) : activeStage === 'clips' ? (
+              <Video className="h-6 w-6 text-teal-400" />
+            ) : (
+              <Film className="h-6 w-6 text-indigo-400" />
+            )}
           </div>
           <div className="max-w-lg space-y-1">
             <h4 className="text-sm font-semibold text-white">
-              FlowDirector · Multimodal Review &amp; Pickup Dispatch
+              No {FLOWDIRECTOR_STAGE_LABELS[activeStage]} Review Yet ·{' '}
+              {getLanguageName(reviewLanguage)} ({reviewLanguage.toUpperCase()})
             </h4>
             <p className="text-xs text-slate-400 leading-relaxed">
-              FlowDirector inspects your rendered scene MP4 stream and/or individual shot
-              clips, start keyframes, and canonical reference plates against the screenplay —
-              delivering an Audience Resonance (AR) Score, Director compliance breakdown, continuity
-              anomaly log, and optional pickup recommendations routed directly to the Shot Director
-              or Scene Director.
+              {activeStage === 'stills'
+                ? 'FlowDirector inspects each shot’s Start & End keyframes alongside your character, wardrobe, prop, and location reference plates to catch identity, staging, and script fidelity issues before generating clips.'
+                : activeStage === 'clips'
+                  ? 'FlowDirector watches each generated shot clip alongside its reference plates to evaluate motion realism, shot-to-shot continuity, camera craft, and performance — routing optional fixes directly to Shot Director.'
+                  : 'FlowDirector watches your assembled Scene MP4 stream to evaluate story arc, pacing, audio-visual lip sync, and continuity before you export or publish.'}
+            </p>
+            <p className="text-[11px] text-slate-500">
+              Quality bar:{' '}
+              <span className="text-slate-300 font-medium">
+                {FLOWDIRECTOR_TOLERANCE_PRESETS[toleranceTier].label}
+              </span>{' '}
+              — {FLOWDIRECTOR_TOLERANCE_PRESETS[toleranceTier].subtitle}
             </p>
           </div>
           <Button
@@ -1389,7 +1677,7 @@ export function SceneVideoReviewerPanel({
             className="mt-1 bg-indigo-600 hover:bg-indigo-500 text-white text-xs gap-1.5"
           >
             <Sparkles className="h-4 w-4" />
-            Run FlowDirector
+            Run FlowDirector ({FLOWDIRECTOR_STAGE_LABELS[activeStage]})
           </Button>
         </div>
       )}
@@ -1400,10 +1688,10 @@ export function SceneVideoReviewerPanel({
           <Loader2 className="h-8 w-8 animate-spin text-indigo-400" />
           <div className="space-y-1">
             <p className="text-sm font-medium text-white">
-              Analyzing Scene {sceneNumber} Video Clips, Keyframes &amp; Continuity...
+              Analyzing Scene {sceneNumber} {FLOWDIRECTOR_STAGE_LABELS[activeStage]}...
             </p>
             <p className="text-xs text-slate-400">
-              Evaluating Audience Resonance (AR), Script Compliance, Temporal Motion Stability, and Shot Direction patches.
+              Grading for {FLOWDIRECTOR_TOLERANCE_PRESETS[toleranceTier].label} across 5 stage-specific visual dimensions, script compliance, and continuity.
             </p>
           </div>
         </div>
@@ -1412,186 +1700,274 @@ export function SceneVideoReviewerPanel({
       {/* Active Review Results */}
       {review && (
         <>
-          {/* 2. Score Hero Strip: AR Score + Director Score + Executive Summary */}
+          {/* 2. Unified Visual Resonance Hero + 5 Explained Stage-Specific Visual Dimensions */}
           <div className="grid grid-cols-1 gap-3 lg:grid-cols-12">
-            {/* Audience Resonance (AR) Score Card */}
-            <div className="flex flex-col justify-between rounded-xl border border-indigo-500/30 bg-gradient-to-br from-indigo-950/40 via-slate-900/90 to-slate-900/90 p-3.5 lg:col-span-4">
-              <div className="flex items-start justify-between gap-2">
-                <div>
-                  <span className="inline-flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wider text-indigo-300">
-                    <Users className="h-3.5 w-3.5" />
-                    Audience Resonance (AR)
-                  </span>
-                  <div className="mt-1 flex items-baseline gap-2">
-                    <span className="text-3xl font-bold text-white">{review.arScore}</span>
-                    <span className="text-xs text-slate-400">/ 100</span>
-                    {typeof review.previousArScore === 'number' &&
-                      review.previousArScore !== review.arScore && (
-                        <span
-                          className={`inline-flex items-center rounded px-1.5 py-0.5 text-[11px] font-semibold ${
-                            review.arScore > review.previousArScore
-                              ? 'bg-emerald-500/20 text-emerald-300'
-                              : 'bg-amber-500/20 text-amber-300'
-                          }`}
-                        >
-                          {review.arScore > review.previousArScore
-                            ? `▲ +${review.arScore - review.previousArScore}`
-                            : `▼ ${review.arScore - review.previousArScore}`}
-                        </span>
+            {/* Left: Unified Visual Resonance Score & Verdict Card */}
+            <div className="flex flex-col justify-between gap-3 rounded-xl border border-indigo-500/30 bg-gradient-to-br from-indigo-950/40 via-slate-900/90 to-slate-900/90 p-3.5 lg:col-span-5">
+              <div className="space-y-2.5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span
+                      className={`inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider ${
+                        activeStage === 'stills'
+                          ? 'border-cyan-500/40 bg-cyan-950/60 text-cyan-200'
+                          : activeStage === 'clips'
+                            ? 'border-teal-500/40 bg-teal-950/60 text-teal-200'
+                            : 'border-indigo-500/40 bg-indigo-950/60 text-indigo-200'
+                      }`}
+                    >
+                      {activeStage === 'stills' ? (
+                        <Layers className="h-3 w-3" />
+                      ) : activeStage === 'clips' ? (
+                        <Video className="h-3 w-3" />
+                      ) : (
+                        <Film className="h-3 w-3" />
                       )}
+                      {FLOWDIRECTOR_STAGE_LABELS[activeStage]} Review
+                    </span>
+                    <span className="rounded border border-slate-700/80 bg-slate-900/90 px-1.5 py-0.5 text-[10px] text-slate-300">
+                      {FLOWDIRECTOR_TOLERANCE_PRESETS[toleranceTier].label}
+                    </span>
                   </div>
+
+                  {activeVerdict && (
+                    <span
+                      className={`inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[11px] font-semibold ${activeVerdict.badgeClassName}`}
+                    >
+                      {activeVerdict.verdict === 'ready' ? (
+                        <CheckCircle2 className="h-3.5 w-3.5" />
+                      ) : activeVerdict.verdict === 'polish' ? (
+                        <Sparkles className="h-3.5 w-3.5" />
+                      ) : (
+                        <AlertTriangle className="h-3.5 w-3.5" />
+                      )}
+                      {activeVerdict.label}
+                    </span>
+                  )}
                 </div>
 
-                {/* Projected AR Score with selected optional fixes */}
-                {projectedArScore !== null && projectedArGain > 0 && (
-                  <div className="rounded-lg border border-emerald-500/35 bg-emerald-950/40 px-2.5 py-1.5 text-right">
-                    <span className="block text-[9px] font-semibold uppercase tracking-wider text-emerald-300">
-                      Projected w/ Selected
-                    </span>
-                    <div className="flex items-center justify-end gap-1 text-sm font-bold text-emerald-200">
-                      <TrendingUp className="h-3.5 w-3.5 text-emerald-400" />
-                      {projectedArScore}
-                      <span className="text-[11px] font-normal text-emerald-300">
-                        (+{projectedArGain})
+                {/* Score + Delta + Projected (when Scores On) OR Verdict-Only Summary */}
+                <div className="flex items-start justify-between gap-2">
+                  {showNumericScores && displayedScore !== null ? (
+                    <div>
+                      <span className="block text-[10px] font-semibold uppercase tracking-wider text-indigo-300">
+                        Visual Resonance Score
                       </span>
+                      <div className="mt-0.5 flex items-baseline gap-2">
+                        <span className="text-3xl font-bold text-white">{displayedScore}</span>
+                        <span className="text-xs text-slate-400">/ 100</span>
+                        {typeof displayedPreviousScore === 'number' &&
+                          displayedPreviousScore !== displayedScore && (
+                            <span
+                              title={`Change vs previous ${FLOWDIRECTOR_STAGE_LABELS[activeStage]} review (${displayedPreviousScore})`}
+                              className={`inline-flex items-center rounded px-1.5 py-0.5 text-[11px] font-semibold ${
+                                displayedScore > displayedPreviousScore
+                                  ? 'bg-emerald-500/20 text-emerald-300'
+                                  : 'bg-amber-500/20 text-amber-300'
+                              }`}
+                            >
+                              {displayedScore > displayedPreviousScore
+                                ? `▲ +${displayedScore - displayedPreviousScore}`
+                                : `▼ ${displayedScore - displayedPreviousScore}`}
+                            </span>
+                          )}
+                      </div>
                     </div>
+                  ) : (
+                    <div className="space-y-0.5">
+                      <span className="block text-[10px] font-semibold uppercase tracking-wider text-indigo-300">
+                        Visual Resonance Verdict
+                      </span>
+                      <p className={`text-lg font-bold ${activeVerdict?.textClassName || 'text-white'}`}>
+                        {activeVerdict?.label || 'Reviewed'}
+                      </p>
+                      <p className="text-[11px] text-slate-400">
+                        {review.anomalies.length === 0
+                          ? 'No distracting continuity or visual anomalies flagged.'
+                          : `${review.anomalies.length} item${review.anomalies.length === 1 ? '' : 's'} logged below for optional pickup.`}
+                      </p>
+                    </div>
+                  )}
+
+                  {showNumericScores && projectedArScore !== null && projectedArGain > 0 && (
+                    <div className="rounded-lg border border-emerald-500/35 bg-emerald-950/40 px-2.5 py-1.5 text-right">
+                      <span className="block text-[9px] font-semibold uppercase tracking-wider text-emerald-300">
+                        Projected w/ Selected
+                      </span>
+                      <div className="flex items-center justify-end gap-1 text-sm font-bold text-emerald-200">
+                        <TrendingUp className="h-3.5 w-3.5 text-emerald-400" />
+                        {projectedArScore}
+                        <span className="text-[11px] font-normal text-emerald-300">
+                          (+{projectedArGain})
+                        </span>
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                {/* Outdated / Media Changed Banner */}
+                {activeCurrency.isOutdated && (
+                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-500/45 bg-amber-950/40 px-2.5 py-1.5 text-[11px] text-amber-200">
+                    <span className="inline-flex items-center gap-1.5 font-medium">
+                      <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-amber-400" />
+                      <span>
+                        Outdated — {activeCurrency.summary || 'media updated since review'}
+                      </span>
+                    </span>
+                    <button
+                      type="button"
+                      onClick={handleRunReview}
+                      disabled={isReviewing}
+                      className="inline-flex items-center gap-1 rounded border border-amber-400/50 bg-amber-500/20 px-2 py-0.5 text-[10px] font-semibold text-amber-100 hover:bg-amber-500/30"
+                    >
+                      <RefreshCw className="h-2.5 w-2.5" />
+                      Re-run {FLOWDIRECTOR_STAGE_LABELS[activeStage]}
+                    </button>
                   </div>
                 )}
+
+                <p className="text-xs text-slate-200 leading-relaxed">
+                  {review.executiveSummary || review.audiencePerspective.summary}
+                </p>
               </div>
 
-              <p className="mt-2 text-xs text-slate-300 leading-relaxed">
-                {review.audiencePerspective.summary}
-              </p>
-
-              <div className="mt-3 flex flex-wrap items-center gap-1.5 pt-2 border-t border-slate-800/80 text-[11px] text-slate-400">
-                <span>
-                  Mode:{' '}
-                  {review.reviewedSource === 'keyframes_only'
-                    ? 'Stills'
-                    : review.reviewedSource === 'shot_clips'
-                      ? 'Clips'
-                      : 'Scene'}
-                </span>
+              <div className="flex flex-wrap items-center gap-1.5 pt-2 border-t border-slate-800/80 text-[11px] text-slate-400">
+                <span>Stage: {FLOWDIRECTOR_STAGE_LABELS[activeStage]}</span>
                 <span>•</span>
                 <span>{review.reviewedClipCount} clips</span>
                 <span>•</span>
                 <span>{review.reviewedKeyframeCount} stills</span>
-              </div>
-            </div>
-
-            {/* Director Score & Compliance Card */}
-            <div className="flex flex-col justify-between rounded-xl border border-teal-500/30 bg-gradient-to-br from-teal-950/35 via-slate-900/90 to-slate-900/90 p-3.5 lg:col-span-4">
-              <div className="flex items-start justify-between gap-2">
-                <div>
-                  <span className="inline-flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wider text-teal-300">
-                    <Clapperboard className="h-3.5 w-3.5" />
-                    Director Execution &amp; Compliance
-                  </span>
-                  <div className="mt-1 flex items-baseline gap-2">
-                    <span className="text-3xl font-bold text-white">
-                      {review.directorScore}
-                    </span>
-                    <span className="text-xs text-slate-400">/ 100</span>
-                  </div>
-                </div>
-
-                <div className="flex flex-col items-end gap-1 text-[11px]">
-                  <span
-                    className={`rounded border px-2 py-0.5 font-medium ${getScoreBadgeColor(
-                      review.directorPerspective.scriptComplianceScore
-                    )}`}
-                  >
-                    Script Compliance: {review.directorPerspective.scriptComplianceScore}%
-                  </span>
-                  <span
-                    className={`rounded border px-2 py-0.5 font-medium ${getScoreBadgeColor(
-                      review.directorPerspective.continuityScore
-                    )}`}
-                  >
-                    Continuity: {review.directorPerspective.continuityScore}%
-                  </span>
-                </div>
-              </div>
-
-              <p className="mt-2 text-xs text-slate-300 leading-relaxed">
-                {review.directorPerspective.summary}
-              </p>
-
-              <div className="mt-3 flex flex-wrap items-center gap-2 pt-2 border-t border-slate-800/80 text-[11px]">
-                <span className="text-slate-400">
-                  Tech Stability: {review.directorPerspective.technicalExecutionScore}%
-                </span>
+                {typeof review.referencePlateCount === 'number' &&
+                  review.referencePlateCount > 0 && (
+                    <>
+                      <span>•</span>
+                      <span>{review.referencePlateCount} refs</span>
+                    </>
+                  )}
                 <span>•</span>
-                <span className="text-slate-400">
+                <span>
                   {review.anomalies.length} Anomal{review.anomalies.length === 1 ? 'y' : 'ies'}
                 </span>
               </div>
             </div>
 
-            {/* Executive Synthesis & Perspective Dimensions Card */}
-            <div className="flex flex-col justify-between rounded-xl border border-slate-800 bg-slate-900/80 p-3.5 lg:col-span-4">
+            {/* Right: 5 Stage-Specific Explained Visual Dimensions */}
+            <div className="flex flex-col justify-between rounded-xl border border-slate-800 bg-slate-900/80 p-3.5 lg:col-span-7">
               <div>
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
-                    Perspective Breakdown
+                <div className="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+                  <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-200">
+                    Visual Breakdown · {FLOWDIRECTOR_STAGE_LABELS[activeStage]} (5 Dimensions)
                   </span>
-                  <div className="inline-flex rounded-md border border-slate-700 bg-slate-950 p-0.5 text-[10px]">
-                    {(['both', 'audience', 'director'] as const).map((tab) => (
-                      <button
-                        key={tab}
-                        type="button"
-                        onClick={() => setActivePerspectiveTab(tab)}
-                        className={`rounded px-2 py-0.5 capitalize transition-colors ${
-                          activePerspectiveTab === tab
-                            ? 'bg-indigo-600 text-white font-semibold'
-                            : 'text-slate-400 hover:text-slate-200'
-                        }`}
-                      >
-                        {tab}
-                      </button>
-                    ))}
+                  <span className="text-[10px] text-slate-400">
+                    Hover ⓘ for scoring criteria · rationale shown under each bar
+                  </span>
+                </div>
+
+                <TooltipProvider delayDuration={150}>
+                  <div className="space-y-2.5">
+                    {displayVisualDimensions.map((dim) => {
+                      const dimVerdict = evaluateScoreForTolerance(
+                        dim.adjustedScore,
+                        toleranceTier
+                      )
+                      return (
+                        <div key={dim.id} className="space-y-1">
+                          <div className="flex items-center justify-between gap-2 text-[11px]">
+                            <div className="flex items-center gap-1.5 min-w-0">
+                              <span className="font-medium text-slate-100 truncate">
+                                {dim.name}
+                              </span>
+                              {typeof dim.weight === 'number' && (
+                                <span className="shrink-0 rounded bg-slate-800/90 px-1 py-0.2 text-[9px] font-mono text-slate-400">
+                                  {dim.weight}%
+                                </span>
+                              )}
+                              {dim.description && (
+                                <Tooltip>
+                                  <TooltipTrigger asChild>
+                                    <button
+                                      type="button"
+                                      aria-label={`About ${dim.name}`}
+                                      className="inline-flex shrink-0 text-slate-500 hover:text-slate-200 focus:outline-none"
+                                    >
+                                      <Info className="h-3 w-3" />
+                                    </button>
+                                  </TooltipTrigger>
+                                  <TooltipContent
+                                    side="top"
+                                    align="start"
+                                    className="max-w-xs border border-slate-700 bg-slate-900 p-2 text-[11px] leading-relaxed text-slate-200 shadow-xl"
+                                  >
+                                    <span className="block font-semibold text-white mb-0.5">
+                                      {dim.name}
+                                    </span>
+                                    {dim.description}
+                                  </TooltipContent>
+                                </Tooltip>
+                              )}
+                            </div>
+
+                            {showNumericScores ? (
+                              <span
+                                className={`shrink-0 font-mono font-semibold ${dimVerdict.textClassName}`}
+                              >
+                                {dim.adjustedScore}
+                              </span>
+                            ) : (
+                              <span
+                                className={`shrink-0 rounded border px-1.5 py-0.2 text-[10px] font-medium ${dimVerdict.badgeClassName}`}
+                              >
+                                {dimVerdict.verdict === 'ready'
+                                  ? 'Strong'
+                                  : dimVerdict.verdict === 'polish'
+                                    ? 'Polish'
+                                    : 'Pickup'}
+                              </span>
+                            )}
+                          </div>
+
+                          <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-800">
+                            <div
+                              className={`h-full rounded-full transition-all ${dimVerdict.barClassName}`}
+                              style={{
+                                width: `${Math.max(5, Math.min(100, dim.adjustedScore))}%`,
+                              }}
+                            />
+                          </div>
+
+                          <p className="text-[11px] leading-snug text-slate-400">
+                            {dim.feedback}
+                          </p>
+                        </div>
+                      )
+                    })}
                   </div>
-                </div>
-
-                <div className="mt-2.5 space-y-1.5">
-                  {(activePerspectiveTab === 'director'
-                    ? review.directorPerspective.dimensions
-                    : activePerspectiveTab === 'audience'
-                      ? review.audiencePerspective.dimensions
-                      : [
-                          ...review.audiencePerspective.dimensions.slice(0, 3),
-                          ...review.directorPerspective.dimensions.slice(0, 2),
-                        ]
-                  ).map((dim) => (
-                    <div key={dim.id} className="space-y-0.5" title={dim.feedback}>
-                      <div className="flex items-center justify-between text-[11px]">
-                        <span className="text-slate-300 truncate">{dim.name}</span>
-                        <span className="font-mono font-semibold text-slate-200">
-                          {dim.score}
-                        </span>
-                      </div>
-                      <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-800">
-                        <div
-                          className={`h-full rounded-full ${getScoreBarColor(dim.score)}`}
-                          style={{ width: `${Math.max(5, Math.min(100, dim.score))}%` }}
-                        />
-                      </div>
-                    </div>
-                  ))}
-                </div>
+                </TooltipProvider>
               </div>
-
-              <p className="mt-2.5 pt-2 border-t border-slate-800/80 text-[11px] text-slate-400 line-clamp-2">
-                {review.executiveSummary}
-              </p>
             </div>
           </div>
+
+          {/* Uninspected Shots Transparency Callout (if payload cap omitted any shot clips) */}
+          {Array.isArray(review.uninspectedShotNumbers) &&
+            review.uninspectedShotNumbers.length > 0 && (
+              <div className="flex items-center gap-2 rounded-lg border border-amber-500/35 bg-amber-950/25 px-3 py-2 text-xs text-amber-200">
+                <Info className="h-4 w-4 shrink-0 text-amber-400" />
+                <span>
+                  Multimodal payload cap reached — Shot
+                  {review.uninspectedShotNumbers.length > 1 ? 's' : ''}{' '}
+                  <strong>
+                    {review.uninspectedShotNumbers.map((n) => `#${n}`).join(', ')}
+                  </strong>{' '}
+                  exceeded the inline video size budget and were evaluated from script/direction context only.
+                </span>
+              </div>
+            )}
 
           {/* 3. Interactive Video Monitor + Shot-by-Shot Compliance Matrix */}
           <div className="grid grid-cols-1 gap-3 lg:grid-cols-12">
             {/* Left: Video / Keyframe Monitor */}
             <div className="flex flex-col gap-2 rounded-xl border border-slate-800 bg-slate-900/70 p-3 lg:col-span-5">
-              <div className="flex items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-1.5 text-xs font-medium text-slate-200">
                   <Play className="h-3.5 w-3.5 text-indigo-400" />
                   <span>
@@ -1599,44 +1975,80 @@ export function SceneVideoReviewerPanel({
                       ? 'Rendered Scene Stream'
                       : monitorMode === 'clips'
                         ? `Shot #${selectedShotNumber} Clip`
-                        : `Shot #${selectedShotNumber} Still`}
+                        : `Shot #${selectedShotNumber} ${
+                            monitorStillRole === 'end' && selectedShotMedia?.endFrameUrl
+                              ? 'End Still'
+                              : 'Start Still'
+                          }`}
                   </span>
                 </div>
-                <div className="inline-flex rounded-md border border-slate-700 bg-slate-950 p-0.5 text-[10px]">
-                  <button
-                    type="button"
-                    onClick={() => setMonitorMode('stills')}
-                    className={`rounded px-2 py-0.5 transition-colors ${
-                      monitorMode === 'stills'
-                        ? 'bg-cyan-600 text-white font-semibold'
-                        : 'text-slate-400 hover:text-slate-200'
-                    }`}
-                  >
-                    Stills
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setMonitorMode('clips')}
-                    className={`rounded px-2 py-0.5 transition-colors ${
-                      monitorMode === 'clips'
-                        ? 'bg-teal-600 text-white font-semibold'
-                        : 'text-slate-400 hover:text-slate-200'
-                    }`}
-                  >
-                    Clips
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setMonitorMode('scene')}
-                    disabled={!activeStreamUrl}
-                    className={`rounded px-2 py-0.5 transition-colors disabled:opacity-40 ${
-                      monitorMode === 'scene'
-                        ? 'bg-indigo-600 text-white font-semibold'
-                        : 'text-slate-400 hover:text-slate-200'
-                    }`}
-                  >
-                    Scene
-                  </button>
+                <div className="flex items-center gap-1.5">
+                  {monitorMode === 'stills' && selectedShotMedia?.endFrameUrl && (
+                    <div
+                      role="group"
+                      aria-label="Keyframe role"
+                      className="inline-flex rounded-md border border-slate-700 bg-slate-950 p-0.5 text-[10px]"
+                    >
+                      <button
+                        type="button"
+                        onClick={() => setMonitorStillRole('start')}
+                        className={`rounded px-1.5 py-0.5 transition-colors ${
+                          monitorStillRole === 'start'
+                            ? 'bg-cyan-700 text-white font-semibold'
+                            : 'text-slate-400 hover:text-slate-200'
+                        }`}
+                      >
+                        Start
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setMonitorStillRole('end')}
+                        className={`rounded px-1.5 py-0.5 transition-colors ${
+                          monitorStillRole === 'end'
+                            ? 'bg-cyan-700 text-white font-semibold'
+                            : 'text-slate-400 hover:text-slate-200'
+                        }`}
+                      >
+                        End
+                      </button>
+                    </div>
+                  )}
+                  <div className="inline-flex rounded-md border border-slate-700 bg-slate-950 p-0.5 text-[10px]">
+                    <button
+                      type="button"
+                      onClick={() => setMonitorMode('stills')}
+                      className={`rounded px-2 py-0.5 transition-colors ${
+                        monitorMode === 'stills'
+                          ? 'bg-cyan-600 text-white font-semibold'
+                          : 'text-slate-400 hover:text-slate-200'
+                      }`}
+                    >
+                      Stills
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setMonitorMode('clips')}
+                      className={`rounded px-2 py-0.5 transition-colors ${
+                        monitorMode === 'clips'
+                          ? 'bg-teal-600 text-white font-semibold'
+                          : 'text-slate-400 hover:text-slate-200'
+                      }`}
+                    >
+                      Clips
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setMonitorMode('scene')}
+                      disabled={!activeStreamUrl}
+                      className={`rounded px-2 py-0.5 transition-colors disabled:opacity-40 ${
+                        monitorMode === 'scene'
+                          ? 'bg-indigo-600 text-white font-semibold'
+                          : 'text-slate-400 hover:text-slate-200'
+                      }`}
+                    >
+                      Scene
+                    </button>
+                  </div>
                 </div>
               </div>
 
@@ -1658,11 +2070,22 @@ export function SceneVideoReviewerPanel({
                     playsInline
                     className="h-full w-full object-contain"
                   />
-                ) : monitorMode === 'stills' && selectedShotMedia?.frameUrl ? (
+                ) : monitorMode === 'stills' &&
+                  (monitorStillRole === 'end' && selectedShotMedia?.endFrameUrl
+                    ? selectedShotMedia.endFrameUrl
+                    : selectedShotMedia?.frameUrl) ? (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img
-                    src={selectedShotMedia.frameUrl}
-                    alt={`Shot ${selectedShotNumber} keyframe`}
+                    src={
+                      monitorStillRole === 'end' && selectedShotMedia?.endFrameUrl
+                        ? selectedShotMedia.endFrameUrl
+                        : selectedShotMedia!.frameUrl!
+                    }
+                    alt={`Shot ${selectedShotNumber} ${
+                      monitorStillRole === 'end' && selectedShotMedia?.endFrameUrl
+                        ? 'end keyframe'
+                        : 'start keyframe'
+                    }`}
                     className="h-full w-full object-contain"
                   />
                 ) : (
@@ -1680,106 +2103,119 @@ export function SceneVideoReviewerPanel({
               </div>
 
               {/* Selected Shot Quick Compliance Detail */}
-              {selectedShotAssessment && (
-                <div className="rounded-lg border border-slate-800 bg-slate-950/80 p-2.5 text-xs space-y-1.5">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex items-center gap-2">
-                      <span className="font-semibold text-white">
-                        Shot #{selectedShotAssessment.shotNumber}
-                      </span>
-                      {selectedShotAssessment.timecodeRange && (
-                        <span className="inline-flex items-center gap-1 font-mono text-[10px] text-slate-400">
-                          <Clock className="h-3 w-3" />
-                          {selectedShotAssessment.timecodeRange}
+              {selectedShotAssessment && (() => {
+                const selectedEval = resolveToleranceAdjustedShotStatus({
+                  shot: selectedShotAssessment,
+                  anomalies: review.anomalies,
+                  reviewTier: review.toleranceTier,
+                  displayTier: toleranceTier,
+                })
+                return (
+                  <div className="rounded-lg border border-slate-800 bg-slate-950/80 p-2.5 text-xs space-y-1.5">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex items-center gap-2">
+                        <span className="font-semibold text-white">
+                          Shot #{selectedShotAssessment.shotNumber}
                         </span>
+                        {selectedShotAssessment.timecodeRange && (
+                          <span className="inline-flex items-center gap-1 font-mono text-[10px] text-slate-400">
+                            <Clock className="h-3 w-3" />
+                            {selectedShotAssessment.timecodeRange}
+                          </span>
+                        )}
+                        <span
+                          className={`rounded border px-1.5 py-0.5 text-[10px] font-semibold uppercase ${
+                            selectedEval.status === 'pass'
+                              ? 'border-emerald-500/40 bg-emerald-500/15 text-emerald-300'
+                              : selectedEval.status === 'warning'
+                                ? 'border-amber-500/40 bg-amber-500/15 text-amber-300'
+                                : 'border-rose-500/40 bg-rose-500/15 text-rose-300'
+                          }`}
+                        >
+                          {selectedEval.status === 'pass'
+                            ? 'Ready'
+                            : selectedEval.status === 'warning'
+                              ? 'Polish'
+                              : 'Pickup'}
+                          {showNumericScores ? ` · ${selectedEval.adjustedScore}/100` : ''}
+                        </span>
+                      </div>
+
+                      {selectedShotAssessment.beatId && onOpenDirectShotWithRecommendation && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            onOpenDirectShotWithRecommendation({
+                              beatId: selectedShotAssessment.beatId!,
+                              instruction: selectedShotFix?.instruction || '',
+                              patch: selectedShotFix?.patch,
+                            })
+                          }
+                          title={
+                            selectedShotFix?.instruction
+                              ? 'Opens Shot Director pre-populated with instructions to fix this shot'
+                              : 'Open Shot Director for this shot'
+                          }
+                          className="inline-flex items-center gap-1 rounded border border-teal-700/70 bg-teal-950/50 px-2 py-0.5 text-[11px] text-teal-200 hover:bg-teal-900/50"
+                        >
+                          <Clapperboard className="h-3 w-3" />
+                          Shot Director #{selectedShotAssessment.shotNumber}
+                        </button>
                       )}
-                      <span
-                        className={`rounded border px-1.5 py-0.5 text-[10px] font-semibold uppercase ${
-                          selectedShotAssessment.status === 'pass'
-                            ? 'border-emerald-500/40 bg-emerald-500/15 text-emerald-300'
-                            : selectedShotAssessment.status === 'warning'
-                              ? 'border-amber-500/40 bg-amber-500/15 text-amber-300'
-                              : 'border-rose-500/40 bg-rose-500/15 text-rose-300'
+                    </div>
+                    <p className="text-[11px] text-slate-300">
+                      <span className="font-medium text-slate-400">Script Compliance: </span>
+                      {selectedShotAssessment.scriptComplianceNote}
+                    </p>
+                    <p className="text-[11px] text-slate-300">
+                      <span className="font-medium text-slate-400">Visual &amp; Motion: </span>
+                      {selectedShotAssessment.visualQualityNote}
+                    </p>
+                    <p className="text-[11px] text-slate-300">
+                      <span className="font-medium text-slate-400">Continuity: </span>
+                      {selectedShotAssessment.continuityNote}
+                    </p>
+                    {selectedShotFix?.instruction && (
+                      <div
+                        className={`mt-1.5 rounded-md border p-2 text-[11px] ${
+                          selectedShotFix.applied
+                            ? 'border-emerald-500/30 bg-emerald-950/20 text-emerald-200'
+                            : 'border-amber-500/35 bg-amber-950/25 text-amber-100'
                         }`}
                       >
-                        {selectedShotAssessment.status} · {selectedShotAssessment.score}/100
-                      </span>
-                    </div>
-
-                    {selectedShotAssessment.beatId && onOpenDirectShotWithRecommendation && (
-                      <button
-                        type="button"
-                        onClick={() =>
-                          onOpenDirectShotWithRecommendation({
-                            beatId: selectedShotAssessment.beatId!,
-                            instruction: selectedShotFix?.instruction || '',
-                            patch: selectedShotFix?.patch,
-                          })
-                        }
-                        title={
-                          selectedShotFix?.instruction
-                            ? 'Opens Shot Director pre-populated with instructions to fix this shot'
-                            : 'Open Shot Director for this shot'
-                        }
-                        className="inline-flex items-center gap-1 rounded border border-teal-700/70 bg-teal-950/50 px-2 py-0.5 text-[11px] text-teal-200 hover:bg-teal-900/50"
-                      >
-                        <Clapperboard className="h-3 w-3" />
-                        Shot Director #{selectedShotAssessment.shotNumber}
-                      </button>
+                        <div className="flex flex-wrap items-center justify-between gap-1.5">
+                          <span className="font-semibold uppercase tracking-wide text-[10px] text-amber-300">
+                            {selectedShotFix.applied
+                              ? 'Shot Direction Fix Applied'
+                              : 'Auto-Populated Shot Fix Direction'}
+                          </span>
+                          {!selectedShotFix.applied &&
+                            selectedShotAssessment.beatId &&
+                            onOpenDirectShotWithRecommendation && (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  onOpenDirectShotWithRecommendation({
+                                    beatId: selectedShotAssessment.beatId!,
+                                    instruction: selectedShotFix.instruction,
+                                    patch: selectedShotFix.patch,
+                                  })
+                                }
+                                className="inline-flex items-center gap-1 rounded border border-teal-500/40 bg-teal-950/60 px-2 py-0.5 text-[10px] font-semibold text-teal-200 hover:bg-teal-900/60"
+                              >
+                                <Clapperboard className="h-2.5 w-2.5" />
+                                Review &amp; Apply Fix
+                              </button>
+                            )}
+                        </div>
+                        <p className="mt-1 leading-relaxed text-slate-200">
+                          {selectedShotFix.instruction}
+                        </p>
+                      </div>
                     )}
                   </div>
-                  <p className="text-[11px] text-slate-300">
-                    <span className="font-medium text-slate-400">Script Compliance: </span>
-                    {selectedShotAssessment.scriptComplianceNote}
-                  </p>
-                  <p className="text-[11px] text-slate-300">
-                    <span className="font-medium text-slate-400">Visual &amp; Motion: </span>
-                    {selectedShotAssessment.visualQualityNote}
-                  </p>
-                  <p className="text-[11px] text-slate-300">
-                    <span className="font-medium text-slate-400">Continuity: </span>
-                    {selectedShotAssessment.continuityNote}
-                  </p>
-                  {selectedShotFix?.instruction && (
-                    <div
-                      className={`mt-1.5 rounded-md border p-2 text-[11px] ${
-                        selectedShotFix.applied
-                          ? 'border-emerald-500/30 bg-emerald-950/20 text-emerald-200'
-                          : 'border-amber-500/35 bg-amber-950/25 text-amber-100'
-                      }`}
-                    >
-                      <div className="flex flex-wrap items-center justify-between gap-1.5">
-                        <span className="font-semibold uppercase tracking-wide text-[10px] text-amber-300">
-                          {selectedShotFix.applied
-                            ? 'Shot Direction Fix Applied'
-                            : 'Auto-Populated Shot Fix Direction'}
-                        </span>
-                        {!selectedShotFix.applied &&
-                          selectedShotAssessment.beatId &&
-                          onOpenDirectShotWithRecommendation && (
-                            <button
-                              type="button"
-                              onClick={() =>
-                                onOpenDirectShotWithRecommendation({
-                                  beatId: selectedShotAssessment.beatId!,
-                                  instruction: selectedShotFix.instruction,
-                                  patch: selectedShotFix.patch,
-                                })
-                              }
-                              className="inline-flex items-center gap-1 rounded border border-teal-500/40 bg-teal-950/60 px-2 py-0.5 text-[10px] font-semibold text-teal-200 hover:bg-teal-900/60"
-                            >
-                              <Clapperboard className="h-2.5 w-2.5" />
-                              Review &amp; Apply Fix
-                            </button>
-                          )}
-                      </div>
-                      <p className="mt-1 leading-relaxed text-slate-200">
-                        {selectedShotFix.instruction}
-                      </p>
-                    </div>
-                  )}
-                </div>
-              )}
+                )
+              })()}
             </div>
 
             {/* Right: Shot-by-Shot Compliance Matrix & Detected Anomalies */}
@@ -1798,10 +2234,16 @@ export function SceneVideoReviewerPanel({
                   <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-4">
                     {review.shotBreakdown.map((shot) => {
                       const isSelected = shot.shotNumber === selectedShotNumber
+                      const shotEval = resolveToleranceAdjustedShotStatus({
+                        shot,
+                        anomalies: review.anomalies,
+                        reviewTier: review.toleranceTier,
+                        displayTier: toleranceTier,
+                      })
                       const statusIcon =
-                        shot.status === 'pass' ? (
+                        shotEval.status === 'pass' ? (
                           <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400 shrink-0" />
-                        ) : shot.status === 'warning' ? (
+                        ) : shotEval.status === 'warning' ? (
                           <AlertTriangle className="h-3.5 w-3.5 text-amber-400 shrink-0" />
                         ) : (
                           <XCircle className="h-3.5 w-3.5 text-rose-400 shrink-0" />
@@ -1825,7 +2267,15 @@ export function SceneVideoReviewerPanel({
                                 {statusIcon}
                               </div>
                               <div className="flex items-center justify-between text-[10px] text-slate-400">
-                                <span>Score: {shot.score}</span>
+                                <span>
+                                  {showNumericScores
+                                    ? `Score: ${shotEval.adjustedScore}`
+                                    : shotEval.status === 'pass'
+                                      ? 'Ready'
+                                      : shotEval.status === 'warning'
+                                        ? 'Polish'
+                                        : 'Pickup'}
+                                </span>
                                 {shot.anomalyIds.length > 0 && (
                                   <span className="text-amber-300 font-medium">
                                     {shot.anomalyIds.length} issue{shot.anomalyIds.length > 1 ? 's' : ''}
@@ -1851,7 +2301,13 @@ export function SceneVideoReviewerPanel({
                                 {shot.timecodeRange ? ` (${shot.timecodeRange})` : ''}
                               </span>
                               <span className="text-[10px] font-medium text-slate-300">
-                                Score: {shot.score}/100
+                                {showNumericScores
+                                  ? `Score: ${shotEval.adjustedScore}/100`
+                                  : shotEval.status === 'pass'
+                                    ? 'Ready'
+                                    : shotEval.status === 'warning'
+                                      ? 'Quick Polish'
+                                      : 'Needs Pickup'}
                               </span>
                             </div>
                             <p className="text-[11px] leading-relaxed text-slate-200">
@@ -1920,6 +2376,11 @@ export function SceneVideoReviewerPanel({
                               >
                                 {orig.label}
                               </span>
+                              {ANOMALY_CATEGORY_LABELS[anom.category] && (
+                                <span className="rounded border border-slate-700 bg-slate-900 px-1.5 py-0.5 text-[10px] text-slate-300">
+                                  {ANOMALY_CATEGORY_LABELS[anom.category]}
+                                </span>
+                              )}
                               <span className="text-xs font-semibold text-slate-100">
                                 {anom.title}
                               </span>
@@ -1961,15 +2422,19 @@ export function SceneVideoReviewerPanel({
                 <p className="text-[11px] text-slate-400">
                   Select which pickup recommendations to apply. Visual, camera, blocking, and continuity
                   fixes route to the <strong className="text-teal-300">Shot Director</strong>{' '}
-                  (updating shot direction, still prompts, and video prompts). Script and pacing
-                  changes route to the <strong className="text-indigo-300">Scene Director</strong>.
+                  (updating shot direction, still prompts, clip motion, and negative prompts). Script and pacing
+                  changes route to the <strong className="text-indigo-300">Scene Director</strong>; audio &amp; sync
+                  items open <strong className="text-emerald-300">Audio / Mixer</strong>.
                 </p>
               </div>
 
               {/* Filter Pills */}
               <div className="flex flex-wrap items-center gap-1.5">
-                {(
-                  [
+                {(() => {
+                  const audioMixerCount = review.recommendations.filter(
+                    (r) => r.target === 'audio_mixer'
+                  ).length
+                  const tabs: Array<{ id: RecommendationFilter; label: string }> = [
                     { id: 'all', label: `All (${review.recommendations.length})` },
                     {
                       id: 'shot_director',
@@ -1983,27 +2448,36 @@ export function SceneVideoReviewerPanel({
                         review.recommendations.filter((r) => r.target === 'scene_director').length
                       })`,
                     },
+                    ...(audioMixerCount > 0 || recFilter === 'audio_mixer'
+                      ? [
+                          {
+                            id: 'audio_mixer' as const,
+                            label: `Audio / Mixer (${audioMixerCount})`,
+                          },
+                        ]
+                      : []),
                     {
                       id: 'unapplied',
                       label: `Unapplied (${
                         review.recommendations.filter((r) => !r.applied).length
                       })`,
                     },
-                  ] as const
-                ).map((tab) => (
-                  <button
-                    key={tab.id}
-                    type="button"
-                    onClick={() => setRecFilter(tab.id)}
-                    className={`rounded-md border px-2.5 py-1 text-[11px] font-medium transition-colors ${
-                      recFilter === tab.id
-                        ? 'border-indigo-500/60 bg-indigo-600/25 text-white'
-                        : 'border-slate-800 bg-slate-950 text-slate-400 hover:text-slate-200'
-                    }`}
-                  >
-                    {tab.label}
-                  </button>
-                ))}
+                  ]
+                  return tabs.map((tab) => (
+                    <button
+                      key={tab.id}
+                      type="button"
+                      onClick={() => setRecFilter(tab.id)}
+                      className={`rounded-md border px-2.5 py-1 text-[11px] font-medium transition-colors ${
+                        recFilter === tab.id
+                          ? 'border-indigo-500/60 bg-indigo-600/25 text-white'
+                          : 'border-slate-800 bg-slate-950 text-slate-400 hover:text-slate-200'
+                      }`}
+                    >
+                      {tab.label}
+                    </button>
+                  ))
+                })()}
               </div>
             </div>
 
@@ -2039,6 +2513,13 @@ export function SceneVideoReviewerPanel({
                   const isExpanded = expandedRecIds.has(rec.id)
                   const isApplyingThis = applyingRecId === rec.id
                   const patchEntries = formatPatchSummaryEntries(rec.shotPatch)
+                  const resolvedBeatForRec =
+                    rec.target === 'shot_director'
+                      ? resolveBeatForRecommendation(scene, rec)
+                      : null
+                  const targetBeatId =
+                    resolvedBeatForRec?.beat?.beatId ||
+                    rec.beatId
 
                   return (
                     <div
@@ -2055,13 +2536,19 @@ export function SceneVideoReviewerPanel({
                     >
                       <div className="flex items-start justify-between gap-3">
                         <div className="flex items-start gap-2.5 min-w-0 flex-1">
-                          <Checkbox
-                            checked={isSelected}
-                            disabled={isApplyingBatch}
-                            onCheckedChange={() => toggleSelectRec(rec.id)}
-                            aria-label={`Select recommendation ${rec.title}`}
-                            className="mt-0.5"
-                          />
+                          {rec.target !== 'audio_mixer' ? (
+                            <Checkbox
+                              checked={isSelected}
+                              disabled={isApplyingBatch}
+                              onCheckedChange={() => toggleSelectRec(rec.id)}
+                              aria-label={`Select recommendation ${rec.title}`}
+                              className="mt-0.5"
+                            />
+                          ) : (
+                            <span className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded border border-emerald-500/40 bg-emerald-950/50 text-emerald-300">
+                              <Volume2 className="h-2.5 w-2.5" />
+                            </span>
+                          )}
                           <div className="min-w-0 flex-1 space-y-1">
                             {/* Badges Row */}
                             <div className="flex flex-wrap items-center gap-1.5">
@@ -2072,6 +2559,15 @@ export function SceneVideoReviewerPanel({
                                 >
                                   <Clapperboard className="h-3 w-3" />
                                   Shot Director
+                                  {rec.shotNumber ? ` · Shot #${rec.shotNumber}` : ''}
+                                </Badge>
+                              ) : rec.target === 'audio_mixer' ? (
+                                <Badge
+                                  variant="outline"
+                                  className="border-emerald-500/50 bg-emerald-950/60 text-emerald-200 text-[10px] gap-1"
+                                >
+                                  <Volume2 className="h-3 w-3" />
+                                  Audio / Mixer
                                   {rec.shotNumber ? ` · Shot #${rec.shotNumber}` : ''}
                                 </Badge>
                               ) : (
@@ -2100,9 +2596,9 @@ export function SceneVideoReviewerPanel({
                                 {rec.priority} priority
                               </span>
 
-                              {rec.estimatedArImpact > 0 && (
+                              {showNumericScores && rec.estimatedArImpact > 0 && (
                                 <span className="inline-flex items-center gap-0.5 rounded border border-emerald-500/40 bg-emerald-500/15 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-300">
-                                  <TrendingUp className="h-2.5 w-2.5" />+{rec.estimatedArImpact} AR pts
+                                  <TrendingUp className="h-2.5 w-2.5" />+{rec.estimatedArImpact} pts
                                 </span>
                               )}
 
@@ -2160,7 +2656,9 @@ export function SceneVideoReviewerPanel({
                                 )}
                                 {rec.target === 'shot_director'
                                   ? 'Preview Shot Direction & Prompt Update'
-                                  : 'Preview Scene Director Instruction'}
+                                  : rec.target === 'audio_mixer'
+                                    ? 'Preview Audio / Sync Guidance'
+                                    : 'Preview Scene Director Instruction'}
                               </button>
 
                               {isExpanded && (
@@ -2194,6 +2692,17 @@ export function SceneVideoReviewerPanel({
                                           </div>
                                         ))}
                                       </div>
+                                    </div>
+                                  )}
+
+                                  {rec.videoMotionGuidance && (
+                                    <div>
+                                      <span className="block text-[10px] font-semibold uppercase tracking-wider text-cyan-300">
+                                        Clip Motion Guidance (Folded into Clip Action)
+                                      </span>
+                                      <p className="mt-0.5 text-[11px] text-cyan-100">
+                                        {rec.videoMotionGuidance}
+                                      </p>
                                     </div>
                                   )}
 
@@ -2237,6 +2746,33 @@ export function SceneVideoReviewerPanel({
                                 )}
                               </Button>
 
+                              {rec.applied && targetBeatId && (onRegenerateBeatStill || onRegenerateBeatClip) && (
+                                <div className="flex flex-wrap items-center justify-end gap-1">
+                                  {onRegenerateBeatStill && (
+                                    <button
+                                      type="button"
+                                      onClick={() => onRegenerateBeatStill(targetBeatId)}
+                                      className="inline-flex items-center gap-1 rounded border border-cyan-500/45 bg-cyan-950/60 px-2 py-0.5 text-[10px] font-medium text-cyan-200 hover:bg-cyan-900/60"
+                                      title="Regenerate this shot's still frame using the updated Shot Direction"
+                                    >
+                                      <Layers className="h-2.5 w-2.5" />
+                                      Regenerate Still
+                                    </button>
+                                  )}
+                                  {onRegenerateBeatClip && (
+                                    <button
+                                      type="button"
+                                      onClick={() => onRegenerateBeatClip(targetBeatId)}
+                                      className="inline-flex items-center gap-1 rounded border border-teal-500/45 bg-teal-950/60 px-2 py-0.5 text-[10px] font-medium text-teal-200 hover:bg-teal-900/60"
+                                      title="Retake this shot's video clip using the updated direction & negative prompt"
+                                    >
+                                      <Video className="h-2.5 w-2.5" />
+                                      Retake Clip
+                                    </button>
+                                  )}
+                                </div>
+                              )}
+
                               {onOpenDirectShotWithRecommendation && (
                                 <button
                                   type="button"
@@ -2248,6 +2784,30 @@ export function SceneVideoReviewerPanel({
                                 </button>
                               )}
                             </>
+                          ) : rec.target === 'audio_mixer' ? (
+                            <div className="flex flex-col items-end gap-1">
+                              {onOpenAudioTab && (
+                                <Button
+                                  type="button"
+                                  size="sm"
+                                  onClick={onOpenAudioTab}
+                                  className="h-7 bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] px-2.5 gap-1"
+                                >
+                                  <Volume2 className="h-3 w-3" />
+                                  Open Audio Tab
+                                </Button>
+                              )}
+                              {onOpenMixerTab && (
+                                <button
+                                  type="button"
+                                  onClick={onOpenMixerTab}
+                                  className="inline-flex items-center gap-1 rounded border border-emerald-700/70 bg-emerald-950/50 px-2 py-1 text-[10px] text-emerald-200 hover:bg-emerald-900/60"
+                                >
+                                  <Clapperboard className="h-3 w-3 text-emerald-400" />
+                                  Open Mixer…
+                                </button>
+                              )}
+                            </div>
                           ) : (
                             <Button
                               type="button"
@@ -2306,7 +2866,7 @@ export function SceneVideoReviewerPanel({
                           setSelectedRecIds(
                             new Set(
                               review.recommendations
-                                .filter((r) => !r.applied)
+                                .filter((r) => !r.applied && r.target !== 'audio_mixer')
                                 .map((r) => r.id)
                             )
                           )
@@ -2427,8 +2987,8 @@ export function SceneVideoReviewerDialog({
           FlowDirector · Scene {panelProps.sceneNumber}
         </DialogTitle>
         <DialogDescription className="sr-only">
-          Review rendered scene video or shot clips from Audience and Director perspectives and
-          optionally apply recommendations via Shot Director or Scene Director.
+          Review stills, shot clips, or rendered scene video with stage-specific visual dimensions
+          and optionally apply pickup fixes via Shot Director, Scene Director, or Audio / Mixer.
         </DialogDescription>
         <SceneVideoReviewerPanel {...panelProps} className="border-0 bg-transparent p-0" />
       </DialogContent>

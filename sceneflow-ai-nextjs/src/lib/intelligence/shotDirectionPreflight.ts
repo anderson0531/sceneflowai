@@ -89,12 +89,22 @@ export function hasCompleteAuthoredBeatDirection(beat: SceneBeat | null | undefi
   if (dir.generatedBy !== 'director' && dir.generatedBy !== 'llm') return false
   if (dir.generatedBy === 'director' && dir.videoPrompt?.trim()) return true
   const hasCast = !Array.isArray(dir.castInFrame) || dir.castInFrame.length > 0
-  return Boolean(
+  const hasBaseStructure = Boolean(
     dir.shotType?.trim() &&
       dir.frozenMoment?.trim() &&
       Array.isArray(dir.castInFrame) &&
       (!hasCast || dir.blocking?.trim() || dir.clipAction?.trim())
   )
+  if (!hasBaseStructure) return false
+  // Script-gen / Scene Director (`llm`) passes typically emit only a 1-sentence frozenMoment
+  // without temporal startFrame/clipAction/endFrame anchors — require those before skipping
+  // Still Director optimization so base shots match Shot Director "Optimize" richness.
+  if (dir.generatedBy === 'llm') {
+    return Boolean(
+      dir.startFrame?.trim() && dir.clipAction?.trim() && dir.endFrame?.trim()
+    )
+  }
+  return true
 }
 
 function stillCheck(

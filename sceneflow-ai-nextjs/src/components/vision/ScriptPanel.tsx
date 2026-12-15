@@ -29,7 +29,7 @@ import {
 import { SceneProductionManager } from './scene-production/SceneProductionManager'
 import { SceneProductionDirector } from './scene-production/SceneProductionDirector'
 import { SceneVideoReviewerPanel } from './scene-production/SceneVideoReviewerPanel'
-import { getSceneVideoReviewForLanguage } from '@/lib/intelligence/scene-video-reviewer-types'
+import { getBestSceneFlowDirectorBadge } from '@/lib/intelligence/scene-video-reviewer-types'
 import type { StillDirectorPatch } from '@/lib/intelligence/beat-still-director-fallback'
 import { SegmentFrameTimeline } from './scene-production/SegmentFrameTimeline'
 import { AddSegmentDialog } from './scene-production/AddSegmentDialog'
@@ -8193,17 +8193,20 @@ function SceneCard({
                                 </span>
                               )}
                             </TabsTrigger>
-                            <TabsTrigger value="review" title="FlowDirector — Multimodal Audience & Director review to iterate and optimize Stills & Clips before Mixer and Streams" className={sceneTabTriggerClass}>
+                            <TabsTrigger value="review" title="FlowDirector — Stage-specific multimodal review for Stills, Clips, and Scene renders before Mixer and Streams" className={sceneTabTriggerClass}>
                               <Eye className="w-3.5 h-3.5 shrink-0" />
                               FlowDirector
                               {(() => {
-                                const activeLangReview = getSceneVideoReviewForLanguage(
+                                const badge = getBestSceneFlowDirectorBadge(
                                   scene,
                                   selectedLanguage
                                 )
-                                return typeof activeLangReview?.arScore === 'number' ? (
-                                  <span className="text-[10px] font-medium text-emerald-400">
-                                    (AR {activeLangReview.arScore})
+                                return badge ? (
+                                  <span
+                                    title={`Latest ${badge.stageLabel} review (${selectedLanguage.toUpperCase()}): ${badge.score}/100`}
+                                    className="text-[10px] font-medium text-emerald-400"
+                                  >
+                                    ({badge.stageLabel} {badge.score})
                                   </span>
                                 ) : null
                               })()}
@@ -8990,6 +8993,14 @@ function SceneCard({
                                   onLanguageChange={onLanguageChange}
                                   sceneTranslations={storedTranslations}
                                   onEditSceneWithRecommendations={onEditSceneWithRecommendations}
+                                  onOpenAudioTab={() => setActiveSceneTab('beats')}
+                                  onOpenMixerTab={() => setActiveSceneTab('mixer')}
+                                  onRegenerateBeatStill={
+                                    onGenerateBeatFrame
+                                      ? (beatId) => onGenerateBeatFrame(sceneIdx, beatId)
+                                      : undefined
+                                  }
+                                  onRegenerateBeatClip={slots.generateClipForBeat}
                                   onOpenDirectShotWithRecommendation={({
                                     beatId,
                                     instruction,

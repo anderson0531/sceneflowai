@@ -27,12 +27,13 @@ import { extractSamePersonAgeStage } from '@/lib/character/ageStageContinuity'
 import type { LocationReference, VisualReference } from '@/types/visionReferences'
 
 /**
- * Sequential multi-shot continuity chunks (`4` consecutive beats per Still Director call).
- * Directing consecutive shots together lets Gemini choreograph 180-degree camera axis,
- * screen-left/right geography, shot-scale progression, and prop carryover across cuts
- * instead of treating each shot in isolation.
+ * Sequential multi-shot continuity chunks (`2` consecutive beats per Still Director call).
+ * Pairing 2 consecutive shots with elevated output headroom preserves full single-shot
+ * "Optimize" spatial detail on startFrame/clipAction/endFrame while letting Gemini
+ * choreograph 180-degree camera axis, screen-left/right geography, shot-scale progression,
+ * and prop carryover sequentially across every cut.
  */
-export const SHOT_DIRECTION_BEAT_CHUNK = 4
+export const SHOT_DIRECTION_BEAT_CHUNK = 2
 export const SHOT_DIRECTION_CONTINUITY_BOUND_DEFAULT = true
 
 /**
@@ -82,6 +83,7 @@ export function chunkShotDirectionTargets<T>(
 export function shotDirectionCatalogFromPhase(visionPhase: {
   characters?: Array<{
     name?: string
+    type?: string
     referenceImage?: string
     imageUrl?: string
     wardrobes?: Array<{ fullBodyUrl?: string; combinedCharacterRefUrl?: string }>
@@ -103,32 +105,33 @@ export function shotDirectionCatalogFromPhase(visionPhase: {
   const locationReferences = Array.isArray(visionPhase?.references?.locationReferences)
     ? visionPhase.references.locationReferences
     : []
-  const hasImage = (url?: string): boolean => Boolean(typeof url === 'string' && url.trim())
+  // Include all named cast (excluding off-screen narrators), props, and locations even
+  // before their reference images are drawn so script-inception direction uses exact
+  // canonical names and wardrobe/set vocabulary from pass 1.
+  const dedupe = (names: string[]): string[] => {
+    const seen = new Set<string>()
+    const out: string[] = []
+    for (const raw of names) {
+      const trimmed = raw.trim()
+      if (!trimmed) continue
+      const key = trimmed.toLowerCase()
+      if (seen.has(key)) continue
+      seen.add(key)
+      out.push(trimmed)
+    }
+    return out
+  }
   return {
-    characterNames: characters
-      .filter(
-        (character) =>
-          hasImage(character?.referenceImage) ||
-          hasImage(character?.imageUrl) ||
-          (Array.isArray(character?.wardrobes) &&
-            character.wardrobes.some(
-              (w) => hasImage(w?.fullBodyUrl) || hasImage(w?.combinedCharacterRefUrl)
-            ))
-      )
-      .map((character) => String(character?.name ?? '').trim())
-      .filter(Boolean),
-    propNames: objectReferences
-      .filter((object) => hasImage(object?.imageUrl))
-      .map((object) => String(object?.name ?? '').trim())
-      .filter(Boolean),
-    locationNames: locationReferences
-      .filter(
-        (location) =>
-          hasImage(location?.imageUrl) ||
-          (Array.isArray(location?.versions) && location.versions.some((v) => hasImage(v?.imageUrl)))
-      )
-      .map((location) => String(location?.location || location?.name || '').trim())
-      .filter(Boolean),
+    characterNames: dedupe(
+      characters
+        .filter((character) => String(character?.type ?? '').trim().toLowerCase() !== 'narrator')
+        .map((character) => String(character?.name ?? ''))
+        .filter((name) => !/^narrator$/i.test(name.trim()))
+    ),
+    propNames: dedupe(objectReferences.map((object) => String(object?.name ?? ''))),
+    locationNames: dedupe(
+      locationReferences.map((location) => String(location?.location || location?.name || ''))
+    ),
   }
 }
 
@@ -369,7 +372,6 @@ export async function runShotDirectionChunks(args: {
   const chunks = chunkShotDirectionTargets(targets, args.chunkSize)
   const beats = getSceneBeats(args.scene)
   const workingBeats: SceneBeat[] = [...beats]
-  const sceneContext = buildStillDirectorSceneContext(args.scene, beats)
   const concurrency = Math.max(1, args.concurrency ?? getShotDirectionTextConcurrency())
   const collected: Array<{ beatIndex: number; beatId?: string; patch: StillDirectorPatch }> = []
   let failed = 0
@@ -379,10 +381,14 @@ export async function runShotDirectionChunks(args: {
     concurrency,
     async (chunk, _chunkIndex, control) => {
       if (args.signal?.aborted) return
+      // Rebuild sceneContext from live `workingBeats` before each chunk so chunk N+1 sees
+      // the freshly optimized shotType, blocking, gaze, and endFrame from chunk N.
+      const sceneContext = buildStillDirectorSceneContext(args.scene, workingBeats)
       const chunkBeats = chunk.map(({ beat, beatIndex }) => {
+        const currentBeat = workingBeats[beatIndex] ?? beat
         const boundContinuity = buildBeatBoundContinuity({
           scene: args.scene,
-          beat,
+          beat: currentBeat,
           sceneIdx: args.sceneIdx,
           characters: args.characters,
           locationReferences: args.locationReferences,
@@ -394,7 +400,7 @@ export async function runShotDirectionChunks(args: {
           beatIndex > 0 ? buildPreviousBeatContinuity(prevBeat, beatIndex - 1) : undefined
         return {
           beatIndex,
-          beat,
+          beat: currentBeat,
           ...(boundContinuity ? { boundContinuity } : {}),
           ...(previousBeatContinuity ? { previousBeatContinuity } : {}),
           previousMoment: prevBeat ? composeBeatActionFraming(prevBeat) : undefined,

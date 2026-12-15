@@ -871,6 +871,53 @@ export function mergeScenePreservingMedia(canonical: any, incoming: any): any {
       merged.videoReviewsByLanguage = mergedReviews
     }
   }
+  if (canonical.videoReviewsByStage || incoming.videoReviewsByStage) {
+    const canonStageRoot =
+      canonical.videoReviewsByStage &&
+      typeof canonical.videoReviewsByStage === 'object' &&
+      !Array.isArray(canonical.videoReviewsByStage)
+        ? canonical.videoReviewsByStage
+        : {}
+    const incStageRoot =
+      incoming.videoReviewsByStage &&
+      typeof incoming.videoReviewsByStage === 'object' &&
+      !Array.isArray(incoming.videoReviewsByStage)
+        ? incoming.videoReviewsByStage
+        : {}
+    const mergedStageRoot: Record<string, Record<string, any>> = {}
+    const allLangs = new Set([
+      ...Object.keys(canonStageRoot),
+      ...Object.keys(incStageRoot),
+    ])
+    for (const lang of allLangs) {
+      const canonStages =
+        canonStageRoot[lang] && typeof canonStageRoot[lang] === 'object'
+          ? canonStageRoot[lang]
+          : {}
+      const incStages =
+        incStageRoot[lang] && typeof incStageRoot[lang] === 'object'
+          ? incStageRoot[lang]
+          : {}
+      const combinedStages: Record<string, any> = { ...canonStages }
+      for (const [stageKey, incStageRev] of Object.entries(incStages)) {
+        if (!incStageRev || typeof incStageRev !== 'object') continue
+        const canonStageRev = combinedStages[stageKey]
+        if (!canonStageRev || typeof canonStageRev !== 'object') {
+          combinedStages[stageKey] = incStageRev
+          continue
+        }
+        const incMs = Date.parse(String((incStageRev as any).generatedAt || '')) || 0
+        const canonMs = Date.parse(String((canonStageRev as any).generatedAt || '')) || 0
+        combinedStages[stageKey] = incMs >= canonMs ? incStageRev : canonStageRev
+      }
+      if (Object.keys(combinedStages).length > 0) {
+        mergedStageRoot[lang] = combinedStages
+      }
+    }
+    if (Object.keys(mergedStageRoot).length > 0) {
+      merged.videoReviewsByStage = mergedStageRoot
+    }
+  }
   if (!merged.videoReview && canonical.videoReview) {
     merged.videoReview = canonical.videoReview
   }

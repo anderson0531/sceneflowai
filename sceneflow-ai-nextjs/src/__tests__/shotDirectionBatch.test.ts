@@ -11,9 +11,13 @@ import {
   runShotDirectionChunks,
   scopeShotDirectionCatalogForContinuity,
   SHOT_DIRECTION_BEAT_CHUNK,
+  shotDirectionCatalogFromPhase,
   shotDirectionTargets,
 } from '@/lib/vision/shotDirectionBatch'
-import { buildStillDirectorUserPrompt } from '@/lib/intelligence/beat-still-director-fallback'
+import {
+  buildStillDirectorSystemPrompt,
+  buildStillDirectorUserPrompt,
+} from '@/lib/intelligence/beat-still-director-fallback'
 import { isWardrobeStaleForSceneScript } from '@/lib/character/wardrobeScriptSync'
 import { syncSceneDirectionToContinuityCatalog } from '@/lib/vision/saveBeatDirection'
 
@@ -33,11 +37,11 @@ function beat(beatId: string, sequenceIndex: number, overrides: Partial<SceneBea
 }
 
 describe('shot direction batches', () => {
-  it('uses sequential 4-shot continuity chunks (chunkSize = 4, concurrency = 1) by default and honors env concurrency override', () => {
+  it('uses sequential 2-shot continuity chunks (chunkSize = 2, concurrency = 1) by default and honors env concurrency override', () => {
     const previous = process.env.SHOT_DIRECTION_TEXT_CONCURRENCY
     delete process.env.SHOT_DIRECTION_TEXT_CONCURRENCY
     try {
-      expect(SHOT_DIRECTION_BEAT_CHUNK).toBe(4)
+      expect(SHOT_DIRECTION_BEAT_CHUNK).toBe(2)
       expect(DEFAULT_SHOT_DIRECTION_TEXT_CONCURRENCY).toBe(1)
       expect(getShotDirectionTextConcurrency()).toBe(1)
       process.env.SHOT_DIRECTION_TEXT_CONCURRENCY = '6'
@@ -51,7 +55,7 @@ describe('shot direction batches', () => {
     expect(route).toContain('syncSceneDirectionToContinuityCatalog')
   })
 
-  it('chunks shootable shots into 4-shot continuity groups and skips protected direction unless forced', () => {
+  it('chunks shootable shots into 2-shot continuity groups and skips protected direction unless forced', () => {
     const scene = {
       beats: [
         beat('s1', 0),
@@ -79,7 +83,7 @@ describe('shot direction batches', () => {
       's9',
       's10',
     ])
-    expect(chunkShotDirectionTargets(targets).map((chunk) => chunk.length)).toEqual([4, 3])
+    expect(chunkShotDirectionTargets(targets).map((chunk) => chunk.length)).toEqual([2, 2, 2, 1])
     expect(chunkShotDirectionTargets(targets, 6).map((chunk) => chunk.length)).toEqual([6, 1])
     expect(shotDirectionTargets(scene, { force: true }).map((target) => target.beat.beatId)).toEqual([
       's1',
@@ -134,6 +138,56 @@ describe('shot direction batches', () => {
       gaze: 'Elara looks screen-right at Marcus',
       endFrame: 'Elara extends the drive toward Marcus across the bench at beat 3',
     })
+  })
+
+  it('includes undrawn catalog names (excluding narrator) and refreshes sceneContext.beatOutline across chunks', async () => {
+    const catalog = shotDirectionCatalogFromPhase({
+      characters: [
+        { name: 'Marcus Thorne' },
+        { name: 'Elara Vance' },
+        { name: 'Narrator', type: 'narrator' },
+      ],
+      references: {
+        objectReferences: [{ name: 'Silver Watch Chain' }, { name: 'Oak Ledger' }],
+        locationReferences: [{ location: 'INT. STUDY - NIGHT' }],
+      },
+    })
+    expect(catalog.characterNames).toEqual(['Marcus Thorne', 'Elara Vance'])
+    expect(catalog.propNames).toEqual(['Silver Watch Chain', 'Oak Ledger'])
+    expect(catalog.locationNames).toEqual(['INT. STUDY - NIGHT'])
+
+    const sysPrompt = buildStillDirectorSystemPrompt()
+    expect(sysPrompt).toContain('EVERY visible character')
+    expect(sysPrompt).toContain('NEVER write a bare one-clause delta stub')
+
+    const scene = {
+      heading: 'INT. STUDY - NIGHT',
+      action: 'Marcus stands screen-right while Elara braces over the oak table.',
+      beats: Array.from({ length: 4 }, (_, index) => beat(`b${index + 1}`, index)),
+    }
+    let chunk2OutlineBeat1EndFrame: string | undefined
+    await runShotDirectionChunks({
+      scene,
+      chunkSize: 2,
+      concurrency: 1,
+      direct: async (request) => {
+        if (request.beats[0].beatIndex === 2) {
+          chunk2OutlineBeat1EndFrame = request.sceneContext?.beatOutline?.[1]?.endFrame
+        }
+        return {
+          usedAI: true,
+          patches: request.beats.map((entry) => ({
+            beatIndex: entry.beatIndex,
+            beatId: entry.beat.beatId,
+            patch: {
+              shotType: 'Two-Shot',
+              endFrame: `Freshly optimized settled end state for beat ${entry.beatIndex}`,
+            },
+          })),
+        }
+      },
+    })
+    expect(chunk2OutlineBeat1EndFrame).toBe('Freshly optimized settled end state for beat 1')
   })
 
   it('keeps at most the concurrency in flight and drops a failed chunk', async () => {

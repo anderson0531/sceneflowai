@@ -11,9 +11,12 @@ import {
   type ReviewerStreamInput,
 } from '@/lib/intelligence/scene-video-reviewer'
 import {
-  getSceneVideoReviewForLanguage,
+  getSceneVideoReviewForStage,
   normalizeReviewLanguageCode,
-  setSceneVideoReviewForLanguage,
+  normalizeToleranceTier,
+  reviewStageFromSource,
+  setSceneVideoReviewForStage,
+  type FlowDirectorToleranceTier,
   type SceneVideoReviewSourceMode,
 } from '@/lib/intelligence/scene-video-reviewer-types'
 import type { StoredSceneLines } from '@/lib/scene/languageClipPrompt'
@@ -36,6 +39,9 @@ export async function POST(req: NextRequest) {
             ? 'rendered_mp4'
             : 'auto'
     const streamId = typeof body.streamId === 'string' ? body.streamId.trim() : undefined
+    const toleranceTier: FlowDirectorToleranceTier = normalizeToleranceTier(
+      typeof body.toleranceTier === 'string' ? body.toleranceTier : undefined
+    )
 
     if (sceneIndex < 0 && !body.sceneOverride) {
       return NextResponse.json(
@@ -44,16 +50,19 @@ export async function POST(req: NextRequest) {
       )
     }
 
+    const demoMode = Boolean(projectId) && isDemoProjectId(projectId)
+    if (!demoMode) {
+      const session = await getServerSession(authOptions)
+      if (!session?.user?.id) {
+        return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+      }
+    }
+
     let dbProject: any = null
     let visionPhase: Record<string, any> = {}
 
     if (projectId) {
-      const demoMode = isDemoProjectId(projectId)
       if (!demoMode) {
-        const session = await getServerSession(authOptions)
-        if (!session?.user?.id) {
-          return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
-        }
         try {
           await sequelize.authenticate()
         } catch {
@@ -174,20 +183,27 @@ export async function POST(req: NextRequest) {
             | StoredSceneLines
             | undefined) ?? null
 
-    const existingLangReview =
-      getSceneVideoReviewForLanguage(sceneObj, requestedLanguage) ??
-      getSceneVideoReviewForLanguage(dbScene, requestedLanguage)
+    const targetStage =
+      sourceMode === 'auto'
+        ? undefined
+        : reviewStageFromSource(sourceMode)
 
+    const existingStageReview = targetStage
+      ? getSceneVideoReviewForStage(sceneObj, requestedLanguage, targetStage) ??
+        getSceneVideoReviewForStage(dbScene, requestedLanguage, targetStage)
+      : null
+
+    // Only anchor previousArScore against a prior review of the SAME stage & language
+    // (never compare Clips against Stills or against the text screenplay AR score).
     const previousArScore =
       typeof body.previousArScore === 'number'
         ? body.previousArScore
-        : typeof existingLangReview?.arScore === 'number'
-          ? existingLangReview.arScore
-          : requestedLanguage === 'en' && typeof sceneObj.scoreAnalysis?.audienceScore === 'number'
-            ? sceneObj.scoreAnalysis.audienceScore
-            : undefined
+        : typeof existingStageReview?.arScore === 'number'
+          ? existingStageReview.arScore
+          : undefined
 
     const review = await reviewSceneVideoMultimodal({
+      projectId: projectId || undefined,
       sceneId,
       sceneNumber,
       sceneIndex: effectiveSceneIndex,
@@ -201,6 +217,7 @@ export async function POST(req: NextRequest) {
       previousArScore,
       language: requestedLanguage,
       sceneTranslation,
+      toleranceTier,
     })
 
     // Persist review onto DB project scene if available and non-demo
@@ -213,9 +230,10 @@ export async function POST(req: NextRequest) {
     ) {
       try {
         const updatedScenes = [...dbScenes]
-        updatedScenes[effectiveSceneIndex] = setSceneVideoReviewForLanguage(
+        updatedScenes[effectiveSceneIndex] = setSceneVideoReviewForStage(
           updatedScenes[effectiveSceneIndex],
           review.reviewedLanguage || requestedLanguage,
+          review.reviewedStage ?? reviewStageFromSource(review.reviewedSource),
           review
         )
         const existingScript = visionPhase.script || {}

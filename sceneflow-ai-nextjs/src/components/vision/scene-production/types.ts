@@ -727,6 +727,8 @@ export interface SceneSegment {
   
   // Video generation prompt describing motion between start/end frames
   videoPrompt?: string
+  /** Comma-separated negative prompt tokens (e.g. FlowDirector / Intelligent Retake artifact suppression). */
+  negativePrompt?: string
   videoPromptElements?: {
     camera?: string
     character?: string
