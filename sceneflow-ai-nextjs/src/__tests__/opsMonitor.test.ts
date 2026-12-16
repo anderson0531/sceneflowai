@@ -1,4 +1,6 @@
 import crypto from 'crypto'
+import fs from 'node:fs'
+import path from 'node:path'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { NextRequest } from 'next/server'
 
@@ -435,6 +437,30 @@ describe('SceneFlow Ops & Support Monitoring System', () => {
       expect(testAlertRes.status).toBe(200)
       expect(sendEmailMock).toHaveBeenCalledTimes(1)
       expect(sendEmailMock.mock.calls[0]?.[0]?.to).toEqual(['brian@sceneflowai.studio'])
+    })
+
+    it('keeps vercel.json functions <= 50 and declares route-level maxDuration on ops endpoints', () => {
+      const vercelConfig = JSON.parse(
+        fs.readFileSync(path.join(process.cwd(), 'vercel.json'), 'utf8')
+      ) as {
+        functions?: Record<string, unknown>
+        crons?: Array<{ path: string; schedule: string }>
+      }
+      expect(Object.keys(vercelConfig.functions ?? {}).length).toBeLessThanOrEqual(50)
+      const cronPaths = (vercelConfig.crons ?? []).map((c) => c.path)
+      expect(cronPaths).toContain('/api/cron/ops-monitor')
+      expect(cronPaths).toContain('/api/cron/ops-monitor-digest')
+
+      for (const rel of [
+        'src/app/api/cron/ops-monitor/route.ts',
+        'src/app/api/cron/ops-monitor-digest/route.ts',
+        'src/app/api/webhooks/vercel-log-drain/route.ts',
+      ]) {
+        const src = fs.readFileSync(path.join(process.cwd(), rel), 'utf8')
+        expect(src, `${rel} must export route-level maxDuration`).toMatch(
+          /export\s+const\s+maxDuration\s*=\s*\d+/
+        )
+      }
     })
   })
 })

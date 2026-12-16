@@ -84,23 +84,8 @@
     "src/app/api/admin/migrate-media/route.ts": {
       "maxDuration": 300
     },
-    "src/app/api/cron/voice-cleanup/route.ts": {
-      "maxDuration": 60
-    },
     "src/app/api/cron/subscription-credits/route.ts": {
       "maxDuration": 120
-    },
-    "src/app/api/cron/credit-audit/route.ts": {
-      "maxDuration": 120
-    },
-    "src/app/api/cron/ops-monitor/route.ts": {
-      "maxDuration": 120
-    },
-    "src/app/api/cron/ops-monitor-digest/route.ts": {
-      "maxDuration": 120
-    },
-    "src/app/api/webhooks/vercel-log-drain/route.ts": {
-      "maxDuration": 60
     },
     "src/app/api/segments/[segmentId]/upload-video/route.ts": {
       "maxDuration": 60
@@ -135,18 +120,6 @@
     "src/app/api/internal/jobs/scene-polish/step/route.ts": {
       "maxDuration": 180
     },
-    "src/app/api/admin/diagnostics/gemini-models/route.ts": {
-      "maxDuration": 120
-    },
-    "src/app/api/admin/models/intelligence/route.ts": {
-      "maxDuration": 120
-    },
-    "src/app/api/admin/models/bake-off/route.ts": {
-      "maxDuration": 180
-    },
-    "src/app/api/cron/model-intelligence/route.ts": {
-      "maxDuration": 120
-    },
     "src/app/api/blueprint/pitch-takes/route.ts": {
       "maxDuration": 60
     },
@@ -161,9 +134,6 @@
     },
     "src/app/api/property-tours/[tourId]/generate-room/route.ts": {
       "maxDuration": 300
-    },
-    "src/app/api/property-tours/vercel-demo/route.ts": {
-      "maxDuration": 120
     }
   },
   "crons": [
