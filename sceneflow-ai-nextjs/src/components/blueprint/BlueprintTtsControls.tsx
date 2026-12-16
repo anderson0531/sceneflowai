@@ -1,10 +1,10 @@
 'use client'
 
-import React from 'react'
+import React, { useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { ChevronDown, Sparkles } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
-import { Tooltip, TooltipContent, TooltipTrigger, TooltipProvider } from '@/components/ui/tooltip'
+import { TooltipProvider } from '@/components/ui/tooltip'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -30,6 +30,11 @@ export function BlueprintTtsControls({
 }: BlueprintTtsControlsProps) {
   const t = useTranslations('blueprint.audio')
   const tts = useBlueprintTtsContext()
+  // Local open state prevents collision with TreatmentCard's audio menu & dialogs
+  const [menuOpen, setMenuOpen] = useState(false)
+  const [voiceOpen, setVoiceOpen] = useState(false)
+  const [notesOpen, setNotesOpen] = useState(false)
+
   const isActive = tts.loadingId === playId
   const isLoading =
     isActive &&
@@ -47,11 +52,11 @@ export function BlueprintTtsControls({
           onStop={tts.stopAny}
         />
 
-        <DropdownMenu open={tts.audioMenuOpen} onOpenChange={tts.setAudioMenuOpen}>
+        <DropdownMenu open={menuOpen} onOpenChange={setMenuOpen}>
           <DropdownMenuTrigger asChild>
             <Button
               aria-label={t('settings')}
-              aria-expanded={tts.audioMenuOpen}
+              aria-expanded={menuOpen}
               className="h-8 w-8"
               size="icon"
               variant="outline"
@@ -59,15 +64,15 @@ export function BlueprintTtsControls({
               <ChevronDown className="h-4 w-4" />
             </Button>
           </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="w-72">
-            <div className="px-1 py-1.5 text-xs text-gray-400">{t('voice')}</div>
+          <DropdownMenuContent align="end" className="w-72 bg-slate-900 border-slate-700">
+            <div className="px-1 py-1.5 text-xs text-slate-400">{t('voice')}</div>
             {tts.enabled ? (
               <Button
                 variant="outline"
                 className="h-8 mx-1 w-[calc(100%-8px)] justify-between text-left font-normal"
                 onClick={() => {
-                  tts.setAudioMenuOpen(false)
-                  tts.setVoiceDialogOpen(true)
+                  setMenuOpen(false)
+                  setVoiceOpen(true)
                 }}
               >
                 <span className="truncate">{tts.selectedVoiceName || t('selectVoice')}</span>
@@ -76,13 +81,13 @@ export function BlueprintTtsControls({
             ) : (
               <div className="mx-2 my-1 text-xs text-amber-300">{t('notConfigured')}</div>
             )}
-            <div className="px-1 pt-2 pb-1 text-xs text-gray-400">{VOICE_DIRECTION_COPY.sectionLabel}</div>
+            <div className="px-1 pt-2 pb-1 text-xs text-slate-400">{VOICE_DIRECTION_COPY.sectionLabel}</div>
             <Button
               variant="outline"
               className="h-8 mx-1 w-[calc(100%-8px)] justify-start gap-2 text-left font-normal"
               onClick={() => {
-                tts.setAudioMenuOpen(false)
-                tts.setDirectorNotesDialogOpen(true)
+                setMenuOpen(false)
+                setNotesOpen(true)
               }}
             >
               <Sparkles className="h-3.5 w-3.5 text-cyan-400 shrink-0" />
@@ -90,7 +95,7 @@ export function BlueprintTtsControls({
                 {tts.directorNotes.trim() ? VOICE_DIRECTION_COPY.set : VOICE_DIRECTION_COPY.add}
               </span>
             </Button>
-            <div className="px-1 pt-2 pb-1 text-xs text-gray-400">{t('language')}</div>
+            <div className="px-1 pt-2 pb-1 text-xs text-slate-400">{t('language')}</div>
             <GroupedLanguageSelector
               value={tts.selectedLanguage}
               onValueChange={(code) => tts.setSelectedLanguage(code)}
@@ -101,14 +106,14 @@ export function BlueprintTtsControls({
         </DropdownMenu>
 
         <BlueprintGeminiVoicePicker
-          open={tts.voiceDialogOpen}
-          onOpenChange={tts.setVoiceDialogOpen}
+          open={voiceOpen}
+          onOpenChange={setVoiceOpen}
           selectedVoiceId={tts.selectedVoiceId}
           onSelectVoice={tts.selectVoice}
         />
         <DirectorNoteBuilderDialog
-          isOpen={tts.directorNotesDialogOpen}
-          onClose={() => tts.setDirectorNotesDialogOpen(false)}
+          isOpen={notesOpen}
+          onClose={() => setNotesOpen(false)}
           initialPrompt={tts.directorNotes}
           onSave={tts.saveDirectorNotes}
         />

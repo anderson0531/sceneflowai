@@ -157,15 +157,15 @@ export function BeatPerformanceDirectorControl({
           event.stopPropagation()
           setOpen(true)
         }}
-        className="text-[10px] px-2 py-0.5 rounded-full border border-teal-600/60 text-teal-200 hover:bg-teal-900/40 inline-flex items-center gap-1"
+        className="text-[11px] px-2.5 py-0.5 rounded-md border border-cyan-500/40 bg-cyan-500/10 text-cyan-200 hover:bg-cyan-500/20 inline-flex items-center gap-1 font-medium"
       >
-        <Clapperboard className="w-3 h-3" />
+        <Clapperboard className="w-3 h-3 text-cyan-300" />
         {t('open')}
       </button>
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto bg-slate-900 border-slate-700">
+        <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto bg-slate-900 border-slate-700 text-slate-50">
           <DialogTitle className="text-xl font-semibold text-white flex items-center gap-2">
-            <Clapperboard className="w-5 h-5 text-teal-400" />
+            <Clapperboard className="w-5 h-5 text-cyan-400" />
             {t('title', { label })}
           </DialogTitle>
           <DialogDescription className="text-slate-400">{t('description')}</DialogDescription>

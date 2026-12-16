@@ -20,7 +20,7 @@
   "detail": {
     "episodes": "Episodes",
     "productionBible": "Series Bible",
-    "referenceLibrary": "Reference Library",
+    "referenceLibrary": "Visual Continuity",
     "resonance": "Audience Resonance",
     "generateEpisodes": "Generate Episodes",
     "addEpisode": "Add Episode",
@@ -28,13 +28,13 @@
     "episodeCount": "{count, plural, =1 {# episode} other {# episodes}}"
   },
   "continuity": {
-    "title": "Continuity Engine",
-    "characters": "Characters",
+    "title": "Story Consistency",
+    "characters": "Cast",
     "locations": "Locations",
     "aesthetics": "Aesthetics",
     "keyEvents": "Key Events",
     "storyThreads": "Story Threads",
-    "reviewUpdates": "Review Updates"
+    "reviewUpdates": "Episode Sync"
   },
   "fields": {
     "seriesTitle": "Series title",

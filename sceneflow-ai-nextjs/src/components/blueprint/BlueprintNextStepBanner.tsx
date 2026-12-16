@@ -154,12 +154,12 @@ export function BlueprintNextStepBanner({
           )}
           {progress.nextStepEvent && onAction && (
             <Button
+              variant="ready"
               size="sm"
               onClick={onAction}
               disabled={isStartingProduction}
               aria-label={tStudio('goToProduction')}
-              title={tStudio('goTooltip')}
-              className="bg-emerald-600 hover:bg-emerald-500 text-white"
+              title={isReady ? tStudio('goTooltip') : t(progress.nextStepLabelKey)}
             >
               {isStartingProduction ? (
                 <RefreshCw className="w-4 h-4 animate-spin mr-1.5" />

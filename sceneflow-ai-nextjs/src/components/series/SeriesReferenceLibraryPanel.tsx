@@ -232,21 +232,21 @@ export function SeriesReferenceLibraryPanel({
     <div className="space-y-6">
       <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
         <div>
-          <h2 className="text-sm font-bold text-white">Continuity</h2>
-          <p className="mt-1 text-sm text-gray-400">
-            {seriesTitle}
+          <h2 className="text-lg font-semibold text-white">Visual Continuity</h2>
+          <p className="mt-1 text-sm text-slate-400">
+            Shared Cast, Location &amp; Prop reference images for {seriesTitle}
             {bible?.version ? ` · v${bible.version}` : ''}
             {lastUpdated ? ` · Updated ${lastUpdated}` : ''}
           </p>
         </div>
           <div className="flex flex-col sm:flex-row gap-2 sm:items-center shrink-0">
             <Button
+              variant="primary"
               onClick={() => setImportOpen(true)}
               disabled={loadingProjects || importProjectOptions.length === 0}
-              className="bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-600 hover:to-orange-700 text-white"
             >
               <Upload className="w-4 h-4 mr-1.5" />
-              Reference Library Import
+              Import Visual Assets
             </Button>
             {episodeProjects.length > 0 ? (
               <>
@@ -620,15 +620,15 @@ function SeriesPropsSection({
   return (
     <div>
       <div className="mb-6">
-        <h3 className="text-sm font-bold text-white">Objects</h3>
-        <p className="text-sm text-gray-500">Named objects with cross-episode continuity</p>
+        <h3 className="text-base font-semibold text-white">Props</h3>
+        <p className="text-sm text-slate-400">Shared props and visual artifacts with cross-episode reference continuity</p>
       </div>
       {props.length > 0 ? (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {props.map((prop) => {
             const imageUrl = resolveLibraryImage(prop.name, prop.referenceImageUrl, productionImages)
             return (
-            <div key={prop.id} className="bg-gray-800 rounded-xl border border-gray-700 p-4 flex gap-4">
+            <div key={prop.id} className="bg-slate-900/70 rounded-xl border border-slate-700/60 p-4 flex gap-4">
               {imageUrl ? (
                 <img src={imageUrl} alt="" className="w-12 h-12 rounded object-cover" />
               ) : (

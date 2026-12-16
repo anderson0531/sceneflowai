@@ -284,7 +284,7 @@ export function ArtStyleDirectorField({
             href={`/dashboard/series/${effectiveSeriesLock.seriesId}`}
             className="inline-flex items-center gap-1 font-medium text-cyan-300 hover:text-cyan-200"
           >
-            Manage in Series Studio
+            Manage in Series Room
             <ExternalLink className="h-3 w-3" />
           </Link>
         </div>

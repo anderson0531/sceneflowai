@@ -1014,31 +1014,29 @@ export function SceneReferencesPanel({
 
   return (
     <div
-      className="p-3 bg-cyan-50 dark:bg-cyan-900/20 rounded-lg border border-cyan-200 dark:border-cyan-800"
-      aria-label={`Continuity for scene ${sceneNumber}`}
+      className="p-4 bg-slate-900/70 rounded-xl border border-slate-700/60 border-l-2 border-l-cyan-500/70"
+      aria-label={`Visual Continuity for scene ${sceneNumber}`}
     >
       <div className="flex items-start justify-between gap-3 mb-3 flex-wrap">
         <div className="min-w-0">
-          <div className="flex items-center gap-2 text-sm font-semibold text-cyan-800 dark:text-cyan-200">
-            <Library className="w-4 h-4" />
-            Continuity
-            <span className="text-xs font-normal text-gray-600 dark:text-gray-400">
+          <div className="flex items-center gap-2 text-sm font-semibold text-cyan-200">
+            <Library className="w-4 h-4 text-cyan-400" />
+            Visual Continuity
+            <span className="text-xs font-normal text-slate-400">
               {drawnCount} of {requirements.length} drawn
             </span>
           </div>
-          <p className="text-[11px] text-gray-600 dark:text-gray-400 mt-0.5">
-            What this scene needs, read from its shots and script. Frames wait on these — a
-            reference that gets named but has no image is drawn differently in every frame.
-            Gen draws a default still; customise looks in the Continuity Library.
+          <p className="text-[11px] text-slate-400 mt-0.5">
+            Reference images this scene needs, read from its shots and script. Stills and clips lock onto these so characters, locations, and props stay visually consistent.
           </p>
           {!canGenerate && (
-            <p className="text-[11px] text-amber-700 dark:text-amber-300 mt-1">
+            <p className="text-[11px] text-amber-300 mt-1">
               This scene’s script is not finalized yet. Finish the scene before running
               Continuity Agent — generating now would be redrawn when the script changes.
             </p>
           )}
           {canGenerate && needsSceneDirection && (
-            <p className="text-[11px] text-cyan-700 dark:text-cyan-300 mt-1">
+            <p className="text-[11px] text-cyan-300 mt-1">
               Continuity Agent will automatically update scene direction and sync references as needed.
             </p>
           )}
@@ -1054,7 +1052,7 @@ export function SceneReferencesPanel({
                   void onExpressReferences()
                 }}
                 disabled={busy || lockingDirection || syncingReferences || !canGenerate}
-                className="text-xs px-2.5 py-1.5 bg-cyan-600 hover:bg-cyan-700 text-white rounded disabled:opacity-50 flex items-center gap-1.5"
+                className="text-xs px-2.5 py-1.5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-md font-medium disabled:opacity-50 flex items-center gap-1.5"
                 title={
                   expressable.length > 0
                     ? `Update scene direction if needed, sync references, and draw the ${expressable.length} missing reference${expressable.length === 1 ? '' : 's'} this scene needs`
@@ -1079,8 +1077,8 @@ export function SceneReferencesPanel({
                 e.stopPropagation()
                 onOpenReferenceLibrary()
               }}
-              className="text-xs px-2.5 py-1.5 rounded border border-cyan-300 dark:border-cyan-700 text-cyan-800 dark:text-cyan-200 hover:bg-cyan-100 dark:hover:bg-cyan-900/40 flex items-center gap-1.5"
-              title="Customise references, upload your own, or adjust a description"
+              className="text-xs px-2.5 py-1.5 rounded-md border border-slate-700 bg-slate-800/80 text-slate-200 hover:bg-slate-700 hover:text-white flex items-center gap-1.5"
+              title="Customize references, upload your own, or adjust a description"
             >
               <Library className="w-3 h-3" />
               Continuity Library

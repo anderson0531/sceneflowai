@@ -205,7 +205,7 @@ export function AudienceDescriptionField({
           ) : (
             <Sparkles className="h-3.5 w-3.5" />
           )}
-          {isEnhancing ? 'Clarifying…' : 'Clarify and Confirm'}
+          {isEnhancing ? 'Clarifying audience…' : 'Clarify Audience'}
         </button>
 
         {value.aiEnhanced ? (

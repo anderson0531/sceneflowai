@@ -334,11 +334,11 @@ export function TreatmentHeroImage({
                     )}
                   </button>
                 </TooltipTrigger>
-                <TooltipContent>{t('regenerateImage')}</TooltipContent>
+                <TooltipContent>{t('regenerateImage')} / Prompt Builder</TooltipContent>
               </Tooltip>
             )}
             
-            {/* Edit Prompt (Wand2 - purple) */}
+            {/* Edit Image (Wand2 - purple) */}
             {onEditPrompt && (
               <Tooltip>
                 <TooltipTrigger asChild>
@@ -349,7 +349,7 @@ export function TreatmentHeroImage({
                     <Wand2 className="w-5 h-5 text-white" />
                   </button>
                 </TooltipTrigger>
-                <TooltipContent>{t('editPrompt')}</TooltipContent>
+                <TooltipContent>Edit Hero Image</TooltipContent>
               </Tooltip>
             )}
             

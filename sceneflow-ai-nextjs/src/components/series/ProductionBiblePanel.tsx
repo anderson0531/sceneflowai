@@ -63,11 +63,11 @@ export function ProductionBiblePanel({
 
   if (!seriesId) {
     return (
-      <div className="bg-gray-800/50 rounded-lg p-4 border border-gray-700/50">
-        <div className="flex items-center gap-3 text-gray-500">
+      <div className="bg-slate-900/60 rounded-lg p-4 border border-slate-700/60">
+        <div className="flex items-center gap-3 text-slate-400">
           <BookOpen className="w-5 h-5" />
           <div>
-            <p className="text-sm font-medium">Continuity</p>
+            <p className="text-sm font-medium text-slate-200">Episode Story Sync</p>
             <p className="text-xs">This project is not part of a series</p>
           </div>
         </div>
@@ -125,19 +125,19 @@ export function ProductionBiblePanel({
   }
 
   return (
-    <div className="bg-gray-800 rounded-xl border border-gray-700 overflow-hidden">
+    <div className="bg-slate-900/70 rounded-xl border border-slate-700/60 overflow-hidden">
       {/* Header */}
       <button
         onClick={() => setIsExpanded(!isExpanded)}
-        className="w-full p-4 flex items-center justify-between hover:bg-gray-750 transition-colors"
+        className="w-full p-4 flex items-center justify-between hover:bg-slate-800/70 transition-colors"
       >
         <div className="flex items-center gap-3">
           <div className="w-9 h-9 bg-gradient-to-br from-amber-500/30 to-orange-600/30 rounded-lg flex items-center justify-center">
             <BookOpen className="w-4 h-4 text-amber-400" />
           </div>
           <div className="text-left">
-            <p className="text-sm font-medium text-white">Continuity</p>
-            <p className="text-xs text-gray-500">
+            <p className="text-sm font-medium text-white">Episode Story Sync</p>
+            <p className="text-xs text-slate-400">
               {seriesTitle || 'Series'} • v{bibleVersion || '1.0.0'}
               {lastSynced && ` • Synced ${new Date(lastSynced).toLocaleDateString()}`}
             </p>

@@ -279,7 +279,7 @@
   "empty": {
     "noCharacters": "No characters defined yet",
     "noCharactersCast": "No characters yet. Use the {assistant} to build the cast for this blueprint.",
-    "noBeats": "No beats yet. Use the pencil to generate a beat sheet for this blueprint.",
+    "noBeats": "No beats yet. Open Blueprint Director to generate a beat sheet for this blueprint.",
     "noBeatsShort": "No beats defined yet"
   },
   "toast": {
@@ -452,8 +452,8 @@
     "applyRevision": "Apply revision"
   },
   "reimagine": {
-    "reimagineTitle": "Reimagine Blueprint",
-    "reimagining": "Reimagining…",
+    "reimagineTitle": "Regenerate Blueprint",
+    "reimagining": "Regenerating…",
     "generateBlueprint": "Generate Blueprint",
     "startTitle": "Start Project",
     "startDescription": "Lock the synopsis, then generate the blueprint from it.",
@@ -480,7 +480,7 @@
     "welcome": {
       "title": "Welcome to Blueprint Room",
       "description": "Blueprint Room is your creative foundation: Generate → Review → Iterate → Go to Production Stage. One continuous workflow — not scattered editors.",
-      "tip": "The sidebar workflow guide and co-pilot show your next step at every stage."
+      "tip": "The sidebar workflow guide shows your next step at every stage."
     },
     "generate": {
       "title": "Step 1 — Generate",
@@ -507,8 +507,8 @@
       "description": "The header strip shows your AR score and points to 80+. Use “Improve weakest category” to focus your next edit."
     },
     "startProduction": {
-      "title": "Step 4 — Start Production",
-      "description": "When your Blueprint is ready, Start Production hands off to script generation and the Production pipeline.",
+      "title": "Step 4 — Go to Production Stage",
+      "description": "When your Blueprint is ready, Go to Production Stage hands off to script generation and the Production Stage pipeline.",
       "tip": "A soft gate warns below 80 — you can override with confirmation."
     }
   },

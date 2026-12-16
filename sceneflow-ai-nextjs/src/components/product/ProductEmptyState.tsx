@@ -6,8 +6,10 @@ import type { ProductAccent } from './ProductPageHeader'
 
 const accentCta: Record<ProductAccent, string> = {
   product: '',
-  series: 'bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-600 hover:to-orange-700 shadow-amber-500/25',
-  ready: 'bg-emerald-600 hover:bg-emerald-500',
+  blueprint: '',
+  series: 'bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-400 hover:to-orange-500 text-slate-950 font-semibold border-0 shadow-amber-950/30',
+  production: 'bg-gradient-to-r from-indigo-500 to-cyan-600 hover:from-indigo-400 hover:to-cyan-500 text-white font-semibold border-0',
+  ready: 'bg-emerald-600 hover:bg-emerald-500 text-white border-0',
 }
 
 export interface ProductEmptyStateProps {
@@ -35,23 +37,23 @@ export function ProductEmptyState({
   return (
     <div
       className={cn(
-        'rounded-xl border border-dashed border-gray-600/50 bg-gray-800/40 p-8 text-center md:p-12',
+        'rounded-2xl border border-dashed border-slate-700/70 bg-slate-900/50 p-8 text-center md:p-12',
         className
       )}
     >
-      <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-2xl border border-gray-600/40 bg-gray-700/50">
+      <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-2xl border border-slate-700/60 bg-slate-800/70">
         {icon}
       </div>
       <h3 className="mb-2 text-lg font-semibold text-white">{title}</h3>
       {description ? (
-        <p className="mx-auto mb-6 max-w-md text-sm text-gray-400">{description}</p>
+        <p className="mx-auto mb-6 max-w-md text-sm text-slate-400">{description}</p>
       ) : null}
       <div className="flex flex-col items-center justify-center gap-3 sm:flex-row">
         {actionLabel && onAction ? (
           <Button
-            variant={accent === 'product' ? 'primary' : 'default'}
+            variant={accent === 'product' || accent === 'blueprint' ? 'primary' : 'default'}
             onClick={onAction}
-            className={cn(accent !== 'product' && accentCta[accent])}
+            className={cn(accent !== 'product' && accent !== 'blueprint' && accentCta[accent])}
           >
             {actionLabel}
           </Button>

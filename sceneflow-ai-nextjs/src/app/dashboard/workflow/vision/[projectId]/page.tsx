@@ -22579,10 +22579,10 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
     : null
 
   return (
-    <div className="h-full min-h-0 flex flex-col bg-gray-50 dark:bg-sf-background overflow-hidden overflow-x-hidden max-w-full">
+    <div className="h-full min-h-0 flex flex-col bg-slate-950 text-slate-50 overflow-hidden overflow-x-hidden max-w-full">
       {isHydratingImages && (
         <div
-          className="fixed bottom-4 right-4 z-[80] flex items-center gap-2 rounded-full border border-gray-700 bg-gray-950/90 px-3 py-2 text-xs text-gray-200 shadow-lg backdrop-blur-sm"
+          className="fixed bottom-4 right-4 z-[80] flex items-center gap-2 rounded-full border border-slate-700 bg-slate-950/90 px-3 py-2 text-xs text-slate-200 shadow-lg backdrop-blur-sm"
           role="status"
           aria-live="polite"
         >
@@ -22592,11 +22592,11 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
       )}
       
       {/* Workflow Navigation Header */}
-      <header className="flex items-center justify-between gap-3 px-4 py-2.5 border-b border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900/50 shrink-0">
+      <header className="flex items-center justify-between gap-3 px-4 py-2.5 border-b border-slate-800 bg-slate-950/90 shrink-0">
         <div className="flex items-center gap-2.5 min-w-0 flex-1">
           <div className="hidden sm:flex items-center gap-1.5 shrink-0" aria-hidden="true">
-            <Video className="w-3.5 h-3.5 text-gray-400 dark:text-gray-500" />
-            <span className="text-[10px] font-semibold uppercase tracking-wider text-gray-400 dark:text-gray-500">
+            <Video className="w-3.5 h-3.5 text-indigo-400" />
+            <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
               {tStudio('productionLabel')}
             </span>
           </div>
@@ -22604,17 +22604,17 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
           <div
             role="tablist"
             aria-label={tStudio('viewsAriaLabel')}
-            className="inline-flex max-w-full gap-1 rounded-xl p-1 border border-gray-200 dark:border-gray-700 bg-gray-100 dark:bg-gray-800/80 overflow-x-auto"
+            className="inline-flex max-w-full gap-1 rounded-xl p-1 border border-slate-800 bg-slate-900/90 overflow-x-auto"
           >
             <button
               type="button"
               role="tab"
               aria-selected={productionView === 'studio'}
               onClick={() => setProductionViewWithUrl('studio')}
-              className={`flex shrink-0 items-center gap-2 h-9 px-3.5 rounded-lg text-sm font-semibold transition-colors ${
+              className={`flex shrink-0 items-center gap-2 h-8 px-3.5 rounded-lg text-sm font-semibold transition-colors ${
                 productionView === 'studio'
-                  ? 'bg-white dark:bg-gray-900 text-sf-primary shadow-sm ring-1 ring-sf-primary/25'
-                  : 'text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white'
+                  ? 'bg-slate-800 text-indigo-200 shadow-sm ring-1 ring-indigo-500/40'
+                  : 'text-slate-400 hover:text-white'
               }`}
             >
               <Clapperboard className="w-4 h-4" />
@@ -22625,10 +22625,10 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
               role="tab"
               aria-selected={productionView === 'screening'}
               onClick={() => setProductionViewWithUrl('screening')}
-              className={`flex shrink-0 items-center gap-2 h-9 px-3.5 rounded-lg text-sm font-semibold transition-colors ${
+              className={`flex shrink-0 items-center gap-2 h-8 px-3.5 rounded-lg text-sm font-semibold transition-colors ${
                 productionView === 'screening'
-                  ? 'bg-white dark:bg-gray-900 text-sf-primary shadow-sm ring-1 ring-sf-primary/25'
-                  : 'text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white'
+                  ? 'bg-slate-800 text-indigo-200 shadow-sm ring-1 ring-indigo-500/40'
+                  : 'text-slate-400 hover:text-white'
               }`}
             >
               <Play className="w-4 h-4" />
@@ -22639,10 +22639,10 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
               role="tab"
               aria-selected={productionView === 'streams'}
               onClick={() => setProductionViewWithUrl('streams')}
-              className={`flex shrink-0 items-center gap-2 h-9 px-3.5 rounded-lg text-sm font-semibold transition-colors ${
+              className={`flex shrink-0 items-center gap-2 h-8 px-3.5 rounded-lg text-sm font-semibold transition-colors ${
                 productionView === 'streams'
-                  ? 'bg-white dark:bg-gray-900 text-sf-primary shadow-sm ring-1 ring-sf-primary/25'
-                  : 'text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white'
+                  ? 'bg-slate-800 text-indigo-200 shadow-sm ring-1 ring-indigo-500/40'
+                  : 'text-slate-400 hover:text-white'
               }`}
             >
               <Layers className="w-4 h-4" />
@@ -22654,28 +22654,28 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
         <div className="flex items-center gap-2 shrink-0">
           <Button
             type="button"
-            variant="outline"
+            variant="agent"
             size="sm"
             data-testid="header-multilang-agent-btn"
             onClick={() => setMultilanguageAgentOpen(true)}
             title="Open Multi-Language Agent — Add translated dialogue, narration cues & language streams after baseline 4K or Full Motion"
-            className="h-9 rounded-full border-violet-500/45 bg-gradient-to-r from-violet-500/15 to-cyan-500/15 text-violet-200 hover:from-violet-500/25 hover:to-cyan-500/25 hover:border-violet-400/70 font-semibold"
+            className="h-8 rounded-full font-semibold"
           >
             {multilanguageAgentRunning ? (
-              <Loader2 className="w-4 h-4 mr-1.5 text-violet-300 animate-spin" />
+              <Loader2 className="w-4 h-4 mr-1.5 text-indigo-300 animate-spin" />
             ) : (
-              <Languages className="w-4 h-4 mr-1.5 text-violet-300" />
+              <Languages className="w-4 h-4 mr-1.5 text-indigo-300" />
             )}
-            <span className="hidden md:inline">Languages Agent</span>
-            <span className="md:hidden">Langs</span>
+            <span className="hidden md:inline">Multi-Language Agent</span>
+            <span className="md:hidden">Languages</span>
           </Button>
           <Button
             type="button"
-            variant="outline"
+            variant="agent"
             size="sm"
             onClick={() => setProductionBuilderOpen(true)}
-            title="Open Production Agent — Build Pre-Vis, Clips, Scenes, Master & Screening Link autonomously"
-            className="h-9 rounded-full border-cyan-500/45 bg-gradient-to-r from-cyan-500/15 to-purple-500/15 text-cyan-200 hover:from-cyan-500/25 hover:to-purple-500/25 hover:border-cyan-400/70 font-semibold"
+            title="Open Production Agent — Build Stills, Clips, Scenes, Master & Screening Link autonomously"
+            className="h-8 rounded-full border-indigo-400/50 bg-gradient-to-r from-indigo-600/25 to-cyan-500/20 text-indigo-100 hover:from-indigo-600/35 hover:to-cyan-500/30 font-semibold"
           >
             {productionAgentState?.running ? (
               <Loader2 className="w-4 h-4 mr-1.5 text-cyan-300 animate-spin" />
@@ -22690,7 +22690,7 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
               variant="outline"
               size="sm"
               aria-label={tStudio('backToBlueprint')}
-              className="h-9 rounded-full border-emerald-500/40 bg-emerald-500/5 text-emerald-700 hover:bg-emerald-500/10 hover:border-emerald-500/60 hover:text-emerald-800 dark:border-emerald-500/35 dark:bg-emerald-500/10 dark:text-emerald-300 dark:hover:text-emerald-200 dark:hover:border-emerald-400/50"
+              className="h-8 rounded-full border-emerald-500/35 bg-emerald-500/10 text-emerald-300 hover:bg-emerald-500/20 hover:text-emerald-200 hover:border-emerald-400/50"
             >
               <ArrowLeft className="w-4 h-4 mr-1.5" />
               <span className="hidden sm:inline">{tStudio('backToBlueprint')}</span>

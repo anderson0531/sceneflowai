@@ -56,13 +56,13 @@ export function SeriesHeroHealthStrip({
     },
     {
       id: 'continuity',
-      label: 'Consistency',
+      label: 'Story Consistency',
       detail: `${continuity.threads} threads · ${continuity.keyEvents} key events`,
       tab: 'continuity',
     },
     {
       id: 'reference-library',
-      label: 'Continuity',
+      label: 'Visual Continuity',
       detail: `${continuity.characters} cast · ${continuity.locations} locations · ${continuity.props} props`,
       tab: 'reference-library',
     },
@@ -75,9 +75,9 @@ export function SeriesHeroHealthStrip({
           key={chip.id}
           type="button"
           onClick={() => (chip.action ? chip.action() : chip.tab && onNavigate(chip.tab))}
-          className="rounded-xl border border-gray-700/80 bg-gray-900/50 p-4 text-left transition-colors hover:border-amber-500/40 hover:bg-gray-900"
+          className="rounded-xl border border-slate-700/60 bg-slate-900/70 p-4 text-left transition-colors hover:border-amber-500/40 hover:bg-slate-900"
         >
-          <p className="text-xs font-medium text-gray-400">{chip.label}</p>
+          <p className="text-xs font-medium text-slate-400">{chip.label}</p>
           {chip.id === 'resonance' ? (
             chip.score != null ? (
               <div className="mt-2 flex justify-center">

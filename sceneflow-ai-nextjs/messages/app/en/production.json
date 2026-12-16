@@ -35,12 +35,12 @@
       "message1": "Loading your production...",
       "message2": "Restoring scenes and storyboard...",
       "message3": "Preparing the Pre-Vis workspace...",
-      "message4": "Loading reference library...",
+      "message4": "Loading Visual Continuity library...",
       "message5": "Almost ready..."
     },
     "generating": "Generating...",
     "shareScreeningTitle": "Share Screening Room",
-    "shareScreeningDescription": "Anyone with this link can view your Screening Room presentation. They won't need a Sceneflow account.",
+    "shareScreeningDescription": "Anyone with this link can view your Screening Room presentation. They won't need a SceneFlow account.",
     "shareBulletView": "Viewers can watch with full audio and translations",
     "shareBulletNoEdit": "They cannot edit or download your project",
     "shareBulletDisable": "You can disable this link anytime",
@@ -140,9 +140,9 @@
       "direction_conflict": "Direction"
     },
     "topImpact": "Needs Attention",
-    "topImpactTooltip": "Scenes scoring under 85 that still need Audience Resonance fixes",
+    "topImpactTooltip": "Scenes scoring under 80 that still need Audience Resonance fixes",
     "topImpactDialogTitle": "Needs Attention",
-    "topImpactDialogDescription": "Audience Resonance fixes for scenes scoring under 85.",
+    "topImpactDialogDescription": "Audience Resonance fixes for scenes scoring under 80.",
     "topImpactAllClosed": "All top-impact fixes are closed.",
     "budgetTooltipView": "View or adjust project credit budget",
     "budgetTooltipSet": "Estimate and set a default credit budget from your script",
@@ -354,8 +354,8 @@
     "saveFailed": "Could not save your changes"
   },
   "express": {
-    "title": "Run All Agents — advanced",
-    "description": "Runs Direction → Audio → pre-vis frames for every scene in parallel (up to 3 at a time). This is a long, credit-heavy run — per-scene agents on each scene card are recommended for checkpoints.",
+    "title": "Production Agent — Advanced",
+    "description": "Runs Direction → Audio → Stills for every scene in parallel (up to 3 at a time). This is a long, credit-heavy run — per-scene agents on each scene card are recommended for checkpoints.",
     "audioLanguage": "Audio language",
     "translateBadge": "translate",
     "audioLanguageHint": "Dialogue and narration will be generated in {lang}. Existing audio in other languages is left untouched.",
@@ -381,8 +381,8 @@
     "regenerateExisting": "Regenerate Existing",
     "regenerateExistingHint": "Recompute every phase even if direction, audio, or image is already present.",
     "artStyle": "Art style",
-    "artStyleLockedHint": "Locked in Blueprint — change foundation there to reimagine.",
-    "artStyleUnlockedHint": "Applied to all pre-vis frames and flows through video generation.",
+    "artStyleLockedHint": "Locked in Blueprint Room — regenerate foundation there to change.",
+    "artStyleUnlockedHint": "Applied to all stills and flows through video generation.",
     "estimatedCost": "Estimated cost",
     "costImages": "Images: {credits} credits ({frames} frames × {perFrame})",
     "costAudio": "Audio: ~{credits} credits",
@@ -390,7 +390,7 @@
     "costTotal": "Total: ~{credits} credits",
     "costEstimateDisclaimer": "Estimates only. Actual usage depends on dialogue length and the number of phases that actually need to run.",
     "running": "Running…",
-    "confirm": "Run All Agents"
+    "confirm": "Run Production Agent"
   },
   "expressAudio": {
     "title": "Audio Agent",
@@ -551,8 +551,8 @@
     "modeCreative": "Creative",
     "modeStandardHint": "Google AI (Veo / Omni Flash) for this run.",
     "modeCreativeHint": "Kling AI for this run. Switch here when Google declines a take.",
-    "modeTooltip": "Standard uses Google AI. Creative uses Kling AI. Default for Video Agent and Take.",
-    "qualityTooltip": "Default for Video Agent and Take. Not persisted.",
+    "modeTooltip": "Standard uses Google AI. Creative uses Kling AI. Default for Clips Agent and Take.",
+    "qualityTooltip": "Default for Clips Agent and Take. Not persisted.",
     "scope": "Scope",
     "scopeMissing": "Missing",
     "scopeRegenerate": "Regenerate",
@@ -1221,8 +1221,8 @@
       "generateVideo": "Generate Clip",
       "resetToSegmentDialogue": "Reset to shot dialogue",
       "frameFirstTitle": "Frame-First Workflow:",
-      "frameFirstBody": "Generate keyframes in the Frame step for better character consistency. Text-to-Video is available but may result in character drift.",
-      "disabledNeedStartFrame": "Generate a Start Frame first (Frame step)",
+      "frameFirstBody": "Generate keyframes in Visuals → Stills for better character consistency. Text-to-Video is available but may result in character drift.",
+      "disabledNeedStartFrame": "Generate a Start Frame first (Visuals → Stills)",
       "disabledNeedPrevious": "Generate the previous part first or render a source video",
       "takeStandard": "Standard",
       "takeCreative": "Creative",
@@ -1303,7 +1303,7 @@
       "generateWithDirect": "Generate with Direct Frame"
     },
     "stillDirector": {
-      "title": "Director — {label}",
+      "title": "Shot Director — {label}",
       "description": "Rewrite this shot's still prompt. Saved direction is used on Regen. No image credits until you generate.",
       "instructionPlaceholder": "Both bodies fully in frame, Gideon screen-right leaning on the spanner, Piper's hands visible on the brick",
       "currentFraming": "Current Action/Framing",
@@ -1332,7 +1332,7 @@
       "directionStrengthDrifted": "Possible direction drift — review before saving."
     },
     "beatDirector": {
-      "title": "Director — {label}",
+      "title": "Voice Director — {label}",
       "description": "Direct this shot's line or action, and the emotion the frame and video are generated from. No image credits until you generate.",
       "instructionPlaceholder": "Quieter, she almost doesn't say it. Keep the cup in her hand.",
       "currentBeat": "Current shot",
@@ -1342,7 +1342,7 @@
       "rewriting": "Rewriting…",
       "save": "Save",
       "saveAndGenerate": "Save & generate",
-      "open": "Direct",
+      "open": "Voice Director",
       "chipQuieter": "Quieter",
       "chipQuieterText": "Pull the delivery down. Almost private, no bigger than the room.",
       "chipSharper": "Sharper",
@@ -1360,7 +1360,7 @@
       "realismHint": "Grounds both still and clip prompts in real-world physics, accurate contact shadows and weight distribution, rigid structural integrity, consistent object permanence, natural anatomical proportions, and physical camera optics."
     },
     "musicDirector": {
-      "title": "Direct score — {label}",
+      "title": "Score Director — {label}",
       "description": "Direct the underscore for these shots. The rewrite updates the brief. Scoring spends music credits.",
       "instructionPlaceholder": "Low strings, slow, no pulse until the last shots. Keep it instrumental.",
       "currentBrief": "Current brief",
@@ -1373,10 +1373,10 @@
       "rewriting": "Rewriting…",
       "save": "Save brief",
       "saveAndScore": "Save & score ({credits})",
-      "open": "Direct"
+      "open": "Score Director"
     },
     "videoDirector": {
-      "title": "Direction — {label}",
+      "title": "Shot Director — {label}",
       "description": "Rewrite this clip's video prompt. Saved direction is used on Generate. No video credits until you generate.",
       "instructionPlaceholder": "Slow push in, hold the two-shot, Piper turns the spanner a quarter-turn",
       "currentPrompt": "Current video prompt",
@@ -1409,7 +1409,7 @@
       "realismHint": "Grounds both still and clip prompts in real-world physics, accurate contact shadows and weight distribution, rigid structural integrity, consistent object permanence, natural anatomical proportions, and physical camera optics."
     },
     "referenceDirector": {
-      "title": "Director — {label}",
+      "title": "Reference Director — {label}",
       "description": "Rewrite this reference still prompt. Saved prompt is used on Regen. No image credits until you generate.",
       "instructionPlaceholder": "Tighter headshot, keep the scar, studio gray, no scene action",
       "currentPrompt": "Current prompt",

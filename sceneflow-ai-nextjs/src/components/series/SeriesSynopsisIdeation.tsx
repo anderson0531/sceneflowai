@@ -463,7 +463,7 @@ export function SeriesSynopsisIdeation({
                 ) : (
                   <Sparkles className="h-3.5 w-3.5" />
                 )}
-                {isClarifying ? 'Clarifying…' : 'Clarify and Confirm'}
+                {isClarifying ? 'Clarifying synopsis…' : 'Clarify Synopsis'}
               </button>
               {proposed ? (
                 <button

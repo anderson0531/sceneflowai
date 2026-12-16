@@ -12,7 +12,7 @@ import {
   RotateCcw,
   ArrowRight,
   TrendingUp,
-  Pencil,
+  Compass,
   AlertTriangle,
   CheckCircle2,
   Save,
@@ -811,12 +811,12 @@ export function AudienceResonancePanelV3({
                     type="button"
                     onClick={() => openEditor(selectedGaps)}
                     disabled={selectedGaps.length === 0}
-                    className="w-full flex items-center justify-center gap-1.5 px-3 py-2 text-xs bg-cyan-600/80 hover:bg-cyan-600 text-white rounded-lg disabled:opacity-50"
+                    className="w-full flex items-center justify-center gap-1.5 px-3 py-2 text-xs border border-cyan-500/40 bg-cyan-500/15 hover:bg-cyan-500/25 text-cyan-100 font-medium rounded-lg disabled:opacity-50"
                   >
-                    <Pencil className="w-3 h-3" />
+                    <Compass className="w-3.5 h-3.5 text-cyan-300" />
                     {t('fixSelectedWith', {
                       count: selectedGaps.length,
-                      assistant: ASSISTANT.short,
+                      assistant: 'Blueprint Director',
                     })}
                   </button>
                 </div>
@@ -833,10 +833,10 @@ export function AudienceResonancePanelV3({
                     <button
                       type="button"
                       onClick={() => openEditor()}
-                      className="text-[10px] text-cyan-400 flex items-center gap-1"
+                      className="text-[11px] text-cyan-300 hover:text-cyan-200 flex items-center gap-1"
                     >
-                      <Pencil className="w-3 h-3" />
-                      {ASSISTANT.short}
+                      <Compass className="w-3.5 h-3.5" />
+                      Blueprint Director
                     </button>
                   </div>
                   {sortedRecs.map((rec) => {
@@ -871,13 +871,13 @@ export function AudienceResonancePanelV3({
                           </span>
                         </div>
                       </div>
-                      <p className="text-xs text-gray-500 line-clamp-2">{recText}</p>
+                      <p className="text-xs text-slate-400 line-clamp-2">{recText}</p>
                       <button
                         type="button"
                         onClick={() => openEditor([rec])}
-                        className="text-[10px] text-cyan-400 hover:text-cyan-300"
+                        className="text-[11px] text-cyan-300 hover:text-cyan-200 inline-flex items-center gap-1"
                       >
-                        {t('improveWith', { assistant: ASSISTANT.short })}
+                        {t('improveWith', { assistant: 'Blueprint Director' })}
                       </button>
                     </div>
                   )})}

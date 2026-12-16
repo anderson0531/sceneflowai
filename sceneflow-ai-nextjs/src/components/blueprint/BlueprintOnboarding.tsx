@@ -116,7 +116,7 @@ export function BlueprintOnboarding({ onComplete, className }: BlueprintOnboardi
       <motion.div
         role="dialog"
         aria-modal="true"
-        aria-label={t(`steps.${step.id}.title`)}
+        aria-label={t(`${step.id}.title`)}
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         exit={{ opacity: 0 }}

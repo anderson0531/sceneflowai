@@ -2517,8 +2517,8 @@ export default function StudioPageClient({ projectId }: StudioPageClientProps) {
                     icon={<Wand2 className="h-8 w-8 text-cyan-400" />}
                     title={t('empty.title')}
                     description={t('empty.description')}
-                    accent="product"
-                    className="border-cyan-500/30 bg-gradient-to-br from-cyan-500/5 to-purple-500/5"
+                    accent="blueprint"
+                    className="border-cyan-500/30 bg-gradient-to-br from-cyan-500/5 to-indigo-500/5"
                     actionLabel={t('empty.action')}
                     onAction={() => setShowReimaginDialog(true)}
                   />
@@ -2535,6 +2535,7 @@ export default function StudioPageClient({ projectId }: StudioPageClientProps) {
                   startProductionEnabled={checklist.blueprintGenerated}
                   onOpenCollaborate={openCollaboratePanel}
                   onOpenFoundation={openFoundationPanel}
+                  onOpenRegenerate={() => setShowReimaginDialog(true)}
                   onArtStyleChange={handleBlueprintArtStyleChange}
                   projectFormat={currentProject?.metadata?.format ?? null}
                   projectId={projectId}

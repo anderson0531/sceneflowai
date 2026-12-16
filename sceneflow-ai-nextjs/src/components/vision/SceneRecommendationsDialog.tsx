@@ -19,9 +19,9 @@ import {
   AlertTriangle,
   Check,
   Clapperboard,
+  Compass,
   Lightbulb,
   Loader2,
-  Pencil,
   RefreshCw,
   Sparkles,
   Square,
@@ -164,10 +164,10 @@ export function SceneRecommendationsDialog({
                 type="button"
                 onClick={openMultiSceneDirectorAgent}
                 className="inline-flex items-center gap-1.5 text-[11px] font-medium text-cyan-300 hover:text-cyan-200 transition-colors"
-                title="Open Audience Resonance Scene Director Agent to batch-apply recommendations across all scenes"
+                title="Open Scene Director Agent to batch-apply recommendations across all scenes"
               >
                 <Clapperboard className="w-3.5 h-3.5" />
-                Multi-Scene Director Agent →
+                Scene Director Agent →
               </button>
             </div>
 
@@ -298,6 +298,7 @@ export function SceneRecommendationsDialog({
                 <div className="flex items-center gap-3 pt-1 flex-wrap">
                   {onEditWithAudienceRecommendations && pendingAudience.length > 0 && (
                     <Button
+                      variant="director"
                       size="sm"
                       disabled={selectedAudienceRecs.length === 0}
                       onClick={() =>
@@ -306,19 +307,20 @@ export function SceneRecommendationsDialog({
                           selectedAudienceRecs.map(({ rec }) => audienceRecommendationText(rec))
                         )
                       }
-                      className="h-8 text-xs bg-gradient-to-r from-violet-600 to-purple-600 hover:from-violet-500 hover:to-purple-500 text-white rounded-lg"
+                      className="h-8 text-xs font-semibold rounded-lg"
                     >
-                      <Pencil className="w-3.5 h-3.5 mr-1.5" />
+                      <Compass className="w-3.5 h-3.5 mr-1.5" />
                       Scene Director &amp; Apply ({selectedAudienceRecs.length}/{pendingAudience.length})
                     </Button>
                   )}
                   {onEditScene && pendingAudience.length === 0 && (
                     <Button
+                      variant="director"
                       size="sm"
                       onClick={() => onEditScene(sceneIndex)}
-                      className="h-8 text-xs bg-gray-700 hover:bg-gray-600 text-white rounded-lg"
+                      className="h-8 text-xs rounded-lg"
                     >
-                      <Pencil className="w-3.5 h-3.5 mr-1.5" />
+                      <Compass className="w-3.5 h-3.5 mr-1.5" />
                       Scene Director
                     </Button>
                   )}
@@ -362,16 +364,45 @@ export function SceneRecommendationsDialog({
             )}
           </section>
 
-          {polishAnalysis && pendingPolish.length > 0 && (
-          <section className="space-y-3 border-t border-gray-700/50 pt-4">
-            <div className="flex items-center gap-2">
-              <Sparkles className="w-4 h-4 text-emerald-300" />
-              <h3 className="text-sm font-semibold text-emerald-200">{t('polishRecommendations')}</h3>
+          {((polishAnalysis && pendingPolish.length > 0) || onPolish) && (
+          <section className="space-y-3 border-t border-slate-800 pt-4">
+            <div className="flex items-center justify-between gap-2 flex-wrap">
+              <div className="flex items-center gap-2">
+                <Sparkles className="w-4 h-4 text-emerald-300" />
+                <h3 className="text-sm font-semibold text-emerald-200">{t('polishRecommendations')}</h3>
+              </div>
+              {onPolish && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  disabled={isPolishing}
+                  onClick={() => void onPolish(sceneIndex)}
+                  className="h-7 text-xs border-emerald-500/40 text-emerald-300 hover:bg-emerald-500/15"
+                >
+                  {isPolishing ? (
+                    <>
+                      <Loader2 className="w-3.5 h-3.5 mr-1.5 animate-spin" />
+                      Auditing continuity…
+                    </>
+                  ) : (
+                    <>
+                      <RefreshCw className="w-3.5 h-3.5 mr-1.5" />
+                      {polishAnalysis ? 'Re-run Continuity Audit' : 'Run Continuity Audit'}
+                    </>
+                  )}
+                </Button>
+              )}
             </div>
 
+            {!polishAnalysis || pendingPolish.length === 0 ? (
+              <p className="text-xs text-slate-400">
+                Run a shot-to-shot continuity audit to check prop states, spatial consistency, and action order before rendering.
+              </p>
+            ) : (
+            <>
             {polishAnalysis.notes && (
-              <div className="p-3 bg-gray-800/40 rounded-lg border-l-2 border-emerald-500/50">
-                <p className="text-xs text-gray-300 leading-relaxed italic">"{polishAnalysis.notes}"</p>
+              <div className="p-3 bg-slate-800/50 rounded-lg border-l-2 border-emerald-500/50">
+                <p className="text-xs text-slate-300 leading-relaxed italic">"{polishAnalysis.notes}"</p>
               </div>
             )}
 
@@ -381,12 +412,12 @@ export function SceneRecommendationsDialog({
                 return (
                   <li
                     key={recId}
-                    className="text-xs text-gray-300 flex gap-3 p-2.5 rounded-lg border bg-gray-800/40 border-gray-700/30"
+                    className="text-xs text-slate-300 flex gap-3 p-2.5 rounded-lg border bg-slate-800/40 border-slate-700/40"
                   >
                     <button
                       type="button"
                       onClick={() => onTogglePolishRecommendation?.(sceneIndex, recId, true)}
-                      className="flex-shrink-0 mt-0.5 text-gray-400 hover:text-white"
+                      className="flex-shrink-0 mt-0.5 text-slate-400 hover:text-white"
                       aria-label="Mark fix applied"
                       aria-pressed={false}
                     >
@@ -417,14 +448,14 @@ export function SceneRecommendationsDialog({
                           {rec.priority}
                         </span>
                         {rec.category && (
-                          <span className="inline-flex items-center text-[9px] font-medium px-1.5 py-0.5 rounded bg-gray-700/50 text-gray-400 border border-gray-600/30">
+                          <span className="inline-flex items-center text-[9px] font-medium px-1.5 py-0.5 rounded bg-slate-800 text-slate-400 border border-slate-700">
                             {(POLISH_CATEGORIES as readonly string[]).includes(rec.category)
                               ? t(`polishCategory.${rec.category as PolishCategory}`)
                               : rec.category}
                           </span>
                         )}
                       </div>
-                      {rec.reason && <p className="text-[11px] text-gray-500 mt-1.5">{rec.reason}</p>}
+                      {rec.reason && <p className="text-[11px] text-slate-400 mt-1.5">{rec.reason}</p>}
                     </div>
                   </li>
                 )
@@ -434,6 +465,7 @@ export function SceneRecommendationsDialog({
             <div className="flex items-center gap-3 pt-1">
               {onEditWithPolishRecommendations && (
                 <Button
+                  variant="director"
                   size="sm"
                   onClick={() =>
                     onEditWithPolishRecommendations(
@@ -441,13 +473,15 @@ export function SceneRecommendationsDialog({
                       pendingPolish.map((rec) => rec.text)
                     )
                   }
-                  className="h-8 text-xs bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white rounded-lg"
+                  className="h-8 text-xs font-semibold rounded-lg"
                 >
-                  <Pencil className="w-3.5 h-3.5 mr-1.5" />
+                  <Compass className="w-3.5 h-3.5 mr-1.5" />
                   Scene Director &amp; Apply
                 </Button>
               )}
             </div>
+            </>
+            )}
           </section>
           )}
         </div>

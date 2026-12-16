@@ -70,7 +70,7 @@ export function SeriesContinuityPanel({
     { key: 'story-threads', label: 'Story Threads', icon: <GitBranch className="w-3.5 h-3.5" /> },
     {
       key: 'review-updates',
-      label: 'Review Updates',
+      label: 'Episode Sync',
       icon: <ClipboardCheck className="w-3.5 h-3.5" />,
     },
   ]
@@ -79,16 +79,16 @@ export function SeriesContinuityPanel({
     <div className="space-y-6">
       <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
         <div>
-          <h2 className="text-sm font-bold text-white">Consistency</h2>
-          <p className="mt-1 text-sm text-gray-400">
-            Aesthetics, canon events, and story threads for {seriesTitle}.
+          <h2 className="text-lg font-semibold text-white">Story Consistency</h2>
+          <p className="mt-1 text-sm text-slate-400">
+            Storyline consistency across episodes — visual style rules, key events, story threads, and episode sync for {seriesTitle}.
           </p>
         </div>
           <Link
             href={`/dashboard/series/${seriesId}?tab=reference-library`}
             className="text-sm text-amber-400 hover:text-amber-300 inline-flex items-center gap-1"
           >
-            Cast, locations & props in Continuity
+            Manage Cast, Locations &amp; Props in Visual Continuity
             <ExternalLink className="w-3.5 h-3.5" />
           </Link>
       </div>

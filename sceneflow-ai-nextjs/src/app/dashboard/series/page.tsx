@@ -366,7 +366,7 @@ export default function SeriesPage() {
                   }
                 : () => setIsCreateDialogOpen(true)
             }
-            accent="product"
+            accent="series"
           />
         )}
 

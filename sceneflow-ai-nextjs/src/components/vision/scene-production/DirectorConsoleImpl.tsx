@@ -3013,8 +3013,8 @@ export function DirectorConsoleRoot({
       <div className="p-8 text-center">
         <Clapperboard className="w-16 h-16 mx-auto mb-4 text-slate-500 opacity-30" />
         <h3 className="!text-base !leading-normal font-semibold text-slate-300 mb-2">No Shots Available</h3>
-        <p className="text-sm text-slate-500">
-          Initialize scene production in the Frame step first to create video segments.
+        <p className="text-sm text-slate-400">
+          Generate Stills in Visuals → Stills first to create shots for video clips.
         </p>
       </div>
     )
@@ -3386,7 +3386,7 @@ export function DirectorConsoleRoot({
               effectiveIsUpdatingPrompts
                 ? 'Updating shot prompts — please wait…'
                 : videoClips.some((clip) => clip.status === 'complete' && clip.promptChanged)
-                  ? 'Action needed: One or more clips have "Prompt changed" — run Video Agent to refresh stale clips'
+                  ? 'Action needed: One or more clips have "Prompt changed" — run Clips Agent to refresh stale clips'
                   : tVideoAgent('toolbarTitle')
             }
           >

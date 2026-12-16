@@ -91,19 +91,19 @@ export function SceneMusicCuePanel({
 
   return (
     <div
-      className="p-3 bg-purple-50 dark:bg-purple-900/20 rounded-lg border border-purple-200 dark:border-purple-800"
+      className="p-4 bg-slate-900/70 rounded-xl border border-slate-700/60 border-l-2 border-l-purple-500/70"
       aria-label={`Music cues for scene ${sceneNumber}`}
     >
       <div className="flex items-start justify-between gap-3 mb-3 flex-wrap">
         <div className="min-w-0">
-          <div className="flex items-center gap-2 text-sm font-semibold text-purple-800 dark:text-purple-200">
-            <Music className="w-4 h-4" />
+          <div className="flex items-center gap-2 text-sm font-semibold text-purple-200">
+            <Music className="w-4 h-4 text-purple-400" />
             Score
-            <span className="text-xs font-normal text-gray-600 dark:text-gray-400">
+            <span className="text-xs font-normal text-slate-400">
               {scoredCount} of {cues.length} {cues.length === 1 ? 'cue' : 'cues'} generated
             </span>
           </div>
-          <p className="text-[11px] text-gray-600 dark:text-gray-400 mt-0.5">
+          <p className="text-[11px] text-slate-400 mt-0.5">
             Each cue scores the shots it covers. Shots outside a cue play unscored, and the
             per-shot Music switch overrides any cue.
           </p>
@@ -116,7 +116,7 @@ export function SceneMusicCuePanel({
               void onGenerateAllCues()
             }}
             disabled={busy}
-            className="text-xs px-2.5 py-1.5 bg-purple-600 hover:bg-purple-700 text-white rounded disabled:opacity-50 flex items-center gap-1.5 shrink-0"
+            className="text-xs px-2.5 py-1.5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-md font-medium disabled:opacity-50 flex items-center gap-1.5 shrink-0"
             title={`Generate the ${unscored.length} cue${unscored.length === 1 ? '' : 's'} that have no audio yet`}
           >
             {isGeneratingAll ? (
@@ -141,22 +141,22 @@ export function SceneMusicCuePanel({
           return (
             <div
               key={cue.cueId}
-              className="p-2.5 rounded-md bg-white/70 dark:bg-gray-900/40 border border-purple-200/70 dark:border-purple-800/60"
+              className="p-3 rounded-lg bg-slate-950/60 border border-slate-800"
             >
               <div className="flex items-center gap-2 flex-wrap mb-1">
-                <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-purple-200/70 dark:bg-purple-800/60 text-purple-900 dark:text-purple-100 font-medium tabular-nums">
+                <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-purple-500/15 border border-purple-500/30 text-purple-200 font-medium tabular-nums">
                   {formatMusicCueRange(cue)}
                 </span>
                 {cue.intent && (
-                  <span className="text-xs text-purple-700 dark:text-purple-300 font-medium">
+                  <span className="text-xs text-purple-300 font-medium">
                     {cue.intent}
                   </span>
                 )}
                 <span
-                  className={`text-[10px] px-1.5 py-0.5 rounded ${
+                  className={`text-[10px] px-1.5 py-0.5 rounded-full ${
                     scored
-                      ? 'bg-green-500/20 text-green-700 dark:text-green-400'
-                      : 'bg-gray-500/20 text-gray-600 dark:text-gray-400'
+                      ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30'
+                      : 'bg-slate-800 text-slate-400 border border-slate-700'
                   }`}
                 >
                   {scored ? 'Audio ready' : 'Not scored yet'}
@@ -171,9 +171,9 @@ export function SceneMusicCuePanel({
                         setDirectingCueId(cue.cueId)
                       }}
                       disabled={busy}
-                      className="text-[10px] px-2 py-0.5 rounded-full border border-teal-700/50 text-teal-800 dark:text-teal-200 hover:bg-teal-900/20 inline-flex items-center gap-1 disabled:opacity-50"
+                      className="text-[11px] px-2.5 py-0.5 rounded-md border border-cyan-500/40 bg-cyan-500/10 text-cyan-200 hover:bg-cyan-500/20 inline-flex items-center gap-1 disabled:opacity-50 font-medium"
                     >
-                      <Clapperboard className="w-3 h-3" />
+                      <Clapperboard className="w-3 h-3 text-cyan-300" />
                       {t('open')}
                     </button>
                   )}

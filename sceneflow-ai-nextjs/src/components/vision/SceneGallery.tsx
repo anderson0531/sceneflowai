@@ -754,7 +754,7 @@ export function SceneGallery({
                   <X className="w-4 h-4" />
                 </button>
               </TooltipTrigger>
-              <TooltipContent>{mode === 'screening' ? 'Back to Studio' : 'Close Pre-Vis Studio'}</TooltipContent>
+              <TooltipContent>{mode === 'screening' ? 'Back to Stage' : 'Close Pre-Vis Studio'}</TooltipContent>
             </Tooltip>
           )}
         </div>

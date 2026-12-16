@@ -25,6 +25,8 @@ import {
   RotateCcw,
   Link2,
   Share2,
+  Compass,
+  Target,
 } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
@@ -864,37 +866,37 @@ export default function SeriesStudioPage() {
       archived: tStudio('statusArchived'),
     }[series.status] ?? series.status
 
-  const idleActionClass = 'border border-white/25 text-gray-200 hover:bg-white/5'
+  const idleActionClass = 'border border-slate-700 bg-slate-900/60 text-slate-200 hover:bg-slate-800 hover:text-white'
   const directionActionClass = isEditStorylineOpen
-    ? 'border border-amber-400 bg-amber-500/10 text-amber-100 hover:bg-amber-500/15'
-    : idleActionClass
+    ? 'border border-cyan-400 bg-cyan-500/20 text-cyan-100 hover:bg-cyan-500/25'
+    : 'border border-cyan-500/40 bg-cyan-500/10 text-cyan-200 hover:bg-cyan-500/20 hover:border-cyan-400/60'
   const resonanceActionClass = isResonancePanelOpen
-    ? 'border border-cyan-400 bg-cyan-500/10 text-cyan-100 hover:bg-cyan-500/15'
-    : idleActionClass
+    ? 'border border-purple-400 bg-purple-500/20 text-purple-100 hover:bg-purple-500/25'
+    : 'border border-purple-500/40 bg-purple-500/10 text-purple-200 hover:bg-purple-500/20 hover:border-purple-400/60'
   const seriesTabClass =
-    'text-gray-400 data-[state=active]:bg-white/10 data-[state=active]:text-amber-400'
+    'text-slate-400 data-[state=active]:bg-slate-800/90 data-[state=active]:text-amber-300'
 
   return (
-    <div className="min-h-full bg-gray-950 text-white">
-      <div className="border-b border-white/10 bg-gray-950">
-        <div className="max-w-7xl mx-auto px-4 py-6">
-          <nav aria-label="Breadcrumb" className="mb-4 flex items-center gap-2 text-sm text-gray-400">
+    <div className="min-h-full bg-slate-950 text-slate-50">
+      <div className="border-b border-slate-800 bg-slate-950">
+        <div className="max-w-7xl mx-auto px-4 md:px-8 py-6">
+          <nav aria-label="Breadcrumb" className="mb-4 flex items-center gap-2 text-sm text-slate-400">
             <Link href="/dashboard/series" className="hover:text-white">
               {tStudio('title') || STUDIO_DISPLAY_NAMES.series}
             </Link>
             <span aria-hidden="true">/</span>
-            <span className="truncate text-gray-200">{localizedSeries.title}</span>
+            <span className="truncate text-slate-200">{localizedSeries.title}</span>
           </nav>
 
           <div className="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-6">
             <div className="min-w-0">
               <div className="mb-2 flex items-center gap-3">
                 {localizedSeries.genre ? (
-                  <span className="rounded-full border border-white/10 bg-white/5 px-2.5 py-1 text-xs font-medium text-gray-300">
+                  <span className="rounded-full border border-slate-700 bg-slate-900/70 px-2.5 py-1 text-xs font-medium text-slate-300">
                     {localizedSeries.genre}
                   </span>
                 ) : null}
-                <span className="text-xs text-gray-400">{seriesStatusLabel}</span>
+                <span className="text-xs text-slate-400">{seriesStatusLabel}</span>
                 {isTranslatingSeries ? (
                   <span className="inline-flex items-center gap-1 rounded-full border border-purple-500/30 bg-purple-500/10 px-2 py-0.5 text-[11px] text-purple-200">
                     <Loader2 className="h-3 w-3 animate-spin" />
@@ -902,23 +904,24 @@ export default function SeriesStudioPage() {
                 ) : null}
               </div>
               <div className="group mb-2 flex items-center gap-2">
-                <h1 className="text-3xl font-bold text-white lg:text-4xl">{localizedSeries.title}</h1>
+                <h1 className="text-2xl font-bold text-white md:text-3xl">{localizedSeries.title}</h1>
                 <Button
                   variant="ghost"
                   size="icon"
                   onClick={handleOpenEditTitle}
-                  className="h-8 w-8 rounded-full opacity-0 transition-opacity hover:bg-white/10 group-hover:opacity-100"
+                  className="h-8 w-8 rounded-full opacity-60 transition-opacity hover:bg-slate-800 hover:opacity-100"
                   aria-label="Edit series title"
+                  title="Edit series title"
                 >
-                  <Edit2 className="h-4 w-4 text-gray-400" />
+                  <Edit2 className="h-4 w-4 text-slate-300" />
                 </Button>
               </div>
-              <p className="max-w-xl text-sm text-gray-400 line-clamp-2">
+              <p className="max-w-xl text-sm text-slate-400 line-clamp-2">
                 {displayBible?.logline || localizedSeries.logline || 'Generate a storyline to get started with your series.'}
               </p>
             </div>
 
-            <div className="flex flex-shrink-0 flex-wrap items-center gap-3">
+            <div className="flex flex-shrink-0 flex-wrap items-center gap-2.5">
               {bible?.synopsis ? (
                 <Button
                   variant="outline"
@@ -926,6 +929,7 @@ export default function SeriesStudioPage() {
                   className={directionActionClass}
                   aria-pressed={isEditStorylineOpen}
                 >
+                  <Compass className="h-4 w-4 mr-1.5" />
                   Series Director
                 </Button>
               ) : null}
@@ -935,6 +939,7 @@ export default function SeriesStudioPage() {
                 className={resonanceActionClass}
                 aria-pressed={isResonancePanelOpen}
               >
+                <Target className="h-4 w-4 mr-1.5" />
                 {resonanceAnalysis?.greenlightScore?.score
                   ? `${tDetail('resonance')} · ${resonanceAnalysis.greenlightScore.score}`
                   : tDetail('resonance')}
@@ -958,8 +963,8 @@ export default function SeriesStudioPage() {
                 </TooltipProvider>
               ) : (
                 <Button
+                  variant="primary"
                   onClick={openIdeation}
-                  className="bg-amber-500 text-gray-950 hover:bg-amber-400"
                 >
                   Generate Series
                 </Button>
@@ -978,9 +983,9 @@ export default function SeriesStudioPage() {
       </div>
 
       {/* Main Content */}
-      <div className="max-w-7xl mx-auto px-4 py-6">
-        <Tabs value={activeTab} onValueChange={setActiveTab}>
-          <TabsList className="mb-6 h-auto border-white/10 bg-gray-900/50 p-1">
+      <div className="max-w-7xl mx-auto px-4 md:px-8 py-6">
+        <Tabs accent="series" value={activeTab} onValueChange={setActiveTab}>
+          <TabsList className="mb-6 h-auto border-slate-800 bg-slate-900/70 p-1">
             <TabsTrigger value="overview" className={seriesTabClass}>
               <LayoutGrid className="w-4 h-4" />
               {tDetail('productionBible')}
@@ -2344,8 +2349,8 @@ function EpisodesPanel({
                   <button
                     key={ep.id}
                     onClick={() => onSelectEpisode(ep.id)}
-                    className={`w-full p-4 text-left border-b border-gray-700 hover:bg-gray-750 transition-colors ${
-                      selectedEpisodeId === ep.id ? 'bg-gray-750 border-l-2 border-l-amber-500' : ''
+                    className={`w-full p-4 text-left border-b border-slate-800 hover:bg-slate-800/70 transition-colors ${
+                      selectedEpisodeId === ep.id ? 'bg-slate-800/90 border-l-2 border-l-amber-400' : ''
                     }`}
                   >
                     <div className="flex items-center gap-3">
@@ -2386,7 +2391,7 @@ function EpisodesPanel({
       {/* Episode Detail */}
       <div className="lg:col-span-2">
         {selectedEpisode ? (
-          <div className="bg-gray-800 rounded-xl border border-gray-700 p-6">
+          <div className="bg-slate-900/70 rounded-xl border border-slate-700/60 p-6">
             <div className="flex items-start justify-between mb-6 gap-4">
               <div className="flex-1">
                 <div className="flex flex-wrap items-center gap-2 mb-2">
@@ -2424,23 +2429,22 @@ function EpisodesPanel({
               <div className="flex flex-col items-end gap-3 shrink-0">
                 {selectedEpisode.status === 'blueprint' && !selectedEpisode.projectId && (
                   <Button
+                    variant="ready"
                     onClick={() => onStartEpisode(selectedEpisode.id)}
                     disabled={isStarting}
-                    className="bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-600 hover:to-orange-700"
                   >
                     {isStarting ? (
                       <Loader2 className="w-4 h-4 mr-2 animate-spin" />
                     ) : (
                       <Play className="w-4 h-4 mr-2" />
                     )}
-                    Start Project
+                    Open Blueprint Room
                   </Button>
                 )}
                 {!selectedEpisode.projectId && (
                   <Button
                     variant="outline"
                     onClick={() => void openConnect(selectedEpisode.id)}
-                    className="border-white/25 text-gray-200 hover:bg-white/5"
                   >
                     <Link2 className="w-4 h-4 mr-2" />
                     Connect existing project
@@ -2448,8 +2452,8 @@ function EpisodesPanel({
                 )}
                 {selectedEpisode.projectId && (
                   <Link href={`/dashboard/studio/${selectedEpisode.projectId}?primeBlueprint=true`}>
-                    <Button className="bg-blue-600 hover:bg-blue-700">
-                      Continue Project
+                    <Button variant="primary">
+                      Continue in Blueprint Room
                       <ChevronRight className="w-4 h-4 ml-1" />
                     </Button>
                   </Link>
@@ -2859,14 +2863,14 @@ function EpisodesPanel({
 
 function EpisodeStatusBadge({ status }: { status: string }) {
   const styles = {
-    blueprint: { bg: 'bg-amber-500/20', text: 'text-amber-400' },
-    in_progress: { bg: 'bg-blue-500/20', text: 'text-blue-400' },
-    completed: { bg: 'bg-green-500/20', text: 'text-green-400' }
+    blueprint: { bg: 'bg-cyan-500/15 border border-cyan-500/30', text: 'text-cyan-300' },
+    in_progress: { bg: 'bg-amber-500/15 border border-amber-500/30', text: 'text-amber-300' },
+    completed: { bg: 'bg-emerald-500/15 border border-emerald-500/30', text: 'text-emerald-300' }
   }
   const style = styles[status as keyof typeof styles] || styles.blueprint
 
   return (
-    <span className={`text-xs px-2 py-0.5 rounded-full ${style.bg} ${style.text}`}>
+    <span className={`text-xs px-2 py-0.5 rounded-full capitalize ${style.bg} ${style.text}`}>
       {status.replace('_', ' ')}
     </span>
   )

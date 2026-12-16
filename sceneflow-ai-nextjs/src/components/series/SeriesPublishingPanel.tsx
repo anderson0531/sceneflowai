@@ -540,8 +540,8 @@ export function SeriesPublishingPanel({
               </a>
             </div>
           ) : (
-            <p className="text-xs text-gray-500">
-              Enable the Series Share link in the header to activate the public Premiere Hub URL.
+            <p className="text-xs text-slate-400">
+              Create a Series Share link in the Series Bible tab to activate the public Premiere Hub URL.
             </p>
           )}
 

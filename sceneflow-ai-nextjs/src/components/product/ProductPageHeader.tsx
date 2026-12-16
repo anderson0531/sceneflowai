@@ -2,19 +2,21 @@
 
 import { cn } from '@/lib/utils'
 
-export type ProductAccent = 'product' | 'series' | 'ready'
+export type ProductAccent = 'product' | 'series' | 'blueprint' | 'production' | 'ready'
 
 const accentIconTile: Record<ProductAccent, string> = {
-  product: 'bg-gradient-to-br from-cyan-500/30 to-purple-600/30 border-cyan-500/20 text-cyan-400',
-  series: 'bg-gradient-to-br from-amber-500/30 to-orange-600/30 border-amber-500/20 text-amber-400',
-  ready: 'bg-emerald-500/20 border-emerald-500/30 text-emerald-400',
+  product: 'bg-gradient-to-br from-cyan-500/25 to-indigo-600/25 border-cyan-500/30 text-cyan-300',
+  blueprint: 'bg-gradient-to-br from-cyan-500/25 to-indigo-600/25 border-cyan-500/30 text-cyan-300',
+  series: 'bg-gradient-to-br from-amber-500/25 to-orange-600/25 border-amber-500/30 text-amber-300',
+  production: 'bg-gradient-to-br from-indigo-500/25 to-cyan-600/25 border-indigo-500/30 text-indigo-300',
+  ready: 'bg-emerald-500/20 border-emerald-500/30 text-emerald-300',
 }
 
 const accentEyebrow: Record<ProductAccent, string> = {
-  product:
-    'bg-gradient-to-r from-cyan-500/20 to-purple-500/20 text-cyan-400 border-cyan-500/30',
-  series:
-    'bg-gradient-to-r from-amber-500/20 to-orange-500/20 text-amber-400 border-amber-500/30',
+  product: 'bg-cyan-500/15 text-cyan-300 border-cyan-500/30',
+  blueprint: 'bg-cyan-500/15 text-cyan-300 border-cyan-500/30',
+  series: 'bg-amber-500/15 text-amber-300 border-amber-500/30',
+  production: 'bg-indigo-500/15 text-indigo-300 border-indigo-500/30',
   ready: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30',
 }
 

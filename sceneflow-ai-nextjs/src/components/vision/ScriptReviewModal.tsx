@@ -2752,12 +2752,12 @@ export default function ScriptReviewModal({
                               {isRunningPreVisPrep ? (
                                 <>
                                   <Loader className="w-3.5 h-3.5 mr-1.5 animate-spin" />
-                                  Running Scene Director…
+                                  Running Scene Director Agent…
                                 </>
                               ) : (
                                 <>
                                   <Clapperboard className="w-3.5 h-3.5 mr-1.5" />
-                                  Run Scene Director ({selectedRecCount} in {selectedGroups.length} Scene{selectedGroups.length === 1 ? '' : 's'})
+                                  Run Scene Director Agent ({selectedRecCount} in {selectedGroups.length} Scene{selectedGroups.length === 1 ? '' : 's'})
                                 </>
                               )}
                             </Button>

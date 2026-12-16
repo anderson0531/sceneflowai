@@ -145,7 +145,7 @@ export function GlobalSidebarUnified({ children }: GlobalSidebarProps) {
     [pathname, params?.projectId, currentProject?.id]
   )
   
-  // Section toggle state - initialize from config defaults
+  // Section toggle state - initialize and sync from config defaults across route phases
   const [sectionsOpen, setSectionsOpen] = useState<Record<keyof SectionVisibility, boolean>>({
     workflow: config.sectionDefaults.workflow,
     workflowGuide: config.sectionDefaults.workflowGuide,
@@ -158,6 +158,21 @@ export function GlobalSidebarUnified({ children }: GlobalSidebarProps) {
     projectStats: config.sectionDefaults.projectStats,
     credits: config.sectionDefaults.credits,
   })
+
+  useEffect(() => {
+    setSectionsOpen({
+      workflow: config.sectionDefaults.workflow,
+      workflowGuide: config.sectionDefaults.workflowGuide,
+      proTips: config.sectionDefaults.proTips,
+      progress: config.sectionDefaults.progress,
+      quickActions: config.sectionDefaults.quickActions,
+      reviewScores: config.sectionDefaults.reviewScores,
+      voiceSelector: config.sectionDefaults.voiceSelector ?? false,
+      screeningRoom: config.sectionDefaults.screeningRoom,
+      projectStats: config.sectionDefaults.projectStats,
+      credits: config.sectionDefaults.credits,
+    })
+  }, [config.phase])
   
   const toggleSection = useCallback((section: keyof SectionVisibility) => {
     setSectionsOpen(prev => ({ ...prev, [section]: !prev[section] }))
@@ -325,7 +340,7 @@ export function GlobalSidebarUnified({ children }: GlobalSidebarProps) {
     <div className="flex relative w-full min-h-[calc(100dvh-4rem)] lg:h-[calc(100dvh-4rem)] lg:overflow-hidden">
       <aside
         className={cn(
-          'hidden lg:block shrink-0 border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-950/90 h-full min-h-0 z-30 relative overflow-hidden transition-[width] duration-200 ease-out',
+          'hidden lg:block shrink-0 border-slate-800 bg-slate-950/95 h-full min-h-0 z-30 relative overflow-hidden transition-[width] duration-200 ease-out',
           sidebarVisible ? 'w-64 border-r' : 'w-0 border-transparent'
         )}
         aria-hidden={!sidebarVisible}
@@ -333,16 +348,16 @@ export function GlobalSidebarUnified({ children }: GlobalSidebarProps) {
         <div
           data-vision-scroll-panel
           className={cn(
-            'w-64 h-full min-h-0 overflow-y-auto flex flex-col transition-opacity duration-200',
+            'w-64 h-full min-h-0 overflow-y-auto custom-scrollbar flex flex-col transition-opacity duration-200',
             sidebarVisible ? 'opacity-100' : 'opacity-0 pointer-events-none'
           )}
         >
-          <div className="flex items-center justify-end gap-1 px-2 py-1.5 border-b border-gray-200 dark:border-gray-700">
+          <div className="flex items-center justify-end gap-1 px-2 py-1.5 border-b border-slate-800">
             <Button
               type="button"
               variant="ghost"
               size="sm"
-              className="h-8 w-8 p-0 text-gray-500 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white"
+              className="h-8 w-8 p-0 text-slate-400 hover:text-white"
               onClick={() => persistSidebarVisibility(false)}
               aria-label={tNav('hideSidebar')}
               title={tNav('hideSidebarTitle')}
@@ -351,7 +366,7 @@ export function GlobalSidebarUnified({ children }: GlobalSidebarProps) {
             </Button>
           </div>
           {/* Main Navigation */}
-          <div className="p-4 border-b border-gray-200 dark:border-gray-700">
+          <div className="p-3 border-b border-slate-800">
             <nav className="space-y-1">
               {mainNav.map(item => (
                 <Link
@@ -363,16 +378,16 @@ export function GlobalSidebarUnified({ children }: GlobalSidebarProps) {
                       : undefined
                   }
                   className={cn(
-                    'flex items-center gap-2 py-2 text-sm font-medium rounded-lg transition-colors',
+                    'flex items-center gap-2.5 px-3 py-2 text-sm font-medium rounded-lg transition-colors',
                     pathname === item.href
-                      ? 'bg-sf-primary/15 text-gray-900 dark:text-white'
-                      : 'text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800'
+                      ? 'bg-cyan-500/15 text-white border border-cyan-500/25'
+                      : 'text-slate-400 hover:bg-slate-800/70 hover:text-slate-100 border border-transparent'
                   )}
                 >
-                  {item.key === 'dashboard' && <Home className="w-4 h-4 text-amber-500" />}
-                  {item.key === 'projects' && <FolderOpen className="w-4 h-4 text-yellow-500" />}
-                  {item.key === 'series' && <Library className="w-4 h-4 text-cyan-500" />}
-                  {item.key === 'start' && <Sparkles className="w-4 h-4 text-purple-500" />}
+                  {item.key === 'dashboard' && <Home className="w-4 h-4 text-amber-400" />}
+                  {item.key === 'projects' && <FolderOpen className="w-4 h-4 text-amber-300" />}
+                  {item.key === 'series' && <Library className="w-4 h-4 text-amber-400" />}
+                  {item.key === 'start' && <Sparkles className="w-4 h-4 text-cyan-400" />}
                   <span>{tNav(item.labelKey)}</span>
                 </Link>
               ))}
@@ -380,12 +395,12 @@ export function GlobalSidebarUnified({ children }: GlobalSidebarProps) {
                 <Link
                   href="/dashboard/producer"
                   className={cn(
-                    'flex items-center gap-2 py-2 text-sm font-medium rounded-lg transition-colors',
+                    'flex items-center gap-2.5 px-3 py-2 text-sm font-medium rounded-lg transition-colors',
                     pathname?.startsWith('/dashboard/producer') ||
                       pathname?.startsWith('/dashboard/clients') ||
                       pathname?.startsWith('/dashboard/settings/producer')
-                      ? 'bg-sf-primary/15 text-gray-900 dark:text-white'
-                      : 'text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800'
+                      ? 'bg-cyan-500/15 text-white border border-cyan-500/25'
+                      : 'text-slate-400 hover:bg-slate-800/70 hover:text-slate-100 border border-transparent'
                   )}
                 >
                   <Briefcase className="w-4 h-4 text-indigo-400" />
@@ -395,13 +410,13 @@ export function GlobalSidebarUnified({ children }: GlobalSidebarProps) {
               <Link
                 href="/dashboard/help"
                 className={cn(
-                  'flex items-center gap-2 py-2 text-sm font-medium rounded-lg transition-colors',
+                  'flex items-center gap-2.5 px-3 py-2 text-sm font-medium rounded-lg transition-colors',
                   pathname?.startsWith('/dashboard/help')
-                    ? 'bg-sf-primary/15 text-gray-900 dark:text-white'
-                    : 'text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800'
+                    ? 'bg-cyan-500/15 text-white border border-cyan-500/25'
+                    : 'text-slate-400 hover:bg-slate-800/70 hover:text-slate-100 border border-transparent'
                 )}
               >
-                <GraduationCap className="w-4 h-4 text-emerald-500" />
+                <GraduationCap className="w-4 h-4 text-emerald-400" />
                 <span>{tNav.has('studioAcademy') ? tNav('studioAcademy') : 'Studio Academy'}</span>
               </Link>
             </nav>
@@ -409,21 +424,21 @@ export function GlobalSidebarUnified({ children }: GlobalSidebarProps) {
 
           {/* Workflow Steps - Vertical Stepper */}
           {config.showWorkflowStepper && config.sectionVisibility.workflow && config.workflowSteps && (
-            <div className="p-4 border-b border-gray-200 dark:border-gray-700">
+            <div className="p-4 border-b border-slate-800">
               <button
                 onClick={() => toggleSection('workflow')}
-                className="flex items-center justify-between w-full text-sm font-medium text-gray-600 dark:text-gray-400 mb-3 hover:text-gray-700 dark:hover:text-gray-300 transition-colors"
+                className="flex items-center justify-between w-full text-sm font-medium text-slate-400 mb-3 hover:text-slate-200 transition-colors"
               >
                 <div className="flex items-center gap-2">
-                  <GitBranch className="w-4 h-4 text-cyan-500" />
+                  <GitBranch className="w-4 h-4 text-cyan-400" />
                   <span>{tNav('workflow')}</span>
                 </div>
                 {sectionsOpen.workflow ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
               </button>
               {sectionsOpen.workflow && (
                 <div className="relative">
-                  {/* Vertical connector line */}
-                  <div className="absolute left-[11px] top-4 bottom-4 w-0.5 bg-gradient-to-b from-gray-300 via-sf-primary to-gray-300 dark:from-gray-600 dark:via-sf-primary dark:to-gray-600" />
+                  {/* Vertical connector line aligned to 14px dot center inside px-3 (12px + 7px = 19px) */}
+                  <div className="absolute start-[18px] top-4 bottom-4 w-0.5 bg-gradient-to-b from-slate-700 via-cyan-500/70 to-slate-700" />
                   <nav className="space-y-0 relative">
                     {config.workflowSteps.map(step => {
                       const status = typeof step.status === 'function' ? step.status(projectId || '') : step.status
@@ -567,8 +582,9 @@ export function GlobalSidebarUnified({ children }: GlobalSidebarProps) {
       )}
 
       <main
+        id="main-content"
         className={cn(
-          'flex-1 min-w-0 relative',
+          'flex-1 min-w-0 relative bg-slate-950',
           isVisionProduction
             ? 'min-h-0 h-full overflow-hidden flex flex-col'
             : 'overflow-y-auto overflow-x-hidden',

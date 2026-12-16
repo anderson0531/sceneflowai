@@ -91,9 +91,9 @@ const STATUS_STYLES = {
 }
 
 const EPISODE_STATUS_STYLES = {
-  blueprint: { icon: Sparkles, color: 'text-indigo-400', bg: 'bg-indigo-500/20' },
-  in_progress: { icon: Clock, color: 'text-amber-400', bg: 'bg-amber-500/20' },
-  completed: { icon: CheckCircle, color: 'text-emerald-400', bg: 'bg-emerald-500/20' }
+  blueprint: { icon: Sparkles, color: 'text-cyan-300', bg: 'bg-cyan-500/15' },
+  in_progress: { icon: Clock, color: 'text-amber-300', bg: 'bg-amber-500/15' },
+  completed: { icon: CheckCircle, color: 'text-emerald-300', bg: 'bg-emerald-500/15' }
 }
 
 export function SeriesCard({
@@ -354,7 +354,7 @@ export function SeriesCard({
                     size="sm"
                     className="h-8 px-3 text-xs whitespace-nowrap"
                   >
-                    Open Studio
+                    Open Series Room
                   </Button>
                 </Link>
                 {renderActionsMenu()}
@@ -374,7 +374,7 @@ export function SeriesCard({
         className={`bg-gradient-to-br ${statusStyle.gradient} border ${statusStyle.border} rounded-xl overflow-hidden hover:border-amber-500/50 hover:shadow-lg hover:shadow-amber-500/10 transition-all duration-300 group flex flex-col`}
       >
         {/* Clickable 16:9 Thumbnail Section */}
-        <div className="relative aspect-video bg-gradient-to-br from-gray-800 via-gray-850 to-gray-900 overflow-hidden">
+        <div className="relative aspect-video bg-gradient-to-br from-slate-800 via-slate-900 to-slate-950 overflow-hidden">
           <Link href={`/dashboard/series/${series.id}`} className="block absolute inset-0 z-0">
             {thumbnailUrl ? (
               <Image
@@ -534,7 +534,7 @@ export function SeriesCard({
                 size="sm"
                 className="w-full"
               >
-                Open Studio
+                Open Series Room
               </Button>
             </Link>
             

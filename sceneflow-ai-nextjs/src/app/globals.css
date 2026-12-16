@@ -20,20 +20,32 @@
 }
 
 :root {
-  /* Header tokens */
-  --app-bar-h: 56px;
+  /* Header tokens (matches GlobalHeader h-16 = 64px) */
+  --app-bar-h: 64px;
   --context-bar-h: 48px;
+
+  /* Core Cinema Obsidian surface & accent CSS custom properties */
+  --sf-surface: #0F172A;
+  --sf-surface-light: #1E293B;
+  --sf-primary: #06B6D4;
+  --sf-accent: #6366F1;
+  --sf-border-color: #334155;
+  /* HSL channels for resizable panel handle utilities */
+  --sf-border: 215 25% 27%;
 
   /* Brand palette (SFAI logo — landing/public surfaces) */
   --sf-brand-cyan: #00F2FF;
   --sf-brand-navy: #050A18;
   --sf-brand-purple: #1A0B2E;
+  --sf-brand-gold: #C9A227;
 
-  /* Product contextual accents (dashboard / series / production) */
+  /* Product contextual accents (Series = Amber, Blueprint = Cyan, Production = Indigo, Ready = Emerald) */
   --sf-accent-product-from: #06b6d4;
-  --sf-accent-product-to: #9333ea;
+  --sf-accent-product-to: #6366f1;
   --sf-accent-series-from: #f59e0b;
   --sf-accent-series-to: #ea580c;
+  --sf-accent-production-from: #6366f1;
+  --sf-accent-production-to: #06b6d4;
   --sf-accent-ready: #10b981;
 }
 
@@ -131,30 +143,21 @@
     margin-bottom: 0.875rem;
   }
 
-  /* Default text color for body content with optimized readability */
-  /* Exclude spans inside headings and .landing-surface so Tailwind utilities & inheritance work cleanly */
-  p:not(:where(.landing-surface *)),
-  span:not(h1 span, h2 span, h3 span, h4 span):not(:where(.landing-surface *)),
-  div:not(:where(.landing-surface *)),
-  li:not(:where(.landing-surface *)) {
-    @apply text-gray-100 dark:text-gray-100;
-    font-weight: 400;
-    line-height: 1.7;
-    font-size: 1rem; /* Responsive via html base size: 16-18px */
-  }
-  
-  /* Light mode text */
-  .light p:not(:where(.landing-surface *)),
-  .light span:not(:where(.landing-surface *)),
-  .light div:not(:where(.landing-surface *)),
-  .light li:not(:where(.landing-surface *)) {
-    @apply text-gray-700;
+  /* Default body inheritance — do NOT override span/div colors so buttons, badges, and links inherit cleanly */
+  body {
+    color: #F1F5F9;
   }
 
-  /* Paragraphs with enhanced spacing */
-  p:not(:where([role='dialog'] *, .landing-surface *)) {
+  /* Compact vertical rhythm inside application surfaces (Series, Blueprint, Production) */
+  main :is(h1, h2, h3, h4, p) {
+    margin-bottom: 0;
+  }
+
+  /* Paragraphs with enhanced spacing in editorial/prose contexts only */
+  .prose p,
+  article p:not(:where([role='dialog'] *, .landing-surface *)) {
     margin-bottom: 1.25rem;
-    line-height: 1.75; /* Increased for better readability */
+    line-height: 1.75;
   }
 
   [role='dialog'] p {
@@ -276,35 +279,30 @@
     border-bottom: 2px solid transparent;
   }
 
-  /* Small text with minimum weight for readability */
-  small:not(:where(.landing-surface *)),
-  .text-sm:not(:where(.landing-surface *)),
-  .text-xs:not(:where(.landing-surface *)) {
+  /* Small text — preserve utility color/weight inheritance */
+  small:not(:where(.landing-surface *)) {
     font-weight: 500;
     line-height: 1.5;
-    @apply text-gray-100;
-  }
-  
-  /* Enhanced small text readability - fluid responsive */
-  .text-sm:not(:where(.landing-surface *)) {
-    font-size: clamp(0.875rem, 0.5vw + 0.75rem, 1rem); /* 14px → 16px */
-    line-height: 1.6;
-  }
-  
-  .text-xs:not(:where(.landing-surface *)) {
-    font-size: clamp(0.75rem, 0.5vw + 0.625rem, 0.875rem); /* 12px → 14px */
-    line-height: 1.5;
   }
 
-  /* Large text for emphasis - fluid responsive */
-  .text-lg:not(:where(.landing-surface *)) {
-    font-size: clamp(1.125rem, 1vw + 0.5rem, 1.25rem); /* 18px → 20px */
-    line-height: 1.65;
+  /* Subtle dark scrollbars for studio sidebars and dialog lists */
+  .custom-scrollbar {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(100, 116, 139, 0.45) transparent;
   }
-
-  .text-xl:not(:where(.landing-surface *)) {
-    font-size: clamp(1.25rem, 1.5vw + 0.5rem, 1.5rem); /* 20px → 24px */
-    line-height: 1.6;
+  .custom-scrollbar::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+  .custom-scrollbar::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  .custom-scrollbar::-webkit-scrollbar-thumb {
+    background-color: rgba(100, 116, 139, 0.45);
+    border-radius: 9999px;
+  }
+  .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+    background-color: rgba(148, 163, 184, 0.65);
   }
 
   /* Dialog-scoped text reset - override clamp() for balanced UI in modals */
@@ -839,16 +837,16 @@
 
   /* Resizable Panels Styles */
   [data-panel-resize-handle-id] {
-    background-color: hsl(var(--sf-border));
+    background-color: var(--sf-border-color);
     transition: background-color 0.2s ease;
   }
 
   [data-panel-resize-handle-id]:hover {
-    background-color: hsl(var(--sf-primary));
+    background-color: var(--sf-primary);
   }
 
   [data-panel-resize-handle-id]:active {
-    background-color: hsl(var(--sf-primary));
+    background-color: var(--sf-primary);
   }
 
   /* Ensure panels have proper overflow handling */
@@ -900,18 +898,12 @@
     font-size: inherit !important;
     line-height: inherit !important;
   }
-  /* Responsive app name sizing - professional and balanced */
-  header .app-name-text {
+  /* Responsive app name sizing - allow SceneFlowStudioBrand children to control weight/size */
+  header:not(.sf-brand) .app-name-text {
     font-size: clamp(1.125rem, 1vw + 0.75rem, 1.25rem) !important; /* 18px → 20px */
     line-height: 1.2 !important;
-    font-weight: 700 !important; /* Bold, not extrabold */
+    font-weight: 700 !important;
     letter-spacing: -0.01em !important;
-  }
-  
-  header .app-name-text * {
-    font-size: inherit !important;
-    line-height: inherit !important;
-    font-weight: inherit !important;
   }
 
   /* Landing page section headings - explicit responsive sizing to override base clamp */

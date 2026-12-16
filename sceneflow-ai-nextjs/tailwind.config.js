@@ -26,28 +26,70 @@ module.exports = {
         'condensed': '1.4',
       },
       colors: {
-        // Sophisticated Dark Theme Palette (WCAG AA Compliant)
-        // Backgrounds (The "Black" Style)
-        'sf-background': '#121212',        // Main application background
-        'sf-surface': '#1E1E1E',          // Base surface for cards, menus
-        'sf-surface-light': '#272727',    // Hover states, secondary surfaces
-        'sf-surface-elevated': '#2D2D2D', // Modals, drawers, elevated surfaces
+        // Semantic Shadcn / Radix tokens (Cinema Obsidian dark surface scale)
+        background: '#020617',            // slate-950
+        foreground: '#F8FAFC',            // slate-50
+        card: {
+          DEFAULT: '#0F172A',             // slate-900
+          foreground: '#F8FAFC',
+        },
+        popover: {
+          DEFAULT: '#0F172A',             // slate-900
+          foreground: '#F8FAFC',
+        },
+        primary: {
+          DEFAULT: '#06B6D4',             // cyan-500
+          foreground: '#020617',
+        },
+        secondary: {
+          DEFAULT: '#1E293B',             // slate-800
+          foreground: '#F1F5F9',
+        },
+        muted: {
+          DEFAULT: '#1E293B',             // slate-800
+          foreground: '#94A3B8',          // slate-400
+        },
+        accent: {
+          DEFAULT: '#1E293B',             // slate-800
+          foreground: '#F8FAFC',
+        },
+        destructive: {
+          DEFAULT: '#DC2626',             // red-600
+          foreground: '#FFFFFF',
+        },
+        border: '#334155',                // slate-700
+        input: '#334155',                 // slate-700
+        ring: '#06B6D4',                  // cyan-500
+
+        // Back-compat intermediate grays referenced in legacy cards
+        gray: {
+          750: '#262F3F',
+          850: '#172030',
+        },
+
+        // SceneFlow Dark Theme Palette (aligned to Cinema Obsidian slate scale)
+        'sf-background': '#020617',        // slate-950 - Main application canvas
+        'sf-surface': '#0F172A',          // slate-900 - Cards, panels, menus
+        'sf-surface-dark': '#0B1120',     // Deep surface for controls/secondary buttons
+        'sf-surface-light': '#1E293B',    // slate-800 - Hover states, secondary surfaces
+        'sf-surface-elevated': '#1E293B', // Modals, drawers, elevated surfaces
         
         // Typography (High Contrast for WCAG AA)
-        'sf-text-primary': '#F5F5F5',     // High emphasis - titles, key info
-        'sf-text-secondary': '#B0B0B0',   // Medium emphasis - body text
-        'sf-text-disabled': '#616161',    // Disabled states, placeholders
+        'sf-text-primary': '#F8FAFC',     // High emphasis - titles, key info
+        'sf-text-secondary': '#94A3B8',   // Medium emphasis - body text
+        'sf-text-disabled': '#64748B',    // Disabled states, placeholders
         
         // Borders and Dividers
-        'sf-border': '#3A3A3A',           // Subtle borders, separators
-        'sf-border-strong': '#4A4A4A',    // Stronger borders when needed
+        'sf-border': '#334155',           // slate-700 - Subtle borders, separators
+        'sf-border-strong': '#475569',    // slate-600 - Stronger emphasis
         
-        // Accent Colors (Professional Blue)
-        'sf-primary': '#3B82F6',          // Primary blue for CTAs, links
-        'sf-primary-dark': '#2563EB',     // Darker blue for hover states
-        'sf-primary-light': '#60A5FA',    // Lighter blue for highlights
-        'sf-accent': '#6366F1',           // Indigo for secondary actions
-        'sf-accent-light': '#A5B4FC',     // Light indigo for subtle accents
+        // Accent Colors (Brand Cyan / Indigo)
+        'sf-primary': '#06B6D4',          // Cyan primary interactive accent
+        'sf-primary-dark': '#0891B2',     // Darker cyan for hover states
+        'sf-primary-light': '#22D3EE',    // Lighter cyan for highlights
+        'sf-accent': '#6366F1',           // Indigo for batch agents & secondary accents
+        'sf-accent-light': '#818CF8',     // Light indigo for subtle accents
+        'sf-success': '#10B981',          // Emerald for ready / positive states
 
         // SFAI logo palette (landing / public surfaces — Phase 1)
         'sf-brand-cyan': '#00F2FF',
@@ -56,28 +98,28 @@ module.exports = {
         'sf-brand-gold': '#C9A227',
         
         // Control Elements
-        'sf-control': '#2A2A2A',          // Input backgrounds
-        'sf-control-hover': '#323232',    // Input hover states
+        'sf-control': '#1E293B',          // Input backgrounds
+        'sf-control-hover': '#334155',    // Input hover states
         
         // Focus and Interactive States
-        'sf-focus-ring': 'rgba(0, 191, 165, 0.6)', // Primary focus ring
-        'sf-focus-ring-accent': 'rgba(29, 233, 182, 0.6)', // Accent focus ring
+        'sf-focus-ring': 'rgba(6, 182, 212, 0.55)',       // Cyan focus ring
+        'sf-focus-ring-accent': 'rgba(99, 102, 241, 0.55)', // Indigo focus ring
       },
       // Subtle shadows for elevation-based design
       boxShadow: {
-        'sf-subtle': '0 1px 3px rgba(0, 0, 0, 0.12)',
-        'sf-elevated': '0 4px 12px rgba(0, 0, 0, 0.15)',
-        'sf-modal': '0 8px 32px rgba(0, 0, 0, 0.24)',
+        'sf-subtle': '0 1px 3px rgba(0, 0, 0, 0.2)',
+        'sf-elevated': '0 4px 14px rgba(0, 0, 0, 0.28)',
+        'sf-modal': '0 8px 32px rgba(0, 0, 0, 0.45)',
       },
       // Background images for gradients and atmosphere
       backgroundImage: {
         // Primary CTA Gradient
-        'sf-gradient': 'linear-gradient(90deg, #00BFA5 0%, #1DE9B6 100%)',
+        'sf-gradient': 'linear-gradient(90deg, #06B6D4 0%, #6366F1 100%)',
         // Subtle surface gradients
-        'sf-surface-gradient': 'linear-gradient(180deg, #272727 0%, #1E1E1E 100%)',
-        'sf-control-gradient': 'linear-gradient(180deg, #323232 0%, #2A2A2A 100%)',
+        'sf-surface-gradient': 'linear-gradient(180deg, #1E293B 0%, #0F172A 100%)',
+        'sf-control-gradient': 'linear-gradient(180deg, #1E293B 0%, #0F172A 100%)',
         // Atmospheric radial gradient
-        'sf-radial-atmosphere': 'radial-gradient(circle at center top, rgba(0, 191, 165, 0.08) 0%, rgba(18, 18, 18, 0) 60%)',
+        'sf-radial-atmosphere': 'radial-gradient(circle at center top, rgba(6, 182, 212, 0.06) 0%, rgba(2, 6, 23, 0) 60%)',
       },
       // Custom animations for cinematic experience
       keyframes: {
@@ -106,6 +148,6 @@ module.exports = {
       },
     },
   },
-  plugins: [],
+  plugins: [require('tailwindcss-animate')],
 }
 

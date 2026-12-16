@@ -131,6 +131,8 @@ export type TreatmentCardProps = {
   onOpenCollaborate?: () => void
   /** Opens the side panel on Foundation, where Narrative Reasoning now lives. */
   onOpenFoundation?: () => void
+  /** Opens parent StudioPageClient's canonical Regenerate Blueprint dialog so full reset/hero/AR sync runs. */
+  onOpenRegenerate?: () => void
   /** Persists Blueprint art style changes (preset or custom ArtStyleSpec) to variant, project metadata & Production Stage. */
   onArtStyleChange?: (
     variantId: string,
@@ -175,6 +177,7 @@ export function TreatmentCard({
   startProductionEnabled = true,
   onOpenCollaborate,
   onOpenFoundation,
+  onOpenRegenerate,
   onArtStyleChange,
   projectFormat,
   projectId: projectIdProp,
@@ -1188,6 +1191,7 @@ export function TreatmentCard({
                     )}
                   </div>
                   <Tabs
+                    accent="blueprint"
                     value={activeSection}
                     onValueChange={(next) => setActiveSection(next as BlueprintFixSection)}
                     className="w-full"
@@ -1613,45 +1617,15 @@ export function TreatmentCard({
                           const effectiveBeatStyle = resolveEffectiveBeatArtStyle(v as Record<string, unknown>)
                           return (
                             <div className="inline-flex items-center gap-1.5 flex-wrap">
-                              <select
-                                aria-label="Beat visual art style"
-                                value={currentArtSelectValue}
-                                onChange={(e) => {
-                                  const nextId = e.target.value
-                                  if (nextId === '__custom__') {
-                                    openArtStyleDirector(v as Record<string, any>)
-                                    return
-                                  }
-                                  const nextSpec = buildArtStyleSpecFromPreset(nextId, {
-                                    confirmed: true,
-                                    source: 'blueprint',
-                                  })
-                                  void applyBlueprintArtStyle(v.id, nextId, nextSpec)
-                                }}
-                                disabled={illustratingBeatKey !== null || isSavingArtStyle}
-                                title={`Blueprint Art Style (${effectiveBeatStyle.styleName}) — applies to Beat Illustrations and Production. Recommended for storyline: ${recommended.styleName}`}
-                                className="rounded-lg border border-slate-700/80 bg-slate-900/90 px-2 py-1 text-xs text-slate-200 focus:border-cyan-500/60 focus:outline-none max-w-[210px] truncate"
-                              >
-                                {!resolvedArtPreset && (
-                                  <option value="__custom__">
-                                    Blueprint: {currentArtDisplayLabel}
-                                  </option>
-                                )}
-                                {artStylePresets.map((preset) => (
-                                  <option key={preset.id} value={preset.id}>
-                                    {preset.name}
-                                    {preset.id === recommended.styleId ? ' (Recommended)' : ''}
-                                  </option>
-                                ))}
-                              </select>
                               <button
                                 type="button"
                                 disabled={illustratingBeatKey !== null || isSavingArtStyle}
                                 onClick={() => openArtStyleDirector(v as Record<string, any>)}
-                                className="inline-flex items-center gap-1 rounded-lg border border-slate-700/80 bg-slate-900/90 hover:border-cyan-500/50 hover:text-cyan-200 disabled:opacity-50 px-2 py-1 text-xs text-slate-300 transition"
-                                title="Customize Blueprint & Beat Illustration art style with AI direction"
+                                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700/80 bg-slate-900/90 hover:border-cyan-500/50 hover:text-cyan-200 disabled:opacity-50 px-2.5 py-1 text-xs text-slate-300 transition"
+                                title={`Art Style (${effectiveBeatStyle.styleName}) — customize with AI direction`}
                               >
                                 <Palette className="w-3.5 h-3.5 text-cyan-400" />
+                                <span className="max-w-[140px] truncate">{effectiveBeatStyle.styleName}</span>
                               </button>
                               <button
                                 type="button"
@@ -2032,7 +2006,7 @@ export function TreatmentCard({
                           </div>
                           {characterCount === 0 ? (
                             <div className="rounded-lg border border-amber-500/30 bg-amber-500/5 p-3 text-xs text-amber-200/90">
-                              {t('empty.noCharactersCast', { assistant: ASSISTANT.short })}
+                              {t('empty.noCharactersCast', { assistant: 'Blueprint Director' })}
                             </div>
                           ) : (
                             <div className="space-y-3">
@@ -2228,7 +2202,7 @@ export function TreatmentCard({
                           </div>
                           {continuity.locations.length === 0 ? (
                             <div className="rounded-lg border border-slate-700/60 bg-slate-800/30 p-3 text-xs text-gray-400">
-                              {t('continuity.emptyLocations', { assistant: ASSISTANT.short })}
+                              {t('continuity.emptyLocations', { assistant: 'Blueprint Director' })}
                             </div>
                           ) : (
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
@@ -2333,7 +2307,7 @@ export function TreatmentCard({
                           </div>
                           {continuity.props.length === 0 ? (
                             <div className="rounded-lg border border-slate-700/60 bg-slate-800/30 p-3 text-xs text-gray-400">
-                              {t('continuity.emptyProps', { assistant: ASSISTANT.short })}
+                              {t('continuity.emptyProps', { assistant: 'Blueprint Director' })}
                             </div>
                           ) : (
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
@@ -2457,10 +2431,10 @@ export function TreatmentCard({
             </div>
         </div>
         <Dialog open={regenerateConfirmOpen} onOpenChange={setRegenerateConfirmOpen}>
-          <DialogContent>
+          <DialogContent className="bg-slate-900 border-slate-700 text-slate-50">
             <DialogHeader>
               <DialogTitle>{t('regenerate.confirmTitle')}</DialogTitle>
-              <DialogDescription>{t('regenerate.confirmDescription')}</DialogDescription>
+              <DialogDescription className="text-slate-400">{t('regenerate.confirmDescription')}</DialogDescription>
             </DialogHeader>
             <DialogFooter className="gap-2 sm:gap-0">
               <Button variant="outline" onClick={() => setRegenerateConfirmOpen(false)}>
@@ -2470,7 +2444,11 @@ export function TreatmentCard({
                 className="bg-amber-600 hover:bg-amber-500 text-white"
                 onClick={() => {
                   setRegenerateConfirmOpen(false)
-                  setReimaginOpen(true)
+                  if (onOpenRegenerate) {
+                    onOpenRegenerate()
+                  } else {
+                    setReimaginOpen(true)
+                  }
                 }}
               >
                 <RotateCcw className="h-4 w-4 mr-2" />

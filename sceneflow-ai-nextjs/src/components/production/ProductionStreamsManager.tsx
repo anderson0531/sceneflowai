@@ -1361,16 +1361,16 @@ export function ProductionStreamsManager({
         <div className="flex items-start justify-between gap-4 flex-wrap pt-0.5">
           <div>
             <div className="flex items-center gap-2.5 flex-wrap">
-              <Layers className="w-5 h-5 text-violet-400" />
+              <Layers className="w-5 h-5 text-indigo-400" />
               <h2 className="text-lg font-semibold text-white">Production Streams</h2>
-              <span className="text-xs px-2.5 py-0.5 rounded-full bg-zinc-900 border border-zinc-800 text-zinc-300">
+              <span className="text-xs px-2.5 py-0.5 rounded-full bg-slate-900 border border-slate-700/70 text-slate-300">
                 {summary.totalReadyAssets} ready
                 {summary.totalPublishedAssets > 0
                   ? ` · ${summary.totalPublishedAssets} published`
                   : ''}
               </span>
             </div>
-            <p className="text-xs sm:text-sm text-zinc-400 mt-1 max-w-2xl">
+            <p className="text-xs sm:text-sm text-slate-400 mt-1 max-w-2xl">
               Explore, filter, preview, and publish every deliverable — Pre-Vis, Scenes, Chapters,
               Master, and Promos — across all language streams and take versions.
             </p>
@@ -1399,19 +1399,20 @@ export function ProductionStreamsManager({
               <Button
                 size="sm"
                 variant="outline"
-                className="border-teal-500/45 bg-teal-950/40 text-teal-200 hover:bg-teal-900/50"
+                className="border-cyan-500/35 bg-slate-900/80 text-cyan-200 hover:bg-slate-800"
                 onClick={() => setPropertyExplorerOpen(true)}
               >
-                <Compass className="w-4 h-4 mr-1.5 text-teal-300" />
+                <Compass className="w-4 h-4 mr-1.5 text-cyan-300" />
                 Publish to Property Explorer
               </Button>
             ) : null}
             {onOpenMultilanguageAgent ? (
               <Button
                 size="sm"
+                variant="agent"
                 data-testid="streams-open-multilang-agent-btn"
                 onClick={onOpenMultilanguageAgent}
-                className="bg-gradient-to-r from-cyan-600 to-violet-600 hover:from-cyan-500 hover:to-violet-500 text-white font-medium"
+                className="bg-gradient-to-r from-indigo-600 to-cyan-600 hover:from-indigo-500 hover:to-cyan-500 text-white border-0 font-medium"
               >
                 {isMultilanguageAgentRunning ? (
                   <Loader2 className="w-4 h-4 mr-1.5 animate-spin" />
@@ -1424,7 +1425,7 @@ export function ProductionStreamsManager({
             <Button
               size="sm"
               variant="outline"
-              className="border-zinc-700 text-zinc-200"
+              className="border-slate-700 text-slate-200"
               disabled={addableLanguages.length === 0}
               onClick={() => setAddLanguageOpen((v) => !v)}
             >

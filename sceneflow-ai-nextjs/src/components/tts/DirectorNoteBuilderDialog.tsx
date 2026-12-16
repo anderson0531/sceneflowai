@@ -184,44 +184,44 @@ export function DirectorNoteBuilderDialog({
 
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="max-w-2xl max-h-[85vh] overflow-hidden flex flex-col">
+      <DialogContent className="max-w-2xl max-h-[85vh] overflow-hidden flex flex-col bg-slate-900 border-slate-700 text-slate-50">
         <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
+          <DialogTitle className="flex items-center gap-2 text-white">
             <Sparkles className="w-5 h-5 text-cyan-400" />
             Voice Direction
           </DialogTitle>
-          <DialogDescription>
+          <DialogDescription className="text-slate-400">
             Shape the exact vocal characteristics, tone, and pacing for {name}.
           </DialogDescription>
         </DialogHeader>
 
         <div className="flex-1 overflow-y-auto space-y-4 py-4 pr-2 custom-scrollbar">
-          
-          <div className="flex items-center justify-between bg-cyan-950/20 p-3 rounded-lg border border-cyan-900/30">
-            <div>
-              <h4 className="text-sm font-medium text-cyan-400 flex items-center gap-1.5">
-                <Wand2 className="w-4 h-4" />
-                AI Assistant
-              </h4>
-              <p className="text-xs text-gray-400 mt-0.5">
-                Automatically generate a profile based on {name}'s character sheet.
-              </p>
+          {characterContext ? (
+            <div className="flex items-center justify-between bg-cyan-950/30 p-3 rounded-lg border border-cyan-500/25">
+              <div>
+                <h4 className="text-sm font-medium text-cyan-300 flex items-center gap-1.5">
+                  <Wand2 className="w-4 h-4" />
+                  Voice Director Auto-Fill
+                </h4>
+                <p className="text-xs text-slate-400 mt-0.5">
+                  Automatically generate a profile based on {name}&apos;s character sheet.
+                </p>
+              </div>
+              <Button
+                variant="director"
+                size="sm"
+                onClick={handleAutoFill}
+                disabled={isGenerating}
+              >
+                {isGenerating ? (
+                  <Loader className="w-4 h-4 animate-spin mr-2" />
+                ) : (
+                  <Sparkles className="w-4 h-4 mr-2" />
+                )}
+                Auto-fill
+              </Button>
             </div>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={handleAutoFill}
-              disabled={isGenerating || !characterContext}
-              className="border-cyan-700/50 hover:bg-cyan-900/30 text-cyan-300"
-            >
-              {isGenerating ? (
-                <Loader className="w-4 h-4 animate-spin mr-2" />
-              ) : (
-                <Sparkles className="w-4 h-4 mr-2" />
-              )}
-              Auto-fill
-            </Button>
-          </div>
+          ) : null}
 
           <div className="space-y-4">
             {VOICE_TRAIT_CATEGORIES.map((category) => {
@@ -230,7 +230,7 @@ export function DirectorNoteBuilderDialog({
                 <div key={category.id} className="space-y-2">
                   <button
                     onClick={() => toggleCategory(category.id)}
-                    className="flex items-center justify-between w-full text-sm font-medium text-gray-700 dark:text-gray-300 hover:text-gray-900 dark:hover:text-gray-100"
+                    className="flex items-center justify-between w-full text-sm font-medium text-slate-200 hover:text-white"
                   >
                     <span className="flex items-center gap-2">
                       <span>{category.icon}</span>
@@ -254,7 +254,7 @@ export function DirectorNoteBuilderDialog({
                             className={`px-3 py-1.5 text-xs rounded-full border transition-colors ${
                               isSelected
                                 ? 'bg-cyan-500/20 border-cyan-500/50 text-cyan-300'
-                                : 'bg-gray-100 dark:bg-gray-800 border-gray-200 dark:border-gray-700 hover:bg-gray-200 dark:hover:bg-gray-750'
+                                : 'bg-slate-800 border-slate-700 text-slate-300 hover:bg-slate-700/80 hover:text-white'
                             }`}
                           >
                             {template.label}

@@ -317,7 +317,7 @@ export function ClientOrderStudioBanner({
                   onClick={onStartProduction}
                   className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 px-3.5 py-1.5 text-xs font-semibold text-white"
                 >
-                  Start Production
+                  Go to Production Stage
                 </button>
               )}
             </>

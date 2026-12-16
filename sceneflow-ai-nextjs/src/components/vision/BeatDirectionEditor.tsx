@@ -646,10 +646,10 @@ export function BeatDirectionEditor({
   const directButton = (
     <button
       type="button"
-      className="inline-flex items-center gap-1 rounded border border-teal-800/80 px-2 py-1 text-[11px] text-teal-200 hover:bg-teal-950/40"
+      className="inline-flex items-center gap-1.5 rounded-md border border-cyan-500/40 bg-cyan-500/10 px-2.5 py-1 text-[11px] font-medium text-cyan-200 hover:bg-cyan-500/20 hover:border-cyan-400/60 transition-colors"
       onClick={() => setDirectorOpen(true)}
     >
-      <Clapperboard className="w-3.5 h-3.5" />
+      <Clapperboard className="w-3.5 h-3.5 text-cyan-300" />
       Shot Director
     </button>
   )

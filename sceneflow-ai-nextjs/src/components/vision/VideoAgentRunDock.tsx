@@ -48,7 +48,7 @@ export function VideoAgentRunDock({
 
   return (
     <AgentRunDock
-      title="Video Agent"
+      title="Clips Agent"
       subtitle={subtitle}
       tone={tone}
       items={run.items}

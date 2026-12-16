@@ -351,7 +351,7 @@ export function SeriesResonancePanel({
           ) : (
             <>
               <Sparkles className="w-4 h-4 mr-2" />
-              Audience Resonance
+              Analyze Resonance
             </>
           )}
         </Button>
@@ -499,8 +499,12 @@ export function SeriesResonancePanel({
                 
                 {/* Suggested Action */}
                 {analysis.suggestedAction && !analysis.isProductionReady && (
-                  <p className="mt-3 text-xs text-gray-500 text-center max-w-[200px]">
-                    {analysis.suggestedAction}
+                  <p className="mt-3 text-xs text-slate-400 text-center max-w-[220px]">
+                    {analysis.suggestedAction === 'apply-fixes'
+                      ? 'Apply the high-impact fixes below, then re-analyze to reach 80+.'
+                      : analysis.suggestedAction === 'proceed-to-production'
+                        ? 'Series arc is ready — open episodes in Blueprint Room.'
+                        : analysis.suggestedAction}
                   </p>
                 )}
               </div>
@@ -991,7 +995,7 @@ export function SeriesResonancePanel({
       <VoiceSelectionDialog
         open={voiceSelectorOpen}
         onOpenChange={setVoiceSelectorOpen}
-        provider="elevenlabs"
+        provider="google"
         mode="narrator"
         selectedVoiceId={selectedVoiceId}
         onSelectVoice={(id, name, prompt) => {
@@ -1051,9 +1055,21 @@ function InsightCard({
   isApplied?: boolean
 }) {
   const statusConfig = {
-    strength: { icon: CheckCircle2, color: 'emerald', bg: 'emerald-500/10', border: 'emerald-500/30' },
-    weakness: { icon: AlertTriangle, color: 'amber', bg: 'amber-500/10', border: 'amber-500/30' },
-    neutral: { icon: Lightbulb, color: 'gray', bg: 'slate-500/10', border: 'slate-500/30' }
+    strength: {
+      icon: CheckCircle2,
+      iconClass: 'text-emerald-400',
+      containerClass: 'bg-emerald-500/10 border border-emerald-500/30',
+    },
+    weakness: {
+      icon: AlertTriangle,
+      iconClass: 'text-amber-400',
+      containerClass: 'bg-amber-500/10 border border-amber-500/30',
+    },
+    neutral: {
+      icon: Lightbulb,
+      iconClass: 'text-slate-400',
+      containerClass: 'bg-slate-800/60 border border-slate-700/60',
+    },
   }
   
   const config = statusConfig[insight.status]
@@ -1062,13 +1078,13 @@ function InsightCard({
   return (
     <motion.div
       layout
-      className={`bg-${config.bg} border border-${config.border} rounded-lg overflow-hidden`}
+      className={`${config.containerClass} rounded-lg overflow-hidden`}
     >
       <button
         onClick={onToggle}
         className="w-full px-4 py-3 flex items-center gap-3 text-left"
       >
-        <Icon className={`w-4 h-4 text-${config.color}-400 flex-shrink-0`} />
+        <Icon className={`w-4 h-4 ${config.iconClass} flex-shrink-0`} />
         <div className="flex-1 min-w-0">
           <p className="text-sm font-medium text-white truncate">{insight.title}</p>
           <p className="text-xs text-gray-500 capitalize">

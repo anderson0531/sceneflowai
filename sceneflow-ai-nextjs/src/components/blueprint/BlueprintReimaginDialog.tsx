@@ -396,8 +396,8 @@ export function BlueprintReimaginDialog({
       <DialogContent
         className={
           isReimaginMode
-            ? 'max-w-3xl max-h-[90vh] overflow-y-auto bg-slate-900 border-slate-700'
-            : 'bg-gray-900 border-gray-700 text-white max-w-2xl max-h-[90vh] overflow-y-auto'
+            ? 'max-w-3xl max-h-[90vh] overflow-y-auto custom-scrollbar bg-slate-900 border-slate-700 text-slate-50'
+            : 'max-w-2xl max-h-[90vh] overflow-y-auto custom-scrollbar bg-slate-900 border-slate-700 text-slate-50'
         }
       >
         <DialogHeader>

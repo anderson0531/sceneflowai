@@ -25,15 +25,27 @@ export interface ProductTabListProps {
 }
 
 const activeCountBadge: Record<ProductAccent, string> = {
-  product: 'bg-sf-primary/20 text-sf-primary',
-  series: 'bg-amber-500/20 text-amber-400',
-  ready: 'bg-emerald-500/20 text-emerald-400',
+  product: 'bg-cyan-500/20 text-cyan-300',
+  blueprint: 'bg-cyan-500/20 text-cyan-300',
+  series: 'bg-amber-500/20 text-amber-300',
+  production: 'bg-indigo-500/20 text-indigo-300',
+  ready: 'bg-emerald-500/20 text-emerald-300',
 }
 
 const activePill: Record<ProductAccent, string> = {
-  product: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/30',
-  series: 'bg-amber-500/20 text-amber-300 border-amber-500/30',
-  ready: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/30',
+  product: 'bg-cyan-500/15 text-cyan-200 border-cyan-500/35',
+  blueprint: 'bg-cyan-500/15 text-cyan-200 border-cyan-500/35',
+  series: 'bg-amber-500/15 text-amber-200 border-amber-500/35',
+  production: 'bg-indigo-500/15 text-indigo-200 border-indigo-500/35',
+  ready: 'bg-emerald-500/15 text-emerald-200 border-emerald-500/35',
+}
+
+const activeFolderIcon: Record<ProductAccent, string> = {
+  product: 'text-cyan-400',
+  blueprint: 'text-cyan-400',
+  series: 'text-amber-400',
+  production: 'text-indigo-400',
+  ready: 'text-emerald-400',
 }
 
 const attentionDotClass: Record<ProductTabAttention, string> = {
@@ -71,19 +83,21 @@ export function ProductTabList({
 }: ProductTabListProps) {
   if (variant === 'pill') {
     return (
-      <div className={cn('flex flex-wrap items-center gap-1', className)}>
+      <div role="tablist" className={cn('flex flex-wrap items-center gap-1', className)}>
         {tabs.map((tab) => {
           const isActive = activeKey === tab.key
           return (
             <button
               key={tab.key}
               type="button"
+              role="tab"
+              aria-selected={isActive}
               onClick={() => onChange(tab.key)}
               className={cn(
                 'inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors',
                 isActive
                   ? activePill[accent]
-                  : 'border-transparent text-gray-400 hover:bg-gray-800/60 hover:text-gray-200'
+                  : 'border-transparent text-slate-400 hover:bg-slate-800/70 hover:text-slate-200'
               )}
             >
               {tab.icon}
@@ -93,7 +107,7 @@ export function ProductTabList({
                 <span
                   className={cn(
                     'rounded px-1.5 py-0.5 text-[10px]',
-                    isActive ? activeCountBadge[accent] : 'bg-gray-700/50 text-gray-500'
+                    isActive ? activeCountBadge[accent] : 'bg-slate-800 text-slate-400'
                   )}
                 >
                   {tab.count}
@@ -109,8 +123,9 @@ export function ProductTabList({
 
   return (
     <div
+      role="tablist"
       className={cn(
-        'mb-3 flex flex-shrink-0 items-center overflow-x-auto border-b border-gray-700/50',
+        'mb-3 flex flex-shrink-0 items-center overflow-x-auto border-b border-slate-700/60',
         className
       )}
     >
@@ -121,23 +136,20 @@ export function ProductTabList({
             <button
               key={tab.key}
               type="button"
+              role="tab"
+              aria-selected={isActive}
               onClick={() => onChange(tab.key)}
               className={cn(
                 'relative mr-0.5 flex-shrink-0 rounded-t-lg px-3 py-1.5 text-xs font-medium transition-all',
                 isActive
-                  ? '-mb-px border-x border-t border-gray-600/50 bg-slate-800/80 text-white'
-                  : 'border-transparent bg-slate-900/40 text-slate-400 hover:bg-slate-800/60 hover:text-slate-200'
+                  ? '-mb-px border-x border-t border-slate-700/70 bg-slate-800/90 text-white'
+                  : 'border-transparent bg-slate-900/50 text-slate-400 hover:bg-slate-800/60 hover:text-slate-200'
               )}
             >
               <div className="flex items-center gap-1.5">
                 {tab.icon
-                  ? React.cloneElement(tab.icon as React.ReactElement, {
-                      className: cn(
-                        'w-3 h-3',
-                        isActive && accent === 'series' && 'text-amber-400',
-                        isActive && accent === 'product' && 'text-sf-primary',
-                        isActive && accent === 'ready' && 'text-emerald-400'
-                      ),
+                  ? React.cloneElement(tab.icon as React.ReactElement<{ className?: string }>, {
+                      className: cn('w-3.5 h-3.5', isActive && activeFolderIcon[accent]),
                     })
                   : null}
                 <span>{tab.label}</span>
@@ -146,7 +158,7 @@ export function ProductTabList({
                   <span
                     className={cn(
                       'rounded px-1.5 py-0.5 text-[10px]',
-                      isActive ? activeCountBadge[accent] : 'bg-gray-700/50 text-gray-500'
+                      isActive ? activeCountBadge[accent] : 'bg-slate-800 text-slate-400'
                     )}
                   >
                     {tab.count}

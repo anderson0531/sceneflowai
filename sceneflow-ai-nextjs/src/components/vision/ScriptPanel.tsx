@@ -19,7 +19,7 @@ import { useTranslations } from 'next-intl'
 import { ASSISTANT } from '@/lib/constants/assistant'
 import dynamic from 'next/dynamic'
 import { motion, AnimatePresence } from 'framer-motion'
-import { FileText, Eye, Sparkles, Loader, Loader2, Play, Volume2, VolumeX, Image as ImageIcon, ChevronRight, ChevronUp, ChevronLeft, Music, Mic, Upload, StopCircle, AlertTriangle, ChevronDown, Check, Pause, Download, Zap, Camera, RefreshCw, Trash2, Film, Users, Star, BarChart3, Clock, Image, Printer, Info, Clapperboard, CheckCircle, CheckCircle2, Circle, ArrowRight, Bookmark, BookmarkPlus, BookmarkCheck, BookMarked, Lightbulb, Maximize2, Minimize2, Expand, Bot, PenTool, FolderPlus, Pencil, Layers, List, Calculator, FileCheck, Lock, Palette, Copy, Languages, Globe, Library, ListVideo, Video, Waves, BookOpen, Target, GalleryHorizontal, GitMerge } from 'lucide-react'
+import { FileText, Eye, Sparkles, Loader, Loader2, Play, Volume2, VolumeX, Image as ImageIcon, ChevronRight, ChevronUp, ChevronLeft, Music, Mic, Upload, StopCircle, AlertTriangle, ChevronDown, Check, Pause, Download, Zap, Camera, RefreshCw, Trash2, Film, Users, Star, BarChart3, Clock, Image, Printer, Info, Clapperboard, CheckCircle, CheckCircle2, Circle, ArrowRight, Bookmark, BookmarkPlus, BookmarkCheck, BookMarked, Lightbulb, Maximize2, Minimize2, Expand, Bot, PenTool, FolderPlus, Pencil, Layers, List, Calculator, FileCheck, Lock, Palette, Copy, Languages, Globe, Library, ListVideo, Video, Waves, BookOpen, Target, GalleryHorizontal, GitMerge, Compass } from 'lucide-react'
 import { SceneWorkflowCoPilot, type WorkflowStep } from './SceneWorkflowCoPilot'
 import { SceneWorkflowCoPilotPanel } from './SceneWorkflowCoPilotPanel'
 import {
@@ -3176,34 +3176,8 @@ export function ScriptPanel({ script, onScriptChange, isUpdatingPrompts = false,
             )}
           </div>
           
-          {/* Action Buttons - Right Justified */}
-          <div className="flex items-center gap-2">
-            {onOpenProductionBuilder && (
-              <TooltipProvider>
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={onOpenProductionBuilder}
-                      className="flex items-center gap-2 border-cyan-400/50 bg-gradient-to-r from-cyan-500/15 to-purple-500/15 hover:from-cyan-500/25 hover:to-purple-500/25 text-cyan-200 font-semibold shadow-sm"
-                      title="Production Agent — Build scenes, chapters, Pre-Vis, Clips, Master & Screening Link autonomously"
-                    >
-                      {isProductionAgentRunning ? (
-                        <Loader2 className="w-4 h-4 text-cyan-300 animate-spin" />
-                      ) : (
-                        <Bot className="w-4 h-4 text-cyan-300" />
-                      )}
-                      <span className="text-sm hidden sm:inline">Production Agent</span>
-                    </Button>
-                  </TooltipTrigger>
-                  <TooltipContent>
-                    Autonomous Production Agent: Build Pre-Vis, Clips, Scenes, Master & Promo while you walk away
-                  </TooltipContent>
-                </Tooltip>
-              </TooltipProvider>
-            )}
-
+          {/* Action Buttons - Right Justified (Production Agent lives in top Production bar) */}
+          <div className="flex flex-wrap items-center justify-end gap-2">
             <Button
               variant="outline"
               size="sm"
@@ -3228,7 +3202,7 @@ export function ScriptPanel({ script, onScriptChange, isUpdatingPrompts = false,
               ) : (
                 <Calculator className="w-4 h-4 text-cyan-400" />
               )}
-              <span className="text-sm hidden sm:inline">{tStudio('productionPlan')}</span>
+              <span className="text-xs font-medium hidden sm:inline">{tStudio('productionPlan')}</span>
             </Button>
 
             {onOpenReferences && (
@@ -3243,7 +3217,7 @@ export function ScriptPanel({ script, onScriptChange, isUpdatingPrompts = false,
                       title={tStudio('referenceTooltip')}
                     >
                       <BookOpen className="w-4 h-4 text-cyan-400" />
-                      <span className="text-sm hidden sm:inline">{tStudio('reference')}</span>
+                      <span className="text-xs font-medium hidden sm:inline">{tStudio('reference')}</span>
                     </Button>
                   </TooltipTrigger>
                   <TooltipContent>
@@ -3264,7 +3238,7 @@ export function ScriptPanel({ script, onScriptChange, isUpdatingPrompts = false,
                       className={
                         characterSpellingIssueCount > 0
                           ? 'flex items-center gap-1.5 border-amber-400/60 bg-amber-500/15 hover:bg-amber-500/25 text-amber-200 font-medium'
-                          : 'flex items-center gap-1.5 border-gray-600/50 hover:border-cyan-500/50 hover:bg-cyan-500/10 text-gray-300'
+                          : 'flex items-center gap-1.5 border-slate-700 hover:border-cyan-500/50 hover:bg-cyan-500/10 text-slate-300'
                       }
                       title="Unify inconsistent character spellings across scenes & Cast Library (e.g. Marcus Thorne vs MARCUS)"
                     >
@@ -3275,7 +3249,7 @@ export function ScriptPanel({ script, onScriptChange, isUpdatingPrompts = false,
                             : 'w-4 h-4 text-cyan-400'
                         }
                       />
-                      <span className="text-sm hidden sm:inline">
+                      <span className="text-xs font-medium hidden sm:inline">
                         {characterSpellingIssueCount > 0
                           ? `Fix Names (${characterSpellingIssueCount})`
                           : 'Cast Names'}
@@ -3303,7 +3277,7 @@ export function ScriptPanel({ script, onScriptChange, isUpdatingPrompts = false,
                       title={tStudio('promoTooltip')}
                     >
                       <Clapperboard className="w-4 h-4 text-fuchsia-400" />
-                      <span className="text-sm hidden sm:inline">{tStudio('promo')}</span>
+                      <span className="text-xs font-medium hidden sm:inline">{tStudio('promo')}</span>
                     </Button>
                   </TooltipTrigger>
                   <TooltipContent>
@@ -3326,7 +3300,7 @@ export function ScriptPanel({ script, onScriptChange, isUpdatingPrompts = false,
                     }
                   }}
                   disabled={isGeneratingReviews}
-                  className="flex items-center gap-2 border-purple-500/30 hover:border-purple-500/50 hover:bg-purple-500/10"
+                  className="flex items-center gap-2 border-purple-500/35 bg-purple-500/10 text-purple-200 hover:border-purple-400/60 hover:bg-purple-500/20"
                   title={
                     audienceScore == null
                       ? tStudio('audienceResonanceRunTooltip')
@@ -3334,13 +3308,13 @@ export function ScriptPanel({ script, onScriptChange, isUpdatingPrompts = false,
                   }
                 >
                   {isGeneratingReviews ? (
-                    <Loader2 className="w-4 h-4 text-purple-400 animate-spin" />
+                    <Loader2 className="w-4 h-4 text-purple-300 animate-spin" />
                   ) : (
-                    <Target className="w-4 h-4 text-purple-400" />
+                    <Target className="w-4 h-4 text-purple-300" />
                   )}
-                  <span className="text-sm hidden sm:inline">{tStudio('audienceResonance')}</span>
+                  <span className="text-xs font-medium hidden sm:inline">{tStudio('audienceResonance')}</span>
                   {audienceScore != null && !isGeneratingReviews && (
-                    <span className="text-[10px] px-1.5 py-0.5 rounded bg-purple-500/20 text-purple-300 font-semibold tabular-nums">
+                    <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-purple-500/25 text-purple-200 font-semibold tabular-nums">
                       {audienceScore}
                     </span>
                   )}
@@ -3359,18 +3333,6 @@ export function ScriptPanel({ script, onScriptChange, isUpdatingPrompts = false,
               </div>
             )}
 
-            {/* Production Budget Management Button */}
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setCostCalculatorOpen(true)}
-              className="h-8 w-8 p-0 border-cyan-500/30 hover:border-cyan-500/50 hover:bg-cyan-500/10"
-              title="Open budget calculator to estimate costs"
-              aria-label="Open budget calculator"
-            >
-              <Calculator className="w-4 h-4 text-cyan-400" />
-            </Button>
-
             {/* Resume (Go to Bookmark) Button */}
             {bookmarkedScene && onJumpToBookmark && (
               <Button
@@ -3381,7 +3343,7 @@ export function ScriptPanel({ script, onScriptChange, isUpdatingPrompts = false,
                 title={`Resume at Scene ${bookmarkedScene.sceneNumber || ''}`}
               >
                 <Play className="w-4 h-4 text-amber-400 fill-amber-400" />
-                <span className="text-sm hidden sm:inline">Resume</span>
+                <span className="text-xs font-medium hidden sm:inline">Resume</span>
               </Button>
             )}
 
@@ -3397,20 +3359,6 @@ export function ScriptPanel({ script, onScriptChange, isUpdatingPrompts = false,
               >
                 <FileText className="w-4 h-4 text-indigo-400" />
                 <span className="text-xs font-medium hidden sm:inline">Script</span>
-              </Button>
-            )}
-
-            {/* Review Treatment Button */}
-            {onShowTreatmentReview && (
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={onShowTreatmentReview}
-                className="h-8 w-8 p-0 border-purple-500/30 hover:border-purple-500/50 hover:bg-purple-500/10"
-                title="Review film treatment for script alignment"
-                aria-label="Review film treatment"
-              >
-                <FileCheck className="w-4 h-4 text-purple-400" />
               </Button>
             )}
 
@@ -3438,27 +3386,14 @@ export function ScriptPanel({ script, onScriptChange, isUpdatingPrompts = false,
               </Button>
             )}
 
-            {onRefactorFoundation && (
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={onRefactorFoundation}
-                className="h-8 w-8 p-0 border-amber-500/30 hover:border-amber-500/50 hover:bg-amber-500/10"
-                title="Change art style or aspect ratio in Blueprint"
-                aria-label="Refactor foundation in Blueprint"
-              >
-                <RefreshCw className="w-4 h-4 text-amber-400" />
-              </Button>
-            )}
-
             {/* Translation indicator badge - shown when non-English translations exist */}
             {storedTranslations && Object.keys(storedTranslations).filter(k => k !== 'en' && Object.keys(storedTranslations[k] || {}).length > 0).length > 0 && (
               <TooltipProvider>
                 <Tooltip>
                   <TooltipTrigger asChild>
-                    <div className="flex items-center gap-1.5 px-2 py-1 rounded-md bg-blue-500/10 border border-blue-500/20">
-                      <Globe className="w-3.5 h-3.5 text-blue-400" />
-                      <span className="text-xs text-blue-300">
+                    <div className="flex items-center gap-1.5 px-2 py-1 rounded-md bg-indigo-500/10 border border-indigo-500/25">
+                      <Globe className="w-3.5 h-3.5 text-indigo-300" />
+                      <span className="text-xs text-indigo-200">
                         {Object.keys(storedTranslations).filter(k => k !== 'en' && Object.keys(storedTranslations[k] || {}).length > 0).length} lang
                       </span>
                     </div>
@@ -3470,56 +3405,84 @@ export function ScriptPanel({ script, onScriptChange, isUpdatingPrompts = false,
               </TooltipProvider>
             )}
 
-
-            {/* Translation & Script Tools overflow menu */}
+            {/* Stage Utilities & Script Tools overflow menu */}
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button
                   variant="ghost"
                   size="sm"
-                  className="h-8 w-8 p-0 text-slate-400 hover:text-white hover:bg-white/10"
+                  className="h-8 w-8 p-0 text-slate-400 hover:text-white hover:bg-slate-800/80"
+                  aria-label="More stage tools"
+                  title="More stage tools"
                 >
                   <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="1"/><circle cx="12" cy="5" r="1"/><circle cx="12" cy="19" r="1"/></svg>
                 </Button>
               </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-60 bg-gray-900 border-gray-700">
-                <DropdownMenuLabel className="text-gray-400">Script &amp; Export</DropdownMenuLabel>
+              <DropdownMenuContent align="end" className="w-64 bg-slate-900 border-slate-700">
+                <DropdownMenuLabel className="text-slate-400">Planning &amp; Foundation</DropdownMenuLabel>
+                <DropdownMenuItem
+                  onClick={() => setCostCalculatorOpen(true)}
+                  className="text-slate-200 hover:bg-slate-800 cursor-pointer"
+                >
+                  <Calculator className="w-4 h-4 mr-2 text-cyan-400" />
+                  Budget Calculator...
+                </DropdownMenuItem>
+                {onShowTreatmentReview && (
+                  <DropdownMenuItem
+                    onClick={onShowTreatmentReview}
+                    className="text-slate-200 hover:bg-slate-800 cursor-pointer"
+                  >
+                    <FileCheck className="w-4 h-4 mr-2 text-purple-400" />
+                    Review Blueprint Treatment
+                  </DropdownMenuItem>
+                )}
+                {onRefactorFoundation && (
+                  <DropdownMenuItem
+                    onClick={onRefactorFoundation}
+                    className="text-slate-200 hover:bg-slate-800 cursor-pointer"
+                  >
+                    <RefreshCw className="w-4 h-4 mr-2 text-amber-400" />
+                    Change Art Style / Aspect Ratio...
+                  </DropdownMenuItem>
+                )}
+                <DropdownMenuSeparator className="bg-slate-700" />
+                <DropdownMenuLabel className="text-slate-400">Script &amp; Export</DropdownMenuLabel>
                 <DropdownMenuItem
                   onClick={() => setReportPreviewOpen(true)}
-                  className="text-gray-200 hover:bg-gray-800 cursor-pointer"
+                  className="text-slate-200 hover:bg-slate-800 cursor-pointer"
                 >
                   <FileText className="w-4 h-4 mr-2 text-indigo-400" />
                   Preview &amp; Export Script...
                 </DropdownMenuItem>
                 <DropdownMenuItem
                   onClick={() => setExportDialogOpen(true)}
-                  className="text-gray-200 hover:bg-gray-800 cursor-pointer"
+                  className="text-slate-200 hover:bg-slate-800 cursor-pointer"
                 >
                   <Printer className="w-4 h-4 mr-2 text-purple-400" />
                   Export Storyboard / Direction...
                 </DropdownMenuItem>
-                <DropdownMenuSeparator className="bg-gray-700" />
-                <DropdownMenuLabel className="text-gray-400">Translation Tools</DropdownMenuLabel>
+                <DropdownMenuSeparator className="bg-slate-700" />
+                <DropdownMenuLabel className="text-slate-400">Translation Tools</DropdownMenuLabel>
                 <DropdownMenuItem
                   onClick={handleExportDialogue}
-                  className="text-gray-200 hover:bg-gray-800 cursor-pointer"
+                  className="text-slate-200 hover:bg-slate-800 cursor-pointer"
                 >
                   <Download className="w-4 h-4 mr-2" />
                   Export Script for Translation
                 </DropdownMenuItem>
                 <DropdownMenuItem
                   onClick={() => setTranslationImportOpen(true)}
-                  className="text-gray-200 hover:bg-gray-800 cursor-pointer"
+                  className="text-slate-200 hover:bg-slate-800 cursor-pointer"
                 >
                   <Upload className="w-4 h-4 mr-2" />
                   {tStudio('importTranslation')}
                 </DropdownMenuItem>
-                <DropdownMenuSeparator className="bg-gray-700" />
-                <DropdownMenuLabel className="text-gray-400">Script Management</DropdownMenuLabel>
+                <DropdownMenuSeparator className="bg-slate-700" />
+                <DropdownMenuLabel className="text-slate-400">Script Management</DropdownMenuLabel>
                 {onRegenerateScript && (
                   <DropdownMenuItem
                     onClick={() => onRegenerateScript?.()}
-                    className="text-gray-200 hover:bg-gray-800 cursor-pointer"
+                    className="text-slate-200 hover:bg-slate-800 cursor-pointer"
                   >
                     <RefreshCw className="w-4 h-4 mr-2" />
                     Reset Script to Original
@@ -7599,9 +7562,9 @@ function SceneCard({
                                 e.stopPropagation()
                                 onEditScene(sceneIdx)
                               }}
-                              className={`${sceneToolbarControl} font-medium border border-blue-400/60 text-blue-200 hover:bg-blue-900/30`}
+                              className={`${sceneToolbarControl} font-medium border border-cyan-500/45 bg-cyan-500/10 text-cyan-200 hover:bg-cyan-500/20 hover:border-cyan-400/60`}
                             >
-                              <Pencil className="w-3.5 h-3.5" />
+                              <Compass className="w-3.5 h-3.5 text-cyan-300" />
                               Scene Director
                             </button>
                           </TooltipTrigger>
@@ -7655,7 +7618,7 @@ function SceneCard({
                             e.stopPropagation()
                             if (canOpen) setExpressGenerateAllDialogOpen(true)
                           }}
-                          className={`${sceneToolbarControl} font-medium bg-sky-600 text-white hover:bg-sky-500`}
+                          className={`${sceneToolbarControl} font-medium bg-indigo-600 text-white hover:bg-indigo-500`}
                         >
                           {laneBusy ? (
                             <>

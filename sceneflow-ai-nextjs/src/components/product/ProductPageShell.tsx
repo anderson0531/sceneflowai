@@ -15,7 +15,7 @@ export function ProductPageShell({
   constrained = true,
 }: ProductPageShellProps) {
   return (
-    <div className={cn('min-h-full bg-gray-950 text-white p-4 md:p-8', className)}>
+    <div className={cn('min-h-full bg-slate-950 text-slate-50 p-4 md:p-8', className)}>
       <div className={cn(constrained && 'max-w-7xl mx-auto')}>{children}</div>
     </div>
   )

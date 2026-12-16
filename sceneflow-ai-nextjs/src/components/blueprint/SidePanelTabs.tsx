@@ -143,53 +143,61 @@ export function SidePanelTabs({
   }, [updateTreatmentVariant])
 
   return (
-    <div className="h-full flex flex-col bg-gradient-to-b from-gray-950 via-gray-900 to-gray-950 border-l border-gray-800">
+    <div className="h-full flex flex-col bg-gradient-to-b from-slate-950 via-slate-900 to-slate-950 border-l border-slate-800">
       {/* Header with Tabs */}
-      <div className="flex items-center justify-between px-3 py-2 border-b border-gray-800/60 bg-gray-900/50">
-        <div className="flex items-center gap-1">
+      <div className="flex items-center justify-between px-3 py-2 border-b border-slate-800/80 bg-slate-900/70">
+        <div role="tablist" className="flex items-center gap-1">
           <button
+            role="tab"
+            aria-selected={activeTab === 'resonance'}
             onClick={() => setActiveTab('resonance')}
             className={cn(
               'flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium transition-all',
               activeTab === 'resonance'
                 ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
-                : 'text-gray-400 hover:text-gray-200 hover:bg-gray-800/50'
+                : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/60'
             )}
           >
             <Radar size={14} />
             <span>{t('tabs.resonance')}</span>
           </button>
           <button
+            role="tab"
+            aria-selected={activeTab === 'collaboration'}
             onClick={() => setActiveTab('collaboration')}
             className={cn(
               'flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all',
               activeTab === 'collaboration'
                 ? 'bg-purple-500/20 text-purple-300 border border-purple-500/30'
-                : 'text-gray-400 hover:text-gray-200 hover:bg-gray-800/50'
+                : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/60'
             )}
           >
             <Users size={14} />
             <span>{t('tabs.collaborate')}</span>
           </button>
           <button
+            role="tab"
+            aria-selected={activeTab === 'budget'}
             onClick={() => setActiveTab('budget')}
             className={cn(
               'flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all',
               activeTab === 'budget'
                 ? 'bg-cyan-500/20 text-cyan-300 border border-cyan-500/30'
-                : 'text-gray-400 hover:text-gray-200 hover:bg-gray-800/50'
+                : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/60'
             )}
           >
             <Calculator size={14} />
             <span>Budget</span>
           </button>
           <button
+            role="tab"
+            aria-selected={activeTab === 'reasoning'}
             onClick={() => setActiveTab('reasoning')}
             className={cn(
               'flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all',
               activeTab === 'reasoning'
                 ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30'
-                : 'text-gray-400 hover:text-gray-200 hover:bg-gray-800/50'
+                : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/60'
             )}
           >
             <Lightbulb size={14} />
@@ -199,7 +207,7 @@ export function SidePanelTabs({
         {onClose && (
           <button
             onClick={onClose}
-            className="p-1.5 text-gray-500 hover:text-gray-300 hover:bg-gray-800/50 rounded-lg transition-colors"
+            className="p-1.5 text-slate-400 hover:text-slate-200 hover:bg-slate-800/60 rounded-lg transition-colors"
             title={tc('actions.close')}
             aria-label={tc('actions.close')}
           >
@@ -964,9 +972,9 @@ function CollaborationContent({
                     })
                   }}
                   disabled={selectedRecIds.size === 0 || !onOpenBlueprintRefine}
-                  className="w-full px-3 py-2 rounded-lg bg-emerald-600/90 hover:bg-emerald-500 text-white text-sm font-medium disabled:opacity-50"
+                  className="w-full px-3 py-2 rounded-lg border border-cyan-500/40 bg-cyan-500/15 hover:bg-cyan-500/25 text-cyan-100 text-sm font-medium disabled:opacity-50"
                 >
-                  {t('collab.openAssistant', { assistant: ASSISTANT.short })}
+                  {t('collab.openAssistant', { assistant: 'Blueprint Director' })}
                 </button>
               </div>
             )}

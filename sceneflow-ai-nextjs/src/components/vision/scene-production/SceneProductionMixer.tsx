@@ -6410,24 +6410,24 @@ export function SceneProductionMixer({
     completeRenderableSegments.length > 0 && previewSegments.length === 0
 
   return (
-    <div className="bg-zinc-950 rounded-xl border border-zinc-800 shadow-2xl overflow-hidden">
+    <div className="bg-slate-950 rounded-xl border border-slate-700/60 shadow-2xl overflow-hidden">
       {/* Scene Mixer Header */}
-      <div className="px-4 py-2.5 bg-zinc-900/95 border-b border-zinc-800 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2.5">
+      <div className="px-4 py-2.5 bg-slate-900/95 border-b border-slate-800 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2.5">
         <div className="flex items-center gap-3">
           <div className="w-8 h-8 rounded-lg bg-cyan-500/10 border border-cyan-500/25 flex items-center justify-center">
             <Film className="w-4 h-4 text-cyan-400" />
           </div>
           <div>
             <div className="flex items-center gap-2">
-              <h3 className="!text-sm sm:!text-base !leading-normal !mb-0 font-semibold tracking-tight text-zinc-100">
+              <h3 className="!text-sm sm:!text-base !leading-normal !mb-0 font-semibold tracking-tight text-slate-100">
                 Scene Mixer &amp; Video Stitcher
               </h3>
-              <span className="hidden md:inline-flex items-center px-1.5 py-0.5 rounded bg-zinc-800 border border-zinc-700 text-[9px] font-mono uppercase tracking-wider text-zinc-300">
+              <span className="hidden md:inline-flex items-center px-1.5 py-0.5 rounded bg-slate-800 border border-slate-700 text-[9px] font-mono uppercase tracking-wider text-slate-300">
                 SCENE {sceneNumber} • {previewSegments.length} {previewSegments.length === 1 ? 'SHOT' : 'SHOTS'} • {formatTimeWithMs(timelineDuration)}
               </span>
             </div>
             <p
-              className="text-xs text-zinc-400"
+              className="text-xs text-slate-400"
               title="Non-linear scene finishing console: H.264 MP4 / AAC master export with EBU R128 loudness normalization"
             >
               Trim shots, switch takes, choose transitions, balance audio tracks, and export MP4 video.
