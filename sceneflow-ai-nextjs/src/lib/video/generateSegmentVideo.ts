@@ -46,6 +46,16 @@ import {
 import { isVertexRateLimitMessage, VERTEX_RATE_LIMIT_RETRY_AFTER_SECONDS } from '@/lib/gemini/vertexRateLimit'
 import { isOmniTimeoutOrDeadlineError } from '@/lib/gemini/omniVideoInteractions'
 export { isOmniTimeoutOrDeadlineError }
+import {
+  buildOmniTimeoutActionableDetails,
+  planProfitableOmniTimeoutFailover,
+  type OmniTimeoutFailoverBlockReason,
+} from '@/lib/video/omniTimeoutFailover'
+export {
+  buildOmniTimeoutActionableDetails,
+  planProfitableOmniTimeoutFailover,
+  type OmniTimeoutFailoverBlockReason,
+}
 import { neutralizeReferenceConflictPrompt } from '@/lib/gemini/neutralizeReferenceConflictPrompt'
 import {
   prioritizeAndCapOmniVideoReferences,
@@ -240,6 +250,29 @@ export class SegmentVideoAggregatorNotConfiguredError extends Error {
       'Multiplatform video aggregator is not configured on the server (VIDEO_AGGREGATOR_API_KEY missing)'
     )
     this.name = 'SegmentVideoAggregatorNotConfiguredError'
+  }
+}
+
+export class SegmentVideoOmniTimeoutError extends Error {
+  readonly code = 'OMNI_TIMEOUT_RETRY_OR_UPGRADE'
+  readonly reason: OmniTimeoutFailoverBlockReason
+  readonly method: VideoGenerationMethod
+  readonly resolution: string
+  readonly suggestedActions: readonly string[]
+
+  constructor(args: {
+    message: string
+    reason: OmniTimeoutFailoverBlockReason
+    method: VideoGenerationMethod
+    resolution: string
+    suggestedActions: readonly string[]
+  }) {
+    super(args.message)
+    this.name = 'SegmentVideoOmniTimeoutError'
+    this.reason = args.reason
+    this.method = args.method
+    this.resolution = args.resolution
+    this.suggestedActions = args.suggestedActions
   }
 }
 
@@ -885,30 +918,52 @@ export async function generateSegmentVideoCore(
     })
     executedVertexModel = plannedVertexModel
 
-    // Automatic GA failover: when Preview `gemini-omni-1.2-flash` (`global` Interactions API)
-    // stalls at our 240s poll ceiling or fails with Google's `deadline_exceeded`, fail over once
-    // to GA Veo 3.1 (`veo-3.1-generate-001` on `us-central1`) so the user gets a completed clip.
+    // Profitable-only GA failover: when Preview `gemini-omni-1.2-flash` (`global` Interactions API)
+    // stalls at our 240s poll ceiling or fails with Google's `deadline_exceeded`, ONLY fail over
+    // automatically to `veo-3.1-fast-generate-001` ($0.15/s) when the capped Omni hold covers 100%
+    // of Veo Fast COGS after payment fees. Never silently absorb $0.40/s Veo Premium COGS (e.g. REF
+    // shots or negative-margin 360p/short-duration holds) — instead release the hold (0 credits) and
+    // surface a retry/upgrade prompt.
     if (
       genResult.status === 'FAILED' &&
       isStandardOmni &&
-      isOmniTimeoutOrDeadlineError(genResult.error) &&
-      (method !== 'EXT' || Boolean(videoOptions.startFrame))
+      isOmniTimeoutOrDeadlineError(genResult.error)
     ) {
-      const failoverMethod: VideoGenerationMethod = method === 'EXT' ? 'I2V' : method
-      // Veo 3.1 `referenceImages` (`asset` mode) requires `veo-3.1-generate-001` (`premium`);
-      // for frame/text modes preserve the user's tier (`premium` on Final, `fast` on Draft).
-      const failoverQuality: 'fast' | 'premium' =
-        failoverMethod === 'REF' ? 'premium' : effectiveQualityTier
-      const failoverDuration = clampDurationForVeoPredictLongRunning(effectiveDuration)
-      const failoverResolution =
-        effectiveResolution.toLowerCase() === '4k' ? '1080p' : effectiveResolution
-      const failoverModel = resolveVideoModel(failoverQuality, {
-        durationSeconds: failoverDuration,
-        preferOmni: false,
+      const failoverPlan = planProfitableOmniTimeoutFailover({
+        method,
+        hasStartFrame: Boolean(videoOptions.startFrame),
+        effectiveDuration,
+        effectiveResolution,
       })
 
+      if (!failoverPlan.allowed) {
+        console.warn(
+          `[Segment Video] Omni 1.2 Flash stalled/timed out (${(genResult.error || '').slice(0, 140)}); skipping automatic Veo failover (reason=${failoverPlan.reason}, method=${method}, duration=${effectiveDuration}s, resolution=${effectiveResolution})`
+        )
+        const details = buildOmniTimeoutActionableDetails({
+          reason: failoverPlan.reason,
+          method,
+          resolution: effectiveResolution,
+        })
+        throw new SegmentVideoOmniTimeoutError({
+          message: details.message,
+          reason: failoverPlan.reason,
+          method,
+          resolution: effectiveResolution,
+          suggestedActions: details.suggestedActions,
+        })
+      }
+
+      const {
+        failoverMethod,
+        failoverQuality,
+        failoverModel,
+        failoverDuration,
+        failoverResolution,
+      } = failoverPlan
+
       console.warn(
-        `[Segment Video] Omni 1.2 Flash stalled/timed out (${(genResult.error || '').slice(0, 140)}); failing over to GA ${failoverModel} (method=${failoverMethod}, duration=${failoverDuration}s, resolution=${failoverResolution})`
+        `[Segment Video] Omni 1.2 Flash stalled/timed out (${(genResult.error || '').slice(0, 140)}); failing over to GA ${failoverModel} (method=${failoverMethod}, duration=${failoverDuration}s, resolution=${failoverResolution}, estCogs=$${failoverPlan.estimatedFailoverCogsUsd.toFixed(2)}, minNetRev=$${failoverPlan.worstCaseNetRevenueUsd.toFixed(2)})`
       )
 
       const {
@@ -920,7 +975,7 @@ export async function generateSegmentVideoCore(
         ...baseVeoOptions,
         quality: failoverQuality,
         durationSeconds: failoverDuration,
-        resolution: failoverResolution as '720p' | '1080p',
+        resolution: failoverResolution,
         preferOmni: false,
       }
 

@@ -16,6 +16,11 @@ vi.mock('google-auth-library', () => {
 
 import { waitForVideoCompletion } from '@/lib/gemini/videoClient'
 import { isOmniTimeoutOrDeadlineError } from '@/lib/gemini/omniVideoInteractions'
+import {
+  buildOmniTimeoutActionableDetails,
+  planProfitableOmniTimeoutFailover,
+  WORST_CASE_NET_USD_PER_CREDIT,
+} from '@/lib/video/omniTimeoutFailover'
 
 const completedBody = {
   id: 'abc',
@@ -206,6 +211,101 @@ describe('Omni timeout / deadline_exceeded failover to GA Veo 3.1', () => {
       'utf8'
     )
     expect(genSegSrc).toContain('isOmniTimeoutOrDeadlineError(genResult.error)')
+    expect(genSegSrc).toContain('planProfitableOmniTimeoutFailover')
+    expect(genSegSrc).toContain('SegmentVideoOmniTimeoutError')
     expect(genSegSrc).toContain('preferOmni: false')
+    expect(genSegSrc).not.toContain("failoverMethod === 'REF' ? 'premium'")
+    expect(routeSrc).toContain('SegmentVideoOmniTimeoutError')
+  })
+
+  it('blocks negative-margin Omni failovers (REF, 360p, and 720p 3s→4s clamp) so COGS never exceeds net revenue', () => {
+    // REF requires veo-3.1-generate-001 ($0.40/s) — always blocked for automatic failover
+    for (const res of ['360p', '720p', '1080p', '4k'] as const) {
+      const refPlan = planProfitableOmniTimeoutFailover({
+        method: 'REF',
+        hasStartFrame: true,
+        effectiveDuration: 8,
+        effectiveResolution: res,
+      })
+      expect(refPlan.allowed).toBe(false)
+      if (!refPlan.allowed) {
+        expect(refPlan.reason).toBe('ref_requires_premium_veo')
+      }
+    }
+
+    // 360p Omni hold ($0.068/s rev) cannot profitably cover Veo Fast ($0.15/s)
+    const plan360 = planProfitableOmniTimeoutFailover({
+      method: 'FTV',
+      hasStartFrame: true,
+      effectiveDuration: 8,
+      effectiveResolution: '360p',
+    })
+    expect(plan360.allowed).toBe(false)
+    if (!plan360.allowed) {
+      expect(plan360.reason).toBe('negative_margin_failover')
+    }
+
+    // 720p 3s clamps up to 4s Veo Fast ($0.60 COGS > 61 cr * $0.0085 = $0.5185 worst-case net)
+    const plan720Short = planProfitableOmniTimeoutFailover({
+      method: 'I2V',
+      hasStartFrame: true,
+      effectiveDuration: 3,
+      effectiveResolution: '720p',
+    })
+    expect(plan720Short.allowed).toBe(false)
+    if (!plan720Short.allowed) {
+      expect(plan720Short.reason).toBe('negative_margin_failover')
+    }
+
+    // EXT without startFrame cannot fail over
+    const planExt = planProfitableOmniTimeoutFailover({
+      method: 'EXT',
+      hasStartFrame: false,
+      effectiveDuration: 8,
+      effectiveResolution: '1080p',
+    })
+    expect(planExt.allowed).toBe(false)
+    if (!planExt.allowed) {
+      expect(planExt.reason).toBe('ext_requires_start_frame')
+    }
+
+    // Actionable user guidance confirms zero credits charged & surfaces retry/upgrade options
+    const refDetails = buildOmniTimeoutActionableDetails({
+      reason: 'ref_requires_premium_veo',
+      method: 'REF',
+      resolution: '720p',
+    })
+    expect(refDetails.message).toContain('no credits were charged')
+    expect(refDetails.suggestedActions).toContain('retry_omni')
+    expect(refDetails.suggestedActions).toContain('switch_to_veo_premium')
+  })
+
+  it('allows profitable frame/text Omni failovers strictly onto veo-3.1-fast-generate-001', () => {
+    const profitableCases = [
+      { method: 'FTV' as const, duration: 8, resolution: '720p', expectedRes: '720p' },
+      { method: 'I2V' as const, duration: 10, resolution: '720p', expectedRes: '720p' },
+      { method: 'T2V' as const, duration: 6, resolution: '720p', expectedRes: '720p' },
+      { method: 'FTV' as const, duration: 8, resolution: '1080p', expectedRes: '1080p' },
+      { method: 'EXT' as const, duration: 8, resolution: '1080p', expectedRes: '1080p' },
+      { method: 'I2V' as const, duration: 8, resolution: '4k', expectedRes: '1080p' },
+    ]
+
+    for (const tc of profitableCases) {
+      const plan = planProfitableOmniTimeoutFailover({
+        method: tc.method,
+        hasStartFrame: true,
+        effectiveDuration: tc.duration,
+        effectiveResolution: tc.resolution,
+      })
+      expect(plan.allowed, `${tc.method} ${tc.resolution} ${tc.duration}s should allow fast failover`).toBe(true)
+      if (plan.allowed) {
+        expect(plan.failoverQuality).toBe('fast')
+        expect(plan.failoverModel).toBe('veo-3.1-fast-generate-001')
+        expect(plan.failoverResolution).toBe(tc.expectedRes)
+        expect(plan.estimatedFailoverCogsUsd).toBeLessThanOrEqual(
+          plan.cappedCredits * WORST_CASE_NET_USD_PER_CREDIT
+        )
+      }
+    }
   })
 })

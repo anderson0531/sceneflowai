@@ -19,6 +19,7 @@ import { getBeatChainSegments } from '@/lib/video/veoChainQueue'
 import {
   generateSegmentVideoCore,
   SegmentVideoExtRefRequiredError,
+  SegmentVideoOmniTimeoutError,
   SegmentVideoRateLimitError,
 } from '@/lib/video/generateSegmentVideo'
 import { isVertexContentPolicyError } from '@/lib/generation/contentPolicy'
@@ -286,6 +287,34 @@ export async function POST(
             existingStemStatus: segment.stemSeparation?.status,
             existingStemJobId: segment.stemSeparation?.jobId,
           }),
+        resolveSettlement: async (videoResult, initialQuote) => {
+          if (!videoResult.wasOmniTimeoutFailover || videoResult.generationProvider !== 'vertex') {
+            return {}
+          }
+          const failoverDuration = videoResult.requestedDurationSeconds ?? segmentDuration
+          const failoverQuote = await resolveGenerationQuote({
+            kind: 'clip',
+            provider: 'google_vertex',
+            model: videoResult.videoModel,
+            resolution: videoResult.resolution || segmentResolution,
+            durationSeconds: failoverDuration,
+            audio: true,
+            referenceImageCount: 0,
+          })
+          return {
+            finalCredits: initialQuote
+              ? Math.min(failoverQuote.credits, initialQuote.credits)
+              : failoverQuote.credits,
+            estimatedCogsUsd: failoverQuote.cogsUsd,
+            unitsBilled: failoverDuration,
+            unitType: 'per_second',
+            meta: {
+              wasOmniTimeoutFailover: true,
+              failoverModel: videoResult.videoModel,
+              failoverOperation: failoverQuote.operation,
+            },
+          }
+        },
       })
       const result = meteredPart.result
       totalCreditsCharged += meteredPart.creditsCharged
@@ -342,6 +371,20 @@ export async function POST(
           isRateLimited: true,
         },
         { status: 429 }
+      )
+    }
+    if (error instanceof SegmentVideoOmniTimeoutError) {
+      return NextResponse.json(
+        {
+          success: false,
+          error: error.message,
+          code: error.code,
+          reason: error.reason,
+          retryable: true,
+          creditsCharged: 0,
+          suggestedActions: error.suggestedActions,
+        },
+        { status: 504 }
       )
     }
     if (error instanceof SegmentVideoExtRefRequiredError) {

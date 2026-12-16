@@ -35,6 +35,23 @@ export interface UnbilledRunSample {
   createdAt: string
 }
 
+export interface LowMarginRunSample {
+  id: string
+  route: string
+  provider: string
+  model: string
+  operation: string
+  status: string
+  estimatedCogsUsd: number
+  chargedCredits: number
+  estimatedRevenueUsd: number
+  marginPercent: number
+  /** Dollars of COGS above the max COGS allowed at `minMarginPercent` for this run's revenue. */
+  marginDragUsd: number
+  userId: string | null
+  createdAt: string
+}
+
 export interface BalanceDriftSample {
   userId: string
   userCreditsColumn: number
@@ -64,6 +81,7 @@ export interface CreditAuditReport {
   hourly: WindowEconomics
   daily: WindowEconomics
   unbilledSamples: UnbilledRunSample[]
+  lowMarginSamples: LowMarginRunSample[]
   balanceDriftCount: number
   balanceDriftSamples: BalanceDriftSample[]
   staleHoldsExpired: number
@@ -99,6 +117,9 @@ export interface RunLikeRow {
   created_at: Date | string
 }
 
+const MAX_LOW_MARGIN_SAMPLES = 10
+const MAX_EMAIL_OFFENDING_RUNS = 5
+
 /**
  * Pure computation of window economics and alerts (easily unit-tested without DB).
  */
@@ -106,7 +127,11 @@ export function evaluateWindowEconomics(
   runs: RunLikeRow[],
   windowHours: number,
   thresholds: AuditThresholds = DEFAULT_AUDIT_THRESHOLDS
-): { economics: WindowEconomics; unbilledSamples: UnbilledRunSample[] } {
+): {
+  economics: WindowEconomics
+  unbilledSamples: UnbilledRunSample[]
+  lowMarginSamples: LowMarginRunSample[]
+} {
   let succeededRuns = 0
   let rateLimitedRuns = 0
   let failedRuns = 0
@@ -116,11 +141,15 @@ export function evaluateWindowEconomics(
   let totalPlatformCogsUsd = 0
   let totalChargedCredits = 0
   const unbilledSamples: UnbilledRunSample[] = []
+  const lowMarginCandidates: LowMarginRunSample[] = []
+  const allowedCogsShare = Math.max(0, 1 - thresholds.minMarginPercent / 100)
 
   for (const r of runs) {
     const cogs = Number(r.estimated_cogs_usd || 0)
     const credits = Number(r.charged_credits || 0)
     const isPlatform = r.credential_source !== 'byok'
+    const createdAtIso =
+      r.created_at instanceof Date ? r.created_at.toISOString() : String(r.created_at)
 
     if (r.status === 'succeeded') succeededRuns += 1
     else if (r.status === 'rate_limited') rateLimitedRuns += 1
@@ -129,6 +158,31 @@ export function evaluateWindowEconomics(
 
     if (isPlatform) {
       totalPlatformCogsUsd += cogs
+
+      if (cogs > 0) {
+        const runRevenueUsd = credits * thresholds.blendedUsdPerCredit
+        const runMarginPercent =
+          runRevenueUsd <= 0 ? -100 : ((runRevenueUsd - cogs) / runRevenueUsd) * 100
+        const marginDragUsd = cogs - runRevenueUsd * allowedCogsShare
+
+        if (runMarginPercent < thresholds.minMarginPercent && marginDragUsd > 0) {
+          lowMarginCandidates.push({
+            id: r.id,
+            route: r.route,
+            provider: r.provider,
+            model: r.model,
+            operation: r.operation,
+            status: r.status,
+            estimatedCogsUsd: Number(cogs.toFixed(6)),
+            chargedCredits: credits,
+            estimatedRevenueUsd: Number(runRevenueUsd.toFixed(4)),
+            marginPercent: Number(runMarginPercent.toFixed(1)),
+            marginDragUsd: Number(marginDragUsd.toFixed(4)),
+            userId: r.user_id,
+            createdAt: createdAtIso,
+          })
+        }
+      }
     }
     totalChargedCredits += credits
 
@@ -149,14 +203,19 @@ export function evaluateWindowEconomics(
           status: r.status,
           estimatedCogsUsd: Number(cogs.toFixed(6)),
           userId: r.user_id,
-          createdAt:
-            r.created_at instanceof Date
-              ? r.created_at.toISOString()
-              : String(r.created_at),
+          createdAt: createdAtIso,
         })
       }
     }
   }
+
+  lowMarginCandidates.sort(
+    (a, b) =>
+      b.marginDragUsd - a.marginDragUsd ||
+      b.estimatedCogsUsd - a.estimatedCogsUsd ||
+      b.createdAt.localeCompare(a.createdAt)
+  )
+  const lowMarginSamples = lowMarginCandidates.slice(0, MAX_LOW_MARGIN_SAMPLES)
 
   const estimatedRevenueUsd = totalChargedCredits * thresholds.blendedUsdPerCredit
   const effectiveMarginPercent =
@@ -182,12 +241,14 @@ export function evaluateWindowEconomics(
       effectiveMarginPercent: Number(effectiveMarginPercent.toFixed(2)),
     },
     unbilledSamples,
+    lowMarginSamples,
   }
 }
 
 export function evaluateAuditAlerts(args: {
   hourly: WindowEconomics
   daily: WindowEconomics
+  dailyLowMarginSamples?: LowMarginRunSample[]
   balanceDriftCount: number
   staleHoldsExpired: number
   thresholds?: AuditThresholds
@@ -221,6 +282,7 @@ export function evaluateAuditAlerts(args: {
     args.daily.totalPlatformCogsUsd >= 1 &&
     args.daily.effectiveMarginPercent < t.minMarginPercent
   ) {
+    const offendingRuns = (args.dailyLowMarginSamples ?? []).slice(0, MAX_EMAIL_OFFENDING_RUNS)
     alerts.push({
       severity: args.daily.effectiveMarginPercent < 15 ? 'critical' : 'warning',
       code: 'LOW_ROLLING_MARGIN',
@@ -229,6 +291,7 @@ export function evaluateAuditAlerts(args: {
         marginPercent: args.daily.effectiveMarginPercent,
         totalPlatformCogsUsd: args.daily.totalPlatformCogsUsd,
         estimatedRevenueUsd: args.daily.estimatedRevenueUsd,
+        offendingRuns,
       },
     })
   }
@@ -255,20 +318,53 @@ export function evaluateAuditAlerts(args: {
 }
 
 /**
- * Dispatch alert payload to optional webhook (Slack / Discord / PagerDuty / Ops webhook)
- * AND/OR admin alert email via Resend (`RESEND_API_KEY` + `CREDIT_AUDIT_ALERT_EMAIL`).
+ * Format alert headline and plain-text body for Resend emails & ops webhooks.
+ * Includes the top 5 lowest-margin / highest-COGS-drag runs whenever LOW_ROLLING_MARGIN fires.
  */
-async function dispatchAuditAlerts(report: CreditAuditReport): Promise<void> {
-  if (report.alerts.length === 0) return
-
+export function formatAuditAlertText(
+  report: Pick<CreditAuditReport, 'alerts' | 'daily' | 'lowMarginSamples'>
+): { headline: string; text: string } {
   const isCritical = report.alerts.some((a) => a.severity === 'critical')
   const headline = isCritical
     ? '🚨 SceneFlow Credit Audit CRITICAL Alert'
     : '⚠️ SceneFlow Credit Audit Warning'
 
   const lines = report.alerts.map((a) => `• [${a.severity.toUpperCase()}] ${a.code}: ${a.message}`)
+
+  const lowMarginAlert = report.alerts.find((a) => a.code === 'LOW_ROLLING_MARGIN')
+  const offendingRuns = lowMarginAlert
+    ? (
+        (Array.isArray(lowMarginAlert.details?.offendingRuns)
+          ? (lowMarginAlert.details?.offendingRuns as LowMarginRunSample[])
+          : report.lowMarginSamples) ?? []
+      ).slice(0, MAX_EMAIL_OFFENDING_RUNS)
+    : []
+
+  const offendingLines =
+    offendingRuns.length > 0
+      ? [
+          `Top offending 24h runs (${offendingRuns.length}, ranked by margin drag):`,
+          ...offendingRuns.map(
+            (run, idx) =>
+              `  ${idx + 1}. [${run.status}] ${run.provider}/${run.model} (${run.operation}) — COGS=$${run.estimatedCogsUsd.toFixed(2)} vs Rev=$${run.estimatedRevenueUsd.toFixed(2)} (${run.chargedCredits} cr, ${run.marginPercent.toFixed(1)}% margin, drag=$${run.marginDragUsd.toFixed(2)}) | ${run.route} | id=${run.id} | ${run.createdAt}`
+          ),
+        ]
+      : []
+
   const summaryLine = `24h COGS: $${report.daily.totalPlatformCogsUsd.toFixed(2)} | 24h Rev: $${report.daily.estimatedRevenueUsd.toFixed(2)} | Margin: ${report.daily.effectiveMarginPercent.toFixed(1)}%`
-  const text = [headline, ...lines, summaryLine].join('\n')
+  const text = [headline, ...lines, ...offendingLines, summaryLine].join('\n')
+
+  return { headline, text }
+}
+
+/**
+ * Dispatch alert payload to optional webhook (Slack / Discord / PagerDuty / Ops webhook)
+ * AND/OR admin alert email via Resend (`RESEND_API_KEY` + `CREDIT_AUDIT_ALERT_EMAIL`).
+ */
+async function dispatchAuditAlerts(report: CreditAuditReport): Promise<void> {
+  if (report.alerts.length === 0) return
+
+  const { headline, text } = formatAuditAlertText(report)
 
   const webhookUrl = process.env.CREDIT_AUDIT_ALERT_WEBHOOK_URL?.trim()
   if (webhookUrl) {
@@ -426,6 +522,7 @@ export async function runCreditAudit(options?: {
   const alerts = evaluateAuditAlerts({
     hourly: hourlyEval.economics,
     daily: dailyEval.economics,
+    dailyLowMarginSamples: dailyEval.lowMarginSamples,
     balanceDriftCount,
     staleHoldsExpired,
     thresholds,
@@ -438,6 +535,7 @@ export async function runCreditAudit(options?: {
     hourly: hourlyEval.economics,
     daily: dailyEval.economics,
     unbilledSamples: hourlyEval.unbilledSamples,
+    lowMarginSamples: dailyEval.lowMarginSamples,
     balanceDriftCount,
     balanceDriftSamples,
     staleHoldsExpired,

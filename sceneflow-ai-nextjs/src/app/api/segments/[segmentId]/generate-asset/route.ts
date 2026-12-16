@@ -10,6 +10,7 @@ import {
   SegmentVideoAggregatorNotConfiguredError,
   SegmentVideoKlingAsyncError,
   SegmentVideoKlingNotConfiguredError,
+  SegmentVideoOmniTimeoutError,
   SegmentVideoRateLimitError,
   KlingSafetyGuardBlockedError,
 } from '@/lib/video/generateSegmentVideo'
@@ -1624,9 +1625,12 @@ export async function POST(
       const isRateLimit =
         error instanceof SegmentVideoRateLimitError ||
         Boolean(classifyVertexRateLimitHttp(errMsg))
+      const isOmniTimeout = error instanceof SegmentVideoOmniTimeoutError
       const errCode = isRateLimit
         ? 'RATE_LIMITED'
-        : String(error?.code || error?.name || 'PROVIDER_ERROR').slice(0, 128)
+        : isOmniTimeout
+          ? error.code
+          : String(error?.code || error?.name || 'PROVIDER_ERROR').slice(0, 128)
       if (activeHoldId) {
         await CreditService.releaseHold({
           holdId: activeHoldId,
@@ -1640,8 +1644,8 @@ export async function POST(
       if (activeRunId) {
         await recordProviderRunFinish({
           runId: activeRunId,
-          status: isRateLimit ? 'rate_limited' : 'failed',
-          httpStatus: isRateLimit ? 429 : 500,
+          status: isRateLimit ? 'rate_limited' : isOmniTimeout ? 'timed_out' : 'failed',
+          httpStatus: isRateLimit ? 429 : isOmniTimeout ? 504 : 500,
           errorCode: errCode,
           estimatedCogsUsd: 0,
           chargedCredits: 0,
@@ -1696,6 +1700,21 @@ export async function POST(
           isRateLimited: true,
         },
         { status: 429, headers: { 'Retry-After': String(retryAfter) } }
+      )
+    }
+
+    if (error instanceof SegmentVideoOmniTimeoutError) {
+      return NextResponse.json(
+        {
+          success: false,
+          error: error.message,
+          code: error.code,
+          reason: error.reason,
+          retryable: true,
+          creditsCharged: 0,
+          suggestedActions: error.suggestedActions,
+        },
+        { status: 504 }
       )
     }
 
