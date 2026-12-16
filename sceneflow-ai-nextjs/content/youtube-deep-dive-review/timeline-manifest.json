@@ -1,0 +1,101 @@
+{
+  "trackId": "review",
+  "totalDurationSec": 202.84,
+  "locales": [
+    "en",
+    "es",
+    "pt",
+    "hi",
+    "zh",
+    "ar",
+    "th"
+  ],
+  "slots": [
+    {
+      "id": "rev-ch01-ar-series-blueprint",
+      "order": 1,
+      "youtubeChapterTitle": "Audience Resonance: Series & Blueprint One-Click Fixes",
+      "kind": "screen-capture",
+      "startSec": 0,
+      "endSec": 52.06,
+      "durationSec": 52.06,
+      "promoSegmentSec": 0,
+      "narrationSegmentSec": 52.06,
+      "voOffsetWithinChapterSec": 0.5
+    },
+    {
+      "id": "rev-ch02-ar-production-writers-room",
+      "order": 2,
+      "youtubeChapterTitle": "Production Stage Writers Room: Scene-by-Scene Fixes",
+      "kind": "screen-capture",
+      "startSec": 52.06,
+      "endSec": 94.92,
+      "durationSec": 42.86,
+      "promoSegmentSec": 0,
+      "narrationSegmentSec": 42.86,
+      "voOffsetWithinChapterSec": 0.5
+    },
+    {
+      "id": "rev-ch03-flowdirector-visual-review",
+      "order": 3,
+      "youtubeChapterTitle": "FlowDirector: Visual Review of Stills, Clips & Rendered Scenes",
+      "kind": "screen-capture",
+      "startSec": 94.92,
+      "endSec": 150.74,
+      "durationSec": 55.82,
+      "promoSegmentSec": 0,
+      "narrationSegmentSec": 55.82,
+      "voOffsetWithinChapterSec": 0.5
+    },
+    {
+      "id": "rev-ch04-collaboration-sharing",
+      "order": 4,
+      "youtubeChapterTitle": "Collaboration: Share Series, Blueprint & Screening Room Links",
+      "kind": "screen-capture",
+      "startSec": 150.74,
+      "endSec": 202.84,
+      "durationSec": 52.1,
+      "promoSegmentSec": 0,
+      "narrationSegmentSec": 52.1,
+      "voOffsetWithinChapterSec": 0.5
+    }
+  ],
+  "voDurations": {
+    "rev-ch01-ar-series-blueprint": {
+      "en": 46.56,
+      "es": 58.29,
+      "pt": 54.12,
+      "hi": 51.88,
+      "zh": 64.8,
+      "ar": 61.08,
+      "th": 75.4
+    },
+    "rev-ch02-ar-production-writers-room": {
+      "en": 37.36,
+      "es": 46.68,
+      "pt": 51.36,
+      "hi": 38.56,
+      "zh": 48.24,
+      "ar": 53.64,
+      "th": 49.44
+    },
+    "rev-ch03-flowdirector-visual-review": {
+      "en": 50.32,
+      "es": 58.92,
+      "pt": 64.6,
+      "hi": 53.44,
+      "zh": 70.17,
+      "ar": 69.48,
+      "th": 71.76
+    },
+    "rev-ch04-collaboration-sharing": {
+      "en": 46.6,
+      "es": 59.25,
+      "pt": 67.05,
+      "hi": 47.85,
+      "zh": 66.57,
+      "ar": 70.32,
+      "th": 63.93
+    }
+  }
+}

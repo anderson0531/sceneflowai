@@ -1,0 +1,183 @@
+1
+00:00:00,500 --> 00:00:03,160
+No SceneFlow AI, você nunca começa do zero.
+
+2
+00:00:03,160 --> 00:00:08,100
+A Automação de Base (Baseline Automation) propaga sua intenção criativa de forma
+
+3
+00:00:08,100 --> 00:00:11,800
+fluida de uma etapa para a outra, sem perder a continuidade.
+
+4
+00:00:11,800 --> 00:00:16,930
+Comece com um conceito inicial na "Series Room" (Sala da Série), e o SceneFlow gera
+
+5
+00:00:16,930 --> 00:00:21,740
+uma Bíblia da Série de cinco episódios, com consistência narrativa garantida e
+
+6
+00:00:21,740 --> 00:00:23,900
+referências visuais compartilhadas.
+
+7
+00:00:23,900 --> 00:00:28,900
+Transfira o primeiro episódio para a "Blueprint Room" (Sala de Planejamento), e o
+
+8
+00:00:28,900 --> 00:00:34,090
+roteiro preliminar se expande automaticamente para um tratamento completo, incluindo
+
+9
+00:00:34,090 --> 00:00:38,600
+marcações de ritmo, estilo visual principal e definições de continuidade.
+
+10
+00:00:38,600 --> 00:00:43,720
+Ao avançar para a fase de produção, esse planejamento é convertido em um roteiro de
+
+11
+00:00:43,720 --> 00:00:48,110
+filmagem de vinte e seis cenas — já preenchido com orientações de cena,
+
+12
+00:00:48,110 --> 00:00:53,170
+enquadramentos plano a plano e prompts para imagens estáticas (keyframes) e clipes
+
+13
+00:00:53,170 --> 00:00:57,310
+em movimento, com cada detalhe alinhado ao seu tratamento original.
+
+14
+00:00:59,010 --> 00:01:03,890
+Com o roteiro base definido, os agentes autônomos Indigo permitem produzir na
+
+15
+00:01:03,890 --> 00:01:08,130
+velocidade das redes sociais sem abrir mão da estrutura de estúdio.
+
+16
+00:01:08,130 --> 00:01:13,190
+Ao clicar em "Production Agent" na barra superior, você acessa o orquestrador de
+
+17
+00:01:13,190 --> 00:01:14,460
+episódios completos.
+
+18
+00:01:14,460 --> 00:01:19,780
+Selecione as cenas a serem produzidas, escolha o modo "Draft" para iterações rápidas
+
+19
+00:01:19,780 --> 00:01:24,970
+e econômicas ou o modo "Final" para qualidade de transmissão (broadcast master), e
+
+20
+00:01:24,970 --> 00:01:28,960
+configure a execução simultânea de até quatro fluxos paralelos.
+
+21
+00:01:28,960 --> 00:01:33,970
+Considere o impacto de uma concorrência quádrupla em uma cena com vinte planos:
+
+22
+00:01:33,970 --> 00:01:39,090
+processar quatro gerações simultaneamente reduz o tempo total de processamento em
+
+23
+00:01:39,090 --> 00:01:44,410
+75% — e, caso uma API de origem imponha limites de taxa (rate-limiting), o SceneFlow
+
+24
+00:01:44,410 --> 00:01:49,160
+reduz automaticamente o nível de concorrência de forma segura, garantindo a
+
+25
+00:01:49,160 --> 00:01:51,380
+conclusão bem-sucedida do processo.
+
+26
+00:01:53,080 --> 00:01:57,110
+Prefere automatizar uma cena ou uma camada de mídia de cada vez?
+
+27
+00:01:57,110 --> 00:02:02,280
+Cada cena conta com agentes dedicados dentro do fluxo de trabalho de cinco etapas.
+
+28
+00:02:02,280 --> 00:02:07,510
+Clique em "Scene Agent" para automatizar a preparação, o som e os elementos visuais
+
+29
+00:02:07,510 --> 00:02:10,030
+de uma única cena em uma única operação.
+
+30
+00:02:10,030 --> 00:02:15,330
+Na seção de som, o "Audio Agent" sintetiza todas as falas dos personagens, marcações
+
+31
+00:02:15,330 --> 00:02:18,350
+de narração, efeitos sonoros e trilhas de áudio.
+
+32
+00:02:18,350 --> 00:02:23,590
+Na seção de elementos visuais, o "Stills Agent" e o "Clips Agent" permitem alternar
+
+33
+00:02:23,590 --> 00:02:28,820
+facilmente entre as qualidades de rascunho e final, escolher o modo "Standard" para
+
+34
+00:02:28,820 --> 00:02:34,110
+maior velocidade ou o modo "Creative" para movimentos cinematográficos ancorados aos
+
+35
+00:02:34,110 --> 00:02:39,030
+quadros, além de executar até quatro gerações simultâneas — proporcionando aos
+
+36
+00:02:39,030 --> 00:02:44,320
+criadores de conteúdo para redes sociais uma agilidade impressionante na produção de
+
+37
+00:02:44,320 --> 00:02:45,330
+cenas completas.
+
+38
+00:02:47,030 --> 00:02:52,300
+O segredo por trás da arquitetura de automação do SceneFlow é que todos os agentes
+
+39
+00:02:52,300 --> 00:02:55,450
+gravam dados no mesmo modelo de estúdio editável.
+
+40
+00:02:55,450 --> 00:03:00,730
+Um criador de conteúdo para redes sociais pode pegar uma base inicial, processá-la
+
+41
+00:03:00,730 --> 00:03:05,810
+diretamente pelo Agente de Produção com um nível de simultaneidade quatro vezes
+
+42
+00:03:05,810 --> 00:03:11,020
+maior e entregar um lançamento completo em vários idiomas em uma fração do tempo.
+
+43
+00:03:11,020 --> 00:03:16,360
+Ao mesmo tempo, nada fica preso em uma "caixa preta": a qualquer momento, você pode
+
+44
+00:03:16,360 --> 00:03:21,370
+pausar a automação, inspecionar o prompt de qualquer imagem estática ou clipe,
+
+45
+00:03:21,370 --> 00:03:26,320
+utilizar ferramentas de revisão ou assumir o controle de direção para refinar
+
+46
+00:03:26,320 --> 00:03:28,510
+manualmente as tomadas principais.

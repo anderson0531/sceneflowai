@@ -1,0 +1,241 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Deep Dive: Automation &amp; 4× Concurrent Agents — YouTube Multi-Language Audio Upload Pack</title>
+  <style>
+    body { font-family: Inter, system-ui, sans-serif; background: #020617; color: #e2e8f0; max-width: 980px; margin: 2rem auto; padding: 0 1.25rem; line-height: 1.5; }
+    h1 { color: #f8fafc; font-size: 1.65rem; margin-bottom: 0.25rem; }
+    .sub { color: #94a3b8; margin-top: 0; }
+    .checklist { background: #0f172a; border: 1px solid #1e293b; border-radius: 12px; padding: 1rem 1.25rem; margin: 1.25rem 0 2rem; }
+    .card { background: #0f172a; border: 1px solid #1e293b; border-radius: 12px; padding: 1.25rem; margin-bottom: 1.25rem; }
+    .row { display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap; }
+    h2 { margin: 0; font-size: 1.1rem; color: #f8fafc; }
+    .badge { font-size: 0.7rem; padding: 0.2rem 0.55rem; border-radius: 999px; margin-left: 0.5rem; vertical-align: middle; }
+    .badge.primary { background: rgba(34,211,238,0.18); color: #67e8f9; border: 1px solid rgba(34,211,238,0.4); }
+    .badge.mla { background: rgba(129,140,248,0.18); color: #c7d2fe; border: 1px solid rgba(129,140,248,0.4); }
+    .sync { font-size: 0.8rem; color: #34d399; font-weight: 600; }
+    .files { font-size: 0.85rem; color: #cbd5e1; margin: 0.6rem 0 0.9rem; }
+    code { background: #1e293b; padding: 0.15rem 0.4rem; border-radius: 4px; color: #67e8f9; }
+    label { display: flex; justify-content: space-between; font-size: 0.8rem; color: #94a3b8; margin: 0.65rem 0 0.25rem; }
+    textarea { width: 100%; box-sizing: border-box; background: #020617; color: #f1f5f9; border: 1px solid #334155; border-radius: 8px; padding: 0.6rem; font: 13px/1.45 ui-monospace, SFMono-Regular, monospace; }
+    button { background: #0891b2; color: white; border: none; border-radius: 6px; padding: 0.25rem 0.75rem; font-size: 0.75rem; font-weight: 600; cursor: pointer; }
+    button:hover { background: #06b6d4; }
+  </style>
+</head>
+<body>
+  <h1>Deep Dive: Automation &amp; 4× Concurrent Agents — YouTube MLA Pack</h1>
+  <p class="sub">Example Series: <strong>The Meridian Protocol</strong> · Master Length: <strong>3:29</strong> (209.71s)</p>
+  <div class="checklist">
+    <strong>YouTube Studio Multi-Language Audio Upload Checklist:</strong>
+    <ol>
+      <li>Upload <code>master-en-1080p.mp4</code> in YouTube Studio and paste the English Title, Description (auto-synced chapters), and Tags.</li>
+      <li>Open <strong>Languages</strong> in YouTube Studio and upload <code>captions/walkthrough-en.srt</code>.</li>
+      <li>For <code>ES, PT, HI, ZH, AR, TH</code>: click <strong>Add Language</strong> → upload <code>mla-audio/walkthrough-{lang}.m4a</code>, <code>captions/walkthrough-{lang}.srt</code>, and localized Title &amp; Description.</li>
+    </ol>
+  </div>
+  
+<section class="card" id="loc-en">
+  <div class="row">
+    <h2>English (EN — English (United States)) <span class="badge primary">PRIMARY MASTER</span></h2>
+    <span class="sync">Duration: 209.70s (sync Δ 10ms)</span>
+  </div>
+  <p class="files">
+    <strong>Master Video:</strong> <code>master-en-1080p.mp4</code> · 
+    <strong>Captions:</strong> <code>captions/walkthrough-en.srt</code>
+  </p>
+  <label>Title <button type="button" onclick="copyField('t-en')">Copy</button></label>
+  <textarea id="t-en" rows="2" readonly>SceneFlow AI Deep Dive: Baseline Automation &amp; 4x Concurrent Agents (75% Faster Production)</textarea>
+  <label>Description + Chapters <button type="button" onclick="copyField('d-en')">Copy</button></label>
+  <textarea id="d-en" rows="12" readonly>Go inside SceneFlow AI’s Automation Engine. See how Baseline Automation eliminates the blank page from concept to Series Bible, Blueprint Film Treatment, and a 26-scene Production Script pre-loaded with scene direction, shot direction, still prompts, and clip prompts — then watch how Production Agent, Scene Agent, Audio Agent, Stills Agent, and Clips Agent scale output with Draft vs. Final quality, Standard vs. Creative modes, and 4x concurrent generations (75% reduction in wall-clock processing time).
+
+Try SceneFlow AI free: https://sceneflowai.studio
+
+Switch YouTube Multi-Language Audio (Gear icon -&gt; Audio track): English, Español, Português, हिन्दी, 中文, العربية, ภาษาไทย.
+
+CHAPTERS:
+0:00 Baseline Automation: Concept → Series → Blueprint → Detailed Script
+0:58 Production Agent: Draft vs. Final &amp; 4× Concurrent Runs
+1:52 Scene Agent, Audio Agent, Stills Agent &amp; Clips Agent
+2:46 From Automated Baseline to Selective Creative Control
+</textarea>
+  <label>Tags <button type="button" onclick="copyField('g-en')">Copy</button></label>
+  <textarea id="g-en" rows="2" readonly>SceneFlow AI, AI Video Automation, AI Production Agents, Parallel AI Video Generation, AI Script to Video, Social Media Video Automation, Batch Video Generation, AI Filmmaking Workflow</textarea>
+</section>
+
+<section class="card" id="loc-es">
+  <div class="row">
+    <h2>Español (ES — Spanish (Latin America)) <span class="badge mla">YOUTUBE MLA AUDIO TRACK</span></h2>
+    <span class="sync">Duration: 209.70s (sync Δ 10ms)</span>
+  </div>
+  <p class="files">
+    <strong>MLA Audio Track:</strong> <code>mla-audio/walkthrough-es.m4a</code> · 
+    <strong>Captions:</strong> <code>captions/walkthrough-es.srt</code>
+  </p>
+  <label>Title <button type="button" onclick="copyField('t-es')">Copy</button></label>
+  <textarea id="t-es" rows="2" readonly>Análisis a fondo de SceneFlow AI: Automatización base y 4 veces más agentes simultáneos (producción un 75 % más rápida)</textarea>
+  <label>Description + Chapters <button type="button" onclick="copyField('d-es')">Copy</button></label>
+  <textarea id="d-es" rows="12" readonly>Explora el motor de automatización de SceneFlow AI. Descubre cómo la automatización base elimina la página en blanco en todo el proceso: desde el concepto hasta la biblia de la serie, el tratamiento cinematográfico y un guion de producción de 26 escenas (con indicaciones de dirección de escena y de planos, así como prompts para imágenes fijas y videoclips). Observa también cómo los agentes especializados (Producción, Escena, Audio, Imágenes y Clips) escalan los resultados mediante opciones de calidad (borrador frente a final), modos (estándar frente a creativo) y generación simultánea cuádruple (lo que reduce el tiempo real de procesamiento en un 75 %).
+
+Prueba SceneFlow AI gratis: https://sceneflowai.studio
+
+Cambia el audio multilingüe en YouTube (icono de engranaje -&gt; Pista de audio): inglés, español, portugués, hindi, chino, árabe, tailandés.
+
+CHAPTERS:
+0:00 Automatización base: Concepto → Serie → Esquema → Guion detallado
+0:58 Agente de producción: Borrador frente a versión final y 4 ejecuciones simultáneas
+1:52 Agente de escenas, agente de audio, agente de imágenes fijas y agente de clips
+2:46 De la base automatizada al control creativo selectivo
+</textarea>
+  <label>Tags <button type="button" onclick="copyField('g-es')">Copy</button></label>
+  <textarea id="g-es" rows="2" readonly>SceneFlow AI, AI Video Automation, AI Production Agents, Parallel AI Video Generation, AI Script to Video, Social Media Video Automation, Batch Video Generation, AI Filmmaking Workflow</textarea>
+</section>
+
+<section class="card" id="loc-pt">
+  <div class="row">
+    <h2>Português (Brasil) (PT — Portuguese (Brazil)) <span class="badge mla">YOUTUBE MLA AUDIO TRACK</span></h2>
+    <span class="sync">Duration: 209.70s (sync Δ 10ms)</span>
+  </div>
+  <p class="files">
+    <strong>MLA Audio Track:</strong> <code>mla-audio/walkthrough-pt.m4a</code> · 
+    <strong>Captions:</strong> <code>captions/walkthrough-pt.srt</code>
+  </p>
+  <label>Title <button type="button" onclick="copyField('t-pt')">Copy</button></label>
+  <textarea id="t-pt" rows="2" readonly>Análise aprofundada do SceneFlow AI: Automação de base e 4x mais agentes simultâneos (produção 75% mais rápida)</textarea>
+  <label>Description + Chapters <button type="button" onclick="copyField('d-pt')">Copy</button></label>
+  <textarea id="d-pt" rows="12" readonly>Conheça o motor de automação do SceneFlow AI. Veja como a Automação de Base elimina a página em branco, indo do conceito à Bíblia da Série, ao Tratamento de Filme e a um Roteiro de Produção de 26 cenas — já pré-carregado com orientações de cena e enquadramento, além de prompts para imagens estáticas e clipes. Em seguida, observe como os agentes de Produção, Cena, Áudio, Imagens e Clipes escalam a produção com opções de qualidade (Rascunho vs. Final), modos (Padrão vs. Criativo) e geração simultânea quádrupla (redução de 75% no tempo de processamento).
+
+Experimente o SceneFlow AI gratuitamente: https://sceneflowai.studio
+
+Alterne o áudio multilíngue no YouTube (ícone de engrenagem -&gt; Faixa de áudio): Inglês, Espanhol, Português, Hindi, Chinês, Árabe, Tailandês.
+
+CHAPTERS:
+0:00 Automação de Base: Conceito → Série → Projeto → Roteiro Detalhado
+0:58 Agente de Produção: Rascunho vs. Final e 4 Execuções Simultâneas
+1:52 Agente de Cena, Agente de Áudio, Agente de Imagens Estáticas e Agente de Clipes
+2:46 Da base automatizada ao controle criativo seletivo
+</textarea>
+  <label>Tags <button type="button" onclick="copyField('g-pt')">Copy</button></label>
+  <textarea id="g-pt" rows="2" readonly>SceneFlow AI, AI Video Automation, AI Production Agents, Parallel AI Video Generation, AI Script to Video, Social Media Video Automation, Batch Video Generation, AI Filmmaking Workflow</textarea>
+</section>
+
+<section class="card" id="loc-hi">
+  <div class="row">
+    <h2>हिन्दी (HI — Hindi) <span class="badge mla">YOUTUBE MLA AUDIO TRACK</span></h2>
+    <span class="sync">Duration: 209.70s (sync Δ 10ms)</span>
+  </div>
+  <p class="files">
+    <strong>MLA Audio Track:</strong> <code>mla-audio/walkthrough-hi.m4a</code> · 
+    <strong>Captions:</strong> <code>captions/walkthrough-hi.srt</code>
+  </p>
+  <label>Title <button type="button" onclick="copyField('t-hi')">Copy</button></label>
+  <textarea id="t-hi" rows="2" readonly>SceneFlow AI की गहरी जानकारी: बेसलाइन ऑटोमेशन और 4 गुना एक साथ काम करने वाले एजेंट्स (75% तेज़ प्रोडक्शन)</textarea>
+  <label>Description + Chapters <button type="button" onclick="copyField('d-hi')">Copy</button></label>
+  <textarea id="d-hi" rows="12" readonly>SceneFlow AI के ऑटोमेशन इंजन को देखें। जानें कि कैसे 'बेसलाइन ऑटोमेशन' कॉन्सेप्ट से लेकर सीरीज़ बाइबिल, ब्लूप्रिंट फ़िल्म ट्रीटमेंट और 26-सीन वाली प्रोडक्शन स्क्रिप्ट (जिसमें सीन डायरेक्शन, शॉट डायरेक्शन, स्टिल प्रॉम्प्ट और क्लिप प्रॉम्प्ट पहले से शामिल हों) तक के सफ़र में खाली पन्ने की ज़रूरत को खत्म कर देता है — फिर देखें कि कैसे प्रोडक्शन एजेंट, सीन एजेंट, ऑडियो एजेंट, स्टिल्स एजेंट और क्लिप्स एजेंट ड्राफ़्ट बनाम फ़ाइनल क्वालिटी, स्टैंडर्ड बनाम क्रिएटिव मोड और 4 गुना एक साथ जनरेशन (प्रोसेसिंग समय में 75% की कमी) के साथ आउटपुट को बढ़ाते हैं।
+
+SceneFlow AI को मुफ़्त में आज़माएँ: https://sceneflowai.studio
+
+YouTube पर मल्टी-लैंग्वेज ऑडियो बदलें (गियर आइकन -&gt; ऑडियो ट्रैक): English, Español, Português, हिन्दी, 中文, العربية, ภาษาไทย.
+
+CHAPTERS:
+0:00 बेसलाइन ऑटोमेशन: कॉन्सेप्ट → सीरीज़ → ब्लूप्रिंट → डिटेल्ड स्क्रिप्ट
+0:58 प्रोडक्शन एजेंट: ड्राफ़्ट बनाम फ़ाइनल और 4× एक साथ चलने वाले रन
+1:52 सीन एजेंट, ऑडियो एजेंट, स्टिल्स एजेंट और क्लिप्स एजेंट
+2:46 ऑटोमेटेड बेसलाइन से चुनिंदा क्रिएटिव कंट्रोल तक
+</textarea>
+  <label>Tags <button type="button" onclick="copyField('g-hi')">Copy</button></label>
+  <textarea id="g-hi" rows="2" readonly>SceneFlow AI, AI Video Automation, AI Production Agents, Parallel AI Video Generation, AI Script to Video, Social Media Video Automation, Batch Video Generation, AI Filmmaking Workflow</textarea>
+</section>
+
+<section class="card" id="loc-zh">
+  <div class="row">
+    <h2>中文（简体） (ZH — Chinese (Simplified)) <span class="badge mla">YOUTUBE MLA AUDIO TRACK</span></h2>
+    <span class="sync">Duration: 209.70s (sync Δ 10ms)</span>
+  </div>
+  <p class="files">
+    <strong>MLA Audio Track:</strong> <code>mla-audio/walkthrough-zh.m4a</code> · 
+    <strong>Captions:</strong> <code>captions/walkthrough-zh.srt</code>
+  </p>
+  <label>Title <button type="button" onclick="copyField('t-zh')">Copy</button></label>
+  <textarea id="t-zh" rows="2" readonly>SceneFlow AI 深度解析：基准自动化与 4 倍并发智能体（生产效率提升 75%）</textarea>
+  <label>Description + Chapters <button type="button" onclick="copyField('d-zh')">Copy</button></label>
+  <textarea id="d-zh" rows="12" readonly>深入了解 SceneFlow AI 的自动化引擎。见证“基准自动化”（Baseline Automation）如何消除从创意构思到系列剧集大纲（Series Bible）、蓝图式剧本大纲（Blueprint Film Treatment）以及包含场景指令、镜头指令、静态图像提示词及视频片段提示词的 26 场制作剧本（Production Script）这一过程中的空白起步难题；随后，观察制作、场景、音频、静态图像及视频片段等各类智能代理（Agent）如何通过草稿与成片质量、标准与创意模式以及 4 倍并发生成能力（将实际处理时间缩短 75%）来实现高效的规模化产出。
+
+免费试用 SceneFlow AI：https://sceneflowai.studio
+
+切换 YouTube 多语言音频（点击齿轮图标 -&gt; 音频轨道）：英语、西班牙语、葡萄牙语、印地语、中文、阿拉伯语、泰语。
+
+CHAPTERS:
+0:00 基准自动化：概念 → 系列 → 蓝图 → 详细脚本
+0:58 生产代理：草稿与最终版对比及 4 路并发运行
+1:52 场景代理、音频代理、静帧代理及片段代理
+2:46 从自动化基准到选择性创意掌控
+</textarea>
+  <label>Tags <button type="button" onclick="copyField('g-zh')">Copy</button></label>
+  <textarea id="g-zh" rows="2" readonly>SceneFlow AI, AI Video Automation, AI Production Agents, Parallel AI Video Generation, AI Script to Video, Social Media Video Automation, Batch Video Generation, AI Filmmaking Workflow</textarea>
+</section>
+
+<section class="card" id="loc-ar">
+  <div class="row">
+    <h2>العربية (AR — Arabic) <span class="badge mla">YOUTUBE MLA AUDIO TRACK</span></h2>
+    <span class="sync">Duration: 209.70s (sync Δ 10ms)</span>
+  </div>
+  <p class="files">
+    <strong>MLA Audio Track:</strong> <code>mla-audio/walkthrough-ar.m4a</code> · 
+    <strong>Captions:</strong> <code>captions/walkthrough-ar.srt</code>
+  </p>
+  <label>Title <button type="button" onclick="copyField('t-ar')">Copy</button></label>
+  <textarea id="t-ar" rows="2" readonly>تحليل معمق لـ SceneFlow AI: أتمتة العمليات الأساسية وتشغيل 4 وكلاء متزامنين (تسريع الإنتاج بنسبة 75%)</textarea>
+  <label>Description + Chapters <button type="button" onclick="copyField('d-ar')">Copy</button></label>
+  <textarea id="d-ar" rows="12" readonly>اكتشف آلية التشغيل الآلي في SceneFlow AI. شاهد كيف تقضي ميزة &quot;التشغيل الآلي الأساسي&quot; (Baseline Automation) على عائق &quot;الصفحة الفارغة&quot; في مراحل العمل، بدءاً من الفكرة ووصولاً إلى &quot;دليل المسلسل&quot; (Series Bible) ومخطط المعالجة السينمائية (Blueprint Film Treatment) وسيناريو الإنتاج المكون من 26 مشهداً (والذي يتضمن مسبقاً توجيهات المشاهد واللقطات ومطالبات إنشاء الصور الثابتة ومقاطع الفيديو). ثم تابع كيف تقوم الوكلاء المتخصصون (للإنتاج، والمشاهد، والصوت، والصور الثابتة، والمقاطع) بتوسيع نطاق المخرجات عبر خيارات الجودة (مسودة مقابل نهائي) وأنماط التشغيل (قياسي مقابل إبداعي)، مع إمكانية إنشاء 4 عناصر متزامنة (مما يحقق خفضاً بنسبة 75% في وقت المعالجة الفعلي).
+
+جرب SceneFlow AI مجاناً: https://sceneflowai.studio
+
+يمكنك تغيير لغة الصوت على يوتيوب (من خلال أيقونة الترس -&gt; المسار الصوتي): الإنجليزية، الإسبانية، البرتغالية، الهندية، الصينية، العربية، التايلاندية.
+
+CHAPTERS:
+0:00 أتمتة الأساس: المفهوم ← السلسلة ← المخطط العام ← السيناريو التفصيلي
+0:58 وكيل الإنتاج: المسودة مقابل النسخة النهائية و4 عمليات تشغيل متزامنة
+1:52 وكيل المشاهد، وكيل الصوت، وكيل الصور الثابتة ووكيل المقاطع
+2:46 من المعيار الأساسي المؤتمت إلى التحكم الإبداعي الانتقائي
+</textarea>
+  <label>Tags <button type="button" onclick="copyField('g-ar')">Copy</button></label>
+  <textarea id="g-ar" rows="2" readonly>SceneFlow AI, AI Video Automation, AI Production Agents, Parallel AI Video Generation, AI Script to Video, Social Media Video Automation, Batch Video Generation, AI Filmmaking Workflow</textarea>
+</section>
+
+<section class="card" id="loc-th">
+  <div class="row">
+    <h2>ภาษาไทย (TH — Thai) <span class="badge mla">YOUTUBE MLA AUDIO TRACK</span></h2>
+    <span class="sync">Duration: 209.70s (sync Δ 10ms)</span>
+  </div>
+  <p class="files">
+    <strong>MLA Audio Track:</strong> <code>mla-audio/walkthrough-th.m4a</code> · 
+    <strong>Captions:</strong> <code>captions/walkthrough-th.srt</code>
+  </p>
+  <label>Title <button type="button" onclick="copyField('t-th')">Copy</button></label>
+  <textarea id="t-th" rows="2" readonly>เจาะลึก SceneFlow AI: ระบบอัตโนมัติพื้นฐานและการทำงานของ Agent พร้อมกัน 4 ตัว (เพิ่มความเร็วในการผลิตขึ้น 75%)</textarea>
+  <label>Description + Chapters <button type="button" onclick="copyField('d-th')">Copy</button></label>
+  <textarea id="d-th" rows="12" readonly>เจาะลึกระบบ Automation Engine ของ SceneFlow AI ดูว่า Baseline Automation ช่วยขจัดปัญหาหน้ากระดาษว่างเปล่าได้อย่างไร ตั้งแต่ขั้นตอนแนวคิด (Concept) ไปจนถึง Series Bible, Blueprint Film Treatment และบทถ่ายทำ (Production Script) ความยาว 26 ฉาก ที่มาพร้อมข้อมูลครบครันทั้งคำแนะนำการกำกับฉากและมุมกล้อง (Shot direction) รวมถึง Prompt สำหรับสร้างภาพนิ่งและคลิปวิดีโอ จากนั้นมาดูการทำงานของ Agent ต่างๆ (Production, Scene, Audio, Stills และ Clips Agent) ที่ช่วยขยายขีดความสามารถในการสร้างผลงาน ไม่ว่าจะเป็นการเลือกระดับคุณภาพ (Draft เทียบกับ Final) โหมดการทำงาน (Standard เทียบกับ Creative) และการประมวลผลพร้อมกันถึง 4 งาน (ช่วยลดเวลาในการประมวลผลจริงลงได้ถึง 75%)
+
+ทดลองใช้งาน SceneFlow AI ฟรีได้ที่: https://sceneflowai.studio
+
+สามารถเปลี่ยนภาษาเสียงบน YouTube ได้ (คลิกที่ไอคอนรูปฟันเฟือง -&gt; Audio track): English, Español, Português, हिन्दी, 中文, العربية, ภาษาไทย
+
+CHAPTERS:
+0:00 ระบบอัตโนมัติพื้นฐาน: แนวคิด → ซีรีส์ → พิมพ์เขียว → สคริปต์รายละเอียด
+0:58 Production Agent: ฉบับร่างเทียบกับฉบับจริง และการรันงานพร้อมกัน 4 รายการ
+1:52 ตัวแทนด้านฉาก ตัวแทนด้านเสียง ตัวแทนด้านภาพนิ่ง และตัวแทนด้านคลิป
+2:46 จากเกณฑ์มาตรฐานอัตโนมัติสู่การควบคุมเชิงสร้างสรรค์แบบเลือกได้
+</textarea>
+  <label>Tags <button type="button" onclick="copyField('g-th')">Copy</button></label>
+  <textarea id="g-th" rows="2" readonly>SceneFlow AI, AI Video Automation, AI Production Agents, Parallel AI Video Generation, AI Script to Video, Social Media Video Automation, Batch Video Generation, AI Filmmaking Workflow</textarea>
+</section>
+  <script>
+    function copyField(id) {
+      const el = document.getElementById(id);
+      el.select();
+      navigator.clipboard.writeText(el.value);
+    }
+  </script>
+</body>
+</html>

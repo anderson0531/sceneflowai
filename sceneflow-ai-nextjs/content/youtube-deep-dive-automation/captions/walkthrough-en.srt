@@ -1,0 +1,159 @@
+1
+00:00:00,500 --> 00:00:03,990
+In SceneFlow AI, you never start from a blank page.
+
+2
+00:00:03,990 --> 00:00:09,670
+Baseline Automation cascades your creative intent cleanly from one room to the next
+
+3
+00:00:09,670 --> 00:00:11,440
+without losing continuity.
+
+4
+00:00:11,440 --> 00:00:16,370
+Start with a rough concept in the Series Room, and SceneFlow generates a
+
+5
+00:00:16,370 --> 00:00:22,110
+five-episode Series Bible with locked Story Consistency and shared Visual Continuity
+
+6
+00:00:22,110 --> 00:00:22,870
+references.
+
+7
+00:00:22,870 --> 00:00:28,480
+Launch Episode One into the Blueprint Room, and your episode outline automatically
+
+8
+00:00:28,480 --> 00:00:34,080
+expands into a full Film Treatment complete with pacing beats, hero art style, and
+
+9
+00:00:34,080 --> 00:00:35,250
+continuity locks.
+
+10
+00:00:35,250 --> 00:00:40,790
+Move to the Production Stage, and that Blueprint compiles into a twenty-six-scene
+
+11
+00:00:40,790 --> 00:00:46,400
+shooting script — pre-populated with scene direction, shot-by-shot camera framing,
+
+12
+00:00:46,400 --> 00:00:52,140
+keyframe still prompts, and motion clip prompts, every single detail aligned back to
+
+13
+00:00:52,140 --> 00:00:53,510
+your Film Treatment.
+
+14
+00:00:59,010 --> 00:01:04,840
+Once your baseline script is in place, autonomous indigo Agents let you produce at
+
+15
+00:01:04,840 --> 00:01:08,820
+social-media speed without sacrificing studio structure.
+
+16
+00:01:08,820 --> 00:01:14,300
+Clicking Production Agent in the top bar opens the full-episode orchestrator.
+
+17
+00:01:14,300 --> 00:01:20,200
+Select which scenes to build, choose Draft mode for rapid, cost-efficient iteration
+
+18
+00:01:20,200 --> 00:01:25,750
+or Final mode for broadcast master quality, and set Concurrent Runs up to four
+
+19
+00:01:25,750 --> 00:01:26,960
+parallel streams.
+
+20
+00:01:26,960 --> 00:01:32,430
+Think about what four-x concurrency does on a twenty-shot scene: running four
+
+21
+00:01:32,430 --> 00:01:38,120
+generations simultaneously cuts total wall-clock processing time by seventy-five
+
+22
+00:01:38,120 --> 00:01:43,810
+percent — and if an upstream API ever rate-limits, SceneFlow automatically steps
+
+23
+00:01:43,810 --> 00:01:47,580
+concurrency down safely so your run finishes cleanly.
+
+24
+00:01:53,080 --> 00:01:57,400
+Prefer to automate one scene or one media layer at a time?
+
+25
+00:01:57,400 --> 00:02:02,920
+Every scene includes dedicated stage agents inside the five-step pipeline.
+
+26
+00:02:02,920 --> 00:02:08,880
+Click Scene Agent to automate Prep, Sound, and Visuals for a single scene in one
+
+27
+00:02:08,880 --> 00:02:09,480
+pass.
+
+28
+00:02:09,480 --> 00:02:15,670
+Inside Sound, Audio Agent synthesizes all character dialogue lines, narration cues,
+
+29
+00:02:15,670 --> 00:02:18,650
+sound effects, and score stems together.
+
+30
+00:02:18,650 --> 00:02:24,680
+Inside Visuals, Stills Agent and Clips Agent let you switch cleanly between Draft
+
+31
+00:02:24,680 --> 00:02:29,900
+and Final quality, choose Standard mode for speed or Creative mode for
+
+32
+00:02:29,900 --> 00:02:36,160
+frame-anchored cinematic motion, and run up to four concurrent generations at once —
+
+33
+00:02:36,160 --> 00:02:41,530
+giving social creators lightning-fast turnaround across an entire scene.
+
+34
+00:02:47,030 --> 00:02:53,210
+The secret behind SceneFlow’s automation architecture is that every agent writes
+
+35
+00:02:53,210 --> 00:02:56,840
+into the exact same editable studio data model.
+
+36
+00:02:56,840 --> 00:03:03,010
+A social creator can take a baseline straight through Production Agent at four-x
+
+37
+00:03:03,010 --> 00:03:09,270
+concurrency and ship a complete multi-language release in a fraction of the time.
+
+38
+00:03:09,270 --> 00:03:15,290
+Meanwhile, nothing is ever locked in a black box — at any second you can pause
+
+39
+00:03:15,290 --> 00:03:21,160
+automation, inspect any still or clip prompt, run Review tools, or step into
+
+40
+00:03:21,160 --> 00:03:24,710
+Director Control to polish hero shots by hand.

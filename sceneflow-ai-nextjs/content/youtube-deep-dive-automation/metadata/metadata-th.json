@@ -1,0 +1,21 @@
+{
+  "trackId": "automation",
+  "locale": "th",
+  "youtubeLanguageName": "Thai",
+  "title": "เจาะลึก SceneFlow AI: ระบบอัตโนมัติพื้นฐานและการทำงานของ Agent พร้อมกัน 4 ตัว (เพิ่มความเร็วในการผลิตขึ้น 75%)",
+  "description": "เจาะลึกระบบ Automation Engine ของ SceneFlow AI ดูว่า Baseline Automation ช่วยขจัดปัญหาหน้ากระดาษว่างเปล่าได้อย่างไร ตั้งแต่ขั้นตอนแนวคิด (Concept) ไปจนถึง Series Bible, Blueprint Film Treatment และบทถ่ายทำ (Production Script) ความยาว 26 ฉาก ที่มาพร้อมข้อมูลครบครันทั้งคำแนะนำการกำกับฉากและมุมกล้อง (Shot direction) รวมถึง Prompt สำหรับสร้างภาพนิ่งและคลิปวิดีโอ จากนั้นมาดูการทำงานของ Agent ต่างๆ (Production, Scene, Audio, Stills และ Clips Agent) ที่ช่วยขยายขีดความสามารถในการสร้างผลงาน ไม่ว่าจะเป็นการเลือกระดับคุณภาพ (Draft เทียบกับ Final) โหมดการทำงาน (Standard เทียบกับ Creative) และการประมวลผลพร้อมกันถึง 4 งาน (ช่วยลดเวลาในการประมวลผลจริงลงได้ถึง 75%)\n\nทดลองใช้งาน SceneFlow AI ฟรีได้ที่: https://sceneflowai.studio\n\nสามารถเปลี่ยนภาษาเสียงบน YouTube ได้ (คลิกที่ไอคอนรูปฟันเฟือง -> Audio track): English, Español, Português, हिन्दी, 中文, العربية, ภาษาไทย\n\nCHAPTERS:\n0:00 ระบบอัตโนมัติพื้นฐาน: แนวคิด → ซีรีส์ → พิมพ์เขียว → สคริปต์รายละเอียด\n0:58 Production Agent: ฉบับร่างเทียบกับฉบับจริง และการรันงานพร้อมกัน 4 รายการ\n1:52 ตัวแทนด้านฉาก ตัวแทนด้านเสียง ตัวแทนด้านภาพนิ่ง และตัวแทนด้านคลิป\n2:46 จากเกณฑ์มาตรฐานอัตโนมัติสู่การควบคุมเชิงสร้างสรรค์แบบเลือกได้\n",
+  "tags": [
+    "SceneFlow AI",
+    "AI Video Automation",
+    "AI Production Agents",
+    "Parallel AI Video Generation",
+    "AI Script to Video",
+    "Social Media Video Automation",
+    "Batch Video Generation",
+    "AI Filmmaking Workflow"
+  ],
+  "categoryId": "28",
+  "audioFile": "mla-audio/walkthrough-th.m4a",
+  "captionsFile": "captions/walkthrough-th.srt",
+  "durationSec": 209.7
+}

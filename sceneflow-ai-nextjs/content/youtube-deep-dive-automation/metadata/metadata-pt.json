@@ -1,0 +1,21 @@
+{
+  "trackId": "automation",
+  "locale": "pt",
+  "youtubeLanguageName": "Portuguese (Brazil)",
+  "title": "Análise aprofundada do SceneFlow AI: Automação de base e 4x mais agentes simultâneos (produção 75% mais rápida)",
+  "description": "Conheça o motor de automação do SceneFlow AI. Veja como a Automação de Base elimina a página em branco, indo do conceito à Bíblia da Série, ao Tratamento de Filme e a um Roteiro de Produção de 26 cenas — já pré-carregado com orientações de cena e enquadramento, além de prompts para imagens estáticas e clipes. Em seguida, observe como os agentes de Produção, Cena, Áudio, Imagens e Clipes escalam a produção com opções de qualidade (Rascunho vs. Final), modos (Padrão vs. Criativo) e geração simultânea quádrupla (redução de 75% no tempo de processamento).\n\nExperimente o SceneFlow AI gratuitamente: https://sceneflowai.studio\n\nAlterne o áudio multilíngue no YouTube (ícone de engrenagem -> Faixa de áudio): Inglês, Espanhol, Português, Hindi, Chinês, Árabe, Tailandês.\n\nCHAPTERS:\n0:00 Automação de Base: Conceito → Série → Projeto → Roteiro Detalhado\n0:58 Agente de Produção: Rascunho vs. Final e 4 Execuções Simultâneas\n1:52 Agente de Cena, Agente de Áudio, Agente de Imagens Estáticas e Agente de Clipes\n2:46 Da base automatizada ao controle criativo seletivo\n",
+  "tags": [
+    "SceneFlow AI",
+    "AI Video Automation",
+    "AI Production Agents",
+    "Parallel AI Video Generation",
+    "AI Script to Video",
+    "Social Media Video Automation",
+    "Batch Video Generation",
+    "AI Filmmaking Workflow"
+  ],
+  "categoryId": "28",
+  "audioFile": "mla-audio/walkthrough-pt.m4a",
+  "captionsFile": "captions/walkthrough-pt.srt",
+  "durationSec": 209.7
+}

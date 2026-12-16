@@ -1,0 +1,21 @@
+{
+  "trackId": "director",
+  "locale": "en",
+  "youtubeLanguageName": "English (United States)",
+  "title": "SceneFlow AI Deep Dive: Director Control (Voice & Text) + Scene Production Mixer",
+  "description": "See how SceneFlow AI gives cinematic filmmakers complete creative control without slowing down production. Explore interactive cyan Directors — Series Director, Blueprint Director, Scene Director, Shot Director, and Score Director — using either typed creative notes or hands-free Voice Dictation to shape lighting, camera blocking, action, and character emotion, then step into the Production Mixer to fine-tune dialogue, narration, SFX, score stems, and shot pacing before rendering.\n\nTry SceneFlow AI free: https://sceneflowai.studio\n\nSwitch YouTube Multi-Language Audio (Gear icon -> Audio track): English, Español, Português, हिन्दी, 中文, العربية, ภาษาไทย.\n\nCHAPTERS:\n0:00 Series Director, Blueprint Director & Scene Director\n0:56 Shot Director: Directing Lighting, Camera, Action & Character Emotion\n1:53 Scene Production Mixer: Multi-Track Audio, Pacing & Master Output\n2:44 The Balance: Social Creator Velocity Meets Cinematic Director Craft\n",
+  "tags": [
+    "SceneFlow AI",
+    "AI Film Directing",
+    "Shot Director AI",
+    "Voice Dictation Filmmaking",
+    "AI Video Mixer",
+    "Cinematic AI Control",
+    "Lighting and Emotion AI",
+    "Production Mixer"
+  ],
+  "categoryId": "28",
+  "audioFile": "mla-audio/walkthrough-en.m4a",
+  "captionsFile": "captions/walkthrough-en.srt",
+  "durationSec": 212.39
+}

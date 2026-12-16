@@ -1,0 +1,151 @@
+1
+00:00:00,500 --> 00:00:04,570
+Great productions are won before rendering a single frame.
+
+2
+00:00:04,570 --> 00:00:10,470
+SceneFlow’s Audience Resonance engine evaluates your story against your exact target
+
+3
+00:00:10,470 --> 00:00:12,580
+viewer profile at every stage.
+
+4
+00:00:12,580 --> 00:00:18,270
+In the Series Room, Audience Resonance scores your entire five-episode season arc
+
+5
+00:00:18,270 --> 00:00:24,100
+for binge momentum and cliffhanger strength, surfacing prioritized improvements you
+
+6
+00:00:24,100 --> 00:00:25,430
+can apply directly.
+
+7
+00:00:25,430 --> 00:00:31,120
+Inside the Blueprint Room, Audience Resonance breaks down hook clarity, emotional
+
+8
+00:00:31,120 --> 00:00:36,880
+escalation, pacing, and commercial appeal into a clear Greenlight score — complete
+
+9
+00:00:36,880 --> 00:00:42,640
+with one-click fixes that route targeted revisions straight into your treatment so
+
+10
+00:00:42,640 --> 00:00:47,060
+you can cross eighty-plus before committing production credits.
+
+11
+00:00:52,560 --> 00:00:58,410
+Once your script arrives on the Production Stage, review zooms down to the scene
+
+12
+00:00:58,410 --> 00:00:58,990
+level.
+
+13
+00:00:58,990 --> 00:01:04,550
+Clicking Audience Resonance opens the Writers Room analysis, pinpointing the
+
+14
+00:01:04,550 --> 00:01:10,550
+highest-impact scenes where sharpening subtext, tightening dialogue, or escalating
+
+15
+00:01:10,550 --> 00:01:12,960
+stakes delivers the biggest lift.
+
+16
+00:01:12,960 --> 00:01:18,730
+Each recommendation jumps you straight to that exact scene with one-click Scene
+
+17
+00:01:18,730 --> 00:01:24,440
+Director Agent fixes, while Polish runs a continuity audit across shot-to-shot
+
+18
+00:01:24,440 --> 00:01:29,920
+framing, props, and visual alignment before you generate final video clips.
+
+19
+00:01:35,420 --> 00:01:41,130
+Now meet FlowDirector — SceneFlow’s multimodal visual critic inside step four,
+
+20
+00:01:41,130 --> 00:01:41,720
+Review.
+
+21
+00:01:41,720 --> 00:01:47,650
+FlowDirector inspects your production at three progressive checkpoints: Start and
+
+22
+00:01:47,650 --> 00:01:53,440
+End Stills, individual motion Clips, and your fully assembled Scene MP4 stream.
+
+23
+00:01:53,440 --> 00:01:59,440
+Here on our live sixty-second Promo Scene, FlowDirector watched the rendered video
+
+24
+00:01:59,440 --> 00:02:04,720
+and scored it seventy-three out of one hundred across Story Arc, Pacing,
+
+25
+00:02:04,720 --> 00:02:07,940
+Audio-Visual Lip Sync, and World Continuity.
+
+26
+00:02:07,940 --> 00:02:13,580
+Better yet, it broke down all ten shots individually — passing eight shots at
+
+27
+00:02:13,580 --> 00:02:19,660
+eighty-two, isolating exact lip-sync drift on Shots Three and Eight, and generating
+
+28
+00:02:19,660 --> 00:02:25,740
+a one-click Shot Director pickup projected to lift the cut by six points instantly.
+
+29
+00:02:31,240 --> 00:02:37,110
+Whether you are collaborating with a creative team or delivering to a paying client,
+
+30
+00:02:37,110 --> 00:02:42,910
+SceneFlow replaces messy file exports with clean, browser-native share links across
+
+31
+00:02:42,910 --> 00:02:44,030
+all three rooms.
+
+32
+00:02:44,030 --> 00:02:49,400
+Share your Series Room Bible under Overview to align writers on season canon.
+
+33
+00:02:49,400 --> 00:02:54,850
+Inside Blueprint Room, open the Collaborate tab to generate a live review link
+
+34
+00:02:54,850 --> 00:03:00,160
+complete with narrated treatment playback, Audience Resonance snapshots, and
+
+35
+00:03:00,160 --> 00:03:01,910
+threaded client feedback.
+
+36
+00:03:01,910 --> 00:03:07,710
+And on the Production Stage, click Screening Room and Share to send a password-free
+
+37
+00:03:07,710 --> 00:03:13,020
+cinema player with full audio and multilingual translations — so clients and
+
+38
+00:03:13,020 --> 00:03:17,840
+teammates can review and approve without needing a SceneFlow account.

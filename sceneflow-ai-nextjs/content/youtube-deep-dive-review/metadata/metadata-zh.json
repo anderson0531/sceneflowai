@@ -1,0 +1,21 @@
+{
+  "trackId": "review",
+  "locale": "zh",
+  "youtubeLanguageName": "Chinese (Simplified)",
+  "title": "SceneFlow AI 深度解析：受众共鸣、FlowDirector 视觉审阅与团队协作",
+  "description": "了解 SceneFlow AI 如何将质量保证与利益相关者审批流程无缝集成到工作室的工作流中。您可以跨“剧集空间”（Series Room）、“蓝图空间”（Blueprint Room）和“制作阶段编剧室”（Production Stage Writers Room）进行受众共鸣分析并一键修复问题；利用 FlowDirector 对剧照、片段及渲染场景进行实时多模态视觉审阅，并一键下达导演修改指令；此外，您还可以分享无需密码的剧集、蓝图及审阅空间链接，以便团队反馈和客户审批。\n\n免费试用 SceneFlow AI：https://sceneflowai.studio\n\n切换 YouTube 多语言音频（点击齿轮图标 -> 音频轨道）：英语、西班牙语、葡萄牙语、印地语、中文、阿拉伯语、泰语。\n\nCHAPTERS:\n0:00 受众共鸣：系列内容与蓝图的一键优化方案\n0:52 制作阶段编剧室：逐场修改\n1:34 FlowDirector：静态图像、视频片段及渲染场景的可视化审阅\n2:30 协作：分享系列、蓝图及放映室链接\n",
+  "tags": [
+    "SceneFlow AI",
+    "Audience Resonance Analysis",
+    "FlowDirector AI",
+    "AI Video Quality Control",
+    "Filmmaking Collaboration",
+    "Client Video Approval",
+    "AI Script Review",
+    "Screening Room"
+  ],
+  "categoryId": "28",
+  "audioFile": "mla-audio/walkthrough-zh.m4a",
+  "captionsFile": "captions/walkthrough-zh.srt",
+  "durationSec": 202.82999999999998
+}

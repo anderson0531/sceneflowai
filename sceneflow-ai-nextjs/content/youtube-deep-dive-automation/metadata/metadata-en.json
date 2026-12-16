@@ -1,0 +1,21 @@
+{
+  "trackId": "automation",
+  "locale": "en",
+  "youtubeLanguageName": "English (United States)",
+  "title": "SceneFlow AI Deep Dive: Baseline Automation & 4x Concurrent Agents (75% Faster Production)",
+  "description": "Go inside SceneFlow AI’s Automation Engine. See how Baseline Automation eliminates the blank page from concept to Series Bible, Blueprint Film Treatment, and a 26-scene Production Script pre-loaded with scene direction, shot direction, still prompts, and clip prompts — then watch how Production Agent, Scene Agent, Audio Agent, Stills Agent, and Clips Agent scale output with Draft vs. Final quality, Standard vs. Creative modes, and 4x concurrent generations (75% reduction in wall-clock processing time).\n\nTry SceneFlow AI free: https://sceneflowai.studio\n\nSwitch YouTube Multi-Language Audio (Gear icon -> Audio track): English, Español, Português, हिन्दी, 中文, العربية, ภาษาไทย.\n\nCHAPTERS:\n0:00 Baseline Automation: Concept → Series → Blueprint → Detailed Script\n0:58 Production Agent: Draft vs. Final & 4× Concurrent Runs\n1:52 Scene Agent, Audio Agent, Stills Agent & Clips Agent\n2:46 From Automated Baseline to Selective Creative Control\n",
+  "tags": [
+    "SceneFlow AI",
+    "AI Video Automation",
+    "AI Production Agents",
+    "Parallel AI Video Generation",
+    "AI Script to Video",
+    "Social Media Video Automation",
+    "Batch Video Generation",
+    "AI Filmmaking Workflow"
+  ],
+  "categoryId": "28",
+  "audioFile": "mla-audio/walkthrough-en.m4a",
+  "captionsFile": "captions/walkthrough-en.srt",
+  "durationSec": 209.7
+}

@@ -2,6 +2,7 @@
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
+  Bot,
   ChevronLeft,
   ChevronRight,
   Clapperboard,
@@ -10,8 +11,10 @@ import {
   Minimize,
   Pause,
   Play,
+  ShieldCheck,
   SkipBack,
   SkipForward,
+  Sliders,
   Sparkles,
   Subtitles,
   Volume2,
@@ -29,7 +32,16 @@ import {
   type WalkthroughSegmentId,
   type WalkthroughSegmentSpec,
 } from '@/config/walkthrough/seriesToPromoWalkthrough'
-import { SERIES_TO_PROMO_WALKTHROUGH_MANIFEST } from '@/config/landing/seriesToPromoWalkthroughManifest'
+import {
+  DEEP_DIVE_TRACKS,
+  type DeepDiveTrackId,
+  type ProofSuiteTrackId,
+} from '@/config/walkthrough/deepDiveWalkthroughs'
+import {
+  SERIES_TO_PROMO_WALKTHROUGH_MANIFEST,
+  type SeriesToPromoWalkthroughManifest,
+} from '@/config/landing/seriesToPromoWalkthroughManifest'
+import { DEEP_DIVE_WALKTHROUGHS_MANIFEST } from '@/config/landing/deepDiveWalkthroughsManifest'
 import { VideoGlobeLanguageSelector } from '@/components/landing/VideoGlobeLanguageSelector'
 import {
   enterPhoneVideoFullscreen,
@@ -45,14 +57,18 @@ function resolveMlaLocale(rawLocale?: string): WalkthroughMlaLocaleId {
   return 'en'
 }
 
-const SEGMENT_ACCENT_STYLES: Record<
-  WalkthroughSegmentSpec['accent'],
+type AccentKey = WalkthroughSegmentSpec['accent'] | 'emerald'
+
+const ACCENT_STYLES: Record<
+  AccentKey,
   {
     activePill: string
     barFill: string
     barBg: string
     dot: string
     badge: string
+    trackCardActive: string
+    iconBg: string
   }
 > = {
   cyan: {
@@ -61,6 +77,8 @@ const SEGMENT_ACCENT_STYLES: Record<
     barBg: 'bg-cyan-500/25',
     dot: 'bg-cyan-400',
     badge: 'text-cyan-300 border-cyan-500/35 bg-cyan-500/10',
+    trackCardActive: 'border-cyan-400/70 bg-cyan-500/15 shadow-lg shadow-cyan-950/50',
+    iconBg: 'bg-cyan-500/20 text-cyan-300',
   },
   amber: {
     activePill: 'border-amber-400/70 bg-amber-500/20 text-amber-100 shadow-sm shadow-amber-950/50',
@@ -68,6 +86,8 @@ const SEGMENT_ACCENT_STYLES: Record<
     barBg: 'bg-amber-500/25',
     dot: 'bg-amber-400',
     badge: 'text-amber-300 border-amber-500/35 bg-amber-500/10',
+    trackCardActive: 'border-amber-400/70 bg-amber-500/15 shadow-lg shadow-amber-950/50',
+    iconBg: 'bg-amber-500/20 text-amber-300',
   },
   sky: {
     activePill: 'border-sky-400/70 bg-sky-500/20 text-sky-100 shadow-sm shadow-sky-950/50',
@@ -75,6 +95,8 @@ const SEGMENT_ACCENT_STYLES: Record<
     barBg: 'bg-sky-500/25',
     dot: 'bg-sky-400',
     badge: 'text-sky-300 border-sky-500/35 bg-sky-500/10',
+    trackCardActive: 'border-sky-400/70 bg-sky-500/15 shadow-lg shadow-sky-950/50',
+    iconBg: 'bg-sky-500/20 text-sky-300',
   },
   indigo: {
     activePill: 'border-indigo-400/70 bg-indigo-500/20 text-indigo-100 shadow-sm shadow-indigo-950/50',
@@ -82,6 +104,8 @@ const SEGMENT_ACCENT_STYLES: Record<
     barBg: 'bg-indigo-500/25',
     dot: 'bg-indigo-400',
     badge: 'text-indigo-300 border-indigo-500/35 bg-indigo-500/10',
+    trackCardActive: 'border-indigo-400/70 bg-indigo-500/15 shadow-lg shadow-indigo-950/50',
+    iconBg: 'bg-indigo-500/20 text-indigo-300',
   },
   fuchsia: {
     activePill: 'border-fuchsia-400/70 bg-fuchsia-500/20 text-fuchsia-100 shadow-sm shadow-fuchsia-950/50',
@@ -89,6 +113,17 @@ const SEGMENT_ACCENT_STYLES: Record<
     barBg: 'bg-fuchsia-500/25',
     dot: 'bg-fuchsia-400',
     badge: 'text-fuchsia-300 border-fuchsia-500/35 bg-fuchsia-500/10',
+    trackCardActive: 'border-fuchsia-400/70 bg-fuchsia-500/15 shadow-lg shadow-fuchsia-950/50',
+    iconBg: 'bg-fuchsia-500/20 text-fuchsia-300',
+  },
+  emerald: {
+    activePill: 'border-emerald-400/70 bg-emerald-500/20 text-emerald-100 shadow-sm shadow-emerald-950/50',
+    barFill: 'bg-emerald-400',
+    barBg: 'bg-emerald-500/25',
+    dot: 'bg-emerald-400',
+    badge: 'text-emerald-300 border-emerald-500/35 bg-emerald-500/10',
+    trackCardActive: 'border-emerald-400/70 bg-emerald-500/15 shadow-lg shadow-emerald-950/50',
+    iconBg: 'bg-emerald-500/20 text-emerald-300',
   },
 }
 
@@ -99,6 +134,32 @@ function getSegmentForChapter(chapterId: string): WalkthroughSegmentSpec {
   )
 }
 
+interface ResolvedProofTrack {
+  id: ProofSuiteTrackId
+  shortTabLabel: string
+  cardSubtitle: string
+  badge: string
+  heading: string
+  tagline: string
+  personaHighlight: string
+  accent: AccentKey
+  manifest: SeriesToPromoWalkthroughManifest
+  isOverview: boolean
+}
+
+function getTrackIcon(id: ProofSuiteTrackId) {
+  switch (id) {
+    case 'overview':
+      return Clapperboard
+    case 'automation':
+      return Bot
+    case 'review':
+      return ShieldCheck
+    case 'director':
+      return Sliders
+  }
+}
+
 export interface SeriesToPromoWalkthroughSectionProps {
   locale?: string
 }
@@ -106,9 +167,55 @@ export interface SeriesToPromoWalkthroughSectionProps {
 export function SeriesToPromoWalkthroughSection({
   locale = 'en',
 }: SeriesToPromoWalkthroughSectionProps) {
-  const manifest = SERIES_TO_PROMO_WALKTHROUGH_MANIFEST
-  const hasPublishedMedia = Boolean(manifest.masterVideoUrl && manifest.chapters.length > 0)
+  const availableTracks = useMemo<ResolvedProofTrack[]>(() => {
+    const tracks: ResolvedProofTrack[] = []
 
+    if (
+      SERIES_TO_PROMO_WALKTHROUGH_MANIFEST.masterVideoUrl &&
+      SERIES_TO_PROMO_WALKTHROUGH_MANIFEST.chapters.length > 0
+    ) {
+      tracks.push({
+        id: 'overview',
+        shortTabLabel: 'End-to-End Proof',
+        cardSubtitle: 'Series Concept → 60s Promo Master',
+        badge: 'LIVE END-TO-END PROOF · REAL FIRST-TAKE PRODUCTION',
+        heading: 'From Series Concept to 60-Second Broadcast Promo — Uncut.',
+        tagline: `Watch ${WALKTHROUGH_SERIES_CONCEPT.title} built live across Series Room, Blueprint Room, the 5-Stage Scene Pipeline (Prep · Sound · Visuals · Review · Deliver), and Promo Builder — finishing with the cloud-rendered 60-second Theatrical Promo Master.`,
+        personaHighlight:
+          'One studio balancing Social Creator speed (automated baselines + 4× agents) with Cinematic Creator precision (Shot Director + Production Mixer).',
+        accent: 'cyan',
+        manifest: SERIES_TO_PROMO_WALKTHROUGH_MANIFEST,
+        isOverview: true,
+      })
+    }
+
+    for (const spec of DEEP_DIVE_TRACKS) {
+      const m = DEEP_DIVE_WALKTHROUGHS_MANIFEST[spec.id as DeepDiveTrackId]
+      if (m && m.masterVideoUrl && m.chapters.length > 0) {
+        tracks.push({
+          id: spec.id,
+          shortTabLabel: spec.shortTabLabel,
+          cardSubtitle:
+            spec.id === 'automation'
+              ? 'Baselines + 4× Agents (75% Faster)'
+              : spec.id === 'review'
+                ? 'Audience Resonance · FlowDirector · Share'
+                : 'Voice/Text Directors · Production Mixer',
+          badge: spec.badge,
+          heading: spec.title,
+          tagline: spec.tagline,
+          personaHighlight: spec.personaHighlight,
+          accent: spec.accent,
+          manifest: m,
+          isOverview: false,
+        })
+      }
+    }
+
+    return tracks
+  }, [])
+
+  const [activeTrackId, setActiveTrackId] = useState<ProofSuiteTrackId>('overview')
   const [audioLocale, setAudioLocale] = useState<WalkthroughMlaLocaleId>(() =>
     resolveMlaLocale(locale)
   )
@@ -128,18 +235,44 @@ export function SeriesToPromoWalkthroughSection({
     setAudioLocale(resolveMlaLocale(locale))
   }, [locale])
 
+  const activeTrack = useMemo(
+    () => availableTracks.find((t) => t.id === activeTrackId) ?? availableTracks[0],
+    [availableTracks, activeTrackId]
+  )
+
+  const manifest = activeTrack?.manifest ?? SERIES_TO_PROMO_WALKTHROUGH_MANIFEST
+
   const chapters = useMemo(() => {
+    if (!activeTrack) return []
+    const deepSpec = !activeTrack.isOverview
+      ? DEEP_DIVE_TRACKS.find((t) => t.id === activeTrack.id)
+      : undefined
+
     return manifest.chapters.map((published) => {
-      const spec = WALKTHROUGH_CHAPTERS.find((c) => c.id === published.id)
-      const segment = getSegmentForChapter(published.id)
+      if (activeTrack.isOverview) {
+        const spec = WALKTHROUGH_CHAPTERS.find((c) => c.id === published.id)
+        const segment = getSegmentForChapter(published.id)
+        return {
+          ...published,
+          lowerThirdTitle: spec?.lowerThirdTitle ?? published.youtubeChapterTitle,
+          lowerThirdSubtitle: spec?.lowerThirdSubtitle ?? '',
+          accent: segment.accent as AccentKey,
+          groupLabel: segment.label,
+          segmentId: segment.id as WalkthroughSegmentId | null,
+        }
+      }
+
+      const spec = deepSpec?.chapters.find((c) => c.id === published.id)
       return {
         ...published,
         lowerThirdTitle: spec?.lowerThirdTitle ?? published.youtubeChapterTitle,
         lowerThirdSubtitle: spec?.lowerThirdSubtitle ?? '',
-        segment,
+        accent: activeTrack.accent,
+        groupLabel: activeTrack.shortTabLabel,
+        segmentId: null as WalkthroughSegmentId | null,
       }
     })
-  }, [manifest.chapters])
+  }, [activeTrack, manifest.chapters])
 
   const totalDurationSec = manifest.totalDurationSec || 1
   const useSeparateDubAudio =
@@ -154,19 +287,18 @@ export function SeriesToPromoWalkthroughSection({
   }, [chapters, currentSec])
 
   const activeChapter = chapters[activeChapterIndex] ?? chapters[0]
-  const activeSegment = activeChapter?.segment ?? WALKTHROUGH_SEGMENTS[0]
 
-  const finaleChapter = useMemo(
-    () => chapters.find((c) => c.kind === 'promo-finale') ?? chapters[chapters.length - 1],
-    [chapters]
-  )
+  const finaleChapter = useMemo(() => {
+    if (!activeTrack?.isOverview) return undefined
+    return chapters.find((c) => c.kind === 'promo-finale') ?? chapters[chapters.length - 1]
+  }, [activeTrack?.isOverview, chapters])
 
   const visibleChapters = useMemo(() => {
-    if (segmentFilter === 'all') return chapters
-    return chapters.filter((c) => c.segment.id === segmentFilter)
-  }, [chapters, segmentFilter])
+    if (!activeTrack?.isOverview || segmentFilter === 'all') return chapters
+    return chapters.filter((c) => c.segmentId === segmentFilter)
+  }, [activeTrack?.isOverview, chapters, segmentFilter])
 
-  // Keep native video mute state synced when switching between EN embedded audio and alternate MLA dubs
+  // Sync mute & external audio src whenever track, locale, or mute changes
   useEffect(() => {
     if (videoRef.current) {
       videoRef.current.muted = useSeparateDubAudio ? true : isMuted
@@ -174,9 +306,26 @@ export function SeriesToPromoWalkthroughSection({
     if (audioRef.current) {
       audioRef.current.muted = isMuted
     }
-  }, [useSeparateDubAudio, isMuted])
+  }, [useSeparateDubAudio, isMuted, activeTrackId])
 
-  // Sync WebVTT text tracks when captionsEnabled or audioLocale changes
+  // Keep external <audio> pre-pointed to the active track's alternate language track
+  useEffect(() => {
+    const audio = audioRef.current
+    if (!audio) return
+    if (audioLocale === 'en') {
+      audio.pause()
+      audio.removeAttribute('src')
+      return
+    }
+    const targetUrl = manifest.audioUrls[audioLocale]
+    if (targetUrl && audio.src !== targetUrl) {
+      audio.pause()
+      audio.src = targetUrl
+      audio.load()
+    }
+  }, [activeTrackId, audioLocale, manifest.audioUrls])
+
+  // Sync WebVTT text tracks when captionsEnabled, audioLocale, or activeTrackId changes
   useEffect(() => {
     const video = videoRef.current
     if (!video || !video.textTracks) return
@@ -184,7 +333,7 @@ export function SeriesToPromoWalkthroughSection({
       const track = video.textTracks[i]
       track.mode = captionsEnabled && track.language === audioLocale ? 'showing' : 'hidden'
     }
-  }, [captionsEnabled, audioLocale])
+  }, [captionsEnabled, audioLocale, activeTrackId])
 
   // Fullscreen listener
   useEffect(() => {
@@ -204,6 +353,11 @@ export function SeriesToPromoWalkthroughSection({
         audio.pause()
         return
       }
+      const expectedSrc = manifest.audioUrls[audioLocale]
+      if (expectedSrc && audio.src !== expectedSrc) {
+        audio.src = expectedSrc
+        audio.load()
+      }
       try {
         if (Math.abs(audio.currentTime - targetTime) > 0.25) {
           audio.currentTime = targetTime
@@ -217,7 +371,21 @@ export function SeriesToPromoWalkthroughSection({
         audio.pause()
       }
     },
-    [useSeparateDubAudio]
+    [useSeparateDubAudio, manifest.audioUrls, audioLocale]
+  )
+
+  const handleSelectTrack = useCallback(
+    (nextTrackId: ProofSuiteTrackId) => {
+      if (nextTrackId === activeTrackId) return
+      videoRef.current?.pause()
+      audioRef.current?.pause()
+      setIsPlaying(false)
+      setCurrentSec(0)
+      setSegmentFilter('all')
+      setAudioLoading(false)
+      setActiveTrackId(nextTrackId)
+    },
+    [activeTrackId]
   )
 
   const seekTo = useCallback(
@@ -340,9 +508,12 @@ export function SeriesToPromoWalkthroughSection({
     }
   }, [])
 
-  if (!hasPublishedMedia) {
+  if (availableTracks.length === 0 || !activeTrack) {
     return null
   }
+
+  const trackAccentStyle = ACCENT_STYLES[activeTrack.accent]
+  const ActiveTrackIcon = getTrackIcon(activeTrack.id)
 
   return (
     <section
@@ -356,27 +527,84 @@ export function SeriesToPromoWalkthroughSection({
       />
 
       <div className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        {/* Section Header */}
-        <div className="mb-8 flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+        {/* 4-Track Live Studio Proof Suite Switcher */}
+        {availableTracks.length > 1 ? (
+          <div
+            role="tablist"
+            aria-label="Live Studio Proof Walkthrough Tracks"
+            className="mb-8 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4"
+          >
+            {availableTracks.map((track) => {
+              const Icon = getTrackIcon(track.id)
+              const isSelected = track.id === activeTrack.id
+              const style = ACCENT_STYLES[track.accent]
+              return (
+                <button
+                  key={track.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={isSelected}
+                  onClick={() => handleSelectTrack(track.id)}
+                  className={cn(
+                    'group flex flex-col justify-between rounded-2xl border p-4 text-left transition-all',
+                    isSelected
+                      ? style.trackCardActive
+                      : 'border-slate-800/90 bg-slate-900/60 hover:border-slate-700 hover:bg-slate-900'
+                  )}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span
+                      className={cn(
+                        'inline-flex h-8 w-8 items-center justify-center rounded-lg transition-colors',
+                        isSelected ? style.iconBg : 'bg-slate-800 text-slate-400 group-hover:text-slate-200'
+                      )}
+                    >
+                      <Icon className="h-4 w-4" />
+                    </span>
+                    <span className="rounded-full border border-slate-700/80 bg-slate-950/70 px-2 py-0.5 font-mono text-[11px] font-semibold text-slate-300">
+                      {formatYoutubeChapterTimestamp(track.manifest.totalDurationSec)} · {track.manifest.chapters.length} ch
+                    </span>
+                  </div>
+                  <div className="mt-3">
+                    <p
+                      className={cn(
+                        'text-sm font-bold tracking-tight',
+                        isSelected ? 'text-white' : 'text-slate-200 group-hover:text-white'
+                      )}
+                    >
+                      {track.shortTabLabel}
+                    </p>
+                    <p className="mt-0.5 text-xs leading-snug text-slate-400">
+                      {track.cardSubtitle}
+                    </p>
+                  </div>
+                </button>
+              )
+            })}
+          </div>
+        ) : null}
+
+        {/* Dynamic Section Header */}
+        <div className="mb-6 flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
           <div className="max-w-3xl">
-            <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-cyan-500/35 bg-cyan-500/10 px-3 py-1 text-xs font-semibold uppercase tracking-wider text-cyan-300">
-              <Clapperboard className="h-3.5 w-3.5" />
-              Live End-to-End Proof · Real First-Take Production
+            <div
+              className={cn(
+                'mb-3 inline-flex items-center gap-2 rounded-full border px-3 py-1 text-xs font-semibold uppercase tracking-wider',
+                trackAccentStyle.badge
+              )}
+            >
+              <ActiveTrackIcon className="h-3.5 w-3.5" />
+              {activeTrack.badge}
             </div>
             <h2
               id="full-walkthrough-proof-heading"
               className="text-3xl font-bold tracking-tight text-white sm:text-4xl"
             >
-              From Series Concept to 60-Second Broadcast Promo — Uncut.
+              {activeTrack.heading}
             </h2>
             <p className="mt-3 text-base leading-relaxed text-slate-300">
-              Watch <span className="font-semibold text-white">{WALKTHROUGH_SERIES_CONCEPT.title}</span>{' '}
-              built live across <span className="text-amber-300">Series Room</span>,{' '}
-              <span className="text-sky-300">Blueprint Room</span>, the{' '}
-              <span className="text-indigo-300">5-Stage Scene Pipeline</span>{' '}
-              (Prep · Sound · Visuals · Review · Deliver), and{' '}
-              <span className="text-fuchsia-300">Promo Builder</span> — finishing with the cloud-rendered
-              60-second Theatrical Promo Master. Switch audio tracks live in 7 languages.
+              {activeTrack.tagline}{' '}
+              <span className="text-slate-400">Switch audio tracks live in 7 languages.</span>
             </p>
           </div>
 
@@ -395,59 +623,106 @@ export function SeriesToPromoWalkthroughSection({
           ) : null}
         </div>
 
-        {/* Macro Segment Navigation Bar */}
-        <div
-          role="tablist"
-          aria-label="Walkthrough workflow segments"
-          className="mb-5 flex flex-wrap items-center gap-2"
-        >
-          <button
-            type="button"
-            role="tab"
-            aria-selected={segmentFilter === 'all'}
-            onClick={() => setSegmentFilter('all')}
-            className={cn(
-              'rounded-xl border px-3.5 py-2 text-xs font-semibold transition-all',
-              segmentFilter === 'all'
-                ? 'border-white/30 bg-white/10 text-white'
-                : 'border-slate-800 bg-slate-900/70 text-slate-400 hover:border-slate-700 hover:text-slate-200'
-            )}
-          >
-            All Chapters ({chapters.length})
-          </button>
-
-          {WALKTHROUGH_SEGMENTS.map((seg, idx) => {
-            const accent = SEGMENT_ACCENT_STYLES[seg.accent]
-            const isSelected = segmentFilter === seg.id || (segmentFilter === 'all' && activeSegment.id === seg.id)
-            const firstChapter = chapters.find((c) => c.id === seg.chapterIds[0])
-            return (
-              <button
-                key={seg.id}
-                type="button"
-                role="tab"
-                aria-selected={segmentFilter === seg.id}
-                onClick={() => handleSelectSegment(seg)}
-                title={seg.description}
-                className={cn(
-                  'inline-flex items-center gap-2 rounded-xl border px-3.5 py-2 text-xs font-semibold transition-all',
-                  isSelected
-                    ? accent.activePill
-                    : 'border-slate-800 bg-slate-900/70 text-slate-400 hover:border-slate-700 hover:text-slate-200'
-                )}
-              >
-                <span className={cn('h-2 w-2 rounded-full', accent.dot)} />
-                <span>
-                  {idx + 1}. {seg.label}
-                </span>
-                {firstChapter ? (
-                  <span className="font-mono text-[10px] opacity-75">
-                    {formatYoutubeChapterTimestamp(firstChapter.startSec)}
-                  </span>
-                ) : null}
-              </button>
-            )
-          })}
+        {/* Creator Persona Equilibrium Banner */}
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-800/90 bg-slate-900/65 px-4 py-2.5">
+          <p className="text-xs font-medium text-slate-200 sm:text-sm">
+            <span className={cn('mr-2 inline-block h-2 w-2 rounded-full align-middle', trackAccentStyle.dot)} />
+            {activeTrack.personaHighlight}
+          </p>
+          <span className="shrink-0 font-mono text-[11px] text-slate-400">
+            Example Series: {WALKTHROUGH_SERIES_CONCEPT.title}
+          </span>
         </div>
+
+        {/* Macro Segment Navigation Bar (Overview Track) or Quick-Jump Chapter Pills (Deep-Dive Tracks) */}
+        {activeTrack.isOverview ? (
+          <div
+            role="tablist"
+            aria-label="Walkthrough workflow segments"
+            className="mb-5 flex flex-wrap items-center gap-2"
+          >
+            <button
+              type="button"
+              role="tab"
+              aria-selected={segmentFilter === 'all'}
+              onClick={() => setSegmentFilter('all')}
+              className={cn(
+                'rounded-xl border px-3.5 py-2 text-xs font-semibold transition-all',
+                segmentFilter === 'all'
+                  ? 'border-white/30 bg-white/10 text-white'
+                  : 'border-slate-800 bg-slate-900/70 text-slate-400 hover:border-slate-700 hover:text-slate-200'
+              )}
+            >
+              All Chapters ({chapters.length})
+            </button>
+
+            {WALKTHROUGH_SEGMENTS.map((seg, idx) => {
+              const accent = ACCENT_STYLES[seg.accent]
+              const isSelected =
+                segmentFilter === seg.id ||
+                (segmentFilter === 'all' && activeChapter?.segmentId === seg.id)
+              const firstChapter = chapters.find((c) => c.id === seg.chapterIds[0])
+              return (
+                <button
+                  key={seg.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={segmentFilter === seg.id}
+                  onClick={() => handleSelectSegment(seg)}
+                  title={seg.description}
+                  className={cn(
+                    'inline-flex items-center gap-2 rounded-xl border px-3.5 py-2 text-xs font-semibold transition-all',
+                    isSelected
+                      ? accent.activePill
+                      : 'border-slate-800 bg-slate-900/70 text-slate-400 hover:border-slate-700 hover:text-slate-200'
+                  )}
+                >
+                  <span className={cn('h-2 w-2 rounded-full', accent.dot)} />
+                  <span>
+                    {idx + 1}. {seg.label}
+                  </span>
+                  {firstChapter ? (
+                    <span className="font-mono text-[10px] opacity-75">
+                      {formatYoutubeChapterTimestamp(firstChapter.startSec)}
+                    </span>
+                  ) : null}
+                </button>
+              )
+            })}
+          </div>
+        ) : (
+          <div
+            role="group"
+            aria-label={`${activeTrack.shortTabLabel} chapter quick jump`}
+            className="mb-5 flex flex-wrap items-center gap-2"
+          >
+            {chapters.map((ch) => {
+              const isSelected = ch.id === activeChapter?.id
+              const accent = ACCENT_STYLES[ch.accent]
+              return (
+                <button
+                  key={ch.id}
+                  type="button"
+                  onClick={() => seekTo(ch.startSec, true)}
+                  className={cn(
+                    'inline-flex items-center gap-2 rounded-xl border px-3.5 py-2 text-xs font-semibold transition-all',
+                    isSelected
+                      ? accent.activePill
+                      : 'border-slate-800 bg-slate-900/70 text-slate-400 hover:border-slate-700 hover:text-slate-200'
+                  )}
+                >
+                  <span className={cn('h-2 w-2 rounded-full', accent.dot)} />
+                  <span>
+                    {String(ch.order).padStart(2, '0')}. {ch.lowerThirdTitle}
+                  </span>
+                  <span className="font-mono text-[10px] opacity-75">
+                    {formatYoutubeChapterTimestamp(ch.startSec)}
+                  </span>
+                </button>
+              )
+            })}
+          </div>
+        )}
 
         {/* Main Cinema Stage + Interactive Chapter Navigation Rail */}
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
@@ -460,6 +735,7 @@ export function SeriesToPromoWalkthroughSection({
               {/* 16:9 Video Frame */}
               <div className="relative aspect-video w-full bg-slate-950">
                 <video
+                  key={activeTrack.id}
                   ref={videoRef}
                   src={manifest.masterVideoUrl}
                   poster={manifest.posterUrl}
@@ -499,7 +775,7 @@ export function SeriesToPromoWalkthroughSection({
                   {WALKTHROUGH_MLA_LOCALES.map((loc) =>
                     manifest.captionVttUrls[loc] ? (
                       <track
-                        key={loc}
+                        key={`${activeTrack.id}-${loc}`}
                         kind="subtitles"
                         src={manifest.captionVttUrls[loc]}
                         srcLang={loc}
@@ -523,14 +799,14 @@ export function SeriesToPromoWalkthroughSection({
                   <button
                     type="button"
                     onClick={togglePlay}
-                    aria-label="Play full walkthrough video"
+                    aria-label={`Play ${activeTrack.shortTabLabel} walkthrough video`}
                     className="group absolute inset-0 flex flex-col items-center justify-center bg-slate-950/35 transition-colors hover:bg-slate-950/20"
                   >
                     <span className="flex h-20 w-20 items-center justify-center rounded-full border border-cyan-400/60 bg-slate-950/85 text-cyan-300 shadow-2xl shadow-cyan-950/70 backdrop-blur-md transition-transform group-hover:scale-105 group-hover:bg-cyan-500 group-hover:text-slate-950">
                       <Play className="ml-1 h-9 w-9 fill-current" />
                     </span>
                     <span className="mt-3 rounded-full border border-white/15 bg-slate-950/80 px-4 py-1 text-xs font-semibold text-slate-100 backdrop-blur-sm">
-                      Play Full Walkthrough · {formatYoutubeChapterTimestamp(totalDurationSec)} · 7 Languages
+                      Play {activeTrack.shortTabLabel} · {formatYoutubeChapterTimestamp(totalDurationSec)} · 7 Languages
                     </span>
                   </button>
                 ) : null}
@@ -541,7 +817,7 @@ export function SeriesToPromoWalkthroughSection({
                     <span
                       className={cn(
                         'h-2 w-2 rounded-full',
-                        SEGMENT_ACCENT_STYLES[activeChapter.segment.accent].dot
+                        ACCENT_STYLES[activeChapter.accent].dot
                       )}
                     />
                     <span className="font-mono text-slate-400">
@@ -563,13 +839,19 @@ export function SeriesToPromoWalkthroughSection({
                 >
                   {chapters.map((ch) => {
                     const widthPct = Math.max(2, (ch.durationSec / totalDurationSec) * 100)
-                    const accent = SEGMENT_ACCENT_STYLES[ch.segment.accent]
+                    const accent = ACCENT_STYLES[ch.accent]
                     const isCompleted = currentSec >= ch.endSec
                     const isCurrent = ch.id === activeChapter?.id
                     const fillPct = isCompleted
                       ? 100
                       : isCurrent
-                        ? Math.max(0, Math.min(100, ((currentSec - ch.startSec) / Math.max(0.1, ch.durationSec)) * 100))
+                        ? Math.max(
+                            0,
+                            Math.min(
+                              100,
+                              ((currentSec - ch.startSec) / Math.max(0.1, ch.durationSec)) * 100
+                            )
+                          )
                         : 0
 
                     return (
@@ -604,7 +886,11 @@ export function SeriesToPromoWalkthroughSection({
                       aria-label={isPlaying ? 'Pause' : 'Play'}
                       className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-cyan-500 text-slate-950 transition-colors hover:bg-cyan-400"
                     >
-                      {isPlaying ? <Pause className="h-4 w-4" /> : <Play className="ml-0.5 h-4 w-4 fill-current" />}
+                      {isPlaying ? (
+                        <Pause className="h-4 w-4" />
+                      ) : (
+                        <Play className="ml-0.5 h-4 w-4 fill-current" />
+                      )}
                     </button>
 
                     <button
@@ -643,7 +929,11 @@ export function SeriesToPromoWalkthroughSection({
                       aria-label={isMuted ? 'Unmute' : 'Mute'}
                       className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-800 bg-slate-900 text-slate-300 hover:border-slate-700 hover:text-white"
                     >
-                      {isMuted ? <VolumeX className="h-4 w-4 text-rose-400" /> : <Volume2 className="h-4 w-4" />}
+                      {isMuted ? (
+                        <VolumeX className="h-4 w-4 text-rose-400" />
+                      ) : (
+                        <Volume2 className="h-4 w-4" />
+                      )}
                     </button>
 
                     <button
@@ -677,7 +967,11 @@ export function SeriesToPromoWalkthroughSection({
                       aria-label={isFullscreen ? 'Exit fullscreen' : 'Enter fullscreen'}
                       className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-800 bg-slate-900 text-slate-300 hover:border-slate-700 hover:text-white"
                     >
-                      {isFullscreen ? <Minimize className="h-4 w-4" /> : <Maximize className="h-4 w-4" />}
+                      {isFullscreen ? (
+                        <Minimize className="h-4 w-4" />
+                      ) : (
+                        <Maximize className="h-4 w-4" />
+                      )}
                     </button>
                   </div>
                 </div>
@@ -692,10 +986,10 @@ export function SeriesToPromoWalkthroughSection({
                     <span
                       className={cn(
                         'rounded-full border px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider',
-                        SEGMENT_ACCENT_STYLES[activeChapter.segment.accent].badge
+                        ACCENT_STYLES[activeChapter.accent].badge
                       )}
                     >
-                      {activeChapter.segment.label}
+                      {activeChapter.groupLabel}
                     </span>
                     <span className="font-mono text-xs text-slate-400">
                       Chapter {activeChapter.order} of {chapters.length}
@@ -739,12 +1033,14 @@ export function SeriesToPromoWalkthroughSection({
               <div className="flex items-center gap-2">
                 <Film className="h-4 w-4 text-cyan-400" />
                 <h3 className="text-sm font-semibold text-white">
-                  {segmentFilter === 'all'
-                    ? 'All Walkthrough Chapters'
-                    : WALKTHROUGH_SEGMENTS.find((s) => s.id === segmentFilter)?.label}
+                  {activeTrack.isOverview
+                    ? segmentFilter === 'all'
+                      ? 'All Walkthrough Chapters'
+                      : WALKTHROUGH_SEGMENTS.find((s) => s.id === segmentFilter)?.label
+                    : `${activeTrack.shortTabLabel} Chapters`}
                 </h3>
               </div>
-              {segmentFilter !== 'all' ? (
+              {activeTrack.isOverview && segmentFilter !== 'all' ? (
                 <button
                   type="button"
                   onClick={() => setSegmentFilter('all')}
@@ -762,11 +1058,14 @@ export function SeriesToPromoWalkthroughSection({
             <div className="custom-scrollbar max-h-[480px] flex-1 space-y-1.5 overflow-y-auto p-3 lg:max-h-[540px]">
               {visibleChapters.map((ch) => {
                 const isActive = ch.id === activeChapter?.id
-                const accent = SEGMENT_ACCENT_STYLES[ch.segment.accent]
+                const accent = ACCENT_STYLES[ch.accent]
                 const progressPct = isActive
                   ? Math.max(
                       0,
-                      Math.min(100, ((currentSec - ch.startSec) / Math.max(0.1, ch.durationSec)) * 100)
+                      Math.min(
+                        100,
+                        ((currentSec - ch.startSec) / Math.max(0.1, ch.durationSec)) * 100
+                      )
                     )
                   : 0
 
@@ -786,7 +1085,8 @@ export function SeriesToPromoWalkthroughSection({
                       <div className="flex items-center gap-2">
                         <span className={cn('h-2 w-2 shrink-0 rounded-full', accent.dot)} />
                         <span className="font-mono text-[11px] font-semibold text-slate-400">
-                          {String(ch.order).padStart(2, '0')} · {formatYoutubeChapterTimestamp(ch.startSec)}
+                          {String(ch.order).padStart(2, '0')} ·{' '}
+                          {formatYoutubeChapterTimestamp(ch.startSec)}
                         </span>
                       </div>
                       <span className="shrink-0 font-mono text-[10px] text-slate-500">
@@ -801,6 +1101,11 @@ export function SeriesToPromoWalkthroughSection({
                     >
                       {ch.youtubeChapterTitle}
                     </p>
+                    {ch.lowerThirdSubtitle && !activeTrack.isOverview ? (
+                      <p className="mt-1 text-[11px] leading-snug text-slate-400">
+                        {ch.lowerThirdSubtitle}
+                      </p>
+                    ) : null}
                     {isActive ? (
                       <div className="mt-2 h-1 w-full overflow-hidden rounded-full bg-slate-950">
                         <div

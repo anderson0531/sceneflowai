@@ -1,0 +1,21 @@
+{
+  "trackId": "director",
+  "locale": "pt",
+  "youtubeLanguageName": "Portuguese (Brazil)",
+  "title": "Análise aprofundada do SceneFlow AI: Controle do Diretor (Voz e Texto) + Mixer de Produção de Cenas",
+  "description": "Veja como o SceneFlow AI oferece aos cineastas controle criativo total sem reduzir o ritmo da produção. Explore os \"Directors\" (Diretores) interativos — Series Director, Blueprint Director, Scene Director, Shot Director e Score Director — usando anotações criativas digitadas ou ditado por voz (hands-free) para definir a iluminação, o posicionamento de câmera (blocking), a ação e as emoções dos personagens; em seguida, utilize o Production Mixer para ajustar diálogos, narração, efeitos sonoros (SFX), trilha sonora e o ritmo das tomadas antes da renderização.\n\nExperimente o SceneFlow AI gratuitamente: https://sceneflowai.studio\n\nAlterne o áudio multilíngue no YouTube (ícone de engrenagem -> Faixa de áudio): Inglês, Espanhol, Português, Hindi, Chinês, Árabe, Tailandês.\n\nCHAPTERS:\n0:00 Diretor da Série, Diretor de Estrutura e Diretor de Cena\n0:56 Diretor de Cena: Dirigindo Iluminação, Câmera, Ação e Emoção dos Personagens\n1:53 Mixador de Produção de Cena: Áudio Multipista, Ritmo e Saída Master\n2:44 O Equilíbrio: A agilidade do criador de conteúdo encontra a maestria cinematográfica do diretor.\n",
+  "tags": [
+    "SceneFlow AI",
+    "AI Film Directing",
+    "Shot Director AI",
+    "Voice Dictation Filmmaking",
+    "AI Video Mixer",
+    "Cinematic AI Control",
+    "Lighting and Emotion AI",
+    "Production Mixer"
+  ],
+  "categoryId": "28",
+  "audioFile": "mla-audio/walkthrough-pt.m4a",
+  "captionsFile": "captions/walkthrough-pt.srt",
+  "durationSec": 212.39
+}

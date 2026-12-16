@@ -1,0 +1,101 @@
+{
+  "trackId": "automation",
+  "totalDurationSec": 209.71,
+  "locales": [
+    "en",
+    "es",
+    "pt",
+    "hi",
+    "zh",
+    "ar",
+    "th"
+  ],
+  "slots": [
+    {
+      "id": "auto-ch01-baseline-cascade",
+      "order": 1,
+      "youtubeChapterTitle": "Baseline Automation: Concept → Series → Blueprint → Detailed Script",
+      "kind": "screen-capture",
+      "startSec": 0,
+      "endSec": 58.51,
+      "durationSec": 58.51,
+      "promoSegmentSec": 0,
+      "narrationSegmentSec": 58.51,
+      "voOffsetWithinChapterSec": 0.5
+    },
+    {
+      "id": "auto-ch02-production-agent",
+      "order": 2,
+      "youtubeChapterTitle": "Production Agent: Draft vs. Final & 4× Concurrent Runs",
+      "kind": "screen-capture",
+      "startSec": 58.51,
+      "endSec": 112.58,
+      "durationSec": 54.07,
+      "promoSegmentSec": 0,
+      "narrationSegmentSec": 54.07,
+      "voOffsetWithinChapterSec": 0.5
+    },
+    {
+      "id": "auto-ch03-scene-and-stage-agents",
+      "order": 3,
+      "youtubeChapterTitle": "Scene Agent, Audio Agent, Stills Agent & Clips Agent",
+      "kind": "screen-capture",
+      "startSec": 112.58,
+      "endSec": 166.53,
+      "durationSec": 53.95,
+      "promoSegmentSec": 0,
+      "narrationSegmentSec": 53.95,
+      "voOffsetWithinChapterSec": 0.5
+    },
+    {
+      "id": "auto-ch04-velocity-summary",
+      "order": 4,
+      "youtubeChapterTitle": "From Automated Baseline to Selective Creative Control",
+      "kind": "screen-capture",
+      "startSec": 166.53,
+      "endSec": 209.71,
+      "durationSec": 43.18,
+      "promoSegmentSec": 0,
+      "narrationSegmentSec": 43.18,
+      "voOffsetWithinChapterSec": 0.5
+    }
+  ],
+  "voDurations": {
+    "auto-ch01-baseline-cascade": {
+      "en": 53.01,
+      "es": 63.76,
+      "pt": 59.37,
+      "hi": 56.44,
+      "zh": 67,
+      "ar": 69.28,
+      "th": 80.08
+    },
+    "auto-ch02-production-agent": {
+      "en": 48.57,
+      "es": 56.28,
+      "pt": 60.12,
+      "hi": 52.89,
+      "zh": 65.37,
+      "ar": 71.32,
+      "th": 75.03999999999999
+    },
+    "auto-ch03-scene-and-stage-agents": {
+      "en": 48.45,
+      "es": 60.16,
+      "pt": 59.49,
+      "hi": 47.64,
+      "zh": 65.01,
+      "ar": 68.61,
+      "th": 69.4
+    },
+    "auto-ch04-velocity-summary": {
+      "en": 37.68,
+      "es": 47.44,
+      "pt": 45.04,
+      "hi": 35.64,
+      "zh": 43.77,
+      "ar": 59.92,
+      "th": 59.37
+    }
+  }
+}

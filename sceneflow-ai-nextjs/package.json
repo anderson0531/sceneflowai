@@ -58,7 +58,11 @@
                 "walkthrough:capture": "tsx scripts/capture-series-to-promo-walkthrough.ts",
                 "walkthrough:audio": "tsx scripts/produce-series-to-promo-youtube.ts --audio-only",
                 "walkthrough:produce": "tsx scripts/produce-series-to-promo-youtube.ts",
-                "walkthrough:publish-blob": "tsx scripts/publish-walkthrough-blob.ts"
+                "walkthrough:publish-blob": "tsx scripts/publish-walkthrough-blob.ts",
+                "walkthrough:deep-capture": "tsx scripts/capture-deep-dive-walkthroughs.ts",
+                "walkthrough:deep-audio": "tsx scripts/produce-deep-dive-walkthroughs.ts --audio-only",
+                "walkthrough:deep-produce": "tsx scripts/produce-deep-dive-walkthroughs.ts",
+                "walkthrough:deep-publish": "tsx scripts/produce-deep-dive-walkthroughs.ts --publish-only"
         },
         "dependencies": {
                 "@ai-sdk/google": "^3.0.57",

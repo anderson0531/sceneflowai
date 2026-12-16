@@ -176,9 +176,11 @@ yarn-error.log*
 # Large binaries if someone runs generate-hero-youtube-upload-pack --download
 /content/youtube-hero-upload-pack/**/*.mp4
 
-# Series-to-Promo Walkthrough master media binaries (served from Vercel Blob CDN)
+# Series-to-Promo & Deep-Dive Walkthrough master media binaries (served from Vercel Blob CDN)
 /content/youtube-series-to-promo-walkthrough/**/*.mp4
 /content/youtube-series-to-promo-walkthrough/**/*.m4a
+/content/youtube-deep-dive-*/**/*.mp4
+/content/youtube-deep-dive-*/**/*.m4a
 
 # vercel
 .vercel

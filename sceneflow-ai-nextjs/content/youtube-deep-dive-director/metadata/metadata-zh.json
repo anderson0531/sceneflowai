@@ -1,0 +1,21 @@
+{
+  "trackId": "director",
+  "locale": "zh",
+  "youtubeLanguageName": "Chinese (Simplified)",
+  "title": "SceneFlow AI 深度解析：导演控制（语音与文本）+ 场景制作混编器",
+  "description": "了解 SceneFlow AI 如何让影视创作者在保持高效制作的同时，完全掌控创作过程。体验交互式“导演”工具——包括系列导演、蓝图导演、场景导演、镜头导演和配乐导演——通过输入创意笔记或使用免提语音听写功能，来设定灯光、机位调度、动作和角色情感；随后进入“制作混音台”，在渲染前微调对白、旁白、音效、配乐分轨及镜头节奏。\n\n免费试用 SceneFlow AI：https://sceneflowai.studio\n\n切换 YouTube 多语言音频（点击齿轮图标 -> 音轨）：英语、西班牙语、葡萄牙语、印地语、中文、阿拉伯语、泰语。\n\nCHAPTERS:\n0:00 系列导演、蓝图导演与场景导演\n0:56 镜头导演：执导灯光、摄影、动作及角色情感\n1:53 场景制作混音：多轨音频、节奏把控与主输出\n2:44 平衡之道：社交创作者的敏捷节奏与电影导演的精湛技艺相融合\n",
+  "tags": [
+    "SceneFlow AI",
+    "AI Film Directing",
+    "Shot Director AI",
+    "Voice Dictation Filmmaking",
+    "AI Video Mixer",
+    "Cinematic AI Control",
+    "Lighting and Emotion AI",
+    "Production Mixer"
+  ],
+  "categoryId": "28",
+  "audioFile": "mla-audio/walkthrough-zh.m4a",
+  "captionsFile": "captions/walkthrough-zh.srt",
+  "durationSec": 212.39
+}

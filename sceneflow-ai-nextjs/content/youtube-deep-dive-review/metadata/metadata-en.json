@@ -1,0 +1,21 @@
+{
+  "trackId": "review",
+  "locale": "en",
+  "youtubeLanguageName": "English (United States)",
+  "title": "SceneFlow AI Deep Dive: Audience Resonance, FlowDirector Visual Review & Team Collaboration",
+  "description": "Discover how SceneFlow AI turns quality assurance and stakeholder approval into a built-in studio workflow. Walk through Audience Resonance Analysis with one-click fixes across Series Room, Blueprint Room, and Production Stage Writers Room; inspect live FlowDirector multimodal visual reviews across Stills, Clips, and Rendered Scenes with one-click Shot Director pickups; and share password-free Series, Blueprint, and Screening Room links for team feedback and client approval.\n\nTry SceneFlow AI free: https://sceneflowai.studio\n\nSwitch YouTube Multi-Language Audio (Gear icon -> Audio track): English, Español, Português, हिन्दी, 中文, العربية, ภาษาไทย.\n\nCHAPTERS:\n0:00 Audience Resonance: Series & Blueprint One-Click Fixes\n0:52 Production Stage Writers Room: Scene-by-Scene Fixes\n1:34 FlowDirector: Visual Review of Stills, Clips & Rendered Scenes\n2:30 Collaboration: Share Series, Blueprint & Screening Room Links\n",
+  "tags": [
+    "SceneFlow AI",
+    "Audience Resonance Analysis",
+    "FlowDirector AI",
+    "AI Video Quality Control",
+    "Filmmaking Collaboration",
+    "Client Video Approval",
+    "AI Script Review",
+    "Screening Room"
+  ],
+  "categoryId": "28",
+  "audioFile": "mla-audio/walkthrough-en.m4a",
+  "captionsFile": "captions/walkthrough-en.srt",
+  "durationSec": 202.82999999999998
+}

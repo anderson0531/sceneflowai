@@ -1,0 +1,21 @@
+{
+  "trackId": "director",
+  "locale": "th",
+  "youtubeLanguageName": "Thai",
+  "title": "เจาะลึก SceneFlow AI: การควบคุมระดับผู้กำกับ (ด้วยเสียงและข้อความ) + ระบบผสมผสานการผลิตฉาก (Scene Production Mixer)",
+  "description": "มาดูวิธีที่ SceneFlow AI ช่วยให้ผู้สร้างภาพยนตร์สามารถควบคุมงานสร้างสรรค์ได้อย่างเต็มที่โดยไม่ทำให้กระบวนการผลิตล่าช้า พบกับเครื่องมือ \"Director\" แบบอินเทอร์แอคทีฟ (ได้แก่ Series Director, Blueprint Director, Scene Director, Shot Director และ Score Director) ที่ให้คุณกำหนดทิศทางแสง การจัดวางตำแหน่งกล้อง (blocking) การเคลื่อนไหว และอารมณ์ของตัวละครได้ง่ายๆ ผ่านการพิมพ์บันทึกไอเดียหรือการสั่งงานด้วยเสียง จากนั้นเข้าสู่ Production Mixer เพื่อปรับแต่งรายละเอียดเสียง ทั้งบทพูด เสียงบรรยาย SFX ดนตรีประกอบ และจังหวะของช็อตต่างๆ ให้ลงตัวก่อนขั้นตอนการเรนเดอร์\n\nทดลองใช้งาน SceneFlow AI ฟรีได้ที่: https://sceneflowai.studio\n\nสามารถเลือกเปลี่ยนภาษาเสียงบน YouTube ได้ (คลิกที่ไอคอนรูปเฟือง -> Audio track): อังกฤษ, สเปน, โปรตุเกส, ฮินดี, จีน, อาหรับ และไทย\n\nCHAPTERS:\n0:00 ผู้กำกับซีรีส์, ผู้กำกับภาพรวม (Blueprint Director) และผู้กำกับฉาก\n0:56 ผู้กำกับช็อต (Shot Director): กำกับดูแลด้านแสง มุมกล้อง การแสดง และอารมณ์ของตัวละคร\n1:53 ผู้ควบคุมเสียงสำหรับการผลิตฉาก: ระบบเสียงแบบหลายแทร็ก การกำหนดจังหวะ และสัญญาณเสียงขาออกหลัก (Master Output)\n2:44 จุดสมดุล: ความรวดเร็วฉบับ Social Creator ผสานงานฝีมือระดับผู้กำกับภาพยนตร์\n",
+  "tags": [
+    "SceneFlow AI",
+    "AI Film Directing",
+    "Shot Director AI",
+    "Voice Dictation Filmmaking",
+    "AI Video Mixer",
+    "Cinematic AI Control",
+    "Lighting and Emotion AI",
+    "Production Mixer"
+  ],
+  "categoryId": "28",
+  "audioFile": "mla-audio/walkthrough-th.m4a",
+  "captionsFile": "captions/walkthrough-th.srt",
+  "durationSec": 212.39
+}

@@ -1,0 +1,101 @@
+{
+  "trackId": "director",
+  "totalDurationSec": 212.4,
+  "locales": [
+    "en",
+    "es",
+    "pt",
+    "hi",
+    "zh",
+    "ar",
+    "th"
+  ],
+  "slots": [
+    {
+      "id": "dir-ch01-macro-directors",
+      "order": 1,
+      "youtubeChapterTitle": "Series Director, Blueprint Director & Scene Director",
+      "kind": "screen-capture",
+      "startSec": 0,
+      "endSec": 56.38,
+      "durationSec": 56.38,
+      "promoSegmentSec": 0,
+      "narrationSegmentSec": 56.38,
+      "voOffsetWithinChapterSec": 0.5
+    },
+    {
+      "id": "dir-ch02-shot-director-craft",
+      "order": 2,
+      "youtubeChapterTitle": "Shot Director: Directing Lighting, Camera, Action & Character Emotion",
+      "kind": "screen-capture",
+      "startSec": 56.38,
+      "endSec": 113.88,
+      "durationSec": 57.5,
+      "promoSegmentSec": 0,
+      "narrationSegmentSec": 57.5,
+      "voOffsetWithinChapterSec": 0.5
+    },
+    {
+      "id": "dir-ch03-production-mixer",
+      "order": 3,
+      "youtubeChapterTitle": "Scene Production Mixer: Multi-Track Audio, Pacing & Master Output",
+      "kind": "screen-capture",
+      "startSec": 113.88,
+      "endSec": 164.62,
+      "durationSec": 50.74,
+      "promoSegmentSec": 0,
+      "narrationSegmentSec": 50.74,
+      "voOffsetWithinChapterSec": 0.5
+    },
+    {
+      "id": "dir-ch04-balance-automation-and-control",
+      "order": 4,
+      "youtubeChapterTitle": "The Balance: Social Creator Velocity Meets Cinematic Director Craft",
+      "kind": "screen-capture",
+      "startSec": 164.62,
+      "endSec": 212.4,
+      "durationSec": 47.78,
+      "promoSegmentSec": 0,
+      "narrationSegmentSec": 47.78,
+      "voOffsetWithinChapterSec": 0.5
+    }
+  ],
+  "voDurations": {
+    "dir-ch01-macro-directors": {
+      "en": 50.88,
+      "es": 61.96,
+      "pt": 64.08,
+      "hi": 62.64,
+      "zh": 61.56,
+      "ar": 72.88,
+      "th": 74.01
+    },
+    "dir-ch02-shot-director-craft": {
+      "en": 52,
+      "es": 59.13,
+      "pt": 62.08,
+      "hi": 53.49,
+      "zh": 58.29,
+      "ar": 75.28,
+      "th": 79.53
+    },
+    "dir-ch03-production-mixer": {
+      "en": 45.24,
+      "es": 52.05,
+      "pt": 57.69,
+      "hi": 43.77,
+      "zh": 59.8,
+      "ar": 62.08,
+      "th": 68.03999999999999
+    },
+    "dir-ch04-balance-automation-and-control": {
+      "en": 42.28,
+      "es": 48.33,
+      "pt": 49.32,
+      "hi": 42,
+      "zh": 50.28,
+      "ar": 52.56,
+      "th": 61.2
+    }
+  }
+}

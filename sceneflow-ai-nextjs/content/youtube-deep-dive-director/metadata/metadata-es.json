@@ -1,0 +1,21 @@
+{
+  "trackId": "director",
+  "locale": "es",
+  "youtubeLanguageName": "Spanish (Latin America)",
+  "title": "Análisis a fondo de SceneFlow AI: Control de dirección (voz y texto) + Mezclador de producción de escenas",
+  "description": "Descubre cómo SceneFlow AI ofrece a los cineastas un control creativo total sin ralentizar la producción. Explora los directores interactivos —Director de serie, Director de esquema, Director de escena, Director de plano y Director de banda sonora— utilizando notas creativas escritas o dictado por voz manos libres para definir la iluminación, el bloqueo de cámara, la acción y las emociones de los personajes; luego, accede al Mezclador de producción para ajustar con precisión los diálogos, la narración, los efectos de sonido, las pistas de la banda sonora y el ritmo de los planos antes de renderizar.\n\nPrueba SceneFlow AI gratis: https://sceneflowai.studio\n\nCambia el audio multilingüe en YouTube (icono de engranaje -> Pista de audio): inglés, español, portugués, hindi, chino, árabe, tailandés.\n\nCHAPTERS:\n0:00 Director de la serie, director de planificación y director de escena\n0:56 Director de plano: dirección de iluminación, cámara, acción y emoción de los personajes.\n1:53 Mezclador de producción de escenas: audio multipista, ritmo y salida maestra\n2:44 El equilibrio: la agilidad de los creadores de contenido social se une a la maestría cinematográfica de los directores.\n",
+  "tags": [
+    "SceneFlow AI",
+    "AI Film Directing",
+    "Shot Director AI",
+    "Voice Dictation Filmmaking",
+    "AI Video Mixer",
+    "Cinematic AI Control",
+    "Lighting and Emotion AI",
+    "Production Mixer"
+  ],
+  "categoryId": "28",
+  "audioFile": "mla-audio/walkthrough-es.m4a",
+  "captionsFile": "captions/walkthrough-es.srt",
+  "durationSec": 212.39
+}

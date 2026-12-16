@@ -1,0 +1,241 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Deep Dive: Review, FlowDirector &amp; Collaboration — YouTube Multi-Language Audio Upload Pack</title>
+  <style>
+    body { font-family: Inter, system-ui, sans-serif; background: #020617; color: #e2e8f0; max-width: 980px; margin: 2rem auto; padding: 0 1.25rem; line-height: 1.5; }
+    h1 { color: #f8fafc; font-size: 1.65rem; margin-bottom: 0.25rem; }
+    .sub { color: #94a3b8; margin-top: 0; }
+    .checklist { background: #0f172a; border: 1px solid #1e293b; border-radius: 12px; padding: 1rem 1.25rem; margin: 1.25rem 0 2rem; }
+    .card { background: #0f172a; border: 1px solid #1e293b; border-radius: 12px; padding: 1.25rem; margin-bottom: 1.25rem; }
+    .row { display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap; }
+    h2 { margin: 0; font-size: 1.1rem; color: #f8fafc; }
+    .badge { font-size: 0.7rem; padding: 0.2rem 0.55rem; border-radius: 999px; margin-left: 0.5rem; vertical-align: middle; }
+    .badge.primary { background: rgba(34,211,238,0.18); color: #67e8f9; border: 1px solid rgba(34,211,238,0.4); }
+    .badge.mla { background: rgba(129,140,248,0.18); color: #c7d2fe; border: 1px solid rgba(129,140,248,0.4); }
+    .sync { font-size: 0.8rem; color: #34d399; font-weight: 600; }
+    .files { font-size: 0.85rem; color: #cbd5e1; margin: 0.6rem 0 0.9rem; }
+    code { background: #1e293b; padding: 0.15rem 0.4rem; border-radius: 4px; color: #67e8f9; }
+    label { display: flex; justify-content: space-between; font-size: 0.8rem; color: #94a3b8; margin: 0.65rem 0 0.25rem; }
+    textarea { width: 100%; box-sizing: border-box; background: #020617; color: #f1f5f9; border: 1px solid #334155; border-radius: 8px; padding: 0.6rem; font: 13px/1.45 ui-monospace, SFMono-Regular, monospace; }
+    button { background: #0891b2; color: white; border: none; border-radius: 6px; padding: 0.25rem 0.75rem; font-size: 0.75rem; font-weight: 600; cursor: pointer; }
+    button:hover { background: #06b6d4; }
+  </style>
+</head>
+<body>
+  <h1>Deep Dive: Review, FlowDirector &amp; Collaboration — YouTube MLA Pack</h1>
+  <p class="sub">Example Series: <strong>The Meridian Protocol</strong> · Master Length: <strong>3:22</strong> (202.84s)</p>
+  <div class="checklist">
+    <strong>YouTube Studio Multi-Language Audio Upload Checklist:</strong>
+    <ol>
+      <li>Upload <code>master-en-1080p.mp4</code> in YouTube Studio and paste the English Title, Description (auto-synced chapters), and Tags.</li>
+      <li>Open <strong>Languages</strong> in YouTube Studio and upload <code>captions/walkthrough-en.srt</code>.</li>
+      <li>For <code>ES, PT, HI, ZH, AR, TH</code>: click <strong>Add Language</strong> → upload <code>mla-audio/walkthrough-{lang}.m4a</code>, <code>captions/walkthrough-{lang}.srt</code>, and localized Title &amp; Description.</li>
+    </ol>
+  </div>
+  
+<section class="card" id="loc-en">
+  <div class="row">
+    <h2>English (EN — English (United States)) <span class="badge primary">PRIMARY MASTER</span></h2>
+    <span class="sync">Duration: 202.83s (sync Δ 10ms)</span>
+  </div>
+  <p class="files">
+    <strong>Master Video:</strong> <code>master-en-1080p.mp4</code> · 
+    <strong>Captions:</strong> <code>captions/walkthrough-en.srt</code>
+  </p>
+  <label>Title <button type="button" onclick="copyField('t-en')">Copy</button></label>
+  <textarea id="t-en" rows="2" readonly>SceneFlow AI Deep Dive: Audience Resonance, FlowDirector Visual Review &amp; Team Collaboration</textarea>
+  <label>Description + Chapters <button type="button" onclick="copyField('d-en')">Copy</button></label>
+  <textarea id="d-en" rows="12" readonly>Discover how SceneFlow AI turns quality assurance and stakeholder approval into a built-in studio workflow. Walk through Audience Resonance Analysis with one-click fixes across Series Room, Blueprint Room, and Production Stage Writers Room; inspect live FlowDirector multimodal visual reviews across Stills, Clips, and Rendered Scenes with one-click Shot Director pickups; and share password-free Series, Blueprint, and Screening Room links for team feedback and client approval.
+
+Try SceneFlow AI free: https://sceneflowai.studio
+
+Switch YouTube Multi-Language Audio (Gear icon -&gt; Audio track): English, Español, Português, हिन्दी, 中文, العربية, ภาษาไทย.
+
+CHAPTERS:
+0:00 Audience Resonance: Series &amp; Blueprint One-Click Fixes
+0:52 Production Stage Writers Room: Scene-by-Scene Fixes
+1:34 FlowDirector: Visual Review of Stills, Clips &amp; Rendered Scenes
+2:30 Collaboration: Share Series, Blueprint &amp; Screening Room Links
+</textarea>
+  <label>Tags <button type="button" onclick="copyField('g-en')">Copy</button></label>
+  <textarea id="g-en" rows="2" readonly>SceneFlow AI, Audience Resonance Analysis, FlowDirector AI, AI Video Quality Control, Filmmaking Collaboration, Client Video Approval, AI Script Review, Screening Room</textarea>
+</section>
+
+<section class="card" id="loc-es">
+  <div class="row">
+    <h2>Español (ES — Spanish (Latin America)) <span class="badge mla">YOUTUBE MLA AUDIO TRACK</span></h2>
+    <span class="sync">Duration: 202.83s (sync Δ 10ms)</span>
+  </div>
+  <p class="files">
+    <strong>MLA Audio Track:</strong> <code>mla-audio/walkthrough-es.m4a</code> · 
+    <strong>Captions:</strong> <code>captions/walkthrough-es.srt</code>
+  </p>
+  <label>Title <button type="button" onclick="copyField('t-es')">Copy</button></label>
+  <textarea id="t-es" rows="2" readonly>Análisis a fondo de SceneFlow AI: resonancia con la audiencia, revisión visual con FlowDirector y colaboración en equipo.</textarea>
+  <label>Description + Chapters <button type="button" onclick="copyField('d-es')">Copy</button></label>
+  <textarea id="d-es" rows="12" readonly>Descubre cómo SceneFlow AI integra el control de calidad y la aprobación de las partes interesadas en el flujo de trabajo del estudio. Explora el análisis de resonancia con la audiencia y realiza correcciones con un solo clic en las salas de Series, Blueprint y Guion (fase de producción); revisa en tiempo real las evaluaciones visuales multimodales de FlowDirector —abarcando imágenes fijas, clips y escenas renderizadas— y solicita ajustes de dirección de plano con un solo clic; además, comparte enlaces sin contraseña a las salas de Series, Blueprint y Proyección para recibir comentarios del equipo y obtener la aprobación del cliente.
+
+Prueba SceneFlow AI gratis: https://sceneflowai.studio
+
+Cambia el audio multilingüe en YouTube (icono de engranaje -&gt; Pista de audio): inglés, español, portugués, hindi, chino, árabe, tailandés.
+
+CHAPTERS:
+0:00 Conexión con la audiencia: Soluciones con un solo clic para series y plantillas
+0:52 Sala de guionistas en fase de producción: ajustes escena por escena
+1:34 FlowDirector: Revisión visual de imágenes fijas, clips y escenas renderizadas
+2:30 Colaboración: Compartir enlaces a series, Blueprint y la sala de visualización
+</textarea>
+  <label>Tags <button type="button" onclick="copyField('g-es')">Copy</button></label>
+  <textarea id="g-es" rows="2" readonly>SceneFlow AI, Audience Resonance Analysis, FlowDirector AI, AI Video Quality Control, Filmmaking Collaboration, Client Video Approval, AI Script Review, Screening Room</textarea>
+</section>
+
+<section class="card" id="loc-pt">
+  <div class="row">
+    <h2>Português (Brasil) (PT — Portuguese (Brazil)) <span class="badge mla">YOUTUBE MLA AUDIO TRACK</span></h2>
+    <span class="sync">Duration: 202.83s (sync Δ 10ms)</span>
+  </div>
+  <p class="files">
+    <strong>MLA Audio Track:</strong> <code>mla-audio/walkthrough-pt.m4a</code> · 
+    <strong>Captions:</strong> <code>captions/walkthrough-pt.srt</code>
+  </p>
+  <label>Title <button type="button" onclick="copyField('t-pt')">Copy</button></label>
+  <textarea id="t-pt" rows="2" readonly>Análise aprofundada do SceneFlow AI: ressonância com o público, revisão visual no FlowDirector e colaboração em equipe.</textarea>
+  <label>Description + Chapters <button type="button" onclick="copyField('d-pt')">Copy</button></label>
+  <textarea id="d-pt" rows="12" readonly>Descubra como o SceneFlow AI transforma a garantia de qualidade e a aprovação das partes interessadas em um fluxo de trabalho integrado do estúdio. Realize análises de ressonância com o público e faça ajustes com um clique nas áreas de Série, Blueprint e Sala de Roteiristas (fase de produção); examine revisões visuais multimodais em tempo real via FlowDirector — abrangendo imagens estáticas, clipes e cenas renderizadas — com a possibilidade de solicitar ajustes de direção de cena com um clique; e compartilhe links de acesso direto (sem senha) para as salas de Série, Blueprint e Exibição, facilitando o feedback da equipe e a aprovação do cliente.
+
+Experimente o SceneFlow AI gratuitamente: https://sceneflowai.studio
+
+Altere o áudio multilíngue no YouTube (ícone de engrenagem -&gt; Faixa de áudio): Inglês, Espanhol, Português, Hindi, Chinês, Árabe, Tailandês.
+
+CHAPTERS:
+0:00 Ressonância com o Público: Correções em um Clique para Séries e Blueprints
+0:52 Sala de Roteiristas na Fase de Produção: Ajustes Cena a Cena
+1:34 FlowDirector: Revisão visual de imagens estáticas, clipes e cenas renderizadas
+2:30 Colaboração: Compartilhe links de séries, Blueprints e salas de exibição
+</textarea>
+  <label>Tags <button type="button" onclick="copyField('g-pt')">Copy</button></label>
+  <textarea id="g-pt" rows="2" readonly>SceneFlow AI, Audience Resonance Analysis, FlowDirector AI, AI Video Quality Control, Filmmaking Collaboration, Client Video Approval, AI Script Review, Screening Room</textarea>
+</section>
+
+<section class="card" id="loc-hi">
+  <div class="row">
+    <h2>हिन्दी (HI — Hindi) <span class="badge mla">YOUTUBE MLA AUDIO TRACK</span></h2>
+    <span class="sync">Duration: 202.83s (sync Δ 10ms)</span>
+  </div>
+  <p class="files">
+    <strong>MLA Audio Track:</strong> <code>mla-audio/walkthrough-hi.m4a</code> · 
+    <strong>Captions:</strong> <code>captions/walkthrough-hi.srt</code>
+  </p>
+  <label>Title <button type="button" onclick="copyField('t-hi')">Copy</button></label>
+  <textarea id="t-hi" rows="2" readonly>SceneFlow AI की गहरी जानकारी: दर्शकों से जुड़ाव, FlowDirector विज़ुअल रिव्यू और टीम सहयोग</textarea>
+  <label>Description + Chapters <button type="button" onclick="copyField('d-hi')">Copy</button></label>
+  <textarea id="d-hi" rows="12" readonly>जानें कि कैसे SceneFlow AI क्वालिटी एश्योरेंस और स्टेकहोल्डर की मंज़ूरी को स्टूडियो के इन-बिल्ट वर्कफ़्लो में बदल देता है। सीरीज़ रूम, ब्लूप्रिंट रूम और प्रोडक्शन स्टेज राइटर रूम में एक-क्लिक फ़िक्स के साथ ऑडियंस रेज़ोनेंस एनालिसिस को समझें; स्टिल्स, क्लिप्स और रेंडर किए गए सीन्स पर FlowDirector के मल्टीमॉडल विज़ुअल रिव्यू को देखें और एक-क्लिक शॉट डायरेक्टर पिकअप का इस्तेमाल करें; और टीम के फ़ीडबैक और क्लाइंट की मंज़ूरी के लिए बिना पासवर्ड वाले सीरीज़, ब्लूप्रिंट और स्क्रीनिंग रूम के लिंक शेयर करें।
+
+SceneFlow AI को मुफ़्त में आज़माएँ: https://sceneflowai.studio
+
+YouTube पर मल्टी-लैंग्वेज ऑडियो बदलें (गियर आइकन -&gt; ऑडियो ट्रैक): English, Español, Português, हिन्दी, 中文, العربية, ภาษาไทย.
+
+CHAPTERS:
+0:00 ऑडियंस से जुड़ाव: सीरीज़ और ब्लूप्रिंट के लिए वन-क्लिक समाधान
+0:52 प्रोडक्शन स्टेज राइटर्स रूम: सीन-दर-सीन सुधार
+1:34 FlowDirector: स्टिल्स, क्लिप्स और रेंडर किए गए सीन्स का विज़ुअल रिव्यू
+2:30 कोलेबोरेशन: सीरीज़, ब्लूप्रिंट और स्क्रीनिंग रूम के लिंक शेयर करें
+</textarea>
+  <label>Tags <button type="button" onclick="copyField('g-hi')">Copy</button></label>
+  <textarea id="g-hi" rows="2" readonly>SceneFlow AI, Audience Resonance Analysis, FlowDirector AI, AI Video Quality Control, Filmmaking Collaboration, Client Video Approval, AI Script Review, Screening Room</textarea>
+</section>
+
+<section class="card" id="loc-zh">
+  <div class="row">
+    <h2>中文（简体） (ZH — Chinese (Simplified)) <span class="badge mla">YOUTUBE MLA AUDIO TRACK</span></h2>
+    <span class="sync">Duration: 202.83s (sync Δ 10ms)</span>
+  </div>
+  <p class="files">
+    <strong>MLA Audio Track:</strong> <code>mla-audio/walkthrough-zh.m4a</code> · 
+    <strong>Captions:</strong> <code>captions/walkthrough-zh.srt</code>
+  </p>
+  <label>Title <button type="button" onclick="copyField('t-zh')">Copy</button></label>
+  <textarea id="t-zh" rows="2" readonly>SceneFlow AI 深度解析：受众共鸣、FlowDirector 视觉审阅与团队协作</textarea>
+  <label>Description + Chapters <button type="button" onclick="copyField('d-zh')">Copy</button></label>
+  <textarea id="d-zh" rows="12" readonly>了解 SceneFlow AI 如何将质量保证与利益相关者审批流程无缝集成到工作室的工作流中。您可以跨“剧集空间”（Series Room）、“蓝图空间”（Blueprint Room）和“制作阶段编剧室”（Production Stage Writers Room）进行受众共鸣分析并一键修复问题；利用 FlowDirector 对剧照、片段及渲染场景进行实时多模态视觉审阅，并一键下达导演修改指令；此外，您还可以分享无需密码的剧集、蓝图及审阅空间链接，以便团队反馈和客户审批。
+
+免费试用 SceneFlow AI：https://sceneflowai.studio
+
+切换 YouTube 多语言音频（点击齿轮图标 -&gt; 音频轨道）：英语、西班牙语、葡萄牙语、印地语、中文、阿拉伯语、泰语。
+
+CHAPTERS:
+0:00 受众共鸣：系列内容与蓝图的一键优化方案
+0:52 制作阶段编剧室：逐场修改
+1:34 FlowDirector：静态图像、视频片段及渲染场景的可视化审阅
+2:30 协作：分享系列、蓝图及放映室链接
+</textarea>
+  <label>Tags <button type="button" onclick="copyField('g-zh')">Copy</button></label>
+  <textarea id="g-zh" rows="2" readonly>SceneFlow AI, Audience Resonance Analysis, FlowDirector AI, AI Video Quality Control, Filmmaking Collaboration, Client Video Approval, AI Script Review, Screening Room</textarea>
+</section>
+
+<section class="card" id="loc-ar">
+  <div class="row">
+    <h2>العربية (AR — Arabic) <span class="badge mla">YOUTUBE MLA AUDIO TRACK</span></h2>
+    <span class="sync">Duration: 202.83s (sync Δ 10ms)</span>
+  </div>
+  <p class="files">
+    <strong>MLA Audio Track:</strong> <code>mla-audio/walkthrough-ar.m4a</code> · 
+    <strong>Captions:</strong> <code>captions/walkthrough-ar.srt</code>
+  </p>
+  <label>Title <button type="button" onclick="copyField('t-ar')">Copy</button></label>
+  <textarea id="t-ar" rows="2" readonly>نظرة متعمقة على SceneFlow AI: صدى العمل لدى الجمهور، والمراجعة المرئية عبر FlowDirector، والتعاون بين أعضاء الفريق.</textarea>
+  <label>Description + Chapters <button type="button" onclick="copyField('d-ar')">Copy</button></label>
+  <textarea id="d-ar" rows="12" readonly>اكتشف كيف تحوّل SceneFlow AI عمليات ضمان الجودة واعتماد أصحاب المصلحة إلى جزء لا يتجزأ من سير عمل الاستوديو. استعرض تحليلات تفاعل الجمهور مع إمكانية إجراء تعديلات بضغطة زر واحدة عبر غرف العمل المخصصة للمسلسلات والمخططات الأولية (Blueprints) وغرف الكتّاب في مرحلة الإنتاج؛ وتابع المراجعات البصرية المباشرة ومتعددة الأنماط (عبر الصور الثابتة ومقاطع الفيديو والمشاهد المُعالجة رقمياً) مع إمكانية توجيه تعديلات اللقطات بضغطة زر؛ وشارك روابط غرف المسلسلات والمخططات والعروض دون الحاجة إلى كلمات مرور لجمع ملاحظات الفريق والحصول على موافقة العميل.
+
+جرب SceneFlow AI مجاناً: https://sceneflowai.studio
+
+يمكنك تغيير لغة الصوت في يوتيوب (من خلال أيقونة الترس -&gt; المسار الصوتي): الإنجليزية، الإسبانية، البرتغالية، الهندية، الصينية، العربية، التايلاندية.
+
+CHAPTERS:
+0:00 التفاعل مع الجمهور: حلول بضغطة زر للسلاسل والنماذج الأساسية
+0:52 غرفة الكتاب في مرحلة الإنتاج: تعديلات مشهد بمشهد
+1:34 FlowDirector: المراجعة البصرية للصور الثابتة ومقاطع الفيديو والمشاهد المُعالجة (Rendered Scenes)
+2:30 التعاون: مشاركة روابط السلسلة والمخطط (Blueprint) وغرفة العرض
+</textarea>
+  <label>Tags <button type="button" onclick="copyField('g-ar')">Copy</button></label>
+  <textarea id="g-ar" rows="2" readonly>SceneFlow AI, Audience Resonance Analysis, FlowDirector AI, AI Video Quality Control, Filmmaking Collaboration, Client Video Approval, AI Script Review, Screening Room</textarea>
+</section>
+
+<section class="card" id="loc-th">
+  <div class="row">
+    <h2>ภาษาไทย (TH — Thai) <span class="badge mla">YOUTUBE MLA AUDIO TRACK</span></h2>
+    <span class="sync">Duration: 202.83s (sync Δ 10ms)</span>
+  </div>
+  <p class="files">
+    <strong>MLA Audio Track:</strong> <code>mla-audio/walkthrough-th.m4a</code> · 
+    <strong>Captions:</strong> <code>captions/walkthrough-th.srt</code>
+  </p>
+  <label>Title <button type="button" onclick="copyField('t-th')">Copy</button></label>
+  <textarea id="t-th" rows="2" readonly>เจาะลึก SceneFlow AI: การสร้างความประทับใจแก่ผู้ชม, การตรวจสอบงานภาพด้วย FlowDirector และการทำงานร่วมกันเป็นทีม</textarea>
+  <label>Description + Chapters <button type="button" onclick="copyField('d-th')">Copy</button></label>
+  <textarea id="d-th" rows="12" readonly>พบกับวิธีที่ SceneFlow AI เปลี่ยนขั้นตอนการควบคุมคุณภาพและการขออนุมัติจากผู้มีส่วนเกี่ยวข้องให้กลายเป็นส่วนหนึ่งของกระบวนการทำงานในสตูดิโอ เริ่มตั้งแต่การวิเคราะห์การตอบสนองของผู้ชม (Audience Resonance Analysis) พร้อมฟีเจอร์แก้ไขงานได้ในคลิกเดียวครอบคลุมทั้ง Series Room, Blueprint Room และ Production Stage Writers Room; ตรวจสอบงานผ่านระบบ FlowDirector ที่รองรับสื่อหลากหลายรูปแบบทั้งภาพนิ่ง (Stills) คลิปวิดีโอ และฉากที่เรนเดอร์เสร็จแล้ว (Rendered Scenes) พร้อมสั่งปรับแก้ด้วยฟีเจอร์ Shot Director; รวมถึงแชร์ลิงก์เข้าสู่ Series, Blueprint และ Screening Room ได้โดยไม่ต้องใช้รหัสผ่าน เพื่อรับความคิดเห็นจากทีมงานและขออนุมัติงานจากลูกค้า
+
+ทดลองใช้งาน SceneFlow AI ฟรีได้ที่: https://sceneflowai.studio
+
+สามารถสลับภาษาเสียงบน YouTube ได้ (เลือกไอคอนรูปฟันเฟือง -&gt; Audio track): อังกฤษ, สเปน, โปรตุเกส, ฮินดี, จีน, อาหรับ, ไทย
+
+CHAPTERS:
+0:00 สร้างความโดนใจให้ผู้ชม: วิธีแก้ไขซีรีส์และพิมพ์เขียวด้วยการคลิกเพียงครั้งเดียว
+0:52 ห้องนักเขียนในขั้นตอนการผลิต: การปรับแก้บททีละฉาก
+1:34 FlowDirector: การตรวจสอบภาพนิ่ง คลิป และฉากที่ผ่านการเรนเดอร์ด้วยภาพ
+2:30 การทำงานร่วมกัน: แชร์ลิงก์ซีรีส์ Blueprint และ Screening Room
+</textarea>
+  <label>Tags <button type="button" onclick="copyField('g-th')">Copy</button></label>
+  <textarea id="g-th" rows="2" readonly>SceneFlow AI, Audience Resonance Analysis, FlowDirector AI, AI Video Quality Control, Filmmaking Collaboration, Client Video Approval, AI Script Review, Screening Room</textarea>
+</section>
+  <script>
+    function copyField(id) {
+      const el = document.getElementById(id);
+      el.select();
+      navigator.clipboard.writeText(el.value);
+    }
+  </script>
+</body>
+</html>

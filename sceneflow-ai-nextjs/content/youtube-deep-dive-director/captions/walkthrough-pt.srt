@@ -1,0 +1,187 @@
+1
+00:00:00,500 --> 00:00:05,450
+Sempre que você vir um botão "Director" (Diretor) na cor ciano no SceneFlow, você
+
+2
+00:00:05,450 --> 00:00:07,100
+estará no comando criativo.
+
+3
+00:00:07,100 --> 00:00:11,800
+Ao contrário da regeneração indiscriminada que descarta o que já funciona, as
+
+4
+00:00:11,800 --> 00:00:16,570
+ferramentas "Director" do SceneFlow aplicam orientações criativas cirúrgicas e
+
+5
+00:00:16,570 --> 00:00:19,870
+específicas, preservando a estrutura que você aprovou.
+
+6
+00:00:19,870 --> 00:00:25,000
+O "Series Director" remodela arcos da temporada ou aprofunda um antagonista ao longo
+
+7
+00:00:25,000 --> 00:00:26,530
+de episódios específicos.
+
+8
+00:00:26,530 --> 00:00:31,600
+O "Blueprint Director" revisa pontos-chave do tratamento, o ritmo ou o tom a partir
+
+9
+00:00:31,600 --> 00:00:32,820
+de um único comando.
+
+10
+00:00:32,820 --> 00:00:37,650
+Já na etapa de produção, o "Scene Director" permite redirecionar o subtexto dos
+
+11
+00:00:37,650 --> 00:00:42,780
+diálogos, a movimentação cênica ou a tensão de qualquer cena individual — e todas as
+
+12
+00:00:42,780 --> 00:00:47,850
+ferramentas "Director" aceitam tanto anotações digitadas quanto o recurso integrado
+
+13
+00:00:47,850 --> 00:00:52,860
+de ditado por voz, permitindo que você simplesmente clique no microfone e expresse
+
+14
+00:00:52,860 --> 00:00:55,180
+sua direção criativa de forma natural.
+
+15
+00:00:56,880 --> 00:01:01,990
+Para cineastas que buscam precisão absoluta em cada quadro, o Shot Director coloca
+
+16
+00:01:01,990 --> 00:01:04,800
+você lado a lado com o diretor de fotografia.
+
+17
+00:01:04,800 --> 00:01:09,910
+Abra o Shot Director em qualquer momento da cena, seja na fase de preparação ou na
+
+18
+00:01:09,910 --> 00:01:14,590
+visualização, para moldar cada variável fotográfica: lente e enquadramento,
+
+19
+00:01:14,590 --> 00:01:19,700
+movimentos de câmera (como push-in ou tracking), atmosfera de iluminação e sombras
+
+20
+00:01:19,700 --> 00:01:24,500
+principais, ações físicas, interação com figurino e objetos de cena, além das
+
+21
+00:01:24,500 --> 00:01:28,490
+nuances emocionais e do direcionamento do olhar dos personagens.
+
+22
+00:01:28,490 --> 00:01:33,600
+Basta ditar uma nota rápida — como "aproximação fechada em uma silhueta dramática,
+
+23
+00:01:33,600 --> 00:01:38,530
+com luz de contorno azul fria e expressão de determinação sombria" — ou digitar
+
+24
+00:01:38,530 --> 00:01:43,580
+instruções técnicas precisas, e o Shot Director atualiza instantaneamente tanto a
+
+25
+00:01:43,580 --> 00:01:48,380
+referência visual do quadro-chave quanto as indicações de movimento, mantendo
+
+26
+00:01:48,380 --> 00:01:52,680
+preservadas as referências de continuidade de personagens e locações.
+
+27
+00:01:54,380 --> 00:01:59,190
+A quinta etapa, "Entrega" (Deliver), disponibiliza um Mixer de Produção de Cena
+
+28
+00:01:59,190 --> 00:02:01,570
+unificado diretamente no seu navegador.
+
+29
+00:02:01,570 --> 00:02:06,200
+Aqui, cada tomada visual fica alinhada sobre trilhas de áudio dedicadas para
+
+30
+00:02:06,200 --> 00:02:11,190
+diálogos de personagens, marcações de narração, efeitos sonoros e a trilha musical
+
+31
+00:02:11,190 --> 00:02:12,290
+do Score Director.
+
+32
+00:02:12,290 --> 00:02:17,290
+Ajuste a duração de clipes individuais com temporização elástica, defina os níveis
+
+33
+00:02:17,290 --> 00:02:22,040
+da trilha sonora e o ducking para cada tomada — garantindo que até mesmo falas
+
+34
+00:02:22,040 --> 00:02:27,090
+sussurradas sejam ouvidas com clareza —, altere os idiomas de saída em tempo real e
+
+35
+00:02:27,090 --> 00:02:30,510
+escolha entre renderizar o animatic ou o vídeo completo.
+
+36
+00:02:30,510 --> 00:02:35,260
+Quando a mixagem tiver um toque cinematográfico, basta um clique para gerar um
+
+37
+00:02:35,260 --> 00:02:40,250
+arquivo MP4 com qualidade de transmissão e precisão de quadro, enviado diretamente
+
+38
+00:02:40,250 --> 00:02:43,420
+para a sua Sala de Exibição e biblioteca de Streams.
+
+39
+00:02:45,120 --> 00:02:50,580
+É isso que diferencia o SceneFlow AI de meras ferramentas de prompt e modelos
+
+40
+00:02:50,580 --> 00:02:55,540
+rígidos: um verdadeiro equilíbrio entre automação e autoria artística.
+
+41
+00:02:55,540 --> 00:03:01,140
+Criadores de conteúdo para redes sociais podem contar com bases automatizadas e
+
+42
+00:03:01,140 --> 00:03:06,880
+quatro agentes simultâneos para publicar episódios consistentes em vários idiomas
+
+43
+00:03:06,880 --> 00:03:09,370
+com uma velocidade sem precedentes.
+
+44
+00:03:09,370 --> 00:03:14,820
+Já os criadores de conteúdo cinematográfico podem intervir em qualquer quadro
+
+45
+00:03:14,820 --> 00:03:20,710
+individual — utilizando o Shot Director, o FlowDirector e o Production Mixer — para
+
+46
+00:03:20,710 --> 00:03:25,810
+ajustar a iluminação, a atuação e o ritmo com precisão de milissegundos.
+
+47
+00:03:25,810 --> 00:03:31,200
+Explore ambos os modos em um único estúdio hoje mesmo em sceneflowai.studio.

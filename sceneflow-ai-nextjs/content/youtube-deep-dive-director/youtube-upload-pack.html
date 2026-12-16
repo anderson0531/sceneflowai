@@ -1,0 +1,241 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Deep Dive: Director Control &amp; Production Mixer — YouTube Multi-Language Audio Upload Pack</title>
+  <style>
+    body { font-family: Inter, system-ui, sans-serif; background: #020617; color: #e2e8f0; max-width: 980px; margin: 2rem auto; padding: 0 1.25rem; line-height: 1.5; }
+    h1 { color: #f8fafc; font-size: 1.65rem; margin-bottom: 0.25rem; }
+    .sub { color: #94a3b8; margin-top: 0; }
+    .checklist { background: #0f172a; border: 1px solid #1e293b; border-radius: 12px; padding: 1rem 1.25rem; margin: 1.25rem 0 2rem; }
+    .card { background: #0f172a; border: 1px solid #1e293b; border-radius: 12px; padding: 1.25rem; margin-bottom: 1.25rem; }
+    .row { display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap; }
+    h2 { margin: 0; font-size: 1.1rem; color: #f8fafc; }
+    .badge { font-size: 0.7rem; padding: 0.2rem 0.55rem; border-radius: 999px; margin-left: 0.5rem; vertical-align: middle; }
+    .badge.primary { background: rgba(34,211,238,0.18); color: #67e8f9; border: 1px solid rgba(34,211,238,0.4); }
+    .badge.mla { background: rgba(129,140,248,0.18); color: #c7d2fe; border: 1px solid rgba(129,140,248,0.4); }
+    .sync { font-size: 0.8rem; color: #34d399; font-weight: 600; }
+    .files { font-size: 0.85rem; color: #cbd5e1; margin: 0.6rem 0 0.9rem; }
+    code { background: #1e293b; padding: 0.15rem 0.4rem; border-radius: 4px; color: #67e8f9; }
+    label { display: flex; justify-content: space-between; font-size: 0.8rem; color: #94a3b8; margin: 0.65rem 0 0.25rem; }
+    textarea { width: 100%; box-sizing: border-box; background: #020617; color: #f1f5f9; border: 1px solid #334155; border-radius: 8px; padding: 0.6rem; font: 13px/1.45 ui-monospace, SFMono-Regular, monospace; }
+    button { background: #0891b2; color: white; border: none; border-radius: 6px; padding: 0.25rem 0.75rem; font-size: 0.75rem; font-weight: 600; cursor: pointer; }
+    button:hover { background: #06b6d4; }
+  </style>
+</head>
+<body>
+  <h1>Deep Dive: Director Control &amp; Production Mixer — YouTube MLA Pack</h1>
+  <p class="sub">Example Series: <strong>The Meridian Protocol</strong> · Master Length: <strong>3:32</strong> (212.40s)</p>
+  <div class="checklist">
+    <strong>YouTube Studio Multi-Language Audio Upload Checklist:</strong>
+    <ol>
+      <li>Upload <code>master-en-1080p.mp4</code> in YouTube Studio and paste the English Title, Description (auto-synced chapters), and Tags.</li>
+      <li>Open <strong>Languages</strong> in YouTube Studio and upload <code>captions/walkthrough-en.srt</code>.</li>
+      <li>For <code>ES, PT, HI, ZH, AR, TH</code>: click <strong>Add Language</strong> → upload <code>mla-audio/walkthrough-{lang}.m4a</code>, <code>captions/walkthrough-{lang}.srt</code>, and localized Title &amp; Description.</li>
+    </ol>
+  </div>
+  
+<section class="card" id="loc-en">
+  <div class="row">
+    <h2>English (EN — English (United States)) <span class="badge primary">PRIMARY MASTER</span></h2>
+    <span class="sync">Duration: 212.39s (sync Δ 10ms)</span>
+  </div>
+  <p class="files">
+    <strong>Master Video:</strong> <code>master-en-1080p.mp4</code> · 
+    <strong>Captions:</strong> <code>captions/walkthrough-en.srt</code>
+  </p>
+  <label>Title <button type="button" onclick="copyField('t-en')">Copy</button></label>
+  <textarea id="t-en" rows="2" readonly>SceneFlow AI Deep Dive: Director Control (Voice &amp; Text) + Scene Production Mixer</textarea>
+  <label>Description + Chapters <button type="button" onclick="copyField('d-en')">Copy</button></label>
+  <textarea id="d-en" rows="12" readonly>See how SceneFlow AI gives cinematic filmmakers complete creative control without slowing down production. Explore interactive cyan Directors — Series Director, Blueprint Director, Scene Director, Shot Director, and Score Director — using either typed creative notes or hands-free Voice Dictation to shape lighting, camera blocking, action, and character emotion, then step into the Production Mixer to fine-tune dialogue, narration, SFX, score stems, and shot pacing before rendering.
+
+Try SceneFlow AI free: https://sceneflowai.studio
+
+Switch YouTube Multi-Language Audio (Gear icon -&gt; Audio track): English, Español, Português, हिन्दी, 中文, العربية, ภาษาไทย.
+
+CHAPTERS:
+0:00 Series Director, Blueprint Director &amp; Scene Director
+0:56 Shot Director: Directing Lighting, Camera, Action &amp; Character Emotion
+1:53 Scene Production Mixer: Multi-Track Audio, Pacing &amp; Master Output
+2:44 The Balance: Social Creator Velocity Meets Cinematic Director Craft
+</textarea>
+  <label>Tags <button type="button" onclick="copyField('g-en')">Copy</button></label>
+  <textarea id="g-en" rows="2" readonly>SceneFlow AI, AI Film Directing, Shot Director AI, Voice Dictation Filmmaking, AI Video Mixer, Cinematic AI Control, Lighting and Emotion AI, Production Mixer</textarea>
+</section>
+
+<section class="card" id="loc-es">
+  <div class="row">
+    <h2>Español (ES — Spanish (Latin America)) <span class="badge mla">YOUTUBE MLA AUDIO TRACK</span></h2>
+    <span class="sync">Duration: 212.39s (sync Δ 10ms)</span>
+  </div>
+  <p class="files">
+    <strong>MLA Audio Track:</strong> <code>mla-audio/walkthrough-es.m4a</code> · 
+    <strong>Captions:</strong> <code>captions/walkthrough-es.srt</code>
+  </p>
+  <label>Title <button type="button" onclick="copyField('t-es')">Copy</button></label>
+  <textarea id="t-es" rows="2" readonly>Análisis a fondo de SceneFlow AI: Control de dirección (voz y texto) + Mezclador de producción de escenas</textarea>
+  <label>Description + Chapters <button type="button" onclick="copyField('d-es')">Copy</button></label>
+  <textarea id="d-es" rows="12" readonly>Descubre cómo SceneFlow AI ofrece a los cineastas un control creativo total sin ralentizar la producción. Explora los directores interactivos —Director de serie, Director de esquema, Director de escena, Director de plano y Director de banda sonora— utilizando notas creativas escritas o dictado por voz manos libres para definir la iluminación, el bloqueo de cámara, la acción y las emociones de los personajes; luego, accede al Mezclador de producción para ajustar con precisión los diálogos, la narración, los efectos de sonido, las pistas de la banda sonora y el ritmo de los planos antes de renderizar.
+
+Prueba SceneFlow AI gratis: https://sceneflowai.studio
+
+Cambia el audio multilingüe en YouTube (icono de engranaje -&gt; Pista de audio): inglés, español, portugués, hindi, chino, árabe, tailandés.
+
+CHAPTERS:
+0:00 Director de la serie, director de planificación y director de escena
+0:56 Director de plano: dirección de iluminación, cámara, acción y emoción de los personajes.
+1:53 Mezclador de producción de escenas: audio multipista, ritmo y salida maestra
+2:44 El equilibrio: la agilidad de los creadores de contenido social se une a la maestría cinematográfica de los directores.
+</textarea>
+  <label>Tags <button type="button" onclick="copyField('g-es')">Copy</button></label>
+  <textarea id="g-es" rows="2" readonly>SceneFlow AI, AI Film Directing, Shot Director AI, Voice Dictation Filmmaking, AI Video Mixer, Cinematic AI Control, Lighting and Emotion AI, Production Mixer</textarea>
+</section>
+
+<section class="card" id="loc-pt">
+  <div class="row">
+    <h2>Português (Brasil) (PT — Portuguese (Brazil)) <span class="badge mla">YOUTUBE MLA AUDIO TRACK</span></h2>
+    <span class="sync">Duration: 212.39s (sync Δ 10ms)</span>
+  </div>
+  <p class="files">
+    <strong>MLA Audio Track:</strong> <code>mla-audio/walkthrough-pt.m4a</code> · 
+    <strong>Captions:</strong> <code>captions/walkthrough-pt.srt</code>
+  </p>
+  <label>Title <button type="button" onclick="copyField('t-pt')">Copy</button></label>
+  <textarea id="t-pt" rows="2" readonly>Análise aprofundada do SceneFlow AI: Controle do Diretor (Voz e Texto) + Mixer de Produção de Cenas</textarea>
+  <label>Description + Chapters <button type="button" onclick="copyField('d-pt')">Copy</button></label>
+  <textarea id="d-pt" rows="12" readonly>Veja como o SceneFlow AI oferece aos cineastas controle criativo total sem reduzir o ritmo da produção. Explore os &quot;Directors&quot; (Diretores) interativos — Series Director, Blueprint Director, Scene Director, Shot Director e Score Director — usando anotações criativas digitadas ou ditado por voz (hands-free) para definir a iluminação, o posicionamento de câmera (blocking), a ação e as emoções dos personagens; em seguida, utilize o Production Mixer para ajustar diálogos, narração, efeitos sonoros (SFX), trilha sonora e o ritmo das tomadas antes da renderização.
+
+Experimente o SceneFlow AI gratuitamente: https://sceneflowai.studio
+
+Alterne o áudio multilíngue no YouTube (ícone de engrenagem -&gt; Faixa de áudio): Inglês, Espanhol, Português, Hindi, Chinês, Árabe, Tailandês.
+
+CHAPTERS:
+0:00 Diretor da Série, Diretor de Estrutura e Diretor de Cena
+0:56 Diretor de Cena: Dirigindo Iluminação, Câmera, Ação e Emoção dos Personagens
+1:53 Mixador de Produção de Cena: Áudio Multipista, Ritmo e Saída Master
+2:44 O Equilíbrio: A agilidade do criador de conteúdo encontra a maestria cinematográfica do diretor.
+</textarea>
+  <label>Tags <button type="button" onclick="copyField('g-pt')">Copy</button></label>
+  <textarea id="g-pt" rows="2" readonly>SceneFlow AI, AI Film Directing, Shot Director AI, Voice Dictation Filmmaking, AI Video Mixer, Cinematic AI Control, Lighting and Emotion AI, Production Mixer</textarea>
+</section>
+
+<section class="card" id="loc-hi">
+  <div class="row">
+    <h2>हिन्दी (HI — Hindi) <span class="badge mla">YOUTUBE MLA AUDIO TRACK</span></h2>
+    <span class="sync">Duration: 212.39s (sync Δ 10ms)</span>
+  </div>
+  <p class="files">
+    <strong>MLA Audio Track:</strong> <code>mla-audio/walkthrough-hi.m4a</code> · 
+    <strong>Captions:</strong> <code>captions/walkthrough-hi.srt</code>
+  </p>
+  <label>Title <button type="button" onclick="copyField('t-hi')">Copy</button></label>
+  <textarea id="t-hi" rows="2" readonly>SceneFlow AI की विस्तृत जानकारी: डायरेक्टर कंट्रोल (वॉइस और टेक्स्ट) + सीन प्रोडक्शन मिक्सर</textarea>
+  <label>Description + Chapters <button type="button" onclick="copyField('d-hi')">Copy</button></label>
+  <textarea id="d-hi" rows="12" readonly>देखें कि कैसे SceneFlow AI सिनेमैटिक फ़िल्ममेकर्स को प्रोडक्शन की गति धीमी किए बिना पूरा क्रिएटिव कंट्रोल देता है। इंटरैक्टिव 'डायरेक्टर्स' — जैसे सीरीज़ डायरेक्टर, ब्लूप्रिंट डायरेक्टर, सीन डायरेक्टर, शॉट डायरेक्टर और स्कोर डायरेक्टर — को आज़माएँ। इनमें आप टाइप किए गए क्रिएटिव नोट्स या हैंड्स-फ़्री वॉइस डिक्टेशन का इस्तेमाल करके लाइटिंग, कैमरा ब्लॉकिंग, एक्शन और किरदारों के इमोशन को आकार दे सकते हैं। इसके बाद, रेंडरिंग से पहले डायलॉग, नरेशन, SFX, स्कोर स्टेम्स और शॉट की गति को बेहतर बनाने के लिए 'प्रोडक्शन मिक्सर' का इस्तेमाल करें।
+
+SceneFlow AI को मुफ़्त में आज़माएँ: https://sceneflowai.studio
+
+YouTube पर मल्टी-लैंग्वेज ऑडियो बदलें (गियर आइकन -&gt; ऑडियो ट्रैक): English, Español, Português, हिन्दी, 中文, العربية, ภาษาไทย.
+
+CHAPTERS:
+0:00 सीरीज़ डायरेक्टर, ब्लूप्रिंट डायरेक्टर और सीन डायरेक्टर
+0:56 शॉट डायरेक्टर: लाइटिंग, कैमरा, एक्शन और कैरेक्टर के इमोशन को डायरेक्ट करना।
+1:53 सीन प्रोडक्शन मिक्सर: मल्टी-ट्रैक ऑडियो, पेसिंग और मास्टर आउटपुट
+2:44 संतुलन: सोशल क्रिएटर की रफ़्तार और सिनेमैटिक डायरेक्टर की कला का मेल
+</textarea>
+  <label>Tags <button type="button" onclick="copyField('g-hi')">Copy</button></label>
+  <textarea id="g-hi" rows="2" readonly>SceneFlow AI, AI Film Directing, Shot Director AI, Voice Dictation Filmmaking, AI Video Mixer, Cinematic AI Control, Lighting and Emotion AI, Production Mixer</textarea>
+</section>
+
+<section class="card" id="loc-zh">
+  <div class="row">
+    <h2>中文（简体） (ZH — Chinese (Simplified)) <span class="badge mla">YOUTUBE MLA AUDIO TRACK</span></h2>
+    <span class="sync">Duration: 212.39s (sync Δ 10ms)</span>
+  </div>
+  <p class="files">
+    <strong>MLA Audio Track:</strong> <code>mla-audio/walkthrough-zh.m4a</code> · 
+    <strong>Captions:</strong> <code>captions/walkthrough-zh.srt</code>
+  </p>
+  <label>Title <button type="button" onclick="copyField('t-zh')">Copy</button></label>
+  <textarea id="t-zh" rows="2" readonly>SceneFlow AI 深度解析：导演控制（语音与文本）+ 场景制作混编器</textarea>
+  <label>Description + Chapters <button type="button" onclick="copyField('d-zh')">Copy</button></label>
+  <textarea id="d-zh" rows="12" readonly>了解 SceneFlow AI 如何让影视创作者在保持高效制作的同时，完全掌控创作过程。体验交互式“导演”工具——包括系列导演、蓝图导演、场景导演、镜头导演和配乐导演——通过输入创意笔记或使用免提语音听写功能，来设定灯光、机位调度、动作和角色情感；随后进入“制作混音台”，在渲染前微调对白、旁白、音效、配乐分轨及镜头节奏。
+
+免费试用 SceneFlow AI：https://sceneflowai.studio
+
+切换 YouTube 多语言音频（点击齿轮图标 -&gt; 音轨）：英语、西班牙语、葡萄牙语、印地语、中文、阿拉伯语、泰语。
+
+CHAPTERS:
+0:00 系列导演、蓝图导演与场景导演
+0:56 镜头导演：执导灯光、摄影、动作及角色情感
+1:53 场景制作混音：多轨音频、节奏把控与主输出
+2:44 平衡之道：社交创作者的敏捷节奏与电影导演的精湛技艺相融合
+</textarea>
+  <label>Tags <button type="button" onclick="copyField('g-zh')">Copy</button></label>
+  <textarea id="g-zh" rows="2" readonly>SceneFlow AI, AI Film Directing, Shot Director AI, Voice Dictation Filmmaking, AI Video Mixer, Cinematic AI Control, Lighting and Emotion AI, Production Mixer</textarea>
+</section>
+
+<section class="card" id="loc-ar">
+  <div class="row">
+    <h2>العربية (AR — Arabic) <span class="badge mla">YOUTUBE MLA AUDIO TRACK</span></h2>
+    <span class="sync">Duration: 212.39s (sync Δ 10ms)</span>
+  </div>
+  <p class="files">
+    <strong>MLA Audio Track:</strong> <code>mla-audio/walkthrough-ar.m4a</code> · 
+    <strong>Captions:</strong> <code>captions/walkthrough-ar.srt</code>
+  </p>
+  <label>Title <button type="button" onclick="copyField('t-ar')">Copy</button></label>
+  <textarea id="t-ar" rows="2" readonly>نظرة متعمقة على SceneFlow AI: تحكم المخرج (عبر الصوت والنص) + أداة مزج إنتاج المشهد</textarea>
+  <label>Description + Chapters <button type="button" onclick="copyField('d-ar')">Copy</button></label>
+  <textarea id="d-ar" rows="12" readonly>اكتشف كيف تمنح SceneFlow AI صناع الأفلام تحكماً إبداعياً كاملاً دون إبطاء وتيرة الإنتاج. استكشف أدوات الإخراج التفاعلية — مدير السلسلة، ومدير المخطط العام (Blueprint)، ومدير المشهد، ومدير اللقطة، ومدير الموسيقى التصويرية — وذلك باستخدام الملاحظات الإبداعية المكتوبة أو ميزة الإملاء الصوتي، لتشكيل عناصر الإضاءة، وحركة الكاميرا والممثلين (Blocking)، والأحداث، ومشاعر الشخصيات؛ ثم انتقل إلى وحدة مزج الإنتاج (Production Mixer) لضبط الحوار، والتعليق الصوتي، والمؤثرات الصوتية، ومسارات الموسيقى، وإيقاع اللقطات بدقة قبل مرحلة المعالجة النهائية (Rendering).
+
+جرب SceneFlow AI مجاناً عبر الرابط: https://sceneflowai.studio
+
+يمكنك تغيير لغة الصوت في يوتيوب (من خلال أيقونة الترس -&gt; المسار الصوتي): الإنجليزية، الإسبانية، البرتغالية، الهندية، الصينية، العربية، والتايلاندية.
+
+CHAPTERS:
+0:00 مخرج السلسلة، ومخرج المخطط العام، ومخرج المشهد
+0:56 مخرج اللقطة: توجيه الإضاءة، وحركة الكاميرا، والأداء، وانفعالات الشخصيات.
+1:53 وحدة مزج الصوت للإنتاج (المشهد): صوت متعدد المسارات، وضبط الإيقاع، والمخرج الرئيسي
+2:44 التوازن: سرعة صناع المحتوى الاجتماعي تلتقي ببراعة المخرج السينمائي
+</textarea>
+  <label>Tags <button type="button" onclick="copyField('g-ar')">Copy</button></label>
+  <textarea id="g-ar" rows="2" readonly>SceneFlow AI, AI Film Directing, Shot Director AI, Voice Dictation Filmmaking, AI Video Mixer, Cinematic AI Control, Lighting and Emotion AI, Production Mixer</textarea>
+</section>
+
+<section class="card" id="loc-th">
+  <div class="row">
+    <h2>ภาษาไทย (TH — Thai) <span class="badge mla">YOUTUBE MLA AUDIO TRACK</span></h2>
+    <span class="sync">Duration: 212.39s (sync Δ 10ms)</span>
+  </div>
+  <p class="files">
+    <strong>MLA Audio Track:</strong> <code>mla-audio/walkthrough-th.m4a</code> · 
+    <strong>Captions:</strong> <code>captions/walkthrough-th.srt</code>
+  </p>
+  <label>Title <button type="button" onclick="copyField('t-th')">Copy</button></label>
+  <textarea id="t-th" rows="2" readonly>เจาะลึก SceneFlow AI: การควบคุมระดับผู้กำกับ (ด้วยเสียงและข้อความ) + ระบบผสมผสานการผลิตฉาก (Scene Production Mixer)</textarea>
+  <label>Description + Chapters <button type="button" onclick="copyField('d-th')">Copy</button></label>
+  <textarea id="d-th" rows="12" readonly>มาดูวิธีที่ SceneFlow AI ช่วยให้ผู้สร้างภาพยนตร์สามารถควบคุมงานสร้างสรรค์ได้อย่างเต็มที่โดยไม่ทำให้กระบวนการผลิตล่าช้า พบกับเครื่องมือ &quot;Director&quot; แบบอินเทอร์แอคทีฟ (ได้แก่ Series Director, Blueprint Director, Scene Director, Shot Director และ Score Director) ที่ให้คุณกำหนดทิศทางแสง การจัดวางตำแหน่งกล้อง (blocking) การเคลื่อนไหว และอารมณ์ของตัวละครได้ง่ายๆ ผ่านการพิมพ์บันทึกไอเดียหรือการสั่งงานด้วยเสียง จากนั้นเข้าสู่ Production Mixer เพื่อปรับแต่งรายละเอียดเสียง ทั้งบทพูด เสียงบรรยาย SFX ดนตรีประกอบ และจังหวะของช็อตต่างๆ ให้ลงตัวก่อนขั้นตอนการเรนเดอร์
+
+ทดลองใช้งาน SceneFlow AI ฟรีได้ที่: https://sceneflowai.studio
+
+สามารถเลือกเปลี่ยนภาษาเสียงบน YouTube ได้ (คลิกที่ไอคอนรูปเฟือง -&gt; Audio track): อังกฤษ, สเปน, โปรตุเกส, ฮินดี, จีน, อาหรับ และไทย
+
+CHAPTERS:
+0:00 ผู้กำกับซีรีส์, ผู้กำกับภาพรวม (Blueprint Director) และผู้กำกับฉาก
+0:56 ผู้กำกับช็อต (Shot Director): กำกับดูแลด้านแสง มุมกล้อง การแสดง และอารมณ์ของตัวละคร
+1:53 ผู้ควบคุมเสียงสำหรับการผลิตฉาก: ระบบเสียงแบบหลายแทร็ก การกำหนดจังหวะ และสัญญาณเสียงขาออกหลัก (Master Output)
+2:44 จุดสมดุล: ความรวดเร็วฉบับ Social Creator ผสานงานฝีมือระดับผู้กำกับภาพยนตร์
+</textarea>
+  <label>Tags <button type="button" onclick="copyField('g-th')">Copy</button></label>
+  <textarea id="g-th" rows="2" readonly>SceneFlow AI, AI Film Directing, Shot Director AI, Voice Dictation Filmmaking, AI Video Mixer, Cinematic AI Control, Lighting and Emotion AI, Production Mixer</textarea>
+</section>
+  <script>
+    function copyField(id) {
+      const el = document.getElementById(id);
+      el.select();
+      navigator.clipboard.writeText(el.value);
+    }
+  </script>
+</body>
+</html>

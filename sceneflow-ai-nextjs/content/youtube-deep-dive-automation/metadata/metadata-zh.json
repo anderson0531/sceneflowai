@@ -1,0 +1,21 @@
+{
+  "trackId": "automation",
+  "locale": "zh",
+  "youtubeLanguageName": "Chinese (Simplified)",
+  "title": "SceneFlow AI 深度解析：基准自动化与 4 倍并发智能体（生产效率提升 75%）",
+  "description": "深入了解 SceneFlow AI 的自动化引擎。见证“基准自动化”（Baseline Automation）如何消除从创意构思到系列剧集大纲（Series Bible）、蓝图式剧本大纲（Blueprint Film Treatment）以及包含场景指令、镜头指令、静态图像提示词及视频片段提示词的 26 场制作剧本（Production Script）这一过程中的空白起步难题；随后，观察制作、场景、音频、静态图像及视频片段等各类智能代理（Agent）如何通过草稿与成片质量、标准与创意模式以及 4 倍并发生成能力（将实际处理时间缩短 75%）来实现高效的规模化产出。\n\n免费试用 SceneFlow AI：https://sceneflowai.studio\n\n切换 YouTube 多语言音频（点击齿轮图标 -> 音频轨道）：英语、西班牙语、葡萄牙语、印地语、中文、阿拉伯语、泰语。\n\nCHAPTERS:\n0:00 基准自动化：概念 → 系列 → 蓝图 → 详细脚本\n0:58 生产代理：草稿与最终版对比及 4 路并发运行\n1:52 场景代理、音频代理、静帧代理及片段代理\n2:46 从自动化基准到选择性创意掌控\n",
+  "tags": [
+    "SceneFlow AI",
+    "AI Video Automation",
+    "AI Production Agents",
+    "Parallel AI Video Generation",
+    "AI Script to Video",
+    "Social Media Video Automation",
+    "Batch Video Generation",
+    "AI Filmmaking Workflow"
+  ],
+  "categoryId": "28",
+  "audioFile": "mla-audio/walkthrough-zh.m4a",
+  "captionsFile": "captions/walkthrough-zh.srt",
+  "durationSec": 209.7
+}

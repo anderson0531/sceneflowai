@@ -1,0 +1,21 @@
+{
+  "trackId": "review",
+  "locale": "es",
+  "youtubeLanguageName": "Spanish (Latin America)",
+  "title": "Análisis a fondo de SceneFlow AI: resonancia con la audiencia, revisión visual con FlowDirector y colaboración en equipo.",
+  "description": "Descubre cómo SceneFlow AI integra el control de calidad y la aprobación de las partes interesadas en el flujo de trabajo del estudio. Explora el análisis de resonancia con la audiencia y realiza correcciones con un solo clic en las salas de Series, Blueprint y Guion (fase de producción); revisa en tiempo real las evaluaciones visuales multimodales de FlowDirector —abarcando imágenes fijas, clips y escenas renderizadas— y solicita ajustes de dirección de plano con un solo clic; además, comparte enlaces sin contraseña a las salas de Series, Blueprint y Proyección para recibir comentarios del equipo y obtener la aprobación del cliente.\n\nPrueba SceneFlow AI gratis: https://sceneflowai.studio\n\nCambia el audio multilingüe en YouTube (icono de engranaje -> Pista de audio): inglés, español, portugués, hindi, chino, árabe, tailandés.\n\nCHAPTERS:\n0:00 Conexión con la audiencia: Soluciones con un solo clic para series y plantillas\n0:52 Sala de guionistas en fase de producción: ajustes escena por escena\n1:34 FlowDirector: Revisión visual de imágenes fijas, clips y escenas renderizadas\n2:30 Colaboración: Compartir enlaces a series, Blueprint y la sala de visualización\n",
+  "tags": [
+    "SceneFlow AI",
+    "Audience Resonance Analysis",
+    "FlowDirector AI",
+    "AI Video Quality Control",
+    "Filmmaking Collaboration",
+    "Client Video Approval",
+    "AI Script Review",
+    "Screening Room"
+  ],
+  "categoryId": "28",
+  "audioFile": "mla-audio/walkthrough-es.m4a",
+  "captionsFile": "captions/walkthrough-es.srt",
+  "durationSec": 202.82999999999998
+}
