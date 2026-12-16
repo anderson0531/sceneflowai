@@ -11,6 +11,7 @@ import { ModelIntelligenceAdvisorCard } from '@/components/admin/ModelIntelligen
 import { ModelVersionsCard } from '@/components/admin/ModelVersionsCard'
 import { PricingRateCard } from '@/components/admin/PricingRateCard'
 import { SocialPublishingOAuthCard } from '@/components/admin/SocialPublishingOAuthCard'
+import { OpsMonitorCard } from '@/components/admin/OpsMonitorCard'
 import { SupportEscalationsCard } from '@/components/admin/SupportEscalationsCard'
 
 export const dynamic = 'force-dynamic'
@@ -38,6 +39,7 @@ export default async function AdminPage() {
         <ModelIntelligenceAdvisorCard />
         <ModelVersionsCard />
         <SocialPublishingOAuthCard />
+        <OpsMonitorCard />
         <SupportEscalationsCard />
         <PricingRateCard />
         <FinanceReportCard />

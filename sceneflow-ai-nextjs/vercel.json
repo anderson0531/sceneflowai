@@ -93,6 +93,15 @@
     "src/app/api/cron/credit-audit/route.ts": {
       "maxDuration": 120
     },
+    "src/app/api/cron/ops-monitor/route.ts": {
+      "maxDuration": 120
+    },
+    "src/app/api/cron/ops-monitor-digest/route.ts": {
+      "maxDuration": 120
+    },
+    "src/app/api/webhooks/vercel-log-drain/route.ts": {
+      "maxDuration": 60
+    },
     "src/app/api/segments/[segmentId]/upload-video/route.ts": {
       "maxDuration": 60
     },
@@ -173,6 +182,14 @@
     {
       "path": "/api/cron/model-intelligence",
       "schedule": "0 5 * * 1"
+    },
+    {
+      "path": "/api/cron/ops-monitor",
+      "schedule": "*/15 * * * *"
+    },
+    {
+      "path": "/api/cron/ops-monitor-digest",
+      "schedule": "0 13 * * *"
     }
   ]
 }
