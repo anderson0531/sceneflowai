@@ -11,6 +11,7 @@ import {
   type MonetizeTrackFilter,
 } from '@/components/landing/DualTrackGatewayStrip'
 import { BlueprintStoryboardSpotlight } from '@/components/landing/BlueprintStoryboardSpotlight'
+import { SeriesToPromoWalkthroughSection } from '@/components/landing/SeriesToPromoWalkthroughSection'
 import { HowItWorksThreeStepSection } from '@/components/landing/HowItWorksThreeStepSection'
 import StudioGuidedTourSection from '@/components/landing/StudioGuidedTourSection'
 import {
@@ -170,12 +171,14 @@ export default function LandingPageClient() {
         )}
         accent="violet"
         quickLinks={[
+          { id: 'full-walkthrough-proof', label: trAct('howItWorks.quickLinks.fullWalkthrough', 'Live Concept → Promo Proof') },
           { id: 'how-it-works-steps', label: trAct('howItWorks.quickLinks.threeSteps', '3-Step Workflow') },
           { id: 'scene-production-line', label: trAct('howItWorks.quickLinks.productionLine', '5-Stage Pipeline') },
           { id: 'shared-blueprint-player', label: trAct('howItWorks.quickLinks.storyboard', '30-Min Storyboard') },
           { id: 'studio-tour', label: trAct('howItWorks.quickLinks.studioTour', 'Full Studio Tour') },
         ]}
       />
+      <SeriesToPromoWalkthroughSection locale={locale} />
       <HowItWorksThreeStepSection
         showDeepDive={showStudioDeepDive}
         onToggleDeepDive={() => setShowStudioDeepDive((prev) => !prev)}

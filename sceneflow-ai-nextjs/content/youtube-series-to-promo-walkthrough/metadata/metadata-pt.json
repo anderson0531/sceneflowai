@@ -1,0 +1,24 @@
+{
+  "locale": "pt",
+  "youtubeLanguageName": "Portuguese (Brazil)",
+  "title": "Guia Completo do SceneFlow AI: Do Conceito da Série ao Master do Promo para Transmissão",
+  "description": "Veja um fluxo de trabalho completo de produção audiovisual com IA no SceneFlow AI — transformando um thriller de ficção científica de cinco episódios para o YouTube (\"The Meridian Protocol\") desde um conceito inicial de duas frases até um vídeo promocional final de 60 segundos renderizado na nuvem, passando pelas etapas de Series Room, Blueprint Room, o pipeline de cenas de 5 fases (Preparação, Som, Visual, Revisão, Entrega) e o Promo Builder.\n\nExperimente o SceneFlow AI gratuitamente: https://sceneflowai.studio\n\nNesta demonstração, apresentamos os resultados obtidos logo na primeira tentativa para mostrar cada ambiente (Room), Diretor e Agente — e explicamos como os criadores refinam o projeto com base nas pontuações de Ressonância com o Público (meta de 80+ para aprovação/Greenlight) e do FlowDirector antes de lançar uma produção real.\n\nAlterne o idioma do áudio a qualquer momento usando o recurso de Áudio em Vários Idiomas do YouTube (ícone de engrenagem -> Faixa de áudio): Inglês, Espanhol, Português, Hindi, Chinês, Árabe, Tailandês.\n\nCHAPTERS:\n0:00 Abertura e o que estamos construindo\n1:11 Sala de Criação de Séries: Do Conceito à Bíblia de 5 Episódios\n2:08 Consistência da história versus continuidade visual\n3:12 Ressonância da Série com o Público e Lançamento do Episódio 1\n4:02 Sala de Projetos: Abordagem, Estilo Artístico e Áudio\n4:54 Diretor de Ressonância com o Público e Diretor do Blueprint\n5:50 Etapa de Produção: Roteiro, Auditoria e Continuidade Visual\n6:47 O fluxo de trabalho de cena em 5 etapas: preparação, som, visual, revisão e entrega\n8:15 Promo Builder: Monte um trailer para TV sem renderizar 20 cenas.\n9:15 Sala de Exibição, Mixer de Produção e Renderização MP4 na Nuvem\n10:09 Master Promocional Completo e Sem Cortes — The Meridian Protocol + Encerramento\n",
+  "tags": [
+    "SceneFlow AI",
+    "AI Filmmaking",
+    "AI Video Production",
+    "YouTube Series Workflow",
+    "Story Consistency",
+    "Visual Continuity",
+    "AI Script Writing",
+    "Promo Trailer AI",
+    "Audience Resonance",
+    "FlowDirector",
+    "Multi-Language Video Dubbing",
+    "AI Movie Trailer"
+  ],
+  "categoryId": "28",
+  "audioFile": "mla-audio/walkthrough-pt.m4a",
+  "captionsFile": "captions/walkthrough-pt.srt",
+  "durationSec": 719.42
+}

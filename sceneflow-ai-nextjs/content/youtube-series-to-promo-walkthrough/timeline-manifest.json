@@ -1,0 +1,247 @@
+{
+  "totalDurationSec": 719.44,
+  "locales": [
+    "en",
+    "es",
+    "pt",
+    "hi",
+    "zh",
+    "ar",
+    "th"
+  ],
+  "slots": [
+    {
+      "id": "ch01-cold-open",
+      "order": 1,
+      "youtubeChapterTitle": "Cold Open & What We Are Building",
+      "kind": "promo-tease",
+      "startSec": 0,
+      "endSec": 71.54,
+      "durationSec": 71.54,
+      "promoSegmentSec": 10,
+      "narrationSegmentSec": 61.54,
+      "voOffsetWithinChapterSec": 10.5
+    },
+    {
+      "id": "ch02-series-concept",
+      "order": 2,
+      "youtubeChapterTitle": "Series Room: Concept to 5-Episode Bible",
+      "kind": "screen-capture",
+      "startSec": 71.54,
+      "endSec": 128.68,
+      "durationSec": 57.14,
+      "promoSegmentSec": 0,
+      "narrationSegmentSec": 57.14,
+      "voOffsetWithinChapterSec": 0.5
+    },
+    {
+      "id": "ch03-story-vs-visual-continuity",
+      "order": 3,
+      "youtubeChapterTitle": "Story Consistency vs. Visual Continuity",
+      "kind": "screen-capture",
+      "startSec": 128.68,
+      "endSec": 192.38,
+      "durationSec": 63.7,
+      "promoSegmentSec": 0,
+      "narrationSegmentSec": 63.7,
+      "voOffsetWithinChapterSec": 0.5
+    },
+    {
+      "id": "ch04-series-resonance-handoff",
+      "order": 4,
+      "youtubeChapterTitle": "Series Audience Resonance & Launch Episode 1",
+      "kind": "screen-capture",
+      "startSec": 192.38,
+      "endSec": 242.25,
+      "durationSec": 49.87,
+      "promoSegmentSec": 0,
+      "narrationSegmentSec": 49.87,
+      "voOffsetWithinChapterSec": 0.5
+    },
+    {
+      "id": "ch05-blueprint-treatment",
+      "order": 5,
+      "youtubeChapterTitle": "Blueprint Room: Treatment, Art Style & Audio",
+      "kind": "screen-capture",
+      "startSec": 242.25,
+      "endSec": 294.88,
+      "durationSec": 52.63,
+      "promoSegmentSec": 0,
+      "narrationSegmentSec": 52.63,
+      "voOffsetWithinChapterSec": 0.5
+    },
+    {
+      "id": "ch06-blueprint-ar-director",
+      "order": 6,
+      "youtubeChapterTitle": "Blueprint Audience Resonance & Blueprint Director",
+      "kind": "screen-capture",
+      "startSec": 294.88,
+      "endSec": 350.87,
+      "durationSec": 55.99,
+      "promoSegmentSec": 0,
+      "narrationSegmentSec": 55.99,
+      "voOffsetWithinChapterSec": 0.5
+    },
+    {
+      "id": "ch07-production-script-continuity",
+      "order": 7,
+      "youtubeChapterTitle": "Production Stage: Script, Audit & Visual Continuity",
+      "kind": "screen-capture",
+      "startSec": 350.87,
+      "endSec": 407.37,
+      "durationSec": 56.5,
+      "promoSegmentSec": 0,
+      "narrationSegmentSec": 56.5,
+      "voOffsetWithinChapterSec": 0.5
+    },
+    {
+      "id": "ch08-scene-shots-audio-multilang",
+      "order": 8,
+      "youtubeChapterTitle": "The 5-Stage Scene Pipeline: Prep, Sound, Visuals, Review & Deliver",
+      "kind": "screen-capture",
+      "startSec": 407.37,
+      "endSec": 495.79,
+      "durationSec": 88.42,
+      "promoSegmentSec": 0,
+      "narrationSegmentSec": 88.42,
+      "voOffsetWithinChapterSec": 0.5
+    },
+    {
+      "id": "ch09-promo-builder",
+      "order": 9,
+      "youtubeChapterTitle": "Promo Builder: Cut a Broadcast Trailer Without Rendering 20 Scenes",
+      "kind": "screen-capture",
+      "startSec": 495.79,
+      "endSec": 555.21,
+      "durationSec": 59.42,
+      "promoSegmentSec": 0,
+      "narrationSegmentSec": 59.42,
+      "voOffsetWithinChapterSec": 0.5
+    },
+    {
+      "id": "ch10-screening-mixer-render",
+      "order": 10,
+      "youtubeChapterTitle": "Screening Room, Production Mixer & Cloud MP4 Render",
+      "kind": "screen-capture",
+      "startSec": 555.21,
+      "endSec": 609.59,
+      "durationSec": 54.38,
+      "promoSegmentSec": 0,
+      "narrationSegmentSec": 54.38,
+      "voOffsetWithinChapterSec": 0.5
+    },
+    {
+      "id": "ch11-promo-finale-outro",
+      "order": 11,
+      "youtubeChapterTitle": "Full Uncut Promo Master — The Meridian Protocol + Outro",
+      "kind": "promo-finale",
+      "startSec": 609.59,
+      "endSec": 719.44,
+      "durationSec": 109.85,
+      "promoSegmentSec": 60.07,
+      "narrationSegmentSec": 49.78,
+      "voOffsetWithinChapterSec": 60.57
+    }
+  ],
+  "voDurations": {
+    "ch01-cold-open": {
+      "en": 56.04,
+      "es": 63.6,
+      "pt": 62.49,
+      "hi": 49.89,
+      "zh": 67.2,
+      "ar": 73.8,
+      "th": 69.52
+    },
+    "ch02-series-concept": {
+      "en": 51.64,
+      "es": 63.09,
+      "pt": 61.6,
+      "hi": 59.08,
+      "zh": 63.69,
+      "ar": 70.56,
+      "th": 73.89
+    },
+    "ch03-story-vs-visual-continuity": {
+      "en": 58.2,
+      "es": 72.76,
+      "pt": 77.32,
+      "hi": 62.73,
+      "zh": 72.88,
+      "ar": 80.85,
+      "th": 90.45
+    },
+    "ch04-series-resonance-handoff": {
+      "en": 44.37,
+      "es": 55.48,
+      "pt": 55.44,
+      "hi": 51.76,
+      "zh": 63.12,
+      "ar": 66,
+      "th": 64.6
+    },
+    "ch05-blueprint-treatment": {
+      "en": 47.13,
+      "es": 60.52,
+      "pt": 59.73,
+      "hi": 45.84,
+      "zh": 57.93,
+      "ar": 67.08,
+      "th": 72
+    },
+    "ch06-blueprint-ar-director": {
+      "en": 50.49,
+      "es": 56.4,
+      "pt": 57.69,
+      "hi": 49.84,
+      "zh": 64.65,
+      "ar": 72.52,
+      "th": 63.76
+    },
+    "ch07-production-script-continuity": {
+      "en": 51,
+      "es": 57.36,
+      "pt": 63.33,
+      "hi": 49.44,
+      "zh": 57.96,
+      "ar": 70.44,
+      "th": 71.13
+    },
+    "ch08-scene-shots-audio-multilang": {
+      "en": 82.92,
+      "es": 91,
+      "pt": 98.72999999999999,
+      "hi": 80.08,
+      "zh": 99.64,
+      "ar": 97.24000000000001,
+      "th": 113.08
+    },
+    "ch09-promo-builder": {
+      "en": 53.92,
+      "es": 64,
+      "pt": 65.32,
+      "hi": 51.64,
+      "zh": 65.64,
+      "ar": 80.92,
+      "th": 70.68
+    },
+    "ch10-screening-mixer-render": {
+      "en": 48.88,
+      "es": 62.08,
+      "pt": 55.08,
+      "hi": 50.56,
+      "zh": 62.88,
+      "ar": 67.44,
+      "th": 63.69
+    },
+    "ch11-promo-finale-outro": {
+      "en": 44.28,
+      "es": 45.04,
+      "pt": 46.12,
+      "hi": 43.6,
+      "zh": 56.73,
+      "ar": 63.4,
+      "th": 59.04
+    }
+  }
+}

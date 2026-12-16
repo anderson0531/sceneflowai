@@ -52,7 +52,13 @@
                 "tts:calibrate-voices": "tsx scripts/calibrate-gemini-voices.ts",
                 "property-tours:generate-media": "tsx scripts/generate-property-tour-media.ts",
                 "tour:content": "tsx scripts/generate-immersive-tour-content.ts",
-                "tour:publish-local": "tsx scripts/publish-tour-local-media.ts"
+                "tour:publish-local": "tsx scripts/publish-tour-local-media.ts",
+                "walkthrough:shotlist": "tsx scripts/capture-series-to-promo-walkthrough.ts --export-shotlist",
+                "walkthrough:preflight": "tsx scripts/capture-series-to-promo-walkthrough.ts --preflight-only",
+                "walkthrough:capture": "tsx scripts/capture-series-to-promo-walkthrough.ts",
+                "walkthrough:audio": "tsx scripts/produce-series-to-promo-youtube.ts --audio-only",
+                "walkthrough:produce": "tsx scripts/produce-series-to-promo-youtube.ts",
+                "walkthrough:publish-blob": "tsx scripts/publish-walkthrough-blob.ts"
         },
         "dependencies": {
                 "@ai-sdk/google": "^3.0.57",

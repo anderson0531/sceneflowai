@@ -1,0 +1,460 @@
+WEBVTT
+
+00:00:10.500 --> 00:00:15.230
+Lo que acabas de ver comenzó como un simple párrafo dentro de SceneFlow AI: sin
+
+00:00:15.230 --> 00:00:19.840
+equipo de rodaje, sin alquiler de estudios y sin una amalgama de herramientas
+
+00:00:19.840 --> 00:00:20.430
+inconexas.
+
+00:00:20.430 --> 00:00:25.400
+En los próximos diez minutos, te guiaré paso a paso por todo el flujo de producción
+
+00:00:25.400 --> 00:00:30.370
+comercial: desde la concepción de un nuevo thriller de cinco episodios para YouTube
+
+00:00:30.370 --> 00:00:35.330
+en la "Series Room", pasando por el desarrollo del primer episodio en la "Blueprint
+
+00:00:35.330 --> 00:00:40.240
+Room" y la generación de un guion completo con múltiples escenas en el "Production
+
+00:00:40.240 --> 00:00:45.210
+Stage", hasta el montaje de un máster promocional listo para emisión, todo ello sin
+
+00:00:45.210 --> 00:00:48.860
+necesidad de renderizar previamente veinte escenas completas.
+
+00:00:48.860 --> 00:00:53.880
+Para mantener el recorrido centrado en cada funcionalidad, trabajaremos directamente
+
+00:00:53.880 --> 00:00:58.910
+con los resultados obtenidos a la primera; y, por el camino, te mostraré exactamente
+
+00:00:58.910 --> 00:01:03.820
+en qué puntos los creadores hacen una pausa para iterar y mejorar las puntuaciones
+
+00:01:03.820 --> 00:01:08.540
+de "Audience Resonance" (resonancia con la audiencia) y "FlowDirector" antes de
+
+00:01:08.540 --> 00:01:10.340
+lanzar el proyecto definitivo.
+
+00:01:12.040 --> 00:01:14.040
+Todo comienza en la Sala de Series.
+
+00:01:14.040 --> 00:01:18.850
+Al hacer clic en "Nueva serie", se abre el estudio de ideación donde consolidamos la
+
+00:01:18.850 --> 00:01:22.970
+temporada para asegurar que todos los episodios mantengan la coherencia.
+
+00:01:22.970 --> 00:01:27.140
+Seleccionamos cinco episodios para la primera temporada, elegimos el modo
+
+00:01:27.140 --> 00:01:31.550
+serializado para que las tramas se desarrollen a lo largo del arco narrativo,
+
+00:01:31.550 --> 00:01:36.010
+definimos nuestra audiencia objetivo global (aficionada al thriller de ciencia
+
+00:01:36.010 --> 00:01:40.190
+ficción) e introducimos la premisa de trabajo para The Meridian Protocol.
+
+00:01:40.190 --> 00:01:44.710
+En lugar de obligarte a redactar una presentación pulida desde el principio, la
+
+00:01:44.710 --> 00:01:49.510
+función "Clarify Synopsis" (Aclarar sinopsis) refina la logline, el género y el tono
+
+00:01:49.510 --> 00:01:50.830
+visual en un solo paso.
+
+00:01:50.830 --> 00:01:55.290
+Una vez confirmada la sinopsis y tras hacer clic en "Generate Series" (Generar
+
+00:01:55.290 --> 00:02:00.100
+serie), SceneFlow crea automáticamente la biblia completa de la serie y los esquemas
+
+00:02:00.100 --> 00:02:04.620
+de los cinco episodios, proporcionándonos así la hoja de ruta narrativa general
+
+00:02:04.620 --> 00:02:07.480
+antes incluso de escribir una sola línea de guion.
+
+00:02:09.180 --> 00:02:13.580
+Una de las principales razones por las que las series generadas por IA suelen
+
+00:02:13.580 --> 00:02:18.370
+desmoronarse para el segundo episodio es la confusión entre la memoria de la trama y
+
+00:02:18.370 --> 00:02:20.430
+la fijación de referencias visuales.
+
+00:02:20.430 --> 00:02:25.110
+SceneFlow separa ambos aspectos con claridad en dos espacios de trabajo dedicados.
+
+00:02:25.110 --> 00:02:29.680
+En primer lugar, la Consistencia de la Historia realiza un seguimiento del canon
+
+00:02:29.680 --> 00:02:34.360
+narrativo a lo largo de toda la temporada —incluyendo normas estéticas, personajes
+
+00:02:34.360 --> 00:02:39.040
+recurrentes, eventos clave, tramas abiertas y la sincronización de episodios— para
+
+00:02:39.040 --> 00:02:43.550
+garantizar que los cambios en la trama de un episodio nunca contradigan a otro.
+
+00:02:43.550 --> 00:02:47.890
+En segundo lugar, la Continuidad Visual gestiona la biblioteca compartida de
+
+00:02:47.890 --> 00:02:51.940
+imágenes de referencia para el reparto, las localizaciones y el atrezo.
+
+00:02:51.940 --> 00:02:56.560
+Mediante agentes autónomos por lotes —como los agentes de reparto, localización y
+
+00:02:56.560 --> 00:03:01.190
+atrezo—, se fijan las referencias visuales una sola vez a nivel de serie; de este
+
+00:03:01.190 --> 00:03:05.810
+modo, Maya Lin, la estación de cable del Atlántico y el núcleo de relé de titanio
+
+00:03:05.810 --> 00:03:10.610
+mantienen una coherencia inconfundible desde el primer episodio hasta el final de la
+
+00:03:10.610 --> 00:03:11.180
+temporada.
+
+00:03:12.880 --> 00:03:16.920
+Antes de pasar a la fase de producción, puedes someter a prueba toda la temporada
+
+00:03:16.920 --> 00:03:21.020
+mediante la función «Series Audience Resonance» (Resonancia con la audiencia de la
+
+00:03:21.020 --> 00:03:25.110
+serie) directamente desde la cabecera; esto permite evaluar el ritmo narrativo, la
+
+00:03:25.110 --> 00:03:29.300
+fuerza del gancho y la retención de audiencia (para maratones) en función del perfil
+
+00:03:29.300 --> 00:03:30.450
+de espectador objetivo.
+
+00:03:30.450 --> 00:03:32.500
+¿Necesitas una reescritura a gran escala?
+
+00:03:32.500 --> 00:03:36.690
+La herramienta «Series Director» permite remodelar episodios concretos o aumentar la
+
+00:03:36.690 --> 00:03:40.430
+tensión dramática en todo el arco argumental, manteniendo intacto el canon.
+
+00:03:40.430 --> 00:03:44.530
+También puedes previsualizar el flujo de publicación de los distintos episodios en
+
+00:03:44.530 --> 00:03:47.770
+la sección «Publish and Distribute» (Publicación y distribución).
+
+00:03:47.770 --> 00:03:51.770
+Todo está listo, así que abramos la pestaña «Episodes» (Episodios) y enviemos el
+
+00:03:51.770 --> 00:03:55.510
+primer episodio directamente a la «Blueprint Room» (Sala de planificación),
+
+00:03:55.510 --> 00:03:59.400
+transfiriendo automáticamente la biblia de la serie, el estilo artístico y los
+
+00:03:59.400 --> 00:04:01.050
+elementos de continuidad fijados.
+
+00:04:02.750 --> 00:04:07.220
+Bienvenidos a la Sala de Planificación (Blueprint Room), donde el esquema de un
+
+00:04:07.220 --> 00:04:11.860
+episodio se transforma en un tratamiento cinematográfico listo para la producción.
+
+00:04:11.860 --> 00:04:16.050
+A través de cinco pestañas estructuradas —Esencia, Historia, Tono, Beats y
+
+00:04:16.050 --> 00:04:20.800
+Continuidad—, SceneFlow presenta la logline, la dinámica de los personajes, el ritmo
+
+00:04:20.800 --> 00:04:25.390
+de duración desglosado paso a paso (beat-by-beat) y los elementos ya definidos de
+
+00:04:25.390 --> 00:04:27.370
+reparto, localizaciones y utilería.
+
+00:04:27.370 --> 00:04:31.670
+Observen cómo el Director de Estilo Artístico fija nuestra estética neo-noir
+
+00:04:31.670 --> 00:04:36.420
+cinematográfica directamente desde la biblia de la serie, y cómo la imagen principal
+
+00:04:36.420 --> 00:04:40.720
+(Hero Visual) nos ofrece un anclaje tonal inmediato para el primer episodio.
+
+00:04:40.720 --> 00:04:45.420
+Incluso pueden pulsar la opción «Escuchar» en la barra de herramientas para oír una
+
+00:04:45.420 --> 00:04:50.170
+lectura narrada de la sinopsis, el tratamiento completo o los beats individuales con
+
+00:04:50.170 --> 00:04:53.680
+voces de estudio, todo ello antes de escribir una sola escena.
+
+00:04:55.380 --> 00:05:00.380
+Llegamos ahora al filtro de calidad más decisivo del estudio: la resonancia de la
+
+00:05:00.380 --> 00:05:02.790
+propuesta (Blueprint) con la audiencia.
+
+00:05:02.790 --> 00:05:07.920
+Al ejecutar el análisis, se evalúa nuestro tratamiento en aspectos como la claridad
+
+00:05:07.920 --> 00:05:12.920
+del gancho, la progresión emocional, el ritmo y el posicionamiento en el mercado,
+
+00:05:12.920 --> 00:05:17.800
+obteniendo una puntuación clara de viabilidad (Greenlight score) y una lista de
+
+00:05:17.800 --> 00:05:19.040
+ajustes priorizados.
+
+00:05:19.040 --> 00:05:23.850
+En una producción comercial real, los creadores realizan una o dos iteraciones
+
+00:05:23.850 --> 00:05:28.670
+específicas con el Blueprint Director en esta misma fase, aplicando revisiones
+
+00:05:28.670 --> 00:05:33.670
+estructurales concretas hasta superar los ochenta puntos, mucho antes de consumir
+
+00:05:33.670 --> 00:05:36.330
+créditos de generación de imágenes o vídeo.
+
+00:05:36.330 --> 00:05:41.330
+Para la demostración de hoy, aceptaremos el tratamiento inicial y haremos clic en
+
+00:05:41.330 --> 00:05:46.330
+«Ir a la fase de producción», donde SceneFlow desarrollará esta propuesta inicial
+
+00:05:46.330 --> 00:05:49.670
+convirtiéndola en un guion completo de varias escenas.
+
+00:05:51.370 --> 00:05:56.350
+En la fase de producción, el primer episodio aparece ahora desglosado en un guion de
+
+00:05:56.350 --> 00:06:01.330
+rodaje completo que abarca múltiples escenas, incluyendo encabezados, acción visual,
+
+00:06:01.330 --> 00:06:04.360
+diálogos de los personajes e indicaciones de audio.
+
+00:06:04.360 --> 00:06:08.980
+En la barra superior del espacio de trabajo, todas las herramientas siguen una
+
+00:06:08.980 --> 00:06:13.730
+lógica coherente: los «Directores» (de color cian) gestionan ediciones creativas
+
+00:06:13.730 --> 00:06:18.590
+interactivas en una escena o plano concretos, mientras que los «Agentes» (de color
+
+00:06:18.590 --> 00:06:23.220
+índigo) ejecutan flujos de trabajo automatizados por lotes que abarcan todo el
+
+00:06:23.220 --> 00:06:23.750
+proyecto.
+
+00:06:23.750 --> 00:06:28.560
+Es posible analizar la resonancia con la audiencia a nivel de guion en la sala de
+
+00:06:28.560 --> 00:06:33.480
+guionistas, realizar una auditoría de continuidad para detectar discrepancias en el
+
+00:06:33.480 --> 00:06:38.220
+encuadre o en la utilería entre planos, y abrir en cualquier momento el panel de
+
+00:06:38.220 --> 00:06:42.550
+continuidad para inspeccionar o generar hojas de referencia de vestuario,
+
+00:06:42.550 --> 00:06:46.170
+localizaciones y utilería heredadas directamente de la serie.
+
+00:06:47.870 --> 00:06:52.820
+Ahora examinemos el motor que impulsa cada escena en la Fase de Producción: las
+
+00:06:52.820 --> 00:06:57.650
+veintiséis escenas del primer episodio, además de la propia promoción, que se
+
+00:06:57.650 --> 00:07:02.350
+procesa como una escena más en este mismo flujo de trabajo de cinco etapas.
+
+00:07:02.350 --> 00:07:07.060
+El primer paso, Preparación, fija la dirección de cámara, el encuadre y los
+
+00:07:07.060 --> 00:07:12.140
+requisitos de continuidad visual para el reparto, las localizaciones y el atrezo.
+
+00:07:12.140 --> 00:07:17.150
+El segundo paso, Sonido, orquesta las voces de los diálogos, las indicaciones de
+
+00:07:17.150 --> 00:07:22.170
+narración, los efectos de sonido, la música personalizada de Score Director y el
+
+00:07:22.170 --> 00:07:24.240
+doblaje del Multi-Language Agent.
+
+00:07:24.240 --> 00:07:29.190
+El tercer paso, Visuales, gestiona los fotogramas clave y las tomas de vídeo de
+
+00:07:29.190 --> 00:07:33.520
+Stills Agent y Clips Agent, guiados por la partitura de FlowDirector.
+
+00:07:33.520 --> 00:07:38.410
+El cuarto paso, Revisión, integra la selección de tomas, las comprobaciones de
+
+00:07:38.410 --> 00:07:43.360
+continuidad y el feedback sobre la respuesta de la audiencia, permitiendo a los
+
+00:07:43.360 --> 00:07:47.690
+creadores perfeccionar cualquier momento clave hasta alcanzar calidad
+
+00:07:47.690 --> 00:07:48.690
+cinematográfica.
+
+00:07:48.690 --> 00:07:53.770
+Y el quinto paso, Entrega, activa el Production Mixer y el renderizado en la nube
+
+00:07:53.770 --> 00:07:56.530
+para generar flujos MP4 listos para emisión.
+
+00:07:56.530 --> 00:08:01.550
+Lo mejor de todo es que tú eliges el nivel de automatización para las veintiséis
+
+00:08:01.550 --> 00:08:06.690
+escenas: dirigir manualmente cualquier escena clave paso a paso con los directores
+
+00:08:06.690 --> 00:08:11.770
+Cyan, automatizar una escena en lote con Scene Agent o dejar que Production Agent
+
+00:08:11.770 --> 00:08:14.590
+orqueste todo el episodio de principio a fin.
+
+00:08:16.290 --> 00:08:20.280
+Aquí tienes un recurso de producción inteligente para presentar, vender o
+
+00:08:20.280 --> 00:08:24.770
+promocionar un episodio mucho antes de renderizar más de veinte escenas completas:
+
+00:08:24.770 --> 00:08:25.540
+Promo Builder.
+
+00:08:25.540 --> 00:08:29.800
+Al hacer clic en "Promo", se abre un estudio de tráileres dedicado y vinculado
+
+00:08:29.800 --> 00:08:31.280
+directamente a tu episodio.
+
+00:08:31.280 --> 00:08:35.710
+Elige una configuración preestablecida de campaña, confirma tu público objetivo y
+
+00:08:35.710 --> 00:08:39.100
+haz clic en "Build Promo Shots" (Generar tomas promocionales).
+
+00:08:39.100 --> 00:08:43.650
+SceneFlow selecciona los momentos narrativos de mayor impacto del episodio, integra
+
+00:08:43.650 --> 00:08:47.800
+tomas promocionales destacadas diseñadas a medida, planifica automáticamente
+
+00:08:47.800 --> 00:08:52.020
+fragmentos de narración impactantes para el tráiler y redacta una instrucción
+
+00:08:52.020 --> 00:08:54.100
+musical personalizada para la campaña.
+
+00:08:54.100 --> 00:08:58.690
+A continuación, al hacer clic en "Run Promo Agent" (Ejecutar agente promocional), se
+
+00:08:58.690 --> 00:09:03.120
+generan de forma autónoma las imágenes fijas, los videoclips, las indicaciones de
+
+00:09:03.120 --> 00:09:07.550
+voz en off y la banda sonora personalizada que faltaban, todo en un único proceso
+
+00:09:07.550 --> 00:09:12.150
+automatizado: transformando un episodio escrito en una línea de tiempo completa para
+
+00:09:12.150 --> 00:09:14.010
+un tráiler en cuestión de minutos.
+
+00:09:15.710 --> 00:09:20.530
+Una vez ensamblados en la línea de tiempo todos los planos promocionales, las
+
+00:09:20.530 --> 00:09:25.610
+indicaciones de narración y las pistas de audio musical, basta un clic en "Render
+
+00:09:25.610 --> 00:09:30.490
+Promo MP4" para enviar el montaje al motor de renderizado FFmpeg en la nube de
+
+00:09:30.490 --> 00:09:35.380
+SceneFlow; esto genera un máster H.264 impecable, listo para emisión y con una
+
+00:09:35.380 --> 00:09:38.200
+mezcla de audio precisa a nivel de fotograma.
+
+00:09:38.200 --> 00:09:43.270
+También es posible acceder directamente a la escena promocional en el Studio para
+
+00:09:43.270 --> 00:09:48.410
+ajustar el ritmo de los clips en el Production Mixer, o bien pasar a las secciones
+
+00:09:48.410 --> 00:09:53.420
+Screening Room y Streams para previsualizar los másteres renderizados, compartir
+
+00:09:53.420 --> 00:09:58.050
+enlaces de visionado sin contraseña con clientes o colaboradores y generar
+
+00:09:58.050 --> 00:10:01.880
+transmisiones localizadas para su distribución internacional.
+
+00:10:01.880 --> 00:10:07.010
+Ahora, demos un paso atrás y veamos el máster promocional completo y sin cortes de
+
+00:10:07.010 --> 00:10:08.390
+The Meridian Protocol.
+
+00:11:10.160 --> 00:11:15.920
+Todo ese tráiler —arco narrativo, referencias de continuidad, guion, locución, banda
+
+00:11:15.920 --> 00:11:21.330
+sonora original y máster cinematográfico renderizado— surgió directamente de un
+
+00:11:21.330 --> 00:11:24.760
+espacio de trabajo unificado en un primer intento.
+
+00:11:24.760 --> 00:11:30.110
+Imagina el resultado al añadir dos rápidas rondas de refinamiento con Audience
+
+00:11:30.110 --> 00:11:34.020
+Resonance y FlowDirector para tu propia serie de YouTube.
+
+00:11:34.020 --> 00:11:39.230
+Además, como esta demostración cuenta con la función de audio multilingüe de
+
+00:11:39.230 --> 00:11:44.850
+YouTube, puedes cambiar la pista de audio en la configuración del reproductor para
+
+00:11:44.850 --> 00:11:46.770
+escucharla en siete idiomas.
+
+00:11:46.770 --> 00:11:52.460
+¿Listo para crear tu propia serie, desde el concepto hasta el material promocional?
+
+00:11:52.460 --> 00:11:55.200
+Empieza hoy mismo en sceneflowai.studio.
