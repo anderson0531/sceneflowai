@@ -17,6 +17,8 @@ import { ClientAppMessagesProvider } from '@/components/i18n/ClientAppMessagesPr
 import { LocaleSwitchOverlay } from '@/components/i18n/LocaleSwitchOverlay'
 import { GlobalErrorGuard } from '@/components/providers/GlobalErrorGuard'
 import AudioPlayerProvider from '@/context/AudioPlayerProvider'
+import { Analytics } from '@vercel/analytics/next'
+import { SpeedInsights } from '@vercel/speed-insights/next'
 import {
   LEGAL_COMPANY_NAME,
   LEGAL_EIN,
@@ -281,6 +283,8 @@ export default function RootLayout({
             </AudioPlayerProvider>
           </AuthSessionProvider>
         </ThemeProvider>
+        <Analytics />
+        <SpeedInsights />
       </body>
     </html>
   )

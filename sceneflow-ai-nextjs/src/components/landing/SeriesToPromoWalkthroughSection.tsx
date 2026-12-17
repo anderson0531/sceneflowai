@@ -49,6 +49,7 @@ import {
   isCoarsePointer,
   isNativeVideoFullscreen,
 } from '@/lib/landing/phoneVideoFullscreen'
+import { emitWalkthroughTelemetry } from '@/lib/analytics/landingTelemetry'
 
 function resolveMlaLocale(rawLocale?: string): WalkthroughMlaLocaleId {
   const normalized = (rawLocale || 'en').split('-')[0].toLowerCase()
@@ -262,6 +263,7 @@ export function SeriesToPromoWalkthroughSection({
   const stageRef = useRef<HTMLDivElement | null>(null)
   const videoRef = useRef<HTMLVideoElement | null>(null)
   const audioRef = useRef<HTMLAudioElement | null>(null)
+  const reportedMilestonesRef = useRef<Set<string>>(new Set())
 
   useEffect(() => {
     setAudioLocale(resolveMlaLocale(locale))
@@ -843,6 +845,21 @@ export function SeriesToPromoWalkthroughSection({
                   onTimeUpdate={(e) => {
                     const tNow = e.currentTarget.currentTime
                     setCurrentSec(tNow)
+                    if (totalDurationSec > 0) {
+                      const pctNow = (tNow / totalDurationSec) * 100
+                      for (const milestone of [25, 50, 75] as const) {
+                        const key = `${activeTrack.id}:${milestone}`
+                        if (pctNow >= milestone && !reportedMilestonesRef.current.has(key)) {
+                          reportedMilestonesRef.current.add(key)
+                          emitWalkthroughTelemetry({
+                            trackId: activeTrack.id,
+                            chapterId: activeChapter?.id,
+                            audioLocale,
+                            milestonePct: milestone,
+                          })
+                        }
+                      }
+                    }
                     if (useSeparateDubAudio && audioRef.current && !e.currentTarget.paused) {
                       if (Math.abs(audioRef.current.currentTime - tNow) > 0.35) {
                         try {
@@ -855,6 +872,16 @@ export function SeriesToPromoWalkthroughSection({
                   }}
                   onPlay={() => {
                     setIsPlaying(true)
+                    const startKey = `${activeTrack.id}:${audioLocale}:0`
+                    if (!reportedMilestonesRef.current.has(startKey)) {
+                      reportedMilestonesRef.current.add(startKey)
+                      emitWalkthroughTelemetry({
+                        trackId: activeTrack.id,
+                        chapterId: activeChapter?.id,
+                        audioLocale,
+                        milestonePct: 0,
+                      })
+                    }
                     if (videoRef.current) {
                       syncExternalAudioToVideo(videoRef.current.currentTime, true)
                     }
@@ -866,6 +893,16 @@ export function SeriesToPromoWalkthroughSection({
                   onEnded={() => {
                     setIsPlaying(false)
                     audioRef.current?.pause()
+                    const endKey = `${activeTrack.id}:100`
+                    if (!reportedMilestonesRef.current.has(endKey)) {
+                      reportedMilestonesRef.current.add(endKey)
+                      emitWalkthroughTelemetry({
+                        trackId: activeTrack.id,
+                        chapterId: activeChapter?.id,
+                        audioLocale,
+                        milestonePct: 100,
+                      })
+                    }
                   }}
                   className="h-full w-full cursor-pointer object-contain"
                 >

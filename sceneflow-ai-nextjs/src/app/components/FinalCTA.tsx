@@ -16,7 +16,7 @@ export function FinalCTA() {
   const prelaunchOnly = isPrelaunchAccessModeEnabled()
 
   return (
-    <section className="py-14 sm:py-24 relative overflow-hidden">
+    <section id="final-cta" className="py-14 sm:py-24 relative overflow-hidden">
       <div className="absolute inset-0 bg-gradient-to-b from-gray-950 via-purple-500/5 to-gray-950"></div>
 
       <div className="absolute top-20 left-10 w-72 h-72 bg-purple-500/10 rounded-full blur-3xl"></div>

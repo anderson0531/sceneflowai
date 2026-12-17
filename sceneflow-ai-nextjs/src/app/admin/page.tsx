@@ -1,7 +1,7 @@
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { getServerSession } from 'next-auth'
-import { ArrowRight, Activity, Coins, FileText, ShieldAlert, ShieldCheck, Wrench } from 'lucide-react'
+import { ArrowRight, Activity, BarChart3, Coins, FileText, ShieldAlert, ShieldCheck, Wrench } from 'lucide-react'
 import { authOptions } from '@/lib/auth'
 import { isAdminEmail } from '@/lib/adminUtils'
 
@@ -87,6 +87,19 @@ export default async function AdminPage() {
         </Link>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <Link
+            href="/admin/landing-analytics"
+            className="rounded-xl border border-fuchsia-500/40 p-5 bg-fuchsia-950/20 transition-colors hover:border-fuchsia-400/70 hover:bg-fuchsia-950/35"
+          >
+            <div className="flex items-center gap-2 font-semibold text-white mb-1.5">
+              <BarChart3 className="w-4 h-4 text-fuchsia-400" />
+              <h2>Landing Page Views · Section &amp; Language Analytics</h2>
+            </div>
+            <p className="text-gray-300 text-sm">
+              Track cookieless landing page views broken down by Act/Section funnel, all 14 languages (Section × Language matrix), dwell time, and Walkthrough Proof plays.
+            </p>
+          </Link>
+
           <Link
             href="/dashboard/settings/admin"
             className="rounded-xl border border-cyan-500/40 p-5 bg-cyan-950/20 transition-colors hover:border-cyan-400/70 hover:bg-cyan-950/35"

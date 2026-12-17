@@ -30,6 +30,7 @@ import { TrustSafeguardSection } from '@/components/landing/TrustSafeguardSectio
 import { ForFilmmakersSection } from '@/components/landing/ForFilmmakersSection'
 import { PersistLandingLocale } from '@/components/i18n/PersistLandingLocale'
 import { AttributionCapture } from '@/components/marketing/AttributionCapture'
+import { LandingAnalyticsTracker } from '@/components/landing/LandingAnalyticsTracker'
 import { FounderSection } from './components/FounderSection'
 import { FinalCTA } from './components/FinalCTA'
 import { Footer } from './components/Footer'
@@ -120,6 +121,7 @@ export default function LandingPageClient() {
     <div id="main-content" className="landing-surface min-h-screen bg-gray-950 text-white overflow-x-clip">
       <PersistLandingLocale />
       <AttributionCapture vertical="general" />
+      <LandingAnalyticsTracker locale={locale} />
       <Header />
       <FloatingCTA />
       {prelaunchOnly ? <PrelaunchAccessModal /> : null}
