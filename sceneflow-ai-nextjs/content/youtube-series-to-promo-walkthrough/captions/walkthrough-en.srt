@@ -419,73 +419,81 @@ video clips, voiceover cues, and custom score in one hands-free pass — turning
 written episode into a complete trailer timeline in minutes.
 
 106
-00:09:15,710 --> 00:09:21,910
+00:09:15,710 --> 00:09:21,820
 With every promo shot, narration cue, and music stem assembled on the timeline, one
 
 107
-00:09:21,910 --> 00:09:27,740
+00:09:21,820 --> 00:09:27,560
 click on Render Promo MP4 sends the cut to SceneFlow’s cloud FFmpeg renderer —
 
 108
-00:09:27,740 --> 00:09:33,870
+00:09:27,560 --> 00:09:33,590
 outputting a clean, broadcast-ready H.264 master with frame-accurate audio mixing.
 
 109
-00:09:33,870 --> 00:09:40,080
-You can also jump straight into the Promo Scene inside the Studio to fine-tune clip
+00:09:33,590 --> 00:09:39,400
+Switch over to Streams and Screening Room, and click Promo in the player bar to
 
 110
-00:09:40,080 --> 00:09:46,200
-pacing in the Production Mixer, or switch to Screening Room and Streams to preview
+00:09:39,400 --> 00:09:42,420
+watch it right inside the cinema monitor.
 
 111
-00:09:46,200 --> 00:09:52,480
-rendered masters, share password-free screening links with clients or collaborators,
+00:09:42,420 --> 00:09:48,460
+Because we generated this Promo before producing all twenty-six episode scenes, it
 
 112
-00:09:52,480 --> 00:09:57,120
-and generate localized streams for international distribution.
+00:09:48,460 --> 00:09:54,270
+serves as a powerful additional preview and greenlight tool — letting you, your
 
 113
-00:09:57,120 --> 00:10:03,240
-Now let us step back and watch our complete, uncut first-take Promo Master for The
+00:09:54,270 --> 00:10:00,380
+collaborators, or your client experience the tone, cast, and pacing up front before
 
 114
-00:10:03,240 --> 00:10:04,590
-Meridian Protocol.
+00:10:00,380 --> 00:10:02,950
+committing full production credits.
 
 115
-00:11:10,160 --> 00:11:16,620
-That entire trailer — story arc, continuity references, script, voiceover, original
+00:10:02,950 --> 00:10:08,990
+Now let us step back and watch our complete, uncut first-take Promo Master for The
 
 116
-00:11:16,620 --> 00:11:22,920
-score, and rendered cinema master — came straight out of one unified workspace on
+00:10:08,990 --> 00:10:10,310
+Meridian Protocol.
 
 117
-00:11:22,920 --> 00:11:24,480
-its very first take.
+00:11:15,880 --> 00:11:22,340
+That entire trailer — story arc, continuity references, script, voiceover, original
 
 118
-00:11:24,480 --> 00:11:30,630
-Imagine what happens when you add two quick Audience Resonance and FlowDirector
+00:11:22,340 --> 00:11:28,640
+score, and rendered cinema master — came straight out of one unified workspace on
 
 119
-00:11:30,630 --> 00:11:34,210
-refinement passes for your own YouTube series.
+00:11:28,640 --> 00:11:30,200
+its very first take.
 
 120
-00:11:34,210 --> 00:11:40,670
-And because this walkthrough itself is published with YouTube Multi-Language Audio,
+00:11:30,200 --> 00:11:36,350
+Imagine what happens when you add two quick Audience Resonance and FlowDirector
 
 121
-00:11:40,670 --> 00:11:46,970
-you can switch audio tracks in the player settings to hear it in seven languages.
+00:11:36,350 --> 00:11:39,930
+refinement passes for your own YouTube series.
 
 122
-00:11:46,970 --> 00:11:51,090
-Ready to build your own series from concept to promo?
+00:11:39,930 --> 00:11:46,390
+And because this walkthrough itself is published with YouTube Multi-Language Audio,
 
 123
-00:11:51,090 --> 00:11:54,440
+00:11:46,390 --> 00:11:52,690
+you can switch audio tracks in the player settings to hear it in seven languages.
+
+124
+00:11:52,690 --> 00:11:56,810
+Ready to build your own series from concept to promo?
+
+125
+00:11:56,810 --> 00:12:00,160
 Start creating today at sceneflowai.studio.

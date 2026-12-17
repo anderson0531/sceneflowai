@@ -99,12 +99,21 @@ function parseArgs(argv: string[]) {
         .filter((s): s is DeepDiveTrackId => ['automation', 'review', 'director'].includes(s)))
     : ['automation', 'review', 'director']
 
+  const rawChapters = get('--chapters')
+  const chapterFilter = rawChapters
+    ? rawChapters
+        .split(',')
+        .map((s) => s.trim())
+        .filter(Boolean)
+    : null
+
   return {
     baseUrl,
     seriesId: get('--series') || DEFAULT_SERIES_ID,
     blueprintProjectId: get('--blueprint') || DEFAULT_BLUEPRINT_PROJECT_ID,
     productionProjectId: get('--production') || DEFAULT_PRODUCTION_PROJECT_ID,
     trackIds,
+    chapterFilter,
     force: has('--force'),
     headless: has('--headless'),
   }
@@ -446,6 +455,110 @@ async function openPromoSceneInStudio(page: Page): Promise<void> {
   }
 }
 
+/**
+ * Inside Screening Room (`AudioGalleryPlayer`), clicks the `Promo` playback mode button
+ * (adjacent to `Chapter` and `Master`) so the rendered 60s Promo displays on the cinema
+ * monitor instead of an unrendered Scene 1 blank screen. Zero named inner functions.
+ */
+async function selectPromoInScreeningRoom(page: Page): Promise<boolean> {
+  const rect = await page
+    .evaluate(() => {
+      const buttons = Array.from(document.querySelectorAll('button')).filter((el) => {
+        const txt = (el.textContent || '').trim().toLowerCase()
+        if (txt !== 'promo') return false
+        if ((el as HTMLButtonElement).disabled) return false
+        const st = window.getComputedStyle(el)
+        if (st.display === 'none' || st.visibility === 'hidden' || Number(st.opacity) === 0) return false
+        const r = el.getBoundingClientRect()
+        if (r.width <= 4 || r.height <= 4) return false
+        const parentText = (el.parentElement?.textContent || '').toLowerCase()
+        return parentText.includes('master') || parentText.includes('chapter')
+      })
+      const btn = buttons[0]
+      if (!btn) return null
+      btn.scrollIntoView({ behavior: 'instant', block: 'center', inline: 'nearest' })
+      const r = btn.getBoundingClientRect()
+      return {
+        x: Math.max(12, Math.min(window.innerWidth - 12, r.left + r.width / 2)),
+        y: Math.max(12, Math.min(window.innerHeight - 12, r.top + r.height / 2)),
+      }
+    })
+    .catch(() => null)
+
+  if (!rect) {
+    console.log('   [ui] Screening Room Promo button not found or disabled')
+    return false
+  }
+
+  console.log(`   [ui] click Screening Room "Promo" @ (${Math.round(rect.x)}, ${Math.round(rect.y)})`)
+  await sleep(150)
+  await moveCursorSmooth(page, rect.x, rect.y, 480)
+  await rippleAt(page, rect.x, rect.y)
+  await page.mouse.click(rect.x, rect.y)
+  await sleep(1800)
+
+  // Reliably decode & seek Promo <video> to a vivid mid-trailer frame (5.5s) — NEVER blank/0:00 fade-in!
+  const frameTime = await page
+    .evaluate(async () => {
+      const deadline = Date.now() + 14_000
+      while (Date.now() < deadline) {
+        const videos = Array.from(document.querySelectorAll('video'))
+        for (const v of videos) {
+          const r = v.getBoundingClientRect()
+          if (r.width > 200 && r.height > 120 && v.currentSrc) {
+            if (v.readyState < 2) {
+              try {
+                v.load()
+              } catch {
+                // Ignore
+              }
+              await new Promise<void>((resolve) => {
+                const done = () => resolve()
+                v.addEventListener('loadeddata', done, { once: true })
+                v.addEventListener('canplay', done, { once: true })
+                setTimeout(done, 4000)
+              })
+            }
+            if (v.readyState >= 1 && Number.isFinite(v.duration) && v.duration > 6) {
+              v.muted = true
+              v.currentTime = 5.5
+              await new Promise<void>((resolve) => {
+                v.addEventListener('seeked', () => resolve(), { once: true })
+                setTimeout(resolve, 3000)
+              })
+              if (v.readyState >= 2 && v.currentTime >= 4.0) {
+                return Number(v.currentTime.toFixed(1))
+              }
+            }
+          }
+        }
+        await new Promise((r) => setTimeout(r, 400))
+      }
+      return 0
+    })
+    .catch(() => 0)
+
+  console.log(`   [ui] Screening Room Promo video frame ready @ t=${frameTime}s`)
+  await sleep(900)
+  return true
+}
+
+async function pollCondition(
+  label: string,
+  check: () => Promise<boolean>,
+  timeoutMs = 240_000,
+  intervalMs = 4000
+): Promise<boolean> {
+  const started = Date.now()
+  while (Date.now() - started < timeoutMs) {
+    if (await check()) return true
+    console.log(`   [poll] waiting for ${label} (${Math.round((Date.now() - started) / 1000)}s)...`)
+    await sleep(intervalMs)
+  }
+  console.warn(`   [poll] timed out waiting for ${label}`)
+  return false
+}
+
 async function recordChapter(
   page: Page,
   trackId: DeepDiveTrackId,
@@ -511,6 +624,7 @@ async function run(): Promise<void> {
 
     const shouldCapture = (trackId: DeepDiveTrackId, chId: string) => {
       if (!args.trackIds.includes(trackId)) return false
+      if (args.chapterFilter && !args.chapterFilter.includes(chId)) return false
       if (!args.force && state.chapters[chId]?.rawPath && existsSync(state.chapters[chId].rawPath)) {
         console.log(`⏭  Skipping cached ${trackId}/${chId}`)
         return false
@@ -606,10 +720,13 @@ async function run(): Promise<void> {
       await recordChapter(page, 'automation', 'auto-ch04-velocity-summary', findTitle('auto-ch04-velocity-summary'), state, async () => {
         await openPromoSceneInStudio(page)
         for (const st of ['scene-stage-prep', 'scene-stage-visuals', 'scene-stage-review', 'scene-stage-deliver']) {
-          await interactWith(page, { selector: `[data-testid="${st}"]`, pauseAfterMs: 1400 })
+          await interactWith(page, { selector: `[data-testid="${st}"]`, pauseAfterMs: 1300 })
         }
-        await interactWith(page, { textPatterns: ['Streams'], pauseAfterMs: 1800 })
-        await interactWith(page, { textPatterns: ['Screening Room'], pauseAfterMs: 2200 })
+        await interactWith(page, { textPatterns: ['Streams'], pauseAfterMs: 1600 })
+        await interactWith(page, { textPatterns: ['Screening Room'], pauseAfterMs: 1400 })
+        await selectPromoInScreeningRoom(page)
+        await moveCursorSmooth(page, 960, 520, 800)
+        await sleep(1600)
       })
     }
 
@@ -634,17 +751,117 @@ async function run(): Promise<void> {
     }
 
     if (shouldCapture('review', 'rev-ch02-ar-production-writers-room')) {
-      await navigateClean(page, prodUrl, 2200)
+      await navigateClean(page, prodUrl, 2400)
+
+      // Pre-flight ONLY if Production Stage AR is not yet persisted on this project
+      const checkArPersisted = async () =>
+        page
+          .evaluate(async (pid: string) => {
+            const res = await fetch(`/api/projects/${pid}`, { cache: 'no-store' })
+            const data = await res.json().catch(() => null)
+            const vp = data?.project?.metadata?.visionPhase || data?.metadata?.visionPhase || {}
+            const score = vp?.audienceReview?.overallScore ?? vp?.reviews?.audience?.overallScore
+            return typeof score === 'number' && score > 0
+          }, args.productionProjectId)
+          .catch(() => false)
+
+      if (!(await checkArPersisted())) {
+        console.log('   [ar] Triggering live Production Stage Audience Resonance analysis before recording...')
+        const alreadyRunning = await page
+          .evaluate(() => (document.body.innerText || '').includes('Audience Resonance analysis'))
+          .catch(() => false)
+        if (!alreadyRunning) {
+          await interactWith(page, { textPatterns: ['Audience Resonance'], pauseAfterMs: 1500 })
+        }
+        await pollCondition('Production Stage AR persisted in project', checkArPersisted, 420_000, 6000)
+        await navigateClean(page, prodUrl, 2600)
+      }
+
       await recordChapter(page, 'review', 'rev-ch02-ar-production-writers-room', findTitle('rev-ch02-ar-production-writers-room'), state, async () => {
-        await interactWith(page, { textPatterns: ['Audience Resonance'], pauseAfterMs: 2400 })
-        await smoothScroll(page, 420, 2400)
-        await sleep(1000)
-        await page.keyboard.press('Escape').catch(() => undefined)
+        // Click Audience Resonance (87) in Production Stage toolbar to open ScriptReviewModal cleanly
+        await interactWith(page, { textPatterns: ['Audience Resonance'], pauseAfterMs: 2200 })
+
+        // Wait up to 6s for dynamic ScriptReviewModal to hydrate cleanly
+        await pollCondition(
+          'Audience Analysis dialog visible',
+          async () =>
+            page
+              .evaluate(() => Boolean(document.querySelector('[aria-labelledby="script-review-dialog-title"]')))
+              .catch(() => false),
+          8000,
+          400
+        )
         await sleep(900)
-        await interactWith(page, { textPatterns: ['Recommendations'], pauseAfterMs: 2000 })
-        await smoothScroll(page, 280, 1800)
-        await page.keyboard.press('Escape').catch(() => undefined)
-        await sleep(800)
+
+        // 1. Selections: Target audience popover
+        await interactWith(page, { textPatterns: ['Target audience'], withinDialog: true, pauseAfterMs: 2400 })
+        await interactWith(page, { textPatterns: ['Done'], pauseAfterMs: 900 })
+
+        // 2. Selections: Global Filming Style & Shot Grammar popover
+        await interactWith(page, {
+          ariaLabelContains: 'project-wide filming style',
+          withinDialog: true,
+          pauseAfterMs: 2600,
+        })
+        // Close Filming Style popover by clicking its trigger again (keeps Audience Analysis modal open)
+        await interactWith(page, {
+          ariaLabelContains: 'project-wide filming style',
+          withinDialog: true,
+          pauseAfterMs: 900,
+        })
+
+        // 3. Overview tab (Overall Resonance Score 87 + Dimensional Analysis Radar Chart + Target Demographic)
+        await interactWith(page, {
+          selector: '[aria-labelledby="script-review-dialog-title"] [role="tab"]:nth-child(1)',
+          pauseAfterMs: 1800,
+        })
+        await smoothScroll(page, 380, 2000)
+        await sleep(1100)
+        await smoothScroll(page, -380, 800)
+
+        // 4. Analysis tab (Strengths, Improvements & AI Feedback)
+        await interactWith(page, {
+          selector: '[aria-labelledby="script-review-dialog-title"] [role="tab"]:nth-child(2)',
+          pauseAfterMs: 2000,
+        })
+        await smoothScroll(page, 460, 2200)
+        await sleep(1100)
+        await smoothScroll(page, -460, 800)
+
+        // 5. Scene Breakdown & Director (57/57) + expand Options -> Global Director Note
+        await interactWith(page, {
+          selector: '[aria-labelledby="script-review-dialog-title"] [role="tab"]:nth-child(3)',
+          pauseAfterMs: 1200,
+        })
+        // Reset modal scroll to top so Scene Director Agent header, Options button, and bulk selectors sit cleanly in view
+        await page
+          .evaluate(() => {
+            const dlg = document.querySelector('[aria-labelledby="script-review-dialog-title"]')
+            if (!dlg) return
+            dlg.querySelectorAll('.overflow-y-auto, [data-radix-scroll-area-viewport]').forEach((el) => {
+              el.scrollTop = 0
+            })
+          })
+          .catch(() => undefined)
+        await sleep(1400)
+
+        // Click "Options" inside Scene Director Agent header to expand Revision Depth & Global Director Note!
+        await interactWith(page, {
+          textPatterns: ['Options'],
+          withinDialog: true,
+          pauseAfterMs: 1200,
+        })
+        // Click into the Global Director Note textarea so its focus border highlights clearly on camera
+        await interactWith(page, {
+          selector: '[aria-labelledby="script-review-dialog-title"] textarea',
+          pauseAfterMs: 3200,
+        })
+
+        // Scroll smoothly down into the per-scene Scene Breakdown & Director cards (Scene 1, Scene 2, checkboxes, Direct Scene)
+        await smoothScroll(page, 460, 2200)
+        await sleep(2200)
+        await smoothScroll(page, 380, 1800)
+        await sleep(1600)
       })
     }
 
@@ -680,11 +897,13 @@ async function run(): Promise<void> {
         await interactWith(page, { textPatterns: ['Collaborate'], pauseAfterMs: 2200 })
         await smoothScroll(page, 260, 1600)
 
-        // Production Stage: Screening Room -> Share dialog
+        // Production Stage: Screening Room -> click Promo (non-blank!) -> Share dialog
         rec.pause()
         await navigateClean(page, prodUrl, 2200)
         await rec.resume()
-        await interactWith(page, { textPatterns: ['Screening Room'], pauseAfterMs: 2000 })
+        await interactWith(page, { textPatterns: ['Screening Room'], pauseAfterMs: 1500 })
+        await selectPromoInScreeningRoom(page)
+        await sleep(1200)
         await interactWith(page, { textPatterns: ['Share'], pauseAfterMs: 2400 })
         await sleep(1200)
         await page.keyboard.press('Escape').catch(() => undefined)
@@ -770,12 +989,13 @@ async function run(): Promise<void> {
       await navigateClean(page, prodUrl, 2200)
       await recordChapter(page, 'director', 'dir-ch04-balance-automation-and-control', findTitle('dir-ch04-balance-automation-and-control'), state, async () => {
         await openPromoSceneInStudio(page)
-        await interactWith(page, { textPatterns: ['Scene Director'], hoverOnly: true, pauseAfterMs: 1400 })
-        await interactWith(page, { textPatterns: ['Scene Agent'], hoverOnly: true, pauseAfterMs: 1400 })
-        await interactWith(page, { textPatterns: ['Production Agent'], hoverOnly: true, pauseAfterMs: 1400 })
-        await interactWith(page, { textPatterns: ['Screening Room'], pauseAfterMs: 2600 })
+        await interactWith(page, { textPatterns: ['Scene Director'], hoverOnly: true, pauseAfterMs: 1300 })
+        await interactWith(page, { textPatterns: ['Scene Agent'], hoverOnly: true, pauseAfterMs: 1300 })
+        await interactWith(page, { textPatterns: ['Production Agent'], hoverOnly: true, pauseAfterMs: 1300 })
+        await interactWith(page, { textPatterns: ['Screening Room'], pauseAfterMs: 1500 })
+        await selectPromoInScreeningRoom(page)
         await moveCursorSmooth(page, 960, 540, 1000)
-        await sleep(1600)
+        await sleep(1800)
       })
     }
 

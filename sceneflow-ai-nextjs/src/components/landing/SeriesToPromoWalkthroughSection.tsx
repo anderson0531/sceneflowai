@@ -58,6 +58,12 @@ function resolveMlaLocale(rawLocale?: string): WalkthroughMlaLocaleId {
   return 'en'
 }
 
+function withAssetVersion(url: string, version?: string): string {
+  if (!url || !version) return url
+  const sep = url.includes('?') ? '&' : '?'
+  return `${url}${sep}v=${encodeURIComponent(version)}`
+}
+
 type AccentKey = WalkthroughSegmentSpec['accent'] | 'emerald'
 
 const ACCENT_STYLES: Record<
@@ -266,7 +272,25 @@ export function SeriesToPromoWalkthroughSection({
     [availableTracks, activeTrackId]
   )
 
-  const manifest = activeTrack?.manifest ?? SERIES_TO_PROMO_WALKTHROUGH_MANIFEST
+  const rawManifest = activeTrack?.manifest ?? SERIES_TO_PROMO_WALKTHROUGH_MANIFEST
+
+  const manifest = useMemo<SeriesToPromoWalkthroughManifest>(() => {
+    const v = rawManifest.publishedAt
+    if (!v) return rawManifest
+    const versionMap = (
+      map: Record<WalkthroughMlaLocaleId, string>
+    ): Record<WalkthroughMlaLocaleId, string> =>
+      Object.fromEntries(
+        Object.entries(map).map(([loc, url]) => [loc, withAssetVersion(url, v)])
+      ) as Record<WalkthroughMlaLocaleId, string>
+    return {
+      ...rawManifest,
+      masterVideoUrl: withAssetVersion(rawManifest.masterVideoUrl, v),
+      posterUrl: withAssetVersion(rawManifest.posterUrl, v),
+      audioUrls: versionMap(rawManifest.audioUrls),
+      captionVttUrls: versionMap(rawManifest.captionVttUrls),
+    }
+  }, [rawManifest])
 
   const chapters = useMemo(() => {
     if (!activeTrack) return []

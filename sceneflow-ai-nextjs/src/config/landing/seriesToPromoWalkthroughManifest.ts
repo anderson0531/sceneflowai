@@ -29,8 +29,8 @@ export interface SeriesToPromoWalkthroughManifest {
 }
 
 export const SERIES_TO_PROMO_WALKTHROUGH_MANIFEST: SeriesToPromoWalkthroughManifest = {
-  "publishedAt": "2026-12-16T12:32:24.417Z",
-  "totalDurationSec": 719.44,
+  "publishedAt": "2026-12-17T02:00:10.367Z",
+  "totalDurationSec": 725.16,
   "masterVideoUrl": "https://xxavfkdhdebrqida.public.blob.vercel-storage.com/landing/walkthrough/series-to-promo/master-en-1080p.mp4",
   "posterUrl": "https://xxavfkdhdebrqida.public.blob.vercel-storage.com/landing/walkthrough/series-to-promo/poster-1080p.webp",
   "audioUrls": {
@@ -148,8 +148,8 @@ export const SERIES_TO_PROMO_WALKTHROUGH_MANIFEST: SeriesToPromoWalkthroughManif
       "youtubeChapterTitle": "Screening Room, Production Mixer & Cloud MP4 Render",
       "kind": "screen-capture",
       "startSec": 555.21,
-      "endSec": 609.59,
-      "durationSec": 54.38,
+      "endSec": 615.31,
+      "durationSec": 60.1,
       "promoSegmentSec": 0
     },
     {
@@ -157,8 +157,8 @@ export const SERIES_TO_PROMO_WALKTHROUGH_MANIFEST: SeriesToPromoWalkthroughManif
       "order": 11,
       "youtubeChapterTitle": "Full Uncut Promo Master — The Meridian Protocol + Outro",
       "kind": "promo-finale",
-      "startSec": 609.59,
-      "endSec": 719.44,
+      "startSec": 615.31,
+      "endSec": 725.16,
       "durationSec": 109.85,
       "promoSegmentSec": 60.07
     }

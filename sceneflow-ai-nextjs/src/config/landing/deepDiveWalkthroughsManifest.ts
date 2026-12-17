@@ -22,8 +22,8 @@ export type DeepDiveWalkthroughsManifest = Record<
 export const DEEP_DIVE_WALKTHROUGHS_MANIFEST: DeepDiveWalkthroughsManifest = {
   "automation": {
     "id": "automation",
-    "publishedAt": "2026-12-16T22:30:08.289Z",
-    "totalDurationSec": 209.71,
+    "publishedAt": "2026-12-17T02:00:44.158Z",
+    "totalDurationSec": 218.15,
     "masterVideoUrl": "https://xxavfkdhdebrqida.public.blob.vercel-storage.com/landing/walkthrough/deep-dives/automation/master-en-1080p.mp4",
     "posterUrl": "https://xxavfkdhdebrqida.public.blob.vercel-storage.com/landing/walkthrough/deep-dives/automation/poster-1080p.webp",
     "audioUrls": {
@@ -81,16 +81,16 @@ export const DEEP_DIVE_WALKTHROUGHS_MANIFEST: DeepDiveWalkthroughsManifest = {
         "youtubeChapterTitle": "From Automated Baseline to Selective Creative Control",
         "kind": "screen-capture",
         "startSec": 166.53,
-        "endSec": 209.71,
-        "durationSec": 43.18,
+        "endSec": 218.15,
+        "durationSec": 51.62,
         "promoSegmentSec": 0
       }
     ]
   },
   "review": {
     "id": "review",
-    "publishedAt": "2026-12-16T22:30:30.210Z",
-    "totalDurationSec": 202.84,
+    "publishedAt": "2026-12-17T02:01:50.579Z",
+    "totalDurationSec": 233.36,
     "masterVideoUrl": "https://xxavfkdhdebrqida.public.blob.vercel-storage.com/landing/walkthrough/deep-dives/review/master-en-1080p.mp4",
     "posterUrl": "https://xxavfkdhdebrqida.public.blob.vercel-storage.com/landing/walkthrough/deep-dives/review/poster-1080p.webp",
     "audioUrls": {
@@ -128,8 +128,8 @@ export const DEEP_DIVE_WALKTHROUGHS_MANIFEST: DeepDiveWalkthroughsManifest = {
         "youtubeChapterTitle": "Production Stage Writers Room: Scene-by-Scene Fixes",
         "kind": "screen-capture",
         "startSec": 52.06,
-        "endSec": 94.92,
-        "durationSec": 42.86,
+        "endSec": 118.4,
+        "durationSec": 66.34,
         "promoSegmentSec": 0
       },
       {
@@ -137,8 +137,8 @@ export const DEEP_DIVE_WALKTHROUGHS_MANIFEST: DeepDiveWalkthroughsManifest = {
         "order": 3,
         "youtubeChapterTitle": "FlowDirector: Visual Review of Stills, Clips & Rendered Scenes",
         "kind": "screen-capture",
-        "startSec": 94.92,
-        "endSec": 150.74,
+        "startSec": 118.4,
+        "endSec": 174.22,
         "durationSec": 55.82,
         "promoSegmentSec": 0
       },
@@ -147,17 +147,17 @@ export const DEEP_DIVE_WALKTHROUGHS_MANIFEST: DeepDiveWalkthroughsManifest = {
         "order": 4,
         "youtubeChapterTitle": "Collaboration: Share Series, Blueprint & Screening Room Links",
         "kind": "screen-capture",
-        "startSec": 150.74,
-        "endSec": 202.84,
-        "durationSec": 52.1,
+        "startSec": 174.22,
+        "endSec": 233.36,
+        "durationSec": 59.14,
         "promoSegmentSec": 0
       }
     ]
   },
   "director": {
     "id": "director",
-    "publishedAt": "2026-12-16T22:30:52.266Z",
-    "totalDurationSec": 212.4,
+    "publishedAt": "2026-12-17T02:02:33.594Z",
+    "totalDurationSec": 222.68,
     "masterVideoUrl": "https://xxavfkdhdebrqida.public.blob.vercel-storage.com/landing/walkthrough/deep-dives/director/master-en-1080p.mp4",
     "posterUrl": "https://xxavfkdhdebrqida.public.blob.vercel-storage.com/landing/walkthrough/deep-dives/director/poster-1080p.webp",
     "audioUrls": {
@@ -215,8 +215,8 @@ export const DEEP_DIVE_WALKTHROUGHS_MANIFEST: DeepDiveWalkthroughsManifest = {
         "youtubeChapterTitle": "The Balance: Social Creator Velocity Meets Cinematic Director Craft",
         "kind": "screen-capture",
         "startSec": 164.62,
-        "endSec": 212.4,
-        "durationSec": 47.78,
+        "endSec": 222.68,
+        "durationSec": 58.06,
         "promoSegmentSec": 0
       }
     ]

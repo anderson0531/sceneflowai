@@ -1,5 +1,5 @@
 {
-  "totalDurationSec": 719.44,
+  "totalDurationSec": 725.16,
   "locales": [
     "en",
     "es",
@@ -124,10 +124,10 @@
       "youtubeChapterTitle": "Screening Room, Production Mixer & Cloud MP4 Render",
       "kind": "screen-capture",
       "startSec": 555.21,
-      "endSec": 609.59,
-      "durationSec": 54.38,
+      "endSec": 615.31,
+      "durationSec": 60.1,
       "promoSegmentSec": 0,
-      "narrationSegmentSec": 54.38,
+      "narrationSegmentSec": 60.1,
       "voOffsetWithinChapterSec": 0.5
     },
     {
@@ -135,8 +135,8 @@
       "order": 11,
       "youtubeChapterTitle": "Full Uncut Promo Master — The Meridian Protocol + Outro",
       "kind": "promo-finale",
-      "startSec": 609.59,
-      "endSec": 719.44,
+      "startSec": 615.31,
+      "endSec": 725.16,
       "durationSec": 109.85,
       "promoSegmentSec": 60.07,
       "narrationSegmentSec": 49.78,
@@ -226,13 +226,13 @@
       "th": 70.68
     },
     "ch10-screening-mixer-render": {
-      "en": 48.88,
-      "es": 62.08,
-      "pt": 55.08,
-      "hi": 50.56,
-      "zh": 62.88,
-      "ar": 67.44,
-      "th": 63.69
+      "en": 54.6,
+      "es": 64.8,
+      "pt": 66,
+      "hi": 55.41,
+      "zh": 78.48,
+      "ar": 83.73,
+      "th": 74.8
     },
     "ch11-promo-finale-outro": {
       "en": 44.28,

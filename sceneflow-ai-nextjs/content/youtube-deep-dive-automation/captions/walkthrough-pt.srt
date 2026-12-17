@@ -147,37 +147,49 @@ criadores de conteúdo para redes sociais uma agilidade impressionante na produ�
 cenas completas.
 
 38
-00:02:47,030 --> 00:02:52,300
+00:02:47,030 --> 00:02:51,770
 O segredo por trás da arquitetura de automação do SceneFlow é que todos os agentes
 
 39
-00:02:52,300 --> 00:02:55,450
+00:02:51,770 --> 00:02:54,600
 gravam dados no mesmo modelo de estúdio editável.
 
 40
-00:02:55,450 --> 00:03:00,730
-Um criador de conteúdo para redes sociais pode pegar uma base inicial, processá-la
+00:02:54,600 --> 00:02:59,280
+Um criador de conteúdo para redes sociais pode pegar uma versão base, processá-la
 
 41
-00:03:00,730 --> 00:03:05,810
-diretamente pelo Agente de Produção com um nível de simultaneidade quatro vezes
+00:02:59,280 --> 00:03:04,070
+diretamente no Production Agent com um nível de simultaneidade quatro vezes maior e
 
 42
-00:03:05,810 --> 00:03:11,020
-maior e entregar um lançamento completo em vários idiomas em uma fração do tempo.
+00:03:04,070 --> 00:03:08,290
+entregar um lançamento completo em vários idiomas em uma fração do tempo.
 
 43
-00:03:11,020 --> 00:03:16,360
-Ao mesmo tempo, nada fica preso em uma "caixa preta": a qualquer momento, você pode
+00:03:08,290 --> 00:03:12,910
+Mesmo antes de produzir todas as vinte e seis cenas, você pode abrir a Screening
 
 44
-00:03:16,360 --> 00:03:21,370
-pausar a automação, inspecionar o prompt de qualquer imagem estática ou clipe,
+00:03:12,910 --> 00:03:17,540
+Room e clicar em Promo para exibir o trailer renderizado — gerado logo no início
 
 45
-00:03:21,370 --> 00:03:26,320
-utilizar ferramentas de revisão ou assumir o controle de direção para refinar
+00:03:17,540 --> 00:03:22,270
+como uma ferramenta de pré-visualização adicional — juntamente com seus streams em
 
 46
-00:03:26,320 --> 00:03:28,510
-manualmente as tomadas principais.
+00:03:22,270 --> 00:03:23,140
+vários idiomas.
+
+47
+00:03:23,140 --> 00:03:27,530
+Nada fica preso em uma "caixa preta": a qualquer momento, você pode pausar a
+
+48
+00:03:27,530 --> 00:03:32,210
+automação, utilizar ferramentas de revisão ou assumir o controle no modo Director
+
+49
+00:03:32,210 --> 00:03:36,950
+Control para fazer ajustes manuais e aprimorar as tomadas principais (hero shots).

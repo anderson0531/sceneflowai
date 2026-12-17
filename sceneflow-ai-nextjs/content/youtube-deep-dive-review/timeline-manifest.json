@@ -1,6 +1,6 @@
 {
   "trackId": "review",
-  "totalDurationSec": 202.84,
+  "totalDurationSec": 233.36,
   "locales": [
     "en",
     "es",
@@ -29,10 +29,10 @@
       "youtubeChapterTitle": "Production Stage Writers Room: Scene-by-Scene Fixes",
       "kind": "screen-capture",
       "startSec": 52.06,
-      "endSec": 94.92,
-      "durationSec": 42.86,
+      "endSec": 118.4,
+      "durationSec": 66.34,
       "promoSegmentSec": 0,
-      "narrationSegmentSec": 42.86,
+      "narrationSegmentSec": 66.34,
       "voOffsetWithinChapterSec": 0.5
     },
     {
@@ -40,8 +40,8 @@
       "order": 3,
       "youtubeChapterTitle": "FlowDirector: Visual Review of Stills, Clips & Rendered Scenes",
       "kind": "screen-capture",
-      "startSec": 94.92,
-      "endSec": 150.74,
+      "startSec": 118.4,
+      "endSec": 174.22,
       "durationSec": 55.82,
       "promoSegmentSec": 0,
       "narrationSegmentSec": 55.82,
@@ -52,11 +52,11 @@
       "order": 4,
       "youtubeChapterTitle": "Collaboration: Share Series, Blueprint & Screening Room Links",
       "kind": "screen-capture",
-      "startSec": 150.74,
-      "endSec": 202.84,
-      "durationSec": 52.1,
+      "startSec": 174.22,
+      "endSec": 233.36,
+      "durationSec": 59.14,
       "promoSegmentSec": 0,
-      "narrationSegmentSec": 52.1,
+      "narrationSegmentSec": 59.14,
       "voOffsetWithinChapterSec": 0.5
     }
   ],
@@ -71,13 +71,13 @@
       "th": 75.4
     },
     "rev-ch02-ar-production-writers-room": {
-      "en": 37.36,
-      "es": 46.68,
-      "pt": 51.36,
-      "hi": 38.56,
-      "zh": 48.24,
-      "ar": 53.64,
-      "th": 49.44
+      "en": 60.84,
+      "es": 69.36,
+      "pt": 69.03999999999999,
+      "hi": 54.12,
+      "zh": 61.8,
+      "ar": 82.44,
+      "th": 82.65
     },
     "rev-ch03-flowdirector-visual-review": {
       "en": 50.32,
@@ -89,13 +89,13 @@
       "th": 71.76
     },
     "rev-ch04-collaboration-sharing": {
-      "en": 46.6,
-      "es": 59.25,
-      "pt": 67.05,
-      "hi": 47.85,
-      "zh": 66.57,
-      "ar": 70.32,
-      "th": 63.93
+      "en": 53.64,
+      "es": 65.32,
+      "pt": 65.97,
+      "hi": 53.28,
+      "zh": 73.8,
+      "ar": 76.53,
+      "th": 59.92
     }
   }
 }

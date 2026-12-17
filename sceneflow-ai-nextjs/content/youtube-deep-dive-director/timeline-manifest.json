@@ -1,6 +1,6 @@
 {
   "trackId": "director",
-  "totalDurationSec": 212.4,
+  "totalDurationSec": 222.68,
   "locales": [
     "en",
     "es",
@@ -53,10 +53,10 @@
       "youtubeChapterTitle": "The Balance: Social Creator Velocity Meets Cinematic Director Craft",
       "kind": "screen-capture",
       "startSec": 164.62,
-      "endSec": 212.4,
-      "durationSec": 47.78,
+      "endSec": 222.68,
+      "durationSec": 58.06,
       "promoSegmentSec": 0,
-      "narrationSegmentSec": 47.78,
+      "narrationSegmentSec": 58.06,
       "voOffsetWithinChapterSec": 0.5
     }
   ],
@@ -89,13 +89,13 @@
       "th": 68.03999999999999
     },
     "dir-ch04-balance-automation-and-control": {
-      "en": 42.28,
-      "es": 48.33,
-      "pt": 49.32,
-      "hi": 42,
-      "zh": 50.28,
-      "ar": 52.56,
-      "th": 61.2
+      "en": 52.56,
+      "es": 63.36,
+      "pt": 67.89,
+      "hi": 54.16,
+      "zh": 58.77,
+      "ar": 68.97,
+      "th": 78.45
     }
   }
 }

@@ -1546,53 +1546,132 @@ async function run(): Promise<void> {
         2200
       )
       await recordChapter(page, byId.get('ch10-screening-mixer-render')!, state, async (recorder) => {
+        // Show Promo Builder with rendered Promo Master (only trigger render if not already rendered!)
         await interactWith(page, {
           textPatterns: ['Promo'],
+          pauseAfterMs: 1800,
+        })
+
+        if (!state.promoMp4Url) {
+          const clickedRender = await interactWith(page, {
+            selector: '[data-testid="promo-render-mp4-btn"]',
+            withinDialog: true,
+            pauseAfterMs: 2400,
+          })
+          if (clickedRender) {
+            recorder.pause()
+            await pollUntil(
+              'Cloud Promo MP4 render ready',
+              async () => {
+                const p = await fetchJsonInPage<any>(page, `/api/projects/${prodProjectId}`)
+                const url = extractPromoMp4UrlFromProject(p)
+                if (url) {
+                  state.promoMp4Url = url
+                  saveState(state)
+                  return true
+                }
+                return false
+              },
+              360_000,
+              5000
+            )
+            await sleep(1500)
+            await recorder.resume()
+          }
+        } else {
+          await smoothScrollPage(page, 220, 1200)
+          await sleep(1000)
+        }
+
+        await page.keyboard.press('Escape').catch(() => undefined)
+        await sleep(900)
+
+        // Showcase Streams & Screening Room with live Promo video active (NEVER blank!)
+        await interactWith(page, {
+          textPatterns: ['Streams'],
+          pauseAfterMs: 2000,
+        })
+        await smoothScrollPage(page, 240, 1400)
+        await interactWith(page, {
+          textPatterns: ['Screening Room'],
           pauseAfterMs: 1600,
         })
 
-        const clickedRender = await interactWith(page, {
-          selector: '[data-testid="promo-render-mp4-btn"]',
-          withinDialog: true,
-          pauseAfterMs: 2400,
-        })
-        if (clickedRender) {
-          recorder.pause()
-          await pollUntil(
-            'Cloud Promo MP4 render ready',
-            async () => {
-              const p = await fetchJsonInPage<any>(page, `/api/projects/${prodProjectId}`)
-              const url = extractPromoMp4UrlFromProject(p)
-              if (url) {
-                state.promoMp4Url = url
-                saveState(state)
-                return true
+        // Click Screening Room's "Promo" playback mode button (adjacent to Chapter/Master)
+        const promoBtnRect = await page
+          .evaluate(() => {
+            const buttons = Array.from(document.querySelectorAll('button')).filter((el) => {
+              const txt = (el.textContent || '').trim().toLowerCase()
+              if (txt !== 'promo') return false
+              if ((el as HTMLButtonElement).disabled) return false
+              const st = window.getComputedStyle(el)
+              if (st.display === 'none' || st.visibility === 'hidden' || Number(st.opacity) === 0) return false
+              const r = el.getBoundingClientRect()
+              if (r.width <= 4 || r.height <= 4) return false
+              const parentText = (el.parentElement?.textContent || '').toLowerCase()
+              return parentText.includes('master') || parentText.includes('chapter')
+            })
+            const btn = buttons[0]
+            if (!btn) return null
+            btn.scrollIntoView({ behavior: 'instant', block: 'center', inline: 'nearest' })
+            const r = btn.getBoundingClientRect()
+            return {
+              x: Math.max(12, Math.min(window.innerWidth - 12, r.left + r.width / 2)),
+              y: Math.max(12, Math.min(window.innerHeight - 12, r.top + r.height / 2)),
+            }
+          })
+          .catch(() => null)
+
+        if (promoBtnRect) {
+          console.log(`   [ui] click Screening Room "Promo" @ (${Math.round(promoBtnRect.x)}, ${Math.round(promoBtnRect.y)})`)
+          await moveCursorSmooth(page, promoBtnRect.x, promoBtnRect.y, 480)
+          await rippleAt(page, promoBtnRect.x, promoBtnRect.y)
+          await page.mouse.click(promoBtnRect.x, promoBtnRect.y)
+          await sleep(1800)
+          const frameTime = await page
+            .evaluate(async () => {
+              const deadline = Date.now() + 14_000
+              while (Date.now() < deadline) {
+                const videos = Array.from(document.querySelectorAll('video'))
+                for (const v of videos) {
+                  const r = v.getBoundingClientRect()
+                  if (r.width > 200 && r.height > 120 && v.currentSrc) {
+                    if (v.readyState < 2) {
+                      try {
+                        v.load()
+                      } catch {
+                        // Ignore
+                      }
+                      await new Promise<void>((resolve) => {
+                        const done = () => resolve()
+                        v.addEventListener('loadeddata', done, { once: true })
+                        v.addEventListener('canplay', done, { once: true })
+                        setTimeout(done, 4000)
+                      })
+                    }
+                    if (v.readyState >= 1 && Number.isFinite(v.duration) && v.duration > 6) {
+                      v.muted = true
+                      v.currentTime = 5.5
+                      await new Promise<void>((resolve) => {
+                        v.addEventListener('seeked', () => resolve(), { once: true })
+                        setTimeout(resolve, 3000)
+                      })
+                      if (v.readyState >= 2 && v.currentTime >= 4.0) {
+                        return Number(v.currentTime.toFixed(1))
+                      }
+                    }
+                  }
+                }
+                await new Promise((r) => setTimeout(r, 400))
               }
-              return false
-            },
-            360_000,
-            5000
-          )
-          await sleep(1500)
-          await recorder.resume()
+              return 0
+            })
+            .catch(() => 0)
+          console.log(`   [ui] Screening Room Promo video frame ready @ t=${frameTime}s`)
         }
 
-        await sleep(1600)
-        await page.keyboard.press('Escape').catch(() => undefined)
-        await sleep(1000)
-
-        // Showcase Screening Room & Streams views
-        await interactWith(page, {
-          textPatterns: ['Streams'],
-          pauseAfterMs: 2200,
-        })
-        await smoothScrollPage(page, 260, 1600)
-        await interactWith(page, {
-          textPatterns: ['Screening Room'],
-          pauseAfterMs: 2800,
-        })
-        await moveCursorSmooth(page, 960, 540, 1000)
-        await sleep(1500)
+        await moveCursorSmooth(page, 960, 520, 900)
+        await sleep(2200)
       })
     }
 

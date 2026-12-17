@@ -33,107 +33,128 @@ revisões específicas para o seu tratamento, permitindo que você ultrapasse a 
 00:00:47.510 --> 00:00:50.860
 de 80 pontos antes de comprometer recursos na produção.
 
-00:00:52.560 --> 00:00:57.530
-Assim que o roteiro chega à fase de produção, a revisão concentra-se no nível das
+00:00:52.560 --> 00:00:57.840
+A funcionalidade de Ressonância com o Público na fase de produção é uma das maiores
 
-00:00:57.530 --> 00:00:58.020
-cenas.
+00:00:57.840 --> 00:01:03.120
+provas de que o SceneFlow foi projetado tanto para criadores iniciantes quanto para
 
-00:00:58.020 --> 00:01:03.110
-Ao clicar em "Ressonância com o Público", abre-se a análise da sala de roteiristas,
+00:01:03.120 --> 00:01:04.080
+os experientes.
 
-00:01:03.110 --> 00:01:08.200
-identificando as cenas de maior impacto — aquelas em que refinar o subtexto, tornar
+00:01:04.080 --> 00:01:09.170
+Logo no cabeçalho, você define o perfil do seu público-alvo e o estilo global de
 
-00:01:08.200 --> 00:01:13.230
-o diálogo mais conciso ou elevar a tensão dramática traria os melhores resultados.
+00:01:09.170 --> 00:01:14.060
+filmagem do projeto — oferecendo aos criadores iniciantes noções de linguagem
 
-00:01:13.230 --> 00:01:17.960
-Cada recomendação leva você diretamente à cena específica, permitindo aplicar
+00:01:14.060 --> 00:01:19.150
+cinematográfica e orientações sobre o público sem exigir terminologia técnica de
 
-00:01:17.960 --> 00:01:22.990
-correções com um único clique através do Agente Diretor de Cena, enquanto a função
+00:01:19.150 --> 00:01:24.180
+cinema, ao mesmo tempo em que permite a diretores experientes aplicar um estilo
 
-00:01:22.990 --> 00:01:27.830
-de polimento realiza uma auditoria de continuidade — verificando enquadramentos
+00:01:24.180 --> 00:01:26.220
+visual específico e consistente.
 
-00:01:27.830 --> 00:01:32.920
-entre planos, objetos de cena e alinhamento visual — antes da geração dos clipes de
+00:01:26.220 --> 00:01:31.310
+A aba "Visão Geral" permite visualizar rapidamente a pontuação de ressonância, o
 
-00:01:32.920 --> 00:01:33.720
-vídeo finais.
+00:01:31.310 --> 00:01:34.870
+gráfico de radar multidimensional e o impacto emocional.
 
-00:01:35.420 --> 00:01:40.820
+00:01:34.870 --> 00:01:39.830
+A ferramenta de análise destaca pontos fortes e prioriza melhorias no roteiro,
+
+00:01:39.830 --> 00:01:45.180
+enquanto as seções de detalhamento de cena e direção associam pontuações cena a cena
+
+00:01:45.180 --> 00:01:50.460
+a correções rápidas (com um clique) e a uma nota global de direção — permitindo que
+
+00:01:50.460 --> 00:01:55.800
+uma única instrução criativa, em linguagem acessível, atualize simultaneamente todas
+
+00:01:55.800 --> 00:01:57.200
+as cenas selecionadas.
+
+00:01:58.900 --> 00:02:04.300
 Conheça agora o FlowDirector — o crítico visual multimodal do SceneFlow integrado à
 
-00:01:40.820 --> 00:01:42.580
+00:02:04.300 --> 00:02:06.060
 quarta etapa, a de Revisão.
 
-00:01:42.580 --> 00:01:47.710
+00:02:06.060 --> 00:02:11.190
 O FlowDirector analisa sua produção em três pontos de verificação progressivos:
 
-00:01:47.710 --> 00:01:53.110
+00:02:11.190 --> 00:02:16.590
 imagens estáticas de início e fim, clipes de movimento individuais e o fluxo MP4 da
 
-00:01:53.110 --> 00:01:54.670
+00:02:16.590 --> 00:02:18.150
 cena totalmente montada.
 
-00:01:54.670 --> 00:01:59.750
+00:02:18.150 --> 00:02:23.230
 Em nossa cena promocional de sessenta segundos, o FlowDirector avaliou o vídeo
 
-00:01:59.750 --> 00:02:04.820
+00:02:23.230 --> 00:02:28.300
 renderizado e atribuiu uma nota de 73 em 100, considerando critérios como arco
 
-00:02:04.820 --> 00:02:09.440
+00:02:28.300 --> 00:02:32.920
 narrativo, ritmo, sincronia labial audiovisual e continuidade do mundo.
 
-00:02:09.440 --> 00:02:14.580
+00:02:32.920 --> 00:02:38.060
 Melhor ainda: ele detalhou individualmente todos os dez planos — aprovando oito
 
-00:02:14.580 --> 00:02:20.040
+00:02:38.060 --> 00:02:43.520
 deles com nota 82, identificando o desvio exato na sincronia labial dos planos 3 e 8
 
-00:02:20.040 --> 00:02:25.440
+00:02:43.520 --> 00:02:48.920
 e gerando uma correção via "Shot Director" (acionável com um clique) projetada para
 
-00:02:25.440 --> 00:02:29.540
+00:02:48.920 --> 00:02:53.020
 elevar a pontuação da montagem em seis pontos instantaneamente.
 
-00:02:31.240 --> 00:02:35.500
-Seja colaborando com uma equipe criativa ou entregando um projeto a um cliente, o
+00:02:54.720 --> 00:02:59.040
+Seja colaborando com uma equipe criativa ou entregando material a um cliente, o
 
-00:02:35.500 --> 00:02:39.240
+00:02:59.040 --> 00:03:02.930
 SceneFlow substitui exportações de arquivos desorganizadas por links de
 
-00:02:39.240 --> 00:02:43.660
-compartilhamento limpos e nativos do navegador em todas as três áreas da plataforma.
+00:03:02.930 --> 00:03:07.410
+compartilhamento limpos e nativos do navegador em todas as três áreas de trabalho.
 
-00:02:43.660 --> 00:02:47.810
+00:03:07.410 --> 00:03:11.730
 Compartilhe a "bíblia" da série na seção Overview (Visão Geral) para alinhar os
 
-00:02:47.810 --> 00:02:50.550
+00:03:11.730 --> 00:03:14.580
 roteiristas quanto à narrativa oficial da temporada.
 
-00:02:50.550 --> 00:02:54.600
-Na Blueprint Room, acesse a aba Collaborate (Colaborar) para gerar um link de
+00:03:14.580 --> 00:03:19.120
+Na Blueprint Room, abra a aba Collaborate (Colaborar) para gerar um link de revisão
 
-00:02:54.600 --> 00:02:58.810
-revisão em tempo real, incluindo a reprodução do tratamento narrado, capturas de
+00:03:19.120 --> 00:03:23.490
+em tempo real, incluindo a reprodução do tratamento narrado, capturas de tela da
 
-00:02:58.810 --> 00:03:02.750
-tela da ressonância do público e feedback do cliente organizado em tópicos.
+00:03:23.490 --> 00:03:26.720
+ressonância com o público e feedback organizado em tópicos.
 
-00:03:02.750 --> 00:03:07.170
-Já na Production Stage (Fase de Produção), utilize as opções Screening Room (Sala de
+00:03:26.720 --> 00:03:31.320
+Já na Production Stage (Etapa de Produção), abra a Screening Room (Sala de Exibição)
 
-00:03:07.170 --> 00:03:11.590
-Exibição) e Share (Compartilhar) para enviar um player com qualidade de cinema — sem
+00:03:31.320 --> 00:03:35.800
+e selecione Promo — um material gerado antes da produção completa do episódio como
 
-00:03:11.590 --> 00:03:15.800
-necessidade de senha — que oferece áudio completo e traduções em vários idiomas,
+00:03:35.800 --> 00:03:40.070
+uma prévia adicional, permitindo que as partes interessadas confiram o tom e o
 
-00:03:15.800 --> 00:03:19.800
-permitindo que clientes e membros da equipe revisem e aprovem o conteúdo sem
+00:03:40.070 --> 00:03:41.710
+estilo visual antecipadamente.
 
-00:03:19.800 --> 00:03:21.640
-precisar de uma conta no SceneFlow.
+00:03:41.710 --> 00:03:46.140
+Em seguida, clique em Share (Compartilhar) para enviar um link com experiência de
+
+00:03:46.140 --> 00:03:50.630
+cinema, sem necessidade de senha ou conta no SceneFlow, incluindo áudio completo e
+
+00:03:50.630 --> 00:03:52.160
+traduções em vários idiomas.

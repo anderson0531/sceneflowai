@@ -2,7 +2,7 @@
   "locale": "zh",
   "youtubeLanguageName": "Chinese (Simplified)",
   "title": "SceneFlow AI 全流程解析：从剧集概念到最终播出宣传片",
-  "description": "观看 SceneFlow AI 中完整的端到端 AI 电影制作工作流程——以一部五集 YouTube 科幻惊悚剧集（《The Meridian Protocol》）为例，展示从最初仅两句话的构思，历经“剧集工作区”（Series Room）、“蓝图工作区”（Blueprint Room）、五阶段场景制作管线（筹备、音频、视觉、审阅、交付）以及“宣传片制作工具”（Promo Builder），最终生成云端渲染的 60 秒广播级宣传片成片的全过程。\n\n免费试用 SceneFlow AI：https://sceneflowai.studio\n\n在本演示中，我们将直接使用初次生成的成果，逐一展示各个工作区、导演（Director）和智能体（Agent）的功能，并讲解创作者如何在正式制作前，针对“观众共鸣度”（需达到 80 分以上以获得“绿灯”批准）和 FlowDirector 评分进行迭代优化。\n\n您可随时使用 YouTube 的多语言音频功能切换语言（点击齿轮图标 -> 音轨）：英语、西班牙语、葡萄牙语、印地语、中文、阿拉伯语、泰语。\n\nCHAPTERS:\n0:00 开场与我们正在构建的内容\n1:11 剧集创作室：从创意到五集剧集大纲\n2:08 故事一致性与视觉连贯性\n3:12 系列节目受众共鸣与首集发布\n4:02 蓝图室：策划方案、美术风格与音频\n4:54 Blueprint 受众共鸣与 Blueprint 总监\n5:50 制作阶段：剧本、审核与视觉连贯性\n6:47 五阶段场景制作流程：准备、音频、视觉、审阅与交付\n8:15 Promo Builder：无需渲染 20 个场景，即可剪辑广播级预告片\n9:15 审片室、制作混音台与云端 MP4 渲染\n10:09 完整未删减宣传母带 —— 《子午线协议》（The Meridian Protocol）+ 结尾片段\n",
+  "description": "观看 SceneFlow AI 中完整的端到端 AI 电影制作工作流程——以一部五集 YouTube 科幻惊悚剧集（《The Meridian Protocol》）为例，展示从最初仅两句话的构思，历经“剧集工作区”（Series Room）、“蓝图工作区”（Blueprint Room）、五阶段场景制作管线（筹备、音频、视觉、审阅、交付）以及“宣传片制作工具”（Promo Builder），最终生成云端渲染的 60 秒广播级宣传片成片的全过程。\n\n免费试用 SceneFlow AI：https://sceneflowai.studio\n\n在本演示中，我们将直接使用初次生成的成果，逐一展示各个工作区、导演（Director）和智能体（Agent）的功能，并讲解创作者如何在正式制作前，针对“观众共鸣度”（需达到 80 分以上以获得“绿灯”批准）和 FlowDirector 评分进行迭代优化。\n\n您可随时使用 YouTube 的多语言音频功能切换语言（点击齿轮图标 -> 音轨）：英语、西班牙语、葡萄牙语、印地语、中文、阿拉伯语、泰语。\n\nCHAPTERS:\n0:00 开场与我们正在构建的内容\n1:11 剧集创作室：从创意到五集剧集大纲\n2:08 故事一致性与视觉连贯性\n3:12 系列节目受众共鸣与首集发布\n4:02 蓝图室：策划方案、美术风格与音频\n4:54 Blueprint 受众共鸣与 Blueprint 总监\n5:50 制作阶段：剧本、审核与视觉连贯性\n6:47 五阶段场景制作流程：准备、音频、视觉、审阅与交付\n8:15 Promo Builder：无需渲染 20 个场景，即可剪辑广播级预告片\n9:15 审片室、制作混音台与云端 MP4 渲染\n10:15 完整未删减宣传母带 —— 《子午线协议》（The Meridian Protocol）+ 结尾片段\n",
   "tags": [
     "SceneFlow AI",
     "AI Filmmaking",
@@ -20,5 +20,5 @@
   "categoryId": "28",
   "audioFile": "mla-audio/walkthrough-zh.m4a",
   "captionsFile": "captions/walkthrough-zh.srt",
-  "durationSec": 719.42
+  "durationSec": 725.14
 }

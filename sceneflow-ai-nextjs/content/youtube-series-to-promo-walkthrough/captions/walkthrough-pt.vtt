@@ -372,65 +372,68 @@ personalizada — tudo em um único processo automatizado, transformando um rote
 00:09:09.560 --> 00:09:14.010
 episódio em uma linha do tempo completa de trailer em questão de minutos.
 
-00:09:15.710 --> 00:09:20.860
-Com todas as tomadas promocionais, marcações de narração e stems de áudio
+00:09:15.710 --> 00:09:20.770
+Com todas as tomadas promocionais, marcações de narração e trilhas de áudio
 
-00:09:20.860 --> 00:09:26.780
-organizados na linha do tempo, um clique em "Render Promo MP4" envia a edição para o
+00:09:20.770 --> 00:09:26.440
+organizadas na linha do tempo, um clique em "Render Promo MP4" envia a montagem para
 
-00:09:26.780 --> 00:09:32.560
-renderizador FFmpeg em nuvem do SceneFlow — gerando um master H.264 limpo e pronto
+00:09:26.440 --> 00:09:32.050
+o renderizador FFmpeg em nuvem do SceneFlow, gerando um master H.264 limpo e pronto
 
-00:09:32.560 --> 00:09:37.220
-para transmissão, com mixagem de áudio precisa em nível de quadro.
+00:09:32.050 --> 00:09:36.300
+para transmissão, com mixagem de áudio precisa quadro a quadro.
 
-00:09:37.220 --> 00:09:42.860
-Você também pode acessar diretamente a Cena Promocional no Studio para ajustar o
+00:09:36.300 --> 00:09:41.570
+Mude para a seção "Streams and Screening Room" e clique em "Promo" na barra do
 
-00:09:42.860 --> 00:09:48.570
-ritmo dos clipes no Production Mixer, ou alternar para a Screening Room e Streams
+00:09:41.570 --> 00:09:45.820
+player para assistir ao vídeo diretamente no monitor de cinema.
 
-00:09:48.570 --> 00:09:54.290
-para visualizar os masters renderizados, compartilhar links de exibição sem senha
+00:09:45.820 --> 00:09:51.360
+Como geramos este promo antes de produzir todas as vinte e seis cenas do episódio,
 
-00:09:54.290 --> 00:09:59.570
-com clientes ou colaboradores e gerar streams localizados para distribuição
+00:09:51.360 --> 00:09:57.030
+ele funciona como uma poderosa ferramenta adicional de pré-visualização e aprovação,
 
-00:09:59.570 --> 00:10:00.560
-internacional.
+00:09:57.030 --> 00:10:02.500
+permitindo que você, seus colaboradores ou seu cliente sintam o tom, o elenco e o
 
-00:10:00.560 --> 00:10:06.130
+00:10:02.500 --> 00:10:06.620
+ritmo logo de início, antes de investir na produção completa.
+
+00:10:06.620 --> 00:10:11.950
 Agora, vamos dar um passo atrás e assistir ao master promocional completo e sem
 
-00:10:06.130 --> 00:10:08.390
+00:10:11.950 --> 00:10:14.110
 cortes de The Meridian Protocol.
 
-00:11:10.160 --> 00:11:15.450
+00:11:15.880 --> 00:11:21.170
 Todo aquele trailer — arco narrativo, referências de continuidade, roteiro,
 
-00:11:15.450 --> 00:11:21.370
+00:11:21.170 --> 00:11:27.090
 narração, trilha sonora original e master de cinema renderizado — surgiu diretamente
 
-00:11:21.370 --> 00:11:25.740
+00:11:27.090 --> 00:11:31.460
 de um espaço de trabalho unificado logo na primeira tentativa.
 
-00:11:25.740 --> 00:11:31.600
+00:11:31.460 --> 00:11:37.320
 Imagine o resultado ao adicionar duas rodadas rápidas de refinamento com o Audience
 
-00:11:31.600 --> 00:11:36.040
+00:11:37.320 --> 00:11:41.760
 Resonance e o FlowDirector para a sua própria série no YouTube.
 
-00:11:36.040 --> 00:11:41.960
+00:11:41.760 --> 00:11:47.680
 E, como esta demonstração foi publicada utilizando o recurso de áudio multilíngue do
 
-00:11:41.960 --> 00:11:47.540
+00:11:47.680 --> 00:11:53.260
 YouTube, você pode alternar as faixas de áudio nas configurações do player para
 
-00:11:47.540 --> 00:11:49.230
+00:11:53.260 --> 00:11:54.950
 ouvi-la em sete idiomas.
 
-00:11:49.230 --> 00:11:53.460
+00:11:54.950 --> 00:11:59.180
 Pronto para criar sua própria série, do conceito à promoção?
 
-00:11:53.460 --> 00:11:56.280
+00:11:59.180 --> 00:12:02.000
 Comece hoje mesmo em sceneflowai.studio.

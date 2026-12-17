@@ -128,10 +128,10 @@ export const DEEP_DIVE_TRACKS: readonly DeepDiveTrackSpec[] = [
         lowerThirdTitle: '4× Productivity Without Lock-In',
         lowerThirdSubtitle: 'Automate the 90% Baseline · Direct the 10% Hero Moments',
         narrationScript:
-          'The secret behind SceneFlow’s automation architecture is that every agent writes into the exact same editable studio data model. A social creator can take a baseline straight through Production Agent at four-x concurrency and ship a complete multi-language release in a fraction of the time. Meanwhile, nothing is ever locked in a black box — at any second you can pause automation, inspect any still or clip prompt, run Review tools, or step into Director Control to polish hero shots by hand.',
+          'The secret behind SceneFlow’s automation architecture is that every agent writes into the exact same editable studio data model. A social creator can take a baseline straight through Production Agent at four-x concurrency and ship a complete multi-language release in a fraction of the time. Even before producing all twenty-six scenes, you can open Screening Room and click Promo to play the rendered trailer generated up front as an additional preview tool — alongside your multi-language Streams. Nothing is ever locked in a black box: at any second you can pause automation, run Review tools, or step into Director Control to polish hero shots by hand.',
         visualCues: [
           'Hover over Promo Scene 5-stage bar showing Prep (5/5), Visuals (10/10), Review (Scene 73), Deliver (1).',
-          'Pan smoothly across Production Stage Streams and Screening Room showing ready multi-language outputs.',
+          'Open Streams and Screening Room, then click Promo inside Screening Room so the rendered Promo video displays live on the cinema screen.',
         ],
       },
     ],
@@ -189,10 +189,11 @@ export const DEEP_DIVE_TRACKS: readonly DeepDiveTrackSpec[] = [
         lowerThirdTitle: 'Production Stage — Scene-by-Scene Review',
         lowerThirdSubtitle: 'Writers Room Impact Cards · Polish Continuity Audit · Scene Director Agent',
         narrationScript:
-          'Once your script arrives on the Production Stage, review zooms down to the scene level. Clicking Audience Resonance opens the Writers Room analysis, pinpointing the highest-impact scenes where sharpening subtext, tightening dialogue, or escalating stakes delivers the biggest lift. Each recommendation jumps you straight to that exact scene with one-click Scene Director Agent fixes, while Polish runs a continuity audit across shot-to-shot framing, props, and visual alignment before you generate final video clips.',
+          'Production Stage Audience Resonance is one of the strongest proofs that SceneFlow is designed for both inexperienced and experienced creators. Right in the header, you configure your Target Audience profile and project-wide Global Filming Style — giving newer creators built-in cinema grammar and audience guidance without needing film-school terminology, while letting seasoned directors enforce an exact house style. The Overview tab visualizes your overall resonance score, dimensional radar chart, and emotional impact at a glance. Analysis surfaces clear strengths and prioritized script improvements. And Scene Breakdown and Director pairs scene-by-scene scores with one-click fixes plus a Global Director Note — so one plain-language creative instruction updates every selected scene in parallel.',
         visualCues: [
-          'On Production Stage, click Audience Resonance to display the Writers Room review modal & scene impact cards.',
-          'Hover one-click scene jump / Scene Director Agent fix actions and open scene Recommendations / Polish audit panel.',
+          'On Production Stage, open Audience Resonance (pre-analyzed with live scores and scene breakdown).',
+          'Open Target audience popover and Global Filming Style & Shot Grammar popover to highlight creator-friendly configuration.',
+          'Walk through Overview (Overall Resonance Score + Radar Chart), Analysis (strengths & improvements), and Scene Breakdown & Director including the Global Director Note field.',
         ],
       },
       {
@@ -222,11 +223,11 @@ export const DEEP_DIVE_TRACKS: readonly DeepDiveTrackSpec[] = [
         lowerThirdTitle: 'Team & Client Collaboration',
         lowerThirdSubtitle: 'Password-Free Share Links Across Series, Blueprint & Screening Room',
         narrationScript:
-          'Whether you are collaborating with a creative team or delivering to a paying client, SceneFlow replaces messy file exports with clean, browser-native share links across all three rooms. Share your Series Room Bible under Overview to align writers on season canon. Inside Blueprint Room, open the Collaborate tab to generate a live review link complete with narrated treatment playback, Audience Resonance snapshots, and threaded client feedback. And on the Production Stage, click Screening Room and Share to send a password-free cinema player with full audio and multilingual translations — so clients and teammates can review and approve without needing a SceneFlow account.',
+          'Whether you are collaborating with a creative team or delivering to a paying client, SceneFlow replaces messy file exports with clean, browser-native share links across all three rooms. Share your Series Room Bible under Overview to align writers on season canon. Inside Blueprint Room, open the Collaborate tab to generate a live review link complete with narrated treatment playback, Audience Resonance snapshots, and threaded feedback. And on the Production Stage, open Screening Room and select Promo — generated before full episode production as an additional preview tool so stakeholders can watch the tone and visual style up front — then click Share to send a password-free cinema link with full audio and multilingual translations, no SceneFlow account required.',
         visualCues: [
           'In Series Room, scroll to Share Series Room card.',
           'In Blueprint Room, click the Collaborate side-panel tab showing Share & Collaborate link + review controls.',
-          'In Production Stage, switch to Screening Room and click Share to show the Share Screening Room dialog (audio, translations, view-only safety).',
+          'In Production Stage, switch to Screening Room, click Promo so the live rendered trailer appears on screen, then click Share to display the Share Screening Room dialog.',
         ],
       },
     ],
@@ -317,10 +318,10 @@ export const DEEP_DIVE_TRACKS: readonly DeepDiveTrackSpec[] = [
         lowerThirdTitle: 'Automation + Director Control',
         lowerThirdSubtitle: 'Scale with 4× Agents · Perfect Hero Shots by Voice or Text · sceneflowai.studio',
         narrationScript:
-          'That is what separates SceneFlow AI from prompt toys and rigid templates: true equilibrium between automation and artistic authorship. Social creators can lean on automated baselines and four-x concurrent agents to publish consistent multi-language episodes at unprecedented velocity. Cinematic creators can step into any single frame with Shot Director, FlowDirector, and the Production Mixer to craft lighting, performance, and rhythm down to the millisecond. Explore both modes in one studio today at sceneflowai.studio.',
+          'That is what separates SceneFlow AI from prompt toys and rigid templates: true equilibrium between automation and artistic authorship — built for both inexperienced and experienced creators alike. Social creators can lean on automated baselines and four-x concurrent agents to publish consistent multi-language episodes at unprecedented velocity. Cinematic creators can step into any single frame with Shot Director, FlowDirector, and the Production Mixer to craft lighting, performance, and rhythm down to the millisecond — and preview the Promo right inside Screening Room, generated ahead of full production as an additional preview tool. Explore both modes in one studio today at sceneflowai.studio.',
         visualCues: [
-          'Smoothly frame Production Stage showing cyan Directors alongside indigo Agents and Screening Room cinema playback.',
-          'Hold cleanly on SceneFlow Studio workspace for crisp closing transition.',
+          'Smoothly frame Production Stage showing cyan Directors alongside indigo Agents, open Screening Room, and click Promo so the live rendered trailer displays on the cinema screen.',
+          'Hold cleanly on SceneFlow Screening Room for crisp closing transition.',
         ],
       },
     ],

@@ -39,113 +39,133 @@ with one-click fixes that route targeted revisions straight into your treatment 
 you can cross eighty-plus before committing production credits.
 
 11
-00:00:52,560 --> 00:00:58,410
-Once your script arrives on the Production Stage, review zooms down to the scene
+00:00:52,560 --> 00:00:59,010
+Production Stage Audience Resonance is one of the strongest proofs that SceneFlow is
 
 12
-00:00:58,410 --> 00:00:58,990
-level.
+00:00:59,010 --> 00:01:03,390
+designed for both inexperienced and experienced creators.
 
 13
-00:00:58,990 --> 00:01:04,550
-Clicking Audience Resonance opens the Writers Room analysis, pinpointing the
+00:01:03,390 --> 00:01:09,540
+Right in the header, you configure your Target Audience profile and project-wide
 
 14
-00:01:04,550 --> 00:01:10,550
-highest-impact scenes where sharpening subtext, tightening dialogue, or escalating
+00:01:09,540 --> 00:01:15,760
+Global Filming Style — giving newer creators built-in cinema grammar and audience
 
 15
-00:01:10,550 --> 00:01:12,960
-stakes delivers the biggest lift.
+00:01:15,760 --> 00:01:22,060
+guidance without needing film-school terminology, while letting seasoned directors
 
 16
-00:01:12,960 --> 00:01:18,730
-Each recommendation jumps you straight to that exact scene with one-click Scene
+00:01:22,060 --> 00:01:24,290
+enforce an exact house style.
 
 17
-00:01:18,730 --> 00:01:24,440
-Director Agent fixes, while Polish runs a continuity audit across shot-to-shot
+00:01:24,290 --> 00:01:30,590
+The Overview tab visualizes your overall resonance score, dimensional radar chart,
 
 18
-00:01:24,440 --> 00:01:29,920
-framing, props, and visual alignment before you generate final video clips.
+00:01:30,590 --> 00:01:33,120
+and emotional impact at a glance.
 
 19
-00:01:35,420 --> 00:01:41,130
-Now meet FlowDirector — SceneFlow’s multimodal visual critic inside step four,
+00:01:33,120 --> 00:01:38,500
+Analysis surfaces clear strengths and prioritized script improvements.
 
 20
-00:01:41,130 --> 00:01:41,720
-Review.
+00:01:38,500 --> 00:01:44,720
+And Scene Breakdown and Director pairs scene-by-scene scores with one-click fixes
 
 21
-00:01:41,720 --> 00:01:47,650
-FlowDirector inspects your production at three progressive checkpoints: Start and
+00:01:44,720 --> 00:01:50,860
+plus a Global Director Note — so one plain-language creative instruction updates
 
 22
-00:01:47,650 --> 00:01:53,440
-End Stills, individual motion Clips, and your fully assembled Scene MP4 stream.
+00:01:50,860 --> 00:01:53,400
+every selected scene in parallel.
 
 23
-00:01:53,440 --> 00:01:59,440
-Here on our live sixty-second Promo Scene, FlowDirector watched the rendered video
+00:01:58,900 --> 00:02:04,610
+Now meet FlowDirector — SceneFlow’s multimodal visual critic inside step four,
 
 24
-00:01:59,440 --> 00:02:04,720
-and scored it seventy-three out of one hundred across Story Arc, Pacing,
+00:02:04,610 --> 00:02:05,200
+Review.
 
 25
-00:02:04,720 --> 00:02:07,940
-Audio-Visual Lip Sync, and World Continuity.
+00:02:05,200 --> 00:02:11,130
+FlowDirector inspects your production at three progressive checkpoints: Start and
 
 26
-00:02:07,940 --> 00:02:13,580
-Better yet, it broke down all ten shots individually — passing eight shots at
+00:02:11,130 --> 00:02:16,920
+End Stills, individual motion Clips, and your fully assembled Scene MP4 stream.
 
 27
-00:02:13,580 --> 00:02:19,660
-eighty-two, isolating exact lip-sync drift on Shots Three and Eight, and generating
+00:02:16,920 --> 00:02:22,920
+Here on our live sixty-second Promo Scene, FlowDirector watched the rendered video
 
 28
-00:02:19,660 --> 00:02:25,740
-a one-click Shot Director pickup projected to lift the cut by six points instantly.
+00:02:22,920 --> 00:02:28,200
+and scored it seventy-three out of one hundred across Story Arc, Pacing,
 
 29
-00:02:31,240 --> 00:02:37,110
-Whether you are collaborating with a creative team or delivering to a paying client,
+00:02:28,200 --> 00:02:31,420
+Audio-Visual Lip Sync, and World Continuity.
 
 30
-00:02:37,110 --> 00:02:42,910
-SceneFlow replaces messy file exports with clean, browser-native share links across
+00:02:31,420 --> 00:02:37,060
+Better yet, it broke down all ten shots individually — passing eight shots at
 
 31
-00:02:42,910 --> 00:02:44,030
-all three rooms.
+00:02:37,060 --> 00:02:43,140
+eighty-two, isolating exact lip-sync drift on Shots Three and Eight, and generating
 
 32
-00:02:44,030 --> 00:02:49,400
-Share your Series Room Bible under Overview to align writers on season canon.
+00:02:43,140 --> 00:02:49,220
+a one-click Shot Director pickup projected to lift the cut by six points instantly.
 
 33
-00:02:49,400 --> 00:02:54,850
-Inside Blueprint Room, open the Collaborate tab to generate a live review link
+00:02:54,720 --> 00:03:00,640
+Whether you are collaborating with a creative team or delivering to a paying client,
 
 34
-00:02:54,850 --> 00:03:00,160
-complete with narrated treatment playback, Audience Resonance snapshots, and
+00:03:00,640 --> 00:03:06,490
+SceneFlow replaces messy file exports with clean, browser-native share links across
 
 35
-00:03:00,160 --> 00:03:01,910
-threaded client feedback.
+00:03:06,490 --> 00:03:07,620
+all three rooms.
 
 36
-00:03:01,910 --> 00:03:07,710
-And on the Production Stage, click Screening Room and Share to send a password-free
+00:03:07,620 --> 00:03:13,050
+Share your Series Room Bible under Overview to align writers on season canon.
 
 37
-00:03:07,710 --> 00:03:13,020
-cinema player with full audio and multilingual translations — so clients and
+00:03:13,050 --> 00:03:18,540
+Inside Blueprint Room, open the Collaborate tab to generate a live review link
 
 38
-00:03:13,020 --> 00:03:17,840
-teammates can review and approve without needing a SceneFlow account.
+00:03:18,540 --> 00:03:23,900
+complete with narrated treatment playback, Audience Resonance snapshots, and
+
+39
+00:03:23,900 --> 00:03:25,170
+threaded feedback.
+
+40
+00:03:25,170 --> 00:03:31,090
+And on the Production Stage, open Screening Room and select Promo — generated before
+
+41
+00:03:31,090 --> 00:03:36,940
+full episode production as an additional preview tool so stakeholders can watch the
+
+42
+00:03:36,940 --> 00:03:42,580
+tone and visual style up front — then click Share to send a password-free cinema
+
+43
+00:03:42,580 --> 00:03:48,360
+link with full audio and multilingual translations, no SceneFlow account required.

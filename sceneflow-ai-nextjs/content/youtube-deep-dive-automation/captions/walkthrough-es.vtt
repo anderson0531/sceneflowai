@@ -126,32 +126,35 @@ generaciones simultáneas; esto permite a los creadores de contenido para redes
 00:02:42.090 --> 00:02:45.330
 sociales obtener resultados rapidísimos para toda la escena.
 
-00:02:47.030 --> 00:02:51.840
+00:02:47.030 --> 00:02:52.070
 El secreto de la arquitectura de automatización de SceneFlow reside en que todos los
 
-00:02:51.840 --> 00:02:55.620
+00:02:52.070 --> 00:02:56.030
 agentes escriben en el mismo modelo de datos editable del estudio.
 
-00:02:55.620 --> 00:02:59.920
-Un creador de contenido para redes sociales puede procesar una base inicial
+00:02:56.030 --> 00:03:00.950
+Un creador de contenido para redes sociales puede procesar una base directamente a
 
-00:02:59.920 --> 00:03:04.330
-directamente a través del Agente de Producción con una capacidad de ejecución
+00:03:00.950 --> 00:03:05.690
+través del Production Agent con una concurrencia cuádruple y lanzar una versión
 
-00:03:04.330 --> 00:03:08.970
-simultánea cuatro veces mayor, y lanzar una campaña completa en varios idiomas en
+00:03:05.690 --> 00:03:09.470
+completa en varios idiomas en una fracción del tiempo habitual.
 
-00:03:08.970 --> 00:03:10.860
-una fracción del tiempo habitual.
+00:03:09.470 --> 00:03:14.510
+Incluso antes de producir las veintiséis escenas, es posible abrir la Screening Room
 
-00:03:10.860 --> 00:03:15.330
-Además, nada queda oculto en una «caja negra»: en cualquier momento es posible
+00:03:14.510 --> 00:03:19.490
+y hacer clic en Promo para reproducir el tráiler renderizado —generado inicialmente
 
-00:03:15.330 --> 00:03:19.860
-pausar la automatización, inspeccionar las instrucciones (prompts) de cualquier
+00:03:19.490 --> 00:03:24.350
+como herramienta de previsualización adicional— junto a los streams multilingües.
 
-00:03:19.860 --> 00:03:24.330
-imagen fija o clip, utilizar las herramientas de revisión o acceder al modo de
+00:03:24.350 --> 00:03:29.030
+Nada queda oculto en una «caja negra»: en cualquier momento se puede pausar la
 
-00:03:24.330 --> 00:03:28.510
-control del director para perfeccionar manualmente las tomas principales.
+00:03:29.030 --> 00:03:34.010
+automatización, utilizar las herramientas de revisión o acceder al Director Control
+
+00:03:34.010 --> 00:03:36.950
+para pulir manualmente los planos más destacados.

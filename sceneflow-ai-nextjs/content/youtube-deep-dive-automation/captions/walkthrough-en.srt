@@ -131,29 +131,37 @@ frame-anchored cinematic motion, and run up to four concurrent generations at on
 giving social creators lightning-fast turnaround across an entire scene.
 
 34
-00:02:47,030 --> 00:02:53,210
+00:02:47,030 --> 00:02:52,720
 The secret behind SceneFlow’s automation architecture is that every agent writes
 
 35
-00:02:53,210 --> 00:02:56,840
+00:02:52,720 --> 00:02:56,070
 into the exact same editable studio data model.
 
 36
-00:02:56,840 --> 00:03:03,010
+00:02:56,070 --> 00:03:01,760
 A social creator can take a baseline straight through Production Agent at four-x
 
 37
-00:03:03,010 --> 00:03:09,270
+00:03:01,760 --> 00:03:07,530
 concurrency and ship a complete multi-language release in a fraction of the time.
 
 38
-00:03:09,270 --> 00:03:15,290
-Meanwhile, nothing is ever locked in a black box — at any second you can pause
+00:03:07,530 --> 00:03:13,360
+Even before producing all twenty-six scenes, you can open Screening Room and click
 
 39
-00:03:15,290 --> 00:03:21,160
-automation, inspect any still or clip prompt, run Review tools, or step into
+00:03:13,360 --> 00:03:19,270
+Promo to play the rendered trailer generated up front as an additional preview tool
 
 40
-00:03:21,160 --> 00:03:24,710
-Director Control to polish hero shots by hand.
+00:03:19,270 --> 00:03:22,120
+— alongside your multi-language Streams.
+
+41
+00:03:22,120 --> 00:03:27,950
+Nothing is ever locked in a black box: at any second you can pause automation, run
+
+42
+00:03:27,950 --> 00:03:33,150
+Review tools, or step into Director Control to polish hero shots by hand.

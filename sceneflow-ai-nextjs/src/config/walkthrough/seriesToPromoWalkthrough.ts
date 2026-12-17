@@ -330,10 +330,10 @@ export const WALKTHROUGH_CHAPTERS: readonly WalkthroughChapterSpec[] = [
     lowerThirdTitle: 'Screening Room & Cloud Render',
     lowerThirdSubtitle: 'Render Broadcast Promo MP4, Inspect Streams & Multi-Language Delivery',
     narrationScript:
-      'With every promo shot, narration cue, and music stem assembled on the timeline, one click on Render Promo MP4 sends the cut to SceneFlow’s cloud FFmpeg renderer — outputting a clean, broadcast-ready H.264 master with frame-accurate audio mixing. You can also jump straight into the Promo Scene inside the Studio to fine-tune clip pacing in the Production Mixer, or switch to Screening Room and Streams to preview rendered masters, share password-free screening links with clients or collaborators, and generate localized streams for international distribution. Now let us step back and watch our complete, uncut first-take Promo Master for The Meridian Protocol.',
+      'With every promo shot, narration cue, and music stem assembled on the timeline, one click on Render Promo MP4 sends the cut to SceneFlow’s cloud FFmpeg renderer — outputting a clean, broadcast-ready H.264 master with frame-accurate audio mixing. Switch over to Streams and Screening Room, and click Promo in the player bar to watch it right inside the cinema monitor. Because we generated this Promo before producing all twenty-six episode scenes, it serves as a powerful additional preview and greenlight tool — letting you, your collaborators, or your client experience the tone, cast, and pacing up front before committing full production credits. Now let us step back and watch our complete, uncut first-take Promo Master for The Meridian Protocol.',
     visualCues: [
-      'Click "Render Promo MP4" inside Promo Builder (pause during cloud render -> resume showing rendered Promo Master ready).',
-      'Switch to "Screening Room" / "Streams" view in Production Stage so viewers see the rendered Promo stream card and shareable Screening Room player.',
+      'Show rendered Promo Master inside Streams view.',
+      'Switch to Screening Room and click "Promo" in the playback bar so the rendered Promo video frame loads live on screen (never blank!).',
       'Position cursor over the play button for seamless handoff into Chapter 11 full-screen Promo playback.',
     ],
   },

@@ -1,6 +1,6 @@
 {
   "trackId": "automation",
-  "totalDurationSec": 209.71,
+  "totalDurationSec": 218.15,
   "locales": [
     "en",
     "es",
@@ -53,10 +53,10 @@
       "youtubeChapterTitle": "From Automated Baseline to Selective Creative Control",
       "kind": "screen-capture",
       "startSec": 166.53,
-      "endSec": 209.71,
-      "durationSec": 43.18,
+      "endSec": 218.15,
+      "durationSec": 51.62,
       "promoSegmentSec": 0,
-      "narrationSegmentSec": 43.18,
+      "narrationSegmentSec": 51.62,
       "voOffsetWithinChapterSec": 0.5
     }
   ],
@@ -89,13 +89,13 @@
       "th": 69.4
     },
     "auto-ch04-velocity-summary": {
-      "en": 37.68,
-      "es": 47.44,
-      "pt": 45.04,
-      "hi": 35.64,
-      "zh": 43.77,
-      "ar": 59.92,
-      "th": 59.37
+      "en": 46.12,
+      "es": 56.28,
+      "pt": 59.08,
+      "hi": 44.49,
+      "zh": 54.64,
+      "ar": 68.03999999999999,
+      "th": 66.24
     }
   }
 }

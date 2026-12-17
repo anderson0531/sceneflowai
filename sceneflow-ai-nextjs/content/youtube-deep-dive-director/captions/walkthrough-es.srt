@@ -151,41 +151,53 @@ MP4 de calidad de emisión con precisión de fotograma, directamente en tu sala 
 visionado y en la biblioteca de flujos de vídeo.
 
 39
-00:02:45,120 --> 00:02:50,230
+00:02:45,120 --> 00:02:49,740
 Eso es lo que distingue a SceneFlow AI de las simples herramientas basadas en
 
 40
-00:02:50,230 --> 00:02:55,740
-prompts o las plantillas rígidas: un verdadero equilibrio entre la automatización y
+00:02:49,740 --> 00:02:54,600
+prompts o las plantillas rígidas: un equilibrio real entre la automatización y la
 
 41
-00:02:55,740 --> 00:02:57,140
-la autoría artística.
+00:02:54,600 --> 00:02:59,590
+autoría artística, diseñado tanto para creadores principiantes como experimentados.
 
 42
-00:02:57,140 --> 00:03:01,850
+00:02:59,590 --> 00:03:03,850
 Los creadores de contenido para redes sociales pueden apoyarse en bases
 
 43
-00:03:01,850 --> 00:03:07,360
+00:03:03,850 --> 00:03:08,830
 automatizadas y en cuatro agentes simultáneos para publicar episodios coherentes en
 
 44
-00:03:07,360 --> 00:03:10,480
+00:03:08,830 --> 00:03:11,650
 varios idiomas a una velocidad sin precedentes.
 
 45
-00:03:10,480 --> 00:03:15,600
-Por su parte, los creadores de contenido cinematográfico pueden intervenir en
+00:03:11,650 --> 00:03:16,570
+Por su parte, los creadores de contenido cinematográfico pueden intervenir en cada
 
 46
-00:03:15,600 --> 00:03:20,910
-cualquier fotograma mediante Shot Director, FlowDirector y Production Mixer para
+00:03:16,570 --> 00:03:21,430
+fotograma mediante Shot Director, FlowDirector y Production Mixer para ajustar la
 
 47
-00:03:20,910 --> 00:03:26,420
-ajustar la iluminación, la interpretación y el ritmo con precisión de milisegundos.
+00:03:21,430 --> 00:03:26,350
+iluminación, la interpretación y el ritmo con precisión de milisegundos, además de
 
 48
-00:03:26,420 --> 00:03:31,200
-Explora ambos modos en un mismo estudio hoy mismo en sceneflowai.studio.
+00:03:26,350 --> 00:03:30,800
+previsualizar el tráiler promocional directamente en la sala de proyección
+
+49
+00:03:30,800 --> 00:03:35,480
+(Screening Room), generado antes de la producción completa como herramienta de
+
+50
+00:03:35,480 --> 00:03:37,100
+previsualización adicional.
+
+51
+00:03:37,100 --> 00:03:41,480
+Descubre ambos modos en un mismo estudio hoy mismo en sceneflowai.studio.
