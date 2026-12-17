@@ -10,6 +10,12 @@ import {
   SCENE_PIPELINE_STAGES,
   SCENE_PRODUCTION_STATIONS,
 } from '@/config/landing/sceneProductionLine'
+import {
+  WALKTHROUGH_CHAPTERS,
+  WALKTHROUGH_SEGMENTS,
+  WALKTHROUGH_SERIES_CONCEPT,
+} from '@/config/walkthrough/seriesToPromoWalkthrough'
+import { DEEP_DIVE_TRACKS } from '@/config/walkthrough/deepDiveWalkthroughs'
 
 export const NAV_EXTRAS_COPY = {
   whatItIs: 'What It Is',
@@ -66,6 +72,7 @@ export const LANDING_ACTS_COPY = {
     summary:
       'Go from concept to a shareable 16:9 storyboard in under 30 minutes, run automated scene production, and refine any shot whenever you want precision.',
     quickLinks: {
+      fullWalkthrough: 'Live Concept → Promo Proof',
       threeSteps: '3-Step Workflow',
       storyboard: '30-Min Storyboard',
       studioTour: '4-Room Studio Tour',
@@ -553,6 +560,47 @@ export const VIDEO_SERVICES_EXTRAS_COPY = {
     item2Body:
       '10 Full-Motion 4K tours (~34,000 cr @ $599) + 18 Express tours (~10,800 cr @ $149) = $8,672/mo gross before $250 / 25,000 cr ($0.0100/cr) top-ups.',
   },
+  modularAddons: {
+    disclosureTitle: 'Modular White-Label Add-Ons (Extra Tours, Vault & Seats)',
+    disclosureSubtitle:
+      '150 cr/mo tour slots · +$15/100 GB storage · $19/mo pause · +$29/PM seat',
+    eyebrow: 'Modular White-Label Add-Ons · VSP Input Pricing',
+    heading: 'Scale Hosted Portals, Continuity Vaults & Operator Seats on Demand',
+    pricingNote: 'VSPs set client pricing & bundles independently',
+    items: [
+      {
+        title: 'Active Immersive Tour Slots',
+        price: '150 cr/mo (~$1.50)',
+        detail:
+          'Per extra published property/client tour above included tier slots (15 in Pro · 60 in Scale). 0 cr playback.',
+      },
+      {
+        title: 'Extra Continuity Vault Storage',
+        price: '+$15/mo per 100 GB',
+        detail:
+          'Expand active client asset & cast retention beyond included storage (150 GB Pro · 750 GB Scale).',
+      },
+      {
+        title: 'Vault Hosting Pause Mode',
+        price: '$19/mo',
+        detail:
+          'Keep client Screening Room links and Continuity Vaults hosted read-only during seasonal lulls.',
+      },
+      {
+        title: 'Custom Domain & Extra PM Seats',
+        price: 'Included in Scale · +$29/seat',
+        detail:
+          '3 seats in Operator Pro, 10 PM seats + Custom Domain & RBAC credit guardrails in Agency Scale.',
+      },
+    ],
+  },
+  trustStrip: {
+    zeroLoginWhiteLabel: 'Zero-Login White-Label',
+    expressMotionFirewall: 'Express 4K Motion Firewall',
+    photosNeverTrainAi: 'Client Photos Never Train AI',
+  },
+  expand: 'Expand',
+  collapse: 'Collapse',
 } as const
 
 export const IMMERSIVE_TOUR_COPY = {
@@ -830,4 +878,88 @@ export const FOUNDER_SECTION_COPY = {
   quote:
     '“SceneFlow Studio is the commercial showcase for Google’s generative AI video capabilities. Our success directly validates Veo 3.1, Imagen 3, and Gemini 3.1 Pro as production-ready creative tools.”',
   attribution: '— Brian Anderson, Founder',
+} as const
+
+export const PROOF_WALKTHROUGH_COPY = {
+  tracks: {
+    overview: {
+      shortTabLabel: 'End-to-End Proof',
+      cardSubtitle: 'Series Concept → 60-Second Promo Master',
+      badge: 'Live End-to-End Proof · Real First-Take Production',
+      heading: 'From Series Concept to 60-Second Broadcast Promo — Uncut.',
+      tagline: `Watch ${WALKTHROUGH_SERIES_CONCEPT.title} built live across Series Room, Blueprint Room, the 5-Stage Scene Pipeline (Prep · Sound · Visuals · Review · Deliver), and Promo Builder — finishing with the cloud-rendered 60-second Theatrical Promo Master.`,
+      personaHighlight:
+        'One studio balancing Social Creator speed (automated baselines + 4× agents) with Cinematic Creator precision (Shot Director + Production Mixer).',
+    },
+    automation: {
+      shortTabLabel: DEEP_DIVE_TRACKS[0].shortTabLabel,
+      cardSubtitle: 'Baselines + 4× Agents (75% Faster)',
+      badge: 'Deep Dive 01 · Automation',
+      heading: DEEP_DIVE_TRACKS[0].title,
+      tagline: DEEP_DIVE_TRACKS[0].tagline,
+      personaHighlight: DEEP_DIVE_TRACKS[0].personaHighlight,
+    },
+    review: {
+      shortTabLabel: DEEP_DIVE_TRACKS[1].shortTabLabel,
+      cardSubtitle: 'Audience Resonance · FlowDirector · Share',
+      badge: 'Deep Dive 02 · Quality & Collaboration',
+      heading: DEEP_DIVE_TRACKS[1].title,
+      tagline: DEEP_DIVE_TRACKS[1].tagline,
+      personaHighlight: DEEP_DIVE_TRACKS[1].personaHighlight,
+    },
+    director: {
+      shortTabLabel: DEEP_DIVE_TRACKS[2].shortTabLabel,
+      cardSubtitle: 'Voice/Text Directors · Production Mixer',
+      badge: 'Deep Dive 03 · Cinematic Craft',
+      heading: DEEP_DIVE_TRACKS[2].title,
+      tagline: DEEP_DIVE_TRACKS[2].tagline,
+      personaHighlight: DEEP_DIVE_TRACKS[2].personaHighlight,
+    },
+  },
+  segments: Object.fromEntries(
+    WALKTHROUGH_SEGMENTS.map((seg) => [
+      seg.id,
+      {
+        label: seg.label.replace(/\b60s\b/g, '60-Second'),
+        description: seg.description.replace(/\b60s\b/g, '60-Second'),
+      },
+    ])
+  ) as Record<string, { label: string; description: string }>,
+  chapters: Object.fromEntries(
+    [...WALKTHROUGH_CHAPTERS, ...DEEP_DIVE_TRACKS.flatMap((t) => [...t.chapters])].map((ch) => [
+      ch.id,
+      {
+        title: ch.youtubeChapterTitle.replace(/\b60s\b/g, '60-Second'),
+        lowerThirdTitle: ch.lowerThirdTitle.replace(/\b60s\b/g, '60-Second'),
+        lowerThirdSubtitle: ch.lowerThirdSubtitle.replace(/\b60s\b/g, '60-Second'),
+      },
+    ])
+  ) as Record<string, { title: string; lowerThirdTitle: string; lowerThirdSubtitle: string }>,
+  ui: {
+    switchAudioHint: 'Switch audio tracks live in 7 languages.',
+    exampleSeriesLabel: 'Example Series: {title}',
+    watchPromoMasterCta: 'Watch Uncut 60-Second Promo Master ({timestamp})',
+    allChaptersTab: 'All Chapters ({count})',
+    chaptersUnit: '{count} ch',
+    playTrackCta: 'Play {track} · {duration} · 7 Languages',
+    chapterOf: 'Chapter {current} of {total}',
+    prev: 'Prev',
+    next: 'Next',
+    allWalkthroughChapters: 'All Walkthrough Chapters',
+    trackChaptersHeading: '{track} Chapters',
+    showAll: 'Show all ({count})',
+    play: 'Play',
+    pause: 'Pause',
+    previousChapter: 'Previous Chapter',
+    nextChapter: 'Next Chapter',
+    mute: 'Mute',
+    unmute: 'Unmute',
+    toggleCaptions: 'Toggle Closed Captions (7 Languages)',
+    ccLabel: 'CC',
+    enterFullscreen: 'Enter fullscreen',
+    exitFullscreen: 'Exit fullscreen',
+    tracksAriaLabel: 'Live Studio Proof Walkthrough Tracks',
+    segmentsAriaLabel: 'Walkthrough workflow segments',
+    scrubberAriaLabel: 'Chapter timeline scrubber',
+  },
 } as const

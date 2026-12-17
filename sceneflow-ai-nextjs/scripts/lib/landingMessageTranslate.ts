@@ -598,6 +598,8 @@ export const LANDING_NAMESPACES = [
   'trustSafeguard',
   'forFilmmakers',
   'landingActs',
+  'proofWalkthrough',
+  'howItWorksSimple',
   'productionExamplesExtras',
   'blueprintSpotlight',
   'sceneProductionLine',

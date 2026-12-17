@@ -55,7 +55,8 @@ async function syncLocale(
   const landingFlat = criticalOnly
     ? extractCriticalLandingFlat(en)
     : flattenMessages(extractLandingMessages(en, namespaces))
-  const translatedFlat = await translateFlatMessages(landingFlat, locale, provider)
+  const chunkSize = provider === 'vertex' ? 12 : 150
+  const translatedFlat = await translateFlatMessages(landingFlat, locale, provider, chunkSize)
   const translatedLanding = unflattenMessages(translatedFlat)
 
   const localePath = join(MESSAGES_DIR, `${locale}.json`)
@@ -65,13 +66,7 @@ async function syncLocale(
 
   const merged = deepMerge(existing, translatedLanding)
 
-  const tierAPath = join(MESSAGES_DIR, 'tier-a', `${locale}.json`)
-  if (existsSync(tierAPath)) {
-    const overrides = JSON.parse(readFileSync(tierAPath, 'utf8')) as Record<string, unknown>
-    return deepMerge(merged, overrides)
-  }
-
-  return merged
+  return applyTierA(locale, en, merged)
 }
 
 function setAtPath(root: Record<string, unknown>, path: string, value: string) {
@@ -317,7 +312,7 @@ async function main() {
   const failedLocales: string[] = []
   let networkUnreachable = false
   let targetIndex = 0
-  const concurrency = provider === 'deep-translator' ? 2 : 1
+  const concurrency = provider === 'vertex' ? 3 : provider === 'deep-translator' ? 2 : 1
 
   async function processLocale(locale: string) {
     if (networkUnreachable) return

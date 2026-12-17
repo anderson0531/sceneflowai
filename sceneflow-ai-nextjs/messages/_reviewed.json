@@ -28,37 +28,37 @@
     "th": {
       "tier": "A-reviewed",
       "mt": true,
-      "scope": "fill-english"
+      "scope": "landing"
     },
     "es": {
       "tier": "A-reviewed",
       "mt": true,
-      "scope": "fill-english"
+      "scope": "landing"
     },
     "pt": {
       "tier": "A-reviewed",
       "mt": true,
-      "scope": "fill-english"
+      "scope": "landing"
     },
     "fr": {
       "tier": "A-pending-review",
       "mt": true,
-      "scope": "fill-english"
+      "scope": "landing"
     },
     "de": {
       "tier": "A-pending-review",
       "mt": true,
-      "scope": "fill-english"
+      "scope": "landing"
     },
     "it": {
       "tier": "A-pending-review",
       "mt": true,
-      "scope": "fill-english"
+      "scope": "landing"
     },
     "nl": {
       "tier": "A-pending-review",
       "mt": true,
-      "scope": "fill-english"
+      "scope": "landing"
     },
     "pl": {
       "tier": "B-mt",
@@ -68,7 +68,7 @@
     "ru": {
       "tier": "A-pending-review",
       "mt": true,
-      "scope": "fill-english"
+      "scope": "landing"
     },
     "uk": {
       "tier": "B-mt",
@@ -123,7 +123,7 @@
     "zh-CN": {
       "tier": "A-reviewed",
       "mt": true,
-      "scope": "fill-english"
+      "scope": "landing"
     },
     "zh-TW": {
       "tier": "B-mt",
@@ -133,17 +133,17 @@
     "ja": {
       "tier": "A-pending-review",
       "mt": true,
-      "scope": "fill-english"
+      "scope": "landing"
     },
     "ko": {
       "tier": "A-pending-review",
       "mt": true,
-      "scope": "fill-english"
+      "scope": "landing"
     },
     "hi": {
       "tier": "A-reviewed",
       "mt": true,
-      "scope": "fill-english"
+      "scope": "landing"
     },
     "bn": {
       "tier": "B-mt",
@@ -178,7 +178,7 @@
     "ar": {
       "tier": "A-reviewed",
       "mt": true,
-      "scope": "fill-english"
+      "scope": "landing"
     },
     "he": {
       "tier": "B-mt",
@@ -224,19 +224,16 @@
     "syncedAt": "2026-07-31T15:18:42.781Z"
   },
   "productionShowcaseSync": {
-    "provider": "mymemory",
+    "provider": "vertex",
     "scope": "landing",
     "namespaces": [
-      "hero",
-      "floatingNav",
-      "preVisEngine",
-      "twoModes",
-      "finalCta",
-      "pricing"
+      "proofWalkthrough",
+      "landingActs",
+      "videoServicesExtras"
     ],
     "batchSize": null,
     "batchNumber": null,
-    "syncedAt": "2026-08-02T05:23:49.220Z"
+    "syncedAt": "2026-12-17T01:04:05.773Z"
   },
   "landingFill": {
     "provider": "vertex",

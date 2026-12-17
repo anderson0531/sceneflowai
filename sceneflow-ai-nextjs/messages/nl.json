@@ -4895,8 +4895,8 @@
     "whatIs": {
       "actNumber": "Akte 1",
       "eyebrow": "Wat SceneFlow is",
-      "headline": "Een geautomatiseerde AI-filmstudio voor speelfilms met behoud van continuïteit — geen clips van 10 seconden.",
-      "summary": "Bekijk live producties in zes genres en zie hoe SceneFlow personages, locaties, kostuums en voice-overs in meer dan 70 talen vastlegt voor speelfilms van meer dan een uur en series met meerdere afleveringen.",
+      "headline": "Speelfilms met behoud van continuïteit — geen korte clips van 10 seconden op basis van prompts.",
+      "summary": "Bekijk live producties in zes genres en zie hoe SceneFlow personages, locaties, kostuums en nasynchronisatie in meer dan 70 talen vastlegt voor films van meer dan een uur en series met meerdere afleveringen.",
       "quickLinks": {
         "formats": "6 afspeelbare formaten",
         "continuity": "Het ambacht van continuïteit in langlopende producties",
@@ -4907,14 +4907,15 @@
     "howItWorks": {
       "actNumber": "Akte 2",
       "eyebrow": "Hoe SceneFlow werkt",
-      "headline": "Van concept naar deelbaar storyboard in minder dan 30 minuten — gevolgd door geautomatiseerde productie van de 4K-master.",
-      "summary": "Doorloop de tweedelige Blueprint-workflow, de vier studioruimtes, de aangestuurde productielijn met tien stations en de interactieve Studio Atlas.",
+      "headline": "Automatische piloot van script tot 4K-master — met regie per shot.",
+      "summary": "Ga in minder dan 30 minuten van concept naar een deelbaar 16:9-storyboard, laat scènes automatisch produceren en verfijn elk shot wanneer je precisie wenst.",
       "quickLinks": {
         "storyboard": "Storyboard van 30 minuten",
         "studioTour": "Rondleiding door de studio met vier kamers",
-        "productionLine": "5-fasen pijplijn",
+        "productionLine": "5-traps pipeline",
         "studioAtlas": "Interactieve Studio-atlas",
-        "threeSteps": "3-Stappen Workflow"
+        "threeSteps": "Werkstroom in drie stappen",
+        "fullWalkthrough": "Liveconcept → Promoproef"
       }
     }
   },
@@ -5409,13 +5410,13 @@
     "mobileStrip": {
       "blueprint": "Blueprint",
       "express4k": "Express 4K",
-      "fullMotion": "Volledig beweegbaar",
+      "fullMotion": "Volledige bewegingsvrijheid",
       "netSuffix": "netto"
     },
     "ladderDisclosureTitle": "White-label aanbodladder ($29 / $149 / $599) & berekening van credits",
-    "ladderDisclosureSubtitle": "80%–88% nettomarge · 0% omzetaandeel · Uitsplitsing: $149 Pro & $599 Scale",
+    "ladderDisclosureSubtitle": "80%–88% nettomarge · 0% omzetaandeel · Uitsplitsing: $149 (Pro) & $599 (Scale)",
     "ladderEyebrow": "Unit-economie van de white-label studio · Klantaanbodladder van $29 / $149 / $599",
-    "ladderTitle": "Behoud een nettomarge van 80%–88% op self-service Blueprints, Express 4K en Full-Motion Films.",
+    "ladderTitle": "Behoud een nettomarge van 80%–88% op self-service Blueprints, Express 4K & Full-Motion Films.",
     "zeroRevShare": "0% SceneFlow-omzetaandeel",
     "creditTiersLink": "Creditniveaus ($149 Pro · $599 Scale) →",
     "tiers": [
@@ -5427,7 +5428,7 @@
         "pm": "0 min PM ($0)",
         "profit": "+$25 nettowinst",
         "margin": "~86% marge",
-        "detail": "Geautomatiseerde klantintake, gestructureerde Blueprint- & Audience Resonance™-score. Kwalificeert kopers en levert tegoed op voor film-upgrades."
+        "detail": "Geautomatiseerde klantintake, gestructureerde Blueprint- & Audience Resonance™-score. Kwalificeert kopers en levert tegoed op voor filmupgrades."
       },
       {
         "price": "$149",
@@ -5437,43 +5438,79 @@
         "pm": "~15 min. PM (~$12)",
         "profit": "+$131 nettowinst",
         "margin": "~88% marge",
-        "detail": "Geautomatiseerde 4K-beelden, Ken Burns-animatie, gekloonde of op de foto afgestemde AI-voice-over en stereomuziek – allemaal nog dezelfde dag geleverd; ideaal voor levensverhalen en snelle vastgoedpresentaties."
+        "detail": "Geautomatiseerde 4K-beelden (klaar op dezelfde dag), Ken Burns-bewegingseffecten, gekloonde of op de foto afgestemde AI-voice-over en stereomuziek — ideaal voor levensverhalen en snelle vastgoedpresentaties."
       },
       {
         "price": "$599",
         "offer": "Full-motion 4K-film / Interactieve rondleiding",
         "badge": "Door PM aangestuurd topsegment",
-        "compute": "~$34 aan rekenkracht",
-        "pm": "~90 min PM (~$88)",
+        "compute": "~34 dollar aan rekenkracht",
+        "pm": "~90 min. PM (~$88)",
         "profit": "+$477 nettowinst",
         "margin": "~80% marge",
-        "detail": "Door een projectmanager aangestuurde full-motion scènes, hybride live-action montages, virtuele inrichting van de volledige ruimte en een begeleide interactieve vastgoedtour met nasynchronisatie in meer dan 70 talen."
+        "detail": "Door een projectmanager aangestuurde Veo 3.1 full-motion scènes, hybride live-action montages, virtuele inrichting van de volledige ruimte & een begeleide interactieve vastgoedtour met nasynchronisatie in meer dan 70 talen."
       }
     ],
-    "previewStorefrontDemo": "Bekijk een voorbeeld van een white-label klanten-storefront ($149-demo) →",
-    "previewStorefrontShort": "Bekijk een voorbeeld van een white-label klant-storefront →",
+    "previewStorefrontDemo": "Bekijk een voorbeeld van een white-label klanten-webshop ($149-demo) →",
+    "previewStorefrontShort": "Bekijk een voorbeeld van een white-label klanten-storefront →",
     "proMath": {
       "title": "$149/maand Operator Pro · 10.000 cr/maand",
       "badge": "Bulkpakket van $0,0100/cr ontgrendeld",
       "item1Lead": "Express 4K / Tour met stilstaande beelden en audio:",
-      "item1Body": "~600 cr (~$6–$9 aan creditkosten) + ~15 min projectmanagement → $149 klanttarief = +$131 netto (~88% marge). De inbegrepen 10.000 cr/maand dekt ~16 klantorders ($2.384 bruto/maand).",
+      "item1Body": "~600 cr (~$6–$9 aan creditkosten) + ~15 min. projectmanagement → $149 klanttarief = +$131 netto (~88% marge). De inbegrepen 10.000 cr/maand dekt ~16 klantorders ($2.384 bruto/maand).",
       "item2Lead": "Full-motion 4K-film / Interactieve rondleiding:",
       "item2Body": "~3.400 credits (~$34 aan creditkosten) + ~90 min. projectmanagement → $599 klanttarief = +$477 netto (~80% marge). Klantopdracht nr. 1 betaalt Operator Pro drie keer terug."
     },
     "scaleMath": {
-      "title": "$599/mnd Agency Scale · 45.000 cr/mnd",
-      "badge": "10 PM-zitplaatsen · Aangepast domein",
+      "title": "$599/maand Agency Scale · 45.000 cr/maand",
+      "badge": "Stoelen voor 22:00 uur · Aangepast domein",
       "item1Lead": "High-Volume Express Slate:",
-      "item1Body": "45.000 inbegrepen credits per maand (à ca. $0,0133 per credit in bundelvorm) maken ca. 75 Express 4K-bestellingen mogelijk (à ca. 600 credits per stuk) tegen een klanttarief van $149, wat neerkomt op $11.175 bruto per maand bij een omzetdeling van 0%.",
+      "item1Body": "45.000 inbegrepen credits per maand (ca. $0,0133 per credit in bundelvorm) maken ca. 75 Express 4K-bestellingen mogelijk (à ca. 600 credits per stuk) tegen een klanttarief van $149, wat neerkomt op $11.175 bruto per maand bij een omzetdeling van 0%.",
       "item2Lead": "Gevarieerd aanbod van luxe makelaars- en agentschapsdiensten:",
       "item2Body": "10 Full-Motion 4K-tours (~34.000 cr à $599) + 18 Express-tours (~10.800 cr à $149) = $8.672/maand bruto, vóór tegoedaanvullingen van $250 / 25.000 cr ($0,0100/cr)."
     },
-    "realEstateHubEyebrow": "White-Label Verticals · Vastgoed 8K 360° Tours™ & Videoherinneringen",
-    "realEstateHubTitle": "Start een Vastgoed 8K 360° Studio, Levensverhaalservice of Indie Agency",
-    "realEstateHubDesc": "Ontdek branchegerichte playbooks met interactieve 8K 360° kamers, Voor/Na-verbouwingen en meertalige makelaarsstem op de Vastgoed-hub.",
-    "realEstateHubCta": "Vastgoed & 8K 360° Tours",
-    "memoirHubCta": "Videoherinneringen",
-    "indieStudiosHubCta": "Indie & Merkstudio’s"
+    "realEstateHubEyebrow": "Gespecialiseerde white-label oplossingen · 8K 360°-tours voor vastgoed™ & Memoirs",
+    "realEstateHubTitle": "Start een studio voor 8K 360°-vastgoedrondleidingen, een dienst voor levensverhalen of een onafhankelijk bureau.",
+    "realEstateHubDesc": "Ontdek gespecialiseerde playbooks voor de vastgoedsector – waaronder interactieve 8K 360°-rondleidingen, 'voor en na'-visualisaties van renovaties en native Agent Sync (EN/ES/JA/TH) – op ons vastgoedplatform.",
+    "realEstateHubCta": "Vastgoed & 8K 360°-tours",
+    "memoirHubCta": "Videomemoires",
+    "indieStudiosHubCta": "Indie & Brand Studios",
+    "modularAddons": {
+      "disclosureTitle": "Modulaire white-label add-ons (extra tours, kluis & licenties)",
+      "disclosureSubtitle": "150 tour-slots/maand · +$15/100 GB opslag · $19/maand pauze · +$29/maand per gebruiker",
+      "eyebrow": "Modulaire white-label add-ons · VSP-inputprijzen",
+      "heading": "Schaal hosted portals, continuity vaults en operator-werkplekken naar behoefte op",
+      "pricingNote": "VSP's bepalen zelfstandig de prijzen en pakketten voor klanten.",
+      "items": [
+        {
+          "title": "Actieve slots voor meeslepende rondleidingen",
+          "price": "150 cr/maand (~$1,50)",
+          "detail": "Per extra gepubliceerde tour van een woning of klant bovenop de inbegrepen slots van het abonnement (15 bij Pro · 60 bij Scale). 0 credits voor weergave."
+        },
+        {
+          "title": "Extra opslagruimte in de Continuity Vault",
+          "price": "+$15/maand per 100 GB",
+          "detail": "Breid de opslag voor actieve klantassets en casts uit tot voorbij de inbegrepen capaciteit (150 GB Pro · 750 GB Scale)."
+        },
+        {
+          "title": "Pauzestand voor Vault-hosting",
+          "price": "$19/maand",
+          "detail": "Houd de Screening Room-links van klanten en Continuity Vaults tijdens seizoensgebonden rustige periodes in 'alleen-lezen'-modus beschikbaar."
+        },
+        {
+          "title": "Aangepast domein & extra PM-licenties",
+          "price": "Inbegrepen bij Scale · +$29/stoel",
+          "detail": "3 licenties in Operator Pro, 10 PM-licenties + aangepast domein & RBAC-kredietlimieten in Agency Scale."
+        }
+      ]
+    },
+    "trustStrip": {
+      "zeroLoginWhiteLabel": "White-label zonder inlog",
+      "expressMotionFirewall": "Express 4K Motion Firewall",
+      "photosNeverTrainAi": "Foto's van klanten worden nooit gebruikt om AI te trainen."
+    },
+    "expand": "Uitvouwen",
+    "collapse": "Inklappen"
   },
   "immersiveTour": {
     "eyebrowPrimary": "Optionele vastgoed-add-on · SceneFlow Immersive Tour™",
@@ -5807,6 +5844,208 @@
           ]
         }
       }
+    }
+  },
+  "proofWalkthrough": {
+    "tracks": {
+      "overview": {
+        "shortTabLabel": "End-to-end bewijs",
+        "cardSubtitle": "Serieconcept → Masterversie van 60-secondenpromo",
+        "badge": "Live end-to-end bewijs · Productie in één keer goed",
+        "heading": "Van serieconcept tot tv-promo van 60 seconden — ongeknipt.",
+        "tagline": "Zie hoe The Meridian Protocol live wordt opgebouwd via Series Room, Blueprint Room, de vijfstaps-scènepipeline (Voorbereiding · Geluid · Beeld · Beoordeling · Oplevering) en Promo Builder — met als eindresultaat de in de cloud gerenderde bioscooppromo-master van 60 seconden.",
+        "personaHighlight": "Eén studio die de snelheid van Social Creators (geautomatiseerde basislijnen + 4× agents) in balans brengt met de precisie van Cinematic Creators (Shot Director + Production Mixer)."
+      },
+      "automation": {
+        "shortTabLabel": "Automatisering & agents",
+        "cardSubtitle": "Basislijnen + 4× agents (75% sneller)",
+        "badge": "Diepgaande analyse 01 · Automatisering",
+        "heading": "Diepgaande blik: Automatisering & 4× gelijktijdige agents",
+        "tagline": "Begin nooit met een leeg blad — schaal op van baseline-generatie naar 4× parallelle agent-runs.",
+        "personaHighlight": "Ontwikkeld voor social- en high-velocity creators: verkort de verwerkingstijd voor 20 opnames met 75% en blijf daarbij trouw aan de canon."
+      },
+      "review": {
+        "shortTabLabel": "Beoordeling en samenwerking",
+        "cardSubtitle": "Audience Resonance · FlowDirector · Delen",
+        "badge": "Diepgaande analyse 02 · Kwaliteit en samenwerking",
+        "heading": "Diepgaande analyse: Beoordeling, FlowDirector & samenwerking",
+        "tagline": "Correcties met één klik, visuele inspectie en naadloos delen met belanghebbenden.",
+        "personaHighlight": "Spoor zwakke momenten, continuïteitsfouten en lip-sync-afwijkingen vroegtijdig op — en krijg goedkeuring van de klant of het team via één enkele link."
+      },
+      "director": {
+        "shortTabLabel": "Regisseur & mixer",
+        "cardSubtitle": "Regisseurs voor stem en tekst · Production Mixer",
+        "badge": "Diepgaande blik 03 · Filmisch vakmanschap",
+        "heading": "Diepgaande analyse: Director Control & Production Mixer",
+        "tagline": "Regisseer elke scène en elk shot via spraak of tekst — belichting, actie, emotie — en maak vervolgens de eindmix in de Production Mixer.",
+        "personaHighlight": "Ontwikkeld voor filmmakers: volledige creatieve zeggenschap over cameravoering, acteerprestaties, geluidsontwerp en de timing van de montage."
+      }
+    },
+    "segments": {
+      "cold-open": {
+        "label": "Cold open",
+        "description": "Ongeknipt promo-hoogtepunt van 10 seconden en end-to-end roadmap"
+      },
+      "series-room": {
+        "label": "Series Room",
+        "description": "Van concept naar bijbel voor vijf afleveringen, verhaalconsistentie versus visuele continuïteit en de resonantie van de serie"
+      },
+      "blueprint-room": {
+        "label": "Blueprint Room",
+        "description": "Filmbehandeling in 5 delen, vastgelegde kunststijl, Audience Resonance (80+) en Blueprint-regisseur"
+      },
+      "scene-pipeline": {
+        "label": "Scènepijplijn (5 fasen)",
+        "description": "Script van 26 scènes plus voorbereiding, geluid, beeld, beoordeling en oplevering, Scene Agent en productieagent"
+      },
+      "promo-master": {
+        "label": "Promo Builder & 60-Second Master",
+        "description": "Stel een scène voor een uitzendtrailer samen, render deze als MP4 in de cloud en bekijk de ongeknipte master van 60 seconden."
+      }
+    },
+    "chapters": {
+      "ch01-cold-open": {
+        "title": "Cold open & wat we bouwen",
+        "lowerThirdTitle": "SceneFlow AI Studio",
+        "lowerThirdSubtitle": "Van serieconcept in twee zinnen tot definitieve uitzendpromo"
+      },
+      "ch02-series-concept": {
+        "title": "Series Room: Van concept tot seriebijbel voor 5 afleveringen",
+        "lowerThirdTitle": "Series Room",
+        "lowerThirdSubtitle": "Verduidelijk synopsis, seizoensboog & seriebijbel"
+      },
+      "ch03-story-vs-visual-continuity": {
+        "title": "Verhaalconsistentie versus visuele continuïteit",
+        "lowerThirdTitle": "Verhaalconsistentie en visuele continuïteit",
+        "lowerThirdSubtitle": "Twee afzonderlijke pijlers: plotcanon en vastgelegde visuele referenties"
+      },
+      "ch04-series-resonance-handoff": {
+        "title": "Serie Audience Resonance & Lancering aflevering 1",
+        "lowerThirdTitle": "Reeks Audience Resonance",
+        "lowerThirdSubtitle": "Valideer de verhaallijn van het seizoen, controleer de gereedheid voor publicatie en lanceer aflevering 1"
+      },
+      "ch05-blueprint-treatment": {
+        "title": "Blueprint Room: Uitwerking, kunststijl & audio",
+        "lowerThirdTitle": "Blueprint Room",
+        "lowerThirdSubtitle": "Filmbehandeling met 5 tabbladen, vastlegging van de kunststijl & voorbeeld van de voice-over"
+      },
+      "ch06-blueprint-ar-director": {
+        "title": "Blueprint Audience Resonance & Blueprint Directeur",
+        "lowerThirdTitle": "Audience Resonance (80+ Groen licht)",
+        "lowerThirdSubtitle": "Stem vóór de productie af met de Blueprint-directeur"
+      },
+      "ch07-production-script-continuity": {
+        "title": "Production Stage: Script, audit & visuele continuïteit",
+        "lowerThirdTitle": "Production StageIJN",
+        "lowerThirdSubtitle": "Volledig script met meerdere scènes, revisie-audit & Continuity Library"
+      },
+      "ch08-scene-shots-audio-multilang": {
+        "title": "De pipeline voor scènes in vijf fasen: voorbereiding, geluid, beeld, beoordeling en oplevering",
+        "lowerThirdTitle": "Pipeline voor scènes in 5 fasen (26 scènes + promo)",
+        "lowerThirdSubtitle": "Voorbereiding · Geluid · Beeld · Beoordeling · Oplevering — Regie, Scene Agent of productieagent"
+      },
+      "ch09-promo-builder": {
+        "title": "Promo Builder: Monteer een broadcast-trailer zonder 20 scènes te renderen",
+        "lowerThirdTitle": "Promo Builder & Promo Agent",
+        "lowerThirdSubtitle": "Selecteer impactvolle beelden en plan automatisch de voice-over en muziek voor de trailer"
+      },
+      "ch10-screening-mixer-render": {
+        "title": "Screening Room, Production Mixer & Cloud MP4-rendering",
+        "lowerThirdTitle": "Screening Room & Cloud-rendering",
+        "lowerThirdSubtitle": "Broadcast-promo als MP4 renderen, streams controleren en meertalige levering"
+      },
+      "ch11-promo-finale-outro": {
+        "title": "Volledige, ongeknipte promomaster — The Meridian Protocol + outro",
+        "lowerThirdTitle": "The Meridian Protocol — Officiële eerste promo",
+        "lowerThirdSubtitle": "Van begin tot eind gebouwd in SceneFlow AI · sceneflowai.studio"
+      },
+      "auto-ch01-baseline-cascade": {
+        "title": "Basisautomatisering: Concept → Serie → Blueprint → Gedetailleerd script",
+        "lowerThirdTitle": "Baseline Automation — Geen lege pagina's",
+        "lowerThirdSubtitle": "Concept → Seriebijbel → Treatment → Regiescript van 26 scènes"
+      },
+      "auto-ch02-production-agent": {
+        "title": "Productie-agent: Concept vs. definitieve versie & 4 gelijktijdige uitvoeringen",
+        "lowerThirdTitle": "Productie-agent — Automatisering van volledige afleveringen",
+        "lowerThirdSubtitle": "Concept- vs. eindkwaliteit · 4× parallelle verwerking (75% tijdsbesparing)"
+      },
+      "auto-ch03-scene-and-stage-agents": {
+        "title": "Scene Agent, Audio Agent, Stills Agent & Clips Agent",
+        "lowerThirdTitle": "Granulaire batch-agents per fase",
+        "lowerThirdSubtitle": "Scene Agent · Audio Agent · Stills Agent · Clips Agent (Standaard vs. Creatief)"
+      },
+      "auto-ch04-velocity-summary": {
+        "title": "Van geautomatiseerde basislijn naar selectieve creatieve controle",
+        "lowerThirdTitle": "4× productiviteit zonder lock-in",
+        "lowerThirdSubtitle": "Automatiseer de 90% basis · Regisseer de 10% 'hero moments'"
+      },
+      "rev-ch01-ar-series-blueprint": {
+        "title": "Audience Resonance: Series & Blueprint Oplossingen met één klik",
+        "lowerThirdTitle": "Audience Resonance (Serie & Blueprint)",
+        "lowerThirdSubtitle": "Gedetailleerd overzicht van de score · Oplossingen met één klik voor een score van 80+"
+      },
+      "rev-ch02-ar-production-writers-room": {
+        "title": "Writers' room: scène-voor-scène aanpassingen",
+        "lowerThirdTitle": "Production Stage — Scène-voor-scènebeoordeling",
+        "lowerThirdSubtitle": "Impactkaarten voor de schrijverskamer · Continuïteitscontrole · Scene Director-agent"
+      },
+      "rev-ch03-flowdirector-visual-review": {
+        "title": "FlowDirector: Visuele beoordeling van stills, clips en gerenderde scènes",
+        "lowerThirdTitle": "FlowDirector — Intelligente visuele beoordeling",
+        "lowerThirdSubtitle": "Bekijk stills, clips en scène-MP4's · Opnames selecteren met één klik"
+      },
+      "rev-ch04-collaboration-sharing": {
+        "title": "Samenwerking: Links naar series, Blueprint en Screening Room delen",
+        "lowerThirdTitle": "Samenwerking tussen team en klant",
+        "lowerThirdSubtitle": "Wachtwoordloze deellinks voor series, Blueprint & Screening Room"
+      },
+      "dir-ch01-macro-directors": {
+        "title": "Serieregisseur, Blueprint-regisseur & Scèneregisseur",
+        "lowerThirdTitle": "Interactieve Cyan-regisseurs (van macro naar scène)",
+        "lowerThirdSubtitle": "Regisseur van de serie · Regisseur · Scèneregisseur — Gesproken of getypte aantekeningen"
+      },
+      "dir-ch02-shot-director-craft": {
+        "title": "Shot Director: Regisseren van belichting, camera, actie en emotie van personages",
+        "lowerThirdTitle": "Shot Director — Precisie tot in de kleinste details",
+        "lowerThirdSubtitle": "Vormgevende belichting, camerabeweging, enscenering, actie & emotie van personages"
+      },
+      "dir-ch03-production-mixer": {
+        "title": "Scène Production Mixer: Meersporen-audio, tempo & master-output",
+        "lowerThirdTitle": "Scène Production Mixer (5. Opleveren)",
+        "lowerThirdSubtitle": "Balans tussen dialoog, voice-over, geluidseffecten en muziek · Flexibel cliptempo · Rendering in meerdere talen"
+      },
+      "dir-ch04-balance-automation-and-control": {
+        "title": "De balans: de snelheid van social creators ontmoet het vakmanschap van filmregisseurs.",
+        "lowerThirdTitle": "Automatisering + Regiecontrole",
+        "lowerThirdSubtitle": "Schaal op met 4× agents · Perfecte hero shots via spraak of tekst · sceneflowai.studio"
+      }
+    },
+    "ui": {
+      "switchAudioHint": "Schakel live tussen audiosporen in 7 talen.",
+      "exampleSeriesLabel": "Voorbeeldserie: {title}",
+      "watchPromoMasterCta": "Bekijk de ongeknipte 60-secondenpromomaster ({timestamp})",
+      "allChaptersTab": "Alle hoofdstukken ({count})",
+      "chaptersUnit": "{count} ch",
+      "playTrackCta": "Speel {track} · {duration} · 7 talen",
+      "chapterOf": "Hoofdstuk {current} van {total}",
+      "prev": "Vorige",
+      "next": "Volgende",
+      "allWalkthroughChapters": "Alle walkthrough-hoofdstukken",
+      "trackChaptersHeading": "{track}-hoofdstukken",
+      "showAll": "Alles weergeven ({count})",
+      "play": "Afspelen",
+      "pause": "Pauze",
+      "previousChapter": "Vorig hoofdstuk",
+      "nextChapter": "Volgend hoofdstuk",
+      "mute": "Dempen",
+      "unmute": "Geluid inschakelen",
+      "toggleCaptions": "Ondertiteling in-/uitschakelen (7 talen)",
+      "ccLabel": "CC",
+      "enterFullscreen": "Schakel over naar volledig scherm",
+      "exitFullscreen": "Volledig scherm verlaten",
+      "tracksAriaLabel": "Live studioproefopnames voor walkthroughs",
+      "segmentsAriaLabel": "Doorloop van workflowsegmenten",
+      "scrubberAriaLabel": "Schuifregelaar voor de hoofdstuk-tijdlijn"
     }
   }
 }

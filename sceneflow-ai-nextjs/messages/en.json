@@ -2600,12 +2600,215 @@
       "headline": "Autopilot From Script to 4K Master — With Shot-by-Shot Director Control.",
       "summary": "Go from concept to a shareable 16:9 storyboard in under 30 minutes, run automated scene production, and refine any shot whenever you want precision.",
       "quickLinks": {
+        "fullWalkthrough": "Live Concept → Promo Proof",
         "threeSteps": "3-Step Workflow",
         "storyboard": "30-Min Storyboard",
         "studioTour": "4-Room Studio Tour",
         "productionLine": "5-Stage Pipeline",
         "studioAtlas": "Interactive Studio Atlas"
       }
+    }
+  },
+  "proofWalkthrough": {
+    "tracks": {
+      "overview": {
+        "shortTabLabel": "End-to-End Proof",
+        "cardSubtitle": "Series Concept → 60-Second Promo Master",
+        "badge": "Live End-to-End Proof · Real First-Take Production",
+        "heading": "From Series Concept to 60-Second Broadcast Promo — Uncut.",
+        "tagline": "Watch The Meridian Protocol built live across Series Room, Blueprint Room, the 5-Stage Scene Pipeline (Prep · Sound · Visuals · Review · Deliver), and Promo Builder — finishing with the cloud-rendered 60-second Theatrical Promo Master.",
+        "personaHighlight": "One studio balancing Social Creator speed (automated baselines + 4× agents) with Cinematic Creator precision (Shot Director + Production Mixer)."
+      },
+      "automation": {
+        "shortTabLabel": "Automation & Agents",
+        "cardSubtitle": "Baselines + 4× Agents (75% Faster)",
+        "badge": "Deep Dive 01 · Automation",
+        "heading": "Deep Dive: Automation & 4× Concurrent Agents",
+        "tagline": "Never start from a blank page — scale from baseline generation to 4× parallel agent runs.",
+        "personaHighlight": "Built for Social & High-Velocity Creators: cut 20-shot processing time by 75% while staying canon-locked."
+      },
+      "review": {
+        "shortTabLabel": "Review & Collaboration",
+        "cardSubtitle": "Audience Resonance · FlowDirector · Share",
+        "badge": "Deep Dive 02 · Quality & Collaboration",
+        "heading": "Deep Dive: Review, FlowDirector & Collaboration",
+        "tagline": "Audience Resonance one-click fixes, FlowDirector visual inspection, and frictionless stakeholder sharing.",
+        "personaHighlight": "Catch weak beats, continuity drift, and lip-sync anomalies early — and get client or team sign-off in one link."
+      },
+      "director": {
+        "shortTabLabel": "Director & Mixer",
+        "cardSubtitle": "Voice/Text Directors · Production Mixer",
+        "badge": "Deep Dive 03 · Cinematic Craft",
+        "heading": "Deep Dive: Director Control & Production Mixer",
+        "tagline": "Direct every scene and shot by voice or text — lighting, action, emotion — then master in the Production Mixer.",
+        "personaHighlight": "Built for Cinematic Creators: total creative authority over camera craft, performance, sound design, and final cut timing."
+      }
+    },
+    "segments": {
+      "cold-open": {
+        "label": "Cold Open",
+        "description": "10-second uncut Promo highlight and end-to-end roadmap"
+      },
+      "series-room": {
+        "label": "Series Room",
+        "description": "Concept to 5-episode bible, Story Consistency vs. Visual Continuity, and Series Resonance"
+      },
+      "blueprint-room": {
+        "label": "Blueprint Room",
+        "description": "5-tab Film Treatment, Art Style lock, Audience Resonance (80+), and Blueprint Director"
+      },
+      "scene-pipeline": {
+        "label": "Scene Pipeline (5 Stages)",
+        "description": "26-scene script plus Prep · Sound · Visuals · Review · Deliver, Scene Agent, and Production Agent"
+      },
+      "promo-master": {
+        "label": "Promo Builder & 60-Second Master",
+        "description": "Build a broadcast trailer scene, cloud-render MP4, and watch the uncut 60-second master"
+      }
+    },
+    "chapters": {
+      "ch01-cold-open": {
+        "title": "Cold Open & What We Are Building",
+        "lowerThirdTitle": "SceneFlow AI Studio",
+        "lowerThirdSubtitle": "From Two-Sentence Series Concept to Broadcast Promo Master"
+      },
+      "ch02-series-concept": {
+        "title": "Series Room: Concept to 5-Episode Bible",
+        "lowerThirdTitle": "Series Room",
+        "lowerThirdSubtitle": "Clarify Synopsis, Season Arc & Series Bible"
+      },
+      "ch03-story-vs-visual-continuity": {
+        "title": "Story Consistency vs. Visual Continuity",
+        "lowerThirdTitle": "Story Consistency & Visual Continuity",
+        "lowerThirdSubtitle": "Two Separate Pillars: Plot Canon & Locked Visual References"
+      },
+      "ch04-series-resonance-handoff": {
+        "title": "Series Audience Resonance & Launch Episode 1",
+        "lowerThirdTitle": "Series Audience Resonance",
+        "lowerThirdSubtitle": "Validate Season Arc, Check Publishing Readiness & Launch Episode 1"
+      },
+      "ch05-blueprint-treatment": {
+        "title": "Blueprint Room: Treatment, Art Style & Audio",
+        "lowerThirdTitle": "Blueprint Room",
+        "lowerThirdSubtitle": "5-Tab Film Treatment, Art Style Lock & Narration Preview"
+      },
+      "ch06-blueprint-ar-director": {
+        "title": "Blueprint Audience Resonance & Blueprint Director",
+        "lowerThirdTitle": "Audience Resonance (80+ Greenlight)",
+        "lowerThirdSubtitle": "Iterate with Blueprint Director Before Production"
+      },
+      "ch07-production-script-continuity": {
+        "title": "Production Stage: Script, Audit & Visual Continuity",
+        "lowerThirdTitle": "Production Stage",
+        "lowerThirdSubtitle": "Full Multi-Scene Script, Polish Audit & Continuity Library"
+      },
+      "ch08-scene-shots-audio-multilang": {
+        "title": "The 5-Stage Scene Pipeline: Prep, Sound, Visuals, Review & Deliver",
+        "lowerThirdTitle": "5-Stage Scene Pipeline (26 Scenes + Promo)",
+        "lowerThirdSubtitle": "Prep · Sound · Visuals · Review · Deliver — Direct, Scene Agent, or Production Agent"
+      },
+      "ch09-promo-builder": {
+        "title": "Promo Builder: Cut a Broadcast Trailer Without Rendering 20 Scenes",
+        "lowerThirdTitle": "Promo Builder & Promo Agent",
+        "lowerThirdSubtitle": "Curate High-Impact Shots, Auto-Plan Trailer Narration & Score"
+      },
+      "ch10-screening-mixer-render": {
+        "title": "Screening Room, Production Mixer & Cloud MP4 Render",
+        "lowerThirdTitle": "Screening Room & Cloud Render",
+        "lowerThirdSubtitle": "Render Broadcast Promo MP4, Inspect Streams & Multi-Language Delivery"
+      },
+      "ch11-promo-finale-outro": {
+        "title": "Full Uncut Promo Master — The Meridian Protocol + Outro",
+        "lowerThirdTitle": "The Meridian Protocol — Official First-Take Promo",
+        "lowerThirdSubtitle": "Built End-to-End in SceneFlow AI · sceneflowai.studio"
+      },
+      "auto-ch01-baseline-cascade": {
+        "title": "Baseline Automation: Concept → Series → Blueprint → Detailed Script",
+        "lowerThirdTitle": "Baseline Automation — Zero Blank Pages",
+        "lowerThirdSubtitle": "Concept → Series Bible → Blueprint Treatment → 26-Scene Directed Script"
+      },
+      "auto-ch02-production-agent": {
+        "title": "Production Agent: Draft vs. Final & 4× Concurrent Runs",
+        "lowerThirdTitle": "Production Agent — Full-Episode Automation",
+        "lowerThirdSubtitle": "Draft vs. Final Quality · 4× Parallel Concurrency (75% Time Reduction)"
+      },
+      "auto-ch03-scene-and-stage-agents": {
+        "title": "Scene Agent, Audio Agent, Stills Agent & Clips Agent",
+        "lowerThirdTitle": "Granular Batch Agents per Stage",
+        "lowerThirdSubtitle": "Scene Agent · Audio Agent · Stills Agent · Clips Agent (Standard vs. Creative)"
+      },
+      "auto-ch04-velocity-summary": {
+        "title": "From Automated Baseline to Selective Creative Control",
+        "lowerThirdTitle": "4× Productivity Without Lock-In",
+        "lowerThirdSubtitle": "Automate the 90% Baseline · Direct the 10% Hero Moments"
+      },
+      "rev-ch01-ar-series-blueprint": {
+        "title": "Audience Resonance: Series & Blueprint One-Click Fixes",
+        "lowerThirdTitle": "Audience Resonance (Series & Blueprint)",
+        "lowerThirdSubtitle": "Detailed Scoring Breakdown · One-Click Fixes Towards 80+ Greenlight"
+      },
+      "rev-ch02-ar-production-writers-room": {
+        "title": "Production Stage Writers Room: Scene-by-Scene Fixes",
+        "lowerThirdTitle": "Production Stage — Scene-by-Scene Review",
+        "lowerThirdSubtitle": "Writers Room Impact Cards · Polish Continuity Audit · Scene Director Agent"
+      },
+      "rev-ch03-flowdirector-visual-review": {
+        "title": "FlowDirector: Visual Review of Stills, Clips & Rendered Scenes",
+        "lowerThirdTitle": "FlowDirector — Intelligent Visual Review",
+        "lowerThirdSubtitle": "Inspect Stills, Clips & Scene MP4 · One-Click Shot Director Pickups"
+      },
+      "rev-ch04-collaboration-sharing": {
+        "title": "Collaboration: Share Series, Blueprint & Screening Room Links",
+        "lowerThirdTitle": "Team & Client Collaboration",
+        "lowerThirdSubtitle": "Password-Free Share Links Across Series, Blueprint & Screening Room"
+      },
+      "dir-ch01-macro-directors": {
+        "title": "Series Director, Blueprint Director & Scene Director",
+        "lowerThirdTitle": "Interactive Cyan Directors (Macro to Scene)",
+        "lowerThirdSubtitle": "Series Director · Blueprint Director · Scene Director — Voice or Typed Notes"
+      },
+      "dir-ch02-shot-director-craft": {
+        "title": "Shot Director: Directing Lighting, Camera, Action & Character Emotion",
+        "lowerThirdTitle": "Shot Director — Beat-by-Beat Precision",
+        "lowerThirdSubtitle": "Shape Lighting, Camera Movement, Blocking, Action & Character Emotion"
+      },
+      "dir-ch03-production-mixer": {
+        "title": "Scene Production Mixer: Multi-Track Audio, Pacing & Master Output",
+        "lowerThirdTitle": "Scene Production Mixer (5. Deliver)",
+        "lowerThirdSubtitle": "Balance Dialogue, Narration, SFX & Score · Elastic Clip Pacing · Multi-Language Render"
+      },
+      "dir-ch04-balance-automation-and-control": {
+        "title": "The Balance: Social Creator Velocity Meets Cinematic Director Craft",
+        "lowerThirdTitle": "Automation + Director Control",
+        "lowerThirdSubtitle": "Scale with 4× Agents · Perfect Hero Shots by Voice or Text · sceneflowai.studio"
+      }
+    },
+    "ui": {
+      "switchAudioHint": "Switch audio tracks live in 7 languages.",
+      "exampleSeriesLabel": "Example Series: {title}",
+      "watchPromoMasterCta": "Watch Uncut 60-Second Promo Master ({timestamp})",
+      "allChaptersTab": "All Chapters ({count})",
+      "chaptersUnit": "{count} ch",
+      "playTrackCta": "Play {track} · {duration} · 7 Languages",
+      "chapterOf": "Chapter {current} of {total}",
+      "prev": "Prev",
+      "next": "Next",
+      "allWalkthroughChapters": "All Walkthrough Chapters",
+      "trackChaptersHeading": "{track} Chapters",
+      "showAll": "Show all ({count})",
+      "play": "Play",
+      "pause": "Pause",
+      "previousChapter": "Previous Chapter",
+      "nextChapter": "Next Chapter",
+      "mute": "Mute",
+      "unmute": "Unmute",
+      "toggleCaptions": "Toggle Closed Captions (7 Languages)",
+      "ccLabel": "CC",
+      "enterFullscreen": "Enter fullscreen",
+      "exitFullscreen": "Exit fullscreen",
+      "tracksAriaLabel": "Live Studio Proof Walkthrough Tracks",
+      "segmentsAriaLabel": "Walkthrough workflow segments",
+      "scrubberAriaLabel": "Chapter timeline scrubber"
     }
   },
   "howItWorksSimple": {
@@ -3243,7 +3446,43 @@
       "item1Body": "45,000 included cr/mo (~$0.0133/cr bundled) fuels ~75 Express 4K orders (~600 cr each) at $149 client fee = $11,175/mo gross on 0% SceneFlow rev share.",
       "item2Lead": "Mixed Luxury Brokerage & Agency Slate:",
       "item2Body": "10 Full-Motion 4K tours (~34,000 cr @ $599) + 18 Express tours (~10,800 cr @ $149) = $8,672/mo gross before $250 / 25,000 cr ($0.0100/cr) top-ups."
-    }
+    },
+    "modularAddons": {
+      "disclosureTitle": "Modular White-Label Add-Ons (Extra Tours, Vault & Seats)",
+      "disclosureSubtitle": "150 cr/mo tour slots · +$15/100 GB storage · $19/mo pause · +$29/PM seat",
+      "eyebrow": "Modular White-Label Add-Ons · VSP Input Pricing",
+      "heading": "Scale Hosted Portals, Continuity Vaults & Operator Seats on Demand",
+      "pricingNote": "VSPs set client pricing & bundles independently",
+      "items": [
+        {
+          "title": "Active Immersive Tour Slots",
+          "price": "150 cr/mo (~$1.50)",
+          "detail": "Per extra published property/client tour above included tier slots (15 in Pro · 60 in Scale). 0 cr playback."
+        },
+        {
+          "title": "Extra Continuity Vault Storage",
+          "price": "+$15/mo per 100 GB",
+          "detail": "Expand active client asset & cast retention beyond included storage (150 GB Pro · 750 GB Scale)."
+        },
+        {
+          "title": "Vault Hosting Pause Mode",
+          "price": "$19/mo",
+          "detail": "Keep client Screening Room links and Continuity Vaults hosted read-only during seasonal lulls."
+        },
+        {
+          "title": "Custom Domain & Extra PM Seats",
+          "price": "Included in Scale · +$29/seat",
+          "detail": "3 seats in Operator Pro, 10 PM seats + Custom Domain & RBAC credit guardrails in Agency Scale."
+        }
+      ]
+    },
+    "trustStrip": {
+      "zeroLoginWhiteLabel": "Zero-Login White-Label",
+      "expressMotionFirewall": "Express 4K Motion Firewall",
+      "photosNeverTrainAi": "Client Photos Never Train AI"
+    },
+    "expand": "Expand",
+    "collapse": "Collapse"
   },
   "immersiveTour": {
     "eyebrowPrimary": "Optional Real Estate Add-On · SceneFlow Immersive Tour™",

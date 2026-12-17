@@ -45,6 +45,101 @@ const LIFT_ICONS: Record<ImmediateLiftCardId, React.ComponentType<{ className?: 
   living_continuity_vault: RefreshCw,
 }
 
+const LONGFORM_CRAFT_UI_LABELS: Record<
+  ClientPortalLocale,
+  {
+    lockedShots: string
+    resonanceQa: string
+    fullTurnaround: string
+    pointComparisonSuffix: string
+  }
+> = {
+  en: {
+    lockedShots: 'Locked 4K Shots',
+    resonanceQa: 'Resonance QA',
+    fullTurnaround: 'Full Turnaround',
+    pointComparisonSuffix: '-point comparison',
+  },
+  es: {
+    lockedShots: 'Planos 4K bloqueados',
+    resonanceQa: 'QA de Resonancia',
+    fullTurnaround: 'Entrega completa',
+    pointComparisonSuffix: ' puntos comparados',
+  },
+  pt: {
+    lockedShots: 'Planos 4K travados',
+    resonanceQa: 'QA de Ressonância',
+    fullTurnaround: 'Entrega completa',
+    pointComparisonSuffix: ' pontos comparados',
+  },
+  hi: {
+    lockedShots: 'लॉक्ड 4K शॉट्स',
+    resonanceQa: 'रेज़ोनेंस QA',
+    fullTurnaround: 'पूर्ण डिलीवरी',
+    pointComparisonSuffix: '-बिंदु तुलना',
+  },
+  'zh-CN': {
+    lockedShots: '锁定 4K 镜头',
+    resonanceQa: '共鸣质检',
+    fullTurnaround: '完整交付周期',
+    pointComparisonSuffix: ' 项对比',
+  },
+  ar: {
+    lockedShots: 'لقطات 4K متماسكة',
+    resonanceQa: 'ضبط جودة التفاعل',
+    fullTurnaround: 'زمن التسليم الكامل',
+    pointComparisonSuffix: ' نقاط مقارنة',
+  },
+  th: {
+    lockedShots: 'ช็อต 4K ล็อกต่อเนื่อง',
+    resonanceQa: 'ตรวจคุณภาพ Resonance',
+    fullTurnaround: 'เวลาผลิตครบชุด',
+    pointComparisonSuffix: ' หัวข้อเปรียบเทียบ',
+  },
+  ja: {
+    lockedShots: '一貫4Kショット',
+    resonanceQa: '共鳴品質検査',
+    fullTurnaround: '全体納期',
+    pointComparisonSuffix: '項目比較',
+  },
+  ko: {
+    lockedShots: '고정 4K 샷',
+    resonanceQa: '공명 품질 검증',
+    fullTurnaround: '전체 제작 시간',
+    pointComparisonSuffix: '개 항목 비교',
+  },
+  de: {
+    lockedShots: 'Fixierte 4K-Shots',
+    resonanceQa: 'Resonanz-QA',
+    fullTurnaround: 'Gesamtlaufzeit',
+    pointComparisonSuffix: '-Punkte-Vergleich',
+  },
+  fr: {
+    lockedShots: 'Plans 4K verrouillés',
+    resonanceQa: 'QA Résonance',
+    fullTurnaround: 'Délai complet',
+    pointComparisonSuffix: ' points comparés',
+  },
+  it: {
+    lockedShots: 'Inquadrature 4K fisse',
+    resonanceQa: 'QA Risonanza',
+    fullTurnaround: 'Tempi completi',
+    pointComparisonSuffix: ' punti a confronto',
+  },
+  nl: {
+    lockedShots: 'Vaste 4K-shots',
+    resonanceQa: 'Resonantie-QA',
+    fullTurnaround: 'Totale doorlooptijd',
+    pointComparisonSuffix: '-puntsvergelijking',
+  },
+  ru: {
+    lockedShots: 'Связанных 4K-кадров',
+    resonanceQa: 'QA Резонанса',
+    fullTurnaround: 'Полный цикл',
+    pointComparisonSuffix: ' критериев сравнения',
+  },
+}
+
 export interface LongformCinemaCraftShowcaseProps {
   variant: 'storefront' | 'studio'
   locale: ClientPortalLocale
@@ -58,6 +153,7 @@ export function LongformCinemaCraftShowcase({
 }: LongformCinemaCraftShowcaseProps) {
   const [activePillarId, setActivePillarId] = useState<CraftPillarId>('resonance_script')
   const copy = LONGFORM_CRAFT_COPY[locale] ?? LONGFORM_CRAFT_COPY.en
+  const uiLabels = LONGFORM_CRAFT_UI_LABELS[locale] ?? LONGFORM_CRAFT_UI_LABELS.en
   const isStorefront = variant === 'storefront'
   const txt = (s: string) => localizeUsdText(s, locale)
   const brandTxt = (s: string) => {
@@ -143,19 +239,19 @@ export function LongformCinemaCraftShowcase({
           <div className="rounded-xl border border-white/10 bg-slate-900/80 px-2.5 py-2.5 text-center">
             <div className={`text-sm font-bold leading-none ${accentText}`}>360+</div>
             <div className="mt-1 text-[10px] font-medium leading-tight text-slate-300">
-              Locked 4K Shots
+              {uiLabels.lockedShots}
             </div>
           </div>
           <div className="rounded-xl border border-white/10 bg-slate-900/80 px-2.5 py-2.5 text-center">
             <div className={`text-sm font-bold leading-none ${accentText}`}>90%+</div>
             <div className="mt-1 text-[10px] font-medium leading-tight text-slate-300">
-              Resonance QA
+              {uiLabels.resonanceQa}
             </div>
           </div>
           <div className="rounded-xl border border-white/10 bg-slate-900/80 px-2.5 py-2.5 text-center">
             <div className={`text-sm font-bold leading-none ${accentText}`}>2–4 hr</div>
             <div className="mt-1 text-[10px] font-medium leading-tight text-slate-300">
-              Full Turnaround
+              {uiLabels.fullTurnaround}
             </div>
           </div>
         </div>
@@ -372,7 +468,11 @@ export function LongformCinemaCraftShowcase({
         {/* Consolidated Mobile Disclosure #2: 3 Growth Engines + AI Slop vs. SceneFlow Comparison Matrix */}
         <MobileDisclosure
           title={brandTxt(copy.comparisonHeading)}
-          subtitle={copy.immediateLift ? `${copy.immediateLift.eyebrow} · ${copy.comparisonRows.length}-point comparison` : brandTxt(copy.comparisonSubtitle)}
+          subtitle={
+            copy.immediateLift
+              ? `${copy.immediateLift.eyebrow} · ${copy.comparisonRows.length}${uiLabels.pointComparisonSuffix}`
+              : brandTxt(copy.comparisonSubtitle)
+          }
           badge={`${copy.comparisonRows.length}`}
           icon={<ShieldAlert className="w-4 h-4 text-rose-300" />}
           locale={locale}

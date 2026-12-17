@@ -1529,8 +1529,8 @@
     "cta": "启动工作室 ($9)"
   },
   "metadata": {
-    "title": "SceneFlow Studio — AI 影视与白标视频制作操作系统",
-    "description": "执导长篇AI电影、多集系列剧、纪录片及客户定制项目（白标制作），确保角色形象连贯一致，并提供8K 360度全景导览及70多种语言配音服务。"
+    "title": "SceneFlow Studio - AI 智能视频创作",
+    "description": "通过 AI 驱动的工作流自动化，将您的创意转化为专业视频"
   },
   "nav": {
     "overview": "概述",
@@ -4897,8 +4897,8 @@
     "whatIs": {
       "actNumber": "第一幕",
       "eyebrow": "什么是 SceneFlow",
-      "headline": "专为保持连贯性的长篇电影打造的自动化 AI 电影制片厂——而非仅仅制作 10 秒短片。",
-      "summary": "深入了解涵盖六大类型的实际制作项目，见证 SceneFlow 如何在时长超过一小时的电影长片及多集剧集中，精准锁定角色、取景地、服装以及 70 多种语言的旁白内容。",
+      "headline": "保持连贯性的长篇影视作品——而非10秒的提示词生成片段。",
+      "summary": "深入了解涵盖六大类型的实际制作项目，见证 SceneFlow 如何在时长超过一小时的电影及多集剧集中，精准锁定角色、取景地、服装以及 70 多种语言的配音内容。",
       "quickLinks": {
         "formats": "6种可播放格式",
         "continuity": "长篇叙事连贯性技艺",
@@ -4909,14 +4909,15 @@
     "howItWorks": {
       "actNumber": "第二幕",
       "eyebrow": "SceneFlow 的工作原理",
-      "headline": "从构思到可分享的分镜脚本，全程不到 30 分钟——随后自动生成 4K 母片。",
-      "summary": "深入了解分两个阶段的 Blueprint 工作流程、4 间工作室、包含 10 个工位的指导式生产线，以及交互式的 Studio Atlas。",
+      "headline": "从剧本到 4K 成片的自动化流程——实现逐镜头精准掌控。",
+      "summary": "从构思到生成可分享的 16:9 分镜脚本，全程不到 30 分钟；既可实现场景自动制作，也能在需要精准把控时随时精细调整任意镜头。",
       "quickLinks": {
         "storyboard": "30分钟分镜脚本",
         "studioTour": "四室工作室参观",
-        "productionLine": "5 阶段管线",
+        "productionLine": "五级流水线",
         "studioAtlas": "交互式工作室图集",
-        "threeSteps": "三步工作流"
+        "threeSteps": "三步工作流程",
+        "fullWalkthrough": "实景概念 → 宣传样稿"
       }
     }
   },
@@ -5407,33 +5408,33 @@
     "ctaCompare": "比较 Creator 和 Studio 方案"
   },
   "videoServicesExtras": {
-    "pathBadge": "路径 2 · 客户白标工作室",
+    "pathBadge": "路径 2 · 客户专属白标工作室",
     "mobileStrip": {
-      "blueprint": "蓝图",
+      "blueprint": "Blueprint",
       "express4k": "Express 4K",
       "fullMotion": "全动态",
       "netSuffix": "净"
     },
-    "ladderDisclosureTitle": "白标产品阶梯报价（$29 / $149 / $599）与额度计算",
-    "ladderDisclosureSubtitle": "80%–88% 净利润率 · 0% 收入分成 · 149 美元 Pro 版与 599 美元 Scale 版明细",
+    "ladderDisclosureTitle": "白标产品阶梯定价（$29 / $149 / $599）与额度计算",
+    "ladderDisclosureSubtitle": "80%–88% 净利润率 · 0% 收入分成 · Pro（149美元）与 Scale（599美元）方案详解",
     "ladderEyebrow": "白标工作室单体经济模型 · 29美元 / 149美元 / 599美元客户报价阶梯",
-    "ladderTitle": "在自助式蓝图（Blueprints）、极速 4K 视频及全动态影片项目中，保持 80%–88% 的净利润率。",
+    "ladderTitle": "在自助式 Blueprints、Express 4K 及全动态影片项目中，保持 80%–88% 的净利润率。",
     "zeroRevShare": "0% SceneFlow 收入分成",
     "creditTiersLink": "额度层级（$149 专业版 · $599 规模版）→",
     "tiers": [
       {
-        "detail": "实现客户信息自动采集，生成结构化“蓝图”（Blueprint）及“受众共鸣度”（Audience Resonance™）评分；筛选合格买家，并提供可用于影片升级的抵扣额度。",
         "price": "29美元",
-        "offer": "付费蓝图通行证",
+        "offer": "已付费 Blueprint 通行证",
         "badge": "自筹资金型潜在客户磁铁",
         "compute": "约 3.90 美元的计算费用",
-        "pm": "0分钟 PM ($0)",
+        "pm": "0分钟下午时段（$0）",
         "profit": "+25美元净利润",
-        "margin": "约 86% 的利润率"
+        "margin": "约 86% 的利润率",
+        "detail": "实现自动化客户准入，并提供结构化的 Blueprint 与 Audience Resonance™ 评分；评估买家资格，并可将相关权益抵扣用于影片升级。"
       },
       {
         "price": "149美元",
-        "offer": "4K 影院速览 / 静态影像与音频导览",
+        "offer": "4K 影院速览 / 静态图像与音频导览",
         "badge": "白标客户店面层级示例",
         "compute": "约 6 美元的计算资源",
         "pm": "约15分钟（下午/傍晚）（约12美元）",
@@ -5444,38 +5445,74 @@
       {
         "price": "599美元",
         "offer": "全动态 4K 影片 / 互动导览",
-        "badge": "产品经理主导的旗舰级",
+        "badge": "由产品经理主导的旗舰级",
         "compute": "约 34 美元的计算资源",
         "pm": "约90分钟 PM（约$88）",
         "profit": "+477美元净利润",
         "margin": "约 80% 的利润率",
-        "detail": "由项目经理主导的 Veo 3.1 全动态场景、实景混合剪辑、全方位虚拟软装，以及支持 70 多种语言配音的真人解说互动房产导览。"
+        "detail": "由项目经理主导的 Veo 3.1 全动态场景、实景混合剪辑、全方位虚拟软装布置，以及包含 70 多种语言配音的交互式房产导览。"
       }
     ],
-    "previewStorefrontDemo": "预览白标客户店面示例（149美元演示版）→",
+    "previewStorefrontDemo": "预览白标客户店面示例（149 美元演示版）→",
     "previewStorefrontShort": "预览白标客户店面示例 →",
     "proMath": {
-      "title": "每月 149 美元 Operator Pro · 每月 10,000 积分",
+      "title": "$149/月 Operator Pro · 10,000 积分/月",
       "badge": "已解锁 $0.0100/cr 批量套餐",
       "item1Lead": "4K / 静态图像+音频快速导览：",
-      "item1Body": "约 600 点额度（成本约 6–9 美元）+ 约 15 分钟项目管理 → 149 美元客户收费 = 131 美元净收益（利润率约 88%）。每月包含的 10,000 点额度可支持约 16 个客户订单（每月总收入 2,384 美元）。",
+      "item1Body": "约 600 点额度（成本约 6–9 美元）+ 约 15 分钟项目管理工作 → 149 美元客户收费 = 131 美元净收益（毛利率约 88%）。套餐包含的每月 10,000 点额度可支持约 16 个客户订单（每月总收入 2,384 美元）。",
       "item2Lead": "全动态 4K 影片 / 互动导览：",
       "item2Body": "约 3,400 点数（成本约 34 美元）+ 约 90 分钟项目管理 → 599 美元客户收费 = 477 美元净收益（利润率约 80%）。仅需一笔客户订单，即可收回 Operator Pro 成本的三倍。"
     },
     "scaleMath": {
-      "title": "代理商规模版 $599/月 · 45,000 点数/月",
+      "title": "$599/月 代理商规模版 · 45,000点数/月",
       "badge": "10 PM Seats · 自定义域名",
       "item1Lead": "高频快速发布计划：",
       "item1Body": "每月包含 45,000 点额度（打包单价约 0.0133 美元/点），可支持约 75 笔 Express 4K 订单（每笔约 600 点）；按 149 美元的客户收费计算，在 0% 收入分成模式下，每月总收入为 11,175 美元。",
       "item2Lead": "综合豪华经纪与代理业务阵容：",
-      "item2Body": "10个全动态4K导览（约34,000点数，单价599美元）+ 18个快速导览（约10,800点数，单价149美元）= 每月总收入8,672美元（未计入250美元/25,000点数的充值费用，即单价0.0100美元/点数）。"
+      "item2Body": "10个全动态4K导览（约34,000点数，单价599美元）+ 18个快速导览（约10,800点数，单价149美元）= 每月总收入8,672美元（未计入250美元/25,000点数——即0.0100美元/点数——的充值费用）。"
     },
-    "realEstateHubEyebrow": "白标行业方案 · 房产 8K 360° 全景漫游™ 与人生回忆录",
-    "realEstateHubTitle": "打造房产 8K 360° 漫游工作室、影像回忆录服务或独立制片代理",
-    "realEstateHubDesc": "探索专属行业方案——在房产专题页体验交互式 8K 360° 房间全景、改造前后对比及多语种经纪人同步解说。",
-    "realEstateHubCta": "房产与 8K 360° 漫游",
-    "memoirHubCta": "影像回忆录",
-    "indieStudiosHubCta": "独立与品牌工作室"
+    "realEstateHubEyebrow": "垂直领域专属白标方案 · 房地产 8K 360° 导览™ 与影像档案",
+    "realEstateHubTitle": "创办一家房地产 8K 360° 全景看房工作室、人生回忆录服务机构或独立代理公司",
+    "realEstateHubDesc": "欢迎访问我们的房地产专区，探索针对该行业的专属解决方案与应用指南——包括交互式 8K 360° 环绕全景看房、改造前后的场景对比展示，以及支持英语、西班牙语、日语和泰语的原生经纪人协作功能。",
+    "realEstateHubCta": "房地产与 8K 360° 全景漫游",
+    "memoirHubCta": "视频回忆录",
+    "indieStudiosHubCta": "独立与品牌工作室",
+    "modularAddons": {
+      "disclosureTitle": "模块化白标附加组件（额外行程、保险库与席位）",
+      "disclosureSubtitle": "每月 150 个导览配额 · 存储空间：每 100 GB +$15 · 暂停服务：$19/月 · 席位：每席 +$29",
+      "eyebrow": "模块化白标附加组件 · VSP 输入定价",
+      "heading": "按需扩展托管门户、业务连续性保险库及操作员席位",
+      "pricingNote": "VSP 独立设定客户定价及套餐组合。",
+      "items": [
+        {
+          "title": "当前可预约的沉浸式导览时段",
+          "price": "每月 150 点数（约 1.50 美元）",
+          "detail": "超出套餐包含配额（Pro版15个，Scale版60个）后，每发布一个额外的房产/客户导览需额外付费。播放不消耗点数（0点数）。"
+        },
+        {
+          "title": "额外连续性保险库存储空间",
+          "price": "每 100 GB 每月加收 15 美元",
+          "detail": "在既定存储空间（Pro 版 150 GB · Scale 版 750 GB）之外，扩展活跃客户资产及 Cast 的存储容量。"
+        },
+        {
+          "title": "Vault 托管暂停模式",
+          "price": "每月 19 美元",
+          "detail": "在季节性业务淡季期间，将客户的 Screening Room 链接及 Continuity Vaults 保持为只读状态。"
+        },
+        {
+          "title": "自定义域名与额外项目经理席位",
+          "price": "包含在 Scale 方案中 · +$29/席位",
+          "detail": "Operator Pro 包含 3 个席位；Agency Scale 包含 10 个 PM 席位，以及自定义域名、RBAC 和额度防护机制。"
+        }
+      ]
+    },
+    "trustStrip": {
+      "zeroLoginWhiteLabel": "免登录白标",
+      "expressMotionFirewall": "Express 4K 动态防火墙",
+      "photosNeverTrainAi": "客户照片绝不用于训练 AI"
+    },
+    "expand": "展开",
+    "collapse": "折叠"
   },
   "immersiveTour": {
     "eyebrowPrimary": "可选房地产增值服务 · SceneFlow 沉浸式导览™",
@@ -5809,6 +5846,208 @@
           ]
         }
       }
+    }
+  },
+  "proofWalkthrough": {
+    "tracks": {
+      "overview": {
+        "shortTabLabel": "端到端证明",
+        "cardSubtitle": "系列创意 → 60秒宣传片成片",
+        "badge": "端到端实时验证 · 一次成片实拍",
+        "heading": "从系列节目构思到60秒播出宣传片——完整未删减版。",
+        "tagline": "观看《The Meridian Protocol》的实时制作过程，涵盖 Series Room、Blueprint Room、五阶段场景制作流程（筹备 · 音频 · 视觉 · 审阅 · 交付）以及 Promo Builder 工具，最终产出经由云端渲染的 60 秒影院级宣传片母片。",
+        "personaHighlight": "该工作室兼顾了社交内容创作者所需的速度（自动化基准方案 + 4倍智能体）与影视级创作者所需的精准度（Shot Director + Production Mixer）。"
+      },
+      "automation": {
+        "shortTabLabel": "自动化与智能体",
+        "cardSubtitle": "基准方案 + 4倍智能体（速度提升 75%）",
+        "badge": "深度解析 01 · 自动化",
+        "heading": "深度解析：自动化与 4 倍并发智能体",
+        "tagline": "切勿从零起步——从基准生成扩展至 4 倍并行的智能体（Agent）运行。",
+        "personaHighlight": "专为社交媒体及高产创作者打造：在保持风格统一的前提下，将 20 张照片的处理时间缩短 75%。"
+      },
+      "review": {
+        "shortTabLabel": "审阅与协作",
+        "cardSubtitle": "Audience Resonance · FlowDirector · 分享",
+        "badge": "深度解析 02 · 质量与协作",
+        "heading": "深度解析：审查、FlowDirector 与协作",
+        "tagline": "一键修复、可视化检查以及无障碍的利益相关者共享。",
+        "personaHighlight": "尽早发现节奏薄弱、连贯性偏差及口型不同步等问题，并通过单一链接获取客户或团队的确认。"
+      },
+      "director": {
+        "shortTabLabel": "导演与混音师",
+        "cardSubtitle": "配音/文本导演 · Production Mixer",
+        "badge": "深度解析 03 · 电影级制作工艺",
+        "heading": "深度解析：导演控制与 Production Mixer",
+        "tagline": "通过语音或文本指导每一个场景和镜头——涵盖灯光、动作与情感——随后在 Production Mixer 中进行最终合成。",
+        "personaHighlight": "专为电影创作者打造：在镜头运用、表演、声音设计及最终剪辑节奏方面，拥有完全的创作主导权。"
+      }
+    },
+    "segments": {
+      "cold-open": {
+        "label": "开场短剧",
+        "description": "10秒未剪辑宣传精彩片段与端到端路线图"
+      },
+      "series-room": {
+        "label": "Series Room",
+        "description": "从创意到五集剧集大纲、叙事一致性与视觉连贯性，以及系列作品的共鸣力"
+      },
+      "blueprint-room": {
+        "label": "Blueprint Room",
+        "description": "五板块电影策划案、美术风格定案、受众共鸣度（80分以上）及核心蓝图导演"
+      },
+      "scene-pipeline": {
+        "label": "场景管线（5个阶段）",
+        "description": "26场剧本，外加筹备、音频、视觉、审阅、交付、Scene Agent 及制作代理"
+      },
+      "promo-master": {
+        "label": "宣传片制作与60秒短片大师",
+        "description": "构建广播级预告片场景，云渲染 MP4，并观看 60 秒完整母片。"
+      }
+    },
+    "chapters": {
+      "ch01-cold-open": {
+        "title": "开场与我们正在构建的内容",
+        "lowerThirdTitle": "SceneFlow AI Studio",
+        "lowerThirdSubtitle": "从两句话的剧集构思到播出级宣传片成片"
+      },
+      "ch02-series-concept": {
+        "title": "Series Room：从概念到五集剧集大纲",
+        "lowerThirdTitle": "Series Room",
+        "lowerThirdSubtitle": "明确剧情梗概、单季剧情走向及剧集设定集"
+      },
+      "ch03-story-vs-visual-continuity": {
+        "title": "故事一致性与视觉连贯性",
+        "lowerThirdTitle": "故事一致性与视觉连贯性",
+        "lowerThirdSubtitle": "两大独立支柱：剧情正史与固定视觉参考"
+      },
+      "ch04-series-resonance-handoff": {
+        "title": "Audience Resonance 系列及首发第一集",
+        "lowerThirdTitle": "Audience Resonance 系列",
+        "lowerThirdSubtitle": "验证季度剧情走向，确认发布就绪状态，并上线第一集"
+      },
+      "ch05-blueprint-treatment": {
+        "title": "Blueprint Room：处理手法、美术风格与音频",
+        "lowerThirdTitle": "Blueprint Room",
+        "lowerThirdSubtitle": "五板块影片策划方案、美术风格定案及旁白预览"
+      },
+      "ch06-blueprint-ar-director": {
+        "title": "Blueprint Audience Resonance 及 Blueprint 董事",
+        "lowerThirdTitle": "Audience Resonance (80+ 获批)",
+        "lowerThirdSubtitle": "在投入生产前，与 Blueprint 总监进行迭代沟通"
+      },
+      "ch07-production-script-continuity": {
+        "title": "Production Stage：剧本、审核与视觉连贯性",
+        "lowerThirdTitle": "Production Stage",
+        "lowerThirdSubtitle": "完整多场景剧本、润色审核及连贯性库术语"
+      },
+      "ch08-scene-shots-audio-multilang": {
+        "title": "场景制作的五个阶段：筹备、音频、视觉、审阅与交付",
+        "lowerThirdTitle": "五阶段场景制作流程（26个场景 + 宣传片）",
+        "lowerThirdSubtitle": "筹备 · 音频 · 视觉 · 审阅 · 交付 — 导演、Scene Agent 或制作代理"
+      },
+      "ch09-promo-builder": {
+        "title": "Promo Builder：无需渲染 20 个场景，即可剪辑广播级预告片",
+        "lowerThirdTitle": "促销构建器与 Promo Agent",
+        "lowerThirdSubtitle": "精选极具冲击力的镜头，自动规划预告片旁白与配乐"
+      },
+      "ch10-screening-mixer-render": {
+        "title": "Screening Room、Production Mixer 与云端 MP4 渲染",
+        "lowerThirdTitle": "Screening Room 与云渲染",
+        "lowerThirdSubtitle": "渲染广播级宣传片 MP4、检查流及多语言交付"
+      },
+      "ch11-promo-finale-outro": {
+        "title": "完整未删减版宣传母带——《子午线协议》（The Meridian Protocol）+ 结尾片段",
+        "lowerThirdTitle": "《子午线协议》—— 官方首版宣传片",
+        "lowerThirdSubtitle": "基于 SceneFlow AI 端到端构建 · sceneflowai.studio"
+      },
+      "auto-ch01-baseline-cascade": {
+        "title": "基准自动化：概念 → 系列 → Blueprint → 详细脚本",
+        "lowerThirdTitle": "基准自动化 —— 零空白页",
+        "lowerThirdSubtitle": "概念 → 系列剧集大纲（Series Bible） → 剧情梗概 → 26场分场剧本"
+      },
+      "auto-ch02-production-agent": {
+        "title": "生产代理：草稿与最终版及 4 路并发运行",
+        "lowerThirdTitle": "制作代理 —— 全集自动化",
+        "lowerThirdSubtitle": "草稿与最终质量对比 · 4倍并行处理（耗时缩短75%）"
+      },
+      "auto-ch03-scene-and-stage-agents": {
+        "title": "Scene Agent、Audio Agent、Stills Agent 和 Clips Agent",
+        "lowerThirdTitle": "各阶段的细粒度批处理代理",
+        "lowerThirdSubtitle": "Scene Agent · Audio Agent · Stills Agent · Clips Agent（标准版与创意版）"
+      },
+      "auto-ch04-velocity-summary": {
+        "title": "从自动化基准到选择性创意掌控",
+        "lowerThirdTitle": "生产力提升 4 倍，且无厂商锁定",
+        "lowerThirdSubtitle": "实现 90% 基础工作的自动化 · 掌控 10% 的高光时刻"
+      },
+      "rev-ch01-ar-series-blueprint": {
+        "title": "Audience Resonance：系列与 Blueprint 一键修复",
+        "lowerThirdTitle": "Audience Resonance（系列及 Blueprint）",
+        "lowerThirdSubtitle": "详细评分解析 · 一键修复，助您达到 80 分以上“绿灯”标准"
+      },
+      "rev-ch02-ar-production-writers-room": {
+        "title": "编剧室：逐场修改",
+        "lowerThirdTitle": "Production Stage — 逐场审阅",
+        "lowerThirdSubtitle": "编剧室影响卡 · 润色与连贯性审查 · Scene Director 代理程序"
+      },
+      "rev-ch03-flowdirector-visual-review": {
+        "title": "FlowDirector：静态图像、片段及渲染场景的视觉审阅",
+        "lowerThirdTitle": "FlowDirector — 智能视觉审核",
+        "lowerThirdSubtitle": "查看剧照、片段及场景 MP4 · 一键采纳导演精选镜头"
+      },
+      "rev-ch04-collaboration-sharing": {
+        "title": "协作：分享 Series、Blueprint 和 Screening Room 链接",
+        "lowerThirdTitle": "团队与客户协作",
+        "lowerThirdSubtitle": "跨系列、Blueprint 及 Screening Room 的免密码分享链接"
+      },
+      "dir-ch01-macro-directors": {
+        "title": "系列导演、Blueprint 导演及 Scene Director",
+        "lowerThirdTitle": "交互式 Cyan Director（从宏到场景）",
+        "lowerThirdSubtitle": "系列导演 · 蓝图导演 · 场景导演 — 语音或文字备注"
+      },
+      "dir-ch02-shot-director-craft": {
+        "title": "Shot Director：指导灯光、摄影、动作及角色情感",
+        "lowerThirdTitle": "Shot Director — 逐拍精准掌控",
+        "lowerThirdSubtitle": "光影塑造、摄影机运动、场面调度、动作与角色情感"
+      },
+      "dir-ch03-production-mixer": {
+        "title": "场景 Production Mixer：多轨音频、节奏与主输出",
+        "lowerThirdTitle": "场景 Production Mixer（5. 交付）",
+        "lowerThirdSubtitle": "平衡对白、旁白、音效与配乐 · 弹性剪辑节奏 · 多语言渲染"
+      },
+      "dir-ch04-balance-automation-and-control": {
+        "title": "平衡之道：社交创作者的敏捷节奏与电影导演的匠心技艺",
+        "lowerThirdTitle": "自动化 + 导演控制",
+        "lowerThirdSubtitle": "利用 4 倍智能体实现规模化 · 语音或文本生成完美主视觉 · sceneflowai.studio"
+      }
+    },
+    "ui": {
+      "switchAudioHint": "实时切换 7 种语言的音轨。",
+      "exampleSeriesLabel": "示例系列：{title}",
+      "watchPromoMasterCta": "观看 60 秒完整版宣传片母带 ({timestamp})",
+      "allChaptersTab": "所有章节 ({count})",
+      "chaptersUnit": "{count} ch",
+      "playTrackCta": "游玩 {track} · {duration} · 支持 7 种语言",
+      "chapterOf": "{total} 的 {current} 章节",
+      "prev": "上一页",
+      "next": "下一个",
+      "allWalkthroughChapters": "所有攻略章节",
+      "trackChaptersHeading": "{track} 章节",
+      "showAll": "显示全部 ({count})",
+      "play": "播放",
+      "pause": "暂停",
+      "previousChapter": "上一章",
+      "nextChapter": "下一章",
+      "mute": "静音",
+      "unmute": "取消静音",
+      "toggleCaptions": "切换隐藏式字幕（7种语言）",
+      "ccLabel": "抄送",
+      "enterFullscreen": "进入全屏",
+      "exitFullscreen": "退出全屏",
+      "tracksAriaLabel": "现场录音室样带试听曲目",
+      "segmentsAriaLabel": "逐步讲解工作流环节",
+      "scrubberAriaLabel": "章节时间轴滑块"
     }
   }
 }

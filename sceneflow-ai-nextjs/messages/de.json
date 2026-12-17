@@ -4895,8 +4895,8 @@
     "whatIs": {
       "actNumber": "Akt 01",
       "eyebrow": "Was SceneFlow ist",
-      "headline": "Ein automatisiertes KI-Filmstudio für Spielfilme mit durchgehender Kontinuität – keine 10-Sekunden-Clips.",
-      "summary": "Begutachten Sie Live-Produktionen aus sechs Genres und erleben Sie, wie SceneFlow Figuren, Drehorte, Kostüme und Erzählungen in über 70 Sprachen bei Spielfilmen (mit einer Laufzeit von mehr als einer Stunde) sowie mehrteiligen Serien konsistent koordiniert.",
+      "headline": "Spielfilmformat mit durchgehender Kontinuität – keine 10-sekündigen Prompt-Clips.",
+      "summary": "Begutachten Sie Live-Produktionen aus sechs Genres und erleben Sie, wie SceneFlow Charaktere, Drehorte, Kostüme und Synchronisationen in über 70 Sprachen für einstündige (oder längere) Filme sowie mehrteilige Serien koordiniert und fixiert.",
       "quickLinks": {
         "formats": "6 abspielbare Formate",
         "continuity": "Handwerk der Kontinuität bei Langformaten",
@@ -4907,14 +4907,15 @@
     "howItWorks": {
       "actNumber": "Akt 02",
       "eyebrow": "Funktionsweise von SceneFlow",
-      "headline": "Vom Konzept zum teilbaren Storyboard in unter 30 Minuten – gefolgt von der automatisierten Produktion des 4K-Masters.",
-      "summary": "Lernen Sie den zweistufigen Blueprint-Workflow, die vier Studioräume, die gesteuerte Fertigungslinie mit zehn Stationen sowie den interaktiven Studio Atlas kennen.",
+      "headline": "Autopilot vom Skript bis zum 4K-Master – mit Shot-für-Shot-Regie.",
+      "summary": "Erstellen Sie in unter 30 Minuten aus einem Konzept ein teilbares 16:9-Storyboard, nutzen Sie die automatisierte Szenenproduktion und verfeinern Sie jede Einstellung, wann immer es auf Präzision ankommt.",
       "quickLinks": {
         "storyboard": "30-Minuten-Storyboard",
         "studioTour": "Rundgang durch das 4-Zimmer-Studio",
-        "productionLine": "5-Stufen-Pipeline",
+        "productionLine": "5-stufige Pipeline",
         "studioAtlas": "Interaktiver Studio-Atlas",
-        "threeSteps": "3-Schritte-Workflow"
+        "threeSteps": "3-stufiger Arbeitsablauf",
+        "fullWalkthrough": "Live-Konzept → Promo-Entwurf"
       }
     }
   },
@@ -5420,24 +5421,24 @@
     "creditTiersLink": "Credit-Stufen (149 $ Pro · 599 $ Scale) →",
     "tiers": [
       {
-        "detail": "Automatisierte Kundenaufnahme, strukturierter Blueprint & Audience Resonance™-Score. Qualifiziert Käufer und ermöglicht eine Anrechnung auf Film-Upgrades.",
         "price": "29 $",
         "offer": "Kostenpflichtiger Blueprint-Pass",
         "badge": "Selbstfinanzierender Lead-Magnet",
-        "compute": "~3,90 $ für Rechenleistung",
+        "compute": "~3,90 $ Rechenleistung",
         "pm": "0 Min. PM (0 $)",
         "profit": "+25 $ Nettogewinn",
-        "margin": "~86 % Marge"
+        "margin": "~86 % Marge",
+        "detail": "Automatisierte Kundenaufnahme sowie strukturierte Blueprint- und Audience Resonance™-Bewertung. Qualifiziert Käufer und ermöglicht eine Anrechnung auf Film-Upgrades."
       },
       {
         "price": "149 $",
         "offer": "Express-Tour: 4K-Kino / Standbilder & Audio",
         "badge": "Beispiel-Stufe für eine White-Label-Kunden-Storefront",
-        "compute": "~6 $ für Rechenleistung",
+        "compute": "Rechenleistung für ca. 6 $",
         "pm": "~15 Min. PM (~12 $)",
         "profit": "+131 $ Nettogewinn",
         "margin": "~88 % Marge",
-        "detail": "Automatisierte 4K-Aufnahmen (noch am selben Tag), Ken-Burns-Effekte, geklonte oder fotobasierte KI-Voiceover sowie Stereo-Soundtrack – ideal für Erinnerungsvideos und schnelle Immobilienpräsentationen."
+        "detail": "Automatisierte 4K-Bildsequenzen (noch am selben Tag), Ken-Burns-Effekte, geklonte oder optisch abgestimmte KI-Voiceover sowie Stereo-Soundtrack – ideal für Erinnerungsvideos und schnelle Immobilienrundgänge."
       },
       {
         "price": "599 $",
@@ -5447,15 +5448,15 @@
         "pm": "~90 Min. PM (~88 $)",
         "profit": "+477 $ Nettogewinn",
         "margin": "~80 % Marge",
-        "detail": "Unter Projektleitung erstellte Veo 3.1-Full-Motion-Szenen, Hybrid-Schnitte aus Realfilm und Animation, virtuelles 4-Wand-Staging sowie eine moderierte interaktive Immobilientour mit Synchronisation in über 70 Sprachen."
+        "detail": "Unter Projektleitung erstellte Full-Motion-Szenen (Veo 3.1), Hybrid-Schnitte aus Realfilm und CGI, virtuelles 4-Wand-Staging sowie eine moderierte interaktive Immobilientour mit Synchronisation in über 70 Sprachen."
       }
     ],
-    "previewStorefrontDemo": "Vorschau auf eine beispielhafte White-Label-Kunden-Storefront (149-$-Demo) →",
-    "previewStorefrontShort": "Vorschau auf ein White-Label-Kunden-Storefront-Beispiel →",
+    "previewStorefrontDemo": "Vorschau auf ein White-Label-Kunden-Storefront-Beispiel (149-$-Demo) →",
+    "previewStorefrontShort": "Vorschau auf einen beispielhaften White-Label-Kunden-Storefront →",
     "proMath": {
       "title": "149 $/Monat Operator Pro · 10.000 Credits/Monat",
       "badge": "Großpackung für 0,0100 $/cr freigeschaltet",
-      "item1Lead": "Express-Tour (4K / Standbilder + Audio):",
+      "item1Lead": "Express-Tour (4K / Standbilder & Audio):",
       "item1Body": "~600 Credits (~6–9 $ Credit-Kosten) + ~15 Min. Projektmanagement → 149 $ Kundenhonorar = +131 $ netto (~88 % Marge). Das enthaltene Kontingent von 10.000 Credits/Monat deckt ~16 Kundenaufträge ab (2.384 $ brutto/Monat).",
       "item2Lead": "4K-Film mit Bewegtbildern / Interaktive Tour:",
       "item2Body": "~3.400 Credits (~34 $ Credit-Kosten) + ~90 Min. Projektmanagement → 599 $ Kundenhonorar = +477 $ netto (~80 % Marge). Der erste Kundenauftrag finanziert Operator Pro dreifach."
@@ -5463,17 +5464,53 @@
     "scaleMath": {
       "title": "599 $/Monat Agency Scale · 45.000 Credits/Monat",
       "badge": "10 Plätze · Eigene Domain",
-      "item1Lead": "Express-Slate für hohe Volumina:",
-      "item1Body": "45.000 enthaltene Credits/Monat (gebündelt ca. 0,0133 $/Credit) ermöglichen ca. 75 Express-4K-Aufträge (je ca. 600 Credits) bei einer Kundengebühr von 149 $ = 11.175 $ Bruttoeinnahmen/Monat bei 0 % Umsatzbeteiligung.",
+      "item1Lead": "Express-Slate für hohes Volumen:",
+      "item1Body": "45.000 enthaltene Credits/Monat (gebündelt ca. 0,0133 $/Credit) ermöglichen ca. 75 Express-4K-Aufträge (je ca. 600 Credits) bei einer Kundengebühr von 149 $ = 11.175 $ Bruttoeinnahmen/Monat bei einer Umsatzbeteiligung von 0 %.",
       "item2Lead": "Gemischtes Portfolio aus Luxusmakler- und Agenturdienstleistungen:",
-      "item2Body": "10 Full-Motion-4K-Touren (~34.000 Credits à 599 $) + 18 Express-Touren (~10.800 Credits à 149 $) = 8.672 $ Brutto/Monat, vor Aufstockungen von 250 $ für 25.000 Credits (0,0100 $/Credit)."
+      "item2Body": "10 Full-Motion-4K-Touren (~34.000 Credits à 599 $) + 18 Express-Touren (~10.800 Credits à 149 $) = 8.672 $ Brutto/Monat vor Aufladungen von 250 $ für 25.000 Credits (0,0100 $/Credit)."
     },
-    "realEstateHubEyebrow": "White-Label-Branchen · Immobilien 8K 360°-Touren™ & Erinnerungsfilme",
-    "realEstateHubTitle": "Starte ein Immobilien-8K-360°-Studio, Biografie-Service oder Indie-Agentur",
-    "realEstateHubDesc": "Entdecke branchenspezifische Playbooks inklusive interaktiver 8K-360°-Raumansichten, Vorher/Nachher-Staging und mehrsprachiger Makler-Synchro.",
-    "realEstateHubCta": "Immobilien & 8K 360°-Touren",
-    "memoirHubCta": "Erinnerungsfilme",
-    "indieStudiosHubCta": "Indie- & Markenstudios"
+    "realEstateHubEyebrow": "Spezialisierte White-Label-Branchenlösungen · Immobilien-8K-360°-Touren™ & Erinnerungs-Dokumentationen",
+    "realEstateHubTitle": "Gründen Sie ein Studio für 8K-360°-Immobilienrundgänge, einen Service für Lebensmemoiren oder eine Indie-Agentur.",
+    "realEstateHubDesc": "Entdecken Sie auf unserem Immobilien-Hub branchenspezifische Playbooks – darunter interaktive 8K-360°-Raumansichten, Vorher-Nachher-Visualisierungen von Renovierungen sowie native Agent-Sync-Funktionen in Englisch, Spanisch, Japanisch und Thailändisch.",
+    "realEstateHubCta": "Immobilien & 8K-360°-Touren",
+    "memoirHubCta": "Video-Memoiren",
+    "indieStudiosHubCta": "Indie- & Markenstudios",
+    "modularAddons": {
+      "disclosureTitle": "Modulare White-Label-Add-ons (Zusatztouren, Tresor & Sitzplätze)",
+      "disclosureSubtitle": "150 Tour-Slots/Monat · +15 $/100 GB Speicher · 19 $/Monat für Pausierung · +29 $/Projektmanager-Lizenz",
+      "eyebrow": "Modulare White-Label-Add-ons · VSP-Input-Preisgestaltung",
+      "heading": "Skalieren Sie gehostete Portale, Continuity Vaults und Operator-Arbeitsplätze nach Bedarf.",
+      "pricingNote": "VSPs legen Preise und Pakete für Kunden eigenständig fest.",
+      "items": [
+        {
+          "title": "Aktive Slots für immersive Touren",
+          "price": "150 Credits/Monat (~1,50 $)",
+          "detail": "Pro zusätzlich veröffentlichter Immobilien-/Kunden-Tour über die im Tarif enthaltenen Kontingente hinaus (15 bei Pro · 60 bei Scale). 0 Credits für die Wiedergabe."
+        },
+        {
+          "title": "Zusätzlicher Speicherplatz im Continuity Vault",
+          "price": "+15 $ pro Monat je 100 GB",
+          "detail": "Erweitern Sie die Speicherkapazität für aktive Kunden-Assets und Cast-Daten über den inkludierten Speicher (150 GB Pro · 750 GB Scale) hinaus."
+        },
+        {
+          "title": "Vault-Hosting-Pausenmodus",
+          "price": "19 $ / Monat",
+          "detail": "Halten Sie die Links zu den Screening-Räumen der Kunden sowie die Continuity Vaults während saisonaler Flauten im schreibgeschützten Modus bereit."
+        },
+        {
+          "title": "Eigene Domain & zusätzliche PM-Plätze",
+          "price": "In Scale enthalten · +29 $ pro Arbeitsplatz",
+          "detail": "3 Plätze bei Operator Pro; 10 PM-Plätze sowie benutzerdefinierte Domain und RBAC-Limits für Credits bei Agency Scale."
+        }
+      ]
+    },
+    "trustStrip": {
+      "zeroLoginWhiteLabel": "White-Label ohne Login",
+      "expressMotionFirewall": "Express 4K Motion Firewall",
+      "photosNeverTrainAi": "Fotos von Kunden werden niemals zum Training von KI verwendet."
+    },
+    "expand": "Erweitern",
+    "collapse": "Einklappen"
   },
   "immersiveTour": {
     "eyebrowPrimary": "Optionales Immobilien-Add-on · SceneFlow Immersive Tour™",
@@ -5807,6 +5844,208 @@
           ]
         }
       }
+    }
+  },
+  "proofWalkthrough": {
+    "tracks": {
+      "overview": {
+        "shortTabLabel": "End-to-End-Nachweis",
+        "cardSubtitle": "Serienkonzept → 60-Sekunden-Promo-Master",
+        "badge": "Live-End-to-End-Nachweis · Echte Produktion im ersten Anlauf",
+        "heading": "Vom Serienkonzept bis zum 60-sekündigen TV-Spot – Uncut.",
+        "tagline": "Erleben Sie live die Entstehung von „The Meridian Protocol“ – von Series Room und Blueprint Room über die fünfstufige Szenen-Pipeline (Vorbereitung · Ton · Bild · Abnahme · Auslieferung) bis hin zum Promo Builder – und sehen Sie zum Abschluss das in der Cloud gerenderte, 60-sekündige Master-Promo für das Kino.",
+        "personaHighlight": "Ein Studio, das die Geschwindigkeit von Social Creators (automatisierte Baselines + 4-fache Agentenanzahl) mit der Präzision von Cinematic Creators (Shot Director + Production Mixer) in Einklang bringt."
+      },
+      "automation": {
+        "shortTabLabel": "Automatisierung & Agenten",
+        "cardSubtitle": "Baselines + 4-fache Anzahl an Agenten (75 % schneller)",
+        "badge": "Deep Dive 01 · Automatisierung",
+        "heading": "Deep Dive: Automatisierung & 4-fach gleichzeitige Agents",
+        "tagline": "Beginnen Sie niemals bei Null – skalieren Sie von der Baseline-Generierung bis hin zu vierfachen parallelen Agenten-Durchläufen.",
+        "personaHighlight": "Entwickelt für Social-Media- und High-Velocity-Creator: Verkürzen Sie die Bearbeitungszeit für 20 Aufnahmen um 75 % und bleiben Sie dabei strikt im Rahmen der Marken-Guidelines."
+      },
+      "review": {
+        "shortTabLabel": "Überprüfung & Zusammenarbeit",
+        "cardSubtitle": "Audience Resonance · FlowDirector · Teilen",
+        "badge": "Deep Dive 02 · Qualität & Zusammenarbeit",
+        "heading": "Detaillierte Analyse: Überprüfung, FlowDirector & Zusammenarbeit",
+        "tagline": "Korrekturen mit einem Klick, visuelle Überprüfung und reibungslose Weitergabe an Stakeholder.",
+        "personaHighlight": "Erkennen Sie frühzeitig Schwächen im Rhythmus, Kontinuitätsfehler und Asynchronitäten bei der Lippensynchronität – und holen Sie die Freigabe durch Kunden oder Team über einen einzigen Link ein."
+      },
+      "director": {
+        "shortTabLabel": "Regisseur & Tonmeister",
+        "cardSubtitle": "Regie für Stimme und Text · Production Mixer",
+        "badge": "Deep Dive 03 · Filmische Handwerkskunst",
+        "heading": "Detaillierte Analyse: Director Control & Production Mixer",
+        "tagline": "Inszenieren Sie jede Szene und jede Einstellung per Sprache oder Text – Beleuchtung, Handlung, Emotion – und führen Sie anschließend das Mastering im Production Mixer durch.",
+        "personaHighlight": "Entwickelt für Filmschaffende: volle kreative Kontrolle über Kameraführung, schauspielerische Darbietung, Sounddesign und das Timing des Final Cut."
+      }
+    },
+    "segments": {
+      "cold-open": {
+        "label": "Kaltstart",
+        "description": "10-sekündiges, ungeschnittenes Promo-Highlight und durchgängige Roadmap"
+      },
+      "series-room": {
+        "label": "Series Room",
+        "description": "Vom Konzept zur 5-Episoden-Bibel, narrative Konsistenz vs. visuelle Kontinuität sowie Serienresonanz"
+      },
+      "blueprint-room": {
+        "label": "Blueprint Room",
+        "description": "Film-Treatment mit 5 Reitern, Festlegung des Kunststils, Audience Resonance (80+) und Blueprint-Regisseur"
+      },
+      "scene-pipeline": {
+        "label": "Szenen-Pipeline (5 Phasen)",
+        "description": "Skript mit 26 Szenen sowie Vorbereitung · Ton · Bild · Abnahme · Auslieferung, Scene Agent und Produktionsagent"
+      },
+      "promo-master": {
+        "label": "Promo-Builder & 60-Sekunden-Master",
+        "description": "Erstellen Sie eine Szene für einen Broadcast-Trailer, rendern Sie sie als MP4 in der Cloud und sehen Sie sich das ungeschnittene 60-Sekunden-Master an."
+      }
+    },
+    "chapters": {
+      "ch01-cold-open": {
+        "title": "Cold Open & Was wir gerade aufbauen",
+        "lowerThirdTitle": "SceneFlow AI Studio",
+        "lowerThirdSubtitle": "Vom Serienkonzept in zwei Sätzen zum fertigen Broadcast-Promo-Master"
+      },
+      "ch02-series-concept": {
+        "title": "Series Room: Vom Konzept zur 5-Episoden-Bible",
+        "lowerThirdTitle": "Series Room",
+        "lowerThirdSubtitle": "Synopsis, Staffelbogen und Serienbibel präzisieren"
+      },
+      "ch03-story-vs-visual-continuity": {
+        "title": "Narrative Konsistenz vs. visuelle Kontinuität",
+        "lowerThirdTitle": "Narrative Konsistenz & visuelle Kontinuität",
+        "lowerThirdSubtitle": "Zwei eigenständige Säulen: Handlungs-Kanon und festgelegte visuelle Referenzen"
+      },
+      "ch04-series-resonance-handoff": {
+        "title": "Serie Audience Resonance & Start der ersten Episode",
+        "lowerThirdTitle": "Serie Audience Resonance",
+        "lowerThirdSubtitle": "Staffelhandlung validieren, Veröffentlichungsreife prüfen & Episode 1 starten"
+      },
+      "ch05-blueprint-treatment": {
+        "title": "Blueprint Room: Konzept, Grafikstil & Audio",
+        "lowerThirdTitle": "Blueprint Room",
+        "lowerThirdSubtitle": "Film-Treatment (5 Reiter), Festlegung des Grafikstils & Vorschau des Sprechertexts"
+      },
+      "ch06-blueprint-ar-director": {
+        "title": "Blueprint Audience Resonance & Blueprint Direktor",
+        "lowerThirdTitle": "Audience Resonance (80+ Greenlight)",
+        "lowerThirdSubtitle": "Vor der Produktion mit dem Blueprint-Direktor abstimmen"
+      },
+      "ch07-production-script-continuity": {
+        "title": "Production Stage: Drehbuch, Prüfung & visuelle Kontinuität",
+        "lowerThirdTitle": "Production Stage",
+        "lowerThirdSubtitle": "Vollständiges Skript (mehrere Szenen), Überarbeitung & Kontinuitätsprüfung"
+      },
+      "ch08-scene-shots-audio-multilang": {
+        "title": "Die 5-stufige Szenen-Pipeline: Vorbereitung, Ton, Bild, Prüfung & Auslieferung",
+        "lowerThirdTitle": "5-stufige Szenen-Pipeline (26 Szenen + Promo)",
+        "lowerThirdSubtitle": "Vorbereitung · Ton · Bild · Abnahme · Auslieferung — Regie, Scene Agent oder Produktionsagent"
+      },
+      "ch09-promo-builder": {
+        "title": "Promo Builder: Schneiden Sie einen Broadcast-Trailer, ohne 20 Szenen rendern zu müssen.",
+        "lowerThirdTitle": "Promo-Builder & Promo Agent",
+        "lowerThirdSubtitle": "Wirkungsstarke Aufnahmen kuratieren, Trailer-Kommentar und Musik automatisch planen"
+      },
+      "ch10-screening-mixer-render": {
+        "title": "Screening Room, Production Mixer & Cloud-MP4-Rendering",
+        "lowerThirdTitle": "Screening Room & Cloud-Rendering",
+        "lowerThirdSubtitle": "Broadcast-Promo als MP4 rendern, Streams prüfen & mehrsprachige Auslieferung"
+      },
+      "ch11-promo-finale-outro": {
+        "title": "Vollständiges, ungekürztes Promo-Master – The Meridian Protocol + Outro",
+        "lowerThirdTitle": "The Meridian Protocol – Offizielle First-Take-Promo",
+        "lowerThirdSubtitle": "Durchgängig mit SceneFlow AI entwickelt · sceneflowai.studio"
+      },
+      "auto-ch01-baseline-cascade": {
+        "title": "Baseline-Automatisierung: Konzept → Serie → Blueprint → Detailliertes Skript",
+        "lowerThirdTitle": "Baseline-Automatisierung – Keine leeren Seiten",
+        "lowerThirdSubtitle": "Konzept → Serienbibel → Treatment → Regie-Drehbuch (26 Szenen)"
+      },
+      "auto-ch02-production-agent": {
+        "title": "Produktions-Agent: Entwurf vs. Endversion & 4 gleichzeitige Durchläufe",
+        "lowerThirdTitle": "Produktions-Agent – Automatisierung ganzer Episoden",
+        "lowerThirdSubtitle": "Entwurfs- vs. Endqualität · 4-fache Parallelität (75 % Zeitersparnis)"
+      },
+      "auto-ch03-scene-and-stage-agents": {
+        "title": "Scene Agent, Audio Agent, Stills Agent & Clips Agent",
+        "lowerThirdTitle": "Granulare Batch-Agenten pro Stufe",
+        "lowerThirdSubtitle": "Scene Agent · Audio Agent · Stills Agent · Clips Agent (Standard vs. Kreativ)"
+      },
+      "auto-ch04-velocity-summary": {
+        "title": "Von der automatisierten Basislinie zur selektiven kreativen Kontrolle",
+        "lowerThirdTitle": "Vierfache Produktivität ohne Lock-in-Effekt",
+        "lowerThirdSubtitle": "Automatisieren Sie die 90 % Routine · Steuern Sie die 10 % Hero-Momente"
+      },
+      "rev-ch01-ar-series-blueprint": {
+        "title": "Audience Resonance: Serien & Blueprint-Ein-Klick-Korrekturen",
+        "lowerThirdTitle": "Audience Resonance (Serie & Blueprint)",
+        "lowerThirdSubtitle": "Detaillierte Aufschlüsselung der Bewertung · Lösungen per Mausklick für eine Bewertung von über 80"
+      },
+      "rev-ch02-ar-production-writers-room": {
+        "title": "Production Stage Writers Room: Überarbeitungen Szene für Szene",
+        "lowerThirdTitle": "Production Stage — Szenenweise Durchsicht",
+        "lowerThirdSubtitle": "Writers-Room-Impact-Cards · Continuity-Audit (Feinschliff) · Scene Director-Agent"
+      },
+      "rev-ch03-flowdirector-visual-review": {
+        "title": "FlowDirector: Visuelle Begutachtung von Standbildern, Clips und gerenderten Szenen",
+        "lowerThirdTitle": "FlowDirector — Intelligente visuelle Überprüfung",
+        "lowerThirdSubtitle": "Standbilder, Clips & Szenen-MP4s prüfen · Auswahl von Regie-Takes mit einem Klick"
+      },
+      "rev-ch04-collaboration-sharing": {
+        "title": "Zusammenarbeit: Links zu Serie, Blueprint & Screening Room teilen",
+        "lowerThirdTitle": "Zusammenarbeit im Team und mit Kunden",
+        "lowerThirdSubtitle": "Passwortfreie Freigabelinks für Serien, Blueprint & Screening Room"
+      },
+      "dir-ch01-macro-directors": {
+        "title": "Serienregisseur, Blueprint-Regisseur & Szenenregisseur",
+        "lowerThirdTitle": "Interaktive Cyan-Direktoren (von Makro bis Szene)",
+        "lowerThirdSubtitle": "Serienregisseur · Regisseur · Szenenregisseur — Sprach- oder Textnotizen"
+      },
+      "dir-ch02-shot-director-craft": {
+        "title": "Shot Director: Regie bei Licht, Kamera, Action und Emotionen der Figuren",
+        "lowerThirdTitle": "Shot Director — Präzision bis ins kleinste Detail",
+        "lowerThirdSubtitle": "Lichtgestaltung, Kamerabewegung, Blocking, Handlung & Emotionen der Figuren"
+      },
+      "dir-ch03-production-mixer": {
+        "title": "Szene Production Mixer: Mehrspur-Audio, Pacing & Master-Ausgang",
+        "lowerThirdTitle": "Szene Production Mixer (5. Bereitstellung)",
+        "lowerThirdSubtitle": "Ausbalancieren von Dialog, Erzählstimme, Soundeffekten und Filmmusik · Flexibles Clip-Timing · Mehrsprachiges Rendering"
+      },
+      "dir-ch04-balance-automation-and-control": {
+        "title": "Die Balance: Die Dynamik von Social-Media-Creatorn trifft auf die filmische Handwerkskunst von Regisseuren.",
+        "lowerThirdTitle": "Automatisierung + Regiesteuerung",
+        "lowerThirdSubtitle": "Skalieren mit 4× Agents · Perfekte Hero-Shots per Sprache oder Text · sceneflowai.studio"
+      }
+    },
+    "ui": {
+      "switchAudioHint": "Wechseln Sie live zwischen Audiospuren in 7 Sprachen.",
+      "exampleSeriesLabel": "Beispielserie: {title}",
+      "watchPromoMasterCta": "Ungekürztes 60-Sekunden-Promo-Master ansehen ({timestamp})",
+      "allChaptersTab": "Alle Kapitel ({count})",
+      "chaptersUnit": "{count} ch",
+      "playTrackCta": "{track} · {duration} abspielen · 7 Sprachen",
+      "chapterOf": "Kapitel {current} von {total}",
+      "prev": "Zurück",
+      "next": "Weiter",
+      "allWalkthroughChapters": "Alle Kapitel der Komplettlösung",
+      "trackChaptersHeading": "{track}-Kapitel",
+      "showAll": "Alle anzeigen ({count})",
+      "play": "Abspielen",
+      "pause": "Pause",
+      "previousChapter": "Vorheriges Kapitel",
+      "nextChapter": "Nächstes Kapitel",
+      "mute": "Stummschalten",
+      "unmute": "Stummschaltung aufheben",
+      "toggleCaptions": "Untertitel ein-/ausschalten (7 Sprachen)",
+      "ccLabel": "CC",
+      "enterFullscreen": "Vollbildmodus aktivieren",
+      "exitFullscreen": "Vollbildmodus beenden",
+      "tracksAriaLabel": "Live-Studio-Proof-Durchlauf-Tracks",
+      "segmentsAriaLabel": "Workflow-Segmente der Schritt-für-Schritt-Anleitung",
+      "scrubberAriaLabel": "Kapitel-Zeitleisten-Regler"
     }
   }
 }

@@ -42,6 +42,146 @@ const CHAPTER2_VIDEO_LANGS: readonly { code: ChapterVideoLang; label: string }[]
   { code: 'ja', label: '日本語' },
 ]
 
+const ANATOMY_TIER_UI: Record<
+  ClientPortalLocale,
+  {
+    playbackTier: string
+    fullMotion4k: string
+    fullMotion4kTitle: string
+    express4k: string
+    express4kTitle: string
+    fullMotion30Clips: string
+    express4kCinema: string
+  }
+> = {
+  en: {
+    playbackTier: 'Playback Tier',
+    fullMotion4k: 'Full Motion 4K',
+    fullMotion4kTitle: 'Full-Motion 4K Walkthrough',
+    express4k: 'Express 4K',
+    express4kTitle: 'Same-Day Express 4K Cut',
+    fullMotion30Clips: 'Full-Motion (30 Clips)',
+    express4kCinema: 'Express 4K Cinema',
+  },
+  es: {
+    playbackTier: 'Nivel de reproducción',
+    fullMotion4k: 'Movimiento completo 4K',
+    fullMotion4kTitle: 'Recorrido 4K en movimiento completo',
+    express4k: 'Express 4K',
+    express4kTitle: 'Corte Express 4K en el mismo día',
+    fullMotion30Clips: 'Movimiento completo (30 clips)',
+    express4kCinema: 'Cine Express 4K',
+  },
+  pt: {
+    playbackTier: 'Nível de reprodução',
+    fullMotion4k: 'Movimento completo 4K',
+    fullMotion4kTitle: 'Tour 4K em movimento completo',
+    express4k: 'Express 4K',
+    express4kTitle: 'Corte Express 4K no mesmo dia',
+    fullMotion30Clips: 'Movimento completo (30 clipes)',
+    express4kCinema: 'Cinema Express 4K',
+  },
+  hi: {
+    playbackTier: 'प्लेबैक स्तर',
+    fullMotion4k: 'फुल मोशन 4K',
+    fullMotion4kTitle: 'फुल-मोशन 4K वॉकथ्रू',
+    express4k: 'एक्सप्रेस 4K',
+    express4kTitle: 'उसी दिन एक्सप्रेस 4K कट',
+    fullMotion30Clips: 'फुल-मोशन (30 क्लिप्स)',
+    express4kCinema: 'एक्सप्रेस 4K सिनेमा',
+  },
+  'zh-CN': {
+    playbackTier: '播放版本',
+    fullMotion4k: '全动态 4K',
+    fullMotion4kTitle: '全动态 4K 导览',
+    express4k: '极速 4K',
+    express4kTitle: '当日极速 4K 剪辑版',
+    fullMotion30Clips: '全动态（30 镜头）',
+    express4kCinema: '极速 4K 影院版',
+  },
+  ar: {
+    playbackTier: 'مستوى العرض',
+    fullMotion4k: 'حركة كاملة 4K',
+    fullMotion4kTitle: 'جولة 4K بحركة كاملة',
+    express4k: '4K سريع',
+    express4kTitle: 'نسخة 4K سريعة في نفس اليوم',
+    fullMotion30Clips: 'حركة كاملة (30 لقطة)',
+    express4kCinema: 'سينما 4K السريعة',
+  },
+  th: {
+    playbackTier: 'ระดับการเล่นวิดีโอ',
+    fullMotion4k: 'Full Motion 4K',
+    fullMotion4kTitle: 'วิดีโอทัวร์ Full-Motion 4K',
+    express4k: 'Express 4K',
+    express4kTitle: 'เวอร์ชัน Express 4K เสร็จในวันเดียว',
+    fullMotion30Clips: 'Full-Motion (30 คลิป)',
+    express4kCinema: 'Express 4K ซีนีมา',
+  },
+  ja: {
+    playbackTier: '再生ティア',
+    fullMotion4k: 'フルモーション 4K',
+    fullMotion4kTitle: 'フルモーション 4K ウォークスルー',
+    express4k: 'エクスプレス 4K',
+    express4kTitle: '即日エクスプレス 4K カット',
+    fullMotion30Clips: 'フルモーション（30クリップ）',
+    express4kCinema: 'エクスプレス 4K シネマ',
+  },
+  ko: {
+    playbackTier: '재생 등급',
+    fullMotion4k: '풀 모션 4K',
+    fullMotion4kTitle: '풀 모션 4K 워크스루',
+    express4k: '익스프레스 4K',
+    express4kTitle: '당일 익스프레스 4K 컷',
+    fullMotion30Clips: '풀 모션 (30클립)',
+    express4kCinema: '익스프레스 4K 시네마',
+  },
+  de: {
+    playbackTier: 'Wiedergabestufe',
+    fullMotion4k: 'Full Motion 4K',
+    fullMotion4kTitle: 'Full-Motion-4K-Rundgang',
+    express4k: 'Express 4K',
+    express4kTitle: 'Express-4K-Schnitt am selben Tag',
+    fullMotion30Clips: 'Full-Motion (30 Clips)',
+    express4kCinema: 'Express 4K Kino',
+  },
+  fr: {
+    playbackTier: 'Niveau de lecture',
+    fullMotion4k: 'Mouvement complet 4K',
+    fullMotion4kTitle: 'Visite 4K en mouvement complet',
+    express4k: 'Express 4K',
+    express4kTitle: 'Montage Express 4K le jour même',
+    fullMotion30Clips: 'Mouvement complet (30 plans)',
+    express4kCinema: 'Cinéma Express 4K',
+  },
+  it: {
+    playbackTier: 'Livello di riproduzione',
+    fullMotion4k: 'Full Motion 4K',
+    fullMotion4kTitle: 'Tour 4K in pieno movimento',
+    express4k: 'Express 4K',
+    express4kTitle: 'Montaggio Express 4K in giornata',
+    fullMotion30Clips: 'Full-Motion (30 clip)',
+    express4kCinema: 'Cinema Express 4K',
+  },
+  nl: {
+    playbackTier: 'Afspeelniveau',
+    fullMotion4k: 'Full Motion 4K',
+    fullMotion4kTitle: 'Full-Motion 4K-rondleiding',
+    express4k: 'Express 4K',
+    express4kTitle: 'Express 4K-montage op dezelfde dag',
+    fullMotion30Clips: 'Full-Motion (30 clips)',
+    express4kCinema: 'Express 4K Cinema',
+  },
+  ru: {
+    playbackTier: 'Режим воспроизведения',
+    fullMotion4k: 'Полное движение 4K',
+    fullMotion4kTitle: '4K-тур с полным движением',
+    express4k: 'Экспресс 4K',
+    express4kTitle: 'Экспресс 4K монтаж в тот же день',
+    fullMotion30Clips: 'Полное движение (30 клипов)',
+    express4kCinema: 'Экспресс 4K Кино',
+  },
+}
+
 function resolveChapterVideoLang(locale: ClientPortalLocale): ChapterVideoLang {
   if (locale === 'es') return 'es'
   if (locale === 'ja') return 'ja'
@@ -76,6 +216,7 @@ export function LongformChapterAnatomy({ variant, locale }: LongformChapterAnato
 
   const copy = LONGFORM_CHAPTER_ANATOMY_COPY[locale] ?? LONGFORM_CHAPTER_ANATOMY_COPY.en
   const reCopy = REAL_ESTATE_ANATOMY_COPY[locale] ?? REAL_ESTATE_ANATOMY_COPY.en
+  const tierUi = ANATOMY_TIER_UI[locale] ?? ANATOMY_TIER_UI.en
   const isStorefront = variant === 'storefront'
   const brandTxt = (s: string) => {
     const localized = localizeUsdText(s, locale)
@@ -374,12 +515,12 @@ export function LongformChapterAnatomy({ variant, locale }: LongformChapterAnato
 
                 <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-white/10 bg-slate-950/75 p-1.5">
                   <span className="px-1.5 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
-                    Playback Tier
+                    {tierUi.playbackTier}
                   </span>
                   <div className="grid grid-cols-2 gap-1">
                     <button
                       type="button"
-                      title="Full-Motion 4K Walkthrough"
+                      title={tierUi.fullMotion4kTitle}
                       aria-pressed={reVideoFormat === 'fullmotion'}
                       onClick={() => {
                         setReVideoFormat('fullmotion')
@@ -391,11 +532,11 @@ export function LongformChapterAnatomy({ variant, locale }: LongformChapterAnato
                           : 'text-slate-300 hover:bg-white/[0.06] hover:text-white'
                       }`}
                     >
-                      Full Motion 4K
+                      {tierUi.fullMotion4k}
                     </button>
                     <button
                       type="button"
-                      title="Same-Day Express 4K Cut"
+                      title={tierUi.express4kTitle}
                       aria-pressed={reVideoFormat === 'express'}
                       onClick={() => {
                         setReVideoFormat('express')
@@ -407,7 +548,7 @@ export function LongformChapterAnatomy({ variant, locale }: LongformChapterAnato
                           : 'text-slate-300 hover:bg-white/[0.06] hover:text-white'
                       }`}
                     >
-                      Express 4K
+                      {tierUi.express4k}
                     </button>
                   </div>
                 </div>
@@ -746,7 +887,7 @@ export function LongformChapterAnatomy({ variant, locale }: LongformChapterAnato
                   <div className="grid grid-cols-2 w-full sm:w-auto sm:inline-flex rounded-lg border border-white/10 bg-black/50 p-0.5 gap-0.5">
                     <button
                       type="button"
-                      title="Full-Motion (30 Clips)"
+                      title={tierUi.fullMotion30Clips}
                       data-testid="chapter2-format-fullmotion"
                       onClick={() => handleSwitchChapterStream('fullmotion', videoLang)}
                       className={`rounded-md px-2 py-1 text-[11px] font-semibold transition cursor-pointer text-center ${
@@ -755,11 +896,11 @@ export function LongformChapterAnatomy({ variant, locale }: LongformChapterAnato
                           : 'text-slate-300 hover:text-white'
                       }`}
                     >
-                      Full-Motion (30 Clips)
+                      {tierUi.fullMotion30Clips}
                     </button>
                     <button
                       type="button"
-                      title="Express 4K Cinema"
+                      title={tierUi.express4kCinema}
                       data-testid="chapter2-format-express"
                       onClick={() => handleSwitchChapterStream('express', videoLang)}
                       className={`rounded-md px-2 py-1 text-[11px] font-semibold transition cursor-pointer text-center ${
@@ -768,7 +909,7 @@ export function LongformChapterAnatomy({ variant, locale }: LongformChapterAnato
                           : 'text-slate-300 hover:text-white'
                       }`}
                     >
-                      Express 4K Cinema
+                      {tierUi.express4kCinema}
                     </button>
                   </div>
 

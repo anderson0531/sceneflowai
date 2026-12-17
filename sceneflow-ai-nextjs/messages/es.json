@@ -1529,8 +1529,8 @@
     "cta": "Abrir Estudio ($9)"
   },
   "metadata": {
-    "title": "SceneFlow Studio — Sistema operativo de IA para producción cinematográfica y de vídeo de marca blanca",
-    "description": "Dirige largometrajes, series de varios episodios, documentales y producciones de marca blanca para clientes generados con IA, garantizando la continuidad de los personajes, recorridos en 360° a resolución 8K y doblaje a más de 70 idiomas."
+    "title": "SceneFlow Studio - Creación de video con IA",
+    "description": "Transforma tus ideas en videos profesionales con automatización de flujo de trabajo impulsada por IA"
   },
   "nav": {
     "overview": "Descripción general",
@@ -4897,26 +4897,27 @@
     "whatIs": {
       "actNumber": "Acto 01",
       "eyebrow": "Qué es SceneFlow",
-      "headline": "Un estudio cinematográfico automatizado con IA para cine de larga duración con continuidad garantizada: no clips de 10 segundos.",
-      "summary": "Analice producciones en vivo de seis géneros y vea cómo SceneFlow consolida personajes, localizaciones, vestuario y narraciones en más de 70 idiomas, tanto en largometrajes de más de una hora como en series de varios episodios.",
+      "headline": "Cine de larga duración con continuidad coherente: no clips de 10 segundos generados por *prompts*.",
+      "summary": "Analice producciones en vivo de seis géneros y vea cómo SceneFlow consolida personajes, localizaciones, vestuario y doblaje en más de 70 idiomas, tanto en películas de más de una hora como en series de varios episodios.",
       "quickLinks": {
         "formats": "6 formatos jugables",
-        "continuity": "El arte de la continuidad en formatos de larga duración",
-        "howItWorks": "Ir a Cómo funciona",
+        "continuity": "El arte de la continuidad en formatos extensos",
+        "howItWorks": "Ir a cómo funciona",
         "monetize": "Ir a cómo monetizar"
       }
     },
     "howItWorks": {
       "actNumber": "Acto 02",
       "eyebrow": "Cómo funciona SceneFlow",
-      "headline": "Del concepto al storyboard listo para compartir en menos de 30 minutos, seguido de la producción automatizada del máster en 4K.",
-      "summary": "Recorra el flujo de trabajo de dos etapas Blueprint, las cuatro salas de estudio, la línea de producción dirigida de diez estaciones y el Studio Atlas interactivo.",
+      "headline": "Piloto automático desde el guion hasta el máster en 4K, con control plano a plano.",
+      "summary": "Pasa del concepto a un guion gráfico en formato 16:9 listo para compartir en menos de 30 minutos, ejecuta la producción automatizada de escenas y perfecciona cualquier plano cuando busques precisión.",
       "quickLinks": {
         "storyboard": "Storyboard de 30 minutos",
         "studioTour": "Recorrido por el estudio de 4 habitaciones",
         "productionLine": "Pipeline de 5 etapas",
         "studioAtlas": "Atlas de estudio interactivo",
-        "threeSteps": "Flujo en 3 Pasos"
+        "threeSteps": "Flujo de trabajo de 3 pasos",
+        "fullWalkthrough": "Concepto en vivo → Prueba promocional"
       }
     }
   },
@@ -5417,19 +5418,19 @@
     "ladderDisclosureTitle": "Escalera de ofertas de marca blanca ($29 / $149 / $599) y cálculo de créditos",
     "ladderDisclosureSubtitle": "Margen neto del 80 %–88 % · 0 % de participación en los ingresos · Desglose de 149 $ (Pro) y 599 $ (Scale)",
     "ladderEyebrow": "Economía unitaria de estudio de marca blanca · Escala de ofertas para clientes: $29 / $149 / $599",
-    "ladderTitle": "Conserva un margen neto del 80 % al 88 % en los formatos de autoservicio Blueprints, Express 4K y Full-Motion Films.",
+    "ladderTitle": "Conserve un margen neto del 80 % al 88 % en quioscos de autoservicio Blueprint, Express 4K y películas con movimiento completo.",
     "zeroRevShare": "Participación en los ingresos del 0 % (SceneFlow)",
     "creditTiersLink": "Niveles de crédito ($149 Pro · $599 Scale) →",
     "tiers": [
       {
         "price": "29 $",
-        "offer": "Pase Blueprint de pago",
+        "offer": "Pase Blueprint pagado",
         "badge": "Imán de prospectos autofinanciado",
         "compute": "~3,90 $ en computación",
         "pm": "0 min PM ($0)",
         "profit": "+$25 de beneficio neto",
         "margin": "Margen de ~86 %",
-        "detail": "Registro automatizado de clientes y puntuación estructurada de Blueprint y Audience Resonance™. Califica a los compradores y genera créditos para mejoras en la película."
+        "detail": "Captación automatizada de clientes y puntuación estructurada de Blueprint y Audience Resonance™. Califica a los compradores y genera créditos para mejoras en la película."
       },
       {
         "price": "149 $",
@@ -5443,39 +5444,75 @@
       },
       {
         "price": "599 $",
-        "offer": "Película 4K de acción real / Recorrido interactivo",
-        "badge": "Nivel insignia dirigido por el gerente de producto",
+        "offer": "Película en 4K de movimiento completo / Recorrido interactivo",
+        "badge": "Nivel insignia dirigido por el PM",
         "compute": "~34 $ en computación",
         "pm": "~90 min PM (~$88)",
         "profit": "+$477 de beneficio neto",
         "margin": "Margen de ~80 %",
-        "detail": "Escenas de movimiento completo Veo 3.1 dirigidas por el gestor del proyecto, montajes híbridos de acción real, escenificación virtual integral (4 paredes) y recorrido interactivo de la propiedad con locución en más de 70 idiomas."
+        "detail": "Escenas de movimiento completo Veo 3.1 supervisadas por el gestor del proyecto, montajes híbridos de acción real, escenografía virtual integral (4 paredes) y recorrido interactivo de la propiedad con locución en más de 70 idiomas."
       }
     ],
     "previewStorefrontDemo": "Vista previa de una tienda para clientes de marca blanca (Demo de 149 $) →",
-    "previewStorefrontShort": "Vista previa de una tienda para clientes de marca blanca →",
+    "previewStorefrontShort": "Vista previa de una tienda de cliente de marca blanca de muestra →",
     "proMath": {
       "title": "149 $/mes Operator Pro · 10 000 cr/mes",
-      "badge": "Paquete por volumen a $0,0100/cr desbloqueado",
+      "badge": "Paquete por volumen desbloqueado a $0,0100/cr",
       "item1Lead": "Recorrido Express 4K / Imágenes fijas y audio:",
-      "item1Body": "~600 créditos (coste de créditos de ~6–$9) + ~15 min de gestión → tarifa al cliente de $149 = +$131 netos (margen del ~88 %). Los 10 000 créditos mensuales incluidos cubren ~16 pedidos de clientes ($2384 brutos al mes).",
-      "item2Lead": "Película en 4K con movimiento completo / Recorrido interactivo:",
-      "item2Body": "~3.400 créditos (coste de ~34 $) + ~90 min de gestión de proyecto → 599 $ (tarifa al cliente) = +477 $ netos (margen de ~80 %). El primer pedido del cliente cubre tres veces el coste de Operator Pro."
+      "item1Body": "~600 cr (coste de créditos de ~6–$9) + ~15 min de gestión → tarifa al cliente de $149 = +$131 netos (margen del ~88 %). Los 10 000 cr/mes incluidos cubren ~16 pedidos de clientes ($2 384 brutos/mes).",
+      "item2Lead": "Película en 4K de movimiento completo / Recorrido interactivo:",
+      "item2Body": "~3.400 cr (~34 $ de coste en créditos) + ~90 min de gestión → 599 $ de tarifa al cliente = +477 $ netos (margen de ~80 %). El primer pedido del cliente cubre tres veces el coste de Operator Pro."
     },
     "scaleMath": {
-      "title": "$599/mes Agency Scale · 45.000 créditos/mes",
+      "title": "$599/mes Agency Scale · 45.000 cr/mes",
       "badge": "Asientos para las 10 p. m. · Dominio personalizado",
-      "item1Lead": "Selección exprés de gran volumen:",
-      "item1Body": "Los 45.000 créditos mensuales incluidos (a un coste combinado de ~0,0133 $ por crédito) permiten procesar ~75 pedidos Express 4K (~600 créditos cada uno) con una tarifa de cliente de 149 $, lo que genera unos ingresos brutos de 11.175 $ al mes con un reparto de ingresos del 0 %.",
+      "item1Lead": "Selección exprés de alto volumen:",
+      "item1Body": "Los 45.000 créditos mensuales incluidos (~0,0133 $ por crédito en paquete) permiten procesar ~75 pedidos Express 4K (~600 créditos cada uno) con una tarifa para el cliente de 149 $, lo que genera 11.175 $ brutos al mes con un reparto de ingresos del 0 %.",
       "item2Lead": "Selección mixta de agencias y firmas de corretaje de lujo:",
-      "item2Body": "10 recorridos 4K de movimiento completo (~34.000 créditos a 599 $) + 18 recorridos Express (~10.800 créditos a 149 $) = 8.672 $ brutos al mes, antes de las recargas de 250 $ por 25.000 créditos (0,0100 $ por crédito)."
+      "item2Body": "10 recorridos 4K de movimiento completo (~34.000 créditos a 599 $) + 18 recorridos Express (~10.800 créditos a 149 $) = 8.672 $ brutos al mes, antes de las recargas de 250 $ por 25.000 créditos (0,0100 $/crédito)."
     },
-    "realEstateHubEyebrow": "Verticales de Marca Blanca · Tours Inmobiliarios 8K 360°™ y Memorias",
-    "realEstateHubTitle": "Lanza un Estudio de Tours 8K 360°, Memorias en Video o Agencia Creativa",
-    "realEstateHubDesc": "Explora nuestras páginas verticales—incluyendo orbitadores 360° 8K interactivos, remodelaciones Antes/Después y narración de agente en EN/ES/JA/TH.",
-    "realEstateHubCta": "Bienes Raíces y Tours 8K 360°",
-    "memoirHubCta": "Memorias en Video",
-    "indieStudiosHubCta": "Estudios Indie y Marcas"
+    "realEstateHubEyebrow": "Verticales especializadas de marca blanca · Recorridos 360° en 8K y memorias inmobiliarias™",
+    "realEstateHubTitle": "Lanza un estudio de recorridos inmobiliarios 360° en 8K, un servicio de memorias de vida o una agencia independiente.",
+    "realEstateHubDesc": "Explora guías estratégicas específicas para el sector inmobiliario —que incluyen vistas interactivas de 360° en 8K, visualizaciones de remodelación «antes y después» y la función nativa Agent Sync (disponible en inglés, español, japonés y tailandés)— en nuestro centro de recursos para el sector.",
+    "realEstateHubCta": "Inmobiliaria y recorridos 360° en 8K",
+    "memoirHubCta": "Videomemorias",
+    "indieStudiosHubCta": "Indie & Brand Studios",
+    "modularAddons": {
+      "disclosureTitle": "Complementos modulares de marca blanca (tours adicionales, bóveda y plazas)",
+      "disclosureSubtitle": "150 créditos/mes para recorridos · +$15/100 GB de almacenamiento · $19/mes por pausa · +$29/mes por puesto",
+      "eyebrow": "Complementos modulares de marca blanca · Precios de entrada VSP",
+      "heading": "Escale portales alojados, bóvedas de continuidad y puestos de operador bajo demanda.",
+      "pricingNote": "Los VSP establecen de forma independiente los precios y los paquetes para los clientes.",
+      "items": [
+        {
+          "title": "Plazas activas para recorridos inmersivos",
+          "price": "150 cr/mes (~$1,50)",
+          "detail": "Por cada tour adicional de propiedad o cliente publicado que exceda los espacios incluidos en el nivel (15 en Pro · 60 en Scale). Reproducción sin coste de créditos."
+        },
+        {
+          "title": "Almacenamiento adicional en la bóveda de continuidad",
+          "price": "+15 $/mes por cada 100 GB",
+          "detail": "Amplía la retención de recursos y datos de clientes activos más allá del almacenamiento incluido (150 GB en Pro · 750 GB en Scale)."
+        },
+        {
+          "title": "Modo de pausa del alojamiento de Vault",
+          "price": "$19/mes",
+          "detail": "Mantenga los enlaces de la sala de visionado y las bóvedas de continuidad de los clientes alojados en modo de solo lectura durante los periodos de baja actividad estacional."
+        },
+        {
+          "title": "Dominio personalizado y licencias adicionales para gestores de proyectos",
+          "price": "Incluido en Scale · +29 $ por puesto",
+          "detail": "3 licencias en Operator Pro; 10 licencias para gestores de proyectos (PM), dominio personalizado y límites de crédito basados en RBAC en Agency Scale."
+        }
+      ]
+    },
+    "trustStrip": {
+      "zeroLoginWhiteLabel": "Marca blanca sin inicio de sesión",
+      "expressMotionFirewall": "Express 4K Motion Firewall",
+      "photosNeverTrainAi": "Las fotos de los clientes nunca se utilizan para entrenar a la IA."
+    },
+    "expand": "Expandir",
+    "collapse": "Contraer"
   },
   "immersiveTour": {
     "eyebrowPrimary": "Complemento inmobiliario opcional · SceneFlow Immersive Tour™",
@@ -5809,6 +5846,208 @@
           ]
         }
       }
+    }
+  },
+  "proofWalkthrough": {
+    "tracks": {
+      "overview": {
+        "shortTabLabel": "Prueba de extremo a extremo",
+        "cardSubtitle": "Concepto de la serie → Máster del promo de 60 segundos",
+        "badge": "Prueba integral en vivo · Producción real a la primera",
+        "heading": "Del concepto de la serie a la promo de emisión de 60 segundos: versión íntegra.",
+        "tagline": "Observa cómo se crea *The Meridian Protocol* en tiempo real a través de Series Room, Blueprint Room, el flujo de trabajo de escenas de 5 etapas (Preparación · Sonido · Visuales · Revisión · Entrega) y Promo Builder, culminando con el máster del tráiler cinematográfico de 60 segundos renderizado en la nube.",
+        "personaHighlight": "Un estudio que equilibra la velocidad de Social Creator (bases automatizadas + agentes 4×) con la precisión de Cinematic Creator (Shot Director + Production Mixer)."
+      },
+      "automation": {
+        "shortTabLabel": "Automatización y agentes",
+        "cardSubtitle": "Líneas base + 4× agentes (75 % más rápido)",
+        "badge": "Análisis a fondo 01 · Automatización",
+        "heading": "Análisis a fondo: Automatización y 4 agentes simultáneos",
+        "tagline": "Nunca empieces desde una página en blanco: escala desde la generación de una línea base hasta la ejecución de cuatro agentes en paralelo.",
+        "personaHighlight": "Diseñado para creadores de contenido social y de ritmo acelerado: reduce en un 75 % el tiempo de procesamiento de secuencias de 20 tomas sin perder la continuidad narrativa."
+      },
+      "review": {
+        "shortTabLabel": "Revisión y colaboración",
+        "cardSubtitle": "Audience Resonance · FlowDirector · Compartir",
+        "badge": "Análisis a fondo 02 · Calidad y colaboración",
+        "heading": "Análisis exhaustivo: Revisión, FlowDirector y colaboración",
+        "tagline": "Correcciones con un solo clic, inspección visual y uso compartido fluido con las partes interesadas.",
+        "personaHighlight": "Detecta a tiempo los momentos flojos, los fallos de continuidad y los problemas de sincronización labial, y obtén la aprobación del cliente o del equipo mediante un único enlace."
+      },
+      "director": {
+        "shortTabLabel": "Director y mezclador",
+        "cardSubtitle": "Directores de voz y texto · Production Mixer",
+        "badge": "Análisis a fondo 03 · El arte cinematográfico",
+        "heading": "Análisis a fondo: Control del director y Production Mixer",
+        "tagline": "Dirige cada escena y toma mediante voz o texto —iluminación, acción, emoción— y luego realiza la masterización en el Production Mixer.",
+        "personaHighlight": "Diseñado para creadores cinematográficos: control creativo total sobre el manejo de cámara, la interpretación, el diseño sonoro y el ritmo del montaje final."
+      }
+    },
+    "segments": {
+      "cold-open": {
+        "label": "Apertura en frío",
+        "description": "Clip promocional sin cortes de 10 segundos y hoja de ruta integral"
+      },
+      "series-room": {
+        "label": "Series Room",
+        "description": "Del concepto a la biblia de 5 episodios, coherencia narrativa frente a continuidad visual y resonancia de la serie."
+      },
+      "blueprint-room": {
+        "label": "Blueprint Room",
+        "description": "Tratamiento cinematográfico de 5 secciones, estilo artístico definido, índice de resonancia con la audiencia (80+) y director según el plan maestro."
+      },
+      "scene-pipeline": {
+        "label": "Flujo de trabajo de la escena (5 etapas)",
+        "description": "Guion de 26 escenas más preparación, sonido, elementos visuales, revisión y entrega, Scene Agent y agente de producción."
+      },
+      "promo-master": {
+        "label": "Creador de promos y máster de 60 segundos",
+        "description": "Crea una escena de tráiler para emisión, renderiza un MP4 en la nube y visualiza el máster íntegro de 60 segundos."
+      }
+    },
+    "chapters": {
+      "ch01-cold-open": {
+        "title": "Introducción directa y lo que estamos construyendo",
+        "lowerThirdTitle": "SceneFlow AI Studio",
+        "lowerThirdSubtitle": "Del concepto de serie en dos frases al máster del anuncio promocional para televisión"
+      },
+      "ch02-series-concept": {
+        "title": "Series Room: Del concepto a la biblia de 5 episodios",
+        "lowerThirdTitle": "Series Room",
+        "lowerThirdSubtitle": "Definir la sinopsis, el arco de la temporada y la biblia de la serie."
+      },
+      "ch03-story-vs-visual-continuity": {
+        "title": "Coherencia narrativa frente a continuidad visual",
+        "lowerThirdTitle": "Coherencia narrativa y continuidad visual",
+        "lowerThirdSubtitle": "Dos pilares distintos: canon argumental y referencias visuales fijas."
+      },
+      "ch04-series-resonance-handoff": {
+        "title": "Serie Audience Resonance y lanzamiento del episodio 1",
+        "lowerThirdTitle": "Serie Audience Resonance",
+        "lowerThirdSubtitle": "Validar el arco de la temporada, verificar la preparación para la publicación y lanzar el episodio 1."
+      },
+      "ch05-blueprint-treatment": {
+        "title": "Blueprint Room: Tratamiento, estilo artístico y audio",
+        "lowerThirdTitle": "Blueprint Room",
+        "lowerThirdSubtitle": "Tratamiento cinematográfico de 5 secciones, definición del estilo artístico y previsualización de la narración"
+      },
+      "ch06-blueprint-ar-director": {
+        "title": "Director de Blueprint Audience Resonance y Blueprint",
+        "lowerThirdTitle": "Audience Resonance (80+ Luz verde)",
+        "lowerThirdSubtitle": "Realizar iteraciones con el director de Blueprint antes de la producción."
+      },
+      "ch07-production-script-continuity": {
+        "title": "Production Stage: Guion, auditoría y continuidad visual",
+        "lowerThirdTitle": "Production Stage",
+        "lowerThirdSubtitle": "Guion completo de varias escenas, auditoría de pulido y Continuity Library"
+      },
+      "ch08-scene-shots-audio-multilang": {
+        "title": "El flujo de trabajo de escenas en 5 etapas: preparación, sonido, imagen, revisión y entrega.",
+        "lowerThirdTitle": "Flujo de trabajo de escenas de 5 etapas (26 escenas + promo)",
+        "lowerThirdSubtitle": "Preparación · Sonido · Imagen · Revisión · Entrega — Directo, Scene Agent o Agente de producción"
+      },
+      "ch09-promo-builder": {
+        "title": "Promo Builder: Monta un tráiler para emisión sin renderizar 20 escenas.",
+        "lowerThirdTitle": "Creador de promociones y Promo Agent",
+        "lowerThirdSubtitle": "Selecciona tomas de alto impacto y planifica automáticamente la narración y la música del tráiler."
+      },
+      "ch10-screening-mixer-render": {
+        "title": "Sala de proyección, Mezclador de producción y Renderizado MP4 en la nube",
+        "lowerThirdTitle": "Screening Room y renderizado en la nube",
+        "lowerThirdSubtitle": "Renderizado de promo MP4 para emisión, inspección de flujos y entrega multilingüe"
+      },
+      "ch11-promo-finale-outro": {
+        "title": "Máster promocional completo y sin cortes — The Meridian Protocol + Cierre",
+        "lowerThirdTitle": "The Meridian Protocol — Promoción oficial (primera toma)",
+        "lowerThirdSubtitle": "Desarrollado de principio a fin en SceneFlow AI · sceneflowai.studio"
+      },
+      "auto-ch01-baseline-cascade": {
+        "title": "Automatización base: Concepto → Serie → Blueprint → Guion detallado",
+        "lowerThirdTitle": "Baseline Automation — Cero páginas en blanco",
+        "lowerThirdSubtitle": "Concepto → Biblia de la serie → Tratamiento → Guion de 26 escenas con indicaciones de dirección"
+      },
+      "auto-ch02-production-agent": {
+        "title": "Agente de producción: Borrador frente a versión final y 4 ejecuciones simultáneas",
+        "lowerThirdTitle": "Agente de producción — Automatización de episodios completos",
+        "lowerThirdSubtitle": "Calidad de borrador frente a calidad final · Concurrencia cuádruple (reducción del tiempo del 75 %)"
+      },
+      "auto-ch03-scene-and-stage-agents": {
+        "title": "Scene Agent, Audio Agent, Stills Agent y Clips Agent",
+        "lowerThirdTitle": "Agentes de lote granulares por etapa",
+        "lowerThirdSubtitle": "Scene Agent · Audio Agent · Stills Agent · Clips Agent (Estándar frente a creativo)"
+      },
+      "auto-ch04-velocity-summary": {
+        "title": "De la base automatizada al control creativo selectivo",
+        "lowerThirdTitle": "Cuadruplica la productividad sin dependencia de proveedor",
+        "lowerThirdSubtitle": "Automatiza el 90% de la base · Dirige el 10% de los momentos estelares"
+      },
+      "rev-ch01-ar-series-blueprint": {
+        "title": "Audience Resonance: Series y Blueprint: Soluciones con un solo clic",
+        "lowerThirdTitle": "Audience Resonance (Serie y Blueprint)",
+        "lowerThirdSubtitle": "Desglose detallado de la puntuación · Soluciones con un solo clic para superar los 80 puntos"
+      },
+      "rev-ch02-ar-production-writers-room": {
+        "title": "Sala de guionistas: Ajustes escena por escena",
+        "lowerThirdTitle": "Production Stage — Revisión escena por escena",
+        "lowerThirdSubtitle": "Tarjetas de impacto de la sala de guionistas · Auditoría de continuidad de pulido · Agente Scene Director"
+      },
+      "rev-ch03-flowdirector-visual-review": {
+        "title": "FlowDirector: Revisión visual de imágenes fijas, clips y escenas renderizadas",
+        "lowerThirdTitle": "FlowDirector — Revisión visual inteligente",
+        "lowerThirdSubtitle": "Revisar fotogramas, clips y MP4 de la escena · Tomas de recuperación con un solo clic"
+      },
+      "rev-ch04-collaboration-sharing": {
+        "title": "Colaboración: Compartir enlaces de Series, Blueprint y Screening Room",
+        "lowerThirdTitle": "Colaboración entre el equipo y el cliente",
+        "lowerThirdSubtitle": "Enlaces para compartir sin contraseña entre series, Blueprint y Screening Room"
+      },
+      "dir-ch01-macro-directors": {
+        "title": "Director de la serie, Director de planos y Director de escenas",
+        "lowerThirdTitle": "Directores Cyan interactivos (de macro a escena)",
+        "lowerThirdSubtitle": "Director de la serie · Director · Director de escena — Notas de voz o escritas"
+      },
+      "dir-ch02-shot-director-craft": {
+        "title": "Shot Director: Dirección de iluminación, cámara, acción y emoción de los personajes",
+        "lowerThirdTitle": "Shot Director — Precisión paso a paso",
+        "lowerThirdSubtitle": "Modelado de la iluminación, movimiento de cámara, puesta en escena, acción y emoción del personaje"
+      },
+      "dir-ch03-production-mixer": {
+        "title": "Escena Production Mixer: Audio multipista, ritmo y salida maestra",
+        "lowerThirdTitle": "Escena Production Mixer (5. Entrega)",
+        "lowerThirdSubtitle": "Equilibrio de diálogos, narración, efectos de sonido y música · Ritmo elástico de clips · Renderizado multilingüe"
+      },
+      "dir-ch04-balance-automation-and-control": {
+        "title": "El equilibrio: la agilidad de los creadores de contenido social se une a la maestría cinematográfica de los directores.",
+        "lowerThirdTitle": "Automatización + Control del director",
+        "lowerThirdSubtitle": "Escala con 4 veces más agentes · Imágenes principales perfectas mediante voz o texto · sceneflowai.studio"
+      }
+    },
+    "ui": {
+      "switchAudioHint": "Cambia de pista de audio en tiempo real en 7 idiomas.",
+      "exampleSeriesLabel": "Serie de ejemplo: {title}",
+      "watchPromoMasterCta": "Ver máster del anuncio promocional sin cortes de 60 segundos ({timestamp})",
+      "allChaptersTab": "Todos los capítulos ({count})",
+      "chaptersUnit": "{count} ch",
+      "playTrackCta": "Jugar a {track} · {duration} · 7 idiomas",
+      "chapterOf": "Capítulo {current} de {total}",
+      "prev": "Anterior",
+      "next": "Siguiente",
+      "allWalkthroughChapters": "Todos los capítulos de la guía",
+      "trackChaptersHeading": "Capítulos de {track}",
+      "showAll": "Mostrar todo ({count})",
+      "play": "Reproducir",
+      "pause": "Pausa",
+      "previousChapter": "Capítulo anterior",
+      "nextChapter": "Siguiente capítulo",
+      "mute": "Silenciar",
+      "unmute": "Activar el sonido",
+      "toggleCaptions": "Activar/desactivar subtítulos (7 idiomas)",
+      "ccLabel": "CC",
+      "enterFullscreen": "Entrar en pantalla completa",
+      "exitFullscreen": "Salir de pantalla completa",
+      "tracksAriaLabel": "Pistas de demostración y recorrido de estudio en vivo",
+      "segmentsAriaLabel": "Recorrido por los segmentos del flujo de trabajo",
+      "scrubberAriaLabel": "Control deslizante de la línea de tiempo de capítulos"
     }
   }
 }

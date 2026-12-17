@@ -991,8 +991,14 @@ export function VideoServicesSpotlightSection() {
 
         {/* Modular White-Label Platform Add-Ons (Collapsed on mobile, full 4-col grid on md+) */}
         <MobileDisclosure
-          title="Modular White-Label Add-Ons (Extra Tours, Vault & Seats)"
-          subtitle={localizeMoneyText('150 cr/mo tour slots · +$15/100 GB storage · $19/mo pause · +$29/PM seat')}
+          title={trX(
+            'modularAddons.disclosureTitle',
+            'Modular White-Label Add-Ons (Extra Tours, Vault & Seats)'
+          )}
+          subtitle={trX(
+            'modularAddons.disclosureSubtitle',
+            '150 cr/mo tour slots · +$15/100 GB storage · $19/mo pause · +$29/PM seat'
+          )}
           badge="4"
           icon={<Layers className="h-4 w-4 text-cyan-300" aria-hidden />}
           locale={locale}
@@ -1004,50 +1010,66 @@ export function VideoServicesSpotlightSection() {
             <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
               <div>
                 <p className="!mb-0 text-[11px] font-bold uppercase tracking-[0.16em] text-cyan-300">
-                  Modular White-Label Add-Ons · VSP Input Pricing
+                  {trX('modularAddons.eyebrow', 'Modular White-Label Add-Ons · VSP Input Pricing')}
                 </p>
                 <h3 className="mt-1 text-base sm:text-lg font-bold text-white">
-                  Scale Hosted Portals, Continuity Vaults &amp; Operator Seats on Demand
+                  {trX(
+                    'modularAddons.heading',
+                    'Scale Hosted Portals, Continuity Vaults & Operator Seats on Demand'
+                  )}
                 </h3>
               </div>
               <span className="rounded-md bg-amber-500/10 px-2.5 py-1 text-[10px] font-semibold text-amber-200">
-                VSPs set client pricing &amp; bundles independently
+                {trX(
+                  'modularAddons.pricingNote',
+                  'VSPs set client pricing & bundles independently'
+                )}
               </span>
             </div>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
               {[
                 {
+                  idx: 0,
                   title: 'Active Immersive Tour Slots',
                   price: '150 cr/mo (~$1.50)',
-                  detail: 'Per extra published property/client tour above included tier slots (15 in Pro · 60 in Scale). 0 cr playback.',
+                  detail:
+                    'Per extra published property/client tour above included tier slots (15 in Pro · 60 in Scale). 0 cr playback.',
                 },
                 {
+                  idx: 1,
                   title: 'Extra Continuity Vault Storage',
                   price: '+$15/mo per 100 GB',
-                  detail: 'Expand active client asset & cast retention beyond included storage (150 GB Pro · 750 GB Scale).',
+                  detail:
+                    'Expand active client asset & cast retention beyond included storage (150 GB Pro · 750 GB Scale).',
                 },
                 {
+                  idx: 2,
                   title: 'Vault Hosting Pause Mode',
                   price: '$19/mo',
-                  detail: 'Keep client Screening Room links and Continuity Vaults hosted read-only during seasonal lulls.',
+                  detail:
+                    'Keep client Screening Room links and Continuity Vaults hosted read-only during seasonal lulls.',
                 },
                 {
+                  idx: 3,
                   title: 'Custom Domain & Extra PM Seats',
                   price: 'Included in Scale · +$29/seat',
-                  detail: '3 seats in Operator Pro, 10 PM seats + Custom Domain & RBAC credit guardrails in Agency Scale.',
+                  detail:
+                    '3 seats in Operator Pro, 10 PM seats + Custom Domain & RBAC credit guardrails in Agency Scale.',
                 },
               ].map((addon) => (
                 <div
-                  key={addon.title}
+                  key={addon.idx}
                   className="flex flex-col justify-between rounded-xl border border-white/10 bg-slate-950/75 p-4"
                 >
                   <div>
-                    <div className="text-xs font-bold text-white">{addon.title}</div>
+                    <div className="text-xs font-bold text-white">
+                      {trX(`modularAddons.items.${addon.idx}.title`, addon.title)}
+                    </div>
                     <div className="mt-1 text-xs font-semibold text-emerald-300">
-                      {localizeMoneyText(addon.price)}
+                      {trX(`modularAddons.items.${addon.idx}.price`, addon.price)}
                     </div>
                     <p className="!mb-0 mt-1.5 text-[11px] leading-relaxed text-slate-400">
-                      {addon.detail}
+                      {trX(`modularAddons.items.${addon.idx}.detail`, addon.detail)}
                     </p>
                   </div>
                 </div>
@@ -1128,12 +1150,12 @@ export function VideoServicesSpotlightSection() {
         <div className="mt-4 flex flex-wrap items-center justify-center gap-x-4 gap-y-1.5 rounded-xl border border-cyan-500/20 bg-slate-900/60 px-4 py-2.5 text-[11px] font-medium text-slate-300">
           <span className="inline-flex items-center gap-1.5 text-cyan-200 font-semibold">
             <Lock className="h-3.5 w-3.5 shrink-0 text-cyan-400" aria-hidden />
-            Zero-Login White-Label
+            {trX('trustStrip.zeroLoginWhiteLabel', 'Zero-Login White-Label')}
           </span>
           <span className="text-slate-600" aria-hidden>·</span>
-          <span>Express 4K Motion Firewall</span>
+          <span>{trX('trustStrip.expressMotionFirewall', 'Express 4K Motion Firewall')}</span>
           <span className="text-slate-600" aria-hidden>·</span>
-          <span>Client Photos Never Train AI</span>
+          <span>{trX('trustStrip.photosNeverTrainAi', 'Client Photos Never Train AI')}</span>
         </div>
 
         {/* Progressive Disclosure: Full Agency Operating Kit, White-Label Portal & Delivery Workflow */}
@@ -1144,10 +1166,10 @@ export function VideoServicesSpotlightSection() {
               <span>{copy.playbooksHeading} · {copy.workflowHeading}</span>
             </span>
             <span className="rounded-lg border border-white/15 bg-white/5 px-2.5 py-1 text-xs font-medium text-gray-300 group-open:hidden">
-              Expand
+              {trX('expand', 'Expand')}
             </span>
             <span className="hidden rounded-lg border border-white/15 bg-white/5 px-2.5 py-1 text-xs font-medium text-gray-300 group-open:inline">
-              Collapse
+              {trX('collapse', 'Collapse')}
             </span>
           </summary>
 

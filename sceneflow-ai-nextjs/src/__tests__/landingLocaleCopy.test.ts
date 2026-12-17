@@ -137,6 +137,14 @@ describe('landing locale copy', () => {
       'studioAcademy.title',
       'studioAcademy.jitMap.title',
       'studioAcademy.scriptBlocks.0.narration',
+      'landingActs.howItWorks.quickLinks.fullWalkthrough',
+      'proofWalkthrough.tracks.overview.heading',
+      'proofWalkthrough.tracks.automation.shortTabLabel',
+      'proofWalkthrough.tracks.review.heading',
+      'proofWalkthrough.tracks.director.heading',
+      'proofWalkthrough.ui.watchPromoMasterCta',
+      'videoServicesExtras.modularAddons.heading',
+      'videoServicesExtras.trustStrip.photosNeverTrainAi',
     ] as const
     for (const code of ['es', 'pt', 'hi', 'zh-CN', 'ar', 'th', 'ja', 'ko', 'de', 'fr', 'it', 'nl', 'ru']) {
       const localeMessages = JSON.parse(readFileSync(join(ROOT, `${code}.json`), 'utf8')) as Record<
