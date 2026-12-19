@@ -35,6 +35,7 @@ import {
 import { sanitizeBlueprintARForShare, type SharedBlueprintARSnapshot } from '@/lib/blueprint/sanitizeShareAR'
 import type {
   BlueprintClientClarificationDraft,
+  BlueprintContinuityReferencePhoto,
   BlueprintFeedbackSections,
   BlueprintGuestFeedbackItem,
   BlueprintSessionPayload,
@@ -150,6 +151,113 @@ export async function sendAutomatedClientPortalEmail(input: {
   }
 }
 
+export interface BeatMatchedReferenceImage {
+  referenceId: number
+  imageUrl: string
+  subjectDescription: string
+  slotType: 'character' | 'location' | 'prop'
+  slotName: string
+}
+
+/**
+ * Matches customer-uploaded Continuity Reference Photos (cast, locations, props)
+ * against a storyboard beat's characters, setting hint, title, and synopsis.
+ * Returns up to 4 reference images ready to pass to `generateImageWithGemini`.
+ */
+export function matchContinuityReferencesForBeat(
+  beat: Record<string, any>,
+  continuityPhotos?: BlueprintContinuityReferencePhoto[] | null
+): BeatMatchedReferenceImage[] {
+  if (!Array.isArray(continuityPhotos) || continuityPhotos.length === 0) return []
+
+  const beatCharNames = [
+    ...(Array.isArray(beat?.characters) ? beat.characters : []),
+    ...(Array.isArray(beat?.keyCharacters) ? beat.keyCharacters : []),
+  ]
+    .map((c: unknown) => String(c || '').trim().toLowerCase())
+    .filter(Boolean)
+
+  const haystack = [
+    String(beat?.title || ''),
+    String(beat?.synopsis || ''),
+    String(beat?.intent || ''),
+    String(beat?.settingHint || ''),
+    ...beatCharNames,
+  ]
+    .join(' ')
+    .toLowerCase()
+
+  const matched: BeatMatchedReferenceImage[] = []
+  const usedUrls = new Set<string>()
+
+  const matchesName = (rawName: string): boolean => {
+    const clean = rawName.trim().toLowerCase()
+    if (!clean) return false
+    // Strip age qualifiers like "Maria (Age 25)" -> "maria"
+    const base = clean.replace(/\s*\([^)]*\)\s*/g, ' ').trim()
+    if (haystack.includes(clean) || (base.length >= 3 && haystack.includes(base))) {
+      return true
+    }
+    const tokens = base.split(/\s+/).filter((t) => t.length >= 3)
+    if (tokens.length > 0 && beatCharNames.some((bn) => tokens.some((tok) => bn.includes(tok)))) {
+      return true
+    }
+    return false
+  }
+
+  // Prioritize up to 2 matching characters, then 1 matching location, then 1 matching prop (max 4 total)
+  const chars = continuityPhotos.filter((p) => p.slotType === 'character')
+  const locs = continuityPhotos.filter((p) => p.slotType === 'location')
+  const props = continuityPhotos.filter((p) => p.slotType === 'prop')
+
+  for (const c of chars) {
+    if (matched.length >= 2) break
+    if (!c.imageUrl || usedUrls.has(c.imageUrl)) continue
+    if (matchesName(c.slotName)) {
+      usedUrls.add(c.imageUrl)
+      matched.push({
+        referenceId: matched.length + 1,
+        imageUrl: c.imageUrl,
+        subjectDescription: `Real subject photo reference for "${c.slotName}" — preserve exact facial identity, age, hair, and likeness`,
+        slotType: 'character',
+        slotName: c.slotName,
+      })
+    }
+  }
+
+  for (const l of locs) {
+    if (matched.length >= 3) break
+    if (!l.imageUrl || usedUrls.has(l.imageUrl)) continue
+    if (matchesName(l.slotName)) {
+      usedUrls.add(l.imageUrl)
+      matched.push({
+        referenceId: matched.length + 1,
+        imageUrl: l.imageUrl,
+        subjectDescription: `Real location photo reference for "${l.slotName}" — preserve architectural layout, decor, and environment`,
+        slotType: 'location',
+        slotName: l.slotName,
+      })
+    }
+  }
+
+  for (const p of props) {
+    if (matched.length >= 4) break
+    if (!p.imageUrl || usedUrls.has(p.imageUrl)) continue
+    if (matchesName(p.slotName)) {
+      usedUrls.add(p.imageUrl)
+      matched.push({
+        referenceId: matched.length + 1,
+        imageUrl: p.imageUrl,
+        subjectDescription: `Real object/prop reference for "${p.slotName}" — include this exact item accurately`,
+        slotType: 'prop',
+        slotName: p.slotName,
+      })
+    }
+  }
+
+  return matched
+}
+
 export async function illustrateTreatmentBeatsForClientShare(input: {
   ownerUserId: string
   projectId: string
@@ -157,6 +265,7 @@ export async function illustrateTreatmentBeatsForClientShare(input: {
   storyLocale?: string
   beatIndices?: number[]
   maxBeats?: number
+  continuityReferencePhotos?: BlueprintContinuityReferencePhoto[]
 }): Promise<{ treatment: Record<string, any>; generatedCount: number; heroImageUrl?: string }> {
   const {
     ownerUserId,
@@ -165,6 +274,7 @@ export async function illustrateTreatmentBeatsForClientShare(input: {
     storyLocale = 'en',
     beatIndices,
     maxBeats = MAX_INITIAL_STORYBOARD_BEATS,
+    continuityReferencePhotos,
   } = input
 
   const rawBeats = Array.isArray(treatment?.beats) ? treatment.beats : []
@@ -239,11 +349,19 @@ export async function illustrateTreatmentBeatsForClientShare(input: {
         rawSetting ? englishForModel(rawSetting, storyLocale) : Promise.resolve(''),
       ])
 
+      const matchedRefs = matchContinuityReferencesForBeat(beat, continuityReferencePhotos)
+      const hasCharacterRef = matchedRefs.some((r) => r.slotType === 'character')
+      const referenceDirective =
+        matchedRefs.length > 0
+          ? `Ground the visual likeness strictly in the attached real reference photo(s) (${matchedRefs.map((r) => `${r.slotType}: ${r.slotName}`).join(', ')}).`
+          : ''
+
       const prompt = [
         `Cinematic 16:9 storyboard keyframe illustration for Chapter ${idx + 1}: "${rawTitle}".`,
         enSynopsis ? `Scene action: ${enSynopsis}` : '',
         era ? `Historical era / character age context: ${era}.` : '',
         enSetting ? `Setting: ${enSetting}.` : '',
+        referenceDirective,
         `Visual style & tone: ${tone}.`,
         'Expressive cinematic framing, rich natural lighting, zero text overlays, zero watermarks.',
       ]
@@ -254,7 +372,16 @@ export async function illustrateTreatmentBeatsForClientShare(input: {
         aspectRatio: '16:9',
         imageSize: '1K',
         quality: 'fast',
-        skipFaceMesh: true,
+        skipFaceMesh: !hasCharacterRef,
+        ...(matchedRefs.length > 0
+          ? {
+              referenceImages: matchedRefs.map((r) => ({
+                referenceId: r.referenceId,
+                imageUrl: r.imageUrl,
+                subjectDescription: r.subjectDescription,
+              })),
+            }
+          : {}),
       })
 
       const uploadedUrl = await uploadBlobFn!(
@@ -495,6 +622,7 @@ export async function provisionAutomatedBlueprintShareFromIntake(input: {
   customerEmail?: string | null
   targetAudience?: string
   brandProfileSnapshot: BrandProfileSnapshot
+  vertical?: string
   maxBlueprintRevisions?: number
   maxArIterations?: number
   blueprintDepositUsd?: number
@@ -504,13 +632,21 @@ export async function provisionAutomatedBlueprintShareFromIntake(input: {
   occasionId?: string
   showcaseOrderId?: string
   origin?: string
+  /**
+   * When true (async Inngest path), creates the Blueprint share shell immediately
+   * with `provisioningStatus: 'building'` and defers beat illustrations, AR, TTS,
+   * and customer email to `processClientBlueprintProvision`.
+   */
+  deferHeavyWork?: boolean
 }): Promise<{
+  shareSessionId?: string
   shareToken: string
   shareUrl: string
   guestShareToken: string
   guestShareUrl: string
   treatment: Record<string, any>
   arSnapshot: SharedBlueprintARSnapshot | null
+  deferred?: boolean
 }> {
   const maxRevisions = Math.min(
     8,
@@ -522,27 +658,58 @@ export async function provisionAutomatedBlueprintShareFromIntake(input: {
   )
   const depositUsd = input.blueprintDepositUsd ?? DEFAULT_CLIENT_BLUEPRINT_DEPOSIT_USD
 
-  // 1 & 2. Auto-illustrate beat storyboard keyframes and run initial Audience Resonance pass in parallel
-  const [illustrated, arSnapshot] = await Promise.all([
-    illustrateTreatmentBeatsForClientShare({
-      ownerUserId: input.ownerUserId,
-      projectId: input.projectId,
-      treatment: input.treatment,
-      storyLocale: input.locale === 'zh-CN' ? 'zh' : input.locale,
-      maxBeats: MAX_INITIAL_STORYBOARD_BEATS,
-    }),
-    runAutomatedClientAudienceResonance({
-      ownerUserId: input.ownerUserId,
-      projectId: input.projectId,
-      treatment: input.treatment,
-      locale: input.locale,
-      targetAudienceText: input.targetAudience,
-      iterationNumber: 1,
-    }).then((res) => res.snapshot).catch((arErr): SharedBlueprintARSnapshot | null => {
-      console.warn('[automatedClientBlueprint] Initial AR pass warning:', arErr)
-      return null
-    }),
-  ])
+  const deliveryCfg = input.brandProfileSnapshot?.blueprintDeliveryConfig
+  const allowPhotoLikenessIteration =
+    typeof deliveryCfg?.allowPhotoLikenessIteration === 'boolean'
+      ? deliveryCfg.allowPhotoLikenessIteration
+      : true
+  const storyboardMp4Policy = deliveryCfg?.storyboardMp4Policy ?? 'watermarked_preview'
+  const storyboardMp4AddonPriceUsd =
+    typeof deliveryCfg?.storyboardMp4AddonPriceUsd === 'number'
+      ? deliveryCfg.storyboardMp4AddonPriceUsd
+      : 99
+  const storyboardMp4CheckoutUrl = deliveryCfg?.storyboardMp4CheckoutUrl ?? null
+  const autoProvisionContinuityOnApprove = Boolean(
+    deliveryCfg?.autoProvisionContinuityOnApprove ?? false
+  )
+  const showcaseMap = deliveryCfg?.sampleShowcaseVideos || {}
+  const sampleShowcaseVideo =
+    (input.vertical && showcaseMap[input.vertical]) || showcaseMap.default || null
+
+  // 1 & 2. Run beat illustrations + initial AR immediately unless deferred to Inngest
+  let illustrated: { treatment: Record<string, any>; generatedCount: number; heroImageUrl?: string } = {
+    treatment: input.treatment,
+    generatedCount: 0,
+    heroImageUrl: resolveBlueprintHeroImageUrl(input.treatment) ?? undefined,
+  }
+  let arSnapshot: SharedBlueprintARSnapshot | null = null
+
+  if (!input.deferHeavyWork) {
+    const [illRes, arRes] = await Promise.all([
+      illustrateTreatmentBeatsForClientShare({
+        ownerUserId: input.ownerUserId,
+        projectId: input.projectId,
+        treatment: input.treatment,
+        storyLocale: input.locale === 'zh-CN' ? 'zh' : input.locale,
+        maxBeats: MAX_INITIAL_STORYBOARD_BEATS,
+      }),
+      runAutomatedClientAudienceResonance({
+        ownerUserId: input.ownerUserId,
+        projectId: input.projectId,
+        treatment: input.treatment,
+        locale: input.locale,
+        targetAudienceText: input.targetAudience,
+        iterationNumber: 1,
+      })
+        .then((res) => res.snapshot)
+        .catch((arErr): SharedBlueprintARSnapshot | null => {
+          console.warn('[automatedClientBlueprint] Initial AR pass warning:', arErr)
+          return null
+        }),
+    ])
+    illustrated = illRes
+    arSnapshot = arRes
+  }
 
   // 3. Create white-label Client Blueprint Share session with separate primary vs guest comment-only tokens
   const shareToken = crypto.randomBytes(24).toString('base64url')
@@ -588,11 +755,23 @@ export async function provisionAutomatedBlueprintShareFromIntake(input: {
         : {}),
       ...(input.occasionId ? { occasionId: input.occasionId } : {}),
       ...(input.showcaseOrderId ? { showcaseOrderId: input.showcaseOrderId } : {}),
+      ...(input.vertical ? { vertical: input.vertical } : {}),
+      allowPhotoLikenessIteration,
+      storyboardMp4Policy,
+      storyboardMp4AddonPriceUsd,
+      storyboardMp4CheckoutUrl,
+      autoProvisionContinuityOnApprove,
+      ...(sampleShowcaseVideo ? { sampleShowcaseVideo } : {}),
+      provisioningStatus: input.deferHeavyWork ? 'building' : 'ready',
       approvalStatus: 'pending_review',
       brandProfileSnapshot: input.brandProfileSnapshot,
     },
     ownerDisplayName: input.brandProfileSnapshot.brandName || input.ownerDisplayName || 'Studio Producer',
-    sectionAudioStatus: isGeminiTtsConfigured() ? 'idle' : 'skipped',
+    sectionAudioStatus: isGeminiTtsConfigured()
+      ? input.deferHeavyWork
+        ? 'pending'
+        : 'idle'
+      : 'skipped',
     sectionAudioLanguage: reviewLang,
     sectionAudioVoiceId: DEFAULT_BLUEPRINT_GEMINI_VOICE,
     sectionAudioByLanguage: {},
@@ -610,6 +789,23 @@ export async function provisionAutomatedBlueprintShareFromIntake(input: {
     payload: sharePayload as unknown as Record<string, unknown>,
   })
 
+  const baseOrigin = (input.origin || getAppBaseUrl()).replace(/\/$/, '')
+  const shareUrl = `${baseOrigin}/blueprint/share/${shareToken}?lang=${encodeURIComponent(input.locale)}`
+  const guestShareUrl = `${baseOrigin}/blueprint/share/${guestShareToken}?lang=${encodeURIComponent(input.locale)}`
+
+  if (input.deferHeavyWork) {
+    return {
+      shareSessionId: createdShare?.id ? String(createdShare.id) : undefined,
+      shareToken,
+      shareUrl,
+      guestShareToken,
+      guestShareUrl,
+      treatment: illustrated.treatment,
+      arSnapshot: null,
+      deferred: true,
+    }
+  }
+
   // 4. Trigger narrated section audio generation (best-effort, non-blocking on failure)
   if (isGeminiTtsConfigured() && createdShare?.id) {
     try {
@@ -623,10 +819,6 @@ export async function provisionAutomatedBlueprintShareFromIntake(input: {
       console.warn('[automatedClientBlueprint] Auto TTS generation skipped:', ttsErr)
     }
   }
-
-  const baseOrigin = (input.origin || getAppBaseUrl()).replace(/\/$/, '')
-  const shareUrl = `${baseOrigin}/blueprint/share/${shareToken}?lang=${encodeURIComponent(input.locale)}`
-  const guestShareUrl = `${baseOrigin}/blueprint/share/${guestShareToken}?lang=${encodeURIComponent(input.locale)}`
 
   // 5. Email automated Illustrated & Narrated Blueprint Review link to the customer
   await sendAutomatedClientPortalEmail({
@@ -645,12 +837,72 @@ export async function provisionAutomatedBlueprintShareFromIntake(input: {
   })
 
   return {
+    shareSessionId: createdShare?.id ? String(createdShare.id) : undefined,
     shareToken,
     shareUrl,
     guestShareToken,
     guestShareUrl,
     treatment: illustrated.treatment,
     arSnapshot,
+    deferred: false,
+  }
+}
+
+/**
+ * Durable step helpers invoked by Inngest `processClientBlueprintProvision` so
+ * beat illustrations, AR scoring, TTS narration, and customer email run in
+ * separate resilient serverless steps with zero HTTP timeout risk.
+ */
+export async function persistProvisionedBlueprintArtifacts(input: {
+  shareSessionId: string
+  projectId: string
+  treatment: Record<string, any>
+  heroImageUrl?: string
+  arSnapshot?: SharedBlueprintARSnapshot | null
+  provisioningStatus?: 'building' | 'ready' | 'failed'
+  provisioningError?: string | null
+}): Promise<void> {
+  const session = await CollabSession.findByPk(input.shareSessionId)
+  if (session) {
+    const prev = (session.payload || {}) as unknown as BlueprintSessionPayload
+    const nextPayload: BlueprintSessionPayload = {
+      ...prev,
+      treatment: input.treatment,
+      ...(input.heroImageUrl ? { heroImageUrl: input.heroImageUrl } : {}),
+      ...(input.arSnapshot !== undefined
+        ? {
+            blueprintAudienceResonance: input.arSnapshot,
+            audienceDefinition: input.arSnapshot?.analysis?.audienceDefinition ?? prev.audienceDefinition ?? null,
+          }
+        : {}),
+      shareSettings: {
+        ...(prev.shareSettings || {}),
+        ...(input.arSnapshot
+          ? { arIterationsUsed: Math.max(1, Number(prev.shareSettings?.arIterationsUsed || 0)) }
+          : {}),
+        ...(input.provisioningStatus ? { provisioningStatus: input.provisioningStatus } : {}),
+        ...(input.provisioningError !== undefined
+          ? { provisioningError: input.provisioningError }
+          : {}),
+      },
+    }
+    await CollabSession.update(
+      { payload: nextPayload as unknown as Record<string, unknown> },
+      { where: { id: input.shareSessionId } }
+    )
+  }
+
+  const project = await Project.findByPk(input.projectId).catch(() => null)
+  if (project) {
+    const md = (project.metadata || {}) as Record<string, unknown>
+    await project.update({
+      metadata: {
+        ...md,
+        filmTreatmentVariant: input.treatment,
+        variants: [input.treatment],
+        ...(input.arSnapshot ? { blueprintAudienceResonance: input.arSnapshot } : {}),
+      },
+    })
   }
 }
 
@@ -1012,6 +1264,7 @@ export async function applyConfirmedCustomerBlueprintRevision(input: {
       storyLocale,
       beatIndices: changedBeatIndices,
       maxBeats: MAX_REVISED_STORYBOARD_BEATS,
+      continuityReferencePhotos: payload.continuityReferencePhotos,
     })
     nextTreatment = reillustrated.treatment
   }
@@ -1542,4 +1795,182 @@ export async function notifyPrimaryCustomerOfGuestFeedback(input: {
     ctaLabel: 'Review & Filter Comment',
     ctaUrl: shareUrl,
   })
+}
+
+/**
+ * Re-illustrates matched storyboard chapters using the customer's uploaded real
+ * Continuity reference photos (characters, locations, props), consuming 1 Blueprint
+ * iteration so family/team stakeholders see true subject likeness before committing
+ * to full Production or downloading a standalone 1080p Storyboard MP4.
+ */
+export async function applyCustomerContinuityPhotosIteration(input: {
+  token: string
+  locale?: string
+  origin?: string
+}): Promise<
+  | {
+      ok: true
+      treatment: Record<string, any>
+      generatedCount: number
+      roundsUsed: number
+      maxFeedbackRounds: number
+      continuityReferencePhotos: BlueprintContinuityReferencePhoto[]
+    }
+  | { ok: false; status: number; error: string }
+> {
+  const resolved = await resolvePrimaryCustomerBlueprintSession(input.token)
+  if (!resolved.ok) return resolved
+  const { session, payload } = resolved
+
+  const allowPhotoIteration =
+    payload.shareSettings?.allowPhotoLikenessIteration !== false &&
+    payload.shareSettings?.brandProfileSnapshot?.blueprintDeliveryConfig
+      ?.allowPhotoLikenessIteration !== false
+  if (!allowPhotoIteration) {
+    return {
+      ok: false,
+      status: 403,
+      error: 'Photo-likeness Blueprint iterations are not enabled for this link.',
+    }
+  }
+
+  if (payload.shareSettings?.approvalStatus === 'approved') {
+    return {
+      ok: false,
+      status: 409,
+      error: 'BLUEPRINT_LOCKED: This Blueprint has already been approved.',
+    }
+  }
+  if (isBlueprintRoundLimitReached(payload.shareSettings)) {
+    return {
+      ok: false,
+      status: 409,
+      error: 'ROUND_LIMIT_REACHED: All included automated Blueprint iterations have been used.',
+    }
+  }
+
+  const photos = Array.isArray(payload.continuityReferencePhotos)
+    ? payload.continuityReferencePhotos.filter((p) => Boolean(p?.imageUrl))
+    : []
+  if (photos.length === 0) {
+    return {
+      ok: false,
+      status: 400,
+      error: 'Please upload at least one character, location, or object photo first.',
+    }
+  }
+
+  const ownerUserId = String((session as { owner_user_id?: string }).owner_user_id || '')
+  const projectId = String((session as { project_id?: string }).project_id || payload.projectId || '')
+  if (!ownerUserId || !projectId) {
+    return { ok: false, status: 400, error: 'Session is missing owner or project reference' }
+  }
+
+  const treatment = (payload.treatment || {}) as Record<string, any>
+  const rawBeats: Record<string, any>[] = Array.isArray(treatment.beats) ? treatment.beats : []
+  if (rawBeats.length === 0) {
+    return { ok: false, status: 400, error: 'Blueprint has no storyboard chapters to illustrate' }
+  }
+
+  // Match beats that reference uploaded characters/locations/props; fall back to first N chapters
+  // if names differ slightly so the customer always receives personalized illustrations.
+  const matchedIndices: number[] = []
+  rawBeats.forEach((beat, idx) => {
+    if (matchContinuityReferencesForBeat(beat, photos).length > 0) {
+      matchedIndices.push(idx)
+    }
+  })
+  const targetIndices =
+    matchedIndices.length > 0
+      ? matchedIndices.slice(0, MAX_REVISED_STORYBOARD_BEATS)
+      : rawBeats.map((_, idx) => idx).slice(0, MAX_REVISED_STORYBOARD_BEATS)
+
+  const activeLocale = resolveClientPortalLocale(
+    input.locale || payload.sectionAudioLanguage || 'en'
+  )
+  const storyLocale = activeLocale === 'zh-CN' ? 'zh' : activeLocale
+
+  const illustrated = await illustrateTreatmentBeatsForClientShare({
+    ownerUserId,
+    projectId,
+    treatment,
+    storyLocale,
+    beatIndices: targetIndices,
+    maxBeats: MAX_REVISED_STORYBOARD_BEATS,
+    continuityReferencePhotos: photos,
+  })
+
+  const nextRoundsUsed = Number(payload.shareSettings?.roundsUsed ?? 0) + 1
+  const maxFeedbackRounds = Number(
+    payload.shareSettings?.maxFeedbackRounds ?? DEFAULT_MAX_AUTOMATED_BLUEPRINT_REVISIONS
+  )
+  const updatedPhotos = photos.map((p) => ({
+    ...p,
+    appliedInIteration: nextRoundsUsed,
+  }))
+
+  const nextPayload: BlueprintSessionPayload = {
+    ...payload,
+    treatment: illustrated.treatment,
+    heroImageUrl: illustrated.heroImageUrl ?? payload.heroImageUrl,
+    continuityReferencePhotos: updatedPhotos,
+    shareSettings: {
+      ...(payload.shareSettings || {}),
+      roundsUsed: nextRoundsUsed,
+    },
+  }
+
+  await CollabSession.update(
+    { payload: nextPayload as unknown as Record<string, unknown> },
+    { where: { id: sessionDbId(session) } }
+  )
+
+  const project = await Project.findByPk(projectId).catch(() => null)
+  if (project) {
+    const md = (project.metadata || {}) as Record<string, unknown>
+    const co = (md.clientOrder || {}) as Record<string, unknown>
+    await project.update({
+      metadata: {
+        ...md,
+        filmTreatmentVariant: illustrated.treatment,
+        variants: [illustrated.treatment],
+        clientOrder: {
+          ...co,
+          revisionCount: nextRoundsUsed,
+          lastClientActivityAt: new Date().toISOString(),
+        },
+      },
+    })
+  }
+
+  const brandName =
+    payload.shareSettings?.brandProfileSnapshot?.brandName ||
+    payload.ownerDisplayName ||
+    'Video Studio'
+  const baseOrigin = (input.origin || getAppBaseUrl()).replace(/\/$/, '')
+  const shareUrl = `${baseOrigin}/blueprint/share/${input.token}?lang=${encodeURIComponent(activeLocale)}`
+
+  await sendAutomatedClientPortalEmail({
+    toEmail: payload.shareSettings?.customerEmail,
+    customerName: payload.shareSettings?.customerName,
+    brandName,
+    subject: `${brandName} — Your Storyboard Has Been Updated With Your Real Photos (Iteration ${nextRoundsUsed}/${maxFeedbackRounds})`,
+    heading: 'Your Personalized Photo-Likeness Storyboard Is Ready',
+    paragraphs: [
+      `Hi ${payload.shareSettings?.customerName || 'there'},`,
+      `We re-illustrated ${illustrated.generatedCount || targetIndices.length} chapter storyboard frame(s) grounded in your uploaded reference photos (${photos.map((p) => p.slotName).join(', ')}).`,
+      'Open your Blueprint Portal below to preview the updated storyboard, share it with family or teammates, or approve it to request your production quote.',
+    ],
+    ctaLabel: 'View Updated Storyboard',
+    ctaUrl: shareUrl,
+  })
+
+  return {
+    ok: true,
+    treatment: illustrated.treatment,
+    generatedCount: illustrated.generatedCount,
+    roundsUsed: nextRoundsUsed,
+    maxFeedbackRounds,
+    continuityReferencePhotos: updatedPhotos,
+  }
 }

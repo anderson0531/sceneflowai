@@ -21773,30 +21773,149 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
       window.removeEventListener('sceneflow:open-production-builder', onOpenBuilderEvent)
   }, [])
 
-  // Restore any interrupted Production Agent run checkpoint after page reload
+  // Restore any active server-durable Production Agent job (or local interrupted checkpoint) after page reload
   useEffect(() => {
     if (!projectId) return
-    const saved = loadProductionAgentCheckpoint(projectId)
-    if (!saved) return
-    if (saved.status === 'interrupted' || (saved.status === 'failed' && saved.telemetry.errors.length > 0)) {
-      resumableProductionOptionsRef.current = { ...saved.options, missingOnly: true }
-      setProductionAgentState({
-        visible: true,
-        running: false,
-        finished: saved.status === 'failed',
-        interrupted: saved.status === 'interrupted',
-        startedAt: saved.startedAt,
-        stage: saved.stage,
-        subtitle:
-          saved.status === 'interrupted'
-            ? `Interrupted during ${saved.stage} (${saved.progressPct}%)`
-            : saved.subtitle,
-        progressPct: saved.progressPct,
-        telemetry: saved.telemetry,
-        checkpointGate: null,
-      })
+    let cancelled = false
+
+    const restore = async () => {
+      try {
+        const res = await fetch(
+          `/api/production/agent/start?projectId=${encodeURIComponent(projectId)}`,
+          { cache: 'no-store' }
+        )
+        if (res.ok) {
+          const data = await res.json().catch(() => null)
+          const active = data?.activeJob
+          if (!cancelled && active?.jobId) {
+            setProductionAgentState({
+              visible: true,
+              running: true,
+              finished: false,
+              interrupted: false,
+              serverJobId: active.jobId,
+              isServerDurable: true,
+              startedAt: Date.now(),
+              stage: active.stage && active.stage !== 'done' ? active.stage : 'previs',
+              subtitle:
+                active.lastSubtitle || 'Reconnected to server-durable Production Agent run…',
+              progressPct: typeof active.progress === 'number' ? active.progress : 5,
+              telemetry: active.telemetry || {
+                scenesCompleted: 0,
+                totalScenes: 0,
+                stillsGenerated: 0,
+                audioTracksGenerated: 0,
+                clipsGenerated: 0,
+                shotsOptimized: 0,
+                failedShotsRerun: 0,
+                creativeFallbacksUsed: 0,
+                scenesRendered: 0,
+                errors: [],
+              },
+              checkpointGate: active.awaitingCheckpoint || null,
+            })
+            return
+          }
+        }
+      } catch {
+        /* fallback to local checkpoint */
+      }
+
+      if (cancelled) return
+      const saved = loadProductionAgentCheckpoint(projectId)
+      if (!saved) return
+      if (saved.status === 'interrupted' || (saved.status === 'failed' && saved.telemetry.errors.length > 0)) {
+        resumableProductionOptionsRef.current = { ...saved.options, missingOnly: true }
+        setProductionAgentState({
+          visible: true,
+          running: false,
+          finished: saved.status === 'failed',
+          interrupted: saved.status === 'interrupted',
+          startedAt: saved.startedAt,
+          stage: saved.stage,
+          subtitle:
+            saved.status === 'interrupted'
+              ? `Interrupted during ${saved.stage} (${saved.progressPct}%)`
+              : saved.subtitle,
+          progressPct: saved.progressPct,
+          telemetry: saved.telemetry,
+          checkpointGate: null,
+        })
+      }
+    }
+
+    void restore()
+    return () => {
+      cancelled = true
     }
   }, [projectId])
+
+  // Live poll active server-durable Production Agent job
+  const activeServerProductionJobId = productionAgentState?.serverJobId ?? null
+  const activeServerProductionRunning = Boolean(
+    productionAgentState?.running && activeServerProductionJobId
+  )
+  useEffect(() => {
+    if (!activeServerProductionJobId || !activeServerProductionRunning) return
+    let cancelled = false
+    const poll = async () => {
+      try {
+        const res = await fetch(
+          `/api/production/agent/${encodeURIComponent(activeServerProductionJobId)}`,
+          { cache: 'no-store' }
+        )
+        if (!res.ok || cancelled) return
+        const data = await res.json().catch(() => null)
+        if (!data?.job || cancelled) return
+        const status = String(data.job.status || '')
+        const isTerminal =
+          status === 'completed' || status === 'failed' || status === 'cancelled'
+        const w = data.worker
+        const nextTelemetry = data.telemetry
+        setProductionAgentState((prev) => {
+          if (!prev) return prev
+          return {
+            ...prev,
+            running: !isTerminal,
+            finished: isTerminal,
+            interrupted: false,
+            stage: w?.stage && w.stage !== 'done' ? w.stage : prev.stage,
+            subtitle:
+              status === 'failed'
+                ? data.job.error || 'Production Agent failed'
+                : status === 'cancelled'
+                  ? 'Production Agent cancelled'
+                  : w?.lastSubtitle || prev.subtitle,
+            progressPct:
+              status === 'completed'
+                ? 100
+                : typeof data.job.progress === 'number'
+                  ? data.job.progress
+                  : prev.progressPct,
+            telemetry: nextTelemetry || prev.telemetry,
+            checkpointGate: isTerminal ? null : w?.awaitingCheckpoint || null,
+          }
+        })
+        if (isTerminal) {
+          if (status === 'completed') {
+            toast.success('Server-durable Production Agent run complete!')
+          } else if (status === 'failed') {
+            toast.error(data.job.error || 'Production Agent run failed')
+          }
+        }
+      } catch {
+        /* non-fatal poll */
+      }
+    }
+    void poll()
+    const id = window.setInterval(() => {
+      void poll()
+    }, 4000)
+    return () => {
+      cancelled = true
+      window.clearInterval(id)
+    }
+  }, [activeServerProductionJobId, activeServerProductionRunning])
 
   const handleStartProductionAgent = useCallback(
     async (options: ProductionBuilderOptions) => {
@@ -21836,6 +21955,51 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
         telemetry: initialTelemetry,
         checkpointGate: null,
       })
+
+      // Prefer Server-Durable Inngest execution when enabled (survives laptop sleep / tab close)
+      if (options.runOnServer !== false) {
+        try {
+          const startRes = await fetch('/api/production/agent/start', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              projectId: activeProjectId,
+              options,
+            }),
+          })
+          const startData = await startRes.json().catch(() => ({}))
+          if (startRes.status === 402 || startRes.status === 403) {
+            setProductionAgentState(null)
+            toast.error(startData.error || 'Credit cap or workspace permission blocked this run.')
+            return
+          }
+          if (startRes.ok && startData.jobId && (startData.dispatched || startData.alreadyRunning)) {
+            setProductionAgentState((prev) =>
+              prev
+                ? {
+                    ...prev,
+                    serverJobId: startData.jobId,
+                    isServerDurable: true,
+                    subtitle: startData.alreadyRunning
+                      ? 'Reconnected to active server-durable Production Agent run'
+                      : 'Running durably on server — safe to close tab or switch projects',
+                  }
+                : prev
+            )
+            toast.success(
+              startData.alreadyRunning
+                ? 'Reconnected to running server Production Agent'
+                : 'Production Agent launched on server — safe to close this tab!'
+            )
+            return
+          }
+        } catch (serverErr) {
+          console.warn(
+            '[ProductionAgent] Server start unavailable; falling back to in-browser runner:',
+            serverErr
+          )
+        }
+      }
 
       try {
         const finalTelemetry = await runProductionAgent(options, {
@@ -23279,6 +23443,11 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
         language="en"
         isRunning={Boolean(productionAgentState?.running)}
         launchContext={productionBuilderLaunchContext}
+        projectBudgetInfo={{
+          clientPriceUsd: Number((project?.metadata as any)?.clientOrder?.clientPriceUsd || 0) || null,
+          creditBudgetCap: Number((project?.metadata as any)?.clientOrder?.creditBudgetCap || 0) || null,
+          creditsUsed: Number((project?.metadata as any)?.creditsUsed || 0),
+        }}
         onStartProduction={(opts) => {
           resumableProductionOptionsRef.current = opts
           void handleStartProductionAgent(opts)
@@ -23844,7 +24013,30 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
                 setProductionBuilderOpen(true)
               }
             }}
-            onApproveCheckpoint={() => {
+            onApproveCheckpoint={(opts) => {
+              const serverJobId = productionAgentState?.serverJobId
+              if (serverJobId) {
+                setProductionAgentState((prev) =>
+                  prev
+                    ? { ...prev, checkpointGate: null, subtitle: 'Checkpoint approved — resuming on server…' }
+                    : prev
+                )
+                void fetch(`/api/production/agent/${encodeURIComponent(serverJobId)}/checkpoint`, {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify({
+                    decision: 'approve',
+                    ...(opts?.bumpCreditCapTo ? { bumpCreditCapTo: opts.bumpCreditCapTo } : {}),
+                  }),
+                })
+                  .then((r) => r.json().catch(() => null))
+                  .then((data) => {
+                    if (data?.error) toast.error(data.error)
+                    else toast.success('Checkpoint approved — Production Agent resumed')
+                  })
+                  .catch(() => toast.error('Failed to approve server checkpoint'))
+                return
+              }
               const resolver = productionCheckpointResolverRef.current
               productionCheckpointResolverRef.current = null
               setProductionAgentState((prev) =>
@@ -23853,6 +24045,26 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
               resolver?.(true)
             }}
             onStopCheckpoint={() => {
+              const serverJobId = productionAgentState?.serverJobId
+              if (serverJobId) {
+                void fetch(`/api/production/agent/${encodeURIComponent(serverJobId)}/checkpoint`, {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify({ decision: 'stop' }),
+                }).catch(() => undefined)
+                setProductionAgentState((prev) =>
+                  prev
+                    ? {
+                        ...prev,
+                        running: false,
+                        finished: true,
+                        checkpointGate: null,
+                        subtitle: 'Stopped at checkpoint',
+                      }
+                    : prev
+                )
+                return
+              }
               const resolver = productionCheckpointResolverRef.current
               productionCheckpointResolverRef.current = null
               setProductionAgentState((prev) =>
@@ -23869,6 +24081,24 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
               resolver?.(false)
             }}
             onCancel={() => {
+              const serverJobId = productionAgentState?.serverJobId
+              if (serverJobId) {
+                void fetch(`/api/production/agent/${encodeURIComponent(serverJobId)}`, {
+                  method: 'DELETE',
+                }).catch(() => undefined)
+                setProductionAgentState((prev) =>
+                  prev
+                    ? {
+                        ...prev,
+                        running: false,
+                        finished: true,
+                        checkpointGate: null,
+                        subtitle: 'Production Agent cancelled',
+                      }
+                    : prev
+                )
+                return
+              }
               productionAgentAbortRef.current?.abort()
               expressAbortRef.current?.abort()
               void referenceExpressJob.cancel()

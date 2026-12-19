@@ -16,6 +16,8 @@ import {
   Camera,
   ChevronDown,
   ChevronUp,
+  Cloud,
+  Globe,
   Sparkles,
   Film,
   Layers,
@@ -35,6 +37,10 @@ import {
 import { cn } from '@/lib/utils'
 import { FLAG_EMOJIS, getLanguageName } from '@/constants/languages'
 import {
+  DEFAULT_PRODUCTION_WORKFLOW_TEMPLATES,
+  type ProductionWorkflowTemplate,
+} from '@/lib/producer/producerProfileService'
+import {
   estimateProductionAgentRun,
   groupScenesIntoChapters,
   normalizeProductionStages,
@@ -47,7 +53,7 @@ import {
   type ProductionStageId,
 } from '@/lib/production/runProductionAgent'
 
-export const PRODUCTION_AGENT_CONCURRENCY_OPTIONS = [1, 2, 3, 4] as const
+export const PRODUCTION_AGENT_CONCURRENCY_OPTIONS = [1, 2, 4, 6, 8] as const
 export const DEFAULT_PRODUCTION_AGENT_CONCURRENCY = 1
 const PRODUCTION_CONCURRENCY_STORAGE_KEY = 'sceneflow.productionAgent.concurrency'
 
@@ -89,6 +95,11 @@ interface ProductionBuilderDialogProps {
   language?: string
   isRunning?: boolean
   launchContext?: ProductionBuilderLaunchContext | null
+  projectBudgetInfo?: {
+    clientPriceUsd?: number | null
+    creditBudgetCap?: number | null
+    creditsUsed?: number | null
+  } | null
   onStartProduction: (options: ProductionBuilderOptions) => void
 }
 
@@ -140,8 +151,17 @@ const STAGE_CARDS: StageCardMeta[] = [
     accentClass: 'border-emerald-500/50 bg-emerald-500/10 text-emerald-200',
   },
   {
-    id: 'promo',
+    id: 'localize',
     step: 5,
+    title: 'Localize',
+    subtitle: 'Multi-Language Translated Narration & Dialogue Tracks (ES, FR, JA, etc.)',
+    badge: 'Global Dubs',
+    icon: Globe,
+    accentClass: 'border-sky-500/50 bg-sky-500/10 text-sky-200',
+  },
+  {
+    id: 'promo',
+    step: 6,
     title: 'Promo',
     subtitle: 'Autonomous Theatrical Trailer Cut, Voiceover Narration & Score',
     badge: 'Premiere Kit',
@@ -214,6 +234,7 @@ export function ProductionBuilderDialog({
   language = 'en',
   isRunning = false,
   launchContext = null,
+  projectBudgetInfo = null,
   onStartProduction,
 }: ProductionBuilderDialogProps) {
   const [scopeMode, setScopeMode] = useState<ProductionSceneScopeMode>('custom')
@@ -242,6 +263,62 @@ export function ProductionBuilderDialog({
   const [previsIncludeAudio, setPrevisIncludeAudio] = useState<boolean>(true)
   const [previsIncludeStills, setPrevisIncludeStills] = useState<boolean>(true)
   const [showAutonomyOptions, setShowAutonomyOptions] = useState<boolean>(false)
+  const [preVideoQaGate, setPreVideoQaGate] = useState<boolean>(true)
+  const [respectArchivalDeliveryFormat, setRespectArchivalDeliveryFormat] = useState<boolean>(true)
+  const [budgetSoftPausePct, setBudgetSoftPausePct] = useState<number>(80)
+  const [maxCreativeFallbackSharePct, setMaxCreativeFallbackSharePct] = useState<number>(35)
+  const [targetLanguages, setTargetLanguages] = useState<string[]>([])
+  const [runOnServer, setRunOnServer] = useState<boolean>(true)
+  const [workflowTemplateId, setWorkflowTemplateId] = useState<string | undefined>(undefined)
+  const [workflowTemplates, setWorkflowTemplates] = useState<ProductionWorkflowTemplate[]>([
+    ...DEFAULT_PRODUCTION_WORKFLOW_TEMPLATES,
+  ])
+
+  useEffect(() => {
+    if (!open) return
+    let cancelled = false
+    fetch('/api/producer/profile', { cache: 'no-store' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (cancelled || !data?.success || !data.profile) return
+        const custom = Array.isArray(data.profile.workflowTemplates)
+          ? (data.profile.workflowTemplates as ProductionWorkflowTemplate[])
+          : []
+        const defaults = Array.isArray(data.profile.defaultWorkflowTemplates)
+          ? (data.profile.defaultWorkflowTemplates as ProductionWorkflowTemplate[])
+          : [...DEFAULT_PRODUCTION_WORKFLOW_TEMPLATES]
+        setWorkflowTemplates([...custom, ...defaults])
+      })
+      .catch(() => {
+        /* fallback to built-in templates */
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [open])
+
+  const applyWorkflowTemplate = (tpl: ProductionWorkflowTemplate) => {
+    setWorkflowTemplateId(tpl.id)
+    setStages(normalizeProductionStages(tpl.stages as ProductionStageId[]))
+    setConcurrency(Math.max(1, Math.min(8, tpl.concurrency || 2)))
+    setCheckpointMode(
+      tpl.checkpointMode === 'unattended'
+        ? 'autonomous'
+        : tpl.checkpointMode === 'scene_checkpoint'
+          ? 'scene_checkpoint'
+          : 'previs_checkpoint'
+    )
+    if (typeof tpl.budgetSoftPausePct === 'number') setBudgetSoftPausePct(tpl.budgetSoftPausePct)
+    if (typeof tpl.maxCreativeFallbackSharePct === 'number') {
+      setMaxCreativeFallbackSharePct(tpl.maxCreativeFallbackSharePct)
+    }
+    setPreVideoQaGate(tpl.preVideoQaGate !== false)
+    setRespectArchivalDeliveryFormat(tpl.respectArchivalDeliveryFormat !== false)
+    if (Array.isArray(tpl.targetLanguages)) setTargetLanguages(tpl.targetLanguages)
+    if (typeof tpl.autoPublishScreeningRoom === 'boolean') {
+      setMintScreeningLink(tpl.autoPublishScreeningRoom)
+    }
+  }
 
   const { rateCard } = useLiveRateCard()
 
@@ -486,6 +563,15 @@ export function ProductionBuilderDialog({
       checkpointMode,
       notificationFrequency,
       mintScreeningLink,
+      preVideoQaGate,
+      respectArchivalDeliveryFormat,
+      budgetSoftPausePct: budgetSoftPausePct > 0 ? budgetSoftPausePct : undefined,
+      budgetHardStopPct: 100,
+      maxCreativeFallbackSharePct:
+        maxCreativeFallbackSharePct < 100 ? maxCreativeFallbackSharePct : undefined,
+      targetLanguages: stages.includes('localize') ? targetLanguages : undefined,
+      workflowTemplateId,
+      runOnServer,
     }),
     [
       scopeMode,
@@ -504,6 +590,13 @@ export function ProductionBuilderDialog({
       checkpointMode,
       notificationFrequency,
       mintScreeningLink,
+      preVideoQaGate,
+      respectArchivalDeliveryFormat,
+      budgetSoftPausePct,
+      maxCreativeFallbackSharePct,
+      targetLanguages,
+      workflowTemplateId,
+      runOnServer,
     ]
   )
 
@@ -1164,7 +1257,141 @@ export function ProductionBuilderDialog({
                       </p>
                     </div>
                   </label>
+
+                  <label className="flex items-start gap-2.5 rounded-lg border border-emerald-500/30 bg-emerald-950/15 p-2.5 cursor-pointer hover:border-emerald-500/50">
+                    <Checkbox
+                      checked={preVideoQaGate}
+                      onCheckedChange={(v) => setPreVideoQaGate(v === true)}
+                      disabled={isRunning}
+                      className="mt-0.5"
+                    />
+                    <div className="text-xs">
+                      <div className="font-semibold text-emerald-200">
+                        Pre-Video Keyframe QA Gate
+                      </div>
+                      <p className="text-[11px] text-slate-400 mt-0.5 leading-snug">
+                        Quarantines continuity/frame defects before burning expensive video credits.
+                      </p>
+                    </div>
+                  </label>
+
+                  <label className="flex items-start gap-2.5 rounded-lg border border-purple-500/30 bg-purple-950/15 p-2.5 cursor-pointer hover:border-purple-500/50">
+                    <Checkbox
+                      checked={respectArchivalDeliveryFormat}
+                      onCheckedChange={(v) => setRespectArchivalDeliveryFormat(v === true)}
+                      disabled={isRunning}
+                      className="mt-0.5"
+                    />
+                    <div className="text-xs">
+                      <div className="font-semibold text-purple-200">
+                        Preserve Archival / Ken Burns Beats
+                      </div>
+                      <p className="text-[11px] text-slate-400 mt-0.5 leading-snug">
+                        Keeps archival photo beats as crisp Ken Burns instead of burning AI video credits.
+                      </p>
+                    </div>
+                  </label>
                 </>
+              )}
+
+              {/* Provider Workflow Templates & Margin Guardrails */}
+              <div className="sm:col-span-2 rounded-lg border border-slate-800 bg-slate-950/70 p-2.5 space-y-2.5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-purple-300">
+                    Provider Workflow Presets
+                  </span>
+                  <label className="inline-flex items-center gap-1.5 text-[11px] text-cyan-200 cursor-pointer">
+                    <Checkbox
+                      checked={runOnServer}
+                      onCheckedChange={(v) => setRunOnServer(v === true)}
+                      disabled={isRunning}
+                    />
+                    <Cloud className="w-3.5 h-3.5 text-cyan-400" />
+                    <span>Server-Durable (Safe to close tab)</span>
+                  </label>
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  {workflowTemplates.map((tpl) => (
+                    <button
+                      key={tpl.id}
+                      type="button"
+                      disabled={isRunning}
+                      onClick={() => applyWorkflowTemplate(tpl)}
+                      className={cn(
+                        'rounded-full border px-2.5 py-1 text-[11px] font-medium transition-colors',
+                        workflowTemplateId === tpl.id
+                          ? 'border-purple-400 bg-purple-500/25 text-white'
+                          : 'border-slate-700 bg-slate-900 text-slate-300 hover:border-slate-500'
+                      )}
+                    >
+                      {tpl.name}
+                    </button>
+                  ))}
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px]">
+                  <div className="flex items-center justify-between gap-2 rounded bg-slate-900/70 px-2.5 py-1.5 border border-slate-800">
+                    <span className="text-slate-300">Budget Soft Pause</span>
+                    <select
+                      value={budgetSoftPausePct}
+                      disabled={isRunning}
+                      onChange={(e) => setBudgetSoftPausePct(Number(e.target.value))}
+                      className="bg-slate-950 border border-slate-700 rounded px-1.5 py-0.5 text-white text-[11px]"
+                    >
+                      <option value={0}>Off</option>
+                      <option value={75}>At 75% of cap</option>
+                      <option value={80}>At 80% of cap</option>
+                      <option value={90}>At 90% of cap</option>
+                    </select>
+                  </div>
+                  <div className="flex items-center justify-between gap-2 rounded bg-slate-900/70 px-2.5 py-1.5 border border-slate-800">
+                    <span className="text-slate-300">Creative Fallback Cap</span>
+                    <select
+                      value={maxCreativeFallbackSharePct}
+                      disabled={isRunning}
+                      onChange={(e) => setMaxCreativeFallbackSharePct(Number(e.target.value))}
+                      className="bg-slate-950 border border-slate-700 rounded px-1.5 py-0.5 text-white text-[11px]"
+                    >
+                      <option value={100}>Unlimited</option>
+                      <option value={25}>Max 25% of shots</option>
+                      <option value={35}>Max 35% of shots</option>
+                      <option value={50}>Max 50% of shots</option>
+                    </select>
+                  </div>
+                </div>
+              </div>
+
+              {stages.includes('localize') && (
+                <div className="sm:col-span-2 rounded-lg border border-sky-500/35 bg-sky-950/20 p-2.5 space-y-2">
+                  <div className="text-[11px] font-bold text-sky-200 flex items-center gap-1.5">
+                    <Globe className="w-3.5 h-3.5" />
+                    Target Localization Languages
+                  </div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {['es', 'fr', 'pt', 'de', 'ja', 'ko', 'zh', 'ar', 'hi'].map((code) => {
+                      const active = targetLanguages.includes(code)
+                      return (
+                        <button
+                          key={code}
+                          type="button"
+                          disabled={isRunning}
+                          onClick={() =>
+                            setTargetLanguages((prev) =>
+                              prev.includes(code) ? prev.filter((c) => c !== code) : [...prev, code]
+                            )
+                          }
+                          className={cn(
+                            'rounded-full border px-2.5 py-0.5 text-[11px] font-medium uppercase',
+                            active
+                              ? 'border-sky-400 bg-sky-500/25 text-white'
+                              : 'border-slate-700 bg-slate-900 text-slate-300'
+                          )}
+                        >
+                          {FLAG_EMOJIS[code] || ''} {getLanguageName(code) || code}
+                        </button>
+                      )
+                    })}
+                  </div>
+                </div>
               )}
             </div>
           </div>
@@ -1320,10 +1547,52 @@ export function ProductionBuilderDialog({
                   {stages.includes('master') && (
                     <span>Master: ~{estimate.credits.master.toLocaleString()} cr</span>
                   )}
+                  {stages.includes('localize') && (estimate.credits.localize ?? 0) > 0 && (
+                    <span>Localize: ~{(estimate.credits.localize ?? 0).toLocaleString()} cr</span>
+                  )}
                   {stages.includes('promo') && (
                     <span>Promo: ~{estimate.credits.promo.toLocaleString()} cr</span>
                   )}
                 </div>
+                {projectBudgetInfo &&
+                  (Number(projectBudgetInfo.creditBudgetCap || 0) > 0 ||
+                    Number(projectBudgetInfo.clientPriceUsd || 0) > 0) && (() => {
+                    const spent = Number(projectBudgetInfo.creditsUsed || 0)
+                    const cap = Number(projectBudgetInfo.creditBudgetCap || 0)
+                    const projectedTotalCr = spent + estimate.credits.total
+                    const clientPrice = Number(projectBudgetInfo.clientPriceUsd || 0)
+                    const projectedCostUsd = projectedTotalCr * 0.01
+                    const projectedMarginUsd = clientPrice - projectedCostUsd
+                    const projectedMarginPct =
+                      clientPrice > 0 ? Math.round((projectedMarginUsd / clientPrice) * 100) : null
+                    const exceedsCap = cap > 0 && projectedTotalCr > cap
+                    return (
+                      <div
+                        className={cn(
+                          'mt-1.5 rounded-lg border px-2.5 py-1.5 text-[11px] flex flex-wrap items-center gap-x-3 gap-y-1',
+                          exceedsCap
+                            ? 'border-rose-500/45 bg-rose-950/35 text-rose-200'
+                            : 'border-emerald-500/35 bg-emerald-950/25 text-emerald-200'
+                        )}
+                      >
+                        {cap > 0 && (
+                          <span>
+                            Cap: <strong>{projectedTotalCr.toLocaleString()}</strong> /{' '}
+                            {cap.toLocaleString()} cr {exceedsCap ? '(Exceeds Cap!)' : ''}
+                          </span>
+                        )}
+                        {clientPrice > 0 && projectedMarginPct !== null && (
+                          <span>
+                            Projected Net Margin:{' '}
+                            <strong>
+                              ${projectedMarginUsd.toFixed(0)} ({projectedMarginPct}%)
+                            </strong>{' '}
+                            on ${clientPrice.toLocaleString()} order
+                          </span>
+                        )}
+                      </div>
+                    )
+                  })()}
               </div>
 
               <div className="text-right">

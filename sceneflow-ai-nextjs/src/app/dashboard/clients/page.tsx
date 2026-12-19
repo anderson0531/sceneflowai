@@ -7,16 +7,21 @@ import {
   AlertTriangle,
   Archive,
   BarChart3,
+  Bot,
   Briefcase,
   CheckCircle2,
   Clock,
   ExternalLink,
   FolderOpen,
   HardDrive,
+  Loader2,
   Mail,
+  Play,
   PlusCircle,
   Search,
+  ShieldCheck,
   Sparkles,
+  Square,
   Trash2,
   TrendingUp,
   Users,
@@ -76,12 +81,43 @@ interface AgencyOpsPayload {
   }
 }
 
+interface ProductionQueueItem {
+  jobId: string
+  projectId: string
+  projectTitle: string
+  customerName: string | null
+  status: string
+  progress: number
+  stage: string | null
+  lastSubtitle: string | null
+  awaitingCheckpoint: {
+    type: string
+    title: string
+    description: string
+    budgetCapCredits?: number
+  } | null
+  qaFlaggedCount: number
+  creditsUsed: number
+  creditBudgetCap: number | null
+  budgetUtilizationPct: number | null
+  updatedAt: string
+}
+
 export default function AgencyClientsOpsPage() {
   const { status: authStatus } = useSession()
-  const [activeTab, setActiveTab] = useState<'clients' | 'funnel' | 'scorecard' | 'storage'>('clients')
+  const [activeTab, setActiveTab] = useState<
+    'clients' | 'funnel' | 'queue' | 'scorecard' | 'storage'
+  >('clients')
   const [workspaceOwnerId, setWorkspaceOwnerId] = useState<string>('all')
   const [data, setData] = useState<AgencyOpsPayload | null>(null)
   const [loading, setLoading] = useState(true)
+  const [queueItems, setQueueItems] = useState<ProductionQueueItem[]>([])
+  const [queueSummary, setQueueSummary] = useState({
+    activeCount: 0,
+    awaitingCheckpointCount: 0,
+    qaExceptionsTotal: 0,
+  })
+  const [queueActionJobId, setQueueActionJobId] = useState<string | null>(null)
   const [clientSearch, setClientSearch] = useState('')
   const [expandedClientKey, setExpandedClientKey] = useState<string | null>(null)
   const [purgingProjectId, setPurgingProjectId] = useState<string | null>(null)
@@ -100,12 +136,22 @@ export default function AgencyClientsOpsPage() {
         qs.set('workspaceOwnerId', workspaceOwnerId)
       }
       const url = qs.toString() ? `/api/producer/ops?${qs}` : '/api/producer/ops'
-      const res = await fetch(url)
+      const queueUrl = qs.toString()
+        ? `/api/producer/production-queue?${qs}`
+        : '/api/producer/production-queue'
+      const [res, queueRes] = await Promise.all([fetch(url), fetch(queueUrl).catch(() => null)])
       const json = await res.json().catch(() => ({}))
       if (!res.ok || !json.success) {
         throw new Error(json.error || 'Failed to load agency operations')
       }
       setData(json as AgencyOpsPayload)
+      if (queueRes && queueRes.ok) {
+        const qJson = await queueRes.json().catch(() => null)
+        if (qJson?.success) {
+          setQueueItems(Array.isArray(qJson.items) ? qJson.items : [])
+          if (qJson.summary) setQueueSummary(qJson.summary)
+        }
+      }
     } catch (err) {
       console.error('[AgencyClientsOpsPage] load error:', err)
       toast.error(err instanceof Error ? err.message : 'Failed to load Agency Ops')
@@ -315,6 +361,26 @@ export default function AgencyClientsOpsPage() {
           {data?.blueprintFunnel && (
             <span className="rounded-full bg-gray-800 px-1.5 py-0.5 text-[10px]">
               {data.blueprintFunnel.totalSelfServeCount}
+            </span>
+          )}
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setActiveTab('queue')}
+          className={`inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-xs font-medium transition-all ${
+            activeTab === 'queue'
+              ? 'bg-purple-500/20 text-purple-200 border border-purple-500/35'
+              : 'text-gray-400 hover:text-gray-200 border border-transparent'
+          }`}
+        >
+          <Bot className="w-3.5 h-3.5" />
+          Production Queue
+          {(queueSummary.activeCount > 0 || queueSummary.awaitingCheckpointCount > 0) && (
+            <span className="rounded-full bg-purple-500/30 text-purple-100 px-1.5 py-0.5 text-[10px]">
+              {queueSummary.awaitingCheckpointCount > 0
+                ? `${queueSummary.awaitingCheckpointCount} paused`
+                : `${queueSummary.activeCount} live`}
             </span>
           )}
         </button>
@@ -939,6 +1005,198 @@ export default function AgencyClientsOpsPage() {
               </tbody>
             </table>
           </div>
+        </div>
+      )}
+
+      {/* TAB: PRODUCTION QUEUE (Portfolio-wide server-durable Production Agent runs) */}
+      {!loading && activeTab === 'queue' && (
+        <div className="space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 className="text-sm font-semibold text-white">
+                Agency Production Agent Queue
+              </h2>
+              <p className="text-xs text-gray-400">
+                Monitor all server-durable Production Agent runs across your portfolio, inspect QA exceptions, and approve or stop checkpoints in 1 click.
+              </p>
+            </div>
+            <div className="flex items-center gap-2 text-xs">
+              <span className="rounded-full border border-cyan-500/35 bg-cyan-500/15 px-2.5 py-1 text-cyan-200">
+                {queueSummary.activeCount} active
+              </span>
+              {queueSummary.awaitingCheckpointCount > 0 && (
+                <span className="rounded-full border border-amber-500/40 bg-amber-500/15 px-2.5 py-1 text-amber-200">
+                  {queueSummary.awaitingCheckpointCount} awaiting checkpoint
+                </span>
+              )}
+              {queueSummary.qaExceptionsTotal > 0 && (
+                <span className="rounded-full border border-rose-500/40 bg-rose-500/15 px-2.5 py-1 text-rose-200">
+                  {queueSummary.qaExceptionsTotal} QA exceptions
+                </span>
+              )}
+            </div>
+          </div>
+
+          {queueItems.length === 0 ? (
+            <ProductEmptyState
+              icon={Bot}
+              title="No Production Agent runs yet"
+              description="Launch the server-durable Production Agent inside any project Studio to monitor progress, budgets, and checkpoints here."
+            />
+          ) : (
+            <div className="rounded-xl border border-gray-800 bg-gray-900/70 overflow-x-auto">
+              <table className="w-full text-left text-xs">
+                <thead className="border-b border-gray-800 text-[11px] uppercase tracking-wider text-gray-400">
+                  <tr>
+                    <th className="px-4 py-3">Project / Client</th>
+                    <th className="px-4 py-3">Stage &amp; Status</th>
+                    <th className="px-4 py-3">Budget Burn</th>
+                    <th className="px-4 py-3">QA / Checkpoint</th>
+                    <th className="px-4 py-3 text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-gray-800/70">
+                  {queueItems.map((item) => {
+                    const busy = queueActionJobId === item.jobId
+                    const isActive = item.status === 'queued' || item.status === 'processing'
+                    return (
+                      <tr key={item.jobId} className="hover:bg-gray-800/30">
+                        <td className="px-4 py-3">
+                          <div className="font-semibold text-white">{item.projectTitle}</div>
+                          {item.customerName && (
+                            <div className="text-[11px] text-gray-400">{item.customerName}</div>
+                          )}
+                        </td>
+                        <td className="px-4 py-3">
+                          <div className="flex items-center gap-1.5">
+                            {isActive && !item.awaitingCheckpoint && (
+                              <Loader2 className="w-3.5 h-3.5 animate-spin text-cyan-400" />
+                            )}
+                            <span className="capitalize font-medium text-gray-200">
+                              {item.stage || item.status} ({item.progress}%)
+                            </span>
+                          </div>
+                          {item.lastSubtitle && (
+                            <div className="text-[11px] text-gray-400 max-w-xs truncate">
+                              {item.lastSubtitle}
+                            </div>
+                          )}
+                        </td>
+                        <td className="px-4 py-3 tabular-nums">
+                          <div className="font-medium text-gray-200">
+                            {item.creditsUsed.toLocaleString()} cr
+                            {item.creditBudgetCap
+                              ? ` / ${item.creditBudgetCap.toLocaleString()} cr`
+                              : ''}
+                          </div>
+                          {item.budgetUtilizationPct !== null && (
+                            <div
+                              className={`text-[11px] ${
+                                item.budgetUtilizationPct >= 90
+                                  ? 'text-rose-300'
+                                  : item.budgetUtilizationPct >= 75
+                                    ? 'text-amber-300'
+                                    : 'text-emerald-300'
+                              }`}
+                            >
+                              {item.budgetUtilizationPct}% of cap
+                            </div>
+                          )}
+                        </td>
+                        <td className="px-4 py-3">
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            {item.awaitingCheckpoint && (
+                              <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/20 border border-amber-500/40 px-2 py-0.5 text-[10px] font-semibold text-amber-200">
+                                ⏸ {item.awaitingCheckpoint.title}
+                              </span>
+                            )}
+                            {item.qaFlaggedCount > 0 && (
+                              <span className="inline-flex items-center gap-1 rounded-full bg-rose-500/20 border border-rose-500/40 px-2 py-0.5 text-[10px] font-semibold text-rose-200">
+                                <ShieldCheck className="w-3 h-3" />
+                                {item.qaFlaggedCount} QA flagged
+                              </span>
+                            )}
+                            {!item.awaitingCheckpoint && item.qaFlaggedCount === 0 && (
+                              <span className="text-gray-500">Healthy</span>
+                            )}
+                          </div>
+                        </td>
+                        <td className="px-4 py-3 text-right">
+                          <div className="inline-flex items-center gap-1.5">
+                            {item.awaitingCheckpoint && (
+                              <>
+                                <Button
+                                  size="sm"
+                                  disabled={busy}
+                                  onClick={async () => {
+                                    setQueueActionJobId(item.jobId)
+                                    try {
+                                      const res = await fetch(
+                                        `/api/production/agent/${encodeURIComponent(item.jobId)}/checkpoint`,
+                                        {
+                                          method: 'POST',
+                                          headers: { 'Content-Type': 'application/json' },
+                                          body: JSON.stringify({ decision: 'approve' }),
+                                        }
+                                      )
+                                      if (!res.ok) throw new Error('Failed to approve checkpoint')
+                                      toast.success('Checkpoint approved — Production Agent resumed')
+                                      await loadOps()
+                                    } catch {
+                                      toast.error('Could not approve checkpoint')
+                                    } finally {
+                                      setQueueActionJobId(null)
+                                    }
+                                  }}
+                                  className="h-7 px-2.5 text-[11px] bg-emerald-600 hover:bg-emerald-500 text-white"
+                                >
+                                  <Play className="w-3 h-3 mr-1" />
+                                  Approve
+                                </Button>
+                                <Button
+                                  size="sm"
+                                  variant="outline"
+                                  disabled={busy}
+                                  onClick={async () => {
+                                    setQueueActionJobId(item.jobId)
+                                    try {
+                                      await fetch(
+                                        `/api/production/agent/${encodeURIComponent(item.jobId)}/checkpoint`,
+                                        {
+                                          method: 'POST',
+                                          headers: { 'Content-Type': 'application/json' },
+                                          body: JSON.stringify({ decision: 'stop' }),
+                                        }
+                                      )
+                                      toast.info('Production Agent stopped at checkpoint')
+                                      await loadOps()
+                                    } finally {
+                                      setQueueActionJobId(null)
+                                    }
+                                  }}
+                                  className="h-7 px-2.5 text-[11px] border-gray-700 text-gray-300"
+                                >
+                                  <Square className="w-3 h-3 mr-1" />
+                                  Stop
+                                </Button>
+                              </>
+                            )}
+                            <Link
+                              href={`/dashboard/workflow/vision/${item.projectId}`}
+                              className="inline-flex items-center gap-1 rounded-lg border border-gray-700 bg-gray-800/80 hover:bg-gray-700 px-2.5 py-1.5 text-[11px] font-medium text-gray-200"
+                            >
+                              <span>Studio</span>
+                              <ExternalLink className="w-3 h-3" />
+                            </Link>
+                          </div>
+                        </td>
+                      </tr>
+                    )
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
         </div>
       )}
     </ProductPageShell>

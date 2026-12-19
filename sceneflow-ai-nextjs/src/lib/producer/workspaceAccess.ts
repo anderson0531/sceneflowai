@@ -276,6 +276,39 @@ export async function autoAssignProjectByLocale(input: {
   }
 }
 
+export type CreditSpendBlockCode =
+  | 'PROJECT_CREDIT_CAP_REACHED'
+  | 'PM_MONTHLY_CREDIT_LIMIT_REACHED'
+  | 'WORKSPACE_SPEND_FORBIDDEN'
+
+/**
+ * Increment a non-owner workspace member's monthly credit usage counter
+ * (resetting automatically when the UTC calendar month rolls over).
+ */
+export async function incrementWorkspaceMemberMonthlyCredits(input: {
+  ownerUserId: string
+  actorUserId: string
+  credits: number
+}): Promise<void> {
+  const delta = Math.max(0, Math.ceil(Number(input.credits || 0)))
+  if (!input.ownerUserId || !input.actorUserId || input.ownerUserId === input.actorUserId || delta <= 0) {
+    return
+  }
+  try {
+    await ensureProducerPlatformSchema()
+    const member = await resolveActiveMemberRecord(input.ownerUserId, input.actorUserId)
+    if (!member) return
+    const periodKey = currentMonthPeriodKey()
+    const usedThisMonth = member.credits_period_key === periodKey ? Number(member.credits_used_month || 0) : 0
+    await member.update({
+      credits_period_key: periodKey,
+      credits_used_month: usedThisMonth + delta,
+    })
+  } catch (err) {
+    console.warn('[workspaceAccess] incrementWorkspaceMemberMonthlyCredits skipped:', err)
+  }
+}
+
 /**
  * Enforces both:
  * 1. Per-project credit ceiling (`project.metadata.clientOrder.creditBudgetCap`)
@@ -288,17 +321,28 @@ export async function resolveAndGuardProjectCreditSpend(input: {
   project: Project
   actorUserId: string
   requestedCredits: number
+  /**
+   * When true (default for backwards compatibility), increments `credits_used_month`
+   * immediately. Pass `false` for pre-flight checks in `meteredGateway` and call
+   * `incrementWorkspaceMemberMonthlyCredits` upon actual credit capture.
+   */
+  recordMemberSpend?: boolean
 }): Promise<
   | {
       ok: true
       billingOwnerUserId: string
       actorUserId: string
       role: EffectiveProjectRole
+      projectCreditsUsed: number
+      projectCreditCap: number | null
     }
   | {
       ok: false
       status: number
+      code: CreditSpendBlockCode
       error: string
+      projectCreditsUsed?: number
+      projectCreditCap?: number | null
     }
 > {
   const projectOwnerId = String((input.project as { user_id?: string }).user_id || '')
@@ -308,14 +352,19 @@ export async function resolveAndGuardProjectCreditSpend(input: {
     enforceHardCap?: boolean
   }
 
+  const used = getProjectCreditsUsed(metadata)
   const cap = Number(clientOrder.creditBudgetCap ?? 0)
-  if (cap > 0 && clientOrder.enforceHardCap !== false && input.requestedCredits > 0) {
-    const used = getProjectCreditsUsed(metadata)
-    if (used + input.requestedCredits > cap) {
+  const effectiveCap = Number.isFinite(cap) && cap > 0 ? cap : null
+
+  if (effectiveCap !== null && clientOrder.enforceHardCap !== false && input.requestedCredits > 0) {
+    if (used + input.requestedCredits > effectiveCap) {
       return {
         ok: false,
         status: 402,
-        error: `Project credit cap reached (${used + input.requestedCredits} > ${cap} budgeted credits). Increase project ceiling in Budget Planner to continue.`,
+        code: 'PROJECT_CREDIT_CAP_REACHED',
+        error: `Project credit cap reached (${used + input.requestedCredits} > ${effectiveCap} budgeted credits). Increase project ceiling in Budget Planner to continue.`,
+        projectCreditsUsed: used,
+        projectCreditCap: effectiveCap,
       }
     }
   }
@@ -326,6 +375,8 @@ export async function resolveAndGuardProjectCreditSpend(input: {
       billingOwnerUserId: projectOwnerId || input.actorUserId,
       actorUserId: input.actorUserId,
       role: 'owner',
+      projectCreditsUsed: used,
+      projectCreditCap: effectiveCap,
     }
   }
 
@@ -339,7 +390,10 @@ export async function resolveAndGuardProjectCreditSpend(input: {
     return {
       ok: false,
       status: 403,
+      code: 'WORKSPACE_SPEND_FORBIDDEN',
       error: 'You do not have permission to spend credits on this project',
+      projectCreditsUsed: used,
+      projectCreditCap: effectiveCap,
     }
   }
 
@@ -347,7 +401,10 @@ export async function resolveAndGuardProjectCreditSpend(input: {
     return {
       ok: false,
       status: 403,
+      code: 'WORKSPACE_SPEND_FORBIDDEN',
       error: 'QA Reviewers have review and approval access only and cannot spend generation credits.',
+      projectCreditsUsed: used,
+      projectCreditCap: effectiveCap,
     }
   }
 
@@ -364,11 +421,14 @@ export async function resolveAndGuardProjectCreditSpend(input: {
     return {
       ok: false,
       status: 402,
+      code: 'PM_MONTHLY_CREDIT_LIMIT_REACHED',
       error: `Monthly team member credit limit reached (${usedThisMonth + input.requestedCredits} > ${member.monthly_credit_limit} credits). Contact workspace owner.`,
+      projectCreditsUsed: used,
+      projectCreditCap: effectiveCap,
     }
   }
 
-  if (input.requestedCredits > 0) {
+  if (input.recordMemberSpend !== false && input.requestedCredits > 0) {
     await member.update({
       credits_period_key: periodKey,
       credits_used_month: usedThisMonth + input.requestedCredits,
@@ -380,5 +440,7 @@ export async function resolveAndGuardProjectCreditSpend(input: {
     billingOwnerUserId: projectOwnerId,
     actorUserId: input.actorUserId,
     role: grant.role || 'project_manager',
+    projectCreditsUsed: used,
+    projectCreditCap: effectiveCap,
   }
 }

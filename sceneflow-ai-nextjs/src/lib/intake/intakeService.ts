@@ -99,6 +99,8 @@ export interface IntakeSessionPayload {
   guestShareUrl?: string
   publicCreditsSpentToday?: number
   publicCreditsDayKey?: string
+  /** Set on per-visitor isolated child sessions spawned from a reusable `public_lead` embed link. */
+  parentPublicToken?: string
 }
 
 function sanitizeIndividualCharacterList(rawList: unknown): string[] {
@@ -329,15 +331,29 @@ async function checkIntakeCreditAndPublicCap(input: {
   payload: IntakeSessionPayload
   requiredCredits: number
 }): Promise<
-  | { ok: true; today: string; prevSpentToday: number }
+  | { ok: true; today: string; prevSpentToday: number; parentSession?: CollabSession | null }
   | { ok: false; status: number; error: string }
 > {
   const { session, payload, requiredCredits } = input
   const today = todayKeyUtc()
-  const prevSpentToday =
+  let parentSession: CollabSession | null = null
+  let prevSpentToday =
     payload.publicCreditsDayKey === today ? Number(payload.publicCreditsSpentToday || 0) : 0
 
-  if (payload.mode === 'public_lead') {
+  const isPublicScoped = payload.mode === 'public_lead' || Boolean(payload.parentPublicToken)
+  if (isPublicScoped) {
+    if (payload.parentPublicToken) {
+      parentSession = await CollabSession.findOne({
+        where: { token: payload.parentPublicToken },
+      }).catch(() => null)
+      const parentPayload = (parentSession?.payload || null) as IntakeSessionPayload | null
+      if (parentPayload) {
+        prevSpentToday =
+          parentPayload.publicCreditsDayKey === today
+            ? Number(parentPayload.publicCreditsSpentToday || 0)
+            : 0
+      }
+    }
     const profile = await getOrCreateProducerProfile(session.owner_user_id)
     const dailyCap = Number(profile.daily_public_intake_credit_cap || 200)
     if (prevSpentToday + requiredCredits > dailyCap) {
@@ -361,7 +377,67 @@ async function checkIntakeCreditAndPublicCap(input: {
     }
   }
 
-  return { ok: true, today, prevSpentToday }
+  return { ok: true, today, prevSpentToday, parentSession }
+}
+
+/**
+ * Spawns a private, isolated per-visitor `CollabSession` from a reusable
+ * `public_lead` widget template so concurrent website visitors never overwrite
+ * each other's transcript or vision state, while still charging against the
+ * parent widget's `daily_public_intake_credit_cap`.
+ */
+export async function spawnVisitorIntakeSessionFromPublicLead(input: {
+  parentSession: CollabSession
+  parentPayload: IntakeSessionPayload
+  locale?: string
+}): Promise<{ session: CollabSession; payload: IntakeSessionPayload; token: string }> {
+  const { parentSession, parentPayload } = input
+  const activeLocale = input.locale
+    ? resolveClientPortalLocale(input.locale)
+    : parentPayload.locale
+  const playbook = INTAKE_PLAYBOOKS[parentPayload.vertical]
+  const nowIso = new Date().toISOString()
+  const visitorToken = crypto.randomBytes(24).toString('base64url')
+  const expiresAt = new Date(Date.now() + 14 * 24 * 60 * 60 * 1000)
+
+  const childPayload: IntakeSessionPayload = {
+    ...parentPayload,
+    mode: 'single_project',
+    parentPublicToken: parentSession.token,
+    locale: activeLocale,
+    phase: 'vision_clarification',
+    visionProposal: undefined,
+    customerTurnsUsed: 0,
+    selectedCoverageTopics: [],
+    extractedCharacters: [],
+    resonatingBeats: [],
+    completenessChecklist: undefined,
+    readyToComplete: false,
+    completingAt: undefined,
+    completedAt: undefined,
+    resultProjectId: undefined,
+    blueprintShareToken: undefined,
+    blueprintShareUrl: undefined,
+    guestShareUrl: undefined,
+    turns: [
+      {
+        role: 'assistant',
+        content: playbook.welcomeByLocale[activeLocale] || playbook.welcomeByLocale.en,
+        createdAt: nowIso,
+      },
+    ],
+  }
+
+  const childSession = await CollabSession.create({
+    project_id: parentSession.project_id,
+    owner_user_id: parentSession.owner_user_id,
+    token: visitorToken,
+    status: 'active',
+    expires_at: expiresAt,
+    payload: childPayload as unknown as Record<string, unknown>,
+  })
+
+  return { session: childSession, payload: childPayload, token: visitorToken }
 }
 
 export async function resolveActiveIntakeSession(token: string) {
@@ -1549,6 +1625,7 @@ export async function completeClientIntakeToBlueprint(input: {
       blueprintShareToken?: string
       blueprintShareUrl?: string
       guestShareUrl?: string
+      provisioningStatus?: 'building' | 'ready'
     }
   | {
       ok: false
@@ -1766,7 +1843,7 @@ export async function completeClientIntakeToBlueprint(input: {
 
     // In single_project mode, update the anchored Project; in public_lead mode, spawn a dedicated Project per lead!
     let targetProject: Project | null = null
-    if (payload.mode === 'single_project') {
+    if (payload.mode === 'single_project' && !payload.parentPublicToken) {
       targetProject = await Project.findByPk(session.project_id)
     }
 
@@ -1910,9 +1987,14 @@ export async function completeClientIntakeToBlueprint(input: {
     let blueprintShareUrl: string | undefined
     let guestShareToken: string | undefined
     let guestShareUrl: string | undefined
+    let provisioningStatus: 'building' | 'ready' = 'ready'
 
     if (payload.autoPublishBlueprintShare !== false) {
       try {
+        const { isInngestDispatchConfigured } = await import('@/lib/jobs/inngestDispatch')
+        const shouldDeferToInngest =
+          isInngestDispatchConfigured() && !process.env.VITEST && process.env.NODE_ENV !== 'test'
+
         const provisioned = await provisionAutomatedBlueprintShareFromIntake({
           ownerUserId: session.owner_user_id,
           projectId: targetProject.id,
@@ -1923,6 +2005,7 @@ export async function completeClientIntakeToBlueprint(input: {
           customerEmail: consent.customer_email || payload.customerEmail,
           targetAudience: extracted.target_audience,
           brandProfileSnapshot: payload.brandProfileSnapshot,
+          vertical: payload.vertical,
           maxBlueprintRevisions:
             payload.maxBlueprintRevisions ?? DEFAULT_MAX_AUTOMATED_BLUEPRINT_REVISIONS,
           maxArIterations: payload.maxArIterations ?? DEFAULT_MAX_AUTOMATED_AR_ITERATIONS,
@@ -1934,12 +2017,43 @@ export async function completeClientIntakeToBlueprint(input: {
           occasionId: payload.occasionId,
           showcaseOrderId: payload.showcaseOrderId,
           origin: input.origin,
+          deferHeavyWork: shouldDeferToInngest,
         })
         finalTreatmentVariant = provisioned.treatment
         blueprintShareToken = provisioned.shareToken
         blueprintShareUrl = provisioned.shareUrl
         guestShareToken = provisioned.guestShareToken
         guestShareUrl = provisioned.guestShareUrl
+
+        if (provisioned.deferred && provisioned.shareSessionId) {
+          provisioningStatus = 'building'
+          try {
+            const { inngest } = await import('@/inngest/client')
+            await inngest.send({
+              name: 'blueprint/client-provision.requested',
+              data: {
+                shareSessionId: provisioned.shareSessionId,
+                shareToken: provisioned.shareToken,
+                shareUrl: provisioned.shareUrl,
+                projectId: targetProject.id,
+                ownerUserId: session.owner_user_id,
+                locale: activeLocale,
+                customerName: consent.customer_name,
+                customerEmail: consent.customer_email || payload.customerEmail || null,
+                targetAudience: extracted.target_audience || '',
+                brandName: payload.brandProfileSnapshot?.brandName || 'Production Studio',
+                maxRevisions:
+                  payload.maxBlueprintRevisions ?? DEFAULT_MAX_AUTOMATED_BLUEPRINT_REVISIONS,
+                origin: input.origin || '',
+              },
+            })
+          } catch (dispatchErr) {
+            console.warn(
+              '[intakeService] Inngest blueprint provision dispatch failed; clients can still open portal:',
+              dispatchErr
+            )
+          }
+        }
       } catch (provErr) {
         console.warn('[intakeService] Automated Blueprint Share provisioning warning:', provErr)
       }
@@ -2049,6 +2163,22 @@ export async function completeClientIntakeToBlueprint(input: {
           ...(guestShareUrl ? { guestShareUrl } : {}),
         } as unknown as Record<string, unknown>,
       })
+      if (billingGuard.parentSession) {
+        const parentPayload = (billingGuard.parentSession.payload || {}) as unknown as IntakeSessionPayload
+        const parentPrevToday =
+          parentPayload.publicCreditsDayKey === billingGuard.today
+            ? Number(parentPayload.publicCreditsSpentToday || 0)
+            : 0
+        await billingGuard.parentSession
+          .update({
+            payload: {
+              ...parentPayload,
+              publicCreditsDayKey: billingGuard.today,
+              publicCreditsSpentToday: parentPrevToday + synthesisCreditCost,
+            } as unknown as Record<string, unknown>,
+          })
+          .catch(() => undefined)
+      }
     } else {
       // Reset shared public_lead widget draft state & log daily credits so visitors start fresh
       // and cannot replay /complete repeatedly against the same transcript.
@@ -2126,6 +2256,7 @@ export async function completeClientIntakeToBlueprint(input: {
       blueprintShareToken,
       blueprintShareUrl,
       guestShareUrl,
+      provisioningStatus,
     }
   } catch (unhandledErr) {
     await session

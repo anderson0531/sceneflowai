@@ -180,6 +180,31 @@ export async function POST(request: NextRequest) {
     }
 
     if (
+      (status === 'COMPLETED' || status === 'FAILED' || status === 'PROCESSING') &&
+      job.render_type === 'blueprint_storyboard' &&
+      job.scene_id
+    ) {
+      try {
+        const { handleBlueprintStoryboardRenderCallback } = await import(
+          '@/lib/blueprint/blueprintStoryboardMp4'
+        )
+        const cbRes = await handleBlueprintStoryboardRenderCallback({
+          sessionId: job.scene_id,
+          jobId,
+          status,
+          downloadUrl,
+          error,
+          language: job.language || 'en',
+        })
+        console.log(
+          `[Render Callback] Updated blueprint_storyboard session ${job.scene_id} (updated=${cbRes.updated}, emailSent=${cbRes.emailSent})`
+        )
+      } catch (bpErr) {
+        console.error('[Render Callback] Failed to update blueprint_storyboard session:', bpErr)
+      }
+    }
+
+    if (
       status === 'COMPLETED' &&
       downloadUrl &&
       job.render_type === 'scene_animatic' &&

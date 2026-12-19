@@ -2,6 +2,7 @@
 
 import React, { useCallback, useEffect, useState } from 'react'
 import {
+  Camera,
   Check,
   CheckCircle2,
   Copy,
@@ -11,6 +12,8 @@ import {
   RefreshCw,
   Share2,
   Sparkles,
+  Trash2,
+  Upload,
   Users,
   X,
 } from 'lucide-react'
@@ -18,6 +21,7 @@ import { toast } from 'sonner'
 import { DictationTextarea } from '@/components/ui/DictationTextarea'
 import type {
   BlueprintClientClarificationDraft,
+  BlueprintContinuityReferencePhoto,
   BlueprintGuestFeedbackItem,
   BlueprintShareSettings,
 } from '@/lib/blueprint/shareTypes'
@@ -573,6 +577,8 @@ export function ClientAutoRevisePanel(props: {
   token: string
   locale: ClientPortalLocale
   shareSettings: BlueprintShareSettings
+  treatment?: Record<string, unknown> | null
+  continuityReferencePhotos?: BlueprintContinuityReferencePhoto[]
   initialClarification?: BlueprintClientClarificationDraft | null
   arSnapshot?: SharedBlueprintARSnapshot | null
   guestShareUrl?: string | null
@@ -583,6 +589,8 @@ export function ClientAutoRevisePanel(props: {
     token,
     locale,
     shareSettings,
+    treatment,
+    continuityReferencePhotos: initialPhotos,
     initialClarification,
     arSnapshot,
     guestShareUrl: initialGuestShareUrl,
@@ -610,6 +618,162 @@ export function ClientAutoRevisePanel(props: {
   const [applying, setApplying] = useState(false)
   const [runningAr, setRunningAr] = useState(false)
   const [purchasingPack, setPurchasingPack] = useState(false)
+
+  // Photo-Likeness Continuity Iteration state
+  const [photoDrawerOpen, setPhotoDrawerOpen] = useState(false)
+  const [uploadedPhotos, setUploadedPhotos] = useState<BlueprintContinuityReferencePhoto[]>(
+    Array.isArray(initialPhotos) ? initialPhotos : []
+  )
+  const [uploadingSlotId, setUploadingSlotId] = useState<string | null>(null)
+  const [applyingPhotos, setApplyingPhotos] = useState(false)
+
+  useEffect(() => {
+    if (Array.isArray(initialPhotos)) {
+      setUploadedPhotos(initialPhotos)
+    }
+  }, [initialPhotos])
+
+  const allowPhotoLikeness =
+    shareSettings.allowPhotoLikenessIteration !== false &&
+    shareSettings.brandProfileSnapshot?.blueprintDeliveryConfig?.allowPhotoLikenessIteration !==
+      false
+
+  const photoSlots = React.useMemo(() => {
+    const out: Array<{
+      slotId: string
+      slotType: 'character' | 'location' | 'prop'
+      slotName: string
+      subtitle?: string
+    }> = []
+    const t = (treatment || {}) as Record<string, any>
+    const chars = Array.isArray(t.character_descriptions) ? t.character_descriptions : []
+    chars.slice(0, 6).forEach((c: any, idx: number) => {
+      const name = String(c?.name || '').trim()
+      if (!name) return
+      out.push({
+        slotId: `char-${idx + 1}`,
+        slotType: 'character',
+        slotName: name,
+        subtitle: c?.role ? String(c.role) : 'Subject / Character',
+      })
+    })
+    const locs = Array.isArray(t.scene_descriptions) ? t.scene_descriptions : []
+    locs.slice(0, 4).forEach((l: any, idx: number) => {
+      const name = String(l?.name || '').trim()
+      if (!name) return
+      out.push({
+        slotId: `loc-${idx + 1}`,
+        slotType: 'location',
+        slotName: name,
+        subtitle: 'Location / Setting',
+      })
+    })
+    const propsList = Array.isArray(t.prop_descriptions) ? t.prop_descriptions : []
+    propsList.slice(0, 3).forEach((p: any, idx: number) => {
+      const name = String(p?.name || '').trim()
+      if (!name) return
+      out.push({
+        slotId: `prop-${idx + 1}`,
+        slotType: 'prop',
+        slotName: name,
+        subtitle: 'Key Object / Keepsake',
+      })
+    })
+    if (out.length === 0) {
+      out.push(
+        {
+          slotId: 'char-1',
+          slotType: 'character',
+          slotName: 'Primary Subject',
+          subtitle: 'Character / Person',
+        },
+        {
+          slotId: 'loc-1',
+          slotType: 'location',
+          slotName: 'Featured Setting',
+          subtitle: 'Location / Room',
+        }
+      )
+    }
+    return out
+  }, [treatment])
+
+  const handleUploadContinuityPhoto = async (
+    slot: { slotId: string; slotType: 'character' | 'location' | 'prop'; slotName: string },
+    file: File
+  ) => {
+    setUploadingSlotId(slot.slotId)
+    try {
+      const fd = new FormData()
+      fd.append('file', file)
+      fd.append('slotId', slot.slotId)
+      fd.append('slotType', slot.slotType)
+      fd.append('slotName', slot.slotName)
+      const res = await fetch(
+        `/api/blueprint/share/${encodeURIComponent(token)}/upload-continuity`,
+        { method: 'POST', body: fd }
+      )
+      const data = await res.json()
+      if (!res.ok || !data.success) {
+        toast.error(data.error || 'Could not upload reference photo')
+        return
+      }
+      if (Array.isArray(data.continuityReferencePhotos)) {
+        setUploadedPhotos(data.continuityReferencePhotos)
+      }
+      toast.success(`Photo saved for ${slot.slotName}`)
+    } catch {
+      toast.error('Network error while uploading photo')
+    } finally {
+      setUploadingSlotId(null)
+    }
+  }
+
+  const handleRemoveContinuityPhoto = async (slotId: string) => {
+    try {
+      const res = await fetch(
+        `/api/blueprint/share/${encodeURIComponent(token)}/upload-continuity?slotId=${encodeURIComponent(slotId)}`,
+        { method: 'DELETE' }
+      )
+      const data = await res.json().catch(() => ({}))
+      if (res.ok && data.success && Array.isArray(data.continuityReferencePhotos)) {
+        setUploadedPhotos(data.continuityReferencePhotos)
+      }
+    } catch {
+      /* non-fatal */
+    }
+  }
+
+  const handleApplyContinuityPhotos = async () => {
+    if (applyingPhotos || uploadedPhotos.length === 0 || !canReviseMore) return
+    setApplyingPhotos(true)
+    try {
+      const res = await fetch(`/api/blueprint/share/${encodeURIComponent(token)}/auto-revise`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'apply_continuity_photos',
+          locale,
+        }),
+      })
+      const data = await res.json()
+      if (!res.ok || !data.success) {
+        toast.error(data.error || 'Could not re-illustrate storyboard with your photos')
+        return
+      }
+      if (Array.isArray(data.continuityReferencePhotos)) {
+        setUploadedPhotos(data.continuityReferencePhotos)
+      }
+      await onBlueprintUpdated()
+      toast.success(
+        `Storyboard updated with your real photos (${data.generatedCount || 1} chapter frame(s) refreshed)!`
+      )
+    } catch {
+      toast.error('Network error while updating storyboard photos')
+    } finally {
+      setApplyingPhotos(false)
+    }
+  }
 
   // Family / Team comment-only link + triage queue
   const [guestShareUrl, setGuestShareUrl] = useState<string | null>(initialGuestShareUrl ?? null)
@@ -894,6 +1058,125 @@ export function ClientAutoRevisePanel(props: {
       </div>
 
       {/* Primary Customer Triage Inbox for Family / Stakeholder Comments */}
+      {allowPhotoLikeness && canReviseMore && (
+        <div className="rounded-xl border border-cyan-500/30 bg-cyan-950/15 p-3.5 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <Camera className="h-4 w-4 text-cyan-300 shrink-0" />
+              <div>
+                <p className="text-xs font-bold text-cyan-200">
+                  Personalize Storyboard with Your Real Photos
+                </p>
+                <p className="text-[11px] text-slate-300">
+                  Upload photos of real people, locations, or keepsakes so chapter illustrations match your true subjects (uses 1 iteration).
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => setPhotoDrawerOpen((v) => !v)}
+              className="rounded-lg border border-cyan-400/40 bg-cyan-500/15 hover:bg-cyan-500/25 px-3 py-1.5 text-xs font-semibold text-cyan-200 transition cursor-pointer"
+            >
+              {photoDrawerOpen
+                ? 'Hide Photo Slots'
+                : uploadedPhotos.length > 0
+                  ? `Manage Photos (${uploadedPhotos.length})`
+                  : 'Upload Real Photos'}
+            </button>
+          </div>
+
+          {photoDrawerOpen && (
+            <div className="space-y-3 pt-2 border-t border-cyan-500/20">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+                {photoSlots.map((slot) => {
+                  const existing = uploadedPhotos.find((p) => p.slotId === slot.slotId)
+                  const isBusy = uploadingSlotId === slot.slotId
+                  return (
+                    <div
+                      key={slot.slotId}
+                      className="rounded-lg border border-slate-800 bg-slate-950/80 p-2.5 flex items-center gap-2.5"
+                    >
+                      {existing ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img
+                          src={existing.imageUrl}
+                          alt={slot.slotName}
+                          className="h-12 w-12 rounded-md object-cover border border-cyan-500/40 shrink-0"
+                        />
+                      ) : (
+                        <div className="h-12 w-12 rounded-md border border-dashed border-slate-700 bg-slate-900 flex items-center justify-center shrink-0">
+                          <Camera className="h-4 w-4 text-slate-500" />
+                        </div>
+                      )}
+                      <div className="min-w-0 flex-1">
+                        <p className="text-xs font-semibold text-white truncate">{slot.slotName}</p>
+                        <p className="text-[10px] text-slate-400 truncate capitalize">
+                          {slot.subtitle || slot.slotType}
+                        </p>
+                        <div className="mt-1 flex items-center gap-2">
+                          <label className="inline-flex items-center gap-1 rounded bg-slate-800 hover:bg-slate-700 px-2 py-0.5 text-[10px] font-medium text-cyan-200 cursor-pointer">
+                            {isBusy ? (
+                              <Loader2 className="h-3 w-3 animate-spin" />
+                            ) : (
+                              <Upload className="h-3 w-3" />
+                            )}
+                            <span>{existing ? 'Replace' : 'Upload'}</span>
+                            <input
+                              type="file"
+                              accept="image/jpeg,image/png,image/webp"
+                              className="hidden"
+                              disabled={isBusy}
+                              onChange={(e) => {
+                                const f = e.target.files?.[0]
+                                if (f) void handleUploadContinuityPhoto(slot, f)
+                                e.target.value = ''
+                              }}
+                            />
+                          </label>
+                          {existing && (
+                            <button
+                              type="button"
+                              onClick={() => void handleRemoveContinuityPhoto(slot.slotId)}
+                              className="text-slate-400 hover:text-rose-300"
+                              title="Remove photo"
+                            >
+                              <Trash2 className="h-3 w-3" />
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  )
+                })}
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                <p className="text-[11px] text-slate-400">
+                  EXIF GPS metadata is automatically stripped. Photos carry forward into Production with zero rework.
+                </p>
+                <button
+                  type="button"
+                  disabled={applyingPhotos || uploadedPhotos.length === 0}
+                  onClick={() => void handleApplyContinuityPhotos()}
+                  className="inline-flex items-center gap-2 rounded-xl bg-cyan-400 hover:bg-cyan-300 disabled:opacity-50 px-4 py-2 text-xs font-extrabold text-slate-950 transition cursor-pointer"
+                >
+                  {applyingPhotos ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  ) : (
+                    <Sparkles className="h-3.5 w-3.5" />
+                  )}
+                  <span>
+                    {applyingPhotos
+                      ? 'Re-Illustrating Chapters With Your Photos…'
+                      : `Apply ${uploadedPhotos.length || ''} Photo${uploadedPhotos.length === 1 ? '' : 's'} to Storyboard (1 Iteration)`}
+                  </span>
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
       {pendingGuestItems.length > 0 && (
         <div className="rounded-xl border border-purple-500/35 bg-purple-950/20 p-4 space-y-3">
           <div className="flex items-center justify-between gap-2">

@@ -1,7 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getAuthenticatedUserId } from '@/lib/projectAccess'
 import {
+  DEFAULT_BLUEPRINT_DELIVERY_CONFIG,
+  DEFAULT_PRODUCTION_WORKFLOW_TEMPLATES,
   getOrCreateProducerProfile,
+  normalizeBlueprintDeliveryConfig,
+  normalizeWorkflowTemplates,
   resolveProducerWhiteLabelEligibility,
   upsertProducerProfile,
 } from '@/lib/producer/producerProfileService'
@@ -42,6 +46,11 @@ export async function GET(req: NextRequest) {
         commercialAddendumAcceptedAt: profile.commercial_addendum_accepted_at,
         commercialAddendumVersion: profile.commercial_addendum_version,
         localePmRouting: profile.locale_pm_routing || {},
+        blueprintDeliveryConfig: normalizeBlueprintDeliveryConfig(
+          profile.blueprint_delivery_config
+        ),
+        workflowTemplates: normalizeWorkflowTemplates(profile.workflow_templates),
+        defaultWorkflowTemplates: DEFAULT_PRODUCTION_WORKFLOW_TEMPLATES,
       },
     })
   } catch (err: unknown) {
@@ -63,6 +72,9 @@ export async function GET(req: NextRequest) {
         commercialAddendumAcceptedAt: '2026-11-01T10:00:00.000Z',
         commercialAddendumVersion: '2026-11',
         localePmRouting: {},
+        blueprintDeliveryConfig: DEFAULT_BLUEPRINT_DELIVERY_CONFIG,
+        workflowTemplates: [],
+        defaultWorkflowTemplates: DEFAULT_PRODUCTION_WORKFLOW_TEMPLATES,
       },
       demoFallback: true,
     })
@@ -93,6 +105,8 @@ export async function PUT(req: NextRequest) {
       acceptedIp: getRequestIp(req),
       whiteLabelEligibleOverride: eligibility.eligible,
       localePmRouting: body.localePmRouting,
+      blueprintDeliveryConfig: body.blueprintDeliveryConfig,
+      workflowTemplates: body.workflowTemplates,
     })
 
     return NextResponse.json({
@@ -112,6 +126,11 @@ export async function PUT(req: NextRequest) {
         commercialAddendumAcceptedAt: profile.commercial_addendum_accepted_at,
         commercialAddendumVersion: profile.commercial_addendum_version,
         localePmRouting: profile.locale_pm_routing || {},
+        blueprintDeliveryConfig: normalizeBlueprintDeliveryConfig(
+          profile.blueprint_delivery_config
+        ),
+        workflowTemplates: normalizeWorkflowTemplates(profile.workflow_templates),
+        defaultWorkflowTemplates: DEFAULT_PRODUCTION_WORKFLOW_TEMPLATES,
       },
     })
   } catch (err: unknown) {

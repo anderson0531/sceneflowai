@@ -1,7 +1,10 @@
 import type { AudienceDefinition } from '@/lib/types/audienceResonance'
 import type { BlueprintFixSection } from '@/lib/types/audienceResonance'
 import type { SharedBlueprintARSnapshot } from './sanitizeShareAR'
-import type { BrandProfileSnapshot } from '@/lib/producer/producerProfileService'
+import type {
+  BrandProfileSnapshot,
+  StoryboardMp4Policy,
+} from '@/lib/producer/producerProfileService'
 
 export type BlueprintSectionAudioEntry = {
   url: string
@@ -84,6 +87,29 @@ export type BlueprintClientClarificationDraft = {
   createdAt: string
 }
 
+export type BlueprintContinuityReferencePhoto = {
+  slotId: string
+  slotType: 'character' | 'location' | 'prop'
+  slotName: string
+  imageUrl: string
+  uploadedAt: string
+  submissionId?: string
+  appliedInIteration?: number
+}
+
+export type BlueprintStoryboardMp4Entry = {
+  jobId: string
+  status: 'queued' | 'processing' | 'completed' | 'failed'
+  downloadUrl?: string
+  sourceHash: string
+  watermarked: boolean
+  language: string
+  requestedAt: string
+  completedAt?: string
+  error?: string
+  emailedAt?: string
+}
+
 export type BlueprintShareSettings = {
   expiresAt?: string
   allowTts?: boolean
@@ -126,6 +152,23 @@ export type BlueprintShareSettings = {
   continuityPortalUrl?: string
   occasionId?: string
   showcaseOrderId?: string
+  vertical?: string
+  /** Provider-configurable Blueprint delivery & Storyboard MP4 settings snapshot. */
+  allowPhotoLikenessIteration?: boolean
+  storyboardMp4Policy?: StoryboardMp4Policy
+  storyboardMp4AddonPriceUsd?: number
+  storyboardMp4CheckoutUrl?: string | null
+  storyboardMp4Unlocked?: boolean
+  autoProvisionContinuityOnApprove?: boolean
+  sampleShowcaseVideo?: {
+    title: string
+    videoUrl: string
+    thumbnailUrl?: string | null
+    caption?: string | null
+  } | null
+  /** Background Inngest provisioning state for async intake/revision builds. */
+  provisioningStatus?: 'building' | 'ready' | 'failed'
+  provisioningError?: string | null
   approvalStatus?: BlueprintApprovalStatus
   approvedByName?: string
   approvedAt?: string
@@ -174,6 +217,10 @@ export type BlueprintSessionPayload = {
   chapterMusicUrl?: string
   /** Resolved cinematic mood id used for chapter background underscore. */
   chapterMusicMood?: string
+  /** Customer-uploaded reference photos used for Blueprint storyboard photo-likeness iterations. */
+  continuityReferencePhotos?: BlueprintContinuityReferencePhoto[]
+  /** Cached downloadable 1080p Storyboard MP4 renders keyed by language code (e.g. 'en', 'es'). */
+  storyboardMp4ByLanguage?: Record<string, BlueprintStoryboardMp4Entry>
 }
 
 export type BlueprintShareCreateBody = {

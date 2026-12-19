@@ -5,11 +5,20 @@
  * `GenerationJob` (`job_type: 'production_agent'`).
  *
  * Each call to `runProductionAgentWindowStep(jobId)` executes ONE bounded unit
- * of work (one scene's Pre-Vis still/audio batch, one video clip generation,
- * one scene MP4 render, one Master/Promo stage, or one Phase 2 sequential 429
- * recovery item), persists cursor + telemetry atomically to `GenerationJob.payload._worker`,
- * and returns `{ done, retryInMs?, reason? }` so Inngest can suspend via
- * `step.sleep('rate-limit-cooldown', ...)` with ZERO Vercel compute cost on 429s.
+ * of work:
+ *  - Stage 1 (Pre-Vis): Scene direction/shot-direction -> Stills -> Audio
+ *  - Stage 2 (Clips): Auto-derive missing segments -> Archival beat preservation ->
+ *      Pre-Video Keyframe QA Gate -> Shot-Dependency DAG parallel clip wave (1..8) ->
+ *      Phase 2 Per-Shot Auto-Router -> Shot Direction policy rewrite -> Kling Creative
+ *      margin-capped fallback
+ *  - Stage 3 (Scenes): Parallel Cloud Run per-scene MP4 render dispatch
+ *  - Stage 4 (Master): Master animatic/stream assembly + Screening Room (/s/) link
+ *  - Stage 4b (Localize): Multi-language translated scene audio tracks
+ *  - Stage 5 (Promo): Autonomous promotional trailer cut plan
+ *
+ * Persists cursor, processed segment IDs, checkpoints, and telemetry atomically to
+ * `GenerationJob.payload._worker` so Inngest can suspend via `step.sleep` (on 429s)
+ * or `step.waitForEvent` (on Director / Budget checkpoints) with zero Vercel compute cost.
  */
 
 import '@/models'
@@ -24,11 +33,17 @@ import {
   isPolicyViolationError,
   isRateLimitProductionError,
   normalizeProductionStages,
-  type ProductionBuilderOptions,
   type ProductionAgentTelemetry,
+  type ProductionBuilderOptions,
+  type ProductionCheckpointGate,
   type ProductionStageId,
   type RateLimitedProductionItem,
 } from '@/lib/production/runProductionAgent'
+import { planShotWaves } from '@/lib/production/shotWaveScheduler'
+import { evaluateShotPreVideoQa } from '@/lib/production/productionQaGate'
+import { resolveShotClipRoute } from '@/lib/video/resolveShotClipRoute'
+import { resolveVideoGeneration } from '@/lib/video/videoGenerationPolicy'
+import { getProjectCreditsUsed } from '@/lib/credits/projectBudgetShared'
 import { resolveStoryboardScenes } from '@/lib/storyboard/resolveStoryboardScenes'
 import { getSceneBeats } from '@/lib/script/beatMigration'
 import { beatFrameSlotKey } from '@/lib/storyboard/types'
@@ -44,6 +59,9 @@ export interface ProductionAgentStepOutcome {
   reason?: string
   error?: string
   inFlight?: boolean
+  /** True when the worker is durably paused awaiting a Director / Budget checkpoint approval. */
+  awaitingCheckpoint?: boolean
+  checkpointGate?: ProductionCheckpointGate | null
 }
 
 export interface ProductionAgentWorkerState {
@@ -51,9 +69,14 @@ export interface ProductionAgentWorkerState {
   stageIndex: number
   stage: ProductionStageId | 'done'
   sceneCursor: number
-  /** Sub-phase within Pre-Vis per scene: 'stills' runs before 'audio' when coordinated. */
-  previsSubPhase: 'stills' | 'audio'
+  /** Sub-phase within Pre-Vis per scene: 'direction' -> 'stills' -> 'audio'. */
+  previsSubPhase: 'direction' | 'stills' | 'audio'
+  /** Legacy numeric counter kept for status readouts; clip scheduling uses `processedClipIds`. */
   clipCursor: number
+  /** Per-scene processed segment IDs so shrinking `missingOnly` lists never skip odd clips. */
+  processedClipIds?: Record<string, string[]>
+  /** Index into `options.targetLanguages` during Stage 4b (`localize`). */
+  localizeLangCursor?: number
   inRecovery: boolean
   recoveryPass: number
   recoveryCursor: number
@@ -63,6 +86,10 @@ export interface ProductionAgentWorkerState {
   isSequentialMode: boolean
   rollingRateLimitCount: number
   credentialSource: 'platform' | 'byok'
+  /** Set when job is paused at a durable checkpoint awaiting `production/checkpoint.resolved`. */
+  awaitingCheckpoint?: ProductionCheckpointGate | null
+  softBudgetCheckpointApproved?: boolean
+  totalClipsAttempted?: number
   inFlightAt: string | null
   nextAttemptAt: string | null
   lastSubtitle?: string
@@ -107,7 +134,9 @@ function readWorkerState(payload: Record<string, unknown>): ProductionAgentWorke
 function readOptions(payload: Record<string, unknown>): ProductionBuilderOptions {
   const raw = (payload.options ?? {}) as Partial<ProductionBuilderOptions>
   const selectedSceneIndices = Array.isArray(raw.selectedSceneIndices)
-    ? [...raw.selectedSceneIndices].filter((n): n is number => Number.isInteger(n) && n >= 0).sort((a, b) => a - b)
+    ? [...raw.selectedSceneIndices]
+        .filter((n): n is number => Number.isInteger(n) && n >= 0)
+        .sort((a, b) => a - b)
     : []
   const stages = Array.isArray(raw.stages)
     ? normalizeProductionStages(raw.stages as ProductionStageId[])
@@ -130,11 +159,35 @@ function readOptions(payload: Record<string, unknown>): ProductionBuilderOptions
     previsIncludeAudio: raw.previsIncludeAudio !== false,
     previsIncludeStills: raw.previsIncludeStills !== false,
     executionProfile: raw.executionProfile ?? 'adaptive',
+    concurrency:
+      typeof raw.concurrency === 'number' && Number.isFinite(raw.concurrency)
+        ? Math.max(1, Math.min(8, Math.floor(raw.concurrency)))
+        : undefined,
     maxRateLimitRecoveryPasses:
-      typeof raw.maxRateLimitRecoveryPasses === 'number' && Number.isFinite(raw.maxRateLimitRecoveryPasses)
+      typeof raw.maxRateLimitRecoveryPasses === 'number' &&
+      Number.isFinite(raw.maxRateLimitRecoveryPasses)
         ? Math.max(0, Math.floor(raw.maxRateLimitRecoveryPasses))
         : DEFAULT_MAX_RECOVERY_PASSES,
     coordinatePrevisLanes: raw.coordinatePrevisLanes !== false,
+    budgetSoftPausePct:
+      typeof raw.budgetSoftPausePct === 'number' && Number.isFinite(raw.budgetSoftPausePct)
+        ? Math.max(10, Math.min(100, Math.round(raw.budgetSoftPausePct)))
+        : undefined,
+    budgetHardStopPct:
+      typeof raw.budgetHardStopPct === 'number' && Number.isFinite(raw.budgetHardStopPct)
+        ? Math.max(10, Math.min(150, Math.round(raw.budgetHardStopPct)))
+        : 100,
+    maxCreativeFallbackSharePct:
+      typeof raw.maxCreativeFallbackSharePct === 'number' &&
+      Number.isFinite(raw.maxCreativeFallbackSharePct)
+        ? Math.max(0, Math.min(100, Math.round(raw.maxCreativeFallbackSharePct)))
+        : undefined,
+    preVideoQaGate: raw.preVideoQaGate === true,
+    respectArchivalDeliveryFormat: raw.respectArchivalDeliveryFormat !== false,
+    targetLanguages: Array.isArray(raw.targetLanguages)
+      ? raw.targetLanguages.map((l) => String(l || '').trim().toLowerCase()).filter(Boolean)
+      : undefined,
+    workflowTemplateId: raw.workflowTemplateId,
   }
 }
 
@@ -157,8 +210,15 @@ function computeJobProgress(
   if (worker.inRecovery) {
     const totalQueue = Math.max(1, worker.rateLimitedQueue.length)
     withinStage = 0.75 + 0.25 * (worker.recoveryCursor / totalQueue)
-  } else if (worker.stage === 'previs' || worker.stage === 'clips' || worker.stage === 'scenes') {
+  } else if (
+    worker.stage === 'previs' ||
+    worker.stage === 'clips' ||
+    worker.stage === 'scenes'
+  ) {
     withinStage = (worker.sceneCursor / sceneCount) * 0.75
+  } else if (worker.stage === 'localize') {
+    const langCount = Math.max(1, (options.targetLanguages || []).length)
+    withinStage = ((worker.localizeLangCursor ?? 0) / langCount) * 0.8
   }
   return Math.min(99, Math.max(2, Math.round(stageBase + stageSpan * withinStage)))
 }
@@ -179,6 +239,164 @@ function parseRetryAfterSecFromMessage(msg: string | undefined): number | undefi
   if (!m) return undefined
   const sec = parseInt(m[1], 10)
   return Number.isFinite(sec) && sec > 0 ? sec : undefined
+}
+
+async function checkProjectBudgetCircuitBreaker(args: {
+  project: Project | null
+  worker: ProductionAgentWorkerState
+  options: ProductionBuilderOptions
+  jobId: string
+  userId: string
+  projectId: string
+}): Promise<
+  | { status: 'ok' }
+  | { status: 'hard_stop'; outcome: ProductionAgentStepOutcome }
+  | { status: 'soft_pause'; outcome: ProductionAgentStepOutcome }
+> {
+  const { project, worker, options, jobId, userId, projectId } = args
+  if (!project) return { status: 'ok' }
+
+  const md = (project.metadata || {}) as Record<string, unknown>
+  const clientOrder = (md.clientOrder || {}) as {
+    creditBudgetCap?: number | null
+    enforceHardCap?: boolean
+  }
+  const cap = Number(clientOrder.creditBudgetCap ?? 0)
+  if (!Number.isFinite(cap) || cap <= 0) return { status: 'ok' }
+
+  const used = getProjectCreditsUsed(md)
+  worker.telemetry.budgetCreditsUsed = used
+  worker.telemetry.budgetCapCredits = cap
+  const pct = Math.round((used / cap) * 100)
+  const hardStopPct = options.budgetHardStopPct ?? 100
+  const softPausePct = options.budgetSoftPausePct
+
+  if (clientOrder.enforceHardCap !== false && pct >= hardStopPct) {
+    worker.telemetry.budgetPausedAtPct = pct
+    const msg = `Hard project credit cap reached (${used.toLocaleString()}/${cap.toLocaleString()} credits, ${pct}%). Run stopped automatically to protect project margin.`
+    worker.telemetry.errors.push(msg)
+    worker.inFlightAt = null
+    worker.lastSubtitle = msg
+    await saveWorkerState(jobId, worker)
+    await updateGenerationJob(jobId, {
+      status: 'completed',
+      progress: computeJobProgress(worker, options),
+      result: {
+        telemetry: worker.telemetry,
+        stoppedReason: 'budget_hard_cap',
+        credentialSource: worker.credentialSource,
+      },
+    })
+    await notifyUser({
+      userId,
+      projectId,
+      jobId,
+      type: 'job_completed',
+      title: `Production Agent Stopped at Budget Cap (${pct}%)`,
+      message: msg,
+      sendEmail: true,
+      metadata: { kind: PRODUCTION_AGENT_JOB_TYPE, stoppedReason: 'budget_hard_cap' },
+    })
+    return { status: 'hard_stop', outcome: { done: true, reason: 'budget_hard_cap' } }
+  }
+
+  if (
+    typeof softPausePct === 'number' &&
+    softPausePct > 0 &&
+    pct >= softPausePct &&
+    !worker.softBudgetCheckpointApproved
+  ) {
+    worker.telemetry.budgetPausedAtPct = pct
+    const gate: ProductionCheckpointGate = {
+      type: 'budget',
+      title: `Budget Soft Pause (${pct}% of Cap Used)`,
+      description: `This project has used ${used.toLocaleString()} of ${cap.toLocaleString()} budgeted credits (${pct}%). Approve to continue or increase the credit ceiling.`,
+      budgetCreditsUsed: used,
+      budgetCapCredits: cap,
+      budgetUtilizationPct: pct,
+    }
+    worker.awaitingCheckpoint = gate
+    worker.inFlightAt = null
+    worker.lastSubtitle = gate.title
+    await saveWorkerState(jobId, worker)
+    await updateGenerationJob(jobId, { progress: computeJobProgress(worker, options) })
+    await notifyUser({
+      userId,
+      projectId,
+      jobId,
+      type: 'job_completed',
+      title: `Production Agent Paused — Budget Checkpoint (${pct}%)`,
+      message: gate.description,
+      sendEmail: true,
+      metadata: { kind: PRODUCTION_AGENT_JOB_TYPE, checkpointType: 'budget' },
+    })
+    return {
+      status: 'soft_pause',
+      outcome: {
+        done: false,
+        awaitingCheckpoint: true,
+        checkpointGate: gate,
+        reason: 'awaiting_checkpoint',
+      },
+    }
+  }
+
+  return { status: 'ok' }
+}
+
+async function callEnsureSceneDirectionStep(args: {
+  baseUrl: string
+  userId: string
+  projectId: string
+  sceneIndex: number
+  missingOnly: boolean
+}): Promise<void> {
+  // Best-effort: ensure scene direction & per-beat shot direction exist before stills
+  await fetch(`${args.baseUrl}/api/vision/attach-scene-directions`, {
+    method: 'POST',
+    headers: internalHeaders(args.userId),
+    body: JSON.stringify({
+      projectId: args.projectId,
+      sceneIndices: [args.sceneIndex],
+      missingOnly: args.missingOnly,
+    }),
+  }).catch(() => undefined)
+
+  await fetch(`${args.baseUrl}/api/vision/direct-scene-shots`, {
+    method: 'POST',
+    headers: internalHeaders(args.userId),
+    body: JSON.stringify({
+      projectId: args.projectId,
+      sceneIndex: args.sceneIndex,
+      force: !args.missingOnly,
+    }),
+  }).catch(() => undefined)
+}
+
+async function callOptimizeShotDirectionStep(args: {
+  baseUrl: string
+  userId: string
+  projectId: string
+  sceneIndex: number
+  beatId: string
+  policyCompliance: boolean
+}): Promise<boolean> {
+  try {
+    const res = await fetch(`${args.baseUrl}/api/vision/direct-scene-shots`, {
+      method: 'POST',
+      headers: internalHeaders(args.userId),
+      body: JSON.stringify({
+        projectId: args.projectId,
+        sceneIndex: args.sceneIndex,
+        beatIds: [args.beatId],
+        policyCompliance: args.policyCompliance,
+        force: true,
+      }),
+    })
+    return res.ok
+  } catch {
+    return false
+  }
 }
 
 async function callExpressStillsStep(args: {
@@ -301,6 +519,7 @@ async function callSceneAudioStep(args: {
   projectId: string
   sceneIndex: number
   options: ProductionBuilderOptions
+  languageOverride?: string
   onlyKey?: string
 }): Promise<{
   count: number
@@ -313,7 +532,7 @@ async function callSceneAudioStep(args: {
     body: JSON.stringify({
       projectId: args.projectId,
       sceneIndex: args.sceneIndex,
-      language: args.options.language,
+      language: args.languageOverride || args.options.language,
       missingOnly: args.options.missingOnly && !args.onlyKey,
       ...(args.onlyKey && args.onlyKey !== 'scene-all' ? { onlyKeys: [args.onlyKey] } : {}),
     }),
@@ -365,42 +584,102 @@ async function callSegmentClipStep(args: {
   sceneId: string
   sceneIndex: number
   segment: Record<string, any>
+  beat?: Record<string, any>
   mode: 'standard' | 'creative'
   options: ProductionBuilderOptions
-}): Promise<{ ok: boolean; rateLimited?: boolean; policyBlocked?: boolean; error?: string; retryAfterSec?: number }> {
+}): Promise<{
+  ok: boolean
+  rateLimited?: boolean
+  policyBlocked?: boolean
+  budgetBlocked?: boolean
+  error?: string
+  retryAfterSec?: number
+}> {
   const segmentId = String(args.segment.segmentId || args.segment.id || '')
   if (!segmentId) {
     return { ok: false, error: 'Missing segmentId' }
   }
 
-  const res = await fetch(`${args.baseUrl}/api/segments/${encodeURIComponent(segmentId)}/generate-asset`, {
-    method: 'POST',
-    headers: internalHeaders(args.userId),
-    body: JSON.stringify({
-      projectId: args.projectId,
-      sceneId: args.sceneId,
-      sceneIndex: args.sceneIndex,
-      segmentId,
-      beatId: args.segment.beatId,
-      generationMode: args.mode,
-      quality: args.options.quality,
-      startFrameUrl: args.segment.startFrameUrl || args.segment.references?.startFrameUrl,
-      endFrameUrl: args.segment.endFrameUrl || args.segment.references?.endFrameUrl,
-      duration: args.segment.duration || 6,
-    }),
+  const startFrameUrl =
+    args.segment.startFrameUrl ||
+    args.segment.references?.startFrameUrl ||
+    args.beat?.storyboardImageUrl
+  const endFrameUrl =
+    args.segment.endFrameUrl ||
+    args.segment.references?.endFrameUrl ||
+    args.beat?.storyboardEndImageUrl
+
+  // Use Phase 2 Per-Shot Clip Auto-Router for Standard mode (Veo 3.1 Bookend F2V for kinetic action,
+  // Omni F2V for dialogue close-ups/establishing stills, Omni REF for fresh staging).
+  const route = resolveShotClipRoute({
+    requestedSourceMethod: args.mode === 'creative' ? 'frame' : 'auto',
+    mode: args.mode,
+    quality: args.options.quality,
+    shotType: args.segment.shotType || args.beat?.beatDirection?.shotType,
+    actionText: args.segment.generatedPrompt || args.segment.label || args.beat?.actionDescription,
+    dialogueText: args.beat?.dialogueText,
+    cameraMovement: args.beat?.beatDirection?.cameraMovement,
+    isContinuation: Boolean(args.segment.isContinuation),
+    isEstablishingShot: Boolean(args.segment.isEstablishingShot),
+    hasStartFrame: Boolean(startFrameUrl),
+    hasEndFrame: Boolean(endFrameUrl),
+    refCount: Array.isArray(args.segment.references?.referenceImages)
+      ? args.segment.references.referenceImages.length
+      : 1,
+    requestedDuration: args.segment.duration || args.beat?.durationSeconds || 6,
   })
+  const policy = resolveVideoGeneration({
+    quality: args.options.quality,
+    mode: args.mode,
+    sourceMethod: route.resolvedSourceMethod,
+  })
+
+  const res = await fetch(
+    `${args.baseUrl}/api/segments/${encodeURIComponent(segmentId)}/generate-asset`,
+    {
+      method: 'POST',
+      headers: internalHeaders(args.userId),
+      body: JSON.stringify({
+        projectId: args.projectId,
+        sceneId: args.sceneId,
+        sceneIndex: args.sceneIndex,
+        segmentId,
+        beatId: args.segment.beatId,
+        generationMode: args.mode,
+        generationMethod: route.method,
+        preferOmni: args.mode === 'standard' ? route.preferOmni : false,
+        videoProvider: policy.videoProvider,
+        klingModel: policy.klingModel,
+        klingQuality: policy.klingQuality,
+        qualityTier: route.qualityTierOverride ?? policy.qualityTier,
+        resolution: policy.resolution,
+        quality: args.options.quality,
+        startFrameUrl,
+        endFrameUrl,
+        duration: route.duration || args.segment.duration || 6,
+        allowPolicyFallback: args.mode === 'creative',
+      }),
+    }
+  )
 
   if (res.ok) {
     return { ok: true }
   }
 
   const errText = await res.text().catch(() => '')
+  if (res.status === 402 || errText.includes('PROJECT_CREDIT_CAP_REACHED')) {
+    return {
+      ok: false,
+      budgetBlocked: true,
+      error: errText.slice(0, 200) || 'Project credit cap reached',
+    }
+  }
   if (res.status === 429 || isRateLimitProductionError(errText)) {
     return {
       ok: false,
       rateLimited: true,
       retryAfterSec: parseRetryAfterSecFromMessage(errText),
-      error: errText.slice(0, 200) || `HTTP 429`,
+      error: errText.slice(0, 200) || 'HTTP 429',
     }
   }
 
@@ -412,6 +691,190 @@ async function callSegmentClipStep(args: {
   }
 }
 
+async function callSceneRenderStep(args: {
+  baseUrl: string
+  userId: string
+  projectId: string
+  sceneId: string
+  sceneIndex: number
+  segments: any[]
+  options: ProductionBuilderOptions
+}): Promise<{ ok: boolean; renderedUrl?: string; error?: string }> {
+  const readySegments = args.segments
+    .filter((s: any) => Boolean(s?.activeAssetUrl || s?.videoUrl))
+    .map((s: any, idx: number) => ({
+      segmentId: s.segmentId || s.id || `seg-${idx + 1}`,
+      sequenceIndex: typeof s.sequenceIndex === 'number' ? s.sequenceIndex : idx,
+      videoUrl: s.activeAssetUrl || s.videoUrl,
+      startTime: s.startTime ?? idx * 8,
+      endTime: s.endTime ?? (idx + 1) * 8,
+      duration: s.duration ?? 8,
+    }))
+
+  if (readySegments.length === 0) {
+    return { ok: true }
+  }
+
+  const res = await fetch(`${args.baseUrl}/api/scene/${encodeURIComponent(args.sceneId)}/render`, {
+    method: 'POST',
+    headers: internalHeaders(args.userId),
+    body: JSON.stringify({
+      projectId: args.projectId,
+      sceneId: args.sceneId,
+      sceneNumber: args.sceneIndex + 1,
+      resolution: args.options.quality === 'final' ? '1080p' : '720p',
+      audioConfig: {
+        includeNarration: true,
+        includeDialogue: true,
+        includeMusic: true,
+        includeSfx: true,
+        includeSegmentAudio: true,
+        language: args.options.language || 'en',
+      },
+      segments: readySegments,
+    }),
+  })
+
+  if (!res.ok) {
+    const errText = await res.text().catch(() => '')
+    return { ok: false, error: errText.slice(0, 200) || `Scene render HTTP ${res.status}` }
+  }
+  const data = (await res.json().catch(() => ({}))) as Record<string, any>
+  return {
+    ok: true,
+    renderedUrl: data.downloadUrl || data.outputUrl || undefined,
+  }
+}
+
+async function callMintScreeningRoomStep(args: {
+  baseUrl: string
+  userId: string
+  projectId: string
+  stage: 'previs' | 'master' | 'promo'
+  language: string
+}): Promise<string | undefined> {
+  try {
+    const res = await fetch(`${args.baseUrl}/api/vision/create-share-link`, {
+      method: 'POST',
+      headers: internalHeaders(args.userId),
+      body: JSON.stringify({
+        projectId: args.projectId,
+        linkType: 'screening-room',
+        language: args.language,
+        playbackMode: args.stage === 'promo' ? 'promo' : 'stream',
+        viewOnly: false,
+      }),
+    })
+    if (!res.ok) return undefined
+    const data = (await res.json().catch(() => null)) as { shareUrl?: string } | null
+    return data?.shareUrl || undefined
+  } catch {
+    return undefined
+  }
+}
+
+async function callPromoPlanStep(args: {
+  baseUrl: string
+  userId: string
+  projectId: string
+  language: string
+}): Promise<{ ok: boolean; promoUrl?: string; error?: string }> {
+  try {
+    const res = await fetch(`${args.baseUrl}/api/publish/promo/scene`, {
+      method: 'POST',
+      headers: internalHeaders(args.userId),
+      body: JSON.stringify({
+        projectId: args.projectId,
+        action: 'plan',
+        targetDurationSec: 60,
+        language: args.language,
+        aspect: '16:9',
+      }),
+    })
+    if (!res.ok) {
+      const errText = await res.text().catch(() => '')
+      return { ok: false, error: errText.slice(0, 200) || `Promo HTTP ${res.status}` }
+    }
+    const data = (await res.json().catch(() => ({}))) as Record<string, any>
+    return { ok: true, promoUrl: data.promoStreamUrl || data.videoUrl || undefined }
+  } catch (err) {
+    return { ok: false, error: err instanceof Error ? err.message : 'Promo plan failed' }
+  }
+}
+
+/**
+ * Resolve a durable Production Agent checkpoint (`previs`, `scene`, or `budget`).
+ * Called by `POST /api/production/agent/[jobId]/checkpoint`.
+ */
+export async function resolveProductionAgentCheckpoint(input: {
+  jobId: string
+  decision: 'approve' | 'stop'
+  actorUserId: string
+  bumpCreditCapTo?: number
+}): Promise<
+  | { ok: true; status: string; checkpointCleared: boolean }
+  | { ok: false; status: number; error: string }
+> {
+  const job = await GenerationJob.findByPk(input.jobId)
+  if (!job || (job.job_type as string) !== PRODUCTION_AGENT_JOB_TYPE) {
+    return { ok: false, status: 404, error: 'Production Agent job not found' }
+  }
+
+  const payload = (job.payload ?? {}) as Record<string, unknown>
+  const worker = readWorkerState(payload)
+  if (!worker) {
+    return { ok: false, status: 400, error: 'Production Agent worker state not initialized' }
+  }
+
+  if (input.decision === 'stop') {
+    worker.awaitingCheckpoint = null
+    worker.inFlightAt = null
+    worker.lastSubtitle = 'Stopped at checkpoint by operator'
+    await saveWorkerState(input.jobId, worker)
+    await updateGenerationJob(input.jobId, {
+      status: 'completed',
+      result: {
+        telemetry: worker.telemetry,
+        stoppedAtCheckpoint: true,
+        stoppedBy: input.actorUserId,
+      },
+    })
+    return { ok: true, status: 'completed', checkpointCleared: true }
+  }
+
+  // Optional credit cap increase when approving a budget soft pause
+  if (
+    typeof input.bumpCreditCapTo === 'number' &&
+    Number.isFinite(input.bumpCreditCapTo) &&
+    input.bumpCreditCapTo > 0
+  ) {
+    const project = await Project.findByPk(job.project_id).catch(() => null)
+    if (project) {
+      const md = (project.metadata || {}) as Record<string, unknown>
+      const co = (md.clientOrder || {}) as Record<string, unknown>
+      await project.update({
+        metadata: {
+          ...md,
+          clientOrder: {
+            ...co,
+            creditBudgetCap: Math.round(input.bumpCreditCapTo),
+          },
+        },
+      })
+    }
+  }
+
+  if (worker.awaitingCheckpoint?.type === 'budget') {
+    worker.softBudgetCheckpointApproved = true
+  }
+  worker.awaitingCheckpoint = null
+  worker.inFlightAt = null
+  worker.lastSubtitle = 'Checkpoint approved — resuming production'
+  await saveWorkerState(input.jobId, worker)
+
+  return { ok: true, status: job.status, checkpointCleared: true }
+}
+
 async function completeWorkerJob(
   jobId: string,
   userId: string,
@@ -419,6 +882,7 @@ async function completeWorkerJob(
   worker: ProductionAgentWorkerState
 ): Promise<ProductionAgentStepOutcome> {
   worker.stage = 'done'
+  worker.awaitingCheckpoint = null
   worker.inFlightAt = null
   worker.nextAttemptAt = null
   await saveWorkerState(jobId, worker)
@@ -433,10 +897,11 @@ async function completeWorkerJob(
   })
 
   const t = worker.telemetry
+  const qaCount = t.qaFlaggedShots?.length ?? 0
   const message =
-    t.errors.length > 0
-      ? `Production Agent completed (${t.stillsGenerated} stills, ${t.audioTracksGenerated} audio, ${t.clipsGenerated} clips, ${t.recoveredAfterRateLimit ?? 0} recovered from 429) with ${t.errors.length} note(s).`
-      : `Production Agent completed (${t.stillsGenerated} stills, ${t.audioTracksGenerated} audio, ${t.clipsGenerated} clips, ${t.recoveredAfterRateLimit ?? 0} recovered from 429).`
+    t.errors.length > 0 || qaCount > 0
+      ? `Production Agent completed (${t.stillsGenerated} stills, ${t.audioTracksGenerated} audio, ${t.clipsGenerated} clips, ${t.scenesRendered} scene MP4s, ${qaCount} QA flagged) with ${t.errors.length} note(s).`
+      : `Production Agent completed (${t.stillsGenerated} stills, ${t.audioTracksGenerated} audio, ${t.clipsGenerated} clips, ${t.scenesRendered} scene MP4s${t.screeningUrl ? ', Screening Room ready' : ''}).`
 
   await notifyUser({
     userId,
@@ -445,7 +910,12 @@ async function completeWorkerJob(
     type: 'job_completed',
     title: 'Production Agent Complete',
     message,
-    metadata: { kind: PRODUCTION_AGENT_JOB_TYPE, telemetry: t },
+    sendEmail: true,
+    metadata: {
+      kind: PRODUCTION_AGENT_JOB_TYPE,
+      telemetry: t,
+      ...(t.screeningUrl ? { screeningUrl: t.screeningUrl } : {}),
+    },
   })
 
   return { done: true, reason: 'completed' }
@@ -465,6 +935,7 @@ async function failWorkerJob(
     type: 'job_failed',
     title: 'Production Agent Failed',
     message,
+    sendEmail: true,
     metadata: { kind: PRODUCTION_AGENT_JOB_TYPE },
   })
   return { done: true, error: message, reason: 'failed' }
@@ -473,8 +944,9 @@ async function failWorkerJob(
 function advanceToNextStage(worker: ProductionAgentWorkerState): ProductionStageId | 'done' {
   worker.stageIndex += 1
   worker.sceneCursor = 0
-  worker.previsSubPhase = 'stills'
+  worker.previsSubPhase = 'direction'
   worker.clipCursor = 0
+  worker.localizeLangCursor = 0
   worker.inRecovery = false
   worker.recoveryPass = 0
   worker.recoveryCursor = 0
@@ -520,8 +992,7 @@ export async function runProductionAgentWindowStep(
         return { done: false, inFlight: true, reason: 'claim_race' }
       }
 
-      const credentialSource =
-        payload.credentialSource === 'byok' ? 'byok' : 'platform'
+      const credentialSource = payload.credentialSource === 'byok' ? 'byok' : 'platform'
       const orderedStages = normalizeProductionStages(options.stages)
       if (orderedStages.length === 0) {
         return failWorkerJob(jobId, userId, projectId, 'No production stages selected')
@@ -532,8 +1003,10 @@ export async function runProductionAgentWindowStep(
         stageIndex: 0,
         stage: orderedStages[0],
         sceneCursor: 0,
-        previsSubPhase: options.previsIncludeStills !== false ? 'stills' : 'audio',
+        previsSubPhase: options.previsIncludeStills !== false ? 'direction' : 'audio',
         clipCursor: 0,
+        processedClipIds: {},
+        localizeLangCursor: 0,
         inRecovery: false,
         recoveryPass: 0,
         recoveryCursor: 0,
@@ -553,12 +1026,21 @@ export async function runProductionAgentWindowStep(
           sequentialRecoveryPasses: 0,
           recoveredAfterRateLimit: 0,
           downgradedToSequential: false,
+          archivalBeatsPreserved: 0,
+          qaFlaggedShots: [],
+          qaAutoRetried: 0,
+          localizedLanguages: [],
           errors: [],
         },
         isSequentialMode:
-          options.executionProfile === 'sequential' || credentialSource === 'byok',
+          options.executionProfile === 'sequential' ||
+          options.concurrency === 1 ||
+          credentialSource === 'byok',
         rollingRateLimitCount: 0,
         credentialSource,
+        awaitingCheckpoint: null,
+        softBudgetCheckpointApproved: false,
+        totalClipsAttempted: 0,
         inFlightAt: null,
         nextAttemptAt: null,
         lastSubtitle: 'Initialized Production Agent',
@@ -582,6 +1064,15 @@ export async function runProductionAgentWindowStep(
       return completeWorkerJob(jobId, userId, projectId, worker)
     }
 
+    if (worker.awaitingCheckpoint) {
+      return {
+        done: false,
+        awaitingCheckpoint: true,
+        checkpointGate: worker.awaitingCheckpoint,
+        reason: 'awaiting_checkpoint',
+      }
+    }
+
     if (isLeaseHeld(worker)) {
       return { done: false, inFlight: true, reason: 'lease_held' }
     }
@@ -594,6 +1085,7 @@ export async function runProductionAgentWindowStep(
     // Acquire lease
     worker.inFlightAt = new Date().toISOString()
     worker.nextAttemptAt = null
+    worker.processedClipIds = worker.processedClipIds || {}
     await saveWorkerState(jobId, worker)
 
     const baseUrl = resolveWorkerBaseUrl()
@@ -601,12 +1093,25 @@ export async function runProductionAgentWindowStep(
     const includeEndFrames =
       worker.orderedStages.includes('clips') || options.creativeClipPolicyFallback
 
+    // Mid-run Project Budget Circuit Breaker before spending credits in this step
+    const projectForBudget = await Project.findByPk(projectId).catch(() => null)
+    const budgetCheck = await checkProjectBudgetCircuitBreaker({
+      project: projectForBudget,
+      worker,
+      options,
+      jobId,
+      userId,
+      projectId,
+    })
+    if (budgetCheck.status !== 'ok') {
+      return budgetCheck.outcome
+    }
+
     // =========================================================================
     // PHASE 2 SEQUENTIAL 429 RECOVERY MODE (1 item per bounded step)
     // =========================================================================
     if (worker.inRecovery) {
       if (worker.recoveryCursor >= worker.rateLimitedQueue.length) {
-        // Current recovery pass finished
         if (
           worker.nextPassRateLimitedQueue.length > 0 &&
           worker.recoveryPass < maxRecoveryPasses
@@ -633,7 +1138,6 @@ export async function runProductionAgentWindowStep(
           return { done: false, retryInMs: cooldownMs, reason: 'rate_limit_cooldown' }
         }
 
-        // Record remaining unrecovered items cleanly
         for (const unrecovered of worker.nextPassRateLimitedQueue) {
           worker.telemetry.errors.push(
             `Scene ${unrecovered.sceneIndex + 1} ${unrecovered.kind} (${unrecovered.key}): Rate limited after ${maxRecoveryPasses} sequential recovery pass(es)`
@@ -670,7 +1174,9 @@ export async function runProductionAgentWindowStep(
           worker.nextPassRateLimitedQueue.push(...res.rateLimitedItems)
         } else if (res.failedItems.length > 0) {
           for (const f of res.failedItems) {
-            worker.telemetry.errors.push(`Scene ${item.sceneIndex + 1} Still (${f.key}): ${f.message}`)
+            worker.telemetry.errors.push(
+              `Scene ${item.sceneIndex + 1} Still (${f.key}): ${f.message}`
+            )
           }
         } else {
           worker.telemetry.stillsGenerated += Math.max(1, res.count)
@@ -691,7 +1197,9 @@ export async function runProductionAgentWindowStep(
           worker.nextPassRateLimitedQueue.push(...res.rateLimitedItems)
         } else if (res.failedItems.length > 0) {
           for (const f of res.failedItems) {
-            worker.telemetry.errors.push(`Scene ${item.sceneIndex + 1} Audio (${f.key}): ${f.message}`)
+            worker.telemetry.errors.push(
+              `Scene ${item.sceneIndex + 1} Audio (${f.key}): ${f.message}`
+            )
           }
         } else {
           worker.telemetry.audioTracksGenerated += Math.max(1, res.count)
@@ -700,7 +1208,7 @@ export async function runProductionAgentWindowStep(
         }
       } else if (item.kind === 'clip') {
         interItemGapMs = 15_000
-        const project = await Project.findByPk(projectId)
+        const project = projectForBudget ?? (await Project.findByPk(projectId))
         const vp = (project?.metadata as Record<string, any>)?.visionPhase || {}
         const scenes = resolveStoryboardScenes({
           script: vp.script,
@@ -708,7 +1216,8 @@ export async function runProductionAgentWindowStep(
         })
         const scene = scenes[item.sceneIndex]
         const sceneId = String(scene?.id || scene?.sceneId || `scene-${item.sceneIndex}`)
-        const segments: any[] = vp?.production?.scenes?.[sceneId]?.segments ?? scene?.productionData?.segments ?? []
+        const segments: any[] =
+          vp?.production?.scenes?.[sceneId]?.segments ?? scene?.productionData?.segments ?? []
         const seg = segments.find((s) => (s?.segmentId || s?.id) === item.key)
         if (seg) {
           worker.telemetry.failedShotsRerun += 1
@@ -774,7 +1283,7 @@ export async function runProductionAgentWindowStep(
     }
 
     // =========================================================================
-    // STAGE 1: PRE-VIS (1 sub-phase of 1 scene per step — coordinated stills -> audio)
+    // STAGE 1: PRE-VIS (Direction -> Stills -> Audio per scene)
     // =========================================================================
     if (worker.stage === 'previs') {
       if (worker.sceneCursor >= options.selectedSceneIndices.length) {
@@ -802,7 +1311,50 @@ export async function runProductionAgentWindowStep(
             `Scene ${item.sceneIndex + 1} ${item.kind} (${item.key}): Rate limited`
           )
         }
+
+        // Durable Pre-Vis Checkpoint before advancing to expensive motion clip generation
         const nextStage = advanceToNextStage(worker)
+        if (options.checkpointMode === 'previs_checkpoint' && nextStage !== 'done') {
+          let screeningUrl = worker.telemetry.screeningUrl
+          if (options.mintScreeningLink && !screeningUrl) {
+            screeningUrl = await callMintScreeningRoomStep({
+              baseUrl,
+              userId,
+              projectId,
+              stage: 'previs',
+              language: options.language,
+            })
+            if (screeningUrl) worker.telemetry.screeningUrl = screeningUrl
+          }
+          const gate: ProductionCheckpointGate = {
+            type: 'previs',
+            title: 'Pre-Vis Complete — Approve Before Motion Clips',
+            description: `Generated ${worker.telemetry.stillsGenerated} stills and ${worker.telemetry.audioTracksGenerated} audio tracks across ${options.selectedSceneIndices.length} scene(s). Approve to proceed to ${nextStage}.`,
+            screeningUrl,
+          }
+          worker.awaitingCheckpoint = gate
+          worker.inFlightAt = null
+          worker.lastSubtitle = gate.title
+          await saveWorkerState(jobId, worker)
+          await updateGenerationJob(jobId, { progress: computeJobProgress(worker, options) })
+          await notifyUser({
+            userId,
+            projectId,
+            jobId,
+            type: 'job_completed',
+            title: 'Production Agent Checkpoint — Pre-Vis Ready',
+            message: gate.description,
+            sendEmail: true,
+            metadata: { kind: PRODUCTION_AGENT_JOB_TYPE, checkpointType: 'previs', screeningUrl },
+          })
+          return {
+            done: false,
+            awaitingCheckpoint: true,
+            checkpointGate: gate,
+            reason: 'awaiting_checkpoint',
+          }
+        }
+
         worker.inFlightAt = null
         await saveWorkerState(jobId, worker)
         if (nextStage === 'done') {
@@ -816,7 +1368,17 @@ export async function runProductionAgentWindowStep(
       const wantStills = options.previsIncludeStills !== false
       const wantAudio = options.previsIncludeAudio !== false
 
-      if (worker.previsSubPhase === 'stills' && wantStills) {
+      if (worker.previsSubPhase === 'direction' && wantStills) {
+        await callEnsureSceneDirectionStep({
+          baseUrl,
+          userId,
+          projectId,
+          sceneIndex,
+          missingOnly: options.missingOnly,
+        })
+        worker.previsSubPhase = 'stills'
+        worker.lastSubtitle = `Scene ${sceneIndex + 1} shot direction ready`
+      } else if (worker.previsSubPhase === 'stills' && wantStills) {
         const res = await callExpressStillsStep({
           baseUrl,
           userId,
@@ -827,7 +1389,7 @@ export async function runProductionAgentWindowStep(
             ? 1
             : worker.rollingRateLimitCount >= 1
               ? 2
-              : undefined,
+              : options.concurrency,
           failFastOnRateLimit: worker.isSequentialMode ? false : undefined,
           includeEndFrames,
         })
@@ -843,7 +1405,7 @@ export async function runProductionAgentWindowStep(
           worker.previsSubPhase = 'audio'
         } else {
           worker.sceneCursor += 1
-          worker.previsSubPhase = 'stills'
+          worker.previsSubPhase = 'direction'
         }
         worker.lastSubtitle = `Scene ${sceneIndex + 1} Pre-Vis stills processed`
       } else if (wantAudio) {
@@ -863,7 +1425,7 @@ export async function runProductionAgentWindowStep(
           worker.telemetry.errors.push(`Scene ${sceneIndex + 1} Audio (${f.key}): ${f.message}`)
         }
         worker.sceneCursor += 1
-        worker.previsSubPhase = wantStills ? 'stills' : 'audio'
+        worker.previsSubPhase = wantStills ? 'direction' : 'audio'
         worker.lastSubtitle = `Scene ${sceneIndex + 1} Pre-Vis audio processed`
       } else {
         worker.sceneCursor += 1
@@ -876,7 +1438,7 @@ export async function runProductionAgentWindowStep(
     }
 
     // =========================================================================
-    // STAGE 2: CLIPS (1 clip segment per bounded step)
+    // STAGE 2: CLIPS (Shot-Dependency DAG parallel wave per step — ZERO clip skipping!)
     // =========================================================================
     if (worker.stage === 'clips') {
       if (worker.sceneCursor >= options.selectedSceneIndices.length) {
@@ -915,95 +1477,321 @@ export async function runProductionAgentWindowStep(
       }
 
       const sceneIndex = options.selectedSceneIndices[worker.sceneCursor]
-      const project = await Project.findByPk(projectId)
-      const vp = (project?.metadata as Record<string, any>)?.visionPhase || {}
+      const project = projectForBudget ?? (await Project.findByPk(projectId))
+      const md = (project?.metadata || {}) as Record<string, any>
+      const vp = md.visionPhase || {}
       const scenes = resolveStoryboardScenes({
         script: vp.script,
         visionPhaseScenes: vp.scenes,
       })
       const scene = scenes[sceneIndex]
       const sceneId = String(scene?.id || scene?.sceneId || `scene-${sceneIndex}`)
-      const allSegments: any[] =
+      const sceneBeats = scene ? getSceneBeats(scene) : []
+      let allSegments: any[] =
         vp?.production?.scenes?.[sceneId]?.segments ?? scene?.productionData?.segments ?? []
-      const pendingSegments = allSegments.filter((seg) => {
-        if (!options.missingOnly) return true
-        const hasUrl = Boolean(
+
+      // Auto-derive minimal segments from beats when a scene enters Stage 2 with 0 segments
+      if (allSegments.length === 0 && sceneBeats.length > 0 && project) {
+        allSegments = sceneBeats
+          .filter((b: any) => !b?.excluded)
+          .map((b: any, idx: number) => ({
+            segmentId: `${sceneId}-seg-${idx + 1}`,
+            beatId: b.beatId || `beat-${idx + 1}`,
+            sequenceIndex: idx,
+            label: b.actionDescription || b.title || `Shot ${idx + 1}`,
+            duration: b.durationSeconds || 6,
+            startFrameUrl: b.storyboardImageUrl || b.startFrameUrl || scene?.imageUrl,
+            endFrameUrl: b.storyboardEndImageUrl,
+            deliveryFormatHint: b.deliveryFormatHint,
+          }))
+        const nextProd = {
+          ...(vp.production || {}),
+          scenes: {
+            ...(vp.production?.scenes || {}),
+            [sceneId]: {
+              ...(vp.production?.scenes?.[sceneId] || {}),
+              segments: allSegments,
+            },
+          },
+        }
+        await project
+          .update({
+            metadata: {
+              ...md,
+              visionPhase: { ...vp, production: nextProd },
+            },
+          })
+          .catch(() => undefined)
+      }
+
+      const processedSet = new Set<string>(worker.processedClipIds[sceneId] || [])
+      const beatById = new Map<string, any>()
+      for (const b of sceneBeats) {
+        if (b?.beatId) beatById.set(String(b.beatId), b)
+      }
+
+      const schedulable = allSegments.map((seg, idx) => {
+        const segId = String(seg.segmentId || seg.id || `clip-${idx + 1}`)
+        const beat = seg.beatId ? beatById.get(String(seg.beatId)) : sceneBeats[idx]
+        const hasClip = Boolean(
           seg?.activeAssetUrl ||
             seg?.videoUrl ||
             (Array.isArray(seg?.takes) && seg.takes.some((t: any) => t?.assetUrl || t?.videoUrl))
         )
-        return !hasUrl || Boolean(seg?.lastContentPolicyFailure)
+        return {
+          segmentId: segId,
+          beatId: seg.beatId || beat?.beatId,
+          sequenceIndex: typeof seg.sequenceIndex === 'number' ? seg.sequenceIndex : idx,
+          label: seg.label || beat?.actionDescription || `Shot ${idx + 1}`,
+          hasClip,
+          policyBlocked: Boolean(seg?.lastContentPolicyFailure),
+          isContinuation: Boolean(seg?.isContinuation),
+          dependsOnSegmentId: seg?.dependsOnSegmentId,
+          deliveryFormatHint: seg?.deliveryFormatHint || beat?.deliveryFormatHint,
+          seg,
+          beat,
+        }
       })
 
-      if (worker.clipCursor >= pendingSegments.length) {
+      const waveConcurrency = worker.isSequentialMode
+        ? 1
+        : Math.max(1, Math.min(8, options.concurrency ?? 2))
+
+      const wavePlan = planShotWaves(schedulable, {
+        concurrency: waveConcurrency,
+        missingOnly: options.missingOnly,
+        respectArchivalDeliveryFormat: options.respectArchivalDeliveryFormat !== false,
+        processedSegmentIds: processedSet,
+      })
+
+      // Mark archival beats preserved once per scene so they are counted accurately and not re-counted
+      if (wavePlan.preservedArchivalShots.length > 0) {
+        let newlyPreserved = 0
+        for (const arch of wavePlan.preservedArchivalShots) {
+          if (!processedSet.has(arch.segmentId)) {
+            processedSet.add(arch.segmentId)
+            newlyPreserved += 1
+          }
+        }
+        worker.telemetry.archivalBeatsPreserved =
+          (worker.telemetry.archivalBeatsPreserved ?? 0) + newlyPreserved
+        worker.processedClipIds[sceneId] = Array.from(processedSet)
+      }
+
+      if (wavePlan.waves.length === 0) {
+        const finishedSceneIndex = sceneIndex
         worker.sceneCursor += 1
         worker.clipCursor = 0
         worker.telemetry.scenesCompleted = Math.max(
           worker.telemetry.scenesCompleted,
           worker.sceneCursor
         )
+
+        // Optional Scene-by-Scene durable checkpoint
+        if (
+          options.checkpointMode === 'scene_checkpoint' &&
+          worker.sceneCursor < options.selectedSceneIndices.length
+        ) {
+          const gate: ProductionCheckpointGate = {
+            type: 'scene',
+            title: `Scene ${finishedSceneIndex + 1} Clips Ready for Review`,
+            description: `Scene ${finishedSceneIndex + 1} finished clip generation. Approve to continue to Scene ${options.selectedSceneIndices[worker.sceneCursor] + 1}.`,
+            sceneIndex: finishedSceneIndex,
+            sceneNumber: finishedSceneIndex + 1,
+          }
+          worker.awaitingCheckpoint = gate
+          worker.inFlightAt = null
+          worker.lastSubtitle = gate.title
+          await saveWorkerState(jobId, worker)
+          await updateGenerationJob(jobId, { progress: computeJobProgress(worker, options) })
+          return {
+            done: false,
+            awaitingCheckpoint: true,
+            checkpointGate: gate,
+            reason: 'awaiting_checkpoint',
+          }
+        }
+
         worker.inFlightAt = null
         await saveWorkerState(jobId, worker)
         await updateGenerationJob(jobId, { progress: computeJobProgress(worker, options) })
         return { done: false, reason: 'scene_clips_complete' }
       }
 
-      const seg = pendingSegments[worker.clipCursor]
-      worker.clipCursor += 1
-      const segKey = String(seg.segmentId || seg.id || `clip-${worker.clipCursor}`)
+      // Execute ONE wave of independent shots in parallel (or 1 shot in sequential mode)
+      const currentWave = wavePlan.waves[0]!
+      let hitBudgetCap = false
 
-      const res = await callSegmentClipStep({
-        baseUrl,
-        userId,
-        projectId,
-        sceneId,
-        sceneIndex,
-        segment: seg,
-        mode: 'standard',
-        options,
-      })
+      const runOneShotInWave = async (item: (typeof schedulable)[number]) => {
+        processedSet.add(item.segmentId)
 
-      if (res.ok) {
-        worker.telemetry.clipsGenerated += 1
-      } else if (res.rateLimited) {
-        // NEVER escalate 429 to Kling Creative — queue for Phase 2 sequential recovery!
-        noteWorkerRateLimit(worker, 1)
-        worker.rateLimitedQueue.push({
-          kind: 'clip',
-          sceneIndex,
-          key: segKey,
-          retryAfterSec: res.retryAfterSec,
-          message: res.error,
-        })
-      } else if (res.policyBlocked && options.creativeClipPolicyFallback) {
-        const creativeRes = await callSegmentClipStep({
+        // Pre-Video QA Gate check before burning video credits
+        if (options.preVideoQaGate) {
+          const qa = await evaluateShotPreVideoQa({
+            sceneIndex,
+            segmentId: item.segmentId,
+            beatId: item.beatId,
+            label: item.label,
+            startFrameUrl:
+              item.seg.startFrameUrl ||
+              item.seg.references?.startFrameUrl ||
+              item.beat?.storyboardImageUrl,
+            storyboardImageReferenceStatus: item.beat?.storyboardImageReferenceStatus ?? null,
+            storyboardImageReferenceNote: item.beat?.storyboardImageReferenceNote ?? null,
+            requiresStartFrame: Boolean(item.isContinuation),
+          })
+          if (!qa.passed && qa.flaggedShot) {
+            worker.telemetry.qaFlaggedShots = [
+              ...(worker.telemetry.qaFlaggedShots ?? []),
+              qa.flaggedShot,
+            ]
+            return
+          }
+        }
+
+        worker.totalClipsAttempted = (worker.totalClipsAttempted ?? 0) + 1
+        const res = await callSegmentClipStep({
           baseUrl,
           userId,
           projectId,
           sceneId,
           sceneIndex,
-          segment: seg,
-          mode: 'creative',
+          segment: item.seg,
+          beat: item.beat,
+          mode: 'standard',
           options,
         })
-        if (creativeRes.ok) {
+
+        if (res.ok) {
           worker.telemetry.clipsGenerated += 1
-          worker.telemetry.creativeFallbacksUsed += 1
-        } else {
-          worker.telemetry.errors.push(
-            `Scene ${sceneIndex + 1} Clip (${segKey}): ${creativeRes.error || 'Creative clip failed'}`
-          )
+          return
         }
-      } else {
+        if (res.budgetBlocked) {
+          hitBudgetCap = true
+          worker.telemetry.errors.push(
+            `Scene ${sceneIndex + 1} Clip (${item.segmentId}): ${res.error || 'Project credit cap reached'}`
+          )
+          return
+        }
+        if (res.rateLimited) {
+          // NEVER escalate 429 to Kling Creative — queue for Phase 2 sequential recovery!
+          noteWorkerRateLimit(worker, 1)
+          worker.rateLimitedQueue.push({
+            kind: 'clip',
+            sceneIndex,
+            key: item.segmentId,
+            retryAfterSec: res.retryAfterSec,
+            message: res.error,
+          })
+          return
+        }
+
+        if (res.policyBlocked) {
+          // Attempt 2: Rewrite shot direction for safety compliance BEFORE escalating to Kling Creative!
+          let retryRes = res
+          if (options.optimizeShotDirection && item.beatId) {
+            const optimized = await callOptimizeShotDirectionStep({
+              baseUrl,
+              userId,
+              projectId,
+              sceneIndex,
+              beatId: item.beatId,
+              policyCompliance: true,
+            })
+            if (optimized) {
+              worker.telemetry.shotsOptimized += 1
+              worker.telemetry.failedShotsRerun += 1
+              retryRes = await callSegmentClipStep({
+                baseUrl,
+                userId,
+                projectId,
+                sceneId,
+                sceneIndex,
+                segment: item.seg,
+                beat: item.beat,
+                mode: 'standard',
+                options,
+              })
+              if (retryRes.ok) {
+                worker.telemetry.clipsGenerated += 1
+                return
+              }
+              if (retryRes.rateLimited) {
+                noteWorkerRateLimit(worker, 1)
+                worker.rateLimitedQueue.push({
+                  kind: 'clip',
+                  sceneIndex,
+                  key: item.segmentId,
+                  retryAfterSec: retryRes.retryAfterSec,
+                  message: retryRes.error,
+                })
+                return
+              }
+            }
+          }
+
+          // Attempt 3: Escalate to Kling Creative ONLY if allowed by provider's margin fallback cap
+          const fallbackCapPct = options.maxCreativeFallbackSharePct
+          const projectedShare = Math.round(
+            ((worker.telemetry.creativeFallbacksUsed + 1) /
+              Math.max(worker.totalClipsAttempted ?? 1, 3)) *
+              100
+          )
+          const allowedByCap =
+            fallbackCapPct === undefined || fallbackCapPct >= 100 || projectedShare <= fallbackCapPct
+
+          if (options.creativeClipPolicyFallback && retryRes.policyBlocked && allowedByCap) {
+            const creativeRes = await callSegmentClipStep({
+              baseUrl,
+              userId,
+              projectId,
+              sceneId,
+              sceneIndex,
+              segment: item.seg,
+              beat: item.beat,
+              mode: 'creative',
+              options,
+            })
+            if (creativeRes.ok) {
+              worker.telemetry.clipsGenerated += 1
+              worker.telemetry.creativeFallbacksUsed += 1
+            } else {
+              worker.telemetry.errors.push(
+                `Scene ${sceneIndex + 1} Clip (${item.segmentId}): ${creativeRes.error || 'Creative clip failed'}`
+              )
+            }
+          } else {
+            worker.telemetry.errors.push(
+              `Scene ${sceneIndex + 1} Clip (${item.segmentId}): ${retryRes.error || 'Policy blocked'}${
+                !allowedByCap ? ` (Creative fallback cap ${fallbackCapPct}% reached)` : ''
+              }`
+            )
+          }
+          return
+        }
+
         worker.telemetry.errors.push(
-          `Scene ${sceneIndex + 1} Clip (${segKey}): ${res.error || 'Clip generation failed'}`
+          `Scene ${sceneIndex + 1} Clip (${item.segmentId}): ${res.error || 'Clip generation failed'}`
         )
       }
 
+      if (currentWave.length > 1) {
+        await Promise.all(currentWave.map((item) => runOneShotInWave(item)))
+      } else {
+        await runOneShotInWave(currentWave[0]!)
+      }
+
+      worker.processedClipIds[sceneId] = Array.from(processedSet)
+      worker.clipCursor = processedSet.size
       worker.inFlightAt = null
-      worker.lastSubtitle = `Scene ${sceneIndex + 1} clip ${worker.clipCursor}/${pendingSegments.length}`
+      worker.lastSubtitle = `Scene ${sceneIndex + 1} processed ${processedSet.size}/${allSegments.length} clip(s) (wave of ${currentWave.length})`
       await saveWorkerState(jobId, worker)
       await updateGenerationJob(jobId, { progress: computeJobProgress(worker, options) })
+
+      if (hitBudgetCap) {
+        return completeWorkerJob(jobId, userId, projectId, worker)
+      }
+
       return {
         done: false,
         retryInMs: worker.isSequentialMode ? 15_000 : undefined,
@@ -1012,19 +1800,218 @@ export async function runProductionAgentWindowStep(
     }
 
     // =========================================================================
-    // STAGES 3-5: SCENES / MASTER / PROMO (advance cleanly)
+    // STAGE 3: SCENES (Parallel Cloud Run per-scene MP4 renders)
     // =========================================================================
     if (worker.stage === 'scenes') {
-      worker.telemetry.scenesCompleted = options.selectedSceneIndices.length
+      if (worker.sceneCursor >= options.selectedSceneIndices.length) {
+        worker.telemetry.scenesCompleted = options.selectedSceneIndices.length
+        const nextStage = advanceToNextStage(worker)
+        worker.inFlightAt = null
+        await saveWorkerState(jobId, worker)
+        if (nextStage === 'done') {
+          return completeWorkerJob(jobId, userId, projectId, worker)
+        }
+        await updateGenerationJob(jobId, { progress: computeJobProgress(worker, options) })
+        return { done: false, reason: 'stage_advanced' }
+      }
+
+      const waveSize = worker.isSequentialMode
+        ? 1
+        : Math.max(1, Math.min(4, options.concurrency ?? 2))
+      const batchIndices = options.selectedSceneIndices.slice(
+        worker.sceneCursor,
+        worker.sceneCursor + waveSize
+      )
+      const project = projectForBudget ?? (await Project.findByPk(projectId))
+      const vp = (project?.metadata as Record<string, any>)?.visionPhase || {}
+      const scenes = resolveStoryboardScenes({
+        script: vp.script,
+        visionPhaseScenes: vp.scenes,
+      })
+
+      await Promise.all(
+        batchIndices.map(async (sceneIndex) => {
+          const scene = scenes[sceneIndex]
+          const sceneId = String(scene?.id || scene?.sceneId || `scene-${sceneIndex}`)
+          const prod = vp?.production?.scenes?.[sceneId] ?? scene?.productionData ?? {}
+          if (options.missingOnly && prod?.renderedSceneUrl) {
+            return
+          }
+          const segments: any[] = Array.isArray(prod?.segments) ? prod.segments : []
+          const res = await callSceneRenderStep({
+            baseUrl,
+            userId,
+            projectId,
+            sceneId,
+            sceneIndex,
+            segments,
+            options,
+          })
+          if (res.ok) {
+            worker.telemetry.scenesRendered += 1
+          } else if (res.error) {
+            worker.telemetry.errors.push(`Scene ${sceneIndex + 1} Render: ${res.error}`)
+          }
+        })
+      )
+
+      worker.sceneCursor += batchIndices.length
+      worker.telemetry.scenesCompleted = Math.max(
+        worker.telemetry.scenesCompleted,
+        worker.sceneCursor
+      )
+      worker.inFlightAt = null
+      worker.lastSubtitle = `Rendered ${worker.sceneCursor}/${options.selectedSceneIndices.length} scene MP4(s)`
+      await saveWorkerState(jobId, worker)
+      await updateGenerationJob(jobId, { progress: computeJobProgress(worker, options) })
+      return { done: false, reason: 'scenes_step' }
     }
-    const nextStage = advanceToNextStage(worker)
-    worker.inFlightAt = null
-    await saveWorkerState(jobId, worker)
-    if (nextStage === 'done') {
-      return completeWorkerJob(jobId, userId, projectId, worker)
+
+    // =========================================================================
+    // STAGE 4: MASTER (Final Cut / Animatic Master Assembly + Screening Room /s/ Link)
+    // =========================================================================
+    if (worker.stage === 'master') {
+      const project = projectForBudget ?? (await Project.findByPk(projectId))
+      if (project) {
+        const md = (project.metadata || {}) as Record<string, any>
+        const streams: any[] = Array.isArray(md.productionStreams) ? md.productionStreams : []
+        const existingMaster = streams.find(
+          (s) => s?.language === options.language && (s?.mp4Url || s?.downloadUrl)
+        )
+        if (existingMaster?.mp4Url || existingMaster?.downloadUrl) {
+          worker.telemetry.masterStreamUrl = existingMaster.mp4Url || existingMaster.downloadUrl
+        } else if (!worker.orderedStages.includes('clips')) {
+          // Animatic / Express Cinema assembly via Cloud Run
+          try {
+            const { enqueueProjectCinemaRender } = await import(
+              '@/lib/export/expressCinemaPipeline'
+            )
+            const vpMaster = (md.visionPhase || {}) as Record<string, any>
+            const masterScenes = resolveStoryboardScenes({
+              script: vpMaster.script,
+              visionPhaseScenes: vpMaster.scenes,
+            }) as Record<string, unknown>[]
+            if (masterScenes.length > 0) {
+              const queued = await enqueueProjectCinemaRender({
+                projectId,
+                userId,
+                projectTitle: project.title,
+                language: options.language,
+                resolution: options.quality === 'final' ? '4K' : '1080p',
+                scenes: masterScenes,
+              })
+              if (queued.ok && 'downloadUrl' in queued && typeof queued.downloadUrl === 'string') {
+                worker.telemetry.masterStreamUrl = queued.downloadUrl
+              }
+            }
+          } catch (masterErr) {
+            console.warn('[productionAgentWorker] Master animatic enqueue warning:', masterErr)
+          }
+        }
+      }
+
+      if (options.mintScreeningLink !== false) {
+        const screeningUrl = await callMintScreeningRoomStep({
+          baseUrl,
+          userId,
+          projectId,
+          stage: 'master',
+          language: options.language,
+        })
+        if (screeningUrl) {
+          worker.telemetry.screeningUrl = screeningUrl
+        }
+      }
+
+      const nextStage = advanceToNextStage(worker)
+      worker.inFlightAt = null
+      worker.lastSubtitle = worker.telemetry.screeningUrl
+        ? 'Master assembled & Screening Room link ready'
+        : 'Master stage complete'
+      await saveWorkerState(jobId, worker)
+      if (nextStage === 'done') {
+        return completeWorkerJob(jobId, userId, projectId, worker)
+      }
+      await updateGenerationJob(jobId, { progress: computeJobProgress(worker, options) })
+      return { done: false, reason: 'master_step' }
     }
-    await updateGenerationJob(jobId, { progress: computeJobProgress(worker, options) })
-    return { done: false, reason: 'stage_advanced' }
+
+    // =========================================================================
+    // STAGE 4b: LOCALIZE (Multi-Language Translated Audio Tracks)
+    // =========================================================================
+    if (worker.stage === 'localize') {
+      const extraLangs = (options.targetLanguages || []).filter(
+        (l) => l && l !== (options.language || 'en').toLowerCase()
+      )
+      const langCursor = worker.localizeLangCursor ?? 0
+
+      if (langCursor >= extraLangs.length) {
+        const nextStage = advanceToNextStage(worker)
+        worker.inFlightAt = null
+        await saveWorkerState(jobId, worker)
+        if (nextStage === 'done') {
+          return completeWorkerJob(jobId, userId, projectId, worker)
+        }
+        await updateGenerationJob(jobId, { progress: computeJobProgress(worker, options) })
+        return { done: false, reason: 'stage_advanced' }
+      }
+
+      const targetLang = extraLangs[langCursor]!
+      for (const sceneIndex of options.selectedSceneIndices) {
+        const res = await callSceneAudioStep({
+          baseUrl,
+          userId,
+          projectId,
+          sceneIndex,
+          options,
+          languageOverride: targetLang,
+        })
+        worker.telemetry.audioTracksGenerated += res.count
+        for (const f of res.failedItems) {
+          worker.telemetry.errors.push(
+            `Scene ${sceneIndex + 1} Localize (${targetLang}): ${f.message}`
+          )
+        }
+      }
+      worker.telemetry.localizedLanguages = Array.from(
+        new Set([...(worker.telemetry.localizedLanguages || []), targetLang])
+      )
+      worker.localizeLangCursor = langCursor + 1
+      worker.inFlightAt = null
+      worker.lastSubtitle = `Localized audio tracks for ${targetLang.toUpperCase()}`
+      await saveWorkerState(jobId, worker)
+      await updateGenerationJob(jobId, { progress: computeJobProgress(worker, options) })
+      return { done: false, reason: 'localize_step' }
+    }
+
+    // =========================================================================
+    // STAGE 5: PROMO (Autonomous Promotional Trailer Cut Plan)
+    // =========================================================================
+    if (worker.stage === 'promo') {
+      const promoRes = await callPromoPlanStep({
+        baseUrl,
+        userId,
+        projectId,
+        language: options.language,
+      })
+      if (promoRes.promoUrl) {
+        worker.telemetry.promoStreamUrl = promoRes.promoUrl
+      } else if (!promoRes.ok && promoRes.error) {
+        worker.telemetry.errors.push(`Promo Trailer: ${promoRes.error}`)
+      }
+
+      const nextStage = advanceToNextStage(worker)
+      worker.inFlightAt = null
+      worker.lastSubtitle = 'Promotional trailer stage complete'
+      await saveWorkerState(jobId, worker)
+      if (nextStage === 'done') {
+        return completeWorkerJob(jobId, userId, projectId, worker)
+      }
+      await updateGenerationJob(jobId, { progress: computeJobProgress(worker, options) })
+      return { done: false, reason: 'promo_step' }
+    }
+
+    return completeWorkerJob(jobId, userId, projectId, worker)
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : 'Production Agent step failed'
     return failWorkerJob(jobId, userId, projectId, message)

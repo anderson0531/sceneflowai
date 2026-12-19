@@ -58,6 +58,14 @@ export function ClientIntakeExperience({
   const seriesCodeParam = searchParams.get('seriesCode')
 
   const [seriesJoinInfo, setSeriesJoinInfo] = useState<PublicSeriesJoinResolution | null>(null)
+  const [activeToken, setActiveToken] = useState<string>(() => {
+    if (typeof window === 'undefined') return token
+    try {
+      return window.sessionStorage.getItem(`sceneflow:intake:visitor:${token}`) || token
+    } catch {
+      return token
+    }
+  })
 
   const [locale, setLocale] = useState<ClientPortalLocale>(() =>
     resolveClientPortalLocale(langParam)
@@ -145,9 +153,20 @@ export function ClientIntakeExperience({
       setError(null)
       try {
         const qs = targetLocale ? `?lang=${encodeURIComponent(targetLocale)}` : ''
-        const res = await fetch(`/api/intake/${encodeURIComponent(token)}${qs}`, {
+        let res = await fetch(`/api/intake/${encodeURIComponent(activeToken)}${qs}`, {
           cache: 'no-store',
         })
+        if (res.status === 404 && activeToken !== token) {
+          setActiveToken(token)
+          try {
+            window.sessionStorage.removeItem(`sceneflow:intake:visitor:${token}`)
+          } catch {
+            /* ignore */
+          }
+          res = await fetch(`/api/intake/${encodeURIComponent(token)}${qs}`, {
+            cache: 'no-store',
+          })
+        }
         const data = await res.json()
         if (!res.ok || !data.success) {
           setError(data.error || 'Intake link not found or expired')
@@ -337,7 +356,7 @@ export function ClientIntakeExperience({
     if (turnsUsed === 0 && !visionProposal) {
       try {
         const res = await fetch(
-          `/api/intake/${encodeURIComponent(token)}?lang=${encodeURIComponent(nextLocale)}`,
+          `/api/intake/${encodeURIComponent(activeToken)}?lang=${encodeURIComponent(nextLocale)}`,
           { cache: 'no-store' }
         )
         const data = await res.json().catch(() => null)
@@ -357,7 +376,7 @@ export function ClientIntakeExperience({
     setConsentSubmitting(true)
     setError(null)
     try {
-      const res = await fetch(`/api/intake/${encodeURIComponent(token)}/consent`, {
+      const res = await fetch(`/api/intake/${encodeURIComponent(activeToken)}/consent`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -374,6 +393,14 @@ export function ClientIntakeExperience({
       if (!res.ok || !data.success) {
         setError(data.error || 'Could not record consent')
         return
+      }
+      if (typeof data.sessionToken === 'string' && data.sessionToken.trim()) {
+        setActiveToken(data.sessionToken)
+        try {
+          window.sessionStorage.setItem(`sceneflow:intake:visitor:${token}`, data.sessionToken)
+        } catch {
+          /* ignore storage quota errors */
+        }
       }
       setConsentAccepted(true)
       postEmbedEvent('consent_accepted')
@@ -393,7 +420,7 @@ export function ClientIntakeExperience({
     setClarifyingVision(true)
     setError(null)
     try {
-      const res = await fetch(`/api/intake/${encodeURIComponent(token)}/vision`, {
+      const res = await fetch(`/api/intake/${encodeURIComponent(activeToken)}/vision`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -423,7 +450,7 @@ export function ClientIntakeExperience({
     setConfirmingVision(true)
     setError(null)
     try {
-      const res = await fetch(`/api/intake/${encodeURIComponent(token)}/vision`, {
+      const res = await fetch(`/api/intake/${encodeURIComponent(activeToken)}/vision`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -454,7 +481,7 @@ export function ClientIntakeExperience({
     stopDictation()
     setError(null)
     try {
-      const res = await fetch(`/api/intake/${encodeURIComponent(token)}/vision`, {
+      const res = await fetch(`/api/intake/${encodeURIComponent(activeToken)}/vision`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ action: 'reopen' }),
@@ -486,7 +513,7 @@ export function ClientIntakeExperience({
     setDraftMessage('')
 
     try {
-      const res = await fetch(`/api/intake/${encodeURIComponent(token)}/message`, {
+      const res = await fetch(`/api/intake/${encodeURIComponent(activeToken)}/message`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -530,7 +557,7 @@ export function ClientIntakeExperience({
     setCompleting(true)
     setError(null)
     try {
-      const res = await fetch(`/api/intake/${encodeURIComponent(token)}/complete`, {
+      const res = await fetch(`/api/intake/${encodeURIComponent(activeToken)}/complete`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

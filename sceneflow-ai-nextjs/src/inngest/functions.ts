@@ -38,9 +38,17 @@ import { getReferenceExpressMaxAttempts } from '@/lib/jobs/referenceExpressWorke
 import { runScenePolishStep } from '@/lib/jobs/scenePolishWorker'
 import { runProductionAgentWindowStep } from '@/lib/jobs/productionAgentWorker'
 
-const APP_URL = process.env.NEXT_PUBLIC_APP_URL || process.env.VERCEL_URL
-  ? `https://${process.env.VERCEL_URL}`
-  : 'http://localhost:3000'
+export function resolveInngestAppUrl(
+  env: Record<string, string | undefined> = process.env
+): string {
+  const explicit = env.NEXT_PUBLIC_APP_URL?.trim()
+  if (explicit) return explicit.replace(/\/$/, '')
+  const vercel = env.VERCEL_URL?.trim()
+  if (vercel) return `https://${vercel.replace(/^https?:\/\//i, '').replace(/\/$/, '')}`
+  return 'http://localhost:3000'
+}
+
+const APP_URL = resolveInngestAppUrl()
 
 async function callInternalApi(path: string, body: Record<string, unknown>) {
   return withRetry(
@@ -851,25 +859,33 @@ export const processScenePolish = inngest.createFunction(
  * Durable Server-Side Production Agent.
  *
  * Advances a `production_agent` job one bounded window step at a time,
- * persisting cursor + telemetry in Postgres (`GenerationJob.payload._worker`)
- * and suspending via `step.sleep` on HTTP 429 cooldowns with zero Vercel compute cost.
+ * persisting cursor + processed segment IDs + checkpoints + telemetry in Postgres
+ * (`GenerationJob.payload._worker`).
+ * - Suspends via `step.sleep` on HTTP 429 cooldowns (zero Vercel compute cost)
+ * - Suspends via `step.waitForEvent` on Director / Budget checkpoints (up to 7 days)
+ * - Automatically chains continuation hops so 30+ scene feature films never hit
+ *   the per-run Inngest step ceiling.
  */
 export const processProductionAgent = inngest.createFunction(
   {
     id: 'process-production-agent',
     retries: 2,
+    concurrency: { limit: 5, key: 'event.data.userId' },
     triggers: [{ event: 'production/agent.requested' }],
   },
   async ({ event, step }) => {
-    const { jobId, projectId } = event.data as {
+    const { jobId, userId, projectId, continuationHop = 0 } = event.data as {
       jobId: string
       userId: string
       projectId: string
+      continuationHop?: number
     }
 
-    const maxSteps = 500
-    for (let i = 0; i < maxSteps; i++) {
-      const outcome = await step.run(`agent-step-${i}`, async () =>
+    const maxStepsPerRun = 400
+    const maxContinuationHops = 8
+
+    for (let i = 0; i < maxStepsPerRun; i++) {
+      const outcome = await step.run(`agent-step-${continuationHop}-${i}`, async () =>
         runProductionAgentWindowStep(jobId)
       )
 
@@ -877,15 +893,251 @@ export const processProductionAgent = inngest.createFunction(
         return { ok: !outcome.error, projectId, ...outcome }
       }
 
-      if (outcome.retryInMs && outcome.retryInMs > 0) {
-        await step.sleep(`rate-limit-cooldown-${i}`, `${outcome.retryInMs}ms`)
+      if (outcome.awaitingCheckpoint) {
+        const resumeEvent = await step.waitForEvent(
+          `wait-production-checkpoint-${continuationHop}-${i}`,
+          {
+            event: 'production/checkpoint.resolved',
+            timeout: '7d',
+            if: 'async.data.jobId == event.data.jobId',
+          }
+        )
+        if (!resumeEvent || resumeEvent.data?.decision === 'stop') {
+          return {
+            ok: true,
+            projectId,
+            stoppedAtCheckpoint: true,
+            timedOut: !resumeEvent,
+          }
+        }
         continue
       }
 
-      await step.sleep(`agent-gap-${i}`, '1000ms')
+      if (outcome.retryInMs && outcome.retryInMs > 0) {
+        await step.sleep(`rate-limit-cooldown-${continuationHop}-${i}`, `${outcome.retryInMs}ms`)
+        continue
+      }
+
+      await step.sleep(`agent-gap-${continuationHop}-${i}`, '1000ms')
     }
 
-    return { ok: false, projectId, error: 'Production Agent exceeded its step budget' }
+    if (continuationHop < maxContinuationHops) {
+      await step.sendEvent(`continue-production-agent-${continuationHop + 1}`, {
+        name: 'production/agent.requested',
+        data: {
+          jobId,
+          userId,
+          projectId,
+          continuationHop: continuationHop + 1,
+        },
+      })
+      return { ok: true, projectId, continued: true, nextHop: continuationHop + 1 }
+    }
+
+    return { ok: false, projectId, error: 'Production Agent exceeded maximum continuation hops' }
+  }
+)
+
+/**
+ * Async Durable Client Blueprint Provisioning.
+ *
+ * Breaks heavy post-intake Blueprint construction (6 beat illustrations, Audience
+ * Resonance scoring, narrated Gemini Flash TTS across sections/beats, and customer
+ * email delivery) into independent resilient Inngest steps so 50+ concurrent
+ * White-Label customer intakes scale without Vercel HTTP function timeouts.
+ */
+export const processClientBlueprintProvision = inngest.createFunction(
+  {
+    id: 'process-client-blueprint-provision',
+    retries: 3,
+    concurrency: { limit: 10 },
+    triggers: [{ event: 'blueprint/client-provision.requested' }],
+  },
+  async ({ event, step }) => {
+    const data = event.data as {
+      shareSessionId: string
+      shareToken: string
+      shareUrl: string
+      projectId: string
+      ownerUserId: string
+      locale: string
+      customerName: string
+      customerEmail?: string | null
+      targetAudience?: string
+      brandName: string
+      maxRevisions?: number
+      origin?: string
+    }
+
+    const {
+      illustrateTreatmentBeatsForClientShare,
+      runAutomatedClientAudienceResonance,
+      persistProvisionedBlueprintArtifacts,
+      sendAutomatedClientPortalEmail,
+      DEFAULT_MAX_AUTOMATED_BLUEPRINT_REVISIONS,
+    } = await import('@/lib/intake/automatedClientBlueprint')
+    const { resolveClientPortalLocale, toBlueprintReviewLanguageCode } = await import(
+      '@/lib/intake/clientPortalCopy'
+    )
+    const CollabSessionMod = await import('@/models/CollabSession')
+    const CollabSession = CollabSessionMod.default
+
+    const activeLocale = resolveClientPortalLocale(data.locale)
+    const reviewLang = toBlueprintReviewLanguageCode(activeLocale)
+
+    try {
+      const initialTreatment = await step.run('load-share-treatment', async () => {
+        const session = await CollabSession.findByPk(data.shareSessionId)
+        const payload = (session?.payload || {}) as Record<string, any>
+        return (payload.treatment || null) as Record<string, any> | null
+      })
+
+      if (!initialTreatment) {
+        return { ok: false, error: 'Blueprint share session treatment not found' }
+      }
+
+      const illustrated = await step.run('illustrate-beats', async () =>
+        illustrateTreatmentBeatsForClientShare({
+          ownerUserId: data.ownerUserId,
+          projectId: data.projectId,
+          treatment: initialTreatment,
+          storyLocale: activeLocale === 'zh-CN' ? 'zh' : activeLocale,
+        })
+      )
+
+      const arSnapshot = await step.run('run-initial-ar', async () => {
+        try {
+          const res = await runAutomatedClientAudienceResonance({
+            ownerUserId: data.ownerUserId,
+            projectId: data.projectId,
+            treatment: illustrated.treatment,
+            locale: activeLocale,
+            targetAudienceText: data.targetAudience,
+            iterationNumber: 1,
+          })
+          return res.snapshot
+        } catch (arErr) {
+          console.warn('[processClientBlueprintProvision] Initial AR warning:', arErr)
+          return null
+        }
+      })
+
+      await step.run('persist-illustrated-and-ar', async () => {
+        await persistProvisionedBlueprintArtifacts({
+          shareSessionId: data.shareSessionId,
+          projectId: data.projectId,
+          treatment: illustrated.treatment,
+          heroImageUrl: illustrated.heroImageUrl,
+          arSnapshot,
+          provisioningStatus: 'building',
+        })
+      })
+
+      await step.run('generate-share-audio', async () => {
+        const { isGeminiTtsConfigured } = await import('@/lib/tts/geminiFlashTts')
+        if (!isGeminiTtsConfigured()) return { skipped: true }
+        try {
+          const { runShareSectionAudioGeneration } = await import(
+            '@/lib/blueprint/generateShareSectionAudio'
+          )
+          await runShareSectionAudioGeneration(data.shareSessionId, { language: reviewLang })
+          return { ok: true }
+        } catch (ttsErr) {
+          console.warn('[processClientBlueprintProvision] TTS warning:', ttsErr)
+          return { ok: false }
+        }
+      })
+
+      await step.run('finalize-and-email', async () => {
+        await persistProvisionedBlueprintArtifacts({
+          shareSessionId: data.shareSessionId,
+          projectId: data.projectId,
+          treatment: illustrated.treatment,
+          heroImageUrl: illustrated.heroImageUrl,
+          arSnapshot,
+          provisioningStatus: 'ready',
+          provisioningError: null,
+        })
+
+        const maxRevisions = data.maxRevisions ?? DEFAULT_MAX_AUTOMATED_BLUEPRINT_REVISIONS
+        await sendAutomatedClientPortalEmail({
+          toEmail: data.customerEmail,
+          customerName: data.customerName,
+          brandName: data.brandName,
+          subject: `${data.brandName} — Your Illustrated Storyboard Blueprint Is Ready: "${String(illustrated.treatment.title || 'Your Film')}"`,
+          heading: 'Your Illustrated & Narrated Storyboard Blueprint Is Ready',
+          paragraphs: [
+            `Hi ${data.customerName},`,
+            `Your living Draft 1 Blueprint for "${String(illustrated.treatment.title || 'your film')}" is ready with chapter storyboards, voiceover audio, and an Audience Resonance score${arSnapshot?.analysis?.overallScore ? ` (${arSnapshot.analysis.overallScore}/100)` : ''}.`,
+            `Open your private Director Portal below to listen, share a comment-only link with family or teammates (you filter their notes before applying any changes), refine up to ${maxRevisions} AI-guided iterations, and click Approve when you are ready for your production quote.`,
+          ],
+          ctaLabel: 'Open My Director Blueprint Portal',
+          ctaUrl: data.shareUrl,
+        })
+      })
+
+      return { ok: true, shareToken: data.shareToken, projectId: data.projectId }
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'Blueprint provisioning failed'
+      await step.run('mark-provision-failed', async () => {
+        const session = await CollabSession.findByPk(data.shareSessionId).catch(() => null)
+        if (!session) return
+        const prev = (session.payload || {}) as Record<string, any>
+        await CollabSession.update(
+          {
+            payload: {
+              ...prev,
+              shareSettings: {
+                ...(prev.shareSettings || {}),
+                provisioningStatus: 'failed',
+                provisioningError: msg.slice(0, 300),
+              },
+            },
+          },
+          { where: { id: data.shareSessionId } }
+        )
+      })
+      throw err
+    }
+  }
+)
+
+/**
+ * Async Durable Customer Blueprint Auto-Revision worker.
+ * Offloads heavy Guided Revise + beat re-illustration + AR + TTS regeneration from HTTP routes.
+ */
+export const processClientBlueprintRevise = inngest.createFunction(
+  {
+    id: 'process-client-blueprint-revise',
+    retries: 2,
+    concurrency: { limit: 10 },
+    triggers: [{ event: 'blueprint/client-revise.requested' }],
+  },
+  async ({ event, step }) => {
+    const data = event.data as {
+      token: string
+      confirmedIntent?: string
+      selectedRecommendationIds?: string[]
+      selectedFeedbackIds?: string[]
+      locale?: string
+      origin?: string
+    }
+
+    const res = await step.run('apply-client-blueprint-revision', async () => {
+      const { applyConfirmedCustomerBlueprintRevision } = await import(
+        '@/lib/intake/automatedClientBlueprint'
+      )
+      return applyConfirmedCustomerBlueprintRevision({
+        token: data.token,
+        confirmedIntent: data.confirmedIntent,
+        selectedRecommendationIds: data.selectedRecommendationIds,
+        selectedFeedbackIds: data.selectedFeedbackIds,
+        locale: data.locale,
+        origin: data.origin,
+      })
+    })
+
+    return { ok: res.ok, ...(res.ok ? { roundsUsed: res.roundsUsed } : { error: res.error }) }
   }
 )
 
@@ -898,4 +1150,6 @@ export const inngestFunctions = [
   processReferenceExpress,
   processScenePolish,
   processProductionAgent,
+  processClientBlueprintProvision,
+  processClientBlueprintRevise,
 ]

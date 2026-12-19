@@ -16,6 +16,7 @@ import {
   Search,
   ChevronDown,
   ChevronUp,
+  Cloud,
   X,
 } from 'lucide-react'
 import { toast } from 'sonner'
@@ -36,6 +37,9 @@ export interface ProductionAgentDockState {
   running: boolean
   finished: boolean
   interrupted?: boolean
+  /** Non-null when running durably on the server via Inngest (survives tab/laptop close). */
+  serverJobId?: string | null
+  isServerDurable?: boolean
   startedAt: number | null
   stage: ProductionStageId
   subtitle: string
@@ -46,7 +50,7 @@ export interface ProductionAgentDockState {
 
 interface ProductionAgentDockProps {
   state: ProductionAgentDockState | null
-  onApproveCheckpoint?: () => void
+  onApproveCheckpoint?: (opts?: { bumpCreditCapTo?: number }) => void
   onStopCheckpoint?: () => void
   onResume?: () => void
   onCancel?: () => void
@@ -69,6 +73,7 @@ const STAGE_LABELS: Record<ProductionStageId, string> = {
   clips: 'Stage 2 · Clips',
   scenes: 'Stage 3 · Scenes',
   master: 'Stage 4 · Master',
+  localize: 'Stage 4b · Localize',
   promo: 'Stage 5 · Promo',
 }
 
@@ -136,13 +141,22 @@ export function ProductionAgentDock({
             )}
           </span>
           <div className="min-w-0">
-            <div className="flex items-center gap-1.5">
+            <div className="flex items-center gap-1.5 flex-wrap">
               <span className="text-xs font-bold text-white truncate">
                 Production Agent
               </span>
               <span className="rounded bg-cyan-500/20 border border-cyan-500/40 px-1.5 py-0.5 text-[10px] font-bold text-cyan-300">
                 {STAGE_LABELS[state.stage]}
               </span>
+              {state.isServerDurable && (
+                <span
+                  title="Running durably on server via Inngest — safe to close tab or laptop"
+                  className="inline-flex items-center gap-0.5 rounded bg-emerald-500/15 border border-emerald-500/35 px-1.5 py-0.5 text-[9px] font-semibold text-emerald-300"
+                >
+                  <Cloud className="w-2.5 h-2.5" />
+                  Server
+                </span>
+              )}
             </div>
           </div>
         </div>
@@ -243,7 +257,31 @@ export function ProductionAgentDock({
           </div>
         </div>
 
-        {/* Director Checkpoint Approval Gate */}
+        {/* Optional Archival Preserved / Budget Utilization Summary Pills */}
+        {((telemetry.archivalBeatsPreserved ?? 0) > 0 ||
+          (telemetry.budgetCapCredits ?? 0) > 0 ||
+          (telemetry.localizedLanguages?.length ?? 0) > 0) && (
+          <div className="flex flex-wrap items-center gap-1.5 text-[10px]">
+            {(telemetry.archivalBeatsPreserved ?? 0) > 0 && (
+              <span className="rounded-full border border-purple-500/35 bg-purple-500/15 px-2 py-0.5 text-purple-200">
+                {telemetry.archivalBeatsPreserved} archival beat(s) preserved
+              </span>
+            )}
+            {(telemetry.budgetCapCredits ?? 0) > 0 && (
+              <span className="rounded-full border border-cyan-500/35 bg-cyan-500/15 px-2 py-0.5 text-cyan-200">
+                Budget: {(telemetry.budgetCreditsUsed ?? 0).toLocaleString()} /{' '}
+                {telemetry.budgetCapCredits!.toLocaleString()} cr
+              </span>
+            )}
+            {(telemetry.localizedLanguages?.length ?? 0) > 0 && (
+              <span className="rounded-full border border-sky-500/35 bg-sky-500/15 px-2 py-0.5 text-sky-200">
+                Localized: {telemetry.localizedLanguages!.join(', ').toUpperCase()}
+              </span>
+            )}
+          </div>
+        )}
+
+        {/* Director / Budget Checkpoint Approval Gate */}
         {checkpointGate && (
           <div className="rounded-xl border border-amber-400/50 bg-amber-500/10 p-3 space-y-2">
             <div className="flex items-center justify-between gap-2">
@@ -258,13 +296,28 @@ export function ProductionAgentDock({
               {onApproveCheckpoint && (
                 <button
                   type="button"
-                  onClick={onApproveCheckpoint}
+                  onClick={() => onApproveCheckpoint()}
                   className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 px-3 py-1.5 text-xs font-bold text-slate-950 transition-colors"
                 >
                   <Play className="w-3.5 h-3.5" />
                   Approve & Continue →
                 </button>
               )}
+              {checkpointGate.type === 'budget' &&
+                checkpointGate.budgetCapCredits &&
+                onApproveCheckpoint && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      onApproveCheckpoint({
+                        bumpCreditCapTo: Math.round(checkpointGate.budgetCapCredits! * 1.25),
+                      })
+                    }
+                    className="inline-flex items-center gap-1 rounded-lg border border-amber-400/50 bg-amber-500/20 hover:bg-amber-500/30 px-2.5 py-1.5 text-xs font-semibold text-amber-100 transition-colors"
+                  >
+                    +25% Cap &amp; Continue
+                  </button>
+                )}
               {onOpenScreeningView && (
                 <button
                   type="button"
@@ -284,6 +337,41 @@ export function ProductionAgentDock({
                   Stop Here
                 </button>
               )}
+            </div>
+          </div>
+        )}
+
+        {/* QA Exception-Only Review Tray (shows only the 2–5% shots quarantined before video burn) */}
+        {(telemetry.qaFlaggedShots?.length ?? 0) > 0 && (
+          <div className="rounded-xl border border-rose-500/40 bg-rose-950/25 p-2.5 space-y-2">
+            <div className="flex items-center justify-between gap-2 text-[11px] font-bold text-rose-200">
+              <span className="inline-flex items-center gap-1.5">
+                <ShieldCheck className="w-3.5 h-3.5 text-rose-400 shrink-0" />
+                QA Exceptions ({telemetry.qaFlaggedShots!.length} quarantined — credits saved)
+              </span>
+            </div>
+            <div className="max-h-36 overflow-y-auto space-y-1.5 pr-0.5">
+              {telemetry.qaFlaggedShots!.slice(0, 6).map((shot) => (
+                <div
+                  key={`${shot.sceneIndex}-${shot.segmentId}`}
+                  className="flex items-center gap-2 rounded-lg border border-rose-500/25 bg-slate-950/75 p-1.5 text-[11px]"
+                >
+                  {shot.imageUrl && (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={shot.imageUrl}
+                      alt={shot.label}
+                      className="h-9 w-14 rounded object-cover border border-slate-700 shrink-0"
+                    />
+                  )}
+                  <div className="min-w-0 flex-1">
+                    <div className="font-semibold text-white truncate">
+                      Scene {shot.sceneNumber} · {shot.label}
+                    </div>
+                    <div className="text-[10px] text-rose-200/85 line-clamp-2">{shot.reason}</div>
+                  </div>
+                </div>
+              ))}
             </div>
           </div>
         )}

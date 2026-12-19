@@ -169,7 +169,12 @@ export function resolveKanbanStage(project: AgencyProjectInput): KanbanStageId {
     return 'intake'
   }
 
-  if (orderStage === 'blueprint_client_iteration' || orderStage === 'blueprint_review_ready' || orderStage === 'blueprint_approved') {
+  if (
+    orderStage === 'blueprint_client_iteration' ||
+    orderStage === 'blueprint_review_ready' ||
+    orderStage === 'blueprint_approved' ||
+    orderStage === 'quote_requested'
+  ) {
     return 'blueprint'
   }
 

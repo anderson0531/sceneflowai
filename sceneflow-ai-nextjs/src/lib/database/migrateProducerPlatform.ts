@@ -44,7 +44,11 @@ export async function ensureProducerPlatformSchema(): Promise<void> {
           'consented_voice_localization',
         ]),
         hasColumns('workspace_members', ['invite_token', 'invite_expires_at']),
-        hasColumns('producer_profiles', ['locale_pm_routing']),
+        hasColumns('producer_profiles', [
+          'locale_pm_routing',
+          'blueprint_delivery_config',
+          'workflow_templates',
+        ]),
         hasColumns('client_asset_submissions', ['metadata']),
       ])
 
@@ -69,7 +73,9 @@ export async function ensureProducerPlatformSchema(): Promise<void> {
         if (!profilesOk) {
           statements.push(`
             ALTER TABLE producer_profiles
-              ADD COLUMN IF NOT EXISTS locale_pm_routing JSONB NOT NULL DEFAULT '{}'::jsonb;
+              ADD COLUMN IF NOT EXISTS locale_pm_routing JSONB NOT NULL DEFAULT '{}'::jsonb,
+              ADD COLUMN IF NOT EXISTS blueprint_delivery_config JSONB NOT NULL DEFAULT '{}'::jsonb,
+              ADD COLUMN IF NOT EXISTS workflow_templates JSONB NOT NULL DEFAULT '[]'::jsonb;
           `)
         }
         if (!assetsOk) {
@@ -103,6 +109,8 @@ export async function ensureProducerPlatformSchema(): Promise<void> {
         commercial_addendum_version VARCHAR(32),
         accepted_ip VARCHAR(96),
         locale_pm_routing JSONB NOT NULL DEFAULT '{}'::jsonb,
+        blueprint_delivery_config JSONB NOT NULL DEFAULT '{}'::jsonb,
+        workflow_templates JSONB NOT NULL DEFAULT '[]'::jsonb,
         created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
         updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
       );
@@ -187,7 +195,9 @@ export async function ensureProducerPlatformSchema(): Promise<void> {
         ADD COLUMN IF NOT EXISTS invite_token VARCHAR(128),
         ADD COLUMN IF NOT EXISTS invite_expires_at TIMESTAMPTZ;
       ALTER TABLE producer_profiles
-        ADD COLUMN IF NOT EXISTS locale_pm_routing JSONB NOT NULL DEFAULT '{}'::jsonb;
+        ADD COLUMN IF NOT EXISTS locale_pm_routing JSONB NOT NULL DEFAULT '{}'::jsonb,
+        ADD COLUMN IF NOT EXISTS blueprint_delivery_config JSONB NOT NULL DEFAULT '{}'::jsonb,
+        ADD COLUMN IF NOT EXISTS workflow_templates JSONB NOT NULL DEFAULT '[]'::jsonb;
 
       CREATE INDEX IF NOT EXISTS idx_customer_consents_session ON customer_consents(collab_session_id);
       CREATE INDEX IF NOT EXISTS idx_client_assets_session ON client_asset_submissions(collab_session_id, project_id);

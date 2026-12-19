@@ -9,6 +9,8 @@ import { createOrUpdateContinuityPortalLink } from '@/lib/continuity/continuityP
 import { sendAutomatedClientPortalEmail } from '@/lib/intake/automatedClientBlueprint'
 import { getAppBaseUrl } from '@/lib/email/resendClient'
 import { detectRealEstateTreatment } from '@/lib/content/contentIntent'
+import { estimateBlueprintProjectCost } from '@/lib/credits/blueprintCostEstimator'
+import { getProjectCreditsUsed } from '@/lib/credits/projectBudgetShared'
 
 export const runtime = 'nodejs'
 
@@ -60,6 +62,22 @@ export async function POST(req: NextRequest, ctx: RouteCtx) {
     let continuityPortalUrl: string | undefined = payload.shareSettings?.continuityPortalUrl
     let isRealEstate = detectRealEstateTreatment(payload.treatment as Record<string, any>)
     let projectRef: Project | null = null
+    let shouldAutoProvisionContinuity = Boolean(
+      payload.shareSettings?.autoProvisionContinuityOnApprove ||
+        payload.shareSettings?.brandProfileSnapshot?.blueprintDeliveryConfig
+          ?.autoProvisionContinuityOnApprove ||
+        payload.shareSettings?.deliveryTier === 'express_cinema_4k'
+    )
+    let estimatedQuoteSummary: {
+      totalEstimatedCredits: number
+      totalEstimatedUsd: number
+      totalScenes: number
+      totalShots: number
+      aiVideoShots: number
+      archivalShots: number
+      totalMinutes: number
+      computedAt: string
+    } | null = null
 
     if (projectId) {
       projectRef = await Project.findByPk(projectId).catch(() => null)
@@ -72,14 +90,38 @@ export async function POST(req: NextRequest, ctx: RouteCtx) {
         if (co.vertical === 'real_estate_tour' || co.isRealEstateTour === true) {
           isRealEstate = true
         }
+        if (co.deliveryTier === 'express_cinema_4k') {
+          shouldAutoProvisionContinuity = true
+        }
         if (!continuityPortalUrl && typeof co.continuityPortalUrl === 'string' && co.continuityPortalUrl) {
           continuityPortalUrl = co.continuityPortalUrl
         }
 
-        // Auto-provision the Continuity Portal link when a Blueprint is approved so the customer
-        // immediately receives their photo (N/E/S/W rooms, exterior, neighborhood, key features)
-        // and agent voice upload portal!
-        if (!continuityPortalUrl && ownerId) {
+        // Compute deterministic production cost baseline so the provider can quote confidently
+        // and lock `creditBudgetCap` before releasing the Continuity Portal.
+        try {
+          const est = estimateBlueprintProjectCost({
+            treatment: (payload.treatment || {}) as Record<string, unknown>,
+            visionPhase: (md.visionPhase as Record<string, unknown> | null) ?? null,
+            sunkCreditsUsed: getProjectCreditsUsed(md),
+          })
+          estimatedQuoteSummary = {
+            totalEstimatedCredits: est.totalEstimatedCredits,
+            totalEstimatedUsd: est.totalEstimatedUsd,
+            totalScenes: est.summary.totalScenes,
+            totalShots: est.summary.totalShots,
+            aiVideoShots: est.summary.aiVideoShots,
+            archivalShots: est.summary.archivalShots,
+            totalMinutes: est.summary.totalMinutes,
+            computedAt: nowIso,
+          }
+        } catch (estErr) {
+          console.warn('[blueprint approve] Cost estimate summary warning:', estErr)
+        }
+
+        // Stop at Quote Requested by default! Only auto-provision Continuity Library Portal
+        // when explicitly enabled by the provider or for paid Express 4K fixed-price orders.
+        if (shouldAutoProvisionContinuity && !continuityPortalUrl && ownerId) {
           try {
             const origin = req.nextUrl?.origin || getAppBaseUrl()
             const link = await createOrUpdateContinuityPortalLink({
@@ -105,10 +147,14 @@ export async function POST(req: NextRequest, ctx: RouteCtx) {
               ...co,
               isClientProject: true,
               ...(isRealEstate ? { isRealEstateTour: true } : {}),
-              stage: continuityPortalUrl ? 'continuity_upload_ready' : 'blueprint_approved',
+              stage: continuityPortalUrl ? 'continuity_upload_ready' : 'quote_requested',
               actionState: continuityPortalUrl ? 'waiting_on_client' : 'action_required',
               blueprintApprovedAt: nowIso,
               blueprintApprovedBy: approverName,
+              quoteRequestedAt: nowIso,
+              ...(estimatedQuoteSummary
+                ? { estimatedProductionQuoteSummary: estimatedQuoteSummary }
+                : {}),
               ...(continuityPortalUrl ? { continuityPortalUrl } : {}),
               lastClientActivityAt: nowIso,
             },
@@ -116,6 +162,14 @@ export async function POST(req: NextRequest, ctx: RouteCtx) {
         })
       }
     }
+
+    const customerEmail = payload.shareSettings?.customerEmail
+    const brandName =
+      payload.shareSettings?.brandProfileSnapshot?.brandName ||
+      payload.ownerDisplayName ||
+      'Production Studio'
+    const baseOrigin = (req.nextUrl?.origin || getAppBaseUrl()).replace(/\/$/, '')
+    const blueprintPortalUrl = `${baseOrigin}/blueprint/share/${token}?lang=${encodeURIComponent(resolvedLocale)}`
 
     if (continuityPortalUrl) {
       await CollabSession.update(
@@ -131,11 +185,6 @@ export async function POST(req: NextRequest, ctx: RouteCtx) {
         { where: { id: sessionDbId(session) } }
       )
 
-      const customerEmail = payload.shareSettings?.customerEmail
-      const brandName =
-        payload.shareSettings?.brandProfileSnapshot?.brandName ||
-        payload.ownerDisplayName ||
-        'Production Studio'
       if (customerEmail) {
         await sendAutomatedClientPortalEmail({
           toEmail: customerEmail,
@@ -164,6 +213,21 @@ export async function POST(req: NextRequest, ctx: RouteCtx) {
           ctaUrl: continuityPortalUrl,
         })
       }
+    } else if (customerEmail) {
+      await sendAutomatedClientPortalEmail({
+        toEmail: customerEmail,
+        customerName: approverName,
+        brandName,
+        subject: `${brandName} — Blueprint Approved! Preparing Your Production Quote`,
+        heading: 'Blueprint Approved — Preparing Your Production Quote',
+        paragraphs: [
+          `Hi ${approverName},`,
+          `Thank you for approving your Blueprint with ${brandName}! Your producer has been notified and is reviewing the final scope and production timeline to send your custom production quote.`,
+          'Once you approve the production quote, we will open your full Continuity Portal (if needed) and begin cinematic production. In the meantime, you can revisit your approved Blueprint anytime below.',
+        ],
+        ctaLabel: 'View Approved Blueprint',
+        ctaUrl: blueprintPortalUrl,
+      })
     }
 
     // Assign Video Service PM right when the customer approves the Blueprint (zero PM load before approval!)
@@ -179,22 +243,29 @@ export async function POST(req: NextRequest, ctx: RouteCtx) {
         console.warn('[blueprint approve] Locale PM auto-routing warning:', routeErr)
       }
 
+      const costSummaryText = estimatedQuoteSummary
+        ? ` Estimated production compute: ~${estimatedQuoteSummary.totalEstimatedCredits.toLocaleString()} credits (~$${estimatedQuoteSummary.totalEstimatedUsd.toFixed(2)} across ${estimatedQuoteSummary.totalScenes} scenes / ${estimatedQuoteSummary.totalShots} shots).`
+        : ''
+
       try {
         await notifyUser({
           userId: ownerId,
           projectId,
           type: 'client_stage_approved',
-          title: isRealEstate
-            ? 'Real Estate Blueprint Approved — Continuity Portal Sent'
-            : 'Blueprint Approved by Client — Ready for Production Quote',
+          title: continuityPortalUrl
+            ? isRealEstate
+              ? 'Real Estate Blueprint Approved — Continuity Portal Sent'
+              : 'Blueprint Approved — Continuity Portal Sent'
+            : 'Blueprint Approved — Production Quote Requested',
           message: continuityPortalUrl
-            ? `${approverName} approved their Blueprint. Their Continuity Portal link has been sent for photo & voice uploads; a PM has been routed to orchestrate 4K Pre-Vis revisions and final production.`
-            : `${approverName} approved their Blueprint. A PM has been routed and the project is ready for Continuity Library setup & production quoting.`,
+            ? `${approverName} approved their Blueprint. Their Continuity Portal link has been sent for photo & voice uploads; a PM has been routed.${costSummaryText}`
+            : `${approverName} approved their Blueprint and requested a Production Quote.${costSummaryText} Review the Blueprint, set your client price & hard credit budget cap, and send the Continuity Portal once production is booked.`,
           sendEmail: true,
           metadata: {
             projectId,
-            stage: 'blueprint',
+            stage: continuityPortalUrl ? 'continuity_upload_ready' : 'quote_requested',
             approverName,
+            ...(estimatedQuoteSummary ? { estimatedQuoteSummary } : {}),
             ...(continuityPortalUrl ? { continuityPortalUrl } : {}),
             openPath: `/dashboard/studio/${projectId}`,
           },
@@ -207,7 +278,9 @@ export async function POST(req: NextRequest, ctx: RouteCtx) {
     return NextResponse.json({
       success: true,
       approvalStatus: 'approved',
+      stage: continuityPortalUrl ? 'continuity_upload_ready' : 'quote_requested',
       approvedAt: nowIso,
+      ...(estimatedQuoteSummary ? { estimatedQuoteSummary } : {}),
       ...(continuityPortalUrl ? { continuityPortalUrl } : {}),
     })
   } catch (err: unknown) {

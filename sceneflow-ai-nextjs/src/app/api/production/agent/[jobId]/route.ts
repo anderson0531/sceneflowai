@@ -1,16 +1,29 @@
 import { NextRequest, NextResponse } from 'next/server'
 import '@/models'
+import GenerationJob from '@/models/GenerationJob'
 import { getSessionUserId } from '@/lib/auth/sessionUser'
-import {
-  cancelGenerationJob,
-  getJobForUser,
-} from '@/lib/jobs/jobService'
+import { assertProjectAccess } from '@/lib/projectAccess'
+import { cancelGenerationJob } from '@/lib/jobs/jobService'
 import {
   PRODUCTION_AGENT_JOB_TYPE,
   type ProductionAgentWorkerState,
 } from '@/lib/jobs/productionAgentWorker'
 
 export const dynamic = 'force-dynamic'
+
+async function loadAuthorizedAgentJob(jobId: string, actorUserId: string) {
+  const job = await GenerationJob.findByPk(jobId)
+  if (!job || (job.job_type as string) !== PRODUCTION_AGENT_JOB_TYPE) {
+    return { ok: false as const, status: 404, error: 'Production Agent job not found' }
+  }
+  if (job.user_id !== actorUserId) {
+    const access = await assertProjectAccess(job.project_id, actorUserId)
+    if (!access.ok) {
+      return { ok: false as const, status: access.status, error: access.error }
+    }
+  }
+  return { ok: true as const, job }
+}
 
 export async function GET(
   _req: NextRequest,
@@ -27,10 +40,11 @@ export async function GET(
       return NextResponse.json({ error: 'jobId is required' }, { status: 400 })
     }
 
-    const job = await getJobForUser(jobId, userId)
-    if (!job || (job.job_type as string) !== PRODUCTION_AGENT_JOB_TYPE) {
-      return NextResponse.json({ error: 'Production Agent job not found' }, { status: 404 })
+    const resolved = await loadAuthorizedAgentJob(jobId, userId)
+    if (!resolved.ok) {
+      return NextResponse.json({ error: resolved.error }, { status: resolved.status })
     }
+    const { job } = resolved
 
     const payload = (job.payload ?? {}) as Record<string, unknown>
     const worker = (payload._worker ?? null) as ProductionAgentWorkerState | null
@@ -53,6 +67,7 @@ export async function GET(
       worker: worker
         ? {
             stage: worker.stage,
+            orderedStages: worker.orderedStages,
             sceneCursor: worker.sceneCursor,
             inRecovery: worker.inRecovery,
             recoveryPass: worker.recoveryPass,
@@ -61,6 +76,7 @@ export async function GET(
             credentialSource: worker.credentialSource,
             nextAttemptAt: worker.nextAttemptAt,
             lastSubtitle: worker.lastSubtitle,
+            awaitingCheckpoint: worker.awaitingCheckpoint ?? null,
           }
         : null,
       telemetry,
@@ -89,13 +105,14 @@ export async function DELETE(
       return NextResponse.json({ error: 'jobId is required' }, { status: 400 })
     }
 
-    const existing = await getJobForUser(jobId, userId)
-    if (!existing || (existing.job_type as string) !== PRODUCTION_AGENT_JOB_TYPE) {
-      return NextResponse.json({ error: 'Production Agent job not found' }, { status: 404 })
+    const resolved = await loadAuthorizedAgentJob(jobId, userId)
+    if (!resolved.ok) {
+      return NextResponse.json({ error: resolved.error }, { status: resolved.status })
     }
+    const { job } = resolved
 
-    const cancelled = await cancelGenerationJob(jobId, userId)
-    const updated = await getJobForUser(jobId, userId)
+    const cancelled = await cancelGenerationJob(jobId, job.user_id)
+    const updated = await GenerationJob.findByPk(jobId)
 
     return NextResponse.json({
       cancelled,

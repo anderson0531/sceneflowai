@@ -13,7 +13,7 @@ import { DataTypes, Model, Optional } from 'sequelize'
 import { sequelize } from '../config/database'
 
 export type RenderJobStatus = 'QUEUED' | 'PROCESSING' | 'COMPLETED' | 'FAILED' | 'CANCELLED'
-export type RenderType = 'animatic' | 'scene_video' | 'project_video' | 'scene_animatic' | 'project_animatic' | 'project_final'
+export type RenderType = 'animatic' | 'scene_video' | 'project_video' | 'scene_animatic' | 'project_animatic' | 'project_final' | 'blueprint_storyboard'
 export type StreamType = 'animatic' | 'video'
 
 export interface RenderJobAttributes {

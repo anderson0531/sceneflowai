@@ -2,7 +2,7 @@
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
-import { Loader2, Volume2 } from 'lucide-react'
+import { Download, Film, Loader2, Lock, Sparkles, Volume2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { BlueprintReviewSection } from './BlueprintReviewSection'
 import { BlueprintStoryboardPlayer } from './BlueprintStoryboardPlayer'
@@ -25,6 +25,7 @@ import type {
   BlueprintBeatAudioByLanguage,
   BlueprintBeatTranslationsByLanguage,
   BlueprintClientClarificationDraft,
+  BlueprintContinuityReferencePhoto,
   BlueprintFeedbackSection,
   BlueprintFeedbackSections,
   BlueprintSectionAudioMap,
@@ -32,6 +33,7 @@ import type {
   BlueprintSectionTranslationsByLanguage,
   BlueprintShareAccessRole,
   BlueprintShareSettings,
+  BlueprintStoryboardMp4Entry,
 } from '@/lib/blueprint/shareTypes'
 import {
   countSectionsWithUrl,
@@ -180,6 +182,13 @@ export function BlueprintShareViewer({ token }: Props) {
     useState<BlueprintClientClarificationDraft | null>(null)
   const [approvingBlueprint, setApprovingBlueprint] = useState(false)
   const [unlockingExpress, setUnlockingExpress] = useState(false)
+  const [continuityReferencePhotos, setContinuityReferencePhotos] = useState<
+    BlueprintContinuityReferencePhoto[]
+  >([])
+  const [storyboardMp4ByLanguage, setStoryboardMp4ByLanguage] = useState<
+    Record<string, BlueprintStoryboardMp4Entry>
+  >({})
+  const [requestingMp4, setRequestingMp4] = useState(false)
   const [audioPollStale, setAudioPollStale] = useState(false)
   const audioPollCountRef = useRef(0)
   const languageInitializedRef = useRef(false)
@@ -202,6 +211,16 @@ export function BlueprintShareViewer({ token }: Props) {
     )
     setOwnerName(data.payload?.ownerDisplayName || 'Owner')
     setShareSettings(data.payload?.shareSettings || null)
+    setContinuityReferencePhotos(
+      Array.isArray(data.payload?.continuityReferencePhotos)
+        ? data.payload.continuityReferencePhotos
+        : []
+    )
+    setStoryboardMp4ByLanguage(
+      data.payload?.storyboardMp4ByLanguage && typeof data.payload.storyboardMp4ByLanguage === 'object'
+        ? data.payload.storyboardMp4ByLanguage
+        : {}
+    )
     setPendingClarification(data.payload?.pendingClientClarification || null)
     setAllowTts(data.payload?.shareSettings?.allowTts !== false)
     setAllowFeedback(isBlueprintFeedbackAllowed(data.payload?.shareSettings))
@@ -384,6 +403,49 @@ export function BlueprintShareViewer({ token }: Props) {
     }, 8000)
     return () => clearInterval(id)
   }, [audioStatus, audioStartedAt, loadShare])
+
+  // Auto-poll when async Inngest Blueprint provisioning is finishing in the background
+  useEffect(() => {
+    if (shareSettings?.provisioningStatus !== 'building') return
+    const id = setInterval(() => {
+      void loadShare({ preserveLanguage: true })
+    }, 6000)
+    return () => clearInterval(id)
+  }, [shareSettings?.provisioningStatus, loadShare])
+
+  // Auto-poll active Storyboard 1080p MP4 Cloud Run render for current review language
+  const activeMp4LangKey = (reviewLanguage || 'en').trim().toLowerCase()
+  const activeMp4Entry = storyboardMp4ByLanguage[activeMp4LangKey] || null
+  useEffect(() => {
+    if (!activeMp4Entry || (activeMp4Entry.status !== 'queued' && activeMp4Entry.status !== 'processing')) {
+      return
+    }
+    let cancelled = false
+    const id = setInterval(() => {
+      fetch(
+        `/api/blueprint/share/${encodeURIComponent(token)}/render-mp4?lang=${encodeURIComponent(activeMp4LangKey)}`,
+        { cache: 'no-store' }
+      )
+        .then((r) => (r.ok ? r.json() : null))
+        .then((data) => {
+          if (cancelled || !data?.success || !data.render) return
+          setStoryboardMp4ByLanguage((prev) => ({
+            ...prev,
+            [activeMp4LangKey]: data.render as BlueprintStoryboardMp4Entry,
+          }))
+          if (data.render.status === 'completed') {
+            toast.success('Your 1080p Storyboard MP4 is ready to download!')
+          }
+        })
+        .catch(() => {
+          /* non-fatal poll */
+        })
+    }, 5000)
+    return () => {
+      cancelled = true
+      clearInterval(id)
+    }
+  }, [activeMp4Entry, activeMp4LangKey, token])
 
   useEffect(() => {
     if (!participantId) return
@@ -752,6 +814,63 @@ export function BlueprintShareViewer({ token }: Props) {
   const expressTotalUsd = shareSettings?.expressTotalPriceUsd ?? 149
   const expressContinuityUrl = shareSettings?.continuityPortalUrl || null
 
+  const mp4DeliveryCfg = shareSettings?.brandProfileSnapshot?.blueprintDeliveryConfig
+  const mp4Policy =
+    shareSettings?.storyboardMp4Policy ?? mp4DeliveryCfg?.storyboardMp4Policy ?? 'watermarked_preview'
+  const mp4AddonPriceUsd = Number(
+    shareSettings?.storyboardMp4AddonPriceUsd ?? mp4DeliveryCfg?.storyboardMp4AddonPriceUsd ?? 99
+  )
+  const mp4CheckoutUrl =
+    shareSettings?.storyboardMp4CheckoutUrl ?? mp4DeliveryCfg?.storyboardMp4CheckoutUrl ?? null
+  const mp4Unlocked = Boolean(shareSettings?.storyboardMp4Unlocked)
+  const sampleShowcaseVideo =
+    shareSettings?.sampleShowcaseVideo ||
+    (shareSettings?.vertical && mp4DeliveryCfg?.sampleShowcaseVideos?.[shareSettings.vertical]) ||
+    mp4DeliveryCfg?.sampleShowcaseVideos?.default ||
+    null
+
+  const handleRequestStoryboardMp4 = async (action: 'render' | 'unlock_addon' = 'render') => {
+    if (requestingMp4) return
+    if (action === 'unlock_addon' && mp4CheckoutUrl) {
+      window.open(mp4CheckoutUrl, '_blank', 'noopener,noreferrer')
+      return
+    }
+    setRequestingMp4(true)
+    try {
+      const res = await fetch(`/api/blueprint/share/${encodeURIComponent(token)}/render-mp4`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          language: activeMp4LangKey,
+          action,
+        }),
+      })
+      const data = await res.json().catch(() => ({}))
+      if (!res.ok || !data.success) {
+        toast.error(data.error || 'Could not start Storyboard MP4 render')
+        return
+      }
+      if (data.render) {
+        setStoryboardMp4ByLanguage((prev) => ({
+          ...prev,
+          [activeMp4LangKey]: data.render as BlueprintStoryboardMp4Entry,
+        }))
+        if (data.render.status === 'completed' && data.render.downloadUrl) {
+          toast.success('1080p Storyboard MP4 ready to download!')
+        } else {
+          toast.success('Rendering your 1080p Storyboard MP4 — download link will appear here and in your email shortly.')
+        }
+      }
+      if (action === 'unlock_addon') {
+        setShareSettings((prev) => (prev ? { ...prev, storyboardMp4Unlocked: true } : prev))
+      }
+    } catch {
+      toast.error('Network error while starting Storyboard MP4 render')
+    } finally {
+      setRequestingMp4(false)
+    }
+  }
+
   return (
     <div
       dir={getLocaleDirection(portalLocale)}
@@ -953,11 +1072,21 @@ export function BlueprintShareViewer({ token }: Props) {
             </p>
           </div>
         )}
+        {shareSettings?.provisioningStatus === 'building' && (
+          <div className="rounded-xl border border-cyan-500/40 bg-cyan-950/30 px-4 py-3 flex items-center gap-3 text-xs sm:text-sm text-cyan-100">
+            <Loader2 className="h-4 w-4 animate-spin text-cyan-300 shrink-0" />
+            <span>
+              Your illustrated chapter storyboards, voiceover narration, and Audience Resonance score are finishing in the background — this page will refresh automatically.
+            </span>
+          </div>
+        )}
         {shareSettings?.clientAutoReviseMode && !isGuestReviewer && !isApproved && (
           <ClientAutoRevisePanel
             token={token}
             locale={portalLocale}
             shareSettings={shareSettings}
+            treatment={treatment}
+            continuityReferencePhotos={continuityReferencePhotos}
             initialClarification={pendingClarification}
             arSnapshot={arSnapshot}
             guestShareUrl={guestShareUrl}
@@ -1030,6 +1159,112 @@ export function BlueprintShareViewer({ token }: Props) {
           locale={portalLocale}
           onPlayStoryboard={reviewBeats.length > 0 ? () => openShareStoryboardPlayer(0) : undefined}
         />
+
+        {/* Downloadable 1080p Storyboard Film MP4 Bar (provider-configurable policy) */}
+        {mp4Policy !== 'disabled' && reviewBeats.length > 0 && (
+          <div className="rounded-xl border border-slate-800 bg-slate-900/80 px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="flex items-start gap-2.5 min-w-0">
+              <Film className="h-4 w-4 text-cyan-400 shrink-0 mt-0.5" />
+              <div className="min-w-0">
+                <p className="text-xs sm:text-sm font-semibold text-white">
+                  {mp4Policy === 'paid_addon' && !mp4Unlocked
+                    ? `Standalone 1080p Narrated Storyboard Film ($${mp4AddonPriceUsd})`
+                    : mp4Policy === 'watermarked_preview' && !mp4Unlocked
+                      ? 'Download 1080p Storyboard Preview MP4'
+                      : 'Download Clean 1080p Storyboard Film MP4'}
+                </p>
+                <p className="text-[11px] text-slate-400">
+                  {activeMp4Entry?.status === 'queued' || activeMp4Entry?.status === 'processing'
+                    ? 'Rendering 1080p MP4 with chapter narration & smooth Ken Burns motion — ready in ~1–2 minutes.'
+                    : activeMp4Entry?.status === 'completed' && activeMp4Entry.downloadUrl
+                      ? 'Your 1080p narrated Storyboard MP4 is ready to download and share offline with family or event guests.'
+                      : mp4Policy === 'paid_addon' && !mp4Unlocked
+                        ? 'Perfect for quick event screenings or family keepsakes — clean 1080p MP4 with narration & underscore.'
+                        : 'Save an offline 1080p narrated MP4 of your illustrated storyboard to share with family or decision-makers.'}
+                </p>
+              </div>
+            </div>
+
+            <div className="shrink-0 flex items-center gap-2">
+              {activeMp4Entry?.status === 'completed' && activeMp4Entry.downloadUrl ? (
+                <a
+                  href={activeMp4Entry.downloadUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 px-3.5 py-2 text-xs font-bold text-slate-950 transition"
+                >
+                  <Download className="h-3.5 w-3.5" />
+                  <span>Download 1080p MP4</span>
+                </a>
+              ) : activeMp4Entry?.status === 'queued' || activeMp4Entry?.status === 'processing' ? (
+                <span className="inline-flex items-center gap-1.5 rounded-lg border border-cyan-500/40 bg-cyan-500/15 px-3 py-2 text-xs font-semibold text-cyan-200">
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  <span>Rendering MP4…</span>
+                </span>
+              ) : mp4Policy === 'paid_addon' && !mp4Unlocked ? (
+                !isGuestReviewer && (
+                  <button
+                    type="button"
+                    disabled={requestingMp4}
+                    onClick={() => void handleRequestStoryboardMp4('unlock_addon')}
+                    className="inline-flex items-center gap-1.5 rounded-lg bg-amber-400 hover:bg-amber-300 disabled:opacity-60 px-3.5 py-2 text-xs font-bold text-slate-950 transition cursor-pointer"
+                  >
+                    {requestingMp4 ? (
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    ) : (
+                      <Lock className="h-3.5 w-3.5" />
+                    )}
+                    <span>Unlock Clean MP4 (${mp4AddonPriceUsd})</span>
+                  </button>
+                )
+              ) : (
+                <button
+                  type="button"
+                  disabled={requestingMp4}
+                  onClick={() => void handleRequestStoryboardMp4('render')}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-cyan-400/40 bg-cyan-500/15 hover:bg-cyan-500/25 disabled:opacity-60 px-3.5 py-2 text-xs font-semibold text-cyan-200 transition cursor-pointer"
+                >
+                  {requestingMp4 ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  ) : (
+                    <Download className="h-3.5 w-3.5" />
+                  )}
+                  <span>Render 1080p MP4</span>
+                </button>
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* Example Finished Production Showcase Card (helps families visualize Final Production vs Storyboard) */}
+        {sampleShowcaseVideo?.videoUrl && (
+          <div className="rounded-xl border border-purple-500/30 bg-gradient-to-br from-purple-950/25 via-slate-900/90 to-slate-950 p-4 space-y-3">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <Sparkles className="h-4 w-4 text-purple-300 shrink-0" />
+                <div>
+                  <p className="text-xs font-bold uppercase tracking-wider text-purple-300">
+                    See What a Finished Production Looks Like
+                  </p>
+                  <p className="text-xs text-slate-300">
+                    {sampleShowcaseVideo.title} — compare this finished studio film with your illustrated Blueprint storyboard above.
+                  </p>
+                </div>
+              </div>
+            </div>
+            <video
+              controls
+              playsInline
+              preload="metadata"
+              poster={sampleShowcaseVideo.thumbnailUrl || undefined}
+              src={sampleShowcaseVideo.videoUrl}
+              className="w-full max-h-80 rounded-lg border border-slate-800 bg-black object-contain"
+            />
+            {sampleShowcaseVideo.caption && (
+              <p className="text-[11px] text-slate-400">{sampleShowcaseVideo.caption}</p>
+            )}
+          </div>
+        )}
 
         {audioBanner}
 

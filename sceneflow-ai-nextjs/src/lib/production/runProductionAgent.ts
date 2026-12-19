@@ -31,14 +31,21 @@ import {
 } from '@/lib/video/videoGenerationPolicy'
 import { resolveShotClipRoute } from '@/lib/video/resolveShotClipRoute'
 import { isStillPolicyImageError } from '@/lib/generation/stillPolicy'
+import { planShotWaves } from '@/lib/production/shotWaveScheduler'
+import {
+  evaluateShotPreVideoQa,
+  type EvaluateShotPreVideoQaResult,
+  type ProductionQaFlaggedShot,
+} from '@/lib/production/productionQaGate'
 
-export type ProductionStageId = 'previs' | 'clips' | 'scenes' | 'master' | 'promo'
+export type ProductionStageId = 'previs' | 'clips' | 'scenes' | 'master' | 'localize' | 'promo'
 
 export const PRODUCTION_STAGE_ORDER: ProductionStageId[] = [
   'previs',
   'clips',
   'scenes',
   'master',
+  'localize',
   'promo',
 ]
 
@@ -110,6 +117,22 @@ export interface ProductionBuilderOptions {
   rateCard?: RateCardMap
   /** Optional average reference image count per clip for clip estimation */
   averageReferenceImageCount?: number
+  /** Pause at a Budget Checkpoint when project credit usage reaches this % of creditBudgetCap (e.g. 80). */
+  budgetSoftPausePct?: number
+  /** Hard-stop run if project credit usage reaches this % of creditBudgetCap (default 100). */
+  budgetHardStopPct?: number
+  /** Optional ceiling (0..100%) on Creative Clip (Kling) fallback share to protect margins. */
+  maxCreativeFallbackSharePct?: number
+  /** Run Pre-Video Keyframe QA Gate before burning video credits on each shot. */
+  preVideoQaGate?: boolean
+  /** Skip AI video clip generation for beats marked `archival_photo` / `ken_burns` (default true). */
+  respectArchivalDeliveryFormat?: boolean
+  /** Target languages for Stage 4b Multi-Language Localization (e.g. ['es', 'fr']). */
+  targetLanguages?: string[]
+  /** Optional provider workflow template id applied when starting this run. */
+  workflowTemplateId?: string
+  /** Run durably on server via Inngest (default true when configured). */
+  runOnServer?: boolean
 }
 
 export type ProductionAgentOptions = ProductionBuilderOptions
@@ -147,6 +170,7 @@ export interface ProductionRunEstimate {
     clips: number
     scenes: number
     master: number
+    localize?: number
     promo: number
     total: number
   }
@@ -189,16 +213,27 @@ export interface ProductionAgentTelemetry {
   sequentialRecoveryPasses?: number
   recoveredAfterRateLimit?: number
   downgradedToSequential?: boolean
+  archivalBeatsPreserved?: number
+  qaFlaggedShots?: ProductionQaFlaggedShot[]
+  qaAutoRetried?: number
+  localizedLanguages?: string[]
+  budgetCreditsUsed?: number
+  budgetCapCredits?: number
+  budgetPausedAtPct?: number
   errors: string[]
 }
 
 export interface ProductionCheckpointGate {
-  type: 'previs' | 'scene'
+  type: 'previs' | 'scene' | 'budget' | 'qa_exception'
   title: string
   description: string
   sceneIndex?: number
   sceneNumber?: number
   screeningUrl?: string
+  budgetCreditsUsed?: number
+  budgetCapCredits?: number
+  budgetUtilizationPct?: number
+  qaFlaggedShots?: ProductionQaFlaggedShot[]
 }
 
 export interface ProductionAgentShotDescriptor {
@@ -220,6 +255,10 @@ export interface ProductionAgentShotDescriptor {
   dialogueText?: string
   cameraMovement?: string
   isContinuation?: boolean
+  dependsOnSegmentId?: string
+  deliveryFormatHint?: string
+  storyboardImageReferenceStatus?: string | null
+  storyboardImageReferenceNote?: string | null
   isEstablishingShot?: boolean
   castCount?: number
   refCount?: number
@@ -295,6 +334,23 @@ export interface ProductionAgentDeps {
     language: string
     videoUrl?: string
   }) => Promise<string | undefined>
+  /** Step 4c (optional): Multi-language localization pass */
+  runLocalizeStage?: (options: {
+    languages: string[]
+    sceneIndices: number[]
+    missingOnly: boolean
+  }) => Promise<{ languagesCompleted: string[]; tracksGenerated: number }>
+  /** Optional mid-run budget telemetry check for soft/hard budget circuit breakers */
+  getBudgetSnapshot?: () => Promise<{
+    creditsUsed: number
+    creditCap: number | null
+    enforceHardCap?: boolean
+  }>
+  /** Optional override for Pre-Video Keyframe QA evaluation */
+  evaluateShotQa?: (
+    shot: ProductionAgentShotDescriptor,
+    sceneIndex: number
+  ) => Promise<EvaluateShotPreVideoQaResult>
   /** Step 5: Run Promo Trailer Agent */
   runPromoStage: (options: { language: string }) => Promise<string | undefined>
   /** Notification callback */
@@ -729,20 +785,41 @@ export function estimateProductionAgentRun(
 
   const scenesCredits = stages.has('scenes') ? scenesToRender * 15 : 0
   const masterCredits = stages.has('master') && sceneCount > 0 ? 25 : 0
+  const extraTargetLanguages = Array.isArray(options.targetLanguages)
+    ? options.targetLanguages
+        .map((l) => String(l || '').trim().toLowerCase())
+        .filter((l) => Boolean(l) && l !== (options.language || 'en').toLowerCase())
+    : []
+  const localizeCredits =
+    stages.has('localize') && sceneCount > 0 && extraTargetLanguages.length > 0
+      ? sceneCount * extraTargetLanguages.length * ttsPerSceneCredits
+      : 0
   const promoCredits = stages.has('promo') && sceneCount > 0 ? 180 : 0
 
   const totalCredits =
-    previsCredits + clipsCredits + scenesCredits + masterCredits + promoCredits
+    previsCredits + clipsCredits + scenesCredits + masterCredits + localizeCredits + promoCredits
 
   // Autonomous runtime estimate (minutes)
+  const effectiveConcurrency =
+    typeof options.concurrency === 'number' && Number.isFinite(options.concurrency)
+      ? Math.max(1, Math.min(8, Math.floor(options.concurrency)))
+      : 1
   const previsMins = stages.has('previs') ? Math.ceil(sceneCount * 1.5) : 0
-  const clipsMins = stages.has('clips') ? Math.ceil(clipsToGenerate * 1.2) : 0
-  const scenesMins = stages.has('scenes') ? Math.ceil(scenesToRender * 0.8) : 0
+  const clipsMins = stages.has('clips')
+    ? Math.ceil((clipsToGenerate * 1.2) / Math.max(1, Math.min(4, effectiveConcurrency)))
+    : 0
+  const scenesMins = stages.has('scenes')
+    ? Math.ceil((scenesToRender * 0.8) / Math.max(1, Math.min(4, effectiveConcurrency)))
+    : 0
   const masterMins = stages.has('master') ? 2 : 0
+  const localizeMins =
+    stages.has('localize') && extraTargetLanguages.length > 0
+      ? Math.ceil(sceneCount * extraTargetLanguages.length * 0.4)
+      : 0
   const promoMins = stages.has('promo') ? 4 : 0
   const estimatedAutonomousMinutes = Math.max(
     1,
-    previsMins + clipsMins + scenesMins + masterMins + promoMins
+    previsMins + clipsMins + scenesMins + masterMins + localizeMins + promoMins
   )
 
   // Manual babysitting & manual prompting time saved (hours)
@@ -762,6 +839,7 @@ export function estimateProductionAgentRun(
       clips: clipsCredits,
       scenes: scenesCredits,
       master: masterCredits,
+      ...(localizeCredits > 0 ? { localize: localizeCredits } : {}),
       promo: promoCredits,
       total: totalCredits,
     },
@@ -871,16 +949,75 @@ export async function runProductionAgent(
     sequentialRecoveryPasses: 0,
     recoveredAfterRateLimit: 0,
     downgradedToSequential: false,
+    archivalBeatsPreserved: 0,
+    qaFlaggedShots: [],
+    qaAutoRetried: 0,
+    localizedLanguages: [],
     errors: [],
   }
 
   const requestedConcurrency =
     typeof options.concurrency === 'number' && Number.isFinite(options.concurrency)
-      ? Math.max(1, Math.min(6, Math.floor(options.concurrency)))
+      ? Math.max(1, Math.min(8, Math.floor(options.concurrency)))
       : undefined
   let isSequentialMode =
     options.executionProfile === 'sequential' || requestedConcurrency === 1
   let rollingRateLimitCount = 0
+  let softBudgetCheckpointShown = false
+  let totalClipsAttempted = 0
+
+  const checkMidRunBudgetGuard = async (stage: ProductionStageId): Promise<boolean> => {
+    if (!deps.getBudgetSnapshot) return true
+    const snap = await deps.getBudgetSnapshot().catch(() => null)
+    if (!snap || !snap.creditCap || snap.creditCap <= 0) return true
+    telemetry.budgetCreditsUsed = snap.creditsUsed
+    telemetry.budgetCapCredits = snap.creditCap
+    const pct = Math.round((snap.creditsUsed / snap.creditCap) * 100)
+    const hardStopPct = options.budgetHardStopPct ?? 100
+    const softPausePct = options.budgetSoftPausePct
+
+    if (snap.enforceHardCap !== false && pct >= hardStopPct) {
+      telemetry.budgetPausedAtPct = pct
+      telemetry.errors.push(
+        `Budget ceiling reached (${snap.creditsUsed}/${snap.creditCap} credits, ${pct}%). Run stopped automatically to protect project margin.`
+      )
+      await emitNotificationIfEligible({
+        kind: 'checkpoint_reached',
+        stage,
+        title: `${deps.projectTitle} • Budget Ceiling Reached (${pct}%)`,
+        message: `Production Agent stopped at ${snap.creditsUsed}/${snap.creditCap} credits to protect your project margin.`,
+      })
+      return false
+    }
+
+    if (
+      typeof softPausePct === 'number' &&
+      softPausePct > 0 &&
+      pct >= softPausePct &&
+      !softBudgetCheckpointShown
+    ) {
+      softBudgetCheckpointShown = true
+      telemetry.budgetPausedAtPct = pct
+      if (deps.awaitCheckpoint) {
+        await emitNotificationIfEligible({
+          kind: 'checkpoint_reached',
+          stage,
+          title: `${deps.projectTitle} • Budget Checkpoint (${pct}%)`,
+          message: `Project has used ${snap.creditsUsed} of ${snap.creditCap} budgeted credits (${pct}%). Approve to continue.`,
+        })
+        const approved = await deps.awaitCheckpoint({
+          type: 'budget',
+          title: `Budget Soft Pause (${pct}% Used)`,
+          description: `${snap.creditsUsed.toLocaleString()} of ${snap.creditCap.toLocaleString()} budgeted credits used. Approve to continue or increase your project cap.`,
+          budgetCreditsUsed: snap.creditsUsed,
+          budgetCapCredits: snap.creditCap,
+          budgetUtilizationPct: pct,
+        })
+        return approved
+      }
+    }
+    return true
+  }
 
   const noteRateLimitEvent = (count = 1) => {
     if (count <= 0) return
@@ -913,6 +1050,7 @@ export async function runProductionAgent(
         (orderedStages.includes('clips') ? 1 : 0) +
         (orderedStages.includes('scenes') ? 1 : 0)) +
       (orderedStages.includes('master') ? 1 : 0) +
+      (orderedStages.includes('localize') ? 1 : 0) +
       (orderedStages.includes('promo') ? 1 : 0)
   )
   let completedSteps = 0
@@ -1362,446 +1500,602 @@ export async function runProductionAgent(
     const deferredClipsQueue: QueuedRateLimitedClip[] = []
     const recoverPerScene = runScenes || options.checkpointMode === 'scene_checkpoint'
 
-    for (let idx = 0; idx < sceneIndices.length; idx++) {
-      checkAborted()
-      const sceneIndex = sceneIndices[idx]
-      const sceneNumber = sceneIndex + 1
-
-      if (runClips) {
-        const clipItemKey = `clips:scene-${sceneIndex}`
-        deps.onProgress({
-          stage: 'clips',
-          subtitle: `Scene ${sceneNumber}: Deriving shots & generating motion clips`,
-          progressPct: computePct(),
-          itemKey: clipItemKey,
-          itemStatus: 'running',
-          telemetry: { ...telemetry },
-        })
-
-        try {
-          const shots = await deps.ensureSceneSegments(sceneIndex)
-          let sceneClipErrors = 0
-          const sceneRateLimitedClips: QueuedRateLimitedClip[] = []
-
-          for (let shotIdx = 0; shotIdx < shots.length; shotIdx++) {
-            const shot = shots[shotIdx]
-            checkAborted()
-            if (options.missingOnly && shot.hasClip && !shot.policyBlocked) {
-              continue
-            }
-
-            if (isSequentialMode && shotIdx > 0) {
-              await sleepAbortable(15_000, deps.signal)
-              checkAborted()
-            }
-
-            // Proactive Shot Direction Optimization when requested
-            const targetBeatId = shot.beatId || shot.segmentId
-            if (
-              options.optimizeShotDirection &&
-              targetBeatId &&
-              (!shot.directionOptimized || shot.policyBlocked)
-            ) {
-              try {
-                await deps.optimizeShotDirection({
-                  sceneIndex,
-                  beatId: targetBeatId,
-                  policyCompliance: Boolean(shot.policyBlocked),
-                })
-                telemetry.shotsOptimized += 1
-              } catch {
-                // Continue to clip generation even if optimization call fails
-              }
-            }
-
-            // Attempt 1: Per-shot Auto-Router (Phase 2)
-            // Routes Continuation -> F2V, hero_action -> Veo 3.1 Bookend F2V (preferOmni: false),
-            // Dialogue CU -> Omni F2V, Fresh Staging -> Omni REF, Establishing Hero Still -> Omni F2V.
-            const hasRichShotMetadata = Boolean(
-              shot.shotType ||
-                shot.actionText ||
-                shot.dialogueText ||
-                shot.cameraMovement ||
-                shot.isContinuation ||
-                shot.isEstablishingShot ||
-                typeof shot.refCount === 'number'
-            )
-            const shotRoute = resolveShotClipRoute({
-              requestedSourceMethod: 'auto',
-              mode: 'standard',
-              quality: options.quality,
-              shotType: shot.shotType,
-              actionText: shot.actionText ?? shot.label,
-              dialogueText: shot.dialogueText,
-              cameraMovement: shot.cameraMovement,
-              isContinuation: shot.isContinuation,
-              isEstablishingShot: shot.isEstablishingShot,
-              castCount: shot.castCount,
-              hasStartFrame: shot.hasStartFrame,
-              hasEndFrame: shot.hasEndFrame,
-              refCount: shot.refCount ?? (hasRichShotMetadata ? 0 : 1),
-              requestedDuration: shot.durationSec,
+    // Fast path: when rendering Cloud Run Scene MP4s standalone (no clips & no per-scene checkpoint)
+    // with concurrency > 1, dispatch independent Cloud Run scene renders in parallel waves!
+    if (
+      runScenes &&
+      !runClips &&
+      !isSequentialMode &&
+      (requestedConcurrency ?? 1) > 1 &&
+      options.checkpointMode !== 'scene_checkpoint'
+    ) {
+      const renderWaveSize = Math.max(1, Math.min(8, requestedConcurrency ?? 4))
+      for (let start = 0; start < sceneIndices.length; start += renderWaveSize) {
+        checkAborted()
+        const budgetOk = await checkMidRunBudgetGuard('scenes')
+        if (!budgetOk) return telemetry
+        const batch = sceneIndices.slice(start, start + renderWaveSize)
+        await Promise.allSettled(
+          batch.map(async (sceneIndex) => {
+            const sceneNumber = sceneIndex + 1
+            const sceneRenderKey = `scenes:scene-${sceneIndex}`
+            deps.onProgress({
+              stage: 'scenes',
+              subtitle: `Scene ${sceneNumber}: Rendering multitrack Scene MP4 (parallel wave)`,
+              progressPct: computePct(),
+              itemKey: sceneRenderKey,
+              itemStatus: 'running',
+              telemetry: { ...telemetry },
             })
-            const defaultSourceMethod: VideoSourceMethod = hasRichShotMetadata
-              ? shotRoute.resolvedSourceMethod
-              : shot.hasStartFrame && shot.hasEndFrame
-                ? 'frame'
-                : 'reference'
-            const defaultPreferOmni = shotRoute.preferOmni
-            const defaultDurationSec =
-              shotRoute.preferOmni === false ? shotRoute.duration : shot.durationSec
             try {
-              await deps.generateSegmentClip({
-                sceneIndex,
-                segmentId: shot.segmentId,
-                beatId: shot.beatId,
-                mode: 'standard',
-                quality: options.quality,
-                sourceMethod: defaultSourceMethod,
-                ...(defaultPreferOmni === false ? { preferOmni: false } : {}),
-                startFrameUrl: shot.startFrameUrl,
-                endFrameUrl: shot.endFrameUrl,
-                durationSec: defaultDurationSec,
+              const mp4Url = await deps.renderSceneMp4(sceneIndex, {
+                language: options.language,
+                streamType: 'animatic',
               })
-              telemetry.clipsGenerated += 1
-              continue
-            } catch (firstErr) {
-              checkAborted()
-              let lastErr: unknown = firstErr
-              const isPolicyErr = isPolicyViolationError(firstErr)
-              const isFirstRateLimit = isRateLimitProductionError(firstErr)
+              if (mp4Url) telemetry.scenesRendered += 1
+              completedSteps += 1
+              telemetry.scenesCompleted += 1
+              deps.onProgress({
+                stage: 'scenes',
+                subtitle: `Scene ${sceneNumber} MP4 render complete`,
+                progressPct: computePct(),
+                itemKey: sceneRenderKey,
+                itemStatus: 'done',
+                telemetry: { ...telemetry },
+              })
+            } catch (err) {
+              const msg = err instanceof Error ? err.message : 'Scene render failed'
+              telemetry.errors.push(`Scene ${sceneNumber} Render: ${msg}`)
+              completedSteps += 1
+              telemetry.scenesCompleted += 1
+              deps.onProgress({
+                stage: 'scenes',
+                subtitle: `Scene ${sceneNumber} render issue: ${msg}`,
+                progressPct: computePct(),
+                itemKey: sceneRenderKey,
+                itemStatus: 'error',
+                itemError: msg,
+                telemetry: { ...telemetry },
+              })
+            }
+          })
+        )
+      }
+    } else {
+      for (let idx = 0; idx < sceneIndices.length; idx++) {
+        checkAborted()
+        const budgetOk = await checkMidRunBudgetGuard(runClips ? 'clips' : 'scenes')
+        if (!budgetOk) return telemetry
 
-              if (isFirstRateLimit) {
-                noteRateLimitEvent(1)
+        const sceneIndex = sceneIndices[idx]
+        const sceneNumber = sceneIndex + 1
+
+        if (runClips) {
+          const clipItemKey = `clips:scene-${sceneIndex}`
+          deps.onProgress({
+            stage: 'clips',
+            subtitle: `Scene ${sceneNumber}: Deriving shots & generating motion clips`,
+            progressPct: computePct(),
+            itemKey: clipItemKey,
+            itemStatus: 'running',
+            telemetry: { ...telemetry },
+          })
+
+          try {
+            const shots = await deps.ensureSceneSegments(sceneIndex)
+            let sceneClipErrors = 0
+            const sceneRateLimitedClips: QueuedRateLimitedClip[] = []
+            const clipWaveConcurrency = isSequentialMode ? 1 : (requestedConcurrency ?? 1)
+            const wavePlan = planShotWaves(shots, {
+              concurrency: clipWaveConcurrency,
+              missingOnly: options.missingOnly,
+              respectArchivalDeliveryFormat: options.respectArchivalDeliveryFormat !== false,
+            })
+
+            if (wavePlan.preservedArchivalShots.length > 0) {
+              telemetry.archivalBeatsPreserved =
+                (telemetry.archivalBeatsPreserved ?? 0) + wavePlan.preservedArchivalShots.length
+            }
+
+            const processSingleShot = async (
+              shot: ProductionAgentShotDescriptor,
+              shotOrderIdx: number
+            ): Promise<void> => {
+              checkAborted()
+              if (isSequentialMode && shotOrderIdx > 0) {
+                await sleepAbortable(15_000, deps.signal)
+                checkAborted()
               }
 
-              // Attempt 2: Optimize Shot Direction for Safety Compliance (or transient/429 retry) + Rerun
-              let recoveredOnSecondAttempt = false
-              let queuedForRecovery = false
+              // Pre-Video Keyframe QA Gate (catches drift/missing frame BEFORE burning video credits)
+              if (options.preVideoQaGate) {
+                const qaRes = deps.evaluateShotQa
+                  ? await deps.evaluateShotQa(shot, sceneIndex)
+                  : await evaluateShotPreVideoQa({
+                      sceneIndex,
+                      segmentId: shot.segmentId,
+                      beatId: shot.beatId,
+                      label: shot.label,
+                      startFrameUrl: shot.startFrameUrl,
+                      storyboardImageReferenceStatus: shot.storyboardImageReferenceStatus,
+                      storyboardImageReferenceNote: shot.storyboardImageReferenceNote,
+                      requiresStartFrame: Boolean(shot.isContinuation || shot.isEstablishingShot),
+                    })
+                if (!qaRes.passed && qaRes.flaggedShot) {
+                  let recoveredStill = false
+                  if (qaRes.shouldRetryStill && shot.beatId) {
+                    try {
+                      const retryStill = normalizeStageStepResult(
+                        await deps.runSceneStills(sceneIndex, {
+                          language: options.language,
+                          quality: options.quality === 'final' ? 'final' : 'draft',
+                          includeEndFrames: false,
+                          missingOnly: false,
+                          concurrencyOverride: 1,
+                          onlyKeys: [`${shot.beatId}:start`],
+                        })
+                      )
+                      if (retryStill.count > 0) {
+                        telemetry.qaAutoRetried = (telemetry.qaAutoRetried ?? 0) + 1
+                        recoveredStill = true
+                      }
+                    } catch {
+                      recoveredStill = false
+                    }
+                  }
+                  if (!recoveredStill) {
+                    telemetry.qaFlaggedShots = [
+                      ...(telemetry.qaFlaggedShots ?? []),
+                      { ...qaRes.flaggedShot, autoRetried: Boolean(qaRes.shouldRetryStill && shot.beatId) },
+                    ]
+                    return
+                  }
+                }
+              }
 
-              if (isPolicyErr && targetBeatId && options.optimizeShotDirection) {
-                // Never downgrade high-kinetic action F2V into Omni REF on a policy retry;
-                // Omni REF hallucinates physical action. Keep F2V + Veo 3.1 after direction softening.
-                const preserveActionF2V =
-                  shotRoute.motionClass === 'hero_action' && shot.hasStartFrame
-                const retrySourceMethod: VideoSourceMethod = preserveActionF2V
-                  ? 'frame'
-                  : 'reference'
+              // Proactive Shot Direction Optimization when requested
+              const targetBeatId = shot.beatId || shot.segmentId
+              if (
+                options.optimizeShotDirection &&
+                targetBeatId &&
+                (!shot.directionOptimized || shot.policyBlocked)
+              ) {
                 try {
-                  deps.onProgress({
-                    stage: 'clips',
-                    subtitle: `Scene ${sceneNumber} · Shot ${shot.sequenceIndex + 1}: Optimizing shot direction for policy compliance & rerunning`,
-                    progressPct: computePct(),
-                    telemetry: { ...telemetry },
-                  })
                   await deps.optimizeShotDirection({
                     sceneIndex,
                     beatId: targetBeatId,
-                    policyCompliance: true,
+                    policyCompliance: Boolean(shot.policyBlocked),
                   })
                   telemetry.shotsOptimized += 1
-                  telemetry.failedShotsRerun += 1
-
-                  await deps.generateSegmentClip({
-                    sceneIndex,
-                    segmentId: shot.segmentId,
-                    beatId: shot.beatId,
-                    mode: 'standard',
-                    quality: options.quality,
-                    sourceMethod: retrySourceMethod,
-                    ...(preserveActionF2V ? { preferOmni: false } : {}),
-                    startFrameUrl: shot.startFrameUrl,
-                    ...(preserveActionF2V && shot.endFrameUrl
-                      ? { endFrameUrl: shot.endFrameUrl }
-                      : {}),
-                    durationSec: preserveActionF2V ? defaultDurationSec : shot.durationSec,
-                  })
-                  telemetry.clipsGenerated += 1
-                  recoveredOnSecondAttempt = true
-                } catch (secondErr) {
-                  lastErr = secondErr
-                  if (isRateLimitProductionError(secondErr)) {
-                    noteRateLimitEvent(1)
-                    sceneRateLimitedClips.push({
-                      item: {
-                        kind: 'clip',
-                        sceneIndex,
-                        key: shot.segmentId,
-                        retryAfterSec: extractRetryAfterSec(secondErr),
-                        message: secondErr instanceof Error ? secondErr.message : String(secondErr),
-                      },
-                      shot,
-                      sourceMethod: retrySourceMethod,
-                    })
-                    queuedForRecovery = true
-                  } else if (
-                    isPolicyViolationError(secondErr) &&
-                    options.creativeClipPolicyFallback
-                  ) {
-                    // Proceed to Attempt 3 (Creative Clips fallback) below
-                  } else {
-                    sceneClipErrors += 1
-                    telemetry.errors.push(
-                      `Scene ${sceneNumber} Shot ${shot.sequenceIndex + 1}: ${
-                        secondErr instanceof Error ? secondErr.message : 'Clip failed'
-                      }`
-                    )
-                    continue
-                  }
+                } catch {
+                  // Continue to clip generation even if optimization call fails
                 }
-              } else if (!isPolicyErr && options.autoRerunFailedShots) {
-                try {
-                  if (isFirstRateLimit) {
-                    const waitSec = Math.min(30, Math.max(10, extractRetryAfterSec(firstErr) ?? 15))
-                    const cooldownMs = waitSec * 1_000
-                    if (!process.env.VITEST && cooldownMs > 0) {
-                      deps.onProgress({
-                        stage: 'clips',
-                        subtitle: `Scene ${sceneNumber} · Shot ${shot.sequenceIndex + 1}: Rate limited — cooling down ${waitSec}s before rerun`,
-                        progressPct: computePct(),
-                        telemetry: { ...telemetry },
+              }
+
+              // Attempt 1: Per-shot Auto-Router (Phase 2)
+              // Routes Continuation -> F2V, hero_action -> Veo 3.1 Bookend F2V (preferOmni: false),
+              // Dialogue CU -> Omni F2V, Fresh Staging -> Omni REF, Establishing Hero Still -> Omni F2V.
+              const hasRichShotMetadata = Boolean(
+                shot.shotType ||
+                  shot.actionText ||
+                  shot.dialogueText ||
+                  shot.cameraMovement ||
+                  shot.isContinuation ||
+                  shot.isEstablishingShot ||
+                  typeof shot.refCount === 'number'
+              )
+              const shotRoute = resolveShotClipRoute({
+                requestedSourceMethod: 'auto',
+                mode: 'standard',
+                quality: options.quality,
+                shotType: shot.shotType,
+                actionText: shot.actionText ?? shot.label,
+                dialogueText: shot.dialogueText,
+                cameraMovement: shot.cameraMovement,
+                isContinuation: shot.isContinuation,
+                isEstablishingShot: shot.isEstablishingShot,
+                castCount: shot.castCount,
+                hasStartFrame: shot.hasStartFrame,
+                hasEndFrame: shot.hasEndFrame,
+                refCount: shot.refCount ?? (hasRichShotMetadata ? 0 : 1),
+                requestedDuration: shot.durationSec,
+              })
+              const defaultSourceMethod: VideoSourceMethod = hasRichShotMetadata
+                ? shotRoute.resolvedSourceMethod
+                : shot.hasStartFrame && shot.hasEndFrame
+                  ? 'frame'
+                  : 'reference'
+              const defaultPreferOmni = shotRoute.preferOmni
+              const defaultDurationSec =
+                shotRoute.preferOmni === false ? shotRoute.duration : shot.durationSec
+              totalClipsAttempted += 1
+              try {
+                await deps.generateSegmentClip({
+                  sceneIndex,
+                  segmentId: shot.segmentId,
+                  beatId: shot.beatId,
+                  mode: 'standard',
+                  quality: options.quality,
+                  sourceMethod: defaultSourceMethod,
+                  ...(defaultPreferOmni === false ? { preferOmni: false } : {}),
+                  startFrameUrl: shot.startFrameUrl,
+                  endFrameUrl: shot.endFrameUrl,
+                  durationSec: defaultDurationSec,
+                })
+                telemetry.clipsGenerated += 1
+                return
+              } catch (firstErr) {
+                checkAborted()
+                let lastErr: unknown = firstErr
+                const isPolicyErr = isPolicyViolationError(firstErr)
+                const isFirstRateLimit = isRateLimitProductionError(firstErr)
+
+                if (isFirstRateLimit) {
+                  noteRateLimitEvent(1)
+                }
+
+                // Attempt 2: Optimize Shot Direction for Safety Compliance (or transient/429 retry) + Rerun
+                let recoveredOnSecondAttempt = false
+                let queuedForRecovery = false
+
+                if (isPolicyErr && targetBeatId && options.optimizeShotDirection) {
+                  // Never downgrade high-kinetic action F2V into Omni REF on a policy retry;
+                  // Omni REF hallucinates physical action. Keep F2V + Veo 3.1 after direction softening.
+                  const preserveActionF2V =
+                    shotRoute.motionClass === 'hero_action' && shot.hasStartFrame
+                  const retrySourceMethod: VideoSourceMethod = preserveActionF2V
+                    ? 'frame'
+                    : 'reference'
+                  try {
+                    deps.onProgress({
+                      stage: 'clips',
+                      subtitle: `Scene ${sceneNumber} · Shot ${shot.sequenceIndex + 1}: Optimizing shot direction for policy compliance & rerunning`,
+                      progressPct: computePct(),
+                      telemetry: { ...telemetry },
+                    })
+                    await deps.optimizeShotDirection({
+                      sceneIndex,
+                      beatId: targetBeatId,
+                      policyCompliance: true,
+                    })
+                    telemetry.shotsOptimized += 1
+                    telemetry.failedShotsRerun += 1
+
+                    await deps.generateSegmentClip({
+                      sceneIndex,
+                      segmentId: shot.segmentId,
+                      beatId: shot.beatId,
+                      mode: 'standard',
+                      quality: options.quality,
+                      sourceMethod: retrySourceMethod,
+                      ...(preserveActionF2V ? { preferOmni: false } : {}),
+                      startFrameUrl: shot.startFrameUrl,
+                      ...(preserveActionF2V && shot.endFrameUrl
+                        ? { endFrameUrl: shot.endFrameUrl }
+                        : {}),
+                      durationSec: preserveActionF2V ? defaultDurationSec : shot.durationSec,
+                    })
+                    telemetry.clipsGenerated += 1
+                    recoveredOnSecondAttempt = true
+                  } catch (secondErr) {
+                    lastErr = secondErr
+                    if (isRateLimitProductionError(secondErr)) {
+                      noteRateLimitEvent(1)
+                      sceneRateLimitedClips.push({
+                        item: {
+                          kind: 'clip',
+                          sceneIndex,
+                          key: shot.segmentId,
+                          retryAfterSec: extractRetryAfterSec(secondErr),
+                          message: secondErr instanceof Error ? secondErr.message : String(secondErr),
+                        },
+                        shot,
+                        sourceMethod: retrySourceMethod,
                       })
-                      await sleepAbortable(cooldownMs, deps.signal)
-                      checkAborted()
+                      queuedForRecovery = true
+                    } else if (
+                      isPolicyViolationError(secondErr) &&
+                      options.creativeClipPolicyFallback
+                    ) {
+                      // Proceed to Attempt 3 (Creative Clips fallback) below
+                    } else {
+                      sceneClipErrors += 1
+                      telemetry.errors.push(
+                        `Scene ${sceneNumber} Shot ${shot.sequenceIndex + 1}: ${
+                          secondErr instanceof Error ? secondErr.message : 'Clip failed'
+                        }`
+                      )
+                      return
                     }
                   }
-                  telemetry.failedShotsRerun += 1
-                  await deps.generateSegmentClip({
-                    sceneIndex,
-                    segmentId: shot.segmentId,
-                    beatId: shot.beatId,
-                    mode: 'standard',
-                    quality: options.quality,
-                    sourceMethod: defaultSourceMethod,
-                    startFrameUrl: shot.startFrameUrl,
-                    endFrameUrl: shot.endFrameUrl,
-                    durationSec: shot.durationSec,
-                  })
-                  telemetry.clipsGenerated += 1
-                  recoveredOnSecondAttempt = true
-                } catch (retryErr) {
-                  lastErr = retryErr
-                  if (isRateLimitProductionError(retryErr)) {
-                    noteRateLimitEvent(1)
-                    sceneRateLimitedClips.push({
-                      item: {
-                        kind: 'clip',
-                        sceneIndex,
-                        key: shot.segmentId,
-                        retryAfterSec: extractRetryAfterSec(retryErr),
-                        message: retryErr instanceof Error ? retryErr.message : String(retryErr),
-                      },
-                      shot,
+                } else if (!isPolicyErr && options.autoRerunFailedShots) {
+                  try {
+                    if (isFirstRateLimit) {
+                      const waitSec = Math.min(30, Math.max(10, extractRetryAfterSec(firstErr) ?? 15))
+                      const cooldownMs = waitSec * 1_000
+                      if (!process.env.VITEST && cooldownMs > 0) {
+                        deps.onProgress({
+                          stage: 'clips',
+                          subtitle: `Scene ${sceneNumber} · Shot ${shot.sequenceIndex + 1}: Rate limited — cooling down ${waitSec}s before rerun`,
+                          progressPct: computePct(),
+                          telemetry: { ...telemetry },
+                        })
+                        await sleepAbortable(cooldownMs, deps.signal)
+                        checkAborted()
+                      }
+                    }
+                    telemetry.failedShotsRerun += 1
+                    await deps.generateSegmentClip({
+                      sceneIndex,
+                      segmentId: shot.segmentId,
+                      beatId: shot.beatId,
+                      mode: 'standard',
+                      quality: options.quality,
                       sourceMethod: defaultSourceMethod,
+                      startFrameUrl: shot.startFrameUrl,
+                      endFrameUrl: shot.endFrameUrl,
+                      durationSec: shot.durationSec,
                     })
-                    queuedForRecovery = true
-                  } else if (
-                    !isPolicyViolationError(retryErr) ||
-                    !options.creativeClipPolicyFallback
-                  ) {
+                    telemetry.clipsGenerated += 1
+                    recoveredOnSecondAttempt = true
+                  } catch (retryErr) {
+                    lastErr = retryErr
+                    if (isRateLimitProductionError(retryErr)) {
+                      noteRateLimitEvent(1)
+                      sceneRateLimitedClips.push({
+                        item: {
+                          kind: 'clip',
+                          sceneIndex,
+                          key: shot.segmentId,
+                          retryAfterSec: extractRetryAfterSec(retryErr),
+                          message: retryErr instanceof Error ? retryErr.message : String(retryErr),
+                        },
+                        shot,
+                        sourceMethod: defaultSourceMethod,
+                      })
+                      queuedForRecovery = true
+                    } else if (
+                      !isPolicyViolationError(retryErr) ||
+                      !options.creativeClipPolicyFallback
+                    ) {
+                      sceneClipErrors += 1
+                      telemetry.errors.push(
+                        `Scene ${sceneNumber} Shot ${shot.sequenceIndex + 1}: ${
+                          retryErr instanceof Error ? retryErr.message : 'Clip retry failed'
+                        }`
+                      )
+                      return
+                    }
+                  }
+                } else if (isFirstRateLimit) {
+                  // Queue 429 clips for Phase 2 sequential recovery — NEVER escalate to Kling Creative!
+                  sceneRateLimitedClips.push({
+                    item: {
+                      kind: 'clip',
+                      sceneIndex,
+                      key: shot.segmentId,
+                      retryAfterSec: extractRetryAfterSec(firstErr),
+                      message: firstErr instanceof Error ? firstErr.message : String(firstErr),
+                    },
+                    shot,
+                    sourceMethod: defaultSourceMethod,
+                  })
+                  queuedForRecovery = true
+                }
+
+                if (recoveredOnSecondAttempt || queuedForRecovery) {
+                  return
+                }
+
+                // Attempt 3: Escalate to Creative Clips (Kling Omni F2V) ONLY when Google content policy blocks the shot
+                // and the provider's margin-protecting creative fallback share cap has not been exceeded.
+                const fallbackCapPct = options.maxCreativeFallbackSharePct
+                const projectedFallbackSharePct =
+                  totalClipsAttempted > 0
+                    ? Math.round(((telemetry.creativeFallbacksUsed + 1) / Math.max(totalClipsAttempted, 3)) * 100)
+                    : 0
+                const fallbackAllowedByCap =
+                  fallbackCapPct === undefined ||
+                  fallbackCapPct >= 100 ||
+                  projectedFallbackSharePct <= fallbackCapPct
+
+                if (options.creativeClipPolicyFallback && isPolicyViolationError(lastErr) && fallbackAllowedByCap) {
+                  try {
+                    deps.onProgress({
+                      stage: 'clips',
+                      subtitle: `Scene ${sceneNumber} · Shot ${shot.sequenceIndex + 1}: Escalating policy-blocked shot to Creative Clips`,
+                      progressPct: computePct(),
+                      telemetry: { ...telemetry },
+                    })
+
+                    await deps.generateSegmentClip({
+                      sceneIndex,
+                      segmentId: shot.segmentId,
+                      beatId: shot.beatId,
+                      mode: 'creative',
+                      quality: options.quality,
+                      sourceMethod: 'frame',
+                      startFrameUrl: shot.startFrameUrl,
+                      endFrameUrl: shot.endFrameUrl,
+                      durationSec: shot.durationSec,
+                    })
+                    telemetry.clipsGenerated += 1
+                    telemetry.creativeFallbacksUsed += 1
+
+                    await emitNotificationIfEligible({
+                      kind: 'policy_escalated',
+                      stage: 'clips',
+                      sceneIndex,
+                      sceneNumber,
+                      title: `Scene ${sceneNumber} Shot ${shot.sequenceIndex + 1} • Rescued via Creative Clips`,
+                      message: `Shot direction was optimized and automatically switched to Creative Clips after Google content policy blocked the standard render.`,
+                    })
+                  } catch (creativeErr) {
                     sceneClipErrors += 1
                     telemetry.errors.push(
-                      `Scene ${sceneNumber} Shot ${shot.sequenceIndex + 1}: ${
-                        retryErr instanceof Error ? retryErr.message : 'Clip retry failed'
+                      `Scene ${sceneNumber} Shot ${shot.sequenceIndex + 1} (Creative fallback): ${
+                        creativeErr instanceof Error
+                          ? creativeErr.message
+                          : 'Creative clip failed'
                       }`
                     )
-                    continue
                   }
-                }
-              } else if (isFirstRateLimit) {
-                // Queue 429 clips for Phase 2 sequential recovery — NEVER escalate to Kling Creative!
-                sceneRateLimitedClips.push({
-                  item: {
-                    kind: 'clip',
-                    sceneIndex,
-                    key: shot.segmentId,
-                    retryAfterSec: extractRetryAfterSec(firstErr),
-                    message: firstErr instanceof Error ? firstErr.message : String(firstErr),
-                  },
-                  shot,
-                  sourceMethod: defaultSourceMethod,
-                })
-                queuedForRecovery = true
-              }
-
-              if (recoveredOnSecondAttempt || queuedForRecovery) {
-                continue
-              }
-
-              // Attempt 3: Escalate to Creative Clips (Kling Omni F2V) ONLY when Google content policy blocks the shot
-              if (options.creativeClipPolicyFallback && isPolicyViolationError(lastErr)) {
-                try {
-                  deps.onProgress({
-                    stage: 'clips',
-                    subtitle: `Scene ${sceneNumber} · Shot ${shot.sequenceIndex + 1}: Escalating policy-blocked shot to Creative Clips`,
-                    progressPct: computePct(),
-                    telemetry: { ...telemetry },
-                  })
-
-                  await deps.generateSegmentClip({
-                    sceneIndex,
-                    segmentId: shot.segmentId,
-                    beatId: shot.beatId,
-                    mode: 'creative',
-                    quality: options.quality,
-                    sourceMethod: 'frame',
-                    startFrameUrl: shot.startFrameUrl,
-                    endFrameUrl: shot.endFrameUrl,
-                    durationSec: shot.durationSec,
-                  })
-                  telemetry.clipsGenerated += 1
-                  telemetry.creativeFallbacksUsed += 1
-
-                  await emitNotificationIfEligible({
-                    kind: 'policy_escalated',
-                    stage: 'clips',
-                    sceneIndex,
-                    sceneNumber,
-                    title: `Scene ${sceneNumber} Shot ${shot.sequenceIndex + 1} • Rescued via Creative Clips`,
-                    message: `Shot direction was optimized and automatically switched to Creative Clips after Google content policy blocked the standard render.`,
-                  })
-                } catch (creativeErr) {
+                } else {
                   sceneClipErrors += 1
+                  const capMsg = !fallbackAllowedByCap
+                    ? ` (Creative Clips margin cap ${fallbackCapPct}% reached)`
+                    : ''
                   telemetry.errors.push(
-                    `Scene ${sceneNumber} Shot ${shot.sequenceIndex + 1} (Creative fallback): ${
-                      creativeErr instanceof Error
-                        ? creativeErr.message
-                        : 'Creative clip failed'
-                    }`
+                    `Scene ${sceneNumber} Shot ${shot.sequenceIndex + 1}: ${
+                      lastErr instanceof Error ? lastErr.message : 'Clip failed'
+                    }${capMsg}`
                   )
                 }
-              } else {
-                sceneClipErrors += 1
-                telemetry.errors.push(
-                  `Scene ${sceneNumber} Shot ${shot.sequenceIndex + 1}: ${
-                    lastErr instanceof Error ? lastErr.message : 'Clip failed'
-                  }`
-                )
               }
             }
-          }
 
-          if (sceneRateLimitedClips.length > 0) {
-            if (recoverPerScene) {
-              sceneClipErrors += await runClipsRecoveryQueue(sceneRateLimitedClips)
-            } else {
-              deferredClipsQueue.push(...sceneRateLimitedClips)
+            let processedShotCounter = 0
+            for (const wave of wavePlan.waves) {
+              checkAborted()
+              const waveBudgetOk = await checkMidRunBudgetGuard('clips')
+              if (!waveBudgetOk) return telemetry
+
+              if (wave.length > 1 && !isSequentialMode) {
+                const startOrder = processedShotCounter
+                processedShotCounter += wave.length
+                await Promise.all(
+                  wave.map((shot, wIdx) => processSingleShot(shot, startOrder + wIdx))
+                )
+              } else {
+                for (const shot of wave) {
+                  await processSingleShot(shot, processedShotCounter)
+                  processedShotCounter += 1
+                }
+              }
             }
-          }
 
-          completedSteps += 1
-          deps.onProgress({
-            stage: 'clips',
-            subtitle:
-              sceneClipErrors > 0
-                ? `Scene ${sceneNumber} clips finished with ${sceneClipErrors} issue${sceneClipErrors === 1 ? '' : 's'}`
-                : `Scene ${sceneNumber} clips complete`,
-            progressPct: computePct(),
-            itemKey: clipItemKey,
-            itemStatus: sceneClipErrors > 0 ? 'error' : 'done',
-            itemError:
-              sceneClipErrors > 0
-                ? `${sceneClipErrors} clip${sceneClipErrors === 1 ? '' : 's'} had issues`
-                : undefined,
-            telemetry: { ...telemetry },
-          })
-        } catch (err) {
-          const msg = err instanceof Error ? err.message : 'Scene clips failed'
-          telemetry.errors.push(`Scene ${sceneNumber} Clips: ${msg}`)
-          completedSteps += 1
-          deps.onProgress({
-            stage: 'clips',
-            subtitle: `Scene ${sceneNumber} clips error: ${msg}`,
-            progressPct: computePct(),
-            itemKey: clipItemKey,
-            itemStatus: 'error',
-            itemError: msg,
-            telemetry: { ...telemetry },
-          })
+            if (sceneRateLimitedClips.length > 0) {
+              if (recoverPerScene) {
+                sceneClipErrors += await runClipsRecoveryQueue(sceneRateLimitedClips)
+              } else {
+                deferredClipsQueue.push(...sceneRateLimitedClips)
+              }
+            }
+
+            completedSteps += 1
+            deps.onProgress({
+              stage: 'clips',
+              subtitle:
+                sceneClipErrors > 0
+                  ? `Scene ${sceneNumber} clips finished with ${sceneClipErrors} issue${sceneClipErrors === 1 ? '' : 's'}`
+                  : `Scene ${sceneNumber} clips complete`,
+              progressPct: computePct(),
+              itemKey: clipItemKey,
+              itemStatus: sceneClipErrors > 0 ? 'error' : 'done',
+              itemError:
+                sceneClipErrors > 0
+                  ? `${sceneClipErrors} clip${sceneClipErrors === 1 ? '' : 's'} had issues`
+                  : undefined,
+              telemetry: { ...telemetry },
+            })
+          } catch (err) {
+            const msg = err instanceof Error ? err.message : 'Scene clips failed'
+            telemetry.errors.push(`Scene ${sceneNumber} Clips: ${msg}`)
+            completedSteps += 1
+            deps.onProgress({
+              stage: 'clips',
+              subtitle: `Scene ${sceneNumber} clips error: ${msg}`,
+              progressPct: computePct(),
+              itemKey: clipItemKey,
+              itemStatus: 'error',
+              itemError: msg,
+              telemetry: { ...telemetry },
+            })
+          }
         }
-      }
 
-      if (runScenes) {
-        const sceneRenderKey = `scenes:scene-${sceneIndex}`
-        deps.onProgress({
-          stage: 'scenes',
-          subtitle: `Scene ${sceneNumber}: Rendering multitrack Scene MP4`,
-          progressPct: computePct(),
-          itemKey: sceneRenderKey,
-          itemStatus: 'running',
-          telemetry: { ...telemetry },
-        })
-
-        try {
-          const streamType = runClips ? 'video' : 'animatic'
-          const mp4Url = await deps.renderSceneMp4(sceneIndex, {
-            language: options.language,
-            streamType,
-          })
-          if (mp4Url) {
-            telemetry.scenesRendered += 1
-          }
-          completedSteps += 1
+        if (runScenes) {
+          const sceneRenderKey = `scenes:scene-${sceneIndex}`
           deps.onProgress({
             stage: 'scenes',
-            subtitle: `Scene ${sceneNumber} MP4 render complete`,
+            subtitle: `Scene ${sceneNumber}: Rendering multitrack Scene MP4`,
             progressPct: computePct(),
             itemKey: sceneRenderKey,
-            itemStatus: 'done',
+            itemStatus: 'running',
             telemetry: { ...telemetry },
           })
-        } catch (err) {
-          const msg = err instanceof Error ? err.message : 'Scene render failed'
-          telemetry.errors.push(`Scene ${sceneNumber} Render: ${msg}`)
-          completedSteps += 1
-          deps.onProgress({
-            stage: 'scenes',
-            subtitle: `Scene ${sceneNumber} render issue: ${msg}`,
-            progressPct: computePct(),
-            itemKey: sceneRenderKey,
-            itemStatus: 'error',
-            itemError: msg,
-            telemetry: { ...telemetry },
-          })
+
+          try {
+            const streamType = runClips ? 'video' : 'animatic'
+            const mp4Url = await deps.renderSceneMp4(sceneIndex, {
+              language: options.language,
+              streamType,
+            })
+            if (mp4Url) {
+              telemetry.scenesRendered += 1
+            }
+            completedSteps += 1
+            deps.onProgress({
+              stage: 'scenes',
+              subtitle: `Scene ${sceneNumber} MP4 render complete`,
+              progressPct: computePct(),
+              itemKey: sceneRenderKey,
+              itemStatus: 'done',
+              telemetry: { ...telemetry },
+            })
+          } catch (err) {
+            const msg = err instanceof Error ? err.message : 'Scene render failed'
+            telemetry.errors.push(`Scene ${sceneNumber} Render: ${msg}`)
+            completedSteps += 1
+            deps.onProgress({
+              stage: 'scenes',
+              subtitle: `Scene ${sceneNumber} render issue: ${msg}`,
+              progressPct: computePct(),
+              itemKey: sceneRenderKey,
+              itemStatus: 'error',
+              itemError: msg,
+              telemetry: { ...telemetry },
+            })
+          }
         }
-      }
 
-      telemetry.scenesCompleted += 1
+        telemetry.scenesCompleted += 1
 
-      await emitNotificationIfEligible({
-        kind: 'scene_completed',
-        stage: runScenes ? 'scenes' : 'clips',
-        sceneIndex,
-        sceneNumber,
-        title: `${deps.projectTitle} • Scene ${sceneNumber} Complete (${telemetry.scenesCompleted}/${telemetry.totalScenes})`,
-        message: `Scene ${sceneNumber} finished (${telemetry.clipsGenerated} clips, ${telemetry.shotsOptimized} shots optimized, ${telemetry.creativeFallbacksUsed} Creative fallbacks).`,
-      })
-
-      // Scene-by-Scene Director Checkpoint
-      const isLastScene = idx === sceneIndices.length - 1
-      if (
-        options.checkpointMode === 'scene_checkpoint' &&
-        !isLastScene &&
-        deps.awaitCheckpoint
-      ) {
         await emitNotificationIfEligible({
-          kind: 'checkpoint_reached',
+          kind: 'scene_completed',
           stage: runScenes ? 'scenes' : 'clips',
           sceneIndex,
           sceneNumber,
-          title: `${deps.projectTitle} • Scene ${sceneNumber} Checkpoint`,
-          message: `Scene ${sceneNumber} is ready for Director review. Approve to advance to Scene ${sceneIndices[idx + 1] + 1}.`,
+          title: `${deps.projectTitle} • Scene ${sceneNumber} Complete (${telemetry.scenesCompleted}/${telemetry.totalScenes})`,
+          message: `Scene ${sceneNumber} finished (${telemetry.clipsGenerated} clips, ${telemetry.shotsOptimized} shots optimized, ${telemetry.creativeFallbacksUsed} Creative fallbacks).`,
         })
 
-        const approved = await deps.awaitCheckpoint({
-          type: 'scene',
-          title: `Scene ${sceneNumber} Checkpoint Reached`,
-          description: `Review Scene ${sceneNumber}'s generated clips and audio mix before advancing to Scene ${sceneIndices[idx + 1] + 1}.`,
-          sceneIndex,
-          sceneNumber,
-        })
-        if (!approved) {
-          return telemetry
+        // Scene-by-Scene Director Checkpoint
+        const isLastScene = idx === sceneIndices.length - 1
+        if (
+          options.checkpointMode === 'scene_checkpoint' &&
+          !isLastScene &&
+          deps.awaitCheckpoint
+        ) {
+          await emitNotificationIfEligible({
+            kind: 'checkpoint_reached',
+            stage: runScenes ? 'scenes' : 'clips',
+            sceneIndex,
+            sceneNumber,
+            title: `${deps.projectTitle} • Scene ${sceneNumber} Checkpoint`,
+            message: `Scene ${sceneNumber} is ready for Director review. Approve to advance to Scene ${sceneIndices[idx + 1] + 1}.`,
+          })
+
+          const approved = await deps.awaitCheckpoint({
+            type: 'scene',
+            title: `Scene ${sceneNumber} Checkpoint Reached`,
+            description: `Review Scene ${sceneNumber}'s generated clips and audio mix before advancing to Scene ${sceneIndices[idx + 1] + 1}.`,
+            sceneIndex,
+            sceneNumber,
+          })
+          if (!approved) {
+            return telemetry
+          }
         }
       }
     }
@@ -1880,6 +2174,85 @@ export async function runProductionAgent(
         subtitle: `Master assembly issue: ${msg}`,
         progressPct: computePct(),
         itemKey: 'stage:master',
+        itemStatus: 'error',
+        itemError: msg,
+        telemetry: { ...telemetry },
+      })
+    }
+  }
+
+  // =========================================================================
+  // STAGE 4b: LOCALIZE (Multi-Language Dubbing & Translated Narration Tracks)
+  // =========================================================================
+  if (orderedStages.includes('localize')) {
+    checkAborted()
+    const extraLanguages = (options.targetLanguages || [])
+      .map((l) => String(l || '').trim().toLowerCase())
+      .filter((l) => Boolean(l) && l !== (options.language || 'en').toLowerCase())
+
+    deps.onProgress({
+      stage: 'localize',
+      subtitle:
+        extraLanguages.length > 0
+          ? `Localizing audio tracks into ${extraLanguages.join(', ').toUpperCase()}`
+          : 'No additional target languages selected — skipping localization',
+      progressPct: computePct(),
+      itemKey: 'stage:localize',
+      itemStatus: 'running',
+      telemetry: { ...telemetry },
+    })
+
+    try {
+      if (extraLanguages.length > 0) {
+        if (deps.runLocalizeStage) {
+          const locRes = await deps.runLocalizeStage({
+            languages: extraLanguages,
+            sceneIndices,
+            missingOnly: options.missingOnly,
+          })
+          telemetry.localizedLanguages = locRes.languagesCompleted
+          telemetry.audioTracksGenerated += locRes.tracksGenerated
+        } else {
+          // Default fallback: invoke runSceneAudio for each target language across scenes
+          const completedLangs: string[] = []
+          for (const lang of extraLanguages) {
+            for (const sceneIndex of sceneIndices) {
+              checkAborted()
+              const stepRes = normalizeStageStepResult(
+                await deps.runSceneAudio(sceneIndex, {
+                  language: lang,
+                  missingOnly: options.missingOnly,
+                })
+              )
+              telemetry.audioTracksGenerated += stepRes.count
+            }
+            completedLangs.push(lang)
+          }
+          telemetry.localizedLanguages = completedLangs
+        }
+      }
+
+      completedSteps += 1
+      deps.onProgress({
+        stage: 'localize',
+        subtitle:
+          (telemetry.localizedLanguages?.length ?? 0) > 0
+            ? `Localized into ${telemetry.localizedLanguages!.join(', ').toUpperCase()}`
+            : 'Localization stage complete',
+        progressPct: computePct(),
+        itemKey: 'stage:localize',
+        itemStatus: 'done',
+        telemetry: { ...telemetry },
+      })
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Localization failed'
+      telemetry.errors.push(`Localization: ${msg}`)
+      completedSteps += 1
+      deps.onProgress({
+        stage: 'localize',
+        subtitle: `Localization issue: ${msg}`,
+        progressPct: computePct(),
+        itemKey: 'stage:localize',
         itemStatus: 'error',
         itemError: msg,
         telemetry: { ...telemetry },

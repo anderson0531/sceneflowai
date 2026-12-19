@@ -9,12 +9,25 @@
 
 import { CONCURRENCY_DEFAULTS } from '@/lib/utils/concurrent-processor'
 
-const max = CONCURRENCY_DEFAULTS.VIDEO_GENERATION
+/**
+ * Returns the active per-isolate concurrent video generation limit.
+ * Configurable via `VERTEX_VIDEO_MAX_CONCURRENCY` (clamped 1..16) so raising
+ * Vertex / Kling concurrent run quotas unlocks parallel clip throughput with
+ * zero code changes. Defaults to `CONCURRENCY_DEFAULTS.VIDEO_GENERATION` (2).
+ */
+export function getVideoGenerationGateMax(): number {
+  const raw = process.env.VERTEX_VIDEO_MAX_CONCURRENCY?.trim()
+  if (!raw) return CONCURRENCY_DEFAULTS.VIDEO_GENERATION
+  const parsed = Number(raw)
+  if (!Number.isFinite(parsed) || parsed < 1) return CONCURRENCY_DEFAULTS.VIDEO_GENERATION
+  return Math.min(16, Math.max(1, Math.floor(parsed)))
+}
+
 let inFlight = 0
 const waiters: Array<() => void> = []
 
 export async function runInVideoGenerationGate<T>(fn: () => Promise<T>): Promise<T> {
-  while (inFlight >= max) {
+  while (inFlight >= getVideoGenerationGateMax()) {
     await new Promise<void>((resolve) => {
       waiters.push(resolve)
     })

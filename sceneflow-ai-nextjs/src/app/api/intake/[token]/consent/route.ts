@@ -1,5 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { resolveActiveIntakeSession } from '@/lib/intake/intakeService'
+import {
+  resolveActiveIntakeSession,
+  spawnVisitorIntakeSessionFromPublicLead,
+} from '@/lib/intake/intakeService'
 import { recordCustomerConsent } from '@/lib/producer/producerProfileService'
 import { resolveClientPortalLocale } from '@/lib/intake/clientPortalCopy'
 import { INTAKE_PLAYBOOKS } from '@/lib/intake/intakePlaybooks'
@@ -26,10 +29,27 @@ export async function POST(req: NextRequest, ctx: RouteCtx) {
     }
 
     const body = await req.json().catch(() => ({}))
+
+    // Isolate concurrent visitors on reusable `public_lead` embeds by spawning a
+    // private child CollabSession on consent instead of mutating the shared template row.
+    let targetSession = resolved.session
+    let targetPayload = resolved.payload
+    let spawnedSessionToken: string | undefined
+    if (resolved.payload.mode === 'public_lead' && !resolved.payload.parentPublicToken) {
+      const spawned = await spawnVisitorIntakeSessionFromPublicLead({
+        parentSession: resolved.session,
+        parentPayload: resolved.payload,
+        locale: typeof body.locale === 'string' ? body.locale : undefined,
+      })
+      targetSession = spawned.session
+      targetPayload = spawned.payload
+      spawnedSessionToken = spawned.token
+    }
+
     const consent = await recordCustomerConsent({
-      collabSessionId: resolved.session.id,
-      projectId: resolved.session.project_id,
-      ownerUserId: resolved.session.owner_user_id,
+      collabSessionId: targetSession.id,
+      projectId: targetSession.project_id,
+      ownerUserId: targetSession.owner_user_id,
       customerName: String(body.customerName || ''),
       customerEmail: body.customerEmail ? String(body.customerEmail) : null,
       ipAddress: getRequestIp(req),
@@ -40,25 +60,25 @@ export async function POST(req: NextRequest, ctx: RouteCtx) {
       consentedVoiceLocalization: body.consentedVoiceLocalization === true,
     })
 
-    if (typeof body.locale === 'string' && body.locale.trim()) {
+    if (!spawnedSessionToken && typeof body.locale === 'string' && body.locale.trim()) {
       const nextLocale = resolveClientPortalLocale(body.locale)
-      if (nextLocale !== resolved.payload.locale) {
-        const playbook = INTAKE_PLAYBOOKS[resolved.payload.vertical]
+      if (nextLocale !== targetPayload.locale) {
+        const playbook = INTAKE_PLAYBOOKS[targetPayload.vertical]
         const nextTurns =
-          resolved.payload.customerTurnsUsed === 0
+          targetPayload.customerTurnsUsed === 0
             ? [
                 {
                   role: 'assistant' as const,
                   content:
                     playbook.welcomeByLocale[nextLocale] || playbook.welcomeByLocale.en,
                   createdAt:
-                    resolved.payload.turns[0]?.createdAt || new Date().toISOString(),
+                    targetPayload.turns[0]?.createdAt || new Date().toISOString(),
                 },
               ]
-            : resolved.payload.turns
-        await resolved.session.update({
+            : targetPayload.turns
+        await targetSession.update({
           payload: {
-            ...resolved.payload,
+            ...targetPayload,
             locale: nextLocale,
             turns: nextTurns,
           } as unknown as Record<string, unknown>,
@@ -70,6 +90,7 @@ export async function POST(req: NextRequest, ctx: RouteCtx) {
       success: true,
       consentId: consent.id,
       customerName: consent.customer_name,
+      ...(spawnedSessionToken ? { sessionToken: spawnedSessionToken } : {}),
     })
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : 'Failed to record consent'

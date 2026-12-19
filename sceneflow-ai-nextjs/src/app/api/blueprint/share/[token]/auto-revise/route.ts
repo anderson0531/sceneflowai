@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { sequelize } from '@/config/database'
 import {
   applyConfirmedCustomerBlueprintRevision,
+  applyCustomerContinuityPhotosIteration,
   clarifyCustomerBlueprintFeedback,
   dismissGuestBlueprintFeedback,
   ensureGuestBlueprintShareLink,
@@ -24,6 +25,7 @@ export async function POST(req: NextRequest, ctx: RouteCtx) {
       action?:
         | 'clarify'
         | 'apply'
+        | 'apply_continuity_photos'
         | 'run_ar'
         | 'ensure_guest_link'
         | 'list_guest_feedback'
@@ -37,6 +39,7 @@ export async function POST(req: NextRequest, ctx: RouteCtx) {
       packsCount?: number
       reviewerName?: string
       locale?: string
+      async?: boolean
     }
 
     const origin = new URL(req.url).origin
@@ -126,6 +129,32 @@ export async function POST(req: NextRequest, ctx: RouteCtx) {
     }
 
     if (action === 'apply') {
+      if (body.async === true) {
+        const { isInngestDispatchConfigured } = await import('@/lib/jobs/inngestDispatch')
+        if (isInngestDispatchConfigured() && !process.env.VITEST) {
+          const { inngest } = await import('@/inngest/client')
+          await inngest.send({
+            name: 'blueprint/client-revise.requested',
+            data: {
+              token,
+              confirmedIntent: body.confirmedIntent,
+              selectedRecommendationIds: body.selectedRecommendationIds,
+              selectedFeedbackIds: body.selectedFeedbackIds,
+              locale: body.locale,
+              origin,
+            },
+          })
+          return NextResponse.json(
+            {
+              success: true,
+              queued: true,
+              provisioningStatus: 'building',
+            },
+            { status: 202 }
+          )
+        }
+      }
+
       const res = await applyConfirmedCustomerBlueprintRevision({
         token,
         confirmedIntent: body.confirmedIntent,
@@ -145,6 +174,25 @@ export async function POST(req: NextRequest, ctx: RouteCtx) {
         arIterationsUsed: res.arIterationsUsed,
         maxArIterations: res.maxArIterations,
         blueprintAudienceResonance: res.blueprintAudienceResonance,
+      })
+    }
+
+    if (action === 'apply_continuity_photos') {
+      const res = await applyCustomerContinuityPhotosIteration({
+        token,
+        locale: body.locale,
+        origin,
+      })
+      if (!res.ok) {
+        return NextResponse.json({ success: false, error: res.error }, { status: res.status })
+      }
+      return NextResponse.json({
+        success: true,
+        treatment: res.treatment,
+        generatedCount: res.generatedCount,
+        roundsUsed: res.roundsUsed,
+        maxFeedbackRounds: res.maxFeedbackRounds,
+        continuityReferencePhotos: res.continuityReferencePhotos,
       })
     }
 

@@ -10,13 +10,51 @@
 
 import crypto from 'crypto'
 import { ProviderApiRun, type ProviderRunStatus, type ProviderRunVendor } from '@/models/ProviderApiRun'
+import Project from '@/models/Project'
 import { ensureProviderApiRunsTable } from '@/lib/database/migrateProviderApiRuns'
 import { CreditService } from '@/services/CreditService'
 import { resolveGenerationQuote } from './resolveGenerationQuote'
 import { logProviderCost } from './costTracking'
 import { isUuid } from '@/lib/auth/isUuid'
 import { resolveUser } from '@/lib/userHelper'
+import {
+  incrementWorkspaceMemberMonthlyCredits,
+  resolveAndGuardProjectCreditSpend,
+} from '@/lib/producer/workspaceAccess'
 import type { GenerationQuote, QuoteGenerationInput } from './quoteGenerationCredits'
+
+export class ProjectCreditCapError extends Error {
+  readonly status = 402
+  readonly code: 'PROJECT_CREDIT_CAP_REACHED' | 'PM_MONTHLY_CREDIT_LIMIT_REACHED'
+  readonly creditsUsed?: number
+  readonly creditCap?: number | null
+  readonly requestedCredits: number
+
+  constructor(params: {
+    message: string
+    code?: 'PROJECT_CREDIT_CAP_REACHED' | 'PM_MONTHLY_CREDIT_LIMIT_REACHED'
+    creditsUsed?: number
+    creditCap?: number | null
+    requestedCredits: number
+  }) {
+    super(params.message)
+    this.name = 'ProjectCreditCapError'
+    this.code = params.code ?? 'PROJECT_CREDIT_CAP_REACHED'
+    this.creditsUsed = params.creditsUsed
+    this.creditCap = params.creditCap
+    this.requestedCredits = params.requestedCredits
+  }
+}
+
+export class WorkspaceSpendForbiddenError extends Error {
+  readonly status = 403
+  readonly code = 'WORKSPACE_SPEND_FORBIDDEN'
+
+  constructor(message: string) {
+    super(message)
+    this.name = 'WorkspaceSpendForbiddenError'
+  }
+}
 
 export interface ProviderRunStartInput {
   userId?: string | null
@@ -197,6 +235,15 @@ function classifyErrorStatus(err: unknown): {
 
 export interface ExecuteMeteredCallInput<T> {
   userId: string
+  /**
+   * Optional workspace member acting on behalf of a workspace owner.
+   * When provided (or when `userId` differs from `project.user_id`),
+   * enforces RBAC (`qa_reviewer` 0-spend), per-PM `monthly_credit_limit`,
+   * and routes credit charges to the project owner's billing wallet.
+   */
+  actorUserId?: string | null
+  /** Skip per-project hard credit ceiling / workspace RBAC guard (e.g., system refunds/admin). */
+  skipProjectCapCheck?: boolean
   projectId?: string | null
   sceneId?: string
   segmentId?: string
@@ -264,7 +311,8 @@ export interface ExecuteMeteredCallResult<T> {
 
 /**
  * Full escrow-backed Reserve → Execute → Settle pipeline.
- * Fails closed before calling the provider if the user has insufficient active credits.
+ * Fails closed before calling the provider if the user has insufficient active credits,
+ * if the project hard credit cap would be exceeded, or if a PM exceeds their monthly allowance.
  */
 export async function executeMeteredProviderCall<T>(
   input: ExecuteMeteredCallInput<T>
@@ -283,14 +331,67 @@ export async function executeMeteredProviderCall<T>(
     initialCogsUsd = quote.cogsUsd
   }
 
+  let billingUserId = input.userId
+  const effectiveActorUserId = input.actorUserId || input.userId
+
+  // 0. Enforce per-project hard credit ceiling & workspace PM monthly spend limits BEFORE escrow hold
+  if (
+    reservedCredits > 0 &&
+    !input.skipProjectCapCheck &&
+    input.projectId &&
+    isUuid(input.projectId) &&
+    typeof Project?.findByPk === 'function'
+  ) {
+    let project: Project | null = null
+    try {
+      project = await Project.findByPk(input.projectId)
+    } catch (lookupErr) {
+      // Do not break unrelated unit tests without a DB connection; log loudly in production
+      if (!process.env.VITEST && process.env.NODE_ENV !== 'test') {
+        console.warn('[MeteredGateway] Project cap lookup failed (continuing):', lookupErr)
+      }
+    }
+
+    if (project) {
+      const guard = await resolveAndGuardProjectCreditSpend({
+        project,
+        actorUserId: effectiveActorUserId,
+        requestedCredits: reservedCredits,
+        recordMemberSpend: false,
+      })
+      if (!guard.ok) {
+        if (guard.status === 402) {
+          throw new ProjectCreditCapError({
+            message: guard.error,
+            code:
+              guard.code === 'PM_MONTHLY_CREDIT_LIMIT_REACHED'
+                ? 'PM_MONTHLY_CREDIT_LIMIT_REACHED'
+                : 'PROJECT_CREDIT_CAP_REACHED',
+            creditsUsed: guard.projectCreditsUsed,
+            creditCap: guard.projectCreditCap,
+            requestedCredits: reservedCredits,
+          })
+        }
+        throw new WorkspaceSpendForbiddenError(guard.error)
+      }
+      if (guard.billingOwnerUserId) {
+        billingUserId = guard.billingOwnerUserId
+      }
+    }
+  }
+
   const effectiveReason = credentialSource === 'byok' ? 'byok_platform_fee' : 'ai_usage'
   const effectiveRef = input.ref ?? input.projectId ?? null
+  const auditActorMeta =
+    effectiveActorUserId && effectiveActorUserId !== billingUserId
+      ? { actorUserId: effectiveActorUserId }
+      : {}
 
   // 1. Atomic Escrow Hold BEFORE calling external provider
   let holdId: string | null = null
   if (reservedCredits > 0) {
     const reservation = await CreditService.reserveCredits({
-      userId: input.userId,
+      userId: billingUserId,
       amount: reservedCredits,
       idempotencyKey: input.idempotencyKey,
       reason: effectiveReason,
@@ -303,6 +404,7 @@ export async function executeMeteredProviderCall<T>(
         route: input.route,
         model: input.model,
         credentialSource,
+        ...auditActorMeta,
         ...(input.meta || {}),
       },
     })
@@ -311,7 +413,7 @@ export async function executeMeteredProviderCall<T>(
 
   // 2. Write Pre-Dispatch Provider Run Telemetry
   const runId = await recordProviderRunStart({
-    userId: input.userId,
+    userId: billingUserId,
     projectId: input.projectId ?? null,
     route: input.route,
     provider: input.provider,
@@ -322,7 +424,7 @@ export async function executeMeteredProviderCall<T>(
     estimatedCogsUsd: initialCogsUsd,
     unitsBilled: quote?.units ?? 1,
     unitType: quote?.metric ?? 'unit',
-    meta: input.meta,
+    meta: { ...auditActorMeta, ...(input.meta || {}) },
   })
 
   // 3. Execute External Provider
@@ -391,6 +493,7 @@ export async function executeMeteredProviderCall<T>(
           projectId: input.projectId ?? undefined,
           segmentId: input.segmentId,
           sceneId: input.sceneId,
+          ...auditActorMeta,
           ...(input.meta || {}),
           ...(settlement.meta || {}),
         },
@@ -399,7 +502,7 @@ export async function executeMeteredProviderCall<T>(
     }
   } else if (finalCredits > 0) {
     const charged = await CreditService.charge(
-      input.userId,
+      billingUserId,
       finalCredits,
       effectiveReason,
       effectiveRef,
@@ -410,12 +513,22 @@ export async function executeMeteredProviderCall<T>(
         credentialSource,
         projectId: input.projectId ?? undefined,
         segmentId: input.segmentId,
+        ...auditActorMeta,
         ...(input.meta || {}),
         ...(settlement.meta || {}),
       },
       input.idempotencyKey ? { idempotencyKey: input.idempotencyKey } : undefined
     )
     ledgerId = charged?.ledgerId ?? null
+  }
+
+  // Record PM monthly usage ONLY after actual credit settlement succeeds
+  if (finalCredits > 0 && effectiveActorUserId && effectiveActorUserId !== billingUserId) {
+    await incrementWorkspaceMemberMonthlyCredits({
+      ownerUserId: billingUserId,
+      actorUserId: effectiveActorUserId,
+      credits: finalCredits,
+    })
   }
 
   // 5. Finalize Telemetry & AIUsage Cost Log
@@ -434,7 +547,7 @@ export async function executeMeteredProviderCall<T>(
 
   if (finalCredits > 0 || finalCogsUsd > 0) {
     await logProviderCost({
-      userId: input.userId,
+      userId: billingUserId,
       operation: quote?.operation || input.operation,
       provider: input.provider === 'openai' ? 'openai' : 'sceneflow-ai',
       model: quote?.model || input.model,

@@ -35,6 +35,7 @@ export async function POST(req: NextRequest, ctx: RouteCtx) {
       blueprintShareToken: result.blueprintShareToken,
       blueprintShareUrl: result.blueprintShareUrl,
       guestShareUrl: result.guestShareUrl,
+      provisioningStatus: result.provisioningStatus ?? 'ready',
     })
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : 'Failed to complete intake'

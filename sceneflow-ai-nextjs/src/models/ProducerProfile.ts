@@ -16,6 +16,8 @@ export interface ProducerProfileAttributes {
   commercial_addendum_version: string | null
   accepted_ip: string | null
   locale_pm_routing: Record<string, string>
+  blueprint_delivery_config: Record<string, unknown>
+  workflow_templates: unknown[]
   created_at: Date
   updated_at: Date
 }
@@ -35,6 +37,8 @@ export interface ProducerProfileCreationAttributes
     | 'commercial_addendum_version'
     | 'accepted_ip'
     | 'locale_pm_routing'
+    | 'blueprint_delivery_config'
+    | 'workflow_templates'
     | 'created_at'
     | 'updated_at'
   > {}
@@ -57,6 +61,8 @@ export class ProducerProfile
   declare commercial_addendum_version: string | null
   declare accepted_ip: string | null
   declare locale_pm_routing: Record<string, string>
+  declare blueprint_delivery_config: Record<string, unknown>
+  declare workflow_templates: unknown[]
   declare created_at: Date
   declare updated_at: Date
 }
@@ -77,6 +83,8 @@ ProducerProfile.init(
     commercial_addendum_version: { type: DataTypes.STRING(32), allowNull: true },
     accepted_ip: { type: DataTypes.STRING(96), allowNull: true },
     locale_pm_routing: { type: DataTypes.JSONB, allowNull: false, defaultValue: {} },
+    blueprint_delivery_config: { type: DataTypes.JSONB, allowNull: false, defaultValue: {} },
+    workflow_templates: { type: DataTypes.JSONB, allowNull: false, defaultValue: [] },
     created_at: { type: DataTypes.DATE, allowNull: false, defaultValue: DataTypes.NOW },
     updated_at: { type: DataTypes.DATE, allowNull: false, defaultValue: DataTypes.NOW },
   },

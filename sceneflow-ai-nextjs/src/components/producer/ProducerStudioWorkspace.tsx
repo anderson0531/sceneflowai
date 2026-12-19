@@ -39,6 +39,12 @@ import { fetchSubscriptionStatusCached } from '@/lib/billing/subscriptionStatusC
 import { hasProducerTeamAccess } from '@/lib/billing/subscriptionAccess'
 import { isAdminEmail } from '@/lib/adminUtils'
 
+import type {
+  BlueprintDeliveryConfig,
+  ProductionWorkflowTemplate,
+  StoryboardMp4Policy,
+} from '@/lib/producer/producerProfileService'
+
 interface ProducerProfileDto {
   id: string
   brandName: string | null
@@ -54,6 +60,8 @@ interface ProducerProfileDto {
   commercialAddendumAcceptedAt: string | null
   commercialAddendumVersion: string | null
   localePmRouting?: Record<string, string>
+  blueprintDeliveryConfig?: BlueprintDeliveryConfig
+  workflowTemplates?: ProductionWorkflowTemplate[]
 }
 
 interface SeatUsageDto {
@@ -195,6 +203,27 @@ export function ProducerStudioWorkspace() {
   const [dailyPublicCap, setDailyPublicCap] = useState(200)
   const [addendumChecked, setAddendumChecked] = useState(false)
 
+  // Blueprint Delivery, Storyboard MP4 Policy, Sample Showcase Videos & Workflow Templates
+  const [allowPhotoLikenessIteration, setAllowPhotoLikenessIteration] = useState(true)
+  const [storyboardMp4Policy, setStoryboardMp4Policy] =
+    useState<StoryboardMp4Policy>('watermarked_preview')
+  const [storyboardMp4AddonPriceUsd, setStoryboardMp4AddonPriceUsd] = useState(99)
+  const [storyboardMp4CheckoutUrl, setStoryboardMp4CheckoutUrl] = useState('')
+  const [autoProvisionContinuityOnApprove, setAutoProvisionContinuityOnApprove] = useState(false)
+  const [defaultShowcaseTitle, setDefaultShowcaseTitle] = useState('')
+  const [defaultShowcaseVideoUrl, setDefaultShowcaseVideoUrl] = useState('')
+  const [memoirShowcaseVideoUrl, setMemoirShowcaseVideoUrl] = useState('')
+  const [realEstateShowcaseVideoUrl, setRealEstateShowcaseVideoUrl] = useState('')
+  const [workflowTemplates, setWorkflowTemplates] = useState<ProductionWorkflowTemplate[]>([])
+  const [newTemplateName, setNewTemplateName] = useState('')
+  const [newTemplateStages, setNewTemplateStages] = useState<
+    Array<'previs' | 'clips' | 'scenes' | 'master' | 'localize' | 'promo'>
+  >(['previs', 'clips', 'scenes', 'master'])
+  const [newTemplateConcurrency, setNewTemplateConcurrency] = useState(4)
+  const [newTemplateSoftBudgetPct, setNewTemplateSoftBudgetPct] = useState(80)
+  const [newTemplatePreVideoQa, setNewTemplatePreVideoQa] = useState(true)
+  const [newTemplateRespectArchival, setNewTemplateRespectArchival] = useState(true)
+
   // Client Intake
   const [intakeVertical, setIntakeVertical] = useState<string>('custom_production')
   const [intakeLocale, setIntakeLocale] = useState<string>('en')
@@ -303,6 +332,23 @@ export function ProducerStudioWorkspace() {
         setDailyPublicCap(Number(p.dailyPublicIntakeCreditCap || 200))
         setAddendumChecked(Boolean(p.commercialAddendumAcceptedAt))
         setLocalePmRouting(p.localePmRouting || {})
+        if (p.blueprintDeliveryConfig) {
+          setAllowPhotoLikenessIteration(p.blueprintDeliveryConfig.allowPhotoLikenessIteration !== false)
+          setStoryboardMp4Policy(p.blueprintDeliveryConfig.storyboardMp4Policy || 'watermarked_preview')
+          setStoryboardMp4AddonPriceUsd(Number(p.blueprintDeliveryConfig.storyboardMp4AddonPriceUsd ?? 99))
+          setStoryboardMp4CheckoutUrl(p.blueprintDeliveryConfig.storyboardMp4CheckoutUrl || '')
+          setAutoProvisionContinuityOnApprove(
+            Boolean(p.blueprintDeliveryConfig.autoProvisionContinuityOnApprove)
+          )
+          const videos = p.blueprintDeliveryConfig.sampleShowcaseVideos || {}
+          setDefaultShowcaseTitle(videos.default?.title || '')
+          setDefaultShowcaseVideoUrl(videos.default?.videoUrl || '')
+          setMemoirShowcaseVideoUrl(videos.video_memoir?.videoUrl || '')
+          setRealEstateShowcaseVideoUrl(videos.real_estate_tour?.videoUrl || '')
+        }
+        if (Array.isArray(p.workflowTemplates)) {
+          setWorkflowTemplates(p.workflowTemplates)
+        }
       }
 
       const memJson = await memRes.json().catch(() => ({}))
@@ -412,6 +458,26 @@ export function ProducerStudioWorkspace() {
   const handleSaveProfile = async (): Promise<boolean> => {
     setSavingProfile(true)
     try {
+      const sampleShowcaseVideos: BlueprintDeliveryConfig['sampleShowcaseVideos'] = {}
+      if (defaultShowcaseVideoUrl.trim()) {
+        sampleShowcaseVideos.default = {
+          title: defaultShowcaseTitle.trim() || 'Example Finished Production',
+          videoUrl: defaultShowcaseVideoUrl.trim(),
+        }
+      }
+      if (memoirShowcaseVideoUrl.trim()) {
+        sampleShowcaseVideos.video_memoir = {
+          title: 'Example Finished Video Memoir',
+          videoUrl: memoirShowcaseVideoUrl.trim(),
+        }
+      }
+      if (realEstateShowcaseVideoUrl.trim()) {
+        sampleShowcaseVideos.real_estate_tour = {
+          title: 'Example Finished Property Tour',
+          videoUrl: realEstateShowcaseVideoUrl.trim(),
+        }
+      }
+
       const res = await fetch('/api/producer/profile', {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
@@ -425,6 +491,15 @@ export function ProducerStudioWorkspace() {
           defaultMaxRounds: Number(defaultMaxRounds) || 2,
           dailyPublicIntakeCreditCap: Number(dailyPublicCap) || 200,
           acceptCommercialAddendum: addendumChecked,
+          blueprintDeliveryConfig: {
+            allowPhotoLikenessIteration,
+            storyboardMp4Policy,
+            storyboardMp4AddonPriceUsd: Number(storyboardMp4AddonPriceUsd) || 99,
+            storyboardMp4CheckoutUrl: storyboardMp4CheckoutUrl.trim() || null,
+            autoProvisionContinuityOnApprove,
+            sampleShowcaseVideos,
+          },
+          workflowTemplates,
         }),
       })
       const data = await res.json()
@@ -1939,6 +2014,308 @@ export function ProducerStudioWorkspace() {
                     </div>
                   </div>
 
+                  {/* Blueprint Delivery, Storyboard MP4 Deliverable Policy & Sample Finished Showcase */}
+                  <div className="rounded-xl border border-slate-800 bg-slate-950/75 p-4 space-y-4">
+                    <div>
+                      <p className="text-xs font-semibold uppercase tracking-wider text-cyan-300">
+                        Blueprint Portal Delivery &amp; Standalone Storyboard MP4 Policy
+                      </p>
+                      <p className="text-xs text-slate-400 mt-0.5">
+                        Control photo-likeness Blueprint iterations, clean 1080p Storyboard MP4 event deliverables, approval handoff, and example finished videos for family/client buy-in.
+                      </p>
+                    </div>
+
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <div>
+                        <label className="block text-xs font-medium text-slate-300 mb-1">
+                          Storyboard 1080p MP4 Download Policy
+                        </label>
+                        <select
+                          value={storyboardMp4Policy}
+                          onChange={(e) =>
+                            setStoryboardMp4Policy(e.target.value as StoryboardMp4Policy)
+                          }
+                          className="w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-xs text-white"
+                        >
+                          <option value="watermarked_preview">
+                            Watermarked Preview (Free family preview)
+                          </option>
+                          <option value="paid_addon">
+                            Paid Add-On / Standalone Event Deliverable (Clean 1080p MP4)
+                          </option>
+                          <option value="included">
+                            Included Free (Clean 1080p MP4 in Blueprint Pass)
+                          </option>
+                          <option value="disabled">Disabled (Browser Storyboard Player only)</option>
+                        </select>
+                      </div>
+
+                      {storyboardMp4Policy === 'paid_addon' && (
+                        <div>
+                          <label className="block text-xs font-medium text-slate-300 mb-1">
+                            Standalone Storyboard MP4 Price (USD — e.g. $79–$149)
+                          </label>
+                          <Input
+                            type="number"
+                            min={0}
+                            max={9999}
+                            value={storyboardMp4AddonPriceUsd}
+                            onChange={(e) => setStoryboardMp4AddonPriceUsd(Number(e.target.value))}
+                            className="bg-slate-900 border-slate-700 text-white"
+                          />
+                        </div>
+                      )}
+
+                      {storyboardMp4Policy === 'paid_addon' && (
+                        <div className="md:col-span-2">
+                          <label className="block text-xs font-medium text-slate-300 mb-1">
+                            Optional Checkout URL to Unlock Clean Storyboard MP4 (Stripe / Whop)
+                          </label>
+                          <Input
+                            value={storyboardMp4CheckoutUrl}
+                            onChange={(e) => setStoryboardMp4CheckoutUrl(e.target.value)}
+                            placeholder="https://checkout.yourstudio.com/storyboard-mp4"
+                            className="bg-slate-900 border-slate-700 text-white"
+                          />
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="space-y-2 pt-1">
+                      <label className="flex items-start gap-2.5 text-xs text-slate-200 cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={allowPhotoLikenessIteration}
+                          onChange={(e) => setAllowPhotoLikenessIteration(e.target.checked)}
+                          className="mt-0.5 rounded border-slate-600 bg-slate-800 text-cyan-500"
+                        />
+                        <span>
+                          <strong className="text-white">
+                            Enable Customer Photo-Likeness Blueprint Iteration
+                          </strong>{' '}
+                          — Allow customers to upload real cast/location/prop reference photos inside their Blueprint Portal to re-illustrate matching storyboard chapters (consumes 1 iteration).
+                        </span>
+                      </label>
+
+                      <label className="flex items-start gap-2.5 text-xs text-slate-200 cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={autoProvisionContinuityOnApprove}
+                          onChange={(e) => setAutoProvisionContinuityOnApprove(e.target.checked)}
+                          className="mt-0.5 rounded border-slate-600 bg-slate-800 text-cyan-500"
+                        />
+                        <span>
+                          <strong className="text-white">
+                            Auto-Send Full Continuity Portal on Blueprint Approve
+                          </strong>{' '}
+                          — Off by default so Blueprint approvals stop at{' '}
+                          <span className="text-cyan-300">Quote Requested</span> for producer pricing &amp; margin lock before Continuity setup.
+                        </span>
+                      </label>
+                    </div>
+
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-2 border-t border-slate-800">
+                      <div className="md:col-span-2">
+                        <p className="text-xs font-medium text-slate-200">
+                          Example Finished Production Showcase Videos (helps families visualize final cinema vs storyboard)
+                        </p>
+                      </div>
+                      <div>
+                        <label className="block text-[11px] text-slate-400 mb-1">
+                          Default Showcase Title
+                        </label>
+                        <Input
+                          value={defaultShowcaseTitle}
+                          onChange={(e) => setDefaultShowcaseTitle(e.target.value)}
+                          placeholder="e.g., Finished Family Video Memoir Example"
+                          className="bg-slate-900 border-slate-700 text-white"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[11px] text-slate-400 mb-1">
+                          Default Showcase Video URL (MP4 / HTTPS)
+                        </label>
+                        <Input
+                          value={defaultShowcaseVideoUrl}
+                          onChange={(e) => setDefaultShowcaseVideoUrl(e.target.value)}
+                          placeholder="https://cdn.yourstudio.com/sample-memoir.mp4"
+                          className="bg-slate-900 border-slate-700 text-white"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[11px] text-slate-400 mb-1">
+                          Video Memoir Example URL (Optional vertical override)
+                        </label>
+                        <Input
+                          value={memoirShowcaseVideoUrl}
+                          onChange={(e) => setMemoirShowcaseVideoUrl(e.target.value)}
+                          placeholder="https://cdn.yourstudio.com/memoir-demo.mp4"
+                          className="bg-slate-900 border-slate-700 text-white"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[11px] text-slate-400 mb-1">
+                          Real Estate Tour Example URL (Optional vertical override)
+                        </label>
+                        <Input
+                          value={realEstateShowcaseVideoUrl}
+                          onChange={(e) => setRealEstateShowcaseVideoUrl(e.target.value)}
+                          placeholder="https://cdn.yourstudio.com/property-tour-demo.mp4"
+                          className="bg-slate-900 border-slate-700 text-white"
+                        />
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Custom Production Stage Workflow Templates */}
+                  <div className="rounded-xl border border-slate-800 bg-slate-950/75 p-4 space-y-3">
+                    <div>
+                      <p className="text-xs font-semibold uppercase tracking-wider text-purple-300">
+                        Custom Production Stage Workflow Templates
+                      </p>
+                      <p className="text-xs text-slate-400 mt-0.5">
+                        Design reusable Production Agent presets (stages, concurrency, QA gate, budget soft pause) tailored to your service packages.
+                      </p>
+                    </div>
+
+                    {workflowTemplates.length > 0 && (
+                      <div className="space-y-2">
+                        {workflowTemplates.map((tpl) => (
+                          <div
+                            key={tpl.id}
+                            className="flex items-center justify-between gap-3 rounded-lg border border-slate-800 bg-slate-900/70 px-3 py-2 text-xs"
+                          >
+                            <div className="min-w-0">
+                              <p className="font-medium text-white truncate">{tpl.name}</p>
+                              <p className="text-[11px] text-slate-400">
+                                Stages: {tpl.stages.join(' → ')} · {tpl.concurrency}x parallel · Soft pause {tpl.budgetSoftPausePct ?? 80}%
+                                {tpl.preVideoQaGate ? ' · QA Gate' : ''}
+                                {tpl.respectArchivalDeliveryFormat ? ' · Archival Preserved' : ''}
+                              </p>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setWorkflowTemplates((prev) => prev.filter((t) => t.id !== tpl.id))
+                              }
+                              className="text-rose-400 hover:text-rose-300 p-1"
+                              title="Remove workflow template"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-2.5 pt-1">
+                      <Input
+                        value={newTemplateName}
+                        onChange={(e) => setNewTemplateName(e.target.value)}
+                        placeholder="Template name (e.g., Rush Event Memoir)"
+                        className="bg-slate-900 border-slate-700 text-white"
+                      />
+                      <select
+                        value={newTemplateConcurrency}
+                        onChange={(e) => setNewTemplateConcurrency(Number(e.target.value))}
+                        className="rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-xs text-white"
+                      >
+                        <option value={1}>1x Sequential (Safe)</option>
+                        <option value={2}>2x Parallel</option>
+                        <option value={4}>4x Parallel (High Quota)</option>
+                        <option value={6}>6x Parallel</option>
+                        <option value={8}>8x Parallel (Enterprise Quota)</option>
+                      </select>
+                      <Input
+                        type="number"
+                        min={50}
+                        max={100}
+                        value={newTemplateSoftBudgetPct}
+                        onChange={(e) => setNewTemplateSoftBudgetPct(Number(e.target.value))}
+                        placeholder="Budget Soft Pause %"
+                        className="bg-slate-900 border-slate-700 text-white"
+                      />
+                    </div>
+
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex flex-wrap items-center gap-2 text-[11px] text-slate-300">
+                        {(['previs', 'clips', 'scenes', 'master', 'localize', 'promo'] as const).map(
+                          (st) => {
+                            const active = newTemplateStages.includes(st)
+                            return (
+                              <button
+                                key={st}
+                                type="button"
+                                onClick={() =>
+                                  setNewTemplateStages((prev) =>
+                                    prev.includes(st)
+                                      ? prev.filter((x) => x !== st)
+                                      : [...prev, st]
+                                  )
+                                }
+                                className={`rounded-full px-2.5 py-0.5 border capitalize ${
+                                  active
+                                    ? 'border-purple-500/60 bg-purple-500/20 text-purple-200'
+                                    : 'border-slate-700 bg-slate-900 text-slate-400'
+                                }`}
+                              >
+                                {st}
+                              </button>
+                            )
+                          }
+                        )}
+                        <label className="inline-flex items-center gap-1 ml-2 cursor-pointer">
+                          <input
+                            type="checkbox"
+                            checked={newTemplatePreVideoQa}
+                            onChange={(e) => setNewTemplatePreVideoQa(e.target.checked)}
+                          />
+                          <span>QA Gate</span>
+                        </label>
+                        <label className="inline-flex items-center gap-1 cursor-pointer">
+                          <input
+                            type="checkbox"
+                            checked={newTemplateRespectArchival}
+                            onChange={(e) => setNewTemplateRespectArchival(e.target.checked)}
+                          />
+                          <span>Preserve Archival</span>
+                        </label>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const clean = newTemplateName.trim()
+                          if (!clean || newTemplateStages.length === 0) {
+                            toast.error('Enter a template name and select at least one stage')
+                            return
+                          }
+                          const id = `tpl_${Date.now().toString(36)}`
+                          setWorkflowTemplates((prev) => [
+                            ...prev,
+                            {
+                              id,
+                              name: clean,
+                              stages: newTemplateStages,
+                              checkpointMode: 'stage_checkpoint',
+                              concurrency: newTemplateConcurrency,
+                              budgetSoftPausePct: newTemplateSoftBudgetPct,
+                              budgetHardStopPct: 100,
+                              preVideoQaGate: newTemplatePreVideoQa,
+                              respectArchivalDeliveryFormat: newTemplateRespectArchival,
+                              autoPublishScreeningRoom: true,
+                            },
+                          ])
+                          setNewTemplateName('')
+                          toast.success('Template added — click Save Brand Profile to persist')
+                        }}
+                        className="inline-flex items-center gap-1 rounded-lg border border-purple-500/40 bg-purple-600/20 px-3 py-1.5 text-xs font-medium text-purple-200 hover:bg-purple-600/30"
+                      >
+                        <Plus className="w-3.5 h-3.5" />
+                        Add Template
+                      </button>
+                    </div>
+                  </div>
+
                   <div className="flex justify-end">
                     <Button
                       variant="primary"
@@ -1947,7 +2324,7 @@ export function ProducerStudioWorkspace() {
                       className="flex items-center gap-2"
                     >
                       <Palette className="w-4 h-4" />
-                      {savingProfile ? 'Saving…' : 'Save Brand Profile & Addendum'}
+                      {savingProfile ? 'Saving…' : 'Save Brand Profile & Delivery Settings'}
                     </Button>
                   </div>
                 </div>

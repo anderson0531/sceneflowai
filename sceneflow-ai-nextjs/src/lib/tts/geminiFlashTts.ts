@@ -12,6 +12,7 @@ import {
   normalizeBlueprintGeminiVoiceId,
 } from '@/lib/tts/blueprintTtsConstants'
 import { buildGeminiTtsAdvancedVoiceOptions } from '@/lib/tts/geminiTtsSafety'
+import { acquireTtsDispatchSlot } from '@/lib/tts/ttsDispatchBucket'
 import { fetchWithRetry } from '@/lib/utils/retry'
 
 const GEMINI_TTS_BACKOFF_SCHEDULE_MS = [2500, 6000, 14000]
@@ -123,6 +124,8 @@ export async function synthesizeGeminiFlashMp3(
   if (advancedVoiceOptions) {
     payload.advancedVoiceOptions = advancedVoiceOptions
   }
+
+  await acquireTtsDispatchSlot({ signal: params.signal })
 
   let response: Response
   try {
