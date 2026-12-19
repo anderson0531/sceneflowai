@@ -39,7 +39,7 @@ import { FLAG_EMOJIS, getLanguageName } from '@/constants/languages'
 import {
   DEFAULT_PRODUCTION_WORKFLOW_TEMPLATES,
   type ProductionWorkflowTemplate,
-} from '@/lib/producer/producerProfileService'
+} from '@/lib/producer/producerProfileShared'
 import {
   estimateProductionAgentRun,
   groupScenesIntoChapters,

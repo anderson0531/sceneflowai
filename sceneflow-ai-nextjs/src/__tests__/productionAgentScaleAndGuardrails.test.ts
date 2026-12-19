@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const projectFindByPkMock = vi.fn()
@@ -580,5 +582,21 @@ describe('Production Agent High-Quota Scaling, Clip-Skip Fix & Margin Guardrails
     expect(slot1.waitedMs).toBe(0)
     expect(slot2.waitedMs).toBe(10)
     expect(slot2.nextAt).toBe(1020)
+  })
+
+  it('keeps client-imported Production Agent & Producer modules free of server-only runtime imports (prevents Turbopack child_process/fs failures)', () => {
+    const read = (rel: string) => readFileSync(join(process.cwd(), rel), 'utf8')
+
+    const qaGateSrc = read('src/lib/production/productionQaGate.ts')
+    // Must only use `import type` from autonomousCriticAgent (never runtime import Vertex AI / google-auth-library)
+    expect(qaGateSrc).not.toMatch(/^import\s+(?!type\b)[\s\S]*?autonomousCriticAgent/m)
+
+    const builderDialogSrc = read('src/components/vision/ProductionBuilderDialog.tsx')
+    expect(builderDialogSrc).not.toContain('@/lib/producer/producerProfileService')
+    expect(builderDialogSrc).toContain('@/lib/producer/producerProfileShared')
+
+    const sharedSrc = read('src/lib/producer/producerProfileShared.ts')
+    expect(sharedSrc).not.toMatch(/^\s*import\s/m)
+    expect(sharedSrc).not.toMatch(/\brequire\s*\(/)
   })
 })

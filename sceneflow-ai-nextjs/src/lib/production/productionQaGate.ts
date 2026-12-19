@@ -10,10 +10,11 @@
  * review only the 2–5% of flagged shots instead of scrubbing entire films.
  */
 
-import {
-  evaluatePreVideoKeyframeGate,
-  type KeyframeDefectCategory,
-  type PreVideoRecommendedAction,
+import type {
+  KeyframeDefectCategory,
+  PreVideoKeyframeGateInput,
+  PreVideoKeyframeGateResult,
+  PreVideoRecommendedAction,
 } from '@/lib/intelligence/autonomousCriticAgent'
 
 export interface ProductionQaFlaggedShot {
@@ -43,7 +44,15 @@ export interface EvaluateShotPreVideoQaInput {
   requiresStartFrame?: boolean
   /** Optional base64 image loader for vision-backed critic checks on the server. */
   loadImageBase64?: (url: string) => Promise<{ base64: string; mimeType: string } | null>
-  /** Run Gemini Flash Vision critic when `loadImageBase64` is provided (default false unless opted in). */
+  /**
+   * Optional server-injected vision keyframe critic (`evaluatePreVideoKeyframeGate`).
+   * Injected by server callers so `productionQaGate` stays 100% client-bundle safe
+   * (zero static Vertex AI / google-auth-library imports).
+   */
+  evaluateKeyframeVision?: (
+    input: PreVideoKeyframeGateInput
+  ) => Promise<PreVideoKeyframeGateResult>
+  /** Run Gemini Flash Vision critic when `loadImageBase64` + `evaluateKeyframeVision` are provided. */
   useVisionCritic?: boolean
   passThreshold?: number
   expectedDirection?: {
@@ -115,12 +124,17 @@ export async function evaluateShotPreVideoQa(
     }
   }
 
-  // 3. Optional Gemini Flash Vision keyframe critic (~$0.0005/beat)
-  if (input.useVisionCritic && input.startFrameUrl && input.loadImageBase64) {
+  // 3. Optional Gemini Flash Vision keyframe critic (~$0.0005/beat) — server-injected
+  if (
+    input.useVisionCritic &&
+    input.startFrameUrl &&
+    input.loadImageBase64 &&
+    input.evaluateKeyframeVision
+  ) {
     try {
       const loaded = await input.loadImageBase64(input.startFrameUrl)
       if (loaded?.base64) {
-        const verdict = await evaluatePreVideoKeyframeGate({
+        const verdict = await input.evaluateKeyframeVision({
           beatId: input.beatId || input.segmentId,
           stillPrompt: input.stillPrompt || input.label,
           generatedFrame: loaded,

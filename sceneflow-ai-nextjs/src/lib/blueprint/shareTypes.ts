@@ -4,7 +4,7 @@ import type { SharedBlueprintARSnapshot } from './sanitizeShareAR'
 import type {
   BrandProfileSnapshot,
   StoryboardMp4Policy,
-} from '@/lib/producer/producerProfileService'
+} from '@/lib/producer/producerProfileShared'
 
 export type BlueprintSectionAudioEntry = {
   url: string

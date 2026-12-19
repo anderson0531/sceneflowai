@@ -43,7 +43,7 @@ import type {
   BlueprintDeliveryConfig,
   ProductionWorkflowTemplate,
   StoryboardMp4Policy,
-} from '@/lib/producer/producerProfileService'
+} from '@/lib/producer/producerProfileShared'
 
 interface ProducerProfileDto {
   id: string

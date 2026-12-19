@@ -29,7 +29,7 @@ import {
   type ClientPortalLocale,
 } from '@/lib/intake/clientPortalCopy'
 import { getLocaleDirection } from '@/i18n/locale'
-import type { BrandProfileSnapshot } from '@/lib/producer/producerProfileService'
+import type { BrandProfileSnapshot } from '@/lib/producer/producerProfileShared'
 import type { PublicSeriesJoinResolution } from '@/types/seriesPublishing'
 import {
   getCoverageTopicsForNarrativeMode,
