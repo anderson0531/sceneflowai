@@ -236,6 +236,12 @@ export const EXPERIENCE_MODE_NARRATION: {
       ja: '既存の仕上げと間取りをそのまま記録したオリジナル実写写真を表示しています。',
       th: 'แสดงภาพถ่ายจริงต้นฉบับของบ้านตามสภาพปัจจุบัน โดยคงสัดส่วนและวัสดุจริงทุกประการ',
     },
+    vacant_declutter: {
+      en: 'Virtual Declutter view: movable furniture and clutter are cleared digitally so you can evaluate the true room volume, natural light, and existing flooring with zero structural changes.',
+      es: 'Vista Despeje Virtual: se retira el mobiliario móvil para apreciar el volumen real, la luz natural y los pisos existentes sin alterar la estructura.',
+      ja: 'バーチャル空室ビュー：家具や生活雑貨のみを取り除き、構造を一切変えずに本来の広さ・採光・床材をご確認いただけます。',
+      th: 'มุมมองห้องเปล่าเสมือนจริง: นำเฟอร์นิเจอร์และของใช้ส่วนบุคคลออกชั่วคราวเพื่อให้เห็นขนาดห้องจริง แสงธรรมชาติ และพื้นเดิมโดยไม่แก้ไขโครงสร้าง',
+    },
     modern_coastal: {
       en: 'Modern Coastal vision: wide-plank white oak flooring, warm alabaster plaster walls, brushed brass hardware, and airy organic linen furnishings tailored to California oceanfront light.',
       es: 'Concepto Costero Moderno: pisos de roble blanco de tabla ancha, muros en alabastro cálido, herrajes en latón cepillado y linos orgánicos pensados para la luz frente al mar.',
@@ -259,6 +265,12 @@ export const EXPERIENCE_MODE_NARRATION: {
       es: 'Concepto Contemporáneo de Lujo: piedra travertino mate de gran formato, perfiles arquitectónicos negros, iluminación lineal empotrada y proporciones de galería.',
       ja: 'ラグジュアリーモダン提案：大判マットトラバーチン石材、シャープな黒枠フレーム、間接ライン照明がギャラリーのような洗練空間を描き出します。',
       th: 'แนวคิดลักชัวรีคอนเทมโพรารี: หินทราเวอร์ทีนผิวด้านแผ่นใหญ่ กรอบสถาปัตยกรรมสีดำคมชัด แสงไฟซ่อนแนวเส้น และสัดส่วนพื้นที่หรูหราดุจแกลเลอรีศิลปะ',
+    },
+    scandinavian_minimal: {
+      en: 'Scandinavian Minimal decor staging: light birch silhouettes, tactile bouclé seating, warm natural textiles, and serene Nordic styling while keeping the room structure completely unchanged.',
+      es: 'Estilismo Minimalista Escandinavo: madera clara de abedul, asientos en bouclé, textiles cálidos y calma nórdica manteniendo intacta la arquitectura real.',
+      ja: 'スカンジナビア・ミニマル提案：明るいバーチ材とブークレ生地の家具、温かみのある北欧テキスタイルで、既存構造のまま心地よい空間を演出します。',
+      th: 'การตกแต่งสไตล์สแกนดิเนเวียนมินิมอล: เฟอร์นิเจอร์ไม้สีอ่อนและผ้าบูเคล โทนสีอบอุ่นโปร่งสบาย โดยคงโครงสร้างเดิมของห้องไว้ครบถ้วน',
     },
     mediterranean_villa: {
       en: 'Mediterranean Villa vision: hand-troweled warm stucco, aged oak ceiling beams, honed travertine textures, and sun-washed coastal estate elegance.',

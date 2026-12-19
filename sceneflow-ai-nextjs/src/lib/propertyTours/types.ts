@@ -66,13 +66,108 @@ export type PropertyRoomType =
 
 export type PropertyStyleId =
   | 'as_is'
+  | 'vacant_declutter'
   | 'modern_coastal'
   | 'warm_transitional'
   | 'chefs_remodel'
   | 'luxury_contemporary'
+  | 'scandinavian_minimal'
   | 'mediterranean_villa'
   | 'japandi_zen'
   | 'old_money_estate'
+
+/**
+ * Compliance & feature-gating profile for MLS / California AB 723 / NAR Article 12 alignment:
+ * - 'mls_strict': Reality-first default (As-Is 360° + Decor-Only Virtual Staging & Declutter;
+ *   hides structural remodels, additions, and AI event people by default).
+ * - 'renovation_showcase': Reality-first default + unlocks conceptual Remodel & Addition layers.
+ * - 'developer_precon': Unlocks all visualization modes (pre-construction & lifestyle marketing).
+ */
+export type PropertyComplianceMode = 'mls_strict' | 'renovation_showcase' | 'developer_precon'
+
+export type Property360LayerTier =
+  | 'as_is'
+  | 'declutter'
+  | 'virtual_staging'
+  | 'remodel_concept'
+
+export interface PropertyRoomArchitecturalLedger {
+  sameRoomVerified: boolean
+  confidenceScore: number
+  suggestedOrder?: CompassDirection[]
+  warnings: string[]
+  roomShapeSummary: string
+  flooringMaterial: string
+  ceilingDescription: string
+  windowAndViewSummary: string
+  permanentFixtures: string[]
+  existingFurnitureSummary: string
+  recommendedSeamWall?: CompassDirection
+}
+
+export interface PropertyRoom360DecorLayer {
+  id: string
+  style: PropertyStyleId
+  lighting: PropertyLightingId
+  tier: Property360LayerTier
+  label: string
+  /** 4096×2048 2:1 WebP panorama safe for universal mobile/desktop WebGL MAX_TEXTURE_SIZE */
+  panoramaUrl: string
+  /** Optional archival 8K equirectangular master */
+  master8kUrl?: string | null
+  previewThumbUrl?: string | null
+  /** Optional binary PNG structural preservation mask (white=decor zone, black=locked architecture) */
+  structuralMaskUrl?: string | null
+  seamHealed: boolean
+  seamL1Delta?: number | null
+  isVirtuallyModified: boolean
+  /** MLS / AB 723 compliant disclosure copy (e.g. "Virtually Staged · Decor Only") */
+  disclosureLabel: string
+  customPrompt?: string | null
+  creditsUsed?: number
+  generatedAt: string
+}
+
+export interface PropertyRoom360Hotspot {
+  id: string
+  type: 'portal' | 'feature'
+  /** Azimuth in degrees (-180..180, 0 = center of 0° front wall) */
+  yawDeg: number
+  /** Elevation in degrees (-68..68, 0 = horizon) */
+  pitchDeg: number
+  label: string
+  /** Destination room ID when type === 'portal' */
+  targetRoomId?: string
+  /** Initial camera yaw in degrees upon entering targetRoomId */
+  targetEntryYawDeg?: number
+  /** Optional real walkthrough or FTV doorway bridge video played on portal transition */
+  transitionVideoUrl?: string | null
+  /** Optional highlight ID in room.highlights when type === 'feature' */
+  highlightId?: string
+}
+
+export interface PropertyRoom360Keyframe {
+  timeSec: number
+  yawDeg: number
+  pitchDeg: number
+  fov: number
+  /** Optional decor layer ID to smoothly crossfade into at this narration timestamp */
+  decorLayerId?: string | null
+}
+
+export interface PropertyRoom360Pack {
+  captureMode: 'four_photo_nb3' | 'native_360_upload'
+  /** Verified As-Is 2:1 equirectangular 4K WebP built strictly from real room capture */
+  asIsMasterUrl: string | null
+  asIsApprovedAt?: string | null
+  seamHealed?: boolean
+  seamL1Delta?: number | null
+  architecturalLedger?: PropertyRoomArchitecturalLedger | null
+  initialYawDeg?: number
+  decorLayers: PropertyRoom360DecorLayer[]
+  hotspots: PropertyRoom360Hotspot[]
+  tourKeyframes?: PropertyRoom360Keyframe[]
+}
 
 export type PropertyLightingId = 'daylight' | 'golden_hour' | 'twilight'
 
@@ -140,6 +235,8 @@ export interface PropertySpecs {
   floorLevel?: string | null
   /** Delivery mode mirror for JSONB persistence without Postgres ALTER TABLE */
   deliveryMode?: PropertyTourDeliveryMode | null
+  /** MLS / AB 723 compliance profile stored in JSONB without SQL migration */
+  complianceMode?: PropertyComplianceMode | null
 }
 
 export interface PropertyBranding {
@@ -254,6 +351,12 @@ export interface PropertyRoom {
   panorama360Url?: string | null
   /** Optional room-level Nano Banana 3 metric depth map for 3D depth parallax */
   depthMapUrl?: string | null
+  /** First-class True-Space 360° Room Pack (As-Is Reality Master + pixel-locked decor layers + 3D portals + keyframes) */
+  room360?: PropertyRoom360Pack | null
+  /** Optional real uploaded walkthrough/exterior video clip for this space */
+  realIntroVideoUrl?: string | null
+  /** Optional real on-camera listing agent walkthrough clip (replaces AI avatar when provided) */
+  realAgentVideoUrl?: string | null
 }
 
 export interface PropertyTourDTO {
@@ -300,51 +403,278 @@ export const PROPERTY_STYLE_PRESETS: readonly PropertyOptionPreset<PropertyStyle
     id: 'as_is',
     label: 'Original (As-Is)',
     shortLabel: 'Original',
-    promptGuidance: 'Preserve original architecture and finishes exactly; subtle clean photographic lighting only.',
+    promptGuidance: 'Preserve original architecture, finishes, and existing furnishings exactly; subtle clean photographic exposure only.',
+  },
+  {
+    id: 'vacant_declutter',
+    label: 'Virtual Declutter (Empty)',
+    shortLabel: 'Decluttered',
+    promptGuidance: 'Virtual declutter only: cleanly remove movable furniture, clutter, boxes, personal items, and loose rugs while faithfully reconstructing the underlying existing flooring, baseboards, and walls. Keep ALL walls, windows, doors, exterior views, ceiling, and permanent fixtures 100% unchanged.',
   },
   {
     id: 'modern_coastal',
     label: 'Modern Coastal',
     shortLabel: 'Coastal',
-    promptGuidance: 'Modern coastal luxury interior: light wide-plank white oak flooring, warm alabaster walls, honed Calacatta marble counters, brushed brass fixtures, organic linen upholstery, airy minimalist styling.',
+    promptGuidance: 'Modern coastal virtual staging decor: airy organic linen sectional sofa, light woven jute rug, pale oak coffee table, coastal ceramic accents, minimal linen drapery, warm brass table lamps. Preserve existing walls, windows, ceiling, and architectural layout.',
   },
   {
     id: 'warm_transitional',
     label: 'Warm Transitional',
     shortLabel: 'Transitional',
-    promptGuidance: 'Warm transitional architectural redesign: rich walnut millwork, limewash plaster walls, honed limestone accents, sculptural bronze pendant lighting, tailored neutral furniture.',
+    promptGuidance: 'Warm transitional virtual staging decor: tailored neutral upholstered seating, walnut accent tables, textured wool area rug, framed neutral artwork, sculptural bronze floor and table lamps. Preserve existing walls, windows, ceiling, and architectural layout.',
   },
   {
     id: 'chefs_remodel',
     label: "Chef's Remodel",
     shortLabel: 'Remodel',
-    promptGuidance: 'Full high-end architectural remodel: waterfall quartzite island, custom inset rift-sawn oak cabinetry, integrated panel-ready appliances, statement architectural lighting, bespoke millwork.',
+    promptGuidance: 'Conceptual architectural remodel vision: waterfall quartzite island, custom inset rift-sawn oak cabinetry, integrated panel-ready appliances, statement architectural lighting, bespoke millwork while preserving structural window openings and room footprint.',
   },
   {
     id: 'luxury_contemporary',
     label: 'Luxury Contemporary',
     shortLabel: 'Contemporary',
-    promptGuidance: 'Ultra-clean architectural contemporary luxury: large-format matte travertine stone, floor-to-ceiling black steel glazing, recessed linear architectural lighting, gallery-grade furniture.',
+    promptGuidance: 'Luxury contemporary virtual staging decor: low-profile Italian designer modular seating, travertine plinth coffee table, monochrome gallery art, crisp architectural floor lamps, refined minimalist accessories. Preserve existing walls, windows, and layout.',
+  },
+  {
+    id: 'scandinavian_minimal',
+    label: 'Scandinavian Minimal',
+    shortLabel: 'Scandi',
+    promptGuidance: 'Scandinavian minimal virtual staging decor: light birch and bouclé lounge seating, soft cream textured rug, warm ceramic vessels, clean uncluttered surfaces, soft natural linen curtains. Preserve existing architecture, flooring, and window views.',
   },
   {
     id: 'mediterranean_villa',
     label: 'Mediterranean Villa',
     shortLabel: 'Villa',
-    promptGuidance: 'Refined Mediterranean estate aesthetic: hand-troweled warm stucco, aged oak ceiling beams, terracotta and honed travertine textures, arched accents, olive tree accents.',
+    promptGuidance: 'Mediterranean villa virtual staging decor: slipcovered warm ivory linen seating, rustic reclaimed wood tables, woven terracotta and natural fiber textiles, potted indoor olive tree, hammered bronze accents. Preserve existing structural walls and windows.',
   },
   {
     id: 'japandi_zen',
     label: 'Organic Japandi',
     shortLabel: 'Japandi',
-    promptGuidance: 'Serene Japandi architectural redesign: pale slatted ash wood joinery, low-profile sculptural oak furniture, textured lime plaster, shoji-inspired soft diffused light, quiet minimalist harmony.',
+    promptGuidance: 'Organic Japandi virtual staging decor: low-profile sculptural pale oak furniture, natural bouclé and linen cushions, textured handmade ceramic pottery, woven neutral rug, serene uncluttered minimalist styling. Preserve existing room architecture and windows.',
   },
   {
     id: 'old_money_estate',
     label: 'European Estate',
     shortLabel: 'European',
-    promptGuidance: 'Timeless European estate redesign: herringbone white oak floors, refined wall paneling, Calacatta Viola marble hearth, antique brass chandeliers, heirloom linen and velvet seating.',
+    promptGuidance: 'Timeless European estate virtual staging decor: tailored velvet and heirloom linen seating, antique brass accents, classical framed oil art, marble-topped side tables, hand-knotted muted Persian rug. Preserve existing structural architecture and windows.',
   },
 ] as const
+
+export function getPropertyStyleTier(style: PropertyStyleId): Property360LayerTier {
+  if (style === 'as_is') return 'as_is'
+  if (style === 'vacant_declutter') return 'declutter'
+  if (style === 'chefs_remodel') return 'remodel_concept'
+  return 'virtual_staging'
+}
+
+export function getDefaultDisclosureForTier(tier: Property360LayerTier): string {
+  switch (tier) {
+    case 'as_is':
+      return 'Verified Real Capture · Unaltered Property Geometry'
+    case 'declutter':
+      return 'Virtually Decluttered · Existing Architecture Unchanged'
+    case 'remodel_concept':
+      return 'Conceptual Renovation Vision · Architectural Remodel Preview'
+    case 'virtual_staging':
+    default:
+      return 'Virtually Staged · Decor & Furnishings Only · Structure Unchanged'
+  }
+}
+
+export interface RoomSourcePhotoEntry {
+  direction: CompassDirection
+  clockwiseIndex: number
+  angleLabel: string
+  label: string
+  url: string
+}
+
+const CLOCKWISE_ANGLE_LABELS: Record<CompassDirection, string> = {
+  N: '0° Front (Hero)',
+  E: '+90° Right Wall',
+  S: '180° Rear Wall',
+  W: '-90° Left Wall',
+}
+
+/**
+ * Extract the ordered list of real uploaded customer source photos for a room
+ * (used for 4-photo -> 360° synthesis and California AB 723 / MLS original photo inspection).
+ */
+export function getRoomSourcePhotos(room: PropertyRoom | undefined | null): RoomSourcePhotoEntry[] {
+  if (!room?.perspectives) return []
+  const result: RoomSourcePhotoEntry[] = []
+  COMPASS_DIRECTIONS.forEach((dir, idx) => {
+    const p = room.perspectives[dir]
+    if (p?.originalImageUrl) {
+      result.push({
+        direction: dir,
+        clockwiseIndex: idx,
+        angleLabel: CLOCKWISE_ANGLE_LABELS[dir],
+        label: p.label || CLOCKWISE_ANGLE_LABELS[dir],
+        url: p.originalImageUrl,
+      })
+    }
+  })
+  return result
+}
+
+/**
+ * Resolve the active 360° panorama layer for a room given buyer toggles,
+ * preferring first-class `room.room360` layers with full fallback to legacy `panorama360Url`.
+ */
+export function resolveRoom360ActiveLayer(
+  room: PropertyRoom | undefined | null,
+  selection: {
+    style: PropertyStyleId
+    lighting?: PropertyLightingId
+    showOriginal?: boolean
+    activeLayerId?: string | null
+  },
+  fallbackVariantPanoramaUrl?: string | null
+): {
+  panoramaUrl: string | null
+  asIsPanoramaUrl: string | null
+  activeLayer: PropertyRoom360DecorLayer | null
+  allLayers: PropertyRoom360DecorLayer[]
+  isOriginal: boolean
+  isVirtuallyModified: boolean
+  disclosureLabel: string
+} {
+  if (!room) {
+    return {
+      panoramaUrl: null,
+      asIsPanoramaUrl: null,
+      activeLayer: null,
+      allLayers: [],
+      isOriginal: true,
+      isVirtuallyModified: false,
+      disclosureLabel: getDefaultDisclosureForTier('as_is'),
+    }
+  }
+
+  const pack = room.room360
+  const layers = pack?.decorLayers ?? []
+  const asIsLayer = layers.find((l) => l.tier === 'as_is' || l.style === 'as_is') ?? null
+  const asIsPanoramaUrl = pack?.asIsMasterUrl || asIsLayer?.panoramaUrl || null
+
+  // Build synthetic As-Is layer if asIsMasterUrl exists without an explicit decorLayers entry
+  const allLayers: PropertyRoom360DecorLayer[] = [...layers]
+  if (asIsPanoramaUrl && !asIsLayer) {
+    allLayers.unshift({
+      id: `${room.id}-as-is-master`,
+      style: 'as_is',
+      lighting: 'daylight',
+      tier: 'as_is',
+      label: 'Real Room (As-Is)',
+      panoramaUrl: asIsPanoramaUrl,
+      seamHealed: Boolean(pack?.seamHealed),
+      seamL1Delta: pack?.seamL1Delta ?? null,
+      isVirtuallyModified: false,
+      disclosureLabel: getDefaultDisclosureForTier('as_is'),
+      generatedAt: pack?.asIsApprovedAt || new Date(0).toISOString(),
+    })
+  }
+
+  if (selection.showOriginal || selection.style === 'as_is') {
+    const resolvedAsIs = allLayers.find((l) => l.tier === 'as_is' || l.style === 'as_is') ?? null
+    if (resolvedAsIs) {
+      return {
+        panoramaUrl: resolvedAsIs.panoramaUrl,
+        asIsPanoramaUrl: resolvedAsIs.panoramaUrl,
+        activeLayer: resolvedAsIs,
+        allLayers,
+        isOriginal: true,
+        isVirtuallyModified: false,
+        disclosureLabel: resolvedAsIs.disclosureLabel,
+      }
+    }
+  }
+
+  if (selection.activeLayerId) {
+    const byId = allLayers.find((l) => l.id === selection.activeLayerId)
+    if (byId) {
+      return {
+        panoramaUrl: byId.panoramaUrl,
+        asIsPanoramaUrl,
+        activeLayer: byId,
+        allLayers,
+        isOriginal: byId.tier === 'as_is' || !byId.isVirtuallyModified,
+        isVirtuallyModified: byId.isVirtuallyModified,
+        disclosureLabel: byId.disclosureLabel,
+      }
+    }
+  }
+
+  // Exact style + lighting match
+  const exact = allLayers.find(
+    (l) =>
+      l.style === selection.style &&
+      (!selection.lighting || l.lighting === selection.lighting)
+  )
+  if (exact) {
+    return {
+      panoramaUrl: exact.panoramaUrl,
+      asIsPanoramaUrl,
+      activeLayer: exact,
+      allLayers,
+      isOriginal: exact.tier === 'as_is' || !exact.isVirtuallyModified,
+      isVirtuallyModified: exact.isVirtuallyModified,
+      disclosureLabel: exact.disclosureLabel,
+    }
+  }
+
+  // Style-only match
+  const byStyle = allLayers.find((l) => l.style === selection.style)
+  if (byStyle) {
+    return {
+      panoramaUrl: byStyle.panoramaUrl,
+      asIsPanoramaUrl,
+      activeLayer: byStyle,
+      allLayers,
+      isOriginal: byStyle.tier === 'as_is' || !byStyle.isVirtuallyModified,
+      isVirtuallyModified: byStyle.isVirtuallyModified,
+      disclosureLabel: byStyle.disclosureLabel,
+    }
+  }
+
+  // Fallback to As-Is master, then legacy variant / room panorama360Url
+  if (asIsPanoramaUrl) {
+    const masterLayer = allLayers[0] ?? null
+    return {
+      panoramaUrl: asIsPanoramaUrl,
+      asIsPanoramaUrl,
+      activeLayer: masterLayer,
+      allLayers,
+      isOriginal: true,
+      isVirtuallyModified: false,
+      disclosureLabel: masterLayer?.disclosureLabel ?? getDefaultDisclosureForTier('as_is'),
+    }
+  }
+
+  const legacyUrl = fallbackVariantPanoramaUrl || room.panorama360Url || null
+  if (legacyUrl) {
+    return {
+      panoramaUrl: legacyUrl,
+      asIsPanoramaUrl: null,
+      activeLayer: null,
+      allLayers,
+      isOriginal: false,
+      isVirtuallyModified: true,
+      disclosureLabel: getDefaultDisclosureForTier('virtual_staging'),
+    }
+  }
+
+  return {
+    panoramaUrl: null,
+    asIsPanoramaUrl: null,
+    activeLayer: null,
+    allLayers: [],
+    isOriginal: true,
+    isVirtuallyModified: false,
+    disclosureLabel: getDefaultDisclosureForTier('as_is'),
+  }
+}
 
 export const PROPERTY_EVENT_PRESETS: readonly PropertyOptionPreset<PropertyEventId>[] = [
   {

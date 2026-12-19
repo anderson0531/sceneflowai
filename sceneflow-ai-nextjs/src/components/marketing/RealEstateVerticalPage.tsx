@@ -306,11 +306,13 @@ export function RealEstateVerticalPage() {
             </div>
           </div>
 
-          <div className="overflow-hidden rounded-2xl border border-cyan-500/30 bg-black shadow-2xl">
+          <div className="overflow-hidden rounded-2xl border border-cyan-500/30 bg-black shadow-2xl h-[340px] sm:h-[460px]">
             <Room360Viewer
-              imageUrl={activePano.url}
-              title={activePano.label}
-              heightClass="h-[340px] sm:h-[460px]"
+              panoramaUrl={activePano.url}
+              roomName={activePano.label}
+              enableWheelZoom={false}
+              hintText="Drag to look around 360° · Nano Banana 3 True-Space · Use + / − to zoom"
+              className="h-full w-full"
             />
           </div>
         </div>

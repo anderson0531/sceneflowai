@@ -60,10 +60,12 @@ export interface CompileProjectToTourResult {
 
 const VALID_STYLES = new Set<PropertyStyleId>([
   'as_is',
+  'vacant_declutter',
   'modern_coastal',
   'warm_transitional',
   'chefs_remodel',
   'luxury_contemporary',
+  'scandinavian_minimal',
   'mediterranean_villa',
   'japandi_zen',
   'old_money_estate',

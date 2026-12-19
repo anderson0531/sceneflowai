@@ -1,0 +1,403 @@
+import fs from 'node:fs'
+import path from 'node:path'
+import React from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
+import sharp from 'sharp'
+import { describe, expect, it } from 'vitest'
+import { InteractivePropertyPlayer } from '@/components/property-tours/InteractivePropertyPlayer'
+import {
+  evaluate360Keyframes,
+  project360WorldToScreen,
+  unproject360ScreenToWorld,
+  worldDegToShaderAngles,
+} from '@/lib/propertyTours/camera360Math'
+import {
+  buildAsIs360SynthesisPrompt,
+  buildCenterSeamMaskPng,
+  buildDecor360LayerPrompt,
+  formatEquirectangular2To1Webp,
+  measureEquirectangularSeamDelta,
+  rollPanoramaHorizontally,
+} from '@/lib/propertyTours/panorama360Pipeline'
+import {
+  createDefaultRoom,
+  getDefaultDisclosureForTier,
+  getPropertyStyleTier,
+  getRoomSourcePhotos,
+  resolveRoom360ActiveLayer,
+  type PropertyRoom,
+  type PropertyTourDTO,
+} from '@/lib/propertyTours/types'
+
+const ROOT = process.cwd()
+const readRepo = (rel: string) => fs.readFileSync(path.join(ROOT, rel), 'utf8')
+
+async function makeSplitColorPng(width: number, height: number): Promise<Buffer> {
+  const raw = Buffer.alloc(width * height * 3)
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      const idx = (y * width + x) * 3
+      const isLeft = x < width / 2
+      raw[idx] = isLeft ? 220 : 20 // R
+      raw[idx + 1] = 40 // G
+      raw[idx + 2] = isLeft ? 20 : 220 // B
+    }
+  }
+  return sharp(raw, { raw: { width, height, channels: 3 } }).png().toBuffer()
+}
+
+describe('True-Space 360° — Deterministic Image Geometry & Zero-Seam Pipeline', () => {
+  it('measures seam discontinuity accurately across 0°/360° wrap edges', async () => {
+    const seamless = await sharp({
+      create: { width: 120, height: 60, channels: 3, background: { r: 120, g: 130, b: 140 } },
+    })
+      .png()
+      .toBuffer()
+    const seamlessMetrics = await measureEquirectangularSeamDelta(seamless)
+    expect(seamlessMetrics.meanL1Delta).toBe(0)
+    expect(seamlessMetrics.needsSeamHeal).toBe(false)
+
+    const splitSeam = await makeSplitColorPng(120, 60)
+    const splitMetrics = await measureEquirectangularSeamDelta(splitSeam)
+    expect(splitMetrics.meanL1Delta).toBeGreaterThan(100)
+    expect(splitMetrics.needsSeamHeal).toBe(true)
+  })
+
+  it('rolls panorama horizontally by W/2 and unrolls back with pixel-exact restoration', async () => {
+    const src = await makeSplitColorPng(100, 40)
+    const rolled = await rollPanoramaHorizontally(src)
+    expect(rolled.shiftApplied).toBe(50)
+
+    // After rolling W/2, original right half (blue) is now on the left (x=5)
+    const { data: rolledRaw } = await sharp(rolled.buffer)
+      .removeAlpha()
+      .raw()
+      .toBuffer({ resolveWithObject: true })
+    const leftPixelIdx = (20 * 100 + 5) * 3
+    expect(rolledRaw[leftPixelIdx + 2]).toBeGreaterThan(200) // Blue
+    expect(rolledRaw[leftPixelIdx]).toBeLessThan(40)
+
+    // Roll back restores original red-left, blue-right layout
+    const unrolled = await rollPanoramaHorizontally(rolled.buffer, rolled.width - rolled.shiftApplied)
+    const { data: restoredRaw } = await sharp(unrolled.buffer)
+      .removeAlpha()
+      .raw()
+      .toBuffer({ resolveWithObject: true })
+    expect(restoredRaw[leftPixelIdx]).toBeGreaterThan(200) // Red back on left
+    expect(restoredRaw[leftPixelIdx + 2]).toBeLessThan(40)
+  })
+
+  it('builds a strict binary center seam mask (black outer lock, white center seam band)', async () => {
+    const maskPng = await buildCenterSeamMaskPng(200, 100, 0.1)
+    const { data, info } = await sharp(maskPng)
+      .removeAlpha()
+      .raw()
+      .toBuffer({ resolveWithObject: true })
+    expect(info.width).toBe(200)
+    expect(info.height).toBe(100)
+
+    const outerIdx = (50 * 200 + 10) * 3
+    const centerIdx = (50 * 200 + 100) * 3
+    expect(data[outerIdx]).toBe(0)
+    expect(data[centerIdx]).toBe(255)
+  })
+
+  it('formats 21:9 NB3 panoramas to exact 2:1 WebP via vertical polar padding without horizontal edge cropping', async () => {
+    // Paint bright green vertical bars at far-left (x=0..8) and far-right (x=621..629) of a 21:9 image
+    const w = 630
+    const h = 270
+    const raw = Buffer.alloc(w * h * 3, 80)
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < 10; x++) {
+        const lIdx = (y * w + x) * 3
+        const rIdx = (y * w + (w - 1 - x)) * 3
+        raw[lIdx] = 0
+        raw[lIdx + 1] = 240
+        raw[lIdx + 2] = 0
+        raw[rIdx] = 0
+        raw[rIdx + 1] = 240
+        raw[rIdx + 2] = 0
+      }
+    }
+    const pano21x9 = await sharp(raw, { raw: { width: w, height: h, channels: 3 } }).png().toBuffer()
+    const formatted = await formatEquirectangular2To1Webp(pano21x9, 1024, 90)
+
+    expect(formatted.width).toBe(1024)
+    expect(formatted.height).toBe(512)
+    expect(formatted.verticalPaddingPx).toBeGreaterThan(0)
+
+    // Verify far-left and far-right green markers survived intact (zero horizontal crop!)
+    const { data } = await sharp(formatted.webpBuffer)
+      .removeAlpha()
+      .raw()
+      .toBuffer({ resolveWithObject: true })
+    const midY = 256
+    const leftEdgeIdx = (midY * 1024 + 2) * 3
+    const rightEdgeIdx = (midY * 1024 + 1021) * 3
+    expect(data[leftEdgeIdx + 1]).toBeGreaterThan(180)
+    expect(data[rightEdgeIdx + 1]).toBeGreaterThan(180)
+  })
+})
+
+describe('True-Space 360° — Camera Projection, Keyframes & Prompt Compliance Contracts', () => {
+  it('round-trips 3D equirectangular world angles and screen UV accurately across yaw/pitch/FOV', () => {
+    const cam = worldDegToShaderAngles(35, -12)
+    const proj = project360WorldToScreen({
+      yawDeg: 52,
+      pitchDeg: 6,
+      shaderYawRad: cam.yawRad,
+      shaderPitchRad: cam.pitchRad,
+      fovDeg: 78,
+      aspect: 16 / 9,
+    })
+    expect(proj.visible).toBe(true)
+
+    const ndcX = (proj.leftPct / 100) * 2 - 1
+    const ndcY = 1 - (proj.topPct / 100) * 2
+    const unproj = unproject360ScreenToWorld({
+      ndcX,
+      ndcY,
+      shaderYawRad: cam.yawRad,
+      shaderPitchRad: cam.pitchRad,
+      fovDeg: 78,
+      aspect: 16 / 9,
+    })
+    expect(Math.abs(unproj.yawDeg - 52)).toBeLessThan(0.05)
+    expect(Math.abs(unproj.pitchDeg - 6)).toBeLessThan(0.05)
+
+    // Hotspot directly behind the camera is hidden
+    const behind = project360WorldToScreen({
+      yawDeg: -145,
+      pitchDeg: 0,
+      shaderYawRad: cam.yawRad,
+      shaderPitchRad: cam.pitchRad,
+      fovDeg: 78,
+      aspect: 16 / 9,
+    })
+    expect(behind.visible).toBe(false)
+  })
+
+  it('interpolates 360° walkthrough keyframes cleanly across the ±180° meridian', () => {
+    const mid = evaluate360Keyframes(
+      [
+        { timeSec: 0, yawDeg: 170, pitchDeg: 0, fov: 78 },
+        { timeSec: 10, yawDeg: -170, pitchDeg: 10, fov: 68 },
+      ],
+      5
+    )
+    expect(mid).not.toBeNull()
+    expect(Math.abs(mid!.yawDeg)).toBeCloseTo(180, 1)
+    expect(mid!.pitchDeg).toBeCloseTo(5, 1)
+    expect(mid!.fov).toBeCloseTo(73, 1)
+  })
+
+  it('builds strictly reality-grounded As-Is and MLS-compliant Decor-Only 360° prompts', () => {
+    const room = createDefaultRoom({
+      id: 'room-living',
+      name: 'Living Room',
+      roomType: 'living',
+      orderIndex: 0,
+    })
+    room.perspectives.N.originalImageUrl = 'https://cdn.example.com/n.jpg'
+    room.perspectives.E.originalImageUrl = 'https://cdn.example.com/e.jpg'
+    room.perspectives.S.originalImageUrl = 'https://cdn.example.com/s.jpg'
+    room.perspectives.W.originalImageUrl = 'https://cdn.example.com/w.jpg'
+
+    const sources = getRoomSourcePhotos(room)
+    expect(sources).toHaveLength(4)
+
+    const asIsPrompt = buildAsIs360SynthesisPrompt({
+      room,
+      sourcePhotos: sources,
+      ledger: {
+        sameRoomVerified: true,
+        confidenceScore: 0.96,
+        warnings: [],
+        roomShapeSummary: 'Rectangular 20x16 living room',
+        flooringMaterial: 'Wide-plank white oak',
+        ceilingDescription: 'Flat white drywall with 4 recessed cans',
+        windowAndViewSummary: 'Two bay windows overlooking residential garden',
+        permanentFixtures: ['Brick hearth on East wall'],
+        existingFurnitureSummary: 'Vacant room',
+      },
+    })
+    expect(asIsPrompt).toContain('STRICT REALITY FIDELITY (MLS / AB 723 COMPLIANT)')
+    expect(asIsPrompt).toContain('CENTER (0° azimuth')
+    expect(asIsPrompt).toContain('REAR (180° opposite azimuth')
+    expect(asIsPrompt).toContain('Two bay windows overlooking residential garden')
+
+    const decorPrompt = buildDecor360LayerPrompt({
+      room,
+      style: 'japandi_zen',
+      lighting: 'daylight',
+    })
+    expect(decorPrompt).toContain('DECOR-ONLY VIRTUAL STAGING')
+    expect(decorPrompt).toContain('Do NOT move walls')
+
+    const declutterPrompt = buildDecor360LayerPrompt({
+      room,
+      style: 'vacant_declutter',
+      lighting: 'daylight',
+    })
+    expect(declutterPrompt).toContain('VIRTUAL DECLUTTER DIRECTIVE')
+    expect(getPropertyStyleTier('vacant_declutter')).toBe('declutter')
+    expect(getPropertyStyleTier('chefs_remodel')).toBe('remodel_concept')
+  })
+})
+
+describe('True-Space 360° — Reality-First Player, Campaign Fix & Route Guardrails', () => {
+  it('opens True-Space 360° rooms directly in Reality-First As-Is 360° mode with inline Decor Strip and AB 723 Source Photos button', () => {
+    const room: PropertyRoom = {
+      ...createDefaultRoom({
+        id: 'room-true-living',
+        name: 'Sunlit Living Room',
+        roomType: 'living',
+        orderIndex: 0,
+      }),
+      panorama360Url: 'https://cdn.example.com/living-as-is-360.webp',
+      room360: {
+        captureMode: 'four_photo_nb3',
+        asIsMasterUrl: 'https://cdn.example.com/living-as-is-360.webp',
+        asIsApprovedAt: '2026-12-19T00:00:00.000Z',
+        seamHealed: true,
+        seamL1Delta: 3.1,
+        decorLayers: [
+          {
+            id: 'layer-as-is',
+            style: 'as_is',
+            lighting: 'daylight',
+            tier: 'as_is',
+            label: 'Real Room (As-Is)',
+            panoramaUrl: 'https://cdn.example.com/living-as-is-360.webp',
+            seamHealed: true,
+            isVirtuallyModified: false,
+            disclosureLabel: getDefaultDisclosureForTier('as_is'),
+            generatedAt: '2026-12-19T00:00:00.000Z',
+          },
+          {
+            id: 'layer-declutter',
+            style: 'vacant_declutter',
+            lighting: 'daylight',
+            tier: 'declutter',
+            label: 'Virtual Declutter (Empty)',
+            panoramaUrl: 'https://cdn.example.com/living-declutter-360.webp',
+            seamHealed: true,
+            isVirtuallyModified: true,
+            disclosureLabel: getDefaultDisclosureForTier('declutter'),
+            generatedAt: '2026-12-19T00:00:00.000Z',
+          },
+          {
+            id: 'layer-japandi',
+            style: 'japandi_zen',
+            lighting: 'daylight',
+            tier: 'virtual_staging',
+            label: 'Organic Japandi',
+            panoramaUrl: 'https://cdn.example.com/living-japandi-360.webp',
+            seamHealed: true,
+            isVirtuallyModified: true,
+            disclosureLabel: getDefaultDisclosureForTier('virtual_staging'),
+            generatedAt: '2026-12-19T00:00:00.000Z',
+          },
+        ],
+        hotspots: [
+          {
+            id: 'portal-kitchen',
+            type: 'portal',
+            yawDeg: 90,
+            pitchDeg: -5,
+            label: 'Enter Kitchen',
+            targetRoomId: 'room-kitchen',
+          },
+        ],
+      },
+    }
+    room.perspectives.N.originalImageUrl = 'https://cdn.example.com/orig-n.jpg'
+    room.perspectives.E.originalImageUrl = 'https://cdn.example.com/orig-e.jpg'
+    room.perspectives.S.originalImageUrl = 'https://cdn.example.com/orig-s.jpg'
+    room.perspectives.W.originalImageUrl = 'https://cdn.example.com/orig-w.jpg'
+
+    const resolvedAsIs = resolveRoom360ActiveLayer(room, { style: 'as_is' })
+    expect(resolvedAsIs.isOriginal).toBe(true)
+    expect(resolvedAsIs.panoramaUrl).toBe('https://cdn.example.com/living-as-is-360.webp')
+
+    const resolvedJapandi = resolveRoom360ActiveLayer(room, { style: 'japandi_zen' })
+    expect(resolvedJapandi.isOriginal).toBe(false)
+    expect(resolvedJapandi.panoramaUrl).toBe('https://cdn.example.com/living-japandi-360.webp')
+    expect(resolvedJapandi.asIsPanoramaUrl).toBe('https://cdn.example.com/living-as-is-360.webp')
+
+    const tour: PropertyTourDTO = {
+      id: 'tour-true-space-1',
+      userId: 'user-1',
+      producerProfileId: null,
+      slug: 'oak-ridge-residence',
+      title: '124 Oak Ridge Residence',
+      propertyAddress: '124 Oak Ridge Dr, Austin, TX',
+      propertySpecs: {
+        priceUsd: 985000,
+        beds: 4,
+        baths: 3,
+        sqft: 2850,
+        complianceMode: 'mls_strict',
+      },
+      status: 'published',
+      hostingTier: 'standard',
+      monthlyHostingCredits: 150,
+      publishedAt: '2026-12-19T00:00:00.000Z',
+      hostingRenewedAt: null,
+      branding: {
+        agencyName: 'Oak & Stone White-Label Media',
+        primaryColor: '#06b6d4',
+        hideSceneFlowBranding: true,
+      },
+      defaultRoomId: room.id,
+      availableStyles: ['as_is', 'vacant_declutter', 'japandi_zen'],
+      availableLighting: ['daylight'],
+      availableLifestyles: ['architectural'],
+      rooms: [room],
+      viewCount: 0,
+      leadCount: 0,
+      totalGenerationCredits: 180,
+      createdAt: '2026-12-19T00:00:00.000Z',
+      updatedAt: '2026-12-19T00:00:00.000Z',
+    }
+
+    const html = renderToStaticMarkup(
+      React.createElement(InteractivePropertyPlayer, { tour, embeddedInPage: true })
+    )
+
+    expect(html).toContain('data-testid="stage-360-orbiter"')
+    expect(html).toContain('Verified Real Capture · 360° As-Is')
+    expect(html).toContain('data-testid="inspect-source-photos-btn"')
+    expect(html).toContain('4 Source Photos')
+    expect(html).toContain('data-testid="decor-360-strip"')
+    expect(html).toContain('data-testid="decor-360-pill-as_is"')
+    expect(html).toContain('data-testid="decor-360-pill-vacant_declutter"')
+    expect(html).toContain('data-testid="decor-360-pill-japandi_zen"')
+    expect(html).toContain('data-testid="hotspot-360-portal-kitchen"')
+  })
+
+  it('fixes the /for/real-estate Room360Viewer prop contract and enforces route-level maxDuration on new True-Space 360° APIs', () => {
+    const verticalSrc = readRepo('src/components/marketing/RealEstateVerticalPage.tsx')
+    expect(verticalSrc).toContain('panoramaUrl={activePano.url}')
+    expect(verticalSrc).toContain('roomName={activePano.label}')
+    expect(verticalSrc).not.toContain('imageUrl={activePano.url}')
+    expect(verticalSrc).not.toContain('heightClass=')
+
+    const studioSrc = readRepo('src/app/dashboard/property-tours/[tourId]/page.tsx')
+    expect(studioSrc).toContain('TrueSpace360RoomPanel')
+    expect(studioSrc).toContain('brand-compliance-mode')
+
+    const routes = [
+      'src/app/api/property-tours/[tourId]/rooms/[roomId]/synthesize-360/route.ts',
+      'src/app/api/property-tours/[tourId]/rooms/[roomId]/generate-decor-360/route.ts',
+      'src/app/api/property-tours/[tourId]/compliance-pack/route.ts',
+      'src/app/api/property-tours/[tourId]/upload-photo/route.ts',
+    ]
+    for (const rel of routes) {
+      const src = readRepo(rel)
+      expect(src, `${rel} must export route-level maxDuration`).toMatch(
+        /export\s+const\s+maxDuration\s*=\s*\d+/
+      )
+    }
+  })
+})

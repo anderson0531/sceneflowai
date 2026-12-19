@@ -7,6 +7,7 @@ import {
   Bath,
   Building2,
   Calendar,
+  Camera,
   Check,
   CheckCircle2,
   ChevronDown,
@@ -50,19 +51,24 @@ import {
   PROPERTY_STYLE_PRESETS,
   getNextClockwiseDirection,
   getPrevClockwiseDirection,
+  getRoomSourcePhotos,
   resolvePerspectiveAsset,
+  resolveRoom360ActiveLayer,
   type CompassDirection,
   type PropertyAdditionId,
+  type PropertyComplianceMode,
   type PropertyEventId,
   type PropertyGuideMode,
   type PropertyLanguageCode,
   type PropertyLifestyleId,
   type PropertyLightingId,
   type PropertyRoom,
+  type PropertyRoom360Hotspot,
   type PropertyRoomHighlight,
   type PropertyStyleId,
   type PropertyTourDTO,
 } from '@/lib/propertyTours/types'
+import { evaluate360Keyframes } from '@/lib/propertyTours/camera360Math'
 import {
   DEFAULT_UNIT_BY_LANGUAGE,
   formatLocalizedArea,
@@ -134,8 +140,13 @@ function getRotationSign(from: CompassDirection, to: CompassDirection): 1 | -1 |
 
 function pickInitialStyle(
   room: PropertyRoom | undefined,
-  availableStyles: PropertyStyleId[]
+  availableStyles: PropertyStyleId[],
+  complianceMode?: PropertyComplianceMode | null
 ): PropertyStyleId {
+  // Reality-First MLS / AB 723 rule: True-Space 360° rooms and strict MLS listings ALWAYS open on As-Is Reality
+  if (complianceMode === 'mls_strict' || room?.room360?.asIsMasterUrl) {
+    return 'as_is'
+  }
   const styles =
     availableStyles.length > 0 ? availableStyles : (['as_is', 'modern_coastal'] as PropertyStyleId[])
   if (room) {
@@ -164,6 +175,8 @@ export function InteractivePropertyPlayer({
   const resolvedDeliveryMode =
     tour.deliveryMode ?? tour.propertySpecs?.deliveryMode ?? 'full_motion_video'
   const isStillsAudioOnly = resolvedDeliveryMode === 'stills_audio'
+  const complianceMode: PropertyComplianceMode | null = tour.propertySpecs?.complianceMode ?? null
+  const isMlsStrictMode = complianceMode === 'mls_strict'
 
   const initialRoom = useMemo(() => {
     if (initialRoomParam?.trim()) {
@@ -240,6 +253,10 @@ export function InteractivePropertyPlayer({
   }, [tour.availableLifestyles])
 
   const availableEventPresets = useMemo(() => {
+    // MLS Strict mode gates AI-generated party people out of active residential listings
+    if (isMlsStrictMode) {
+      return PROPERTY_EVENT_PRESETS.slice(0, 1)
+    }
     const allowed = new Set<PropertyEventId>(
       tour.availableEvents?.length
         ? tour.availableEvents
@@ -249,9 +266,13 @@ export function InteractivePropertyPlayer({
       (p) => allowed.has(p.id) && (p.id === 'none' || renderedVariantSets.events.has(p.id))
     )
     return filtered.length > 0 ? filtered : PROPERTY_EVENT_PRESETS.slice(0, 1)
-  }, [tour.availableEvents, renderedVariantSets.events])
+  }, [tour.availableEvents, renderedVariantSets.events, isMlsStrictMode])
 
   const availableAdditionPresets = useMemo(() => {
+    // MLS Strict mode gates conceptual structural additions unless agency opts into renovation showcase
+    if (isMlsStrictMode) {
+      return PROPERTY_ADDITION_PRESETS.slice(0, 1)
+    }
     const allowed = new Set<PropertyAdditionId>(
       tour.availableAdditions?.length
         ? tour.availableAdditions
@@ -261,7 +282,7 @@ export function InteractivePropertyPlayer({
       (p) => allowed.has(p.id) && (p.id === 'none' || renderedVariantSets.additions.has(p.id))
     )
     return filtered.length > 0 ? filtered : PROPERTY_ADDITION_PRESETS.slice(0, 1)
-  }, [tour.availableAdditions, renderedVariantSets.additions])
+  }, [tour.availableAdditions, renderedVariantSets.additions, isMlsStrictMode])
 
   const availableLanguages = useMemo(() => {
     const allowed = new Set<PropertyLanguageCode>(
@@ -278,7 +299,7 @@ export function InteractivePropertyPlayer({
   const [direction, setDirection] = useState<CompassDirection>(initialRoom?.anchorDirection ?? 'N')
   const [slideDir, setSlideDir] = useState<1 | -1 | 0>(0)
   const [selectedStyle, setSelectedStyle] = useState<PropertyStyleId>(() =>
-    pickInitialStyle(initialRoom, tour.availableStyles || [])
+    pickInitialStyle(initialRoom, tour.availableStyles || [], tour.propertySpecs?.complianceMode)
   )
   const [selectedLighting, setSelectedLighting] = useState<PropertyLightingId>(
     () => availableLightingPresets[0]?.id ?? 'daylight'
@@ -525,14 +546,78 @@ export function InteractivePropertyPlayer({
     () => getRoomOverviewClips(activeRoom),
     [activeRoom]
   )
-  const activePanorama360Url =
-    resolved.variant?.panorama360Url || activeRoom?.panorama360Url || null
-  const [view360Active, setView360Active] = useState(false)
+  const [activeDecor360LayerId, setActiveDecor360LayerId] = useState<string | null>(null)
+  const [room360EntryYawDeg, setRoom360EntryYawDeg] = useState<number>(
+    () => initialRoom?.room360?.initialYawDeg ?? 0
+  )
+  const [userTookOver360, setUserTookOver360] = useState(false)
+  const [portalTransition, setPortalTransition] = useState<{
+    videoUrl: string
+    targetRoomId: string
+    targetEntryYawDeg: number
+    label: string
+  } | null>(null)
+
+  const room360Resolved = useMemo(
+    () =>
+      resolveRoom360ActiveLayer(
+        activeRoom,
+        {
+          style: selectedStyle,
+          lighting: selectedLighting,
+          showOriginal: quickViewOriginal || selectedStyle === 'as_is',
+          activeLayerId: activeDecor360LayerId,
+        },
+        resolved.variant?.panorama360Url
+      ),
+    [
+      activeRoom,
+      selectedStyle,
+      selectedLighting,
+      quickViewOriginal,
+      activeDecor360LayerId,
+      resolved.variant?.panorama360Url,
+    ]
+  )
+
+  const activePanorama360Url = room360Resolved.panoramaUrl
+  const hasTrueSpace360Pack = Boolean(activeRoom?.room360?.asIsMasterUrl)
+  const [view360Active, setView360Active] = useState<boolean>(() =>
+    Boolean(initialRoom?.room360?.asIsMasterUrl)
+  )
+  const activeRoomSourcePhotos = useMemo(() => getRoomSourcePhotos(activeRoom), [activeRoom])
+
+  // Auto-open True-Space 360° rooms directly in 360° Reality-First mode; safely exit when switching to non-360° spaces
+  useEffect(() => {
+    setActiveDecor360LayerId(null)
+    setUserTookOver360(false)
+    if (activeRoom?.room360?.asIsMasterUrl) {
+      setView360Active(true)
+      setRoom360EntryYawDeg(activeRoom.room360.initialYawDeg ?? 0)
+    } else if (!activePanorama360Url) {
+      setView360Active(false)
+    }
+  }, [activeRoom?.id, activeRoom?.room360?.asIsMasterUrl, activeRoom?.room360?.initialYawDeg, activePanorama360Url])
+
   useEffect(() => {
     if (!activePanorama360Url && view360Active) {
       setView360Active(false)
     }
   }, [activePanorama360Url, view360Active])
+
+  const guided360Camera = useMemo(() => {
+    if (!autoTourActive || !view360Active || userTookOver360) return null
+    const kfs = activeRoom?.room360?.tourKeyframes
+    if (!kfs?.length) return null
+    const evalKf = evaluate360Keyframes(kfs, overviewElapsedSec)
+    if (!evalKf) return null
+    return { yawDeg: evalKf.yawDeg, pitchDeg: evalKf.pitchDeg, fov: evalKf.fov }
+  }, [autoTourActive, view360Active, userTookOver360, activeRoom?.room360?.tourKeyframes, overviewElapsedSec])
+
+  const preload360Urls = useMemo(
+    () => room360Resolved.allLayers.map((l) => l.panoramaUrl),
+    [room360Resolved.allLayers]
+  )
   const activeRoomTargetDurationSec =
     activeRoom?.overviewTargetDurationSec ?? OVERVIEW_DEFAULT_DURATION_SEC
   const activeRoomIndex = useMemo(() => {
@@ -738,12 +823,14 @@ export function InteractivePropertyPlayer({
     [scheduleAutoAdvanceOnMediaEnd, silenceAllVoiceChannels]
   )
 
+  const activeAgentVideoUrl =
+    (guideLanguage === 'en' && activeRoom?.realAgentVideoUrl) || activeGuideTrack?.videoUrl || null
   const isAgentSyncUsingNativeVideo = Boolean(
     guideMode === 'agent_sync' &&
-      activeGuideTrack?.videoUrl &&
+      activeAgentVideoUrl &&
       !compareMode &&
       !isOverlayAudioActive &&
-      agentVideoFailedKey !== activeGuideTrack.trackKey
+      agentVideoFailedKey !== activeGuideTrack?.trackKey
   )
 
   // Play or stop localized Guide Audio for view/room/mode/language changes.
@@ -1751,12 +1838,19 @@ export function InteractivePropertyPlayer({
     [menuOpen, menuSection]
   )
 
-  const canCompare = Boolean(
+  const canCompare360 = Boolean(
+    view360Active &&
+      room360Resolved.asIsPanoramaUrl &&
+      room360Resolved.panoramaUrl &&
+      room360Resolved.asIsPanoramaUrl !== room360Resolved.panoramaUrl
+  )
+  const canCompare2D = Boolean(
     activePerspective?.originalImageUrl &&
       !resolved.isOriginal &&
       resolved.imageUrl &&
       activePerspective.originalImageUrl !== resolved.imageUrl
   )
+  const canCompare = view360Active ? canCompare360 : canCompare2D
 
   useEffect(() => {
     if (!canCompare && compareMode) {
@@ -1764,12 +1858,85 @@ export function InteractivePropertyPlayer({
     }
   }, [canCompare, compareMode])
 
+  const handleSelect360DecorLayer = useCallback(
+    (layer: (typeof room360Resolved.allLayers)[number]) => {
+      setSmartIntroDismissed(true)
+      setActiveDecor360LayerId(layer.id)
+      setSelectedStyle(layer.style)
+      setSelectedLighting(layer.lighting)
+      setSelectedEvent('none')
+      setSelectedAddition('none')
+      setQuickViewOriginal(layer.tier === 'as_is' || layer.style === 'as_is')
+      setSceneMode(layer.tier === 'as_is' || layer.style === 'as_is' ? 'original' : 'redesign')
+      setStyleExplicitlySelected(layer.tier !== 'as_is' && layer.style !== 'as_is')
+      if (layer.tier === 'as_is' || layer.style === 'as_is') {
+        setCompareMode(false)
+      }
+    },
+    []
+  )
+
+  const completePortalRoomJump = useCallback(
+    (targetRoomId: string, entryYawDeg: number) => {
+      const target = sortedRooms.find((r) => r.id === targetRoomId)
+      if (!target) return
+      setPortalTransition(null)
+      setActiveRoomId(target.id)
+      setDirection(target.anchorDirection ?? 'N')
+      setRoom360EntryYawDeg(entryYawDeg)
+      setActiveDecor360LayerId(null)
+      setCompareMode(false)
+      setSelectedStyle(pickInitialStyle(target, tour.availableStyles || [], complianceMode))
+    },
+    [sortedRooms, tour.availableStyles, complianceMode]
+  )
+
+  const handle360HotspotSelect = useCallback(
+    (hotspot: PropertyRoom360Hotspot) => {
+      setSmartIntroDismissed(true)
+      setAutoTourActive(false)
+      if (hotspot.type === 'portal' && hotspot.targetRoomId) {
+        const entryYaw = hotspot.targetEntryYawDeg ?? 0
+        if (hotspot.transitionVideoUrl && preferMotion && !isStillsAudioOnly) {
+          setPortalTransition({
+            videoUrl: hotspot.transitionVideoUrl,
+            targetRoomId: hotspot.targetRoomId,
+            targetEntryYawDeg: entryYaw,
+            label: hotspot.label,
+          })
+          return
+        }
+        completePortalRoomJump(hotspot.targetRoomId, entryYaw)
+        return
+      }
+      if (hotspot.type === 'feature' && hotspot.highlightId && activeRoom?.highlights) {
+        const match = activeRoom.highlights.find((h) => h.id === hotspot.highlightId)
+        if (match) {
+          playHighlightChapter(match)
+        }
+      }
+    },
+    [
+      preferMotion,
+      isStillsAudioOnly,
+      completePortalRoomJump,
+      activeRoom?.highlights,
+      playHighlightChapter,
+    ]
+  )
+
   const brandColor = tour.branding?.primaryColor?.trim() || '#06b6d4'
   const hideSceneFlowBranding = Boolean(tour.branding?.hideSceneFlowBranding)
+  const effectiveIsOriginal = view360Active ? room360Resolved.isOriginal : resolved.isOriginal
+  const effectiveIsVirtuallyModified = view360Active
+    ? room360Resolved.isVirtuallyModified
+    : resolved.isVirtuallyModified
   const disclosureText =
-    guideLanguage === 'en'
-      ? tour.branding?.disclosureText?.trim() || 'Virtually Staged · Concept Visualization'
-      : strings.disclosure.modalTitle
+    view360Active && room360Resolved.activeLayer?.disclosureLabel
+      ? room360Resolved.activeLayer.disclosureLabel
+      : guideLanguage === 'en'
+        ? tour.branding?.disclosureText?.trim() || 'Virtually Staged · Concept Visualization'
+        : strings.disclosure.modalTitle
   const ctaLabel =
     guideLanguage === 'en'
       ? tour.branding?.ctaLabel?.trim() || strings.lead.inquiryOptions.schedule_showing.label
@@ -2750,26 +2917,62 @@ export function InteractivePropertyPlayer({
               : 'aspect-[4/3] sm:aspect-video min-h-[250px] sm:min-h-[360px] max-h-[68vh] mx-auto'
           } ${compareMode ? 'cursor-ew-resize touch-none' : ''}`}
         >
-          {/* Nano Banana 3 Interactive 360° Equirectangular Room View */}
+          {/* True-Space 360° Equirectangular Room Stage (z-10 so Authenticity HUD, Compare, and Agent PiP stay live above!) */}
           {activePanorama360Url && view360Active && (
-            <div className="absolute inset-0 z-30">
+            <div data-testid="stage-360-orbiter" className="absolute inset-0 z-10">
               <Room360Viewer
+                key={activeRoom?.id || 'room-360'}
                 panoramaUrl={activePanorama360Url}
+                comparePanoramaUrl={room360Resolved.asIsPanoramaUrl}
+                compareMode={compareMode && canCompare360}
+                splitPercent={splitPercent}
+                onSplitPercentChange={setSplitPercent}
+                compareLeftLabel="Real Room (As-Is)"
+                compareRightLabel={
+                  room360Resolved.activeLayer?.label || activeSceneSummary || 'Virtually Staged'
+                }
                 roomName={activeRoomDisplayName}
-                onExit={() => setView360Active(false)}
+                initialYawDeg={room360EntryYawDeg}
+                defaultAutoOrbit={!hasTrueSpace360Pack}
+                guidedCamera={guided360Camera}
+                onUserTakeover={() => setUserTookOver360(true)}
+                hotspots={activeRoom?.room360?.hotspots ?? []}
+                onSelectHotspot={handle360HotspotSelect}
+                preloadUrls={preload360Urls}
+                hideTopHud
+                hideBottomHint
+                brandColor={brandColor}
               />
             </div>
           )}
 
-          {activePanorama360Url && !view360Active && (
-            <button
-              type="button"
-              onClick={() => setView360Active(true)}
-              className="absolute bottom-14 right-3 z-20 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-black/70 hover:bg-cyan-600/90 backdrop-blur-md border border-cyan-400/50 text-xs font-medium text-white shadow-lg transition-colors"
-            >
-              <Compass className="w-3.5 h-3.5 text-cyan-300" />
-              360° Room View
-            </button>
+          {/* Spatial Doorway Portal Walkthrough Transition Bridge */}
+          {portalTransition && (
+            <div className="absolute inset-0 z-30 bg-black">
+              <video
+                key={portalTransition.videoUrl}
+                src={portalTransition.videoUrl}
+                autoPlay
+                muted
+                playsInline
+                onEnded={() =>
+                  completePortalRoomJump(
+                    portalTransition.targetRoomId,
+                    portalTransition.targetEntryYawDeg
+                  )
+                }
+                onError={() =>
+                  completePortalRoomJump(
+                    portalTransition.targetRoomId,
+                    portalTransition.targetEntryYawDeg
+                  )
+                }
+                className="h-full w-full object-cover"
+              />
+              <div className="pointer-events-none absolute left-1/2 top-14 -translate-x-1/2 rounded-full border border-white/20 bg-black/75 px-3.5 py-1 text-xs font-semibold text-cyan-200 backdrop-blur-md">
+                {portalTransition.label}
+              </div>
+            </div>
           )}
 
           {/* Animated N/E/S/W Perspective Visual */}
@@ -2935,8 +3138,8 @@ export function InteractivePropertyPlayer({
           <div className="pointer-events-none absolute inset-x-0 top-0 h-20 sm:h-24 bg-gradient-to-b from-black/70 via-black/25 to-transparent" />
           <div className="pointer-events-none absolute inset-x-0 bottom-0 h-24 sm:h-28 bg-gradient-to-t from-black/85 via-black/35 to-transparent" />
 
-          {/* Split-Screen Divider Handle & Single-Row Non-Overlapping Compare Labels */}
-          {compareMode && canCompare && (
+          {/* Split-Screen Divider Handle & Single-Row Non-Overlapping Compare Labels (2D stage mode; 360° has its own live WebGL curtain) */}
+          {compareMode && canCompare && !view360Active && (
             <>
               <div
                 className="pointer-events-none absolute inset-y-0 z-20 w-0.5 bg-white shadow-[0_0_14px_rgba(0,0,0,0.85)]"
@@ -2984,9 +3187,9 @@ export function InteractivePropertyPlayer({
             className="pointer-events-none absolute inset-x-0 top-0 z-20 flex items-center justify-between gap-2 p-2.5 sm:p-4"
             onPointerDown={(e) => e.stopPropagation()}
           >
-            {/* Left: Verification / AI Disclosure Pill */}
-            <div className="pointer-events-auto min-w-0 shrink">
-              {!resolved.isOriginal && resolved.isVirtuallyModified ? (
+            {/* Left: Verification / AI Disclosure Pill + AB 723 Source Photos Quick Inspector */}
+            <div className="pointer-events-auto flex items-center gap-1.5 min-w-0 shrink">
+              {!effectiveIsOriginal && effectiveIsVirtuallyModified ? (
                 <button
                   type="button"
                   onClick={() => setDisclosureModalOpen(true)}
@@ -2998,7 +3201,7 @@ export function InteractivePropertyPlayer({
                   <span className="hidden sm:inline truncate max-w-[340px]">{disclosureText}</span>
                   <Info className="h-3 w-3 shrink-0 text-slate-300" />
                 </button>
-              ) : resolved.isOriginal && resolved.imageUrl ? (
+              ) : effectiveIsOriginal && (resolved.imageUrl || activePanorama360Url) ? (
                 <button
                   type="button"
                   onClick={() => setDisclosureModalOpen(true)}
@@ -3007,14 +3210,46 @@ export function InteractivePropertyPlayer({
                   <ShieldCheck className="h-3 w-3 shrink-0 text-emerald-400" />
                   <span className="sm:hidden truncate">{strings.stage.originalShort}</span>
                   <span className="hidden sm:inline truncate">
-                    {strings.stage.verifiedOriginalFull}
+                    {view360Active ? 'Verified Real Capture · 360° As-Is' : strings.stage.verifiedOriginalFull}
                   </span>
                 </button>
               ) : null}
+
+              {view360Active && activeRoomSourcePhotos.length > 0 && (
+                <button
+                  type="button"
+                  data-testid="inspect-source-photos-btn"
+                  onClick={() => setDisclosureModalOpen(true)}
+                  className="hidden md:inline-flex shrink-0 items-center gap-1 rounded-full border border-white/20 bg-black/70 px-2.5 py-1 text-[11px] font-medium text-slate-200 backdrop-blur-md hover:bg-black/90 hover:text-white transition-colors"
+                >
+                  <Camera className="h-3 w-3 text-emerald-400" />
+                  <span>{activeRoomSourcePhotos.length} Source Photos</span>
+                </button>
+              )}
             </div>
 
-            {/* Right: Single Primary Compare Action (Original Peek & Motion/Still live cleanly inside Tour Menu -> Scenes) */}
+            {/* Right: 360° / 2D Stage Switch + Primary Live Compare Action */}
             <div className="pointer-events-auto flex shrink-0 items-center gap-1.5 sm:gap-2">
+              {activePanorama360Url && (
+                <button
+                  type="button"
+                  data-testid="toggle-360-mode-btn"
+                  onClick={() => {
+                    setSmartIntroDismissed(true)
+                    setCompareMode(false)
+                    setView360Active((v) => !v)
+                  }}
+                  aria-pressed={view360Active}
+                  className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 sm:px-3 sm:py-1.5 text-[11px] sm:text-xs font-semibold backdrop-blur-md transition-all shadow-md ${
+                    view360Active
+                      ? 'border-cyan-400/70 bg-cyan-500/25 text-cyan-100 hover:bg-cyan-500/35'
+                      : 'border-white/25 bg-black/75 text-white hover:bg-black/90'
+                  }`}
+                >
+                  <Compass className="h-3.5 w-3.5 shrink-0 text-cyan-300" />
+                  <span>{view360Active ? '360° Live' : '360° Room View'}</span>
+                </button>
+              )}
               {canCompare && (
                 <button
                   type="button"
@@ -3046,10 +3281,11 @@ export function InteractivePropertyPlayer({
             </div>
           </div>
 
-          {/* Desktop In-Scene Agent Sync Video PiP (only when native lip-sync video is active) */}
+          {/* Desktop In-Scene Agent Sync / Real Agent Video PiP (floats cleanly above 360° & 2D stage) */}
           {isSmViewport &&
             isAgentSyncUsingNativeVideo &&
-            activeGuideTrack?.videoUrl &&
+            activeAgentVideoUrl &&
+            activeGuideTrack &&
             !compareMode && (
               <div
                 onPointerDown={(e) => e.stopPropagation()}
@@ -3058,9 +3294,9 @@ export function InteractivePropertyPlayer({
                 <div className="relative aspect-video bg-slate-900">
                   <video
                     ref={agentVideoRef}
-                    key={`${activeGuideTrack.trackKey}::${activeGuideTrack.videoUrl}`}
+                    key={`${activeGuideTrack.trackKey}::${activeAgentVideoUrl}`}
                     data-track-key={activeGuideTrack.trackKey}
-                    src={activeGuideTrack.videoUrl}
+                    src={activeAgentVideoUrl}
                     poster={activeGuideTrack.posterImageUrl || undefined}
                     muted={isOverlayAudioActive || guideMode !== 'agent_sync'}
                     playsInline
@@ -3272,63 +3508,127 @@ export function InteractivePropertyPlayer({
               </p>
             </div>
 
-            {/* Intuitive 360° Left / Right Room Perspective Controller (replaces abstract N / E / S / W buttons) */}
-            <div
-              role="group"
-              data-testid="room-perspective-nav"
-              aria-label="360-degree room perspective navigation"
-              className="shrink-0 flex items-center gap-1 sm:gap-1.5 rounded-full border border-white/20 bg-slate-950/90 px-1.5 py-1 sm:px-2 sm:py-1.5 backdrop-blur-md shadow-xl"
-            >
-              <button
-                type="button"
-                data-testid="perspective-turn-left"
-                onClick={rotateCounterClockwise}
-                aria-label={strings.dock.lookLeft}
-                title={`${strings.dock.lookLeft} (←)`}
-                className="flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-full border border-white/15 bg-white/10 text-white transition-all hover:bg-white/20 active:scale-95"
+            {/* Intuitive 360° Left / Right Room Perspective Controller (2D multi-wall mode; hidden when live WebGL 360° orbiter is active) */}
+            {!view360Active && (
+              <div
+                role="group"
+                data-testid="room-perspective-nav"
+                aria-label="360-degree room perspective navigation"
+                className="shrink-0 flex items-center gap-1 sm:gap-1.5 rounded-full border border-white/20 bg-slate-950/90 px-1.5 py-1 sm:px-2 sm:py-1.5 backdrop-blur-md shadow-xl"
               >
-                <ChevronLeft className="h-4 w-4 sm:h-5 sm:w-5" />
-              </button>
+                <button
+                  type="button"
+                  data-testid="perspective-turn-left"
+                  onClick={rotateCounterClockwise}
+                  aria-label={strings.dock.lookLeft}
+                  title={`${strings.dock.lookLeft} (←)`}
+                  className="flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-full border border-white/15 bg-white/10 text-white transition-all hover:bg-white/20 active:scale-95"
+                >
+                  <ChevronLeft className="h-4 w-4 sm:h-5 sm:w-5" />
+                </button>
 
-              <div className="flex flex-col items-center px-1 sm:px-2">
-                <span className="text-[10px] font-bold tracking-wide text-slate-200 leading-none">
-                  360° · {COMPASS_DIRECTIONS.indexOf(direction) + 1}/{COMPASS_DIRECTIONS.length}
-                </span>
-                <div className="mt-1 flex items-center gap-1">
-                  {COMPASS_DIRECTIONS.map((dir, idx) => {
-                    const isActive = direction === dir
-                    return (
-                      <button
-                        key={dir}
-                        type="button"
-                        onClick={() => navigateToDirection(dir)}
-                        aria-label={`View ${idx + 1} of ${COMPASS_DIRECTIONS.length}: ${stripCompassPrefix(getLocalizedPerspectiveLabel(activeRoom, dir))}`}
-                        aria-pressed={isActive}
-                        className={`h-2 rounded-full transition-all ${
-                          isActive ? 'w-4 shadow-sm' : 'w-2 bg-white/30 hover:bg-white/60'
-                        }`}
-                        style={isActive ? { backgroundColor: brandColor } : undefined}
-                      />
-                    )
-                  })}
+                <div className="flex flex-col items-center px-1 sm:px-2">
+                  <span className="text-[10px] font-bold tracking-wide text-slate-200 leading-none">
+                    360° · {COMPASS_DIRECTIONS.indexOf(direction) + 1}/{COMPASS_DIRECTIONS.length}
+                  </span>
+                  <div className="mt-1 flex items-center gap-1">
+                    {COMPASS_DIRECTIONS.map((dir, idx) => {
+                      const isActive = direction === dir
+                      return (
+                        <button
+                          key={dir}
+                          type="button"
+                          onClick={() => navigateToDirection(dir)}
+                          aria-label={`View ${idx + 1} of ${COMPASS_DIRECTIONS.length}: ${stripCompassPrefix(getLocalizedPerspectiveLabel(activeRoom, dir))}`}
+                          aria-pressed={isActive}
+                          className={`h-2 rounded-full transition-all ${
+                            isActive ? 'w-4 shadow-sm' : 'w-2 bg-white/30 hover:bg-white/60'
+                          }`}
+                          style={isActive ? { backgroundColor: brandColor } : undefined}
+                        />
+                      )
+                    })}
+                  </div>
                 </div>
-              </div>
 
-              <button
-                type="button"
-                data-testid="perspective-turn-right"
-                onClick={rotateClockwise}
-                aria-label={strings.dock.lookRight}
-                title={`${strings.dock.lookRight} (→)`}
-                className="flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-full text-slate-950 shadow-md transition-all hover:brightness-110 active:scale-95"
-                style={{ backgroundColor: brandColor }}
-              >
-                <ChevronRight className="h-4 w-4 sm:h-5 sm:w-5" />
-              </button>
-            </div>
+                <button
+                  type="button"
+                  data-testid="perspective-turn-right"
+                  onClick={rotateClockwise}
+                  aria-label={strings.dock.lookRight}
+                  title={`${strings.dock.lookRight} (→)`}
+                  className="flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-full text-slate-950 shadow-md transition-all hover:brightness-110 active:scale-95"
+                  style={{ backgroundColor: brandColor }}
+                >
+                  <ChevronRight className="h-4 w-4 sm:h-5 sm:w-5" />
+                </button>
+              </div>
+            )}
           </div>
         </div>
       </div>
+
+      {/* INLINE 1-TAP 360° DECOR VISUALIZER STRIP (Instant GPU Crossfade + Live 360° Split Wipe) */}
+      {view360Active && room360Resolved.allLayers.length > 1 && (
+        <div
+          data-testid="decor-360-strip"
+          className="border-t border-white/10 bg-slate-950/95 px-3 py-2 sm:px-6 flex items-center gap-2 overflow-x-auto"
+        >
+          <span className="shrink-0 inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-400 pr-1">
+            <Sparkles className="h-3.5 w-3.5" style={{ color: brandColor }} />
+            <span>360° Decor:</span>
+          </span>
+          <div className="flex items-center gap-1.5">
+            {room360Resolved.allLayers.map((layer) => {
+              const isSelected = room360Resolved.activeLayer?.id === layer.id
+              const isAsIs = layer.tier === 'as_is' || layer.style === 'as_is'
+              return (
+                <button
+                  key={layer.id}
+                  type="button"
+                  data-testid={`decor-360-pill-${layer.style}`}
+                  aria-pressed={isSelected}
+                  onClick={() => handleSelect360DecorLayer(layer)}
+                  className={`shrink-0 inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition-all ${
+                    isSelected
+                      ? isAsIs
+                        ? 'border-emerald-400 bg-emerald-500/20 text-emerald-100 shadow-sm'
+                        : 'text-slate-950 shadow-sm'
+                      : 'border-white/15 bg-slate-900 text-slate-300 hover:border-white/30 hover:text-white'
+                  }`}
+                  style={
+                    isSelected && !isAsIs
+                      ? { backgroundColor: brandColor, borderColor: brandColor }
+                      : undefined
+                  }
+                >
+                  {isAsIs && <ShieldCheck className="h-3.5 w-3.5 text-emerald-400 shrink-0" />}
+                  <span>{layer.label}</span>
+                  {layer.tier === 'remodel_concept' && (
+                    <span className="rounded bg-black/25 px-1.5 py-0.5 text-[9px] uppercase">
+                      Concept
+                    </span>
+                  )}
+                </button>
+              )
+            })}
+          </div>
+          {canCompare360 && (
+            <button
+              type="button"
+              onClick={() => setCompareMode((c) => !c)}
+              className={`ml-auto shrink-0 inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors ${
+                compareMode
+                  ? 'border-cyan-400 bg-cyan-500/25 text-cyan-100'
+                  : 'border-white/15 bg-white/5 text-slate-200 hover:bg-white/10'
+              }`}
+            >
+              <SlidersHorizontal className="h-3.5 w-3.5" />
+              <span>{compareMode ? 'Exit 360° Wipe' : '360° Before/After'}</span>
+            </button>
+          )}
+        </div>
+      )}
 
       {/* UNIFIED BELOW-STAGE SMART INTRO STRIP (Clean, non-overlapping on both Mobile & Desktop) */}
       {!smartIntroDismissed && !showGuideBar && !isEmbed && !autoTourActive && (
@@ -3987,13 +4287,51 @@ export function InteractivePropertyPlayer({
               <div className="space-y-2.5 text-xs leading-relaxed text-slate-300">
                 <p>{strings.disclosure.bodyGrounded}</p>
                 <p>{strings.disclosure.bodyOriginal}</p>
-                <p>
-                  <strong className="text-white">
-                    {strings.menuGroups.additionDisclaimerTitle}
-                  </strong>{' '}
-                  {strings.menuGroups.additionDisclaimerBody}
-                </p>
+                {!isMlsStrictMode && (
+                  <p>
+                    <strong className="text-white">
+                      {strings.menuGroups.additionDisclaimerTitle}
+                    </strong>{' '}
+                    {strings.menuGroups.additionDisclaimerBody}
+                  </p>
+                )}
               </div>
+
+              {/* California AB 723 / NAR Article 12 Unedited Source Photo Provenance Grid */}
+              {activeRoomSourcePhotos.length > 0 && (
+                <div
+                  data-testid="ab723-source-photos-grid"
+                  className="rounded-xl border border-emerald-500/30 bg-emerald-950/15 p-3 space-y-2.5"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-emerald-300">
+                      <Camera className="h-3.5 w-3.5" />
+                      Unedited Source Captures ({activeRoomSourcePhotos.length}) · {activeRoomDisplayName}
+                    </span>
+                    <span className="text-[10px] text-slate-400">MLS / AB 723 Original Reference</span>
+                  </div>
+                  <div className="grid grid-cols-2 gap-2">
+                    {activeRoomSourcePhotos.map((photo) => (
+                      <a
+                        key={photo.direction}
+                        href={photo.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="group relative overflow-hidden rounded-lg border border-white/10 bg-slate-900 aspect-video"
+                      >
+                        <img
+                          src={photo.url}
+                          alt={`${activeRoomDisplayName} — ${photo.angleLabel} original photo`}
+                          className="h-full w-full object-cover transition-transform duration-200 group-hover:scale-105"
+                        />
+                        <span className="absolute bottom-1 left-1 rounded bg-black/80 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-200">
+                          {photo.angleLabel}
+                        </span>
+                      </a>
+                    ))}
+                  </div>
+                </div>
+              )}
 
               <div className="flex justify-end pt-1">
                 <button

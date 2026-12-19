@@ -40,6 +40,7 @@ import {
 } from 'lucide-react'
 import { toast } from 'sonner'
 import { InteractivePropertyPlayer } from '@/components/property-tours/InteractivePropertyPlayer'
+import { TrueSpace360RoomPanel } from '@/components/property-tours/TrueSpace360RoomPanel'
 import { Button } from '@/components/ui/Button'
 import { useLiveRateCard } from '@/hooks/useLiveRateCard'
 import {
@@ -59,6 +60,7 @@ import {
   createDefaultRoom,
   type CompassDirection,
   type PropertyBranding,
+  type PropertyComplianceMode,
   type PropertyCurrencyCode,
   type PropertyLifestyleId,
   type PropertyLightingId,
@@ -114,10 +116,10 @@ interface TourDetailResponse {
 }
 
 const COMPASS_TITLES: Record<CompassDirection, string> = {
-  N: 'North',
-  E: 'East',
-  S: 'South',
-  W: 'West',
+  N: 'Wall 1 · 0° Front (North)',
+  E: 'Wall 2 · +90° Right (East)',
+  S: 'Wall 3 · 180° Rear (South)',
+  W: 'Wall 4 · -90° Left (West)',
 }
 
 const BRAND_COLOR_SWATCHES = [
@@ -588,6 +590,24 @@ export default function PropertyTourStudioBuilderPage() {
     }
   }
 
+  const handleSaveRoomsPatch = useCallback(
+    async (nextRooms: PropertyRoom[]) => {
+      if (!tour) return
+      const res = await fetch(`/api/property-tours/${encodeURIComponent(tour.id)}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ rooms: nextRooms }),
+      })
+      const data = await res.json().catch(() => ({}))
+      if (!res.ok || !data?.tour) {
+        toast.error(data?.error || 'Could not save room changes')
+        throw new Error(data?.error || 'Could not save room changes')
+      }
+      setTour(data.tour as PropertyTourDTO)
+    },
+    [tour]
+  )
+
   const handleSaveBrandingAndSpecs = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!tour) return
@@ -859,6 +879,8 @@ export default function PropertyTourStudioBuilderPage() {
                     (acc, d) => acc + (room.perspectives?.[d]?.variants?.length || 0),
                     0
                   )
+                  const has360 = Boolean(room.room360?.asIsMasterUrl || room.panorama360Url)
+                  const decor360Count = room.room360?.decorLayers?.length ?? (has360 ? 1 : 0)
                   const estShort = formatCompactUsd(room.renovationEstimateUsd)
 
                   return (
@@ -881,6 +903,11 @@ export default function PropertyTourStudioBuilderPage() {
                         <div>
                           <div className="flex items-center gap-1.5 text-xs font-semibold">
                             <span>{room.name}</span>
+                            {has360 && (
+                              <span className="rounded bg-emerald-500/20 border border-emerald-400/35 px-1.5 py-0.5 text-[9px] font-bold text-emerald-300">
+                                360° ({decor360Count})
+                              </span>
+                            )}
                             {estShort && (
                               <span className="rounded bg-white/10 px-1.5 py-0.5 text-[10px] text-cyan-200">
                                 ~{estShort}
@@ -889,7 +916,7 @@ export default function PropertyTourStudioBuilderPage() {
                           </div>
                           <div className="text-[10px] text-gray-400">
                             {PROPERTY_ROOM_TYPE_LABELS[room.roomType] || room.roomType} ·{' '}
-                            {photoCount}/4 photos · {variantCount} AI plates
+                            {photoCount}/4 photos · {has360 ? `${decor360Count} 360° layers` : `${variantCount} 2D plates`}
                           </div>
                         </div>
                       </button>
@@ -1010,18 +1037,27 @@ export default function PropertyTourStudioBuilderPage() {
               )}
             </section>
 
-            {/* 4-Card N · E · S · W Perspective Grid */}
+            {/* True-Space 360° Studio + 4-Photo Clockwise Capture Grid */}
             {activeRoom ? (
               <>
+                <TrueSpace360RoomPanel
+                  tour={tour}
+                  activeRoom={activeRoom}
+                  allRooms={sortedRooms}
+                  onTourUpdated={(updated) => setTour(updated)}
+                  onSaveRoomsPatch={handleSaveRoomsPatch}
+                  perPlateCredits={perPlateQuote.credits}
+                />
+
                 <section>
                   <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                     <div>
                       <h2 className="text-base font-bold text-white">
-                        {activeRoom.name} — 4-Wall N · E · S · W Blueprint
+                        {activeRoom.name} — 4-Photo Clockwise Room Capture (0° · 90° · 180° · 270°)
                       </h2>
                       <p className="text-xs text-gray-400">
-                        Upload agent smartphone photos for each wall. North acts as the spatial
-                        Anchor to lock materials, wood tones & lighting across East, South & West.
+                        Upload 4 real smartphone photos standing at room center (0.5× ultra-wide recommended).
+                        These real photos anchor your As-Is 360° Master and AB 723 Original Verification drawer.
                       </p>
                     </div>
                     <div className="flex items-center gap-1.5 text-xs">
@@ -1602,6 +1638,36 @@ export default function PropertyTourStudioBuilderPage() {
                       }`}
                     />
                   </button>
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="brand-compliance-mode"
+                    className="mb-1 block text-xs font-medium text-gray-300"
+                  >
+                    MLS &amp; California AB 723 Compliance Profile
+                  </label>
+                  <select
+                    id="brand-compliance-mode"
+                    value={formSpecs.complianceMode || 'mls_strict'}
+                    onChange={(e) =>
+                      setFormSpecs((s) => ({
+                        ...s,
+                        complianceMode: e.target.value as PropertyComplianceMode,
+                      }))
+                    }
+                    className="w-full rounded-xl border border-gray-800 bg-gray-950 px-3.5 py-2 text-sm text-white focus:border-cyan-500 focus:outline-none"
+                  >
+                    <option value="mls_strict">
+                      MLS Strict (Recommended) — Opens on Real As-Is · Decor-Only Staging · Gates AI Parties &amp; Additions
+                    </option>
+                    <option value="renovation_showcase">
+                      Renovation Showcase — Opens on Real As-Is · Unlocks Conceptual Remodel &amp; Addition Previews
+                    </option>
+                    <option value="developer_precon">
+                      Developer / Pre-Construction — Unlocks All Visualization &amp; Lifestyle Event Modes
+                    </option>
+                  </select>
                 </div>
 
                 <div>

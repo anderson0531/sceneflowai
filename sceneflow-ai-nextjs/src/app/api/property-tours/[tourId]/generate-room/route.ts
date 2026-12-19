@@ -22,6 +22,7 @@ import {
   buildProperty360EquirectangularPrompt,
   buildPropertyPerspectivePrompt,
 } from '@/lib/propertyTours/hostingPolicy'
+import { formatEquirectangular2To1Webp } from '@/lib/propertyTours/panorama360Pipeline'
 import {
   COMPASS_DIRECTIONS,
   type CompassDirection,
@@ -370,8 +371,7 @@ export async function POST(
               bucketNamespace: vertexCred.bucketNamespace,
             })
 
-            let finalBase64 = basePano.imageBase64
-            let finalMime = basePano.mimeType
+            let finalBuf = Buffer.from(basePano.imageBase64, 'base64')
 
             if (targetPanoRes === '4K' || targetPanoRes === '8K') {
               const upscaled = await upscaleVertexImage({
@@ -380,13 +380,14 @@ export async function POST(
                 byokCredential: vertexCred,
                 bucketNamespace: vertexCred.bucketNamespace,
               })
-              finalBase64 = upscaled.imageBase64
-              finalMime = upscaled.mimeType
+              finalBuf = Buffer.from(upscaled.imageBase64, 'base64')
             }
 
+            // Format cleanly to exact 2:1 WebGL-safe equirectangular WebP without cropping horizontal wrap edges
+            const formatted = await formatEquirectangular2To1Webp(finalBuf, 4096, 88)
             const blobUrl = await uploadImageToBlob(
-              `data:${finalMime};base64,${finalBase64}`,
-              `property-tours/${tour.id}/${room.id}/panorama-360-${targetPanoRes.toLowerCase()}-${style}-${Date.now()}.png`
+              `data:image/webp;base64,${formatted.webpBuffer.toString('base64')}`,
+              `property-tours/${tour.id}/${room.id}/panorama-360-${targetPanoRes.toLowerCase()}-${style}-${Date.now()}.webp`
             )
             return { blobUrl, modelId: basePano.modelId }
           },

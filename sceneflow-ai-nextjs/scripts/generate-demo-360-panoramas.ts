@@ -21,6 +21,10 @@ import {
 } from '../src/lib/vertexai/vertexImageClient'
 import { resolveNanoBanana3Model } from '../src/lib/config/modelConfig'
 import { buildProperty360EquirectangularPrompt } from '../src/lib/propertyTours/hostingPolicy'
+import {
+  formatEquirectangular2To1Webp,
+  measureEquirectangularSeamDelta,
+} from '../src/lib/propertyTours/panorama360Pipeline'
 import type { PropertyRoom } from '../src/lib/propertyTours/types'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
@@ -97,10 +101,10 @@ async function main() {
   for (const job of JOBS) {
     console.log(`\n[${job.id}] Building Nano Banana 3 prompt & generating 2:1 equirectangular base…`)
     const prompt = buildProperty360EquirectangularPrompt({
-      room: job.room,
-      style: 'coastal_modern',
+      room: job.room as PropertyRoom,
+      style: 'modern_coastal',
       lighting: 'golden_hour',
-      lifestyle: 'family',
+      lifestyle: 'architectural',
       hasReferencePlates: true,
       customInstructions: job.customInstructions,
     })
@@ -138,11 +142,11 @@ async function main() {
       )
     }
 
-    // Deliver exact 4096×2048 2:1 equirectangular WebP (universal WebGL texture compatibility + sharp detail)
-    const webpBuf = await sharp(sourceBuf)
-      .resize(4096, 2048, { fit: 'cover', kernel: sharp.kernel.lanczos3 })
-      .webp({ quality: 90, effort: 5 })
-      .toBuffer()
+    // Preserve 100% horizontal 360° wrap via vertical polar-cap 2:1 formatting (NEVER crop left/right edges!)
+    const seamMetrics = await measureEquirectangularSeamDelta(sourceBuf)
+    console.log(`  Seam L1 delta: ${seamMetrics.meanL1Delta} (needsHeal=${seamMetrics.needsSeamHeal})`)
+    const formatted = await formatEquirectangular2To1Webp(sourceBuf, 4096, 90)
+    const webpBuf = formatted.webpBuffer
 
     const localOut = join(OUT_DIR, job.blobName)
     writeFileSync(localOut, webpBuf)
