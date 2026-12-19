@@ -13,6 +13,7 @@ import { BlueprintStoryboardSpotlight } from '@/components/landing/BlueprintStor
 import { HowItWorksThreeStepSection } from '@/components/landing/HowItWorksThreeStepSection'
 import { SceneProductionLineSection } from '@/components/landing/SceneProductionLineSection'
 import { DualTrackGatewayStrip } from '@/components/landing/DualTrackGatewayStrip'
+import { PerspectiveIdentityStrip } from '@/components/landing/PerspectiveIdentityStrip'
 import { IndieCreatorMonetizationSection } from '@/components/landing/IndieCreatorMonetizationSection'
 import { ImmersiveTourSpotlightSection } from '@/components/landing/ImmersiveTourSpotlightSection'
 import { FounderSection } from '@/app/components/FounderSection'
@@ -71,6 +72,9 @@ describe('Landing Page Multi-Language DOM Translation Coverage', () => {
       { path: 'nav.howItWorks', enText: 'How It Works' },
       { path: 'nav.howToMonetize', enText: 'How to Monetize' },
       { path: 'landingActs.whatIs.headline', enText: enMessages.landingActs.whatIs.headline },
+      { path: 'perspectiveAnchor.headlineAccent', enText: enMessages.perspectiveAnchor.headlineAccent },
+      { path: 'perspectiveAnchor.creator.title', enText: enMessages.perspectiveAnchor.creator.title },
+      { path: 'perspectiveAnchor.provider.title', enText: enMessages.perspectiveAnchor.provider.title },
       { path: 'howItWorksSimple.step1.title', enText: 'Blueprint & Continuity Lock' },
       { path: 'howItWorksSimple.openAtlasCta', enText: 'Explore Full Studio Walkthrough' },
       { path: 'blueprintSpotlight.titleAccent', enText: 'Under 30 Minutes' },
@@ -159,6 +163,15 @@ describe('Landing Page Multi-Language DOM Translation Coverage', () => {
             'Start With an Expert Baseline.',
             'Direct Every Detail in Plain Language.',
             'Speak or Type to Direct',
+          ],
+        },
+        {
+          name: 'PerspectiveIdentityStrip',
+          element: React.createElement(PerspectiveIdentityStrip),
+          forbiddenEnglish: [
+            'Creators & White-Label Video Service Providers.',
+            'Independent Creators & Filmmakers',
+            'White-Label Video Service Providers',
           ],
         },
         {

@@ -165,12 +165,12 @@ describe('Blueprint Storyboard Player helpers', () => {
     expect(spotlightSrc).toContain('Full 4K Motion Production')
     expect(spotlightSrc).toContain('Automated Self-Service')
     expect(spotlightSrc).toContain('Self-Service Family &amp; Memoir')
-    expect(spotlightSrc).toContain('White-Label Agencies &amp; Agents')
+    expect(spotlightSrc).toContain('White-Label Video Service Providers')
     expect(spotlightSrc).toContain('getPipelineDemoBlueprintHref')
 
     // Gateway and Blueprint Room copy aligned
     expect(gatewaySrc).toContain('15-chapter Narrated Storyboard Player')
-    expect(gatewaySrc).toContain('Automated Self-Service Blueprints:')
+    expect(gatewaySrc).toContain('Automated Client Blueprints & Photo Likeness:')
     expect(landingCopySrc).toContain('15-Chapter Storyboard Player')
     expect(landingCopySrc).toContain('Automated Self-Service Sharing & Client Signoff')
   })

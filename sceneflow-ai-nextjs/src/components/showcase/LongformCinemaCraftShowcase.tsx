@@ -144,12 +144,14 @@ export interface LongformCinemaCraftShowcaseProps {
   variant: 'storefront' | 'studio'
   locale: ClientPortalLocale
   onPrimaryCta?: () => void
+  sectionId?: string
 }
 
 export function LongformCinemaCraftShowcase({
   variant,
   locale,
   onPrimaryCta,
+  sectionId,
 }: LongformCinemaCraftShowcaseProps) {
   const [activePillarId, setActivePillarId] = useState<CraftPillarId>('resonance_script')
   const copy = LONGFORM_CRAFT_COPY[locale] ?? LONGFORM_CRAFT_COPY.en
@@ -178,7 +180,7 @@ export function LongformCinemaCraftShowcase({
 
   return (
     <section
-      id={isStorefront ? 'studio-craft' : 'longform-differentiation'}
+      id={sectionId ?? (isStorefront ? 'studio-craft' : 'longform-differentiation')}
       data-testid={`longform-craft-showcase-${variant}`}
       className={
         isStorefront

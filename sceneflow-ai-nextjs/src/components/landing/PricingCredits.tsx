@@ -179,7 +179,7 @@ export function PricingCredits() {
                 href="#white-label-studios"
                 className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-400/40 bg-emerald-500/15 px-3 py-1.5 text-xs font-semibold text-emerald-200 transition-colors hover:bg-emerald-500/25 hover:text-white"
               >
-                <span>{trX('seeVspMargins', 'See $29 / $149 / $599 VSP Margins →')}</span>
+                <span>{trX('seeVspMargins', 'See Example Client Fees & Margins →')}</span>
               </a>
               <a
                 href={locale && locale !== 'en' ? `/showcase?lang=${encodeURIComponent(locale)}` : '/showcase'}
@@ -243,7 +243,7 @@ export function PricingCredits() {
                     credits: '10,000 cr/mo · $0.0100/cr bulk',
                     vault: '150 GB · 25 client portals',
                     bestFor:
-                      'White-label portals, 4K Veo 3.1, 3 seats, BYOK, 0% rev share · Example: ~600 cr (~$6–$9) Express 4K tour → $149 client fee (~88% net); 10k cr fuels ~16 Express or 3 Full-Motion ($599) orders/mo',
+                      'White-label portals, 4K Veo 3.1, 3 seats, BYOK, 0% rev share · Example: ~700 cr (~$7) Express cut → $129 example client fee (~85% net); 10k cr fuels ~14 Express or 2–3 Full-Motion ($750) orders/mo',
                     highlight: true,
                   },
                   {
@@ -255,7 +255,7 @@ export function PricingCredits() {
                     credits: '45,000 cr/mo · $0.0100/cr bulk',
                     vault: '750 GB · Unlimited portals',
                     bestFor:
-                      'Custom Domain, 10 PM/QA seats with credit caps, 4K+ priority queue · Example: 45k cr/mo fuels ~75 Express ($149 = $11.1k gross) or 10 Full-Motion ($599) + 18 Express ($8.6k gross) before bulk top-ups',
+                      'Custom Domain, 10 PM/QA seats with credit caps, 4K+ priority queue · Example: 45k cr/mo fuels ~64 Express ($129 = $8.2k gross) or 9 Full-Motion ($750) + 15 Express ($8.6k gross) before bulk top-ups',
                   },
                 ].map((row) => (
                   <tr

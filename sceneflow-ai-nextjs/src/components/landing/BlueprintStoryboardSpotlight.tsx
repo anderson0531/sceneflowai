@@ -278,13 +278,17 @@ export function BlueprintStoryboardSpotlight() {
           <div className="rounded-xl border border-white/10 bg-slate-900/70 p-4 sm:p-5">
             <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-cyan-300">
               <Building2 className="h-4 w-4 shrink-0" aria-hidden />
-              <span>{t.has('scenarios.2.title') ? t('scenarios.2.title') : 'White-Label Agencies & Agents'}</span>
+              <span>
+                {t.has('scenarios.2.title')
+                  ? t('scenarios.2.title')
+                  : 'White-Label Video Service Providers'}
+              </span>
             </div>
-            {/* White-Label Agencies &amp; Agents */}
+            {/* White-Label Video Service Providers */}
             <p className="mt-2 text-xs leading-relaxed text-slate-300 sm:text-sm">
               {tr(
                 'scenarios.2.body',
-                'Self-service Blueprints let real estate agents and agencies share a narrated visual storyboard directly with clients for fast signoff before purchasing full 4K production.'
+                'Deliver automated branded storyboards—with optional customer photo-likeness iterations and downloadable 1080p Storyboard MP4s—then stop at Quote Requested before committing full production spend.'
               )}
             </p>
           </div>

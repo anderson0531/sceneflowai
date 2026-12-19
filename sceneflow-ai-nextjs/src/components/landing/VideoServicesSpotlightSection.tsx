@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { motion } from 'framer-motion'
 import { useLocale, useTranslations } from 'next-intl'
@@ -46,6 +46,8 @@ import { useStudioLandingCopy } from '@/components/landing/useStudioLandingCopy'
 import { getSignupUrlForTier } from '@/lib/billing/checkoutIntent'
 import { formatLandingCurrency, localizeUsdText } from '@/lib/i18n/landingCurrency'
 import { MobileDisclosure, openMobileDisclosureById } from '@/components/landing/MobileDisclosure'
+import { LongformCinemaCraftShowcase } from '@/components/showcase/LongformCinemaCraftShowcase'
+import { resolveClientPortalLocale } from '@/lib/intake/clientPortalCopy'
 import { cn } from '@/lib/utils'
 
 export const VIDEO_SERVICES_SECTION_ID = 'video-services'
@@ -137,6 +139,18 @@ export function VideoServicesSpotlightSection() {
   const [selectedTierIdx, setSelectedTierIdx] = useState<0 | 1 | 2>(1)
   const [projectsPerMonth, setProjectsPerMonth] = useState<number>(8)
   const [conservativeRampUp, setConservativeRampUp] = useState<boolean>(false)
+  const [longformCraftOpen, setLongformCraftOpen] = useState<boolean>(false)
+
+  useEffect(() => {
+    const syncCraftHash = () => {
+      if (window.location.hash === '#longform-differentiation') {
+        setLongformCraftOpen(true)
+      }
+    }
+    syncCraftHash()
+    window.addEventListener('hashchange', syncCraftHash)
+    return () => window.removeEventListener('hashchange', syncCraftHash)
+  }, [])
 
   const activeVertical =
     copy.verticals.find((v) => v.id === selectedVerticalId) ?? copy.verticals[0]
@@ -232,15 +246,15 @@ export function VideoServicesSpotlightSection() {
           </div>
         </motion.div>
 
-        {/* Exposed Mobile 3-Rung Offer Ladder Summary Strip (keeps $29 / $149 / $599 margins visible above the video!) */}
+        {/* Exposed Mobile 3-Rung Example Client Fee Ladder (clearly firewalled from SceneFlow SaaS $149/$599 plans) */}
         <div
           data-testid="vsp-mobile-offer-ladder-strip"
           className="mb-3 grid grid-cols-3 gap-2 md:hidden"
         >
           {[
-            { price: '$29', label: trX('mobileStrip.blueprint', 'Blueprint'), margin: '~86%' },
-            { price: '$149', label: trX('mobileStrip.express4k', 'Express 4K'), margin: '~88%' },
-            { price: '$599', label: trX('mobileStrip.fullMotion', 'Full Motion'), margin: '~80%' },
+            { price: '$49', label: trX('mobileStrip.blueprint', 'Blueprint'), margin: '~92%' },
+            { price: '$129', label: trX('mobileStrip.express4k', 'Storyboard MP4 / Express'), margin: '~85%' },
+            { price: '$750', label: trX('mobileStrip.fullMotion', 'Full Motion 4K'), margin: '~83%' },
           ].map((item) => (
             <div
               key={item.price}
@@ -257,11 +271,11 @@ export function VideoServicesSpotlightSection() {
           ))}
         </div>
 
-        {/* Concrete $29 / $149 / $599 VSP Client Margin Comparison Block (collapsed on mobile so video appears immediately) */}
+        {/* Concrete Example Client Retail Offer Ladder ($49 / $129 / $750) Firewalled From SceneFlow SaaS Pricing */}
         <MobileDisclosure
-          title={trX('ladderDisclosureTitle', 'White-Label Offer Ladder ($29 / $149 / $599) & Credit Math')}
-          subtitle={trX('ladderDisclosureSubtitle', '80%–88% net margin · 0% SceneFlow rev share · $149 Pro & $599 Scale breakdown')}
-          badge="80–88%"
+          title={trX('ladderDisclosureTitle', 'Example Client Offer Ladder ($49 / $129 / $750 You Set) & Margin Math')}
+          subtitle={trX('ladderDisclosureSubtitle', '83%–92% net margin · 0% SceneFlow rev share · vs. $149/mo Pro & $599/mo Scale platform cost')}
+          badge="83–92%"
           icon={<DollarSign className="h-4 w-4 text-emerald-300" aria-hidden />}
           locale={locale}
           accent="emerald"
@@ -275,10 +289,10 @@ export function VideoServicesSpotlightSection() {
           <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
             <div>
               <p className="!mb-0 text-[11px] font-bold uppercase tracking-[0.16em] text-emerald-300">
-                {trX('ladderEyebrow', 'White-Label Studio Unit Economics · $29 / $149 / $599 Client Offer Ladder')}
+                {trX('ladderEyebrow', 'Example Client Fees You Set ($49 / $129 / $750) · Separate From SceneFlow SaaS Pricing')}
               </p>
               <h3 className="mt-1 text-base sm:text-xl font-bold text-white">
-                {trX('ladderTitle', 'Keep 80%–88% Net Margin Across Self-Serve Blueprints, Express 4K & Full-Motion Films')}
+                {trX('ladderTitle', 'Keep 83%–92% Net Margin From Automated Blueprints to Quote-Gated 4K Productions')}
               </h3>
             </div>
             <div className="flex flex-wrap items-center gap-2">
@@ -289,7 +303,7 @@ export function VideoServicesSpotlightSection() {
                 href="#credit-pricing"
                 className="inline-flex items-center gap-1 rounded-md border border-indigo-400/35 bg-indigo-500/15 px-2.5 py-1 text-[11px] font-semibold text-indigo-200 transition-colors hover:bg-indigo-500/25 hover:text-white"
               >
-                <span>{trX('creditTiersLink', 'Credit Tiers ($149 Pro · $599 Scale) →')}</span>
+                <span>{trX('creditTiersLink', 'SceneFlow Platform Plans ($149 Pro · $599 Scale) →')}</span>
               </a>
             </div>
           </div>
@@ -298,42 +312,42 @@ export function VideoServicesSpotlightSection() {
             {[
               {
                 idx: 0,
-                price: '$29',
-                offer: 'Paid Blueprint Pass',
-                badge: 'Self-Funding Lead Magnet',
-                compute: '~$3.90 compute',
+                price: '$49',
+                offer: 'Automated Blueprint + Photo-Likeness Pass',
+                badge: 'Example Client Fee · Self-Funding Intake',
+                compute: '~$4 compute',
                 pm: '0 min PM ($0)',
-                profit: '+$25 net profit',
-                margin: '~86% margin',
+                profit: '+$45 net profit',
+                margin: '~92% margin',
                 detail:
-                  'Automated client intake, structured Blueprint & Audience Resonance™ score. Qualifies buyers and credits toward film upgrades.',
+                  'Automated client intake, 15-chapter narrated storyboard, optional real photo likeness iteration & AR check. Stops cleanly at Quote Requested before you commit render budget.',
                 highlight: false,
               },
               {
                 idx: 1,
-                price: '$149',
-                offer: 'Express 4K Cinema / Stills+Audio Tour',
-                badge: 'Sample White-Label Client Storefront Tier',
-                compute: '~$6 compute',
+                price: '$129',
+                offer: '1080p Storyboard MP4 / Express 4K Cut',
+                badge: 'Example Client Fee · Same-Day Deliverable',
+                compute: '~$7 compute',
                 pm: '~15 min PM (~$12)',
-                profit: '+$131 net profit',
-                margin: '~88% margin',
+                profit: '+$110 net profit',
+                margin: '~85% margin',
                 detail:
-                  'Same-day automated 4K frames, Ken Burns motion, cloned or photo-matched AI voiceover & stereo score — ideal for memoirs & fast real estate tours.',
+                  'Provider-configurable standalone 1080p Storyboard MP4 for quick events—or quote-approved Express 4K stills, cloned voiceover & score ready the same day.',
                 highlight: true,
                 showcaseCta: true,
               },
               {
                 idx: 2,
-                price: '$599',
-                offer: 'Full-Motion 4K Film / Interactive Tour',
-                badge: 'PM-Directed Flagship Tier',
-                compute: '~$34 compute',
+                price: '$750',
+                offer: 'Quote-Gated Full-Motion 4K Production',
+                badge: 'Example Client Fee · Flagship Package',
+                compute: '~$38 compute',
                 pm: '~90 min PM (~$88)',
-                profit: '+$477 net profit',
-                margin: '~80% margin',
+                profit: '+$624 net profit',
+                margin: '~83% margin',
                 detail:
-                  'PM-directed Veo 3.1 full-motion scenes, live-action hybrid cuts, 4-wall virtual staging & hosted Interactive Property Tour with 70+ language dubs.',
+                  'You review the Blueprint, set client price & hard credit caps, then run parallel Production Agents, FlowDirector QA, Screening Room signoff & 70+ language dubs.',
                 highlight: false,
               },
             ].map((tier) => (
@@ -385,7 +399,7 @@ export function VideoServicesSpotlightSection() {
                       <span>
                         {trX(
                           'previewStorefrontDemo',
-                          'Preview a Sample White-Label Client Storefront ($149 Demo) →'
+                          'Preview a Sample White-Label Client Storefront →'
                         )}
                       </span>
                     </Link>
@@ -395,7 +409,7 @@ export function VideoServicesSpotlightSection() {
             ))}
           </div>
 
-          {/* Explicit $149/mo Operator Pro vs. $599/mo Agency Scale Credit-Cost vs. Client-Fee Math */}
+          {/* Explicit SceneFlow Platform Input Cost ($149/mo Pro · $599/mo Scale) vs. Example Client Fees */}
           <div
             data-testid="vsp-tier-credit-fee-math"
             className="mt-4 grid grid-cols-1 gap-3 md:grid-cols-2 border-t border-white/10 pt-4"
@@ -403,7 +417,7 @@ export function VideoServicesSpotlightSection() {
             <div className="rounded-xl border border-emerald-400/25 bg-slate-950/85 p-3.5 sm:p-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="text-xs font-bold text-white">
-                  {trX('proMath.title', '$149/mo Operator Pro · 10,000 cr/mo')}
+                  {trX('proMath.title', 'Platform Cost: $149/mo Operator Pro · 10,000 cr/mo')}
                 </span>
                 <span className="rounded-md bg-emerald-500/15 border border-emerald-400/30 px-2 py-0.5 font-mono text-[10px] font-semibold text-emerald-200">
                   {trX('proMath.badge', '$0.0100/cr Bulk Pack Unlocked')}
@@ -412,20 +426,20 @@ export function VideoServicesSpotlightSection() {
               <ul className="mt-2 space-y-1.5 text-[11px] leading-snug text-slate-300">
                 <li>
                   <strong className="text-emerald-300">
-                    {trX('proMath.item1Lead', 'Express 4K / Stills+Audio Tour:')}
+                    {trX('proMath.item1Lead', 'Storyboard MP4 / Express 4K Cut:')}
                   </strong>{' '}
                   {trX(
                     'proMath.item1Body',
-                    '~600 cr (~$6–$9 credit cost) + ~15 min PM → $149 client fee = +$131 net (~88% margin). Included 10,000 cr/mo covers ~16 client orders ($2,384 gross/mo).'
+                    '~700 cr (~$7 credit cost) + ~15 min PM → $129 example client fee = +$110 net (~85% margin). Included 10,000 cr/mo covers ~14 orders ($1,806 gross/mo).'
                   )}
                 </li>
                 <li>
                   <strong className="text-cyan-300">
-                    {trX('proMath.item2Lead', 'Full-Motion 4K Film / Interactive Tour:')}
+                    {trX('proMath.item2Lead', 'Quote-Gated Full-Motion 4K Film:')}
                   </strong>{' '}
                   {trX(
                     'proMath.item2Body',
-                    '~3,400 cr (~$34 credit cost) + ~90 min PM → $599 client fee = +$477 net (~80% margin). Client Order #1 pays for Operator Pro 3× over.'
+                    '~3,800 cr (~$38 credit cost) + ~90 min PM → $750 example client fee = +$624 net (~83% margin). Client Order #1 pays for Operator Pro 4× over.'
                   )}
                 </li>
               </ul>
@@ -434,7 +448,7 @@ export function VideoServicesSpotlightSection() {
             <div className="rounded-xl border border-cyan-400/25 bg-slate-950/85 p-3.5 sm:p-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="text-xs font-bold text-white">
-                  {trX('scaleMath.title', '$599/mo Agency Scale · 45,000 cr/mo')}
+                  {trX('scaleMath.title', 'Platform Cost: $599/mo Agency Scale · 45,000 cr/mo')}
                 </span>
                 <span className="rounded-md bg-cyan-500/15 border border-cyan-400/30 px-2 py-0.5 font-mono text-[10px] font-semibold text-cyan-200">
                   {trX('scaleMath.badge', '10 PM Seats · Custom Domain')}
@@ -443,20 +457,20 @@ export function VideoServicesSpotlightSection() {
               <ul className="mt-2 space-y-1.5 text-[11px] leading-snug text-slate-300">
                 <li>
                   <strong className="text-emerald-300">
-                    {trX('scaleMath.item1Lead', 'High-Volume Express Slate:')}
+                    {trX('scaleMath.item1Lead', 'High-Volume Express / Storyboard Slate:')}
                   </strong>{' '}
                   {trX(
                     'scaleMath.item1Body',
-                    '45,000 included cr/mo (~$0.0133/cr bundled) fuels ~75 Express 4K orders (~600 cr each) at $149 client fee = $11,175/mo gross on 0% SceneFlow rev share.'
+                    '45,000 included cr/mo (~$0.0133/cr bundled) fuels ~64 Express orders (~700 cr each) at $129 client fee = $8,256/mo gross on 0% SceneFlow rev share.'
                   )}
                 </li>
                 <li>
                   <strong className="text-cyan-300">
-                    {trX('scaleMath.item2Lead', 'Mixed Luxury Brokerage & Agency Slate:')}
+                    {trX('scaleMath.item2Lead', 'Mixed Agency & Brokerage Slate:')}
                   </strong>{' '}
                   {trX(
                     'scaleMath.item2Body',
-                    '10 Full-Motion 4K tours (~34,000 cr @ $599) + 18 Express tours (~10,800 cr @ $149) = $8,672/mo gross before $250 / 25,000 cr ($0.0100/cr) top-ups.'
+                    '9 Full-Motion 4K films (~34,200 cr @ $750) + 15 Express cuts (~10,500 cr @ $129) = $8,685/mo gross before $250 / 25,000 cr ($0.0100/cr) top-ups.'
                   )}
                 </li>
               </ul>
@@ -1254,6 +1268,42 @@ export function VideoServicesSpotlightSection() {
               </div>
             </div>
           </div>
+        </details>
+
+        {/* White-Label Longform Craft & Vertical Anatomy (Life Story Reenactment + Real Estate Underwriting — housed inside Path 2) */}
+        <details
+          id="longform-differentiation"
+          data-testid="vsp-longform-craft-disclosure"
+          open={longformCraftOpen}
+          onToggle={(e) => setLongformCraftOpen((e.currentTarget as HTMLDetailsElement).open)}
+          className="group mt-6 scroll-mt-24 rounded-2xl border border-emerald-500/25 bg-slate-900/60"
+        >
+          <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-5 py-4 text-sm font-semibold text-emerald-200 hover:text-white transition-colors [&::-webkit-details-marker]:hidden">
+            <span className="inline-flex items-center gap-2">
+              <Sparkles className="h-4 w-4 shrink-0 text-emerald-300" aria-hidden />
+              <span>
+                {trX(
+                  'longformCraftDisclosureTitle',
+                  'Inspect Client Deliverable Proof · 68-Min Life Story & Real Estate Remodel Craft'
+                )}
+              </span>
+            </span>
+            <span className="rounded-lg border border-white/15 bg-white/5 px-2.5 py-1 text-xs font-medium text-gray-300 group-open:hidden">
+              {trX('expand', 'Expand')}
+            </span>
+            <span className="hidden rounded-lg border border-white/15 bg-white/5 px-2.5 py-1 text-xs font-medium text-gray-300 group-open:inline">
+              {trX('collapse', 'Collapse')}
+            </span>
+          </summary>
+          {longformCraftOpen ? (
+            <div className="border-t border-emerald-500/20">
+              <LongformCinemaCraftShowcase
+                variant="studio"
+                sectionId="vsp-longform-craft-inner"
+                locale={resolveClientPortalLocale(locale)}
+              />
+            </div>
+          ) : null}
         </details>
 
         {/* Dedicated White-Label Vertical Hubs & Real Estate 8K 360° Immersive Tours™ Gateway */}

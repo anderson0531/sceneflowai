@@ -56,20 +56,16 @@ export function ImaginePossibilitiesHero() {
   const isReloadingSourceRef = useRef(false)
 
   const isEnLocale = !locale || locale === 'en'
-  const heroEyebrow = isEnLocale
-    ? 'AUTOMATED AI FILM STUDIO · AUTOPILOT OR SHOT-BY-SHOT CONTROL'
-    : tHero.has('eyebrow')
-      ? tHero('eyebrow')
-      : ''
-  const headline = isEnLocale
-    ? 'Direct Full-Length AI Films & Client Videos — Automated From Script to 4K.'
-    : tHero.has('headline')
-      ? tHero('headline')
-      : tPossibilities.has('headline')
-        ? tPossibilities('headline')
-        : IMAGINE_POSSIBILITIES_COPY.headline
-  const heroTagline = isEnLocale
-    ? 'Lock characters, wardrobes, and locations once. Run automated production from screenplay to 4K master in 70+ languages—or step into Shot Director anytime you want precision.'
+  const heroEyebrow = tHero.has('eyebrow')
+    ? tHero('eyebrow')
+    : 'AI FILM & VIDEO PRODUCTION STUDIO · CREATORS & WHITE-LABEL PROVIDERS'
+  const headline = tHero.has('headline')
+    ? tHero('headline')
+    : tPossibilities.has('headline')
+      ? tPossibilities('headline')
+      : IMAGINE_POSSIBILITIES_COPY.headline
+  const heroTagline = tHero.has('subheadline')
+    ? tHero('subheadline')
     : studioCopy.heroDock.tagline
   const categoriesAriaLabel = tPossibilities.has('categoriesAriaLabel')
     ? tPossibilities('categoriesAriaLabel')

@@ -1530,7 +1530,7 @@
   },
   "metadata": {
     "title": "SceneFlow Studio — AI-platform voor film- en white-label videoproductie",
-    "description": "Regisseer AI-speelfilms, series met meerdere afleveringen, documentaires en white-label klantproducties met consistente personages, 8K 360°-tours en nasynchronisatie in meer dan 70 talen."
+    "description": "SceneFlow is een cloud AI-film- en videoproductiestudio voor lange continuïteit — gebruikt door Creators voor films, series en podcasts, en door White-Label Videodienstverleners voor klantproducties in 70+ talen."
   },
   "nav": {
     "overview": "Overzicht",
@@ -1563,9 +1563,9 @@
     "blueprint30Min": "Storyboard voor Blueprint (30 minuten)",
     "productionLine10": "5-fasen scènepijplijn",
     "studioAtlasAndFeatures": "Interactieve Studio-atlas & functies",
-    "overviewMonetize": "Overzicht · Twee geautomatiseerde trajecten",
-    "socialSmartTvSub": "Sociale media & smart-tv (Cinematisch · Documentaires · Podcasts)",
-    "whiteLabelSub": "White-labelstudio's (memoires & vastgoed)",
+    "overviewMonetize": "Overzicht · Twee Perspectieven",
+    "socialSmartTvSub": "Creators · Films, Series, Docu’s & Podcasts",
+    "whiteLabelSub": "White-Label Videodienstverleners",
     "immersiveTourSub": "Immersive Tour™ (8K 360°-panorama's)",
     "immersiveTourShort": "Immersive Tour™",
     "immersiveTourFull": "SceneFlow Immersive Tour™ (8K 360°)",
@@ -1576,10 +1576,11 @@
     "footerWhatItIs": "Wat SceneFlow is",
     "footerHowItWorks": "Hoe SceneFlow werkt",
     "footerStudioAtlas": "Interactieve Studio-atlas",
-    "footerSocialSmartTv": "Sociale media & smart-tv",
+    "footerSocialSmartTv": "Creators · Films, Series & Podcasts",
     "footerAboutLeadership": "Over ons & Leiderschap",
     "requestAccess": "Toegang aanvragen",
-    "threeStepWorkflow": "3-Stappen Workflow (Autopilot + Regie)"
+    "threeStepWorkflow": "3-Stappen Workflow (Autopilot + Regie)",
+    "twoPerspectives": "Creators & White-Label Studio’s"
   },
   "floatingNav": {
     "whoItsFor": "Paden",
@@ -2503,9 +2504,9 @@
     }
   },
   "hero": {
-    "eyebrow": "Gebouwd voor lange films van 1+ uur & series met meerdere afleveringen · Voorbij korte AI-clips",
-    "headline": "Regisseer films en series van 1+ uur. Geen clips van 5 seconden.",
-    "subheadline": "Als je een verhaal kunt bedenken, kun je een film van 1+ uur of een serie met meerdere afleveringen regisseren—zonder technische film- of promptingvaardigheden. SceneFlow bouwt de Blueprint, vergrendelt de continuïteit van cast door de jaren heen, locaties en historische context, speelt de volledige ingesproken montage af en voegt alles samen tot de afgewerkte 4K-master.",
+    "eyebrow": "AI FILM- & VIDEOPRODUCTIESTUDIO · CREATORS & WHITE-LABEL AANBIEDERS",
+    "headline": "Regisseer Lange AI-Films & Klantvideo’s — Geautomatiseerd van Script tot 4K.",
+    "subheadline": "Eén studio met vergrendelde continuïteit van script tot 4K-master in 70+ talen. Produceer eigen films en series als Creator — of run een 100% white-label videobedrijf voor klanten.",
     "ctaPrimaryLaunch": "Start Studio ($9)",
     "ctaSupportingLine": "De alles-in-één studio om je verhalen te creëren, te exporteren en te verspreiden. Download een master en verstuur deze waarheen je maar wilt — of publiceer langere versies en hoofdstukken op {longForm} en promoot trailers op {shorts}.",
     "ctaNetworkInvite": "Uitmuntende projecten kunnen zich aanmelden voor het SceneFlow-netwerk, dat uitsluitend op uitnodiging toegankelijk is.",
@@ -4845,11 +4846,11 @@
   },
   "finalCta": {
     "title": "Gebouwd voor de verhalen die stand moeten houden.",
-    "subtitle": "Laat je e-mailadres achter voor nieuws over de lancering — of begin direct met regisseren via het Explorer-abonnement van $9.",
+    "subtitle": "Produceer consistente films en series als Creator — of start vandaag je white-label studio met de $9 Explorer-testvlucht.",
     "cta": "Bekijk de abonnementen",
     "requestPreLaunchAccess": "Toegang vóór de lancering aanvragen",
     "ctaSecondary": "Bekijk hoe het werkt",
-    "ctaSecondaryHref": "#two-modes"
+    "ctaSecondaryHref": "#how-it-works"
   },
   "footer": {
     "description": "Volledig geautomatiseerde videoproductie — van concept tot publicatieklare master. Eén begeleide studio: Series Room → Blueprint Room → Production Stage → Screening Room.",
@@ -4895,13 +4896,14 @@
     "whatIs": {
       "actNumber": "Akte 1",
       "eyebrow": "Wat SceneFlow is",
-      "headline": "Speelfilms met behoud van continuïteit — geen korte clips van 10 seconden op basis van prompts.",
-      "summary": "Bekijk live producties in zes genres en zie hoe SceneFlow personages, locaties, kostuums en nasynchronisatie in meer dan 70 talen vastlegt voor films van meer dan een uur en series met meerdere afleveringen.",
+      "headline": "Eén AI-Film- & Videoproductiestudio — Gebouwd voor Lange Continuïteit.",
+      "summary": "Geen 10-seconden-clipapp. Vergrendel personages, locaties, rekwisieten en stemmen in 70+ talen over hele films en series — direct voor Creators of white-label voor Videodienstverleners.",
       "quickLinks": {
         "formats": "6 afspeelbare formaten",
         "continuity": "Het ambacht van continuïteit in langlopende producties",
         "howItWorks": "Ga naar Hoe het werkt",
-        "monetize": "Ga naar: Hoe je geld kunt verdienen"
+        "monetize": "Ga naar: Hoe je geld kunt verdienen",
+        "perspectives": "2 Perspectieven"
       }
     },
     "howItWorks": {
@@ -4997,16 +4999,16 @@
     },
     "scenarios": [
       {
-        "title": "Creators & filmmakers",
-        "body": "Zet een pitch in minder dan 30 minuten om in een speelbaar storyboard met voice-over en 15 hoofdstukken; toets de impact van het verhaal bij samenwerkingspartners of financiers voordat je investeert in 4K-motionrenders."
+        "title": "Creators & Filmmakers",
+        "body": "Zet een pitch binnen 30 minuten om in een ingesproken storyboard van 15 hoofdstukken en test de verhaalsterkte vóór 4K-rendering."
       },
       {
-        "title": "Zelfservice voor familiegeschiedenis en memoires",
-        "body": "Genereer een geautomatiseerd storyboard-ontwerp en deel direct de Storyboard Player-link met familie en vrienden; iedereen kan kijken, luisteren en herinneringen toevoegen vóór de uiteindelijke filmproductie."
+        "title": "Familie- & Memoireprojecten",
+        "body": "Genereer automatisch een Blueprint en deel direct de Storyboard Player-link met familie om herinneringen toe te voegen vóór productie."
       },
       {
-        "title": "White-labelbureaus en -agenten",
-        "body": "Met self-service Blueprints kunnen makelaars en makelaarskantoren een visueel storyboard met voice-over rechtstreeks met klanten delen, zodat deze snel goedkeuring kunnen geven voordat de volledige 4K-productie wordt aangeschaft."
+        "title": "White-Label Videodienstverleners",
+        "body": "Lever geautomatiseerde storyboards onder eigen merk (met optionele echte klantfoto’s en 1080p MP4) en stop bij Offerte Aangevraagd vóór productiebudget wordt besteed."
       }
     ],
     "ctaPrimary": "Ervaar een live, gedeelde Blueprint-speler",
@@ -5268,11 +5270,11 @@
     "eyebrow": "Deel 03 · Hoe SceneFlow te gelde te maken · Eén credit-engine · Twee manieren om te bouwen",
     "titleLead": "Verander één productiemotor in",
     "titleAccent": "Twee geautomatiseerde verdienmodellen.",
-    "subtitle": "Schaal terugkerende filmische producties, documentaires en podcastseries op voor geautomatiseerde inkomstengenerering via social media en smart-tv — of beheer een 100% white-label videostudio voor klanten die videobiografieën, 8K 360°-rondleidingen voor vastgoed en trainingsfilms levert, zonder enige afdracht van inkomsten.",
-    "mobileTabSocial": "Social & Smart TV",
+    "subtitle": "Produceer terugkerende Film-, Documentaire- en Podcastseries als Creator — of run een 100% White-Label Videostudio voor klantfilms, memoires, trainingen en merkverhalen zonder omzetdeling.",
+    "mobileTabSocial": "Creators",
     "mobileTabWhiteLabel": "White-labelstudio's",
     "social": {
-      "eyebrow": "Traject 1 · Monetarisering via social media en smart-tv",
+      "eyebrow": "Pad 1 · Creators · Social Media & Smart TV Monetisatie",
       "title": "Filmische, documentaire- en podcastseries",
       "badge": "Met automatisering",
       "formats": [
@@ -5296,41 +5298,41 @@
           "body": "Audience Resonance™ verhaal QA gebouwd om het genereren van inkomsten en advertentie-RPM tijdens het YPP te beschermen"
         }
       ],
-      "ctaPrimary": "Ontdek het sociale en slimme tv-pad",
+      "ctaPrimary": "Ontdek Creator-Pad",
       "ctaSecondary": "Bekijk kredietprijzen"
     },
     "whitelabel": {
-      "eyebrow": "Pad 2 · White-Label Client Studios (VSP's)",
-      "title": "Videomemoires, vastgoed- en merkstudio's",
+      "eyebrow": "Pad 2 · White-Label Videodienstverleners",
+      "title": "Klantproductiestudio Onder Eigen Merk",
       "badge": "0% omzetaandeel",
       "formats": [
-        "Video-memoires",
-        "Vastgoed + 8K 360° Tours™",
-        "Training en SOP's",
-        "Merkfilms"
+        "Videomemoires",
+        "Merk- & Promofilms",
+        "Training & SOP’s",
+        "Vastgoed- & Eventtours"
       ],
-      "description": "Gebruik SceneFlow als uw onzichtbare backend met bulkkredietniveaus, 80%-88% nettomarges en merkeigen klantportals voor videomemoires, Real Estate 8K 360° Immersive Tours™, training/SOP's en merkfilms.",
+      "description": "Gebruik SceneFlow als onzichtbare backend met bulkcredits, 80%–88% nettomarge en 100% eigen klantportalen voor Memoires, Merkfilms, Trainingen en gespecialiseerde verticals.",
       "bullets": [
         {
-          "lead": "Geautomatiseerde zelfbedieningsBlueprint's:",
-          "body": "Klanten en makelaars delen de Storyboard Player (met 15 hoofdstukken) met familie of kopers ter goedkeuring, voordat ze de 4K-productie bestellen."
+          "lead": "Automatische Blueprints & Foto-Gelijkenis:",
+          "body": "Klanten genereren een ingesproken storyboard van 15 hoofdstukken, uploaden echte foto’s of kopen een 1080p MP4 en stoppen bij Offerte Aangevraagd"
         },
         {
-          "lead": "Belangrijkste vastgoed-add-on:",
-          "body": "Interactieve 8K 360°-kamerpanorama's, voor-en-na-beelden van renovaties, live-evenementen & synchronisatie met makelaars (EN/ES/JA/TH)"
+          "lead": "Offertegestuurde Productie met Budgetlimiet:",
+          "body": "Beoordeel scope, stel prijs en creditcap in en draai parallelle agents voor Memoires, Merk, Training of optionele 8K 360°-playbooks"
         },
         {
           "lead": "",
-          "body": "100% white-label intake, aangepaste domeinen & Enterprise-schaling"
+          "body": "100% white-label intake, eigen domein, multi-PM rechten & Enterprise BYOK"
         }
       ],
       "ctaPrimary": "Ontdek white-label studio's",
-      "ctaSecondary": "Live 8K 360°-tourdemo"
+      "ctaSecondary": "Bekijk White-Label Storefront"
     },
     "filterLabel": "Hieronder weergeven:",
     "filterAll": "Beide paden",
-    "filterSocial": "Traject 1: Social & Smart TV",
-    "filterWhiteLabel": "Traject 2: White-label & vastgoed"
+    "filterSocial": "Pad 1: Creators",
+    "filterWhiteLabel": "Pad 2: White-Label Studio’s"
   },
   "indieMonetization": {
     "eyebrow": "Traject 1 · Monetarisering via social media & smart-tv · Met automatisering",
@@ -5409,65 +5411,65 @@
     "pathBadge": "Traject 2 · White-label klantstudio's",
     "mobileStrip": {
       "blueprint": "Blueprint",
-      "express4k": "Express 4K",
-      "fullMotion": "Volledige bewegingsvrijheid",
+      "express4k": "Storyboard MP4 / Express",
+      "fullMotion": "Full Motion 4K",
       "netSuffix": "netto"
     },
-    "ladderDisclosureTitle": "White-label aanbodladder ($29 / $149 / $599) & berekening van credits",
-    "ladderDisclosureSubtitle": "80%–88% nettomarge · 0% omzetaandeel · Uitsplitsing: $149 (Pro) & $599 (Scale)",
-    "ladderEyebrow": "Unit-economie van de white-label studio · Klantaanbodladder van $29 / $149 / $599",
-    "ladderTitle": "Behoud een nettomarge van 80%–88% op self-service Blueprints, Express 4K & Full-Motion Films.",
+    "ladderDisclosureTitle": "Voorbeeld Klantpakketten ($49 / $129 / $750 Zelf Bepaald) & Marges",
+    "ladderDisclosureSubtitle": "83%–92% nettomarge · 0% commissie · vs. $149/mnd Pro & $599/mnd Scale platformkosten",
+    "ladderEyebrow": "Voorbeeld Klanttarieven ($49 / $129 / $750) · Los van SceneFlow-Platformabonnement",
+    "ladderTitle": "Behoud 83%–92% Nettomarge van Automatische Blueprints tot Offertegestuurde 4K-Producties",
     "zeroRevShare": "0% SceneFlow-omzetaandeel",
-    "creditTiersLink": "Creditniveaus ($149 Pro · $599 Scale) →",
+    "creditTiersLink": "Platformplannen ($149 Pro · $599 Scale) →",
     "tiers": [
       {
-        "price": "$29",
-        "offer": "Betaalde Blueprint-pas",
-        "badge": "Zelf-financierende leadmagneet",
-        "compute": "~$3,90 aan rekenkracht",
+        "price": "$49",
+        "offer": "Automatische Blueprint + Echtfoto-Pas",
+        "badge": "Voorbeeldprijs · Zelf-Financierende Intake",
+        "compute": "~$4 rekenkosten",
         "pm": "0 min PM ($0)",
-        "profit": "+$25 nettowinst",
-        "margin": "~86% marge",
-        "detail": "Geautomatiseerde klantintake, gestructureerde Blueprint- & Audience Resonance™-score. Kwalificeert kopers en levert tegoed op voor filmupgrades."
+        "profit": "+$45 nettowinst",
+        "margin": "~92% marge",
+        "detail": "Geautomatiseerde intake, verteld storyboard van 15 hoofdstukken, optionele echte klantfoto’s & AR-score. Stopt bij Offerte Aangevraagd vóór productiekosten."
       },
       {
-        "price": "$149",
-        "offer": "Express 4K-bioscoop / Tour met stilstaand beeld en audio",
-        "badge": "Voorbeeld van een white-label klant-storefrontniveau",
-        "compute": "~6 dollar aan rekenkracht",
-        "pm": "~15 min. PM (~$12)",
-        "profit": "+$131 nettowinst",
-        "margin": "~88% marge",
-        "detail": "Geautomatiseerde 4K-beelden (klaar op dezelfde dag), Ken Burns-bewegingseffecten, gekloonde of op de foto afgestemde AI-voice-over en stereomuziek — ideaal voor levensverhalen en snelle vastgoedpresentaties."
+        "price": "$129",
+        "offer": "1080p Storyboard MP4 / Express 4K Cut",
+        "badge": "Voorbeeldprijs · Dezelfde Dag Geleverd",
+        "compute": "~$7 rekenkosten",
+        "pm": "~15 min PM (~$12)",
+        "profit": "+$110 nettowinst",
+        "margin": "~85% marge",
+        "detail": "Instelbare losse 1080p Storyboard MP4 voor snelle events — of offerte-goedgekeurde Express 4K stills, stem en muziek op dezelfde dag."
       },
       {
-        "price": "$599",
-        "offer": "Full-motion 4K-film / Interactieve rondleiding",
-        "badge": "Door PM aangestuurd topsegment",
-        "compute": "~34 dollar aan rekenkracht",
-        "pm": "~90 min. PM (~$88)",
-        "profit": "+$477 nettowinst",
-        "margin": "~80% marge",
-        "detail": "Door een projectmanager aangestuurde Veo 3.1 full-motion scènes, hybride live-action montages, virtuele inrichting van de volledige ruimte & een begeleide interactieve vastgoedtour met nasynchronisatie in meer dan 70 talen."
+        "price": "$750",
+        "offer": "Full-Motion 4K-Productie op Offerte",
+        "badge": "Voorbeeldprijs · Vlaggenschip-Pakket",
+        "compute": "~$38 rekenkosten",
+        "pm": "~90 min PM (~$88)",
+        "profit": "+$624 nettowinst",
+        "margin": "~83% marge",
+        "detail": "Je beoordeelt de Blueprint, stelt prijs & harde creditcap in en draait parallelle agents, FlowDirector QA, Screening Room & 70+ talen."
       }
     ],
-    "previewStorefrontDemo": "Bekijk een voorbeeld van een white-label klanten-webshop ($149-demo) →",
+    "previewStorefrontDemo": "Bekijk Voorbeeld White-Label Storefront →",
     "previewStorefrontShort": "Bekijk een voorbeeld van een white-label klanten-storefront →",
     "proMath": {
-      "title": "$149/maand Operator Pro · 10.000 cr/maand",
+      "title": "Platformkosten: $149/mnd Operator Pro · 10.000 cr/mnd",
       "badge": "Bulkpakket van $0,0100/cr ontgrendeld",
-      "item1Lead": "Express 4K / Tour met stilstaande beelden en audio:",
-      "item1Body": "~600 cr (~$6–$9 aan creditkosten) + ~15 min. projectmanagement → $149 klanttarief = +$131 netto (~88% marge). De inbegrepen 10.000 cr/maand dekt ~16 klantorders ($2.384 bruto/maand).",
-      "item2Lead": "Full-motion 4K-film / Interactieve rondleiding:",
-      "item2Body": "~3.400 credits (~$34 aan creditkosten) + ~90 min. projectmanagement → $599 klanttarief = +$477 netto (~80% marge). Klantopdracht nr. 1 betaalt Operator Pro drie keer terug."
+      "item1Lead": "Storyboard MP4 / Express 4K Cut:",
+      "item1Body": "~700 cr (~$7) + ~15 min PM → $129 voorbeeldprijs = +$110 netto (~85% marge). 10.000 cr/mnd dekt ~14 opdrachten ($1.806/mnd omzet).",
+      "item2Lead": "Full-Motion 4K-Productie op Offerte:",
+      "item2Body": "~3.800 cr (~$38) + ~90 min PM → $750 voorbeeldprijs = +$624 netto (~83% marge). Opdracht #1 verdient Operator Pro 4× terug."
     },
     "scaleMath": {
-      "title": "$599/maand Agency Scale · 45.000 cr/maand",
+      "title": "Platformkosten: $599/mnd Agency Scale · 45.000 cr/mnd",
       "badge": "Stoelen voor 22:00 uur · Aangepast domein",
-      "item1Lead": "High-Volume Express Slate:",
-      "item1Body": "45.000 inbegrepen credits per maand (ca. $0,0133 per credit in bundelvorm) maken ca. 75 Express 4K-bestellingen mogelijk (à ca. 600 credits per stuk) tegen een klanttarief van $149, wat neerkomt op $11.175 bruto per maand bij een omzetdeling van 0%.",
-      "item2Lead": "Gevarieerd aanbod van luxe makelaars- en agentschapsdiensten:",
-      "item2Body": "10 Full-Motion 4K-tours (~34.000 cr à $599) + 18 Express-tours (~10.800 cr à $149) = $8.672/maand bruto, vóór tegoedaanvullingen van $250 / 25.000 cr ($0,0100/cr)."
+      "item1Lead": "Hoog Volume Express / Storyboard:",
+      "item1Body": "45.000 cr/mnd financiert ~64 Express-opdrachten (~700 cr) à $129 = $8.256/mnd omzet met 0% commissie.",
+      "item2Lead": "Gemengd Bureauportfolio:",
+      "item2Body": "9 Full-Motion 4K-films (~34.200 cr @ $750) + 15 Express-cuts (~10.500 cr @ $129) = $8.685/mnd omzet."
     },
     "realEstateHubEyebrow": "Gespecialiseerde white-label oplossingen · 8K 360°-tours voor vastgoed™ & Memoirs",
     "realEstateHubTitle": "Start een studio voor 8K 360°-vastgoedrondleidingen, een dienst voor levensverhalen of een onafhankelijk bureau.",
@@ -5510,7 +5512,8 @@
       "photosNeverTrainAi": "Foto's van klanten worden nooit gebruikt om AI te trainen."
     },
     "expand": "Uitvouwen",
-    "collapse": "Inklappen"
+    "collapse": "Inklappen",
+    "longformCraftDisclosureTitle": "Inspecteer Klantkwaliteit · 68-Min Levensverhaal & Vastgoed-Remodel"
   },
   "immersiveTour": {
     "eyebrowPrimary": "Optionele vastgoed-add-on · SceneFlow Immersive Tour™",
@@ -5647,7 +5650,7 @@
     "compareDisclosureBadge": "Tafel",
     "tableEyebrow": "Vergelijking van credit-niveaus (twee sporen) · Creators & White-label videostudio's",
     "tableTitle": "Vergelijk gebruikscredits, Continuity Vault-opslag en white-labelrechten",
-    "seeVspMargins": "Bekijk VSP-marges van $29 / $149 / $599 →",
+    "seeVspMargins": "Bekijk Voorbeeld-Klanttarieven & Marges →",
     "previewStorefront": "Bekijk een voorbeeld van een white-label klant-storefront →",
     "tableCols": {
       "tier": "Niveau",
@@ -5688,7 +5691,7 @@
         "price": "$149/maand ($1.490/jaar)",
         "credits": "10.000 cr/maand · $0,0100/cr bij afname in bulk",
         "vault": "150 GB · 25 klantportals",
-        "bestFor": "White-label portals, 4K Veo 3.1, 3 licenties, BYOK, 0% omzetdeling · Voorbeeld: ~600 credits (~$6–$9) voor een Express 4K-tour → $149 klanttarief (~88% netto); 10.000 credits zijn goed voor ~16 Express- of 3 Full-Motion-bestellingen ($599) per maand"
+        "bestFor": "White-label portalen, 4K Veo 3.1, 3 seats, BYOK, 0% comm. · Voorbeeld: ~700 cr (~$7) Express → $129 klantprijs (~85% netto); 10k cr dekt ~14 Express of 2–3 Full-Motion ($750)"
       },
       {
         "tier": "$599/maand Agency Scale",
@@ -5696,7 +5699,7 @@
         "price": "$599/maand ($5.990/jaar)",
         "credits": "45.000 cr/maand · $0,0100/cr bulk",
         "vault": "750 GB · Onbeperkte portals",
-        "bestFor": "Eigen domein, 10 PM/QA-licenties met kredietlimieten, prioriteitswachtrij voor 4K+ · Voorbeeld: 45k credits/maand is goed voor ca. 75 Express-tests ($149 = $11,1k bruto) of 10 Full-Motion-tests ($599) + 18 Express-tests ($8,6k bruto) vóór extra tegoedinkoop"
+        "bestFor": "Eigen domein, 10 PM/QA-seats met creditcaps, 4K+ prioriteit · Voorbeeld: 45k cr/mnd dekt ~64 Express ($129=$8.2k) of 9 Full-Motion ($750) + 15 Express ($8.6k)"
       }
     ],
     "creditGuideEyebrow": "Heldere gids over krediet · Ken de exacte kosten voordat u de dienst verleent",
@@ -5723,9 +5726,9 @@
         "note": "Wissel meer dan 70 voice-overtracks uit zonder de video opnieuw te renderen · 0 weergaven."
       }
     ],
-    "vspExampleLabel": "Voorbeeld: kredietkosten versus cliëntvergoeding",
-    "vspExamplePro": "~600 cr (~$6–$9) Express 4K-tour → $149 klanttarief (~88% netto). 10.000 cr/maand is goed voor ~16 Express- of 3 Full-Motion-opdrachten ($599).",
-    "vspExampleScale": "45.000 credits per maand (~$0,0133/credit + $0,0100/credit bulk) maken circa 75 Express- ($149) of 13 Full-Motion- ($599) klantopdrachten per maand mogelijk — goed voor een bruto-opbrengst van $8.000 tot meer dan $11.000.",
+    "vspExampleLabel": "Platformcredits vs. Eigen Voorbeeld-Klanttarieven",
+    "vspExamplePro": "~700 cr (~$7) Express / MP4 → $129 klanttarief (~85% netto). 10.000 cr/mnd dekt ~14 Express of 2–3 Full-Motion ($750).",
+    "vspExampleScale": "45.000 cr/mnd dekt ~64 Express ($129) of 11 Full-Motion ($750)/mnd — $8k+ omzet.",
     "showFewer": "Minder weergeven",
     "moreIncluded": "+{count} extra inbegrepen",
     "byokDisclosureTitleSuffix": "Aanvullende pakketten ($25–$250) & BYOK",
@@ -6047,5 +6050,56 @@
       "segmentsAriaLabel": "Doorloop van workflowsegmenten",
       "scrubberAriaLabel": "Schuifregelaar voor de hoofdstuk-tijdlijn"
     }
+  },
+  "perspectiveAnchor": {
+    "ariaLabel": "Eén AI-productieplatform, twee perspectieven",
+    "badge": "Eén Platform · Twee Perspectieven",
+    "headlineLead": "Gebouwd voor",
+    "headlineAccent": "Creators & White-Label Videodienstverleners.",
+    "definition": "SceneFlow is een cloud AI-film- en videoproductiestudio ontworpen voor lange continuïteit — direct gebruikt door Creators om films en series te publiceren, of white-label door Videodienstverleners als onzichtbare klant-productie-engine.",
+    "creator": {
+      "eyebrow": "Perspectief 1 · Direct Studiogebruik",
+      "title": "Onafhankelijke Creators & Filmmakers",
+      "badge": "100% IP-Eigendom",
+      "summary": "Jij bent regisseur en uitgever. Zet een idee of script om in consistente series, documentaires, films en videopodcasts — zonder losse prompttools.",
+      "bullets": [
+        "Produceer films van 1+ uur, series met afleveringen, documentaires & geautomatiseerde videopodcasts",
+        "Vergrendel personages, stemmen & sets eenmalig in je Seriebijbel en Continuity Vault",
+        "Verdien via YouTube Smart TV, sponsoring, lidmaatschappen & FAST-licenties (100% IP)"
+      ],
+      "ctaPrimary": "Ontdek Creator-Pad",
+      "ctaSecondary": "Bekijk 6 Genre-Voorbeelden"
+    },
+    "provider": {
+      "eyebrow": "Perspectief 2 · B2B Studio-Backend",
+      "title": "White-Label Videodienstverleners",
+      "badge": "0% Omzetdeling",
+      "summary": "Klanten zien alleen jouw merk, domein en prijzen — nooit SceneFlow. Automatiseer intake en storyboard-goedkeuring, maak offertes op jouw voorwaarden en schaal met harde budgetgrenzen.",
+      "bullets": [
+        "Geautomatiseerde intake onder eigen merk, vertelde storyboards, echte klantfoto’s & optionele 1080p MP4",
+        "Productiefase na offerte-akkoord met harde creditlimieten voor voorspelbare marges",
+        "Lever videomemoires, merkfilms, trainingen & specialisaties met 0% SceneFlow-commissie"
+      ],
+      "ctaPrimary": "Ontdek White-Label-Pad",
+      "ctaSecondary": "Vergelijk Platformplannen"
+    },
+    "pillars": [
+      {
+        "label": "Vaste Cast & Leeftijd",
+        "detail": "Dezelfde gezichten & kleding van scène 1 tot 100"
+      },
+      {
+        "label": "Consistente Sets & Props",
+        "detail": "Hergebruik locaties, werelden & objecten per aflevering"
+      },
+      {
+        "label": "70+ Talen Nasynchronisatie",
+        "detail": "Native stemmen, lipsync & muziek vanuit één master"
+      },
+      {
+        "label": "Autopiloot + Shotcontrole",
+        "detail": "Agents produceren; stuur elk frame bij wanneer je wilt"
+      }
+    ]
   }
 }

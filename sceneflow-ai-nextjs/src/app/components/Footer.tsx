@@ -28,12 +28,11 @@ export function Footer() {
     ],
     resources: [
       { name: trNav('howToMonetize', 'How to Monetize'), href: '#monetize' },
-      { name: trNav('footerSocialSmartTv', 'Social Media & Smart TV'), href: '#indie-creator-monetization' },
+      { name: trNav('footerSocialSmartTv', 'Creators · Films, Series & Podcasts'), href: '#indie-creator-monetization' },
       {
         name: trNav('whiteLabelStudios', trNav('videoServices', 'White-Label Studios')),
         href: '#white-label-studios',
       },
-      { name: trNav('immersiveTourFull', 'SceneFlow Immersive Tour™'), href: '#immersive-tour' },
       { name: tFilmmakers('badge'), href: '#for-filmmakers' },
       { name: tNav('trustSafety'), href: '#trust-safety' },
     ],

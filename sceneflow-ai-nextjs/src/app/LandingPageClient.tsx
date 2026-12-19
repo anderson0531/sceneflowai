@@ -10,6 +10,7 @@ import {
   DualTrackGatewayStrip,
   type MonetizeTrackFilter,
 } from '@/components/landing/DualTrackGatewayStrip'
+import { PerspectiveIdentityStrip } from '@/components/landing/PerspectiveIdentityStrip'
 import { BlueprintStoryboardSpotlight } from '@/components/landing/BlueprintStoryboardSpotlight'
 import { SeriesToPromoWalkthroughSection } from '@/components/landing/SeriesToPromoWalkthroughSection'
 import { HowItWorksThreeStepSection } from '@/components/landing/HowItWorksThreeStepSection'
@@ -20,7 +21,6 @@ import {
 } from '@/components/landing/SceneProductionLineSection'
 import type { ProductionStageId } from '@/config/landing/sceneProductionLine'
 import ProductionExamplesSection from '@/components/landing/ProductionExamplesSection'
-import { LongformCinemaCraftShowcase } from '@/components/showcase/LongformCinemaCraftShowcase'
 import { IndieCreatorMonetizationSection } from '@/components/landing/IndieCreatorMonetizationSection'
 import { VideoServicesSpotlightSection } from '@/components/landing/VideoServicesSpotlightSection'
 import KeyFeaturesSection from '@/components/landing/KeyFeaturesSection'
@@ -35,7 +35,6 @@ import { FounderSection } from './components/FounderSection'
 import { FinalCTA } from './components/FinalCTA'
 import { Footer } from './components/Footer'
 import { isPrelaunchAccessModeEnabled } from '@/lib/billing/prelaunchAccess'
-import { resolveClientPortalLocale } from '@/lib/intake/clientPortalCopy'
 
 const FloatingCTA = dynamic(() => import('@/components/landing/FloatingCTA'), { ssr: false })
 const ExitIntentPopup = dynamic(() => import('@/components/landing/ExitIntentPopup'), { ssr: false })
@@ -50,6 +49,7 @@ const WHITE_LABEL_MONETIZE_HASHES = new Set([
   'white-label-studio',
   'video-services',
   'immersive-tour',
+  'longform-differentiation',
 ])
 const STUDIO_DEEP_DIVE_HASHES = new Set([
   'studio-tour',
@@ -67,6 +67,18 @@ export default function LandingPageClient() {
   // Deep-dive 4-room tour, 5-stage pipeline console & Studio Atlas collapse behind a clean toggle + /walkthrough CTA
   const [showStudioDeepDive, setShowStudioDeepDive] = useState(false)
   const [selectedPipelineStage, setSelectedPipelineStage] = useState<ProductionStageId>('prep')
+
+  const handleSelectPerspective = (track: 'social' | 'whitelabel', targetId?: string) => {
+    setMonetizeTrack(track)
+    if (typeof window !== 'undefined' && targetId) {
+      window.history.replaceState(null, '', `#${targetId}`)
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          document.getElementById(targetId)?.scrollIntoView({ behavior: 'smooth' })
+        })
+      })
+    }
+  }
 
   const handleSelectPipelineStage = (stageId: ProductionStageId) => {
     setSelectedPipelineStage(stageId)
@@ -130,35 +142,35 @@ export default function LandingPageClient() {
       {/* ACT 0 · HERO ("WOW") — Full-Bleed Cinematic 6-Genre Dubbed Trailer Showcase */}
       <ImaginePossibilitiesHero />
 
-      {/* ACT 1 · WHAT SCENEFLOW IS — Playable 6-Format Proof + Longform Continuity Craft */}
+      {/* ACT 1 · WHAT SCENEFLOW IS — Immediate 2-Perspective Identity Anchor + Playable 6-Format Proof */}
       <LandingActDivider
         id="what-is-sceneflow"
         actNumber={trAct('whatIs.actNumber', 'Act 01')}
         eyebrow={trAct('whatIs.eyebrow', 'What SceneFlow Is')}
         headline={trAct(
           'whatIs.headline',
-          'Continuity-Locked Long-Form Cinema — Not 10-Second Prompt Clips.'
+          'One AI Film & Video Production Studio — Built for Long-Form Continuity.'
         )}
         summary={trAct(
           'whatIs.summary',
-          'Inspect live 6-genre productions and see how SceneFlow locks characters, locations, wardrobe, and 70+ language dubbing across 1-hour+ films and multi-episode series.'
+          'Not a 10-second prompt clip app. Lock characters, locations, props, and 70+ language voices across entire films and series—used directly by Creators or white-labeled by Video Service Providers.'
         )}
         accent="cyan"
         showNvidiaBadge
         quickLinks={[
+          { id: 'perspective-anchor', label: trAct('whatIs.quickLinks.perspectives', '2 Perspectives') },
           { id: 'production-examples', label: trAct('whatIs.quickLinks.formats', '6 Playable Formats') },
-          { id: 'longform-differentiation', label: trAct('whatIs.quickLinks.continuity', 'Longform Continuity Craft') },
           { id: 'how-it-works', label: trAct('whatIs.quickLinks.howItWorks', 'Jump to How It Works') },
           { id: 'monetize', label: trAct('whatIs.quickLinks.monetize', 'Jump to How to Monetize') },
         ]}
       />
-      <ProductionExamplesSection />
-      <LongformCinemaCraftShowcase
-        variant="studio"
-        locale={resolveClientPortalLocale(locale)}
+      <PerspectiveIdentityStrip
+        activeTrack={monetizeTrack}
+        onSelectPerspective={handleSelectPerspective}
       />
+      <ProductionExamplesSection />
 
-      {/* ACT 2 · HOW SCENEFLOW WORKS — Crisp 3-Step Visual Flow + Live 30-Min Blueprint Player + On-Demand Deep Dive */}
+      {/* ACT 2 · HOW SCENEFLOW WORKS — 3-Step Visual Flow First, Then Uncut Concept → Promo Proof & 30-Min Blueprint */}
       <LandingActDivider
         id="how-it-works"
         actNumber={trAct('howItWorks.actNumber', 'Act 02')}
@@ -173,22 +185,22 @@ export default function LandingPageClient() {
         )}
         accent="violet"
         quickLinks={[
-          { id: 'full-walkthrough-proof', label: trAct('howItWorks.quickLinks.fullWalkthrough', 'Live Concept → Promo Proof') },
           { id: 'how-it-works-steps', label: trAct('howItWorks.quickLinks.threeSteps', '3-Step Workflow') },
           { id: 'scene-production-line', label: trAct('howItWorks.quickLinks.productionLine', '5-Stage Pipeline') },
+          { id: 'full-walkthrough-proof', label: trAct('howItWorks.quickLinks.fullWalkthrough', 'Live Concept → Promo Proof') },
           { id: 'shared-blueprint-player', label: trAct('howItWorks.quickLinks.storyboard', '30-Min Storyboard') },
           { id: 'studio-tour', label: trAct('howItWorks.quickLinks.studioTour', 'Full Studio Tour') },
         ]}
       />
-      <SeriesToPromoWalkthroughSection locale={locale} />
       <HowItWorksThreeStepSection
         showDeepDive={showStudioDeepDive}
         onToggleDeepDive={() => setShowStudioDeepDive((prev) => !prev)}
         onSelectPipelineStage={handleSelectPipelineStage}
       />
+      <SeriesToPromoWalkthroughSection locale={locale} />
       <BlueprintStoryboardSpotlight />
 
-      {/* Legacy hash anchors preserved cleanly even while deep-dive breakdown is collapsed */}
+      {/* Legacy hash anchors preserved cleanly even while deep-dive or Path 2 sections are collapsed */}
       {!showStudioDeepDive ? (
         <div aria-hidden className="sr-only">
           <span id="studio-tour" />
@@ -204,17 +216,27 @@ export default function LandingPageClient() {
       )}
       <StudioAcademyGuaranteeStrip />
 
-      {/* ACT 3 · HOW TO MONETIZE SCENEFLOW — Unified Dual-Path Gateway (1 Active Deep-Dive Track at a Time) */}
+      {/* ACT 3 · HOW TO MONETIZE SCENEFLOW — Unified 2-Perspective Gateway (1 Active Deep-Dive Track at a Time) */}
       <DualTrackGatewayStrip
         activeTrack={monetizeTrack}
         onSelectTrack={setMonetizeTrack}
       />
 
-      {/* Path 1 · Social Media & Smart TV Monetization (Cinematic, Documentary & Automated Podcast Series) */}
+      {/* Path 1 · Independent Creators & Filmmakers (Cinematic, Documentary & Automated Podcast Series) */}
       {showSocialMonetize ? <IndieCreatorMonetizationSection /> : null}
 
-      {/* Path 2 · White-Label Client Studios (Video Memoirs, Real Estate + 8K 360° Hub Link, Training & Brand) */}
-      {showWhiteLabelMonetize ? <VideoServicesSpotlightSection /> : null}
+      {/* Path 2 · White-Label Video Service Providers (Branded Intake, Quote Gate, Vertical Playbooks & Longform Craft) */}
+      {showWhiteLabelMonetize ? (
+        <VideoServicesSpotlightSection />
+      ) : (
+        <div aria-hidden className="sr-only">
+          <span id="white-label-studios" />
+          <span id="white-label-studio" />
+          <span id="video-services" />
+          <span id="immersive-tour" />
+          <span id="longform-differentiation" />
+        </div>
+      )}
 
       {/* ACT 4 · CREDIT PRICING, TRUST & ACTION */}
       <PricingCredits />

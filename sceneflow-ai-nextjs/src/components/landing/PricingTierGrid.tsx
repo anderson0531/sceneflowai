@@ -329,20 +329,20 @@ export function PricingTierGrid({
               {isVspTrack && (
                 <div className="mb-4 rounded-xl border border-emerald-400/25 bg-emerald-950/30 px-3 py-2.5 text-[11px] leading-snug text-emerald-100/95">
                   <div className="font-bold uppercase tracking-wider text-[10px] text-emerald-300 mb-1">
-                    {trX('vspExampleLabel', 'Credit-Cost vs. Client-Fee Example')}
+                    {trX('vspExampleLabel', 'Platform Credits vs. Example Client Fees You Set')}
                   </div>
                   {plan.id === 'pro' ? (
                     <p className="m-0 text-slate-200">
                       {trX(
                         'vspExamplePro',
-                        '~600 cr (~$6–$9) Express 4K tour → $149 client fee (~88% net). 10,000 cr/mo fuels ~16 Express or 3 Full-Motion ($599) orders.'
+                        '~700 cr (~$7) Express / Storyboard MP4 → $129 example client fee (~85% net). 10,000 cr/mo fuels ~14 Express or 2–3 Full-Motion ($750) orders.'
                       )}
                     </p>
                   ) : (
                     <p className="m-0 text-slate-200">
                       {trX(
                         'vspExampleScale',
-                        '45,000 cr/mo (~$0.0133/cr + $0.0100/cr bulk) fuels ~75 Express ($149) or 13 Full-Motion ($599) client jobs/mo — $8k–$11k+ gross.'
+                        '45,000 cr/mo (~$0.0133/cr + $0.0100/cr bulk) fuels ~64 Express ($129) or 11 Full-Motion ($750) client jobs/mo — $8k+ gross.'
                       )}
                     </p>
                   )}

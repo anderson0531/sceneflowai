@@ -38,9 +38,9 @@ const SOCIAL_SERIES_FORMATS = [
 
 const WHITE_LABEL_VERTICALS = [
   'Video Memoirs',
-  'Real Estate + 8K 360° Tours™',
+  'Brand & Promo Films',
   'Training & SOPs',
-  'Brand Films',
+  'Property & Event Tours',
 ] as const
 
 export function DualTrackGatewayStrip({
@@ -140,7 +140,7 @@ export function DualTrackGatewayStrip({
           <p className="max-w-3xl text-xs leading-relaxed text-slate-300 sm:text-base">
             {tr(
               'subtitle',
-              'Scale recurring Cinematic, Documentary & Podcast series for automated Social Media & Smart TV monetization — or operate a 100% White-Label Client Video Studio delivering Video Memoirs, Real Estate 8K 360° Tours, and Training films with zero SceneFlow revenue share.'
+              'Produce recurring Cinematic, Documentary & Podcast series as an independent Creator — or operate a 100% White-Label Video Service Provider studio delivering client films, memoirs, training, brand stories, and specialty vertical packages with zero SceneFlow revenue share.'
             )}
           </p>
 
@@ -156,7 +156,7 @@ export function DualTrackGatewayStrip({
           <button
             type="button"
             role="tab"
-            title={tr('mobileTabSocial', 'Social & Smart TV')}
+            title={tr('mobileTabSocial', 'Creators')}
             aria-selected={mobileCard === 'social'}
             onClick={() => selectMobileCard('social')}
             className={`inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-lg px-2.5 py-2 text-xs font-bold transition-colors cursor-pointer ${
@@ -166,7 +166,7 @@ export function DualTrackGatewayStrip({
             }`}
           >
             <Tv className="h-3.5 w-3.5 shrink-0 text-indigo-300" aria-hidden />
-            <span>{tr('mobileTabSocial', 'Social & Smart TV')}</span>
+            <span>{tr('mobileTabSocial', 'Creators')}</span>
           </button>
           <button
             type="button"
@@ -187,7 +187,7 @@ export function DualTrackGatewayStrip({
 
         {/* Clean Typographic 2-Path Architecture (zero decorative placeholder images) */}
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 lg:gap-6">
-          {/* Path 1: Social Media &amp; Smart TV Monetization (With Automation) */}
+          {/* Path 1: Creators & Indie Studios (Social Media & Smart TV Monetization With Automation) */}
           <div
             data-testid="monetize-path-social"
             className={`flex-col justify-between rounded-2xl border p-5 sm:p-7 transition-colors ${
@@ -204,7 +204,7 @@ export function DualTrackGatewayStrip({
                   </div>
                   <div>
                     <span className="text-[10px] font-bold uppercase tracking-wider text-indigo-300">
-                      {tr('social.eyebrow', 'Path 1 · Social Media & Smart TV Monetization')}
+                      {tr('social.eyebrow', 'Path 1 · Creators · Social Media & Smart TV Monetization')}
                     </span>
                     <h3 className="text-lg font-bold text-white sm:text-xl">
                       {tr('social.title', 'Cinematic, Documentary & Podcast Series')}
@@ -294,7 +294,7 @@ export function DualTrackGatewayStrip({
             </div>
           </div>
 
-          {/* Path 2: White-Label Client Studios (Video Memoir, Real Estate, Training, Brand) */}
+          {/* Path 2: White-Label Video Service Providers (Client Production Backend) */}
           <div
             data-testid="monetize-path-whitelabel"
             className={`flex-col justify-between rounded-2xl border p-5 sm:p-7 transition-colors ${
@@ -311,10 +311,10 @@ export function DualTrackGatewayStrip({
                   </div>
                   <div>
                     <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-300">
-                      {tr('whitelabel.eyebrow', 'Path 2 · White-Label Client Studios (VSPs)')}
+                      {tr('whitelabel.eyebrow', 'Path 2 · White-Label Video Service Providers')}
                     </span>
                     <h3 className="text-lg font-bold text-white sm:text-xl">
-                      {tr('whitelabel.title', 'Video Memoirs, Real Estate & Brand Studios')}
+                      {tr('whitelabel.title', 'Branded Client Production Studio')}
                     </h3>
                   </div>
                 </div>
@@ -339,7 +339,7 @@ export function DualTrackGatewayStrip({
               <p className="mt-4 text-xs leading-relaxed text-slate-300 sm:text-sm">
                 {tr(
                   'whitelabel.description',
-                  'Use SceneFlow as your invisible backend with bulk credit tiers, 80%–88% net margins, and branded client portals for Video Memoirs, Real Estate 8K 360° Immersive Tours™, Training/SOPs, and Brand Films.'
+                  'Use SceneFlow as your invisible backend with bulk credit tiers, 80%–88% net margins, and 100% branded client portals across Video Memoirs, Brand Films, Training/SOPs, and specialty verticals.'
                 )}
               </p>
 
@@ -348,11 +348,11 @@ export function DualTrackGatewayStrip({
                   <Compass className="mt-0.5 h-3.5 w-3.5 shrink-0 text-cyan-400" aria-hidden />
                   <span>
                     <strong className="text-white">
-                      {tr('whitelabel.bullets.0.lead', 'Automated Self-Service Blueprints:')}
+                      {tr('whitelabel.bullets.0.lead', 'Automated Client Blueprints & Photo Likeness:')}
                     </strong>{' '}
                     {tr(
                       'whitelabel.bullets.0.body',
-                      'Clients & agents share the 15-chapter Storyboard Player with family or buyers for signoff before ordering 4K production'
+                      'Clients generate a narrated 15-chapter storyboard, optionally upload real photos or buy a 1080p Storyboard MP4, and stop cleanly at Quote Requested'
                     )}
                   </span>
                 </li>
@@ -360,11 +360,11 @@ export function DualTrackGatewayStrip({
                   <Building2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-400" aria-hidden />
                   <span>
                     <strong className="text-white">
-                      {tr('whitelabel.bullets.1.lead', 'Real Estate Flagship Add-On:')}
+                      {tr('whitelabel.bullets.1.lead', 'Quote-Gated, Budget-Capped Production:')}
                     </strong>{' '}
                     {tr(
                       'whitelabel.bullets.1.body',
-                      'Interactive 8K 360° Room Panoramas, Before/After Remodels, Live Events & EN/ES/JA/TH Agent Sync'
+                      'Review scope, set your client price and credit caps, then run parallel Production Agents across Memoirs, Brand, Training, or optional Real Estate 8K 360° playbooks'
                     )}
                   </span>
                 </li>
@@ -373,7 +373,7 @@ export function DualTrackGatewayStrip({
                   <span>
                     {tr(
                       'whitelabel.bullets.2.body',
-                      '100% white-label intake, custom domains & BYOK Enterprise scaling'
+                      '100% white-label intake, custom domains, multi-PM RBAC & BYOK Enterprise scaling'
                     )}
                   </span>
                 </li>
@@ -392,11 +392,11 @@ export function DualTrackGatewayStrip({
                 <ArrowRight className="h-4 w-4 shrink-0" aria-hidden />
               </button>
               <Link
-                href="/tour/demo"
+                href={locale && locale !== 'en' ? `/showcase?lang=${encodeURIComponent(locale)}` : '/showcase'}
                 className="inline-flex flex-1 sm:flex-initial items-center justify-center gap-1.5 rounded-xl border border-cyan-400/40 bg-cyan-500/15 px-3.5 py-2.5 text-xs sm:text-sm font-semibold text-cyan-100 transition-colors hover:bg-cyan-500/25"
               >
-                <Compass className="h-4 w-4 shrink-0 text-cyan-300" aria-hidden />
-                <span>{tr('whitelabel.ctaSecondary', 'Live 8K 360° Tour Demo')}</span>
+                <Sparkles className="h-4 w-4 shrink-0 text-cyan-300" aria-hidden />
+                <span>{tr('whitelabel.ctaSecondary', 'Preview Branded Storefront')}</span>
               </Link>
             </div>
           </div>
@@ -415,10 +415,10 @@ export function DualTrackGatewayStrip({
             >
               {(
                 [
-                  { id: 'social', label: tr('filterSocial', 'Path 1: Social & Smart TV') },
+                  { id: 'social', label: tr('filterSocial', 'Path 1: Creators') },
                   {
                     id: 'whitelabel',
-                    label: tr('filterWhiteLabel', 'Path 2: White-Label & Real Estate'),
+                    label: tr('filterWhiteLabel', 'Path 2: White-Label Studios'),
                   },
                   { id: 'all', label: tr('filterAll', 'Both Paths') },
                 ] as const

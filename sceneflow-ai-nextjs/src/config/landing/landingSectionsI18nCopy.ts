@@ -22,14 +22,15 @@ export const NAV_EXTRAS_COPY = {
   howItWorks: 'How It Works',
   howToMonetize: 'How to Monetize',
   longformBlueprint: 'Longform Blueprint',
+  twoPerspectives: 'Creators & White-Label Studios',
   overviewWhatItIs: 'Overview · What SceneFlow Is',
   threeStepWorkflow: '3-Step Workflow (Autopilot + Control)',
   blueprint30Min: '30-Min Blueprint Storyboard',
   productionLine10: '5-Stage Scene Pipeline',
   studioAtlasAndFeatures: 'Interactive Studio Atlas & Features',
-  overviewMonetize: 'Overview · Two Automated Paths',
-  socialSmartTvSub: 'Social Media & Smart TV (Cinematic · Docs · Podcasts)',
-  whiteLabelSub: 'White-Label Studios (Memoirs & Real Estate)',
+  overviewMonetize: 'Overview · Two Perspectives',
+  socialSmartTvSub: 'Creators · Films, Series, Docs & Podcasts',
+  whiteLabelSub: 'White-Label Video Service Providers',
   immersiveTourSub: 'Immersive Tour™ (8K 360° Panoramas)',
   immersiveTourShort: 'Immersive Tour™',
   immersiveTourFull: 'SceneFlow Immersive Tour™ (8K 360°)',
@@ -40,8 +41,63 @@ export const NAV_EXTRAS_COPY = {
   footerWhatItIs: 'What SceneFlow Is',
   footerHowItWorks: 'How SceneFlow Works',
   footerStudioAtlas: 'Interactive Studio Atlas',
-  footerSocialSmartTv: 'Social Media & Smart TV',
+  footerSocialSmartTv: 'Creators · Films, Series & Podcasts',
   footerAboutLeadership: 'About & Leadership',
+} as const
+
+export const PERSPECTIVE_ANCHOR_COPY = {
+  ariaLabel: 'One AI Production Platform, Two Perspectives',
+  badge: 'One Platform · Two Perspectives',
+  headlineLead: 'Built for',
+  headlineAccent: 'Creators & White-Label Video Service Providers.',
+  definition:
+    'SceneFlow is a cloud AI film and video production studio engineered for long-form continuity—used directly by Creators to publish original films and series, or white-labeled by Video Service Providers as their invisible client production engine.',
+  creator: {
+    eyebrow: 'Perspective 1 · Direct Studio Use',
+    title: 'Independent Creators & Filmmakers',
+    badge: 'Own 100% IP',
+    summary:
+      'You are the director and publisher. Turn a concept or script into continuity-locked series, documentaries, movies, and video podcasts—without juggling fragmented prompt tools.',
+    bullets: [
+      'Produce 1-hour+ films, episodic series, documentaries & automated video podcasts',
+      'Lock characters, voices & sets once in your Series Bible and Continuity Vault',
+      'Monetize across YouTube Smart TV, sponsorships, memberships & FAST licensing (100% IP)',
+    ],
+    ctaPrimary: 'Explore Creator Path',
+    ctaSecondary: 'Watch 6 Genre Examples',
+  },
+  provider: {
+    eyebrow: 'Perspective 2 · B2B Studio Backend',
+    title: 'White-Label Video Service Providers',
+    badge: '0% Rev Share',
+    summary:
+      'Your clients see your brand, domain, and pricing—never SceneFlow. Automate client intake and storyboard approvals, quote production on your terms, and scale delivery with built-in budget guardrails.',
+    bullets: [
+      'Automated branded client intake, narrated storyboards, photo-likeness & optional 1080p MP4s',
+      'Quote-gated Production Stage with hard credit caps so you control pricing and margins',
+      'Deliver client memoirs, brand films, training & specialty verticals with 0% SceneFlow rev share',
+    ],
+    ctaPrimary: 'Explore White-Label Studio Path',
+    ctaSecondary: 'Compare Platform Plans',
+  },
+  pillars: [
+    {
+      label: 'Locked Cast & Aging',
+      detail: 'Same faces & wardrobes from scene 1 to 100',
+    },
+    {
+      label: 'Consistent Sets & Props',
+      detail: 'Reuse rooms, worlds & objects across episodes',
+    },
+    {
+      label: '70+ Language Dubbing',
+      detail: 'Native voices, lip-sync & score from one master',
+    },
+    {
+      label: 'Autopilot + Shot Control',
+      detail: 'Agents run production; override any frame anytime',
+    },
+  ],
 } as const
 
 export const HERO_EXTRAS_COPY = {
@@ -55,10 +111,11 @@ export const LANDING_ACTS_COPY = {
   whatIs: {
     actNumber: 'Act 01',
     eyebrow: 'What SceneFlow Is',
-    headline: 'Continuity-Locked Long-Form Cinema — Not 10-Second Prompt Clips.',
+    headline: 'One AI Film & Video Production Studio — Built for Long-Form Continuity.',
     summary:
-      'Inspect live 6-genre productions and see how SceneFlow locks characters, locations, wardrobe, and 70+ language dubbing across 1-hour+ films and multi-episode series.',
+      'Not a 10-second prompt clip app. Lock characters, locations, props, and 70+ language voices across entire films and series—used directly by Creators or white-labeled by Video Service Providers.',
     quickLinks: {
+      perspectives: '2 Perspectives',
       formats: '6 Playable Formats',
       continuity: 'Longform Continuity Craft',
       howItWorks: 'Jump to How It Works',
@@ -168,8 +225,8 @@ export const BLUEPRINT_SPOTLIGHT_COPY = {
       body: 'Generate an automated Blueprint and immediately share the Storyboard Player link with family and friends—everyone watches, listens, and adds memories before final film production.',
     },
     {
-      title: 'White-Label Agencies & Agents',
-      body: 'Self-service Blueprints let real estate agents and agencies share a narrated visual storyboard directly with clients for fast signoff before purchasing full 4K production.',
+      title: 'White-Label Video Service Providers',
+      body: 'Deliver automated branded storyboards—with optional customer photo-likeness iterations and downloadable 1080p Storyboard MP4s—then stop at Quote Requested before committing full production spend.',
     },
   ],
   ctaPrimary: 'Experience a Live Shared Blueprint Player',
@@ -253,11 +310,11 @@ export const MONETIZE_HUB_COPY = {
   titleLead: 'Turn One Production Engine Into',
   titleAccent: 'Two Automated Revenue Models.',
   subtitle:
-    'Scale recurring Cinematic, Documentary & Podcast series for automated Social Media & Smart TV monetization — or operate a 100% White-Label Client Video Studio delivering Video Memoirs, Real Estate 8K 360° Tours, and Training films with zero SceneFlow revenue share.',
-  mobileTabSocial: 'Social & Smart TV',
+    'Produce recurring Cinematic, Documentary & Podcast series as an independent Creator — or operate a 100% White-Label Video Service Provider studio delivering client films, memoirs, training, brand stories, and specialty vertical packages with zero SceneFlow revenue share.',
+  mobileTabSocial: 'Creators',
   mobileTabWhiteLabel: 'White-Label Studios',
   social: {
-    eyebrow: 'Path 1 · Social Media & Smart TV Monetization',
+    eyebrow: 'Path 1 · Creators · Social Media & Smart TV Monetization',
     title: 'Cinematic, Documentary & Podcast Series',
     badge: 'With Automation',
     formats: [
@@ -282,42 +339,42 @@ export const MONETIZE_HUB_COPY = {
         body: 'Audience Resonance™ story QA built to protect YPP monetization & Ad RPM',
       },
     ],
-    ctaPrimary: 'Explore Social & Smart TV Path',
+    ctaPrimary: 'Explore Creator Path',
     ctaSecondary: 'View Credit Pricing',
   },
   whitelabel: {
-    eyebrow: 'Path 2 · White-Label Client Studios (VSPs)',
-    title: 'Video Memoirs, Real Estate & Brand Studios',
+    eyebrow: 'Path 2 · White-Label Video Service Providers',
+    title: 'Branded Client Production Studio',
     badge: '0% Rev Share',
     formats: [
       'Video Memoirs',
-      'Real Estate + 8K 360° Tours™',
+      'Brand & Promo Films',
       'Training & SOPs',
-      'Brand Films',
+      'Property & Event Tours',
     ],
     description:
-      'Use SceneFlow as your invisible backend with bulk credit tiers, 80%–88% net margins, and branded client portals for Video Memoirs, Real Estate 8K 360° Immersive Tours™, Training/SOPs, and Brand Films.',
+      'Use SceneFlow as your invisible backend with bulk credit tiers, 80%–88% net margins, and 100% branded client portals across Video Memoirs, Brand Films, Training/SOPs, and specialty verticals.',
     bullets: [
       {
-        lead: 'Automated Self-Service Blueprints:',
-        body: 'Clients & agents share the 15-chapter Storyboard Player with family or buyers for signoff before ordering 4K production',
+        lead: 'Automated Client Blueprints & Photo Likeness:',
+        body: 'Clients generate a narrated 15-chapter storyboard, optionally upload real photos or buy a 1080p Storyboard MP4, and stop cleanly at Quote Requested',
       },
       {
-        lead: 'Real Estate Flagship Add-On:',
-        body: 'Interactive 8K 360° Room Panoramas, Before/After Remodels, Live Events & EN/ES/JA/TH Agent Sync',
+        lead: 'Quote-Gated, Budget-Capped Production:',
+        body: 'Review scope, set your client price and credit caps, then run parallel Production Agents across Memoirs, Brand, Training, or optional Real Estate 8K 360° playbooks',
       },
       {
         lead: '',
-        body: '100% white-label intake, custom domains & BYOK Enterprise scaling',
+        body: '100% white-label intake, custom domains, multi-PM RBAC & BYOK Enterprise scaling',
       },
     ],
     ctaPrimary: 'Explore White-Label Studios',
-    ctaSecondary: 'Live 8K 360° Tour Demo',
+    ctaSecondary: 'Preview Branded Storefront',
   },
   filterLabel: 'Show Below:',
   filterAll: 'Both Paths',
-  filterSocial: 'Path 1: Social & Smart TV',
-  filterWhiteLabel: 'Path 2: White-Label & Real Estate',
+  filterSocial: 'Path 1: Creators',
+  filterWhiteLabel: 'Path 2: White-Label Studios',
 } as const
 
 export const INDIE_MONETIZATION_COPY = {
@@ -491,74 +548,76 @@ export const VIDEO_SERVICES_EXTRAS_COPY = {
   pathBadge: 'Path 2 · White-Label Client Studios',
   mobileStrip: {
     blueprint: 'Blueprint',
-    express4k: 'Express 4K',
-    fullMotion: 'Full Motion',
+    express4k: 'Storyboard MP4 / Express',
+    fullMotion: 'Full Motion 4K',
     netSuffix: 'net',
   },
-  ladderDisclosureTitle: 'White-Label Offer Ladder ($29 / $149 / $599) & Credit Math',
+  ladderDisclosureTitle: 'Example Client Offer Ladder ($49 / $129 / $750 You Set) & Margin Math',
   ladderDisclosureSubtitle:
-    '80%–88% net margin · 0% SceneFlow rev share · $149 Pro & $599 Scale breakdown',
-  ladderEyebrow: 'White-Label Studio Unit Economics · $29 / $149 / $599 Client Offer Ladder',
+    '83%–92% net margin · 0% SceneFlow rev share · vs. $149/mo Pro & $599/mo Scale platform cost',
+  ladderEyebrow: 'Example Client Fees You Set ($49 / $129 / $750) · Separate From SceneFlow SaaS Pricing',
   ladderTitle:
-    'Keep 80%–88% Net Margin Across Self-Serve Blueprints, Express 4K & Full-Motion Films',
+    'Keep 83%–92% Net Margin From Automated Blueprints to Quote-Gated 4K Productions',
   zeroRevShare: '0% SceneFlow Revenue Share',
-  creditTiersLink: 'Credit Tiers ($149 Pro · $599 Scale) →',
+  creditTiersLink: 'SceneFlow Platform Plans ($149 Pro · $599 Scale) →',
   tiers: [
     {
-      price: '$29',
-      offer: 'Paid Blueprint Pass',
-      badge: 'Self-Funding Lead Magnet',
-      compute: '~$3.90 compute',
+      price: '$49',
+      offer: 'Automated Blueprint + Photo-Likeness Pass',
+      badge: 'Example Client Fee · Self-Funding Intake',
+      compute: '~$4 compute',
       pm: '0 min PM ($0)',
-      profit: '+$25 net profit',
-      margin: '~86% margin',
+      profit: '+$45 net profit',
+      margin: '~92% margin',
       detail:
-        'Automated client intake, structured Blueprint & Audience Resonance™ score. Qualifies buyers and credits toward film upgrades.',
+        'Automated client intake, 15-chapter narrated storyboard, optional real photo likeness iteration & AR check. Stops cleanly at Quote Requested before you commit render budget.',
     },
     {
-      price: '$149',
-      offer: 'Express 4K Cinema / Stills+Audio Tour',
-      badge: 'Sample White-Label Client Storefront Tier',
-      compute: '~$6 compute',
+      price: '$129',
+      offer: '1080p Storyboard MP4 / Express 4K Cut',
+      badge: 'Example Client Fee · Same-Day Deliverable',
+      compute: '~$7 compute',
       pm: '~15 min PM (~$12)',
-      profit: '+$131 net profit',
-      margin: '~88% margin',
+      profit: '+$110 net profit',
+      margin: '~85% margin',
       detail:
-        'Same-day automated 4K frames, Ken Burns motion, cloned or photo-matched AI voiceover & stereo score — ideal for memoirs & fast real estate tours.',
+        'Provider-configurable standalone 1080p Storyboard MP4 for quick events—or quote-approved Express 4K stills, cloned voiceover & score ready the same day.',
     },
     {
-      price: '$599',
-      offer: 'Full-Motion 4K Film / Interactive Tour',
-      badge: 'PM-Directed Flagship Tier',
-      compute: '~$34 compute',
+      price: '$750',
+      offer: 'Quote-Gated Full-Motion 4K Production',
+      badge: 'Example Client Fee · Flagship Package',
+      compute: '~$38 compute',
       pm: '~90 min PM (~$88)',
-      profit: '+$477 net profit',
-      margin: '~80% margin',
+      profit: '+$624 net profit',
+      margin: '~83% margin',
       detail:
-        'PM-directed Veo 3.1 full-motion scenes, live-action hybrid cuts, 4-wall virtual staging & hosted Interactive Property Tour with 70+ language dubs.',
+        'You review the Blueprint, set client price & hard credit caps, then run parallel Production Agents, FlowDirector QA, Screening Room signoff & 70+ language dubs.',
     },
   ],
-  previewStorefrontDemo: 'Preview a Sample White-Label Client Storefront ($149 Demo) →',
+  previewStorefrontDemo: 'Preview a Sample White-Label Client Storefront →',
   previewStorefrontShort: 'Preview a Sample White-Label Client Storefront →',
+  longformCraftDisclosureTitle:
+    'Inspect Client Deliverable Proof · 68-Min Life Story & Real Estate Remodel Craft',
   proMath: {
-    title: '$149/mo Operator Pro · 10,000 cr/mo',
+    title: 'Platform Cost: $149/mo Operator Pro · 10,000 cr/mo',
     badge: '$0.0100/cr Bulk Pack Unlocked',
-    item1Lead: 'Express 4K / Stills+Audio Tour:',
+    item1Lead: 'Storyboard MP4 / Express 4K Cut:',
     item1Body:
-      '~600 cr (~$6–$9 credit cost) + ~15 min PM → $149 client fee = +$131 net (~88% margin). Included 10,000 cr/mo covers ~16 client orders ($2,384 gross/mo).',
-    item2Lead: 'Full-Motion 4K Film / Interactive Tour:',
+      '~700 cr (~$7 credit cost) + ~15 min PM → $129 example client fee = +$110 net (~85% margin). Included 10,000 cr/mo covers ~14 orders ($1,806 gross/mo).',
+    item2Lead: 'Quote-Gated Full-Motion 4K Film:',
     item2Body:
-      '~3,400 cr (~$34 credit cost) + ~90 min PM → $599 client fee = +$477 net (~80% margin). Client Order #1 pays for Operator Pro 3× over.',
+      '~3,800 cr (~$38 credit cost) + ~90 min PM → $750 example client fee = +$624 net (~83% margin). Client Order #1 pays for Operator Pro 4× over.',
   },
   scaleMath: {
-    title: '$599/mo Agency Scale · 45,000 cr/mo',
+    title: 'Platform Cost: $599/mo Agency Scale · 45,000 cr/mo',
     badge: '10 PM Seats · Custom Domain',
-    item1Lead: 'High-Volume Express Slate:',
+    item1Lead: 'High-Volume Express / Storyboard Slate:',
     item1Body:
-      '45,000 included cr/mo (~$0.0133/cr bundled) fuels ~75 Express 4K orders (~600 cr each) at $149 client fee = $11,175/mo gross on 0% SceneFlow rev share.',
-    item2Lead: 'Mixed Luxury Brokerage & Agency Slate:',
+      '45,000 included cr/mo (~$0.0133/cr bundled) fuels ~64 Express orders (~700 cr each) at $129 client fee = $8,256/mo gross on 0% SceneFlow rev share.',
+    item2Lead: 'Mixed Agency & Brokerage Slate:',
     item2Body:
-      '10 Full-Motion 4K tours (~34,000 cr @ $599) + 18 Express tours (~10,800 cr @ $149) = $8,672/mo gross before $250 / 25,000 cr ($0.0100/cr) top-ups.',
+      '9 Full-Motion 4K films (~34,200 cr @ $750) + 15 Express cuts (~10,500 cr @ $129) = $8,685/mo gross before $250 / 25,000 cr ($0.0100/cr) top-ups.',
   },
   modularAddons: {
     disclosureTitle: 'Modular White-Label Add-Ons (Extra Tours, Vault & Seats)',
@@ -744,11 +803,11 @@ export const PRICING_EXTRAS_COPY = {
   noMonthlyBill: 'No monthly bill · 12-month credit shelf life',
   annualSaveSuffix: '/yr · 2 months free',
   creditsPayg: 'Credits (PAYG)',
-  vspExampleLabel: 'Credit-Cost vs. Client-Fee Example',
+  vspExampleLabel: 'Platform Credits vs. Example Client Fees You Set',
   vspExamplePro:
-    '~600 cr (~$6–$9) Express 4K tour → $149 client fee (~88% net). 10,000 cr/mo fuels ~16 Express or 3 Full-Motion ($599) orders.',
+    '~700 cr (~$7) Express / Storyboard MP4 → $129 example client fee (~85% net). 10,000 cr/mo fuels ~14 Express or 2–3 Full-Motion ($750) orders.',
   vspExampleScale:
-    '45,000 cr/mo (~$0.0133/cr + $0.0100/cr bulk) fuels ~75 Express ($149) or 13 Full-Motion ($599) client jobs/mo — $8k–$11k+ gross.',
+    '45,000 cr/mo (~$0.0133/cr + $0.0100/cr bulk) fuels ~64 Express ($129) or 11 Full-Motion ($750) client jobs/mo — $8k+ gross.',
   showFewer: 'Show fewer',
   moreIncluded: '+{count} more included',
   byokDisclosureTitleSuffix: 'Add-On Packs ($25–$250) & BYOK',
@@ -759,7 +818,7 @@ export const PRICING_EXTRAS_COPY = {
   compareDisclosureBadge: 'Table',
   tableEyebrow: 'Two-Track Credit Tier Comparison · Creators & White-Label Video Studios',
   tableTitle: 'Compare Usage Credits, Continuity Vault Storage & White-Label Rights',
-  seeVspMargins: 'See $29 / $149 / $599 VSP Margins →',
+  seeVspMargins: 'See Example Client Fees & Margins →',
   previewStorefront: 'Preview a Sample White-Label Client Storefront →',
   tableCols: {
     tier: 'Tier',
@@ -801,7 +860,7 @@ export const PRICING_EXTRAS_COPY = {
       credits: '10,000 cr/mo · $0.0100/cr bulk',
       vault: '150 GB · 25 client portals',
       bestFor:
-        'White-label portals, 4K Veo 3.1, 3 seats, BYOK, 0% rev share · Example: ~600 cr (~$6–$9) Express 4K tour → $149 client fee (~88% net); 10k cr fuels ~16 Express or 3 Full-Motion ($599) orders/mo',
+        'White-label portals, 4K Veo 3.1, 3 seats, BYOK, 0% rev share · Example: ~700 cr (~$7) Express cut → $129 example client fee (~85% net); 10k cr fuels ~14 Express or 2–3 Full-Motion ($750) orders/mo',
     },
     {
       tier: '$599/mo Agency Scale',
@@ -810,7 +869,7 @@ export const PRICING_EXTRAS_COPY = {
       credits: '45,000 cr/mo · $0.0100/cr bulk',
       vault: '750 GB · Unlimited portals',
       bestFor:
-        'Custom Domain, 10 PM/QA seats with credit caps, 4K+ priority queue · Example: 45k cr/mo fuels ~75 Express ($149 = $11.1k gross) or 10 Full-Motion ($599) + 18 Express ($8.6k gross) before bulk top-ups',
+        'Custom Domain, 10 PM/QA seats with credit caps, 4K+ priority queue · Example: 45k cr/mo fuels ~64 Express ($129 = $8.2k gross) or 9 Full-Motion ($750) + 15 Express ($8.6k gross) before bulk top-ups',
     },
   ],
   creditGuideEyebrow: 'Plain-English Credit Guide · Know Exact Cost Before You Render',

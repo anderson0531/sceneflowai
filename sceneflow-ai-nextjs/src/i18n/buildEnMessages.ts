@@ -75,6 +75,7 @@ import {
   LANDING_ACTS_COPY,
   MONETIZE_HUB_COPY,
   NAV_EXTRAS_COPY,
+  PERSPECTIVE_ANCHOR_COPY,
   PRICING_EXTRAS_COPY,
   PRODUCTION_EXAMPLES_EXTRAS_COPY,
   PROOF_WALKTHROUGH_COPY,
@@ -92,7 +93,7 @@ export function buildEnMessages() {
     metadata: {
       title: 'SceneFlow Studio — AI Film & White-Label Video Production OS',
       description:
-        'Direct feature-length AI films, multi-episode series, documentaries, and white-label client productions with locked character continuity, 8K 360° tours, and 70+ language dubbing.',
+        'SceneFlow is an AI film and video production studio engineered for long-form continuity—used by Creators to produce films, series, and podcasts, and by White-Label Video Service Providers to deliver branded client productions in 70+ languages.',
     },
     nav: {
       ...NAV_EXTRAS_COPY,
@@ -167,6 +168,7 @@ export function buildEnMessages() {
       ...HERO_EXTRAS_COPY,
     },
     landingActs: LANDING_ACTS_COPY,
+    perspectiveAnchor: PERSPECTIVE_ANCHOR_COPY,
     proofWalkthrough: PROOF_WALKTHROUGH_COPY,
     howItWorksSimple: HOW_IT_WORKS_SIMPLE_COPY,
     productionExamplesExtras: PRODUCTION_EXAMPLES_EXTRAS_COPY,

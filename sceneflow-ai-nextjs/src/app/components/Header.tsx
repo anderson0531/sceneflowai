@@ -45,7 +45,7 @@ export function Header() {
   const whatItIsLabel = tr('whatItIs', 'What It Is')
   const howItWorksLabel = tr('howItWorks', 'How It Works')
   const monetizeLabel = tr('howToMonetize', 'How to Monetize')
-  const blueprintNavLabel = tr('longformBlueprint', 'Longform Blueprint')
+  const perspectivesNavLabel = tr('twoPerspectives', 'Creators & White-Label Studios')
   const whiteLabelStudiosLabel = tr(
     'whiteLabelStudios',
     tr('videoServices', 'White-Label Studios')
@@ -84,8 +84,8 @@ export function Header() {
     if (typeof window === 'undefined' || typeof IntersectionObserver === 'undefined') return
     const sectionPairs: Array<{ elId: string; navId: string }> = [
       { elId: 'what-is-sceneflow', navId: 'what-is-sceneflow' },
+      { elId: 'perspective-anchor', navId: 'what-is-sceneflow' },
       { elId: 'production-examples', navId: 'what-is-sceneflow' },
-      { elId: 'longform-differentiation', navId: 'what-is-sceneflow' },
       { elId: 'how-it-works', navId: 'how-it-works' },
       { elId: 'how-it-works-steps', navId: 'how-it-works' },
       { elId: 'shared-blueprint-player', navId: 'how-it-works' },
@@ -95,6 +95,7 @@ export function Header() {
       { elId: 'monetize', navId: 'monetize' },
       { elId: 'indie-creator-monetization', navId: 'monetize' },
       { elId: 'white-label-studios', navId: 'monetize' },
+      { elId: 'longform-differentiation', navId: 'monetize' },
       { elId: 'immersive-tour', navId: 'monetize' },
       { elId: 'pricing', navId: 'credit-pricing' },
       { elId: 'credit-pricing', navId: 'credit-pricing' },
@@ -261,13 +262,13 @@ export function Header() {
                       <Sparkles className="w-4 h-4 mr-2 text-cyan-400" />
                       <span>{tr('overviewWhatItIs', 'Overview · What SceneFlow Is')}</span>
                     </DropdownMenuItem>
+                    <DropdownMenuItem onClick={() => scrollToSection('perspective-anchor')} className="cursor-pointer">
+                      <Film className="w-4 h-4 mr-2 text-emerald-400" />
+                      <span>{perspectivesNavLabel}</span>
+                    </DropdownMenuItem>
                     <DropdownMenuItem onClick={() => scrollToSection('production-examples')} className="cursor-pointer">
                       <Clapperboard className="w-4 h-4 mr-2 text-cyan-400" />
                       <span>{t('productionExamples')}</span>
-                    </DropdownMenuItem>
-                    <DropdownMenuItem onClick={() => scrollToSection('longform-differentiation')} className="cursor-pointer">
-                      <Film className="w-4 h-4 mr-2 text-emerald-400" />
-                      <span>{blueprintNavLabel}</span>
                     </DropdownMenuItem>
                   </DropdownMenuContent>
                 </DropdownMenu>
@@ -349,20 +350,16 @@ export function Header() {
                   <DropdownMenuContent align="start" className="landing-surface w-72 bg-slate-950/95 border-white/15 text-slate-100 backdrop-blur-xl">
                     <DropdownMenuItem onClick={() => scrollToSection('monetize')} className="cursor-pointer">
                       <TrendingUp className="w-4 h-4 mr-2 text-emerald-400" />
-                      <span>{tr('overviewMonetize', 'Overview · Two Automated Paths')}</span>
+                      <span>{tr('overviewMonetize', 'Overview · Two Perspectives')}</span>
                     </DropdownMenuItem>
                     <DropdownMenuSeparator className="bg-white/10" />
                     <DropdownMenuItem onClick={() => scrollToSection('indie-creator-monetization')} className="cursor-pointer">
                       <Tv className="w-4 h-4 mr-2 text-indigo-400" />
-                      <span>{tr('socialSmartTvSub', 'Social Media & Smart TV (Cinematic · Docs · Podcasts)')}</span>
+                      <span>{tr('socialSmartTvSub', 'Creators · Films, Series, Docs & Podcasts')}</span>
                     </DropdownMenuItem>
                     <DropdownMenuItem onClick={() => scrollToSection('white-label-studios')} className="cursor-pointer">
                       <Briefcase className="w-4 h-4 mr-2 text-emerald-400" />
-                      <span>{tr('whiteLabelSub', 'White-Label Studios (Memoirs & Real Estate)')}</span>
-                    </DropdownMenuItem>
-                    <DropdownMenuItem onClick={() => { window.location.href = '/for/real-estate' }} className="cursor-pointer">
-                      <Compass className="w-4 h-4 mr-2 text-cyan-400" />
-                      <span>{tr('immersiveTourSub', 'Immersive Tour™ (8K 360° Panoramas)')}</span>
+                      <span>{tr('whiteLabelSub', 'White-Label Video Service Providers')}</span>
                     </DropdownMenuItem>
                   </DropdownMenuContent>
                 </DropdownMenu>
@@ -557,13 +554,13 @@ export function Header() {
                     <Sparkles className="w-4 h-4 text-cyan-400" />
                     {whatItIsLabel}
                   </button>
+                  <button type="button" onClick={() => scrollToSection('perspective-anchor')} className="flex items-center gap-2 text-emerald-200 hover:text-white hover:bg-emerald-500/15 transition-colors cursor-pointer font-medium text-sm text-left py-2 px-3 rounded-lg">
+                    <Film className="w-4 h-4 text-emerald-400" />
+                    {perspectivesNavLabel}
+                  </button>
                   <button type="button" onClick={() => scrollToSection('production-examples')} className="flex items-center gap-2 text-gray-200 hover:text-white hover:bg-slate-800/60 transition-colors cursor-pointer font-medium text-sm text-left py-2 px-3 rounded-lg">
                     <Clapperboard className="w-4 h-4 text-sf-primary" />
                     {t('productionExamples')}
-                  </button>
-                  <button type="button" onClick={() => scrollToSection('longform-differentiation')} className="flex items-center gap-2 text-emerald-200 hover:text-white hover:bg-emerald-500/15 transition-colors cursor-pointer font-medium text-sm text-left py-2 px-3 rounded-lg">
-                    <Film className="w-4 h-4 text-emerald-400" />
-                    {blueprintNavLabel}
                   </button>
 
                   <p className="px-3 pt-2.5 pb-0.5 text-[10px] font-bold uppercase tracking-[0.18em] text-violet-300/80">
@@ -595,15 +592,11 @@ export function Header() {
                   </button>
                   <button type="button" onClick={() => scrollToSection('indie-creator-monetization')} className="flex items-center gap-2 text-indigo-200 hover:text-white hover:bg-indigo-500/15 transition-colors cursor-pointer font-medium text-sm text-left py-2 px-3 rounded-lg">
                     <Tv className="w-4 h-4 text-indigo-400" />
-                    {tr('socialSmartTvSub', 'Social Media & Smart TV (Cinematic · Docs · Podcasts)')}
+                    {tr('socialSmartTvSub', 'Creators · Films, Series, Docs & Podcasts')}
                   </button>
                   <button type="button" onClick={() => scrollToSection('white-label-studios')} className="flex items-center gap-2 text-emerald-200 hover:text-white hover:bg-emerald-500/15 transition-colors cursor-pointer font-medium text-sm text-left py-2 px-3 rounded-lg">
                     <Briefcase className="w-4 h-4 text-emerald-400" />
                     {whiteLabelStudiosLabel}
-                  </button>
-                  <button type="button" onClick={() => { setIsMobileMenuOpen(false); window.location.href = '/for/real-estate' }} className="flex items-center gap-2 text-cyan-200 hover:text-white hover:bg-cyan-500/15 transition-colors cursor-pointer font-medium text-sm text-left py-2 px-3 rounded-lg">
-                    <Compass className="w-4 h-4 text-cyan-400" />
-                    {tr('immersiveTourFull', 'SceneFlow Immersive Tour™ (8K 360°)')}
                   </button>
 
                   <p className="px-3 pt-2.5 pb-0.5 text-[10px] font-bold uppercase tracking-[0.18em] text-slate-400">

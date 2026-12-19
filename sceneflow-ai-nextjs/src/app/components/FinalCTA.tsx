@@ -60,15 +60,15 @@ export function FinalCTA() {
               </Link>
             )}
             <a
-              href="#studio-tour"
+              href="#how-it-works"
               onClick={(e) => {
                 e.preventDefault()
                 if (typeof window !== 'undefined') {
-                  window.history.replaceState(null, '', '#studio-tour')
+                  window.history.replaceState(null, '', '#how-it-works')
                   window.dispatchEvent(new HashChangeEvent('hashchange'))
                 }
                 requestAnimationFrame(() => {
-                  document.getElementById('studio-tour')?.scrollIntoView({ behavior: 'smooth' })
+                  document.getElementById('how-it-works')?.scrollIntoView({ behavior: 'smooth' })
                 })
               }}
               className="inline-flex items-center justify-center w-full sm:w-auto rounded-xl border border-purple-500/40 px-8 py-3.5 text-base font-semibold text-purple-200 hover:bg-purple-500/10 transition-colors cursor-pointer"

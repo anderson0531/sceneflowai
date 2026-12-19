@@ -3,10 +3,10 @@
  */
 
 export const HERO_COPY = {
-  eyebrow: 'AUTOMATED LONG-FORM AI VIDEO PRODUCTION ENGINE · USAGE CREDITS · 14 UI LANGUAGES',
-  headline: 'Automated Long-Form AI Video Production for Creators & White-Label Studios.',
+  eyebrow: 'AI FILM & VIDEO PRODUCTION STUDIO · CREATORS & WHITE-LABEL PROVIDERS',
+  headline: 'Direct Full-Length AI Films & Client Videos — Automated From Script to 4K.',
   subheadline:
-    'SceneFlow is an automated long-form AI video production engine powered by usage credits—built for creators producing continuity-locked 1-hour+ films and series, and for white-label video studios delivering high-margin client productions worldwide.',
+    'One continuity-locked studio from script to 4K master in 70+ languages. Produce original films and series as a Creator—or power a 100% white-label client video business.',
   ctaPrimaryLaunch: 'Launch Studio ($9)',
   ctaSupportingLine:
     'The all-in-one studio to craft, export, and distribute your stories. Download a master and ship anywhere — or publish long-form cuts and chapters to {longForm}, and promote trailers on {shorts}.',
@@ -242,11 +242,11 @@ export const SLOT_MACHINE_HEADER = {
 export const FINAL_CTA_COPY = {
   title: 'Built for the stories that have to hold.',
   subtitle:
-    'Start directing or delivering client films today from the $9 Explorer plan — or leave your email for January 2027 1.0 release news.',
+    'Produce continuity-locked films and series as a Creator—or launch a white-label client studio today starting with the $9 Explorer test flight.',
   cta: 'Explore plans',
   requestPreLaunchAccess: 'Request Pre-Launch Access',
   ctaSecondary: 'See how it works',
-  ctaSecondaryHref: '#two-modes',
+  ctaSecondaryHref: '#how-it-works',
 } as const
 
 /** Payment processor — name consistently for MoR compliance */

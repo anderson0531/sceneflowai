@@ -1530,7 +1530,7 @@
   },
   "metadata": {
     "title": "SceneFlow Studio - Criação de vídeo com IA",
-    "description": "Transforme suas ideias em vídeos profissionais com automação de fluxo de trabalho impulsionada por IA"
+    "description": "SceneFlow é um estúdio de produção de cinema e vídeo com IA criado para continuidade em formato longo: usado por Criadores para produzir filmes, séries e podcasts, e por Provedores de Vídeo White-Label para entregar produções de clientes em mais de 70 idiomas."
   },
   "nav": {
     "overview": "Visão geral",
@@ -1565,9 +1565,9 @@
     "blueprint30Min": "Storyboard do Blueprint (30 minutos)",
     "productionLine10": "Pipeline de cena em 5 etapas",
     "studioAtlasAndFeatures": "Atlas e Recursos do Interactive Studio",
-    "overviewMonetize": "Visão geral · Dois caminhos automatizados",
-    "socialSmartTvSub": "Redes Sociais e Smart TV (Cinematográfico · Documentários · Podcasts)",
-    "whiteLabelSub": "Estúdios White-Label (Memórias e Mercado Imobiliário)",
+    "overviewMonetize": "Visão Geral · Duas Perspectivas",
+    "socialSmartTvSub": "Criadores · Filmes, Séries, Docs e Podcasts",
+    "whiteLabelSub": "Provedores de Vídeo White-Label",
     "immersiveTourSub": "Tour Imersivo™ (Panoramas 360° em 8K)",
     "immersiveTourShort": "Tour Imersivo™",
     "immersiveTourFull": "Tour Imersivo SceneFlow™ (8K 360°)",
@@ -1578,10 +1578,11 @@
     "footerWhatItIs": "O que é SceneFlow",
     "footerHowItWorks": "Como o SceneFlow funciona",
     "footerStudioAtlas": "Atlas de Estúdio Interativo",
-    "footerSocialSmartTv": "Redes sociais e Smart TV",
+    "footerSocialSmartTv": "Criadores · Filmes, Séries e Podcasts",
     "footerAboutLeadership": "Sobre e Liderança",
     "requestAccess": "Solicitar acesso",
-    "threeStepWorkflow": "Fluxo em 3 Etapas (Piloto Automático + Controle)"
+    "threeStepWorkflow": "Fluxo em 3 Etapas (Piloto Automático + Controle)",
+    "twoPerspectives": "Criadores e Estúdios White-Label"
   },
   "floatingNav": {
     "whoItsFor": "Caminhos",
@@ -2505,9 +2506,9 @@
     }
   },
   "hero": {
-    "eyebrow": "Criado para filmes longos de +1 hora e séries em múltiplos episódios · Muito além de clipes curtos de IA",
-    "headline": "Dirija filmes e séries de +1 hora. Não clipes de 5 segundos.",
-    "subheadline": "Se você consegue imaginar uma história, pode dirigir um filme de +1 hora ou uma série em vários episódios—sem precisar de experiência técnica em cinema ou engenharia de prompts. O SceneFlow cria o Blueprint, trava a continuidade de elenco em várias idades, locações e contexto histórico, reproduz o corte completo narrado e finaliza o master em 4K.",
+    "eyebrow": "ESTÚDIO DE PRODUÇÃO DE CINEMA E VÍDEO COM IA · CRIADORES E WHITE-LABEL",
+    "headline": "Dirija Filmes de IA e Vídeos para Clientes — Automatizados do Roteiro ao 4K.",
+    "subheadline": "Um estúdio com continuidade travada do roteiro ao master 4K em mais de 70 idiomas. Produza filmes e séries originais como Criador—ou opere um negócio de vídeo 100% white-label para clientes.",
     "ctaPrimaryLaunch": "Launch Studio (US$ 9)",
     "ctaSupportingLine": "O estúdio completo para criar, exportar e distribuir suas histórias. Baixe um master e envie para qualquer lugar — ou publique cortes de longa duração e capítulos no {longForm} e promova trailers no {shorts}.",
     "ctaNetworkInvite": "Projetos de destaque podem se candidatar à rede SceneFlow, de acesso exclusivo mediante convite.",
@@ -4847,11 +4848,11 @@
   },
   "finalCta": {
     "title": "Feito para as histórias que precisam perdurar.",
-    "subtitle": "Comece a dirigir ou entregar filmes para clientes hoje a partir do plano Explorer de $9 — ou deixe seu e-mail para as novidades da versão 1.0 em janeiro de 2027.",
+    "subtitle": "Produza filmes e séries contínuos como Criador—ou lance seu estúdio white-label hoje começando pelo teste Explorer de $9.",
     "cta": "Explore planos",
     "requestPreLaunchAccess": "Solicitar Acesso Antecipado",
     "ctaSecondary": "Veja como funciona",
-    "ctaSecondaryHref": "#two-modes"
+    "ctaSecondaryHref": "#how-it-works"
   },
   "footer": {
     "description": "Produção de vídeo automatizada de ponta a ponta — do conceito ao master pronto para publicação. Um estúdio guiado: Series Room → Blueprint Room → Production Stage → Screening Room.",
@@ -4897,13 +4898,14 @@
     "whatIs": {
       "actNumber": "Ato 01",
       "eyebrow": "O que é o SceneFlow",
-      "headline": "Cinema de longa duração com continuidade preservada — não clipes de 10 segundos gerados por prompts.",
-      "summary": "Analise produções reais de seis gêneros e veja como o SceneFlow consolida personagens, locações, figurinos e dublagem em mais de 70 idiomas, abrangendo filmes com mais de uma hora de duração e séries de múltiplos episódios.",
+      "headline": "Um Estúdio de Produção de Cinema e Vídeo com IA — Feito para Continuidade Longa.",
+      "summary": "Não é um app de clipes de 10 segundos. Trave personagens, locações, objetos e vozes em 70+ idiomas em filmes e séries inteiros—usado por Criadores ou em white-label por Provedores de Vídeo.",
       "quickLinks": {
         "formats": "6 formatos jogáveis",
         "continuity": "A Arte da Continuidade em Narrativas Longas",
         "howItWorks": "Ir para Como funciona",
-        "monetize": "Ir para Como monetizar"
+        "monetize": "Ir para Como monetizar",
+        "perspectives": "2 Perspectivas"
       }
     },
     "howItWorks": {
@@ -5000,15 +5002,15 @@
     "scenarios": [
       {
         "title": "Criadores e Cineastas",
-        "body": "Transforme um pitch em um storyboard narrado e jogável de 15 capítulos em menos de 30 minutos — teste a receptividade da história com colaboradores ou apoiadores antes de investir em renderizações animadas em 4K."
+        "body": "Transforme um pitch em storyboard narrado de 15 capítulos em menos de 30 minutos e valide a história antes de gastar em renders 4K."
       },
       {
-        "title": "Autopublicação de Memórias e Histórias de Família",
-        "body": "Gere um esboço automatizado e compartilhe imediatamente o link do Storyboard Player com a família e os amigos — todos podem assistir, ouvir e adicionar memórias antes da produção final do filme."
+        "title": "Memórias e Projetos Familiares",
+        "body": "Gere um Blueprint automatizado e compartilhe o link do Reprodutor de Storyboard com a família para adicionar memórias antes da produção final."
       },
       {
-        "title": "Agências e Agentes White-Label",
-        "body": "Os Blueprints de autoatendimento permitem que corretores e imobiliárias compartilhem um storyboard visual narrado diretamente com os clientes para uma aprovação rápida, antes de adquirir a produção completa em 4K."
+        "title": "Provedores de Vídeo White-Label",
+        "body": "Entregue storyboards automatizados com sua marca—com iteração opcional por fotos reais e MP4 1080p—parando em Orçamento Solicitado antes de comprometer verba de produção."
       }
     ],
     "ctaPrimary": "Experimente um player Blueprint compartilhado e em tempo real.",
@@ -5270,11 +5272,11 @@
     "eyebrow": "Ato 03 · Como monetizar o SceneFlow · Um motor de crédito · Duas formas de construir",
     "titleLead": "Transforme um motor de produção em",
     "titleAccent": "Dois modelos de receita automatizados.",
-    "subtitle": "Escale séries recorrentes — cinematográficas, documentais e podcasts — para monetização automatizada em redes sociais e Smart TVs, ou opere um estúdio de vídeo para clientes em regime 100% *white-label*, entregando memórias em vídeo, tours imobiliários em 8K e 360°, e filmes de treinamento, sem qualquer participação na receita.",
-    "mobileTabSocial": "Social e Smart TV",
+    "subtitle": "Produza séries recorrentes de Cinema, Documentários e Podcasts como Criador independente — ou opere um estúdio 100% White-Label entregando filmes para clientes, memórias, treinamentos e verticais sem comissão para a SceneFlow.",
+    "mobileTabSocial": "Criadores",
     "mobileTabWhiteLabel": "Estúdios White-Label",
     "social": {
-      "eyebrow": "Caminho 1 · Monetização em Redes Sociais e Smart TVs",
+      "eyebrow": "Caminho 1 · Criadores · Monetização Social e Smart TV",
       "title": "Série cinematográfica, documental e podcast",
       "badge": "Com automação",
       "formats": [
@@ -5298,41 +5300,41 @@
           "body": "Controle de qualidade da história Audience Resonance™ criado para proteger a monetização do YPP e a RPM de anúncios"
         }
       ],
-      "ctaPrimary": "Explore o caminho da TV social e inteligente",
+      "ctaPrimary": "Explorar Caminho Criador",
       "ctaSecondary": "Ver preços de crédito"
     },
     "whitelabel": {
-      "eyebrow": "Caminho 2 · Estúdios clientes de marca branca (VSPs)",
-      "title": "Memórias em Vídeo, Estúdios Imobiliários e de Marca",
+      "eyebrow": "Caminho 2 · Provedores de Vídeo White-Label",
+      "title": "Estúdio de Produção de Clientes com Sua Marca",
       "badge": "0% de participação nos lucros",
       "formats": [
-        "Memórias em vídeo",
-        "Imóveis + Tours 8K 360°™",
-        "Treinamento e POPs",
-        "Filmes de marca"
+        "Memórias em Vídeo",
+        "Filmes de Marca e Promo",
+        "Treinamentos e SOPs",
+        "Tours e Eventos"
       ],
-      "description": "Use SceneFlow como seu back-end invisível com níveis de crédito em massa, margens líquidas de 80% a 88% e portais de clientes de marca para memórias em vídeo, tours imersivos 8K 360° de imóveis ™, treinamento/SOPs e filmes de marca.",
+      "description": "Use a SceneFlow como backend invisível com créditos em volume, margens líquidas de 80%–88% e portais 100% marca própria para Memórias, Filmes de Marca, Treinamentos/SOPs e verticais especializadas.",
       "bullets": [
         {
-          "lead": "Blueprints de autoatendimento automatizado:",
-          "body": "Clientes e agentes compartilham o Storyboard Player de 15 capítulos com familiares ou compradores para aprovação antes de encomendar a produção em 4K."
+          "lead": "Blueprints Automatizados e Fotos Reais:",
+          "body": "Clientes geram storyboard narrado de 15 capítulos, enviam fotos reais ou compram MP4 1080p, parando em Orçamento Solicitado"
         },
         {
-          "lead": "Complemento Principal para o Setor Imobiliário:",
-          "body": "Panoramas interativos de ambientes em 360° e 8K, comparativos de antes e depois de reformas, eventos ao vivo e sincronização de agentes (EN/ES/JA/TH)"
+          "lead": "Produção Orçada com Teto de Créditos:",
+          "body": "Revise o escopo, defina preço e teto de créditos e rode Agentes em paralelo para Memórias, Marca, Treinamentos ou verticais 8K 360°"
         },
         {
           "lead": "",
-          "body": "Processo de admissão 100% white-label, domínios personalizados e escalabilidade corporativa"
+          "body": "Captação 100% white-label, domínios próprios, RBAC multi-PM e BYOK corporativo"
         }
       ],
       "ctaPrimary": "Explore estúdios white-label",
-      "ctaSecondary": "Demonstração de tour 360° em 8K ao vivo"
+      "ctaSecondary": "Ver Vitrine White-Label"
     },
     "filterLabel": "Mostrar abaixo:",
     "filterAll": "Ambos os caminhos",
-    "filterSocial": "Caminho 1: Social e Smart TV",
-    "filterWhiteLabel": "Caminho 2: White-Label e Setor Imobiliário"
+    "filterSocial": "Caminho 1: Criadores",
+    "filterWhiteLabel": "Caminho 2: Estúdios White-Label"
   },
   "indieMonetization": {
     "eyebrow": "Caminho 1 · Monetização em Redes Sociais e Smart TVs · Com Automação",
@@ -5411,65 +5413,65 @@
     "pathBadge": "Caminho 2 · Estúdios White-Label para Clientes",
     "mobileStrip": {
       "blueprint": "Blueprint",
-      "express4k": "Express 4K",
-      "fullMotion": "Movimento Completo",
-      "netSuffix": "líquido"
+      "express4k": "Storyboard MP4 / Express",
+      "fullMotion": "Full Motion 4K",
+      "netSuffix": "líq."
     },
-    "ladderDisclosureTitle": "Escada de ofertas White-Label (US$ 29 / US$ 149 / US$ 599) e cálculo de créditos",
-    "ladderDisclosureSubtitle": "Margem líquida de 80%–88% · 0% de participação na receita (SceneFlow) · Detalhamento dos planos Pro (US$ 149) e Scale (US$ 599)",
-    "ladderEyebrow": "Economia Unitária de Estúdio White-Label · Escada de Ofertas para Clientes: US$ 29 / US$ 149 / US$ 599",
-    "ladderTitle": "Mantenha uma margem líquida de 80% a 88% em Blueprints de autoatendimento, Express 4K e filmes Full-Motion.",
+    "ladderDisclosureTitle": "Exemplo de Escada ao Cliente ($49 / $129 / $750 Você Define) e Margens",
+    "ladderDisclosureSubtitle": "83%–92% margem líquida · 0% comissão · vs. plataforma $149/mês Pro e $599/mês Scale",
+    "ladderEyebrow": "Preços de Exemplo ao Cliente ($49 / $129 / $750) · Separados da Assinatura SceneFlow",
+    "ladderTitle": "Mantenha 83%–92% de Margem Líquida de Blueprints Automatizados a Produções 4K Orçadas",
     "zeroRevShare": "Participação na receita de 0% (SceneFlow)",
-    "creditTiersLink": "Níveis de crédito (US$ 149 Pro · US$ 599 Scale) →",
+    "creditTiersLink": "Planos da Plataforma ($149 Pro · $599 Scale) →",
     "tiers": [
       {
-        "price": "US$ 29",
-        "offer": "Passe Blueprint Pago",
-        "badge": "Lead Magnet Autofinanciável",
-        "compute": "~US$ 3,90 em computação",
-        "pm": "0 min PM (US$ 0)",
-        "profit": "+$25 de lucro líquido",
-        "margin": "Margem de ~86%",
-        "detail": "Captação automatizada de clientes e pontuação estruturada Blueprint e Audience Resonance™. Qualifica compradores e gera créditos para upgrades de películas."
+        "price": "$49",
+        "offer": "Passe Blueprint Automatizado + Foto Real",
+        "badge": "Preço Exemplo · Captação Autofinanciada",
+        "compute": "~$4 computação",
+        "pm": "0 min PM ($0)",
+        "profit": "+$45 lucro líquido",
+        "margin": "~92% margem",
+        "detail": "Captação automatizada, storyboard narrado de 15 capítulos, iteração opcional com fotos reais e AR. Para em Orçamento Solicitado antes de comprometer verba de render."
       },
       {
-        "price": "US$ 149",
-        "offer": "Tour Express em Cinema 4K / Fotos e Áudio",
-        "badge": "Exemplo de Nível de Vitrine de Cliente White-Label",
-        "compute": "~US$ 6 em computação",
-        "pm": "~15 min PM (~US$ 12)",
-        "profit": "+$131 de lucro líquido",
-        "margin": "Margem de ~88%",
-        "detail": "Quadros em 4K automatizados no mesmo dia, efeito Ken Burns, narração por IA (voz clonada ou compatível com a imagem) e trilha sonora estéreo — ideal para memórias e tours imobiliários ágeis."
+        "price": "$129",
+        "offer": "Storyboard MP4 1080p / Corte Express 4K",
+        "badge": "Preço Exemplo · Entrega no Mesmo Dia",
+        "compute": "~$7 computação",
+        "pm": "~15 min PM (~$12)",
+        "profit": "+$110 lucro líquido",
+        "margin": "~85% margem",
+        "detail": "Storyboard MP4 1080p avulso configurável para eventos rápidos—ou corte Express 4K aprovado via orçamento com voz clonada e trilha no mesmo dia."
       },
       {
-        "price": "US$ 599",
-        "offer": "Filme em 4K com movimento fluido / Tour interativo",
-        "badge": "Categoria Principal sob Direção do Gerente de Produto",
-        "compute": "~US$ 34 em computação",
-        "pm": "~90 min PM (~US$ 88)",
-        "profit": "+$477 de lucro líquido",
-        "margin": "Margem de ~80%",
-        "detail": "Cenas em movimento total (Veo 3.1) sob gestão de PM, edições híbridas com *live-action*, ambientação virtual completa (*4-wall virtual staging*) e tour interativo do imóvel com locução em mais de 70 idiomas."
+        "price": "$750",
+        "offer": "Produção 4K Full-Motion Orçada",
+        "badge": "Preço Exemplo · Pacote Principal",
+        "compute": "~$38 computação",
+        "pm": "~90 min PM (~$88)",
+        "profit": "+$624 lucro líquido",
+        "margin": "~83% margem",
+        "detail": "Você revisa o Blueprint, define preço e teto rígido de créditos e executa Agentes paralelos, QA FlowDirector, Sala de Exibição e dublagens em 70+ idiomas."
       }
     ],
-    "previewStorefrontDemo": "Visualize uma demonstração de vitrine de cliente white-label (Demo de US$ 149) →",
+    "previewStorefrontDemo": "Ver Vitrine Exemplo White-Label →",
     "previewStorefrontShort": "Visualize um exemplo de vitrine de cliente white-label →",
     "proMath": {
-      "title": "US$ 149/mês Operator Pro · 10.000 cr/mês",
+      "title": "Custo Plataforma: $149/mês Operator Pro · 10.000 cr/mês",
       "badge": "Pacote em volume a US$ 0,0100/cr desbloqueado",
-      "item1Lead": "Tour Express 4K / Imagens Estáticas + Áudio:",
-      "item1Body": "~600 cr (custo de crédito de ~$6–$9) + ~15 min de PM → taxa de $149 para o cliente = +$131 líquidos (margem de ~88%). A franquia de 10.000 cr/mês cobre ~16 pedidos de clientes ($2.384 brutos/mês).",
-      "item2Lead": "Filme em 4K com movimento completo / Tour interativo:",
-      "item2Body": "~3.400 cr (custo de ~US$ 34 em créditos) + ~90 min de PM → US$ 599 (valor cobrado do cliente) = +US$ 477 líquidos (margem de ~80%). O primeiro pedido do cliente paga o Operator Pro três vezes."
+      "item1Lead": "Storyboard MP4 / Corte Express 4K:",
+      "item1Body": "~700 cr (~$7 custo) + ~15 min PM → $129 preço exemplo = +$110 líq. (~85% margem). 10.000 cr/mês cobrem ~14 pedidos ($1.806 brutos/mês).",
+      "item2Lead": "Produção 4K Full-Motion Orçada:",
+      "item2Body": "~3.800 cr (~$38 custo) + ~90 min PM → $750 preço exemplo = +$624 líq. (~83% margem). O Pedido #1 paga o Operator Pro 4×."
     },
     "scaleMath": {
-      "title": "US$ 599/mês Agency Scale · 45.000 créditos/mês",
+      "title": "Custo Plataforma: $599/mês Agency Scale · 45.000 cr/mês",
       "badge": "Assentos para as 22h · Domínio personalizado",
-      "item1Lead": "Seleção Expressa de Alto Volume:",
-      "item1Body": "45.000 créditos incluídos por mês (custo em pacote de ~US$ 0,0133/cr) viabilizam ~75 pedidos do Express 4K (~600 cr cada) a uma taxa de US$ 149 para o cliente = US$ 11.175/mês de receita bruta, com participação na receita de 0%.",
-      "item2Lead": "Seleção Mista de Corretoras e Agências de Luxo:",
-      "item2Body": "10 tours 4K Full-Motion (~34.000 cr a US$ 599) + 18 tours Express (~10.800 cr a US$ 149) = US$ 8.672/mês (receita bruta), antes das recargas de US$ 250 / 25.000 cr (US$ 0,0100/cr)."
+      "item1Lead": "Alto Volume Express / Storyboard:",
+      "item1Body": "45.000 cr/mês incluídos (~$0,0133/cr) cobrem ~64 pedidos Express (~700 cr cada) a $129 = $8.256/mês brutos com 0% comissão.",
+      "item2Lead": "Carteira Mista de Agência:",
+      "item2Body": "9 filmes 4K Full-Motion (~34.200 cr a $750) + 15 cortes Express (~10.500 cr a $129) = $8.685/mês brutos antes de recargas."
     },
     "realEstateHubEyebrow": "Verticais White-Label Dedicadas · Tours 360° 8K e Memórias Imobiliárias™",
     "realEstateHubTitle": "Lance um estúdio de tours imobiliários 360° em 8K, um serviço de memórias de vida ou uma agência independente.",
@@ -5512,7 +5514,8 @@
       "photosNeverTrainAi": "Fotos de clientes nunca são usadas para treinar IA."
     },
     "expand": "Expandir",
-    "collapse": "Recolher"
+    "collapse": "Recolher",
+    "longformCraftDisclosureTitle": "Inspecionar Entregáveis de Cliente · História de Vida 68 Min e Reforma Imobiliária"
   },
   "immersiveTour": {
     "eyebrowPrimary": "Complemento Imobiliário Opcional · SceneFlow Immersive Tour™",
@@ -5649,7 +5652,7 @@
     "compareDisclosureBadge": "Tabela",
     "tableEyebrow": "Comparação de Níveis de Crédito (Duas Categorias) · Criadores e Estúdios de Vídeo White-Label",
     "tableTitle": "Compare créditos de uso, armazenamento no Continuity Vault e direitos de marca branca (white-label).",
-    "seeVspMargins": "Veja as margens de US$ 29 / US$ 149 / US$ 599 do VSP →",
+    "seeVspMargins": "Ver Preços de Exemplo ao Cliente e Margens →",
     "previewStorefront": "Visualize um exemplo de vitrine de cliente white-label →",
     "tableCols": {
       "tier": "Nível",
@@ -5690,7 +5693,7 @@
         "price": "US$ 149/mês (US$ 1.490/ano)",
         "credits": "10.000 cr/mês · US$ 0,0100/cr em volume",
         "vault": "150 GB · 25 portais de cliente",
-        "bestFor": "Portais *white-label*, 4K (Veo 3.1), 3 licenças (BYOK), 0% de participação na receita · Exemplo: ~600 créditos (~US$ 6–US$ 9) para tour Express 4K → taxa de US$ 149 para o cliente (~88% líquido); 10 mil créditos viabilizam ~16 pedidos Express ou 3 pedidos Full-Motion (US$ 599) por mês."
+        "bestFor": "Portais white-label, 4K Veo 3.1, 3 assentos, BYOK, 0% comissão · Exemplo: ~700 cr (~$7) Express → $129 tarifa cliente (~85% líq.); 10k cr cobrem ~14 Express ou 2–3 Full-Motion ($750)/mês"
       },
       {
         "tier": "US$ 599/mês – Escala para Agências",
@@ -5698,7 +5701,7 @@
         "price": "US$ 599/mês (US$ 5.990/ano)",
         "credits": "45.000 cr/mês · US$ 0,0100/cr em grande volume",
         "vault": "750 GB · Portais ilimitados",
-        "bestFor": "Domínio personalizado, 10 licenças para PM/QA com limites de crédito, fila prioritária 4K+ · Exemplo: 45 mil créditos/mês viabilizam ~75 projetos Express (US$ 149 = US$ 11,1 mil brutos) ou 10 Full-Motion (US$ 599) + 18 Express (US$ 8,6 mil brutos) antes de recargas em lote."
+        "bestFor": "Domínio próprio, 10 assentos PM/QA com tetos de crédito, fila prioritária 4K+ · Exemplo: 45k cr/mês cobrem ~64 Express ($129 = $8.2k) ou 9 Full-Motion ($750) + 15 Express ($8.6k)"
       }
     ],
     "creditGuideEyebrow": "Guia de Crédito em Linguagem Simples · Saiba o Custo Exato Antes de Realizar o Serviço",
@@ -5725,9 +5728,9 @@
         "note": "Troque mais de 70 faixas de narração sem renderizar o vídeo novamente · 0 visualizações."
       }
     ],
-    "vspExampleLabel": "Exemplo: Custo do Crédito vs. Taxa Cobrada do Cliente",
-    "vspExamplePro": "~600 cr (~US$ 6–US$ 9) por tour Express 4K → US$ 149 de taxa para o cliente (~88% líquido). 10.000 cr/mês viabilizam ~16 pedidos Express ou 3 pedidos Full-Motion (US$ 599).",
-    "vspExampleScale": "45.000 créditos/mês (~US$ 0,0133/cr + US$ 0,0100/cr em volume) viabilizam cerca de 75 projetos Express (US$ 149) ou 13 projetos Full-Motion (US$ 599) para clientes por mês — gerando uma receita bruta de US$ 8 mil a mais de US$ 11 mil.",
+    "vspExampleLabel": "Créditos da Plataforma vs. Preços de Exemplo ao Cliente",
+    "vspExamplePro": "~700 cr (~$7) Express / Storyboard MP4 → $129 preço cliente (~85% líq.). 10.000 cr/mês cobrem ~14 Express ou 2–3 Full-Motion ($750).",
+    "vspExampleScale": "45.000 cr/mês (~$0,0133/cr + $0,0100/cr pacote) cobrem ~64 Express ($129) ou 11 Full-Motion ($750)/mês — $8k+ brutos.",
     "showFewer": "Mostrar menos",
     "moreIncluded": "Mais {count} incluídos",
     "byokDisclosureTitleSuffix": "Pacotes adicionais (US$ 25 – US$ 250) e BYOK",
@@ -6049,5 +6052,56 @@
       "segmentsAriaLabel": "Segmentos do fluxo de trabalho de passo a passo",
       "scrubberAriaLabel": "Cursor de navegação na linha do tempo de capítulos"
     }
+  },
+  "perspectiveAnchor": {
+    "ariaLabel": "Uma Plataforma de Produção com IA, Duas Perspectivas",
+    "badge": "Uma Plataforma · Duas Perspectivas",
+    "headlineLead": "Feito para",
+    "headlineAccent": "Criadores e Provedores de Vídeo White-Label.",
+    "definition": "SceneFlow é um estúdio em nuvem de cinema e vídeo com IA projetado para continuidade de longa duração—usado diretamente por Criadores para publicar filmes e séries, ou em white-label por Provedores de Vídeo como motor invisível para clientes.",
+    "creator": {
+      "eyebrow": "Perspectiva 1 · Uso Direto do Estúdio",
+      "title": "Criadores Independentes e Cineastas",
+      "badge": "100% Propriedade IP",
+      "summary": "Você dirige e publica. Transforme um conceito ou roteiro em séries, documentários, filmes e videocasts com continuidade travada—sem malabarismo entre ferramentas soltas.",
+      "bullets": [
+        "Produza filmes de 1+ hora, séries episódicas, documentários e videocasts automatizados",
+        "Trave personagens, vozes e cenários uma vez na Bíblia da Série e no Cofre de Continuidade",
+        "Monetize no YouTube Smart TV, patrocínios, assinaturas e licenciamento FAST (100% IP)"
+      ],
+      "ctaPrimary": "Explorar Caminho Criador",
+      "ctaSecondary": "Ver 6 Formatos ao Vivo"
+    },
+    "provider": {
+      "eyebrow": "Perspectiva 2 · Backend B2B para Estúdios",
+      "title": "Provedores de Vídeo White-Label",
+      "badge": "0% Comissão",
+      "summary": "Seus clientes veem sua marca, domínio e preços—nunca SceneFlow. Automatize a captação e aprovação de storyboards, orce a produção nos seus termos e escale com limites de orçamento integrados.",
+      "bullets": [
+        "Captação automatizada com sua marca, storyboards narrados, fotos reais e MP4 1080p opcional",
+        "Etapa de Produção liberada por orçamento e limites rígidos de créditos para proteger margens",
+        "Entregue memórias em vídeo, filmes de marca, treinamentos e verticais com 0% de comissão"
+      ],
+      "ctaPrimary": "Explorar Caminho White-Label",
+      "ctaSecondary": "Comparar Planos da Plataforma"
+    },
+    "pillars": [
+      {
+        "label": "Elenco e Idade Travados",
+        "detail": "Mesmos rostos e figurinos da cena 1 à 100"
+      },
+      {
+        "label": "Cenários e Objetos Consistentes",
+        "detail": "Reutilize ambientes e itens entre episódios"
+      },
+      {
+        "label": "Dublagem em 70+ Idiomas",
+        "detail": "Vozes nativas, lip-sync e trilha de um único master"
+      },
+      {
+        "label": "Piloto Automático + Controle",
+        "detail": "Agentes produzem; ajuste qualquer plano quando quiser"
+      }
+    ]
   }
 }
