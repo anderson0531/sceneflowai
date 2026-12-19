@@ -20,6 +20,12 @@ import {
   rollPanoramaHorizontally,
 } from '@/lib/propertyTours/panorama360Pipeline'
 import {
+  buildPublicDemoPropertyTourDTO,
+  isFlagshipTourSlug,
+  isPublicDemoTourSlug,
+} from '@/lib/propertyTours/hostingPolicy'
+import { resolveViewNarration } from '@/lib/propertyTours/tourNarration'
+import {
   createDefaultRoom,
   getDefaultDisclosureForTier,
   getPropertyStyleTier,
@@ -376,11 +382,17 @@ describe('True-Space 360° — Reality-First Player, Campaign Fix & Route Guardr
     expect(html).toContain('data-testid="hotspot-360-portal-kitchen"')
   })
 
-  it('fixes the /for/real-estate Room360Viewer prop contract and enforces route-level maxDuration on new True-Space 360° APIs', () => {
+  it('wires the Flagship True-Space 360° showcase on /for/real-estate with valid Room360Viewer props and enforces route-level maxDuration on True-Space 360° APIs', () => {
     const verticalSrc = readRepo('src/components/marketing/RealEstateVerticalPage.tsx')
-    expect(verticalSrc).toContain('panoramaUrl={activePano.url}')
-    expect(verticalSrc).toContain('roomName={activePano.label}')
-    expect(verticalSrc).not.toContain('imageUrl={activePano.url}')
+    expect(verticalSrc).toContain('FLAGSHIP_SHOWCASE_MANIFEST')
+    expect(verticalSrc).toContain('href="/tour/flagship"')
+    expect(verticalSrc).toContain('panoramaUrl={activePanoramaUrl}')
+    expect(verticalSrc).toContain('comparePanoramaUrl={isShowingModified ? activeAsIsUrl : null}')
+    expect(verticalSrc).toContain('compareActive={effectiveCompareActive}')
+    expect(verticalSrc).toContain('roomName={')
+    expect(verticalSrc).toContain('data-testid="real-estate-flagship-decor-bar"')
+    expect(verticalSrc).toContain('data-testid="real-estate-flagship-compare-btn"')
+    expect(verticalSrc).not.toContain('imageUrl={')
     expect(verticalSrc).not.toContain('heightClass=')
 
     const studioSrc = readRepo('src/app/dashboard/property-tours/[tourId]/page.tsx')
@@ -399,5 +411,99 @@ describe('True-Space 360° — Reality-First Player, Campaign Fix & Route Guardr
         /export\s+const\s+maxDuration\s*=\s*\d+/
       )
     }
+  })
+})
+
+describe('Flagship Real-Location True-Space 360° Showcase (/tour/flagship)', () => {
+  it('routes /tour/flagship & /tour/willow-creek-flagship without breaking /tour/demo and serves 4 complete MLS-compliant True-Space 360° rooms', () => {
+    expect(isFlagshipTourSlug('flagship')).toBe(true)
+    expect(isFlagshipTourSlug('willow-creek-flagship')).toBe(true)
+    expect(isFlagshipTourSlug('demo')).toBe(false)
+    expect(isPublicDemoTourSlug('flagship')).toBe(true)
+    expect(isPublicDemoTourSlug('demo')).toBe(true)
+
+    // Existing Malibu PoC remains 100% untouched
+    const malibuDemo = buildPublicDemoPropertyTourDTO('demo')
+    expect(malibuDemo.id).toBe('public-demo-malibu-742')
+
+    const flagship = buildPublicDemoPropertyTourDTO('flagship')
+    expect(flagship.id).toBe('public-flagship-willow-creek-2840')
+    expect(flagship.status).toBe('published')
+    expect(flagship.propertySpecs?.complianceMode).toBe('mls_strict')
+    expect(flagship.rooms.map((r) => r.id)).toEqual([
+      'flagship-living',
+      'flagship-kitchen',
+      'flagship-primary-suite',
+      'flagship-courtyard',
+    ])
+
+    const roomIds = new Set(flagship.rooms.map((r) => r.id))
+    for (const room of flagship.rooms) {
+      // Every room has 4 unedited AB 723 source photos + verified As-Is 360° Master on Vercel Blob
+      expect(getRoomSourcePhotos(room)).toHaveLength(4)
+      expect(room.room360?.asIsMasterUrl).toMatch(/^https:\/\/.*blob\.vercel-storage\.com\//)
+      expect(room.room360?.decorLayers.length).toBeGreaterThanOrEqual(3)
+
+      for (const layer of room.room360?.decorLayers ?? []) {
+        expect(layer.panoramaUrl).toMatch(/^https:\/\/.*blob\.vercel-storage\.com\//)
+      }
+
+      // Every doorway portal targets a valid room in the Flagship tour
+      const portals = (room.room360?.hotspots ?? []).filter((h) => h.type === 'portal')
+      expect(portals.length).toBeGreaterThanOrEqual(1)
+      for (const portal of portals) {
+        expect(portal.targetRoomId && roomIds.has(portal.targetRoomId)).toBe(true)
+      }
+
+      // All 4 studio Chirp 3 HD multilingual narration tracks are wired & preserved across As-Is and decor toggles
+      for (const lang of ['en', 'es', 'ja', 'th'] as const) {
+        const audioUrl = room.narrationByLanguage?.[lang]?.audioUrl
+        expect(audioUrl, `Missing ${lang} audio for ${room.id}`).toMatch(
+          /^https:\/\/.*blob\.vercel-storage\.com\//
+        )
+
+        const asIsNarration = resolveViewNarration({
+          room,
+          direction: 'N',
+          style: 'as_is',
+          lighting: 'daylight',
+          event: 'none',
+          addition: 'none',
+          quickViewOriginal: false,
+          guideMode: 'narration',
+          language: lang,
+          captionsEnabled: true,
+        })
+        expect(asIsNarration?.audioUrl).toBe(audioUrl)
+
+        const stagedLayer = room.room360?.decorLayers.find((l) => l.style !== 'as_is')
+        if (stagedLayer) {
+          const stagedNarration = resolveViewNarration({
+            room,
+            direction: 'N',
+            style: stagedLayer.style,
+            lighting: stagedLayer.lighting,
+            event: 'none',
+            addition: 'none',
+            quickViewOriginal: false,
+            styleExplicitlySelected: true,
+            guideMode: 'narration',
+            language: lang,
+            captionsEnabled: true,
+          })
+          expect(stagedNarration?.audioUrl).toBe(audioUrl)
+        }
+      }
+    }
+
+    // SSR smoke check: opens directly in Reality-First True-Space 360° mode
+    const html = renderToStaticMarkup(
+      React.createElement(InteractivePropertyPlayer, { tour: flagship, embeddedInPage: true })
+    )
+    expect(html).toContain('2840 Willow Creek Terrace')
+    expect(html).toContain('data-testid="stage-360-orbiter"')
+    expect(html).toContain('data-testid="decor-360-strip"')
+    expect(html).toContain('data-testid="inspect-source-photos-btn"')
+    expect(html).toContain('Verified Real Capture · 360° As-Is')
   })
 })

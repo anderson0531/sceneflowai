@@ -739,9 +739,12 @@ export function resolveViewNarration(args: {
 
   const isOriginalView =
     quickViewOriginal || (style === 'as_is' && event === 'none' && addition === 'none')
+  const isTrueSpace360Room = Boolean(room.room360?.asIsMasterUrl)
 
   // 1. Original (As-Is) View Narration
-  if (isOriginalView) {
+  // For True-Space 360° rooms (which open in Reality-First As-Is by default), preserve the room's
+  // dedicated studio narration track instead of replacing it with a generic disclaimer fallback.
+  if (isOriginalView && (demoKey || (!isTrueSpace360Room && quickViewOriginal))) {
     const script = EXPERIENCE_MODE_NARRATION.original[language] || EXPERIENCE_MODE_NARRATION.original.en
     return {
       trackKey: `${room.id}:${direction}:original:${language}`,
@@ -823,10 +826,13 @@ export function resolveViewNarration(args: {
   }
 
   // 4. Explicit Redesign Style View Narration (when buyer selects a specific style concept like Japandi or European Estate)
+  // On True-Space 360° rooms with their own room-level studio audio, keep the room's studio narration flowing uninterrupted
+  // as the buyer crossfades between 360° decor layers.
   const anchorFirstStyle =
     room.perspectives?.[room.anchorDirection ?? 'N']?.variants?.[0]?.style ?? 'modern_coastal'
   const isAlternateNonDefaultStyle =
     style !== 'as_is' &&
+    (!isTrueSpace360Room || Boolean(demoKey)) &&
     (styleExplicitlySelected ||
       (style !== anchorFirstStyle && style !== 'modern_coastal' && style !== 'chefs_remodel'))
   if (isAlternateNonDefaultStyle) {

@@ -39,6 +39,11 @@ import {
   DEMO_ROOM_THAI_NARRATION,
   type DemoRoomKey,
 } from './tourNarration'
+import {
+  buildFlagshipShowcaseTourDTO,
+  FLAGSHIP_TOUR_SLUGS,
+  isFlagshipTourSlug,
+} from './flagshipShowcase'
 
 export const EXTRA_ACTIVE_LISTING_MONTHLY_CREDITS = 150 // $1.50/mo face value per extra active listing
 
@@ -287,7 +292,13 @@ export function buildPropertyTourUrls(slug: string, baseUrl?: string): {
   return { shareUrl, embedUrl, iframeCode }
 }
 
-export const PUBLIC_DEMO_TOUR_SLUGS = ['demo', 'malibu-oceanfront-demo'] as const
+export const PUBLIC_DEMO_TOUR_SLUGS = [
+  'demo',
+  'malibu-oceanfront-demo',
+  ...FLAGSHIP_TOUR_SLUGS,
+] as const
+
+export { isFlagshipTourSlug, buildFlagshipShowcaseTourDTO }
 
 export function isPublicDemoTourSlug(slug: string): boolean {
   const normalized = (slug || '').trim().toLowerCase()
@@ -1539,6 +1550,9 @@ export function buildPublicDemoPropertyTourDTO(
   slug: string = 'demo',
   deliveryMode: PropertyTourDeliveryMode = 'full_motion_video'
 ): PropertyTourDTO {
+  if (isFlagshipTourSlug(slug)) {
+    return buildFlagshipShowcaseTourDTO(slug)
+  }
   const now = new Date().toISOString()
   const rawRooms = buildSampleDemoRooms()
   const rooms: PropertyRoom[] =

@@ -204,6 +204,13 @@ export function InteractivePropertyPlayer({
     const additions = new Set<PropertyAdditionId>()
     const lightings = new Set<PropertyLightingId>()
     for (const room of sortedRooms) {
+      if (room.room360?.asIsMasterUrl) {
+        styles.add('as_is')
+      }
+      for (const layer of room.room360?.decorLayers ?? []) {
+        styles.add(layer.style)
+        if (layer.lighting) lightings.add(layer.lighting)
+      }
       for (const dir of COMPASS_DIRECTIONS) {
         const persp = room.perspectives?.[dir]
         if (persp?.originalImageUrl) styles.add('as_is')

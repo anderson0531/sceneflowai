@@ -14,8 +14,8 @@ import {
   ZoomOut,
 } from 'lucide-react'
 import {
-  PITCH_CLAMP_RAD,
   lerpAngleDeg,
+  maxPitchRadForFov,
   project360WorldToScreen,
   shaderAnglesToWorldDeg,
   unproject360ScreenToWorld,
@@ -494,10 +494,11 @@ export function Room360Viewer({
       } else if (!stateRef.current.dragging) {
         // Inertial drag damping
         if (Math.abs(stateRef.current.velYaw) > 0.0005 || Math.abs(stateRef.current.velPitch) > 0.0005) {
+          const pitchCap = maxPitchRadForFov(stateRef.current.fov)
           stateRef.current.yaw += stateRef.current.velYaw * dt
           stateRef.current.pitch = Math.max(
-            -PITCH_CLAMP_RAD,
-            Math.min(PITCH_CLAMP_RAD, stateRef.current.pitch + stateRef.current.velPitch * dt)
+            -pitchCap,
+            Math.min(pitchCap, stateRef.current.pitch + stateRef.current.velPitch * dt)
           )
           const decay = Math.exp(-dt * 6.5)
           stateRef.current.velYaw *= decay
@@ -717,10 +718,11 @@ export function Room360Viewer({
     const dYaw = -dx * sensitivity
     const dPitch = dy * sensitivity
 
+    const pitchCap = maxPitchRadForFov(stateRef.current.fov)
     stateRef.current.yaw += dYaw
     stateRef.current.pitch = Math.max(
-      -PITCH_CLAMP_RAD,
-      Math.min(PITCH_CLAMP_RAD, stateRef.current.pitch + dPitch)
+      -pitchCap,
+      Math.min(pitchCap, stateRef.current.pitch + dPitch)
     )
     // Smooth instantaneous angular velocity for gentle inertial glide on release
     stateRef.current.velYaw = stateRef.current.velYaw * 0.45 + dYaw * 36 * 0.55

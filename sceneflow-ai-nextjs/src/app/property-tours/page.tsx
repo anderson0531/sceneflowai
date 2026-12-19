@@ -440,6 +440,15 @@ export default function PublicPropertyToursPage() {
 
           <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
             <Link
+              href="/tour/flagship"
+              target="_blank"
+              className="inline-flex min-h-[34px] items-center gap-1 rounded-lg border border-emerald-400/40 bg-emerald-500/15 px-2.5 py-1.5 sm:px-3 text-[11px] sm:text-xs font-semibold text-emerald-200 hover:bg-emerald-500/25 transition-colors whitespace-nowrap"
+            >
+              <ShieldCheck className="h-3.5 w-3.5 text-emerald-300 shrink-0" />
+              <span className="sm:hidden">360° Flagship</span>
+              <span className="hidden sm:inline">Flagship True-Space 360°</span>
+            </Link>
+            <Link
               href={`/tour/${encodeURIComponent(activeSlug)}`}
               target="_blank"
               className="inline-flex min-h-[34px] items-center gap-1 rounded-lg border border-white/15 bg-white/5 px-2.5 py-1.5 sm:px-3 text-[11px] sm:text-xs font-semibold text-white hover:bg-white/10 transition-colors whitespace-nowrap"

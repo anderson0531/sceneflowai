@@ -12,6 +12,15 @@ import type { PropertyRoom360Keyframe } from './types'
 export const PITCH_CLAMP_DEG = 68
 export const PITCH_CLAMP_RAD = (PITCH_CLAMP_DEG * Math.PI) / 180
 
+/**
+ * Dynamic vertical pitch clamp keeping the entire viewport strictly inside the crisp
+ * ±75° unpadded band of 21:9 -> 2:1 polar-padded equirectangular panoramas.
+ */
+export function maxPitchRadForFov(fovDeg: number): number {
+  const safeDeg = Math.max(18, Math.min(55, 75 - fovDeg * 0.5))
+  return (safeDeg * Math.PI) / 180
+}
+
 export function degToRad(deg: number): number {
   return (deg * Math.PI) / 180
 }

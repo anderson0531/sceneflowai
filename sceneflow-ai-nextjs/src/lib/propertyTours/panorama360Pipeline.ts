@@ -508,7 +508,8 @@ export async function analyzeRoomSourcePhotosWithGemini(args: {
 
     const res = await generateWithVision(parts, {
       temperature: 0.1,
-      maxOutputTokens: 900,
+      maxOutputTokens: 2048,
+      thinkingLevel: 'low',
       responseMimeType: 'application/json',
       mediaResolution: 'MEDIA_RESOLUTION_LOW',
       timeoutMs: 35_000,
