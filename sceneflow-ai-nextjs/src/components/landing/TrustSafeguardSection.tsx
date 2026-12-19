@@ -136,7 +136,7 @@ export function TrustSafeguardSection() {
           </span>
           <span className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700/80 bg-slate-950/70 px-2.5 py-1 font-medium text-gray-200">
             <Image src="/images/vertex-ai-logo.svg" alt="Vertex AI" width={16} height={16} />
-            Vertex AI · Nano Banana 3 &amp; Veo
+            Vertex AI · Gemini 3.1, Veo 3.1 &amp; Nano Banana 3
           </span>
           <span className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-500/30 bg-slate-950/70 px-2.5 py-1 font-medium text-gray-200">
             <Cpu className="h-3.5 w-3.5 text-lime-400" aria-hidden />
@@ -144,7 +144,7 @@ export function TrustSafeguardSection() {
           </span>
           <span className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700/80 bg-slate-950/70 px-2.5 py-1 font-medium text-gray-200">
             <Volume2 className="h-3.5 w-3.5 text-emerald-400" aria-hidden />
-            ElevenLabs Neural Audio
+            Google Cloud TTS &amp; 70+ Language Dubbing
           </span>
         </div>
 

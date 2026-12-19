@@ -4788,8 +4788,8 @@
     "collapseSection": "섹션 숨기기"
   },
   "notify": {
-    "heading": "출시 소식 받아보기",
-    "description": "이메일 주소를 남겨주시면 발표 시점에 알려드리겠습니다. 그 외 다른 용도로는 사용하지 않습니다.",
+    "heading": "얼리 액세스 초대 신청 가능 · 2027년 1월 1.0 출시 소식",
+    "description": "위에서 Studio 얼리 액세스를 신청하거나, 2027년 1월 1.0 출시 및 새 Screening Room 공개 소식을 받아볼 이메일을 남겨주세요. 그 외 용도로는 사용하지 않습니다.",
     "placeholder": "you@studio.com",
     "submit": "알림 받기",
     "submitting": "전송 중…",

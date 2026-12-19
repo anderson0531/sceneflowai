@@ -41,9 +41,9 @@ export const HERO_VALUE_CHIPS = [
 
 /** Launch-notification capture — shared by the hero and the final CTA. */
 export const NOTIFY_COPY = {
-  heading: 'Studio Open Now ($9) · Get January 2027 1.0 Release News',
+  heading: 'Early Access Invite Open · January 2027 1.0 Release News',
   description:
-    'Start directing or serving paying clients today—or leave your email for our January 2027 1.0 release and new Screening Room showcases. Nothing else.',
+    'Request early Studio access above—or leave your email for our January 2027 1.0 release and new Screening Room showcases. Nothing else.',
   placeholder: 'you@studio.com',
   submit: 'Notify me',
   submitting: 'Sending\u2026',

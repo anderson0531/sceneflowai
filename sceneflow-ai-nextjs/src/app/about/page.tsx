@@ -112,7 +112,7 @@ export default function AboutPage() {
                     </div>
                     <div>
                       <dt className="inline text-gray-500">Leadership: </dt>
-                      <dd className="inline">Brian Anderson, Founder &amp; CEO (Solo Founder)</dd>
+                      <dd className="inline">Brian Anderson, Founder &amp; CEO</dd>
                     </div>
                     <div>
                       <dt className="inline text-gray-500">Address: </dt>
