@@ -204,6 +204,7 @@ export function Room360Viewer({
 
   const [initialLoading, setInitialLoading] = useState(true)
   const [swappingTexture, setSwappingTexture] = useState(false)
+  const [glReady, setGlReady] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [autoOrbit, setAutoOrbit] = useState(defaultAutoOrbit && !placementMode)
   const [fov, setFov] = useState(78)
@@ -308,25 +309,32 @@ export function Room360Viewer({
 
     if (canCompare360 && comparePanoramaUrl) {
       if (res.loadedCompareUrl === comparePanoramaUrl && res.compareImg) {
+        res.gl.activeTexture(res.gl.TEXTURE0)
         res.gl.bindTexture(res.gl.TEXTURE_2D, res.texA)
         res.gl.texImage2D(res.gl.TEXTURE_2D, 0, res.gl.RGBA, res.gl.RGBA, res.gl.UNSIGNED_BYTE, res.compareImg)
         return
       }
+      let cancelled = false
       const img = new Image()
       img.crossOrigin = 'anonymous'
       img.onload = () => {
+        if (cancelled) return
         const cur = glResourcesRef.current
         if (!cur || !cur.ready) return
         cur.loadedCompareUrl = comparePanoramaUrl
         cur.compareImg = img
         if (stateRef.current.compareActive) {
+          cur.gl.activeTexture(cur.gl.TEXTURE0)
           cur.gl.bindTexture(cur.gl.TEXTURE_2D, cur.texA)
           cur.gl.texImage2D(cur.gl.TEXTURE_2D, 0, cur.gl.RGBA, cur.gl.RGBA, cur.gl.UNSIGNED_BYTE, img)
         }
       }
       img.src = comparePanoramaUrl
+      return () => {
+        cancelled = true
+      }
     }
-  }, [canCompare360, comparePanoramaUrl])
+  }, [canCompare360, comparePanoramaUrl, glReady])
 
   // Background prefetch sibling decor WebPs so style swaps crossfade instantly
   useEffect(() => {
@@ -454,6 +462,7 @@ export function Room360Viewer({
       compareImg: null,
       ready: true,
     }
+    setGlReady(true)
 
     let lastFrame = performance.now()
     let frameCount = 0
@@ -665,7 +674,7 @@ export function Room360Viewer({
     return () => {
       cancelled = true
     }
-  }, [panoramaUrl])
+  }, [panoramaUrl, glReady])
 
   const handlePointerDown = (e: React.PointerEvent<HTMLCanvasElement>) => {
     e.currentTarget.setPointerCapture(e.pointerId)
@@ -921,12 +930,12 @@ export function Room360Viewer({
             </div>
           </div>
 
-          <div className="pointer-events-none absolute inset-x-3 bottom-14 z-20 flex items-center justify-between gap-2">
-            <span className="max-w-[46%] truncate rounded-full border border-emerald-400/40 bg-black/80 px-3 py-1 text-[11px] font-semibold text-emerald-200 backdrop-blur-md">
+          <div className="pointer-events-none absolute inset-x-3 top-14 sm:top-16 z-20 flex items-center justify-between gap-2">
+            <span className="max-w-[46%] truncate rounded-full border border-emerald-400/40 bg-black/80 px-3 py-1 text-[11px] font-semibold text-emerald-200 backdrop-blur-md shadow-lg">
               {compareLeftLabel}
             </span>
             <span
-              className="max-w-[46%] truncate rounded-full border bg-black/80 px-3 py-1 text-[11px] font-semibold text-white backdrop-blur-md"
+              className="max-w-[46%] truncate rounded-full border bg-black/80 px-3 py-1 text-[11px] font-semibold text-white backdrop-blur-md shadow-lg"
               style={{ borderColor: `${brandColor}99` }}
             >
               {compareRightLabel}

@@ -3227,10 +3227,11 @@ export function InteractivePropertyPlayer({
                   type="button"
                   data-testid="inspect-source-photos-btn"
                   onClick={() => setDisclosureModalOpen(true)}
-                  className="hidden md:inline-flex shrink-0 items-center gap-1 rounded-full border border-white/20 bg-black/70 px-2.5 py-1 text-[11px] font-medium text-slate-200 backdrop-blur-md hover:bg-black/90 hover:text-white transition-colors"
+                  className="inline-flex shrink-0 items-center gap-1 rounded-full border border-white/20 bg-black/70 px-2 sm:px-2.5 py-1 text-[10px] sm:text-[11px] font-medium text-slate-200 backdrop-blur-md hover:bg-black/90 hover:text-white transition-colors"
                 >
                   <Camera className="h-3 w-3 text-emerald-400" />
-                  <span>{activeRoomSourcePhotos.length} Source Photos</span>
+                  <span className="md:hidden">{activeRoomSourcePhotos.length} Photos</span>
+                  <span className="hidden md:inline">{activeRoomSourcePhotos.length} Source Photos</span>
                 </button>
               )}
             </div>

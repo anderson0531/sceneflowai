@@ -477,9 +477,10 @@ export function RealEstateVerticalPage() {
             <Room360Viewer
               panoramaUrl={activePanoramaUrl}
               comparePanoramaUrl={isShowingModified ? activeAsIsUrl : null}
-              compareActive={effectiveCompareActive}
-              beforeLabel="Real Capture (As-Is)"
-              afterLabel={activeLayer?.label || 'Virtual Staging'}
+              compareMode={effectiveCompareActive}
+              compareLeftLabel="Real Capture (As-Is)"
+              compareRightLabel={activeLayer?.label || 'Virtual Staging'}
+              preloadUrls={activeDecorLayers.map((l) => l.panoramaUrl)}
               roomName={`${activeRoom?.name ?? 'Great Room & Hearth'} · ${activeLayer?.label ?? 'Real Room (As-Is)'}`}
               enableWheelZoom={false}
               hintText="Drag 360° · Switch decor above for GPU crossfade · Architecture locked 1:1 to 4 source photos"
