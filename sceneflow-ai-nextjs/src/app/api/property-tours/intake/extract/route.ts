@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
-import { extractMlsListingWithGemini } from '@/lib/propertyTours/tourIntakeExtractor'
+import { extractMlsListingWithGemini } from '@/lib/propertyTours/tourIntakeExtractor.server'
 import { calculatePropertyTourQuote } from '@/lib/propertyTours/tourPricingCalculator'
 import type { PropertyLanguageCode } from '@/lib/propertyTours/types'
 

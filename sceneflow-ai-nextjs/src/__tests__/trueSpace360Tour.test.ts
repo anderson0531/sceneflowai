@@ -803,6 +803,22 @@ describe('Automated 360° Tour Intake Wizard — MLS Extraction, Blueprint Build
     expect(readRepo('src/app/api/property-tours/route.ts')).toContain(
       'buildTourRoomBlueprintsFromIntake'
     )
+
+    // Client-bundle safety guardrail: browser-imported tour modules must NEVER pull Node/Vertex SDKs
+    const clientSafeModules = [
+      'src/lib/propertyTours/tourIntakeExtractor.ts',
+      'src/lib/propertyTours/tourPricingCalculator.ts',
+      'src/lib/propertyTours/condoShowcase.ts',
+      'src/lib/propertyTours/flagshipShowcase.ts',
+      'src/components/property-tours/AutomatedTourIntakeWizard.tsx',
+      'src/components/property-tours/TourPricingCalculator.tsx',
+    ]
+    for (const rel of clientSafeModules) {
+      const src = readRepo(rel)
+      expect(src, `${rel} must not import server-only Vertex/Google/Node SDKs`).not.toMatch(
+        /@\/lib\/vertexai|@google-cloud\/|google-auth-library|from ['"]sharp['"]|from ['"]@vercel\/blob['"]|node:fs|child_process/
+      )
+    }
   })
 })
 
