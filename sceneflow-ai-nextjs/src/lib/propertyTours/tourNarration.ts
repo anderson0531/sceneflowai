@@ -8,6 +8,7 @@ import {
 import { getPlayerStrings } from './playerI18n'
 import type {
   CompassDirection,
+  CorePropertyLanguageCode,
   PropertyAdditionId,
   PropertyEventId,
   PropertyGuideMode,
@@ -108,7 +109,7 @@ export const DEMO_ROOM_THAI_NARRATION: Record<
  */
 export const DEMO_PERSPECTIVE_NARRATION: Record<
   DemoRoomKey,
-  Record<Exclude<CompassDirection, 'N'>, Record<PropertyLanguageCode, string>>
+  Record<Exclude<CompassDirection, 'N'>, Partial<Record<PropertyLanguageCode, string>> & { en: string }>
 > = {
   aerial: {
     E: {
@@ -218,10 +219,16 @@ export const DEMO_PERSPECTIVE_NARRATION: Record<
  * across EN, ES, JA, and TH so switching ANY mode delivers immediate consultative commentary.
  */
 export const EXPERIENCE_MODE_NARRATION: {
-  original: Record<PropertyLanguageCode, string>
-  styles: Record<PropertyStyleId, Record<PropertyLanguageCode, string>>
-  events: Record<Exclude<PropertyEventId, 'none'>, Record<PropertyLanguageCode, string>>
-  additions: Record<Exclude<PropertyAdditionId, 'none'>, Record<PropertyLanguageCode, string>>
+  original: Partial<Record<PropertyLanguageCode, string>> & { en: string }
+  styles: Record<PropertyStyleId, Partial<Record<PropertyLanguageCode, string>> & { en: string }>
+  events: Record<
+    Exclude<PropertyEventId, 'none'>,
+    Partial<Record<PropertyLanguageCode, string>> & { en: string }
+  >
+  additions: Record<
+    Exclude<PropertyAdditionId, 'none'>,
+    Partial<Record<PropertyLanguageCode, string>> & { en: string }
+  >
 } = {
   original: {
     en: 'You are now inspecting the verified, unaltered original listing photography. Evaluate the true structural bones, natural window light, and existing finishes—then toggle Compare anytime to slide between the original photo and AI concepts.',
@@ -366,9 +373,22 @@ export interface LocalizedBuyerLifestyleMatch {
   targetLighting?: PropertyLightingId
 }
 
-const LIFESTYLE_COPY_BY_LANG: Record<
-  PropertyLanguageCode,
+const LIFESTYLE_COPY_BY_LANG: Partial<
   Record<
+    PropertyLanguageCode,
+    Record<
+      BuyerLifestyleProfile,
+      {
+        label: string
+        decisionCues: string[]
+        recommendation: string
+        ctaText: string
+        script: string
+      }
+    >
+  >
+> & {
+  en: Record<
     BuyerLifestyleProfile,
     {
       label: string
@@ -378,7 +398,7 @@ const LIFESTYLE_COPY_BY_LANG: Record<
       script: string
     }
   >
-> = {
+} = {
   en: {
     explorer: {
       label: 'All Spaces',

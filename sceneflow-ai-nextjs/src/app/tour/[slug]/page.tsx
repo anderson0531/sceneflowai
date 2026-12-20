@@ -11,7 +11,12 @@ import { StandalonePropertyTourClient } from './StandalonePropertyTourClient'
 
 type TourPageProps = {
   params: Promise<{ slug: string }>
-  searchParams?: Promise<{ lang?: string | string[]; room?: string | string[] }>
+  searchParams?: Promise<{
+    lang?: string | string[]
+    room?: string | string[]
+    unbranded?: string | string[]
+    mls?: string | string[]
+  }>
 }
 
 async function resolvePublicTourForMetadata(slug: string): Promise<PropertyTourDTO | null> {
@@ -26,14 +31,25 @@ async function resolvePublicTourForMetadata(slug: string): Promise<PropertyTourD
   }
 }
 
-export async function generateMetadata({ params }: TourPageProps): Promise<Metadata> {
+export async function generateMetadata({ params, searchParams }: TourPageProps): Promise<Metadata> {
   const { slug } = await params
+  const resolvedSearch = searchParams ? await searchParams : undefined
+  const rawUnbranded = Array.isArray(resolvedSearch?.unbranded)
+    ? resolvedSearch?.unbranded[0]
+    : resolvedSearch?.unbranded
+  const rawMls = Array.isArray(resolvedSearch?.mls) ? resolvedSearch?.mls[0] : resolvedSearch?.mls
+  const isUnbranded =
+    rawUnbranded === '1' ||
+    rawUnbranded?.toLowerCase() === 'true' ||
+    rawMls === '1' ||
+    rawMls?.toLowerCase() === 'true'
+
   const tour = await resolvePublicTourForMetadata(slug)
 
   if (!tour) {
     return {
-      title: 'Interactive Property Tour | SceneFlow Immersive Tour™',
-      description: 'Explore this interactive 360° property tour powered by SceneFlow Immersive Tour™.',
+      title: 'Interactive Property Tour',
+      description: 'Explore this interactive 360° property tour.',
     }
   }
 
@@ -56,9 +72,10 @@ export async function generateMetadata({ params }: TourPageProps): Promise<Metad
     tour.propertyAddress || null,
   ].filter(Boolean)
 
-  const title = tour.branding?.agencyName
-    ? `${tour.title} | ${tour.branding.agencyName}`
-    : `${tour.title} | Interactive Property Tour`
+  const title =
+    !isUnbranded && tour.branding?.agencyName
+      ? `${tour.title} | ${tour.branding.agencyName}`
+      : `${tour.title} | Interactive 360° Property Tour`
 
   const description =
     specParts.length > 0
@@ -100,12 +117,22 @@ export default async function StandalonePropertyTourPage({ params, searchParams 
   const rawRoom = Array.isArray(resolvedSearch?.room)
     ? resolvedSearch?.room[0]
     : resolvedSearch?.room
+  const rawUnbranded = Array.isArray(resolvedSearch?.unbranded)
+    ? resolvedSearch?.unbranded[0]
+    : resolvedSearch?.unbranded
+  const rawMls = Array.isArray(resolvedSearch?.mls) ? resolvedSearch?.mls[0] : resolvedSearch?.mls
+  const unbrandedMode =
+    rawUnbranded === '1' ||
+    rawUnbranded?.toLowerCase() === 'true' ||
+    rawMls === '1' ||
+    rawMls?.toLowerCase() === 'true'
 
   // Consolidate legacy 2D Malibu /tour/demo URLs cleanly onto the unified True-Space 360° + Living Experiences showcase
   const normalizedSlug = (slug || '').trim().toLowerCase()
   if (normalizedSlug === 'demo' || normalizedSlug === 'malibu-demo' || normalizedSlug === 'sample') {
     const qs = new URLSearchParams()
     if (rawLang) qs.set('lang', rawLang)
+    if (unbrandedMode) qs.set('unbranded', '1')
     const suffix = qs.toString() ? `?${qs.toString()}` : ''
     redirect(`/tour/flagship${suffix}`)
   }
@@ -125,6 +152,7 @@ export default async function StandalonePropertyTourPage({ params, searchParams 
         initialTour={initialTour}
         initialLanguageParam={rawLang ?? null}
         initialRoomParam={rawRoom ?? null}
+        initialUnbrandedParam={unbrandedMode}
       />
     </Suspense>
   )

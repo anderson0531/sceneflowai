@@ -37,6 +37,8 @@ import {
   rollPanoramaHorizontally,
 } from '@/lib/propertyTours/panorama360Pipeline'
 import {
+  GLOBAL_PORTAL_COMPATIBILITY_MATRIX,
+  buildPropertyTourUrls,
   buildPublicDemoPropertyTourDTO,
   isCondoTourSlug,
   isFlagshipTourSlug,
@@ -44,6 +46,10 @@ import {
 } from '@/lib/propertyTours/hostingPolicy'
 import { resolveViewNarration } from '@/lib/propertyTours/tourNarration'
 import {
+  DEFAULT_UNIT_BY_LANGUAGE,
+  formatLocalizedArea,
+  formatLocalizedListingPrice,
+  getPlayerGlobalExtras,
   getPlayerStrings,
   localize360DecorLayerLabel,
   localize360DisclosureLabel,
@@ -51,6 +57,19 @@ import {
   localize360LivingExperienceLabel,
   localizeTenureLabel,
 } from '@/lib/propertyTours/playerI18n'
+import {
+  ALL_PROPERTY_LANGUAGE_CODES,
+  isRtlPropertyLanguage,
+} from '@/lib/propertyTours/globalPlayerLanguages'
+import {
+  CONDO_NEIGHBORHOOD_PROFILE,
+  CONDO_SHOWCASE_FLOOR_PLAN,
+  FLAGSHIP_NEIGHBORHOOD_PROFILE,
+  FLAGSHIP_SHOWCASE_FLOOR_PLAN,
+  buildDeterministicFloorPlan,
+} from '@/lib/propertyTours/floorPlanEngine'
+import { buildSocialReelStoryboard } from '@/lib/propertyTours/socialReelGenerator'
+import { CHIRP3_VOICE_BY_LANG } from '@/lib/tts/googleChirp3Tts'
 import {
   compileSceneFlowProjectToPropertyTour,
   mergeCompiledProjectIntoExistingTour,
@@ -1081,5 +1100,188 @@ describe('$185K 4-Room Urban Condo True-Space 360° Showcase (/tour/condo)', () 
     expect(identityStrip).toContain('href="/for/real-estate"')
     expect(footer).toContain("href: '/for/real-estate'")
     expect(footer).toContain("href: '/tour/condo'")
+  })
+})
+
+describe('Tier 1 & Tier 2 Global Real Estate Revenue Engine (10 Features · 11 Languages · MLS Unbranded)', () => {
+  it('outputs dual Branded + Unbranded MLS URLs and maintains the Global Portal Compatibility Matrix', () => {
+    const urls = buildPropertyTourUrls('flagship', 'https://www.sceneflowai.studio')
+    expect(urls.shareUrl).toBe('https://www.sceneflowai.studio/tour/flagship')
+    expect(urls.unbrandedUrl).toBe('https://www.sceneflowai.studio/tour/flagship?unbranded=1')
+    expect(urls.embedUrl).toBe('https://www.sceneflowai.studio/tour/flagship?embed=1')
+    expect(urls.unbrandedEmbedUrl).toBe(
+      'https://www.sceneflowai.studio/tour/flagship?embed=1&unbranded=1'
+    )
+    expect(urls.unbrandedIframeCode).toContain('?embed=1&unbranded=1')
+
+    expect(GLOBAL_PORTAL_COMPATIBILITY_MATRIX.length).toBeGreaterThanOrEqual(7)
+    const zillow = GLOBAL_PORTAL_COMPATIBILITY_MATRIX.find((p) => p.platform.includes('Zillow'))
+    expect(zillow?.recommendedLinkMode).toBe('unbranded')
+    const rightmove = GLOBAL_PORTAL_COMPATIBILITY_MATRIX.find((p) =>
+      p.platform.includes('Rightmove')
+    )
+    expect(rightmove?.tour360Support).toBe('yes_direct')
+  })
+
+  it('strips agency/agent/contact/lead-capture/concierge/SceneFlow branding in MLS ?unbranded=1 mode while keeping 360°, Floor Plan & Neighborhood tools active', () => {
+    const condo = buildPublicDemoPropertyTourDTO('condo')
+
+    const brandedHtml = renderToStaticMarkup(
+      React.createElement(InteractivePropertyPlayer, {
+        tour: condo,
+        embeddedInPage: true,
+        unbrandedMode: false,
+      })
+    )
+    expect(brandedHtml).toContain(condo.branding.agencyName)
+    expect(brandedHtml).toContain('data-testid="open-concierge-btn"')
+    expect(brandedHtml).toContain('data-testid="open-design-room-btn"')
+    expect(brandedHtml).toContain('data-testid="open-floorplan-btn"')
+    expect(brandedHtml).toContain('data-testid="open-neighborhood-btn"')
+
+    const unbrandedHtml = renderToStaticMarkup(
+      React.createElement(InteractivePropertyPlayer, {
+        tour: condo,
+        embeddedInPage: true,
+        unbrandedMode: true,
+      })
+    )
+    expect(unbrandedHtml).toContain('data-testid="unbranded-mls-badge"')
+    expect(unbrandedHtml).toContain('data-testid="open-floorplan-btn"')
+    expect(unbrandedHtml).toContain('data-testid="open-neighborhood-btn"')
+    expect(unbrandedHtml).not.toContain(condo.branding.agencyName)
+    if (condo.branding.agentName) {
+      expect(unbrandedHtml).not.toContain(condo.branding.agentName)
+    }
+    expect(unbrandedHtml).not.toContain('data-testid="open-concierge-btn"')
+    expect(unbrandedHtml).not.toContain('data-testid="open-design-room-btn"')
+    expect(unbrandedHtml).not.toContain('SceneFlow Immersive Tour™')
+  })
+
+  it('supports all 11 global buyer languages (EN/ES/JA/TH/ZH/AR/FR/DE/KO/PT/RU), Arabic RTL direction, native currencies/area units & Chirp 3 HD TTS voices', () => {
+    expect(ALL_PROPERTY_LANGUAGE_CODES).toEqual([
+      'en',
+      'es',
+      'ja',
+      'th',
+      'zh',
+      'ar',
+      'fr',
+      'de',
+      'ko',
+      'pt',
+      'ru',
+    ])
+    expect(isRtlPropertyLanguage('ar')).toBe(true)
+    expect(isRtlPropertyLanguage('en')).toBe(false)
+
+    const flagship = buildPublicDemoPropertyTourDTO('flagship')
+    expect(flagship.availableLanguages).toEqual(ALL_PROPERTY_LANGUAGE_CODES)
+
+    for (const lang of ALL_PROPERTY_LANGUAGE_CODES) {
+      const strings = getPlayerStrings(lang)
+      const extras = getPlayerGlobalExtras(lang)
+      const unit = DEFAULT_UNIT_BY_LANGUAGE[lang]
+      const price = formatLocalizedListingPrice(flagship.propertySpecs, unit)
+      const area = formatLocalizedArea(flagship.propertySpecs, unit)
+      const voice = CHIRP3_VOICE_BY_LANG[lang]
+
+      expect(strings.dock.tourMenu).toBeTruthy()
+      expect(extras.floorPlanBtn).toBeTruthy()
+      expect(extras.conciergeBtn).toBeTruthy()
+      expect(extras.designMyRoomBtn).toBeTruthy()
+      expect(extras.neighborhoodBtn).toBeTruthy()
+      expect(price).toBeTruthy()
+      expect(area?.value).toBeTruthy()
+      expect(voice.name).toContain('Chirp3-HD')
+    }
+
+    // Verify Arabic RTL & Mandarin Chinese render cleanly in InteractivePropertyPlayer
+    const arHtml = renderToStaticMarkup(
+      React.createElement(InteractivePropertyPlayer, {
+        tour: flagship,
+        embeddedInPage: true,
+        initialLanguage: 'ar',
+      })
+    )
+    expect(arHtml).toContain('dir="rtl"')
+    expect(arHtml).toContain('AED')
+    expect(arHtml).toContain('مخطط الطابق')
+
+    const zhHtml = renderToStaticMarkup(
+      React.createElement(InteractivePropertyPlayer, {
+        tour: flagship,
+        embeddedInPage: true,
+        initialLanguage: 'zh',
+      })
+    )
+    expect(zhHtml).toContain('dir="ltr"')
+    expect(zhHtml).toContain('¥')
+    expect(zhHtml).toContain('平面户型图')
+  })
+
+  it('builds deterministic 2D floor plans, pre-populated showcase floor plans & neighborhood profiles, and 9:16 social reels with valid SRT subtitles', () => {
+    const condo = buildPublicDemoPropertyTourDTO('condo')
+    const flagship = buildPublicDemoPropertyTourDTO('flagship')
+
+    expect(CONDO_SHOWCASE_FLOOR_PLAN.rooms.length).toBeGreaterThanOrEqual(4)
+    expect(FLAGSHIP_SHOWCASE_FLOOR_PLAN.rooms.length).toBeGreaterThanOrEqual(4)
+    expect(CONDO_NEIGHBORHOOD_PROFILE.places.length).toBeGreaterThanOrEqual(4)
+    expect(FLAGSHIP_NEIGHBORHOOD_PROFILE.places.length).toBeGreaterThanOrEqual(4)
+    expect(condo.propertySpecs?.floorPlan?.rooms.length).toBeGreaterThanOrEqual(4)
+    expect(flagship.propertySpecs?.neighborhoodProfile?.walkScore).toBeGreaterThan(50)
+
+    const generated = buildDeterministicFloorPlan(flagship)
+    expect(generated.rooms).toHaveLength(flagship.rooms.length)
+    expect(generated.connections.length).toBeGreaterThanOrEqual(1)
+    expect(generated.disclosureLabel.toLowerCase()).toContain('illustrative')
+
+    const reelEn = buildSocialReelStoryboard(flagship, {
+      language: 'en',
+      shareUrl: 'https://sceneflowai.studio/tour/flagship',
+    })
+    expect(reelEn.aspectRatio).toBe('9:16')
+    expect(reelEn.shots.length).toBeGreaterThanOrEqual(4)
+    expect(reelEn.totalDurationSec).toBeGreaterThanOrEqual(12)
+    expect(reelEn.srtSubtitles).toContain(' --> ')
+    expect(reelEn.captionCopy).toContain('https://sceneflowai.studio/tour/flagship')
+    expect(reelEn.hashtags.length).toBeGreaterThanOrEqual(3)
+
+    const reelAr = buildSocialReelStoryboard(condo, { language: 'ar' })
+    expect(reelAr.language).toBe('ar')
+    expect(reelAr.captionCopy).toContain('360°')
+  })
+
+  it('ships all 9 new Tier 1 & Tier 2 API routes with route-level maxDuration + Compliance Pack v2 + Marketing Hub 10-feature showcase', () => {
+    const newRoutes = [
+      'src/app/api/property-tours/[tourId]/rooms/[roomId]/auto-prep-photos/route.ts',
+      'src/app/api/property-tours/[tourId]/rooms/[roomId]/generate-living-clip/route.ts',
+      'src/app/api/property-tours/[tourId]/generate-floorplan/route.ts',
+      'src/app/api/property-tours/[tourId]/enrich-neighborhood/route.ts',
+      'src/app/api/property-tours/[tourId]/social-reel/route.ts',
+      'src/app/api/property-tours/[tourId]/analytics/route.ts',
+      'src/app/api/tour/[slug]/track/route.ts',
+      'src/app/api/tour/[slug]/concierge/route.ts',
+      'src/app/api/tour/[slug]/design-my-room/route.ts',
+    ]
+    for (const rel of newRoutes) {
+      const fullPath = path.join(ROOT, rel)
+      expect(fs.existsSync(fullPath), `${rel} must exist`).toBe(true)
+      const src = readRepo(rel)
+      expect(src, `${rel} must export route-level maxDuration`).toMatch(
+        /export\s+const\s+maxDuration\s*=\s*\d+/
+      )
+    }
+
+    const compliancePackSrc = readRepo(
+      'src/app/api/property-tours/[tourId]/compliance-pack/route.ts'
+    )
+    expect(compliancePackSrc).toContain('03_AUTO_PREPPED_2D_MLS_PHOTOS')
+    expect(compliancePackSrc).toContain('unbrandedUrl')
+
+    const marketingSrc = readRepo('src/components/marketing/RealEstateVerticalPage.tsx')
+    expect(marketingSrc).toContain('data-testid="real-estate-10-feature-suite"')
+    expect(marketingSrc).toContain('data-testid="global-portal-compatibility-matrix"')
+    expect(marketingSrc).toContain('GLOBAL_PORTAL_COMPATIBILITY_MATRIX')
   })
 })

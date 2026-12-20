@@ -4,15 +4,25 @@ import React, { useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
 import {
   ArrowRight,
+  BarChart3,
   Camera,
   Columns2,
   Compass,
+  Film,
+  Globe,
   Layers,
+  Map,
+  MapPin,
+  MessageSquare,
+  Palette,
   Pause,
   Play,
   ShieldCheck,
+  Smartphone,
+  Sparkles,
   Volume2,
   VolumeX,
+  Wand2,
 } from 'lucide-react'
 import { VerticalLandingShell } from '@/components/marketing/VerticalLandingShell'
 import { Room360Viewer } from '@/components/property-tours/Room360Viewer'
@@ -21,6 +31,7 @@ import { trackMarketingEvent } from '@/lib/marketing/attribution'
 import { getDemoMediaUrl } from '@/lib/propertyTours/demoMediaUrls'
 import { CONDO_SHOWCASE_MANIFEST } from '@/lib/propertyTours/condoMediaManifest'
 import { FLAGSHIP_SHOWCASE_MANIFEST } from '@/lib/propertyTours/flagshipMediaManifest'
+import { GLOBAL_PORTAL_COMPATIBILITY_MATRIX } from '@/lib/propertyTours/hostingPolicy'
 import type { CompassDirection } from '@/lib/propertyTours/types'
 
 const SOURCE_PHOTO_META: ReadonlyArray<{ dir: CompassDirection; label: string }> = [
@@ -248,7 +259,7 @@ export function RealEstateVerticalPage() {
             <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-400">
               <span className="inline-flex items-center gap-1 text-emerald-300 font-medium">
                 <ShieldCheck className="h-3.5 w-3.5" aria-hidden />
-                Opens on Verified As-Is Reality · 0px Decor Curtain · Active Living Motion · EN / ES / JA / TH
+                Opens on Verified As-Is Reality · 1-Click MLS Unbranded (?unbranded=1) · 11 Global Languages (incl. Arabic RTL)
               </span>
             </div>
 
@@ -305,7 +316,7 @@ export function RealEstateVerticalPage() {
                   2840 Willow Creek Terrace · Santa Barbara Flagship
                 </span>
                 <span className="rounded-md bg-emerald-500/20 border border-emerald-400/40 px-2 py-0.5 text-[10px] font-bold text-emerald-200">
-                  4 True-Space 360° Rooms · 4 Languages
+                  4 True-Space 360° Rooms · 11 Global Languages
                 </span>
               </div>
             </div>
@@ -575,6 +586,207 @@ export function RealEstateVerticalPage() {
               </div>
             </div>
           )}
+        </div>
+      </section>
+
+      {/* Complete 10-Capability Global AI Real Estate Suite */}
+      <section
+        id="global-ai-capabilities"
+        data-testid="real-estate-10-feature-suite"
+        className="border-t border-white/10 bg-slate-950/90 py-12 sm:py-16 px-4 sm:px-6"
+      >
+        <div className="mx-auto max-w-7xl space-y-6">
+          <div className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
+            <div className="max-w-3xl">
+              <p className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.16em] text-cyan-300">
+                <Sparkles className="h-3.5 w-3.5" aria-hidden />
+                10 Production AI Capabilities · One White-Label Studio
+              </p>
+              <h2 className="mt-2 text-2xl sm:text-3xl font-bold text-white">
+                Replace 5 Separate Real Estate Vendors With One AI Pipeline
+              </h2>
+              <p className="mt-2 text-sm text-slate-300 leading-relaxed">
+                From raw smartphone cleanup and pixel-locked 360° reconstruction to 11-language audio,
+                grounded 24/7 AI concierge, 9:16 social reels, and buyer-intent seller analytics —
+                built so local Video Service Providers can command $299–$2,499 per listing at 80%+ margin.
+              </p>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <Link
+                href="/tour/condo?unbranded=1"
+                target="_blank"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-400/40 bg-emerald-500/10 px-3.5 py-2 text-xs font-bold text-emerald-200 hover:bg-emerald-500/20"
+              >
+                <ShieldCheck className="h-3.5 w-3.5" aria-hidden />
+                <span>Test ?unbranded=1 MLS Mode</span>
+              </Link>
+              <Link
+                href="/tour/flagship?lang=ar"
+                target="_blank"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-cyan-400/40 bg-cyan-500/10 px-3.5 py-2 text-xs font-bold text-cyan-200 hover:bg-cyan-500/20"
+              >
+                <Globe className="h-3.5 w-3.5" aria-hidden />
+                <span>Test Arabic RTL (AED)</span>
+              </Link>
+              <Link
+                href="/property-tours"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-white/10 px-3.5 py-2 text-xs font-bold text-white hover:bg-white/15"
+              >
+                <span>Open Interactive Sandbox</span>
+                <ArrowRight className="h-3.5 w-3.5" aria-hidden />
+              </Link>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-5">
+            {[
+              {
+                icon: ShieldCheck,
+                tier: 'MLS Ready',
+                title: '1-Click MLS Unbranded Mode',
+                body: 'Auto-generates dual links: ?unbranded=1 strips logos, agent phone & lead forms for clean MLS → Zillow / Realtor.com / Redfin syndication.',
+              },
+              {
+                icon: Wand2,
+                tier: 'Nano Banana 3',
+                title: 'AI Auto-Prep Raw Photos',
+                body: '1-click Auto-HDR, Blue Sky, Day-to-Dusk Twilight & 2D Declutter — exported straight into your AB 723 Compliance ZIP alongside unaltered originals.',
+              },
+              {
+                icon: Film,
+                tier: 'Veo 3.1 I2V',
+                title: '1-Click Living Motion Clips',
+                body: 'Turn any 360° room into an 8-second photorealistic lifestyle loop (Family Gathering, Sunset Cocktails, Private Dinner, Morning Coffee).',
+              },
+              {
+                icon: Map,
+                tier: 'Synced Minimap',
+                title: 'Interactive 2D Floor Plan',
+                body: 'Clickable schematic floor plan synced live with 360° room jumps, sq ft / m² dimensions, and doorway pathways — zero LiDAR scanner required.',
+              },
+              {
+                icon: MessageSquare,
+                tier: 'Zero Hallucination',
+                title: '24/7 AI Property Concierge',
+                body: 'Grounded strictly in verified listing specs, HOA, taxes, rooms & neighborhood facts with inline citations in the buyer’s native language.',
+              },
+              {
+                icon: Smartphone,
+                tier: '0 Extra API Cost',
+                title: '9:16 Social Reel Factory',
+                body: 'Export vertical 9:16 WebM reels + .srt captions + localized TikTok, IG Reels & YouTube Shorts copy directly in the browser.',
+              },
+              {
+                icon: BarChart3,
+                tier: 'Seller Proof',
+                title: 'Buyer-Intent Analytics',
+                body: 'Track top-viewed rooms, decor preferences, buyer languages, concierge questions, and copy a 1-click Weekly Seller Activity Report.',
+              },
+              {
+                icon: Globe,
+                tier: '11 Languages + RTL',
+                title: 'Global Buyer Localization',
+                body: 'EN · ES · JA · TH · ZH · AR (Full RTL) · FR · DE · KO · PT · RU with Chirp 3 HD voices, native currencies (USD/EUR/AED/CNY/JPY/THB) & m².',
+              },
+              {
+                icon: MapPin,
+                tier: 'Location Intel',
+                title: 'Neighborhood Intelligence',
+                body: 'Auto-enriched Walk/Transit/Schools scores, verified dining, parks, commuter hubs & lifestyle pitch cards for out-of-market relocators.',
+              },
+              {
+                icon: Palette,
+                tier: 'High-Intent Leads',
+                title: 'Buyer “Design My Room”',
+                body: 'Lead-gated interactive staging where buyers restyle the active room, receive an instant budget estimate, and drop verified contact details.',
+              },
+            ].map((item) => {
+              const Icon = item.icon
+              return (
+                <div
+                  key={item.title}
+                  className="rounded-2xl border border-white/10 bg-slate-900/75 p-4 flex flex-col gap-2 hover:border-cyan-400/40 transition-colors"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="inline-flex h-8 w-8 items-center justify-center rounded-xl bg-cyan-500/15 text-cyan-300 border border-cyan-400/25">
+                      <Icon className="h-4 w-4" aria-hidden />
+                    </span>
+                    <span className="rounded-full border border-white/10 bg-slate-950 px-2 py-0.5 text-[10px] font-bold text-emerald-300">
+                      {item.tier}
+                    </span>
+                  </div>
+                  <h3 className="text-sm font-bold text-white leading-snug">{item.title}</h3>
+                  <p className="text-xs text-slate-400 leading-relaxed">{item.body}</p>
+                </div>
+              )
+            })}
+          </div>
+        </div>
+      </section>
+
+      {/* Global Portal & MLS Compatibility Matrix */}
+      <section
+        id="global-portal-compatibility"
+        data-testid="global-portal-compatibility-matrix"
+        className="border-t border-white/10 bg-slate-900/50 py-12 sm:py-16 px-4 sm:px-6"
+      >
+        <div className="mx-auto max-w-7xl space-y-5">
+          <div className="max-w-3xl">
+            <p className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.16em] text-emerald-300">
+              <Globe className="h-3.5 w-3.5" aria-hidden />
+              Zillow · US/CA MLS · Rightmove · PropertyGuru · realestate.com.au · Global Social
+            </p>
+            <h2 className="mt-2 text-2xl sm:text-3xl font-bold text-white">
+              Built for Every Global Listing Portal — With Dual Unbranded + Branded Links
+            </h2>
+            <p className="mt-2 text-sm text-slate-300 leading-relaxed">
+              Every SceneFlow tour automatically outputs an <strong className="text-emerald-300">Unbranded MLS URL (?unbranded=1)</strong>{' '}
+              for strict MLS → Zillow / Realtor.com / Redfin syndication alongside a{' '}
+              <strong className="text-cyan-300">Branded White-Label URL</strong> with 24/7 AI Concierge and Lead Capture for YouTube, WhatsApp, LINE, and brokerage websites.
+            </p>
+          </div>
+
+          <div className="overflow-x-auto rounded-2xl border border-white/10 bg-slate-950/85">
+            <table className="w-full text-left text-xs">
+              <thead>
+                <tr className="border-b border-white/10 bg-slate-900/80 text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                  <th className="py-3 px-4">Platform &amp; Region</th>
+                  <th className="py-3 px-4">360° Interactive Tour</th>
+                  <th className="py-3 px-4">15-Min Video &amp; 9:16 Reels</th>
+                  <th className="py-3 px-4">Recommended Link</th>
+                  <th className="py-3 px-4">Syndication &amp; Distribution Playbook</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-white/5">
+                {GLOBAL_PORTAL_COMPATIBILITY_MATRIX.map((row) => (
+                  <tr key={row.platform} className="align-top hover:bg-white/[0.02]">
+                    <td className="py-3 px-4">
+                      <div className="font-bold text-white">{row.platform}</div>
+                      <div className="text-[11px] text-slate-400">{row.region}</div>
+                    </td>
+                    <td className="py-3 px-4 text-slate-200 font-medium">{row.tour360Badge}</td>
+                    <td className="py-3 px-4 text-slate-300">{row.video15MinBadge}</td>
+                    <td className="py-3 px-4">
+                      <span
+                        className={`inline-flex rounded-full px-2.5 py-0.5 text-[10px] font-bold ${
+                          row.recommendedLinkMode === 'unbranded'
+                            ? 'bg-emerald-500/20 text-emerald-200 border border-emerald-500/35'
+                            : 'bg-cyan-500/20 text-cyan-200 border border-cyan-500/35'
+                        }`}
+                      >
+                        {row.recommendedLinkMode === 'unbranded'
+                          ? 'Unbranded (?unbranded=1)'
+                          : 'Branded White-Label'}
+                      </span>
+                    </td>
+                    <td className="py-3 px-4 text-slate-400 leading-relaxed max-w-md">
+                      {row.notes}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </div>
       </section>
 

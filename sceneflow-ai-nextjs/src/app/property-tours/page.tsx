@@ -4,6 +4,7 @@ import React, { useCallback, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
 import {
   ArrowLeft,
+  BarChart3,
   Building2,
   Camera,
   Check,
@@ -22,6 +23,7 @@ import {
   Plus,
   RotateCcw,
   ShieldCheck,
+  Smartphone,
   Sparkles,
   Terminal,
   Upload,
@@ -29,10 +31,13 @@ import {
 } from 'lucide-react'
 import { InteractivePropertyPlayer } from '@/components/property-tours/InteractivePropertyPlayer'
 import { TourPricingCalculator } from '@/components/property-tours/TourPricingCalculator'
+import { SocialReelFactoryPanel } from '@/components/property-tours/SocialReelFactoryPanel'
+import { TourBuyerAnalyticsPanel } from '@/components/property-tours/TourBuyerAnalyticsPanel'
 import {
   buildPropertyTourUrls,
   buildPublicDemoPropertyTourDTO,
   EXTRA_ACTIVE_LISTING_MONTHLY_CREDITS,
+  GLOBAL_PORTAL_COMPATIBILITY_MATRIX,
   INCLUDED_ACTIVE_LISTINGS_BY_TIER,
 } from '@/lib/propertyTours/hostingPolicy'
 import {
@@ -54,7 +59,7 @@ import {
   type PropertyTourDTO,
 } from '@/lib/propertyTours/types'
 
-type PublicWorkspaceTab = 'player' | 'sandbox' | 'embed' | 'script'
+type PublicWorkspaceTab = 'player' | 'sandbox' | 'embed' | 'reels' | 'analytics' | 'script'
 
 const BRAND_SWATCHES = [
   { name: 'Coastal Cyan', hex: '#06b6d4' },
@@ -119,6 +124,7 @@ export default function PublicPropertyToursPage() {
     buildPublicDemoPropertyTourDTO('condo', 'stills_audio')
   )
   const [activeTab, setActiveTab] = useState<PublicWorkspaceTab>('player')
+  const [unbrandedPreview, setUnbrandedPreview] = useState(false)
   const [selectedRoomId, setSelectedRoomId] = useState<string>(
     () => buildPublicDemoPropertyTourDTO('condo').rooms[0]?.id || ''
   )
@@ -531,8 +537,34 @@ export default function PublicPropertyToursPage() {
               }`}
             >
               <Code2 className="h-3.5 w-3.5" />
-              <span className="sm:hidden">3. Embed &amp; SaaS</span>
-              <span className="hidden sm:inline">3. Embed &amp; White-Label</span>
+              <span className="sm:hidden">3. MLS &amp; Embed</span>
+              <span className="hidden sm:inline">3. MLS Links &amp; Embed</span>
+            </button>
+            <button
+              type="button"
+              data-testid="public-tab-reels"
+              onClick={() => setActiveTab('reels')}
+              className={`shrink-0 inline-flex items-center gap-1.5 sm:gap-2 rounded-lg px-2.5 sm:px-3.5 py-1.5 sm:py-2 text-[11px] sm:text-xs font-semibold transition-colors whitespace-nowrap ${
+                activeTab === 'reels'
+                  ? 'bg-cyan-500/15 text-cyan-300 border border-cyan-500/30'
+                  : 'text-slate-400 hover:bg-white/5 hover:text-white border border-transparent'
+              }`}
+            >
+              <Smartphone className="h-3.5 w-3.5" />
+              <span>4. Social Reels (9:16)</span>
+            </button>
+            <button
+              type="button"
+              data-testid="public-tab-analytics"
+              onClick={() => setActiveTab('analytics')}
+              className={`shrink-0 inline-flex items-center gap-1.5 sm:gap-2 rounded-lg px-2.5 sm:px-3.5 py-1.5 sm:py-2 text-[11px] sm:text-xs font-semibold transition-colors whitespace-nowrap ${
+                activeTab === 'analytics'
+                  ? 'bg-cyan-500/15 text-cyan-300 border border-cyan-500/30'
+                  : 'text-slate-400 hover:bg-white/5 hover:text-white border border-transparent'
+              }`}
+            >
+              <BarChart3 className="h-3.5 w-3.5" />
+              <span>5. Buyer Analytics</span>
             </button>
             <button
               type="button"
@@ -544,7 +576,7 @@ export default function PublicPropertyToursPage() {
               }`}
             >
               <Terminal className="h-3.5 w-3.5" />
-              <span>4. Media Script</span>
+              <span>6. Media Script</span>
             </button>
             <Link
               href="/property-tours/workflow"
@@ -619,16 +651,30 @@ export default function PublicPropertyToursPage() {
                     )
                   })}
                 </div>
+                <button
+                  type="button"
+                  data-testid="toggle-unbranded-mls-preview-btn"
+                  onClick={() => setUnbrandedPreview((v) => !v)}
+                  className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-[11px] font-bold transition-colors ${
+                    unbrandedPreview
+                      ? 'border-emerald-400/70 bg-emerald-500/20 text-emerald-100'
+                      : 'border-white/15 bg-slate-950 text-slate-300 hover:border-emerald-400/40 hover:text-white'
+                  }`}
+                >
+                  <ShieldCheck className="h-3.5 w-3.5 text-emerald-400" />
+                  <span>{unbrandedPreview ? 'MLS Unbranded: ON' : 'Preview MLS Unbranded'}</span>
+                </button>
               </div>
             </div>
 
             {/* Live Standalone White-Label Player (FIRST above the fold on mobile, 2nd on desktop) */}
             <div className="order-1 sm:order-2 -mx-3 sm:mx-0 overflow-hidden sm:rounded-2xl border-y sm:border border-white/15 bg-black shadow-2xl">
               <InteractivePropertyPlayer
-                key={tour.id}
+                key={`${tour.id}-${unbrandedPreview ? 'unbranded' : 'branded'}`}
                 tour={tour}
                 isEmbed={false}
                 isPreview={false}
+                unbrandedMode={unbrandedPreview}
                 embeddedInPage
               />
             </div>
@@ -1105,6 +1151,7 @@ export default function PublicPropertyToursPage() {
         )}
 
         {activeTab === 'embed' && (
+          <div className="space-y-6">
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
             {/* Embed & Standalone Links */}
             <div className="rounded-2xl border border-white/10 bg-slate-900/80 p-6 space-y-5">
@@ -1113,12 +1160,12 @@ export default function PublicPropertyToursPage() {
                   <h2 className="text-base font-bold text-white">
                     {publishedSlug
                       ? 'Your Published Vercel Blob Tour is Live!'
-                      : 'Standalone & Frameless Embed Links'}
+                      : 'Dual-Link Output: Unbranded MLS + Branded White-Label'}
                   </h2>
                   <p className="mt-1 text-xs text-slate-400">
                     {publishedSlug
-                      ? 'Stored directly on Vercel Blob CDN — share this white-label link on LINE, WhatsApp, property portals, or embed it in any agency website right now.'
-                      : 'Every tour works worldwide as a standalone white-label microsite (/tour/[slug]) for LINE/WhatsApp sharing and as a frameless iframe embed (?embed=1) for any property portal or brokerage site.'}
+                      ? 'Stored directly on Vercel Blob CDN — paste the ?unbranded=1 URL into MLS/Zillow and share the Branded URL on YouTube, WhatsApp, LINE, or brokerage websites.'
+                      : 'Every tour automatically ships with BOTH an Unbranded MLS URL (?unbranded=1 for Zillow, Realtor.com & Redfin syndication) and a Branded White-Label URL (with AI Concierge & Lead Capture).'}
                   </p>
                 </div>
                 <button
@@ -1137,9 +1184,43 @@ export default function PublicPropertyToursPage() {
               </div>
 
               <div className="space-y-3">
+                <div className="rounded-xl border border-emerald-500/30 bg-emerald-950/20 p-3 space-y-1.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <label className="text-[11px] font-bold uppercase tracking-wider text-emerald-300">
+                      Unbranded MLS / Zillow / Realtor.com URL (?unbranded=1)
+                    </label>
+                    <span className="rounded-full bg-emerald-500/20 px-2 py-0.5 text-[10px] font-bold text-emerald-200">
+                      MLS Compliant
+                    </span>
+                  </div>
+                  <p className="text-[11px] text-emerald-100/75">
+                    Strips agency name, agent contact info, lead forms, and SceneFlow branding for clean MLS → Zillow / Redfin syndication.
+                  </p>
+                  <div className="mt-1 flex items-center gap-2">
+                    <input
+                      readOnly
+                      value={embedUrls.unbrandedUrl}
+                      className="flex-1 rounded-lg border border-emerald-500/30 bg-slate-950 px-3 py-2 text-xs text-emerald-200 font-mono"
+                    />
+                    <button
+                      type="button"
+                      data-testid="copy-unbranded-url-btn"
+                      onClick={() => handleCopy('unbranded', embedUrls.unbrandedUrl)}
+                      className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-500 px-3 py-2 text-xs font-bold text-slate-950 hover:bg-emerald-400"
+                    >
+                      {copiedKey === 'unbranded' ? (
+                        <Check className="h-3.5 w-3.5" />
+                      ) : (
+                        <Copy className="h-3.5 w-3.5" />
+                      )}
+                      Copy MLS
+                    </button>
+                  </div>
+                </div>
+
                 <div>
                   <label className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-                    Standalone White-Label URL (Zero Login)
+                    Standalone Branded White-Label URL (Zero Login)
                   </label>
                   <div className="mt-1 flex items-center gap-2">
                     <input
@@ -1317,6 +1398,65 @@ export default function PublicPropertyToursPage() {
               </div>
             </div>
           </div>
+
+          {/* Global Portal & MLS Compatibility Matrix */}
+          <div
+            data-testid="studio-portal-compatibility-matrix"
+            className="rounded-2xl border border-white/10 bg-slate-900/80 p-6 space-y-4"
+          >
+            <div className="flex flex-wrap items-start justify-between gap-2">
+              <div>
+                <h3 className="text-sm font-bold text-white">
+                  Global Portal &amp; MLS Distribution Matrix (Zillow · MLS · Rightmove · PropertyGuru · Global Social)
+                </h3>
+                <p className="mt-1 text-xs text-slate-400">
+                  Know exactly whether to paste your <span className="font-mono text-emerald-300">?unbranded=1</span> MLS link or your Branded White-Label Tour URL on every global real estate platform.
+                </p>
+              </div>
+            </div>
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs">
+                <thead>
+                  <tr className="border-b border-white/10 text-[10px] uppercase tracking-wider text-slate-400">
+                    <th className="py-2 pr-3">Platform / Region</th>
+                    <th className="py-2 px-3">360° Interactive Tour</th>
+                    <th className="py-2 px-3">15-Min Video &amp; Reels</th>
+                    <th className="py-2 px-3">Recommended Link</th>
+                    <th className="py-2 pl-3">VSP Distribution Notes</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-white/5">
+                  {GLOBAL_PORTAL_COMPATIBILITY_MATRIX.map((row) => (
+                    <tr key={row.platform} className="align-top">
+                      <td className="py-2.5 pr-3">
+                        <div className="font-semibold text-white">{row.platform}</div>
+                        <div className="text-[10px] text-slate-400">{row.region}</div>
+                      </td>
+                      <td className="py-2.5 px-3 text-slate-200">{row.tour360Badge}</td>
+                      <td className="py-2.5 px-3 text-slate-300">{row.video15MinBadge}</td>
+                      <td className="py-2.5 px-3">
+                        <span
+                          className={`inline-flex rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                            row.recommendedLinkMode === 'unbranded'
+                              ? 'bg-emerald-500/20 text-emerald-200 border border-emerald-500/30'
+                              : 'bg-cyan-500/20 text-cyan-200 border border-cyan-500/30'
+                          }`}
+                        >
+                          {row.recommendedLinkMode === 'unbranded'
+                            ? 'Unbranded (?unbranded=1)'
+                            : 'Branded White-Label'}
+                        </span>
+                      </td>
+                      <td className="py-2.5 pl-3 text-[11px] text-slate-400 leading-relaxed">
+                        {row.notes}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+          </div>
         )}
 
         {activeTab === 'script' && (
@@ -1399,6 +1539,9 @@ export default function PublicPropertyToursPage() {
             </div>
           </div>
         )}
+        {activeTab === 'reels' && <SocialReelFactoryPanel tour={tour} origin={origin} />}
+
+        {activeTab === 'analytics' && <TourBuyerAnalyticsPanel tour={tour} />}
       </main>
     </div>
   )

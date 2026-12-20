@@ -1,6 +1,7 @@
 import { getDemoMediaUrl, getOptionalDemoMediaUrl } from './demoMediaUrls'
 import type {
   CompassDirection,
+  CorePropertyLanguageCode,
   PropertyLanguageCode,
   PropertyRoom,
   PropertyRoomHighlight,
@@ -67,9 +68,9 @@ function makeHighlight(args: {
   targetAddition?: PropertyRoomHighlight['targetAddition']
   targetLighting?: PropertyRoomHighlight['targetLighting']
   openCompare?: boolean
-  title: Record<PropertyLanguageCode, string>
-  summary: Record<PropertyLanguageCode, string>
-  scripts: Record<PropertyLanguageCode, string>
+  title: Record<CorePropertyLanguageCode, string>
+  summary: Record<CorePropertyLanguageCode, string>
+  scripts: Record<CorePropertyLanguageCode, string>
 }): PropertyRoomHighlight {
   return {
     id: args.id,
@@ -837,7 +838,7 @@ export const DEMO_EXTRA_ROOM_THAI_NARRATION: Record<
 
 export const DEMO_EXTRA_PERSPECTIVE_NARRATION: Record<
   'office' | 'features' | 'neighborhood' | 'schools',
-  Record<Exclude<CompassDirection, 'N'>, Record<PropertyLanguageCode, string>>
+  Record<Exclude<CompassDirection, 'N'>, Record<CorePropertyLanguageCode, string>>
 > = {
   office: {
     E: {
@@ -921,7 +922,7 @@ export const DEMO_EXTRA_PERSPECTIVE_NARRATION: Record<
   },
 }
 
-export const DEMO_EXTRA_ROOM_NAMES: Record<PropertyLanguageCode, Record<string, string>> = {
+export const DEMO_EXTRA_ROOM_NAMES: Record<CorePropertyLanguageCode, Record<string, string>> = {
   en: {
     'room-office-demo': 'Remote Executive Office',
     'room-features-demo': 'Home Features & Smart Systems',
@@ -948,10 +949,9 @@ export const DEMO_EXTRA_ROOM_NAMES: Record<PropertyLanguageCode, Record<string, 
   },
 }
 
-export const DEMO_EXTRA_PERSPECTIVE_LABELS: Record<
-  PropertyLanguageCode,
-  Record<string, Record<CompassDirection, string>>
-> = {
+export const DEMO_EXTRA_PERSPECTIVE_LABELS: Partial<
+  Record<PropertyLanguageCode, Record<string, Record<CompassDirection, string>>>
+> & { en: Record<string, Record<CompassDirection, string>> } = {
   en: {
     'room-office-demo': {
       N: 'North — Oceanfront Executive Desk & Dual-Display Workstation',
@@ -1131,7 +1131,7 @@ export function buildDeepDiveDemoSpaces(nowIso: string): PropertyRoom[] {
   const buildPerspNarration = (
     roomKey: 'office' | 'features' | 'neighborhood' | 'schools',
     dir: Exclude<CompassDirection, 'N'>
-  ): Record<PropertyLanguageCode, PropertyRoomLocalizedTrack> => {
+  ): Partial<Record<PropertyLanguageCode, PropertyRoomLocalizedTrack>> => {
     const scripts = DEMO_EXTRA_PERSPECTIVE_NARRATION[roomKey][dir]
     return {
       en: {
@@ -1678,7 +1678,7 @@ export function buildRemoteExecutiveOfficeSpace(nowIso: string): PropertyRoom {
 
   const buildPerspNarration = (
     dir: Exclude<CompassDirection, 'N'>
-  ): Record<PropertyLanguageCode, PropertyRoomLocalizedTrack> => {
+  ): Partial<Record<PropertyLanguageCode, PropertyRoomLocalizedTrack>> => {
     const scripts = DEMO_EXTRA_PERSPECTIVE_NARRATION.office[dir]
     return {
       en: {

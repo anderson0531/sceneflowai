@@ -161,6 +161,33 @@ export interface PropertyRoom360Keyframe {
   decorLayerId?: string | null
 }
 
+export type PropertyAutoPrepPresetId =
+  | 'mls_hdr_prep'
+  | 'blue_sky_replace'
+  | 'day_to_dusk'
+  | 'declutter_still'
+
+export interface PropertyAutoPreppedPhoto {
+  id: string
+  direction: CompassDirection
+  preset: PropertyAutoPrepPresetId
+  label: string
+  originalUrl: string
+  enhancedUrl: string
+  disclosureLabel: string
+  isVirtuallyModified: boolean
+  creditsUsed?: number
+  generatedAt: string
+}
+
+export type PropertyLivingExperiencePresetId =
+  | 'family_gathering'
+  | 'sunset_cocktail_party'
+  | 'private_dinner'
+  | 'morning_coffee'
+  | 'home_office'
+  | 'weekend_relaxation'
+
 export interface PropertyRoom360LivingExperience {
   id: string
   category: 'family' | 'entertaining' | 'private_enjoyment' | 'community'
@@ -191,6 +218,8 @@ export interface PropertyRoom360Pack {
   tourKeyframes?: PropertyRoom360Keyframe[]
   /** Active Living Experience motion video vignettes (family, parties, private enjoyment) grounded to this 360° room */
   livingExperiences?: PropertyRoom360LivingExperience[]
+  /** AI Auto-Prepped 2D MLS Photos (HDR, Blue Sky, Day-to-Dusk, Virtual Declutter) keeping originals intact */
+  autoPreppedPhotos?: PropertyAutoPreppedPhoto[]
 }
 
 export type PropertyLightingId = 'daylight' | 'golden_hour' | 'twilight'
@@ -216,7 +245,21 @@ export type PropertyAdditionId =
   | 'glass_sunroom'
   | 'adu_casita'
 
-export type PropertyLanguageCode = 'en' | 'es' | 'ja' | 'th'
+export type CorePropertyLanguageCode = 'en' | 'es' | 'ja' | 'th'
+
+export type PropertyLanguageCode =
+  | 'en'
+  | 'es'
+  | 'ja'
+  | 'th'
+  | 'zh'
+  | 'ar'
+  | 'fr'
+  | 'de'
+  | 'ko'
+  | 'pt'
+  | 'ru'
+
 export type PropertyGuideMode = 'off' | 'narration' | 'agent_sync'
 
 export interface PropertyRoomLocalizedTrack {
@@ -233,7 +276,129 @@ export interface PropertyMusicTrack {
   audioUrl: string | null
 }
 
-export type PropertyCurrencyCode = 'USD' | 'THB' | 'EUR' | 'JPY' | 'GBP' | 'SGD' | 'AED'
+export type PropertyCurrencyCode =
+  | 'USD'
+  | 'THB'
+  | 'EUR'
+  | 'JPY'
+  | 'GBP'
+  | 'SGD'
+  | 'AED'
+  | 'CNY'
+  | 'KRW'
+  | 'BRL'
+  | 'RUB'
+
+export interface PropertyFloorPlanRoomNode {
+  roomId: string
+  label: string
+  roomType: PropertyRoomType
+  /** Normalized SVG coordinates on a 0..100 blueprint grid */
+  x: number
+  y: number
+  w: number
+  h: number
+  approxSqft?: number | null
+  level?: string
+}
+
+export interface PropertyFloorPlan {
+  levelLabel: string
+  isIllustrative: boolean
+  disclosureLabel: string
+  rooms: PropertyFloorPlanRoomNode[]
+  connections: Array<{ fromRoomId: string; toRoomId: string }>
+  source: 'ai_vision' | 'deterministic_blueprint'
+  generatedAt: string
+}
+
+export type PropertyNeighborhoodCategory =
+  | 'schools'
+  | 'transit'
+  | 'dining'
+  | 'parks'
+  | 'healthcare'
+  | 'lifestyle'
+
+export interface PropertyNeighborhoodPlace {
+  id: string
+  name: string
+  category: PropertyNeighborhoodCategory
+  distanceLabel: string
+  walkMinutes?: number | null
+  driveMinutes?: number | null
+  note: string
+}
+
+export interface PropertyNeighborhoodProfile {
+  headline: string
+  summary: string
+  summaryByLanguage?: Partial<Record<PropertyLanguageCode, string>>
+  walkScore?: number | null
+  transitScore?: number | null
+  diningScore?: number | null
+  schoolsScore?: number | null
+  places: PropertyNeighborhoodPlace[]
+  generatedAt: string
+}
+
+export interface PropertySocialReelShot {
+  id: string
+  roomId: string
+  roomName: string
+  durationSec: number
+  mediaType: 'video' | 'image'
+  mediaUrl: string
+  overlayHeadline: string
+  overlaySubtext: string
+  captionLine: string
+  panDirection: 'left' | 'right' | 'zoom_in'
+}
+
+export interface PropertySocialReelSpec {
+  aspectRatio: '9:16'
+  language: PropertyLanguageCode
+  totalDurationSec: number
+  title: string
+  captionCopy: string
+  hashtags: string[]
+  srtSubtitles: string
+  audioUrl: string | null
+  shots: PropertySocialReelShot[]
+  generatedAt: string
+}
+
+export interface PropertyTourAnalyticsSummary {
+  totalViews: number
+  uniqueSessions: number
+  avgDwellSeconds: number
+  totalLeads: number
+  conciergeQuestionsCount: number
+  designMyRoomCount: number
+  livingClipsPlayed: number
+  roomHeatmap: Array<{
+    roomId: string
+    roomName: string
+    views: number
+    avgDwellSec: number
+  }>
+  topDecorStyles: Array<{
+    styleId: string
+    label: string
+    toggles: number
+  }>
+  languageBreakdown: Array<{
+    language: PropertyLanguageCode
+    sessions: number
+    pct: number
+  }>
+  recentQuestions: Array<{
+    question: string
+    language: string
+    createdAt: string
+  }>
+  isSamplePreview?: boolean
+}
 
 export interface PropertySpecs {
   priceUsd?: number | null
@@ -265,6 +430,16 @@ export interface PropertySpecs {
   linkedBlueprintProjectId?: string | null
   /** Optional rendered 16:9 Master Social Video URL (YouTube / Facebook / Zillow) exported from Production Stage */
   masterSocialVideoUrl?: string | null
+  /** Interactive 2D architectural schematic floor plan synced with 360° room jumps */
+  floorPlan?: PropertyFloorPlan | null
+  /** Auto-populated AI Neighborhood & Commute Intelligence cards */
+  neighborhoodProfile?: PropertyNeighborhoodProfile | null
+  /** Optional HOA / Property Tax / School / Pet Policy quick facts for the AI Property Concierge */
+  hoaMonthlyUsd?: number | null
+  propertyTaxAnnualUsd?: number | null
+  parkingSummary?: string | null
+  petPolicy?: string | null
+  rentalPolicy?: string | null
 }
 
 export interface PropertyBranding {
@@ -340,9 +515,11 @@ export interface PropertyRoomHighlight {
   targetLighting?: PropertyLightingId
   /** Optional flag to open the Before/After Compare slider automatically (e.g. Kitchen Remodel ROI) */
   openCompare?: boolean
-  titleByLanguage: Record<PropertyLanguageCode, string>
-  summaryByLanguage: Record<PropertyLanguageCode, string>
-  narrationByLanguage: Record<PropertyLanguageCode, PropertyRoomLocalizedTrack>
+  titleByLanguage: Partial<Record<PropertyLanguageCode, string>> & { en: string }
+  summaryByLanguage: Partial<Record<PropertyLanguageCode, string>> & { en: string }
+  narrationByLanguage: Partial<Record<PropertyLanguageCode, PropertyRoomLocalizedTrack>> & {
+    en: PropertyRoomLocalizedTrack
+  }
 }
 
 export interface PropertyRoomOverviewClip {
@@ -803,12 +980,133 @@ export const PROPERTY_ADDITION_PRESETS: readonly PropertyAdditionPreset[] = [
   },
 ] as const
 
+export const PROPERTY_AUTO_PREP_PRESETS: readonly {
+  id: PropertyAutoPrepPresetId
+  label: string
+  shortLabel: string
+  description: string
+  disclosureLabel: string
+  isVirtuallyModified: boolean
+  promptGuidance: string
+}[] = [
+  {
+    id: 'mls_hdr_prep',
+    label: 'MLS Auto-HDR & Cleanup',
+    shortLabel: 'Auto-HDR Prep',
+    description: 'Straightens vertical lines, balances bright window exposure, lifts dark shadows, and removes cords/trash/personal clutter while keeping the real room 100% intact.',
+    disclosureLabel: 'Photo Enhanced · Lighting & Clutter Cleanup',
+    isVirtuallyModified: true,
+    promptGuidance:
+      'Architectural MLS photo enhancement: straighten tilted vertical wall and doorframe lines, apply balanced natural HDR exposure pulling detail into bright windows and dark corners, clean white balance, remove unsightly floor cords, trash cans, tissue boxes, and minor countertop clutter while preserving every permanent wall, floor, window, exterior view, and main furniture piece identically.',
+  },
+  {
+    id: 'blue_sky_replace',
+    label: 'Sunny Blue Sky Replace',
+    shortLabel: 'Blue Sky',
+    description: 'Replaces overcast/grey skies with crisp natural blue sky and soft sunlight while keeping rooflines, trees, and architecture untouched.',
+    disclosureLabel: 'Photo Enhanced · Sky Replacement',
+    isVirtuallyModified: true,
+    promptGuidance:
+      'Replace only the overcast or blown-out exterior sky with a crisp natural sunny blue sky with light wispy clouds and matching natural sunlight balance. Preserve all rooflines, gutters, trees, landscaping, siding, driveways, and architectural structures pixel-for-pixel.',
+  },
+  {
+    id: 'day_to_dusk',
+    label: 'Day-to-Dusk Twilight',
+    shortLabel: 'Day-to-Dusk',
+    description: 'Transforms daytime exterior captures into magazine-grade golden-hour twilight with warm glowing interior windows.',
+    disclosureLabel: 'Digitally Enhanced · Virtual Twilight',
+    isVirtuallyModified: true,
+    promptGuidance:
+      'Convert this daytime architectural exterior into a photorealistic magazine-grade dusk twilight photograph with deep sapphire-and-amber sunset sky, warm golden interior lighting glowing naturally through every window, and subtle exterior sconce illumination. Lock every architectural facade line, roof, window frame, and tree identically.',
+  },
+  {
+    id: 'declutter_still',
+    label: '2D MLS Virtual Declutter',
+    shortLabel: '2D Declutter',
+    description: 'Removes messy tenant furniture and boxes from raw 2D listing stills to reveal clean floors, walls, and spacious proportions.',
+    disclosureLabel: 'Virtually Decluttered · Empty Room Visualization',
+    isVirtuallyModified: true,
+    promptGuidance:
+      'Virtually declutter and empty this room of all movable furniture, boxes, clothes, clutter, and personal items so buyers see clean floors, baseboards, walls, windows, and true room proportions. Keep all permanent architectural walls, cabinetry, appliances, lighting fixtures, doors, windows, and outdoor views 100% unchanged.',
+  },
+] as const
+
+export const PROPERTY_LIVING_EXPERIENCE_PRESETS: readonly {
+  id: PropertyLivingExperiencePresetId
+  category: PropertyRoom360LivingExperience['category']
+  eventId?: PropertyEventId
+  label: string
+  shortLabel: string
+  summary: string
+  veoPrompt: string
+}[] = [
+  {
+    id: 'family_gathering',
+    category: 'family',
+    eventId: 'family_gathering',
+    label: 'Family Gathering',
+    shortLabel: 'Family Gathering',
+    summary: 'Warm multi-generational family conversation and relaxed indoor-outdoor flow grounded to this exact room.',
+    veoPrompt:
+      'Warm sunlit real estate lifestyle motion video anchored strictly to this exact room architecture, walls, flooring, ceiling, and windows. A welcoming multi-generational family gathers happily together chatting and smiling comfortably in the space. Gentle slow architectural camera push-in, natural realistic daylight, photorealistic cinema quality, zero text or watermarks.',
+  },
+  {
+    id: 'sunset_cocktail_party',
+    category: 'entertaining',
+    eventId: 'cocktail_party',
+    label: 'Sunset Cocktail Party',
+    shortLabel: 'Cocktail Party',
+    summary: 'Golden-hour entertaining vignette with small groups of friends enjoying drinks in this exact space.',
+    veoPrompt:
+      'Golden-hour luxury real estate entertaining video anchored strictly to this exact room architecture, walls, ceiling, and windows. A stylish small group of friends in evening casual attire mingle warmly holding wine glasses as warm sunset sunlight pours through the windows. Smooth subtle handheld cinema glide, photorealistic, zero text or watermarks.',
+  },
+  {
+    id: 'private_dinner',
+    category: 'entertaining',
+    eventId: 'private_dinner',
+    label: 'Private Evening Dinner',
+    shortLabel: 'Private Dinner',
+    summary: 'Intimate evening cooking and candlelit entertaining grounded to the room cabinetry and lighting.',
+    veoPrompt:
+      'Intimate evening lifestyle video anchored strictly to this exact room architecture, cabinetry, countertops, and layout. A couple and close friends prepare a gourmet dinner together, pouring wine and laughing softly under warm pendant lighting. Gentle slow dolly motion, natural realism, zero text or watermarks.',
+  },
+  {
+    id: 'morning_coffee',
+    category: 'private_enjoyment',
+    label: 'Morning Coffee Enjoyment',
+    shortLabel: 'Morning Coffee',
+    summary: 'Peaceful sunlit morning coffee moment highlighting light, calm, and everyday livability.',
+    veoPrompt:
+      'Peaceful morning lifestyle motion video anchored strictly to this exact space, railing/windows, flooring, and view. A resident relaxes quietly sipping a warm mug of morning coffee as gentle golden sunrise light shifts across the room and trees sway lightly outside. Slow calm cinema push-in, photorealistic, zero text or watermarks.',
+  },
+  {
+    id: 'home_office',
+    category: 'private_enjoyment',
+    label: 'Sunlit Remote Work Flow',
+    shortLabel: 'Work From Home',
+    summary: 'Calm executive work-from-home atmosphere showcasing daylight and acoustic tranquility.',
+    veoPrompt:
+      'Calm sunlit work-from-home lifestyle video anchored strictly to this exact room architecture, windows, and flooring. A remote professional works serenely with a laptop and coffee cup in soft natural daylight streaming through the window. Slow smooth architectural pan, photorealistic, zero text or watermarks.',
+  },
+  {
+    id: 'weekend_relaxation',
+    category: 'family',
+    label: 'Weekend Living Motion',
+    shortLabel: 'Weekend Living',
+    summary: 'Relaxed everyday weekend enjoyment showing real comfort and natural scale.',
+    veoPrompt:
+      'Authentic sunlit weekend living video anchored strictly to this exact room architecture, windows, flooring, and layout. A smiling couple relaxes comfortably on the sofa with warm coffee mugs chatting effortlessly in bright natural afternoon light. Gentle slow cinema glide, photorealistic, zero text or watermarks.',
+  },
+] as const
+
 export const PROPERTY_LANGUAGE_PRESETS: readonly {
   code: PropertyLanguageCode
   label: string
   nativeLabel: string
   speechLang: string
   edgeVoice: string
+  regionTag: string
+  rtl?: boolean
 }[] = [
   {
     code: 'en',
@@ -816,6 +1114,7 @@ export const PROPERTY_LANGUAGE_PRESETS: readonly {
     nativeLabel: 'English',
     speechLang: 'en-US',
     edgeVoice: 'en-US-AriaNeural',
+    regionTag: 'US · UK · AU',
   },
   {
     code: 'es',
@@ -823,6 +1122,7 @@ export const PROPERTY_LANGUAGE_PRESETS: readonly {
     nativeLabel: 'Español',
     speechLang: 'es-ES',
     edgeVoice: 'es-ES-ElviraNeural',
+    regionTag: 'ES · LATAM',
   },
   {
     code: 'ja',
@@ -830,6 +1130,7 @@ export const PROPERTY_LANGUAGE_PRESETS: readonly {
     nativeLabel: '日本語',
     speechLang: 'ja-JP',
     edgeVoice: 'ja-JP-NanamiNeural',
+    regionTag: 'JP',
   },
   {
     code: 'th',
@@ -837,6 +1138,64 @@ export const PROPERTY_LANGUAGE_PRESETS: readonly {
     nativeLabel: 'ภาษาไทย',
     speechLang: 'th-TH',
     edgeVoice: 'th-TH-PremwadeeNeural',
+    regionTag: 'TH · APAC',
+  },
+  {
+    code: 'zh',
+    label: 'Mandarin Chinese',
+    nativeLabel: '中文',
+    speechLang: 'zh-CN',
+    edgeVoice: 'zh-CN-XiaoxiaoNeural',
+    regionTag: 'CN · HK · SG',
+  },
+  {
+    code: 'ar',
+    label: 'Arabic',
+    nativeLabel: 'العربية',
+    speechLang: 'ar-AE',
+    edgeVoice: 'ar-AE-FatimaNeural',
+    regionTag: 'UAE · MENA',
+    rtl: true,
+  },
+  {
+    code: 'fr',
+    label: 'French',
+    nativeLabel: 'Français',
+    speechLang: 'fr-FR',
+    edgeVoice: 'fr-FR-DeniseNeural',
+    regionTag: 'FR · CH · CA',
+  },
+  {
+    code: 'de',
+    label: 'German',
+    nativeLabel: 'Deutsch',
+    speechLang: 'de-DE',
+    edgeVoice: 'de-DE-KatjaNeural',
+    regionTag: 'DE · AT · CH',
+  },
+  {
+    code: 'ko',
+    label: 'Korean',
+    nativeLabel: '한국어',
+    speechLang: 'ko-KR',
+    edgeVoice: 'ko-KR-SunHiNeural',
+    regionTag: 'KR',
+  },
+  {
+    code: 'pt',
+    label: 'Portuguese',
+    nativeLabel: 'Português',
+    speechLang: 'pt-BR',
+    edgeVoice: 'pt-BR-FranciscaNeural',
+    regionTag: 'PT · BR',
+  },
+  {
+    code: 'ru',
+    label: 'Russian',
+    nativeLabel: 'Русский',
+    speechLang: 'ru-RU',
+    edgeVoice: 'ru-RU-SvetlanaNeural',
+    regionTag: 'RU · CIS',
   },
 ] as const
 

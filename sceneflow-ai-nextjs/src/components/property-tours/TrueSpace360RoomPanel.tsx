@@ -25,11 +25,15 @@ import {
 import { toast } from 'sonner'
 import { Room360Viewer } from './Room360Viewer'
 import {
+  PROPERTY_AUTO_PREP_PRESETS,
   PROPERTY_LIGHTING_PRESETS,
+  PROPERTY_LIVING_EXPERIENCE_PRESETS,
   PROPERTY_STYLE_PRESETS,
   getPropertyStyleTier,
   getRoomSourcePhotos,
+  type PropertyAutoPrepPresetId,
   type PropertyLightingId,
+  type PropertyLivingExperiencePresetId,
   type PropertyRoom,
   type PropertyRoom360Hotspot,
   type PropertyRoom360Keyframe,
@@ -104,6 +108,82 @@ export function TrueSpace360RoomPanel({
   const [portalEntryYaw, setPortalEntryYaw] = useState(0)
   const [savingSpatial, setSavingSpatial] = useState(false)
   const [keyframeTimeSec, setKeyframeTimeSec] = useState('0')
+
+  // Step 0: AI Auto-Prep Raw Agent Photos (MLS HDR, Blue Sky, Day-to-Dusk, 2D Declutter)
+  const [autoPrepPreset, setAutoPrepPreset] = useState<PropertyAutoPrepPresetId>('mls_hdr_prep')
+  const [runningAutoPrep, setRunningAutoPrep] = useState(false)
+
+  // Step 5: 1-Click Veo 3.1 Living Experience Motion Clip Generator
+  const [livingPreset, setLivingPreset] = useState<PropertyLivingExperiencePresetId>('family_gathering')
+  const [livingCustomPrompt, setLivingCustomPrompt] = useState('')
+  const [generatingLivingClip, setGeneratingLivingClip] = useState(false)
+
+  const autoPreppedPhotos = pack?.autoPreppedPhotos ?? []
+  const livingExperiences = pack?.livingExperiences ?? []
+
+  const handleRunAutoPrepPhotos = async () => {
+    if (sourcePhotos.length === 0) {
+      toast.error('Upload at least 1 raw room photo below before running AI Auto-Prep.')
+      return
+    }
+    setRunningAutoPrep(true)
+    try {
+      const res = await fetch(
+        `/api/property-tours/${encodeURIComponent(tour.id)}/rooms/${encodeURIComponent(activeRoom.id)}/auto-prep-photos`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ preset: autoPrepPreset }),
+        }
+      )
+      const data = await res.json().catch(() => ({}))
+      if (!res.ok || !data?.tour) {
+        throw new Error(data?.error || 'Auto-Prep photo enhancement failed')
+      }
+      onTourUpdated(data.tour as PropertyTourDTO)
+      toast.success(
+        `Auto-Prepped ${data.preppedPhotos?.length || 1} MLS photo(s) (${data.creditsCharged ?? 30} cr) — unedited originals preserved!`
+      )
+    } catch (err: any) {
+      toast.error(err?.message || 'Auto-Prep failed')
+    } finally {
+      setRunningAutoPrep(false)
+    }
+  }
+
+  const handleGenerateLivingClip = async () => {
+    if (sourcePhotos.length === 0 && !asIsMasterUrl) {
+      toast.error('Upload at least 1 room photo before generating a Living Experience motion clip.')
+      return
+    }
+    setGeneratingLivingClip(true)
+    try {
+      const res = await fetch(
+        `/api/property-tours/${encodeURIComponent(tour.id)}/rooms/${encodeURIComponent(activeRoom.id)}/generate-living-clip`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            preset: livingPreset,
+            customPrompt: livingCustomPrompt.trim() || undefined,
+          }),
+        }
+      )
+      const data = await res.json().catch(() => ({}))
+      if (!res.ok || !data?.tour) {
+        throw new Error(data?.error || 'Living Experience video generation failed')
+      }
+      onTourUpdated(data.tour as PropertyTourDTO)
+      setLivingCustomPrompt('')
+      toast.success(
+        `Veo 3.1 Living Motion clip "${data.livingExperience?.label || 'Living Motion'}" attached to 360° room (${data.creditsCharged ?? 150} cr)!`
+      )
+    } catch (err: any) {
+      toast.error(err?.message || 'Living Experience generation failed')
+    } finally {
+      setGeneratingLivingClip(false)
+    }
+  }
 
   const activePreviewLayer = useMemo(() => {
     if (!decorLayers.length) return null
@@ -1067,6 +1147,166 @@ export function TrueSpace360RoomPanel({
           </div>
         </div>
       )}
+
+      {/* AI Auto-Prep Raw Agent Photos + 1-Click Veo 3.1 Living Motion Studio Cards */}
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+        {/* Card A: AI Auto-Prep Raw Agent Photos (Replaces BoxBrownie $2-$35/photo) */}
+        <div
+          data-testid="studio-auto-prep-photos-card"
+          className="rounded-xl border border-amber-500/25 bg-gray-950/80 p-4 space-y-3"
+        >
+          <div className="flex items-center justify-between gap-2">
+            <h3 className="text-xs font-bold uppercase tracking-wider text-white flex items-center gap-1.5">
+              <Camera className="h-3.5 w-3.5 text-amber-400" />
+              AI Auto-Prep Raw Agent Photos ({autoPreppedPhotos.length})
+            </h3>
+            <span className="rounded-full border border-amber-400/30 bg-amber-500/10 px-2 py-0.5 text-[10px] font-semibold text-amber-200">
+              {perPlateCredits} cr / photo
+            </span>
+          </div>
+          <p className="text-[11px] text-gray-400">
+            Fix crooked, dark, overcast, or cluttered phone captures in 1 click—auto-included in your downloadable MLS 2D Photo Pack while keeping unedited originals intact for AB 723.
+          </p>
+          <div className="grid grid-cols-2 gap-1.5">
+            {PROPERTY_AUTO_PREP_PRESETS.map((preset) => (
+              <button
+                key={preset.id}
+                type="button"
+                onClick={() => setAutoPrepPreset(preset.id)}
+                className={`rounded-lg border px-2.5 py-2 text-left text-[11px] transition-colors ${
+                  autoPrepPreset === preset.id
+                    ? 'border-amber-400 bg-amber-500/15 text-white font-semibold'
+                    : 'border-gray-800 bg-gray-900 text-gray-300 hover:border-gray-700'
+                }`}
+              >
+                <div>{preset.shortLabel}</div>
+              </button>
+            ))}
+          </div>
+          <button
+            type="button"
+            data-testid="run-auto-prep-photos-btn"
+            onClick={() => void handleRunAutoPrepPhotos()}
+            disabled={runningAutoPrep || sourcePhotos.length === 0}
+            className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-amber-400 px-3 py-2 text-xs font-bold text-slate-950 hover:bg-amber-300 disabled:opacity-50"
+          >
+            {runningAutoPrep ? (
+              <>
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                <span>Enhancing {sourcePhotos.length} Raw Photo(s)...</span>
+              </>
+            ) : (
+              <>
+                <Wand2 className="h-3.5 w-3.5" />
+                <span>Auto-Prep {sourcePhotos.length || 0} Room Photo(s)</span>
+              </>
+            )}
+          </button>
+          {autoPreppedPhotos.length > 0 && (
+            <div className="grid grid-cols-2 gap-2 pt-1">
+              {autoPreppedPhotos.slice(0, 4).map((p) => (
+                <a
+                  key={p.id}
+                  href={p.enhancedUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="group overflow-hidden rounded-lg border border-gray-800 bg-gray-900"
+                >
+                  <img
+                    src={p.enhancedUrl}
+                    alt={p.label}
+                    className="aspect-video w-full object-cover group-hover:scale-105 transition-transform"
+                  />
+                  <div className="px-2 py-1 text-[10px] font-semibold text-amber-200 truncate">
+                    {p.label}
+                  </div>
+                </a>
+              ))}
+            </div>
+          )}
+        </div>
+
+        {/* Card B: 1-Click Veo 3.1 Living Experience Motion Clips */}
+        <div
+          data-testid="studio-living-motion-card"
+          className="rounded-xl border border-violet-500/25 bg-gray-950/80 p-4 space-y-3"
+        >
+          <div className="flex items-center justify-between gap-2">
+            <h3 className="text-xs font-bold uppercase tracking-wider text-white flex items-center gap-1.5">
+              <Video className="h-3.5 w-3.5 text-violet-400" />
+              1-Click Living Experience Motion ({livingExperiences.length})
+            </h3>
+            <span className="rounded-full border border-violet-400/30 bg-violet-500/10 px-2 py-0.5 text-[10px] font-semibold text-violet-200">
+              150 cr · Veo 3.1 HD
+            </span>
+          </div>
+          <p className="text-[11px] text-gray-400">
+            Bring this exact room to life with an 8-second Veo 3.1 lifestyle vignette (family, parties, private enjoyment) anchored pixel-for-pixel to the room&apos;s verified capture.
+          </p>
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5">
+            {PROPERTY_LIVING_EXPERIENCE_PRESETS.map((preset) => (
+              <button
+                key={preset.id}
+                type="button"
+                onClick={() => setLivingPreset(preset.id)}
+                className={`rounded-lg border px-2.5 py-1.5 text-left text-[11px] transition-colors ${
+                  livingPreset === preset.id
+                    ? 'border-violet-400 bg-violet-500/20 text-white font-semibold'
+                    : 'border-gray-800 bg-gray-900 text-gray-300 hover:border-gray-700'
+                }`}
+              >
+                {preset.shortLabel}
+              </button>
+            ))}
+          </div>
+          <input
+            type="text"
+            value={livingCustomPrompt}
+            onChange={(e) => setLivingCustomPrompt(e.target.value)}
+            placeholder="Optional direction (e.g., golden sunset, jazz dinner, kids playing)..."
+            className="w-full rounded-lg border border-gray-800 bg-gray-900 px-3 py-1.5 text-xs text-white placeholder:text-gray-500 focus:border-violet-400 focus:outline-none"
+          />
+          <button
+            type="button"
+            data-testid="generate-living-clip-btn"
+            onClick={() => void handleGenerateLivingClip()}
+            disabled={generatingLivingClip || (sourcePhotos.length === 0 && !asIsMasterUrl)}
+            className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-gradient-to-r from-violet-500 to-cyan-400 px-3 py-2 text-xs font-bold text-slate-950 hover:opacity-95 disabled:opacity-50"
+          >
+            {generatingLivingClip ? (
+              <>
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                <span>Generating Veo 3.1 Living Clip (~45–90s)...</span>
+              </>
+            ) : (
+              <>
+                <Sparkles className="h-3.5 w-3.5" />
+                <span>Generate 1-Click Living Motion Clip</span>
+              </>
+            )}
+          </button>
+          {livingExperiences.length > 0 && (
+            <div className="space-y-1.5 pt-1">
+              {livingExperiences.map((exp) => (
+                <div
+                  key={exp.id}
+                  className="flex items-center justify-between gap-2 rounded-lg border border-violet-500/25 bg-gray-900 px-2.5 py-1.5 text-xs"
+                >
+                  <span className="font-semibold text-violet-200 truncate">{exp.label}</span>
+                  <a
+                    href={exp.videoUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="shrink-0 text-[11px] font-semibold text-cyan-300 hover:underline"
+                  >
+                    Preview MP4 ↗
+                  </a>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
     </section>
   )
 }

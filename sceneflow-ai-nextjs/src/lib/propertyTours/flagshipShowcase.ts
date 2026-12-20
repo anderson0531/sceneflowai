@@ -15,9 +15,12 @@
 
 import { FLAGSHIP_SHOWCASE_MANIFEST, type FlagshipManifestRoomEntry } from './flagshipMediaManifest'
 import { getDemoMediaUrl } from './demoMediaUrls'
+import { FLAGSHIP_NEIGHBORHOOD_PROFILE, FLAGSHIP_SHOWCASE_FLOOR_PLAN } from './floorPlanEngine'
+import { ALL_PROPERTY_LANGUAGE_CODES } from './globalPlayerLanguages'
 import {
   COMPASS_DIRECTIONS,
   type CompassDirection,
+  type CorePropertyLanguageCode,
   type PropertyLanguageCode,
   type PropertyRoom,
   type PropertyRoom360Hotspot,
@@ -45,7 +48,7 @@ interface FlagshipRoomConfig {
   description: string
   overviewTargetDurationSec: number
   wallLabels: Record<CompassDirection, string>
-  narration: Record<PropertyLanguageCode, string>
+  narration: Record<CorePropertyLanguageCode, string>
   hotspots: PropertyRoom360Hotspot[]
   tourKeyframes: PropertyRoom360Keyframe[]
   livingExperiences?: PropertyRoom360LivingExperience[]
@@ -736,6 +739,13 @@ export function buildFlagshipShowcaseTourDTO(slug: string = 'flagship'): Propert
       propertyType: 'Single-Story Architectural Residence',
       deliveryMode: 'stills_audio',
       complianceMode: 'mls_strict',
+      hoaMonthlyUsd: 0,
+      propertyTaxAnnualUsd: 26400,
+      parkingSummary: '2-Car Attached EV-Ready Garage + Private Motor Court',
+      petPolicy: 'Fenced Live-Oak Garden & Courtyard · No HOA Pet Restrictions',
+      rentalPolicy: 'Single-Family Fee Simple Residence (Standard SB Municipal Rules)',
+      floorPlan: FLAGSHIP_SHOWCASE_FLOOR_PLAN,
+      neighborhoodProfile: FLAGSHIP_NEIGHBORHOOD_PROFILE,
     },
     status: 'published',
     hostingTier: 'standard',
@@ -765,7 +775,7 @@ export function buildFlagshipShowcaseTourDTO(slug: string = 'flagship'): Propert
     availableLifestyles: ['architectural', 'quiet_morning'],
     availableEvents: ['none'],
     availableAdditions: ['none'],
-    availableLanguages: ['en', 'es', 'ja', 'th'],
+    availableLanguages: [...ALL_PROPERTY_LANGUAGE_CODES],
     musicTracks: [
       {
         id: 'coastal_ambient',

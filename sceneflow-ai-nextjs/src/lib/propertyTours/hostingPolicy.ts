@@ -16,6 +16,7 @@ import {
   PROPERTY_STYLE_PRESETS,
   PROPERTY_TOUR_DELIVERY_MODES,
   type CompassDirection,
+  type CorePropertyLanguageCode,
   type PropertyAdditionId,
   type PropertyEventId,
   type PropertyLanguageCode,
@@ -285,16 +286,105 @@ export function buildProperty360EquirectangularPrompt(args: {
   return lines.join('\n')
 }
 
+export interface PropertyPortalCompatibilityEntry {
+  platform: string
+  region: string
+  tour360Support: 'yes_unbranded' | 'yes_direct' | 'partner_gated' | 'direct_channels'
+  tour360Badge: string
+  video15MinBadge: string
+  recommendedLinkMode: 'unbranded' | 'branded'
+  notes: string
+}
+
+export const GLOBAL_PORTAL_COMPATIBILITY_MATRIX: readonly PropertyPortalCompatibilityEntry[] = [
+  {
+    platform: 'Zillow + US/CA MLS',
+    region: 'North America',
+    tour360Support: 'yes_unbranded',
+    tour360Badge: 'Yes · Unbranded MLS URL',
+    video15MinBadge: 'Unbranded YouTube/Vimeo via MLS',
+    recommendedLinkMode: 'unbranded',
+    notes: 'Paste the ?unbranded=1 link into your MLS Virtual Tour field; syndicates cleanly into Zillow Facts & Features without agent branding penalties.',
+  },
+  {
+    platform: 'Realtor.com & Redfin',
+    region: 'United States',
+    tour360Support: 'yes_unbranded',
+    tour360Badge: 'Yes · Prominent VR Badge',
+    video15MinBadge: 'YouTube / Vimeo URLs Supported',
+    recommendedLinkMode: 'unbranded',
+    notes: 'Ingests unbranded MLS Virtual Tour & YouTube video URLs automatically; Realtor.com Pro Dashboard also supports direct URL submission.',
+  },
+  {
+    platform: 'Rightmove & Zoopla',
+    region: 'United Kingdom',
+    tour360Support: 'yes_direct',
+    tour360Badge: 'Yes · HTTPS Popup / Tab',
+    video15MinBadge: 'Native YouTube / Vimeo Embed',
+    recommendedLinkMode: 'branded',
+    notes: 'Add HTTPS tour URLs via Rightmove Plus, ZooplaPro, or CRM feeds; YouTube & Vimeo 15-min walkthroughs embed natively.',
+  },
+  {
+    platform: 'PropertyGuru / DDproperty',
+    region: 'SE Asia (SG · TH · MY · VN)',
+    tour360Support: 'yes_direct',
+    tour360Badge: 'Yes · AgentNet Property Link',
+    video15MinBadge: 'Yes · Property-Focused Video',
+    recommendedLinkMode: 'unbranded',
+    notes: 'Accepts property-focused 360° & video links (no generic agency self-promotion). Use EN / TH / ZH multilingual audio.',
+  },
+  {
+    platform: 'realestate.com.au',
+    region: 'Australia',
+    tour360Support: 'yes_direct',
+    tour360Badge: 'Yes · CRM / Media Feed Tab',
+    video15MinBadge: 'Yes · Gallery Video Tab',
+    recommendedLinkMode: 'unbranded',
+    notes: 'Reality-First As-Is default + clear virtual staging disclosure aligns with Australian ACCC truth-in-advertising standards.',
+  },
+  {
+    platform: 'Idealista / Bayut / SUUMO',
+    region: 'EU · UAE (Dubai) · Japan',
+    tour360Support: 'partner_gated',
+    tour360Badge: 'Portal Whitelist + Agency Microsite',
+    video15MinBadge: 'YouTube + WhatsApp / LINE Direct',
+    recommendedLinkMode: 'branded',
+    notes: 'Where portals gate custom iframes (SUUMO/Bayut TruVR), top VSPs distribute Branded 360° tours directly via WhatsApp, LINE, YouTube & QR flyers.',
+  },
+  {
+    platform: 'YouTube · Meta · WhatsApp · LINE · Brokerage Sites',
+    region: 'Global (Zero Gatekeepers)',
+    tour360Support: 'direct_channels',
+    tour360Badge: '100% Branded + Lead Capture + AI Concierge',
+    video15MinBadge: 'Native 15-Min Multilingual Upload + 9:16 Reels',
+    recommendedLinkMode: 'branded',
+    notes: 'Publish the 15-min multilingual video on YouTube + 9:16 Reels on TikTok/IG/FB and pin the Branded 360° Tour + AI Concierge URL.',
+  },
+] as const
+
 export function buildPropertyTourUrls(slug: string, baseUrl?: string): {
   shareUrl: string
+  unbrandedUrl: string
   embedUrl: string
+  unbrandedEmbedUrl: string
   iframeCode: string
+  unbrandedIframeCode: string
 } {
   const origin = (baseUrl || 'https://sceneflowai.studio').replace(/\/$/, '')
   const shareUrl = `${origin}/tour/${encodeURIComponent(slug)}`
+  const unbrandedUrl = `${shareUrl}?unbranded=1`
   const embedUrl = `${shareUrl}?embed=1`
+  const unbrandedEmbedUrl = `${shareUrl}?embed=1&unbranded=1`
   const iframeCode = `<div style="position:relative;padding-bottom:56.25%;height:0;overflow:hidden;border-radius:16px;"><iframe src="${embedUrl}" title="Interactive Property Tour" style="position:absolute;top:0;left:0;width:100%;height:100%;border:0;" allow="fullscreen; autoplay" allowfullscreen loading="lazy"></iframe></div>`
-  return { shareUrl, embedUrl, iframeCode }
+  const unbrandedIframeCode = `<div style="position:relative;padding-bottom:56.25%;height:0;overflow:hidden;border-radius:16px;"><iframe src="${unbrandedEmbedUrl}" title="Interactive Property Tour (Unbranded MLS)" style="position:absolute;top:0;left:0;width:100%;height:100%;border:0;" allow="fullscreen; autoplay" allowfullscreen loading="lazy"></iframe></div>`
+  return {
+    shareUrl,
+    unbrandedUrl,
+    embedUrl,
+    unbrandedEmbedUrl,
+    iframeCode,
+    unbrandedIframeCode,
+  }
 }
 
 export const PUBLIC_DEMO_TOUR_SLUGS = [
@@ -325,9 +415,9 @@ export function isPublicDemoTourSlug(slug: string): boolean {
 function buildDemoPerspectiveNarrationMap(
   roomKey: DemoRoomKey,
   dir: Exclude<CompassDirection, 'N'>
-): Record<PropertyLanguageCode, PropertyRoomLocalizedTrack> {
+): Partial<Record<PropertyLanguageCode, PropertyRoomLocalizedTrack>> {
   const scripts = DEMO_PERSPECTIVE_NARRATION[roomKey][dir]
-  const perspUrl = (lang: PropertyLanguageCode) =>
+  const perspUrl = (lang: CorePropertyLanguageCode) =>
     getOptionalDemoMediaUrl(`persp-${roomKey}-${dir.toLowerCase()}-${lang}.mp3`) ||
     buildDemoAudioApiUrl({ roomKey, lang, mode: 'narration', view: dir })
   return {
@@ -336,15 +426,15 @@ function buildDemoPerspectiveNarrationMap(
       audioUrl: perspUrl('en'),
     },
     es: {
-      script: scripts.es,
+      script: scripts.es ?? scripts.en,
       audioUrl: perspUrl('es'),
     },
     ja: {
-      script: scripts.ja,
+      script: scripts.ja ?? scripts.en,
       audioUrl: perspUrl('ja'),
     },
     th: {
-      script: scripts.th,
+      script: scripts.th ?? scripts.en,
       audioUrl: perspUrl('th'),
     },
   }

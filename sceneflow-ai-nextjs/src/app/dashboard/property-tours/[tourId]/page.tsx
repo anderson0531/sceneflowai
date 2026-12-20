@@ -7,6 +7,7 @@ import {
   AlertTriangle,
   Anchor,
   ArrowLeft,
+  BarChart3,
   Building2,
   Check,
   CheckCircle2,
@@ -21,6 +22,7 @@ import {
   Layers,
   Loader2,
   Mail,
+  MapPin,
   Moon,
   Palette,
   PauseCircle,
@@ -29,6 +31,8 @@ import {
   Plus,
   Save,
   Share2,
+  ShieldCheck,
+  Smartphone,
   Sparkles,
   Sun,
   Sunset,
@@ -42,6 +46,8 @@ import {
 import { toast } from 'sonner'
 import { InteractivePropertyPlayer } from '@/components/property-tours/InteractivePropertyPlayer'
 import { TrueSpace360RoomPanel } from '@/components/property-tours/TrueSpace360RoomPanel'
+import { SocialReelFactoryPanel } from '@/components/property-tours/SocialReelFactoryPanel'
+import { TourBuyerAnalyticsPanel } from '@/components/property-tours/TourBuyerAnalyticsPanel'
 import { Button } from '@/components/ui/Button'
 import { useLiveRateCard } from '@/hooks/useLiveRateCard'
 import {
@@ -50,6 +56,7 @@ import {
 } from '@/lib/credits/quoteGenerationCredits'
 import {
   EXTRA_ACTIVE_LISTING_MONTHLY_CREDITS,
+  GLOBAL_PORTAL_COMPATIBILITY_MATRIX,
   buildPropertyTourUrls,
 } from '@/lib/propertyTours/hostingPolicy'
 import {
@@ -69,11 +76,12 @@ import {
   type PropertyRoomType,
   type PropertySpecs,
   type PropertyStyleId,
+  type PropertyTourAnalyticsSummary,
   type PropertyTourDTO,
   type PropertyTourStatus,
 } from '@/lib/propertyTours/types'
 
-type StudioTab = 'rooms' | 'preview' | 'branding' | 'leads'
+type StudioTab = 'rooms' | 'preview' | 'reels' | 'branding' | 'leads'
 
 interface PropertyTourLeadRecord {
   id: string
@@ -212,7 +220,73 @@ export default function PropertyTourStudioBuilderPage() {
   const [togglingPublish, setTogglingPublish] = useState(false)
   const [publishCreditError, setPublishCreditError] = useState<string | null>(null)
   const [shareModalOpen, setShareModalOpen] = useState(false)
-  const [copiedField, setCopiedField] = useState<'share' | 'embed' | 'iframe' | null>(null)
+  const [copiedField, setCopiedField] = useState<
+    'share' | 'unbranded' | 'embed' | 'iframe' | null
+  >(null)
+  const [generatingFloorPlan, setGeneratingFloorPlan] = useState(false)
+  const [enrichingNeighborhood, setEnrichingNeighborhood] = useState(false)
+  const [buyerAnalytics, setBuyerAnalytics] = useState<PropertyTourAnalyticsSummary | null>(null)
+  const [loadingAnalytics, setLoadingAnalytics] = useState(false)
+
+  useEffect(() => {
+    if (activeTab !== 'leads' || !tour?.id) return
+    let cancelled = false
+    setLoadingAnalytics(true)
+    fetch(`/api/property-tours/${encodeURIComponent(tour.id)}/analytics`, { cache: 'no-store' })
+      .then((r) => r.json().catch(() => ({})))
+      .then((data) => {
+        if (!cancelled && data?.analytics) {
+          setBuyerAnalytics(data.analytics as PropertyTourAnalyticsSummary)
+        }
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (!cancelled) setLoadingAnalytics(false)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [activeTab, tour?.id])
+
+  const handleGenerateFloorPlan = async () => {
+    if (!tour || generatingFloorPlan) return
+    setGeneratingFloorPlan(true)
+    try {
+      const res = await fetch(`/api/property-tours/${encodeURIComponent(tour.id)}/generate-floorplan`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ preferAi: true }),
+      })
+      const data = await res.json().catch(() => ({}))
+      if (!res.ok || !data?.tour) throw new Error(data?.error || 'Floor plan generation failed')
+      setTour(data.tour as PropertyTourDTO)
+      toast.success('Interactive 2D Floor Plan generated & linked to every 360° room!')
+    } catch (err: any) {
+      toast.error(err?.message || 'Floor plan generation failed')
+    } finally {
+      setGeneratingFloorPlan(false)
+    }
+  }
+
+  const handleEnrichNeighborhood = async () => {
+    if (!tour || enrichingNeighborhood) return
+    setEnrichingNeighborhood(true)
+    try {
+      const res = await fetch(`/api/property-tours/${encodeURIComponent(tour.id)}/enrich-neighborhood`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({}),
+      })
+      const data = await res.json().catch(() => ({}))
+      if (!res.ok || !data?.tour) throw new Error(data?.error || 'Neighborhood enrichment failed')
+      setTour(data.tour as PropertyTourDTO)
+      toast.success('AI Neighborhood & Commute Intelligence cards updated!')
+    } catch (err: any) {
+      toast.error(err?.message || 'Neighborhood enrichment failed')
+    } finally {
+      setEnrichingNeighborhood(false)
+    }
+  }
 
   // Rooms & N/E/S/W generator state
   const [selectedRoomId, setSelectedRoomId] = useState<string>('')
@@ -689,22 +763,36 @@ export default function PropertyTourStudioBuilderPage() {
   }
 
   const shareUrls = useMemo(() => {
-    if (!tour) return { shareUrl: '', embedUrl: '', iframeCode: '' }
+    if (!tour) {
+      return {
+        shareUrl: '',
+        unbrandedUrl: '',
+        embedUrl: '',
+        unbrandedEmbedUrl: '',
+        iframeCode: '',
+        unbrandedIframeCode: '',
+      }
+    }
     const origin =
       typeof window !== 'undefined' ? window.location.origin : 'https://sceneflowai.studio'
     return buildPropertyTourUrls(tour.slug, origin)
   }, [tour])
 
-  const copyShareText = async (field: 'share' | 'embed' | 'iframe', value: string) => {
+  const copyShareText = async (
+    field: 'share' | 'unbranded' | 'embed' | 'iframe',
+    value: string
+  ) => {
     try {
       await navigator.clipboard.writeText(value)
       setCopiedField(field)
       toast.success(
         field === 'iframe'
           ? 'Responsive <iframe> snippet copied!'
-          : field === 'embed'
-            ? 'Embed URL copied!'
-            : 'Share URL copied!'
+          : field === 'unbranded'
+            ? 'Unbranded MLS / Zillow URL copied!'
+            : field === 'embed'
+              ? 'Embed URL copied!'
+              : 'Branded Share URL copied!'
       )
       setTimeout(() => {
         setCopiedField((curr) => (curr === field ? null : curr))
@@ -853,13 +941,14 @@ export default function PropertyTourStudioBuilderPage() {
           >
             {(
               [
-                { id: 'rooms', label: 'Rooms & N/E/S/W Generator', icon: Compass },
+                { id: 'rooms', label: 'Rooms & 360° Studio', icon: Compass },
                 { id: 'preview', label: 'Interactive Player Preview', icon: Play },
+                { id: 'reels', label: 'Social Reels (9:16)', icon: Smartphone },
                 { id: 'branding', label: 'White-Label Branding & Listing Info', icon: Palette },
                 {
                   id: 'leads',
                   label: `Buyer Leads & Analytics (${leads.length})`,
-                  icon: Users,
+                  icon: BarChart3,
                 },
               ] as const
             ).map((tab) => {
@@ -922,16 +1011,52 @@ export default function PropertyTourStudioBuilderPage() {
                     for seamless spatial navigation.
                   </p>
                 </div>
-                <Button
-                  type="button"
-                  variant="secondary"
-                  size="sm"
-                  onClick={() => setAddRoomOpen((v) => !v)}
-                  className="gap-1.5 border-cyan-500/30 bg-cyan-500/10 text-cyan-200 hover:bg-cyan-500/20"
-                >
-                  <Plus className="h-4 w-4" />
-                  Add Room
-                </Button>
+                <div className="flex flex-wrap items-center gap-2">
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    size="sm"
+                    data-testid="studio-generate-floorplan-btn"
+                    onClick={() => void handleGenerateFloorPlan()}
+                    disabled={generatingFloorPlan}
+                    className="gap-1.5 border-emerald-500/30 bg-emerald-500/10 text-emerald-200 hover:bg-emerald-500/20"
+                  >
+                    {generatingFloorPlan ? (
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    ) : (
+                      <Layers className="h-3.5 w-3.5" />
+                    )}
+                    {tour.propertySpecs?.floorPlan ? 'Refresh 2D Floor Plan' : 'Generate 2D Floor Plan'}
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    size="sm"
+                    data-testid="studio-enrich-neighborhood-btn"
+                    onClick={() => void handleEnrichNeighborhood()}
+                    disabled={enrichingNeighborhood}
+                    className="gap-1.5 border-violet-500/30 bg-violet-500/10 text-violet-200 hover:bg-violet-500/20"
+                  >
+                    {enrichingNeighborhood ? (
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    ) : (
+                      <MapPin className="h-3.5 w-3.5" />
+                    )}
+                    {tour.propertySpecs?.neighborhoodProfile
+                      ? 'Refresh Neighborhood AI'
+                      : 'Auto-Enrich Neighborhood'}
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    size="sm"
+                    onClick={() => setAddRoomOpen((v) => !v)}
+                    className="gap-1.5 border-cyan-500/30 bg-cyan-500/10 text-cyan-200 hover:bg-cyan-500/20"
+                  >
+                    <Plus className="h-4 w-4" />
+                    Add Room
+                  </Button>
+                </div>
               </div>
 
               {/* Room Pills */}
@@ -2338,6 +2463,13 @@ export default function PropertyTourStudioBuilderPage() {
               </div>
             </div>
 
+            {/* Seller & Agent Buyer-Intent Analytics & Activity Report */}
+            <TourBuyerAnalyticsPanel
+              tour={tour}
+              analytics={buyerAnalytics}
+              loading={loadingAnalytics}
+            />
+
             {/* Incoming Buyer Inquiries Table */}
             <section className="overflow-hidden rounded-2xl border border-gray-800 bg-gray-900/70">
               <div className="border-b border-gray-800 px-5 py-4">
@@ -2471,6 +2603,16 @@ export default function PropertyTourStudioBuilderPage() {
             )}
           </div>
         )}
+
+        {/* ============================================================ */}
+        {/* TAB: 9:16 VERTICAL SOCIAL REEL FACTORY                       */}
+        {/* ============================================================ */}
+        {activeTab === 'reels' && (
+          <SocialReelFactoryPanel
+            tour={tour}
+            origin={typeof window !== 'undefined' ? window.location.origin : 'https://sceneflowai.studio'}
+          />
+        )}
       </main>
 
       {/* Share & Embed Modal */}
@@ -2523,11 +2665,54 @@ export default function PropertyTourStudioBuilderPage() {
               </div>
             )}
 
-            <div className="mt-5 space-y-4">
-              {/* Direct Share URL */}
+            <div className="mt-5 space-y-4 max-h-[68vh] overflow-y-auto pr-1">
+              {/* Unbranded MLS / Zillow / Realtor.com / Redfin Share URL */}
+              <div className="rounded-xl border border-emerald-500/30 bg-emerald-950/20 p-3 space-y-1.5">
+                <div className="flex items-center justify-between gap-2">
+                  <label className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-200">
+                    <ShieldCheck className="h-3.5 w-3.5 text-emerald-400" />
+                    <span>Unbranded MLS / Zillow / Realtor.com URL (?unbranded=1)</span>
+                  </label>
+                  <span className="rounded-full bg-emerald-500/20 px-2 py-0.5 text-[10px] font-bold text-emerald-200">
+                    MLS Safe
+                  </span>
+                </div>
+                <p className="text-[11px] text-emerald-100/80">
+                  Automatically strips brokerage logos, agent contact info, and showing forms for clean US/CA MLS syndication to Zillow, Realtor.com &amp; Redfin.
+                </p>
+                <div className="flex items-center gap-2">
+                  <input
+                    type="text"
+                    readOnly
+                    value={shareUrls.unbrandedUrl}
+                    aria-label="Unbranded MLS share URL"
+                    className="flex-1 rounded-xl border border-emerald-500/30 bg-gray-900 px-3 py-2 font-mono text-xs text-emerald-200"
+                  />
+                  <button
+                    type="button"
+                    data-testid="copy-unbranded-mls-url-btn"
+                    onClick={() => void copyShareText('unbranded', shareUrls.unbrandedUrl)}
+                    className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-500 px-3.5 py-2 text-xs font-bold text-slate-950 hover:bg-emerald-400"
+                  >
+                    {copiedField === 'unbranded' ? (
+                      <>
+                        <Check className="h-3.5 w-3.5" />
+                        <span>Copied</span>
+                      </>
+                    ) : (
+                      <>
+                        <Copy className="h-3.5 w-3.5" />
+                        <span>Copy MLS</span>
+                      </>
+                    )}
+                  </button>
+                </div>
+              </div>
+
+              {/* Direct Branded Marketing Share URL */}
               <div>
                 <label className="mb-1.5 block text-xs font-semibold text-gray-300">
-                  Direct Standalone Share URL
+                  Branded Marketing URL (YouTube · Social · WhatsApp · LINE · Brokerage Site)
                 </label>
                 <div className="flex items-center gap-2">
                   <input
@@ -2621,6 +2806,42 @@ export default function PropertyTourStudioBuilderPage() {
                   aria-label="Responsive iframe embed code"
                   className="w-full rounded-xl border border-gray-800 bg-gray-900 p-3 font-mono text-[11px] leading-relaxed text-cyan-200 focus:outline-none"
                 />
+              </div>
+
+              {/* Global Portal & MLS Distribution Quick-Guide */}
+              <div className="rounded-xl border border-gray-800 bg-gray-900/70 p-3 space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-cyan-300">
+                    Global Portal &amp; MLS Link Guide
+                  </span>
+                  <span className="text-[10px] text-gray-400">
+                    {GLOBAL_PORTAL_COMPATIBILITY_MATRIX.length} global channels
+                  </span>
+                </div>
+                <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
+                  {GLOBAL_PORTAL_COMPATIBILITY_MATRIX.map((entry) => (
+                    <div
+                      key={entry.platform}
+                      className="rounded-lg border border-gray-800 bg-gray-950/80 px-2.5 py-2 text-[11px]"
+                    >
+                      <div className="flex items-center justify-between gap-1.5">
+                        <span className="font-semibold text-white truncate">{entry.platform}</span>
+                        <span
+                          className={`shrink-0 rounded px-1.5 py-0.5 text-[9px] font-bold uppercase ${
+                            entry.recommendedLinkMode === 'unbranded'
+                              ? 'bg-emerald-500/20 text-emerald-300'
+                              : 'bg-cyan-500/20 text-cyan-300'
+                          }`}
+                        >
+                          {entry.recommendedLinkMode === 'unbranded' ? 'Use ?unbranded=1' : 'Use Branded'}
+                        </span>
+                      </div>
+                      <p className="mt-0.5 text-[10px] text-gray-400 leading-snug">
+                        {entry.tour360Badge} · {entry.region}
+                      </p>
+                    </div>
+                  ))}
+                </div>
               </div>
             </div>
 

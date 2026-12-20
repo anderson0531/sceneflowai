@@ -8,7 +8,8 @@ import {
   buildPublicDemoPropertyTourDTO,
   isPublicDemoTourSlug,
 } from '@/lib/propertyTours/hostingPolicy'
-import type { PropertyLanguageCode, PropertyTourDTO } from '@/lib/propertyTours/types'
+import { normalizePropertyLanguageCode } from '@/lib/propertyTours/globalPlayerLanguages'
+import type { PropertyTourDTO } from '@/lib/propertyTours/types'
 
 function PropertyTourSkeleton({ isEmbed }: { isEmbed: boolean }) {
   return (
@@ -51,25 +52,18 @@ function PropertyTourSkeleton({ isEmbed }: { isEmbed: boolean }) {
   )
 }
 
-function normalizeLangParam(raw: string | null): PropertyLanguageCode | undefined {
-  if (!raw) return undefined
-  const lower = raw.trim().toLowerCase()
-  if (lower === 'en' || lower === 'es' || lower === 'ja' || lower === 'th') {
-    return lower
-  }
-  return undefined
-}
-
 export function StandalonePropertyTourClient({
   initialSlug,
   initialTour,
   initialLanguageParam,
   initialRoomParam,
+  initialUnbrandedParam = false,
 }: {
   initialSlug: string
   initialTour?: PropertyTourDTO | null
   initialLanguageParam?: string | null
   initialRoomParam?: string | null
+  initialUnbrandedParam?: boolean
 }) {
   const params = useParams<{ slug: string }>()
   const searchParams = useSearchParams()
@@ -79,8 +73,16 @@ export function StandalonePropertyTourClient({
     searchParams.get('embed') === '1' || searchParams.get('embed')?.toLowerCase() === 'true'
   const isPreview =
     searchParams.get('preview') === '1' || searchParams.get('preview')?.toLowerCase() === 'true'
+  const unbrandedMode =
+    initialUnbrandedParam ||
+    searchParams.get('unbranded') === '1' ||
+    searchParams.get('unbranded')?.toLowerCase() === 'true' ||
+    searchParams.get('mls') === '1' ||
+    searchParams.get('mls')?.toLowerCase() === 'true'
 
-  const resolvedLang = normalizeLangParam(searchParams.get('lang') ?? initialLanguageParam ?? null)
+  const resolvedLang = normalizePropertyLanguageCode(
+    searchParams.get('lang') ?? initialLanguageParam ?? null
+  )
   const resolvedRoomParam = searchParams.get('room') ?? initialRoomParam ?? null
 
   const isBuiltInDemo = isPublicDemoTourSlug(slug)
@@ -194,6 +196,7 @@ export function StandalonePropertyTourClient({
       tour={tour}
       isEmbed={isEmbed}
       isPreview={isPreview}
+      unbrandedMode={unbrandedMode}
       initialLanguage={resolvedLang}
       initialRoomParam={resolvedRoomParam}
     />

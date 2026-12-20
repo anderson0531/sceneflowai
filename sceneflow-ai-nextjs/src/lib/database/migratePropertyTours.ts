@@ -11,6 +11,7 @@ export async function ensurePropertyToursSchema(): Promise<void> {
       'property_tours',
       'property_tour_leads',
       'property_tour_hosting_events',
+      'property_tour_events',
     ])
   ) {
     propertyToursSchemaReady = true
@@ -99,6 +100,31 @@ export async function ensurePropertyToursSchema(): Promise<void> {
   await sequelize.query(`
     CREATE INDEX IF NOT EXISTS idx_property_tour_hosting_user_month
     ON property_tour_hosting_events (user_id, billing_month);
+  `)
+
+  await sequelize.query(`
+    CREATE TABLE IF NOT EXISTS property_tour_events (
+      id UUID PRIMARY KEY,
+      tour_id UUID,
+      slug VARCHAR(120) NOT NULL,
+      session_id VARCHAR(120) NOT NULL,
+      event_type VARCHAR(48) NOT NULL,
+      room_id VARCHAR(120),
+      room_name VARCHAR(160),
+      style_id VARCHAR(80),
+      language VARCHAR(16),
+      dwell_sec INTEGER DEFAULT 0,
+      meta JSONB,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+  `)
+  await sequelize.query(`
+    CREATE INDEX IF NOT EXISTS idx_property_tour_events_tour_created
+    ON property_tour_events (tour_id, created_at);
+  `)
+  await sequelize.query(`
+    CREATE INDEX IF NOT EXISTS idx_property_tour_events_slug_type
+    ON property_tour_events (slug, event_type, created_at);
   `)
 
   propertyToursSchemaReady = true

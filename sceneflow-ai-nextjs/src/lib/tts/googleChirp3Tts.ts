@@ -1,11 +1,21 @@
 import { getVertexAIAuthToken } from '@/lib/vertexai/client'
 import type { PropertyLanguageCode } from '@/lib/propertyTours/types'
 
-const CHIRP3_VOICE_BY_LANG: Record<PropertyLanguageCode, { languageCode: string; name: string }> = {
+export const CHIRP3_VOICE_BY_LANG: Record<
+  PropertyLanguageCode,
+  { languageCode: string; name: string }
+> = {
   en: { languageCode: 'en-US', name: 'en-US-Chirp3-HD-Aoede' },
   es: { languageCode: 'es-US', name: 'es-US-Chirp3-HD-Aoede' },
   ja: { languageCode: 'ja-JP', name: 'ja-JP-Chirp3-HD-Aoede' },
   th: { languageCode: 'th-TH', name: 'th-TH-Chirp3-HD-Aoede' },
+  zh: { languageCode: 'cmn-CN', name: 'cmn-CN-Chirp3-HD-Aoede' },
+  ar: { languageCode: 'ar-XA', name: 'ar-XA-Chirp3-HD-Aoede' },
+  fr: { languageCode: 'fr-FR', name: 'fr-FR-Chirp3-HD-Aoede' },
+  de: { languageCode: 'de-DE', name: 'de-DE-Chirp3-HD-Aoede' },
+  ko: { languageCode: 'ko-KR', name: 'ko-KR-Chirp3-HD-Aoede' },
+  pt: { languageCode: 'pt-BR', name: 'pt-BR-Chirp3-HD-Aoede' },
+  ru: { languageCode: 'ru-RU', name: 'ru-RU-Chirp3-HD-Aoede' },
 }
 
 /**

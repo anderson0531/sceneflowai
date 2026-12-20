@@ -267,7 +267,9 @@ export function RealEstateWorkflowPresentation({
               className="inline-flex items-center rounded-xl border border-cyan-400/30 bg-slate-900 p-0.5 gap-0.5"
             >
               <Globe className="h-3.5 w-3.5 text-cyan-400 mx-1.5 shrink-0 hidden sm:block" />
-              {PROPERTY_LANGUAGE_PRESETS.map((preset) => {
+              {PROPERTY_LANGUAGE_PRESETS.filter((p) =>
+                (['en', 'es', 'ja', 'th'] as const).includes(p.code as 'en' | 'es' | 'ja' | 'th')
+              ).map((preset) => {
                 const active = preset.code === lang
                 return (
                   <button

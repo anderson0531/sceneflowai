@@ -9,18 +9,26 @@ import { CreditService } from '@/services/CreditService'
 import { generateText } from '@/lib/vertexai/gemini'
 import { synthesizeGoogleChirp3Mp3 } from '@/lib/tts/googleChirp3Tts'
 import { TOUR_PRICING_UNIT_CREDITS } from '@/lib/propertyTours/tourPricingCalculator'
+import { ALL_PROPERTY_LANGUAGE_CODES } from '@/lib/propertyTours/globalPlayerLanguages'
 import type { PropertyLanguageCode } from '@/lib/propertyTours/types'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
 export const maxDuration = 120
 
-const ALLOWED_LANGS = new Set<PropertyLanguageCode>(['en', 'es', 'ja', 'th'])
+const ALLOWED_LANGS = new Set<PropertyLanguageCode>(ALL_PROPERTY_LANGUAGE_CODES)
 const LANG_DISPLAY_NAME: Record<PropertyLanguageCode, string> = {
   en: 'English',
   es: 'Spanish (natural, warm real estate walkthrough tone)',
   ja: 'Japanese (polite desu/masu architectural real estate narration)',
   th: 'Thai (natural, polite luxury real estate narration)',
+  zh: 'Simplified Mandarin Chinese (warm, refined architectural real estate walkthrough tone)',
+  ar: 'Modern Standard Arabic (refined luxury real estate walkthrough tone)',
+  fr: 'French (elegant architectural real estate narration)',
+  de: 'German (clear, refined real estate walkthrough tone)',
+  ko: 'Korean (polite haeyoche/hapsyoche architectural real estate narration)',
+  pt: 'Brazilian Portuguese (warm, polished real estate walkthrough tone)',
+  ru: 'Russian (refined, natural luxury real estate narration)',
 }
 
 async function translateNarrationScript(

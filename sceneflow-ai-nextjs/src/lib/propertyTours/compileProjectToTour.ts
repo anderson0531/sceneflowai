@@ -672,7 +672,7 @@ const EVENT_TO_LIVING_CATEGORY: Record<
 
 const EVENT_LIVING_LABELS: Record<
   Exclude<PropertyEventId, 'none'>,
-  Record<PropertyLanguageCode, string>
+  Partial<Record<PropertyLanguageCode, string>> & { en: string }
 > = {
   family_gathering: {
     en: 'Family Gathering',

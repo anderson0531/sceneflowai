@@ -2,8 +2,18 @@ import {
   DEMO_EXTRA_PERSPECTIVE_LABELS,
   DEMO_EXTRA_ROOM_NAMES,
 } from './demoDeepContent'
+import {
+  ALL_PROPERTY_LANGUAGE_CODES,
+  EXPANDED_LANG_PATCHES,
+  GLOBAL_FEATURE_STRINGS,
+  isRtlPropertyLanguage,
+  normalizePropertyLanguageCode,
+  type ExpandedLangPatch,
+  type GlobalFeatureStrings,
+} from './globalPlayerLanguages'
 import type {
   CompassDirection,
+  CorePropertyLanguageCode,
   PropertyAdditionId,
   PropertyCurrencyCode,
   PropertyEventId,
@@ -16,13 +26,41 @@ import type {
   PropertyStyleId,
 } from './types'
 
-export type DisplayLocaleUnit = 'usd_sqft' | 'eur_sqm' | 'jpy_sqm' | 'thb_sqm'
+export {
+  ALL_PROPERTY_LANGUAGE_CODES,
+  GLOBAL_FEATURE_STRINGS,
+  isRtlPropertyLanguage,
+  normalizePropertyLanguageCode,
+  type GlobalFeatureStrings,
+}
+
+export function getPlayerGlobalExtras(lang: PropertyLanguageCode): GlobalFeatureStrings {
+  return GLOBAL_FEATURE_STRINGS[lang] ?? GLOBAL_FEATURE_STRINGS.en
+}
+
+export type DisplayLocaleUnit =
+  | 'usd_sqft'
+  | 'eur_sqm'
+  | 'jpy_sqm'
+  | 'thb_sqm'
+  | 'cny_sqm'
+  | 'aed_sqm'
+  | 'krw_sqm'
+  | 'brl_sqm'
+  | 'rub_sqm'
 
 export const DEFAULT_UNIT_BY_LANGUAGE: Record<PropertyLanguageCode, DisplayLocaleUnit> = {
   en: 'usd_sqft',
   es: 'eur_sqm',
   ja: 'jpy_sqm',
   th: 'thb_sqm',
+  zh: 'cny_sqm',
+  ar: 'aed_sqm',
+  fr: 'eur_sqm',
+  de: 'eur_sqm',
+  ko: 'krw_sqm',
+  pt: 'brl_sqm',
+  ru: 'rub_sqm',
 }
 
 export const DISPLAY_UNIT_OPTIONS: readonly {
@@ -34,6 +72,11 @@ export const DISPLAY_UNIT_OPTIONS: readonly {
   { id: 'eur_sqm', label: 'EUR · m²', shortLabel: 'EUR·m²' },
   { id: 'jpy_sqm', label: 'JPY · m²', shortLabel: 'JPY·m²' },
   { id: 'thb_sqm', label: 'THB · ตร.ม.', shortLabel: 'THB·ตร.ม.' },
+  { id: 'cny_sqm', label: 'CNY · ㎡', shortLabel: 'CNY·㎡' },
+  { id: 'aed_sqm', label: 'AED · م²', shortLabel: 'AED·م²' },
+  { id: 'krw_sqm', label: 'KRW · ㎡', shortLabel: 'KRW·㎡' },
+  { id: 'brl_sqm', label: 'BRL · m²', shortLabel: 'BRL·m²' },
+  { id: 'rub_sqm', label: 'RUB · м²', shortLabel: 'RUB·м²' },
 ] as const
 
 const APPROX_USD_PER_UNIT: Record<PropertyCurrencyCode, number> = {
@@ -44,6 +87,10 @@ const APPROX_USD_PER_UNIT: Record<PropertyCurrencyCode, number> = {
   GBP: 1.27,
   SGD: 0.74,
   AED: 1 / 3.67,
+  CNY: 1 / 7.25,
+  KRW: 1 / 1380,
+  BRL: 1 / 5.7,
+  RUB: 1 / 96,
 }
 
 const UNIT_TO_CURRENCY: Record<DisplayLocaleUnit, PropertyCurrencyCode> = {
@@ -51,6 +98,11 @@ const UNIT_TO_CURRENCY: Record<DisplayLocaleUnit, PropertyCurrencyCode> = {
   eur_sqm: 'EUR',
   jpy_sqm: 'JPY',
   thb_sqm: 'THB',
+  cny_sqm: 'CNY',
+  aed_sqm: 'AED',
+  krw_sqm: 'KRW',
+  brl_sqm: 'BRL',
+  rub_sqm: 'RUB',
 }
 
 export function formatNativeCurrencyAmount(
@@ -64,6 +116,10 @@ export function formatNativeCurrencyAmount(
   if (currency === 'GBP') return `£${new Intl.NumberFormat('en-GB').format(rounded)}`
   if (currency === 'SGD') return `S$${new Intl.NumberFormat('en-SG').format(rounded)}`
   if (currency === 'AED') return `AED ${new Intl.NumberFormat('en-US').format(rounded)}`
+  if (currency === 'CNY') return `¥${new Intl.NumberFormat('zh-CN').format(rounded)}`
+  if (currency === 'KRW') return `₩${new Intl.NumberFormat('ko-KR').format(rounded)}`
+  if (currency === 'BRL') return `R$${new Intl.NumberFormat('pt-BR').format(rounded)}`
+  if (currency === 'RUB') return `₽${new Intl.NumberFormat('ru-RU').format(rounded)}`
   return new Intl.NumberFormat('en-US', {
     style: 'currency',
     currency: 'USD',
@@ -110,6 +166,26 @@ export function formatLocalizedListingPrice(
     const thb = Math.round((baseUsd * 34.5) / 100_000) * 100_000
     return `~฿${new Intl.NumberFormat('th-TH').format(thb)}`
   }
+  if (unit === 'cny_sqm') {
+    const cny = Math.round((baseUsd * 7.25) / 10_000) * 10_000
+    return `~¥${new Intl.NumberFormat('zh-CN').format(cny)}`
+  }
+  if (unit === 'aed_sqm') {
+    const aed = Math.round((baseUsd * 3.67) / 10_000) * 10_000
+    return `~AED ${new Intl.NumberFormat('en-US').format(aed)}`
+  }
+  if (unit === 'krw_sqm') {
+    const krw = Math.round((baseUsd * 1380) / 1_000_000) * 1_000_000
+    return `~₩${new Intl.NumberFormat('ko-KR').format(krw)}`
+  }
+  if (unit === 'brl_sqm') {
+    const brl = Math.round((baseUsd * 5.7) / 10_000) * 10_000
+    return `~R$${new Intl.NumberFormat('pt-BR').format(brl)}`
+  }
+  if (unit === 'rub_sqm') {
+    const rub = Math.round((baseUsd * 96) / 100_000) * 100_000
+    return `~₽${new Intl.NumberFormat('ru-RU').format(rub)}`
+  }
   const usdFormatted = new Intl.NumberFormat('en-US', {
     style: 'currency',
     currency: 'USD',
@@ -138,13 +214,19 @@ export function formatLocalizedArea(
 
   if (nativeSqm == null && sqft == null) return null
 
-  if (unit === 'thb_sqm') {
+  if (unit !== 'usd_sqft') {
     const sqm = nativeSqm != null ? Math.round(nativeSqm) : Math.round((sqft || 0) * 0.092903)
-    return { value: new Intl.NumberFormat('en-US').format(sqm), label: 'ตร.ม.' }
-  }
-  if (unit === 'eur_sqm' || unit === 'jpy_sqm') {
-    const sqm = nativeSqm != null ? Math.round(nativeSqm) : Math.round((sqft || 0) * 0.092903)
-    return { value: new Intl.NumberFormat('en-US').format(sqm), label: 'm²' }
+    const unitLabel =
+      unit === 'thb_sqm'
+        ? 'ตร.ม.'
+        : unit === 'cny_sqm' || unit === 'krw_sqm'
+          ? '㎡'
+          : unit === 'aed_sqm'
+            ? 'م²'
+            : unit === 'rub_sqm'
+              ? 'м²'
+              : 'm²'
+    return { value: new Intl.NumberFormat('en-US').format(sqm), label: unitLabel }
   }
   const outSqft = sqft != null ? Math.round(sqft) : Math.round((nativeSqm || 0) * 10.7639)
   return { value: new Intl.NumberFormat('en-US').format(outSqft), label: 'Sq Ft' }
@@ -171,6 +253,31 @@ export function formatLocalizedCostRange(
     const minM = Math.round((minUsd * 152) / 1_000_000)
     const maxM = Math.round((maxUsd * 152) / 1_000_000)
     return `目安 ¥${minM}M–¥${maxM}M`
+  }
+  if (unit === 'cny_sqm') {
+    const minW = Math.round((minUsd * 7.25) / 10_000)
+    const maxW = Math.round((maxUsd * 7.25) / 10_000)
+    return `约 ¥${minW}万–¥${maxW}万`
+  }
+  if (unit === 'aed_sqm') {
+    const minK = Math.round((minUsd * 3.67) / 1000)
+    const maxK = Math.round((maxUsd * 3.67) / 1000)
+    return `AED ${minK}K–${maxK}K`
+  }
+  if (unit === 'krw_sqm') {
+    const minM = Math.round((minUsd * 1380) / 1_000_000)
+    const maxM = Math.round((maxUsd * 1380) / 1_000_000)
+    return `약 ₩${minM}M–₩${maxM}M`
+  }
+  if (unit === 'brl_sqm') {
+    const minK = Math.round((minUsd * 5.7) / 1000)
+    const maxK = Math.round((maxUsd * 5.7) / 1000)
+    return `Est. R$${minK}K–R$${maxK}K`
+  }
+  if (unit === 'rub_sqm') {
+    const minM = ((minUsd * 96) / 1_000_000).toFixed(1)
+    const maxM = ((maxUsd * 96) / 1_000_000).toFixed(1)
+    return `Около ₽${minM}M–₽${maxM}M`
   }
   return fallback || `Est. $${Math.round(minUsd / 1000)}K–$${Math.round(maxUsd / 1000)}K`
 }
@@ -351,7 +458,7 @@ export interface PlayerLocalizedStrings {
   }
 }
 
-export const PLAYER_I18N: Record<PropertyLanguageCode, PlayerLocalizedStrings> = {
+const CORE_PLAYER_I18N: Record<CorePropertyLanguageCode, PlayerLocalizedStrings> = {
   en: {
     compassFull: { N: 'North', E: 'East', S: 'South', W: 'West' },
     header: {
@@ -1685,6 +1792,37 @@ export const PLAYER_I18N: Record<PropertyLanguageCode, PlayerLocalizedStrings> =
   },
 }
 
+function buildExpandedLanguageStrings(
+  base: PlayerLocalizedStrings,
+  patch: ExpandedLangPatch
+): PlayerLocalizedStrings {
+  const styles = { ...base.styles }
+  for (const [k, label] of Object.entries(patch.styles)) {
+    const styleKey = k as PropertyStyleId
+    styles[styleKey] = { label, shortLabel: label }
+  }
+  return {
+    ...base,
+    compassFull: patch.compassFull,
+    header: { ...base.header, ...patch.header },
+    stage: { ...base.stage, ...patch.stage },
+    guideBar: { ...base.guideBar, ...patch.guideBar },
+    dock: { ...base.dock, ...patch.dock },
+    styles,
+  }
+}
+
+export const PLAYER_I18N: Record<PropertyLanguageCode, PlayerLocalizedStrings> = {
+  ...CORE_PLAYER_I18N,
+  zh: buildExpandedLanguageStrings(CORE_PLAYER_I18N.en, EXPANDED_LANG_PATCHES.zh),
+  ar: buildExpandedLanguageStrings(CORE_PLAYER_I18N.en, EXPANDED_LANG_PATCHES.ar),
+  fr: buildExpandedLanguageStrings(CORE_PLAYER_I18N.en, EXPANDED_LANG_PATCHES.fr),
+  de: buildExpandedLanguageStrings(CORE_PLAYER_I18N.en, EXPANDED_LANG_PATCHES.de),
+  ko: buildExpandedLanguageStrings(CORE_PLAYER_I18N.en, EXPANDED_LANG_PATCHES.ko),
+  pt: buildExpandedLanguageStrings(CORE_PLAYER_I18N.en, EXPANDED_LANG_PATCHES.pt),
+  ru: buildExpandedLanguageStrings(CORE_PLAYER_I18N.en, EXPANDED_LANG_PATCHES.ru),
+}
+
 export function getPlayerStrings(lang: PropertyLanguageCode): PlayerLocalizedStrings {
   return PLAYER_I18N[lang] ?? PLAYER_I18N.en
 }
@@ -1695,24 +1833,52 @@ const TENURE_TRANSLATIONS: Record<string, Partial<Record<PropertyLanguageCode, s
     es: 'Condominio',
     ja: 'コンドミニアム',
     th: 'คอนโดมิเนียม',
+    zh: '公寓产权',
+    ar: 'شقة تمليك',
+    fr: 'Copropriété',
+    de: 'Eigentumswohnung',
+    ko: '콘도미니엄',
+    pt: 'Condomínio',
+    ru: 'Кондоминиум',
   },
   'fee simple': {
     en: 'Fee Simple',
     es: 'Plena Propiedad',
     ja: '所有権',
     th: 'กรรมสิทธิ์สมบูรณ์',
+    zh: '永久产权',
+    ar: 'تملك حر',
+    fr: 'Pleine Propriété',
+    de: 'Volleigentum',
+    ko: '완전 소유권',
+    pt: 'Propriedade Plena',
+    ru: 'Полная собственность',
   },
   freehold: {
     en: 'Freehold',
     es: 'Propiedad Plena',
     ja: '所有権',
     th: 'กรรมสิทธิ์ขาด (Freehold)',
+    zh: '永久产权',
+    ar: 'تملك حر',
+    fr: 'Pleine Propriété',
+    de: 'Volleigentum',
+    ko: '영구 소유권',
+    pt: 'Propriedade Plena',
+    ru: 'Фригольд',
   },
   leasehold: {
     en: 'Leasehold',
     es: 'Arrendamiento',
     ja: '借地権',
     th: 'สิทธิการเช่า',
+    zh: '租赁产权',
+    ar: 'حق انتفاع',
+    fr: 'Bail Emphytéotique',
+    de: 'Erbbaurecht',
+    ko: '임대 소유권',
+    pt: 'Arrendamento',
+    ru: 'Аренда',
   },
 }
 

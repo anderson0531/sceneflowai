@@ -19,6 +19,7 @@ import {
   Globe,
   Home,
   Info,
+  Layers,
   Loader2,
   Mail,
   MapPin,
@@ -39,6 +40,7 @@ import {
   UserCheck,
   Volume2,
   VolumeX,
+  Wand2,
   X,
 } from 'lucide-react'
 import {
@@ -73,7 +75,9 @@ import {
   DEFAULT_UNIT_BY_LANGUAGE,
   formatLocalizedArea,
   formatLocalizedListingPrice,
+  getPlayerGlobalExtras,
   getPlayerStrings,
+  isRtlPropertyLanguage,
   localize360DecorLayerLabel,
   localize360DisclosureLabel,
   localize360HotspotLabel,
@@ -83,6 +87,7 @@ import {
   localizeTenureLabel,
   type DisplayLocaleUnit,
 } from '@/lib/propertyTours/playerI18n'
+import { resolveTourFloorPlan } from '@/lib/propertyTours/floorPlanEngine'
 import {
   getLocalizedBuyerLifestyleMatches,
   resolveViewNarration,
@@ -95,6 +100,10 @@ import {
   type StructuredMenuSection,
 } from './TourStructuredMenu'
 import { Room360Viewer } from './Room360Viewer'
+import { InteractiveFloorPlanOverlay } from './InteractiveFloorPlanOverlay'
+import { PropertyConciergeDrawer } from './PropertyConciergeDrawer'
+import { BuyerDesignMyRoomModal } from './BuyerDesignMyRoomModal'
+import { NeighborhoodIntelligenceModal } from './NeighborhoodIntelligenceModal'
 import {
   OVERVIEW_DEFAULT_DURATION_SEC,
   computeOverviewClipState,
@@ -108,9 +117,11 @@ export interface InteractivePropertyPlayerProps {
   tour: PropertyTourDTO
   isEmbed?: boolean
   isPreview?: boolean
+  /** Strict MLS / Zillow / Realtor.com / Redfin unbranded mode (`?unbranded=1` or `?mls=1`): strips brokerage/agent branding, phone & lead-capture CTAs */
+  unbrandedMode?: boolean
   /** When rendered inside a surrounding marketing/sandbox page (e.g. /property-tours), avoid forcing min-h-screen */
   embeddedInPage?: boolean
-  /** Optional deep-linked starting language from URL (`?lang=es|ja|th|en`) */
+  /** Optional deep-linked starting language from URL (`?lang=es|ja|th|zh|ar|fr|de|ko|pt|ru|en`) */
   initialLanguage?: PropertyLanguageCode
   /** Optional deep-linked starting room ID or short slug from URL (`?room=kitchen`) */
   initialRoomParam?: string | null
@@ -123,6 +134,13 @@ const LANGUAGE_UNIT_HINT: Record<PropertyLanguageCode, string> = {
   es: 'EUR · m²',
   ja: 'JPY · m²',
   th: 'THB · ตร.ม.',
+  zh: 'CNY · ㎡',
+  ar: 'AED · م²',
+  fr: 'EUR · m²',
+  de: 'EUR · m²',
+  ko: 'KRW · ㎡',
+  pt: 'BRL · m²',
+  ru: 'RUB · м²',
 }
 
 /**
@@ -171,6 +189,7 @@ export function InteractivePropertyPlayer({
   tour,
   isEmbed = false,
   isPreview = false,
+  unbrandedMode = false,
   embeddedInPage = false,
   initialLanguage,
   initialRoomParam,
@@ -2675,6 +2694,79 @@ export function InteractivePropertyPlayer({
 
   const currentLangPreset =
     PROPERTY_LANGUAGE_PRESETS.find((l) => l.code === guideLanguage) ?? PROPERTY_LANGUAGE_PRESETS[0]
+  const globalExtras = useMemo(() => getPlayerGlobalExtras(guideLanguage), [guideLanguage])
+  const isRtl = isRtlPropertyLanguage(guideLanguage)
+  const resolvedFloorPlan = useMemo(() => resolveTourFloorPlan(tour), [tour])
+  const neighborhoodProfile = tour.propertySpecs?.neighborhoodProfile ?? null
+
+  const [floorPlanOpen, setFloorPlanOpen] = useState(false)
+  const [neighborhoodOpen, setNeighborhoodOpen] = useState(false)
+  const [conciergeOpen, setConciergeOpen] = useState(false)
+  const [designRoomOpen, setDesignRoomOpen] = useState(false)
+
+  const telemetrySessionIdRef = useRef<string>(
+    `sess-${Math.random().toString(36).slice(2, 10)}${Date.now().toString(36)}`
+  )
+  const roomEnteredAtRef = useRef<number>(Date.now())
+
+  const trackBuyerEvent = useCallback(
+    (payload: {
+      eventType: string
+      roomId?: string | null
+      roomName?: string | null
+      styleId?: string | null
+      dwellSec?: number
+      meta?: Record<string, unknown>
+    }) => {
+      if (isPreview || typeof window === 'undefined' || !tour.slug) return
+      fetch(`/api/tour/${encodeURIComponent(tour.slug)}/track`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        keepalive: true,
+        body: JSON.stringify({
+          sessionId: telemetrySessionIdRef.current,
+          language: guideLanguage,
+          ...payload,
+        }),
+      }).catch(() => {})
+    },
+    [isPreview, tour.slug, guideLanguage]
+  )
+
+  useEffect(() => {
+    trackBuyerEvent({
+      eventType: 'tour_view',
+      roomId: activeRoom?.id ?? null,
+      roomName: activeRoom?.name ?? null,
+    })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tour.slug])
+
+  useEffect(() => {
+    const enterTime = Date.now()
+    roomEnteredAtRef.current = enterTime
+    const rId = activeRoom?.id
+    const rName = activeRoom?.name
+    return () => {
+      const dwell = Math.round((Date.now() - enterTime) / 1000)
+      if (rId && dwell >= 2) {
+        trackBuyerEvent({
+          eventType: 'room_dwell',
+          roomId: rId,
+          roomName: rName,
+          dwellSec: dwell,
+        })
+      }
+    }
+  }, [activeRoom?.id, activeRoom?.name, trackBuyerEvent])
+
+  const localizedRoomNameMap = useMemo(() => {
+    const map: Record<string, string> = {}
+    for (const r of sortedRooms) {
+      map[r.id] = strings.demoRoomNames[r.id] || r.name
+    }
+    return map
+  }, [sortedRooms, strings.demoRoomNames])
 
   const showGuideBar = Boolean(
     (guideMode !== 'off' || captionsEnabled) && activeGuideTrack
@@ -2706,17 +2798,19 @@ export function InteractivePropertyPlayer({
   return (
     <div
       ref={containerRef}
+      dir={isRtl ? 'rtl' : 'ltr'}
+      data-unbranded-mls={unbrandedMode ? 'true' : 'false'}
       className={rootClasses}
       style={{ '--brand-color': brandColor } as React.CSSProperties}
     >
-      {/* Top White-Label Agency & Agent Bar */}
+      {/* Top White-Label Agency & Agent Bar (Automatically Stripped in Unbranded MLS Mode) */}
       <header
         className={`z-20 flex items-center justify-between gap-2 border-b border-white/10 bg-slate-950/95 backdrop-blur-md ${
           isEmbed ? 'px-2.5 py-2 sm:px-3' : 'px-3 py-2.5 sm:px-6 sm:py-3'
         }`}
       >
         <div className="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1">
-          {tour.branding?.logoUrl ? (
+          {!unbrandedMode && tour.branding?.logoUrl ? (
             <img
               src={tour.branding.logoUrl}
               alt={tour.branding.agencyName || tour.title}
@@ -2732,12 +2826,22 @@ export function InteractivePropertyPlayer({
           )}
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-1.5 sm:gap-2">
-              {tour.branding?.agencyName && (
+              {!unbrandedMode && tour.branding?.agencyName && (
                 <span
+                  data-testid="tour-agency-name"
                   className="text-[10px] sm:text-[11px] font-semibold uppercase tracking-wider truncate"
                   style={{ color: brandColor }}
                 >
                   {tour.branding.agencyName}
+                </span>
+              )}
+              {unbrandedMode && (
+                <span
+                  data-testid="unbranded-mls-badge"
+                  className="inline-flex items-center gap-1 rounded-full border border-emerald-400/40 bg-emerald-500/15 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-emerald-200"
+                >
+                  <ShieldCheck className="h-3 w-3 shrink-0 text-emerald-400" />
+                  <span>{globalExtras.mlsUnbrandedPill}</span>
                 </span>
               )}
               {isPreview && (
@@ -2752,10 +2856,13 @@ export function InteractivePropertyPlayer({
           </div>
         </div>
 
-        {/* Agent Contact & Primary CTA */}
+        {/* Agent Contact & Primary CTA (Hidden in Unbranded MLS Mode for Zillow / Realtor.com / Redfin Compliance) */}
         <div className="flex items-center gap-1.5 sm:gap-3 shrink-0">
-          {(tour.branding?.agentName || tour.branding?.agentPhone) && !isEmbed && (
-            <div className="hidden items-center gap-2.5 border-r border-white/10 pr-3 lg:flex">
+          {!unbrandedMode && (tour.branding?.agentName || tour.branding?.agentPhone) && !isEmbed && (
+            <div
+              data-testid="tour-agent-contact"
+              className="hidden items-center gap-2.5 border-r border-white/10 pr-3 lg:flex"
+            >
               {tour.branding?.agentPhotoUrl ? (
                 <img
                   src={tour.branding.agentPhotoUrl}
@@ -2795,19 +2902,22 @@ export function InteractivePropertyPlayer({
             </button>
           )}
 
-          <button
-            type="button"
-            onClick={() => {
-              resetLeadForm()
-              setLeadDrawerOpen(true)
-            }}
-            className="inline-flex min-h-[34px] items-center gap-1.5 rounded-lg px-2.5 py-1.5 sm:px-3.5 sm:py-2 text-[11px] sm:text-sm font-semibold text-slate-950 shadow-lg transition-transform hover:brightness-110 active:scale-[0.98] whitespace-nowrap"
-            style={{ backgroundColor: brandColor }}
-          >
-            <Calendar className="h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0" />
-            <span className="sm:hidden">{strings.header.inquireShort}</span>
-            <span className="hidden sm:inline">{ctaLabel}</span>
-          </button>
+          {!unbrandedMode && (
+            <button
+              type="button"
+              data-testid="tour-primary-cta-btn"
+              onClick={() => {
+                resetLeadForm()
+                setLeadDrawerOpen(true)
+              }}
+              className="inline-flex min-h-[34px] items-center gap-1.5 rounded-lg px-2.5 py-1.5 sm:px-3.5 sm:py-2 text-[11px] sm:text-sm font-semibold text-slate-950 shadow-lg transition-transform hover:brightness-110 active:scale-[0.98] whitespace-nowrap"
+              style={{ backgroundColor: brandColor }}
+            >
+              <Calendar className="h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0" />
+              <span className="sm:hidden">{strings.header.inquireShort}</span>
+              <span className="hidden sm:inline">{ctaLabel}</span>
+            </button>
+          )}
 
           {/* 1-Tap Buyer Share Menu (Deep-Links Current Space & Language for Co-Buyers / WhatsApp / LINE) */}
           <div className="relative shrink-0">
@@ -3703,7 +3813,15 @@ export function InteractivePropertyPlayer({
                   type="button"
                   data-testid={`decor-360-pill-${layer.style}`}
                   aria-pressed={isSelected}
-                  onClick={() => handleSelect360DecorLayer(layer)}
+                  onClick={() => {
+                    handleSelect360DecorLayer(layer)
+                    trackBuyerEvent({
+                      eventType: 'decor_toggle',
+                      roomId: activeRoom?.id ?? null,
+                      roomName: activeRoom?.name ?? null,
+                      styleId: layer.style,
+                    })
+                  }}
                   className={`shrink-0 inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition-all ${
                     isSelected
                       ? isAsIs
@@ -3747,7 +3865,18 @@ export function InteractivePropertyPlayer({
                       onClick={() => {
                         setSmartIntroDismissed(true)
                         setCompareMode(false)
-                        setActive360LivingExpId((cur) => (cur === exp.id ? null : exp.id))
+                        setActive360LivingExpId((cur) => {
+                          const next = cur === exp.id ? null : exp.id
+                          if (next) {
+                            trackBuyerEvent({
+                              eventType: 'living_clip_play',
+                              roomId: activeRoom?.id ?? null,
+                              roomName: activeRoom?.name ?? null,
+                              meta: { livingId: exp.id, label: exp.label },
+                            })
+                          }
+                          return next
+                        })
                       }}
                       className={`shrink-0 inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition-all ${
                         isActiveExp
@@ -4108,6 +4237,62 @@ export function InteractivePropertyPlayer({
                 </span>
               </button>
             )}
+
+            {/* 2D Interactive Floor Plan Quick Trigger */}
+            {resolvedFloorPlan.rooms.length > 0 && (
+              <button
+                type="button"
+                data-testid="open-floorplan-btn"
+                onClick={() => setFloorPlanOpen(true)}
+                title={globalExtras.floorPlanTitle}
+                className="inline-flex min-h-[38px] shrink-0 items-center gap-1.5 rounded-xl border border-white/10 bg-slate-900/75 px-2.5 py-1.5 text-xs font-semibold text-slate-200 hover:border-cyan-400/50 hover:text-white transition-colors"
+              >
+                <Layers className="h-3.5 w-3.5 text-cyan-400 shrink-0" />
+                <span className="hidden lg:inline">{globalExtras.floorPlanBtn}</span>
+              </button>
+            )}
+
+            {/* Neighborhood & Commute Intelligence Trigger */}
+            {neighborhoodProfile && (
+              <button
+                type="button"
+                data-testid="open-neighborhood-btn"
+                onClick={() => setNeighborhoodOpen(true)}
+                title={globalExtras.neighborhoodTitle}
+                className="inline-flex min-h-[38px] shrink-0 items-center gap-1.5 rounded-xl border border-white/10 bg-slate-900/75 px-2.5 py-1.5 text-xs font-semibold text-slate-200 hover:border-emerald-400/50 hover:text-white transition-colors"
+              >
+                <MapPin className="h-3.5 w-3.5 text-emerald-400 shrink-0" />
+                <span className="hidden xl:inline">{globalExtras.neighborhoodBtn}</span>
+              </button>
+            )}
+
+            {/* 24/7 Multilingual AI Property Concierge (Branded Mode Only) */}
+            {!unbrandedMode && (
+              <button
+                type="button"
+                data-testid="open-concierge-btn"
+                onClick={() => setConciergeOpen(true)}
+                title={globalExtras.conciergeTitle}
+                className="inline-flex min-h-[38px] shrink-0 items-center gap-1.5 rounded-xl border border-cyan-400/35 bg-cyan-500/10 px-2.5 py-1.5 text-xs font-semibold text-cyan-100 hover:bg-cyan-500/20 transition-colors"
+              >
+                <MessageSquare className="h-3.5 w-3.5 text-cyan-300 shrink-0" />
+                <span className="hidden md:inline">{globalExtras.conciergeBtn}</span>
+              </button>
+            )}
+
+            {/* Lead-Gated "Design My Room" Custom AI Styling (Branded Mode Only) */}
+            {!unbrandedMode && (
+              <button
+                type="button"
+                data-testid="open-design-room-btn"
+                onClick={() => setDesignRoomOpen(true)}
+                title={globalExtras.designMyRoomTitle}
+                className="inline-flex min-h-[38px] shrink-0 items-center gap-1.5 rounded-xl border border-violet-400/35 bg-violet-500/10 px-2.5 py-1.5 text-xs font-semibold text-violet-100 hover:bg-violet-500/20 transition-colors"
+              >
+                <Wand2 className="h-3.5 w-3.5 text-violet-300 shrink-0" />
+                <span className="hidden xl:inline">{globalExtras.designMyRoomBtn}</span>
+              </button>
+            )}
           </div>
 
           {/* Row 2 (Mobile) / Right (Desktop): Auto-Advance Toggle + Single Synchronized Play/Pause + 1-Tap Multilanguage Switcher */}
@@ -4229,7 +4414,7 @@ export function InteractivePropertyPlayer({
                     data-testid="tour-language-dropdown"
                     aria-label={strings.dock.languageLabel}
                     style={{ backgroundColor: '#0f172a' }}
-                    className="absolute right-0 bottom-full mb-2 z-50 w-56 max-w-[calc(100vw-24px)] overflow-hidden rounded-xl border border-cyan-400/35 bg-slate-900 p-1.5 ring-1 ring-white/10 shadow-[0_20px_50px_rgba(2,6,23,0.95)]"
+                    className="absolute right-0 bottom-full mb-2 z-50 w-56 max-h-72 overflow-y-auto max-w-[calc(100vw-24px)] rounded-xl border border-cyan-400/35 bg-slate-900 p-1.5 ring-1 ring-white/10 shadow-[0_20px_50px_rgba(2,6,23,0.95)]"
                   >
                     {availableLanguages.map((lang) => {
                       const isActive = guideLanguage === lang.code
@@ -4387,7 +4572,7 @@ export function InteractivePropertyPlayer({
               {strings.disclosure.footerText}
             </span>
           </button>
-          {!hideSceneFlowBranding && (
+          {!hideSceneFlowBranding && !unbrandedMode && (
             <span className="inline-flex items-center gap-1 text-slate-400 shrink-0">
               <Sparkles className="h-3 w-3 text-cyan-400" />
               SceneFlow Immersive Tour™
@@ -4826,6 +5011,72 @@ export function InteractivePropertyPlayer({
           </motion.div>
         )}
       </AnimatePresence>
+
+      {/* Interactive 2D Floor Plan & Room Minimap Overlay */}
+      <InteractiveFloorPlanOverlay
+        open={floorPlanOpen}
+        onClose={() => setFloorPlanOpen(false)}
+        floorPlan={resolvedFloorPlan}
+        activeRoomId={activeRoom?.id || ''}
+        roomNameMap={localizedRoomNameMap}
+        onSelectRoom={(targetId) => {
+          const target = sortedRooms.find((r) => r.id === targetId)
+          if (target) {
+            handleSelectRoom(target)
+            trackBuyerEvent({
+              eventType: 'floorplan_click',
+              roomId: target.id,
+              roomName: target.name,
+            })
+          }
+        }}
+        language={guideLanguage}
+        displayUnit={displayUnit}
+        brandColor={brandColor}
+      />
+
+      {/* AI Neighborhood & Commute Intelligence Modal */}
+      {neighborhoodProfile && (
+        <NeighborhoodIntelligenceModal
+          open={neighborhoodOpen}
+          onClose={() => setNeighborhoodOpen(false)}
+          profile={neighborhoodProfile}
+          address={tour.propertyAddress}
+          language={guideLanguage}
+          brandColor={brandColor}
+        />
+      )}
+
+      {/* 24/7 Multilingual AI Property Concierge (Branded Mode Only) */}
+      {!unbrandedMode && (
+        <PropertyConciergeDrawer
+          open={conciergeOpen}
+          onClose={() => setConciergeOpen(false)}
+          slug={tour.slug}
+          activeRoomId={activeRoom?.id || ''}
+          language={guideLanguage}
+          brandColor={brandColor}
+          sessionId={telemetrySessionIdRef.current}
+          onOpenScheduleShowing={() => {
+            resetLeadForm()
+            setLeadDrawerOpen(true)
+          }}
+        />
+      )}
+
+      {/* Lead-Gated "Buyer Design My Room" Custom AI Styling Modal (Branded Mode Only) */}
+      {!unbrandedMode && activeRoom && (
+        <BuyerDesignMyRoomModal
+          open={designRoomOpen}
+          onClose={() => setDesignRoomOpen(false)}
+          slug={tour.slug}
+          roomId={activeRoom.id}
+          roomName={activeRoomDisplayName}
+          language={guideLanguage}
+          brandColor={brandColor}
+          sessionId={telemetrySessionIdRef.current}
+        />
+      )}
     </div>
   )
 }

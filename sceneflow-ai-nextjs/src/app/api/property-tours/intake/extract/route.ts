@@ -3,13 +3,14 @@ import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
 import { extractMlsListingWithGemini } from '@/lib/propertyTours/tourIntakeExtractor.server'
 import { calculatePropertyTourQuote } from '@/lib/propertyTours/tourPricingCalculator'
+import { ALL_PROPERTY_LANGUAGE_CODES } from '@/lib/propertyTours/globalPlayerLanguages'
 import type { PropertyLanguageCode } from '@/lib/propertyTours/types'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
 export const maxDuration = 60
 
-const ALLOWED_LANGS = new Set<PropertyLanguageCode>(['en', 'es', 'ja', 'th'])
+const ALLOWED_LANGS = new Set<PropertyLanguageCode>(ALL_PROPERTY_LANGUAGE_CODES)
 
 /**
  * POST /api/property-tours/intake/extract

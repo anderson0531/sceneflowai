@@ -5,6 +5,7 @@ import { resolveDemoAudioScript } from '@/lib/propertyTours/tourNarration'
 import { isVercelBlobConfigured } from '@/lib/propertyTours/vercelBlobStore'
 import { synthesizeGeminiFlashMp3 } from '@/lib/tts/geminiFlashTts'
 import { synthesizeGoogleChirp3Mp3 } from '@/lib/tts/googleChirp3Tts'
+import { ALL_PROPERTY_LANGUAGE_CODES } from '@/lib/propertyTours/globalPlayerLanguages'
 import {
   PROPERTY_LANGUAGE_PRESETS,
   type PropertyLanguageCode,
@@ -14,13 +15,20 @@ export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
 export const maxDuration = 60
 
-const SUPPORTED_LANGUAGES = new Set<PropertyLanguageCode>(['en', 'es', 'ja', 'th'])
+const SUPPORTED_LANGUAGES = new Set<PropertyLanguageCode>(ALL_PROPERTY_LANGUAGE_CODES)
 
 const AGENT_EDGE_VOICE_BY_LANG: Record<PropertyLanguageCode, string> = {
   en: 'en-US-JennyNeural',
   es: 'es-MX-DaliaNeural',
   ja: 'ja-JP-NanamiNeural',
   th: 'th-TH-PremwadeeNeural',
+  zh: 'zh-CN-XiaoxiaoNeural',
+  ar: 'ar-AE-FatimaNeural',
+  fr: 'fr-FR-DeniseNeural',
+  de: 'de-DE-KatjaNeural',
+  ko: 'ko-KR-SunHiNeural',
+  pt: 'pt-BR-FranciscaNeural',
+  ru: 'ru-RU-SvetlanaNeural',
 }
 
 const GEMINI_LOCALE_BY_LANG: Record<PropertyLanguageCode, string> = {
@@ -28,6 +36,13 @@ const GEMINI_LOCALE_BY_LANG: Record<PropertyLanguageCode, string> = {
   es: 'es-ES',
   ja: 'ja-JP',
   th: 'th-TH',
+  zh: 'zh-CN',
+  ar: 'ar-AE',
+  fr: 'fr-FR',
+  de: 'de-DE',
+  ko: 'ko-KR',
+  pt: 'pt-BR',
+  ru: 'ru-RU',
 }
 
 const GEMINI_DIRECTOR_NOTES_BY_LANG: Record<PropertyLanguageCode, string> = {
@@ -35,6 +50,13 @@ const GEMINI_DIRECTOR_NOTES_BY_LANG: Record<PropertyLanguageCode, string> = {
   es: 'Asesora inmobiliaria de lujo cálida y profesional; español natural y elegante, ritmo pausado y cercano.',
   ja: '洗練された高級不動産アドバイザー。落ち着いた丁寧で温かみのある日本語、自然な抑揚と聞き取りやすい間合い。',
   th: 'คุณคือที่ปรึกษาอสังหาริมทรัพย์ระดับลักชัวรีชาวไทย พูดภาษาไทยสำเนียงกรุงเทพฯ ที่เป็นธรรมชาติ นุ่มนวล อบอุ่น มีระดับ ออกเสียงวรรณยุกต์ทั้งห้าเสียงชัดเจน จังหวะการพูดสบายๆ น่าฟัง ไม่เร่งรีบ และไม่มีสำเนียงต่างชาติ',
+  zh: '专业温和的高端房产顾问，标准普通话，语气温润优雅、节奏从容清晰。',
+  ar: 'مستشارة عقارات فاخرة بأسلوب عربي فصيح راقٍ ودافئ وإيقاع هادئ وواضح.',
+  fr: 'Conseillère immobilière de prestige, voix chaleureuse et posée, diction claire et élégante.',
+  de: 'Erfahrene Immobilienberaterin mit ruhiger, vertrauenswürdiger und eleganter Stimme.',
+  ko: '품격 있고 따뜻한 프리미엄 부동산 어드바이저 톤의 자연스럽고 차분한 한국어 안내.',
+  pt: 'Consultora imobiliária de alto padrão, voz calorosa, natural e elegante.',
+  ru: 'Уверенный, тёплый и элегантный голос консультанта по элитной недвижимости.',
 }
 
 async function synthesizeWithGeminiStudioTts(

@@ -1,5 +1,5 @@
 import { getOptionalDemoMediaUrl } from './demoMediaUrls'
-import type { PropertyLanguageCode } from './types'
+import type { CorePropertyLanguageCode, PropertyLanguageCode } from './types'
 import { getLandingCurrencyConfig } from '@/lib/i18n/landingCurrency'
 
 /** Slides whose 4K artwork displays currency figures ($29 / $149) and have per-language WebP variants */
@@ -14,7 +14,9 @@ export interface WorkflowCurrencyMeta {
   estateBenchmark: string
 }
 
-export const WORKFLOW_CURRENCY_BY_LANG: Record<PropertyLanguageCode, WorkflowCurrencyMeta> = {
+export const WORKFLOW_CURRENCY_BY_LANG: Partial<Record<PropertyLanguageCode, WorkflowCurrencyMeta>> & {
+  en: WorkflowCurrencyMeta
+} = {
   en: {
     code: 'USD',
     symbol: '$',
@@ -91,8 +93,10 @@ export interface WorkflowPresentationSlide {
   accentHex: string
   /** Optional quick link CTA relevant to this workflow stage */
   liveDemoHref?: string
-  liveDemoLabelByLang?: Record<PropertyLanguageCode, string>
-  locales: Record<PropertyLanguageCode, WorkflowPresentationSlideLocale>
+  liveDemoLabelByLang?: Partial<Record<PropertyLanguageCode, string>>
+  locales: Partial<Record<PropertyLanguageCode, WorkflowPresentationSlideLocale>> & {
+    en: WorkflowPresentationSlideLocale
+  }
 }
 
 export interface WorkflowDeckUiStrings {
@@ -130,7 +134,9 @@ export interface WorkflowDeckUiStrings {
   feedbackSuccessBody: string
 }
 
-export const WORKFLOW_DECK_UI_STRINGS: Record<PropertyLanguageCode, WorkflowDeckUiStrings> = {
+export const WORKFLOW_DECK_UI_STRINGS: Partial<Record<PropertyLanguageCode, WorkflowDeckUiStrings>> & {
+  en: WorkflowDeckUiStrings
+} = {
   en: {
     pageEyebrow: '4K Real Estate Production Workflow Presentation · Zero Generation Spend',
     pageTitle: 'From $29 Blueprint Purchase to Custom White-Label Property Tour',

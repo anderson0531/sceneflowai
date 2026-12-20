@@ -75,6 +75,7 @@ export async function GET(
     const zip = new JSZip()
     const originalsDir = zip.folder('01_UNEDITED_ORIGINALS')!
     const panoDir = zip.folder('02_TRUE_SPACE_360_AND_STAGED')!
+    const preppedDir = zip.folder('03_AUTO_PREPPED_2D_MLS_PHOTOS')!
 
     const manifestRooms: Array<Record<string, unknown>> = []
 
@@ -139,6 +140,21 @@ export async function GET(
         }
       }
 
+      const exportedPrepped: Array<{ preset: string; direction: string; disclosure: string; file: string; url: string }> = []
+      for (const prep of room.room360?.autoPreppedPhotos ?? []) {
+        const fetched = await safeFetchBuffer(prep.enhancedUrl)
+        if (!fetched) continue
+        const fileName = `${roomSlug}_${prep.direction.toLowerCase()}_${prep.preset.toUpperCase()}.${fetched.ext}`
+        preppedDir.file(fileName, fetched.buffer)
+        exportedPrepped.push({
+          preset: prep.preset,
+          direction: prep.direction,
+          disclosure: prep.disclosureLabel,
+          file: `03_AUTO_PREPPED_2D_MLS_PHOTOS/${fileName}`,
+          url: prep.enhancedUrl,
+        })
+      }
+
       manifestRooms.push({
         roomId: room.id,
         roomName: room.name,
@@ -148,6 +164,7 @@ export async function GET(
         seamL1Delta: room.room360?.seamL1Delta ?? null,
         uneditedOriginals: exportedOriginals,
         panoramas360: exportedPanos,
+        autoPrepped2dPhotos: exportedPrepped,
       })
     }
 
@@ -155,13 +172,14 @@ export async function GET(
     const disclosureTxt = [
       'MLS / NAR ARTICLE 12 & CALIFORNIA AB 723 COMPLIANCE PACK',
       '========================================================',
-      `Property Title:   ${dto.title}`,
-      `Address:          ${dto.propertyAddress || 'Not specified'}`,
-      `Compliance Mode:  ${dto.propertySpecs?.complianceMode || 'mls_strict'}`,
-      `Agency/Brokerage: ${dto.branding?.agencyName || 'White-Label Brokerage'}`,
-      `Listing Agent:    ${dto.branding?.agentName || 'Not specified'}`,
-      `Interactive Tour: ${urls.shareUrl}`,
-      `Generated At:     ${generatedAt}`,
+      `Property Title:       ${dto.title}`,
+      `Address:              ${dto.propertyAddress || 'Not specified'}`,
+      `Compliance Mode:      ${dto.propertySpecs?.complianceMode || 'mls_strict'}`,
+      `Agency/Brokerage:     ${dto.branding?.agencyName || 'White-Label Brokerage'}`,
+      `Listing Agent:        ${dto.branding?.agentName || 'Not specified'}`,
+      `MLS Unbranded Link:   ${urls.unbrandedUrl}  (Use this URL in MLS / Zillow / Realtor.com / Redfin Virtual Tour fields)`,
+      `Branded Marketing:    ${urls.shareUrl}  (Use for YouTube, Social Media, Email, WhatsApp/LINE & Brokerage Site)`,
+      `Generated At:         ${generatedAt}`,
       '',
       'RECOMMENDED LISTING DISCLOSURE COPY:',
       dto.branding?.disclosureText ||
@@ -170,7 +188,7 @@ export async function GET(
       'ROOMS INCLUDED:',
       ...manifestRooms.map(
         (r: any, idx) =>
-          `${idx + 1}. ${r.roomName} — ${r.uneditedOriginals.length} unedited original(s), ${r.panoramas360.length} 360° panorama layer(s)`
+          `${idx + 1}. ${r.roomName} — ${r.uneditedOriginals.length} unedited original(s), ${r.panoramas360.length} 360° layer(s), ${r.autoPrepped2dPhotos.length} auto-prepped 2D MLS photo(s)`
       ),
     ].join('\n')
 
@@ -179,7 +197,7 @@ export async function GET(
       'COMPLIANCE_MANIFEST.json',
       JSON.stringify(
         {
-          schemaVersion: 'true-space-360-compliance-v1',
+          schemaVersion: 'true-space-360-compliance-v2',
           generatedAt,
           tourId: dto.id,
           slug: dto.slug,
@@ -187,7 +205,9 @@ export async function GET(
           propertyAddress: dto.propertyAddress,
           complianceMode: dto.propertySpecs?.complianceMode || 'mls_strict',
           shareUrl: urls.shareUrl,
+          unbrandedMlsUrl: urls.unbrandedUrl,
           embedUrl: urls.embedUrl,
+          unbrandedEmbedUrl: urls.unbrandedEmbedUrl,
           rooms: manifestRooms,
         },
         null,

@@ -9,9 +9,12 @@
 
 import { CONDO_SHOWCASE_MANIFEST, type CondoManifestRoomEntry } from './condoMediaManifest'
 import { getDemoMediaUrl } from './demoMediaUrls'
+import { CONDO_NEIGHBORHOOD_PROFILE, CONDO_SHOWCASE_FLOOR_PLAN } from './floorPlanEngine'
+import { ALL_PROPERTY_LANGUAGE_CODES } from './globalPlayerLanguages'
 import {
   COMPASS_DIRECTIONS,
   type CompassDirection,
+  type CorePropertyLanguageCode,
   type PropertyLanguageCode,
   type PropertyRoom,
   type PropertyRoom360Hotspot,
@@ -39,7 +42,7 @@ interface CondoRoomConfig {
   description: string
   overviewTargetDurationSec: number
   wallLabels: Record<CompassDirection, string>
-  narration: Record<PropertyLanguageCode, string>
+  narration: Record<CorePropertyLanguageCode, string>
   hotspots: PropertyRoom360Hotspot[]
   tourKeyframes: PropertyRoom360Keyframe[]
   livingExperiences?: PropertyRoom360LivingExperience[]
@@ -584,9 +587,17 @@ export function buildCondoShowcaseTourDTO(slug: string = 'condo'): PropertyTourD
       listingRef: 'OH-26-412MG',
       mlsNumber: '26-412304',
       tenure: 'Condominium',
+      floorLevel: 'Floor 3',
       propertyType: '2-Bedroom Urban Condominium',
       deliveryMode: 'stills_audio',
       complianceMode: 'mls_strict',
+      hoaMonthlyUsd: 265,
+      propertyTaxAnnualUsd: 3180,
+      parkingSummary: '1 Assigned Covered Carport + Visitor Parking',
+      petPolicy: 'Pets Welcome (Up to 2 pets, 45 lb max)',
+      rentalPolicy: 'Long-term leasing permitted (12-month minimum)',
+      floorPlan: CONDO_SHOWCASE_FLOOR_PLAN,
+      neighborhoodProfile: CONDO_NEIGHBORHOOD_PROFILE,
     },
     status: 'published',
     hostingTier: 'standard',
@@ -615,7 +626,7 @@ export function buildCondoShowcaseTourDTO(slug: string = 'condo'): PropertyTourD
     availableLifestyles: ['architectural'],
     availableEvents: ['none'],
     availableAdditions: ['none'],
-    availableLanguages: ['en', 'es', 'ja', 'th'],
+    availableLanguages: [...ALL_PROPERTY_LANGUAGE_CODES],
     musicTracks: [
       {
         id: 'morning_zen',
