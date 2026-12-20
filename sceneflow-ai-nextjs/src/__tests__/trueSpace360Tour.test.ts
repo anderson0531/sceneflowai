@@ -1002,6 +1002,13 @@ describe('$185K 4-Room Urban Condo True-Space 360° Showcase (/tour/condo)', () 
     // Legacy /tour/demo redirects cleanly onto /tour/flagship
     const tourPageSrc = readRepo('src/app/tour/[slug]/page.tsx')
     expect(tourPageSrc).toContain("redirect(`/tour/flagship${suffix}`)")
+
+    // Living Experience video overlay uses valid Tailwind z-[18] (> stage-360-orbiter z-10) and swaps top-left disclosure pill
+    const playerSrc = readRepo('src/components/property-tours/InteractivePropertyPlayer.tsx')
+    expect(playerSrc).toContain('data-testid="living-360-video-overlay"')
+    expect(playerSrc).toContain('className="absolute inset-0 z-[18] bg-slate-950"')
+    expect(playerSrc).not.toContain('z-15')
+    expect(playerSrc).toContain('data-testid="living-360-top-disclosure-pill"')
   })
 
   it('non-destructively merges Blueprint/Production Stage Living Experience videos & Community spaces back into an existing True-Space 360° tour', () => {

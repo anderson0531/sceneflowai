@@ -2638,7 +2638,7 @@
       "bullets": [
         "Automated branded client intake, narrated storyboards, photo-likeness & optional 1080p MP4s",
         "Quote-gated Production Stage with hard credit caps so you control pricing and margins",
-        "Deliver client memoirs, brand films, training & specialty verticals with 0% SceneFlow rev share"
+        "Deliver Real Estate 360° + Living Tours, 15-min multilingual property films, memoirs & brand studios with 0% rev share"
       ],
       "ctaPrimary": "Explore White-Label Studio Path",
       "ctaSecondary": "Compare Platform Plans"
@@ -3431,10 +3431,11 @@
     "ctaCompare": "Compare Creator & Studio Plans"
   },
   "videoServicesExtras": {
-    "realEstateHubEyebrow": "Dedicated White-Label Verticals · Real Estate 8K 360° Tours™ & Memoirs",
-    "realEstateHubTitle": "Launch a Real Estate 8K 360° Tour Studio, Life Memoir Service, or Indie Agency",
-    "realEstateHubDesc": "Explore dedicated vertical playbooks—including interactive 8K 360° room orbiters, Before/After remodel staging, and native EN/ES/JA/TH Agent Sync on our Real Estate hub.",
-    "realEstateHubCta": "Real Estate & 8K 360° Tours",
+    "realEstateHubEyebrow": "Dedicated White-Label Verticals · Real Estate True-Space 360° & Living Tours",
+    "realEstateHubTitle": "Launch a White-Label Real Estate 360° & Living Tour Studio, Memoir Service, or Agency",
+    "realEstateHubDesc": "Turn raw, unprepped smartphone photos into zero-seam True-Space 360° rooms, Virtual Declutter & Decor, active Living Experience motion vignettes, and 15-minute multilingual social tours (EN / ES / JA / TH) from $150K condos to $10M estates.",
+    "realEstateHubCta": "Real Estate 360° & Living Tours",
+    "condoLiveCta": "Try $185K Condo 360°",
     "memoirHubCta": "Video Memoirs",
     "indieStudiosHubCta": "Indie & Brand Studios",
     "pathBadge": "Path 2 · White-Label Client Studios",
@@ -3544,7 +3545,7 @@
     "titleLead": "Elevate Real Estate Packages With",
     "titleAccent": "SceneFlow Immersive Tour™",
     "subtitle": "An optional high-margin addition for Real Estate offerings that delivers a unique interactive 360° buyer experience in addition to the listing’s promotional reels and Master Walkthrough Video. Produce once inside SceneFlow Blueprint & Production and deliver in Stills + Audio Only (lower cost & faster same-day delivery) or Full Motion Video (PM-directed 4K flythroughs, before/after remodels, live events & multilingual agent sync) — 100% white-label and embeddable on any brokerage site.",
-    "ctaExperienceDemo": "Experience Live Tour (/tour/demo)",
+    "ctaExperienceDemo": "Experience Live Tour (/tour/flagship)",
     "ctaStudio": "White-Label Tour Studio",
     "tab360": "8K 360° Room Panorama",
     "tabAerial": "4K Aerial Flythrough",

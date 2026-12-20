@@ -537,12 +537,13 @@ export const HOW_IT_WORKS_SIMPLE_COPY = {
 
 export const VIDEO_SERVICES_EXTRAS_COPY = {
   realEstateHubEyebrow:
-    'Dedicated White-Label Verticals · Real Estate 8K 360° Tours™ & Memoirs',
+    'Dedicated White-Label Verticals · Real Estate True-Space 360° & Living Tours',
   realEstateHubTitle:
-    'Launch a Real Estate 8K 360° Tour Studio, Life Memoir Service, or Indie Agency',
+    'Launch a White-Label Real Estate 360° & Living Tour Studio, Memoir Service, or Agency',
   realEstateHubDesc:
-    'Explore dedicated vertical playbooks—including interactive 8K 360° room orbiters, Before/After remodel staging, and native EN/ES/JA/TH Agent Sync on our Real Estate hub.',
-  realEstateHubCta: 'Real Estate & 8K 360° Tours',
+    'Turn raw, unprepped smartphone photos into zero-seam True-Space 360° rooms, Virtual Declutter & Decor, active Living Experience motion vignettes, and 15-minute multilingual social tours (EN / ES / JA / TH) from $150K condos to $10M estates.',
+  realEstateHubCta: 'Real Estate 360° & Living Tours',
+  condoLiveCta: 'Try $185K Condo 360°',
   memoirHubCta: 'Video Memoirs',
   indieStudiosHubCta: 'Indie & Brand Studios',
   pathBadge: 'Path 2 · White-Label Client Studios',
@@ -669,7 +670,7 @@ export const IMMERSIVE_TOUR_COPY = {
   titleAccent: 'SceneFlow Immersive Tour™',
   subtitle:
     'An optional high-margin addition for Real Estate offerings that delivers a unique interactive 360° buyer experience in addition to the listing’s promotional reels and Master Walkthrough Video. Produce once inside SceneFlow Blueprint & Production and deliver in Stills + Audio Only (lower cost & faster same-day delivery) or Full Motion Video (PM-directed 4K flythroughs, before/after remodels, live events & multilingual agent sync) — 100% white-label and embeddable on any brokerage site.',
-  ctaExperienceDemo: 'Experience Live Tour (/tour/demo)',
+  ctaExperienceDemo: 'Experience Live Tour (/tour/flagship)',
   ctaStudio: 'White-Label Tour Studio',
   tab360: '8K 360° Room Panorama',
   tabAerial: '4K Aerial Flythrough',

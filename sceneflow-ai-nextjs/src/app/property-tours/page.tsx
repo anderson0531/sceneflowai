@@ -471,7 +471,7 @@ export default function PublicPropertyToursPage() {
               <ExternalLink className="h-3.5 w-3.5 text-cyan-400 shrink-0" />
               <span className="sm:hidden">Open</span>
               <span className="hidden sm:inline">
-                Standalone /tour/{activeSlug === 'demo' ? 'demo' : 'live'}
+                Standalone /tour/{activeSlug}
               </span>
             </Link>
             <button

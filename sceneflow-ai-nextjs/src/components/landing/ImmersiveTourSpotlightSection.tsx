@@ -191,7 +191,7 @@ export function ImmersiveTourSpotlightSection() {
               className="inline-flex flex-1 sm:flex-initial min-h-[44px] items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-cyan-500 to-teal-400 px-5 py-3 text-sm font-bold text-slate-950 shadow-lg shadow-cyan-500/20 hover:opacity-95 transition-opacity"
             >
               <Compass className="h-4 w-4 shrink-0" />
-              <span>{tr('ctaExperienceDemo', 'Experience Live Tour (/tour/demo)')}</span>
+              <span>{tr('ctaExperienceDemo', 'Experience Live Tour (/tour/flagship)')}</span>
               <ArrowRight className="h-4 w-4 shrink-0" />
             </Link>
             <Link

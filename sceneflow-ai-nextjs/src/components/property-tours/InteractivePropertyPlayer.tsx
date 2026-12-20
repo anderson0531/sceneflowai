@@ -2983,11 +2983,11 @@ export function InteractivePropertyPlayer({
             </div>
           )}
 
-          {/* True-Space 360° Living Experience Motion Vignette Overlay (preserves WebGL context underneath for 0ms return) */}
+          {/* True-Space 360° Living Experience Motion Vignette Overlay (z-[18] sits cleanly above Room360Viewer z-10 while preserving WebGL context underneath for 0ms return) */}
           {view360Active && active360LivingExp && (
             <div
               data-testid="living-360-video-overlay"
-              className="absolute inset-0 z-15 bg-slate-950"
+              className="absolute inset-0 z-[18] bg-slate-950"
             >
               <video
                 key={active360LivingExp.videoUrl}
@@ -3272,7 +3272,21 @@ export function InteractivePropertyPlayer({
           >
             {/* Left: Verification / AI Disclosure Pill + AB 723 Source Photos Quick Inspector */}
             <div className="pointer-events-auto flex items-center gap-1.5 min-w-0 shrink">
-              {!effectiveIsOriginal && effectiveIsVirtuallyModified ? (
+              {view360Active && active360LivingExp ? (
+                <button
+                  type="button"
+                  data-testid="living-360-top-disclosure-pill"
+                  onClick={() => setDisclosureModalOpen(true)}
+                  title={strings.disclosure.modalTitle}
+                  className="inline-flex max-w-full items-center gap-1 sm:gap-1.5 rounded-full border border-violet-400/55 bg-slate-950/85 px-2.5 py-1 text-[10px] sm:px-3 sm:text-[11px] font-semibold text-violet-200 backdrop-blur-md shadow-md hover:bg-slate-900 transition-colors"
+                >
+                  <Sparkles className="h-3 w-3 shrink-0 text-violet-300" />
+                  <span className="truncate max-w-[230px] sm:max-w-[360px]">
+                    {localize360LivingExperienceDisclosure(active360LivingExp, guideLanguage)}
+                  </span>
+                  <Info className="h-3 w-3 shrink-0 text-violet-300/80" />
+                </button>
+              ) : !effectiveIsOriginal && effectiveIsVirtuallyModified ? (
                 <button
                   type="button"
                   onClick={() => setDisclosureModalOpen(true)}
@@ -3331,6 +3345,11 @@ export function InteractivePropertyPlayer({
                   onClick={() => {
                     setSmartIntroDismissed(true)
                     setCompareMode(false)
+                    if (view360Active && active360LivingExpId) {
+                      setActive360LivingExpId(null)
+                      return
+                    }
+                    setActive360LivingExpId(null)
                     setView360Active((v) => !v)
                   }}
                   aria-pressed={view360Active}
@@ -3349,6 +3368,7 @@ export function InteractivePropertyPlayer({
                   type="button"
                   onClick={() => {
                     setSmartIntroDismissed(true)
+                    setActive360LivingExpId(null)
                     setQuickViewOriginal(false)
                     setCompareMode((c) => !c)
                   }}
