@@ -318,15 +318,16 @@ export async function formatEquirectangular2To1Webp(
 }
 
 /**
- * Measure and correct any small vertical pixel shift between a generated 2:1 Decor Layer
- * and its room's As-Is 360° Reality Master by correlating the upper-wall / ceiling
- * architectural band (y ∈ 12%..56%) where permanent structure never changes.
+ * Measure and correct any vertical scale (`sy`, e.g. 2:1 → 21:9 center-crop 1.167×) and
+ * vertical pixel shift (`dy`) between a generated 2:1 Decor Layer and its room's As-Is 360°
+ * Reality Master by correlating architectural horizontal edges in the middle-upper wall band
+ * (y ∈ 14%..68%) where permanent structure never changes.
  */
 export async function alignDecorPanoramaVerticallyToMaster(
   masterBuffer: Buffer,
   decorBuffer: Buffer,
   maxShiftPx: number = 180
-): Promise<{ webpBuffer: Buffer; shiftPx: number; meanAbsError: number }> {
+): Promise<{ webpBuffer: Buffer; shiftPx: number; scaleY: number; meanAbsError: number }> {
   const meta = await sharp(decorBuffer).metadata()
   const targetW = meta.width ?? 4096
   const targetH = meta.height ?? 2048
@@ -338,78 +339,132 @@ export async function alignDecorPanoramaVerticallyToMaster(
     sharp(decorBuffer).resize(probeW, probeH, { fit: 'fill' }).grayscale().raw().toBuffer(),
   ])
 
-  const maxDyProbe = Math.min(80, Math.max(4, Math.round((maxShiftPx / targetH) * probeH)))
-  let bestDy = 0
-  let bestErr = Number.POSITIVE_INFINITY
+  const maxDyProbe = Math.min(84, Math.max(8, Math.round((maxShiftPx / targetH) * probeH)))
   const yStart = Math.round(probeH * 0.14)
-  const yEnd = Math.round(probeH * 0.56)
+  const yEnd = Math.round(probeH * 0.66)
 
-  for (let dy = -maxDyProbe; dy <= maxDyProbe; dy++) {
+  const evalAffine = (sy: number, dy: number, yStep: number, xStep: number): number => {
     let err = 0
     let cnt = 0
-    for (let y = yStart; y < yEnd; y += 2) {
-      const y2 = y + dy
-      if (y2 < 2 || y2 >= probeH - 2) continue
+    for (let y = yStart; y < yEnd; y += yStep) {
+      const y2 = Math.round(y * sy + dy)
+      if (y2 < 3 || y2 >= probeH - 3) continue
       const rowA = y * probeW
       const rowAPrev = (y - 2) * probeW
       const rowB = y2 * probeW
       const rowBPrev = (y2 - 2) * probeW
-      for (let x = 0; x < probeW; x += 4) {
+      for (let x = 0; x < probeW; x += xStep) {
         const intDiff = Math.abs(baseGray[rowA + x] - decGray[rowB + x])
         const gradA = baseGray[rowA + x] - baseGray[rowAPrev + x]
         const gradB = decGray[rowB + x] - decGray[rowBPrev + x]
         const gradDiff = Math.abs(gradA - gradB)
-        // Weight vertical architectural edge alignment heavily so golden-hour/twilight shifts still lock to 0px
-        err += intDiff * 0.35 + gradDiff * 0.65
+        err += intDiff * 0.3 + gradDiff * 0.7
         cnt++
       }
     }
-    if (cnt > 0) {
-      const mean = err / cnt
-      if (mean < bestErr) {
-        bestErr = mean
+    return cnt > 0 ? err / cnt : Number.POSITIVE_INFINITY
+  }
+
+  // Pass 1: Coarse search across vertical scale [0.84..1.22] and offset [-maxDyProbe..+maxDyProbe]
+  let bestSy = 1.0
+  let bestDy = 0
+  let bestErr = evalAffine(1.0, 0, 3, 4)
+
+  for (let syInt = 84; syInt <= 122; syInt += 2) {
+    const sy = syInt / 100
+    for (let dy = -maxDyProbe; dy <= maxDyProbe; dy += 2) {
+      const score = evalAffine(sy, dy, 3, 4)
+      if (score < bestErr) {
+        bestErr = score
+        bestSy = sy
         bestDy = dy
       }
     }
   }
 
-  const shiftPx = Math.round((bestDy / probeH) * targetH)
-  if (Math.abs(shiftPx) < 3) {
-    return { webpBuffer: decorBuffer, shiftPx: 0, meanAbsError: Number(bestErr.toFixed(2)) }
+  // Pass 2: Fine 1px / 0.005-scale refinement around the coarse winner
+  const coarseSy = bestSy
+  const coarseDy = bestDy
+  bestErr = evalAffine(coarseSy, coarseDy, 2, 2)
+  for (let dSy = -0.02; dSy <= 0.021; dSy += 0.005) {
+    const sy = Number((coarseSy + dSy).toFixed(4))
+    if (sy < 0.8 || sy > 1.25) continue
+    for (let dy = coarseDy - 3; dy <= coarseDy + 3; dy += 1) {
+      const score = evalAffine(sy, dy, 2, 2)
+      if (score < bestErr) {
+        bestErr = score
+        bestSy = sy
+        bestDy = dy
+      }
+    }
   }
 
-  // Extract aligned region and fill the small exposed zenith/nadir edge cleanly
-  const absShift = Math.min(Math.floor(targetH * 0.15), Math.abs(shiftPx))
-  const extractTop = shiftPx > 0 ? absShift : 0
-  const extractH = targetH - absShift
-  const core = await sharp(decorBuffer)
-    .extract({ left: 0, top: extractTop, width: targetW, height: extractH })
+  // Keep identity if gain over (sy=1, dy=0) is negligible
+  const identityErr = evalAffine(1.0, 0, 2, 2)
+  const shiftPx = Math.round((bestDy / probeH) * targetH)
+  const needsScale = Math.abs(bestSy - 1.0) >= 0.015
+  const needsShift = Math.abs(shiftPx) >= 3
+  if ((!needsScale && !needsShift) || identityErr - bestErr < 0.15) {
+    return {
+      webpBuffer: decorBuffer,
+      shiftPx: 0,
+      scaleY: 1.0,
+      meanAbsError: Number(identityErr.toFixed(2)),
+    }
+  }
+
+  // Inverse vertical affine warp: y_decor = sy * y_master + shiftPx
+  // => scale decor height by 1/sy and place its top at offsetY = -shiftPx / sy
+  const scaledH = Math.max(64, Math.round(targetH / bestSy))
+  const offsetY = Math.round(-shiftPx / bestSy)
+
+  const scaledBuf = await sharp(decorBuffer)
+    .resize(targetW, scaledH, { fit: 'fill', kernel: sharp.kernel.lanczos3 })
     .png()
     .toBuffer()
 
-  const edgeStripH = Math.min(8, Math.max(2, Math.floor(extractH * 0.01)))
-  const padEdge = await sharp(core)
-    .extract({
-      left: 0,
-      top: shiftPx > 0 ? extractH - edgeStripH : 0,
-      width: targetW,
-      height: edgeStripH,
-    })
-    .resize(targetW, absShift, { fit: 'fill', kernel: sharp.kernel.cubic })
-    .blur(4)
+  // Crop portion of scaledBuf that falls inside [0, targetH]
+  const srcTop = Math.max(0, -offsetY)
+  const dstTop = Math.max(0, offsetY)
+  const visibleH = Math.min(scaledH - srcTop, targetH - dstTop)
+  if (visibleH < 32) {
+    return {
+      webpBuffer: decorBuffer,
+      shiftPx: 0,
+      scaleY: 1.0,
+      meanAbsError: Number(identityErr.toFixed(2)),
+    }
+  }
+
+  const visibleCore = await sharp(scaledBuf)
+    .extract({ left: 0, top: srcTop, width: targetW, height: visibleH })
     .png()
     .toBuffer()
 
-  const composites: sharp.OverlayOptions[] =
-    shiftPx > 0
-      ? [
-          { input: core, left: 0, top: 0 },
-          { input: padEdge, left: 0, top: extractH },
-        ]
-      : [
-          { input: padEdge, left: 0, top: 0 },
-          { input: core, left: 0, top: absShift },
-        ]
+  const topPad = dstTop
+  const bottomPad = Math.max(0, targetH - (dstTop + visibleH))
+  const edgeStripH = Math.min(10, Math.max(2, Math.floor(visibleH * 0.01)))
+
+  const composites: sharp.OverlayOptions[] = []
+  if (topPad > 0) {
+    const topEdge = await sharp(visibleCore)
+      .extract({ left: 0, top: 0, width: targetW, height: edgeStripH })
+      .resize(targetW, topPad, { fit: 'fill', kernel: sharp.kernel.cubic })
+      .blur(4)
+      .png()
+      .toBuffer()
+    composites.push({ input: topEdge, left: 0, top: 0 })
+  }
+  composites.push({ input: visibleCore, left: 0, top: dstTop })
+  if (bottomPad > 0) {
+    const botEdge = await sharp(visibleCore)
+      .extract({ left: 0, top: visibleH - edgeStripH, width: targetW, height: edgeStripH })
+      .resize(targetW, bottomPad, { fit: 'fill', kernel: sharp.kernel.cubic })
+      .blur(4)
+      .png()
+      .toBuffer()
+    composites.push({ input: botEdge, left: 0, top: dstTop + visibleH })
+  }
 
   const alignedWebp = await sharp({
     create: {
@@ -420,12 +475,13 @@ export async function alignDecorPanoramaVerticallyToMaster(
     },
   })
     .composite(composites)
-    .webp({ quality: 88, effort: 4 })
+    .webp({ quality: 90, effort: 4 })
     .toBuffer()
 
   return {
     webpBuffer: alignedWebp,
     shiftPx,
+    scaleY: Number(bestSy.toFixed(3)),
     meanAbsError: Number(bestErr.toFixed(2)),
   }
 }
@@ -918,9 +974,27 @@ export async function generateDecorLayer360(args: {
 
   const nanoBanana3Model = resolveNanoBanana3Model()
 
+  // Pre-fetch As-Is Master once so we can (a) pass a 21:9-matched reference to NB3 (preventing
+  // the 2:1 -> 21:9 1.167x vertical center-crop) and (b) run 0px affine alignment afterwards.
+  let masterBuf: Buffer | null = null
+  let refMaster21x9Base64: string | null = null
+  try {
+    const masterRes = await fetch(args.asIsMasterUrl)
+    if (masterRes.ok) {
+      masterBuf = Buffer.from(await masterRes.arrayBuffer())
+      const ref21x9Jpeg = await sharp(masterBuf)
+        .resize(2688, 1152, { fit: 'fill', kernel: sharp.kernel.lanczos3 })
+        .jpeg({ quality: 92 })
+        .toBuffer()
+      refMaster21x9Base64 = `data:image/jpeg;base64,${ref21x9Jpeg.toString('base64')}`
+    }
+  } catch {
+    /* fall back to direct URL reference */
+  }
+
   const styledResult = args.structuralMaskImage?.trim()
     ? await inpaintVertexImageWithMask({
-        sourceImage: args.asIsMasterUrl,
+        sourceImage: refMaster21x9Base64 || args.asIsMasterUrl,
         maskImage: args.structuralMaskImage.trim(),
         instruction: prompt,
         aspectRatio: '21:9',
@@ -937,10 +1011,15 @@ export async function generateDecorLayer360(args: {
         modelOverride: nanoBanana3Model,
         thinkingLevel: 'high',
         referenceImages: [
-          {
-            imageUrl: args.asIsMasterUrl,
-            name: `AS-IS 360° Reality Master (${args.room.name} — preserve exact walls, windows, exterior views, ceiling & projection)`,
-          },
+          refMaster21x9Base64
+            ? {
+                base64Image: refMaster21x9Base64,
+                name: `AS-IS 360° Reality Master (${args.room.name} — preserve exact walls, windows, exterior views, ceiling & projection)`,
+              }
+            : {
+                imageUrl: args.asIsMasterUrl,
+                name: `AS-IS 360° Reality Master (${args.room.name} — preserve exact walls, windows, exterior views, ceiling & projection)`,
+              },
         ],
         byokCredential: args.vertexCred,
         bucketNamespace: args.vertexCred?.bucketNamespace,
@@ -988,14 +1067,18 @@ export async function generateDecorLayer360(args: {
 
   let formatted = await formatEquirectangular2To1Webp(workingBuf, 4096, 88)
 
-  // Deterministic vertical alignment lock against the As-Is Master so live 360° Before/After
-  // Compare Curtain always has 0px vertical step across walls, ceilings, and window frames.
+  // Deterministic vertical affine (scale + offset) lock against the As-Is Master so live 360°
+  // Before/After Compare Curtain always has 0px vertical step across walls, ceilings & windows.
   try {
-    const masterRes = await fetch(args.asIsMasterUrl)
-    if (masterRes.ok) {
-      const masterBuf = Buffer.from(await masterRes.arrayBuffer())
+    if (!masterBuf) {
+      const masterRes = await fetch(args.asIsMasterUrl)
+      if (masterRes.ok) {
+        masterBuf = Buffer.from(await masterRes.arrayBuffer())
+      }
+    }
+    if (masterBuf) {
       const aligned = await alignDecorPanoramaVerticallyToMaster(masterBuf, formatted.webpBuffer)
-      if (Math.abs(aligned.shiftPx) >= 3) {
+      if (Math.abs(aligned.shiftPx) >= 3 || Math.abs(aligned.scaleY - 1) >= 0.015) {
         formatted = {
           ...formatted,
           webpBuffer: aligned.webpBuffer,

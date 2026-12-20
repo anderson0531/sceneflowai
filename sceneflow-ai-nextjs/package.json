@@ -52,6 +52,7 @@
                 "tts:calibrate-voices": "tsx scripts/calibrate-gemini-voices.ts",
                 "property-tours:generate-media": "tsx scripts/generate-property-tour-media.ts",
                 "tour:build-flagship": "tsx scripts/build-flagship-real-estate-showcase.ts",
+                "tour:build-condo": "tsx scripts/build-condo-showcase.ts",
                 "tour:content": "tsx scripts/generate-immersive-tour-content.ts",
                 "tour:publish-local": "tsx scripts/publish-tour-local-media.ts",
                 "walkthrough:shotlist": "tsx scripts/capture-series-to-promo-walkthrough.ts --export-shotlist",

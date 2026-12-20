@@ -38,6 +38,7 @@ import {
 } from '@/lib/propertyTours/panorama360Pipeline'
 import {
   buildPublicDemoPropertyTourDTO,
+  isCondoTourSlug,
   isFlagshipTourSlug,
   isPublicDemoTourSlug,
 } from '@/lib/propertyTours/hostingPolicy'
@@ -208,9 +209,28 @@ describe('True-Space 360° — Deterministic Image Geometry & Zero-Seam Pipeline
     expect(aligned.shiftPx).toBeGreaterThanOrEqual(14)
     expect(aligned.shiftPx).toBeLessThanOrEqual(18)
 
-    // Re-running alignment on the corrected decor yields ~0px residual shift
+    // Re-running alignment on the corrected decor yields ~0px residual shift & ~1.0 scale
     const verified = await alignDecorPanoramaVerticallyToMaster(master, aligned.webpBuffer, 48)
     expect(Math.abs(verified.shiftPx)).toBeLessThanOrEqual(2)
+    expect(Math.abs(verified.scaleY - 1)).toBeLessThanOrEqual(0.02)
+
+    // Also verifies 2:1 -> 21:9 (1.167x vertical center-crop) affine scale+offset recovery
+    const croppedHeight = Math.round(h / 1.167)
+    const cropTop = Math.floor((h - croppedHeight) / 2)
+    const zoomedDecor = await sharp(master)
+      .extract({ left: 0, top: cropTop, width: w, height: croppedHeight })
+      .resize(w, h, { fit: 'fill' })
+      .webp({ quality: 95 })
+      .toBuffer()
+    const affineAligned = await alignDecorPanoramaVerticallyToMaster(master, zoomedDecor, 64)
+    expect(affineAligned.scaleY).toBeGreaterThanOrEqual(1.12)
+    expect(affineAligned.scaleY).toBeLessThanOrEqual(1.22)
+    const affineVerified = await alignDecorPanoramaVerticallyToMaster(
+      master,
+      affineAligned.webpBuffer,
+      64
+    )
+    expect(Math.abs(affineVerified.scaleY - 1)).toBeLessThanOrEqual(0.025)
   })
 })
 
@@ -783,5 +803,60 @@ describe('Automated 360° Tour Intake Wizard — MLS Extraction, Blueprint Build
     expect(readRepo('src/app/api/property-tours/route.ts')).toContain(
       'buildTourRoomBlueprintsFromIntake'
     )
+  })
+})
+
+describe('$185K 4-Room Urban Condo True-Space 360° Showcase (/tour/condo)', () => {
+  it('routes /tour/condo & /tour/maple-grove-condo cleanly and serves all 4 MLS-compliant rooms with 520-credit compute profile', () => {
+    expect(isCondoTourSlug('condo')).toBe(true)
+    expect(isCondoTourSlug('maple-grove-condo')).toBe(true)
+    expect(isCondoTourSlug('flagship')).toBe(false)
+    expect(isPublicDemoTourSlug('condo')).toBe(true)
+
+    const condo = buildPublicDemoPropertyTourDTO('condo')
+    expect(condo.id).toBe('public-condo-maple-grove-304')
+    expect(condo.status).toBe('published')
+    expect(condo.propertySpecs?.priceUsd).toBe(185000)
+    expect(condo.propertySpecs?.complianceMode).toBe('mls_strict')
+    expect(condo.totalGenerationCredits).toBe(520)
+    expect(condo.rooms.map((r) => r.id)).toEqual([
+      'condo-living',
+      'condo-kitchen',
+      'condo-primary',
+      'condo-balcony',
+    ])
+
+    const roomIds = new Set(condo.rooms.map((r) => r.id))
+    for (const room of condo.rooms) {
+      expect(getRoomSourcePhotos(room)).toHaveLength(4)
+      expect(room.room360?.asIsMasterUrl).toMatch(/^https:\/\/.*blob\.vercel-storage\.com\//)
+      expect(room.room360?.decorLayers.length).toBeGreaterThanOrEqual(3)
+
+      for (const layer of room.room360?.decorLayers ?? []) {
+        expect(layer.panoramaUrl).toMatch(/^https:\/\/.*blob\.vercel-storage\.com\//)
+      }
+
+      const portals = (room.room360?.hotspots ?? []).filter((h) => h.type === 'portal')
+      expect(portals.length).toBeGreaterThanOrEqual(1)
+      for (const portal of portals) {
+        expect(portal.targetRoomId && roomIds.has(portal.targetRoomId)).toBe(true)
+      }
+
+      for (const lang of ['en', 'es', 'ja', 'th'] as const) {
+        const audioUrl = room.narrationByLanguage?.[lang]?.audioUrl
+        expect(audioUrl, `Missing ${lang} audio for ${room.id}`).toMatch(
+          /^https:\/\/.*blob\.vercel-storage\.com\//
+        )
+      }
+    }
+
+    const html = renderToStaticMarkup(
+      React.createElement(InteractivePropertyPlayer, { tour: condo, embeddedInPage: true })
+    )
+    expect(html).toContain('412 Maple Grove Ave #304')
+    expect(html).toContain('data-testid="stage-360-orbiter"')
+    expect(html).toContain('data-testid="decor-360-strip"')
+    expect(html).toContain('data-testid="inspect-source-photos-btn"')
+    expect(html).toContain('Verified Real Capture · 360° As-Is')
   })
 })

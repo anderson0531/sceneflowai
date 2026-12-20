@@ -19,6 +19,7 @@ import { Room360Viewer } from '@/components/property-tours/Room360Viewer'
 import { TourPricingCalculator } from '@/components/property-tours/TourPricingCalculator'
 import { trackMarketingEvent } from '@/lib/marketing/attribution'
 import { getDemoMediaUrl } from '@/lib/propertyTours/demoMediaUrls'
+import { CONDO_SHOWCASE_MANIFEST } from '@/lib/propertyTours/condoMediaManifest'
 import { FLAGSHIP_SHOWCASE_MANIFEST } from '@/lib/propertyTours/flagshipMediaManifest'
 import type { CompassDirection } from '@/lib/propertyTours/types'
 
@@ -30,11 +31,17 @@ const SOURCE_PHOTO_META: ReadonlyArray<{ dir: CompassDirection; label: string }>
 ]
 
 export function RealEstateVerticalPage() {
+  const condoRooms = useMemo(() => Object.values(CONDO_SHOWCASE_MANIFEST.rooms), [])
   const flagshipRooms = useMemo(() => Object.values(FLAGSHIP_SHOWCASE_MANIFEST.rooms), [])
-  const fallbackRoom = flagshipRooms[0]
+
+  const [showcaseMode, setShowcaseMode] = useState<'condo' | 'flagship'>(
+    () => (condoRooms.length > 0 ? 'condo' : 'flagship')
+  )
+  const activeShowcaseRooms = showcaseMode === 'condo' && condoRooms.length > 0 ? condoRooms : flagshipRooms
+  const fallbackRoom = activeShowcaseRooms[0] ?? flagshipRooms[0]
 
   const [videoPlaying, setVideoPlaying] = useState(false)
-  const [activeRoomId, setActiveRoomId] = useState<string>(fallbackRoom?.id ?? 'flagship-living')
+  const [activeRoomId, setActiveRoomId] = useState<string>(fallbackRoom?.id ?? 'condo-living')
   const [selectedStyleByRoom, setSelectedStyleByRoom] = useState<Record<string, string>>({})
   const [compareActive, setCompareActive] = useState(false)
   const [audioLang, setAudioLang] = useState<'en' | 'es' | 'ja' | 'th'>('en')
@@ -43,9 +50,20 @@ export function RealEstateVerticalPage() {
   const audioRef = useRef<HTMLAudioElement | null>(null)
 
   const activeRoom = useMemo(
-    () => flagshipRooms.find((r) => r.id === activeRoomId) ?? fallbackRoom,
-    [flagshipRooms, activeRoomId, fallbackRoom]
+    () => activeShowcaseRooms.find((r) => r.id === activeRoomId) ?? fallbackRoom,
+    [activeShowcaseRooms, activeRoomId, fallbackRoom]
   )
+
+  const switchShowcaseProperty = (mode: 'condo' | 'flagship') => {
+    setShowcaseMode(mode)
+    setCompareActive(false)
+    const nextList = mode === 'condo' && condoRooms.length > 0 ? condoRooms : flagshipRooms
+    if (nextList[0]) setActiveRoomId(nextList[0].id)
+    trackMarketingEvent('demo_played', {
+      vertical: 'real-estate',
+      label: `switch_360_showcase_${mode}`,
+    })
+  }
 
   const activeDecorLayers = activeRoom?.decorLayers ?? []
   const selectedStyle = selectedStyleByRoom[activeRoom?.id ?? ''] ?? 'as_is'
@@ -196,6 +214,21 @@ export function RealEstateVerticalPage() {
 
             <div className="flex flex-col sm:flex-row gap-2.5 pt-1">
               <Link
+                href="/tour/condo"
+                target="_blank"
+                onClick={() =>
+                  trackMarketingEvent('tour_opened', {
+                    vertical: 'real-estate',
+                    label: 'hero_condo_185k_true_space_360',
+                  })
+                }
+                className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-emerald-400 via-teal-400 to-cyan-400 px-5 py-3 text-sm font-bold text-slate-950 shadow-lg shadow-emerald-500/20 hover:opacity-95 transition-opacity"
+              >
+                <Compass className="h-4 w-4 shrink-0" aria-hidden />
+                <span>Explore $185K 4-Room Condo 360°</span>
+                <ArrowRight className="h-4 w-4 shrink-0" aria-hidden />
+              </Link>
+              <Link
                 href="/tour/flagship"
                 target="_blank"
                 onClick={() =>
@@ -204,19 +237,11 @@ export function RealEstateVerticalPage() {
                     label: 'hero_flagship_true_space_360',
                   })
                 }
-                className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-cyan-400 via-teal-400 to-emerald-400 px-5 py-3 text-sm font-bold text-slate-950 shadow-lg shadow-cyan-500/20 hover:opacity-95 transition-opacity"
-              >
-                <Compass className="h-4 w-4 shrink-0" aria-hidden />
-                <span>Explore Flagship True-Space 360° Tour</span>
-                <ArrowRight className="h-4 w-4 shrink-0" aria-hidden />
-              </Link>
-              <a
-                href="#immersive-tour"
-                className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-white/15 bg-white/5 px-5 py-3 text-sm font-semibold text-white hover:bg-white/10 transition-colors"
+                className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-cyan-400/40 bg-cyan-500/10 px-5 py-3 text-sm font-semibold text-cyan-100 hover:bg-cyan-500/20 transition-colors"
               >
                 <Layers className="h-4 w-4 text-cyan-300 shrink-0" aria-hidden />
-                <span>Try Live 360° Decor Switcher</span>
-              </a>
+                <span>Explore $2.45M Residence 360°</span>
+              </Link>
             </div>
 
             <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-400">
@@ -371,22 +396,51 @@ export function RealEstateVerticalPage() {
         <div className="mx-auto max-w-7xl space-y-5">
           <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
             <div className="max-w-2xl">
+              <div className="flex flex-wrap items-center gap-2 mb-2">
+                <button
+                  type="button"
+                  data-testid="showcase-toggle-condo"
+                  onClick={() => switchShowcaseProperty('condo')}
+                  className={`rounded-full border px-3 py-1 text-[11px] font-bold transition cursor-pointer ${
+                    showcaseMode === 'condo'
+                      ? 'border-emerald-400 bg-emerald-500/20 text-emerald-200'
+                      : 'border-white/15 bg-slate-900 text-slate-300 hover:text-white'
+                  }`}
+                >
+                  $185K 2BR Condo · ~$5.20 Compute
+                </button>
+                <button
+                  type="button"
+                  data-testid="showcase-toggle-flagship"
+                  onClick={() => switchShowcaseProperty('flagship')}
+                  className={`rounded-full border px-3 py-1 text-[11px] font-bold transition cursor-pointer ${
+                    showcaseMode === 'flagship'
+                      ? 'border-cyan-400 bg-cyan-500/20 text-cyan-200'
+                      : 'border-white/15 bg-slate-900 text-slate-300 hover:text-white'
+                  }`}
+                >
+                  $2.45M Santa Barbara Residence
+                </button>
+              </div>
               <p className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.16em] text-emerald-300">
                 <ShieldCheck className="h-3.5 w-3.5" aria-hidden />
-                2840 Willow Creek Terrace · Flagship Real-Location True-Space 360° Showcase
+                {showcaseMode === 'condo'
+                  ? '412 Maple Grove Ave #304 (Columbus, OH) · $185K 4-Room Condo True-Space 360°'
+                  : '2840 Willow Creek Terrace · Flagship Real-Location True-Space 360° Showcase'}
               </p>
               <h2 className="mt-1.5 text-2xl sm:text-3xl font-bold text-white">
                 Drag 360° &amp; Switch Decor Live — Architecture Stays 100% Pixel-Locked
               </h2>
               <p className="mt-1.5 text-xs sm:text-sm text-slate-400">
-                Starts on the verified As-Is 360° capture reconstructed from 4 clockwise room photos.
-                Click any style below for a GPU crossfade or toggle the live 360° Before/After curtain.
+                Starts on the verified As-Is 360° capture reconstructed from 4 clockwise eye-level
+                room photos. Click any style below for a GPU crossfade or toggle the live 360°
+                Before/After curtain.
               </p>
             </div>
 
-            {/* Room Switcher across all built Flagship spaces */}
+            {/* Room Switcher across active showcase rooms */}
             <div className="flex flex-wrap items-center gap-2">
-              {flagshipRooms.map((room) => {
+              {activeShowcaseRooms.map((room) => {
                 const selected = room.id === activeRoom?.id
                 return (
                   <button
@@ -455,17 +509,23 @@ export function RealEstateVerticalPage() {
                 </button>
               )}
               <Link
-                href={`/tour/flagship?room=${encodeURIComponent(activeRoom?.id ?? 'flagship-living')}`}
+                href={
+                  showcaseMode === 'condo'
+                    ? `/tour/condo?room=${encodeURIComponent(activeRoom?.id ?? 'condo-living')}`
+                    : `/tour/flagship?room=${encodeURIComponent(activeRoom?.id ?? 'flagship-living')}`
+                }
                 target="_blank"
                 onClick={() =>
                   trackMarketingEvent('tour_opened', {
                     vertical: 'real-estate',
-                    label: 'orbiter_open_full_flagship',
+                    label: `orbiter_open_full_${showcaseMode}`,
                   })
                 }
                 className="inline-flex items-center gap-1.5 rounded-lg bg-cyan-400 px-3 py-1.5 text-xs font-bold text-slate-950 hover:bg-cyan-300 transition-colors"
               >
-                <span>Open Full 4-Room Tour</span>
+                <span>
+                  {showcaseMode === 'condo' ? 'Open Full $185K Condo Tour' : 'Open Full 4-Room Tour'}
+                </span>
                 <ArrowRight className="h-3.5 w-3.5" aria-hidden />
               </Link>
             </div>

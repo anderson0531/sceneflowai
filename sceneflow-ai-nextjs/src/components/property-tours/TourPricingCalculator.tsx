@@ -618,12 +618,22 @@ export function TourPricingCalculator({
                 <ArrowRight className="h-4 w-4 shrink-0" aria-hidden />
               </Link>
               <Link
-                href={secondaryCtaHref}
+                href={
+                  activePresetId === 'condo_starter' ||
+                  (config.roomCount <= 4 && config.motionClipCount === 0)
+                    ? '/tour/condo'
+                    : secondaryCtaHref
+                }
                 target="_blank"
                 className="inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-4 py-2.5 text-xs font-semibold text-white hover:bg-white/10 transition"
               >
                 <Compass className="h-3.5 w-3.5 text-cyan-300 shrink-0" aria-hidden />
-                <span>{secondaryCtaLabel}</span>
+                <span>
+                  {activePresetId === 'condo_starter' ||
+                  (config.roomCount <= 4 && config.motionClipCount === 0)
+                    ? 'Explore $185K Condo 360°'
+                    : secondaryCtaLabel}
+                </span>
               </Link>
             </div>
             <div className="flex items-center gap-1.5 text-[11px] text-slate-400">

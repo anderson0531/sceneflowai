@@ -113,13 +113,14 @@ async function compressPhotoToDataUrl(file: File): Promise<string> {
 }
 
 export default function PublicPropertyToursPage() {
+  const [showcaseSlug, setShowcaseSlug] = useState<'condo' | 'flagship' | 'demo'>('condo')
   const [deliveryMode, setDeliveryMode] = useState<PropertyTourDeliveryMode>('full_motion_video')
   const [tour, setTour] = useState<PropertyTourDTO>(() =>
-    buildPublicDemoPropertyTourDTO('demo', 'full_motion_video')
+    buildPublicDemoPropertyTourDTO('condo', 'stills_audio')
   )
   const [activeTab, setActiveTab] = useState<PublicWorkspaceTab>('player')
   const [selectedRoomId, setSelectedRoomId] = useState<string>(
-    () => buildPublicDemoPropertyTourDTO('demo').rooms[0]?.id || ''
+    () => buildPublicDemoPropertyTourDTO('condo').rooms[0]?.id || ''
   )
   const [newRoomName, setNewRoomName] = useState('')
   const [copiedKey, setCopiedKey] = useState<string | null>(null)
@@ -145,8 +146,21 @@ export default function PublicPropertyToursPage() {
       ? window.location.origin
       : 'https://sceneflowai.studio'
 
-  const activeSlug = publishedSlug || 'demo'
+  const activeSlug = publishedSlug || showcaseSlug
   const embedUrls = useMemo(() => buildPropertyTourUrls(activeSlug, origin), [activeSlug, origin])
+
+  const handleSelectShowcase = useCallback(
+    (nextSlug: 'condo' | 'flagship' | 'demo') => {
+      setShowcaseSlug(nextSlug)
+      const nextTour = buildPublicDemoPropertyTourDTO(
+        nextSlug,
+        nextSlug === 'demo' ? deliveryMode : 'stills_audio'
+      )
+      setTour(nextTour)
+      setSelectedRoomId(nextTour.rooms[0]?.id || '')
+    },
+    [deliveryMode]
+  )
 
   const selectedRoom: PropertyRoom | undefined = useMemo(
     () =>
@@ -563,45 +577,79 @@ export default function PublicPropertyToursPage() {
 
         {activeTab === 'player' && (
           <div className="flex flex-col gap-4 sm:gap-6">
-            {/* Delivery Mode Switcher: Stills + Audio Only vs Full Motion Video */}
-            <div className="order-1 sm:order-1 rounded-xl border border-emerald-500/25 bg-slate-900/85 p-3 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            {/* Property Spectrum Showcase Switcher ($185K Condo -> $2.45M Residence -> $8.45M Malibu Estate) */}
+            <div className="order-1 sm:order-1 rounded-xl border border-emerald-500/25 bg-slate-900/85 p-3 sm:p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
               <div>
                 <p className="text-[11px] font-bold uppercase tracking-wider text-emerald-300">
-                  Available in Two Delivery Modes · Switch Live Demo
+                  Accessible From $150K Condos to $10M Estates · Switch Live Showcase
                 </p>
                 <p className="text-xs text-slate-300 mt-0.5">
-                  Deliver as <strong className="text-white">Stills + Audio Only</strong> (lower cost &amp; faster same-day delivery) or upgrade to <strong className="text-white">Full Motion Video</strong>.
+                  Start on the <strong className="text-white">$185K 4-Room Urban Condo</strong> (~520 cr / $5.20 compute), or switch to the{' '}
+                  <strong className="text-white">$2.45M Architectural Residence</strong> or{' '}
+                  <strong className="text-white">$8.45M Full-Motion Estate</strong>.
                 </p>
               </div>
-              <div className="inline-flex rounded-xl border border-white/15 bg-slate-950 p-1 shrink-0">
-                {PROPERTY_TOUR_DELIVERY_MODES.map((mode) => {
-                  const active = deliveryMode === mode.id
-                  return (
-                    <button
-                      key={mode.id}
-                      type="button"
-                      onClick={() => {
-                        setDeliveryMode(mode.id)
-                        setTour(buildPublicDemoPropertyTourDTO(activeSlug, mode.id))
-                      }}
-                      className={`rounded-lg px-3 py-1.5 text-xs font-bold transition cursor-pointer ${
-                        active
-                          ? mode.id === 'stills_audio'
-                            ? 'bg-emerald-500 text-slate-950'
-                            : 'bg-cyan-500 text-slate-950'
-                          : 'text-slate-300 hover:text-white'
-                      }`}
-                    >
-                      {mode.shortLabel}
-                    </button>
-                  )
-                })}
+              <div className="flex flex-wrap items-center gap-2 shrink-0">
+                <div className="inline-flex rounded-xl border border-white/15 bg-slate-950 p-1">
+                  {(
+                    [
+                      { id: 'condo', label: '$185K Condo (360°)' },
+                      { id: 'flagship', label: '$2.45M Home (360°)' },
+                      { id: 'demo', label: '$8.45M Estate (Motion)' },
+                    ] as const
+                  ).map((item) => {
+                    const active = showcaseSlug === item.id
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        onClick={() => handleSelectShowcase(item.id)}
+                        className={`rounded-lg px-2.5 sm:px-3 py-1.5 text-[11px] sm:text-xs font-bold transition cursor-pointer ${
+                          active
+                            ? item.id === 'condo'
+                              ? 'bg-emerald-400 text-slate-950'
+                              : 'bg-cyan-400 text-slate-950'
+                            : 'text-slate-300 hover:text-white'
+                        }`}
+                      >
+                        {item.label}
+                      </button>
+                    )
+                  })}
+                </div>
+                {showcaseSlug === 'demo' && (
+                  <div className="inline-flex rounded-xl border border-white/15 bg-slate-950 p-1">
+                    {PROPERTY_TOUR_DELIVERY_MODES.map((mode) => {
+                      const active = deliveryMode === mode.id
+                      return (
+                        <button
+                          key={mode.id}
+                          type="button"
+                          onClick={() => {
+                            setDeliveryMode(mode.id)
+                            setTour(buildPublicDemoPropertyTourDTO('demo', mode.id))
+                          }}
+                          className={`rounded-lg px-2.5 py-1.5 text-[11px] font-bold transition cursor-pointer ${
+                            active
+                              ? mode.id === 'stills_audio'
+                                ? 'bg-emerald-500 text-slate-950'
+                                : 'bg-cyan-500 text-slate-950'
+                              : 'text-slate-300 hover:text-white'
+                          }`}
+                        >
+                          {mode.shortLabel}
+                        </button>
+                      )
+                    })}
+                  </div>
+                )}
               </div>
             </div>
 
             {/* Live Standalone White-Label Player (FIRST above the fold on mobile, 2nd on desktop) */}
             <div className="order-1 sm:order-2 -mx-3 sm:mx-0 overflow-hidden sm:rounded-2xl border-y sm:border border-white/15 bg-black shadow-2xl">
               <InteractivePropertyPlayer
+                key={tour.id}
                 tour={tour}
                 isEmbed={false}
                 isPreview={false}
