@@ -726,9 +726,9 @@ export function resolveViewNarration(args: {
 
   const strings = getPlayerStrings(language)
   const demoKey: DemoRoomKey | undefined = DEMO_ROOM_ID_TO_KEY[room.id]
-  const localizedRoomName = (demoKey && strings.demoRoomNames[room.id]) || room.name
+  const localizedRoomName = strings.demoRoomNames[room.id] || room.name
   const localizedPerspLabel =
-    (demoKey && strings.demoPerspectiveLabels[room.id]?.[direction]) ||
+    strings.demoPerspectiveLabels[room.id]?.[direction] ||
     room.perspectives?.[direction]?.label ||
     `${strings.compassFull[direction]}`
 

@@ -570,12 +570,19 @@ export function Room360Viewer({
           if (proj.visible) {
             el.style.opacity = '1'
             el.style.pointerEvents = 'auto'
-            const isNarrow = canvas.clientWidth > 0 && canvas.clientWidth < 520
-            const clampedLeft = isNarrow
-              ? Math.max(26, Math.min(74, proj.leftPct))
-              : Math.max(8, Math.min(92, proj.leftPct))
+            const vw = canvas.clientWidth
+            const pillW = el.offsetWidth || 0
+            if (vw > 0 && pillW > 0) {
+              const pad = 10
+              const minLeft = Math.min(vw / 2, pillW / 2 + pad)
+              const maxLeft = Math.max(vw / 2, vw - pillW / 2 - pad)
+              const rawLeftPx = (proj.leftPct / 100) * vw
+              const clampedPx = Math.max(minLeft, Math.min(maxLeft, rawLeftPx))
+              el.style.left = `${((clampedPx / vw) * 100).toFixed(2)}%`
+            } else {
+              el.style.left = `${Math.max(12, Math.min(88, proj.leftPct)).toFixed(2)}%`
+            }
             const clampedTop = Math.max(16, Math.min(82, proj.topPct))
-            el.style.left = `${clampedLeft.toFixed(2)}%`
             el.style.top = `${clampedTop.toFixed(2)}%`
           } else {
             el.style.opacity = '0'

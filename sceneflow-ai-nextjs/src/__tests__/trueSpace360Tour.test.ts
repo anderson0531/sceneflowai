@@ -941,6 +941,20 @@ describe('$185K 4-Room Urban Condo True-Space 360° Showcase (/tour/condo)', () 
       expect(condoHtml).toContain(strings.stage.verified360AsIs)
       expect(condoHtml).toContain(strings.stage.decor360Prefix)
       expect(condoHtml).toContain(strings.demoRoomNames['condo-living'])
+
+      const guideTrack = resolveViewNarration({
+        room: condo.rooms[0],
+        direction: 'N',
+        style: 'as_is',
+        event: 'none',
+        addition: 'none',
+        quickViewOriginal: false,
+        guideMode: 'narration',
+        language: lang,
+        captionsEnabled: true,
+      })
+      expect(guideTrack?.viewContextLabel).toContain(strings.demoRoomNames['condo-living'])
+      expect(guideTrack?.viewContextLabel).not.toContain('Open Living Room')
     }
   })
 })
