@@ -167,7 +167,7 @@ describe('Express 4K Cinema Showcase Catalog & Whop MoR Fulfillment', () => {
       orderId: 'exp_abc',
       orderKind: 'express_blueprint_pass',
       amountUsd: 29,
-      title: 'Keepsake Cinema — Storyboard Blueprint Pass',
+      title: 'Vantage Video Studio — Storyboard Blueprint Pass',
       description: 'Test blueprint pass',
       productExternalId: 'keepsake_blueprint_pass_graduation_milestone',
       customerEmail: 'buyer@example.com',
@@ -348,7 +348,7 @@ describe('KeepsakeCinemaStorefront UI', () => {
     })
 
     const text = container.textContent || ''
-    expect(text).toContain('Keepsake Cinema')
+    expect(text).toContain('Vantage Video Studio')
     expect(text).toContain('Sample White-Label Client Storefront ($149 Express Demo)')
     expect(text).toContain('14 native UI portals · Culturally localized 4K masters in 70+ languages')
     expect(text).toContain('100% private photos — never used to train AI')
@@ -358,9 +358,9 @@ describe('KeepsakeCinemaStorefront UI', () => {
     expect(container.querySelector('[data-testid="offer-card-wedding_love"]')).toBeNull()
     expect(container.querySelector('[data-testid="offer-card-graduation_milestone"]')).toBeNull()
     expect(container.querySelector('[data-testid="offer-card-retirement_tribute"]')).toBeNull()
-    // Real Estate, Brand Story, and Training examples are immediately visible in the 2x2 grid,
+    // Real Estate 360° & 4K Vision, Life Stories, Brand Story, and Training examples are balanced in the 2x2 grid,
     // defaulting to the flagship Motion Video Master target output!
-    expect(text).toContain('Express 4K Property Vision & Underwriting Film')
+    expect(text).toContain('Real Estate 4K Vision Film & True-Space 360° Suite')
     expect(text).toContain('Express 4K Founder & Practice Film')
     expect(text).toContain('Express 4K Narrated Training & SOP Film')
     expect(
@@ -376,24 +376,24 @@ describe('KeepsakeCinemaStorefront UI', () => {
       container.querySelector('[data-testid="offer-card-training_express"] video')?.getAttribute('src')
     ).toBe('/landing/video-services/videos/training-en.mp4')
 
-    // Optional Real Estate Add-On: SceneFlow Immersive Tour™ section & card callout render cleanly
+    // Flagship Real Estate Vertical: True-Space 360° & 10-Capability AI Suite renders cleanly with live demo link
     const immersiveAddon = container.querySelector('[data-testid="storefront-immersive-tour-addon"]')
     expect(immersiveAddon).toBeTruthy()
-    expect(immersiveAddon?.textContent).toContain('Optional Real Estate Add-On · SceneFlow Immersive Tour™')
+    expect(immersiveAddon?.textContent).toContain('Flagship Real Estate Vertical · True-Space 360°')
     expect(immersiveAddon?.textContent).toContain('In Addition to Promo & Master Videos')
     expect(
       immersiveAddon?.querySelector('[data-testid="storefront-immersive-tour-demo-link"]')?.getAttribute('href')
-    ).toBe('/tour/demo')
+    ).toBe('/tour/flagship')
 
-    // Filter to Business & Property tab only
+    // Filter to Real Estate & Business tab only
     const bizBtn = Array.from(container.querySelectorAll('button')).find((b) =>
-      b.textContent?.includes('Business & Property')
+      b.textContent?.includes('Real Estate & Business')
     )
     expect(bizBtn).toBeTruthy()
     act(() => {
       bizBtn!.click()
     })
-    expect(container.textContent).toContain('Express 4K Property Vision & Underwriting Film')
+    expect(container.textContent).toContain('Real Estate 4K Vision Film & True-Space 360° Suite')
     expect(container.textContent).toContain('Express 4K Founder & Practice Film')
     expect(container.textContent).toContain('Express 4K Narrated Training & SOP Film')
     expect(container.querySelector('[data-testid="offer-card-family_legacy"]')).toBeNull()
@@ -527,11 +527,11 @@ describe('KeepsakeCinemaStorefront UI', () => {
       root.render(React.createElement(KeepsakeCinemaStorefront))
     })
 
-    // Hero video starts in Motion Video Master mode (flagship target output)
+    // Hero video starts in Motion Video Master mode (flagship Real Estate 4K & 360° balanced lead)
     const heroVideo = container.querySelector('video')
-    expect(heroVideo?.getAttribute('src')).toBe('/videos/video-memoir-trailer.mp4')
+    expect(heroVideo?.getAttribute('src')).toBe('/landing/video-services/videos/realestate-en.mp4')
 
-    // Every Milestone card renders a <video> plus a static SSR poster <img> and a high-contrast "Start a film like this" button
+    // Every service card renders a <video> plus a static SSR poster <img> and a high-contrast "Start a film like this" button
     const legacyCard = container.querySelector('[data-testid="offer-card-family_legacy"]')
     expect(legacyCard).toBeTruthy()
     expect(legacyCard?.querySelector('img')?.getAttribute('src')).toBe(
@@ -545,7 +545,7 @@ describe('KeepsakeCinemaStorefront UI', () => {
       b.textContent?.includes('Start a film like this')
     )
     expect(cardCta).toBeTruthy()
-    expect(cardCta!.className).toContain('!text-[#090B12]')
+    expect(cardCta!.className).toContain('!text-[#05080F]')
     expect(cardCta!.className).not.toContain('bg-white')
 
     // Per-card toggle switches just that card to 4K Visual Review / Automated Master while Hero stays Motion Video
@@ -560,7 +560,7 @@ describe('KeepsakeCinemaStorefront UI', () => {
       '/videos/video-memoir-trailer-4k.mp4'
     )
     expect(container.querySelector('video')?.getAttribute('src')).toBe(
-      '/videos/video-memoir-trailer.mp4'
+      '/landing/video-services/videos/realestate-en.mp4'
     )
 
     // Global Hero format toggle features Motion Video Master first + 4K Visual Review & Automated Master second
@@ -582,7 +582,7 @@ describe('KeepsakeCinemaStorefront UI', () => {
       '4K Visual Review & Automated Fallback Master'
     )
     expect(container.querySelector('video')?.getAttribute('src')).toBe(
-      '/videos/video-memoir-trailer-4k.mp4'
+      '/landing/video-services/videos/express-realestate-en.mp4'
     )
     const brandCard = container.querySelector('[data-testid="offer-card-brand_express"]')
     expect(brandCard?.querySelector('video')?.getAttribute('src')).toBe(
@@ -731,9 +731,9 @@ describe('KeepsakeCinemaStorefront UI', () => {
       root.render(pageEl)
     })
 
-    expect(container.textContent).not.toContain('Loading Keepsake Cinema')
+    expect(container.textContent).not.toContain('Loading Vantage Video Studio')
 
-    // Dismissible Top Operator Demo Bar sits cleanly above <header> and dismisses to leave pure Keepsake Cinema
+    // Dismissible Top Operator Demo Bar sits cleanly above <header> and dismisses to leave pure Vantage Video Studio
     const operatorBar = container.querySelector('[data-testid="operator-demo-bar"]')
     expect(operatorBar).toBeTruthy()
     expect(operatorBar?.textContent).toContain(
@@ -744,7 +744,7 @@ describe('KeepsakeCinemaStorefront UI', () => {
     const header = container.querySelector('header')
     expect(header).toBeTruthy()
     expect(header?.previousElementSibling).toBe(operatorBar)
-    expect(header?.textContent).toContain('Keepsake Cinema')
+    expect(header?.textContent).toContain('Vantage Video Studio')
 
     const dismissBtn = operatorBar?.querySelector(
       'button[aria-label="Dismiss operator demo banner"]'
@@ -839,14 +839,14 @@ describe('KeepsakeCinemaStorefront UI', () => {
       'Director-crafted pacing, accelerated by SceneFlow Studio — review in 4K via AR, then deliver Motion Video or Automated 4K.'
     )
 
-    // Storefront Craft Matrix brands column as Keepsake Cinema (not SceneFlow)
+    // Storefront Craft Matrix brands column as Vantage Video Studio (not SceneFlow)
     const craftSection = container.querySelector(
       '[data-testid="longform-craft-showcase-storefront"]'
     )
-    expect(craftSection?.textContent).toContain('Keepsake Cinema Longform 4K Cinema')
+    expect(craftSection?.textContent).toContain('Vantage Video Studio Longform 4K Cinema')
 
     // Hero static poster <img> pre-renders in initial HTML above the fold
-    const heroPoster = container.querySelector('img[src="/images/trailers/video-memoir-poster.webp"]')
+    const heroPoster = container.querySelector('img[src="/landing/video-services/videos/realestate-poster.webp"]')
     expect(heroPoster).toBeTruthy()
 
     // 3. Same-Day Delivery Window indicator near primary CTA
@@ -855,31 +855,37 @@ describe('KeepsakeCinemaStorefront UI', () => {
     expect(deliveryBox?.textContent).toContain('Same-Day Delivery Window')
     expect(deliveryBox?.textContent).toContain('15–40 phone photos')
 
-    // 4. Hero reel conversion anchors (Occasion + Input Required + "Start a film like this")
+    // 4. Hero reel conversion anchors (Real Estate leads balanced alongside Life Stories)
     const heroBar = container.querySelector('[data-testid="hero-reel-conversion-bar"]')
     expect(heroBar).toBeTruthy()
+    expect(heroBar?.textContent).toContain('True-Space 360° · MLS Unbranded (?unbranded=1)')
+    expect(heroBar?.textContent).toContain('Created from 4 smartphone photos/room + MLS sheet')
+
+    // Switch Hero reel to Life & Milestones and verify anchors update dynamically
+    const memoirReelTab = Array.from(container.querySelectorAll('button')).find((b) =>
+      b.textContent?.includes('Harbor Books · Life & Milestones')
+    ) as HTMLButtonElement | undefined
+    expect(memoirReelTab).toBeTruthy()
+    act(() => memoirReelTab!.click())
     expect(heroBar?.textContent).toContain('50th Anniversary & Family Legacy')
     expect(heroBar?.textContent).toContain('Created from 35 phone photos + 4 voice notes')
 
-    // Switch Hero reel to Real Estate and verify anchors update dynamically
+    // Switch back to Real Estate 4K & 360° and verify checkout opens pre-selected to Real Estate
     const realEstateReelTab = Array.from(container.querySelectorAll('button')).find((b) =>
-      b.textContent?.includes('Real Estate 4K')
+      b.textContent?.includes('Real Estate 4K & 360°')
     ) as HTMLButtonElement | undefined
     expect(realEstateReelTab).toBeTruthy()
     act(() => realEstateReelTab!.click())
-    expect(heroBar?.textContent).toContain('Luxury Estate & MLS Showcase')
-    expect(heroBar?.textContent).toContain('Created from 24 MLS listing photos + 1 property sheet')
 
-    // Clicking "Start a film like this" in Hero bar opens checkout pre-selected to Real Estate
     const startHeroLikeThisBtn = Array.from(heroBar!.querySelectorAll('button')).find((b) =>
       b.textContent?.includes('Start a film like this')
     ) as HTMLButtonElement | undefined
     expect(startHeroLikeThisBtn).toBeTruthy()
-    expect(startHeroLikeThisBtn!.className).toContain('!text-[#090B12]')
+    expect(startHeroLikeThisBtn!.className).toContain('!text-[#05080F]')
     act(() => startHeroLikeThisBtn!.click())
     const dialog = container.querySelector('[role="dialog"]')
     expect(dialog).toBeTruthy()
-    expect(dialog?.textContent).toContain('Express 4K Property Vision & Underwriting Film')
+    expect(dialog?.textContent).toContain('Real Estate 4K Vision Film & True-Space 360° Suite')
     expect((dialog?.querySelector('select') as HTMLSelectElement | null)?.value).toBe(
       'real_estate_express'
     )

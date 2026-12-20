@@ -160,7 +160,7 @@ export function LongformCinemaCraftShowcase({
   const txt = (s: string) => localizeUsdText(s, locale)
   const brandTxt = (s: string) => {
     const localized = txt(s)
-    return isStorefront ? localized.replace(/SceneFlow/g, 'Keepsake Cinema') : localized
+    return isStorefront ? localized.replace(/SceneFlow/g, 'Vantage Video Studio') : localized
   }
 
   const activePillar =
@@ -212,7 +212,7 @@ export function LongformCinemaCraftShowcase({
             </span>
           </div>
 
-          <h2 className="font-serif text-2xl sm:text-4xl lg:text-[44px] font-semibold tracking-tight text-white leading-[1.15]">
+          <h2 className="font-bold tracking-tight text-2xl sm:text-4xl lg:text-[44px] font-semibold tracking-tight text-white leading-[1.15]">
             {txt(isStorefront ? copy.storefrontHeadingPrefix : copy.studioHeadingPrefix)}
             <span
               className={
@@ -284,7 +284,7 @@ export function LongformCinemaCraftShowcase({
                     <Film className="w-3.5 h-3.5 shrink-0" />
                     <span>{copy.trailerSpotlight.badge}</span>
                   </div>
-                  <h3 className="font-serif text-lg sm:text-2xl font-semibold text-white leading-snug">
+                  <h3 className="font-bold tracking-tight text-lg sm:text-2xl font-semibold text-white leading-snug">
                     {copy.trailerSpotlight.headline}
                   </h3>
                   <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
@@ -312,7 +312,7 @@ export function LongformCinemaCraftShowcase({
             <div>
               <div className="hidden md:flex flex-col sm:flex-row sm:items-end justify-between gap-2 mb-5">
                 <div>
-                  <h3 className="font-serif text-xl sm:text-2xl font-semibold text-white">
+                  <h3 className="font-bold tracking-tight text-xl sm:text-2xl font-semibold text-white">
                     {copy.pillarsHeading}
                   </h3>
                   <p className="text-xs sm:text-sm text-slate-400 mt-1">{brandTxt(copy.pillarsHint)}</p>
@@ -395,7 +395,7 @@ export function LongformCinemaCraftShowcase({
                         <ActiveIcon className="w-3.5 h-3.5 shrink-0" />
                         <span>{activePillar.badge}</span>
                       </p>
-                      <h4 className="font-serif text-lg sm:text-2xl font-semibold text-white leading-snug">
+                      <h4 className="font-bold tracking-tight text-lg sm:text-2xl font-semibold text-white leading-snug">
                         {activePillar.title}
                       </h4>
                     </div>
@@ -495,7 +495,7 @@ export function LongformCinemaCraftShowcase({
                     <Sparkles className="w-3.5 h-3.5 shrink-0" />
                     <span>{copy.immediateLift.eyebrow}</span>
                   </p>
-                  <h3 className="font-serif text-xl sm:text-2xl font-semibold text-white">
+                  <h3 className="font-bold tracking-tight text-xl sm:text-2xl font-semibold text-white">
                     {brandTxt(copy.immediateLift.heading)}
                   </h3>
                   <p className="text-xs sm:text-sm text-slate-400 leading-relaxed">
@@ -525,7 +525,7 @@ export function LongformCinemaCraftShowcase({
                           </div>
 
                           <div>
-                            <h4 className="font-serif text-base sm:text-lg font-semibold text-white leading-snug">
+                            <h4 className="font-bold tracking-tight text-base sm:text-lg font-semibold text-white leading-snug">
                               {card.title}
                             </h4>
                             <p className={`text-xs font-medium mt-1 ${accentText}`}>
@@ -564,7 +564,7 @@ export function LongformCinemaCraftShowcase({
             <div className="rounded-2xl border border-white/10 bg-[#080C15]/95 overflow-hidden shadow-2xl shadow-black/50">
               <div className="hidden md:flex px-5 sm:px-7 py-5 border-b border-white/10 flex-col sm:flex-row sm:items-end justify-between gap-2">
                 <div>
-                  <h3 className="font-serif text-xl sm:text-2xl font-semibold text-white">
+                  <h3 className="font-bold tracking-tight text-xl sm:text-2xl font-semibold text-white">
                     {brandTxt(copy.comparisonHeading)}
                   </h3>
                   <p className="text-xs sm:text-sm text-slate-400 mt-1">

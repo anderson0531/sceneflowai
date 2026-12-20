@@ -1,7 +1,7 @@
 /**
  * Localized copy for the interactive "Longform 4K Cinema vs. Shortform AI Slop"
  * Craft & Continuity Showcase — rendered on both:
- *   1. Keepsake Cinema White-Label Storefront (`/showcase`, variant="storefront")
+ *   1. Vantage Video Studio White-Label Storefront (`/showcase`, variant="storefront")
  *   2. SceneFlow Studio Video Services Spotlight (`/#video-services`, variant="studio")
  *
  * Inline `$29` and `$149` tokens are dynamically converted to local currency via
@@ -115,7 +115,7 @@ export const LONGFORM_CRAFT_COPY: Record<ClientPortalLocale, LongformCraftLocale
     studioHeadingPrefix: 'Why Clients Pay $149–$950+ Instead of Using ',
     studioHeadingAccent: 'Shortform AI Clip Generators.',
     storefrontSubtitle:
-      'Generic shortform generators spit out 5-second clips with morphing faces and hollow prompts. Every $149 Keepsake Cinema film is a directed, multi-chapter longform 4K production engineered for 90%+ target audience resonance—bringing real people, eras, homes, heirlooms, and businesses unmistakably to life.',
+      'Generic shortform generators spit out 5-second clips with morphing faces and hollow prompts. Every $149 Vantage Video Studio film is a directed, multi-chapter longform 4K production engineered for 90%+ target audience resonance—bringing real people, eras, homes, heirlooms, and businesses unmistakably to life.',
     studioSubtitle:
       'Shortform AI clip apps flood the internet with disposable 5-second "AI slop." SceneFlow equips your white-label business with true longform 4K cinema—90%+ resonance scripts, locked character de-aging, location & prop continuity, voice cloning, and broadcast-ready masters clients proudly screen and pay premium fees for.',
     noSlopBadge: 'ZERO AI SLOP · LONGFORM 4K CINEMA',
@@ -1628,7 +1628,7 @@ export const LONGFORM_CRAFT_COPY: Record<ClientPortalLocale, LongformCraftLocale
     studioHeadingPrefix: 'なぜ顧客は短尺AIアプリではなく $149–$950+ を ',
     studioHeadingAccent: '長編シネマ制作に支払うのか。',
     storefrontSubtitle:
-      '汎用的な短尺AI生成ツールは、顔が崩れる5秒クリップと空虚な文章を量産するだけです。$149のKeepsake Cinema作品はすべて、ターゲット視聴者の共鳴度90%以上を目指して演出された多章構成の長編4K映画——実在の人物、時代、住まい、家宝、そして事業を圧倒的なリアリティで蘇らせます。',
+      '汎用的な短尺AI生成ツールは、顔が崩れる5秒クリップと空虚な文章を量産するだけです。$149のVantage Video Studio作品はすべて、ターゲット視聴者の共鳴度90%以上を目指して演出された多章構成の長編4K映画——実在の人物、時代、住まい、家宝、そして事業を圧倒的なリアリティで蘇らせます。',
     studioSubtitle:
       '短尺AIアプリは使い捨ての「AIスロップ」で溢れています。SceneFlowはあなたのホワイトラベル事業に本物の長編4Kシネマを提供——共鳴度90%以上の脚本、年代別の人物一貫性、実在ロケーション・小道具ロック、音声クローン、そして大画面上映に耐える放送品質マスターを実現します。',
     noSlopBadge: 'AIスロップゼロ · 長編4Kシネマ',
@@ -1844,7 +1844,7 @@ export const LONGFORM_CRAFT_COPY: Record<ClientPortalLocale, LongformCraftLocale
     studioHeadingPrefix: '고객이 단편 AI 클립 앱 대신 $149–$950+를 ',
     studioHeadingAccent: '장편 시네마에 기꺼이 지불하는 이유.',
     storefrontSubtitle:
-      '일반 단편 AI 생성기는 얼굴이 바뀌는 5초 클립과 공허한 문구만 찍어냅니다. $149 Keepsake Cinema 작품은 타깃 관객 공명도 90%+를 목표로 연출된 다챕터 장편 4K 영화로, 실제 인물·시대·집·가보·비즈니스를 생생하게 되살립니다.',
+      '일반 단편 AI 생성기는 얼굴이 바뀌는 5초 클립과 공허한 문구만 찍어냅니다. $149 Vantage Video Studio 작품은 타깃 관객 공명도 90%+를 목표로 연출된 다챕터 장편 4K 영화로, 실제 인물·시대·집·가보·비즈니스를 생생하게 되살립니다.',
     studioSubtitle:
       '단편 AI 앱은 일회용 "AI 슬롭"으로 인터넷을 채웁니다. SceneFlow는 당신의 화이트라벨 스튜디오에 진짜 장편 4K 시네마를 제공합니다—90%+ 공명 각본, 시대별 인물 일관성, 실제 장소·소품 잠금, 음성 클로닝, 극장급 4K 마스터까지.',
     noSlopBadge: 'ZERO AI SLOP · 장편 4K 시네마',
@@ -2276,7 +2276,7 @@ export const LONGFORM_CRAFT_COPY: Record<ClientPortalLocale, LongformCraftLocale
     studioHeadingPrefix: 'Pourquoi les clients paient $149–$950+ au lieu d’utiliser des ',
     studioHeadingAccent: 'générateurs de clips IA courts.',
     storefrontSubtitle:
-      'Les générateurs courts produisent des clips de 5 secondes aux visages changeants et aux textes creux. Chaque film Keepsake Cinema à $149 est une production 4K long format mise en scène en chapitres et calibrée pour 90 %+ de résonance — donnant vie aux proches, aux époques, aux lieux, aux souvenirs et aux entreprises.',
+      'Les générateurs courts produisent des clips de 5 secondes aux visages changeants et aux textes creux. Chaque film Vantage Video Studio à $149 est une production 4K long format mise en scène en chapitres et calibrée pour 90 %+ de résonance — donnant vie aux proches, aux époques, aux lieux, aux souvenirs et aux entreprises.',
     studioSubtitle:
       'Les applis courtes inondent le web de contenu jetable (« AI slop »). SceneFlow dote votre studio en marque blanche d’un véritable cinéma 4K long format : scénarios à 90 %+ de résonance, rajeunissement cohérent des visages, fidélité des lieux et objets, clonage vocal et masters dignes du grand écran.',
     noSlopBadge: 'ZÉRO AI SLOP · CINÉMA 4K LONG FORMAT',
@@ -2492,7 +2492,7 @@ export const LONGFORM_CRAFT_COPY: Record<ClientPortalLocale, LongformCraftLocale
     studioHeadingPrefix: 'Perché i clienti pagano $149–$950+ invece di usare ',
     studioHeadingAccent: 'generatori brevi di clip IA.',
     storefrontSubtitle:
-      'I generatori brevi producono clip da 5 secondi con volti deformati e testi vuoti. Ogni film Keepsake Cinema da $149 è una produzione 4K longform diretta a capitoli e calibrata per oltre il 90% di risonanza emotiva — dando vita a persone reali, epoche, case, cimeli e aziende.',
+      'I generatori brevi producono clip da 5 secondi con volti deformati e testi vuoti. Ogni film Vantage Video Studio da $149 è una produzione 4K longform diretta a capitoli e calibrata per oltre il 90% di risonanza emotiva — dando vita a persone reali, epoche, case, cimeli e aziende.',
     studioSubtitle:
       'Le app di clip brevi inondano il web di "AI slop" usa e getta. SceneFlow dota il tuo studio white-label di vero cinema 4K longform: sceneggiature con 90%+ di risonanza, ringiovanimento coerente dei volti, fedeltà di luoghi e oggetti, clonazione vocale e master pronti per il grande schermo.',
     noSlopBadge: 'ZERO AI SLOP · CINEMA 4K LONGFORM',
@@ -2708,7 +2708,7 @@ export const LONGFORM_CRAFT_COPY: Record<ClientPortalLocale, LongformCraftLocale
     studioHeadingPrefix: 'Waarom klanten $149–$950+ betalen in plaats van ',
     studioHeadingAccent: 'korte AI-clipgenerators te gebruiken.',
     storefrontSubtitle:
-      'Standaard korte generators spugen 5-secondenclips uit met vervormde gezichten en holle teksten. Elke $149 Keepsake Cinema-film is een geregisseerde longform 4K-productie in hoofdstukken met 90%+ doelgroepresonantie — die echte mensen, tijdperken, huizen, erfstukken en bedrijven tastbaar tot leven brengt.',
+      'Standaard korte generators spugen 5-secondenclips uit met vervormde gezichten en holle teksten. Elke $149 Vantage Video Studio-film is een geregisseerde longform 4K-productie in hoofdstukken met 90%+ doelgroepresonantie — die echte mensen, tijdperken, huizen, erfstukken en bedrijven tastbaar tot leven brengt.',
     studioSubtitle:
       'Korte AI-clipapps overspoelen het internet met wegwerp-"AI slop". SceneFlow rust jouw white-label studio uit met echte longform 4K cinema: scripts met 90%+ resonantie, verjonging met vaste gezichtsidentiteit, locatie- en objectcontinuïteit, stemkloning en bioscoopklare masters.',
     noSlopBadge: 'NUL AI SLOP · LONGFORM 4K CINEMA',
@@ -2924,7 +2924,7 @@ export const LONGFORM_CRAFT_COPY: Record<ClientPortalLocale, LongformCraftLocale
     studioHeadingPrefix: 'Почему клиенты платят $149–$950+ вместо того, чтобы использовать ',
     studioHeadingAccent: 'генераторы коротких ИИ-клипов.',
     storefrontSubtitle:
-      'Обычные генераторы выдают 5-секундные ролики с «плывущими» лицами и пустыми текстами. Каждый фильм Keepsake Cinema за $149 — это постановочная многоглавая 4K-картина с целевым резонансом 90%+, достоверно оживляющая близких, эпохи, дома, реликвии и компании.',
+      'Обычные генераторы выдают 5-секундные ролики с «плывущими» лицами и пустыми текстами. Каждый фильм Vantage Video Studio за $149 — это постановочная многоглавая 4K-картина с целевым резонансом 90%+, достоверно оживляющая близких, эпохи, дома, реликвии и компании.',
     studioSubtitle:
       'Короткие ИИ-приложения наводнили сеть одноразовым «AI slop». SceneFlow даёт вашей white-label студии настоящее полнометражное 4K-кино: сценарии с резонансом 90%+, возрастное омоложение с сохранением черт, точность локаций и предметов, клонирование голоса и кинотеатральный мастер.',
     noSlopBadge: 'НОЛЬ AI SLOP · ПОЛНОМЕТРАЖНОЕ 4K КИНО',

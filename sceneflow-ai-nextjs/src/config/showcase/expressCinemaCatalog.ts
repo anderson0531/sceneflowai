@@ -40,8 +40,8 @@ export interface ExpressShowcaseOffer {
 }
 
 export const SHOWCASE_BRAND_SNAPSHOT: BrandProfileSnapshot = {
-  brandName: 'Keepsake Cinema',
-  primaryColor: '#D9A760',
+  brandName: 'Vantage Video Studio',
+  primaryColor: '#06B6D4',
   logoUrl: null,
   supportEmail: 'support@sceneflowai.studio',
   hideSceneFlowBranding: false,
@@ -180,13 +180,13 @@ export const EXPRESS_SHOWCASE_OFFERS: readonly ExpressShowcaseOffer[] = [
     category: 'commercial',
     vertical: 'real_estate_tour',
     videoSlug: 'realestate',
-    badge: 'Real Estate · Underwriting & Pre-Construction',
-    title: 'Express 4K Property Vision & Underwriting Film',
+    badge: 'Flagship · Real Estate 360° & 4K Vision',
+    title: 'Real Estate 4K Vision Film & True-Space 360° Suite',
     subtitle:
-      'Go far beyond 60-second drone tours. Solve buyer imagination failure with a 10–15 min "Before & After" 4-chapter remodel & lifestyle film (Current Bones → Modern Remodel → Backyard Sanctuary → A Year of Family Gatherings) or horizon-locked Pre-Construction & Raw Land visualization—up to 60 min (360 directed frames) plus a 1–3 min MLS & international buyer trailer.',
+      'Turn 4 raw smartphone room photos into pixel-locked 360° rooms, AI-prepped MLS stills, Veo 3.1 Living Motion clips, an interactive 2D floor plan, 24/7 AI Property Concierge, 9:16 social reels, and a 4-chapter 4K Remodel or Pre-Construction vision film — with dual Branded + Unbranded MLS (?unbranded=1) links.',
     idealFor:
-      'Dated luxury homes, fixer-uppers, pre-construction & raw land developers, international buyers & boutique hospitality',
-    runtimeLabel: '10–60 min 4-Chapter Vision Film · + 1–3 min Trailer',
+      'Everyday condos ($150K+), luxury listings, fixer-uppers, pre-construction developers, brokerages & international buyers',
+    runtimeLabel: 'True-Space 360° Portal + 10–60 min 4K Vision Film & 9:16 Reels',
     turnaroundLabel: 'Same-Day (2–3 hrs)',
     blueprintPassUsd: 29,
     totalPriceUsd: 149,
@@ -194,14 +194,14 @@ export const EXPRESS_SHOWCASE_OFFERS: readonly ExpressShowcaseOffer[] = [
     posterImage: '/landing/video-services/realestate-1.webp',
     sampleVideoUrl: '/landing/video-services/videos/express-realestate-en.mp4',
     sampleVideoPoster: '/landing/video-services/videos/realestate-poster.webp',
-    sampleTitle: 'Real Estate Renovation & Pre-Construction Vision Sample',
+    sampleTitle: 'Real Estate 360°, Living Motion & 4K Vision Sample',
     sampleCaption:
-      '2-min preview example — builds 10–60 min 4-chapter "Before & After" remodel or horizon-locked pre-construction films + 1–3 min trailer.',
+      '2-min preview example — pairs True-Space 360° + Living Motion + MLS Unbranded mode with 10–60 min 4K property vision films.',
     deliverables: [
-      '4-Chapter "Before & After" Remodel Film: Structural Bones → Architectural Remodel → Backyard Sanctuary → Year of Family Gatherings',
-      'Pre-Construction & Raw Land Visualization locking exact drone horizon, trees & coastline into finished estate walkthroughs',
-      '1–3 min MLS & social highlight trailer + Architectural Vision framing for open houses & QR property sheets',
-      'Includes virtual furniture updates, active neighborhood lifestyle staging, schools & localized buyer narration in 70+ languages',
+      '4-Photo True-Space 360° Rooms (As-Is Reality, Virtual Declutter & Decor) + 1-Click Veo Living Motion & 2D Floor Plan',
+      'AI Auto-Prep Raw Photos (HDR, Blue Sky, Twilight) + 4-Chapter Remodel / Pre-Construction 4K Vision Film',
+      'Dual Links: Unbranded MLS (?unbranded=1 for Zillow/Realtor.com/Redfin) + Branded Portal (24/7 AI Concierge, Design My Room & Analytics)',
+      'Includes virtual furniture updates, active neighborhood lifestyle staging, 9:16 social reels & 11 global buyer languages (incl. Arabic RTL)',
     ],
     occasionPromptContext:
       'Real Estate Express 4K Listing Film showcasing architectural highlights, lifestyle appeal, and neighborhood amenities.',
@@ -278,8 +278,8 @@ export const EXPRESS_SHOWCASE_OFFERS: readonly ExpressShowcaseOffer[] = [
  * remain in `EXPRESS_SHOWCASE_OFFERS` for tailored intake prompts and checkout compatibility.
  */
 export const FEATURED_STOREFRONT_OFFER_IDS: readonly ShowcaseOfferId[] = [
-  'family_legacy',
   'real_estate_express',
+  'family_legacy',
   'brand_express',
   'training_express',
 ] as const

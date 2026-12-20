@@ -4,9 +4,9 @@ import { KeepsakeCinemaStorefront } from '@/components/showcase/KeepsakeCinemaSt
 import { resolveClientPortalLocale } from '@/lib/intake/clientPortalCopy'
 
 export const metadata: Metadata = {
-  title: 'Keepsake Cinema — Sample White-Label Client Storefront (Motion Video & $149 4K Demo)',
+  title: 'Vantage Video Studio — Sample White-Label Automated Video & 360° Real Estate Storefront',
   description:
-    'Interactive Sample White-Label Client Storefront powered by SceneFlow Studio. Showcases Motion Video as the flagship target output, sells $29 Blueprints & $149 Automated 4K Masters live, and features the optional SceneFlow Immersive Tour™ real estate add-on.',
+    'Interactive Sample White-Label Video Service Provider storefront powered by SceneFlow Studio. Showcases True-Space 360° Real Estate media, 4K Property Vision Films, Life Story Memoirs, Brand Films, and SOP Courses with live $29 Blueprint & $149 Automated 4K checkout.',
 }
 
 type ShowcasePageProps = {

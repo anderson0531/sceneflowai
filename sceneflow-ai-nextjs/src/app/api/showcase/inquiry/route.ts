@@ -56,7 +56,7 @@ export async function POST(req: NextRequest) {
     const isWalkthrough = inquiryType === 'operator_walkthrough'
     const subject = isWalkthrough
       ? `[SceneFlow Studio · Operator Walkthrough] ${name}`
-      : `[Keepsake Cinema · PM Full-Motion Upgrade] ${name}`
+      : `[Vantage Video Studio · PM Full-Motion Upgrade] ${name}`
 
     const field1Label = isWalkthrough ? 'Brand / Custom Domain' : 'Blueprint / Order Reference'
     const field2Label = isWalkthrough ? 'Target Niche Preset' : 'Full-Motion Scope'

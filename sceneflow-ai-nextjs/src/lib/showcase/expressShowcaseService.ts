@@ -1,7 +1,7 @@
 /**
  * Express 4K Cinema Showcase — Whop MoR Checkout & Automated Fulfillment Service
  *
- * Powers the live Keepsake Cinema reference storefront (`/showcase`) and self-serve
+ * Powers the live Vantage Video Studio reference storefront (`/showcase`) and self-serve
  * Blueprint -> Express 4K balance upgrades using Whop Merchant of Record (MoR):
  *
  * 1. `express_blueprint_pass` ($29):
@@ -217,7 +217,7 @@ export async function startExpressBlueprintPassOrder(input: {
   const draftProject = await Project.create({
     user_id: ownerUserId,
     title: projectTitle,
-    description: `${offer.occasionPromptContext} (Keepsake Cinema Express 4K Order ${orderId})`,
+    description: `${offer.occasionPromptContext} (Vantage Video Studio Express 4K Order ${orderId})`,
     genre: offer.vertical === 'video_memoir' ? 'documentary' : 'commercial',
     duration: 360,
     status: 'draft',
@@ -252,7 +252,7 @@ export async function startExpressBlueprintPassOrder(input: {
     orderId,
     orderKind: 'express_blueprint_pass',
     amountUsd: offer.blueprintPassUsd,
-    title: `Keepsake Cinema — Storyboard Blueprint Pass (${offer.title})`,
+    title: `Vantage Video Studio — Storyboard Blueprint Pass (${offer.title})`,
     description: `$29 Storyboard Blueprint Pass (100% credited toward your $${offer.totalPriceUsd} Same-Day Express 4K Cinema Film). Includes guided story intake, illustrated storyboards, narration, family comment link & 4 AI revision rounds.`,
     productExternalId: `keepsake_blueprint_pass_${offer.id}`,
     customerEmail,
@@ -380,7 +380,7 @@ export async function startExpressFilmBalanceOrder(input: {
     orderId,
     orderKind: 'express_film_balance',
     amountUsd: balanceUsd,
-    title: `Keepsake Cinema — Same-Day Express 4K Cinema Film Balance`,
+    title: `Vantage Video Studio — Same-Day Express 4K Cinema Film Balance`,
     description: `$${balanceUsd} balance ($${totalPriceUsd} Express 4K Cinema Film minus your $29 Blueprint Pass credit). Unlocks Continuity Photo Library, 10-second Pronunciation Guide, Private Screening Room & Auto-Rendered 4K Master MP4.`,
     productExternalId: `keepsake_express_4k_balance_${offer.id}`,
     customerEmail: customerEmail || 'client@sceneflowai.studio',

@@ -1,6 +1,6 @@
 /**
  * 14-Language Conversion, Tiered Studio Ladder & White-Label Operator Copy
- * for Keepsake Cinema (`/showcase`):
+ * for Vantage Video Studio (`/showcase`):
  *  - Dismissible Top Operator Demo Bar (separates SaaS demo notice from 100% consumer storefront body)
  *  - Brand/Artisan framing ("Director-crafted pacing, accelerated by SceneFlow Studio")
  *  - Tiered Studio Ladder (Automated Express 4K Cinema vs. PM-Directed Full-Motion Cinema)
@@ -130,8 +130,8 @@ export const SHOWCASE_CONVERSION_COPY: Record<ClientPortalLocale, ShowcaseConver
         inputRequired: 'Created from 35 phone photos + 4 voice notes',
       },
       realestate: {
-        occasion: 'Luxury Estate & MLS Showcase',
-        inputRequired: 'Created from 24 MLS listing photos + 1 property sheet',
+        occasion: 'True-Space 360° · MLS Unbranded (?unbranded=1) · 4K Vision',
+        inputRequired: 'Created from 4 smartphone photos/room + MLS sheet',
       },
       brand: {
         occasion: 'Clinic & Founder Homepage Film',

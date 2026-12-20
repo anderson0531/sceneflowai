@@ -110,18 +110,18 @@ export function ShowcaseOrderStatusClient({ orderId }: { orderId: string }) {
     <div
       dir={direction}
       lang={locale}
-      className="min-h-screen overflow-x-clip bg-[#06080E] text-[#F5F2EB] flex flex-col"
+      className="landing-surface min-h-screen overflow-x-clip bg-[#05080F] text-slate-100 flex flex-col"
     >
-      <header className="border-b border-white/10 bg-[#0B0F1A]/90">
+      <header className="border-b border-white/[0.08] bg-[#070B14]/90 backdrop-blur-xl">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 min-h-[60px] py-2.5 sm:py-0 sm:h-16 flex items-center justify-between gap-3">
           <Link
             href={`/showcase?lang=${encodeURIComponent(locale)}`}
             className="flex items-center gap-2.5 min-w-0"
           >
-            <div className="w-8 h-8 shrink-0 rounded-lg bg-gradient-to-br from-[#E6BE7E] to-[#C9974F] flex items-center justify-center">
-              <Film className="w-4 h-4 text-[#090B12]" />
+            <div className="w-8 h-8 shrink-0 rounded-lg bg-gradient-to-br from-cyan-400 via-teal-400 to-emerald-400 flex items-center justify-center shadow-lg shadow-cyan-500/20">
+              <Film className="w-4 h-4 text-[#05080F]" />
             </div>
-            <span className="font-serif text-base sm:text-lg font-semibold text-white truncate">
+            <span className="text-base sm:text-lg font-bold tracking-tight text-white truncate">
               {SHOWCASE_BRAND_SNAPSHOT.brandName}
             </span>
           </Link>
@@ -160,7 +160,7 @@ export function ShowcaseOrderStatusClient({ orderId }: { orderId: string }) {
                   <p className="text-xs font-semibold uppercase tracking-widest text-emerald-300">
                     {copy.confirmedTag}
                   </p>
-                  <h1 className="font-serif text-2xl sm:text-3xl font-semibold text-white mt-1">
+                  <h1 className="font-bold tracking-tight text-2xl sm:text-3xl font-semibold text-white mt-1">
                     {order.orderKind === 'express_film_balance'
                       ? copy.unlockedTitle
                       : `${copy.welcomePrefix} ${order.customerName}!`}
@@ -189,7 +189,7 @@ export function ShowcaseOrderStatusClient({ orderId }: { orderId: string }) {
             <div className="space-y-5 text-center py-4">
               <Loader2 className="w-9 h-9 text-[#DFB473] animate-spin mx-auto" />
               <div className="space-y-2">
-                <h1 className="font-serif text-2xl font-semibold text-white">
+                <h1 className="font-bold tracking-tight text-2xl font-semibold text-white">
                   {checkoutReturned ? copy.finalizingTitle : copy.pendingTitle}
                 </h1>
                 <p className="text-sm text-slate-300 leading-relaxed">

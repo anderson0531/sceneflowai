@@ -220,7 +220,7 @@ export function LongformChapterAnatomy({ variant, locale }: LongformChapterAnato
   const isStorefront = variant === 'storefront'
   const brandTxt = (s: string) => {
     const localized = localizeUsdText(s, locale)
-    return isStorefront ? localized.replace(/SceneFlow/g, 'Keepsake Cinema') : localized
+    return isStorefront ? localized.replace(/SceneFlow/g, 'Vantage Video Studio') : localized
   }
 
   const activeChapter = copy.chapters[activeChapterIdx] ?? copy.chapters[0]
@@ -336,7 +336,7 @@ export function LongformChapterAnatomy({ variant, locale }: LongformChapterAnato
                 <Home className="w-3.5 h-3.5 shrink-0" />
                 <span>{brandTxt(reCopy.eyebrow)}</span>
               </p>
-              <h3 className="font-serif text-lg sm:text-2xl lg:text-3xl font-semibold text-white leading-snug">
+              <h3 className="font-bold tracking-tight text-lg sm:text-2xl lg:text-3xl font-semibold text-white leading-snug">
                 {brandTxt(reCopy.heading)}
               </h3>
               <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
@@ -554,7 +554,7 @@ export function LongformChapterAnatomy({ variant, locale }: LongformChapterAnato
                 </div>
 
                 <div>
-                  <h4 className="font-serif text-base sm:text-xl font-semibold text-white leading-snug">
+                  <h4 className="font-bold tracking-tight text-base sm:text-xl font-semibold text-white leading-snug">
                     {reMode === 'remodel' ? activeReChapter.remodelTitle : activeReChapter.preconTitle}
                   </h4>
                   <p className="mt-1.5 text-xs sm:text-sm text-slate-300 leading-relaxed">
@@ -671,7 +671,7 @@ export function LongformChapterAnatomy({ variant, locale }: LongformChapterAnato
               <Layers className="w-3.5 h-3.5 shrink-0" />
               <span>{copy.eyebrow}</span>
             </p>
-            <h3 className="font-serif text-lg sm:text-2xl lg:text-3xl font-semibold text-white leading-snug">
+            <h3 className="font-bold tracking-tight text-lg sm:text-2xl lg:text-3xl font-semibold text-white leading-snug">
               {brandTxt(copy.heading)}
             </h3>
             <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
@@ -936,7 +936,7 @@ export function LongformChapterAnatomy({ variant, locale }: LongformChapterAnato
               )}
 
               <div>
-                <h4 className="font-serif text-base sm:text-xl font-semibold text-white leading-snug">
+                <h4 className="font-bold tracking-tight text-base sm:text-xl font-semibold text-white leading-snug">
                   {activeChapter.title}
                 </h4>
                 <p className="mt-1.5 text-xs sm:text-sm text-slate-300 leading-relaxed">
@@ -1074,7 +1074,7 @@ export function LongformChapterAnatomy({ variant, locale }: LongformChapterAnato
           className="rounded-2xl border border-white/15 bg-[#080C15]/95 p-4 sm:p-6 shadow-xl shadow-black/40 space-y-4 sm:space-y-5"
         >
           <div className="hidden md:block max-w-3xl space-y-1.5">
-            <h4 className="font-serif text-lg sm:text-xl font-semibold text-white">
+            <h4 className="font-bold tracking-tight text-lg sm:text-xl font-semibold text-white">
               {brandTxt(copy.mathHeading)}
             </h4>
             <p className="text-xs sm:text-sm text-slate-400 leading-relaxed">
