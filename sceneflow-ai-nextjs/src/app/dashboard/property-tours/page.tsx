@@ -25,11 +25,16 @@ import {
 } from 'lucide-react'
 import { toast } from 'sonner'
 import { ProductPageHeader, ProductPageShell } from '@/components/product'
+import { TourPricingCalculator } from '@/components/property-tours/TourPricingCalculator'
 import { Button } from '@/components/ui/Button'
 import {
   EXTRA_ACTIVE_LISTING_MONTHLY_CREDITS,
   buildPropertyTourUrls,
 } from '@/lib/propertyTours/hostingPolicy'
+import {
+  TOUR_PRICING_PRESETS,
+  type TourPricingConfig,
+} from '@/lib/propertyTours/tourPricingCalculator'
 import {
   COMPASS_DIRECTIONS,
   type PropertyTourDTO,
@@ -115,6 +120,9 @@ export default function PropertyToursHubPage() {
   const [newBeds, setNewBeds] = useState('')
   const [newBaths, setNewBaths] = useState('')
   const [newSqft, setNewSqft] = useState('')
+  const [newTourScope, setNewTourScope] = useState<TourPricingConfig>(
+    () => TOUR_PRICING_PRESETS[0].config
+  )
 
   const loadTours = useCallback(async () => {
     setLoading(true)
@@ -209,6 +217,7 @@ export default function PropertyToursHubPage() {
             baths: parseNum(newBaths),
             sqft: parseNum(newSqft),
           },
+          initialScope: newTourScope,
           seedDemo: false,
         }),
       })
@@ -684,16 +693,16 @@ export default function PropertyToursHubPage() {
             aria-modal="true"
             aria-labelledby="new-property-tour-title"
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-lg rounded-2xl border border-gray-800 bg-gray-950 p-6 text-white shadow-2xl"
+            className="w-full max-w-xl max-h-[92vh] overflow-y-auto rounded-2xl border border-gray-800 bg-gray-950 p-6 text-white shadow-2xl"
           >
             <div className="flex items-start justify-between gap-3 border-b border-gray-800 pb-4">
               <div>
                 <h2 id="new-property-tour-title" className="text-lg font-bold text-white">
-                  New Property Tour
+                  New True-Space 360° Property Tour
                 </h2>
                 <p className="mt-0.5 text-xs text-gray-400">
-                  Start a white-label N/E/S/W property blueprint. You can upload smartphone photos
-                  and generate cross-angle variants in the Studio Builder.
+                  Right-sized from a $150K 4-room condo to a $10M estate. Pick your room count,
+                  decor layers, deep dives, and languages to auto-scaffold your Studio blueprint.
                 </p>
               </div>
               <button
@@ -817,6 +826,12 @@ export default function PropertyToursHubPage() {
                   />
                 </div>
               </div>
+
+              <TourPricingCalculator
+                variant="compact"
+                value={newTourScope}
+                onChange={(nextScope) => setNewTourScope(nextScope)}
+              />
 
               <div className="flex items-center justify-end gap-2 pt-3 border-t border-gray-800">
                 <Button

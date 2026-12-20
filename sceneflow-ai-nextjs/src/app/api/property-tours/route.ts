@@ -12,6 +12,11 @@ import {
   getIncludedActiveListingSlots,
   slugifyPropertyTitle,
 } from '@/lib/propertyTours/hostingPolicy'
+import {
+  buildInitialRoomsForCount,
+  calculatePropertyTourQuote,
+  normalizeTourPricingConfig,
+} from '@/lib/propertyTours/tourPricingCalculator'
 import { createDefaultRoom } from '@/lib/propertyTours/types'
 
 export const runtime = 'nodejs'
@@ -105,23 +110,36 @@ export async function POST(request: NextRequest) {
       ...(body.branding && typeof body.branding === 'object' ? body.branding : {}),
     }
 
+    const hasInitialScope =
+      !seedDemo && body.initialScope && typeof body.initialScope === 'object'
+    const normalizedScope = hasInitialScope
+      ? normalizeTourPricingConfig(body.initialScope)
+      : null
+    const scopeQuote = normalizedScope ? calculatePropertyTourQuote(normalizedScope) : null
+
     const rooms = seedDemo
       ? buildSampleDemoRooms()
-      : [
-          createDefaultRoom({
-            id: `room-${crypto.randomUUID().slice(0, 8)}`,
-            name: 'Living / Great Room',
-            roomType: 'living',
-            orderIndex: 0,
-            description: 'Upload 4 overlapping smartphone photos (N, E, S, W) from the center of the room.',
-          }),
-          createDefaultRoom({
-            id: `room-${crypto.randomUUID().slice(0, 8)}`,
-            name: 'Kitchen',
-            roomType: 'kitchen',
-            orderIndex: 1,
-          }),
-        ]
+      : normalizedScope
+        ? buildInitialRoomsForCount(
+            normalizedScope.roomCount,
+            `room-${crypto.randomUUID().slice(0, 6)}`
+          )
+        : [
+            createDefaultRoom({
+              id: `room-${crypto.randomUUID().slice(0, 8)}`,
+              name: 'Living / Great Room',
+              roomType: 'living',
+              orderIndex: 0,
+              description:
+                'Upload 4 overlapping smartphone photos (N, E, S, W) from the center of the room.',
+            }),
+            createDefaultRoom({
+              id: `room-${crypto.randomUUID().slice(0, 8)}`,
+              name: 'Kitchen',
+              roomType: 'kitchen',
+              orderIndex: 1,
+            }),
+          ]
 
     const specs = seedDemo
       ? {
@@ -133,9 +151,18 @@ export async function POST(request: NextRequest) {
           yearBuilt: 2019,
           propertyType: 'Single Family Residence',
         }
-      : body.propertySpecs && typeof body.propertySpecs === 'object'
-        ? body.propertySpecs
-        : {}
+      : {
+          ...(body.propertySpecs && typeof body.propertySpecs === 'object'
+            ? body.propertySpecs
+            : {}),
+          ...(normalizedScope && scopeQuote
+            ? {
+                complianceMode: 'mls_strict' as const,
+                plannedScope: normalizedScope,
+                estimatedBuildCredits: scopeQuote.totalCredits,
+              }
+            : {}),
+        }
 
     const tour = await PropertyTour.create({
       id: crypto.randomUUID(),

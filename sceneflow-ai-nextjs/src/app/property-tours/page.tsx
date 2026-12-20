@@ -28,6 +28,7 @@ import {
   Wand2,
 } from 'lucide-react'
 import { InteractivePropertyPlayer } from '@/components/property-tours/InteractivePropertyPlayer'
+import { TourPricingCalculator } from '@/components/property-tours/TourPricingCalculator'
 import {
   buildPropertyTourUrls,
   buildPublicDemoPropertyTourDTO,
@@ -613,10 +614,10 @@ export default function PublicPropertyToursPage() {
               <div className="rounded-xl border border-cyan-500/20 bg-gradient-to-r from-slate-900/90 via-cyan-950/25 to-slate-900/90 px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                 <div className="min-w-0">
                   <p className="text-xs sm:text-sm font-bold text-white">
-                    Built for Every Listing — From a 2-Bedroom Condo (~10 Min) to an $8M Beachfront Estate (60 Min)
+                    Built for Every Listing — From a $150K 2-Bedroom Condo (~$5 Compute) to a $10M Luxury Estate
                   </p>
                   <p className="text-[11px] text-slate-300 mt-0.5">
-                    Production cost scales <strong className="text-emerald-300">directly and proportionately with the number of spaces</strong>: showcase a 2-bedroom condo in 3–4 spaces (living area, bedroom, condo building amenities &amp; walkable neighborhood) or a full 9-space luxury estate — delivering a <strong className="text-white">Master Walkthrough Video</strong>, <strong className="text-white">Social Media Promo Reels</strong>, and this optional <strong className="text-white">Interactive Immersive Tour™</strong> from one SceneFlow run.
+                    True-Space 360° pricing scales <strong className="text-emerald-300">transparently by rooms, decor layers, deep dives, and languages</strong>: launch an accessible 4-room condo 360° tour without a LiDAR rig, or scale up to a 10-room luxury estate with feature deep-dives, multilingual narration, and cloned agent walkthroughs.
                   </p>
                 </div>
                 <span className="shrink-0 self-start sm:self-center rounded-full border border-cyan-500/35 bg-cyan-500/15 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-cyan-200">
@@ -656,13 +657,34 @@ export default function PublicPropertyToursPage() {
             </div>
 
             {/* Explicit AI Visualization & Property Grounding Disclaimer */}
-            <div className="order-4 flex items-start gap-2.5 rounded-xl border border-white/10 bg-slate-900/60 px-4 py-3 text-[11px] sm:text-xs text-slate-400">
+            <div className="order-5 flex items-start gap-2.5 rounded-xl border border-white/10 bg-slate-900/60 px-4 py-3 text-[11px] sm:text-xs text-slate-400">
               <ShieldCheck className="h-4 w-4 text-cyan-400 shrink-0 mt-0.5" />
               <p className="leading-relaxed">
                 <strong className="text-slate-200">AI Visualization &amp; Property Accuracy Disclosure:</strong>{' '}
                 SceneFlow Immersive Tour™ scenes are AI-enhanced for visualization and buyer inspiration, grounded in actual property photography, structural dimensions, and existing architectural features. Use <strong className="text-white">Original (As-Is)</strong> or <strong className="text-white">Compare Original</strong> at any time to inspect unaltered listing photos. Renovation and addition estimates are illustrative and subject to local permitting and contractor bids.
               </p>
             </div>
+
+            {/* Interactive Usage-Based Pricing Calculator ($150K Condo -> $10M Estate) */}
+            <section className="order-4 space-y-3">
+              <div>
+                <h2 className="text-sm sm:text-base font-bold text-white flex items-center gap-2">
+                  <Sparkles className="h-4 w-4 text-emerald-400" />
+                  Interactive 360° Tour Cost Calculator ($150K Condo → $10M Estate)
+                </h2>
+                <p className="text-xs text-slate-400 mt-0.5">
+                  Estimate exact SceneFlow compute credits by rooms, decor layers, deep dives, languages, and optional cloned agent walkthrough.
+                </p>
+              </div>
+              <TourPricingCalculator
+                variant="marketing"
+                defaultPresetId="condo_starter"
+                primaryCtaHref="/dashboard/property-tours"
+                primaryCtaLabel="Start Automated Tour Studio"
+                secondaryCtaHref="/tour/flagship"
+                secondaryCtaLabel="Open 4-Room True-Space 360°"
+              />
+            </section>
 
             {/* Live White-Label Rebrand Bar */}
             <section className="order-3 rounded-2xl border border-white/10 bg-slate-900/80 p-4 sm:p-5">

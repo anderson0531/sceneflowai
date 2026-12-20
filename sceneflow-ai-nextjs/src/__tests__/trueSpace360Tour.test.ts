@@ -5,6 +5,15 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import sharp from 'sharp'
 import { describe, expect, it } from 'vitest'
 import { InteractivePropertyPlayer } from '@/components/property-tours/InteractivePropertyPlayer'
+import { TourPricingCalculator } from '@/components/property-tours/TourPricingCalculator'
+import {
+  TOUR_PRICING_PRESETS,
+  TOUR_PRICING_UNIT_CREDITS,
+  buildInitialRoomsForCount,
+  calculatePropertyTourQuote,
+  matchTourPricingPreset,
+  normalizeTourPricingConfig,
+} from '@/lib/propertyTours/tourPricingCalculator'
 import {
   DEFAULT_360_FOV_DEG,
   computeEffectiveVerticalFovDeg,
@@ -593,5 +602,113 @@ describe('Flagship Real-Location True-Space 360° Showcase (/tour/flagship)', ()
     expect(html).toContain('data-testid="decor-360-strip"')
     expect(html).toContain('data-testid="inspect-source-photos-btn"')
     expect(html).toContain('Verified Real Capture · 360° As-Is')
+  })
+})
+
+describe('Composable True-Space 360° Tour Pricing Engine & Interactive Calculator ($150K Condo → $10M Estate)', () => {
+  it('computes exact SceneCredit & USD compute across all 4 market presets from $150K condo to $10M estate', () => {
+    const byId = Object.fromEntries(TOUR_PRICING_PRESETS.map((p) => [p.id, p]))
+
+    // 1. $150K–$350K 4-room Condo: 4*60 + 4*2*30 + 0 + 4*1*10 = 520 cr ($5.20)
+    const condo = calculatePropertyTourQuote(byId.condo_starter.config)
+    expect(condo.totalCredits).toBe(520)
+    expect(condo.computeUsd).toBe(5.2)
+    expect(condo.featuredAgentVideoRooms).toBe(0)
+    expect(condo.savingsVsTraditionalPct).toBeGreaterThanOrEqual(95)
+    expect(matchTourPricingPreset(condo.config)).toBe('condo_starter')
+
+    // 2. $400K–$1.5M Single-Family Home: 6*60 + 6*2*30 + 4*30 + 6*2*10 + 120 = 1,080 cr ($10.80)
+    const family = calculatePropertyTourQuote(byId.family_home.config)
+    expect(family.totalCredits).toBe(1080)
+    expect(family.computeUsd).toBe(10.8)
+    expect(family.totalCredits).toBeGreaterThan(condo.totalCredits)
+
+    // 3. $1.5M–$4M Architectural Residence: 6*60 + 6*3*30 + 6*30 + 6*4*10 + 120 + 2*150 = 1,740 cr ($17.40)
+    const arch = calculatePropertyTourQuote(byId.architectural_residence.config)
+    expect(arch.totalCredits).toBe(1740)
+    expect(arch.computeUsd).toBe(17.4)
+
+    // 4. $4M–$10M+ Luxury Estate: 10*60 + 10*3*30 + 10*30 + 10*4*10 + (120 + 4*150) + 4*150 = 3,520 cr ($35.20)
+    const estate = calculatePropertyTourQuote(byId.luxury_estate.config)
+    expect(estate.featuredAgentVideoRooms).toBe(4)
+    expect(estate.totalCredits).toBe(3520)
+    expect(estate.computeUsd).toBe(35.2)
+    expect(estate.lineItems.reduce((sum, l) => sum + l.credits, 0)).toBe(estate.totalCredits)
+  })
+
+  it('scales monotonically across every dimension, clamps invalid bounds, and scaffolds matching rooms', () => {
+    const clampedLow = normalizeTourPricingConfig({
+      roomCount: -5,
+      decorLayersPerRoom: -2,
+      deepDiveCount: -1,
+      languageCount: 0,
+      motionClipCount: -3,
+    })
+    expect(clampedLow.roomCount).toBe(1)
+    expect(clampedLow.decorLayersPerRoom).toBe(0)
+    expect(clampedLow.deepDiveCount).toBe(0)
+    expect(clampedLow.languageCount).toBe(1)
+    expect(clampedLow.motionClipCount).toBe(0)
+
+    const base = calculatePropertyTourQuote({
+      roomCount: 4,
+      decorLayersPerRoom: 1,
+      deepDiveCount: 0,
+      languageCount: 1,
+      agentWalkthrough: 'none',
+      motionClipCount: 0,
+    })
+    const plusDeepDive = calculatePropertyTourQuote({ ...base.config, deepDiveCount: 2 })
+    const plusLang = calculatePropertyTourQuote({ ...base.config, languageCount: 3 })
+    const plusVoice = calculatePropertyTourQuote({ ...base.config, agentWalkthrough: 'voice_clone' })
+    const plusVideoPip = calculatePropertyTourQuote({ ...base.config, agentWalkthrough: 'video_pip' })
+
+    expect(plusDeepDive.totalCredits - base.totalCredits).toBe(
+      2 * TOUR_PRICING_UNIT_CREDITS.deepDiveHighlight
+    )
+    expect(plusLang.totalCredits - base.totalCredits).toBe(
+      4 * 2 * TOUR_PRICING_UNIT_CREDITS.narrationPerRoomPerLanguage
+    )
+    expect(plusVoice.totalCredits - base.totalCredits).toBe(
+      TOUR_PRICING_UNIT_CREDITS.agentVoiceCloneFlat
+    )
+    expect(plusVideoPip.totalCredits).toBeGreaterThan(plusVoice.totalCredits)
+
+    // Auto-scaffolding 4-room condo yields core condo spaces
+    const condoRooms = buildInitialRoomsForCount(4, 'condo')
+    expect(condoRooms).toHaveLength(4)
+    expect(condoRooms.map((r) => r.roomType)).toEqual([
+      'living',
+      'kitchen',
+      'primary_suite',
+      'backyard_pool',
+    ])
+    expect(buildInitialRoomsForCount(10, 'estate')).toHaveLength(10)
+  })
+
+  it('renders marketing & compact TourPricingCalculator cleanly and wires calculator across /for/real-estate, /property-tours, and Studio create flow', () => {
+    const marketingHtml = renderToStaticMarkup(
+      React.createElement(TourPricingCalculator, { variant: 'marketing' })
+    )
+    expect(marketingHtml).toContain('data-testid="tour-pricing-calculator"')
+    expect(marketingHtml).toContain('$5.20')
+    expect(marketingHtml).toContain('520 SceneCredits')
+    expect(marketingHtml).toContain('$150K Condo')
+    expect(marketingHtml).toContain('$10M Estate')
+
+    const compactHtml = renderToStaticMarkup(
+      React.createElement(TourPricingCalculator, { variant: 'compact' })
+    )
+    expect(compactHtml).toContain('data-testid="tour-pricing-calculator-compact"')
+    expect(compactHtml).toContain('4 rooms auto-scaffolded')
+
+    expect(readRepo('src/components/marketing/RealEstateVerticalPage.tsx')).toContain(
+      '<TourPricingCalculator'
+    )
+    expect(readRepo('src/app/property-tours/page.tsx')).toContain('<TourPricingCalculator')
+    expect(readRepo('src/app/dashboard/property-tours/page.tsx')).toContain(
+      'initialScope: newTourScope'
+    )
+    expect(readRepo('src/app/api/property-tours/route.ts')).toContain('buildInitialRoomsForCount')
   })
 })

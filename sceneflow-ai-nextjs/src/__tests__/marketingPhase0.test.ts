@@ -209,7 +209,8 @@ describe('Phase 0 Marketing Infrastructure — Routes, Attribution, Nurture & Pl
       reactRoot?.render(React.createElement(RealEstateVerticalPage))
     })
     expect(container?.querySelector('[data-testid="vertical-landing-real-estate"]')).toBeTruthy()
-    expect(container?.textContent).toContain('10 → 60m')
+    expect(container?.querySelector('[data-testid="tour-pricing-calculator"]')).toBeTruthy()
+    expect(container?.textContent).toContain('$150K Condo')
     expect(container?.textContent).toContain('0% revenue share')
 
     const emailInput = container?.querySelector('input[type="email"]') as HTMLInputElement | null

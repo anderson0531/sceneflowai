@@ -4,21 +4,19 @@ import React, { useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
 import {
   ArrowRight,
-  Building2,
   Camera,
-  CheckCircle2,
   Columns2,
   Compass,
   Layers,
   Pause,
   Play,
   ShieldCheck,
-  Sparkles,
   Volume2,
   VolumeX,
 } from 'lucide-react'
 import { VerticalLandingShell } from '@/components/marketing/VerticalLandingShell'
 import { Room360Viewer } from '@/components/property-tours/Room360Viewer'
+import { TourPricingCalculator } from '@/components/property-tours/TourPricingCalculator'
 import { trackMarketingEvent } from '@/lib/marketing/attribution'
 import { getDemoMediaUrl } from '@/lib/propertyTours/demoMediaUrls'
 import { FLAGSHIP_SHOWCASE_MANIFEST } from '@/lib/propertyTours/flagshipMediaManifest'
@@ -532,90 +530,41 @@ export function RealEstateVerticalPage() {
         </div>
       </section>
 
-      {/* Proportional Condo -> Estate Sizing + VSP Unit Economics */}
-      <section className="border-t border-white/10 bg-slate-900/40 py-12 sm:py-16 px-4 sm:px-6">
-        <div className="mx-auto max-w-7xl space-y-8">
+      {/* Interactive Modular Tour Pricing Calculator ($150K Condo -> $10M Estate) */}
+      <section
+        id="tour-pricing-calculator"
+        className="border-t border-white/10 bg-slate-900/40 py-12 sm:py-16 px-4 sm:px-6"
+      >
+        <div className="mx-auto max-w-7xl space-y-6">
           <div className="max-w-3xl">
             <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-emerald-300">
-              Right-Sized for Every Listing · Not Just $8M Estates
+              Accessible for Every Seller · $150K Condo to $10M Estate
             </p>
             <h2 className="mt-2 text-2xl sm:text-3xl font-bold text-white">
-              Proportional Credit Cost From a 2-Bedroom Condo to a Coastal Estate
+              Priced by Rooms, Deep Dives &amp; Languages — Not a Luxury Camera Crew
             </h2>
+            <p className="mt-2 text-sm text-slate-300 leading-relaxed">
+              Because True-Space 360° is image-first rather than heavy multi-clip video, a 4-room
+              condo tour starts around <strong className="text-white">$5 in compute</strong>—making
+              360° interactive tours accessible for every listing, while scaling cleanly with
+              feature deep-dives, multilingual audio, and cloned agent walkthroughs for $10M estates.
+            </p>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            {[
-              {
-                title: '2-Bedroom Condo / Townhome',
-                meta: '3–4 True-Space 360° Rooms · 4 Photos Each · ~20–25% of Estate Cost',
-                desc: 'Living/kitchen, primary suite, outdoor balcony & walkable neighborhood context with Virtual Declutter + 2 decor themes. Ideal for $149 Express packages.',
-              },
-              {
-                title: 'Single-Family Suburban Home',
-                meta: '5–6 True-Space 360° Rooms · Live Before/After Curtain',
-                desc: 'Curb appeal, great room, kitchen declutter & styling, primary suite, backyard loggia, and 4-language studio narration with MLS compliance pack.',
-              },
-              {
-                title: 'Luxury & International Estate',
-                meta: '8–9+ Spaces · 3D Doorway Portals + Optional Motion Clips',
-                desc: 'True-Space 360° reality capture paired with optional aerials, renovation concepts, EN/ES/JA/TH Agent Walkthroughs & 100% white-label hosting.',
-              },
-            ].map((tier) => (
-              <div
-                key={tier.title}
-                className="rounded-2xl border border-white/10 bg-slate-950/80 p-5 space-y-2"
-              >
-                <div className="flex items-center gap-2 text-sm font-bold text-white">
-                  <Building2 className="h-4 w-4 text-cyan-400 shrink-0" aria-hidden />
-                  <span>{tier.title}</span>
-                </div>
-                <p className="text-xs font-semibold text-emerald-300">{tier.meta}</p>
-                <p className="text-xs leading-relaxed text-slate-300">{tier.desc}</p>
-              </div>
-            ))}
-          </div>
-
-          {/* Transparent VSP Economics + Accuracy Notice */}
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-            <div className="rounded-2xl border border-emerald-500/30 bg-emerald-950/20 p-5 space-y-2.5">
-              <div className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-emerald-300">
-                <Sparkles className="h-4 w-4" aria-hidden />
-                White-Label VSP Margin Math (Operator Pro · $149/mo)
-              </div>
-              <ul className="space-y-2 text-xs sm:text-sm text-slate-200">
-                <li className="flex items-start gap-2">
-                  <CheckCircle2 className="h-4 w-4 text-emerald-400 shrink-0 mt-0.5" aria-hidden />
-                  <span>
-                    <strong>Express True-Space 360° Tour:</strong> ~600 cr (~$6–$9) + 15 min PM →
-                    $149 client fee = <strong>~88% net margin</strong>.
-                  </span>
-                </li>
-                <li className="flex items-start gap-2">
-                  <CheckCircle2 className="h-4 w-4 text-emerald-400 shrink-0 mt-0.5" aria-hidden />
-                  <span>
-                    <strong>Full-Motion + 360° Showcase:</strong> ~3,400 cr (~$34) + 90 min PM →
-                    $599+ client fee = <strong>~80% net margin</strong> (0 cr buyer playback).
-                  </span>
-                </li>
-              </ul>
-            </div>
-
-            <div className="rounded-2xl border border-white/10 bg-slate-950/80 p-5 flex items-start gap-3">
-              <ShieldCheck className="h-5 w-5 text-cyan-400 shrink-0 mt-0.5" aria-hidden />
-              <div className="space-y-1">
-                <p className="text-xs font-bold uppercase tracking-wider text-cyan-300">
-                  Architectural Accuracy &amp; California AB 723 Compliance Built In
-                </p>
-                <p className="text-xs leading-relaxed text-slate-300">
-                  Every True-Space 360° room opens on verified <strong className="text-white">As-Is Reality</strong>{' '}
-                  built from 4 actual listing photos. Buyers can inspect the 4 unedited source photos,
-                  drag the live <strong className="text-white">Before/After 360° curtain</strong>, and
-                  download a 1-click MLS Compliance Pack—keeping brokers 100% MLS &amp; AB 723 compliant.
-                </p>
-              </div>
-            </div>
-          </div>
+          <TourPricingCalculator
+            variant="marketing"
+            defaultPresetId="condo_starter"
+            primaryCtaHref="/dashboard/property-tours"
+            primaryCtaLabel="Launch Automated Tour Studio"
+            secondaryCtaHref="/tour/flagship"
+            secondaryCtaLabel="Open Flagship 360° Tour"
+            onPrimaryCtaClick={(q) =>
+              trackMarketingEvent('tour_opened', {
+                vertical: 'real-estate',
+                label: `pricing_calc_${q.config.roomCount}rm_${q.totalCredits}cr`,
+              })
+            }
+          />
         </div>
       </section>
     </VerticalLandingShell>
