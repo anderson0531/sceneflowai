@@ -53,9 +53,9 @@ export const FLAGSHIP_SHOWCASE_MANIFEST: {
         "S": "https://xxavfkdhdebrqida.public.blob.vercel-storage.com/property-tours/flagship/01-living/orig-s.jpg",
         "W": "https://xxavfkdhdebrqida.public.blob.vercel-storage.com/property-tours/flagship/01-living/orig-w.jpg"
       },
-      "asIsMasterUrl": "https://xxavfkdhdebrqida.public.blob.vercel-storage.com/property-tours/flagship/01-living/pano-as-is-4k.webp",
+      "asIsMasterUrl": "https://xxavfkdhdebrqida.public.blob.vercel-storage.com/property-tours/flagship/01-living/pano-as-is-4k-v2.webp",
       "seamHealed": true,
-      "seamL1Delta": 3.56,
+      "seamL1Delta": 3.41,
       "architecturalLedger": {
         "sameRoomVerified": true,
         "confidenceScore": 0.96,
@@ -77,9 +77,9 @@ export const FLAGSHIP_SHOWCASE_MANIFEST: {
           "lighting": "daylight",
           "label": "Real Room (As-Is)",
           "tier": "as_is",
-          "panoramaUrl": "https://xxavfkdhdebrqida.public.blob.vercel-storage.com/property-tours/flagship/01-living/pano-as-is-4k.webp",
+          "panoramaUrl": "https://xxavfkdhdebrqida.public.blob.vercel-storage.com/property-tours/flagship/01-living/pano-as-is-4k-v2.webp",
           "seamHealed": true,
-          "seamL1Delta": 3.56,
+          "seamL1Delta": 3.41,
           "disclosureLabel": "Verified Real Capture · Unaltered Property Geometry"
         },
         {
@@ -88,9 +88,9 @@ export const FLAGSHIP_SHOWCASE_MANIFEST: {
           "lighting": "daylight",
           "label": "Virtual Declutter (Empty)",
           "tier": "declutter",
-          "panoramaUrl": "https://xxavfkdhdebrqida.public.blob.vercel-storage.com/property-tours/flagship/01-living/pano-vacant_declutter-4k.webp",
+          "panoramaUrl": "https://xxavfkdhdebrqida.public.blob.vercel-storage.com/property-tours/flagship/01-living/pano-vacant_declutter-4k-v2.webp",
           "seamHealed": false,
-          "seamL1Delta": 4.5,
+          "seamL1Delta": 4.72,
           "disclosureLabel": "Virtually Decluttered · Existing Architecture Unchanged"
         },
         {
@@ -99,9 +99,9 @@ export const FLAGSHIP_SHOWCASE_MANIFEST: {
           "lighting": "daylight",
           "label": "Modern Coastal",
           "tier": "virtual_staging",
-          "panoramaUrl": "https://xxavfkdhdebrqida.public.blob.vercel-storage.com/property-tours/flagship/01-living/pano-modern_coastal-4k.webp",
+          "panoramaUrl": "https://xxavfkdhdebrqida.public.blob.vercel-storage.com/property-tours/flagship/01-living/pano-modern_coastal-4k-v2.webp",
           "seamHealed": false,
-          "seamL1Delta": 4.5,
+          "seamL1Delta": 4.32,
           "disclosureLabel": "Virtually Staged · Decor & Furnishings Only · Structure Unchanged"
         },
         {
@@ -110,9 +110,9 @@ export const FLAGSHIP_SHOWCASE_MANIFEST: {
           "lighting": "daylight",
           "label": "Organic Japandi",
           "tier": "virtual_staging",
-          "panoramaUrl": "https://xxavfkdhdebrqida.public.blob.vercel-storage.com/property-tours/flagship/flagship-living/pano-decor-japandi_zen-daylight-1797684400955-I9DaIyBon9OwBxPhB98IU2zJ9gQ1Rz.webp",
+          "panoramaUrl": "https://xxavfkdhdebrqida.public.blob.vercel-storage.com/property-tours/flagship/01-living/pano-japandi_zen-4k-v2.webp",
           "seamHealed": false,
-          "seamL1Delta": 4.44,
+          "seamL1Delta": 4.36,
           "disclosureLabel": "Virtually Staged · Decor & Furnishings Only · Structure Unchanged"
         }
       ],
@@ -132,9 +132,9 @@ export const FLAGSHIP_SHOWCASE_MANIFEST: {
         "S": "https://xxavfkdhdebrqida.public.blob.vercel-storage.com/property-tours/flagship/02-kitchen/orig-s.jpg",
         "W": "https://xxavfkdhdebrqida.public.blob.vercel-storage.com/property-tours/flagship/02-kitchen/orig-w.jpg"
       },
-      "asIsMasterUrl": "https://xxavfkdhdebrqida.public.blob.vercel-storage.com/property-tours/flagship/flagship-kitchen/pano-as-is-4k-1797684795212-RvM0tYtBBtpIa57Pd59lKtwBnnWvmH.webp",
+      "asIsMasterUrl": "https://xxavfkdhdebrqida.public.blob.vercel-storage.com/property-tours/flagship/02-kitchen/pano-as-is-4k-v2.webp",
       "seamHealed": true,
-      "seamL1Delta": 23.05,
+      "seamL1Delta": 25.44,
       "architecturalLedger": {
         "sameRoomVerified": true,
         "confidenceScore": 0.98,
@@ -168,9 +168,9 @@ export const FLAGSHIP_SHOWCASE_MANIFEST: {
           "lighting": "daylight",
           "label": "Real Room (As-Is)",
           "tier": "as_is",
-          "panoramaUrl": "https://xxavfkdhdebrqida.public.blob.vercel-storage.com/property-tours/flagship/flagship-kitchen/pano-as-is-4k-1797684795212-RvM0tYtBBtpIa57Pd59lKtwBnnWvmH.webp",
+          "panoramaUrl": "https://xxavfkdhdebrqida.public.blob.vercel-storage.com/property-tours/flagship/02-kitchen/pano-as-is-4k-v2.webp",
           "seamHealed": true,
-          "seamL1Delta": 23.05,
+          "seamL1Delta": 25.44,
           "disclosureLabel": "Verified Real Capture · Unaltered Property Geometry"
         },
         {
@@ -179,9 +179,9 @@ export const FLAGSHIP_SHOWCASE_MANIFEST: {
           "lighting": "daylight",
           "label": "Virtual Declutter (Empty)",
           "tier": "declutter",
-          "panoramaUrl": "https://xxavfkdhdebrqida.public.blob.vercel-storage.com/property-tours/flagship/flagship-kitchen/pano-decor-vacant_declutter-daylight-1797684980411-l2ogggQypmKtJ5Hazt9lIshdiVeDh6.webp",
+          "panoramaUrl": "https://xxavfkdhdebrqida.public.blob.vercel-storage.com/property-tours/flagship/02-kitchen/pano-vacant_declutter-4k-v2.webp",
           "seamHealed": true,
-          "seamL1Delta": 19.91,
+          "seamL1Delta": 19.12,
           "disclosureLabel": "Virtually Decluttered · Existing Architecture Unchanged"
         },
         {
@@ -190,9 +190,9 @@ export const FLAGSHIP_SHOWCASE_MANIFEST: {
           "lighting": "daylight",
           "label": "Warm Transitional",
           "tier": "virtual_staging",
-          "panoramaUrl": "https://xxavfkdhdebrqida.public.blob.vercel-storage.com/property-tours/flagship/flagship-kitchen/pano-decor-warm_transitional-daylight-1797685131414-DSpQ4bsHcf8shBVIlBLdvknK4L36fr.webp",
+          "panoramaUrl": "https://xxavfkdhdebrqida.public.blob.vercel-storage.com/property-tours/flagship/02-kitchen/pano-warm_transitional-4k-v2.webp",
           "seamHealed": true,
-          "seamL1Delta": 17.81,
+          "seamL1Delta": 22.13,
           "disclosureLabel": "Virtually Staged · Decor & Furnishings Only · Structure Unchanged"
         },
         {
@@ -201,9 +201,9 @@ export const FLAGSHIP_SHOWCASE_MANIFEST: {
           "lighting": "daylight",
           "label": "Scandinavian Minimal",
           "tier": "virtual_staging",
-          "panoramaUrl": "https://xxavfkdhdebrqida.public.blob.vercel-storage.com/property-tours/flagship/flagship-kitchen/pano-decor-scandinavian_minimal-daylight-1797685259362-LVrmtKqY80nIdPAY4CRS1Zm9a3pjNZ.webp",
+          "panoramaUrl": "https://xxavfkdhdebrqida.public.blob.vercel-storage.com/property-tours/flagship/02-kitchen/pano-scandinavian_minimal-4k-v2.webp",
           "seamHealed": true,
-          "seamL1Delta": 20.14,
+          "seamL1Delta": 21.28,
           "disclosureLabel": "Virtually Staged · Decor & Furnishings Only · Structure Unchanged"
         }
       ],
@@ -223,9 +223,9 @@ export const FLAGSHIP_SHOWCASE_MANIFEST: {
         "S": "https://xxavfkdhdebrqida.public.blob.vercel-storage.com/property-tours/flagship/03-primary-suite/orig-s.jpg",
         "W": "https://xxavfkdhdebrqida.public.blob.vercel-storage.com/property-tours/flagship/03-primary-suite/orig-w.jpg"
       },
-      "asIsMasterUrl": "https://xxavfkdhdebrqida.public.blob.vercel-storage.com/property-tours/flagship/flagship-primary-suite/pano-as-is-4k-1797685542848-EbI4ZG62GE7360KvQlkqxCYgxvGew3.webp",
+      "asIsMasterUrl": "https://xxavfkdhdebrqida.public.blob.vercel-storage.com/property-tours/flagship/03-primary-suite/pano-as-is-4k-v2.webp",
       "seamHealed": true,
-      "seamL1Delta": 9.38,
+      "seamL1Delta": 6.49,
       "architecturalLedger": {
         "sameRoomVerified": true,
         "confidenceScore": 0.98,
@@ -259,9 +259,9 @@ export const FLAGSHIP_SHOWCASE_MANIFEST: {
           "lighting": "daylight",
           "label": "Real Room (As-Is)",
           "tier": "as_is",
-          "panoramaUrl": "https://xxavfkdhdebrqida.public.blob.vercel-storage.com/property-tours/flagship/flagship-primary-suite/pano-as-is-4k-1797685542848-EbI4ZG62GE7360KvQlkqxCYgxvGew3.webp",
+          "panoramaUrl": "https://xxavfkdhdebrqida.public.blob.vercel-storage.com/property-tours/flagship/03-primary-suite/pano-as-is-4k-v2.webp",
           "seamHealed": true,
-          "seamL1Delta": 9.38,
+          "seamL1Delta": 6.49,
           "disclosureLabel": "Verified Real Capture · Unaltered Property Geometry"
         },
         {
@@ -270,9 +270,9 @@ export const FLAGSHIP_SHOWCASE_MANIFEST: {
           "lighting": "daylight",
           "label": "Virtual Declutter (Empty)",
           "tier": "declutter",
-          "panoramaUrl": "https://xxavfkdhdebrqida.public.blob.vercel-storage.com/property-tours/flagship/flagship-primary-suite/pano-decor-vacant_declutter-daylight-1797685606637-woDW6x14VijiMHerohnMSvNthJF1y0.webp",
+          "panoramaUrl": "https://xxavfkdhdebrqida.public.blob.vercel-storage.com/property-tours/flagship/03-primary-suite/pano-vacant_declutter-4k-v2.webp",
           "seamHealed": false,
-          "seamL1Delta": 4.75,
+          "seamL1Delta": 3.3,
           "disclosureLabel": "Virtually Decluttered · Existing Architecture Unchanged"
         },
         {
@@ -281,9 +281,9 @@ export const FLAGSHIP_SHOWCASE_MANIFEST: {
           "lighting": "daylight",
           "label": "Modern Coastal",
           "tier": "virtual_staging",
-          "panoramaUrl": "https://xxavfkdhdebrqida.public.blob.vercel-storage.com/property-tours/flagship/flagship-primary-suite/pano-decor-modern_coastal-daylight-1797685671342-BgJYpfE8Cm0h5sUbkd4GMQiuTq7dpF.webp",
+          "panoramaUrl": "https://xxavfkdhdebrqida.public.blob.vercel-storage.com/property-tours/flagship/03-primary-suite/pano-modern_coastal-4k-v2.webp",
           "seamHealed": false,
-          "seamL1Delta": 5.52,
+          "seamL1Delta": 4.48,
           "disclosureLabel": "Virtually Staged · Decor & Furnishings Only · Structure Unchanged"
         },
         {
@@ -292,9 +292,9 @@ export const FLAGSHIP_SHOWCASE_MANIFEST: {
           "lighting": "daylight",
           "label": "European Estate",
           "tier": "virtual_staging",
-          "panoramaUrl": "https://xxavfkdhdebrqida.public.blob.vercel-storage.com/property-tours/flagship/flagship-primary-suite/pano-decor-old_money_estate-daylight-1797685754981-yqwLSAKk2dHo22q5sEATE51hnAD2gU.webp",
+          "panoramaUrl": "https://xxavfkdhdebrqida.public.blob.vercel-storage.com/property-tours/flagship/03-primary-suite/pano-old_money_estate-4k-v2.webp",
           "seamHealed": false,
-          "seamL1Delta": 6.11,
+          "seamL1Delta": 5.73,
           "disclosureLabel": "Virtually Staged · Decor & Furnishings Only · Structure Unchanged"
         }
       ],
@@ -314,9 +314,9 @@ export const FLAGSHIP_SHOWCASE_MANIFEST: {
         "S": "https://xxavfkdhdebrqida.public.blob.vercel-storage.com/property-tours/flagship/04-courtyard/orig-s.jpg",
         "W": "https://xxavfkdhdebrqida.public.blob.vercel-storage.com/property-tours/flagship/04-courtyard/orig-w.jpg"
       },
-      "asIsMasterUrl": "https://xxavfkdhdebrqida.public.blob.vercel-storage.com/property-tours/flagship/flagship-courtyard/pano-as-is-4k-1797686176906-lTpakG8WLLDmDEUd6zE3RmVzNL7edc.webp",
+      "asIsMasterUrl": "https://xxavfkdhdebrqida.public.blob.vercel-storage.com/property-tours/flagship/04-courtyard/pano-as-is-4k-v2.webp",
       "seamHealed": true,
-      "seamL1Delta": 5.45,
+      "seamL1Delta": 5.99,
       "architecturalLedger": {
         "sameRoomVerified": true,
         "confidenceScore": 0.98,
@@ -348,9 +348,9 @@ export const FLAGSHIP_SHOWCASE_MANIFEST: {
           "lighting": "daylight",
           "label": "Real Room (As-Is)",
           "tier": "as_is",
-          "panoramaUrl": "https://xxavfkdhdebrqida.public.blob.vercel-storage.com/property-tours/flagship/flagship-courtyard/pano-as-is-4k-1797686176906-lTpakG8WLLDmDEUd6zE3RmVzNL7edc.webp",
+          "panoramaUrl": "https://xxavfkdhdebrqida.public.blob.vercel-storage.com/property-tours/flagship/04-courtyard/pano-as-is-4k-v2.webp",
           "seamHealed": true,
-          "seamL1Delta": 5.45,
+          "seamL1Delta": 5.99,
           "disclosureLabel": "Verified Real Capture · Unaltered Property Geometry"
         },
         {
@@ -359,9 +359,9 @@ export const FLAGSHIP_SHOWCASE_MANIFEST: {
           "lighting": "daylight",
           "label": "Coastal Outdoor Lounge",
           "tier": "virtual_staging",
-          "panoramaUrl": "https://xxavfkdhdebrqida.public.blob.vercel-storage.com/property-tours/flagship/flagship-courtyard/pano-decor-modern_coastal-daylight-1797686298231-pb6GKLNkKpL57zHARkZb6XU0s2vY7K.webp",
+          "panoramaUrl": "https://xxavfkdhdebrqida.public.blob.vercel-storage.com/property-tours/flagship/04-courtyard/pano-modern_coastal-4k-v2.webp",
           "seamHealed": false,
-          "seamL1Delta": 6.44,
+          "seamL1Delta": 7.1,
           "disclosureLabel": "Virtually Staged · Decor & Furnishings Only · Structure Unchanged"
         },
         {
@@ -370,9 +370,9 @@ export const FLAGSHIP_SHOWCASE_MANIFEST: {
           "lighting": "golden_hour",
           "label": "Mediterranean Twilight Terrace",
           "tier": "virtual_staging",
-          "panoramaUrl": "https://xxavfkdhdebrqida.public.blob.vercel-storage.com/property-tours/flagship/flagship-courtyard/pano-decor-mediterranean_villa-golden_hour-1797686413837-6ojKzgilUrNxjPpiE1qsUaqLuMcG2f.webp",
+          "panoramaUrl": "https://xxavfkdhdebrqida.public.blob.vercel-storage.com/property-tours/flagship/04-courtyard/pano-mediterranean_villa-4k-v2.webp",
           "seamHealed": false,
-          "seamL1Delta": 6.47,
+          "seamL1Delta": 6.89,
           "disclosureLabel": "Virtually Staged · Decor & Furnishings Only · Structure Unchanged"
         }
       ],

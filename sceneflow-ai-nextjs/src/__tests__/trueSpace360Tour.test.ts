@@ -6,12 +6,15 @@ import sharp from 'sharp'
 import { describe, expect, it } from 'vitest'
 import { InteractivePropertyPlayer } from '@/components/property-tours/InteractivePropertyPlayer'
 import {
+  DEFAULT_360_FOV_DEG,
+  computeEffectiveVerticalFovDeg,
   evaluate360Keyframes,
   project360WorldToScreen,
   unproject360ScreenToWorld,
   worldDegToShaderAngles,
 } from '@/lib/propertyTours/camera360Math'
 import {
+  alignDecorPanoramaVerticallyToMaster,
   buildAsIs360SynthesisPrompt,
   buildCenterSeamMaskPng,
   buildDecor360LayerPrompt,
@@ -108,8 +111,8 @@ describe('True-Space 360° — Deterministic Image Geometry & Zero-Seam Pipeline
     expect(data[centerIdx]).toBe(255)
   })
 
-  it('formats 21:9 NB3 panoramas to exact 2:1 WebP via vertical polar padding without horizontal edge cropping', async () => {
-    // Paint bright green vertical bars at far-left (x=0..8) and far-right (x=621..629) of a 21:9 image
+  it('formats 21:9 NB3 full-sphere panoramas directly to true 2:1 WebP without polar squashing or horizontal cropping, and pads only >2.65:1 ribbons', async () => {
+    // Paint bright green vertical bars at far-left (x=0..9) and far-right (x=620..629) of a 21:9 image
     const w = 630
     const h = 270
     const raw = Buffer.alloc(w * h * 3, 80)
@@ -130,7 +133,8 @@ describe('True-Space 360° — Deterministic Image Geometry & Zero-Seam Pipeline
 
     expect(formatted.width).toBe(1024)
     expect(formatted.height).toBe(512)
-    expect(formatted.verticalPaddingPx).toBeGreaterThan(0)
+    // 21:9 full-sphere renders must resample directly to 2:1 (0px polar padding) to avoid 14% vertical squashing
+    expect(formatted.verticalPaddingPx).toBe(0)
 
     // Verify far-left and far-right green markers survived intact (zero horizontal crop!)
     const { data } = await sharp(formatted.webpBuffer)
@@ -142,6 +146,57 @@ describe('True-Space 360° — Deterministic Image Geometry & Zero-Seam Pipeline
     const rightEdgeIdx = (midY * 1024 + 1021) * 3
     expect(data[leftEdgeIdx + 1]).toBeGreaterThan(180)
     expect(data[rightEdgeIdx + 1]).toBeGreaterThan(180)
+
+    // Ultra-wide cylindrical ribbon (>2.65:1) still receives safe polar caps
+    const ribbon = await sharp({
+      create: { width: 900, height: 240, channels: 3, background: { r: 60, g: 120, b: 180 } },
+    })
+      .png()
+      .toBuffer()
+    const formattedRibbon = await formatEquirectangular2To1Webp(ribbon, 1024, 90)
+    expect(formattedRibbon.verticalPaddingPx).toBeGreaterThan(0)
+  })
+
+  it('auto-aligns vertically shifted decor panoramas back to 0px step against the As-Is Master', async () => {
+    const w = 512
+    const h = 256
+    const buildRoomPattern = (shiftDownPx: number) => {
+      const buf = Buffer.alloc(w * h * 3, 210)
+      for (let y = 0; y < h; y++) {
+        const sy = y - shiftDownPx
+        // Architectural horizontal ceiling molding & window lintel bands
+        const isBeam = sy >= 50 && sy <= 62
+        const isLintel = sy >= 100 && sy <= 116
+        const isFloor = sy >= 175
+        for (let x = 0; x < w; x++) {
+          const i = (y * w + x) * 3
+          if (isBeam) {
+            buf[i] = 40
+            buf[i + 1] = 35
+            buf[i + 2] = 30
+          } else if (isLintel) {
+            buf[i] = 25
+            buf[i + 1] = 25
+            buf[i + 2] = 30
+          } else if (isFloor) {
+            buf[i] = 140
+            buf[i + 1] = 110
+            buf[i + 2] = 80
+          }
+        }
+      }
+      return sharp(buf, { raw: { width: w, height: h, channels: 3 } }).webp({ quality: 95 }).toBuffer()
+    }
+
+    const master = await buildRoomPattern(0)
+    const shiftedDecor = await buildRoomPattern(16)
+    const aligned = await alignDecorPanoramaVerticallyToMaster(master, shiftedDecor, 48)
+    expect(aligned.shiftPx).toBeGreaterThanOrEqual(14)
+    expect(aligned.shiftPx).toBeLessThanOrEqual(18)
+
+    // Re-running alignment on the corrected decor yields ~0px residual shift
+    const verified = await alignDecorPanoramaVerticallyToMaster(master, aligned.webpBuffer, 48)
+    expect(Math.abs(verified.shiftPx)).toBeLessThanOrEqual(2)
   })
 })
 
@@ -181,6 +236,36 @@ describe('True-Space 360° — Camera Projection, Keyframes & Prompt Compliance 
       aspect: 16 / 9,
     })
     expect(behind.visible).toBe(false)
+
+    // Aspect-adaptive FOV prevents horizontal fisheye distortion on ultra-wide desktop stages
+    const ultraWideAspect = 2.5
+    const effVFov = computeEffectiveVerticalFovDeg(DEFAULT_360_FOV_DEG, ultraWideAspect)
+    const resultingHFovDeg =
+      (2 * Math.atan(Math.tan(((effVFov * Math.PI) / 180) * 0.5) * ultraWideAspect) * 180) /
+      Math.PI
+    expect(resultingHFovDeg).toBeLessThanOrEqual(99)
+    expect(resultingHFovDeg).toBeGreaterThanOrEqual(85)
+
+    // Projection / unprojection stay bit-exact under aspect-adaptive ultra-wide lens
+    const ultraProj = project360WorldToScreen({
+      yawDeg: 52,
+      pitchDeg: 6,
+      shaderYawRad: cam.yawRad,
+      shaderPitchRad: cam.pitchRad,
+      fovDeg: DEFAULT_360_FOV_DEG,
+      aspect: ultraWideAspect,
+    })
+    expect(ultraProj.visible).toBe(true)
+    const ultraUnproj = unproject360ScreenToWorld({
+      ndcX: (ultraProj.leftPct / 100) * 2 - 1,
+      ndcY: 1 - (ultraProj.topPct / 100) * 2,
+      shaderYawRad: cam.yawRad,
+      shaderPitchRad: cam.pitchRad,
+      fovDeg: DEFAULT_360_FOV_DEG,
+      aspect: ultraWideAspect,
+    })
+    expect(Math.abs(ultraUnproj.yawDeg - 52)).toBeLessThan(0.05)
+    expect(Math.abs(ultraUnproj.pitchDeg - 6)).toBeLessThan(0.05)
   })
 
   it('interpolates 360° walkthrough keyframes cleanly across the ±180° meridian', () => {

@@ -92,7 +92,7 @@ export function TrueSpace360RoomPanel({
   const [previewLayerId, setPreviewLayerId] = useState<string | null>(null)
   const [studioCompareMode, setStudioCompareMode] = useState(false)
   const [studioSplitPct, setStudioSplitPct] = useState(50)
-  const [currentCam, setCurrentCam] = useState({ yawDeg: 0, pitchDeg: 0, fov: 78 })
+  const [currentCam, setCurrentCam] = useState({ yawDeg: 0, pitchDeg: -3, fov: 60 })
 
   // Step 4: Click-to-Place Doorway Portal & Camera Keyframe Editor
   const [placementMode, setPlacementMode] = useState(false)

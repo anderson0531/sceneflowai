@@ -14,8 +14,13 @@ import {
   ZoomOut,
 } from 'lucide-react'
 import {
+  computeEffectiveVerticalFovDeg,
+  DEFAULT_360_FOV_DEG,
+  DEFAULT_360_PITCH_DEG,
   lerpAngleDeg,
+  MAX_360_FOV_DEG,
   maxPitchRadForFov,
+  MIN_360_FOV_DEG,
   project360WorldToScreen,
   shaderAnglesToWorldDeg,
   unproject360ScreenToWorld,
@@ -54,6 +59,8 @@ export interface Room360ViewerProps {
   hintText?: string
   /** Initial starting azimuth in degrees (e.g. doorway entry direction) */
   initialYawDeg?: number
+  /** Initial starting elevation in degrees (default -3° for natural standing human eye level) */
+  initialPitchDeg?: number
   /** Disable initial auto-orbit (default true unless guided/compare/placement active) */
   defaultAutoOrbit?: boolean
   /** Programmatic smooth camera target (e.g. Jump to 180° Seam QA or Guided Walkthrough keyframes) */
@@ -182,6 +189,7 @@ export function Room360Viewer({
   enableWheelZoom = true,
   hintText,
   initialYawDeg = 0,
+  initialPitchDeg = DEFAULT_360_PITCH_DEG,
   defaultAutoOrbit = true,
   targetCamera = null,
   guidedCamera = null,
@@ -207,7 +215,7 @@ export function Room360Viewer({
   const [glReady, setGlReady] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [autoOrbit, setAutoOrbit] = useState(defaultAutoOrbit && !placementMode)
-  const [fov, setFov] = useState(78)
+  const [fov, setFov] = useState(DEFAULT_360_FOV_DEG)
   const [headingDeg, setHeadingDeg] = useState(() => Math.round(((initialYawDeg % 360) + 360) % 360))
   const [internalSplitPct, setInternalSplitPct] = useState(50)
   const [draggingSplit, setDraggingSplit] = useState(false)
@@ -225,12 +233,12 @@ export function Room360Viewer({
     [onSplitPercentChange]
   )
 
-  const initialShaderAngles = worldDegToShaderAngles(initialYawDeg, 0)
+  const initialShaderAngles = worldDegToShaderAngles(initialYawDeg, initialPitchDeg)
 
   const stateRef = useRef({
     yaw: initialShaderAngles.yawRad,
     pitch: initialShaderAngles.pitchRad,
-    fov: 78,
+    fov: DEFAULT_360_FOV_DEG,
     velYaw: 0,
     velPitch: 0,
     autoOrbit: defaultAutoOrbit && !placementMode,
@@ -261,7 +269,7 @@ export function Room360Viewer({
     // Touch pinch tracking
     pointers: new Map<number, { x: number; y: number }>(),
     pinchStartDist: 0,
-    pinchStartFov: 78,
+    pinchStartFov: DEFAULT_360_FOV_DEG,
     aspect: 16 / 9,
   })
 
@@ -379,7 +387,7 @@ export function Room360Viewer({
     const target = worldDegToShaderAngles(guidedCamera.yawDeg, guidedCamera.pitchDeg)
     stateRef.current.yaw = target.yawRad
     stateRef.current.pitch = target.pitchRad
-    stateRef.current.fov = Math.max(45, Math.min(100, guidedCamera.fov))
+    stateRef.current.fov = Math.max(MIN_360_FOV_DEG, Math.min(MAX_360_FOV_DEG, guidedCamera.fov))
     stateRef.current.autoOrbit = false
   }, [guidedCamera])
 
@@ -535,7 +543,8 @@ export function Room360Viewer({
       gl.uniform1f(uSplitX, stateRef.current.splitX)
       gl.uniform1f(uYaw, stateRef.current.yaw)
       gl.uniform1f(uPitch, stateRef.current.pitch)
-      gl.uniform1f(uFov, stateRef.current.fov)
+      const effectiveVFov = computeEffectiveVerticalFovDeg(stateRef.current.fov, aspect)
+      gl.uniform1f(uFov, effectiveVFov)
       gl.uniform1f(uAspect, aspect)
       gl.drawArrays(gl.TRIANGLES, 0, 6)
 
@@ -710,7 +719,10 @@ export function Room360Viewer({
       const pts = Array.from(stateRef.current.pointers.values())
       const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y)
       const scale = stateRef.current.pinchStartDist / Math.max(10, dist)
-      const nextFov = Math.max(45, Math.min(100, stateRef.current.pinchStartFov * scale))
+      const nextFov = Math.max(
+        MIN_360_FOV_DEG,
+        Math.min(MAX_360_FOV_DEG, stateRef.current.pinchStartFov * scale)
+      )
       stateRef.current.fov = nextFov
       setFov(Math.round(nextFov))
       return
@@ -723,7 +735,7 @@ export function Room360Viewer({
     stateRef.current.lastY = e.clientY
     stateRef.current.dragDistance += Math.hypot(dx, dy)
 
-    const sensitivity = (stateRef.current.fov / 78) * 0.0042
+    const sensitivity = (stateRef.current.fov / DEFAULT_360_FOV_DEG) * 0.0042
     const dYaw = -dx * sensitivity
     const dPitch = dy * sensitivity
 
@@ -770,7 +782,9 @@ export function Room360Viewer({
     if (!canvas) return
     const onNativeWheel = (e: WheelEvent) => {
       e.preventDefault()
-      setFov((prev) => Math.max(45, Math.min(100, prev + (e.deltaY > 0 ? 4 : -4))))
+      setFov((prev) =>
+        Math.max(MIN_360_FOV_DEG, Math.min(MAX_360_FOV_DEG, prev + (e.deltaY > 0 ? 4 : -4)))
+      )
     }
     canvas.addEventListener('wheel', onNativeWheel, { passive: false })
     return () => canvas.removeEventListener('wheel', onNativeWheel)
@@ -796,12 +810,12 @@ export function Room360Viewer({
       fromPitchDeg: cur.pitchDeg,
       fromFov: stateRef.current.fov,
       toYawDeg: initialYawDeg,
-      toPitchDeg: 0,
-      toFov: 78,
+      toPitchDeg: initialPitchDeg,
+      toFov: DEFAULT_360_FOV_DEG,
       startedAt: performance.now(),
       durationMs: 500,
     }
-    setFov(78)
+    setFov(DEFAULT_360_FOV_DEG)
   }
 
   const handleJumpToSeam = () => {
@@ -812,8 +826,8 @@ export function Room360Viewer({
       fromPitchDeg: cur.pitchDeg,
       fromFov: stateRef.current.fov,
       toYawDeg: 180,
-      toPitchDeg: 0,
-      toFov: 74,
+      toPitchDeg: initialPitchDeg,
+      toFov: DEFAULT_360_FOV_DEG,
       startedAt: performance.now(),
       durationMs: 600,
     }
@@ -994,7 +1008,7 @@ export function Room360Viewer({
             </button>
             <button
               type="button"
-              onClick={() => setFov((f) => Math.max(45, f - 8))}
+              onClick={() => setFov((f) => Math.max(MIN_360_FOV_DEG, f - 6))}
               className="p-2 rounded-full bg-black/65 backdrop-blur-md border border-white/15 text-white hover:bg-black/80"
               title="Zoom in"
             >
@@ -1002,7 +1016,7 @@ export function Room360Viewer({
             </button>
             <button
               type="button"
-              onClick={() => setFov((f) => Math.min(100, f + 8))}
+              onClick={() => setFov((f) => Math.min(MAX_360_FOV_DEG, f + 6))}
               className="p-2 rounded-full bg-black/65 backdrop-blur-md border border-white/15 text-white hover:bg-black/80"
               title="Zoom out"
             >
@@ -1050,7 +1064,7 @@ export function Room360Viewer({
           </button>
           <button
             type="button"
-            onClick={() => setFov((f) => Math.max(45, f - 8))}
+            onClick={() => setFov((f) => Math.max(MIN_360_FOV_DEG, f - 6))}
             className="p-1.5 rounded-full hover:bg-white/15"
             aria-label="Zoom in 360°"
             title="Zoom in"
@@ -1059,7 +1073,7 @@ export function Room360Viewer({
           </button>
           <button
             type="button"
-            onClick={() => setFov((f) => Math.min(100, f + 8))}
+            onClick={() => setFov((f) => Math.min(MAX_360_FOV_DEG, f + 6))}
             className="p-1.5 rounded-full hover:bg-white/15"
             aria-label="Zoom out 360°"
             title="Zoom out"

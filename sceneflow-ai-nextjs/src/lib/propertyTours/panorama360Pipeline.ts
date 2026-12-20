@@ -198,13 +198,18 @@ export interface FormattedEquirectangularResult {
 }
 
 /**
- * Convert a Nano Banana 3 panorama (e.g. native `21:9` ~2.333:1 or `2:1`) into an
- * exact distortion-free `2:1` WebGL-ready equirectangular WebP (`4096×2048` default).
+ * Convert a Nano Banana 3 full-sphere equirectangular panorama (native `21:9` ~2.333:1 or `2:1`)
+ * into an exact `2:1` WebGL-ready equirectangular WebP (`4096×2048` default).
  *
- * CRITICAL: NEVER uses horizontal `fit: 'cover'` cropping on wide panoramas because
- * slicing left/right edges destroys the 0°/360° wrap seam! Instead, wide outputs
- * (`aspect > 2.01`) are vertically padded at the zenith (ceiling) and nadir (floor)
- * with smooth edge-sampled bands matching ceiling/floor colors.
+ * CRITICAL GEOMETRY RULES:
+ * 1. NEVER use horizontal `fit: 'cover'` cropping (slicing left/right edges destroys the 0°/360° wrap seam).
+ * 2. Because Nano Banana 3 renders the complete 360° × 180° sphere (ceiling zenith to floor nadir)
+ *    across the full height of its `21:9` output, standard wide equirectangular outputs
+ *    (`1.95 <= ratio <= 2.65`) MUST be resampled directly to `2:1` (`fit: 'fill'`, Lanczos3).
+ *    Vertically padding `21:9` to `2:1` compresses room height by 14.3%, bends straight horizontal
+ *    door/window edges in WebGL rectilinear projection, and causes double-padding vertical drift
+ *    when decor layers edit the master.
+ * 3. Only ultra-wide partial-FOV cylindrical ribbons (`ratio > 2.65`) receive smooth zenith/nadir caps.
  */
 export async function formatEquirectangular2To1Webp(
   imageBuffer: Buffer,
@@ -222,10 +227,8 @@ export async function formatEquirectangular2To1Webp(
   let equirectPng: Buffer
   let verticalPaddingPx = 0
 
-  if (ratio > 2.01) {
-    // Wide output (e.g., Vertex 21:9 = 2.333:1): preserve 100% of horizontal 360° span!
-    // Resize width cleanly to safeTargetW while keeping vertical aspect exact, then fill
-    // top (zenith) and bottom (nadir) polar caps smoothly to reach exact 2:1.
+  if (ratio > 2.65) {
+    // Ultra-wide cylindrical ribbon (>2.65:1): preserve 100% of horizontal 360° span and cap poles
     const scaledH = Math.min(safeTargetH, Math.max(16, Math.round(safeTargetW / ratio)))
     const totalPad = safeTargetH - scaledH
     const topPad = Math.floor(totalPad / 2)
@@ -282,7 +285,7 @@ export async function formatEquirectangular2To1Webp(
     } else {
       equirectPng = scaledCenter
     }
-  } else if (ratio < 1.99) {
+  } else if (ratio < 1.95) {
     // Slightly taller than 2:1 (e.g. 16:9): trim ONLY top/bottom polar margins symmetrically,
     // NEVER cropping horizontally so the 0°/360° wrap stays intact.
     const targetSrcH = Math.max(16, Math.round(srcW / 2))
@@ -293,6 +296,8 @@ export async function formatEquirectangular2To1Webp(
       .png()
       .toBuffer()
   } else {
+    // Full-sphere 21:9 or 2:1 equirectangular render: preserve 100% of both horizontal 360°
+    // span and vertical 180° height with zero polar squashing or edge cropping.
     equirectPng = await sharp(imageBuffer)
       .resize(safeTargetW, safeTargetH, { fit: 'fill', kernel: sharp.kernel.lanczos3 })
       .png()
@@ -309,6 +314,119 @@ export async function formatEquirectangular2To1Webp(
     height: safeTargetH,
     kb: Math.round(webpBuffer.length / 1024),
     verticalPaddingPx,
+  }
+}
+
+/**
+ * Measure and correct any small vertical pixel shift between a generated 2:1 Decor Layer
+ * and its room's As-Is 360° Reality Master by correlating the upper-wall / ceiling
+ * architectural band (y ∈ 12%..56%) where permanent structure never changes.
+ */
+export async function alignDecorPanoramaVerticallyToMaster(
+  masterBuffer: Buffer,
+  decorBuffer: Buffer,
+  maxShiftPx: number = 180
+): Promise<{ webpBuffer: Buffer; shiftPx: number; meanAbsError: number }> {
+  const meta = await sharp(decorBuffer).metadata()
+  const targetW = meta.width ?? 4096
+  const targetH = meta.height ?? 2048
+
+  const probeW = 512
+  const probeH = 512
+  const [baseGray, decGray] = await Promise.all([
+    sharp(masterBuffer).resize(probeW, probeH, { fit: 'fill' }).grayscale().raw().toBuffer(),
+    sharp(decorBuffer).resize(probeW, probeH, { fit: 'fill' }).grayscale().raw().toBuffer(),
+  ])
+
+  const maxDyProbe = Math.min(80, Math.max(4, Math.round((maxShiftPx / targetH) * probeH)))
+  let bestDy = 0
+  let bestErr = Number.POSITIVE_INFINITY
+  const yStart = Math.round(probeH * 0.14)
+  const yEnd = Math.round(probeH * 0.56)
+
+  for (let dy = -maxDyProbe; dy <= maxDyProbe; dy++) {
+    let err = 0
+    let cnt = 0
+    for (let y = yStart; y < yEnd; y += 2) {
+      const y2 = y + dy
+      if (y2 < 2 || y2 >= probeH - 2) continue
+      const rowA = y * probeW
+      const rowAPrev = (y - 2) * probeW
+      const rowB = y2 * probeW
+      const rowBPrev = (y2 - 2) * probeW
+      for (let x = 0; x < probeW; x += 4) {
+        const intDiff = Math.abs(baseGray[rowA + x] - decGray[rowB + x])
+        const gradA = baseGray[rowA + x] - baseGray[rowAPrev + x]
+        const gradB = decGray[rowB + x] - decGray[rowBPrev + x]
+        const gradDiff = Math.abs(gradA - gradB)
+        // Weight vertical architectural edge alignment heavily so golden-hour/twilight shifts still lock to 0px
+        err += intDiff * 0.35 + gradDiff * 0.65
+        cnt++
+      }
+    }
+    if (cnt > 0) {
+      const mean = err / cnt
+      if (mean < bestErr) {
+        bestErr = mean
+        bestDy = dy
+      }
+    }
+  }
+
+  const shiftPx = Math.round((bestDy / probeH) * targetH)
+  if (Math.abs(shiftPx) < 3) {
+    return { webpBuffer: decorBuffer, shiftPx: 0, meanAbsError: Number(bestErr.toFixed(2)) }
+  }
+
+  // Extract aligned region and fill the small exposed zenith/nadir edge cleanly
+  const absShift = Math.min(Math.floor(targetH * 0.15), Math.abs(shiftPx))
+  const extractTop = shiftPx > 0 ? absShift : 0
+  const extractH = targetH - absShift
+  const core = await sharp(decorBuffer)
+    .extract({ left: 0, top: extractTop, width: targetW, height: extractH })
+    .png()
+    .toBuffer()
+
+  const edgeStripH = Math.min(8, Math.max(2, Math.floor(extractH * 0.01)))
+  const padEdge = await sharp(core)
+    .extract({
+      left: 0,
+      top: shiftPx > 0 ? extractH - edgeStripH : 0,
+      width: targetW,
+      height: edgeStripH,
+    })
+    .resize(targetW, absShift, { fit: 'fill', kernel: sharp.kernel.cubic })
+    .blur(4)
+    .png()
+    .toBuffer()
+
+  const composites: sharp.OverlayOptions[] =
+    shiftPx > 0
+      ? [
+          { input: core, left: 0, top: 0 },
+          { input: padEdge, left: 0, top: extractH },
+        ]
+      : [
+          { input: padEdge, left: 0, top: 0 },
+          { input: core, left: 0, top: absShift },
+        ]
+
+  const alignedWebp = await sharp({
+    create: {
+      width: targetW,
+      height: targetH,
+      channels: 4,
+      background: { r: 24, g: 24, b: 28, alpha: 1 },
+    },
+  })
+    .composite(composites)
+    .webp({ quality: 88, effort: 4 })
+    .toBuffer()
+
+  return {
+    webpBuffer: alignedWebp,
+    shiftPx,
+    meanAbsError: Number(bestErr.toFixed(2)),
   }
 }
 
@@ -337,7 +455,7 @@ export function buildAsIs360SynthesisPrompt(args: {
   const lines: string[] = [
     `Photorealistic AS-IS 360-degree equirectangular real estate interior panorama of the ${args.room.name}, reconstructed strictly from the attached real property photographs taken from the center of the room at eye level (~5 ft / 1.5m).`,
     'STRICT REALITY FIDELITY (MLS / AB 723 COMPLIANT): Do NOT redesign, remodel, add luxury finishes, swap furniture, or invent rooms. Preserve the EXACT existing walls, windows, exterior views through every window, doors, ceiling height/beams/lights, flooring material and plank direction, cabinetry, fixtures, and existing furnishings visible in the reference photographs.',
-    'EQUIRECTANGULAR SPHERICAL PROJECTION: Strictly level horizon along the exact vertical centerline (50% height). Full 360° horizontal wrap where the left edge (0°) and right edge (360°) match seamlessly in wall color, molding, floor planks, ceiling lines, and lighting with ZERO vertical seam discontinuity.',
+    'EQUIRECTANGULAR SPHERICAL PROJECTION & TRUE HUMAN EYE-LEVEL PERSPECTIVE: Camera MUST be level at natural human standing eye height (~5.0 ft / 1.5m above the floor — NEVER elevated, ceiling-mounted, or top-down). Place the strictly level horizon along the exact vertical centerline (y=50%): standard 8-foot doors, glass sliders, and wall cabinetry must rise naturally ABOVE y=50%, while furniture and floor planes sit comfortably BELOW y=50% with true realistic height-to-width proportions. Full 360° horizontal wrap where the left edge (0°) and right edge (360°) match seamlessly with ZERO vertical seam discontinuity.',
     'SPATIAL AZIMUTH MAPPING:',
     ...photoMappingLines,
   ]
@@ -868,7 +986,30 @@ export async function generateDecorLayer360(args: {
     }
   }
 
-  const formatted = await formatEquirectangular2To1Webp(workingBuf, 4096, 88)
+  let formatted = await formatEquirectangular2To1Webp(workingBuf, 4096, 88)
+
+  // Deterministic vertical alignment lock against the As-Is Master so live 360° Before/After
+  // Compare Curtain always has 0px vertical step across walls, ceilings, and window frames.
+  try {
+    const masterRes = await fetch(args.asIsMasterUrl)
+    if (masterRes.ok) {
+      const masterBuf = Buffer.from(await masterRes.arrayBuffer())
+      const aligned = await alignDecorPanoramaVerticallyToMaster(masterBuf, formatted.webpBuffer)
+      if (Math.abs(aligned.shiftPx) >= 3) {
+        formatted = {
+          ...formatted,
+          webpBuffer: aligned.webpBuffer,
+          kb: Math.round(aligned.webpBuffer.length / 1024),
+        }
+      }
+    }
+  } catch (alignErr) {
+    console.warn(
+      '[True-Space 360 Decor] Vertical alignment check skipped:',
+      alignErr instanceof Error ? alignErr.message : String(alignErr)
+    )
+  }
+
   const blob = await put(
     `property-tours/${args.tourId}/${args.room.id}/pano-decor-${args.style}-${lighting}-${Date.now()}.webp`,
     formatted.webpBuffer,

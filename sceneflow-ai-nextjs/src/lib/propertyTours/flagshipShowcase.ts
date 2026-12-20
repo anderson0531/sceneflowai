@@ -109,12 +109,12 @@ const FLAGSHIP_ROOM_CONFIGS: FlagshipRoomConfig[] = [
       },
     ],
     tourKeyframes: [
-      { timeSec: 0, yawDeg: -8, pitchDeg: 2, fov: 78 },
-      { timeSec: 9, yawDeg: 45, pitchDeg: 8, fov: 76 },
-      { timeSec: 18, yawDeg: 95, pitchDeg: 0, fov: 76 },
-      { timeSec: 27, yawDeg: -145, pitchDeg: 0, fov: 78 },
-      { timeSec: 34, yawDeg: -82, pitchDeg: -2, fov: 76 },
-      { timeSec: 38, yawDeg: 0, pitchDeg: 0, fov: 78 },
+      { timeSec: 0, yawDeg: -8, pitchDeg: -3, fov: 60 },
+      { timeSec: 9, yawDeg: 45, pitchDeg: 2, fov: 58 },
+      { timeSec: 18, yawDeg: 95, pitchDeg: -2, fov: 58 },
+      { timeSec: 27, yawDeg: -145, pitchDeg: -3, fov: 60 },
+      { timeSec: 34, yawDeg: -82, pitchDeg: -3, fov: 58 },
+      { timeSec: 38, yawDeg: 0, pitchDeg: -3, fov: 60 },
     ],
     highlights: [
       {
@@ -184,11 +184,11 @@ const FLAGSHIP_ROOM_CONFIGS: FlagshipRoomConfig[] = [
       },
     ],
     tourKeyframes: [
-      { timeSec: 0, yawDeg: 0, pitchDeg: -2, fov: 78 },
-      { timeSec: 10, yawDeg: 85, pitchDeg: 0, fov: 76 },
-      { timeSec: 20, yawDeg: 175, pitchDeg: -2, fov: 76 },
-      { timeSec: 28, yawDeg: -90, pitchDeg: 0, fov: 78 },
-      { timeSec: 34, yawDeg: 0, pitchDeg: 0, fov: 78 },
+      { timeSec: 0, yawDeg: 0, pitchDeg: -3, fov: 60 },
+      { timeSec: 10, yawDeg: 85, pitchDeg: -2, fov: 58 },
+      { timeSec: 20, yawDeg: 175, pitchDeg: -3, fov: 58 },
+      { timeSec: 28, yawDeg: -90, pitchDeg: -2, fov: 60 },
+      { timeSec: 34, yawDeg: 0, pitchDeg: -3, fov: 60 },
     ],
     highlights: [
       {
@@ -268,11 +268,11 @@ const FLAGSHIP_ROOM_CONFIGS: FlagshipRoomConfig[] = [
       },
     ],
     tourKeyframes: [
-      { timeSec: 0, yawDeg: 6, pitchDeg: 4, fov: 78 },
-      { timeSec: 10, yawDeg: 88, pitchDeg: 0, fov: 76 },
-      { timeSec: 20, yawDeg: 175, pitchDeg: 0, fov: 76 },
-      { timeSec: 28, yawDeg: -85, pitchDeg: 0, fov: 78 },
-      { timeSec: 32, yawDeg: 0, pitchDeg: 2, fov: 78 },
+      { timeSec: 0, yawDeg: 6, pitchDeg: -2, fov: 60 },
+      { timeSec: 10, yawDeg: 88, pitchDeg: -2, fov: 58 },
+      { timeSec: 20, yawDeg: 175, pitchDeg: -2, fov: 58 },
+      { timeSec: 28, yawDeg: -85, pitchDeg: -2, fov: 60 },
+      { timeSec: 32, yawDeg: 0, pitchDeg: -2, fov: 60 },
     ],
     highlights: [
       {
@@ -352,11 +352,11 @@ const FLAGSHIP_ROOM_CONFIGS: FlagshipRoomConfig[] = [
       },
     ],
     tourKeyframes: [
-      { timeSec: 0, yawDeg: 0, pitchDeg: 2, fov: 78 },
-      { timeSec: 10, yawDeg: 90, pitchDeg: 0, fov: 76 },
-      { timeSec: 20, yawDeg: 180, pitchDeg: 0, fov: 76 },
-      { timeSec: 28, yawDeg: -88, pitchDeg: -2, fov: 76 },
-      { timeSec: 32, yawDeg: 0, pitchDeg: 2, fov: 78 },
+      { timeSec: 0, yawDeg: 0, pitchDeg: -2, fov: 60 },
+      { timeSec: 10, yawDeg: 90, pitchDeg: -2, fov: 58 },
+      { timeSec: 20, yawDeg: 180, pitchDeg: -2, fov: 58 },
+      { timeSec: 28, yawDeg: -88, pitchDeg: -3, fov: 58 },
+      { timeSec: 32, yawDeg: 0, pitchDeg: -2, fov: 60 },
     ],
     highlights: [
       {

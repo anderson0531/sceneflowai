@@ -9,15 +9,35 @@
 
 import type { PropertyRoom360Keyframe } from './types'
 
-export const PITCH_CLAMP_DEG = 68
+export const PITCH_CLAMP_DEG = 64
 export const PITCH_CLAMP_RAD = (PITCH_CLAMP_DEG * Math.PI) / 180
 
+/** Architectural eye-level 360° camera defaults (natural ~20–24mm full-frame equivalent, never fisheye). */
+export const DEFAULT_360_FOV_DEG = 60
+export const MIN_360_FOV_DEG = 38
+export const MAX_360_FOV_DEG = 74
+export const DEFAULT_360_PITCH_DEG = -3
+
 /**
- * Dynamic vertical pitch clamp keeping the entire viewport strictly inside the crisp
- * ±75° unpadded band of 21:9 -> 2:1 polar-padded equirectangular panoramas.
+ * Aspect-adaptive vertical FOV keeping horizontal FOV in realistic architectural lens
+ * territory (~72°–98° at default zoom) so ultra-wide desktop containers never stretch
+ * rooms horizontally or squash ceiling/door proportions into a fisheye pancake.
+ */
+export function computeEffectiveVerticalFovDeg(fovDeg: number, aspect: number): number {
+  const clampedFov = Math.max(30, Math.min(85, fovDeg))
+  const safeAspect = Math.max(0.5, aspect)
+  const maxHorizontalFovDeg = Math.min(104, clampedFov * 1.62)
+  const tanHalfMaxH = Math.tan(degToRad(maxHorizontalFovDeg) * 0.5)
+  const maxVFovForAspect = radToDeg(2 * Math.atan(tanHalfMaxH / safeAspect))
+  return Math.max(32, Math.min(clampedFov, maxVFovForAspect))
+}
+
+/**
+ * Dynamic vertical pitch clamp keeping the viewport cleanly inside the full-sphere
+ * 2:1 equirectangular poles while still allowing comfortable floor-to-ceiling inspection.
  */
 export function maxPitchRadForFov(fovDeg: number): number {
-  const safeDeg = Math.max(18, Math.min(55, 75 - fovDeg * 0.5))
+  const safeDeg = Math.max(40, Math.min(62, 86 - fovDeg * 0.45))
   return (safeDeg * Math.PI) / 180
 }
 
@@ -70,7 +90,8 @@ export function unproject360ScreenToWorld(args: {
   fovDeg: number
   aspect: number
 }): { yawDeg: number; pitchDeg: number } {
-  const tanHalfFov = Math.tan(degToRad(args.fovDeg) * 0.5)
+  const effectiveVFov = computeEffectiveVerticalFovDeg(args.fovDeg, args.aspect)
+  const tanHalfFov = Math.tan(degToRad(effectiveVFov) * 0.5)
   let dx = args.ndcX * args.aspect * tanHalfFov
   let dy = args.ndcY * tanHalfFov
   let dz = -1
@@ -139,7 +160,8 @@ export function project360WorldToScreen(args: {
     return { visible: false, leftPct: -100, topPct: -100 }
   }
 
-  const tanHalfFov = Math.tan(degToRad(args.fovDeg) * 0.5)
+  const effectiveVFov = computeEffectiveVerticalFovDeg(args.fovDeg, args.aspect)
+  const tanHalfFov = Math.tan(degToRad(effectiveVFov) * 0.5)
   const ndcX = cx / (-cz * Math.max(0.1, args.aspect) * tanHalfFov)
   const ndcY = cyCam / (-cz * tanHalfFov)
 

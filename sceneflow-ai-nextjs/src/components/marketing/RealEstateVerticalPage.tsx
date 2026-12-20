@@ -473,7 +473,7 @@ export function RealEstateVerticalPage() {
             </div>
           </div>
 
-          <div className="overflow-hidden rounded-2xl border border-cyan-500/30 bg-black shadow-2xl h-[360px] sm:h-[490px]">
+          <div className="overflow-hidden rounded-2xl border border-cyan-500/30 bg-black shadow-2xl h-[400px] sm:h-[540px] lg:h-[600px]">
             <Room360Viewer
               panoramaUrl={activePanoramaUrl}
               comparePanoramaUrl={isShowingModified ? activeAsIsUrl : null}

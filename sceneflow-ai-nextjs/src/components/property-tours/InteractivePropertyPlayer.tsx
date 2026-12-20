@@ -2921,7 +2921,7 @@ export function InteractivePropertyPlayer({
           className={`relative w-full overflow-hidden bg-slate-950 select-none ${
             isEmbed
               ? 'h-full min-h-[240px]'
-              : 'aspect-[4/3] sm:aspect-video min-h-[250px] sm:min-h-[360px] max-h-[68vh] mx-auto'
+              : 'aspect-[4/3] sm:aspect-video min-h-[250px] sm:min-h-[380px] max-h-[74vh] mx-auto'
           } ${compareMode ? 'cursor-ew-resize touch-none' : ''}`}
         >
           {/* True-Space 360° Equirectangular Room Stage (z-10 so Authenticity HUD, Compare, and Agent PiP stay live above!) */}
