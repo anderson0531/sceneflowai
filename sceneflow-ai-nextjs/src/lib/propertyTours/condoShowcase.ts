@@ -72,6 +72,12 @@ const CONDO_ROOM_CONFIGS: CondoRoomConfig[] = [
         yawDeg: -22,
         pitchDeg: -4,
         label: 'Step Out: Private Covered Balcony',
+        labelsByLanguage: {
+          en: 'Step Out: Private Covered Balcony',
+          es: 'Salir: Balcón Privado Cubierto',
+          ja: '外へ出る：専用バルコニー',
+          th: 'ออกสู่ระเบียงส่วนตัว',
+        },
         targetRoomId: 'condo-balcony',
         targetEntryYawDeg: 0,
       },
@@ -81,6 +87,12 @@ const CONDO_ROOM_CONFIGS: CondoRoomConfig[] = [
         yawDeg: -82,
         pitchDeg: -4,
         label: 'Walk Into Updated Quartz Kitchen',
+        labelsByLanguage: {
+          en: 'Walk Into Updated Quartz Kitchen',
+          es: 'Entrar a la Cocina de Cuarzo',
+          ja: 'クォーツキッチンへ移動',
+          th: 'เดินเข้าห้องครัวหินควอตซ์',
+        },
         targetRoomId: 'condo-kitchen',
         targetEntryYawDeg: 0,
       },
@@ -90,6 +102,12 @@ const CONDO_ROOM_CONFIGS: CondoRoomConfig[] = [
         yawDeg: 112,
         pitchDeg: -4,
         label: 'Hallway to Primary Bedroom',
+        labelsByLanguage: {
+          en: 'Hallway to Primary Bedroom',
+          es: 'Pasillo al Dormitorio Principal',
+          ja: '主寝室へ移動',
+          th: 'ทางเดินไปห้องนอนหลัก',
+        },
         targetRoomId: 'condo-primary',
         targetEntryYawDeg: 0,
       },
@@ -169,6 +187,12 @@ const CONDO_ROOM_CONFIGS: CondoRoomConfig[] = [
         yawDeg: 86,
         pitchDeg: -4,
         label: 'Return to Living Room & Balcony',
+        labelsByLanguage: {
+          en: 'Return to Living Room & Balcony',
+          es: 'Volver a la Sala y Balcón',
+          ja: 'リビング・バルコニーへ戻る',
+          th: 'กลับสู่ห้องนั่งเล่นและระเบียง',
+        },
         targetRoomId: 'condo-living',
         targetEntryYawDeg: 20,
       },
@@ -248,6 +272,12 @@ const CONDO_ROOM_CONFIGS: CondoRoomConfig[] = [
         yawDeg: 155,
         pitchDeg: -4,
         label: 'Return to Living Room',
+        labelsByLanguage: {
+          en: 'Return to Living Room',
+          es: 'Volver a la Sala',
+          ja: 'リビングルームへ戻る',
+          th: 'กลับสู่ห้องนั่งเล่น',
+        },
         targetRoomId: 'condo-living',
         targetEntryYawDeg: -25,
       },
@@ -288,6 +318,12 @@ const CONDO_ROOM_CONFIGS: CondoRoomConfig[] = [
         yawDeg: 180,
         pitchDeg: -4,
         label: 'Step Inside: Open Living Room',
+        labelsByLanguage: {
+          en: 'Step Inside: Open Living Room',
+          es: 'Entrar: Sala Abierta',
+          ja: '室内へ：オープンリビング',
+          th: 'ก้าวเข้าสู่ห้องนั่งเล่น',
+        },
         targetRoomId: 'condo-living',
         targetEntryYawDeg: 180,
       },
@@ -303,6 +339,45 @@ const CONDO_ROOM_CONFIGS: CondoRoomConfig[] = [
   },
 ]
 
+const CONDO_DECOR_LABELS_BY_NAME: Record<string, Partial<Record<PropertyLanguageCode, string>>> = {
+  'Real Room (As-Is)': {
+    en: 'Real Room (As-Is)',
+    es: 'Habitación Real (Tal Cual)',
+    ja: '実写ルーム（現状）',
+    th: 'ห้องจริง (สภาพเดิม)',
+  },
+  'Virtual Declutter (Empty)': {
+    en: 'Virtual Declutter (Empty)',
+    es: 'Despeje Virtual (Vacío)',
+    ja: 'バーチャル空室（整理済）',
+    th: 'ห้องเปล่าเสมือนจริง',
+  },
+  'Bright Modern Condo': {
+    en: 'Bright Modern Condo',
+    es: 'Condominio Moderno Luminoso',
+    ja: '明るいモダン・コンド',
+    th: 'คอนโดโมเดิร์นโปร่งสว่าง',
+  },
+  'Scandinavian Clean': {
+    en: 'Scandinavian Clean',
+    es: 'Escandinavo Limpio',
+    ja: '北欧クリーン・ミニマル',
+    th: 'สแกนดิเนเวียนคลีน',
+  },
+  'Warm Transitional': {
+    en: 'Warm Transitional',
+    es: 'Transicional Cálido',
+    ja: 'ウォーム・トランジショナル',
+    th: 'วอร์มทรานซิชันนัล',
+  },
+  'Cozy Café Balcony': {
+    en: 'Cozy Café Balcony',
+    es: 'Balcón Café Acogedor',
+    ja: 'カフェ風バルコニー',
+    th: 'ระเบียงคาเฟ่อบอุ่น',
+  },
+}
+
 function buildCondoRoomFromManifest(
   cfg: CondoRoomConfig,
   manifestRoom: CondoManifestRoomEntry | undefined,
@@ -317,6 +392,7 @@ function buildCondoRoomFromManifest(
     lighting: layer.lighting,
     tier: layer.tier,
     label: layer.label,
+    labelsByLanguage: CONDO_DECOR_LABELS_BY_NAME[layer.label],
     panoramaUrl: layer.panoramaUrl,
     seamHealed: layer.seamHealed,
     seamL1Delta: layer.seamL1Delta,

@@ -44,6 +44,13 @@ import {
 } from '@/lib/propertyTours/hostingPolicy'
 import { resolveViewNarration } from '@/lib/propertyTours/tourNarration'
 import {
+  getPlayerStrings,
+  localize360DecorLayerLabel,
+  localize360DisclosureLabel,
+  localize360HotspotLabel,
+  localizeTenureLabel,
+} from '@/lib/propertyTours/playerI18n'
+import {
   createDefaultRoom,
   getDefaultDisclosureForTier,
   getPropertyStyleTier,
@@ -874,5 +881,66 @@ describe('$185K 4-Room Urban Condo True-Space 360° Showcase (/tour/condo)', () 
     expect(html).toContain('data-testid="decor-360-strip"')
     expect(html).toContain('data-testid="inspect-source-photos-btn"')
     expect(html).toContain('Verified Real Capture · 360° As-Is')
+  })
+
+  it('localizes all True-Space 360° UI chrome, room names, perspectives, decor pills, tenure & doorway portals across ES / JA / TH with zero English leaks', () => {
+    const condo = buildPublicDemoPropertyTourDTO('condo')
+    const flagship = buildPublicDemoPropertyTourDTO('flagship')
+
+    for (const lang of ['es', 'ja', 'th'] as const) {
+      const strings = getPlayerStrings(lang)
+      expect(strings.stage.verified360AsIs).not.toContain('Verified Real Capture')
+      expect(strings.stage.sourcePhotosFull).not.toContain('Source Photos')
+      expect(strings.stage.decor360Prefix).not.toContain('360° Decor')
+      expect(strings.stage.mode360Live).not.toContain('360° Live')
+      expect(strings.stage.compare360BeforeAfter).not.toContain('Before/After')
+      expect(localizeTenureLabel('Condominium', lang)).not.toBe('Condominium')
+      expect(localizeTenureLabel('Fee Simple', lang)).not.toBe('Fee Simple')
+
+      for (const tour of [condo, flagship]) {
+        for (const room of tour.rooms) {
+          expect(strings.demoRoomNames[room.id], `Missing ${lang} room name for ${room.id}`).toBeTruthy()
+          expect(strings.demoRoomNames[room.id]).not.toBe(room.name)
+          for (const dir of ['N', 'E', 'S', 'W'] as const) {
+            expect(
+              strings.demoPerspectiveLabels[room.id]?.[dir],
+              `Missing ${lang} ${dir} perspective label for ${room.id}`
+            ).toBeTruthy()
+          }
+          for (const layer of room.room360?.decorLayers ?? []) {
+            const locLabel = localize360DecorLayerLabel(layer, lang)
+            expect(locLabel).toBeTruthy()
+            expect(locLabel).not.toMatch(/Real Room|Virtual Declutter|Bright Modern Condo|Scandinavian Clean|Cozy Café Balcony/i)
+            const locDisc = localize360DisclosureLabel(layer, lang)
+            expect(locDisc).toBeTruthy()
+            expect(locDisc).not.toMatch(/Virtually Staged|Verified Real Capture/i)
+          }
+          for (const hs of room.room360?.hotspots ?? []) {
+            const locHs = localize360HotspotLabel(hs, lang)
+            expect(locHs).toBeTruthy()
+            expect(locHs).not.toBe(hs.label)
+          }
+        }
+      }
+
+      const condoHtml = renderToStaticMarkup(
+        React.createElement(InteractivePropertyPlayer, {
+          tour: condo,
+          embeddedInPage: true,
+          initialLanguage: lang,
+        })
+      )
+      expect(condoHtml).not.toContain('Verified Real Capture · 360° As-Is')
+      expect(condoHtml).not.toContain('Source Photos')
+      expect(condoHtml).not.toContain('360° Decor:')
+      expect(condoHtml).not.toContain('Real Room (As-Is)')
+      expect(condoHtml).not.toContain('Virtual Declutter (Empty)')
+      expect(condoHtml).not.toContain('Bright Modern Condo')
+      expect(condoHtml).not.toContain('360° Live')
+      expect(condoHtml).not.toContain('Step Out: Private Covered Balcony')
+      expect(condoHtml).toContain(strings.stage.verified360AsIs)
+      expect(condoHtml).toContain(strings.stage.decor360Prefix)
+      expect(condoHtml).toContain(strings.demoRoomNames['condo-living'])
+    }
   })
 })

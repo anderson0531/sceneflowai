@@ -49,6 +49,9 @@ export interface Room360ViewerProps {
   /** Left/Right labels shown on the live 360° compare wipe */
   compareLeftLabel?: string
   compareRightLabel?: string
+  /** Optional localized loading & decor switching status messages */
+  loadingLabel?: string
+  switchingLabel?: string
   /** Optional room display title */
   roomName?: string
   /** Optional close handler */
@@ -184,6 +187,8 @@ export function Room360Viewer({
   onSplitPercentChange,
   compareLeftLabel = 'Real Room (As-Is)',
   compareRightLabel = 'Virtually Staged',
+  loadingLabel = 'Loading 360° Room Panorama...',
+  switchingLabel = 'Switching 360° Decor...',
   roomName,
   onExit,
   enableWheelZoom = true,
@@ -565,8 +570,13 @@ export function Room360Viewer({
           if (proj.visible) {
             el.style.opacity = '1'
             el.style.pointerEvents = 'auto'
-            el.style.left = `${proj.leftPct.toFixed(2)}%`
-            el.style.top = `${proj.topPct.toFixed(2)}%`
+            const isNarrow = canvas.clientWidth > 0 && canvas.clientWidth < 520
+            const clampedLeft = isNarrow
+              ? Math.max(26, Math.min(74, proj.leftPct))
+              : Math.max(8, Math.min(92, proj.leftPct))
+            const clampedTop = Math.max(16, Math.min(82, proj.topPct))
+            el.style.left = `${clampedLeft.toFixed(2)}%`
+            el.style.top = `${clampedTop.toFixed(2)}%`
           } else {
             el.style.opacity = '0'
             el.style.pointerEvents = 'none'
@@ -904,7 +914,7 @@ export function Room360Viewer({
                 transform: 'translate(-50%, -50%)',
                 borderColor: hs.type === 'portal' ? `${brandColor}cc` : 'rgba(255,255,255,0.45)',
               }}
-              className={`absolute inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold text-white shadow-2xl backdrop-blur-md transition-transform hover:scale-105 ${
+              className={`absolute inline-flex max-w-[78%] items-center gap-1.5 rounded-full border px-2.5 sm:px-3 py-1 sm:py-1.5 text-[11px] sm:text-xs font-semibold text-white shadow-2xl backdrop-blur-md transition-transform hover:scale-105 ${
                 hs.type === 'portal'
                   ? 'bg-slate-950/85 hover:bg-slate-900'
                   : 'bg-black/70 hover:bg-black/90'
@@ -915,7 +925,7 @@ export function Room360Viewer({
               ) : (
                 <Info className="h-3.5 w-3.5 shrink-0 text-cyan-300" />
               )}
-              <span className="whitespace-nowrap">{hs.label}</span>
+              <span className="truncate">{hs.label}</span>
             </button>
           ))}
         </div>
@@ -961,14 +971,14 @@ export function Room360Viewer({
       {initialLoading && (
         <div className="absolute inset-0 z-20 flex flex-col items-center justify-center bg-slate-950/80 text-white gap-2">
           <Loader2 className="w-7 h-7 animate-spin text-cyan-400" />
-          <span className="text-xs text-slate-300">Loading 360° Room Panorama...</span>
+          <span className="text-xs text-slate-300">{loadingLabel}</span>
         </div>
       )}
 
       {swappingTexture && !initialLoading && (
         <div className="pointer-events-none absolute top-14 left-1/2 -translate-x-1/2 z-20 inline-flex items-center gap-1.5 rounded-full border border-cyan-400/35 bg-black/75 px-3 py-1 text-[11px] font-medium text-cyan-200 backdrop-blur-md">
           <Loader2 className="h-3 w-3 animate-spin" />
-          <span>Switching 360° Decor...</span>
+          <span>{switchingLabel}</span>
         </div>
       )}
 

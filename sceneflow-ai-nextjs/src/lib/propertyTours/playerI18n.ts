@@ -9,6 +9,8 @@ import type {
   PropertyEventId,
   PropertyLanguageCode,
   PropertyLightingId,
+  PropertyRoom360DecorLayer,
+  PropertyRoom360Hotspot,
   PropertySpecs,
   PropertyStyleId,
 } from './types'
@@ -187,6 +189,23 @@ export interface PlayerLocalizedStrings {
     aiEnhancedShort: string
     originalShort: string
     verifiedOriginalFull: string
+    verified360AsIs: string
+    sourcePhotosShort: string
+    sourcePhotosFull: string
+    mode360Live: string
+    mode360View: string
+    decor360Prefix: string
+    realRoomAsIs: string
+    virtuallyStagedShort: string
+    virtuallyStagedDecorDisclosure: string
+    virtualDeclutterDisclosure: string
+    conceptBadge: string
+    compare360BeforeAfter: string
+    exitCompare360Wipe: string
+    loading360Panorama: string
+    switching360Decor: string
+    sourceCapturesHeading: string
+    sourceCapturesBadge: string
     compare: string
     exitCompare: string
     viewOriginal: string
@@ -344,6 +363,23 @@ export const PLAYER_I18N: Record<PropertyLanguageCode, PlayerLocalizedStrings> =
       aiEnhancedShort: 'AI Vision',
       originalShort: 'Original',
       verifiedOriginalFull: 'Verified Original Photo',
+      verified360AsIs: 'Verified Real Capture · 360° As-Is',
+      sourcePhotosShort: '{count} Photos',
+      sourcePhotosFull: '{count} Source Photos',
+      mode360Live: '360° Live',
+      mode360View: '360° Room View',
+      decor360Prefix: '360° Decor:',
+      realRoomAsIs: 'Real Room (As-Is)',
+      virtuallyStagedShort: 'Virtually Staged',
+      virtuallyStagedDecorDisclosure: 'Virtually Staged · Removable Decor Only',
+      virtualDeclutterDisclosure: 'Virtually Decluttered · Personal Items Removed',
+      conceptBadge: 'Concept',
+      compare360BeforeAfter: '360° Before/After',
+      exitCompare360Wipe: 'Exit 360° Wipe',
+      loading360Panorama: 'Loading 360° Room Panorama...',
+      switching360Decor: 'Switching 360° Decor...',
+      sourceCapturesHeading: 'Unedited Source Captures',
+      sourceCapturesBadge: 'MLS / AB 723 Original Reference',
       compare: 'Compare',
       exitCompare: 'Exit Compare',
       viewOriginal: 'View Original',
@@ -502,6 +538,14 @@ export const PLAYER_I18N: Record<PropertyLanguageCode, PlayerLocalizedStrings> =
       'room-kitchen-demo': "Chef's Kitchen Remodel",
       'room-primary-suite-demo': 'Primary Ocean Suite',
       'room-terrace-demo': 'Infinity Pool & Guest Casita Terrace',
+      'condo-living': 'Open Living Room & Dining Alcove',
+      'condo-kitchen': 'Updated Quartz Kitchen & Bar',
+      'condo-primary': 'Primary Bedroom & En-Suite',
+      'condo-balcony': 'Private Covered Balcony',
+      'flagship-living': 'Great Room & Hearth',
+      'flagship-kitchen': "Chef's Kitchen & Dining",
+      'flagship-primary-suite': 'Primary Bedroom Suite',
+      'flagship-courtyard': 'Limestone Courtyard & Covered Loggia',
       ...DEMO_EXTRA_ROOM_NAMES.en,
     },
     demoPerspectiveLabels: {
@@ -534,6 +578,54 @@ export const PLAYER_I18N: Record<PropertyLanguageCode, PlayerLocalizedStrings> =
         E: 'East — Detached Guest Casita / ADU Pad',
         S: 'South — Chef Kitchen & Serving Bar',
         W: 'West — Sunset Coastal Lounge',
+      },
+      'condo-living': {
+        N: 'South Windows & Sliding Door to Balcony',
+        E: 'Media Wall & Hallway to Primary Bedroom',
+        S: 'Entry Coat Closet & Compact Dining Alcove',
+        W: 'Open Breakfast Bar & Updated Kitchen',
+      },
+      'condo-kitchen': {
+        N: 'Stainless Range, White Shaker Cabinets & Quartz',
+        E: 'Breakfast Bar Pass-Through to Living Room',
+        S: 'Stainless Refrigerator & Pantry Wall',
+        W: 'Double Sink, Dishwasher & Countertop Prep Zone',
+      },
+      'condo-primary': {
+        N: 'Queen Bed Wall & Sunny Neighborhood Window',
+        E: 'En-Suite Bath & Walk-In Closet Doors',
+        S: 'Dresser Wall & Hallway Entry Door',
+        W: 'Quiet Accent Wall & Reading Nook',
+      },
+      'condo-balcony': {
+        N: 'Treetop Courtyard & Brick Neighborhood View',
+        E: 'Covered Balcony Privacy Wall & Exterior Light',
+        S: 'Sliding Glass Door Back to Living Room',
+        W: 'Side Railing & Tree-Lined Street View',
+      },
+      'flagship-living': {
+        N: 'Courtyard Glass Sliders & Live Oak Garden',
+        E: 'Painted Brick Hearth & Primary Suite Passage',
+        S: 'Entry Foyer & Oak Console Wall',
+        W: 'Open Sightline to Chef Kitchen & Island',
+      },
+      'flagship-kitchen': {
+        N: 'Center Island, Oak Cabinetry & Garden Window',
+        E: 'Open Passage Back to Great Room',
+        S: 'Sunlit Breakfast Dining Nook',
+        W: 'Pantry & Integrated Appliance Wall',
+      },
+      'flagship-primary-suite': {
+        N: 'Vaulted Ceiling & Live Oak Picture Window',
+        E: 'Private Courtyard French Doors & Reading Corner',
+        S: 'En-Suite Spa Bath & Walk-In Closet Doors',
+        W: 'Gallery Entry Wall',
+      },
+      'flagship-courtyard': {
+        N: 'Covered Cedar Loggia & Mature Live Oak Lawn',
+        E: 'Stone Garden Wall & Primary Suite Patio Path',
+        S: 'Residence Rear Glass Sliders & Great Room Elevation',
+        W: 'Outdoor Kitchen Counter & Side Garden',
       },
       ...DEMO_EXTRA_PERSPECTIVE_LABELS.en,
     },
@@ -601,6 +693,23 @@ export const PLAYER_I18N: Record<PropertyLanguageCode, PlayerLocalizedStrings> =
       aiEnhancedShort: 'Visión IA',
       originalShort: 'Original',
       verifiedOriginalFull: 'Foto Original Verificada',
+      verified360AsIs: 'Captura Real Verificada · 360° Tal Cual',
+      sourcePhotosShort: '{count} Fotos',
+      sourcePhotosFull: '{count} Fotos Originales',
+      mode360Live: '360° en Vivo',
+      mode360View: 'Vista 360°',
+      decor360Prefix: 'Decoración 360°:',
+      realRoomAsIs: 'Habitación Real (Tal Cual)',
+      virtuallyStagedShort: 'Amueblado Virtual',
+      virtuallyStagedDecorDisclosure: 'Amueblado Virtual · Solo Decoración Removible',
+      virtualDeclutterDisclosure: 'Despeje Virtual · Objetos Personales Retirados',
+      conceptBadge: 'Concepto',
+      compare360BeforeAfter: '360° Antes/Después',
+      exitCompare360Wipe: 'Salir de 360°',
+      loading360Panorama: 'Cargando Panorama 360°...',
+      switching360Decor: 'Cambiando Decoración 360°...',
+      sourceCapturesHeading: 'Capturas Originales Sin Editar',
+      sourceCapturesBadge: 'Referencia Original MLS / AB 723',
       compare: 'Comparar',
       exitCompare: 'Salir',
       viewOriginal: 'Ver Original',
@@ -759,6 +868,14 @@ export const PLAYER_I18N: Record<PropertyLanguageCode, PlayerLocalizedStrings> =
       'room-kitchen-demo': 'Cocina Remodelación de Chef',
       'room-primary-suite-demo': 'Suite Principal Oceánica',
       'room-terrace-demo': 'Terraza Piscina Infinita y Casita',
+      'condo-living': 'Sala Abierta y Comedor',
+      'condo-kitchen': 'Cocina de Cuarzo y Barra',
+      'condo-primary': 'Dormitorio Principal y Baño',
+      'condo-balcony': 'Balcón Privado Cubierto',
+      'flagship-living': 'Gran Salón y Chimenea',
+      'flagship-kitchen': 'Cocina de Chef y Comedor',
+      'flagship-primary-suite': 'Suite Principal',
+      'flagship-courtyard': 'Patio de Piedra Caliza y Galería',
       ...DEMO_EXTRA_ROOM_NAMES.es,
     },
     demoPerspectiveLabels: {
@@ -791,6 +908,54 @@ export const PLAYER_I18N: Record<PropertyLanguageCode, PlayerLocalizedStrings> =
         E: 'Este — Área para Casita de Invitados / ADU',
         S: 'Sur — Cocina de Chef y Barra de Servicio',
         W: 'Oeste — Lounge Costero al Atardecer',
+      },
+      'condo-living': {
+        N: 'Ventanales al Sur y Puerta Corrediza al Balcón',
+        E: 'Pared Multimedia y Pasillo al Dormitorio Principal',
+        S: 'Armario de Entrada y Comedor Integrado',
+        W: 'Barra Desayunadora Abierta y Cocina Renovada',
+      },
+      'condo-kitchen': {
+        N: 'Estufa de Acero, Gabinetes Blancos y Cuarzo',
+        E: 'Barra Desayunadora hacia la Sala',
+        S: 'Refrigerador de Acero y Pared de Despensa',
+        W: 'Fregadero Doble, Lavavajillas y Zona de Preparación',
+      },
+      'condo-primary': {
+        N: 'Pared de Cama Queen y Ventana Soleada al Vecindario',
+        E: 'Baño Privado y Puertas del Vestidor',
+        S: 'Pared de Cómoda y Puerta de Entrada',
+        W: 'Pared Decorativa Tranquila y Rincón de Lectura',
+      },
+      'condo-balcony': {
+        N: 'Patio Arbolado y Vista al Vecindario de Ladrillo',
+        E: 'Muro de Privacidad y Luz Exterior Cubierta',
+        S: 'Puerta Corrediza de Regreso a la Sala',
+        W: 'Barandal Lateral y Calle Arbolada',
+      },
+      'flagship-living': {
+        N: 'Ventanales Corredizos y Jardín de Robles',
+        E: 'Chimenea de Ladrillo y Pasaje a la Suite Principal',
+        S: 'Vestíbulo de Entrada y Consola de Roble',
+        W: 'Vista Abierta a la Cocina de Chef e Isla',
+      },
+      'flagship-kitchen': {
+        N: 'Isla Central, Gabinetes de Roble y Ventana al Jardín',
+        E: 'Pasaje Abierto de Regreso al Gran Salón',
+        S: 'Comedor Diario Soleado',
+        W: 'Despensa y Pared de Electrodomésticos Integrados',
+      },
+      'flagship-primary-suite': {
+        N: 'Techo Abovedado y Ventanal hacia los Robles',
+        E: 'Puertas Francesas al Patio Privado y Rincón de Lectura',
+        S: 'Baño Spa Privado y Vestidor',
+        W: 'Pared de Galería de Entrada',
+      },
+      'flagship-courtyard': {
+        N: 'Galería Cubierta de Cedro y Jardín de Robles',
+        E: 'Muro de Piedra y Sendero a la Suite Principal',
+        S: 'Fachada Trasera y Ventanales del Gran Salón',
+        W: 'Barra de Cocina Exterior y Jardín Lateral',
       },
       ...DEMO_EXTRA_PERSPECTIVE_LABELS.es,
     },
@@ -858,6 +1023,23 @@ export const PLAYER_I18N: Record<PropertyLanguageCode, PlayerLocalizedStrings> =
       aiEnhancedShort: 'AIイメージ',
       originalShort: '実写原本',
       verifiedOriginalFull: '実写オリジナル写真',
+      verified360AsIs: '実写認証済み · 360°そのまま',
+      sourcePhotosShort: '実写 {count}枚',
+      sourcePhotosFull: '元写真 {count}枚',
+      mode360Live: '360° ライブ',
+      mode360View: '360° ルーム表示',
+      decor360Prefix: '360° 家具・内装:',
+      realRoomAsIs: '実写ルーム（現状）',
+      virtuallyStagedShort: 'バーチャル家具配置',
+      virtuallyStagedDecorDisclosure: 'バーチャルステージング · 家具・装飾のみ',
+      virtualDeclutterDisclosure: 'バーチャル空室 · 生活小物のみ除去',
+      conceptBadge: '参考案',
+      compare360BeforeAfter: '360° ビフォー/アフター',
+      exitCompare360Wipe: '360° 比較終了',
+      loading360Panorama: '360°パノラマを読み込み中...',
+      switching360Decor: '360°スタイルを切替中...',
+      sourceCapturesHeading: '無加工の元撮影写真',
+      sourceCapturesBadge: 'MLS / AB 723 実写原本リファレンス',
       compare: '比較',
       exitCompare: '比較終了',
       viewOriginal: '実写を表示',
@@ -1016,6 +1198,14 @@ export const PLAYER_I18N: Record<PropertyLanguageCode, PlayerLocalizedStrings> =
       'room-kitchen-demo': 'シェフ仕様キッチン・リモデル',
       'room-primary-suite-demo': 'プライマリー・オーシャンスイート',
       'room-terrace-demo': 'インフィニティプール＆ゲストカシータ',
+      'condo-living': 'オープンリビング＆ダイニング',
+      'condo-kitchen': 'クォーツキッチン＆カウンター',
+      'condo-primary': '主寝室＆専用バスルーム',
+      'condo-balcony': '専用カバー付きバルコニー',
+      'flagship-living': 'グレートルーム＆暖炉',
+      'flagship-kitchen': 'シェフズキッチン＆ダイニング',
+      'flagship-primary-suite': 'プライマリーベッドルームスイート',
+      'flagship-courtyard': 'ライムストーン中庭＆屋根付きロッジア',
       ...DEMO_EXTRA_ROOM_NAMES.ja,
     },
     demoPerspectiveLabels: {
@@ -1048,6 +1238,54 @@ export const PLAYER_I18N: Record<PropertyLanguageCode, PlayerLocalizedStrings> =
         E: '東 — 独立型ゲストカシータ（ADU）増築エリア',
         S: '南 — シェフキッチンとサービングバーへの導線',
         W: '西 — サンセット・コースタルラウンジ',
+      },
+      'condo-living': {
+        N: '南向きの窓とバルコニーへのスライディング扉',
+        E: 'メディアウォールと主寝室への廊下',
+        S: '玄関コートクローゼットとダイニングエリア',
+        W: 'オープンカウンターと改装済みキッチン',
+      },
+      'condo-kitchen': {
+        N: 'ステンレスレンジ・白シェーカー収納・クォーツ天板',
+        E: 'リビングへ抜ける朝食カウンター',
+        S: 'ステンレス冷蔵庫とパントリーウォール',
+        W: 'ダブルシンク・食洗機・調理カウンター',
+      },
+      'condo-primary': {
+        N: 'クイーンベッド壁面と明るい眺望窓',
+        E: '専用バスルーム＆ウォークインクローゼット扉',
+        S: 'ドレッサー壁面と廊下側エントランス',
+        W: '落ち着いたアクセント壁と読書コーナー',
+      },
+      'condo-balcony': {
+        N: '中庭の緑と煉瓦造りの街並み眺望',
+        E: '屋根付きプライバシー壁と屋外照明',
+        S: 'リビングルームへ戻るガラス引き戸',
+        W: 'サイド手すりと並木道の眺め',
+      },
+      'flagship-living': {
+        N: '中庭へ開く黒枠ガラス扉とオーク樹の庭',
+        E: 'ペイント煉瓦の暖炉と主寝室への通路',
+        S: 'エントランスホワイエとオークコンソール',
+        W: 'シェフズキッチン＆アイランドへの開放導線',
+      },
+      'flagship-kitchen': {
+        N: '中央アイランド・オーク収納・庭を望む窓',
+        E: 'グレートルームへ戻る開放通路',
+        S: '明るい朝食ダイニングヌック',
+        W: 'パントリー＆ビルトイン家電ウォール',
+      },
+      'flagship-primary-suite': {
+        N: '勾配天井とオーク樹を望むピクチャーウィンドウ',
+        E: '中庭への専用フレンチドアと読書コーナー',
+        S: 'スパバスルーム＆ウォークインクローゼット',
+        W: 'ギャラリーエントランス壁面',
+      },
+      'flagship-courtyard': {
+        N: '屋根付きシダーロッジアと成熟オークの芝庭',
+        E: '石積みの庭壁と主寝室パティオ通路',
+        S: '母屋背面のガラス扉とグレートルーム外観',
+        W: 'アウトドアキッチン＆サイドガーデン',
       },
       ...DEMO_EXTRA_PERSPECTIVE_LABELS.ja,
     },
@@ -1115,6 +1353,23 @@ export const PLAYER_I18N: Record<PropertyLanguageCode, PlayerLocalizedStrings> =
       aiEnhancedShort: 'ภาพ AI',
       originalShort: 'ภาพจริง',
       verifiedOriginalFull: 'ภาพถ่ายจริงที่ตรวจสอบแล้ว',
+      verified360AsIs: 'ภาพจริงที่ตรวจสอบแล้ว · 360° สภาพเดิม',
+      sourcePhotosShort: '{count} ภาพจริง',
+      sourcePhotosFull: 'ภาพต้นฉบับ {count} มุม',
+      mode360Live: '360° สด',
+      mode360View: 'มุมมอง 360°',
+      decor360Prefix: 'ตกแต่ง 360°:',
+      realRoomAsIs: 'ห้องจริง (สภาพเดิม)',
+      virtuallyStagedShort: 'ตกแต่งเสมือนจริง',
+      virtuallyStagedDecorDisclosure: 'ตกแต่งเสมือนจริง · ปรับเฉพาะเฟอร์นิเจอร์',
+      virtualDeclutterDisclosure: 'ห้องเปล่าเสมือนจริง · เคลียร์ของใช้ส่วนตัว',
+      conceptBadge: 'แนวคิด',
+      compare360BeforeAfter: '360° ก่อน/หลัง',
+      exitCompare360Wipe: 'ปิดเปรียบเทียบ 360°',
+      loading360Panorama: 'กำลังโหลดพาโนรามา 360°...',
+      switching360Decor: 'กำลังสลับสไตล์ 360°...',
+      sourceCapturesHeading: 'ภาพถ่ายต้นฉบับไม่แต่งเติม',
+      sourceCapturesBadge: 'อ้างอิงภาพจริงมาตรฐาน MLS / AB 723',
       compare: 'เปรียบเทียบ',
       exitCompare: 'ปิดเปรียบเทียบ',
       viewOriginal: 'ดูภาพจริง',
@@ -1231,16 +1486,16 @@ export const PLAYER_I18N: Record<PropertyLanguageCode, PlayerLocalizedStrings> =
       additions: { label: 'ส่วนต่อเติม', shortLabel: 'ต่อเติม', desc: 'แนวคิดขยายโครงสร้างบ้าน' },
     },
     styles: {
-      as_is: { label: 'ภาพจริง (As-Is)', shortLabel: 'ภาพจริง' },
-      vacant_declutter: { label: 'ห้องเปล่าเสมือนจริง (Declutter)', shortLabel: 'ห้องเปล่า' },
-      modern_coastal: { label: 'โมเดิร์นโคสทัล (Modern Coastal)', shortLabel: 'โมเดิร์นโคสทัล' },
+      as_is: { label: 'ห้องจริง (สภาพเดิม)', shortLabel: 'ภาพจริง' },
+      vacant_declutter: { label: 'ห้องเปล่าเสมือนจริง', shortLabel: 'ห้องเปล่า' },
+      modern_coastal: { label: 'โมเดิร์นโคสทัล', shortLabel: 'โมเดิร์นโคสทัล' },
       warm_transitional: { label: 'วอร์มทรานซิชันนัล', shortLabel: 'ทรานซิชันนัล' },
-      chefs_remodel: { label: 'ครัวเชฟรีโมเดล (Chef’s Remodel)', shortLabel: 'ครัวเชฟ' },
+      chefs_remodel: { label: 'ครัวเชฟรีโมเดล', shortLabel: 'ครัวเชฟ' },
       luxury_contemporary: { label: 'ลักชัวรีคอนเทมโพรารี', shortLabel: 'คอนเทมโพรารี' },
       scandinavian_minimal: { label: 'สแกนดิเนเวียนมินิมอล', shortLabel: 'สแกนดิ' },
       mediterranean_villa: { label: 'เมดิเตอร์เรเนียนวิลล่า', shortLabel: 'วิลล่า' },
-      japandi_zen: { label: 'ออร์แกนิกเจแปนดิ (Japandi)', shortLabel: 'เจแปนดิ' },
-      old_money_estate: { label: 'ยูโรเปียนเอสเตท (European)', shortLabel: 'ยูโรเปียน' },
+      japandi_zen: { label: 'ออร์แกนิกเจแปนดิ', shortLabel: 'เจแปนดิ' },
+      old_money_estate: { label: 'ยูโรเปียนเอสเตท', shortLabel: 'ยูโรเปียน' },
     },
     events: {
       none: { label: 'ไม่มีงานเลี้ยง (พื้นที่สงบ)', shortLabel: 'ปกติ' },
@@ -1273,6 +1528,14 @@ export const PLAYER_I18N: Record<PropertyLanguageCode, PlayerLocalizedStrings> =
       'room-kitchen-demo': 'ครัวเชฟรีโมเดล',
       'room-primary-suite-demo': 'ห้องนอนใหญ่มาสเตอร์สวีท',
       'room-terrace-demo': 'สระอินฟินิตี้และเรือนรับรอง',
+      'condo-living': 'ห้องนั่งเล่นเปิดโปร่งและมุมอาหาร',
+      'condo-kitchen': 'ครัวหินควอตซ์และเคาน์เตอร์บาร์',
+      'condo-primary': 'ห้องนอนหลักพร้อมห้องน้ำในตัว',
+      'condo-balcony': 'ระเบียงส่วนตัวมีหลังคา',
+      'flagship-living': 'ห้องนั่งเล่นหลักและเตาผิง',
+      'flagship-kitchen': 'ครัวเชฟและมุมรับประทานอาหาร',
+      'flagship-primary-suite': 'ห้องนอนใหญ่มาสเตอร์สวีท',
+      'flagship-courtyard': 'ลานหินไลม์สโตนและเฉลียงไม้ซีดาร์',
       ...DEMO_EXTRA_ROOM_NAMES.th,
     },
     demoPerspectiveLabels: {
@@ -1305,6 +1568,54 @@ export const PLAYER_I18N: Record<PropertyLanguageCode, PlayerLocalizedStrings> =
         E: 'ทิศตะวันออก — พื้นที่สำหรับเรือนรับรองแยกส่วน (Guest Casita)',
         S: 'ทิศใต้ — เชื่อมตรงสู่ครัวเชฟและบาร์เสิร์ฟอาหาร',
         W: 'ทิศตะวันตก — เลานจ์ชมพระอาทิตย์ตกริมชายฝั่ง',
+      },
+      'condo-living': {
+        N: 'หน้าต่างรับแสงทิศใต้และประตูบานเลื่อนสู่ระเบียง',
+        E: 'ผนังทีวีและทางเดินสู่ห้องนอนหลัก',
+        S: 'ตู้เก็บของหน้าห้องและมุมรับประทานอาหาร',
+        W: 'เคาน์เตอร์บาร์เปิดเชื่อมห้องครัวปรับปรุงใหม่',
+      },
+      'condo-kitchen': {
+        N: 'เตาสแตนเลส ตู้ครัวสีขาว และท็อปหินควอตซ์',
+        E: 'เคาน์เตอร์บาร์เชื่อมสู่ห้องนั่งเล่น',
+        S: 'ตู้เย็นสแตนเลสและผนังเก็บอาหาร',
+        W: 'อ่างล้างจานคู่ เครื่องล้างจาน และโซนเตรียมอาหาร',
+      },
+      'condo-primary': {
+        N: 'ผนังเตียงควีนไซส์และหน้าต่างรับแสงธรรมชาติ',
+        E: 'ทางเข้าห้องน้ำในตัวและตู้เสื้อผ้าวอล์กอิน',
+        S: 'ผนังตู้ลิ้นชักและประตูทางเข้าห้อง',
+        W: 'ผนังตกแต่งและมุมอ่านหนังสือเงียบสงบ',
+      },
+      'condo-balcony': {
+        N: 'วิวสวนต้นไม้ร่มรื่นและย่านอาคารอิฐ',
+        E: 'ผนังความเป็นส่วนตัวและไฟระเบียงมีหลังคา',
+        S: 'ประตูกระจกบานเลื่อนกลับเข้าห้องนั่งเล่น',
+        W: 'ราวกันตกด้านข้างและวิวถนนร่มรื่น',
+      },
+      'flagship-living': {
+        N: 'ประตูกระจกบานเลื่อนกรอบดำและสวนต้นโอ๊ค',
+        E: 'เตาผิงอิฐทาสีขาวและทางเดินสู่มาสเตอร์สวีท',
+        S: 'โถงทางเข้าและคอนโซลไม้โอ๊ค',
+        W: 'มุมมองเปิดสู่ครัวเชฟและเคาน์เตอร์ไอส์แลนด์',
+      },
+      'flagship-kitchen': {
+        N: 'ไอส์แลนด์กลาง ตู้ไม้โอ๊คขาว และหน้าต่างวิวสวน',
+        E: 'ทางเชื่อมเปิดกลับสู่ห้องนั่งเล่นหลัก',
+        S: 'มุมรับประทานอาหารเช้ารับแสงแดด',
+        W: 'ห้องเก็บอาหารและผนังเครื่องใช้ไฟฟ้าบิวท์อิน',
+      },
+      'flagship-primary-suite': {
+        N: 'เพดานทรงสูงและหน้าต่างบานใหญ่ชมต้นโอ๊ค',
+        E: 'ประตูคู่เปิดสู่ลานสวนส่วนตัวและมุมอ่านหนังสือ',
+        S: 'ห้องน้ำสปาในตัวและตู้เสื้อผ้าวอล์กอิน',
+        W: 'ผนังแกลเลอรีทางเข้าห้อง',
+      },
+      'flagship-courtyard': {
+        N: 'เฉลียงไม้ซีดาร์มีหลังคาและสนามหญ้าต้นโอ๊คใหญ่',
+        E: 'กำแพงสวนหินและทางเดินเชื่อมมาสเตอร์สวีท',
+        S: 'ประตูกระจกด้านหลังและโถงห้องนั่งเล่นหลัก',
+        W: 'เคาน์เตอร์ครัวเอาท์ดอร์และสวนด้านข้าง',
       },
       ...DEMO_EXTRA_PERSPECTIVE_LABELS.th,
     },
@@ -1360,4 +1671,77 @@ export const PLAYER_I18N: Record<PropertyLanguageCode, PlayerLocalizedStrings> =
 
 export function getPlayerStrings(lang: PropertyLanguageCode): PlayerLocalizedStrings {
   return PLAYER_I18N[lang] ?? PLAYER_I18N.en
+}
+
+const TENURE_TRANSLATIONS: Record<string, Partial<Record<PropertyLanguageCode, string>>> = {
+  condominium: {
+    en: 'Condominium',
+    es: 'Condominio',
+    ja: 'コンドミニアム',
+    th: 'คอนโดมิเนียม',
+  },
+  'fee simple': {
+    en: 'Fee Simple',
+    es: 'Plena Propiedad',
+    ja: '所有権',
+    th: 'กรรมสิทธิ์สมบูรณ์',
+  },
+  freehold: {
+    en: 'Freehold',
+    es: 'Propiedad Plena',
+    ja: '所有権',
+    th: 'กรรมสิทธิ์ขาด (Freehold)',
+  },
+  leasehold: {
+    en: 'Leasehold',
+    es: 'Arrendamiento',
+    ja: '借地権',
+    th: 'สิทธิการเช่า',
+  },
+}
+
+export function localizeTenureLabel(
+  tenure: string | null | undefined,
+  lang: PropertyLanguageCode
+): string {
+  const raw = (tenure || '').trim()
+  if (!raw || lang === 'en') return raw
+  const match = TENURE_TRANSLATIONS[raw.toLowerCase()]
+  return match?.[lang] || raw
+}
+
+export function localize360DecorLayerLabel(
+  layer: Pick<PropertyRoom360DecorLayer, 'style' | 'tier' | 'label' | 'labelsByLanguage'>,
+  lang: PropertyLanguageCode
+): string {
+  if (layer.labelsByLanguage?.[lang]) return layer.labelsByLanguage[lang]!
+  if (lang === 'en') return layer.label
+  const strings = getPlayerStrings(lang)
+  if (layer.tier === 'as_is' || layer.style === 'as_is') {
+    return strings.stage.realRoomAsIs
+  }
+  return strings.styles[layer.style]?.label || layer.label
+}
+
+export function localize360DisclosureLabel(
+  layer: Pick<PropertyRoom360DecorLayer, 'tier' | 'style' | 'disclosureLabel' | 'disclosureByLanguage'>,
+  lang: PropertyLanguageCode
+): string {
+  if (layer.disclosureByLanguage?.[lang]) return layer.disclosureByLanguage[lang]!
+  if (lang === 'en') return layer.disclosureLabel
+  const strings = getPlayerStrings(lang)
+  if (layer.tier === 'as_is' || layer.style === 'as_is') {
+    return strings.stage.verified360AsIs
+  }
+  if (layer.tier === 'declutter' || layer.style === 'vacant_declutter') {
+    return strings.stage.virtualDeclutterDisclosure
+  }
+  return strings.stage.virtuallyStagedDecorDisclosure
+}
+
+export function localize360HotspotLabel(
+  hotspot: Pick<PropertyRoom360Hotspot, 'label' | 'labelsByLanguage'>,
+  lang: PropertyLanguageCode
+): string {
+  return hotspot.labelsByLanguage?.[lang] || hotspot.label
 }

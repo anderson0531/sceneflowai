@@ -74,6 +74,10 @@ import {
   formatLocalizedArea,
   formatLocalizedListingPrice,
   getPlayerStrings,
+  localize360DecorLayerLabel,
+  localize360DisclosureLabel,
+  localize360HotspotLabel,
+  localizeTenureLabel,
   type DisplayLocaleUnit,
 } from '@/lib/propertyTours/playerI18n'
 import {
@@ -1939,8 +1943,8 @@ export function InteractivePropertyPlayer({
     ? room360Resolved.isVirtuallyModified
     : resolved.isVirtuallyModified
   const disclosureText =
-    view360Active && room360Resolved.activeLayer?.disclosureLabel
-      ? room360Resolved.activeLayer.disclosureLabel
+    view360Active && room360Resolved.activeLayer
+      ? localize360DisclosureLabel(room360Resolved.activeLayer, guideLanguage)
       : guideLanguage === 'en'
         ? tour.branding?.disclosureText?.trim() || 'Virtually Staged · Concept Visualization'
         : strings.disclosure.modalTitle
@@ -2888,7 +2892,7 @@ export function InteractivePropertyPlayer({
             )}
             {specs.tenure && (
               <span className="rounded bg-white/5 px-1.5 py-0.5 text-[10px] font-medium text-cyan-200">
-                {specs.tenure}
+                {localizeTenureLabel(specs.tenure, guideLanguage)}
               </span>
             )}
             {listingRefCode && (
@@ -2934,16 +2938,23 @@ export function InteractivePropertyPlayer({
                 compareMode={compareMode && canCompare360}
                 splitPercent={splitPercent}
                 onSplitPercentChange={setSplitPercent}
-                compareLeftLabel="Real Room (As-Is)"
+                compareLeftLabel={strings.stage.realRoomAsIs}
                 compareRightLabel={
-                  room360Resolved.activeLayer?.label || activeSceneSummary || 'Virtually Staged'
+                  room360Resolved.activeLayer
+                    ? localize360DecorLayerLabel(room360Resolved.activeLayer, guideLanguage)
+                    : activeSceneSummary || strings.stage.virtuallyStagedShort
                 }
+                loadingLabel={strings.stage.loading360Panorama}
+                switchingLabel={strings.stage.switching360Decor}
                 roomName={activeRoomDisplayName}
                 initialYawDeg={room360EntryYawDeg}
                 defaultAutoOrbit={!hasTrueSpace360Pack}
                 guidedCamera={guided360Camera}
                 onUserTakeover={() => setUserTookOver360(true)}
-                hotspots={activeRoom?.room360?.hotspots ?? []}
+                hotspots={(activeRoom?.room360?.hotspots ?? []).map((hs) => ({
+                  ...hs,
+                  label: localize360HotspotLabel(hs, guideLanguage),
+                }))}
                 onSelectHotspot={handle360HotspotSelect}
                 preloadUrls={preload360Urls}
                 hideTopHud
@@ -3217,7 +3228,7 @@ export function InteractivePropertyPlayer({
                   <ShieldCheck className="h-3 w-3 shrink-0 text-emerald-400" />
                   <span className="sm:hidden truncate">{strings.stage.originalShort}</span>
                   <span className="hidden sm:inline truncate">
-                    {view360Active ? 'Verified Real Capture · 360° As-Is' : strings.stage.verifiedOriginalFull}
+                    {view360Active ? strings.stage.verified360AsIs : strings.stage.verifiedOriginalFull}
                   </span>
                 </button>
               ) : null}
@@ -3230,8 +3241,18 @@ export function InteractivePropertyPlayer({
                   className="inline-flex shrink-0 items-center gap-1 rounded-full border border-white/20 bg-black/70 px-2 sm:px-2.5 py-1 text-[10px] sm:text-[11px] font-medium text-slate-200 backdrop-blur-md hover:bg-black/90 hover:text-white transition-colors"
                 >
                   <Camera className="h-3 w-3 text-emerald-400" />
-                  <span className="md:hidden">{activeRoomSourcePhotos.length} Photos</span>
-                  <span className="hidden md:inline">{activeRoomSourcePhotos.length} Source Photos</span>
+                  <span className="md:hidden">
+                    {strings.stage.sourcePhotosShort.replace(
+                      '{count}',
+                      String(activeRoomSourcePhotos.length)
+                    )}
+                  </span>
+                  <span className="hidden md:inline">
+                    {strings.stage.sourcePhotosFull.replace(
+                      '{count}',
+                      String(activeRoomSourcePhotos.length)
+                    )}
+                  </span>
                 </button>
               )}
             </div>
@@ -3255,7 +3276,7 @@ export function InteractivePropertyPlayer({
                   }`}
                 >
                   <Compass className="h-3.5 w-3.5 shrink-0 text-cyan-300" />
-                  <span>{view360Active ? '360° Live' : '360° Room View'}</span>
+                  <span>{view360Active ? strings.stage.mode360Live : strings.stage.mode360View}</span>
                 </button>
               )}
               {canCompare && (
@@ -3584,7 +3605,7 @@ export function InteractivePropertyPlayer({
         >
           <span className="shrink-0 inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-400 pr-1">
             <Sparkles className="h-3.5 w-3.5" style={{ color: brandColor }} />
-            <span>360° Decor:</span>
+            <span>{strings.stage.decor360Prefix}</span>
           </span>
           <div className="flex items-center gap-1.5">
             {room360Resolved.allLayers.map((layer) => {
@@ -3611,10 +3632,10 @@ export function InteractivePropertyPlayer({
                   }
                 >
                   {isAsIs && <ShieldCheck className="h-3.5 w-3.5 text-emerald-400 shrink-0" />}
-                  <span>{layer.label}</span>
+                  <span>{localize360DecorLayerLabel(layer, guideLanguage)}</span>
                   {layer.tier === 'remodel_concept' && (
                     <span className="rounded bg-black/25 px-1.5 py-0.5 text-[9px] uppercase">
-                      Concept
+                      {strings.stage.conceptBadge}
                     </span>
                   )}
                 </button>
@@ -3632,7 +3653,11 @@ export function InteractivePropertyPlayer({
               }`}
             >
               <SlidersHorizontal className="h-3.5 w-3.5" />
-              <span>{compareMode ? 'Exit 360° Wipe' : '360° Before/After'}</span>
+              <span>
+                {compareMode
+                  ? strings.stage.exitCompare360Wipe
+                  : strings.stage.compare360BeforeAfter}
+              </span>
             </button>
           )}
         </div>
@@ -4314,9 +4339,12 @@ export function InteractivePropertyPlayer({
                   <div className="flex items-center justify-between gap-2">
                     <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-emerald-300">
                       <Camera className="h-3.5 w-3.5" />
-                      Unedited Source Captures ({activeRoomSourcePhotos.length}) · {activeRoomDisplayName}
+                      {strings.stage.sourceCapturesHeading} ({activeRoomSourcePhotos.length}) ·{' '}
+                      {activeRoomDisplayName}
                     </span>
-                    <span className="text-[10px] text-slate-400">MLS / AB 723 Original Reference</span>
+                    <span className="text-[10px] text-slate-400">
+                      {strings.stage.sourceCapturesBadge}
+                    </span>
                   </div>
                   <div className="grid grid-cols-2 gap-2">
                     {activeRoomSourcePhotos.map((photo) => (

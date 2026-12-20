@@ -111,6 +111,8 @@ export interface PropertyRoom360DecorLayer {
   lighting: PropertyLightingId
   tier: Property360LayerTier
   label: string
+  /** Optional localized display labels by language code (EN / ES / JA / TH) */
+  labelsByLanguage?: Partial<Record<PropertyLanguageCode, string>>
   /** 4096×2048 2:1 WebP panorama safe for universal mobile/desktop WebGL MAX_TEXTURE_SIZE */
   panoramaUrl: string
   /** Optional archival 8K equirectangular master */
@@ -123,6 +125,8 @@ export interface PropertyRoom360DecorLayer {
   isVirtuallyModified: boolean
   /** MLS / AB 723 compliant disclosure copy (e.g. "Virtually Staged · Decor Only") */
   disclosureLabel: string
+  /** Optional localized MLS / AB 723 disclosure copy by language code */
+  disclosureByLanguage?: Partial<Record<PropertyLanguageCode, string>>
   customPrompt?: string | null
   creditsUsed?: number
   generatedAt: string
@@ -136,6 +140,8 @@ export interface PropertyRoom360Hotspot {
   /** Elevation in degrees (-68..68, 0 = horizon) */
   pitchDeg: number
   label: string
+  /** Optional localized portal/feature labels by language code (EN / ES / JA / TH) */
+  labelsByLanguage?: Partial<Record<PropertyLanguageCode, string>>
   /** Destination room ID when type === 'portal' */
   targetRoomId?: string
   /** Initial camera yaw in degrees upon entering targetRoomId */
