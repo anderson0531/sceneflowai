@@ -15,6 +15,11 @@ import {
   normalizeTourPricingConfig,
 } from '@/lib/propertyTours/tourPricingCalculator'
 import {
+  SAMPLE_MLS_LISTINGS,
+  buildTourRoomBlueprintsFromIntake,
+  parseMlsListingDeterministic,
+} from '@/lib/propertyTours/tourIntakeExtractor'
+import {
   DEFAULT_360_FOV_DEG,
   computeEffectiveVerticalFovDeg,
   evaluate360Keyframes,
@@ -499,8 +504,10 @@ describe('True-Space 360° — Reality-First Player, Campaign Fix & Route Guardr
     const routes = [
       'src/app/api/property-tours/[tourId]/rooms/[roomId]/synthesize-360/route.ts',
       'src/app/api/property-tours/[tourId]/rooms/[roomId]/generate-decor-360/route.ts',
+      'src/app/api/property-tours/[tourId]/rooms/[roomId]/generate-narration/route.ts',
       'src/app/api/property-tours/[tourId]/compliance-pack/route.ts',
       'src/app/api/property-tours/[tourId]/upload-photo/route.ts',
+      'src/app/api/property-tours/intake/extract/route.ts',
     ]
     for (const rel of routes) {
       const src = readRepo(rel)
@@ -710,5 +717,71 @@ describe('Composable True-Space 360° Tour Pricing Engine & Interactive Calculat
       'initialScope: newTourScope'
     )
     expect(readRepo('src/app/api/property-tours/route.ts')).toContain('buildInitialRoomsForCount')
+  })
+})
+
+describe('Automated 360° Tour Intake Wizard — MLS Extraction, Blueprint Builder & Wiring', () => {
+  it('deterministically parses $185K Condo, $725K Family Home, and $4.5M Estate MLS copy into right-sized rooms & presets', () => {
+    const condo = parseMlsListingDeterministic(SAMPLE_MLS_LISTINGS[0].text)
+    expect(condo.propertySpecs.priceUsd).toBe(185000)
+    expect(condo.propertySpecs.beds).toBe(2)
+    expect(condo.propertySpecs.baths).toBe(2)
+    expect(condo.propertySpecs.sqft).toBe(1040)
+    expect(condo.propertySpecs.propertyType).toBe('Condominium')
+    expect(condo.propertyAddress).toContain('412 Maple Grove Ave')
+    expect(condo.recommendedPresetId).toBe('condo_starter')
+    expect(condo.rooms.length).toBeGreaterThanOrEqual(4)
+    expect(condo.rooms.some((r) => r.name === 'Private Balcony')).toBe(true)
+
+    const family = parseMlsListingDeterministic(SAMPLE_MLS_LISTINGS[1].text)
+    expect(family.propertySpecs.priceUsd).toBe(725000)
+    expect(family.propertySpecs.beds).toBe(4)
+    expect(family.recommendedPresetId).toBe('family_home')
+    expect(family.rooms.length).toBeGreaterThanOrEqual(5)
+    expect(family.deepDiveHighlights.length).toBeGreaterThanOrEqual(2)
+
+    const estate = parseMlsListingDeterministic(SAMPLE_MLS_LISTINGS[2].text)
+    expect(estate.propertySpecs.priceUsd).toBe(4500000)
+    expect(estate.propertySpecs.beds).toBe(5)
+    expect(estate.propertySpecs.baths).toBe(5.5)
+    expect(estate.recommendedPresetId).toBe('luxury_estate')
+    expect(estate.rooms.length).toBeGreaterThanOrEqual(6)
+  })
+
+  it('builds eye-level PropertyRoom blueprints with sequential 3D doorway portals, deep-dives & EN narration drafts', () => {
+    const condo = parseMlsListingDeterministic(SAMPLE_MLS_LISTINGS[0].text)
+    const blueprints = buildTourRoomBlueprintsFromIntake({
+      rooms: condo.rooms,
+      deepDiveHighlights: condo.deepDiveHighlights.map((d) => ({ ...d, enabled: true })),
+      idPrefix: 'condo',
+    })
+
+    expect(blueprints).toHaveLength(condo.rooms.length)
+    expect(blueprints[0].room360?.tourKeyframes?.[0]?.fov).toBe(60)
+    expect(blueprints[0].room360?.tourKeyframes?.[0]?.pitchDeg).toBe(-3)
+    expect(blueprints[0].narrationByLanguage?.en?.script).toContain(condo.rooms[0].name)
+
+    // Adjacent rooms are auto-linked via 3D doorway portals
+    const firstPortals = (blueprints[0].room360?.hotspots ?? []).filter((h) => h.type === 'portal')
+    expect(firstPortals.some((p) => p.targetRoomId === blueprints[1].id)).toBe(true)
+    const secondPortals = (blueprints[1].room360?.hotspots ?? []).filter((h) => h.type === 'portal')
+    expect(secondPortals.some((p) => p.targetRoomId === blueprints[0].id)).toBe(true)
+
+    // Verify full Intake page + Studio dashboard + API wiring
+    expect(readRepo('src/app/dashboard/property-tours/intake/page.tsx')).toContain(
+      '<AutomatedTourIntakeWizard'
+    )
+    expect(readRepo('src/app/dashboard/property-tours/page.tsx')).toContain(
+      'href="/dashboard/property-tours/intake"'
+    )
+    expect(readRepo('src/components/property-tours/AutomatedTourIntakeWizard.tsx')).toContain(
+      '/api/property-tours/intake/extract'
+    )
+    expect(readRepo('src/components/property-tours/AutomatedTourIntakeWizard.tsx')).toContain(
+      '/generate-narration'
+    )
+    expect(readRepo('src/app/api/property-tours/route.ts')).toContain(
+      'buildTourRoomBlueprintsFromIntake'
+    )
   })
 })

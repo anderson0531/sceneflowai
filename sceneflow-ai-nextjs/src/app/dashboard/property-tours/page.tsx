@@ -322,31 +322,41 @@ export default function PropertyToursHubPage() {
         title="Interactive Property Tours"
         subtitle="Create white-label, embeddable N/E/S/W property blueprints with cross-angle locked AI staging, interactive Before/After sliders, and built-in lead capture."
         secondaryActions={
-          <Button
-            type="button"
-            variant="secondary"
-            onClick={handleLaunchDemo}
-            disabled={launchingDemo}
-            className="gap-2 border-cyan-500/30 bg-cyan-500/10 text-cyan-200 hover:bg-cyan-500/20"
-          >
-            {launchingDemo ? (
-              <Loader2 className="h-4 w-4 animate-spin" />
-            ) : (
-              <Wand2 className="h-4 w-4 text-cyan-400" />
-            )}
-            Launch Demo Property Tour
-          </Button>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={handleLaunchDemo}
+              disabled={launchingDemo}
+              className="gap-2 border-cyan-500/30 bg-cyan-500/10 text-cyan-200 hover:bg-cyan-500/20"
+            >
+              {launchingDemo ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                <Wand2 className="h-4 w-4 text-cyan-400" />
+              )}
+              Launch Demo Tour
+            </Button>
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={() => setCreateModalOpen(true)}
+              className="gap-2 border-gray-700 bg-gray-900 text-gray-200 hover:bg-gray-800"
+            >
+              <Plus className="h-4 w-4" />
+              Quick Create
+            </Button>
+          </div>
         }
         primaryAction={
-          <Button
-            type="button"
-            variant="primary"
-            onClick={() => setCreateModalOpen(true)}
-            className="gap-2"
+          <Link
+            href="/dashboard/property-tours/intake"
+            data-testid="launch-automated-tour-intake-btn"
+            className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-cyan-400 via-teal-400 to-emerald-400 px-4 py-2.5 text-sm font-bold text-slate-950 shadow-lg shadow-cyan-500/20 hover:opacity-95 transition"
           >
-            <Plus className="h-4 w-4" />
-            New Property Tour
-          </Button>
+            <Sparkles className="h-4 w-4" />
+            <span>Automated 360° Intake</span>
+          </Link>
         }
       />
 

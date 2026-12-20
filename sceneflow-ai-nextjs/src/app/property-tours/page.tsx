@@ -679,8 +679,8 @@ export default function PublicPropertyToursPage() {
               <TourPricingCalculator
                 variant="marketing"
                 defaultPresetId="condo_starter"
-                primaryCtaHref="/dashboard/property-tours"
-                primaryCtaLabel="Start Automated Tour Studio"
+                primaryCtaHref="/dashboard/property-tours/intake"
+                primaryCtaLabel="Start Automated 360° Intake"
                 secondaryCtaHref="/tour/flagship"
                 secondaryCtaLabel="Open 4-Room True-Space 360°"
               />

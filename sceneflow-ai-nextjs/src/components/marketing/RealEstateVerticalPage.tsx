@@ -554,8 +554,8 @@ export function RealEstateVerticalPage() {
           <TourPricingCalculator
             variant="marketing"
             defaultPresetId="condo_starter"
-            primaryCtaHref="/dashboard/property-tours"
-            primaryCtaLabel="Launch Automated Tour Studio"
+            primaryCtaHref="/dashboard/property-tours/intake"
+            primaryCtaLabel="Start Automated 360° Intake"
             secondaryCtaHref="/tour/flagship"
             secondaryCtaLabel="Open Flagship 360° Tour"
             onPrimaryCtaClick={(q) =>

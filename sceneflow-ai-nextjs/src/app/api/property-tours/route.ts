@@ -17,7 +17,17 @@ import {
   calculatePropertyTourQuote,
   normalizeTourPricingConfig,
 } from '@/lib/propertyTours/tourPricingCalculator'
-import { createDefaultRoom } from '@/lib/propertyTours/types'
+import {
+  buildTourRoomBlueprintsFromIntake,
+  type ExtractedPropertyTourIntake,
+  type IntakeExtractedRoom,
+} from '@/lib/propertyTours/tourIntakeExtractor'
+import {
+  PROPERTY_STYLE_PRESETS,
+  createDefaultRoom,
+  type PropertyComplianceMode,
+  type PropertyStyleId,
+} from '@/lib/propertyTours/types'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -117,29 +127,57 @@ export async function POST(request: NextRequest) {
       : null
     const scopeQuote = normalizedScope ? calculatePropertyTourQuote(normalizedScope) : null
 
+    const hasCustomIntakeRooms =
+      !seedDemo && Array.isArray(body.customRooms) && body.customRooms.length > 0
+    const roomPrefix = `room-${crypto.randomUUID().slice(0, 6)}`
+
     const rooms = seedDemo
       ? buildSampleDemoRooms()
-      : normalizedScope
-        ? buildInitialRoomsForCount(
-            normalizedScope.roomCount,
-            `room-${crypto.randomUUID().slice(0, 6)}`
-          )
-        : [
-            createDefaultRoom({
-              id: `room-${crypto.randomUUID().slice(0, 8)}`,
-              name: 'Living / Great Room',
-              roomType: 'living',
-              orderIndex: 0,
-              description:
-                'Upload 4 overlapping smartphone photos (N, E, S, W) from the center of the room.',
-            }),
-            createDefaultRoom({
-              id: `room-${crypto.randomUUID().slice(0, 8)}`,
-              name: 'Kitchen',
-              roomType: 'kitchen',
-              orderIndex: 1,
-            }),
-          ]
+      : hasCustomIntakeRooms
+        ? buildTourRoomBlueprintsFromIntake({
+            rooms: (body.customRooms as IntakeExtractedRoom[]).slice(0, 14),
+            deepDiveHighlights: Array.isArray(body.deepDiveHighlights)
+              ? (body.deepDiveHighlights as ExtractedPropertyTourIntake['deepDiveHighlights'])
+              : [],
+            idPrefix: roomPrefix,
+          })
+        : normalizedScope
+          ? buildInitialRoomsForCount(normalizedScope.roomCount, roomPrefix)
+          : [
+              createDefaultRoom({
+                id: `room-${crypto.randomUUID().slice(0, 8)}`,
+                name: 'Living / Great Room',
+                roomType: 'living',
+                orderIndex: 0,
+                description:
+                  'Upload 4 overlapping smartphone photos (N, E, S, W) from the center of the room.',
+              }),
+              createDefaultRoom({
+                id: `room-${crypto.randomUUID().slice(0, 8)}`,
+                name: 'Kitchen',
+                roomType: 'kitchen',
+                orderIndex: 1,
+              }),
+            ]
+
+    const validStyleIds = new Set<PropertyStyleId>(PROPERTY_STYLE_PRESETS.map((p) => p.id))
+    const requestedStyles: PropertyStyleId[] = Array.isArray(body.availableStyles)
+      ? Array.from(
+          new Set<PropertyStyleId>([
+            'as_is',
+            ...body.availableStyles.filter((s: unknown): s is PropertyStyleId =>
+              typeof s === 'string' && validStyleIds.has(s as PropertyStyleId)
+            ),
+          ])
+        )
+      : ['as_is', 'vacant_declutter', 'modern_coastal']
+
+    const complianceMode: PropertyComplianceMode =
+      body.complianceMode === 'renovation_showcase' ||
+      body.complianceMode === 'developer_precon' ||
+      body.complianceMode === 'mls_strict'
+        ? body.complianceMode
+        : 'mls_strict'
 
     const specs = seedDemo
       ? {
@@ -155,9 +193,9 @@ export async function POST(request: NextRequest) {
           ...(body.propertySpecs && typeof body.propertySpecs === 'object'
             ? body.propertySpecs
             : {}),
+          complianceMode,
           ...(normalizedScope && scopeQuote
             ? {
-                complianceMode: 'mls_strict' as const,
                 plannedScope: normalizedScope,
                 estimatedBuildCredits: scopeQuote.totalCredits,
               }
@@ -182,6 +220,7 @@ export async function POST(request: NextRequest) {
       monthly_hosting_credits: EXTRA_ACTIVE_LISTING_MONTHLY_CREDITS,
       branding: inheritedBranding,
       default_room_id: rooms[0]?.id ?? null,
+      available_styles: requestedStyles,
       blueprint_rooms: rooms,
     })
 
