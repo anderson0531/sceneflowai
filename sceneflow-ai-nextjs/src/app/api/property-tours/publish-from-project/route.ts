@@ -1,12 +1,16 @@
 import crypto from 'crypto'
 import { NextRequest, NextResponse } from 'next/server'
-import { compileSceneFlowProjectToPropertyTour } from '@/lib/propertyTours/compileProjectToTour'
+import {
+  compileSceneFlowProjectToPropertyTour,
+  mergeCompiledProjectIntoExistingTour,
+} from '@/lib/propertyTours/compileProjectToTour'
 import { buildPropertyTourUrls } from '@/lib/propertyTours/hostingPolicy'
 import {
   isVercelBlobConfigured,
+  loadPublishedTourFromVercelBlob,
   savePublishedTourToVercelBlob,
 } from '@/lib/propertyTours/vercelBlobStore'
-import type { PropertyBranding, PropertySpecs } from '@/lib/propertyTours/types'
+import type { PropertyBranding, PropertySpecs, PropertyTourDTO } from '@/lib/propertyTours/types'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -64,8 +68,46 @@ export async function POST(request: NextRequest) {
       )
     }
 
+    // If syncing back into an existing True-Space 360° tour (from Blueprint -> Production Stage),
+    // merge rendered Living Experience motion clips & Community spaces non-destructively!
+    const existingTourSlug =
+      typeof body.existingTourSlug === 'string'
+        ? body.existingTourSlug.trim()
+        : typeof body.metadata?.propertyTourLink?.tourSlug === 'string'
+          ? body.metadata.propertyTourLink.tourSlug.trim()
+          : null
+    const masterSocialVideoUrl =
+      typeof body.masterSocialVideoUrl === 'string' ? body.masterSocialVideoUrl.trim() || null : null
+
+    let finalTour: PropertyTourDTO = compiled.tour
+    let mergeSummary: { attachedLivingClips: number; addedCommunityRooms: number } | null = null
+
+    if (existingTourSlug) {
+      const prior = await loadPublishedTourFromVercelBlob(existingTourSlug).catch(() => null)
+      if (prior) {
+        const merged = mergeCompiledProjectIntoExistingTour(prior, compiled.tour, {
+          linkedBlueprintProjectId: projectId,
+          masterSocialVideoUrl,
+        })
+        finalTour = merged.tour
+        mergeSummary = {
+          attachedLivingClips: merged.attachedLivingClips,
+          addedCommunityRooms: merged.addedCommunityRooms,
+        }
+      }
+    } else if (masterSocialVideoUrl) {
+      finalTour = {
+        ...finalTour,
+        propertySpecs: {
+          ...(finalTour.propertySpecs || {}),
+          linkedBlueprintProjectId: projectId,
+          masterSocialVideoUrl,
+        },
+      }
+    }
+
     // 1. Primary resilient publish to Vercel Blob CDN (100% Vercel-native)
-    await savePublishedTourToVercelBlob(compiled.tour)
+    await savePublishedTourToVercelBlob(finalTour)
 
     // 2. Best-effort mirror to Postgres `property_tours` if session & DB are online
     let syncedToPostgres = false
@@ -87,38 +129,38 @@ export async function POST(request: NextRequest) {
         if (user) {
           await ensurePropertyToursSchema()
           const existing = await PropertyTour.findOne({
-            where: { slug: compiled.tour.slug, user_id: user.id },
+            where: { slug: finalTour.slug, user_id: user.id },
           })
           if (existing) {
             await existing.update({
-              title: compiled.tour.title,
-              property_address: compiled.tour.propertyAddress,
-              property_specs: compiled.tour.propertySpecs,
-              branding: compiled.tour.branding,
-              blueprint_rooms: compiled.tour.rooms,
-              available_styles: compiled.tour.availableStyles,
-              available_lighting: compiled.tour.availableLighting,
-              available_lifestyles: compiled.tour.availableLifestyles,
+              title: finalTour.title,
+              property_address: finalTour.propertyAddress,
+              property_specs: finalTour.propertySpecs,
+              branding: finalTour.branding,
+              blueprint_rooms: finalTour.rooms,
+              available_styles: finalTour.availableStyles,
+              available_lighting: finalTour.availableLighting,
+              available_lifestyles: finalTour.availableLifestyles,
               status: 'published',
-              hosting_tier: compiled.tour.deliveryMode === 'full_motion_video' ? 'cinema' : 'standard',
+              hosting_tier: finalTour.deliveryMode === 'full_motion_video' ? 'cinema' : 'standard',
               published_at: new Date(),
             })
           } else {
             await PropertyTour.create({
               id: crypto.randomUUID(),
               user_id: user.id,
-              slug: compiled.tour.slug,
-              title: compiled.tour.title,
-              property_address: compiled.tour.propertyAddress,
-              property_specs: compiled.tour.propertySpecs,
-              branding: compiled.tour.branding,
-              default_room_id: compiled.tour.defaultRoomId,
-              available_styles: compiled.tour.availableStyles,
-              available_lighting: compiled.tour.availableLighting,
-              available_lifestyles: compiled.tour.availableLifestyles,
-              blueprint_rooms: compiled.tour.rooms,
+              slug: finalTour.slug,
+              title: finalTour.title,
+              property_address: finalTour.propertyAddress,
+              property_specs: finalTour.propertySpecs,
+              branding: finalTour.branding,
+              default_room_id: finalTour.defaultRoomId,
+              available_styles: finalTour.availableStyles,
+              available_lighting: finalTour.availableLighting,
+              available_lifestyles: finalTour.availableLifestyles,
+              blueprint_rooms: finalTour.rooms,
               status: 'published',
-              hosting_tier: compiled.tour.deliveryMode === 'full_motion_video' ? 'cinema' : 'standard',
+              hosting_tier: finalTour.deliveryMode === 'full_motion_video' ? 'cinema' : 'standard',
               published_at: new Date(),
             })
           }
@@ -130,15 +172,16 @@ export async function POST(request: NextRequest) {
     }
 
     const origin = new URL(request.url).origin
-    const urls = buildPropertyTourUrls(compiled.tour.slug, origin)
+    const urls = buildPropertyTourUrls(finalTour.slug, origin)
 
     return NextResponse.json(
       {
         success: true,
         storage: syncedToPostgres ? 'vercel_blob+postgres' : 'vercel_blob',
-        slug: compiled.tour.slug,
-        tour: compiled.tour,
+        slug: finalTour.slug,
+        tour: finalTour,
         stats: compiled.stats,
+        mergeSummary,
         ...urls,
       },
       { status: 201 }

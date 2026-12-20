@@ -2,7 +2,7 @@
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
-import { useParams } from 'next/navigation'
+import { useParams, useRouter } from 'next/navigation'
 import {
   AlertTriangle,
   Anchor,
@@ -10,6 +10,7 @@ import {
   Building2,
   Check,
   CheckCircle2,
+  Clapperboard,
   Code2,
   Compass,
   Copy,
@@ -191,11 +192,13 @@ function formatCompactUsd(amount?: number | null): string | null {
 
 export default function PropertyTourStudioBuilderPage() {
   const params = useParams<{ tourId: string }>()
+  const router = useRouter()
   const tourId = typeof params?.tourId === 'string' ? params.tourId : ''
 
   const { rateCard, isLive: isRateCardLive } = useLiveRateCard()
 
   const [tour, setTour] = useState<PropertyTourDTO | null>(null)
+  const [launchingBlueprint, setLaunchingBlueprint] = useState(false)
   const [leads, setLeads] = useState<PropertyTourLeadRecord[]>([])
   const [hostingEvents, setHostingEvents] = useState<HostingEventRecord[]>([])
   const [activeCount, setActiveCount] = useState(0)
@@ -642,6 +645,49 @@ export default function PropertyTourStudioBuilderPage() {
     }
   }
 
+  const handleLaunchBlueprintProduction = async () => {
+    if (!tour) return
+    const existingProjectId = tour.propertySpecs?.linkedBlueprintProjectId
+    if (existingProjectId) {
+      router.push(`/dashboard/studio/${encodeURIComponent(existingProjectId)}`)
+      return
+    }
+    setLaunchingBlueprint(true)
+    try {
+      const res = await fetch(
+        `/api/property-tours/${encodeURIComponent(tour.id)}/launch-blueprint`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ targetMinutes: 15, includeEvents: true, includeCommunity: true }),
+        }
+      )
+      const data = await res.json().catch(() => ({}))
+      if (!res.ok || !data.studioUrl) {
+        throw new Error(data.error || 'Failed to launch Blueprint project')
+      }
+      toast.success(
+        `Blueprint project seeded with ${data.locationReferenceCount ?? 0} locked room references for 15-min social video & Living Experiences.`
+      )
+      setTour((prev) =>
+        prev
+          ? {
+              ...prev,
+              propertySpecs: {
+                ...(prev.propertySpecs || {}),
+                linkedBlueprintProjectId: data.projectId,
+              },
+            }
+          : prev
+      )
+      router.push(data.studioUrl)
+    } catch (err: any) {
+      toast.error(err?.message || 'Unable to launch Blueprint project')
+    } finally {
+      setLaunchingBlueprint(false)
+    }
+  }
+
   const shareUrls = useMemo(() => {
     if (!tour) return { shareUrl: '', embedUrl: '', iframeCode: '' }
     const origin =
@@ -732,6 +778,26 @@ export default function PropertyTourStudioBuilderPage() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              data-testid="launch-blueprint-production-btn"
+              onClick={() => void handleLaunchBlueprintProduction()}
+              disabled={launchingBlueprint}
+              title="Produce a 15-minute multilingual YouTube/Facebook/Zillow Master Video & Living Experience clips via SceneFlow Blueprint → Production Stage"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-violet-500/45 bg-violet-500/15 px-3 py-2 text-xs font-semibold text-violet-100 hover:bg-violet-500/25 hover:text-white transition-colors disabled:opacity-60"
+            >
+              {launchingBlueprint ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin text-violet-300" />
+              ) : (
+                <Clapperboard className="h-3.5 w-3.5 text-violet-300" />
+              )}
+              <span>
+                {tour.propertySpecs?.linkedBlueprintProjectId
+                  ? 'Open 15-Min Blueprint Studio'
+                  : '15-Min Video & Living Clips (Blueprint)'}
+              </span>
+            </button>
+
             <Link
               href={`/tour/${encodeURIComponent(tour.slug)}?preview=1`}
               target="_blank"

@@ -1222,7 +1222,7 @@ export function KeepsakeCinemaStorefront({
                             </span>
                           </div>
                           <Link
-                            href="/tour/demo"
+                            href="/tour/flagship"
                             target="_blank"
                             className="inline-flex items-center gap-1 text-[11px] font-semibold text-cyan-300 hover:text-white shrink-0 whitespace-nowrap"
                           >
@@ -1307,7 +1307,7 @@ export function KeepsakeCinemaStorefront({
 
             <div className="flex flex-wrap items-center gap-2.5 shrink-0">
               <Link
-                href="/tour/demo"
+                href="/tour/flagship"
                 target="_blank"
                 data-testid="storefront-immersive-tour-demo-link"
                 className="inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-cyan-400 to-teal-300 hover:from-cyan-300 hover:to-teal-200 px-5 py-2.5 text-xs sm:text-sm font-semibold !text-[#090B12] shadow-lg shadow-cyan-500/20 transition"
@@ -1337,7 +1337,7 @@ export function KeepsakeCinemaStorefront({
             {/* Left: Interactive Malibu Estate Preview Mosaic */}
             <div className="lg:col-span-7 rounded-2xl border border-cyan-400/25 bg-[#0B101C] p-3 sm:p-4 shadow-2xl flex flex-col justify-between gap-3">
               <Link
-                href="/tour/demo"
+                href="/tour/flagship"
                 target="_blank"
                 className="group relative block overflow-hidden rounded-xl border border-white/10 aspect-video bg-black"
               >
@@ -1392,7 +1392,7 @@ export function KeepsakeCinemaStorefront({
                 ].map((tile) => (
                   <Link
                     key={tile.label}
-                    href="/tour/demo"
+                    href="/tour/flagship"
                     target="_blank"
                     className="group relative overflow-hidden rounded-xl border border-white/10 aspect-video bg-slate-900"
                   >

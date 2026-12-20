@@ -36,8 +36,8 @@ describe('Landing Page 4-Act Narrative Flow & Two-Perspective Clarity Architectu
       lastIdx = idx
     }
 
-    // Streamlined homepage defaults: deep-dive breakdown collapsed & single active monetization track ('social')
-    expect(landing).toContain("useState<MonetizeTrackFilter>('social')")
+    // Streamlined homepage defaults: deep-dive breakdown collapsed & single active monetization track ('whitelabel' primary B2B VSP track)
+    expect(landing).toContain("useState<MonetizeTrackFilter>('whitelabel')")
     expect(landing).toContain('useState(false)')
     expect(landing).not.toContain('<ImmersiveTourSpotlightSection')
     // LongformCinemaCraftShowcase (Memoir + Real Estate Underwriting) belongs in Path 2 White-Label, NOT Act 1
@@ -127,8 +127,9 @@ describe('Landing Page 4-Act Narrative Flow & Two-Perspective Clarity Architectu
     expect(pricingIdx).toBeGreaterThan(monetizeIdx)
     expect(trustIdx).toBeGreaterThan(pricingIdx)
 
-    expect(header).not.toContain('/for/real-estate')
+    expect(header).toContain('/for/real-estate')
     expect(header).not.toContain('Immersive Tour™')
     expect(footer).not.toContain('immersiveTourFull')
+    expect(footer).toContain('/for/real-estate')
   })
 })

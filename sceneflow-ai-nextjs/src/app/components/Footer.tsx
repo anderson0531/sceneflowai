@@ -28,11 +28,13 @@ export function Footer() {
     ],
     resources: [
       { name: trNav('howToMonetize', 'How to Monetize'), href: '#monetize' },
-      { name: trNav('footerSocialSmartTv', 'Creators · Films, Series & Podcasts'), href: '#indie-creator-monetization' },
       {
         name: trNav('whiteLabelStudios', trNav('videoServices', 'White-Label Studios')),
         href: '#white-label-studios',
       },
+      { name: trNav('realEstate360Sub', 'Real Estate 360° & Living Tours'), href: '/for/real-estate' },
+      { name: trNav('footerLiveCondoTour', 'Live 360° Property Tour Demo'), href: '/tour/condo' },
+      { name: trNav('footerSocialSmartTv', 'Creators · Films, Series & Podcasts'), href: '#indie-creator-monetization' },
       { name: tFilmmakers('badge'), href: '#for-filmmakers' },
       { name: tNav('trustSafety'), href: '#trust-safety' },
     ],
@@ -127,16 +129,25 @@ export function Footer() {
               <ul className="space-y-1">
                 {footerLinks.resources.map((link) => (
                   <li key={link.name} className="!mb-0">
-                    <a
-                      href={link.href}
-                      onClick={(e) => {
-                        e.preventDefault()
-                        scrollToSection(link.href.slice(1))
-                      }}
-                      className="inline-block py-1.5 text-gray-400 hover:text-white transition-colors text-sm"
-                    >
-                      {link.name}
-                    </a>
+                    {link.href.startsWith('#') ? (
+                      <a
+                        href={link.href}
+                        onClick={(e) => {
+                          e.preventDefault()
+                          scrollToSection(link.href.slice(1))
+                        }}
+                        className="inline-block py-1.5 text-gray-400 hover:text-white transition-colors text-sm"
+                      >
+                        {link.name}
+                      </a>
+                    ) : (
+                      <Link
+                        href={link.href}
+                        className="inline-block py-1.5 text-cyan-300/90 hover:text-cyan-200 transition-colors text-sm font-medium"
+                      >
+                        {link.name}
+                      </Link>
+                    )}
                   </li>
                 ))}
               </ul>

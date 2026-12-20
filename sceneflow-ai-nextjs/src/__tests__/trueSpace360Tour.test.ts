@@ -48,8 +48,13 @@ import {
   localize360DecorLayerLabel,
   localize360DisclosureLabel,
   localize360HotspotLabel,
+  localize360LivingExperienceLabel,
   localizeTenureLabel,
 } from '@/lib/propertyTours/playerI18n'
+import {
+  compileSceneFlowProjectToPropertyTour,
+  mergeCompiledProjectIntoExistingTour,
+} from '@/lib/propertyTours/compileProjectToTour'
 import {
   createDefaultRoom,
   getDefaultDisclosureForTier,
@@ -956,5 +961,118 @@ describe('$185K 4-Room Urban Condo True-Space 360° Showcase (/tour/condo)', () 
       expect(guideTrack?.viewContextLabel).toContain(strings.demoRoomNames['condo-living'])
       expect(guideTrack?.viewContextLabel).not.toContain('Open Living Room')
     }
+  })
+
+  it('unifies True-Space 360° + Living Experience Veo motion clips + Community deep-dives across both /tour/condo and /tour/flagship, and consolidates /tour/demo cleanly', () => {
+    const condo = buildPublicDemoPropertyTourDTO('condo')
+    const flagship = buildPublicDemoPropertyTourDTO('flagship')
+
+    const condoLivingClips = condo.rooms.flatMap((r) => r.room360?.livingExperiences ?? [])
+    const flagshipLivingClips = flagship.rooms.flatMap((r) => r.room360?.livingExperiences ?? [])
+    expect(condoLivingClips.length).toBeGreaterThanOrEqual(2)
+    expect(flagshipLivingClips.length).toBeGreaterThanOrEqual(4)
+
+    for (const clip of [...condoLivingClips, ...flagshipLivingClips]) {
+      expect(clip.videoUrl).toMatch(/^https:\/\/.*blob\.vercel-storage\.com\/.*\.mp4/)
+      for (const lang of ['en', 'es', 'ja', 'th'] as const) {
+        expect(localize360LivingExperienceLabel(clip, lang)).toBeTruthy()
+      }
+    }
+
+    // Both consolidated showcases include Community / Neighborhood deep-dive chapters
+    expect(condo.rooms.some((r) => (r.highlights ?? []).some((h) => h.category === 'neighborhood'))).toBe(true)
+    expect(flagship.rooms.some((r) => (r.highlights ?? []).some((h) => h.category === 'neighborhood'))).toBe(true)
+
+    // Player renders localized Living Motion pills inline in ES/JA/TH with zero English leaks
+    for (const lang of ['es', 'ja', 'th'] as const) {
+      const strings = getPlayerStrings(lang)
+      const html = renderToStaticMarkup(
+        React.createElement(InteractivePropertyPlayer, {
+          tour: flagship,
+          embeddedInPage: true,
+          initialLanguage: lang,
+        })
+      )
+      expect(html).toContain(strings.stage.livingMotionPrefix)
+      expect(html).toContain('data-testid="living-360-pill-flagship-living-family-gathering"')
+      expect(html).not.toContain('Living Motion:')
+      expect(html).not.toContain('Family Gathering')
+    }
+
+    // Legacy /tour/demo redirects cleanly onto /tour/flagship
+    const tourPageSrc = readRepo('src/app/tour/[slug]/page.tsx')
+    expect(tourPageSrc).toContain("redirect(`/tour/flagship${suffix}`)")
+  })
+
+  it('non-destructively merges Blueprint/Production Stage Living Experience videos & Community spaces back into an existing True-Space 360° tour', () => {
+    const existingCondo = buildPublicDemoPropertyTourDTO('condo')
+    const compiledFromStudio = compileSceneFlowProjectToPropertyTour({
+      projectId: 'proj-re-15min',
+      title: '412 Maple Grove Ave #304 — 15-Min Video',
+      script: {
+        scenes: [
+          {
+            heading: 'INT. OPEN LIVING ROOM & DINING ALCOVE - TWILIGHT [ROOM: Open Living Room & Dining Alcove] [WALL: N] [EVENT: cocktail_party]',
+            description: 'Evening friends cocktail gathering inside the sunlit condo living room.',
+            imageUrl: 'https://example.com/party-frame.jpg',
+            videoUrl: 'https://example.com/party-clip.mp4',
+          },
+          {
+            heading: 'EXT. WALKABLE NEIGHBORHOOD PARK - DAY [ROOM: Walkable Community & Parks] [WALL: N]',
+            description: 'Local neighborhood cafés and parks.',
+            imageUrl: 'https://example.com/park-frame.jpg',
+            videoUrl: 'https://example.com/park-clip.mp4',
+          },
+        ],
+      },
+      deliveryMode: 'full_motion_video',
+    })
+
+    const merged = mergeCompiledProjectIntoExistingTour(existingCondo, compiledFromStudio.tour, {
+      linkedBlueprintProjectId: 'proj-re-15min',
+      masterSocialVideoUrl: 'https://example.com/condo-15min-youtube-master.mp4',
+    })
+
+    // Existing 360° panoramas, decor layers & portals remain 100% intact
+    expect(merged.tour.rooms[0].room360?.asIsMasterUrl).toBe(existingCondo.rooms[0].room360?.asIsMasterUrl)
+    expect(merged.tour.rooms[0].room360?.decorLayers).toHaveLength(
+      existingCondo.rooms[0].room360!.decorLayers.length
+    )
+    expect(merged.tour.rooms[0].room360?.hotspots).toHaveLength(
+      existingCondo.rooms[0].room360!.hotspots.length
+    )
+    // Newly rendered cocktail party Living Experience video clip is attached cleanly!
+    expect(merged.attachedLivingClips).toBeGreaterThanOrEqual(1)
+    expect(
+      merged.tour.rooms[0].room360?.livingExperiences?.some(
+        (e) => e.videoUrl === 'https://example.com/party-clip.mp4'
+      )
+    ).toBe(true)
+    expect(merged.tour.propertySpecs?.linkedBlueprintProjectId).toBe('proj-re-15min')
+    expect(merged.tour.propertySpecs?.masterSocialVideoUrl).toBe(
+      'https://example.com/condo-15min-youtube-master.mp4'
+    )
+
+    // Launch Blueprint API & Studio UI buttons exist
+    expect(fs.existsSync(path.join(ROOT, 'src/app/api/property-tours/[tourId]/launch-blueprint/route.ts'))).toBe(true)
+    expect(readRepo('src/app/dashboard/property-tours/[tourId]/page.tsx')).toContain(
+      'launch-blueprint-production-btn'
+    )
+    expect(readRepo('src/components/property-tours/AutomatedTourIntakeWizard.tsx')).toContain(
+      'intake-launch-blueprint-btn'
+    )
+  })
+
+  it('surfaces White-Label VSPs & Real Estate 360° + Living Tours directly on the main landing page', () => {
+    const landingClient = readRepo('src/app/LandingPageClient.tsx')
+    const header = readRepo('src/app/components/Header.tsx')
+    const identityStrip = readRepo('src/components/landing/PerspectiveIdentityStrip.tsx')
+    const footer = readRepo('src/app/components/Footer.tsx')
+
+    expect(landingClient).toContain("useState<MonetizeTrackFilter>('whitelabel')")
+    expect(header).toContain("'/for/real-estate'")
+    expect(identityStrip).toContain('href="/for/real-estate"')
+    expect(footer).toContain("href: '/for/real-estate'")
+    expect(footer).toContain("href: '/tour/condo'")
   })
 })

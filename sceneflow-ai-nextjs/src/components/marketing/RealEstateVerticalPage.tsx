@@ -204,12 +204,13 @@ export function RealEstateVerticalPage() {
               </span>
             </h1>
             <p className="text-sm sm:text-base text-slate-300 leading-relaxed">
-              Upload 4 clockwise photos per room to build a{' '}
-              <strong className="text-white">zero-seam As-Is 360° room</strong>. Buyers toggle{' '}
-              <strong className="text-white">Virtual Declutter &amp; Designer Staging</strong> in
-              live 360° with an interactive <strong className="text-white">Before/After curtain</strong>{' '}
-              and <strong className="text-white">EN / ES / JA / TH studio narration</strong>—100%
-              white-label under your brand with <strong className="text-emerald-300">0% revenue share</strong>.
+              Even when agents shoot <strong className="text-white">unprepped, cluttered rooms</strong>,
+              4 raw smartphone photos become a <strong className="text-white">zero-seam 360° room</strong>{' '}
+              with <strong className="text-white">Virtual Declutter &amp; Decor</strong>, active{' '}
+              <strong className="text-white">Living Experience motion vignettes</strong> (family, parties,
+              private enjoyment), <strong className="text-white">deep-dive &amp; community features</strong>,
+              and a Blueprint → Production <strong className="text-white">15-minute multilingual social video</strong>{' '}
+              — 100% white-label with <strong className="text-emerald-300">0% revenue share</strong>.
             </p>
 
             <div className="flex flex-col sm:flex-row gap-2.5 pt-1">
@@ -225,7 +226,7 @@ export function RealEstateVerticalPage() {
                 className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-emerald-400 via-teal-400 to-cyan-400 px-5 py-3 text-sm font-bold text-slate-950 shadow-lg shadow-emerald-500/20 hover:opacity-95 transition-opacity"
               >
                 <Compass className="h-4 w-4 shrink-0" aria-hidden />
-                <span>Explore $185K 4-Room Condo 360°</span>
+                <span>Explore $185K Condo (360° + Living Motion)</span>
                 <ArrowRight className="h-4 w-4 shrink-0" aria-hidden />
               </Link>
               <Link
@@ -240,28 +241,15 @@ export function RealEstateVerticalPage() {
                 className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-cyan-400/40 bg-cyan-500/10 px-5 py-3 text-sm font-semibold text-cyan-100 hover:bg-cyan-500/20 transition-colors"
               >
                 <Layers className="h-4 w-4 text-cyan-300 shrink-0" aria-hidden />
-                <span>Explore $2.45M Residence 360°</span>
+                <span>Explore $2.45M Residence (Full Stack)</span>
               </Link>
             </div>
 
             <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-400">
               <span className="inline-flex items-center gap-1 text-emerald-300 font-medium">
                 <ShieldCheck className="h-3.5 w-3.5" aria-hidden />
-                Opens on Verified As-Is Reality · 1-Click Source Photo Audit
+                Opens on Verified As-Is Reality · 0px Decor Curtain · Active Living Motion · EN / ES / JA / TH
               </span>
-              <Link
-                href="/tour/demo"
-                target="_blank"
-                onClick={() =>
-                  trackMarketingEvent('tour_opened', {
-                    vertical: 'real-estate',
-                    label: 'hero_malibu_motion_demo',
-                  })
-                }
-                className="text-cyan-300 hover:text-cyan-200 underline underline-offset-2"
-              >
-                Also see Malibu Full-Motion Estate Demo →
-              </Link>
             </div>
 
             <div className="grid grid-cols-3 gap-2 pt-2">

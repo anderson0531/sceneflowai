@@ -161,6 +161,22 @@ export interface PropertyRoom360Keyframe {
   decorLayerId?: string | null
 }
 
+export interface PropertyRoom360LivingExperience {
+  id: string
+  category: 'family' | 'entertaining' | 'private_enjoyment' | 'community'
+  eventId?: PropertyEventId
+  label: string
+  labelsByLanguage?: Partial<Record<PropertyLanguageCode, string>>
+  summary?: string
+  summaryByLanguage?: Partial<Record<PropertyLanguageCode, string>>
+  /** Active motion video vignette (Veo / Production Stage MP4) grounded directly to this room */
+  videoUrl: string
+  posterUrl?: string | null
+  narrationByLanguage?: Partial<Record<PropertyLanguageCode, PropertyRoomLocalizedTrack>>
+  disclosureLabel?: string
+  disclosureByLanguage?: Partial<Record<PropertyLanguageCode, string>>
+}
+
 export interface PropertyRoom360Pack {
   captureMode: 'four_photo_nb3' | 'native_360_upload'
   /** Verified As-Is 2:1 equirectangular 4K WebP built strictly from real room capture */
@@ -173,6 +189,8 @@ export interface PropertyRoom360Pack {
   decorLayers: PropertyRoom360DecorLayer[]
   hotspots: PropertyRoom360Hotspot[]
   tourKeyframes?: PropertyRoom360Keyframe[]
+  /** Active Living Experience motion video vignettes (family, parties, private enjoyment) grounded to this 360° room */
+  livingExperiences?: PropertyRoom360LivingExperience[]
 }
 
 export type PropertyLightingId = 'daylight' | 'golden_hour' | 'twilight'
@@ -243,6 +261,10 @@ export interface PropertySpecs {
   deliveryMode?: PropertyTourDeliveryMode | null
   /** MLS / AB 723 compliance profile stored in JSONB without SQL migration */
   complianceMode?: PropertyComplianceMode | null
+  /** Optional linked SceneFlow Blueprint & Production Stage project ID (for ~15-min multilingual social video & Living Experiences) */
+  linkedBlueprintProjectId?: string | null
+  /** Optional rendered 16:9 Master Social Video URL (YouTube / Facebook / Zillow) exported from Production Stage */
+  masterSocialVideoUrl?: string | null
 }
 
 export interface PropertyBranding {

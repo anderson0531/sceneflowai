@@ -186,7 +186,7 @@ export function ImmersiveTourSpotlightSection() {
 
           <div className="flex flex-wrap items-center gap-2.5 sm:gap-3 shrink-0">
             <Link
-              href="/tour/demo"
+              href="/tour/flagship"
               target="_blank"
               className="inline-flex flex-1 sm:flex-initial min-h-[44px] items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-cyan-500 to-teal-400 px-5 py-3 text-sm font-bold text-slate-950 shadow-lg shadow-cyan-500/20 hover:opacity-95 transition-opacity"
             >
@@ -306,7 +306,7 @@ export function ImmersiveTourSpotlightSection() {
                     </p>
                   </div>
                   <Link
-                    href="/tour/demo"
+                    href="/tour/flagship"
                     target="_blank"
                     className="shrink-0 inline-flex items-center gap-1 rounded-full bg-cyan-500 px-3 py-1.5 text-[11px] sm:text-xs font-bold text-slate-950 hover:bg-cyan-400 transition-colors"
                   >
@@ -366,7 +366,7 @@ export function ImmersiveTourSpotlightSection() {
                       </p>
                     </div>
                     <Link
-                      href="/tour/demo"
+                      href="/tour/flagship"
                       target="_blank"
                       className="shrink-0 inline-flex items-center gap-1 rounded-full bg-cyan-500 px-3 py-1.5 text-[11px] sm:text-xs font-bold text-slate-950 hover:bg-cyan-400 transition-colors"
                     >
@@ -469,7 +469,7 @@ export function ImmersiveTourSpotlightSection() {
               ].map((card) => (
                 <Link
                   key={card.src}
-                  href="/tour/demo"
+                  href="/tour/flagship"
                   target="_blank"
                   className="group relative w-[64%] shrink-0 sm:w-auto overflow-hidden rounded-lg border border-white/10 aspect-video bg-slate-900"
                 >

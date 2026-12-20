@@ -1,5 +1,6 @@
 import React, { Suspense } from 'react'
 import type { Metadata } from 'next'
+import { redirect } from 'next/navigation'
 import {
   buildPublicDemoPropertyTourDTO,
   isPublicDemoTourSlug,
@@ -99,6 +100,15 @@ export default async function StandalonePropertyTourPage({ params, searchParams 
   const rawRoom = Array.isArray(resolvedSearch?.room)
     ? resolvedSearch?.room[0]
     : resolvedSearch?.room
+
+  // Consolidate legacy 2D Malibu /tour/demo URLs cleanly onto the unified True-Space 360° + Living Experiences showcase
+  const normalizedSlug = (slug || '').trim().toLowerCase()
+  if (normalizedSlug === 'demo' || normalizedSlug === 'malibu-demo' || normalizedSlug === 'sample') {
+    const qs = new URLSearchParams()
+    if (rawLang) qs.set('lang', rawLang)
+    const suffix = qs.toString() ? `?${qs.toString()}` : ''
+    redirect(`/tour/flagship${suffix}`)
+  }
 
   const initialTour = isPublicDemoTourSlug(slug) ? buildPublicDemoPropertyTourDTO(slug) : null
 

@@ -17,6 +17,7 @@ import {
   type PropertyLightingId,
   type PropertyMusicTrack,
   type PropertyRoom,
+  type PropertyRoom360LivingExperience,
   type PropertyRoomType,
   type PropertySpecs,
   type PropertyStyleId,
@@ -90,6 +91,9 @@ const VALID_ADDITIONS = new Set<PropertyAdditionId>([
 
 function inferRoomType(name: string): PropertyRoomType {
   const lower = name.toLowerCase()
+  if (/neighborhood|community|district|walkable|beach|village|park|transit/.test(lower)) return 'neighborhood'
+  if (/school|academy|campus|university/.test(lower)) return 'schools'
+  if (/amenity|amenities|gym|fitness|concierge|clubhouse/.test(lower)) return 'amenity'
   if (/kitchen|pantry|culinary/.test(lower)) return 'kitchen'
   if (/pool|patio|terrace|yard|garden|deck|outdoor|courtyard|casita|adu/.test(lower)) {
     return 'backyard_pool'
@@ -653,5 +657,162 @@ export function compileSceneFlowProjectToPropertyTour(
       languagesDetected: Array.from(allLanguages),
       deliveryMode: resolvedDeliveryMode,
     },
+  }
+}
+
+const EVENT_TO_LIVING_CATEGORY: Record<
+  Exclude<PropertyEventId, 'none'>,
+  PropertyRoom360LivingExperience['category']
+> = {
+  family_gathering: 'family',
+  cocktail_party: 'entertaining',
+  private_dinner: 'entertaining',
+  holiday_celebration: 'entertaining',
+}
+
+const EVENT_LIVING_LABELS: Record<
+  Exclude<PropertyEventId, 'none'>,
+  Record<PropertyLanguageCode, string>
+> = {
+  family_gathering: {
+    en: 'Family Gathering',
+    es: 'Reunión Familiar',
+    ja: '家族の団らん',
+    th: 'ช่วงเวลาครอบครัว',
+  },
+  cocktail_party: {
+    en: 'Evening Cocktail Party',
+    es: 'Cóctel al Atardecer',
+    ja: 'サンセットパーティー',
+    th: 'ปาร์ตี้ค็อกเทลยามเย็น',
+  },
+  private_dinner: {
+    en: 'Private Dinner Hosting',
+    es: 'Cena Privada',
+    ja: 'プライベートディナー',
+    th: 'ดินเนอร์ส่วนตัว',
+  },
+  holiday_celebration: {
+    en: 'Holiday Celebration',
+    es: 'Celebración Festiva',
+    ja: 'ホリデー・セレブレーション',
+    th: 'งานฉลองเทศกาล',
+  },
+}
+
+/**
+ * Non-destructively merges rendered Living Experience motion clips, Community/Deep-Dive spaces,
+ * Agent Sync tracks, and an optional 15-min Master Social Video URL from a Blueprint/Production
+ * project back into an existing True-Space 360° Property Tour — preserving 100% of existing
+ * 4K 360° panoramas, decor layers, source photos, and 3D doorway portals.
+ */
+export function mergeCompiledProjectIntoExistingTour(
+  existingTour: PropertyTourDTO,
+  compiledTour: PropertyTourDTO,
+  options?: {
+    linkedBlueprintProjectId?: string | null
+    masterSocialVideoUrl?: string | null
+  }
+): {
+  tour: PropertyTourDTO
+  attachedLivingClips: number
+  addedCommunityRooms: number
+} {
+  const normalize = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()
+  let attachedLivingClips = 0
+  let addedCommunityRooms = 0
+
+  const mergedRooms: PropertyRoom[] = existingTour.rooms.map((existingRoom) => {
+    const existingNorm = normalize(existingRoom.name)
+    const matchedCompiled = compiledTour.rooms.find(
+      (cr) =>
+        normalize(cr.name) === existingNorm ||
+        (cr.roomType === existingRoom.roomType &&
+          existingRoom.roomType !== 'other')
+    )
+    if (!matchedCompiled) return existingRoom
+
+    const existingLiving = [...(existingRoom.room360?.livingExperiences ?? [])]
+    const seenVideoUrls = new Set(existingLiving.map((e) => e.videoUrl))
+
+    for (const dir of COMPASS_DIRECTIONS) {
+      for (const variant of matchedCompiled.perspectives?.[dir]?.variants ?? []) {
+        if (!variant.motionVideoUrl || seenVideoUrls.has(variant.motionVideoUrl)) continue
+        const ev = variant.event && variant.event !== 'none' ? variant.event : null
+        const labels = ev
+          ? EVENT_LIVING_LABELS[ev]
+          : {
+              en: variant.promptSummary || 'Private Living Moment',
+              es: variant.promptSummary || 'Momento de Vida',
+              ja: variant.promptSummary || '暮らしのイメージ',
+              th: variant.promptSummary || 'บรรยากาศการใช้ชีวิต',
+            }
+        existingLiving.push({
+          id: `living-sync-${variant.id}`,
+          category: ev ? EVENT_TO_LIVING_CATEGORY[ev] : 'private_enjoyment',
+          eventId: ev ?? undefined,
+          label: labels.en,
+          labelsByLanguage: labels,
+          videoUrl: variant.motionVideoUrl,
+          posterUrl: variant.imageUrl || null,
+        })
+        seenVideoUrls.add(variant.motionVideoUrl)
+        attachedLivingClips += 1
+      }
+    }
+
+    const mergedAgentSync = {
+      ...(existingRoom.agentSyncByLanguage || {}),
+      ...(matchedCompiled.agentSyncByLanguage || {}),
+    }
+
+    return {
+      ...existingRoom,
+      agentSyncByLanguage: Object.keys(mergedAgentSync).length > 0 ? mergedAgentSync : existingRoom.agentSyncByLanguage,
+      room360: existingRoom.room360
+        ? {
+            ...existingRoom.room360,
+            livingExperiences: existingLiving,
+          }
+        : existingRoom.room360,
+    }
+  })
+
+  // Append newly produced Community / Neighborhood / Schools / Amenity rooms not yet in existingTour
+  const existingTypes = new Set(mergedRooms.map((r) => `${r.roomType}:${normalize(r.name)}`))
+  for (const cr of compiledTour.rooms) {
+    const isCommunityOrDeepDive =
+      cr.roomType === 'neighborhood' || cr.roomType === 'schools' || cr.roomType === 'amenity'
+    const key = `${cr.roomType}:${normalize(cr.name)}`
+    if (isCommunityOrDeepDive && !existingTypes.has(key)) {
+      mergedRooms.push({ ...cr, orderIndex: mergedRooms.length })
+      existingTypes.add(key)
+      addedCommunityRooms += 1
+    }
+  }
+
+  const nextSpecs = {
+    ...(existingTour.propertySpecs || {}),
+    ...(options?.linkedBlueprintProjectId
+      ? { linkedBlueprintProjectId: options.linkedBlueprintProjectId }
+      : {}),
+    ...(options?.masterSocialVideoUrl
+      ? { masterSocialVideoUrl: options.masterSocialVideoUrl }
+      : {}),
+  }
+
+  return {
+    tour: {
+      ...existingTour,
+      propertySpecs: nextSpecs,
+      deliveryMode:
+        attachedLivingClips > 0 || existingTour.deliveryMode === 'full_motion_video'
+          ? 'full_motion_video'
+          : existingTour.deliveryMode,
+      rooms: mergedRooms,
+      updatedAt: new Date().toISOString(),
+    },
+    attachedLivingClips,
+    addedCommunityRooms,
   }
 }

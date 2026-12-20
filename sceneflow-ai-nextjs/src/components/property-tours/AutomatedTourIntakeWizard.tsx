@@ -10,6 +10,7 @@ import {
   Camera,
   Check,
   CheckCircle2,
+  Clapperboard,
   Compass,
   ExternalLink,
   FileText,
@@ -1698,25 +1699,57 @@ export function AutomatedTourIntakeWizard() {
           </ul>
 
           {buildCompleted && createdTourId && (
-            <div className="flex flex-col sm:flex-row gap-3 pt-3 border-t border-white/10">
+            <div className="space-y-3 pt-3 border-t border-white/10">
+              <div className="flex flex-col sm:flex-row gap-3">
+                <button
+                  type="button"
+                  onClick={() => router.push(`/dashboard/property-tours/${createdTourId}`)}
+                  className="flex-1 inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-cyan-400 to-emerald-400 px-5 py-2.5 text-sm font-bold text-slate-950 hover:opacity-95 cursor-pointer"
+                >
+                  <Compass className="h-4 w-4" />
+                  <span>Open in 360° Studio Builder</span>
+                </button>
+                {createdTourSlug && (
+                  <Link
+                    href={`/tour/${createdTourSlug}`}
+                    target="_blank"
+                    className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-white/15 bg-white/5 px-5 py-2.5 text-sm font-semibold text-white hover:bg-white/10"
+                  >
+                    <ExternalLink className="h-4 w-4 text-cyan-300" />
+                    <span>Preview Live Tour</span>
+                  </Link>
+                )}
+              </div>
               <button
                 type="button"
-                onClick={() => router.push(`/dashboard/property-tours/${createdTourId}`)}
-                className="flex-1 inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-cyan-400 to-emerald-400 px-5 py-2.5 text-sm font-bold text-slate-950 hover:opacity-95 cursor-pointer"
+                data-testid="intake-launch-blueprint-btn"
+                onClick={async () => {
+                  try {
+                    const res = await fetch(
+                      `/api/property-tours/${encodeURIComponent(createdTourId)}/launch-blueprint`,
+                      {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ targetMinutes: 15, includeEvents: true, includeCommunity: true }),
+                      }
+                    )
+                    const data = await res.json().catch(() => ({}))
+                    if (!res.ok || !data.studioUrl) {
+                      throw new Error(data.error || 'Could not create Blueprint project')
+                    }
+                    toast.success('Opened Blueprint & Production Stage for your 15-min multilingual video!')
+                    router.push(data.studioUrl)
+                  } catch (err: any) {
+                    toast.error(err?.message || 'Unable to launch Blueprint Studio')
+                  }
+                }}
+                className="w-full inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-violet-400/45 bg-violet-500/15 px-5 py-2.5 text-sm font-semibold text-violet-100 hover:bg-violet-500/25 hover:text-white transition-colors cursor-pointer"
               >
-                <Compass className="h-4 w-4" />
-                <span>Open in 360° Studio Builder</span>
+                <Clapperboard className="h-4 w-4 text-violet-300" />
+                <span>
+                  Continue in Blueprint → Production Stage (15-Min Multilingual Social Video &amp; Living Experiences)
+                </span>
               </button>
-              {createdTourSlug && (
-                <Link
-                  href={`/tour/${createdTourSlug}`}
-                  target="_blank"
-                  className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-white/15 bg-white/5 px-5 py-2.5 text-sm font-semibold text-white hover:bg-white/10"
-                >
-                  <ExternalLink className="h-4 w-4 text-cyan-300" />
-                  <span>Preview Live Tour</span>
-                </Link>
-              )}
             </div>
           )}
         </div>

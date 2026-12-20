@@ -1,10 +1,12 @@
 'use client'
 
+import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import {
   ArrowRight,
   Building2,
   Clapperboard,
+  Compass,
   Film,
   Globe,
   Layers,
@@ -94,7 +96,7 @@ export function PerspectiveIdentityStrip({
     ),
     tr(
       'provider.bullets.2',
-      'Deliver client memoirs, brand films, training & specialty verticals with 0% SceneFlow rev share'
+      'Deliver Real Estate 360° + Living Tours, 15-min multilingual property films, memoirs & brand studios with 0% rev share'
     ),
   ]
 
@@ -250,13 +252,14 @@ export function PerspectiveIdentityStrip({
                 <span>{tr('provider.ctaPrimary', 'Explore White-Label Studio Path')}</span>
                 <ArrowRight className="h-4 w-4 shrink-0" aria-hidden />
               </button>
-              <button
-                type="button"
-                onClick={() => handleChoose('whitelabel', 'credit-pricing')}
-                className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-emerald-400/35 bg-emerald-500/10 px-3.5 py-2.5 text-xs sm:text-sm font-semibold text-emerald-100 transition-colors hover:bg-emerald-500/25 cursor-pointer"
+              <Link
+                href="/for/real-estate"
+                data-testid="perspective-real-estate-cta"
+                className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-cyan-400/45 bg-cyan-500/15 px-3.5 py-2.5 text-xs sm:text-sm font-semibold text-cyan-100 transition-colors hover:bg-cyan-500/25"
               >
-                <span>{tr('provider.ctaSecondary', 'Compare Platform Plans')}</span>
-              </button>
+                <Compass className="h-3.5 w-3.5 text-cyan-300 shrink-0" aria-hidden />
+                <span>{tr('provider.ctaRealEstate', 'Real Estate 360° & Living Tours')}</span>
+              </Link>
             </div>
           </div>
         </div>

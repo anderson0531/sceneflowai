@@ -16,6 +16,7 @@ import {
   type PropertyRoom,
   type PropertyRoom360Hotspot,
   type PropertyRoom360Keyframe,
+  type PropertyRoom360LivingExperience,
   type PropertyRoomHighlight,
   type PropertyRoomLocalizedTrack,
   type PropertyRoomType,
@@ -41,6 +42,7 @@ interface CondoRoomConfig {
   narration: Record<PropertyLanguageCode, string>
   hotspots: PropertyRoom360Hotspot[]
   tourKeyframes: PropertyRoom360Keyframe[]
+  livingExperiences?: PropertyRoom360LivingExperience[]
   highlights: PropertyRoomHighlight[]
 }
 
@@ -118,6 +120,31 @@ const CONDO_ROOM_CONFIGS: CondoRoomConfig[] = [
       { timeSec: 16, yawDeg: 175, pitchDeg: -3, fov: 58 },
       { timeSec: 24, yawDeg: -85, pitchDeg: -3, fov: 58 },
       { timeSec: 32, yawDeg: 0, pitchDeg: -3, fov: 60 },
+    ],
+    livingExperiences: [
+      {
+        id: 'condo-living-family-evening',
+        category: 'family',
+        eventId: 'family_gathering',
+        label: 'Weekend Living Motion',
+        labelsByLanguage: {
+          en: 'Weekend Living Motion',
+          es: 'Vida de Fin de Semana',
+          ja: '週末のリビング体験',
+          th: 'บรรยากาศพักผ่อนวันหยุด',
+        },
+        summary:
+          'Active motion vignette grounded to the exact condo living room showing warm everyday relaxation by the sunlit balcony slider.',
+        summaryByLanguage: {
+          en: 'Active motion vignette grounded to the exact condo living room showing warm everyday relaxation by the sunlit balcony slider.',
+          es: 'Video de vida real basado en esta misma sala mostrando una tarde cálida junto al balcón.',
+          ja: '実在のリビング構造のまま、日当たりの良いバルコニー前でくつろぐ日常の暮らしを動画で体感できます。',
+          th: 'วิดีโอบรรยากาศการใช้ชีวิตจริงในห้องนั่งเล่นเดียวกัน เผยความอบอุ่นริมประตูกระจกระเบียงรับแสงธรรมชาติ',
+        },
+        videoUrl:
+          'https://xxavfkdhdebrqida.public.blob.vercel-storage.com/property-tours/condo/01-living/living-family-evening.mp4',
+        posterUrl: CONDO_SHOWCASE_MANIFEST.rooms['condo-living']?.sourcePhotos?.N ?? null,
+      },
     ],
     highlights: [
       {
@@ -335,7 +362,69 @@ const CONDO_ROOM_CONFIGS: CondoRoomConfig[] = [
       { timeSec: 20, yawDeg: -90, pitchDeg: -2, fov: 58 },
       { timeSec: 26, yawDeg: 0, pitchDeg: -2, fov: 60 },
     ],
-    highlights: [],
+    livingExperiences: [
+      {
+        id: 'condo-balcony-morning-coffee',
+        category: 'private_enjoyment',
+        label: 'Morning Coffee Enjoyment',
+        labelsByLanguage: {
+          en: 'Morning Coffee Enjoyment',
+          es: 'Café Matutino en el Balcón',
+          ja: '朝のバルコニー・カフェ時間',
+          th: 'จิบกาแฟยามเช้าบนระเบียง',
+        },
+        summary:
+          'Private sunlit morning enjoyment vignette anchored to the exact 3rd-floor balcony railing and treetop courtyard view.',
+        summaryByLanguage: {
+          en: 'Private sunlit morning enjoyment vignette anchored to the exact 3rd-floor balcony railing and treetop courtyard view.',
+          es: 'Momento privado de café por la mañana en este mismo balcón rodeado de árboles.',
+          ja: '3階バルコニーからの緑の眺望そのままに、穏やかな朝のコーヒータイムを動画でイメージできます。',
+          th: 'ภาพเคลื่อนไหวบรรยากาศส่วนตัวรับแสงแดดยามเช้าและวิวสวนต้นไม้จากระเบียงชั้น 3 จริง',
+        },
+        videoUrl:
+          'https://xxavfkdhdebrqida.public.blob.vercel-storage.com/property-tours/condo/04-balcony/living-morning-coffee.mp4',
+        posterUrl: CONDO_SHOWCASE_MANIFEST.rooms['condo-balcony']?.sourcePhotos?.N ?? null,
+      },
+    ],
+    highlights: [
+      {
+        id: 'hl-condo-community-walkability',
+        category: 'neighborhood',
+        badge: 'Community & Amenities',
+        targetDirection: 'N',
+        targetStyle: 'as_is',
+        titleByLanguage: {
+          en: 'Walkable Columbus Neighborhood, Courtyard & Transit Access',
+          es: 'Vecindario Caminable en Columbus, Patio y Transporte',
+          ja: '徒歩圏の生活利便性・緑の中庭と交通アクセス',
+          th: 'ทำเลเดินสะดวกในโคลัมบัส สวนส่วนกลาง และการเดินทาง',
+        },
+        summaryByLanguage: {
+          en: 'Minutes to cafés, grocery markets, neighborhood parks, and downtown Columbus transit—with low HOA fees, covered parking, and quiet tree-lined courtyard views.',
+          es: 'A minutos de cafés, mercados, parques y transporte hacia el centro, con cuotas HOA bajas y vistas arboladas.',
+          ja: 'カフェやスーパー、公園、ダウンタウンへの交通アクセスも至近。管理費を抑えた緑豊かな環境です。',
+          th: 'ใกล้คาเฟ่ ซูเปอร์มาร์เก็ต สวนสาธารณะ และรถโดยสารเข้าเมือง พร้อมค่าส่วนกลางประหยัดและวิวต้นไม้ร่มรื่น',
+        },
+        narrationByLanguage: {
+          en: {
+            script:
+              'Beyond the balcony railing sits a quiet, tree-lined Columbus neighborhood just minutes from local coffee shops, parks, and downtown transit—proving that even a 185 thousand dollar condo can deliver deep community storytelling.',
+          },
+          es: {
+            script:
+              'Más allá del balcón se extiende un vecindario arbolado y caminable a minutos de cafés, parques y transporte al centro.',
+          },
+          ja: {
+            script:
+              'バルコニーの先には緑豊かな住宅街が広がり、カフェや公園、中心部へのアクセスも抜群です。',
+          },
+          th: {
+            script:
+              'ถัดจากระเบียงออกไปคือย่านที่อยู่อาศัยร่มรื่น ใกล้ร้านกาแฟ สวนสาธารณะ และการเดินทางเข้าสู่ใจกลางเมืองอย่างสะดวกสบาย',
+          },
+        },
+      },
+    ],
   },
 ]
 
@@ -452,6 +541,7 @@ function buildCondoRoomFromManifest(
           decorLayers,
           hotspots: activeHotspots,
           tourKeyframes: cfg.tourKeyframes,
+          livingExperiences: cfg.livingExperiences ?? [],
         }
       : undefined,
   }

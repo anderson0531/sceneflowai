@@ -77,6 +77,9 @@ import {
   localize360DecorLayerLabel,
   localize360DisclosureLabel,
   localize360HotspotLabel,
+  localize360LivingExperienceDisclosure,
+  localize360LivingExperienceLabel,
+  localize360LivingExperienceSummary,
   localizeTenureLabel,
   type DisplayLocaleUnit,
 } from '@/lib/propertyTours/playerI18n'
@@ -377,6 +380,7 @@ export function InteractivePropertyPlayer({
     fromDirection: CompassDirection
     targetDirection: CompassDirection
   } | null>(null)
+  const [active360LivingExpId, setActive360LivingExpId] = useState<string | null>(null)
 
   // Viewport breakpoints (sm = 640px for stage overlays, md = 768px for 2-pane menu vs mobile bottom sheet)
   const [isSmViewport, setIsSmViewport] = useState(true)
@@ -1873,6 +1877,7 @@ export function InteractivePropertyPlayer({
     (layer: (typeof room360Resolved.allLayers)[number]) => {
       setSmartIntroDismissed(true)
       setActiveDecor360LayerId(layer.id)
+      setActive360LivingExpId(null)
       setSelectedStyle(layer.style)
       setSelectedLighting(layer.lighting)
       setSelectedEvent('none')
@@ -1885,6 +1890,20 @@ export function InteractivePropertyPlayer({
       }
     },
     []
+  )
+
+  // Clear active 360° living-experience vignette whenever switching rooms
+  useEffect(() => {
+    setActive360LivingExpId(null)
+  }, [activeRoomId])
+
+  const activeRoom360LivingExperiences = useMemo(
+    () => (activeRoom?.room360?.livingExperiences ?? []).filter((e) => Boolean(e?.videoUrl)),
+    [activeRoom]
+  )
+  const active360LivingExp = useMemo(
+    () => activeRoom360LivingExperiences.find((e) => e.id === active360LivingExpId) ?? null,
+    [activeRoom360LivingExperiences, active360LivingExpId]
   )
 
   const completePortalRoomJump = useCallback(
@@ -2964,6 +2983,52 @@ export function InteractivePropertyPlayer({
             </div>
           )}
 
+          {/* True-Space 360° Living Experience Motion Vignette Overlay (preserves WebGL context underneath for 0ms return) */}
+          {view360Active && active360LivingExp && (
+            <div
+              data-testid="living-360-video-overlay"
+              className="absolute inset-0 z-15 bg-slate-950"
+            >
+              <video
+                key={active360LivingExp.videoUrl}
+                src={active360LivingExp.videoUrl}
+                poster={active360LivingExp.posterUrl || undefined}
+                autoPlay
+                loop
+                muted
+                playsInline
+                className="h-full w-full object-cover"
+              />
+              <div className="pointer-events-none absolute inset-x-0 top-0 h-24 bg-gradient-to-b from-black/75 via-black/30 to-transparent" />
+              <div className="pointer-events-none absolute inset-x-0 bottom-0 h-32 bg-gradient-to-t from-black/85 via-black/40 to-transparent" />
+              <div className="absolute left-3 right-3 bottom-14 sm:bottom-16 z-20 flex flex-wrap items-end justify-between gap-2">
+                <div className="max-w-xl rounded-xl border border-violet-400/35 bg-slate-950/80 px-3 py-2 backdrop-blur-md shadow-xl">
+                  <div className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-violet-300">
+                    <Sparkles className="h-3 w-3" />
+                    <span>{localize360LivingExperienceDisclosure(active360LivingExp, guideLanguage)}</span>
+                  </div>
+                  <p className="mt-0.5 text-xs sm:text-sm font-bold text-white">
+                    {localize360LivingExperienceLabel(active360LivingExp, guideLanguage)}
+                  </p>
+                  {localize360LivingExperienceSummary(active360LivingExp, guideLanguage) && (
+                    <p className="mt-0.5 text-[11px] text-slate-300 line-clamp-2">
+                      {localize360LivingExperienceSummary(active360LivingExp, guideLanguage)}
+                    </p>
+                  )}
+                </div>
+                <button
+                  type="button"
+                  data-testid="return-to-360-orbit-btn"
+                  onClick={() => setActive360LivingExpId(null)}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-cyan-400/60 bg-slate-950/90 px-3.5 py-1.5 text-xs font-bold text-cyan-200 backdrop-blur-md shadow-lg hover:bg-cyan-500/20 hover:text-white transition-colors"
+                >
+                  <Compass className="h-3.5 w-3.5 text-cyan-300" />
+                  <span>{strings.stage.returnTo360Orbit}</span>
+                </button>
+              </div>
+            </div>
+          )}
+
           {/* Spatial Doorway Portal Walkthrough Transition Bridge */}
           {portalTransition && (
             <div className="absolute inset-0 z-30 bg-black">
@@ -3597,8 +3662,9 @@ export function InteractivePropertyPlayer({
         </div>
       </div>
 
-      {/* INLINE 1-TAP 360° DECOR VISUALIZER STRIP (Instant GPU Crossfade + Live 360° Split Wipe) */}
-      {view360Active && room360Resolved.allLayers.length > 1 && (
+      {/* INLINE 1-TAP 360° DECOR & LIVING EXPERIENCE MOTION STRIP */}
+      {view360Active &&
+        (room360Resolved.allLayers.length > 1 || activeRoom360LivingExperiences.length > 0) && (
         <div
           data-testid="decor-360-strip"
           className="border-t border-white/10 bg-slate-950/95 px-3 py-2 sm:px-6 flex items-center gap-2 overflow-x-auto"
@@ -3609,7 +3675,7 @@ export function InteractivePropertyPlayer({
           </span>
           <div className="flex items-center gap-1.5">
             {room360Resolved.allLayers.map((layer) => {
-              const isSelected = room360Resolved.activeLayer?.id === layer.id
+              const isSelected = !active360LivingExp && room360Resolved.activeLayer?.id === layer.id
               const isAsIs = layer.tier === 'as_is' || layer.style === 'as_is'
               return (
                 <button
@@ -3642,7 +3708,42 @@ export function InteractivePropertyPlayer({
               )
             })}
           </div>
-          {canCompare360 && (
+          {activeRoom360LivingExperiences.length > 0 && (
+            <>
+              <span className="mx-1 h-4 w-px shrink-0 bg-white/15" aria-hidden />
+              <span className="shrink-0 inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-violet-300 pr-0.5">
+                <Play className="h-3 w-3 fill-current" />
+                <span>{strings.stage.livingMotionPrefix}</span>
+              </span>
+              <div className="flex items-center gap-1.5">
+                {activeRoom360LivingExperiences.map((exp) => {
+                  const isActiveExp = active360LivingExp?.id === exp.id
+                  return (
+                    <button
+                      key={exp.id}
+                      type="button"
+                      data-testid={`living-360-pill-${exp.id}`}
+                      aria-pressed={isActiveExp}
+                      onClick={() => {
+                        setSmartIntroDismissed(true)
+                        setCompareMode(false)
+                        setActive360LivingExpId((cur) => (cur === exp.id ? null : exp.id))
+                      }}
+                      className={`shrink-0 inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition-all ${
+                        isActiveExp
+                          ? 'border-violet-400 bg-violet-500/30 text-white shadow-sm shadow-violet-500/25'
+                          : 'border-violet-400/30 bg-violet-950/40 text-violet-200 hover:border-violet-300/60 hover:bg-violet-900/50 hover:text-white'
+                      }`}
+                    >
+                      <Play className="h-3 w-3 fill-current shrink-0 text-violet-300" />
+                      <span>{localize360LivingExperienceLabel(exp, guideLanguage)}</span>
+                    </button>
+                  )
+                })}
+              </div>
+            </>
+          )}
+          {canCompare360 && !active360LivingExp && (
             <button
               type="button"
               onClick={() => setCompareMode((c) => !c)}

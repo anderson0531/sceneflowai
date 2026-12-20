@@ -303,10 +303,10 @@ export default function ProductDescriptionPage() {
                 Explore Interactive Studio Atlas
               </Button>
             </Link>
-            <Link href="/tour/demo">
+            <Link href="/tour/flagship">
               <Button size="lg" variant="outline" className="border-cyan-500/40 text-cyan-200 hover:bg-cyan-500/10">
                 <Compass className="w-5 h-5 mr-2" />
-                Live 8K 360° Tour Demo
+                Live True-Space 360° + Living Tour
               </Button>
             </Link>
             <Button

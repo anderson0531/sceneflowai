@@ -11,6 +11,7 @@ import type {
   PropertyLightingId,
   PropertyRoom360DecorLayer,
   PropertyRoom360Hotspot,
+  PropertyRoom360LivingExperience,
   PropertySpecs,
   PropertyStyleId,
 } from './types'
@@ -206,6 +207,9 @@ export interface PlayerLocalizedStrings {
     switching360Decor: string
     sourceCapturesHeading: string
     sourceCapturesBadge: string
+    livingMotionPrefix: string
+    returnTo360Orbit: string
+    livingMotionDisclosure: string
     compare: string
     exitCompare: string
     viewOriginal: string
@@ -380,6 +384,9 @@ export const PLAYER_I18N: Record<PropertyLanguageCode, PlayerLocalizedStrings> =
       switching360Decor: 'Switching 360° Decor...',
       sourceCapturesHeading: 'Unedited Source Captures',
       sourceCapturesBadge: 'MLS / AB 723 Original Reference',
+      livingMotionPrefix: 'Living Motion:',
+      returnTo360Orbit: 'Return to 360° Orbit',
+      livingMotionDisclosure: 'Living Experience · Illustrative Lifestyle Motion',
       compare: 'Compare',
       exitCompare: 'Exit Compare',
       viewOriginal: 'View Original',
@@ -710,6 +717,9 @@ export const PLAYER_I18N: Record<PropertyLanguageCode, PlayerLocalizedStrings> =
       switching360Decor: 'Cambiando Decoración 360°...',
       sourceCapturesHeading: 'Capturas Originales Sin Editar',
       sourceCapturesBadge: 'Referencia Original MLS / AB 723',
+      livingMotionPrefix: 'Vida en Movimiento:',
+      returnTo360Orbit: 'Volver a 360°',
+      livingMotionDisclosure: 'Experiencia de Vida · Video Ilustrativo de Estilo de Vida',
       compare: 'Comparar',
       exitCompare: 'Salir',
       viewOriginal: 'Ver Original',
@@ -1040,6 +1050,9 @@ export const PLAYER_I18N: Record<PropertyLanguageCode, PlayerLocalizedStrings> =
       switching360Decor: '360°スタイルを切替中...',
       sourceCapturesHeading: '無加工の元撮影写真',
       sourceCapturesBadge: 'MLS / AB 723 実写原本リファレンス',
+      livingMotionPrefix: '暮らし動画:',
+      returnTo360Orbit: '360°ビューに戻る',
+      livingMotionDisclosure: '暮らし体験イメージ · ライフスタイル動画演出',
       compare: '比較',
       exitCompare: '比較終了',
       viewOriginal: '実写を表示',
@@ -1370,6 +1383,9 @@ export const PLAYER_I18N: Record<PropertyLanguageCode, PlayerLocalizedStrings> =
       switching360Decor: 'กำลังสลับสไตล์ 360°...',
       sourceCapturesHeading: 'ภาพถ่ายต้นฉบับไม่แต่งเติม',
       sourceCapturesBadge: 'อ้างอิงภาพจริงมาตรฐาน MLS / AB 723',
+      livingMotionPrefix: 'วิดีโอการใช้ชีวิต:',
+      returnTo360Orbit: 'กลับสู่มุมมอง 360°',
+      livingMotionDisclosure: 'ภาพจำลองการใช้ชีวิต · คลิปบรรยากาศไลฟ์สไตล์',
       compare: 'เปรียบเทียบ',
       exitCompare: 'ปิดเปรียบเทียบ',
       viewOriginal: 'ดูภาพจริง',
@@ -1744,4 +1760,27 @@ export function localize360HotspotLabel(
   lang: PropertyLanguageCode
 ): string {
   return hotspot.labelsByLanguage?.[lang] || hotspot.label
+}
+
+export function localize360LivingExperienceLabel(
+  exp: Pick<PropertyRoom360LivingExperience, 'label' | 'labelsByLanguage'>,
+  lang: PropertyLanguageCode
+): string {
+  return exp.labelsByLanguage?.[lang] || exp.label
+}
+
+export function localize360LivingExperienceSummary(
+  exp: Pick<PropertyRoom360LivingExperience, 'summary' | 'summaryByLanguage'>,
+  lang: PropertyLanguageCode
+): string {
+  return exp.summaryByLanguage?.[lang] || exp.summary || ''
+}
+
+export function localize360LivingExperienceDisclosure(
+  exp: Pick<PropertyRoom360LivingExperience, 'disclosureLabel' | 'disclosureByLanguage'>,
+  lang: PropertyLanguageCode
+): string {
+  if (exp.disclosureByLanguage?.[lang]) return exp.disclosureByLanguage[lang]!
+  if (lang === 'en' && exp.disclosureLabel) return exp.disclosureLabel
+  return getPlayerStrings(lang).stage.livingMotionDisclosure
 }

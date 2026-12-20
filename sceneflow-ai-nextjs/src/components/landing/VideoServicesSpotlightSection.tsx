@@ -1319,20 +1319,20 @@ export function VideoServicesSpotlightSection() {
                 <span>
                   {trX(
                     'realEstateHubEyebrow',
-                    'Dedicated White-Label Verticals · Real Estate 8K 360° Tours™ & Memoirs'
+                    'Dedicated White-Label Verticals · Real Estate True-Space 360° & Living Tours'
                   )}
                 </span>
               </p>
               <h3 className="text-lg font-bold text-white sm:text-xl">
                 {trX(
                   'realEstateHubTitle',
-                  'Launch a Real Estate 8K 360° Tour Studio, Life Memoir Service, or Indie Agency'
+                  'Launch a White-Label Real Estate 360° & Living Tour Studio, Memoir Service, or Agency'
                 )}
               </h3>
               <p className="text-xs leading-relaxed text-slate-300 sm:text-sm">
                 {trX(
                   'realEstateHubDesc',
-                  'Explore dedicated vertical playbooks—including interactive 8K 360° room orbiters, Before/After remodel staging, and native EN/ES/JA/TH Agent Sync on our Real Estate hub.'
+                  'Turn raw, unprepped smartphone photos into zero-seam True-Space 360° rooms, Virtual Declutter & Decor, active Living Experience motion vignettes, and 15-minute multilingual social tours (EN / ES / JA / TH) from $150K condos to $10M estates.'
                 )}
               </p>
             </div>
@@ -1344,8 +1344,15 @@ export function VideoServicesSpotlightSection() {
                 className="inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-cyan-400 to-emerald-400 px-4 py-2 text-xs font-bold text-slate-950 shadow-md shadow-cyan-500/15 transition-opacity hover:opacity-95"
               >
                 <Compass className="h-3.5 w-3.5 shrink-0" aria-hidden />
-                <span>{trX('realEstateHubCta', 'Real Estate & 8K 360° Tours')}</span>
+                <span>{trX('realEstateHubCta', 'Real Estate 360° & Living Tours')}</span>
                 <ArrowRight className="h-3.5 w-3.5 shrink-0" aria-hidden />
+              </Link>
+              <Link
+                href="/tour/condo"
+                data-testid="vertical-hub-condo-live"
+                className="inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl border border-cyan-400/35 bg-cyan-500/10 px-3.5 py-2 text-xs font-semibold text-cyan-100 transition-colors hover:bg-cyan-500/20"
+              >
+                <span>{trX('condoLiveCta', 'Try $185K Condo 360°')}</span>
               </Link>
               <Link
                 href="/for/funeral-homes"

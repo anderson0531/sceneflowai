@@ -62,8 +62,8 @@ export default function LandingPageClient() {
   const tActs = useTranslations('landingActs')
   const trAct = (key: string, fallback: string) => (tActs.has(key) ? tActs(key) : fallback)
   const prelaunchOnly = isPrelaunchAccessModeEnabled()
-  // Default to Path 1 (Creators) instead of stacking both monetization chapters simultaneously (~65% less scroll)
-  const [monetizeTrack, setMonetizeTrack] = useState<MonetizeTrackFilter>('social')
+  // Default to Path 2 (White-Label Video Service Providers — primary global B2B revenue track & Real Estate 360° hub)
+  const [monetizeTrack, setMonetizeTrack] = useState<MonetizeTrackFilter>('whitelabel')
   // Deep-dive 4-room tour, 5-stage pipeline console & Studio Atlas collapse behind a clean toggle + /walkthrough CTA
   const [showStudioDeepDive, setShowStudioDeepDive] = useState(false)
   const [selectedPipelineStage, setSelectedPipelineStage] = useState<ProductionStageId>('prep')

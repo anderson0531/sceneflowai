@@ -22,6 +22,7 @@ import {
   type PropertyRoom,
   type PropertyRoom360Hotspot,
   type PropertyRoom360Keyframe,
+  type PropertyRoom360LivingExperience,
   type PropertyRoomHighlight,
   type PropertyRoomLocalizedTrack,
   type PropertyRoomType,
@@ -47,6 +48,7 @@ interface FlagshipRoomConfig {
   narration: Record<PropertyLanguageCode, string>
   hotspots: PropertyRoom360Hotspot[]
   tourKeyframes: PropertyRoom360Keyframe[]
+  livingExperiences?: PropertyRoom360LivingExperience[]
   highlights: PropertyRoomHighlight[]
 }
 
@@ -140,6 +142,54 @@ const FLAGSHIP_ROOM_CONFIGS: FlagshipRoomConfig[] = [
       { timeSec: 34, yawDeg: -82, pitchDeg: -3, fov: 58 },
       { timeSec: 38, yawDeg: 0, pitchDeg: -3, fov: 60 },
     ],
+    livingExperiences: [
+      {
+        id: 'flagship-living-family-gathering',
+        category: 'family',
+        eventId: 'family_gathering',
+        label: 'Family Gathering',
+        labelsByLanguage: {
+          en: 'Family Gathering',
+          es: 'Reunión Familiar',
+          ja: '日曜の家族団らん',
+          th: 'ช่วงเวลาครอบครัวอบอุ่น',
+        },
+        summary:
+          'Active living-experience motion clip grounded to this exact vaulted Great Room showing multi-generational Sunday family flow toward the courtyard.',
+        summaryByLanguage: {
+          en: 'Active living-experience motion clip grounded to this exact vaulted Great Room showing multi-generational Sunday family flow toward the courtyard.',
+          es: 'Video de experiencia de vida en este mismo Gran Salón mostrando una cálida reunión familiar hacia el patio.',
+          ja: '実在のグレートルームそのままに、中庭へ広がる日曜の家族団らんを動画で体感できます。',
+          th: 'คลิปจำลองบรรยากาศครอบครัวอบอุ่นในโถงรับแขกจริงที่เชื่อมต่อสู่ลานสวนต้นโอ๊ค',
+        },
+        videoUrl:
+          'https://xxavfkdhdebrqida.public.blob.vercel-storage.com/property-tours/flagship/01-living/living-family-gathering.mp4',
+        posterUrl: FLAGSHIP_SHOWCASE_MANIFEST.rooms['flagship-living']?.sourcePhotos?.N ?? null,
+      },
+      {
+        id: 'flagship-living-cocktail-party',
+        category: 'entertaining',
+        eventId: 'cocktail_party',
+        label: 'Sunset Cocktail Party',
+        labelsByLanguage: {
+          en: 'Sunset Cocktail Party',
+          es: 'Cóctel al Atardecer',
+          ja: 'サンセットパーティー',
+          th: 'ปาร์ตี้ค็อกเทลยามเย็น',
+        },
+        summary:
+          'Golden-hour entertaining motion clip anchored to the exact white oak beams and matte-black courtyard sliders.',
+        summaryByLanguage: {
+          en: 'Golden-hour entertaining motion clip anchored to the exact white oak beams and matte-black courtyard sliders.',
+          es: 'Video de cóctel al atardecer con invitados fluyendo entre el Gran Salón y el patio de piedra caliza.',
+          ja: '夕暮れの光に包まれた室内から中庭へゲストが行き交うホームパーティー演出を動画で比較できます。',
+          th: 'บรรยากาศปาร์ตี้ค็อกเทลรับแสงเย็น เชื่อมต่อพื้นที่สังสรรค์จากห้องนั่งเล่นสู่ลานหินกลางแจ้ง',
+        },
+        videoUrl:
+          'https://xxavfkdhdebrqida.public.blob.vercel-storage.com/property-tours/flagship/01-living/living-cocktail-party.mp4',
+        posterUrl: FLAGSHIP_SHOWCASE_MANIFEST.rooms['flagship-living']?.sourcePhotos?.N ?? null,
+      },
+    ],
     highlights: [
       {
         id: 'hl-living-architecture',
@@ -225,6 +275,31 @@ const FLAGSHIP_ROOM_CONFIGS: FlagshipRoomConfig[] = [
       { timeSec: 20, yawDeg: 175, pitchDeg: -3, fov: 58 },
       { timeSec: 28, yawDeg: -90, pitchDeg: -2, fov: 60 },
       { timeSec: 34, yawDeg: 0, pitchDeg: -3, fov: 60 },
+    ],
+    livingExperiences: [
+      {
+        id: 'flagship-kitchen-private-dinner',
+        category: 'entertaining',
+        eventId: 'private_dinner',
+        label: 'Private Chef Dinner',
+        labelsByLanguage: {
+          en: 'Private Chef Dinner',
+          es: 'Cena con Chef Privado',
+          ja: 'プライベートシェフ・ディナー',
+          th: 'ดินเนอร์เชฟส่วนตัว',
+        },
+        summary:
+          'Active culinary hosting motion clip anchored directly to the honed quartzite island and rift-cut white oak cabinetry.',
+        summaryByLanguage: {
+          en: 'Active culinary hosting motion clip anchored directly to the honed quartzite island and rift-cut white oak cabinetry.',
+          es: 'Escena en movimiento de cena con chef alrededor de la isla de cuarcita y gabinetes de roble.',
+          ja: 'クォーツァイト中央アイランドを囲むプライベートシェフ・ディナーの臨場感を動画で体感できます。',
+          th: 'วิดีโอบรรยากาศดินเนอร์เชฟส่วนตัวรอบไอส์แลนด์หินควอตไซต์และตู้ไม้โอ๊คขาวของจริง',
+        },
+        videoUrl:
+          'https://xxavfkdhdebrqida.public.blob.vercel-storage.com/property-tours/flagship/02-kitchen/living-private-dinner.mp4',
+        posterUrl: FLAGSHIP_SHOWCASE_MANIFEST.rooms['flagship-kitchen']?.sourcePhotos?.N ?? null,
+      },
     ],
     highlights: [
       {
@@ -430,6 +505,30 @@ const FLAGSHIP_ROOM_CONFIGS: FlagshipRoomConfig[] = [
       { timeSec: 28, yawDeg: -88, pitchDeg: -3, fov: 58 },
       { timeSec: 32, yawDeg: 0, pitchDeg: -2, fov: 60 },
     ],
+    livingExperiences: [
+      {
+        id: 'flagship-courtyard-private-enjoyment',
+        category: 'private_enjoyment',
+        label: 'Private Morning Enjoyment',
+        labelsByLanguage: {
+          en: 'Private Morning Enjoyment',
+          es: 'Mañana Privada en el Jardín',
+          ja: '中庭での静かな朝のひととき',
+          th: 'พักผ่อนส่วนตัวท่ามกลางสวนโอ๊ค',
+        },
+        summary:
+          'Tranquil private enjoyment vignette beneath the western red cedar loggia framed by mature California live oaks.',
+        summaryByLanguage: {
+          en: 'Tranquil private enjoyment vignette beneath the western red cedar loggia framed by mature California live oaks.',
+          es: 'Momento tranquilo por la mañana bajo la galería de cedro rodeada de robles maduros.',
+          ja: '成熟したオーク樹とシダー屋根の下で過ごす穏やかなプライベートタイムを動画で体感できます。',
+          th: 'ภาพเคลื่อนไหวบรรยากาศพักผ่อนเงียบสงบใต้เฉลียงไม้ซีดาร์และร่มเงาต้นโอ๊คใหญ่',
+        },
+        videoUrl:
+          'https://xxavfkdhdebrqida.public.blob.vercel-storage.com/property-tours/flagship/04-courtyard/living-private-enjoyment.mp4',
+        posterUrl: FLAGSHIP_SHOWCASE_MANIFEST.rooms['flagship-courtyard']?.sourcePhotos?.N ?? null,
+      },
+    ],
     highlights: [
       {
         id: 'hl-courtyard-indoor-outdoor',
@@ -455,6 +554,31 @@ const FLAGSHIP_ROOM_CONFIGS: FlagshipRoomConfig[] = [
           es: { script: 'Alterne entre el mobiliario real del patio y el lounge costero o terraza mediterránea manteniendo intactos el techo de cedro y los robles.' },
           ja: { script: '既存のパティオ家具からチーク材ラウンジや夕暮れテラス演出まで、屋根や石畳、オーク樹を一切変えずに比較できます。' },
           th: { script: 'สลับดูชุดเฟอร์นิเจอร์เดิมกับโซฟาไม้สักเอาท์ดอร์หรือบรรยากาศดินเนอร์ยามเย็นได้โดยคงโครงสร้างเฉลียงและต้นไม้เดิมทั้งหมด' },
+        },
+      },
+      {
+        id: 'hl-flagship-community-foothills',
+        category: 'neighborhood',
+        badge: 'Community & Schools',
+        targetDirection: 'N',
+        targetStyle: 'as_is',
+        titleByLanguage: {
+          en: 'Santa Barbara Foothills Trails, Top Schools & Coastal Village',
+          es: 'Senderos de Santa Barbara, Escuelas Destacadas y Zona Costera',
+          ja: 'サンタバーバラ山麓トレイル・名門学区＆沿岸ビレッジ',
+          th: 'ชุมชนซานตาบาร์บารา เส้นทางธรรมชาติ โรงเรียนชั้นนำ และชายฝั่ง',
+        },
+        summaryByLanguage: {
+          en: 'Set on a quiet 0.42-acre oak-shaded lane just 8 minutes from Mission Canyon trails, acclaimed Santa Barbara schools, and Upper State / Montecito dining.',
+          es: 'En una calle tranquila rodeada de robles a 8 minutos de senderos, escuelas reconocidas y gastronomía de Montecito.',
+          ja: 'オーク並木の静かな立地にあり、ハイキングコース、評判の高い学区、モンテシートのダイニングへも車で8分です。',
+          th: 'ตั้งอยู่ในซอยสงบร่มรื่นด้วยต้นโอ๊ค เพียง 8 นาทีถึงเส้นทางธรรมชาติ โรงเรียนชื่อดัง และย่านร้านอาหารริมชายฝั่ง',
+        },
+        narrationByLanguage: {
+          en: { script: 'Beyond the garden wall lies one of Santa Barbara’s most cherished foothill enclaves—minutes from coastal beaches, hiking trails, acclaimed schools, and village dining.' },
+          es: { script: 'Más allá del jardín se encuentra una de las zonas más valoradas de Santa Barbara, a minutos de playas, senderos y colegios.' },
+          ja: { script: '庭の先にはサンタバーバラ有数の静かな丘陵住宅地が広がり、ビーチやトレイル、名門校へもすぐの距離です。' },
+          th: { script: 'ถัดจากสวนส่วนตัวออกไปคือย่านเชิงเขาอันเงียบสงบของซานตาบาร์บารา ใกล้ชายหาด เส้นทางเดินป่า และโรงเรียนชั้นนำ' },
         },
       },
     ],
@@ -564,6 +688,7 @@ function buildRoomFromManifest(
           decorLayers,
           hotspots: activeHotspots,
           tourKeyframes: cfg.tourKeyframes,
+          livingExperiences: cfg.livingExperiences ?? [],
         }
       : undefined,
   }

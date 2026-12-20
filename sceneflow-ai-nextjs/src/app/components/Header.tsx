@@ -353,13 +353,22 @@ export function Header() {
                       <span>{tr('overviewMonetize', 'Overview · Two Perspectives')}</span>
                     </DropdownMenuItem>
                     <DropdownMenuSeparator className="bg-white/10" />
-                    <DropdownMenuItem onClick={() => scrollToSection('indie-creator-monetization')} className="cursor-pointer">
-                      <Tv className="w-4 h-4 mr-2 text-indigo-400" />
-                      <span>{tr('socialSmartTvSub', 'Creators · Films, Series, Docs & Podcasts')}</span>
-                    </DropdownMenuItem>
                     <DropdownMenuItem onClick={() => scrollToSection('white-label-studios')} className="cursor-pointer">
                       <Briefcase className="w-4 h-4 mr-2 text-emerald-400" />
                       <span>{tr('whiteLabelSub', 'White-Label Video Service Providers')}</span>
+                    </DropdownMenuItem>
+                    <DropdownMenuItem
+                      onClick={() => {
+                        window.location.href = '/for/real-estate'
+                      }}
+                      className="cursor-pointer"
+                    >
+                      <Compass className="w-4 h-4 mr-2 text-cyan-400" />
+                      <span>{tr('realEstate360Sub', 'Real Estate 360° & Living Tours')}</span>
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onClick={() => scrollToSection('indie-creator-monetization')} className="cursor-pointer">
+                      <Tv className="w-4 h-4 mr-2 text-indigo-400" />
+                      <span>{tr('socialSmartTvSub', 'Creators · Films, Series, Docs & Podcasts')}</span>
                     </DropdownMenuItem>
                   </DropdownMenuContent>
                 </DropdownMenu>
@@ -590,13 +599,24 @@ export function Header() {
                     <TrendingUp className="w-4 h-4 text-emerald-400" />
                     {monetizeLabel}
                   </button>
-                  <button type="button" onClick={() => scrollToSection('indie-creator-monetization')} className="flex items-center gap-2 text-indigo-200 hover:text-white hover:bg-indigo-500/15 transition-colors cursor-pointer font-medium text-sm text-left py-2 px-3 rounded-lg">
-                    <Tv className="w-4 h-4 text-indigo-400" />
-                    {tr('socialSmartTvSub', 'Creators · Films, Series, Docs & Podcasts')}
-                  </button>
                   <button type="button" onClick={() => scrollToSection('white-label-studios')} className="flex items-center gap-2 text-emerald-200 hover:text-white hover:bg-emerald-500/15 transition-colors cursor-pointer font-medium text-sm text-left py-2 px-3 rounded-lg">
                     <Briefcase className="w-4 h-4 text-emerald-400" />
                     {whiteLabelStudiosLabel}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsMobileMenuOpen(false)
+                      window.location.href = '/for/real-estate'
+                    }}
+                    className="flex items-center gap-2 text-cyan-200 hover:text-white hover:bg-cyan-500/15 transition-colors cursor-pointer font-medium text-sm text-left py-2 px-3 rounded-lg"
+                  >
+                    <Compass className="w-4 h-4 text-cyan-400" />
+                    {tr('realEstate360Sub', 'Real Estate 360° & Living Tours')}
+                  </button>
+                  <button type="button" onClick={() => scrollToSection('indie-creator-monetization')} className="flex items-center gap-2 text-indigo-200 hover:text-white hover:bg-indigo-500/15 transition-colors cursor-pointer font-medium text-sm text-left py-2 px-3 rounded-lg">
+                    <Tv className="w-4 h-4 text-indigo-400" />
+                    {tr('socialSmartTvSub', 'Creators · Films, Series, Docs & Podcasts')}
                   </button>
 
                   <p className="px-3 pt-2.5 pb-0.5 text-[10px] font-bold uppercase tracking-[0.18em] text-slate-400">
