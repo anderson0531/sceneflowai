@@ -108,6 +108,54 @@ export const SEEDED_PROVIDER_RATES: SeededProviderRate[] = [
     notes: 'Gemini Omni 1.2 Flash video output, 4K (~$0.209/s; ~$3.14 / 627 cr per 15s)',
   },
   {
+    operation: 'omni_upscale_360p_to_720p',
+    provider: 'google_vertex',
+    category: 'video_generation',
+    model: OMNI_MODEL_ID,
+    resolution: '720p',
+    audio: true,
+    metric: 'per_second',
+    usdPerUnit: 0.0348,
+    sourceUrl: OMNI_PRICING_SOURCE_URL,
+    notes: 'Gemini Omni 1.2 Flash standalone upscale 360p -> 720p (2,896 tok/s @ $12/1M = $0.0348/s; ~105 cr per 15s)',
+  },
+  {
+    operation: 'omni_upscale_720p_to_1080p',
+    provider: 'google_vertex',
+    category: 'video_generation',
+    model: OMNI_MODEL_ID,
+    resolution: '1080p',
+    audio: true,
+    metric: 'per_second',
+    usdPerUnit: 0.0348,
+    sourceUrl: OMNI_PRICING_SOURCE_URL,
+    notes: 'Gemini Omni 1.2 Flash standalone upscale 720p -> 1080p (2,896 tok/s @ $12/1M = $0.0348/s; ~105 cr per 15s vs 312 cr regenerate)',
+  },
+  {
+    operation: 'omni_upscale_360p_to_1080p',
+    provider: 'google_vertex',
+    category: 'video_generation',
+    model: OMNI_MODEL_ID,
+    resolution: '1080p',
+    audio: true,
+    metric: 'per_second',
+    usdPerUnit: 0.0695,
+    sourceUrl: OMNI_PRICING_SOURCE_URL,
+    notes: 'Gemini Omni 1.2 Flash standalone upscale 360p -> 1080p (5,792 tok/s @ $12/1M = $0.0695/s; ~209 cr per 15s)',
+  },
+  {
+    operation: 'omni_upscale_to_4k',
+    provider: 'google_vertex',
+    category: 'video_generation',
+    model: OMNI_MODEL_ID,
+    resolution: '4k',
+    audio: true,
+    metric: 'per_second',
+    usdPerUnit: 0.139,
+    sourceUrl: OMNI_PRICING_SOURCE_URL,
+    notes: 'Gemini Omni 1.2 Flash standalone upscale 720p/1080p -> 4K (11,584 tok/s @ $12/1M = $0.139/s; ~417 cr per 15s vs 627 cr regenerate)',
+  },
+  {
     operation: 'veo_fast',
     provider: 'google_vertex',
     category: 'video_generation',
@@ -611,6 +659,45 @@ export function operationForVideo(args: {
     return { operation: 'veo_premium', resolution, audio }
   }
   return { operation: `omni_${resolution}`, resolution, audio: true }
+}
+
+export function operationForVideoUpscale(args: {
+  fromResolution?: string | null
+  toResolution?: string | null
+}): string | null {
+  const from = normalizeResolution(args.fromResolution)
+  const to = normalizeResolution(args.toResolution)
+  if (from === '360p' && to === '720p') return 'omni_upscale_360p_to_720p'
+  if (from === '360p' && to === '1080p') return 'omni_upscale_360p_to_1080p'
+  if (from === '720p' && to === '1080p') return 'omni_upscale_720p_to_1080p'
+  if ((from === '720p' || from === '1080p') && to === '4k') return 'omni_upscale_to_4k'
+  return null
+}
+
+export function quoteVideoUpscaleCredits(args: {
+  fromResolution?: string | null
+  toResolution?: string | null
+  durationSeconds?: number
+  rateCard?: RateCardMap
+  userKeyUsed?: boolean
+}): GenerationQuote | null {
+  const operation = operationForVideoUpscale({
+    fromResolution: args.fromResolution,
+    toResolution: args.toResolution,
+  })
+  if (!operation) return null
+  const durationSeconds = Math.max(1, args.durationSeconds ?? 15)
+  return quoteGenerationCredits({
+    kind: 'clip',
+    provider: 'google_vertex',
+    model: OMNI_MODEL_ID,
+    resolution: normalizeResolution(args.toResolution),
+    operationOverride: operation,
+    units: durationSeconds,
+    durationSeconds,
+    rateCard: args.rateCard,
+    userKeyUsed: args.userKeyUsed,
+  })
 }
 
 export function quoteGenerationCredits(input: QuoteGenerationInput): GenerationQuote {

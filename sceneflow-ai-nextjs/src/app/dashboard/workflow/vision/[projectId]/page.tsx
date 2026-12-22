@@ -6000,9 +6000,18 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
               ...(renderedQualityTier ? { qualityTier: renderedQualityTier } : {}),
               ...(measuredSpeechStart != null ? { detectedSpeechStartSec: measuredSpeechStart } : {}),
               ...(measuredSpeechEnd != null ? { detectedSpeechEndSec: measuredSpeechEnd } : {}),
-              // Store Veo video reference for future video extension
+              // Store Veo/Omni video reference for future video extension & stateful edit
               veoVideoRef: data.veoVideoRef,
               veoVideoRefExpiry: data.veoVideoRefExpiry,
+              ...(data.synthIdEmbedded === true
+                ? {
+                    synthIdEmbedded: true,
+                    provenanceProvider:
+                      data.provenanceProvider === 'google_vertex_synthid'
+                        ? ('google_vertex_synthid' as const)
+                        : ('google_vertex_synthid' as const),
+                  }
+                : {}),
               stemSeparation: data.stemSeparation
                 ? {
                     ...data.stemSeparation,

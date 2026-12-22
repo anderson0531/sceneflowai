@@ -3,7 +3,16 @@ import { sequelize } from '@/config/database'
 import { isBeatExcluded } from '@/lib/script/beatMigration'
 import type { SceneBeat } from '@/lib/script/segmentTypes'
 import { mergeSceneProductionData } from '@/lib/storyboard/mergeProductionMedia'
-import type { SceneProductionData } from '@/components/vision/scene-production/types'
+import { appendSegmentTake } from '@/lib/storyboard/mediaVersions'
+import {
+  applyGeneratedClipTake,
+  isLanguageClipTarget,
+} from '@/lib/scene/languageClipVersions'
+import type {
+  SceneProductionData,
+  SceneSegment,
+  SceneSegmentTake,
+} from '@/components/vision/scene-production/types'
 
 export const SELECT_PRODUCTION_SCENE_FOR_UPDATE_SQL = `
 SELECT
@@ -162,6 +171,118 @@ export async function tryFastProductionScenePatch(params: {
     return {
       kind: 'handled' as const,
       updatedAt,
+    }
+  })
+}
+
+export type AppendTakeFastResult =
+  | { kind: 'saved'; updatedAt: string; segmentFound: boolean }
+  | { kind: 'not_found' }
+  | { kind: 'skipped'; reason: string }
+
+/**
+ * Atomically append a newly rendered/upscaled/edited video take to a single
+ * segment inside `visionPhase.production.scenes[sceneId]` without loading or
+ * rewriting the full multi-MB project JSONB blob.
+ */
+export async function appendTakeToProductionSceneFast(params: {
+  projectId: string
+  sceneId: string
+  segmentId: string
+  take: SceneSegmentTake
+  clipLanguage?: string
+  lockTimeoutMs?: number
+}): Promise<AppendTakeFastResult> {
+  if (
+    typeof (sequelize as { transaction?: unknown })?.transaction !== 'function' ||
+    typeof (sequelize as { query?: unknown })?.query !== 'function'
+  ) {
+    return { kind: 'skipped', reason: 'sequelize_unavailable' }
+  }
+
+  const lockTimeoutMs = Math.max(2_000, Math.floor(params.lockTimeoutMs ?? 15_000))
+  const updatedAt = new Date().toISOString()
+
+  return sequelize.transaction(async (transaction) => {
+    await sequelize.query(`SET LOCAL lock_timeout = '${lockTimeoutMs}ms'`, { transaction })
+
+    const rows = await sequelize.query<SelectedProductionSceneRow>(
+      SELECT_PRODUCTION_SCENE_FOR_UPDATE_SQL,
+      {
+        replacements: {
+          projectId: params.projectId,
+          sceneId: params.sceneId,
+        },
+        type: QueryTypes.SELECT,
+        transaction,
+      }
+    )
+
+    const row = rows[0]
+    if (!row) {
+      return { kind: 'not_found' as const }
+    }
+
+    const existingSceneData = parseJsonObject(row.existing_scene_data) as
+      | SceneProductionData
+      | undefined
+    if (!existingSceneData || !Array.isArray(existingSceneData.segments)) {
+      return { kind: 'saved' as const, updatedAt, segmentFound: false }
+    }
+
+    let segmentFound = false
+    const updatedSegments: SceneSegment[] = existingSceneData.segments.map((segment) => {
+      if (segment.segmentId !== params.segmentId) return segment
+      segmentFound = true
+      if (isLanguageClipTarget(params.clipLanguage)) {
+        const langUpdated = applyGeneratedClipTake(segment, params.take, params.clipLanguage)
+        if (langUpdated) return langUpdated
+      }
+      return {
+        ...segment,
+        status: 'COMPLETE',
+        assetType: 'video',
+        activeAssetUrl: params.take.assetUrl,
+        isStale: false,
+        generationProvider: 'vertex',
+        ...(params.take.resolution ? { resolution: params.take.resolution } : {}),
+        ...(params.take.qualityTier ? { qualityTier: params.take.qualityTier } : {}),
+        ...(typeof params.take.durationSec === 'number' && params.take.durationSec > 0
+          ? { actualVideoDuration: params.take.durationSec }
+          : {}),
+        errorMessage: undefined,
+        errorDetails: undefined,
+        errorGuidance: undefined,
+        takes: appendSegmentTake(segment.takes, params.take),
+        currentTakeId: params.take.id,
+        currentTakeSelectedAt: params.take.createdAt,
+      }
+    })
+
+    if (!segmentFound) {
+      return { kind: 'saved' as const, updatedAt, segmentFound: false }
+    }
+
+    const updatedSceneData: SceneProductionData = {
+      ...existingSceneData,
+      segments: updatedSegments,
+    }
+
+    await sequelize.query(UPDATE_PRODUCTION_SCENE_SQL, {
+      replacements: {
+        projectId: params.projectId,
+        sceneId: params.sceneId,
+        lastUpdated: updatedAt,
+        mergedProductionJson: JSON.stringify(updatedSceneData),
+      },
+      type: QueryTypes.UPDATE,
+      transaction,
+    })
+
+    return {
+      kind: 'saved' as const,
+      updatedAt,
+      segmentFound: true,
     }
   })
 }

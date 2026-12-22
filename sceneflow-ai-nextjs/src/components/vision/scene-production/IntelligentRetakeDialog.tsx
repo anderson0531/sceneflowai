@@ -43,6 +43,8 @@ interface IntelligentRetakeDialogProps {
   characterReferences?: FrameEditCharacterReference[]
   aspectRatio?: '16:9' | '9:16'
   onSubmitRetake: (plan: RetakePlan, opts: IntelligentRetakeSubmitOptions) => Promise<void>
+  /** Direct Omni 1.2 Flash natural-language edit of the existing clip (avoids full reroll). */
+  onSubmitOmniEdit?: (instruction: string, resolution: '360p' | '720p' | '1080p') => Promise<void>
 }
 
 const anomalyBadgeClassName: Record<RetakeAnomalyOrigin, string> = {
@@ -66,9 +68,22 @@ export function IntelligentRetakeDialog({
   negativePrompt = '',
   sceneDescription,
   onSubmitRetake,
+  onSubmitOmniEdit,
 }: IntelligentRetakeDialogProps) {
   const t = useTranslations('production.retakeExtra.intelligentRetake')
   const tc = useTranslations('common')
+  const canUseOmniEdit = Boolean(
+    onSubmitOmniEdit && segment.activeAssetUrl && segment.assetType === 'video'
+  )
+  const [retakeMode, setRetakeMode] = useState<'omni_edit' | 'full_retake'>(
+    canUseOmniEdit ? 'omni_edit' : 'full_retake'
+  )
+  const [omniEditResolution, setOmniEditResolution] = useState<'360p' | '720p' | '1080p'>(() => {
+    const res = String(segment.resolution || '').toLowerCase()
+    if (res === '1080p' || res === '4k') return '1080p'
+    if (res === '360p') return '360p'
+    return '720p'
+  })
   const [instruction, setInstruction] = useState('')
   const [plan, setPlan] = useState<RetakePlan | null>(null)
   const [originalPrompt, setOriginalPrompt] = useState('')
@@ -102,13 +117,32 @@ export function IntelligentRetakeDialog({
     setApplyPromptChanges(true)
     setFrameEditInstruction('')
     setShowFullPrompt(false)
-  }, [])
+    setRetakeMode(canUseOmniEdit ? 'omni_edit' : 'full_retake')
+  }, [canUseOmniEdit])
 
   useEffect(() => {
     if (!open) {
       resetState()
     }
   }, [open, resetState])
+
+  const handleOmniEditSubmit = async () => {
+    if (!onSubmitOmniEdit) return
+    const trimmed = instruction.trim()
+    if (!trimmed) {
+      toast.error('Describe what to fix in this clip.')
+      return
+    }
+    setIsSubmitting(true)
+    try {
+      await onSubmitOmniEdit(trimmed, omniEditResolution)
+      onOpenChange(false)
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Omni clip edit failed')
+    } finally {
+      setIsSubmitting(false)
+    }
+  }
 
   const handleAnalyze = async () => {
     if (!instruction.trim()) {
@@ -242,6 +276,42 @@ export function IntelligentRetakeDialog({
           </div>
         )}
 
+        {canUseOmniEdit && (
+          <div className="space-y-1.5 rounded-lg border border-slate-700/80 bg-slate-900/60 p-2">
+            <div className="grid grid-cols-2 gap-1.5">
+              <button
+                type="button"
+                disabled={isSubmitting || isAnalyzing}
+                onClick={() => setRetakeMode('omni_edit')}
+                className={`rounded-md px-2.5 py-1.5 text-xs font-medium transition-colors ${
+                  retakeMode === 'omni_edit'
+                    ? 'bg-cyan-600 text-white'
+                    : 'bg-slate-800/70 text-slate-300 hover:bg-slate-800'
+                }`}
+              >
+                Edit Existing Take (Omni)
+              </button>
+              <button
+                type="button"
+                disabled={isSubmitting || isAnalyzing}
+                onClick={() => setRetakeMode('full_retake')}
+                className={`rounded-md px-2.5 py-1.5 text-xs font-medium transition-colors ${
+                  retakeMode === 'full_retake'
+                    ? 'bg-indigo-600 text-white'
+                    : 'bg-slate-800/70 text-slate-300 hover:bg-slate-800'
+                }`}
+              >
+                Full Retake from Scratch
+              </button>
+            </div>
+            <p className="px-1 text-[11px] text-slate-400">
+              {retakeMode === 'omni_edit'
+                ? 'Preserves camera motion, blocking, and actor performance while fixing only what you describe.'
+                : 'Rewrites the prompt / start frame and regenerates a brand-new take from scratch.'}
+            </p>
+          </div>
+        )}
+
         <div className="space-y-2">
           <label className="text-xs font-medium text-slate-300">{t('whatToFix')}</label>
           <DictationTextarea
@@ -253,6 +323,28 @@ export function IntelligentRetakeDialog({
           />
         </div>
 
+        {retakeMode === 'omni_edit' && canUseOmniEdit ? (
+          <div className="flex items-center justify-between gap-2 rounded-lg border border-slate-800 bg-slate-900/50 px-3 py-2">
+            <span className="text-xs text-slate-300">Edited clip resolution</span>
+            <div className="inline-flex rounded-md border border-emerald-600/40 overflow-hidden">
+              {(['360p', '720p', '1080p'] as const).map((res) => (
+                <button
+                  key={res}
+                  type="button"
+                  disabled={isSubmitting}
+                  onClick={() => setOmniEditResolution(res)}
+                  className={`px-2.5 py-1 text-[11px] font-medium transition-colors ${
+                    omniEditResolution === res
+                      ? 'bg-emerald-600 text-white'
+                      : 'bg-transparent text-emerald-200/80 hover:bg-emerald-900/30'
+                  }`}
+                >
+                  {res}
+                </button>
+              ))}
+            </div>
+          </div>
+        ) : (
         <Button
           type="button"
           variant="outline"
@@ -272,8 +364,9 @@ export function IntelligentRetakeDialog({
             </>
           )}
         </Button>
+        )}
 
-        {plan && (
+        {retakeMode === 'full_retake' && plan && (
           <div className="space-y-3 rounded-lg border border-slate-700/80 bg-slate-900/50 p-3">
             <div className="flex flex-wrap items-center gap-2">
               {anomalyOrigin && (
@@ -386,6 +479,25 @@ export function IntelligentRetakeDialog({
           >
             {tc('actions.cancel')}
           </Button>
+          {retakeMode === 'omni_edit' && canUseOmniEdit ? (
+            <Button
+              onClick={handleOmniEditSubmit}
+              disabled={!instruction.trim() || isSubmitting}
+              className="bg-cyan-600 hover:bg-cyan-500 text-white"
+            >
+              {isSubmitting ? (
+                <>
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  Editing clip…
+                </>
+              ) : (
+                <>
+                  <Wand2 className="mr-2 h-4 w-4" />
+                  Apply Omni Edit
+                </>
+              )}
+            </Button>
+          ) : (
           <Button
             onClick={handleApprove}
             disabled={!plan || isAnalyzing || isSubmitting}
@@ -403,6 +515,7 @@ export function IntelligentRetakeDialog({
               </>
             )}
           </Button>
+          )}
         </DialogFooter>
       </DialogContent>
     </Dialog>

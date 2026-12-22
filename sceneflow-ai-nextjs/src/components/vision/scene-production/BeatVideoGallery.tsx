@@ -3,6 +3,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   AlertTriangle,
+  ArrowUpCircle,
   Camera,
   Check,
   Clapperboard,
@@ -15,10 +16,17 @@ import {
   Pause,
   PlayCircle,
   RefreshCw,
+  ShieldCheck,
   Sparkles,
   Subtitles,
   Upload,
+  Wand2,
 } from 'lucide-react'
+import {
+  OMNI_MODEL_ID,
+  quoteGenerationCredits,
+  quoteVideoUpscaleCredits,
+} from '@/lib/credits/quoteGenerationCredits'
 import { toast } from 'sonner'
 import { saveVideoFile } from '@/lib/download/saveFile'
 import { SUPPORTED_LANGUAGES } from '@/constants/languages'
@@ -164,8 +172,12 @@ interface BeatVideoGalleryProps {
   onDirectVideo?: (segment: SceneSegment) => void
   /** Open Direct Beat so beat direction stays the source of the still and clip prompts. */
   onDirectBeat?: (beatId: string, options?: { safety?: boolean }) => void
-  /** Edit a completed clip. */
+  /** Edit a completed clip with Omni 1.2 natural-language video editing. */
   onEditClip?: (segment: SceneSegment) => void
+  /** Upscale a completed 360p/720p/1080p clip via Omni 1.2 standalone upscale. */
+  onUpscaleClip?: (segment: SceneSegment, targetResolution: '720p' | '1080p' | '4k') => void
+  upscalingClipId?: string | null
+  editingClipId?: string | null
   /** Restore a stored take as the live clip. */
   onRestoreTake?: (segmentId: string, takeId: string) => void
   onOpenPreVis?: () => void
@@ -216,6 +228,10 @@ export function BeatVideoGallery({
   onUpload,
   onGenerateClip,
   onDirectBeat,
+  onEditClip,
+  onUpscaleClip,
+  upscalingClipId = null,
+  editingClipId = null,
   onRestoreTake,
   onSwitchCreative,
   onRetryI2V,
@@ -382,6 +398,77 @@ export function BeatVideoGallery({
     languageStream && !languagePlayback?.usingMaster && !!languagePlayback?.url
   const previewHasClip = !!previewVideoUrl
   const generatingLanguageClip = !!previewSegment && generatingLanguageClipId === previewSegment.segmentId
+  const isUpscalingPreview = !!previewSegment && upscalingClipId === previewSegment.segmentId
+  const isEditingPreview = !!previewSegment && editingClipId === previewSegment.segmentId
+  const rawPreviewResolution = String(
+    liveTake?.resolution || previewSegment?.resolution || ''
+  )
+    .trim()
+    .toLowerCase()
+  const previewResolutionNorm: '360p' | '720p' | '1080p' | '4k' =
+    rawPreviewResolution === '360p'
+      ? '360p'
+      : rawPreviewResolution === '4k'
+        ? '4k'
+        : rawPreviewResolution === '1080p'
+          ? '1080p'
+          : '720p'
+  const previewDurationForQuote = Math.max(
+    1,
+    Math.min(
+      15,
+      Math.round(
+        liveTake?.durationSec ??
+          previewSegment?.actualVideoDuration ??
+          (previewSegment && previewSegment.endTime > previewSegment.startTime
+            ? previewSegment.endTime - previewSegment.startTime
+            : 15)
+      )
+    )
+  )
+  const previewHasSynthId = Boolean(
+    previewHasClip &&
+      (liveTake?.synthIdEmbedded === true ||
+        liveTake?.provenanceProvider === 'google_vertex_synthid' ||
+        Boolean(liveTake?.veoVideoRef) ||
+        previewSegment?.generationProvider === 'vertex')
+  )
+  const canModifyRenderedClip = previewHasClip && !!previewSegment && !showingMasterFallback
+  const upscaleOptions = useMemo<
+    Array<{ target: '720p' | '1080p' | '4k'; label: string; credits: number; regenCredits: number }>
+  >(() => {
+    if (!canModifyRenderedClip || previewResolutionNorm === '4k') return []
+    const targets: Array<'720p' | '1080p' | '4k'> =
+      previewResolutionNorm === '360p'
+        ? ['720p', '1080p']
+        : previewResolutionNorm === '720p'
+          ? ['1080p', '4k']
+          : ['4k']
+    return targets
+      .map((target) => {
+        const upQuote = quoteVideoUpscaleCredits({
+          fromResolution: previewResolutionNorm,
+          toResolution: target,
+          durationSeconds: previewDurationForQuote,
+        })
+        if (!upQuote) return null
+        const regenQuote = quoteGenerationCredits({
+          kind: 'clip',
+          provider: 'google_vertex',
+          model: OMNI_MODEL_ID,
+          resolution: target,
+          durationSeconds: previewDurationForQuote,
+          audio: true,
+        })
+        return {
+          target,
+          label: target === '4k' ? '4K' : target,
+          credits: upQuote.credits,
+          regenCredits: regenQuote.credits,
+        }
+      })
+      .filter((item): item is NonNullable<typeof item> => item !== null)
+  }, [canModifyRenderedClip, previewResolutionNorm, previewDurationForQuote])
   const previewStatus = (() => {
     if (!languageStream) return clipStatus(preview?.queueItem)
     if (generatingLanguageClip || preview?.queueItem?.status === 'rendering') {
@@ -819,6 +906,15 @@ export function BeatVideoGallery({
                         : String(liveTake?.resolution || previewSegment?.resolution).toLowerCase()}
                     </span>
                   )}
+                  {previewHasSynthId && (
+                    <span
+                      className="inline-flex items-center gap-0.5 rounded-full border border-cyan-400/40 bg-slate-950/85 px-2 py-0.5 text-[10px] font-medium text-cyan-200 shadow"
+                      title="Google SynthID digital watermark embedded"
+                    >
+                      <ShieldCheck className="h-2.5 w-2.5 text-cyan-300" />
+                      SynthID
+                    </span>
+                  )}
                 </div>
               )}
 
@@ -836,6 +932,8 @@ export function BeatVideoGallery({
                           disabled={
                             isUpdatingPrompts ||
                             generatingLanguageClip ||
+                            isUpscalingPreview ||
+                            isEditingPreview ||
                             generatingClipId === previewSegment.segmentId
                           }
                           onClick={(event) => {
@@ -868,6 +966,57 @@ export function BeatVideoGallery({
                               ? `New ${languageName} version`
                               : `Generate ${languageName} version`
                             : 'Regenerate clip'}
+                      </TooltipContent>
+                    </Tooltip>
+                  )}
+                  {onEditClip && canModifyRenderedClip && (
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <button
+                          type="button"
+                          disabled={isEditingPreview || isUpscalingPreview || isUpdatingPrompts}
+                          onClick={(event) => {
+                            event.stopPropagation()
+                            onEditClip(previewSegment)
+                          }}
+                          aria-label="Edit clip with Omni 1.2"
+                          className="flex h-9 w-9 items-center justify-center rounded-full bg-cyan-600/90 text-white shadow transition-colors hover:bg-cyan-500 disabled:opacity-50"
+                        >
+                          {isEditingPreview ? (
+                            <Loader2 className="h-4 w-4 animate-spin" />
+                          ) : (
+                            <Wand2 className="h-4 w-4" />
+                          )}
+                        </button>
+                      </TooltipTrigger>
+                      <TooltipContent side="bottom" className="text-xs">
+                        Edit clip (Omni 1.2 natural language)
+                      </TooltipContent>
+                    </Tooltip>
+                  )}
+                  {onUpscaleClip && upscaleOptions.length > 0 && (
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <button
+                          type="button"
+                          disabled={isUpscalingPreview || isEditingPreview || isUpdatingPrompts}
+                          onClick={(event) => {
+                            event.stopPropagation()
+                            onUpscaleClip(previewSegment, upscaleOptions[0].target)
+                          }}
+                          aria-label={`Upscale clip to ${upscaleOptions[0].label}`}
+                          className="flex h-9 w-9 items-center justify-center rounded-full bg-amber-600/90 text-white shadow transition-colors hover:bg-amber-500 disabled:opacity-50"
+                        >
+                          {isUpscalingPreview ? (
+                            <Loader2 className="h-4 w-4 animate-spin" />
+                          ) : (
+                            <ArrowUpCircle className="h-4 w-4" />
+                          )}
+                        </button>
+                      </TooltipTrigger>
+                      <TooltipContent side="bottom" className="text-xs">
+                        Upscale {previewResolutionNorm} → {upscaleOptions[0].label} (~
+                        {upscaleOptions[0].credits} cr vs {upscaleOptions[0].regenCredits} cr regenerate)
                       </TooltipContent>
                     </Tooltip>
                   )}
@@ -1302,6 +1451,62 @@ export function BeatVideoGallery({
                       <Clapperboard className="h-3.5 w-3.5" />
                       Shot Director
                     </button>
+                  )}
+                  {previewSegment && onEditClip && canModifyRenderedClip && (
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      className="h-7 shrink-0 border-cyan-500/45 bg-cyan-500/10 text-[10px] text-cyan-200 hover:bg-cyan-500/20"
+                      disabled={
+                        isUpdatingPrompts ||
+                        isEditingPreview ||
+                        isUpscalingPreview ||
+                        generatingClipId === previewSegment.segmentId
+                      }
+                      title="Edit this clip with natural language using Omni 1.2 Flash (preserves camera & blocking)"
+                      onClick={() => onEditClip(previewSegment)}
+                    >
+                      {isEditingPreview ? (
+                        <Loader2 className="mr-1 h-3 w-3 animate-spin" />
+                      ) : (
+                        <Wand2 className="mr-1 h-3 w-3" />
+                      )}
+                      {isEditingPreview ? 'Editing…' : 'Edit clip'}
+                    </Button>
+                  )}
+                  {previewSegment && onUpscaleClip && upscaleOptions.length > 0 && (
+                    <div className="inline-flex items-center gap-1">
+                      {upscaleOptions.map((opt, idx) => (
+                        <Button
+                          key={opt.target}
+                          type="button"
+                          size="sm"
+                          variant="outline"
+                          className={cn(
+                            'h-7 shrink-0 text-[10px]',
+                            idx === 0
+                              ? 'border-amber-500/50 bg-amber-500/15 text-amber-200 hover:bg-amber-500/25'
+                              : 'border-slate-600/60 bg-slate-800/50 text-slate-200 hover:bg-slate-700/60'
+                          )}
+                          disabled={
+                            isUpdatingPrompts ||
+                            isUpscalingPreview ||
+                            isEditingPreview ||
+                            generatingClipId === previewSegment.segmentId
+                          }
+                          title={`Upscale ${previewResolutionNorm} → ${opt.label} (~${opt.credits} cr vs ${opt.regenCredits} cr regenerate)`}
+                          onClick={() => onUpscaleClip(previewSegment, opt.target)}
+                        >
+                          {isUpscalingPreview ? (
+                            <Loader2 className="mr-1 h-3 w-3 animate-spin" />
+                          ) : (
+                            <ArrowUpCircle className="mr-1 h-3 w-3" />
+                          )}
+                          {isUpscalingPreview ? 'Upscaling…' : `Upscale ${opt.label}`}
+                        </Button>
+                      ))}
+                    </div>
                   )}
                   {previewSegment && onGenerateClip && !languageStream && (
                     <Button

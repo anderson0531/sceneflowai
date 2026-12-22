@@ -558,15 +558,25 @@ export interface SceneSegmentTake {
   // Last frame URL - extracted from the actual video for I2V extension continuity
   // This is the REAL last frame from the video, not a pre-generated keyframe
   lastFrameUrl?: string
-  // Veo video reference for extension - stores the Gemini Files API reference (e.g., "files/xxx")
-  // This is needed for Veo video extension which only works with Veo-generated videos still in Gemini's system
+  // Veo/Omni video reference for extension & stateful editing (7-day TTL on Vertex Omni Interactions)
   veoVideoRef?: string
-  // ISO timestamp when veoVideoRef expires (48 hours from generation)
-  // After this time, video extension falls back to I2V mode with the last frame
+  // ISO timestamp when veoVideoRef expires (168 hours for Omni Interactions, 48 hours for legacy Veo)
   veoVideoRefExpiry?: string
   stemSeparation?: StemSeparationState
   resolution?: '360p' | '720p' | '1080p' | '4k' | '4K'
   qualityTier?: 'fast' | 'premium'
+  /** Source resolution when this take was produced by Omni standalone upscale (`task: 'upscale'`). */
+  upscaledFromResolution?: '360p' | '720p' | '1080p'
+  /** Source take ID when produced by upscaling a prior take. */
+  upscaledFromTakeId?: string
+  /** Natural-language edit instruction when produced by Omni video editing (`task: 'edit'`). */
+  editInstruction?: string
+  /** Source take ID when produced by editing a prior take. */
+  editedFromTakeId?: string
+  /** True when generated/edited/upscaled by Google Vertex Omni/Veo (imperceptible SynthID watermark embedded). */
+  synthIdEmbedded?: boolean
+  /** Provenance watermark provider identifier (e.g. `'google_vertex_synthid'`). */
+  provenanceProvider?: 'google_vertex_synthid'
   /** Post-gen FFmpeg VAD speech onset (seconds from t=0) for speech-anchored editorial trimming. */
   detectedSpeechStartSec?: number
   /** Post-gen FFmpeg VAD speech offset (seconds from t=0) for speech-anchored editorial trimming. */

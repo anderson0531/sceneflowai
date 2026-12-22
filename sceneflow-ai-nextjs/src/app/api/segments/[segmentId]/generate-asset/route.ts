@@ -1557,6 +1557,14 @@ export async function POST(
       } : undefined,
       stemSeparation,
       generationProvider,
+      synthIdEmbedded:
+        assetType === 'video' &&
+        (generationProvider === 'vertex' || (!generationProvider && resolvedVideoProvider === 'vertex')),
+      provenanceProvider:
+        assetType === 'video' &&
+        (generationProvider === 'vertex' || (!generationProvider && resolvedVideoProvider === 'vertex'))
+          ? 'google_vertex_synthid'
+          : undefined,
       fallbackModelFamily,
       wasPolicyFallback,
       usedBackupEngine: wasPolicyFallback === true,

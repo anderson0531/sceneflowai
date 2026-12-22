@@ -23,13 +23,22 @@ import {
   formatOmniDuration,
   formatOmniInteractionErrorMessage,
   isOmniInteractionOperation,
+  isOmniInteractionRefFresh,
   logOmniInteractionPayload,
   mapOmniInteractionStatus,
   normalizeOmniInteractionBuildOptions,
   normalizeOmniInteractionId,
   normalizeOmniResolution,
   resolveOmniPreviousInteractionId,
+  type OmniReferenceImage,
+  type OmniVideoResolution,
 } from '@/lib/gemini/omniVideoInteractions'
+import {
+  downloadVideoFromGcsUri,
+  getOmniGcsOutputPrefix,
+  isOmniGcsStagingConfigured,
+  stageVideoUrlToGcs,
+} from '@/lib/storage/omniGcsStaging'
 import { parseVertexRetryAfterSeconds } from '@/lib/gemini/vertexRateLimit'
 import { fullJitterDelayMs } from '@/lib/utils/retry'
 import {
@@ -1198,6 +1207,14 @@ export async function downloadVideoFile(
     const base64Data = fileName.slice(commaIdx + 1)
     return base64Data ? Buffer.from(base64Data, 'base64') : null
   }
+  if (fileName.startsWith('gs://')) {
+    try {
+      return await downloadVideoFromGcsUri(fileName)
+    } catch (error) {
+      console.error('[Veo Video] GCS URI download error:', error)
+      return null
+    }
+  }
   if (fileName.startsWith('https://') || fileName.startsWith('http://')) {
     try {
       const response = await fetch(fileName)
@@ -1302,5 +1319,360 @@ export async function waitForVideoCompletion(
     status: 'FAILED',
     error: `Video generation timed out after ${maxWaitSeconds} seconds`,
     operationName: operationName
+  }
+}
+
+export interface OmniUpscaleVideoOptions {
+  /** Source video URL (`https://...`, `gs://...`, or `data:video/mp4;base64,...`) */
+  sourceVideoUrl: string
+  /** Target output resolution (`'720p' | '1080p' | '4k'`). */
+  targetResolution: Exclude<OmniVideoResolution, '360p'>
+  /** Optional scope identifier for GCS output path organization (e.g. projectId). */
+  scopeId?: string
+  byokCredential?: ResolvedVertexCredential
+  bucketNamespace?: string
+}
+
+export interface OmniUpscaleVideoResult extends VideoGenerationResult {
+  stagedInputGcsUri?: string
+}
+
+export interface OmniEditVideoOptions {
+  /** Natural-language edit instruction describing what to change while preserving the rest. */
+  instruction: string
+  /** Source video URL (required for stateless fallback if `previousInteractionId` is absent/expired). */
+  sourceVideoUrl?: string
+  /** Optional prior Omni interaction handle (`interaction:...` or raw id) for fast stateful edit. */
+  previousInteractionId?: string
+  /** Optional ISO expiry for `previousInteractionId`. */
+  previousInteractionExpiry?: string
+  /** Target output resolution (default `'720p'`). */
+  resolution?: OmniVideoResolution
+  /** Optional Continuity Library reference images (character/prop/decor plates). */
+  referenceImages?: OmniReferenceImage[]
+  /** Optional scope identifier for GCS output path organization (e.g. projectId). */
+  scopeId?: string
+  byokCredential?: ResolvedVertexCredential
+  bucketNamespace?: string
+}
+
+export interface OmniEditVideoResult extends VideoGenerationResult {
+  editMode: 'stateful' | 'stateless'
+  stagedInputGcsUri?: string
+}
+
+async function submitOmniInteractionRequest(args: {
+  requestBody: Record<string, unknown>
+  logPrefix: string
+  byokCredential?: ResolvedVertexCredential
+  bucketNamespace: string
+}): Promise<VideoGenerationResult & { httpStatus?: number }> {
+  const project = resolveVideoProjectId(args.byokCredential)
+  const model = VEO_MODELS.omni
+  const location = getVertexLocation(model)
+  const apiBase = getVertexApiBaseUrl(project, location, 'v1beta1')
+  const endpoint = `${apiBase}/interactions`
+
+  try {
+    const accessToken = await getVertexAccessToken(args.byokCredential)
+    await paceOutboundVertexFetch('video', { bucketNamespace: args.bucketNamespace })
+    const response = await fetch(endpoint, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${accessToken}`,
+      },
+      body: JSON.stringify(args.requestBody),
+    })
+
+    if (!response.ok) {
+      const errorText = await response.text()
+      console.error(`${args.logPrefix} HTTP ${response.status}:`, errorText.slice(0, 600))
+      if (response.status === 429 && args.byokCredential) {
+        const retryAfterSec = parseVertexRetryAfterSeconds(
+          response.headers.get('retry-after'),
+          errorText
+        )
+        const cooldownMs = Math.max(15_000, retryAfterSec * 1000)
+        await noteVideoGenerationCooldown(cooldownMs, args.bucketNamespace)
+        throw new ByokRateLimitError(
+          `BYOK Vertex Omni rate limited (429): ${errorText.slice(0, 200)}`,
+          {
+            provider: 'vertex',
+            status: 429,
+            retryAfterMs: cooldownMs,
+            bucketNamespace: args.bucketNamespace,
+          }
+        )
+      }
+      let errorMsg = `Vertex AI Interactions error ${response.status}: ${errorText}`
+      try {
+        const parsed = JSON.parse(errorText) as unknown
+        const rai = formatVeoRaiDetailsFromPayload(parsed)
+        if (rai) errorMsg += `\n\nResponsible AI / safety detail:\n${rai}`
+      } catch {
+        /* not JSON */
+      }
+      return { status: 'FAILED', error: errorMsg, httpStatus: response.status }
+    }
+
+    const data = (await response.json()) as Record<string, unknown>
+    logOmniInteractionPayload(args.logPrefix, data)
+
+    if (data.error || (Array.isArray(data.errors) && data.errors.length > 0)) {
+      return {
+        status: 'FAILED',
+        error: formatOmniInteractionErrorMessage(
+          data,
+          'Omni interaction failed',
+          formatVeoRaiDetailsFromPayload
+        ),
+      }
+    }
+
+    const interactionId = typeof data.id === 'string' ? data.id : undefined
+    const status = mapOmniInteractionStatus(
+      typeof data.status === 'string' ? data.status : undefined
+    )
+
+    if (status === 'COMPLETED') {
+      const video = extractVideoFromOmniInteraction(data)
+      if (video?.videoUrl) {
+        return {
+          status: 'COMPLETED',
+          videoUrl: video.videoUrl,
+          veoVideoRef: video.veoVideoRef,
+          veoVideoRefExpiry: video.veoVideoRefExpiry,
+          operationName: interactionId ? `interaction:${interactionId}` : 'completed',
+        }
+      }
+      return { status: 'FAILED', error: 'Omni interaction completed without a video output' }
+    }
+
+    if (status === 'FAILED') {
+      return {
+        status: 'FAILED',
+        error: formatOmniInteractionErrorMessage(
+          data,
+          'Omni interaction failed',
+          formatVeoRaiDetailsFromPayload
+        ),
+      }
+    }
+
+    if (!interactionId) {
+      return { status: 'FAILED', error: 'No interaction ID returned from Vertex AI Interactions API' }
+    }
+
+    return {
+      status: 'QUEUED',
+      operationName: `interaction:${interactionId}`,
+      estimatedWaitSeconds: 60,
+    }
+  } catch (error: unknown) {
+    if (error instanceof ByokRateLimitError) {
+      throw error
+    }
+    const message = error instanceof Error ? error.message : 'Omni interaction request failed'
+    console.error(`${args.logPrefix} Request error:`, error)
+    return { status: 'FAILED', error: message }
+  }
+}
+
+async function resolveVideoInputForOmni(
+  sourceVideoUrl: string,
+  keyPrefix: string,
+  useGcs: boolean
+): Promise<{
+  sourceVideoUri?: string
+  sourceVideoBase64?: string
+  sourceVideoMimeType: string
+  stagedInputGcsUri?: string
+}> {
+  const trimmed = sourceVideoUrl.trim()
+  if (trimmed.startsWith('gs://')) {
+    return { sourceVideoUri: trimmed, sourceVideoMimeType: 'video/mp4' }
+  }
+  if (useGcs && isOmniGcsStagingConfigured()) {
+    const staged = await stageVideoUrlToGcs(trimmed, keyPrefix)
+    return {
+      sourceVideoUri: staged.gcsUri,
+      sourceVideoMimeType: staged.mimeType,
+      stagedInputGcsUri: staged.staged ? staged.gcsUri : undefined,
+    }
+  }
+  // Inline fallback when GCS is unavailable
+  if (trimmed.startsWith('data:')) {
+    const match = trimmed.match(/^data:([^;]+);base64,(.+)$/)
+    if (!match) throw new Error('Invalid video data URI')
+    return { sourceVideoBase64: match[2], sourceVideoMimeType: match[1] }
+  }
+  const res = await fetch(trimmed)
+  if (!res.ok) throw new Error(`Failed to fetch source video (HTTP ${res.status})`)
+  const mime = res.headers.get('content-type')?.split(';')[0]?.trim() || 'video/mp4'
+  const buf = Buffer.from(await res.arrayBuffer())
+  return { sourceVideoBase64: buf.toString('base64'), sourceVideoMimeType: mime }
+}
+
+/**
+ * Upscale an existing video clip using Gemini Omni 1.2 Flash (`task: 'upscale'`).
+ *
+ * Uses zero-input-token standalone upscaling (2,896 tok/s for 720p->1080p or 360p->720p,
+ * 5,792 tok/s for 360p->1080p, 11,584 tok/s for ->4K) and GCS URI delivery for large outputs.
+ */
+export async function upscaleVideoWithOmni(
+  options: OmniUpscaleVideoOptions
+): Promise<OmniUpscaleVideoResult> {
+  const byokCredential =
+    options.byokCredential?.source === 'byok' ? options.byokCredential : undefined
+  const bucketNamespace =
+    options.bucketNamespace ?? options.byokCredential?.bucketNamespace ?? 'platform'
+  const useGcs = !byokCredential && isOmniGcsStagingConfigured()
+  const model = VEO_MODELS.omni
+
+  const videoInput = await resolveVideoInputForOmni(
+    options.sourceVideoUrl,
+    `upscale-${options.scopeId || 'clip'}`,
+    useGcs
+  )
+
+  const requestBody = await buildOmniInteractionRequestBody(model, '', {
+    task: 'upscale',
+    resolution: normalizeOmniResolution(options.targetResolution),
+    sourceVideoUri: videoInput.sourceVideoUri,
+    sourceVideoBase64: videoInput.sourceVideoBase64,
+    sourceVideoMimeType: videoInput.sourceVideoMimeType,
+    delivery: useGcs ? 'uri' : 'inline',
+    gcsOutputUri: useGcs ? getOmniGcsOutputPrefix(options.scopeId || 'upscale') : undefined,
+    omitAspectRatio: true,
+  })
+
+  console.log(
+    `[Omni Upscale] Submitting ${model} upscale -> ${options.targetResolution} (delivery=${useGcs ? 'uri' : 'inline'})`
+  )
+
+  const result = await submitOmniInteractionRequest({
+    requestBody,
+    logPrefix: '[Omni Upscale]',
+    byokCredential,
+    bucketNamespace,
+  })
+
+  return {
+    ...result,
+    stagedInputGcsUri: videoInput.stagedInputGcsUri,
+  }
+}
+
+/**
+ * Edit an existing video clip with natural language using Gemini Omni 1.2 Flash.
+ *
+ * Prefers stateful `previous_interaction_id` when a fresh Omni handle (<7 days) is provided
+ * (omitting `video_config.task` per Vertex schema rules), and automatically falls back to
+ * stateless `task: 'edit'` via GCS video input if the handle is absent, expired, or rejected.
+ */
+export async function editVideoWithOmni(
+  options: OmniEditVideoOptions
+): Promise<OmniEditVideoResult> {
+  const byokCredential =
+    options.byokCredential?.source === 'byok' ? options.byokCredential : undefined
+  const bucketNamespace =
+    options.bucketNamespace ?? options.byokCredential?.bucketNamespace ?? 'platform'
+  const useGcs = !byokCredential && isOmniGcsStagingConfigured()
+  const model = VEO_MODELS.omni
+  const resolution = normalizeOmniResolution(options.resolution ?? '720p')
+  const gcsOutputUri = useGcs ? getOmniGcsOutputPrefix(options.scopeId || 'edit') : undefined
+
+  const canTryStateful =
+    isOmniInteractionRefFresh(options.previousInteractionId, options.previousInteractionExpiry) &&
+    Boolean(resolveOmniPreviousInteractionId(options.previousInteractionId))
+
+  if (canTryStateful) {
+    const prevId = resolveOmniPreviousInteractionId(options.previousInteractionId)!
+    const statefulBody = await buildOmniInteractionRequestBody(model, options.instruction.trim(), {
+      previousInteractionId: prevId,
+      resolution,
+      referenceImages: options.referenceImages,
+      delivery: useGcs ? 'uri' : 'inline',
+      gcsOutputUri,
+      omitAspectRatio: true,
+    })
+
+    console.log(
+      `[Omni Edit] Submitting stateful ${model} edit via previous_interaction_id (${resolution}, delivery=${useGcs ? 'uri' : 'inline'})`
+    )
+
+    const statefulRes = await submitOmniInteractionRequest({
+      requestBody: statefulBody,
+      logPrefix: '[Omni Edit Stateful]',
+      byokCredential,
+      bucketNamespace,
+    })
+
+    if (statefulRes.status !== 'FAILED' || !options.sourceVideoUrl?.trim()) {
+      return {
+        ...statefulRes,
+        editMode: 'stateful',
+      }
+    }
+
+    // If stateful failed due to expired/unknown interaction or 400/404, seamlessly fall back to stateless video input!
+    const errLower = (statefulRes.error || '').toLowerCase()
+    const isContentPolicy =
+      errLower.includes('content_blocked') ||
+      errLower.includes('safety') ||
+      errLower.includes('policy')
+    if (isContentPolicy) {
+      return {
+        ...statefulRes,
+        editMode: 'stateful',
+      }
+    }
+    console.warn(
+      `[Omni Edit] Stateful previous_interaction_id failed (${statefulRes.error?.slice(0, 160)}); falling back to stateless video input`
+    )
+  }
+
+  if (!options.sourceVideoUrl?.trim()) {
+    return {
+      status: 'FAILED',
+      error: 'A source video URL or valid recent Omni interaction ID is required to edit a clip.',
+      editMode: 'stateless',
+    }
+  }
+
+  const videoInput = await resolveVideoInputForOmni(
+    options.sourceVideoUrl,
+    `edit-${options.scopeId || 'clip'}`,
+    useGcs
+  )
+
+  const statelessBody = await buildOmniInteractionRequestBody(model, options.instruction.trim(), {
+    task: 'edit',
+    resolution,
+    sourceVideoUri: videoInput.sourceVideoUri,
+    sourceVideoBase64: videoInput.sourceVideoBase64,
+    sourceVideoMimeType: videoInput.sourceVideoMimeType,
+    referenceImages: options.referenceImages,
+    delivery: useGcs ? 'uri' : 'inline',
+    gcsOutputUri,
+    omitAspectRatio: true,
+  })
+
+  console.log(
+    `[Omni Edit] Submitting stateless ${model} task=edit (${resolution}, delivery=${useGcs ? 'uri' : 'inline'})`
+  )
+
+  const statelessRes = await submitOmniInteractionRequest({
+    requestBody: statelessBody,
+    logPrefix: '[Omni Edit Stateless]',
+    byokCredential,
+    bucketNamespace,
+  })
+
+  return {
+    ...statelessRes,
+    editMode: 'stateless',
+    stagedInputGcsUri: videoInput.stagedInputGcsUri,
   }
 }

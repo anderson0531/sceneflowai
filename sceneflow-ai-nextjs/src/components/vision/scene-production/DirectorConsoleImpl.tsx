@@ -101,6 +101,10 @@ const VideoEditingDialog = dynamic(
   () => import('./VideoEditingDialogV2').then(mod => ({ default: mod.VideoEditingDialog })),
   { ssr: false }
 )
+const OmniVideoEditDialog = dynamic(
+  () => import('./OmniVideoEditDialog').then(mod => ({ default: mod.OmniVideoEditDialog })),
+  { ssr: false }
+)
 // Dynamic import for SceneRenderDialog - shared between DirectorConsole and ScriptPanel chunks
 const SceneRenderDialog = dynamic(
   () => import('./SceneRenderDialog').then(mod => ({ default: mod.SceneRenderDialog })),
@@ -155,13 +159,16 @@ import {
 } from '@/lib/script/beatMigration'
 import { isBeatFrameStale } from '@/lib/storyboard/syncBeatStillPrompt'
 import {
+  appendSegmentTake,
   applyVideoTakeSelection,
   healMissingVideoPointer,
   resolveBeatStillTier,
+  resolveLiveTake,
   resolveSegmentClipTier,
   segmentHasPlayableVideo,
 } from '@/lib/storyboard/mediaVersions'
 import {
+  applyGeneratedClipTake,
   isLanguageClipTarget,
   isMasterStreamLanguage,
   keepLanguageClipVersions,
@@ -169,6 +176,7 @@ import {
   resolveLanguageClipPlayback,
   withSelectedLanguageClip,
 } from '@/lib/scene/languageClipVersions'
+import { useCredits } from '@/contexts/CreditsContext'
 import {
   applyClipCaptionsDirective,
   cleanSpokenLineText,
@@ -677,6 +685,12 @@ export function DirectorConsoleRoot({
   
   // Beat for VideoEditingDialog (editing completed videos)
   const [editingVideoSegment, setEditingVideoSegment] = useState<SceneSegment | null>(null)
+
+  // Omni 1.2 Flash natural-language clip edit dialog & busy tracking
+  const [omniEditSegment, setOmniEditSegment] = useState<SceneSegment | null>(null)
+  const [upscalingClipId, setUpscalingClipId] = useState<string | null>(null)
+  const [editingClipId, setEditingClipId] = useState<string | null>(null)
+  const { refreshCredits } = useCredits()
   
   // Beat selection for batch operations (checkboxes)
   const [selectedSegmentIds, setSelectedSegmentIds] = useState<Set<string>>(new Set())
@@ -1739,6 +1753,11 @@ export function DirectorConsoleRoot({
         })
       }
 
+      const retakePolicy = resolveVideoGeneration({
+        quality: videoGenerationQuality,
+        mode: videoGenerationMode,
+        sourceMethod: 'frame',
+      })
       const updatedConfig = {
         ...(existingConfig ?? {
           mode: 'I2V' as VideoGenerationMethod,
@@ -1747,7 +1766,7 @@ export function DirectorConsoleRoot({
           visualPrompt: currentPrompt,
           negativePrompt: '',
           aspectRatio: videoAspectRatio,
-          resolution: '1080p' as const,
+          resolution: retakePolicy.resolution,
           duration: STANDARD_TAKE_DURATION_SECONDS,
           startFrameUrl: resolvedStartFrameUrl || null,
           endFrameUrl: null,
@@ -1761,7 +1780,7 @@ export function DirectorConsoleRoot({
         visualPrompt: revisedPrompt,
         negativePrompt: mergedNegative,
         startFrameUrl: editedStartFrameUrl ?? resolvedStartFrameUrl ?? existingConfig?.startFrameUrl ?? null,
-        videoProvider: 'kling' as const,
+        videoProvider: retakePolicy.videoProvider,
       }
 
       updateConfig(segmentId, updatedConfig)
@@ -1786,7 +1805,10 @@ export function DirectorConsoleRoot({
         negativePrompt: mergedNegative || undefined,
         startFrameUrl: editedStartFrameUrl ?? resolvedStartFrameUrl ?? undefined,
         generationMethod: 'I2V',
-        videoProvider: 'kling',
+        videoProvider: retakePolicy.videoProvider,
+        qualityTier: retakePolicy.qualityTier,
+        klingModel: retakePolicy.klingModel,
+        klingQuality: retakePolicy.klingQuality,
         aspectRatio: updatedConfig.aspectRatio,
         resolution: updatedConfig.resolution,
         duration: updatedConfig.duration,
@@ -1813,6 +1835,8 @@ export function DirectorConsoleRoot({
       markShotLanguageRegenerate,
       composeSegmentLanguageClip,
       onGenerate,
+      videoGenerationQuality,
+      videoGenerationMode,
     ]
   )
 
@@ -2793,6 +2817,208 @@ export function DirectorConsoleRoot({
     handleRestoreVideoTake,
   ])
 
+  const applyAppendedTakeLocally = useCallback(
+    (segmentId: string, newTake: import('./types').SceneSegmentTake, clipLanguage?: string) => {
+      const currentProd = productionDataRef.current ?? productionData
+      if (!onProductionDataChange || !currentProd) return
+      const baseSegments = pendingProductionRefresh ?? currentProd.segments
+      const nextSegments = baseSegments.map((seg) => {
+        if (seg.segmentId !== segmentId) return seg
+        if (isLanguageClipTarget(clipLanguage)) {
+          const langUpdated = applyGeneratedClipTake(seg, newTake, clipLanguage)
+          if (langUpdated) return langUpdated
+        }
+        return {
+          ...seg,
+          status: 'COMPLETE' as const,
+          assetType: 'video' as const,
+          activeAssetUrl: newTake.assetUrl,
+          isStale: false,
+          generationProvider: 'vertex' as const,
+          ...(newTake.resolution ? { resolution: newTake.resolution } : {}),
+          ...(newTake.qualityTier ? { qualityTier: newTake.qualityTier } : {}),
+          ...(typeof newTake.durationSec === 'number' && newTake.durationSec > 0
+            ? { actualVideoDuration: newTake.durationSec }
+            : {}),
+          errorMessage: undefined,
+          errorDetails: undefined,
+          errorGuidance: undefined,
+          takes: appendSegmentTake(seg.takes, newTake),
+          currentTakeId: newTake.id,
+          currentTakeSelectedAt: newTake.createdAt,
+        }
+      })
+      onProductionDataChange({
+        ...currentProd,
+        segments: nextSegments,
+      })
+    },
+    [onProductionDataChange, productionData, pendingProductionRefresh]
+  )
+
+  const handleUpscaleClip = useCallback(
+    async (segment: SceneSegment, targetResolution: '720p' | '1080p' | '4k') => {
+      const language = productionTarget.language
+      const isLangStream = isLanguageClipTarget(language)
+      const langPlayback = isLangStream ? resolveLanguageClipPlayback(segment, language) : undefined
+      const liveTake = isLangStream
+        ? (segment.languageVersions?.[normalizeStreamLanguage(language)]?.takes ?? []).find(
+            (t) => t.id === langPlayback?.takeId
+          )
+        : resolveLiveTake(segment.takes, segment.currentTakeId, segment.activeAssetUrl)
+      const sourceVideoUrl =
+        (isLangStream && !langPlayback?.usingMaster ? langPlayback?.url : undefined) ||
+        (liveTake && 'url' in liveTake ? liveTake.url : liveTake?.assetUrl) ||
+        segment.activeAssetUrl ||
+        ''
+
+      if (!sourceVideoUrl) {
+        const { toast } = await import('sonner')
+        toast.error('No rendered clip found to upscale.')
+        return
+      }
+
+      const sourceResolution = String(liveTake?.resolution || segment.resolution || '720p').toLowerCase()
+      const durationSeconds = Math.max(
+        1,
+        Math.min(
+          15,
+          Math.round(
+            liveTake?.durationSec ??
+              segment.actualVideoDuration ??
+              (segment.endTime > segment.startTime ? segment.endTime - segment.startTime : 15)
+          )
+        )
+      )
+      const shotNum = (segment.sequenceIndex ?? 0) + 1
+      const label = targetResolution === '4k' ? '4K' : targetResolution
+      const toastId = `omni-upscale-${segment.segmentId}-${targetResolution}`
+      const { toast } = await import('sonner')
+
+      setUpscalingClipId(segment.segmentId)
+      toast.loading(`Upscaling Shot ${shotNum} (${sourceResolution} → ${label}) with Omni 1.2…`, {
+        id: toastId,
+      })
+
+      try {
+        const res = await fetch(`/api/segments/${encodeURIComponent(segment.segmentId)}/upscale-video`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            projectId,
+            sceneId,
+            sourceVideoUrl,
+            sourceResolution,
+            targetResolution,
+            durationSeconds,
+            sourceTakeId: liveTake?.id,
+            thumbnailUrl: liveTake?.thumbnailUrl || segment.references?.startFrameUrl || undefined,
+            prompt: segment.userEditedPrompt || segment.generatedPrompt || undefined,
+            ...(isLangStream ? { clipLanguage: language } : {}),
+          }),
+        })
+        const data = await res.json()
+        if (!res.ok || !data?.take) {
+          throw new Error(data?.error || `Upscale failed (${res.status})`)
+        }
+        applyAppendedTakeLocally(segment.segmentId, data.take, isLangStream ? language : undefined)
+        void refreshCredits()
+        toast.success(
+          `Shot ${shotNum} upscaled to ${label}${data.creditsCharged ? ` (${data.creditsCharged} cr)` : ''}`,
+          { id: toastId }
+        )
+      } catch (err) {
+        toast.error(err instanceof Error ? err.message : 'Failed to upscale clip', { id: toastId })
+      } finally {
+        setUpscalingClipId((curr) => (curr === segment.segmentId ? null : curr))
+      }
+    },
+    [productionTarget.language, projectId, sceneId, applyAppendedTakeLocally, refreshCredits]
+  )
+
+  const handleEditClipSubmit = useCallback(
+    async (
+      segment: SceneSegment,
+      payload: { instruction: string; resolution: '360p' | '720p' | '1080p' }
+    ) => {
+      const language = productionTarget.language
+      const isLangStream = isLanguageClipTarget(language)
+      const langPlayback = isLangStream ? resolveLanguageClipPlayback(segment, language) : undefined
+      const liveTake = isLangStream
+        ? (segment.languageVersions?.[normalizeStreamLanguage(language)]?.takes ?? []).find(
+            (t) => t.id === langPlayback?.takeId
+          )
+        : resolveLiveTake(segment.takes, segment.currentTakeId, segment.activeAssetUrl)
+      const rawTake = (segment.takes ?? []).find((t) => t.id === liveTake?.id)
+      const sourceVideoUrl =
+        (isLangStream && !langPlayback?.usingMaster ? langPlayback?.url : undefined) ||
+        (liveTake && 'url' in liveTake ? liveTake.url : liveTake?.assetUrl) ||
+        segment.activeAssetUrl ||
+        ''
+
+      const previousInteractionId = liveTake?.veoVideoRef || rawTake?.veoVideoRef || undefined
+      const previousInteractionExpiry =
+        liveTake?.veoVideoRefExpiry || rawTake?.veoVideoRefExpiry || undefined
+      const durationSeconds = Math.max(
+        1,
+        Math.min(
+          15,
+          Math.round(
+            liveTake?.durationSec ??
+              segment.actualVideoDuration ??
+              (segment.endTime > segment.startTime ? segment.endTime - segment.startTime : 15)
+          )
+        )
+      )
+      const shotNum = (segment.sequenceIndex ?? 0) + 1
+      const toastId = `omni-edit-${segment.segmentId}`
+      const { toast } = await import('sonner')
+
+      setEditingClipId(segment.segmentId)
+      toast.loading(`Editing Shot ${shotNum} with Omni 1.2 (${payload.resolution})…`, {
+        id: toastId,
+      })
+
+      try {
+        const res = await fetch(`/api/segments/${encodeURIComponent(segment.segmentId)}/edit-video`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            projectId,
+            sceneId,
+            instruction: payload.instruction,
+            sourceVideoUrl: sourceVideoUrl || undefined,
+            previousInteractionId,
+            previousInteractionExpiry,
+            resolution: payload.resolution,
+            durationSeconds,
+            sourceTakeId: liveTake?.id,
+            thumbnailUrl: liveTake?.thumbnailUrl || segment.references?.startFrameUrl || undefined,
+            prompt: segment.userEditedPrompt || segment.generatedPrompt || undefined,
+            ...(isLangStream ? { clipLanguage: language } : {}),
+          }),
+        })
+        const data = await res.json()
+        if (!res.ok || !data?.take) {
+          throw new Error(data?.error || `Clip edit failed (${res.status})`)
+        }
+        applyAppendedTakeLocally(segment.segmentId, data.take, isLangStream ? language : undefined)
+        void refreshCredits()
+        toast.success(
+          `Shot ${shotNum} edited (${payload.resolution}${data.creditsCharged ? ` · ${data.creditsCharged} cr` : ''})`,
+          { id: toastId }
+        )
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : 'Failed to edit clip'
+        toast.error(msg, { id: toastId })
+        throw err
+      } finally {
+        setEditingClipId((curr) => (curr === segment.segmentId ? null : curr))
+      }
+    },
+    [productionTarget.language, projectId, sceneId, applyAppendedTakeLocally, refreshCredits]
+  )
+
   const handleStreamLanguageChange = useCallback((language: string) => {
     const next = { ...productionTarget, language }
     setProductionTarget(next)
@@ -3297,6 +3523,8 @@ export function DirectorConsoleRoot({
                 size="compact"
                 value={videoGenerationQuality}
                 onChange={onVideoGenerationQualityChange ?? (() => {})}
+                previewLabel="360p"
+                previewDisabled={videoGenerationMode === 'creative'}
                 draftLabel={tVideoAgent('qualityDraft')}
                 finalLabel={tVideoAgent('qualityFinal')}
                 disabled={isRendering}
@@ -3316,6 +3544,9 @@ export function DirectorConsoleRoot({
                   onVideoGenerationModeChange?.(nextMode)
                   if (nextMode === 'creative') {
                     handleVideoSourceMethodChange('frame')
+                    if (videoGenerationQuality === 'preview') {
+                      onVideoGenerationQualityChange?.('draft')
+                    }
                   }
                 }}
                 standardLabel={tVideoAgent('modeStandard')}
@@ -3482,6 +3713,12 @@ export function DirectorConsoleRoot({
         }}
         generatingClipId={isRendering ? currentSegmentId : null}
         onDirectBeat={onDirectBeat}
+        onEditClip={(segment) => setOmniEditSegment(segment)}
+        onUpscaleClip={(segment, targetResolution) => {
+          void handleUpscaleClip(segment, targetResolution)
+        }}
+        upscalingClipId={upscalingClipId}
+        editingClipId={editingClipId}
         onUsePrevClipEndFrameAsStart={
           onUsePrevClipEndFrameAsStart
             ? async (beatId) => {
@@ -3660,8 +3897,56 @@ export function DirectorConsoleRoot({
           characterReferences={retakeCharacterReferences}
           aspectRatio={videoAspectRatio}
           onSubmitRetake={handleSubmitRetake}
+          onSubmitOmniEdit={async (instruction, resolution) => {
+            await handleEditClipSubmit(retakeSegment, { instruction, resolution })
+            setRetakeSegment(null)
+          }}
         />
       )}
+
+      {omniEditSegment && (() => {
+        const language = productionTarget.language
+        const isLangStream = isLanguageClipTarget(language)
+        const langPlayback = isLangStream
+          ? resolveLanguageClipPlayback(omniEditSegment, language)
+          : undefined
+        const liveTake = isLangStream
+          ? (omniEditSegment.languageVersions?.[normalizeStreamLanguage(language)]?.takes ?? []).find(
+              (t) => t.id === langPlayback?.takeId
+            )
+          : resolveLiveTake(
+              omniEditSegment.takes,
+              omniEditSegment.currentTakeId,
+              omniEditSegment.activeAssetUrl
+            )
+        const rawTake = (omniEditSegment.takes ?? []).find((t) => t.id === liveTake?.id)
+        const refId = liveTake?.veoVideoRef || rawTake?.veoVideoRef
+        const refExpiry = liveTake?.veoVideoRefExpiry || rawTake?.veoVideoRefExpiry
+        const hasFreshRef = Boolean(
+          refId &&
+            (refId.startsWith('interaction:') || refId.startsWith('v1_') || refId.includes('/interactions/')) &&
+            (!refExpiry || Date.parse(refExpiry) > Date.now() + 5 * 60 * 1000)
+        )
+        return (
+          <OmniVideoEditDialog
+            open={!!omniEditSegment}
+            onOpenChange={(open) => {
+              if (!open) setOmniEditSegment(null)
+            }}
+            segment={omniEditSegment}
+            sourceVideoUrl={
+              (isLangStream && !langPlayback?.usingMaster ? langPlayback?.url : undefined) ||
+              (liveTake && 'url' in liveTake ? liveTake.url : liveTake?.assetUrl) ||
+              omniEditSegment.activeAssetUrl ||
+              undefined
+            }
+            sourceResolution={liveTake?.resolution || omniEditSegment.resolution}
+            hasFreshInteractionRef={hasFreshRef}
+            durationSeconds={liveTake?.durationSec ?? omniEditSegment.actualVideoDuration}
+            onSubmitEdit={(payload) => handleEditClipSubmit(omniEditSegment, payload)}
+          />
+        )
+      })()}
       
       {/* VideoEditingDialog for editing completed segment videos */}
       {editingVideoSegment && (

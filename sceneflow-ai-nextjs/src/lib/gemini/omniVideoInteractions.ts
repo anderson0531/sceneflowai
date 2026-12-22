@@ -27,6 +27,54 @@ export interface OmniReferenceImage {
 }
 
 export type OmniVideoResolution = '360p' | '720p' | '1080p' | '4k'
+export type OmniVideoTask =
+  | 'text_to_video'
+  | 'image_to_video'
+  | 'reference_to_video'
+  | 'edit'
+  | 'extend'
+  | 'upscale'
+export type OmniVideoDelivery = 'inline' | 'uri'
+
+/** Paid Vertex AI Interactions retain multi-turn video context for 7 days. */
+export const OMNI_INTERACTION_TTL_HOURS = 168
+
+/**
+ * Valid standalone Omni 1.2 Flash upscale transitions (`task: 'upscale'`).
+ * Direct 360p -> 4k is unsupported by Omni 1.2 Flash (must step via 720p or 1080p).
+ */
+export const ALLOWED_OMNI_UPSCALE_PATHS: Readonly<
+  Record<OmniVideoResolution, readonly OmniVideoResolution[]>
+> = {
+  '360p': ['720p', '1080p'],
+  '720p': ['1080p', '4k'],
+  '1080p': ['4k'],
+  '4k': [],
+}
+
+export function isValidOmniUpscaleTransition(
+  fromResolution?: string | null,
+  toResolution?: string | null
+): boolean {
+  if (!fromResolution || !toResolution) return false
+  const from = normalizeOmniResolution(fromResolution)
+  const to = normalizeOmniResolution(toResolution)
+  return ALLOWED_OMNI_UPSCALE_PATHS[from].includes(to)
+}
+
+export function isOmniInteractionRefFresh(
+  veoVideoRef?: string | null,
+  veoVideoRefExpiry?: string | null,
+  nowMs = Date.now()
+): boolean {
+  const id = resolveOmniPreviousInteractionId(veoVideoRef ?? undefined)
+  if (!id) return false
+  if (!veoVideoRefExpiry?.trim()) return true
+  const expMs = Date.parse(veoVideoRefExpiry)
+  if (!Number.isFinite(expMs)) return false
+  // Leave a 5-minute safety margin before server expiry
+  return expMs - 5 * 60 * 1000 > nowMs
+}
 
 export interface OmniInteractionBuildOptions {
   aspectRatio?: '16:9' | '9:16'
@@ -38,6 +86,19 @@ export interface OmniInteractionBuildOptions {
   omniMultiShot?: boolean
   negativePrompt?: string
   personGeneration?: ImagenPersonGeneration
+  /** Explicit Interactions video task (omitted automatically when previousInteractionId is set). */
+  task?: OmniVideoTask
+  /** GCS URI (`gs://...`) for stateless `task: 'upscale'` or `task: 'edit'` source clip. */
+  sourceVideoUri?: string
+  /** Base64 source video bytes (inline fallback for stateless `upscale` / `edit`). */
+  sourceVideoBase64?: string
+  sourceVideoMimeType?: string
+  /** Delivery mode (`'uri'` requires `gcsOutputUri`, e.g. `gs://bucket/prefix/`). */
+  delivery?: OmniVideoDelivery
+  /** Output GCS directory prefix when `delivery === 'uri'`. */
+  gcsOutputUri?: string
+  /** Omit `response_format.aspect_ratio` (required by Vertex for `edit` and `upscale`). */
+  omitAspectRatio?: boolean
   /** When true, omit safety_settings (retry after 400 from preview endpoint). */
   omitSafetySettings?: boolean
   /**
@@ -53,7 +114,7 @@ export interface OmniInteractionBuildOptions {
   referenceImages?: OmniReferenceImage[]
   /** Pre-built labeled reference preamble (prepended before images) */
   referencePromptPreamble?: string
-  /** Prior interaction id for EXT / conversational continuation */
+  /** Prior interaction id for stateful EXT / conversational edit continuation */
   previousInteractionId?: string
   /**
    * Labeled reference plates that must appear as image parts. When this is
@@ -431,11 +492,34 @@ export function assertOmniReferenceImagesAttached(
   return count
 }
 
-function inferOmniVideoTask(options: OmniInteractionBuildOptions): string {
-  if (options.previousInteractionId) return 'text_to_video'
+function inferOmniVideoTask(options: OmniInteractionBuildOptions): OmniVideoTask | undefined {
+  // Vertex AI Interactions API rejects `previous_interaction_id` whenever `video_config.task` is set.
+  if (options.previousInteractionId) return undefined
+  if (options.task) return options.task
   if ((options.referenceImages?.length ?? 0) > 0) return 'reference_to_video'
   if (options.startFrame) return 'image_to_video'
   return 'text_to_video'
+}
+
+function buildSourceVideoPart(
+  options: OmniInteractionBuildOptions
+): { type: 'video'; uri?: string; data?: string; mime_type: string } | null {
+  const mimeType = options.sourceVideoMimeType || 'video/mp4'
+  if (options.sourceVideoUri?.trim()) {
+    return {
+      type: 'video',
+      uri: options.sourceVideoUri.trim(),
+      mime_type: mimeType,
+    }
+  }
+  if (options.sourceVideoBase64?.trim()) {
+    return {
+      type: 'video',
+      data: options.sourceVideoBase64.trim(),
+      mime_type: mimeType,
+    }
+  }
+  return null
 }
 
 function buildRefPositiveGuardrails(prompt: string, negativePrompt?: string): string {
@@ -469,6 +553,17 @@ export async function buildOmniInteractionInput(
   prompt: string,
   options: OmniInteractionBuildOptions = {}
 ): Promise<OmniInteractionInput> {
+  const sourceVideoPart = buildSourceVideoPart(options)
+
+  // Live-verified Vertex rule: `task: 'upscale'` rejects any text input parts.
+  // It accepts ONLY the source video part (`{ type: 'video', uri | data, mime_type }`).
+  if (options.task === 'upscale') {
+    if (!sourceVideoPart) {
+      throw new Error('Omni upscale requires a source video URI or base64 payload')
+    }
+    return [sourceVideoPart]
+  }
+
   const hasReferenceImages = (options.referenceImages?.length ?? 0) > 0
   const refGuardrails = hasReferenceImages
     ? buildRefPositiveGuardrails(prompt, options.negativePrompt)
@@ -481,7 +576,11 @@ export async function buildOmniInteractionInput(
   const cinematicPrompt = options.omniMultiShot
     ? `${textPrompt.trim()}\n\nCinematic multi-shot sequence: vary coverage with smooth transitions between distinct shots in one continuous clip.`
     : textPrompt
-  const parts: Array<{ type: string; text?: string; data?: string; mime_type?: string }> = []
+  const parts: Array<{ type: string; text?: string; data?: string; mime_type?: string; uri?: string }> = []
+
+  if (sourceVideoPart) {
+    parts.push(sourceVideoPart)
+  }
 
   if (options.referencePromptPreamble?.trim()) {
     parts.push({ type: 'text', text: options.referencePromptPreamble.trim() })
@@ -532,7 +631,7 @@ export async function buildOmniInteractionInput(
   return parts
 }
 
-/** Build Interactions API request body for Omni video generation */
+/** Build Interactions API request body for Omni video generation, upscaling, or editing */
 export async function buildOmniInteractionRequestBody(
   model: string,
   prompt: string,
@@ -541,35 +640,51 @@ export async function buildOmniInteractionRequestBody(
 ): Promise<Record<string, unknown>> {
   const task = inferOmniVideoTask(options)
   const input = await buildOmniInteractionInput(prompt, options)
+  const isUpscale = task === 'upscale'
+  const isEdit = task === 'edit' || Boolean(options.previousInteractionId && options.omitAspectRatio)
 
   const responseFormat: Record<string, unknown> = {
     type: 'video',
-    aspect_ratio: options.aspectRatio || '16:9',
-  }
-  if (!options.omitDelivery) {
-    responseFormat.delivery = 'inline'
   }
 
-  if (options.durationSeconds != null) {
+  // Vertex rejects `aspect_ratio` on `edit` and `upscale` (preserves input aspect ratio)
+  if (!isUpscale && !isEdit && !options.omitAspectRatio) {
+    responseFormat.aspect_ratio = options.aspectRatio || '16:9'
+  }
+
+  if (!options.omitDelivery) {
+    if (options.delivery === 'uri' && options.gcsOutputUri?.trim()) {
+      responseFormat.delivery = 'uri'
+      responseFormat.gcs_uri = options.gcsOutputUri.trim()
+    } else {
+      responseFormat.delivery = 'inline'
+    }
+  }
+
+  // Upscale preserves the source video duration and must not send a duration override
+  if (!isUpscale && options.durationSeconds != null) {
     responseFormat.duration = formatOmniDuration(options.durationSeconds)
   }
   responseFormat.resolution = normalizeOmniResolution(options.resolution)
 
-  // frame_rate, thinking_level, and multi_shot are not in the Interactions
-  // video schema. Sending them returns 400. Multi-shot direction stays in the
-  // prompt text (see buildOmniInteractionInput).
-  const generationConfig: Record<string, unknown> = {
-    video_config: {
-      task,
-    },
-  }
-
   const body: Record<string, unknown> = {
     model,
     input,
-    generation_config: generationConfig,
     response_format: responseFormat,
     background,
+  }
+
+  // frame_rate, thinking_level, and multi_shot are not in the Interactions
+  // video schema. Sending them returns 400. Multi-shot direction stays in the
+  // prompt text (see buildOmniInteractionInput).
+  // Additionally, `generation_config.video_config.task` must be omitted when
+  // `previous_interaction_id` is provided (live-verified Vertex constraint).
+  if (task) {
+    body.generation_config = {
+      video_config: {
+        task,
+      },
+    }
   }
 
   if (isOmniVideoSafetySettingsEnabled() && !options.omitSafetySettings) {
@@ -598,7 +713,7 @@ function interactionRefFromId(interactionId?: string): string | undefined {
     : `interaction:${interactionId}`
 }
 
-function expiryIso(hours = 48): string {
+function expiryIso(hours = OMNI_INTERACTION_TTL_HOURS): string {
   return new Date(Date.now() + hours * 60 * 60 * 1000).toISOString()
 }
 

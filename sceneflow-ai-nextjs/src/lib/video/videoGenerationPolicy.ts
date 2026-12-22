@@ -13,7 +13,7 @@ import type { VideoGenerationConfig } from '@/components/vision/scene-production
 import { getKlingCreditsForGeneration } from '@/lib/credits/creditCosts'
 import { OMNI_MODEL_ID, quoteGenerationCredits } from '@/lib/credits/quoteGenerationCredits'
 
-export type VideoGenerationQuality = 'draft' | 'final'
+export type VideoGenerationQuality = 'preview' | 'draft' | 'final'
 export type VideoGenerationMode = 'standard' | 'creative'
 export type VideoSourceMethod = 'auto' | 'reference' | 'frame'
 
@@ -27,13 +27,13 @@ export interface VideoGenerationParams {
   klingModel?: typeof SCENEFLOW_VIDEO_KLING_MODEL
   klingQuality?: 'std' | 'pro'
   qualityTier?: 'fast' | 'premium'
-  resolution: '720p' | '1080p'
+  resolution: '360p' | '720p' | '1080p'
   allowPolicyFallback: false
   allowVeoFallback: false
 }
 
 export function parseVideoGenerationQuality(value: unknown): VideoGenerationQuality | undefined {
-  if (value === 'draft' || value === 'final') return value
+  if (value === 'preview' || value === 'draft' || value === 'final') return value
   return undefined
 }
 
@@ -52,7 +52,8 @@ export function resolveVideoGeneration(opts?: {
   mode?: VideoGenerationMode | null
   sourceMethod?: VideoSourceMethod | null
 }): VideoGenerationParams {
-  const quality: VideoGenerationQuality = opts?.quality === 'final' ? 'final' : 'draft'
+  const quality: VideoGenerationQuality =
+    opts?.quality === 'final' ? 'final' : opts?.quality === 'preview' ? 'preview' : 'draft'
   const mode: VideoGenerationMode = opts?.mode === 'creative' ? 'creative' : 'standard'
   // Creative (Kling) requires F2V (frame); Standard defaults to per-shot 'auto' routing
   // unless the user explicitly locks 'reference' (Ingredients) or 'frame' (F2V).
@@ -66,6 +67,7 @@ export function resolveVideoGeneration(opts?: {
           : 'auto'
 
   if (mode === 'creative') {
+    // Kling does not support 360p; preview maps to Kling std 720p.
     return {
       quality,
       mode,
@@ -85,7 +87,7 @@ export function resolveVideoGeneration(opts?: {
     sourceMethod,
     videoProvider: 'vertex',
     qualityTier: quality === 'final' ? 'premium' : 'fast',
-    resolution: quality === 'final' ? '1080p' : '720p',
+    resolution: quality === 'final' ? '1080p' : quality === 'preview' ? '360p' : '720p',
     allowPolicyFallback: false,
     allowVeoFallback: false,
   }
@@ -122,7 +124,7 @@ export interface VideoProviderCapabilities {
   maxSingleTakeSeconds: number
   /** Hard API ceiling for bookend FTV and conversational EXT takes (10s on Omni 1.2). */
   maxFtvExtSeconds?: number
-  supportedResolutions: readonly ('720p' | '1080p' | '4k')[]
+  supportedResolutions: readonly ('360p' | '720p' | '1080p' | '4k')[]
 }
 
 export const VIDEO_PROVIDER_CAPABILITIES: Record<VideoProviderId, VideoProviderCapabilities> = {
@@ -134,7 +136,7 @@ export const VIDEO_PROVIDER_CAPABILITIES: Record<VideoProviderId, VideoProviderC
     supportsBookendFrames: true,
     maxSingleTakeSeconds: 15,
     maxFtvExtSeconds: 10,
-    supportedResolutions: ['720p', '1080p', '4k'],
+    supportedResolutions: ['360p', '720p', '1080p', '4k'],
   },
   kling: {
     provider: 'kling',

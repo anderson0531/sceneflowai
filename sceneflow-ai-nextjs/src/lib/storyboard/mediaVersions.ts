@@ -744,6 +744,12 @@ export interface PlayableTake {
   durationSec?: number
   resolution?: '360p' | '720p' | '1080p' | '4k' | '4K'
   qualityTier?: 'fast' | 'premium'
+  veoVideoRef?: string
+  veoVideoRefExpiry?: string
+  upscaledFromResolution?: '360p' | '720p' | '1080p'
+  editInstruction?: string
+  synthIdEmbedded?: boolean
+  provenanceProvider?: 'google_vertex_synthid'
   /** True when this row was inferred from activeAssetUrl and is not yet stored. */
   backfill?: boolean
 }
@@ -766,6 +772,12 @@ export interface TakeRow {
   durationSec?: number
   resolution?: '360p' | '720p' | '1080p' | '4k' | '4K'
   qualityTier?: 'fast' | 'premium'
+  veoVideoRef?: string
+  veoVideoRefExpiry?: string
+  upscaledFromResolution?: '360p' | '720p' | '1080p'
+  editInstruction?: string
+  synthIdEmbedded?: boolean
+  provenanceProvider?: 'google_vertex_synthid'
 }
 
 export interface VideoPointerSegment {
@@ -846,6 +858,12 @@ export function listPlayableTakes(
       ...(typeof row.durationSec === 'number' ? { durationSec: row.durationSec } : {}),
       ...(row.resolution ? { resolution: row.resolution } : {}),
       ...(row.qualityTier ? { qualityTier: row.qualityTier } : {}),
+      ...(row.veoVideoRef ? { veoVideoRef: row.veoVideoRef } : {}),
+      ...(row.veoVideoRefExpiry ? { veoVideoRefExpiry: row.veoVideoRefExpiry } : {}),
+      ...(row.upscaledFromResolution ? { upscaledFromResolution: row.upscaledFromResolution } : {}),
+      ...(row.editInstruction ? { editInstruction: row.editInstruction } : {}),
+      ...(row.synthIdEmbedded !== undefined ? { synthIdEmbedded: row.synthIdEmbedded } : {}),
+      ...(row.provenanceProvider ? { provenanceProvider: row.provenanceProvider } : {}),
     })
   }
 

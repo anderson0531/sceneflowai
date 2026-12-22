@@ -280,13 +280,19 @@ export function VideoAgentConfirmDialog({
             <StoryboardQualityToggle
               value={quality}
               onChange={setQuality}
+              previewLabel="360p"
+              previewDisabled={generationMode === 'creative'}
               draftLabel={t('qualityDraft')}
               finalLabel={t('qualityFinal')}
               disabled={isRunning}
               ariaLabel="Video generation quality"
             />
             <p className="text-[11px] text-emerald-200/70 mt-2">
-              {quality === 'final' ? t('qualityFinalHint') : t('qualityDraftHint')}
+              {quality === 'final'
+                ? t('qualityFinalHint')
+                : quality === 'preview'
+                  ? 'Ultra-fast 360p blocking preview (~70 cr / 15s). Upscale approved takes to 720p or 1080p directly.'
+                  : t('qualityDraftHint')}
             </p>
           </div>
 
@@ -300,6 +306,9 @@ export function VideoAgentConfirmDialog({
                 setGenerationMode(mode)
                 if (mode === 'creative') {
                   setSourceMethod('frame')
+                  if (quality === 'preview') {
+                    setQuality('draft')
+                  }
                 }
               }}
               standardLabel={t('modeStandard')}
