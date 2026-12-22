@@ -23610,6 +23610,12 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
             setSceneEditorInitialInstructions('')
             setSceneEditorInitialRevisionDepth(undefined)
           }}
+          onMinimize={() => {
+            setIsSceneEditorOpen(false)
+          }}
+          onRestore={() => {
+            setIsSceneEditorOpen(true)
+          }}
           scene={script.script.scenes[editingSceneIndex]}
           sceneIndex={editingSceneIndex}
           projectId={projectId}

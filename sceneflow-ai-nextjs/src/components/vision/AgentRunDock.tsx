@@ -200,6 +200,7 @@ export function AgentRunDock({
 
   return (
     <div
+      data-agent-dock="true"
       className={cn(
         'pointer-events-auto w-80 max-w-[calc(100vw-2rem)] rounded-xl border border-slate-700 bg-slate-900/95 shadow-2xl backdrop-blur',
         className

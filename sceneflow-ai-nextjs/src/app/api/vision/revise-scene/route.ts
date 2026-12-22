@@ -4,7 +4,7 @@ import { sequelize } from '../../../../config/database'
 import { isDemoProjectId } from '@/lib/demo/uiSandboxProject'
 import { withTimeout } from '@/lib/utils/retry'
 import { generateTextCacheAware } from '@/lib/vertexai/gemini'
-import { getGeminiTextModel } from '@/lib/config/modelConfig'
+import { GEMINI_PRODUCT_MODELS, getGeminiTextModel } from '@/lib/config/modelConfig'
 import { logCacheEvent } from '@/lib/vertexai/cacheObservability'
 import { safeParseJsonFromText, strictJsonPromptSuffix } from '@/lib/safeJson'
 import {
@@ -415,6 +415,7 @@ export async function POST(req: NextRequest) {
       context,
       projectContext,
       requestStartedAt,
+      signal: req.signal,
       languageBlock: localeDirective(storyLocale, { properNouns })
     })
     const { revisedScene, continuationScenes } = splitRevisedScene(revised)
@@ -426,6 +427,13 @@ export async function POST(req: NextRequest) {
       generatedAt: new Date().toISOString()
     })
   } catch (error: any) {
+    if (req.signal?.aborted || error?.name === 'AbortError') {
+      console.log('[Scene Revision] Request cancelled by client')
+      return NextResponse.json(
+        { error: 'Scene revision cancelled', code: 'cancelled' },
+        { status: 499 }
+      )
+    }
     console.error('[Scene Revision] Error:', error)
     const classified = classifyAiError(error)
     return NextResponse.json(
@@ -455,6 +463,7 @@ async function generateRevisedScene({
   context,
   projectContext,
   requestStartedAt = Date.now(),
+  signal,
   languageBlock = ''
 }: {
   projectId: string
@@ -474,6 +483,7 @@ async function generateRevisedScene({
   context: any
   projectContext?: ProjectRevisionContext
   requestStartedAt?: number
+  signal?: AbortSignal
   languageBlock?: string
 }): Promise<any> {
   // Normalize recommendations to extract text and categorize by impact
@@ -827,12 +837,16 @@ Now rewrite the scene following all the rules, constraints, and formatting requi
     // System instruction for the screenwriter persona
     const systemInstruction = `You are a professional screenwriter REWRITING a scene. Your task is to make SUBSTANTIVE changes—not cosmetic polishing. When recommendations call for change, CHANGE THE ACTUAL CONTENT, not just the wording. You are creatively unbound. Compose the exact number of shots necessary to seamlessly illustrate the scene. If that composition exceeds ${MAX_BEATS_PER_SCENE} beats, return every beat; the system splits the overflow into sequential scenes that share cast, location, time of day, and environment.`
 
-    const revisionModel = getGeminiTextModel('pro')
-    // Large scenes (14+ beats), 15s consolidation passes, and light polish runs produce
-    // dense multi-beat JSON; running Gemini 4 Neon at 'low' thinking cuts latency 2-3x
-    // without sacrificing Gen-4 craft, preventing 110s timeouts and 300s Vercel SIGKILLs.
+    // Empirical Vertex benchmarks show `gemini-4-neon` exceeds 45-110s when emitting
+    // 14+ dense beatDirection JSON objects, whereas `gemini-4-hydrogen` (Gen-4 fast)
+    // completes a full 15-beat JSON rewrite in ~35s. Keep standard scenes on Neon Pro
+    // and route high-volume / 15s consolidation scenes to Gen-4 Hydrogen directly.
+    const useHighThroughputGen4 = consolidateFor15s || currentBeats.length >= 14
+    const revisionModel = useHighThroughputGen4
+      ? GEMINI_PRODUCT_MODELS.gen4Fast
+      : getGeminiTextModel('pro')
     const revisionThinkingLevel: 'low' | 'medium' =
-      revisionDepth === 'light' || consolidateFor15s || currentBeats.length >= 14
+      revisionDepth === 'light' || useHighThroughputGen4
         ? 'low'
         : 'medium'
     const elapsedBeforeLlmMs = Date.now() - requestStartedAt
@@ -862,7 +876,8 @@ Now rewrite the scene following all the rules, constraints, and formatting requi
       totalTimeoutMs: totalLlmBudgetMs,
       maxRetries: 1,
       maxRetryAfterMs: 12000,
-      cacheTtlMinutes: 60
+      cacheTtlMinutes: 60,
+      ...(signal ? { signal } : {}),
     })
 
     if (result.usedCache) {

@@ -1,5 +1,10 @@
 import { create } from 'zustand'
-import type { AgentRunItem, AgentRunItemStatus, AgentRunTone } from '@/components/vision/AgentRunDock'
+import type {
+  AgentRunItem,
+  AgentRunItemStatus,
+  AgentRunPhase,
+  AgentRunTone,
+} from '@/components/vision/AgentRunDock'
 
 /**
  * Non-blocking counterpart to `useOverlayStore`.
@@ -14,6 +19,7 @@ export type StoredAgentRun = {
   title: string
   subtitle?: string
   meta?: string
+  phases?: AgentRunPhase[]
   items: AgentRunItem[]
   progressPct?: number | null
   finished: boolean
@@ -23,6 +29,8 @@ export type StoredAgentRun = {
   cancelLabel?: string
   onAction?: () => void
   actionLabel?: string
+  onSecondaryAction?: () => void
+  secondaryActionLabel?: string
 }
 
 type AgentRunState = {
@@ -61,6 +69,7 @@ export function startAgentRun(input: {
   title: string
   subtitle?: string
   meta?: string
+  phases?: AgentRunPhase[]
   items?: AgentRunItem[]
   itemLabel?: string
   keepTabOpen?: boolean
@@ -69,6 +78,8 @@ export function startAgentRun(input: {
   cancelLabel?: string
   onAction?: () => void
   actionLabel?: string
+  onSecondaryAction?: () => void
+  secondaryActionLabel?: string
 }): string {
   const items = input.items ?? defaultItems(input.itemLabel)
   useAgentRunStore.getState().upsert({
@@ -76,6 +87,7 @@ export function startAgentRun(input: {
     title: input.title,
     subtitle: input.subtitle ?? 'you can keep editing',
     meta: input.meta,
+    phases: input.phases,
     items,
     progressPct: input.progressPct ?? (items.some((item) => item.status === 'running') ? 8 : 0),
     finished: false,
@@ -85,6 +97,8 @@ export function startAgentRun(input: {
     cancelLabel: input.cancelLabel,
     onAction: input.onAction,
     actionLabel: input.actionLabel,
+    onSecondaryAction: input.onSecondaryAction,
+    secondaryActionLabel: input.secondaryActionLabel,
   })
   return input.id
 }

@@ -1,9 +1,9 @@
 'use client'
 
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useRef } from 'react'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/Button'
-import { Loader, Eye, Check, Undo, Redo, Layers } from 'lucide-react'
+import { Loader, Eye, Check, Undo, Redo, Layers, X, Minimize2 } from 'lucide-react'
 import { ASSISTANT } from '@/lib/constants/assistant'
 import { ASSISTANT_ICON as AssistantIcon } from '@/lib/constants/assistantIcon'
 import { InstructionsPanel, type InstructionsPanelAudienceAnalysis } from './InstructionsPanel'
@@ -29,6 +29,19 @@ import {
   buildDefault15sConsolidationInstruction,
 } from '@/lib/script/sceneBeatConsolidation'
 import { MAX_BEATS_PER_SCENE, TARGET_BEATS_PER_SCENE } from '@/lib/script/sceneDecomposition'
+import { getSceneBeats } from '@/lib/script/beatMigration'
+import {
+  dismissAgentRun,
+  finishAgentRun,
+  patchAgentRun,
+  startAgentRun,
+} from '@/store/useAgentRunStore'
+import {
+  buildCompletedSceneDirectorToast,
+  computeSceneDirectorProgress,
+  formatElapsedClock,
+  sceneDirectorDockRunId,
+} from '@/lib/vision/sceneDirectorProgress'
 
 type RevisionDepth = 'light' | 'moderate' | 'deep'
 
@@ -43,6 +56,10 @@ interface SceneEditorApplyOptions {
 interface SceneEditorModalProps {
   isOpen: boolean
   onClose: () => void
+  /** Optional: hide the modal while keeping Scene Director running in the progress toast. */
+  onMinimize?: () => void
+  /** Optional: reopen the modal from the floating progress toast. */
+  onRestore?: () => void
   scene: any
   sceneIndex: number
   projectId: string
@@ -75,6 +92,8 @@ const REVISION_DEPTHS: Array<{ value: RevisionDepth; label: string; hint: string
 export function SceneEditorModal({
   isOpen,
   onClose,
+  onMinimize,
+  onRestore,
   scene,
   sceneIndex,
   projectId,
@@ -93,11 +112,25 @@ export function SceneEditorModal({
   const [customInstruction, setCustomInstruction] = useState(initialInstructions)
   const [previewScene, setPreviewScene] = useState<any | null>(null)
   const [isGenerating, setIsGenerating] = useState(false)
+  const [generatingElapsedMs, setGeneratingElapsedMs] = useState(0)
+  const [generatingStageSubtitle, setGeneratingStageSubtitle] = useState('')
   const [isApplying, setIsApplying] = useState(false)
   const [revisionHistory, setRevisionHistory] = useState<any[]>([])
   const [continuationHistory, setContinuationHistory] = useState<any[][]>([])
   const [currentHistoryIndex, setCurrentHistoryIndex] = useState(-1)
   const [showPreview, setShowPreview] = useState(false)
+
+  const abortControllerRef = useRef<AbortController | null>(null)
+  const progressTimerRef = useRef<ReturnType<typeof setInterval> | null>(null)
+  const isOpenRef = useRef(isOpen)
+  isOpenRef.current = isOpen
+  const isGeneratingRef = useRef(false)
+  const minimizedSessionRef = useRef(false)
+  const activeRunIdRef = useRef<string | null>(null)
+  const lastSceneIdentityRef = useRef<string | null>(null)
+  const handleGeneratePreviewRef = useRef<
+    ((overrides?: { preserveBeatDirection?: boolean }) => Promise<void>) | null
+  >(null)
 
   const [preserveDialogueBeats, setPreserveDialogueBeats] = useState(false)
   const [preserveActionBeats, setPreserveActionBeats] = useState(false)
@@ -169,8 +202,18 @@ export function SceneEditorModal({
     }
   }
 
+  const sceneIdentity = `${sceneIndex}:${scene?.id ?? scene?.sceneId ?? ''}`
+
   useEffect(() => {
     if (isOpen && scene) {
+      // If restoring the same scene from a minimized background run / ready preview,
+      // keep the live progress, preview, and revision history intact.
+      if (minimizedSessionRef.current && lastSceneIdentityRef.current === sceneIdentity) {
+        minimizedSessionRef.current = false
+        return
+      }
+      minimizedSessionRef.current = false
+      lastSceneIdentityRef.current = sceneIdentity
       setRevisionHistory([scene])
       setContinuationHistory([[]])
       setCurrentHistoryIndex(0)
@@ -193,7 +236,19 @@ export function SceneEditorModal({
         hasStoredSceneBeatTarget(scene) ? resolveSceneTargetBeatCount(scene) : null
       )
     }
-  }, [isOpen, scene, initialInstructions, initialRevisionDepth])
+  }, [isOpen, scene, sceneIdentity, initialInstructions, initialRevisionDepth])
+
+  // Clean up timers and abort any orphan request only on true unmount
+  useEffect(() => {
+    return () => {
+      if (progressTimerRef.current) {
+        clearInterval(progressTimerRef.current)
+        progressTimerRef.current = null
+      }
+      abortControllerRef.current?.abort()
+      abortControllerRef.current = null
+    }
+  }, [])
 
   const activeBaseScene = revisionHistory[currentHistoryIndex] ?? scene
   const consolidationAnalysis = analyzeSceneFor15sConsolidation(activeBaseScene, sceneIndex)
@@ -208,30 +263,172 @@ export function SceneEditorModal({
     })
   }
 
-  const handleGeneratePreview = async () => {
+  const clearProgressTimer = useCallback(() => {
+    if (progressTimerRef.current) {
+      clearInterval(progressTimerRef.current)
+      progressTimerRef.current = null
+    }
+  }, [])
+
+  const handleRestoreFromToast = useCallback(() => {
+    minimizedSessionRef.current = false
+    onRestore?.()
+    if (activeRunIdRef.current && !isGeneratingRef.current) {
+      dismissAgentRun(activeRunIdRef.current)
+    } else if (activeRunIdRef.current && isGeneratingRef.current && onMinimize) {
+      patchAgentRun(activeRunIdRef.current, {
+        actionLabel: 'Keep Editing',
+        onAction: () => {
+          minimizedSessionRef.current = true
+          onMinimize()
+          if (activeRunIdRef.current) {
+            patchAgentRun(activeRunIdRef.current, {
+              actionLabel: 'Open Scene Director',
+              onAction: handleRestoreFromToast,
+            })
+          }
+        },
+      })
+    }
+  }, [onMinimize, onRestore])
+
+  const handleMinimizeToToast = useCallback(() => {
+    if (!onMinimize) return
+    minimizedSessionRef.current = true
+    onMinimize()
+    if (activeRunIdRef.current) {
+      patchAgentRun(activeRunIdRef.current, {
+        actionLabel: 'Open Scene Director',
+        onAction: handleRestoreFromToast,
+      })
+    }
+  }, [handleRestoreFromToast, onMinimize])
+
+  const handleCancelGeneration = useCallback(() => {
+    abortControllerRef.current?.abort()
+  }, [])
+
+  const handleDialogOpenChange = useCallback(
+    (open: boolean) => {
+      if (open) return
+      // Closing the modal while Scene Director is running hands off cleanly to the
+      // bottom-right progress toast instead of unmounting and losing the in-flight request.
+      if (isGenerating && onMinimize) {
+        handleMinimizeToToast()
+        return
+      }
+      if (activeRunIdRef.current) {
+        dismissAgentRun(activeRunIdRef.current)
+      }
+      minimizedSessionRef.current = false
+      onClose()
+    },
+    [handleMinimizeToToast, isGenerating, onClose, onMinimize]
+  )
+
+  const handleGeneratePreview = async (overrides?: { preserveBeatDirection?: boolean }) => {
     if (!customInstruction.trim() && !consolidateFor15s) {
       return
     }
+    if (isGeneratingRef.current || abortControllerRef.current) return
 
+    const effectivePreserveBeatDirection =
+      overrides?.preserveBeatDirection ?? preserveBeatDirection
+    if (overrides?.preserveBeatDirection && !preserveBeatDirection) {
+      setPreserveBeatDirection(true)
+    }
+
+    const basePreserveElements = buildPreserveElements()
+    const preserveElements: PreserveElement[] =
+      effectivePreserveBeatDirection && !basePreserveElements.includes('beatDirection')
+        ? [...basePreserveElements, 'beatDirection']
+        : basePreserveElements
+
+    // Revise from where the user actually is in the revision history. Always
+    // sending the original `scene` meant a second Generate Preview discarded
+    // the first revision and re-edited from scratch, which read as the AI
+    // making only small changes no matter how many times you asked.
+    const baseScene = revisionHistory[currentHistoryIndex] ?? scene
+    const effectiveInstruction =
+      customInstruction.trim() ||
+      buildDefault15sConsolidationInstruction(consolidationAnalysis)
+    const effectiveDepth: RevisionDepth =
+      consolidateFor15s && revisionDepth === 'light' ? 'moderate' : revisionDepth
+    const currentBeatCount = getSceneBeats(baseScene).length
+    const progressInputBase = {
+      sceneNumber: sceneIndex + 1,
+      currentBeatCount,
+      targetBeatCount: consolidateFor15s
+        ? (targetBeatCount ?? consolidationAnalysis.targetBeats)
+        : targetBeatCount,
+      revisionDepth: effectiveDepth,
+      consolidateFor15s,
+      preserveBeatDirection: effectivePreserveBeatDirection,
+    }
+
+    const runId = sceneDirectorDockRunId(sceneIndex)
+    activeRunIdRef.current = runId
+    const startedAt = Date.now()
+    const controller = new AbortController()
+    abortControllerRef.current = controller
+
+    isGeneratingRef.current = true
     setIsGenerating(true)
+    setGeneratingElapsedMs(0)
+
+    const initialSnapshot = computeSceneDirectorProgress({
+      ...progressInputBase,
+      elapsedMs: 0,
+    })
+    setGeneratingStageSubtitle(initialSnapshot.subtitle)
+
+    startAgentRun({
+      id: runId,
+      title: `Scene Director · Scene ${sceneIndex + 1}`,
+      subtitle: initialSnapshot.subtitle,
+      meta: initialSnapshot.meta,
+      phases: initialSnapshot.phases,
+      items: initialSnapshot.items,
+      progressPct: initialSnapshot.progressPct,
+      keepTabOpen: true,
+      onCancel: () => controller.abort(),
+      cancelLabel: 'Cancel',
+      ...(onMinimize && isOpenRef.current
+        ? {
+            actionLabel: 'Keep Editing',
+            onAction: handleMinimizeToToast,
+          }
+        : onRestore && !isOpenRef.current
+          ? {
+              actionLabel: 'Open Scene Director',
+              onAction: handleRestoreFromToast,
+            }
+          : {}),
+    })
+
+    clearProgressTimer()
+    progressTimerRef.current = setInterval(() => {
+      const elapsedMs = Date.now() - startedAt
+      const snap = computeSceneDirectorProgress({
+        ...progressInputBase,
+        elapsedMs,
+      })
+      setGeneratingElapsedMs(elapsedMs)
+      setGeneratingStageSubtitle(snap.subtitle)
+      patchAgentRun(runId, {
+        subtitle: snap.subtitle,
+        meta: snap.meta,
+        phases: snap.phases,
+        items: snap.items,
+        progressPct: snap.progressPct,
+      })
+    }, 1000)
 
     try {
-      const preserveElements = buildPreserveElements()
-
-      // Revise from where the user actually is in the revision history. Always
-      // sending the original `scene` meant a second Generate Preview discarded
-      // the first revision and re-edited from scratch, which read as the AI
-      // making only small changes no matter how many times you asked.
-      const baseScene = revisionHistory[currentHistoryIndex] ?? scene
-      const effectiveInstruction =
-        customInstruction.trim() ||
-        buildDefault15sConsolidationInstruction(consolidationAnalysis)
-      const effectiveDepth: RevisionDepth =
-        consolidateFor15s && revisionDepth === 'light' ? 'moderate' : revisionDepth
-
       const response = await fetch('/api/vision/revise-scene', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
+        signal: controller.signal,
         body: JSON.stringify({
           projectId,
           sceneIndex,
@@ -269,6 +466,7 @@ export function SceneEditorModal({
 
       const data = await response.json()
       const continuations = Array.isArray(data.continuationScenes) ? data.continuationScenes : []
+      const elapsedMs = Date.now() - startedAt
       setPreviewScene(data.revisedScene)
       setDeselectedChanges(new Set())
 
@@ -278,8 +476,69 @@ export function SceneEditorModal({
       setCurrentHistoryIndex(newHistory.length - 1)
 
       setShowPreview(true)
+
+      const outputBeatCount = getSceneBeats(data.revisedScene).length
+      const changeCount = diffSceneChanges(scene, data.revisedScene).length
+      const completed = buildCompletedSceneDirectorToast({
+        input: progressInputBase,
+        elapsedMs,
+        outputBeatCount,
+        changeCount,
+        continuationSceneCount: continuations.length,
+      })
+      finishAgentRun(runId, {
+        tone: 'success',
+        subtitle: completed.subtitle,
+        meta: completed.meta,
+        phases: completed.phases,
+        items: completed.items,
+        actionLabel: onRestore && !isOpenRef.current ? 'Review Preview' : 'Dismiss',
+        onAction: () => {
+          if (onRestore && !isOpenRef.current) {
+            minimizedSessionRef.current = false
+            onRestore()
+          }
+          dismissAgentRun(runId)
+        },
+        onSecondaryAction: undefined,
+        secondaryActionLabel: undefined,
+      })
+
       await waitForUiPaint(50)
     } catch (error) {
+      const elapsedMs = Date.now() - startedAt
+      const isAbort =
+        controller.signal.aborted ||
+        (error instanceof Error && error.name === 'AbortError')
+
+      if (isAbort) {
+        const snap = computeSceneDirectorProgress({ ...progressInputBase, elapsedMs })
+        finishAgentRun(runId, {
+          tone: 'warning',
+          subtitle: `Cancelled after ${formatElapsedClock(elapsedMs)}`,
+          meta: `Stopped at ${snap.progressPct}%`,
+          phases: snap.phases.map((p) =>
+            p.status === 'running' ? { ...p, status: 'error' as const } : p
+          ),
+          items: snap.items.map((item) =>
+            item.status === 'running'
+              ? { ...item, status: 'error' as const, error: 'Cancelled' }
+              : item
+          ),
+          actionLabel: 'Retry',
+          onAction: () => {
+            if (onRestore && !isOpenRef.current) {
+              minimizedSessionRef.current = false
+              onRestore()
+            }
+            void handleGeneratePreviewRef.current?.()
+          },
+          onSecondaryAction: undefined,
+          secondaryActionLabel: undefined,
+        })
+        return
+      }
+
       console.error('[Scene Editor] Failed to generate preview:', error)
       const message = error instanceof Error ? error.message : 'Failed to revise scene'
       const isTimeout =
@@ -287,15 +546,58 @@ export function SceneEditorModal({
         message.includes('504') ||
         message.toLowerCase().includes('timeout') ||
         message.toLowerCase().includes('timed out')
-      toast.error(
-        isTimeout
-          ? 'Scene revision timed out — try again or enable Preserve Beat Direction.'
-          : message
-      )
+      const displayError = isTimeout
+        ? 'Scene revision timed out — try again or enable Preserve Beat Direction.'
+        : message
+
+      const snap = computeSceneDirectorProgress({ ...progressInputBase, elapsedMs })
+      finishAgentRun(runId, {
+        tone: 'error',
+        subtitle: displayError,
+        meta: `Failed after ${formatElapsedClock(elapsedMs)}`,
+        phases: snap.phases.map((p) =>
+          p.status === 'running' ? { ...p, status: 'error' as const } : p
+        ),
+        items: snap.items.map((item) =>
+          item.status === 'running' || item.status === 'pending'
+            ? { ...item, status: 'error' as const, error: displayError }
+            : item
+        ),
+        actionLabel: 'Retry',
+        onAction: () => {
+          if (onRestore && !isOpenRef.current) {
+            minimizedSessionRef.current = false
+            onRestore()
+          }
+          void handleGeneratePreviewRef.current?.()
+        },
+        ...(isTimeout && !effectivePreserveBeatDirection
+          ? {
+              secondaryActionLabel: 'Preserve Direction & Retry',
+              onSecondaryAction: () => {
+                if (onRestore && !isOpenRef.current) {
+                  minimizedSessionRef.current = false
+                  onRestore()
+                }
+                void handleGeneratePreviewRef.current?.({ preserveBeatDirection: true })
+              },
+            }
+          : {
+              secondaryActionLabel: undefined,
+              onSecondaryAction: undefined,
+            }),
+      })
+      toast.error(displayError)
     } finally {
+      clearProgressTimer()
+      if (abortControllerRef.current === controller) {
+        abortControllerRef.current = null
+      }
+      isGeneratingRef.current = false
       setIsGenerating(false)
     }
   }
+  handleGeneratePreviewRef.current = handleGeneratePreview
 
   const handleToggleChange = (key: string) => {
     setDeselectedChanges((prev) => {
@@ -327,6 +629,10 @@ export function SceneEditorModal({
         appliedRecommendationIds,
         continuationScenes: continuationHistory[currentHistoryIndex] ?? [],
       })
+      if (activeRunIdRef.current) {
+        dismissAgentRun(activeRunIdRef.current)
+      }
+      minimizedSessionRef.current = false
     } finally {
       setIsApplying(false)
     }
@@ -356,24 +662,37 @@ export function SceneEditorModal({
     deselectedChanges
   )
   const canApplyPreview = Boolean(previewScene) && selectedPreviewChanges > 0
-  const changeStatusMessage = showPreview
-    ? `${selectedPreviewChanges} change${selectedPreviewChanges !== 1 ? 's' : ''} selected`
-    : consolidateFor15s && customInstruction.trim().length === 0
-      ? `15s Beat Consolidation ready (${consolidationAnalysis.currentBeatCount} → ~${targetBeatCount ?? consolidationAnalysis.targetBeats} shots) — generate preview to review`
-      : hasDirection
-        ? 'Direction ready — generate preview to review changes'
-        : 'Enter direction or enable 15s Beat Consolidation to revise this scene'
+  const changeStatusMessage = isGenerating
+    ? `${formatElapsedClock(generatingElapsedMs)} · ${generatingStageSubtitle || 'Scene Director processing…'}`
+    : showPreview
+      ? `${selectedPreviewChanges} change${selectedPreviewChanges !== 1 ? 's' : ''} selected`
+      : consolidateFor15s && customInstruction.trim().length === 0
+        ? `15s Beat Consolidation ready (${consolidationAnalysis.currentBeatCount} → ~${targetBeatCount ?? consolidationAnalysis.targetBeats} shots) — generate preview to review`
+        : hasDirection
+          ? 'Direction ready — generate preview to review changes'
+          : 'Enter direction or enable 15s Beat Consolidation to revise this scene'
 
   const resolvedAudienceAnalysis =
     audienceAnalysisProp ?? scene?.audienceAnalysis ?? null
   const resolvedPolishAnalysis =
     polishAnalysisProp ?? scene?.polishAnalysis ?? null
 
+  const ignoreToastOutsideInteraction = (event: { target: EventTarget | null; preventDefault: () => void }) => {
+    const target = event.target as HTMLElement | null
+    if (target?.closest?.('[data-agent-dock="true"], [data-sonner-toast]')) {
+      event.preventDefault()
+    }
+  }
+
   if (!scene) return null
 
   return (
-    <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="max-w-7xl max-h-[90vh]">
+    <Dialog open={isOpen} onOpenChange={handleDialogOpenChange}>
+      <DialogContent
+        className="max-w-7xl max-h-[90vh]"
+        onPointerDownOutside={ignoreToastOutsideInteraction}
+        onInteractOutside={ignoreToastOutsideInteraction}
+      >
         <DialogHeader>
           <div className="flex items-center justify-between">
             <div>
@@ -614,29 +933,49 @@ export function SceneEditorModal({
         )}
 
         <DialogFooter>
-          <div className="flex items-center justify-between w-full">
-            <span className="text-sm text-gray-600 dark:text-gray-400">
+          <div className="flex items-center justify-between gap-3 w-full flex-wrap">
+            <span className="text-sm text-gray-600 dark:text-gray-400 truncate max-w-xl">
               {changeStatusMessage}
             </span>
 
             <div className="flex items-center gap-2">
               {!showPreview ? (
-                <Button
-                  onClick={handleGeneratePreview}
-                  disabled={!hasDirection || isGenerating}
-                >
-                  {isGenerating ? (
-                    <>
-                      <Loader className="w-4 h-4 animate-spin mr-2" />
-                      Generating...
-                    </>
-                  ) : (
-                    <>
-                      <Eye className="w-4 h-4 mr-2" />
-                      Generate Preview
-                    </>
+                <>
+                  {isGenerating && onMinimize && (
+                    <Button
+                      variant="outline"
+                      onClick={handleMinimizeToToast}
+                    >
+                      <Minimize2 className="w-4 h-4 mr-1.5" />
+                      Keep Editing
+                    </Button>
                   )}
-                </Button>
+                  {isGenerating && (
+                    <Button
+                      variant="outline"
+                      onClick={handleCancelGeneration}
+                    >
+                      <X className="w-4 h-4 mr-1.5" />
+                      Cancel
+                    </Button>
+                  )}
+                  <Button
+                    onClick={() => void handleGeneratePreview()}
+                    disabled={!hasDirection || isGenerating}
+                  >
+                    {isGenerating ? (
+                      <>
+                        <Loader className="w-4 h-4 animate-spin mr-2" />
+                        Directing ({formatElapsedClock(generatingElapsedMs)})…
+                      </>
+                    ) : (
+                      <>
+                        <Eye className="w-4 h-4 mr-2" />
+                        Generate Preview
+                      </>
+                    )}
+                  </Button>
+                </>
               ) : (
                 <Button
                   onClick={handleApplyChanges}
