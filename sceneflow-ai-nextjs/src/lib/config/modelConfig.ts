@@ -45,27 +45,64 @@ export const VEO_MODELS = {
   premium: 'veo-3.1-generate-001',
 } as const;
 
-/** Supported clip durations for standard Veo/Omni segment generation */
-export type VeoClipDuration = 4 | 6 | 8 | 10;
+/** Supported clip durations for Veo 3.1 predictLongRunning (max 8s). */
+export type VeoPredictDuration = 4 | 6 | 8;
 
-/** Default segment clip duration (Veo 3.1 predictLongRunning max 8s; 10s opts into Omni) */
-export const DEFAULT_VEO_CLIP_DURATION: VeoClipDuration = 8;
+/** Supported clip durations for Gemini Omni 1.2 Flash (3-15s T2V/REF/I2V; 3-10s FTV/EXT). */
+export type OmniClipDuration = 4 | 6 | 8 | 10 | 12 | 15;
 
-/** Maximum video clip duration for segment generation (10s opts into Omni preview) */
-export const MAX_VEO_VIDEO_CLIP_SECONDS: VeoClipDuration = 10;
+/** Backward-compatible alias for standard Veo/Omni segment generation clip durations. */
+export type VeoClipDuration = OmniClipDuration;
 
-/** Valid clip duration options for UI selects and sliders */
-export const VEO_CLIP_DURATION_OPTIONS: readonly VeoClipDuration[] = [4, 6, 8, 10];
+/** Default segment clip duration for legacy Veo 3.1 predictLongRunning (max 8s). */
+export const DEFAULT_VEO_CLIP_DURATION: VeoPredictDuration = 8;
 
-/** Snap a numeric duration to the nearest valid Veo/Omni clip length */
+/** Hard API ceiling for Gemini Omni 1.2 Flash bookend FTV and conversational EXT takes. */
+export const MAX_OMNI_FTV_EXT_SECONDS = 10 as const;
+
+/** Maximum video clip duration for Gemini Omni 1.2 Flash T2V / REF / I2V takes. */
+export const MAX_OMNI_VIDEO_CLIP_SECONDS: OmniClipDuration = 15;
+
+/** Maximum video clip duration for segment generation (10s–15s opts into Gemini Omni 1.2 Flash). */
+export const MAX_VEO_VIDEO_CLIP_SECONDS: VeoClipDuration = MAX_OMNI_VIDEO_CLIP_SECONDS;
+
+/** Valid clip duration options for Omni T2V / REF / I2V UI selects and sliders. */
+export const OMNI_CLIP_DURATION_OPTIONS: readonly OmniClipDuration[] = [4, 6, 8, 10, 12, 15];
+
+/** Valid clip duration options for Omni FTV / EXT takes (Vertex API 10s ceiling). */
+export const OMNI_FTV_DURATION_OPTIONS: readonly OmniClipDuration[] = [4, 6, 8, 10];
+
+/** Valid clip duration options for UI selects and sliders. */
+export const VEO_CLIP_DURATION_OPTIONS: readonly VeoClipDuration[] = OMNI_CLIP_DURATION_OPTIONS;
+
+/** Snap a numeric duration to the nearest valid Veo/Omni clip length. */
 export function clampToVeoClipDuration(seconds: number): VeoClipDuration {
   if (seconds <= 5) return 4
   if (seconds <= 7) return 6
   if (seconds <= 9) return 8
-  return 10
+  if (seconds <= 11) return 10
+  if (seconds <= 13) return 12
+  return 15
 }
 
-/** Returns true when the model id is Gemini Omni Flash (supports 10s FTV/EXT) */
+/**
+ * Clamp a requested duration to the method-safe Gemini Omni 1.2 Flash ceiling:
+ * - FTV (start + end frame) and EXT (extension): hard 10s API ceiling
+ * - T2V, REF (ingredients), I2V (start frame only): up to 15s
+ */
+export function clampOmniDurationForMethod(
+  seconds: number,
+  method: 'T2V' | 'REF' | 'I2V' | 'FTV' | 'EXT' | 'CIN' = 'REF'
+): OmniClipDuration {
+  const safe = Number.isFinite(seconds) && seconds > 0 ? seconds : MAX_OMNI_VIDEO_CLIP_SECONDS
+  const max =
+    method === 'FTV' || method === 'EXT'
+      ? MAX_OMNI_FTV_EXT_SECONDS
+      : MAX_OMNI_VIDEO_CLIP_SECONDS
+  return clampToVeoClipDuration(Math.min(safe, max))
+}
+
+/** Returns true when the model id is Gemini Omni Flash (supports up to 15s T2V/REF/I2V, 10s FTV/EXT). */
 export function isOmniVideoModel(model: string): boolean {
   return typeof model === 'string' && model.includes('omni')
 }

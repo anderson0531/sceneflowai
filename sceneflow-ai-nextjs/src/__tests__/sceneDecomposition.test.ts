@@ -46,10 +46,19 @@ describe('planSceneDecomposition', () => {
     expect(block).not.toContain(`at most ${MAX_BEATS_PER_SCENE} beats`)
   })
 
-  it('derives beat counts from minutes at ~8s per beat', () => {
+  it('derives beat counts from minutes at ~15s per beat and locks 60 min to 240 beats/shots', () => {
     const plan = planSceneDecomposition(FARADAY_BEATS)
+    expect(AVG_BEAT_SECONDS).toBe(15)
+    expect(TARGET_BEATS_PER_SCENE).toBe(10)
+    expect(MAX_BEATS_PER_SCENE).toBe(18)
     expect(plan.entries[0].targetBeats).toBe(Math.round((10.5 * 60) / AVG_BEAT_SECONDS))
     expect(plan.entries[1].targetBeats).toBe(Math.round((11.0 * 60) / AVG_BEAT_SECONDS))
+
+    const oneHourPlan = planSceneDecomposition(
+      Array.from({ length: 12 }, (_, i) => ({ title: `Beat ${i + 1}`, minutes: 5 }))
+    )
+    expect(oneHourPlan.totalTargetBeats).toBe(240)
+    expect(oneHourPlan.totalTargetScenes).toBe(24)
   })
 })
 
@@ -122,10 +131,10 @@ describe('splitOversizedScenes', () => {
 describe('split continuity', () => {
   it('carries cast, location, time of day, and environment onto the next scene', () => {
     const beats: SceneBeat[] = []
-    for (let i = 0; i < 40; i++) {
+    for (let i = 0; i < 26; i++) {
       beats.push({
-        ...makeBeat(i < 20 || i >= 28 ? 'action' : 'dialogue', i),
-        movementIndex: i < 20 ? 0 : 1,
+        ...makeBeat(i < 12 || i >= 18 ? 'action' : 'dialogue', i),
+        movementIndex: i < 12 ? 0 : 1,
       })
     }
 
@@ -146,9 +155,9 @@ describe('split continuity', () => {
       segments: [{ id: 'seg-1' }],
       musicCues: [
         {
-          cueId: 'cue-24-31',
-          beatStart: 24,
-          beatEnd: 31,
+          cueId: 'cue-14-21',
+          beatStart: 14,
+          beatEnd: 21,
           intent: 'rising dread',
           description: 'low strings',
           url: 'https://audio.example/cue.mp3',
@@ -156,8 +165,8 @@ describe('split continuity', () => {
         },
       ],
       sceneMovements: [
-        { index: 0, summary: 'They enter the vault.', beatStart: 0, beatEnd: 19 },
-        { index: 1, summary: 'The alarm trips.', beatStart: 20, beatEnd: 39 },
+        { index: 0, summary: 'They enter the vault.', beatStart: 0, beatEnd: 11 },
+        { index: 1, summary: 'The alarm trips.', beatStart: 12, beatEnd: 25 },
       ],
       beats,
     }
@@ -188,7 +197,7 @@ describe('split continuity', () => {
     const beatsA = (partA.beats as SceneBeat[]).length
     const cueA = (partA.musicCues as Array<Record<string, unknown>>)[0]
     const cueB = (partB.musicCues as Array<Record<string, unknown>>)[0]
-    expect(cueA.beatStart).toBe(24)
+    expect(cueA.beatStart).toBe(14)
     expect(cueA.beatEnd).toBe(beatsA - 1)
     expect(cueA.url).toBeUndefined()
     expect(cueB.beatStart).toBe(0)
@@ -206,7 +215,7 @@ describe('split continuity', () => {
       (sum, part) => sum + ((part.beats as SceneBeat[] | undefined)?.length ?? 0),
       0
     )
-    expect(total).toBe(40)
+    expect(total).toBe(26)
   })
 
   it('inserts continuation scenes after the edited scene and renumbers', () => {

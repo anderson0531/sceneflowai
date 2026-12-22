@@ -228,9 +228,18 @@ async function runVertexAttempt(
     return { ...start, status: 'FAILED', error: 'Missing operation name' }
   }
 
-  const pollIntervalSeconds = isOmniInteractionOperation(start.operationName)
-    ? OMNI_STATUS_POLL_INTERVAL_SECONDS
-    : 10
+  const isOmniOp = isOmniInteractionOperation(start.operationName)
+  const isExtendedOmni = isOmniOp && (options.durationSeconds ?? 10) > 10
+  const pollIntervalSeconds = isOmniOp ? OMNI_STATUS_POLL_INTERVAL_SECONDS : 10
+  if (isExtendedOmni) {
+    return waitForProductionVideoCompletion(
+      start.operationName,
+      'vertex',
+      360,
+      pollIntervalSeconds,
+      { initialDelaySeconds: 25 }
+    )
+  }
   return waitForProductionVideoCompletion(
     start.operationName,
     'vertex',

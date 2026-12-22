@@ -120,6 +120,8 @@ export interface VideoProviderCapabilities {
   maxReferenceImages: number
   supportsBookendFrames: boolean
   maxSingleTakeSeconds: number
+  /** Hard API ceiling for bookend FTV and conversational EXT takes (10s on Omni 1.2). */
+  maxFtvExtSeconds?: number
   supportedResolutions: readonly ('720p' | '1080p' | '4k')[]
 }
 
@@ -130,8 +132,9 @@ export const VIDEO_PROVIDER_CAPABILITIES: Record<VideoProviderId, VideoProviderC
     supportsReferenceImages: true,
     maxReferenceImages: 8,
     supportsBookendFrames: true,
-    maxSingleTakeSeconds: 10,
-    supportedResolutions: ['720p', '1080p'],
+    maxSingleTakeSeconds: 15,
+    maxFtvExtSeconds: 10,
+    supportedResolutions: ['720p', '1080p', '4k'],
   },
   kling: {
     provider: 'kling',
@@ -157,7 +160,7 @@ export function estimateVideoAgentCredits(args: {
   const count = Math.max(0, args.count)
   if (count === 0) return 0
   const policy = resolveVideoGeneration({ quality: args.quality, mode: args.mode })
-  const durationSeconds = args.durationSeconds ?? 10
+  const durationSeconds = args.durationSeconds ?? 15
   if (policy.videoProvider === 'kling') {
     return (
       count *

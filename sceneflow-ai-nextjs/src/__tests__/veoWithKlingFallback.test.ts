@@ -239,6 +239,33 @@ describe('generateVideoWithVeoKlingFallback', () => {
     expect(result.status).toBe('COMPLETED')
   })
 
+  it('uses a 360s timeout and 25s initial poll delay for 15s Omni interactions', async () => {
+    vi.mocked(generateProductionVideo).mockResolvedValue({
+      status: 'QUEUED',
+      operationName: 'interaction:omni15',
+    })
+    vi.mocked(waitForProductionVideoCompletion).mockResolvedValue({
+      status: 'COMPLETED',
+      operationName: 'interaction:omni15',
+      videoUrl: 'data:video/mp4;base64,AAAA',
+    })
+
+    const result = await generateVideoWithVeoKlingFallback({
+      prompt: 'a long unhurried dialogue take at dusk',
+      method: 'I2V',
+      videoOptions: { durationSeconds: 15, aspectRatio: '16:9' },
+    })
+
+    expect(waitForProductionVideoCompletion).toHaveBeenCalledWith(
+      'interaction:omni15',
+      'vertex',
+      360,
+      20,
+      { initialDelaySeconds: 25 }
+    )
+    expect(result.status).toBe('COMPLETED')
+  })
+
   it('does not invoke Kling when allowPolicyFallback is false', async () => {
     vi.mocked(generateProductionVideo).mockResolvedValue({
       status: 'FAILED',

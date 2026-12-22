@@ -266,8 +266,9 @@ describe('Track C — Phase 1B async non-blocking VLM still continuity auto-flag
 })
 
 describe('Track D — Phase 2 Per-Shot Clip Auto-Router & Quality-First Veo 3.1 Action F2V', () => {
-  it('updates Vertex capability ceiling to 10s', () => {
-    expect(VIDEO_PROVIDER_CAPABILITIES.vertex.maxSingleTakeSeconds).toBe(10)
+  it('updates Vertex capability ceiling to 15s (with 10s FTV/EXT cap)', () => {
+    expect(VIDEO_PROVIDER_CAPABILITIES.vertex.maxSingleTakeSeconds).toBe(15)
+    expect(VIDEO_PROVIDER_CAPABILITIES.vertex.maxFtvExtSeconds).toBe(10)
   })
 
   it('routes Continuation shots to EXT (when Omni ref exists) or F2V (when prior frame exists)', () => {

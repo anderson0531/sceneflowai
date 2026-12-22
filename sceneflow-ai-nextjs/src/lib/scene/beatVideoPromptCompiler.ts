@@ -54,6 +54,7 @@ import {
   compileSceneStateContinuityClause,
   type CumulativeSceneStateAtBeat,
 } from '@/lib/scene/sceneStateLedger'
+import { estimateSpokenDurationSeconds } from '@/lib/scene/dialogueSegmentSplit'
 import type {
   DetailedSceneDirection,
   SceneSegmentPromptBundleEntry,
@@ -104,6 +105,77 @@ export interface CompileBeatVideoPromptOptions {
    * vs. Start Frame only (`I2V`). Defaults to `true` when omitted.
    */
   hasEndFrame?: boolean
+  /**
+   * Target clip duration in seconds (e.g., 15 for Omni 1.2 Flash default, 10 for FTV/EXT, 8 for Veo).
+   * When > 10s, engages Zero-Vacuum Choreography: speech-anchored temporal envelope,
+   * post-speech mouth-closed hold, and single-shot anti-cut lock (unless `omniMultiShot` is true).
+   */
+  durationSeconds?: number
+  /** When true, allows multi-shot editorial transitions inside a single Omni clip. */
+  omniMultiShot?: boolean
+}
+
+export interface ShotTemporalEnvelope {
+  totalSec: number
+  startEndSec: number
+  actionMidSec: number
+  actionEndSec: number
+  isExtended: boolean
+  speechAnchored: boolean
+}
+
+/**
+ * Compute deterministic 3-phase Zero-Vacuum temporal bounds for a shot of length `durationSec`.
+ * - For legacy/FTV <= 10s clips: preserves `0s–2s`, `2s–5s` / `5s–8s` (or `2s–8s`), `8s–10s`.
+ * - For 12s–15s Omni clips: anchors dialogue beats around actual spoken line duration so
+ *   speech plays unhurriedly with a clean post-speech silent reaction hold, and scales action
+ *   beats proportionally (`0s–2s`, `2s–7s`, `7s–12s`, `12s–15s` at 15s).
+ */
+export function computeShotTemporalEnvelope(
+  durationSec?: number | null,
+  opts?: { hasDialogue?: boolean; spokenLine?: string }
+): ShotTemporalEnvelope {
+  const totalSec =
+    typeof durationSec === 'number' && Number.isFinite(durationSec) && durationSec > 0
+      ? Math.round(durationSec)
+      : 10
+  if (totalSec <= 10) {
+    return {
+      totalSec: 10,
+      startEndSec: 2,
+      actionMidSec: 5,
+      actionEndSec: 8,
+      isExtended: false,
+      speechAnchored: false,
+    }
+  }
+
+  const startEndSec = 2
+  if (opts?.hasDialogue && opts.spokenLine?.trim()) {
+    const estSpoken = estimateSpokenDurationSeconds(opts.spokenLine)
+    const padded = Math.ceil(estSpoken * 1.15)
+    const speechEndSec = Math.min(totalSec - 3, Math.max(startEndSec + 4, startEndSec + padded))
+    const midSec = Math.round((startEndSec + speechEndSec) / 2)
+    return {
+      totalSec,
+      startEndSec,
+      actionMidSec: midSec,
+      actionEndSec: speechEndSec,
+      isExtended: true,
+      speechAnchored: true,
+    }
+  }
+
+  const actionEndSec = Math.max(startEndSec + 4, totalSec - 3)
+  const actionMidSec = Math.round((startEndSec + actionEndSec) / 2)
+  return {
+    totalSec,
+    startEndSec,
+    actionMidSec,
+    actionEndSec,
+    isExtended: true,
+    speechAnchored: false,
+  }
 }
 
 function normalizeLine(text: string): string {
@@ -241,10 +313,10 @@ export interface ResolvedBeatClipDirection {
 }
 
 const TIME_WORD_OR_NUM =
-  '(?:t\\s*=\\s*)?(?:\\d+(?:\\.\\d+)?\\s*(?:s|sec(?:ond)?s?)?|(?:zero|one|two|three|four|five|six|seven|eight|nine|ten)(?:\\s+seconds?)?)'
+  '(?:t\\s*=\\s*)?(?:\\d+(?:\\.\\d+)?\\s*(?:s|sec(?:ond)?s?)?|(?:zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen)(?:\\s+seconds?)?)'
 
 const LEADING_TIME_LABEL_RE = new RegExp(
-  `^(?:(?:0\\s*s?\\s*[–-]\\s*2\\s*s\\s*(?:\\(start\\s+frame\\))?|2\\s*s?\\s*[–-]\\s*[58]\\s*s\\s*(?:\\(action\\))?|5\\s*s?\\s*[–-]\\s*8\\s*s\\s*(?:\\(action\\s+progression\\))?|8\\s*s?\\s*[–-]\\s*10\\s*s\\s*(?:\\(end\\s+frame\\))?|start\\s+frame|opening\\s+frame|clip\\s+action(?:\\s*\\(10s\\))?|action\\s+progression|action|end\\s+frame|end\\s+on)\\s*:\\s*|(?:(?:from|between)\\s+${TIME_WORD_OR_NUM}\\s+(?:to|and|[–-])\\s+${TIME_WORD_OR_NUM}(?:\\s+seconds?)?|(?:at|by|during)\\s+${TIME_WORD_OR_NUM}(?:\\s*[–-]\\s*${TIME_WORD_OR_NUM})?(?:\\s+seconds?)?)\\s*[,:—-]\\s*)`,
+  `^(?:(?:0\\s*s?\\s*[–-]\\s*2\\s*s\\s*(?:\\((?:start\\s+frame|opening)\\))?|2\\s*s?\\s*[–-]\\s*(?:5|6|7|8|9|10|11|12)\\s*s\\s*(?:\\((?:action|dialogue(?:\\s*&\\s*action)?)\\))?|(?:5|6|7)\\s*s?\\s*[–-]\\s*(?:8|10|11|12)\\s*s\\s*(?:\\(action\\s+progression\\))?|(?:6|7|8|9|10|11|12)\\s*s?\\s*[–-]\\s*(?:10|12|15)\\s*s\\s*(?:\\((?:end\\s+frame|silent\\s+reaction|reaction\\s*&\\s*settle)\\))?|start\\s+frame|opening\\s+frame|clip\\s+action(?:\\s*\\((?:10|12|15)s\\))?|action\\s+progression|action|end\\s+frame|end\\s+on)\\s*:\\s*|(?:(?:from|between)\\s+${TIME_WORD_OR_NUM}\\s+(?:to|and|[–-])\\s+${TIME_WORD_OR_NUM}(?:\\s+seconds?)?|(?:at|by|during)\\s+${TIME_WORD_OR_NUM}(?:\\s*[–-]\\s*${TIME_WORD_OR_NUM})?(?:\\s+seconds?)?)\\s*[,:—-]\\s*)`,
   'i'
 )
 
@@ -439,45 +511,68 @@ function hasExplicitTimedClipDirection(beat: SceneBeat): boolean {
 }
 
 /**
- * Build a chronological 10s timed sequence (`0s–2s` start frame → `2s–5s` / `5s–8s`
- * action progression → `8s–10s` end frame) so video models hold the initial state
- * before executing the transition and settling into the terminal state.
+ * Build a chronological timed sequence scaled to the clip's duration (`0s–2s` start frame →
+ * action / dialogue progression → terminal end frame) so video models hold the initial state
+ * before executing the transition and settling cleanly without inventing filler actions.
  */
-export function buildTimedClipSequence(beat: SceneBeat): string | undefined {
+export function buildTimedClipSequence(
+  beat: SceneBeat,
+  options?: Pick<CompileBeatVideoPromptOptions, 'durationSeconds' | 'excerpt'>
+): string | undefined {
   if (!hasExplicitTimedClipDirection(beat)) return undefined
   const resolved = resolveBeatClipDirection(beat)
+  const spoken = hasSpokenDialogue(beat, options?.excerpt)
+    ? spokenLineOf(beat, options?.excerpt)
+    : undefined
+  const env = computeShotTemporalEnvelope(options?.durationSeconds, {
+    hasDialogue: Boolean(spoken),
+    spokenLine: spoken,
+  })
   const parts: string[] = []
 
   if (resolved.startFrame) {
-    parts.push(`0s–2s (Start frame): ${resolved.startFrame.replace(/\.+$/, '')}`)
+    parts.push(`0s–${env.startEndSec}s (Start frame): ${resolved.startFrame.replace(/\.+$/, '')}`)
   }
 
   if (resolved.clipAction) {
     const cleanedAction = resolved.clipAction.replace(/\.+$/, '').trim()
-    if (/\b2\s*s?\s*[–-]\s*[58]\s*s\b/i.test(cleanedAction)) {
+    if (/\b2\s*s?\s*[–-]\s*(?:5|6|7|8|9|10|11|12)\s*s\b/i.test(cleanedAction)) {
       parts.push(cleanedAction)
     } else {
       const sentences = splitSentencesPreservingTitles(cleanedAction)
         .map((s) => stripLeadingTimeLabel(s).replace(/\.+$/, '').trim())
         .filter(Boolean)
-      if (sentences.length >= 2) {
-        parts.push(`2s–5s (Action): ${sentences[0]}`)
-        parts.push(`5s–8s (Action progression): ${sentences.slice(1).join('. ')}`)
+      if (env.speechAnchored) {
+        const joined = sentences.join('. ')
+        if (joined) {
+          parts.push(`${env.startEndSec}s–${env.actionEndSec}s (Dialogue & Action): ${joined}`)
+        }
+      } else if (sentences.length >= 2) {
+        parts.push(`${env.startEndSec}s–${env.actionMidSec}s (Action): ${sentences[0]}`)
+        parts.push(
+          `${env.actionMidSec}s–${env.actionEndSec}s (Action progression): ${sentences.slice(1).join('. ')}`
+        )
       } else if (sentences.length === 1) {
-        parts.push(`2s–8s (Action): ${sentences[0]}`)
+        parts.push(`${env.startEndSec}s–${env.actionEndSec}s (Action): ${sentences[0]}`)
       }
     }
   }
 
   if (resolved.endFrame) {
-    parts.push(`8s–10s (End frame): End on: ${resolved.endFrame.replace(/\.+$/, '')}`)
+    parts.push(
+      `${env.actionEndSec}s–${env.totalSec}s (End frame): End on: ${resolved.endFrame.replace(/\.+$/, '')}`
+    )
   }
 
   return parts.length > 0 ? normalizePromptJoin(...parts) : undefined
 }
 
 /** Shot, movement, blocking, and the rest, as clauses of one direction. */
-function directionClauses(beat: SceneBeat, existing: string): string[] {
+function directionClauses(
+  beat: SceneBeat,
+  existing: string,
+  options?: Pick<CompileBeatVideoPromptOptions, 'durationSeconds' | 'excerpt'>
+): string[] {
   const direction = beat.beatDirection
   if (!direction) return []
   const singleCast = isSingleCastBeat(beat)
@@ -490,8 +585,8 @@ function directionClauses(beat: SceneBeat, existing: string): string[] {
   }
   const hasTimedLead =
     /\b0s[–-]2s\s*\(Start frame\):/i.test(existing) ||
-    /\b2s[–-][58]s\s*\(Action\):/i.test(existing) ||
-    /\b8s[–-]10s\s*\(End frame\):/i.test(existing)
+    /\b2s[–-]\d+s\s*\((?:Action|Dialogue[^)]*)\):/i.test(existing) ||
+    /\b\d+s[–-]\d+s\s*\(End frame\):/i.test(existing)
   const hasTimedDirection =
     hasTimedLead ||
     Boolean(
@@ -501,7 +596,7 @@ function directionClauses(beat: SceneBeat, existing: string): string[] {
     )
   const clauses: string[] = []
   if (!hasTimedLead && hasTimedDirection) {
-    const timedSeq = buildTimedClipSequence(beat)
+    const timedSeq = buildTimedClipSequence(beat, options)
     if (timedSeq && !tokenAlreadyInPrompt(timedSeq, existing)) {
       clauses.push(timedSeq)
     }
@@ -564,12 +659,22 @@ export function beatVideoFidelityClose(
     coreText?: string
     targetMethod?: 'reference' | 'frame'
     hasEndFrame?: boolean
+    durationSeconds?: number
+    omniMultiShot?: boolean
   }
 ): string {
   const parts: string[] = []
   const isFrameMode = options?.targetMethod === 'frame'
   const cast = beat.beatDirection?.castInFrame
   const singleCast = isSingleCastBeat(beat)
+  const effectiveLine =
+    beat.kind === 'dialogue' || beat.kind === 'narration'
+      ? (options?.spokenLine ?? spokenLineOf(beat)).trim()
+      : ''
+  const env = computeShotTemporalEnvelope(options?.durationSeconds, {
+    hasDialogue: Boolean(effectiveLine),
+    spokenLine: effectiveLine || undefined,
+  })
 
   // In Frame mode (FTV/I2V), Start/End frame pixels already lock cast and visible props.
   // Repeating REF-style negative-presence inventories ("No other people, no foreground
@@ -614,7 +719,7 @@ export function beatVideoFidelityClose(
     )
   } else if (isTimedClip) {
     parts.push(
-      'Hold the 0s–2s start state before initiating the 2s–8s progression, and settle cleanly into the 8s–10s end frame without inventing unstated events or extra cuts'
+      `Hold the 0s–${env.startEndSec}s start state before initiating the ${env.startEndSec}s–${env.actionEndSec}s progression, and settle cleanly into the ${env.actionEndSec}s–${env.totalSec}s end frame without inventing unstated events or extra cuts`
     )
   } else if (statedAction) {
     const guardrailAction = summarizeStatedActionForGuardrail(statedAction, options?.coreText)
@@ -624,14 +729,25 @@ export function beatVideoFidelityClose(
   }
 
   if (beat.kind === 'dialogue' || beat.kind === 'narration') {
-    const line = (options?.spokenLine ?? spokenLineOf(beat)).trim()
+    const line = effectiveLine
     if (line) {
       parts.push(`The only spoken line is: "${line}"`)
+      if (env.isExtended && beat.kind === 'dialogue') {
+        parts.push(
+          "Immediately after the final word, speaker's mouth closes completely and stays silent for the remainder of the clip while holding anchored posture and ambient stillness"
+        )
+      }
     } else if (beat.kind === 'narration') {
       parts.push(isFrameMode ? 'Mouths remain closed; no spoken dialogue' : 'No spoken dialogue')
     }
   } else {
     parts.push(isFrameMode ? 'Mouths remain closed; no spoken dialogue' : 'No spoken dialogue')
+  }
+
+  if (env.isExtended && options?.omniMultiShot !== true) {
+    parts.push(
+      `Single continuous unbroken shot from 0s to ${env.totalSec}s — no editorial cuts, no angle switches, no sudden scene changes`
+    )
   }
 
   return parts.join('. ')
@@ -657,7 +773,7 @@ function videoNegatives(beat: SceneBeat, styleNegative: string): string {
 
 function leadForBeat(beat: SceneBeat, options?: CompileBeatVideoPromptOptions): string {
   if (beat.kind === 'action') {
-    const timed = buildTimedClipSequence(beat)
+    const timed = buildTimedClipSequence(beat, options)
     if (timed) return timed
     return (
       stripLeadingTimeLabel(beat.beatDirection?.clipAction) ||
@@ -800,6 +916,8 @@ function finishVideoPrompt(args: {
   hasEndFrame?: boolean
   continuesSameLine?: boolean
   artStyleId?: string
+  durationSeconds?: number
+  omniMultiShot?: boolean
 }): BeatVideoPromptResult {
   const isFrameMode = args.targetMethod === 'frame'
   let core = args.core.trim()
@@ -820,6 +938,8 @@ function finishVideoPrompt(args: {
     coreText: core,
     targetMethod: args.targetMethod,
     hasEndFrame: args.hasEndFrame,
+    durationSeconds: args.durationSeconds,
+    omniMultiShot: args.omniMultiShot,
   })
   if (fidelity && !tokenAlreadyInPrompt(fidelity, core)) {
     core = normalizePromptJoin(core, fidelity)
@@ -850,6 +970,9 @@ function finishVideoPrompt(args: {
   const lintedPrompt = lintShotPromptConsistency({
     prompt: rawPrompt,
     assetKind: 'clip',
+    durationSec: args.durationSeconds,
+    omniMultiShot: args.omniMultiShot,
+    hasDialogue: Boolean(args.spokenLine?.trim()),
   }).sanitizedPrompt
   const prompt =
     args.beat.beatDirection?.policyCompliance === true
@@ -973,12 +1096,37 @@ export function compileBeatFrameVideoPrompt(
     segments.push(`Emotion & expression: ${emotionParts.join('; ')}`)
   }
 
+  const env = computeShotTemporalEnvelope(options?.durationSeconds, {
+    hasDialogue: Boolean(spokenLine),
+    spokenLine,
+  })
+
   if (
-    hasEndFrame &&
     resolved.endFrame &&
     (!continuousAction || !tokenAlreadyInPrompt(resolved.endFrame.slice(0, 40), continuousAction))
   ) {
-    segments.push(`Arrive naturally at the end frame: ${resolved.endFrame.replace(/\.+$/, '')}`)
+    if (hasEndFrame) {
+      segments.push(`Arrive naturally at the end frame: ${resolved.endFrame.replace(/\.+$/, '')}`)
+    } else {
+      // Start-Frame-Only I2V (including 15s Dialogue Close-Ups): preserve textual end-state
+      // choreography so seconds 3–15 stay anchored instead of drifting into an action vacuum.
+      segments.push(
+        `Settle naturally into the closing state: ${resolved.endFrame.replace(/\.+$/, '')}`
+      )
+    }
+  }
+
+  // Zero-Vacuum temporal envelope for extended Start-Frame-Only I2V clips (>10s)
+  if (!hasEndFrame && env.isExtended) {
+    if (env.speechAnchored) {
+      segments.push(
+        `0s–${env.startEndSec}s (Opening): natural breath holding start-frame framing. ${env.startEndSec}s–${env.actionEndSec}s (Dialogue & Action): unhurried spoken delivery with anchored posture. ${env.actionEndSec}s–${env.totalSec}s (Silent reaction): hold subtle listening/reaction stillness without inventing new actions`
+      )
+    } else {
+      segments.push(
+        `0s–${env.startEndSec}s (Opening): ease out of the start frame. ${env.startEndSec}s–${env.actionEndSec}s (Action): complete the single directed motion smoothly. ${env.actionEndSec}s–${env.totalSec}s (Reaction & Settle): hold settled posture and ambient stillness without inventing extra actions`
+      )
+    }
   }
 
   let core = normalizePromptJoin(...segments)
@@ -1003,6 +1151,8 @@ export function compileBeatFrameVideoPrompt(
     hasEndFrame,
     continuesSameLine: options?.continuesSameLine,
     artStyleId,
+    durationSeconds: options?.durationSeconds,
+    omniMultiShot: options?.omniMultiShot,
   })
 }
 
@@ -1029,6 +1179,8 @@ export function compileBeatVideoPrompt(
     styleNegative,
     spokenLine,
     continuity: incomingContinuityClause(options, beat),
+    durationSeconds: options?.durationSeconds,
+    omniMultiShot: options?.omniMultiShot,
   })
 }
 
@@ -1148,7 +1300,7 @@ export function isStaleSavedVideoPrompt(
     targetMethod !== 'frame' &&
     hasExplicitTimedClipDirection(beat) &&
     !/0s[–-]2s\s*\(Start frame\):/i.test(trimmed) &&
-    !/2s[–-][58]s\s*\(Action\):/i.test(trimmed)
+    !/2s[–-]\d+s\s*\((?:Action|Dialogue[^)]*)\):/i.test(trimmed)
   ) {
     return true
   }
@@ -1240,7 +1392,7 @@ function compileOwnedBeatVideoPrompt(
     ? spokenLineOf(beat, options?.excerpt)
     : undefined
   const lead = leadForBeat(beat, options)
-  const clauses = directionClauses(beat, lead)
+  const clauses = directionClauses(beat, lead, options)
   let core = clauses.length > 0 ? normalizePromptJoin(lead, clauses.join('. ')) : lead
   core = withMotionWhenUnstated(beat, core)
   core = applySceneHints(core, beat, sceneDirection)
@@ -1252,6 +1404,8 @@ function compileOwnedBeatVideoPrompt(
     styleNegative,
     spokenLine,
     continuity: incomingContinuityClause(options, beat),
+    durationSeconds: options?.durationSeconds,
+    omniMultiShot: options?.omniMultiShot,
   })
 }
 
@@ -1335,7 +1489,7 @@ export function compileBeatVideoPromptFromDirection(
     if (summary && !isRedundantSummary(summary, core)) {
       core = normalizePromptJoin(summary, core)
     }
-    const clauses = directionClauses(beat, core)
+    const clauses = directionClauses(beat, core, options)
     if (clauses.length > 0) core = normalizePromptJoin(core, clauses.join('. '))
     core = withMotionWhenUnstated(beat, core)
     core = applySceneHints(core, beat, sceneDirection)
@@ -1347,11 +1501,13 @@ export function compileBeatVideoPromptFromDirection(
       styleNegative,
       spokenLine,
       continuity: incomingContinuityClause(options, beat),
+      durationSeconds: options?.durationSeconds,
+      omniMultiShot: options?.omniMultiShot,
     })
   }
 
   const lead = leadForBeat(beat, options)
-  const clauses = directionClauses(beat, lead)
+  const clauses = directionClauses(beat, lead, options)
   let core = clauses.length > 0 ? normalizePromptJoin(lead, clauses.join('. ')) : lead
   core = withMotionWhenUnstated(beat, core)
   core = applySceneHints(core, beat, sceneDirection)
@@ -1363,6 +1519,8 @@ export function compileBeatVideoPromptFromDirection(
     styleNegative,
     spokenLine,
     continuity: incomingContinuityClause(options, beat),
+    durationSeconds: options?.durationSeconds,
+    omniMultiShot: options?.omniMultiShot,
   })
 }
 

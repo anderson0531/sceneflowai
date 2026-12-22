@@ -122,8 +122,17 @@ export function buildSceneDubRenderRequest({
         hasBackgroundStem: !!seg.stemSeparation?.backgroundStemUrl,
       }
     )
-    const dur = segmentDurationSec(seg)
-    const videoRate = resolveShotVideoPlaybackRate(mixerSettings?.languageShotConfigs?.[seg.segmentId])
+    const baseDur = segmentDurationSec(seg)
+    const langShotCfg = mixerSettings?.languageShotConfigs?.[seg.segmentId]
+    const trimIn = Math.max(0, seg.videoTrimInSec ?? 0)
+    const langTrimOut =
+      typeof langShotCfg?.videoTrimOutSec === 'number' &&
+      Number.isFinite(langShotCfg.videoTrimOutSec) &&
+      langShotCfg.videoTrimOutSec > trimIn
+        ? langShotCfg.videoTrimOutSec
+        : undefined
+    const dur = langTrimOut != null ? Math.max(0.5, langTrimOut - trimIn) : baseDur
+    const videoRate = resolveShotVideoPlaybackRate(langShotCfg)
     const wallDur = videoWallDurationSec(dur, videoRate)
     const pauseDuration = Math.max(0, segAudioCfg?.postSegmentPause ?? 0)
     const startTime = cursor

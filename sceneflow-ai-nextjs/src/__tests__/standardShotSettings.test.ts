@@ -54,8 +54,8 @@ describe('optimizeStandardOmniSettings', () => {
     expect(result.duration).toBe(10)
   })
 
-  it('defaults Draft/Final Standard takes to 10s even for quiet or short dialogue beats', () => {
-    expect(STANDARD_TAKE_DURATION_SECONDS).toBe(10)
+  it('defaults Draft/Final Standard takes to 15s for REF/T2V while keeping EXT at 10s', () => {
+    expect(STANDARD_TAKE_DURATION_SECONDS).toBe(15)
     const quiet = optimizeStandardOmniSettings({
       segment: { shotType: 'medium shot' },
       ingredientCount: 0,
@@ -69,8 +69,8 @@ describe('optimizeStandardOmniSettings', () => {
       segment: { action: 'A chase through the streets.', cameraMovement: 'tracking' },
       ingredientCount: 0,
     })
-    expect(quiet.duration).toBe(10)
-    expect(shortDialogue.duration).toBe(10)
-    expect(action.duration).toBe(10)
+    expect(quiet.duration).toBe(15)
+    expect(shortDialogue.duration).toBe(15)
+    expect(action.duration).toBe(15)
   })
 })

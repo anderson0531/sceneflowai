@@ -16,6 +16,7 @@
 
 import {
   clampDurationForVeoPredictLongRunning,
+  MAX_VEO_PREDICT_LONG_RUNNING_SECONDS,
   resolveVideoModel,
   type VeoClipDuration,
 } from '@/lib/config/modelConfig'
@@ -39,6 +40,7 @@ export type OmniTimeoutFailoverBlockReason =
   | 'ref_requires_premium_veo'
   | 'ext_requires_start_frame'
   | 'negative_margin_failover'
+  | 'dialogue_duration_truncation'
 
 export type OmniTimeoutFailoverPlan =
   | {
@@ -66,6 +68,8 @@ export function planProfitableOmniTimeoutFailover(args: {
   hasStartFrame: boolean
   effectiveDuration: number
   effectiveResolution: string
+  /** True when the clip contains spoken dialogue that cannot be silently truncated to 8s. */
+  hasDialogue?: boolean
 }): OmniTimeoutFailoverPlan {
   if (args.method === 'EXT' && !args.hasStartFrame) {
     return { allowed: false, reason: 'ext_requires_start_frame' }
@@ -75,6 +79,12 @@ export function planProfitableOmniTimeoutFailover(args: {
   // Never silently absorb Premium Veo COGS on an Omni timeout.
   if (args.method === 'REF') {
     return { allowed: false, reason: 'ref_requires_premium_veo' }
+  }
+
+  // Never silently downgrade a >8s (e.g., 15s) dialogue clip onto 8s Veo Fast, which
+  // would truncate or rush the actor's spoken line and destroy multi-language timing.
+  if (args.hasDialogue && args.effectiveDuration > MAX_VEO_PREDICT_LONG_RUNNING_SECONDS) {
+    return { allowed: false, reason: 'dialogue_duration_truncation' }
   }
 
   const failoverMethod: Exclude<VideoGenerationMethod, 'REF' | 'EXT'> =
@@ -157,6 +167,14 @@ export function buildOmniTimeoutActionableDetails(args: {
       message:
         'Gemini Omni timed out while extending this clip (no credits were charged). Please retry Omni or generate from a Start Frame (I2V).',
       suggestedActions: ['retry_omni', 'use_frame_mode'],
+    }
+  }
+
+  if (args.reason === 'dialogue_duration_truncation') {
+    return {
+      message:
+        'Gemini Omni timed out on this extended dialogue clip (no credits were charged). Automatic 8s Veo fallback was skipped to prevent truncating spoken dialogue — please retry Omni.',
+      suggestedActions: ['retry_omni'],
     }
   }
 

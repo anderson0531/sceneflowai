@@ -1,5 +1,5 @@
 import { JWT } from 'google-auth-library';
-import { getVeoModel, DEFAULT_VIDEO_QUALITY, DEFAULT_VEO_CLIP_DURATION, isOmniVideoModel, getVertexLocation, getVertexHostname, getVertexApiBaseUrl, VEO_MODELS, resolveVideoModel, clampDurationForVeoPredictLongRunning, type VeoQualityTier, type VeoClipDuration } from '@/lib/config/modelConfig';
+import { getVeoModel, DEFAULT_VIDEO_QUALITY, DEFAULT_VEO_CLIP_DURATION, MAX_OMNI_VIDEO_CLIP_SECONDS, isOmniVideoModel, getVertexLocation, getVertexHostname, getVertexApiBaseUrl, VEO_MODELS, resolveVideoModel, clampDurationForVeoPredictLongRunning, clampOmniDurationForMethod, type VeoQualityTier, type VeoClipDuration } from '@/lib/config/modelConfig';
 import {
   getVeoSafetySetting,
   getVeoIncludeRaiReason,
@@ -271,10 +271,20 @@ async function generateVideoWithOmniInteractions(
     )
   }
 
-  let effectiveDuration: VeoClipDuration = options.durationSeconds ?? DEFAULT_VEO_CLIP_DURATION
-  if (isEXT && hasValidPreviousInteraction) {
-    effectiveDuration = 10
-  }
+  const omniMethod: 'FTV' | 'EXT' | 'REF' | 'I2V' | 'T2V' = isFTV
+    ? 'FTV'
+    : isEXT && hasValidPreviousInteraction
+      ? 'EXT'
+      : (options.referenceImages?.length ?? 0) > 0
+        ? 'REF'
+        : options.startFrame
+          ? 'I2V'
+          : 'T2V'
+
+  const effectiveDuration: VeoClipDuration = clampOmniDurationForMethod(
+    options.durationSeconds ?? MAX_OMNI_VIDEO_CLIP_SECONDS,
+    omniMethod
+  )
 
   const defaultOmniResolution =
     quality === 'premium' || quality === 'standard' ? '1080p' : '720p'

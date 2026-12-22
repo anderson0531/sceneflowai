@@ -52,9 +52,9 @@ export const MAX_SCORED_MOVEMENTS = 4
  * Upper bound on cue files per scene.
  *
  * A three-beat split can produce one file per beat, and a scene never holds
- * more beats than MAX_BEATS_PER_SCENE (30).
+ * more beats than MAX_BEATS_PER_SCENE (18).
  */
-export const MAX_MUSIC_CUES = 30
+export const MAX_MUSIC_CUES = 18
 
 /** Descriptions shorter than this are not a music brief. */
 const MIN_DESCRIPTION_LENGTH = 8

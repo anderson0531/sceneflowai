@@ -97,11 +97,11 @@ describe('resolveSceneTargetBeatCount', () => {
 
   it('prefers a stored choice over the smart default in both directions', () => {
     expect(
-      resolveSceneTargetBeatCount({ cinematicType: 'title', [SCENE_BEAT_TARGET_KEY]: 24 })
-    ).toBe(24)
+      resolveSceneTargetBeatCount({ cinematicType: 'title', [SCENE_BEAT_TARGET_KEY]: 16 })
+    ).toBe(16)
     expect(
-      resolveSceneTargetBeatCount({ heading: 'INT. OFFICE - DAY', [SCENE_BEAT_TARGET_KEY]: 8 })
-    ).toBe(8)
+      resolveSceneTargetBeatCount({ heading: 'INT. OFFICE - DAY', [SCENE_BEAT_TARGET_KEY]: 7 })
+    ).toBe(7)
   })
 
   it('clamps a stored choice rather than trusting it', () => {

@@ -36,7 +36,7 @@ export const MIN_SCENE_BEAT_TARGET = 4
  * title scene with no beats at all, and this keeps a revision in the same
  * single digits rather than jumping to the script-wide figure.
  */
-export const CINEMATIC_SCENE_BEAT_TARGET = 6
+export const CINEMATIC_SCENE_BEAT_TARGET = 4
 
 export interface SceneBeatTargetPreset {
   value: number
@@ -46,7 +46,7 @@ export interface SceneBeatTargetPreset {
 
 export const SCENE_BEAT_TARGET_PRESETS: SceneBeatTargetPreset[] = [
   { value: CINEMATIC_SCENE_BEAT_TARGET, label: 'Minimal', hint: 'Titles, cards, stingers' },
-  { value: 12, label: 'Short', hint: 'A single turn or exchange' },
+  { value: 7, label: 'Short', hint: 'A single turn or exchange' },
   { value: TARGET_BEATS_PER_SCENE, label: 'Standard', hint: 'Full dramatic scene' },
   { value: MAX_BEATS_PER_SCENE, label: 'Full', hint: 'Room for every reaction' },
 ]

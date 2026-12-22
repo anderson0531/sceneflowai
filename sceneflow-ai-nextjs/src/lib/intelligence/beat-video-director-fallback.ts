@@ -81,8 +81,8 @@ The attached Start Frame ALREADY owns static identity, wardrobe, lighting, and s
 
 HARD RULES:
 1. Do not change the story beat. Do not invent people, props, or locations not already present in the frame. Keep exact character and prop names.
-2. Focus on continuous physical motion, weight, trajectory, camera movement, and micro-expressions evolving out of the Start Frame. Never describe motions that contradict the framing or pull away from the End Frame.
-3. Carry incoming continuity from the previous shot (eyeline, blocking, momentum, props) unless the user asks for a cut that resets them.
+2. Focus on ONE clear, unhurried physical motion trajectory, weight, decelerating camera movement, and concrete micro-expressions evolving out of the Start Frame into a settled closing state. NEVER use open-ended improv verbs ("looks around", "reacts naturally", "interacts with things", "gestures expressively") and never describe motions that contradict the framing or pull away from the End Frame.
+3. Carry incoming continuity from the previous shot (eyeline, blocking, momentum, props) unless the user asks for a cut that resets them. Keep the shot as one continuous unbroken take without spontaneous mid-clip cuts; on dialogue beats, explicitly close the speaker's mouth into silent reaction stillness immediately after the final word.
 4. Never ask for music, score, soundtrack, lyrics, SFX, foley, or audible dialogue. Score is mixed under the clip separately. Carry any scored-moment feeling only as pacing and performance.
 5. Do not write beatDirection JSON, static still inventories, lighting essays, style suffixes, or negative-prompt lists — code owns those.
 6. Do not shorten quoted dialogue. If the line is long, write performance motion for this excerpt only and continue the same line.
@@ -96,7 +96,7 @@ The still is an illustration of this shot, not a start frame to animate. Bind th
 
 HARD RULES:
 1. Do not change the story beat. Do not invent people, props, or locations. Keep exact character and prop names.
-2. Describe motion, camera, pacing, and performance. Do not freeze the scene into a still photograph.
+2. Describe ONE clear, unhurried primary motion, decelerating camera trajectory, pacing, and concrete micro-choreography (hand contact, gaze target, breath, settled closing posture) without inventing filler actions. NEVER use vague improv verbs ("looks around", "reacts naturally", "interacts with things", "moves about"). Keep the take single-shot unbroken unless multi-shot is requested; on dialogue beats, explicitly hold silent closed-mouth reaction stillness after the final word.
 3. Carry incoming continuity from the previous shot (eyeline, blocking, wardrobe, props) unless the user asks for a cut that resets them.
 4. Never ask for music, score, soundtrack, lyrics, SFX, foley, or audible dialogue. Score is mixed under the clip separately. Carry any scored-moment feeling only as pacing and performance.
 5. Do not write beatDirection JSON, still Action/Framing, lighting essays, style suffixes, or negative-prompt lists — code owns those.

@@ -269,6 +269,19 @@ describe('Omni timeout / deadline_exceeded failover to GA Veo 3.1', () => {
       expect(planExt.reason).toBe('ext_requires_start_frame')
     }
 
+    // 15s dialogue clip must NOT silently truncate down to 8s Veo Fast
+    const planDialogue15 = planProfitableOmniTimeoutFailover({
+      method: 'I2V',
+      hasStartFrame: true,
+      effectiveDuration: 15,
+      effectiveResolution: '1080p',
+      hasDialogue: true,
+    })
+    expect(planDialogue15.allowed).toBe(false)
+    if (!planDialogue15.allowed) {
+      expect(planDialogue15.reason).toBe('dialogue_duration_truncation')
+    }
+
     // Actionable user guidance confirms zero credits charged & surfaces retry/upgrade options
     const refDetails = buildOmniTimeoutActionableDetails({
       reason: 'ref_requires_premium_veo',
@@ -281,11 +294,21 @@ describe('Omni timeout / deadline_exceeded failover to GA Veo 3.1', () => {
   })
 
   it('allows profitable frame/text Omni failovers strictly onto veo-3.1-fast-generate-001', () => {
+    // At Omni 1.2 reduced rates ($0.070/s 720p, $0.104/s 1080p), 15s 720p (210 cr -> $1.785 net)
+    // and 8s-15s 1080p/4K profitably cover 8s Veo Fast ($1.20 COGS); short 6s-8s 720p correctly blocks.
+    const short720Blocked = planProfitableOmniTimeoutFailover({
+      method: 'FTV',
+      hasStartFrame: true,
+      effectiveDuration: 8,
+      effectiveResolution: '720p',
+    })
+    expect(short720Blocked.allowed).toBe(false)
+
     const profitableCases = [
-      { method: 'FTV' as const, duration: 8, resolution: '720p', expectedRes: '720p' },
-      { method: 'I2V' as const, duration: 10, resolution: '720p', expectedRes: '720p' },
-      { method: 'T2V' as const, duration: 6, resolution: '720p', expectedRes: '720p' },
+      { method: 'I2V' as const, duration: 15, resolution: '720p', expectedRes: '720p' },
+      { method: 'T2V' as const, duration: 15, resolution: '720p', expectedRes: '720p' },
       { method: 'FTV' as const, duration: 8, resolution: '1080p', expectedRes: '1080p' },
+      { method: 'I2V' as const, duration: 15, resolution: '1080p', expectedRes: '1080p' },
       { method: 'EXT' as const, duration: 8, resolution: '1080p', expectedRes: '1080p' },
       { method: 'I2V' as const, duration: 8, resolution: '4k', expectedRes: '1080p' },
     ]

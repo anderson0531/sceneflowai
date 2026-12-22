@@ -5,13 +5,15 @@
 
 import type { VideoGenerationMethod } from '@/components/vision/scene-production/types'
 import {
+  clampOmniDurationForMethod,
   type GeminiThinkingLevel,
+  type OmniClipDuration,
   type VeoClipDuration,
 } from '@/lib/config/modelConfig'
 import { detectSceneType } from '@/lib/intelligence/scene-direction-metadata'
 
-/** Omni Flash Standard clips are 10s (`resolveVideoModel` routes duration 10 to Omni). */
-export const STANDARD_TAKE_DURATION_SECONDS: VeoClipDuration = 10
+/** Omni 1.2 Flash Standard clips default to 15s for T2V/REF/I2V (EXT/FTV clamp to 10s). */
+export const STANDARD_TAKE_DURATION_SECONDS: OmniClipDuration = 15
 
 export type OmniVideoResolution = '360p' | '720p' | '1080p' | '4k'
 
@@ -97,7 +99,10 @@ export function optimizeStandardOmniSettings(
     method = 'REF'
   }
 
-  const duration: VeoClipDuration = STANDARD_TAKE_DURATION_SECONDS
+  const duration: VeoClipDuration = clampOmniDurationForMethod(
+    STANDARD_TAKE_DURATION_SECONDS,
+    method
+  )
 
   let resolution: OmniVideoResolution = '720p'
   if (sceneType === 'establishing') {

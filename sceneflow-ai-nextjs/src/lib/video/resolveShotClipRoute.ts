@@ -11,16 +11,17 @@
  *
  * Quality-first routing matrix on Standard (`videoProvider === 'vertex'`) when
  * `requestedSourceMethod === 'auto'`:
- *   1. Continuation shot -> EXT (valid Omni handle) or F2V (`FTV`/`I2V`) on Omni Flash 1.2
+ *   1. Continuation shot -> EXT (valid Omni handle, 10s API cap) or F2V (`FTV` ≤10s / `I2V` 15s) on Omni Flash 1.2
  *   2. High-Kinetic Action (`hero_action`) -> NEVER Omni `REF`. Routes to Bookend `FTV`
  *      (8s stability) or `I2V` (6s) on **Veo 3.1** (`preferOmni: false`: `veo-3.1-generate-001`
  *      Premium on `final` with automatic Fast fallback on transient 5xx; `veo-3.1-fast-generate-001`
  *      on `draft`).
- *   3. Dialogue Close-Up / Continued Headshot with approved Start Frame -> F2V (`FTV`/`I2V`)
- *      on Omni Flash 1.2 (locks exact face & expression, zero reference-ignore drift).
+ *   3. Dialogue Close-Up / Continued Headshot with approved Start Frame -> Start-Frame-Only **`I2V`**
+ *      on Omni Flash 1.2 at **15s** (locks exact face & expression, zero reference-ignore drift,
+ *      avoids FTV 10s cap and artificial end-pose freeze while unlocking the full 15s dialogue/multi-language envelope).
  *   4. Fresh camera angle / multi-subject blocking / medium dialogue with refs -> `REF`
- *      (Ingredients-to-Video) on Omni Flash 1.2 (maximum staging freedom, no drift).
- *   5. Atmospheric / establishing / 0-cast Hero Still -> F2V (`FTV`/`I2V`) on Omni Flash 1.2
+ *      (Ingredients-to-Video) on Omni Flash 1.2 at **15s** (maximum staging freedom, no drift).
+ *   5. Atmospheric / establishing / 0-cast Hero Still -> F2V (`FTV` ≤10s / `I2V` 15s) on Omni Flash 1.2
  *      (locks approved Hero Still architecture and lighting).
  *
  * Strictly client-safe (no server-only imports).
@@ -32,6 +33,9 @@ import {
 } from '@/lib/video/fidelityPlanner'
 import {
   clampDurationForVeoPredictLongRunning,
+  clampOmniDurationForMethod,
+  MAX_OMNI_FTV_EXT_SECONDS,
+  MAX_OMNI_VIDEO_CLIP_SECONDS,
   type VeoClipDuration,
 } from '@/lib/config/modelConfig'
 import type {
@@ -106,26 +110,29 @@ const KINETIC_ACTION_REGEX =
 const STRICT_CLOSEUP_REGEX = /\b(extreme\s+close[- ]?up|ecu|close[- ]?up|\bcu\b|tight\s+(?:shot|single|frame)|choker)\b/i
 const MCU_REGEX = /\b(medium\s+close[- ]?up|\bmcu\b|head\s+and\s+shoulders)\b/i
 
-function snapOmniDuration(seconds?: number | null, fallback: VeoClipDuration = 10): VeoClipDuration {
-  if (seconds == null || !Number.isFinite(seconds) || seconds <= 0) return fallback
-  if (seconds <= 5) return 4
-  if (seconds <= 7) return 6
-  if (seconds <= 9) return 8
-  return 10
+function snapOmniDuration(
+  seconds?: number | null,
+  fallback: VeoClipDuration = MAX_OMNI_VIDEO_CLIP_SECONDS,
+  method: 'T2V' | 'REF' | 'I2V' | 'FTV' | 'EXT' = 'REF'
+): VeoClipDuration {
+  const raw =
+    seconds != null && Number.isFinite(seconds) && seconds > 0 ? seconds : fallback
+  return clampOmniDurationForMethod(raw, method)
 }
 
 function resolveDialogueDuration(
-  spokenDurationSeconds?: number | null,
-  requestedDuration?: number | null
+  _spokenDurationSeconds?: number | null,
+  requestedDuration?: number | null,
+  method: 'T2V' | 'REF' | 'I2V' | 'FTV' | 'EXT' = 'I2V'
 ): VeoClipDuration {
-  if (spokenDurationSeconds != null && Number.isFinite(spokenDurationSeconds) && spokenDurationSeconds > 0) {
-    // Add ~1.5s natural acting/breath tail and snap to valid Omni bucket
-    return snapOmniDuration(spokenDurationSeconds + 1.5, 6)
-  }
+  const defaultCap: VeoClipDuration =
+    method === 'FTV' || method === 'EXT'
+      ? MAX_OMNI_FTV_EXT_SECONDS
+      : MAX_OMNI_VIDEO_CLIP_SECONDS
   if (requestedDuration != null && Number.isFinite(requestedDuration) && requestedDuration > 0) {
-    return snapOmniDuration(requestedDuration, 8)
+    return snapOmniDuration(requestedDuration, defaultCap, method)
   }
-  return 6
+  return defaultCap
 }
 
 function classifyEffectiveMotion(input: ResolveShotClipRouteInput): SegmentMotionClass {
@@ -186,7 +193,7 @@ export function resolveShotClipRoute(
       resolvedSourceMethod: 'frame',
       method,
       preferOmni: false,
-      duration: snapOmniDuration(input.requestedDuration, 10),
+      duration: snapOmniDuration(input.requestedDuration, MAX_OMNI_VIDEO_CLIP_SECONDS, 'REF'),
       motionClass,
       archetype: 'explicit_override',
       bookendRecommended: motionClass === 'hero_action' && !input.hasEndFrame,
@@ -203,7 +210,7 @@ export function resolveShotClipRoute(
         resolvedSourceMethod: 'reference',
         method: 'EXT',
         preferOmni: true,
-        duration: 10,
+        duration: MAX_OMNI_FTV_EXT_SECONDS,
         motionClass,
         archetype: 'explicit_override',
         bookendRecommended: false,
@@ -215,7 +222,7 @@ export function resolveShotClipRoute(
       resolvedSourceMethod: 'reference',
       method,
       preferOmni: true,
-      duration: snapOmniDuration(input.requestedDuration, 10),
+      duration: snapOmniDuration(input.requestedDuration, MAX_OMNI_VIDEO_CLIP_SECONDS, method),
       motionClass,
       archetype: 'explicit_override',
       bookendRecommended: motionClass === 'hero_action' && !input.hasEndFrame,
@@ -234,7 +241,7 @@ export function resolveShotClipRoute(
         resolvedSourceMethod: 'frame',
         method: 'T2V',
         preferOmni: true,
-        duration: snapOmniDuration(input.requestedDuration, 8),
+        duration: snapOmniDuration(input.requestedDuration, MAX_OMNI_VIDEO_CLIP_SECONDS, 'T2V'),
         motionClass,
         archetype: 'explicit_override',
         bookendRecommended: motionClass === 'hero_action',
@@ -268,7 +275,11 @@ export function resolveShotClipRoute(
       resolvedSourceMethod: 'frame',
       method,
       preferOmni: true,
-      duration: snapOmniDuration(input.requestedDuration, method === 'FTV' ? 8 : 10),
+      duration: snapOmniDuration(
+        input.requestedDuration,
+        method === 'FTV' ? MAX_OMNI_FTV_EXT_SECONDS : MAX_OMNI_VIDEO_CLIP_SECONDS,
+        method
+      ),
       motionClass,
       archetype: 'explicit_override',
       bookendRecommended: false,
@@ -278,14 +289,14 @@ export function resolveShotClipRoute(
 
   // ── Mode 4: Standard 'auto' Per-Shot Auto-Router ──────────────────────────
 
-  // Priority 1: Continuation shot -> EXT (if valid Omni handle) else F2V (FTV/I2V)
+  // Priority 1: Continuation shot -> EXT (if valid Omni handle, 10s cap) else F2V (FTV ≤10s / I2V 15s)
   if (input.isContinuation) {
     if (input.hasPreviousOmniRef) {
       return {
         resolvedSourceMethod: 'frame',
         method: 'EXT',
         preferOmni: true,
-        duration: 10,
+        duration: MAX_OMNI_FTV_EXT_SECONDS,
         motionClass,
         archetype: 'continuation',
         bookendRecommended: false,
@@ -298,7 +309,7 @@ export function resolveShotClipRoute(
         resolvedSourceMethod: 'frame',
         method,
         preferOmni: true,
-        duration: resolveDialogueDuration(input.spokenDurationSeconds, input.requestedDuration ?? 8),
+        duration: resolveDialogueDuration(input.spokenDurationSeconds, input.requestedDuration, method),
         motionClass,
         archetype: 'continuation',
         bookendRecommended: false,
@@ -352,10 +363,16 @@ export function resolveShotClipRoute(
     }
   }
 
-  // Priority 3: Dialogue Close-Up / Continued Headshot with approved Start Frame -> F2V on Omni
+  // Priority 3: Dialogue Close-Up / Continued Headshot with approved Start Frame ->
+  // Start-Frame-Only I2V on Omni 1.2 Flash (15s default). Dropping FTV End Frame avoids
+  // the 10s FTV API cap and unnatural end-pose freezes during unhurried speech & dubs.
   if (input.hasStartFrame && isDialogueHeadshotCloseUp(input)) {
-    const method: Exclude<VideoGenerationMethod, 'AUTO'> = input.hasEndFrame ? 'FTV' : 'I2V'
-    const dialogueDur = resolveDialogueDuration(input.spokenDurationSeconds, input.requestedDuration)
+    const method: Exclude<VideoGenerationMethod, 'AUTO'> = 'I2V'
+    const dialogueDur = resolveDialogueDuration(
+      input.spokenDurationSeconds,
+      input.requestedDuration,
+      'I2V'
+    )
     return {
       resolvedSourceMethod: 'frame',
       method,
@@ -368,13 +385,9 @@ export function resolveShotClipRoute(
     }
   }
 
-  // Priority 4: Fresh staging / multi-subject blocking / medium dialogue with library refs -> Omni REF
+  // Priority 4: Fresh staging / multi-subject blocking / medium dialogue with library refs -> Omni REF (15s default)
   if (input.refCount > 0 && !(input.isEstablishingShot && input.castCount === 0 && input.hasStartFrame)) {
-    const refDur = snapOmniDuration(
-      input.requestedDuration ??
-        (input.spokenDurationSeconds ? input.spokenDurationSeconds + 2 : 10),
-      10
-    )
+    const refDur = snapOmniDuration(input.requestedDuration, MAX_OMNI_VIDEO_CLIP_SECONDS, 'REF')
     return {
       resolvedSourceMethod: 'reference',
       method: 'REF',
@@ -388,9 +401,14 @@ export function resolveShotClipRoute(
   }
 
   // Priority 5: Establishing / atmospheric / 0-cast shot with approved Hero Still -> F2V on Omni
+  // (FTV bookend capped at 10s; Start-Frame-Only I2V defaults to 15s)
   if (input.hasStartFrame) {
     const method: Exclude<VideoGenerationMethod, 'AUTO'> = input.hasEndFrame ? 'FTV' : 'I2V'
-    const estDur = snapOmniDuration(input.requestedDuration, 8)
+    const estDur = snapOmniDuration(
+      input.requestedDuration,
+      method === 'FTV' ? MAX_OMNI_FTV_EXT_SECONDS : MAX_OMNI_VIDEO_CLIP_SECONDS,
+      method
+    )
     return {
       resolvedSourceMethod: 'frame',
       method,
@@ -403,12 +421,12 @@ export function resolveShotClipRoute(
     }
   }
 
-  // Priority 6: Fallback T2V
+  // Priority 6: Fallback T2V (15s default on Omni)
   return {
     resolvedSourceMethod: 'reference',
     method: 'T2V',
     preferOmni: true,
-    duration: snapOmniDuration(input.requestedDuration, 8),
+    duration: snapOmniDuration(input.requestedDuration, MAX_OMNI_VIDEO_CLIP_SECONDS, 'T2V'),
     motionClass,
     archetype: 'fallback_t2v',
     bookendRecommended: false,

@@ -39,7 +39,7 @@ describe('Blueprint Room Cost & Margin Estimator (1 Beat = 1 Production Chapter)
     ],
   }
 
-  it('maps 1 Blueprint Beat to 1 Production Chapter with 8s shot decomposition', () => {
+  it('maps 1 Blueprint Beat to 1 Production Chapter with 15s shot decomposition', () => {
     const estimate = estimateBlueprintProjectCost({
       treatment: sampleTreatment,
       options: {
@@ -51,8 +51,8 @@ describe('Blueprint Room Cost & Margin Estimator (1 Beat = 1 Production Chapter)
     expect(estimate.summary.chapterCount).toBe(3)
     expect(estimate.chapters).toHaveLength(3)
     expect(estimate.summary.totalMinutes).toBe(3)
-    // 180s / 8s AVG_BEAT_SECONDS = 24 shots (3 chapters * round(60/8)=8 => 24 shots)
-    expect(estimate.summary.totalShots).toBe(24)
+    // 180s / 15s AVG_BEAT_SECONDS = 12 shots (3 chapters * round(60/15)=4 => 12 shots)
+    expect(estimate.summary.totalShots).toBe(12)
     expect(estimate.summary.ungeneratedReferences).toEqual({
       cast: 2,
       locations: 1,

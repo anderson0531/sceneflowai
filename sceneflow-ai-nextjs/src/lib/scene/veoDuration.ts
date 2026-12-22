@@ -1,15 +1,17 @@
-export const VEO_VALID_DURATIONS = [4, 6, 8, 10, 12] as const
+export const VEO_VALID_DURATIONS = [4, 6, 8, 10, 12, 15] as const
 
 export function snapToVeoDuration(duration: number): number {
   if (duration <= 5) return 4
   if (duration <= 7) return 6
   if (duration <= 9) return 8
   if (duration <= 11) return 10
-  return 12
+  if (duration <= 13) return 12
+  return 15
 }
 
 type ComboScore = {
   overshoot: number
+  fifteenCount: number
   twelveCount: number
   tenCount: number
   eightCount: number
@@ -21,6 +23,7 @@ function scoreCombo(durations: number[], targetDuration: number): ComboScore {
   const total = durations.reduce((acc, d) => acc + d, 0)
   return {
     overshoot: total - targetDuration,
+    fifteenCount: durations.filter((d) => d === 15).length,
     twelveCount: durations.filter((d) => d === 12).length,
     tenCount: durations.filter((d) => d === 10).length,
     eightCount: durations.filter((d) => d === 8).length,
@@ -32,7 +35,8 @@ function scoreCombo(durations: number[], targetDuration: number): ComboScore {
 function compareScores(a: ComboScore, b: ComboScore): number {
   // 1) Stay as close as possible to target (least overshoot)
   if (a.overshoot !== b.overshoot) return a.overshoot - b.overshoot
-  // 2) Prefer longer clips when feasible (more 12s, 10s, 8s)
+  // 2) Prefer longer clips when feasible (more 15s, 12s, 10s, 8s)
+  if (a.fifteenCount !== b.fifteenCount) return b.fifteenCount - a.fifteenCount
   if (a.twelveCount !== b.twelveCount) return b.twelveCount - a.twelveCount
   if (a.tenCount !== b.tenCount) return b.tenCount - a.tenCount
   if (a.eightCount !== b.eightCount) return b.eightCount - a.eightCount
@@ -44,13 +48,13 @@ function compareScores(a: ComboScore, b: ComboScore): number {
 }
 
 /**
- * Allocate Veo clip durations for a segment that must be split.
+ * Allocate Veo/Omni clip durations for a segment that must be split.
  * Uses minimum required parts (ceil(total/maxDuration)) and picks a maxDuration-first combination
  * that still minimizes overshoot and avoids unnecessary 4s.
  */
-export function allocateVeoSplitDurations(totalDuration: number, maxDuration: number = 12): number[] {
+export function allocateVeoSplitDurations(totalDuration: number, maxDuration: number = 15): number[] {
   const safeTotal = Math.max(0, totalDuration)
-  if (safeTotal <= maxDuration) return [snapToVeoDuration(safeTotal)]
+  if (safeTotal <= maxDuration) return [Math.min(maxDuration, snapToVeoDuration(safeTotal))]
 
   const partCount = Math.max(1, Math.ceil(safeTotal / maxDuration))
   const candidates = [...VEO_VALID_DURATIONS].filter((d) => d <= maxDuration)

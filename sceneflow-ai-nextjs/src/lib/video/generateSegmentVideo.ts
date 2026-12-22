@@ -32,8 +32,10 @@ import {
 } from '@/lib/vision/intelligentMethodSelection'
 import {
   clampDurationForVeoPredictLongRunning,
+  clampOmniDurationForMethod,
   DEFAULT_VEO_CLIP_DURATION,
   getQualityForMethod,
+  MAX_OMNI_VIDEO_CLIP_SECONDS,
   resolveVideoModel,
   type VeoClipDuration,
 } from '@/lib/config/modelConfig'
@@ -62,7 +64,10 @@ import {
   veoRefsToPrioritized,
 } from '@/lib/video/normalizeReferenceImages'
 import { isVeoVideoRefValid } from '@/lib/gemini/geminiStudioVideoClient'
-import { getVideoDurationFromBuffer } from '@/lib/video/serverVideoDuration'
+import {
+  getVideoDurationFromBuffer,
+  probeSpeechWindowFromBuffer,
+} from '@/lib/video/serverVideoDuration'
 import { separateAudioStemsWithRetry, type StemSeparationResult } from '@/lib/audio/stemSeparation'
 import { computeSourceHash } from '@/lib/audio/stemJobs'
 import { buildSegmentEnhancedPrompt } from '@/lib/video/buildSegmentEnhancedPrompt'
@@ -284,6 +289,10 @@ export interface GenerateSegmentVideoResult {
   veoVideoRefExpiry?: string
   requestedDurationSeconds?: number
   actualDurationSeconds?: number | null
+  /** Detected active speech start (seconds from clip t=0) from post-gen FFmpeg VAD probe. */
+  detectedSpeechStartSec?: number | null
+  /** Detected active speech end (seconds from clip t=0) from post-gen FFmpeg VAD probe. */
+  detectedSpeechEndSec?: number | null
   methodSelection?: MethodSelectionResult
   stemSeparation?: StemSeparationResult
   generationProvider?: 'vertex' | 'fal' | 'kling' | 'aggregator'
@@ -441,17 +450,15 @@ export async function generateSegmentVideoCore(
   const isStandardOmni = videoProvider === 'vertex' && preferOmni !== false
 
   if (videoProvider === 'kling') {
-    klingDurationSeconds = Math.min(15, Math.max(3, duration ?? (expressMode ? 10 : 10)))
-    effectiveDuration = klingDurationSeconds <= 5 ? 4 : klingDurationSeconds <= 7 ? 6 : klingDurationSeconds <= 9 ? 8 : 10
+    klingDurationSeconds = Math.min(15, Math.max(3, duration ?? (expressMode ? 15 : 15)))
+    effectiveDuration = clampOmniDurationForMethod(klingDurationSeconds, 'REF')
   } else if (method === 'EXT') {
     effectiveDuration = isStandardOmni ? 10 : DEFAULT_VEO_CLIP_DURATION
   } else if (isStandardOmni) {
-    if (duration) {
-      if (duration <= 5) effectiveDuration = 4
-      else if (duration <= 7) effectiveDuration = 6
-      else if (duration <= 9) effectiveDuration = 8
-      else effectiveDuration = 10
-    }
+    effectiveDuration = clampOmniDurationForMethod(
+      duration ?? MAX_OMNI_VIDEO_CLIP_SECONDS,
+      method
+    )
   } else {
     // Veo 3.1 predictLongRunning (`preferOmni === false`): FTV mandates 8s stability,
     // I2V/T2V clamp to 4/6/8s max (never 10s, which would silently re-route back to Omni).
@@ -929,11 +936,17 @@ export async function generateSegmentVideoCore(
       isStandardOmni &&
       isOmniTimeoutOrDeadlineError(genResult.error)
     ) {
+      const hasDialogueSpeech =
+        Boolean(audioContext?.dialogueBeat?.trim()) ||
+        /\b(?:speaks\b[^"]*"|The only spoken line is:\s*"|Voiceover narration:\s*")/i.test(
+          `${enhancedPrompt} ${guidePrompt || ''}`
+        )
       const failoverPlan = planProfitableOmniTimeoutFailover({
         method,
         hasStartFrame: Boolean(videoOptions.startFrame),
         effectiveDuration,
         effectiveResolution,
+        hasDialogue: hasDialogueSpeech,
       })
 
       if (!failoverPlan.allowed) {
@@ -1100,9 +1113,19 @@ export async function generateSegmentVideoCore(
   })
 
   let actualVideoDurationSeconds: number | null = null
+  let detectedSpeechStartSec: number | null = null
+  let detectedSpeechEndSec: number | null = null
   const probeAndLogDuration = async (buf: Buffer) => {
     const sec = await getVideoDurationFromBuffer(buf)
     if (sec != null) actualVideoDurationSeconds = sec
+    const speechWindow = await probeSpeechWindowFromBuffer(
+      buf,
+      actualVideoDurationSeconds ?? effectiveDuration
+    )
+    if (speechWindow) {
+      detectedSpeechStartSec = speechWindow.detectedSpeechStartSec
+      detectedSpeechEndSec = speechWindow.detectedSpeechEndSec
+    }
   }
 
   await probeAndLogDuration(videoBuffer)
@@ -1196,6 +1219,8 @@ export async function generateSegmentVideoCore(
     requestedDurationSeconds:
       videoProvider === 'kling' ? klingDurationSeconds : effectiveDuration,
     actualDurationSeconds: actualVideoDurationSeconds,
+    detectedSpeechStartSec,
+    detectedSpeechEndSec,
     methodSelection: methodSelectionResult,
     stemSeparation,
     videoModel:

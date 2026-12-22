@@ -206,15 +206,17 @@ export function compileFtvTransitionPrompt(
       ''
     )
     .replace(
-      /\b2s[–-][58]s\s*\(Action\):\s*/gi,
+      /\b2s[–-]\d+s\s*\((?:Action|Dialogue[^)]*)\):\s*/gi,
       hasEndFrame
         ? 'Smooth continuous motion from start frame to end frame: '
         : 'Smooth continuous motion from the start frame: '
     )
-    .replace(/\b5s[–-]8s\s*\(Action progression\):\s*/gi, '')
+    .replace(/\b\d+s[–-]\d+s\s*\(Action progression\):\s*/gi, '')
     .replace(
-      /\b8s[–-]10s\s*\(End frame\):\s*(?:End on:\s*)?/gi,
-      hasEndFrame ? 'Arrive naturally at the end frame: ' : ''
+      /\b\d+s[–-]\d+s\s*\((?:End frame|Silent reaction|Reaction & Settle)\):\s*(?:End on:\s*)?/gi,
+      hasEndFrame
+        ? 'Arrive naturally at the end frame: '
+        : 'Settle naturally into the closing state: '
     )
     .replace(
       /\b(?:Coverage|Lens|Space|Shot|Angle|Gaze|Prop interaction|Props?|Lighting):\s*[^.!?]+[.!?]\s*/gi,
@@ -246,7 +248,7 @@ export function compileFtvTransitionPrompt(
       ''
     )
     .replace(
-      /\bHold the 0s[–-]2s start state before initiating the 2s[–-]8s progression,\s*and settle cleanly into the 8s[–-]10s end frame without inventing unstated events or extra cuts\b/gi,
+      /\bHold the 0s[–-]2s start state before initiating the 2s[–-]\d+s progression,\s*and settle cleanly into the \d+s[–-]\d+s end frame without inventing unstated events or extra cuts\b/gi,
       hasEndFrame
         ? 'Transition smoothly and continuously across the full shot duration from start frame to end frame with natural weight and expression, without holding the opening pose or jumping at the end'
         : 'Animate smoothly and continuously out of the start frame with natural weight and expression while preserving framing, identity, and lighting'

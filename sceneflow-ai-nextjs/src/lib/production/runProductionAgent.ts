@@ -775,7 +775,7 @@ export function estimateProductionAgentRun(
           provider: 'google_vertex',
           model: OMNI_MODEL_ID,
           resolution: clipPolicy.resolution,
-          durationSeconds: 10,
+          durationSeconds: 15,
           audio: true,
           referenceImageCount: clipReferenceCount,
           rateCard: effectiveRateCard,
@@ -806,7 +806,7 @@ export function estimateProductionAgentRun(
       : 1
   const previsMins = stages.has('previs') ? Math.ceil(sceneCount * 1.5) : 0
   const clipsMins = stages.has('clips')
-    ? Math.ceil((clipsToGenerate * 1.2) / Math.max(1, Math.min(4, effectiveConcurrency)))
+    ? Math.ceil((clipsToGenerate * 1.6) / Math.max(1, Math.min(4, effectiveConcurrency)))
     : 0
   const scenesMins = stages.has('scenes')
     ? Math.ceil((scenesToRender * 0.8) / Math.max(1, Math.min(4, effectiveConcurrency)))

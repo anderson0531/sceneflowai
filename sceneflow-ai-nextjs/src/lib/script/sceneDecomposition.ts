@@ -10,11 +10,12 @@ import { v4 as uuidv4 } from 'uuid'
 import { applyBeatsToScene, getSceneBeats } from '@/lib/script/beatMigration'
 import type { SceneBeat } from '@/lib/script/segmentTypes'
 
-/** Technical ceiling. A scene that exceeds this is split into the next scene. */
-export const MAX_BEATS_PER_SCENE = 30
-/** What planning aims for. Scene count and chunk targets derive from this. */
-export const TARGET_BEATS_PER_SCENE = 20
-export const AVG_BEAT_SECONDS = 8
+/** Technical ceiling. A scene that exceeds this is split into the next scene (18 × 15s = 4.5 min). */
+export const MAX_BEATS_PER_SCENE = 18
+/** What planning aims for. Scene count and chunk targets derive from this (10 × 15s = 2.5 min; 24 scenes × 10 = 240 beats/hr). */
+export const TARGET_BEATS_PER_SCENE = 10
+/** Canonical Omni 1.2 Flash shot budget: 60 min (3,600s) / 15s = 240 beats/shots. */
+export const AVG_BEAT_SECONDS = 15
 export const TARGET_SCENE_SECONDS = TARGET_BEATS_PER_SCENE * AVG_BEAT_SECONDS
 /** Minutes label derived from TARGET_SCENE_SECONDS so the two cannot disagree. */
 export const TARGET_SCENE_MINUTES_LABEL = Number.isInteger(TARGET_SCENE_SECONDS / 60)

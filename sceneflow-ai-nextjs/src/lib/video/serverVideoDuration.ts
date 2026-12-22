@@ -156,3 +156,175 @@ export async function getVideoDurationFromBuffer(buffer: Buffer): Promise<number
     }
   }
 }
+
+export interface SpeechWindowProbeResult {
+  detectedSpeechStartSec: number
+  detectedSpeechEndSec: number
+  totalDurationSec?: number
+}
+
+/**
+ * Parse FFmpeg `silencedetect` stderr log into the active non-silent speech window
+ * (`[detectedSpeechStartSec, detectedSpeechEndSec]`).
+ *
+ * Returns null if the clip appears completely silent or no valid audio window is detected.
+ */
+export function parseFfmpegSilenceDetectOutput(
+  stderr: string,
+  totalDurationSec?: number
+): SpeechWindowProbeResult | null {
+  if (!stderr) return null
+
+  const starts: number[] = []
+  const ends: number[] = []
+
+  const startRe = /silence_start:\s*([0-9]+(?:\.[0-9]+)?)/g
+  const endRe = /silence_end:\s*([0-9]+(?:\.[0-9]+)?)/g
+
+  let m: RegExpExecArray | null
+  while ((m = startRe.exec(stderr)) !== null) {
+    const val = parseFloat(m[1])
+    if (Number.isFinite(val)) starts.push(val)
+  }
+  while ((m = endRe.exec(stderr)) !== null) {
+    const val = parseFloat(m[1])
+    if (Number.isFinite(val)) ends.push(val)
+  }
+
+  // Determine clip duration from caller or FFmpeg `Duration: HH:MM:SS.xx` header
+  let duration =
+    typeof totalDurationSec === 'number' && Number.isFinite(totalDurationSec) && totalDurationSec > 0
+      ? totalDurationSec
+      : undefined
+  if (duration == null) {
+    const durMatch = stderr.match(/Duration:\s*(\d+):(\d+):(\d+(?:\.\d+)?)/)
+    if (durMatch) {
+      duration =
+        parseInt(durMatch[1], 10) * 3600 +
+        parseInt(durMatch[2], 10) * 60 +
+        parseFloat(durMatch[3])
+    }
+  }
+  if (duration == null || !Number.isFinite(duration) || duration <= 0) {
+    return null
+  }
+
+  // No silence detected at all → speech/audio spans the entire clip
+  if (starts.length === 0 && ends.length === 0) {
+    return {
+      detectedSpeechStartSec: 0,
+      detectedSpeechEndSec: Math.round(duration * 1000) / 1000,
+      totalDurationSec: duration,
+    }
+  }
+
+  // Leading silence: first silence starts at/near t=0 (<= 0.15s)
+  let speechStart = 0
+  if (starts.length > 0 && starts[0] <= 0.15) {
+    if (ends.length > 0 && ends[0] > starts[0]) {
+      speechStart = Math.min(duration, ends[0])
+    } else {
+      // Silence started at 0 and never ended → entire clip is silent
+      return null
+    }
+  }
+
+  // Trailing silence: last silence starts before clip end and either never ends
+  // or ends at/near the clip end (within 0.2s)
+  let speechEnd = duration
+  const lastStart = starts[starts.length - 1]
+  const lastEnd = ends.length >= starts.length ? ends[ends.length - 1] : undefined
+  if (
+    lastStart != null &&
+    lastStart > speechStart &&
+    (lastEnd == null || duration - lastEnd <= 0.2)
+  ) {
+    speechEnd = Math.max(speechStart, lastStart)
+  }
+
+  if (speechEnd - speechStart < 0.2) {
+    return null
+  }
+
+  return {
+    detectedSpeechStartSec: Math.round(speechStart * 1000) / 1000,
+    detectedSpeechEndSec: Math.round(speechEnd * 1000) / 1000,
+    totalDurationSec: duration,
+  }
+}
+
+async function runFfmpegSilenceDetect(
+  filePath: string,
+  totalDurationSec?: number
+): Promise<SpeechWindowProbeResult | null> {
+  return new Promise((resolve) => {
+    const ffmpegPath = process.env.FFMPEG_BIN?.trim() || 'ffmpeg'
+    const args = [
+      '-hide_banner',
+      '-nostats',
+      '-i',
+      filePath,
+      '-af',
+      'silencedetect=noise=-32dB:d=0.35',
+      '-f',
+      'null',
+      '-',
+    ]
+
+    const proc = spawn(/* turbopackIgnore: true */ ffmpegPath, args)
+    let stderr = ''
+    proc.stderr.on('data', (d) => {
+      stderr += d.toString()
+    })
+
+    const t = setTimeout(() => {
+      proc.kill('SIGKILL')
+      resolve(null)
+    }, 10_000)
+
+    proc.on('close', (code) => {
+      clearTimeout(t)
+      if (code !== 0) {
+        resolve(null)
+        return
+      }
+      resolve(parseFfmpegSilenceDetectOutput(stderr, totalDurationSec))
+    })
+
+    proc.on('error', () => {
+      clearTimeout(t)
+      resolve(null)
+    })
+  })
+}
+
+/**
+ * Best-effort post-generation FFmpeg VAD speech-window probe for 10s–15s Omni clips.
+ * Enables the Editorial Stitcher (`computeNarrativeClipTrim`) to trim cleanly around
+ * actual speech onset/offset without truncating delayed speech lead-ins.
+ * Non-fatal: returns null on Vercel serverless environments without ffmpeg.
+ */
+export async function probeSpeechWindowFromBuffer(
+  buffer: Buffer,
+  totalDurationSec?: number
+): Promise<SpeechWindowProbeResult | null> {
+  if (process.env.VERCEL && !process.env.FFMPEG_BIN) {
+    return null
+  }
+  const tempPath = join(
+    /* turbopackIgnore: true */ tmpdir(),
+    `omni-vad-${Date.now()}-${Math.random().toString(36).slice(2)}.mp4`
+  )
+  try {
+    writeFileSync(/* turbopackIgnore: true */ tempPath, buffer)
+    return await runFfmpegSilenceDetect(tempPath, totalDurationSec)
+  } catch {
+    return null
+  } finally {
+    try {
+      unlinkSync(/* turbopackIgnore: true */ tempPath)
+    } catch {
+      // ignore
+    }
+  }
+}

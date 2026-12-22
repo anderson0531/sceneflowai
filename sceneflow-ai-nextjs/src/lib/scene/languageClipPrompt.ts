@@ -5,6 +5,10 @@
 
 import { getLanguageName } from '@/constants/languages'
 import { parsePerformanceCue } from '@/lib/scene/performanceCues'
+import {
+  analyzeDialogueCadence,
+  estimateSyllables,
+} from '@/lib/translation/timedDialogueMetrics'
 
 export interface StoredSceneLines {
   dialogue?: string[]
@@ -440,6 +444,56 @@ export function applyClipCaptionsDirective(
   return `${base}. ${directive}.`
 }
 
+/**
+ * Recompute speech-anchored phase windows inside a Zero-Vacuum timed clip prompt
+ * after target-language substitution (e.g., Spanish/German/Arabic lines running +25–35%
+ * longer than English) so the model allocates the true localized delivery window
+ * before transitioning into the post-speech silent reaction hold.
+ */
+export function recomputeLocalizedSpeechWindow(
+  prompt: string,
+  translatedLine: string,
+  targetLanguage?: string | null,
+  clipDurationSec?: number | null
+): string {
+  if (!prompt?.trim() || !translatedLine?.trim()) return prompt
+  const lang = (targetLanguage || 'en').trim().toLowerCase()
+  const syllables = estimateSyllables(translatedLine, lang)
+  if (syllables <= 0) return prompt
+
+  const cadence = analyzeDialogueCadence(translatedLine)
+  const avgSylPerSec = Math.max(2.2, (cadence.syllablesPerSecMin + cadence.syllablesPerSecMax) / 2)
+  const estSpokenSec = Math.max(2.5, Math.ceil((syllables / avgSylPerSec) * 1.1))
+
+  // Detect existing timed speech window & closing hold (e.g., `2s–10s (Dialogue & Action):` + `10s–15s (End frame):`)
+  const endFrameMatch = prompt.match(/\b(\d+)s[–-](\d+)s\s*\((?:End frame|Reaction & Settle|Silent reaction)\):/i)
+  const totalSec =
+    (typeof clipDurationSec === 'number' && clipDurationSec >= 8 ? Math.round(clipDurationSec) : null) ??
+    (endFrameMatch ? parseInt(endFrameMatch[2], 10) : null)
+  if (!totalSec || totalSec <= 10) return prompt
+
+  const speechStartSec = 2
+  const newSpeechEndSec = Math.min(totalSec - 2, Math.max(speechStartSec + 3, speechStartSec + estSpokenSec))
+
+  let updated = prompt.replace(
+    /\b2s[–-]\d+s\s*\((Dialogue[^)]*|Action)\):/i,
+    `2s–${newSpeechEndSec}s ($1):`
+  )
+  updated = updated.replace(
+    /\b\d+s[–-]\d+s\s*\((End frame|Reaction & Settle|Silent reaction)\):/i,
+    `${newSpeechEndSec}s–${totalSec}s ($1):`
+  )
+  updated = updated.replace(
+    /\bthe\s+2s[–-]\d+s\s+(progression|dialogue delivery)\b/gi,
+    `the 2s–${newSpeechEndSec}s $1`
+  )
+  updated = updated.replace(
+    /\bthe\s+\d+s[–-]\d+s\s+(end frame|silent reaction hold)\b/gi,
+    `the ${newSpeechEndSec}s–${totalSec}s $1`
+  )
+  return updated
+}
+
 export function composeLanguageClipPrompt(args: {
   sourcePrompt?: string | null
   guidePrompt?: string | null
@@ -452,6 +506,7 @@ export function composeLanguageClipPrompt(args: {
   signageTranslations?: Record<string, string> | null
   targetLanguage?: string | null
   includeCaptions?: boolean
+  durationSeconds?: number | null
 }): { prompt: string; guidePrompt?: string } {
   const source = args.sourcePrompt?.trim() || ''
   const english = args.englishLine?.trim() || ''
@@ -547,6 +602,15 @@ export function composeLanguageClipPrompt(args: {
       targetLanguage: args.targetLanguage,
       kind,
     })
+  }
+
+  if (speakInPicture && translated) {
+    prompt = recomputeLocalizedSpeechWindow(
+      prompt,
+      translated,
+      args.targetLanguage,
+      args.durationSeconds
+    )
   }
 
   return {

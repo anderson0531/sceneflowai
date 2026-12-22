@@ -140,14 +140,14 @@ function targetSegmentDurationForResponse(config: SegmentDurationConfig): number
 function segmentDurationPromptSection(config: SegmentDurationConfig): string {
   if (config.mode === 'auto') {
     return `
-**DURATION (AUTO — PER SEGMENT):** Veo 3.1 / Omni supports **4, 6, 8, or 10 seconds** per generated clip. For **each** segment, set \`estimated_duration\` to one of these values based on dialogue timing, breath pauses, and action cut points — **different segments may use different values**. A soft planning average from total audio ÷ minimum clip count is ~${config.hintSeconds}s; use that as a guide, not a hard target. **Never exceed 10s** per segment. **Minimum 4s** per segment when possible.
-**WHEN TO SPLIT:** Keep exactly one dialogue/narration line per segment. If one spoken line would need **more than 10s**, split that SAME line across continuation segments (\`veoTimelineContinuation: true\`) with matching keyframe continuity.
+**DURATION (AUTO — PER SEGMENT):** Gemini Omni 1.2 Flash supports **4, 6, 8, 10, 12, or 15 seconds** per generated clip (default **15s** for REF/I2V/T2V; max **10s** for FTV/EXT). For **each** segment, set \`estimated_duration\` to one of these values based on dialogue timing, breath pauses, and action cut points — **different segments may use different values**. A soft planning average from total audio ÷ minimum clip count is ~${config.hintSeconds}s; use that as a guide, not a hard target. **Never exceed 15s** per segment. **Minimum 4s** per segment when possible.
+**WHEN TO SPLIT:** Keep exactly one dialogue/narration line per segment. Keep spoken dialogue natural (~14–22 words) so performances breathe inside the 15s shot envelope; only split a line across continuation segments (\`veoTimelineContinuation: true\`) if a single line requires **more than 13s** of continuous speech.
 **ACTION-ONLY BEATS:** Scenes may need visual action **without** dialogue (fights, reveals, inserts). For timeline gaps or pure action beats, assign **no** dialogue index but write a specific \`talent_action\` / keyframe action describing visible motion.
 `
   }
-  const t = config.fixedSeconds ?? 6
+  const t = config.fixedSeconds ?? 15
   return `
-**DURATION (FIXED TARGET):** Prefer **${t}s** per segment (\`estimated_duration\` must still be **exactly 4, 6, 8, or 10** — use **${t}s** as the default choice). **Never exceed 10s.** Keep one dialogue/narration line per segment; split only when a single line exceeds 10s.
+**DURATION (FIXED TARGET):** Prefer **${t}s** per segment (\`estimated_duration\` must still be **exactly 4, 6, 8, 10, 12, or 15** — use **${t}s** as the default choice). **Never exceed 15s.** Keep one dialogue/narration line per segment; split only when a single line exceeds 13s.
 `
 }
 

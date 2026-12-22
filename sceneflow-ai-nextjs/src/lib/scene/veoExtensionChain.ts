@@ -1,7 +1,7 @@
 /**
- * Veo 3.1 continuous beat planning: initial clip (4–10s) + chained extensions (+10s each).
+ * Omni 1.2 Flash continuous beat planning: initial clip (up to 15s REF/I2V, 10s FTV) + chained EXT extensions (+10s each).
  *
- * Gemini Omni Flash: extension uses 10s clips, 720p, Veo-generated sourceVideo ref.
+ * Gemini Omni 1.2 Flash: initial T2V/REF/I2V supports 3–15s; EXT extension uses 10s clips (hard API cap).
  */
 
 import {
@@ -11,17 +11,22 @@ import {
   VEO_DIALOGUE_EXTENSION_SPLIT_SEC,
 } from '@/lib/scene/dialogueSegmentSplit'
 import { snapToVeoDuration } from '@/lib/scene/veoDuration'
-import { DEFAULT_VEO_CLIP_DURATION } from '@/lib/config/modelConfig'
+import {
+  clampOmniDurationForMethod,
+  MAX_OMNI_FTV_EXT_SECONDS,
+  MAX_OMNI_VIDEO_CLIP_SECONDS,
+  type OmniClipDuration,
+} from '@/lib/config/modelConfig'
 
-/** Seconds added to timeline per Veo extension API call (Omni 10s clips). */
-export const VEO_EXTENSION_DELTA_SEC = 10
+/** Seconds added to timeline per Omni extension API call (10s API ceiling). */
+export const VEO_EXTENSION_DELTA_SEC = MAX_OMNI_FTV_EXT_SECONDS
 
-/** Max initial generation length for extension-first dialogue chains. */
-export const VEO_INITIAL_CLIP_MAX_SEC = 10
+/** Max initial generation length for extension-first dialogue chains (15s on Omni REF/I2V). */
+export const VEO_INITIAL_CLIP_MAX_SEC = MAX_OMNI_VIDEO_CLIP_SECONDS
 
 /**
  * Spoken dialogue budget per initial clip before chaining EXT steps.
- * Split/planning uses 8s spoken budget; API sends 10s per Omni clip.
+ * Split/planning uses 12s spoken budget inside a 15s Omni clip (eliminates 90%+ of split EXT chains).
  */
 export const VEO_SPOKEN_CHUNK_SEC = VEO_DIALOGUE_EXTENSION_SPLIT_SEC
 
@@ -35,8 +40,8 @@ export interface VeoChainPartPlan {
   partCount: number
   excerpt: string
   method: VeoChainPartMethod
-  /** Requested duration for API (10 for EXT on Omni). */
-  requestedDurationSeconds: 4 | 6 | 8 | 10
+  /** Requested duration for API (up to 15s for initial REF/I2V, 10s cap for FTV/EXT). */
+  requestedDurationSeconds: OmniClipDuration
   /** Timeline contribution for segment startTime/endTime. */
   timelineSeconds: number
   chainMethod: 'initial' | 'extension'
@@ -81,17 +86,22 @@ export function planVeoExtensionChain(
   const extCount = extensionCountForSpokenSeconds(totalSpoken)
   const usesExtensionChain = extCount > 0
 
-  const initialTimeline = snapToVeoDuration(
-    Math.min(totalSpoken, VEO_SPOKEN_CHUNK_SEC)
-  ) as 4 | 6 | 8 | 10
   const initialMethod: VeoChainPartMethod = options?.preferFtv
     ? 'FTV'
     : options?.preferRef !== false
       ? 'REF'
       : 'I2V'
+  const initialTimeline = clampOmniDurationForMethod(
+    snapToVeoDuration(Math.min(totalSpoken, VEO_SPOKEN_CHUNK_SEC)),
+    initialMethod
+  )
 
   if (!usesExtensionChain) {
     const excerpt = excerptParts?.[0]?.trim() ?? ''
+    const singleRequested = clampOmniDurationForMethod(
+      Math.max(initialTimeline, initialMethod === 'FTV' ? MAX_OMNI_FTV_EXT_SECONDS : MAX_OMNI_VIDEO_CLIP_SECONDS),
+      initialMethod
+    )
     return {
       parts: [
         {
@@ -99,7 +109,7 @@ export function planVeoExtensionChain(
           partCount: 1,
           excerpt,
           method: initialMethod,
-          requestedDurationSeconds: initialTimeline,
+          requestedDurationSeconds: singleRequested,
           timelineSeconds: initialTimeline,
           chainMethod: 'initial',
           estimatedSpokenSeconds: totalSpoken,
@@ -119,13 +129,14 @@ export function planVeoExtensionChain(
 
   const partCount = 1 + extCount
   const parts: VeoChainPartPlan[] = []
+  const initialRequested = clampOmniDurationForMethod(VEO_INITIAL_CLIP_MAX_SEC, initialMethod)
 
   parts.push({
     partIndex: 0,
     partCount,
     excerpt: excerpts[0] ?? '',
     method: initialMethod,
-    requestedDurationSeconds: DEFAULT_VEO_CLIP_DURATION,
+    requestedDurationSeconds: initialRequested,
     timelineSeconds: initialTimeline,
     chainMethod: 'initial',
     estimatedSpokenSeconds: estimateSpokenDurationSeconds(excerpts[0] ?? ''),
@@ -139,7 +150,7 @@ export function planVeoExtensionChain(
       partCount,
       excerpt,
       method: 'EXT',
-      requestedDurationSeconds: DEFAULT_VEO_CLIP_DURATION,
+      requestedDurationSeconds: VEO_EXTENSION_DELTA_SEC,
       timelineSeconds: VEO_EXTENSION_DELTA_SEC,
       chainMethod: 'extension',
       extensionStep: i + 1,

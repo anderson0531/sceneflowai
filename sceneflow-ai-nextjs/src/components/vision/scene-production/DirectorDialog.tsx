@@ -156,7 +156,7 @@ interface AggregatorDiagnosticsState {
   vercelEnv?: string
 }
 
-const VEO_DURATION_OPTIONS = [4, 6, 8, 10] as const
+const VEO_DURATION_OPTIONS = [4, 6, 8, 10, 12, 15] as const
 const KLING_DURATION_OPTIONS = [3, 5, 7, 10, 12, 15] as const
 
 const KLING_SINGLE_PRESETS = [
@@ -1770,7 +1770,11 @@ export const DirectorDialog: React.FC<DirectorDialogProps> = ({
           : nextSource
       if (resolvedNext === 'frame') {
         setUseBeatFrameAsStart(true)
-        setMode(effectiveEndFrameUrl ? 'FRAME_TO_VIDEO' : 'IMAGE_TO_VIDEO')
+        const nextFrameMode = effectiveEndFrameUrl ? 'FRAME_TO_VIDEO' : 'IMAGE_TO_VIDEO'
+        setMode(nextFrameMode)
+        if (nextFrameMode === 'FRAME_TO_VIDEO' && videoProvider === 'vertex') {
+          setDuration((prev) => (prev > 10 ? 10 : prev))
+        }
         syncDialogPromptForTargetMethod('frame', Boolean(effectiveEndFrameUrl))
       } else {
         setUseBeatFrameAsStart(false)
@@ -1787,6 +1791,7 @@ export const DirectorDialog: React.FC<DirectorDialogProps> = ({
       autoResolvedRefs.entries.length,
       segment,
       autoConfig,
+      videoProvider,
       syncDialogPromptForTargetMethod,
     ]
   )
@@ -1939,7 +1944,11 @@ export const DirectorDialog: React.FC<DirectorDialogProps> = ({
                         markSettingsEdited()
                         if (value === 'IMAGE_TO_VIDEO') {
                           setUseBeatFrameAsStart(true)
-                          setMode(effectiveEndFrameUrl ? 'FRAME_TO_VIDEO' : 'IMAGE_TO_VIDEO')
+                          const nextFrameMode = effectiveEndFrameUrl ? 'FRAME_TO_VIDEO' : 'IMAGE_TO_VIDEO'
+                          setMode(nextFrameMode)
+                          if (nextFrameMode === 'FRAME_TO_VIDEO' && videoProvider === 'vertex') {
+                            setDuration((prev) => (prev > 10 ? 10 : prev))
+                          }
                           syncDialogPromptForTargetMethod('frame', Boolean(effectiveEndFrameUrl))
                         } else {
                           setUseBeatFrameAsStart(false)
@@ -1964,6 +1973,7 @@ export const DirectorDialog: React.FC<DirectorDialogProps> = ({
                   onClick={() => {
                     markSettingsEdited()
                     setMode('EXTEND')
+                    setDuration(10)
                   }}
                 >
                   {t('omniMethodContinue')}
@@ -2532,20 +2542,33 @@ export const DirectorDialog: React.FC<DirectorDialogProps> = ({
                     <p className="text-sm text-slate-400">Fixed at 10s for extension (matches auto-extend route)</p>
                   ) : (
                   <div className="flex gap-2">
-                    {durationOptions.map((d) => (
-                      <Button
-                        key={d}
-                        variant={duration === d ? 'default' : 'outline'}
-                        size="sm"
-                        onClick={() => {
-                          markSettingsEdited()
-                          setDuration(d)
-                        }}
-                        className={`flex-1 ${duration === d ? 'bg-indigo-600' : 'bg-slate-800 border-slate-700 text-slate-300'}`}
-                      >
-                        {d}s
-                      </Button>
-                    ))}
+                    {durationOptions.map((d) => {
+                      const isOmniFtvCapBlocked =
+                        videoProvider === 'vertex' &&
+                        mode === 'FRAME_TO_VIDEO' &&
+                        d > 10
+                      return (
+                        <Button
+                          key={d}
+                          variant={duration === d ? 'default' : 'outline'}
+                          size="sm"
+                          disabled={isOmniFtvCapBlocked}
+                          title={
+                            isOmniFtvCapBlocked
+                              ? 'Max 10s for Start+End Frame (FTV) & Extension (EXT)'
+                              : undefined
+                          }
+                          onClick={() => {
+                            if (isOmniFtvCapBlocked) return
+                            markSettingsEdited()
+                            setDuration(d)
+                          }}
+                          className={`flex-1 ${duration === d ? 'bg-indigo-600' : 'bg-slate-800 border-slate-700 text-slate-300'} ${isOmniFtvCapBlocked ? 'opacity-45 cursor-not-allowed' : ''}`}
+                        >
+                          {d}s
+                        </Button>
+                      )
+                    })}
                   </div>
                   )}
                 </div>

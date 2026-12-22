@@ -14,10 +14,16 @@
  */
 
 export interface NarrativeClipTrimInput {
-  /** Raw video duration from Veo/Omni/Kling (typically 8 or 10 seconds). */
+  /** Raw video duration from Veo/Omni/Kling (typically 15s for Omni 1.2 default, or 8s/10s). */
   rawDurationSec: number
   /** Total spoken dialogue/narration duration assigned to this beat/segment. */
   spokenDurationSec?: number
+  /** Actual speech onset (seconds from clip t=0) from post-gen FFmpeg VAD probe. */
+  detectedSpeechStartSec?: number | null
+  /** Actual speech offset (seconds from clip t=0) from post-gen FFmpeg VAD probe. */
+  detectedSpeechEndSec?: number | null
+  /** Optional target dubbed language audio duration for Variable-Trim Master Handles. */
+  languageDubDurationSec?: number | null
   /** Explicit action duration hint when no dialogue is present. */
   actionDurationSec?: number
   /** True when this clip is part of a multi-part Veo EXT continuation chain. */
@@ -41,7 +47,13 @@ export interface NarrativeClipTrimResult {
   trimOutSec: number
   effectiveDurationSec: number
   wasAutoTrimmed: boolean
-  trimReason: 'manual_preserved' | 'ext_chain_locked' | 'dialogue_paced' | 'action_paced' | 'full_clip'
+  trimReason:
+    | 'manual_preserved'
+    | 'ext_chain_locked'
+    | 'vad_speech_paced'
+    | 'dialogue_paced'
+    | 'action_paced'
+    | 'full_clip'
 }
 
 export interface EditorialSegmentTiming {
@@ -143,9 +155,45 @@ export function computeNarrativeClipTrim(
   const leadIn = input.reactionLeadInSec ?? DEFAULT_REACTION_LEAD_IN_SEC
   const trailOut = input.reactionTrailOutSec ?? DEFAULT_REACTION_TRAIL_OUT_SEC
 
-  // 3. Dialogue-paced trim: trim dead air when speech is significantly shorter than the 10s clip
-  if (input.spokenDurationSec != null && input.spokenDurationSec > 0) {
-    const targetDuration = input.spokenDurationSec + leadIn + trailOut
+  // 3a. VAD speech-boundary trim (preferred for 15s unhurried Omni clips with ~1–2s opening lead-in):
+  // Trims cleanly around actual detected audio onset/offset so speech is NEVER truncated, while
+  // letting longer localized dubs expand `trimOutSec` into the unused master handle at 1.0x speed.
+  if (
+    typeof input.detectedSpeechStartSec === 'number' &&
+    typeof input.detectedSpeechEndSec === 'number' &&
+    Number.isFinite(input.detectedSpeechStartSec) &&
+    Number.isFinite(input.detectedSpeechEndSec) &&
+    input.detectedSpeechEndSec > input.detectedSpeechStartSec
+  ) {
+    const trimIn = Math.max(0, input.detectedSpeechStartSec - leadIn)
+    const dubRequiredOut =
+      typeof input.languageDubDurationSec === 'number' && input.languageDubDurationSec > 0
+        ? trimIn + input.languageDubDurationSec + trailOut
+        : 0
+    const vadOut = Math.max(input.detectedSpeechEndSec + trailOut, dubRequiredOut)
+    const clampedOut = Math.max(Math.min(rawDuration, trimIn + minCut), Math.min(rawDuration, vadOut))
+    const isTrimmed = trimIn > 0.15 || clampedOut < rawDuration - 0.25
+    const finalIn = isTrimmed ? trimIn : 0
+    const finalOut = isTrimmed ? clampedOut : rawDuration
+    return {
+      trimInSec: roundMillis(finalIn),
+      trimOutSec: roundMillis(finalOut),
+      effectiveDurationSec: roundMillis(finalOut - finalIn),
+      wasAutoTrimmed: isTrimmed,
+      trimReason: isTrimmed ? 'vad_speech_paced' : 'full_clip',
+    }
+  }
+
+  // 3b. Dialogue-paced trim (fallback when VAD probe is unavailable):
+  // For extended >=12s Omni clips without VAD, reserve a conservative 1.5s speech-onset cushion
+  // so unhurried 0s–2s lead-ins are never chopped off; also honor longer language dubs via handles.
+  const effectiveSpoken = Math.max(
+    input.spokenDurationSec ?? 0,
+    input.languageDubDurationSec ?? 0
+  )
+  if (effectiveSpoken > 0) {
+    const onsetCushion = rawDuration >= 12 ? 1.5 : 0
+    const targetDuration = effectiveSpoken + onsetCushion + leadIn + trailOut
     const clampedOut = Math.max(minCut, Math.min(rawDuration, targetDuration))
     const isTrimmed = clampedOut < rawDuration - 0.25
     return {

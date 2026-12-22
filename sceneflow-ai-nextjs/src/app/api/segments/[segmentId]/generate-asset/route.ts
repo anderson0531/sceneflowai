@@ -68,7 +68,11 @@ import {
   promoteMethodForResolvedRefs,
   type MethodSelectionResult,
 } from '@/lib/vision/intelligentMethodSelection'
-import { getVeoModel } from '@/lib/config/modelConfig'
+import {
+  clampOmniDurationForMethod,
+  getVeoModel,
+  MAX_OMNI_VIDEO_CLIP_SECONDS,
+} from '@/lib/config/modelConfig'
 import type { StemSeparationResult } from '@/lib/audio/stemSeparation'
 import { autoSanitizePrompt } from '@/utils/promptModerator'
 import { isVertexContentPolicyError } from '@/lib/generation/contentPolicy'
@@ -413,14 +417,14 @@ export async function POST(
 
       if (!resolvedTranslatedSpokenLine) {
         const targetDurationSeconds = Math.min(
-          10,
+          14,
           Math.max(
             3,
             typeof duration === 'number' && duration > 0
-              ? duration
+              ? Math.min(14, duration > 10 ? duration - 1 : duration)
               : typeof beat.durationSeconds === 'number' && beat.durationSeconds > 0
-                ? beat.durationSeconds
-                : 10
+                ? Math.min(14, beat.durationSeconds)
+                : 14
           )
         )
         const effectiveLang = langKey || normalizeStreamLanguage(clipLanguage) || 'es'
@@ -619,6 +623,7 @@ export async function POST(
         signageTranslations: resolvedSignageTranslations,
         targetLanguage: langKey,
         includeCaptions: effectiveIncludeCaptions,
+        durationSeconds: typeof duration === 'number' && duration > 0 ? duration : undefined,
       })
       if (composed.guidePrompt) {
         guidePrompt = composed.guidePrompt
@@ -733,6 +738,31 @@ export async function POST(
           // Drop stale/mismatched startFrameUrl BEFORE choosing frame vs reference compilation
           dropStaleStartFrameIfNeeded(beat)
           const initialPromptTarget = resolveTargetMethodForPrompt()
+          const resolveEffectivePromptDuration = (target: {
+            targetMethod: 'reference' | 'frame'
+            hasEndFrame: boolean
+          }): number => {
+            if (resolvedVideoProvider === 'vertex' && preferOmni !== false) {
+              const methodForClamp: 'FTV' | 'EXT' | 'REF' | 'I2V' | 'T2V' =
+                resolvedGenerationMethod === 'EXT'
+                  ? 'EXT'
+                  : target.targetMethod === 'frame'
+                    ? target.hasEndFrame
+                      ? 'FTV'
+                      : 'I2V'
+                    : 'REF'
+              return clampOmniDurationForMethod(
+                typeof duration === 'number' && duration > 0
+                  ? duration
+                  : MAX_OMNI_VIDEO_CLIP_SECONDS,
+                methodForClamp
+              )
+            }
+            return typeof duration === 'number' && duration > 0
+              ? duration
+              : MAX_OMNI_VIDEO_CLIP_SECONDS
+          }
+          const initialPromptDuration = resolveEffectivePromptDuration(initialPromptTarget)
           const compiled = compileBeatVideoPromptFromDirection(
             beat,
             sceneDirection as DetailedSceneDirection | null,
@@ -740,6 +770,8 @@ export async function POST(
               artStyleId,
               targetMethod: initialPromptTarget.targetMethod,
               hasEndFrame: initialPromptTarget.hasEndFrame,
+              durationSeconds: initialPromptDuration,
+              omniMultiShot: omniMultiShot === true,
               previousBeat:
                 activeBeatIndex > 0
                   ? activeBeats[activeBeatIndex - 1]
@@ -796,6 +828,8 @@ export async function POST(
                       : undefined,
                 sceneState: activeBeatIndex >= 0 ? stateLedger[activeBeatIndex] : undefined,
                 ...(musicCue ? { musicCue } : {}),
+                durationSeconds: initialPromptDuration,
+                omniMultiShot: omniMultiShot === true,
                 catalog: buildExpressReferenceCatalog(cachedProject),
               })
               const droppedAfterPreflight =
@@ -807,6 +841,7 @@ export async function POST(
                 prepared.prompt !== englishCompiledPrompt
               ) {
                 const postPreflightTarget = resolveTargetMethodForPrompt()
+                const postPreflightDuration = resolveEffectivePromptDuration(postPreflightTarget)
                 const recompiledPrompt =
                   postPreflightTarget.targetMethod === 'frame'
                     ? compileBeatVideoPromptFromDirection(
@@ -816,6 +851,8 @@ export async function POST(
                           artStyleId,
                           targetMethod: 'frame',
                           hasEndFrame: postPreflightTarget.hasEndFrame,
+                          durationSeconds: postPreflightDuration,
+                          omniMultiShot: omniMultiShot === true,
                           previousBeat:
                             activeBeatIndex > 0
                               ? activeBeats[activeBeatIndex - 1]
@@ -1013,6 +1050,8 @@ export async function POST(
     let methodSelectionResult: MethodSelectionResult | undefined = undefined
     let stemSeparation: StemSeparationResult | undefined = undefined
     let actualVideoDurationSeconds: number | null = null
+    let detectedSpeechStartSec: number | null = null
+    let detectedSpeechEndSec: number | null = null
     let requestedVideoDurationSeconds: number | undefined = undefined
     let generationProvider: 'vertex' | 'fal' | 'kling' | 'aggregator' | undefined
     let fallbackModelFamily: 'kling' | undefined
@@ -1299,6 +1338,8 @@ export async function POST(
       methodSelectionResult = videoResult.methodSelection
       stemSeparation = videoResult.stemSeparation
       actualVideoDurationSeconds = videoResult.actualDurationSeconds ?? null
+      detectedSpeechStartSec = videoResult.detectedSpeechStartSec ?? null
+      detectedSpeechEndSec = videoResult.detectedSpeechEndSec ?? null
       requestedVideoDurationSeconds = videoResult.requestedDurationSeconds
       generationProvider = videoResult.generationProvider
       fallbackModelFamily = videoResult.fallbackModelFamily
@@ -1314,7 +1355,7 @@ export async function POST(
       responseResolution = videoResult.resolution
       responseQualityTier = videoResult.qualityTier
 
-      const billedDuration = requestedVideoDurationSeconds ?? duration ?? 10
+      const billedDuration = requestedVideoDurationSeconds ?? duration ?? 15
       const billedUserId = dbUserId
 
       // Compute final billable credits & COGS from the actual execution provider/model
@@ -1503,6 +1544,8 @@ export async function POST(
       jobId: assetType === 'video' && assetUrl.startsWith('job:') ? assetUrl.replace('job:', '') : undefined,
       requestedDurationSeconds: requestedVideoDurationSeconds,
       actualDurationSeconds: actualVideoDurationSeconds ?? undefined,
+      detectedSpeechStartSec: detectedSpeechStartSec ?? undefined,
+      detectedSpeechEndSec: detectedSpeechEndSec ?? undefined,
       resolution: responseResolution,
       qualityTier: responseQualityTier,
       // Method selection info for UI feedback

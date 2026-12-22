@@ -123,6 +123,81 @@ export function computeDubAudioSpeedForVideo(
   }
 }
 
+/**
+ * Variable-Trim Master Handle alignment for 15s Omni clips:
+ * When English trimmed a 15s master clip down to e.g. 10.5s, a longer Spanish/German/Arabic dub
+ * (e.g. 13.5s) first expands `trimOutSec` into the unused 15s master tail at natural `1.0x` playback
+ * speed — avoiding artificial `0.67x` slow-motion altogether whenever the dub fits inside the master!
+ * Only falls back to `computeSlowVideoRateForDub` when the dub exceeds the full master duration.
+ */
+export function resolveDubTimingStrategy(args: {
+  trimmedPlayableSec: number
+  rawMasterDurationSec: number
+  dubAudioSec: number
+  trimInSec?: number
+  minRate?: number
+}): {
+  strategy: 'fits_trimmed' | 'expand_master_handle' | 'slow_video'
+  effectiveTrimOutSec: number
+  playableVideoSec: number
+  videoPlaybackRate: number
+  stretchedVideoSec: number
+  remainingHoldSec: number
+} {
+  const trimIn = Math.max(0, Number.isFinite(args.trimInSec) ? (args.trimInSec as number) : 0)
+  const rawMaster = Math.max(0, Number.isFinite(args.rawMasterDurationSec) ? args.rawMasterDurationSec : 0)
+  const availableFromTrimIn = Math.max(0, rawMaster - trimIn)
+  const trimmedPlayable = Math.max(
+    0,
+    Math.min(
+      availableFromTrimIn || args.trimmedPlayableSec,
+      Number.isFinite(args.trimmedPlayableSec) ? args.trimmedPlayableSec : 0
+    )
+  )
+  const dubSec = Math.max(0, Number.isFinite(args.dubAudioSec) ? args.dubAudioSec : 0)
+
+  if (dubSec <= trimmedPlayable || trimmedPlayable <= 0) {
+    return {
+      strategy: 'fits_trimmed',
+      effectiveTrimOutSec: Math.round((trimIn + trimmedPlayable) * 1000) / 1000,
+      playableVideoSec: trimmedPlayable,
+      videoPlaybackRate: 1,
+      stretchedVideoSec: trimmedPlayable,
+      remainingHoldSec: 0,
+    }
+  }
+
+  // Expand into unused 15s master handles at natural 1.0x speed before ever slowing down video!
+  if (availableFromTrimIn >= dubSec) {
+    const expandedOut = Math.min(rawMaster, trimIn + dubSec)
+    const playable = expandedOut - trimIn
+    return {
+      strategy: 'expand_master_handle',
+      effectiveTrimOutSec: Math.round(expandedOut * 1000) / 1000,
+      playableVideoSec: Math.round(playable * 1000) / 1000,
+      videoPlaybackRate: 1,
+      stretchedVideoSec: Math.round(playable * 1000) / 1000,
+      remainingHoldSec: 0,
+    }
+  }
+
+  // Dub exceeds even the full raw master duration: expand fully, then apply gentle slow-down
+  const maxPlayable = Math.max(trimmedPlayable, availableFromTrimIn)
+  const slow = computeSlowVideoRateForDub(
+    maxPlayable,
+    dubSec,
+    args.minRate ?? AUTO_SLOW_VIDEO_MIN_RATE
+  )
+  return {
+    strategy: 'slow_video',
+    effectiveTrimOutSec: Math.round((trimIn + maxPlayable) * 1000) / 1000,
+    playableVideoSec: Math.round(maxPlayable * 1000) / 1000,
+    videoPlaybackRate: slow.videoPlaybackRate,
+    stretchedVideoSec: slow.stretchedVideoSec,
+    remainingHoldSec: slow.remainingHoldSec,
+  }
+}
+
 export function mergeLanguageShotConfigs(
   saved?: Record<string, MixerLanguageShotConfig> | null
 ): Record<string, MixerLanguageShotConfig> {
@@ -135,10 +210,22 @@ export function mergeLanguageShotConfigs(
     if (partial.videoPlaybackRate !== undefined) {
       next.videoPlaybackRate = clampVideoPlaybackRate(partial.videoPlaybackRate)
     }
+    if (
+      typeof partial.videoTrimOutSec === 'number' &&
+      Number.isFinite(partial.videoTrimOutSec) &&
+      partial.videoTrimOutSec > 0
+    ) {
+      next.videoTrimOutSec = Math.round(partial.videoTrimOutSec * 1000) / 1000
+    }
     if (typeof partial.signageText === 'string' && partial.signageText.trim()) {
       next.signageText = partial.signageText.trim()
     }
-    if (next.method || next.videoPlaybackRate !== undefined || next.signageText) {
+    if (
+      next.method ||
+      next.videoPlaybackRate !== undefined ||
+      next.videoTrimOutSec !== undefined ||
+      next.signageText
+    ) {
       out[segmentId] = next
     }
   }

@@ -260,7 +260,7 @@ export interface UnifiedGenerationConfig {
   // Video-specific settings (for video-clip mode)
   videoSettings?: {
     method: VideoGenerationMethod
-    duration: 4 | 6 | 8 | 10
+    duration: 4 | 6 | 8 | 10 | 12 | 15
     aspectRatio: '16:9' | '9:16'
     resolution: '720p' | '1080p'
     startFrameUrl?: string | null
@@ -334,7 +334,7 @@ export interface VideoGenerationConfig {
   // Video parameters
   aspectRatio: '16:9' | '9:16'
   resolution: '360p' | '720p' | '1080p' | '4k' | '4K'
-  duration: number            // 4, 6, 8, or 10 seconds
+  duration: number            // 4, 6, 8, 10, 12, or 15 seconds (FTV/EXT max 10s)
   frameRate?: 24 | 30
   thinkingLevel?: 'minimal' | 'low' | 'medium' | 'high'
   /** Omni cinematic multi-shot on Standard take (not Kling storyboard). */
@@ -567,6 +567,10 @@ export interface SceneSegmentTake {
   stemSeparation?: StemSeparationState
   resolution?: '360p' | '720p' | '1080p' | '4k' | '4K'
   qualityTier?: 'fast' | 'premium'
+  /** Post-gen FFmpeg VAD speech onset (seconds from t=0) for speech-anchored editorial trimming. */
+  detectedSpeechStartSec?: number
+  /** Post-gen FFmpeg VAD speech offset (seconds from t=0) for speech-anchored editorial trimming. */
+  detectedSpeechEndSec?: number
 }
 
 export interface SceneSegmentReferences {
@@ -810,6 +814,10 @@ export interface SceneSegment {
   videoTrimInSec?: number | null
   /** Seconds into source MP4 where beat playback ends (omit = end of file). Null clears a stored trim. */
   videoTrimOutSec?: number | null
+  /** Post-gen FFmpeg VAD speech onset (seconds from clip t=0) for speech-anchored auto-trim. */
+  detectedSpeechStartSec?: number | null
+  /** Post-gen FFmpeg VAD speech offset (seconds from clip t=0) for speech-anchored auto-trim. */
+  detectedSpeechEndSec?: number | null
 
   // ===========================================================================
   // Lean Multi-Language (LML) Elastic Segment Fields
@@ -1832,6 +1840,8 @@ export interface MixerLanguageShotConfig {
   method?: LanguageShotMethod
   /** Picture speed for this language only. 0.5–1.5. Absent means 1. */
   videoPlaybackRate?: number
+  /** Per-language non-destructive trim-out override (Variable-Trim Master Handle expansion on 15s clips). */
+  videoTrimOutSec?: number
   /** Optional localized signage / on-screen text override when regenerating this shot. */
   signageText?: string
   /** When true, intentionally include burned-in captions in the clip prompt (default false). */

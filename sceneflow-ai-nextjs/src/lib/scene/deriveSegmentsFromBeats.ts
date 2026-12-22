@@ -572,11 +572,11 @@ function beatToSegment(
   const duration =
     opts.duration ??
     (beat.kind === 'action'
-      ? 8
+      ? 15
       : snapToKlingDuration(
           typeof beat.durationSeconds === 'number' && beat.durationSeconds > 0
             ? beat.durationSeconds
-            : estimateSpokenDurationSeconds(spokenText) || 8
+            : estimateSpokenDurationSeconds(spokenText) || 15
         ))
   const endTime = startTime + duration
 
@@ -644,6 +644,7 @@ function beatToSegment(
       ? compileBeatVideoPromptFromDirection(beat, opts.sceneDirection, {
           ...(opts.spokenExcerpt ? { excerpt: opts.spokenExcerpt } : {}),
           continuesSameLine: opts.veoTimelineContinuation ?? false,
+          durationSeconds: duration,
         }).prompt
       : buildVideoPrompt(beat, spokenText)
 
@@ -1141,6 +1142,8 @@ export function mergeDerivedSegmentsWithExisting(
       watermarkCropPercent: match.watermarkCropPercent ?? seg.watermarkCropPercent,
       videoTrimInSec: match.videoTrimInSec ?? seg.videoTrimInSec,
       videoTrimOutSec: match.videoTrimOutSec ?? seg.videoTrimOutSec,
+      detectedSpeechStartSec: match.detectedSpeechStartSec ?? seg.detectedSpeechStartSec,
+      detectedSpeechEndSec: match.detectedSpeechEndSec ?? seg.detectedSpeechEndSec,
       // Derived rows are the included beats. A false left from when this beat
       // was excluded must not hide it in the Mixer again.
       mixerBeatIncluded:

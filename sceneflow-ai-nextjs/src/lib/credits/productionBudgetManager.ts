@@ -152,7 +152,7 @@ export function getVideoUnitCost(
   options?: VideoUnitCostOptions
 ): number {
   if (quality === 'none') return 0
-  const duration = Math.min(15, Math.max(3, Math.round(segmentDurationSec) || 10))
+  const duration = Math.min(15, Math.max(3, Math.round(segmentDurationSec) || 15))
   const engine: BudgetVideoEngineId = options?.engine ?? 'vertex_omni'
   const referenceImageCount = Math.max(0, Math.round(options?.referenceImageCount ?? 0))
   const audio = options?.audio ?? true

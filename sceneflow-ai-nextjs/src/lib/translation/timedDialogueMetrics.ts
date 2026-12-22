@@ -269,17 +269,17 @@ export function analyzeDialogueCadence(sourceText: string): DialogueCadenceAnaly
 
 export function computeTargetSyllableWindow(
   sourceText: string,
-  targetDurationSeconds: number = 10.0,
+  targetDurationSeconds: number = 14.0,
   targetLanguage: string = 'es',
   explicitMaxSyllables?: number
 ): TargetSyllableWindow {
   const dur = Math.min(
-    12,
+    14,
     Math.max(
       2,
       Number.isFinite(targetDurationSeconds) && targetDurationSeconds > 0
         ? targetDurationSeconds
-        : 10.0
+        : 14.0
     )
   )
   const analysis = analyzeDialogueCadence(sourceText)
@@ -331,7 +331,7 @@ export function buildTimedDialogueUserPrompt(args: {
   const languageName = getLanguageName(args.targetLanguage) || args.targetLanguage
   const window = computeTargetSyllableWindow(
     source,
-    args.targetDurationSeconds ?? 10.0,
+    args.targetDurationSeconds ?? 14.0,
     args.targetLanguage,
     args.maxTargetSyllables
   )

@@ -68,13 +68,31 @@ export interface PostVideoClipGateInput {
   videoPrompt: string
   negativePrompt?: string
   mode?: 'FTV' | 'I2V' | 'T2V' | 'EXT' | 'REF'
+  /** Actual or requested clip duration in seconds (default: 15 when 4 frames provided, else 10). */
+  durationSeconds?: number
   sampledFrames: {
     startFrame: { base64: string; mimeType?: string }
     midFrame: { base64: string; mimeType?: string }
+    /** Optional 3rd interior sample (~67% of duration, e.g. t=10s on a 15s clip) to catch late-clip drift/cuts. */
+    lateMidFrame?: { base64: string; mimeType?: string }
     endFrame: { base64: string; mimeType?: string }
   }
   /** Minimum temporal quality score (0–100) to accept the clip (default: 75). */
   passThreshold?: number
+}
+
+/**
+ * Compute proportional Stage 2 Critic frame sampling timestamps for any clip duration.
+ * - 4-frame mode (default for >10s Omni clips): 10%, 37%, 67%, 93% (e.g., 1.5s, 5.5s, 10.0s, 14.0s at 15s)
+ * - 3-frame mode (<=10s clips): 10%, 50%, 90% (e.g., 1.0s, 5.0s, 9.0s at 10s)
+ */
+export function computeCriticSampleTimestamps(
+  durationSeconds: number = 15,
+  fourFrame: boolean = durationSeconds > 10
+): number[] {
+  const dur = Number.isFinite(durationSeconds) && durationSeconds > 0 ? durationSeconds : 10
+  const ratios = fourFrame ? [0.1, 0.37, 0.67, 0.93] : [0.1, 0.5, 0.9]
+  return ratios.map((r) => Math.round(dur * r * 10) / 10)
 }
 
 export interface PostVideoClipGateResult {
@@ -258,31 +276,54 @@ Return ONLY valid JSON:
 }
 
 /**
- * Stage 2: Evaluate 3 sampled frames (start, middle, end) from a generated 10s video clip
- * and automatically synthesize an executable RetakePlan if temporal artifacts occur.
+ * Stage 2: Evaluate 3 or 4 proportionally sampled frames across a generated video clip
+ * (e.g. 10%/37%/67%/93% on 15s Omni clips) and synthesize an executable RetakePlan
+ * if temporal morphing, identity drift, unwanted mid-clip cuts, or frozen motion occur.
  */
 export async function evaluatePostVideoClipGate(
   input: PostVideoClipGateInput
 ): Promise<PostVideoClipGateResult> {
   const threshold = input.passThreshold ?? 75
   const mode = input.mode ?? 'I2V'
+  const hasFourthFrame = Boolean(input.sampledFrames.lateMidFrame?.base64)
+  const durationSec = input.durationSeconds ?? (hasFourthFrame ? 15 : 10)
+  const timestamps = computeCriticSampleTimestamps(durationSec, hasFourthFrame)
 
   const parts: Array<{ inlineData?: { data: string; mimeType: string }; text?: string }> = [
-    { text: 'FRAME 1 (t=1.0s — Start of 10s video clip):' },
+    { text: `FRAME 1 (t=${timestamps[0].toFixed(1)}s — Start of ${durationSec}s video clip):` },
     {
       inlineData: {
         data: input.sampledFrames.startFrame.base64,
         mimeType: input.sampledFrames.startFrame.mimeType || 'image/jpeg',
       },
     },
-    { text: 'FRAME 2 (t=5.0s — Midpoint of 10s video clip):' },
+    {
+      text: `FRAME 2 (t=${timestamps[1].toFixed(1)}s — ${hasFourthFrame ? 'Early-Mid' : 'Midpoint'} of ${durationSec}s video clip):`,
+    },
     {
       inlineData: {
         data: input.sampledFrames.midFrame.base64,
         mimeType: input.sampledFrames.midFrame.mimeType || 'image/jpeg',
       },
     },
-    { text: 'FRAME 3 (t=9.0s — End of 10s video clip):' },
+  ]
+
+  if (hasFourthFrame && input.sampledFrames.lateMidFrame) {
+    parts.push(
+      { text: `FRAME 3 (t=${timestamps[2].toFixed(1)}s — Late-Mid of ${durationSec}s video clip):` },
+      {
+        inlineData: {
+          data: input.sampledFrames.lateMidFrame.base64,
+          mimeType: input.sampledFrames.lateMidFrame.mimeType || 'image/jpeg',
+        },
+      }
+    )
+  }
+
+  const endFrameIndex = hasFourthFrame ? 4 : 3
+  const endTimestamp = timestamps[timestamps.length - 1]
+  parts.push(
+    { text: `FRAME ${endFrameIndex} (t=${endTimestamp.toFixed(1)}s — End of ${durationSec}s video clip):` },
     {
       inlineData: {
         data: input.sampledFrames.endFrame.base64,
@@ -291,14 +332,14 @@ export async function evaluatePostVideoClipGate(
     },
     {
       text: `You are an autonomous Post-Video Temporal Quality Critic for a 60-minute episodic production.
-Evaluate FRAME 1, FRAME 2, and FRAME 3 sampled across a 10-second generated video clip (mode: ${mode}).
+Evaluate FRAME 1 through FRAME ${endFrameIndex} sampled across a ${durationSec}-second generated video clip (mode: ${mode}).
 Original Video Prompt: "${input.videoPrompt}"
 
-Inspect for temporal defects across the 3 frames:
-- "morphing": faces, hands, or background geometry melt or morph between Frame 1 and Frame 3
-- "frozen": zero meaningful motion across all 3 frames
-- "identity_drift": character transforms into a different person by Frame 3
-- "stable": consistent character identity, plausible motion, and clean cinematography
+Inspect for temporal defects across all ${endFrameIndex} frames:
+- "morphing": faces, hands, or background geometry melt, morph, or suffer hallucinated prop/action artifacts by Frame ${endFrameIndex} (including unwanted mid-clip editorial cuts or late-clip ghost mouth movement)
+- "frozen": zero meaningful motion across all ${endFrameIndex} frames
+- "identity_drift": character transforms into a different person by Frame ${endFrameIndex}
+- "stable": consistent character identity, plausible continuous motion, and clean cinematography across all ${durationSec}s
 
 If temporalScore < ${threshold}, also populate retakePlan fields so the pipeline can automatically re-shoot the clip.
 
@@ -315,8 +356,8 @@ Return ONLY valid JSON:
   "changesSummary": [{ "category": "Motion", "change": "string", "rationale": "string" }],
   "retakeSummary": "one-sentence summary"
 }`,
-    },
-  ]
+    }
+  )
 
   const visionResult = await generateWithVision(parts, {
     model: getGeminiTextModel('flash'),

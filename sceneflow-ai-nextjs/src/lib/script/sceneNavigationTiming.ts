@@ -1,11 +1,12 @@
 /**
- * Scene-navigator timing. Each active beat is one 10-second clip.
- * Script planning still uses AVG_BEAT_SECONDS (8) elsewhere.
+ * Scene-navigator timing. Each active beat is one 15-second Omni 1.2 Flash clip
+ * (240 active beats = 60:00 exact clock, matching AVG_BEAT_SECONDS = 15).
+ * Legacy 8s/10s scenes may specify `navigationSecondsPerBeat` on the scene record.
  */
 
 import { getSceneBeats, isBeatExcluded } from '@/lib/script/beatMigration'
 
-export const NAVIGATION_SECONDS_PER_BEAT = 10
+export const NAVIGATION_SECONDS_PER_BEAT = 15
 
 export interface SceneNavigationMark {
   index: number
@@ -67,7 +68,13 @@ export function sceneNavigationDurationSeconds(
     const declared = typeof scene?.duration === 'number' && scene.duration > 0 ? scene.duration : 0
     return Math.round(declared)
   }
-  return activeBeats.length * NAVIGATION_SECONDS_PER_BEAT
+  const legacyPerBeat =
+    typeof scene?.navigationSecondsPerBeat === 'number' &&
+    Number.isFinite(scene.navigationSecondsPerBeat) &&
+    scene.navigationSecondsPerBeat > 0
+      ? scene.navigationSecondsPerBeat
+      : NAVIGATION_SECONDS_PER_BEAT
+  return activeBeats.length * legacyPerBeat
 }
 
 /** Clock label `m:ss` with floored seconds. */

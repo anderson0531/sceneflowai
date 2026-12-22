@@ -19,6 +19,11 @@ export type PromptConsistencyIssueCode =
   | 'multi_subject_pronoun_corruption'
   | 'celebrity_casting_buzzword'
   | 'still_temporal_sequence'
+  | 'missing_single_shot_lock'
+  | 'missing_post_speech_closure'
+  | 'open_ended_action_verb'
+  | 'temporal_vacuum_risk'
+  | 'unbounded_camera_motion'
 
 export interface PromptConsistencyIssue {
   code: PromptConsistencyIssueCode
@@ -91,10 +96,24 @@ const STATE_PARADOX_RULES: Array<{
 const CELEBRITY_CASTING_BUZZWORD_RE =
   /\b(?:hollywood\s+(?:star|actor|actress|leading\s+(?:man|lady))|movie\s+star\s+(?:looks?|face|charisma)|celebrity\s+(?:looks?|likeness|vibe)|a-list\s+(?:actor|actress|star)|looks?\s+like\s+[A-Z][a-z]+\s+[A-Z][a-z]+)\b/gi
 
+const OPEN_ENDED_IMPROV_VERB_RE =
+  /\b(?:looks?\s+around|various\s+gestures?|interacts?\s+with\s+(?:things|objects|the\s+room|surroundings)|continues?\s+(?:talking|moving|speaking)|moves?\s+about|reacts?\s+naturally|gestures?\s+expressively)\b/i
+
+const DYNAMIC_CAMERA_DIRECTIVE_RE =
+  /\bCamera:\s*([^.!?]+)(?=[.!?]|$)/i
+
+const CAMERA_MOTION_ACTIVE_RE =
+  /\b(?:dolly|push[- ]?in|pull[- ]?back|track(?:ing|s)?|orbit|pan(?:ning|s)?|tilt(?:ing|s)?|crane|zoom|handheld\s+follow|steadicam|arc(?:ing|s)?)\b/i
+
+const CAMERA_PACE_SETTLE_RE =
+  /\b(?:slow|steady|gentle|smooth|gradual|decelerat|settl|easing|subtle|locked[- ]?off|static)\b/i
+
 export function lintShotPromptConsistency(input: {
   prompt: string
   assetKind: 'still' | 'clip'
   durationSec?: number
+  omniMultiShot?: boolean
+  hasDialogue?: boolean
 }): PromptConsistencyLintResult {
   const original = (input.prompt || '').trim()
   if (!original) {
@@ -150,10 +169,10 @@ export function lintShotPromptConsistency(input: {
     }
   }
 
-  // 3. Identical 0s-2s Start frame and 8s-10s End frame on 10s clips
+  // 3. Identical Start frame and End frame on timed clips (10s / 12s / 15s)
   if (input.assetKind === 'clip') {
     const startMatch = sanitized.match(/\b0s[–-]2s\s*\(Start frame\):\s*([^.]+)\./i)
-    const endMatch = sanitized.match(/\b8s[–-]10s\s*\(End frame\):\s*([^.]+)\./i)
+    const endMatch = sanitized.match(/\b\d+s[–-]\d+s\s*\(End frame\):\s*(?:End on:\s*)?([^.]+)\./i)
     if (
       startMatch?.[1] &&
       endMatch?.[1] &&
@@ -162,21 +181,21 @@ export function lintShotPromptConsistency(input: {
       issues.push({
         code: 'identical_start_end_frame',
         severity: 'error',
-        message: 'Start frame (0s–2s) and End frame (8s–10s) describe the exact same frozen instant, causing clip freeze or snap-back.',
+        message: 'Start frame (0s–2s) and End frame describe the exact same frozen instant, causing clip freeze or snap-back.',
         matchedText: endMatch[0],
         suggestedFix: 'Remove the duplicated End frame clause or specify the distinct resting state after the primary action completes.',
       })
       sanitized = sanitized.replace(endMatch[0], '')
     }
 
-    // 4. Action overload in 10s clip (>3 chained temporal transitions)
+    // 4. Action overload in clip (>3 chained temporal transitions)
     const chainMarkers = sanitized.match(/\b(?:and then|then\s+(?:he|she|they|it|person)|next,|afterward[s]?,|finally,)\b/gi)
     if ((chainMarkers?.length ?? 0) >= 3) {
       issues.push({
         code: 'ten_second_action_overload',
         severity: 'warning',
-        message: `10s clip chains ${chainMarkers!.length + 1} sequential actions, which degrades physics permanence after second 5.`,
-        suggestedFix: 'Focus the 10s clip on 1 primary physical action + 1 continuous camera movement + subtle ambient motion.',
+        message: `Clip chains ${chainMarkers!.length + 1} sequential actions, which degrades physics permanence and increases hallucinations.`,
+        suggestedFix: 'Focus the clip on 1 primary physical action + 1 continuous camera movement + subtle ambient motion.',
       })
     }
 
@@ -188,6 +207,92 @@ export function lintShotPromptConsistency(input: {
         message: 'Two-shot prompt contains generic "the subject\'s" pronoun replacement alongside person [2], obscuring who performs each action.',
         suggestedFix: 'Preserve character-specific pronouns (his/her) or explicit person [1]/person [2] tokens in multi-character shots.',
       })
+    }
+
+    // 5b. Open-ended improv verbs that invite Omni to hallucinate invented actions
+    const openVerbMatch = sanitized.match(OPEN_ENDED_IMPROV_VERB_RE)
+    if (openVerbMatch) {
+      issues.push({
+        code: 'open_ended_action_verb',
+        severity: 'warning',
+        message: `Prompt uses vague improv-inviting phrase ("${openVerbMatch[0]}"), which increases model action hallucinations.`,
+        matchedText: openVerbMatch[0],
+        suggestedFix: 'Replace vague verbs with concrete micro-choreography (specific gaze target, hand contact, posture, and breath).',
+      })
+    }
+
+    const durationSec = input.durationSec ?? 10
+    const isExtendedClip = durationSec > 10
+    const hasSpokenDialogue =
+      input.hasDialogue === true ||
+      /\b(?:speaks\b[^"]*"|The only spoken line is:\s*")/i.test(sanitized)
+
+    // 5c. Extended (>10s) single-shot anti-cut lock (suppresses Omni 1.2's multi-shot cut prior)
+    if (
+      isExtendedClip &&
+      input.omniMultiShot !== true &&
+      !/\bsingle continuous unbroken shot\b|\bno editorial cuts\b/i.test(sanitized)
+    ) {
+      const targetSec = Math.round(durationSec)
+      issues.push({
+        code: 'missing_single_shot_lock',
+        severity: 'warning',
+        message: `${targetSec}s single-shot clip lacks an explicit anti-cut lock, risking spontaneous mid-clip cuts.`,
+        suggestedFix: `Append single continuous unbroken shot lock for 0s to ${targetSec}s.`,
+      })
+      sanitized = `${sanitized.replace(/\.+$/, '')}. Single continuous unbroken shot from 0s to ${targetSec}s — no editorial cuts, no angle switches, no sudden scene changes.`
+    }
+
+    // 5d. Extended (>10s) dialogue post-speech mouth-closed closure (prevents ghost speech / mumbling)
+    if (
+      isExtendedClip &&
+      hasSpokenDialogue &&
+      !/\bmouth(?:s)?\s+closes?\s+completely\b|\bstays?\s+silent\s+for\s+the\s+remainder\b/i.test(sanitized)
+    ) {
+      issues.push({
+        code: 'missing_post_speech_closure',
+        severity: 'warning',
+        message: 'Extended dialogue clip lacks explicit post-speech mouth-closed closure, risking ghost talking in the tail.',
+        suggestedFix: 'Append explicit post-speech mouth-closed silent reaction hold.',
+      })
+      sanitized = `${sanitized.replace(/\.+$/, '')}. Immediately after the final word, speaker's mouth closes completely and stays silent for the remainder of the clip while holding anchored posture and ambient stillness.`
+    }
+
+    // 5e. Temporal vacuum risk on extended (>10s) clips with sparse action or no closing settle state
+    if (isExtendedClip) {
+      const wordCount = original.split(/\s+/).filter(Boolean).length
+      const hasTerminalAnchor =
+        /\b(?:End frame|End on|Settle naturally|Arrive naturally|closing state|Silent reaction|anchored posture)\b/i.test(
+          original
+        )
+      if (wordCount < 25 || !hasTerminalAnchor) {
+        issues.push({
+          code: 'temporal_vacuum_risk',
+          severity: 'warning',
+          message: `${Math.round(durationSec)}s clip prompt is sparse (${wordCount} words) or lacks a closing settle state, increasing action-vacuum hallucinations in seconds 9–${Math.round(durationSec)}.`,
+          suggestedFix: 'Specify concrete opening state, single primary action/delivery, and settled closing posture + ambient stillness.',
+        })
+      }
+
+      // 5f. Unbounded camera motion on extended clips (prevents overshoot / geometry clipping by second 12)
+      const camMatch = sanitized.match(DYNAMIC_CAMERA_DIRECTIVE_RE)
+      if (
+        camMatch?.[1] &&
+        CAMERA_MOTION_ACTIVE_RE.test(camMatch[1]) &&
+        !CAMERA_PACE_SETTLE_RE.test(camMatch[1])
+      ) {
+        issues.push({
+          code: 'unbounded_camera_motion',
+          severity: 'warning',
+          message: `Extended clip camera directive ("${camMatch[1].trim()}") lacks pace/deceleration bounds.`,
+          matchedText: camMatch[0],
+          suggestedFix: 'Add slow, steady pace and smooth deceleration into the closing framing.',
+        })
+        sanitized = sanitized.replace(
+          camMatch[0],
+          `Camera: slow, steady ${camMatch[1].trim()}, decelerating smoothly into the closing framing`
+        )
+      }
     }
   }
 

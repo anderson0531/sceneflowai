@@ -62,11 +62,18 @@ import {
 } from '@/lib/video/normalizeReferenceImages'
 import type { LocationReference } from '@/types/visionReferences'
 import type { VisualReference } from '@/types/visionReferences'
-import { optimizeStandardOmniSettings } from '@/lib/intelligence/standard-shot-settings'
-import { isOmniInteractionContinuationRef } from '@/lib/config/modelConfig'
+import {
+  optimizeStandardOmniSettings,
+  STANDARD_TAKE_DURATION_SECONDS,
+} from '@/lib/intelligence/standard-shot-settings'
+import {
+  clampOmniDurationForMethod,
+  isOmniInteractionContinuationRef,
+} from '@/lib/config/modelConfig'
+import { estimateSpokenDurationSeconds } from '@/lib/scene/dialogueSegmentSplit'
 import { resolveShotClipRoute } from '@/lib/video/resolveShotClipRoute'
 
-export { STANDARD_TAKE_DURATION_SECONDS } from '@/lib/intelligence/standard-shot-settings'
+export { STANDARD_TAKE_DURATION_SECONDS }
 
 /** Scene script + audio fields used to auto-build Veo guide text for batch generate */
 export type SegmentGuideContext = {
@@ -1058,7 +1065,7 @@ export function buildDraftVideoGenerationConfig(
 
   const dialogueText = segment.dialogueLines?.map((d) => d.line).join(' ') || ''
   const spokenEstimate = dialogueText.trim()
-    ? Math.ceil(dialogueText.split(/\s+/).length / 2.5)
+    ? Math.ceil(estimateSpokenDurationSeconds(dialogueText))
     : undefined
 
   const optimized = optimizeStandardOmniSettings({
@@ -1382,7 +1389,7 @@ export function buildConsolidatedTakeConfig(
     segment.dialoguePortion?.excerpt ||
     (beat?.kind === 'dialogue' ? beat.line || '' : '')
   const spokenEstimate = dialogueText.trim()
-    ? Math.ceil(dialogueText.split(/\s+/).length / 2.5)
+    ? Math.ceil(estimateSpokenDurationSeconds(dialogueText))
     : undefined
   const extVeoRef = isContinuation
     ? resolveVeoRefForExtension(allSegments, segment)
@@ -1392,7 +1399,7 @@ export function buildConsolidatedTakeConfig(
     ? 10
     : savedConfig?.approvalStatus === 'user-approved' && savedConfig.duration
       ? savedConfig.duration
-      : autoConfig.duration || 10
+      : autoConfig.duration || STANDARD_TAKE_DURATION_SECONDS
 
   const shotRoute = resolveShotClipRoute({
     requestedSourceMethod: requestedRouteMethod,
@@ -1477,11 +1484,42 @@ export function buildConsolidatedTakeConfig(
     fullScene?.detailedDirection ??
     null) || null) as DetailedSceneDirection | null
 
+  const optimized = optimizeStandardOmniSettings({
+    segment,
+    sceneHeading: guideContext?.scene?.heading,
+    sceneAction: guideContext?.scene?.action,
+    sceneNumber: guideContext?.sceneIndex,
+    ingredientCount: effectiveMethod === 'REF' ? refCount : 0,
+    spokenDurationSeconds: spokenEstimate,
+    isContinuation,
+    hasOmniInteractionRef: isOmniInteractionContinuationRef(extVeoRef),
+  })
+
+  const rawDuration =
+    takeMode === 'standard' && (!shotRoute.preferOmni || requestedRouteMethod === 'auto')
+      ? shotRoute.duration
+      : rawDurationForRoute
+  const snappedDuration =
+    takeMode === 'standard' && !shotRoute.preferOmni
+      ? shotRoute.duration
+      : snapDuration
+        ? snapDuration(rawDuration, takeMode === 'creative', quality)
+        : takeMode === 'creative'
+          ? Math.min(15, Math.max(3, Math.round(rawDuration)))
+          : clampOmniDurationForMethod(rawDuration, effectiveMethod)
+  const duration =
+    takeMode === 'standard' && shotRoute.preferOmni
+      ? clampOmniDurationForMethod(snappedDuration, effectiveMethod)
+      : snappedDuration
+
   const compiledForMethod = beat
     ? compileBeatVideoPromptFromDirection(beat, sceneDirection, {
         ...(artStyleId ? { artStyleId } : {}),
         targetMethod,
         hasEndFrame: Boolean(effectiveMethod === 'FTV' && effectiveEndFrameUrl),
+        durationSeconds: duration,
+        omniMultiShot:
+          takeMode === 'standard' && shotRoute.preferOmni ? optimized.omniMultiShot : undefined,
         previousBeat:
           activeBeatIndex > 0
             ? activeBeats[activeBeatIndex - 1]
@@ -1522,36 +1560,6 @@ export function buildConsolidatedTakeConfig(
       savedConfig?.prompt ||
       autoConfig.visualPrompt
   }
-
-  const optimized = optimizeStandardOmniSettings({
-    segment,
-    sceneHeading: guideContext?.scene?.heading,
-    sceneAction: guideContext?.scene?.action,
-    sceneNumber: guideContext?.sceneIndex,
-    ingredientCount: effectiveMethod === 'REF' ? refCount : 0,
-    spokenDurationSeconds: spokenEstimate,
-    isContinuation,
-    hasOmniInteractionRef: isOmniInteractionContinuationRef(extVeoRef),
-  })
-
-  const rawDuration =
-    takeMode === 'standard' && (!shotRoute.preferOmni || requestedRouteMethod === 'auto')
-      ? shotRoute.duration
-      : rawDurationForRoute
-  const duration =
-    takeMode === 'standard' && !shotRoute.preferOmni
-      ? shotRoute.duration
-      : snapDuration
-        ? snapDuration(rawDuration, takeMode === 'creative', quality)
-        : takeMode === 'creative'
-          ? Math.min(15, Math.max(3, Math.round(rawDuration)))
-          : rawDuration <= 5
-            ? 4
-            : rawDuration <= 7
-              ? 6
-              : rawDuration <= 9
-                ? 8
-                : 10
 
   const effectiveResolution =
     quality != null

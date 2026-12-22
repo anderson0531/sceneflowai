@@ -147,6 +147,7 @@ import {
   computeDubAudioSpeedForVideo,
   computeSlowVideoRateForDub,
   presentSegmentForShotMethod,
+  resolveDubTimingStrategy,
   resolveLanguageShotMethod,
   resolveShotVideoPlaybackRate,
   videoWallDurationSec,
@@ -3845,23 +3846,34 @@ export function SceneProductionMixer({
       const seg = mixerBeatSegments.find((s) => s.segmentId === segmentId)
       if (!seg) return
       const sourceDur = resolveSegmentSourceDurationSec(seg, measuredSegmentDurations[segmentId])
-      const playableSec = resolveVideoTrimWindow(seg, sourceDur).playableSec
+      const trimWin = resolveVideoTrimWindow(seg, sourceDur)
       const dubSec = dubAudioBySegmentId[segmentId]?.effectiveSec ?? 0
-      const { videoPlaybackRate, stretchedVideoSec } = computeSlowVideoRateForDub(
-        playableSec,
-        dubSec,
-        AUTO_SLOW_VIDEO_MIN_RATE
-      )
+      const plan = resolveDubTimingStrategy({
+        trimmedPlayableSec: trimWin.playableSec,
+        rawMasterDurationSec: sourceDur,
+        trimInSec: trimWin.inSec,
+        dubAudioSec: dubSec,
+        minRate: AUTO_SLOW_VIDEO_MIN_RATE,
+      })
       setLanguageShotConfigs((prev) => ({
         ...prev,
         [segmentId]: {
           ...prev[segmentId],
-          videoPlaybackRate,
+          videoPlaybackRate: plan.videoPlaybackRate,
+          ...(plan.strategy === 'expand_master_handle' || plan.strategy === 'slow_video'
+            ? { videoTrimOutSec: plan.effectiveTrimOutSec }
+            : {}),
         },
       }))
-      toast.success(
-        `Shot video speed set to ${Math.round(videoPlaybackRate * 100)}% (${playableSec.toFixed(1)}s → ${stretchedVideoSec.toFixed(1)}s)`
-      )
+      if (plan.strategy === 'expand_master_handle') {
+        toast.success(
+          `Expanded master handle to ${plan.playableVideoSec.toFixed(1)}s at 100% speed (no slow-mo needed)`
+        )
+      } else {
+        toast.success(
+          `Shot video speed set to ${Math.round(plan.videoPlaybackRate * 100)}% (${plan.playableVideoSec.toFixed(1)}s → ${plan.stretchedVideoSec.toFixed(1)}s)`
+        )
+      }
     },
     [isEnglish, mixerBeatSegments, measuredSegmentDurations, dubAudioBySegmentId]
   )
@@ -3902,7 +3914,8 @@ export function SceneProductionMixer({
         setLanguageShotConfigs((prev) => {
           const next = { ...prev }
           mixerBeatSegments.forEach((seg) => {
-            next[seg.segmentId] = { ...next[seg.segmentId], videoPlaybackRate: 1 }
+            const { videoTrimOutSec: _clearTrimOut, ...rest } = next[seg.segmentId] ?? {}
+            next[seg.segmentId] = { ...rest, videoPlaybackRate: 1 }
           })
           return next
         })
@@ -3927,16 +3940,21 @@ export function SceneProductionMixer({
               seg,
               measuredSegmentDurations[seg.segmentId]
             )
-            const playableSec = resolveVideoTrimWindow(seg, sourceDur).playableSec
+            const trimWin = resolveVideoTrimWindow(seg, sourceDur)
             const dubSec = dubAudioBySegmentId[seg.segmentId]?.effectiveSec ?? 0
-            const { videoPlaybackRate } = computeSlowVideoRateForDub(
-              playableSec,
-              dubSec,
-              minRate
-            )
+            const plan = resolveDubTimingStrategy({
+              trimmedPlayableSec: trimWin.playableSec,
+              rawMasterDurationSec: sourceDur,
+              trimInSec: trimWin.inSec,
+              dubAudioSec: dubSec,
+              minRate,
+            })
             next[seg.segmentId] = {
               ...next[seg.segmentId],
-              videoPlaybackRate,
+              videoPlaybackRate: plan.videoPlaybackRate,
+              ...(plan.strategy === 'expand_master_handle' || plan.strategy === 'slow_video'
+                ? { videoTrimOutSec: plan.effectiveTrimOutSec }
+                : {}),
             }
           })
           return next
@@ -3963,7 +3981,8 @@ export function SceneProductionMixer({
         setLanguageShotConfigs((prev) => {
           const next = { ...prev }
           mixerBeatSegments.forEach((seg) => {
-            next[seg.segmentId] = { ...next[seg.segmentId], videoPlaybackRate: 1 }
+            const { videoTrimOutSec: _clearTrimOut, ...rest } = next[seg.segmentId] ?? {}
+            next[seg.segmentId] = { ...rest, videoPlaybackRate: 1 }
           })
           return next
         })

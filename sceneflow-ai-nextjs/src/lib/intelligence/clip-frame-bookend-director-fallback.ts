@@ -76,13 +76,38 @@ const STRUCTURED_LABELS = [
   '2s-5s (Action)',
   '5s–8s (Action progression)',
   '5s-8s (Action progression)',
+  '2s–7s (Action)',
+  '2s-7s (Action)',
+  '7s–12s (Action progression)',
+  '7s-12s (Action progression)',
   '2s–8s (Action)',
   '2s-8s (Action)',
+  '2s–10s (Action)',
+  '2s-10s (Action)',
+  '2s–12s (Action)',
+  '2s-12s (Action)',
+  '2s–6s (Dialogue & Action)',
+  '2s–7s (Dialogue & Action)',
+  '2s–8s (Dialogue & Action)',
+  '2s–9s (Dialogue & Action)',
+  '2s–10s (Dialogue & Action)',
+  '2s–11s (Dialogue & Action)',
+  '2s–12s (Dialogue & Action)',
   'Action',
   '8s–10s (End frame): End on',
   '8s-10s (End frame): End on',
   '8s–10s (End frame)',
   '8s-10s (End frame)',
+  '10s–12s (End frame): End on',
+  '10s–12s (End frame)',
+  '10s–15s (End frame): End on',
+  '10s–15s (End frame)',
+  '11s–15s (End frame): End on',
+  '11s–15s (End frame)',
+  '12s–15s (End frame): End on',
+  '12s-15s (End frame): End on',
+  '12s–15s (End frame)',
+  '12s-15s (End frame)',
   'Coverage',
   'Lens',
   'Space',
@@ -197,26 +222,19 @@ export function extractClipPromptFacets(clipPrompt?: string | null): ExtractedCl
     clauseMap.get('0s–2s (start frame)') ||
     clauseMap.get('0s-2s (start frame)') ||
     clauseMap.get('start frame')
-  const actionParts = [
-    clauseMap.get('2s–5s (action)'),
-    clauseMap.get('2s-5s (action)'),
-    clauseMap.get('5s–8s (action progression)'),
-    clauseMap.get('5s-8s (action progression)'),
-    clauseMap.get('2s–8s (action)'),
-    clauseMap.get('2s-8s (action)'),
-    clauseMap.get('action'),
-  ]
+  const actionParts = Array.from(clauseMap.entries())
+    .filter(([key]) =>
+      key === 'action' ||
+      /^\d+s[–-]\d+s\s*\((?:action(?:\s+progression)?|dialogue\s*&\s*action)\)$/.test(key)
+    )
+    .map(([, val]) => val)
     .filter((v): v is string => isMeaningfulDirectionFacet(v))
     .filter((v, idx, arr) => arr.findIndex((other) => other.toLowerCase() === v.toLowerCase()) === idx)
   const combinedClipAction = actionParts.join('. ')
-  const endOnRaw = (
-    clauseMap.get('8s–10s (end frame): end on') ||
-    clauseMap.get('8s-10s (end frame): end on') ||
-    clauseMap.get('8s–10s (end frame)') ||
-    clauseMap.get('8s-10s (end frame)') ||
-    clauseMap.get('end on') ||
-    ''
-  )
+  const dynamicEndEntry = Array.from(clauseMap.entries()).find(([key]) =>
+    /^\d+s[–-]\d+s\s*\(end frame\)(?::\s*end on)?$/.test(key)
+  )?.[1]
+  const endOnRaw = (dynamicEndEntry || clauseMap.get('end on') || '')
     .replace(/^end\s+on:\s*/i, '')
     .trim()
 

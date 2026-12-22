@@ -194,7 +194,9 @@ export function snapDurationForEngine(
   if (value <= 5) return 4
   if (value <= 7) return 6
   if (value <= 9) return 8
-  return 10
+  if (value <= 11) return 10
+  if (value <= 13) return 12
+  return 15
 }
 
 export function isAggregatorEngine(engineId: VideoEngineId): boolean {

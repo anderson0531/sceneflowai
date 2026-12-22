@@ -11,7 +11,12 @@ import {
   isOmniInteractionContinuationRef,
   resolveVideoModel,
   clampDurationForVeoPredictLongRunning,
+  clampOmniDurationForMethod,
+  MAX_OMNI_FTV_EXT_SECONDS,
+  MAX_OMNI_VIDEO_CLIP_SECONDS,
   MAX_VEO_VIDEO_CLIP_SECONDS,
+  OMNI_CLIP_DURATION_OPTIONS,
+  OMNI_FTV_DURATION_OPTIONS,
   VEO_CLIP_DURATION_OPTIONS,
   clampToVeoClipDuration,
   VEO_MODELS,
@@ -30,10 +35,14 @@ describe('modelConfig Veo tiers', () => {
     expect(VEO_MODELS.omni).toBe('gemini-omni-1.2-flash')
   })
 
-  it('defaults segment clip duration to 8 seconds (Veo predictLongRunning max)', () => {
+  it('defaults Veo predictLongRunning duration to 8s and allows Omni up to 15s (10s FTV/EXT cap)', () => {
     expect(DEFAULT_VEO_CLIP_DURATION).toBe(8)
-    expect(MAX_VEO_VIDEO_CLIP_SECONDS).toBe(10)
-    expect(VEO_CLIP_DURATION_OPTIONS).toEqual([4, 6, 8, 10])
+    expect(MAX_OMNI_FTV_EXT_SECONDS).toBe(10)
+    expect(MAX_OMNI_VIDEO_CLIP_SECONDS).toBe(15)
+    expect(MAX_VEO_VIDEO_CLIP_SECONDS).toBe(15)
+    expect(OMNI_CLIP_DURATION_OPTIONS).toEqual([4, 6, 8, 10, 12, 15])
+    expect(OMNI_FTV_DURATION_OPTIONS).toEqual([4, 6, 8, 10])
+    expect(VEO_CLIP_DURATION_OPTIONS).toEqual([4, 6, 8, 10, 12, 15])
   })
 
   it('resolveVideoModel routes Omni for explicit 10s+ or EXT interaction refs', () => {
@@ -70,12 +79,19 @@ describe('modelConfig Veo tiers', () => {
     expect(clampDurationForVeoPredictLongRunning(undefined)).toBe(8)
   })
 
-  it('clamps numeric durations to valid clip lengths', () => {
+  it('clamps numeric durations to valid clip lengths and enforces 10s FTV/EXT vs 15s REF/I2V/T2V caps', () => {
     expect(clampToVeoClipDuration(3)).toBe(4)
     expect(clampToVeoClipDuration(5)).toBe(4)
     expect(clampToVeoClipDuration(7)).toBe(6)
     expect(clampToVeoClipDuration(9)).toBe(8)
-    expect(clampToVeoClipDuration(12)).toBe(10)
+    expect(clampToVeoClipDuration(11)).toBe(10)
+    expect(clampToVeoClipDuration(12)).toBe(12)
+    expect(clampToVeoClipDuration(15)).toBe(15)
+    expect(clampOmniDurationForMethod(15, 'REF')).toBe(15)
+    expect(clampOmniDurationForMethod(15, 'I2V')).toBe(15)
+    expect(clampOmniDurationForMethod(15, 'T2V')).toBe(15)
+    expect(clampOmniDurationForMethod(15, 'FTV')).toBe(10)
+    expect(clampOmniDurationForMethod(15, 'EXT')).toBe(10)
   })
 
   it('detects Omni video models', () => {

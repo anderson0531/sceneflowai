@@ -251,7 +251,9 @@ export function snapSegmentDurationForEngine(
   if (value <= 5) return 4
   if (value <= 7) return 6
   if (value <= 9) return 8
-  return 10
+  if (value <= 11) return 10
+  if (value <= 13) return 12
+  return 15
 }
 
 export type VideoClipQuoteInput = Omit<NormalizedVideoParameters, 'engine'> & {
@@ -277,7 +279,7 @@ export function estimateVideoClipQuote(
   const voiceControl = options?.voiceControl ?? video.voiceControl ?? false
 
   if (video.engine === 'vertex_omni') {
-    const duration = Math.min(15, Math.max(3, Math.round(video.segmentDuration) || 10))
+    const duration = Math.min(15, Math.max(3, Math.round(video.segmentDuration) || 15))
     const resolution: VideoResolution =
       options?.resolution ??
       (video.veoQuality === 'max' || video.qualityTier === 'ultra-4k'
@@ -305,9 +307,8 @@ export function estimateVideoClipQuote(
   }
 
   if (video.engine === 'veo') {
-    const duration = snapSegmentDurationForEngine(video.segmentDuration, {
-      engineId: 'natural-dialogue',
-    })
+    const rawDur = Math.min(8, Math.max(4, Number(video.segmentDuration) || 8))
+    const duration = rawDur <= 5 ? 4 : rawDur <= 7 ? 6 : 8
     const isPremium =
       video.veoQuality === 'max' ||
       video.qualityTier === 'ultra-4k' ||

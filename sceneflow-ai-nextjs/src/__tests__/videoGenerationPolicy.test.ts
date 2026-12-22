@@ -134,23 +134,23 @@ describe('applyVideoGenerationToConfig', () => {
 })
 
 describe('estimateVideoAgentCredits', () => {
-  it('uses Kling std pricing for Draft Creative', () => {
+  it('uses Kling std pricing for Draft Creative (15s default)', () => {
     const per = getKlingCreditsForGeneration({
       model: SCENEFLOW_VIDEO_KLING_MODEL,
       quality: 'std',
-      durationSeconds: 10,
+      durationSeconds: 15,
     })
     expect(estimateVideoAgentCredits({ count: 2, quality: 'draft', mode: 'creative' })).toBe(
       per * 2
     )
   })
 
-  it('uses Omni 720p pricing for Draft Standard', () => {
+  it('uses Omni 720p pricing for Draft Standard (15s default)', () => {
     const per = quoteGenerationCredits({
       kind: 'clip',
       provider: 'google_vertex',
       resolution: '720p',
-      durationSeconds: 10,
+      durationSeconds: 15,
     }).credits
     expect(estimateVideoAgentCredits({ count: 3, quality: 'draft', mode: 'standard' })).toBe(3 * per)
   })

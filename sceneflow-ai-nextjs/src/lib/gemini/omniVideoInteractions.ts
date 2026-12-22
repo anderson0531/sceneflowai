@@ -4,6 +4,7 @@
  */
 
 import {
+  clampOmniDurationForMethod,
   type GeminiThinkingLevel,
   type VeoClipDuration,
 } from '@/lib/config/modelConfig'
@@ -213,6 +214,25 @@ export function normalizeOmniInteractionBuildOptions(
 
   if (ctx.isEXT && !ctx.hasValidPreviousInteraction) {
     normalized.previousInteractionId = undefined
+  }
+
+  // Hard API cap protection: Omni 1.2 Flash supports 3-15s for T2V/REF/I2V,
+  // but enforces a hard 10s ceiling on bookend FTV (start+lastFrame) and EXT continuations.
+  if (normalized.durationSeconds != null) {
+    const effectiveIsFTV = Boolean(ctx.isFTV || (normalized.startFrame && normalized.lastFrame))
+    const effectiveIsEXT = Boolean(
+      (ctx.isEXT && ctx.hasValidPreviousInteraction !== false) || normalized.previousInteractionId
+    )
+    const method = effectiveIsFTV
+      ? 'FTV'
+      : effectiveIsEXT
+        ? 'EXT'
+        : (normalized.referenceImages?.length ?? 0) > 0
+          ? 'REF'
+          : normalized.startFrame
+            ? 'I2V'
+            : 'T2V'
+    normalized.durationSeconds = clampOmniDurationForMethod(normalized.durationSeconds, method)
   }
 
   return normalized

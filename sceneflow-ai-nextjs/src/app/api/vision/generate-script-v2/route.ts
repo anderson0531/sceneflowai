@@ -2007,7 +2007,10 @@ ${beatTimelineNarrationRules}
 • Intervening action beats MUST be a new shot: insert, cutaway, geography/establishing, camera move, consequence, or a silent reaction on a NON-SPEAKER
 • Do NOT insert an action beat that restates the speaker's blocking, gesture, or posture already implied by an adjacent dialogue beat — merge that physical business into the dialogue beat's staging instead of cloning it as a separate action frame
 • actionDescription format: shot type + subject + motion/mood (e.g., "Close-up: hands trembling on keyboard, shallow DOF, cool blue light")
-• One beat = one storyboard frame = one video segment — each action beat must be visually distinct from adjacent spoken beats (different subject, framing, or story information)
+• One beat = one complete 15-second cinematic shot = one storyboard frame = one video segment — compose ~${TARGET_BEATS_PER_SCENE} rich, well-paced beats per ~2.5-minute scene rather than 20 fragmented micro-beats
+• Keep spoken dialogue lines crisp and natural (~14–22 words per beat) — do NOT bloat single lines to fill 15 seconds; leaving natural breathing room allows unhurried acting, silent reaction holds, and longer multi-language translations (+25–35% syllables) without rushing or truncation
+• Eliminate micro-action fragmentation: absorb a speaker's physical business (picking up a prop, shifting posture, glancing away) directly into their dialogue beat's staging instead of spawning separate short filler action beats before and after every line; reserve standalone action beats for genuine visual turns, establishing geography, inserts, or silent listener reactions
+• Each action beat must be visually distinct from adjacent spoken beats (different subject, framing, or story information)
 • "action" beats use actionDescription only — NO spoken line, NO character field
 • "dialogue" beats must contain SPOKEN words with [emotion] tags and a "voiceDirection" acting brief — NO stage directions in line
 • beats[] order is the storyboard frame order (one frame per beat)

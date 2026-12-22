@@ -71,112 +71,112 @@ export const DEFAULT_SCRIPT_SETTINGS: ScriptSettings = {
   beatToSceneRatio: 4,
   narrationMode: 'minimal',
   repetitionTolerance: 'normal',
-  maxScenesPerAct: 15,
+  maxScenesPerAct: 12,
   enforceStateProgression: true,
-  targetSceneCount: 55
+  targetSceneCount: 24
 }
 
 export const SCRIPT_SETTINGS_BY_FORMAT: Record<string, Partial<ScriptSettings>> = {
   'short-film': {
     beatToSceneRatio: 3,
-    maxScenesPerAct: 10,
-    targetSceneCount: 28
+    maxScenesPerAct: 8,
+    targetSceneCount: 12
   },
   short_film: {
     beatToSceneRatio: 3,
-    maxScenesPerAct: 10,
-    targetSceneCount: 28
+    maxScenesPerAct: 8,
+    targetSceneCount: 12
   },
   narrative: {
     beatToSceneRatio: 4,
-    maxScenesPerAct: 14,
-    targetSceneCount: 50
+    maxScenesPerAct: 10,
+    targetSceneCount: 24
   },
   feature: {
     beatToSceneRatio: 4,
-    maxScenesPerAct: 18,
-    targetSceneCount: 80
+    maxScenesPerAct: 14,
+    targetSceneCount: 40
   },
   'tv-episode': {
     beatToSceneRatio: 4,
-    maxScenesPerAct: 14,
-    targetSceneCount: 50
+    maxScenesPerAct: 10,
+    targetSceneCount: 24
   },
   documentary: {
     beatToSceneRatio: 6,
     narrationMode: 'narrative-driven',
-    maxScenesPerAct: 12,
-    targetSceneCount: 40,
+    maxScenesPerAct: 10,
+    targetSceneCount: 20,
     enforceStateProgression: false
   },
   memoir: {
     beatToSceneRatio: 4,
     narrationMode: 'narrative-driven',
-    maxScenesPerAct: 10,
-    targetSceneCount: 24,
+    maxScenesPerAct: 8,
+    targetSceneCount: 14,
     enforceStateProgression: false
   },
   video_memoir: {
     beatToSceneRatio: 4,
     narrationMode: 'narrative-driven',
-    maxScenesPerAct: 10,
-    targetSceneCount: 24,
+    maxScenesPerAct: 8,
+    targetSceneCount: 14,
     enforceStateProgression: false
   },
   educational: {
     beatToSceneRatio: 5,
     narrationMode: 'narrative-driven',
-    maxScenesPerAct: 10,
-    targetSceneCount: 30,
+    maxScenesPerAct: 8,
+    targetSceneCount: 16,
     enforceStateProgression: false
   },
   education: {
     beatToSceneRatio: 5,
     narrationMode: 'narrative-driven',
-    maxScenesPerAct: 10,
-    targetSceneCount: 30,
+    maxScenesPerAct: 8,
+    targetSceneCount: 16,
     enforceStateProgression: false
   },
   training: {
     beatToSceneRatio: 5,
     narrationMode: 'narrative-driven',
-    maxScenesPerAct: 10,
-    targetSceneCount: 25,
+    maxScenesPerAct: 8,
+    targetSceneCount: 14,
     enforceStateProgression: false
   },
   podcast: {
     beatToSceneRatio: 4,
     narrationMode: 'minimal',
     maxScenesPerAct: 8,
-    targetSceneCount: 20,
+    targetSceneCount: 12,
     enforceStateProgression: false
   },
   interview: {
     beatToSceneRatio: 4,
     narrationMode: 'minimal',
     maxScenesPerAct: 8,
-    targetSceneCount: 20,
+    targetSceneCount: 12,
     enforceStateProgression: false
   },
   news: {
     beatToSceneRatio: 5,
     narrationMode: 'narrative-driven',
-    maxScenesPerAct: 10,
-    targetSceneCount: 25,
+    maxScenesPerAct: 8,
+    targetSceneCount: 14,
     enforceStateProgression: false
   },
   product_demo: {
     beatToSceneRatio: 4,
     narrationMode: 'moderate',
-    maxScenesPerAct: 8,
-    targetSceneCount: 15,
+    maxScenesPerAct: 6,
+    targetSceneCount: 8,
     enforceStateProgression: false
   },
   real_estate_tour: {
     beatToSceneRatio: 2,
     narrationMode: 'narrative-driven',
-    maxScenesPerAct: 16,
-    targetSceneCount: 12,
+    maxScenesPerAct: 12,
+    targetSceneCount: 8,
     enforceStateProgression: false
   },
   real_estate: {

@@ -3,7 +3,11 @@
  * scene revision. These are not duration knobs.
  */
 
-import { MAX_BEATS_PER_SCENE, TARGET_BEATS_PER_SCENE } from '@/lib/script/sceneDecomposition'
+import {
+  AVG_BEAT_SECONDS,
+  MAX_BEATS_PER_SCENE,
+  TARGET_BEATS_PER_SCENE,
+} from '@/lib/script/sceneDecomposition'
 
 export const SCRIPT_CRAFT_PRIORITIES = [
   'characterDepth',
@@ -76,7 +80,7 @@ export function buildLongformScriptLengthBlock(opts?: { chunked?: boolean }): st
 • Decompose each Blueprint beat into multiple scenes; never collapse an entire Blueprint beat into one scene.
 • You are creatively unbound. Compose the exact number of beats the treatment needs. A planning hint is ~${TARGET_BEATS_PER_SCENE} beats per scene. That hint is not a quota to fill, and ${MAX_BEATS_PER_SCENE} beats is not a box to compress into.
 • If one logical scene needs more than ${MAX_BEATS_PER_SCENE} beats, split it into sequential parts (Scene 1A, Scene 1B) that share cast, location, time of day, and environment. No part exceeds ${MAX_BEATS_PER_SCENE} beats. A single long beats[] is split by the system the same way.
-• Approximate Blueprint runtime guides how much story there is (~8s per beat), not a hard seconds-per-scene target.
+• Approximate Blueprint runtime guides how much story there is (~${AVG_BEAT_SECONDS}s per beat), not a hard seconds-per-scene target.
 • JSON "duration" fields are estimates you report after writing, not targets to hit.
 • Intervening action beats only when they add NEW visual information — never to pad runtime.`
 }

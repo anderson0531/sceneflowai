@@ -24,6 +24,7 @@ import {
   titleBeatNeedsCastClarify,
 } from '@/lib/vision/beatFrameGenerationContext'
 import { compileBeatVideoPromptFromDirection } from '@/lib/scene/beatVideoPromptCompiler'
+import { lintShotPromptConsistency } from '@/lib/vision/lintShotPromptConsistency'
 import type { CumulativeSceneStateAtBeat } from '@/lib/scene/sceneStateLedger'
 import type { SceneBeat } from '@/lib/script/segmentTypes'
 import type { DetailedSceneDirection } from '@/types/scene-direction'
@@ -176,12 +177,32 @@ export async function rewriteThinClipPrompt(args: {
   previousBeat?: SceneBeat
   sceneState?: CumulativeSceneStateAtBeat | null
   musicCue?: SceneMusicCue
+  durationSeconds?: number
+  omniMultiShot?: boolean
   catalog?: { characterNames?: string[]; propNames?: string[]; locationNames?: string[] }
   boundContinuity?: StillDirectorBoundContinuity
   sceneContext?: StillDirectorSceneContext
 }): Promise<{ beat: SceneBeat; prompt: string }> {
+  const initialLint = lintShotPromptConsistency({
+    prompt: args.prompt,
+    assetKind: 'clip',
+    durationSec: args.durationSeconds,
+    omniMultiShot: args.omniMultiShot,
+    hasDialogue: args.beat.kind === 'dialogue',
+  })
+  const hasHallucinationRisk = initialLint.issues.some(
+    (issue) =>
+      issue.code === 'open_ended_action_verb' || issue.code === 'temporal_vacuum_risk'
+  )
+
   if (hasCompleteAuthoredBeatDirection(args.beat)) {
-    return { beat: args.beat, prompt: args.prompt }
+    if (
+      !hasHallucinationRisk ||
+      args.beat.beatDirection?.generatedBy === 'user' ||
+      (args.durationSeconds ?? 10) <= 10
+    ) {
+      return { beat: args.beat, prompt: initialLint.sanitizedPrompt || args.prompt }
+    }
   }
   let beat = await rewriteThinStillBeat({
     beat: args.beat,
@@ -196,11 +217,13 @@ export async function rewriteThinClipPrompt(args: {
       expectsCast: args.expectsCast,
     },
   })
-  let prompt = args.prompt
+  let prompt = initialLint.sanitizedPrompt || args.prompt
   if (beat !== args.beat) {
     prompt = compileBeatVideoPromptFromDirection(beat, args.sceneDirection, {
       artStyleId: args.artStyleId,
       previousBeat: args.previousBeat,
+      durationSeconds: args.durationSeconds,
+      omniMultiShot: args.omniMultiShot,
       ...(args.sceneState ? { sceneState: args.sceneState } : {}),
       ...(args.musicCue ? { musicCue: args.musicCue } : {}),
     }).prompt
@@ -211,10 +234,11 @@ export async function rewriteThinClipPrompt(args: {
     const escaped = trimmed.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
     return !new RegExp(`(?<![\\p{L}\\p{N}_])${escaped}(?![\\p{L}\\p{N}_])`, 'iu').test(prompt)
   })
+  const needsDirectorTightening = unnamedPlate || (hasHallucinationRisk && (args.durationSeconds ?? 10) > 10)
   if (
-    !unnamedPlate ||
+    !needsDirectorTightening ||
     beat.beatDirection?.generatedBy === 'user' ||
-    beat.beatDirection?.generatedBy === 'director'
+    (beat.beatDirection?.generatedBy === 'director' && !hasHallucinationRisk)
   ) {
     return { beat, prompt }
   }
@@ -226,16 +250,23 @@ export async function rewriteThinClipPrompt(args: {
   })
   const videoPrompt = directed.videoPrompt.trim()
   if (!videoPrompt || videoPrompt === prompt.trim()) return { beat, prompt }
+  const finalLint = lintShotPromptConsistency({
+    prompt: videoPrompt,
+    assetKind: 'clip',
+    durationSec: args.durationSeconds,
+    omniMultiShot: args.omniMultiShot,
+    hasDialogue: beat.kind === 'dialogue',
+  })
   return {
     beat: {
       ...beat,
       beatDirection: {
         ...(beat.beatDirection ?? {}),
-        videoPrompt,
+        videoPrompt: finalLint.sanitizedPrompt || videoPrompt,
         generatedBy: 'director',
         updatedAt: new Date().toISOString(),
       },
     },
-    prompt: videoPrompt,
+    prompt: finalLint.sanitizedPrompt || videoPrompt,
   }
 }

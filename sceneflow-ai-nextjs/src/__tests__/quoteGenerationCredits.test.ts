@@ -24,17 +24,26 @@ Video output $17.50 per 1M tokens
 `
 
 describe('quoteGenerationCredits', () => {
-  it('prices a 10s Omni 1080p clip above provider cost at the Studio cash rate', () => {
-    const quote = quoteGenerationCredits({
+  it('prices Omni 1.2 Flash 15s 1080p at 312 credits ($0.104/s) above provider cost at the Studio cash rate', () => {
+    const quote15 = quoteGenerationCredits({
       kind: 'clip',
       provider: 'google_vertex',
       resolution: '1080p',
-      durationSeconds: 10,
+      durationSeconds: 15,
     })
-    expect(quote.operation).toBe('omni_1080p')
-    expect(quote.providerUsd).toBeCloseTo(1.52, 2)
-    expect(quote.credits).toBe(304)
-    expect(quote.credits * 0.008).toBeGreaterThan(quote.providerUsd)
+    expect(quote15.operation).toBe('omni_1080p')
+    expect(quote15.providerUsd).toBeCloseTo(1.56, 2)
+    expect(quote15.credits).toBe(312)
+    expect(quote15.credits * 0.008).toBeGreaterThan(quote15.providerUsd)
+
+    const quote720 = quoteGenerationCredits({
+      kind: 'clip',
+      provider: 'google_vertex',
+      resolution: '720p',
+      durationSeconds: 15,
+    })
+    expect(quote720.providerUsd).toBeCloseTo(1.05, 2)
+    expect(quote720.credits).toBe(210)
   })
 
   it('prices Kling 4K above list cost and 1080p audio at the 2.0x markup', () => {

@@ -5883,6 +5883,17 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
                 ? (data.qualityTier ?? effectiveQualityTier)
                 : undefined
 
+            const measuredSpeechStart =
+              typeof data.detectedSpeechStartSec === 'number' &&
+              !Number.isNaN(data.detectedSpeechStartSec)
+                ? data.detectedSpeechStartSec
+                : undefined
+            const measuredSpeechEnd =
+              typeof data.detectedSpeechEndSec === 'number' &&
+              !Number.isNaN(data.detectedSpeechEndSec)
+                ? data.detectedSpeechEndSec
+                : undefined
+
             const newTake = {
               id: `${segmentId}-take-${Date.now()}`,
               createdAt: new Date().toISOString(),
@@ -5898,6 +5909,8 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
                   : prompt,
               ...(renderedResolution ? { resolution: renderedResolution } : {}),
               ...(renderedQualityTier ? { qualityTier: renderedQualityTier } : {}),
+              ...(measuredSpeechStart != null ? { detectedSpeechStartSec: measuredSpeechStart } : {}),
+              ...(measuredSpeechEnd != null ? { detectedSpeechEndSec: measuredSpeechEnd } : {}),
               // Store Veo video reference for future video extension
               veoVideoRef: data.veoVideoRef,
               veoVideoRefExpiry: data.veoVideoRefExpiry,
@@ -5935,6 +5948,12 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
               ...(renderedQualityTier ? { qualityTier: renderedQualityTier } : {}),
               ...(data.assetType === 'video' && measuredDuration != null
                 ? { actualVideoDuration: measuredDuration }
+                : {}),
+              ...(data.assetType === 'video' && measuredSpeechStart != null
+                ? { detectedSpeechStartSec: measuredSpeechStart }
+                : {}),
+              ...(data.assetType === 'video' && measuredSpeechEnd != null
+                ? { detectedSpeechEndSec: measuredSpeechEnd }
                 : {}),
               lastContentPolicyFailure: undefined,
               errorMessage: undefined,

@@ -6,14 +6,14 @@ import { stripDirectionBracketsForTiming } from '@/lib/tts/textOptimizer'
 import { snapToVeoDuration, allocateVeoSplitDurations } from '@/lib/scene/veoDuration'
 import type { SceneBeat } from '@/lib/script/segmentTypes'
 
-/** Effective max for on-screen dialogue in a single Veo clip (user-facing ~10s). */
-export const VEO_DIALOGUE_CLIP_MAX_SEC = 10
+/** Effective max for on-screen dialogue in a single Omni 1.2 15s clip (~13s spoken + ~2s lead/reaction). */
+export const VEO_DIALOGUE_CLIP_MAX_SEC = 13
 
-/** Spoken dialogue budget before auto extension chain kicks in (initial clip). */
-export const VEO_DIALOGUE_EXTENSION_SPLIT_SEC = 8
+/** Spoken dialogue budget before auto extension chain kicks in (initial 15s clip). */
+export const VEO_DIALOGUE_EXTENSION_SPLIT_SEC = 12
 
-/** Hard Veo 3.1 clip ceiling (action-only / narration backdrop). */
-export const VEO_ABSOLUTE_CLIP_MAX_SEC = 12
+/** Hard Omni 1.2 clip ceiling (action-only / narration backdrop / dialogue envelope). */
+export const VEO_ABSOLUTE_CLIP_MAX_SEC = 15
 
 export const SPOKEN_WORDS_PER_SECOND = 2.0
 

@@ -18,13 +18,20 @@ function sceneWithBeats(count: number, excludedFrom = count) {
 }
 
 describe('sceneNavigationTiming', () => {
-  it('counts active beats at 10 seconds each', () => {
-    expect(NAVIGATION_SECONDS_PER_BEAT).toBe(10)
-    expect(sceneNavigationDurationSeconds(sceneWithBeats(4))).toBe(40)
+  it('counts active beats at 15 seconds each (240 beats = 60:00)', () => {
+    expect(NAVIGATION_SECONDS_PER_BEAT).toBe(15)
+    expect(sceneNavigationDurationSeconds(sceneWithBeats(4))).toBe(60)
+    expect(formatNavigationClock(240 * NAVIGATION_SECONDS_PER_BEAT)).toBe('60:00')
+  })
+
+  it('honors explicit legacy navigationSecondsPerBeat on older scenes', () => {
+    expect(
+      sceneNavigationDurationSeconds({ ...sceneWithBeats(4), navigationSecondsPerBeat: 10 })
+    ).toBe(40)
   })
 
   it('skips excluded beats', () => {
-    expect(sceneNavigationDurationSeconds(sceneWithBeats(3, 2))).toBe(20)
+    expect(sceneNavigationDurationSeconds(sceneWithBeats(3, 2))).toBe(30)
   })
 
   it('is zero when a scene has no active beats', () => {
@@ -38,10 +45,10 @@ describe('sceneNavigationTiming', () => {
       sceneWithBeats(1),
       {},
     ])
-    expect(marks.map((mark) => mark.startSeconds)).toEqual([0, 20, 30])
-    expect(marks.map((mark) => mark.endSeconds)).toEqual([20, 30, 30])
-    expect(marks.map((mark) => mark.durationSeconds)).toEqual([20, 10, 0])
-    expect(totalSeconds).toBe(30)
+    expect(marks.map((mark) => mark.startSeconds)).toEqual([0, 30, 45])
+    expect(marks.map((mark) => mark.endSeconds)).toEqual([30, 45, 45])
+    expect(marks.map((mark) => mark.durationSeconds)).toEqual([30, 15, 0])
+    expect(totalSeconds).toBe(45)
   })
 
   it('formats floored clocks', () => {

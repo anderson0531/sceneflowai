@@ -67,9 +67,9 @@ const BEAT_MIGRATION_FLAG = 'beatsMigratedAt'
 const START_FRAME_ONLY_MIGRATION_FLAG = 'startFrameOnlyMigrationAt'
 const BEAT_DIRECTION_MIGRATION_FLAG = 'beatDirectionMigratedAt'
 const BEAT_SET_CONTEXT_MIGRATION_FLAG = 'beatSetContextMigratedAt'
-const BEAT_DURATION_SEC = 8
+const BEAT_DURATION_SEC = 15
 /** Same ceiling as MAX_BEATS_PER_SCENE in sceneDecomposition (avoid a circular import). */
-const MAX_DERIVED_BEATS = 30
+const MAX_DERIVED_BEATS = 18
 
 /** True when a beat is excluded from image/video/render (audio preserved for spoken beats). */
 export function isBeatExcluded(beat: SceneBeat | null | undefined): boolean {
