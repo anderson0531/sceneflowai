@@ -30,21 +30,29 @@ import {
 export const runtime = 'nodejs'
 export const maxDuration = 300
 
+/** Leave a 60s cushion for DB row lock + persistence before Vercel's 300s SIGKILL. */
+const DIRECT_SHOTS_SOFT_DEADLINE_MS = 240_000
+const DIRECT_SHOTS_CHUNK_TIMEOUT_MS = 45_000
+const DIRECT_SHOTS_CHUNK_TOTAL_TIMEOUT_MS = 75_000
+
 /**
- * One scene of concurrent single-shot optimization.
+ * One scene of sequential 2-shot continuity optimization.
  *
- * Still Director runs per single shot (`SHOT_DIRECTION_BEAT_CHUNK = 1`) with
- * 5 concurrent workers (`DEFAULT_SHOT_DIRECTION_TEXT_CONCURRENCY = 5`). The client
- * walks scenes one at a time so a long script does not multiply that fan-out.
- * Stamps `generatedBy: 'director'` and recomputes still and clip prompts.
+ * Still Director runs in sequential 2-beat chunks (`SHOT_DIRECTION_BEAT_CHUNK = 2`)
+ * under a route-level soft deadline so completed patches are always persisted to
+ * Postgres before Vercel's 300s runtime ceiling.
  */
 export async function POST(req: NextRequest) {
+  const requestStartedAt = Date.now()
   try {
     const body = (await req.json()) as Record<string, unknown>
     const projectId = typeof body.projectId === 'string' ? body.projectId : ''
     const sceneIndex = typeof body.sceneIndex === 'number' ? body.sceneIndex : -1
     const force = body.force === true
     const allowUnboundReferences = body.allowUnboundReferences === true
+    const beatIds = Array.isArray(body.beatIds)
+      ? body.beatIds.map((id) => String(id).trim()).filter(Boolean)
+      : undefined
     if (!projectId || sceneIndex < 0) {
       return NextResponse.json(
         { error: 'projectId and sceneIndex are required' },
@@ -91,6 +99,8 @@ export async function POST(req: NextRequest) {
       project.metadata as Record<string, unknown> | undefined
     )
 
+    const deadlineAtMs = requestStartedAt + DIRECT_SHOTS_SOFT_DEADLINE_MS
+
     const directed = await runShotDirectionChunks({
       scene: scene as Record<string, unknown>,
       sceneIdx: sceneIndex,
@@ -102,10 +112,22 @@ export async function POST(req: NextRequest) {
       filmingStyle,
       concurrency: getShotDirectionTextConcurrency(),
       force,
+      ...(beatIds && beatIds.length > 0 ? { beatIds } : {}),
+      deadlineAtMs,
       signal: req.signal,
-      direct: async (request) => {
+      direct: async (request, context) => {
+        const remainingMs =
+          typeof context?.remainingBudgetMs === 'number'
+            ? Math.max(10_000, Math.floor(context.remainingBudgetMs))
+            : DIRECT_SHOTS_CHUNK_TOTAL_TIMEOUT_MS
+        const chunkTotalTimeoutMs = Math.min(DIRECT_SHOTS_CHUNK_TOTAL_TIMEOUT_MS, remainingMs)
+        const chunkTimeoutMs = Math.min(DIRECT_SHOTS_CHUNK_TIMEOUT_MS, chunkTotalTimeoutMs)
         try {
-          return await directBeatStills(request)
+          return await directBeatStills(request, {
+            signal: context?.signal ?? req.signal,
+            timeoutMs: chunkTimeoutMs,
+            totalTimeoutMs: chunkTotalTimeoutMs,
+          })
         } catch (err) {
           if (demoMode) {
             return directSandboxBeatStillsFallback(request as any)
@@ -240,7 +262,7 @@ export async function POST(req: NextRequest) {
           freshScenes[sceneIndex] as Record<string, unknown>,
           applied.scenes[sceneIndex] as Record<string, unknown>
         ) as Record<string, unknown>
-        targetScene.shotDirectionNeedsRefresh = false
+        targetScene.shotDirectionNeedsRefresh = directed.deferred > 0
         if (targetScene.sceneDirection && typeof targetScene.sceneDirection === 'object') {
           const nextHash = generateSceneContentHash(targetScene)
           const priorHash = (targetScene.sceneDirection as Record<string, unknown>).basedOnContentHash
@@ -321,10 +343,20 @@ export async function POST(req: NextRequest) {
 
     const { applied } = persistOutcome
 
+    if (directed.deferred > 0) {
+      console.warn(
+        `[direct-scene-shots] Soft deadline reached for scene ${sceneIndex + 1}; persisted ${applied.optimized} shot(s), deferred ${directed.deferred} shot(s)`
+      )
+    }
+
     return NextResponse.json({
       success: true,
       optimized: applied.optimized,
       failed: directed.failed,
+      deferred: directed.deferred,
+      ...(directed.deferredBeatIds.length > 0
+        ? { deferredBeatIds: directed.deferredBeatIds }
+        : {}),
       skipped: applied.skipped,
       requested: directed.requested,
       scene: applied.scenes[sceneIndex],

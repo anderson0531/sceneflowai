@@ -57,12 +57,17 @@ export interface ShotDirectionTarget {
 /** Shootable shots. Inception leaves user and director stamps alone unless forced. */
 export function shotDirectionTargets(
   scene: unknown,
-  options?: { force?: boolean }
+  options?: { force?: boolean; beatIds?: string[] }
 ): ShotDirectionTarget[] {
+  const allowedIds =
+    Array.isArray(options?.beatIds) && options.beatIds.length > 0
+      ? new Set(options.beatIds.map((id) => String(id).trim()).filter(Boolean))
+      : null
   return getSceneBeats((scene ?? {}) as Record<string, unknown>)
     .map((beat, beatIndex) => ({ beat, beatIndex }))
     .filter(({ beat }) => {
       if (isBeatExcluded(beat)) return false
+      if (allowedIds && (!beat.beatId || !allowedIds.has(beat.beatId))) return false
       if (!options?.force && shouldSkipStillDirectorAuto(beat)) return false
       return true
     })
@@ -349,6 +354,13 @@ export function scopeShotDirectionCatalogForContinuity(args: {
   }
 }
 
+export const DEFAULT_MIN_SHOT_CHUNK_BUDGET_MS = 15_000
+
+export interface ShotDirectionChunkCallContext {
+  remainingBudgetMs?: number
+  signal?: AbortSignal
+}
+
 export async function runShotDirectionChunks(args: {
   scene: Record<string, unknown>
   sceneIdx?: number
@@ -361,26 +373,55 @@ export async function runShotDirectionChunks(args: {
   concurrency?: number
   chunkSize?: number
   force?: boolean
+  /** Optional subset of beatIds to optimize (used when resuming deferred chunks). */
+  beatIds?: string[]
+  /** Optional absolute epoch ms deadline; skips starting new chunks once remaining time falls below minChunkBudgetMs. */
+  deadlineAtMs?: number
+  minChunkBudgetMs?: number
+  now?: () => number
   signal?: AbortSignal
-  direct: (request: DirectBeatStillRequest) => Promise<ShotDirectionChunkResult>
+  direct: (
+    request: DirectBeatStillRequest,
+    context?: ShotDirectionChunkCallContext
+  ) => Promise<ShotDirectionChunkResult>
 }): Promise<{
   patches: Array<{ beatIndex: number; beatId?: string; patch: StillDirectorPatch }>
   failed: number
+  deferred: number
+  deferredBeatIds: string[]
   requested: number
 }> {
-  const targets = shotDirectionTargets(args.scene, { force: args.force })
+  const targets = shotDirectionTargets(args.scene, { force: args.force, beatIds: args.beatIds })
   const chunks = chunkShotDirectionTargets(targets, args.chunkSize)
   const beats = getSceneBeats(args.scene)
   const workingBeats: SceneBeat[] = [...beats]
   const concurrency = Math.max(1, args.concurrency ?? getShotDirectionTextConcurrency())
+  const now = args.now ?? Date.now
+  const minChunkBudgetMs = Math.max(
+    1_000,
+    Math.floor(args.minChunkBudgetMs ?? DEFAULT_MIN_SHOT_CHUNK_BUDGET_MS)
+  )
   const collected: Array<{ beatIndex: number; beatId?: string; patch: StillDirectorPatch }> = []
+  const deferredBeatIds: string[] = []
   let failed = 0
+  let deferred = 0
 
   await runWithConcurrencyLimit(
     chunks,
     concurrency,
     async (chunk, _chunkIndex, control) => {
       if (args.signal?.aborted) return
+      const remainingBudgetMs =
+        typeof args.deadlineAtMs === 'number' && Number.isFinite(args.deadlineAtMs)
+          ? args.deadlineAtMs - now()
+          : undefined
+      if (remainingBudgetMs !== undefined && remainingBudgetMs < minChunkBudgetMs) {
+        deferred += chunk.length
+        for (const target of chunk) {
+          if (target.beat.beatId) deferredBeatIds.push(target.beat.beatId)
+        }
+        return
+      }
       // Rebuild sceneContext from live `workingBeats` before each chunk so chunk N+1 sees
       // the freshly optimized shotType, blocking, gaze, and endFrame from chunk N.
       const sceneContext = buildStillDirectorSceneContext(args.scene, workingBeats)
@@ -427,7 +468,10 @@ export async function runShotDirectionChunks(args: {
         beats: chunkBeats,
       }
       try {
-        const result = await args.direct(request)
+        const result = await args.direct(request, {
+          ...(remainingBudgetMs !== undefined ? { remainingBudgetMs } : {}),
+          ...(args.signal ? { signal: args.signal } : {}),
+        })
         if (!result.usedAI) {
           if (result.fallbackReason && isRateLimitError(result.fallbackReason)) {
             control.reportRateLimit({ retryAfterMs: extractRetryAfterMs(result.fallbackReason) })
@@ -465,7 +509,7 @@ export async function runShotDirectionChunks(args: {
   )
 
   collected.sort((a, b) => a.beatIndex - b.beatIndex)
-  return { patches: collected, failed, requested: targets.length }
+  return { patches: collected, failed, deferred, deferredBeatIds, requested: targets.length }
 }
 
 export function applyOptimizedShotPatches(args: {

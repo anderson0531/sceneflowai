@@ -8,9 +8,15 @@ import { syncBeatStillPromptToDirection } from '@/lib/storyboard/syncBeatStillPr
 import { refreshProductionSegmentVideoPrompts } from '@/lib/scene/syncBeatVideoPrompt'
 import { generateSceneContentHash, stampSceneDirectionContentHash } from '@/lib/utils/contentHash'
 import { mergeScenePreservingMedia } from '@/lib/storyboard/mergeSceneMedia'
+import { readFilmingStyleFromMetadata } from '@/lib/script/filmingStyle'
+import { isGeminiTimeoutError } from '@/lib/vertexai/geminiTextFallback'
 
 export const maxDuration = 300
 export const runtime = 'nodejs'
+
+/** Leave a 60s cushion for DB row lock + persistence before Vercel's 300s SIGKILL. */
+const SCENE_DIRECTION_ROUTE_SOFT_DEADLINE_MS = 240_000
+const SCENE_DIRECTION_PRIMARY_TIMEOUT_MS = 95_000
 
 interface GenerateDirectionRequest {
   projectId: string
@@ -27,6 +33,7 @@ interface GenerateDirectionRequest {
 }
 
 export async function POST(req: NextRequest) {
+  const requestStartedAt = Date.now()
   try {
     const { projectId, sceneIndex, scene }: GenerateDirectionRequest = await req.json()
 
@@ -66,22 +73,45 @@ export async function POST(req: NextRequest) {
       scene as Record<string, unknown>
     )
 
+    const filmingStyle = readFilmingStyleFromMetadata(
+      initialMetadata as Record<string, unknown> | undefined
+    )
+    const elapsedBeforeLlmMs = Date.now() - requestStartedAt
+    const totalTimeoutMs = Math.max(
+      45_000,
+      SCENE_DIRECTION_ROUTE_SOFT_DEADLINE_MS - elapsedBeforeLlmMs
+    )
+    const timeoutMs = Math.min(SCENE_DIRECTION_PRIMARY_TIMEOUT_MS, totalTimeoutMs)
+
     let sceneDirection
     try {
       const result = await generateSceneDirection({
         scene: sceneForDirection,
         sceneIndex,
+        filmingStyle,
+        signal: req.signal,
+        timeoutMs,
+        totalTimeoutMs,
       })
       sceneDirection = result.sceneDirection
     } catch (error: any) {
+      if (req.signal?.aborted || error?.name === 'AbortError') {
+        return NextResponse.json(
+          { success: false, error: 'Scene direction request cancelled' },
+          { status: 499 }
+        )
+      }
+      const timedOut = isGeminiTimeoutError(error)
       console.error('[Scene Direction] Generation error:', error)
       return NextResponse.json(
         {
           success: false,
-          error: 'Failed to generate scene direction',
+          error: timedOut
+            ? 'Scene direction timed out while generating — please retry.'
+            : 'Failed to generate scene direction',
           details: error?.message || 'Unknown error',
         },
-        { status: 500 }
+        { status: timedOut ? 504 : 500 }
       )
     }
 

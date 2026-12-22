@@ -95,4 +95,62 @@ describe('script inception follow-ups', () => {
     expect(result.failed).toBe(1)
     expect(result.scene).toEqual({ ok: true })
   })
+
+  it('automatically resumes deferred beats in a continuation pass and formats HTTP 504 cleanly', async () => {
+    const bodies: Array<Record<string, unknown>> = []
+    const fetchImpl = async (_url: string | URL | Request, init?: RequestInit) => {
+      const body = JSON.parse(String(init?.body ?? '{}')) as Record<string, unknown>
+      bodies.push(body)
+      if (bodies.length === 1) {
+        return new Response(
+          JSON.stringify({
+            optimized: 8,
+            failed: 0,
+            deferred: 2,
+            deferredBeatIds: ['b9', 'b10'],
+            skipped: 0,
+            requested: 10,
+            scene: { pass: 1 },
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } }
+        )
+      }
+      return new Response(
+        JSON.stringify({
+          optimized: 2,
+          failed: 0,
+          deferred: 0,
+          skipped: 0,
+          requested: 2,
+          scene: { pass: 2 },
+        }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } }
+      )
+    }
+
+    const res = await requestSceneShotDirection({
+      projectId: 'p1',
+      sceneIndex: 2,
+      force: true,
+      fetchImpl: fetchImpl as typeof fetch,
+    })
+
+    expect(bodies).toEqual([
+      { projectId: 'p1', sceneIndex: 2, force: true },
+      { projectId: 'p1', sceneIndex: 2, force: true, beatIds: ['b9', 'b10'] },
+    ])
+    expect(res.optimized).toBe(10)
+    expect(res.deferred).toBeUndefined()
+    expect(res.scene).toEqual({ pass: 2 })
+
+    const timeoutFetch = async () =>
+      new Response('An error occurred with your deployment', { status: 504 })
+    await expect(
+      requestSceneShotDirection({
+        projectId: 'p1',
+        sceneIndex: 2,
+        fetchImpl: timeoutFetch as typeof fetch,
+      })
+    ).rejects.toThrow(/timed out \(HTTP 504\)/)
+  })
 })

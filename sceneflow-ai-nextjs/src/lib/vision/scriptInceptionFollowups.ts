@@ -2,6 +2,8 @@ export interface SceneShotDirectionResult {
   optimized: number
   failed: number
   skipped: number
+  deferred?: number
+  deferredBeatIds?: string[]
   requested?: number
   scene?: unknown
 }
@@ -17,34 +19,95 @@ export async function requestSceneShotDirection(args: {
   sceneIndex: number
   /** Rewrite shots that already have user or director stamps. */
   force?: boolean
+  /** Optional subset of beatIds to optimize (used when resuming deferred chunks). */
+  beatIds?: string[]
+  /** Automatic continuation passes when the server defers remaining beats under its soft deadline (default: 1). */
+  maxContinuationPasses?: number
   signal?: AbortSignal
   fetchImpl?: typeof fetch
 }): Promise<SceneShotDirectionResult> {
-  const response = await (args.fetchImpl ?? fetch)('/api/vision/direct-scene-shots', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
+  const fetchImpl = args.fetchImpl ?? fetch
+  const maxContinuations = Math.max(0, Math.floor(args.maxContinuationPasses ?? 1))
+
+  const runPass = async (passBeatIds?: string[]) => {
+    const body: Record<string, unknown> = {
       projectId: args.projectId,
       sceneIndex: args.sceneIndex,
       ...(args.force ? { force: true } : {}),
-    }),
-    signal: args.signal,
-  })
-  const data = (await response.json().catch(() => ({}))) as {
-    error?: string
-    optimized?: number
-    failed?: number
-    skipped?: number
-    requested?: number
-    scene?: unknown
+      ...(passBeatIds && passBeatIds.length > 0 ? { beatIds: passBeatIds } : {}),
+    }
+    const response = await fetchImpl('/api/vision/direct-scene-shots', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+      signal: args.signal,
+    })
+    const data = (await response.json().catch(() => ({}))) as {
+      error?: string
+      optimized?: number
+      failed?: number
+      deferred?: number
+      deferredBeatIds?: string[]
+      skipped?: number
+      requested?: number
+      scene?: unknown
+    }
+    if (!response.ok) {
+      const fallbackMsg =
+        response.status === 504
+          ? 'Shot direction timed out (HTTP 504)'
+          : `Shot direction failed (HTTP ${response.status})`
+      throw new Error(data.error || fallbackMsg)
+    }
+    return data
   }
-  if (!response.ok) throw new Error(data.error || 'Shot direction failed')
+
+  const first = await runPass(args.beatIds)
+  let totalOptimized = first.optimized ?? 0
+  let totalFailed = first.failed ?? 0
+  let totalSkipped = first.skipped ?? 0
+  let latestDeferred = first.deferred ?? 0
+  let latestDeferredBeatIds = Array.isArray(first.deferredBeatIds)
+    ? first.deferredBeatIds.filter((id): id is string => typeof id === 'string' && id.trim().length > 0)
+    : []
+  let latestScene = first.scene
+  const totalRequested = first.requested
+
+  let pass = 0
+  while (
+    pass < maxContinuations &&
+    latestDeferredBeatIds.length > 0 &&
+    totalOptimized > 0 &&
+    !args.signal?.aborted
+  ) {
+    pass += 1
+    try {
+      const next = await runPass(latestDeferredBeatIds)
+      const passOptimized = next.optimized ?? 0
+      totalOptimized += passOptimized
+      totalFailed += next.failed ?? 0
+      totalSkipped += next.skipped ?? 0
+      latestDeferred = next.deferred ?? 0
+      latestDeferredBeatIds = Array.isArray(next.deferredBeatIds)
+        ? next.deferredBeatIds.filter((id): id is string => typeof id === 'string' && id.trim().length > 0)
+        : []
+      if (next.scene !== undefined) latestScene = next.scene
+      if (passOptimized === 0) break
+    } catch (err) {
+      if (args.signal?.aborted || isAbortError(err)) throw err
+      // Preserve partial progress already persisted on pass 1 instead of failing the whole call.
+      break
+    }
+  }
+
   return {
-    optimized: data.optimized ?? 0,
-    failed: data.failed ?? 0,
-    skipped: data.skipped ?? 0,
-    requested: data.requested,
-    scene: data.scene,
+    optimized: totalOptimized,
+    failed: totalFailed,
+    skipped: totalSkipped,
+    ...(latestDeferred > 0 ? { deferred: latestDeferred } : {}),
+    ...(latestDeferredBeatIds.length > 0 ? { deferredBeatIds: latestDeferredBeatIds } : {}),
+    requested: totalRequested,
+    scene: latestScene,
   }
 }
 

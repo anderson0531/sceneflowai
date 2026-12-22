@@ -176,27 +176,34 @@ export async function POST(req: NextRequest) {
       beatIndex > 0 ? buildPreviousBeatContinuity(previous, beatIndex - 1) : undefined
     let result
     try {
-      result = await directBeatStills({
-        mode,
-        beats: [
-          {
-            beatIndex,
-            beat: effectiveBeat,
-            ...(boundContinuity ? { boundContinuity } : {}),
-            ...(previousBeatContinuity ? { previousBeatContinuity } : {}),
-            previousMoment: previous ? composeBeatActionFraming(previous) : undefined,
-            nextMoment: next ? composeBeatActionFraming(next) : undefined,
-          },
-        ],
-        catalog: scopedCatalog,
-        userDirection,
-        overlay,
-        policyCompliance,
-        physicalRealism,
-        allowUnboundReferences,
-        ...(filmingStyle ? { filmingStyle } : {}),
-        ...(sceneContext ? { sceneContext } : {}),
-      })
+      result = await directBeatStills(
+        {
+          mode,
+          beats: [
+            {
+              beatIndex,
+              beat: effectiveBeat,
+              ...(boundContinuity ? { boundContinuity } : {}),
+              ...(previousBeatContinuity ? { previousBeatContinuity } : {}),
+              previousMoment: previous ? composeBeatActionFraming(previous) : undefined,
+              nextMoment: next ? composeBeatActionFraming(next) : undefined,
+            },
+          ],
+          catalog: scopedCatalog,
+          userDirection,
+          overlay,
+          policyCompliance,
+          physicalRealism,
+          allowUnboundReferences,
+          ...(filmingStyle ? { filmingStyle } : {}),
+          ...(sceneContext ? { sceneContext } : {}),
+        },
+        {
+          signal: req.signal,
+          timeoutMs: 55_000,
+          totalTimeoutMs: 95_000,
+        }
+      )
     } catch (error: unknown) {
       const message = error instanceof Error ? error.message : String(error)
       console.warn(`[direct-beat-still] Gemini failed: ${message}`)

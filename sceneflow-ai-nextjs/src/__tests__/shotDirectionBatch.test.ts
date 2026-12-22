@@ -611,6 +611,72 @@ describe('shot direction batches', () => {
       })?.characterNames
     ).toEqual(fullCatalog.characterNames)
   })
+
+  it('defers remaining chunks before deadlineAtMs and filters resume targets by beatIds', async () => {
+    const scene = {
+      heading: 'INT. DISPATCH MEZZANINE - NIGHT',
+      beats: Array.from({ length: 6 }, (_, index) => beat(`b${index + 1}`, index)),
+    }
+    let clock = 1_000_000
+    const seenBudgets: Array<number | undefined> = []
+
+    const firstPass = await runShotDirectionChunks({
+      scene,
+      chunkSize: 2,
+      concurrency: 1,
+      deadlineAtMs: clock + 50_000,
+      minChunkBudgetMs: 15_000,
+      now: () => clock,
+      direct: async (request, context) => {
+        seenBudgets.push(context?.remainingBudgetMs)
+        // Simulate each 2-beat chunk taking 20s: chunk 1 leaves 30s, chunk 2 leaves 10s (<15s min -> chunk 3 deferred).
+        clock += 20_000
+        return {
+          usedAI: true,
+          patches: request.beats.map((entry) => ({
+            beatIndex: entry.beatIndex,
+            beatId: entry.beat.beatId,
+            patch: { frozenMoment: `directed ${entry.beat.beatId}` },
+          })),
+        }
+      },
+    })
+
+    expect(firstPass.requested).toBe(6)
+    expect(firstPass.patches.map((p) => p.beatId)).toEqual(['b1', 'b2', 'b3', 'b4'])
+    expect(firstPass.failed).toBe(0)
+    expect(firstPass.deferred).toBe(2)
+    expect(firstPass.deferredBeatIds).toEqual(['b5', 'b6'])
+    expect(seenBudgets).toEqual([50_000, 30_000])
+
+    // Resuming with beatIds targets only the deferred beats
+    const resumeTargets = shotDirectionTargets(scene, {
+      force: true,
+      beatIds: firstPass.deferredBeatIds,
+    })
+    expect(resumeTargets.map((t) => t.beat.beatId)).toEqual(['b5', 'b6'])
+  })
+
+  it('bounds both post-apply 300s routes on high-throughput Gen-4 Hydrogen with soft deadlines and signal propagation', () => {
+    const stillDirector = read('src/lib/intelligence/beat-still-director.ts')
+    expect(stillDirector).toContain('GEMINI_PRODUCT_MODELS.gen4Fast')
+    expect(stillDirector).toContain("isMultiBeatBatch ? 'low' : 'medium'")
+    expect(stillDirector).toContain('totalTimeoutMs')
+
+    const directShotsRoute = read('src/app/api/vision/direct-scene-shots/route.ts')
+    expect(directShotsRoute).toContain('DIRECT_SHOTS_SOFT_DEADLINE_MS')
+    expect(directShotsRoute).toContain('deadlineAtMs')
+    expect(directShotsRoute).toContain('deferredBeatIds')
+
+    const generateDir = read('src/lib/sceneGeneration/generateDirection.ts')
+    expect(generateDir).toContain('GEMINI_PRODUCT_MODELS.gen4Fast')
+    expect(generateDir).toContain('totalTimeoutMs')
+
+    const generateDirRoute = read('src/app/api/scene/generate-direction/route.ts')
+    expect(generateDirRoute).toContain('SCENE_DIRECTION_ROUTE_SOFT_DEADLINE_MS')
+    expect(generateDirRoute).toContain('signal: req.signal')
+    expect(generateDirRoute).toContain('isGeminiTimeoutError')
+  })
 })
 
 async function viWaitUntil(predicate: () => boolean): Promise<void> {

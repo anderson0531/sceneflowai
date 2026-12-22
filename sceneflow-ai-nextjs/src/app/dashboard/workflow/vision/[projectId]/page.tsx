@@ -326,9 +326,11 @@ import {
   type ScriptInceptionRunState,
 } from '@/components/vision/ScriptInceptionDock'
 import {
+  isAbortError,
   requestSceneShotDirection,
   runScriptInceptionFollowups,
 } from '@/lib/vision/scriptInceptionFollowups'
+import { formatElapsedClock } from '@/lib/vision/sceneDirectorProgress'
 import { DirectFrameRunDock, type DirectFrameRunState } from '@/components/vision/DirectFrameRunDock'
 import {
   VideoAgentRunDock,
@@ -337,6 +339,7 @@ import {
 import { AgentRunStoreDocks } from '@/components/vision/AgentRunStoreDocks'
 import type { AudioAgentRunReport, AudioRunItem } from '@/lib/audio/audioAgentRunReport'
 import {
+  dismissAgentRun,
   failAgentRun,
   finishAgentRun,
   patchAgentRun,
@@ -16487,7 +16490,7 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
   }
 
   // Background direction + concurrent shot optimization generator - runs after Scene Director updates
-  // Does NOT use the blocking overlay, just shows toast notifications
+  // Does NOT use the blocking overlay, shows live progress dock & toast notifications
   const handleBackgroundDirectionGeneration = async (
     sceneIdx: number,
     sceneOverride?: any,
@@ -16505,20 +16508,133 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
     
     const scene = sceneOverride ?? script?.script?.scenes?.[sceneIdx]
     if (!scene) return
+    const runSceneDirection = options?.skipSceneDirection !== true
+    const runShotOptimization = options?.skipShotOptimization !== true && Boolean(projectId)
+    if (!runSceneDirection && !runShotOptimization) return
+
     backgroundDirectionInFlight.current.add(sceneIdx)
     setGeneratingDirectionFor(sceneIdx)
+
+    const beatCount = getSceneBeats(scene as Record<string, unknown>).length
+    const runId = `scene-apply-direction-${sceneIdx}`
+    const controller = new AbortController()
+    const startedAt = Date.now()
+    let activeStep: 'direction' | 'shots' = runSceneDirection ? 'direction' : 'shots'
+    let directionStatus: 'pending' | 'running' | 'done' | 'error' = runSceneDirection
+      ? 'running'
+      : 'done'
+    let shotsStatus: 'pending' | 'running' | 'done' | 'error' = runShotOptimization
+      ? runSceneDirection
+        ? 'pending'
+        : 'running'
+      : 'done'
+    let directionErrorText: string | undefined
+    let shotErrorText: string | undefined
+
+    const buildDockState = (elapsedMs: number) => {
+      const phases: Array<{
+        key: string
+        label: string
+        status: 'pending' | 'running' | 'done' | 'error'
+      }> = []
+      const items: Array<{
+        key: string
+        label: string
+        status: 'pending' | 'running' | 'done' | 'error'
+        error?: string
+      }> = []
+      if (runSceneDirection) {
+        phases.push({ key: 'direction', label: 'Scene Direction', status: directionStatus })
+        items.push({
+          key: 'direction',
+          label: `Generate Scene ${sceneIdx + 1} camera, blocking & coverage`,
+          status: directionStatus,
+          ...(directionErrorText ? { error: directionErrorText } : {}),
+        })
+      }
+      if (runShotOptimization) {
+        phases.push({ key: 'shots', label: 'Optimize Shots', status: shotsStatus })
+        items.push({
+          key: 'shots',
+          label:
+            beatCount > 0
+              ? `Optimize ${beatCount} shot${beatCount === 1 ? '' : 's'} for continuity`
+              : `Optimize Scene ${sceneIdx + 1} shots`,
+          status: shotsStatus,
+          ...(shotErrorText ? { error: shotErrorText } : {}),
+        })
+      }
+
+      const estimatedDirMs = 45_000
+      const estimatedShotsMs = Math.max(25_000, Math.ceil(Math.max(1, beatCount) / 2) * 10_000)
+      let progressPct: number
+      if (runSceneDirection && runShotOptimization) {
+        if (activeStep === 'direction') {
+          progressPct = Math.min(44, Math.max(8, Math.round(8 + 36 * (1 - Math.exp(-elapsedMs / estimatedDirMs)))))
+        } else {
+          const shotElapsed = Math.max(0, elapsedMs - 15_000)
+          progressPct = Math.min(95, Math.max(50, Math.round(50 + 45 * (1 - Math.exp(-shotElapsed / estimatedShotsMs)))))
+        }
+      } else {
+        const est = runSceneDirection ? estimatedDirMs : estimatedShotsMs
+        progressPct = Math.min(95, Math.max(8, Math.round(8 + 87 * (1 - Math.exp(-elapsedMs / est)))))
+      }
+
+      const subtitle =
+        activeStep === 'direction'
+          ? `Generating Scene ${sceneIdx + 1} direction…`
+          : beatCount > 0
+            ? `Optimizing ${beatCount} shot${beatCount === 1 ? '' : 's'} for Scene ${sceneIdx + 1}…`
+            : `Optimizing Scene ${sceneIdx + 1} shots…`
+      const meta = `${formatElapsedClock(elapsedMs)} · ${progressPct}% · you can keep editing`
+      return { phases, items, progressPct, subtitle, meta }
+    }
+
+    const initialDock = buildDockState(0)
+    startAgentRun({
+      id: runId,
+      title:
+        runSceneDirection && runShotOptimization
+          ? `Scene ${sceneIdx + 1} · Direction & Shots`
+          : runSceneDirection
+            ? `Scene ${sceneIdx + 1} · Scene Direction`
+            : `Scene ${sceneIdx + 1} · Shot Optimization`,
+      subtitle: initialDock.subtitle,
+      meta: initialDock.meta,
+      phases: initialDock.phases,
+      items: initialDock.items,
+      progressPct: initialDock.progressPct,
+      onCancel: () => {
+        controller.abort()
+      },
+      cancelLabel: 'Cancel',
+    })
+
+    const progressTimer = setInterval(() => {
+      if (controller.signal.aborted) return
+      const snap = buildDockState(Date.now() - startedAt)
+      patchAgentRun(runId, {
+        subtitle: snap.subtitle,
+        meta: snap.meta,
+        phases: snap.phases,
+        items: snap.items,
+        progressPct: snap.progressPct,
+      })
+    }, 1000)
     
     try {
-      const runSceneDirection = options?.skipSceneDirection !== true
-      const runShotOptimization = options?.skipShotOptimization !== true
+      let shotWarningMessage: string | undefined
+      let shotOptimizedCount = 0
+      let shotFailedCount = 0
+      let shotDeferredCount = 0
 
       if (runSceneDirection) {
         console.log(`[AutoDirection] Auto-generating direction for Scene ${sceneIdx + 1}...`)
-        try { const { toast } = require('sonner'); toast.info(`Updating Scene ${sceneIdx + 1} direction & optimizing shots...`, { duration: 3000 }) } catch {}
         
         const directionResponse = await fetch('/api/scene/generate-direction', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
+          signal: controller.signal,
           body: JSON.stringify({
             projectId,
             sceneIndex: sceneIdx,
@@ -16536,15 +16652,19 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
         })
 
         if (!directionResponse.ok) {
-          const errorData = await directionResponse.json().catch(() => ({ error: 'Unknown error' }))
+          const errorData = await directionResponse.json().catch(() => null)
+          const fallbackStatusErr =
+            directionResponse.status === 504
+              ? 'Scene direction timed out (HTTP 504)'
+              : `Failed to generate scene direction (HTTP ${directionResponse.status})`
           const apiErr =
-            typeof errorData.error === 'string'
+            typeof errorData?.error === 'string'
               ? errorData.error
-              : typeof errorData.message === 'string'
+              : typeof errorData?.message === 'string'
                 ? errorData.message
-                : errorData.error != null
+                : errorData?.error != null
                   ? JSON.stringify(errorData.error)
-                  : 'Failed to generate scene direction'
+                  : fallbackStatusErr
           throw new Error(apiErr)
         }
 
@@ -16602,25 +16722,40 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
           
           return updatedScript
         })
+
+        directionStatus = 'done'
+        if (runShotOptimization) {
+          activeStep = 'shots'
+          shotsStatus = 'running'
+          const snap = buildDockState(Date.now() - startedAt)
+          patchAgentRun(runId, {
+            subtitle: snap.subtitle,
+            meta: snap.meta,
+            phases: snap.phases,
+            items: snap.items,
+            progressPct: snap.progressPct,
+          })
+        }
       }
 
       if (runShotOptimization && projectId) {
         try {
-          if (!runSceneDirection) {
-            try { const { toast } = require('sonner'); toast.info(`Optimizing Scene ${sceneIdx + 1} shots...`, { duration: 3000 }) } catch {}
-          }
           const shotRes = await requestSceneShotDirection({
             projectId,
             sceneIndex: sceneIdx,
             force: options?.forceShotOptimization ?? true,
+            signal: controller.signal,
           })
+          shotOptimizedCount = shotRes.optimized ?? 0
+          shotFailedCount = shotRes.failed ?? 0
+          shotDeferredCount = shotRes.deferred ?? 0
           if (shotRes.scene && typeof shotRes.scene === 'object') {
             setScript((currentScript: any) => {
               if (!currentScript?.script?.scenes) return currentScript
               const updatedScenes = [...currentScript.script.scenes]
               updatedScenes[sceneIdx] = mergeScenePreservingMedia(updatedScenes[sceneIdx], {
                 ...(shotRes.scene as Record<string, unknown>),
-                shotDirectionNeedsRefresh: false,
+                shotDirectionNeedsRefresh: shotDeferredCount > 0,
               })
               const updatedScript = {
                 ...currentScript,
@@ -16646,13 +16781,71 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
               return updatedScript
             })
           }
+          if (shotFailedCount > 0 || shotDeferredCount > 0) {
+            shotsStatus = shotOptimizedCount > 0 ? 'done' : 'error'
+            const parts: string[] = []
+            if (shotOptimizedCount > 0) parts.push(`${shotOptimizedCount} optimized`)
+            if (shotDeferredCount > 0) parts.push(`${shotDeferredCount} deferred`)
+            if (shotFailedCount > 0) parts.push(`${shotFailedCount} failed`)
+            shotWarningMessage = `Shot optimization partially completed (${parts.join(', ')})`
+            shotErrorText = shotWarningMessage
+          } else {
+            shotsStatus = 'done'
+          }
         } catch (shotErr) {
+          if (controller.signal.aborted || isAbortError(shotErr)) {
+            throw shotErr
+          }
           console.warn(`[AutoDirection] Shot optimization warning for Scene ${sceneIdx + 1}:`, shotErr)
+          shotsStatus = 'error'
+          shotWarningMessage =
+            shotErr instanceof Error ? shotErr.message : 'Shot optimization failed'
+          shotErrorText = shotWarningMessage
         }
       }
 
-      console.log(`[AutoDirection] Scene ${sceneIdx + 1} direction & shot optimization updated successfully`)
-      try { const { toast } = require('sonner'); toast.success(`Scene ${sceneIdx + 1} direction & shots optimized`) } catch {}
+      const elapsedMs = Date.now() - startedAt
+      const settled = buildDockState(elapsedMs)
+      if (shotWarningMessage) {
+        finishAgentRun(runId, {
+          tone: 'warning',
+          subtitle: shotWarningMessage,
+          meta: `Finished in ${formatElapsedClock(elapsedMs)}`,
+          phases: settled.phases,
+          items: settled.items,
+          actionLabel: 'Retry Shots',
+          onAction: () => {
+            void handleBackgroundDirectionGeneration(sceneIdx, undefined, {
+              skipSceneDirection: true,
+              skipShotOptimization: false,
+              forceShotOptimization: shotDeferredCount === 0,
+            })
+          },
+          secondaryActionLabel: 'Dismiss',
+          onSecondaryAction: () => dismissAgentRun(runId),
+        })
+        try {
+          const { toast } = require('sonner')
+          toast.warning(`Scene ${sceneIdx + 1}: ${shotWarningMessage}`)
+        } catch {}
+      } else {
+        finishAgentRun(runId, {
+          tone: 'success',
+          subtitle:
+            runSceneDirection && runShotOptimization
+              ? `Scene ${sceneIdx + 1} direction & ${shotOptimizedCount || beatCount || 'all'} shots optimized`
+              : runSceneDirection
+                ? `Scene ${sceneIdx + 1} direction updated`
+                : `Scene ${sceneIdx + 1} shots optimized`,
+          meta: `Completed in ${formatElapsedClock(elapsedMs)} · 100%`,
+          phases: settled.phases,
+          items: settled.items,
+          actionLabel: 'Dismiss',
+          onAction: () => dismissAgentRun(runId),
+        })
+        console.log(`[AutoDirection] Scene ${sceneIdx + 1} direction & shot optimization updated successfully`)
+        try { const { toast } = require('sonner'); toast.success(`Scene ${sceneIdx + 1} direction & shots optimized`) } catch {}
+      }
       
       // NOTE: Removed auto handleGenerateSceneScore() call.
       // It was reading `script` from a stale closure, building updatedScenes from
@@ -16661,9 +16854,50 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
       // manually by the user via the Analyze button, not automatically after every
       // background direction update.
     } catch (error: any) {
-      console.error(`[AutoDirection] Failed for Scene ${sceneIdx + 1}:`, error)
-      try { const { toast } = require('sonner'); toast.error(`Failed to update Scene ${sceneIdx + 1} direction`) } catch {}
+      const elapsedMs = Date.now() - startedAt
+      const cancelled = controller.signal.aborted || isAbortError(error)
+      if (activeStep === 'direction') {
+        directionStatus = 'error'
+        directionErrorText = cancelled ? 'Cancelled' : error?.message || 'Direction failed'
+      } else {
+        shotsStatus = 'error'
+        shotErrorText = cancelled ? 'Cancelled' : error?.message || 'Shot optimization failed'
+      }
+      const failedDock = buildDockState(elapsedMs)
+      if (cancelled) {
+        finishAgentRun(runId, {
+          tone: 'warning',
+          subtitle: `Cancelled after ${formatElapsedClock(elapsedMs)}`,
+          meta: 'Scene edits remain saved',
+          phases: failedDock.phases,
+          items: failedDock.items,
+          actionLabel: 'Retry',
+          onAction: () => {
+            void handleBackgroundDirectionGeneration(sceneIdx, undefined, options)
+          },
+          secondaryActionLabel: 'Dismiss',
+          onSecondaryAction: () => dismissAgentRun(runId),
+        })
+      } else {
+        const errMsg = error instanceof Error ? error.message : 'Failed to update scene direction'
+        console.error(`[AutoDirection] Failed for Scene ${sceneIdx + 1}:`, error)
+        finishAgentRun(runId, {
+          tone: 'error',
+          subtitle: errMsg,
+          meta: `Failed after ${formatElapsedClock(elapsedMs)}`,
+          phases: failedDock.phases,
+          items: failedDock.items,
+          actionLabel: 'Retry',
+          onAction: () => {
+            void handleBackgroundDirectionGeneration(sceneIdx, undefined, options)
+          },
+          secondaryActionLabel: 'Dismiss',
+          onSecondaryAction: () => dismissAgentRun(runId),
+        })
+        try { const { toast } = require('sonner'); toast.error(`Scene ${sceneIdx + 1}: ${errMsg}`) } catch {}
+      }
     } finally {
+      clearInterval(progressTimer)
       backgroundDirectionInFlight.current.delete(sceneIdx)
       setGeneratingDirectionFor((cur) => (cur === sceneIdx ? null : cur))
     }

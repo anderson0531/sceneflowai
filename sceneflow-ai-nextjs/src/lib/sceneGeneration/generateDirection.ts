@@ -14,7 +14,10 @@ import {
 } from '../../types/scene-direction'
 import { generateSceneContentHash } from '../../lib/utils/contentHash'
 import { generateText } from '@/lib/vertexai/gemini'
-import { getGeminiProductModel } from '@/lib/config/modelConfig'
+import {
+  GEMINI_PRODUCT_MODELS,
+  normalizeGeminiTextModel,
+} from '@/lib/config/modelConfig'
 import { getSceneBeats } from '@/lib/script/beatMigration'
 import { getSceneMovements } from '@/lib/script/sceneMovements'
 import {
@@ -22,6 +25,9 @@ import {
   type GlobalFilmingStyle,
 } from '@/lib/script/filmingStyle'
 import type { SceneDirectionResult } from './types'
+
+const DEFAULT_SCENE_DIRECTION_TIMEOUT_MS = 95_000
+const DEFAULT_SCENE_DIRECTION_TOTAL_TIMEOUT_MS = 220_000
 
 export interface GenerateSceneDirectionParams {
   scene: {
@@ -39,14 +45,39 @@ export interface GenerateSceneDirectionParams {
   filmingStyle?: GlobalFilmingStyle | null
   /** Optional AbortSignal to cancel the Vertex direction request when a run is aborted. */
   signal?: AbortSignal
+  /** Optional per-attempt Vertex timeout (ms). */
+  timeoutMs?: number
+  /** Optional wall-clock total budget across failover hops (ms). */
+  totalTimeoutMs?: number
 }
 
 async function callGemini(
   prompt: string,
   sceneIndex?: number,
-  signal?: AbortSignal
+  options?: {
+    signal?: AbortSignal
+    timeoutMs?: number
+    totalTimeoutMs?: number
+  }
 ): Promise<{ text: string; finishReason?: string }> {
-  const requestedModel = getGeminiProductModel('script')
+  const envRollbackModel = process.env.GEMINI_MODEL?.trim()
+  // Live Vertex benchmarks show `gemini-4-neon` exceeds 60–90s on dense 15-beat
+  // scene direction JSON (`beatCoverage` + `dialogueTalentDirections` +
+  // `segmentPromptBundle`), whereas `gemini-4-hydrogen` (Gen-4 fast) finishes
+  // ~6k-token scene direction cleanly in ~45–50s with automatic fallback.
+  const requestedModel = envRollbackModel
+    ? normalizeGeminiTextModel(envRollbackModel)
+    : GEMINI_PRODUCT_MODELS.gen4Fast
+  const totalTimeoutMs =
+    typeof options?.totalTimeoutMs === 'number' && options.totalTimeoutMs > 0
+      ? options.totalTimeoutMs
+      : DEFAULT_SCENE_DIRECTION_TOTAL_TIMEOUT_MS
+  const timeoutMs = Math.min(
+    typeof options?.timeoutMs === 'number' && options.timeoutMs > 0
+      ? options.timeoutMs
+      : DEFAULT_SCENE_DIRECTION_TIMEOUT_MS,
+    totalTimeoutMs
+  )
   const result = await generateText(prompt, {
     model: requestedModel,
     temperature: 0.7,
@@ -54,7 +85,11 @@ async function callGemini(
     maxOutputTokens: 12000,
     responseMimeType: 'application/json',
     thinkingLevel: 'low',
-    ...(signal ? { signal } : {}),
+    timeoutMs,
+    totalTimeoutMs,
+    maxRetries: 1,
+    maxRetryAfterMs: 10_000,
+    ...(options?.signal ? { signal: options.signal } : {}),
   })
   if (result.modelId && result.modelId !== requestedModel) {
     console.log(
@@ -588,12 +623,16 @@ function normalizeBeatCoverage(raw: unknown, beatCount: number) {
 export async function generateSceneDirection(
   params: GenerateSceneDirectionParams
 ): Promise<SceneDirectionResult> {
-  const { scene, sceneIndex, filmingStyle, signal } = params
+  const { scene, sceneIndex, filmingStyle, signal, timeoutMs, totalTimeoutMs } = params
   const filmingStyleBlock = buildFilmingStyleRevisionPromptBlock(filmingStyle)
   const prompt = `${buildSceneDirectionPrompt(scene)}${filmingStyleBlock}`
 
   console.log('[generateSceneDirection] Calling Gemini for scene', sceneIndex)
-  const { text: responseText, finishReason } = await callGemini(prompt, sceneIndex, signal)
+  const { text: responseText, finishReason } = await callGemini(prompt, sceneIndex, {
+    signal,
+    timeoutMs,
+    totalTimeoutMs,
+  })
 
   if (finishReason === 'MAX_TOKENS') {
     console.warn(
