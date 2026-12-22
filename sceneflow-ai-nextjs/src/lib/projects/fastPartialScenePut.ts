@@ -2,7 +2,10 @@ import { QueryTypes } from 'sequelize'
 import { sequelize } from '@/config/database'
 import { mergeScenePreservingMedia } from '@/lib/storyboard/mergeSceneMedia'
 
-const MAX_FAST_PARTIAL_SCENES = 12
+// Cap targeted jsonb_set fast path to 1–2 scenes (e.g. Scene Director Apply Changes,
+// Direct Shot save). Larger multi-scene batches use the full merge path so PostgreSQL
+// never chains 10+ nested jsonb_set copies of a multi-MB JSONB blob in one query.
+const MAX_FAST_PARTIAL_SCENES = 2
 const ALLOWED_VISION_KEYS = new Set(['script', 'scriptUpdatedAt', 'reviews'])
 const DISALLOWED_TOP_KEYS = new Set([
   'title',
@@ -164,7 +167,14 @@ export function buildFastPartialSceneUpdateSql(params: {
   const replacements: Record<string, unknown> = {
     projectId: params.projectId,
   }
-  let expr = "COALESCE(metadata, CAST('{}' AS jsonb))"
+
+  // Patch ONLY the smaller `script` and (when present) legacy `scenes` subtrees,
+  // then merge changed visionPhase keys in one `|| jsonb_build_object(...)` pass and
+  // perform a SINGLE outer `jsonb_set(metadata, '{visionPhase}', ...)` so PostgreSQL
+  // never copies the entire multi-MB metadata/production tree multiple times.
+  let scriptExpr = "metadata->'visionPhase'->'script'"
+  let legacyExpr = "metadata->'visionPhase'->'scenes'"
+  let hasLegacyPatches = false
 
   params.patches.forEach((patch, i) => {
     if (!Number.isInteger(patch.nestedIdx) || patch.nestedIdx < 0) {
@@ -172,24 +182,31 @@ export function buildFastPartialSceneUpdateSql(params: {
     }
     const key = `scene_${i}`
     replacements[key] = patch.mergedSceneJson
-    expr = `jsonb_set(${expr}, ARRAY['visionPhase','script','script','scenes','${patch.nestedIdx}'], CAST(:${key} AS jsonb), false)`
+    scriptExpr = `jsonb_set(${scriptExpr}, ARRAY['script','scenes','${patch.nestedIdx}'], CAST(:${key} AS jsonb), false)`
     if (typeof patch.legacyIdx === 'number' && Number.isInteger(patch.legacyIdx) && patch.legacyIdx >= 0) {
-      expr = `jsonb_set(${expr}, ARRAY['visionPhase','scenes','${patch.legacyIdx}'], CAST(:${key} AS jsonb), false)`
+      hasLegacyPatches = true
+      legacyExpr = `jsonb_set(${legacyExpr}, ARRAY['${patch.legacyIdx}'], CAST(:${key} AS jsonb), false)`
     }
   })
 
+  const visionPatchArgs: string[] = ["'script'", scriptExpr]
+  if (hasLegacyPatches) {
+    visionPatchArgs.push("'scenes'", legacyExpr)
+  }
   if (params.scriptUpdatedAt) {
     replacements.scriptUpdatedAt = params.scriptUpdatedAt
-    expr = `jsonb_set(${expr}, '{visionPhase,scriptUpdatedAt}', to_jsonb(CAST(:scriptUpdatedAt AS text)), true)`
+    visionPatchArgs.push("'scriptUpdatedAt'", 'to_jsonb(CAST(:scriptUpdatedAt AS text))')
   }
-
   if (params.reviewsJson) {
     replacements.reviewsJson = params.reviewsJson
-    expr = `jsonb_set(${expr}, '{visionPhase,reviews}', CAST(:reviewsJson AS jsonb), true)`
+    visionPatchArgs.push("'reviews'", 'CAST(:reviewsJson AS jsonb)')
   }
 
+  const nextVisionExpr = `(COALESCE(metadata->'visionPhase', CAST('{}' AS jsonb)) || jsonb_build_object(${visionPatchArgs.join(', ')}))`
+  const nextMetadataExpr = `jsonb_set(COALESCE(metadata, CAST('{}' AS jsonb)), '{visionPhase}', ${nextVisionExpr}, true)`
+
   return {
-    sql: `UPDATE projects SET metadata = ${expr}, updated_at = NOW() WHERE id = :projectId`,
+    sql: `UPDATE projects SET metadata = ${nextMetadataExpr}, updated_at = NOW() WHERE id = :projectId`,
     replacements,
   }
 }

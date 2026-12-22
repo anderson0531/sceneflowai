@@ -6,6 +6,7 @@ import {
   evaluateFastPartialScenePut,
   SELECT_PARTIAL_SCENES_FOR_UPDATE_SQL,
 } from '@/lib/projects/fastPartialScenePut'
+import { autoSyncCharactersFromScriptScenes } from '@/lib/character/detection'
 import { scopeScriptPutToSceneIds } from '@/lib/projects/refreshQueuedScriptPut'
 
 function readRepoFile(relativePath: string): string {
@@ -80,9 +81,42 @@ describe('fastPartialScenePut — targeted jsonb_set save path', () => {
         },
       }).eligible
     ).toBe(false)
+
+    // Multi-scene bulk batches (3+ scenes, e.g. loadProject-migration or AR batches)
+    // must fall back to the full path so Postgres never chains deep nested jsonb_set copies.
+    expect(
+      evaluateFastPartialScenePut({
+        partialSceneBatch: true,
+        metadata: {
+          visionPhase: {
+            script: {
+              script: {
+                scenes: [{ id: 'scene-1' }, { id: 'scene-2' }, { id: 'scene-3' }],
+              },
+            },
+          },
+        },
+      }).eligible
+    ).toBe(false)
+
+    // 2 scenes remains eligible (e.g. adjacent pair edit)
+    expect(
+      evaluateFastPartialScenePut({
+        partialSceneBatch: true,
+        metadata: {
+          visionPhase: {
+            script: {
+              script: {
+                scenes: [{ id: 'scene-1' }, { id: 'scene-2' }],
+              },
+            },
+          },
+        },
+      }).eligible
+    ).toBe(true)
   })
 
-  it('formats SELECT and chained jsonb_set UPDATE SQL cleanly through Sequelize named parameter parser', () => {
+  it('formats SELECT and single-outer-jsonb_set UPDATE SQL cleanly through Sequelize named parameter parser', () => {
     // eslint-disable-next-line @typescript-eslint/no-require-imports
     const { formatNamedParameters } = require('sequelize/lib/sql-string')
 
@@ -111,11 +145,57 @@ describe('fastPartialScenePut — targeted jsonb_set save path', () => {
       reviewsJson: JSON.stringify({ audience: { overallScore: 90 } }),
     })
     const formattedUpdate = formatNamedParameters(built.sql, built.replacements, undefined, 'postgres')
-    expect(formattedUpdate).toContain("ARRAY['visionPhase','script','script','scenes','2']")
-    expect(formattedUpdate).toContain("ARRAY['visionPhase','scenes','2']")
-    expect(formattedUpdate).toContain("'{visionPhase,scriptUpdatedAt}'")
-    expect(formattedUpdate).toContain("'{visionPhase,reviews}'")
+    expect(formattedUpdate).toContain("ARRAY['script','scenes','2']")
+    expect(formattedUpdate).toContain("ARRAY['2']")
+    expect(formattedUpdate).toContain('jsonb_build_object(')
+    expect(formattedUpdate).toContain("'scriptUpdatedAt'")
+    expect(formattedUpdate).toContain("'reviews'")
+    expect(formattedUpdate).toContain("'{visionPhase}'")
     expect(formattedUpdate).toContain('AS jsonb)')
+    // Never nest multiple outer jsonb_set(metadata, ...) copies
+    expect(formattedUpdate.match(/jsonb_set\(COALESCE\(metadata/g)).toHaveLength(1)
+  })
+
+  it('scopes autoSyncCharactersFromScriptScenes to onlySceneIndices so untouched scenes do not dirty characters', () => {
+    const scenes = [
+      {
+        sceneNumber: 1,
+        heading: 'INT. VAULT - NIGHT',
+        action: 'Untouched scene introducing NEW PERSON in a torn red cloak.',
+        dialogue: [{ character: 'BRAND NEW UNTOUCHED CHARACTER', line: 'Hello.' }],
+      },
+      {
+        sceneNumber: 2,
+        heading: 'INT. SUBSTATION - NIGHT',
+        action: 'Nadia checks the frequency indicator.',
+        dialogue: [{ character: 'Nadia Koury', line: 'Holding steady.' }],
+      },
+    ]
+    const existingCharacters = [
+      {
+        id: 'char-nadia',
+        name: 'Nadia Koury',
+        role: 'protagonist',
+        wardrobes: [
+          {
+            id: 'wd-nadia-1',
+            name: 'Default Outfit',
+            description: 'Navy utility jacket and work trousers',
+            sceneNumbers: [2],
+          },
+        ],
+      },
+    ]
+
+    const scoped = autoSyncCharactersFromScriptScenes(scenes, existingCharacters, {
+      onlySceneIndices: new Set([1]),
+    })
+    expect(scoped.changed).toBe(false)
+    expect(scoped.addedNames).toEqual([])
+
+    const unscoped = autoSyncCharactersFromScriptScenes(scenes, existingCharacters)
+    expect(unscoped.changed).toBe(true)
+    expect(unscoped.addedNames).toContain('BRAND NEW UNTOUCHED CHARACTER')
   })
 
   it('scopes fallback scene-N ids when a legacy scene has no explicit id property', () => {
@@ -166,5 +246,11 @@ describe('fastPartialScenePut — targeted jsonb_set save path', () => {
     expect(visionPage).toContain('targetSceneIds: [singleEditedSceneId]')
     expect(visionPage).toContain('useTargetedSingleSceneSave')
     expect(visionPage).toContain('if (response.status === 503)')
+    expect(visionPage).toContain('const beatMigrationNeedsPersist = beatMigration.migratedSceneCount > 0')
+    expect(visionPage).toContain('if (!hasLoadMigration && beatMigration.changed)')
+    expect(visionPage).toContain('debouncedSaveSceneAnalysis.cancel()')
+    expect(visionPage).toContain('existingAnalysis.analyzedAt === analysis.analyzedAt')
+    expect(visionPage).toContain('onlySceneIndices:')
+    expect(visionPage).toContain('targetedHeadingChanged')
   })
 })

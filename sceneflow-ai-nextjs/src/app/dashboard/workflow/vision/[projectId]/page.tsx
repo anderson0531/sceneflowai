@@ -10416,11 +10416,7 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
                   : {}),
               }
             }
-          }, 'debouncedSaveSceneAnalysis', {
-            refreshLiveScript: true,
-            mintScriptUpdatedAt: false,
-            ...(persistSceneIds ? { persistSceneIds } : {}),
-          })
+          }, 'debouncedSaveSceneAnalysis', { refreshLiveScript: true, mintScriptUpdatedAt: false })
       } catch (err) {
         console.error('[SceneAnalysis] Failed to persist scene analysis:', err)
       }
@@ -10497,6 +10493,29 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
                 !preservedApplied.includes(recommendationId(rec, idx))
             )
           : []
+
+        // Skip scenes whose persisted audienceAnalysis already matches this review so
+        // opening a project with an existing review does NOT fire a redundant 3-batch PUT on mount.
+        const existingRecsLen = Array.isArray(existingAnalysis?.recommendations)
+          ? existingAnalysis.recommendations.length
+          : 0
+        const existingAppliedLen = Array.isArray(existingAnalysis?.appliedRecommendationIds)
+          ? existingAnalysis.appliedRecommendationIds.length
+          : 0
+        if (
+          existingAnalysis &&
+          existingAnalysis.analyzedAt === analysis.analyzedAt &&
+          existingAnalysis.score === analysis.score &&
+          existingAnalysis.pacing === analysis.pacing &&
+          existingAnalysis.tension === analysis.tension &&
+          existingAnalysis.characterDevelopment === analysis.characterDevelopment &&
+          existingAnalysis.visualPotential === analysis.visualPotential &&
+          existingAnalysis.notes === analysis.notes &&
+          existingRecsLen === filteredRecommendations.length &&
+          existingAppliedLen === preservedApplied.length
+        ) {
+          continue
+        }
 
         updatedScenes[sceneIndex] = {
           ...updatedScenes[sceneIndex],
@@ -10945,10 +10964,16 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
           const finalScript = finalMetadata.visionPhase?.script ?? migratedScript
           loadedScript = finalScript
 
+          // Only persist beatMigration back to Postgres when legacy beatless scenes were actually
+          // converted (`migratedSceneCount > 0`). Modern beat-first projects already have beats[]
+          // on every scene; GET's response slimming (stripping versionPrompts/versionArrays) makes
+          // `beatMigration.changed` perpetually true, firing 5 multi-MB PUT batches on every open.
+          const beatMigrationNeedsPersist = beatMigration.migratedSceneCount > 0
+
           if (
             needsMigration ||
             segmentMigration.changed ||
-            beatMigration.changed ||
+            beatMigrationNeedsPersist ||
             startFrameMigration.changed ||
             setContextMigration.changed
           ) {
@@ -10960,7 +10985,7 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
                 translationLinesWritten: segmentMigration.translationLinesWritten,
               })
             }
-            if (beatMigration.changed) {
+            if (beatMigrationNeedsPersist) {
               console.log('[loadProject] Shot-first migration applied:', {
                 migratedSceneCount: beatMigration.migratedSceneCount,
               })
@@ -10978,7 +11003,25 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
             hasLoadMigration = true
           }
           
-          setScript(sanitizeScriptDialogueLines(finalScript))
+          const sanitizedFinalScript = sanitizeScriptDialogueLines(finalScript)
+          setScript(sanitizedFinalScript)
+          if (!hasLoadMigration && beatMigration.changed) {
+            // Re-baseline digests after in-memory beat key-order normalization (migratedSceneCount === 0)
+            // so later delta saves don't treat untouched scenes as dirty and split into multi-batch PUTs.
+            saveBaselineRef.current = captureSaveBaselineFromMetadata({
+              ...finalMetadata,
+              visionPhase: {
+                ...(finalMetadata?.visionPhase || {}),
+                script: sanitizedFinalScript,
+              },
+            })
+            if (preservedBookmark && pendingBookmarkSaveCountRef.current === 0) {
+              saveBaselineRef.current.visionKeyDigests.set(
+                'bookmark',
+                fastJsonFingerprint(sceneBookmarkRef.current ?? null)
+              )
+            }
+          }
         }
         
         // Load existing reviews
@@ -18692,6 +18735,10 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
       }
     }
 
+    // Cancel any pending background scene-analysis debounce so user's explicit Apply Changes
+    // save isn't queued behind a multi-batch background AR persist.
+    debouncedSaveSceneAnalysis.cancel()
+
     // Save to database FIRST
     try {
       const singleEditedSceneId =
@@ -21955,7 +22002,13 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
         existingVisionPhase.characters ||
         characters ||
         []
-      const castAutoSync = autoSyncCharactersFromScriptScenes(derivedScenes, currentCharacters)
+      const castAutoSync = autoSyncCharactersFromScriptScenes(
+        derivedScenes,
+        currentCharacters,
+        useTargetedSingleSceneSave
+          ? { onlySceneIndices: new Set(targetIndexPairs.map((pair) => pair.index)) }
+          : undefined
+      )
       if (castAutoSync.changed) {
         charactersRef.current = castAutoSync.characters
         setCharacters(castAutoSync.characters)
@@ -21970,13 +22023,25 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
         }
       }
 
-      // Auto-push newly introduced scene-heading locations into the Location Library
+      // Auto-push newly introduced scene-heading locations into the Location Library.
+      // When saving a single targeted scene whose heading did not change, skip scanning
+      // untouched scenes so pre-existing location drift doesn't attach `references` and
+      // bypass the targeted `jsonb_set` fast path.
       const currentLocations =
         locationReferencesRef.current ||
         existingVisionPhase.references?.locationReferences ||
         locationReferences ||
         []
-      const locationAutoSync = autoSyncLocationsFromScriptScenes(derivedScenes, currentLocations)
+      const targetedHeadingChanged =
+        !useTargetedSingleSceneSave ||
+        targetIndexPairs.some((pair) => {
+          const prevHeading = String(canonicalScenes[pair.index]?.heading || '').trim()
+          const nextHeading = String(derivedScenes[pair.index]?.heading || '').trim()
+          return prevHeading !== nextHeading
+        })
+      const locationAutoSync = targetedHeadingChanged
+        ? autoSyncLocationsFromScriptScenes(derivedScenes, currentLocations)
+        : { locations: currentLocations, addedCount: 0, changed: false }
       if (locationAutoSync.changed) {
         locationReferencesRef.current = locationAutoSync.locations
         setLocationReferences(locationAutoSync.locations)

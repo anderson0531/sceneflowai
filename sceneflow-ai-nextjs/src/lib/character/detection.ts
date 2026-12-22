@@ -143,10 +143,12 @@ export function extractCharactersFromScenes(scenes: any[]): Character[] {
  */
 export function autoSyncCharactersFromScriptScenes(
   scriptScenes: any[],
-  existingCharacters: Character[]
+  existingCharacters: Character[],
+  options?: { onlySceneIndices?: ReadonlySet<number> }
 ): AutoSyncCharactersResult {
   const safeScenes = Array.isArray(scriptScenes) ? scriptScenes : []
   const safeExisting = Array.isArray(existingCharacters) ? existingCharacters : []
+  const onlySceneIndices = options?.onlySceneIndices
 
   const existingNormalized = new Set<string>()
   for (const char of safeExisting) {
@@ -169,6 +171,7 @@ export function autoSyncCharactersFromScriptScenes(
     const appendedAppearanceByWardrobeId = new Map<string, string[]>()
 
     safeScenes.forEach((scene, sceneIdx) => {
+      if (onlySceneIndices && !onlySceneIndices.has(sceneIdx)) return
       const resolved = resolveWardrobeForCharacter(
         char as Record<string, unknown>,
         scene,
@@ -217,7 +220,10 @@ export function autoSyncCharactersFromScriptScenes(
   })
 
   // 2. Push newly introduced non-narrator cast members from the script
-  const extracted = extractCharactersFromScenes(safeScenes)
+  const scenesToScanForNewCast = onlySceneIndices
+    ? safeScenes.filter((_s, idx) => onlySceneIndices.has(idx))
+    : safeScenes
+  const extracted = extractCharactersFromScenes(scenesToScanForNewCast)
   const addedCharacters: Character[] = []
   const addedNames: string[] = []
 
