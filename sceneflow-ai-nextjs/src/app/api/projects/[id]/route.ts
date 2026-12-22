@@ -329,16 +329,13 @@ export async function PUT(
         const existingSceneCount = existingScript?.script?.scenes?.length || 0
         const incomingSceneCount = incomingScript?.script?.scenes?.length || 0
         
-        // [REVERSION-DEBUG] Log script comparison for every PUT with visionPhase script
-        const existingChars = JSON.stringify(existingScript?.script?.scenes || []).length
-        const incomingChars = JSON.stringify(incomingScript?.script?.scenes || []).length
+        // [REVERSION-DEBUG] Log lightweight script comparison (avoid JSON.stringify
+        // of multi-MB scene arrays inside the FOR UPDATE row lock transaction).
         console.log('[REVERSION-DEBUG][API PUT] Script comparison:', {
           existingScenes: existingSceneCount,
           incomingScenes: incomingSceneCount,
-          existingChars,
-          incomingChars,
           hasTimestampGuard: !!(body.metadata.visionPhase?.scriptUpdatedAt),
-          scriptChanged: existingChars !== incomingChars
+          partialSceneBatch: body.partialSceneBatch === true,
         })
         
         // Track whether safeguard triggered to skip deep-merge

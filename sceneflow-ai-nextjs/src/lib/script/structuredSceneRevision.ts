@@ -177,12 +177,18 @@ export function mergeBeatIdentityFromOriginal(
   }
 
   const merged: SceneBeat = { ...next, beatId: original.beatId }
+  if (!merged.beatDirection && original.beatDirection) {
+    merged.beatDirection = original.beatDirection
+  }
   if (next.kind === 'dialogue' || next.kind === 'narration') {
     if (original.lineId) merged.lineId = original.lineId
     if (original.characterId && speakersMatch(next.character, original.character)) {
       merged.characterId = original.characterId
     } else {
       delete merged.characterId
+    }
+    if (!merged.voiceDirection && original.voiceDirection && speakersMatch(next.character, original.character)) {
+      merged.voiceDirection = original.voiceDirection
     }
   }
   return merged

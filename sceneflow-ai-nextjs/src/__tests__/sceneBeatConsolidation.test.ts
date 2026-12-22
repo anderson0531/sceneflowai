@@ -284,4 +284,65 @@ describe('sceneBeatConsolidation', () => {
     expect(reviewModalSrc).toContain('Consolidate for 15s')
     expect(reviewModalSrc).toContain('Consolidate beats for 15s Omni pacing')
   })
+
+  it('bounds Scene Director DB context, total LLM deadline, and compact beatDirection preservation to avoid 300s 504 timeouts', async () => {
+    const routeSrc = readFileSync(
+      path.join(process.cwd(), 'src/app/api/vision/revise-scene/route.ts'),
+      'utf8'
+    )
+    expect(routeSrc).toContain('REVISION_ROUTE_SOFT_DEADLINE_MS')
+    expect(routeSrc).toContain('totalTimeoutMs: totalLlmBudgetMs')
+    expect(routeSrc).toContain('REVISION_DB_CONTEXT_TIMEOUT_MS')
+    expect(routeSrc).toContain('revisionThinkingLevel')
+    expect(routeSrc).not.toContain('Project.findByPk(projectId)')
+
+    const { finalizeStructuredRevisedScene } = await import(
+      '@/lib/script/structuredSceneRevision'
+    )
+    const { getSceneBeats } = await import('@/lib/script/beatMigration')
+
+    const originalScene = {
+      heading: 'INT. SUBSTATION - NIGHT',
+      beats: [
+        {
+          beatId: 'bt_keep',
+          sequenceIndex: 0,
+          kind: 'dialogue' as const,
+          character: 'NADIA',
+          line: '[tense] Hold the line.',
+          voiceDirection: 'Low and steady under humming switchgear.',
+          beatDirection: {
+            castInFrame: ['NADIA'],
+            shotType: 'Medium Close-Up',
+            blocking: 'Nadia grips the red priority handset.',
+            frozenMoment: 'Nadia pressing the red handset to her ear.',
+            transition: 'CUT' as const,
+          },
+        },
+      ],
+    }
+
+    // When the LLM omits beatDirection + voiceDirection on an unchanged kept beat,
+    // moderate/light revisions preserve them verbatim instead of dropping them.
+    const revised = finalizeStructuredRevisedScene(
+      {
+        beats: [
+          {
+            beatId: 'bt_keep',
+            kind: 'dialogue',
+            character: 'NADIA',
+            line: '[tense] Hold the line.',
+          },
+        ],
+      },
+      originalScene,
+      [],
+      {},
+      { revisionDepth: 'moderate' }
+    )
+    const [keptBeat] = getSceneBeats(revised)
+    expect(keptBeat.beatDirection?.shotType).toBe('Medium Close-Up')
+    expect(keptBeat.beatDirection?.frozenMoment).toBe('Nadia pressing the red handset to her ear.')
+    expect(keptBeat.voiceDirection).toBe('Low and steady under humming switchgear.')
+  })
 })

@@ -21,7 +21,8 @@
  */
 
 import { getVertexAIAuthToken } from './client'
-import { fetchWithRetry } from '../utils/retry'
+import { fetchWithRetry, isRetryableError } from '../utils/retry'
+import { isGeminiTimeoutError } from './geminiTextFallback'
 import { getDefaultGeminiSafetySettings, type SafetySetting } from './safety'
 import {
   getGeminiTextModel,
@@ -460,6 +461,8 @@ export async function generateWithCache(
       initialDelayMs: options.initialDelayMs ?? 1000,
       operationName: `VertexCache Generate (${cacheEntry.zone})`,
       timeoutMs: options.timeoutMs ?? 90000,
+      isRetryable: (err, status) =>
+        isGeminiTimeoutError(err) ? false : isRetryableError(err, status),
     }
   )
 

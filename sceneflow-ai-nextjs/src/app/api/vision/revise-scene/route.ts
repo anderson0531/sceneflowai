@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server'
-import Project from '../../../../models/Project'
+import { QueryTypes } from 'sequelize'
 import { sequelize } from '../../../../config/database'
+import { isDemoProjectId } from '@/lib/demo/uiSandboxProject'
+import { withTimeout } from '@/lib/utils/retry'
 import { generateTextCacheAware } from '@/lib/vertexai/gemini'
 import { getGeminiTextModel } from '@/lib/config/modelConfig'
 import { logCacheEvent } from '@/lib/vertexai/cacheObservability'
@@ -49,9 +51,14 @@ import {
   CONSOLIDATION_15S_MAX_WORDS_PER_SPOKEN_BEAT,
 } from '@/lib/script/sceneBeatConsolidation'
 
-// Pro-tier revision with medium thinking can exceed the previous 120s ceiling.
+// Pro-tier revision with fallback ladder fits cleanly inside the 300s Vercel limit.
 export const maxDuration = 300
 export const runtime = 'nodejs'
+
+const REVISION_DB_CONTEXT_TIMEOUT_MS = 8_000
+/** Leave a 45s cushion for finalization and clean HTTP error JSON before Vercel's 300s SIGKILL. */
+const REVISION_ROUTE_SOFT_DEADLINE_MS = 255_000
+const REVISION_PRIMARY_TIMEOUT_MS = 95_000
 
 interface SceneRevisionRequest {
   projectId: string
@@ -101,45 +108,150 @@ function formatNeighbourScene(scene: any, label: string): string {
   return parts.join('\n')
 }
 
-async function loadProjectRevisionContext(projectId: string): Promise<{
+interface ProjectRevisionContext {
+  loaded: boolean
+  sourceLocale?: string
+  seriesId?: string
   scriptCraftBlock: string
   storedFilmingStyle: GlobalFilmingStyle | null
   storedScenes: Array<Record<string, unknown>>
   boundAssetsBlock: string
-}> {
+}
+
+interface ProjectedRevisionContextRow {
+  series_id?: string | null
+  source_locale?: string | null
+  ft_script_craft?: unknown
+  ft_script_craft_notes?: string | null
+  selected_treatment_id?: string | null
+  treatment_variants?: Array<{ id?: string; scriptCraft?: unknown; scriptCraftNotes?: unknown }> | null
+  filming_style?: unknown
+  location_refs?: Array<Record<string, any>> | null
+  object_refs?: Array<Record<string, any>> | null
+  scene_headings?: Array<Record<string, unknown>> | null
+}
+
+/**
+ * Single projected SQL read for scene-revision context (typically <3 KB over the wire
+ * instead of detoasting multi-MB `metadata` including `visionPhase.production` twice).
+ * Bounded by `REVISION_DB_CONTEXT_TIMEOUT_MS` so DB contention can never steal the
+ * Gemini time budget.
+ */
+async function loadProjectRevisionContext(projectId: string): Promise<ProjectRevisionContext> {
+  const empty: ProjectRevisionContext = {
+    loaded: false,
+    scriptCraftBlock: '',
+    storedFilmingStyle: null,
+    storedScenes: [],
+    boundAssetsBlock: '',
+  }
+  if (!projectId || projectId.startsWith('new-project') || isDemoProjectId(projectId)) {
+    return empty
+  }
   try {
-    await sequelize.authenticate()
-    const project = await Project.findByPk(projectId)
-    const metadata = ((project as { metadata?: Record<string, unknown> } | null)?.metadata ||
-      {}) as Record<string, unknown>
-    const fromFoundation = metadata.filmTreatmentVariant
-    const variants = metadata.treatmentVariants
-    const selectedId = metadata.selectedTreatmentId
-    const fromVariants = Array.isArray(variants)
-      ? variants.find((item) => item && typeof item === 'object' && (item as { id?: string }).id === selectedId) ||
-        variants[0]
-      : undefined
-    const treatment =
-      fromFoundation && typeof fromFoundation === 'object'
-        ? fromFoundation
-        : fromVariants && typeof fromVariants === 'object'
-          ? fromVariants
-          : undefined
-    const visionPhase = (metadata.visionPhase ?? {}) as Record<string, unknown>
-    const storedScript = (visionPhase.script ?? {}) as Record<string, unknown>
-    const nestedScript = (storedScript.script ?? {}) as Record<string, unknown>
-    const storedScenes = Array.isArray(nestedScript.scenes)
-      ? (nestedScript.scenes as Array<Record<string, unknown>>)
-      : Array.isArray(storedScript.scenes)
-        ? (storedScript.scenes as Array<Record<string, unknown>>)
-        : []
-    const refs = (visionPhase.references ?? {}) as Record<string, unknown>
-    const locRefs = Array.isArray(refs.locationReferences)
-      ? (refs.locationReferences as Array<Record<string, any>>)
-      : []
-    const objRefs = Array.isArray(refs.objectReferences)
-      ? (refs.objectReferences as Array<Record<string, any>>)
-      : []
+    const rows = await withTimeout(
+      sequelize.query<ProjectedRevisionContextRow>(
+        `
+        SELECT
+          series_id,
+          metadata->'i18n'->>'sourceLocale' AS source_locale,
+          metadata->'filmTreatmentVariant'->'scriptCraft' AS ft_script_craft,
+          metadata->'filmTreatmentVariant'->>'scriptCraftNotes' AS ft_script_craft_notes,
+          metadata->>'selectedTreatmentId' AS selected_treatment_id,
+          CASE
+            WHEN metadata->'filmTreatmentVariant' IS NOT NULL THEN NULL
+            ELSE (
+              SELECT jsonb_agg(
+                jsonb_build_object(
+                  'id', elem->>'id',
+                  'scriptCraft', elem->'scriptCraft',
+                  'scriptCraftNotes', elem->>'scriptCraftNotes'
+                )
+                ORDER BY ord
+              )
+              FROM jsonb_array_elements(
+                CASE
+                  WHEN jsonb_typeof(metadata->'treatmentVariants') = 'array'
+                    THEN metadata->'treatmentVariants'
+                  ELSE '[]'::jsonb
+                END
+              ) WITH ORDINALITY AS tv(elem, ord)
+            )
+          END AS treatment_variants,
+          COALESCE(metadata->'visionPhase'->'filmingStyle', metadata->'filmingStyle') AS filming_style,
+          (
+            SELECT jsonb_agg(
+              jsonb_build_object(
+                'location', elem->>'location',
+                'name', elem->>'name',
+                'description', left(COALESCE(elem->>'description', ''), 120),
+                'atmosphere', left(COALESCE(elem->>'atmosphere', ''), 120)
+              )
+              ORDER BY ord
+            )
+            FROM jsonb_array_elements(
+              CASE
+                WHEN jsonb_typeof(metadata->'visionPhase'->'references'->'locationReferences') = 'array'
+                  THEN metadata->'visionPhase'->'references'->'locationReferences'
+                ELSE '[]'::jsonb
+              END
+            ) WITH ORDINALITY AS t(elem, ord)
+            WHERE ord <= 12
+          ) AS location_refs,
+          (
+            SELECT jsonb_agg(
+              jsonb_build_object(
+                'name', elem->>'name',
+                'description', left(COALESCE(elem->>'description', ''), 120)
+              )
+              ORDER BY ord
+            )
+            FROM jsonb_array_elements(
+              CASE
+                WHEN jsonb_typeof(metadata->'visionPhase'->'references'->'objectReferences') = 'array'
+                  THEN metadata->'visionPhase'->'references'->'objectReferences'
+                ELSE '[]'::jsonb
+              END
+            ) WITH ORDINALITY AS t(elem, ord)
+            WHERE ord <= 14
+          ) AS object_refs,
+          (
+            SELECT jsonb_agg(jsonb_build_object('heading', elem->'heading') ORDER BY ord)
+            FROM jsonb_array_elements(
+              CASE
+                WHEN jsonb_typeof(metadata->'visionPhase'->'script'->'script'->'scenes') = 'array'
+                  THEN metadata->'visionPhase'->'script'->'script'->'scenes'
+                WHEN jsonb_typeof(metadata->'visionPhase'->'script'->'scenes') = 'array'
+                  THEN metadata->'visionPhase'->'script'->'scenes'
+                ELSE '[]'::jsonb
+              END
+            ) WITH ORDINALITY AS s(elem, ord)
+          ) AS scene_headings
+        FROM projects
+        WHERE id = :id
+        LIMIT 1
+        `,
+        { replacements: { id: projectId }, type: QueryTypes.SELECT }
+      ),
+      REVISION_DB_CONTEXT_TIMEOUT_MS,
+      'Scene Revision DB context'
+    )
+    const row = rows[0]
+    if (!row) return { ...empty, loaded: true }
+
+    const hasFoundation =
+      (row.ft_script_craft !== undefined && row.ft_script_craft !== null) ||
+      Boolean(row.ft_script_craft_notes)
+    const variants = Array.isArray(row.treatment_variants) ? row.treatment_variants : []
+    const fromVariants =
+      variants.find((item) => item && item.id === row.selected_treatment_id) || variants[0]
+    const treatment = hasFoundation
+      ? { scriptCraft: row.ft_script_craft, scriptCraftNotes: row.ft_script_craft_notes }
+      : fromVariants
+
+    const storedScenes = Array.isArray(row.scene_headings) ? row.scene_headings : []
+    const locRefs = Array.isArray(row.location_refs) ? row.location_refs : []
+    const objRefs = Array.isArray(row.object_refs) ? row.object_refs : []
     const assetLines: string[] = []
     if (locRefs.length > 0) {
       assetLines.push(
@@ -172,16 +284,19 @@ async function loadProjectRevisionContext(projectId: string): Promise<{
         ? `\nBOUND PROJECT LOCATIONS & KEY PROPS (keep exact names in beatDirection.keyProps and staging):\n${assetLines.map((l) => `- ${l}`).join('\n')}\n`
         : ''
     return {
+      loaded: true,
+      sourceLocale: typeof row.source_locale === 'string' && row.source_locale.trim() ? row.source_locale.trim() : undefined,
+      seriesId: typeof row.series_id === 'string' && row.series_id.trim() ? row.series_id.trim() : undefined,
       scriptCraftBlock: buildScriptCraftPromptBlock(
         treatment as { scriptCraft?: unknown; scriptCraftNotes?: unknown }
       ),
-      storedFilmingStyle: readFilmingStyleFromMetadata(metadata),
+      storedFilmingStyle: readFilmingStyleFromMetadata({ filmingStyle: row.filming_style }),
       storedScenes,
       boundAssetsBlock,
     }
   } catch (error) {
     console.warn('[Scene Revision] Could not load Blueprint scriptCraft / filmingStyle:', error)
-    return { scriptCraftBlock: '', storedFilmingStyle: null, storedScenes: [], boundAssetsBlock: '' }
+    return empty
   }
 }
 
@@ -205,6 +320,7 @@ function formatCharacterProfiles(characters: any[]): string {
 }
 
 export async function POST(req: NextRequest) {
+  const requestStartedAt = Date.now()
   try {
     const body = (await req.json()) as SceneRevisionRequest & {
       characters?: any[]
@@ -269,11 +385,17 @@ export async function POST(req: NextRequest) {
       consolidateFor15s ? '(consolidateFor15s=true)' : ''
     )
 
+    // Single lightweight projected DB lookup (<= 8s cap) shared by story locale
+    // resolution and prompt context — eliminates two duplicate full-row TOAST reads.
+    const projectContext = await loadProjectRevisionContext(projectId)
+
     // The instruction arrives in the creator's language and the rewrite replaces
     // dialogue and narration wholesale, so the revision has to come back in the
     // language the script is written in.
     const { storyLocale, properNouns } = await resolveRequestStoryLocale(req, {
-      projectId,
+      ...(projectContext.sourceLocale ? { explicit: projectContext.sourceLocale } : {}),
+      ...(projectContext.seriesId ? { seriesId: projectContext.seriesId } : {}),
+      projectId: undefined,
     })
 
     // Generate revised scene based on mode
@@ -291,6 +413,8 @@ export async function POST(req: NextRequest) {
       targetBeats,
       consolidateFor15s: Boolean(consolidateFor15s),
       context,
+      projectContext,
+      requestStartedAt,
       languageBlock: localeDirective(storyLocale, { properNouns })
     })
     const { revisedScene, continuationScenes } = splitRevisedScene(revised)
@@ -329,6 +453,8 @@ async function generateRevisedScene({
   targetBeats,
   consolidateFor15s = false,
   context,
+  projectContext,
+  requestStartedAt = Date.now(),
   languageBlock = ''
 }: {
   projectId: string
@@ -346,6 +472,8 @@ async function generateRevisedScene({
   /** When true, consolidates legacy ~8-10s beats down into richer 15s Omni shots. */
   consolidateFor15s?: boolean
   context: any
+  projectContext?: ProjectRevisionContext
+  requestStartedAt?: number
   languageBlock?: string
 }): Promise<any> {
   // Normalize recommendations to extract text and categorize by impact
@@ -451,7 +579,7 @@ ${storytellingPreservationBlock}`
       case 'sceneDirection':
         return 'Keep the existing scene direction unchanged (do not rewrite blocking or camera notes)'
       case 'beatDirection':
-        return 'Preserve each kept beat\'s existing beatDirection fields verbatim (castInFrame, shotType, cameraAngle, cameraMovement, blocking, emotion, gaze, keyProps, propInteraction, lightingAccent, frozenMoment, audioCue, transition); only add beatDirection for NEW beats'
+        return 'Preserve each kept beat\'s existing beatDirection fields verbatim (omit beatDirection on kept beats matching an existing beatId — the server restores it verbatim; only emit beatDirection for NEW beats)'
       case 'beatFrames':
         return 'Do not alter storyboard frame references (handled separately after revision)'
       default:
@@ -464,7 +592,7 @@ ${storytellingPreservationBlock}`
   const characterProfiles = formatCharacterProfiles(context.characters)
   const beatsText = formatBeatsForRevisionPrompt(currentBeats)
   const { scriptCraftBlock, storedFilmingStyle, storedScenes, boundAssetsBlock } =
-    await loadProjectRevisionContext(projectId)
+    projectContext ?? (await loadProjectRevisionContext(projectId))
   const effectiveFilmingStyle = requestFilmingStyle ?? storedFilmingStyle
   const sceneGeography = effectiveFilmingStyle
     ? storedScenes.length > sceneIndex && sceneIndex >= 0
@@ -491,20 +619,30 @@ ${storytellingPreservationBlock}`
       ? `\nTARGET AUDIENCE:\n${targetDemographic.trim()}\nRewrite this scene so it resonates more strongly with this audience.\n\n`
       : ''
 
-    const cacheableContext = `${audienceContext}CURRENT SCENE (structured beats timeline — edit this directly):
-Heading: ${currentScene.heading || 'Untitled Scene'}
-
-BEATS (${currentBeats.length} in the current scene${typeof targetBeats === 'number' ? `, target ${targetBeats}` : ''}; ordered timeline — keep beatId for kept/edited beats, omit for new beats, drop removed beats):
-${beatsText}
-
-Legacy flat fields (derived from beats — do not output these separately):
+    // Avoid duplicating the entire dialogue/action/narration corpus when structured beats[]
+    // already carry every line and direction — cuts input tokens on 15–25+ beat scenes.
+    const sceneAudioAndFallbackBlock =
+      currentBeats.length > 0
+        ? `Scene Audio & Overview (do not output flat action/dialogue separately):
+Scene Description: ${currentScene.visualDescription || 'No dedicated scene description'}
+Music: ${formatMusicForPrompt(currentScene.music)}
+SFX: ${formatSfxForPrompt(currentScene.sfx)}`
+        : `Legacy flat fields (derived from beats — do not output these separately):
 Scene Description: ${currentScene.visualDescription || 'No dedicated scene description'}
 Action: ${currentScene.action || 'No action description'}
 Narration: ${currentScene.narration || 'No narration'}
 Dialogue:
 ${dialogueText}
 Music: ${formatMusicForPrompt(currentScene.music)}
-SFX: ${formatSfxForPrompt(currentScene.sfx)}
+SFX: ${formatSfxForPrompt(currentScene.sfx)}`
+
+    const cacheableContext = `${audienceContext}CURRENT SCENE (structured beats timeline — edit this directly):
+Heading: ${currentScene.heading || 'Untitled Scene'}
+
+BEATS (${currentBeats.length} in the current scene${typeof targetBeats === 'number' ? `, target ${targetBeats}` : ''}; ordered timeline — keep beatId for kept/edited beats, omit for new beats, drop removed beats):
+${beatsText}
+
+${sceneAudioAndFallbackBlock}
 
 STORY CONTEXT:
 ${context.scriptTitle ? `Title: ${context.scriptTitle}` : ''}
@@ -632,7 +770,11 @@ STRUCTURED BEATS RULES:
 - Every beat MUST include a complete, production-ready "beatDirection" object with coveragePurpose, lensEnergy, spatialRelationship, castInFrame, shotType, cameraAngle, cameraMovement, blocking, frozenMoment (a concrete 1-sentence start-frame visual description), and transition (one of CUT|CONTINUE|DISSOLVE|FADE|MATCH_CUT), plus emotion and gaze when castInFrame is non-empty, keyProps (subset of scene Key Props) and propInteraction when props are handled, lightingAccent, and audioCue.
 - "castInFrame" is REQUIRED on every beat and is the only thing that decides who appears on camera: the character names visible in THIS beat, spelled as in the scene's character list, or [] for a frame with no people in it. Never NARRATOR. Omit emotion and gaze when castInFrame is [].
 - Enforce shot-to-shot continuity and polish across all beats in the scene: maintain consistent spatial axis/eyelines, carry prop, wardrobe, and posture state forward into subsequent shots without redundant re-actions, and ensure every shot's beatDirection is complete so no secondary Shot Direction pass is needed.
-- When you keep a beat verbatim and its existing beatDirection is already complete, you MAY reuse its prior beatDirection unchanged. When a kept beat lacks complete beatDirection fields (such as frozenMoment, shotType, or blocking) or when you rewrite a beat, author complete beatDirection fields matching the beat content.
+- ${
+  normalizedPreserve.includes('beatDirection')
+    ? 'PRESERVE BEAT DIRECTION ACTIVE: For every kept beat (matching an existing beatId), OMIT "beatDirection" — the server restores the original beatDirection verbatim. Only emit "beatDirection" on NEW beats.'
+    : 'When you keep a beat verbatim (unchanged content, non-deep rewrite) and its existing beatDirection already has frozenMoment, shotType, and blocking, OMIT "beatDirection" so the server preserves it verbatim and keeps output compact. When a kept beat lacks complete beatDirection fields, or when you rewrite, merge/consolidate, or add a beat, author a crisp, complete beatDirection (1 concise phrase per field; omit null or empty optional fields).'
+}
 - ${
   consolidateFor15s
     ? `1–2 natural sentences per spoken line (target ~14–22 words, max ~${CONSOLIDATION_15S_MAX_WORDS_PER_SPOKEN_BEAT} words so a 15-second clip breathes naturally).`
@@ -686,7 +828,22 @@ Now rewrite the scene following all the rules, constraints, and formatting requi
     const systemInstruction = `You are a professional screenwriter REWRITING a scene. Your task is to make SUBSTANTIVE changes—not cosmetic polishing. When recommendations call for change, CHANGE THE ACTUAL CONTENT, not just the wording. You are creatively unbound. Compose the exact number of shots necessary to seamlessly illustrate the scene. If that composition exceeds ${MAX_BEATS_PER_SCENE} beats, return every beat; the system splits the overflow into sequential scenes that share cast, location, time of day, and environment.`
 
     const revisionModel = getGeminiTextModel('pro')
-    console.log(`[Scene Revision] Calling ${revisionModel} (cache-aware, zone: script_doctor)...`)
+    // Large scenes (14+ beats), 15s consolidation passes, and light polish runs produce
+    // dense multi-beat JSON; running Gemini 4 Neon at 'low' thinking cuts latency 2-3x
+    // without sacrificing Gen-4 craft, preventing 110s timeouts and 300s Vercel SIGKILLs.
+    const revisionThinkingLevel: 'low' | 'medium' =
+      revisionDepth === 'light' || consolidateFor15s || currentBeats.length >= 14
+        ? 'low'
+        : 'medium'
+    const elapsedBeforeLlmMs = Date.now() - requestStartedAt
+    const totalLlmBudgetMs = Math.max(
+      45_000,
+      REVISION_ROUTE_SOFT_DEADLINE_MS - elapsedBeforeLlmMs
+    )
+    const primaryTimeoutMs = Math.min(REVISION_PRIMARY_TIMEOUT_MS, totalLlmBudgetMs)
+    console.log(
+      `[Scene Revision] Calling ${revisionModel} (cache-aware, zone: script_doctor, beats=${currentBeats.length}, depth=${revisionDepth}, thinking=${revisionThinkingLevel}, timeout=${primaryTimeoutMs}ms, totalBudget=${totalLlmBudgetMs}ms)...`
+    )
     const _startTime = Date.now()
     const result = await generateTextCacheAware(userPrompt, {
       cacheZone: 'script_doctor',
@@ -695,13 +852,14 @@ Now rewrite the scene following all the rules, constraints, and formatting requi
       cacheContextParts: [{ text: cacheableContext }],
       model: revisionModel,
       temperature: 0.7,
-      // On Gemini 3 the thinking budget shares maxOutputTokens. A composition
+      // On Gemini 3/4 the thinking budget shares maxOutputTokens. A composition
       // that needs a scene split carries beatDirection on every beat, so the
       // JSON has to fit the full unbound beat list before the server splits it.
       maxOutputTokens: 65536,
-      thinkingLevel: 'medium',
+      thinkingLevel: revisionThinkingLevel,
       responseMimeType: 'application/json',
-      timeoutMs: 110000,
+      timeoutMs: primaryTimeoutMs,
+      totalTimeoutMs: totalLlmBudgetMs,
       maxRetries: 1,
       maxRetryAfterMs: 12000,
       cacheTtlMinutes: 60

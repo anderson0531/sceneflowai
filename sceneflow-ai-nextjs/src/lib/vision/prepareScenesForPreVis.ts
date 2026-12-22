@@ -790,7 +790,12 @@ export async function runPreVisScenePreparation(
                 continue
               }
 
-              throw new Error(data?.error || `Failed to revise Scene ${group.sceneNumber}`)
+              throw new Error(
+                data?.error ||
+                  (response.status === 504
+                    ? `Scene ${group.sceneNumber} timed out (504) — try again or run fewer scenes at once.`
+                    : `Failed to revise Scene ${group.sceneNumber}`)
+              )
             }
 
             const revisionItem: BatchSceneRevisionItem = {

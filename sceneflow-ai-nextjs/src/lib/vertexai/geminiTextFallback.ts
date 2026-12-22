@@ -13,6 +13,39 @@ import { isRetryableError } from '@/lib/utils/retry'
 export const MAX_TIMEOUT_FALLBACK_HOPS = 2
 
 /**
+ * Minimum remaining wall-clock budget (ms) worth starting another timeout
+ * failover hop. Below this threshold we fail cleanly instead of risking a
+ * hard Vercel maxDuration SIGKILL.
+ */
+export const MIN_TIMEOUT_FAILOVER_BUDGET_MS = 15_000
+
+/**
+ * Compute the per-attempt timeout (ms) for a timeout-triggered fallback hop.
+ *
+ * Steps down cleanly across hops (e.g. 95–110s → 75s → 60s) instead of
+ * repeating a 110s timeout three times (330s > 300s Vercel maxDuration), and
+ * clamps to any remaining wall-clock `remainingBudgetMs`.
+ */
+export function computeTimeoutFailoverMs(params: {
+  baseTimeoutMs: number
+  timeoutHopsUsed: number
+  remainingBudgetMs?: number
+}): number {
+  const { baseTimeoutMs, timeoutHopsUsed, remainingBudgetMs } = params
+  const hopCapMs =
+    timeoutHopsUsed === 0
+      ? baseTimeoutMs > 90_000
+        ? 75_000
+        : 60_000
+      : 60_000
+  const steppedMs = Math.min(baseTimeoutMs, hopCapMs)
+  if (typeof remainingBudgetMs === 'number' && Number.isFinite(remainingBudgetMs)) {
+    return Math.max(0, Math.min(steppedMs, Math.floor(remainingBudgetMs)))
+  }
+  return steppedMs
+}
+
+/**
  * Step down thinking depth when failing over after a timeout so the fallback
  * model finishes quickly instead of repeating the same thinking bottleneck.
  */

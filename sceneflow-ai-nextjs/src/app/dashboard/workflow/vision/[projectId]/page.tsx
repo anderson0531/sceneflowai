@@ -4896,9 +4896,15 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
             }),
           }
         )
-        const data = await response.json()
+        const data = await response.json().catch(() => ({}))
         if (!response.ok || !data.success) {
-          throw new Error(data.errors?.join('; ') || data.error || 'Failed to derive segments')
+          throw new Error(
+            data.errors?.join('; ') ||
+              data.error ||
+              (response.status === 504
+                ? 'Deriving production shots timed out (504)'
+                : `Failed to derive segments (HTTP ${response.status})`)
+          )
         }
         const productionData: SceneProductionData = {
           isSegmented: true,
@@ -5036,6 +5042,8 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
   )
 
   const backfillDeriveAttemptedRef = useRef<Set<string>>(new Set())
+  const backfillDeriveFailureCountRef = useRef<Map<string, number>>(new Map())
+  const backfillDeriveChainRef = useRef<Promise<void>>(Promise.resolve())
   const mixerIncludeHealedRef = useRef<Set<string>>(new Set())
   const previousExcludedBeatIdsRef = useRef<Map<string, Set<string>>>(new Map())
 
@@ -5048,21 +5056,44 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
     const dbHasProduction = dbScenes && Object.keys(dbScenes).length > 0
     if (dbHasProduction && Object.keys(sceneProductionState).length === 0) return
 
+    const pendingDerives: Array<{ sceneId: string; attemptKey: string }> = []
     script.script.scenes.forEach((scene: Record<string, unknown>, idx: number) => {
       const sceneId = getSceneProductionKey(scene as Scene, idx)
       const production = sceneProductionState[sceneId]
       if (!needsProductionDerive(scene, production?.segments)) return
       const attemptKey = productionDeriveAttemptKey(sceneId, scene)
       if (backfillDeriveAttemptedRef.current.has(attemptKey)) return
+      if ((backfillDeriveFailureCountRef.current.get(attemptKey) ?? 0) >= 2) return
 
       backfillDeriveAttemptedRef.current.add(attemptKey)
-      void handleInitializeSceneProduction(sceneId, {
-        targetDuration: DEFAULT_VEO_CLIP_DURATION,
-        deriveFromBeats: true,
-      }).catch((err) => {
-        console.warn('[VisionPage] Backfill derive-segments failed for', sceneId, err)
-        backfillDeriveAttemptedRef.current.delete(attemptKey)
-      })
+      pendingDerives.push({ sceneId, attemptKey })
+    })
+
+    if (pendingDerives.length === 0) return
+
+    // Serialize background derive-segments calls and let any active SAVE-QUEUE
+    // migration batches settle first so they don't contend on Postgres FOR UPDATE locks.
+    backfillDeriveChainRef.current = backfillDeriveChainRef.current.then(async () => {
+      await saveQueueRef.current.catch(() => null)
+      for (const { sceneId, attemptKey } of pendingDerives) {
+        try {
+          await handleInitializeSceneProduction(sceneId, {
+            targetDuration: DEFAULT_VEO_CLIP_DURATION,
+            deriveFromBeats: true,
+          })
+          backfillDeriveFailureCountRef.current.delete(attemptKey)
+        } catch (err) {
+          const failures = (backfillDeriveFailureCountRef.current.get(attemptKey) ?? 0) + 1
+          backfillDeriveFailureCountRef.current.set(attemptKey, failures)
+          console.warn(
+            `[VisionPage] Backfill derive-segments failed for ${sceneId} (attempt ${failures}/2):`,
+            err instanceof Error ? err.message : err
+          )
+          if (failures < 2) {
+            backfillDeriveAttemptedRef.current.delete(attemptKey)
+          }
+        }
+      }
     })
   }, [
     project?.id,

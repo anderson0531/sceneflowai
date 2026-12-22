@@ -261,7 +261,9 @@ export function SceneEditorModal({
             ? errorData.error
             : typeof errorData.message === 'string'
               ? errorData.message
-              : 'Failed to revise scene'
+              : response.status === 504
+                ? 'Scene revision timed out (504). Try again, or enable "Preserve Beat Direction" for faster edits.'
+                : `Failed to revise scene (HTTP ${response.status})`
         throw new Error(apiError)
       }
 
@@ -282,11 +284,12 @@ export function SceneEditorModal({
       const message = error instanceof Error ? error.message : 'Failed to revise scene'
       const isTimeout =
         message === 'Failed to fetch' ||
+        message.includes('504') ||
         message.toLowerCase().includes('timeout') ||
         message.toLowerCase().includes('timed out')
       toast.error(
         isTimeout
-          ? 'Scene revision timed out — try again or preserve scene direction.'
+          ? 'Scene revision timed out — try again or enable Preserve Beat Direction.'
           : message
       )
     } finally {

@@ -1,6 +1,26 @@
+import { QueryTypes } from 'sequelize'
 import { DEFAULT_LOCALE, isLocale } from '@/i18n/locale'
 import { buildProperNounGlossary } from '@/lib/prompts/localeDirective'
 import { isDemoProjectId } from '@/lib/demo/uiSandboxProject'
+import { withTimeout } from '@/lib/utils/retry'
+
+const STORY_LOCALE_DB_TIMEOUT_MS = 5_000
+
+async function loadProjectLocaleSlice(projectId: string): Promise<{
+  series_id?: string | null
+  i18n?: Record<string, unknown> | null
+} | null> {
+  const { sequelize } = await import('@/config/database')
+  const rows = await withTimeout(
+    sequelize.query<{ series_id?: string | null; i18n?: Record<string, unknown> | null }>(
+      `SELECT series_id, metadata->'i18n' AS i18n FROM projects WHERE id = :id LIMIT 1`,
+      { replacements: { id: projectId }, type: QueryTypes.SELECT }
+    ),
+    STORY_LOCALE_DB_TIMEOUT_MS,
+    'storyLocale project lookup'
+  )
+  return rows[0] ?? null
+}
 
 /**
  * Server-side resolution of the language AI content should be authored in.
@@ -51,10 +71,9 @@ export async function resolveStoryLocale(
 
   if (projectId && !projectId.startsWith('new-project') && !isDemoProjectId(projectId)) {
     try {
-      const { default: Project } = await import('@/models/Project')
-      const project = await Project.findByPk(projectId)
+      const project = await loadProjectLocaleSlice(projectId)
       if (project) {
-        const projectLocale = (project.metadata as any)?.i18n?.sourceLocale
+        const projectLocale = (project.i18n as any)?.sourceLocale
         if (!storyLocale && isLocale(projectLocale)) {
           storyLocale = projectLocale
           source = 'project'
@@ -136,11 +155,10 @@ export async function resolveExistingContentStoryLocale(
 
   if (projectId && !projectId.startsWith('new-project') && !isDemoProjectId(projectId)) {
     try {
-      const { default: Project } = await import('@/models/Project')
       const { readContentEntityI18n } = await import('@/i18n/content/entityI18n')
-      const project = await Project.findByPk(projectId)
+      const project = await loadProjectLocaleSlice(projectId)
       if (project) {
-        const content = readContentEntityI18n(project)
+        const content = readContentEntityI18n({ metadata: { i18n: project.i18n ?? undefined } })
         const resolvedSeriesId = options.seriesId ?? project.series_id ?? undefined
         const properNouns =
           includeProperNouns && resolvedSeriesId

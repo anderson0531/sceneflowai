@@ -12,6 +12,8 @@ import {
 } from '@/lib/byok/resolveProviderCredential'
 import {
   MAX_TIMEOUT_FALLBACK_HOPS,
+  MIN_TIMEOUT_FAILOVER_BUDGET_MS,
+  computeTimeoutFailoverMs,
   getNextGeminiFallbackModel,
   isGeminiFailoverError,
   isGeminiQuotaError,
@@ -115,8 +117,14 @@ export interface TextGenerationOptions {
   maxRetries?: number
   /** Initial retry delay in ms (default: 1000) */
   initialDelayMs?: number
-  /** Timeout in ms for the entire request including retries (default: 90000) */
+  /** Timeout in ms for a single model attempt (default: 90000) */
   timeoutMs?: number
+  /**
+   * Optional total wall-clock budget (ms) across cache lookup, retries, and all
+   * model failover hops so serverless routes always return a clean error before
+   * Vercel maxDuration SIGKILL.
+   */
+  totalTimeoutMs?: number
   /** Cap Retry-After sleep durations in ms so serverless steps never get SIGKILL'd waiting on 429s. */
   maxRetryAfterMs?: number
   /** 
@@ -218,6 +226,8 @@ type InternalTextGenerationOptions = TextGenerationOptions & {
   _triedProjectIds?: ReadonlySet<string>
   /** Internal: number of timeout-triggered fallback hops already taken in this call. */
   _timeoutFallbackCount?: number
+  /** Internal: absolute wall-clock deadline (epoch ms) across all fallback hops. */
+  _deadlineMs?: number
 }
 
 /**
@@ -233,9 +243,32 @@ export async function generateText(
   const internalOpts = options as InternalTextGenerationOptions
   const requestedModel = internalOpts._requestedModel || callerModel
   const timeoutHopsUsed = internalOpts._timeoutFallbackCount ?? 0
+  const deadlineMs =
+    internalOpts._deadlineMs ??
+    (typeof options.totalTimeoutMs === 'number' && options.totalTimeoutMs > 0
+      ? Date.now() + options.totalTimeoutMs
+      : undefined)
+  const baseTimeout = options.timeoutMs ?? 90000
+  let effectiveTimeoutMs = baseTimeout
+
+  if (deadlineMs !== undefined) {
+    const remainingBeforeAttemptMs = deadlineMs - Date.now()
+    if (remainingBeforeAttemptMs <= 0) {
+      const budgetErr: Error & { code?: string } = new Error(
+        `Vertex AI ${model} timed out: totalTimeoutMs budget exhausted`
+      )
+      budgetErr.code = 'TIMEOUT'
+      throw budgetErr
+    }
+    effectiveTimeoutMs = Math.min(baseTimeout, Math.floor(remainingBeforeAttemptMs))
+  }
 
   try {
-    return await generateTextWithModel(prompt, { ...options, model }, model)
+    return await generateTextWithModel(
+      prompt,
+      { ...options, model, timeoutMs: effectiveTimeoutMs, _deadlineMs: deadlineMs },
+      model
+    )
   } catch (err) {
     if (err instanceof ByokRateLimitError) {
       // Never fall back to platform credentials when BYOK hits 429
@@ -247,6 +280,16 @@ export async function generateText(
       if (isTimeout && timeoutHopsUsed >= MAX_TIMEOUT_FALLBACK_HOPS) {
         console.warn(
           `[Vertex Gemini] ${model} timed out after ${timeoutHopsUsed} timeout fallback hop(s); stopping cascade`
+        )
+        throw err
+      }
+      const remainingBudgetMs = deadlineMs !== undefined ? deadlineMs - Date.now() : undefined
+      if (
+        remainingBudgetMs !== undefined &&
+        remainingBudgetMs < MIN_TIMEOUT_FAILOVER_BUDGET_MS
+      ) {
+        console.warn(
+          `[Vertex Gemini] ${model} failed with only ${Math.max(0, Math.round(remainingBudgetMs))}ms remaining in totalTimeoutMs budget; stopping cascade`
         )
         throw err
       }
@@ -264,15 +307,24 @@ export async function generateText(
           : nextModel.includes('2.5')
             ? 'low'
             : options.thinkingLevel
-        const baseTimeout = options.timeoutMs ?? 90000
         const nextTimeoutMs = isTimeout
-          ? baseTimeout > 90000
-            ? Math.min(baseTimeout, 120000)
-            : Math.min(baseTimeout, 60000)
-          : options.timeoutMs
+          ? computeTimeoutFailoverMs({
+              baseTimeoutMs: effectiveTimeoutMs,
+              timeoutHopsUsed,
+              remainingBudgetMs,
+            })
+          : remainingBudgetMs !== undefined
+            ? Math.min(baseTimeout, Math.max(1_000, Math.floor(remainingBudgetMs)))
+            : options.timeoutMs
+        if (isTimeout && typeof nextTimeoutMs === 'number' && nextTimeoutMs < MIN_TIMEOUT_FAILOVER_BUDGET_MS) {
+          console.warn(
+            `[Vertex Gemini] ${model} timed out with insufficient remaining timeout budget (${nextTimeoutMs}ms); stopping cascade`
+          )
+          throw err
+        }
         if (isTimeout) {
           console.warn(
-            `[Vertex Gemini] ${model} timed out after ${baseTimeout}ms; failing over to ${nextModel} (thinking=${nextThinkingLevel}, timeout=${nextTimeoutMs}ms)`
+            `[Vertex Gemini] ${model} timed out after ${effectiveTimeoutMs}ms; failing over to ${nextModel} (thinking=${nextThinkingLevel}, timeout=${nextTimeoutMs}ms)`
           )
         }
         const fallbackOptions: InternalTextGenerationOptions = {
@@ -282,12 +334,15 @@ export async function generateText(
           _requestedModel: requestedModel,
           _triedProjectIds: undefined,
           _timeoutFallbackCount: isTimeout ? timeoutHopsUsed + 1 : timeoutHopsUsed,
+          _deadlineMs: deadlineMs,
           ...(isTimeout
             ? {
                 maxRetries: Math.min(options.maxRetries ?? 1, 1),
                 timeoutMs: nextTimeoutMs,
               }
-            : {}),
+            : nextTimeoutMs !== undefined
+              ? { timeoutMs: nextTimeoutMs }
+              : {}),
         }
         if (nextModel.includes('2.5')) {
           fallbackOptions.thinkingLevel = 'low'
@@ -455,10 +510,14 @@ async function generateTextWithModel(
 
     const hasFallbackModel =
       !options.disableModelFallback && Boolean(getNextGeminiFallbackModel(model))
-    const retryPolicy = hasFallbackModel
+    const skipTimeoutRetry =
+      hasFallbackModel ||
+      timeoutToUse >= 60_000 ||
+      typeof options._deadlineMs === 'number'
+    const retryPolicy = skipTimeoutRetry
       ? (err: unknown, status?: number) => {
-          // Do not burn 3+ additional 75-90s hangs retrying a full timeout on the exact
-          // same stalled model when a faster fallback model is available.
+          // Do not burn 2-3x additional 60-110s hangs retrying a full timeout on the exact
+          // same stalled model when a faster fallback model or overall deadline is active.
           if (isGeminiTimeoutError(err)) return false
           return isRetryableError(err, status)
         }
@@ -1186,6 +1245,28 @@ export async function generateTextCacheAware(
   } = options
 
     const _cacheStartTime = Date.now()
+  const deadlineMs =
+    (standardOptions as InternalTextGenerationOptions)._deadlineMs ??
+    (typeof standardOptions.totalTimeoutMs === 'number' && standardOptions.totalTimeoutMs > 0
+      ? Date.now() + standardOptions.totalTimeoutMs
+      : undefined)
+  const fallbackOptionsWithDeadline: InternalTextGenerationOptions =
+    deadlineMs !== undefined
+      ? { ...standardOptions, _deadlineMs: deadlineMs }
+      : standardOptions
+  const boundedCacheTimeoutMs = (): number | undefined => {
+    const requested = standardOptions.timeoutMs ?? 90000
+    if (deadlineMs === undefined) return standardOptions.timeoutMs
+    const remaining = Math.floor(deadlineMs - Date.now())
+    if (remaining <= 0) {
+      const err: Error & { code?: string } = new Error(
+        'Vertex AI cached generation timed out: totalTimeoutMs budget exhausted'
+      )
+      err.code = 'TIMEOUT'
+      throw err
+    }
+    return Math.min(requested, remaining)
+  }
 
   // Build full prompt by prepending cache context parts when falling back to uncached generation.
   // This ensures scene data, formatting rules, and JSON schemas aren't lost when caching is disabled.
@@ -1205,7 +1286,7 @@ export async function generateTextCacheAware(
     options.skipCache ||
     options.byokCredential?.source === 'byok'
   ) {
-    const result = await generateText(buildFullPrompt(), standardOptions)
+    const result = await generateText(buildFullPrompt(), fallbackOptionsWithDeadline)
     return { ...result, usedCache: false }
   }
 
@@ -1226,7 +1307,7 @@ export async function generateTextCacheAware(
           safetySettings: standardOptions.safetySettings,
           maxRetries: standardOptions.maxRetries,
           initialDelayMs: standardOptions.initialDelayMs,
-          timeoutMs: standardOptions.timeoutMs,
+          timeoutMs: boundedCacheTimeoutMs(),
           seed: standardOptions.seed,
         })
         const servedModel = standardOptions.model || getGeminiTextModel('flash')
@@ -1262,7 +1343,7 @@ export async function generateTextCacheAware(
     }
     
     // Fall through to uncached path (include context parts in prompt)
-    const result = await generateText(buildFullPrompt(), standardOptions)
+    const result = await generateText(buildFullPrompt(), fallbackOptionsWithDeadline)
     return { ...result, usedCache: false }
   }
 
@@ -1293,7 +1374,7 @@ export async function generateTextCacheAware(
           safetySettings: standardOptions.safetySettings,
           maxRetries: standardOptions.maxRetries,
           initialDelayMs: standardOptions.initialDelayMs,
-          timeoutMs: standardOptions.timeoutMs,
+          timeoutMs: boundedCacheTimeoutMs(),
           seed: standardOptions.seed,
         })
         const servedModel = standardOptions.model || getGeminiTextModel('flash')
@@ -1329,6 +1410,6 @@ export async function generateTextCacheAware(
   }
 
   // ── Fallback: standard uncached generation (include context parts in prompt) ──
-  const result = await generateText(buildFullPrompt(), standardOptions)
+  const result = await generateText(buildFullPrompt(), fallbackOptionsWithDeadline)
   return { ...result, usedCache: false }
 }
