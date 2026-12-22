@@ -301,6 +301,8 @@ export const BACKFILL_PROJECT_SUMMARY_SQL = `UPDATE projects SET summary_metadat
 /**
  * Persists the compact `summary_metadata` for a project without bumping `updated_at`.
  * Safe to invoke inside `after()` on write routes; fails soft if column is absent.
+ * Never executes `ALTER TABLE` DDL on the hot write path (which acquires an
+ * AccessExclusiveLock that can stall concurrent project saves).
  */
 export async function syncProjectSummaryMetadata(
   projectId: string,
@@ -308,7 +310,11 @@ export async function syncProjectSummaryMetadata(
 ): Promise<void> {
   if (!projectId) return
   try {
-    const ready = await ensureProjectSummaryColumn()
+    let ready = summaryColumnReady
+    if (!ready) {
+      ready = await hasColumns('projects', ['summary_metadata'])
+      if (ready) summaryColumnReady = true
+    }
     if (!ready) return
     const summary = buildProjectSummaryMetadata(rawMetadata)
     await sequelize.query(SYNC_PROJECT_SUMMARY_SQL, {

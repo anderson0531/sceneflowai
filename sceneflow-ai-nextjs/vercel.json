@@ -76,7 +76,7 @@
       "maxDuration": 60
     },
     "src/app/api/projects/[id]/route.ts": {
-      "maxDuration": 60
+      "maxDuration": 120
     },
     "src/app/api/projects/[id]/media/route.ts": {
       "maxDuration": 120

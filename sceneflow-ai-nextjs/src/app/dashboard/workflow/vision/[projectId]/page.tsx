@@ -42,6 +42,7 @@ import {
   persistSceneIdsForChangedScenes,
   putResponseIndicatesStaleScriptWrite,
   refreshQueuedScriptPut,
+  sceneIdentity,
 } from '@/lib/projects/refreshQueuedScriptPut'
 import {
   applyVisionPhasePatchToProject,
@@ -1389,11 +1390,21 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
         }
         console.log(`[SAVE-QUEUE] Starting save: ${batchLabel}`)
         try {
-          const response = await fetch(`/api/projects/${projectId}`, {
+          let response = await fetch(`/api/projects/${projectId}`, {
             method: 'PUT',
             headers: { 'Content-Type': 'application/json' },
             body: payload,
           })
+          // Transient lock contention or pool saturation returns 503 retryable; retry once cleanly.
+          if (response.status === 503) {
+            console.warn(`[SAVE-QUEUE] ${batchLabel} returned 503 (busy); retrying once in 1.5s...`)
+            await new Promise((resolve) => setTimeout(resolve, 1500))
+            response = await fetch(`/api/projects/${projectId}`, {
+              method: 'PUT',
+              headers: { 'Content-Type': 'application/json' },
+              body: payload,
+            })
+          }
           console.log(`[SAVE-QUEUE] Completed save: ${batchLabel}, status=${response.status}`)
           const wasStale = await inspectStaleScriptWrite(response, fitted.body, batchLabel)
           if (response.ok && !wasStale) {
@@ -10367,7 +10378,7 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
   // Debounced save function for scene analysis persistence
   // Prevents rapid-fire API calls when multiple state updates occur
   const debouncedSaveSceneAnalysis = useMemo(
-    () => debounce(async (scriptData: any, metadata: any, projId: string) => {
+    () => debounce(async (scriptData: any, metadata: any, _projId: string, changedSceneIds?: string[]) => {
       // Guard: Don't save if script has no scenes (prevents accidental data loss)
       const sceneCount = scriptData?.script?.scenes?.length || 0
       if (sceneCount === 0) {
@@ -10382,18 +10393,34 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
         const liveScriptUpdatedAt = (
           projectRef.current?.metadata?.visionPhase as Record<string, any> | undefined
         )?.scriptUpdatedAt ?? metadata?.visionPhase?.scriptUpdatedAt
+        const persistSceneIds =
+          Array.isArray(changedSceneIds) && changedSceneIds.length > 0 && changedSceneIds.length < sceneCount
+            ? changedSceneIds
+            : undefined
+        const scenesToSend = persistSceneIds
+          ? (scriptData.script.scenes as any[]).filter((s: any, idx: number) => {
+              const id = sceneIdentity(s) || `scene-${s?.sceneNumber || idx + 1}`
+              return persistSceneIds.includes(id)
+            })
+          : scriptData.script.scenes
+        const putScript = persistSceneIds
+          ? { ...scriptData, script: { ...scriptData.script, scenes: scenesToSend } }
+          : scriptData
         await serializedProjectSave({
+            ...(persistSceneIds ? { partialSceneBatch: true } : {}),
             metadata: {
-              ...metadata,
               visionPhase: {
-                ...metadata?.visionPhase,
-                script: scriptData,
+                script: putScript,
                 ...(typeof liveScriptUpdatedAt === 'string'
                   ? { scriptUpdatedAt: liveScriptUpdatedAt }
                   : {}),
               }
             }
-          }, 'debouncedSaveSceneAnalysis', { refreshLiveScript: true, mintScriptUpdatedAt: false })
+          }, 'debouncedSaveSceneAnalysis', {
+            refreshLiveScript: true,
+            mintScriptUpdatedAt: false,
+            ...(persistSceneIds ? { persistSceneIds } : {}),
+          })
       } catch (err) {
         console.error('[SceneAnalysis] Failed to persist scene analysis:', err)
       }
@@ -10440,6 +10467,7 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
     if (!currentScript?.script?.scenes || sceneAnalyses.length === 0) return
     
     const updatedScenes = [...currentScript.script.scenes]
+    const changedSceneIds: string[] = []
     let hasChanges = false
     
     for (const { sceneIndex, analysis } of sceneAnalyses) {
@@ -10481,6 +10509,10 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
               : undefined
           }
         }
+        changedSceneIds.push(
+          sceneIdentity(updatedScenes[sceneIndex]) ||
+            `scene-${updatedScenes[sceneIndex]?.sceneNumber || sceneIndex + 1}`
+        )
         hasChanges = true
       }
     }
@@ -10497,7 +10529,7 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
       setScript(updatedScript)
       
       // Auto-save scene analysis to database with debounce (no toast - silent save)
-      debouncedSaveSceneAnalysis(updatedScript, currentProject?.metadata, projectId)
+      debouncedSaveSceneAnalysis(updatedScript, currentProject?.metadata, projectId, changedSceneIds)
     }
   }, [projectId, debouncedSaveSceneAnalysis])
 
@@ -18662,7 +18694,17 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
 
     // Save to database FIRST
     try {
-      const saveResult = await saveScenesToDatabase(updatedScenes, undefined, nextReviewsForSingle)
+      const singleEditedSceneId =
+        continuationScenes.length === 0 && updatedScenes[sceneIndex]
+          ? sceneIdentity(updatedScenes[sceneIndex]) ||
+            `scene-${updatedScenes[sceneIndex]?.sceneNumber || sceneIndex + 1}`
+          : undefined
+      const saveResult = await saveScenesToDatabase(
+        updatedScenes,
+        undefined,
+        nextReviewsForSingle,
+        singleEditedSceneId ? { targetSceneIds: [singleEditedSceneId] } : undefined
+      )
       const persistedScenes =
         saveResult?.metadata?.visionPhase?.script?.script?.scenes ??
         saveResult?.metadata?.visionPhase?.scenes ??
@@ -20186,7 +20228,11 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
     if (!scenes.some((scene: any) => sceneHasStalePromptKeys(scene))) return
 
     autoPromptRefreshForProject.current = projectId
-    void refreshAllStalePrompts({ silent: true })
+    // Wait for any initial loadProject-migration save batches to settle before kicking off
+    // background prompt refreshes so we never pile up behind load migrations.
+    void saveQueueRef.current
+      .catch(() => null)
+      .then(() => refreshAllStalePrompts({ silent: true }))
   }, [
     projectId,
     initialLoadComplete,
@@ -21754,7 +21800,8 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
   const saveScenesToDatabase = async (
     updatedScenes: any[],
     deletedSceneIds?: string[],
-    updatedReviews?: Record<string, any>
+    updatedReviews?: Record<string, any>,
+    options?: { targetSceneIds?: string[] }
   ): Promise<{ metadata: Record<string, any> } | null> => {
     // Guard: refuse to save if script state is null/stale — spreading null produces
     // { script: { scenes: [...] } } which loses title, format, metadata, etc.
@@ -21782,6 +21829,29 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
       const mergedScenes = syncSequentialSceneNumbers(rawMergedScenes).scenes
       
       const scriptUpdatedAt = new Date().toISOString()
+      const explicitTargetIdList =
+        Array.isArray(options?.targetSceneIds) &&
+        options.targetSceneIds.length > 0 &&
+        !(deletedSceneIds && deletedSceneIds.length > 0) &&
+        canonicalScenes.length === mergedScenes.length
+          ? options.targetSceneIds.filter((id): id is string => typeof id === 'string' && id.trim().length > 0)
+          : []
+      const explicitTargetIdSet = explicitTargetIdList.length > 0 ? new Set(explicitTargetIdList) : null
+      const targetIndexPairs: Array<{ index: number; id: string; scene: any }> = []
+      if (explicitTargetIdSet) {
+        mergedScenes.forEach((scene: any, idx: number) => {
+          const id = sceneIdentity(scene) || `scene-${scene?.sceneNumber || idx + 1}`
+          if (explicitTargetIdSet.has(id)) {
+            targetIndexPairs.push({ index: idx, id, scene })
+          }
+        })
+      }
+      const useTargetedSingleSceneSave =
+        explicitTargetIdSet !== null &&
+        targetIndexPairs.length > 0 &&
+        targetIndexPairs.length === explicitTargetIdSet.size &&
+        targetIndexPairs.length < mergedScenes.length
+
       const interimMetadata = {
         ...existingMetadata,
         visionPhase: {
@@ -21802,6 +21872,9 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
       // Re-derive segments + sync production-state segments + bump stream
       // sourceHashes for any scene whose creative content changed (or whose
       // segments were cleared by an Edit-Script save).
+      // When targeting specific scene(s) (e.g. Scene Director Apply Changes), run
+      // migrations ONLY on the edited scene(s) so untouched scenes are never deep-cloned
+      // or dirtied into a 5-batch full-project PUT.
       let metadataToPersist: any = interimMetadata
       try {
         const { migrateProjectToSegmented } = await import('@/lib/script/migrateToSegmented')
@@ -21810,25 +21883,64 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
           migrateProjectBeatsToStartFrameOnly,
           migrateProjectBeatSetContext,
         } = await import('@/lib/script/beatMigration')
-        const segmentResult = migrateProjectToSegmented(interimMetadata)
-        const beatResult = migrateProjectToBeats(segmentResult.metadata)
-        const startFrameResult = migrateProjectBeatsToStartFrameOnly(beatResult.metadata)
-        metadataToPersist = migrateProjectBeatSetContext(startFrameResult.metadata).metadata
-        if (segmentResult.changed) {
-          console.log('[saveScenesToDatabase] Re-derived segments:', {
-            migratedSceneCount: segmentResult.migratedSceneCount,
-            audioEntriesRewritten: segmentResult.audioEntriesRewritten,
-          })
-        }
-        if (beatResult.changed) {
-          console.log('[saveScenesToDatabase] Shot hydration:', {
-            migratedSceneCount: beatResult.migratedSceneCount,
-          })
-        }
-        if (startFrameResult.changed) {
-          console.log('[saveScenesToDatabase] Start-frame-only migration:', {
-            migratedSceneCount: startFrameResult.migratedSceneCount,
-          })
+        if (useTargetedSingleSceneSave) {
+          const targetedInterim = {
+            visionPhase: {
+              script: {
+                script: {
+                  scenes: targetIndexPairs.map((p) => p.scene),
+                },
+              },
+              scriptUpdatedAt,
+            },
+          }
+          const segmentResult = migrateProjectToSegmented(targetedInterim)
+          const beatResult = migrateProjectToBeats(segmentResult.metadata)
+          const startFrameResult = migrateProjectBeatsToStartFrameOnly(beatResult.metadata)
+          const setContextResult = migrateProjectBeatSetContext(startFrameResult.metadata)
+          const migratedSubset =
+            (setContextResult.metadata as any)?.visionPhase?.script?.script?.scenes || []
+          if (migratedSubset.length === targetIndexPairs.length) {
+            const nextMergedScenes = [...mergedScenes]
+            targetIndexPairs.forEach((pair, subIdx) => {
+              nextMergedScenes[pair.index] = migratedSubset[subIdx]
+            })
+            metadataToPersist = {
+              ...interimMetadata,
+              visionPhase: {
+                ...interimMetadata.visionPhase,
+                script: {
+                  ...interimMetadata.visionPhase.script,
+                  script: {
+                    ...interimMetadata.visionPhase.script.script,
+                    scenes: nextMergedScenes,
+                  },
+                },
+                scenes: nextMergedScenes,
+              },
+            }
+          }
+        } else {
+          const segmentResult = migrateProjectToSegmented(interimMetadata)
+          const beatResult = migrateProjectToBeats(segmentResult.metadata)
+          const startFrameResult = migrateProjectBeatsToStartFrameOnly(beatResult.metadata)
+          metadataToPersist = migrateProjectBeatSetContext(startFrameResult.metadata).metadata
+          if (segmentResult.changed) {
+            console.log('[saveScenesToDatabase] Re-derived segments:', {
+              migratedSceneCount: segmentResult.migratedSceneCount,
+              audioEntriesRewritten: segmentResult.audioEntriesRewritten,
+            })
+          }
+          if (beatResult.changed) {
+            console.log('[saveScenesToDatabase] Shot hydration:', {
+              migratedSceneCount: beatResult.migratedSceneCount,
+            })
+          }
+          if (startFrameResult.changed) {
+            console.log('[saveScenesToDatabase] Start-frame-only migration:', {
+              migratedSceneCount: startFrameResult.migratedSceneCount,
+            })
+          }
         }
       } catch (segErr) {
         console.warn('[saveScenesToDatabase] Segment/shot re-derivation failed; persisting flat shape only', segErr)
@@ -21882,10 +21994,13 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
         }
       }
 
-      const { scenes: scenesToSend, persistSceneIds } = persistSceneIdsForChangedScenes(
-        canonicalScenes,
-        derivedScenes
-      )
+      const inferredChangeSet = useTargetedSingleSceneSave
+        ? {
+            scenes: targetIndexPairs.map((pair) => derivedScenes[pair.index]),
+            persistSceneIds: targetIndexPairs.map((pair) => pair.id),
+          }
+        : persistSceneIdsForChangedScenes(canonicalScenes, derivedScenes)
+      const { scenes: scenesToSend, persistSceneIds } = inferredChangeSet
       const putScript = persistSceneIds
         ? {
             ...derivedScript,
@@ -21898,6 +22013,9 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
       scriptRef.current = derivedScript
 
       const payload: Record<string, any> = {
+        ...(persistSceneIds && persistSceneIds.length < derivedScenes.length
+          ? { partialSceneBatch: true }
+          : {}),
         metadata: {
           visionPhase: {
             script: putScript,

@@ -26,6 +26,7 @@ import {
   slimProjectResponseMetadata,
 } from '@/lib/projects/slimProjectPutPayload'
 import { syncProjectSummaryMetadata } from '@/lib/projects/projectSummaryMetadata'
+import { tryFastPartialScenePut } from '@/lib/projects/fastPartialScenePut'
 import { isValidStoryboardMediaUrl, mergeSceneArraysForPersistence } from '@/lib/storyboard/mergeSceneMedia'
 import { describeStaleScriptWrite } from '@/lib/storyboard/staleWriteDiff'
 import { salvageStaleWriteMedia } from '@/lib/storyboard/staleWriteSalvage'
@@ -42,8 +43,8 @@ import { assertProjectAccess, getAuthenticatedUserId } from '@/lib/projectAccess
 import { canRoleDeleteProject } from '@/lib/producer/teamGovernance'
 import ProjectAssignment from '@/models/ProjectAssignment'
 
-// Increase timeout for large project updates
-export const maxDuration = 60 // 60 seconds timeout
+// Increase timeout for large project updates (partial scene saves use the <500ms jsonb_set fast path)
+export const maxDuration = 120
 
 // UUID v4 regex pattern for validation
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
@@ -270,11 +271,45 @@ export async function PUT(
       }
     }
 
+    // Fast path for partialSceneBatch script edits (e.g. Scene Director Apply Changes,
+    // Direct Shot saves, prompt refreshes): updates only the matching scene indices via
+    // Postgres jsonb_set without downloading/uploading 20-40 MB of full project metadata.
+    const fastStart = Date.now()
+    const fastOutcome = await tryFastPartialScenePut({ projectId: id, body }).catch((fastErr: any) => {
+      const code = fastErr?.original?.code || fastErr?.parent?.code || fastErr?.code
+      if (code === '55P03' || /lock timeout/i.test(String(fastErr?.message || ''))) {
+        throw fastErr
+      }
+      console.warn('[Projects PUT] Fast partial scene path failed; falling back to full merge:', fastErr?.message || fastErr)
+      return { kind: 'fallback' as const, reason: 'fast_path_error' }
+    })
+
+    if (fastOutcome.kind === 'not_found') {
+      console.error('[Projects PUT] Project not found (fast path):', id)
+      return NextResponse.json({ error: 'Project not found' }, { status: 404 })
+    }
+    if (fastOutcome.kind === 'handled') {
+      console.log('[Projects PUT] Fast partial scene save completed:', {
+        projectId: id,
+        updatedScenes: fastOutcome.updatedCount,
+        ms: Date.now() - fastStart,
+      })
+      return NextResponse.json(
+        compactProjectPutAck({
+          staleScriptWriteBlocked: false,
+          scriptUpdatedAt: fastOutcome.scriptUpdatedAt,
+        })
+      )
+    }
+
     let project!: Project
     let mergedMetadata: Record<string, unknown> = {}
     let staleScriptWriteBlocked = false
 
     await sequelize.transaction(async (transaction) => {
+      if (typeof (sequelize as { query?: unknown })?.query === 'function') {
+        await sequelize.query(`SET LOCAL lock_timeout = '20000ms'`, { transaction }).catch(() => {})
+      }
       const lockedProject = await Project.findByPk(id, {
         transaction,
         lock: transaction.LOCK.UPDATE,
@@ -629,12 +664,14 @@ export async function PUT(
       timestamp: new Date().toISOString()
     })
     
-    try {
-      after(async () => {
-        await syncProjectSummaryMetadata(id, (project.metadata as Record<string, any>) || mergedMetadata)
-      })
-    } catch {
-      /* ignore outside Next.js request scope */
+    if (body.partialSceneBatch !== true) {
+      try {
+        after(async () => {
+          await syncProjectSummaryMetadata(id, (project.metadata as Record<string, any>) || mergedMetadata)
+        })
+      } catch {
+        /* ignore outside Next.js request scope */
+      }
     }
 
     return NextResponse.json(
@@ -653,6 +690,15 @@ export async function PUT(
     }
     console.error('[Projects PUT] Error:', error)
     
+    // Check for lock contention timeout (55P03) so clients retry cleanly instead of waiting for 504
+    const pgCode = error?.original?.code || error?.parent?.code || error?.code
+    if (pgCode === '55P03' || /canceling statement due to lock timeout/i.test(String(error?.message || ''))) {
+      return NextResponse.json({
+        error: 'Project is currently being saved by another request. Please try again.',
+        retryable: true,
+      }, { status: 503 })
+    }
+
     // Check for pool exhaustion error
     if (error?.message?.includes('MaxClientsInSessionMode') || error?.message?.includes('max clients reached')) {
       return NextResponse.json({ 

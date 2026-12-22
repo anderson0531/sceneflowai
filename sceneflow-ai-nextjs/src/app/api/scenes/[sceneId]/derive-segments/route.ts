@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { QueryTypes } from 'sequelize'
 import Project from '../../../../../models/Project'
 import { sequelize } from '../../../../../config/database'
 import { deriveSegmentsFromBeats } from '@/lib/scene/deriveSegmentsFromBeats'
@@ -67,72 +68,37 @@ export async function POST(
     }
 
     await sequelize.authenticate()
-    const txOutcome = await sequelize.transaction(async (transaction) => {
-      const project = await Project.findByPk(projectId, {
-        transaction,
-        lock: transaction.LOCK.UPDATE,
-      })
-      if (!project) {
-        return { kind: 'not_found' as const }
-      }
 
-      const metadata = project.metadata || {}
-      const visionPhase = { ...(metadata.visionPhase || {}) }
-      const scenes = [...getVisionScriptScenes(visionPhase as Record<string, unknown>)]
-      const { scene: matchedScene, index: sceneIndex } = findSceneById(scenes, sceneId)
-      if (sceneIndex < 0 || !matchedScene) {
-        return { kind: 'scene_not_found' as const }
-      }
-
-      const scene = matchedScene
-      const artStyleId = resolveProjectArtStyle(metadata)
-      const storedSegments = readStoredProductionSegments(metadata, sceneId)
+    const runDeriveOnMatchedScene = (
+      matchedScene: Record<string, unknown>,
+      sceneIndex: number,
+      artStyleId: string,
+      storedSegments: SceneSegment[]
+    ) => {
       const segmentsToKeep = unionProductionSegments(storedSegments, existingSegments)
-
       const deriveOptions = {
         requireApproved: false,
         language: language ?? 'en',
         existingSegments: segmentsToKeep,
       }
       void skipApprovalCheck
-
-      // extendBeatId accepted for backward compatibility but ignored (Kling-first: one beat = one segment).
       void extendBeatId
-      const result = deriveSegmentsFromBeats(scene, deriveOptions)
-
+      const result = deriveSegmentsFromBeats(matchedScene, deriveOptions)
       if (result.errors.length > 0) {
         return { kind: 'derive_errors' as const, errors: result.errors }
       }
-
       const rawWorkingScene = {
-        ...(result.updatedScene ?? scene),
+        ...(result.updatedScene ?? matchedScene),
       } as Record<string, unknown>
       if (rawWorkingScene.storyboardStatus !== 'approved') {
         rawWorkingScene.storyboardStatus = 'approved'
         rawWorkingScene.storyboardApprovedAt = new Date().toISOString()
       }
       const workingScene = mergeScenePreservingMedia(
-        matchedScene as Record<string, unknown>,
+        matchedScene,
         rawWorkingScene
       ) as Record<string, unknown>
-      scenes[sceneIndex] = workingScene
-      const scriptRoot = visionPhase.script || {}
-      const nested = scriptRoot.script || {}
-      if (nested.scenes) {
-        visionPhase.script = { ...scriptRoot, script: { ...nested, scenes } }
-      } else {
-        visionPhase.script = { ...scriptRoot, scenes }
-      }
-      if (Array.isArray(visionPhase.scenes)) {
-        visionPhase.scenes = scenes
-      }
-      await project.update(
-        {
-          metadata: { ...metadata, visionPhase },
-        },
-        { transaction }
-      )
-
+      const changed = JSON.stringify(workingScene) !== JSON.stringify(matchedScene)
       return {
         kind: 'ok' as const,
         sceneIndex,
@@ -140,8 +106,211 @@ export async function POST(
         segmentsToKeep,
         result,
         workingScene,
+        changed,
       }
+    }
+
+    // Fast path: avoid detoasting/re-uploading 20–40 MB of full project metadata just to
+    // derive segments for a single scene. Fetch scene stubs + only the single target scene,
+    // and jsonb_set ONLY that scene index when it actually changed.
+    const tryTargetedDerive = async () => {
+      if (typeof (sequelize as { query?: unknown })?.query !== 'function') return null
+      return sequelize.transaction(async (transaction) => {
+        await sequelize.query(`SET LOCAL lock_timeout = '15000ms'`, { transaction }).catch(() => {})
+        const probeRows = await sequelize.query<{
+          nested_scenes_type: string | null
+          legacy_scenes_type: string | null
+          scene_stubs: Array<Record<string, unknown>> | string | null
+          legacy_stubs: Array<Record<string, unknown>> | string | null
+          stored_segments: SceneSegment[] | string | null
+          style_meta: Record<string, unknown> | string | null
+        }>(
+          `
+          SELECT
+            jsonb_typeof(metadata->'visionPhase'->'script'->'script'->'scenes') AS nested_scenes_type,
+            jsonb_typeof(metadata->'visionPhase'->'scenes') AS legacy_scenes_type,
+            COALESCE(
+              (SELECT jsonb_agg(jsonb_build_object(
+                'id', elem->>'id',
+                'sceneId', elem->>'sceneId',
+                'metadataId', elem->>'metadataId',
+                'slug', elem->>'slug',
+                'sceneNumber', elem->'sceneNumber'
+              ) ORDER BY ord)
+              FROM jsonb_array_elements(COALESCE(metadata->'visionPhase'->'script'->'script'->'scenes', CAST('[]' AS jsonb))) WITH ORDINALITY AS t(elem, ord)),
+              CAST('[]' AS jsonb)
+            ) AS scene_stubs,
+            COALESCE(
+              (SELECT jsonb_agg(jsonb_build_object(
+                'id', elem->>'id',
+                'sceneId', elem->>'sceneId',
+                'metadataId', elem->>'metadataId',
+                'slug', elem->>'slug',
+                'sceneNumber', elem->'sceneNumber'
+              ) ORDER BY ord)
+              FROM jsonb_array_elements(COALESCE(metadata->'visionPhase'->'scenes', CAST('[]' AS jsonb))) WITH ORDINALITY AS t(elem, ord)),
+              CAST('[]' AS jsonb)
+            ) AS legacy_stubs,
+            COALESCE(
+              metadata #> ARRAY['visionPhase','production','scenes', :sceneId, 'segments'],
+              CAST('[]' AS jsonb)
+            ) AS stored_segments,
+            jsonb_build_object(
+              'style', metadata->'style',
+              'artStyle', metadata->'artStyle',
+              'visualStyle', metadata->'visualStyle',
+              'visionPhase', jsonb_build_object(
+                'artStyle', metadata->'visionPhase'->'artStyle',
+                'visualStyle', metadata->'visionPhase'->'visualStyle',
+                'lookbook', jsonb_build_object(
+                  'artStyle', metadata->'visionPhase'->'lookbook'->'artStyle',
+                  'visualStyle', metadata->'visionPhase'->'lookbook'->'visualStyle'
+                )
+              )
+            ) AS style_meta
+          FROM projects
+          WHERE id = :projectId
+          FOR UPDATE
+          `,
+          {
+            replacements: { projectId, sceneId },
+            type: QueryTypes.SELECT,
+            transaction,
+          }
+        )
+        const probe = probeRows[0]
+        if (!probe) return { kind: 'not_found' as const }
+        if (probe.nested_scenes_type !== 'array') return null
+
+        const parseArr = <T,>(v: T[] | string | null | undefined): T[] => {
+          if (Array.isArray(v)) return v
+          if (typeof v === 'string') {
+            try {
+              const p = JSON.parse(v)
+              return Array.isArray(p) ? p : []
+            } catch {
+              return []
+            }
+          }
+          return []
+        }
+        const stubs = parseArr<Record<string, unknown>>(probe.scene_stubs)
+        const { index: sceneIndex } = findSceneById(stubs, sceneId)
+        if (sceneIndex < 0) return { kind: 'scene_not_found' as const }
+
+        const sceneRows = await sequelize.query<{ scene: Record<string, unknown> | string | null }>(
+          `SELECT metadata #> ARRAY['visionPhase','script','script','scenes', :sceneIndexStr] AS scene FROM projects WHERE id = :projectId`,
+          {
+            replacements: { projectId, sceneIndexStr: String(sceneIndex) },
+            type: QueryTypes.SELECT,
+            transaction,
+          }
+        )
+        const rawScene = sceneRows[0]?.scene
+        const matchedScene =
+          typeof rawScene === 'string'
+            ? (JSON.parse(rawScene) as Record<string, unknown>)
+            : (rawScene as Record<string, unknown> | null)
+        if (!matchedScene || typeof matchedScene !== 'object') {
+          return { kind: 'scene_not_found' as const }
+        }
+
+        const styleMeta =
+          typeof probe.style_meta === 'string'
+            ? (JSON.parse(probe.style_meta) as Record<string, unknown>)
+            : ((probe.style_meta || {}) as Record<string, unknown>)
+        const artStyleId = resolveProjectArtStyle(styleMeta)
+        const storedSegments = parseArr<SceneSegment>(probe.stored_segments)
+
+        const derived = runDeriveOnMatchedScene(matchedScene, sceneIndex, artStyleId, storedSegments)
+        if (derived.kind !== 'ok') return derived
+
+        if (derived.changed) {
+          const legacyStubs =
+            probe.legacy_scenes_type === 'array'
+              ? parseArr<Record<string, unknown>>(probe.legacy_stubs)
+              : []
+          const legacyIndex =
+            legacyStubs.length > 0 ? findSceneById(legacyStubs, sceneId).index : -1
+          let expr = `jsonb_set(COALESCE(metadata, CAST('{}' AS jsonb)), ARRAY['visionPhase','script','script','scenes','${sceneIndex}'], CAST(:sceneJson AS jsonb), false)`
+          if (legacyIndex >= 0) {
+            expr = `jsonb_set(${expr}, ARRAY['visionPhase','scenes','${legacyIndex}'], CAST(:sceneJson AS jsonb), false)`
+          }
+          await sequelize.query(
+            `UPDATE projects SET metadata = ${expr}, updated_at = NOW() WHERE id = :projectId`,
+            {
+              replacements: {
+                projectId,
+                sceneJson: JSON.stringify(derived.workingScene),
+              },
+              type: QueryTypes.UPDATE,
+              transaction,
+            }
+          )
+        }
+
+        return derived
+      })
+    }
+
+    const targetedOutcome = await tryTargetedDerive().catch((fastErr: any) => {
+      const code = fastErr?.original?.code || fastErr?.parent?.code || fastErr?.code
+      if (code === '55P03' || /lock timeout/i.test(String(fastErr?.message || ''))) {
+        throw fastErr
+      }
+      console.warn('[derive-segments] Targeted path failed; falling back to full load:', fastErr?.message || fastErr)
+      return null
     })
+
+    const txOutcome =
+      targetedOutcome ??
+      (await sequelize.transaction(async (transaction) => {
+        if (typeof (sequelize as { query?: unknown })?.query === 'function') {
+          await sequelize.query(`SET LOCAL lock_timeout = '15000ms'`, { transaction }).catch(() => {})
+        }
+        const project = await Project.findByPk(projectId, {
+          transaction,
+          lock: transaction.LOCK.UPDATE,
+        })
+        if (!project) {
+          return { kind: 'not_found' as const }
+        }
+
+        const metadata = project.metadata || {}
+        const visionPhase = { ...(metadata.visionPhase || {}) }
+        const scenes = [...getVisionScriptScenes(visionPhase as Record<string, unknown>)]
+        const { scene: matchedScene, index: sceneIndex } = findSceneById(scenes, sceneId)
+        if (sceneIndex < 0 || !matchedScene) {
+          return { kind: 'scene_not_found' as const }
+        }
+
+        const artStyleId = resolveProjectArtStyle(metadata)
+        const storedSegments = readStoredProductionSegments(metadata, sceneId)
+        const derived = runDeriveOnMatchedScene(matchedScene, sceneIndex, artStyleId, storedSegments)
+        if (derived.kind !== 'ok') return derived
+
+        if (derived.changed) {
+          scenes[sceneIndex] = derived.workingScene
+          const scriptRoot = visionPhase.script || {}
+          const nested = scriptRoot.script || {}
+          if (nested.scenes) {
+            visionPhase.script = { ...scriptRoot, script: { ...nested, scenes } }
+          } else {
+            visionPhase.script = { ...scriptRoot, scenes }
+          }
+          if (Array.isArray(visionPhase.scenes)) {
+            visionPhase.scenes = scenes
+          }
+          await project.update(
+            {
+              metadata: { ...metadata, visionPhase },
+            },
+            { transaction }
+          )
+        }
+
+        return derived
+      }))
 
     if (txOutcome.kind === 'not_found') {
       return NextResponse.json({ error: 'Project not found' }, { status: 404 })
@@ -230,8 +399,16 @@ export async function POST(
       storyboardApprovedAt: workingScene.storyboardApprovedAt,
     })
   } catch (err: unknown) {
+    const anyErr = err as { code?: string; original?: { code?: string }; parent?: { code?: string }; message?: string }
+    const pgCode = anyErr?.original?.code || anyErr?.parent?.code || anyErr?.code
     const message = err instanceof Error ? err.message : String(err)
     console.error('[derive-segments]', message)
+    if (pgCode === '55P03' || /lock timeout/i.test(message)) {
+      return NextResponse.json(
+        { error: 'Project is currently busy saving. Please retry in a moment.', retryable: true },
+        { status: 503 }
+      )
+    }
     return NextResponse.json({ error: message }, { status: 500 })
   }
 }

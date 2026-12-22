@@ -149,9 +149,17 @@ export function scopeScriptPutToSceneIds<T extends VisionPhaseBody>(
   const scenes = scriptScenes(vision.script)
   if (!Array.isArray(scenes) || scenes.length === 0) return body
 
-  const scoped = scenes.filter((scene) => {
-    const id = sceneIdentity(scene)
-    return Boolean(id && idSet.has(id))
+  const scoped: any[] = []
+  scenes.forEach((scene, idx) => {
+    const explicitId = sceneIdentity(scene)
+    const fallbackId =
+      typeof scene?.sceneNumber === 'number' && Number.isFinite(scene.sceneNumber)
+        ? `scene-${scene.sceneNumber}`
+        : `scene-${idx + 1}`
+    const matchedId = explicitId || fallbackId
+    if (matchedId && idSet.has(matchedId)) {
+      scoped.push(explicitId ? scene : { ...scene, id: fallbackId, sceneId: fallbackId })
+    }
   })
   if (scoped.length === 0 || scoped.length === scenes.length) return body
 
