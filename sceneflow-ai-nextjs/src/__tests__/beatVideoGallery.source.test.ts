@@ -154,4 +154,22 @@ describe('Video tab inline clip preview', () => {
     expect(mixer).toContain('chronologicalPlayableTakes(seg.takes, seg.activeAssetUrl)')
     expect(mixer).not.toContain('listPlayableTakes(seg)')
   })
+
+  it('includes 15s in shot/beat clip generation duration options across gallery, Shot Director, and dialogs', () => {
+    const gallery = readSource(GALLERY)
+    const consoleSrc = readSource(CONSOLE)
+    const scriptPanel = readSource('src/components/vision/ScriptPanel.tsx')
+    const videoEditDialog = readSource('src/components/vision/scene-production/VideoEditingDialogV2.tsx')
+    const promptBuilder = readSource('src/components/vision/scene-production/SegmentPromptBuilder.tsx')
+    const geminiStudioClient = readSource('src/lib/gemini/geminiStudioVideoClient.ts')
+
+    expect(gallery).toContain("generationMode === 'creative' ? [5, 10, 15] : [4, 6, 8, 10, 15]")
+    expect(consoleSrc).toContain("videoGenerationMode === 'creative' ? [5, 10, 15] : [4, 6, 8, 10, 15]")
+    expect(scriptPanel).toContain('? [5, 10, 15]')
+    expect(scriptPanel).toContain(': [4, 6, 8, 10, 15]')
+    expect(videoEditDialog).toContain('<SelectItem value="15">15s</SelectItem>')
+    expect(promptBuilder).toContain('[4, 6, 8, 10, 15].includes(segmentDuration)')
+    expect(promptBuilder).toContain('<SelectItem value="15">15 seconds (max)</SelectItem>')
+    expect(geminiStudioClient).toContain('clampOmniDurationForMethod(')
+  })
 })

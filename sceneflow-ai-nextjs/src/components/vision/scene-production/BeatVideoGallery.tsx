@@ -1205,38 +1205,66 @@ export function BeatVideoGallery({
                   )}
                   {previewSegment && onChangeDuration && !languageStream && (() => {
                     const durationOptions =
-                      generationMode === 'creative' ? [5, 10] : [4, 6, 8, 10]
+                      generationMode === 'creative' ? [5, 10, 15] : [4, 6, 8, 10, 15]
+                    const isOmniFtvExt =
+                      generationMode !== 'creative' &&
+                      (preview.queueItem?.config?.mode === 'FTV' ||
+                        preview.queueItem?.config?.mode === 'EXT')
+                    const maxSelectableDur = isOmniFtvExt ? 10 : 15
+                    const selectableOptions = durationOptions.filter(
+                      (sec) => sec <= maxSelectableDur
+                    )
                     const rawDur =
                       preview.queueItem?.config?.duration ??
                       (typeof previewSegment.endTime === 'number' &&
                       typeof previewSegment.startTime === 'number' &&
                       previewSegment.endTime > previewSegment.startTime
                         ? Math.round(previewSegment.endTime - previewSegment.startTime)
-                        : 8)
-                    const activeDur = durationOptions.includes(rawDur)
+                        : maxSelectableDur)
+                    const activeDur = selectableOptions.includes(rawDur)
                       ? rawDur
-                      : durationOptions[durationOptions.length - 1]
+                      : selectableOptions.reduce(
+                          (best, cur) =>
+                            Math.abs(cur - rawDur) < Math.abs(best - rawDur) ? cur : best,
+                          selectableOptions[selectableOptions.length - 1]
+                        )
                     return (
                       <div
                         className="inline-flex h-7 items-center gap-0.5 rounded border border-slate-700 bg-slate-900/80 p-0.5"
                         title="Clip duration"
                       >
-                        {durationOptions.map((sec) => (
-                          <button
-                            key={sec}
-                            type="button"
-                            disabled={isUpdatingPrompts || generatingClipId === previewSegment.segmentId}
-                            onClick={() => onChangeDuration(previewSegment, sec)}
-                            className={cn(
-                              'rounded px-1.5 py-0.5 text-[10px] font-medium tabular-nums transition-colors',
-                              activeDur === sec
-                                ? 'bg-indigo-600/90 text-white'
-                                : 'text-slate-400 hover:text-slate-200'
-                            )}
-                          >
-                            {sec}s
-                          </button>
-                        ))}
+                        {durationOptions.map((sec) => {
+                          const isFtvExtBlocked = isOmniFtvExt && sec > 10
+                          return (
+                            <button
+                              key={sec}
+                              type="button"
+                              disabled={
+                                isUpdatingPrompts ||
+                                generatingClipId === previewSegment.segmentId ||
+                                isFtvExtBlocked
+                              }
+                              title={
+                                isFtvExtBlocked
+                                  ? 'Max 10s for Start+End Frame (FTV) & Extension (EXT)'
+                                  : undefined
+                              }
+                              onClick={() => {
+                                if (isFtvExtBlocked) return
+                                onChangeDuration(previewSegment, sec)
+                              }}
+                              className={cn(
+                                'rounded px-1.5 py-0.5 text-[10px] font-medium tabular-nums transition-colors',
+                                activeDur === sec
+                                  ? 'bg-indigo-600/90 text-white'
+                                  : 'text-slate-400 hover:text-slate-200',
+                                isFtvExtBlocked && 'opacity-40 cursor-not-allowed hover:text-slate-400'
+                              )}
+                            >
+                              {sec}s
+                            </button>
+                          )
+                        })}
                       </div>
                     )
                   })()}

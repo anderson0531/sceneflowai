@@ -569,8 +569,8 @@ export function SegmentPromptBuilder({
       
       // Set duration from segment
       const segmentDuration = Math.round(segment.endTime - segment.startTime)
-      if ([4, 6, 8, 10].includes(segmentDuration)) {
-        setDuration(segmentDuration as 4 | 6 | 8 | 10)
+      if ([4, 6, 8, 10, 15].includes(segmentDuration)) {
+        setDuration(segmentDuration as 4 | 6 | 8 | 10 | 15)
       }
       
       // Backdrop mode: Pre-fill prompt with scene context for establishing shots
@@ -1673,6 +1673,7 @@ export function SegmentPromptBuilder({
                           <SelectItem value="6">6 seconds</SelectItem>
                           <SelectItem value="8">8 seconds</SelectItem>
                           <SelectItem value="10">10 seconds</SelectItem>
+                          <SelectItem value="15">15 seconds</SelectItem>
                         </SelectContent>
                       </Select>
                     </div>
@@ -1758,7 +1759,7 @@ export function SegmentPromptBuilder({
               <div className="mt-4 grid grid-cols-3 gap-3">
                 <div>
                   <label className="text-xs text-gray-400">Duration</label>
-                  <Select value={String(duration)} onValueChange={(v) => setDuration(Number(v) as 4 | 6 | 8 | 10)}>
+                  <Select value={String(duration)} onValueChange={(v) => setDuration(Number(v) as 4 | 6 | 8 | 10 | 15)}>
                     <SelectTrigger className="mt-1 h-9">
                       <SelectValue />
                     </SelectTrigger>
@@ -1766,7 +1767,8 @@ export function SegmentPromptBuilder({
                       <SelectItem value="4">4 seconds</SelectItem>
                       <SelectItem value="6">6 seconds</SelectItem>
                       <SelectItem value="8">8 seconds</SelectItem>
-                      <SelectItem value="10">10 seconds (dialogue max)</SelectItem>
+                      <SelectItem value="10">10 seconds</SelectItem>
+                      <SelectItem value="15">15 seconds (max)</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>

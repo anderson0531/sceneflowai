@@ -1605,6 +1605,7 @@ export function VideoEditingDialog({
                       <SelectItem value="6">6s</SelectItem>
                       <SelectItem value="8">8s</SelectItem>
                       <SelectItem value="10">10s</SelectItem>
+                      <SelectItem value="15">15s</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>

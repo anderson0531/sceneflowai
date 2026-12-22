@@ -20,7 +20,16 @@
  * @see https://ai.google.dev/gemini-api/docs/video
  */
 
-import { getVeoModel, resolveVideoModel, DEFAULT_VIDEO_QUALITY, DEFAULT_VEO_CLIP_DURATION, isOmniVideoModel, type VeoClipDuration } from '@/lib/config/modelConfig'
+import {
+  getVeoModel,
+  resolveVideoModel,
+  DEFAULT_VIDEO_QUALITY,
+  DEFAULT_VEO_CLIP_DURATION,
+  MAX_OMNI_VIDEO_CLIP_SECONDS,
+  clampOmniDurationForMethod,
+  isOmniVideoModel,
+  type VeoClipDuration,
+} from '@/lib/config/modelConfig'
 import {
   getVeoSafetySetting,
   getVeoIncludeRaiReason,
@@ -188,25 +197,26 @@ async function generateVideoWithOmniGeminiStudio(
   options: GeminiVideoOptions,
   model: string,
   quality: 'fast' | 'standard',
-  stabilityDuration: VeoClipDuration,
+  _stabilityDuration: VeoClipDuration,
   apiKey: string
 ): Promise<GeminiVideoResult> {
   const isFTV = !!options.startFrame && !!options.lastFrame
   const isEXT = !!options.sourceVideo && !options.startFrame
-  let effectiveDuration: VeoClipDuration = options.durationSeconds ?? DEFAULT_VEO_CLIP_DURATION
-  if (isEXT) {
-    effectiveDuration = stabilityDuration
-  } else if (options.durationSeconds) {
-    let duration = options.durationSeconds
-    if (![4, 6, 8, 10].includes(duration)) {
-      const snapped = duration <= 5 ? 4 : duration <= 7 ? 6 : duration <= 9 ? 8 : 10
-      duration = snapped as VeoClipDuration
-    }
-    effectiveDuration = duration
-  }
-
   const previousInteractionId = resolveOmniPreviousInteractionId(options.sourceVideo)
   const hasValidPreviousInteraction = !!previousInteractionId
+  const omniMethod: 'FTV' | 'EXT' | 'REF' | 'I2V' | 'T2V' = isFTV
+    ? 'FTV'
+    : isEXT && hasValidPreviousInteraction
+      ? 'EXT'
+      : (options.referenceImages?.length ?? 0) > 0
+        ? 'REF'
+        : options.startFrame
+          ? 'I2V'
+          : 'T2V'
+  const effectiveDuration: VeoClipDuration = clampOmniDurationForMethod(
+    options.durationSeconds ?? MAX_OMNI_VIDEO_CLIP_SECONDS,
+    omniMethod
+  )
 
   if (isEXT && !hasValidPreviousInteraction) {
     console.warn(

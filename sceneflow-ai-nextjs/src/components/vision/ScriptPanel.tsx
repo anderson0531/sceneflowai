@@ -9262,8 +9262,8 @@ function SceneCard({
                           clipDurationOptions={
                             isClipSurface
                               ? videoGenerationMode === 'creative'
-                                ? [5, 10]
-                                : [4, 6, 8, 10]
+                                ? [5, 10, 15]
+                                : [4, 6, 8, 10, 15]
                               : undefined
                           }
                           onChangeClipDuration={

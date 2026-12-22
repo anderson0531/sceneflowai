@@ -3263,15 +3263,26 @@ export function DirectorConsoleRoot({
       const seg = segments.find((entry) => entry.beatId === beatId)
       if (!seg) return undefined
       const qItem = queue.find((entry) => entry.segmentId === seg.segmentId)
+      const opts = videoGenerationMode === 'creative' ? [5, 10, 15] : [4, 6, 8, 10, 15]
+      const isOmniFtvExt =
+        videoGenerationMode !== 'creative' &&
+        (qItem?.config?.mode === 'FTV' || qItem?.config?.mode === 'EXT')
+      const selectableOpts = isOmniFtvExt ? opts.filter((sec) => sec <= 10) : opts
       const raw =
         qItem?.config?.duration ??
         (typeof seg.endTime === 'number' &&
         typeof seg.startTime === 'number' &&
         seg.endTime > seg.startTime
           ? Math.round(seg.endTime - seg.startTime)
-          : 8)
-      const opts = videoGenerationMode === 'creative' ? [5, 10] : [4, 6, 8, 10]
-      return opts.includes(raw) ? raw : opts[opts.length - 1]
+          : isOmniFtvExt
+            ? 10
+            : STANDARD_TAKE_DURATION_SECONDS)
+      return selectableOpts.includes(raw)
+        ? raw
+        : selectableOpts.reduce(
+            (best, cur) => (Math.abs(cur - raw) < Math.abs(best - raw) ? cur : best),
+            selectableOpts[selectableOpts.length - 1]
+          )
     },
     [segments, queue, videoGenerationMode]
   )
