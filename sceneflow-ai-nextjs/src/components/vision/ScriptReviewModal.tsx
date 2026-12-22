@@ -37,6 +37,7 @@ import {
 } from '@/lib/script/audienceResonance/highImpact'
 import {
   DEFAULT_SCENE_DIRECTOR_CONCURRENCY,
+  build15sConsolidationRevisionGroups,
   buildFilmingStyleRevisionGroups,
   buildSceneRecSelectionKey,
   collectInitialSelectedRecKeys,
@@ -54,6 +55,7 @@ import {
   type SceneDirectorRevisionDepth,
   type SceneRecommendationGroup,
 } from '@/lib/vision/prepareScenesForPreVis'
+import { analyzeScriptFor15sConsolidation } from '@/lib/script/sceneBeatConsolidation'
 import { FilmingStylePopover } from '@/components/vision/FilmingStylePopover'
 import {
   analyzeScriptShotGeography,
@@ -1279,6 +1281,7 @@ export default function ScriptReviewModal({
   const [selectedRecKeys, setSelectedRecKeys] = useState<Set<string>>(() => new Set())
   const [revisionDepth, setRevisionDepth] = useState<SceneDirectorRevisionDepth>('moderate')
   const [preserveMusic, setPreserveMusic] = useState<boolean>(true)
+  const [consolidateFor15s, setConsolidateFor15s] = useState<boolean>(false)
   const [autoReanalyzeAfterApply, setAutoReanalyzeAfterApply] = useState<boolean>(false)
   const [showDirectorOptions, setShowDirectorOptions] = useState<boolean>(false)
   const [directorNote, setDirectorNote] = useState<string>('')
@@ -1392,7 +1395,8 @@ export default function ScriptReviewModal({
   const handleRunPreVisPrepAgent = (
     overrideSelectedKeys?: Set<string>,
     explicitGroupsOverride?: SceneRecommendationGroup[],
-    filmingStyleOverride?: GlobalFilmingStyle
+    filmingStyleOverride?: GlobalFilmingStyle,
+    runOptions?: { consolidateFor15s?: boolean; emptyNotice?: string }
   ) => {
     if (!projectId) {
       toast.error('Save the project before applying scene recommendations')
@@ -1411,9 +1415,10 @@ export default function ScriptReviewModal({
       )
     if (initialGroups.length === 0) {
       toast.info(
-        explicitGroupsOverride
-          ? 'All scenes already conform to the active filming style'
-          : 'Select at least one scene recommendation to apply'
+        runOptions?.emptyNotice ??
+          (explicitGroupsOverride
+            ? 'All scenes already conform to the active filming style'
+            : 'Select at least one scene recommendation to apply')
       )
       return
     }
@@ -1431,7 +1436,9 @@ export default function ScriptReviewModal({
     const charactersSnapshot = characters || []
     const sceneAnalysisSnapshot = [...sceneAnalysis]
     const scriptScenesSnapshot = [...scriptScenes]
-    const revisionDepthSnapshot = revisionDepth
+    const consolidateFor15sSnapshot = runOptions?.consolidateFor15s ?? consolidateFor15s
+    const revisionDepthSnapshot =
+      consolidateFor15sSnapshot && revisionDepth === 'light' ? 'moderate' : revisionDepth
     const directorNoteSnapshot = directorNote
     const filmingStyleSnapshot = filmingStyleOverride ?? filmingStyle
     const explicitGroupsSnapshot = explicitGroupsOverride
@@ -1515,6 +1522,7 @@ export default function ScriptReviewModal({
               revisionDepth: revisionDepthSnapshot,
               directorNote: directorNoteSnapshot,
               filmingStyle: filmingStyleSnapshot,
+              ...(consolidateFor15sSnapshot ? { consolidateFor15s: true } : {}),
               ...(explicitGroupsSnapshot ? { explicitGroups: explicitGroupsSnapshot } : {}),
               preserveElements: [...preserveElementsSnapshot],
               signal: controller.signal,
@@ -2736,7 +2744,7 @@ export default function ScriptReviewModal({
                               onClick={() => setShowDirectorOptions((prev) => !prev)}
                               className={cn(
                                 'h-9 px-3 text-xs border-white/20 bg-white/5 hover:bg-white/15 text-slate-200',
-                                (showDirectorOptions || directorNote.trim().length > 0 || revisionDepth !== 'moderate' || autoReanalyzeAfterApply) &&
+                                (showDirectorOptions || directorNote.trim().length > 0 || revisionDepth !== 'moderate' || consolidateFor15s || autoReanalyzeAfterApply) &&
                                   'border-cyan-400/50 bg-cyan-500/15 text-cyan-100'
                               )}
                             >
@@ -2842,6 +2850,32 @@ export default function ScriptReviewModal({
                                 </button>
                               )
                             })()}
+                            {(() => {
+                              const consolidationSummary =
+                                analyzeScriptFor15sConsolidation(scriptScenes)
+                              if (consolidationSummary.candidateCount === 0) return null
+                              return (
+                                <button
+                                  type="button"
+                                  disabled={isRunningPreVisPrep}
+                                  onClick={() => {
+                                    const groups = build15sConsolidationRevisionGroups(
+                                      scriptScenes,
+                                      'candidates'
+                                    )
+                                    handleRunPreVisPrepAgent(undefined, groups, undefined, {
+                                      consolidateFor15s: true,
+                                      emptyNotice:
+                                        'All scenes are already sized for 15-second pacing',
+                                    })
+                                  }}
+                                  className="rounded px-2 py-1 text-[11px] font-medium bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-400/40 text-cyan-200 disabled:opacity-40 transition-colors"
+                                  title={`Consolidate ${consolidationSummary.candidateCount} legacy scene(s) (>12 beats) into cohesive 15s Omni shots (~${consolidationSummary.estimatedBeatsSaved} fewer clips while keeping all dialogue & plot)`}
+                                >
+                                  Consolidate for 15s ({consolidationSummary.candidateCount} scenes · −{consolidationSummary.estimatedBeatsSaved} shots)
+                                </button>
+                              )
+                            })()}
                             <button
                               type="button"
                               disabled={isRunningPreVisPrep || selectedRecCount === 0}
@@ -2892,6 +2926,23 @@ export default function ScriptReviewModal({
                                     disabled={isRunningPreVisPrep}
                                   />
                                   <span>Preserve scene music cues</span>
+                                </label>
+                                <label
+                                  className="inline-flex items-center gap-2 cursor-pointer text-cyan-200"
+                                  title="Relax the beat-count floor and merge legacy ~10s micro-beats into cohesive 15s Omni shots while keeping 100% of dialogue and plot"
+                                >
+                                  <Checkbox
+                                    checked={consolidateFor15s}
+                                    onCheckedChange={(v) => {
+                                      const next = Boolean(v)
+                                      setConsolidateFor15s(next)
+                                      if (next && revisionDepth === 'light') {
+                                        setRevisionDepth('moderate')
+                                      }
+                                    }}
+                                    disabled={isRunningPreVisPrep}
+                                  />
+                                  <span>Consolidate beats for 15s Omni pacing</span>
                                 </label>
                                 <label className="inline-flex items-center gap-2 cursor-pointer text-slate-200">
                                   <Checkbox
@@ -3098,24 +3149,53 @@ export default function ScriptReviewModal({
                               Generate per-scene resonance scores and targeted recommendations so the Scene Director Agent can revise multiple scenes automatically.
                             </p>
                             {projectId && scriptScenes.length > 0 && (
-                              <Button
-                                size="sm"
-                                onClick={() => void handleGenerateSceneAnalysis()}
-                                disabled={isGeneratingSceneAnalysis}
-                                className="bg-gradient-to-r from-cyan-500 to-indigo-600 hover:from-cyan-400 hover:to-indigo-500 text-white"
-                              >
-                                {isGeneratingSceneAnalysis ? (
-                                  <>
-                                    <Loader className="w-3.5 h-3.5 mr-1.5 animate-spin" />
-                                    Generating Scene Breakdown…
-                                  </>
-                                ) : (
-                                  <>
-                                    <Sparkles className="w-3.5 h-3.5 mr-1.5" />
-                                    Generate Scene-by-Scene Recommendations
-                                  </>
-                                )}
-                              </Button>
+                              <div className="flex flex-wrap items-center justify-center gap-2">
+                                <Button
+                                  size="sm"
+                                  onClick={() => void handleGenerateSceneAnalysis()}
+                                  disabled={isGeneratingSceneAnalysis}
+                                  className="bg-gradient-to-r from-cyan-500 to-indigo-600 hover:from-cyan-400 hover:to-indigo-500 text-white"
+                                >
+                                  {isGeneratingSceneAnalysis ? (
+                                    <>
+                                      <Loader className="w-3.5 h-3.5 mr-1.5 animate-spin" />
+                                      Generating Scene Breakdown…
+                                    </>
+                                  ) : (
+                                    <>
+                                      <Sparkles className="w-3.5 h-3.5 mr-1.5" />
+                                      Generate Scene-by-Scene Recommendations
+                                    </>
+                                  )}
+                                </Button>
+                                {(() => {
+                                  const consolidationSummary =
+                                    analyzeScriptFor15sConsolidation(scriptScenes)
+                                  if (consolidationSummary.candidateCount === 0) return null
+                                  return (
+                                    <Button
+                                      size="sm"
+                                      variant="outline"
+                                      disabled={isRunningPreVisPrep}
+                                      onClick={() => {
+                                        const groups = build15sConsolidationRevisionGroups(
+                                          scriptScenes,
+                                          'candidates'
+                                        )
+                                        handleRunPreVisPrepAgent(undefined, groups, undefined, {
+                                          consolidateFor15s: true,
+                                          emptyNotice:
+                                            'All scenes are already sized for 15-second pacing',
+                                        })
+                                      }}
+                                      className="border-cyan-500/50 text-cyan-600 dark:text-cyan-300 hover:bg-cyan-500/10"
+                                    >
+                                      <Clapperboard className="w-3.5 h-3.5 mr-1.5" />
+                                      Consolidate for 15s ({consolidationSummary.candidateCount} scenes · −{consolidationSummary.estimatedBeatsSaved} shots)
+                                    </Button>
+                                  )
+                                })()}
+                              </div>
                             )}
                           </div>
                         ) : (

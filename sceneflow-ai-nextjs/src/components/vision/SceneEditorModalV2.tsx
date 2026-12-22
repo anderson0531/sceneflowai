@@ -3,7 +3,7 @@
 import { useState, useEffect, useCallback } from 'react'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/Button'
-import { Loader, Eye, Check, Undo, Redo } from 'lucide-react'
+import { Loader, Eye, Check, Undo, Redo, Layers } from 'lucide-react'
 import { ASSISTANT } from '@/lib/constants/assistant'
 import { ASSISTANT_ICON as AssistantIcon } from '@/lib/constants/assistantIcon'
 import { InstructionsPanel, type InstructionsPanelAudienceAnalysis } from './InstructionsPanel'
@@ -24,7 +24,11 @@ import {
   resolveSceneTargetBeatCount,
   SCENE_BEAT_TARGET_PRESETS,
 } from '@/lib/script/sceneBeatTarget'
-import { TARGET_BEATS_PER_SCENE } from '@/lib/script/sceneDecomposition'
+import {
+  analyzeSceneFor15sConsolidation,
+  buildDefault15sConsolidationInstruction,
+} from '@/lib/script/sceneBeatConsolidation'
+import { MAX_BEATS_PER_SCENE, TARGET_BEATS_PER_SCENE } from '@/lib/script/sceneDecomposition'
 
 type RevisionDepth = 'light' | 'moderate' | 'deep'
 
@@ -32,7 +36,7 @@ interface SceneEditorApplyOptions {
   preserveElements?: PreserveElement[]
   revisionDepth?: RevisionDepth
   appliedRecommendationIds?: string[]
-  /** Scenes inserted immediately after the edited scene when a rewrite exceeds 30 shots. */
+  /** Scenes inserted immediately after the edited scene when a rewrite exceeds MAX_BEATS_PER_SCENE shots. */
   continuationScenes?: any[]
 }
 
@@ -110,6 +114,7 @@ export function SceneEditorModal({
 
   const [appliedRecommendationIds, setAppliedRecommendationIds] = useState<string[]>([])
   const [revisionDepth, setRevisionDepth] = useState<RevisionDepth>('moderate')
+  const [consolidateFor15s, setConsolidateFor15s] = useState(false)
   const [targetBeatCount, setTargetBeatCount] = useState<number | null>(() =>
     hasStoredSceneBeatTarget(scene) ? resolveSceneTargetBeatCount(scene) : null
   )
@@ -181,6 +186,7 @@ export function SceneEditorModal({
       setPreserveBeatFrames(false)
       setDeselectedChanges(new Set())
       setRevisionDepth(initialRevisionDepth || 'moderate')
+      setConsolidateFor15s(false)
       // Not reset to a constant like the others: the scene's own target is the
       // point of storing it, so reopening shows the choice that is in force.
       setTargetBeatCount(
@@ -189,8 +195,21 @@ export function SceneEditorModal({
     }
   }, [isOpen, scene, initialInstructions, initialRevisionDepth])
 
+  const activeBaseScene = revisionHistory[currentHistoryIndex] ?? scene
+  const consolidationAnalysis = analyzeSceneFor15sConsolidation(activeBaseScene, sceneIndex)
+
+  const handleToggleConsolidateFor15s = () => {
+    setConsolidateFor15s((prev) => {
+      const next = !prev
+      if (next && revisionDepth === 'light') {
+        setRevisionDepth('moderate')
+      }
+      return next
+    })
+  }
+
   const handleGeneratePreview = async () => {
-    if (!customInstruction.trim()) {
+    if (!customInstruction.trim() && !consolidateFor15s) {
       return
     }
 
@@ -204,6 +223,11 @@ export function SceneEditorModal({
       // the first revision and re-edited from scratch, which read as the AI
       // making only small changes no matter how many times you asked.
       const baseScene = revisionHistory[currentHistoryIndex] ?? scene
+      const effectiveInstruction =
+        customInstruction.trim() ||
+        buildDefault15sConsolidationInstruction(consolidationAnalysis)
+      const effectiveDepth: RevisionDepth =
+        consolidateFor15s && revisionDepth === 'light' ? 'moderate' : revisionDepth
 
       const response = await fetch('/api/vision/revise-scene', {
         method: 'POST',
@@ -214,10 +238,11 @@ export function SceneEditorModal({
           currentScene: baseScene,
           revisionMode: 'instruction',
           selectedRecommendations: [],
-          customInstruction,
+          customInstruction: effectiveInstruction,
           targetDemographic,
           preserveElements,
-          revisionDepth,
+          revisionDepth: effectiveDepth,
+          ...(consolidateFor15s ? { consolidateFor15s: true } : {}),
           ...(typeof targetBeatCount === 'number' ? { targetBeatCount } : {}),
           context: {
             characters,
@@ -320,7 +345,7 @@ export function SceneEditorModal({
     }
   }
 
-  const hasDirection = customInstruction.trim().length > 0
+  const hasDirection = customInstruction.trim().length > 0 || consolidateFor15s
   const pendingContinuations = continuationHistory[currentHistoryIndex] ?? []
   const previewChangeKeys = previewScene ? diffSceneChanges(scene, previewScene) : []
   const { selected: selectedPreviewChanges } = countSelectedChanges(
@@ -330,9 +355,11 @@ export function SceneEditorModal({
   const canApplyPreview = Boolean(previewScene) && selectedPreviewChanges > 0
   const changeStatusMessage = showPreview
     ? `${selectedPreviewChanges} change${selectedPreviewChanges !== 1 ? 's' : ''} selected`
-    : hasDirection
-      ? 'Direction ready — generate preview to review changes'
-      : 'Enter direction to revise this scene'
+    : consolidateFor15s && customInstruction.trim().length === 0
+      ? `15s Beat Consolidation ready (${consolidationAnalysis.currentBeatCount} → ~${targetBeatCount ?? consolidationAnalysis.targetBeats} shots) — generate preview to review`
+      : hasDirection
+        ? 'Direction ready — generate preview to review changes'
+        : 'Enter direction or enable 15s Beat Consolidation to revise this scene'
 
   const resolvedAudienceAnalysis =
     audienceAnalysisProp ?? scene?.audienceAnalysis ?? null
@@ -439,6 +466,55 @@ export function SceneEditorModal({
               </div>
 
               <div className="border-t pt-4">
+                <div className="flex items-start justify-between gap-3">
+                  <div>
+                    <h4 className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-1 flex items-center gap-1.5">
+                      <Layers className="w-4 h-4 text-cyan-500" />
+                      15s Beat Consolidation (Omni 1.2 Flash)
+                    </h4>
+                    <p className="text-xs text-gray-500 dark:text-gray-400">
+                      Refactor legacy ~10s beats into cohesive 15-second shots by absorbing standalone speaker micro-actions into dialogue beats and merging adjacent micro-cuts — keeping 100% of spoken dialogue and plot turns.
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={handleToggleConsolidateFor15s}
+                  disabled={!consolidationAnalysis.canConsolidate}
+                  aria-pressed={consolidateFor15s}
+                  className={`mt-2.5 w-full rounded-lg border p-3 text-left transition-colors disabled:opacity-50 disabled:cursor-not-allowed ${
+                    consolidateFor15s
+                      ? 'border-cyan-500/70 bg-cyan-500/10'
+                      : 'border-gray-200 hover:border-gray-300 dark:border-gray-700 dark:hover:border-gray-600'
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-2 flex-wrap">
+                    <span className="text-sm font-medium text-gray-800 dark:text-gray-200">
+                      {consolidateFor15s
+                        ? '15s Beat Consolidation enabled'
+                        : 'Consolidate legacy beats for 15s pacing'}
+                    </span>
+                    {consolidationAnalysis.canConsolidate ? (
+                      <span className="rounded-full bg-cyan-500/15 border border-cyan-500/30 px-2 py-0.5 text-[11px] font-medium text-cyan-700 dark:text-cyan-300 tabular-nums">
+                        {consolidationAnalysis.currentBeatCount} beats → ~{targetBeatCount ?? consolidationAnalysis.targetBeats} beats (−{Math.max(0, consolidationAnalysis.currentBeatCount - (targetBeatCount ?? consolidationAnalysis.targetBeats))} shots)
+                      </span>
+                    ) : (
+                      <span className="rounded-full bg-gray-100 dark:bg-gray-800 px-2 py-0.5 text-[11px] text-gray-500 dark:text-gray-400 tabular-nums">
+                        Already compact ({consolidationAnalysis.currentBeatCount} beats)
+                      </span>
+                    )}
+                  </div>
+                  <p className="mt-1 text-[11px] text-gray-500 dark:text-gray-400">
+                    {consolidationAnalysis.exceedsMaxBeatsPerScene
+                      ? `This scene has ${consolidationAnalysis.currentBeatCount} beats (over the ${MAX_BEATS_PER_SCENE}-beat 15s scene cap). Consolidating reduces it cleanly instead of splitting into Part A/B.`
+                      : consolidationAnalysis.canConsolidate
+                        ? 'Relaxes the beat-count floor for this revision. Can be run standalone or combined with your custom direction above.'
+                        : 'This scene is already sized for 15-second pacing (or is a bookend scene).'}
+                  </p>
+                </button>
+              </div>
+
+              <div className="border-t pt-4">
                 <h4 className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
                   Coverage density
                 </h4>
@@ -507,7 +583,7 @@ export function SceneEditorModal({
 
             {pendingContinuations.length > 0 && (
               <p className="mb-3 rounded-md border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-sm text-amber-950 dark:text-amber-100">
-                This rewrite runs past 30 shots. Applying inserts {pendingContinuations.length}{' '}
+                This rewrite runs past {MAX_BEATS_PER_SCENE} shots. Applying inserts {pendingContinuations.length}{' '}
                 new scene{pendingContinuations.length === 1 ? '' : 's'} immediately after this one,
                 with the same cast, location, and time of day.
               </p>

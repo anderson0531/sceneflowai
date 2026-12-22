@@ -42,6 +42,12 @@ import {
   hasStoredSceneBeatTarget,
   resolveSceneTargetBeatCount,
 } from '@/lib/script/sceneBeatTarget'
+import {
+  analyzeSceneFor15sConsolidation,
+  build15sBeatConsolidationPromptBlock,
+  buildDefault15sConsolidationInstruction,
+  CONSOLIDATION_15S_MAX_WORDS_PER_SPOKEN_BEAT,
+} from '@/lib/script/sceneBeatConsolidation'
 
 // Pro-tier revision with medium thinking can exceed the previous 120s ceiling.
 export const maxDuration = 300
@@ -66,6 +72,11 @@ interface SceneRevisionRequest {
    * choice first and falls back low for title and credits scenes.
    */
   targetBeatCount?: number
+  /**
+   * When true, relaxes the Scene Director beat-count floor so legacy ~8–10s beat scenes
+   * consolidate into richer ~15s Omni 1.2 Flash shots while preserving 100% of dialogue and plot.
+   */
+  consolidateFor15s?: boolean
   context: {
     characters: any[]
     previousScene?: any
@@ -214,6 +225,7 @@ export async function POST(req: NextRequest) {
       preserveElements = [],
       revisionDepth = 'moderate', // Default to moderate (substantive rewrite)
       targetBeatCount,
+      consolidateFor15s = false,
       context: rawContext,
     } = body
 
@@ -237,14 +249,25 @@ export async function POST(req: NextRequest) {
     }
 
     // A chosen density wins. A stored scene target stays in force. With neither,
-    // the story decides length — do not fall back to the script-wide 20.
+    // the story decides length — do not fall back to the script-wide target.
+    const explicitTargetBeats = clampSceneBeatTarget(targetBeatCount) ?? undefined
     const targetBeats =
-      clampSceneBeatTarget(targetBeatCount) ??
-      (hasStoredSceneBeatTarget(currentScene)
+      explicitTargetBeats ??
+      (!consolidateFor15s && hasStoredSceneBeatTarget(currentScene)
         ? resolveSceneTargetBeatCount(currentScene)
         : undefined)
 
-    console.log('[Scene Revision] Revising scene:', sceneIndex, 'mode:', revisionMode)
+    // Consolidating beats requires structural merging, so upgrade light Polish to moderate.
+    const effectiveRevisionDepth: 'light' | 'moderate' | 'deep' =
+      consolidateFor15s && revisionDepth === 'light' ? 'moderate' : revisionDepth
+
+    console.log(
+      '[Scene Revision] Revising scene:',
+      sceneIndex,
+      'mode:',
+      revisionMode,
+      consolidateFor15s ? '(consolidateFor15s=true)' : ''
+    )
 
     // The instruction arrives in the creator's language and the rewrite replaces
     // dialogue and narration wholesale, so the revision has to come back in the
@@ -255,7 +278,7 @@ export async function POST(req: NextRequest) {
 
     // Generate revised scene based on mode
     const revised = await generateRevisedScene({
-        projectId,
+      projectId,
       currentScene,
       sceneIndex,
       revisionMode,
@@ -264,8 +287,9 @@ export async function POST(req: NextRequest) {
       targetDemographic,
       filmingStyle: normalizeFilmingStyle(rawFilmingStyle),
       preserveElements,
-      revisionDepth,
+      revisionDepth: effectiveRevisionDepth,
       targetBeats,
+      consolidateFor15s: Boolean(consolidateFor15s),
       context,
       languageBlock: localeDirective(storyLocale, { properNouns })
     })
@@ -292,7 +316,7 @@ export async function POST(req: NextRequest) {
 }
 
 async function generateRevisedScene({
-    projectId,
+  projectId,
   currentScene,
   sceneIndex,
   revisionMode,
@@ -303,10 +327,11 @@ async function generateRevisedScene({
   preserveElements,
   revisionDepth,
   targetBeats,
+  consolidateFor15s = false,
   context,
   languageBlock = ''
 }: {
-    projectId: string
+  projectId: string
   currentScene: any
   sceneIndex: number
   revisionMode: string
@@ -318,6 +343,8 @@ async function generateRevisedScene({
   revisionDepth: 'light' | 'moderate' | 'deep'
   /** Set only when the author picked a coverage density or the scene stored one. */
   targetBeats?: number
+  /** When true, consolidates legacy ~8-10s beats down into richer 15s Omni shots. */
+  consolidateFor15s?: boolean
   context: any
   languageBlock?: string
 }): Promise<any> {
@@ -340,28 +367,55 @@ async function generateRevisedScene({
   })
 
   const currentBeats = getSceneBeats(currentScene)
+  const consolidationAnalysis = consolidateFor15s
+    ? analyzeSceneFor15sConsolidation(currentScene, sceneIndex)
+    : null
+  const consolidationTargetBeats = consolidateFor15s
+    ? (targetBeats ?? consolidationAnalysis?.targetBeats ?? currentBeats.length)
+    : undefined
 
   // Build the revision instruction based on mode and depth
   let revisionInstruction = ''
   
-  const depthGuidance = (typeof targetBeats === 'number'
+  const depthGuidance = (consolidateFor15s
     ? {
-        light: 'Make targeted polish edits. Keep the core structure and flow intact. Focus on wording refinements. Hold the beat count roughly where it is.',
-        moderate: `REWRITE the scene to fully address each issue. Make substantive changes to dialogue, action, and flow—not just surface-level rewording. Add, remove, and reorder beats as needed. Where the story needs more room, work toward the ~${targetBeats}-beat target for this scene. If the composition needs more than ${MAX_BEATS_PER_SCENE} beats, return every beat; the system splits the overflow into the next scene.`,
-        deep: `COMPLETELY RESTRUCTURE this scene. Rewrite from scratch if necessary to achieve the goals. Transform the dialogue, pacing, and visual storytelling. Do not be constrained by the original structure—reimagine how this scene should unfold. A restructure is free to depart from the original beat count: write to the ~${targetBeats}-beat target for this scene. If the composition needs more than ${MAX_BEATS_PER_SCENE} beats, return every beat; the system splits the overflow into the next scene. Do not compress the scene to stay under that limit.`,
+        light: `CONSOLIDATE the scene's ${currentBeats.length} legacy beats into ~${consolidationTargetBeats} cohesive 15-second shots by absorbing redundant speaker micro-action beats into dialogue blocking and merging fragmented micro-action cuts. Preserve 100% of spoken meaning and plot turns.`,
+        moderate: `REWRITE AND CONSOLIDATE this scene from ${currentBeats.length} legacy ~10s beats into ~${consolidationTargetBeats} cohesive 15-second shots while addressing any selected recommendations or notes. Absorb speaker micro-action beats into adjacent dialogue beats' blocking, merge consecutive same-speaker fragments (<= ${CONSOLIDATION_15S_MAX_WORDS_PER_SPOKEN_BEAT} words), and merge adjacent micro-action cuts — while preserving 100% of spoken meaning, alternating speaker turns, and plot progression. Stay at or under ${MAX_BEATS_PER_SCENE} beats whenever spoken turns allow.`,
+        deep: `COMPLETELY RESTRUCTURE AND CONSOLIDATE this scene from ${currentBeats.length} legacy beats into ~${consolidationTargetBeats} rich 15-second cinematic shots. Transform pacing and staging for unhurried 15s takes while preserving every story turn and dramatic revelation. Stay at or under ${MAX_BEATS_PER_SCENE} beats whenever spoken turns allow.`,
       }
-    : {
-        light: 'Make targeted polish edits. Keep the core structure and flow intact. Focus on wording refinements. Hold the beat count roughly where it is.',
-        moderate: `REWRITE the scene to fully address each issue. Make substantive changes to dialogue, action, and flow—not just surface-level rewording. Add, remove, and reorder beats as the story needs. Do not chase a beat-count target. If the composition needs more than ${MAX_BEATS_PER_SCENE} beats, return every beat; the system splits the overflow into the next scene.`,
-        deep: `COMPLETELY RESTRUCTURE this scene. Rewrite from scratch if necessary to achieve the goals. Transform the dialogue, pacing, and visual storytelling. Do not be constrained by the original structure—reimagine how this scene should unfold. A restructure is free to depart from the original beat count. Coverage follows the story, not a quota. If the composition needs more than ${MAX_BEATS_PER_SCENE} beats, return every beat; the system splits the overflow into the next scene.`,
-      })[revisionDepth]
+    : typeof targetBeats === 'number'
+      ? {
+          light: 'Make targeted polish edits. Keep the core structure and flow intact. Focus on wording refinements. Hold the beat count roughly where it is.',
+          moderate: `REWRITE the scene to fully address each issue. Make substantive changes to dialogue, action, and flow—not just surface-level rewording. Add, remove, and reorder beats as needed. Where the story needs more room, work toward the ~${targetBeats}-beat target for this scene. If the composition needs more than ${MAX_BEATS_PER_SCENE} beats, return every beat; the system splits the overflow into the next scene.`,
+          deep: `COMPLETELY RESTRUCTURE this scene. Rewrite from scratch if necessary to achieve the goals. Transform the dialogue, pacing, and visual storytelling. Do not be constrained by the original structure—reimagine how this scene should unfold. A restructure is free to depart from the original beat count: write to the ~${targetBeats}-beat target for this scene. If the composition needs more than ${MAX_BEATS_PER_SCENE} beats, return every beat; the system splits the overflow into the next scene. Do not compress the scene to stay under that limit.`,
+        }
+      : {
+          light: 'Make targeted polish edits. Keep the core structure and flow intact. Focus on wording refinements. Hold the beat count roughly where it is.',
+          moderate: `REWRITE the scene to fully address each issue. Make substantive changes to dialogue, action, and flow—not just surface-level rewording. Add, remove, and reorder beats as the story needs. Do not chase a beat-count target. If the composition needs more than ${MAX_BEATS_PER_SCENE} beats, return every beat; the system splits the overflow into the next scene.`,
+          deep: `COMPLETELY RESTRUCTURE this scene. Rewrite from scratch if necessary to achieve the goals. Transform the dialogue, pacing, and visual storytelling. Do not be constrained by the original structure—reimagine how this scene should unfold. A restructure is free to depart from the original beat count. Coverage follows the story, not a quota. If the composition needs more than ${MAX_BEATS_PER_SCENE} beats, return every beat; the system splits the overflow into the next scene.`,
+        })[revisionDepth]
 
-  const storytellingPreservationBlock = `STORYTELLING & NARRATIVE PRESERVATION (MANDATORY):
+  const storytellingPreservationBlock = consolidateFor15s
+    ? `STORYTELLING & 15s CONSOLIDATION FIDELITY (MANDATORY):
+- Preserve ALL narrative context, plot progression, character motivations, world-building, spoken meaning, and emotional stakes while consolidating from ${currentBeats.length} legacy beats down to ~${consolidationTargetBeats} cohesive 15-second shots.
+- Never delete story-critical dialogue or revelations: consolidate by folding standalone speaker micro-action beats into adjacent dialogue beats' beatDirection, merging consecutive same-speaker short fragments (<= ${CONSOLIDATION_15S_MAX_WORDS_PER_SPOKEN_BEAT} words), and combining adjacent micro-action cuts in the same setup.
+- Never merge two DIFFERENT speakers into one dialogue beat — keep alternating speaker exchanges as distinct dialogue beats.
+- Beat count reduction IS expected here: actively consolidate redundant/fragmented beats toward ~${consolidationTargetBeats} beats (keeping <= ${MAX_BEATS_PER_SCENE} beats when spoken turns allow so the scene does not split unnecessarily).`
+    : `STORYTELLING & NARRATIVE PRESERVATION (MANDATORY):
 - Address each selected recommendation with substantive improvements while preserving ALL narrative context, plot progression, character motivations, world-building, and emotional stakes.
 - Keep unaffected beats intact: beats that are not implicated by the selected recommendations should keep their existing beatId, dialogue, narration, and story detail. Do NOT gut, compress, or rewrite unaffected exchanges just to make the entire scene look different.
 - Never make the scene light on storytelling: when replacing on-the-nose exposition with subtext or converting "telling" narration into visual action, ensure the audience still clearly understands what is happening, why it matters, and what is at stake. Never strip story-critical narration or dialogue without conveying that full narrative information through rich dialogue and action beats.
 - Preserve or expand beat count (minimum ${currentBeats.length} beats): do NOT reduce the scene below its current ${currentBeats.length} beats or collapse multiple dialogue/story turns into fewer beats. If a recommendation asks to tighten a redundant moment, replace weak filler with stronger dramatic turns, character reactions, or visual storytelling beats so the scene retains at least ${currentBeats.length} beats and its full dramatic runtime.`
   
+  const effectiveCustomInstruction =
+    customInstruction.trim() ||
+    (consolidateFor15s
+      ? buildDefault15sConsolidationInstruction({
+          currentBeatCount: currentBeats.length,
+          targetBeats: consolidationTargetBeats ?? currentBeats.length,
+        })
+      : '')
+
   if (revisionMode === 'recommendations' && selectedRecommendations.length > 0) {
     const allRecs = [...structuralRecs, ...polishRecs]
     revisionInstruction = `REWRITE this scene to address these specific issues:
@@ -373,11 +427,13 @@ ${depthGuidance}
 For each recommendation, make the necessary STRUCTURAL or CONTENT changes on the affected beats. Do NOT make superficial rewording that leaves the underlying problem intact.
 
 ${storytellingPreservationBlock}`
-  } else if (revisionMode === 'instruction' && customInstruction) {
-    revisionInstruction = `${customInstruction}\n\n${depthGuidance}`
+  } else if (revisionMode === 'instruction' && effectiveCustomInstruction) {
+    revisionInstruction = consolidateFor15s
+      ? `${effectiveCustomInstruction}\n\n${depthGuidance}\n\n${storytellingPreservationBlock}`
+      : `${effectiveCustomInstruction}\n\n${depthGuidance}`
   } else if (revisionMode === 'hybrid') {
     const allRecs = [...structuralRecs, ...polishRecs]
-    revisionInstruction = `REWRITE this scene to address these issues:\n\n${allRecs.map((r, i) => `${i + 1}. ${r}`).join('\n')}\n\nAdditional instruction: ${customInstruction}\n\n${depthGuidance}\n\n${storytellingPreservationBlock}`
+    revisionInstruction = `REWRITE this scene to address these issues:\n\n${allRecs.map((r, i) => `${i + 1}. ${r}`).join('\n')}\n\nAdditional instruction: ${effectiveCustomInstruction}\n\n${depthGuidance}\n\n${storytellingPreservationBlock}`
   } else {
     revisionInstruction = `Rewrite the scene for better storytelling and audience engagement.\n\n${depthGuidance}`
   }
@@ -512,7 +568,13 @@ REWRITE REQUIREMENTS:
 5. REPLACE on-the-nose dialogue with subtext-rich alternatives
 6. CONVERT "telling" narration to "showing" through visual action beats
 7. Make dialogue natural and character-appropriate with EMOTIONAL TAGS
-8. The rewritten scene may be shorter OR longer than the original if that serves the story — ${typeof targetBeats === 'number' ? `land near the ~${targetBeats}-beat target set for this scene rather than mirroring the original length` : 'let the story decide the length rather than mirroring the original or aiming at a beat count'}
+8. The rewritten scene may be shorter OR longer than the original if that serves the story — ${
+  consolidateFor15s
+    ? `consolidate toward ~${consolidationTargetBeats} cohesive 15-second beats rather than preserving the legacy ${currentBeats.length}-beat count`
+    : typeof targetBeats === 'number'
+      ? `land near the ~${targetBeats}-beat target set for this scene rather than mirroring the original length`
+      : 'let the story decide the length rather than mirroring the original or aiming at a beat count'
+}
 
 Output the REWRITTEN scene as JSON with this exact structure:
 {
@@ -542,20 +604,40 @@ Output the REWRITTEN scene as JSON with this exact structure:
   "sfx": ["Sound effect 1", "Sound effect 2"]
 }
 
-${typeof targetBeats === 'number' ? buildRevisionBeatVolumeBlock(targetBeats) : `COVERAGE (STORY DECIDES LENGTH):
+${
+  consolidateFor15s
+    ? build15sBeatConsolidationPromptBlock({
+        currentBeatCount: currentBeats.length,
+        targetBeats: consolidationTargetBeats ?? currentBeats.length,
+        maxBeats: MAX_BEATS_PER_SCENE,
+      })
+    : typeof targetBeats === 'number'
+      ? buildRevisionBeatVolumeBlock(targetBeats)
+      : `COVERAGE (STORY DECIDES LENGTH):
 • Write as many beats as the scene needs to land. Do not aim for a beat count and do not cut the scene to look shorter.
 • Never condense, shorten, or paraphrase quoted dialogue. A long line continues across later beats.
 • Each beat needs a cinematic reason: coveragePurpose, lensEnergy, and spatialRelationship. A shot scale is optional.
-• Intervening action beats only when they add NEW visual information.`}
+• Intervening action beats only when they add NEW visual information.`
+}
 
 STRUCTURED BEATS RULES:
-- Return the FULL ordered beats[] array for the revised scene (${typeof targetBeats === 'number' ? `~${targetBeats} beats is the target for this scene; if the composition exceeds ${MAX_BEATS_PER_SCENE} beats, return every beat and the system splits the overflow into the next scene` : 'as many beats as the story needs; if that exceeds the technical per-scene limit, return every beat and the system splits the overflow into the next scene'}).
+- Return the FULL ordered beats[] array for the revised scene (${
+  consolidateFor15s
+    ? `consolidate from ${currentBeats.length} legacy beats down to ~${consolidationTargetBeats} cohesive 15-second beats; keep <= ${MAX_BEATS_PER_SCENE} beats whenever dialogue turns allow`
+    : typeof targetBeats === 'number'
+      ? `~${targetBeats} beats is the target for this scene; if the composition exceeds ${MAX_BEATS_PER_SCENE} beats, return every beat and the system splits the overflow into the next scene`
+      : 'as many beats as the story needs; if that exceeds the technical per-scene limit, return every beat and the system splits the overflow into the next scene'
+}).
 - Keep beatId for beats you keep or edit; omit beatId for new beats; remove beats that should be deleted.
 - Every beat MUST include a complete, production-ready "beatDirection" object with coveragePurpose, lensEnergy, spatialRelationship, castInFrame, shotType, cameraAngle, cameraMovement, blocking, frozenMoment (a concrete 1-sentence start-frame visual description), and transition (one of CUT|CONTINUE|DISSOLVE|FADE|MATCH_CUT), plus emotion and gaze when castInFrame is non-empty, keyProps (subset of scene Key Props) and propInteraction when props are handled, lightingAccent, and audioCue.
 - "castInFrame" is REQUIRED on every beat and is the only thing that decides who appears on camera: the character names visible in THIS beat, spelled as in the scene's character list, or [] for a frame with no people in it. Never NARRATOR. Omit emotion and gaze when castInFrame is [].
 - Enforce shot-to-shot continuity and polish across all beats in the scene: maintain consistent spatial axis/eyelines, carry prop, wardrobe, and posture state forward into subsequent shots without redundant re-actions, and ensure every shot's beatDirection is complete so no secondary Shot Direction pass is needed.
 - When you keep a beat verbatim and its existing beatDirection is already complete, you MAY reuse its prior beatDirection unchanged. When a kept beat lacks complete beatDirection fields (such as frozenMoment, shotType, or blocking) or when you rewrite a beat, author complete beatDirection fields matching the beat content.
-- One sentence per spoken line (dialogue/narration).
+- ${
+  consolidateFor15s
+    ? `1–2 natural sentences per spoken line (target ~14–22 words, max ~${CONSOLIDATION_15S_MAX_WORDS_PER_SPOKEN_BEAT} words so a 15-second clip breathes naturally).`
+    : 'One sentence per spoken line (dialogue/narration).'
+}
 - Do NOT emit sceneDirection, storyboard images, or frame URLs.
 - Action beats use kind "action" with actionDescription only.
 - Dialogue beats use kind "dialogue" with character + line.
@@ -570,7 +652,11 @@ REMEMBER: ALL dialogue/narration lines must include compact [emotion] tags at th
 CRITICAL SUCCESS CRITERIA:
 - A successful rewrite will have DIFFERENT dialogue content, not just different wording
 - A successful rewrite will have STRUCTURAL changes (line order, beat placement, etc.)
-- If the recommendation says "condense" the affected beats should carry FEWER or tighter dialogue lines — condensing tightens the writing inside beats, it is not an instruction to cut the scene's beat count
+- ${
+  consolidateFor15s
+    ? `15s consolidation MUST reduce redundant micro-beats (targeting ~${consolidationTargetBeats} beats from ${currentBeats.length}) by folding speaker micro-actions into dialogue beats and merging adjacent micro-cuts while keeping 100% of spoken meaning and dramatic turns`
+    : `If the recommendation says "condense" the affected beats should carry FEWER or tighter dialogue lines — condensing tightens the writing inside beats, it is not an instruction to cut the scene's beat count`
+}
 - If the recommendation says "add subtext" the result should have INDIRECT dialogue
 - Do NOT return a scene that could be described as "the same with minor polish"`
 
@@ -579,15 +665,17 @@ CRITICAL SUCCESS CRITERIA:
 ${revisionInstruction}
 
 BEAT COUNT: this scene currently has ${currentBeats.length} beats. ${
-      typeof targetBeats === 'number'
-        ? `The target is ~${targetBeats}. ${MAX_BEATS_PER_SCENE} beats is a technical per-scene limit, not a reason to cut: if the honest composition runs past it, keep writing and the system splits the overflow into the next scene. ${
-            currentBeats.length < targetBeats
-              ? 'It sits under the target, so treat that gap as room you are free to use — not a length to preserve.'
-              : currentBeats.length > targetBeats
-                ? 'It sits over the target. Change what the beats contain. Remove a beat only when it adds nothing an audience will feel. Do not trim the scene to fit a number.'
-                : 'It is already at the target, so change what the beats contain. Add or remove beats only when the story needs it.'
-          }`
-        : `Story decides the length. Do not pad toward a number and do not cut beats just to make the scene shorter. Maintain at least the current ${currentBeats.length} beats so the scene does not lose narrative weight or runtime. If the composition exceeds the technical per-scene limit, keep writing; the system splits the overflow into the next scene.`
+      consolidateFor15s
+        ? `15s BEAT CONSOLIDATION IS ACTIVE: refactor these ${currentBeats.length} legacy ~10s beats down to ~${consolidationTargetBeats} cohesive 15-second shots (keeping total beats <= ${MAX_BEATS_PER_SCENE} whenever alternating speaker turns allow so the scene stays whole without splitting). Absorb standalone speaker micro-action beats into dialogue beats' beatDirection and merge adjacent micro-cuts — while preserving 100% of dialogue meaning, distinct speaker turns, and plot points.`
+        : typeof targetBeats === 'number'
+          ? `The target is ~${targetBeats}. ${MAX_BEATS_PER_SCENE} beats is a technical per-scene limit, not a reason to cut: if the honest composition runs past it, keep writing and the system splits the overflow into the next scene. ${
+              currentBeats.length < targetBeats
+                ? 'It sits under the target, so treat that gap as room you are free to use — not a length to preserve.'
+                : currentBeats.length > targetBeats
+                  ? 'It sits over the target. Change what the beats contain. Remove a beat only when it adds nothing an audience will feel. Do not trim the scene to fit a number.'
+                  : 'It is already at the target, so change what the beats contain. Add or remove beats only when the story needs it.'
+            }`
+          : `Story decides the length. Do not pad toward a number and do not cut beats just to make the scene shorter. Maintain at least the current ${currentBeats.length} beats so the scene does not lose narrative weight or runtime. If the composition exceeds the technical per-scene limit, keep writing; the system splits the overflow into the next scene.`
     }
 
 ${preserveInstructions ? `PRESERVATION REQUIREMENTS: ${preserveInstructions}` : ''}
@@ -682,7 +770,7 @@ Now rewrite the scene following all the rules, constraints, and formatting requi
 
   if (isStructuredRevisionResponse(parsed)) {
     console.log(
-      `[Scene Revision] Using structured beats response: ${currentBeats.length} beats in, ${parsed.beats.length} out (target ${targetBeats}, split above ${MAX_BEATS_PER_SCENE}, depth ${revisionDepth})`
+      `[Scene Revision] Using structured beats response: ${currentBeats.length} beats in, ${parsed.beats.length} out (target ${targetBeats}, split above ${MAX_BEATS_PER_SCENE}, depth ${revisionDepth}${consolidateFor15s ? `, consolidate15s=${consolidationTargetBeats}` : ''})`
     )
     const finalized = finalizeStructuredRevisedScene(
       parsed,
@@ -691,6 +779,9 @@ Now rewrite the scene following all the rules, constraints, and formatting requi
       context,
       { revisionDepth, targetBeats, skipDirectionHash: shouldSkipDirectionHash }
     )
+    if (consolidateFor15s) {
+      delete finalized.navigationSecondsPerBeat
+    }
     return attachCoGeneratedSceneDirection({
       finalizedScene: finalized,
       currentScene,
@@ -710,6 +801,9 @@ Now rewrite the scene following all the rules, constraints, and formatting requi
     context,
     { revisionDepth, targetBeats, skipDirectionHash: shouldSkipDirectionHash }
   )
+  if (consolidateFor15s) {
+    delete finalized.navigationSecondsPerBeat
+  }
   return attachCoGeneratedSceneDirection({
     finalizedScene: finalized,
     currentScene,

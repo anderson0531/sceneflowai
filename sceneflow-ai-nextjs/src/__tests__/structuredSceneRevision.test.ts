@@ -88,7 +88,7 @@ describe('buildRevisionBeatVolumeBlock', () => {
     const block = buildRevisionBeatVolumeBlock(6)
 
     expect(block).toContain('TARGET IS 6 FOR THIS SCENE')
-    expect(block).toMatch(/Do NOT pad toward 20/)
+    expect(block).toContain(`Do NOT pad toward ${TARGET_BEATS_PER_SCENE}`)
     expect(block).toMatch(/set deliberately short/i)
     expect(block).toMatch(/beats invented to reach a number/i)
   })
@@ -109,7 +109,7 @@ describe('buildRevisionBeatVolumeBlock', () => {
   })
 
   it('keeps the no-padding rule at every target below the default', () => {
-    for (const target of [4, 6, 12, TARGET_BEATS_PER_SCENE - 1]) {
+    for (const target of [4, 6, 8, TARGET_BEATS_PER_SCENE - 1]) {
       const block = buildRevisionBeatVolumeBlock(target)
       expect(block, `target ${target}`).toMatch(/Do NOT pad toward/)
       expect(block, `target ${target}`).toContain(`TARGET IS ${target} FOR THIS SCENE`)

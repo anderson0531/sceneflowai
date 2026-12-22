@@ -5,6 +5,10 @@ import {
   type GlobalFilmingStyle,
 } from '@/lib/script/filmingStyle'
 import {
+  analyzeScriptFor15sConsolidation,
+  buildDefault15sConsolidationInstruction,
+} from '@/lib/script/sceneBeatConsolidation'
+import {
   recommendationIsHighImpact,
   recommendationId,
   recommendationText,
@@ -98,6 +102,19 @@ export interface SceneRecommendationSelectionGroup {
   sceneNumber: number
   sceneHeading: string
   selectedRecommendations: SelectedSceneRecommendation[]
+}
+
+/**
+ * Union-compatible recommendation group accepted by batch Scene Director passes
+ * (AR recommendations, Filming Style, and 15s Beat Consolidation).
+ */
+export interface SceneRecommendationGroup extends SceneRecommendationSelectionGroup {
+  sceneScore?: number
+  selectedRecommendations: Array<
+    SelectedSceneRecommendation & {
+      priority?: 'high' | 'medium' | 'low'
+    }
+  >
 }
 
 export interface BatchSceneRevisionItem {
@@ -452,7 +469,9 @@ export interface RunPreVisScenePreparationParams {
   perSceneNotes?: Record<number, string>
   /** Optional global filming style contract applied to every revised scene */
   filmingStyle?: GlobalFilmingStyle | null
-  /** Optional explicit scene revision groups (used by one-click Apply Filming Style pass) */
+  /** When true, relaxes the Scene Director beat-count floor to consolidate legacy ~10s beats into 15s shots */
+  consolidateFor15s?: boolean
+  /** Optional explicit scene revision groups (used by one-click Apply Filming Style or 15s Consolidation passes) */
   explicitGroups?: SceneRecommendationGroup[]
   /** Elements to preserve across revised scenes (e.g. ['music']) */
   preserveElements?: PreserveElementInput[]
@@ -508,10 +527,52 @@ export function buildFilmingStyleRevisionGroups(
       sceneScore: 75,
       selectedRecommendations: recs.map((text, idx) => ({
         recId: `filming-style-${geo.sceneIndex}-${idx}`,
+        recIndex: idx,
         text,
+        highImpact: needsGeoFix && idx === 0,
         priority: needsGeoFix && idx === 0 ? 'high' : 'medium',
         raw: { text, category: 'Visual Storytelling', impact: 'structural' },
       })),
+    })
+  }
+
+  return groups
+}
+
+/**
+ * Builds deterministic SceneRecommendationGroups for a one-click 15s Beat Consolidation pass.
+ * - `scope === 'candidates'` (default): targets legacy scenes with > 12 active beats
+ *   (or exceeding MAX_BEATS_PER_SCENE = 18) while skipping bookends.
+ * - `scope === 'all'`: targets every non-bookend scene where consolidation saves >= 1 beat.
+ */
+export function build15sConsolidationRevisionGroups(
+  scriptScenes: any[],
+  scope: 'candidates' | 'all' = 'candidates'
+): SceneRecommendationGroup[] {
+  if (!Array.isArray(scriptScenes) || scriptScenes.length === 0) return []
+  const summary = analyzeScriptFor15sConsolidation(scriptScenes)
+  const groups: SceneRecommendationGroup[] = []
+
+  for (const item of summary.scenes) {
+    if (item.isBookend || !item.canConsolidate) continue
+    if (scope === 'candidates' && !item.isCandidate) continue
+
+    const text = buildDefault15sConsolidationInstruction(item)
+    groups.push({
+      sceneIndex: item.sceneIndex,
+      sceneNumber: item.sceneNumber,
+      sceneHeading: item.heading,
+      sceneScore: item.exceedsMaxBeatsPerScene ? 65 : 75,
+      selectedRecommendations: [
+        {
+          recId: `consolidate-15s-${item.sceneIndex}`,
+          recIndex: 0,
+          text,
+          highImpact: item.exceedsMaxBeatsPerScene,
+          priority: item.exceedsMaxBeatsPerScene ? 'high' : 'medium',
+          raw: { text, category: 'Pacing & 15s Shots', impact: 'structural' },
+        },
+      ],
     })
   }
 
@@ -536,6 +597,7 @@ export async function runPreVisScenePreparation(
     directorNote = '',
     perSceneNotes,
     filmingStyle = null,
+    consolidateFor15s = false,
     explicitGroups,
     preserveElements = [],
     maxTransientRetries = 1,
@@ -679,8 +741,12 @@ export async function runPreVisScenePreparation(
                   customInstruction: useHybridMode ? combinedGuidance : formattedRecList,
                   targetDemographic,
                   ...(filmingStyle ? { filmingStyle } : {}),
+                  ...(consolidateFor15s ? { consolidateFor15s: true } : {}),
                   preserveElements,
-                  revisionDepth,
+                  revisionDepth:
+                    consolidateFor15s && revisionDepth === 'light'
+                      ? 'moderate'
+                      : revisionDepth,
                   context: {
                     characters,
                     previousScene,
