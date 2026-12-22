@@ -1,6 +1,7 @@
 'use client'
 
-import { useEffect, useRef, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 import { AlertTriangle, Check, Loader2, X } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
@@ -292,11 +293,26 @@ export function AgentRunDock({
  * the author had in mind were open. Newest run sits closest to the corner.
  */
 export function AgentDockStack({ children }: { children: ReactNode }) {
-  return (
-    <div className="pointer-events-none fixed bottom-4 right-4 z-[80] flex max-h-[calc(100vh-2rem)] flex-col-reverse items-end gap-2 overflow-y-auto">
+  const [mounted, setMounted] = useState(false)
+  useEffect(() => {
+    setMounted(true)
+  }, [])
+
+  const stack = (
+    <div
+      data-agent-dock="true"
+      className="pointer-events-none fixed bottom-4 right-4 z-[80] flex max-h-[calc(100vh-2rem)] flex-col-reverse items-end gap-2 overflow-y-auto"
+    >
       {children}
     </div>
   )
+
+  // Portal directly into document.body on the client so docks always stack cleanly
+  // above Radix Dialog portals (z-50) instead of being trapped inside <main>.
+  if (mounted && typeof document !== 'undefined' && document.body) {
+    return createPortal(stack, document.body)
+  }
+  return stack
 }
 
 export default AgentRunDock
