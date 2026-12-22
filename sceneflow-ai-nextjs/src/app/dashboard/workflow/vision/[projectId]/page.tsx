@@ -1620,27 +1620,59 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
     const existingScriptUpdatedAt = (
       currentProject.metadata?.visionPhase as Record<string, any> | undefined
     )?.scriptUpdatedAt as string | undefined
-    const response = await serializedProjectSave(
-      {
-        metadata: {
-          visionPhase: {
-            script: putScript,
-            ...(preserveTimestamp
-              ? existingScriptUpdatedAt
-                ? { scriptUpdatedAt: existingScriptUpdatedAt }
-                : {}
-              : { scriptUpdatedAt: new Date().toISOString() }),
+    const FAST_CHUNK_SIZE = 2
+    const chunkedSceneIdBatches: Array<string[] | undefined> =
+      persistSceneIds &&
+      persistSceneIds.length > FAST_CHUNK_SIZE &&
+      persistSceneIds.length < updatedScenes.length
+        ? Array.from(
+            { length: Math.ceil(persistSceneIds.length / FAST_CHUNK_SIZE) },
+            (_, idx) => persistSceneIds.slice(idx * FAST_CHUNK_SIZE, (idx + 1) * FAST_CHUNK_SIZE)
+          )
+        : [persistSceneIds]
+
+    let lastResponse: Response | null = null
+    for (let batchIdx = 0; batchIdx < chunkedSceneIdBatches.length; batchIdx++) {
+      const batchIds = chunkedSceneIdBatches[batchIdx]
+      const batchScenes = batchIds
+        ? updatedScenes.filter((scene: any, idx: number) => {
+            const id = sceneIdentity(scene) || `scene-${scene?.sceneNumber || idx + 1}`
+            return batchIds.includes(id)
+          })
+        : scenesToSend
+      const batchScript = batchIds
+        ? { ...updatedScript, script: { ...updatedScript.script, scenes: batchScenes } }
+        : putScript
+      const batchLabel =
+        chunkedSceneIdBatches.length > 1
+          ? `${debugLabel || 'persistVisionScriptScenes'}#${batchIdx + 1}/${chunkedSceneIdBatches.length}`
+          : debugLabel || 'persistVisionScriptScenes'
+      const response = await serializedProjectSave(
+        {
+          ...(batchIds && batchIds.length < updatedScenes.length ? { partialSceneBatch: true } : {}),
+          metadata: {
+            visionPhase: {
+              script: batchScript,
+              ...(preserveTimestamp
+                ? existingScriptUpdatedAt
+                  ? { scriptUpdatedAt: existingScriptUpdatedAt }
+                  : {}
+                : { scriptUpdatedAt: new Date().toISOString() }),
+            },
           },
         },
-      },
-      debugLabel || 'persistVisionScriptScenes',
-      { refreshLiveScript: true, mintScriptUpdatedAt: !preserveTimestamp, persistSceneIds }
-    )
-
-    if (!response.ok) {
-      console.error(`[persistVisionScriptScenes] Save failed: ${response.status}`)
-      return false
+        batchLabel,
+        { refreshLiveScript: true, mintScriptUpdatedAt: !preserveTimestamp, persistSceneIds: batchIds }
+      )
+      lastResponse = response
+      if (!response.ok) {
+        console.error(`[persistVisionScriptScenes] Save failed: ${response.status}`)
+        return false
+      }
     }
+
+    if (!lastResponse) return false
+    const response = lastResponse
 
     const putAck = await response.clone().json().catch(() => null)
     const authoritativeScriptUpdatedAt =
@@ -3192,11 +3224,23 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
                 })
               }
 
-              const response = await fetch(`/api/projects/${projectIdForPersist}/production`, {
+              // Wait for any in-flight PUT in saveQueueRef so PATCH /production doesn't
+              // contend on the same Postgres projects row FOR UPDATE lock.
+              await saveQueueRef.current.catch(() => null)
+
+              let response = await fetch(`/api/projects/${projectIdForPersist}/production`, {
                 method: 'PATCH',
                 headers: { 'Content-Type': 'application/json' },
                 body: targetPayload,
               })
+              if (response.status === 503) {
+                await new Promise((resolve) => setTimeout(resolve, 1500))
+                response = await fetch(`/api/projects/${projectIdForPersist}/production`, {
+                  method: 'PATCH',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: targetPayload,
+                })
+              }
 
               if (!response.ok) {
                 const errorText = await response.text()
@@ -20196,7 +20240,8 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
    */
   const refreshAllStalePrompts = useCallback(
     async (options?: { silent?: boolean }): Promise<number> => {
-      const scenes = script?.script?.scenes
+      const activeScript = scriptRef.current || script
+      const scenes = activeScript?.script?.scenes
       if (!Array.isArray(scenes) || scenes.length === 0) return 0
 
       let promptsUpdated = 0
@@ -20274,12 +20319,24 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
     if (!Array.isArray(scenes) || scenes.length === 0) return
     if (!scenes.some((scene: any) => sceneHasStalePromptKeys(scene))) return
 
-    autoPromptRefreshForProject.current = projectId
-    // Wait for any initial loadProject-migration save batches to settle before kicking off
-    // background prompt refreshes so we never pile up behind load migrations.
-    void saveQueueRef.current
-      .catch(() => null)
-      .then(() => refreshAllStalePrompts({ silent: true }))
+    // Defer silent load-time prompt refreshes briefly and wait for initial save/derive
+    // chains so background prompt syncing never competes with load-time DB traffic.
+    let cancelled = false
+    const timer = setTimeout(() => {
+      if (cancelled || autoPromptRefreshForProject.current === projectId) return
+      autoPromptRefreshForProject.current = projectId
+      void Promise.all([
+        saveQueueRef.current.catch(() => null),
+        backfillDeriveChainRef.current.catch(() => null),
+      ]).then(() => {
+        if (!cancelled) return refreshAllStalePrompts({ silent: true })
+      })
+    }, 4000)
+
+    return () => {
+      cancelled = true
+      clearTimeout(timer)
+    }
   }, [
     projectId,
     initialLoadComplete,

@@ -6,6 +6,10 @@ import {
   evaluateFastPartialScenePut,
   SELECT_PARTIAL_SCENES_FOR_UPDATE_SQL,
 } from '@/lib/projects/fastPartialScenePut'
+import {
+  SELECT_PRODUCTION_SCENE_FOR_UPDATE_SQL,
+  UPDATE_PRODUCTION_SCENE_SQL,
+} from '@/lib/projects/fastProductionScenePatch'
 import { autoSyncCharactersFromScriptScenes } from '@/lib/character/detection'
 import { scopeScriptPutToSceneIds } from '@/lib/projects/refreshQueuedScriptPut'
 
@@ -252,5 +256,53 @@ describe('fastPartialScenePut — targeted jsonb_set save path', () => {
     expect(visionPage).toContain('existingAnalysis.analyzedAt === analysis.analyzedAt')
     expect(visionPage).toContain('onlySceneIndices:')
     expect(visionPage).toContain('targetedHeadingChanged')
+    expect(visionPage).toContain('const FAST_CHUNK_SIZE = 2')
+
+    const productionPatchRoute = readRepoFile('src/app/api/projects/[id]/production/route.ts')
+    expect(productionPatchRoute).toContain('tryFastProductionScenePatch')
+    expect(productionPatchRoute).toContain('export const maxDuration = 60')
+    expect(productionPatchRoute).toContain("pgCode === '55P03'")
+    expect(productionPatchRoute).toContain('isDatabaseUnavailableError')
+
+    const directBeatStillRoute = readRepoFile('src/app/api/scene/direct-beat-still/route.ts')
+    expect(directBeatStillRoute).toContain('CAST(:sceneIndex AS integer)')
+
+    const creditsContext = readRepoFile('src/contexts/CreditsContext.tsx')
+    expect(creditsContext).toContain('inFlightRefreshRef')
+    expect(creditsContext).toContain('consecutive503Ref')
+  })
+
+  it('formats targeted production scene PATCH SQL cleanly through Sequelize named parameter parser', () => {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const { formatNamedParameters } = require('sequelize/lib/sql-string')
+
+    const selectSql = formatNamedParameters(
+      SELECT_PRODUCTION_SCENE_FOR_UPDATE_SQL,
+      {
+        projectId: 'dc7893ef-e280-40ea-9655-0ebbedb22489',
+        sceneId: 'promo-1796895638164',
+      },
+      undefined,
+      'postgres'
+    )
+    expect(selectSql).toContain("CAST('promo-1796895638164' AS text)")
+    expect(selectSql).toContain('FOR UPDATE')
+
+    const updateSql = formatNamedParameters(
+      UPDATE_PRODUCTION_SCENE_SQL,
+      {
+        projectId: 'dc7893ef-e280-40ea-9655-0ebbedb22489',
+        sceneId: 'promo-1796895638164',
+        lastUpdated: '2026-12-22T14:30:00.000Z',
+        mergedProductionJson: JSON.stringify({ segments: [{ segmentId: 'seg_1' }] }),
+      },
+      undefined,
+      'postgres'
+    )
+    expect(updateSql).toContain("'{visionPhase}'")
+    expect(updateSql).toContain("'production'")
+    expect(updateSql).toContain("CAST('promo-1796895638164' AS text)")
+    expect(updateSql).not.toContain('::jsonb')
+    expect(updateSql).not.toContain('::text')
   })
 })

@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getServerSession } from 'next-auth'
+import { QueryTypes } from 'sequelize'
 import { authOptions } from '@/lib/auth'
 import Project from '../../../../models/Project'
 import { sequelize } from '../../../../config/database'
@@ -89,18 +90,75 @@ export async function POST(req: NextRequest) {
       }
     }
 
-    const project = demoMode
-      ? (getUiSandboxProject() as unknown as { metadata?: Record<string, any> })
-      : await Project.findByPk(projectId)
-    if (!project) {
-      return NextResponse.json({ error: 'Project not found' }, { status: 404 })
+    let scene: Record<string, any> | null = null
+    let visionPhase: Record<string, any> = {}
+    let filmingStyleMeta: Record<string, unknown> | undefined
+
+    if (demoMode) {
+      const demoProj = getUiSandboxProject() as unknown as { metadata?: Record<string, any> }
+      const demoScenes =
+        demoProj.metadata?.visionPhase?.script?.script?.scenes ||
+        demoProj.metadata?.visionPhase?.script?.scenes ||
+        []
+      scene = demoScenes[sceneIndex] ?? null
+      visionPhase = demoProj.metadata?.visionPhase || {}
+      filmingStyleMeta = demoProj.metadata
+    } else if (typeof (sequelize as { query?: unknown })?.query === 'function') {
+      const sliceRows = await sequelize.query<{
+        scene: Record<string, any> | null
+        characters: unknown[] | null
+        references: Record<string, any> | null
+        vision_filming_style: unknown
+        root_filming_style: unknown
+      }>(
+        `
+        SELECT
+          COALESCE(
+            metadata->'visionPhase'->'script'->'script'->'scenes'->CAST(:sceneIndex AS integer),
+            metadata->'visionPhase'->'script'->'scenes'->CAST(:sceneIndex AS integer),
+            metadata->'visionPhase'->'scenes'->CAST(:sceneIndex AS integer)
+          ) AS scene,
+          metadata->'visionPhase'->'characters' AS characters,
+          metadata->'visionPhase'->'references' AS references,
+          metadata->'visionPhase'->'filmingStyle' AS vision_filming_style,
+          metadata->'filmingStyle' AS root_filming_style
+        FROM projects
+        WHERE id = :projectId
+        LIMIT 1
+        `.trim(),
+        {
+          replacements: { projectId, sceneIndex: Math.floor(sceneIndex) },
+          type: QueryTypes.SELECT,
+        }
+      )
+      const slice = sliceRows[0]
+      if (!slice) {
+        return NextResponse.json({ error: 'Project not found' }, { status: 404 })
+      }
+      scene = slice.scene && typeof slice.scene === 'object' ? slice.scene : null
+      visionPhase = {
+        characters: Array.isArray(slice.characters) ? slice.characters : [],
+        references: slice.references && typeof slice.references === 'object' ? slice.references : {},
+        filmingStyle: slice.vision_filming_style,
+      }
+      filmingStyleMeta = {
+        visionPhase: { filmingStyle: slice.vision_filming_style },
+        filmingStyle: slice.root_filming_style,
+      }
+    } else {
+      const project = await Project.findByPk(projectId)
+      if (!project) {
+        return NextResponse.json({ error: 'Project not found' }, { status: 404 })
+      }
+      const scenes =
+        project.metadata?.visionPhase?.script?.script?.scenes ||
+        project.metadata?.visionPhase?.script?.scenes ||
+        []
+      scene = scenes[sceneIndex] ?? null
+      visionPhase = project.metadata?.visionPhase || {}
+      filmingStyleMeta = project.metadata as Record<string, unknown> | undefined
     }
 
-    const scenes =
-      project.metadata?.visionPhase?.script?.script?.scenes ||
-      project.metadata?.visionPhase?.script?.scenes ||
-      []
-    const scene = scenes[sceneIndex]
     if (!scene) {
       return NextResponse.json({ error: 'Scene not found' }, { status: 404 })
     }
@@ -123,7 +181,6 @@ export async function POST(req: NextRequest) {
     const allowUnboundReferences = body.allowUnboundReferences === true
     const previous = beats[beatIndex - 1]
     const next = beats[beatIndex + 1]
-    const visionPhase = project.metadata?.visionPhase || {}
     const characters = Array.isArray(visionPhase.characters) ? visionPhase.characters : []
     const objectReferences = Array.isArray(visionPhase.references?.objectReferences)
       ? visionPhase.references.objectReferences
@@ -169,9 +226,7 @@ export async function POST(req: NextRequest) {
       scene as Record<string, unknown>,
       beats
     )
-    const filmingStyle = readFilmingStyleFromMetadata(
-      project.metadata as Record<string, unknown> | undefined
-    )
+    const filmingStyle = readFilmingStyleFromMetadata(filmingStyleMeta)
     const previousBeatContinuity =
       beatIndex > 0 ? buildPreviousBeatContinuity(previous, beatIndex - 1) : undefined
     let result

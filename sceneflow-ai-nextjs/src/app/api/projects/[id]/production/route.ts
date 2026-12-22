@@ -11,12 +11,14 @@ import {
   type PublishingMetadataPatch,
 } from '@/lib/projects/deltaProjectSave'
 import { mergeSceneProductionData } from '@/lib/storyboard/mergeProductionMedia'
+import { tryFastProductionScenePatch } from '@/lib/projects/fastProductionScenePatch'
+import { isDatabaseUnavailableError } from '@/lib/database/connectionDiagnostics'
 import type { ProductionStream } from '@/components/vision/scene-production/types'
 import type { PreVisMasterAsset } from '@/types/publishingAssets'
 import { getUiSandboxProject, isDemoProjectId } from '@/lib/demo/uiSandboxProject'
 
-// Increase timeout for production updates
-export const maxDuration = 30
+// Allow enough budget for lock wait + targeted single-scene merge under load
+export const maxDuration = 60
 
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
 
@@ -110,6 +112,7 @@ export async function PATCH(
       }
       await sequelize.authenticate()
       const txResult = await sequelize.transaction(async (transaction) => {
+        await sequelize.query("SET LOCAL lock_timeout = '15000ms'", { transaction })
         const project = await Project.findByPk(id, {
           transaction,
           lock: transaction.LOCK.UPDATE,
@@ -240,9 +243,36 @@ export async function PATCH(
       timestamp: new Date().toISOString()
     })
 
+    const fastResult = await tryFastProductionScenePatch({
+      projectId: id,
+      sceneId,
+      productionData,
+      lockTimeoutMs: 15_000,
+    })
+
+    if (fastResult.kind === 'not_found') {
+      console.error('[Projects PATCH Production] Project not found:', id)
+      return NextResponse.json({ error: 'Project not found' }, { status: 404 })
+    }
+
+    if (fastResult.kind === 'handled') {
+      console.log('[Projects PATCH Production] Targeted jsonb_set updated successfully:', {
+        projectId: id,
+        sceneId,
+        timestamp: fastResult.updatedAt,
+      })
+      return NextResponse.json({
+        success: true,
+        projectId: id,
+        sceneId,
+        updatedAt: fastResult.updatedAt,
+      })
+    }
+
     await sequelize.authenticate()
 
     const txResult = await sequelize.transaction(async (transaction) => {
+      await sequelize.query("SET LOCAL lock_timeout = '15000ms'", { transaction })
       const project = await Project.findByPk(id, {
         transaction,
         lock: transaction.LOCK.UPDATE,
@@ -316,10 +346,35 @@ export async function PATCH(
     })
 
   } catch (error: any) {
+    const pgCode = error?.parent?.code || error?.original?.code || error?.code
+    const errMsg = String(error?.message || '')
     console.error('[Projects PATCH Production] Error:', {
-      message: error?.message,
+      pgCode,
+      message: errMsg,
       stack: error?.stack?.substring(0, 500)
     })
+
+    if (pgCode === '55P03' || /lock timeout/i.test(errMsg)) {
+      return NextResponse.json(
+        {
+          error: 'Project is currently busy saving. Please retry in a moment.',
+          code: 'PROJECT_BUSY',
+          retryable: true,
+        },
+        { status: 503, headers: { 'Retry-After': '2' } }
+      )
+    }
+
+    if (isDatabaseUnavailableError(error)) {
+      return NextResponse.json(
+        {
+          error: 'Database temporarily unavailable. Please retry in a moment.',
+          code: 'DATABASE_UNAVAILABLE',
+          retryable: true,
+        },
+        { status: 503, headers: { 'Retry-After': '3' } }
+      )
+    }
 
     return NextResponse.json(
       { error: error?.message || 'Failed to update production data' },

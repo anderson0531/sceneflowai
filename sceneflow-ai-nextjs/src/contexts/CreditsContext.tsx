@@ -45,42 +45,64 @@ export function CreditsProvider({ children }: CreditsProviderProps) {
   const [showLowCreditWarning, setShowLowCreditWarning] = useState(false)
   const warningDismissedRef = useRef(false)
   const warningTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const inFlightRefreshRef = useRef<Promise<void> | null>(null)
+  const consecutive503Ref = useRef(0)
+  const nextPollAllowedAtRef = useRef(0)
 
-  const refreshCredits = useCallback(async () => {
+  const refreshCredits = useCallback(async (options?: { isBackgroundPoll?: boolean }) => {
     if (!session?.user?.id) {
       setCredits(null)
       setIsLoading(false)
       return
     }
 
-    try {
-      setError(null)
-      const response = await fetch('/api/user/credits')
-      
-      if (!response.ok) {
-        const errPayload = await response.json().catch(() => null)
-        const msg = errPayload?.error || 'Failed to fetch credits'
-        if (response.status === 503) {
-          console.warn('[CreditsContext] Credits unavailable (503):', msg)
-          setError(msg)
-          return
-        }
-        throw new Error(msg)
-      }
-      
-      const data = await response.json()
-      setCredits(data)
-      
-      // Check for low credits
-      if (data.total_credits < LOW_CREDIT_THRESHOLD && !warningDismissedRef.current) {
-        setShowLowCreditWarning(true)
-      }
-    } catch (err: any) {
-      console.error('[CreditsContext] Failed to refresh credits:', err)
-      setError(err.message || 'Failed to load credits')
-    } finally {
-      setIsLoading(false)
+    if (options?.isBackgroundPoll && Date.now() < nextPollAllowedAtRef.current) {
+      return
     }
+
+    if (inFlightRefreshRef.current) {
+      return inFlightRefreshRef.current
+    }
+
+    const run = (async () => {
+      try {
+        setError(null)
+        const response = await fetch('/api/user/credits')
+        
+        if (!response.ok) {
+          const errPayload = await response.json().catch(() => null)
+          const msg = errPayload?.error || 'Failed to fetch credits'
+          if (response.status === 503) {
+            consecutive503Ref.current = Math.min(consecutive503Ref.current + 1, 3)
+            const backoffMs = 60_000 * Math.pow(2, consecutive503Ref.current - 1)
+            nextPollAllowedAtRef.current = Date.now() + backoffMs
+            console.warn('[CreditsContext] Credits unavailable (503):', msg)
+            setError(msg)
+            return
+          }
+          throw new Error(msg)
+        }
+        
+        consecutive503Ref.current = 0
+        nextPollAllowedAtRef.current = 0
+        const data = await response.json()
+        setCredits(data)
+        
+        // Check for low credits
+        if (data.total_credits < LOW_CREDIT_THRESHOLD && !warningDismissedRef.current) {
+          setShowLowCreditWarning(true)
+        }
+      } catch (err: any) {
+        console.error('[CreditsContext] Failed to refresh credits:', err)
+        setError(err.message || 'Failed to load credits')
+      } finally {
+        setIsLoading(false)
+        inFlightRefreshRef.current = null
+      }
+    })()
+
+    inFlightRefreshRef.current = run
+    return run
   }, [session?.user?.id])
 
   // Optimistically update credits without refetching (for immediate UI feedback)
@@ -136,7 +158,7 @@ export function CreditsProvider({ children }: CreditsProviderProps) {
 
     const interval = setInterval(() => {
       if (typeof document === 'undefined' || document.visibilityState === 'visible') {
-        refreshCredits()
+        void refreshCredits({ isBackgroundPoll: true })
       }
     }, 60 * 1000)
 
