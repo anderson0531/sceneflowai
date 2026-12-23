@@ -5,6 +5,8 @@ import SeriesAssignment from '@/models/SeriesAssignment'
 import ProducerProfile from '@/models/ProducerProfile'
 import User from '@/models/User'
 import Project from '@/models/Project'
+import { isUuid } from '@/lib/auth/isUuid'
+import { resolveUserId } from '@/lib/userHelper'
 import { ensureProducerPlatformSchema } from '@/lib/database/migrateProducerPlatform'
 import { getProjectCreditsUsed } from '@/lib/credits/projectBudgetShared'
 import {
@@ -30,21 +32,117 @@ function currentMonthPeriodKey(now = new Date()): string {
   return `${y}-${m}`
 }
 
+function isEmailLike(value: string): boolean {
+  return value.includes('@')
+}
+
+/**
+ * Normalize a workspace user identifier that may arrive as an email address
+ * (e.g. from legacy NextAuth JWT sessions where `session.user.id` fell back to
+ * `session.user.email`) into its canonical PostgreSQL `users.id` UUID.
+ *
+ * Non-email identifiers (canonical UUIDs and synthetic test IDs) pass through
+ * untouched with zero extra DB queries.
+ */
+async function resolveWorkspaceIdentity(
+  rawId: string,
+  peerOwnerId?: string
+): Promise<{ userId: string; email: string | null }> {
+  const trimmed = String(rawId || '').trim()
+  if (!trimmed) {
+    return { userId: '', email: null }
+  }
+  if (!isEmailLike(trimmed)) {
+    return { userId: trimmed, email: null }
+  }
+
+  const normalizedEmail = trimmed.toLowerCase()
+
+  // 1. Fast cached single-column SQL lookup in userHelper
+  try {
+    const resolved = await resolveUserId(normalizedEmail)
+    if (typeof resolved === 'string' && resolved.trim() && !isEmailLike(resolved.trim())) {
+      return { userId: resolved.trim(), email: normalizedEmail }
+    }
+  } catch {
+    // Fall through to model lookup
+  }
+
+  // 2. Fallback via Sequelize User model
+  try {
+    if (typeof (User as { findOne?: unknown })?.findOne === 'function') {
+      const found = await User.findOne({
+        where: { email: normalizedEmail },
+        attributes: ['id', 'email'],
+      })
+      if (found?.id && !isEmailLike(String(found.id))) {
+        return { userId: String(found.id), email: normalizedEmail }
+      }
+    }
+  } catch {
+    // Fall through to owner email match
+  }
+
+  // 3. Direct check against known workspace owner's email (handles DB lag & mocked tests)
+  if (peerOwnerId && !isEmailLike(peerOwnerId)) {
+    try {
+      if (typeof (User as { findByPk?: unknown })?.findByPk === 'function') {
+        const owner = await User.findByPk(peerOwnerId, { attributes: ['id', 'email'] })
+        if (owner?.email && owner.email.trim().toLowerCase() === normalizedEmail) {
+          return { userId: peerOwnerId, email: normalizedEmail }
+        }
+      }
+    } catch {
+      // Leave unresolved so caller falls back to `member_email` safely
+    }
+  }
+
+  // Never pass an unresolved email string into PostgreSQL UUID columns.
+  return { userId: '', email: normalizedEmail }
+}
+
+/**
+ * Guard against PostgreSQL `22P02: invalid input syntax for type uuid` when querying
+ * UUID columns (`member_user_id`, `owner_user_id`).
+ * - Never allows email strings.
+ * - When `peerOwnerId` is a real UUID (production Postgres), requires `candidateId`
+ *   to also be a valid UUID.
+ * - Preserves unit tests using synthetic non-UUID IDs like `'owner-1'` / `'admin-user'`.
+ */
+function isSafeUuidColumnValue(candidateId: string, peerOwnerId?: string): boolean {
+  if (!candidateId || isEmailLike(candidateId)) return false
+  if (peerOwnerId && isUuid(peerOwnerId) && !isUuid(candidateId)) return false
+  return true
+}
+
 async function resolveActiveMemberRecord(
   ownerUserId: string,
-  actorUserId: string
+  actorUserId: string,
+  actorEmailHint?: string | null
 ): Promise<WorkspaceMember | null> {
-  let member = await WorkspaceMember.findOne({
-    where: {
-      owner_user_id: ownerUserId,
-      member_user_id: actorUserId,
-      status: { [Op.ne]: 'revoked' },
-    },
-  })
+  if (!ownerUserId || isEmailLike(ownerUserId)) {
+    return null
+  }
+
+  const canQueryByMemberUuid = isSafeUuidColumnValue(actorUserId, ownerUserId)
+  let member: WorkspaceMember | null = null
+
+  if (canQueryByMemberUuid) {
+    member = await WorkspaceMember.findOne({
+      where: {
+        owner_user_id: ownerUserId,
+        member_user_id: actorUserId,
+        status: { [Op.ne]: 'revoked' },
+      },
+    })
+  }
 
   if (!member) {
-    const actor = await User.findByPk(actorUserId).catch(() => null)
-    const email = actor?.email?.trim().toLowerCase()
+    let email = actorEmailHint?.trim().toLowerCase() || ''
+    if (!email && canQueryByMemberUuid) {
+      const actor = await User.findByPk(actorUserId).catch(() => null)
+      email = actor?.email?.trim().toLowerCase() || ''
+    }
     if (email) {
       const invited = await WorkspaceMember.findOne({
         where: {
@@ -54,11 +152,13 @@ async function resolveActiveMemberRecord(
         },
       })
       if (invited) {
-        await invited.update({
-          member_user_id: actorUserId,
-          status: 'active',
-          invite_token: null,
-        })
+        if (canQueryByMemberUuid) {
+          await invited.update({
+            member_user_id: actorUserId,
+            status: 'active',
+            invite_token: null,
+          })
+        }
         member = invited
       }
     }
@@ -96,9 +196,30 @@ export async function checkWorkspaceProjectAccess(
   }
 
   try {
+    const ownerIdentity = await resolveWorkspaceIdentity(projectOwnerUserId)
+    const effectiveOwnerId = ownerIdentity.userId || projectOwnerUserId
+    const actorIdentity = await resolveWorkspaceIdentity(actorUserId, effectiveOwnerId)
+    const effectiveActorId = actorIdentity.userId
+
+    if (effectiveActorId && effectiveOwnerId === effectiveActorId) {
+      return {
+        allowed: true,
+        role: 'owner',
+        billingOwnerUserId: effectiveOwnerId,
+      }
+    }
+
+    if (!effectiveOwnerId || isEmailLike(effectiveOwnerId)) {
+      return { allowed: false }
+    }
+
     await ensureProducerPlatformSchema()
 
-    const member = await resolveActiveMemberRecord(projectOwnerUserId, actorUserId)
+    const member = await resolveActiveMemberRecord(
+      effectiveOwnerId,
+      effectiveActorId,
+      actorIdentity.email
+    )
     if (!member) {
       return { allowed: false }
     }
@@ -109,16 +230,21 @@ export async function checkWorkspaceProjectAccess(
       return {
         allowed: true,
         role,
-        billingOwnerUserId: projectOwnerUserId,
+        billingOwnerUserId: effectiveOwnerId,
         memberRecord: member,
       }
+    }
+
+    const assignmentMemberId = effectiveActorId || member.member_user_id || ''
+    if (!isSafeUuidColumnValue(assignmentMemberId, effectiveOwnerId)) {
+      return { allowed: false }
     }
 
     const assignment = await ProjectAssignment.findOne({
       where: {
         project_id: projectId,
-        owner_user_id: projectOwnerUserId,
-        member_user_id: actorUserId,
+        owner_user_id: effectiveOwnerId,
+        member_user_id: assignmentMemberId,
       },
     })
 
@@ -126,7 +252,7 @@ export async function checkWorkspaceProjectAccess(
       return {
         allowed: true,
         role,
-        billingOwnerUserId: projectOwnerUserId,
+        billingOwnerUserId: effectiveOwnerId,
         memberRecord: member,
       }
     }
@@ -144,15 +270,15 @@ export async function checkWorkspaceProjectAccess(
       const seriesGrant = await SeriesAssignment.findOne({
         where: {
           series_id: effectiveSeriesId,
-          owner_user_id: projectOwnerUserId,
-          member_user_id: actorUserId,
+          owner_user_id: effectiveOwnerId,
+          member_user_id: assignmentMemberId,
         },
       })
       if (seriesGrant) {
         return {
           allowed: true,
           role,
-          billingOwnerUserId: projectOwnerUserId,
+          billingOwnerUserId: effectiveOwnerId,
           memberRecord: member,
         }
       }
@@ -187,8 +313,29 @@ export async function checkWorkspaceSeriesAccess(
   }
 
   try {
+    const ownerIdentity = await resolveWorkspaceIdentity(seriesOwnerUserId)
+    const effectiveOwnerId = ownerIdentity.userId || seriesOwnerUserId
+    const actorIdentity = await resolveWorkspaceIdentity(actorUserId, effectiveOwnerId)
+    const effectiveActorId = actorIdentity.userId
+
+    if (effectiveActorId && effectiveOwnerId === effectiveActorId) {
+      return {
+        allowed: true,
+        role: 'owner',
+        billingOwnerUserId: effectiveOwnerId,
+      }
+    }
+
+    if (!effectiveOwnerId || isEmailLike(effectiveOwnerId)) {
+      return { allowed: false }
+    }
+
     await ensureProducerPlatformSchema()
-    const member = await resolveActiveMemberRecord(seriesOwnerUserId, actorUserId)
+    const member = await resolveActiveMemberRecord(
+      effectiveOwnerId,
+      effectiveActorId,
+      actorIdentity.email
+    )
     if (!member) {
       return { allowed: false }
     }
@@ -198,16 +345,21 @@ export async function checkWorkspaceSeriesAccess(
       return {
         allowed: true,
         role,
-        billingOwnerUserId: seriesOwnerUserId,
+        billingOwnerUserId: effectiveOwnerId,
         memberRecord: member,
       }
+    }
+
+    const assignmentMemberId = effectiveActorId || member.member_user_id || ''
+    if (!isSafeUuidColumnValue(assignmentMemberId, effectiveOwnerId)) {
+      return { allowed: false }
     }
 
     const seriesAssignment = await SeriesAssignment.findOne({
       where: {
         series_id: seriesId,
-        owner_user_id: seriesOwnerUserId,
-        member_user_id: actorUserId,
+        owner_user_id: effectiveOwnerId,
+        member_user_id: assignmentMemberId,
       },
     })
     if (!seriesAssignment) {
@@ -217,7 +369,7 @@ export async function checkWorkspaceSeriesAccess(
     return {
       allowed: true,
       role,
-      billingOwnerUserId: seriesOwnerUserId,
+      billingOwnerUserId: effectiveOwnerId,
       memberRecord: member,
     }
   } catch (err) {
@@ -295,8 +447,19 @@ export async function incrementWorkspaceMemberMonthlyCredits(input: {
     return
   }
   try {
+    const ownerIdentity = await resolveWorkspaceIdentity(input.ownerUserId)
+    const effectiveOwnerId = ownerIdentity.userId || input.ownerUserId
+    const actorIdentity = await resolveWorkspaceIdentity(input.actorUserId, effectiveOwnerId)
+    const effectiveActorId = actorIdentity.userId
+    if (!effectiveOwnerId || (effectiveActorId && effectiveOwnerId === effectiveActorId)) {
+      return
+    }
     await ensureProducerPlatformSchema()
-    const member = await resolveActiveMemberRecord(input.ownerUserId, input.actorUserId)
+    const member = await resolveActiveMemberRecord(
+      effectiveOwnerId,
+      effectiveActorId,
+      actorIdentity.email
+    )
     if (!member) return
     const periodKey = currentMonthPeriodKey()
     const usedThisMonth = member.credits_period_key === periodKey ? Number(member.credits_used_month || 0) : 0
@@ -345,7 +508,14 @@ export async function resolveAndGuardProjectCreditSpend(input: {
       projectCreditCap?: number | null
     }
 > {
-  const projectOwnerId = String((input.project as { user_id?: string }).user_id || '')
+  const rawProjectOwnerId = String((input.project as { user_id?: string }).user_id || '')
+  const ownerIdentity = rawProjectOwnerId
+    ? await resolveWorkspaceIdentity(rawProjectOwnerId)
+    : { userId: '', email: null }
+  const projectOwnerId = ownerIdentity.userId || rawProjectOwnerId
+  const actorIdentity = await resolveWorkspaceIdentity(input.actorUserId, projectOwnerId)
+  const resolvedActorId = actorIdentity.userId || input.actorUserId
+
   const metadata = (input.project.metadata || {}) as Record<string, unknown>
   const clientOrder = (metadata.clientOrder || {}) as {
     creditBudgetCap?: number | null
@@ -369,11 +539,11 @@ export async function resolveAndGuardProjectCreditSpend(input: {
     }
   }
 
-  if (!projectOwnerId || projectOwnerId === input.actorUserId) {
+  if (!projectOwnerId || projectOwnerId === resolvedActorId) {
     return {
       ok: true,
-      billingOwnerUserId: projectOwnerId || input.actorUserId,
-      actorUserId: input.actorUserId,
+      billingOwnerUserId: projectOwnerId || resolvedActorId,
+      actorUserId: resolvedActorId,
       role: 'owner',
       projectCreditsUsed: used,
       projectCreditCap: effectiveCap,
@@ -382,11 +552,33 @@ export async function resolveAndGuardProjectCreditSpend(input: {
 
   const grant = await checkWorkspaceProjectAccess(
     projectOwnerId,
-    input.actorUserId,
+    resolvedActorId,
     input.project.id,
     (input.project as { series_id?: string | null }).series_id
   )
-  if (!grant.allowed || !grant.memberRecord) {
+  if (!grant.allowed) {
+    return {
+      ok: false,
+      status: 403,
+      code: 'WORKSPACE_SPEND_FORBIDDEN',
+      error: 'You do not have permission to spend credits on this project',
+      projectCreditsUsed: used,
+      projectCreditCap: effectiveCap,
+    }
+  }
+
+  if (grant.role === 'owner') {
+    return {
+      ok: true,
+      billingOwnerUserId: grant.billingOwnerUserId || projectOwnerId,
+      actorUserId: actorIdentity.userId || projectOwnerId,
+      role: 'owner',
+      projectCreditsUsed: used,
+      projectCreditCap: effectiveCap,
+    }
+  }
+
+  if (!grant.memberRecord) {
     return {
       ok: false,
       status: 403,
@@ -438,7 +630,7 @@ export async function resolveAndGuardProjectCreditSpend(input: {
   return {
     ok: true,
     billingOwnerUserId: projectOwnerId,
-    actorUserId: input.actorUserId,
+    actorUserId: actorIdentity.userId || member.member_user_id || resolvedActorId,
     role: grant.role || 'project_manager',
     projectCreditsUsed: used,
     projectCreditCap: effectiveCap,

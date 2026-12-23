@@ -16,7 +16,7 @@ import { CreditService } from '@/services/CreditService'
 import { resolveGenerationQuote } from './resolveGenerationQuote'
 import { logProviderCost } from './costTracking'
 import { isUuid } from '@/lib/auth/isUuid'
-import { resolveUser } from '@/lib/userHelper'
+import { resolveUser, resolveUserId } from '@/lib/userHelper'
 import {
   incrementWorkspaceMemberMonthlyCredits,
   resolveAndGuardProjectCreditSpend,
@@ -89,11 +89,31 @@ async function resolveUuidSafe(userId?: string | null): Promise<string | null> {
   if (!userId) return null
   if (isUuid(userId)) return userId
   try {
+    const id = await resolveUserId(userId)
+    if (id && isUuid(id)) return id
+  } catch {
+    // Fall through to full user resolution
+  }
+  try {
     const u = await resolveUser(userId)
     return u?.id && isUuid(u.id) ? u.id : null
   } catch {
     return null
   }
+}
+
+/**
+ * Normalize an email-based NextAuth session identifier (e.g. `user@domain.com`)
+ * into its canonical PostgreSQL `users.id` UUID before workspace RBAC checks and
+ * credit escrow holds. Non-email IDs (UUIDs and unit test IDs) pass through unchanged.
+ */
+async function normalizeEmailUserId(userId?: string | null): Promise<string | null> {
+  if (!userId) return null
+  const trimmed = userId.trim()
+  if (!trimmed) return null
+  if (!trimmed.includes('@')) return trimmed
+  const resolved = await resolveUuidSafe(trimmed)
+  return resolved || trimmed
 }
 
 export function inferVendorFromProviderOrModel(
@@ -331,8 +351,11 @@ export async function executeMeteredProviderCall<T>(
     initialCogsUsd = quote.cogsUsd
   }
 
-  let billingUserId = input.userId
-  const effectiveActorUserId = input.actorUserId || input.userId
+  let billingUserId = (await normalizeEmailUserId(input.userId)) || input.userId
+  let effectiveActorUserId =
+    (await normalizeEmailUserId(input.actorUserId || input.userId)) ||
+    input.actorUserId ||
+    billingUserId
 
   // 0. Enforce per-project hard credit ceiling & workspace PM monthly spend limits BEFORE escrow hold
   if (
@@ -376,6 +399,9 @@ export async function executeMeteredProviderCall<T>(
       }
       if (guard.billingOwnerUserId) {
         billingUserId = guard.billingOwnerUserId
+      }
+      if (guard.actorUserId) {
+        effectiveActorUserId = guard.actorUserId
       }
     }
   }
@@ -602,6 +628,7 @@ export async function settleAsyncJobBilling(args: {
 }): Promise<{ ledgerId: string | null; creditsCharged: number }> {
   const credentialSource = args.credentialSource ?? 'platform'
   const reason = credentialSource === 'byok' ? 'byok_platform_fee' : 'ai_usage'
+  const effectiveUserId = (await normalizeEmailUserId(args.userId)) || args.userId
 
   if (!args.succeeded) {
     if (args.holdId) {
@@ -646,7 +673,7 @@ export async function settleAsyncJobBilling(args: {
     chargedCredits = captured.charged
   } else if (chargedCredits > 0) {
     const charged = await CreditService.charge(
-      args.userId,
+      effectiveUserId,
       chargedCredits,
       reason,
       args.projectId ?? args.segmentId ?? null,
@@ -677,7 +704,7 @@ export async function settleAsyncJobBilling(args: {
 
   if (chargedCredits > 0 || args.estimatedCogsUsd > 0) {
     await logProviderCost({
-      userId: args.userId,
+      userId: effectiveUserId,
       operation: args.operation,
       provider: args.provider === 'openai' ? 'openai' : 'sceneflow-ai',
       model: args.model,

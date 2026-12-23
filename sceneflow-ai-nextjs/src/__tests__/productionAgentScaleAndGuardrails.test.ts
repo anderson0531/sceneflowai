@@ -545,6 +545,43 @@ describe('Production Agent High-Quota Scaling, Clip-Skip Fix & Margin Guardrails
     ).rejects.toBeInstanceOf(WorkspaceSpendForbiddenError)
 
     expect(reserveCreditsMock).not.toHaveBeenCalled()
+
+    // Regression: owner calling with an email NextAuth session ID must resolve to canonical owner UUID
+    // instead of throwing 403 WorkspaceSpendForbiddenError / PG 22P02 UUID cast failure
+    findMemberMock.mockClear()
+    const ownerUuid = 'fd7a2e06-f15b-4734-a9b5-4de1419aac4d'
+    projectFindByPkMock.mockResolvedValueOnce({
+      id: projectUuid,
+      user_id: ownerUuid,
+      metadata: { creditsUsed: 50 },
+    })
+    findUserByPkMock.mockResolvedValueOnce({
+      id: ownerUuid,
+      email: 'anderson0531@gmail.com',
+    })
+    reserveCreditsMock.mockResolvedValueOnce({ holdId: 'hold-owner-email' })
+    captureHoldMock.mockResolvedValueOnce({ ledgerId: 'ledger-owner-email', charged: 5 })
+    executeFn.mockResolvedValueOnce('https://cdn.test/start-frame.png')
+
+    const meteredOk = await executeMeteredProviderCall({
+      userId: 'anderson0531@gmail.com',
+      projectId: projectUuid,
+      route: '/api/scene/generate-image',
+      provider: 'vertex',
+      model: 'gemini-3-pro-image',
+      operation: 'beat_start_frame',
+      flatCredits: 5,
+      execute: executeFn,
+    })
+
+    expect(meteredOk.result).toBe('https://cdn.test/start-frame.png')
+    expect(reserveCreditsMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        userId: ownerUuid,
+        amount: 5,
+      })
+    )
+    expect(findMemberMock).not.toHaveBeenCalled()
   })
 
   it('fixes Inngest APP_URL precedence, allows VERTEX_VIDEO_MAX_CONCURRENCY override, and paces TTS dispatch slots', async () => {

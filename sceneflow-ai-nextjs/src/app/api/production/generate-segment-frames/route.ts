@@ -535,6 +535,15 @@ export async function POST(req: NextRequest) {
     const session = await getServerSession(authOptions)
     const isInternalCall = isValidInternalFrameRequest(req)
     let billingUserId: string | null = session?.user?.id || session?.user?.email || null
+    if (billingUserId && billingUserId.includes('@')) {
+      try {
+        const { resolveUserId } = await import('@/lib/userHelper')
+        const resolved = await resolveUserId(billingUserId)
+        if (resolved) billingUserId = resolved
+      } catch {
+        // Keep raw email so downstream meteredGateway/workspaceAccess can still resolve
+      }
+    }
 
     if (!billingUserId && isInternalCall && projectId) {
       try {

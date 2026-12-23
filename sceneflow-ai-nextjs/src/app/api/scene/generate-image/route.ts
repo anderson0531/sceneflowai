@@ -48,6 +48,7 @@ import { waitForGCSURIs, checkGCSURIAccessibility } from '@/lib/storage/gcsAcces
 import { generateDirectionHash, generateImageSourceHash } from '@/lib/utils/contentHash'
 import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
+import { resolveUserId } from '@/lib/userHelper'
 import { CreditService } from '@/services/CreditService'
 import { IMAGE_CREDITS } from '@/lib/credits/creditCosts'
 import { resolveGenerationQuote } from '@/lib/credits/resolveGenerationQuote'
@@ -55,8 +56,10 @@ import { logProviderCost } from '@/lib/credits/costTracking'
 import {
   executeMeteredProviderCall,
   inferVendorFromProviderOrModel,
+  ProjectCreditCapError,
   recordProviderRunFinish,
   recordProviderRunStart,
+  WorkspaceSpendForbiddenError,
 } from '@/lib/credits/meteredGateway'
 import Project from '../../../../models/Project'
 import { ensureDatabaseConnection } from '../../../../config/database'
@@ -661,15 +664,25 @@ async function postGenerateImage(req: NextRequest) {
   let logContext: Record<string, unknown> = {}
 
   try {
-    // 1. Authenticate user
+    // 1. Authenticate user (normalize email-based NextAuth session IDs to canonical DB UUID)
     const session = await getServerSession(authOptions)
-    userId = session?.user?.id || session?.user?.email || null
-    
-    if (!userId) {
+    const rawUserId = session?.user?.id || session?.user?.email || null
+
+    if (!rawUserId) {
       return NextResponse.json(
         { success: false, error: 'Authentication required', code: 'AUTH_REQUIRED' },
         { status: 401 }
       )
+    }
+
+    userId = rawUserId
+    if (userId.includes('@')) {
+      try {
+        const resolved = await resolveUserId(userId)
+        if (resolved) userId = resolved
+      } catch {
+        // Keep raw email so downstream CreditService/workspaceAccess can still resolve or auto-create
+      }
     }
 
     const body = await req.json()
@@ -4384,6 +4397,32 @@ async function postGenerateImage(req: NextRequest) {
         })
         activeRunId = null
       }
+    }
+
+    if (error instanceof WorkspaceSpendForbiddenError || error?.code === 'WORKSPACE_SPEND_FORBIDDEN') {
+      return NextResponse.json(
+        {
+          success: false,
+          error: error.message || 'You do not have permission to spend credits on this project',
+          code: 'WORKSPACE_SPEND_FORBIDDEN',
+        },
+        { status: 403 }
+      )
+    }
+
+    if (
+      error instanceof ProjectCreditCapError ||
+      error?.code === 'PROJECT_CREDIT_CAP_REACHED' ||
+      error?.code === 'PM_MONTHLY_CREDIT_LIMIT_REACHED'
+    ) {
+      return NextResponse.json(
+        {
+          success: false,
+          error: error.message || 'Project credit cap reached',
+          code: error.code || 'PROJECT_CREDIT_CAP_REACHED',
+        },
+        { status: 402 }
+      )
     }
 
     if (error?.message === 'INSUFFICIENT_CREDITS') {

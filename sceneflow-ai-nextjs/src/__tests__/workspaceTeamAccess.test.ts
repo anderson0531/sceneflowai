@@ -3,7 +3,9 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 const findMemberMock = vi.fn()
 const findAssignmentMock = vi.fn()
 const findUserByPkMock = vi.fn()
+const findUserOneMock = vi.fn()
 const findProjectByPkMock = vi.fn()
+const resolveUserIdMock = vi.fn()
 
 vi.mock('@/lib/database/migrateProducerPlatform', () => ({
   ensureProducerPlatformSchema: vi.fn().mockResolvedValue(undefined),
@@ -24,6 +26,7 @@ vi.mock('@/models/ProjectAssignment', () => ({
 vi.mock('@/models/User', () => ({
   default: {
     findByPk: (...args: unknown[]) => findUserByPkMock(...args),
+    findOne: (...args: unknown[]) => findUserOneMock(...args),
   },
 }))
 
@@ -40,7 +43,7 @@ vi.mock('@/lib/auth', () => ({ authOptions: {} }))
 vi.mock('@/services/AuthService', () => ({ AuthService: { verifyToken: vi.fn() } }))
 vi.mock('@/lib/userHelper', () => ({
   resolveUser: vi.fn(),
-  resolveUserId: vi.fn(),
+  resolveUserId: (...args: unknown[]) => resolveUserIdMock(...args),
 }))
 
 import {
@@ -158,5 +161,76 @@ describe('Universal Workspace Team RBAC & Credit Ceiling Guardrails', () => {
     if (!pmCapBlocked.ok) {
       expect(pmCapBlocked.status).toBe(402)
     }
+  })
+
+  it('resolves email-based NextAuth session actorUserId to canonical owner UUID and never queries UUID member_user_id with an email', async () => {
+    const ownerUuid = 'fd7a2e06-f15b-4734-a9b5-4de1419aac4d'
+    const projectUuid = 'dc7893ef-e280-40ea-9655-0ebbedb22489'
+
+    // Path A: resolveUserId returns the canonical UUID for the email session
+    resolveUserIdMock.mockResolvedValueOnce(ownerUuid)
+    const spendRes = await resolveAndGuardProjectCreditSpend({
+      project: {
+        id: projectUuid,
+        user_id: ownerUuid,
+        metadata: {},
+      } as any,
+      actorUserId: 'anderson0531@gmail.com',
+      requestedCredits: 5,
+      recordMemberSpend: false,
+    })
+
+    expect(spendRes).toEqual({
+      ok: true,
+      billingOwnerUserId: ownerUuid,
+      actorUserId: ownerUuid,
+      role: 'owner',
+      projectCreditsUsed: 0,
+      projectCreditCap: null,
+    })
+    expect(findMemberMock).not.toHaveBeenCalled()
+
+    // Path B: resolveUserId throws/unavailable — falls back to matching owner's email via User.findByPk
+    resolveUserIdMock.mockRejectedValueOnce(new Error('cache miss'))
+    findUserOneMock.mockResolvedValueOnce(null)
+    findUserByPkMock.mockResolvedValueOnce({ id: ownerUuid, email: 'Anderson0531@gmail.com' })
+
+    const projectGrant = await checkWorkspaceProjectAccess(
+      ownerUuid,
+      'anderson0531@gmail.com',
+      projectUuid
+    )
+    expect(projectGrant).toEqual({
+      allowed: true,
+      role: 'owner',
+      billingOwnerUserId: ownerUuid,
+    })
+    expect(findMemberMock).not.toHaveBeenCalled()
+
+    // Path C: Invited workspace member with unresolved email queries member_email ONLY (never member_user_id UUID column)
+    resolveUserIdMock.mockResolvedValueOnce(undefined)
+    findUserOneMock.mockResolvedValueOnce(null)
+    findUserByPkMock.mockResolvedValueOnce({ id: ownerUuid, email: 'owner@studio.com' })
+    findMemberMock.mockResolvedValueOnce({
+      id: 'mem-invited-admin',
+      role: 'admin',
+      status: 'invited',
+      access_all_projects: true,
+      member_user_id: null,
+      member_email: 'pm@agency.com',
+      update: vi.fn(),
+    })
+
+    const invitedGrant = await checkWorkspaceProjectAccess(
+      ownerUuid,
+      'pm@agency.com',
+      projectUuid
+    )
+    expect(invitedGrant.allowed).toBe(true)
+    expect(invitedGrant.role).toBe('admin')
+    expect(findMemberMock).toHaveBeenCalledTimes(1)
+    const queryWhere = findMemberMock.mock.calls[0]?.[0]?.where
+    expect(queryWhere.member_email).toBe('pm@agency.com')
+    expect(queryWhere.member_user_id).toBeUndefined()
   })
 })
