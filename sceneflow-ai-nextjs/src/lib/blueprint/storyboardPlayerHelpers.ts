@@ -274,46 +274,46 @@ export interface KenBurnsMotionPreset {
 }
 
 /**
- * Six varied Ken Burns pan-and-zoom camera moves.
- * Minimum scale is 1.06 (3% overscan per edge) while translations stay within
- * ±2.2%, guaranteeing zero edge exposure at every frame on 16:9 stills.
+ * Six varied documentary Ken Burns pan-and-zoom camera moves.
+ * Minimum scale is 1.08 (3.7% overscan per edge) scaling smoothly to 1.22 (9% overscan),
+ * while translations stay within ±3.5% so motion is unmistakably alive with zero edge exposure.
  */
 export const KEN_BURNS_PRESETS: readonly KenBurnsMotionPreset[] = [
   {
     id: 'pan-right-zoom-in',
     keyframeName: 'sf-kb-0',
-    fromTransform: 'scale(1.06) translate3d(-2.0%, 0.4%, 0)',
-    toTransform: 'scale(1.15) translate3d(2.0%, -0.4%, 0)',
+    fromTransform: 'scale(1.08) translate3d(-3.0%, 0.6%, 0)',
+    toTransform: 'scale(1.22) translate3d(3.4%, -1.0%, 0)',
   },
   {
     id: 'pan-left-zoom-out',
     keyframeName: 'sf-kb-1',
-    fromTransform: 'scale(1.15) translate3d(2.0%, -0.5%, 0)',
-    toTransform: 'scale(1.06) translate3d(-2.0%, 0.5%, 0)',
+    fromTransform: 'scale(1.22) translate3d(3.4%, -1.0%, 0)',
+    toTransform: 'scale(1.08) translate3d(-3.0%, 0.6%, 0)',
   },
   {
     id: 'pan-up-zoom-in',
     keyframeName: 'sf-kb-2',
-    fromTransform: 'scale(1.06) translate3d(0.6%, 2.0%, 0)',
-    toTransform: 'scale(1.14) translate3d(-0.6%, -2.0%, 0)',
+    fromTransform: 'scale(1.09) translate3d(1.0%, 3.2%, 0)',
+    toTransform: 'scale(1.22) translate3d(-1.0%, -3.5%, 0)',
   },
   {
     id: 'pan-down-zoom-out',
     keyframeName: 'sf-kb-3',
-    fromTransform: 'scale(1.14) translate3d(-0.6%, -2.0%, 0)',
-    toTransform: 'scale(1.06) translate3d(0.6%, 2.0%, 0)',
+    fromTransform: 'scale(1.22) translate3d(-1.0%, -3.5%, 0)',
+    toTransform: 'scale(1.09) translate3d(1.0%, 3.2%, 0)',
   },
   {
     id: 'diagonal-ne-zoom-in',
     keyframeName: 'sf-kb-4',
-    fromTransform: 'scale(1.06) translate3d(-2.0%, 1.4%, 0)',
-    toTransform: 'scale(1.15) translate3d(2.0%, -1.4%, 0)',
+    fromTransform: 'scale(1.09) translate3d(-3.0%, 2.2%, 0)',
+    toTransform: 'scale(1.22) translate3d(3.4%, -2.5%, 0)',
   },
   {
     id: 'diagonal-sw-zoom-out',
     keyframeName: 'sf-kb-5',
-    fromTransform: 'scale(1.15) translate3d(2.0%, -1.4%, 0)',
-    toTransform: 'scale(1.06) translate3d(-2.0%, 1.4%, 0)',
+    fromTransform: 'scale(1.22) translate3d(3.4%, -2.5%, 0)',
+    toTransform: 'scale(1.09) translate3d(-3.0%, 2.2%, 0)',
   },
 ] as const
 

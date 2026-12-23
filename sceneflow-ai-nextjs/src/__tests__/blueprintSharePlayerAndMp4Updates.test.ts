@@ -166,6 +166,27 @@ describe('2. Full-screen Storyboard Player image controls', () => {
     expect(reviewSectionSrc).toContain('onOpenStoryboardPlayer(i, { fullscreen: true })')
     expect(viewerSrc).toContain('initialFullscreen={storyboardStartFullscreen}')
   })
+
+  it('defines static sf-kb-0..5 Ken Burns keyframes in globals.css, uses immediate linear sweeps, provides a toggle, and animates active inline chapters', () => {
+    const globalsCss = readSource('src/app/globals.css')
+    const playerSrc = readSource('src/components/blueprint/BlueprintStoryboardPlayer.tsx')
+    const reviewSectionSrc = readSource('src/components/blueprint/BlueprintReviewSection.tsx')
+
+    for (let i = 0; i < 6; i++) {
+      expect(globalsCss).toContain(`@keyframes sf-kb-${i}`)
+    }
+    expect(globalsCss).toContain('@keyframes sf-kb-fade-in')
+
+    // Player uses immediate linear Ken Burns motion with toggle & capped sweep duration
+    expect(playerSrc).toContain("animationTimingFunction: 'linear'")
+    expect(playerSrc).toContain('data-testid="storyboard-ken-burns-toggle"')
+    expect(playerSrc).toContain('kenBurnsSweepSec')
+    expect(playerSrc).toContain('sf-ken-burns-stage')
+
+    // Inline chapter playback on Blueprint Share also animates the active beat image
+    expect(reviewSectionSrc).toContain('getKenBurnsMotionForChapter(')
+    expect(reviewSectionSrc).toContain("isPlayingThis && 'sf-ken-burns-img'")
+  })
 })
 
 describe('3. Background music reduced to 30% volume', () => {

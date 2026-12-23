@@ -9,6 +9,7 @@ import {
   Loader2,
   Maximize2,
   Minimize2,
+  Move,
   Music,
   Pause,
   Play,
@@ -69,13 +70,13 @@ const SILENT_SLIDE_DURATION_SEC = 8
 /** Module-level cache for dynamically translated UI labels (for languages beyond the 14 built-in locales). */
 const dynamicUiCopyCache = new Map<string, StoryboardPlayerStrings>()
 
-/** GPU-composited Ken Burns keyframes (respecting prefers-reduced-motion). */
+/** GPU-composited Ken Burns keyframes (also loaded statically in globals.css for portal/fullscreen reliability). */
 const KEN_BURNS_KEYFRAMES_CSS = [
   ...KEN_BURNS_PRESETS.map(
     (p) =>
       `@keyframes ${p.keyframeName} { 0% { transform: ${p.fromTransform}; } 100% { transform: ${p.toTransform}; } }`
   ),
-  '@media (prefers-reduced-motion: reduce) { .sf-ken-burns-img { animation: none !important; transform: none !important; } }',
+  '@media (prefers-reduced-motion: reduce) { .sf-ken-burns-img[data-ken-burns-motion="off"] { animation: none !important; transform: none !important; } .sf-ken-burns-img[data-ken-burns-motion="on"] { animation-duration: 36s !important; } }',
 ].join('\n')
 
 interface TranslatedStudioContent {
@@ -151,6 +152,7 @@ export function BlueprintStoryboardPlayer({
   const [musicEnabled, setMusicEnabled] = useState(true)
   const [selectedMusicMoodOverride, setSelectedMusicMoodOverride] = useState<ChapterMusicMood | null>(null)
   const [showCaptions, setShowCaptions] = useState(true)
+  const [kenBurnsEnabled, setKenBurnsEnabled] = useState(true)
   const [isFullscreen, setIsFullscreen] = useState(false)
   const [mounted, setMounted] = useState(false)
   const [fsControlsVisible, setFsControlsVisible] = useState(true)
@@ -1035,6 +1037,17 @@ export function BlueprintStoryboardPlayer({
   const activeBeat = displayChapters[currentIndex] || displayChapters[0]!
   const activeImage = resolveBeatIllustrationUrl(activeBeat, language) || heroImageUrl
   const kenBurns = getKenBurnsMotionForChapter(activeBeat.index, durationSec)
+  const seededDurationSec =
+    durationSec > 0
+      ? durationSec
+      : mode === 'share' &&
+          beatAudioMap?.[String(activeBeat.index)]?.durationMs &&
+          Number.isFinite(beatAudioMap[String(activeBeat.index)]!.durationMs)
+        ? Math.round((beatAudioMap[String(activeBeat.index)]!.durationMs! / 1000) * 10) / 10
+        : kenBurns.durationSec
+  // Cap the live sweep pacing at 18s so Ken Burns pan/zoom feels lush and immediately visible
+  // even on long 30-45s narrated chapters.
+  const kenBurnsSweepSec = Math.min(18, Math.max(10, Math.round(seededDurationSec)))
   const studioCaptionKey = `${activeBeat.index}:${language}:${voiceId}:${(directorNotes || '').trim()}`
   const activeCaption =
     mode === 'share'
@@ -1181,23 +1194,33 @@ export function BlueprintStoryboardPlayer({
             )}
           >
             {activeImage ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
-                key={`${activeBeat.index}-${activeImage}`}
-                src={activeImage}
-                alt={activeBeat.title}
-                data-ken-burns={kenBurns.id}
-                className="sf-ken-burns-img h-full w-full object-cover object-center will-change-transform"
-                style={{
-                  animationName: kenBurns.keyframeName,
-                  animationDuration: `${kenBurns.durationSec}s`,
-                  animationTimingFunction: 'ease-in-out',
-                  animationFillMode: 'both',
-                  animationIterationCount: 'infinite',
-                  animationDirection: 'alternate',
-                  animationPlayState: isPlaying ? 'running' : 'paused',
-                }}
-              />
+              <div
+                key={`kb-stage-${activeBeat.index}-${activeImage}`}
+                className="sf-ken-burns-stage h-full w-full overflow-hidden"
+              >
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  key={`${activeBeat.index}-${activeImage}-${kenBurnsEnabled ? 'kb' : 'static'}`}
+                  src={activeImage}
+                  alt={activeBeat.title}
+                  data-ken-burns={kenBurns.id}
+                  data-ken-burns-motion={kenBurnsEnabled ? 'on' : 'off'}
+                  className="sf-ken-burns-img h-full w-full object-cover object-center will-change-transform"
+                  style={
+                    kenBurnsEnabled
+                      ? {
+                          animationName: kenBurns.keyframeName,
+                          animationDuration: `${kenBurnsSweepSec}s`,
+                          animationTimingFunction: 'linear',
+                          animationFillMode: 'both',
+                          animationIterationCount: 'infinite',
+                          animationDirection: 'alternate',
+                          animationPlayState: isPlaying ? 'running' : 'paused',
+                        }
+                      : undefined
+                  }
+                />
+              </div>
             ) : (
               <div className="h-full w-full flex flex-col items-center justify-center p-8 text-center bg-gradient-to-br from-slate-900 via-indigo-950/50 to-slate-950">
                 <span className="text-xs font-mono uppercase tracking-widest text-cyan-400 mb-2">
@@ -1423,15 +1446,32 @@ export function BlueprintStoryboardPlayer({
                         <SkipForward className="h-4 w-4" />
                       </button>
                     </div>
-                    <button
-                      type="button"
-                      onClick={() => void handleToggleFullscreen()}
-                      className="inline-flex items-center justify-center rounded-lg border border-white/20 bg-black/60 hover:bg-black/80 p-2 text-white transition"
-                      title={uiCopy.exitFullscreen}
-                      aria-label={uiCopy.exitFullscreen}
-                    >
-                      <Minimize2 className="h-4 w-4" />
-                    </button>
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => setKenBurnsEnabled((v) => !v)}
+                        className={cn(
+                          'inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-medium transition',
+                          kenBurnsEnabled
+                            ? 'border-cyan-400/50 bg-cyan-500/20 text-cyan-100 hover:bg-cyan-500/30'
+                            : 'border-white/20 bg-black/60 text-slate-300 hover:bg-black/80'
+                        )}
+                        aria-pressed={kenBurnsEnabled}
+                        title={kenBurnsEnabled ? 'Disable Ken Burns motion' : 'Enable Ken Burns motion'}
+                      >
+                        <Move className="h-3.5 w-3.5" />
+                        <span className="hidden sm:inline">Ken Burns</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => void handleToggleFullscreen()}
+                        className="inline-flex items-center justify-center rounded-lg border border-white/20 bg-black/60 hover:bg-black/80 p-2 text-white transition"
+                        title={uiCopy.exitFullscreen}
+                        aria-label={uiCopy.exitFullscreen}
+                      >
+                        <Minimize2 className="h-4 w-4" />
+                      </button>
+                    </div>
                   </div>
                 </div>
               </div>
@@ -1645,8 +1685,24 @@ export function BlueprintStoryboardPlayer({
               </button>
             </div>
 
-            {/* Right: Captions & Full Screen Toggles */}
+            {/* Right: Ken Burns, Captions & Full Screen Toggles */}
             <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                data-testid="storyboard-ken-burns-toggle"
+                onClick={() => setKenBurnsEnabled((v) => !v)}
+                className={cn(
+                  'inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-medium transition',
+                  kenBurnsEnabled
+                    ? 'border-emerald-500/35 bg-emerald-500/12 text-emerald-200 hover:bg-emerald-500/20'
+                    : 'border-slate-700 bg-slate-900 text-slate-400'
+                )}
+                aria-pressed={kenBurnsEnabled}
+                title={kenBurnsEnabled ? 'Disable Ken Burns motion' : 'Enable Ken Burns motion'}
+              >
+                <Move className="h-3.5 w-3.5" />
+                <span className="hidden md:inline">Ken Burns</span>
+              </button>
               <button
                 type="button"
                 onClick={() => setShowCaptions((v) => !v)}

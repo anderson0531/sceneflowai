@@ -58,6 +58,7 @@ import { resolveShareChapterMusicSource } from '@/lib/blueprint/chapterBackgroun
 import { ChapterMusicPlayer } from '@/lib/blueprint/chapterMusicPlayer'
 import { analyzeBeatEmotion } from '@/lib/blueprint/blueprintEmotionalDirection'
 import { resolveBeatIllustrationUrl } from '@/lib/blueprint/mergeBeatIllustrations'
+import { getKenBurnsMotionForChapter } from '@/lib/blueprint/storyboardPlayerHelpers'
 
 interface NormalizedReviewBeat {
   title?: string
@@ -461,7 +462,32 @@ function IllustratedBeatsList({
                   <img
                     src={beatImage}
                     alt={cleanTitle}
-                    className="h-full w-full object-cover object-center"
+                    data-ken-burns={isPlayingThis ? getKenBurnsMotionForChapter(i).id : undefined}
+                    data-ken-burns-motion={isPlayingThis ? 'on' : 'off'}
+                    className={cn(
+                      'h-full w-full object-cover object-center will-change-transform',
+                      isPlayingThis && 'sf-ken-burns-img'
+                    )}
+                    style={
+                      isPlayingThis
+                        ? (() => {
+                            const kb = getKenBurnsMotionForChapter(
+                              i,
+                              beatAudio?.durationMs ? beatAudio.durationMs / 1000 : undefined
+                            )
+                            const sweepSec = Math.min(18, Math.max(10, kb.durationSec))
+                            return {
+                              animationName: kb.keyframeName,
+                              animationDuration: `${sweepSec}s`,
+                              animationTimingFunction: 'linear',
+                              animationFillMode: 'both',
+                              animationIterationCount: 'infinite',
+                              animationDirection: 'alternate',
+                              animationPlayState: 'running',
+                            }
+                          })()
+                        : undefined
+                    }
                     loading="lazy"
                     decoding="async"
                   />

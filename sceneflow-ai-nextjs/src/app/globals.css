@@ -19,6 +19,74 @@
   animation: ken-burns 20s ease-in-out infinite;
 }
 
+/* Blueprint Storyboard Player — 6 documentary Ken Burns pan-and-zoom camera moves */
+@keyframes sf-kb-0 {
+  0% {
+    transform: scale(1.08) translate3d(-3.0%, 0.6%, 0);
+  }
+  100% {
+    transform: scale(1.22) translate3d(3.4%, -1.0%, 0);
+  }
+}
+
+@keyframes sf-kb-1 {
+  0% {
+    transform: scale(1.22) translate3d(3.4%, -1.0%, 0);
+  }
+  100% {
+    transform: scale(1.08) translate3d(-3.0%, 0.6%, 0);
+  }
+}
+
+@keyframes sf-kb-2 {
+  0% {
+    transform: scale(1.09) translate3d(1.0%, 3.2%, 0);
+  }
+  100% {
+    transform: scale(1.22) translate3d(-1.0%, -3.5%, 0);
+  }
+}
+
+@keyframes sf-kb-3 {
+  0% {
+    transform: scale(1.22) translate3d(-1.0%, -3.5%, 0);
+  }
+  100% {
+    transform: scale(1.09) translate3d(1.0%, 3.2%, 0);
+  }
+}
+
+@keyframes sf-kb-4 {
+  0% {
+    transform: scale(1.09) translate3d(-3.0%, 2.2%, 0);
+  }
+  100% {
+    transform: scale(1.22) translate3d(3.4%, -2.5%, 0);
+  }
+}
+
+@keyframes sf-kb-5 {
+  0% {
+    transform: scale(1.22) translate3d(3.4%, -2.5%, 0);
+  }
+  100% {
+    transform: scale(1.09) translate3d(-3.0%, 2.2%, 0);
+  }
+}
+
+@keyframes sf-kb-fade-in {
+  0% {
+    opacity: 0.35;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+.sf-ken-burns-stage {
+  animation: sf-kb-fade-in 0.45s ease-out both;
+}
+
 :root {
   /* Header tokens (matches GlobalHeader h-16 = 64px) */
   --app-bar-h: 64px;
