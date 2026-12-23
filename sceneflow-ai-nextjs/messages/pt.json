@@ -942,13 +942,13 @@
               },
               {
                 "icon": "videoAgent",
-                "title": "O Clips Agent (Omni 1.2 Flash 10s e F2V)",
-                "description": "Assim que o Pre-Vis é aprovado, o Clips Agent renderiza clipes em movimento de alta fidelidade — incluindo clipes multimodais Reference-to-Video com Google Omni 1.2 Flash (10s) que vinculam tokens discretos `person [N]`, `location [N]` e `prop [N]` com dípticos PiP de figurino, além de âncoras Frame-to-Video (`F2V`) e checagem preventiva de segurança.",
-                "screenshot": "O Clips Agent — Google Omni 1.2 Flash 10s Reference-to-Video multimodal e clipes em movimento F2V",
+                "title": "O Clips Agent (Referência e F2V)",
+                "description": "Assim que o Pre-Vis é aprovado, o Clips Agent renderiza clipes em movimento de alta fidelidade — incluindo clipes multimodais Reference-to-Video que vinculam tokens discretos `person [N]`, `location [N]` e `prop [N]` com dípticos PiP de figurino, além de âncoras Frame-to-Video (`F2V`) e checagem preventiva de segurança.",
+                "screenshot": "O Clips Agent — Reference-to-Video multimodal e clipes em movimento F2V",
                 "learnMore": {
                   "items": [
                     {
-                      "title": "Google Omni 1.2 Flash (10s) — Referência para Vídeo",
+                      "title": "Referência para Vídeo multimodal",
                       "description": "Vincula imagens exatas de referência de pessoa, locação e objeto mais dípticos PiP de figurino por tomada em blocos contínuos de cinema de 10 segundos."
                     },
                     {
@@ -2309,7 +2309,7 @@
           "tabLabel": "Séries Episódicas e Animação 3D",
           "badge": "IP Multiepisódio · Arte e Elenco Travados",
           "headline": "Comande uma Bíblia Completa de Showrunner do Episódio 1 ao Final da Temporada",
-          "description": "Construa arcos de temporada multiepisódio, congele direção de arte fotorrealista ou animação 3D estilizada em cada episódio, dirija batidas e quadros-chave e renderize clipes de cinema de 10s com Omni 1.2 Flash.",
+          "description": "Construa arcos de temporada multiepisódio, congele direção de arte fotorrealista ou animação 3D estilizada em cada episódio, dirija batidas e quadros-chave e renderize clipes de cinema de alta qualidade.",
           "featureIcons": [
             "newSeries",
             "seriesReview",

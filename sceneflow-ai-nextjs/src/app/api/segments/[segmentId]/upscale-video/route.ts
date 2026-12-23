@@ -88,7 +88,7 @@ export async function POST(
         {
           error:
             sourceRes === '360p' && targetRes === '4k'
-              ? 'Direct 360p -> 4K upscale is not supported by Omni 1.2 Flash. Upscale to 720p or 1080p first.'
+              ? 'Direct 360p -> 4K upscale is not supported. Upscale to 720p or 1080p first.'
               : `Invalid upscale path: ${sourceRes} -> ${targetRes}`,
           code: 'INVALID_UPSCALE_PATH',
         },
@@ -211,7 +211,7 @@ export async function POST(
       ...(body.thumbnailUrl ? { thumbnailUrl: body.thumbnailUrl } : {}),
       durationSec: measuredDuration,
       status: 'COMPLETE',
-      notes: `Upscaled ${sourceRes} → ${targetRes === '4k' ? '4K' : targetRes} (Omni 1.2 Flash)`,
+      notes: `Upscaled ${sourceRes} → ${targetRes === '4k' ? '4K' : targetRes}`,
       ...(body.prompt?.trim() ? { prompt: body.prompt.trim() } : {}),
       resolution: targetRes,
       qualityTier: targetRes === '1080p' || targetRes === '4k' ? 'premium' : 'fast',

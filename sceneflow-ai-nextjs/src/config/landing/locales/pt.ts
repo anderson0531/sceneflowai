@@ -708,7 +708,7 @@ export const STUDIO_LANDING_COPY_PT = {
         badge: 'IP Multiepisódio · Arte e Elenco Travados',
         headline: 'Comande uma Bíblia Completa de Showrunner do Episódio 1 ao Final da Temporada',
         description:
-          'Construa arcos de temporada multiepisódio, congele direção de arte fotorrealista ou animação 3D estilizada em cada episódio, dirija batidas e quadros-chave e renderize clipes de cinema de 10s com Omni 1.2 Flash.',
+          'Construa arcos de temporada multiepisódio, congele direção de arte fotorrealista ou animação 3D estilizada em cada episódio, dirija batidas e quadros-chave e renderize clipes de cinema de alta qualidade.',
         featureIcons: [
           'newSeries',
           'seriesReview',

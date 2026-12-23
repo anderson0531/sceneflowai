@@ -138,7 +138,7 @@ export function IntelligentRetakeDialog({
       await onSubmitOmniEdit(trimmed, omniEditResolution)
       onOpenChange(false)
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Omni clip edit failed')
+      toast.error(error instanceof Error ? error.message : 'Clip Director update failed')
     } finally {
       setIsSubmitting(false)
     }
@@ -289,7 +289,7 @@ export function IntelligentRetakeDialog({
                     : 'bg-slate-800/70 text-slate-300 hover:bg-slate-800'
                 }`}
               >
-                Edit Existing Take (Omni)
+                Clip Director (Revise Take)
               </button>
               <button
                 type="button"
@@ -488,12 +488,12 @@ export function IntelligentRetakeDialog({
               {isSubmitting ? (
                 <>
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  Editing clip…
+                  Directing clip…
                 </>
               ) : (
                 <>
                   <Wand2 className="mr-2 h-4 w-4" />
-                  Apply Omni Edit
+                  Apply Clip Direction
                 </>
               )}
             </Button>

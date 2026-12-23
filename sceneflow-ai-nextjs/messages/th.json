@@ -942,13 +942,13 @@
               },
               {
                 "icon": "videoAgent",
-                "title": "Clips Agent (Omni 1.2 Flash 10 วินาที & F2V)",
-                "description": "เมื่ออนุมัติ Pre-Vis แล้ว Clips Agent จะเรนเดอร์คลิปเคลื่อนไหวความคมชัดสูง — รองรับทั้ง Google Omni 1.2 Flash (10 วินาที) แบบ Reference-to-Video ที่ผูกโทเคน `person [N]`, `location [N]` และ `prop [N]` คู่กับภาพชุดตัวละคร PiP รวมถึงโหมด Frame-to-Video (`F2V`) และระบบตรวจความปลอดภัยล่วงหน้าอัตโนมัติ",
-                "screenshot": "Clips Agent — คลิปวิดีโอ Google Omni 1.2 Flash 10 วินาที แบบ Reference-to-Video และ F2V",
+                "title": "Clips Agent (Reference & F2V)",
+                "description": "เมื่ออนุมัติ Pre-Vis แล้ว Clips Agent จะเรนเดอร์คลิปเคลื่อนไหวความคมชัดสูง — รองรับทั้งคลิปแบบ Reference-to-Video มัลติโมดัล ที่ผูกโทเคน `person [N]`, `location [N]` และ `prop [N]` คู่กับภาพชุดตัวละคร PiP รวมถึงโหมด Frame-to-Video (`F2V`) และระบบตรวจความปลอดภัยล่วงหน้าอัตโนมัติ",
+                "screenshot": "Clips Agent — คลิปวิดีโอแบบ Reference-to-Video และ F2V",
                 "learnMore": {
                   "items": [
                     {
-                      "title": "Google Omni 1.2 Flash (10 วินาที) Reference-to-Video",
+                      "title": "คลิป Reference-to-Video มัลติโมดัล",
                       "description": "ผูกภาพอ้างอิงบุคคล สถานที่ และพร็อพ พร้อมภาพชุดแต่งกายรายช็อตแบบ PiP เข้าเป็นบล็อกภาพยนตร์ต่อเนื่องยาว 10 วินาที"
                     },
                     {
@@ -2313,7 +2313,7 @@
           "tabLabel": "ซีรีส์หลายตอนและแอนิเมชัน 3D",
           "badge": "IP หลายตอน · ล็อกงานศิลป์และนักแสดงต่อเนื่อง",
           "headline": "บริหารคัมภีร์โชว์รันเนอร์ครบวงจรตั้งแต่ตอนที่ 1 จนจบซีซัน",
-          "description": "วางโครงเรื่องระดับซีซัน ตรึงสไตล์ภาพสมจริงหรือแอนิเมชัน 3D เฉพาะตัวให้ตรงกันทุกตอน กำกับบีตสตอรี่บอร์ดและคีย์เฟรม พร้อมเรนเดอร์คลิปภาพยนตร์ 10 วินาทีด้วย Omni 1.2 Flash",
+          "description": "วางโครงเรื่องระดับซีซัน ตรึงสไตล์ภาพสมจริงหรือแอนิเมชัน 3D เฉพาะตัวให้ตรงกันทุกตอน กำกับบีตสตอรี่บอร์ดและคีย์เฟรม พร้อมเรนเดอร์คลิปภาพยนตร์คุณภาพระดับโรงภาพยนตร์",
           "featureIcons": [
             "newSeries",
             "seriesReview",

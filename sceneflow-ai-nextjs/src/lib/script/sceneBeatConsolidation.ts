@@ -258,7 +258,7 @@ export function analyzeScriptFor15sConsolidation(
 export function buildDefault15sConsolidationInstruction(
   analysis: Pick<Scene15sConsolidationAnalysis, 'currentBeatCount' | 'targetBeats'>
 ): string {
-  return `Consolidate this scene's ${analysis.currentBeatCount} legacy ~10s beats into ~${analysis.targetBeats} cohesive ${AVG_BEAT_SECONDS}-second Omni 1.2 Flash shots while preserving 100% of spoken dialogue, speaker turns, and plot progression. Absorb standalone speaker micro-action beats into adjacent dialogue beats' blocking and merge fragmented micro-action cuts into continuous single-shot moments.`
+  return `Consolidate this scene's ${analysis.currentBeatCount} legacy ~10s beats into ~${analysis.targetBeats} cohesive ${AVG_BEAT_SECONDS}-second shots while preserving 100% of spoken dialogue, speaker turns, and plot progression. Absorb standalone speaker micro-action beats into adjacent dialogue beats' blocking and merge fragmented micro-action cuts into continuous single-shot moments.`
 }
 
 /**
@@ -271,7 +271,7 @@ export function build15sBeatConsolidationPromptBlock(params: {
   maxBeats?: number
 }): string {
   const maxBeats = params.maxBeats ?? MAX_BEATS_PER_SCENE
-  return `15-SECOND BEAT CONSOLIDATION MODE (OMNI 1.2 FLASH — MANDATORY):
+  return `15-SECOND BEAT CONSOLIDATION MODE (MANDATORY):
 • You are refactoring a legacy ~8–10s beat scene (${params.currentBeatCount} beats) into cohesive ${AVG_BEAT_SECONDS}-second cinematic shots (target ~${params.targetBeats} beats, planning standard ~${TARGET_BEATS_PER_SCENE} beats per ~2.5-min scene).
 • BEAT REDUCTION IS EXPECTED AND REQUIRED: Do NOT preserve the legacy ${params.currentBeatCount}-beat count. Consolidate down toward ~${params.targetBeats} beats${params.currentBeatCount > maxBeats ? ` (and stay at or under ${maxBeats} beats whenever dialogue turns allow so this scene remains intact without splitting)` : ''}.
 • 100% DIALOGUE & STORY FIDELITY (NON-NEGOTIABLE):

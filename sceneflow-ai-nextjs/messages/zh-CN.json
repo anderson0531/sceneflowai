@@ -942,13 +942,13 @@
               },
               {
                 "icon": "videoAgent",
-                "title": "Clips Agent 视频智能体（Omni 1.2 Flash 10s 与 F2V）",
-                "description": "当 Pre-Vis 预演获批后，Clips Agent 即刻渲染高保真动态视频——支持 Google Omni 1.2 Flash（10 秒）多模态参考生视频（精准绑定 `person [N]`、`location [N]`、`prop [N]` 独立标识与画中画服装双联图），以及首尾帧图生视频（`F2V`）锚点与自动安全预检。",
-                "screenshot": "Clips Agent — Google Omni 1.2 Flash 10 秒多模态参考生视频与 F2V 首尾帧动态片段",
+                "title": "Clips Agent 视频智能体（参考生视频与 F2V）",
+                "description": "当 Pre-Vis 预演获批后，Clips Agent 即刻渲染高保真动态视频——支持多模态参考生视频（精准绑定 `person [N]`、`location [N]`、`prop [N]` 独立标识与画中画服装双联图），以及首尾帧图生视频（`F2V`）锚点与自动安全预检。",
+                "screenshot": "Clips Agent — 多模态参考生视频与 F2V 首尾帧动态片段",
                 "learnMore": {
                   "items": [
                     {
-                      "title": "Google Omni 1.2 Flash（10 秒）多模态参考生视频",
+                      "title": "多模态参考生视频",
                       "description": "将精确的人物、场景与道具参考图及逐镜头画中画（PiP）服装双联图绑定为连贯的 10 秒电影级镜头块。"
                     },
                     {
@@ -2309,7 +2309,7 @@
           "tabLabel": "多集剧集与风格化 3D 动画",
           "badge": "多集原创 IP · 锁定美术与角色连续性",
           "headline": "从第 1 集试播集到季终集全程统御剧集主创圣经",
-          "description": "搭建多集整季故事弧线，跨集冻结写实电影感或风格化 3D 美术设定，精准执导故事板节拍与关键帧，并渲染 Omni 1.2 Flash 10 秒院线级视频镜头。",
+          "description": "搭建多集整季故事弧线，跨集冻结写实电影感或风格化 3D 美术设定，精准执导故事板节拍与关键帧，并渲染院线级动态视频镜头。",
           "featureIcons": [
             "newSeries",
             "seriesReview",

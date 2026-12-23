@@ -69,7 +69,7 @@ export function StoryboardQualityToggle<T extends QualityToggleValue = Storyboar
             disabled={optionDisabled}
             title={
               option === 'preview' && previewDisabled
-                ? '360p preview is only available in Standard (Google Omni) mode'
+                ? '360p preview is only available in Standard mode'
                 : option === 'preview'
                   ? 'Ultra-fast 360p preview (~70 cr / 15s) — upscale approved takes to 720p/1080p'
                   : undefined

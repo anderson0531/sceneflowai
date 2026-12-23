@@ -942,13 +942,13 @@
               },
               {
                 "icon": "videoAgent",
-                "title": "El Clips Agent (Omni 1.2 Flash 10s y F2V)",
-                "description": "Una vez aprobado el Pre-Vis, Clips Agent renderiza clips de movimiento de alta fidelidad — incluyendo clips multimodales Reference-to-Video con Google Omni 1.2 Flash (10s) que vinculan tokens discretos `person [N]`, `location [N]` y `prop [N]` junto a dípticos PiP de vestuario, además de anclajes Frame-to-Video (`F2V`) y verificaciones automáticas de seguridad.",
-                "screenshot": "El Clips Agent — Google Omni 1.2 Flash 10s Reference-to-Video multimodal y clips de movimiento F2V",
+                "title": "El Clips Agent (Referencia y F2V)",
+                "description": "Una vez aprobado el Pre-Vis, Clips Agent renderiza clips de movimiento de alta fidelidad — incluyendo clips multimodales Reference-to-Video que vinculan tokens discretos `person [N]`, `location [N]` y `prop [N]` junto a dípticos PiP de vestuario, además de anclajes Frame-to-Video (`F2V`) y verificaciones automáticas de seguridad.",
+                "screenshot": "El Clips Agent — Reference-to-Video multimodal y clips de movimiento F2V",
                 "learnMore": {
                   "items": [
                     {
-                      "title": "Google Omni 1.2 Flash (10s) — Referencia a Video",
+                      "title": "Referencia a Video multimodal",
                       "description": "Vincula imágenes exactas de persona, locación y utilería junto con dípticos PiP de vestuario por plano en bloques cinematográficos continuos de 10 segundos."
                     },
                     {
@@ -2309,7 +2309,7 @@
           "tabLabel": "Series Episódicas y Animación 3D",
           "badge": "IP Multiepisodio · Arte y Elenco Bloqueados",
           "headline": "Dirige una Biblia de Showrunner Completa desde el Piloto hasta el Final de Temporada",
-          "description": "Construye arcos de temporada multiepisodio, congela dirección de arte fotorrealista o animación 3D estilizada en cada entrega, dirige beats y fotogramas clave y renderiza clips de cine de 10s con Omni 1.2 Flash.",
+          "description": "Construye arcos de temporada multiepisodio, congela dirección de arte fotorrealista o animación 3D estilizada en cada entrega, dirige beats y fotogramas clave y renderiza clips de cine de alta calidad.",
           "featureIcons": [
             "newSeries",
             "seriesReview",

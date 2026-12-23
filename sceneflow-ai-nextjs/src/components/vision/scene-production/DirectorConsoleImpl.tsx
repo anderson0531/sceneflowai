@@ -2896,7 +2896,7 @@ export function DirectorConsoleRoot({
       const { toast } = await import('sonner')
 
       setUpscalingClipId(segment.segmentId)
-      toast.loading(`Upscaling Shot ${shotNum} (${sourceResolution} → ${label}) with Omni 1.2…`, {
+      toast.loading(`Upscaling Shot ${shotNum} (${sourceResolution} → ${label})…`, {
         id: toastId,
       })
 
@@ -2975,7 +2975,7 @@ export function DirectorConsoleRoot({
       const { toast } = await import('sonner')
 
       setEditingClipId(segment.segmentId)
-      toast.loading(`Editing Shot ${shotNum} with Omni 1.2 (${payload.resolution})…`, {
+      toast.loading(`Clip Director: updating Shot ${shotNum} (${payload.resolution})…`, {
         id: toastId,
       })
 
@@ -3000,16 +3000,16 @@ export function DirectorConsoleRoot({
         })
         const data = await res.json()
         if (!res.ok || !data?.take) {
-          throw new Error(data?.error || `Clip edit failed (${res.status})`)
+          throw new Error(data?.error || `Clip Director failed (${res.status})`)
         }
         applyAppendedTakeLocally(segment.segmentId, data.take, isLangStream ? language : undefined)
         void refreshCredits()
         toast.success(
-          `Shot ${shotNum} edited (${payload.resolution}${data.creditsCharged ? ` · ${data.creditsCharged} cr` : ''})`,
+          `Shot ${shotNum} updated via Clip Director (${payload.resolution}${data.creditsCharged ? ` · ${data.creditsCharged} cr` : ''})`,
           { id: toastId }
         )
       } catch (err) {
-        const msg = err instanceof Error ? err.message : 'Failed to edit clip'
+        const msg = err instanceof Error ? err.message : 'Failed to apply clip direction'
         toast.error(msg, { id: toastId })
         throw err
       } finally {

@@ -224,7 +224,7 @@ export async function POST(
       ...(body.thumbnailUrl ? { thumbnailUrl: body.thumbnailUrl } : {}),
       durationSec: measuredDuration,
       status: 'COMPLETE',
-      notes: `Omni Edit (${resolvedEditMode === 'stateful' ? 'chained' : 'video input'}): ${instruction.slice(0, 120)}`,
+      notes: `Clip Director (${resolvedEditMode === 'stateful' ? 'linked take' : 'source clip'}): ${instruction.slice(0, 120)}`,
       prompt: body.prompt?.trim()
         ? `${body.prompt.trim()}\n[Edit] ${instruction}`
         : instruction,

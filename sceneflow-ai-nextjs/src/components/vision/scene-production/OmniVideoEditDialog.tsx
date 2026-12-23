@@ -147,7 +147,7 @@ export function OmniVideoEditDialog({
   const handleSubmit = async () => {
     const trimmed = instruction.trim()
     if (!trimmed) {
-      toast.error('Describe what you want to change in this clip.')
+      toast.error('Describe the revision you want to direct on this clip.')
       return
     }
     setIsSubmitting(true)
@@ -155,7 +155,7 @@ export function OmniVideoEditDialog({
       await onSubmitEdit({ instruction: trimmed, resolution })
       onOpenChange(false)
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Failed to edit clip')
+      toast.error(error instanceof Error ? error.message : 'Failed to apply clip direction')
     } finally {
       setIsSubmitting(false)
     }
@@ -171,7 +171,7 @@ export function OmniVideoEditDialog({
             </div>
             <div className="space-y-1 text-left">
               <DialogTitle className="flex flex-wrap items-center gap-2 text-lg text-white">
-                <span>Edit Clip (Omni 1.2)</span>
+                <span>Clip Director</span>
                 <Badge
                   variant="outline"
                   className={cn(
@@ -184,19 +184,19 @@ export function OmniVideoEditDialog({
                   {hasFreshInteractionRef ? (
                     <>
                       <Link2 className="mr-1 h-3 w-3" />
-                      Stateful Chain
+                      Linked Take
                     </>
                   ) : (
                     <>
                       <Upload className="mr-1 h-3 w-3" />
-                      Video Input
+                      Source Clip
                     </>
                   )}
                 </Badge>
               </DialogTitle>
               <DialogDescription className="text-xs text-slate-400">
-                Modify this rendered clip directly with natural language — fix anomalies, change
-                lighting, restyle decor, or swap props without rerolling camera motion and blocking.
+                Direct targeted revisions on this rendered clip — fix anomalies, shift lighting,
+                restyle decor, or refine props while preserving camera motion and blocking.
               </DialogDescription>
             </div>
           </div>
@@ -239,7 +239,7 @@ export function OmniVideoEditDialog({
 
         <div className="space-y-2">
           <label className="text-xs font-medium text-slate-300">
-            Natural-language edit instruction
+            Clip direction note
           </label>
           <DictationTextarea
             value={instruction}
@@ -305,12 +305,12 @@ export function OmniVideoEditDialog({
             {isSubmitting ? (
               <>
                 <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                Editing clip…
+                Directing clip…
               </>
             ) : (
               <>
                 <Sparkles className="mr-2 h-4 w-4" />
-                Apply Edit (~{creditEstimate} cr)
+                Apply Direction (~{creditEstimate} cr)
               </>
             )}
           </Button>

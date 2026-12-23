@@ -2870,7 +2870,7 @@ export default function ScriptReviewModal({
                                     })
                                   }}
                                   className="rounded px-2 py-1 text-[11px] font-medium bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-400/40 text-cyan-200 disabled:opacity-40 transition-colors"
-                                  title={`Consolidate ${consolidationSummary.candidateCount} legacy scene(s) (>12 beats) into cohesive 15s Omni shots (~${consolidationSummary.estimatedBeatsSaved} fewer clips while keeping all dialogue & plot)`}
+                                  title={`Consolidate ${consolidationSummary.candidateCount} legacy scene(s) (>12 beats) into cohesive 15s shots (~${consolidationSummary.estimatedBeatsSaved} fewer clips while keeping all dialogue & plot)`}
                                 >
                                   Consolidate for 15s ({consolidationSummary.candidateCount} scenes · −{consolidationSummary.estimatedBeatsSaved} shots)
                                 </button>
@@ -2929,7 +2929,7 @@ export default function ScriptReviewModal({
                                 </label>
                                 <label
                                   className="inline-flex items-center gap-2 cursor-pointer text-cyan-200"
-                                  title="Relax the beat-count floor and merge legacy ~10s micro-beats into cohesive 15s Omni shots while keeping 100% of dialogue and plot"
+                                  title="Relax the beat-count floor and merge legacy ~10s micro-beats into cohesive 15s shots while keeping 100% of dialogue and plot"
                                 >
                                   <Checkbox
                                     checked={consolidateFor15s}
@@ -2942,7 +2942,7 @@ export default function ScriptReviewModal({
                                     }}
                                     disabled={isRunningPreVisPrep}
                                   />
-                                  <span>Consolidate beats for 15s Omni pacing</span>
+                                  <span>Consolidate beats for 15s pacing</span>
                                 </label>
                                 <label className="inline-flex items-center gap-2 cursor-pointer text-slate-200">
                                   <Checkbox

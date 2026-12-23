@@ -942,13 +942,13 @@
               },
               {
                 "icon": "videoAgent",
-                "title": "The Clips Agent (Omni 1.2 Flash 10s & F2V)",
-                "description": "Once Pre-Vis is approved, the Clips Agent renders high-fidelity motion clips—including Google Omni 1.2 Flash (10s) multimodal Reference-to-Video clips that bind discrete `person [N]`, `location [N]`, and `prop [N]` tokens alongside PiP wardrobe diptychs, plus Frame-to-Video (`F2V`) start/end anchors and automated safety pre-flight checks.",
-                "screenshot": "The Clips Agent — Google Omni 1.2 Flash 10s multimodal Reference-to-Video and F2V motion clips",
+                "title": "The Clips Agent (Reference & F2V)",
+                "description": "Once Pre-Vis is approved, the Clips Agent renders high-fidelity motion clips—including multimodal Reference-to-Video clips that bind discrete `person [N]`, `location [N]`, and `prop [N]` tokens alongside PiP wardrobe diptychs, plus Frame-to-Video (`F2V`) start/end anchors and automated safety pre-flight checks.",
+                "screenshot": "The Clips Agent — multimodal Reference-to-Video and F2V motion clips",
                 "learnMore": {
                   "items": [
                     {
-                      "title": "Google Omni 1.2 Flash (10s) Reference-to-Video",
+                      "title": "Multimodal Reference-to-Video",
                       "description": "Binds exact person, location, and prop reference images plus per-shot PiP wardrobe diptychs into continuous 10-second cinema blocks."
                     },
                     {

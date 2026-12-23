@@ -708,7 +708,7 @@ export const STUDIO_LANDING_COPY_ES = {
         badge: 'IP Multiepisodio · Arte y Elenco Bloqueados',
         headline: 'Dirige una Biblia de Showrunner Completa desde el Piloto hasta el Final de Temporada',
         description:
-          'Construye arcos de temporada multiepisodio, congela dirección de arte fotorrealista o animación 3D estilizada en cada entrega, dirige beats y fotogramas clave y renderiza clips de cine de 10s con Omni 1.2 Flash.',
+          'Construye arcos de temporada multiepisodio, congela dirección de arte fotorrealista o animación 3D estilizada en cada entrega, dirige beats y fotogramas clave y renderiza clips de cine de alta calidad.',
         featureIcons: [
           'newSeries',
           'seriesReview',

@@ -276,6 +276,7 @@ describe('Omni 1.2 Flash — Upscale, Natural Language Edit, 360p Preview & Synt
       const gallery = readSource('src/components/vision/scene-production/BeatVideoGallery.tsx')
       const consoleSrc = readSource('src/components/vision/scene-production/DirectorConsoleImpl.tsx')
       const retakeDialog = readSource('src/components/vision/scene-production/IntelligentRetakeDialog.tsx')
+      const clipDirectorDialog = readSource('src/components/vision/scene-production/OmniVideoEditDialog.tsx')
 
       expect(upscaleRoute).toContain('upscaleVideoWithOmni')
       expect(upscaleRoute).toContain('appendTakeToProductionSceneFast')
@@ -292,14 +293,18 @@ describe('Omni 1.2 Flash — Upscale, Natural Language Edit, 360p Preview & Synt
       expect(gallery).toContain('onUpscaleClip')
       expect(gallery).toContain('onEditClip')
       expect(gallery).toContain('Upscale ${opt.label}')
-      expect(gallery).toContain('Edit clip')
+      expect(gallery).toContain('Clip Director')
+      expect(gallery).not.toContain('Omni 1.2')
+
+      expect(clipDirectorDialog).toContain('<span>Clip Director</span>')
+      expect(clipDirectorDialog).not.toContain('Omni 1.2')
 
       expect(consoleSrc).toContain('handleUpscaleClip')
       expect(consoleSrc).toContain('handleEditClipSubmit')
       expect(consoleSrc).toContain('OmniVideoEditDialog')
       expect(consoleSrc).toContain('previewLabel="360p"')
 
-      expect(retakeDialog).toContain('Edit Existing Take (Omni)')
+      expect(retakeDialog).toContain('Clip Director (Revise Take)')
       expect(retakeDialog).toContain('onSubmitOmniEdit')
     })
   })

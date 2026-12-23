@@ -696,7 +696,7 @@ export const STUDIO_LANDING_COPY_ZH_CN = {
         badge: '多集原创 IP · 锁定美术与角色连续性',
         headline: '从第 1 集试播集到季终集全程统御剧集主创圣经',
         description:
-          '搭建多集整季故事弧线，跨集冻结写实电影感或风格化 3D 美术设定，精准执导故事板节拍与关键帧，并渲染 Omni 1.2 Flash 10 秒院线级视频镜头。',
+          '搭建多集整季故事弧线，跨集冻结写实电影感或风格化 3D 美术设定，精准执导故事板节拍与关键帧，并渲染院线级动态视频镜头。',
         featureIcons: [
           'newSeries',
           'seriesReview',

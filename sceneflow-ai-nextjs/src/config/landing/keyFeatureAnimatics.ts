@@ -65,7 +65,7 @@ export const KEY_FEATURE_SUITES: readonly KeyFeatureSuiteDefinition[] = [
   },
   {
     id: 'keyframes-clips-flowdirector',
-    title: 'Keyframes, Animatic, Omni 1.2 Clips, FlowDirector & Agents',
+    title: 'Keyframes, Animatic, Motion Clips, FlowDirector & Agents',
     featureIcons: [
       'stillsWorkbench',
       'animatic',

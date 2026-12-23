@@ -792,7 +792,7 @@ export function SceneEditorModal({
                   <div>
                     <h4 className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-1 flex items-center gap-1.5">
                       <Layers className="w-4 h-4 text-cyan-500" />
-                      15s Beat Consolidation (Omni 1.2 Flash)
+                      15s Beat Consolidation
                     </h4>
                     <p className="text-xs text-gray-500 dark:text-gray-400">
                       Refactor legacy ~10s beats into cohesive 15-second shots by absorbing standalone speaker micro-actions into dialogue beats and merging adjacent micro-cuts — keeping 100% of spoken dialogue and plot turns.

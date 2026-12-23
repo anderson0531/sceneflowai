@@ -172,9 +172,9 @@ interface BeatVideoGalleryProps {
   onDirectVideo?: (segment: SceneSegment) => void
   /** Open Direct Beat so beat direction stays the source of the still and clip prompts. */
   onDirectBeat?: (beatId: string, options?: { safety?: boolean }) => void
-  /** Edit a completed clip with Omni 1.2 natural-language video editing. */
+  /** Open Clip Director to direct targeted revisions on a completed clip. */
   onEditClip?: (segment: SceneSegment) => void
-  /** Upscale a completed 360p/720p/1080p clip via Omni 1.2 standalone upscale. */
+  /** Upscale a completed 360p/720p/1080p clip to a higher resolution. */
   onUpscaleClip?: (segment: SceneSegment, targetResolution: '720p' | '1080p' | '4k') => void
   upscalingClipId?: string | null
   editingClipId?: string | null
@@ -979,7 +979,7 @@ export function BeatVideoGallery({
                             event.stopPropagation()
                             onEditClip(previewSegment)
                           }}
-                          aria-label="Edit clip with Omni 1.2"
+                          aria-label="Clip Director"
                           className="flex h-9 w-9 items-center justify-center rounded-full bg-cyan-600/90 text-white shadow transition-colors hover:bg-cyan-500 disabled:opacity-50"
                         >
                           {isEditingPreview ? (
@@ -990,7 +990,7 @@ export function BeatVideoGallery({
                         </button>
                       </TooltipTrigger>
                       <TooltipContent side="bottom" className="text-xs">
-                        Edit clip (Omni 1.2 natural language)
+                        Clip Director
                       </TooltipContent>
                     </Tooltip>
                   )}
@@ -1464,7 +1464,7 @@ export function BeatVideoGallery({
                         isUpscalingPreview ||
                         generatingClipId === previewSegment.segmentId
                       }
-                      title="Edit this clip with natural language using Omni 1.2 Flash (preserves camera & blocking)"
+                      title="Clip Director: direct targeted revisions on this rendered clip while preserving camera & blocking"
                       onClick={() => onEditClip(previewSegment)}
                     >
                       {isEditingPreview ? (
@@ -1472,7 +1472,7 @@ export function BeatVideoGallery({
                       ) : (
                         <Wand2 className="mr-1 h-3 w-3" />
                       )}
-                      {isEditingPreview ? 'Editing…' : 'Edit clip'}
+                      {isEditingPreview ? 'Directing…' : 'Clip Director'}
                     </Button>
                   )}
                   {previewSegment && onUpscaleClip && upscaleOptions.length > 0 && (

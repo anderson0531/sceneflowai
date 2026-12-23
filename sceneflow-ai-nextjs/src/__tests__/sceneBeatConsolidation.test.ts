@@ -271,7 +271,8 @@ describe('sceneBeatConsolidation', () => {
       path.join(process.cwd(), 'src/components/vision/SceneEditorModalV2.tsx'),
       'utf8'
     )
-    expect(editorSrc).toContain('15s Beat Consolidation (Omni 1.2 Flash)')
+    expect(editorSrc).toContain('15s Beat Consolidation')
+    expect(editorSrc).not.toContain('(Omni 1.2 Flash)')
     expect(editorSrc).toContain('consolidateFor15s')
     expect(editorSrc).not.toContain('past 30 shots')
     expect(editorSrc).toContain('past {MAX_BEATS_PER_SCENE} shots')
@@ -282,7 +283,7 @@ describe('sceneBeatConsolidation', () => {
     )
     expect(reviewModalSrc).toContain('build15sConsolidationRevisionGroups')
     expect(reviewModalSrc).toContain('Consolidate for 15s')
-    expect(reviewModalSrc).toContain('Consolidate beats for 15s Omni pacing')
+    expect(reviewModalSrc).toContain('Consolidate beats for 15s pacing')
   })
 
   it('bounds Scene Director DB context, total LLM deadline, and compact beatDirection preservation to avoid 300s 504 timeouts', async () => {
