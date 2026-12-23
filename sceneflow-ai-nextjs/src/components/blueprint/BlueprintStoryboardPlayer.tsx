@@ -1,6 +1,7 @@
 'use client'
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import {
   Clock,
   Film,
@@ -91,9 +92,13 @@ export interface BlueprintStoryboardPlayerProps {
   title: string
   genre?: string
   variant?: Record<string, unknown> | null
+  /** Original untranslated treatment so default music stays matched to the story across UI languages. */
+  sourceTreatment?: Record<string, unknown> | null
   heroImageUrl?: string
   beats: Array<Record<string, unknown>>
   initialChapterIndex?: number
+  /** Open directly in full-screen image mode (e.g. when clicking Full Screen on a chapter image). */
+  initialFullscreen?: boolean
   language: string
   onLanguageChange: (code: string) => void
   /** Pre-generated chapter audio map (used in 'share' mode). */
@@ -119,9 +124,11 @@ export function BlueprintStoryboardPlayer({
   title,
   genre,
   variant,
+  sourceTreatment,
   heroImageUrl,
   beats: rawBeats,
   initialChapterIndex = 0,
+  initialFullscreen = false,
   language,
   onLanguageChange,
   beatAudioMap,
@@ -145,6 +152,7 @@ export function BlueprintStoryboardPlayer({
   const [selectedMusicMoodOverride, setSelectedMusicMoodOverride] = useState<ChapterMusicMood | null>(null)
   const [showCaptions, setShowCaptions] = useState(true)
   const [isFullscreen, setIsFullscreen] = useState(false)
+  const [mounted, setMounted] = useState(false)
   const [fsControlsVisible, setFsControlsVisible] = useState(true)
   const fsHideTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const [currentTimeSec, setCurrentTimeSec] = useState(0)
@@ -324,6 +332,10 @@ export function BlueprintStoryboardPlayer({
   const playRequestSeqRef = useRef(0)
 
   useEffect(() => {
+    setMounted(true)
+  }, [])
+
+  useEffect(() => {
     isPlayingRef.current = isPlaying
   }, [isPlaying])
 
@@ -331,10 +343,19 @@ export function BlueprintStoryboardPlayer({
     () =>
       resolveShareChapterMusicSource({
         chapterMusicUrl: selectedMusicMoodOverride ? undefined : chapterMusicUrl,
-        chapterMusicMood: selectedMusicMoodOverride ?? chapterMusicMood,
-        treatment: variant ?? { title, genre },
+        chapterMusicMood,
+        explicitMoodOverride: selectedMusicMoodOverride,
+        treatment: sourceTreatment ?? variant ?? { title, genre },
       }),
-    [chapterMusicUrl, chapterMusicMood, selectedMusicMoodOverride, variant, title, genre]
+    [
+      chapterMusicUrl,
+      chapterMusicMood,
+      selectedMusicMoodOverride,
+      sourceTreatment,
+      variant,
+      title,
+      genre,
+    ]
   )
 
   const chapterEmotionProfiles = useMemo(
@@ -720,20 +741,41 @@ export function BlueprintStoryboardPlayer({
     ]
   )
 
+  const exitNativeFullscreenIfActive = useCallback(() => {
+    if (typeof document === 'undefined') return
+    const doc = document as Document & {
+      webkitFullscreenElement?: Element | null
+      webkitExitFullscreen?: () => Promise<void> | void
+    }
+    try {
+      if (doc.fullscreenElement && doc.exitFullscreen) {
+        void doc.exitFullscreen()
+      } else if (doc.webkitFullscreenElement && doc.webkitExitFullscreen) {
+        void doc.webkitExitFullscreen()
+      }
+    } catch {
+      /* ignore fullscreen exit error */
+    }
+  }, [])
+
   // Reset and auto-start when opening the player modal
   useEffect(() => {
     if (!open) {
       stopAllPlayback()
+      setIsFullscreen(false)
+      exitNativeFullscreenIfActive()
       return
     }
+    setSelectedMusicMoodOverride(null)
+    setIsFullscreen(Boolean(initialFullscreen))
     const clamped = Math.max(0, Math.min(initialChapterIndex, Math.max(0, totalChapters - 1)))
     setCurrentIndex(clamped)
     if (totalChapters > 0) {
       void playChapterAtIndex(clamped)
     }
-    // Only trigger on open/initialChapterIndex transition
+    // Only trigger on open/initialChapterIndex/initialFullscreen transition
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, initialChapterIndex])
+  }, [open, initialChapterIndex, initialFullscreen])
 
   // Reload active chapter cleanly when switching language while player is open
   const prevLangRef = useRef(language)
@@ -1005,7 +1047,7 @@ export function BlueprintStoryboardPlayer({
   const hasPrev = currentIndex > 0
   const hasNext = currentIndex < totalChapters - 1
 
-  return (
+  const playerContent = (
     <div
       ref={containerRef}
       dir={textDirection}
@@ -1015,8 +1057,10 @@ export function BlueprintStoryboardPlayer({
       onMouseMove={isFullscreen ? revealFsControls : undefined}
       onTouchStart={isFullscreen ? revealFsControls : undefined}
       className={cn(
-        'fixed inset-0 z-50 flex flex-col text-slate-100',
-        isFullscreen ? 'bg-black' : 'bg-slate-950/95 backdrop-blur-md'
+        'fixed inset-0 z-[100] flex flex-col text-slate-100',
+        isFullscreen
+          ? 'w-screen h-[100dvh] bg-black overflow-hidden'
+          : 'bg-slate-950/95 backdrop-blur-md'
       )}
     >
       <style>{KEN_BURNS_KEYFRAMES_CSS}</style>
@@ -1085,11 +1129,14 @@ export function BlueprintStoryboardPlayer({
           <button
             type="button"
             onClick={() => void handleToggleFullscreen()}
-            className="inline-flex items-center justify-center rounded-lg border border-slate-700/80 bg-slate-900/80 hover:bg-slate-800 p-1.5 text-slate-300 hover:text-white transition"
-            title={isFullscreen ? uiCopy.exitFullscreen : uiCopy.fullscreen}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700/80 bg-slate-900/80 hover:border-cyan-500/50 hover:bg-slate-800 px-2.5 py-1.5 text-xs font-medium text-slate-200 hover:text-white transition"
+            title={`${isFullscreen ? uiCopy.exitFullscreen : uiCopy.fullscreen} (F)`}
             aria-label={isFullscreen ? uiCopy.exitFullscreen : uiCopy.fullscreen}
           >
-            {isFullscreen ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}
+            {isFullscreen ? <Minimize2 className="h-3.5 w-3.5" /> : <Maximize2 className="h-3.5 w-3.5" />}
+            <span className="hidden sm:inline">
+              {isFullscreen ? uiCopy.exitFullscreen : uiCopy.fullscreen}
+            </span>
           </button>
 
           <button
@@ -1125,10 +1172,11 @@ export function BlueprintStoryboardPlayer({
           {/* Cinema Still Frame with Ken Burns Pan & Zoom */}
           <div
             data-fullscreen-frame={isFullscreen ? 'true' : 'false'}
+            onDoubleClick={() => void handleToggleFullscreen()}
             className={cn(
-              'relative overflow-hidden bg-black',
+              'group relative overflow-hidden bg-black',
               isFullscreen
-                ? 'w-full h-full'
+                ? 'fixed inset-0 w-screen h-[100dvh]'
                 : 'w-full aspect-[16/9] rounded-xl border border-slate-700/70 bg-slate-900 shadow-2xl shadow-black/70'
             )}
           >
@@ -1242,6 +1290,21 @@ export function BlueprintStoryboardPlayer({
                   </span>
                 </button>
               </div>
+            ) : null}
+
+            {/* Corner Full Screen button directly on the storyboard image when not in fullscreen */}
+            {!isFullscreen ? (
+              <button
+                type="button"
+                data-testid="storyboard-image-fullscreen-btn"
+                onClick={() => void handleToggleFullscreen()}
+                className="absolute bottom-3 right-3 inline-flex items-center gap-1.5 rounded-lg bg-black/70 hover:bg-black/90 backdrop-blur-md border border-white/20 px-2.5 py-1.5 text-xs font-medium text-white shadow-lg transition opacity-90 sm:opacity-75 sm:group-hover:opacity-100 focus:opacity-100"
+                title={`${uiCopy.fullscreen} (F)`}
+                aria-label={uiCopy.fullscreen}
+              >
+                <Maximize2 className="h-3.5 w-3.5" />
+                <span>{uiCopy.fullscreen}</span>
+              </button>
             ) : null}
 
             {/* Auto-hiding floating transport overlay in fullscreen mode (no caption) */}
@@ -1582,7 +1645,7 @@ export function BlueprintStoryboardPlayer({
               </button>
             </div>
 
-            {/* Right: Captions Toggle */}
+            {/* Right: Captions & Full Screen Toggles */}
             <div className="flex items-center gap-1.5">
               <button
                 type="button"
@@ -1598,6 +1661,17 @@ export function BlueprintStoryboardPlayer({
               >
                 <Subtitles className="h-3.5 w-3.5" />
                 <span className="hidden sm:inline">{uiCopy.captions}</span>
+              </button>
+              <button
+                type="button"
+                data-testid="storyboard-transport-fullscreen-btn"
+                onClick={() => void handleToggleFullscreen()}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-900 hover:border-cyan-500/45 hover:bg-slate-800 px-2.5 py-1.5 text-xs font-medium text-slate-200 hover:text-white transition"
+                title={`${uiCopy.fullscreen} (F)`}
+                aria-label={uiCopy.fullscreen}
+              >
+                <Maximize2 className="h-3.5 w-3.5" />
+                <span className="hidden sm:inline">{uiCopy.fullscreen}</span>
               </button>
             </div>
           </div>
@@ -1669,4 +1743,9 @@ export function BlueprintStoryboardPlayer({
       ) : null}
     </div>
   )
+
+  if (mounted && typeof document !== 'undefined' && document.body) {
+    return createPortal(playerContent, document.body)
+  }
+  return playerContent
 }

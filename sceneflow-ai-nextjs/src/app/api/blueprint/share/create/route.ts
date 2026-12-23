@@ -40,6 +40,7 @@ import {
 import ProducerProfile from '@/models/ProducerProfile'
 import { isDemoProjectId } from '@/lib/demo/uiSandboxProject'
 import { getDemoBlueprintShareToken } from '@/lib/blueprint/demoBlueprintShare'
+import { resolveChapterMusicMood } from '@/lib/blueprint/chapterBackgroundMusic'
 
 export const runtime = 'nodejs'
 export const maxDuration = 300
@@ -96,6 +97,7 @@ function buildSharePayload(
     sectionAudioLanguage: defaultLanguage,
     sectionAudioVoiceId: DEFAULT_BLUEPRINT_GEMINI_VOICE,
     sectionAudioByLanguage: {},
+    chapterMusicMood: resolveChapterMusicMood(body.treatment),
     blueprintAudienceResonance: hideAudienceResonance ? null : arSnapshot ?? null,
   }
 }
@@ -310,6 +312,9 @@ export async function POST(req: NextRequest) {
           },
         }
         nextPayload = invalidateAudioIfTreatmentChanged(prev, syncedTreatment)
+        const syncedMusicMood = resolveChapterMusicMood(syncedTreatment as Record<string, unknown>)
+        const musicMoodChanged =
+          Boolean(prev.chapterMusicMood) && prev.chapterMusicMood !== syncedMusicMood
         nextPayload = {
           ...nextPayload,
           variantId,
@@ -317,6 +322,8 @@ export async function POST(req: NextRequest) {
           heroImageUrl: syncedHeroImageUrl,
           audienceDefinition: audienceDefinition ?? null,
           ownerDisplayName: ownerName,
+          chapterMusicMood: syncedMusicMood,
+          ...(musicMoodChanged ? { chapterMusicUrl: undefined } : {}),
           blueprintAudienceResonance: arSnapshot ?? nextPayload.blueprintAudienceResonance ?? null,
           shareSettings: {
             ...nextPayload.shareSettings,

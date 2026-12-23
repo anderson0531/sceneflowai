@@ -10,6 +10,7 @@ import {
   Image as ImageIcon,
   Loader2,
   MapPin,
+  Maximize2,
   Music,
   Pause,
   Play,
@@ -112,6 +113,7 @@ function normalizeCharacters(variant: Record<string, unknown>) {
 function IllustratedBeatsList({
   beats,
   variant,
+  sourceTreatment,
   beatAudioMap,
   beatTranslationMap,
   chapterMusicUrl,
@@ -124,11 +126,12 @@ function IllustratedBeatsList({
 }: {
   beats: NormalizedReviewBeat[]
   variant: Record<string, unknown>
+  sourceTreatment?: Record<string, unknown> | null
   beatAudioMap?: BlueprintBeatAudioMap
   beatTranslationMap?: Record<string, string>
   chapterMusicUrl?: string
   chapterMusicMood?: string
-  onOpenStoryboardPlayer?: (startIndex: number) => void
+  onOpenStoryboardPlayer?: (startIndex: number, opts?: { fullscreen?: boolean }) => void
   allowTts?: boolean
   audioGenerating?: boolean
   locale?: ClientPortalLocale
@@ -149,9 +152,9 @@ function IllustratedBeatsList({
       resolveShareChapterMusicSource({
         chapterMusicUrl,
         chapterMusicMood,
-        treatment: variant,
+        treatment: sourceTreatment ?? variant,
       }),
-    [chapterMusicUrl, chapterMusicMood, variant]
+    [chapterMusicUrl, chapterMusicMood, sourceTreatment, variant]
   )
 
   useEffect(() => {
@@ -483,6 +486,23 @@ function IllustratedBeatsList({
                       </span>
                     )}
                   </div>
+                  {onOpenStoryboardPlayer ? (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        stopAudio()
+                        onOpenStoryboardPlayer(i, { fullscreen: true })
+                      }}
+                      className="absolute top-3 right-3 inline-flex items-center gap-1 rounded-md bg-black/70 hover:bg-black/90 backdrop-blur-md border border-white/20 px-2 py-1 text-[11px] font-medium text-white transition"
+                      title={getStoryboardPlayerCopy(locale).fullscreen}
+                      aria-label={getStoryboardPlayerCopy(locale).fullscreen}
+                    >
+                      <Maximize2 className="h-3 w-3" />
+                      <span className="hidden sm:inline">
+                        {getStoryboardPlayerCopy(locale).fullscreen}
+                      </span>
+                    </button>
+                  ) : null}
                 </div>
               ) : null}
 
@@ -625,6 +645,7 @@ function IllustratedBeatsList({
 function SectionContent({
   sectionId,
   variant,
+  sourceTreatment,
   omitLoglineInCore,
   omitTitleInCore,
   beatAudioMap,
@@ -640,13 +661,14 @@ function SectionContent({
 }: {
   sectionId: BlueprintFixSection
   variant: Record<string, unknown>
+  sourceTreatment?: Record<string, unknown> | null
   omitLoglineInCore?: boolean
   omitTitleInCore?: boolean
   beatAudioMap?: BlueprintBeatAudioMap
   beatTranslationMap?: Record<string, string>
   chapterMusicUrl?: string
   chapterMusicMood?: string
-  onOpenStoryboardPlayer?: (startIndex: number) => void
+  onOpenStoryboardPlayer?: (startIndex: number, opts?: { fullscreen?: boolean }) => void
   allowTts?: boolean
   audioGenerating?: boolean
   clientMode?: boolean
@@ -888,6 +910,7 @@ function SectionContent({
         <IllustratedBeatsList
           beats={beats}
           variant={variant}
+          sourceTreatment={sourceTreatment}
           beatAudioMap={beatAudioMap}
           beatTranslationMap={beatTranslationMap}
           chapterMusicUrl={chapterMusicUrl}
@@ -990,6 +1013,7 @@ type Props = {
   sectionId: BlueprintFixSection
   title: string
   variant: Record<string, unknown>
+  sourceTreatment?: Record<string, unknown> | null
   expanded: boolean
   onToggle: () => void
   audio?: BlueprintSectionAudioEntry | null
@@ -997,7 +1021,7 @@ type Props = {
   beatTranslationMap?: Record<string, string>
   chapterMusicUrl?: string
   chapterMusicMood?: string
-  onOpenStoryboardPlayer?: (startIndex: number) => void
+  onOpenStoryboardPlayer?: (startIndex: number, opts?: { fullscreen?: boolean }) => void
   audioPlayerStatus?: BlueprintSectionAudioPlayerStatus
   allowTts?: boolean
   clientMode?: boolean
@@ -1015,6 +1039,7 @@ export function BlueprintReviewSection({
   sectionId,
   title,
   variant,
+  sourceTreatment,
   expanded,
   onToggle,
   audio,
@@ -1110,6 +1135,7 @@ export function BlueprintReviewSection({
           <SectionContent
             sectionId={sectionId}
             variant={variant}
+            sourceTreatment={sourceTreatment}
             omitLoglineInCore={omitLoglineInCore}
             omitTitleInCore={omitTitleInCore}
             beatAudioMap={beatAudioMap}

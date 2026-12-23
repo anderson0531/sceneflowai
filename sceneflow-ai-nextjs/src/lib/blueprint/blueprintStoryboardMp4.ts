@@ -32,6 +32,7 @@ import type {
 import type { StoryboardMp4Policy } from '@/lib/producer/producerProfileService'
 import { resolveBeatAudioForLanguage } from '@/lib/blueprint/storyboardPlayerHelpers'
 import { resolveBeatIllustrationUrl } from '@/lib/blueprint/mergeBeatIllustrations'
+import { resolveShareChapterMusicSource } from '@/lib/blueprint/chapterBackgroundMusic'
 import { getAppBaseUrl } from '@/lib/email/resendClient'
 import { sendAutomatedClientPortalEmail } from '@/lib/intake/automatedClientBlueprint'
 
@@ -215,13 +216,23 @@ export function buildBlueprintStoryboardRenderSpec(input: {
 
   const totalDurationSec = Number(cursorSec.toFixed(2))
 
-  // Add subtle background underscore if present on the Blueprint share
-  if (input.payload.chapterMusicUrl && /^https?:\/\//i.test(input.payload.chapterMusicUrl)) {
+  // Add story-matched background underscore at 30% of previous level (0.06 vs 0.20)
+  // so narration remains crisp and effortless to understand.
+  const resolvedMusic = resolveShareChapterMusicSource({
+    chapterMusicUrl: input.payload.chapterMusicUrl,
+    chapterMusicMood: input.payload.chapterMusicMood,
+    treatment,
+  })
+  const musicTrackUrl =
+    resolvedMusic.mode === 'url' && /^https?:\/\//i.test(resolvedMusic.url)
+      ? resolvedMusic.url
+      : null
+  if (musicTrackUrl) {
     audioClips.push({
-      url: input.payload.chapterMusicUrl,
+      url: musicTrackUrl,
       startTime: 0,
       duration: totalDurationSec,
-      volume: 0.2,
+      volume: 0.06,
       type: 'music',
     })
   }
@@ -276,6 +287,8 @@ export async function enqueueBlueprintStoryboardMp4Render(input: {
   payload: BlueprintSessionPayload
   language: string
   origin?: string
+  /** True when initiated by the authenticated Blueprint creator in Studio. */
+  ownerBypass?: boolean
 }): Promise<
   | {
       ok: true
@@ -290,7 +303,15 @@ export async function enqueueBlueprintStoryboardMp4Render(input: {
       access?: StoryboardMp4AccessDecision
     }
 > {
-  const access = resolveStoryboardMp4AccessPolicy(input.payload.shareSettings)
+  const baseAccess = resolveStoryboardMp4AccessPolicy(input.payload.shareSettings)
+  const access: StoryboardMp4AccessDecision = input.ownerBypass
+    ? {
+        ...baseAccess,
+        allowed: true,
+        watermarked: false,
+        unlocked: true,
+      }
+    : baseAccess
   if (!access.allowed) {
     return {
       ok: false,

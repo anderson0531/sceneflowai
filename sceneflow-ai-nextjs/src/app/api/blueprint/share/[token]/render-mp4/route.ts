@@ -1,9 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { sequelize } from '@/config/database'
-import CollabSession from '@/models/CollabSession'
 import RenderJob from '@/models/RenderJob'
-import { resolveBlueprintShareByToken } from '@/lib/blueprint/shareSession'
-import { sessionDbId } from '@/lib/blueprint/shareAuth'
+import { getPayload, resolveBlueprintShareByToken } from '@/lib/blueprint/shareSession'
+import { requireOwnerForSession, sessionDbId } from '@/lib/blueprint/shareAuth'
 import {
   enqueueBlueprintStoryboardMp4Render,
   handleBlueprintStoryboardRenderCallback,
@@ -78,52 +77,51 @@ export async function GET(req: NextRequest, ctx: RouteCtx) {
   }
 }
 
+/**
+ * Creator-only Storyboard 1080p MP4 render trigger.
+ *
+ * Rendering is initiated intentionally by the Blueprint creator in Studio so
+ * share-link viewers cannot trigger Cloud Run FFmpeg jobs. Once rendered, the
+ * completed MP4 download appears automatically on the shared Blueprint screen.
+ */
 export async function POST(req: NextRequest, ctx: RouteCtx) {
   try {
     const { token } = await ctx.params
     await sequelize.authenticate()
 
-    const resolved = await resolveBlueprintShareByToken(token)
-    if (!resolved) {
-      return NextResponse.json({ success: false, error: 'Blueprint session not found' }, { status: 404 })
+    const ownerAuth = await requireOwnerForSession(token)
+    if (!ownerAuth.ok || !ownerAuth.session) {
+      const isNotFound = !ownerAuth.ok && ownerAuth.status === 404
+      return NextResponse.json(
+        {
+          success: false,
+          error: isNotFound
+            ? 'Blueprint session not found'
+            : 'Storyboard MP4 rendering is restricted to the Blueprint creator in Studio.',
+        },
+        { status: isNotFound ? 404 : 403 }
+      )
     }
 
-    const { session, payload } = resolved
+    const session = ownerAuth.session
+    const payload = getPayload(session)
+    if (!payload) {
+      return NextResponse.json({ success: false, error: 'Blueprint session payload missing' }, { status: 404 })
+    }
+
     const body = (await req.json().catch(() => ({}))) as {
       language?: string
-      action?: 'render' | 'unlock_addon'
     }
 
     const lang = (body.language || payload.sectionAudioLanguage || 'en').trim().toLowerCase()
     const origin = new URL(req.url).origin
 
-    // Allow primary customer to confirm standalone Storyboard MP4 add-on unlock when no external checkout URL is forced
-    let effectivePayload = payload
-    if (body.action === 'unlock_addon') {
-      if (resolved.accessRole === 'guest_reviewer') {
-        return NextResponse.json(
-          { success: false, error: 'GUEST_READ_ONLY: Only the primary customer can unlock downloads.' },
-          { status: 403 }
-        )
-      }
-      effectivePayload = {
-        ...payload,
-        shareSettings: {
-          ...(payload.shareSettings || {}),
-          storyboardMp4Unlocked: true,
-        },
-      }
-      await CollabSession.update(
-        { payload: effectivePayload as unknown as Record<string, unknown> },
-        { where: { id: sessionDbId(session) } }
-      )
-    }
-
     const result = await enqueueBlueprintStoryboardMp4Render({
       session,
-      payload: effectivePayload,
+      payload,
       language: lang,
       origin,
+      ownerBypass: true,
     })
 
     if (!result.ok) {

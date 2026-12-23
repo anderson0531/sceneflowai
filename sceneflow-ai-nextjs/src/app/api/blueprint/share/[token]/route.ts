@@ -147,6 +147,8 @@ export async function GET(req: NextRequest, ctx: RouteCtx) {
           : payload.resonanceTranslations || {},
         chapterMusicUrl: payload.chapterMusicUrl,
         chapterMusicMood: payload.chapterMusicMood,
+        storyboardMp4ByLanguage: payload.storyboardMp4ByLanguage || {},
+        continuityReferencePhotos: payload.continuityReferencePhotos || [],
       },
     })
   } catch (e: unknown) {

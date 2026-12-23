@@ -224,88 +224,196 @@ export function getChapterMusicProfile(mood: ChapterMusicMood): ChapterMusicProf
   return CHAPTER_MUSIC_PROFILES[mood] ?? CHAPTER_MUSIC_PROFILES.prestige_drama
 }
 
-/**
- * Infer the most appropriate cinematic underscore mood from a Blueprint
- * treatment's genre, tone, setting, visual style, and intent.
- */
-export function resolveChapterMusicMood(
+function collectText(value: unknown): string {
+  if (typeof value === 'string') return value.trim()
+  if (Array.isArray(value)) {
+    return value
+      .map((item) => {
+        if (typeof item === 'string') return item.trim()
+        if (item && typeof item === 'object') {
+          const rec = item as Record<string, unknown>
+          return [rec.title, rec.intent, rec.synopsis, rec.settingHint, rec.name]
+            .filter((v): v is string => typeof v === 'string' && v.trim().length > 0)
+            .join(' ')
+        }
+        return ''
+      })
+      .filter(Boolean)
+      .join(' ')
+  }
+  return ''
+}
+
+function countRegexHits(text: string, patterns: readonly RegExp[]): number {
+  if (!text) return 0
+  let hits = 0
+  for (const re of patterns) {
+    re.lastIndex = 0
+    const matches = text.match(re)
+    if (matches) hits += matches.length
+  }
+  return hits
+}
+
+const MOOD_SCORING_LEXICONS: Record<ChapterMusicMood, readonly RegExp[]> = {
+  luxury_ambient: [
+    /\b(real\s*estate|property\s*tour|property\s*showcase|hospitality|resort|luxury\s*(?:home|estate|living|residence|villa|penthouse|property)|villa|penthouse|architectural\s*tour|oceanfront|waterfront\s*(?:estate|residence|home)|mansion|coastal\s*estate|estate\s*tour|open\s*house|listing\s*video)\b/gi,
+    /(inmobiliaria|bienes\s*ra[ií]ces|im[oó]veis|immobilier|luxusimmobilie|不動産|房产)/gi,
+  ],
+  thriller_scifi: [
+    /\b(thriller|sci-?fi|science\s*fiction|cyberpunk|cyber\w*|noir|suspense\w*|mystery|horror|espionage|conspiracy|dystopian|heist|subterranean|blackout|surveillance|assassination|murder|detective|crime\s*(?:drama|thriller)|psychological|paranormal|supernatural|apocalyp\w*|post[- ]apocalyptic|alien|space\s*station|ai\s*uprising|hacker|protocol|covert|sabotage|tension|tense|sinister|ominous|foreboding|dark\s+(?:thriller|noir|mystery|conspiracy|dystopi\w*|sci-?fi|horror|crime|secret\w*|underworld))\b/gi,
+    /(suspenso|ciencia\s*ficci[oó]n|fic[cç][aã]o\s*cient[ií]fica|policier|krimi|科幻|悬疑|スリラー|스릴러|ระทึกขวัญ)/gi,
+  ],
+  documentary: [
+    /\b(documentary|docuseries|docu-?drama|biopic|biography|historical\s*(?:documentary|account|chronicle|archive)|true\s*crime|investigative|journalism|explainer|educational|corporate\s*training|training\s*(?:video|module|film)|case\s*study|behind\s*the\s*scenes|nature\s*(?:film|series|doc)|wildlife|non[- ]?fiction|chronicle|reportage|keynote|lecture|academic|research)\b/gi,
+    /(documental|document[aá]rio|documentaire|dokumentarfilm|纪录片|ドキュメンタリー|다큐멘터리|สารคดี)/gi,
+  ],
+  epic_adventure: [
+    /\b(adventure|epic|fantasy|action\s*(?:adventure|film|movie|hero|epic)?|quest|heroic|myth\w*|legend\w*|western|expedition|space\s*opera|odyssey|sword|dragon|kingdom|empire|voyage|frontier|superhero|war\s*epic|battlefield|treasure\s*hunt|explorer|wilderness\s*survival)\b/gi,
+    /(aventura|fantas[ií]a|[eé]pico|aventure|abenteuer|冒险|奇幻|冒険|모험|ผจญภัย)/gi,
+  ],
+  intimate_warm: [
+    /\b(memoir|family\s*(?:memoir|story|history|tribute|film|legacy|reunion|drama)|romance|romantic|love\s*story|coming\s*of\s*age|heartfelt|tender|wedding|anniversary|tribute|birthday\s*tribute|memorial|nostalgic|nostalgia|intimate|warmth|warm\s*(?:and\s*)?(?:heartfelt|family|human)|grandparent|grandmother|grandfather|grandma|grandpa|mother|father|childhood|hometown|letters\s*home|legacy\s*film|generations|heirloom|personal\s*story|slice\s*of\s*life)\b/gi,
+    /(familia|fam[ií]lia|memorias|rom[aá]ntic\w*|souvenir|famille|familie|家庭|回忆录|家族|가족|ครอบครัว)/gi,
+  ],
+  upbeat_modern: [
+    /\b(comed\w*|rom-?com|sitcom|humor\w*|witty|satir\w*|life\s*coach\w*|coaching|playful|feel[- ]good|motivational|self[- ]help|podcast|talk\s*show|startup|entrepreneur\w*|marketing|commercial|brand\s*(?:story|film|anthem)|product\s*(?:launch|demo)|promo\s*video|lifestyle|how[- ]to|tutorial|vlog|creator\s*economy|social\s*media\s*campaign|upbeat|lighthearted|quirky|cheerful)\b/gi,
+    /(comedia|com[eé]dia|com[eé]die|kom[oö]die|喜剧|コメディ|코미디|ตลก)/gi,
+  ],
+  prestige_drama: [
+    /\b(prestige\s*drama|drama|dramatic|character\s*study|indie\s*drama|psychological\s*drama|legal\s*drama|medical\s*drama|period\s*drama|literary|arthouse|cinema|tragedy|redemption|moral\s*dilemma|ambition|prestige)\b/gi,
+    /(drama|drame|剧情|ドラマ|드라마|ดราม่า)/gi,
+  ],
+}
+
+const MOOD_TIEBREAK_ORDER: readonly ChapterMusicMood[] = [
+  'luxury_ambient',
+  'intimate_warm',
+  'documentary',
+  'thriller_scifi',
+  'epic_adventure',
+  'upbeat_modern',
+  'prestige_drama',
+] as const
+
+interface MoodScoringResult {
+  mood: ChapterMusicMood
+  topScore: number
+}
+
+function scoreChapterMusicMood(
   treatment?: Record<string, unknown> | null
-): ChapterMusicMood {
+): MoodScoringResult {
   if (!treatment || typeof treatment !== 'object') {
-    return 'prestige_drama'
+    return { mood: 'prestige_drama', topScore: 0 }
   }
 
   if (
     Boolean(treatment.isRealEstateTour) ||
     treatment.contentIntent === 'real_estate'
   ) {
-    return 'luxury_ambient'
+    return { mood: 'luxury_ambient', topScore: 100 }
   }
 
-  const combined = [
-    treatment.genre,
-    treatment.tone,
-    treatment.tone_description,
-    treatment.visual_style,
-    treatment.setting,
-    treatment.logline,
-    treatment.title,
+  const scores: Record<ChapterMusicMood, number> = {
+    upbeat_modern: 0,
+    thriller_scifi: 0,
+    prestige_drama: 0,
+    documentary: 0,
+    epic_adventure: 0,
+    intimate_warm: 0,
+    luxury_ambient: 0,
+  }
+
+  // Authoritative contentIntent hints
+  const contentIntent =
+    typeof treatment.contentIntent === 'string'
+      ? treatment.contentIntent.trim().toLowerCase()
+      : ''
+  if (contentIntent) {
+    if (/(documentary|educational|training|explainer|news|corporate)/.test(contentIntent)) {
+      scores.documentary += 10
+    } else if (/(commercial|marketing|promo|brand|social|lifestyle)/.test(contentIntent)) {
+      scores.upbeat_modern += 10
+    } else if (/(memoir|tribute|family|wedding|legacy|biography)/.test(contentIntent)) {
+      scores.intimate_warm += 10
+    }
+  }
+
+  // Weighted text buckets so primary genre anchors the score and body prose refines it
+  const genreText = collectText(treatment.genre).toLowerCase()
+  const toneAndThemeText = [
+    collectText(treatment.tone),
+    collectText(treatment.tone_description),
+    collectText(treatment.themes),
+    collectText(treatment.mood_references),
   ]
-    .filter((v): v is string => typeof v === 'string' && v.trim().length > 0)
+    .filter(Boolean)
     .join(' ')
     .toLowerCase()
 
-  if (!combined) return 'prestige_drama'
+  const pitchText = [
+    collectText(treatment.title),
+    collectText(treatment.logline),
+    collectText(treatment.visual_style),
+    collectText(treatment.setting),
+    collectText(treatment.visionStatement),
+    collectText(treatment.intendedImpact),
+  ]
+    .filter(Boolean)
+    .join(' ')
+    .toLowerCase()
 
-  if (
-    /\b(real\s*estate|property\s*tour|hospitality|resort|luxury\s*home|villa|penthouse|architectural\s*tour)\b/.test(
-      combined
-    )
-  ) {
-    return 'luxury_ambient'
+  const beatsSample = Array.isArray(treatment.beats) ? treatment.beats.slice(0, 8) : []
+  const storyBodyText = [
+    collectText(treatment.synopsis),
+    collectText(beatsSample),
+  ]
+    .filter(Boolean)
+    .join(' ')
+    .toLowerCase()
+
+  const hasAnyText = Boolean(genreText || toneAndThemeText || pitchText || storyBodyText)
+  if (!hasAnyText && !contentIntent) {
+    return { mood: 'prestige_drama', topScore: 0 }
   }
 
-  if (
-    /\b(comed\w*|sitcom|humor\w*|witty|satir\w*|life\s*coach\w*|coaching|mentor\w*|uplift\w*|upbeat|playful|feel[- ]good|motivational|self[- ]help|podcast|talk\s*show|startup|entrepreneur|marketing|commercial|brand\s*story|lifestyle|how[- ]to|tutorial)\b/.test(
-      combined
-    )
-  ) {
-    return 'upbeat_modern'
+  for (const mood of MOOD_TIEBREAK_ORDER) {
+    const patterns = MOOD_SCORING_LEXICONS[mood]
+    scores[mood] += countRegexHits(genreText, patterns) * 6.0
+    scores[mood] += countRegexHits(toneAndThemeText, patterns) * 3.0
+    scores[mood] += countRegexHits(pitchText, patterns) * 1.6
+    scores[mood] += countRegexHits(storyBodyText, patterns) * 0.7
   }
 
-  if (
-    /\b(thriller|sci-?fi|science\s*fiction|noir|suspense|mystery|horror|cyber|espionage|conspiracy|dystopian|heist|dark|protocol|subterranean|blackout|tension)\b/.test(
-      combined
-    )
-  ) {
-    return 'thriller_scifi'
+  let bestMood: ChapterMusicMood = 'prestige_drama'
+  let bestScore = 0
+  for (const mood of MOOD_TIEBREAK_ORDER) {
+    if (scores[mood] > bestScore) {
+      bestScore = scores[mood]
+      bestMood = mood
+    }
   }
 
-  if (
-    /\b(documentary|docuseries|biography|biopic|historical|true\s*crime|investigative|journalism|explainer|educational|science|nature)\b/.test(
-      combined
-    )
-  ) {
-    return 'documentary'
-  }
+  return { mood: bestScore > 0 ? bestMood : 'prestige_drama', topScore: bestScore }
+}
 
-  if (
-    /\b(adventure|epic|fantasy|action|quest|heroic|myth|western|expedition|space\s*opera)\b/.test(
-      combined
-    )
-  ) {
-    return 'epic_adventure'
-  }
+/**
+ * Returns true when the treatment contains explicit genre, tone, intent, or story
+ * keywords that confidently select a story-matched background score.
+ */
+export function hasStoryMusicSignals(treatment?: Record<string, unknown> | null): boolean {
+  return scoreChapterMusicMood(treatment).topScore > 0
+}
 
-  if (
-    /\b(romance|romantic|family|memoir|coming\s*of\s*age|heartfelt|tender|wedding|tribute|nostalgic|warm|intimate)\b/.test(
-      combined
-    )
-  ) {
-    return 'intimate_warm'
-  }
-
-  return 'prestige_drama'
+/**
+ * Infer the most appropriate cinematic underscore mood from a Blueprint
+ * treatment's genre, tone, themes, setting, visual style, synopsis, beats, and intent.
+ */
+export function resolveChapterMusicMood(
+  treatment?: Record<string, unknown> | null
+): ChapterMusicMood {
+  return scoreChapterMusicMood(treatment).mood
 }
 
 /**
@@ -360,19 +468,28 @@ export type ResolvedChapterMusicSource =
 export function resolveShareChapterMusicSource(params: {
   chapterMusicUrl?: string | null
   chapterMusicMood?: string | null
+  /** Explicit viewer/creator dropdown override (always takes precedence over inferred story mood). */
+  explicitMoodOverride?: ChapterMusicMood | null
   treatment?: Record<string, unknown> | null
 }): ResolvedChapterMusicSource {
-  const mood: ChapterMusicMood = isChapterMusicMood(params.chapterMusicMood)
-    ? params.chapterMusicMood
-    : resolveChapterMusicMood(params.treatment)
-  const profile = getChapterMusicProfile(mood)
-
   const customUrl =
     typeof params.chapterMusicUrl === 'string' && params.chapterMusicUrl.trim()
       ? params.chapterMusicUrl.trim()
       : null
 
-  if (customUrl) {
+  const storyScored = scoreChapterMusicMood(params.treatment)
+  const mood: ChapterMusicMood = isChapterMusicMood(params.explicitMoodOverride)
+    ? params.explicitMoodOverride
+    : customUrl && isChapterMusicMood(params.chapterMusicMood)
+      ? params.chapterMusicMood
+      : storyScored.topScore > 0
+        ? storyScored.mood
+        : isChapterMusicMood(params.chapterMusicMood)
+          ? params.chapterMusicMood
+          : storyScored.mood
+  const profile = getChapterMusicProfile(mood)
+
+  if (customUrl && !params.explicitMoodOverride) {
     return {
       mode: 'url',
       url: customUrl,

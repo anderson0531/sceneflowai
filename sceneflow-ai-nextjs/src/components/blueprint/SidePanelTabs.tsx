@@ -4,7 +4,7 @@ import { useTranslations } from 'next-intl'
 
 import React, { useState } from 'react'
 import { ASSISTANT } from '@/lib/constants/assistant'
-import { Users, X, Copy, Check, Link2, Radar, Lightbulb, Download, Calculator } from 'lucide-react'
+import { Users, X, Copy, Check, Link2, Radar, Lightbulb, Download, Calculator, Film } from 'lucide-react'
 import { BlueprintExportDialog } from '@/components/blueprint/BlueprintExportDialog'
 import { NarrativeReasoningPanel } from './NarrativeReasoningPanel'
 import { AudienceResonancePanelV3 } from './AudienceResonancePanelV3'
@@ -23,7 +23,10 @@ import type { OpenBlueprintRefineOptions } from '@/lib/blueprint/openBlueprintRe
 import { focusScopeForRecommendations } from '@/lib/treatment/resonanceFixInstructions'
 import { GroupedLanguageSelector } from '@/components/vision/GroupedLanguageSelector'
 import { triggerBlueprintShareSectionAudio } from '@/lib/blueprint/createBlueprintShare'
-import type { BlueprintSectionAudioStatus } from '@/lib/blueprint/shareTypes'
+import type {
+  BlueprintSectionAudioStatus,
+  BlueprintStoryboardMp4Entry,
+} from '@/lib/blueprint/shareTypes'
 import { BlueprintGeminiVoicePicker } from './BlueprintGeminiVoicePicker'
 import { DirectorNoteBuilderDialog } from '@/components/tts/DirectorNoteBuilderDialog'
 import {
@@ -319,6 +322,10 @@ function CollaborationContent({
   const [voicePickerOpen, setVoicePickerOpen] = React.useState(false)
   const [directorNotesOpen, setDirectorNotesOpen] = React.useState(false)
   const [exportOpen, setExportOpen] = React.useState(false)
+  const [storyboardMp4ByLanguage, setStoryboardMp4ByLanguage] = React.useState<
+    Record<string, BlueprintStoryboardMp4Entry>
+  >({})
+  const [renderingMp4, setRenderingMp4] = React.useState(false)
 
   const token = shareToken || (shareUrl ? shareUrl.split('/blueprint/share/')[1]?.split('?')[0] : null)
   const audioLangInitTokenRef = React.useRef<string | null>(null)
@@ -390,6 +397,14 @@ function CollaborationContent({
         setSectionCountsByLang(secCounts)
         setBeatCountsByLang(counts)
         setPublishedAudioLanguages(Array.from(langSet))
+        if (
+          j.payload?.storyboardMp4ByLanguage &&
+          typeof j.payload.storyboardMp4ByLanguage === 'object'
+        ) {
+          setStoryboardMp4ByLanguage(
+            j.payload.storyboardMp4ByLanguage as Record<string, BlueprintStoryboardMp4Entry>
+          )
+        }
       }
     } catch {}
   }, [token])
@@ -406,6 +421,89 @@ function CollaborationContent({
     }, 3000)
     return () => window.clearInterval(id)
   }, [token, audioRefreshing, audioStatus, refreshShareAudioMeta])
+
+  const mp4LangKey = (audioLanguage || 'en').trim().toLowerCase()
+  const activeMp4Entry = storyboardMp4ByLanguage[mp4LangKey] ?? null
+  const isMp4InFlight =
+    activeMp4Entry?.status === 'queued' || activeMp4Entry?.status === 'processing'
+
+  // Poll Storyboard 1080p MP4 render status while Cloud Run FFmpeg job is active
+  React.useEffect(() => {
+    if (!token || !isMp4InFlight) return
+    let cancelled = false
+    const id = window.setInterval(() => {
+      fetch(
+        `/api/blueprint/share/${encodeURIComponent(token)}/render-mp4?lang=${encodeURIComponent(mp4LangKey)}`,
+        { cache: 'no-store' }
+      )
+        .then((r) => (r.ok ? r.json() : null))
+        .then(async (data) => {
+          if (cancelled || !data?.success || !data.render) return
+          const nextEntry = data.render as BlueprintStoryboardMp4Entry
+          setStoryboardMp4ByLanguage((prev) => ({
+            ...prev,
+            [mp4LangKey]: nextEntry,
+          }))
+          if (nextEntry.status === 'completed') {
+            try {
+              const { toast } = await import('sonner')
+              toast.success(
+                `1080p Storyboard MP4 (${mp4LangKey.toUpperCase()}) is ready and downloadable on the shared link.`
+              )
+            } catch {}
+          } else if (nextEntry.status === 'failed') {
+            try {
+              const { toast } = await import('sonner')
+              toast.error(nextEntry.error || 'Storyboard MP4 render failed')
+            } catch {}
+          }
+        })
+        .catch(() => {})
+    }, 5000)
+    return () => {
+      cancelled = true
+      window.clearInterval(id)
+    }
+  }, [token, isMp4InFlight, mp4LangKey])
+
+  const handleRenderStoryboardMp4 = async () => {
+    if (!token || renderingMp4 || isMp4InFlight) return
+    setRenderingMp4(true)
+    try {
+      const res = await fetch(`/api/blueprint/share/${encodeURIComponent(token)}/render-mp4`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ language: mp4LangKey }),
+      })
+      const data = await res.json().catch(() => ({}))
+      const { toast } = await import('sonner')
+      if (!res.ok || !data.success) {
+        toast.error(data.error || 'Could not start Storyboard MP4 render')
+        return
+      }
+      if (data.render) {
+        const entry = data.render as BlueprintStoryboardMp4Entry
+        setStoryboardMp4ByLanguage((prev) => ({
+          ...prev,
+          [mp4LangKey]: entry,
+        }))
+        if (entry.status === 'completed' && entry.downloadUrl) {
+          toast.success('1080p Storyboard MP4 is already rendered and ready to download!')
+        } else {
+          toast.success(
+            'Rendering 1080p Storyboard MP4 — once ready, it will appear for download on the shared Blueprint link.'
+          )
+        }
+      }
+    } catch {
+      try {
+        const { toast } = await import('sonner')
+        toast.error('Network error while starting Storyboard MP4 render')
+      } catch {}
+    } finally {
+      setRenderingMp4(false)
+    }
+  }
 
   const handleGenerateSectionAudio = async () => {
     if (!token) return
@@ -771,6 +869,94 @@ function CollaborationContent({
                 {audioStatus === 'idle' ? t('collab.statusIdleHint') : ''}
               </p>
             ) : null}
+
+            {/* Creator-triggered 1080p Storyboard MP4 export for the shared link */}
+            <div
+              data-testid="creator-storyboard-mp4-panel"
+              className="pt-2 mt-1 border-t border-slate-700/60 space-y-1.5"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-[10px] uppercase tracking-wide text-gray-400 flex items-center gap-1">
+                  <Film className="h-3 w-3 text-cyan-400" />
+                  Storyboard MP4 ({mp4LangKey.toUpperCase()})
+                </p>
+                {activeMp4Entry?.status === 'completed' && activeMp4Entry.downloadUrl ? (
+                  <span className="rounded border border-emerald-500/35 bg-emerald-500/15 px-1.5 py-0.5 text-[10px] font-medium text-emerald-300">
+                    Ready on Share Link
+                  </span>
+                ) : null}
+              </div>
+
+              {activeMp4Entry?.status === 'completed' && activeMp4Entry.downloadUrl ? (
+                <div className="flex items-center gap-1.5">
+                  <a
+                    href={activeMp4Entry.downloadUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    download
+                    className="flex-1 px-2.5 py-1.5 rounded-lg bg-emerald-600/85 hover:bg-emerald-500 text-white text-xs font-medium flex items-center justify-center gap-1.5 transition"
+                  >
+                    <Download className="h-3.5 w-3.5" />
+                    Download 1080p MP4
+                  </a>
+                  <button
+                    type="button"
+                    onClick={() => void handleRenderStoryboardMp4()}
+                    disabled={renderingMp4 || isMp4InFlight}
+                    className="px-2.5 py-1.5 rounded-lg border border-slate-600/70 bg-slate-800/60 hover:bg-slate-800 text-slate-200 text-xs font-medium disabled:opacity-50 transition"
+                    title="Re-render 1080p MP4 if beats or audio changed"
+                  >
+                    Re-render
+                  </button>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => void handleRenderStoryboardMp4()}
+                  disabled={renderingMp4 || isMp4InFlight || totalBeatsCount === 0}
+                  className="w-full px-3 py-2 rounded-lg border border-cyan-500/40 bg-cyan-500/15 hover:bg-cyan-500/25 text-cyan-100 text-xs font-medium disabled:opacity-50 flex items-center justify-center gap-2 transition"
+                >
+                  {renderingMp4 || isMp4InFlight ? (
+                    <>
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                      <span>Rendering 1080p MP4…</span>
+                    </>
+                  ) : (
+                    <>
+                      <Film className="h-3.5 w-3.5" />
+                      <span>Render 1080p Storyboard MP4</span>
+                    </>
+                  )}
+                </button>
+              )}
+
+              <p className="text-[10px] text-gray-500 leading-snug">
+                {activeMp4Entry?.status === 'completed' && activeMp4Entry.downloadUrl
+                  ? 'Collaborators can now download this 1080p MP4 directly on the shared Blueprint screen.'
+                  : activeMp4Entry?.status === 'failed'
+                    ? `Last render failed${activeMp4Entry.error ? `: ${activeMp4Entry.error}` : ''}. Click to retry.`
+                    : 'Render a downloadable 1080p narrated MP4. Once ready, it appears for download on the shared Blueprint link.'}
+              </p>
+
+              {Object.entries(storyboardMp4ByLanguage).some(
+                ([, entry]) => entry?.status === 'completed' && Boolean(entry.downloadUrl)
+              ) ? (
+                <div className="flex flex-wrap items-center gap-1 pt-0.5">
+                  <span className="text-[10px] text-gray-500">MP4 Ready:</span>
+                  {Object.entries(storyboardMp4ByLanguage)
+                    .filter(([, entry]) => entry?.status === 'completed' && Boolean(entry.downloadUrl))
+                    .map(([langCode]) => (
+                      <span
+                        key={langCode}
+                        className="rounded border border-emerald-500/30 bg-emerald-500/10 px-1.5 py-0.5 text-[10px] font-medium uppercase text-emerald-300"
+                      >
+                        {langCode}
+                      </span>
+                    ))}
+                </div>
+              ) : null}
+            </div>
+
             <button
               type="button"
               onClick={() => onShare({ forceNew: true, listenOnly })}

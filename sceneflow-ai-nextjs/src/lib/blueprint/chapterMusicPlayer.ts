@@ -18,8 +18,13 @@ import {
 const FADE_IN_SEC = 0.85
 const FADE_OUT_SEC = 1.05
 const DEFAULT_CHORD_STEP_MS = 4600
-const MAX_MP3_VOLUME = 0.42
-const MIN_MP3_VOLUME = 0.08
+/**
+ * Master background underscore attenuation (30% of prior level) so narration
+ * voiceover remains crisp and effortless to understand across every scene.
+ */
+export const CHAPTER_MUSIC_VOLUME_SCALE = 0.3
+const MAX_MP3_VOLUME = 0.14
+const MIN_MP3_VOLUME = 0.024
 const MAX_SYNTH_GAIN = 0.28
 const MIN_SYNTH_GAIN = 0.05
 
@@ -55,7 +60,10 @@ export function computeDynamicMusicLevels(
   const gainMult = dynamics.volumeMultiplier + dynamics.crescendoBoost * crescendoArc
   const mp3Volume = Math.min(
     MAX_MP3_VOLUME,
-    Math.max(MIN_MP3_VOLUME, Math.round(profile.mp3Volume * gainMult * 1000) / 1000)
+    Math.max(
+      MIN_MP3_VOLUME,
+      Math.round(profile.mp3Volume * gainMult * CHAPTER_MUSIC_VOLUME_SCALE * 1000) / 1000
+    )
   )
   const synthGain = Math.min(
     MAX_SYNTH_GAIN,

@@ -2,7 +2,7 @@
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
-import { Download, Film, Loader2, Lock, Sparkles, Volume2 } from 'lucide-react'
+import { Download, Film, Loader2, Sparkles, Volume2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { BlueprintReviewSection } from './BlueprintReviewSection'
 import { BlueprintStoryboardPlayer } from './BlueprintStoryboardPlayer'
@@ -157,6 +157,7 @@ export function BlueprintShareViewer({ token }: Props) {
   const [chapterMusicMood, setChapterMusicMood] = useState<string | undefined>()
   const [storyboardPlayerOpen, setStoryboardPlayerOpen] = useState(false)
   const [storyboardStartIdx, setStoryboardStartIdx] = useState(0)
+  const [storyboardStartFullscreen, setStoryboardStartFullscreen] = useState(false)
 
   const [regName, setRegName] = useState('')
   const [regEmail, setRegEmail] = useState('')
@@ -188,7 +189,6 @@ export function BlueprintShareViewer({ token }: Props) {
   const [storyboardMp4ByLanguage, setStoryboardMp4ByLanguage] = useState<
     Record<string, BlueprintStoryboardMp4Entry>
   >({})
-  const [requestingMp4, setRequestingMp4] = useState(false)
   const [audioPollStale, setAudioPollStale] = useState(false)
   const audioPollCountRef = useRef(0)
   const languageInitializedRef = useRef(false)
@@ -413,17 +413,28 @@ export function BlueprintShareViewer({ token }: Props) {
     return () => clearInterval(id)
   }, [shareSettings?.provisioningStatus, loadShare])
 
-  // Auto-poll active Storyboard 1080p MP4 Cloud Run render for current review language
+  // Silently poll if the creator currently has an in-flight Storyboard 1080p MP4 render
+  // so the download button appears automatically on the shared screen once complete.
   const activeMp4LangKey = (reviewLanguage || 'en').trim().toLowerCase()
-  const activeMp4Entry = storyboardMp4ByLanguage[activeMp4LangKey] || null
-  useEffect(() => {
-    if (!activeMp4Entry || (activeMp4Entry.status !== 'queued' && activeMp4Entry.status !== 'processing')) {
-      return
+  const activeMp4Entry =
+    pickLangEntry(storyboardMp4ByLanguage, reviewLanguage, resolveClientPortalLocale(reviewLanguage)) ||
+    null
+  const pendingMp4LangKey = useMemo(() => {
+    if (activeMp4Entry && (activeMp4Entry.status === 'queued' || activeMp4Entry.status === 'processing')) {
+      return activeMp4Entry.language || activeMp4LangKey
     }
+    const pendingEntry = Object.entries(storyboardMp4ByLanguage).find(
+      ([, entry]) => entry?.status === 'queued' || entry?.status === 'processing'
+    )
+    return pendingEntry ? pendingEntry[0] : null
+  }, [activeMp4Entry, activeMp4LangKey, storyboardMp4ByLanguage])
+
+  useEffect(() => {
+    if (!pendingMp4LangKey) return
     let cancelled = false
     const id = setInterval(() => {
       fetch(
-        `/api/blueprint/share/${encodeURIComponent(token)}/render-mp4?lang=${encodeURIComponent(activeMp4LangKey)}`,
+        `/api/blueprint/share/${encodeURIComponent(token)}/render-mp4?lang=${encodeURIComponent(pendingMp4LangKey)}`,
         { cache: 'no-store' }
       )
         .then((r) => (r.ok ? r.json() : null))
@@ -431,11 +442,8 @@ export function BlueprintShareViewer({ token }: Props) {
           if (cancelled || !data?.success || !data.render) return
           setStoryboardMp4ByLanguage((prev) => ({
             ...prev,
-            [activeMp4LangKey]: data.render as BlueprintStoryboardMp4Entry,
+            [pendingMp4LangKey]: data.render as BlueprintStoryboardMp4Entry,
           }))
-          if (data.render.status === 'completed') {
-            toast.success('Your 1080p Storyboard MP4 is ready to download!')
-          }
         })
         .catch(() => {
           /* non-fatal poll */
@@ -445,7 +453,7 @@ export function BlueprintShareViewer({ token }: Props) {
       cancelled = true
       clearInterval(id)
     }
-  }, [activeMp4Entry, activeMp4LangKey, token])
+  }, [pendingMp4LangKey, token])
 
   useEffect(() => {
     if (!participantId) return
@@ -631,7 +639,10 @@ export function BlueprintShareViewer({ token }: Props) {
   const reviewBeats = Array.isArray(reviewVariant?.beats)
     ? (reviewVariant.beats as Array<Record<string, unknown>>)
     : []
-  const openShareStoryboardPlayer = (startIdx = 0) => {
+  const openShareStoryboardPlayer = (
+    startIdx = 0,
+    opts?: { fullscreen?: boolean }
+  ) => {
     const resolved = resolveBeatAudioForLanguage(
       beatAudioByLanguage,
       reviewLanguage,
@@ -641,6 +652,7 @@ export function BlueprintShareViewer({ token }: Props) {
       setReviewLanguage(resolved.publishedBeatLanguages[0]!)
     }
     setStoryboardStartIdx(startIdx)
+    setStoryboardStartFullscreen(Boolean(opts?.fullscreen))
     setStoryboardPlayerOpen(true)
   }
 
@@ -815,61 +827,22 @@ export function BlueprintShareViewer({ token }: Props) {
   const expressContinuityUrl = shareSettings?.continuityPortalUrl || null
 
   const mp4DeliveryCfg = shareSettings?.brandProfileSnapshot?.blueprintDeliveryConfig
-  const mp4Policy =
-    shareSettings?.storyboardMp4Policy ?? mp4DeliveryCfg?.storyboardMp4Policy ?? 'watermarked_preview'
-  const mp4AddonPriceUsd = Number(
-    shareSettings?.storyboardMp4AddonPriceUsd ?? mp4DeliveryCfg?.storyboardMp4AddonPriceUsd ?? 99
-  )
-  const mp4CheckoutUrl =
-    shareSettings?.storyboardMp4CheckoutUrl ?? mp4DeliveryCfg?.storyboardMp4CheckoutUrl ?? null
-  const mp4Unlocked = Boolean(shareSettings?.storyboardMp4Unlocked)
   const sampleShowcaseVideo =
     shareSettings?.sampleShowcaseVideo ||
     (shareSettings?.vertical && mp4DeliveryCfg?.sampleShowcaseVideos?.[shareSettings.vertical]) ||
     mp4DeliveryCfg?.sampleShowcaseVideos?.default ||
     null
 
-  const handleRequestStoryboardMp4 = async (action: 'render' | 'unlock_addon' = 'render') => {
-    if (requestingMp4) return
-    if (action === 'unlock_addon' && mp4CheckoutUrl) {
-      window.open(mp4CheckoutUrl, '_blank', 'noopener,noreferrer')
-      return
+  // Creator-rendered 1080p Storyboard MP4 available for download on the shared screen
+  const completedMp4Entry: BlueprintStoryboardMp4Entry | null = (() => {
+    if (activeMp4Entry?.status === 'completed' && activeMp4Entry.downloadUrl) {
+      return activeMp4Entry
     }
-    setRequestingMp4(true)
-    try {
-      const res = await fetch(`/api/blueprint/share/${encodeURIComponent(token)}/render-mp4`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          language: activeMp4LangKey,
-          action,
-        }),
-      })
-      const data = await res.json().catch(() => ({}))
-      if (!res.ok || !data.success) {
-        toast.error(data.error || 'Could not start Storyboard MP4 render')
-        return
-      }
-      if (data.render) {
-        setStoryboardMp4ByLanguage((prev) => ({
-          ...prev,
-          [activeMp4LangKey]: data.render as BlueprintStoryboardMp4Entry,
-        }))
-        if (data.render.status === 'completed' && data.render.downloadUrl) {
-          toast.success('1080p Storyboard MP4 ready to download!')
-        } else {
-          toast.success('Rendering your 1080p Storyboard MP4 — download link will appear here and in your email shortly.')
-        }
-      }
-      if (action === 'unlock_addon') {
-        setShareSettings((prev) => (prev ? { ...prev, storyboardMp4Unlocked: true } : prev))
-      }
-    } catch {
-      toast.error('Network error while starting Storyboard MP4 render')
-    } finally {
-      setRequestingMp4(false)
-    }
-  }
+    const fallback = Object.values(storyboardMp4ByLanguage).find(
+      (entry) => entry?.status === 'completed' && Boolean(entry.downloadUrl)
+    )
+    return fallback ?? null
+  })()
 
   return (
     <div
@@ -1160,78 +1133,39 @@ export function BlueprintShareViewer({ token }: Props) {
           onPlayStoryboard={reviewBeats.length > 0 ? () => openShareStoryboardPlayer(0) : undefined}
         />
 
-        {/* Downloadable 1080p Storyboard Film MP4 Bar (provider-configurable policy) */}
-        {mp4Policy !== 'disabled' && reviewBeats.length > 0 && (
-          <div className="rounded-xl border border-slate-800 bg-slate-900/80 px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        {/* Downloadable 1080p Storyboard Film MP4 — shown only after rendered by the Blueprint creator */}
+        {completedMp4Entry?.downloadUrl && reviewBeats.length > 0 && (
+          <div
+            data-testid="share-storyboard-mp4-download"
+            className="rounded-xl border border-emerald-500/30 bg-slate-900/80 px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+          >
             <div className="flex items-start gap-2.5 min-w-0">
-              <Film className="h-4 w-4 text-cyan-400 shrink-0 mt-0.5" />
+              <Film className="h-4 w-4 text-emerald-400 shrink-0 mt-0.5" />
               <div className="min-w-0">
                 <p className="text-xs sm:text-sm font-semibold text-white">
-                  {mp4Policy === 'paid_addon' && !mp4Unlocked
-                    ? `Standalone 1080p Narrated Storyboard Film ($${mp4AddonPriceUsd})`
-                    : mp4Policy === 'watermarked_preview' && !mp4Unlocked
-                      ? 'Download 1080p Storyboard Preview MP4'
-                      : 'Download Clean 1080p Storyboard Film MP4'}
+                  Download 1080p Storyboard Film MP4
+                  {completedMp4Entry.language &&
+                  !isSameShareAudioLanguage(completedMp4Entry.language, reviewLanguage)
+                    ? ` (${completedMp4Entry.language.toUpperCase()})`
+                    : ''}
                 </p>
                 <p className="text-[11px] text-slate-400">
-                  {activeMp4Entry?.status === 'queued' || activeMp4Entry?.status === 'processing'
-                    ? 'Rendering 1080p MP4 with chapter narration & smooth Ken Burns motion — ready in ~1–2 minutes.'
-                    : activeMp4Entry?.status === 'completed' && activeMp4Entry.downloadUrl
-                      ? 'Your 1080p narrated Storyboard MP4 is ready to download and share offline with family or event guests.'
-                      : mp4Policy === 'paid_addon' && !mp4Unlocked
-                        ? 'Perfect for quick event screenings or family keepsakes — clean 1080p MP4 with narration & underscore.'
-                        : 'Save an offline 1080p narrated MP4 of your illustrated storyboard to share with family or decision-makers.'}
+                  Your 1080p narrated Storyboard MP4 is ready to download and share offline.
                 </p>
               </div>
             </div>
 
             <div className="shrink-0 flex items-center gap-2">
-              {activeMp4Entry?.status === 'completed' && activeMp4Entry.downloadUrl ? (
-                <a
-                  href={activeMp4Entry.downloadUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 px-3.5 py-2 text-xs font-bold text-slate-950 transition"
-                >
-                  <Download className="h-3.5 w-3.5" />
-                  <span>Download 1080p MP4</span>
-                </a>
-              ) : activeMp4Entry?.status === 'queued' || activeMp4Entry?.status === 'processing' ? (
-                <span className="inline-flex items-center gap-1.5 rounded-lg border border-cyan-500/40 bg-cyan-500/15 px-3 py-2 text-xs font-semibold text-cyan-200">
-                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                  <span>Rendering MP4…</span>
-                </span>
-              ) : mp4Policy === 'paid_addon' && !mp4Unlocked ? (
-                !isGuestReviewer && (
-                  <button
-                    type="button"
-                    disabled={requestingMp4}
-                    onClick={() => void handleRequestStoryboardMp4('unlock_addon')}
-                    className="inline-flex items-center gap-1.5 rounded-lg bg-amber-400 hover:bg-amber-300 disabled:opacity-60 px-3.5 py-2 text-xs font-bold text-slate-950 transition cursor-pointer"
-                  >
-                    {requestingMp4 ? (
-                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                    ) : (
-                      <Lock className="h-3.5 w-3.5" />
-                    )}
-                    <span>Unlock Clean MP4 (${mp4AddonPriceUsd})</span>
-                  </button>
-                )
-              ) : (
-                <button
-                  type="button"
-                  disabled={requestingMp4}
-                  onClick={() => void handleRequestStoryboardMp4('render')}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-cyan-400/40 bg-cyan-500/15 hover:bg-cyan-500/25 disabled:opacity-60 px-3.5 py-2 text-xs font-semibold text-cyan-200 transition cursor-pointer"
-                >
-                  {requestingMp4 ? (
-                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                  ) : (
-                    <Download className="h-3.5 w-3.5" />
-                  )}
-                  <span>Render 1080p MP4</span>
-                </button>
-              )}
+              <a
+                href={completedMp4Entry.downloadUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                download
+                className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 px-3.5 py-2 text-xs font-bold text-slate-950 transition"
+              >
+                <Download className="h-3.5 w-3.5" />
+                <span>Download 1080p MP4</span>
+              </a>
             </div>
           </div>
         )}
@@ -1288,6 +1222,7 @@ export function BlueprintShareViewer({ token }: Props) {
               sectionId={s.id}
               title={formatPortalCopy(portalLocale, s.labelKey)}
               variant={reviewVariant}
+              sourceTreatment={treatment}
               reviewLanguage={reviewLanguage}
               expanded={!!expanded[s.id]}
               onToggle={() => setExpanded((p) => ({ ...p, [s.id]: !p[s.id] }))}
@@ -1499,14 +1434,19 @@ export function BlueprintShareViewer({ token }: Props) {
         return (
           <BlueprintStoryboardPlayer
             open={storyboardPlayerOpen}
-            onOpenChange={setStoryboardPlayerOpen}
+            onOpenChange={(nextOpen) => {
+              setStoryboardPlayerOpen(nextOpen)
+              if (!nextOpen) setStoryboardStartFullscreen(false)
+            }}
             mode="share"
             title={filmTitle}
             genre={displayGenre}
             variant={reviewVariant}
+            sourceTreatment={treatment}
             heroImageUrl={heroImageUrl}
             beats={reviewBeats}
             initialChapterIndex={storyboardStartIdx}
+            initialFullscreen={storyboardStartFullscreen}
             language={reviewLanguage}
             onLanguageChange={handleReviewLanguageChange}
             beatAudioMap={resolvedBeatAudio.beatAudioMap}
