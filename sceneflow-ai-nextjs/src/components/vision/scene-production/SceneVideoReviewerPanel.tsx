@@ -18,6 +18,8 @@ import {
   Loader2,
   Play,
   RefreshCw,
+  RotateCcw,
+  Scissors,
   ShieldAlert,
   SlidersHorizontal,
   Sparkles,
@@ -52,23 +54,29 @@ import {
   FLOWDIRECTOR_STAGE_LABELS,
   FLOWDIRECTOR_TOLERANCE_PRESETS,
   RECOMMENDATION_CATEGORY_LABELS,
+  applyFlowDirectorMixerRecommendationsToProductionData,
   applyShotDirectorRecommendationsToScenes,
   evaluateFlowDirectorReviewCurrency,
   evaluateScoreForTolerance,
+  formatMixerPatchSummaryEntries,
   getSceneVideoReviewsByStageForLanguage,
   mergeShotDirectorPatches,
+  normalizeRecommendationMixerPatch,
   normalizeRecommendationShotPatch,
   normalizeReviewLanguageCode,
   normalizeToleranceTier,
   resolveBeatForRecommendation,
   resolveDisplayVisualDimensions,
   resolveFlowDirectorShotFix,
+  resolveSegmentForRecommendation,
   resolveToleranceAdjustedScore,
   resolveToleranceAdjustedShotStatus,
+  revertFlowDirectorMixerSnapshot,
   reviewStageFromSource,
   setSceneVideoReviewForStage,
   type AnomalyOrigin,
   type AnomalySeverity,
+  type FlowDirectorMixerEditSnapshot,
   type FlowDirectorReviewStage,
   type FlowDirectorToleranceTier,
   type SceneVideoAnomaly,
@@ -368,6 +376,9 @@ export function SceneVideoReviewerPanel({
   const [selectedStreamId, setSelectedStreamId] = useState<string>('')
   const [recFilter, setRecFilter] = useState<RecommendationFilter>('all')
   const [selectedRecIds, setSelectedRecIds] = useState<Set<string>>(new Set())
+  const [mixerSnapshotsByRecId, setMixerSnapshotsByRecId] = useState<
+    Record<string, FlowDirectorMixerEditSnapshot>
+  >({})
   const [applyingRecId, setApplyingRecId] = useState<string | null>(null)
   const [isApplyingBatch, setIsApplyingBatch] = useState(false)
   const [applyingProgress, setApplyingProgress] = useState<{
@@ -1130,16 +1141,148 @@ export function SceneVideoReviewerPanel({
     )
   }
 
+  const handleApplyMixerRecommendations = (recsToApply: SceneVideoRecommendation[]) => {
+    const mixerRecs = recsToApply.filter((r) => Boolean(normalizeRecommendationMixerPatch(r.mixerPatch)))
+    if (mixerRecs.length === 0) return
+    if (!onProductionDataChange || !productionData) {
+      toast.error('Production Mixer data is not available for this scene yet.')
+      return
+    }
+
+    const result = applyFlowDirectorMixerRecommendationsToProductionData({
+      productionData: productionData as any,
+      recommendations: mixerRecs,
+      scene,
+      language: reviewLanguage,
+    })
+
+    if (result.appliedIds.length === 0) {
+      toast.error('Could not match Mixer auto-edits to active clips in this scene.')
+      return
+    }
+
+    // Persist non-destructive trims & mixer settings immediately (0 credits)
+    onProductionDataChange(sceneId, result.productionData as any)
+
+    // Capture exact undo snapshots
+    setMixerSnapshotsByRecId((prev) => {
+      const next = { ...prev }
+      for (const snap of result.snapshots) {
+        next[snap.recommendationId] = snap
+      }
+      return next
+    })
+
+    // Mark applied via Mixer on review & persist to scene
+    const appliedAt = new Date().toISOString()
+    const appliedSet = new Set(result.appliedIds)
+    if (review) {
+      const updatedRev: SceneVideoReviewResult = {
+        ...review,
+        recommendations: review.recommendations.map((r) =>
+          appliedSet.has(r.id) ? { ...r, applied: true, appliedAt, appliedVia: 'mixer' } : r
+        ),
+      }
+      setReviewForStageAndLanguage(reviewLanguage, activeStage, updatedRev)
+      if (onScriptChange && Array.isArray(scenes) && scenes[sceneIndex]) {
+        const nextScenes = [...scenes]
+        nextScenes[sceneIndex] = setSceneVideoReviewForStage(
+          nextScenes[sceneIndex],
+          reviewLanguage,
+          activeStage,
+          updatedRev
+        )
+        onScriptChange({
+          ...script,
+          script: script?.script
+            ? { ...script.script, scenes: nextScenes }
+            : undefined,
+          ...(script?.script ? {} : { scenes: nextScenes }),
+        })
+      }
+    }
+
+    setSelectedRecIds((prev) => {
+      const next = new Set(prev)
+      for (const id of result.appliedIds) next.delete(id)
+      return next
+    })
+
+    const detail =
+      result.appliedSummaries.length === 1
+        ? `${result.appliedSummaries[0].shotNumber ? `Shot #${result.appliedSummaries[0].shotNumber} · ` : ''}${result.appliedSummaries[0].summary}`
+        : `${result.appliedSummaries.length} non-destructive Mixer edits applied`
+    toast.success(`Applied in Mixer (0 cr · Instant): ${detail}`, {
+      action: onOpenMixerTab
+        ? {
+            label: 'Open Mixer',
+            onClick: () => onOpenMixerTab(),
+          }
+        : undefined,
+    })
+  }
+
+  const handleUndoMixerRecommendation = (rec: SceneVideoRecommendation) => {
+    const snap = mixerSnapshotsByRecId[rec.id]
+    if (!snap || !onProductionDataChange || !productionData) return
+
+    const revertedData = revertFlowDirectorMixerSnapshot({
+      productionData: productionData as any,
+      snapshot: snap,
+    })
+    onProductionDataChange(sceneId, revertedData as any)
+
+    setMixerSnapshotsByRecId((prev) => {
+      const next = { ...prev }
+      delete next[rec.id]
+      return next
+    })
+
+    if (review) {
+      const updatedRev: SceneVideoReviewResult = {
+        ...review,
+        recommendations: review.recommendations.map((r) =>
+          r.id === rec.id ? { ...r, applied: false, appliedAt: undefined, appliedVia: undefined } : r
+        ),
+      }
+      setReviewForStageAndLanguage(reviewLanguage, activeStage, updatedRev)
+      if (onScriptChange && Array.isArray(scenes) && scenes[sceneIndex]) {
+        const nextScenes = [...scenes]
+        nextScenes[sceneIndex] = setSceneVideoReviewForStage(
+          nextScenes[sceneIndex],
+          reviewLanguage,
+          activeStage,
+          updatedRev
+        )
+        onScriptChange({
+          ...script,
+          script: script?.script
+            ? { ...script.script, scenes: nextScenes }
+            : undefined,
+          ...(script?.script ? {} : { scenes: nextScenes }),
+        })
+      }
+    }
+
+    toast.info(`Undid Mixer auto-edit${rec.shotNumber ? ` on Shot #${rec.shotNumber}` : ''}.`)
+  }
+
   const handleApplySelectedBatch = async () => {
     if (!review) return
     const selectedList = review.recommendations.filter((r) =>
       selectedRecIds.has(r.id)
+    )
+    const mixerRecs = selectedList.filter(
+      (r) => r.target === 'audio_mixer' && Boolean(normalizeRecommendationMixerPatch(r.mixerPatch))
     )
     const shotRecs = selectedList.filter((r) => r.target === 'shot_director')
     const sceneRecs = selectedList.filter((r) => r.target === 'scene_director')
 
     setIsApplyingBatch(true)
     try {
+      if (mixerRecs.length > 0) {
+        handleApplyMixerRecommendations(mixerRecs)
+      }
       if (shotRecs.length > 0) {
         await applyShotRecommendationsList(shotRecs)
       }
@@ -1160,7 +1303,9 @@ export function SceneVideoReviewerPanel({
     return list.filter((rec) => {
       if (recFilter === 'shot_director') return rec.target === 'shot_director'
       if (recFilter === 'scene_director') return rec.target === 'scene_director'
-      if (recFilter === 'audio_mixer') return rec.target === 'audio_mixer'
+      if (recFilter === 'audio_mixer') {
+        return rec.target === 'audio_mixer' || Boolean(normalizeRecommendationMixerPatch(rec.mixerPatch))
+      }
       if (recFilter === 'unapplied') return !rec.applied
       return true
     })
@@ -1171,6 +1316,13 @@ export function SceneVideoReviewerPanel({
     return list.filter((r) => selectedRecIds.has(r.id))
   }, [review?.recommendations, selectedRecIds])
 
+  const selectedMixerFixCount = useMemo(
+    () =>
+      selectedRecommendations.filter(
+        (r) => r.target === 'audio_mixer' && Boolean(normalizeRecommendationMixerPatch(r.mixerPatch))
+      ).length,
+    [selectedRecommendations]
+  )
   const selectedShotFixCount = useMemo(
     () => selectedRecommendations.filter((r) => r.target === 'shot_director').length,
     [selectedRecommendations]
@@ -2420,11 +2572,11 @@ export function SceneVideoReviewerPanel({
                   Optional FlowDirector Pickups &amp; Recommendations ({review.recommendations.length})
                 </h4>
                 <p className="text-[11px] text-slate-400">
-                  Select which pickup recommendations to apply. Visual, camera, blocking, and continuity
-                  fixes route to the <strong className="text-teal-300">Shot Director</strong>{' '}
-                  (updating shot direction, still prompts, clip motion, and negative prompts). Script and pacing
-                  changes route to the <strong className="text-indigo-300">Scene Director</strong>; audio &amp; sync
-                  items open <strong className="text-emerald-300">Audio / Mixer</strong>.
+                  Choose how to apply each pickup. Non-destructive trims, speed, and audio fixes can be applied
+                  instantly in the <strong className="text-emerald-300">Audio / Mixer (0 cr)</strong> instead
+                  of regenerating clips; full visual/continuity rewrites route to the{' '}
+                  <strong className="text-teal-300">Shot Director</strong>; script &amp; pacing changes route to
+                  the <strong className="text-indigo-300">Scene Director</strong>.
                 </p>
               </div>
 
@@ -2432,10 +2584,20 @@ export function SceneVideoReviewerPanel({
               <div className="flex flex-wrap items-center gap-1.5">
                 {(() => {
                   const audioMixerCount = review.recommendations.filter(
-                    (r) => r.target === 'audio_mixer'
+                    (r) =>
+                      r.target === 'audio_mixer' ||
+                      Boolean(normalizeRecommendationMixerPatch(r.mixerPatch))
                   ).length
                   const tabs: Array<{ id: RecommendationFilter; label: string }> = [
                     { id: 'all', label: `All (${review.recommendations.length})` },
+                    ...(audioMixerCount > 0 || recFilter === 'audio_mixer'
+                      ? [
+                          {
+                            id: 'audio_mixer' as const,
+                            label: `Audio / Mixer (${audioMixerCount})`,
+                          },
+                        ]
+                      : []),
                     {
                       id: 'shot_director',
                       label: `Shot Director (${
@@ -2448,14 +2610,6 @@ export function SceneVideoReviewerPanel({
                         review.recommendations.filter((r) => r.target === 'scene_director').length
                       })`,
                     },
-                    ...(audioMixerCount > 0 || recFilter === 'audio_mixer'
-                      ? [
-                          {
-                            id: 'audio_mixer' as const,
-                            label: `Audio / Mixer (${audioMixerCount})`,
-                          },
-                        ]
-                      : []),
                     {
                       id: 'unapplied',
                       label: `Unapplied (${
@@ -2513,9 +2667,24 @@ export function SceneVideoReviewerPanel({
                   const isExpanded = expandedRecIds.has(rec.id)
                   const isApplyingThis = applyingRecId === rec.id
                   const patchEntries = formatPatchSummaryEntries(rec.shotPatch)
+                  const normalizedMixerPatch = normalizeRecommendationMixerPatch(rec.mixerPatch)
+                  const matchedSegForMixer = normalizedMixerPatch
+                    ? resolveSegmentForRecommendation(segments as any, scene, rec)
+                    : null
+                  const mixerEntries = normalizedMixerPatch
+                    ? formatMixerPatchSummaryEntries(normalizedMixerPatch, {
+                        segment: matchedSegForMixer ?? undefined,
+                      })
+                    : []
+                  const canAutoApplyMixer = Boolean(
+                    normalizedMixerPatch && matchedSegForMixer && onProductionDataChange && productionData
+                  )
+                  const hasMixerUndo = Boolean(mixerSnapshotsByRecId[rec.id])
+                  const isSelectable =
+                    rec.target !== 'audio_mixer' || canAutoApplyMixer
                   const resolvedBeatForRec =
-                    rec.target === 'shot_director'
-                      ? resolveBeatForRecommendation(scene, rec)
+                    rec.target === 'shot_director' || normalizedMixerPatch
+                      ? resolveBeatForRecommendation(scene, rec, segments as any)
                       : null
                   const targetBeatId =
                     resolvedBeatForRec?.beat?.beatId ||
@@ -2536,7 +2705,7 @@ export function SceneVideoReviewerPanel({
                     >
                       <div className="flex items-start justify-between gap-3">
                         <div className="flex items-start gap-2.5 min-w-0 flex-1">
-                          {rec.target !== 'audio_mixer' ? (
+                          {isSelectable ? (
                             <Checkbox
                               checked={isSelected}
                               disabled={isApplyingBatch}
@@ -2618,7 +2787,13 @@ export function SceneVideoReviewerPanel({
                               {rec.applied && !isApplyingThis && (
                                 <span className="inline-flex items-center gap-1 rounded border border-emerald-500/50 bg-emerald-500/20 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-200">
                                   <Check className="h-3 w-3" />
-                                  Applied
+                                  {rec.appliedVia === 'mixer' ? 'Applied in Mixer' : 'Applied'}
+                                </span>
+                              )}
+                              {normalizedMixerPatch && !rec.applied && (
+                                <span className="inline-flex items-center gap-1 rounded border border-emerald-500/45 bg-emerald-950/60 px-1.5 py-0.5 text-[10px] font-medium text-emerald-200">
+                                  <Scissors className="h-2.5 w-2.5" />
+                                  0 cr · Instant Mixer Fix
                                 </span>
                               )}
                             </div>
@@ -2641,6 +2816,29 @@ export function SceneVideoReviewerPanel({
                               <span className="font-medium text-slate-300">Why it matters: </span>
                               {rec.rationale}
                             </p>
+
+                            {mixerEntries.length > 0 && (
+                              <div className="mt-1.5 flex flex-wrap items-center gap-1.5 rounded-md border border-emerald-500/30 bg-emerald-950/25 px-2.5 py-1.5">
+                                <span className="inline-flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wide text-emerald-300">
+                                  <Scissors className="h-3 w-3" />
+                                  Mixer Auto-Edit (0 cr):
+                                </span>
+                                {mixerEntries.map((entry) => (
+                                  <span
+                                    key={`${entry.label}-${entry.value}`}
+                                    className="rounded border border-emerald-500/35 bg-slate-950/70 px-1.5 py-0.5 text-[10px] text-emerald-100"
+                                  >
+                                    <span className="text-emerald-300/80">{entry.label}: </span>
+                                    {entry.value}
+                                  </span>
+                                ))}
+                                {rec.target === 'shot_director' && (
+                                  <span className="text-[10px] text-emerald-200/75">
+                                    — economical alternative to regenerating the clip
+                                  </span>
+                                )}
+                              </div>
+                            )}
 
                             {/* Expandable Prompt & Direction Patch Preview */}
                             <div className="pt-1">
@@ -2722,16 +2920,36 @@ export function SceneVideoReviewerPanel({
                           </div>
                         </div>
 
-                        {/* Individual Action Buttons */}
+                        {/* Individual Action Buttons (User Choice: Mixer 0 cr vs Shot/Scene Director) */}
                         <div className="flex flex-col items-end gap-1.5 shrink-0">
                           {rec.target === 'shot_director' ? (
                             <>
+                              {canAutoApplyMixer && (
+                                <Button
+                                  type="button"
+                                  size="sm"
+                                  disabled={isApplyingThis || isApplyingBatch}
+                                  onClick={() => handleApplyMixerRecommendations([rec])}
+                                  title="Apply non-destructive clip trim / speed / audio edit in Production Mixer (0 credits, instant, undoable)"
+                                  className="h-7 bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] px-2.5 gap-1"
+                                >
+                                  <Scissors className="h-3 w-3" />
+                                  {rec.applied && rec.appliedVia === 'mixer'
+                                    ? 'Re-Apply in Mixer (0 cr)'
+                                    : 'Apply in Mixer (0 cr)'}
+                                </Button>
+                              )}
+
                               <Button
                                 type="button"
                                 size="sm"
                                 disabled={isApplyingThis || isApplyingBatch || !onScriptChange}
                                 onClick={() => handleApplySingleShotRecommendation(rec)}
-                                className="h-7 bg-teal-600 hover:bg-teal-500 text-white text-[11px] px-2.5 gap-1"
+                                className={`h-7 text-white text-[11px] px-2.5 gap-1 ${
+                                  canAutoApplyMixer
+                                    ? 'bg-teal-700/90 hover:bg-teal-600'
+                                    : 'bg-teal-600 hover:bg-teal-500'
+                                }`}
                               >
                                 {isApplyingThis ? (
                                   <>
@@ -2741,37 +2959,64 @@ export function SceneVideoReviewerPanel({
                                 ) : (
                                   <>
                                     <Clapperboard className="h-3 w-3" />
-                                    {rec.applied ? 'Re-Apply to Shot' : 'Apply via Shot Director'}
+                                    {rec.applied && rec.appliedVia !== 'mixer'
+                                      ? 'Re-Apply to Shot'
+                                      : 'Apply via Shot Director'}
                                   </>
                                 )}
                               </Button>
 
-                              {rec.applied && targetBeatId && (onRegenerateBeatStill || onRegenerateBeatClip) && (
+                              {hasMixerUndo && (
                                 <div className="flex flex-wrap items-center justify-end gap-1">
-                                  {onRegenerateBeatStill && (
+                                  <button
+                                    type="button"
+                                    onClick={() => handleUndoMixerRecommendation(rec)}
+                                    className="inline-flex items-center gap-1 rounded border border-amber-500/45 bg-amber-950/50 px-2 py-0.5 text-[10px] font-medium text-amber-200 hover:bg-amber-900/60"
+                                  >
+                                    <RotateCcw className="h-2.5 w-2.5" />
+                                    Undo Mixer Edit
+                                  </button>
+                                  {onOpenMixerTab && (
                                     <button
                                       type="button"
-                                      onClick={() => onRegenerateBeatStill(targetBeatId)}
-                                      className="inline-flex items-center gap-1 rounded border border-cyan-500/45 bg-cyan-950/60 px-2 py-0.5 text-[10px] font-medium text-cyan-200 hover:bg-cyan-900/60"
-                                      title="Regenerate this shot's still frame using the updated Shot Direction"
+                                      onClick={onOpenMixerTab}
+                                      className="inline-flex items-center gap-1 rounded border border-emerald-600/50 bg-emerald-950/50 px-2 py-0.5 text-[10px] font-medium text-emerald-200 hover:bg-emerald-900/60"
                                     >
-                                      <Layers className="h-2.5 w-2.5" />
-                                      Regenerate Still
-                                    </button>
-                                  )}
-                                  {onRegenerateBeatClip && (
-                                    <button
-                                      type="button"
-                                      onClick={() => onRegenerateBeatClip(targetBeatId)}
-                                      className="inline-flex items-center gap-1 rounded border border-teal-500/45 bg-teal-950/60 px-2 py-0.5 text-[10px] font-medium text-teal-200 hover:bg-teal-900/60"
-                                      title="Retake this shot's video clip using the updated direction & negative prompt"
-                                    >
-                                      <Video className="h-2.5 w-2.5" />
-                                      Retake Clip
+                                      Preview in Mixer →
                                     </button>
                                   )}
                                 </div>
                               )}
+
+                              {rec.applied &&
+                                rec.appliedVia !== 'mixer' &&
+                                targetBeatId &&
+                                (onRegenerateBeatStill || onRegenerateBeatClip) && (
+                                  <div className="flex flex-wrap items-center justify-end gap-1">
+                                    {onRegenerateBeatStill && (
+                                      <button
+                                        type="button"
+                                        onClick={() => onRegenerateBeatStill(targetBeatId)}
+                                        className="inline-flex items-center gap-1 rounded border border-cyan-500/45 bg-cyan-950/60 px-2 py-0.5 text-[10px] font-medium text-cyan-200 hover:bg-cyan-900/60"
+                                        title="Regenerate this shot's still frame using the updated Shot Direction"
+                                      >
+                                        <Layers className="h-2.5 w-2.5" />
+                                        Regenerate Still
+                                      </button>
+                                    )}
+                                    {onRegenerateBeatClip && (
+                                      <button
+                                        type="button"
+                                        onClick={() => onRegenerateBeatClip(targetBeatId)}
+                                        className="inline-flex items-center gap-1 rounded border border-teal-500/45 bg-teal-950/60 px-2 py-0.5 text-[10px] font-medium text-teal-200 hover:bg-teal-900/60"
+                                        title="Retake this shot's video clip using the updated direction & negative prompt"
+                                      >
+                                        <Video className="h-2.5 w-2.5" />
+                                        Retake Clip
+                                      </button>
+                                    )}
+                                  </div>
+                                )}
 
                               {onOpenDirectShotWithRecommendation && (
                                 <button
@@ -2786,7 +3031,30 @@ export function SceneVideoReviewerPanel({
                             </>
                           ) : rec.target === 'audio_mixer' ? (
                             <div className="flex flex-col items-end gap-1">
-                              {onOpenAudioTab && (
+                              {canAutoApplyMixer && (
+                                <Button
+                                  type="button"
+                                  size="sm"
+                                  disabled={isApplyingBatch}
+                                  onClick={() => handleApplyMixerRecommendations([rec])}
+                                  title="Apply non-destructive clip trim / speed / audio edit in Production Mixer (0 credits, instant, undoable)"
+                                  className="h-7 bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] px-2.5 gap-1"
+                                >
+                                  <Scissors className="h-3 w-3" />
+                                  {rec.applied ? 'Re-Apply in Mixer (0 cr)' : 'Apply in Mixer (0 cr)'}
+                                </Button>
+                              )}
+                              {hasMixerUndo && (
+                                <button
+                                  type="button"
+                                  onClick={() => handleUndoMixerRecommendation(rec)}
+                                  className="inline-flex items-center gap-1 rounded border border-amber-500/45 bg-amber-950/50 px-2 py-0.5 text-[10px] font-medium text-amber-200 hover:bg-amber-900/60"
+                                >
+                                  <RotateCcw className="h-2.5 w-2.5" />
+                                  Undo Mixer Edit
+                                </button>
+                              )}
+                              {!canAutoApplyMixer && onOpenAudioTab && (
                                 <Button
                                   type="button"
                                   size="sm"
@@ -2805,6 +3073,16 @@ export function SceneVideoReviewerPanel({
                                 >
                                   <Clapperboard className="h-3 w-3 text-emerald-400" />
                                   Open Mixer…
+                                </button>
+                              )}
+                              {canAutoApplyMixer && onOpenDirectShotWithRecommendation && targetBeatId && (
+                                <button
+                                  type="button"
+                                  onClick={() => handleOpenInDirectShot(rec)}
+                                  className="inline-flex items-center gap-1 rounded border border-slate-700 bg-slate-900 px-2 py-0.5 text-[10px] text-slate-300 hover:bg-slate-800 hover:text-white"
+                                >
+                                  <Target className="h-2.5 w-2.5 text-teal-400" />
+                                  Or retake in Shot Director…
                                 </button>
                               )}
                             </div>
@@ -2847,6 +3125,12 @@ export function SceneVideoReviewerPanel({
                     <>
                       <span className="text-slate-300">
                         <strong>{selectedRecommendations.length}</strong> selected
+                        {selectedMixerFixCount > 0 && (
+                          <span className="text-emerald-300">
+                            {' '}
+                            · {selectedMixerFixCount} Mixer (0 cr)
+                          </span>
+                        )}
                         {selectedShotFixCount > 0 && (
                           <span className="text-teal-300">
                             {' '}
@@ -2866,7 +3150,12 @@ export function SceneVideoReviewerPanel({
                           setSelectedRecIds(
                             new Set(
                               review.recommendations
-                                .filter((r) => !r.applied && r.target !== 'audio_mixer')
+                                .filter(
+                                  (r) =>
+                                    !r.applied &&
+                                    (r.target !== 'audio_mixer' ||
+                                      Boolean(normalizeRecommendationMixerPatch(r.mixerPatch)))
+                                )
                                 .map((r) => r.id)
                             )
                           )
@@ -2875,6 +3164,29 @@ export function SceneVideoReviewerPanel({
                       >
                         Select all unapplied
                       </button>
+                      {review.recommendations.some(
+                        (r) => !r.applied && Boolean(normalizeRecommendationMixerPatch(r.mixerPatch))
+                      ) && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setSelectedRecIds(
+                              new Set(
+                                review.recommendations
+                                  .filter(
+                                    (r) =>
+                                      !r.applied &&
+                                      Boolean(normalizeRecommendationMixerPatch(r.mixerPatch))
+                                  )
+                                  .map((r) => r.id)
+                              )
+                            )
+                          }
+                          className="text-[11px] text-emerald-400 hover:underline"
+                        >
+                          Select 0 cr Mixer edits
+                        </button>
+                      )}
                       {selectedRecommendations.length > 0 && (
                         <button
                           type="button"
@@ -2889,6 +3201,35 @@ export function SceneVideoReviewerPanel({
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2">
+                  {selectedRecommendations.some((r) =>
+                    Boolean(normalizeRecommendationMixerPatch(r.mixerPatch))
+                  ) &&
+                    onProductionDataChange &&
+                    productionData && (
+                      <Button
+                        type="button"
+                        size="sm"
+                        disabled={isApplyingBatch}
+                        onClick={() =>
+                          handleApplyMixerRecommendations(
+                            selectedRecommendations.filter((r) =>
+                              Boolean(normalizeRecommendationMixerPatch(r.mixerPatch))
+                            )
+                          )
+                        }
+                        className="h-8 bg-emerald-600 hover:bg-emerald-500 text-white text-xs gap-1.5"
+                      >
+                        <Scissors className="h-3.5 w-3.5" />
+                        Apply Selected in Mixer (
+                        {
+                          selectedRecommendations.filter((r) =>
+                            Boolean(normalizeRecommendationMixerPatch(r.mixerPatch))
+                          ).length
+                        }{' '}
+                        · 0 cr)
+                      </Button>
+                    )}
+
                   {(selectedShotFixCount > 0 || isApplyingBatch) && (
                     <Button
                       type="button"
@@ -2938,13 +3279,13 @@ export function SceneVideoReviewerPanel({
                     </Button>
                   )}
 
-                  {selectedShotFixCount > 0 && selectedSceneFixCount > 0 && (
+                  {[selectedMixerFixCount > 0, selectedShotFixCount > 0, selectedSceneFixCount > 0].filter(Boolean).length >= 2 && (
                     <Button
                       type="button"
                       size="sm"
                       disabled={isApplyingBatch}
                       onClick={handleApplySelectedBatch}
-                      className="h-8 bg-emerald-600 hover:bg-emerald-500 text-white text-xs gap-1.5"
+                      className="h-8 bg-cyan-600 hover:bg-cyan-500 text-white text-xs gap-1.5"
                     >
                       {isApplyingBatch ? (
                         <>

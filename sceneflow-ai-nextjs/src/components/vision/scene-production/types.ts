@@ -1913,6 +1913,8 @@ export interface SceneMixerSettings {
   watermarkConfig?: Partial<WatermarkConfig>
   collapsedSections?: Partial<SceneMixerCollapsedSections>
   theaterMode?: boolean
+  /** ISO timestamp stamped when FlowDirector applies non-destructive Mixer auto-edits. */
+  flowDirectorMixerAppliedAt?: string
 }
 
 /** Per-language mixer snapshot (excludes shared UI-only fields). */

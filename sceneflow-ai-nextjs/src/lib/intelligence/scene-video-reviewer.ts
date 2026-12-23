@@ -14,6 +14,8 @@ import {
   FLOWDIRECTOR_TOLERANCE_PRESETS,
   STAGE_DIMENSION_DEFINITIONS,
   computeFlowDirectorStageMediaHash,
+  inferConservativeMixerPatchFromText,
+  normalizeRecommendationMixerPatch,
   normalizeRecommendationShotPatch,
   normalizeReviewLanguageCode,
   normalizeToleranceTier,
@@ -24,6 +26,7 @@ import {
   type AnomalySeverity,
   type AudiencePerspectiveReview,
   type DirectorPerspectiveReview,
+  type FlowDirectorMixerPatch,
   type FlowDirectorReviewStage,
   type FlowDirectorToleranceTier,
   type PerspectiveDimension,
@@ -98,6 +101,7 @@ const VALID_REC_CATEGORIES = new Set<RecommendationCategory>([
   'script_pacing',
   'dialogue_polish',
   'audio_sync',
+  'mixer_edit',
 ])
 
 // ============================================================================
@@ -110,6 +114,9 @@ export interface ReviewerSegmentInput {
   sequenceIndex?: number
   startTime?: number
   endTime?: number
+  actualVideoDuration?: number | null
+  videoTrimInSec?: number | null
+  videoTrimOutSec?: number | null
   status?: string
   activeAssetUrl?: string | null
   currentTakeId?: string
@@ -473,6 +480,9 @@ export interface NormalizedShotContext {
   negativePrompt?: string
   videoClipUrl?: string
   usingMasterClipFallback?: boolean
+  clipDurationSec?: number
+  videoTrimInSec?: number | null
+  videoTrimOutSec?: number | null
   startFrameUrl?: string
   endFrameUrl?: string
 }
@@ -673,6 +683,13 @@ export function buildShotContextLedger(
         negativePrompt: matchedSegment?.negativePrompt,
         videoClipUrl: resolvedClipUrl,
         usingMasterClipFallback,
+        clipDurationSec:
+          typeof matchedSegment?.actualVideoDuration === 'number' &&
+          matchedSegment.actualVideoDuration > 0
+            ? matchedSegment.actualVideoDuration
+            : dur,
+        videoTrimInSec: matchedSegment?.videoTrimInSec ?? null,
+        videoTrimOutSec: matchedSegment?.videoTrimOutSec ?? null,
         startFrameUrl: startFrameUrl || undefined,
         endFrameUrl: endFrameUrl || undefined,
       })
@@ -843,11 +860,15 @@ Your job has THREE core deliverables:
 
 3. OPTIONAL, ROUTABLE RECOMMENDATIONS ('shot_director' | 'scene_director' | 'audio_mixer'):
    - Every recommendation MUST specify its routing target:
-     * "target": "shot_director" — Use this for ALL shot-specific visual corrections, framing/camera/blocking adjustments, expression/gaze, lighting, character/prop continuity fixes, or video motion artifact fixes.
+     * "target": "audio_mixer" — ECONOMICAL MIXER AUTO-EDIT (0 CREDITS · INSTANT · NON-DESTRUCTIVE):
+       - In Clips and Scene stages, many shots are 10s–15s clips with generous editorial handle. Whenever an issue can be resolved cleanly in the Production Mixer WITHOUT regenerating the clip — such as late-clip tail morphing/drift, extra unintended gestures or dead air after dialogue finishes, frozen closing frames, opening 1–2s settling jitter, sluggish/rushed motion speed, noisy native clip audio, dialogue/lip-sync drift, or abrupt audio cuts — PREFER "target": "audio_mixer" (category: "mixer_edit" or "audio_sync") and populate a concrete "mixerPatch"!
+       - Populate "shotNumber", "beatId", "segmentId", and "mixerPatch" with exact, safe values (e.g. "trimEndBySec": 3.0 to trim the last 3s, "trimStartBySec": 1.5 to trim opening jitter, "videoPlaybackRate": 1.15, "includeClipAudio": false, "audioLeadInSec": 0.3, "audioTailOutSec": 0.3, "musicVolume": 0.4).
+       - SAFETY: Never trim spoken dialogue mid-sentence; keep at least 2.0s of playable clip remaining. Never emit "mixerPatch" when reviewing static Stills.
+     * "target": "shot_director" — Use this for core visual defects that affect the main body of a shot (identity swap, wrong wardrobe/prop throughout, framing/blocking rewrite, or still keyframe fix).
        - Populate "shotNumber" (1-based), "beatId", "segmentId" (if present), "directorInstruction", and "shotPatch" (structured StillDirectorPatch fields including startFrame, clipAction, endFrame, frozenMoment, shotType, cameraAngle, cameraMovement, blocking, gaze, emotion, propInteraction, lightingAccent, castInFrame, keyProps, transition).
        - When a motion artifact (morphing, extra limbs, jitter, gibberish text) is present, populate "negativePromptAdditions" with specific comma-separated negative tokens AND "videoMotionGuidance" with concrete motion stability guidance.
        - Set "regenerateKeyframeRecommended": true if the start/end still itself has an identity, wardrobe, prop, or framing error.
-     * "target": "audio_mixer" — Use this for dialogue lip-sync timing drift, audio level/cue sync, or dubbed cadence issues in Clips/Scene renders.
+       - DUAL-PATH CHOICE (Clips/Scene stages): If a shot_director issue occurs primarily near the start or end of a 10s–15s clip (e.g., final 2–4s morphing/drift) and could alternatively be trimmed out in the Mixer without spending credits to regenerate, ALSO populate an optional "mixerPatch" so the user can choose between a 0-credit Mixer trim and a full Shot Director retake!
      * "target": "scene_director" — Use this ONLY for multi-shot structural revisions, dialogue rewrites, or narrative pacing changes requiring script edits.
 
 Respond ONLY with valid JSON matching the requested schema.`
@@ -967,6 +988,16 @@ export function buildSceneTextPrompt(args: {
         `  Cast in Frame: ${s.castInFrame?.join(', ') || '(auto)'} | Key Props: ${s.keyProps?.join(', ') || '(none)'}`,
         `  Current Frame Prompt: ${(s.framePrompt || '(none)').slice(0, 320)}`,
         `  Current Video Prompt: ${(s.videoPrompt || '(none)').slice(0, 320)}`,
+        ...(typeof s.clipDurationSec === 'number' && s.clipDurationSec > 0
+          ? [
+              `  Clip Timing: sourceDuration=${s.clipDurationSec.toFixed(1)}s${
+                (typeof s.videoTrimInSec === 'number' && s.videoTrimInSec > 0) ||
+                (typeof s.videoTrimOutSec === 'number' && s.videoTrimOutSec > 0)
+                  ? `, activeTrim=${(s.videoTrimInSec ?? 0).toFixed(1)}s–${(s.videoTrimOutSec ?? s.clipDurationSec).toFixed(1)}s`
+                  : ', activeTrim=untrimmed'
+              }`,
+            ]
+          : []),
         `  Media Attached: videoClip=${s.videoClipUrl ? 'YES' : 'NO'}${clipSourceTag}, startKeyframe=${s.startFrameUrl ? 'YES' : 'NO'}, endKeyframe=${s.endFrameUrl ? 'YES' : 'NO'}`,
       ].join('\n')
     })
@@ -1094,12 +1125,26 @@ ${stageDimensionsSchemaLines}
       "priority": "high" | "medium" | "low",
       "estimatedArImpact": <integer 1-15>,
       "target": "shot_director" | "scene_director" | "audio_mixer",
-      "category": "visual_prompt" | "camera_blocking" | "continuity_fix" | "motion_retake" | "script_pacing" | "dialogue_polish" | "audio_sync",
-      "shotNumber": <1-based integer when target is shot_director>,
-      "beatId": "<exact beatId when target is shot_director>",
-      "segmentId": "<exact segmentId when target is shot_director>",
+      "category": "visual_prompt" | "camera_blocking" | "continuity_fix" | "motion_retake" | "script_pacing" | "dialogue_polish" | "audio_sync" | "mixer_edit",
+      "shotNumber": <1-based integer when shot-specific (shot_director or audio_mixer)>,
+      "beatId": "<exact beatId when shot-specific>",
+      "segmentId": "<exact segmentId when shot-specific>",
       "timecode": "<MM:SS - MM:SS>",
-      "directorInstruction": "<complete, actionable instruction to execute in Shot Director, Scene Director, or Audio/Mixer>",
+      "directorInstruction": "<complete, actionable instruction to execute in Shot Director, Scene Director, or Production Mixer>",
+      "mixerPatch": {
+        "summary": "<optional concise 0-credit Mixer auto-edit summary, e.g. 'Trim last 3.0s to cut tail morphing'>",
+        "trimStartBySec": <optional number 0.1-12: trim N seconds off opening>,
+        "trimEndBySec": <optional number 0.1-12: trim N seconds off tail>,
+        "videoTrimInSec": <optional absolute trim-in timestamp in seconds>,
+        "videoTrimOutSec": <optional absolute trim-out timestamp in seconds>,
+        "videoPlaybackRate": <optional speed 0.5-1.5, e.g. 1.15>,
+        "includeClipAudio": <optional boolean: false mutes noisy native clip audio>,
+        "clipAudioVolume": <optional 0-1.5>,
+        "audioLeadInSec": <optional J-cut 0-1.0>,
+        "audioTailOutSec": <optional L-cut 0-1.0>,
+        "postSegmentPause": <optional tail hold 0-5.0>,
+        "musicVolume": <optional shot score ducking 0-1.0>
+      },
       "shotPatch": {
         "shotType": "<optional updated shot type, e.g. Medium Close-Up>",
         "cameraAngle": "<optional updated angle, e.g. Eye-Level>",
@@ -1437,7 +1482,7 @@ export function normalizeReviewResult(
       const rawTarget = String(obj.target || '').trim() as RecommendationTarget
       const isSceneLevelCategory =
         category === 'script_pacing' || category === 'dialogue_polish'
-      const isAudioCategory = category === 'audio_sync'
+      const isAudioCategory = category === 'audio_sync' || category === 'mixer_edit'
       const target: RecommendationTarget = VALID_TARGETS.has(rawTarget)
         ? rawTarget
         : isAudioCategory
@@ -1481,6 +1526,22 @@ export function normalizeReviewResult(
         }
       }
 
+      // Structured non-destructive Production Mixer auto-edit (Clips & Scene stages only)
+      let mixerPatch: FlowDirectorMixerPatch | undefined =
+        reviewedStage !== 'stills'
+          ? normalizeRecommendationMixerPatch(obj.mixerPatch)
+          : undefined
+      if (
+        !mixerPatch &&
+        reviewedStage !== 'stills' &&
+        (target === 'audio_mixer' || category === 'mixer_edit')
+      ) {
+        mixerPatch = inferConservativeMixerPatchFromText(
+          `${title} ${description} ${directorInstruction}`,
+          effectiveShot?.clipDurationSec
+        )
+      }
+
       const rawDepth = String(obj.revisionDepth || '').toLowerCase()
       const revisionDepth: 'light' | 'moderate' | 'deep' | undefined =
         target === 'scene_director'
@@ -1510,6 +1571,7 @@ export function normalizeReviewResult(
             : effectiveShot?.timecodeRange,
         directorInstruction,
         shotPatch,
+        ...(mixerPatch ? { mixerPatch } : {}),
         negativePromptAdditions:
           typeof obj.negativePromptAdditions === 'string' && obj.negativePromptAdditions.trim()
             ? obj.negativePromptAdditions.trim()

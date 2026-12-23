@@ -102,6 +102,7 @@ import {
   PanelRightOpen,
   Languages,
   RefreshCw,
+  RotateCcw,
   Clapperboard,
   Mic,
   Gauge,
@@ -114,6 +115,16 @@ import {
   Sliders,
   ArrowRightLeft,
 } from 'lucide-react'
+import {
+  applyFlowDirectorMixerRecommendationsToProductionData,
+  extractFlowDirectorMixerSuggestions,
+  formatMixerPatchSummaryEntries,
+  markFlowDirectorMixerRecommendationOnScene,
+  resolveSegmentForRecommendation,
+  revertFlowDirectorMixerSnapshot,
+  type FlowDirectorMixerEditSnapshot,
+  type SceneVideoRecommendation,
+} from '@/lib/intelligence/scene-video-reviewer-types'
 import {
   listPlayableTakes,
   chronologicalPlayableTakes,
@@ -4250,6 +4261,227 @@ export function SceneProductionMixer({
     setFocusBeatSegmentId(segmentId)
   }, [])
 
+  // === FlowDirector Economical Auto-Edits (0 cr, non-destructive) ===
+  const flowDirectorMixerSuggestions = useMemo(
+    () => extractFlowDirectorMixerSuggestions(audioAssets.scoreScene, selectedLanguage),
+    [audioAssets.scoreScene, selectedLanguage]
+  )
+  const [fdMixerPanelExpanded, setFdMixerPanelExpanded] = useState(true)
+  const [fdSelectedRecIds, setFdSelectedRecIds] = useState<Set<string>>(() => new Set())
+  const [fdMixerSnapshots, setFdMixerSnapshots] = useState<
+    Record<string, FlowDirectorMixerEditSnapshot>
+  >({})
+  const lastFdSuggestionKeyRef = useRef<string>('')
+
+  useEffect(() => {
+    const key = flowDirectorMixerSuggestions
+      .map((s) => `${s.recommendation.id}:${s.recommendation.applied ? '1' : '0'}`)
+      .join('|')
+    if (key === lastFdSuggestionKeyRef.current) return
+    lastFdSuggestionKeyRef.current = key
+    setFdSelectedRecIds(
+      new Set(
+        flowDirectorMixerSuggestions
+          .filter((s) => !s.recommendation.applied)
+          .map((s) => s.recommendation.id)
+      )
+    )
+  }, [flowDirectorMixerSuggestions])
+
+  const buildCurrentMixerProductionSnapshot = useCallback((): SceneProductionData => {
+    const langKey = selectedLanguage.trim().toLowerCase() || 'en'
+    const baseByLang = migrateMixerSettingsByLanguage(productionData)
+    const currentLangSettings = {
+      ...(baseByLang[langKey] ?? (langKey === 'en' ? productionData?.mixerSettings : undefined) ?? {}),
+      segmentAudioConfigs,
+      musicShotConfigs,
+      languageShotConfigs,
+    }
+    return {
+      ...(productionData ?? {
+        isSegmented: true,
+        targetDuration: 0,
+        segments,
+        lastUpdated: new Date().toISOString(),
+      }),
+      segments,
+      mixerSettings:
+        langKey === 'en'
+          ? { ...(productionData?.mixerSettings ?? {}), ...currentLangSettings }
+          : productionData?.mixerSettings,
+      mixerSettingsByLanguage: {
+        ...baseByLang,
+        [langKey]: currentLangSettings,
+      },
+    }
+  }, [
+    productionData,
+    segments,
+    selectedLanguage,
+    segmentAudioConfigs,
+    musicShotConfigs,
+    languageShotConfigs,
+  ])
+
+  const handleApplyFlowDirectorMixerEdits = useCallback(
+    (recs: SceneVideoRecommendation[]) => {
+      if (recs.length === 0) return
+      const langKey = selectedLanguage.trim().toLowerCase() || 'en'
+      const snapshotData = buildCurrentMixerProductionSnapshot()
+      const result = applyFlowDirectorMixerRecommendationsToProductionData({
+        productionData: snapshotData,
+        recommendations: recs,
+        scene: audioAssets.scoreScene,
+        language: langKey,
+        measuredDurations: measuredSegmentDurations,
+      })
+
+      if (result.appliedIds.length === 0) {
+        toast.error('Could not match FlowDirector auto-edits to shots in this scene.')
+        return
+      }
+
+      onSegmentsChange?.(result.productionData.segments)
+
+      const updatedLangSettings =
+        result.productionData.mixerSettingsByLanguage?.[langKey] ??
+        result.productionData.mixerSettings
+      if (updatedLangSettings?.segmentAudioConfigs) {
+        setSegmentAudioConfigs((prev) => {
+          const next = { ...prev }
+          for (const [segId, cfg] of Object.entries(updatedLangSettings.segmentAudioConfigs!)) {
+            next[segId] = {
+              includeAudio: cfg.includeAudio ?? prev[segId]?.includeAudio ?? true,
+              volume: cfg.volume ?? prev[segId]?.volume ?? 1,
+              ...cfg,
+            }
+          }
+          return next
+        })
+      }
+      if (updatedLangSettings?.musicShotConfigs) {
+        setMusicShotConfigs((prev) => {
+          const next = { ...prev }
+          for (const [k, cfg] of Object.entries(updatedLangSettings.musicShotConfigs!)) {
+            if (typeof cfg.volume === 'number') {
+              next[k] = { volume: cfg.volume }
+            }
+          }
+          return next
+        })
+      }
+      if (updatedLangSettings?.languageShotConfigs) {
+        setLanguageShotConfigs(updatedLangSettings.languageShotConfigs)
+      }
+
+      setFdMixerSnapshots((prev) => {
+        const next = { ...prev }
+        for (const snap of result.snapshots) {
+          next[snap.recommendationId] = snap
+        }
+        return next
+      })
+
+      if (audioAssets.scoreScene) {
+        const updatedScene = markFlowDirectorMixerRecommendationOnScene(
+          audioAssets.scoreScene,
+          result.appliedIds,
+          { applied: true, language: langKey }
+        )
+        patchScoreScene(updatedScene)
+      }
+
+      setFdSelectedRecIds((prev) => {
+        const next = new Set(prev)
+        for (const id of result.appliedIds) next.delete(id)
+        return next
+      })
+
+      const detail =
+        result.appliedSummaries.length === 1
+          ? `${result.appliedSummaries[0].shotNumber ? `Shot #${result.appliedSummaries[0].shotNumber} · ` : ''}${result.appliedSummaries[0].summary}`
+          : `${result.appliedSummaries.length} non-destructive Mixer auto-edits applied`
+      toast.success(`Applied in Mixer (0 cr): ${detail}`)
+    },
+    [
+      selectedLanguage,
+      buildCurrentMixerProductionSnapshot,
+      audioAssets.scoreScene,
+      measuredSegmentDurations,
+      onSegmentsChange,
+      patchScoreScene,
+    ]
+  )
+
+  const handleUndoFlowDirectorMixerEdit = useCallback(
+    (rec: SceneVideoRecommendation) => {
+      const snap = fdMixerSnapshots[rec.id]
+      if (!snap) return
+      const langKey = selectedLanguage.trim().toLowerCase() || 'en'
+      const snapshotData = buildCurrentMixerProductionSnapshot()
+      const reverted = revertFlowDirectorMixerSnapshot({
+        productionData: snapshotData,
+        snapshot: snap,
+      })
+
+      onSegmentsChange?.(reverted.segments)
+      const revertedLangSettings =
+        reverted.mixerSettingsByLanguage?.[langKey] ?? reverted.mixerSettings
+      if (revertedLangSettings?.segmentAudioConfigs) {
+        setSegmentAudioConfigs(() => {
+          const next: Record<string, SegmentAudioConfig> = {}
+          for (const [segId, cfg] of Object.entries(revertedLangSettings.segmentAudioConfigs!)) {
+            next[segId] = {
+              includeAudio: cfg.includeAudio ?? true,
+              volume: cfg.volume ?? 1,
+              ...cfg,
+            }
+          }
+          return next
+        })
+      }
+      if (revertedLangSettings?.musicShotConfigs) {
+        setMusicShotConfigs(() => {
+          const next: Record<string, MixerMusicShotConfig> = {}
+          for (const [k, cfg] of Object.entries(revertedLangSettings.musicShotConfigs!)) {
+            if (typeof cfg.volume === 'number') {
+              next[k] = { volume: cfg.volume }
+            }
+          }
+          return next
+        })
+      }
+      if (revertedLangSettings?.languageShotConfigs) {
+        setLanguageShotConfigs(revertedLangSettings.languageShotConfigs)
+      }
+
+      setFdMixerSnapshots((prev) => {
+        const next = { ...prev }
+        delete next[rec.id]
+        return next
+      })
+
+      if (audioAssets.scoreScene) {
+        const updatedScene = markFlowDirectorMixerRecommendationOnScene(
+          audioAssets.scoreScene,
+          [rec.id],
+          { applied: false, language: langKey }
+        )
+        patchScoreScene(updatedScene)
+      }
+
+      toast.info(`Undid Mixer auto-edit${rec.shotNumber ? ` on Shot #${rec.shotNumber}` : ''}.`)
+    },
+    [
+      fdMixerSnapshots,
+      selectedLanguage,
+      buildCurrentMixerProductionSnapshot,
+      onSegmentsChange,
+      audioAssets.scoreScene,
+      patchScoreScene,
+    ]
+  )
+
   
   // === Theater Mode State ===
   // Theater mode collapses the right sidebar and expands video+timeline to full width,
@@ -4545,9 +4777,13 @@ export function SceneProductionMixer({
     [productionData, applyMergedSettingsToState, externalTextOverlays, productionTarget, textOverlayTranslations]
   )
 
-  // Hydrate mixer settings when scene changes
+  // Hydrate mixer settings when scene changes or FlowDirector applies external Mixer auto-edits
   useEffect(() => {
-    const token = `scene:${sceneId}`
+    const fdAppliedStamp =
+      productionData?.mixerSettingsByLanguage?.[selectedLanguage]?.flowDirectorMixerAppliedAt ||
+      productionData?.mixerSettings?.flowDirectorMixerAppliedAt ||
+      ''
+    const token = `scene:${sceneId}:${fdAppliedStamp}`
     if (hydratedSettingsTokenRef.current === token && hasHydratedMixerSettingsRef.current) return
 
     hydrateLanguageSettings(selectedLanguage)
@@ -6505,7 +6741,180 @@ export function SceneProductionMixer({
       </div>
       
       {/* Main Content */}
-      <div className="p-3 sm:p-4">
+      <div className="p-3 sm:p-4 space-y-3">
+        {flowDirectorMixerSuggestions.length > 0 && (() => {
+          const unappliedSuggestions = flowDirectorMixerSuggestions.filter(
+            (s) => !s.recommendation.applied
+          )
+          const selectedToApply = flowDirectorMixerSuggestions
+            .filter((s) => fdSelectedRecIds.has(s.recommendation.id))
+            .map((s) => s.recommendation)
+          return (
+            <div
+              data-testid="mixer-flowdirector-auto-edits"
+              className="rounded-lg border border-emerald-500/35 bg-emerald-950/20 overflow-hidden"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2 bg-emerald-950/35 border-b border-emerald-500/20">
+                <button
+                  type="button"
+                  onClick={() => setFdMixerPanelExpanded((prev) => !prev)}
+                  className="flex items-center gap-2 text-left min-w-0"
+                >
+                  <Scissors className="h-3.5 w-3.5 shrink-0 text-emerald-400" />
+                  <span className="text-xs font-semibold text-emerald-100">
+                    FlowDirector Auto-Edits ({flowDirectorMixerSuggestions.length})
+                  </span>
+                  <span className="rounded border border-emerald-500/40 bg-emerald-500/15 px-1.5 py-0.5 text-[10px] font-medium text-emerald-200">
+                    0 cr · Non-destructive
+                  </span>
+                  {unappliedSuggestions.length > 0 ? (
+                    <span className="text-[11px] text-emerald-200/80 hidden sm:inline">
+                      {unappliedSuggestions.length} ready — fix clip tails/timing here instead of regenerating
+                    </span>
+                  ) : (
+                    <span className="text-[11px] text-emerald-300/80 hidden sm:inline">
+                      All suggestions applied
+                    </span>
+                  )}
+                  {fdMixerPanelExpanded ? (
+                    <ChevronUp className="h-3.5 w-3.5 text-emerald-300/70" />
+                  ) : (
+                    <ChevronDown className="h-3.5 w-3.5 text-emerald-300/70" />
+                  )}
+                </button>
+                <div className="flex items-center gap-2">
+                  {selectedToApply.length > 0 && (
+                    <Button
+                      type="button"
+                      size="sm"
+                      disabled={isRendering}
+                      onClick={() => handleApplyFlowDirectorMixerEdits(selectedToApply)}
+                      className="h-7 bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] px-2.5 gap-1"
+                    >
+                      <Scissors className="h-3 w-3" />
+                      Apply Selected ({selectedToApply.length} · 0 cr)
+                    </Button>
+                  )}
+                </div>
+              </div>
+
+              {fdMixerPanelExpanded && (
+                <div className="divide-y divide-emerald-500/15">
+                  {flowDirectorMixerSuggestions.map(({ recommendation: rec }) => {
+                    const matchedSeg = resolveSegmentForRecommendation(
+                      segments,
+                      audioAssets.scoreScene,
+                      rec
+                    )
+                    const entries = formatMixerPatchSummaryEntries(rec.mixerPatch, {
+                      segment: matchedSeg ?? undefined,
+                      measuredDurationSec: matchedSeg
+                        ? measuredSegmentDurations[matchedSeg.segmentId]
+                        : undefined,
+                    })
+                    const isChecked = fdSelectedRecIds.has(rec.id)
+                    const hasUndo = Boolean(fdMixerSnapshots[rec.id])
+                    const shotLabel =
+                      rec.shotNumber ??
+                      (matchedSeg ? matchedSeg.sequenceIndex + 1 : undefined)
+
+                    return (
+                      <div
+                        key={rec.id}
+                        className="flex flex-wrap items-center justify-between gap-2.5 px-3.5 py-2 text-xs"
+                      >
+                        <div className="flex items-start gap-2.5 min-w-0 flex-1">
+                          <Checkbox
+                            checked={isChecked}
+                            disabled={isRendering || !matchedSeg}
+                            onCheckedChange={(checked) => {
+                              setFdSelectedRecIds((prev) => {
+                                const next = new Set(prev)
+                                if (checked === true) next.add(rec.id)
+                                else next.delete(rec.id)
+                                return next
+                              })
+                            }}
+                            aria-label={`Select Mixer auto-edit ${rec.title}`}
+                            className="mt-0.5"
+                          />
+                          <div className="min-w-0 flex-1 space-y-1">
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              {shotLabel !== undefined && (
+                                <span className="rounded border border-cyan-500/40 bg-cyan-950/50 px-1.5 py-0.5 text-[10px] font-medium text-cyan-200">
+                                  Shot #{shotLabel}
+                                </span>
+                              )}
+                              <span className="font-medium text-slate-100 truncate">
+                                {rec.title}
+                              </span>
+                              {rec.applied && (
+                                <span className="inline-flex items-center gap-1 rounded border border-emerald-500/50 bg-emerald-500/20 px-1.5 py-0.5 text-[10px] font-medium text-emerald-200">
+                                  <CheckCircle2 className="h-2.5 w-2.5" />
+                                  Applied
+                                </span>
+                              )}
+                            </div>
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              {entries.map((entry) => (
+                                <span
+                                  key={`${entry.label}-${entry.value}`}
+                                  className="rounded border border-emerald-500/35 bg-slate-950/70 px-1.5 py-0.5 text-[10px] text-emerald-100"
+                                >
+                                  <span className="text-emerald-300/80">{entry.label}: </span>
+                                  {entry.value}
+                                </span>
+                              ))}
+                              {rec.description && (
+                                <span className="text-[11px] text-slate-400 truncate max-w-xl">
+                                  {rec.description}
+                                </span>
+                              )}
+                            </div>
+                          </div>
+                        </div>
+
+                        <div className="flex items-center gap-1.5 shrink-0">
+                          {matchedSeg && (
+                            <button
+                              type="button"
+                              onClick={() => handlePreviewTrimBeat(matchedSeg.segmentId)}
+                              className="inline-flex items-center gap-1 rounded border border-slate-700 bg-slate-900 px-2 py-1 text-[10px] text-slate-200 hover:bg-slate-800"
+                              title="Focus this shot in the Mixer preview monitor"
+                            >
+                              <Eye className="h-3 w-3 text-cyan-400" />
+                              Preview
+                            </button>
+                          )}
+                          {hasUndo && (
+                            <button
+                              type="button"
+                              onClick={() => handleUndoFlowDirectorMixerEdit(rec)}
+                              className="inline-flex items-center gap-1 rounded border border-amber-500/45 bg-amber-950/50 px-2 py-1 text-[10px] font-medium text-amber-200 hover:bg-amber-900/60"
+                            >
+                              <RotateCcw className="h-3 w-3" />
+                              Undo
+                            </button>
+                          )}
+                          <Button
+                            type="button"
+                            size="sm"
+                            disabled={isRendering || !matchedSeg}
+                            onClick={() => handleApplyFlowDirectorMixerEdits([rec])}
+                            className="h-7 bg-emerald-600/90 hover:bg-emerald-500 text-white text-[11px] px-2.5 gap-1"
+                          >
+                            <Scissors className="h-3 w-3" />
+                            {rec.applied ? 'Re-Apply' : 'Apply'}
+                          </Button>
+                        </div>
+                      </div>
+                    )
+                  })}
+                </div>
+              )}
+            </div>
+          )
+        })()}
         {hasRenderablePreview ? (
           <div className={`grid items-start gap-3.5 sm:gap-4 transition-all duration-300 ${
             theaterMode 

@@ -10,9 +10,23 @@
 
 import type { StillDirectorPatch } from '@/lib/intelligence/beat-still-director-fallback'
 import type { ProjectLookbook } from '@/lib/intelligence/project-lookbook-fallback'
-import { normalizeStreamLanguage } from '@/lib/scene/languageClipVersions'
+import { isLanguageClipTarget, normalizeStreamLanguage } from '@/lib/scene/languageClipVersions'
+import { migrateMixerSettingsByLanguage } from '@/lib/scene/mixerSettings'
 import { getSceneBeats, isBeatExcluded } from '@/lib/script/beatMigration'
 import type { SceneBeat } from '@/lib/script/segmentTypes'
+import {
+  MIN_TRIM_PLAYABLE_SEC,
+  resolveSegmentSourceDurationSec,
+  resolveVideoTrimWindow,
+} from '@/lib/video/segmentVideoTrim'
+import type {
+  MixerLanguageShotConfig,
+  MixerMusicShotConfig,
+  MixerSegmentAudioConfig,
+  SceneMixerSettings,
+  SceneProductionData,
+  SceneSegment,
+} from '@/components/vision/scene-production/types'
 import {
   boundBeatReferenceSelection,
   directionFromDirectorPatch,
@@ -376,6 +390,64 @@ export type RecommendationCategory =
   | 'script_pacing'
   | 'dialogue_polish'
   | 'audio_sync'
+  | 'mixer_edit'
+
+export type FlowDirectorAppliedVia = 'shot_director' | 'scene_director' | 'mixer'
+
+/**
+ * Structured, non-destructive Production Mixer auto-edit proposed by FlowDirector.
+ * Executes instantaneously at 0 credits — giving the user an economical alternative
+ * to regenerating full 15s video clips when defects can be trimmed, retimed, or muted.
+ */
+export interface FlowDirectorMixerPatch {
+  /** Short human-readable description, e.g. "Trim last 3.0s (0.0s → 12.0s)" */
+  summary?: string
+  /** Relative seconds to trim from the start of the clip (e.g. 1.5 removes opening jitter). */
+  trimStartBySec?: number
+  /** Relative seconds to trim from the end of the clip (e.g. 3.0 removes tail drift/dead air). */
+  trimEndBySec?: number
+  /** Absolute trim-in timestamp in seconds (0..sourceDuration). */
+  videoTrimInSec?: number
+  /** Absolute trim-out timestamp in seconds (0..sourceDuration). */
+  videoTrimOutSec?: number
+  /** Picture playback speed multiplier (0.5 slow-mo to 1.5 fast). */
+  videoPlaybackRate?: number
+  /** Mute/unmute native clip audio track (false when native clip audio has artifacts/noise). */
+  includeClipAudio?: boolean
+  /** Native clip audio volume override (0..1.5). */
+  clipAudioVolume?: number
+  /** J-Cut lead-in seconds (0..1.0) to smooth abrupt cuts. */
+  audioLeadInSec?: number
+  /** L-Cut tail-out seconds (0..1.0) to bridge outgoing transitions. */
+  audioTailOutSec?: number
+  /** Brief tail pause/hold after motion ends (0..5.0s). */
+  postSegmentPause?: number
+  /** Per-shot music ducking volume override (0..1.0). */
+  musicVolume?: number
+}
+
+/** Snapshot captured before applying a FlowDirector Mixer auto-edit so Undo restores exact prior state. */
+export interface FlowDirectorMixerEditSnapshot {
+  recommendationId: string
+  segmentId: string
+  beatId?: string
+  language: string
+  previousTrimInSec: number | null | undefined
+  previousTrimOutSec: number | null | undefined
+  previousSegmentAudioConfig?: Partial<MixerSegmentAudioConfig>
+  hadSegmentAudioConfig: boolean
+  previousMusicShotConfig?: Partial<MixerMusicShotConfig>
+  hadMusicShotConfig: boolean
+  musicShotKey?: string
+  previousLanguageShotConfig?: MixerLanguageShotConfig
+  hadLanguageShotConfig: boolean
+}
+
+export interface FlowDirectorMixerSuggestion {
+  recommendation: SceneVideoRecommendation
+  stage: FlowDirectorReviewStage
+  reviewGeneratedAt: string
+}
 
 export interface PerspectiveDimension {
   id: string
@@ -468,6 +540,12 @@ export interface SceneVideoRecommendation {
    * automatically recomposes both framePrompt (storyboardImagePrompt) and videoPrompt.
    */
   shotPatch?: StillDirectorPatch
+  /**
+   * Structured non-destructive Production Mixer auto-edit (0 credits, instant).
+   * Present on economical `audio_mixer` recommendations AND optionally attached
+   * to `shot_director` recommendations so the user can choose Mixer vs. Retake.
+   */
+  mixerPatch?: FlowDirectorMixerPatch
   /** Additional negative prompt tokens to suppress motion/visual artifacts on the shot */
   negativePromptAdditions?: string
   /** Optional clip motion guidance note appended to or refining video generation */
@@ -479,6 +557,8 @@ export interface SceneVideoRecommendation {
   /** Client state tracking whether the user has applied this recommendation */
   applied?: boolean
   appliedAt?: string
+  /** Records which tool path the user chose when applying this recommendation. */
+  appliedVia?: FlowDirectorAppliedVia
 }
 
 export interface SceneVideoReviewResult {
@@ -1681,4 +1761,696 @@ export const RECOMMENDATION_CATEGORY_LABELS: Record<RecommendationCategory, stri
   script_pacing: 'Script & Pacing',
   dialogue_polish: 'Dialogue Polish',
   audio_sync: 'Audio & Timing Sync',
+  mixer_edit: 'Mixer Auto-Edit (0 cr)',
+}
+
+// ============================================================================
+// Economical Mixer Auto-Edit Helpers (0-Credit Non-Destructive Fixes)
+// ============================================================================
+
+function clampNum(value: unknown, min: number, max: number): number | undefined {
+  const n = typeof value === 'number' ? value : typeof value === 'string' && value.trim() ? Number(value) : NaN
+  if (!Number.isFinite(n)) return undefined
+  return Math.round(Math.max(min, Math.min(max, n)) * 100) / 100
+}
+
+/**
+ * Validate and normalize a structured `mixerPatch` object returned by FlowDirector.
+ * Returns `undefined` when no actionable non-destructive Mixer parameter is present.
+ */
+export function normalizeRecommendationMixerPatch(
+  raw: unknown
+): FlowDirectorMixerPatch | undefined {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return undefined
+  const obj = raw as Record<string, unknown>
+
+  const patch: FlowDirectorMixerPatch = {}
+  if (typeof obj.summary === 'string' && obj.summary.trim()) {
+    patch.summary = obj.summary.trim()
+  }
+
+  const trimStartBySec = clampNum(obj.trimStartBySec, 0.1, 12)
+  if (trimStartBySec !== undefined) patch.trimStartBySec = trimStartBySec
+
+  const trimEndBySec = clampNum(obj.trimEndBySec, 0.1, 12)
+  if (trimEndBySec !== undefined) patch.trimEndBySec = trimEndBySec
+
+  const videoTrimInSec = clampNum(obj.videoTrimInSec, 0, 29.5)
+  if (videoTrimInSec !== undefined) patch.videoTrimInSec = videoTrimInSec
+
+  const videoTrimOutSec = clampNum(obj.videoTrimOutSec, MIN_TRIM_PLAYABLE_SEC, 30)
+  if (videoTrimOutSec !== undefined) patch.videoTrimOutSec = videoTrimOutSec
+
+  const videoPlaybackRate = clampNum(obj.videoPlaybackRate, 0.5, 1.5)
+  if (videoPlaybackRate !== undefined && Math.abs(videoPlaybackRate - 1) >= 0.02) {
+    patch.videoPlaybackRate = videoPlaybackRate
+  }
+
+  if (typeof obj.includeClipAudio === 'boolean') {
+    patch.includeClipAudio = obj.includeClipAudio
+  }
+
+  const clipAudioVolume = clampNum(obj.clipAudioVolume, 0, 1.5)
+  if (clipAudioVolume !== undefined) patch.clipAudioVolume = clipAudioVolume
+
+  const audioLeadInSec = clampNum(obj.audioLeadInSec, 0, 1.0)
+  if (audioLeadInSec !== undefined && audioLeadInSec > 0) {
+    patch.audioLeadInSec = audioLeadInSec
+  }
+
+  const audioTailOutSec = clampNum(obj.audioTailOutSec, 0, 1.0)
+  if (audioTailOutSec !== undefined && audioTailOutSec > 0) {
+    patch.audioTailOutSec = audioTailOutSec
+  }
+
+  const postSegmentPause = clampNum(obj.postSegmentPause, 0, 5.0)
+  if (postSegmentPause !== undefined && postSegmentPause > 0) {
+    patch.postSegmentPause = postSegmentPause
+  }
+
+  const musicVolume = clampNum(obj.musicVolume, 0, 1.0)
+  if (musicVolume !== undefined) patch.musicVolume = musicVolume
+
+  const hasActionableField =
+    patch.trimStartBySec !== undefined ||
+    patch.trimEndBySec !== undefined ||
+    patch.videoTrimInSec !== undefined ||
+    patch.videoTrimOutSec !== undefined ||
+    patch.videoPlaybackRate !== undefined ||
+    patch.includeClipAudio !== undefined ||
+    patch.clipAudioVolume !== undefined ||
+    patch.audioLeadInSec !== undefined ||
+    patch.audioTailOutSec !== undefined ||
+    patch.postSegmentPause !== undefined ||
+    patch.musicVolume !== undefined
+
+  if (!hasActionableField) return undefined
+
+  if (!patch.summary) {
+    const parts = formatMixerPatchSummaryEntries(patch).map((e) => `${e.label}: ${e.value}`)
+    if (parts.length > 0) patch.summary = parts.join(' · ')
+  }
+  return patch
+}
+
+/**
+ * Conservative fallback parser for explicit trim/mute instructions in text when
+ * Gemini returns an `audio_mixer` recommendation without a structured `mixerPatch`.
+ * Only matches unmistakable quantitative trim/mute directives — never guesses.
+ */
+export function inferConservativeMixerPatchFromText(
+  text: string | undefined | null,
+  sourceDurationSec?: number
+): FlowDirectorMixerPatch | undefined {
+  if (!text || typeof text !== 'string') return undefined
+  const raw: Record<string, unknown> = {}
+
+  const tailTrimMatch = text.match(
+    /\b(?:trim|cut|clip|remove|shave)\s+(?:off\s+)?(?:the\s+)?(?:last|final|ending|trailing)\s+(\d+(?:\.\d+)?)\s*(?:s|sec|secs|second|seconds)\b/i
+  )
+  if (tailTrimMatch) {
+    const sec = Number(tailTrimMatch[1])
+    if (Number.isFinite(sec) && sec >= 0.25 && sec <= 10) {
+      if (!sourceDurationSec || sourceDurationSec - sec >= 1.5) {
+        raw.trimEndBySec = sec
+      }
+    }
+  }
+
+  const headTrimMatch = text.match(
+    /\b(?:trim|cut|clip|remove|shave)\s+(?:off\s+)?(?:the\s+)?(?:first|opening|initial|leading)\s+(\d+(?:\.\d+)?)\s*(?:s|sec|secs|second|seconds)\b/i
+  )
+  if (headTrimMatch) {
+    const sec = Number(headTrimMatch[1])
+    if (Number.isFinite(sec) && sec >= 0.25 && sec <= 8) {
+      if (!sourceDurationSec || sourceDurationSec - sec >= 1.5) {
+        raw.trimStartBySec = sec
+      }
+    }
+  }
+
+  const muteAudioMatch = /\b(?:mute|disable)\s+(?:the\s+)?(?:native\s+)?clip\s+audio\b/i.test(text)
+  if (muteAudioMatch) {
+    raw.includeClipAudio = false
+  }
+
+  return normalizeRecommendationMixerPatch(raw)
+}
+
+/**
+ * Compute exact before/after trim window when applying a `FlowDirectorMixerPatch`
+ * to a segment, respecting `MIN_TRIM_PLAYABLE_SEC` and existing non-destructive trims.
+ */
+export function computeNextMixerTrimWindow(
+  segment: Pick<
+    SceneSegment,
+    'videoTrimInSec' | 'videoTrimOutSec' | 'actualVideoDuration' | 'endTime' | 'startTime'
+  >,
+  patch: FlowDirectorMixerPatch,
+  measuredDurationSec?: number
+): {
+  sourceDurationSec: number
+  beforeInSec: number
+  beforeOutSec: number
+  afterInSec: number
+  afterOutSec: number
+  changed: boolean
+} {
+  const sourceDurationSec = resolveSegmentSourceDurationSec(segment, measuredDurationSec)
+  const current = resolveVideoTrimWindow(segment, sourceDurationSec)
+
+  let nextIn = current.inSec
+  let nextOut = current.outSec
+
+  if (patch.videoTrimInSec !== undefined) {
+    nextIn = Math.max(0, Math.min(sourceDurationSec - MIN_TRIM_PLAYABLE_SEC, patch.videoTrimInSec))
+  } else if (patch.trimStartBySec !== undefined) {
+    nextIn = Math.max(
+      0,
+      Math.min(current.outSec - MIN_TRIM_PLAYABLE_SEC, current.inSec + patch.trimStartBySec)
+    )
+  }
+
+  if (patch.videoTrimOutSec !== undefined) {
+    nextOut = Math.max(
+      nextIn + MIN_TRIM_PLAYABLE_SEC,
+      Math.min(sourceDurationSec, patch.videoTrimOutSec)
+    )
+  } else if (patch.trimEndBySec !== undefined) {
+    nextOut = Math.max(
+      nextIn + MIN_TRIM_PLAYABLE_SEC,
+      Math.min(sourceDurationSec, current.outSec - patch.trimEndBySec)
+    )
+  }
+
+  nextIn = Math.round(nextIn * 100) / 100
+  nextOut = Math.round(nextOut * 100) / 100
+
+  const changed =
+    Math.abs(nextIn - current.inSec) > 0.01 || Math.abs(nextOut - current.outSec) > 0.01
+
+  return {
+    sourceDurationSec,
+    beforeInSec: current.inSec,
+    beforeOutSec: current.outSec,
+    afterInSec: nextIn,
+    afterOutSec: nextOut,
+    changed,
+  }
+}
+
+/**
+ * Format structured Mixer patch actions into crisp, user-scannable preview pills.
+ */
+export function formatMixerPatchSummaryEntries(
+  patch: FlowDirectorMixerPatch | undefined,
+  options?: {
+    segment?: Pick<
+      SceneSegment,
+      'videoTrimInSec' | 'videoTrimOutSec' | 'actualVideoDuration' | 'endTime' | 'startTime'
+    >
+    measuredDurationSec?: number
+  }
+): Array<{ label: string; value: string }> {
+  if (!patch) return []
+  const entries: Array<{ label: string; value: string }> = []
+
+  const hasTrim =
+    patch.trimStartBySec !== undefined ||
+    patch.trimEndBySec !== undefined ||
+    patch.videoTrimInSec !== undefined ||
+    patch.videoTrimOutSec !== undefined
+
+  if (hasTrim) {
+    if (options?.segment) {
+      const win = computeNextMixerTrimWindow(options.segment, patch, options.measuredDurationSec)
+      const cutNotes: string[] = []
+      if (win.afterInSec > win.beforeInSec + 0.01) {
+        cutNotes.push(`-${(win.afterInSec - win.beforeInSec).toFixed(1)}s head`)
+      }
+      if (win.afterOutSec < win.beforeOutSec - 0.01) {
+        cutNotes.push(`-${(win.beforeOutSec - win.afterOutSec).toFixed(1)}s tail`)
+      }
+      const playable = Math.max(MIN_TRIM_PLAYABLE_SEC, win.afterOutSec - win.afterInSec)
+      entries.push({
+        label: 'Trim',
+        value: `${win.afterInSec.toFixed(1)}s → ${win.afterOutSec.toFixed(1)}s (${playable.toFixed(1)}s${cutNotes.length > 0 ? `, ${cutNotes.join(', ')}` : ''})`,
+      })
+    } else {
+      const parts: string[] = []
+      if (patch.trimStartBySec !== undefined) parts.push(`trim first ${patch.trimStartBySec.toFixed(1)}s`)
+      if (patch.trimEndBySec !== undefined) parts.push(`trim last ${patch.trimEndBySec.toFixed(1)}s`)
+      if (patch.videoTrimInSec !== undefined || patch.videoTrimOutSec !== undefined) {
+        parts.push(
+          `${(patch.videoTrimInSec ?? 0).toFixed(1)}s → ${patch.videoTrimOutSec !== undefined ? `${patch.videoTrimOutSec.toFixed(1)}s` : 'end'}`
+        )
+      }
+      entries.push({ label: 'Trim', value: parts.join(' · ') })
+    }
+  }
+
+  if (patch.videoPlaybackRate !== undefined) {
+    entries.push({
+      label: 'Speed',
+      value: `${patch.videoPlaybackRate.toFixed(2).replace(/\.?0+$/, '')}×`,
+    })
+  }
+  if (patch.includeClipAudio === false) {
+    entries.push({ label: 'Clip Audio', value: 'Muted' })
+  } else if (patch.clipAudioVolume !== undefined) {
+    entries.push({ label: 'Clip Audio', value: `${Math.round(patch.clipAudioVolume * 100)}%` })
+  }
+  if (patch.audioLeadInSec !== undefined) {
+    entries.push({ label: 'J-Cut Lead-In', value: `${patch.audioLeadInSec.toFixed(1)}s` })
+  }
+  if (patch.audioTailOutSec !== undefined) {
+    entries.push({ label: 'L-Cut Tail-Out', value: `${patch.audioTailOutSec.toFixed(1)}s` })
+  }
+  if (patch.postSegmentPause !== undefined) {
+    entries.push({ label: 'Tail Hold', value: `+${patch.postSegmentPause.toFixed(1)}s` })
+  }
+  if (patch.musicVolume !== undefined) {
+    entries.push({ label: 'Shot Score', value: `${Math.round(patch.musicVolume * 100)}%` })
+  }
+
+  return entries
+}
+
+/**
+ * Match a FlowDirector recommendation to its corresponding `SceneSegment`.
+ */
+export function resolveSegmentForRecommendation<
+  T extends Pick<SceneSegment, 'segmentId' | 'beatId' | 'sequenceIndex'>,
+>(
+  segments: T[] | undefined | null,
+  scene: Record<string, any> | undefined | null,
+  rec: Pick<SceneVideoRecommendation, 'segmentId' | 'beatId' | 'shotNumber'>
+): T | null {
+  if (!Array.isArray(segments) || segments.length === 0) return null
+  if (rec.segmentId) {
+    const bySegId = segments.find((s) => s.segmentId === rec.segmentId)
+    if (bySegId) return bySegId
+  }
+  if (rec.beatId) {
+    const byBeatId = segments.find((s) => s.beatId === rec.beatId)
+    if (byBeatId) return byBeatId
+  }
+  if (typeof rec.shotNumber === 'number' && Number.isInteger(rec.shotNumber) && rec.shotNumber >= 1) {
+    const beats = scene ? getSceneBeats(scene).filter((b) => !isBeatExcluded(b)) : []
+    const targetBeat = beats[rec.shotNumber - 1]
+    if (targetBeat?.beatId) {
+      const byShotBeat = segments.find((s) => s.beatId === targetBeat.beatId)
+      if (byShotBeat) return byShotBeat
+    }
+    const byIdx = segments[rec.shotNumber - 1]
+    if (byIdx) return byIdx
+  }
+  return null
+}
+
+/**
+ * Apply one or more FlowDirector non-destructive Mixer auto-edits to `SceneProductionData`.
+ * Returns updated `productionData`, applied recommendation IDs, readable summaries, and
+ * exact per-recommendation undo snapshots.
+ */
+export function applyFlowDirectorMixerRecommendationsToProductionData(args: {
+  productionData: SceneProductionData
+  recommendations: SceneVideoRecommendation[]
+  scene?: Record<string, any> | null
+  language?: string | null
+  measuredDurations?: Record<string, number>
+}): {
+  productionData: SceneProductionData
+  appliedIds: string[]
+  appliedSummaries: Array<{ recId: string; shotNumber?: number; summary: string }>
+  snapshots: FlowDirectorMixerEditSnapshot[]
+} {
+  const { productionData, recommendations, scene, measuredDurations } = args
+  const langKey = normalizeStreamLanguage(args.language || 'en')
+  const isLocalized = isLanguageClipTarget(langKey)
+  const appliedAt = new Date().toISOString()
+
+  let nextSegments: SceneSegment[] = Array.isArray(productionData.segments)
+    ? productionData.segments.map((s) => ({ ...s }))
+    : []
+
+  const byLang: Record<string, SceneMixerSettings> = migrateMixerSettingsByLanguage(productionData)
+  const existingLangSettings: SceneMixerSettings = {
+    ...(byLang[langKey] ?? (langKey === 'en' ? productionData.mixerSettings : undefined) ?? {}),
+  }
+  const nextSegmentAudioConfigs: Record<string, Partial<MixerSegmentAudioConfig>> = {
+    ...(existingLangSettings.segmentAudioConfigs ?? {}),
+  }
+  const nextMusicShotConfigs: Record<string, Partial<MixerMusicShotConfig>> = {
+    ...(existingLangSettings.musicShotConfigs ?? {}),
+  }
+  const nextLanguageShotConfigs: Record<string, MixerLanguageShotConfig> = {
+    ...(existingLangSettings.languageShotConfigs ?? {}),
+  }
+
+  const appliedIds: string[] = []
+  const appliedSummaries: Array<{ recId: string; shotNumber?: number; summary: string }> = []
+  const snapshots: FlowDirectorMixerEditSnapshot[] = []
+
+  for (const rec of recommendations) {
+    const patch = normalizeRecommendationMixerPatch(rec.mixerPatch)
+    if (!patch) continue
+
+    const targetSeg = resolveSegmentForRecommendation(nextSegments, scene, rec)
+    if (!targetSeg) continue
+
+    const segId = targetSeg.segmentId
+    const musicKey = targetSeg.beatId || segId
+
+    const snapshot: FlowDirectorMixerEditSnapshot = {
+      recommendationId: rec.id,
+      segmentId: segId,
+      beatId: targetSeg.beatId,
+      language: langKey,
+      previousTrimInSec: targetSeg.videoTrimInSec,
+      previousTrimOutSec: targetSeg.videoTrimOutSec,
+      previousSegmentAudioConfig: nextSegmentAudioConfigs[segId]
+        ? { ...nextSegmentAudioConfigs[segId] }
+        : undefined,
+      hadSegmentAudioConfig: Object.prototype.hasOwnProperty.call(nextSegmentAudioConfigs, segId),
+      previousMusicShotConfig: nextMusicShotConfigs[musicKey]
+        ? { ...nextMusicShotConfigs[musicKey] }
+        : undefined,
+      hadMusicShotConfig: Object.prototype.hasOwnProperty.call(nextMusicShotConfigs, musicKey),
+      musicShotKey: musicKey,
+      previousLanguageShotConfig: nextLanguageShotConfigs[segId]
+        ? { ...nextLanguageShotConfigs[segId] }
+        : undefined,
+      hadLanguageShotConfig: Object.prototype.hasOwnProperty.call(nextLanguageShotConfigs, segId),
+    }
+
+    const summaryParts = formatMixerPatchSummaryEntries(patch, {
+      segment: targetSeg,
+      measuredDurationSec: measuredDurations?.[segId],
+    })
+
+    // 1. Non-destructive video trim (head / tail)
+    const hasTrim =
+      patch.trimStartBySec !== undefined ||
+      patch.trimEndBySec !== undefined ||
+      patch.videoTrimInSec !== undefined ||
+      patch.videoTrimOutSec !== undefined
+    if (hasTrim) {
+      const win = computeNextMixerTrimWindow(targetSeg, patch, measuredDurations?.[segId])
+      if (isLocalized && patch.trimStartBySec === undefined && patch.videoTrimInSec === undefined) {
+        // Non-English stream tail-only trim stores per-language handle override cleanly
+        nextLanguageShotConfigs[segId] = {
+          ...(nextLanguageShotConfigs[segId] ?? {}),
+          videoTrimOutSec: win.afterOutSec < win.sourceDurationSec - 0.001 ? win.afterOutSec : undefined,
+        }
+      } else {
+        nextSegments = nextSegments.map((seg) =>
+          seg.segmentId === segId
+            ? {
+                ...seg,
+                videoTrimInSec: win.afterInSec > 0.001 ? win.afterInSec : null,
+                videoTrimOutSec:
+                  win.afterOutSec < win.sourceDurationSec - 0.001 ? win.afterOutSec : null,
+              }
+            : seg
+        )
+      }
+    }
+
+    // 2. Per-shot playback speed, native clip audio, J/L cuts, tail pause
+    const hasSegAudioEdit =
+      patch.videoPlaybackRate !== undefined ||
+      patch.includeClipAudio !== undefined ||
+      patch.clipAudioVolume !== undefined ||
+      patch.audioLeadInSec !== undefined ||
+      patch.audioTailOutSec !== undefined ||
+      patch.postSegmentPause !== undefined
+
+    if (hasSegAudioEdit) {
+      if (isLocalized && patch.videoPlaybackRate !== undefined) {
+        nextLanguageShotConfigs[segId] = {
+          ...(nextLanguageShotConfigs[segId] ?? {}),
+          videoPlaybackRate: patch.videoPlaybackRate,
+        }
+      }
+      const prevCfg = nextSegmentAudioConfigs[segId] ?? { includeAudio: true, volume: 1 }
+      nextSegmentAudioConfigs[segId] = {
+        ...prevCfg,
+        ...(patch.videoPlaybackRate !== undefined && !isLocalized
+          ? { videoPlaybackRate: patch.videoPlaybackRate }
+          : {}),
+        ...(patch.includeClipAudio !== undefined ? { includeAudio: patch.includeClipAudio } : {}),
+        ...(patch.clipAudioVolume !== undefined ? { volume: patch.clipAudioVolume } : {}),
+        ...(patch.audioLeadInSec !== undefined ? { audioLeadInSec: patch.audioLeadInSec } : {}),
+        ...(patch.audioTailOutSec !== undefined ? { audioTailOutSec: patch.audioTailOutSec } : {}),
+        ...(patch.postSegmentPause !== undefined ? { postSegmentPause: patch.postSegmentPause } : {}),
+      }
+    }
+
+    // 3. Per-shot score ducking
+    if (patch.musicVolume !== undefined) {
+      nextMusicShotConfigs[musicKey] = {
+        ...(nextMusicShotConfigs[musicKey] ?? {}),
+        volume: patch.musicVolume,
+      }
+    }
+
+    appliedIds.push(rec.id)
+    snapshots.push(snapshot)
+    appliedSummaries.push({
+      recId: rec.id,
+      shotNumber: rec.shotNumber ?? (typeof targetSeg.sequenceIndex === 'number' ? targetSeg.sequenceIndex + 1 : undefined),
+      summary: summaryParts.map((p) => `${p.label}: ${p.value}`).join(' · ') || patch.summary || rec.title,
+    })
+  }
+
+  if (appliedIds.length === 0) {
+    return { productionData, appliedIds, appliedSummaries, snapshots }
+  }
+
+  const nextLangSettings: SceneMixerSettings = {
+    ...existingLangSettings,
+    segmentAudioConfigs: nextSegmentAudioConfigs,
+    musicShotConfigs: nextMusicShotConfigs,
+    languageShotConfigs: nextLanguageShotConfigs,
+    flowDirectorMixerAppliedAt: appliedAt,
+  }
+
+  const nextByLang: Record<string, SceneMixerSettings> = {
+    ...byLang,
+    [langKey]: nextLangSettings,
+  }
+
+  const nextRootMixerSettings: SceneMixerSettings =
+    langKey === 'en'
+      ? {
+          ...(productionData.mixerSettings ?? {}),
+          ...nextLangSettings,
+        }
+      : {
+          ...(productionData.mixerSettings ?? {}),
+          flowDirectorMixerAppliedAt: appliedAt,
+        }
+
+  return {
+    productionData: {
+      ...productionData,
+      segments: nextSegments,
+      mixerSettings: nextRootMixerSettings,
+      mixerSettingsByLanguage: nextByLang,
+    },
+    appliedIds,
+    appliedSummaries,
+    snapshots,
+  }
+}
+
+/**
+ * Undo a previously applied FlowDirector Mixer auto-edit using its captured snapshot.
+ */
+export function revertFlowDirectorMixerSnapshot(args: {
+  productionData: SceneProductionData
+  snapshot: FlowDirectorMixerEditSnapshot
+}): SceneProductionData {
+  const { productionData, snapshot } = args
+  const langKey = normalizeStreamLanguage(snapshot.language || 'en')
+  const revertedAt = new Date().toISOString()
+
+  const nextSegments = (productionData.segments ?? []).map((seg) =>
+    seg.segmentId === snapshot.segmentId
+      ? {
+          ...seg,
+          videoTrimInSec: snapshot.previousTrimInSec ?? null,
+          videoTrimOutSec: snapshot.previousTrimOutSec ?? null,
+        }
+      : seg
+  )
+
+  const byLang = migrateMixerSettingsByLanguage(productionData)
+  const existingLangSettings: SceneMixerSettings = {
+    ...(byLang[langKey] ?? (langKey === 'en' ? productionData.mixerSettings : undefined) ?? {}),
+  }
+
+  const nextSegmentAudioConfigs = { ...(existingLangSettings.segmentAudioConfigs ?? {}) }
+  if (snapshot.hadSegmentAudioConfig && snapshot.previousSegmentAudioConfig) {
+    nextSegmentAudioConfigs[snapshot.segmentId] = { ...snapshot.previousSegmentAudioConfig }
+  } else {
+    delete nextSegmentAudioConfigs[snapshot.segmentId]
+  }
+
+  const nextMusicShotConfigs = { ...(existingLangSettings.musicShotConfigs ?? {}) }
+  const musicKey = snapshot.musicShotKey || snapshot.beatId || snapshot.segmentId
+  if (snapshot.hadMusicShotConfig && snapshot.previousMusicShotConfig) {
+    nextMusicShotConfigs[musicKey] = { ...snapshot.previousMusicShotConfig }
+  } else {
+    delete nextMusicShotConfigs[musicKey]
+  }
+
+  const nextLanguageShotConfigs = { ...(existingLangSettings.languageShotConfigs ?? {}) }
+  if (snapshot.hadLanguageShotConfig && snapshot.previousLanguageShotConfig) {
+    nextLanguageShotConfigs[snapshot.segmentId] = { ...snapshot.previousLanguageShotConfig }
+  } else {
+    delete nextLanguageShotConfigs[snapshot.segmentId]
+  }
+
+  const nextLangSettings: SceneMixerSettings = {
+    ...existingLangSettings,
+    segmentAudioConfigs: nextSegmentAudioConfigs,
+    musicShotConfigs: nextMusicShotConfigs,
+    languageShotConfigs: nextLanguageShotConfigs,
+    flowDirectorMixerAppliedAt: revertedAt,
+  }
+
+  return {
+    ...productionData,
+    segments: nextSegments,
+    mixerSettings:
+      langKey === 'en'
+        ? { ...(productionData.mixerSettings ?? {}), ...nextLangSettings }
+        : { ...(productionData.mixerSettings ?? {}), flowDirectorMixerAppliedAt: revertedAt },
+    mixerSettingsByLanguage: {
+      ...byLang,
+      [langKey]: nextLangSettings,
+    },
+  }
+}
+
+/**
+ * Extract FlowDirector recommendations carrying actionable `mixerPatch` edits from
+ * the scene's active Clips and Scene reviews so the Production Mixer can surface
+ * 0-credit auto-edit suggestions directly in the Mixer workspace.
+ */
+export function extractFlowDirectorMixerSuggestions(
+  scene: Record<string, any> | null | undefined,
+  language?: string | null
+): FlowDirectorMixerSuggestion[] {
+  if (!scene || typeof scene !== 'object') return []
+  const langKey = normalizeReviewLanguageCode(language || 'en')
+  const byStage = getSceneVideoReviewsByStageForLanguage(scene, langKey)
+  const fallbackByStage =
+    langKey !== 'en' ? getSceneVideoReviewsByStageForLanguage(scene, 'en') : {}
+
+  const candidates: Array<{ stage: FlowDirectorReviewStage; rev: SceneVideoReviewResult }> = []
+  for (const stage of ['clips', 'scene'] as const) {
+    const rev = byStage[stage] ?? fallbackByStage[stage]
+    if (rev) candidates.push({ stage, rev })
+  }
+  if (candidates.length === 0) {
+    const legacy =
+      getSceneVideoReviewForLanguage(scene, langKey) ??
+      (langKey !== 'en' ? getSceneVideoReviewForLanguage(scene, 'en') : null)
+    if (legacy) {
+      const stage = legacy.reviewedStage ?? reviewStageFromSource(legacy.reviewedSource)
+      if (stage !== 'stills') {
+        candidates.push({ stage, rev: legacy })
+      }
+    }
+  }
+
+  const seenKeys = new Set<string>()
+  const out: FlowDirectorMixerSuggestion[] = []
+  // Prefer most recently generated review first
+  candidates.sort((a, b) => Date.parse(b.rev.generatedAt || '') - Date.parse(a.rev.generatedAt || ''))
+
+  for (const { stage, rev } of candidates) {
+    for (const rec of rev.recommendations ?? []) {
+      const normalizedPatch = normalizeRecommendationMixerPatch(rec.mixerPatch)
+      if (!normalizedPatch) continue
+      const dedupeKey = `${rec.id}:${rec.segmentId || rec.beatId || rec.shotNumber || ''}`
+      if (seenKeys.has(dedupeKey)) continue
+      seenKeys.add(dedupeKey)
+      out.push({
+        recommendation: { ...rec, mixerPatch: normalizedPatch },
+        stage,
+        reviewGeneratedAt: rev.generatedAt,
+      })
+    }
+  }
+
+  return out
+}
+
+/**
+ * Mark or unmark FlowDirector recommendations applied via the Production Mixer
+ * across stored stage/language reviews on the scene.
+ */
+export function markFlowDirectorMixerRecommendationOnScene<T extends Record<string, any>>(
+  scene: T,
+  recommendationIds: string[],
+  options: {
+    applied: boolean
+    language?: string | null
+    stage?: FlowDirectorReviewStage
+  }
+): T {
+  if (!scene || typeof scene !== 'object' || recommendationIds.length === 0) return scene
+  const idSet = new Set(recommendationIds)
+  const nowIso = new Date().toISOString()
+  const targetLang = options.language ? normalizeReviewLanguageCode(options.language) : null
+  let nextScene: T = { ...scene }
+
+  const updateRev = (rev: SceneVideoReviewResult): SceneVideoReviewResult => ({
+    ...rev,
+    recommendations: (rev.recommendations ?? []).map((rec) =>
+      idSet.has(rec.id)
+        ? {
+            ...rec,
+            applied: options.applied,
+            appliedAt: options.applied ? nowIso : undefined,
+            appliedVia: options.applied ? 'mixer' : undefined,
+          }
+        : rec
+    ),
+  })
+
+  const reviewsMap = getSceneVideoReviewsMap(scene)
+  for (const [langKey, rev] of Object.entries(reviewsMap)) {
+    if (targetLang && langKey !== targetLang && langKey !== 'en') continue
+    nextScene = setSceneVideoReviewForLanguage(nextScene, langKey, updateRev(rev))
+  }
+
+  const stageLangs = new Set<string>(Object.keys(reviewsMap))
+  if (
+    scene.videoReviewsByStage &&
+    typeof scene.videoReviewsByStage === 'object' &&
+    !Array.isArray(scene.videoReviewsByStage)
+  ) {
+    for (const k of Object.keys(scene.videoReviewsByStage)) stageLangs.add(k)
+  }
+  for (const langKey of stageLangs) {
+    if (targetLang && langKey !== targetLang && langKey !== 'en') continue
+    const byStage = getSceneVideoReviewsByStageForLanguage(nextScene, langKey)
+    for (const [stageKey, rev] of Object.entries(byStage)) {
+      if (!rev) continue
+      if (options.stage && stageKey !== options.stage) continue
+      nextScene = setSceneVideoReviewForStage(
+        nextScene,
+        langKey,
+        stageKey as FlowDirectorReviewStage,
+        updateRev(rev)
+      )
+    }
+  }
+
+  return nextScene
 }
