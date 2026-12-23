@@ -20,7 +20,19 @@ import {
   RefreshCw,
   RotateCcw,
   Users,
+  Eye,
+  ExternalLink,
 } from 'lucide-react'
+import { AgentDockStack, AgentRunDock } from '@/components/vision/AgentRunDock'
+import {
+  BlueprintDirectorProgressCard,
+  buildBlueprintDirectorViewModel,
+} from './BlueprintDirectorProgressCard'
+import {
+  readGuidedReviseTelemetry,
+  selectLatestGuidedReviseTelemetry,
+  type GuidedReviseProgressTelemetry,
+} from '@/lib/treatment/guidedReviseProgress'
 import { AudienceDescriptionField } from '@/components/audience/AudienceDescriptionField'
 import {
   createAudienceDefinition,
@@ -79,6 +91,10 @@ type Props = {
   open: boolean
   variant: TreatmentVariant | null
   onClose: () => void
+  /** Minimize to background without clearing in-flight studio apply hooks. */
+  onMinimize?: () => void
+  /** Re-open the dialog from the background Agent Dock or completion toast. */
+  onRequestOpen?: () => void
   /** Return false to reject the patch, leaving the dialog open on its preview. */
   onApply: (patch: Record<string, unknown>) => void | boolean
   onRefineApplied?: (diff: FieldDiff[]) => void
@@ -168,6 +184,8 @@ export function BlueprintRefineDialog({
   open,
   variant,
   onClose,
+  onMinimize,
+  onRequestOpen,
   onApply,
   onRefineApplied,
   projectId,
@@ -190,10 +208,24 @@ export function BlueprintRefineDialog({
   const [showResonanceRecs, setShowResonanceRecs] = useState(true)
   const [showGuidedRefinements, setShowGuidedRefinements] = useState(false)
   const [isGenerating, setIsGenerating] = useState(false)
+  const [isCancelling, setIsCancelling] = useState(false)
   const [previewVariant, setPreviewVariant] = useState<Record<string, unknown> | null>(null)
   const [changePlan, setChangePlan] = useState<BlueprintChangePlan | null>(null)
   const [diff, setDiff] = useState<FieldDiff[]>([])
-  const [jobStatusText, setJobStatusText] = useState<string | null>(null)
+  const [liveStepTelemetry, setLiveStepTelemetry] =
+    useState<GuidedReviseProgressTelemetry | null>(null)
+  const [liveStepProgress, setLiveStepProgress] = useState<number>(0)
+  const [startedAtLocal, setStartedAtLocal] = useState<string | null>(null)
+  const [dockDismissed, setDockDismissed] = useState(false)
+  const [dockNowMs, setDockNowMs] = useState(() => Date.now())
+
+  const openRef = useRef(open)
+  openRef.current = open
+  const wasOpenRef = useRef(false)
+  const maxProgressByJobRef = useRef<{ jobId: string | null; progress: number }>({
+    jobId: null,
+    progress: 0,
+  })
 
   // Target Audience clarification & confirmation state
   const [audienceDef, setAudienceDef] = useState<AudienceDefinition>(() =>
@@ -231,9 +263,19 @@ export function BlueprintRefineDialog({
       setChangePlan(plan)
       setDiff(resultDiff)
       setPhase('preview')
-      toast.success('Balanced revision ready — review before applying')
+      setDockDismissed(false)
+      if (!openRef.current && onRequestOpen) {
+        toast.success('Balanced revision ready — review before applying', {
+          action: {
+            label: 'Review Changes',
+            onClick: () => onRequestOpen(),
+          },
+        })
+      } else {
+        toast.success('Balanced revision ready — review before applying')
+      }
     },
-    [variant, audienceDef]
+    [variant, audienceDef, onRequestOpen]
   )
 
   const {
@@ -241,13 +283,19 @@ export function BlueprintRefineDialog({
     isActive: jobActive,
     track: trackJob,
     cancel: cancelBackgroundJob,
+    dismiss: dismissBackgroundJob,
+    refresh: refreshBackgroundJob,
   } = useBackgroundJob({
     projectId: projectId ?? '',
     jobType: 'blueprint_guided_revise',
-    enabled: open && !!projectId,
+    // Keep polling active even when the dialog is minimized so the floating
+    // Agent Dock stays live and background completions surface immediately.
+    enabled: !!projectId,
+    pollIntervalMs: 2000,
     onCompleted: (job) => {
       setIsGenerating(false)
-      setJobStatusText(null)
+      setIsCancelling(false)
+      setLiveStepProgress(100)
       const result = job.result as {
         patch?: Record<string, unknown>
         diff?: FieldDiff[]
@@ -265,66 +313,147 @@ export function BlueprintRefineDialog({
     },
     onFailed: (job) => {
       setIsGenerating(false)
-      setJobStatusText(null)
-      toast.error(job.error || 'Blueprint revision failed')
+      setIsCancelling(false)
+      setLiveStepTelemetry(null)
+      setLiveStepProgress(0)
+      setStartedAtLocal(null)
+      if (job.status === 'cancelled') {
+        toast.message('Blueprint revision cancelled')
+      } else {
+        toast.error(job.error || 'Blueprint revision failed')
+      }
     },
   })
 
   const fullBalanceJobBlocksGenerate = jobActive
+  const isRunning = isGenerating || jobActive
+  const hasPendingPreview = phase === 'preview' && Boolean(previewVariant)
 
-  useEffect(() => {
-    if (!jobActive || !backgroundJob) return
-    const pct = backgroundJob.progress ?? 0
-    setJobStatusText(
-      backgroundJob.status === 'queued'
-        ? 'Queued…'
-        : `Revising blueprint… ${pct > 0 ? `${pct}%` : ''}`.trim()
-    )
-  }, [jobActive, backgroundJob])
+  const serverTelemetry = useMemo(
+    () => readGuidedReviseTelemetry(backgroundJob?.payload),
+    [backgroundJob?.payload]
+  )
 
-  // Drive the revision forward from the client. Serverless self-invocation can be
-  // dropped once a response is sent, which would otherwise leave the job parked at
-  // one phase forever. Each tick runs at most one lease-guarded phase server-side.
+  const effectiveTelemetry = useMemo(
+    () => selectLatestGuidedReviseTelemetry(serverTelemetry, liveStepTelemetry),
+    [serverTelemetry, liveStepTelemetry]
+  )
+
   const jobId = backgroundJob?.id
+  const effectiveReportedProgress = useMemo(() => {
+    const key = jobId ?? (isGenerating ? '__starting__' : null)
+    if (maxProgressByJobRef.current.jobId !== key) {
+      maxProgressByJobRef.current = { jobId: key, progress: 0 }
+    }
+    const candidate = Math.max(backgroundJob?.progress ?? 0, liveStepProgress)
+    if (candidate > maxProgressByJobRef.current.progress) {
+      maxProgressByJobRef.current.progress = candidate
+    }
+    return maxProgressByJobRef.current.progress
+  }, [jobId, isGenerating, backgroundJob?.progress, liveStepProgress])
+
+  const effectiveStartedAt =
+    effectiveTelemetry?.startedAt ?? backgroundJob?.created_at ?? startedAtLocal
+
+  // Drive the revision forward from the client even while minimized. When a
+  // synchronous phase (like `plan` or `finalize`) completes cleanly with
+  // `inFlight: false`, immediately chain the next phase in 150ms instead of
+  // idling for a 5-second interval.
   useEffect(() => {
     if (!jobActive || !jobId) return
 
     let cancelled = false
     let inFlight = false
+    let timer: ReturnType<typeof setTimeout> | null = null
+
+    const schedule = (ms: number) => {
+      if (cancelled) return
+      if (timer) clearTimeout(timer)
+      timer = setTimeout(() => {
+        void advance()
+      }, ms)
+    }
 
     const advance = async () => {
       if (cancelled || inFlight) return
       inFlight = true
       try {
-        await fetch('/api/treatment/guided-revise/step', {
+        const res = await fetch('/api/treatment/guided-revise/step', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           credentials: 'include',
           body: JSON.stringify({ jobId }),
         })
+        const data = (await res.json().catch(() => null)) as {
+          done?: boolean
+          inFlight?: boolean
+          progress?: number
+          telemetry?: GuidedReviseProgressTelemetry
+        } | null
+        if (cancelled) return
+
+        if (data?.telemetry && typeof data.telemetry === 'object' && 'stage' in data.telemetry) {
+          setLiveStepTelemetry(data.telemetry)
+        }
+        if (typeof data?.progress === 'number') {
+          setLiveStepProgress((prev) => Math.max(prev, data.progress!))
+        }
+
+        if (data?.done) {
+          void refreshBackgroundJob()
+          return
+        }
+        if (res.ok && data && data.inFlight === false) {
+          void refreshBackgroundJob()
+          schedule(150)
+          return
+        }
+        schedule(4000)
       } catch {
         // The next tick retries; polling still reflects real job state.
+        schedule(4000)
       } finally {
         inFlight = false
       }
     }
 
     void advance()
-    const interval = setInterval(advance, 5000)
     return () => {
       cancelled = true
-      clearInterval(interval)
+      if (timer) clearTimeout(timer)
     }
-  }, [jobActive, jobId])
+  }, [jobActive, jobId, refreshBackgroundJob])
+
+  // Keep live elapsed time and ETA ticking on the floating background dock.
+  const showBackgroundDock = !open && !dockDismissed && (isRunning || hasPendingPreview)
+  useEffect(() => {
+    if (!showBackgroundDock || !isRunning) return
+    setDockNowMs(Date.now())
+    const id = window.setInterval(() => {
+      setDockNowMs(Date.now())
+    }, 1000)
+    return () => window.clearInterval(id)
+  }, [showBackgroundDock, isRunning])
 
   useEffect(() => {
-    if (!open) return
+    const justOpened = open && !wasOpenRef.current
+    wasOpenRef.current = open
+    if (!justOpened) return
+
+    // Re-opening while a background revision is in flight or has a ready
+    // preview must preserve progress / diff rather than wiping the run.
+    if (isRunning || hasPendingPreview) {
+      return
+    }
+
     setPhase('intent')
     setUserIntent(initialIntent ?? '')
     setPreviewVariant(null)
     setChangePlan(null)
     setDiff([])
-    setJobStatusText(null)
+    setLiveStepTelemetry(null)
+    setLiveStepProgress(0)
+    setStartedAtLocal(null)
     setSelectedTemplateKeys(new Set())
     setShowGuidedRefinements(false)
     setDirectionTurns([])
@@ -360,6 +489,8 @@ export function BlueprintRefineDialog({
     }
   }, [
     open,
+    isRunning,
+    hasPendingPreview,
     initialIntent,
     rewriteToEnglish,
     resonanceRecommendations,
@@ -623,7 +754,11 @@ export function BlueprintRefineDialog({
     }
 
     setIsGenerating(true)
-    setJobStatusText(null)
+    setIsCancelling(false)
+    setLiveStepTelemetry(null)
+    setLiveStepProgress(3)
+    setStartedAtLocal(new Date().toISOString())
+    setDockDismissed(false)
 
     try {
       const audienceText = (audienceDef.description || '').trim()
@@ -670,21 +805,38 @@ export function BlueprintRefineDialog({
       if (data.jobId) {
         trackJob(String(data.jobId), {
           status: (data.status as 'queued') ?? 'queued',
-          progress: typeof data.progress === 'number' ? data.progress : 0,
+          progress: typeof data.progress === 'number' ? data.progress : 3,
+          created_at: new Date().toISOString(),
         })
-        setJobStatusText(data.alreadyRunning ? 'Resuming revision…' : 'Queued…')
-        if (!data.alreadyRunning) {
-          toast.message('Blueprint regeneration started — you can keep working')
-        }
       } else {
         throw new Error(String(data.message || 'Failed to queue revision'))
       }
     } catch (err) {
       setIsGenerating(false)
-      setJobStatusText(null)
+      setLiveStepTelemetry(null)
+      setLiveStepProgress(0)
+      setStartedAtLocal(null)
       toast.error(err instanceof Error ? err.message : 'Failed to generate revision')
     }
   }
+
+  const handleCancelRevision = useCallback(async () => {
+    setIsCancelling(true)
+    try {
+      await cancelBackgroundJob()
+    } finally {
+      setIsGenerating(false)
+      setIsCancelling(false)
+      setLiveStepTelemetry(null)
+      setLiveStepProgress(0)
+      setStartedAtLocal(null)
+    }
+  }, [cancelBackgroundJob])
+
+  const handleMinimizeToBackground = useCallback(() => {
+    setDockDismissed(false)
+    ;(onMinimize ?? onClose)()
+  }, [onMinimize, onClose])
 
   const rewriteStartedRef = useRef(false)
   useEffect(() => {
@@ -693,11 +845,12 @@ export function BlueprintRefineDialog({
       return
     }
     if (!rewriteToEnglish || rewriteStartedRef.current) return
+    if (isRunning || hasPendingPreview) return
     if (!userIntent.trim()) return
     rewriteStartedRef.current = true
     void handleGenerate()
     // handleGenerate closes over the just-reset intent; starting once per open.
-  }, [open, rewriteToEnglish, userIntent])
+  }, [open, rewriteToEnglish, userIntent, isRunning, hasPendingPreview])
 
   const handleApplyPreview = useCallback(() => {
     if (!previewVariant) return
@@ -707,6 +860,14 @@ export function BlueprintRefineDialog({
     if (diff.length > 0 && onRefineApplied) {
       onRefineApplied(diff)
     }
+    setPreviewVariant(null)
+    setChangePlan(null)
+    setDiff([])
+    setPhase('intent')
+    setLiveStepTelemetry(null)
+    setLiveStepProgress(0)
+    setStartedAtLocal(null)
+    dismissBackgroundJob()
     toast.success('Blueprint updated with balanced revision')
     if (onRequestReanalyze) {
       toast.message('Re-analyze audience resonance to refresh your score', {
@@ -717,14 +878,59 @@ export function BlueprintRefineDialog({
       })
     }
     onClose()
-  }, [previewVariant, onApply, onClose, onRequestReanalyze, diff, onRefineApplied])
+  }, [
+    previewVariant,
+    onApply,
+    onClose,
+    onRequestReanalyze,
+    diff,
+    onRefineApplied,
+    dismissBackgroundJob,
+  ])
 
-  const handleDiscardPreview = () => {
+  const handleDiscardPreview = useCallback(() => {
     setPreviewVariant(null)
     setChangePlan(null)
     setDiff([])
     setPhase('intent')
-  }
+    setLiveStepTelemetry(null)
+    setLiveStepProgress(0)
+    setStartedAtLocal(null)
+    dismissBackgroundJob()
+  }, [dismissBackgroundJob])
+
+  const handleDismissReadyDock = useCallback(() => {
+    setDockDismissed(true)
+    handleDiscardPreview()
+    onClose()
+  }, [handleDiscardPreview, onClose])
+
+  const dockViewModel = useMemo(
+    () =>
+      showBackgroundDock
+        ? buildBlueprintDirectorViewModel({
+            telemetry: effectiveTelemetry,
+            reportedProgress: effectiveReportedProgress,
+            status: hasPendingPreview
+              ? 'ready'
+              : backgroundJob?.status ?? (isGenerating ? 'starting' : 'processing'),
+            createdAt: effectiveStartedAt,
+            changedFieldCount: diff.length,
+            nowMs: dockNowMs,
+          })
+        : null,
+    [
+      showBackgroundDock,
+      effectiveTelemetry,
+      effectiveReportedProgress,
+      hasPendingPreview,
+      backgroundJob?.status,
+      isGenerating,
+      effectiveStartedAt,
+      diff.length,
+      dockNowMs,
+    ]
+  )
 
   if (!variant) return null
 
@@ -732,24 +938,33 @@ export function BlueprintRefineDialog({
     contentIntentProp ?? resolveContentIntent(String(variant?.genre || ''))
 
   return (
-    <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="max-w-2xl max-h-[88vh] flex flex-col overflow-hidden bg-slate-950 border-slate-800 p-0 shadow-2xl sm:rounded-xl">
-        {isGenerating && (
-          <div className="absolute inset-0 bg-slate-950/80 backdrop-blur-sm z-50 flex items-center justify-center rounded-xl">
-            <div className="bg-slate-900 border border-slate-700/80 rounded-xl p-6 shadow-2xl flex flex-col items-center max-w-sm text-center space-y-3">
-              <div className="w-10 h-10 rounded-full bg-cyan-500/10 border border-cyan-500/25 flex items-center justify-center">
-                <Loader2 className="w-5 h-5 animate-spin text-cyan-400" />
-              </div>
-              <h3 className="!text-sm !font-bold !mb-0 text-white">
-                Balancing full blueprint
-              </h3>
-              <p className="!mb-0 text-xs text-slate-400 leading-relaxed">
-                {jobStatusText ??
-                  'Regenerating blueprint from baseline and new direction across Core, Story, Continuity, Beats, and Tone…'}
-              </p>
+    <>
+      <Dialog
+        open={open}
+        onOpenChange={(o) => {
+          if (!o) {
+            if (isRunning || hasPendingPreview) {
+              handleMinimizeToBackground()
+            } else {
+              onClose()
+            }
+          }
+        }}
+      >
+        <DialogContent className="max-w-2xl max-h-[88vh] flex flex-col overflow-hidden bg-slate-950 border-slate-800 p-0 shadow-2xl sm:rounded-xl">
+          {isRunning && (
+            <div className="absolute inset-0 bg-slate-950/85 backdrop-blur-sm z-50 flex items-center justify-center p-4 rounded-xl">
+              <BlueprintDirectorProgressCard
+                telemetry={effectiveTelemetry}
+                reportedProgress={effectiveReportedProgress}
+                status={backgroundJob?.status ?? 'starting'}
+                createdAt={effectiveStartedAt}
+                onMinimize={handleMinimizeToBackground}
+                onCancel={() => void handleCancelRevision()}
+                cancelling={isCancelling}
+              />
             </div>
-          </div>
-        )}
+          )}
 
         <DialogHeader className="flex-shrink-0 px-6 py-4 border-b border-slate-800/80 bg-slate-900/50 space-y-1 text-left">
           <div className="flex items-center gap-2.5 pr-6">
@@ -1178,17 +1393,28 @@ export function BlueprintRefineDialog({
         <div className="flex-shrink-0 flex items-center justify-between gap-3 px-6 py-3.5 border-t border-slate-800/80 bg-slate-900/50">
           {fullBalanceJobBlocksGenerate && (
             <p className="!mb-0 text-xs text-amber-300/90 flex-1 min-w-0">
-              {jobStatusText || 'A full-balance revision is already running.'}{' '}
+              {effectiveTelemetry?.detail || 'A full-balance revision is already running.'}{' '}
               <button
                 type="button"
-                onClick={() => void cancelBackgroundJob()}
+                onClick={() => void handleCancelRevision()}
                 className="underline hover:text-amber-200"
               >
                 {t('cancelIt')}
               </button>
             </p>
           )}
-          <Button variant="ghost" size="sm" onClick={onClose} className="text-xs text-slate-300 hover:text-white">
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => {
+              if (isRunning || hasPendingPreview) {
+                handleMinimizeToBackground()
+              } else {
+                onClose()
+              }
+            }}
+            className="text-xs text-slate-300 hover:text-white"
+          >
             {tc('actions.cancel')}
           </Button>
           {phase === 'intent' ? (
@@ -1224,6 +1450,89 @@ export function BlueprintRefineDialog({
         </div>
       </DialogContent>
     </Dialog>
+
+    {showBackgroundDock && dockViewModel ? (
+      <AgentDockStack>
+        <AgentRunDock
+          title={dockViewModel.title}
+          subtitle={dockViewModel.subtitle}
+          tone={dockViewModel.tone}
+          phases={dockViewModel.phases}
+          items={dockViewModel.items}
+          progressPct={dockViewModel.progressPct}
+          meta={
+            <div className="flex items-center justify-between gap-2 tabular-nums">
+              <span className="truncate">
+                {dockViewModel.elapsedLabel}
+                {dockViewModel.throughputLabel ? ` · ${dockViewModel.throughputLabel}` : ''}
+              </span>
+              <span className="shrink-0 font-medium text-slate-300">
+                {dockViewModel.etaLabel} · {dockViewModel.progressPct}%
+              </span>
+            </div>
+          }
+          footer={
+            hasPendingPreview ? (
+              <>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  onClick={handleDismissReadyDock}
+                  className="h-7 px-2.5 text-[11px] text-slate-400 hover:text-white"
+                >
+                  Dismiss
+                </Button>
+                {onRequestOpen ? (
+                  <Button
+                    type="button"
+                    size="sm"
+                    onClick={onRequestOpen}
+                    className="h-7 px-3 text-[11px] font-semibold bg-emerald-600 hover:bg-emerald-500 text-white"
+                  >
+                    <Eye className="w-3 h-3 mr-1" />
+                    Review Changes
+                  </Button>
+                ) : null}
+              </>
+            ) : (
+              <>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  disabled={isCancelling}
+                  onClick={() => void handleCancelRevision()}
+                  className="h-7 px-2.5 text-[11px] text-slate-400 hover:text-rose-300"
+                >
+                  {isCancelling ? 'Cancelling…' : 'Cancel'}
+                </Button>
+                {onRequestOpen ? (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={onRequestOpen}
+                    className="h-7 px-2.5 text-[11px] border-slate-700 bg-slate-800/70 text-slate-100 hover:bg-slate-800"
+                  >
+                    <ExternalLink className="w-3 h-3 mr-1" />
+                    Open Progress
+                  </Button>
+                ) : null}
+              </>
+            )
+          }
+        >
+          {dockViewModel.notice ? (
+            <div className="flex items-center gap-1.5 rounded-md border border-amber-500/30 bg-amber-500/10 px-2 py-1 text-[10px] text-amber-200">
+              <AlertTriangle className="w-3 h-3 text-amber-400 shrink-0" />
+              <span>{dockViewModel.notice}</span>
+            </div>
+          ) : null}
+        </AgentRunDock>
+      </AgentDockStack>
+    ) : null}
+    </>
   )
 }
 

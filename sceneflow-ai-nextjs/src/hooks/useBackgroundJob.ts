@@ -59,10 +59,18 @@ export function useBackgroundJob(options: {
   projectId: string
   jobType: string
   enabled?: boolean
+  pollIntervalMs?: number
   onCompleted?: (job: BackgroundJob) => void
   onFailed?: (job: BackgroundJob) => void
 }) {
-  const { projectId, jobType, enabled = true, onCompleted, onFailed } = options
+  const {
+    projectId,
+    jobType,
+    enabled = true,
+    pollIntervalMs = POLL_INTERVAL_MS,
+    onCompleted,
+    onFailed,
+  } = options
 
   const [job, setJob] = useState<BackgroundJob | null>(null)
   const [rehydrated, setRehydrated] = useState(false)
@@ -184,7 +192,7 @@ export function useBackgroundJob(options: {
       if (typeof document === 'undefined' || document.visibilityState === 'visible') {
         void poll()
       }
-    }, POLL_INTERVAL_MS)
+    }, pollIntervalMs)
     const handleVisibilityChange = () => {
       if (typeof document !== 'undefined' && document.visibilityState === 'visible') {
         void poll()
@@ -199,7 +207,7 @@ export function useBackgroundJob(options: {
         document.removeEventListener('visibilitychange', handleVisibilityChange)
       }
     }
-  }, [enabled, job, poll])
+  }, [enabled, job, poll, pollIntervalMs])
 
   /** Begin tracking a newly queued job. */
   const track = useCallback((jobId: string, seed?: Partial<BackgroundJob>) => {

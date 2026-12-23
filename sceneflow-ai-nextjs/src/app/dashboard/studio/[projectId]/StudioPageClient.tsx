@@ -2642,6 +2642,8 @@ export default function StudioPageClient({ projectId }: StudioPageClientProps) {
             setBlueprintRefineRewrite(false)
             blueprintRefineApplyExtraRef.current = null
           }}
+          onMinimize={() => setBlueprintRefineOpen(false)}
+          onRequestOpen={() => setBlueprintRefineOpen(true)}
           onApply={handleBlueprintRefineApply}
           onRefineApplied={handleBlueprintRefineApplied}
           projectId={projectId}

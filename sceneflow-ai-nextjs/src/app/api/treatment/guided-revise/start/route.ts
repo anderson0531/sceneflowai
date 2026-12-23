@@ -194,6 +194,7 @@ export async function POST(request: NextRequest) {
       )
     }
 
+    const startedAt = new Date().toISOString()
     const jobPayload: Record<string, unknown> = {
       userIntent,
       // Persisted alongside the raw direction so a retry in the worker infers the
@@ -207,6 +208,16 @@ export async function POST(request: NextRequest) {
       ...(payload.seriesContextBlock ? { seriesContextBlock: payload.seriesContextBlock } : {}),
       rawVariant: payload.rawVariant,
       preservedCharacterAssets: payload.preservedCharacterAssets,
+      _telemetry: {
+        stage: 'queued',
+        detail: 'Queued — starting Blueprint Director…',
+        plannedSections: ['core', 'story', 'characters', 'beats', 'tone'],
+        completedSections: [],
+        activeSection: null,
+        startedAt,
+        stageStartedAt: startedAt,
+        updatedAt: startedAt,
+      },
     }
 
     const { job, dispatched } = await createGenerationJob({
@@ -235,7 +246,7 @@ export async function POST(request: NextRequest) {
         jobId: job.id,
         status: 'queued',
         creditsUsed: CREDIT_COST,
-        estimatedSeconds: 90,
+        estimatedSeconds: 45,
         dispatch: dispatched ? 'inngest' : 'step_worker',
       },
       { status: 202 }

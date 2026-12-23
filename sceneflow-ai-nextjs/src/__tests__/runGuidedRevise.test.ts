@@ -209,15 +209,34 @@ describe('the rewrite stage', () => {
     expect(patch.beats).toHaveLength(1)
   })
 
-  it('reasons at high effort on the Flash workhorse', async () => {
+  it('reasons at medium effort with bounded timeouts under Vercel maxDuration', async () => {
     generateText.mockResolvedValue({ text: '{}', finishReason: 'STOP' })
 
     await runConsolidatedRewrite(payload, plan)
 
     const options = generateText.mock.calls[0][1]
     expect(options.model).toBe('gemini-3.8-flash')
-    expect(options.thinkingLevel).toBe('high')
+    expect(options.thinkingLevel).toBe('medium')
+    expect(options.timeoutMs).toBeLessThanOrEqual(120_000)
+    expect(options.totalTimeoutMs).toBeLessThan(300_000)
     expect(options.maxOutputTokens).toBeGreaterThanOrEqual(REWRITE_TOKENS_CONSOLIDATED)
+  })
+
+  it('omits duplicate CURRENT VALUES block when revising the full blueprint', async () => {
+    generateText.mockResolvedValue({ text: '{}', finishReason: 'STOP' })
+
+    const fullPlan = {
+      primaryGoal: 'Balance full blueprint',
+      sectionsToUpdate: ['core', 'story', 'tone', 'beats', 'characters'] as BlueprintFixSection[],
+      crossSectionDependencies: [],
+      preserveConstraints: [],
+      coherenceActions: [],
+    }
+    await runConsolidatedRewrite(payload, fullPlan)
+
+    const promptText = String(generateText.mock.calls[0][0])
+    expect(promptText).toContain('BASELINE BLUEPRINT')
+    expect(promptText).not.toContain('CURRENT VALUES (allowed fields only):')
   })
 
   it('reports truncation so the caller can fall back per section', async () => {

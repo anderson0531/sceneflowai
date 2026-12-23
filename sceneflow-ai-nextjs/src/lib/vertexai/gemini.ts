@@ -166,6 +166,22 @@ export interface TextGenerationOptions {
   userId?: string
   /** Optional resolved BYOK Google credential (API key or Service Account JSON). */
   byokCredential?: ResolvedVertexCredential
+  /**
+   * Optional live streaming progress callback. When supplied, `generateText` uses
+   * Vertex AI SSE streaming (`:streamGenerateContent?alt=sse`) and invokes this
+   * callback as thoughts/text chunks arrive or when a model failover occurs.
+   */
+  onProgress?: (progress: TextStreamProgress) => void | Promise<void>
+}
+
+export interface TextStreamProgress {
+  phase: 'thinking' | 'streaming' | 'failover'
+  textSoFar: string
+  charsReceived: number
+  thoughtCharsReceived: number
+  elapsedMs: number
+  modelId: string
+  failoverFrom?: string
 }
 
 export type GenerateTextOptions = TextGenerationOptions
@@ -327,6 +343,21 @@ export async function generateText(
             `[Vertex Gemini] ${model} timed out after ${effectiveTimeoutMs}ms; failing over to ${nextModel} (thinking=${nextThinkingLevel}, timeout=${nextTimeoutMs}ms)`
           )
         }
+        if (options.onProgress) {
+          try {
+            await options.onProgress({
+              phase: 'failover',
+              textSoFar: '',
+              charsReceived: 0,
+              thoughtCharsReceived: 0,
+              elapsedMs: 0,
+              modelId: nextModel,
+              failoverFrom: model,
+            })
+          } catch {
+            // Never let progress telemetry break failover execution.
+          }
+        }
         const fallbackOptions: InternalTextGenerationOptions = {
           ...options,
           model: nextModel,
@@ -422,15 +453,21 @@ async function generateTextWithModel(
 
   const timeoutToUse = options.timeoutMs || 90000
   const maxRetries = options.maxRetries ?? 3
+  const useSseStream = Boolean(options.onProgress)
+  const vertexAction = useSseStream ? 'streamGenerateContent?alt=sse' : 'generateContent'
 
   // Resolve target execution list: BYOK (single credential, zero fallback to platform)
   // vs platform (rotates across VERTEX_PROJECT_IDS on 429 before model downgrade).
   let response: Response | undefined
   if (byokCred?.mode === 'byok_api_key' && byokCred.apiKey) {
-    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(
-      byokCred.apiKey
-    )}`
-    console.log(`[Vertex Gemini] Requesting ${model} via BYOK Gemini Developer API`)
+    const endpoint = useSseStream
+      ? `https://generativelanguage.googleapis.com/v1beta/models/${model}:streamGenerateContent?alt=sse&key=${encodeURIComponent(
+          byokCred.apiKey
+        )}`
+      : `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(
+          byokCred.apiKey
+        )}`
+    console.log(`[Vertex Gemini] Requesting ${model} via BYOK Gemini Developer API${useSseStream ? ' (SSE)' : ''}`)
     try {
       response = await fetchWithRetry(
         endpoint,
@@ -465,8 +502,8 @@ async function generateTextWithModel(
       location === 'global'
         ? 'https://aiplatform.googleapis.com'
         : `https://${location}-aiplatform.googleapis.com`
-    const endpoint = `${baseUrl}/${apiVersion}/projects/${projectId}/locations/${location}/publishers/google/models/${model}:generateContent`
-    console.log(`[Vertex Gemini] Requesting ${model} via BYOK Vertex SA (${projectId}/${location})`)
+    const endpoint = `${baseUrl}/${apiVersion}/projects/${projectId}/locations/${location}/publishers/google/models/${model}:${vertexAction}`
+    console.log(`[Vertex Gemini] Requesting ${model} via BYOK Vertex SA (${projectId}/${location})${useSseStream ? ' (SSE)' : ''}`)
     try {
       response = await fetchWithRetry(
         endpoint,
@@ -526,8 +563,8 @@ async function generateTextWithModel(
     let lastErr: unknown
     for (let pIdx = 0; pIdx < candidates.length; pIdx++) {
       const projectId = candidates[pIdx]
-      const endpoint = `${baseUrl}/${apiVersion}/projects/${projectId}/locations/${location}/publishers/google/models/${model}:generateContent`
-      console.log(`[Vertex Gemini] Requesting ${model} via ${location} (${apiVersion})`)
+      const endpoint = `${baseUrl}/${apiVersion}/projects/${projectId}/locations/${location}/publishers/google/models/${model}:${vertexAction}`
+      console.log(`[Vertex Gemini] Requesting ${model} via ${location} (${apiVersion})${useSseStream ? ' (SSE)' : ''}`)
       try {
         response = await fetchWithRetry(
           endpoint,
@@ -608,13 +645,127 @@ async function generateTextWithModel(
     throw new Error(`Vertex AI error ${status}: ${errorText}`);
   }
 
-  const data = await response.json();
-  const text = data.candidates?.[0]?.content?.parts
-    ?.filter((part: any) => !part.thought)
-    .map((part: any) => part.text).join('').trim();
+  let text = ''
+  let finishReason: string | undefined
+  let safetyRatings: Array<{ category: string; probability: string }> | undefined
+  let usageMetadata: TextGenerationResult['usageMetadata']
+
+  if (useSseStream && response.body) {
+    const reader = response.body.getReader()
+    const decoder = new TextDecoder()
+    let sseBuffer = ''
+    let thoughtChars = 0
+    const streamDeadlineMs = requestStartTime + timeoutToUse
+    let lastEmitAt = 0
+
+    const emitProgress = async (force = false) => {
+      if (!options.onProgress) return
+      const now = Date.now()
+      if (!force && now - lastEmitAt < 800) return
+      lastEmitAt = now
+      try {
+        await options.onProgress({
+          phase: text.length > 0 ? 'streaming' : 'thinking',
+          textSoFar: text,
+          charsReceived: text.length,
+          thoughtCharsReceived: thoughtChars,
+          elapsedMs: now - requestStartTime,
+          modelId: model,
+        })
+      } catch {
+        // Progress callback failures must never abort generation.
+      }
+    }
+
+    const consumeJsonChunk = (rawJson: string) => {
+      const trimmedChunk = rawJson.trim()
+      if (!trimmedChunk || trimmedChunk === '[DONE]') return
+      try {
+        const parsed = JSON.parse(trimmedChunk)
+        const candidate = parsed?.candidates?.[0]
+        if (candidate?.content?.parts && Array.isArray(candidate.content.parts)) {
+          for (const part of candidate.content.parts) {
+            if (!part || typeof part.text !== 'string') continue
+            if (part.thought) {
+              thoughtChars += part.text.length
+            } else {
+              text += part.text
+            }
+          }
+        }
+        if (candidate?.finishReason) finishReason = candidate.finishReason
+        if (candidate?.safetyRatings) safetyRatings = candidate.safetyRatings
+        if (parsed?.usageMetadata) usageMetadata = parsed.usageMetadata
+      } catch {
+        // Ignore partial/keepalive frames
+      }
+    }
+
+    try {
+      while (true) {
+        const remainingMs = streamDeadlineMs - Date.now()
+        if (remainingMs <= 0) {
+          await reader.cancel().catch(() => {})
+          const timeoutErr: Error & { code?: string } = new Error(
+            `Vertex AI ${model} stream timed out after ${timeoutToUse}ms`
+          )
+          timeoutErr.code = 'TIMEOUT'
+          throw timeoutErr
+        }
+        let timerId: ReturnType<typeof setTimeout> | undefined
+        const readResult = await Promise.race([
+          reader.read(),
+          new Promise<never>((_, reject) => {
+            timerId = setTimeout(() => {
+              const timeoutErr: Error & { code?: string } = new Error(
+                `Vertex AI ${model} stream timed out after ${timeoutToUse}ms`
+              )
+              timeoutErr.code = 'TIMEOUT'
+              reject(timeoutErr)
+            }, remainingMs)
+          }),
+        ]).finally(() => {
+          if (timerId) clearTimeout(timerId)
+        })
+
+        if (readResult.done) break
+        if (readResult.value) {
+          sseBuffer += decoder.decode(readResult.value, { stream: true })
+          const lines = sseBuffer.split(/\r?\n/)
+          sseBuffer = lines.pop() ?? ''
+          for (const line of lines) {
+            if (line.startsWith('data:')) {
+              consumeJsonChunk(line.slice(5))
+            }
+          }
+          await emitProgress(false)
+        }
+      }
+      sseBuffer += decoder.decode()
+      if (sseBuffer.trim()) {
+        for (const line of sseBuffer.split(/\r?\n/)) {
+          if (line.startsWith('data:')) {
+            consumeJsonChunk(line.slice(5))
+          }
+        }
+      }
+      await emitProgress(true)
+    } catch (streamErr) {
+      await reader.cancel().catch(() => {})
+      throw streamErr
+    }
+    text = text.trim()
+  } else {
+    const data = await response.json();
+    text = data.candidates?.[0]?.content?.parts
+      ?.filter((part: any) => !part.thought)
+      .map((part: any) => part.text).join('').trim() ?? '';
+    finishReason = data.candidates?.[0]?.finishReason;
+    safetyRatings = data.candidates?.[0]?.safetyRatings;
+    usageMetadata = data.usageMetadata;
+  }
 
   const requestedModelId = options._requestedModel || model;
-  const finishReason = data.candidates?.[0]?.finishReason;
 
   recordLlmTelemetry({
     surface: options.surface || 'general',
@@ -622,8 +773,8 @@ async function generateTextWithModel(
     requestedModel: requestedModelId,
     servedModel: model,
     downgraded: requestedModelId !== model,
-    usedCache: Boolean(data.usageMetadata?.cachedContentTokenCount),
-    usageMetadata: data.usageMetadata,
+    usedCache: Boolean(usageMetadata?.cachedContentTokenCount),
+    usageMetadata,
     latencyMs: Date.now() - requestStartTime,
     finishReason,
     status: 'success',
@@ -633,12 +784,12 @@ async function generateTextWithModel(
 
   return {
     text,
-    safetyRatings: data.candidates?.[0]?.safetyRatings,
+    safetyRatings,
     finishReason,
     modelId: model,
     requestedModelId,
     downgraded: requestedModelId !== model,
-    usageMetadata: data.usageMetadata,
+    usageMetadata,
   };
 }
 

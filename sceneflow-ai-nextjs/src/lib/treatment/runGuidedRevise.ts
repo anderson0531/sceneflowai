@@ -3,7 +3,7 @@
  */
 
 import { safeParseJsonFromText } from '@/lib/safeJson'
-import { generateText } from '@/lib/vertexai/gemini'
+import { generateText, type TextStreamProgress } from '@/lib/vertexai/gemini'
 import { getGeminiTextModel } from '@/lib/config/modelConfig'
 import type { BlueprintAudienceRecommendation } from '@/lib/types/audienceResonance'
 import type { ContentIntent } from '@/lib/content/contentIntent'
@@ -202,16 +202,31 @@ const LEGACY_THINKING_BUDGETS: Record<GuidedReviseThinkingLevel, number> = {
   high: 8192,
 }
 
+export interface GeminiJsonStepOptions {
+  thinkingLevel?: GuidedReviseThinkingLevel
+  timeoutMs?: number
+  totalTimeoutMs?: number
+  onProgress?: (progress: TextStreamProgress) => void | Promise<void>
+}
+
 export async function runGeminiJsonStep(
   label: string,
   prompt: string,
   maxOutputTokens: number,
   model: string,
   logHeap: HeapLogger = noopHeap,
-  thinkingLevel: GuidedReviseThinkingLevel = 'minimal'
+  thinkingLevelOrOptions: GuidedReviseThinkingLevel | GeminiJsonStepOptions = 'minimal'
 ): Promise<GeminiJsonStepResult> {
+  const opts: GeminiJsonStepOptions =
+    typeof thinkingLevelOrOptions === 'string'
+      ? { thinkingLevel: thinkingLevelOrOptions }
+      : thinkingLevelOrOptions
+  const thinkingLevel = opts.thinkingLevel ?? 'minimal'
+  const timeoutMs = opts.timeoutMs ?? 90_000
+  const totalTimeoutMs = opts.totalTimeoutMs ?? 180_000
+
   logHeap(`before ${label}`, { promptChars: prompt.length })
-  const isGemini3 = model.includes('gemini-3')
+  const isGemini3 = model.includes('gemini-3') || model.includes('gemini-4')
   const result = await generateText(prompt, {
     model,
     temperature: 0.3,
@@ -220,10 +235,12 @@ export async function runGeminiJsonStep(
       ? { thinkingLevel }
       : { thinkingBudget: LEGACY_THINKING_BUDGETS[thinkingLevel] }),
     responseMimeType: 'application/json',
-    // One reasoning pass replaces three shallow ones, so it needs the headroom
-    // the old per-section budget never did.
-    timeoutMs: 180_000,
+    timeoutMs,
+    totalTimeoutMs,
     maxRetries: 1,
+    maxRetryAfterMs: 10_000,
+    surface: 'blueprint',
+    ...(opts.onProgress ? { onProgress: opts.onProgress } : {}),
   })
   let text = result?.text || '{}'
   logHeap(`after ${label}`, { responseChars: text.length })
@@ -273,7 +290,8 @@ export async function runPlannerStep(
       plannerPrompt,
       1024,
       getGeminiTextModel('flash'),
-      logHeap
+      logHeap,
+      { thinkingLevel: 'minimal', timeoutMs: 30_000, totalTimeoutMs: 60_000 }
     )
     plan = normalizePlan(
       planRaw ?? { primaryGoal: payload.intentText, sectionsToUpdate: ['story'] }
@@ -295,7 +313,8 @@ export async function runSectionRewriteStep(
   section: BlueprintFixSection,
   partialPatch: Record<string, unknown>,
   isLast: boolean,
-  logHeap: HeapLogger = noopHeap
+  logHeap: HeapLogger = noopHeap,
+  onProgress?: (progress: TextStreamProgress) => void | Promise<void>
 ): Promise<Record<string, unknown>> {
   const sectionPlan: BlueprintChangePlan = {
     ...plan,
@@ -321,7 +340,12 @@ export async function runSectionRewriteStep(
     tokensForRewriteStep([section], isLast),
     model,
     logHeap,
-    'medium'
+    {
+      thinkingLevel: 'medium',
+      timeoutMs: 75_000,
+      totalTimeoutMs: 160_000,
+      onProgress,
+    }
   )
   if (truncatedBy) {
     throw new GuidedReviseTruncatedError(section, truncatedBy)
@@ -332,15 +356,15 @@ export async function runSectionRewriteStep(
 /**
  * Revise every planned section in one pass.
  *
- * Splitting the plan one-section-per-call meant the beat sheet was regenerated
- * once per beat-emitting section (beats, story and characters all emit it), so
- * a three-section plan rewrote the same beats three times and threw the first
- * two away. One pass sees the whole plan at once and emits each field once.
+ * Uses `medium` thinking on Flash (2–4x faster than `high` with full cross-section
+ * coherence) and a bounded totalTimeoutMs safely inside the 300s Vercel ceiling
+ * so a timeout failover hop never gets SIGKILL'd with a stranded lease.
  */
 export async function runConsolidatedRewrite(
   payload: GuidedRevisePayload,
   plan: BlueprintChangePlan,
-  logHeap: HeapLogger = noopHeap
+  logHeap: HeapLogger = noopHeap,
+  onProgress?: (progress: TextStreamProgress) => void | Promise<void>
 ): Promise<Record<string, unknown>> {
   const sections = [...new Set(plan.sectionsToUpdate)] as BlueprintFixSection[]
   const model = modelForRewriteStep(sections.length, payload.focusScope)
@@ -361,7 +385,12 @@ export async function runConsolidatedRewrite(
     tokensForConsolidatedRewrite(sections),
     model,
     logHeap,
-    'high'
+    {
+      thinkingLevel: 'medium',
+      timeoutMs: 105_000,
+      totalTimeoutMs: 220_000,
+      onProgress,
+    }
   )
   if (truncatedBy) {
     throw new GuidedReviseTruncatedError(

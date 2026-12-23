@@ -167,4 +167,50 @@ describe('runBlueprintGuidedReviseStep', () => {
     expect(outcome.inFlight).toBe(true)
     expect(outcome.done).toBe(false)
   })
+
+  it('streams live telemetry and keeps progress monotonic without jumping to 50% before drafting', async () => {
+    const progressSnapshots: number[] = []
+    let capturedTelemetry: Record<string, unknown> | null = null
+
+    runConsolidatedRewrite.mockImplementation(
+      async (
+        _payload: unknown,
+        _plan: unknown,
+        _signal?: unknown,
+        onProgress?: (p: Record<string, unknown>) => Promise<void> | void
+      ) => {
+        // After plan -> rewrite-all entry, progress must be in the reasoning band (< 30%), never 50%.
+        progressSnapshots.push(row.progress)
+        await onProgress?.({
+          phase: 'streaming',
+          textSoFar:
+            '{"synopsis":"Updated story","beats":[{"title":"Beat 1"},{"title":"Beat 2"}]}',
+          charsReceived: 3200,
+          thoughtCharsReceived: 400,
+          elapsedMs: 12_000,
+          modelId: 'gemini-3.8-flash',
+        })
+        const w = row.payload._worker as Record<string, unknown> | undefined
+        capturedTelemetry = (w?.telemetry as Record<string, unknown>) ?? null
+        progressSnapshots.push(row.progress)
+        return { story_field: 'rewritten' }
+      }
+    )
+
+    const planOutcome = await runBlueprintGuidedReviseStep('job-1')
+    expect(planOutcome.phase).toBe('rewrite-all')
+    expect(planOutcome.progress).toBeLessThan(20)
+
+    const rewriteOutcome = await runBlueprintGuidedReviseStep('job-1')
+    expect(rewriteOutcome.phase).toBe('finalize')
+    expect(progressSnapshots[0]).toBeLessThan(30)
+    expect(progressSnapshots[1]).toBeGreaterThan(progressSnapshots[0])
+    expect(capturedTelemetry).not.toBeNull()
+    expect(capturedTelemetry?.stage).toBe('drafting')
+    expect(capturedTelemetry?.beatsDrafted).toBe(2)
+
+    const finalizeOutcome = await runBlueprintGuidedReviseStep('job-1')
+    expect(finalizeOutcome.done).toBe(true)
+    expect(finalizeOutcome.progress).toBe(100)
+  })
 })

@@ -4,6 +4,7 @@ import { withRetry, isRetryableError } from '@/lib/utils/retry'
 import { shouldReplayInternalGenerateAsset } from '@/lib/gemini/vertexRateLimit'
 import {
   notifyUser,
+  patchGenerationJobPayload,
   updateGenerationJob,
 } from '@/lib/jobs/jobService'
 import { planKlingLongTake } from '@/lib/kling/longTakePlanner'
@@ -32,6 +33,14 @@ import {
   runPlannerStep,
   runSectionRewriteStep,
 } from '@/lib/treatment/runGuidedRevise'
+import {
+  computeGuidedReviseProgressPct,
+  describeGuidedReviseActivity,
+  estimateGuidedReviseOutputChars,
+  inspectGuidedReviseJsonStream,
+  orderBlueprintSections,
+  type GuidedReviseProgressTelemetry,
+} from '@/lib/treatment/guidedReviseProgress'
 import type { BlueprintFixSection } from '@/lib/types/audienceResonance'
 import { runReferenceExpressStep } from '@/lib/jobs/referenceExpressWorker'
 import { getReferenceExpressMaxAttempts } from '@/lib/jobs/referenceExpressWorkerState'
@@ -676,52 +685,211 @@ export const processBlueprintGuidedRevise = inngest.createFunction(
     }
 
     try {
+      const startedAt = new Date().toISOString()
+      const publishTelemetry = async (
+        telemetry: GuidedReviseProgressTelemetry,
+        prevProgress: number
+      ): Promise<number> => {
+        const nextPct = computeGuidedReviseProgressPct(telemetry, prevProgress)
+        await Promise.all([
+          patchGenerationJobPayload(jobId, { _telemetry: telemetry }),
+          updateGenerationJob(jobId, { progress: nextPct }),
+        ]).catch(() => {})
+        return nextPct
+      }
+
       const revisePayload = await step.run('load-payload', async () => {
-        await updateGenerationJob(jobId, { status: 'processing', progress: 5 })
+        await updateGenerationJob(jobId, { status: 'processing', progress: 6 })
         return payloadFromJobRecord(storedPayload)
       })
 
       const plan = await step.run('plan', async () => {
-        await updateGenerationJob(jobId, { progress: 15 })
+        const nowIso = new Date().toISOString()
+        const planningTelemetry: GuidedReviseProgressTelemetry = {
+          stage: 'planning',
+          detail: 'Planning cross-section revision scope…',
+          plannedSections: ['core', 'story', 'characters', 'beats', 'tone'],
+          completedSections: [],
+          activeSection: null,
+          startedAt,
+          stageStartedAt: nowIso,
+          updatedAt: nowIso,
+        }
+        await publishTelemetry(planningTelemetry, 6)
         return runPlannerStep(revisePayload)
       })
 
-      const sections = [...new Set(plan.sectionsToUpdate)]
+      const sections = orderBlueprintSections(
+        [...new Set(plan.sectionsToUpdate)] as BlueprintFixSection[]
+      )
+      const { estimatedTotalChars, targetBeats } = estimateGuidedReviseOutputChars(
+        revisePayload.variant,
+        sections
+      )
       let mergedPatch: Record<string, unknown> = {}
 
       // One pass for the whole plan. Truncation comes back as a value rather
       // than a throw so Inngest does not burn its retries re-running a prompt
       // that will be cut off again, and so the fallback below stays reachable.
       const consolidated = await step.run('rewrite-all', async () => {
-        await updateGenerationJob(jobId, { progress: 50 })
+        const stageStartIso = new Date().toISOString()
+        let draftingStartedAt: string | null = null
+        let lastFlushMs = 0
+        let latestPct = 10
+        let latestTelemetry: GuidedReviseProgressTelemetry = {
+          stage: 'reasoning',
+          detail: '',
+          plannedSections: sections,
+          completedSections: [],
+          activeSection: null,
+          beatsDrafted: 0,
+          targetBeats,
+          charsStreamed: 0,
+          estimatedTotalChars,
+          fallbackMode: false,
+          passIndex: 1,
+          totalPasses: 1,
+          failoverActive: false,
+          startedAt,
+          stageStartedAt: stageStartIso,
+          updatedAt: stageStartIso,
+          thinkingActive: true,
+        }
+        latestTelemetry.detail = describeGuidedReviseActivity(latestTelemetry)
+        latestPct = await publishTelemetry(latestTelemetry, latestPct)
+
+        const heartbeatTimer = setInterval(() => {
+          latestTelemetry = {
+            ...latestTelemetry,
+            updatedAt: new Date().toISOString(),
+          }
+          latestTelemetry.detail = describeGuidedReviseActivity(latestTelemetry)
+          void publishTelemetry(latestTelemetry, latestPct).then((p) => {
+            latestPct = p
+          })
+        }, 12_000)
+
         try {
           return {
             truncated: false as const,
-            patch: await runConsolidatedRewrite(revisePayload, plan),
+            patch: await runConsolidatedRewrite(
+              revisePayload,
+              plan,
+              undefined,
+              async (stream) => {
+                const now = Date.now()
+                const nowIso = new Date(now).toISOString()
+                if (stream.phase === 'failover') {
+                  latestTelemetry = {
+                    ...latestTelemetry,
+                    stage: 'reasoning',
+                    activeSection: null,
+                    completedSections: [],
+                    charsStreamed: 0,
+                    beatsDrafted: 0,
+                    failoverActive: true,
+                    stageStartedAt: nowIso,
+                    updatedAt: nowIso,
+                    thinkingActive: true,
+                  }
+                  latestTelemetry.detail = describeGuidedReviseActivity(latestTelemetry)
+                  latestPct = await publishTelemetry(latestTelemetry, latestPct)
+                  lastFlushMs = now
+                  return
+                }
+                if (stream.phase === 'streaming' && stream.charsReceived > 0) {
+                  const isFirstDraftChunk = !draftingStartedAt
+                  if (isFirstDraftChunk) draftingStartedAt = nowIso
+                  const inspected = inspectGuidedReviseJsonStream(stream.textSoFar, sections)
+                  const sectionCompleted =
+                    inspected.completedSections.length > latestTelemetry.completedSections.length
+                  latestTelemetry = {
+                    ...latestTelemetry,
+                    stage: 'drafting',
+                    completedSections: inspected.completedSections,
+                    activeSection: inspected.activeSection,
+                    beatsDrafted: inspected.beatsDrafted,
+                    charsStreamed: stream.charsReceived,
+                    stageStartedAt: draftingStartedAt,
+                    updatedAt: nowIso,
+                    thinkingActive: false,
+                  }
+                  latestTelemetry.detail = describeGuidedReviseActivity(latestTelemetry)
+                  if (isFirstDraftChunk || sectionCompleted || now - lastFlushMs >= 2_000) {
+                    lastFlushMs = now
+                    latestPct = await publishTelemetry(latestTelemetry, latestPct)
+                  }
+                }
+              }
+            ),
           }
         } catch (err) {
           if (err instanceof GuidedReviseTruncatedError && sections.length > 1) {
             return { truncated: true as const, patch: {} }
           }
           throw err
+        } finally {
+          clearInterval(heartbeatTimer)
         }
       })
 
       if (!consolidated.truncated) {
         mergedPatch = consolidated.patch
       } else {
+        let fallbackPct = 30
         for (let i = 0; i < sections.length; i++) {
           const section = sections[i] as BlueprintFixSection
           const isLast = i === sections.length - 1
           const sectionPatch = await step.run(`rewrite:${section}`, async () => {
-            const progress = 15 + Math.round(((i + 1) / sections.length) * 70)
-            await updateGenerationJob(jobId, { progress })
+            const stageIso = new Date().toISOString()
+            let lastFlushMs = 0
+            let sectionTelemetry: GuidedReviseProgressTelemetry = {
+              stage: 'fallback_section',
+              detail: '',
+              plannedSections: sections,
+              completedSections: sections.slice(0, i),
+              activeSection: section,
+              beatsDrafted: 0,
+              targetBeats,
+              charsStreamed: 0,
+              estimatedTotalChars,
+              fallbackMode: true,
+              passIndex: i + 1,
+              totalPasses: sections.length,
+              failoverActive: false,
+              startedAt,
+              stageStartedAt: stageIso,
+              updatedAt: stageIso,
+              thinkingActive: true,
+            }
+            sectionTelemetry.detail = describeGuidedReviseActivity(sectionTelemetry)
+            fallbackPct = await publishTelemetry(sectionTelemetry, fallbackPct)
             return runSectionRewriteStep(
               revisePayload,
               plan,
               section,
               mergedPatch,
-              isLast
+              isLast,
+              undefined,
+              async (stream) => {
+                const now = Date.now()
+                if (now - lastFlushMs < 2_000 && stream.phase !== 'failover') return
+                lastFlushMs = now
+                const inspected =
+                  stream.phase === 'streaming' && section === 'beats'
+                    ? inspectGuidedReviseJsonStream(stream.textSoFar, [section])
+                    : null
+                sectionTelemetry = {
+                  ...sectionTelemetry,
+                  charsStreamed: stream.charsReceived,
+                  beatsDrafted: inspected?.beatsDrafted ?? sectionTelemetry.beatsDrafted,
+                  failoverActive: stream.phase === 'failover' ? true : sectionTelemetry.failoverActive,
+                  thinkingActive: stream.phase !== 'streaming',
+                  updatedAt: new Date(now).toISOString(),
+                }
+                sectionTelemetry.detail = describeGuidedReviseActivity(sectionTelemetry)
+                fallbackPct = await publishTelemetry(sectionTelemetry, fallbackPct)
+              }
             )
           })
           const { narrative_reasoning: nr, ...fieldPatch } = sectionPatch
@@ -733,7 +901,19 @@ export const processBlueprintGuidedRevise = inngest.createFunction(
       }
 
       const result = await step.run('finalize', async () => {
-        await updateGenerationJob(jobId, { progress: 92 })
+        const finIso = new Date().toISOString()
+        const finTelemetry: GuidedReviseProgressTelemetry = {
+          stage: 'finalizing',
+          detail: 'Reconciling continuity, runtime lock & diff…',
+          plannedSections: sections,
+          completedSections: sections,
+          activeSection: null,
+          startedAt,
+          stageStartedAt: finIso,
+          updatedAt: finIso,
+          thinkingActive: false,
+        }
+        await publishTelemetry(finTelemetry, 92)
         const finalized = finalizeGuidedRevise(revisePayload, plan, mergedPatch)
         return {
           patch: finalized.patch,
@@ -745,6 +925,19 @@ export const processBlueprintGuidedRevise = inngest.createFunction(
       })
 
       await step.run('complete', async () => {
+        const doneIso = new Date().toISOString()
+        const doneTelemetry: GuidedReviseProgressTelemetry = {
+          stage: 'completed',
+          detail: `Balanced revision ready — ${result.diff.length} field${result.diff.length === 1 ? '' : 's'} updated`,
+          plannedSections: sections,
+          completedSections: sections,
+          activeSection: null,
+          startedAt,
+          stageStartedAt: doneIso,
+          updatedAt: doneIso,
+          changedFieldCount: result.diff.length,
+        }
+        await patchGenerationJobPayload(jobId, { _telemetry: doneTelemetry }).catch(() => {})
         await updateGenerationJob(jobId, {
           status: 'completed',
           progress: 100,
@@ -756,7 +949,7 @@ export const processBlueprintGuidedRevise = inngest.createFunction(
           jobId,
           type: 'job_completed',
           title: 'Blueprint revision ready',
-          message: 'Your balanced blueprint edit is ready to review.',
+          message: doneTelemetry.detail,
           metadata: { kind: 'blueprint_guided_revise' },
         })
       })

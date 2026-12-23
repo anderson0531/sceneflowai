@@ -414,7 +414,10 @@ export function buildRewriterPrompt(
   }
 
   const allowedFields = [...allFields]
-  const scopedBlueprint = pickVariantFields(trimmed, allowedFields)
+  const isFullBlueprintScope =
+    plan.sectionsToUpdate.length >= ALL_BLUEPRINT_SECTIONS.length ||
+    allowedFields.length >= Object.keys(trimmed).length
+  const scopedBlueprint = isFullBlueprintScope ? null : pickVariantFields(trimmed, allowedFields)
   const partialBlock =
     partialPatch && Object.keys(partialPatch).length > 0
       ? `\nPARTIAL REVISION SO FAR (preserve these; build on them):\n${compactJson(pickVariantFields(partialPatch, allowedFields))}\n`
@@ -460,6 +463,7 @@ ${runtimeLockBlock ? `- ${runtimeLockBlock}\n` : ''}- Every beat you return MUST
 - When returning "beats", return the COMPLETE ordered array, not just changed entries.
 - character_descriptions, scene_descriptions, prop_descriptions: preserve existing participant, location, and prop NAMES unless the creator explicitly requests a rename or replacement. Every character MUST be a single individual (NEVER a group like "Friends" or "Neighbors") and MUST preserve each individual's accurate "ethnicity", "gender", and "appearance" matching their biographical description (NEVER copy another character's ethnicity across unrelated individuals). When a person appears across multiple distinct ages/decades (>= 10 years apart), model them as separate "Full Name (Age NN)" entries (e.g. "John Miller (Age 16)", "John Miller (Age 32)", "John Miller (Age 62)") rather than outfits on one character.
 - Return ONLY fields you modify — do not echo unchanged fields.
+- Emit JSON keys in section order so progress streams cleanly: Core (title, logline, genre, format_length, target_audience) -> Story (synopsis, setting, protagonist, antagonist) -> Continuity (character_descriptions, scene_descriptions, prop_descriptions) -> Beats (beats, estimatedDurationMinutes, total_duration_seconds) -> Tone (tone_description, visual_style, themes, mood_references) -> narrative_reasoning.
 ${CREATOR_DIRECTION_IS_INTENT}
 ${intentGuard}${runtimeLockBlock ? `\n${runtimeLockBlock}` : ''}${seriesContextBlock ? `\n\n${seriesContextBlock}` : ''}
 
@@ -474,10 +478,7 @@ ALLOWED FIELDS TO RETURN (include all you modify): ${allowedFields.join(', ')}
 
 BASELINE BLUEPRINT (full context):
 ${compactJson(trimmed)}
-
-CURRENT VALUES (allowed fields only):
-${compactJson(scopedBlueprint)}
-${partialBlock}
+${scopedBlueprint ? `\nCURRENT VALUES (allowed fields only):\n${compactJson(scopedBlueprint)}\n` : ''}${partialBlock}
 ${couplingRules}
 ${languageBlock}
 Return ONLY a JSON object with the modified fields (subset of allowed fields). ${reasoningSchema}
