@@ -163,7 +163,16 @@ export interface BlueprintCostEstimateResult {
     videoGenerationCredits: number
     audioAndRenderCredits: number
   }
+  /** Clean from-scratch production cost for the selected delivery method (ignores sunk spend & partial completion). */
+  plannedProductionCredits: number
+  plannedProductionUsd: number
+  /** Remaining credits required to finish the selected delivery method (excludes historical sunk spend). */
   remainingEstimatedCredits: number
+  remainingEstimatedUsd: number
+  /** Cumulative project lifecycle forecast (`sunkBlueprintCredits + remainingEstimatedCredits`). */
+  lifecycleTotalCredits: number
+  lifecycleTotalUsd: number
+  /** Primary Blueprint production estimate (`remainingEstimatedCredits`, never inflated by historical spend). */
   totalEstimatedCredits: number
   totalEstimatedUsd: number
   budgetVariance: {
@@ -173,6 +182,7 @@ export interface BlueprintCostEstimateResult {
     utilizationPercent: number
   } | null
   creditsBudgetParams: {
+    estimatorVersion: 2
     engine: BudgetVideoEngineId
     qualityTier?: OmniQualityTierId
     upscaleTo?: BlueprintUpscaleTarget
@@ -229,6 +239,8 @@ export function parseBlueprintEstimatorOptionsFromSavedParams(
     out.productionMode = 'animatic_only'
   }
 
+  const hasExplicitV2Estimator = Number(saved.estimatorVersion || 0) >= 2
+
   if (isProductionV2V3) {
     // ProductionBudgetManager v2/v3 always prices video using Vertex Omni 1.2 Flash
     // even though buildProductionBudgetParams stores legacy `engine: 'sceneflow'`.
@@ -240,7 +252,13 @@ export function parseBlueprintEstimatorOptionsFromSavedParams(
     }
   } else {
     if (typeof saved.engine === 'string' && VALID_BUDGET_ENGINES.has(saved.engine)) {
-      out.engine = saved.engine as BudgetVideoEngineId
+      // Legacy pre-Omni Blueprint budgets saved `engine: 'sceneflow'` (Kling) before
+      // Omni 1.2 Flash became the primary engine. Auto-migrate unversioned 'sceneflow'
+      // params to vertex_omni while honoring explicit Kling selections saved with estimatorVersion >= 2.
+      out.engine =
+        saved.engine === SCENEFLOW_ENGINE_ID && !hasExplicitV2Estimator
+          ? VERTEX_OMNI_ENGINE_ID
+          : (saved.engine as BudgetVideoEngineId)
     }
     if (
       typeof saved.qualityTier === 'string' &&
@@ -367,9 +385,27 @@ function resolveNormalizedBlueprintBeats(
     )
   }
 
+  let resolvedDurations = parsedDurations.map(
+    (m) => m ?? fallbackPerMissingBeat
+  )
+
+  // Guardrail: if beat durations were accidentally stored in seconds (e.g. sum ~= 60x treatment runtime),
+  // convert back to minutes so scope & cost are not inflated 60x.
+  const resolvedSum = resolvedDurations.reduce((sum, m) => sum + m, 0)
+  if (
+    baselineFromTreatmentFields != null &&
+    baselineFromTreatmentFields > 0 &&
+    resolvedSum > 180 &&
+    Math.abs(resolvedSum / baselineFromTreatmentFields - 60) <= 15
+  ) {
+    resolvedDurations = resolvedDurations.map((m) =>
+      Math.max(0.25, Number((m / 60).toFixed(2)))
+    )
+  }
+
   return rawBeats.map((beat, idx) => ({
     ...beat,
-    minutes: parsedDurations[idx] ?? fallbackPerMissingBeat,
+    minutes: resolvedDurations[idx] ?? fallbackPerMissingBeat,
   }))
 }
 
@@ -530,6 +566,8 @@ function quoteOmniDraftUpscale(args: {
 export function estimateBlueprintProjectCost(input: {
   treatment: Record<string, unknown> | null | undefined
   visionPhase?: Record<string, unknown> | null
+  /** Optional full project metadata (used to detect legacy top-level `sceneProductionState` completed videos). */
+  projectMetadata?: Record<string, unknown> | null
   sunkCreditsUsed?: number
   options?: Partial<BlueprintEstimatorOptions>
   rateCard?: RateCardMap
@@ -692,9 +730,17 @@ export function estimateBlueprintProjectCost(input: {
     Math.round(Number(input.sunkCreditsUsed) || 0)
   )
 
-  // Read any already-completed Production frames/videos from visionPhase so we never double-count sunk work.
-  const actualScope = input.visionPhase
-    ? readProjectBudgetScope({ metadata: { visionPhase: input.visionPhase } })
+  // Read any already-completed Production frames/videos from visionPhase and legacy sceneProductionState
+  // so we never double-count completed assets.
+  const scopeMetadata: Record<string, unknown> | null =
+    input.visionPhase || input.projectMetadata
+      ? {
+          ...(input.projectMetadata || {}),
+          ...(input.visionPhase ? { visionPhase: input.visionPhase } : {}),
+        }
+      : null
+  const actualScope = scopeMetadata
+    ? readProjectBudgetScope({ metadata: scopeMetadata })
     : null
   const hasExistingScript = Boolean(actualScope && actualScope.scenes > 0)
   let remainingCompletedFramesToCredit = actualScope?.framesDone ?? 0
@@ -753,6 +799,9 @@ export function estimateBlueprintProjectCost(input: {
   let unillustratedBeats = 0
   let totalUpscaleCredits = 0
   let totalChapterScriptCredits = 0
+  let totalPlannedKeyframeCredits = 0
+  let totalPlannedVideoCredits = 0
+  let totalPlannedScriptCredits = 0
   let totalCompletedFramesApplied = 0
   let totalCompletedVideosApplied = 0
 
@@ -815,6 +864,17 @@ export function estimateBlueprintProjectCost(input: {
       totalCompletedVideosApplied += chapterVideosDone
       const remainingAiVideoShots = Math.max(0, aiVideoShots - chapterVideosDone)
 
+      // Clean from-scratch planned chapter media costs (for scope comparison & client quoting)
+      totalPlannedKeyframeCredits += Math.round(
+        totalChapterKeyframes * frameUnitCredits * retakeMultiplier
+      )
+      totalPlannedVideoCredits +=
+        Math.round(aiVideoShots * effectiveClipCredits * retakeMultiplier) +
+        Math.round(aiVideoShots * upscaleQuote.creditsEach)
+      const plannedChapterScriptCredits =
+        Math.max(1, entry.targetScenes) * TEXT_CREDITS.SCRIPT_PER_SCENE
+      totalPlannedScriptCredits += plannedChapterScriptCredits
+
       const keyframeCredits = Math.round(
         remainingKeyframes * frameUnitCredits * retakeMultiplier
       )
@@ -829,9 +889,7 @@ export function estimateBlueprintProjectCost(input: {
       const videoCredits = baseVideoCredits + chapterUpscaleCredits
 
       // Script generation (5 cr/scene, aligned with productionBudgetManager) — 0 if script already exists
-      const scriptCredits = hasExistingScript
-        ? 0
-        : Math.max(1, entry.targetScenes) * TEXT_CREDITS.SCRIPT_PER_SCENE
+      const scriptCredits = hasExistingScript ? 0 : plannedChapterScriptCredits
       totalChapterScriptCredits += scriptCredits
 
       // Proportional TTS narration/dialogue, 1 Lyria music cue per chapter, opt-in SFX, and accurate render rate
@@ -918,26 +976,66 @@ export function estimateBlueprintProjectCost(input: {
     videoGenerationCredits +
     audioAndRenderCredits
 
-  const totalEstimatedCredits = sunkBlueprintCredits + remainingEstimatedCredits
-
-  const totalEstimatedUsd = Number(
-    creditsToUsd(totalEstimatedCredits).toFixed(2)
+  const remainingEstimatedUsd = Number(
+    creditsToUsd(remainingEstimatedCredits).toFixed(2)
   )
+
+  const plannedCastCount = Array.isArray(treatment.character_descriptions)
+    ? treatment.character_descriptions.length
+    : 0
+  const plannedLocCount = Array.isArray(treatment.scene_descriptions)
+    ? treatment.scene_descriptions.length
+    : 0
+  const plannedPropCount = Array.isArray(treatment.prop_descriptions)
+    ? treatment.prop_descriptions.length
+    : 0
+  const plannedContinuityCredits = Math.round(
+    (plannedCastCount * castRefUnitCredits +
+      plannedLocCount * locationRefUnitCredits +
+      plannedPropCount * propRefUnitCredits) *
+      Math.min(1.25, retakeMultiplier)
+  )
+  const plannedBeatStillCredits = includeBeatStoryboardStills
+    ? chapters.length * frameUnitCredits
+    : 0
+  const plannedIntelligenceAndScriptCredits =
+    15 + plannedBeatStillCredits + shareAudioCredits + totalPlannedScriptCredits
+  const plannedProductionCredits =
+    plannedIntelligenceAndScriptCredits +
+    plannedContinuityCredits +
+    totalPlannedKeyframeCredits +
+    totalPlannedVideoCredits +
+    audioAndRenderCredits
+  const plannedProductionUsd = Number(
+    creditsToUsd(plannedProductionCredits).toFixed(2)
+  )
+
+  const lifecycleTotalCredits = sunkBlueprintCredits + remainingEstimatedCredits
+  const lifecycleTotalUsd = Number(
+    creditsToUsd(lifecycleTotalCredits).toFixed(2)
+  )
+
+  // Primary Blueprint estimate represents remaining production cost (never inflated by historical spend).
+  const totalEstimatedCredits = remainingEstimatedCredits
+  const totalEstimatedUsd = remainingEstimatedUsd
 
   const totalScenes = chapters.reduce((s, c) => s + c.targetScenes, 0)
   const totalShots = chapters.reduce((s, c) => s + c.targetShots, 0)
   const aiVideoShots = chapters.reduce((s, c) => s + c.aiVideoShots, 0)
   const archivalShots = chapters.reduce((s, c) => s + c.archivalShots, 0)
 
+  // Target Credit Budget (`metadata.creditsBudget`) is a cumulative project budget cap, so compare lifecycleTotalCredits against it.
   const rawTarget = Number(input.options?.targetBudgetCredits)
+  const budgetComparisonCredits =
+    sunkBlueprintCredits > 0 ? lifecycleTotalCredits : totalEstimatedCredits
   const budgetVariance =
     Number.isFinite(rawTarget) && rawTarget > 0
       ? {
           targetCredits: Math.round(rawTarget),
-          deltaCredits: Math.round(rawTarget) - totalEstimatedCredits,
-          withinBudget: totalEstimatedCredits <= Math.round(rawTarget),
+          deltaCredits: Math.round(rawTarget) - budgetComparisonCredits,
+          withinBudget: budgetComparisonCredits <= Math.round(rawTarget),
           utilizationPercent: Math.round(
-            (totalEstimatedCredits / Math.round(rawTarget)) * 100
+            (budgetComparisonCredits / Math.round(rawTarget)) * 100
           ),
         }
       : null
@@ -992,11 +1090,17 @@ export function estimateBlueprintProjectCost(input: {
       videoGenerationCredits,
       audioAndRenderCredits,
     },
+    plannedProductionCredits,
+    plannedProductionUsd,
     remainingEstimatedCredits,
+    remainingEstimatedUsd,
+    lifecycleTotalCredits,
+    lifecycleTotalUsd,
     totalEstimatedCredits,
     totalEstimatedUsd,
     budgetVariance,
     creditsBudgetParams: {
+      estimatorVersion: 2,
       engine,
       ...(engine === VERTEX_OMNI_ENGINE_ID || engine === SCENEFLOW_ENGINE_ID
         ? { qualityTier }
@@ -1022,7 +1126,7 @@ export function estimateBlueprintMarginSummary(input: {
   rateCard?: RateCardMap
 }): ClientQuoteMarginAnalysis {
   return calculateClientQuoteMargin({
-    baseProjectCredits: input.estimate.totalEstimatedCredits,
+    baseProjectCredits: input.estimate.plannedProductionCredits,
     clientPriceUsd: input.clientPriceUsd,
     includedRevisionRounds: input.includedRevisionRounds ?? 2,
   })

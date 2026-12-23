@@ -398,8 +398,134 @@ describe('Blueprint Room Cost & Margin Estimator (1 Beat = 1 Production Chapter)
     expect(halfDone.categories.videoGenerationCredits).toBe(
       fresh.categories.videoGenerationCredits / 2
     )
-    expect(halfDone.totalEstimatedCredits).toBe(
-      500 + halfDone.remainingEstimatedCredits
-    )
+    // Headline totalEstimatedCredits represents remaining production cost (never inflated by historical spend),
+    // while lifecycleTotalCredits tracks cumulative spend + remaining.
+    expect(halfDone.totalEstimatedCredits).toBe(halfDone.remainingEstimatedCredits)
+    expect(halfDone.lifecycleTotalCredits).toBe(500 + halfDone.remainingEstimatedCredits)
+    expect(halfDone.plannedProductionCredits).toBeGreaterThan(halfDone.remainingEstimatedCredits)
+  })
+
+  it('keeps Animatic Only estimate free of historical project spend (70,922 cr regression)', () => {
+    const faradayBeats = Array.from({ length: 15 }, (_, idx) => ({
+      title: `Chapter ${idx + 1}`,
+      minutes: idx % 3 === 0 ? 4 : 3, // 5*4 + 10*3 = 50 min = 200 x 15s shots
+      deliveryFormat: 'ai_reenactment',
+    }))
+    const faradayTreatment = {
+      title: 'The White City Current',
+      estimatedDurationMinutes: 50,
+      total_duration_seconds: 3000,
+      character_descriptions: [{ name: 'Nadia' }],
+      beats: faradayBeats,
+    }
+
+    // All 200 frames done across 20 scenes, 70,922 cr previously spent in Production
+    const doneScenes = Array.from({ length: 20 }, (_, sIdx) => ({
+      id: `scene-${sIdx + 1}`,
+      beats: Array.from({ length: 10 }, (_, bIdx) => ({
+        beatId: `b-${sIdx}-${bIdx}`,
+        sequenceIndex: bIdx,
+        kind: 'action',
+        storyboardImageUrl: `https://img/${sIdx}-${bIdx}.png`,
+      })),
+    }))
+
+    const animatic = estimateBlueprintProjectCost({
+      treatment: faradayTreatment,
+      sunkCreditsUsed: 70922,
+      visionPhase: { script: { scenes: doneScenes } },
+      options: { productionMode: 'animatic_only', retakeMultiplier: 1.2 },
+    })
+
+    // Remaining animatic cost is ~$14.75 (1,475 cr), NOT $723.97 (72,397 cr)!
+    expect(animatic.summary.completedFrames).toBe(200)
+    expect(animatic.categories.keyframeStillCredits).toBe(0)
+    expect(animatic.categories.videoGenerationCredits).toBe(0)
+    expect(animatic.totalEstimatedCredits).toBeLessThan(2000)
+    expect(animatic.totalEstimatedUsd).toBeLessThan(20)
+    // Clean from-scratch 50m animatic scope is ~$50 (not $724!)
+    expect(animatic.plannedProductionCredits).toBeGreaterThan(4000)
+    expect(animatic.plannedProductionCredits).toBeLessThan(6500)
+    // Historical spend is tracked separately in lifecycleTotalCredits
+    expect(animatic.categories.sunkBlueprintCredits).toBe(70922)
+    expect(animatic.lifecycleTotalCredits).toBe(70922 + animatic.remainingEstimatedCredits)
+  })
+
+  it('auto-migrates legacy unversioned sceneflow (Kling) saved params to vertex_omni while preserving explicit v2 Kling choices', () => {
+    const legacyPreOmni = parseBlueprintEstimatorOptionsFromSavedParams({
+      engine: 'sceneflow',
+      qualityTier: 'standard',
+      productionMode: 'full_ai_video',
+      segmentDuration: 15,
+    })
+    expect(legacyPreOmni.engine).toBe('vertex_omni')
+    expect(legacyPreOmni.qualityTier).toBe('standard')
+
+    const explicitV2Kling = parseBlueprintEstimatorOptionsFromSavedParams({
+      estimatorVersion: 2,
+      engine: 'sceneflow',
+      qualityTier: 'cinematic',
+      productionMode: 'full_ai_video',
+    })
+    expect(explicitV2Kling.engine).toBe('sceneflow')
+    expect(explicitV2Kling.qualityTier).toBe('cinematic')
+  })
+
+  it('detects completed videos from legacy top-level projectMetadata.sceneProductionState and guards 60x seconds-as-minutes', () => {
+    const treatment = {
+      title: 'Legacy Video Project',
+      estimatedDurationMinutes: 1,
+      total_duration_seconds: 60,
+      beats: [{ title: 'Ch 1', minutes: 1, deliveryFormat: 'ai_reenactment' }],
+    }
+    const withLegacyVideos = estimateBlueprintProjectCost({
+      treatment,
+      projectMetadata: {
+        visionPhase: {
+          script: {
+            scenes: [
+              {
+                id: 'scene-1',
+                beats: [
+                  { beatId: 'b1', sequenceIndex: 0, kind: 'action' },
+                  { beatId: 'b2', sequenceIndex: 1, kind: 'action' },
+                  { beatId: 'b3', sequenceIndex: 2, kind: 'action' },
+                  { beatId: 'b4', sequenceIndex: 3, kind: 'action' },
+                ],
+              },
+            ],
+          },
+        },
+        sceneProductionState: {
+          'scene-1': {
+            segments: [
+              { beatId: 'b1', activeAssetUrl: 'https://vid/1.mp4', assetType: 'video' },
+              { beatId: 'b2', activeAssetUrl: 'https://vid/2.mp4', assetType: 'video' },
+              { beatId: 'b3', activeAssetUrl: 'https://vid/3.mp4', assetType: 'video' },
+              { beatId: 'b4', activeAssetUrl: 'https://vid/4.mp4', assetType: 'video' },
+            ],
+          },
+        },
+      },
+      options: { productionMode: 'full_ai_video', retakeMultiplier: 1.0 },
+    })
+    expect(withLegacyVideos.summary.completedVideos).toBe(4)
+    expect(withLegacyVideos.categories.videoGenerationCredits).toBe(0)
+
+    // Seconds-stored-as-minutes guardrail (e.g. 15-min film where beats sum to 900 instead of 15)
+    const secondsCorrupted = estimateBlueprintProjectCost({
+      treatment: {
+        title: 'Seconds Bug Film',
+        estimatedDurationMinutes: 15,
+        total_duration_seconds: 900,
+        beats: Array.from({ length: 10 }, (_, idx) => ({
+          title: `Beat ${idx + 1}`,
+          minutes: 90,
+        })),
+      },
+      options: { productionMode: 'animatic_only' },
+    })
+    expect(secondsCorrupted.summary.totalMinutes).toBe(15)
+    expect(secondsCorrupted.summary.totalShots).toBe(60)
   })
 })

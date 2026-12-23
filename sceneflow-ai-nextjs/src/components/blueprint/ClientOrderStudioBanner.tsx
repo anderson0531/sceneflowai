@@ -74,6 +74,7 @@ export function ClientOrderStudioBanner({
           string,
           unknown
         > | null,
+        projectMetadata: projectMetadata ?? null,
         sunkCreditsUsed: Number(projectMetadata?.creditsUsed || 0),
         rateCard,
         options: parseBlueprintEstimatorOptionsFromSavedParams(

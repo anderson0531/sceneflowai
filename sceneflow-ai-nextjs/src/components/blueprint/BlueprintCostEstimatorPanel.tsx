@@ -169,6 +169,7 @@ export function BlueprintCostEstimatorPanel({
       estimateBlueprintProjectCost({
         treatment,
         visionPhase,
+        projectMetadata,
         sunkCreditsUsed: sunkCredits,
         rateCard,
         options: {
@@ -188,6 +189,7 @@ export function BlueprintCostEstimatorPanel({
     [
       treatment,
       visionPhase,
+      projectMetadata,
       sunkCredits,
       rateCard,
       productionMode,
@@ -235,7 +237,9 @@ export function BlueprintCostEstimatorPanel({
     const finalCredits = Math.round(
       overrideBudgetCredits ??
         targetBudgetCredits ??
-        estimate.totalEstimatedCredits
+        (estimate.categories.sunkBlueprintCredits > 0
+          ? estimate.lifecycleTotalCredits
+          : estimate.totalEstimatedCredits)
     )
     setSaving(true)
     try {
@@ -314,12 +318,17 @@ export function BlueprintCostEstimatorPanel({
             </p>
           </div>
           <div className="text-right">
-            <div className="text-xl font-bold text-white">
+            <div className="text-xl font-bold text-white tabular-nums">
               {estimate.totalEstimatedCredits.toLocaleString()}{' '}
               <span className="text-xs font-medium text-cyan-300">cr</span>
             </div>
-            <div className="text-xs text-emerald-300 font-medium">
-              ~${estimate.totalEstimatedUsd.toFixed(2)} est. cost
+            <div className="text-xs text-emerald-300 font-medium tabular-nums">
+              ~${estimate.totalEstimatedUsd.toFixed(2)}{' '}
+              {estimate.categories.sunkBlueprintCredits > 0 ||
+              estimate.summary.completedFrames > 0 ||
+              estimate.summary.completedVideos > 0
+                ? 'est. remaining'
+                : 'est. cost'}
             </div>
           </div>
         </div>
@@ -347,6 +356,32 @@ export function BlueprintCostEstimatorPanel({
             </div>
           </div>
         </div>
+
+        {/* Clean scope vs historical spend banner (prevents sunk spend from distorting delivery mode cost) */}
+        {(estimate.categories.sunkBlueprintCredits > 0 ||
+          estimate.summary.completedFrames > 0 ||
+          estimate.summary.completedVideos > 0) && (
+          <div className="rounded-lg bg-slate-950/60 border border-slate-800/80 px-2.5 py-1.5 text-[11px] text-gray-400 flex flex-wrap items-center justify-between gap-1">
+            <span>
+              Full{' '}
+              {productionMode === 'animatic_only'
+                ? 'animatic'
+                : productionMode === 'hybrid'
+                  ? 'hybrid'
+                  : 'video'}{' '}
+              scope:{' '}
+              <span className="text-gray-200 font-medium tabular-nums">
+                {estimate.plannedProductionCredits.toLocaleString()} cr (~$
+                {estimate.plannedProductionUsd.toFixed(2)})
+              </span>
+            </span>
+            {estimate.categories.sunkBlueprintCredits > 0 && (
+              <span className="text-slate-400 tabular-nums">
+                Spent to date: {estimate.categories.sunkBlueprintCredits.toLocaleString()} cr
+              </span>
+            )}
+          </div>
+        )}
 
         {/* Active rate summary line */}
         {productionMode !== 'animatic_only' && (
@@ -434,14 +469,19 @@ export function BlueprintCostEstimatorPanel({
             <Check className="w-3.5 h-3.5" />
           )}
           Lock Budget for Production (
-          {(targetBudgetCredits ?? estimate.totalEstimatedCredits).toLocaleString()}{' '}
+          {(
+            targetBudgetCredits ??
+            (estimate.categories.sunkBlueprintCredits > 0
+              ? estimate.lifecycleTotalCredits
+              : estimate.totalEstimatedCredits)
+          ).toLocaleString()}{' '}
           cr)
         </button>
       </div>
 
       {/* Service Provider Quote & Margin Planner (Top priority for Client Orders, collapsible for all users) */}
       <ClientQuoteMarginPanel
-        baseProjectCredits={estimate.totalEstimatedCredits}
+        baseProjectCredits={estimate.plannedProductionCredits}
         hybridVideoShare={estimate.options.hybridVideoShare}
         initialClientPriceUsd={
           typeof clientOrder?.clientPriceUsd === 'number'
@@ -503,6 +543,25 @@ export function BlueprintCostEstimatorPanel({
             </button>
           ))}
         </div>
+
+        {productionMode === 'animatic_only' && (
+          <div className="flex items-center justify-between gap-2 text-xs">
+            <label className="text-[11px] text-gray-400">
+              Keyframe Retake Buffer
+            </label>
+            <select
+              value={String(retakeMultiplier)}
+              onChange={(e) => setRetakeMultiplier(Number(e.target.value))}
+              className="w-20 rounded-lg bg-slate-950 border border-slate-700 px-2 py-1 text-xs text-white"
+              title="Retake Buffer"
+            >
+              <option value="1">1.0x</option>
+              <option value="1.1">1.1x</option>
+              <option value="1.2">1.2x</option>
+              <option value="1.5">1.5x</option>
+            </select>
+          </div>
+        )}
 
         {productionMode !== 'animatic_only' && (
           <div className="space-y-2.5">
@@ -654,14 +713,11 @@ export function BlueprintCostEstimatorPanel({
       <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-3.5 space-y-2 text-xs">
         <div className="flex items-center justify-between mb-1">
           <span className="font-semibold text-gray-200">
-            Lifecycle Credit Breakdown
+            Production Credit Breakdown
           </span>
-          {estimate.categories.sunkBlueprintCredits > 0 && (
-            <span className="text-[11px] text-cyan-300">
-              {estimate.categories.sunkBlueprintCredits.toLocaleString()} cr spent •{' '}
-              {estimate.remainingEstimatedCredits.toLocaleString()} cr remaining
-            </span>
-          )}
+          <span className="text-[11px] text-cyan-300 tabular-nums">
+            {estimate.remainingEstimatedCredits.toLocaleString()} cr remaining
+          </span>
         </div>
         <div className="flex items-center justify-between text-gray-300">
           <span className="flex items-center gap-1.5">
@@ -669,11 +725,7 @@ export function BlueprintCostEstimatorPanel({
             Blueprint, Scripting & Share Assets
           </span>
           <span className="tabular-nums">
-            {(
-              estimate.categories.sunkBlueprintCredits +
-              estimate.categories.intelligenceAndScriptCredits
-            ).toLocaleString()}{' '}
-            cr
+            {estimate.categories.intelligenceAndScriptCredits.toLocaleString()} cr
           </span>
         </div>
         <div className="flex items-center justify-between text-gray-300">
@@ -707,7 +759,9 @@ export function BlueprintCostEstimatorPanel({
             <div className="flex items-center gap-1.5">
               <Film className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
               <span className="truncate">
-                AI Video Clips ({estimate.summary.clipLabel})
+                {productionMode === 'animatic_only'
+                  ? 'AI Video Clips (Disabled in Animatic)'
+                  : `AI Video Clips (${estimate.summary.clipLabel})`}
               </span>
             </div>
             {estimate.summary.aiVideoShots > 0 && (
@@ -717,6 +771,9 @@ export function BlueprintCostEstimatorPanel({
                   estimate.summary.aiVideoShots - estimate.summary.completedVideos
                 )}{' '}
                 shots × {estimate.summary.clipCreditsEach} cr × {retakeMultiplier}x
+                {estimate.summary.completedVideos > 0
+                  ? ` (${estimate.summary.completedVideos} done)`
+                  : ''}
                 {estimate.summary.upscaleCredits > 0 && estimate.summary.upscaleLabel
                   ? ` + ${estimate.summary.upscaleLabel} (${estimate.summary.upscaleCredits.toLocaleString()} cr)`
                   : ''}
@@ -738,6 +795,25 @@ export function BlueprintCostEstimatorPanel({
             {estimate.categories.audioAndRenderCredits.toLocaleString()} cr
           </span>
         </div>
+
+        {estimate.categories.sunkBlueprintCredits > 0 && (
+          <div className="pt-2 mt-2 border-t border-slate-800 space-y-1 text-[11px]">
+            <div className="flex items-center justify-between text-gray-400">
+              <span>Already Spent on Project (Historical)</span>
+              <span className="tabular-nums">
+                {estimate.categories.sunkBlueprintCredits.toLocaleString()} cr ($
+                {(estimate.categories.sunkBlueprintCredits / 100).toFixed(2)})
+              </span>
+            </div>
+            <div className="flex items-center justify-between text-gray-300 font-medium">
+              <span>Cumulative Lifecycle Total (Spent + Remaining)</span>
+              <span className="tabular-nums">
+                {estimate.lifecycleTotalCredits.toLocaleString()} cr ($
+                {estimate.lifecycleTotalUsd.toFixed(2)})
+              </span>
+            </div>
+          </div>
+        )}
       </div>
 
       {/* 1:1 Beat -> Production Chapter Cost Breakdown */}

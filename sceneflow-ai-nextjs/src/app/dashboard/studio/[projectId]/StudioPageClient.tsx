@@ -369,6 +369,7 @@ export default function StudioPageClient({ projectId }: StudioPageClientProps) {
     return estimateBlueprintProjectCost({
       treatment: activeTreatmentVariant as Record<string, unknown>,
       visionPhase: (meta.visionPhase || null) as Record<string, unknown> | null,
+      projectMetadata: meta,
       sunkCreditsUsed: Number(meta.creditsUsed || 0),
       rateCard: liveRateCard,
       options: parseBlueprintEstimatorOptionsFromSavedParams(

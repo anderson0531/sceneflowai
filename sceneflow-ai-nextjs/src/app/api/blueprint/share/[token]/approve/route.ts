@@ -106,6 +106,7 @@ export async function POST(req: NextRequest, ctx: RouteCtx) {
           const est = estimateBlueprintProjectCost({
             treatment: (payload.treatment || {}) as Record<string, unknown>,
             visionPhase: (md.visionPhase as Record<string, unknown> | null) ?? null,
+            projectMetadata: md,
             sunkCreditsUsed: getProjectCreditsUsed(md),
             options: parseBlueprintEstimatorOptionsFromSavedParams(
               md.creditsBudgetParams,
