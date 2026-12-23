@@ -137,15 +137,16 @@ export const WALKTHROUGH_SCREENS_PRODUCTION: readonly WalkthroughScreen[] = [
       },
       {
         id: 'blueprint-beats',
-        title: 'Beats Tab & Illustrated Storyboard Chapters',
+        title: 'Beats Tab, Cinematic Storyboard Scores & Smart Translation',
         shortTitle: 'Beats & Storyboard',
-        subtitle: 'Batch beat illustration, smart 0-credit illustration translation, and per-chapter playback.',
+        subtitle:
+          'Batch beat illustration, studio cinematic MP3 scores, direct Art Style sync, and smart 0-credit illustration translation.',
         aspectMode: 'tall-scroll',
         screenshotKey: 'treatment',
         isLiveCapture: true,
         videoRoomId: 'blueprint-board',
         summary:
-          'Turn your narrative outline into a visual chapter-by-chapter storyboard in minutes—complete with smart multilingual image translation that only redraws frames containing visible text.',
+          'Turn your narrative outline into a visual chapter-by-chapter storyboard scored with studio cinematic MP3 tracks and a live mood selector—complete with direct Blueprint Art Style sync into Production Stage and smart multilingual image translation that only redraws frames containing visible text.',
         hotspots: [
           {
             id: 'bp-beats-toolbar',
@@ -153,11 +154,11 @@ export const WALKTHROUGH_SCREENS_PRODUCTION: readonly WalkthroughScreen[] = [
             xPct: 48,
             yPct: 14,
             spotlight: { leftPct: 5, topPct: 6, widthPct: 88, heightPct: 14 },
-            title: 'Beats Toolbar, Runtime Total & Art Style Picker',
+            title: 'Beats Toolbar, Cinematic MP3 Mood Selector & Art Style Sync',
             locationTag: 'Beats Tab · Toolbar',
             howItWorks:
-              'Shows summed estimated runtime across all beats, launches the full Play Storyboard player, and lets you switch or customize the Beat Art Style.',
-            tags: ['beats', 'runtime', 'storyboard', 'art style'],
+              'Shows summed estimated runtime across all beats, launches the full Play Storyboard player with studio cinematic MP3 scores and live mood selection, and locks your Beat Art Style so it syncs directly into Production Stage.',
+            tags: ['beats', 'runtime', 'storyboard', 'cinematic score', 'art style sync'],
           },
           {
             id: 'bp-illustrate-beats',
@@ -595,15 +596,16 @@ export const WALKTHROUGH_SCREENS_PRODUCTION: readonly WalkthroughScreen[] = [
       },
       {
         id: 'stage-clips-video',
-        title: 'Clips & Segment Video Studio',
+        title: 'Clips Studio, Clip Director, 15s Shots & Draft-to-4K Upscaling',
         shortTitle: 'Clips & Video',
-        subtitle: 'Shot segment timeline, start/end keyframe anchoring, multi-take gallery, and lip-sync language clips.',
+        subtitle:
+          'Draft fast at 360p/720p up to 15s, chain end-frames, revise in Clip Director, and upscale approved hero takes to 4K.',
         aspectMode: '16/9',
         screenshotKey: 'clipsWorkbench',
         isLiveCapture: true,
         videoRoomId: 'production-stage',
         summary:
-          'Bring locked keyframes to life as cinematic motion video: anchor start/end frames, manage multiple takes per shot, perform intelligent retakes, and generate localized lip-sync clip versions.',
+          'Bring locked keyframes to life efficiently: draft fast at 360p or 720p across continuous up-to-15s shots with 1-click Beat Consolidation and previous-clip end-frame chaining, open Clip Director for surgical in-place revisions (Fix Anomaly, Relight, Restyle Decor, Refine Prop), and upscale approved hero takes cleanly to 1080p or 4K with embedded SynthID provenance.',
         hotspots: [
           {
             id: 'stage-clips-timeline',
@@ -611,11 +613,12 @@ export const WALKTHROUGH_SCREENS_PRODUCTION: readonly WalkthroughScreen[] = [
             xPct: 50,
             yPct: 22,
             spotlight: { leftPct: 4, topPct: 10, widthPct: 92, heightPct: 24 },
-            title: 'Shot & Segment Video Timeline',
+            title: 'Draft Fast (360p / 720p), 15s Extended Shots & Frame Chaining',
             locationTag: 'Workbench 7 · Clips',
             howItWorks:
-              'Add, edit, delete, reorder, or resize video segments across the scene, or insert a dedicated establishing shot clip seamlessly.',
-            tags: ['clips', 'segments', 'timeline', 'reorder', 'resize'],
+              'Generate rapid, economical 360p or 720p draft clips up to 15 seconds long—paired with 1-click dialogue-safe 15s Beat Consolidation, Start + End keyframe bookends, and Previous-Clip End-Frame Chaining before spending 4K mastering credits.',
+            creditNote: 'Drafting at 360p/720p and upscaling only approved hero takes avoids burning 4K credits on exploratory retakes.',
+            tags: ['draft fast', '360p', '720p', '15s shots', 'beat consolidation', 'frame chaining'],
           },
           {
             id: 'stage-clips-anchor-engine',
@@ -623,11 +626,11 @@ export const WALKTHROUGH_SCREENS_PRODUCTION: readonly WalkthroughScreen[] = [
             xPct: 28,
             yPct: 64,
             spotlight: { leftPct: 4, topPct: 40, widthPct: 46, heightPct: 48 },
-            title: 'Keyframe Anchoring, Engine & Intelligent Retake',
-            locationTag: 'Segment Studio · Controls',
+            title: 'Clip Director — Targeted In-Place Video Revisions',
+            locationTag: 'Clip Director · Linked Take & Source Clip',
             howItWorks:
-              'Lock Start and End keyframes, select video quality and motion mode, refine prompts for targeted retakes, or trigger batch generation via the Video Agent run dock.',
-            tags: ['keyframe anchor', 'retake', 'video engine', 'motion mode'],
+              'Open Clip Director on any rendered clip to speak or type surgical revisions—or tap Quick Presets (Fix Anomaly, Relight / Time of Day, Restyle Decor, Refine Prop / Wardrobe)—while preserving identity, blocking, and camera motion.',
+            tags: ['clip director', 'in-place edit', 'relight', 'restyle', 'fix anomaly', 'retake'],
           },
           {
             id: 'stage-clips-takes-lipsync',
@@ -635,26 +638,26 @@ export const WALKTHROUGH_SCREENS_PRODUCTION: readonly WalkthroughScreen[] = [
             xPct: 74,
             yPct: 64,
             spotlight: { leftPct: 52, topPct: 40, widthPct: 44, heightPct: 48 },
-            title: 'Multi-Take Gallery & Localized Lip-Sync Clips',
-            locationTag: 'Segment Studio · Takes',
+            title: '1-Click 4K Hero Upscale, SynthID Provenance & Multi-Take Gallery',
+            locationTag: 'Segment Studio · Takes & Upscale',
             howItWorks:
-              'Compare multiple generated takes side-by-side, pick the hero take, prune unused drafts, and manage language-specific lip-sync clip versions for global releases.',
-            tags: ['multi-take', 'gallery', 'lip-sync', 'localized clips'],
+              'Compare takes side-by-side, upscale approved 720p/1080p hero takes directly to 1080p or 4K with zero continuity drift, verify embedded Google SynthID provenance badges, and manage localized lip-sync clip versions.',
+            tags: ['4k upscale', 'upscale to 4k', 'synthid', 'multi-take', 'lip-sync', 'localized clips'],
           },
         ],
       },
       {
         id: 'stage-flow-director',
-        title: 'FlowDirector — Visual Resonance QA & Audience Bar Scoring',
+        title: 'FlowDirector — Visual Resonance QA, Audience Bar & 0-Credit Mixer Fixes',
         shortTitle: 'FlowDirector QA',
         subtitle:
-          'Audience Quality Bar (Social · Creator · Cinema), 5 explained Visual Resonance dimensions, per-stage Stills/Clips/Scene QA, and 1-click pickups.',
+          'Audience Quality Bar (Social · Creator · Cinema), 5 explained Visual Resonance dimensions, 0-credit Mixer auto-edits with 1-click Undo, and shot pickups.',
         aspectMode: '16/9',
         screenshotKey: 'scriptSupervisor',
         isLiveCapture: true,
         videoRoomId: 'production-stage',
         summary:
-          'Stage 4 (Review) automated visual QA: audits Stills, Clips, and assembled Scenes with an Audience Quality Bar (Social, Creator, or Cinema), Verdict-Only mode, 5 explained dimensions, and 1-click Shot Director pickups.',
+          'Stage 4 (Review) automated visual QA: audits Stills, Clips, and assembled Scenes with an Audience Quality Bar (Social, Creator, or Cinema), Verdict-Only mode, 5 explained dimensions, 0-credit non-destructive Mixer auto-edits with user choice & 1-click Undo, and 1-click Shot Director pickups.',
         hotspots: [
           {
             id: 'stage-qa-monitor-mode',
@@ -686,11 +689,11 @@ export const WALKTHROUGH_SCREENS_PRODUCTION: readonly WalkthroughScreen[] = [
             xPct: 80,
             yPct: 90,
             spotlight: { leftPct: 4, topPct: 82, widthPct: 92, heightPct: 16 },
-            title: '1-Click Shot & Scene Director Pickup Routing',
-            locationTag: 'FlowDirector · Fix Action',
+            title: '0-Credit Mixer Auto-Edits (1-Click Undo) & Shot Pickup Routing',
+            locationTag: 'FlowDirector · Free Mixer Fix & Pickups',
             howItWorks:
-              'Select recommended pickups and click Apply Selected Shot Fixes (or open BeatDirectorDialog pre-loaded with the fix direction) to regenerate only affected shots.',
-            tags: ['direct shot', 'scene director', 'pickup', 'fix'],
+              'Choose economical 0-credit non-destructive Mixer fixes (head/tail trims, playback speed, stray clip-audio mute, music gain) with snapshot 1-click Undo—or dispatch targeted Shot Director pickups when a visual re-shoot is needed.',
+            tags: ['0-credit mixer', 'auto-edits', 'undo', 'direct shot', 'pickup', 'fix'],
           },
         ],
       },
@@ -787,11 +790,11 @@ export const WALKTHROUGH_SCREENS_PRODUCTION: readonly WalkthroughScreen[] = [
             xPct: 74,
             yPct: 62,
             spotlight: { leftPct: 52, topPct: 38, widthPct: 44, heightPct: 46 },
-            title: 'Languages Agent (3 Modes) & Unified Agent Dock',
+            title: 'Languages Agent (3 Modes) & Interactive Backgroundable Agent Dock',
             locationTag: 'MultilanguageAgent & AgentDockStack',
             howItWorks:
-              'Batch-localize via Pre-Vis/4K Audio, Dub Dialogue Shots, or Full Motion Language Clips (lip-sync staged) with per-language readiness badges—monitored live in the floating AgentDockStack with pause/resume/approve controls.',
-            tags: ['languages agent', 'dubbing', 'lip-sync', 'agent dock', 'multilanguage'],
+              'Batch-localize via Pre-Vis/4K Audio, Dub Dialogue Shots, or Full Motion Language Clips (lip-sync staged) with per-language readiness badges—monitored live in the floating AgentDockStack with cancelable & backgroundable progress toasts and pause/resume/approve controls.',
+            tags: ['languages agent', 'dubbing', 'lip-sync', 'agent dock', 'backgroundable', 'cancelable'],
           },
         ],
       },

@@ -15,7 +15,12 @@ import { PricingTierGrid } from '@/components/landing/PricingTierGrid'
 import { HowItWorksThreeStepSection } from '@/components/landing/HowItWorksThreeStepSection'
 import { SceneProductionLineSection } from '@/components/landing/SceneProductionLineSection'
 import { DualTrackGatewayStrip } from '@/components/landing/DualTrackGatewayStrip'
-import { EN_FEATURE_FRESHNESS_OVERRIDES } from '@/config/landing/platformFeatureCatalog'
+import KeyFeaturesSection from '@/components/landing/KeyFeaturesSection'
+import { FEATURE_ICONS } from '@/components/landing/keyFeatureIcons'
+import {
+  EN_FEATURE_FRESHNESS_OVERRIDES,
+  PRODUCTION_STAGE_EXTRA_FEATURES,
+} from '@/config/landing/platformFeatureCatalog'
 import { getKeyFeatureScreenshot } from '@/config/landing/keyFeatureScreenshots'
 
 const ROOT = process.cwd()
@@ -278,5 +283,146 @@ describe('Landing Page Polish, Responsive UI & 5-Stage Pipeline', () => {
     const atlasProdSrc = readSource('src/config/walkthrough/screensProduction.ts')
     expect(atlasProdSrc).toContain('Stage 4 · Review (FlowDirector)')
     expect(atlasProdSrc).toContain('Audience Quality Bar')
+  })
+
+  it('features all 6 newly shipped Studio capabilities across Key Features, 5-Stage Pipeline & Studio Atlas without internal model labels', () => {
+    expect(PRODUCTION_STAGE_EXTRA_FEATURES.map((f) => f.icon)).toEqual([
+      'clipDirector',
+      'draftFastUpscale',
+      'zeroCreditMixerEdits',
+      'extended15sShots',
+      'trueSpace360Tours',
+      'blueprintStudioSync',
+    ])
+    for (const feature of PRODUCTION_STAGE_EXTRA_FEATURES) {
+      expect(FEATURE_ICONS[feature.icon]).toBeDefined()
+      const asset = getKeyFeatureScreenshot(feature.icon)
+      expect(asset).not.toBeNull()
+      const imgUrl = asset?.imageUrl ?? ''
+      expect(imgUrl.length).toBeGreaterThan(0)
+      const diskPath = join(ROOT, 'public', imgUrl.replace(/^\//, '').split('?')[0])
+      expect(existsSync(diskPath), `Missing screenshot on disk for ${feature.icon}: ${diskPath}`).toBe(
+        true
+      )
+      expect(feature.learnMore?.items.length).toBeGreaterThanOrEqual(4)
+      expect(JSON.stringify(feature)).not.toMatch(/omni\s*1\.2|gen-?4\s*hydrogen/i)
+    }
+
+    expect(EN_FEATURE_FRESHNESS_OVERRIDES.clipsWorkbench?.title).toContain('Clip Director')
+    expect(EN_FEATURE_FRESHNESS_OVERRIDES.clipsWorkbench?.description).toContain('15 seconds')
+    expect(EN_FEATURE_FRESHNESS_OVERRIDES.clipsWorkbench?.description).toContain('4K')
+    expect(EN_FEATURE_FRESHNESS_OVERRIDES.scriptSupervisor?.title).toContain('0-Credit Mixer Fixes')
+    expect(EN_FEATURE_FRESHNESS_OVERRIDES.productionAgent?.description).toContain('Agent Dock')
+    expect(EN_FEATURE_FRESHNESS_OVERRIDES.treatment?.title).toContain('Cinematic MP3 Scores')
+
+    const atlasProdSrc = readSource('src/config/walkthrough/screensProduction.ts')
+    expect(atlasProdSrc).toContain('Clip Director')
+    expect(atlasProdSrc).toContain('Draft Fast (360p / 720p)')
+    expect(atlasProdSrc).toContain('15s Extended Shots')
+    expect(atlasProdSrc).toContain('0-Credit Mixer Auto-Edits')
+    expect(atlasProdSrc).toContain('Cinematic MP3 Mood Selector')
+    expect(atlasProdSrc).toContain('SynthID')
+    expect(atlasProdSrc).not.toMatch(/omni\s*1\.2|gen-?4\s*hydrogen/i)
+
+    const pipelineSrc = readSource('src/config/landing/sceneProductionLine.ts')
+    expect(pipelineSrc).toContain('Clip Director')
+    expect(pipelineSrc).toContain('Draft Fast → 4K Upscale')
+    expect(pipelineSrc).toContain('0-Credit Mixer Fixes')
+    expect(pipelineSrc).toContain('Up to 15s · Frame Chain')
+    expect(pipelineSrc).not.toMatch(/omni\s*1\.2|gen-?4\s*hydrogen/i)
+
+    // Interactive KeyFeaturesSection: renders all 6 spotlight cards and opens their full details on click
+    const prevIO = globalThis.IntersectionObserver
+    globalThis.IntersectionObserver = class {
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+    } as unknown as typeof IntersectionObserver
+    try {
+      renderElement(
+        React.createElement(
+          NextIntlClientProvider,
+          { locale: 'en', messages: enMessages },
+          React.createElement(KeyFeaturesSection)
+        )
+      )
+      const spotlightIds = [
+        'clipDirector',
+        'draftFastUpscale',
+        'zeroCreditMixerEdits',
+        'extended15sShots',
+        'trueSpace360Tours',
+        'blueprintStudioSync',
+      ]
+      for (const id of spotlightIds) {
+        expect(
+          container?.querySelector(`[data-feature-spotlight="${id}"]`),
+          `spotlight ${id}`
+        ).toBeTruthy()
+      }
+
+      // Click Clip Director spotlight
+      act(() => {
+        container
+          ?.querySelector('[data-feature-spotlight="clipDirector"]')
+          ?.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+      })
+      expect(container?.textContent).toContain('Clip Director — Targeted In-Place Video Revisions')
+      expect(container?.textContent).toContain('Linked Take & Source Clip Non-Destructive Revisions')
+
+      // Re-mount cleanly and click Draft Fast & Upscale to 4K spotlight
+      renderElement(
+        React.createElement(
+          NextIntlClientProvider,
+          { locale: 'en', messages: enMessages },
+          React.createElement(KeyFeaturesSection, { key: 'upscale-check' })
+        )
+      )
+      act(() => {
+        container
+          ?.querySelector('[data-feature-spotlight="draftFastUpscale"]')
+          ?.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+      })
+      expect(container?.textContent).toContain('Draft Fast & Upscale to 4K')
+      expect(container?.textContent).toContain('1-Click Hero Take Upscale to 1080p & 4K')
+
+      // Re-mount cleanly and click 0-Credit FlowDirector Mixer Auto-Edits spotlight
+      renderElement(
+        React.createElement(
+          NextIntlClientProvider,
+          { locale: 'en', messages: enMessages },
+          React.createElement(KeyFeaturesSection, { key: 'zero-credit-mixer-check' })
+        )
+      )
+      act(() => {
+        container
+          ?.querySelector('[data-feature-spotlight="zeroCreditMixerEdits"]')
+          ?.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+      })
+      expect(container?.textContent).toContain('0-Credit FlowDirector Mixer Auto-Edits & Undo')
+      expect(container?.textContent).toContain('Non-Destructive Snapshots with 1-Click Undo')
+
+      // Re-mount cleanly and click True-Space 360° Property Tours spotlight
+      renderElement(
+        React.createElement(
+          NextIntlClientProvider,
+          { locale: 'en', messages: enMessages },
+          React.createElement(KeyFeaturesSection, { key: 'truespace-360-check' })
+        )
+      )
+      act(() => {
+        container
+          ?.querySelector('[data-feature-spotlight="trueSpace360Tours"]')
+          ?.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+      })
+      expect(container?.textContent).toContain(
+        'True-Space 360° Interactive Property Tours & Global AI Real Estate'
+      )
+      expect(container?.textContent).toContain(
+        '11-Language Global Player + RTL & MLS Unbranded Mode'
+      )
+    } finally {
+      globalThis.IntersectionObserver = prevIO
+    }
   })
 })

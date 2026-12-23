@@ -229,6 +229,12 @@ export const KEY_FEATURE_SCREENSHOTS: Record<string, KeyFeatureScreenshot> = {
   animatic: { imageUrl: PRE_VIS_ANIMATIC_SCREENSHOT_WEBP },
   videoAgent: { imageUrl: CLIPS_AGENT_SCREENSHOT_WEBP },
   clipsWorkbench: { imageUrl: SCENE_CLIPS_WORKBENCH_SCREENSHOT_WEBP },
+  clipDirector: { imageUrl: SCENE_CLIPS_WORKBENCH_SCREENSHOT_WEBP },
+  draftFastUpscale: { imageUrl: SCENE_CLIPS_WORKBENCH_SCREENSHOT_WEBP },
+  zeroCreditMixerEdits: { imageUrl: PRODUCTION_MIXER_SCREENSHOT_WEBP },
+  extended15sShots: { imageUrl: SCENE_CLIPS_WORKBENCH_SCREENSHOT_WEBP },
+  trueSpace360Tours: { imageUrl: '/images/property-tours/demo/great-room-n-coastal.jpg' },
+  blueprintStudioSync: { imageUrl: DIRECT_BEATS_SCREENSHOT_WEBP },
   scriptSupervisor: {
     imageUrl: SCRIPT_SUPERVISOR_SCREENSHOT_WEBP,
     variants: [

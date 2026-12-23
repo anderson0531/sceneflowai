@@ -236,9 +236,9 @@ export const LIVE_FEATURE_DEMOS: readonly LiveFeatureDemoChapter[] = [
     order: 5,
     roomLabel: 'Production Stage',
     badge: 'Video & Quality Control',
-    title: 'Multi-Take Video Clips & FlowDirector Review.',
+    title: 'Clip Director, Draft-to-4K Clips & FlowDirector Review.',
     subtitle:
-      'Watch reference-locked video clips play back directly inside the beat workbench, compare multiple takes, run Production Agent batch pipelines, and audit continuity with FlowDirector.',
+      'Draft motion fast at 360p/720p, direct targeted in-place revisions with Clip Director, upscale approved hero takes to 4K, run Production Agent batches, and audit continuity with FlowDirector.',
     targetDurationSec: 50,
     recordingStartPath: '/dashboard/workflow/vision/[projectId] → Scene with rendered video clips',
     rawCaptureStem: 'clips-flowdirector',

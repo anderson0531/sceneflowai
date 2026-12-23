@@ -40,11 +40,11 @@ const STEP_META = [
     fallbackTitle: 'Blueprint & Continuity Lock',
     fallbackTiming: '~30 min',
     fallbackSummary:
-      'Turn a 1-sentence concept or script into a narrated 16:9 storyboard and lock cast faces, wardrobes, locations, and props once before spending render credits.',
+      'Turn a 1-sentence concept or script into a scored 16:9 storyboard with locked Art Style, cast faces, wardrobes, locations, and props before spending render credits.',
     fallbackAutopilot:
-      'Auto-generates treatment, script, visual reference vault & a shareable storyboard player.',
+      'Auto-generates treatment, script, studio MP3 storyboard score, visual reference vault & shareable player.',
     fallbackControl:
-      'Revise any scene, assign per-shot wardrobes or location states, and check story strength first.',
+      'Revise any scene, sync Art Style directly to Production, and translate only text-bearing frames at 0 waste.',
   },
   {
     id: 'step2',
@@ -57,11 +57,11 @@ const STEP_META = [
     fallbackTitle: 'Automated Scene Production',
     fallbackTiming: 'Autopilot + Override',
     fallbackSummary:
-      'Produce voice-acted dialogue, narration, music, SFX, start/end stills, and video clips automatically across every scene—without prompt slot machines.',
+      'Produce voice-acted dialogue, narration, music, SFX, start/end stills, and fast up-to-15s draft clips automatically—then polish takes in Clip Director and upscale approved hero clips to 4K.',
     fallbackAutopilot:
-      'Run the Production Agent to batch-generate audio, keyframes, and clips in continuity order.',
+      'Run the Production Agent to batch-generate audio, keyframes, and fast 360p/720p draft clips (up to 15s) in continuity order.',
     fallbackControl:
-      'Open Shot Director on any shot to adjust framing, refine pixels in place, or steer motion.',
+      'Direct in-place revisions with Clip Director, chain end-frames seamlessly, and upscale only approved hero takes to 4K.',
   },
   {
     id: 'step3',
@@ -74,11 +74,11 @@ const STEP_META = [
     fallbackTitle: 'Review, Dub & Deliver 4K Masters',
     fallbackTiming: '70+ Languages',
     fallbackSummary:
-      'Audit visual continuity with FlowDirector calibrated to your audience bar, mix multi-track sound, dub natively into 70+ languages, and publish or hand off to clients.',
+      'Audit visual continuity with FlowDirector, apply 0-credit Mixer auto-edits with 1-click Undo, mix multi-track sound, dub natively into 70+ languages, and publish or hand off to clients.',
     fallbackAutopilot:
-      '1-click FlowDirector visual QA (Social, Creator, or Cinema bar), native dubbing & 4K export.',
+      '1-click FlowDirector visual QA (Social, Creator, or Cinema bar), 0-credit Mixer fixes, native dubbing & 4K export.',
     fallbackControl:
-      'Dispatch targeted pickups per shot, fine-tune audio stems in Mixer, or share branded client portals.',
+      'Choose free non-destructive Mixer trims with Undo or targeted shot pickups, then share branded client portals.',
   },
 ] as const
 
@@ -120,8 +120,8 @@ const FIVE_STAGE_VISUAL_META: ReadonlyArray<{
     stepNumber: 3,
     icon: Film,
     fallbackLabel: 'Visuals',
-    fallbackTools: ['Stills', 'Clips'],
-    fallbackSummary: '4K keyframes, masks & full-motion clips',
+    fallbackTools: ['Stills', 'Clips', 'Clip Director', 'Draft → 4K'],
+    fallbackSummary: '4K stills, 15s clips, Clip Director & Draft → 4K',
     borderClass: 'border-violet-500/30 hover:border-violet-400/60',
     iconClass: 'border-violet-400/40 bg-violet-500/15 text-violet-300',
     stepTextClass: 'text-violet-300',
@@ -131,8 +131,8 @@ const FIVE_STAGE_VISUAL_META: ReadonlyArray<{
     stepNumber: 4,
     icon: Eye,
     fallbackLabel: 'Review',
-    fallbackTools: ['FlowDirector'],
-    fallbackSummary: 'AI visual QA & 1-click shot pickups',
+    fallbackTools: ['FlowDirector', '0-Credit Mixer Fixes'],
+    fallbackSummary: 'AI visual QA, 0-credit Mixer fixes & 1-click pickups',
     borderClass: 'border-teal-500/30 hover:border-teal-400/60',
     iconClass: 'border-teal-400/40 bg-teal-500/15 text-teal-300',
     stepTextClass: 'text-teal-300',
@@ -262,7 +262,17 @@ export function HowItWorksThreeStepSection({
               const rawTools = t.has(`pipeline5.stages.${stage.id}.tools`)
                 ? (t.raw(`pipeline5.stages.${stage.id}.tools`) as string[])
                 : stage.fallbackTools
-              const tools = Array.isArray(rawTools) ? rawTools : stage.fallbackTools
+              const baseTools = Array.isArray(rawTools) ? rawTools : stage.fallbackTools
+              const extraStageTools =
+                stage.id === 'visuals'
+                  ? ['Clip Director', 'Draft → 4K']
+                  : stage.id === 'review'
+                    ? ['0-Credit Mixer Fixes']
+                    : []
+              const tools = [
+                ...baseTools,
+                ...extraStageTools.filter((tool) => !baseTools.includes(tool)),
+              ]
 
               return (
                 <div key={stage.id} className="relative flex items-stretch">

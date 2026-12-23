@@ -14,9 +14,14 @@ import {
   ImageIcon,
   LayoutDashboard,
   Library,
+  Link2,
   MapPin,
   MonitorPlay,
+  Palette,
+  Scissors,
   Sparkles,
+  Wand2,
+  Zap,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { FEATURE_ICONS } from './keyFeatureIcons'
@@ -38,6 +43,7 @@ import {
 import {
   EN_FEATURE_FRESHNESS_OVERRIDES,
   PRODUCER_OPS_ACADEMY_ROOM,
+  PRODUCTION_STAGE_EXTRA_FEATURES,
 } from '@/config/landing/platformFeatureCatalog'
 import { LANDING_TRANSLATE_LANGUAGES } from '@/config/landingTranslateLanguages'
 
@@ -383,21 +389,55 @@ export default function KeyFeaturesSection() {
       return patch ? { ...feature, ...patch } : feature
     }
 
-    const hydratedBase: RoomData[] = baseRooms.map((room) => ({
-      ...room,
-      ...(room.features ? { features: room.features.map(applyFreshness) } : {}),
-      ...(room.spend
-        ? { spend: { ...room.spend, features: room.spend.features.map(applyFreshness) } }
-        : {}),
-      ...(room.groups
-        ? {
-            groups: room.groups.map((group) => ({
-              ...group,
-              features: group.features.map(applyFreshness),
-            })),
-          }
-        : {}),
-    }))
+    const hydratedBase: RoomData[] = baseRooms.map((room) => {
+      const baseMapped: RoomData = {
+        ...room,
+        ...(room.features ? { features: room.features.map(applyFreshness) } : {}),
+        ...(room.spend
+          ? { spend: { ...room.spend, features: room.spend.features.map(applyFreshness) } }
+          : {}),
+        ...(room.groups
+          ? {
+              groups: room.groups.map((group) => ({
+                ...group,
+                features: group.features.map(applyFreshness),
+              })),
+            }
+          : {}),
+      }
+
+      if (room.id !== 'production-stage') return baseMapped
+
+      const existingIcons = new Set([
+        ...(baseMapped.features ?? []).map((f) => f.icon),
+        ...(baseMapped.spend?.features ?? []).map((f) => f.icon),
+        ...(baseMapped.groups ?? []).flatMap((g) => g.features.map((f) => f.icon)),
+      ])
+      const missingExtras = PRODUCTION_STAGE_EXTRA_FEATURES.filter(
+        (f) => !existingIcons.has(f.icon)
+      ) as FeatureData[]
+      if (missingExtras.length === 0) return baseMapped
+
+      if (baseMapped.groups && baseMapped.groups.length > 0) {
+        const targetGroupIdx = baseMapped.groups.findIndex((g) =>
+          g.features.some((f) => f.icon === 'clipsWorkbench')
+        )
+        const insertIdx = targetGroupIdx >= 0 ? targetGroupIdx : 0
+        return {
+          ...baseMapped,
+          groups: baseMapped.groups.map((group, idx) =>
+            idx === insertIdx
+              ? { ...group, features: [...group.features, ...missingExtras] }
+              : group
+          ),
+        }
+      }
+
+      return {
+        ...baseMapped,
+        features: [...(baseMapped.features ?? []), ...missingExtras],
+      }
+    })
 
     const hasProducerOps = hydratedBase.some((r) => r.id === PRODUCER_OPS_ACADEMY_ROOM.id)
     return hasProducerOps
@@ -500,14 +540,53 @@ export default function KeyFeaturesSection() {
 
   const activeTrack =
     useCaseCopy.tracks.find((track) => track.id === activeTrackId) ?? useCaseCopy.tracks[0]
-  const visibleFeatures = useMemo(
-    () =>
-      activeTrack.featureIcons
-        .filter((icon) => !RETIRED_FEATURE_ICONS.has(icon))
-        .map((icon) => featureCatalogByIcon.get(icon)?.feature)
-        .filter((f): f is FeatureData => Boolean(f)),
-    [activeTrack, featureCatalogByIcon]
-  )
+  const visibleFeatures = useMemo(() => {
+    const baseIcons = activeTrack.featureIcons.filter((icon) => !RETIRED_FEATURE_ICONS.has(icon))
+    const extraCandidateIcons: string[] = []
+    if (activeTrack.id !== 'producer-ops-academy') {
+      extraCandidateIcons.push(
+        'clipDirector',
+        'draftFastUpscale',
+        'zeroCreditMixerEdits',
+        'extended15sShots'
+      )
+    }
+    if (activeTrack.id === 'commercial-training' || activeTrack.id === 'producer-ops-academy') {
+      extraCandidateIcons.push('trueSpace360Tours')
+    }
+    if (
+      activeTrack.id === 'memoir-services' ||
+      activeTrack.id === 'series-animation' ||
+      activeTrack.id === 'filmmaker-pitch' ||
+      activeTrack.id === 'commercial-training'
+    ) {
+      extraCandidateIcons.push('blueprintStudioSync')
+    }
+
+    const injectedIcons: string[] = []
+    const extraIcons = extraCandidateIcons.filter(
+      (icon) => !baseIcons.includes(icon) && featureCatalogByIcon.has(icon)
+    )
+    if (extraIcons.length > 0) {
+      const insertAfterIdx = baseIcons.findIndex(
+        (icon) => icon === 'clipsWorkbench' || icon === 'clientOps' || icon === 'directShot'
+      )
+      const splitIdx = insertAfterIdx >= 0 ? insertAfterIdx + 1 : Math.min(2, baseIcons.length)
+      injectedIcons.push(
+        ...baseIcons.slice(0, splitIdx),
+        ...extraIcons,
+        ...baseIcons.slice(splitIdx)
+      )
+    }
+    const mergedIcons = injectedIcons.length > 0 ? injectedIcons : baseIcons
+    const icons =
+      selectedIcon && !mergedIcons.includes(selectedIcon) && featureCatalogByIcon.has(selectedIcon)
+        ? [selectedIcon, ...mergedIcons]
+        : mergedIcons
+    return icons
+      .map((icon) => featureCatalogByIcon.get(icon)?.feature)
+      .filter((f): f is FeatureData => Boolean(f))
+  }, [activeTrack, featureCatalogByIcon, selectedIcon])
 
   const selected =
     visibleFeatures.find((feature) => feature.icon === selectedIcon) ?? visibleFeatures[0]
@@ -756,6 +835,242 @@ export default function KeyFeaturesSection() {
                     </button>
                   )
                 })}
+              </div>
+
+              {/* Highlighted Recently Shipped Studio Capabilities (6 clickable spotlights) */}
+              <div
+                data-testid="key-features-clip-spotlights"
+                className="mt-5 border-t border-slate-800/90 pt-5"
+              >
+                <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                  <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-cyan-300">
+                    <Sparkles className="h-3.5 w-3.5 shrink-0" aria-hidden />
+                    <span>
+                      {trX(
+                        'spotlightStripEyebrow',
+                        'New & Highlighted Studio Capabilities'
+                      )}
+                    </span>
+                  </span>
+                  <span className="text-[11px] text-slate-400">
+                    {trX(
+                      'spotlightStripHint',
+                      'Click any capability to inspect controls & screenshots'
+                    )}
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                  <button
+                    type="button"
+                    data-feature-spotlight="clipDirector"
+                    title={trX('spotlightClipDirectorTitle', 'Clip Director — Targeted In-Place Video Revisions')}
+                    onClick={() => {
+                      setBrowseMode('use-case')
+                      setActiveTrackId('commercial-training')
+                      setSelectedIcon('clipDirector')
+                      setExpandedFeature('clipDirector')
+                      setMobileCollapsed(false)
+                      setShowAllMobileFeatures(true)
+                    }}
+                    className="group flex items-start gap-3 rounded-xl border border-cyan-500/30 bg-slate-950/80 p-3.5 text-left transition-all hover:border-cyan-400/60 hover:bg-slate-900 cursor-pointer"
+                  >
+                    <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-cyan-400/40 bg-cyan-500/15 text-cyan-300">
+                      <Wand2 className="h-4 w-4" aria-hidden />
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="text-sm font-bold text-white group-hover:text-cyan-200 transition-colors">
+                          {trX('spotlightClipDirectorLabel', 'Clip Director')}
+                        </span>
+                        <span className="rounded-md border border-cyan-400/30 bg-cyan-500/10 px-2 py-0.5 text-[10px] font-semibold text-cyan-200">
+                          {trX('spotlightClipDirectorBadge', 'In-Place Video Edits')}
+                        </span>
+                      </div>
+                      <p className="mt-1 text-xs leading-relaxed text-slate-300">
+                        {trX(
+                          'spotlightClipDirectorDesc',
+                          'Revise any rendered clip in plain language or voice — fix anomalies, shift lighting, restyle decor, or refine props while locking identity and camera motion.'
+                        )}
+                      </p>
+                    </div>
+                  </button>
+
+                  <button
+                    type="button"
+                    data-feature-spotlight="draftFastUpscale"
+                    title={trX('spotlightDraftUpscaleTitle', 'Draft Fast & Upscale to 4K')}
+                    onClick={() => {
+                      setBrowseMode('use-case')
+                      setActiveTrackId('commercial-training')
+                      setSelectedIcon('draftFastUpscale')
+                      setExpandedFeature('draftFastUpscale')
+                      setMobileCollapsed(false)
+                      setShowAllMobileFeatures(true)
+                    }}
+                    className="group flex items-start gap-3 rounded-xl border border-emerald-500/30 bg-slate-950/80 p-3.5 text-left transition-all hover:border-emerald-400/60 hover:bg-slate-900 cursor-pointer"
+                  >
+                    <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-emerald-400/40 bg-emerald-500/15 text-emerald-300">
+                      <Zap className="h-4 w-4" aria-hidden />
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="text-sm font-bold text-white group-hover:text-emerald-200 transition-colors">
+                          {trX('spotlightDraftUpscaleLabel', 'Draft Fast & Upscale to 4K')}
+                        </span>
+                        <span className="rounded-md border border-emerald-400/30 bg-emerald-500/10 px-2 py-0.5 text-[10px] font-semibold text-emerald-200">
+                          {trX('spotlightDraftUpscaleBadge', '360p/720p → 4K')}
+                        </span>
+                      </div>
+                      <p className="mt-1 text-xs leading-relaxed text-slate-300">
+                        {trX(
+                          'spotlightDraftUpscaleDesc',
+                          'Iterate rapidly at economical 360p or 720p draft resolution to lock blocking and pacing, then upscale only approved hero takes to 1080p or 4K with zero re-rolling.'
+                        )}
+                      </p>
+                    </div>
+                  </button>
+
+                  <button
+                    type="button"
+                    data-feature-spotlight="zeroCreditMixerEdits"
+                    title={trX('spotlightZeroCreditMixerTitle', '0-Credit FlowDirector Mixer Auto-Edits & Undo')}
+                    onClick={() => {
+                      setBrowseMode('use-case')
+                      setActiveTrackId('commercial-training')
+                      setSelectedIcon('zeroCreditMixerEdits')
+                      setExpandedFeature('zeroCreditMixerEdits')
+                      setMobileCollapsed(false)
+                      setShowAllMobileFeatures(true)
+                    }}
+                    className="group flex items-start gap-3 rounded-xl border border-teal-500/30 bg-slate-950/80 p-3.5 text-left transition-all hover:border-teal-400/60 hover:bg-slate-900 cursor-pointer"
+                  >
+                    <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-teal-400/40 bg-teal-500/15 text-teal-300">
+                      <Scissors className="h-4 w-4" aria-hidden />
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="text-sm font-bold text-white group-hover:text-teal-200 transition-colors">
+                          {trX('spotlightZeroCreditMixerLabel', '0-Credit FlowDirector Mixer Fixes')}
+                        </span>
+                        <span className="rounded-md border border-teal-400/30 bg-teal-500/10 px-2 py-0.5 text-[10px] font-semibold text-teal-200">
+                          {trX('spotlightZeroCreditMixerBadge', '0 Credits · Undo')}
+                        </span>
+                      </div>
+                      <p className="mt-1 text-xs leading-relaxed text-slate-300">
+                        {trX(
+                          'spotlightZeroCreditMixerDesc',
+                          'Trim jitter or tail drift, mute stray clip audio, and rebalance score volume automatically in the Mixer at 0 credits—with user choice and 1-click Undo.'
+                        )}
+                      </p>
+                    </div>
+                  </button>
+
+                  <button
+                    type="button"
+                    data-feature-spotlight="extended15sShots"
+                    title={trX('spotlightExtended15sTitle', '15s Extended Shots, Beat Consolidation & Frame Chaining')}
+                    onClick={() => {
+                      setBrowseMode('use-case')
+                      setActiveTrackId('commercial-training')
+                      setSelectedIcon('extended15sShots')
+                      setExpandedFeature('extended15sShots')
+                      setMobileCollapsed(false)
+                      setShowAllMobileFeatures(true)
+                    }}
+                    className="group flex items-start gap-3 rounded-xl border border-indigo-500/30 bg-slate-950/80 p-3.5 text-left transition-all hover:border-indigo-400/60 hover:bg-slate-900 cursor-pointer"
+                  >
+                    <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-indigo-400/40 bg-indigo-500/15 text-indigo-300">
+                      <Link2 className="h-4 w-4" aria-hidden />
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="text-sm font-bold text-white group-hover:text-indigo-200 transition-colors">
+                          {trX('spotlightExtended15sLabel', '15s Shots & Frame Chaining')}
+                        </span>
+                        <span className="rounded-md border border-indigo-400/30 bg-indigo-500/10 px-2 py-0.5 text-[10px] font-semibold text-indigo-200">
+                          {trX('spotlightExtended15sBadge', 'Up to 15s · Bookends')}
+                        </span>
+                      </div>
+                      <p className="mt-1 text-xs leading-relaxed text-slate-300">
+                        {trX(
+                          'spotlightExtended15sDesc',
+                          'Generate continuous up-to-15s motion shots with 1-click dialogue-safe Beat Consolidation, Start/End keyframe bookends, and previous-clip end-frame chaining.'
+                        )}
+                      </p>
+                    </div>
+                  </button>
+
+                  <button
+                    type="button"
+                    data-feature-spotlight="trueSpace360Tours"
+                    title={trX('spotlightTrueSpace360Title', 'True-Space 360° Interactive Property Tours & Global AI Real Estate')}
+                    onClick={() => {
+                      setBrowseMode('use-case')
+                      setActiveTrackId('commercial-training')
+                      setSelectedIcon('trueSpace360Tours')
+                      setExpandedFeature('trueSpace360Tours')
+                      setMobileCollapsed(false)
+                      setShowAllMobileFeatures(true)
+                    }}
+                    className="group flex items-start gap-3 rounded-xl border border-amber-500/30 bg-slate-950/80 p-3.5 text-left transition-all hover:border-amber-400/60 hover:bg-slate-900 cursor-pointer"
+                  >
+                    <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-amber-400/40 bg-amber-500/15 text-amber-300">
+                      <Compass className="h-4 w-4" aria-hidden />
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="text-sm font-bold text-white group-hover:text-amber-200 transition-colors">
+                          {trX('spotlightTrueSpace360Label', 'True-Space 360° Property Tours')}
+                        </span>
+                        <span className="rounded-md border border-amber-400/30 bg-amber-500/10 px-2 py-0.5 text-[10px] font-semibold text-amber-200">
+                          {trX('spotlightTrueSpace360Badge', '8K WebGL · 11 Langs')}
+                        </span>
+                      </div>
+                      <p className="mt-1 text-xs leading-relaxed text-slate-300">
+                        {trX(
+                          'spotlightTrueSpace360Desc',
+                          'Zero-seam 8K 360° rooms from phone photos with 0px Virtual Decor, Living Vignettes, AI Property Concierge, Buyer “Design My Room”, 11 languages + RTL & MLS mode.'
+                        )}
+                      </p>
+                    </div>
+                  </button>
+
+                  <button
+                    type="button"
+                    data-feature-spotlight="blueprintStudioSync"
+                    title={trX('spotlightBlueprintStudioTitle', 'Cinematic Storyboard Scores, Art Style Sync & Smart Translation')}
+                    onClick={() => {
+                      setBrowseMode('use-case')
+                      setActiveTrackId('commercial-training')
+                      setSelectedIcon('blueprintStudioSync')
+                      setExpandedFeature('blueprintStudioSync')
+                      setMobileCollapsed(false)
+                      setShowAllMobileFeatures(true)
+                    }}
+                    className="group flex items-start gap-3 rounded-xl border border-fuchsia-500/30 bg-slate-950/80 p-3.5 text-left transition-all hover:border-fuchsia-400/60 hover:bg-slate-900 cursor-pointer"
+                  >
+                    <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-fuchsia-400/40 bg-fuchsia-500/15 text-fuchsia-300">
+                      <Palette className="h-4 w-4" aria-hidden />
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="text-sm font-bold text-white group-hover:text-fuchsia-200 transition-colors">
+                          {trX('spotlightBlueprintStudioLabel', 'Storyboard Scores & Smart Translate')}
+                        </span>
+                        <span className="rounded-md border border-fuchsia-400/30 bg-fuchsia-500/10 px-2 py-0.5 text-[10px] font-semibold text-fuchsia-200">
+                          {trX('spotlightBlueprintStudioBadge', 'MP3 Scores · 0-Waste')}
+                        </span>
+                      </div>
+                      <p className="mt-1 text-xs leading-relaxed text-slate-300">
+                        {trX(
+                          'spotlightBlueprintStudioDesc',
+                          'Pair 16:9 storyboards with studio MP3 scores & live mood switching, lock Art Style into Production Stage, and translate only text-bearing frames at 0 waste.'
+                        )}
+                      </p>
+                    </div>
+                  </button>
+                </div>
               </div>
             </div>
           )

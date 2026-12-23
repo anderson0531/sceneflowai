@@ -694,7 +694,7 @@ export const WORLD_CLASS_LANDING_COPY: StudioLandingCopy = {
         badge: '20+ Concurrent Projects · Unified Production Agent + FlowDirector QA',
         headline: 'Manage 20 Concurrent Client Projects at 50%–80% Lower Cost with Workflow Automation',
         description:
-          'Operate your white-label Producer Hub & Client Ops CRM, delegate projects and full series to PMs with credit caps, verify net margins on shared Blueprints, dispatch the adaptive Production Agent, review in FlowDirector, and ship 70+ language streams.',
+          'Operate your white-label Producer Hub & Client Ops CRM, delegate projects and full series to PMs with credit caps, draft clips fast and polish with Clip Director before upscaling hero takes to 4K, dispatch the adaptive Production Agent, review in FlowDirector, and ship 70+ language streams.',
         featureIcons: [
           'producerStudio',
           'clientOps',
@@ -733,7 +733,7 @@ export const WORLD_CLASS_LANDING_COPY: StudioLandingCopy = {
         badge: 'Multi-Episode IP · Locked Art & Cast Continuity',
         headline: 'Run an Entire Showrunner Bible from Episode 1 to Season Finale',
         description:
-          'Build a multi-episode season arc, freeze photorealistic or stylized 3D art direction across every episode, direct storyboard beats and keyframes, and run the unified Production Agent to render cinema-grade 10s video clips with self-healing Creative Kling AI F2V fallback.',
+          'Build a multi-episode season arc, freeze photorealistic or stylized 3D art direction across every episode, draft motion clips fast and refine shots in place with Clip Director, upscale approved hero takes to 4K, and run the unified Production Agent across full seasons.',
         featureIcons: [
           'newSeries',
           'seriesReview',
@@ -751,7 +751,7 @@ export const WORLD_CLASS_LANDING_COPY: StudioLandingCopy = {
         badge: 'High-Retention Faceless Channels · Multi-Host Shows',
         headline: 'Publish Weekly Story-Driven Episodes with Studio Voice, Music & Polish',
         description:
-          'Test audience retention hooks before rendering, direct multi-voice host chemistry, shot-aligned narration cues, and custom musical underscore, polish 4-stem mixes, and publish 16:9 + 9:16 social streams via 1-Click OAuth.',
+          'Test audience retention hooks before rendering, direct multi-voice host chemistry, draft fast and revise takes with Clip Director before 4K upscaling, polish 4-stem mixes, and publish 16:9 + 9:16 social streams via 1-Click OAuth.',
         featureIcons: [
           'sceneWorkflow',
           'seriesResonance',
@@ -768,7 +768,7 @@ export const WORLD_CLASS_LANDING_COPY: StudioLandingCopy = {
         badge: 'Greenlight Decks · Proof-of-Concept Cinema',
         headline: 'Stress-Test Your Screenplay and Walk Into Pitch Meetings with a Finished Trailer',
         description:
-          'Co-write with FlowDirector, score structural pacing with Audience Resonance at Blueprint and Script gates, share illustrated storyboards with budget forecasts, format industry-standard scene scripts, and cut theatrical proof-of-concept trailers.',
+          'Co-write with FlowDirector, score structural pacing with Audience Resonance at Blueprint and Script gates, draft pitch clips fast and refine shots in Clip Director before upscaling hero trailer shots to 4K.',
         featureIcons: [
           'blueprintDirector',
           'blueprintResonance',

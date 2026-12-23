@@ -2270,7 +2270,7 @@
           "tabLabel": "20-Project Agencies & Training Video",
           "badge": "20+ Concurrent Projects · Unified Production Agent + FlowDirector QA",
           "headline": "Manage 20 Concurrent Client Projects at 50%–80% Lower Cost with Workflow Automation",
-          "description": "Operate your white-label Producer Hub & Client Ops CRM, delegate projects and full series to PMs with credit caps, verify net margins on shared Blueprints, dispatch the adaptive Production Agent, review in FlowDirector, and ship 70+ language streams.",
+          "description": "Operate your white-label Producer Hub & Client Ops CRM, delegate projects and full series to PMs with credit caps, draft clips fast and polish with Clip Director before upscaling hero takes to 4K, dispatch the adaptive Production Agent, review in FlowDirector, and ship 70+ language streams.",
           "featureIcons": [
             "producerStudio",
             "clientOps",
@@ -2307,7 +2307,7 @@
           "tabLabel": "Episodic Series & Stylized Animation",
           "badge": "Multi-Episode IP · Locked Art & Cast Continuity",
           "headline": "Run an Entire Showrunner Bible from Episode 1 to Season Finale",
-          "description": "Build a multi-episode season arc, freeze photorealistic or stylized 3D art direction across every episode, direct storyboard beats and keyframes, and run the unified Production Agent to render cinema-grade 10s video clips with self-healing Creative Kling AI F2V fallback.",
+          "description": "Build a multi-episode season arc, freeze photorealistic or stylized 3D art direction across every episode, draft motion clips fast and refine shots in place with Clip Director, upscale approved hero takes to 4K, and run the unified Production Agent across full seasons.",
           "featureIcons": [
             "newSeries",
             "seriesReview",
@@ -2324,7 +2324,7 @@
           "tabLabel": "YouTube Channels & Narrative Podcasts",
           "badge": "High-Retention Faceless Channels · Multi-Host Shows",
           "headline": "Publish Weekly Story-Driven Episodes with Studio Voice, Music & Polish",
-          "description": "Test audience retention hooks before rendering, direct multi-voice host chemistry, shot-aligned narration cues, and custom musical underscore, polish 4-stem mixes, and publish 16:9 + 9:16 social streams via 1-Click OAuth.",
+          "description": "Test audience retention hooks before rendering, direct multi-voice host chemistry, draft fast and revise takes with Clip Director before 4K upscaling, polish 4-stem mixes, and publish 16:9 + 9:16 social streams via 1-Click OAuth.",
           "featureIcons": [
             "sceneWorkflow",
             "seriesResonance",
@@ -2340,7 +2340,7 @@
           "tabLabel": "Filmmaker Pre-Vis & Pitch Trailers",
           "badge": "Greenlight Decks · Proof-of-Concept Cinema",
           "headline": "Stress-Test Your Screenplay and Walk Into Pitch Meetings with a Finished Trailer",
-          "description": "Co-write with FlowDirector, score structural pacing with Audience Resonance at Blueprint and Script gates, share illustrated storyboards with budget forecasts, format industry-standard scene scripts, and cut theatrical proof-of-concept trailers.",
+          "description": "Co-write with FlowDirector, score structural pacing with Audience Resonance at Blueprint and Script gates, draft pitch clips fast and refine shots in Clip Director before upscaling hero trailer shots to 4K.",
           "featureIcons": [
             "blueprintDirector",
             "blueprintResonance",
@@ -2638,7 +2638,7 @@
       "bullets": [
         "Automated branded client intake, narrated storyboards, photo-likeness & optional 1080p MP4s",
         "Quote-gated Production Stage with hard credit caps so you control pricing and margins",
-        "Deliver Real Estate 360° + Living Tours, 15-min multilingual property films, memoirs & brand studios with 0% rev share"
+        "Deliver client memoirs, brand films, training & specialty verticals with 0% SceneFlow rev share"
       ],
       "ctaPrimary": "Explore White-Label Studio Path",
       "ctaSecondary": "Compare Platform Plans"
@@ -2871,25 +2871,25 @@
       "stepLabel": "Step 01",
       "title": "Blueprint & Continuity Lock",
       "timing": "~30 min",
-      "summary": "Turn a 1-sentence concept or script into a narrated 16:9 storyboard and lock cast faces, wardrobes, locations, and props once before spending render credits.",
-      "autopilot": "Auto-generates treatment, script, visual reference vault & a shareable storyboard player.",
-      "control": "Revise any scene, assign per-shot wardrobes or location states, and check story strength first."
+      "summary": "Turn a 1-sentence concept or script into a scored 16:9 storyboard with locked Art Style, cast faces, wardrobes, locations, and props before spending render credits.",
+      "autopilot": "Auto-generates treatment, script, studio MP3 storyboard score, visual reference vault & shareable player.",
+      "control": "Revise any scene, sync Art Style directly to Production, and translate only text-bearing frames at 0 waste."
     },
     "step2": {
       "stepLabel": "Step 02",
       "title": "Automated Scene Production",
       "timing": "Autopilot + Override",
-      "summary": "Produce voice-acted dialogue, narration, music, SFX, start/end stills, and video clips automatically across every scene—without prompt slot machines.",
-      "autopilot": "Run the Production Agent to batch-generate audio, keyframes, and clips in continuity order.",
-      "control": "Open Shot Director on any shot to adjust framing, refine pixels in place, or steer motion."
+      "summary": "Produce voice-acted dialogue, narration, music, SFX, start/end stills, and fast up-to-15s draft clips automatically—then polish takes in Clip Director and upscale approved hero clips to 4K.",
+      "autopilot": "Run the Production Agent to batch-generate audio, keyframes, and fast 360p/720p draft clips (up to 15s) in continuity order.",
+      "control": "Direct in-place revisions with Clip Director, chain end-frames seamlessly, and upscale only approved hero takes to 4K."
     },
     "step3": {
       "stepLabel": "Step 03",
       "title": "Review, Dub & Deliver 4K Masters",
       "timing": "70+ Languages",
-      "summary": "Audit visual continuity with FlowDirector calibrated to your audience bar, mix multi-track sound, dub natively into 70+ languages, and publish or hand off to clients.",
-      "autopilot": "1-click FlowDirector visual QA (Social, Creator, or Cinema bar), native dubbing & 4K export.",
-      "control": "Dispatch targeted pickups per shot, fine-tune audio stems in Mixer, or share branded client portals."
+      "summary": "Audit visual continuity with FlowDirector, apply 0-credit Mixer auto-edits with 1-click Undo, mix multi-track sound, dub natively into 70+ languages, and publish or hand off to clients.",
+      "autopilot": "1-click FlowDirector visual QA (Social, Creator, or Cinema bar), 0-credit Mixer fixes, native dubbing & 4K export.",
+      "control": "Choose free non-destructive Mixer trims with Undo or targeted shot pickups, then share branded client portals."
     },
     "pipeline5": {
       "eyebrow": "Inside Every Scene · 5-Stage Production Pipeline",
@@ -2915,7 +2915,7 @@
         },
         "visuals": {
           "label": "Visuals",
-          "summary": "4K keyframes, masks & full-motion clips",
+          "summary": "4K stills, 15s clips, Clip Director & Draft → 4K",
           "tools": [
             "Stills",
             "Clips"
@@ -2923,7 +2923,7 @@
         },
         "review": {
           "label": "Review",
-          "summary": "AI visual QA & 1-click shot pickups",
+          "summary": "AI visual QA, 0-credit Mixer fixes & 1-click pickups",
           "tools": [
             "FlowDirector"
           ]
@@ -3070,8 +3070,8 @@
     "stageSummaries": {
       "prep": "Shot Direction & Continuity locks",
       "sound": "Dialogue & SFX, Narration & Score",
-      "visuals": "4K Keyframe Stills & Motion Clips",
-      "review": "FlowDirector Visual QA & 1-Click Fixes",
+      "visuals": "4K Stills, 15s Clips, Clip Director & Draft → 4K",
+      "review": "FlowDirector QA, 0-Credit Mixer Fixes & Pickups",
       "deliver": "Multi-Track Mixer & Global Streams"
     },
     "stations": {
@@ -3180,35 +3180,35 @@
       "clips": {
         "label": "Clips",
         "phaseLabel": "3. Visuals",
-        "tagline": "Full-motion shots built to cut into masters.",
-        "headline": "Direct full-motion clips that edit into scenes, chapters & masters.",
-        "baselineTitle": "Motion-Directed Scene Clips",
-        "baselineSummary": "Approved 4K keyframes animate into continuity-locked full-motion clips engineered to cut together cleanly into complete scenes, chapters, and master videos.",
-        "directorCommand": "Give shot 4 a slow forward dolly with flickering overhead arc light—keep Mateo’s footwork grounded and natural with zero camera whip.",
-        "directedOutcome": "Full-motion clip locks to the approved start frame with controlled dolly physics, realistic arc flicker, and clean cut-in/cut-out tails.",
-        "deliverable": "Full-Motion Clips → Scene, Chapter & Master Videos",
+        "tagline": "Draft fast at 360p/720p, revise in Clip Director & upscale to 4K.",
+        "headline": "Draft motion fast, polish with Clip Director, and upscale hero takes to 4K.",
+        "baselineTitle": "Fast 360p/720p Draft Clips (Up to 15s & Frame-Chained)",
+        "baselineSummary": "Animate approved keyframes into fast, low-credit 360p or 720p draft clips up to 15 seconds long—with 1-click Beat Consolidation, Start/End bookends, and previous-clip end-frame chaining—so you lock acting and pacing before spending 4K render credits.",
+        "directorCommand": "Open Clip Director on Shot 4: warm the overhead arc flicker and remove the extra safety cone while keeping Mateo’s footwork and dolly identical—then upscale this approved take to 4K.",
+        "directedOutcome": "Clip Director applies the lighting and prop revision in place without re-rolling the cast or camera, then upscales the locked hero take cleanly from 720p to 4K with SynthID provenance.",
+        "deliverable": "Clip-Directed 4K Hero Takes → Scene, Chapter & Master Videos",
         "nextStationLabel": "4. Review · FlowDirector",
         "badges": [
-          "Full-Motion Clips",
-          "Scene → Chapter → Master",
-          "Keyframe-Locked"
+          "Clip Director",
+          "Draft Fast → 4K Upscale",
+          "Up to 15s · Frame Chain"
         ]
       },
       "flowdirector": {
         "label": "FlowDirector",
         "phaseLabel": "4. Review",
-        "tagline": "Your AI supervising director calibrated to your audience bar.",
-        "headline": "Expert AI review of stills, clips & full scenes—with actionable fixes.",
-        "baselineTitle": "Automated Cinematography & Continuity Audit",
-        "baselineSummary": "FlowDirector inspects every still, motion clip, and assembled scene—calibrated for Social, Creator, or Cinema standards—surfacing continuity drift, eye-line breaks, and one-click pickups.",
-        "directorCommand": "Audit shots 1 through 6 for any continuity or eye-line mismatches and apply the recommended framing tighten on shot 4.",
-        "directedOutcome": "FlowDirector flags a subtle eye-line mismatch on shot 4, applies the surgical fix in one click, and raises scene readiness from 86% to 98%.",
-        "deliverable": "QC-Verified Stills, Clips & Scene Cut",
+        "tagline": "AI visual QA, 0-credit Mixer auto-edits & 1-click Undo.",
+        "headline": "Audit stills, clips & scenes—apply 0-credit Mixer fixes or 1-click pickups.",
+        "baselineTitle": "Automated Visual Resonance QA & 0-Credit Mixer Patches",
+        "baselineSummary": "FlowDirector inspects every still, motion clip, and assembled scene—calibrated for Social, Creator, or Cinema standards—offering 0-credit non-destructive Mixer auto-edits (trims, rate, audio balance) with 1-click Undo alongside targeted shot pickups.",
+        "directorCommand": "Audit shots 1 through 6: apply the 0-credit Mixer tail trim on shot 2, rebalance score headroom, and tighten the eye-line framing on shot 4.",
+        "directedOutcome": "FlowDirector trims shot 2’s tail at 0 credits with snapshot Undo, fixes shot 4’s eye-line pickup in one click, and raises scene readiness from 86% to 98%.",
+        "deliverable": "QC-Verified Stills, Clips & 0-Credit Mixer-Polished Cut",
         "nextStationLabel": "5. Deliver · Mixer",
         "badges": [
-          "Stills · Clips · Scene",
+          "0-Credit Mixer Fixes",
           "Social / Creator / Cinema Bar",
-          "1-Click Apply"
+          "1-Click Undo & Apply"
         ]
       },
       "mixer": {

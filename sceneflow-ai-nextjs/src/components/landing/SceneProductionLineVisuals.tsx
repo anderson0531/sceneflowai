@@ -642,10 +642,10 @@ function ClipsVisual({ mode }: { mode: ProductionVisualMode }) {
       <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-[10px] sm:text-[11px]">
         <span className="inline-flex items-center gap-1.5 rounded-md border border-indigo-400/35 bg-indigo-500/15 px-2 py-0.5 text-indigo-200">
           <Film className="h-3.5 w-3.5" />
-          KEYFRAME → FULL-MOTION CLIPS
+          {directed ? 'CLIP DIRECTOR · UPSCALED TO 4K' : 'DRAFT FAST · 360p / 720p LOCK'}
         </span>
         <span className="text-indigo-200/80">
-          {directed ? 'SLOW FORWARD DOLLY · GROUNDED' : 'STANDARD MOTION BASELINE'}
+          {directed ? 'IN-PLACE FIX APPLIED · 4K HERO TAKE' : 'FAST LOW-CREDIT MOTION PASS'}
         </span>
       </div>
 
@@ -681,13 +681,13 @@ function ClipsVisual({ mode }: { mode: ProductionVisualMode }) {
 
       {/* Roll-up hierarchy */}
       <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-indigo-400/20 bg-slate-950/75 px-3 py-2 text-[11px]">
-        <span className="font-semibold text-white">Clips assemble cleanly into:</span>
+        <span className="font-semibold text-white">Draft → Direct → Master:</span>
         <div className="flex items-center gap-1.5 font-mono text-[10px] font-bold text-indigo-200">
-          <span className="rounded bg-indigo-500/20 px-2 py-0.5">SCENE</span>
+          <span className="rounded bg-indigo-500/20 px-2 py-0.5">DRAFT 360p/720p</span>
           <span>→</span>
-          <span className="rounded bg-violet-500/20 px-2 py-0.5">CHAPTER</span>
+          <span className="rounded bg-cyan-500/20 px-2 py-0.5 text-cyan-200">CLIP DIRECTOR</span>
           <span>→</span>
-          <span className="rounded bg-emerald-500/20 px-2 py-0.5 text-emerald-200">MASTER VIDEO</span>
+          <span className="rounded bg-emerald-500/20 px-2 py-0.5 text-emerald-200">4K UPSCALE</span>
         </div>
       </div>
     </div>
@@ -704,7 +704,13 @@ function FlowDirectorVisual({ mode }: { mode: ProductionVisualMode }) {
       status: directed ? 'pass' : 'warn',
       note: directed ? 'Framing tightened & eye-line aligned (Applied ✓)' : 'Actionable fix: tighten 12% to match Shot 03 gaze',
     },
-    { label: 'Pacing & Cut Rhythm', status: 'pass', note: 'Full-scene beat arc holds tension' },
+    {
+      label: 'Shot 02 Tail Drift (0-Credit Mixer Fix)',
+      status: directed ? 'pass' : 'warn',
+      note: directed
+        ? 'Trimmed -0.4s tail in Mixer at 0 credits · 1-Click Undo ready'
+        : '0-credit Mixer trim available — no shot re-render required',
+    },
   ]
 
   return (

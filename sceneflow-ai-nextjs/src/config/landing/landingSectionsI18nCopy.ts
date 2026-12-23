@@ -467,33 +467,33 @@ export const HOW_IT_WORKS_SIMPLE_COPY = {
     title: 'Blueprint & Continuity Lock',
     timing: '~30 min',
     summary:
-      'Turn a 1-sentence concept or script into a narrated 16:9 storyboard and lock cast faces, wardrobes, locations, and props once before spending render credits.',
+      'Turn a 1-sentence concept or script into a scored 16:9 storyboard with locked Art Style, cast faces, wardrobes, locations, and props before spending render credits.',
     autopilot:
-      'Auto-generates treatment, script, visual reference vault & a shareable storyboard player.',
+      'Auto-generates treatment, script, studio MP3 storyboard score, visual reference vault & shareable player.',
     control:
-      'Revise any scene, assign per-shot wardrobes or location states, and check story strength first.',
+      'Revise any scene, sync Art Style directly to Production, and translate only text-bearing frames at 0 waste.',
   },
   step2: {
     stepLabel: 'Step 02',
     title: 'Automated Scene Production',
     timing: 'Autopilot + Override',
     summary:
-      'Produce voice-acted dialogue, narration, music, SFX, start/end stills, and video clips automatically across every scene—without prompt slot machines.',
+      'Produce voice-acted dialogue, narration, music, SFX, start/end stills, and fast up-to-15s draft clips automatically—then polish takes in Clip Director and upscale approved hero clips to 4K.',
     autopilot:
-      'Run the Production Agent to batch-generate audio, keyframes, and clips in continuity order.',
+      'Run the Production Agent to batch-generate audio, keyframes, and fast 360p/720p draft clips (up to 15s) in continuity order.',
     control:
-      'Open Shot Director on any shot to adjust framing, refine pixels in place, or steer motion.',
+      'Direct in-place revisions with Clip Director, chain end-frames seamlessly, and upscale only approved hero takes to 4K.',
   },
   step3: {
     stepLabel: 'Step 03',
     title: 'Review, Dub & Deliver 4K Masters',
     timing: '70+ Languages',
     summary:
-      'Audit visual continuity with FlowDirector calibrated to your audience bar, mix multi-track sound, dub natively into 70+ languages, and publish or hand off to clients.',
+      'Audit visual continuity with FlowDirector, apply 0-credit Mixer auto-edits with 1-click Undo, mix multi-track sound, dub natively into 70+ languages, and publish or hand off to clients.',
     autopilot:
-      '1-click FlowDirector visual QA (Social, Creator, or Cinema bar), native dubbing & 4K export.',
+      '1-click FlowDirector visual QA (Social, Creator, or Cinema bar), 0-credit Mixer fixes, native dubbing & 4K export.',
     control:
-      'Dispatch targeted pickups per shot, fine-tune audio stems in Mixer, or share branded client portals.',
+      'Choose free non-destructive Mixer trims with Undo or targeted shot pickups, then share branded client portals.',
   },
   pipeline5: {
     eyebrow: 'Inside Every Scene · 5-Stage Production Pipeline',
@@ -512,12 +512,12 @@ export const HOW_IT_WORKS_SIMPLE_COPY = {
       },
       visuals: {
         label: 'Visuals',
-        summary: '4K keyframes, masks & full-motion clips',
+        summary: '4K stills, 15s clips, Clip Director & Draft → 4K',
         tools: ['Stills', 'Clips'],
       },
       review: {
         label: 'Review',
-        summary: 'AI visual QA & 1-click shot pickups',
+        summary: 'AI visual QA, 0-credit Mixer fixes & 1-click pickups',
         tools: ['FlowDirector'],
       },
       deliver: {

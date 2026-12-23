@@ -61,7 +61,7 @@ export const PLATFORM_SUITE_PILLARS: readonly PlatformSuitePillar[] = [
   {
     id: 'blueprint',
     title: 'Blueprint Room',
-    tagline: 'Client intake portals, beat sheets, Audience Resonance & net margin lock',
+    tagline: 'Cinematic MP3 scores, Art Style sync, 0-waste multilingual translation & margin lock',
     badge: 'Pre-Production',
     accentClass: 'border-fuchsia-500/35 bg-fuchsia-500/10 text-fuchsia-200 hover:border-fuchsia-400/60',
     targetRoomId: 'blueprint-board',
@@ -70,7 +70,7 @@ export const PLATFORM_SUITE_PILLARS: readonly PlatformSuitePillar[] = [
   {
     id: 'production',
     title: 'Production Stage',
-    tagline: 'Nano Banana 3 8K Master-to-Ref, pixel-locked mask edits, Stoplight Continuity & Unified Agent',
+    tagline: 'Clip Director, Draft Fast → 4K, 15s shots, 0-credit Mixer fixes & Unified Agent',
     badge: 'Direct & Build',
     accentClass: 'border-emerald-500/35 bg-emerald-500/10 text-emerald-200 hover:border-emerald-400/60',
     targetRoomId: 'production-stage',
@@ -87,8 +87,8 @@ export const PLATFORM_SUITE_PILLARS: readonly PlatformSuitePillar[] = [
   },
   {
     id: 'producer-ops',
-    title: 'Producer Hub & Client Ops',
-    tagline: 'White-label portals, multi-PM RBAC seats, Client CRM, SLA Kanban & Vault hygiene',
+    title: 'Producer Hub, Client Ops & 360°',
+    tagline: 'White-label portals, True-Space 360° real estate tours, multi-PM RBAC & Client CRM',
     badge: 'Agency OS',
     accentClass: 'border-cyan-500/35 bg-cyan-500/10 text-cyan-200 hover:border-cyan-400/60',
     targetRoomId: 'producer-ops',
@@ -270,15 +270,220 @@ export const PRODUCER_OPS_ACADEMY_ROOM: PlatformRoomEntry = {
               'Add-On packs carry a 12-month shelf life, elastic vault storage scales cleanly per 100 GB, and Pause-to-Vault keeps every delivered client Screening Room link live during off-seasons.',
           },
           {
-            title: '100% Commercial Ownership & Zero Model Training',
+            title: '100% Commercial Ownership, SynthID Provenance & Zero Model Training',
             description:
-              'Your scripts, cast likenesses, client family archives, and rendered 4K masters are never used to train shared AI models—and you keep 100% of your commercial and client revenue.',
+              'Your scripts, cast likenesses, client family archives, and rendered 4K masters are never used to train shared AI models—while rendered, Clip-Directed, and 4K-upscaled video takes carry embedded Google SynthID digital provenance badges for transparent commercial and platform compliance.',
           },
         ],
       },
     },
   ],
 }
+
+/**
+ * First-class Studio capabilities injected alongside existing room features in
+ * `#key-features` without disrupting translated `messages/*.json` key parity:
+ *  1. Clip Director (targeted in-place revisions on rendered video clips)
+ *  2. Draft Fast & Upscale to 4K (fast 360p/720p iteration -> hero take 1080p/4K upscale)
+ *  3. 0-Credit FlowDirector Mixer Auto-Edits & Undo
+ *  4. 15s Extended Shots, Beat Consolidation & End-Frame Chaining
+ *  5. True-Space 360° Interactive Tours & Global AI Real Estate
+ *  6. Cinematic Storyboard Scores, Art Style Sync & Smart Translation
+ */
+export const PRODUCTION_STAGE_EXTRA_FEATURES: readonly PlatformFeatureEntry[] = [
+  {
+    icon: 'clipDirector',
+    title: 'Clip Director — Targeted In-Place Video Revisions',
+    description:
+      'Direct surgical revisions on any rendered clip using plain language or voice dictation—without regenerating the shot from scratch. Fix visual anomalies, shift lighting or time of day, restyle interior decor, or refine props and wardrobe via Linked Take or Source Clip mode while preserving facial identity, blocking, dialogue timing, and camera motion—with embedded Google SynthID provenance.',
+    screenshot:
+      'Clip Director — Natural-language & voice clip revisions, Quick Presets (Fix Anomaly, Relight, Restyle Decor, Refine Prop), Linked Take & Source Clip modes',
+    learnMore: {
+      items: [
+        {
+          title: 'Targeted Plain-Language & Voice Clip Directing',
+          description:
+            'Speak or type exact clip adjustments—like removing an unwanted prop or warming overhead light—directly onto an approved video take without starting over.',
+        },
+        {
+          title: '1-Click Studio Presets (Fix Anomaly · Relight · Restyle · Refine Prop)',
+          description:
+            'Seed precision edits in one click for Fix Anomaly, Relight / Time of Day, Restyle Decor / Staging, or Refine Prop / Wardrobe with live upfront credit estimates.',
+        },
+        {
+          title: 'Linked Take & Source Clip Non-Destructive Revisions',
+          description:
+            'Revise stateful Linked Takes or any existing Source Clip at 360p, 720p, or 1080p while preserving earlier takes untouched inside your Multi-Take Vault.',
+        },
+        {
+          title: 'Locks Identity, Blocking, Camera Physics & SynthID Provenance',
+          description:
+            'Apply localized visual fixes while keeping character faces, acting performance, dialogue timing, and camera trajectories intact—with SynthID provenance tracked automatically.',
+        },
+      ],
+    },
+  },
+  {
+    icon: 'draftFastUpscale',
+    title: 'Draft Fast & Upscale to 4K',
+    description:
+      'Stop burning 4K render credits on exploratory takes. Draft fast at economical 360p or 720p resolution to lock acting, pacing, dialogue timing, and camera blocking across every shot—then upscale only your approved hero takes cleanly to 1080p or native 4K with zero re-rolling and zero continuity drift.',
+    screenshot:
+      'Draft Fast & Upscale to 4K — Rapid 360p/720p draft iteration, 1-click hero take upscale (720p -> 1080p/4K, 1080p -> 4K), and non-destructive versioned take history',
+    learnMore: {
+      items: [
+        {
+          title: 'Rapid 360p & 720p Draft Iteration Across Every Shot',
+          description:
+            'Audition blocking, camera moves, dialogue sync, and scene cut rhythm at fast, low-credit draft resolution before committing mastering compute.',
+        },
+        {
+          title: '1-Click Hero Take Upscale to 1080p & 4K',
+          description:
+            'Promote approved drafts along verified upscale paths (360p → 720p/1080p, 720p → 1080p or 4K, 1080p → 4K) right from the Clips gallery.',
+        },
+        {
+          title: 'Zero Re-Rolling & Locked Continuity',
+          description:
+            'Upscaling sharpens your exact approved performance, camera path, and lighting rather than rolling a brand-new generation that drifts from your cut.',
+        },
+        {
+          title: 'Smarter Credit Economics & Versioned Take Vault',
+          description:
+            'Spend mastering credits exclusively on final hero takes—saving significantly versus regenerating directly at 4K while keeping every draft version archived.',
+        },
+      ],
+    },
+  },
+  {
+    icon: 'zeroCreditMixerEdits',
+    title: '0-Credit FlowDirector Mixer Auto-Edits & Undo',
+    description:
+      'Why spend credits regenerating a shot when a clean editorial trim solves the issue? FlowDirector detects fixable pacing, tail-drift, opening-jitter, and audio balance issues—offering 0-credit non-destructive Mixer auto-edits alongside optional clip pickups so you choose the most economical fix and can revert anytime with 1-click Undo.',
+    screenshot:
+      '0-Credit FlowDirector Mixer Auto-Edits — Non-destructive head/tail trims, speed nudges, clip-audio muting, music gain fixes, user choice & 1-click Undo',
+    learnMore: {
+      items: [
+        {
+          title: 'Economical 0-Credit Editorial Fixes (Trim · Rate · Audio)',
+          description:
+            'Automatically trims opening jitter or tail morphing, adjusts playback rate, mutes stray clip audio, shifts audio lead-in, and rebalances music volume directly in the Mixer at 0 credits.',
+        },
+        {
+          title: 'Explicit User Choice: Free Mixer Fix vs. Regenerate Shot',
+          description:
+            'Review exact proposed Mixer patches before applying so you decide when a free editorial cut is sufficient versus when to re-shoot via Shot Director or Clip Director.',
+        },
+        {
+          title: 'Non-Destructive Snapshots with 1-Click Undo',
+          description:
+            'Every applied FlowDirector Mixer edit saves a full pre-edit snapshot so you can audition the tightened cut and revert to your prior timeline state in one click.',
+        },
+        {
+          title: 'Seamless Stage 4 (Review) → Stage 5 (Mixer) Handoff',
+          description:
+            'Applied trims and audio tweaks persist directly into the 5-track Scene Production Mixer and carry straight into your cloud MP4 render.',
+        },
+      ],
+    },
+  },
+  {
+    icon: 'extended15sShots',
+    title: '15s Extended Shots, Beat Consolidation & Frame Chaining',
+    description:
+      'Escape choppy 4-second clip montages with continuous up to 15-second motion shots. Combine 1-click dialogue-safe 15s Beat Consolidation (tightening legacy or dense scripts into cinematic rhythm), Start + End Keyframe Bookend anchoring, and Previous-Clip End-Frame Chaining so consecutive shots flow seamlessly across cuts.',
+    screenshot:
+      '15s Extended Shots & Frame Chaining — 15-second motion shots, 1-click Beat Consolidation, Start/End keyframe bookends & previous-clip end-frame continuity',
+    learnMore: {
+      items: [
+        {
+          title: 'Continuous Shots Up to 15 Seconds',
+          description:
+            'Generate sustained 3–15 second scenes with natural pacing, grounded motion, and clean dialogue breathing room instead of fragmented micro-clips.',
+        },
+        {
+          title: '1-Click 15s Beat Consolidation (Dialogue-Safe)',
+          description:
+            'Automatically merge overly fragmented beats into cohesive 15-second shot blocks while protecting alternating speaker turns and spoken word pacing across single scenes or entire films.',
+        },
+        {
+          title: 'Previous-Clip End-Frame Continuity Chaining',
+          description:
+            'Extract the exact last rendered frame of Shot N and lock it as the Start Frame of Shot N+1 so lighting, wardrobe, and camera position flow seamlessly across cuts.',
+        },
+        {
+          title: 'Start + End Keyframe Bookend Anchoring',
+          description:
+            'Anchor both opening and closing keyframes on Frame-to-Video shots so complex camera moves and staging land on your exact planned end composition.',
+        },
+      ],
+    },
+  },
+  {
+    icon: 'trueSpace360Tours',
+    title: 'True-Space 360° Interactive Property Tours & Global AI Real Estate',
+    description:
+      'Turn everyday smartphone room photos into zero-seam 8K WebGL 360° interactive property tours with 0px-aligned Virtual Declutter & Decor Switching, Living Experience motion vignettes inside rooms, AI Property Concierge, interactive Buyer “Design My Room”, Floor Plan & Neighborhood Intelligence, 9:16 Social Reel Factory, Buyer Analytics, 11 languages + RTL, and MLS Unbranded Compliance Mode.',
+    screenshot:
+      'True-Space 360° Interactive Property Tours — 8K WebGL room orbiters, 0px decor switcher, Living Experience clips, AI Concierge, 11 languages + RTL & MLS unbranded mode',
+    learnMore: {
+      items: [
+        {
+          title: '8K Zero-Seam 360° Rooms, 0px Decor Switcher & Living Vignettes',
+          description:
+            'Synthesize straight-vertical 360° panoramas from smartphone captures, toggle pixel-aligned Virtual Declutter or staging styles live, and trigger active Living Experience motion clips inside rooms.',
+        },
+        {
+          title: 'AI Property Concierge, Buyer “Design My Room” & Floor Plans',
+          description:
+            'Answer buyer questions 24/7 with a grounded AI Property Concierge, let buyers restyle rooms interactively, and include generated 2D/3D Floor Plans plus Neighborhood Intelligence.',
+        },
+        {
+          title: '11-Language Global Player + RTL & MLS Unbranded Mode',
+          description:
+            'Localize HUD controls, room narration, unit conversions (sq ft / m²), and localized currency across 11 languages including RTL Arabic—with 1-click MLS Unbranded Mode and buyer analytics.',
+        },
+        {
+          title: 'Automated MLS Intake Wizard, 9:16 Social Reels & 15-Min Films',
+          description:
+            'Import listings automatically via the MLS Intake Wizard, estimate condo-to-estate quotes with the composable pricing calculator, export 9:16 social reels, and hand off directly into 15-minute multilingual property films.',
+        },
+      ],
+    },
+  },
+  {
+    icon: 'blueprintStudioSync',
+    title: 'Cinematic Storyboard Scores, Art Style Sync & Smart Translation',
+    description:
+      'Turn every 30-minute Blueprint and Series Bible into a polished presentation deck before rendering video. Pair illustrated 16:9 chapters with studio cinematic MP3 scores and a live mood selector, lock Art Style end-to-end from Blueprint into Production Stage, run Smart 0-Waste Illustration Translation (redrawing only frames with visible text), and share Series Bibles with multilingual text and expressive narration.',
+    screenshot:
+      'Blueprint Storyboard Studio — Studio cinematic MP3 scores, live mood selector, direct Art Style sync & smart 0-waste multilingual illustration translation',
+    learnMore: {
+      items: [
+        {
+          title: 'Studio Cinematic MP3 Scores & Live Mood Selector',
+          description:
+            'Score your interactive Blueprint storyboard with studio-recorded cinematic tracks across commercial, documentary, memoir, real estate, and thriller moods—switchable live during client review.',
+        },
+        {
+          title: 'Direct Blueprint Art Style Sync → Production Stage',
+          description:
+            'Lock visual style, aspect ratio, palette, and cinematography once in Blueprint so beat illustrations, Continuity references, and Production Stage renders stay visually cohesive.',
+        },
+        {
+          title: 'Smart Zero-Waste Multilingual Illustration Translation',
+          description:
+            'Automatically scans storyboard frames for visible on-screen text (signs, headlines, overlays) and translates only text-bearing images—sharing text-free frames across languages at 0 extra credits.',
+        },
+        {
+          title: 'Multilingual Series Bible Share & Expressive Audio Narration',
+          description:
+            'Share Series Room bibles with live language switching across text and expressive studio narration so international collaborators and clients review in their native language.',
+        },
+      ],
+    },
+  },
+] as const
 
 /**
  * English copy enhancements for existing room cards so recently shipped capabilities
@@ -377,55 +582,113 @@ export const EN_FEATURE_FRESHNESS_OVERRIDES: Record<
       ],
     },
   },
-  scriptSupervisor: {
-    title: 'FlowDirector — Visual Resonance QA & Audience Bar Scoring',
+  treatment: {
+    title: 'Illustrated 16:9 Storyboard, Cinematic MP3 Scores & Smart Translation',
     description:
-      'Automated visual QA inside Stage 4 (Review) of the 5-Stage Pipeline across Stills, Clips, and full Scenes. Calibrate grading with the Audience Quality Bar (Social, Creator, or Cinema) or flip to Verdict Only, inspect 5 explained Visual Resonance dimensions, track independent per-stage scores with live media currency, and dispatch 1-click Shot Director pickups.',
+      'Turn your narrative outline into a playable 16:9 illustrated chapter storyboard in under 30 minutes—scored with studio cinematic MP3 tracks and a live mood selector, synced end-to-end via Direct Blueprint Art Style Sync into Production Stage, and localized with Smart Zero-Waste Illustration Translation that only redraws frames containing visible text.',
     learnMore: {
       items: [
+        {
+          title: 'Studio Cinematic MP3 Scores & Live Mood Selector',
+          description:
+            'Score your Blueprint Storyboard Player with studio-recorded cinematic music cues across drama, thriller, documentary, memoir, commercial, and real estate moods—switchable live during client review.',
+        },
+        {
+          title: 'Direct Blueprint Art Style Sync → Production Stage',
+          description:
+            'Lock your visual style, aspect ratio, color palette, and cinematography once in Blueprint so storyboard illustrations, Continuity Vault references, and Production Stage scenes stay visually unified.',
+        },
+        {
+          title: 'Smart Zero-Waste Multilingual Illustration Translation',
+          description:
+            'Automatically detects visible on-screen text (signs, headlines, overlays) and translates only text-bearing frames while sharing text-free chapters across languages at 0 extra credits.',
+        },
+        {
+          title: 'Multilingual Series Bible & Blueprint Sharing',
+          description:
+            'Publish read-only or reviewable Blueprint and Series Bible links with creator-controlled multi-language text and expressive studio audio narration.',
+        },
+      ],
+    },
+  },
+  clipsWorkbench: {
+    title: 'Multi-Take Clips, Clip Director, 15s Shots & Draft-to-4K Studio',
+    description:
+      'Direct, revise, and master every motion shot inside the Fullscreen Clips workbench. Generate continuous shots up to 15 seconds with 1-click Beat Consolidation and Previous-Clip End-Frame Chaining, draft fast at 360p or 720p, open Clip Director for surgical in-place revisions (Fix Anomaly, Relight, Restyle Decor, Refine Prop), and upscale approved hero takes cleanly to 1080p or 4K—with embedded SynthID provenance.',
+    learnMore: {
+      items: [
+        {
+          title: 'Clip Director — In-Place Targeted Video Revisions',
+          description:
+            'Direct plain-language or voice edits on any rendered take (Linked Take or Source Clip) to fix artifacts, shift lighting, or refine props while keeping identity and camera motion locked.',
+        },
+        {
+          title: 'Draft Fast (360p/720p) & Upscale Approved Takes to 4K',
+          description:
+            'Iterate economically at fast draft resolution across every shot, then upscale only winning hero takes (720p → 1080p/4K or 1080p → 4K) with zero re-rolling.',
+        },
+        {
+          title: 'Up to 15s Extended Shots, Beat Consolidation & Frame Chaining',
+          description:
+            'Consolidate choppy beats into natural up to 15-second continuous shots, anchor Start + End keyframe bookends, and chain Shot N’s last rendered frame into Shot N+1.',
+        },
+        {
+          title: 'Multi-Take Vault, SynthID Provenance & Self-Healing [Investigate]',
+          description:
+            'Compare unlimited takes and localized lip-sync versions side-by-side, inspect SynthID digital provenance badges, and resolve render issues in one click.',
+        },
+      ],
+    },
+  },
+  scriptSupervisor: {
+    title: 'FlowDirector — Visual Resonance QA, Audience Bar & 0-Credit Mixer Fixes',
+    description:
+      'Automated visual QA inside Stage 4 (Review) of the 5-Stage Pipeline across Stills, Clips, and full Scenes. Calibrate grading with the Audience Quality Bar (Social, Creator, or Cinema) or flip to Verdict Only, inspect 5 explained Visual Resonance dimensions, apply 0-credit non-destructive Mixer Auto-Edits with User Choice & 1-Click Undo, or dispatch 1-click Shot Director pickups.',
+    learnMore: {
+      items: [
+        {
+          title: '0-Credit FlowDirector Mixer Auto-Edits & 1-Click Undo',
+          description:
+            'Resolve opening jitter, tail drift, pacing gaps, stray clip audio, or music balance directly in the Mixer at 0 credits—with explicit user choice before applying and full snapshot 1-click Undo.',
+        },
         {
           title: 'Audience Quality Bar (Social · Creator · Cinema) & Verdict Toggle',
           description:
             'Calibrate pass thresholds to your audience—Social (72+), Creator (80+), or Cinema (88+)—or toggle Scores Off to view clear Ready to Ship / Polish Recommended verdicts without score anxiety.',
         },
         {
-          title: '5 Explained Visual Resonance Dimensions',
+          title: '5 Explained Visual Resonance Dimensions & Per-Stage Scores',
           description:
-            'Inspect weighted rubrics tailored to each stage (Script & Beat Fidelity, Character & World Continuity, Framing & Composition, Lighting & Visual Style, and Emotional Storytelling) with inline explanations.',
-        },
-        {
-          title: 'Independent Per-Stage Scores (Stills · Clips · Scene)',
-          description:
-            'Each stage stores its own score and currency state independently—so regenerating a still or clip marks only that stage stale while keeping other passes clearly labeled.',
+            'Inspect weighted rubrics tailored independently to Stills, Clips, and full Scenes—so regenerating one asset marks only that stage stale while keeping other passes clearly labeled.',
         },
         {
           title: 'Shot-by-Shot Compliance & 1-Click Shot Director Pickups',
           description:
-            'Click any shot card to inspect its start/end still or clip alongside auto-populated Shot Fix Direction, then apply selected pickups in one click.',
+            'Click any shot card to inspect its start/end still or clip alongside auto-populated Shot Fix Direction, then apply selected pickups in one click when a re-shoot is needed.',
         },
       ],
     },
   },
   productionAgent: {
-    title: 'The Unified Production Agent (Adaptive & Resumable)',
+    title: 'The Unified Production Agent (Adaptive, Resumable & Live Agent Dock)',
     description:
-      'One context-aware autonomous studio builder orchestrates Pre-Vis Audio, Keyframe Stills (in parallel), Motion Clips, Stage 3 MP4 Scene Renders, Master Cut, and Promo Trailer from a single dialog. Built with adaptive rate-limit concurrency step-down (eliminating 429 retry stalls), resumable checkpoints across browser refreshes, and inline Needs Attention [Investigate] self-healing.',
+      'One context-aware autonomous studio builder orchestrates Pre-Vis Audio, Keyframe Stills (in parallel), Motion Clips, Stage 3 MP4 Scene Renders, Master Cut, and Promo Trailer from a single dialog. Built with adaptive rate-limit concurrency step-down (eliminating 429 retry stalls), interactive cancelable & backgroundable Agent Dock progress toasts, resumable checkpoints across reloads, and inline [Investigate] self-healing.',
     learnMore: {
       items: [
+        {
+          title: 'Interactive Cancelable & Backgroundable Agent Dock',
+          description:
+            'Minimize long batch runs into the floating Agent Dock with live progress toasts, background execution, safe cancellation, and pause/resume controls while you keep editing other scenes.',
+        },
         {
           title: 'Adaptive Rate-Limit Concurrency Step-Down',
           description:
             'Automatically detects upstream API throttling (429s) and steps down concurrency smoothly so multi-scene batch runs complete reliably without long backoff stalls.',
         },
         {
-          title: 'Parallel Pre-Vis Audio & Keyframe Stills',
-          description:
-            'Launch pre-scoped to the active scene or entire film with granular stage toggles that build audio and keyframes in parallel before committing motion compute.',
-        },
-        {
           title: 'Resumable Checkpoints & Inline [Investigate] Self-Healing',
           description:
-            'Progress persists across reloads with 1-click Resume, while any policy or render anomaly surfaces in the Needs Attention tray with 1-click automated remediation.',
+            'Progress persists across browser refreshes with 1-click Resume, while any policy or render anomaly surfaces in the Needs Attention tray with 1-click automated remediation.',
         },
         {
           title: 'End-to-End Stage 3 MP4 Renders & Screening Room Links',
