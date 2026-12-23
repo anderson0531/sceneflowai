@@ -699,6 +699,11 @@ export function BeatDirectionEditor({
     [currentFrameImageUrl, locationReferences]
   )
 
+  const defaultSelectedLocationIds = useMemo(
+    () => (referenceSelection.locationRefId ? [referenceSelection.locationRefId] : undefined),
+    [referenceSelection.locationRefId]
+  )
+
   const directorDialog = (
     <BeatDirectorDialog
       open={directorOpen}
@@ -722,9 +727,7 @@ export function BeatDirectionEditor({
       frameEditCharacterReferences={frameEditCharacterReferences}
       defaultSelectedCharRefKeys={defaultSelectedCharRefKeys}
       frameEditLocationStills={frameEditLocationStills}
-      defaultSelectedLocationIds={
-        referenceSelection.locationRefId ? [referenceSelection.locationRefId] : undefined
-      }
+      defaultSelectedLocationIds={defaultSelectedLocationIds}
       defaultSelectedPropIds={referenceSelection.objectRefIds}
       compiledStillPrompt={framePreview}
       compiledClipPrompt={videoPreview}

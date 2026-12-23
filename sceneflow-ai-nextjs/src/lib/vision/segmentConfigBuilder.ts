@@ -1082,6 +1082,11 @@ export function buildDraftVideoGenerationConfig(
   const effectiveMethod = optimized.method
   const attachStart = shouldAttachBeatStartFrame({ mode: effectiveMethod, useBeatFrameAsStart: false })
 
+  const hasPersistedUserDuration =
+    typeof segment.userDurationSeconds === 'number' &&
+    Number.isFinite(segment.userDurationSeconds) &&
+    segment.userDurationSeconds > 0
+
   const config: VideoGenerationConfig = {
     mode: effectiveMethod,
     prompt: visualPrompt,
@@ -1090,7 +1095,10 @@ export function buildDraftVideoGenerationConfig(
     aspectRatio:
       defaultAspectRatio === '1:1' || defaultAspectRatio === '4:3' ? '16:9' : defaultAspectRatio,
     resolution: optimized.resolution,
-    duration: optimized.duration,
+    duration: hasPersistedUserDuration
+      ? segment.userDurationSeconds!
+      : optimized.duration,
+    ...(hasPersistedUserDuration ? { userDurationOverride: true } : {}),
     frameRate: optimized.frameRate,
     thinkingLevel: optimized.thinkingLevel,
     omniMultiShot: optimized.omniMultiShot,
@@ -1395,11 +1403,26 @@ export function buildConsolidatedTakeConfig(
     ? resolveVeoRefForExtension(allSegments, segment)
     : undefined
 
+  const explicitUserDuration =
+    savedConfig?.userDurationOverride &&
+    typeof savedConfig.duration === 'number' &&
+    Number.isFinite(savedConfig.duration) &&
+    savedConfig.duration > 0
+      ? savedConfig.duration
+      : typeof segment.userDurationSeconds === 'number' &&
+          Number.isFinite(segment.userDurationSeconds) &&
+          segment.userDurationSeconds > 0
+        ? segment.userDurationSeconds
+        : undefined
+  const hasExplicitUserDuration = explicitUserDuration !== undefined
+
   const rawDurationForRoute = isContinuation
     ? 10
-    : savedConfig?.approvalStatus === 'user-approved' && savedConfig.duration
-      ? savedConfig.duration
-      : autoConfig.duration || STANDARD_TAKE_DURATION_SECONDS
+    : explicitUserDuration !== undefined
+      ? explicitUserDuration
+      : savedConfig?.approvalStatus === 'user-approved' && savedConfig.duration
+        ? savedConfig.duration
+        : autoConfig.duration || STANDARD_TAKE_DURATION_SECONDS
 
   const shotRoute = resolveShotClipRoute({
     requestedSourceMethod: requestedRouteMethod,
@@ -1441,6 +1464,7 @@ export function buildConsolidatedTakeConfig(
     refCount,
     spokenDurationSeconds: spokenEstimate,
     requestedDuration: rawDurationForRoute,
+    userSelectedDuration: hasExplicitUserDuration,
   })
 
   const userOptedBeatStart =
@@ -1619,6 +1643,7 @@ export function buildConsolidatedTakeConfig(
         : undefined,
     approvalStatus:
       savedConfig?.approvalStatus === 'user-approved' ? 'user-approved' : 'auto-ready',
+    ...(hasExplicitUserDuration ? { userDurationOverride: true } : {}),
   }
 
   const applied = applyVideoGenerationToConfig(baseConfig, policy, {

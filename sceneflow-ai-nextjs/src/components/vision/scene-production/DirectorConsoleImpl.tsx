@@ -1475,13 +1475,17 @@ export function DirectorConsoleRoot({
     [onProductionDataChange, productionData, productionTarget.language]
   )
 
+  const pendingUserDurationRef = useRef<Map<string, number>>(new Map())
+
   const handleChangeClipDuration = useCallback(
     (segment: SceneSegment, nextSeconds: number) => {
+      pendingUserDurationRef.current.set(segment.segmentId, nextSeconds)
       const existingItem = queue.find((entry) => entry.segmentId === segment.segmentId)
       if (existingItem) {
         updateConfig(segment.segmentId, {
           ...existingItem.config,
           duration: nextSeconds,
+          userDurationOverride: true,
           approvalStatus: 'user-approved',
         })
       }
@@ -1492,6 +1496,7 @@ export function DirectorConsoleRoot({
           seg.segmentId === segment.segmentId
             ? {
                 ...seg,
+                userDurationSeconds: nextSeconds,
                 endTime: (typeof seg.startTime === 'number' ? seg.startTime : 0) + nextSeconds,
               }
             : seg
@@ -2012,12 +2017,26 @@ export function DirectorConsoleRoot({
           resolution: policy.resolution,
         })
       }
+      const pendingDuration = pendingUserDurationRef.current.get(item.segmentId)
+      const effectiveSegment: SceneSegment =
+        pendingDuration !== undefined
+          ? { ...segment, userDurationSeconds: pendingDuration }
+          : segment
+      const effectiveSavedConfig: VideoGenerationConfig =
+        pendingDuration !== undefined
+          ? {
+              ...item.config,
+              duration: pendingDuration,
+              userDurationOverride: true,
+              approvalStatus: 'user-approved',
+            }
+          : item.config
       return buildConsolidatedTakeConfig({
-        segment,
+        segment: effectiveSegment,
         allSegments: segments,
         sceneImageUrl,
         guideContext: segmentGuideContext,
-        savedConfig: item.config,
+        savedConfig: effectiveSavedConfig,
         defaultAspectRatio: videoAspectRatio,
         quality: options.quality,
         generationMode: options.generationMode,
@@ -3490,11 +3509,25 @@ export function DirectorConsoleRoot({
       if (!seg) return undefined
       const qItem = queue.find((entry) => entry.segmentId === seg.segmentId)
       const opts = videoGenerationMode === 'creative' ? [5, 10, 15] : [4, 6, 8, 10, 15]
+      const isOmniExt =
+        videoGenerationMode !== 'creative' && qItem?.config?.mode === 'EXT'
       const isOmniFtvExt =
         videoGenerationMode !== 'creative' &&
         (qItem?.config?.mode === 'FTV' || qItem?.config?.mode === 'EXT')
-      const selectableOpts = isOmniFtvExt ? opts.filter((sec) => sec <= 10) : opts
+      const explicitUserDur =
+        pendingUserDurationRef.current.get(seg.segmentId) ??
+        (typeof seg.userDurationSeconds === 'number' && seg.userDurationSeconds > 0
+          ? seg.userDurationSeconds
+          : undefined)
+      const selectableOpts = isOmniExt
+        ? opts.filter((sec) => sec <= 10)
+        : explicitUserDur !== undefined
+          ? opts
+          : isOmniFtvExt
+            ? opts.filter((sec) => sec <= 10)
+            : opts
       const raw =
+        explicitUserDur ??
         qItem?.config?.duration ??
         (typeof seg.endTime === 'number' &&
         typeof seg.startTime === 'number' &&

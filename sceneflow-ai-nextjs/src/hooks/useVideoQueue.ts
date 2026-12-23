@@ -30,7 +30,7 @@ import type {
 import type { SegmentGuideContext, SegmentConfigResult } from '@/lib/vision/segmentConfigBuilder'
 import { resolveEffectiveStartFrameUrl, resolveF2VFrameUrls, shouldAttachBeatStartFrame } from '@/lib/vision/segmentConfigBuilder'
 import { deriveClipQueueStatus } from '@/lib/storyboard/mediaVersions'
-import { DEFAULT_VEO_CLIP_DURATION } from '@/lib/config/modelConfig'
+import { DEFAULT_VEO_CLIP_DURATION, MAX_OMNI_VIDEO_CLIP_SECONDS } from '@/lib/config/modelConfig'
 import {
   claimNextRunnableVideoIndex,
   isVeoChainContinuation,
@@ -228,10 +228,13 @@ export function useVideoQueue(
         userInstruction: s.userInstruction || '',
         startFrameUrl: s.startFrameUrl || s.references?.startFrameUrl || '',
         endFrameUrl: s.endFrameUrl || s.references?.endFrameUrl || '',
+        userDurationSeconds: s.userDurationSeconds ?? null,
       })),
       beats: rawBeats.map((b) => ({
         id: b?.beatId || b?.id || '',
         updatedAt: b?.beatDirection?.updatedAt || '',
+        policyCompliance: Boolean(b?.beatDirection?.policyCompliance),
+        physicalRealism: Boolean(b?.beatDirection?.physicalRealism),
         dirVideoPrompt: b?.beatDirection?.videoPrompt || '',
         dirFramePrompt: b?.beatDirection?.framePrompt || '',
         castInFrame: b?.beatDirection?.castInFrame || null,
@@ -448,10 +451,13 @@ export function useVideoQueue(
         prompt: s.generatedPrompt,
         videoPrompt: (s as any).videoPrompt,
         userEditedPrompt: s.userEditedPrompt,
+        userDurationSeconds: s.userDurationSeconds ?? null,
       })),
       autoConfigs: Array.from(configsMap.entries()).map(([id, res]) => ({
         id,
         mode: res.config.mode,
+        duration: res.config.duration,
+        userDurationOverride: Boolean(res.config.userDurationOverride),
         prompt: res.config.prompt,
         start: res.config.startFrameUrl?.slice(-20),
         end: res.config.endFrameUrl?.slice(-20),
@@ -465,6 +471,7 @@ export function useVideoQueue(
         videoProvider: cfg.videoProvider,
         approvalStatus: cfg.approvalStatus,
         duration: cfg.duration,
+        userDurationOverride: Boolean(cfg.userDurationOverride),
         prompt: cfg.prompt,
         refs: (cfg.referenceImages || []).map((r) => `${r.type}:${r.name || ''}:${r.url.slice(-20)}`).join('|'),
       })),
@@ -505,7 +512,8 @@ export function useVideoQueue(
         negativePrompt: segment.negativePrompt?.trim() || '',
         aspectRatio: videoAspect,
         resolution: '720p' as const,
-        duration: 6,
+        duration: segment.userDurationSeconds ?? MAX_OMNI_VIDEO_CLIP_SECONDS,
+        ...(segment.userDurationSeconds ? { userDurationOverride: true } : {}),
         startFrameUrl: null,
         endFrameUrl: null,
         sourceVideoUrl: null,

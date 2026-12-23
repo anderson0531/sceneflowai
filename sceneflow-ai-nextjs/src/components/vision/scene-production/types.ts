@@ -335,6 +335,8 @@ export interface VideoGenerationConfig {
   aspectRatio: '16:9' | '9:16'
   resolution: '360p' | '720p' | '1080p' | '4k' | '4K'
   duration: number            // 4, 6, 8, 10, 12, or 15 seconds (FTV/EXT max 10s)
+  /** True when the user explicitly chose this clip duration (overrides auto-router defaults). */
+  userDurationOverride?: boolean
   frameRate?: 24 | 30
   thinkingLevel?: 'minimal' | 'low' | 'medium' | 'high'
   /** Omni cinematic multi-shot on Standard take (not Kling storyboard). */
@@ -609,6 +611,8 @@ export interface SceneSegment {
   sequenceIndex: number
   startTime: number
   endTime: number
+  /** Explicit clip duration (seconds) chosen by the user in Shot Director or Clip Gallery. */
+  userDurationSeconds?: number
   status: SceneSegmentStatus
   generatedPrompt?: string
   userEditedPrompt?: string | null

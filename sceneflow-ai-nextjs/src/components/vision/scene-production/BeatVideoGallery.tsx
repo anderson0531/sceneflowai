@@ -1364,6 +1364,10 @@ export function BeatVideoGallery({
                       (sec) => sec <= maxSelectableDur
                     )
                     const rawDur =
+                      (typeof previewSegment.userDurationSeconds === 'number' &&
+                      previewSegment.userDurationSeconds > 0
+                        ? previewSegment.userDurationSeconds
+                        : undefined) ??
                       preview.queueItem?.config?.duration ??
                       (typeof previewSegment.endTime === 'number' &&
                       typeof previewSegment.startTime === 'number' &&

@@ -36,6 +36,7 @@ import {
   clampOmniDurationForMethod,
   MAX_OMNI_FTV_EXT_SECONDS,
   MAX_OMNI_VIDEO_CLIP_SECONDS,
+  MAX_VEO_PREDICT_LONG_RUNNING_SECONDS,
   type VeoClipDuration,
 } from '@/lib/config/modelConfig'
 import type {
@@ -75,6 +76,8 @@ export interface ResolveShotClipRouteInput {
   refCount: number
   spokenDurationSeconds?: number | null
   requestedDuration?: number | null
+  /** True when requestedDuration reflects an explicit user choice (never snap back to heuristic 6s/8s). */
+  userSelectedDuration?: boolean
 }
 
 export interface ResolvedShotClipRoute {
@@ -249,9 +252,69 @@ export function resolveShotClipRoute(
       }
     }
     const method: Exclude<VideoGenerationMethod, 'AUTO'> = input.hasEndFrame ? 'FTV' : 'I2V'
+    const hasExplicitDuration =
+      input.userSelectedDuration === true &&
+      input.requestedDuration != null &&
+      Number.isFinite(input.requestedDuration) &&
+      input.requestedDuration > 0
     // Quality-first upgrade: even when user picks Frame manually, kinetic hero_action
-    // runs on Veo 3.1 predictLongRunning for cleaner motion physics.
+    // runs on Veo 3.1 predictLongRunning for cleaner motion physics — unless the user
+    // explicitly chose a duration outside Veo 3.1's supported envelope (e.g. 10s/15s, or
+    // non-8s FTV), in which case we honor the user's duration natively on Omni.
     if (motionClass === 'hero_action') {
+      if (hasExplicitDuration) {
+        const requested = input.requestedDuration!
+        if (requested > MAX_VEO_PREDICT_LONG_RUNNING_SECONDS) {
+          const omniMethod: 'I2V' | 'FTV' =
+            method === 'FTV' && requested > MAX_OMNI_FTV_EXT_SECONDS ? 'I2V' : method
+          const omniDuration = snapOmniDuration(
+            requested,
+            omniMethod === 'FTV' ? MAX_OMNI_FTV_EXT_SECONDS : MAX_OMNI_VIDEO_CLIP_SECONDS,
+            omniMethod
+          )
+          return {
+            resolvedSourceMethod: 'frame',
+            method: omniMethod,
+            preferOmni: true,
+            duration: omniDuration,
+            motionClass,
+            archetype: 'explicit_override',
+            bookendRecommended: false,
+            reason:
+              omniMethod === 'FTV'
+                ? `Frame · Action Bookend FTV (${omniDuration}s)`
+                : `Frame · Action I2V (${omniDuration}s)`,
+          }
+        }
+        const veoDuration = clampDurationForVeoPredictLongRunning(requested)
+        if (method === 'FTV' && veoDuration !== 8) {
+          const omniFtvDuration = snapOmniDuration(requested, MAX_OMNI_FTV_EXT_SECONDS, 'FTV')
+          return {
+            resolvedSourceMethod: 'frame',
+            method: 'FTV',
+            preferOmni: true,
+            duration: omniFtvDuration,
+            motionClass,
+            archetype: 'explicit_override',
+            bookendRecommended: false,
+            reason: `Frame · Action Bookend FTV (${omniFtvDuration}s)`,
+          }
+        }
+        return {
+          resolvedSourceMethod: 'frame',
+          method,
+          preferOmni: false,
+          qualityTierOverride: veoActionTier,
+          duration: veoDuration,
+          motionClass,
+          archetype: 'hero_action_veo_f2v',
+          bookendRecommended: method === 'I2V',
+          reason:
+            method === 'FTV'
+              ? `Frame · Action Bookend FTV (Veo 3.1 ${veoActionTier === 'premium' ? 'Premium' : 'Fast'} ${veoDuration}s)`
+              : `Frame · Action I2V (Veo 3.1 ${veoActionTier === 'premium' ? 'Premium' : 'Fast'} ${veoDuration}s)`,
+        }
+      }
       const actionDuration: VeoClipDuration =
         method === 'FTV'
           ? 8
@@ -322,7 +385,42 @@ export function resolveShotClipRoute(
   // Route to Veo 3.1 Bookend FTV (8s) or I2V (6s) for superior physical motion coherence.
   if (motionClass === 'hero_action') {
     const tierLabel = veoActionTier === 'premium' ? 'Premium' : 'Fast'
+    const hasExplicitDuration =
+      input.userSelectedDuration === true &&
+      input.requestedDuration != null &&
+      Number.isFinite(input.requestedDuration) &&
+      input.requestedDuration > 0
     if (input.hasStartFrame && input.hasEndFrame) {
+      if (hasExplicitDuration) {
+        const requested = input.requestedDuration!
+        if (requested > MAX_OMNI_FTV_EXT_SECONDS) {
+          const omniDur = snapOmniDuration(requested, MAX_OMNI_VIDEO_CLIP_SECONDS, 'I2V')
+          return {
+            resolvedSourceMethod: 'frame',
+            method: 'I2V',
+            preferOmni: true,
+            duration: omniDur,
+            motionClass,
+            archetype: 'explicit_override',
+            bookendRecommended: false,
+            reason: `Auto · Action I2V (${omniDur}s user duration)`,
+          }
+        }
+        const veoDur = clampDurationForVeoPredictLongRunning(requested)
+        if (requested > MAX_VEO_PREDICT_LONG_RUNNING_SECONDS || veoDur !== 8) {
+          const omniFtvDur = snapOmniDuration(requested, MAX_OMNI_FTV_EXT_SECONDS, 'FTV')
+          return {
+            resolvedSourceMethod: 'frame',
+            method: 'FTV',
+            preferOmni: true,
+            duration: omniFtvDur,
+            motionClass,
+            archetype: 'explicit_override',
+            bookendRecommended: false,
+            reason: `Auto · Action Bookend FTV (${omniFtvDur}s user duration)`,
+          }
+        }
+      }
       return {
         resolvedSourceMethod: 'frame',
         method: 'FTV',
@@ -336,6 +434,34 @@ export function resolveShotClipRoute(
       }
     }
     if (input.hasStartFrame) {
+      if (hasExplicitDuration) {
+        const requested = input.requestedDuration!
+        if (requested > MAX_VEO_PREDICT_LONG_RUNNING_SECONDS) {
+          const omniDur = snapOmniDuration(requested, MAX_OMNI_VIDEO_CLIP_SECONDS, 'I2V')
+          return {
+            resolvedSourceMethod: 'frame',
+            method: 'I2V',
+            preferOmni: true,
+            duration: omniDur,
+            motionClass,
+            archetype: 'explicit_override',
+            bookendRecommended: false,
+            reason: `Auto · Action I2V (${omniDur}s user duration)`,
+          }
+        }
+        const veoDur = clampDurationForVeoPredictLongRunning(requested)
+        return {
+          resolvedSourceMethod: 'frame',
+          method: 'I2V',
+          preferOmni: false,
+          qualityTierOverride: veoActionTier,
+          duration: veoDur,
+          motionClass,
+          archetype: 'hero_action_veo_f2v',
+          bookendRecommended: true,
+          reason: `Auto · Action F2V (Veo 3.1 ${tierLabel} ${veoDur}s — add End Frame for Bookend)`,
+        }
+      }
       return {
         resolvedSourceMethod: 'frame',
         method: 'I2V',
@@ -348,14 +474,17 @@ export function resolveShotClipRoute(
         reason: `Auto · Action F2V (Veo 3.1 ${tierLabel} 6s — add End Frame for Bookend)`,
       }
     }
-    // No start frame yet: keep kinetic shots tight (6s) and nudge bookend frame generation
+    // No start frame yet: keep kinetic shots tight (6s) by default unless user explicitly chose a duration
     const fallbackMethod: Exclude<VideoGenerationMethod, 'AUTO'> =
       input.refCount > 0 ? 'REF' : 'T2V'
+    const fallbackDuration: VeoClipDuration = hasExplicitDuration
+      ? snapOmniDuration(input.requestedDuration, MAX_OMNI_VIDEO_CLIP_SECONDS, fallbackMethod)
+      : 6
     return {
       resolvedSourceMethod: fallbackMethod === 'REF' ? 'reference' : 'frame',
       method: fallbackMethod,
       preferOmni: true,
-      duration: 6,
+      duration: fallbackDuration,
       motionClass,
       archetype: 'hero_action_veo_f2v',
       bookendRecommended: true,

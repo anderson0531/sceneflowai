@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import {
   ArrowLeftRight,
@@ -8,14 +8,18 @@ import {
   ChevronDown,
   ChevronRight,
   Clapperboard,
+  Clock,
   Copy,
   ImageOff,
+  Layers,
   Loader2,
   Play,
   RotateCcw,
   Save,
+  ShieldCheck,
   Sparkles,
   Wand2,
+  X,
 } from 'lucide-react'
 import { toast } from 'sonner'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
@@ -153,7 +157,7 @@ export interface BeatDirectorDialogProps {
 }
 
 type ReferenceTab = 'cast' | 'locations' | 'objects'
-type DirectorModeTab = 'direct' | 'refine'
+type DirectorModeTab = 'direct' | 'references' | 'refine'
 
 function appendRefinementChip(current: string, addition: string): string {
   const trimmed = current.trim()
@@ -162,16 +166,25 @@ function appendRefinementChip(current: string, addition: string): string {
   return `${trimmed.replace(/[. ]*$/, '')}. ${addition}`
 }
 
-function StillMark({ imageUrl }: { imageUrl?: string }) {
+function StillMark({
+  imageUrl,
+  size = 'md',
+}: {
+  imageUrl?: string
+  size?: 'sm' | 'md'
+}) {
+  const cls = size === 'sm' ? 'h-5 w-5 rounded' : 'h-8 w-8 rounded'
   if (imageUrl) {
     return (
       // eslint-disable-next-line @next/next/no-img-element
-      <img src={imageUrl} alt="" className="h-8 w-8 shrink-0 rounded object-cover bg-slate-800" />
+      <img src={imageUrl} alt="" className={`${cls} shrink-0 object-cover bg-slate-800`} />
     )
   }
   return (
-    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded bg-slate-800 text-slate-500">
-      <ImageOff className="h-3.5 w-3.5" />
+    <span
+      className={`flex ${cls} shrink-0 items-center justify-center bg-slate-800 text-slate-500`}
+    >
+      <ImageOff className={size === 'sm' ? 'h-2.5 w-2.5' : 'h-3.5 w-3.5'} />
     </span>
   )
 }
@@ -184,30 +197,43 @@ const TRANSITION_LABEL: Record<string, string> = {
   MATCH_CUT: 'Match cut',
 }
 
-function previewLines(patch: StillDirectorPatch): Array<{ label: string; value: string }> {
-  const rows: Array<{ label: string; value: string }> = []
-  const add = (label: string, value?: string) => {
-    if (value?.trim()) rows.push({ label, value: value.trim() })
+interface PreviewRow {
+  label: string
+  value: string
+  wide?: boolean
+}
+
+function previewLines(patch: StillDirectorPatch, clipDurationSec?: number): PreviewRow[] {
+  const rows: PreviewRow[] = []
+  const add = (label: string, value?: string, wide = false) => {
+    if (value?.trim()) rows.push({ label, value: value.trim(), wide })
   }
-  add('Frozen moment', patch.frozenMoment || patch.startFrame || patch.actionFraming)
-  add('Start frame', patch.startFrame)
-  add('Clip action (10s)', patch.clipAction)
-  add('End frame', patch.endFrame)
+  const clipActionLabel =
+    typeof clipDurationSec === 'number' && clipDurationSec > 0
+      ? `Clip action (${clipDurationSec}s)`
+      : 'Clip action'
+  add('Frozen moment', patch.frozenMoment || patch.startFrame || patch.actionFraming, true)
+  add('Start frame', patch.startFrame, true)
+  add(clipActionLabel, patch.clipAction, true)
+  add('End frame', patch.endFrame, true)
   add('Shot', patch.shotType)
   add('Angle', patch.cameraAngle)
   add('Movement', patch.cameraMovement)
-  add('Transition', patch.transition ? TRANSITION_LABEL[patch.transition] ?? patch.transition : undefined)
+  add(
+    'Transition',
+    patch.transition ? TRANSITION_LABEL[patch.transition] ?? patch.transition : undefined
+  )
   add('Cast', patch.castInFrame?.join(', '))
-  add('Blocking', patch.blocking)
+  add('Props', patch.keyProps?.join(', '))
+  add('Blocking', patch.blocking, true)
   add('Emotion', patch.emotion)
   add('Gaze', patch.gaze)
   add('Lighting', patch.lightingAccent)
-  add('Props', patch.keyProps?.join(', '))
   add('Interaction', patch.propInteraction)
-  add('Voice direction', patch.voiceDirection)
-  add('Audio', patch.audioCue)
+  add('Voice direction', patch.voiceDirection, true)
+  add('Audio', patch.audioCue, true)
   if (patch.physicalRealism) {
-    add('Physical realism', PHYSICAL_REALISM_PREVIEW_SUMMARY)
+    add('Physical realism', PHYSICAL_REALISM_PREVIEW_SUMMARY, true)
   }
   return rows
 }
@@ -272,6 +298,9 @@ export function BeatDirectorDialog({
   const [physicalRealism, setPhysicalRealism] = useState(
     Boolean(beat.beatDirection?.physicalRealism)
   )
+  const [draftClipDuration, setDraftClipDuration] = useState<number | undefined>(
+    clipDurationSeconds
+  )
   const [allowUnboundReferences, setAllowUnboundReferences] = useState(false)
   const [showCompiledPrompts, setShowCompiledPrompts] = useState(false)
 
@@ -295,43 +324,84 @@ export function BeatDirectorDialog({
 
   const busy = previewing || optimizing || saving || isRefining
 
-  useEffect(() => {
-    if (!open) return
-    const nextInstruction = initialInstruction?.trim()
-      ? initialInstruction
-      : flowDirectorFix && !flowDirectorFix.applied
-        ? flowDirectorFix.instruction
-        : ''
-    setModeTab('direct')
-    setInstruction(nextInstruction)
-    setPreview(initialPatch ?? (flowDirectorFix && !flowDirectorFix.applied ? flowDirectorFix.patch ?? null : null))
-    setSafety(initialSafety || Boolean(beat.beatDirection?.policyCompliance))
-    setPhysicalRealism(Boolean(beat.beatDirection?.physicalRealism))
-    setAllowUnboundReferences(false)
-    setRefineInstruction(nextInstruction)
-    setWorkingFrameUrl(currentFrameImageUrl ?? '')
-    setEditedFrameUrl(null)
-    setShowOriginalCompare(false)
-    setSelectedCharRefKeys(defaultSelectedCharRefKeys ?? fallbackCharRefKeys)
-    setSelectedLocationIds(defaultSelectedLocationIds ?? [])
-    setSelectedPropIds(
-      defaultSelectedPropIds ?? referenceSelection.objectRefIds.filter(Boolean)
-    )
-  }, [
-    open,
-    initialSafety,
-    beat.beatDirection?.policyCompliance,
-    beat.beatDirection?.physicalRealism,
+  // Snapshot latest open-time props in a ref so parent re-renders (background saves,
+  // reference array rebuilds, queue ticks) NEVER wipe an in-progress preview or toggles.
+  const latestHydrationPropsRef = useRef({
     initialInstruction,
     initialPatch,
+    initialSafety,
     flowDirectorFix,
+    policyCompliance: Boolean(beat.beatDirection?.policyCompliance),
+    physicalRealism: Boolean(beat.beatDirection?.physicalRealism),
+    clipDurationSeconds,
     currentFrameImageUrl,
     defaultSelectedCharRefKeys,
     fallbackCharRefKeys,
     defaultSelectedLocationIds,
     defaultSelectedPropIds,
-    referenceSelection.objectRefIds,
-  ])
+    objectRefIds: referenceSelection.objectRefIds,
+  })
+  latestHydrationPropsRef.current = {
+    initialInstruction,
+    initialPatch,
+    initialSafety,
+    flowDirectorFix,
+    policyCompliance: Boolean(beat.beatDirection?.policyCompliance),
+    physicalRealism: Boolean(beat.beatDirection?.physicalRealism),
+    clipDurationSeconds,
+    currentFrameImageUrl,
+    defaultSelectedCharRefKeys,
+    fallbackCharRefKeys,
+    defaultSelectedLocationIds,
+    defaultSelectedPropIds,
+    objectRefIds: referenceSelection.objectRefIds,
+  }
+
+  // Only initialize draft state when transitioning closed -> open, or switching to another beat.
+  const initializedSessionBeatRef = useRef<string | null>(null)
+  useEffect(() => {
+    if (!open) {
+      initializedSessionBeatRef.current = null
+      return
+    }
+    if (initializedSessionBeatRef.current === beat.beatId) {
+      return
+    }
+    initializedSessionBeatRef.current = beat.beatId
+    const props = latestHydrationPropsRef.current
+    const nextInstruction = props.initialInstruction?.trim()
+      ? props.initialInstruction
+      : props.flowDirectorFix && !props.flowDirectorFix.applied
+        ? props.flowDirectorFix.instruction
+        : ''
+    setModeTab('direct')
+    setInstruction(nextInstruction)
+    setPreview(
+      props.initialPatch ??
+        (props.flowDirectorFix && !props.flowDirectorFix.applied
+          ? props.flowDirectorFix.patch ?? null
+          : null)
+    )
+    setSafety(props.initialSafety || props.policyCompliance)
+    setPhysicalRealism(props.physicalRealism)
+    setDraftClipDuration(props.clipDurationSeconds)
+    setAllowUnboundReferences(false)
+    setRefineInstruction(nextInstruction)
+    setWorkingFrameUrl(props.currentFrameImageUrl ?? '')
+    setEditedFrameUrl(null)
+    setShowOriginalCompare(false)
+    setSelectedCharRefKeys(props.defaultSelectedCharRefKeys ?? props.fallbackCharRefKeys)
+    setSelectedLocationIds(props.defaultSelectedLocationIds ?? [])
+    setSelectedPropIds(props.defaultSelectedPropIds ?? props.objectRefIds.filter(Boolean))
+  }, [open, beat.beatId])
+
+  // If clipDurationSeconds finishes hydrating after open while draftClipDuration is unset, adopt it once.
+  useEffect(() => {
+    if (open && draftClipDuration === undefined && clipDurationSeconds !== undefined) {
+      setDraftClipDuration(clipDurationSeconds)
+    }
+  }, [open, draftClipDuration, clipDurationSeconds])
+
   const [query, setQuery] = useState('')
   const [scope, setScope] = useState<LibrarySceneFilter>(sceneNumber)
   const [tab, setTab] = useState<ReferenceTab>('cast')
@@ -426,6 +496,10 @@ export function BeatDirectorDialog({
   const connectedObjects = objectReferences.filter((object) =>
     referenceSelection.objectRefIds.includes(object.id)
   )
+  const connectedReferenceCount =
+    cast.length + (selectedLocation ? 1 : 0) + connectedObjects.length
+
+  const effectiveClipDuration = draftClipDuration ?? clipDurationSeconds
   const displayedPreview = useMemo(() => {
     if (!preview) return null
     let next = safety ? applyPolicyComplianceToPatch(preview) : preview
@@ -437,10 +511,44 @@ export function BeatDirectorDialog({
     }
     return next
   }, [preview, safety, physicalRealism])
-  const lines = displayedPreview ? previewLines(displayedPreview) : []
-  const hasUnsavedToggleChange =
-    safety !== Boolean(beat.beatDirection?.policyCompliance) ||
-    physicalRealism !== Boolean(beat.beatDirection?.physicalRealism)
+  const lines = displayedPreview ? previewLines(displayedPreview, effectiveClipDuration) : []
+
+  const savedSafety = Boolean(beat.beatDirection?.policyCompliance)
+  const savedPhysicalRealism = Boolean(beat.beatDirection?.physicalRealism)
+  const hasUnsavedToggleChange = safety !== savedSafety || physicalRealism !== savedPhysicalRealism
+  const hasUnsavedDurationChange = Boolean(
+    onChangeClipDuration &&
+      draftClipDuration !== undefined &&
+      draftClipDuration !== clipDurationSeconds
+  )
+  const hasPendingDirectionPreview = lines.length > 0
+  const hasPendingChanges =
+    hasPendingDirectionPreview || hasUnsavedToggleChange || hasUnsavedDurationChange
+
+  const pendingChangeSummary = useMemo(() => {
+    const items: string[] = []
+    if (hasUnsavedDurationChange && draftClipDuration !== undefined) {
+      items.push(`Duration (${draftClipDuration}s)`)
+    }
+    if (physicalRealism !== savedPhysicalRealism) {
+      items.push(physicalRealism ? 'Physical realism on' : 'Physical realism off')
+    }
+    if (safety !== savedSafety) {
+      items.push(safety ? 'Safety on' : 'Safety off')
+    }
+    if (hasPendingDirectionPreview) {
+      items.push('Direction preview')
+    }
+    return items
+  }, [
+    hasUnsavedDurationChange,
+    draftClipDuration,
+    physicalRealism,
+    savedPhysicalRealism,
+    safety,
+    savedSafety,
+    hasPendingDirectionPreview,
+  ])
 
   const surfaceBadgeLabel =
     targetSurface === 'action-start'
@@ -469,10 +577,16 @@ export function BeatDirectorDialog({
           ? 'Shoot End Frame'
           : 'Shoot Still'
 
+  const commitPendingDuration = () => {
+    if (hasUnsavedDurationChange && draftClipDuration !== undefined && onChangeClipDuration) {
+      onChangeClipDuration(draftClipDuration)
+    }
+  }
+
   const previewDirection = async () => {
     const note = instruction.trim()
     if (!note && !safety && !physicalRealism) {
-      toast.error('Write or dictate a direction note first.')
+      toast.error('Write or dictate a direction note first, or click Optimize.')
       return
     }
     if (!projectId) {
@@ -538,32 +652,6 @@ export function BeatDirectorDialog({
     }
   }
 
-  const saveDirection = async (andGenerate = false) => {
-    if (!preview || saving) return
-    setSaving(true)
-    const patchToSaveBase = safety ? applyPolicyComplianceToPatch(preview) : preview
-    const patchToSave = physicalRealism
-      ? applyPhysicalRealismToPatch(patchToSaveBase)
-      : patchToSaveBase
-    setInstruction('')
-    setPreview(null)
-    onOpenChange(false)
-    try {
-      await onSaveDirection(patchToSave, {
-        allowUnboundReferences,
-        policyCompliance: safety,
-        physicalRealism,
-      })
-      if (andGenerate && onSaveAndGenerate) {
-        await onSaveAndGenerate()
-      }
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Failed to save direction')
-    } finally {
-      setSaving(false)
-    }
-  }
-
   const buildCurrentDirectionPatch = (): StillDirectorPatch => {
     const d = beat.beatDirection
     let currentPatch: StillDirectorPatch = {
@@ -594,44 +682,83 @@ export function BeatDirectorDialog({
     return currentPatch
   }
 
-  const saveOptionTogglesOnly = async () => {
-    if (!hasUnsavedToggleChange || saving) return
+  const saveDirection = async (andGenerate = false) => {
+    if (!preview || saving) return
     setSaving(true)
+    const patchToSaveBase = safety ? applyPolicyComplianceToPatch(preview) : preview
+    const patchToSave = physicalRealism
+      ? applyPhysicalRealismToPatch(patchToSaveBase)
+      : patchToSaveBase
+    const durationChanged = hasUnsavedDurationChange
+    const nextDuration = draftClipDuration
+    commitPendingDuration()
+    setInstruction('')
+    setPreview(null)
     onOpenChange(false)
     try {
-      await onSaveDirection(buildCurrentDirectionPatch(), {
+      await onSaveDirection(patchToSave, {
         allowUnboundReferences,
         policyCompliance: safety,
         physicalRealism,
       })
+      if (!andGenerate) {
+        toast.success(
+          durationChanged && nextDuration !== undefined
+            ? `Shot direction & ${nextDuration}s duration saved`
+            : 'Shot direction saved'
+        )
+      }
+      if (andGenerate && onSaveAndGenerate) {
+        await onSaveAndGenerate()
+      }
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Failed to save shot options')
+      toast.error(error instanceof Error ? error.message : 'Failed to save direction')
     } finally {
       setSaving(false)
     }
   }
 
-  const applySafetyAndDirectGenerate = async () => {
-    if (!onSaveAndGenerate || saving) return
-    const currentPolicy = Boolean(beat.beatDirection?.policyCompliance)
-    const currentRealism = Boolean(beat.beatDirection?.physicalRealism)
+  const saveSettingsOrDirection = async (andGenerate = false) => {
+    if (saving) return
+    if (preview) {
+      await saveDirection(andGenerate)
+      return
+    }
+    const durationChanged = hasUnsavedDurationChange
+    const toggleChanged = hasUnsavedToggleChange
+    const nextDuration = draftClipDuration
+    if (!durationChanged && !toggleChanged && !andGenerate) {
+      onOpenChange(false)
+      return
+    }
+    setSaving(true)
+    commitPendingDuration()
     onOpenChange(false)
-    if (safety !== currentPolicy || physicalRealism !== currentRealism) {
-      setSaving(true)
-      try {
+    try {
+      if (toggleChanged) {
         await onSaveDirection(buildCurrentDirectionPatch(), {
           allowUnboundReferences,
           policyCompliance: safety,
           physicalRealism,
         })
-      } catch (error) {
-        toast.error(error instanceof Error ? error.message : 'Failed to apply shot options')
-        setSaving(false)
-        return
       }
+      if (!andGenerate) {
+        if (toggleChanged && durationChanged && nextDuration !== undefined) {
+          toast.success(`Shot options & ${nextDuration}s duration saved`)
+        } else if (toggleChanged) {
+          toast.success('Shot options saved')
+        } else if (durationChanged && nextDuration !== undefined) {
+          toast.success(`Clip duration set to ${nextDuration}s`)
+        }
+      }
+      if (andGenerate && onSaveAndGenerate) {
+        await onSaveAndGenerate()
+      }
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Failed to save shot settings')
+    } finally {
       setSaving(false)
     }
-    await onSaveAndGenerate()
   }
 
   const refineChips = useMemo(
@@ -779,29 +906,42 @@ export function BeatDirectorDialog({
     }
   }
 
+  const primaryRenderCtaLabel = hasPendingDirectionPreview
+    ? saveAndGenerateLabel
+    : safety && !savedSafety
+      ? `Apply Safety & ${directGenerateLabel}`
+      : physicalRealism && !savedPhysicalRealism
+        ? `Apply Realism & ${directGenerateLabel}`
+        : hasPendingChanges
+          ? saveAndGenerateLabel
+          : directGenerateLabel
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="flex w-[min(50rem,calc(100vw-2rem))] max-w-none min-w-0 max-h-[90vh] flex-col gap-3 overflow-x-hidden overflow-y-auto bg-slate-900 border-slate-700 text-slate-100">
-        <div className="flex flex-wrap items-center justify-between gap-2 pr-6">
-          <DialogTitle className="flex min-w-0 items-center gap-2 break-words text-base font-semibold text-white">
-            <Clapperboard className="h-4 w-4 shrink-0 text-teal-400" />
-            Shot Director · Scene {sceneNumber} · Shot {beat.sequenceIndex + 1}
-          </DialogTitle>
-          <span className="rounded-full border border-teal-500/40 bg-teal-500/10 px-2 py-0.5 text-[10px] font-medium text-teal-200">
-            {surfaceBadgeLabel}
-          </span>
-        </div>
-        <DialogDescription className="min-w-0 break-words text-sm text-slate-400">
-          {modeTab === 'refine'
-            ? 'Make precise pixel-conditioned adjustments to the current rendered frame while preserving composition, framing, and pose — no slot-machine re-roll.'
-            : 'Speak or type how this shot should be directed and preview it, or click Optimize to auto-generate intelligent direction. Saving updates audio, still, and clip prompts together.'}
-        </DialogDescription>
+      <DialogContent className="flex w-[min(48rem,calc(100vw-2rem))] max-w-none min-w-0 max-h-[88vh] flex-col gap-0 overflow-hidden bg-slate-900 border-slate-700/90 p-0 text-slate-100">
+        {/* ── Fixed Header & Mode Tabs ── */}
+        <div className="shrink-0 space-y-3 border-b border-slate-800/90 bg-slate-900/95 px-5 pt-4 pb-3">
+          <div className="flex flex-wrap items-center justify-between gap-2 pr-7">
+            <DialogTitle className="flex min-w-0 items-center gap-2 break-words text-base font-semibold text-white">
+              <Clapperboard className="h-4 w-4 shrink-0 text-teal-400" />
+              Shot Director · Scene {sceneNumber} · Shot {beat.sequenceIndex + 1}
+            </DialogTitle>
+            <span className="rounded-full border border-teal-500/40 bg-teal-500/10 px-2.5 py-0.5 text-[10px] font-medium text-teal-200">
+              {surfaceBadgeLabel}
+            </span>
+          </div>
+          <DialogDescription className="min-w-0 break-words text-xs text-slate-400">
+            {modeTab === 'refine'
+              ? 'Make precise pixel-conditioned adjustments to the current rendered frame while preserving composition, framing, and pose — no slot-machine re-roll.'
+              : modeTab === 'references'
+                ? 'Connect or adjust cast, wardrobe, location, and prop continuity references for this shot.'
+                : 'Adjust shot settings or preview an AI direction rewrite. Audio direction, still direction, and clip direction update with the save.'}
+          </DialogDescription>
 
-        {canRefineCurrentFrame && (
           <div
             role="tablist"
             aria-label="Shot Director mode"
-            className="inline-flex w-fit items-center gap-1 rounded-lg border border-slate-700/80 bg-slate-950/80 p-1"
+            className="inline-flex w-fit flex-wrap items-center gap-1 rounded-lg border border-slate-700/80 bg-slate-950/80 p-1"
           >
             <button
               type="button"
@@ -820,727 +960,962 @@ export function BeatDirectorDialog({
             <button
               type="button"
               role="tab"
-              aria-selected={modeTab === 'refine'}
-              onClick={() => setModeTab('refine')}
+              aria-selected={modeTab === 'references'}
+              onClick={() => setModeTab('references')}
               className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition-colors ${
-                modeTab === 'refine'
-                  ? 'bg-purple-600/90 text-white shadow-sm'
+                modeTab === 'references'
+                  ? 'bg-slate-700 text-white shadow-sm'
                   : 'text-slate-300 hover:bg-slate-800 hover:text-white'
               }`}
             >
-              <Wand2 className="h-3.5 w-3.5" />
-              Refine Current Frame
+              <Layers className="h-3.5 w-3.5" />
+              References
+              <span className="rounded-full bg-slate-950/70 px-1.5 py-0.5 text-[10px] leading-none tabular-nums text-slate-300">
+                {connectedReferenceCount}
+              </span>
             </button>
-          </div>
-        )}
-
-        {modeTab === 'refine' && canRefineCurrentFrame ? (
-          <div className="min-w-0 space-y-3">
-            <div className="relative mx-auto w-full max-w-xl overflow-hidden rounded-lg border border-slate-700 bg-black aspect-video">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={
-                  showOriginalCompare
-                    ? (currentFrameImageUrl ?? '')
-                    : (editedFrameUrl || workingFrameUrl || currentFrameImageUrl || '')
-                }
-                alt="Frame preview"
-                className="h-full w-full object-contain"
-              />
-              <span className="absolute left-2 top-2 rounded bg-black/70 px-2 py-0.5 text-[10px] font-medium text-slate-200">
-                {showOriginalCompare
-                  ? 'Original Frame'
-                  : editedFrameUrl
-                    ? 'Refined Preview'
-                    : 'Current Frame'}
-              </span>
-              {editedFrameUrl && (
-                <div className="absolute right-2 top-2 flex items-center gap-1.5">
-                  <button
-                    type="button"
-                    onClick={() => setShowOriginalCompare((prev) => !prev)}
-                    className="inline-flex items-center gap-1 rounded bg-black/75 px-2 py-1 text-[10px] font-medium text-white hover:bg-black/90"
-                  >
-                    <ArrowLeftRight className="h-3 w-3" />
-                    {showOriginalCompare ? 'Show Refined' : 'Compare Original'}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setEditedFrameUrl(null)
-                      setWorkingFrameUrl(currentFrameImageUrl ?? '')
-                      setShowOriginalCompare(false)
-                    }}
-                    className="inline-flex items-center gap-1 rounded bg-black/75 px-2 py-1 text-[10px] font-medium text-slate-200 hover:bg-black/90"
-                  >
-                    <RotateCcw className="h-3 w-3" />
-                    Reset
-                  </button>
-                </div>
-              )}
-              {isRefining && (
-                <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-black/70">
-                  <Loader2 className="h-7 w-7 animate-spin text-purple-400" />
-                  <span className="text-xs text-slate-200">Applying surgical frame refinement…</span>
-                </div>
-              )}
-            </div>
-
-            <div className="flex flex-wrap gap-1.5">
-              {refineChips.map((chip) => (
-                <button
-                  key={chip.id}
-                  type="button"
-                  disabled={readOnly || busy}
-                  onClick={() =>
-                    setRefineInstruction((prev) => appendRefinementChip(prev, chip.text))
-                  }
-                  className="rounded-full border border-slate-700 bg-slate-800/80 px-2.5 py-1 text-[11px] text-slate-200 hover:border-purple-500/60 hover:bg-purple-950/30 disabled:opacity-50"
-                >
-                  + {chip.label}
-                </button>
-              ))}
-            </div>
-
-            {flowDirectorFix && !flowDirectorFix.applied && refineInstruction.trim() && (
-              <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-amber-500/35 bg-amber-950/25 px-2.5 py-1.5 text-[11px] text-amber-100">
-                <span>
-                  Pre-populated from FlowDirector (Shot #{flowDirectorFix.shotNumber} · Score{' '}
-                  {flowDirectorFix.score}/100)
-                </span>
-                <button
-                  type="button"
-                  onClick={() => setRefineInstruction('')}
-                  className="text-[10px] font-medium text-amber-300 hover:text-amber-200 underline"
-                >
-                  Clear
-                </button>
-              </div>
-            )}
-
-            <label className="flex min-w-0 flex-col gap-1 text-xs">
-              <span className="text-[10px] uppercase text-slate-500">
-                Surgical adjustment instruction (spoken or typed)
-              </span>
-              <DictationTextarea
-                value={refineInstruction}
-                onChange={setRefineInstruction}
-                rows={3}
-                disabled={readOnly || busy}
-                placeholder="e.g., Remove the extra coffee cup on the desk, or soften the rim light on her shoulder while keeping everything else identical."
-                className="min-w-0"
-              />
-            </label>
-
-            <div className="flex flex-wrap items-center gap-2">
+            {canRefineCurrentFrame && (
               <button
                 type="button"
-                disabled={readOnly || busy || !refineInstruction.trim()}
-                onClick={() => void runFrameRefinement()}
-                className="inline-flex items-center gap-1.5 rounded bg-purple-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-purple-500 disabled:opacity-50"
+                role="tab"
+                aria-selected={modeTab === 'refine'}
+                onClick={() => setModeTab('refine')}
+                className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition-colors ${
+                  modeTab === 'refine'
+                    ? 'bg-purple-600/90 text-white shadow-sm'
+                    : 'text-slate-300 hover:bg-slate-800 hover:text-white'
+                }`}
               >
-                {isRefining ? (
-                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                ) : (
-                  <Wand2 className="h-3.5 w-3.5" />
-                )}
-                {editedFrameUrl ? 'Refine Further' : 'Apply Refinement'}
+                <Wand2 className="h-3.5 w-3.5" />
+                Refine Current Frame
               </button>
-              {editedFrameUrl && (
-                <button
-                  type="button"
-                  disabled={readOnly || busy}
-                  onClick={() => void saveRefinedFrame()}
-                  className="inline-flex items-center gap-1.5 rounded bg-emerald-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-emerald-500 disabled:opacity-50"
-                >
-                  {saving ? (
-                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                  ) : (
-                    <Save className="h-3.5 w-3.5" />
-                  )}
-                  Save Refined Frame
-                </button>
-              )}
-            </div>
-          </div>
-        ) : (
-          <>
-            {onChangeClipDuration && clipDurationOptions && clipDurationOptions.length > 0 && (
-              <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-slate-800 bg-slate-950/60 px-3 py-2">
-                <span className="text-[11px] font-medium text-slate-300">Clip duration</span>
-                <div className="inline-flex items-center gap-1">
-                  {clipDurationOptions.map((sec) => {
-                    const active = clipDurationSeconds === sec
-                    return (
-                      <button
-                        key={sec}
-                        type="button"
-                        disabled={readOnly || busy}
-                        onClick={() => onChangeClipDuration(sec)}
-                        className={`rounded px-2 py-0.5 text-xs font-medium tabular-nums transition-colors ${
-                          active
-                            ? 'bg-indigo-600 text-white'
-                            : 'border border-slate-700 bg-slate-900 text-slate-300 hover:border-slate-500'
-                        }`}
-                      >
-                        {sec}s
-                      </button>
-                    )
-                  })}
-                </div>
-              </div>
-            )}
-
-            {flowDirectorFix && !flowDirectorFix.applied && instruction.trim() && (
-              <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-amber-500/35 bg-amber-950/25 px-2.5 py-1.5 text-[11px] text-amber-100">
-                <span>
-                  Pre-populated from FlowDirector (Shot #{flowDirectorFix.shotNumber} · Score{' '}
-                  {flowDirectorFix.score}/100) — click Preview direction or Optimize to generate updated prompts.
-                </span>
-                <button
-                  type="button"
-                  onClick={() => setInstruction('')}
-                  className="text-[10px] font-medium text-amber-300 hover:text-amber-200 underline"
-                >
-                  Clear
-                </button>
-              </div>
-            )}
-
-            <label className="flex min-w-0 flex-col gap-1 text-xs">
-              <span className="text-[10px] uppercase text-slate-500">Direction note</span>
-              <DictationTextarea
-                value={instruction}
-                onChange={setInstruction}
-                rows={4}
-                disabled={readOnly || busy}
-                placeholder="Describe the shot, action, camera framing, or change you want, or click Optimize below."
-                className="min-w-0"
-              />
-            </label>
-            <div className="flex flex-wrap items-center gap-4">
-              <TooltipProvider>
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <label className="inline-flex w-fit cursor-pointer items-center gap-2 text-xs text-slate-300">
-                      <Checkbox
-                        checked={safety}
-                        onCheckedChange={(checked) => setSafety(checked === true)}
-                        disabled={readOnly || busy}
-                      />
-                      {t('safetyOption')}
-                    </label>
-                  </TooltipTrigger>
-                  <TooltipContent className="max-w-xs">{t('safetyOptionTooltip')}</TooltipContent>
-                </Tooltip>
-              </TooltipProvider>
-              <TooltipProvider>
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <label className="inline-flex w-fit cursor-pointer items-center gap-2 text-xs text-slate-300">
-                      <Checkbox
-                        checked={physicalRealism}
-                        onCheckedChange={(checked) => setPhysicalRealism(checked === true)}
-                        disabled={readOnly || busy}
-                      />
-                      {t('realismOption')}
-                    </label>
-                  </TooltipTrigger>
-                  <TooltipContent className="max-w-xs">{t('realismOptionTooltip')}</TooltipContent>
-                </Tooltip>
-              </TooltipProvider>
-              <TooltipProvider>
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <label className="inline-flex w-fit cursor-pointer items-center gap-2 text-xs text-slate-300">
-                      <Checkbox
-                        checked={allowUnboundReferences}
-                        onCheckedChange={(checked) => setAllowUnboundReferences(checked === true)}
-                        disabled={readOnly || busy}
-                      />
-                      Optimize beyond current continuity references
-                    </label>
-                  </TooltipTrigger>
-                  <TooltipContent className="max-w-xs">
-                    By default, Shot Direction stays aligned with this shot&apos;s connected Cast,
-                    Wardrobe, Location, and Props. Check this only when you intentionally want the
-                    director to introduce new continuity references or state changes.
-                  </TooltipContent>
-                </Tooltip>
-              </TooltipProvider>
-            </div>
-            {safety && <p className="text-[11px] text-slate-500">{t('safetyHint')}</p>}
-            {physicalRealism && <p className="text-[11px] text-emerald-300/80">{t('realismHint')}</p>}
-
-            <div className="flex flex-wrap items-center gap-2">
-              <button
-                type="button"
-                className="inline-flex w-fit items-center gap-1 rounded border border-teal-800/80 px-3 py-1.5 text-xs text-teal-100 hover:bg-teal-950/40 disabled:opacity-50"
-                disabled={readOnly || busy}
-                onClick={() => void previewDirection()}
-              >
-                {previewing ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}
-                Preview direction
-              </button>
-              <button
-                type="button"
-                className="inline-flex w-fit items-center gap-1 rounded border border-amber-700/80 bg-amber-950/30 px-3 py-1.5 text-xs text-amber-100 hover:bg-amber-900/40 disabled:opacity-50"
-                disabled={readOnly || busy}
-                onClick={() => void optimizeDirection()}
-                title="Auto-generate an optimized direction preview for this shot without typing a note"
-              >
-                {optimizing ? (
-                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                ) : (
-                  <Sparkles className="h-3.5 w-3.5 text-amber-400" />
-                )}
-                Optimize
-              </button>
-              {lines.length === 0 && hasUnsavedToggleChange && (
-                <button
-                  type="button"
-                  className="inline-flex w-fit items-center gap-1.5 rounded border border-emerald-600/70 bg-emerald-950/40 px-3 py-1.5 text-xs font-medium text-emerald-100 hover:bg-emerald-900/40 disabled:opacity-50"
-                  disabled={readOnly || busy}
-                  onClick={() => void saveOptionTogglesOnly()}
-                >
-                  {saving ? (
-                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                  ) : (
-                    <Save className="h-3.5 w-3.5" />
-                  )}
-                  Save options
-                </button>
-              )}
-              {onSaveAndGenerate && lines.length === 0 && (
-                <button
-                  type="button"
-                  className="inline-flex w-fit items-center gap-1.5 rounded border border-indigo-500/60 bg-indigo-950/40 px-3 py-1.5 text-xs font-medium text-indigo-100 hover:bg-indigo-900/50 disabled:opacity-50"
-                  disabled={readOnly || busy}
-                  title="Generate using the currently connected cast, wardrobe, location, and prop references"
-                  onClick={() => void applySafetyAndDirectGenerate()}
-                >
-                  <Play className="h-3 w-3 fill-current" />
-                  {safety && !beat.beatDirection?.policyCompliance
-                    ? `Apply Safety & ${directGenerateLabel}`
-                    : physicalRealism && !beat.beatDirection?.physicalRealism
-                      ? `Apply Realism & ${directGenerateLabel}`
-                      : directGenerateLabel}
-                </button>
-              )}
-            </div>
-
-            {lines.length > 0 && (
-              <div className="min-w-0 space-y-1 rounded border border-slate-700 bg-slate-950/70 p-3">
-                <p className="text-[10px] uppercase tracking-wide text-slate-500">
-                  {safety ? t('safetyPreview') : 'Direction preview'}
-                </p>
-                {lines.map((row) => (
-                  <p key={row.label} className="break-words text-xs text-slate-200">
-                    <span className="text-slate-500">{row.label}. </span>
-                    {row.value}
-                  </p>
-                ))}
-                <div className="mt-2 flex flex-wrap items-center gap-2 pt-1">
-                  <button
-                    type="button"
-                    className="inline-flex items-center gap-1.5 rounded bg-teal-700 px-3 py-1.5 text-xs text-white hover:bg-teal-600 disabled:opacity-50"
-                    disabled={readOnly || busy}
-                    onClick={() => void saveDirection(false)}
-                  >
-                    {saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}
-                    {saving ? 'Updating prompts…' : 'Save direction'}
-                  </button>
-                  {onSaveAndGenerate && (
-                    <button
-                      type="button"
-                      className="inline-flex items-center gap-1.5 rounded bg-indigo-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-indigo-500 disabled:opacity-50"
-                      disabled={readOnly || busy}
-                      onClick={() => void saveDirection(true)}
-                    >
-                      {saving ? (
-                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                      ) : (
-                        <Play className="h-3 w-3 fill-current" />
-                      )}
-                      {saveAndGenerateLabel}
-                    </button>
-                  )}
-                </div>
-              </div>
-            )}
-
-            {(compiledStillPrompt?.trim() || compiledClipPrompt?.trim()) && (
-              <div className="min-w-0 rounded border border-slate-800 bg-slate-950/50 px-3 py-2">
-                <button
-                  type="button"
-                  onClick={() => setShowCompiledPrompts((prev) => !prev)}
-                  className="flex w-full items-center justify-between text-left text-[10px] font-semibold uppercase tracking-wide text-slate-400 hover:text-slate-200"
-                >
-                  <span className="inline-flex items-center gap-1">
-                    {showCompiledPrompts ? (
-                      <ChevronDown className="h-3.5 w-3.5" />
-                    ) : (
-                      <ChevronRight className="h-3.5 w-3.5" />
-                    )}
-                    Active compiled prompts (Still &amp; Clip)
-                  </span>
-                  <span className="text-[10px] font-normal normal-case text-slate-500">
-                    Auto-derived from Shot Direction
-                  </span>
-                </button>
-                {showCompiledPrompts && (
-                  <div className="mt-2 space-y-2 border-t border-slate-800/80 pt-2">
-                    {compiledStillPrompt?.trim() && (
-                      <div className="space-y-1">
-                        <div className="flex items-center justify-between">
-                          <span className="text-[10px] font-semibold uppercase text-cyan-300">
-                            Still Prompt
-                          </span>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              void navigator.clipboard
-                                .writeText(compiledStillPrompt.trim())
-                                .then(() => toast.success('Still prompt copied'))
-                            }}
-                            className="inline-flex items-center gap-1 rounded border border-slate-700 px-1.5 py-0.5 text-[10px] text-slate-300 hover:bg-slate-800"
-                          >
-                            <Copy className="h-2.5 w-2.5" />
-                            Copy
-                          </button>
-                        </div>
-                        <p className="text-xs leading-relaxed text-slate-300">
-                          {compiledStillPrompt.trim()}
-                        </p>
-                      </div>
-                    )}
-                    {compiledClipPrompt?.trim() && (
-                      <div className="space-y-1">
-                        <div className="flex items-center justify-between">
-                          <span className="text-[10px] font-semibold uppercase text-sky-300">
-                            Clip Prompt
-                          </span>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              void navigator.clipboard
-                                .writeText(compiledClipPrompt.trim())
-                                .then(() => toast.success('Clip prompt copied'))
-                            }}
-                            className="inline-flex items-center gap-1 rounded border border-slate-700 px-1.5 py-0.5 text-[10px] text-slate-300 hover:bg-slate-800"
-                          >
-                            <Copy className="h-2.5 w-2.5" />
-                            Copy
-                          </button>
-                        </div>
-                        <p className="text-xs leading-relaxed text-slate-300">
-                          {compiledClipPrompt.trim()}
-                        </p>
-                      </div>
-                    )}
-                  </div>
-                )}
-              </div>
-            )}
-          </>
-        )}
-
-        <div className="min-w-0 space-y-2">
-          <p className="text-[10px] uppercase tracking-wide text-slate-500">Connected references</p>
-          <div className="flex min-w-0 flex-wrap gap-2">
-            {cast.map((character) => {
-              const wardrobes = character.wardrobes ?? []
-              const explicitWardrobeId = resolveExplicitWardrobeId(character)
-              const sceneDefaultWardrobe = resolveSceneDefaultWardrobe(character)
-              const activeWardrobe = resolveEffectiveWardrobe(character)
-              const thumbUrl = resolveCharacterThumbUrl(character)
-              return (
-                <span
-                  key={character.id || character.name}
-                  className="flex max-w-full flex-wrap items-center gap-2 rounded-md border border-slate-700 bg-slate-800/60 px-2 py-1 text-xs"
-                >
-                  <StillMark imageUrl={thumbUrl} />
-                  <span className="truncate font-medium text-slate-100">{character.name}</span>
-                  {wardrobes.length > 0 && onSelectCharacterWardrobe && !readOnly ? (
-                    <select
-                      aria-label={`Wardrobe for ${character.name}`}
-                      title={
-                        activeWardrobe?.description
-                          ? `${activeWardrobe.name}: ${activeWardrobe.description}`
-                          : activeWardrobe?.name || `Select wardrobe for ${character.name}`
-                      }
-                      className="max-w-[200px] rounded border border-violet-500/40 bg-slate-950 px-1.5 py-0.5 text-[11px] text-violet-100 focus:border-violet-400 focus:outline-none"
-                      value={explicitWardrobeId}
-                      onChange={(event) => {
-                        const nextWardrobeId = event.target.value || null
-                        onSelectCharacterWardrobe(character, nextWardrobeId)
-                      }}
-                    >
-                      <option value="">
-                        {sceneDefaultWardrobe
-                          ? `Scene default (${sceneDefaultWardrobe.name})`
-                          : 'Scene default'}
-                      </option>
-                      {wardrobes.map((wardrobe) => (
-                        <option key={wardrobe.id} value={wardrobe.id}>
-                          {wardrobe.name}
-                        </option>
-                      ))}
-                    </select>
-                  ) : activeWardrobe?.name ? (
-                    <span className="truncate rounded bg-violet-950/60 px-1.5 py-0.5 text-[10px] text-violet-200">
-                      {activeWardrobe.name}
-                    </span>
-                  ) : null}
-                </span>
-              )
-            })}
-            {selectedLocation && (
-              <span className="flex max-w-full items-center gap-2 rounded-md border border-slate-700 bg-slate-800/60 px-2 py-1 text-xs">
-                <StillMark imageUrl={selectedLocation.imageUrl} />
-                <span className="truncate">{selectedLocation.location || selectedLocation.name}</span>
-              </span>
-            )}
-            {connectedObjects.map((object) => (
-              <span
-                key={object.id}
-                className="flex max-w-full items-center gap-2 rounded-md border border-teal-800/70 bg-slate-800/60 px-2 py-1 text-xs"
-              >
-                <StillMark imageUrl={object.imageUrl} />
-                <span className="truncate">{object.name}</span>
-              </span>
-            ))}
-            {cast.length === 0 && !selectedLocation && connectedObjects.length === 0 && (
-              <p className="text-xs text-slate-500">No references connected to this shot yet.</p>
             )}
           </div>
         </div>
 
-        <div className="min-w-0 space-y-2">
-          <p className="text-[10px] uppercase tracking-wide text-slate-500">Reference library</p>
-          <div className="flex min-w-0 flex-col gap-2 sm:flex-row">
-            <input
-              className="min-w-0 flex-1 rounded border border-slate-700 bg-slate-950 px-2 py-1.5 text-sm"
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-              placeholder="Search cast, wardrobes, locations, and props"
-              disabled={readOnly}
-            />
-            <select
-              className="rounded border border-slate-700 bg-slate-950 px-2 py-1.5 text-sm"
-              value={scope === 'all' || scope === 'unassigned' ? scope : String(scope)}
-              onChange={(event) => {
-                const value = event.target.value
-                if (value === 'all' || value === 'unassigned') setScope(value)
-                else setScope(Number(value))
-              }}
-              disabled={readOnly}
-            >
-              <option value={String(sceneNumber)}>This scene</option>
-              <option value="all">All scenes</option>
-              {sceneOptions
-                .filter((option) => option.sceneNumber !== sceneNumber)
-                .map((option) => (
-                  <option key={option.sceneNumber} value={option.sceneNumber}>
-                    {option.label}
-                  </option>
-                ))}
-              <option value="unassigned">Unassigned</option>
-            </select>
-          </div>
-          <div className="flex gap-1">
-            {([
-              ['cast', 'Cast'],
-              ['locations', 'Locations'],
-              ['objects', 'Props'],
-            ] as const).map(([id, label]) => (
-              <button
-                key={id}
-                type="button"
-                className={`rounded px-2 py-1 text-xs ${
-                  tab === id ? 'bg-slate-700 text-white' : 'text-slate-400 hover:text-slate-200'
-                }`}
-                onClick={() => setTab(id)}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-          <div className="max-h-48 min-w-0 space-y-1 overflow-y-auto overflow-x-hidden rounded border border-slate-800 p-2">
-            {tab === 'cast' &&
-              (visibleCharacters.length === 0 ? (
-                <p className="text-xs text-slate-500">No cast members in this view.</p>
-              ) : (
-                visibleCharacters.map((character) => {
-                  const checked = isCharacterConnected(character)
-                  const wardrobes = character.wardrobes ?? []
-                  const explicitWardrobeId = resolveExplicitWardrobeId(character)
-                  const sceneDefaultWardrobe = resolveSceneDefaultWardrobe(character)
-                  const activeWardrobe = resolveEffectiveWardrobe(character)
-                  const thumbUrl = resolveCharacterThumbUrl(character)
-                  return (
-                    <div
-                      key={character.id || character.name}
-                      className="flex min-w-0 items-center gap-2 text-xs"
+        {/* ── Scrollable Body ── */}
+        <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden px-5 py-4 space-y-4">
+          {modeTab === 'refine' && canRefineCurrentFrame ? (
+            <div className="min-w-0 space-y-3">
+              <div className="relative mx-auto w-full max-w-xl overflow-hidden rounded-lg border border-slate-700 bg-black aspect-video">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={
+                    showOriginalCompare
+                      ? (currentFrameImageUrl ?? '')
+                      : (editedFrameUrl || workingFrameUrl || currentFrameImageUrl || '')
+                  }
+                  alt="Frame preview"
+                  className="h-full w-full object-contain"
+                />
+                <span className="absolute left-2 top-2 rounded bg-black/70 px-2 py-0.5 text-[10px] font-medium text-slate-200">
+                  {showOriginalCompare
+                    ? 'Original Frame'
+                    : editedFrameUrl
+                      ? 'Refined Preview'
+                      : 'Current Frame'}
+                </span>
+                {editedFrameUrl && (
+                  <div className="absolute right-2 top-2 flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => setShowOriginalCompare((prev) => !prev)}
+                      className="inline-flex items-center gap-1 rounded bg-black/75 px-2 py-1 text-[10px] font-medium text-white hover:bg-black/90"
                     >
-                      <input
-                        type="checkbox"
-                        checked={checked}
-                        disabled={readOnly || !onToggleCharacter}
-                        onChange={(event) => {
-                          const nextChecked = event.target.checked
-                          onToggleCharacter?.(character, nextChecked)
-                          setPreview((prev) => {
-                            if (!prev) return prev
-                            const baseCast = Array.isArray(prev.castInFrame)
-                              ? prev.castInFrame
-                              : cast.map((entry) => entry.name)
-                            const nextCast = nextChecked
-                              ? baseCast.some(
-                                  (name) =>
-                                    name.trim().toLowerCase() ===
-                                    character.name.trim().toLowerCase()
-                                )
-                                ? baseCast
-                                : [...baseCast, character.name]
-                              : baseCast.filter(
-                                  (name) =>
-                                    name.trim().toLowerCase() !==
-                                    character.name.trim().toLowerCase()
-                                )
-                            return { ...prev, castInFrame: nextCast }
-                          })
-                        }}
-                      />
-                      <StillMark imageUrl={thumbUrl} />
-                      <div className="min-w-0 flex-1">
-                        <span className="block truncate text-slate-100">{character.name}</span>
-                        {(activeWardrobe?.description || character.defaultWardrobe) && (
-                          <span className="block truncate text-[10px] text-slate-400">
-                            {activeWardrobe?.description || character.defaultWardrobe}
+                      <ArrowLeftRight className="h-3 w-3" />
+                      {showOriginalCompare ? 'Show Refined' : 'Compare Original'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setEditedFrameUrl(null)
+                        setWorkingFrameUrl(currentFrameImageUrl ?? '')
+                        setShowOriginalCompare(false)
+                      }}
+                      className="inline-flex items-center gap-1 rounded bg-black/75 px-2 py-1 text-[10px] font-medium text-slate-200 hover:bg-black/90"
+                    >
+                      <RotateCcw className="h-3 w-3" />
+                      Reset
+                    </button>
+                  </div>
+                )}
+                {isRefining && (
+                  <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-black/70">
+                    <Loader2 className="h-7 w-7 animate-spin text-purple-400" />
+                    <span className="text-xs text-slate-200">
+                      Applying surgical frame refinement…
+                    </span>
+                  </div>
+                )}
+              </div>
+
+              <div className="flex flex-wrap gap-1.5">
+                {refineChips.map((chip) => (
+                  <button
+                    key={chip.id}
+                    type="button"
+                    disabled={readOnly || busy}
+                    onClick={() =>
+                      setRefineInstruction((prev) => appendRefinementChip(prev, chip.text))
+                    }
+                    className="rounded-full border border-slate-700 bg-slate-800/80 px-2.5 py-1 text-[11px] text-slate-200 hover:border-purple-500/60 hover:bg-purple-950/30 disabled:opacity-50"
+                  >
+                    + {chip.label}
+                  </button>
+                ))}
+              </div>
+
+              {flowDirectorFix && !flowDirectorFix.applied && refineInstruction.trim() && (
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-amber-500/35 bg-amber-950/25 px-2.5 py-1.5 text-[11px] text-amber-100">
+                  <span>
+                    Pre-populated from FlowDirector (Shot #{flowDirectorFix.shotNumber} · Score{' '}
+                    {flowDirectorFix.score}/100)
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setRefineInstruction('')}
+                    className="text-[10px] font-medium text-amber-300 hover:text-amber-200 underline"
+                  >
+                    Clear
+                  </button>
+                </div>
+              )}
+
+              <label className="flex min-w-0 flex-col gap-1 text-xs">
+                <span className="text-[10px] font-medium uppercase tracking-wide text-slate-400">
+                  Surgical adjustment instruction (spoken or typed)
+                </span>
+                <DictationTextarea
+                  value={refineInstruction}
+                  onChange={setRefineInstruction}
+                  rows={3}
+                  disabled={readOnly || busy}
+                  placeholder="e.g., Remove the extra coffee cup on the desk, or soften the rim light on her shoulder while keeping everything else identical."
+                  className="min-w-0"
+                />
+              </label>
+            </div>
+          ) : modeTab === 'references' ? (
+            <div className="min-w-0 space-y-4">
+              <div className="min-w-0 space-y-2 rounded-lg border border-slate-800 bg-slate-950/60 p-3.5">
+                <div className="flex items-center justify-between gap-2">
+                  <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">
+                    Connected references ({connectedReferenceCount})
+                  </p>
+                  <span className="text-[10px] text-slate-500">
+                    Changes bind immediately to this shot
+                  </span>
+                </div>
+                <div className="flex min-w-0 flex-wrap gap-2">
+                  {cast.map((character) => {
+                    const wardrobes = character.wardrobes ?? []
+                    const explicitWardrobeId = resolveExplicitWardrobeId(character)
+                    const sceneDefaultWardrobe = resolveSceneDefaultWardrobe(character)
+                    const activeWardrobe = resolveEffectiveWardrobe(character)
+                    const thumbUrl = resolveCharacterThumbUrl(character)
+                    return (
+                      <span
+                        key={character.id || character.name}
+                        className="flex max-w-full flex-wrap items-center gap-2 rounded-md border border-slate-700 bg-slate-800/60 px-2 py-1 text-xs"
+                      >
+                        <StillMark imageUrl={thumbUrl} />
+                        <span className="truncate font-medium text-slate-100">
+                          {character.name}
+                        </span>
+                        {wardrobes.length > 0 && onSelectCharacterWardrobe && !readOnly ? (
+                          <select
+                            aria-label={`Wardrobe for ${character.name}`}
+                            title={
+                              activeWardrobe?.description
+                                ? `${activeWardrobe.name}: ${activeWardrobe.description}`
+                                : activeWardrobe?.name || `Select wardrobe for ${character.name}`
+                            }
+                            className="max-w-[200px] rounded border border-violet-500/40 bg-slate-950 px-1.5 py-0.5 text-[11px] text-violet-100 focus:border-violet-400 focus:outline-none"
+                            value={explicitWardrobeId}
+                            onChange={(event) => {
+                              const nextWardrobeId = event.target.value || null
+                              onSelectCharacterWardrobe(character, nextWardrobeId)
+                            }}
+                          >
+                            <option value="">
+                              {sceneDefaultWardrobe
+                                ? `Scene default (${sceneDefaultWardrobe.name})`
+                                : 'Scene default'}
+                            </option>
+                            {wardrobes.map((wardrobe) => (
+                              <option key={wardrobe.id} value={wardrobe.id}>
+                                {wardrobe.name}
+                              </option>
+                            ))}
+                          </select>
+                        ) : activeWardrobe?.name ? (
+                          <span className="truncate rounded bg-violet-950/60 px-1.5 py-0.5 text-[10px] text-violet-200">
+                            {activeWardrobe.name}
+                          </span>
+                        ) : null}
+                      </span>
+                    )
+                  })}
+                  {selectedLocation && (
+                    <span className="flex max-w-full items-center gap-2 rounded-md border border-slate-700 bg-slate-800/60 px-2 py-1 text-xs">
+                      <StillMark imageUrl={selectedLocation.imageUrl} />
+                      <span className="truncate">
+                        {selectedLocation.location || selectedLocation.name}
+                      </span>
+                    </span>
+                  )}
+                  {connectedObjects.map((object) => (
+                    <span
+                      key={object.id}
+                      className="flex max-w-full items-center gap-2 rounded-md border border-teal-800/70 bg-slate-800/60 px-2 py-1 text-xs"
+                    >
+                      <StillMark imageUrl={object.imageUrl} />
+                      <span className="truncate">{object.name}</span>
+                    </span>
+                  ))}
+                  {connectedReferenceCount === 0 && (
+                    <p className="text-xs text-slate-500">
+                      No references connected to this shot yet.
+                    </p>
+                  )}
+                </div>
+              </div>
+
+              <div className="min-w-0 space-y-2.5 rounded-lg border border-slate-800 bg-slate-950/60 p-3.5">
+                <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">
+                  Reference library
+                </p>
+                <div className="flex min-w-0 flex-col gap-2 sm:flex-row">
+                  <input
+                    className="min-w-0 flex-1 rounded border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-sm text-slate-100 placeholder:text-slate-500"
+                    value={query}
+                    onChange={(event) => setQuery(event.target.value)}
+                    placeholder="Search cast, wardrobes, locations, and props"
+                    disabled={readOnly}
+                  />
+                  <select
+                    className="rounded border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-sm text-slate-100"
+                    value={scope === 'all' || scope === 'unassigned' ? scope : String(scope)}
+                    onChange={(event) => {
+                      const value = event.target.value
+                      if (value === 'all' || value === 'unassigned') setScope(value)
+                      else setScope(Number(value))
+                    }}
+                    disabled={readOnly}
+                  >
+                    <option value={String(sceneNumber)}>This scene</option>
+                    <option value="all">All scenes</option>
+                    {sceneOptions
+                      .filter((option) => option.sceneNumber !== sceneNumber)
+                      .map((option) => (
+                        <option key={option.sceneNumber} value={option.sceneNumber}>
+                          {option.label}
+                        </option>
+                      ))}
+                    <option value="unassigned">Unassigned</option>
+                  </select>
+                </div>
+                <div className="flex gap-1">
+                  {([
+                    ['cast', 'Cast'],
+                    ['locations', 'Locations'],
+                    ['objects', 'Props'],
+                  ] as const).map(([id, label]) => (
+                    <button
+                      key={id}
+                      type="button"
+                      className={`rounded px-2.5 py-1 text-xs font-medium transition-colors ${
+                        tab === id
+                          ? 'bg-slate-700 text-white'
+                          : 'text-slate-400 hover:bg-slate-800/70 hover:text-slate-200'
+                      }`}
+                      onClick={() => setTab(id)}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+                <div className="max-h-64 min-w-0 space-y-1.5 overflow-y-auto overflow-x-hidden rounded border border-slate-800 bg-slate-900/50 p-2.5">
+                  {tab === 'cast' &&
+                    (visibleCharacters.length === 0 ? (
+                      <p className="text-xs text-slate-500">No cast members in this view.</p>
+                    ) : (
+                      visibleCharacters.map((character) => {
+                        const checked = isCharacterConnected(character)
+                        const wardrobes = character.wardrobes ?? []
+                        const explicitWardrobeId = resolveExplicitWardrobeId(character)
+                        const sceneDefaultWardrobe = resolveSceneDefaultWardrobe(character)
+                        const activeWardrobe = resolveEffectiveWardrobe(character)
+                        const thumbUrl = resolveCharacterThumbUrl(character)
+                        return (
+                          <div
+                            key={character.id || character.name}
+                            className="flex min-w-0 items-center gap-2 text-xs"
+                          >
+                            <input
+                              type="checkbox"
+                              checked={checked}
+                              disabled={readOnly || !onToggleCharacter}
+                              onChange={(event) => {
+                                const nextChecked = event.target.checked
+                                onToggleCharacter?.(character, nextChecked)
+                                setPreview((prev) => {
+                                  if (!prev) return prev
+                                  const baseCast = Array.isArray(prev.castInFrame)
+                                    ? prev.castInFrame
+                                    : cast.map((entry) => entry.name)
+                                  const nextCast = nextChecked
+                                    ? baseCast.some(
+                                        (name) =>
+                                          name.trim().toLowerCase() ===
+                                          character.name.trim().toLowerCase()
+                                      )
+                                      ? baseCast
+                                      : [...baseCast, character.name]
+                                    : baseCast.filter(
+                                        (name) =>
+                                          name.trim().toLowerCase() !==
+                                          character.name.trim().toLowerCase()
+                                      )
+                                  return { ...prev, castInFrame: nextCast }
+                                })
+                              }}
+                            />
+                            <StillMark imageUrl={thumbUrl} />
+                            <div className="min-w-0 flex-1">
+                              <span className="block truncate text-slate-100">
+                                {character.name}
+                              </span>
+                              {(activeWardrobe?.description || character.defaultWardrobe) && (
+                                <span className="block truncate text-[10px] text-slate-400">
+                                  {activeWardrobe?.description || character.defaultWardrobe}
+                                </span>
+                              )}
+                            </div>
+                            {wardrobes.length > 0 && (
+                              <select
+                                aria-label={`Select wardrobe for ${character.name}`}
+                                title={
+                                  activeWardrobe?.description
+                                    ? `${activeWardrobe.name}: ${activeWardrobe.description}`
+                                    : `Select wardrobe for ${character.name}`
+                                }
+                                className="ml-auto max-w-[44%] shrink-0 rounded border border-slate-700 bg-slate-950 px-1.5 py-0.5 text-xs text-slate-200"
+                                value={checked ? explicitWardrobeId : ''}
+                                disabled={readOnly || !onSelectCharacterWardrobe}
+                                onChange={(event) => {
+                                  const nextWardrobeId = event.target.value || null
+                                  onSelectCharacterWardrobe?.(character, nextWardrobeId)
+                                  if (nextWardrobeId && !checked) {
+                                    setPreview((prev) => {
+                                      if (!prev) return prev
+                                      const baseCast = Array.isArray(prev.castInFrame)
+                                        ? prev.castInFrame
+                                        : cast.map((entry) => entry.name)
+                                      if (
+                                        baseCast.some(
+                                          (name) =>
+                                            name.trim().toLowerCase() ===
+                                            character.name.trim().toLowerCase()
+                                        )
+                                      ) {
+                                        return prev
+                                      }
+                                      return { ...prev, castInFrame: [...baseCast, character.name] }
+                                    })
+                                  }
+                                }}
+                              >
+                                <option value="">
+                                  {sceneDefaultWardrobe
+                                    ? `Default (${sceneDefaultWardrobe.name})`
+                                    : 'Scene default'}
+                                </option>
+                                {wardrobes.map((wardrobe) => (
+                                  <option key={wardrobe.id} value={wardrobe.id}>
+                                    {wardrobe.name}
+                                  </option>
+                                ))}
+                              </select>
+                            )}
+                          </div>
+                        )
+                      })
+                    ))}
+                  {tab === 'locations' &&
+                    (visibleLocations.length === 0 ? (
+                      <p className="text-xs text-slate-500">No locations in this view.</p>
+                    ) : (
+                      visibleLocations.map((location) => {
+                        const selected = referenceSelection.locationRefId === location.id
+                        const versionId = selected ? referenceSelection.locationVersionId ?? '' : ''
+                        return (
+                          <div key={location.id} className="flex min-w-0 items-center gap-2 text-xs">
+                            <input
+                              type="radio"
+                              name={`beat-location-${beat.beatId}`}
+                              checked={selected}
+                              disabled={readOnly}
+                              onChange={() => onSelectLocation(location.id, null)}
+                            />
+                            <StillMark imageUrl={location.imageUrl} />
+                            <span className="min-w-0 truncate">
+                              {location.location || location.name}
+                            </span>
+                            {(location.versions?.length ?? 0) > 0 && (
+                              <select
+                                className="ml-auto max-w-[40%] rounded border border-slate-700 bg-slate-950 px-1 py-0.5"
+                                value={versionId}
+                                disabled={readOnly}
+                                onChange={(event) =>
+                                  onSelectLocation(location.id, event.target.value || null)
+                                }
+                              >
+                                <option value="">Base</option>
+                                {location.versions?.map((version) => (
+                                  <option key={version.id} value={version.id}>
+                                    {version.name}
+                                  </option>
+                                ))}
+                              </select>
+                            )}
+                          </div>
+                        )
+                      })
+                    ))}
+                  {tab === 'objects' &&
+                    (visibleObjects.length === 0 ? (
+                      <p className="text-xs text-slate-500">No props in this view.</p>
+                    ) : (
+                      visibleObjects.map((object) => {
+                        const checked = referenceSelection.objectRefIds.includes(object.id)
+                        return (
+                          <label key={object.id} className="flex min-w-0 items-center gap-2 text-xs">
+                            <input
+                              type="checkbox"
+                              checked={checked}
+                              disabled={readOnly}
+                              onChange={(event) => onToggleObject(object, event.target.checked)}
+                            />
+                            <StillMark imageUrl={object.imageUrl} />
+                            <span className="min-w-0 truncate">{object.name}</span>
+                          </label>
+                        )
+                      })
+                    ))}
+                  {tab === 'locations' && selectedLocation && (
+                    <button
+                      type="button"
+                      className="text-[11px] text-slate-400 underline hover:text-slate-200"
+                      disabled={readOnly}
+                      onClick={() => onSelectLocation(null, null)}
+                    >
+                      Clear location
+                    </button>
+                  )}
+                </div>
+              </div>
+            </div>
+          ) : (
+            <>
+              {/* ── Card 1: Shot Settings (Duration, Realism, Safety, Continuity Summary) ── */}
+              <div className="min-w-0 space-y-3 rounded-lg border border-slate-800 bg-slate-950/60 p-3.5">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+                    Shot settings
+                  </span>
+                  {(hasUnsavedDurationChange || hasUnsavedToggleChange) && (
+                    <span className="rounded-full border border-emerald-500/40 bg-emerald-500/10 px-2 py-0.5 text-[10px] font-medium text-emerald-300">
+                      Modified — save below
+                    </span>
+                  )}
+                </div>
+
+                {onChangeClipDuration && clipDurationOptions && clipDurationOptions.length > 0 && (
+                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-slate-800/90 bg-slate-900/70 px-3 py-2">
+                    <div className="flex items-center gap-2">
+                      <Clock className="h-3.5 w-3.5 text-indigo-400" />
+                      <span className="text-xs font-medium text-slate-200">Clip duration</span>
+                      {hasUnsavedDurationChange &&
+                        clipDurationSeconds !== undefined &&
+                        draftClipDuration !== undefined && (
+                          <span className="text-[11px] tabular-nums text-indigo-300">
+                            {clipDurationSeconds}s → {draftClipDuration}s
                           </span>
                         )}
-                      </div>
-                      {wardrobes.length > 0 && (
-                        <select
-                          aria-label={`Select wardrobe for ${character.name}`}
-                          title={
-                            activeWardrobe?.description
-                              ? `${activeWardrobe.name}: ${activeWardrobe.description}`
-                              : `Select wardrobe for ${character.name}`
-                          }
-                          className="ml-auto max-w-[44%] shrink-0 rounded border border-slate-700 bg-slate-950 px-1.5 py-0.5 text-xs text-slate-200"
-                          value={checked ? explicitWardrobeId : ''}
-                          disabled={readOnly || !onSelectCharacterWardrobe}
-                          onChange={(event) => {
-                            const nextWardrobeId = event.target.value || null
-                            onSelectCharacterWardrobe?.(character, nextWardrobeId)
-                            if (nextWardrobeId && !checked) {
-                              setPreview((prev) => {
-                                if (!prev) return prev
-                                const baseCast = Array.isArray(prev.castInFrame)
-                                  ? prev.castInFrame
-                                  : cast.map((entry) => entry.name)
-                                if (
-                                  baseCast.some(
-                                    (name) =>
-                                      name.trim().toLowerCase() ===
-                                      character.name.trim().toLowerCase()
-                                  )
-                                ) {
-                                  return prev
-                                }
-                                return { ...prev, castInFrame: [...baseCast, character.name] }
-                              })
+                    </div>
+                    <div
+                      className="inline-flex items-center gap-1 rounded-md border border-slate-800 bg-slate-950/80 p-0.5"
+                      role="group"
+                      aria-label="Clip duration"
+                    >
+                      {clipDurationOptions.map((sec) => {
+                        const active = effectiveClipDuration === sec
+                        return (
+                          <button
+                            key={sec}
+                            type="button"
+                            disabled={readOnly || busy}
+                            onClick={() => setDraftClipDuration(sec)}
+                            className={`rounded px-2.5 py-1 text-xs font-medium tabular-nums transition-colors ${
+                              active
+                                ? 'bg-indigo-600 text-white shadow-sm'
+                                : 'text-slate-300 hover:bg-slate-800 hover:text-white'
+                            }`}
+                          >
+                            {sec}s
+                          </button>
+                        )
+                      })}
+                    </div>
+                  </div>
+                )}
+
+                <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                  <TooltipProvider>
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <label
+                          className={`flex cursor-pointer items-start gap-2.5 rounded-md border p-2.5 transition-colors ${
+                            physicalRealism
+                              ? 'border-emerald-500/50 bg-emerald-950/30'
+                              : 'border-slate-800 bg-slate-900/60 hover:border-slate-700'
+                          }`}
+                        >
+                          <Checkbox
+                            className="mt-0.5"
+                            checked={physicalRealism}
+                            onCheckedChange={(checked) => setPhysicalRealism(checked === true)}
+                            disabled={readOnly || busy}
+                          />
+                          <div className="min-w-0 space-y-0.5">
+                            <span className="block text-xs font-medium text-slate-100">
+                              {t('realismOption')}
+                            </span>
+                            <span className="block text-[11px] leading-snug text-slate-400">
+                              {physicalRealism
+                                ? t('realismHint')
+                                : 'Ground weight, contact shadows, anatomy & camera physics.'}
+                            </span>
+                          </div>
+                        </label>
+                      </TooltipTrigger>
+                      <TooltipContent className="max-w-xs">
+                        {t('realismOptionTooltip')}
+                      </TooltipContent>
+                    </Tooltip>
+                  </TooltipProvider>
+
+                  <TooltipProvider>
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <label
+                          className={`flex cursor-pointer items-start gap-2.5 rounded-md border p-2.5 transition-colors ${
+                            safety
+                              ? 'border-amber-500/50 bg-amber-950/25'
+                              : 'border-slate-800 bg-slate-900/60 hover:border-slate-700'
+                          }`}
+                        >
+                          <Checkbox
+                            className="mt-0.5"
+                            checked={safety}
+                            onCheckedChange={(checked) => setSafety(checked === true)}
+                            disabled={readOnly || busy}
+                          />
+                          <div className="min-w-0 space-y-0.5">
+                            <span className="flex items-center gap-1 text-xs font-medium text-slate-100">
+                              <ShieldCheck className="h-3.5 w-3.5 text-amber-400" />
+                              {t('safetyOption')}
+                            </span>
+                            <span className="block text-[11px] leading-snug text-slate-400">
+                              {safety
+                                ? t('safetyHint')
+                                : 'Soften sensitive phrasing to avoid content policy blocks.'}
+                            </span>
+                          </div>
+                        </label>
+                      </TooltipTrigger>
+                      <TooltipContent className="max-w-xs">
+                        {t('safetyOptionTooltip')}
+                      </TooltipContent>
+                    </Tooltip>
+                  </TooltipProvider>
+                </div>
+
+                {/* Compact Continuity Reference Summary */}
+                <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-800/80 pt-2.5">
+                  <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+                    <span className="text-[10px] font-medium uppercase tracking-wide text-slate-500">
+                      Connected:
+                    </span>
+                    {cast.map((character) => (
+                      <span
+                        key={character.id || character.name}
+                        className="inline-flex max-w-[160px] items-center gap-1.5 rounded border border-slate-700/80 bg-slate-900/80 px-1.5 py-0.5 text-[11px] text-slate-200"
+                      >
+                        <StillMark imageUrl={resolveCharacterThumbUrl(character)} size="sm" />
+                        <span className="truncate">{character.name}</span>
+                      </span>
+                    ))}
+                    {selectedLocation && (
+                      <span className="inline-flex max-w-[180px] items-center gap-1.5 rounded border border-slate-700/80 bg-slate-900/80 px-1.5 py-0.5 text-[11px] text-slate-200">
+                        <StillMark imageUrl={selectedLocation.imageUrl} size="sm" />
+                        <span className="truncate">
+                          {selectedLocation.location || selectedLocation.name}
+                        </span>
+                      </span>
+                    )}
+                    {connectedObjects.map((object) => (
+                      <span
+                        key={object.id}
+                        className="inline-flex max-w-[160px] items-center gap-1.5 rounded border border-teal-800/70 bg-slate-900/80 px-1.5 py-0.5 text-[11px] text-teal-100"
+                      >
+                        <StillMark imageUrl={object.imageUrl} size="sm" />
+                        <span className="truncate">{object.name}</span>
+                      </span>
+                    ))}
+                    {connectedReferenceCount === 0 && (
+                      <span className="text-[11px] text-slate-500">None</span>
+                    )}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setModeTab('references')}
+                    className="shrink-0 text-[11px] font-medium text-teal-300 hover:text-teal-200 hover:underline"
+                  >
+                    Edit references →
+                  </button>
+                </div>
+              </div>
+
+              {/* ── Card 2: AI Direction Revision (Optional) ── */}
+              <div className="min-w-0 space-y-3 rounded-lg border border-slate-800 bg-slate-950/60 p-3.5">
+                <div className="flex flex-wrap items-baseline justify-between gap-2">
+                  <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+                    Direction note &amp; AI rewrite (optional)
+                  </span>
+                  <span className="text-[11px] text-slate-500">
+                    Skip if you only changed settings above
+                  </span>
+                </div>
+
+                {flowDirectorFix && !flowDirectorFix.applied && instruction.trim() && (
+                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-amber-500/35 bg-amber-950/25 px-2.5 py-1.5 text-[11px] text-amber-100">
+                    <span>
+                      Pre-populated from FlowDirector (Shot #{flowDirectorFix.shotNumber} · Score{' '}
+                      {flowDirectorFix.score}/100) — click Preview direction or Optimize to generate
+                      updated prompts.
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setInstruction('')}
+                      className="text-[10px] font-medium text-amber-300 hover:text-amber-200 underline"
+                    >
+                      Clear
+                    </button>
+                  </div>
+                )}
+
+                <DictationTextarea
+                  value={instruction}
+                  onChange={setInstruction}
+                  rows={3}
+                  disabled={readOnly || busy}
+                  placeholder="Describe any change to framing, camera movement, blocking, or performance — or click Optimize for an AI rewrite."
+                  className="min-w-0"
+                />
+
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <TooltipProvider>
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <label className="inline-flex w-fit cursor-pointer items-center gap-2 text-[11px] text-slate-400 hover:text-slate-200">
+                          <Checkbox
+                            checked={allowUnboundReferences}
+                            onCheckedChange={(checked) =>
+                              setAllowUnboundReferences(checked === true)
                             }
-                          }}
+                            disabled={readOnly || busy}
+                          />
+                          Optimize beyond current continuity references
+                        </label>
+                      </TooltipTrigger>
+                      <TooltipContent className="max-w-xs">
+                        By default, Shot Direction stays aligned with this shot&apos;s connected
+                        Cast, Wardrobe, Location, and Props. Check this only when you intentionally
+                        want the director to introduce new continuity references or state changes.
+                      </TooltipContent>
+                    </Tooltip>
+                  </TooltipProvider>
+
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      className="inline-flex items-center gap-1.5 rounded-md border border-teal-700/80 bg-teal-950/40 px-3 py-1.5 text-xs font-medium text-teal-100 hover:bg-teal-900/50 disabled:opacity-45"
+                      disabled={readOnly || busy || (!instruction.trim() && !safety && !physicalRealism)}
+                      title={
+                        !instruction.trim() && !safety && !physicalRealism
+                          ? 'Write a direction note or enable an option above first'
+                          : 'Generate a preview of the updated shot direction before saving'
+                      }
+                      onClick={() => void previewDirection()}
+                    >
+                      {previewing ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}
+                      {previewing ? 'Previewing…' : 'Preview direction'}
+                    </button>
+                    <button
+                      type="button"
+                      className="inline-flex items-center gap-1.5 rounded-md border border-amber-700/80 bg-amber-950/30 px-3 py-1.5 text-xs font-medium text-amber-100 hover:bg-amber-900/40 disabled:opacity-45"
+                      disabled={readOnly || busy}
+                      onClick={() => void optimizeDirection()}
+                      title="Auto-generate an optimized direction preview for this shot without typing a note"
+                    >
+                      {optimizing ? (
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                      ) : (
+                        <Sparkles className="h-3.5 w-3.5 text-amber-400" />
+                      )}
+                      {optimizing ? 'Optimizing…' : 'Optimize'}
+                    </button>
+                  </div>
+                </div>
+
+                {lines.length > 0 && (
+                  <div className="min-w-0 space-y-2.5 rounded-md border border-teal-500/40 bg-slate-900/90 p-3">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="inline-flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wide text-teal-300">
+                        <Check className="h-3 w-3" />
+                        {safety ? t('safetyPreview') : 'Direction preview ready — save below'}
+                      </span>
+                      <button
+                        type="button"
+                        disabled={busy}
+                        onClick={() => setPreview(null)}
+                        className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[10px] font-medium text-slate-400 hover:bg-slate-800 hover:text-slate-200"
+                      >
+                        <X className="h-3 w-3" />
+                        Discard
+                      </button>
+                    </div>
+                    <div className="grid grid-cols-1 gap-x-4 gap-y-1.5 sm:grid-cols-2">
+                      {lines.map((row) => (
+                        <p
+                          key={row.label}
+                          className={`break-words text-xs leading-relaxed text-slate-200 ${
+                            row.wide ? 'sm:col-span-2' : ''
+                          }`}
                         >
-                          <option value="">
-                            {sceneDefaultWardrobe
-                              ? `Default (${sceneDefaultWardrobe.name})`
-                              : 'Scene default'}
-                          </option>
-                          {wardrobes.map((wardrobe) => (
-                            <option key={wardrobe.id} value={wardrobe.id}>
-                              {wardrobe.name}
-                            </option>
-                          ))}
-                        </select>
+                          <span className="font-medium text-slate-400">{row.label}: </span>
+                          {row.value}
+                        </p>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              {/* ── Collapsible Compiled Prompts Drawer ── */}
+              {(compiledStillPrompt?.trim() || compiledClipPrompt?.trim()) && (
+                <div className="min-w-0 rounded-lg border border-slate-800 bg-slate-950/40 px-3.5 py-2.5">
+                  <button
+                    type="button"
+                    onClick={() => setShowCompiledPrompts((prev) => !prev)}
+                    className="flex w-full items-center justify-between text-left text-[10px] font-semibold uppercase tracking-wide text-slate-400 hover:text-slate-200"
+                  >
+                    <span className="inline-flex items-center gap-1">
+                      {showCompiledPrompts ? (
+                        <ChevronDown className="h-3.5 w-3.5" />
+                      ) : (
+                        <ChevronRight className="h-3.5 w-3.5" />
+                      )}
+                      Active compiled prompts (Still &amp; Clip)
+                    </span>
+                    <span className="text-[10px] font-normal normal-case text-slate-500">
+                      Auto-derived from Shot Direction
+                    </span>
+                  </button>
+                  {showCompiledPrompts && (
+                    <div className="mt-2.5 space-y-2.5 border-t border-slate-800/80 pt-2.5">
+                      {compiledStillPrompt?.trim() && (
+                        <div className="space-y-1">
+                          <div className="flex items-center justify-between">
+                            <span className="text-[10px] font-semibold uppercase text-cyan-300">
+                              Still Prompt
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                void navigator.clipboard
+                                  .writeText(compiledStillPrompt.trim())
+                                  .then(() => toast.success('Still prompt copied'))
+                              }}
+                              className="inline-flex items-center gap-1 rounded border border-slate-700 px-1.5 py-0.5 text-[10px] text-slate-300 hover:bg-slate-800"
+                            >
+                              <Copy className="h-2.5 w-2.5" />
+                              Copy
+                            </button>
+                          </div>
+                          <p className="text-xs leading-relaxed text-slate-300">
+                            {compiledStillPrompt.trim()}
+                          </p>
+                        </div>
+                      )}
+                      {compiledClipPrompt?.trim() && (
+                        <div className="space-y-1">
+                          <div className="flex items-center justify-between">
+                            <span className="text-[10px] font-semibold uppercase text-sky-300">
+                              Clip Prompt
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                void navigator.clipboard
+                                  .writeText(compiledClipPrompt.trim())
+                                  .then(() => toast.success('Clip prompt copied'))
+                              }}
+                              className="inline-flex items-center gap-1 rounded border border-slate-700 px-1.5 py-0.5 text-[10px] text-slate-300 hover:bg-slate-800"
+                            >
+                              <Copy className="h-2.5 w-2.5" />
+                              Copy
+                            </button>
+                          </div>
+                          <p className="text-xs leading-relaxed text-slate-300">
+                            {compiledClipPrompt.trim()}
+                          </p>
+                        </div>
                       )}
                     </div>
-                  )
-                })
-              ))}
-            {tab === 'locations' &&
-              (visibleLocations.length === 0 ? (
-                <p className="text-xs text-slate-500">No locations in this view.</p>
-              ) : (
-                visibleLocations.map((location) => {
-                  const selected = referenceSelection.locationRefId === location.id
-                  const versionId = selected ? referenceSelection.locationVersionId ?? '' : ''
-                  return (
-                    <div key={location.id} className="flex min-w-0 items-center gap-2 text-xs">
-                      <input
-                        type="radio"
-                        name={`beat-location-${beat.beatId}`}
-                        checked={selected}
-                        disabled={readOnly}
-                        onChange={() => onSelectLocation(location.id, null)}
-                      />
-                      <StillMark imageUrl={location.imageUrl} />
-                      <span className="min-w-0 truncate">{location.location || location.name}</span>
-                      {(location.versions?.length ?? 0) > 0 && (
-                        <select
-                          className="ml-auto max-w-[40%] rounded border border-slate-700 bg-slate-950 px-1 py-0.5"
-                          value={versionId}
-                          disabled={readOnly}
-                          onChange={(event) =>
-                            onSelectLocation(location.id, event.target.value || null)
-                          }
-                        >
-                          <option value="">Base</option>
-                          {location.versions?.map((version) => (
-                            <option key={version.id} value={version.id}>
-                              {version.name}
-                            </option>
-                          ))}
-                        </select>
-                      )}
-                    </div>
-                  )
-                })
-              ))}
-            {tab === 'objects' &&
-              (visibleObjects.length === 0 ? (
-                <p className="text-xs text-slate-500">No props in this view.</p>
-              ) : (
-                visibleObjects.map((object) => {
-                  const checked = referenceSelection.objectRefIds.includes(object.id)
-                  return (
-                    <label key={object.id} className="flex min-w-0 items-center gap-2 text-xs">
-                      <input
-                        type="checkbox"
-                        checked={checked}
-                        disabled={readOnly}
-                        onChange={(event) => onToggleObject(object, event.target.checked)}
-                      />
-                      <StillMark imageUrl={object.imageUrl} />
-                      <span className="min-w-0 truncate">{object.name}</span>
-                    </label>
-                  )
-                })
-              ))}
-            {tab === 'locations' && selectedLocation && (
-              <button
-                type="button"
-                className="text-[11px] text-slate-400 underline"
-                disabled={readOnly}
-                onClick={() => onSelectLocation(null, null)}
-              >
-                Clear location
-              </button>
-            )}
-          </div>
+                  )}
+                </div>
+              )}
+            </>
+          )}
+        </div>
+
+        {/* ── Sticky Bottom Action Bar ── */}
+        <div className="shrink-0 flex flex-wrap items-center justify-between gap-3 border-t border-slate-800 bg-slate-950/95 px-5 py-3">
+          {modeTab === 'refine' && canRefineCurrentFrame ? (
+            <>
+              <span className="text-xs text-slate-400">
+                {editedFrameUrl
+                  ? 'Refined frame preview ready to save'
+                  : 'Apply a pixel-level adjustment, then save to keep it'}
+              </span>
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => onOpenChange(false)}
+                  className="rounded-md border border-slate-700 px-3 py-1.5 text-xs font-medium text-slate-300 hover:bg-slate-800 hover:text-white disabled:opacity-50"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  disabled={readOnly || busy || !refineInstruction.trim()}
+                  onClick={() => void runFrameRefinement()}
+                  className="inline-flex items-center gap-1.5 rounded-md bg-purple-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-purple-500 disabled:opacity-50"
+                >
+                  {isRefining ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  ) : (
+                    <Wand2 className="h-3.5 w-3.5" />
+                  )}
+                  {editedFrameUrl ? 'Refine Further' : 'Apply Refinement'}
+                </button>
+                {editedFrameUrl && (
+                  <button
+                    type="button"
+                    disabled={readOnly || busy}
+                    onClick={() => void saveRefinedFrame()}
+                    className="inline-flex items-center gap-1.5 rounded-md bg-emerald-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-emerald-500 disabled:opacity-50"
+                  >
+                    {saving ? (
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    ) : (
+                      <Save className="h-3.5 w-3.5" />
+                    )}
+                    Save Refined Frame
+                  </button>
+                )}
+              </div>
+            </>
+          ) : (
+            <>
+              <div className="min-w-0 flex-1">
+                {pendingChangeSummary.length > 0 ? (
+                  <span className="inline-flex items-center gap-1.5 text-xs text-emerald-300">
+                    <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-400" />
+                    <span className="truncate">
+                      Ready to save: {pendingChangeSummary.join(' · ')}
+                    </span>
+                  </span>
+                ) : instruction.trim() ? (
+                  <span className="inline-flex items-center gap-1.5 text-xs text-amber-300">
+                    <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-amber-400" />
+                    Click Preview direction to turn your note into a direction update
+                  </span>
+                ) : (
+                  <span className="text-xs text-slate-500">No unsaved changes</span>
+                )}
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => onOpenChange(false)}
+                  className="rounded-md border border-slate-700 px-3 py-1.5 text-xs font-medium text-slate-300 hover:bg-slate-800 hover:text-white disabled:opacity-50"
+                >
+                  {hasPendingChanges ? 'Cancel' : 'Close'}
+                </button>
+                {hasPendingDirectionPreview ? (
+                  <button
+                    type="button"
+                    className="inline-flex items-center gap-1.5 rounded-md bg-teal-600 px-3.5 py-1.5 text-xs font-medium text-white hover:bg-teal-500 disabled:opacity-50"
+                    disabled={readOnly || busy}
+                    onClick={() => void saveDirection(false)}
+                  >
+                    {saving ? (
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    ) : (
+                      <Save className="h-3.5 w-3.5" />
+                    )}
+                    {saving ? 'Updating prompts…' : 'Save direction'}
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    className="inline-flex items-center gap-1.5 rounded-md bg-teal-600 px-3.5 py-1.5 text-xs font-medium text-white hover:bg-teal-500 disabled:opacity-40"
+                    disabled={readOnly || busy || !hasPendingChanges}
+                    onClick={() => void saveSettingsOrDirection(false)}
+                  >
+                    {saving ? (
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    ) : (
+                      <Save className="h-3.5 w-3.5" />
+                    )}
+                    {saving ? 'Saving…' : 'Save changes'}
+                  </button>
+                )}
+                {onSaveAndGenerate && (
+                  <button
+                    type="button"
+                    className="inline-flex items-center gap-1.5 rounded-md bg-indigo-600 px-3.5 py-1.5 text-xs font-medium text-white hover:bg-indigo-500 disabled:opacity-50"
+                    disabled={readOnly || busy}
+                    title="Save any pending settings and immediately generate using this shot's connected references"
+                    onClick={() => void saveSettingsOrDirection(true)}
+                  >
+                    {saving ? (
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    ) : (
+                      <Play className="h-3 w-3 fill-current" />
+                    )}
+                    {primaryRenderCtaLabel}
+                  </button>
+                )}
+              </div>
+            </>
+          )}
         </div>
       </DialogContent>
     </Dialog>
