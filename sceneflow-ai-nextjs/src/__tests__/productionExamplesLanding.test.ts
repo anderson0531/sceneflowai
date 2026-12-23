@@ -704,7 +704,7 @@ describe('Production showcase screening embeds', () => {
     )
     expect(getProductionExampleMedia('memoir').longformHref).toBeNull()
     expect(getProductionExampleMedia('drama').milestones.map((milestone) => milestone.href)).toEqual([
-      '/blueprint/share/LcP50b5BsWdDUbpfAtaDFBxaakVGL6PL',
+      '/blueprint/share/_cYwkDyeiEb0Vt3t5AX_GCmfBmGb0wOT',
       '/TheWhiteCityCurrentEp1TheFaradayProtocolMyCopy',
     ])
     expect(getProductionExampleMedia('drama').milestones.every((milestone) => !milestone.placeholder)).toBe(
@@ -786,17 +786,17 @@ describe('Production showcase screening embeds', () => {
   })
 
   it('uses the cinematic drama review links and placeholders for the other examples', () => {
-    expect(PRODUCTION_PIPELINE_DEMO.blueprintShareToken).toBe('LcP50b5BsWdDUbpfAtaDFBxaakVGL6PL')
+    expect(PRODUCTION_PIPELINE_DEMO.blueprintShareToken).toBe('_cYwkDyeiEb0Vt3t5AX_GCmfBmGb0wOT')
     expect(PRODUCTION_PIPELINE_DEMO.scriptResonanceShareToken).toBe('_uHqaPHdsD0ZfdJoEwtnHBi4DiAJBW9s')
     expect(PRODUCTION_PIPELINE_DEMO.screeningRoomSlug).toBe('TheWhiteCityCurrentEp1TheFaradayProtocolMyCopy')
-    expect(getPipelineDemoBlueprintHref()).toBe('/blueprint/share/LcP50b5BsWdDUbpfAtaDFBxaakVGL6PL')
+    expect(getPipelineDemoBlueprintHref()).toBe('/blueprint/share/_cYwkDyeiEb0Vt3t5AX_GCmfBmGb0wOT')
     expect(getPipelineDemoScriptARHref()).toBe(
       '/share/script-resonance/_uHqaPHdsD0ZfdJoEwtnHBi4DiAJBW9s'
     )
     expect(getPipelineDemoScreeningHref()).toBeNull()
     expect(matchPipelineDemoStage('')).toBeNull()
     expect(matchPipelineDemoStage('50IuESZwELvHkNd4bTaULp1pli56zXWg')).toBeNull()
-    expect(matchPipelineDemoStage('LcP50b5BsWdDUbpfAtaDFBxaakVGL6PL')).toBe('blueprint')
+    expect(matchPipelineDemoStage('_cYwkDyeiEb0Vt3t5AX_GCmfBmGb0wOT')).toBe('blueprint')
     expect(matchPipelineDemoStage('_uHqaPHdsD0ZfdJoEwtnHBi4DiAJBW9s')).toBe('script-ar')
     expect(matchPipelineDemoStage('TheWhiteCityCurrentEp1TheFaradayProtocolMyCopy')).toBe('screening-room')
     expect(matchPipelineDemoStage('cb7cc9e663a87a074e37c62636ef8c00')).toBe('series')
