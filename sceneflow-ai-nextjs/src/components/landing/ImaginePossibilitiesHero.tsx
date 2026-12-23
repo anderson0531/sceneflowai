@@ -18,19 +18,13 @@ import { VideoGlobeLanguageSelector } from '@/components/landing/VideoGlobeLangu
 import {
   EXAMPLE_TRAILER_SCRIPTS,
   IMAGINE_POSSIBILITIES_COPY,
-  type ExampleTrailerScript,
 } from '@/config/landing/exampleTrailerScripts'
 import {
-  PRODUCTION_TRAILER_POSTERS,
-  getAnimatedSeriesTrailerSources,
-  getCinematicDramaTrailerSources,
-  getCreatorPodcastTrailerSources,
-  getDocumentaryTrailerSources,
-  getProductionTrailerSources,
-  getTrainingSeriesTrailerSources,
-  getVideoMemoirTrailerSources,
+  getHeroTrailerSources,
+  REAL_ESTATE_TOUR_HERO_LABELS,
+  resolveRealEstateTourHeroLabel,
   resolveTrailerDubLocale,
-  type ProductionWalkId,
+  type HeroTrailerCategoryId,
   type TrailerDubLocaleId,
 } from '@/config/landing/productionPipelineDemo'
 import { useReducedMotion } from '@/hooks/useReducedMotion'
@@ -38,6 +32,20 @@ import { readHeroNetworkContext } from '@/lib/landing/heroPlaybackPolicy'
 import { getVideoPreloadStrategy, type VideoPreloadValue } from '@/lib/landing/videoPreload'
 
 export const IMAGINE_POSSIBILITIES_SECTION_ID = 'imagine-possibilities'
+
+type HeroCategoryItem = {
+  id: HeroTrailerCategoryId
+  buttonLabel: string
+}
+
+const HERO_CATEGORIES: readonly HeroCategoryItem[] = [
+  { id: EXAMPLE_TRAILER_SCRIPTS[0].id, buttonLabel: EXAMPLE_TRAILER_SCRIPTS[0].buttonLabel },
+  { id: 'realestate', buttonLabel: REAL_ESTATE_TOUR_HERO_LABELS.en },
+  ...EXAMPLE_TRAILER_SCRIPTS.slice(1).map((script) => ({
+    id: script.id,
+    buttonLabel: script.buttonLabel,
+  })),
+]
 
 export function ImaginePossibilitiesHero() {
   const locale = useLocale()
@@ -71,14 +79,16 @@ export function ImaginePossibilitiesHero() {
     ? tPossibilities('categoriesAriaLabel')
     : IMAGINE_POSSIBILITIES_COPY.categoriesAriaLabel
   const getCategoryLabel = useCallback(
-    (script: ExampleTrailerScript) => {
-      const key = `categories.${script.id}` as const
-      return tPossibilities.has(key) ? tPossibilities(key) : script.buttonLabel
+    (category: HeroCategoryItem) => {
+      const key = `categories.${category.id}` as const
+      if (tPossibilities.has(key)) return tPossibilities(key)
+      if (category.id === 'realestate') return resolveRealEstateTourHeroLabel(locale)
+      return category.buttonLabel
     },
-    [tPossibilities]
+    [locale, tPossibilities]
   )
 
-  const [activeId, setActiveId] = useState<ProductionWalkId>('drama')
+  const [activeId, setActiveId] = useState<HeroTrailerCategoryId>('drama')
   const [videoLocale, setVideoLocale] = useState<TrailerDubLocaleId>(() =>
     resolveTrailerDubLocale(locale)
   )
@@ -89,38 +99,25 @@ export function ImaginePossibilitiesHero() {
   const [isTheaterOpen, setIsTheaterOpen] = useState(false)
   const [videoPreload, setVideoPreload] = useState<VideoPreloadValue>('metadata')
   const [userActivatedPlayback, setUserActivatedPlayback] = useState(false)
-  const [prefetchedIds, setPrefetchedIds] = useState<ProductionWalkId[]>([])
+  const [prefetchedIds, setPrefetchedIds] = useState<HeroTrailerCategoryId[]>([])
   const pendingSeekRef = useRef<{ time: number; duration: number } | null>(null)
 
   useEffect(() => {
     setVideoLocale(resolveTrailerDubLocale(locale))
   }, [locale])
 
-  const activeScript: ExampleTrailerScript =
-    EXAMPLE_TRAILER_SCRIPTS.find((item) => item.id === activeId) ?? EXAMPLE_TRAILER_SCRIPTS[0]
-  const activeSources =
-    activeScript.id === 'drama'
-      ? getCinematicDramaTrailerSources(videoLocale)
-      : activeScript.id === 'animation'
-        ? getAnimatedSeriesTrailerSources(videoLocale)
-        : activeScript.id === 'documentary'
-          ? getDocumentaryTrailerSources(videoLocale)
-          : activeScript.id === 'training'
-            ? getTrainingSeriesTrailerSources(videoLocale)
-            : activeScript.id === 'podcast'
-              ? getCreatorPodcastTrailerSources(videoLocale)
-              : activeScript.id === 'memoir'
-                ? getVideoMemoirTrailerSources(videoLocale)
-                : { webmSrc: activeScript.webmSrc, mp4Src: activeScript.mp4Src }
-  const activePoster = PRODUCTION_TRAILER_POSTERS[activeScript.id]
-  const activeCategoryLabel = getCategoryLabel(activeScript)
+  const activeCategory: HeroCategoryItem =
+    HERO_CATEGORIES.find((item) => item.id === activeId) ?? HERO_CATEGORIES[0]
+  const activeSources = getHeroTrailerSources(activeCategory.id, videoLocale)
+  const activePoster = activeSources.posterSrc
+  const activeCategoryLabel = getCategoryLabel(activeCategory)
 
   useEffect(() => {
     const ctx = readHeroNetworkContext()
     setVideoPreload(getVideoPreloadStrategy(ctx))
   }, [])
 
-  const prefetchCategory = useCallback((id: ProductionWalkId) => {
+  const prefetchCategory = useCallback((id: HeroTrailerCategoryId) => {
     setPrefetchedIds((prev) => (prev.includes(id) ? prev : [...prev, id]))
   }, [])
 
@@ -212,7 +209,7 @@ export function ImaginePossibilitiesHero() {
   ])
 
   const selectCategory = useCallback(
-    (id: ProductionWalkId) => {
+    (id: HeroTrailerCategoryId) => {
       pendingSeekRef.current = null
       setUserActivatedPlayback(true)
       setActiveId((prev) => {
@@ -231,7 +228,7 @@ export function ImaginePossibilitiesHero() {
   const handleSelectVideoLocale = useCallback(
     (nextLocale: TrailerDubLocaleId) => {
       const video = videoRef.current
-      const nextSources = getProductionTrailerSources(activeScript.id, nextLocale)
+      const nextSources = getHeroTrailerSources(activeCategory.id, nextLocale)
       const sourceChanged =
         nextSources.webmSrc !== activeSources.webmSrc ||
         nextSources.mp4Src !== activeSources.mp4Src
@@ -266,7 +263,7 @@ export function ImaginePossibilitiesHero() {
       })
     },
     [
-      activeScript.id,
+      activeCategory.id,
       activeSources.mp4Src,
       activeSources.webmSrc,
       isTheaterOpen,
@@ -275,9 +272,9 @@ export function ImaginePossibilitiesHero() {
   )
 
   const advanceToNextTrailer = useCallback(() => {
-    const currentIndex = EXAMPLE_TRAILER_SCRIPTS.findIndex((item) => item.id === activeId)
-    const nextIndex = (currentIndex + 1) % EXAMPLE_TRAILER_SCRIPTS.length
-    const nextItem = EXAMPLE_TRAILER_SCRIPTS[nextIndex]
+    const currentIndex = HERO_CATEGORIES.findIndex((item) => item.id === activeId)
+    const nextIndex = (currentIndex + 1) % HERO_CATEGORIES.length
+    const nextItem = HERO_CATEGORIES[nextIndex]
     if (nextItem) {
       setActiveId(nextItem.id)
       setIsBuffering(true)
@@ -286,12 +283,12 @@ export function ImaginePossibilitiesHero() {
 
   const warmNextTrailer = useCallback(() => {
     if (prefersReducedMotion || videoPreload !== 'auto') return
-    const currentIndex = EXAMPLE_TRAILER_SCRIPTS.findIndex((item) => item.id === activeScript.id)
-    const nextItem = EXAMPLE_TRAILER_SCRIPTS[(currentIndex + 1) % EXAMPLE_TRAILER_SCRIPTS.length]
+    const currentIndex = HERO_CATEGORIES.findIndex((item) => item.id === activeCategory.id)
+    const nextItem = HERO_CATEGORIES[(currentIndex + 1) % HERO_CATEGORIES.length]
     if (nextItem) {
       prefetchCategory(nextItem.id)
     }
-  }, [activeScript.id, prefersReducedMotion, videoPreload, prefetchCategory])
+  }, [activeCategory.id, prefersReducedMotion, videoPreload, prefetchCategory])
 
   const toggleMute = useCallback(() => {
     const video = videoRef.current
@@ -433,9 +430,9 @@ export function ImaginePossibilitiesHero() {
 
         {/* Warm only lightweight poster images (~40 KB); avoid full-file video prefetches that choke the playing Hero stream. */}
         {prefetchedIds
-          .filter((id) => id !== activeScript.id)
+          .filter((id) => id !== activeCategory.id)
           .map((id) => {
-            const nextSources = getProductionTrailerSources(id, videoLocale)
+            const nextSources = getHeroTrailerSources(id, videoLocale)
             return (
               <link key={`prefetch-${id}`} rel="prefetch" as="image" href={nextSources.posterSrc} />
             )
@@ -508,7 +505,7 @@ export function ImaginePossibilitiesHero() {
           </div>
         </div>
 
-        {/* Cinematic Bottom Dock: Category-Defining H1 + Concise Value Prop + 6 Genre Pills + Crisp CTAs */}
+        {/* Cinematic Bottom Dock: Category-Defining H1 + Concise Value Prop + 7 Genre Pills + Crisp CTAs */}
         <div className="relative z-10 flex min-h-[100dvh] flex-col items-center justify-end px-4 pt-28 pb-7 text-center sm:pt-36 sm:pb-16 lg:pt-40">
           <div className="mx-auto w-full max-w-4xl">
             {heroEyebrow ? (
@@ -549,21 +546,21 @@ export function ImaginePossibilitiesHero() {
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: prefersReducedMotion ? 0 : 0.7, delay: prefersReducedMotion ? 0 : 0.28 }}
               >
-                {EXAMPLE_TRAILER_SCRIPTS.map((script) => {
-                  const isSelected = script.id === activeScript.id
-                  const categoryLabel = getCategoryLabel(script)
+                {HERO_CATEGORIES.map((category) => {
+                  const isSelected = category.id === activeCategory.id
+                  const categoryLabel = getCategoryLabel(category)
                   return (
                     <button
-                      key={script.id}
+                      key={category.id}
                       type="button"
                       role="tab"
                       title={categoryLabel}
                       aria-selected={isSelected}
-                      data-category-id={script.id}
-                      onMouseEnter={() => prefetchCategory(script.id)}
-                      onFocus={() => prefetchCategory(script.id)}
-                      onClick={() => selectCategory(script.id)}
-                      className={`shrink-0 whitespace-nowrap rounded-lg sm:rounded-full border px-3 py-1.5 text-xs font-semibold backdrop-blur-md transition-all sm:px-4 sm:py-1.5 sm:text-sm ${
+                      data-category-id={category.id}
+                      onMouseEnter={() => prefetchCategory(category.id)}
+                      onFocus={() => prefetchCategory(category.id)}
+                      onClick={() => selectCategory(category.id)}
+                      className={`shrink-0 whitespace-nowrap rounded-lg sm:rounded-full border px-3 py-1.5 text-xs font-semibold backdrop-blur-md transition-all sm:px-4 sm:py-1.5 sm:text-sm cursor-pointer ${
                         isSelected
                           ? 'border-cyan-400/80 bg-cyan-500/25 text-white shadow-lg shadow-cyan-500/25'
                           : 'border-white/20 bg-black/55 text-gray-200 hover:border-white/40 hover:bg-black/75 hover:text-white'

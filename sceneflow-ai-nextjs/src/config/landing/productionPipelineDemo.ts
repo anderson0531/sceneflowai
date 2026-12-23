@@ -452,6 +452,105 @@ export function getVideoMemoirTrailerSources(locale?: string): {
   return VIDEO_MEMOIR_DUB_TRAILERS[resolved]
 }
 
+export const REAL_ESTATE_TOUR_TRAILER_VERSION = '20261123'
+
+export const REAL_ESTATE_TOUR_TRAILER_POSTER =
+  '/landing/video-services/videos/realestate-poster.webp'
+
+export const REAL_ESTATE_TOUR_DUB_LOCALE_IDS = [
+  'en',
+  'es',
+  'pt',
+  'hi',
+  'zh',
+  'ar',
+  'th',
+] as const
+
+export type RealEstateTourDubLocaleId = (typeof REAL_ESTATE_TOUR_DUB_LOCALE_IDS)[number]
+
+export const REAL_ESTATE_TOUR_DUB_TRAILERS: Record<
+  RealEstateTourDubLocaleId,
+  { webmSrc: string; mp4Src: string }
+> = {
+  en: {
+    webmSrc: `/landing/video-services/videos/realestate-en.webm?v=${REAL_ESTATE_TOUR_TRAILER_VERSION}`,
+    mp4Src: `/landing/video-services/videos/realestate-en.mp4?v=${REAL_ESTATE_TOUR_TRAILER_VERSION}`,
+  },
+  es: {
+    webmSrc: `/landing/video-services/videos/realestate-es.webm?v=${REAL_ESTATE_TOUR_TRAILER_VERSION}`,
+    mp4Src: `/landing/video-services/videos/realestate-es.mp4?v=${REAL_ESTATE_TOUR_TRAILER_VERSION}`,
+  },
+  pt: {
+    webmSrc: `/landing/video-services/videos/realestate-pt.webm?v=${REAL_ESTATE_TOUR_TRAILER_VERSION}`,
+    mp4Src: `/landing/video-services/videos/realestate-pt.mp4?v=${REAL_ESTATE_TOUR_TRAILER_VERSION}`,
+  },
+  hi: {
+    webmSrc: `/landing/video-services/videos/realestate-hi.webm?v=${REAL_ESTATE_TOUR_TRAILER_VERSION}`,
+    mp4Src: `/landing/video-services/videos/realestate-hi.mp4?v=${REAL_ESTATE_TOUR_TRAILER_VERSION}`,
+  },
+  zh: {
+    webmSrc: `/landing/video-services/videos/realestate-zh.webm?v=${REAL_ESTATE_TOUR_TRAILER_VERSION}`,
+    mp4Src: `/landing/video-services/videos/realestate-zh.mp4?v=${REAL_ESTATE_TOUR_TRAILER_VERSION}`,
+  },
+  ar: {
+    webmSrc: `/landing/video-services/videos/realestate-ar.webm?v=${REAL_ESTATE_TOUR_TRAILER_VERSION}`,
+    mp4Src: `/landing/video-services/videos/realestate-ar.mp4?v=${REAL_ESTATE_TOUR_TRAILER_VERSION}`,
+  },
+  th: {
+    webmSrc: `/landing/video-services/videos/realestate-th.webm?v=${REAL_ESTATE_TOUR_TRAILER_VERSION}`,
+    mp4Src: `/landing/video-services/videos/realestate-th.mp4?v=${REAL_ESTATE_TOUR_TRAILER_VERSION}`,
+  },
+}
+
+export function resolveRealEstateTourDubLocale(locale?: string): RealEstateTourDubLocaleId {
+  const cleaned = (locale ?? 'en').trim().toLowerCase()
+  if (cleaned.startsWith('zh')) return 'zh'
+  const base = cleaned.split(/[-_]/)[0] ?? 'en'
+  if ((REAL_ESTATE_TOUR_DUB_LOCALE_IDS as readonly string[]).includes(base)) {
+    return base as RealEstateTourDubLocaleId
+  }
+  return 'en'
+}
+
+export function getRealEstateTourTrailerSources(locale?: string): {
+  webmSrc: string
+  mp4Src: string
+} {
+  const resolved = resolveRealEstateTourDubLocale(locale)
+  return REAL_ESTATE_TOUR_DUB_TRAILERS[resolved]
+}
+
+/** Native 14-language UI tab labels for the Real Estate Tour promo in the Hero video showcase. */
+export const REAL_ESTATE_TOUR_HERO_LABELS: Record<string, string> = {
+  en: 'Real Estate Tours',
+  es: 'Tours Inmobiliarios',
+  pt: 'Tours Imobiliários',
+  hi: 'रियल एस्टेट टूर',
+  'zh-CN': '房产漫游导览',
+  zh: '房产漫游导览',
+  ar: 'جولات عقارية',
+  th: 'ทัวร์อสังหาริมทรัพย์',
+  ja: '不動産ツアー',
+  ko: '부동산 투어',
+  de: 'Immobilientouren',
+  fr: 'Visites Immobilières',
+  it: 'Tour Immobiliari',
+  nl: 'Vastgoedrondleidingen',
+  ru: 'Туры по недвижимости',
+}
+
+export function resolveRealEstateTourHeroLabel(locale?: string): string {
+  const cleaned = (locale ?? 'en').trim()
+  if (cleaned && REAL_ESTATE_TOUR_HERO_LABELS[cleaned]) {
+    return REAL_ESTATE_TOUR_HERO_LABELS[cleaned]
+  }
+  const lower = cleaned.toLowerCase()
+  if (lower.startsWith('zh')) return REAL_ESTATE_TOUR_HERO_LABELS['zh-CN']
+  const base = lower.split(/[-_]/)[0] ?? 'en'
+  return REAL_ESTATE_TOUR_HERO_LABELS[base] ?? REAL_ESTATE_TOUR_HERO_LABELS.en
+}
+
 export const PRODUCTION_WALK_IDS = [
   'drama',
   'animation',
@@ -462,6 +561,18 @@ export const PRODUCTION_WALK_IDS = [
 ] as const
 
 export type ProductionWalkId = (typeof PRODUCTION_WALK_IDS)[number]
+
+export const HERO_TRAILER_CATEGORY_IDS = [
+  'drama',
+  'realestate',
+  'animation',
+  'documentary',
+  'training',
+  'podcast',
+  'memoir',
+] as const
+
+export type HeroTrailerCategoryId = (typeof HERO_TRAILER_CATEGORY_IDS)[number]
 
 export const PRODUCTION_TRAILER_POSTERS: Record<ProductionWalkId, string> = {
   drama: '/images/trailers/cinematic-drama-poster.webp',
@@ -499,6 +610,23 @@ export function getProductionTrailerSources(
     case 'memoir':
       return { ...getVideoMemoirTrailerSources(locale), posterSrc }
   }
+}
+
+export function getHeroTrailerSources(
+  categoryId: HeroTrailerCategoryId,
+  locale?: string
+): {
+  webmSrc: string
+  mp4Src: string
+  posterSrc: string
+} {
+  if (categoryId === 'realestate') {
+    return {
+      ...getRealEstateTourTrailerSources(locale),
+      posterSrc: REAL_ESTATE_TOUR_TRAILER_POSTER,
+    }
+  }
+  return getProductionTrailerSources(categoryId, locale)
 }
 
 export const PRODUCTION_WALK_LABELS: Record<ProductionWalkId, string> = {

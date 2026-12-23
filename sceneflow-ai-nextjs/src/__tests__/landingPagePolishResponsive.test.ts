@@ -15,6 +15,7 @@ import { PricingTierGrid } from '@/components/landing/PricingTierGrid'
 import { HowItWorksThreeStepSection } from '@/components/landing/HowItWorksThreeStepSection'
 import { SceneProductionLineSection } from '@/components/landing/SceneProductionLineSection'
 import { DualTrackGatewayStrip } from '@/components/landing/DualTrackGatewayStrip'
+import { ImaginePossibilitiesHero } from '@/components/landing/ImaginePossibilitiesHero'
 import KeyFeaturesSection from '@/components/landing/KeyFeaturesSection'
 import { FEATURE_ICONS } from '@/components/landing/keyFeatureIcons'
 import {
@@ -22,6 +23,13 @@ import {
   PRODUCTION_STAGE_EXTRA_FEATURES,
 } from '@/config/landing/platformFeatureCatalog'
 import { getKeyFeatureScreenshot } from '@/config/landing/keyFeatureScreenshots'
+import {
+  HERO_TRAILER_CATEGORY_IDS,
+  REAL_ESTATE_TOUR_DUB_LOCALE_IDS,
+  REAL_ESTATE_TOUR_TRAILER_POSTER,
+  getHeroTrailerSources,
+  resolveRealEstateTourHeroLabel,
+} from '@/config/landing/productionPipelineDemo'
 
 const ROOT = process.cwd()
 const readSource = (relPath: string) => readFileSync(join(ROOT, relPath), 'utf8')
@@ -423,6 +431,129 @@ describe('Landing Page Polish, Responsive UI & 5-Stage Pipeline', () => {
       )
     } finally {
       globalThis.IntersectionObserver = prevIO
+    }
+  })
+
+  it('includes the 7-language Real Estate Tour promo in the Hero video showcase with verified assets and native 14-locale labels', () => {
+    expect(HERO_TRAILER_CATEGORY_IDS).toEqual([
+      'drama',
+      'realestate',
+      'animation',
+      'documentary',
+      'training',
+      'podcast',
+      'memoir',
+    ])
+
+    // Verify poster and all 7 dubbed WebM + MP4 Real Estate Tour promo assets exist on disk
+    const posterAbs = join(ROOT, 'public', REAL_ESTATE_TOUR_TRAILER_POSTER.replace(/^\//, ''))
+    expect(existsSync(posterAbs), `Missing poster ${posterAbs}`).toBe(true)
+    expect(statSync(posterAbs).size).toBeGreaterThan(5_000)
+
+    for (const dubLoc of REAL_ESTATE_TOUR_DUB_LOCALE_IDS) {
+      const sources = getHeroTrailerSources('realestate', dubLoc)
+      expect(sources.posterSrc).toBe(REAL_ESTATE_TOUR_TRAILER_POSTER)
+      const webmAbs = join(ROOT, 'public', sources.webmSrc.split('?')[0].replace(/^\//, ''))
+      const mp4Abs = join(ROOT, 'public', sources.mp4Src.split('?')[0].replace(/^\//, ''))
+      expect(existsSync(webmAbs), `Missing ${webmAbs}`).toBe(true)
+      expect(existsSync(mp4Abs), `Missing ${mp4Abs}`).toBe(true)
+      expect(statSync(webmAbs).size).toBeGreaterThan(1_000_000)
+      expect(statSync(mp4Abs).size).toBeGreaterThan(1_000_000)
+    }
+
+    // Verify native non-English labels exist across all 14 UI locales
+    for (const { code } of LANDING_TRANSLATE_LANGUAGES) {
+      const label = resolveRealEstateTourHeroLabel(code)
+      expect(label.length).toBeGreaterThan(2)
+      if (code !== 'en') {
+        expect(label).not.toBe('Real Estate Tours')
+      }
+    }
+
+    // Interactive render of ImaginePossibilitiesHero: click Real Estate Tours tab -> switches poster + sources
+    const prevIO = globalThis.IntersectionObserver
+    const prevMatchMedia = window.matchMedia
+    globalThis.IntersectionObserver = class {
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+    } as unknown as typeof IntersectionObserver
+    window.matchMedia = vi.fn().mockImplementation((query: string) => ({
+      matches: false,
+      media: query,
+      onchange: null,
+      addListener: vi.fn(),
+      removeListener: vi.fn(),
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+      dispatchEvent: vi.fn(),
+    }))
+    const origPlay = HTMLMediaElement.prototype.play
+    const origPause = HTMLMediaElement.prototype.pause
+    const origLoad = HTMLMediaElement.prototype.load
+    HTMLMediaElement.prototype.play = vi.fn().mockResolvedValue(undefined)
+    HTMLMediaElement.prototype.pause = vi.fn()
+    HTMLMediaElement.prototype.load = vi.fn()
+    try {
+      renderElement(
+        React.createElement(
+          NextIntlClientProvider,
+          { locale: 'en', messages: enMessages },
+          React.createElement(ImaginePossibilitiesHero)
+        )
+      )
+
+      const tabs = container?.querySelectorAll('[role="tab"][data-category-id]')
+      expect(tabs?.length).toBe(7)
+      const realEstateTab = container?.querySelector('[data-category-id="realestate"]')
+      expect(realEstateTab).toBeTruthy()
+      expect(realEstateTab?.textContent?.trim()).toBe('Real Estate Tours')
+
+      act(() => {
+        realEstateTab?.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+      })
+
+      const videoEl = container?.querySelector('video')
+      expect(videoEl?.getAttribute('poster')).toBe(REAL_ESTATE_TOUR_TRAILER_POSTER)
+      const sources = Array.from(videoEl?.querySelectorAll('source') ?? []).map((s) =>
+        s.getAttribute('src')
+      )
+      expect(sources.some((src) => src?.includes('/landing/video-services/videos/realestate-en.webm'))).toBe(
+        true
+      )
+      expect(sources.some((src) => src?.includes('/landing/video-services/videos/realestate-en.mp4'))).toBe(
+        true
+      )
+      expect(container?.textContent).toContain('Real Estate Tours')
+
+      // Re-mount in Spanish locale to verify localized tab label & dubbed Spanish Real Estate Tour stream
+      renderElement(
+        React.createElement(
+          NextIntlClientProvider,
+          { locale: 'es', messages: loadMergedMessages('es') },
+          React.createElement(ImaginePossibilitiesHero, { key: 'hero-es-realestate' })
+        )
+      )
+      const esTab = container?.querySelector('[data-category-id="realestate"]')
+      expect(esTab?.textContent?.trim()).toBe('Tours Inmobiliarios')
+      act(() => {
+        esTab?.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+      })
+      const esSources = Array.from(container?.querySelectorAll('video source') ?? []).map((s) =>
+        s.getAttribute('src')
+      )
+      expect(esSources.some((src) => src?.includes('/landing/video-services/videos/realestate-es.webm'))).toBe(
+        true
+      )
+      expect(esSources.some((src) => src?.includes('/landing/video-services/videos/realestate-es.mp4'))).toBe(
+        true
+      )
+    } finally {
+      globalThis.IntersectionObserver = prevIO
+      window.matchMedia = prevMatchMedia
+      HTMLMediaElement.prototype.play = origPlay
+      HTMLMediaElement.prototype.pause = origPause
+      HTMLMediaElement.prototype.load = origLoad
     }
   })
 })
