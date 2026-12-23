@@ -1763,28 +1763,53 @@ export function DirectorConsoleRoot({
         mode: videoGenerationMode,
         sourceMethod: 'frame',
       })
+      const retakeF2vFrames = resolveF2VFrameUrls(
+        retakeSegment,
+        scene as Record<string, unknown> | undefined
+      )
+      const retakeStartFrameUrl =
+        editedStartFrameUrl ??
+        resolvedStartFrameUrl ??
+        retakeF2vFrames.startFrameUrl ??
+        existingConfig?.startFrameUrl ??
+        null
+      const retakeEndCandidate =
+        retakeF2vFrames.endFrameUrl ?? existingConfig?.endFrameUrl ?? null
+      const retakeEndFrameUrl =
+        retakeEndCandidate && retakeEndCandidate !== retakeStartFrameUrl
+          ? retakeEndCandidate
+          : null
+      const retakeMethod: VideoGenerationMethod =
+        retakeStartFrameUrl && retakeEndFrameUrl ? 'FTV' : 'I2V'
+      const rawRetakeDuration = existingConfig?.duration ?? STANDARD_TAKE_DURATION_SECONDS
+      const retakeDuration =
+        retakeMethod === 'FTV' && retakePolicy.videoProvider === 'vertex'
+          ? Math.min(rawRetakeDuration, 10)
+          : rawRetakeDuration
       const updatedConfig = {
         ...(existingConfig ?? {
-          mode: 'I2V' as VideoGenerationMethod,
+          mode: retakeMethod,
           prompt: currentPrompt,
           motionPrompt: currentPrompt,
           visualPrompt: currentPrompt,
           negativePrompt: '',
           aspectRatio: videoAspectRatio,
           resolution: retakePolicy.resolution,
-          duration: STANDARD_TAKE_DURATION_SECONDS,
-          startFrameUrl: resolvedStartFrameUrl || null,
-          endFrameUrl: null,
+          duration: retakeDuration,
+          startFrameUrl: retakeStartFrameUrl,
+          endFrameUrl: retakeEndFrameUrl,
           sourceVideoUrl: null,
           approvalStatus: 'user-approved' as const,
           confidence: 100,
         }),
-        mode: 'I2V' as VideoGenerationMethod,
+        mode: retakeMethod,
         prompt: revisedPrompt,
         motionPrompt: revisedPrompt,
         visualPrompt: revisedPrompt,
         negativePrompt: mergedNegative,
-        startFrameUrl: editedStartFrameUrl ?? resolvedStartFrameUrl ?? existingConfig?.startFrameUrl ?? null,
+        duration: retakeDuration,
+        startFrameUrl: retakeStartFrameUrl,
+        endFrameUrl: retakeEndFrameUrl,
         videoProvider: retakePolicy.videoProvider,
       }
 
@@ -1808,15 +1833,17 @@ export function DirectorConsoleRoot({
         prompt: retakeComposed.prompt,
         guidePrompt: retakeComposed.guidePrompt,
         negativePrompt: mergedNegative || undefined,
-        startFrameUrl: editedStartFrameUrl ?? resolvedStartFrameUrl ?? undefined,
-        generationMethod: 'I2V',
+        startFrameUrl: retakeStartFrameUrl ?? undefined,
+        endFrameUrl: retakeMethod === 'FTV' ? retakeEndFrameUrl ?? undefined : undefined,
+        generationMethod: retakeMethod,
         videoProvider: retakePolicy.videoProvider,
         qualityTier: retakePolicy.qualityTier,
         klingModel: retakePolicy.klingModel,
         klingQuality: retakePolicy.klingQuality,
         aspectRatio: updatedConfig.aspectRatio,
         resolution: updatedConfig.resolution,
-        duration: updatedConfig.duration,
+        duration: retakeDuration,
+        preferOmni: retakePolicy.videoProvider === 'vertex' ? true : undefined,
         ...(isLangRetake ? { clipLanguage: activeLang } : {}),
       })
 

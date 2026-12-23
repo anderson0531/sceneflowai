@@ -75,7 +75,7 @@ describe('Shot Director — Session Stability, Explicit Clip Duration, and Unifi
     expect(user4.method).toBe('I2V')
     expect(user4.duration).toBe(4)
 
-    // Hero action with Start+End bookends: explicit 15s uses Omni I2V 15s; 10s uses Omni FTV 10s
+    // Hero action with Start+End bookends: ALWAYS preserves FTV on Omni 1.2 Flash (clamps 15s -> 10s max, never drops End Frame!)
     const bookend15 = resolveShotClipRoute({
       ...baseAction,
       hasEndFrame: true,
@@ -83,8 +83,8 @@ describe('Shot Director — Session Stability, Explicit Clip Duration, and Unifi
       userSelectedDuration: true,
     })
     expect(bookend15.preferOmni).toBe(true)
-    expect(bookend15.method).toBe('I2V')
-    expect(bookend15.duration).toBe(15)
+    expect(bookend15.method).toBe('FTV')
+    expect(bookend15.duration).toBe(10)
 
     const bookend10 = resolveShotClipRoute({
       ...baseAction,
@@ -95,6 +95,18 @@ describe('Shot Director — Session Stability, Explicit Clip Duration, and Unifi
     expect(bookend10.preferOmni).toBe(true)
     expect(bookend10.method).toBe('FTV')
     expect(bookend10.duration).toBe(10)
+
+    // Manual Frame (F2V) with Start+End bookends at 15s: preserves FTV (clamps to 10s on Omni 1.2 Flash)
+    const manualBookend15 = resolveShotClipRoute({
+      ...baseAction,
+      requestedSourceMethod: 'frame',
+      hasEndFrame: true,
+      requestedDuration: 15,
+      userSelectedDuration: true,
+    })
+    expect(manualBookend15.preferOmni).toBe(true)
+    expect(manualBookend15.method).toBe('FTV')
+    expect(manualBookend15.duration).toBe(10)
 
     // Hero action without Start Frame: explicit 15s honors 15s instead of 6s
     const noFrame15 = resolveShotClipRoute({

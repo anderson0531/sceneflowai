@@ -301,7 +301,7 @@ describe('Track D — Phase 2 Per-Shot Clip Auto-Router & Quality-First Veo 3.1 
     expect(f2vRoute.preferOmni).toBe(true)
   })
 
-  it('routes high-kinetic hero_action shots to Veo 3.1 Bookend FTV (8s) / I2V (6s) — NEVER Omni REF', () => {
+  it('routes high-kinetic hero_action Bookend FTV to Omni 1.2 Flash (8s) and start-only I2V to Veo 3.1 (6s) — NEVER Omni REF', () => {
     const finalBookend = resolveShotClipRoute({
       requestedSourceMethod: 'auto',
       mode: 'standard',
@@ -315,16 +315,15 @@ describe('Track D — Phase 2 Per-Shot Clip Auto-Router & Quality-First Veo 3.1 
     expect(finalBookend.motionClass).toBe('hero_action')
     expect(finalBookend.method).toBe('FTV')
     expect(finalBookend.resolvedSourceMethod).toBe('frame')
-    expect(finalBookend.preferOmni).toBe(false)
-    expect(finalBookend.qualityTierOverride).toBe('premium')
+    expect(finalBookend.preferOmni).toBe(true)
     expect(finalBookend.duration).toBe(8)
     expect(finalBookend.bookendRecommended).toBe(false)
     expect(
-      resolveVideoModel(finalBookend.qualityTierOverride, {
+      resolveVideoModel('premium', {
         durationSeconds: finalBookend.duration,
         preferOmni: finalBookend.preferOmni,
       })
-    ).toBe(VEO_MODELS.premium)
+    ).toBe(VEO_MODELS.omni)
 
     const draftSingleFrame = resolveShotClipRoute({
       requestedSourceMethod: 'auto',
@@ -454,7 +453,7 @@ describe('Track D — Phase 2 Per-Shot Clip Auto-Router & Quality-First Veo 3.1 
     })
 
     expect(config.mode).toBe('FTV')
-    expect(config.preferOmni).toBe(false)
+    expect(config.preferOmni).toBe(true)
     expect(config.duration).toBe(8)
     expect(config.qualityTier).toBe('premium')
     expect(config.startFrameUrl).toBe('https://example.com/action-start.jpg')
@@ -567,14 +566,14 @@ describe('Track D — Phase 2 Per-Shot Clip Auto-Router & Quality-First Veo 3.1 
     expect(calls).toHaveLength(2)
     expect(calls[0]).toEqual({
       sourceMethod: 'frame',
-      preferOmni: false,
+      preferOmni: undefined,
       mode: 'standard',
       endFrameUrl: 'https://example.com/end.jpg',
     })
-    // Attempt 2 must NOT downgrade hero_action FTV -> Omni REF!
+    // Attempt 2 must NOT downgrade hero_action FTV -> Omni REF or drop endFrameUrl!
     expect(calls[1]).toEqual({
       sourceMethod: 'frame',
-      preferOmni: false,
+      preferOmni: undefined,
       mode: 'standard',
       endFrameUrl: 'https://example.com/end.jpg',
     })

@@ -201,7 +201,7 @@ describe('Omni 1.2 Flash 15s Default Architecture — All 4 Approved Decisions &
       expect(t2vRoute.method).toBe('T2V')
       expect(t2vRoute.duration).toBe(15)
 
-      // High-kinetic hero_action stays on Veo 3.1 (8s FTV / 6s I2V)
+      // High-kinetic hero_action Bookend FTV uses Omni 1.2 Flash (8s default, consistent look & audio)
       const actionRoute = resolveShotClipRoute({
         requestedSourceMethod: 'auto',
         mode: 'standard',
@@ -211,13 +211,14 @@ describe('Omni 1.2 Flash 15s Default Architecture — All 4 Approved Decisions &
         hasEndFrame: true,
         refCount: 2,
       })
-      expect(actionRoute.preferOmni).toBe(false)
+      expect(actionRoute.preferOmni).toBe(true)
       expect(actionRoute.method).toBe('FTV')
       expect(actionRoute.duration).toBe(8)
     })
 
-    it('routes dialogue_closeup_f2v to Start-Frame-Only I2V at 15s even when an end frame exists (Decision 4)', () => {
-      const route = resolveShotClipRoute({
+    it('honors explicit End Frame via Bookend FTV (10s) on dialogue close-ups and uses 15s Start-Frame-Only I2V when no End Frame is present', () => {
+      // With explicit Start + End frame pair: preserves Bookend FTV on Omni 1.2 Flash (10s max)
+      const bookendRoute = resolveShotClipRoute({
         requestedSourceMethod: 'auto',
         mode: 'standard',
         quality: 'final',
@@ -228,17 +229,34 @@ describe('Omni 1.2 Flash 15s Default Architecture — All 4 Approved Decisions &
         hasEndFrame: true,
         refCount: 2,
       })
-      expect(route.archetype).toBe('dialogue_closeup_f2v')
-      expect(route.method).toBe('I2V')
-      expect(route.preferOmni).toBe(true)
-      expect(route.duration).toBe(15)
+      expect(bookendRoute.archetype).toBe('dialogue_closeup_f2v')
+      expect(bookendRoute.method).toBe('FTV')
+      expect(bookendRoute.preferOmni).toBe(true)
+      expect(bookendRoute.duration).toBe(10)
 
-      // Verify buildConsolidatedTakeConfig attaches startFrameUrl and drops endFrameUrl
+      // Start-Frame-Only dialogue close-up (no End Frame): unlocks 15s I2V
+      const startOnlyRoute = resolveShotClipRoute({
+        requestedSourceMethod: 'auto',
+        mode: 'standard',
+        quality: 'final',
+        shotType: 'Close-Up',
+        beatKind: 'dialogue',
+        dialogueText: 'You promised me nobody else knew the frequency.',
+        hasStartFrame: true,
+        hasEndFrame: false,
+        refCount: 2,
+      })
+      expect(startOnlyRoute.archetype).toBe('dialogue_closeup_f2v')
+      expect(startOnlyRoute.method).toBe('I2V')
+      expect(startOnlyRoute.preferOmni).toBe(true)
+      expect(startOnlyRoute.duration).toBe(15)
+
+      // Verify buildConsolidatedTakeConfig preserves both startFrameUrl and endFrameUrl for Bookend FTV
       const segment = {
         segmentId: 'seg-cu',
         sequenceIndex: 0,
         startTime: 0,
-        endTime: 15,
+        endTime: 10,
         status: 'DRAFT',
         assetType: null,
         takes: [],
@@ -275,7 +293,7 @@ describe('Omni 1.2 Flash 15s Default Architecture — All 4 Approved Decisions &
         },
       }
 
-      const config = buildConsolidatedTakeConfig({
+      const bookendConfig = buildConsolidatedTakeConfig({
         segment,
         allSegments: [segment],
         guideContext: {
@@ -287,12 +305,37 @@ describe('Omni 1.2 Flash 15s Default Architecture — All 4 Approved Decisions &
         sourceMethod: 'auto',
       })
 
-      expect(config.mode).toBe('I2V')
-      expect(config.duration).toBe(15)
-      expect(config.startFrameUrl).toBe('https://example.com/start-cu.jpg')
-      expect(config.endFrameUrl).toBeNull()
-      expect(config.prompt).toContain('Settle naturally into the closing state:')
-      expect(config.prompt).toContain('Single continuous unbroken shot from 0s to 15s')
+      expect(bookendConfig.mode).toBe('FTV')
+      expect(bookendConfig.duration).toBe(10)
+      expect(bookendConfig.startFrameUrl).toBe('https://example.com/start-cu.jpg')
+      expect(bookendConfig.endFrameUrl).toBe('https://example.com/end-cu.jpg')
+      expect(bookendConfig.prompt).toContain('Arrive naturally at the end frame:')
+
+      // Start-only dialogue close-up (no End Frame) still builds 15s I2V with closing-state settle
+      const startOnlyBeat: SceneBeat = { ...beat, storyboardEndImageUrl: undefined }
+      const startOnlySegment = {
+        ...segment,
+        endFrameUrl: undefined,
+        references: { ...segment.references, endFrameUrl: undefined },
+      } as unknown as SceneSegment
+      const startOnlyConfig = buildConsolidatedTakeConfig({
+        segment: startOnlySegment,
+        allSegments: [startOnlySegment],
+        guideContext: {
+          scene: { heading: 'INT. BUNKER - NIGHT', dialogue: [] } as never,
+          fullScene: { heading: 'INT. BUNKER - NIGHT', beats: [startOnlyBeat] },
+        },
+        quality: 'final',
+        generationMode: 'standard',
+        sourceMethod: 'auto',
+      })
+
+      expect(startOnlyConfig.mode).toBe('I2V')
+      expect(startOnlyConfig.duration).toBe(15)
+      expect(startOnlyConfig.startFrameUrl).toBe('https://example.com/start-cu.jpg')
+      expect(startOnlyConfig.endFrameUrl).toBeNull()
+      expect(startOnlyConfig.prompt).toContain('Settle naturally into the closing state:')
+      expect(startOnlyConfig.prompt).toContain('Single continuous unbroken shot from 0s to 15s')
     })
 
     it('enforces method-safe clamping in normalizeOmniInteractionBuildOptions and blocks 15s dialogue timeout truncation', () => {

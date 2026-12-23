@@ -912,7 +912,7 @@ export async function generateSegmentVideoCore(
       preferOmni: isStandardOmni,
     })
     console.log(
-      `[Segment Video] requestedMethod=${generationMethod || genType || 'T2V'} effectiveMethod=${method} preferOmni=${isStandardOmni} plannedModel=${plannedVertexModel} duration=${effectiveDuration}s referenceImages=${labeledRefUrls.length} requiredReferenceCount=${String(videoOptions.requiredReferenceCount ?? 0)}`
+      `[Segment Video] requestedMethod=${generationMethod || genType || 'T2V'} effectiveMethod=${method} preferOmni=${isStandardOmni} plannedModel=${plannedVertexModel} duration=${effectiveDuration}s hasStartFrame=${Boolean(videoOptions.startFrame)} hasEndFrame=${Boolean(videoOptions.lastFrame)} referenceImages=${labeledRefUrls.length} requiredReferenceCount=${String(videoOptions.requiredReferenceCount ?? 0)}`
     )
     console.log('[Segment Video] Routing to Vertex')
     let genResult = await generateVideoWithVeoKlingFallback({

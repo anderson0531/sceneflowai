@@ -5527,16 +5527,6 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
       }
 
       try {
-        const providerLabel =
-          options?.videoProvider === 'aggregator'
-            ? `Multiplatform${options.videoModel ? ` (${options.videoModel})` : ''}`
-            : options?.videoProvider === 'vertex'
-              ? 'Gemini Omni Flash'
-              : `Kling${options.klingModel ? ` (${options.klingModel})` : ''}`
-        toast.info(`Generating via ${providerLabel} · ${mode} · shot ${segmentId.slice(0, 6)}…`)
-      } catch {}
-
-      try {
         // Get the segment to get its prompt if not provided in options
         const currentProduction =
           sceneProductionStateRef.current[sceneId] ?? sceneProductionState[sceneId]
@@ -5652,8 +5642,32 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
         const effectiveQualityTier = options?.qualityTier ?? sessionVideo.qualityTier
         const effectiveKlingModel = options?.klingModel ?? sessionVideo.klingModel
         const effectiveKlingQuality = options?.klingQuality ?? sessionVideo.klingQuality
-        
-        // Debug: Log which prompt source is being used
+
+        try {
+          const providerLabel =
+            videoProvider === 'aggregator'
+              ? `Multiplatform${options?.videoModel ? ` (${options.videoModel})` : ''}`
+              : videoProvider === 'vertex'
+                ? options?.preferOmni === false
+                  ? 'Veo 3.1'
+                  : 'SceneFlow Video'
+                : `Kling${effectiveKlingModel ? ` (${effectiveKlingModel})` : ''}`
+          const methodBadge =
+            effectiveGenerationMethod === 'FTV'
+              ? 'FTV (Start+End)'
+              : effectiveGenerationMethod === 'I2V'
+                ? 'I2V (Start only)'
+                : effectiveGenerationMethod
+          const durSuffix =
+            typeof options?.duration === 'number' && options.duration > 0
+              ? ` · ${options.duration}s`
+              : ''
+          toast.info(
+            `Generating via ${providerLabel} · ${methodBadge}${durSuffix} · shot ${segmentId.slice(0, 6)}…`
+          )
+        } catch {}
+
+        // Debug: Log which prompt source and frame conditioning mode is being used
         console.log('[Segment Generate] Prompt source:', {
           hasOptionsPrompt: !!options?.prompt,
           hasUserEditedPrompt: !!segment.userEditedPrompt,
@@ -5661,6 +5675,11 @@ export default function VisionPage({ params }: { params: Promise<{ projectId: st
           promptLength: prompt.length,
           promptPreview: prompt.substring(0, 100) + '...',
           generationMethod: options?.generationMethod,
+          effectiveGenerationMethod,
+          hasStartFrame: Boolean(resolvedStartFrameUrl),
+          hasEndFrame: Boolean(resolvedEndFrameUrl),
+          duration: options?.duration,
+          preferOmni: options?.preferOmni,
           videoProvider,
           videoModel: options?.videoModel,
           resolution: effectiveResolution,

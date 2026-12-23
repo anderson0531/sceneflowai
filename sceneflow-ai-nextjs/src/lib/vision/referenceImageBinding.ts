@@ -39,7 +39,7 @@ export const CLOSING_FRAME_CAPTION = 'The next image is the closing frame.'
 export const IMAGES_ABOVE_LEAD = 'Use the images above.'
 
 const NEXT_IMAGE_CAPTION =
-  /^The next image is (?:the identity of |the wardrobe of |the identity and wardrobe of )?(person \[\d+\]|prop \[\d+\]|location \[\d+\]|the opening frame)\./i
+  /^The next image is (?:the identity of |the wardrobe of |the identity and wardrobe of )?(person \[\d+\]|prop \[\d+\]|location \[\d+\]|the opening frame|the closing frame)\./i
 
 export function isNextImageCaption(text?: string | null): boolean {
   return NEXT_IMAGE_CAPTION.test((text || '').trim())

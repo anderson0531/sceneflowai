@@ -257,96 +257,46 @@ export function resolveShotClipRoute(
       input.requestedDuration != null &&
       Number.isFinite(input.requestedDuration) &&
       input.requestedDuration > 0
-    // Quality-first upgrade: even when user picks Frame manually, kinetic hero_action
-    // runs on Veo 3.1 predictLongRunning for cleaner motion physics — unless the user
-    // explicitly chose a duration outside Veo 3.1's supported envelope (e.g. 10s/15s, or
-    // non-8s FTV), in which case we honor the user's duration natively on Omni.
-    if (motionClass === 'hero_action') {
-      if (hasExplicitDuration) {
-        const requested = input.requestedDuration!
-        if (requested > MAX_VEO_PREDICT_LONG_RUNNING_SECONDS) {
-          const omniMethod: 'I2V' | 'FTV' =
-            method === 'FTV' && requested > MAX_OMNI_FTV_EXT_SECONDS ? 'I2V' : method
-          const omniDuration = snapOmniDuration(
-            requested,
-            omniMethod === 'FTV' ? MAX_OMNI_FTV_EXT_SECONDS : MAX_OMNI_VIDEO_CLIP_SECONDS,
-            omniMethod
-          )
-          return {
-            resolvedSourceMethod: 'frame',
-            method: omniMethod,
-            preferOmni: true,
-            duration: omniDuration,
-            motionClass,
-            archetype: 'explicit_override',
-            bookendRecommended: false,
-            reason:
-              omniMethod === 'FTV'
-                ? `Frame · Action Bookend FTV (${omniDuration}s)`
-                : `Frame · Action I2V (${omniDuration}s)`,
-          }
-        }
-        const veoDuration = clampDurationForVeoPredictLongRunning(requested)
-        if (method === 'FTV' && veoDuration !== 8) {
-          const omniFtvDuration = snapOmniDuration(requested, MAX_OMNI_FTV_EXT_SECONDS, 'FTV')
-          return {
-            resolvedSourceMethod: 'frame',
-            method: 'FTV',
-            preferOmni: true,
-            duration: omniFtvDuration,
-            motionClass,
-            archetype: 'explicit_override',
-            bookendRecommended: false,
-            reason: `Frame · Action Bookend FTV (${omniFtvDuration}s)`,
-          }
-        }
-        return {
-          resolvedSourceMethod: 'frame',
-          method,
-          preferOmni: false,
-          qualityTierOverride: veoActionTier,
-          duration: veoDuration,
-          motionClass,
-          archetype: 'hero_action_veo_f2v',
-          bookendRecommended: method === 'I2V',
-          reason:
-            method === 'FTV'
-              ? `Frame · Action Bookend FTV (Veo 3.1 ${veoActionTier === 'premium' ? 'Premium' : 'Fast'} ${veoDuration}s)`
-              : `Frame · Action I2V (Veo 3.1 ${veoActionTier === 'premium' ? 'Premium' : 'Fast'} ${veoDuration}s)`,
-        }
-      }
-      const actionDuration: VeoClipDuration =
-        method === 'FTV'
-          ? 8
-          : clampDurationForVeoPredictLongRunning(Math.min(input.requestedDuration ?? 6, 6))
+    // When both Start + End frames exist in Frame (F2V) mode, ALWAYS preserve FTV
+    // bookend interpolation on Omni 1.2 Flash (3–10s) for consistent look & audio.
+    // Never silently drop the End Frame to I2V when duration > 10s — clamp to 10s instead.
+    if (method === 'FTV') {
+      const requested = input.requestedDuration ?? MAX_OMNI_FTV_EXT_SECONDS
+      const ftvDuration = snapOmniDuration(
+        input.requestedDuration,
+        MAX_OMNI_FTV_EXT_SECONDS,
+        'FTV'
+      )
+      const clampedFromLong = requested > MAX_OMNI_FTV_EXT_SECONDS
       return {
         resolvedSourceMethod: 'frame',
-        method,
-        preferOmni: false,
-        qualityTierOverride: veoActionTier,
-        duration: actionDuration,
+        method: 'FTV',
+        preferOmni: true,
+        duration: ftvDuration,
         motionClass,
-        archetype: 'hero_action_veo_f2v',
-        bookendRecommended: method === 'I2V',
-        reason:
-          method === 'FTV'
-            ? `Frame · Action Bookend FTV (Veo 3.1 ${veoActionTier === 'premium' ? 'Premium' : 'Fast'} 8s)`
-            : `Frame · Action I2V (Veo 3.1 ${veoActionTier === 'premium' ? 'Premium' : 'Fast'} ${actionDuration}s)`,
+        archetype: 'explicit_override',
+        bookendRecommended: false,
+        reason: clampedFromLong
+          ? `Frame · Bookend FTV (${ftvDuration}s max with End Frame)`
+          : `Frame · Bookend FTV (${ftvDuration}s)`,
       }
     }
+
+    // Start-Frame-Only I2V in Manual Frame mode (Omni 1.2 Flash up to 15s)
+    const i2vFallback: VeoClipDuration =
+      motionClass === 'hero_action' && !hasExplicitDuration
+        ? 6
+        : MAX_OMNI_VIDEO_CLIP_SECONDS
+    const i2vDuration = snapOmniDuration(input.requestedDuration, i2vFallback, 'I2V')
     return {
       resolvedSourceMethod: 'frame',
-      method,
+      method: 'I2V',
       preferOmni: true,
-      duration: snapOmniDuration(
-        input.requestedDuration,
-        method === 'FTV' ? MAX_OMNI_FTV_EXT_SECONDS : MAX_OMNI_VIDEO_CLIP_SECONDS,
-        method
-      ),
+      duration: i2vDuration,
       motionClass,
       archetype: 'explicit_override',
-      bookendRecommended: false,
-      reason: method === 'FTV' ? 'Manual Frame · Omni Bookend FTV' : 'Manual Frame · Omni I2V',
+      bookendRecommended: motionClass === 'hero_action',
+      reason: `Manual Frame · I2V (${i2vDuration}s)`,
     }
   }
 
@@ -382,7 +332,8 @@ export function resolveShotClipRoute(
   }
 
   // Priority 2: High-Kinetic Action (`hero_action`) -> NEVER Omni REF!
-  // Route to Veo 3.1 Bookend FTV (8s) or I2V (6s) for superior physical motion coherence.
+  // Bookend FTV (Start+End) uses Omni 1.2 Flash (3–10s) for consistent look & audio and NEVER
+  // silently drops the End Frame; start-only I2V preserves Veo 3.1 (<=8s) / Omni (10–15s).
   if (motionClass === 'hero_action') {
     const tierLabel = veoActionTier === 'premium' ? 'Premium' : 'Fast'
     const hasExplicitDuration =
@@ -391,46 +342,22 @@ export function resolveShotClipRoute(
       Number.isFinite(input.requestedDuration) &&
       input.requestedDuration > 0
     if (input.hasStartFrame && input.hasEndFrame) {
-      if (hasExplicitDuration) {
-        const requested = input.requestedDuration!
-        if (requested > MAX_OMNI_FTV_EXT_SECONDS) {
-          const omniDur = snapOmniDuration(requested, MAX_OMNI_VIDEO_CLIP_SECONDS, 'I2V')
-          return {
-            resolvedSourceMethod: 'frame',
-            method: 'I2V',
-            preferOmni: true,
-            duration: omniDur,
-            motionClass,
-            archetype: 'explicit_override',
-            bookendRecommended: false,
-            reason: `Auto · Action I2V (${omniDur}s user duration)`,
-          }
-        }
-        const veoDur = clampDurationForVeoPredictLongRunning(requested)
-        if (requested > MAX_VEO_PREDICT_LONG_RUNNING_SECONDS || veoDur !== 8) {
-          const omniFtvDur = snapOmniDuration(requested, MAX_OMNI_FTV_EXT_SECONDS, 'FTV')
-          return {
-            resolvedSourceMethod: 'frame',
-            method: 'FTV',
-            preferOmni: true,
-            duration: omniFtvDur,
-            motionClass,
-            archetype: 'explicit_override',
-            bookendRecommended: false,
-            reason: `Auto · Action Bookend FTV (${omniFtvDur}s user duration)`,
-          }
-        }
-      }
+      const ftvDuration = hasExplicitDuration
+        ? snapOmniDuration(input.requestedDuration, MAX_OMNI_FTV_EXT_SECONDS, 'FTV')
+        : 8
+      const clampedFromLong =
+        hasExplicitDuration && (input.requestedDuration ?? 0) > MAX_OMNI_FTV_EXT_SECONDS
       return {
         resolvedSourceMethod: 'frame',
         method: 'FTV',
-        preferOmni: false,
-        qualityTierOverride: veoActionTier,
-        duration: 8,
+        preferOmni: true,
+        duration: ftvDuration,
         motionClass,
         archetype: 'hero_action_veo_f2v',
         bookendRecommended: false,
-        reason: `Auto · Action Bookend F2V (Veo 3.1 ${tierLabel} 8s)`,
+        reason: clampedFromLong
+          ? `Auto · Action Bookend FTV (${ftvDuration}s max with End Frame)`
+          : `Auto · Action Bookend FTV (${ftvDuration}s)`,
       }
     }
     if (input.hasStartFrame) {
@@ -493,14 +420,19 @@ export function resolveShotClipRoute(
   }
 
   // Priority 3: Dialogue Close-Up / Continued Headshot with approved Start Frame ->
-  // Start-Frame-Only I2V on Omni 1.2 Flash (15s default). Dropping FTV End Frame avoids
-  // the 10s FTV API cap and unnatural end-pose freezes during unhurried speech & dubs.
+  // Honor explicit Start+End Bookend FTV (<=10s) on Omni unless the user explicitly pinned >10s
+  // in Auto mode; start-only defaults to 15s I2V for unhurried speech & multi-language dubs.
   if (input.hasStartFrame && isDialogueHeadshotCloseUp(input)) {
-    const method: Exclude<VideoGenerationMethod, 'AUTO'> = 'I2V'
+    const pinnedOverFtvCap =
+      input.userSelectedDuration === true &&
+      typeof input.requestedDuration === 'number' &&
+      input.requestedDuration > MAX_OMNI_FTV_EXT_SECONDS
+    const method: Exclude<VideoGenerationMethod, 'AUTO'> =
+      input.hasEndFrame && !pinnedOverFtvCap ? 'FTV' : 'I2V'
     const dialogueDur = resolveDialogueDuration(
       input.spokenDurationSeconds,
       input.requestedDuration,
-      'I2V'
+      method
     )
     return {
       resolvedSourceMethod: 'frame',
@@ -510,12 +442,20 @@ export function resolveShotClipRoute(
       motionClass,
       archetype: 'dialogue_closeup_f2v',
       bookendRecommended: false,
-      reason: `Auto · Dialogue Headshot F2V (${method} · Omni ${dialogueDur}s)`,
+      reason:
+        method === 'FTV'
+          ? `Auto · Dialogue Headshot Bookend FTV (${dialogueDur}s)`
+          : `Auto · Dialogue Headshot F2V (${method} · ${dialogueDur}s)`,
     }
   }
 
-  // Priority 4: Fresh staging / multi-subject blocking / medium dialogue with library refs -> Omni REF (15s default)
-  if (input.refCount > 0 && !(input.isEstablishingShot && input.castCount === 0 && input.hasStartFrame)) {
+  // Priority 4: Fresh staging / multi-subject blocking / medium dialogue with library refs -> Omni REF (15s default).
+  // Skip REF when the user explicitly generated a distinct Start+End keyframe pair so Bookend FTV is honored.
+  if (
+    input.refCount > 0 &&
+    !(input.hasStartFrame && input.hasEndFrame) &&
+    !(input.isEstablishingShot && input.castCount === 0 && input.hasStartFrame)
+  ) {
     const refDur = snapOmniDuration(input.requestedDuration, MAX_OMNI_VIDEO_CLIP_SECONDS, 'REF')
     return {
       resolvedSourceMethod: 'reference',
@@ -525,11 +465,11 @@ export function resolveShotClipRoute(
       motionClass,
       archetype: 'fresh_staging_omni_ref',
       bookendRecommended: false,
-      reason: `Auto · Ingredients REF (Omni ${refDur}s)`,
+      reason: `Auto · Ingredients REF (${refDur}s)`,
     }
   }
 
-  // Priority 5: Establishing / atmospheric / 0-cast shot with approved Hero Still -> F2V on Omni
+  // Priority 5: Bookend Start+End pair or Establishing / atmospheric Hero Still -> F2V on Omni
   // (FTV bookend capped at 10s; Start-Frame-Only I2V defaults to 15s)
   if (input.hasStartFrame) {
     const method: Exclude<VideoGenerationMethod, 'AUTO'> = input.hasEndFrame ? 'FTV' : 'I2V'
@@ -546,7 +486,10 @@ export function resolveShotClipRoute(
       motionClass,
       archetype: 'establishing_still_f2v',
       bookendRecommended: false,
-      reason: `Auto · Hero Still F2V (${method} · Omni ${estDur}s)`,
+      reason:
+        method === 'FTV'
+          ? `Auto · Bookend FTV (${estDur}s)`
+          : `Auto · Hero Still F2V (${method} · ${estDur}s)`,
     }
   }
 

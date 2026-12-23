@@ -1355,10 +1355,16 @@ export function BeatVideoGallery({
                   {previewSegment && onChangeDuration && !languageStream && (() => {
                     const durationOptions =
                       generationMode === 'creative' ? [5, 10, 15] : [4, 6, 8, 10, 15]
+                    const resolvedStartUrl = preview.f2vStartUrl || preview.thumbnailUrl || null
+                    const hasF2vBookend =
+                      Boolean(resolvedStartUrl) &&
+                      Boolean(preview.f2vEndUrl) &&
+                      preview.f2vEndUrl !== resolvedStartUrl
                     const isOmniFtvExt =
                       generationMode !== 'creative' &&
                       (preview.queueItem?.config?.mode === 'FTV' ||
-                        preview.queueItem?.config?.mode === 'EXT')
+                        preview.queueItem?.config?.mode === 'EXT' ||
+                        (hasF2vBookend && sourceMethod !== 'reference'))
                     const maxSelectableDur = isOmniFtvExt ? 10 : 15
                     const selectableOptions = durationOptions.filter(
                       (sec) => sec <= maxSelectableDur
@@ -1382,42 +1388,52 @@ export function BeatVideoGallery({
                           selectableOptions[selectableOptions.length - 1]
                         )
                     return (
-                      <div
-                        className="inline-flex h-7 items-center gap-0.5 rounded border border-slate-700 bg-slate-900/80 p-0.5"
-                        title="Clip duration"
-                      >
-                        {durationOptions.map((sec) => {
-                          const isFtvExtBlocked = isOmniFtvExt && sec > 10
-                          return (
-                            <button
-                              key={sec}
-                              type="button"
-                              disabled={
-                                isUpdatingPrompts ||
-                                generatingClipId === previewSegment.segmentId ||
-                                isFtvExtBlocked
-                              }
-                              title={
-                                isFtvExtBlocked
-                                  ? 'Max 10s for Start+End Frame (FTV) & Extension (EXT)'
-                                  : undefined
-                              }
-                              onClick={() => {
-                                if (isFtvExtBlocked) return
-                                onChangeDuration(previewSegment, sec)
-                              }}
-                              className={cn(
-                                'rounded px-1.5 py-0.5 text-[10px] font-medium tabular-nums transition-colors',
-                                activeDur === sec
-                                  ? 'bg-indigo-600/90 text-white'
-                                  : 'text-slate-400 hover:text-slate-200',
-                                isFtvExtBlocked && 'opacity-40 cursor-not-allowed hover:text-slate-400'
-                              )}
-                            >
-                              {sec}s
-                            </button>
-                          )
-                        })}
+                      <div className="inline-flex items-center gap-1.5">
+                        {hasF2vBookend && sourceMethod !== 'reference' && (
+                          <span
+                            className="inline-flex h-7 items-center rounded border border-emerald-500/40 bg-emerald-500/10 px-1.5 text-[10px] font-medium text-emerald-200"
+                            title="Frame-to-Video (FTV) will interpolate between both Start and End keyframes (max 10s)"
+                          >
+                            Start+End
+                          </span>
+                        )}
+                        <div
+                          className="inline-flex h-7 items-center gap-0.5 rounded border border-slate-700 bg-slate-900/80 p-0.5"
+                          title="Clip duration"
+                        >
+                          {durationOptions.map((sec) => {
+                            const isFtvExtBlocked = isOmniFtvExt && sec > 10
+                            return (
+                              <button
+                                key={sec}
+                                type="button"
+                                disabled={
+                                  isUpdatingPrompts ||
+                                  generatingClipId === previewSegment.segmentId ||
+                                  isFtvExtBlocked
+                                }
+                                title={
+                                  isFtvExtBlocked
+                                    ? 'Max 10s for Start+End Frame (FTV) & Extension (EXT)'
+                                    : undefined
+                                }
+                                onClick={() => {
+                                  if (isFtvExtBlocked) return
+                                  onChangeDuration(previewSegment, sec)
+                                }}
+                                className={cn(
+                                  'rounded px-1.5 py-0.5 text-[10px] font-medium tabular-nums transition-colors',
+                                  activeDur === sec
+                                    ? 'bg-indigo-600/90 text-white'
+                                    : 'text-slate-400 hover:text-slate-200',
+                                  isFtvExtBlocked && 'opacity-40 cursor-not-allowed hover:text-slate-400'
+                                )}
+                              >
+                                {sec}s
+                              </button>
+                            )
+                          })}
+                        </div>
                       </div>
                     )
                   })()}

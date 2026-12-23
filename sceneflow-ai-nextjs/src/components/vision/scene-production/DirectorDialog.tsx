@@ -744,6 +744,7 @@ export const DirectorDialog: React.FC<DirectorDialogProps> = ({
   const wasOpenRef = useRef(false)
   const lastInitializedSegmentIdRef = useRef<string | null>(null)
   const lastInitializedStartFrameUrlRef = useRef<string | null>(null)
+  const lastInitializedEndFrameUrlRef = useRef<string | null>(null)
 
   const engineSelection = useMemo(
     () =>
@@ -1166,7 +1167,11 @@ export const DirectorDialog: React.FC<DirectorDialogProps> = ({
           : inferred.qualityTierId
       )
     }
-    const rawDuration = isContinuation ? 10 : autoConfig.duration
+    const rawDuration = isContinuation
+      ? 10
+      : initialMode === 'FRAME_TO_VIDEO' && nextTakeMode === 'standard'
+        ? Math.min(autoConfig.duration || 10, 10)
+        : autoConfig.duration
     const selection =
       nextTakeMode === 'standard'
         ? ({ engineId: 'natural-dialogue' } as const)
@@ -1555,20 +1560,25 @@ export const DirectorDialog: React.FC<DirectorDialogProps> = ({
     const startFrameChanged =
       isOpen &&
       lastInitializedStartFrameUrlRef.current !== effectiveStartFrameUrl
+    const endFrameChanged =
+      isOpen &&
+      lastInitializedEndFrameUrlRef.current !== effectiveEndFrameUrl
 
-    if (segmentChanged || startFrameChanged) {
+    if (segmentChanged || startFrameChanged || endFrameChanged) {
       initializeDialogState()
       lastInitializedSegmentIdRef.current = segment.segmentId
       lastInitializedStartFrameUrlRef.current = effectiveStartFrameUrl
+      lastInitializedEndFrameUrlRef.current = effectiveEndFrameUrl
     }
 
     if (!isOpen) {
       lastInitializedSegmentIdRef.current = null
       lastInitializedStartFrameUrlRef.current = null
+      lastInitializedEndFrameUrlRef.current = null
     }
 
     wasOpenRef.current = isOpen
-  }, [isOpen, segment.segmentId, effectiveStartFrameUrl, initializeDialogState])
+  }, [isOpen, segment.segmentId, effectiveStartFrameUrl, effectiveEndFrameUrl, initializeDialogState])
 
   useEffect(() => {
     if (!isOpen || refsUserEdited) return
@@ -2497,7 +2507,11 @@ export const DirectorDialog: React.FC<DirectorDialogProps> = ({
                           markSettingsEdited()
                           setUseBeatFrameAsStart(checked)
                           if (checked) {
-                            setMode(effectiveEndFrameUrl ? 'FRAME_TO_VIDEO' : 'IMAGE_TO_VIDEO')
+                            const nextFrameMode = effectiveEndFrameUrl ? 'FRAME_TO_VIDEO' : 'IMAGE_TO_VIDEO'
+                            setMode(nextFrameMode)
+                            if (nextFrameMode === 'FRAME_TO_VIDEO' && videoProvider === 'vertex') {
+                              setDuration((prev) => (prev > 10 ? 10 : prev))
+                            }
                             syncDialogPromptForTargetMethod('frame', Boolean(effectiveEndFrameUrl))
                           } else {
                             setMode('REFERENCE_IMAGES')

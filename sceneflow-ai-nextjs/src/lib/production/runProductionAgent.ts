@@ -1768,7 +1768,9 @@ export async function runProductionAgent(
                       mode: 'standard',
                       quality: options.quality,
                       sourceMethod: retrySourceMethod,
-                      ...(preserveActionF2V ? { preferOmni: false } : {}),
+                      ...(preserveActionF2V && defaultPreferOmni === false
+                        ? { preferOmni: false }
+                        : {}),
                       startFrameUrl: shot.startFrameUrl,
                       ...(preserveActionF2V && shot.endFrameUrl
                         ? { endFrameUrl: shot.endFrameUrl }

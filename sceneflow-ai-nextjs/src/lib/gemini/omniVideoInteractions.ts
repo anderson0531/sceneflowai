@@ -565,6 +565,7 @@ export async function buildOmniInteractionInput(
   }
 
   const hasReferenceImages = (options.referenceImages?.length ?? 0) > 0
+  const isBookendFTV = Boolean(options.startFrame && options.lastFrame && !hasReferenceImages)
   const refGuardrails = hasReferenceImages
     ? buildRefPositiveGuardrails(prompt, options.negativePrompt)
     : ''
@@ -573,9 +574,15 @@ export async function buildOmniInteractionInput(
       ? `${prompt.trim().replace(/\.+$/, '')}. ${refGuardrails}.`
       : prompt.trim()
     : appendNegativePrompt(prompt, options.negativePrompt)
-  const cinematicPrompt = options.omniMultiShot
+  const baseCinematicPrompt = options.omniMultiShot
     ? `${textPrompt.trim()}\n\nCinematic multi-shot sequence: vary coverage with smooth transitions between distinct shots in one continuous clip.`
     : textPrompt
+  const FTV_BOOKEND_ANCHOR =
+    'First-and-last-frame interpolation: the first attached image is the exact opening frame (0s) and the second attached image is the exact closing frame (final frame). Transition smoothly and continuously from the opening frame to arrive precisely at the closing frame composition, pose, and framing.'
+  const cinematicPrompt =
+    isBookendFTV && !/\bfirst attached image is the exact opening frame\b/i.test(baseCinematicPrompt)
+      ? `${FTV_BOOKEND_ANCHOR}\n\n${baseCinematicPrompt.trim()}`
+      : baseCinematicPrompt
   const parts: Array<{ type: string; text?: string; data?: string; mime_type?: string; uri?: string }> = []
 
   if (sourceVideoPart) {
@@ -586,18 +593,28 @@ export async function buildOmniInteractionInput(
     parts.push({ type: 'text', text: options.referencePromptPreamble.trim() })
   }
 
-  if (options.startFrame) {
-    if ((options.referenceImages?.length ?? 0) > 0 || Boolean(options.lastFrame)) {
-      parts.push({ type: 'text', text: OPENING_FRAME_CAPTION })
+  // Pure 2-frame Bookend FTV on Omni 1.2 Flash: pass [startImage, endImage, textPrompt]
+  // contiguously without interleaved text captions between the two keyframes so the Interactions
+  // API pairs them strictly as first-and-last-frame interpolation endpoints.
+  if (isBookendFTV) {
+    const startImg = await resolveImageBase64(options.startFrame!)
+    parts.push({ type: 'image', data: startImg.base64, mime_type: startImg.mimeType })
+    const endImg = await resolveImageBase64(options.lastFrame!)
+    parts.push({ type: 'image', data: endImg.base64, mime_type: endImg.mimeType })
+  } else {
+    if (options.startFrame) {
+      if (hasReferenceImages || Boolean(options.lastFrame)) {
+        parts.push({ type: 'text', text: OPENING_FRAME_CAPTION })
+      }
+      const { base64, mimeType } = await resolveImageBase64(options.startFrame)
+      parts.push({ type: 'image', data: base64, mime_type: mimeType })
     }
-    const { base64, mimeType } = await resolveImageBase64(options.startFrame)
-    parts.push({ type: 'image', data: base64, mime_type: mimeType })
-  }
 
-  if (options.lastFrame) {
-    parts.push({ type: 'text', text: CLOSING_FRAME_CAPTION })
-    const { base64, mimeType } = await resolveImageBase64(options.lastFrame)
-    parts.push({ type: 'image', data: base64, mime_type: mimeType })
+    if (options.lastFrame) {
+      parts.push({ type: 'text', text: CLOSING_FRAME_CAPTION })
+      const { base64, mimeType } = await resolveImageBase64(options.lastFrame)
+      parts.push({ type: 'image', data: base64, mime_type: mimeType })
+    }
   }
 
   if (options.referenceImages?.length) {

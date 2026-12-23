@@ -120,7 +120,7 @@ describe('omniVideoInteractions helpers', () => {
     expect(normalized.startFrame).toBe('https://example.com/start.png')
   })
 
-  it('builds FTV (start + end frame interpolation) body at 1080p with opening and closing frame captions', async () => {
+  it('builds FTV (start + end frame interpolation) body at 1080p with contiguous [startImage, endImage, text] layout and opening→closing anchor', async () => {
     const body = await buildOmniInteractionRequestBody(
       'gemini-omni-1.2-flash',
       'Smooth camera dolly from start keyframe to end keyframe.',
@@ -135,9 +135,17 @@ describe('omniVideoInteractions helpers', () => {
 
     expect(Array.isArray(body.input)).toBe(true)
     const parts = body.input as Array<{ type: string; text?: string; data?: string }>
-    expect(parts.filter((p) => p.type === 'image')).toHaveLength(2)
-    expect(parts.some((p) => p.text === 'The next image is the opening frame.')).toBe(true)
-    expect(parts.some((p) => p.text === 'The next image is the closing frame.')).toBe(true)
+    // Pure 2-frame Bookend FTV passes [startImage, endImage, textPrompt] contiguously (no interleaved captions between frames)
+    expect(parts).toHaveLength(3)
+    expect(parts[0].type).toBe('image')
+    expect(parts[0].data).toBe('c3RhcnRmcmFtZQ==')
+    expect(parts[1].type).toBe('image')
+    expect(parts[1].data).toBe('ZW5kZnJhbWU=')
+    expect(parts[2].type).toBe('text')
+    expect(parts[2].text).toContain('First-and-last-frame interpolation')
+    expect(parts[2].text).toContain('first attached image is the exact opening frame')
+    expect(parts[2].text).toContain('second attached image is the exact closing frame')
+    expect(parts[2].text).toContain('Smooth camera dolly from start keyframe to end keyframe.')
     expect(body.generation_config).toEqual({
       video_config: { task: 'image_to_video' },
     })
