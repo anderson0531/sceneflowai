@@ -10,6 +10,7 @@ import {
 import {
   ANIMATED_SERIES_DUB_LOCALE_IDS,
   CINEMATIC_DRAMA_DUB_LOCALE_IDS,
+  CINEMATIC_DRAMA_SOURCE_BLOB_URL,
   CREATOR_PODCAST_DUB_LOCALE_IDS,
   DOCUMENTARY_DUB_LOCALE_IDS,
   PRODUCTION_TRAILER_POSTERS,
@@ -107,8 +108,13 @@ describe('Imagine the Possibilities top cinematic video header & 60s–90s trail
       expect(script.durationSeconds).toBeLessThanOrEqual(100)
       expect(script.blocks.length).toBeGreaterThanOrEqual(8)
       expect(script.referenceLocks.length).toBeGreaterThanOrEqual(3)
-      expect(script.webmSrc).toContain('/videos/')
-      expect(script.mp4Src).toContain('/videos/')
+      if (script.id === 'drama') {
+        expect(script.webmSrc).toBe('')
+        expect(script.mp4Src).toBe(CINEMATIC_DRAMA_SOURCE_BLOB_URL)
+      } else {
+        expect(script.webmSrc).toContain('/videos/')
+        expect(script.mp4Src).toContain('/videos/')
+      }
       expect(script.backgroundMusic.mixLevel).toContain('25% volume')
       expect(script.backgroundMusic.generationPrompt.length).toBeGreaterThan(80)
 
@@ -160,26 +166,10 @@ describe('Imagine the Possibilities top cinematic video header & 60s–90s trail
     for (const locale of CINEMATIC_DRAMA_DUB_LOCALE_IDS) {
       const sources = getCinematicDramaTrailerSources(locale)
       const media = getProductionExampleMedia('drama', locale)
-      expect(media.trailerSrc).toBe(sources.webmSrc)
-      expect(media.trailerMp4Src).toBe(sources.mp4Src)
-
-      const webmRel = sources.webmSrc.split('?')[0].replace(/^\//, '')
-      const mp4Rel = sources.mp4Src.split('?')[0].replace(/^\//, '')
-      const webmAbs = path.join(ROOT, 'public', webmRel)
-      const mp4Abs = path.join(ROOT, 'public', mp4Rel)
-
-      expect(existsSync(webmAbs), `missing ${webmRel}`).toBe(true)
-      expect(existsSync(mp4Abs), `missing ${mp4Rel}`).toBe(true)
-      expect(statSync(webmAbs).size).toBeGreaterThan(1_000_000)
-      expect(statSync(mp4Abs).size).toBeGreaterThan(1_000_000)
-
-      const webmBuf = readHeadSync(webmAbs)
-      const cuesOffset = webmBuf.indexOf(Buffer.from([0x1c, 0x53, 0xbb, 0x6b]), 200)
-      const firstClusterOffset = webmBuf.indexOf(Buffer.from([0x1f, 0x43, 0xb6, 0x75]), 200)
-      expect(cuesOffset, `${webmRel} Cues should be front-loaded before first Cluster`).toBeGreaterThan(0)
-      expect(cuesOffset, `${webmRel} Cues should be front-loaded before first Cluster`).toBeLessThan(
-        firstClusterOffset
-      )
+      expect(sources.webmSrc).toBe('')
+      expect(sources.mp4Src).toBe(CINEMATIC_DRAMA_SOURCE_BLOB_URL)
+      expect(media.trailerSrc).toBeNull()
+      expect(media.trailerMp4Src).toBe(CINEMATIC_DRAMA_SOURCE_BLOB_URL)
     }
 
     for (const locale of ANIMATED_SERIES_DUB_LOCALE_IDS) {
@@ -315,14 +305,19 @@ describe('Imagine the Possibilities top cinematic video header & 60s–90s trail
 
       const sources = getProductionTrailerSources(walkId, 'en')
       expect(sources.posterSrc).toBe(PRODUCTION_TRAILER_POSTERS[walkId])
-      const webmRel = sources.webmSrc.split('?')[0].replace(/^\//, '')
-      const webmBuf = readHeadSync(path.join(ROOT, 'public', webmRel))
-      const cuesOffset = webmBuf.indexOf(Buffer.from([0x1c, 0x53, 0xbb, 0x6b]), 200)
-      const firstClusterOffset = webmBuf.indexOf(Buffer.from([0x1f, 0x43, 0xb6, 0x75]), 200)
-      expect(cuesOffset, `${webmRel} Cues should be front-loaded before first Cluster`).toBeGreaterThan(0)
-      expect(cuesOffset, `${webmRel} Cues should be front-loaded before first Cluster`).toBeLessThan(
-        firstClusterOffset
-      )
+      if (walkId === 'drama') {
+        expect(sources.webmSrc).toBe('')
+        expect(sources.mp4Src).toBe(CINEMATIC_DRAMA_SOURCE_BLOB_URL)
+      } else {
+        const webmRel = sources.webmSrc.split('?')[0].replace(/^\//, '')
+        const webmBuf = readHeadSync(path.join(ROOT, 'public', webmRel))
+        const cuesOffset = webmBuf.indexOf(Buffer.from([0x1c, 0x53, 0xbb, 0x6b]), 200)
+        const firstClusterOffset = webmBuf.indexOf(Buffer.from([0x1f, 0x43, 0xb6, 0x75]), 200)
+        expect(cuesOffset, `${webmRel} Cues should be front-loaded before first Cluster`).toBeGreaterThan(0)
+        expect(cuesOffset, `${webmRel} Cues should be front-loaded before first Cluster`).toBeLessThan(
+          firstClusterOffset
+        )
+      }
     }
   })
 
@@ -335,6 +330,7 @@ describe('Imagine the Possibilities top cinematic video header & 60s–90s trail
     expect(heroComponent).toContain('const target = sectionRef.current')
     expect(heroComponent).toContain('observer.observe(target)')
     expect(heroComponent).not.toContain('key={`${activeScript.id}-${activeSources.webmSrc}`}')
+    expect(heroComponent).toContain('activeSources.webmSrc ? (')
     expect(heroComponent).toContain('video.load()')
     expect(heroComponent).toContain('userActivatedPlayback')
 

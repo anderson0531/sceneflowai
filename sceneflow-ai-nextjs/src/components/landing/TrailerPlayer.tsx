@@ -119,7 +119,13 @@ export function TrailerPlayer({
       prevInlineSourceRef.current = sourceKey
       return
     }
-    if (prevInlineSourceRef.current === sourceKey) return
+    if (prevInlineSourceRef.current === sourceKey) {
+      if (video.readyState >= 2 || (!video.paused && video.currentTime > 0)) {
+        setIsBuffering(false)
+      }
+      pendingSeekRef.current = null
+      return
+    }
     prevInlineSourceRef.current = sourceKey
 
     video.load()
@@ -128,6 +134,7 @@ export function TrailerPlayer({
       playWithAutoplayFallback(video)
     }
   }, [
+    activeLocale,
     background,
     hasVideo,
     isFullscreen,
@@ -198,12 +205,16 @@ export function TrailerPlayer({
       prevTheaterSourceRef.current = sourceKey
       return
     }
-    if (prevTheaterSourceRef.current === sourceKey) return
+    if (prevTheaterSourceRef.current === sourceKey) {
+      setIsBuffering(false)
+      pendingSeekRef.current = null
+      return
+    }
     prevTheaterSourceRef.current = sourceKey
     video.load()
     video.muted = isMuted
     playWithAutoplayFallback(video)
-  }, [isMuted, mp4, playWithAutoplayFallback, theaterOpen, webm])
+  }, [activeLocale, isMuted, mp4, playWithAutoplayFallback, theaterOpen, webm])
 
   const toggleMute = () => {
     const video = videoRef.current
@@ -324,6 +335,12 @@ export function TrailerPlayer({
             if (localeActivated) setIsBuffering(true)
           }}
           onLoadedData={() => setIsBuffering(false)}
+          onTimeUpdate={(event) => {
+            const vid = event.currentTarget
+            if (isBuffering && (vid.readyState >= 2 || (!vid.paused && vid.currentTime > 0))) {
+              setIsBuffering(false)
+            }
+          }}
           onCanPlay={(event) => {
             setIsBuffering(false)
             if (!theaterOpen && (background || isFullscreen || localeActivated) && inViewport) {
@@ -336,8 +353,8 @@ export function TrailerPlayer({
           onContextMenu={(event) => event.preventDefault()}
           aria-label={label}
         >
-          {webm ? <source src={webm} type="video/webm" /> : null}
-          {mp4 ? <source src={mp4} type="video/mp4" /> : null}
+          {webm ? <source key="webm" src={webm} type="video/webm" /> : null}
+          {mp4 ? <source key="mp4" src={mp4} type="video/mp4" /> : null}
         </video>
         {isBuffering && localeActivated && !theaterOpen ? (
           <div
@@ -421,8 +438,8 @@ export function TrailerPlayer({
             onPlay={() => setIsPlaying(true)}
             onPause={() => setIsPlaying(false)}
           >
-            {webm ? <source src={webm} type="video/webm" /> : null}
-            {mp4 ? <source src={mp4} type="video/mp4" /> : null}
+            {webm ? <source key="webm" src={webm} type="video/webm" /> : null}
+            {mp4 ? <source key="mp4" src={mp4} type="video/mp4" /> : null}
           </video>
           {activeLocale && onSelectLocale ? (
             <div className="absolute left-4 top-4 z-20">

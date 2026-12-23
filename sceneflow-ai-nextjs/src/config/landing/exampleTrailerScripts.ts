@@ -1358,7 +1358,7 @@ export function formatExampleTrailerScript(script: ExampleTrailerScript): string
     `Logline: ${script.logline}`,
     `Art Style Lock: ${script.artStyleLock}`,
     `Continuity Lock: ${script.continuityBadge}`,
-    `Target Assets: ${script.webmSrc.split('?')[0]} | ${script.mp4Src.split('?')[0]}`,
+    `Target Assets: ${[script.webmSrc, script.mp4Src].filter(Boolean).map((src) => src.split('?')[0]).join(' | ')}`,
     '',
     '## BACKGROUND MUSIC SPECIFICATION (MIX AT 25% VOLUME / -12 dB)',
     `- Cue Title: ${script.backgroundMusic.title}`,

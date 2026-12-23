@@ -231,7 +231,13 @@ export function ImaginePossibilitiesHero() {
   const handleSelectVideoLocale = useCallback(
     (nextLocale: TrailerDubLocaleId) => {
       const video = videoRef.current
+      const nextSources = getProductionTrailerSources(activeScript.id, nextLocale)
+      const sourceChanged =
+        nextSources.webmSrc !== activeSources.webmSrc ||
+        nextSources.mp4Src !== activeSources.mp4Src
+
       if (
+        sourceChanged &&
         video &&
         Number.isFinite(video.currentTime) &&
         Number.isFinite(video.duration) &&
@@ -248,18 +254,24 @@ export function ImaginePossibilitiesHero() {
       setIsMuted(false)
       setIsPlaying(true)
       setVideoLocale((prev) => {
-        if (prev === nextLocale) {
+        if (prev === nextLocale || !sourceChanged) {
           if (video && !isTheaterOpen && video.paused) {
             playHeroVideo(video)
           }
           setIsBuffering(false)
-          return prev
+          return nextLocale
         }
         setIsBuffering(true)
         return nextLocale
       })
     },
-    [isTheaterOpen, playHeroVideo]
+    [
+      activeScript.id,
+      activeSources.mp4Src,
+      activeSources.webmSrc,
+      isTheaterOpen,
+      playHeroVideo,
+    ]
   )
 
   const advanceToNextTrailer = useCallback(() => {
@@ -408,8 +420,12 @@ export function ImaginePossibilitiesHero() {
             onContextMenu={(event) => event.preventDefault()}
             aria-label={activeCategoryLabel}
           >
-            <source src={activeSources.webmSrc} type="video/webm" />
-            <source src={activeSources.mp4Src} type="video/mp4" />
+            {activeSources.webmSrc ? (
+              <source key="webm" src={activeSources.webmSrc} type="video/webm" />
+            ) : null}
+            {activeSources.mp4Src ? (
+              <source key="mp4" src={activeSources.mp4Src} type="video/mp4" />
+            ) : null}
           </video>
           <div className="pointer-events-none absolute inset-0 z-[1] bg-black/35" />
           <div className="pointer-events-none absolute inset-0 z-[1] bg-gradient-to-t from-black/85 via-black/20 to-black/35" />

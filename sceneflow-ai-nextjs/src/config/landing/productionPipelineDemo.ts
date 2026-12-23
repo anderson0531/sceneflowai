@@ -13,13 +13,13 @@
 export const FLAGSHIP_PRODUCTION_ID = 'drama' as const
 
 export const CINEMATIC_DRAMA_SOURCE_BLOB_URL =
-  'https://xxavfkdhdebrqida.public.blob.vercel-storage.com/English-Video-v2%20%281%29.mp4'
+  'https://xxavfkdhdebrqida.public.blob.vercel-storage.com/English-Video-v4.mp4'
 
-export const CINEMATIC_DRAMA_TRAILER_VERSION = '20261210'
+export const CINEMATIC_DRAMA_TRAILER_VERSION = '20261223'
 
-/** Same-path public files. The query busts previously cached trailers. */
-export const CINEMATIC_DRAMA_TRAILER_WEBM = `/videos/cinematic-drama-trailer.webm?v=${CINEMATIC_DRAMA_TRAILER_VERSION}`
-export const CINEMATIC_DRAMA_TRAILER_MP4 = `/videos/cinematic-drama-trailer.mp4?v=${CINEMATIC_DRAMA_TRAILER_VERSION}`
+/** Stream the Vercel Blob MP4 directly across all Cinematic Drama locations (no WebM source). */
+export const CINEMATIC_DRAMA_TRAILER_WEBM = ''
+export const CINEMATIC_DRAMA_TRAILER_MP4 = CINEMATIC_DRAMA_SOURCE_BLOB_URL
 
 export const TRAILER_DUB_LOCALE_IDS = [
   'en',
@@ -49,12 +49,12 @@ export type CinematicDramaDubLocaleId = (typeof CINEMATIC_DRAMA_DUB_LOCALE_IDS)[
 
 export const CINEMATIC_DRAMA_SOURCE_BLOB_URLS: Record<CinematicDramaDubLocaleId, string> = {
   en: CINEMATIC_DRAMA_SOURCE_BLOB_URL,
-  es: 'https://xxavfkdhdebrqida.public.blob.vercel-storage.com/Spanish-Video-v1.mp4',
-  pt: 'https://xxavfkdhdebrqida.public.blob.vercel-storage.com/Portuguese-Video-v1.mp4',
-  hi: 'https://xxavfkdhdebrqida.public.blob.vercel-storage.com/Hindi-Video-v1.mp4',
-  zh: 'https://xxavfkdhdebrqida.public.blob.vercel-storage.com/Chinese-Mandarin-Video-v1.mp4',
-  ar: 'https://xxavfkdhdebrqida.public.blob.vercel-storage.com/Arabic-Video-v2.mp4',
-  th: 'https://xxavfkdhdebrqida.public.blob.vercel-storage.com/Thai-Video-v2.mp4',
+  es: CINEMATIC_DRAMA_SOURCE_BLOB_URL,
+  pt: CINEMATIC_DRAMA_SOURCE_BLOB_URL,
+  hi: CINEMATIC_DRAMA_SOURCE_BLOB_URL,
+  zh: CINEMATIC_DRAMA_SOURCE_BLOB_URL,
+  ar: CINEMATIC_DRAMA_SOURCE_BLOB_URL,
+  th: CINEMATIC_DRAMA_SOURCE_BLOB_URL,
 }
 
 export const CINEMATIC_DRAMA_DUB_TRAILERS: Record<
@@ -66,28 +66,28 @@ export const CINEMATIC_DRAMA_DUB_TRAILERS: Record<
     mp4Src: CINEMATIC_DRAMA_TRAILER_MP4,
   },
   es: {
-    webmSrc: `/videos/cinematic-drama-trailer-es.webm?v=${CINEMATIC_DRAMA_TRAILER_VERSION}`,
-    mp4Src: `/videos/cinematic-drama-trailer-es.mp4?v=${CINEMATIC_DRAMA_TRAILER_VERSION}`,
+    webmSrc: CINEMATIC_DRAMA_TRAILER_WEBM,
+    mp4Src: CINEMATIC_DRAMA_TRAILER_MP4,
   },
   pt: {
-    webmSrc: `/videos/cinematic-drama-trailer-pt.webm?v=${CINEMATIC_DRAMA_TRAILER_VERSION}`,
-    mp4Src: `/videos/cinematic-drama-trailer-pt.mp4?v=${CINEMATIC_DRAMA_TRAILER_VERSION}`,
+    webmSrc: CINEMATIC_DRAMA_TRAILER_WEBM,
+    mp4Src: CINEMATIC_DRAMA_TRAILER_MP4,
   },
   hi: {
-    webmSrc: `/videos/cinematic-drama-trailer-hi.webm?v=${CINEMATIC_DRAMA_TRAILER_VERSION}`,
-    mp4Src: `/videos/cinematic-drama-trailer-hi.mp4?v=${CINEMATIC_DRAMA_TRAILER_VERSION}`,
+    webmSrc: CINEMATIC_DRAMA_TRAILER_WEBM,
+    mp4Src: CINEMATIC_DRAMA_TRAILER_MP4,
   },
   zh: {
-    webmSrc: `/videos/cinematic-drama-trailer-zh.webm?v=${CINEMATIC_DRAMA_TRAILER_VERSION}`,
-    mp4Src: `/videos/cinematic-drama-trailer-zh.mp4?v=${CINEMATIC_DRAMA_TRAILER_VERSION}`,
+    webmSrc: CINEMATIC_DRAMA_TRAILER_WEBM,
+    mp4Src: CINEMATIC_DRAMA_TRAILER_MP4,
   },
   ar: {
-    webmSrc: `/videos/cinematic-drama-trailer-ar.webm?v=${CINEMATIC_DRAMA_TRAILER_VERSION}`,
-    mp4Src: `/videos/cinematic-drama-trailer-ar.mp4?v=${CINEMATIC_DRAMA_TRAILER_VERSION}`,
+    webmSrc: CINEMATIC_DRAMA_TRAILER_WEBM,
+    mp4Src: CINEMATIC_DRAMA_TRAILER_MP4,
   },
   th: {
-    webmSrc: `/videos/cinematic-drama-trailer-th.webm?v=${CINEMATIC_DRAMA_TRAILER_VERSION}`,
-    mp4Src: `/videos/cinematic-drama-trailer-th.mp4?v=${CINEMATIC_DRAMA_TRAILER_VERSION}`,
+    webmSrc: CINEMATIC_DRAMA_TRAILER_WEBM,
+    mp4Src: CINEMATIC_DRAMA_TRAILER_MP4,
   },
 }
 

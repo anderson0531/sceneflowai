@@ -16,6 +16,7 @@ import {
   Tv,
 } from 'lucide-react'
 import { VerticalLandingShell } from '@/components/marketing/VerticalLandingShell'
+import { CINEMATIC_DRAMA_TRAILER_MP4 } from '@/config/landing/productionPipelineDemo'
 import { trackMarketingEvent } from '@/lib/marketing/attribution'
 
 export function IndieStudiosVerticalPage() {
@@ -100,7 +101,7 @@ export function IndieStudiosVerticalPage() {
             <div className="relative overflow-hidden rounded-2xl border border-indigo-400/30 bg-black aspect-video shadow-2xl">
               {playing ? (
                 <video
-                  src="/videos/cinematic-drama-trailer.mp4"
+                  src={CINEMATIC_DRAMA_TRAILER_MP4}
                   poster="/images/trailers/cinematic-drama-poster.webp"
                   controls
                   autoPlay

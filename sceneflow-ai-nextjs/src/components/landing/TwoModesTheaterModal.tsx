@@ -178,8 +178,8 @@ export function TwoModesTheaterModal({
               }}
               onError={() => setIsBuffering(false)}
             >
-              {media.webmUrl ? <source src={media.webmUrl} type="video/webm" /> : null}
-              {media.mp4Url ? <source src={media.mp4Url} type="video/mp4" /> : null}
+              {media.webmUrl ? <source key="webm" src={media.webmUrl} type="video/webm" /> : null}
+              {media.mp4Url ? <source key="mp4" src={media.mp4Url} type="video/mp4" /> : null}
             </video>
 
             {isBuffering && (
