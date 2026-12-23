@@ -335,34 +335,76 @@ describe('Live Rate Card & Core Budget Calculators', () => {
         options: { productionMode: 'full_ai_video', retakeMultiplier: 1.0 },
       })
 
+      // Default engine is Gemini Omni 1.2 Flash (vertex_omni) at 720p Draft
+      expect(base.options.engine).toBe('vertex_omni')
+      expect(base.options.qualityTier).toBe('standard')
+      expect(base.options.includeSfx).toBe(false)
+
       // Cast (45) + Location (30) + Prop (14 seeded Flash Image) = 89 cr at 1.0x
       expect(base.categories.continuityReferenceCredits).toBe(
         IMAGE_CREDITS.CHARACTER_IDENTITY_WITH_ENHANCE + IMAGE_CREDITS.SCENE_REFERENCE + 14
       )
-      // Realistic audio: 2 scenes with TTS (>=10) + Lyria music (25) + Veo Lite SFX (80) + render (15)
-      expect(base.categories.audioAndRenderCredits).toBeGreaterThanOrEqual(2 * (10 + 25 + 75 + 15))
+      // Realistic default audio (no phantom Veo Lite SFX): 2 chapters * (10 TTS + 25 Lyria + 10 render) + 10 export = 100 cr
+      expect(base.categories.audioAndRenderCredits).toBe(2 * (10 + 25 + 10) + 10)
 
-      const customRateCard = buildCustomRateCard({
-        kling_omni_1080p_audio: { usdPerUnit: 0.30, markup: 2.0, source: 'published' },
-        veo_lite_sfx: { usdPerUnit: 0.70, markup: 2.0, source: 'published' },
+      const customOmniRateCard = buildCustomRateCard({
+        omni_720p: { usdPerUnit: 0.15, markup: 2.0, source: 'published' },
+        lyria_music: { usdPerUnit: 0.30, markup: 2.0, source: 'published' },
         gemini_still: { usdPerUnit: 0.15, markup: 2.0, source: 'published' },
       })
-      const live = estimateBlueprintProjectCost({
+      const liveOmni = estimateBlueprintProjectCost({
         treatment: sampleTreatment,
-        rateCard: customRateCard,
+        rateCard: customOmniRateCard,
         options: { productionMode: 'full_ai_video', retakeMultiplier: 1.0 },
       })
 
-      expect(live.categories.videoGenerationCredits).toBeGreaterThan(
+      expect(liveOmni.categories.videoGenerationCredits).toBeGreaterThan(
         base.categories.videoGenerationCredits
       )
-      expect(live.categories.audioAndRenderCredits).toBeGreaterThan(
+      expect(liveOmni.categories.audioAndRenderCredits).toBeGreaterThan(
         base.categories.audioAndRenderCredits
       )
-      expect(live.categories.keyframeStillCredits).toBeGreaterThan(
+      expect(liveOmni.categories.keyframeStillCredits).toBeGreaterThan(
         base.categories.keyframeStillCredits
       )
-      expect(live.totalEstimatedCredits).toBeGreaterThan(base.totalEstimatedCredits)
+      expect(liveOmni.totalEstimatedCredits).toBeGreaterThan(base.totalEstimatedCredits)
+
+      // Opt-in Veo Lite SFX & Creative Kling engine also respond dynamically to live rateCard
+      const baseKlingSfx = estimateBlueprintProjectCost({
+        treatment: sampleTreatment,
+        options: {
+          productionMode: 'full_ai_video',
+          engine: 'sceneflow',
+          qualityTier: 'cinematic',
+          includeSfx: true,
+          retakeMultiplier: 1.0,
+        },
+      })
+      expect(baseKlingSfx.categories.audioAndRenderCredits).toBeGreaterThanOrEqual(
+        2 * (10 + 25 + VIDEO_CREDITS.VEO_LITE + 10) + 10
+      )
+
+      const customKlingRateCard = buildCustomRateCard({
+        kling_omni_1080p_audio: { usdPerUnit: 0.30, markup: 2.0, source: 'published' },
+        veo_lite_sfx: { usdPerUnit: 0.70, markup: 2.0, source: 'published' },
+      })
+      const liveKlingSfx = estimateBlueprintProjectCost({
+        treatment: sampleTreatment,
+        rateCard: customKlingRateCard,
+        options: {
+          productionMode: 'full_ai_video',
+          engine: 'sceneflow',
+          qualityTier: 'cinematic',
+          includeSfx: true,
+          retakeMultiplier: 1.0,
+        },
+      })
+      expect(liveKlingSfx.categories.videoGenerationCredits).toBeGreaterThan(
+        baseKlingSfx.categories.videoGenerationCredits
+      )
+      expect(liveKlingSfx.categories.audioAndRenderCredits).toBeGreaterThan(
+        baseKlingSfx.categories.audioAndRenderCredits
+      )
     })
   })
 })

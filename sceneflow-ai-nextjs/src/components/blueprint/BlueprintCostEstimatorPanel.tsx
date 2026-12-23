@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useMemo, useState } from 'react'
+import React, { useEffect, useMemo, useRef, useState } from 'react'
 import {
   Calculator,
   Check,
@@ -16,15 +16,22 @@ import {
 } from 'lucide-react'
 import { toast } from 'sonner'
 import {
+  DEFAULT_BLUEPRINT_ENGINE,
+  DEFAULT_BLUEPRINT_QUALITY_TIER,
+  deriveHybridVideoShareFromBeats,
   estimateBlueprintProjectCost,
+  parseBlueprintEstimatorOptionsFromSavedParams,
   type BlueprintProductionMode,
+  type BlueprintUpscaleTarget,
 } from '@/lib/credits/blueprintCostEstimator'
 import {
   ALTERNATIVE_ENGINES,
+  OMNI_QUALITY_TIERS,
   SCENEFLOW_ENGINE_ID,
   SCENEFLOW_QUALITY_TIERS,
-  type SceneFlowQualityTierId,
-  type VideoEngineId,
+  VERTEX_OMNI_ENGINE_ID,
+  type BudgetVideoEngineId,
+  type OmniQualityTierId,
 } from '@/lib/credits/videoEnginePricing'
 import { ClientQuoteMarginPanel } from '@/components/credits/ClientQuoteMarginPanel'
 import { useLiveRateCard } from '@/hooks/useLiveRateCard'
@@ -50,10 +57,7 @@ export function BlueprintCostEstimatorPanel({
     unknown
   > | null
   const isClientProject = Boolean(clientOrder?.isClientProject)
-  const savedParams = (projectMetadata?.creditsBudgetParams || {}) as Record<
-    string,
-    unknown
-  >
+  const savedParamsRaw = projectMetadata?.creditsBudgetParams
   const savedBudget = Number(projectMetadata?.creditsBudget || 0)
   const sunkCredits = Number(projectMetadata?.creditsUsed || 0)
   const visionPhase = (projectMetadata?.visionPhase || null) as Record<
@@ -61,42 +65,99 @@ export function BlueprintCostEstimatorPanel({
     unknown
   > | null
 
+  const parsedSavedOptions = useMemo(
+    () => parseBlueprintEstimatorOptionsFromSavedParams(savedParamsRaw, clientOrder),
+    [savedParamsRaw, clientOrder]
+  )
+  const derivedHybridFromTreatment = useMemo(
+    () => deriveHybridVideoShareFromBeats(treatment),
+    [treatment]
+  )
+
+  const resolveInitialMode = (): BlueprintProductionMode => {
+    if (parsedSavedOptions.productionMode) return parsedSavedOptions.productionMode
+    if (derivedHybridFromTreatment.hasArchivalBeats) return 'hybrid'
+    return 'full_ai_video'
+  }
+
   const [productionMode, setProductionMode] = useState<BlueprintProductionMode>(
-    () => {
-      const m = savedParams.productionMode
-      if (m === 'animatic_only' || m === 'hybrid' || m === 'full_ai_video') {
-        return m
-      }
-      return isClientProject ? 'hybrid' : 'full_ai_video'
-    }
+    resolveInitialMode
   )
-  const [engine, setEngine] = useState<VideoEngineId>(
-    () => (savedParams.engine as VideoEngineId) || SCENEFLOW_ENGINE_ID
+  const [engine, setEngine] = useState<BudgetVideoEngineId>(
+    () => parsedSavedOptions.engine ?? DEFAULT_BLUEPRINT_ENGINE
   )
-  const [qualityTier, setQualityTier] = useState<SceneFlowQualityTierId>(
-    () => (savedParams.qualityTier as SceneFlowQualityTierId) || 'cinematic'
+  const [qualityTier, setQualityTier] = useState<OmniQualityTierId>(() => {
+    if (parsedSavedOptions.qualityTier) return parsedSavedOptions.qualityTier
+    const initialEngine = parsedSavedOptions.engine ?? DEFAULT_BLUEPRINT_ENGINE
+    return initialEngine === VERTEX_OMNI_ENGINE_ID
+      ? DEFAULT_BLUEPRINT_QUALITY_TIER
+      : 'cinematic'
+  })
+  const [upscaleTo, setUpscaleTo] = useState<BlueprintUpscaleTarget>(
+    () => parsedSavedOptions.upscaleTo ?? 'none'
   )
   const [hybridVideoShare, setHybridVideoShare] = useState<number | undefined>(
-    () =>
-      typeof savedParams.hybridVideoShare === 'number'
-        ? savedParams.hybridVideoShare
-        : undefined
+    () => parsedSavedOptions.hybridVideoShare
   )
-  const [retakeMultiplier, setRetakeMultiplier] = useState<number>(() =>
-    typeof savedParams.retakeMultiplier === 'number'
-      ? savedParams.retakeMultiplier
-      : 1.2
+  const [retakeMultiplier, setRetakeMultiplier] = useState<number>(
+    () => parsedSavedOptions.retakeMultiplier ?? 1.2
   )
-  const [includeBeatStills, setIncludeBeatStills] = useState<boolean>(true)
-  const [includeShareAudio, setIncludeShareAudio] = useState<boolean>(true)
-  const [byokExcludeMedia, setByokExcludeMedia] = useState<boolean>(() =>
-    Boolean(savedParams.byokExcludeMedia)
+  const [includeBeatStills, setIncludeBeatStills] = useState<boolean>(
+    () => parsedSavedOptions.includeBeatStoryboardStills ?? true
+  )
+  const [includeShareAudio, setIncludeShareAudio] = useState<boolean>(
+    () => parsedSavedOptions.includeShareAudio ?? true
+  )
+  const [includeSfx, setIncludeSfx] = useState<boolean>(
+    () => parsedSavedOptions.includeSfx ?? false
+  )
+  const [byokExcludeMedia, setByokExcludeMedia] = useState<boolean>(
+    () => Boolean(parsedSavedOptions.byokExcludeMedia)
   )
   const [targetBudgetInput, setTargetBudgetInput] = useState<string>(() =>
     savedBudget > 0 ? String(savedBudget) : ''
   )
   const [chaptersOpen, setChaptersOpen] = useState<boolean>(true)
   const [saving, setSaving] = useState<boolean>(false)
+
+  // Keep panel state hydrated when switching projects or when projectMetadata arrives asynchronously
+  const hydrationKey = useMemo(
+    () =>
+      JSON.stringify({
+        projectId: projectId ?? null,
+        savedBudget,
+        saved: parsedSavedOptions,
+      }),
+    [projectId, savedBudget, parsedSavedOptions]
+  )
+  const lastHydrationKeyRef = useRef<string>(hydrationKey)
+
+  useEffect(() => {
+    if (lastHydrationKeyRef.current === hydrationKey) return
+    lastHydrationKeyRef.current = hydrationKey
+
+    const nextEngine = parsedSavedOptions.engine ?? DEFAULT_BLUEPRINT_ENGINE
+    const nextTier =
+      parsedSavedOptions.qualityTier ??
+      (nextEngine === VERTEX_OMNI_ENGINE_ID
+        ? DEFAULT_BLUEPRINT_QUALITY_TIER
+        : 'cinematic')
+
+    setProductionMode(
+      parsedSavedOptions.productionMode ??
+        (derivedHybridFromTreatment.hasArchivalBeats ? 'hybrid' : 'full_ai_video')
+    )
+    setEngine(nextEngine)
+    setQualityTier(nextTier)
+    setUpscaleTo(parsedSavedOptions.upscaleTo ?? 'none')
+    setHybridVideoShare(parsedSavedOptions.hybridVideoShare)
+    setRetakeMultiplier(parsedSavedOptions.retakeMultiplier ?? 1.2)
+    setIncludeBeatStills(parsedSavedOptions.includeBeatStoryboardStills ?? true)
+    setIncludeShareAudio(parsedSavedOptions.includeShareAudio ?? true)
+    setIncludeSfx(parsedSavedOptions.includeSfx ?? false)
+    setByokExcludeMedia(Boolean(parsedSavedOptions.byokExcludeMedia))
+    setTargetBudgetInput(savedBudget > 0 ? String(savedBudget) : '')
+  }, [hydrationKey, parsedSavedOptions, savedBudget, derivedHybridFromTreatment.hasArchivalBeats])
 
   const targetBudgetCredits = useMemo(() => {
     const n = Number(targetBudgetInput)
@@ -114,10 +175,12 @@ export function BlueprintCostEstimatorPanel({
           productionMode,
           engine,
           qualityTier,
+          upscaleTo,
           hybridVideoShare,
           retakeMultiplier,
           includeBeatStoryboardStills: includeBeatStills,
           includeShareAudio,
+          includeSfx,
           byokExcludeMedia,
           targetBudgetCredits,
         },
@@ -130,14 +193,35 @@ export function BlueprintCostEstimatorPanel({
       productionMode,
       engine,
       qualityTier,
+      upscaleTo,
       hybridVideoShare,
       retakeMultiplier,
       includeBeatStills,
       includeShareAudio,
+      includeSfx,
       byokExcludeMedia,
       targetBudgetCredits,
     ]
   )
+
+  const handleEngineChange = (nextEngine: BudgetVideoEngineId) => {
+    setEngine(nextEngine)
+    if (nextEngine !== VERTEX_OMNI_ENGINE_ID) {
+      setUpscaleTo('none')
+      if (qualityTier === 'preview') {
+        setQualityTier('standard')
+      }
+    }
+  }
+
+  const handleQualityTierChange = (nextTier: OmniQualityTierId) => {
+    setQualityTier(nextTier)
+    if (nextTier === 'ultra-4k') {
+      setUpscaleTo('none')
+    } else if (nextTier === 'cinematic' && upscaleTo === '1080p') {
+      setUpscaleTo('none')
+    }
+  }
 
   const handleSaveProjectBudget = async (
     overrideBudgetCredits?: number,
@@ -207,6 +291,12 @@ export function BlueprintCostEstimatorPanel({
     )
   }
 
+  const canUpscaleTo1080p =
+    engine === VERTEX_OMNI_ENGINE_ID &&
+    (qualityTier === 'preview' || qualityTier === 'standard')
+  const canUpscaleTo4k =
+    engine === VERTEX_OMNI_ENGINE_ID && qualityTier !== 'ultra-4k'
+
   return (
     <div className="h-full overflow-y-auto p-4 space-y-4 text-gray-100">
       {/* Header Summary Card */}
@@ -243,7 +333,9 @@ export function BlueprintCostEstimatorPanel({
             </div>
           </div>
           <div className="rounded-lg bg-slate-950/70 border border-slate-800 px-2 py-1.5">
-            <div className="text-[10px] text-gray-500">8s Shots</div>
+            <div className="text-[10px] text-gray-500">
+              {estimate.summary.shotDurationSeconds}s Shots
+            </div>
             <div className="font-semibold text-white">
               {estimate.summary.totalShots}
             </div>
@@ -255,6 +347,24 @@ export function BlueprintCostEstimatorPanel({
             </div>
           </div>
         </div>
+
+        {/* Active rate summary line */}
+        {productionMode !== 'animatic_only' && (
+          <div className="rounded-lg bg-slate-950/60 border border-slate-800/80 px-2.5 py-1.5 text-[11px] text-gray-300 flex flex-wrap items-center justify-between gap-1">
+            <span>
+              {estimate.summary.clipLabel}
+              {estimate.summary.upscaleLabel
+                ? ` + ${estimate.summary.upscaleLabel}`
+                : ''}
+            </span>
+            <span className="text-cyan-300 font-medium tabular-nums">
+              {estimate.summary.clipCreditsEach} cr/clip
+              {estimate.summary.upscaleCreditsEach > 0
+                ? ` + ${estimate.summary.upscaleCreditsEach} cr upscale`
+                : ''}
+            </span>
+          </div>
+        )}
 
         {/* Creator Target Budget Bar */}
         <div className="pt-1 space-y-1.5">
@@ -348,8 +458,8 @@ export function BlueprintCostEstimatorPanel({
           const share = params.video.hybridVideoShare ?? 0.5
           setProductionMode(share <= 0 ? 'animatic_only' : share >= 1 ? 'full_ai_video' : 'hybrid')
           setHybridVideoShare(share)
-          if (params.video.engine) setEngine(params.video.engine)
-          if (params.video.qualityTier) setQualityTier(params.video.qualityTier)
+          if (params.video.engine) handleEngineChange(params.video.engine)
+          if (params.video.qualityTier) handleQualityTierChange(params.video.qualityTier)
         }}
         onChangeHybridVideoShare={(share) => {
           setProductionMode(share <= 0 ? 'animatic_only' : share >= 1 ? 'full_ai_video' : 'hybrid')
@@ -395,56 +505,104 @@ export function BlueprintCostEstimatorPanel({
         </div>
 
         {productionMode !== 'animatic_only' && (
-          <div className="grid grid-cols-2 gap-2">
-            <div>
-              <label className="block text-[11px] text-gray-400 mb-1">
-                Video Engine
-              </label>
-              <select
-                value={engine}
-                onChange={(e) => setEngine(e.target.value as VideoEngineId)}
-                className="w-full rounded-lg bg-slate-950 border border-slate-700 px-2 py-1.5 text-xs text-white"
-              >
-                <option value={SCENEFLOW_ENGINE_ID}>SceneFlow Omni (Kling)</option>
-                {ALTERNATIVE_ENGINES.map((alt) => (
-                  <option key={alt.id} value={alt.id}>
-                    {alt.label}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div>
-              <label className="block text-[11px] text-gray-400 mb-1">
-                Quality / Retakes
-              </label>
-              <div className="flex gap-1.5">
-                {engine === SCENEFLOW_ENGINE_ID && (
-                  <select
-                    value={qualityTier}
-                    onChange={(e) =>
-                      setQualityTier(e.target.value as SceneFlowQualityTierId)
-                    }
-                    className="flex-1 rounded-lg bg-slate-950 border border-slate-700 px-2 py-1.5 text-xs text-white"
-                  >
-                    {SCENEFLOW_QUALITY_TIERS.map((qt) => (
-                      <option key={qt.id} value={qt.id}>
-                        {qt.label}
-                      </option>
-                    ))}
-                  </select>
-                )}
+          <div className="space-y-2.5">
+            <div className="grid grid-cols-2 gap-2">
+              <div>
+                <label className="block text-[11px] text-gray-400 mb-1">
+                  Video Engine
+                </label>
                 <select
-                  value={String(retakeMultiplier)}
-                  onChange={(e) => setRetakeMultiplier(Number(e.target.value))}
-                  className="w-20 rounded-lg bg-slate-950 border border-slate-700 px-1.5 py-1.5 text-xs text-white"
-                  title="Retake Buffer"
+                  value={engine}
+                  onChange={(e) =>
+                    handleEngineChange(e.target.value as BudgetVideoEngineId)
+                  }
+                  className="w-full rounded-lg bg-slate-950 border border-slate-700 px-2 py-1.5 text-xs text-white"
                 >
-                  <option value="1">1.0x</option>
-                  <option value="1.2">1.2x</option>
-                  <option value="1.5">1.5x</option>
+                  <option value={VERTEX_OMNI_ENGINE_ID}>
+                    Omni 1.2 Flash (Primary)
+                  </option>
+                  <option value={SCENEFLOW_ENGINE_ID}>
+                    Kling 3.0 Omni (Creative)
+                  </option>
+                  {ALTERNATIVE_ENGINES.map((alt) => (
+                    <option key={alt.id} value={alt.id}>
+                      {alt.label}
+                    </option>
+                  ))}
                 </select>
               </div>
+              <div>
+                <label className="block text-[11px] text-gray-400 mb-1">
+                  Quality / Retakes
+                </label>
+                <div className="flex gap-1.5">
+                  {engine === VERTEX_OMNI_ENGINE_ID && (
+                    <select
+                      value={qualityTier}
+                      onChange={(e) =>
+                        handleQualityTierChange(e.target.value as OmniQualityTierId)
+                      }
+                      className="flex-1 min-w-0 rounded-lg bg-slate-950 border border-slate-700 px-2 py-1.5 text-xs text-white"
+                    >
+                      {OMNI_QUALITY_TIERS.map((qt) => (
+                        <option key={qt.id} value={qt.id}>
+                          {qt.shortLabel}
+                        </option>
+                      ))}
+                    </select>
+                  )}
+                  {engine === SCENEFLOW_ENGINE_ID && (
+                    <select
+                      value={qualityTier === 'preview' ? 'standard' : qualityTier}
+                      onChange={(e) =>
+                        handleQualityTierChange(e.target.value as OmniQualityTierId)
+                      }
+                      className="flex-1 min-w-0 rounded-lg bg-slate-950 border border-slate-700 px-2 py-1.5 text-xs text-white"
+                    >
+                      {SCENEFLOW_QUALITY_TIERS.map((qt) => (
+                        <option key={qt.id} value={qt.id}>
+                          {qt.label}
+                        </option>
+                      ))}
+                    </select>
+                  )}
+                  <select
+                    value={String(retakeMultiplier)}
+                    onChange={(e) => setRetakeMultiplier(Number(e.target.value))}
+                    className="w-16 shrink-0 rounded-lg bg-slate-950 border border-slate-700 px-1.5 py-1.5 text-xs text-white"
+                    title="Retake Buffer"
+                  >
+                    <option value="1">1.0x</option>
+                    <option value="1.1">1.1x</option>
+                    <option value="1.2">1.2x</option>
+                    <option value="1.5">1.5x</option>
+                  </select>
+                </div>
+              </div>
             </div>
+
+            {canUpscaleTo4k && (
+              <div>
+                <label className="block text-[11px] text-gray-400 mb-1">
+                  Draft Fast & Upscale (1× on approved shots)
+                </label>
+                <select
+                  value={upscaleTo}
+                  onChange={(e) =>
+                    setUpscaleTo(e.target.value as BlueprintUpscaleTarget)
+                  }
+                  className="w-full rounded-lg bg-slate-950 border border-slate-700 px-2 py-1.5 text-xs text-white"
+                >
+                  <option value="none">No upscale (deliver at selected resolution)</option>
+                  {canUpscaleTo1080p && (
+                    <option value="1080p">
+                      Upscale approved takes → 1080p
+                    </option>
+                  )}
+                  <option value="4k">Upscale approved takes → 4K</option>
+                </select>
+              </div>
+            )}
           </div>
         )}
 
@@ -468,6 +626,19 @@ export function BlueprintCostEstimatorPanel({
             />
           </label>
           <label className="flex items-center justify-between cursor-pointer text-gray-300">
+            <span>
+              {productionMode === 'animatic_only'
+                ? 'Per-scene audio SFX cues'
+                : 'Extra per-scene Veo Lite SFX (video includes native audio)'}
+            </span>
+            <input
+              type="checkbox"
+              checked={includeSfx}
+              onChange={(e) => setIncludeSfx(e.target.checked)}
+              className="rounded border-slate-600"
+            />
+          </label>
+          <label className="flex items-center justify-between cursor-pointer text-gray-300">
             <span>BYOK media credentials (20% platform fee)</span>
             <input
               type="checkbox"
@@ -481,15 +652,23 @@ export function BlueprintCostEstimatorPanel({
 
       {/* Cost Category Breakdown */}
       <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-3.5 space-y-2 text-xs">
-        <div className="font-semibold text-gray-200 mb-1">
-          Lifecycle Credit Breakdown
+        <div className="flex items-center justify-between mb-1">
+          <span className="font-semibold text-gray-200">
+            Lifecycle Credit Breakdown
+          </span>
+          {estimate.categories.sunkBlueprintCredits > 0 && (
+            <span className="text-[11px] text-cyan-300">
+              {estimate.categories.sunkBlueprintCredits.toLocaleString()} cr spent •{' '}
+              {estimate.remainingEstimatedCredits.toLocaleString()} cr remaining
+            </span>
+          )}
         </div>
         <div className="flex items-center justify-between text-gray-300">
           <span className="flex items-center gap-1.5">
             <Sparkles className="w-3.5 h-3.5 text-amber-400" />
             Blueprint, Scripting & Share Assets
           </span>
-          <span>
+          <span className="tabular-nums">
             {(
               estimate.categories.sunkBlueprintCredits +
               estimate.categories.intelligenceAndScriptCredits
@@ -502,34 +681,60 @@ export function BlueprintCostEstimatorPanel({
             <Layers className="w-3.5 h-3.5 text-purple-400" />
             Continuity Refs ({estimate.summary.ungeneratedReferences.total} ungenerated)
           </span>
-          <span>
+          <span className="tabular-nums">
             {estimate.categories.continuityReferenceCredits.toLocaleString()} cr
           </span>
         </div>
-        <div className="flex items-center justify-between text-gray-300">
-          <span className="flex items-center gap-1.5">
-            <ImageIcon className="w-3.5 h-3.5 text-cyan-400" />
-            Shot Keyframes & Animatic Stills
-          </span>
-          <span>
+        <div className="flex items-center justify-between text-gray-300 gap-2">
+          <div className="min-w-0">
+            <div className="flex items-center gap-1.5">
+              <ImageIcon className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
+              <span>Shot Keyframes & Animatic Stills</span>
+            </div>
+            <div className="text-[10px] text-gray-500 pl-5">
+              {estimate.summary.frameUnitCredits} cr/frame × {retakeMultiplier}x
+              {estimate.summary.completedFrames > 0
+                ? ` (${estimate.summary.completedFrames} done)`
+                : ''}
+            </div>
+          </div>
+          <span className="tabular-nums shrink-0">
             {estimate.categories.keyframeStillCredits.toLocaleString()} cr
           </span>
         </div>
-        <div className="flex items-center justify-between text-gray-300">
-          <span className="flex items-center gap-1.5">
-            <Film className="w-3.5 h-3.5 text-emerald-400" />
-            AI Video Clips ({estimate.summary.clipLabel})
-          </span>
-          <span>
+        <div className="flex items-center justify-between text-gray-300 gap-2">
+          <div className="min-w-0">
+            <div className="flex items-center gap-1.5">
+              <Film className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+              <span className="truncate">
+                AI Video Clips ({estimate.summary.clipLabel})
+              </span>
+            </div>
+            {estimate.summary.aiVideoShots > 0 && (
+              <div className="text-[10px] text-gray-500 pl-5">
+                {Math.max(
+                  0,
+                  estimate.summary.aiVideoShots - estimate.summary.completedVideos
+                )}{' '}
+                shots × {estimate.summary.clipCreditsEach} cr × {retakeMultiplier}x
+                {estimate.summary.upscaleCredits > 0 && estimate.summary.upscaleLabel
+                  ? ` + ${estimate.summary.upscaleLabel} (${estimate.summary.upscaleCredits.toLocaleString()} cr)`
+                  : ''}
+              </div>
+            )}
+          </div>
+          <span className="tabular-nums shrink-0">
             {estimate.categories.videoGenerationCredits.toLocaleString()} cr
           </span>
         </div>
         <div className="flex items-center justify-between text-gray-300">
           <span className="flex items-center gap-1.5">
             <Volume2 className="w-3.5 h-3.5 text-sky-400" />
-            Dialogue TTS, Music, SFX & Cloud Render
+            {includeSfx
+              ? 'Dialogue TTS, Chapter Music, SFX & Cloud Render'
+              : 'Dialogue TTS, Chapter Music & Cloud Render'}
           </span>
-          <span>
+          <span className="tabular-nums">
             {estimate.categories.audioAndRenderCredits.toLocaleString()} cr
           </span>
         </div>
@@ -568,7 +773,13 @@ export function BlueprintCostEstimatorPanel({
                   <div className="text-[11px] text-gray-400 flex flex-wrap items-center gap-1.5">
                     <span>{ch.minutes}m</span>
                     <span>•</span>
-                    <span>{ch.targetShots} shots</span>
+                    <span>
+                      {ch.targetScenes} {ch.targetScenes === 1 ? 'scene' : 'scenes'}
+                    </span>
+                    <span>•</span>
+                    <span>
+                      {ch.targetShots} × {estimate.summary.shotDurationSeconds}s
+                    </span>
                     <span>•</span>
                     <span
                       className={
@@ -584,10 +795,10 @@ export function BlueprintCostEstimatorPanel({
                   </div>
                 </div>
                 <div className="text-right shrink-0">
-                  <div className="font-semibold text-gray-100">
+                  <div className="font-semibold text-gray-100 tabular-nums">
                     {ch.totalChapterCredits.toLocaleString()} cr
                   </div>
-                  <div className="text-[10px] text-gray-500">
+                  <div className="text-[10px] text-gray-500 tabular-nums">
                     ${ch.totalChapterUsd.toFixed(2)}
                   </div>
                 </div>

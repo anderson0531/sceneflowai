@@ -18,7 +18,9 @@ import { toast } from 'sonner'
 import {
   estimateBlueprintMarginSummary,
   estimateBlueprintProjectCost,
+  parseBlueprintEstimatorOptionsFromSavedParams,
 } from '@/lib/credits/blueprintCostEstimator'
+import { useLiveRateCard } from '@/hooks/useLiveRateCard'
 import { cn } from '@/lib/utils'
 
 interface ClientOrderStudioBannerProps {
@@ -57,6 +59,8 @@ export function ClientOrderStudioBanner({
   const [detailsOpen, setDetailsOpen] = useState(false)
   const [accepting, setAccepting] = useState(false)
 
+  const { rateCard } = useLiveRateCard()
+
   const clientOrder = (projectMetadata?.clientOrder || null) as Record<
     string,
     unknown
@@ -71,9 +75,13 @@ export function ClientOrderStudioBanner({
           unknown
         > | null,
         sunkCreditsUsed: Number(projectMetadata?.creditsUsed || 0),
-        options: (projectMetadata?.creditsBudgetParams || undefined) as any,
+        rateCard,
+        options: parseBlueprintEstimatorOptionsFromSavedParams(
+          projectMetadata?.creditsBudgetParams,
+          clientOrder
+        ),
       }),
-    [treatment, projectMetadata]
+    [treatment, projectMetadata, clientOrder, rateCard]
   )
 
   const clientPriceUsd =

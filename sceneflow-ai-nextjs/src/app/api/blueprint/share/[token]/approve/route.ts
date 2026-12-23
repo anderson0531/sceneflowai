@@ -9,7 +9,10 @@ import { createOrUpdateContinuityPortalLink } from '@/lib/continuity/continuityP
 import { sendAutomatedClientPortalEmail } from '@/lib/intake/automatedClientBlueprint'
 import { getAppBaseUrl } from '@/lib/email/resendClient'
 import { detectRealEstateTreatment } from '@/lib/content/contentIntent'
-import { estimateBlueprintProjectCost } from '@/lib/credits/blueprintCostEstimator'
+import {
+  estimateBlueprintProjectCost,
+  parseBlueprintEstimatorOptionsFromSavedParams,
+} from '@/lib/credits/blueprintCostEstimator'
 import { getProjectCreditsUsed } from '@/lib/credits/projectBudgetShared'
 
 export const runtime = 'nodejs'
@@ -104,6 +107,10 @@ export async function POST(req: NextRequest, ctx: RouteCtx) {
             treatment: (payload.treatment || {}) as Record<string, unknown>,
             visionPhase: (md.visionPhase as Record<string, unknown> | null) ?? null,
             sunkCreditsUsed: getProjectCreditsUsed(md),
+            options: parseBlueprintEstimatorOptionsFromSavedParams(
+              md.creditsBudgetParams,
+              co
+            ),
           })
           estimatedQuoteSummary = {
             totalEstimatedCredits: est.totalEstimatedCredits,

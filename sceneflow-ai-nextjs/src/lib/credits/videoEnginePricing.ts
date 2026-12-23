@@ -30,7 +30,12 @@ export const VIDEO_CREDIT_SCHEDULE_POLICY = SAVINGS_DELIVERED_AS
 
 export const SCENEFLOW_ENGINE_ID = 'sceneflow' as const
 
+export const VERTEX_OMNI_ENGINE_ID = 'vertex_omni' as const
+
 export type SceneFlowQualityTierId = 'standard' | 'cinematic' | 'ultra-4k'
+
+/** Extended quality tiers for Gemini Omni 1.2 Flash (includes 360p Draft Fast preview). */
+export type OmniQualityTierId = 'preview' | SceneFlowQualityTierId
 
 export type AlternativeEngineId =
   | 'natural-dialogue'
@@ -41,7 +46,44 @@ export type AlternativeEngineId =
 export type VideoEngineId = typeof SCENEFLOW_ENGINE_ID | AlternativeEngineId
 
 /** Extended engine ids supported by live rate-card estimators and budget planners. */
-export type BudgetVideoEngineId = VideoEngineId | 'vertex_omni' | 'veo' | 'aggregator'
+export type BudgetVideoEngineId = VideoEngineId | typeof VERTEX_OMNI_ENGINE_ID | 'veo' | 'aggregator'
+
+export const OMNI_QUALITY_TIERS: Array<{
+  id: OmniQualityTierId
+  label: string
+  shortLabel: string
+  description: string
+  resolution: VideoResolution
+}> = [
+  {
+    id: 'preview',
+    label: '360p Draft Fast',
+    shortLabel: '360p Fast',
+    description: '360p — rapid low-cost drafting (~70 cr/15s), upscale winners later',
+    resolution: '360p',
+  },
+  {
+    id: 'standard',
+    label: '720p Draft',
+    shortLabel: '720p Draft',
+    description: '720p — standard working draft (~210 cr/15s, recommended)',
+    resolution: '720p',
+  },
+  {
+    id: 'cinematic',
+    label: '1080p Final',
+    shortLabel: '1080p Final',
+    description: '1080p — broadcast-ready master (~312 cr/15s)',
+    resolution: '1080p',
+  },
+  {
+    id: 'ultra-4k',
+    label: '4K Native',
+    shortLabel: '4K Native',
+    description: 'Native 4K — maximum detail (~627 cr/15s)',
+    resolution: '4k',
+  },
+]
 
 export type EngineSelection =
   | { engineId: typeof SCENEFLOW_ENGINE_ID; qualityTierId: SceneFlowQualityTierId }
@@ -256,8 +298,28 @@ export function snapSegmentDurationForEngine(
   return 15
 }
 
-export type VideoClipQuoteInput = Omit<NormalizedVideoParameters, 'engine'> & {
+export type VideoClipQuoteInput = Omit<NormalizedVideoParameters, 'engine' | 'qualityTier'> & {
   engine: BudgetVideoEngineId
+  qualityTier: OmniQualityTierId
+}
+
+/** Resolve the snapped clip duration (seconds) supported by any budget engine. */
+export function resolveClipDurationForBudgetEngine(
+  segmentDuration: number,
+  engine: BudgetVideoEngineId
+): number {
+  const raw = Math.max(3, Number(segmentDuration) || 15)
+  if (engine === VERTEX_OMNI_ENGINE_ID) {
+    return Math.min(15, Math.max(3, Math.round(raw)))
+  }
+  if (engine === 'veo') {
+    const clamped = Math.min(8, Math.max(4, raw))
+    return clamped <= 5 ? 4 : clamped <= 7 ? 6 : 8
+  }
+  if (engine === 'aggregator') {
+    return raw <= 7 ? 5 : 10
+  }
+  return snapSegmentDurationForEngine(raw, toEngineSelection(engine))
 }
 
 /**
@@ -278,15 +340,17 @@ export function estimateVideoClipQuote(
   const audio = options?.audio ?? video.audio ?? true
   const voiceControl = options?.voiceControl ?? video.voiceControl ?? false
 
-  if (video.engine === 'vertex_omni') {
+  if (video.engine === VERTEX_OMNI_ENGINE_ID) {
     const duration = Math.min(15, Math.max(3, Math.round(video.segmentDuration) || 15))
     const resolution: VideoResolution =
       options?.resolution ??
       (video.veoQuality === 'max' || video.qualityTier === 'ultra-4k'
         ? '4k'
-        : video.qualityTier === 'standard'
-          ? '720p'
-          : '1080p')
+        : video.qualityTier === 'preview'
+          ? '360p'
+          : video.qualityTier === 'standard'
+            ? '720p'
+            : '1080p')
     const quote = quoteGenerationCredits({
       kind: 'clip',
       provider: 'google_vertex',
@@ -301,7 +365,7 @@ export function estimateVideoClipQuote(
       creditsEach: quote.credits,
       providerUsd: quote.providerUsd,
       operation: quote.operation,
-      label: `Vertex Omni (${resolution === '4k' ? '4K' : resolution}) ${duration}s`,
+      label: `Omni 1.2 Flash (${resolution === '4k' ? '4K' : resolution}) ${duration}s`,
       providerLabel: 'Vertex / Omni',
     }
   }
@@ -365,7 +429,9 @@ export function estimateVideoClipQuote(
     }
   }
 
-  const selection = toEngineSelection(video.engine, video.qualityTier)
+  const sceneFlowTier: SceneFlowQualityTierId =
+    video.qualityTier === 'preview' ? 'standard' : video.qualityTier
+  const selection = toEngineSelection(video.engine, sceneFlowTier)
   const duration = snapSegmentDurationForEngine(video.segmentDuration, selection)
 
   if (selection.engineId === SCENEFLOW_ENGINE_ID) {

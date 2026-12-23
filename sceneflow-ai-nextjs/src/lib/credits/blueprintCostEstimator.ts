@@ -1,24 +1,31 @@
 /**
- * Universal Blueprint Room Cost & Margin Estimator
+ * Universal Blueprint Room Cost & Scope Estimator
  *
  * Because Blueprint story beats map 1:1 to Production Stage Chapters via
- * `planSceneDecomposition` (`AVG_BEAT_SECONDS = 8`, `TARGET_BEATS_PER_SCENE = 20`),
+ * `planSceneDecomposition` (`AVG_BEAT_SECONDS = 15`, `TARGET_BEATS_PER_SCENE = 10`,
+ * aligned with Gemini Omni 1.2 Flash 15s shots / 240 shots per 60 min),
  * we can deterministically forecast Production credits & USD right inside the
  * Blueprint Room—powering both:
- * 1. Cinematic Creators scoping chapters, visual fidelity, or Animatic-first workflows to a target budget
+ * 1. Cinematic Creators scoping chapters, Draft Fast & Upscale workflows, or Animatic-first builds to a target budget
  * 2. Video Service Providers pricing client quotes, hybrid archival/AI mixes, and net profit margins
  */
 
 import {
   AVG_BEAT_SECONDS,
   extractBlueprintBeats,
+  parseBlueprintBeatMinutes,
   planSceneDecomposition,
+  type BlueprintBeatInput,
 } from '@/lib/script/sceneDecomposition'
+import { resolveBaselineRuntimeMinutes } from '@/lib/treatment/duration'
 import {
+  ANIMATIC_CREDITS,
   AUDIO_CREDITS,
+  BLUEPRINT_CREDITS,
   byokMediaCredits,
   creditsToUsd,
   IMAGE_CREDITS,
+  RENDER_CREDITS,
   TEXT_CREDITS,
   VIDEO_CREDITS,
 } from './creditCosts'
@@ -27,27 +34,56 @@ import {
   GEMINI_STILL_MODEL_ID,
   quoteGenerationCredits,
   quoteOperationFromRateCard,
+  quoteVideoUpscaleCredits,
   type RateCardMap,
+  type VideoResolution,
 } from './quoteGenerationCredits'
 import {
-  buildCreditsBudgetParams,
   estimateVideoClipCredits,
-  normalizeVideoParameters,
+  resolveClipDurationForBudgetEngine,
   SCENEFLOW_ENGINE_ID,
-  type SceneFlowQualityTierId,
-  type VideoEngineId,
+  VERTEX_OMNI_ENGINE_ID,
+  type BudgetVideoEngineId,
+  type OmniQualityTierId,
 } from './videoEnginePricing'
 import {
   calculateClientQuoteMargin,
   type ClientQuoteMarginAnalysis,
 } from './projectCalculator'
+import { readProjectBudgetScope } from './productionBudgetManager'
 
 export type BlueprintProductionMode = 'animatic_only' | 'hybrid' | 'full_ai_video'
+export type BlueprintUpscaleTarget = 'none' | '1080p' | '4k'
+
+/** Canonical Production Stage primary engine: Gemini Omni 1.2 Flash (Google Vertex). */
+export const DEFAULT_BLUEPRINT_ENGINE: BudgetVideoEngineId = VERTEX_OMNI_ENGINE_ID
+/** Canonical Production Stage default working tier: 720p Draft (matches videoGenerationPolicy & ProductionBudgetManager). */
+export const DEFAULT_BLUEPRINT_QUALITY_TIER: OmniQualityTierId = 'standard'
+
+const VALID_BUDGET_ENGINES = new Set<string>([
+  VERTEX_OMNI_ENGINE_ID,
+  SCENEFLOW_ENGINE_ID,
+  'natural-dialogue',
+  'premium-cinematic',
+  'fast-economical',
+  'lowest-cost',
+  'veo',
+  'aggregator',
+])
+
+const VALID_QUALITY_TIERS = new Set<string>([
+  'preview',
+  'standard',
+  'cinematic',
+  'ultra-4k',
+])
 
 export interface BlueprintEstimatorOptions {
   productionMode: BlueprintProductionMode
-  engine: VideoEngineId
-  qualityTier: SceneFlowQualityTierId
+  engine: BudgetVideoEngineId
+  qualityTier: OmniQualityTierId
+  /** Optional Draft Fast -> Upscale target for approved Vertex Omni shots (1x, not multiplied by retakes) */
+  upscaleTo?: BlueprintUpscaleTarget
   /** Share of shots rendered as AI video (0..1) when productionMode === 'hybrid' */
   hybridVideoShare: number
   /** Retake factor applied to generated frames & clips (1.0 = zero retakes, 1.2 = 20% buffer) */
@@ -60,9 +96,9 @@ export interface BlueprintEstimatorOptions {
   byokExcludeMedia: boolean
   /** Optional Creator target credit budget for live variance tracking */
   targetBudgetCredits?: number
-  /** Include per-scene Lyria background music (default true) */
+  /** Include 1 Lyria background music cue per chapter (default true) */
   includeMusic?: boolean
-  /** Include per-scene Veo Lite SFX (default true) */
+  /** Include opt-in per-scene SFX extraction (default false — Omni/Kling include native audio/SFX) */
   includeSfx?: boolean
   /** Optional SFX clips per scene when includeSfx is enabled (default 1) */
   sfxPerScene?: number
@@ -99,8 +135,12 @@ export interface BlueprintCostEstimateResult {
     totalMinutes: number
     totalScenes: number
     totalShots: number
+    shotDurationSeconds: number
+    clipDurationSeconds: number
     aiVideoShots: number
     archivalShots: number
+    completedFrames: number
+    completedVideos: number
     derivedHybridShareFromBeats: number
     ungeneratedReferences: {
       cast: number
@@ -108,8 +148,12 @@ export interface BlueprintCostEstimateResult {
       props: number
       total: number
     }
+    frameUnitCredits: number
     clipLabel: string
     clipCreditsEach: number
+    upscaleLabel: string | null
+    upscaleCreditsEach: number
+    upscaleCredits: number
   }
   categories: {
     sunkBlueprintCredits: number
@@ -119,6 +163,7 @@ export interface BlueprintCostEstimateResult {
     videoGenerationCredits: number
     audioAndRenderCredits: number
   }
+  remainingEstimatedCredits: number
   totalEstimatedCredits: number
   totalEstimatedUsd: number
   budgetVariance: {
@@ -128,32 +173,219 @@ export interface BlueprintCostEstimateResult {
     utilizationPercent: number
   } | null
   creditsBudgetParams: {
-    engine: VideoEngineId
-    qualityTier?: SceneFlowQualityTierId
+    engine: BudgetVideoEngineId
+    qualityTier?: OmniQualityTierId
+    upscaleTo?: BlueprintUpscaleTarget
     segmentDuration: number
     byokExcludeMedia?: boolean
     productionMode: BlueprintProductionMode
     hybridVideoShare: number
     retakeMultiplier: number
+    includeSfx?: boolean
+    includeMusic?: boolean
+    includeBeatStoryboardStills?: boolean
+    includeShareAudio?: boolean
   }
+}
+
+/**
+ * Safely normalizes persisted `metadata.creditsBudgetParams` (from either
+ * BlueprintCostEstimatorPanel or ProductionBudgetManager v2/v3) and optional
+ * `clientOrder` metadata into `BlueprintEstimatorOptions` overrides so every
+ * surface (header pill, Start Production dialog, Cost Estimator drawer, Client
+ * Order banner) displays identical numbers.
+ */
+export function parseBlueprintEstimatorOptionsFromSavedParams(
+  savedParamsRaw: unknown,
+  clientOrderRaw?: unknown
+): Partial<BlueprintEstimatorOptions> {
+  const saved =
+    savedParamsRaw && typeof savedParamsRaw === 'object'
+      ? (savedParamsRaw as Record<string, unknown>)
+      : {}
+  const clientOrder =
+    clientOrderRaw && typeof clientOrderRaw === 'object'
+      ? (clientOrderRaw as Record<string, unknown>)
+      : null
+
+  const out: Partial<BlueprintEstimatorOptions> = {}
+  const isProductionV2V3 =
+    (saved.version === 2 || saved.version === 3) &&
+    saved.productionMode === undefined
+
+  const rawMode = saved.productionMode
+  if (
+    rawMode === 'animatic_only' ||
+    rawMode === 'hybrid' ||
+    rawMode === 'full_ai_video'
+  ) {
+    out.productionMode = rawMode
+  } else if (
+    saved.videoQuality === 'none' ||
+    saved.method === 'animatic_first'
+  ) {
+    out.productionMode = 'animatic_only'
+  } else if (clientOrder?.tourDeliveryMode === 'stills_audio') {
+    out.productionMode = 'animatic_only'
+  }
+
+  if (isProductionV2V3) {
+    // ProductionBudgetManager v2/v3 always prices video using Vertex Omni 1.2 Flash
+    // even though buildProductionBudgetParams stores legacy `engine: 'sceneflow'`.
+    out.engine = VERTEX_OMNI_ENGINE_ID
+    if (saved.videoQuality === 'final') {
+      out.qualityTier = 'cinematic'
+    } else if (saved.videoQuality === 'draft') {
+      out.qualityTier = 'standard'
+    }
+  } else {
+    if (typeof saved.engine === 'string' && VALID_BUDGET_ENGINES.has(saved.engine)) {
+      out.engine = saved.engine as BudgetVideoEngineId
+    }
+    if (
+      typeof saved.qualityTier === 'string' &&
+      VALID_QUALITY_TIERS.has(saved.qualityTier)
+    ) {
+      out.qualityTier = saved.qualityTier as OmniQualityTierId
+    }
+  }
+
+  if (
+    saved.upscaleTo === 'none' ||
+    saved.upscaleTo === '1080p' ||
+    saved.upscaleTo === '4k'
+  ) {
+    out.upscaleTo = saved.upscaleTo
+  }
+
+  if (
+    typeof saved.hybridVideoShare === 'number' &&
+    Number.isFinite(saved.hybridVideoShare)
+  ) {
+    out.hybridVideoShare = Math.min(1, Math.max(0, saved.hybridVideoShare))
+  }
+
+  if (
+    typeof saved.retakeMultiplier === 'number' &&
+    Number.isFinite(saved.retakeMultiplier) &&
+    saved.retakeMultiplier >= 1
+  ) {
+    out.retakeMultiplier = Math.min(3, Math.max(1, saved.retakeMultiplier))
+  } else if (
+    isProductionV2V3 &&
+    typeof saved.videoIterations === 'number' &&
+    Number.isFinite(saved.videoIterations) &&
+    saved.videoIterations >= 1
+  ) {
+    out.retakeMultiplier = Math.min(
+      3,
+      Math.max(1, Number(saved.videoIterations.toFixed(2)))
+    )
+  }
+
+  if (typeof saved.byokExcludeMedia === 'boolean') {
+    out.byokExcludeMedia = saved.byokExcludeMedia
+  }
+  if (typeof saved.includeSfx === 'boolean') {
+    out.includeSfx = saved.includeSfx
+  }
+  if (typeof saved.includeMusic === 'boolean') {
+    out.includeMusic = saved.includeMusic
+  }
+  if (typeof saved.includeBeatStoryboardStills === 'boolean') {
+    out.includeBeatStoryboardStills = saved.includeBeatStoryboardStills
+  }
+  if (typeof saved.includeShareAudio === 'boolean') {
+    out.includeShareAudio = saved.includeShareAudio
+  }
+
+  return out
+}
+
+interface NormalizedBlueprintBeatRecord extends Record<string, unknown> {
+  minutes: number
+}
+
+/**
+ * Resolves beats with accurate positive durations in minutes:
+ * - Accepts numeric strings ("0.5", "1.5") and `durationSeconds`/`duration_seconds`.
+ * - When some or all beats omit `minutes`, distributes the treatment's baseline
+ *   runtime (`estimatedDurationMinutes`, `total_duration_seconds`, or `format_length`)
+ *   instead of blindly inflating every beat to 2 minutes.
+ * - When a treatment has a known runtime but no beats yet, synthesizes a 1-chapter
+ *   baseline beat so Scope & Cost are never erroneously zeroed.
+ */
+function resolveNormalizedBlueprintBeats(
+  treatment: Record<string, unknown> | null | undefined
+): NormalizedBlueprintBeatRecord[] {
+  if (!treatment || typeof treatment !== 'object') return []
+
+  const rawBeats = extractBlueprintBeats(treatment) as Array<
+    Record<string, unknown>
+  >
+  const baselineFromTreatmentFields = resolveBaselineRuntimeMinutes({
+    ...treatment,
+    beats: [],
+  })
+
+  if (rawBeats.length === 0) {
+    if (baselineFromTreatmentFields != null && baselineFromTreatmentFields > 0) {
+      return [
+        {
+          title:
+            (typeof treatment.title === 'string' && treatment.title.trim()) ||
+            'Main Production',
+          minutes: baselineFromTreatmentFields,
+        },
+      ]
+    }
+    return []
+  }
+
+  const parsedDurations = rawBeats.map((beat) =>
+    parseBlueprintBeatMinutes(beat as BlueprintBeatInput)
+  )
+  const missingCount = parsedDurations.filter((m) => m == null).length
+  const knownSum = parsedDurations.reduce<number>(
+    (sum, m) => sum + (m ?? 0),
+    0
+  )
+
+  let fallbackPerMissingBeat = 2
+  if (
+    missingCount > 0 &&
+    baselineFromTreatmentFields != null &&
+    baselineFromTreatmentFields > 0
+  ) {
+    const remaining =
+      knownSum > 0
+        ? Math.max(0.25 * missingCount, baselineFromTreatmentFields - knownSum)
+        : baselineFromTreatmentFields
+    fallbackPerMissingBeat = Math.max(
+      0.25,
+      Number((remaining / missingCount).toFixed(2))
+    )
+  }
+
+  return rawBeats.map((beat, idx) => ({
+    ...beat,
+    minutes: parsedDurations[idx] ?? fallbackPerMissingBeat,
+  }))
 }
 
 export function deriveHybridVideoShareFromBeats(
   treatment: Record<string, unknown> | null | undefined
 ): { hasArchivalBeats: boolean; share: number } {
   if (!treatment) return { hasArchivalBeats: false, share: 1 }
-  const rawBeats = extractBlueprintBeats(treatment) as Array<
-    Record<string, unknown>
-  >
-  if (rawBeats.length === 0) return { hasArchivalBeats: false, share: 1 }
+  const normalizedBeats = resolveNormalizedBlueprintBeats(treatment)
+  if (normalizedBeats.length === 0) return { hasArchivalBeats: false, share: 1 }
 
   let totalMins = 0
   let aiMins = 0
   let archivalCount = 0
 
-  for (const beat of rawBeats) {
-    const mins =
-      typeof beat.minutes === 'number' && beat.minutes > 0 ? beat.minutes : 2
+  for (const beat of normalizedBeats) {
+    const mins = beat.minutes
     totalMins += mins
     if (beat.deliveryFormat === 'archival_photo') {
       archivalCount++
@@ -236,6 +468,65 @@ function countUngeneratedContinuityReferences(
   }
 }
 
+function resolveOmniResolutionForTier(tier: OmniQualityTierId): VideoResolution {
+  if (tier === 'preview') return '360p'
+  if (tier === 'standard') return '720p'
+  if (tier === 'ultra-4k') return '4k'
+  return '1080p'
+}
+
+/**
+ * Quote standalone Gemini Omni 1.2 Flash upscale cost for 1 approved shot.
+ * Supports 360p->1080p, 720p->1080p, 720p->4k, 1080p->4k, and 360p->4k (360p->720p + 720p->4k).
+ */
+function quoteOmniDraftUpscale(args: {
+  fromResolution: VideoResolution
+  upscaleTo: BlueprintUpscaleTarget
+  durationSeconds: number
+  rateCard?: RateCardMap
+  byokExcludeMedia: boolean
+}): { creditsEach: number; label: string | null } {
+  const { fromResolution, upscaleTo, durationSeconds, rateCard, byokExcludeMedia } = args
+  if (upscaleTo === 'none') return { creditsEach: 0, label: null }
+  if (fromResolution === '4k') return { creditsEach: 0, label: null }
+  if (upscaleTo === '1080p' && fromResolution === '1080p') {
+    return { creditsEach: 0, label: null }
+  }
+
+  let rawCredits = 0
+  if (fromResolution === '360p' && upscaleTo === '4k') {
+    const step1 = quoteVideoUpscaleCredits({
+      fromResolution: '360p',
+      toResolution: '720p',
+      durationSeconds,
+      rateCard,
+    })
+    const step2 = quoteVideoUpscaleCredits({
+      fromResolution: '720p',
+      toResolution: '4k',
+      durationSeconds,
+      rateCard,
+    })
+    rawCredits = (step1?.credits ?? 0) + (step2?.credits ?? 0)
+  } else {
+    const direct = quoteVideoUpscaleCredits({
+      fromResolution,
+      toResolution: upscaleTo,
+      durationSeconds,
+      rateCard,
+    })
+    rawCredits = direct?.credits ?? 0
+  }
+
+  if (rawCredits <= 0) return { creditsEach: 0, label: null }
+  const creditsEach = byokExcludeMedia ? byokMediaCredits(rawCredits) : rawCredits
+  const targetLabel = upscaleTo === '4k' ? '4K' : '1080p'
+  return {
+    creditsEach,
+    label: `Upscale ${fromResolution} → ${targetLabel}`,
+  }
+}
+
 export function estimateBlueprintProjectCost(input: {
   treatment: Record<string, unknown> | null | undefined
   visionPhase?: Record<string, unknown> | null
@@ -245,10 +536,8 @@ export function estimateBlueprintProjectCost(input: {
 }): BlueprintCostEstimateResult {
   const treatment = input.treatment || {}
   const rateCard = input.rateCard ?? input.options?.rateCard
-  const rawBeats = extractBlueprintBeats(treatment) as Array<
-    Record<string, unknown>
-  >
-  const decomposition = planSceneDecomposition(rawBeats)
+  const normalizedBeats = resolveNormalizedBlueprintBeats(treatment)
+  const decomposition = planSceneDecomposition(normalizedBeats)
   const derivedHybrid = deriveHybridVideoShareFromBeats(treatment)
 
   const defaultMode: BlueprintProductionMode = derivedHybrid.hasArchivalBeats
@@ -256,8 +545,25 @@ export function estimateBlueprintProjectCost(input: {
     : 'full_ai_video'
 
   const productionMode = input.options?.productionMode ?? defaultMode
-  const engine = input.options?.engine ?? SCENEFLOW_ENGINE_ID
-  const qualityTier = input.options?.qualityTier ?? 'cinematic'
+  const engine: BudgetVideoEngineId =
+    input.options?.engine && VALID_BUDGET_ENGINES.has(input.options.engine)
+      ? input.options.engine
+      : DEFAULT_BLUEPRINT_ENGINE
+  const defaultTierForEngine: OmniQualityTierId =
+    engine === VERTEX_OMNI_ENGINE_ID ? DEFAULT_BLUEPRINT_QUALITY_TIER : 'cinematic'
+  const requestedTier = input.options?.qualityTier ?? defaultTierForEngine
+  const qualityTier: OmniQualityTierId =
+    engine === SCENEFLOW_ENGINE_ID && requestedTier === 'preview'
+      ? 'standard'
+      : requestedTier
+
+  const upscaleTo: BlueprintUpscaleTarget =
+    engine === VERTEX_OMNI_ENGINE_ID &&
+    productionMode !== 'animatic_only' &&
+    (input.options?.upscaleTo === '1080p' || input.options?.upscaleTo === '4k')
+      ? input.options.upscaleTo
+      : 'none'
+
   const hybridVideoShare =
     productionMode === 'animatic_only'
       ? 0
@@ -279,13 +585,15 @@ export function estimateBlueprintProjectCost(input: {
   )
   const includeShareAudio = Boolean(input.options?.includeShareAudio ?? true)
   const includeMusic = input.options?.includeMusic !== false
-  const includeSfx = input.options?.includeSfx !== false
+  // Default false: Omni 1.2 Flash & Kling clips include native audio/SFX (matches ExpressGenerateAllConfirmDialog).
+  const includeSfx = Boolean(input.options?.includeSfx ?? false)
   const sfxPerScene = Math.max(0, Number(input.options?.sfxPerScene ?? 1) || 0)
   const ttsProvider = input.options?.ttsProvider ?? 'gemini'
   const byokExcludeMedia = Boolean(input.options?.byokExcludeMedia ?? false)
 
   const totalMinutes =
     decomposition.entries.reduce((sum, e) => sum + e.minutes, 0) ||
+    resolveBaselineRuntimeMinutes(treatment) ||
     Math.max(
       1,
       Number(treatment.estimatedDurationMinutes || treatment.durationMinutes || 3)
@@ -305,20 +613,39 @@ export function estimateBlueprintProjectCost(input: {
         ? 2
         : 0
 
-  const normalizedVideo = normalizeVideoParameters({
-    engine,
-    qualityTier,
-    segmentDuration: AVG_BEAT_SECONDS,
-    totalMinutes,
-    referenceImageCount,
-  })
-  const clipEstimate = estimateVideoClipCredits(normalizedVideo, {
-    rateCard,
-    referenceImageCount,
-  })
+  const clipDurationSeconds = resolveClipDurationForBudgetEngine(
+    AVG_BEAT_SECONDS,
+    engine
+  )
+  const clipEstimate = estimateVideoClipCredits(
+    {
+      engine,
+      qualityTier,
+      segmentDuration: AVG_BEAT_SECONDS,
+      totalMinutes,
+      veoQuality: qualityTier === 'ultra-4k' ? 'max' : 'fast',
+      referenceImageCount,
+    },
+    {
+      rateCard,
+      referenceImageCount,
+    }
+  )
   const effectiveClipCredits = byokExcludeMedia
     ? byokMediaCredits(clipEstimate.creditsEach)
     : clipEstimate.creditsEach
+
+  const omniResolution = resolveOmniResolutionForTier(qualityTier)
+  const upscaleQuote =
+    engine === VERTEX_OMNI_ENGINE_ID && productionMode !== 'animatic_only'
+      ? quoteOmniDraftUpscale({
+          fromResolution: omniResolution,
+          upscaleTo,
+          durationSeconds: clipDurationSeconds,
+          rateCard,
+          byokExcludeMedia,
+        })
+      : { creditsEach: 0, label: null }
 
   const rawFrameUnitCredits = quoteGenerationCredits({
     kind: 'still',
@@ -365,6 +692,14 @@ export function estimateBlueprintProjectCost(input: {
     Math.round(Number(input.sunkCreditsUsed) || 0)
   )
 
+  // Read any already-completed Production frames/videos from visionPhase so we never double-count sunk work.
+  const actualScope = input.visionPhase
+    ? readProjectBudgetScope({ metadata: { visionPhase: input.visionPhase } })
+    : null
+  const hasExistingScript = Boolean(actualScope && actualScope.scenes > 0)
+  let remainingCompletedFramesToCredit = actualScope?.framesDone ?? 0
+  let remainingCompletedVideosToCredit = actualScope?.videosDone ?? 0
+
   const ungeneratedReferences = countUngeneratedContinuityReferences(
     treatment,
     input.visionPhase
@@ -392,21 +727,38 @@ export function estimateBlueprintProjectCost(input: {
         floorCredits: AUDIO_CREDITS.MUSIC_TRACK,
       }).credits
     : 0
+  // In animatic_only mode, opt-in SFX uses audio SFX (ElevenLabs SFX), never Veo Lite video extraction.
+  const sfxOperation =
+    productionMode === 'animatic_only' ? 'elevenlabs_sfx' : 'veo_lite_sfx'
+  const sfxFloor =
+    productionMode === 'animatic_only'
+      ? AUDIO_CREDITS.SOUND_EFFECT
+      : VIDEO_CREDITS.VEO_LITE
   const sfxUnitCredits =
     includeSfx && sfxPerScene > 0
       ? quoteOperationFromRateCard({
-          operation: 'veo_lite_sfx',
+          operation: sfxOperation,
           units: 1,
           rateCard,
-          floorCredits: VIDEO_CREDITS.VEO_LITE,
+          floorCredits: sfxFloor,
         }).credits
       : 0
 
+  const renderRatePerMinute =
+    productionMode === 'animatic_only'
+      ? ANIMATIC_CREDITS.MP4_RENDER_PER_MINUTE
+      : RENDER_CREDITS.PER_MINUTE
+
   // Chapter-by-Chapter breakdown (1 Blueprint Beat === 1 Production Stage Chapter)
   let unillustratedBeats = 0
+  let totalUpscaleCredits = 0
+  let totalChapterScriptCredits = 0
+  let totalCompletedFramesApplied = 0
+  let totalCompletedVideosApplied = 0
+
   const chapters: BlueprintChapterCostBreakdown[] = decomposition.entries.map(
     (entry, idx) => {
-      const rawBeat = rawBeats[idx] || {}
+      const rawBeat = normalizedBeats[idx] || {}
       const deliveryFormat: 'archival_photo' | 'ai_reenactment' =
         rawBeat.deliveryFormat === 'archival_photo'
           ? 'archival_photo'
@@ -432,27 +784,72 @@ export function estimateBlueprintProjectCost(input: {
       const aiVideoShots = Math.round(entry.targetBeats * chapterVideoShare)
       const archivalShots = Math.max(0, entry.targetBeats - aiVideoShots)
 
-      // Every shot needs a start/animatic keyframe unless using uploaded archival photos directly (~50% client photos)
-      const generatedKeyframes =
-        aiVideoShots + Math.ceil(archivalShots * 0.5)
-      const keyframeCredits = Math.round(
-        generatedKeyframes * frameUnitCredits * retakeMultiplier
+      // Archival beats supply ~50% uploaded client photos; narrative/animatic beats generate 100% of shot stills.
+      const totalChapterKeyframes =
+        deliveryFormat === 'archival_photo'
+          ? aiVideoShots + Math.ceil(archivalShots * 0.5)
+          : aiVideoShots + archivalShots
+
+      const chapterFramesDone = Math.min(
+        totalChapterKeyframes,
+        remainingCompletedFramesToCredit
       )
-      const videoCredits = Math.round(
-        aiVideoShots * effectiveClipCredits * retakeMultiplier
+      remainingCompletedFramesToCredit = Math.max(
+        0,
+        remainingCompletedFramesToCredit - chapterFramesDone
+      )
+      totalCompletedFramesApplied += chapterFramesDone
+      const remainingKeyframes = Math.max(
+        0,
+        totalChapterKeyframes - chapterFramesDone
       )
 
-      // Script generation (~15 cr/chapter) + realistic per-scene audio (TTS + Lyria music + Veo Lite SFX) + MP4 render (~15 cr/min)
-      const scriptCredits = TEXT_CREDITS.GEMINI_PRO || 10
-      const chapterTtsMinutes = Math.max(1, Math.ceil(entry.minutes))
-      const chapterTtsCredits = chapterTtsMinutes * ttsUnitCredits
-      const chapterMusicCredits = entry.targetScenes * musicUnitCredits
-      const chapterSfxCredits = Math.round(
-        entry.targetScenes * sfxPerScene * sfxUnitCredits
+      const chapterVideosDone = Math.min(
+        aiVideoShots,
+        remainingCompletedVideosToCredit
       )
+      remainingCompletedVideosToCredit = Math.max(
+        0,
+        remainingCompletedVideosToCredit - chapterVideosDone
+      )
+      totalCompletedVideosApplied += chapterVideosDone
+      const remainingAiVideoShots = Math.max(0, aiVideoShots - chapterVideosDone)
+
+      const keyframeCredits = Math.round(
+        remainingKeyframes * frameUnitCredits * retakeMultiplier
+      )
+      const baseVideoCredits = Math.round(
+        remainingAiVideoShots * effectiveClipCredits * retakeMultiplier
+      )
+      // Upscale only runs 1x on the approved take (not multiplied by retakeMultiplier).
+      const chapterUpscaleCredits = Math.round(
+        remainingAiVideoShots * upscaleQuote.creditsEach
+      )
+      totalUpscaleCredits += chapterUpscaleCredits
+      const videoCredits = baseVideoCredits + chapterUpscaleCredits
+
+      // Script generation (5 cr/scene, aligned with productionBudgetManager) — 0 if script already exists
+      const scriptCredits = hasExistingScript
+        ? 0
+        : Math.max(1, entry.targetScenes) * TEXT_CREDITS.SCRIPT_PER_SCENE
+      totalChapterScriptCredits += scriptCredits
+
+      // Proportional TTS narration/dialogue, 1 Lyria music cue per chapter, opt-in SFX, and accurate render rate
+      const chapterTtsCredits = Math.max(
+        1,
+        Math.round(entry.minutes * ttsUnitCredits)
+      )
+      const chapterMusicCredits = includeMusic ? musicUnitCredits : 0
+      const chapterSfxCredits =
+        includeSfx && sfxPerScene > 0
+          ? Math.round(entry.targetScenes * sfxPerScene * sfxUnitCredits)
+          : 0
       const sceneAudioCredits =
         chapterTtsCredits + chapterMusicCredits + chapterSfxCredits
-      const renderCredits = Math.ceil(entry.minutes * 15)
+      const renderCredits = Math.max(
+        1,
+        Math.round(entry.minutes * renderRatePerMinute)
+      )
       const audioAndScriptCredits =
         scriptCredits + sceneAudioCredits + renderCredits
 
@@ -484,14 +881,18 @@ export function estimateBlueprintProjectCost(input: {
   const shareAudioCredits = includeShareAudio
     ? Math.max(4, chapters.length * 2)
     : 0
-  const arCredits = 15 // Audience Resonance analysis + polish
+  // Skip AR estimate if script already started or AR spend is already captured in sunkBlueprintCredits
+  const arCredits =
+    hasExistingScript ||
+    sunkBlueprintCredits >= BLUEPRINT_CREDITS.AUDIENCE_RESONANCE_ANALYSIS
+      ? 0
+      : 15
 
-  const chapterScriptCredits = chapters.length * (TEXT_CREDITS.GEMINI_PRO || 10)
   const intelligenceAndScriptCredits =
     arCredits +
     storyboardBeatStillCredits +
     shareAudioCredits +
-    chapterScriptCredits
+    totalChapterScriptCredits
 
   const keyframeStillCredits = chapters.reduce(
     (sum, c) => sum + c.keyframeCredits,
@@ -501,18 +902,23 @@ export function estimateBlueprintProjectCost(input: {
     (sum, c) => sum + c.videoCredits,
     0
   )
-  const audioAndRenderCredits = chapters.reduce(
-    (sum, c) => sum + (c.audioAndScriptCredits - (TEXT_CREDITS.GEMINI_PRO || 10)),
-    0
-  )
+  const chapterAudioAndRenderCredits = chapters.reduce((sum, c) => {
+    const chScript = hasExistingScript
+      ? 0
+      : Math.max(1, c.targetScenes) * TEXT_CREDITS.SCRIPT_PER_SCENE
+    return sum + Math.max(0, c.audioAndScriptCredits - chScript)
+  }, 0)
+  const masterExportCredits = chapters.length > 0 ? RENDER_CREDITS.MP4_EXPORT : 0
+  const audioAndRenderCredits = chapterAudioAndRenderCredits + masterExportCredits
 
-  const totalEstimatedCredits =
-    sunkBlueprintCredits +
+  const remainingEstimatedCredits =
     intelligenceAndScriptCredits +
     continuityReferenceCredits +
     keyframeStillCredits +
     videoGenerationCredits +
     audioAndRenderCredits
+
+  const totalEstimatedCredits = sunkBlueprintCredits + remainingEstimatedCredits
 
   const totalEstimatedUsd = Number(
     creditsToUsd(totalEstimatedCredits).toFixed(2)
@@ -540,10 +946,15 @@ export function estimateBlueprintProjectCost(input: {
     productionMode,
     engine,
     qualityTier,
+    upscaleTo,
     hybridVideoShare,
     retakeMultiplier,
     includeBeatStoryboardStills,
     includeShareAudio,
+    includeMusic,
+    includeSfx,
+    sfxPerScene,
+    ttsProvider,
     byokExcludeMedia,
     ...(Number.isFinite(rawTarget) && rawTarget > 0
       ? { targetBudgetCredits: Math.round(rawTarget) }
@@ -558,12 +969,20 @@ export function estimateBlueprintProjectCost(input: {
       totalMinutes: Number(totalMinutes.toFixed(1)),
       totalScenes,
       totalShots,
+      shotDurationSeconds: AVG_BEAT_SECONDS,
+      clipDurationSeconds,
       aiVideoShots,
       archivalShots,
+      completedFrames: totalCompletedFramesApplied,
+      completedVideos: totalCompletedVideosApplied,
       derivedHybridShareFromBeats: derivedHybrid.share,
       ungeneratedReferences,
+      frameUnitCredits,
       clipLabel: clipEstimate.label,
       clipCreditsEach: effectiveClipCredits,
+      upscaleLabel: upscaleQuote.label,
+      upscaleCreditsEach: upscaleQuote.creditsEach,
+      upscaleCredits: totalUpscaleCredits,
     },
     categories: {
       sunkBlueprintCredits,
@@ -573,14 +992,25 @@ export function estimateBlueprintProjectCost(input: {
       videoGenerationCredits,
       audioAndRenderCredits,
     },
+    remainingEstimatedCredits,
     totalEstimatedCredits,
     totalEstimatedUsd,
     budgetVariance,
     creditsBudgetParams: {
-      ...buildCreditsBudgetParams(normalizedVideo, { byokExcludeMedia }),
+      engine,
+      ...(engine === VERTEX_OMNI_ENGINE_ID || engine === SCENEFLOW_ENGINE_ID
+        ? { qualityTier }
+        : {}),
+      ...(upscaleTo !== 'none' ? { upscaleTo } : {}),
+      segmentDuration: AVG_BEAT_SECONDS,
+      ...(byokExcludeMedia ? { byokExcludeMedia: true } : {}),
       productionMode,
       hybridVideoShare,
       retakeMultiplier,
+      includeSfx,
+      includeMusic,
+      includeBeatStoryboardStills,
+      includeShareAudio,
     },
   }
 }

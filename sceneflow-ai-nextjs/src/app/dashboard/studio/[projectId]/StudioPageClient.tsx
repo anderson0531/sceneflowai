@@ -91,7 +91,11 @@ import { BlueprintResonanceStrip } from '@/components/blueprint/BlueprintResonan
 import { BlueprintNextStepBanner } from '@/components/blueprint/BlueprintNextStepBanner'
 import { ClientOrderStudioBanner } from '@/components/blueprint/ClientOrderStudioBanner'
 import { StartProductionDialog } from '@/components/blueprint/StartProductionDialog'
-import { estimateBlueprintProjectCost } from '@/lib/credits/blueprintCostEstimator'
+import {
+  estimateBlueprintProjectCost,
+  parseBlueprintEstimatorOptionsFromSavedParams,
+} from '@/lib/credits/blueprintCostEstimator'
+import { useLiveRateCard } from '@/hooks/useLiveRateCard'
 import {
   BlueprintRefineDiffBanner,
   type RefineDiffSummary,
@@ -357,6 +361,8 @@ export default function StudioPageClient({ projectId }: StudioPageClientProps) {
     return variants?.find((v) => v.id === id) ?? variants?.[0] ?? null
   }, [guide])
 
+  const { rateCard: liveRateCard } = useLiveRateCard()
+
   const liveBlueprintCostEstimate = useMemo(() => {
     if (!activeTreatmentVariant) return null
     const meta = (currentProject?.metadata || {}) as Record<string, any>
@@ -364,9 +370,13 @@ export default function StudioPageClient({ projectId }: StudioPageClientProps) {
       treatment: activeTreatmentVariant as Record<string, unknown>,
       visionPhase: (meta.visionPhase || null) as Record<string, unknown> | null,
       sunkCreditsUsed: Number(meta.creditsUsed || 0),
-      options: (meta.creditsBudgetParams || undefined) as any,
+      rateCard: liveRateCard,
+      options: parseBlueprintEstimatorOptionsFromSavedParams(
+        meta.creditsBudgetParams,
+        meta.clientOrder
+      ),
     })
-  }, [activeTreatmentVariant, currentProject?.metadata])
+  }, [activeTreatmentVariant, currentProject?.metadata, liveRateCard])
 
   const resolvedHeroContinuity = useMemo(
     () =>
@@ -2362,7 +2372,7 @@ export default function StudioPageClient({ projectId }: StudioPageClientProps) {
                         type="button"
                         onClick={openBudgetPanel}
                         className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700/80 bg-slate-900/80 hover:border-cyan-500/40 hover:bg-slate-800/80 px-2.5 py-1.5 text-xs text-slate-200 transition-colors"
-                        title="Open Blueprint Cost & Scope Estimator (1 Beat = 1 Production Chapter)"
+                        title={`Blueprint Cost & Scope Estimator • ${liveBlueprintCostEstimate.summary.clipLabel} • ${liveBlueprintCostEstimate.summary.chapterCount} ch / ${liveBlueprintCostEstimate.summary.totalScenes} sc / ${liveBlueprintCostEstimate.summary.totalShots} × ${liveBlueprintCostEstimate.summary.shotDurationSeconds}s (~${liveBlueprintCostEstimate.summary.totalMinutes} min)`}
                       >
                         <Calculator className="w-3.5 h-3.5 text-cyan-400" />
                         <span className="font-semibold text-white">

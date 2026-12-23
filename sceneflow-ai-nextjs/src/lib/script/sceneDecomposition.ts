@@ -27,9 +27,25 @@ export interface BlueprintBeatInput {
   eraOrAge?: string
   characters?: string[]
   intent?: string
-  minutes?: number
+  minutes?: number | string
+  durationSeconds?: number | string
+  duration_seconds?: number | string
   synopsis?: string
   description?: string
+}
+
+/** Parse positive beat duration in minutes from number/string `minutes` or `durationSeconds`. */
+export function parseBlueprintBeatMinutes(beat: BlueprintBeatInput | null | undefined): number | null {
+  if (!beat) return null
+  const rawMinutes = Number(beat.minutes)
+  if (Number.isFinite(rawMinutes) && rawMinutes > 0) {
+    return rawMinutes
+  }
+  const rawSeconds = Number(beat.durationSeconds ?? beat.duration_seconds)
+  if (Number.isFinite(rawSeconds) && rawSeconds > 0) {
+    return rawSeconds / 60
+  }
+  return null
 }
 
 export interface BeatDecompositionEntry {
@@ -63,7 +79,7 @@ export function extractBlueprintBeats(treatment: Record<string, unknown>): Bluep
 
 export function planSceneDecomposition(blueprintBeats: BlueprintBeatInput[]): SceneDecompositionPlan {
   const entries = blueprintBeats.map((beat, index) => {
-    const minutes = typeof beat.minutes === 'number' && beat.minutes > 0 ? beat.minutes : 2
+    const minutes = parseBlueprintBeatMinutes(beat) ?? 2
     const targetBeats = Math.max(1, Math.round((minutes * 60) / AVG_BEAT_SECONDS))
     const targetScenes = Math.max(1, Math.ceil(targetBeats / TARGET_BEATS_PER_SCENE))
     const title =
@@ -135,8 +151,8 @@ export function formatBlueprintBeatsForPrompt(blueprintBeats: BlueprintBeatInput
       `Beat ${idx + 1}`
     const era =
       typeof beat.eraOrAge === 'string' && beat.eraOrAge.trim() ? ` [${beat.eraOrAge.trim()}]` : ''
-    const minutes =
-      typeof beat.minutes === 'number' && beat.minutes > 0 ? ` (~${beat.minutes} min)` : ''
+    const parsedMinutes = parseBlueprintBeatMinutes(beat)
+    const minutes = parsedMinutes != null ? ` (~${parsedMinutes} min)` : ''
     lines.push(`${idx + 1}. ${title}${era}${minutes}`)
     if (Array.isArray(beat.characters) && beat.characters.length > 0) {
       const cleanChars = beat.characters.map((c) => String(c || '').trim()).filter(Boolean)
