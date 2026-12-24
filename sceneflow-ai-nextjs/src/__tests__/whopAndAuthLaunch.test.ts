@@ -132,6 +132,15 @@ describe('Whop Catalog & Launch Tier Configuration', () => {
       expect(planId).toMatch(/^plan_/)
       expect(getAddonPackFromWhopPlanId(planId!)?.id).toBe(pack.id)
     }
+
+    // Confirm exact live Whop plan IDs resolve to the expected webhook credit grants
+    expect(TIER_CATALOG[getTierNameFromWhopPlanId('plan_ZSERoG6cBujZB')!].credits).toBe(1000)
+    expect(TIER_CATALOG[getTierNameFromWhopPlanId('plan_Stc6rBzfl0uvX')!].credits).toBe(1500)
+    expect(TIER_CATALOG[getTierNameFromWhopPlanId('plan_ey3mPoSExkcrq')!].credits).toBe(3500)
+    expect(TIER_CATALOG[getTierNameFromWhopPlanId('plan_O7ykp78KYNrOB')!].credits).toBe(12000)
+    expect(getAddonPackFromWhopPlanId('plan_OwdxXhn5avN6W')?.credits).toBe(2500)
+    expect(getAddonPackFromWhopPlanId('plan_x8ppKnitTXRgR')?.credits).toBe(10000)
+    expect(getAddonPackFromWhopPlanId('plan_NKBNGN0Em43v5')?.credits).toBe(25000)
   })
 
   it('builds Whop Checkout V2 purchase URLs with prefilled buyer email', () => {

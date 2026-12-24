@@ -22,9 +22,9 @@ export async function seedSubscriptionTiers(): Promise<{
     await sequelize.authenticate()
     console.log('[Seed Tiers] Database connection established')
 
-    // Ensure PostgreSQL enum includes 'explorer' and 'hobbyist'
+    // Ensure PostgreSQL enum includes 'explorer', 'hobbyist', and 'express'
     for (const enumType of ['subscription_tiers_name_enum', 'enum_subscription_tiers_name']) {
-      for (const val of ['explorer', 'hobbyist']) {
+      for (const val of ['explorer', 'hobbyist', 'express']) {
         try {
           await sequelize.query(`ALTER TYPE ${enumType} ADD VALUE IF NOT EXISTS '${val}';`)
         } catch {

@@ -535,8 +535,7 @@ export const DEFAULT_WHOP_COMPANY_ID = 'biz_1etvaX6N4hnMyb'
 export const DEFAULT_WHOP_PLAN_IDS: Partial<Record<BillingTierName, string>> = {
   explorer: 'plan_Em2x9Qq7gIe0I',
   hobbyist: 'plan_THU6FKWj8DPtx',
-  /** Override via WHOP_PLAN_EXPRESS once the $29/mo Creator Express plan is created in Whop. */
-  express: 'plan_ExpressCreator29',
+  express: 'plan_ZSERoG6cBujZB',
   starter: 'plan_Stc6rBzfl0uvX',
   pro: 'plan_ey3mPoSExkcrq',
   studio: 'plan_O7ykp78KYNrOB',

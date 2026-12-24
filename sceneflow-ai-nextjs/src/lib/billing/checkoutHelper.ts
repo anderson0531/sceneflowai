@@ -235,7 +235,7 @@ export async function createWhopAddonCheckoutSession(
   const canPurchase = await SubscriptionService.canPurchaseAddonPack(userId)
   if (!canPurchase) {
     throw new Error(
-      'Subscriber Add-On Credit Packs require an active monthly subscription (Hobbyist, Starter, Pro, or Studio)'
+      'Subscriber Add-On Credit Packs require an active monthly subscription (Creator Express, Creator Studio, Operator Pro, or Agency Scale)'
     )
   }
 
