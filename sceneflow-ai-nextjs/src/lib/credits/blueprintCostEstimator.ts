@@ -30,14 +30,19 @@ import {
   VIDEO_CREDITS,
 } from './creditCosts'
 import {
+  GEMINI_NANO_BANANA_STILL_MODEL_ID,
   GEMINI_PRO_STILL_MODEL_ID,
   GEMINI_STILL_MODEL_ID,
+  quoteAudienceResonanceCredits,
+  quoteCloudRunRenderCredits,
   quoteGenerationCredits,
   quoteOperationFromRateCard,
+  quoteScriptGenerationCredits,
   quoteVideoUpscaleCredits,
   type RateCardMap,
   type VideoResolution,
 } from './quoteGenerationCredits'
+import { quoteUnifiedFrameUnit } from './unifiedBudgetEngine'
 import {
   estimateVideoClipCredits,
   resolveClipDurationForBudgetEngine,
@@ -108,6 +113,10 @@ export interface BlueprintEstimatorOptions {
   avgReferenceImages?: number
   /** Optional live published Admin Rate Card map */
   rateCard?: RateCardMap
+  /** Optional subscriber billing tier (`express`, `starter`, `pro`, `studio`) for wholesale compute pricing */
+  tierName?: string | null
+  /** Optional explicit shot pacing in seconds (e.g. 6s Standard Doc / 10s Memoir / 15s Full-Motion Omni) */
+  secondsPerShot?: number
 }
 
 export interface BlueprintChapterCostBreakdown {
@@ -685,35 +694,59 @@ export function estimateBlueprintProjectCost(input: {
         })
       : { creditsEach: 0, label: null }
 
-  const rawFrameUnitCredits = quoteGenerationCredits({
-    kind: 'still',
-    model: GEMINI_STILL_MODEL_ID,
-    rateCard,
-    floorCredits: IMAGE_CREDITS.FRAME_GENERATION,
-  }).credits
+  const tierName = input.options?.tierName ?? null
+  const customFlashPublished =
+    rateCard?.gemini_still?.source === 'published' &&
+    rateCard?.gemini_nano_banana_still_1k?.source !== 'published'
+  const rawFrameUnitCredits = customFlashPublished
+    ? quoteGenerationCredits({
+        kind: 'still',
+        model: GEMINI_STILL_MODEL_ID,
+        rateCard,
+        tierName,
+      }).credits
+    : quoteUnifiedFrameUnit({
+        quality: productionMode === 'animatic_only' ? 'final' : 'draft',
+        referenceImageCount,
+        rateCard,
+        tierName,
+      }).credits
   const frameUnitCredits = byokExcludeMedia
     ? byokMediaCredits(rawFrameUnitCredits)
     : rawFrameUnitCredits
 
-  // Role-specific continuity reference costing (cast 45 cr, location 30 cr, prop live Flash Image)
+  // Role-specific continuity reference costing (Nano Banana 3 2K cast/location, 1K prop)
   const rawCastRefCredits = quoteGenerationCredits({
     kind: 'reference',
-    model: GEMINI_PRO_STILL_MODEL_ID,
+    model: GEMINI_NANO_BANANA_STILL_MODEL_ID,
+    resolution: '2k',
+    imageCount: 2,
     rateCard,
-    floorCredits: IMAGE_CREDITS.CHARACTER_IDENTITY_WITH_ENHANCE,
+    tierName,
   }).credits
   const rawLocationRefCredits = quoteGenerationCredits({
     kind: 'reference',
-    model: GEMINI_PRO_STILL_MODEL_ID,
+    model: GEMINI_NANO_BANANA_STILL_MODEL_ID,
+    resolution: '2k',
+    imageCount: 1,
     rateCard,
-    floorCredits: IMAGE_CREDITS.SCENE_REFERENCE,
+    tierName,
   }).credits
-  const rawPropRefCredits = quoteGenerationCredits({
-    kind: 'reference',
-    model: GEMINI_STILL_MODEL_ID,
-    rateCard,
-    floorCredits: IMAGE_CREDITS.IMAGEN_4,
-  }).credits
+  const rawPropRefCredits = customFlashPublished
+    ? quoteGenerationCredits({
+        kind: 'reference',
+        model: GEMINI_STILL_MODEL_ID,
+        rateCard,
+        tierName,
+      }).credits
+    : quoteGenerationCredits({
+        kind: 'reference',
+        model: GEMINI_NANO_BANANA_STILL_MODEL_ID,
+        resolution: '1k',
+        imageCount: 1,
+        rateCard,
+        tierName,
+      }).credits
 
   const castRefUnitCredits = byokExcludeMedia
     ? byokMediaCredits(rawCastRefCredits)
@@ -762,14 +795,18 @@ export function estimateBlueprintProjectCost(input: {
     operation: ttsProvider === 'elevenlabs' ? 'elevenlabs_tts' : 'gemini_tts',
     units: 1,
     rateCard,
+    tierName,
     floorCredits:
-      ttsProvider === 'elevenlabs' ? AUDIO_CREDITS.ELEVENLABS_PER_1K_CHARS : 10,
+      ttsProvider === 'elevenlabs'
+        ? AUDIO_CREDITS.ELEVENLABS_PER_1K_CHARS
+        : AUDIO_CREDITS.GEMINI_TTS_PER_1K_CHARS,
   }).credits
   const musicUnitCredits = includeMusic
     ? quoteOperationFromRateCard({
         operation: 'lyria_music',
         units: 1,
         rateCard,
+        tierName,
         floorCredits: AUDIO_CREDITS.MUSIC_TRACK,
       }).credits
     : 0
@@ -786,13 +823,19 @@ export function estimateBlueprintProjectCost(input: {
           operation: sfxOperation,
           units: 1,
           rateCard,
+          tierName,
           floorCredits: sfxFloor,
         }).credits
       : 0
 
   const renderRatePerMinute =
     productionMode === 'animatic_only'
-      ? ANIMATIC_CREDITS.MP4_RENDER_PER_MINUTE
+      ? quoteCloudRunRenderCredits({
+          durationSeconds: 60,
+          resolution: '4K',
+          tierName,
+          rateCard,
+        }).credits
       : RENDER_CREDITS.PER_MINUTE
 
   // Chapter-by-Chapter breakdown (1 Blueprint Beat === 1 Production Stage Chapter)

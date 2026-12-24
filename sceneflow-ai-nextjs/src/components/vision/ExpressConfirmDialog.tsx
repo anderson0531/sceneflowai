@@ -15,8 +15,7 @@ import { Checkbox } from '@/components/ui/checkbox'
 import { Zap, AlertCircle, Loader, Image as ImageIcon, Volume2, FileText, Languages, Brush } from 'lucide-react'
 import { IMAGE_CREDITS, AUDIO_CREDITS, VIDEO_CREDITS } from '@/lib/credits/creditCosts'
 import {
-  GEMINI_PRO_STILL_MODEL_ID,
-  GEMINI_STILL_MODEL_ID,
+  GEMINI_NANO_BANANA_STILL_MODEL_ID,
   quoteGenerationCredits,
   quoteOperationFromRateCard,
 } from '@/lib/credits/quoteGenerationCredits'
@@ -184,16 +183,15 @@ export function ExpressConfirmDialog({
       storyboardQuality === 'final'
         ? quoteGenerationCredits({
             kind: 'still',
-            model: GEMINI_PRO_STILL_MODEL_ID,
+            model: GEMINI_NANO_BANANA_STILL_MODEL_ID,
             resolution: '2k',
             rateCard,
-            floorCredits: IMAGE_CREDITS.FINAL_FRAME_GENERATION,
           }).credits
         : quoteGenerationCredits({
             kind: 'still',
-            model: GEMINI_STILL_MODEL_ID,
+            model: GEMINI_NANO_BANANA_STILL_MODEL_ID,
+            resolution: '1k',
             rateCard,
-            floorCredits: IMAGE_CREDITS.IMAGEN_4,
           }).credits
     const image = imageFrameCount * perFrame
     // Soft estimate for audio: live TTS rate per ~1k chars (floor 80 cr); assume ~250 chars/line.

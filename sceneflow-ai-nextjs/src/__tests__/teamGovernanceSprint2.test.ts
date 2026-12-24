@@ -44,9 +44,10 @@ describe('Role capabilities & RBAC guardrails', () => {
 })
 
 describe('Tier seat cap enforcement', () => {
-  it('maps TIER_CATALOG seat limits accurately for Pro (3), Agency Scale (10), and Enterprise', () => {
+  it('maps TIER_CATALOG seat limits accurately for Creator Studio (2), Pro (3), Agency Scale (10), and Enterprise', () => {
     expect(getSeatCapForTier('hobbyist')).toMatchObject({ totalSeats: 1, maxInvitedMembers: 0, unlimited: false })
-    expect(getSeatCapForTier('starter')).toMatchObject({ totalSeats: 1, maxInvitedMembers: 0, unlimited: false })
+    expect(getSeatCapForTier('express')).toMatchObject({ totalSeats: 1, maxInvitedMembers: 0, unlimited: false })
+    expect(getSeatCapForTier('starter')).toMatchObject({ totalSeats: 2, maxInvitedMembers: 1, unlimited: false })
     expect(getSeatCapForTier('pro')).toMatchObject({ totalSeats: 3, maxInvitedMembers: 2, unlimited: false })
     expect(getSeatCapForTier('studio')).toMatchObject({ totalSeats: 10, maxInvitedMembers: 9, unlimited: false })
     expect(getSeatCapForTier('enterprise').unlimited).toBe(true)

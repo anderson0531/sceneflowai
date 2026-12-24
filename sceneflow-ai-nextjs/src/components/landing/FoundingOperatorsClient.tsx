@@ -46,7 +46,7 @@ const INCLUDED_PILLARS = [
   {
     title: 'Locked $119/mo Post-Charter Rate (vs. $149/mo Public)',
     detail:
-      'Keep an optional $119/mo Founding Operator renewal rate after Day 90 (includes 10,000 monthly base credits + 150 GB Continuity Vault + 3 team seats + 4K + BYOK).',
+      'Keep an optional $119/mo Founding Operator renewal rate after Day 90 (includes 3,500 monthly base credits + 1.35× wholesale compute + 150 GB Continuity Vault + 3 team seats + 4K + 20% BYOK).',
   },
 ] as const
 

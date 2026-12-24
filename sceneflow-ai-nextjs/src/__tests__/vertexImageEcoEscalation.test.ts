@@ -57,11 +57,14 @@ describe('flash-to-pro escalation for identity-ref frames', () => {
   beforeEach(() => {
     process.env.VERTEX_PROJECT_ID = 'sceneflowai-test'
     delete process.env.VERTEX_GEMINI_IMAGE_PRO_MODEL
+    // Explicitly exercise legacy Flash draft rollback path for Flash→Pro safety escalation
+    process.env.VERTEX_GEMINI_IMAGE_DRAFT_MODEL = GEMINI_IMAGE_MODELS.flash
     vi.spyOn(console, 'warn').mockImplementation(() => {})
     vi.spyOn(console, 'log').mockImplementation(() => {})
   })
 
   afterEach(() => {
+    delete process.env.VERTEX_GEMINI_IMAGE_DRAFT_MODEL
     resetVertexDispatchBucketForTests()
     vi.restoreAllMocks()
     vi.unstubAllGlobals()

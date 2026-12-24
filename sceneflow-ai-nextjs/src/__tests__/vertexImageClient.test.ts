@@ -454,32 +454,39 @@ describe('generateVertexGeminiImage request shape', () => {
     }
   })
 
-  it('keeps Flash refs labeled, prompt-last, and omits imageSize', async () => {
-    const fetchMock = vi.fn().mockResolvedValue(imageResponse())
-    vi.stubGlobal('fetch', fetchMock)
+  it('keeps Flash refs labeled, prompt-last, and omits imageSize when VERTEX_GEMINI_IMAGE_DRAFT_MODEL selects Flash', async () => {
+    const prevDraftModel = process.env.VERTEX_GEMINI_IMAGE_DRAFT_MODEL
+    process.env.VERTEX_GEMINI_IMAGE_DRAFT_MODEL = GEMINI_IMAGE_MODELS.flash
+    try {
+      const fetchMock = vi.fn().mockResolvedValue(imageResponse())
+      vi.stubGlobal('fetch', fetchMock)
 
-    await generateVertexGeminiImage({
-      prompt: 'SCENE PROMPT',
-      modelTier: 'eco',
-      imageSize: '1K',
-      aspectRatio: '16:9',
-      referenceImages: [
-        { base64Image: 'aaa', mimeType: 'image/png', name: 'person [1]' },
-        { base64Image: 'bbb', mimeType: 'image/png', name: 'person [2]' },
-      ],
-    })
+      await generateVertexGeminiImage({
+        prompt: 'SCENE PROMPT',
+        modelTier: 'eco',
+        imageSize: '1K',
+        aspectRatio: '16:9',
+        referenceImages: [
+          { base64Image: 'aaa', mimeType: 'image/png', name: 'person [1]' },
+          { base64Image: 'bbb', mimeType: 'image/png', name: 'person [2]' },
+        ],
+      })
 
-    const body = requestBodyFromFetch(fetchMock)
-    expect(String(fetchMock.mock.calls[0]?.[0])).toContain(GEMINI_IMAGE_MODELS.flash)
-    expect(body.contents[0].parts).toEqual([
-      { text: 'person [1]\n' },
-      { inlineData: { mimeType: 'image/png', data: 'aaa' } },
-      { text: 'person [2]\n' },
-      { inlineData: { mimeType: 'image/png', data: 'bbb' } },
-      { text: 'SCENE PROMPT' },
-    ])
-    expect(body.generationConfig.imageConfig?.aspectRatio).toBe('16:9')
-    expect(body.generationConfig.imageConfig?.imageSize).toBeUndefined()
+      const body = requestBodyFromFetch(fetchMock)
+      expect(String(fetchMock.mock.calls[0]?.[0])).toContain(GEMINI_IMAGE_MODELS.flash)
+      expect(body.contents[0].parts).toEqual([
+        { text: 'person [1]\n' },
+        { inlineData: { mimeType: 'image/png', data: 'aaa' } },
+        { text: 'person [2]\n' },
+        { inlineData: { mimeType: 'image/png', data: 'bbb' } },
+        { text: 'SCENE PROMPT' },
+      ])
+      expect(body.generationConfig.imageConfig?.aspectRatio).toBe('16:9')
+      expect(body.generationConfig.imageConfig?.imageSize).toBeUndefined()
+    } finally {
+      if (prevDraftModel === undefined) delete process.env.VERTEX_GEMINI_IMAGE_DRAFT_MODEL
+      else process.env.VERTEX_GEMINI_IMAGE_DRAFT_MODEL = prevDraftModel
+    }
   })
 
   it('sends Pro refs labeled images-first with 2K imageSize and no mediaResolution', async () => {

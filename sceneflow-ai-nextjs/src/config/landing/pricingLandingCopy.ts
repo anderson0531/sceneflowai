@@ -1,12 +1,12 @@
 /** Pricing section — display strings for landing i18n. */
 
 export const PRICING_LANDING_COPY = {
-  badge: 'Two-Track Usage Credit Pricing · Creators & White-Label Studios',
-  title: 'Transparent Credit Tiers — Start with $9 Explorer',
+  badge: 'Unbundled SaaS + Wholesale Compute · Creators & White-Label Studios',
+  title: 'Transparent Unbundled Pricing — Start with $9 Explorer',
   subtitle:
-    'Start your first production for $9 (750 credits). Scale on Track 1 for Creators ($29 PAYG or $49/mo Creator Studio) or Track 2 for White-Label Video Studios ($149/mo Operator Pro or $599/mo Agency Scale).',
+    'Start your first production for $9 (750 credits). Unlock wholesale compute on Track 1 for Creators ($29 PAYG, $29/mo Creator Express @ 1.40×, or $49/mo Creator Studio @ 1.35×) or Track 2 for White-Label VSPs ($149/mo Operator Pro @ 1.35× or $499/mo Agency Scale @ 1.30×).',
   explorerHighlight:
-    'One automated long-form AI video production engine powered by usage credits—with zero agency revenue share and 12-month add-on packs.',
+    'One automated long-form AI video production engine pairing predictable monthly SaaS with wholesale compute (1.30×–1.40× COGS) and $0.01/cr 12-month top-ups.',
   trustBadges: [
     'Secure payments via Whop',
     '$9 Explorer to try the studio',
@@ -17,14 +17,14 @@ export const PRICING_LANDING_COPY = {
     traditionalCost: '$5,000–$50,000+',
     traditionalLabel: 'Traditional pre-vis & production',
     vs: 'vs',
-    sceneFlowCost: '$9 Explorer · $29 PAYG · $49–$599/mo',
-    sceneFlowLabel: 'SceneFlow Studio Usage Credits & Vault',
+    sceneFlowCost: '$9 Explorer · $29–$49/mo Creators · $149–$499/mo VSPs',
+    sceneFlowLabel: 'SceneFlow SaaS + Wholesale Compute ($21/15m · $65/50m Smart 4K)',
     saveBadge: 'Save 90%+ per production',
   },
   filmmakerPerspectives: {
-    heading: 'One Studio Platform. Built for White-Label Operators & Creators.',
+    heading: 'One Studio Platform. Built for White-Label Operators & 4K Express Creators.',
     subheading:
-      'Whether you are launching a high-margin White-Label Video Service Business, publishing episodic chapters, pitching financiers, or scaling a multi-PM agency, your monthly base covers platform access and Continuity Vault hosting while Add-On packs scale on demand.',
+      'Your monthly base covers platform software, Continuity Vault hosting, and white-label portals—while active subscribers unlock wholesale compute (1.30×–1.40× COGS) and $0.01/cr 12-month top-up packs.',
     recommendedPathLabel: 'Recommended path:',
     cards: [
       {
@@ -32,50 +32,50 @@ export const PRICING_LANDING_COPY = {
         badge: 'Flagship • White-Label Video Business • $149/mo',
         title: 'White-Label Video Service Providers',
         description:
-          'Launch a solo Life Memoir, Real Estate Tour, or Corporate Training business under your own brand on Operator Pro ($149/mo — self-funding $29 Blueprint Pass & $19 Iteration Packs at 83% margin, Same-Day $149 Express 4K Cinema Films at ~88% margin with auto-rendered 4K masters, Family Comment Triage, Deferred PM Routing, 150 GB Client Vault & 10,000 credits/mo). Pays for itself 3x on Client Order #1.',
+          'Launch a solo Memoir, Documentary, Real Estate, or Training studio on Operator Pro ($149/mo — 3,500 starter cr/mo + 1.35× wholesale compute, self-funding $29 Blueprint Pass, $149 10–15 min Express 4K Tributes at ~$17 compute, $299–$399 30–60 min Features at $32–$51 compute, 150 GB Client Vault & 25 white-label portals).',
         recommendedPlan: 'Operator Pro ($149/mo · $1,490/yr)',
       },
       {
         id: 'series',
-        badge: 'Multi-PM Agencies & Production Slates • $599/mo',
+        badge: 'Multi-PM Agencies & Production Slates • $499/mo',
         title: 'Multi-PM Agencies & Corporate L&D Teams',
         description:
-          'Run 100s of concurrent client slates on Agency Scale ($599/mo — 750 GB Client Vault, unlimited white-label portals, Blueprint Conversion Funnel with 1-click stale nudges & automated pass revenue tracking, 10 PM/QA seats with Deferred PM Routing, Kanban SLA, Client CRM & PM Margin Scorecard, 1-Click Draft Purge & 45,000 credits/mo).',
-        recommendedPlan: 'Agency Scale ($599/mo · $5,990/yr)',
+          'Run concurrent client slates on Agency Scale ($499/mo — 12,000 starter cr/mo + lowest 1.30× wholesale compute, 15% BYOK fee, 750 GB Client Vault, unlimited white-label portals, custom domains, 10 PM/QA seats with credit caps & Client CRM Scorecard).',
+        recommendedPlan: 'Agency Scale ($499/mo · $4,990/yr)',
       },
       {
         id: 'chapter',
-        badge: 'Track 1 · Creator Studio • $49/mo',
-        title: 'Creator Studio — Chapters, Channels & Pre-Vis',
+        badge: 'Track 1 · 4K Express Creators • $29–$49/mo',
+        title: 'Creator Express & Studio — Weekly YouTube & Documentaries',
         description:
-          'Publish 5–15 minute episodic chapters, intercut live studio podcast clips, or deliver voiced Pre-Vis pitch packages with 50 GB Continuity Vault hosting and 4,500 monthly credits.',
-        recommendedPlan: 'Creator Studio ($49/mo · $490/yr)',
+          'Publish weekly 15-min Smart 4K episodes (~$21 compute) or 50-min longform documentaries (~$65–$68 compute) in 2–4 hours with Creator Express ($29/mo · 1,000 cr · 1.40×) or Creator Studio ($49/mo · 1,500 cr · 1.35× · 100 GB Vault · all 4K models).',
+        recommendedPlan: 'Creator Express ($29/mo) or Creator Studio ($49/mo)',
       },
       {
         id: 'hobbyist',
         badge: 'Track 1 · Pay-As-You-Go • $29',
         title: 'Creator Starter (PAYG) — Zero Monthly Bill',
         description:
-          'Produce solo stories, trailers, or real estate showcases on demand with 2,000 usage credits (12-month shelf life) and a 25 GB Continuity Vault — no recurring subscription required.',
+          'Produce solo Smart 4K Express stories, trailers, or showcases on demand with 2,000 usage credits (12-month shelf life · 1.8× retail compute) and a 25 GB Continuity Vault — no recurring subscription required.',
         recommendedPlan: 'Creator Starter PAYG ($29 one-time · 2,000 cr)',
       },
     ],
   },
   membershipModel: {
-    badge: 'Predictable Platform & Vault Hosting + On-Demand Compute',
-    title: 'Monthly Platform & Client Vault Hosting. Scale Compute With Add-Ons.',
+    badge: 'Unbundled SaaS Platform + Wholesale Compute Top-Ups',
+    title: 'Monthly Platform & Vault Hosting. Wholesale Compute on Demand.',
     description:
-      'SceneFlow separates predictable recurring platform access, white-label client portal hosting, and media storage from burst video generation—protecting your margins and keeping client Screening Room links live year-round.',
+      'SceneFlow separates predictable recurring SaaS software, Continuity Vault hosting, and white-label client portals from AI compute—giving active subscribers 1.30×–1.40× wholesale compute rates and undiscounted $0.01/cr top-up packs.',
     pillars: [
       {
-        title: '1. Flexible Entry ($9 Explorer · $29 PAYG) & Monthly Studios ($49–$599/mo)',
+        title: '1. Flexible Entry ($9 Explorer · $29 PAYG) & Unbundled Plans ($29–$499/mo)',
         description:
-          'Test drive with $9 Explorer or pay as you go with $29 Creator Starter (2,000 credits, 12-month shelf life). Monthly Studio plans ($49, $149, $599/mo) add recurring credits, 50–750 GB Continuity Vaults, and white-label client portals.',
+          'Test drive with $9 Explorer (2.0× retail) or pay as you go with $29 Creator Starter (1.8× retail). Monthly subscriptions ($29 Express, $49 Studio, $149 Pro, $499 Scale) include starter credits and immediately unlock 1.30×–1.40× wholesale compute.',
       },
       {
-        title: '2. Finish Client Slates on Demand With 12-Month Add-On Packs',
+        title: '2. Undiscounted Face-Value Wholesale Top-Ups ($0.01/cr · 12-Month Shelf Life)',
         description:
-          'Active monthly subscribers purchase $25 (2,000 cr) or $100 (9,000 cr) packs anytime—and Operator Pro & Agency Scale unlock the $250 Bulk Pack (25,000 cr at $0.010/cr). Add-On packs last 12 months from purchase.',
+          'Active monthly subscribers purchase $25 (2,500 cr), $100 (10,000 cr), or $250 Bulk (25,000 cr, Pro & Scale) top-up packs anytime at clean $0.01/cr face value. Top-up packs last 12 months from purchase.',
       },
       {
         title: '3. Elastic Vault Expansion (+$15/mo per 100 GB) & $19/mo Pause-to-Vault',
@@ -126,28 +126,28 @@ export const PRICING_LANDING_COPY = {
       'The 20% fee is a SceneFlow orchestration charge. Provider usage bills to your account. SceneFlow-hosted generation can cost less than bringing a personal key.',
   },
   creditTopUps: {
-    title: 'Subscriber Pay-As-You-Produce Add-On Packs',
+    title: 'Subscriber Wholesale Compute Top-Up Packs ($0.01/cr)',
     subtitle:
-      'Exclusively for active monthly members. Buy $25, $100, or $250 add-ons as often as you need. Each pack lasts 12 months.',
+      'Exclusively for active monthly members. Clean $0.01/cr face value paired with your 1.30×–1.40× wholesale compute rate. Each pack lasts 12 months.',
     packs: [
       {
-        label: '$25 Add-on',
-        credits: '2,000 credits',
-        description: '2,000 credits ($0.0125/cr) — ideal for finishing a 5–15 min chapter or Promo Trailer.',
+        label: '$25 Wholesale Top-Up',
+        credits: '2,500 credits',
+        description: '2,500 credits ($0.0100/cr) — covers a 15-min Smart 4K episode (~$21) or 10–15 min client tribute (~$17).',
       },
       {
-        label: '$100 Add-on',
-        credits: '9,000 credits',
-        description: '9,000 credits ($0.0111/cr) — ideal for multi-chapter series bursts or Pre-Vis pitch packages.',
+        label: '$100 Wholesale Top-Up',
+        credits: '10,000 credits',
+        description: '10,000 credits ($0.0100/cr) — powers 4–5 weekly 15-min episodes or a 50-min Smart 4K doc + Hybrid hero clips.',
       },
       {
         label: '$250 Operator Bulk',
         credits: '25,000 credits',
-        description: '25,000 credits ($0.0100/cr) — exclusive to Operator Pro & Agency Scale for client slates.',
+        description: '25,000 credits ($0.0100/cr) — exclusive to Operator Pro & Agency Scale for multi-client slates.',
       },
     ],
     subscriberNote:
-      'Requires an active monthly membership (Creator Studio, Operator Pro, or Agency Scale) to purchase Add-On packs and retain Client & Continuity Vault storage.',
+      'Requires an active monthly membership (Creator Express, Creator Studio, Operator Pro, or Agency Scale) to purchase Wholesale Top-Up packs and retain Continuity Vault storage.',
     creditsUnit: 'credits',
   },
   calculator: {

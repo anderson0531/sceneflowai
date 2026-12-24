@@ -19,6 +19,8 @@ import { v4 as uuidv4 } from 'uuid'
 import { toCanonicalName, generateAliases } from '@/lib/character/canonical'
 import { buildCharacterDialogueExamples } from '@/lib/character/characterNamingPrompt'
 import { SubscriptionService } from '../../../../services/SubscriptionService'
+import { quoteScriptGenerationCredits } from '@/lib/credits/quoteGenerationCredits'
+import { resolveActiveUserTier } from '@/lib/credits/resolveUserTier'
 import { runScriptQA, autoFixScript } from '@/lib/script/qualityAssurance'
 import { generateText, generateTextCacheAware } from '@/lib/vertexai/gemini'
 import { getScriptGenerationModel, type GeminiThinkingLevel } from '@/lib/config/modelConfig'
@@ -1565,15 +1567,18 @@ export async function POST(request: NextRequest) {
           console.log(`[Script Gen V2] Derived project duration from script: ${derivedDuration}s (was ${project.duration || 'unset'}s)`)
         }
 
-        // Charge script generation credits scaled by generated scene count
+        // Charge script generation credits scaled by generated scene count & subscriber tier
         if (project.user_id) {
           try {
-            const scriptCredits = Math.max(
-              BLUEPRINT_CREDITS.SCRIPT_BATCH,
-              finalScenes.length * TEXT_CREDITS.SCRIPT_PER_SCENE
-            )
+            const billingUid = String(project.user_id)
+            const userTier = await resolveActiveUserTier(billingUid)
+            const scriptQuote = quoteScriptGenerationCredits({
+              sceneCount: finalScenes.length,
+              tierName: userTier,
+            })
+            const scriptCredits = scriptQuote.credits
             await CreditService.charge(
-              String(project.user_id),
+              billingUid,
               scriptCredits,
               'ai_usage',
               projectId,
@@ -1581,6 +1586,8 @@ export async function POST(request: NextRequest) {
                 operation: 'generate_script_v2',
                 sceneCount: finalScenes.length,
                 totalDurationSec: derivedDuration,
+                providerUsd: scriptQuote.providerUsd,
+                tier: userTier || 'retail',
               }
             )
             console.log(`[Script Gen V2] Charged ${scriptCredits} credits for ${finalScenes.length} scenes`)

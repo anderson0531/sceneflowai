@@ -139,9 +139,9 @@ describe('helpAcademyConfig — Route-Aware JIT Help, Pricing Parity & Dead-Even
     })
     expect(hobbyistShort.animaticTotal).toBeLessThan(hobbyistShort.fullProductionTotal)
     expect(hobbyistShort.fullProductionTotal).toBeGreaterThan(TIER_CATALOG.explorer.credits)
-    expect(hobbyistShort.fullProductionTotal).toBeLessThanOrEqual(TIER_CATALOG.hobbyist.credits)
-    expect(hobbyistShort.recommendedTier).toContain('Creator Starter PAYG')
-    expect(hobbyistShort.recommendedTier).toContain(`$${TIER_CATALOG.hobbyist.priceUsd} PAYG`)
+    expect(hobbyistShort.fullProductionTotal).toBeLessThanOrEqual(TIER_CATALOG.express.credits)
+    expect(hobbyistShort.recommendedTier).toContain('Creator Express')
+    expect(hobbyistShort.recommendedTier).toContain(`$${TIER_CATALOG.express.priceUsd}/mo`)
 
     const starterChapter = calculateEstimatedCredits({
       sceneCount: 8,
@@ -150,9 +150,9 @@ describe('helpAcademyConfig — Route-Aware JIT Help, Pricing Parity & Dead-Even
       languagesCount: 2,
     })
     expect(starterChapter.fullProductionTotal).toBeGreaterThan(TIER_CATALOG.hobbyist.credits)
-    expect(starterChapter.fullProductionTotal).toBeLessThanOrEqual(TIER_CATALOG.starter.credits)
-    expect(starterChapter.recommendedTier).toContain('Creator Studio')
-    expect(starterChapter.recommendedTier).toContain(`$${TIER_CATALOG.starter.priceUsd}/mo`)
+    expect(starterChapter.fullProductionTotal).toBeLessThanOrEqual(TIER_CATALOG.pro.credits)
+    expect(starterChapter.recommendedTier).toContain('Operator Pro')
+    expect(starterChapter.recommendedTier).toContain(`$${TIER_CATALOG.pro.priceUsd}/mo`)
 
     const proEpisode = calculateEstimatedCredits({
       sceneCount: 12,
@@ -160,10 +160,10 @@ describe('helpAcademyConfig — Route-Aware JIT Help, Pricing Parity & Dead-Even
       videoClipsPerScene: 3,
       languagesCount: 4,
     })
-    expect(proEpisode.fullProductionTotal).toBeGreaterThan(TIER_CATALOG.starter.credits)
-    expect(proEpisode.fullProductionTotal).toBeLessThanOrEqual(TIER_CATALOG.pro.credits)
-    expect(proEpisode.recommendedTier).toContain('Operator Pro')
-    expect(proEpisode.recommendedTier).toContain(`$${TIER_CATALOG.pro.priceUsd}/mo`)
+    expect(proEpisode.fullProductionTotal).toBeGreaterThan(TIER_CATALOG.pro.credits)
+    expect(proEpisode.fullProductionTotal).toBeLessThanOrEqual(TIER_CATALOG.studio.credits)
+    expect(proEpisode.recommendedTier).toContain('Studio')
+    expect(proEpisode.recommendedTier).toContain(`$${TIER_CATALOG.studio.priceUsd}/mo`)
 
     const studioSeason = calculateEstimatedCredits({
       sceneCount: 80,

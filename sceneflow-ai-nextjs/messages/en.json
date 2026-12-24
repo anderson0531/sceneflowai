@@ -1910,43 +1910,43 @@
           "tabLabel": "Video Memoirs",
           "roleTag": "★ Flagship High-Margin Wedge",
           "badge": "$149–$1,250 / film · Market Rate: $1,200–$4,500+",
-          "title": "Life Stories, 1-Hour+ Reenactments & Multi-Episode Family Biographies",
-          "description": "Start with a $149 Same-Day Express 4K Longform Feature or Episodic Series (up to 60 min / 360 directed frames + 1–3 min trailer) recreating unfilmed chapters with era-accurate people, locations, culture & history—or upgrade seamlessly to Full-Motion multi-age reenactments (Age 17 → Age 32 → Age 62) with zero rework.",
+          "title": "Life Stories, Express 4K Tributes & Multi-Episode Family Biographies",
+          "description": "Start with a $149 Same-Day Express 4K Milestone Tribute (10–15 min · ~110 directed frames + 1–2 min trailer) or step up to a $299–$399 Express 4K Feature Memoir (30–60 min · 180–360 frames)—or upgrade seamlessly to Full-Motion Hybrid multi-age reenactments (Age 17 → Age 32 → Age 62) with zero rework.",
           "globalMarketNeed": "Hundreds of millions of aging parents, 50th anniversaries, and celebrations of life happen globally every year—yet 90%+ go unfilmed because $2,000+ crews are unaffordable or take weeks.",
           "clientBuyer": "Families celebrating milestone birthdays, 50th anniversaries, retirements & legacy tributes",
           "partnerChannels": "Estate planners, senior living communities, funeral directors & milestone event planners (15–20% referral partner model)",
           "traditionalMarketRangeLabel": "$1,200–$4,500+",
-          "typicalRetailUsd": 599,
+          "typicalRetailUsd": 349,
           "priceTiersUsd": [
             149,
-            599,
-            1250
+            349,
+            799
           ],
           "tierScopeLabels": [
-            "Express 4K Longform Feature or Episodic Series (up to 60 min / 360 frames · Same-Day) + 1–3 min Trailer · Age-Locked Reenactments, Voices & Score",
-            "30–60 min Hybrid Full-Motion Life Documentary or 4-Episode Series · Multi-Age Era Reenactments · 2 Langs",
-            "60–150 min Signature Feature or 6–8 Episode Legacy Series · 4K Full-Motion Eras, Cultural Context & Heirloom Locks · 4 Langs"
+            "Express 4K Milestone Tribute (10–15 min / ~110 frames · Same-Day) + 1–2 min Trailer · Age-Locked Reenactments, Voices & Score",
+            "Express 4K Feature Memoir (30–60 min / 180–360 frames · Same-Day, $299–$399) + Trailer · Multi-Chapter Family Biography",
+            "Hybrid Full-Motion Legacy Documentary (30–50 min · 15% Full-Motion Eras + 85% Smart 4K · 2 Langs · extendable to 120-min Series)"
           ],
           "computeTiersUsd": [
-            6,
-            34,
-            72
+            17,
+            42,
+            98
           ],
           "operatorTiersUsd": [
-            12,
-            88,
-            150
+            35,
+            70,
+            105
           ],
           "activeTimeTiersLabels": [
-            "~15 min",
-            "~1.75 hrs",
+            "~1.0 hr",
+            "~2.0 hrs",
             "~3.0 hrs"
           ],
           "retailRangeLabel": "$149–$1,250",
-          "estComputeUsd": 34,
-          "estOperatorUsd": 88,
-          "activeMinutesLabel": "~1.75 hrs",
-          "keyAdvantage": "3-Rung Value Ladder + Viral Repeat Chapters: $29 Blueprint Pass → $149 Express 4K → $599+ Full-Motion Series—delivered straight to the family’s YouTube Brand Account playlists with embedded Series Join Codes & multilingual episode alerts that spark the next relative’s chapter."
+          "estComputeUsd": 42,
+          "estOperatorUsd": 70,
+          "activeMinutesLabel": "~2.0 hrs",
+          "keyAdvantage": "4-Rung Value Ladder + Viral Repeat Chapters: $29 Blueprint Pass → $149 Express 4K Tribute (10–15 min, ~$17 compute) → $299–$399 Express 4K Feature (30–60 min, $32–$51 compute) → $599–$1,250+ Hybrid Full-Motion Series."
         },
         {
           "id": "realestate",
@@ -3441,16 +3441,16 @@
     "pathBadge": "Path 2 · White-Label Client Studios",
     "mobileStrip": {
       "blueprint": "Blueprint",
-      "express4k": "Storyboard MP4 / Express",
-      "fullMotion": "Full Motion 4K",
+      "express4k": "10–15m Express 4K",
+      "fullMotion": "Hybrid 4K Feature",
       "netSuffix": "net"
     },
-    "ladderDisclosureTitle": "Example Client Offer Ladder ($49 / $129 / $750 You Set) & Margin Math",
-    "ladderDisclosureSubtitle": "83%–92% net margin · 0% SceneFlow rev share · vs. $149/mo Pro & $599/mo Scale platform cost",
-    "ladderEyebrow": "Example Client Fees You Set ($49 / $129 / $750) · Separate From SceneFlow SaaS Pricing",
-    "ladderTitle": "Keep 83%–92% Net Margin From Automated Blueprints to Quote-Gated 4K Productions",
+    "ladderDisclosureTitle": "Example Client Offer Ladder ($49 / $149 / $699 You Set) & Margin Math",
+    "ladderDisclosureSubtitle": "86%–92% pre-labor margin · 0% SceneFlow rev share · vs. $149/mo Pro & $499/mo Scale platform cost",
+    "ladderEyebrow": "Example Client Fees You Set ($49 / $149 / $699) · Separate From SceneFlow SaaS Pricing",
+    "ladderTitle": "Keep 86%–92% Pre-Labor Margin From Automated Blueprints to Quote-Gated 4K Productions",
     "zeroRevShare": "0% SceneFlow Revenue Share",
-    "creditTiersLink": "SceneFlow Platform Plans ($149 Pro · $599 Scale) →",
+    "creditTiersLink": "SceneFlow Platform Plans ($149 Pro · $499 Scale) →",
     "tiers": [
       {
         "price": "$49",
@@ -3463,44 +3463,44 @@
         "detail": "Automated client intake, 15-chapter narrated storyboard, optional real photo likeness iteration & AR check. Stops cleanly at Quote Requested before you commit render budget."
       },
       {
-        "price": "$129",
-        "offer": "1080p Storyboard MP4 / Express 4K Cut",
+        "price": "$149",
+        "offer": "Express 4K Milestone Tribute (10–15 min)",
         "badge": "Example Client Fee · Same-Day Deliverable",
-        "compute": "~$7 compute",
-        "pm": "~15 min PM (~$12)",
-        "profit": "+$110 net profit",
-        "margin": "~85% margin",
-        "detail": "Provider-configurable standalone 1080p Storyboard MP4 for quick events—or quote-approved Express 4K stills, cloned voiceover & score ready the same day."
+        "compute": "~$17 compute",
+        "pm": "~1 hr PM (~$35)",
+        "profit": "+$97 net profit",
+        "margin": "~89% pre-labor",
+        "detail": "Same-Day 10–15 min Express 4K Tribute (~110 directed frames), cloned voiceover & score ready in 2–4 hours — or step up to a 30–60 min Feature Memoir ($299–$399 · $32–$51 compute)."
       },
       {
-        "price": "$750",
-        "offer": "Quote-Gated Full-Motion 4K Production",
+        "price": "$699",
+        "offer": "Hybrid Full-Motion 4K Documentary (30–50 min)",
         "badge": "Example Client Fee · Flagship Package",
-        "compute": "~$38 compute",
-        "pm": "~90 min PM (~$88)",
-        "profit": "+$624 net profit",
-        "margin": "~83% margin",
-        "detail": "You review the Blueprint, set client price & hard credit caps, then run parallel Production Agents, FlowDirector QA, Screening Room signoff & 70+ language dubs."
+        "compute": "~$98 compute",
+        "pm": "~3 hrs PM (~$105)",
+        "profit": "+$496 net profit",
+        "margin": "~86% pre-labor",
+        "detail": "15% Full-Motion Omni hero scenes + 85% Smart 4K Express, client credit caps, FlowDirector QA, Screening Room signoff & 70+ language dubs."
       }
     ],
     "previewStorefrontDemo": "Preview a Sample White-Label Client Storefront →",
     "previewStorefrontShort": "Preview a Sample White-Label Client Storefront →",
     "longformCraftDisclosureTitle": "Inspect Client Deliverable Proof · 68-Min Life Story & Real Estate Remodel Craft",
     "proMath": {
-      "title": "Platform Cost: $149/mo Operator Pro · 10,000 cr/mo",
-      "badge": "$0.0100/cr Bulk Pack Unlocked",
-      "item1Lead": "Storyboard MP4 / Express 4K Cut:",
-      "item1Body": "~700 cr (~$7 credit cost) + ~15 min PM → $129 example client fee = +$110 net (~85% margin). Included 10,000 cr/mo covers ~14 orders ($1,806 gross/mo).",
-      "item2Lead": "Quote-Gated Full-Motion 4K Film:",
-      "item2Body": "~3,800 cr (~$38 credit cost) + ~90 min PM → $750 example client fee = +$624 net (~83% margin). Client Order #1 pays for Operator Pro 4× over."
+      "title": "Platform Cost: $149/mo Operator Pro · 3,500 cr/mo",
+      "badge": "1.35× Wholesale Compute + $0.01/cr Top-Ups",
+      "item1Lead": "10–15 Min Tribute ($149) · 30–60 Min Feature ($299–$399):",
+      "item1Body": "~$17 compute on a $149 10–15 min Tribute (~89% pre-labor margin) or $32–$51 compute on a $299–$399 30–60 min Feature (~87%–89% pre-labor margin).",
+      "item2Lead": "Hybrid Full-Motion 4K Documentary ($699):",
+      "item2Body": "~$98 compute (15% Omni + 85% Smart 4K) + ~3 hrs PM → $699 example client fee = +$496 net (~86% pre-labor margin). Order #1 covers Operator Pro 3× over."
     },
     "scaleMath": {
-      "title": "Platform Cost: $599/mo Agency Scale · 45,000 cr/mo",
-      "badge": "10 PM Seats · Custom Domain",
-      "item1Lead": "High-Volume Express / Storyboard Slate:",
-      "item1Body": "45,000 included cr/mo (~$0.0133/cr bundled) fuels ~64 Express orders (~700 cr each) at $129 client fee = $8,256/mo gross on 0% SceneFlow rev share.",
+      "title": "Platform Cost: $499/mo Agency Scale · 12,000 cr/mo",
+      "badge": "1.30× Wholesale · 10 PM Seats · 15% BYOK",
+      "item1Lead": "High-Volume Express 4K Slate:",
+      "item1Body": "12,000 starter cr/mo + lowest 1.30× wholesale compute fuels 7+ 10–15 min Tributes ($149) or 3 full 60-min Features ($349) included before $0.01/cr bulk top-ups — 0% rev share.",
       "item2Lead": "Mixed Agency & Brokerage Slate:",
-      "item2Body": "9 Full-Motion 4K films (~34,200 cr @ $750) + 15 Express cuts (~10,500 cr @ $129) = $8,685/mo gross before $250 / 25,000 cr ($0.0100/cr) top-ups."
+      "item2Body": "Hybrid Full-Motion 4K Features (~$98 compute @ $699 retail) + 30–60 min Express Features (~$42 compute @ $349) fuel $5K–$10K+/mo gross before $250 / 25,000 cr ($0.0100/cr) bulk top-ups."
     },
     "modularAddons": {
       "disclosureTitle": "Modular White-Label Add-Ons (Extra Tours, Vault & Seats)",
@@ -3655,32 +3655,32 @@
   "pricingExtras": {
     "prelaunchBannerLead": "Pre-Launch Invite Access:",
     "prelaunchBannerBody": "Self-serve checkout is paused. Select any tier below to request early Studio access and admin-allocated credits — no payment collected today.",
-    "explorerRateLine": "one-time · $0.0120/cr · 90 days",
-    "mobileFilterAll": "All Plans (4)",
+    "explorerRateLine": "one-time · 2.0× retail · 90 days",
+    "mobileFilterAll": "All Plans (5)",
     "mobileFilterCreators": "Creators ($29–$49)",
-    "mobileFilterVsps": "VSPs ($149–$599)",
+    "mobileFilterVsps": "VSPs ($149–$499)",
     "track1Header": "Track 1 · Creators & Indie Filmmakers",
-    "track1Sub": "$29 PAYG · $49/mo Studio",
+    "track1Sub": "$29 PAYG · $29/mo Express · $49/mo Studio",
     "track2Header": "Track 2 · White-Label Video Studios (VSPs)",
-    "track2Sub": "0% Agency Rev Share · $149–$599/mo",
+    "track2Sub": "0% Agency Rev Share · $149–$499/mo",
     "track1Pill": "Track 1 · Creators",
     "track2Pill": "Track 2 · White-Label VSP",
     "oneTimePayg": "one-time · PAYG",
     "noMonthlyBill": "No monthly bill · 12-month credit shelf life",
     "annualSaveSuffix": "/yr · 2 months free",
     "creditsPayg": "Credits (PAYG)",
-    "vspExampleLabel": "Platform Credits vs. Example Client Fees You Set",
-    "vspExamplePro": "~700 cr (~$7) Express / Storyboard MP4 → $129 example client fee (~85% net). 10,000 cr/mo fuels ~14 Express or 2–3 Full-Motion ($750) orders.",
-    "vspExampleScale": "45,000 cr/mo (~$0.0133/cr + $0.0100/cr bulk) fuels ~64 Express ($129) or 11 Full-Motion ($750) client jobs/mo — $8k+ gross.",
+    "vspExampleLabel": "Wholesale Compute vs. Example Client Fees You Set",
+    "vspExamplePro": "1.35× wholesale compute + 3,500 starter cr/mo → ~$17 compute on a $149 10–15 min Tribute (~89% pre-labor) or $32–$51 on a $299–$399 30–60 min Feature.",
+    "vspExampleScale": "1.30× lowest agency compute + 12,000 cr/mo + 15% BYOK → fuels 7+ Tributes ($149) or 3 full 60-min Features ($349) included before $0.01/cr top-ups.",
     "showFewer": "Show fewer",
     "moreIncluded": "+{count} more included",
-    "byokDisclosureTitleSuffix": "Add-On Packs ($25–$250) & BYOK",
-    "byokDisclosureSubtitle": "Continuity Vault hosting, 12-month top-up packs & 20% BYOK orchestration",
-    "compareDisclosureTitle": "Compare All 5 Credit Tiers Side-by-Side",
-    "compareDisclosureSubtitle": "Credits, per-credit rates, Continuity Vault storage & VSP margin math",
+    "byokDisclosureTitleSuffix": "Wholesale Top-Up Packs ($25–$250) & BYOK",
+    "byokDisclosureSubtitle": "Continuity Vault hosting, $0.01/cr top-up packs & 15%–20% BYOK orchestration",
+    "compareDisclosureTitle": "Compare All 6 Credit Tiers Side-by-Side",
+    "compareDisclosureSubtitle": "Included credits, wholesale compute multipliers, Vault storage & VSP math",
     "compareDisclosureBadge": "Table",
-    "tableEyebrow": "Two-Track Credit Tier Comparison · Creators & White-Label Video Studios",
-    "tableTitle": "Compare Usage Credits, Continuity Vault Storage & White-Label Rights",
+    "tableEyebrow": "Two-Track Unbundled Pricing · Creators & White-Label Video Studios",
+    "tableTitle": "Compare Wholesale Compute Multipliers, Continuity Vault Storage & White-Label Rights",
     "seeVspMargins": "See Example Client Fees & Margins →",
     "previewStorefront": "Preview a Sample White-Label Client Storefront →",
     "tableCols": {
@@ -3689,52 +3689,60 @@
       "price": "Price & Billing",
       "credits": "Included Credits & Rate",
       "vault": "Continuity Vault",
-      "capabilities": "Capabilities & VSP Credit-Cost vs. Client-Fee Math"
+      "capabilities": "Capabilities & Wholesale Compute vs. Client-Fee Math"
     },
     "tableRows": [
       {
         "tier": "$9 Explorer",
         "track": "Test Flight",
         "price": "$9 one-time",
-        "credits": "750 cr ($0.0120/cr · 90 days)",
+        "credits": "750 cr (2.0× retail · 90d)",
         "vault": "5 GB (30-day trial)",
-        "bestFor": "Full 4-Room studio test drive, Blueprint AR & first voiced scene"
+        "bestFor": "Full 4-Room studio test drive, Blueprint AR & Smart 4K Express preview"
       },
       {
         "tier": "$29 Creator Starter PAYG",
         "track": "Track 1 · Creators",
         "price": "$29 Pay-As-You-Go",
-        "credits": "2,000 cr ($0.0145/cr · 12 mo)",
+        "credits": "2,000 cr (1.8× retail · 12 mo)",
         "vault": "25 GB · 1 voice clone",
-        "bestFor": "Solo filmmakers & trailers with zero monthly commitment"
+        "bestFor": "Smart 4K Express unlocked with zero monthly commitment"
+      },
+      {
+        "tier": "$29/mo Creator Express",
+        "track": "Track 1 · Creators",
+        "price": "$29/mo ($290/yr)",
+        "credits": "1,000 cr/mo · 1.40× wholesale",
+        "vault": "50 GB · 2 voice clones",
+        "bestFor": "Weekly YouTube storytellers & docs (~$21 / 15-min ep · ~$68 / 50-min Smart 4K doc in 2–4 hrs)"
       },
       {
         "tier": "$49/mo Creator Studio",
         "track": "Track 1 · Creators",
         "price": "$49/mo ($490/yr)",
-        "credits": "4,500 cr/mo ($0.0109/cr)",
-        "vault": "50 GB · 2 voice clones",
-        "bestFor": "Episodic chapters, podcasts, live-action hybrid mixing & Pre-Vis"
+        "credits": "1,500 cr/mo · 1.35× wholesale",
+        "vault": "100 GB · 5 clones · 2 seats",
+        "bestFor": "All 4K Express & Full-Motion models, Priority Queue (~$20.70 / 15-min · ~$65 / 50-min Smart 4K)"
       },
       {
         "tier": "$149/mo Operator Pro",
         "track": "Track 2 · White-Label VSP",
         "price": "$149/mo ($1,490/yr)",
-        "credits": "10,000 cr/mo · $0.0100/cr bulk",
+        "credits": "3,500 cr/mo · 1.35× wholesale",
         "vault": "150 GB · 25 client portals",
-        "bestFor": "White-label portals, 4K Veo 3.1, 3 seats, BYOK, 0% rev share · Example: ~700 cr (~$7) Express cut → $129 example client fee (~85% net); 10k cr fuels ~14 Express or 2–3 Full-Motion ($750) orders/mo"
+        "bestFor": "White-label portals, Mobile PWA, 3 seats, BYOK (20%), 0% rev share · Example: ~$17 compute (10–15 min Tribute @ $149) · $32–$51 compute (30–60 min Feature @ $299–$399)"
       },
       {
-        "tier": "$599/mo Agency Scale",
+        "tier": "$499/mo Agency Scale",
         "track": "Track 2 · White-Label VSP",
-        "price": "$599/mo ($5,990/yr)",
-        "credits": "45,000 cr/mo · $0.0100/cr bulk",
+        "price": "$499/mo ($4,990/yr)",
+        "credits": "12,000 cr/mo · 1.30× wholesale",
         "vault": "750 GB · Unlimited portals",
-        "bestFor": "Custom Domain, 10 PM/QA seats with credit caps, 4K+ priority queue · Example: 45k cr/mo fuels ~64 Express ($129 = $8.2k gross) or 9 Full-Motion ($750) + 15 Express ($8.6k gross) before bulk top-ups"
+        "bestFor": "Custom Domain, 10 PM/QA seats with credit caps, 4K+ priority queue, 15% BYOK fee · Lowest agency compute + $250 Bulk Pack ($0.0100/cr)"
       }
     ],
     "creditGuideEyebrow": "Plain-English Credit Guide · Know Exact Cost Before You Render",
-    "creditGuideNote": "Pro/Scale Bulk Pack: $0.0100/cr ($250 / 25,000 cr) · $9 Explorer: 750 cr ($0.0120/cr) · BYOK = 20% platform fee",
+    "creditGuideNote": "Subscriber Top-Ups: $0.0100/cr ($25 / $100 / $250 Bulk) · Wholesale: 1.30×–1.40× COGS · BYOK: 20% Pro / 15% Scale",
     "creditGuideItems": [
       {
         "label": "Blueprint & Story Bible",
@@ -3742,9 +3750,9 @@
         "note": "Iterate scripts, Audience Resonance scores & beats before rendering frames."
       },
       {
-        "label": "Stills & 4-Wall Staging",
-        "cost": "~10–30 cr / frame",
-        "note": "Cross-angle locked 4-wall room staging ~120 cr total."
+        "label": "Nano Banana 3 Stills & Staging",
+        "cost": "~5–23 cr / frame",
+        "note": "Smart 4K Express (1K drafts + 2K/4K upscales) at subscriber wholesale compute (1.30×–1.40×)."
       },
       {
         "label": "4K / 1080p Cinema Clips",
@@ -5721,10 +5729,10 @@
     "closePopup": "Close popup"
   },
   "pricing": {
-    "badge": "Two-Track Usage Credit Pricing · Creators & White-Label Studios",
-    "title": "Transparent Credit Tiers — Start with $9 Explorer",
-    "subtitle": "Start your first production for $9 (750 credits). Scale on Track 1 for Creators ($29 PAYG or $49/mo Creator Studio) or Track 2 for White-Label Video Studios ($149/mo Operator Pro or $599/mo Agency Scale).",
-    "explorerHighlight": "One automated long-form AI video production engine powered by usage credits—with zero agency revenue share and 12-month add-on packs.",
+    "badge": "Unbundled SaaS + Wholesale Compute · Creators & White-Label Studios",
+    "title": "Transparent Unbundled Pricing — Start with $9 Explorer",
+    "subtitle": "Start your first production for $9 (750 credits). Unlock wholesale compute on Track 1 for Creators ($29 PAYG, $29/mo Creator Express @ 1.40×, or $49/mo Creator Studio @ 1.35×) or Track 2 for White-Label VSPs ($149/mo Operator Pro @ 1.35× or $499/mo Agency Scale @ 1.30×).",
+    "explorerHighlight": "One automated long-form AI video production engine pairing predictable monthly SaaS with wholesale compute (1.30×–1.40× COGS) and $0.01/cr 12-month top-ups.",
     "trustBadges": [
       "Secure payments via Whop",
       "$9 Explorer to try the studio",
@@ -5735,57 +5743,57 @@
       "traditionalCost": "$5,000–$50,000+",
       "traditionalLabel": "Traditional pre-vis & production",
       "vs": "vs",
-      "sceneFlowCost": "$9 Explorer · $29 PAYG · $49–$599/mo",
-      "sceneFlowLabel": "SceneFlow Studio Usage Credits & Vault",
+      "sceneFlowCost": "$9 Explorer · $29–$49/mo Creators · $149–$499/mo VSPs",
+      "sceneFlowLabel": "SceneFlow SaaS + Wholesale Compute ($21/15m · $65/50m Smart 4K)",
       "saveBadge": "Save 90%+ per production"
     },
     "filmmakerPerspectives": {
-      "heading": "One Studio Platform. Built for White-Label Operators & Creators.",
-      "subheading": "Whether you are launching a high-margin White-Label Video Service Business, publishing episodic chapters, pitching financiers, or scaling a multi-PM agency, your monthly base covers platform access and Continuity Vault hosting while Add-On packs scale on demand.",
+      "heading": "One Studio Platform. Built for White-Label Operators & 4K Express Creators.",
+      "subheading": "Your monthly base covers platform software, Continuity Vault hosting, and white-label portals—while active subscribers unlock wholesale compute (1.30×–1.40× COGS) and $0.01/cr 12-month top-up packs.",
       "recommendedPathLabel": "Recommended path:",
       "cards": [
         {
           "id": "hybrid",
           "badge": "Flagship • White-Label Video Business • $149/mo",
           "title": "White-Label Video Service Providers",
-          "description": "Launch a solo Life Memoir, Real Estate Tour, or Corporate Training business under your own brand on Operator Pro ($149/mo — self-funding $29 Blueprint Pass & $19 Iteration Packs at 83% margin, Same-Day $149 Express 4K Cinema Films at ~88% margin with auto-rendered 4K masters, Family Comment Triage, Deferred PM Routing, 150 GB Client Vault & 10,000 credits/mo). Pays for itself 3x on Client Order #1.",
+          "description": "Launch a solo Memoir, Documentary, Real Estate, or Training studio on Operator Pro ($149/mo — 3,500 starter cr/mo + 1.35× wholesale compute, self-funding $29 Blueprint Pass, $149 10–15 min Express 4K Tributes at ~$17 compute, $299–$399 30–60 min Features at $32–$51 compute, 150 GB Client Vault & 25 white-label portals).",
           "recommendedPlan": "Operator Pro ($149/mo · $1,490/yr)"
         },
         {
           "id": "series",
-          "badge": "Multi-PM Agencies & Production Slates • $599/mo",
+          "badge": "Multi-PM Agencies & Production Slates • $499/mo",
           "title": "Multi-PM Agencies & Corporate L&D Teams",
-          "description": "Run 100s of concurrent client slates on Agency Scale ($599/mo — 750 GB Client Vault, unlimited white-label portals, Blueprint Conversion Funnel with 1-click stale nudges & automated pass revenue tracking, 10 PM/QA seats with Deferred PM Routing, Kanban SLA, Client CRM & PM Margin Scorecard, 1-Click Draft Purge & 45,000 credits/mo).",
-          "recommendedPlan": "Agency Scale ($599/mo · $5,990/yr)"
+          "description": "Run concurrent client slates on Agency Scale ($499/mo — 12,000 starter cr/mo + lowest 1.30× wholesale compute, 15% BYOK fee, 750 GB Client Vault, unlimited white-label portals, custom domains, 10 PM/QA seats with credit caps & Client CRM Scorecard).",
+          "recommendedPlan": "Agency Scale ($499/mo · $4,990/yr)"
         },
         {
           "id": "chapter",
-          "badge": "Track 1 · Creator Studio • $49/mo",
-          "title": "Creator Studio — Chapters, Channels & Pre-Vis",
-          "description": "Publish 5–15 minute episodic chapters, intercut live studio podcast clips, or deliver voiced Pre-Vis pitch packages with 50 GB Continuity Vault hosting and 4,500 monthly credits.",
-          "recommendedPlan": "Creator Studio ($49/mo · $490/yr)"
+          "badge": "Track 1 · 4K Express Creators • $29–$49/mo",
+          "title": "Creator Express & Studio — Weekly YouTube & Documentaries",
+          "description": "Publish weekly 15-min Smart 4K episodes (~$21 compute) or 50-min longform documentaries (~$65–$68 compute) in 2–4 hours with Creator Express ($29/mo · 1,000 cr · 1.40×) or Creator Studio ($49/mo · 1,500 cr · 1.35× · 100 GB Vault · all 4K models).",
+          "recommendedPlan": "Creator Express ($29/mo) or Creator Studio ($49/mo)"
         },
         {
           "id": "hobbyist",
           "badge": "Track 1 · Pay-As-You-Go • $29",
           "title": "Creator Starter (PAYG) — Zero Monthly Bill",
-          "description": "Produce solo stories, trailers, or real estate showcases on demand with 2,000 usage credits (12-month shelf life) and a 25 GB Continuity Vault — no recurring subscription required.",
+          "description": "Produce solo Smart 4K Express stories, trailers, or showcases on demand with 2,000 usage credits (12-month shelf life · 1.8× retail compute) and a 25 GB Continuity Vault — no recurring subscription required.",
           "recommendedPlan": "Creator Starter PAYG ($29 one-time · 2,000 cr)"
         }
       ]
     },
     "membershipModel": {
-      "badge": "Predictable Platform & Vault Hosting + On-Demand Compute",
-      "title": "Monthly Platform & Client Vault Hosting. Scale Compute With Add-Ons.",
-      "description": "SceneFlow separates predictable recurring platform access, white-label client portal hosting, and media storage from burst video generation—protecting your margins and keeping client Screening Room links live year-round.",
+      "badge": "Unbundled SaaS Platform + Wholesale Compute Top-Ups",
+      "title": "Monthly Platform & Vault Hosting. Wholesale Compute on Demand.",
+      "description": "SceneFlow separates predictable recurring SaaS software, Continuity Vault hosting, and white-label client portals from AI compute—giving active subscribers 1.30×–1.40× wholesale compute rates and undiscounted $0.01/cr top-up packs.",
       "pillars": [
         {
-          "title": "1. Flexible Entry ($9 Explorer · $29 PAYG) & Monthly Studios ($49–$599/mo)",
-          "description": "Test drive with $9 Explorer or pay as you go with $29 Creator Starter (2,000 credits, 12-month shelf life). Monthly Studio plans ($49, $149, $599/mo) add recurring credits, 50–750 GB Continuity Vaults, and white-label client portals."
+          "title": "1. Flexible Entry ($9 Explorer · $29 PAYG) & Unbundled Plans ($29–$499/mo)",
+          "description": "Test drive with $9 Explorer (2.0× retail) or pay as you go with $29 Creator Starter (1.8× retail). Monthly subscriptions ($29 Express, $49 Studio, $149 Pro, $499 Scale) include starter credits and immediately unlock 1.30×–1.40× wholesale compute."
         },
         {
-          "title": "2. Finish Client Slates on Demand With 12-Month Add-On Packs",
-          "description": "Active monthly subscribers purchase $25 (2,000 cr) or $100 (9,000 cr) packs anytime—and Operator Pro & Agency Scale unlock the $250 Bulk Pack (25,000 cr at $0.010/cr). Add-On packs last 12 months from purchase."
+          "title": "2. Undiscounted Face-Value Wholesale Top-Ups ($0.01/cr · 12-Month Shelf Life)",
+          "description": "Active monthly subscribers purchase $25 (2,500 cr), $100 (10,000 cr), or $250 Bulk (25,000 cr, Pro & Scale) top-up packs anytime at clean $0.01/cr face value. Top-up packs last 12 months from purchase."
         },
         {
           "title": "3. Elastic Vault Expansion (+$15/mo per 100 GB) & $19/mo Pause-to-Vault",
@@ -5833,26 +5841,26 @@
       "note": "The 20% fee is a SceneFlow orchestration charge. Provider usage bills to your account. SceneFlow-hosted generation can cost less than bringing a personal key."
     },
     "creditTopUps": {
-      "title": "Subscriber Pay-As-You-Produce Add-On Packs",
-      "subtitle": "Exclusively for active monthly members. Buy $25, $100, or $250 add-ons as often as you need. Each pack lasts 12 months.",
+      "title": "Subscriber Wholesale Compute Top-Up Packs ($0.01/cr)",
+      "subtitle": "Exclusively for active monthly members. Clean $0.01/cr face value paired with your 1.30×–1.40× wholesale compute rate. Each pack lasts 12 months.",
       "packs": [
         {
-          "label": "$25 Add-on",
-          "credits": "2,000 credits",
-          "description": "2,000 credits ($0.0125/cr) — ideal for finishing a 5–15 min chapter or Promo Trailer."
+          "label": "$25 Wholesale Top-Up",
+          "credits": "2,500 credits",
+          "description": "2,500 credits ($0.0100/cr) — covers a 15-min Smart 4K episode (~$21) or 10–15 min client tribute (~$17)."
         },
         {
-          "label": "$100 Add-on",
-          "credits": "9,000 credits",
-          "description": "9,000 credits ($0.0111/cr) — ideal for multi-chapter series bursts or Pre-Vis pitch packages."
+          "label": "$100 Wholesale Top-Up",
+          "credits": "10,000 credits",
+          "description": "10,000 credits ($0.0100/cr) — powers 4–5 weekly 15-min episodes or a 50-min Smart 4K doc + Hybrid hero clips."
         },
         {
           "label": "$250 Operator Bulk",
           "credits": "25,000 credits",
-          "description": "25,000 credits ($0.0100/cr) — exclusive to Operator Pro & Agency Scale for client slates."
+          "description": "25,000 credits ($0.0100/cr) — exclusive to Operator Pro & Agency Scale for multi-client slates."
         }
       ],
-      "subscriberNote": "Requires an active monthly membership (Creator Studio, Operator Pro, or Agency Scale) to purchase Add-On packs and retain Client & Continuity Vault storage.",
+      "subscriberNote": "Requires an active monthly membership (Creator Express, Creator Studio, Operator Pro, or Agency Scale) to purchase Wholesale Top-Up packs and retain Continuity Vault storage.",
       "creditsUnit": "credits"
     },
     "calculator": {
@@ -5920,72 +5928,84 @@
     "plans": {
       "explorer": {
         "name": "Explorer — Start Your First Film",
-        "description": "Turn your idea into a structured Blueprint, cast your characters, and preview your first voiced scene—then subscribe and add credits as you finish your film.",
+        "description": "Turn your idea into a structured Blueprint, cast your characters, and preview your first voiced Smart 4K Express scene—then subscribe to unlock wholesale compute.",
         "features": [
           "One-time purchase (30-day Studio Test Flight)",
           "750 credits (expire 90 days after purchase)",
           "5 GB trial storage (30 days — subscribe to retain vault)",
-          "Full studio access + Production Script export (PDF, FDX, Fountain)",
-          "MP4 export (any resolution)",
-          "AI voiceover (70+ languages)"
+          "Smart 4K Express preview + Production Script export (PDF, FDX, Fountain)",
+          "MP4 export & AI voiceover (70+ languages)"
         ]
       },
       "subscriptions": [
         {
           "id": "hobbyist",
           "name": "Creator Starter (PAYG)",
-          "description": "Track 1 · Creators (Pay-As-You-Go) — produce solo films, trailers, and voiced pre-vis with 2,000 12-month credits and zero monthly commitment",
+          "description": "Track 1 · Creators (Pay-As-You-Go) — produce solo Smart 4K Express films, trailers, and voiced pre-vis with 2,000 12-month credits and zero monthly commitment",
           "features": [
             "Pay-As-You-Go pack — no recurring monthly bill",
-            "2,000 usage credits included ($0.0145/cr)",
+            "2,000 usage credits included (1.8× retail compute rate)",
             "Each pack lasts 12 months from purchase",
+            "Smart 4K Express Cinema unlocked (Same-Day 2–4 hr delivery)",
             "25 GB Active Continuity Vault (retains cast, wardrobes & sets)",
             "1 custom voice clone & 70+ language AI dubbing",
-            "Production Script export (PDF, FDX, Fountain) & MP4 export",
-            "Upgrade to Creator Studio ($49/mo) anytime for 4,500 monthly credits"
+            "Upgrade to Creator Express ($29/mo) anytime to unlock 1.40× wholesale compute"
+          ]
+        },
+        {
+          "id": "express",
+          "name": "Creator Express",
+          "description": "Track 1 · 4K Express Creators — built for weekly YouTube storytellers & documentary channels with 1.40× wholesale compute (~$21/15-min ep, ~$68/50-min doc) and 50 GB Continuity Vault",
+          "features": [
+            "Unbundled SaaS + Wholesale Compute (1.40× COGS on all generations)",
+            "1,000 starter credits/month included + $0.01/cr 12-month top-ups",
+            "Smart 4K Express + Native 4K Hero Stills (Same-Day 2–4 hr delivery)",
+            "50 GB Active Continuity Vault for recurring host & character locks",
+            "1080p Documentary Hybrid hero clips & live-action clip mixing",
+            "2 custom voice clones & 70+ language stem-separated dubbing",
+            "Unlocks $25 (2,500 cr) & $100 (10,000 cr) wholesale Add-On packs"
           ]
         },
         {
           "id": "starter",
           "name": "Creator Studio",
-          "description": "Track 1 · Creators (Monthly Studio) — publish serialized chapters, podcasts, and investor pre-vis with 4,500 credits/mo and 50 GB Continuity Vault hosting",
+          "description": "Track 1 · Power Creators & Weekly Channels — lower 1.35× wholesale compute across all 4K Express & Full-Motion models, 100 GB Vault, 5 voice clones, and 2 seats",
           "features": [
-            "Everything in Creator Starter (PAYG), plus:",
-            "4,500 credits/month included ($0.0109/cr)",
-            "Unused monthly credits expire at period end",
-            "50 GB Active Continuity Vault for multi-chapter cast & set locks",
-            "Upload live-action studio clips & mix with AI cinema scenes",
-            "Unlocks $25 & $100 12-month Subscriber Add-On packs",
-            "2 custom voice clones & 70+ language stem-separated dubbing",
+            "Everything in Creator Express, plus:",
+            "1.35× Wholesale Compute (~$20.70/15-min ep · ~$65/50-min Smart 4K film)",
+            "1,500 starter credits/month included + $0.01/cr 12-month top-ups",
+            "100 GB Active Continuity Vault + 2 team seats",
+            "All 4K Express & Full-Motion models (Omni, Veo 3.1, Kling) + Priority Queue",
+            "5 custom voice clones & 70+ language stem-separated dubbing",
             "Priority email support"
           ]
         },
         {
           "id": "pro",
           "name": "Operator Pro — White-Label Business",
-          "description": "Flagship White-Label Video Service Business — run a high-margin Life Memoir, Real Estate, or Corporate Training studio under your own brand with 150 GB client hosting & 4K AI production",
+          "description": "Flagship White-Label Video Service Business — run a high-margin Memoir, Documentary, Real Estate, or Training studio under your own brand with 1.35× wholesale compute, 150 GB Vault & 25 client portals",
           "features": [
             "Everything in Creator Studio, plus:",
-            "10,000 credits/month included + $250 Bulk Pack rate ($0.010/cr)",
+            "3,500 starter credits/mo + 1.35× Wholesale Compute & $250 Bulk Pack ($0.01/cr)",
             "Unused monthly credits expire at period end",
             "150 GB Active Client & Continuity Vault (25 branded client portals)",
-            "100% White-Label Intake, Blueprint Pass, Continuity & Screening Room",
+            "100% White-Label Intake, $29 Blueprint Pass, Continuity & Screening Room",
             "Mobile Companion PWA + automatic EXIF GPS stripping & consent ledger",
-            "Veo 3.1 Quality (4K), 5 custom voice clones & BYOK orchestration",
+            "4K Express & Full-Motion (Veo 3.1 4K), 5 voice clones & BYOK (20% fee)",
             "3 team seats (Kanban SLA, Client CRM, QA Reviewer) & Priority support"
           ]
         },
         {
           "id": "studio",
           "name": "Agency Scale — Multi-PM Studio",
-          "description": "Multi-PM White-Label Agencies, Corporate L&D Teams & Feature Slates — custom domain branding, 10 PM seats with credit guardrails, 750 GB vault storage, and priority 4K scale",
+          "description": "Multi-PM White-Label Agencies, Corporate L&D Teams & High-Volume Slates — custom domain branding, 10 PM seats with credit caps, 750 GB Vault, and lowest 1.30× wholesale compute",
           "features": [
             "Everything in Operator Pro, plus:",
-            "45,000 credits/month included + lowest bulk Add-On rates",
+            "12,000 starter credits/mo + lowest 1.30× Wholesale Compute & $0.01/cr bulk",
             "Unused monthly credits expire at period end",
             "750 GB Active Client & Continuity Vault (unlimited client portals)",
             "Custom Domain portals + Multi-PM RBAC, Locale Auto-Routing & Client CRM Scorecard",
-            "Veo 3.1 4K Priority Queue, 25 voice clones, Series Delegation & 1-Click Draft Purge",
+            "Veo 3.1 4K Priority Queue, 25 voice clones, Series Delegation & 15% BYOK fee",
             "10 team seats (Workspace Switcher & QA Reviewers) + Dedicated account manager",
             "Enterprise SLA available on request"
           ]

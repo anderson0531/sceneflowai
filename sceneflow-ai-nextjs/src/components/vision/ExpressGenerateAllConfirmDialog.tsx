@@ -28,8 +28,7 @@ import {
 } from '@/components/vision/ExpressSceneConfirmDialog'
 import { AUDIO_CREDITS, IMAGE_CREDITS, VIDEO_CREDITS } from '@/lib/credits/creditCosts'
 import {
-  GEMINI_PRO_STILL_MODEL_ID,
-  GEMINI_STILL_MODEL_ID,
+  GEMINI_NANO_BANANA_STILL_MODEL_ID,
   quoteGenerationCredits,
   quoteOperationFromRateCard,
 } from '@/lib/credits/quoteGenerationCredits'
@@ -154,16 +153,15 @@ export function ExpressGenerateAllConfirmDialog({
       frameQuality === 'final'
         ? quoteGenerationCredits({
             kind: 'still',
-            model: GEMINI_PRO_STILL_MODEL_ID,
+            model: GEMINI_NANO_BANANA_STILL_MODEL_ID,
             resolution: '2k',
             rateCard,
-            floorCredits: IMAGE_CREDITS.FINAL_FRAME_GENERATION,
           }).credits
         : quoteGenerationCredits({
             kind: 'still',
-            model: GEMINI_STILL_MODEL_ID,
+            model: GEMINI_NANO_BANANA_STILL_MODEL_ID,
+            resolution: '1k',
             rateCard,
-            floorCredits: IMAGE_CREDITS.IMAGEN_4,
           }).credits
     const sfxPerClip = quoteOperationFromRateCard({
       operation: 'veo_lite_sfx',

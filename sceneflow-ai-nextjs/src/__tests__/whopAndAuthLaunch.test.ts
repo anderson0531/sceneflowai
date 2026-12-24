@@ -38,10 +38,11 @@ vi.mock('@/services/AuthService', () => ({
 }))
 
 describe('Whop Catalog & Launch Tier Configuration', () => {
-  it('maps all 5 launch checkout tiers to live Whop plan IDs', () => {
+  it('maps all 6 launch checkout tiers to live Whop plan IDs', () => {
     const planEnvKeys = [
       'WHOP_PLAN_EXPLORER',
       'WHOP_PLAN_HOBBYIST',
+      'WHOP_PLAN_EXPRESS',
       'WHOP_PLAN_STARTER',
       'WHOP_PLAN_PRO',
       'WHOP_PLAN_STUDIO',
@@ -53,6 +54,7 @@ describe('Whop Catalog & Launch Tier Configuration', () => {
       expect(CHECKOUT_TIER_NAMES).toEqual([
         'explorer',
         'hobbyist',
+        'express',
         'starter',
         'pro',
         'studio',
@@ -60,6 +62,7 @@ describe('Whop Catalog & Launch Tier Configuration', () => {
 
       expect(getWhopPlanId('explorer')).toBe(DEFAULT_WHOP_PLAN_IDS.explorer)
       expect(getWhopPlanId('hobbyist')).toBe(DEFAULT_WHOP_PLAN_IDS.hobbyist)
+      expect(getWhopPlanId('express')).toBe(DEFAULT_WHOP_PLAN_IDS.express)
       expect(getWhopPlanId('starter')).toBe(DEFAULT_WHOP_PLAN_IDS.starter)
       expect(getWhopPlanId('pro')).toBe(DEFAULT_WHOP_PLAN_IDS.pro)
       expect(getWhopPlanId('studio')).toBe(DEFAULT_WHOP_PLAN_IDS.studio)
@@ -78,26 +81,36 @@ describe('Whop Catalog & Launch Tier Configuration', () => {
     }
   })
 
-  it('verifies launch pricing and credit allocations across all tiers', () => {
+  it('verifies launch pricing and unbundled starter credit allocations across all tiers', () => {
     expect(TIER_CATALOG.explorer.priceUsd).toBe(9)
     expect(TIER_CATALOG.explorer.credits).toBe(750)
     expect(TIER_CATALOG.explorer.isOneTime).toBe(true)
+    expect(TIER_CATALOG.explorer.computeMarkup).toBe(2.0)
 
     expect(TIER_CATALOG.hobbyist.priceUsd).toBe(29)
     expect(TIER_CATALOG.hobbyist.credits).toBe(2000)
     expect(TIER_CATALOG.hobbyist.isOneTime).toBe(true)
+    expect(TIER_CATALOG.hobbyist.computeMarkup).toBe(1.8)
+
+    expect(TIER_CATALOG.express.priceUsd).toBe(29)
+    expect(TIER_CATALOG.express.credits).toBe(1000)
+    expect(TIER_CATALOG.express.isOneTime).toBe(false)
+    expect(TIER_CATALOG.express.computeMarkup).toBe(1.4)
 
     expect(TIER_CATALOG.starter.priceUsd).toBe(49)
-    expect(TIER_CATALOG.starter.credits).toBe(4500)
+    expect(TIER_CATALOG.starter.credits).toBe(1500)
+    expect(TIER_CATALOG.starter.computeMarkup).toBe(1.35)
 
     expect(TIER_CATALOG.pro.priceUsd).toBe(149)
-    expect(TIER_CATALOG.pro.credits).toBe(10000)
+    expect(TIER_CATALOG.pro.credits).toBe(3500)
+    expect(TIER_CATALOG.pro.computeMarkup).toBe(1.35)
 
-    expect(TIER_CATALOG.studio.priceUsd).toBe(599)
-    expect(TIER_CATALOG.studio.credits).toBe(45000)
+    expect(TIER_CATALOG.studio.priceUsd).toBe(499)
+    expect(TIER_CATALOG.studio.credits).toBe(12000)
+    expect(TIER_CATALOG.studio.computeMarkup).toBe(1.3)
   })
 
-  it('maps all 3 Subscriber Add-On Credit Packs ($25 / $100 / $250) to live Whop plan IDs', () => {
+  it('maps all 3 Subscriber Wholesale Top-Up Packs ($25 / $100 / $250 at $0.01/cr) to live Whop plan IDs', () => {
     expect(normalizeAddonPackId('addon_25')).toBe('addon_25')
     expect(normalizeAddonPackId('$100')).toBe('addon_100')
     expect(normalizeAddonPackId('250')).toBe('addon_250')
@@ -108,9 +121,9 @@ describe('Whop Catalog & Launch Tier Configuration', () => {
     expect(isValidAddonPack('addon_250')).toBe(true)
 
     expect(ADDON_PACK_CATALOG.addon_25.priceUsd).toBe(25)
-    expect(ADDON_PACK_CATALOG.addon_25.credits).toBe(2000)
+    expect(ADDON_PACK_CATALOG.addon_25.credits).toBe(2500)
     expect(ADDON_PACK_CATALOG.addon_100.priceUsd).toBe(100)
-    expect(ADDON_PACK_CATALOG.addon_100.credits).toBe(9000)
+    expect(ADDON_PACK_CATALOG.addon_100.credits).toBe(10000)
     expect(ADDON_PACK_CATALOG.addon_250.priceUsd).toBe(250)
     expect(ADDON_PACK_CATALOG.addon_250.credits).toBe(25000)
 

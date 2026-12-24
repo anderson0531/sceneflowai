@@ -32,35 +32,47 @@ interface RateCard {
   is_active: boolean
 }
 
-// Fallback rates if API is unavailable
+import { quoteUnifiedFrameUnit } from '@/lib/credits/unifiedBudgetEngine'
+import { quoteGenerationCredits, OMNI_MODEL_ID } from '@/lib/credits/quoteGenerationCredits'
+
+const LIVE_NB3_2K_CREDITS = quoteUnifiedFrameUnit({ quality: 'final' }).credits
+const LIVE_OMNI_720P_PER_SEC = quoteGenerationCredits({
+  kind: 'clip',
+  provider: 'google_vertex',
+  model: OMNI_MODEL_ID,
+  resolution: '720p',
+  durationSeconds: 1,
+}).credits
+
+// Fallback rates synced directly with live quoteGenerationCredits / unifiedBudgetEngine
 const FALLBACK_RATES: Record<string, RateCard> = {
   'tts-ultra-realistic': {
     id: 'fallback-tts',
     service_category: 'tts',
     service_name: 'Ultra-Realistic',
     quality_tier: 'premium',
-    credits_per_unit: 10,
-    byok_credits_per_unit: 2,
+    credits_per_unit: 1,
+    byok_credits_per_unit: 1,
     unit_description: 'per 100 characters',
     is_active: true
   },
   'image_gen-premium': {
     id: 'fallback-image',
     service_category: 'image_gen',
-    service_name: 'Premium Image',
+    service_name: 'Nano Banana 3 (2K)',
     quality_tier: 'premium',
-    credits_per_unit: 30,
-    byok_credits_per_unit: 6,
+    credits_per_unit: LIVE_NB3_2K_CREDITS,
+    byok_credits_per_unit: Math.max(1, Math.ceil(LIVE_NB3_2K_CREDITS * 0.2)),
     unit_description: 'per image',
     is_active: true
   },
   'video_gen-1080p': {
     id: 'fallback-video',
     service_category: 'video_gen',
-    service_name: '1080p',
+    service_name: 'Omni 1.2 Flash 720p',
     quality_tier: 'premium',
-    credits_per_unit: 35,
-    byok_credits_per_unit: 7,
+    credits_per_unit: LIVE_OMNI_720P_PER_SEC,
+    byok_credits_per_unit: Math.max(1, Math.ceil(LIVE_OMNI_720P_PER_SEC * 0.2)),
     unit_description: 'per second',
     is_active: true
   }

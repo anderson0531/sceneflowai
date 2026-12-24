@@ -1918,11 +1918,11 @@
           "clientBuyer": "为重要寿辰、金婚纪念日、荣休仪式与家族传承定制礼物的家庭客户",
           "partnerChannels": "家族办公室/财富传承顾问、高端康养社区、纪念礼仪机构与寿宴策划师（15%–20% 渠道返佣模式）",
           "traditionalMarketRangeLabel": "$1,200–$4,500+",
-          "typicalRetailUsd": 599,
+          "typicalRetailUsd": 349,
           "priceTiersUsd": [
             149,
-            599,
-            1250
+            349,
+            799
           ],
           "tierScopeLabels": [
             "极速 4K 长片或分集剧集（最长 60 分钟 / 360 帧 · 当日交付）+ 1–3 分钟预告片 · 锁龄重现、配音与配乐",
@@ -1930,14 +1930,14 @@
             "60–150 分钟典藏长片或 6–8 集传世剧集 · 4K 全动态时代、文化语境与传家宝锁定 · 4 语种"
           ],
           "computeTiersUsd": [
-            6,
-            34,
-            72
+            17,
+            42,
+            98
           ],
           "operatorTiersUsd": [
-            12,
-            88,
-            150
+            35,
+            70,
+            105
           ],
           "activeTimeTiersLabels": [
             "~15 分钟",
@@ -1945,8 +1945,8 @@
             "~3.0 小时"
           ],
           "retailRangeLabel": "$149–$1,250",
-          "estComputeUsd": 34,
-          "estOperatorUsd": 88,
+          "estComputeUsd": 42,
+          "estOperatorUsd": 70,
           "activeMinutesLabel": "~1.75 小时",
           "keyAdvantage": "最具壁垒的王牌切入点与家族裂变闭环：跨年龄人物连续性（约 $122 总成本）一键发布至家庭 YouTube 频道播放列表，内嵌系列邀请码与多语言首映提醒，自然带动下一位亲友定制新篇章。"
         },
@@ -4717,8 +4717,7 @@
           "750 点数（购买后 90 天到期）",
           "5 GB 试用存储（30 天 — 订阅以保留保管库）",
           "完全工作室访问 + 制作脚本导出（PDF、FDX、Fountain）",
-          "MP4 导出（任意分辨率）",
-          "AI 配音（70 多种语言）"
+          "MP4 导出（任意分辨率）"
         ]
       },
       "subscriptions": [
@@ -4733,8 +4732,21 @@
             "25 GB 活跃连贯性资产库",
             "1 个自定义音色克隆与 70+ 语言 AI 配音",
             "解锁 $25 与 $100 12个月有效期加购积分包",
-            "随时扩容存储（+$15/月每100GB）或 $19/月暂停托管",
-            "剧本导出（PDF、FDX、Fountain）与 MP4 导出"
+            "随时扩容存储（+$15/月每100GB）或 $19/月暂停托管"
+          ]
+        },
+        {
+          "id": "express",
+          "name": "Creator Express",
+          "description": "Track 1 · 4K Express Creators — built for weekly YouTube storytellers & documentary channels with 1.40× wholesale compute (~$21/15-min ep, ~$68/50-min doc) and 50 GB Continuity Vault",
+          "features": [
+            "Unbundled SaaS + Wholesale Compute (1.40× COGS on all generations)",
+            "1,000 starter credits/month included + $0.01/cr 12-month top-ups",
+            "Smart 4K Express + Native 4K Hero Stills (Same-Day 2–4 hr delivery)",
+            "50 GB Active Continuity Vault for recurring host & character locks",
+            "1080p Documentary Hybrid hero clips & live-action clip mixing",
+            "2 custom voice clones & 70+ language stem-separated dubbing",
+            "Unlocks $25 (2,500 cr) & $100 (10,000 cr) wholesale Add-On packs"
           ]
         },
         {
@@ -4748,8 +4760,7 @@
             "50 GB 活跃连贯性资产库",
             "支持实拍素材上传与 AI 电影片段混编",
             "2 个自定义音色克隆与优先邮件支持",
-            "专为 5–15 分钟分章剧集与 Pre-Vis 融资演示打造",
-            "剧本导出（PDF、FDX、Fountain）与 MP4 导出"
+            "专为 5–15 分钟分章剧集与 Pre-Vis 融资演示打造"
           ]
         },
         {
@@ -5417,12 +5428,12 @@
       "fullMotion": "全动态 4K",
       "netSuffix": "净利"
     },
-    "ladderDisclosureTitle": "客户报价示例梯队（你自定 $49 / $129 / $750）与利润测算",
-    "ladderDisclosureSubtitle": "83%–92% 净利润率 · 0% 平台抽成 · 对比 $149/月 Pro 与 $599/月 Scale 平台成本",
-    "ladderEyebrow": "客户零售报价示例（$49 / $129 / $750）· 独立于 SceneFlow 平台订阅费",
+    "ladderDisclosureTitle": "客户报价示例梯队（你自定 $49 / $149 / $699）与利润测算",
+    "ladderDisclosureSubtitle": "83%–92% 净利润率 · 0% 平台抽成 · 对比 $149/月 Pro 与 $499/月 Scale 平台成本",
+    "ladderEyebrow": "客户零售报价示例（$49 / $149 / $699）· 独立于 SceneFlow 平台订阅费",
     "ladderTitle": "从自动化蓝图到报价门控 4K 成片，稳享 83%–92% 净利润率",
     "zeroRevShare": "0% SceneFlow 收入分成",
-    "creditTiersLink": "查看平台方案（$149 Pro · $599 Scale）→",
+    "creditTiersLink": "查看平台方案（$149 Pro · $499 Scale）→",
     "tiers": [
       {
         "price": "$49",
@@ -5435,7 +5446,7 @@
         "detail": "全自动客户采集、15 章节有声故事板、可选真实照片融合与 AR 评分。在「请求报价」节点停下，不提前消耗成片算力。"
       },
       {
-        "price": "$129",
+        "price": "$149",
         "offer": "1080p 故事板 MP4 / 极速 4K 剪辑",
         "badge": "客户定价示例 · 当日交付产品",
         "compute": "~$7 算力",
@@ -5445,7 +5456,7 @@
         "detail": "服务商可配置的独立 1080p 故事板 MP4（适合活动快交），或报价通过后的极速 4K 静态影院+配音+配乐当日交付。"
       },
       {
-        "price": "$750",
+        "price": "$699",
         "offer": "报价门控全动态 4K 成片制作",
         "badge": "客户定价示例 · 旗舰方案",
         "compute": "~$38 算力",
@@ -5458,20 +5469,20 @@
     "previewStorefrontDemo": "预览白标客户门户示例 →",
     "previewStorefrontShort": "预览白标客户店面示例 →",
     "proMath": {
-      "title": "平台成本：$149/月 Operator Pro · 10,000 积分/月",
+      "title": "平台成本：$149/月 Operator Pro · 3,500 积分/月",
       "badge": "已解锁 $0.0100/cr 批量套餐",
       "item1Lead": "故事板 MP4 / 极速 4K 剪辑：",
-      "item1Body": "约 700 积分（~$7）+ ~15 分钟人工 → $129 客户示例价 = +$110 净利（~85%）。每月 10,000 积分可支撑约 14 单（$1,806/月营收）。",
+      "item1Body": "约 700 积分（~$7）+ ~15 分钟人工 → $149 客户示例价 = +$110 净利（~85%）。每月 3,500 积分可支撑约 14 单（$1,806/月营收）。",
       "item2Lead": "报价门控全动态 4K 成片：",
-      "item2Body": "约 3,800 积分（~$38）+ ~90 分钟人工 → $750 客户示例价 = +$624 净利（~83%）。首单即可覆盖 Operator Pro 费用 4 倍。"
+      "item2Body": "约 3,800 积分（~$38）+ ~90 分钟人工 → $699 客户示例价 = +$624 净利（~83%）。首单即可覆盖 Operator Pro 费用 4 倍。"
     },
     "scaleMath": {
-      "title": "平台成本：$599/月 Agency Scale · 45,000 积分/月",
+      "title": "平台成本：$499/月 Agency Scale · 12,000 积分/月",
       "badge": "10 PM Seats · 自定义域名",
       "item1Lead": "高并发极速 / 故事板交付：",
-      "item1Body": "每月含 45,000 积分可交付约 64 单极速版（~700 积分/单），按 $129 计可达 $8,256/月总营收，0% 抽成。",
+      "item1Body": "每月含 12,000 积分可交付约 64 单极速版（~700 积分/单），按 $149 计可达 $8,256/月总营收，0% 抽成。",
       "item2Lead": "机构混合订单组合：",
-      "item2Body": "9 部全动态 4K（~34,200 积分 @ $750）+ 15 部极速版（~10,500 积分 @ $129）= $8,685/月总营收。"
+      "item2Body": "9 部全动态 4K（~34,200 积分 @ $699）+ 15 部极速版（~10,500 积分 @ $149）= $8,685/月总营收。"
     },
     "realEstateHubEyebrow": "垂直领域专属白标方案 · 房地产 8K 360° 导览™ 与影像档案",
     "realEstateHubTitle": "创办一家房地产 8K 360° 全景看房工作室、人生回忆录服务机构或独立代理公司",
@@ -5515,7 +5526,8 @@
     },
     "expand": "展开",
     "collapse": "折叠",
-    "longformCraftDisclosureTitle": "查看客户成片工艺深度解析 · 68 分钟人生故事与房产翻新方案"
+    "longformCraftDisclosureTitle": "查看客户成片工艺深度解析 · 68 分钟人生故事与房产翻新方案",
+    "condoLiveCta": "Try $185K Condo 360°"
   },
   "immersiveTour": {
     "eyebrowPrimary": "可选房地产增值服务 · SceneFlow 沉浸式导览™",
@@ -5634,7 +5646,7 @@
     "prelaunchBannerLead": "发布前受邀访问权限：",
     "prelaunchBannerBody": "自助结账功能已暂停。请选择下方任一方案，申请 Studio 抢先体验权限及由管理员分配的额度——今日无需支付费用。",
     "explorerRateLine": "一次性 · $0.0120/点数 · 90天",
-    "mobileFilterAll": "所有方案 (4)",
+    "mobileFilterAll": "所有方案 (5)",
     "mobileFilterCreators": "创作者（29–49美元）",
     "mobileFilterVsps": "VSP（149–599美元）",
     "track1Header": "板块一 · 创作者与独立电影人",
@@ -5647,7 +5659,7 @@
     "noMonthlyBill": "无需按月缴费 · 额度有效期 12 个月",
     "annualSaveSuffix": "/年 · 免费 2 个月",
     "creditsPayg": "点数（按需付费）",
-    "compareDisclosureTitle": "并排对比全部 5 个信用等级",
+    "compareDisclosureTitle": "并排对比全部 6 个信用等级",
     "compareDisclosureSubtitle": "点数、单点费率、Continuity Vault 存储及 VSP 利润率计算",
     "compareDisclosureBadge": "表格",
     "tableEyebrow": "双轨额度层级对比 · 创作者与白标视频工作室",
@@ -5680,10 +5692,18 @@
         "bestFor": "面向独立电影制作人与预告片制作，无需每月绑定合约"
       },
       {
+        "tier": "$29/mo Creator Express",
+        "track": "Track 1 · Creators",
+        "price": "$29/mo ($290/yr)",
+        "credits": "1,000 cr/mo · 1.40× wholesale",
+        "vault": "50 GB · 2 voice clones",
+        "bestFor": "Weekly YouTube storytellers & docs (~$21 / 15-min ep · ~$68 / 50-min Smart 4K doc in 2–4 hrs)"
+      },
+      {
         "tier": "创作者工作室：每月 49 美元",
         "track": "赛道 1 · 创作者",
         "price": "每月 49 美元（每年 490 美元）",
-        "credits": "每月 4,500 点数（$0.0109/点数）",
+        "credits": "每月 1,500 点数（$0.0109/点数）",
         "vault": "50 GB · 2 个语音克隆",
         "bestFor": "分集内容、播客、真人实拍混合制作及预演（Pre-Vis）"
       },
@@ -5691,17 +5711,17 @@
         "tier": "Operator Pro 每月 149 美元",
         "track": "路径 2 · 白标 VSP",
         "price": "每月 149 美元（每年 1,490 美元）",
-        "credits": "每月 10,000 cr · 批量单价 $0.0100/cr",
+        "credits": "每月 3,500 cr · 批量单价 $0.0100/cr",
         "vault": "150 GB · 25 个客户门户",
-        "bestFor": "白标门户、4K Veo 3.1、3 席位、BYOK、0% 抽成 · 示例：~700 积分(~$7) 极速版 → $129 客户价(~85% 净利)；10k 积分支撑 ~14 极速或 2–3 全动态($750)/月"
+        "bestFor": "白标门户、4K Veo 3.1、3 席位、BYOK、0% 抽成 · 示例：~700 积分(~$7) 极速版 → $149 客户价(~85% 净利)；10k 积分支撑 ~14 极速或 2–3 全动态($699)/月"
       },
       {
         "tier": "代理机构规模版：每月 599 美元",
         "track": "路径 2 · 白标 VSP",
         "price": "每月 599 美元（每年 5,990 美元）",
-        "credits": "每月 45,000 点 · 批量单价 $0.0100/点",
+        "credits": "每月 12,000 点 · 批量单价 $0.0100/点",
         "vault": "750 GB · 无限门户",
-        "bestFor": "自定义域名、10 个带积分上限的 PM/QA 席位、4K+ 优先队列 · 示例：45k 积分/月支撑 ~64 极速($129 = $8.2k)或 9 全动态($750) + 15 极速($8.6k)"
+        "bestFor": "自定义域名、10 个带积分上限的 PM/QA 席位、4K+ 优先队列 · 示例：12k 积分/月支撑 ~64 极速($149 = $8.2k)或 9 全动态($699) + 15 极速($8.6k)"
       }
     ],
     "creditGuideEyebrow": "通俗易懂的信贷指南 · 办理前明确确切费用",
@@ -5729,8 +5749,8 @@
       }
     ],
     "vspExampleLabel": "平台积分成本 vs. 你设定的客户报价示例",
-    "vspExamplePro": "~700 积分（~$7）极速/故事板 MP4 → $129 客户示例价（~85% 净利）。10,000 积分/月可做约 14 单极速或 2–3 单全动态（$750）。",
-    "vspExampleScale": "45,000 积分/月（~$0.0133/积分 + $0.0100 批量包）可做约 64 单极速（$129）或 11 单全动态（$750），月营收 $8k+。",
+    "vspExamplePro": "~700 积分（~$7）极速/故事板 MP4 → $149 客户示例价（~85% 净利）。3,500 积分/月可做约 14 单极速或 2–3 单全动态（$699）。",
+    "vspExampleScale": "12,000 积分/月（~$0.0133/积分 + $0.0100 批量包）可做约 64 单极速（$149）或 11 单全动态（$699），月营收 $8k+。",
     "showFewer": "显示较少",
     "moreIncluded": "另包含 {count} 项",
     "byokDisclosureTitleSuffix": "附加包（25–250 美元）与 BYOK",

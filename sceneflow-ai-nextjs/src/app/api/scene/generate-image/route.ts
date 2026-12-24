@@ -4,6 +4,7 @@ import {
   GEMINI_IMAGE_MODELS,
   isDesignerGeminiImageModel,
   resolveDesignerGeminiImageModel,
+  resolveDraftGeminiImageModel,
 } from '@/lib/config/modelConfig'
 import { lintShotPromptConsistency } from '@/lib/vision/lintShotPromptConsistency'
 import {
@@ -1063,21 +1064,24 @@ async function postGenerateImage(req: NextRequest) {
             const bookendImageSize: '1K' | '2K' =
               String(effectiveImageSize) === '2K' || String(effectiveImageSize) === '4K' ? '2K' : '1K'
 
+            const startFrameModel =
+              resolvedModelTier === 'eco'
+                ? resolveDraftGeminiImageModel()
+                : resolveDesignerGeminiImageModel()
+            const startFrameRes = resolvedModelTier === 'eco' ? '1k' : '2k'
             activeRequiredCredits = IMAGE_CREDITS.FRAME_GENERATION
             const meteredStartFrame = await executeMeteredProviderCall({
               userId: userId!,
               projectId: projectId || null,
               route: '/api/scene/generate-image',
               provider: 'vertex',
-              model:
-                resolvedModelTier === 'eco'
-                  ? GEMINI_IMAGE_MODELS.flash
-                  : resolveDesignerGeminiImageModel(),
+              model: startFrameModel,
               operation: 'beat_start_frame',
               quoteInput: {
                 kind: 'still',
+                model: startFrameModel,
+                resolution: startFrameRes,
                 imageCount: 1,
-                floorCredits: IMAGE_CREDITS.FRAME_GENERATION,
               },
               meta: { label: 'beat_start_frame', sceneIndex, beatIndex: effectiveBeatIndex },
               execute: async () => {
@@ -1237,21 +1241,24 @@ async function postGenerateImage(req: NextRequest) {
           const bookendImageSize: '1K' | '2K' =
             String(effectiveImageSize) === '2K' || String(effectiveImageSize) === '4K' ? '2K' : '1K'
 
+          const endFrameModel =
+            resolvedModelTier === 'eco'
+              ? resolveDraftGeminiImageModel()
+              : resolveDesignerGeminiImageModel()
+          const endFrameRes = resolvedModelTier === 'eco' ? '1k' : '2k'
           activeRequiredCredits = IMAGE_CREDITS.FRAME_GENERATION
           const meteredEndFrame = await executeMeteredProviderCall({
             userId: userId!,
             projectId: projectId || null,
             route: '/api/scene/generate-image',
             provider: 'vertex',
-            model:
-              resolvedModelTier === 'eco'
-                ? GEMINI_IMAGE_MODELS.flash
-                : resolveDesignerGeminiImageModel(),
+            model: endFrameModel,
             operation: 'beat_end_frame',
             quoteInput: {
               kind: 'still',
+              model: endFrameModel,
+              resolution: endFrameRes,
               imageCount: 1,
-              floorCredits: IMAGE_CREDITS.FRAME_GENERATION,
             },
             meta: { label: 'beat_end_frame', sceneIndex, beatIndex: effectiveBeatIndex },
             execute: async () => {
@@ -3249,32 +3256,46 @@ async function postGenerateImage(req: NextRequest) {
       )
     }
 
-    // Compute actual effective credit cost for this tier/resolution and reserve atomically BEFORE generation
+    // Compute actual effective credit cost for this tier/resolution and reserve atomically BEFORE generation.
+    // Nano Banana 3 quotes strictly from provider COGS × user tier wholesale multiplier (no legacy 30/50 cr Pro floor!).
     const isPlannedProStill =
       !useFlashDraftTier &&
       (resolvedGen.storyboardQuality === 'final' ||
         resolvedModelTier === 'designer' ||
         resolvedModelTier === 'director' ||
         forceDesignerImagePath)
-    const is4KImage = String(effectiveImageSize) === '4K'
-    const plannedFloorCredits = isCreativeStillGeneration(stillGenerationMode)
-      ? IMAGE_CREDITS.FAL_KLING_IMAGE
-      : is4KImage
-        ? IMAGE_CREDITS.PRO_IMAGE_4K
-        : isPlannedProStill
-          ? IMAGE_CREDITS.FINAL_FRAME_GENERATION
-          : IMAGE_CREDITS.IMAGEN_4
+    const normalizedPlannedSize = String(effectiveImageSize || (isPlannedProStill ? '2K' : '1K')).toLowerCase()
+    const is4KImage = normalizedPlannedSize === '4k' || normalizedPlannedSize === '8k'
+    const plannedResolution =
+      normalizedPlannedSize === '8k'
+        ? '8k'
+        : normalizedPlannedSize === '4k'
+          ? '4k'
+          : isPlannedProStill || normalizedPlannedSize === '2k'
+            ? '2k'
+            : '1k'
     const plannedModelId = isCreativeStillGeneration(stillGenerationMode)
       ? 'kling-omni-image'
       : is4KImage || isPlannedProStill
         ? resolveDesignerGeminiImageModel()
-        : GEMINI_IMAGE_MODELS.flash
+        : resolveDraftGeminiImageModel()
+    const isPlannedNanoBanana = plannedModelId.toLowerCase().includes('nano-banana')
+    const plannedFloorCredits = isCreativeStillGeneration(stillGenerationMode)
+      ? IMAGE_CREDITS.FAL_KLING_IMAGE
+      : isPlannedNanoBanana
+        ? undefined
+        : is4KImage
+          ? IMAGE_CREDITS.PRO_IMAGE_4K
+          : isPlannedProStill
+            ? IMAGE_CREDITS.FINAL_FRAME_GENERATION
+            : IMAGE_CREDITS.IMAGEN_4
     const plannedQuote = await resolveGenerationQuote({
       kind: 'still',
       model: plannedModelId,
-      resolution: is4KImage ? '4k' : '1080p',
+      resolution: plannedResolution,
       imageCount: 1,
       floorCredits: plannedFloorCredits,
+      userId: userId ?? null,
     })
     activeRequiredCredits = plannedQuote.credits
     const reservation = await CreditService.reserveCredits({
@@ -3375,7 +3396,7 @@ async function postGenerateImage(req: NextRequest) {
           console.log(
             `[Scene Image] Using Vertex Gemini Image (tier=${effectiveImageTier}, storyboardQuality=${resolvedGen.storyboardQuality}, model=${
               effectiveImageTier === 'eco'
-                ? GEMINI_IMAGE_MODELS.flash
+                ? resolveDraftGeminiImageModel()
                 : resolveDesignerGeminiImageModel()
             }${useFlashDraftTier ? ', draft beat' : ''}) for reference images`
           )
@@ -4240,21 +4261,34 @@ async function postGenerateImage(req: NextRequest) {
       isDesignerGeminiImageModel(generationModelId) ||
       generationModelId.toLowerCase().includes('pro') ||
       resolvedGen.storyboardQuality === 'final'
-    const isFinal4K = String(effectiveImageSize) === '4K'
+    const normalizedFinalSize = String(effectiveImageSize || (isProStill ? '2K' : '1K')).toLowerCase()
+    const isFinal4K = normalizedFinalSize === '4k' || normalizedFinalSize === '8k'
+    const finalResolution =
+      normalizedFinalSize === '8k'
+        ? '8k'
+        : normalizedFinalSize === '4k'
+          ? '4k'
+          : !useFlashDraftTier && (isProStill || normalizedFinalSize === '2k')
+            ? '2k'
+            : '1k'
+    const isFinalNanoBanana = generationModelId.toLowerCase().includes('nano-banana')
     const effectiveFloorCredits =
       generationProvider === 'kling'
         ? IMAGE_CREDITS.FAL_KLING_IMAGE
-        : isFinal4K
-          ? IMAGE_CREDITS.PRO_IMAGE_4K
-          : isProStill
-            ? IMAGE_CREDITS.FINAL_FRAME_GENERATION
-            : IMAGE_CREDITS.IMAGEN_4
+        : isFinalNanoBanana
+          ? undefined
+          : isFinal4K
+            ? IMAGE_CREDITS.PRO_IMAGE_4K
+            : isProStill
+              ? IMAGE_CREDITS.FINAL_FRAME_GENERATION
+              : IMAGE_CREDITS.IMAGEN_4
     const finalQuote = await resolveGenerationQuote({
       kind: 'still',
       model: generationModelId,
-      resolution: isFinal4K ? '4k' : '1080p',
+      resolution: finalResolution,
       imageCount: 1,
       floorCredits: effectiveFloorCredits,
+      userId: userId ?? null,
     })
     const settlementMeta = {
       label: generationProvider === 'kling' ? 'kling_image_generate' : 'vertex_image_generate',

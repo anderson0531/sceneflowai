@@ -1145,10 +1145,10 @@ export const JIT_CONTEXT_GUIDES: Record<JitContextId, JitContextGuide> = {
         x: 26,
         y: 52,
         spotlight: { left: 2, top: 34.5, width: 47, height: 36 },
-        label: `Explorer ($${TIER_CATALOG.explorer.priceUsd}), Creator Starter ($${TIER_CATALOG.hobbyist.priceUsd} PAYG) & Creator Studio ($${TIER_CATALOG.starter.priceUsd}/mo)`,
+        label: `Explorer ($${TIER_CATALOG.explorer.priceUsd}), PAYG ($${TIER_CATALOG.hobbyist.priceUsd}), Creator Express ($${TIER_CATALOG.express.priceUsd}/mo) & Studio ($${TIER_CATALOG.starter.priceUsd}/mo)`,
         locationTag: 'Left Plan Cards',
-        summary: `Explorer ($${TIER_CATALOG.explorer.priceUsd} one-time, ${TIER_CATALOG.explorer.credits.toLocaleString()} cr, ${TIER_CATALOG.explorer.storageGb} GB 30-day trial) lets you test the full pipeline. Creator Starter ($${TIER_CATALOG.hobbyist.priceUsd} PAYG, ${TIER_CATALOG.hobbyist.credits.toLocaleString()} cr, ${TIER_CATALOG.hobbyist.storageGb} GB) offers 12-month pay-as-you-go credits, while Creator Studio ($${TIER_CATALOG.starter.priceUsd}/mo, ${TIER_CATALOG.starter.credits.toLocaleString()} cr, ${TIER_CATALOG.starter.storageGb} GB) powers chapter-by-chapter indie creators.`,
-        proTip: `${TIER_CATALOG.starter.credits.toLocaleString()} credits on Starter is enough for 2–3 full Animatic chapters plus 15–20 hero motion video clips every month.`,
+        summary: `Explorer ($${TIER_CATALOG.explorer.priceUsd} one-time, ${TIER_CATALOG.explorer.credits.toLocaleString()} cr) lets you test the pipeline. Creator Starter ($${TIER_CATALOG.hobbyist.priceUsd} PAYG, ${TIER_CATALOG.hobbyist.credits.toLocaleString()} cr, 1.8× retail) needs no subscription. Creator Express ($${TIER_CATALOG.express.priceUsd}/mo, ${TIER_CATALOG.express.credits.toLocaleString()} cr, 1.40× wholesale) and Creator Studio ($${TIER_CATALOG.starter.priceUsd}/mo, ${TIER_CATALOG.starter.credits.toLocaleString()} cr, 1.35× wholesale) unlock Smart 4K Express and wholesale compute.`,
+        proTip: `Unbundled monthly plans include starter credits and drop per-episode compute by 30%–35% via 1.35×–1.40× wholesale pricing.`,
       },
       {
         id: 'bill-pro-studio',
@@ -1834,15 +1834,18 @@ export function calculateEstimatedCredits(params: {
   if (fullProductionTotal > TIER_CATALOG.pro.credits) {
     recommendedTier = `Studio — Agency Scale ($${TIER_CATALOG.studio.priceUsd}/mo • ${TIER_CATALOG.studio.credits.toLocaleString()} cr)`
     recommendedTierHref = '/dashboard/settings/billing?checkoutTier=studio'
-  } else if (fullProductionTotal > TIER_CATALOG.starter.credits) {
+  } else if (fullProductionTotal > TIER_CATALOG.hobbyist.credits) {
     recommendedTier = `Operator Pro ($${TIER_CATALOG.pro.priceUsd}/mo • ${TIER_CATALOG.pro.credits.toLocaleString()} cr)`
     recommendedTierHref = '/dashboard/settings/billing?checkoutTier=pro'
-  } else if (fullProductionTotal > TIER_CATALOG.hobbyist.credits) {
+  } else if (fullProductionTotal > TIER_CATALOG.starter.credits) {
+    recommendedTier = `Creator Starter PAYG ($${TIER_CATALOG.hobbyist.priceUsd} PAYG • ${TIER_CATALOG.hobbyist.credits.toLocaleString()} cr)`
+    recommendedTierHref = '/dashboard/settings/billing?checkoutTier=hobbyist'
+  } else if (fullProductionTotal > TIER_CATALOG.express.credits) {
     recommendedTier = `Creator Studio ($${TIER_CATALOG.starter.priceUsd}/mo • ${TIER_CATALOG.starter.credits.toLocaleString()} cr)`
     recommendedTierHref = '/dashboard/settings/billing?checkoutTier=starter'
   } else if (fullProductionTotal > TIER_CATALOG.explorer.credits) {
-    recommendedTier = `Creator Starter PAYG ($${TIER_CATALOG.hobbyist.priceUsd} PAYG • ${TIER_CATALOG.hobbyist.credits.toLocaleString()} cr)`
-    recommendedTierHref = '/dashboard/settings/billing?checkoutTier=hobbyist'
+    recommendedTier = `Creator Express ($${TIER_CATALOG.express.priceUsd}/mo • ${TIER_CATALOG.express.credits.toLocaleString()} cr)`
+    recommendedTierHref = '/dashboard/settings/billing?checkoutTier=express'
   }
 
   return {

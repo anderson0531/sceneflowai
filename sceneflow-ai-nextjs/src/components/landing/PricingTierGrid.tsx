@@ -160,9 +160,9 @@ export function PricingTierGrid({
         aria-label="Filter pricing plans by track"
       >
         {[
-          { id: 'all', label: trX('mobileFilterAll', 'All Plans (4)') },
+          { id: 'all', label: trX('mobileFilterAll', 'All Plans (5)') },
           { id: 'creator', label: trX('mobileFilterCreators', 'Creators ($29–$49)') },
-          { id: 'vsp', label: trX('mobileFilterVsps', 'VSPs ($149–$599)') },
+          { id: 'vsp', label: trX('mobileFilterVsps', 'VSPs ($149–$499)') },
         ].map((tab) => {
           const isActive = mobileTrackFilter === tab.id
           return (
@@ -185,15 +185,15 @@ export function PricingTierGrid({
         })}
       </div>
 
-      {/* Two-Track Desktop Header + 4-Column Pricing Tier Grid */}
+      {/* Two-Track Desktop Header + 5-Column Unbundled Pricing Tier Grid */}
       <div className="space-y-6">
-        <div className="hidden xl:grid xl:grid-cols-4 gap-6">
-          <div className="col-span-2 flex items-center justify-between rounded-xl border border-indigo-500/30 bg-indigo-950/25 px-4 py-2.5">
+        <div className="hidden xl:grid xl:grid-cols-5 gap-5">
+          <div className="col-span-3 flex items-center justify-between rounded-xl border border-indigo-500/30 bg-indigo-950/25 px-4 py-2.5">
             <span className="text-[11px] font-bold uppercase tracking-[0.16em] text-indigo-300">
-              {trX('track1Header', 'Track 1 · Creators & Indie Filmmakers')}
+              {trX('track1Header', 'Track 1 · 4K Express Creators & Indie Filmmakers')}
             </span>
             <span className="text-[11px] text-slate-400">
-              {trX('track1Sub', '$29 PAYG · $49/mo Studio')}
+              {trX('track1Sub', '$29 PAYG · $29/mo Express (1.40×) · $49/mo Studio (1.35×)')}
             </span>
           </div>
           <div className="col-span-2 flex items-center justify-between rounded-xl border border-emerald-500/35 bg-emerald-950/25 px-4 py-2.5">
@@ -201,12 +201,12 @@ export function PricingTierGrid({
               {trX('track2Header', 'Track 2 · White-Label Video Studios (VSPs)')}
             </span>
             <span className="text-[11px] text-slate-400">
-              {trX('track2Sub', '0% Agency Rev Share · $149–$599/mo')}
+              {trX('track2Sub', '0% Agency Rev Share · $149–$499/mo')}
             </span>
           </div>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-6">
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-5 gap-5">
         {basePlans.map((plan, index) => {
           const localizedPlan = rawSubscriptions.find((item) => item?.id === plan.id)
           const planName = localizedPlan?.name || plan.name
@@ -335,14 +335,14 @@ export function PricingTierGrid({
                     <p className="m-0 text-slate-200">
                       {trX(
                         'vspExamplePro',
-                        '~700 cr (~$7) Express / Storyboard MP4 → $129 example client fee (~85% net). 10,000 cr/mo fuels ~14 Express or 2–3 Full-Motion ($750) orders.'
+                        '1.35× Wholesale Compute: ~$17 compute (10–15 min Tribute @ $149) · $32–$51 compute (30–60 min Feature @ $299–$399) · 85%–89% pre-labor margin.'
                       )}
                     </p>
                   ) : (
                     <p className="m-0 text-slate-200">
                       {trX(
                         'vspExampleScale',
-                        '45,000 cr/mo (~$0.0133/cr + $0.0100/cr bulk) fuels ~64 Express ($129) or 11 Full-Motion ($750) client jobs/mo — $8k+ gross.'
+                        '12,000 starter cr/mo + lowest 1.30× Wholesale Compute & 15% BYOK fee — scale 10+ client films/mo on custom domains with 0% rev share.'
                       )}
                     </p>
                   )}

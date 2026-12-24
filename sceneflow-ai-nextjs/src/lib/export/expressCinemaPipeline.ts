@@ -35,6 +35,9 @@ import {
   toBrandProfileSnapshot,
 } from '@/lib/producer/producerProfileService'
 import { sendAutomatedClientPortalEmail } from '@/lib/intake/automatedClientBlueprint'
+import { CreditService } from '@/services/CreditService'
+import { quoteCloudRunRenderCredits } from '@/lib/credits/quoteGenerationCredits'
+import { resolveActiveUserTier } from '@/lib/credits/resolveUserTier'
 
 export type ExpressDeliveryTier = 'express_cinema_4k' | 'full_motion_cinema'
 export type ExpressReleaseMode = 'supervised_pm_release' | 'full_autopilot'
@@ -72,6 +75,7 @@ export type ProjectCinemaRenderResult =
       estimatedRenderTime: number
       sourceHash: string
       resolution: '720p' | '1080p' | '4K'
+      creditsCharged?: number
     }
   | {
       ok: false
@@ -371,6 +375,49 @@ export async function enqueueProjectCinemaRender(
   }
 
   const jobId = uuidv4()
+  const totalDuration = timeline.totalDuration
+  const estimatedRenderTime = 15 + totalDuration * 0.5
+  const effectiveResolution = input.resolution || '4K'
+
+  // Meter Cloud Run FFmpeg render atomically (reserve → trigger → capture/release)
+  const userTier = await resolveActiveUserTier(input.userId)
+  const renderQuote = quoteCloudRunRenderCredits({
+    durationSeconds: totalDuration,
+    resolution: effectiveResolution,
+    tierName: userTier,
+  })
+  let renderHoldId: string | null = null
+  if (input.userId && renderQuote.credits > 0 && !process.env.VITEST) {
+    try {
+      const reservation = await CreditService.reserveCredits({
+        userId: input.userId,
+        amount: renderQuote.credits,
+        idempotencyKey: `cloud_run_project_render:${jobId}`,
+        reason: 'ai_usage',
+        provider: 'cloud_run',
+        operation: renderQuote.operation,
+        projectId: input.projectId,
+        ref: input.projectId,
+        ttlSeconds: 900,
+        meta: {
+          jobId,
+          resolution: effectiveResolution,
+          durationSeconds: totalDuration,
+          language: input.language || 'en',
+        },
+      })
+      renderHoldId = reservation.holdId
+    } catch (creditErr: any) {
+      return {
+        ok: false,
+        statusCode: 402,
+        code: 'INSUFFICIENT_CREDITS',
+        error: `Insufficient credits for ${effectiveResolution} Cloud Run render (requires ${renderQuote.credits} credits)`,
+        details: creditErr instanceof Error ? creditErr.message : String(creditErr),
+      }
+    }
+  }
+
   const audioUrls = timeline.audioClips.map((c) => c.url).filter(Boolean)
   const sourceHash = calculateSourceHash(
     timeline.segments.map((s) => ({
@@ -383,10 +430,21 @@ export async function enqueueProjectCinemaRender(
   )
 
   const jobSpec = buildProjectCinemaJobSpec(jobId, input, timeline)
-  const specPath = await uploadJobSpec(jobSpec)
-
-  const totalDuration = timeline.totalDuration
-  const estimatedRenderTime = 15 + totalDuration * 0.5
+  let specPath: string
+  try {
+    specPath = await uploadJobSpec(jobSpec)
+  } catch (uploadError) {
+    if (renderHoldId) {
+      await CreditService.releaseHold({ holdId: renderHoldId, reason: 'spec_upload_failed' }).catch(() => {})
+    }
+    return {
+      ok: false,
+      statusCode: 500,
+      code: 'SPEC_UPLOAD_FAILED',
+      error: 'Failed to upload render job specification',
+      details: String(uploadError),
+    }
+  }
 
   try {
     await RenderJob.create({
@@ -395,7 +453,7 @@ export async function enqueueProjectCinemaRender(
       user_id: input.userId,
       status: 'QUEUED',
       progress: 0,
-      resolution: input.resolution || '4K',
+      resolution: effectiveResolution,
       language: input.language || 'en',
       include_subtitles: input.settings?.includeSubtitles ?? false,
       render_type: 'project_animatic',
@@ -409,6 +467,9 @@ export async function enqueueProjectCinemaRender(
   try {
     await triggerCloudRunJob(jobId, specPath)
   } catch (triggerError) {
+    if (renderHoldId) {
+      await CreditService.releaseHold({ holdId: renderHoldId, reason: 'trigger_failed' }).catch(() => {})
+    }
     await RenderJob.update(
       { status: 'FAILED', error: String(triggerError) },
       { where: { id: jobId } }
@@ -422,6 +483,24 @@ export async function enqueueProjectCinemaRender(
     }
   }
 
+  if (renderHoldId) {
+    await CreditService.captureHold({
+      holdId: renderHoldId,
+      finalAmount: renderQuote.credits,
+      reason: 'ai_usage',
+      ref: input.projectId,
+      meta: {
+        operation: renderQuote.operation,
+        jobId,
+        resolution: effectiveResolution,
+        durationSeconds: totalDuration,
+        cogsUsd: renderQuote.cogsUsd,
+      },
+    }).catch((capErr: unknown) => {
+      console.error('[ExpressCinemaPipeline] Failed to capture render credit hold:', capErr)
+    })
+  }
+
   return {
     ok: true,
     jobId,
@@ -429,7 +508,8 @@ export async function enqueueProjectCinemaRender(
     estimatedDuration: totalDuration,
     estimatedRenderTime,
     sourceHash,
-    resolution: input.resolution || '4K',
+    resolution: effectiveResolution,
+    creditsCharged: renderQuote.credits,
   }
 }
 

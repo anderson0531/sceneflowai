@@ -55,8 +55,12 @@ describe('Track A — Nano Banana 3 direct default promotion & instant rollback'
     delete process.env.VERTEX_GEMINI_IMAGE_PRO_MODEL
     expect(resolveDesignerGeminiImageModel()).toBe(GEMINI_IMAGE_MODELS.nanoBanana3)
     expect(getImagenModel('standard')).toBe(GEMINI_IMAGE_MODELS.nanoBanana3)
-    expect(getImagenModel('fast')).toBe(GEMINI_IMAGE_MODELS.flash)
+    expect(getImagenModel('fast')).toBe(GEMINI_IMAGE_MODELS.nanoBanana3)
     expect(isDesignerGeminiImageModel(GEMINI_IMAGE_MODELS.nanoBanana3)).toBe(true)
+
+    process.env.VERTEX_GEMINI_IMAGE_DRAFT_MODEL = GEMINI_IMAGE_MODELS.flash
+    expect(getImagenModel('fast')).toBe(GEMINI_IMAGE_MODELS.flash)
+    delete process.env.VERTEX_GEMINI_IMAGE_DRAFT_MODEL
 
     process.env.VERTEX_GEMINI_IMAGE_PRO_MODEL = GEMINI_IMAGE_MODELS.pro
     expect(resolveDesignerGeminiImageModel()).toBe(GEMINI_IMAGE_MODELS.pro)

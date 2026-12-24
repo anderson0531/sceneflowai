@@ -1,20 +1,33 @@
 /**
  * Provider-cost quote for SceneFlow credits.
  *
- * Face value is $0.01 per credit. Studio is $599 / 45,000 credits ($0.013311
- * per credit), aligned with `src/lib/billing/tierCatalog.ts`.
+ * Face value is $0.01 per credit. Worst-case net cash received per credit on
+ * undiscounted $0.01/cr subscriber wholesale top-ups after international Whop
+ * MoR fees (5.4% + $0.30) is ~$0.00945/cr.
  *
  * credits = max(ceil(providerUsd * markup / 0.01), ceil(providerUsd / STUDIO_CASH_PER_CREDIT_USD))
- * Default markup is 2.0 (100% above list cost at face value).
+ * Default retail markup is 2.0 (Explorer / PAYG fallback); active monthly
+ * subscribers receive unbundled wholesale multipliers (1.40× Express, 1.35×
+ * Creator Studio & Operator Pro, 1.30× Agency Scale) via `tierName`.
  *
  * Live charges prefer a published credit_pricing row. These seeds are the
  * fallback when that table is empty or unreachable.
  */
 
+import { getTierByokFeePercent, getTierComputeMarkup } from '@/lib/billing/tierCatalog'
+
 export const DEFAULT_MARKUP = 2.0
 export const CREDIT_FACE_USD = 0.01
-export const STUDIO_CASH_PER_CREDIT_USD = 599 / 45000 // $0.013311/cr (Studio $599 / 45,000 cr)
+/**
+ * Worst-case net cash received per credit after ~5.4% international Whop MoR fees
+ * on $0.01/cr wholesale top-up packs (replaces legacy 599/45000 = $0.013311 bug
+ * which failed to protect bulk/annual credits).
+ */
+export const WORST_CASE_NET_CASH_PER_CREDIT_USD = 0.00945
+export const STUDIO_CASH_PER_CREDIT_USD = WORST_CASE_NET_CASH_PER_CREDIT_USD
 export const REFERENCE_IMAGE_ADDON_CREDITS = 5
+/** Sync Nano Banana 3 input reference image token COGS (1,120 tok @ $1.50/1M = $0.00168/ref). */
+export const NANO_BANANA_REF_INPUT_USD_PER_IMAGE = 0.00168
 
 export const OMNI_MODEL_ID = 'gemini-omni-1.2-flash'
 export const VEO_FAST_MODEL_ID = 'veo-3.1-fast-generate-001'
@@ -49,6 +62,8 @@ export interface SeededProviderRate {
     | 'audio_tts'
     | 'audio_sfx'
     | 'audio_music'
+    | 'video_render'
+    | 'text_generation'
   model: string
   resolution: VideoResolution | null
   audio: boolean | null
@@ -455,6 +470,54 @@ export const SEEDED_PROVIDER_RATES: SeededProviderRate[] = [
     sourceUrl: ELEVENLABS_PRICING_SOURCE_URL,
     notes: 'ElevenLabs Text-to-Music API (~$0.15/minute / 900 EL credits/min).',
   },
+  {
+    operation: 'cloud_run_render_1080p',
+    provider: 'google_vertex',
+    category: 'video_render',
+    model: 'cloud-run-ffmpeg-1080p',
+    resolution: '1080p',
+    audio: true,
+    metric: 'per_minute',
+    usdPerUnit: 0.025,
+    sourceUrl: OMNI_PRICING_SOURCE_URL,
+    notes: 'Cloud Run FFmpeg 720p/1080p animatic/express render (~$0.025/min compute + GCS egress).',
+  },
+  {
+    operation: 'cloud_run_render_4k',
+    provider: 'google_vertex',
+    category: 'video_render',
+    model: 'cloud-run-ffmpeg-4k',
+    resolution: '4k',
+    audio: true,
+    metric: 'per_minute',
+    usdPerUnit: 0.04,
+    sourceUrl: OMNI_PRICING_SOURCE_URL,
+    notes: 'Cloud Run FFmpeg 4K UHD Express Cinema render (~$0.04/min compute + 4K MP4 egress).',
+  },
+  {
+    operation: 'script_generation_scene',
+    provider: 'google_vertex',
+    category: 'text_generation',
+    model: 'gemini-4-neon',
+    resolution: null,
+    audio: null,
+    metric: 'per_clip',
+    usdPerUnit: 0.095,
+    sourceUrl: OMNI_PRICING_SOURCE_URL,
+    notes: 'Gemini 4 Neon longform script generation (~$0.095/scene avg; $2.38 COGS per 25-scene / 60-min feature).',
+  },
+  {
+    operation: 'audience_resonance_chunk',
+    provider: 'google_vertex',
+    category: 'text_generation',
+    model: 'gemini-4-hydrogen',
+    resolution: null,
+    audio: null,
+    metric: 'per_clip',
+    usdPerUnit: 0.06,
+    sourceUrl: OMNI_PRICING_SOURCE_URL,
+    notes: 'Audience Resonance analysis chunk (Gemini 4 Hydrogen chunk pass + Gemini 4 Neon synthesis).',
+  },
 ]
 
 const RATE_BY_OPERATION = new Map(SEEDED_PROVIDER_RATES.map((rate) => [rate.operation, rate]))
@@ -574,6 +637,10 @@ export interface QuoteGenerationInput {
   rateCard?: RateCardMap
   /** Direct operation key override (e.g., `veo_lite_sfx`, `lyria_music`, `gemini_tts`). */
   operationOverride?: string
+  /** Optional subscriber billing tier (`express`, `starter`, `pro`, `studio`, etc.) to apply unbundled wholesale compute markup. */
+  tierName?: string | null
+  /** Explicit compute markup multiplier override (takes precedence over `tierName` and `DEFAULT_MARKUP`). */
+  markupOverride?: number
 }
 
 export interface GenerationQuote {
@@ -727,13 +794,36 @@ export function quoteGenerationCredits(input: QuoteGenerationInput): GenerationQ
   const seed = getSeededRate(operation) ?? getSeededRate('gemini_still')!
   const appliedRate = input.rate ?? input.rateCard?.[operation]
   const usdPerUnit = appliedRate?.usdPerUnit ?? seed.usdPerUnit
-  const markup = appliedRate?.markup ?? DEFAULT_MARKUP
+  const baseMarkup = appliedRate?.markup ?? DEFAULT_MARKUP
+  const tierMarkup =
+    typeof input.markupOverride === 'number' && input.markupOverride > 0
+      ? input.markupOverride
+      : input.tierName
+        ? getTierComputeMarkup(input.tierName)
+        : undefined
+  // When a subscriber tier (or explicit markupOverride) is specified, scale proportionally
+  // relative to the default 2.0× retail rate so wholesale tiers (1.30×–1.40×) get their
+  // exact unbundled discount even when an admin rate card publishes updated provider USD.
+  const markup =
+    tierMarkup !== undefined
+      ? appliedRate?.markup && appliedRate.markup !== DEFAULT_MARKUP
+        ? Math.min(appliedRate.markup, tierMarkup)
+        : tierMarkup
+      : baseMarkup
   const units = hasExplicitOp
     ? Math.max(0.001, input.units ?? 1)
     : imageLike
       ? Math.max(1, input.imageCount ?? 1)
       : Math.max(1, input.durationSeconds ?? 10)
-  const providerUsd = usdPerUnit * units
+  const isNanoBananaStill =
+    imageLike &&
+    (operation.startsWith('gemini_nano_banana_still') ||
+      (input.model || '').toLowerCase().includes('nano-banana'))
+  const imageRefTokenUsd =
+    isNanoBananaStill && (input.referenceImageCount ?? 0) > 0
+      ? Math.max(0, input.referenceImageCount ?? 0) * NANO_BANANA_REF_INPUT_USD_PER_IMAGE * units
+      : 0
+  const providerUsd = usdPerUnit * units + imageRefTokenUsd
   let standardCredits = creditsForProviderUsd(
     providerUsd,
     markup,
@@ -748,8 +838,9 @@ export function quoteGenerationCredits(input: QuoteGenerationInput): GenerationQ
   standardCredits += referenceImageCount * REFERENCE_IMAGE_ADDON_CREDITS
 
   const byok = Boolean(input.userKeyUsed) && isByokMediaKind(input.kind)
+  const byokFeePercent = getTierByokFeePercent(input.tierName)
   const credits = byok
-    ? Math.max(1, Math.ceil(standardCredits * 0.2))
+    ? Math.max(1, Math.ceil(standardCredits * byokFeePercent))
     : standardCredits
   const cogsUsd = byok ? 0 : providerUsd
   const margins = marginPercents(credits, cogsUsd)
@@ -789,6 +880,8 @@ export function quoteOperationFromRateCard(args: {
   floorCredits?: number
   userKeyUsed?: boolean
   kind?: QuoteKind
+  tierName?: string | null
+  markupOverride?: number
 }): GenerationQuote {
   const seed = getSeededRate(args.operation)
   const inferredKind: QuoteKind =
@@ -806,6 +899,82 @@ export function quoteOperationFromRateCard(args: {
     rateCard: args.rateCard,
     floorCredits: args.floorCredits,
     userKeyUsed: args.userKeyUsed,
+    tierName: args.tierName,
+    markupOverride: args.markupOverride,
+  })
+}
+
+/**
+ * Canonical Cloud Run FFmpeg render credit quote (shared by export routes & calculators).
+ * - 4K: ~$0.04/min COGS → 8 cr/min retail (2.0×), ~6 cr/min wholesale (1.35×), min 10 cr
+ * - 720p/1080p: ~$0.025/min COGS → 5 cr/min retail (2.0×), ~4 cr/min wholesale (1.35×), min 5 cr
+ */
+export function quoteCloudRunRenderCredits(args: {
+  durationSeconds: number
+  resolution?: '720p' | '1080p' | '4K' | string | null
+  tierName?: string | null
+  rateCard?: RateCardMap
+}): GenerationQuote {
+  const is4k = String(args.resolution || '').toLowerCase() === '4k'
+  const minutes = Math.max(1, Math.ceil(Math.max(1, args.durationSeconds) / 60))
+  const operation = is4k ? 'cloud_run_render_4k' : 'cloud_run_render_1080p'
+  const minFloor = is4k ? 10 : 5
+  return quoteOperationFromRateCard({
+    operation,
+    units: minutes,
+    kind: 'other',
+    tierName: args.tierName,
+    rateCard: args.rateCard,
+    floorCredits: minFloor,
+  })
+}
+
+/**
+ * Canonical longform script generation quote (Gemini 4 Neon, ~$0.095/scene COGS).
+ * Scales cleanly with scene count so 25-scene / 60-min scripts ($2.38 COGS) are always
+ * margin-positive (~380–475 cr retail, ~321 cr wholesale @ 1.35×), floor 35 cr.
+ */
+export function quoteScriptGenerationCredits(args: {
+  sceneCount: number
+  tierName?: string | null
+  rateCard?: RateCardMap
+}): GenerationQuote {
+  const scenes = Math.max(1, Math.round(args.sceneCount))
+  return quoteOperationFromRateCard({
+    operation: 'script_generation_scene',
+    units: scenes,
+    kind: 'other',
+    tierName: args.tierName,
+    rateCard: args.rateCard,
+    floorCredits: 35,
+  })
+}
+
+/**
+ * Canonical Audience Resonance analysis quote (Gemini 4 Hydrogen chunks + Gemini 4 Neon synthesis).
+ * Scales with chunk count (floor 25 cr for short scripts; ~75–100 cr for 25-scene features).
+ */
+export function quoteAudienceResonanceCredits(args: {
+  sceneCount: number
+  chunkCount?: number
+  tierName?: string | null
+  rateCard?: RateCardMap
+}): GenerationQuote {
+  const chunks = Math.max(
+    1,
+    args.chunkCount && args.chunkCount > 0
+      ? Math.round(args.chunkCount)
+      : Math.ceil(Math.max(1, args.sceneCount) / 4)
+  )
+  // Include 1 synthesis pass equivalent in units
+  const units = chunks + 1
+  return quoteOperationFromRateCard({
+    operation: 'audience_resonance_chunk',
+    units,
+    kind: 'other',
+    tierName: args.tierName,
+    rateCard: args.rateCard,
+    floorCredits: 25,
   })
 }
 

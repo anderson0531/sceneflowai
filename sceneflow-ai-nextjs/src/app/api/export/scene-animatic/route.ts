@@ -29,6 +29,9 @@ import type {
 import { calculateSourceHash } from '@/types/productionStreams'
 import { rectToRenderKenBurns, resolveBeatKenBurnsSettings } from '@/lib/storyboard/kenBurnsFrame'
 import type { BeatKenBurnsSettings } from '@/lib/storyboard/kenBurnsFrame'
+import { CreditService } from '@/services/CreditService'
+import { quoteCloudRunRenderCredits } from '@/lib/credits/quoteGenerationCredits'
+import { resolveActiveUserTier } from '@/lib/credits/resolveUserTier'
 
 // ============================================================================
 // Types
@@ -243,18 +246,66 @@ export async function POST(request: NextRequest) {
     console.log(`[Scene Animatic] Segments: ${body.segments.length}, Audio clips: ${body.audioClips.length}`)
     console.log(`[Scene Animatic] Settings: ${JSON.stringify(body.settings)}`)
 
+    // Calculate estimated duration (animatic is fast: ~1:1 ratio)
+    const totalDuration = body.segments.reduce((max, seg) =>
+      Math.max(max, seg.startTime + seg.duration), 0
+    )
+    const estimatedRenderTime = 10 + (totalDuration * 0.5) // 10s overhead + 0.5x duration
+
+    // Meter Cloud Run FFmpeg render atomically (reserve → trigger → capture/release)
+    const userTier = await resolveActiveUserTier(userId)
+    const renderQuote = quoteCloudRunRenderCredits({
+      durationSeconds: totalDuration,
+      resolution: body.resolution || '1080p',
+      tierName: userTier,
+    })
+    let renderHoldId: string | null = null
+    if (userId && renderQuote.credits > 0 && !process.env.VITEST) {
+      try {
+        const reservation = await CreditService.reserveCredits({
+          userId,
+          amount: renderQuote.credits,
+          idempotencyKey: `cloud_run_scene_render:${jobId}`,
+          reason: 'ai_usage',
+          provider: 'cloud_run',
+          operation: renderQuote.operation,
+          projectId: body.projectId,
+          ref: body.projectId,
+          ttlSeconds: 900,
+          meta: {
+            jobId,
+            sceneId: body.sceneId,
+            resolution: body.resolution,
+            durationSeconds: totalDuration,
+          },
+        })
+        renderHoldId = reservation.holdId
+      } catch (creditErr: any) {
+        return NextResponse.json(
+          {
+            error: `Insufficient credits for ${body.resolution} scene render (requires ${renderQuote.credits} credits)`,
+            code: 'INSUFFICIENT_CREDITS',
+            required: renderQuote.credits,
+          },
+          { status: 402 }
+        )
+      }
+    }
+
     // Build job spec
     const jobSpec = buildSceneAnimaticJobSpec(jobId, body)
 
     // Upload job spec to GCS
-    const specPath = await uploadJobSpec(jobSpec)
-    console.log(`[Scene Animatic] Job spec uploaded to: ${specPath}`)
-
-    // Calculate estimated duration (animatic is fast: ~1:1 ratio)
-    const totalDuration = body.segments.reduce((max, seg) => 
-      Math.max(max, seg.startTime + seg.duration), 0
-    )
-    const estimatedRenderTime = 10 + (totalDuration * 0.5) // 10s overhead + 0.5x duration
+    let specPath: string
+    try {
+      specPath = await uploadJobSpec(jobSpec)
+      console.log(`[Scene Animatic] Job spec uploaded to: ${specPath}`)
+    } catch (uploadError) {
+      if (renderHoldId) {
+        await CreditService.releaseHold({ holdId: renderHoldId, reason: 'spec_upload_failed' }).catch(() => {})
+      }
+      throw uploadError
+    }
 
     // Create RenderJob record in database
     try {
@@ -309,20 +360,42 @@ export async function POST(request: NextRequest) {
       console.log(`[Scene Animatic] Cloud Run job triggered: ${jobId}`)
     } catch (triggerError) {
       console.error(`[Scene Animatic] Failed to trigger Cloud Run job:`, triggerError)
-      
+      if (renderHoldId) {
+        await CreditService.releaseHold({ holdId: renderHoldId, reason: 'trigger_failed' }).catch(() => {})
+      }
+
       // Update job status to failed
       await RenderJob.update(
         { status: 'FAILED', error: String(triggerError) },
         { where: { id: jobId } }
       )
-      
+
       return NextResponse.json(
-        { 
+        {
           error: 'Failed to start render job',
           details: String(triggerError)
         },
         { status: 500 }
       )
+    }
+
+    if (renderHoldId) {
+      await CreditService.captureHold({
+        holdId: renderHoldId,
+        finalAmount: renderQuote.credits,
+        reason: 'ai_usage',
+        ref: body.projectId,
+        meta: {
+          operation: renderQuote.operation,
+          jobId,
+          sceneId: body.sceneId,
+          resolution: body.resolution,
+          durationSeconds: totalDuration,
+          cogsUsd: renderQuote.cogsUsd,
+        },
+      }).catch((capErr: unknown) => {
+        console.error('[Scene Animatic] Failed to capture render credit hold:', capErr)
+      })
     }
 
     // Return success response

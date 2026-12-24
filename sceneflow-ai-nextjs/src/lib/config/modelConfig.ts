@@ -264,6 +264,19 @@ export const GEMINI_IMAGE_MODELS = {
 } as const;
 
 /**
+ * Active draft/eco Gemini image model — defaults to Nano Banana 3 (`gemini-nano-banana-3`)
+ * at 1K (`$0.0336/image`, 50% cheaper than legacy `gemini-3.1-flash-image` at `$0.067/image`
+ * with superior identity-reference adherence and fewer false-positive safety blocks).
+ * Set `VERTEX_GEMINI_IMAGE_DRAFT_MODEL=gemini-3.1-flash-image` for instant zero-code rollback.
+ * Safe in client components.
+ */
+export function resolveDraftGeminiImageModel(): string {
+  const override =
+    typeof process !== 'undefined' ? process.env?.VERTEX_GEMINI_IMAGE_DRAFT_MODEL?.trim() : '';
+  return override || GEMINI_IMAGE_MODELS.nanoBanana3;
+}
+
+/**
  * Active designer/Final Gemini image model — defaults to Nano Banana 3 (`gemini-nano-banana-3`)
  * for superior multi-reference continuity, spatial reasoning, and configurable `thinkingLevel`.
  * Set `VERTEX_GEMINI_IMAGE_PRO_MODEL=gemini-3-pro-image` for instant zero-code rollback.
@@ -356,7 +369,7 @@ export function getImagenModel(
   hasReferenceImages: boolean = false
 ): string {
   return geminiImageTierForQuality(quality, hasReferenceImages) === 'eco'
-    ? GEMINI_IMAGE_MODELS.flash
+    ? resolveDraftGeminiImageModel()
     : resolveDesignerGeminiImageModel();
 }
 

@@ -3,6 +3,9 @@ import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
 import { resolveRequestStoryLocale } from '@/i18n/server/requestLocale'
 import { buildProperNounGlossary, localeDirective } from '@/lib/prompts/localeDirective'
+import { CreditService } from '@/services/CreditService'
+import { quoteScriptGenerationCredits } from '@/lib/credits/quoteGenerationCredits'
+import { resolveActiveUserTier } from '@/lib/credits/resolveUserTier'
 
 export const runtime = 'nodejs'
 export const maxDuration = 300
@@ -118,6 +121,22 @@ export async function POST(req: NextRequest) {
     const body = await req.json().catch(()=>({}))
     const scenes: SceneIn[] = Array.isArray(body?.scenes) ? body.scenes : []
     if (!scenes.length) return new Response('scenes[] required', { status: 400 })
+
+    const userId = (session as any)?.user?.id || (session as any)?.user?.email
+    const userTier = userId ? await resolveActiveUserTier(userId) : null
+    const scriptQuote = quoteScriptGenerationCredits({
+      sceneCount: scenes.length,
+      tierName: userTier,
+    })
+    if (userId) {
+      const hasCredits = await CreditService.ensureCredits(userId, scriptQuote.credits)
+      if (!hasCredits) {
+        return new Response(
+          JSON.stringify({ success: false, error: 'Insufficient credits for batch script generation', required: scriptQuote.credits }),
+          { status: 402, headers: { 'Content-Type': 'application/json' } }
+        )
+      }
+    }
     const title = clean(body?.title || '')
     const episode = clean(body?.episode || '')
     const treatment = body?.treatment || {}
@@ -172,6 +191,13 @@ export async function POST(req: NextRequest) {
     }
 
     const out = outParts.join('\n\n')
+    if (userId && out) {
+      await CreditService.charge(userId, scriptQuote.credits, 'ai_usage', body?.projectId || null, {
+        operation: 'generate_script_batch',
+        sceneCount: scenes.length,
+        providerUsd: scriptQuote.providerUsd,
+      }).catch((err: unknown) => console.warn('[generate/script-batch] Credit charge failed:', err))
+    }
     return new Response(out, { status: 200, headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' } })
   } catch (e: any) {
     return new Response(`Batch script failed: ${e?.message || 'unknown'}`, { status: 500 })

@@ -246,15 +246,15 @@ export function VideoServicesSpotlightSection() {
           </div>
         </motion.div>
 
-        {/* Exposed Mobile 3-Rung Example Client Fee Ladder (clearly firewalled from SceneFlow SaaS $149/$599 plans) */}
+        {/* Exposed Mobile 3-Rung Example Client Fee Ladder (clearly firewalled from SceneFlow SaaS $149/$499 plans) */}
         <div
           data-testid="vsp-mobile-offer-ladder-strip"
           className="mb-3 grid grid-cols-3 gap-2 md:hidden"
         >
           {[
             { price: '$49', label: trX('mobileStrip.blueprint', 'Blueprint'), margin: '~92%' },
-            { price: '$129', label: trX('mobileStrip.express4k', 'Storyboard MP4 / Express'), margin: '~85%' },
-            { price: '$750', label: trX('mobileStrip.fullMotion', 'Full Motion 4K'), margin: '~83%' },
+            { price: '$149', label: trX('mobileStrip.express4k', '10–15m Express 4K'), margin: '~89%' },
+            { price: '$699', label: trX('mobileStrip.fullMotion', 'Hybrid 4K Feature'), margin: '~86%' },
           ].map((item) => (
             <div
               key={item.price}
@@ -271,11 +271,11 @@ export function VideoServicesSpotlightSection() {
           ))}
         </div>
 
-        {/* Concrete Example Client Retail Offer Ladder ($49 / $129 / $750) Firewalled From SceneFlow SaaS Pricing */}
+        {/* Concrete Example Client Retail Offer Ladder ($49 / $149 / $699) Firewalled From SceneFlow SaaS Pricing */}
         <MobileDisclosure
-          title={trX('ladderDisclosureTitle', 'Example Client Offer Ladder ($49 / $129 / $750 You Set) & Margin Math')}
-          subtitle={trX('ladderDisclosureSubtitle', '83%–92% net margin · 0% SceneFlow rev share · vs. $149/mo Pro & $599/mo Scale platform cost')}
-          badge="83–92%"
+          title={trX('ladderDisclosureTitle', 'Example Client Offer Ladder ($49 / $149 / $699 You Set) & Margin Math')}
+          subtitle={trX('ladderDisclosureSubtitle', '86%–92% pre-labor margin · 0% SceneFlow rev share · vs. $149/mo Pro & $499/mo Scale platform cost')}
+          badge="86–92%"
           icon={<DollarSign className="h-4 w-4 text-emerald-300" aria-hidden />}
           locale={locale}
           accent="emerald"
@@ -289,10 +289,10 @@ export function VideoServicesSpotlightSection() {
           <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
             <div>
               <p className="!mb-0 text-[11px] font-bold uppercase tracking-[0.16em] text-emerald-300">
-                {trX('ladderEyebrow', 'Example Client Fees You Set ($49 / $129 / $750) · Separate From SceneFlow SaaS Pricing')}
+                {trX('ladderEyebrow', 'Example Client Fees You Set ($49 / $149 / $699) · Separate From SceneFlow SaaS Pricing')}
               </p>
               <h3 className="mt-1 text-base sm:text-xl font-bold text-white">
-                {trX('ladderTitle', 'Keep 83%–92% Net Margin From Automated Blueprints to Quote-Gated 4K Productions')}
+                {trX('ladderTitle', 'Keep 86%–92% Pre-Labor Margin From Automated Blueprints to Quote-Gated 4K Productions')}
               </h3>
             </div>
             <div className="flex flex-wrap items-center gap-2">
@@ -303,7 +303,7 @@ export function VideoServicesSpotlightSection() {
                 href="#credit-pricing"
                 className="inline-flex items-center gap-1 rounded-md border border-indigo-400/35 bg-indigo-500/15 px-2.5 py-1 text-[11px] font-semibold text-indigo-200 transition-colors hover:bg-indigo-500/25 hover:text-white"
               >
-                <span>{trX('creditTiersLink', 'SceneFlow Platform Plans ($149 Pro · $599 Scale) →')}</span>
+                <span>{trX('creditTiersLink', 'SceneFlow Platform Plans ($149 Pro · $499 Scale) →')}</span>
               </a>
             </div>
           </div>
@@ -325,29 +325,29 @@ export function VideoServicesSpotlightSection() {
               },
               {
                 idx: 1,
-                price: '$129',
-                offer: '1080p Storyboard MP4 / Express 4K Cut',
+                price: '$149',
+                offer: 'Express 4K Milestone Tribute (10–15 min)',
                 badge: 'Example Client Fee · Same-Day Deliverable',
-                compute: '~$7 compute',
-                pm: '~15 min PM (~$12)',
-                profit: '+$110 net profit',
-                margin: '~85% margin',
+                compute: '~$17 compute',
+                pm: '~1 hr PM (~$35)',
+                profit: '+$97 net profit',
+                margin: '~89% pre-labor',
                 detail:
-                  'Provider-configurable standalone 1080p Storyboard MP4 for quick events—or quote-approved Express 4K stills, cloned voiceover & score ready the same day.',
+                  'Same-Day 10–15 min Express 4K Tribute (~110 directed frames), cloned voiceover & score ready in 2–4 hours — or step up to a 30–60 min Feature Memoir ($299–$399 · $32–$51 compute).',
                 highlight: true,
                 showcaseCta: true,
               },
               {
                 idx: 2,
-                price: '$750',
-                offer: 'Quote-Gated Full-Motion 4K Production',
+                price: '$699',
+                offer: 'Hybrid Full-Motion 4K Documentary (30–50 min)',
                 badge: 'Example Client Fee · Flagship Package',
-                compute: '~$38 compute',
-                pm: '~90 min PM (~$88)',
-                profit: '+$624 net profit',
-                margin: '~83% margin',
+                compute: '~$98 compute',
+                pm: '~3 hrs PM (~$105)',
+                profit: '+$496 net profit',
+                margin: '~86% pre-labor',
                 detail:
-                  'You review the Blueprint, set client price & hard credit caps, then run parallel Production Agents, FlowDirector QA, Screening Room signoff & 70+ language dubs.',
+                  '15% Full-Motion Omni hero scenes + 85% Smart 4K Express, client credit caps, FlowDirector QA, Screening Room signoff & 70+ language dubs.',
                 highlight: false,
               },
             ].map((tier) => (
@@ -409,7 +409,7 @@ export function VideoServicesSpotlightSection() {
             ))}
           </div>
 
-          {/* Explicit SceneFlow Platform Input Cost ($149/mo Pro · $599/mo Scale) vs. Example Client Fees */}
+          {/* Explicit SceneFlow Platform Input Cost ($149/mo Pro · $499/mo Scale) vs. Example Client Fees */}
           <div
             data-testid="vsp-tier-credit-fee-math"
             className="mt-4 grid grid-cols-1 gap-3 md:grid-cols-2 border-t border-white/10 pt-4"
@@ -417,29 +417,29 @@ export function VideoServicesSpotlightSection() {
             <div className="rounded-xl border border-emerald-400/25 bg-slate-950/85 p-3.5 sm:p-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="text-xs font-bold text-white">
-                  {trX('proMath.title', 'Platform Cost: $149/mo Operator Pro · 10,000 cr/mo')}
+                  {trX('proMath.title', 'Platform Cost: $149/mo Operator Pro · 3,500 cr/mo')}
                 </span>
                 <span className="rounded-md bg-emerald-500/15 border border-emerald-400/30 px-2 py-0.5 font-mono text-[10px] font-semibold text-emerald-200">
-                  {trX('proMath.badge', '$0.0100/cr Bulk Pack Unlocked')}
+                  {trX('proMath.badge', '1.35× Wholesale Compute + $0.01/cr Top-Ups')}
                 </span>
               </div>
               <ul className="mt-2 space-y-1.5 text-[11px] leading-snug text-slate-300">
                 <li>
                   <strong className="text-emerald-300">
-                    {trX('proMath.item1Lead', 'Storyboard MP4 / Express 4K Cut:')}
+                    {trX('proMath.item1Lead', '10–15 Min Tribute ($149) · 30–60 Min Feature ($299–$399):')}
                   </strong>{' '}
                   {trX(
                     'proMath.item1Body',
-                    '~700 cr (~$7 credit cost) + ~15 min PM → $129 example client fee = +$110 net (~85% margin). Included 10,000 cr/mo covers ~14 orders ($1,806 gross/mo).'
+                    '~$17 compute on a $149 10–15 min Tribute (~89% pre-labor margin) or $32–$51 compute on a $299–$399 30–60 min Feature (~87%–89% pre-labor margin).'
                   )}
                 </li>
                 <li>
                   <strong className="text-cyan-300">
-                    {trX('proMath.item2Lead', 'Quote-Gated Full-Motion 4K Film:')}
+                    {trX('proMath.item2Lead', 'Hybrid Full-Motion 4K Documentary ($699):')}
                   </strong>{' '}
                   {trX(
                     'proMath.item2Body',
-                    '~3,800 cr (~$38 credit cost) + ~90 min PM → $750 example client fee = +$624 net (~83% margin). Client Order #1 pays for Operator Pro 4× over.'
+                    '~$98 compute (15% Omni + 85% Smart 4K) + ~3 hrs PM → $699 example client fee = +$496 net (~86% pre-labor margin). Order #1 covers Operator Pro 3× over.'
                   )}
                 </li>
               </ul>
@@ -448,20 +448,20 @@ export function VideoServicesSpotlightSection() {
             <div className="rounded-xl border border-cyan-400/25 bg-slate-950/85 p-3.5 sm:p-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="text-xs font-bold text-white">
-                  {trX('scaleMath.title', 'Platform Cost: $599/mo Agency Scale · 45,000 cr/mo')}
+                  {trX('scaleMath.title', 'Platform Cost: $499/mo Agency Scale · 12,000 cr/mo')}
                 </span>
                 <span className="rounded-md bg-cyan-500/15 border border-cyan-400/30 px-2 py-0.5 font-mono text-[10px] font-semibold text-cyan-200">
-                  {trX('scaleMath.badge', '10 PM Seats · Custom Domain')}
+                  {trX('scaleMath.badge', '1.30× Wholesale · 10 PM Seats · 15% BYOK')}
                 </span>
               </div>
               <ul className="mt-2 space-y-1.5 text-[11px] leading-snug text-slate-300">
                 <li>
                   <strong className="text-emerald-300">
-                    {trX('scaleMath.item1Lead', 'High-Volume Express / Storyboard Slate:')}
+                    {trX('scaleMath.item1Lead', 'High-Volume Express 4K Slate:')}
                   </strong>{' '}
                   {trX(
                     'scaleMath.item1Body',
-                    '45,000 included cr/mo (~$0.0133/cr bundled) fuels ~64 Express orders (~700 cr each) at $129 client fee = $8,256/mo gross on 0% SceneFlow rev share.'
+                    '12,000 starter cr/mo + lowest 1.30× wholesale compute fuels 7+ 10–15 min Tributes ($149) or 3 full 60-min Features ($349) included before $0.01/cr bulk top-ups — 0% rev share.'
                   )}
                 </li>
                 <li>
@@ -470,7 +470,7 @@ export function VideoServicesSpotlightSection() {
                   </strong>{' '}
                   {trX(
                     'scaleMath.item2Body',
-                    '9 Full-Motion 4K films (~34,200 cr @ $750) + 15 Express cuts (~10,500 cr @ $129) = $8,685/mo gross before $250 / 25,000 cr ($0.0100/cr) top-ups.'
+                    'Hybrid Full-Motion 4K Features (~$98 compute @ $699 retail) + 30–60 min Express Features (~$42 compute @ $349) fuel $5K–$10K+/mo gross before $250 / 25,000 cr ($0.0100/cr) bulk top-ups.'
                   )}
                 </li>
               </ul>

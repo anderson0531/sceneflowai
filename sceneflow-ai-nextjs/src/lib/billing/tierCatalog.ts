@@ -12,6 +12,7 @@ import {
 export type BillingTierName =
   | 'explorer'
   | 'hobbyist'
+  | 'express'
   | 'starter'
   | 'pro'
   | 'studio'
@@ -28,13 +29,20 @@ export interface TierDefinition {
   priceUsd: number
   credits: number
   isOneTime: boolean
+  /** Compute multiplier applied over provider COGS for this tier (e.g. 2.0 retail, 1.35 wholesale). */
+  computeMarkup: number
+  /** Platform orchestration fee on BYOK generations (0.20 = 20%, 0.15 = 15% on Agency Scale). */
+  byokFeePercent: number
   whopPlanEnvKey: string
   storageGb: number
   voiceCloneSlots: number
   maxProjects: number
   maxScenesPerProject: number
   collaborationSeats: number
+  /** Max full-motion video generation resolution. */
   maxResolution: '1080p' | '4K' | '4K+'
+  /** Max Express Cinema (stills + Cloud Run Ken Burns) master resolution. */
+  maxExpressResolution: '1080p' | '4K'
   aiModelAccess: 'standard' | 'premium' | 'premium_beta'
   byokAccess: boolean
   processingPriority: 'standard' | 'priority' | 'high'
@@ -53,6 +61,8 @@ export const TIER_CATALOG: Record<BillingTierName, TierDefinition> = {
     priceUsd: 9,
     credits: 750,
     isOneTime: true,
+    computeMarkup: 2.0,
+    byokFeePercent: 0.2,
     whopPlanEnvKey: 'WHOP_PLAN_EXPLORER',
     storageGb: 5,
     voiceCloneSlots: 0,
@@ -60,28 +70,28 @@ export const TIER_CATALOG: Record<BillingTierName, TierDefinition> = {
     maxScenesPerProject: 20,
     collaborationSeats: 0,
     maxResolution: '1080p',
+    maxExpressResolution: '4K',
     aiModelAccess: 'standard',
     byokAccess: false,
     processingPriority: 'standard',
     features: [
-      '750 credits (one-time)',
+      '750 credits (one-time · 2.0× retail rate)',
       EXPLORER_CREDIT_FEATURE_COPY,
       '5 GB trial storage (30 days)',
-      '1080p max resolution',
+      'Smart 4K Express preview & 1080p video',
       'Full platform access',
       'Production Script export (PDF, FDX, Fountain)',
     ],
     marketingDescription:
-      'Turn your idea into a structured Blueprint, cast your characters, and preview your first voiced scene—then subscribe and add credits as you finish your film.',
+      'Turn your idea into a structured Blueprint, cast your characters, and preview your first voiced Smart 4K Express scene—then subscribe to unlock wholesale compute.',
     marketingFeatures: [
       'One-time purchase (30-day Studio Test Flight)',
       EXPLORER_CREDIT_PACK_COPY,
       '5 GB trial storage (30 days — subscribe to retain vault)',
-      'Full studio access + Production Script export (PDF, FDX, Fountain)',
-      'MP4 export (any resolution)',
-      'AI voiceover (70+ languages)',
+      'Smart 4K Express preview + Production Script export (PDF, FDX, Fountain)',
+      'MP4 export & AI voiceover (70+ languages)',
     ],
-    marketingLimitations: ['No recurring credits or Add-On pack access', '30-day asset retention unless subscribed'],
+    marketingLimitations: ['Retail compute rate (2.0× COGS) · no Add-On pack access', '30-day asset retention unless subscribed'],
     whopProductSlug: 'sceneflow-explorer',
   },
   hobbyist: {
@@ -90,119 +100,171 @@ export const TIER_CATALOG: Record<BillingTierName, TierDefinition> = {
     priceUsd: 29,
     credits: 2000,
     isOneTime: true,
+    computeMarkup: 1.8,
+    byokFeePercent: 0.2,
     whopPlanEnvKey: 'WHOP_PLAN_HOBBYIST',
     storageGb: 25,
     voiceCloneSlots: 1,
     maxProjects: 10,
-    maxScenesPerProject: 20,
+    maxScenesPerProject: 30,
     collaborationSeats: 1,
     maxResolution: '1080p',
+    maxExpressResolution: '4K',
     aiModelAccess: 'standard',
     byokAccess: false,
     processingPriority: 'standard',
     features: [
-      '2,000 credits (Pay-As-You-Go · valid 12 months)',
+      '2,000 credits (Pay-As-You-Go · valid 12 months · 1.8× retail rate)',
       ADDON_PACK_SHELF_LIFE_COPY,
       'No monthly subscription — buy credits only when you produce',
       '25 GB Continuity Vault storage (+$15/mo per extra 100 GB)',
-      '1080p max resolution · 1 custom voice clone',
+      'Smart 4K Express unlocked · 1080p full-motion · 1 custom voice clone',
       'Retains Continuity Vault & Screening Room links',
       'Production Script export (PDF, FDX, Fountain)',
       'Email support',
     ],
     marketingDescription:
-      'Track 1 · Creators (Pay-As-You-Go) — produce solo films, trailers, and voiced pre-vis with 2,000 12-month credits and zero monthly commitment',
+      'Track 1 · Creators (Pay-As-You-Go) — produce solo Smart 4K Express films, trailers, and voiced pre-vis with 2,000 12-month credits and zero monthly commitment',
     marketingFeatures: [
       'Pay-As-You-Go pack — no recurring monthly bill',
-      '2,000 usage credits included ($0.0145/cr)',
+      '2,000 usage credits included (1.8× retail compute rate)',
       ADDON_PACK_SHELF_LIFE_COPY,
+      'Smart 4K Express Cinema unlocked (Same-Day 2–4 hr delivery)',
       '25 GB Active Continuity Vault (retains cast, wardrobes & sets)',
       '1 custom voice clone & 70+ language AI dubbing',
-      'Production Script export (PDF, FDX, Fountain) & MP4 export',
-      'Upgrade to Creator Studio ($49/mo) anytime for 4,500 monthly credits',
+      'Upgrade to Creator Express ($29/mo) anytime to unlock 1.40× wholesale compute',
     ],
-    marketingLimitations: ['1 creator seat', 'SceneFlow-branded Screening Room links'],
+    marketingLimitations: ['1 creator seat · retail compute (1.8× COGS)', 'SceneFlow-branded Screening Room links'],
     whopProductSlug: 'sceneflow-hobbyist',
+  },
+  express: {
+    name: 'express',
+    displayName: 'Creator Express',
+    priceUsd: 29,
+    credits: 1000,
+    isOneTime: false,
+    computeMarkup: 1.4,
+    byokFeePercent: 0.2,
+    whopPlanEnvKey: 'WHOP_PLAN_EXPRESS',
+    storageGb: 50,
+    voiceCloneSlots: 2,
+    maxProjects: 15,
+    maxScenesPerProject: 40,
+    collaborationSeats: 1,
+    maxResolution: '1080p',
+    maxExpressResolution: '4K',
+    aiModelAccess: 'standard',
+    byokAccess: false,
+    processingPriority: 'standard',
+    features: [
+      '1,000 starter credits/month ($10 value)',
+      'Wholesale Compute unlocked (1.40× COGS — ~$21 per 15-min Smart 4K episode)',
+      SUBSCRIPTION_CREDIT_EXPIRY_COPY,
+      '50 GB Continuity Vault storage (+$15/mo per extra 100 GB)',
+      'Smart 4K Express + Native 4K Hero Stills + 1080p Hybrid Clips',
+      '2 custom voice clones & 70+ language AI dubbing',
+      'Unlocks $25 (2,500 cr) & $100 (10,000 cr) wholesale Add-On packs ($0.01/cr)',
+      'Email support',
+    ],
+    marketingDescription:
+      'Track 1 · 4K Express Creators — built for weekly YouTube storytellers & documentary channels with 1.40× wholesale compute (~$21/15-min ep, ~$68/50-min doc) and 50 GB Continuity Vault',
+    marketingFeatures: [
+      'Unbundled SaaS + Wholesale Compute (1.40× COGS on all generations)',
+      '1,000 starter credits/month included + $0.01/cr 12-month top-ups',
+      'Smart 4K Express + Native 4K Hero Stills (Same-Day 2–4 hr delivery)',
+      '50 GB Active Continuity Vault for recurring host & character locks',
+      '1080p Documentary Hybrid hero clips & live-action clip mixing',
+      '2 custom voice clones & 70+ language stem-separated dubbing',
+      'Unlocks $25 (2,500 cr) & $100 (10,000 cr) wholesale Add-On packs',
+    ],
+    marketingLimitations: ['1 creator seat', 'Upgrade to Operator Pro for White-Label Client Portals'],
+    whopProductSlug: 'sceneflow-express',
   },
   starter: {
     name: 'starter',
     displayName: 'Creator Studio',
     priceUsd: 49,
-    credits: 4500,
+    credits: 1500,
     isOneTime: false,
+    computeMarkup: 1.35,
+    byokFeePercent: 0.2,
     whopPlanEnvKey: 'WHOP_PLAN_STARTER',
-    storageGb: 50,
-    voiceCloneSlots: 2,
-    maxProjects: 20,
-    maxScenesPerProject: 35,
-    collaborationSeats: 1,
-    maxResolution: '1080p',
-    aiModelAccess: 'standard',
+    storageGb: 100,
+    voiceCloneSlots: 5,
+    maxProjects: 25,
+    maxScenesPerProject: 60,
+    collaborationSeats: 2,
+    maxResolution: '4K',
+    maxExpressResolution: '4K',
+    aiModelAccess: 'premium',
     byokAccess: false,
-    processingPriority: 'standard',
+    processingPriority: 'priority',
     features: [
-      '4,500 credits/month',
+      '1,500 starter credits/month ($15 value)',
+      'Wholesale Compute unlocked (1.35× COGS — ~$65 per 50-min Smart 4K film)',
       SUBSCRIPTION_CREDIT_EXPIRY_COPY,
-      '50 GB Continuity Vault storage (+$15/mo per extra 100 GB)',
-      '1080p max resolution',
-      'Veo 3.1 Fast & Kling access',
-      '2 custom voice clones',
-      'Live-action video clip upload & hybrid mixing',
-      'Unlocks $25 & $100 12-month Add-On credit packs',
-      'Priority email support',
+      '100 GB Continuity Vault storage (+$15/mo per extra 100 GB)',
+      'All 4K Express & Full-Motion Models (Omni, Veo 3.1, Kling)',
+      '5 custom voice clones · 2 creator seats',
+      'Live-action video clip upload & Documentary Hybrid mixing',
+      'Unlocks $25 (2,500 cr) & $100 (10,000 cr) wholesale Add-On packs ($0.01/cr)',
+      'Priority queue & email support',
     ],
     marketingDescription:
-      'Track 1 · Creators (Monthly Studio) — publish serialized chapters, podcasts, and investor pre-vis with 4,500 credits/mo and 50 GB Continuity Vault hosting',
+      'Track 1 · Power Creators & Weekly Channels — lower 1.35× wholesale compute across all 4K Express & Full-Motion models, 100 GB Vault, 5 voice clones, and 2 seats',
     marketingFeatures: [
-      'Everything in Creator Starter (PAYG), plus:',
-      '4,500 credits/month included ($0.0109/cr)',
-      SUBSCRIPTION_CREDIT_EXPIRY_COPY,
-      '50 GB Active Continuity Vault for multi-chapter cast & set locks',
-      'Upload live-action studio clips & mix with AI cinema scenes',
-      'Unlocks $25 & $100 12-month Subscriber Add-On packs',
-      '2 custom voice clones & 70+ language stem-separated dubbing',
+      'Everything in Creator Express, plus:',
+      '1.35× Wholesale Compute (~$20.70/15-min ep · ~$65/50-min Smart 4K film)',
+      '1,500 starter credits/month included + $0.01/cr 12-month top-ups',
+      '100 GB Active Continuity Vault + 2 team seats',
+      'All 4K Express & Full-Motion models (Omni, Veo 3.1, Kling) + Priority Queue',
+      '5 custom voice clones & 70+ language stem-separated dubbing',
       'Priority email support',
     ],
-    marketingLimitations: ['1 creator seat', 'Upgrade to Operator Pro for White-Label Client Portals'],
+    marketingLimitations: ['SceneFlow-branded Screening Room links', 'Upgrade to Operator Pro for White-Label Client Portals'],
     whopProductSlug: 'sceneflow-starter',
   },
   pro: {
     name: 'pro',
     displayName: 'Operator Pro — White-Label Business',
     priceUsd: 149,
-    credits: 10000,
+    credits: 3500,
     isOneTime: false,
+    computeMarkup: 1.35,
+    byokFeePercent: 0.2,
     whopPlanEnvKey: 'WHOP_PLAN_PRO',
     storageGb: 150,
     voiceCloneSlots: 5,
     maxProjects: 50,
-    maxScenesPerProject: 60,
+    maxScenesPerProject: 80,
     collaborationSeats: 3,
     maxResolution: '4K',
+    maxExpressResolution: '4K',
     aiModelAccess: 'premium',
     byokAccess: true,
     processingPriority: 'priority',
     features: [
-      '10,000 credits/month',
+      '3,500 starter credits/month ($35 value)',
+      'Wholesale Compute unlocked (1.35× COGS — ~$17 for 10–15 min Tribute, ~$32–$51 for 30–60 min Feature)',
       SUBSCRIPTION_CREDIT_EXPIRY_COPY,
       '150 GB Client & Continuity Vault storage (up to 25 active client portals)',
-      '4K max resolution (Veo 3.1 Quality)',
+      '4K Express & 4K Full-Motion (Omni, Veo 3.1 Quality, Kling)',
       '100% White-Label Client Portals (Intake, Blueprint, Continuity & Screening Room)',
       'Mobile Companion PWA for zero-login client photo uploads & voice interviews',
       '5 custom voice clones · 3 team seats',
-      'Unlocks $250 Bulk Add-On Pack ($0.0100/cr) + BYOK support',
+      'Unlocks $250 Bulk Add-On Pack (25,000 cr at $0.0100/cr) + BYOK (20% fee)',
       'Priority processing & support',
     ],
     marketingDescription:
-      'Flagship White-Label Video Service Business — run a high-margin Life Memoir, Real Estate, or Corporate Training studio under your own brand with 150 GB client hosting & 4K AI production',
+      'Flagship White-Label Video Service Business — run a high-margin Memoir, Documentary, Real Estate, or Training studio under your own brand with 1.35× wholesale compute, 150 GB Vault & 25 client portals',
     marketingFeatures: [
       'Everything in Creator Studio, plus:',
-      '10,000 credits/month included + $250 Bulk Pack rate ($0.010/cr)',
+      '3,500 starter credits/mo + 1.35× Wholesale Compute & $250 Bulk Pack ($0.01/cr)',
       SUBSCRIPTION_CREDIT_EXPIRY_COPY,
       '150 GB Active Client & Continuity Vault (25 branded client portals)',
-      '100% White-Label Intake, Blueprint Pass, Continuity & Screening Room',
+      '100% White-Label Intake, $29 Blueprint Pass, Continuity & Screening Room',
       'Mobile Companion PWA + automatic EXIF GPS stripping & consent ledger',
-      'Veo 3.1 Quality (4K), 5 custom voice clones & BYOK orchestration',
+      '4K Express & Full-Motion (Veo 3.1 4K), 5 voice clones & BYOK (20% fee)',
       '3 team seats (Kanban SLA, Client CRM, QA Reviewer) & Priority support',
     ],
     marketingLimitations: [],
@@ -212,9 +274,11 @@ export const TIER_CATALOG: Record<BillingTierName, TierDefinition> = {
   studio: {
     name: 'studio',
     displayName: 'Agency Scale — Multi-PM Studio',
-    priceUsd: 599,
-    credits: 45000,
+    priceUsd: 499,
+    credits: 12000,
     isOneTime: false,
+    computeMarkup: 1.3,
+    byokFeePercent: 0.15,
     whopPlanEnvKey: 'WHOP_PLAN_STUDIO',
     storageGb: 750,
     voiceCloneSlots: 25,
@@ -222,28 +286,30 @@ export const TIER_CATALOG: Record<BillingTierName, TierDefinition> = {
     maxScenesPerProject: 200,
     collaborationSeats: 10,
     maxResolution: '4K+',
+    maxExpressResolution: '4K',
     aiModelAccess: 'premium_beta',
     byokAccess: true,
     processingPriority: 'high',
     features: [
-      '45,000 credits/month',
+      '12,000 starter credits/month ($120 value)',
+      'Lowest Agency Wholesale Compute (1.30× COGS) + 15% BYOK fee',
       SUBSCRIPTION_CREDIT_EXPIRY_COPY,
       '750 GB Client & Continuity Vault storage (unlimited client portals)',
       '4K+ max resolution (Veo 3.1 4K Priority Queue)',
       'Custom Domain White-Label Portals + PM RBAC & Monthly Credit Caps',
       '25 custom voice clones · 10 team seats',
-      'BYOK support & API access',
+      'BYOK support (15% orchestration fee) & API access',
       'High priority processing & Dedicated account manager',
     ],
     marketingDescription:
-      'Multi-PM White-Label Agencies, Corporate L&D Teams & Feature Slates — custom domain branding, 10 PM seats with credit guardrails, 750 GB vault storage, and priority 4K scale',
+      'Multi-PM White-Label Agencies, Corporate L&D Teams & High-Volume Slates — custom domain branding, 10 PM seats with credit caps, 750 GB Vault, and lowest 1.30× wholesale compute',
     marketingFeatures: [
       'Everything in Operator Pro, plus:',
-      '45,000 credits/month included + lowest bulk Add-On rates',
+      '12,000 starter credits/mo + lowest 1.30× Wholesale Compute & $0.01/cr bulk',
       SUBSCRIPTION_CREDIT_EXPIRY_COPY,
       '750 GB Active Client & Continuity Vault (unlimited client portals)',
       'Custom Domain portals + Multi-PM RBAC, Locale Auto-Routing & Client CRM Scorecard',
-      'Veo 3.1 4K Priority Queue, 25 voice clones, Series Delegation & 1-Click Draft Purge',
+      'Veo 3.1 4K Priority Queue, 25 voice clones, Series Delegation & 15% BYOK fee',
       '10 team seats (Workspace Switcher & QA Reviewers) + Dedicated account manager',
       'Enterprise SLA available on request',
     ],
@@ -256,6 +322,8 @@ export const TIER_CATALOG: Record<BillingTierName, TierDefinition> = {
     priceUsd: 0,
     credits: 200000,
     isOneTime: false,
+    computeMarkup: 1.25,
+    byokFeePercent: 0.15,
     whopPlanEnvKey: 'WHOP_PLAN_ENTERPRISE',
     storageGb: 2000,
     voiceCloneSlots: 100,
@@ -263,11 +331,12 @@ export const TIER_CATALOG: Record<BillingTierName, TierDefinition> = {
     maxScenesPerProject: 999,
     collaborationSeats: 999,
     maxResolution: '4K+',
+    maxExpressResolution: '4K',
     aiModelAccess: 'premium_beta',
     byokAccess: true,
     processingPriority: 'high',
     features: [
-      'Custom credit allocation',
+      'Custom credit allocation & 1.25× enterprise compute rate',
       'Dedicated infrastructure',
       'Custom SLA',
       'Dedicated account manager',
@@ -280,6 +349,7 @@ export const TIER_CATALOG: Record<BillingTierName, TierDefinition> = {
 
 export const SUBSCRIPTION_TIER_NAMES: BillingTierName[] = [
   'hobbyist',
+  'express',
   'starter',
   'pro',
   'studio',
@@ -289,6 +359,7 @@ export const SUBSCRIPTION_TIER_NAMES: BillingTierName[] = [
 export const CHECKOUT_TIER_NAMES: BillingTierName[] = [
   'explorer',
   'hobbyist',
+  'express',
   'starter',
   'pro',
   'studio',
@@ -327,6 +398,7 @@ export interface LandingPlanDisplay {
   price: number
   annualPrice?: number
   includedCredits: number
+  computeMarkup: number
   storage: string
   description: string
   isOneTime?: boolean
@@ -347,6 +419,7 @@ export function getLandingPlans(): { explorer: LandingPlanDisplay; subscriptions
       price: tier.priceUsd,
       annualPrice: tier.isOneTime ? undefined : tier.priceUsd * ANNUAL_BILLING_MONTHS_CHARGED,
       includedCredits: tier.credits,
+      computeMarkup: tier.computeMarkup,
       storage: `${tier.storageGb} GB`,
       description: tier.marketingDescription,
       isOneTime: tier.isOneTime,
@@ -363,6 +436,7 @@ export function getLandingPlans(): { explorer: LandingPlanDisplay; subscriptions
       name: explorer.displayName,
       price: explorer.priceUsd,
       includedCredits: explorer.credits,
+      computeMarkup: explorer.computeMarkup,
       storage: `${explorer.storageGb} GB`,
       description: explorer.marketingDescription,
       isOneTime: true,
@@ -379,6 +453,7 @@ export function getSubscriptionTierSeedRows() {
   const tierNames: BillingTierName[] = [
     'explorer',
     'hobbyist',
+    'express',
     'starter',
     'pro',
     'studio',
@@ -412,6 +487,8 @@ export function getSubscriptionTierSeedRows() {
 export function normalizeTierName(tierName: string): BillingTierName | null {
   const normalized = tierName.toLowerCase()
   if (normalized === 'trial') return 'explorer'
+  if (normalized === 'creator_express') return 'express'
+  if (normalized === 'creator_studio') return 'starter'
   if (normalized in TIER_CATALOG) return normalized as BillingTierName
   return null
 }
@@ -423,6 +500,33 @@ export function getTierCredits(tierName: string): number {
 }
 
 /**
+ * Returns the compute markup multiplier over provider COGS for a given tier.
+ * - Explorer / unknown / trial: 2.0× (Retail)
+ * - Creator PAYG (hobbyist): 1.8× (PAYG Retail)
+ * - Creator Express ($29/mo): 1.40× (Wholesale)
+ * - Creator Studio ($49/mo) & Operator Pro ($149/mo): 1.35× (Wholesale)
+ * - Agency Scale ($499/mo): 1.30× (Agency Wholesale)
+ * - Enterprise: 1.25×
+ */
+export function getTierComputeMarkup(tierName?: string | null): number {
+  if (!tierName) return TIER_CATALOG.explorer.computeMarkup
+  const tier = normalizeTierName(tierName)
+  if (!tier) return TIER_CATALOG.explorer.computeMarkup
+  return TIER_CATALOG[tier].computeMarkup
+}
+
+/**
+ * Returns the BYOK platform orchestration fee fraction for a given tier
+ * (0.15 on Agency Scale & Enterprise; 0.20 on all other plans).
+ */
+export function getTierByokFeePercent(tierName?: string | null): number {
+  if (!tierName) return 0.2
+  const tier = normalizeTierName(tierName)
+  if (!tier) return 0.2
+  return TIER_CATALOG[tier].byokFeePercent
+}
+
+/**
  * Default live Whop company and plan IDs for SceneFlow Studio / SceneFlow LLC (biz_1etvaX6N4hnMyb).
  * Environment variables take precedence when set.
  */
@@ -431,6 +535,8 @@ export const DEFAULT_WHOP_COMPANY_ID = 'biz_1etvaX6N4hnMyb'
 export const DEFAULT_WHOP_PLAN_IDS: Partial<Record<BillingTierName, string>> = {
   explorer: 'plan_Em2x9Qq7gIe0I',
   hobbyist: 'plan_THU6FKWj8DPtx',
+  /** Override via WHOP_PLAN_EXPRESS once the $29/mo Creator Express plan is created in Whop. */
+  express: 'plan_ExpressCreator29',
   starter: 'plan_Stc6rBzfl0uvX',
   pro: 'plan_ey3mPoSExkcrq',
   studio: 'plan_O7ykp78KYNrOB',
@@ -454,32 +560,32 @@ export interface AddonPackDefinition {
 export const ADDON_PACK_CATALOG: Record<AddonPackId, AddonPackDefinition> = {
   addon_25: {
     id: 'addon_25',
-    displayName: '$25 Add-On Pack (2,000 Credits)',
+    displayName: '$25 Wholesale Top-Up (2,500 Credits)',
     priceUsd: 25,
-    credits: 2000,
+    credits: 2500,
     whopPlanEnvKey: 'WHOP_PLAN_ADDON_25',
     defaultWhopPlanId: 'plan_OwdxXhn5avN6W',
-    description: '2,000 credits ($0.0125/cr) — ideal for finishing a 5–15 min chapter or Promo Trailer.',
+    description: '2,500 credits ($0.0100/cr) — covers a 15-min Smart 4K episode (~$21) or short client tribute (~$17).',
   },
   addon_100: {
     id: 'addon_100',
-    displayName: '$100 Add-On Pack (9,000 Credits)',
+    displayName: '$100 Wholesale Top-Up (10,000 Credits)',
     priceUsd: 100,
-    credits: 9000,
-    bonusLabel: '+12.5% Bonus',
+    credits: 10000,
+    bonusLabel: 'Face Value · $0.01/cr',
     whopPlanEnvKey: 'WHOP_PLAN_ADDON_100',
     defaultWhopPlanId: 'plan_x8ppKnitTXRgR',
-    description: '9,000 credits ($0.0111/cr) — ideal for client film bursts, multi-chapter series, or Pre-Vis packages.',
+    description: '10,000 credits ($0.0100/cr) — powers 4–5 weekly 15-min episodes or a 50-min Smart 4K documentary + Hybrid hero scenes.',
   },
   addon_250: {
     id: 'addon_250',
-    displayName: '$250 Operator Bulk Pack (25,000 Credits)',
+    displayName: '$250 Operator Bulk Top-Up (25,000 Credits)',
     priceUsd: 250,
     credits: 25000,
-    bonusLabel: '+25% Bonus · Pro & Agency',
+    bonusLabel: 'Pro & Agency · $0.01/cr',
     whopPlanEnvKey: 'WHOP_PLAN_ADDON_250',
     defaultWhopPlanId: 'plan_NKBNGN0Em43v5',
-    description: '25,000 credits ($0.0100/cr) — exclusive to Operator Pro & Agency Scale subscribers running high-volume client slates.',
+    description: '25,000 credits ($0.0100/cr) — high-volume client slate top-up for Operator Pro & Agency Scale studios.',
     eligibleTiers: ['pro', 'studio', 'enterprise'],
   },
 }

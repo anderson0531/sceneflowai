@@ -104,7 +104,7 @@ describe('flash 429 backoff uses the long ladder', () => {
     })
 
     expect(result.imageBase64).toBe('aW1hZ2U=')
-    expect(result.modelId).toBe(GEMINI_IMAGE_MODELS.flash)
+    expect(result.modelId).toBe(GEMINI_IMAGE_MODELS.nanoBanana3)
     expect(fetchMock).toHaveBeenCalledTimes(3)
     expect(delays).toEqual([5_000, 15_000])
   })

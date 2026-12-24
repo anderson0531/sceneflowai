@@ -18,6 +18,7 @@
  */
 
 import { quoteGenerationCredits } from './quoteGenerationCredits'
+import { ADDON_PACK_CATALOG, TIER_CATALOG } from '@/lib/billing/tierCatalog'
 
 // =============================================================================
 // SCENECREDIT CURRENCY
@@ -112,30 +113,30 @@ export const VIDEO_GUARDRAIL_MIN_CREDITS_PER_8S = 120;
 // =============================================================================
 
 export const IMAGE_CREDITS = {
-  /** Gemini 3.1 Flash Image / Imagen 4 (Draft 1K) - $0.04/image → 10 credits */
-  IMAGEN_3: 10,
-  IMAGEN_4: 10,
-  
+  /** Nano Banana 3 (Draft 1K) - $0.0336/image → 7 cr retail (2.0×), 5 cr wholesale (1.35×) */
+  IMAGEN_3: 7,
+  IMAGEN_4: 7,
+
   /** Gemini image edit pass (1K/2K) */
-  GEMINI_EDIT: 15,
-  
-  /** Scene reference / location plate generation (Gemini 3 Pro Image 2K) */
-  SCENE_REFERENCE: 30,
-  
-  /** Draft frame generation (1K start/end frames) */
-  FRAME_GENERATION: 10,
+  GEMINI_EDIT: 11,
 
-  /** Final storyboard frame generation (Gemini 3 Pro Image 2K with multi-ref) */
-  FINAL_FRAME_GENERATION: 30,
+  /** Scene reference / location plate generation (Nano Banana 3 2K - $0.0504/image) */
+  SCENE_REFERENCE: 11,
 
-  /** Director 4K reference / hero still generation (Gemini 3 Pro Image 4K) */
-  PRO_IMAGE_4K: 50,
+  /** Draft frame generation (Nano Banana 3 1K start/end frames - $0.0336/image) */
+  FRAME_GENERATION: 7,
 
-  /** Scene/wardrobe character reference headshot (Gemini Pro Image 2K/4K) */
-  SCENE_CHARACTER_HEADSHOT: 30,
+  /** Final storyboard frame generation (Nano Banana 3 2K - $0.0504/image → 11 cr retail, 7–8 cr wholesale) */
+  FINAL_FRAME_GENERATION: 11,
 
-  /** Identity headshot generation (designer 2K) + auto-enhance Pro pass */
-  CHARACTER_IDENTITY_WITH_ENHANCE: 45,
+  /** Native 4K hero/deep-zoom still generation (Nano Banana 3 4K - $0.1134/image → 23 cr retail, 16 cr wholesale) */
+  PRO_IMAGE_4K: 23,
+
+  /** Scene/wardrobe character reference headshot (Nano Banana 3 2K) */
+  SCENE_CHARACTER_HEADSHOT: 11,
+
+  /** Identity headshot generation (NB3 2K) + auto-enhance pass */
+  CHARACTER_IDENTITY_WITH_ENHANCE: 22,
 
   /** Final / Creative Kling 2K multi-ref image or policy fallback */
   FAL_KLING_IMAGE: 30,
@@ -314,10 +315,16 @@ export const AUDIO_CREDITS = {
   MUSIC_TRACK: 25,
 
   /**
-   * TTS per minute (~4000 chars per minute at 80 credits/1k)
-   * 4 * 80 = 320 credits per minute
+   * TTS per minute (~950–1,000 chars per minute of spoken narration/dialogue at 80 cr/1k ElevenLabs)
+   * Note: Gemini TTS is ~10 cr/min (10 cr/1k chars).
    */
-  TTS_PER_MINUTE: 320,
+  TTS_PER_MINUTE: 80,
+
+  /**
+   * Google Gemini Flash / Cloud TTS per 1,000 characters (~1 minute of speech)
+   * Provider cost ~$0.02–$0.03/1k chars → 10 cr retail floor
+   */
+  GEMINI_TTS_PER_1K_CHARS: 10,
 } as const;
 
 // =============================================================================
@@ -326,10 +333,19 @@ export const AUDIO_CREDITS = {
 
 export const ANIMATIC_CREDITS = {
   /**
-   * MP4 render cost per minute (FFMPEG/GCP processing)
-   * Much cheaper than video generation - just compositing frames + audio
+   * MP4 render cost per minute (Cloud Run FFmpeg 720p/1080p)
    */
   MP4_RENDER_PER_MINUTE: 5,
+
+  /**
+   * MP4 render cost per minute (Cloud Run FFmpeg 4K UHD)
+   */
+  MP4_RENDER_4K_PER_MINUTE: 8,
+
+  /**
+   * Minimum credit floor per Cloud Run 4K MP4 render job
+   */
+  MP4_RENDER_MIN_CREDITS: 10,
   
   /**
    * Additional language version (re-voicing + render)
@@ -360,8 +376,8 @@ export const TEXT_CREDITS = {
   /** Story/treatment generation */
   STORY_GENERATION: 25,
   
-  /** Script generation per scene */
-  SCRIPT_PER_SCENE: 5,
+  /** Script generation per scene (Gemini 4 Neon ~$0.095/scene → 19 cr retail, ~13 cr wholesale) */
+  SCRIPT_PER_SCENE: 19,
   
   /**
    * Context window overage (exceeding 10k tokens)
@@ -415,8 +431,8 @@ export const BLUEPRINT_CREDITS = {
   /** Script generation per scene (10 credits = $0.10) */
   SCRIPT_GENERATION: 10,
   
-  /** Script batch generation - multiple scenes (25 credits = $0.25) */
-  SCRIPT_BATCH: 25,
+  /** Script batch generation - minimum floor per multi-scene script call */
+  SCRIPT_BATCH: 35,
 } as const;
 
 // =============================================================================
@@ -538,12 +554,12 @@ export function getVideoCredits(quality: VideoQuality): number {
 // PLAN RESTRICTIONS
 // =============================================================================
 
-export type PlanTier = 'trial' | 'starter' | 'pro' | 'studio' | 'enterprise';
+export type PlanTier = 'trial' | 'hobbyist' | 'express' | 'starter' | 'pro' | 'studio' | 'enterprise';
 
 /**
  * Plans that allow Veo 3.1 Quality (4K)
  */
-export const VEO_QUALITY_4K_ALLOWED_PLANS: PlanTier[] = ['pro', 'studio', 'enterprise'];
+export const VEO_QUALITY_4K_ALLOWED_PLANS: PlanTier[] = ['starter', 'pro', 'studio', 'enterprise'];
 
 /**
  * Check if a plan allows Veo Quality (4K)
@@ -570,93 +586,129 @@ export function getDefaultVideoQuality(plan: PlanTier): VideoQuality {
 }
 
 /**
- * Voice clone slot limits by plan
+ * Voice clone slot limits by plan — synced directly with canonical `TIER_CATALOG`.
  */
 export const VOICE_CLONE_LIMITS: Record<PlanTier, number> = {
-  trial: 0,
-  starter: 0,
-  pro: 3,
-  studio: 10,
-  enterprise: 999,
+  trial: TIER_CATALOG.explorer.voiceCloneSlots,
+  hobbyist: TIER_CATALOG.hobbyist.voiceCloneSlots,
+  express: TIER_CATALOG.express.voiceCloneSlots,
+  starter: TIER_CATALOG.starter.voiceCloneSlots,
+  pro: TIER_CATALOG.pro.voiceCloneSlots,
+  studio: TIER_CATALOG.studio.voiceCloneSlots,
+  enterprise: TIER_CATALOG.enterprise.voiceCloneSlots,
 };
 
 // =============================================================================
-// SUBSCRIPTION PLANS
+// SUBSCRIPTION PLANS (Synced with canonical `TIER_CATALOG`)
 // =============================================================================
 
 export const SUBSCRIPTION_PLANS = {
   trial: {
     name: 'Explorer',
-    price: 9,
-    credits: 750,
+    price: TIER_CATALOG.explorer.priceUsd,
+    credits: TIER_CATALOG.explorer.credits,
+    computeMarkup: TIER_CATALOG.explorer.computeMarkup,
     isOneTime: true,
-    storageGb: 5,
-    storage: '5 GB',
+    storageGb: TIER_CATALOG.explorer.storageGb,
+    storage: `${TIER_CATALOG.explorer.storageGb} GB`,
     veoMaxAllowed: false,
-    collaborationSeats: 0,
-    voiceCloneSlots: 0,
-    maxProjects: 3,
-    breakageTarget: 0.30, // 30% expected unused
+    collaborationSeats: TIER_CATALOG.explorer.collaborationSeats,
+    voiceCloneSlots: TIER_CATALOG.explorer.voiceCloneSlots,
+    maxProjects: TIER_CATALOG.explorer.maxProjects,
+    breakageTarget: 0.30,
   },
   explorer: {
     name: 'Explorer',
-    price: 9,
-    credits: 750,
+    price: TIER_CATALOG.explorer.priceUsd,
+    credits: TIER_CATALOG.explorer.credits,
+    computeMarkup: TIER_CATALOG.explorer.computeMarkup,
     isOneTime: true,
-    storageGb: 5,
-    storage: '5 GB',
+    storageGb: TIER_CATALOG.explorer.storageGb,
+    storage: `${TIER_CATALOG.explorer.storageGb} GB`,
     veoMaxAllowed: false,
-    collaborationSeats: 0,
-    voiceCloneSlots: 0,
-    maxProjects: 3,
+    collaborationSeats: TIER_CATALOG.explorer.collaborationSeats,
+    voiceCloneSlots: TIER_CATALOG.explorer.voiceCloneSlots,
+    maxProjects: TIER_CATALOG.explorer.maxProjects,
     breakageTarget: 0.30,
   },
-  starter: {
-    name: 'Starter',
-    price: 59,
-    credits: 4500,
-    isOneTime: false,
-    storageGb: 50,
-    storage: '50 GB',
+  hobbyist: {
+    name: TIER_CATALOG.hobbyist.displayName,
+    price: TIER_CATALOG.hobbyist.priceUsd,
+    credits: TIER_CATALOG.hobbyist.credits,
+    computeMarkup: TIER_CATALOG.hobbyist.computeMarkup,
+    isOneTime: true,
+    storageGb: TIER_CATALOG.hobbyist.storageGb,
+    storage: `${TIER_CATALOG.hobbyist.storageGb} GB`,
     veoMaxAllowed: false,
-    collaborationSeats: 1,
-    voiceCloneSlots: 2,
-    maxProjects: 20,
-    breakageTarget: 0.25, // 25% expected unused
+    collaborationSeats: TIER_CATALOG.hobbyist.collaborationSeats,
+    voiceCloneSlots: TIER_CATALOG.hobbyist.voiceCloneSlots,
+    maxProjects: TIER_CATALOG.hobbyist.maxProjects,
+    breakageTarget: 0.25,
+  },
+  express: {
+    name: TIER_CATALOG.express.displayName,
+    price: TIER_CATALOG.express.priceUsd,
+    credits: TIER_CATALOG.express.credits,
+    computeMarkup: TIER_CATALOG.express.computeMarkup,
+    isOneTime: false,
+    storageGb: TIER_CATALOG.express.storageGb,
+    storage: `${TIER_CATALOG.express.storageGb} GB`,
+    veoMaxAllowed: false,
+    collaborationSeats: TIER_CATALOG.express.collaborationSeats,
+    voiceCloneSlots: TIER_CATALOG.express.voiceCloneSlots,
+    maxProjects: TIER_CATALOG.express.maxProjects,
+    breakageTarget: 0.20,
+  },
+  starter: {
+    name: TIER_CATALOG.starter.displayName,
+    price: TIER_CATALOG.starter.priceUsd,
+    credits: TIER_CATALOG.starter.credits,
+    computeMarkup: TIER_CATALOG.starter.computeMarkup,
+    isOneTime: false,
+    storageGb: TIER_CATALOG.starter.storageGb,
+    storage: `${TIER_CATALOG.starter.storageGb} GB`,
+    veoMaxAllowed: true,
+    collaborationSeats: TIER_CATALOG.starter.collaborationSeats,
+    voiceCloneSlots: TIER_CATALOG.starter.voiceCloneSlots,
+    maxProjects: TIER_CATALOG.starter.maxProjects,
+    breakageTarget: 0.20,
   },
   pro: {
-    name: 'Pro',
-    price: 149,
-    credits: 10000,
+    name: 'Operator Pro',
+    price: TIER_CATALOG.pro.priceUsd,
+    credits: TIER_CATALOG.pro.credits,
+    computeMarkup: TIER_CATALOG.pro.computeMarkup,
     isOneTime: false,
-    storageGb: 150,
-    storage: '150 GB',
+    storageGb: TIER_CATALOG.pro.storageGb,
+    storage: `${TIER_CATALOG.pro.storageGb} GB`,
     veoMaxAllowed: true,
-    collaborationSeats: 3,
-    voiceCloneSlots: 5,
-    maxProjects: 50,
-    breakageTarget: 0.20, // 20% expected unused
+    collaborationSeats: TIER_CATALOG.pro.collaborationSeats,
+    voiceCloneSlots: TIER_CATALOG.pro.voiceCloneSlots,
+    maxProjects: TIER_CATALOG.pro.maxProjects,
+    breakageTarget: 0.20,
   },
   studio: {
-    name: 'Studio',
-    price: 599,
-    credits: 45000,
+    name: 'Agency Scale',
+    price: TIER_CATALOG.studio.priceUsd,
+    credits: TIER_CATALOG.studio.credits,
+    computeMarkup: TIER_CATALOG.studio.computeMarkup,
     isOneTime: false,
-    storageGb: 750,
-    storage: '750 GB',
+    storageGb: TIER_CATALOG.studio.storageGb,
+    storage: `${TIER_CATALOG.studio.storageGb} GB`,
     veoMaxAllowed: true,
-    collaborationSeats: 10,
-    voiceCloneSlots: 25,
-    maxProjects: 200,
-    breakageTarget: 0.15, // 15% expected unused
+    collaborationSeats: TIER_CATALOG.studio.collaborationSeats,
+    voiceCloneSlots: TIER_CATALOG.studio.voiceCloneSlots,
+    maxProjects: TIER_CATALOG.studio.maxProjects,
+    breakageTarget: 0.15,
   },
   enterprise: {
     name: 'Enterprise',
     price: null, // Custom pricing
-    credits: 200000,
+    credits: TIER_CATALOG.enterprise.credits,
+    computeMarkup: TIER_CATALOG.enterprise.computeMarkup,
     isOneTime: false,
-    storageGb: 5000,
-    storage: '5 TB+',
+    storageGb: TIER_CATALOG.enterprise.storageGb,
+    storage: '2 TB+',
     veoMaxAllowed: true,
     collaborationSeats: 50,
     voiceCloneSlots: 999,
@@ -1069,42 +1121,43 @@ export const UPSCALE_CREDITS = {
  * calculators & plan recommendation + UPPERCASE aliases for legacy callers).
  */
 export const SUBSCRIPTION_TIERS = {
-  explorer: { name: 'Explorer', credits: 750, price: 9 },
-  hobbyist: { name: 'Hobbyist', credits: 2000, price: 29 },
-  starter: { name: 'Starter', credits: 4500, price: 59 },
-  pro: { name: 'Pro', credits: 10000, price: 149 },
-  studio: { name: 'Studio', credits: 45000, price: 599 },
+  explorer: { name: 'Explorer', credits: TIER_CATALOG.explorer.credits, price: TIER_CATALOG.explorer.priceUsd },
+  hobbyist: { name: 'Creator Starter (PAYG)', credits: TIER_CATALOG.hobbyist.credits, price: TIER_CATALOG.hobbyist.priceUsd },
+  express: { name: 'Creator Express', credits: TIER_CATALOG.express.credits, price: TIER_CATALOG.express.priceUsd },
+  starter: { name: 'Creator Studio', credits: TIER_CATALOG.starter.credits, price: TIER_CATALOG.starter.priceUsd },
+  pro: { name: 'Operator Pro', credits: TIER_CATALOG.pro.credits, price: TIER_CATALOG.pro.priceUsd },
+  studio: { name: 'Agency Scale', credits: TIER_CATALOG.studio.credits, price: TIER_CATALOG.studio.priceUsd },
   // Legacy UPPERCASE aliases
-  TRIAL: { name: 'Explorer', credits: 750, price: 9 },
-  EXPLORER: { name: 'Explorer', credits: 750, price: 9 },
-  HOBBYIST: { name: 'Hobbyist', credits: 2000, price: 29 },
-  STARTER: { name: 'Starter', credits: 4500, price: 59 },
-  PRO: { name: 'Pro', credits: 10000, price: 149 },
-  STUDIO: { name: 'Studio', credits: 45000, price: 599 },
+  TRIAL: { name: 'Explorer', credits: TIER_CATALOG.explorer.credits, price: TIER_CATALOG.explorer.priceUsd },
+  EXPLORER: { name: 'Explorer', credits: TIER_CATALOG.explorer.credits, price: TIER_CATALOG.explorer.priceUsd },
+  HOBBYIST: { name: 'Creator Starter (PAYG)', credits: TIER_CATALOG.hobbyist.credits, price: TIER_CATALOG.hobbyist.priceUsd },
+  EXPRESS: { name: 'Creator Express', credits: TIER_CATALOG.express.credits, price: TIER_CATALOG.express.priceUsd },
+  STARTER: { name: 'Creator Studio', credits: TIER_CATALOG.starter.credits, price: TIER_CATALOG.starter.priceUsd },
+  PRO: { name: 'Operator Pro', credits: TIER_CATALOG.pro.credits, price: TIER_CATALOG.pro.priceUsd },
+  STUDIO: { name: 'Agency Scale', credits: TIER_CATALOG.studio.credits, price: TIER_CATALOG.studio.priceUsd },
 } as const;
 
 /**
- * Top-Up Credit Packs (One-Time Purchases)
- * Premium pricing for flexible credit purchases without subscription commitment
+ * Top-Up Credit Packs (Synced with canonical `ADDON_PACK_CATALOG` — undiscounted $0.01/cr wholesale face value)
  */
 export const TOPUP_PACKS = [
-  { 
-    name: '$25 Add-on',
-    credits: 2000, 
-    price: 25,
-    description: '2,000 credits. Buy as often as you need.',
+  {
+    name: ADDON_PACK_CATALOG.addon_25.displayName,
+    credits: ADDON_PACK_CATALOG.addon_25.credits,
+    price: ADDON_PACK_CATALOG.addon_25.priceUsd,
+    description: ADDON_PACK_CATALOG.addon_25.description,
   },
-  { 
-    name: '$100 Add-on',
-    credits: 9000, 
-    price: 100,
-    description: '9,000 credits. Buy as often as you need.',
+  {
+    name: ADDON_PACK_CATALOG.addon_100.displayName,
+    credits: ADDON_PACK_CATALOG.addon_100.credits,
+    price: ADDON_PACK_CATALOG.addon_100.priceUsd,
+    description: ADDON_PACK_CATALOG.addon_100.description,
   },
-  { 
-    name: '$250 Add-on',
-    credits: 25000, 
-    price: 250,
-    description: '25,000 credits. Buy as often as you need.',
+  {
+    name: ADDON_PACK_CATALOG.addon_250.displayName,
+    credits: ADDON_PACK_CATALOG.addon_250.credits,
+    price: ADDON_PACK_CATALOG.addon_250.priceUsd,
+    description: ADDON_PACK_CATALOG.addon_250.description,
   },
 ] as const;
 

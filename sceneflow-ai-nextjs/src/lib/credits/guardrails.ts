@@ -14,6 +14,9 @@
  */
 
 import { SUBSCRIPTION_TIERS, GUARDRAILS as CREDIT_GUARDRAILS, VIDEO_CREDITS } from './creditCosts';
+import { TIER_CATALOG } from '@/lib/billing/tierCatalog';
+
+const GB = 1024 * 1024 * 1024;
 
 // =============================================================================
 // DOWNLOAD GUARDRAILS
@@ -37,17 +40,21 @@ export const DOWNLOAD_LIMITS = {
   /** Download limits by tier (per billing period) */
   TIER_LIMITS: {
     trial: 3,
-    starter: 10,
-    pro: 50,
+    hobbyist: 10,
+    express: 25,
+    starter: 50,
+    pro: 100,
     studio: Infinity,
     enterprise: Infinity,
   } as const,
   
   /** File size limits for downloads (bytes) */
   MAX_DOWNLOAD_SIZE: {
-    trial: 500 * 1024 * 1024,       // 500MB
-    starter: 2 * 1024 * 1024 * 1024, // 2GB
-    pro: 10 * 1024 * 1024 * 1024,    // 10GB
+    trial: 500 * 1024 * 1024,         // 500MB
+    hobbyist: 1 * 1024 * 1024 * 1024, // 1GB
+    express: 2 * 1024 * 1024 * 1024,  // 2GB
+    starter: 4 * 1024 * 1024 * 1024,  // 4GB
+    pro: 10 * 1024 * 1024 * 1024,     // 10GB
     studio: Infinity,
     enterprise: Infinity,
   } as const,
@@ -73,12 +80,14 @@ export const STORAGE_LIMITS = {
   /** Credits to restore from cold storage */
   RESTORE_CREDITS: 50, // $0.50 per restore
   
-  /** Base storage per tier (bytes) */
+  /** Base storage per tier (bytes) — synced directly with canonical `TIER_CATALOG` */
   TIER_STORAGE: {
-    trial: 1 * 1024 * 1024 * 1024,    // 1GB
-    starter: 5 * 1024 * 1024 * 1024,  // 5GB
-    pro: 25 * 1024 * 1024 * 1024,     // 25GB
-    studio: 100 * 1024 * 1024 * 1024, // 100GB
+    trial: TIER_CATALOG.explorer.storageGb * GB,
+    hobbyist: TIER_CATALOG.hobbyist.storageGb * GB,
+    express: TIER_CATALOG.express.storageGb * GB,
+    starter: TIER_CATALOG.starter.storageGb * GB,
+    pro: TIER_CATALOG.pro.storageGb * GB,
+    studio: TIER_CATALOG.studio.storageGb * GB,
     enterprise: Infinity,
   } as const,
   
@@ -112,8 +121,10 @@ export const CONTEXT_LIMITS = {
   /** Maximum tokens in AI context window by tier */
   MAX_TOKENS: {
     trial: CREDIT_GUARDRAILS.CONTEXT_TOKEN_LIMIT,      // 10,000
-    starter: 15000,
-    pro: 25000,
+    hobbyist: 15000,
+    express: 20000,
+    starter: 25000,
+    pro: 35000,
     studio: 50000,
     enterprise: 100000,
   } as const,
@@ -138,36 +149,44 @@ export const RATE_LIMITS = {
   /** Maximum concurrent video generations per tier */
   CONCURRENT_VIDEO_GENERATIONS: {
     trial: 1,
-    starter: 2,
-    pro: 5,
-    studio: 10,
+    hobbyist: 2,
+    express: 3,
+    starter: 4,
+    pro: 6,
+    studio: 12,
     enterprise: 25,
   } as const,
-  
+
   /** Maximum video generations per hour per tier */
   VIDEO_GENERATIONS_PER_HOUR: {
     trial: 3,
-    starter: 10,
-    pro: 30,
-    studio: 100,
+    hobbyist: 10,
+    express: 20,
+    starter: 30,
+    pro: 60,
+    studio: 150,
     enterprise: Infinity,
   } as const,
-  
+
   /** Maximum image generations per hour per tier */
   IMAGE_GENERATIONS_PER_HOUR: {
-    trial: 10,
-    starter: 50,
-    pro: 150,
-    studio: 500,
+    trial: 15,
+    hobbyist: 60,
+    express: 200,
+    starter: 350,
+    pro: 600,
+    studio: 1500,
     enterprise: Infinity,
   } as const,
-  
+
   /** Cooldown between video generation requests (seconds) */
   VIDEO_GENERATION_COOLDOWN: {
     trial: 60,
-    starter: 30,
-    pro: 10,
-    studio: 5,
+    hobbyist: 30,
+    express: 15,
+    starter: 10,
+    pro: 5,
+    studio: 2,
     enterprise: 0,
   } as const,
 } as const;
@@ -184,8 +203,10 @@ export const RATE_LIMITS = {
 export const UPSCALE_QUEUE = {
   /** Queue priority (lower = higher priority) */
   QUEUE_PRIORITY: {
-    trial: 5,
-    starter: 4,
+    trial: 6,
+    hobbyist: 5,
+    express: 4,
+    starter: 3,
     pro: 3,
     studio: 2,
     enterprise: 1,
@@ -211,12 +232,14 @@ export const UPSCALE_QUEUE = {
  * - Limited slots per tier
  */
 export const VOICE_LIMITS = {
-  /** Maximum custom voice clones per tier */
+  /** Maximum custom voice clones per tier — synced with canonical `TIER_CATALOG` */
   MAX_VOICE_CLONES: {
-    trial: 0,     // No voice clones on trial
-    starter: 1,
-    pro: 5,
-    studio: 25,
+    trial: TIER_CATALOG.explorer.voiceCloneSlots,
+    hobbyist: TIER_CATALOG.hobbyist.voiceCloneSlots,
+    express: TIER_CATALOG.express.voiceCloneSlots,
+    starter: TIER_CATALOG.starter.voiceCloneSlots,
+    pro: TIER_CATALOG.pro.voiceCloneSlots,
+    studio: TIER_CATALOG.studio.voiceCloneSlots,
     enterprise: Infinity,
   } as const,
   
@@ -235,33 +258,39 @@ export const VOICE_LIMITS = {
 // =============================================================================
 
 /**
- * Project and scene limits by tier
+ * Project and scene limits by tier — synced directly with canonical `TIER_CATALOG`
  */
 export const PROJECT_LIMITS = {
   /** Maximum active projects per tier */
   MAX_PROJECTS: {
-    trial: 1,
-    starter: 5,
-    pro: 20,
-    studio: 100,
+    trial: TIER_CATALOG.explorer.maxProjects,
+    hobbyist: TIER_CATALOG.hobbyist.maxProjects,
+    express: TIER_CATALOG.express.maxProjects,
+    starter: TIER_CATALOG.starter.maxProjects,
+    pro: TIER_CATALOG.pro.maxProjects,
+    studio: TIER_CATALOG.studio.maxProjects,
     enterprise: Infinity,
   } as const,
-  
+
   /** Maximum scenes per project per tier */
   MAX_SCENES_PER_PROJECT: {
-    trial: 5,
-    starter: 15,
-    pro: 50,
-    studio: 200,
+    trial: TIER_CATALOG.explorer.maxScenesPerProject,
+    hobbyist: TIER_CATALOG.hobbyist.maxScenesPerProject,
+    express: TIER_CATALOG.express.maxScenesPerProject,
+    starter: TIER_CATALOG.starter.maxScenesPerProject,
+    pro: TIER_CATALOG.pro.maxScenesPerProject,
+    studio: TIER_CATALOG.studio.maxScenesPerProject,
     enterprise: Infinity,
   } as const,
-  
+
   /** Maximum collaborators per project */
   MAX_COLLABORATORS: {
-    trial: 0,
-    starter: 2,
-    pro: 10,
-    studio: 50,
+    trial: TIER_CATALOG.explorer.collaborationSeats,
+    hobbyist: TIER_CATALOG.hobbyist.collaborationSeats,
+    express: TIER_CATALOG.express.collaborationSeats,
+    starter: TIER_CATALOG.starter.collaborationSeats,
+    pro: TIER_CATALOG.pro.collaborationSeats,
+    studio: TIER_CATALOG.studio.collaborationSeats,
     enterprise: Infinity,
   } as const,
 } as const;
@@ -270,7 +299,7 @@ export const PROJECT_LIMITS = {
 // GUARDRAIL HELPER FUNCTIONS
 // =============================================================================
 
-export type SubscriptionTier = 'trial' | 'starter' | 'pro' | 'studio' | 'enterprise';
+export type SubscriptionTier = 'trial' | 'hobbyist' | 'express' | 'starter' | 'pro' | 'studio' | 'enterprise';
 
 /**
  * Check if a user can perform a download
@@ -499,7 +528,15 @@ export function getUpgradeRecommendation(
   currentTier: SubscriptionTier,
   limitType: 'download' | 'storage' | 'context' | 'generation' | 'voice' | 'project'
 ): { recommendedTier: SubscriptionTier; benefit: string } | null {
-  const tierOrder: SubscriptionTier[] = ['trial', 'starter', 'pro', 'studio', 'enterprise'];
+  const tierOrder: SubscriptionTier[] = [
+    'trial',
+    'hobbyist',
+    'express',
+    'starter',
+    'pro',
+    'studio',
+    'enterprise',
+  ];
   const currentIndex = tierOrder.indexOf(currentTier);
   
   if (currentIndex >= tierOrder.length - 1) {
@@ -510,44 +547,56 @@ export function getUpgradeRecommendation(
   
   const benefits: Record<typeof limitType, Record<SubscriptionTier, string>> = {
     download: {
-      trial: '10 free downloads/month with Starter',
-      starter: '50 free downloads/month with Pro',
-      pro: 'Unlimited downloads with Studio',
+      trial: '10 free downloads/month with Creator Starter PAYG',
+      hobbyist: '25 free downloads/month with Creator Express',
+      express: '50 free downloads/month with Creator Studio',
+      starter: '100 free downloads/month with Operator Pro',
+      pro: 'Unlimited downloads with Agency Scale',
       studio: 'Contact us for Enterprise',
       enterprise: '',
     },
     storage: {
-      trial: '5GB storage with Starter',
-      starter: '25GB storage with Pro',
-      pro: '100GB storage with Studio',
+      trial: `${TIER_CATALOG.hobbyist.storageGb}GB storage with Creator Starter PAYG`,
+      hobbyist: `${TIER_CATALOG.express.storageGb}GB storage with Creator Express`,
+      express: `${TIER_CATALOG.starter.storageGb}GB storage with Creator Studio`,
+      starter: `${TIER_CATALOG.pro.storageGb}GB storage with Operator Pro`,
+      pro: `${TIER_CATALOG.studio.storageGb}GB storage with Agency Scale`,
       studio: 'Unlimited storage with Enterprise',
       enterprise: '',
     },
     context: {
-      trial: '15,000 token context with Starter',
-      starter: '25,000 token context with Pro',
-      pro: '50,000 token context with Studio',
+      trial: '15,000 token context with Creator Starter PAYG',
+      hobbyist: '20,000 token context with Creator Express',
+      express: '25,000 token context with Creator Studio',
+      starter: '35,000 token context with Operator Pro',
+      pro: '50,000 token context with Agency Scale',
       studio: '100,000 token context with Enterprise',
       enterprise: '',
     },
     generation: {
-      trial: '10 video generations/hour with Starter',
-      starter: '30 video generations/hour with Pro',
-      pro: '100 video generations/hour with Studio',
+      trial: '10 video generations/hour with Creator Starter PAYG',
+      hobbyist: '20 video generations/hour with Creator Express',
+      express: '30 video generations/hour with Creator Studio',
+      starter: '60 video generations/hour with Operator Pro',
+      pro: '150 video generations/hour with Agency Scale',
       studio: 'Unlimited generations with Enterprise',
       enterprise: '',
     },
     voice: {
-      trial: '1 voice clone with Starter',
-      starter: '5 voice clones with Pro',
-      pro: '25 voice clones with Studio',
+      trial: `${TIER_CATALOG.hobbyist.voiceCloneSlots} voice clone with Creator Starter PAYG`,
+      hobbyist: `${TIER_CATALOG.express.voiceCloneSlots} voice clones with Creator Express`,
+      express: `${TIER_CATALOG.starter.voiceCloneSlots} voice clones with Creator Studio`,
+      starter: `${TIER_CATALOG.pro.voiceCloneSlots} voice clones with Operator Pro`,
+      pro: `${TIER_CATALOG.studio.voiceCloneSlots} voice clones with Agency Scale`,
       studio: 'Unlimited voice clones with Enterprise',
       enterprise: '',
     },
     project: {
-      trial: '5 projects with Starter',
-      starter: '20 projects with Pro',
-      pro: '100 projects with Studio',
+      trial: `${TIER_CATALOG.hobbyist.maxProjects} projects with Creator Starter PAYG`,
+      hobbyist: `${TIER_CATALOG.express.maxProjects} projects with Creator Express`,
+      express: `${TIER_CATALOG.starter.maxProjects} projects with Creator Studio`,
+      starter: `${TIER_CATALOG.pro.maxProjects} projects with Operator Pro`,
+      pro: `${TIER_CATALOG.studio.maxProjects} projects with Agency Scale`,
       studio: 'Unlimited projects with Enterprise',
       enterprise: '',
     },

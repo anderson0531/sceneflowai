@@ -184,6 +184,8 @@ export interface VideoClipEstimateOptions {
   voiceControl?: boolean
   /** Explicit resolution override (e.g. '720p', '1080p', '4k') */
   resolution?: VideoResolution
+  /** Optional subscriber billing tier (`express`, `starter`, `pro`, `studio`) for wholesale compute markup */
+  tierName?: string | null
   /** Explicit aggregator model id when engine === 'aggregator' */
   aggregatorModelId?: string
 }
@@ -360,6 +362,7 @@ export function estimateVideoClipQuote(
       audio,
       referenceImageCount,
       rateCard,
+      tierName: options?.tierName,
     })
     return {
       creditsEach: quote.credits,
@@ -389,6 +392,7 @@ export function estimateVideoClipQuote(
       audio,
       referenceImageCount,
       rateCard,
+      tierName: options?.tierName,
     })
     return {
       creditsEach: quote.credits,
@@ -451,6 +455,7 @@ export function estimateVideoClipQuote(
       voiceControl,
       referenceImageCount,
       rateCard,
+      tierName: options?.tierName,
     })
     return {
       creditsEach: quote.credits,
@@ -496,6 +501,7 @@ export function estimateVideoClipQuote(
       audio,
       referenceImageCount,
       rateCard,
+      tierName: options?.tierName,
     })
     const qualityLabel = resolution === '4k' ? '4K' : resolution
     return {

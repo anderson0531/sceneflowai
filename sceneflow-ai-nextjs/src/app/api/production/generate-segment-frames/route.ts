@@ -78,6 +78,7 @@ import { IMAGE_CREDITS } from '@/lib/credits/creditCosts'
 import {
   GEMINI_IMAGE_MODELS,
   resolveDesignerGeminiImageModel,
+  resolveDraftGeminiImageModel,
 } from '@/lib/config/modelConfig'
 
 function isValidInternalFrameRequest(req: NextRequest): boolean {
@@ -1102,13 +1103,16 @@ Render this scene in ${selectedStyle.name} style.`
       const startFrameModel = useCreativeStart
         ? 'kling-omni-image'
         : modelTier === 'eco'
-          ? GEMINI_IMAGE_MODELS.flash
+          ? resolveDraftGeminiImageModel()
           : resolveDesignerGeminiImageModel()
+      const startFrameIsNanoBanana = startFrameModel.toLowerCase().includes('nano-banana')
       const startFloorCredits = useCreativeStart
         ? IMAGE_CREDITS.FAL_KLING_IMAGE
-        : modelTier === 'eco'
-          ? IMAGE_CREDITS.FRAME_GENERATION
-          : IMAGE_CREDITS.FINAL_FRAME_GENERATION
+        : startFrameIsNanoBanana
+          ? undefined
+          : modelTier === 'eco'
+            ? IMAGE_CREDITS.FRAME_GENERATION
+            : IMAGE_CREDITS.FINAL_FRAME_GENERATION
 
       const meteredStart = await executeMeteredProviderCall({
         userId: billingUserId,
@@ -1122,7 +1126,7 @@ Render this scene in ${selectedStyle.name} style.`
         quoteInput: {
           kind: 'still',
           model: startFrameModel,
-          resolution: modelTier === 'eco' ? '720p' : '1080p',
+          resolution: modelTier === 'eco' ? '1k' : '2k',
           imageCount: 1,
           floorCredits: startFloorCredits,
         },
@@ -1392,7 +1396,8 @@ Render this scene in ${selectedStyle.name} style.`
       console.log('[Generate Frames] End frame via edit API (keyframeEnd, no reference images)')
 
       const endFrameModel =
-        modelTier === 'eco' ? GEMINI_IMAGE_MODELS.flash : resolveDesignerGeminiImageModel()
+        modelTier === 'eco' ? resolveDraftGeminiImageModel() : resolveDesignerGeminiImageModel()
+      const endFrameIsNanoBanana = endFrameModel.toLowerCase().includes('nano-banana')
       const meteredEnd = await executeMeteredProviderCall({
         userId: billingUserId,
         projectId: projectId || null,
@@ -1405,8 +1410,9 @@ Render this scene in ${selectedStyle.name} style.`
         quoteInput: {
           kind: 'still',
           model: endFrameModel,
+          resolution: modelTier === 'eco' ? '1k' : '2k',
           imageCount: 1,
-          floorCredits: IMAGE_CREDITS.FRAME_GENERATION,
+          floorCredits: endFrameIsNanoBanana ? undefined : IMAGE_CREDITS.FRAME_GENERATION,
         },
         meta: { segmentId, framePosition: 'end', modelTier },
         execute: async () => {

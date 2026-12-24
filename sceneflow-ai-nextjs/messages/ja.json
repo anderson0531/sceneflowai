@@ -1916,11 +1916,11 @@
           "clientBuyer": "還暦・米寿などの長寿祝い、金婚式、退職記念、家族のレガシー映像を残したいご家庭",
           "partnerChannels": "資産承継コンサルタント、シニアレジデンス、葬儀社、記念日イベントプランナー（15–20% 紹介報酬モデル）",
           "traditionalMarketRangeLabel": "$1,200–$4,500+",
-          "typicalRetailUsd": 599,
+          "typicalRetailUsd": 349,
           "priceTiersUsd": [
             149,
-            599,
-            1250
+            349,
+            799
           ],
           "tierScopeLabels": [
             "Express 4K 長編フィーチャーまたはエピソードシリーズ（最大 60分 / 360 フレーム · 当日納品）＋ 1–3分予告編 · 年代固定再現・音声・劇伴",
@@ -1928,14 +1928,14 @@
             "60–150分 Signature 長編 または 全6–8話レガシーシリーズ · 4K フルモーション時代再現・文化的背景＆家宝ロック · 4言語"
           ],
           "computeTiersUsd": [
-            6,
-            34,
-            72
+            17,
+            42,
+            98
           ],
           "operatorTiersUsd": [
-            12,
-            88,
-            150
+            35,
+            70,
+            105
           ],
           "activeTimeTiersLabels": [
             "約15分",
@@ -1943,8 +1943,8 @@
             "約3.0時間"
           ],
           "retailRangeLabel": "$149–$1,250",
-          "estComputeUsd": 34,
-          "estOperatorUsd": 88,
+          "estComputeUsd": 42,
+          "estOperatorUsd": 70,
           "activeMinutesLabel": "約1.75時間",
           "keyAdvantage": "3段階の収益ラダー：$29 Blueprint Pass → $149 当日 Express 4K シネマ（総コスト約 $18・利益率約 88%）→ 手戻りゼロで $599+ フルモーションへ展開。"
         },
@@ -4715,8 +4715,7 @@
           "750クレジット（購入後90日で有効期限切れ）",
           "5 GB トライアル ストレージ (30 日間 — ボールトを保持するためにサブスクライブ)",
           "スタジオへの完全なアクセス + 制作スクリプトのエクスポート (PDF、FDX、Fountain)",
-          "MP4書き出し（任意の解像度）",
-          "AI音声ナレーション（70以上の言語）"
+          "MP4書き出し（任意の解像度）"
         ]
       },
       "subscriptions": [
@@ -4731,8 +4730,21 @@
             "25GB アクティブ・コンティニュイティ・ボルト（キャスト、衣装、セット情報を保持）",
             "カスタムボイスクローン1種 ＆ 70言語以上のAI吹き替え",
             "25ドルおよび100ドルの12ヶ月サブスクライバー・アドオン・パックがアンロックされます。",
-            "制作台本の書き出し（PDF、FDX、Fountain）およびMP4書き出し",
-            "いつでもVaultを拡張（100GBあたり月額15ドル）するか、「Pause-to-Vault」（月額19ドル）を利用できます。"
+            "制作台本の書き出し（PDF、FDX、Fountain）およびMP4書き出し"
+          ]
+        },
+        {
+          "id": "express",
+          "name": "Creator Express",
+          "description": "Track 1 · 4K Express Creators — built for weekly YouTube storytellers & documentary channels with 1.40× wholesale compute (~$21/15-min ep, ~$68/50-min doc) and 50 GB Continuity Vault",
+          "features": [
+            "Unbundled SaaS + Wholesale Compute (1.40× COGS on all generations)",
+            "1,000 starter credits/month included + $0.01/cr 12-month top-ups",
+            "Smart 4K Express + Native 4K Hero Stills (Same-Day 2–4 hr delivery)",
+            "50 GB Active Continuity Vault for recurring host & character locks",
+            "1080p Documentary Hybrid hero clips & live-action clip mixing",
+            "2 custom voice clones & 70+ language stem-separated dubbing",
+            "Unlocks $25 (2,500 cr) & $100 (10,000 cr) wholesale Add-On packs"
           ]
         },
         {
@@ -4746,8 +4758,7 @@
             "マルチチャプターのキャストおよびセットの固定状態を保持する50GBの「アクティブ・コンティニュイティ・ボルト」",
             "実写スタジオ映像をアップロードし、AI生成のシネマティックなシーンと組み合わせる",
             "5〜15分のエピソード形式のチャプターや、資金調達用プリビジュアライゼーション・パッケージ向けに設計されています。",
-            "2種類のカスタムボイスクローン ＆ 70言語以上のステム分離ダビング",
-            "優先メールサポート"
+            "2種類のカスタムボイスクローン ＆ 70言語以上のステム分離ダビング"
           ]
         },
         {
@@ -5415,12 +5426,12 @@
       "fullMotion": "フルモーション4K",
       "netSuffix": "純利益"
     },
-    "ladderDisclosureTitle": "顧客向け価格例（自社設定 $49 / $129 / $750）と利益シミュレーション",
-    "ladderDisclosureSubtitle": "純利益率 83%〜92% · 手数料0% · プラットフォーム費 $149/月 Pro・$599/月 Scale 対比",
-    "ladderEyebrow": "顧客向け販売価格例（$49 / $129 / $750）· SceneFlow月額プランとは別体系",
+    "ladderDisclosureTitle": "顧客向け価格例（自社設定 $49 / $149 / $699）と利益シミュレーション",
+    "ladderDisclosureSubtitle": "純利益率 83%〜92% · 手数料0% · プラットフォーム費 $149/月 Pro・$499/月 Scale 対比",
+    "ladderEyebrow": "顧客向け販売価格例（$49 / $149 / $699）· SceneFlow月額プランとは別体系",
     "ladderTitle": "自動設計図から見積制4K本制作まで 83%〜92% の純利益率を維持",
     "zeroRevShare": "SceneFlow レベニューシェア 0%",
-    "creditTiersLink": "プラットフォーム料金（$149 Pro · $599 Scale）→",
+    "creditTiersLink": "プラットフォーム料金（$149 Pro · $499 Scale）→",
     "tiers": [
       {
         "price": "$49",
@@ -5433,7 +5444,7 @@
         "detail": "自動ヒアリング、15章の音声付き絵コンテ、実写真反映とAR検証。本制作クレジットを使う前に見積依頼で安全に停止します。"
       },
       {
-        "price": "$129",
+        "price": "$149",
         "offer": "1080p 絵コンテMP4 / エクスプレス4K",
         "badge": "顧客価格例 · 即日納品メニュー",
         "compute": "~$7 計算費",
@@ -5443,7 +5454,7 @@
         "detail": "イベント向けの単体1080p絵コンテMP4（事業者設定可）、または見積承認後の即日エクスプレス4K静止画＋音声＋BGM仕上げ。"
       },
       {
-        "price": "$750",
+        "price": "$699",
         "offer": "見積制フルモーション4K本制作",
         "badge": "顧客価格例 · フラッグシップ",
         "compute": "~$38 計算費",
@@ -5456,20 +5467,20 @@
     "previewStorefrontDemo": "ホワイトラベル顧客サイト例を見る →",
     "previewStorefrontShort": "ホワイトラベルのクライアント向けストアフロントのサンプルをプレビューする →",
     "proMath": {
-      "title": "プラットフォーム費：$149/月 Operator Pro · 10,000 cr/月",
+      "title": "プラットフォーム費：$149/月 Operator Pro · 3,500 cr/月",
       "badge": "1クレジットあたり$0.0100のまとめ買いパックがアンロックされました",
       "item1Lead": "絵コンテMP4 / エクスプレス4K：",
-      "item1Body": "約700 cr（~$7）＋PM約15分 → 顧客価格例 $129 ＝ 純利益 +$110（約85%）。月10,000 crで約14件（月商 $1,806）。",
+      "item1Body": "約700 cr（~$7）＋PM約15分 → 顧客価格例 $149 ＝ 純利益 +$110（約85%）。月3,500 crで約14件（月商 $1,806）。",
       "item2Lead": "見積承認フルモーション4K本制作：",
-      "item2Body": "約3,800 cr（~$38）＋PM約90分 → 顧客価格例 $750 ＝ 純利益 +$624（約83%）。1件目でPro月額の4倍を回収。"
+      "item2Body": "約3,800 cr（~$38）＋PM約90分 → 顧客価格例 $699 ＝ 純利益 +$624（約83%）。1件目でPro月額の4倍を回収。"
     },
     "scaleMath": {
-      "title": "プラットフォーム費：$599/月 Agency Scale · 45,000 cr/月",
+      "title": "プラットフォーム費：$499/月 Agency Scale · 12,000 cr/月",
       "badge": "午後10時の席 · 独自ドメイン",
       "item1Lead": "高回転エクスプレス / 絵コンテ量産：",
-      "item1Body": "月45,000 crで約64件（約700 cr/件）を$129納品 ＝ 月商 $8,256（手数料0%）。",
+      "item1Body": "月12,000 crで約64件（約700 cr/件）を$149納品 ＝ 月商 $8,256（手数料0%）。",
       "item2Lead": "エージェンシー複合案件：",
-      "item2Body": "フルモーション4K 9件（~34,200 cr @ $750）＋エクスプレス15件（~10,500 cr @ $129）＝ 月商 $8,685。"
+      "item2Body": "フルモーション4K 9件（~34,200 cr @ $699）＋エクスプレス15件（~10,500 cr @ $149）＝ 月商 $8,685。"
     },
     "realEstateHubEyebrow": "特化型ホワイトラベル・ソリューション：不動産向け8K 360°ツアー™ ＆ メモワール",
     "realEstateHubTitle": "不動産向け8K 360度ツアー制作スタジオ、人生の回顧録作成サービス、あるいはインディペンデント・エージェンシーを立ち上げる",
@@ -5513,7 +5524,8 @@
     },
     "expand": "展開する",
     "collapse": "折りたたむ",
-    "longformCraftDisclosureTitle": "顧客納品物の品質を見る · 68分人生ストーリー＆不動産リノベ設計"
+    "longformCraftDisclosureTitle": "顧客納品物の品質を見る · 68分人生ストーリー＆不動産リノベ設計",
+    "condoLiveCta": "Try $185K Condo 360°"
   },
   "immersiveTour": {
     "eyebrowPrimary": "不動産向けオプション・アドオン · SceneFlow イマーシブ・ツアー™",
@@ -5632,7 +5644,7 @@
     "prelaunchBannerLead": "ローンチ前招待アクセス：",
     "prelaunchBannerBody": "セルフサービスでの購入手続きは現在停止中です。以下のいずれかのプランを選択して、Studioへの早期アクセスおよび管理者によるクレジット付与をお申し込みください（本日の時点ではお支払いは発生しません）。",
     "explorerRateLine": "1回限り · $0.0120/cr · 90日間",
-    "mobileFilterAll": "すべてのプラン (4)",
+    "mobileFilterAll": "すべてのプラン (5)",
     "mobileFilterCreators": "クリエイター ($29～$49)",
     "mobileFilterVsps": "VSP（149ドル～599ドル）",
     "track1Header": "トラック1 · クリエイター＆インディペンデント映画作家",
@@ -5645,7 +5657,7 @@
     "noMonthlyBill": "月額請求なし · クレジット有効期限12ヶ月",
     "annualSaveSuffix": "/年 · 2ヶ月分無料",
     "creditsPayg": "クレジット（従量課金）",
-    "compareDisclosureTitle": "5つの信用ランクすべてを並べて比較する",
+    "compareDisclosureTitle": "6つの信用ランクすべてを並べて比較する",
     "compareDisclosureSubtitle": "クレジット、クレジット単価、Continuity Vaultストレージ、およびVSPマージンの計算",
     "compareDisclosureBadge": "テーブル",
     "tableEyebrow": "2つのトラック別クレジットティア比較：クリエイター＆ホワイトラベル動画制作スタジオ",
@@ -5678,10 +5690,18 @@
         "bestFor": "月額契約不要で利用できる、個人映像作家やトレーラー向けサービス"
       },
       {
+        "tier": "$29/mo Creator Express",
+        "track": "Track 1 · Creators",
+        "price": "$29/mo ($290/yr)",
+        "credits": "1,000 cr/mo · 1.40× wholesale",
+        "vault": "50 GB · 2 voice clones",
+        "bestFor": "Weekly YouTube storytellers & docs (~$21 / 15-min ep · ~$68 / 50-min Smart 4K doc in 2–4 hrs)"
+      },
+      {
         "tier": "クリエイター・スタジオ（月額49ドル）",
         "track": "トラック1 · クリエイター",
         "price": "月額49ドル（年額490ドル）",
-        "credits": "月間4,500クレジット（1クレジットあたり0.0109ドル）",
+        "credits": "月間1,500クレジット（1クレジットあたり0.0109ドル）",
         "vault": "50 GB · 2つのボイスクローン",
         "bestFor": "エピソード形式のチャプター、ポッドキャスト、実写とのハイブリッド・ミキシング、およびプリビジュアライゼーション"
       },
@@ -5689,17 +5709,17 @@
         "tier": "Operator Pro 月額149ドル",
         "track": "トラック2 · ホワイトラベルVSP",
         "price": "月額149ドル（年額1,490ドル）",
-        "credits": "月間10,000 cr · 一括単価 $0.0100/cr",
+        "credits": "月間3,500 cr · 一括単価 $0.0100/cr",
         "vault": "150 GB · クライアントポータル 25個",
-        "bestFor": "ホワイトラベル、4K Veo 3.1、3席、BYOK、手数料0% · 例：~700 cr (~$7) 特急 → $129 顧客価格(~85%純利)；月10k crで特急~14件またはフルモーション($750) 2〜3件"
+        "bestFor": "ホワイトラベル、4K Veo 3.1、3席、BYOK、手数料0% · 例：~700 cr (~$7) 特急 → $149 顧客価格(~85%純利)；月10k crで特急~14件またはフルモーション($699) 2〜3件"
       },
       {
         "tier": "月額599ドル：エージェンシー・スケール",
         "track": "トラック2 · ホワイトラベルVSP",
         "price": "月額599ドル（年額5,990ドル）",
-        "credits": "月間45,000クレジット · 一括購入単価 $0.0100/クレジット",
+        "credits": "月間12,000クレジット · 一括購入単価 $0.0100/クレジット",
         "vault": "750 GB · 無制限のポータル",
-        "bestFor": "独自ドメイン、上限付きPM/QA 10席、4K+優先キュー · 例：月45k crで特急~64件($129=$8.2k)またはフルモーション9件($750)+特急15件($8.6k)"
+        "bestFor": "独自ドメイン、上限付きPM/QA 10席、4K+優先キュー · 例：月12k crで特急~64件($149=$8.2k)またはフルモーション9件($699)+特急15件($8.6k)"
       }
     ],
     "creditGuideEyebrow": "わかりやすいクレジット・ガイド ― 利用前に正確な費用を把握しましょう",
@@ -5727,8 +5747,8 @@
       }
     ],
     "vspExampleLabel": "プラットフォームクレジット vs 自社設定の顧客価格例",
-    "vspExamplePro": "約700 cr（~$7）エクスプレス/MP4 → 顧客価格例 $129（純利約85%）。月10,000 crで約14件またはフルモーション（$750）2〜3件。",
-    "vspExampleScale": "月45,000 crで約64件のエクスプレス（$129）または11件のフルモーション（$750）に対応 — 月商 $8k+。",
+    "vspExamplePro": "約700 cr（~$7）エクスプレス/MP4 → 顧客価格例 $149（純利約85%）。月3,500 crで約14件またはフルモーション（$699）2〜3件。",
+    "vspExampleScale": "月12,000 crで約64件のエクスプレス（$149）または11件のフルモーション（$699）に対応 — 月商 $8k+。",
     "showFewer": "表示を減らす",
     "moreIncluded": "さらに {count} 点が含まれます",
     "byokDisclosureTitleSuffix": "アドオンパック（25ドル～250ドル）＆ BYOK",

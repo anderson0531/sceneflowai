@@ -1,10 +1,12 @@
-// Pricing configuration (per 10-second clip)
+import { quoteGenerationCredits, OMNI_MODEL_ID, VEO_FAST_MODEL_ID, VEO_PREMIUM_MODEL_ID, KLING_OMNI_MODEL_ID } from '@/lib/credits/quoteGenerationCredits'
+
+// Live provider pricing configuration (per 10-second clip, synced with quoteGenerationCredits.ts)
 export const VIDEO_PRICING = {
-  google_veo_fast: { base: 1.50, name: 'Google Veo 3 (Fast)' },
-  google_veo_standard: { base: 4.00, name: 'Google Veo 3 (Standard)' },
-  runway_gen4: { base: 0.50, name: 'Runway Gen-4 Turbo' },
-  openai_sora_standard: { base: 1.00, name: 'OpenAI Sora 2 (720p)' },
-  openai_sora_pro: { base: 5.00, name: 'OpenAI Sora 2 Pro (HD)' }
+  google_veo_fast: { base: quoteGenerationCredits({ kind: 'clip', provider: 'google_vertex', model: VEO_FAST_MODEL_ID, resolution: '1080p', durationSeconds: 10 }).providerUsd, name: 'Google Veo 3.1 (Fast)' },
+  google_veo_standard: { base: quoteGenerationCredits({ kind: 'clip', provider: 'google_vertex', model: VEO_PREMIUM_MODEL_ID, resolution: '1080p', durationSeconds: 10 }).providerUsd, name: 'Google Veo 3.1 (Quality)' },
+  runway_gen4: { base: quoteGenerationCredits({ kind: 'clip', provider: 'google_vertex', model: OMNI_MODEL_ID, resolution: '720p', durationSeconds: 10 }).providerUsd, name: 'Gemini Omni 1.2 Flash (720p)' },
+  openai_sora_standard: { base: quoteGenerationCredits({ kind: 'clip', provider: 'google_vertex', model: OMNI_MODEL_ID, resolution: '1080p', durationSeconds: 10 }).providerUsd, name: 'Gemini Omni 1.2 Flash (1080p)' },
+  openai_sora_pro: { base: quoteGenerationCredits({ kind: 'clip', provider: 'kling', model: KLING_OMNI_MODEL_ID, resolution: '1080p', audio: true, durationSeconds: 10 }).providerUsd, name: 'Kling 3.0 Omni (1080p Audio)' },
 }
 
 export interface CostCalculation {

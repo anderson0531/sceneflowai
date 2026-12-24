@@ -338,6 +338,12 @@ export async function executeMeteredProviderCall<T>(
   input: ExecuteMeteredCallInput<T>
 ): Promise<ExecuteMeteredCallResult<T>> {
   const credentialSource = input.credentialSource ?? 'platform'
+  let billingUserId = (await normalizeEmailUserId(input.userId)) || input.userId
+  let effectiveActorUserId =
+    (await normalizeEmailUserId(input.actorUserId || input.userId)) ||
+    input.actorUserId ||
+    billingUserId
+
   let quote: GenerationQuote | null = null
   let reservedCredits = Math.max(0, Math.ceil(input.flatCredits ?? 0))
   let initialCogsUsd = input.estimatedCogsUsd ?? 0
@@ -345,17 +351,12 @@ export async function executeMeteredProviderCall<T>(
   if (input.quoteInput) {
     quote = await resolveGenerationQuote({
       ...input.quoteInput,
+      userId: billingUserId,
       userKeyUsed: credentialSource === 'byok',
     })
     reservedCredits = quote.credits
     initialCogsUsd = quote.cogsUsd
   }
-
-  let billingUserId = (await normalizeEmailUserId(input.userId)) || input.userId
-  let effectiveActorUserId =
-    (await normalizeEmailUserId(input.actorUserId || input.userId)) ||
-    input.actorUserId ||
-    billingUserId
 
   // 0. Enforce per-project hard credit ceiling & workspace PM monthly spend limits BEFORE escrow hold
   if (

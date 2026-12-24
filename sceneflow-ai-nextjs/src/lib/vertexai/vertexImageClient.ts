@@ -19,6 +19,7 @@ import {
   GEMINI_IMAGE_MODELS,
   isDesignerGeminiImageModel,
   resolveDesignerGeminiImageModel,
+  resolveDraftGeminiImageModel,
   resolveNanoBanana3Model,
   supportsGeminiImageThinkingLevel,
   supportsNanoBanana3Features,
@@ -897,8 +898,11 @@ async function generateVertexGeminiImageAttempt(
   let model: string
   if (options.modelOverride?.trim()) {
     model = options.modelOverride.trim()
-  } else if (tier === 'eco' || useFlashFallback) {
+  } else if (useFlashFallback) {
+    // Separate quota pool fallback when designer model is rate-limited
     model = GEMINI_IMAGE_TIER_CONFIG.eco.model
+  } else if (tier === 'eco') {
+    model = resolveDraftGeminiImageModel()
   } else {
     model = resolveDesignerGeminiImageModel()
   }
@@ -1024,8 +1028,14 @@ async function generateVertexGeminiImageAttempt(
   }
   const attachMs = Date.now() - attemptStarted
 
-  const effectiveImageSize = effectiveImageSizeForModel(model, options.imageSize)
-  const thinkingConfig = resolveGeminiImageThinkingConfig(model, options.thinkingLevel)
+  // For eco/draft Nano Banana 3 calls, default explicitly to 1K ($0.0336/image) and minimal thinking
+  // so draft iterations stay fast and 50% cheaper than legacy Flash ($0.067/image).
+  const requestedSize: VertexImageSize | undefined =
+    options.imageSize ?? (tier === 'eco' && supportsNanoBanana3Features(model) ? '1K' : undefined)
+  const effectiveImageSize = effectiveImageSizeForModel(model, requestedSize)
+  const requestedThinkingLevel: VertexThinkingLevel | undefined =
+    options.thinkingLevel ?? (tier === 'eco' && supportsNanoBanana3Features(model) ? 'minimal' : undefined)
+  const thinkingConfig = resolveGeminiImageThinkingConfig(model, requestedThinkingLevel)
   const effectiveTask = supportsNanoBanana3Features(model) ? options.imageTask : undefined
   const effectiveBackground = supportsNanoBanana3Features(model)
     ? options.imageBackground
@@ -1118,7 +1128,10 @@ async function generateVertexGeminiImageAttempt(
         if (!isByok) {
           proModelRateLimitedUntil = Date.now() + RATE_LIMIT_COOLDOWN_MS
         }
-        return generateVertexGeminiImage({ ...options, modelTier: 'eco' }, 0)
+        return generateVertexGeminiImage(
+          { ...options, modelTier: 'eco', modelOverride: GEMINI_IMAGE_TIER_CONFIG.eco.model },
+          0
+        )
       }
       if (isDesignerGeminiImageModel(model) && referenceCountExceedsEcoCap(options.referenceImages)) {
         console.warn(
@@ -1197,7 +1210,7 @@ async function generateVertexGeminiImageAttempt(
         } after ${retryCount + 1} attempt(s): ${errorText}`
       )
     }
-    if (response.status === 429 && isDesignerGeminiImageModel(model)) {
+    if (response.status === 429 && tier !== 'eco' && isDesignerGeminiImageModel(model)) {
       if (hasIdentityReferenceImages(options)) {
         const allowIdentityRefRetry =
           retryCount < MAX_RETRIES && !deadlinePassed(options.deadlineAt)
@@ -1235,7 +1248,7 @@ async function generateVertexGeminiImageAttempt(
       console.warn(
         `[Vertex Gemini Image] Rate limit on ${model} (attempt ${retryCount + 1}/${MAX_RETRIES}). Backing off...`
       )
-      if (model.includes('flash-image')) {
+      if (model.includes('flash-image') || tier === 'eco') {
         await sleepRateLimitBackoff(retryCount, response)
       } else {
         await sleepWithBackoff(retryCount)
@@ -1263,7 +1276,10 @@ async function generateVertexGeminiImageAttempt(
       console.warn(
         `[Vertex Gemini Image] Model ${model} unavailable (404), falling back to ${GEMINI_IMAGE_TIER_CONFIG.eco.model}`
       )
-      return generateVertexGeminiImage({ ...options, modelTier: 'eco' }, 0)
+      return generateVertexGeminiImage(
+        { ...options, modelTier: 'eco', modelOverride: GEMINI_IMAGE_TIER_CONFIG.eco.model },
+        0
+      )
     }
     if (
       response.status === 404 &&

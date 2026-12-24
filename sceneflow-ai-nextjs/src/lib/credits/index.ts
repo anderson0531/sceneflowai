@@ -89,3 +89,18 @@ export {
   type MarginAlert,
   type ReconciliationReport,
 } from './costTracking'
+
+// Unified Production Budget Engine (single source of truth across calculators)
+export {
+  estimateUnifiedProductionBudget,
+  quoteUnifiedFrameUnit,
+  SHOT_PACING_PRESETS,
+  UNIFIED_PIPELINE_SPECS,
+  WHOP_INTL_FEE_RATE,
+  WHOP_FIXED_FEE_USD,
+  REALISTIC_TTS_CHARS_PER_MINUTE,
+  type ShotPacingPresetId,
+  type UnifiedPipelineMode,
+  type UnifiedProductionBudgetInput,
+  type UnifiedProductionBudgetResult,
+} from './unifiedBudgetEngine'

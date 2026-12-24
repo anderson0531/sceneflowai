@@ -1918,11 +1918,11 @@
           "clientBuyer": "Famílias celebrando aniversários marcantes, bodas de ouro, aposentadorias e tributos de legado",
           "partnerChannels": "Planejadores sucessórios, residenciais sênior, casas memoriais e cerimonialistas (comissão de indicação de 15–20%)",
           "traditionalMarketRangeLabel": "$1,200–$4,500+",
-          "typicalRetailUsd": 599,
+          "typicalRetailUsd": 349,
           "priceTiersUsd": [
             149,
-            599,
-            1250
+            349,
+            799
           ],
           "tierScopeLabels": [
             "Longa ou Série Express 4K (até 60 min / 360 quadros · Mesmo dia) + Trailer 1–3 min · Reconstituições com Idade Travada, Vozes e Trilha",
@@ -1930,14 +1930,14 @@
             "Longa Signature 60–150 min ou Série Legado de 6–8 Episódios · Épocas Full-Motion 4K, Contexto Cultural e Relíquias Travadas · 4 Idiomas"
           ],
           "computeTiersUsd": [
-            6,
-            34,
-            72
+            17,
+            42,
+            98
           ],
           "operatorTiersUsd": [
-            12,
-            88,
-            150
+            35,
+            70,
+            105
           ],
           "activeTimeTiersLabels": [
             "~15 min",
@@ -1945,8 +1945,8 @@
             "~3.0 h"
           ],
           "retailRangeLabel": "$149–$1,250",
-          "estComputeUsd": 34,
-          "estOperatorUsd": 88,
+          "estComputeUsd": 42,
+          "estOperatorUsd": 70,
           "activeMinutesLabel": "~1.75 h",
           "keyAdvantage": "Nossa frente de maior diferencial com expansão familiar: continuidade multigeracional (~$122 custo total) entregue direto nas playlists do YouTube da família com Códigos de Série e alertas multilíngues que geram novos capítulos."
         },
@@ -4717,8 +4717,7 @@
           "750 créditos (expiram 90 dias após a compra)",
           "5 GB de armazenamento de teste (30 dias – assine para manter o cofre)",
           "Acesso total ao estúdio + exportação de script de produção (PDF, FDX, Fountain)",
-          "Exportação em MP4 (qualquer resolução)",
-          "Locução por IA (mais de 70 idiomas)"
+          "Exportação em MP4 (qualquer resolução)"
         ]
       },
       "subscriptions": [
@@ -4733,8 +4732,21 @@
             "25 GB de Cofre de Continuidade ativo",
             "1 clone de voz personalizado e dublagem em 70+ idiomas",
             "Libera pacotes adicionais de $25 e $100 (12 meses)",
-            "Expanda +100 GB por $15/mês ou Pausa no Cofre ($19/mês)",
-            "Exportação de roteiro (PDF, FDX, Fountain) e MP4"
+            "Expanda +100 GB por $15/mês ou Pausa no Cofre ($19/mês)"
+          ]
+        },
+        {
+          "id": "express",
+          "name": "Creator Express",
+          "description": "Track 1 · 4K Express Creators — built for weekly YouTube storytellers & documentary channels with 1.40× wholesale compute (~$21/15-min ep, ~$68/50-min doc) and 50 GB Continuity Vault",
+          "features": [
+            "Unbundled SaaS + Wholesale Compute (1.40× COGS on all generations)",
+            "1,000 starter credits/month included + $0.01/cr 12-month top-ups",
+            "Smart 4K Express + Native 4K Hero Stills (Same-Day 2–4 hr delivery)",
+            "50 GB Active Continuity Vault for recurring host & character locks",
+            "1080p Documentary Hybrid hero clips & live-action clip mixing",
+            "2 custom voice clones & 70+ language stem-separated dubbing",
+            "Unlocks $25 (2,500 cr) & $100 (10,000 cr) wholesale Add-On packs"
           ]
         },
         {
@@ -4748,8 +4760,7 @@
             "50 GB de Cofre de Continuidade ativo",
             "Envie gravações reais e combine com cenas de IA",
             "2 clones de voz personalizados e dublagem em 70+ idiomas",
-            "Suporte prioritário por e-mail",
-            "Exportação de roteiro (PDF, FDX, Fountain) e MP4"
+            "Suporte prioritário por e-mail"
           ]
         },
         {
@@ -5417,12 +5428,12 @@
       "fullMotion": "Full Motion 4K",
       "netSuffix": "líq."
     },
-    "ladderDisclosureTitle": "Exemplo de Escada ao Cliente ($49 / $129 / $750 Você Define) e Margens",
-    "ladderDisclosureSubtitle": "83%–92% margem líquida · 0% comissão · vs. plataforma $149/mês Pro e $599/mês Scale",
-    "ladderEyebrow": "Preços de Exemplo ao Cliente ($49 / $129 / $750) · Separados da Assinatura SceneFlow",
+    "ladderDisclosureTitle": "Exemplo de Escada ao Cliente ($49 / $149 / $699 Você Define) e Margens",
+    "ladderDisclosureSubtitle": "83%–92% margem líquida · 0% comissão · vs. plataforma $149/mês Pro e $499/mês Scale",
+    "ladderEyebrow": "Preços de Exemplo ao Cliente ($49 / $149 / $699) · Separados da Assinatura SceneFlow",
     "ladderTitle": "Mantenha 83%–92% de Margem Líquida de Blueprints Automatizados a Produções 4K Orçadas",
     "zeroRevShare": "Participação na receita de 0% (SceneFlow)",
-    "creditTiersLink": "Planos da Plataforma ($149 Pro · $599 Scale) →",
+    "creditTiersLink": "Planos da Plataforma ($149 Pro · $499 Scale) →",
     "tiers": [
       {
         "price": "$49",
@@ -5435,7 +5446,7 @@
         "detail": "Captação automatizada, storyboard narrado de 15 capítulos, iteração opcional com fotos reais e AR. Para em Orçamento Solicitado antes de comprometer verba de render."
       },
       {
-        "price": "$129",
+        "price": "$149",
         "offer": "Storyboard MP4 1080p / Corte Express 4K",
         "badge": "Preço Exemplo · Entrega no Mesmo Dia",
         "compute": "~$7 computação",
@@ -5445,7 +5456,7 @@
         "detail": "Storyboard MP4 1080p avulso configurável para eventos rápidos—ou corte Express 4K aprovado via orçamento com voz clonada e trilha no mesmo dia."
       },
       {
-        "price": "$750",
+        "price": "$699",
         "offer": "Produção 4K Full-Motion Orçada",
         "badge": "Preço Exemplo · Pacote Principal",
         "compute": "~$38 computação",
@@ -5458,20 +5469,20 @@
     "previewStorefrontDemo": "Ver Vitrine Exemplo White-Label →",
     "previewStorefrontShort": "Visualize um exemplo de vitrine de cliente white-label →",
     "proMath": {
-      "title": "Custo Plataforma: $149/mês Operator Pro · 10.000 cr/mês",
+      "title": "Custo Plataforma: $149/mês Operator Pro · 3.500 cr/mês",
       "badge": "Pacote em volume a US$ 0,0100/cr desbloqueado",
       "item1Lead": "Storyboard MP4 / Corte Express 4K:",
-      "item1Body": "~700 cr (~$7 custo) + ~15 min PM → $129 preço exemplo = +$110 líq. (~85% margem). 10.000 cr/mês cobrem ~14 pedidos ($1.806 brutos/mês).",
+      "item1Body": "~700 cr (~$7 custo) + ~15 min PM → $149 preço exemplo = +$110 líq. (~85% margem). 3.500 cr/mês cobrem ~14 pedidos ($1.806 brutos/mês).",
       "item2Lead": "Produção 4K Full-Motion Orçada:",
-      "item2Body": "~3.800 cr (~$38 custo) + ~90 min PM → $750 preço exemplo = +$624 líq. (~83% margem). O Pedido #1 paga o Operator Pro 4×."
+      "item2Body": "~3.800 cr (~$38 custo) + ~90 min PM → $699 preço exemplo = +$624 líq. (~83% margem). O Pedido #1 paga o Operator Pro 4×."
     },
     "scaleMath": {
-      "title": "Custo Plataforma: $599/mês Agency Scale · 45.000 cr/mês",
+      "title": "Custo Plataforma: $499/mês Agency Scale · 12.000 cr/mês",
       "badge": "Assentos para as 22h · Domínio personalizado",
       "item1Lead": "Alto Volume Express / Storyboard:",
-      "item1Body": "45.000 cr/mês incluídos (~$0,0133/cr) cobrem ~64 pedidos Express (~700 cr cada) a $129 = $8.256/mês brutos com 0% comissão.",
+      "item1Body": "12.000 cr/mês incluídos (~$0,0133/cr) cobrem ~64 pedidos Express (~700 cr cada) a $149 = $8.256/mês brutos com 0% comissão.",
       "item2Lead": "Carteira Mista de Agência:",
-      "item2Body": "9 filmes 4K Full-Motion (~34.200 cr a $750) + 15 cortes Express (~10.500 cr a $129) = $8.685/mês brutos antes de recargas."
+      "item2Body": "9 filmes 4K Full-Motion (~34.200 cr a $699) + 15 cortes Express (~10.500 cr a $149) = $8.685/mês brutos antes de recargas."
     },
     "realEstateHubEyebrow": "Verticais White-Label Dedicadas · Tours 360° 8K e Memórias Imobiliárias™",
     "realEstateHubTitle": "Lance um estúdio de tours imobiliários 360° em 8K, um serviço de memórias de vida ou uma agência independente.",
@@ -5515,7 +5526,8 @@
     },
     "expand": "Expandir",
     "collapse": "Recolher",
-    "longformCraftDisclosureTitle": "Inspecionar Entregáveis de Cliente · História de Vida 68 Min e Reforma Imobiliária"
+    "longformCraftDisclosureTitle": "Inspecionar Entregáveis de Cliente · História de Vida 68 Min e Reforma Imobiliária",
+    "condoLiveCta": "Try $185K Condo 360°"
   },
   "immersiveTour": {
     "eyebrowPrimary": "Complemento Imobiliário Opcional · SceneFlow Immersive Tour™",
@@ -5634,7 +5646,7 @@
     "prelaunchBannerLead": "Acesso via convite para o pré-lançamento:",
     "prelaunchBannerBody": "A contratação direta está temporariamente suspensa. Selecione um dos planos abaixo para solicitar acesso antecipado ao Studio e créditos atribuídos pelo administrador — nenhuma cobrança será realizada hoje.",
     "explorerRateLine": "pagamento único · US$ 0,0120/cr · 90 dias",
-    "mobileFilterAll": "Todos os planos (4)",
+    "mobileFilterAll": "Todos os planos (5)",
     "mobileFilterCreators": "Criadores (US$ 29 – US$ 49)",
     "mobileFilterVsps": "VSPs (US$ 149–US$ 599)",
     "track1Header": "Trilha 1 · Criadores e Cineastas Independentes",
@@ -5647,7 +5659,7 @@
     "noMonthlyBill": "Sem fatura mensal · Crédito válido por 12 meses",
     "annualSaveSuffix": "/ano · 2 meses grátis",
     "creditsPayg": "Créditos (pré-pagos)",
-    "compareDisclosureTitle": "Compare lado a lado todas as 5 faixas de crédito",
+    "compareDisclosureTitle": "Compare lado a lado todas as 6 faixas de crédito",
     "compareDisclosureSubtitle": "Créditos, taxas por crédito, armazenamento no Continuity Vault e cálculo de margem VSP",
     "compareDisclosureBadge": "Tabela",
     "tableEyebrow": "Comparação de Níveis de Crédito (Duas Categorias) · Criadores e Estúdios de Vídeo White-Label",
@@ -5680,10 +5692,18 @@
         "bestFor": "Cineastas independentes e trailers sem compromisso mensal"
       },
       {
+        "tier": "$29/mo Creator Express",
+        "track": "Track 1 · Creators",
+        "price": "$29/mo ($290/yr)",
+        "credits": "1,000 cr/mo · 1.40× wholesale",
+        "vault": "50 GB · 2 voice clones",
+        "bestFor": "Weekly YouTube storytellers & docs (~$21 / 15-min ep · ~$68 / 50-min Smart 4K doc in 2–4 hrs)"
+      },
+      {
         "tier": "Creator Studio por US$ 49/mês",
         "track": "Trilha 1 · Criadores",
         "price": "US$ 49/mês (US$ 490/ano)",
-        "credits": "4.500 cr/mês ($0,0109/cr)",
+        "credits": "1.500 cr/mês ($0,0109/cr)",
         "vault": "50 GB · 2 clones de voz",
         "bestFor": "Capítulos episódicos, podcasts, mixagem híbrida (live-action) e pré-visualização"
       },
@@ -5691,17 +5711,17 @@
         "tier": "US$ 149/mês Operator Pro",
         "track": "Trilha 2 · VSP White-Label",
         "price": "US$ 149/mês (US$ 1.490/ano)",
-        "credits": "10.000 cr/mês · US$ 0,0100/cr em volume",
+        "credits": "3.500 cr/mês · US$ 0,0100/cr em volume",
         "vault": "150 GB · 25 portais de cliente",
-        "bestFor": "Portais white-label, 4K Veo 3.1, 3 assentos, BYOK, 0% comissão · Exemplo: ~700 cr (~$7) Express → $129 tarifa cliente (~85% líq.); 10k cr cobrem ~14 Express ou 2–3 Full-Motion ($750)/mês"
+        "bestFor": "Portais white-label, 4K Veo 3.1, 3 assentos, BYOK, 0% comissão · Exemplo: ~700 cr (~$7) Express → $149 tarifa cliente (~85% líq.); 10k cr cobrem ~14 Express ou 2–3 Full-Motion ($699)/mês"
       },
       {
         "tier": "US$ 599/mês – Escala para Agências",
         "track": "Trilha 2 · VSP White-Label",
         "price": "US$ 599/mês (US$ 5.990/ano)",
-        "credits": "45.000 cr/mês · US$ 0,0100/cr em grande volume",
+        "credits": "12.000 cr/mês · US$ 0,0100/cr em grande volume",
         "vault": "750 GB · Portais ilimitados",
-        "bestFor": "Domínio próprio, 10 assentos PM/QA com tetos de crédito, fila prioritária 4K+ · Exemplo: 45k cr/mês cobrem ~64 Express ($129 = $8.2k) ou 9 Full-Motion ($750) + 15 Express ($8.6k)"
+        "bestFor": "Domínio próprio, 10 assentos PM/QA com tetos de crédito, fila prioritária 4K+ · Exemplo: 12k cr/mês cobrem ~64 Express ($149 = $8.2k) ou 9 Full-Motion ($699) + 15 Express ($8.6k)"
       }
     ],
     "creditGuideEyebrow": "Guia de Crédito em Linguagem Simples · Saiba o Custo Exato Antes de Realizar o Serviço",
@@ -5729,8 +5749,8 @@
       }
     ],
     "vspExampleLabel": "Créditos da Plataforma vs. Preços de Exemplo ao Cliente",
-    "vspExamplePro": "~700 cr (~$7) Express / Storyboard MP4 → $129 preço cliente (~85% líq.). 10.000 cr/mês cobrem ~14 Express ou 2–3 Full-Motion ($750).",
-    "vspExampleScale": "45.000 cr/mês (~$0,0133/cr + $0,0100/cr pacote) cobrem ~64 Express ($129) ou 11 Full-Motion ($750)/mês — $8k+ brutos.",
+    "vspExamplePro": "~700 cr (~$7) Express / Storyboard MP4 → $149 preço cliente (~85% líq.). 3.500 cr/mês cobrem ~14 Express ou 2–3 Full-Motion ($699).",
+    "vspExampleScale": "12.000 cr/mês (~$0,0133/cr + $0,0100/cr pacote) cobrem ~64 Express ($149) ou 11 Full-Motion ($699)/mês — $8k+ brutos.",
     "showFewer": "Mostrar menos",
     "moreIncluded": "Mais {count} incluídos",
     "byokDisclosureTitleSuffix": "Pacotes adicionais (US$ 25 – US$ 250) e BYOK",

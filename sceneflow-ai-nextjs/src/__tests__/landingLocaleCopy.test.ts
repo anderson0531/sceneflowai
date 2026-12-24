@@ -253,8 +253,8 @@ describe('landing locale copy', () => {
         id: string
         features: string[]
       }>
-      expect(subs.map((s) => s.id)).toEqual(['hobbyist', 'starter', 'pro', 'studio'])
-      expect(subs[2].features.length).toBe(8)
+      expect(subs.map((s) => s.id)).toEqual(['hobbyist', 'express', 'starter', 'pro', 'studio'])
+      expect(subs[3].features.length).toBe(8)
       expect(getAtPath(localeMessages, 'trustSafeguard.ctaPolicyHref')).toBe('/trust-safety')
 
       // 4. Canonical TypeScript studioLanding copy mirrors JSON catalog 100%

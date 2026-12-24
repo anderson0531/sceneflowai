@@ -7,15 +7,14 @@ import {
 import { scheduleScriptAnalysisStep } from '@/lib/jobs/dispatchScriptAnalysisStep'
 import { getSessionUserId } from '@/lib/auth/sessionUser'
 import { CreditService } from '@/services/CreditService'
-import { BLUEPRINT_CREDITS } from '@/lib/credits/creditCosts'
+import { quoteAudienceResonanceCredits } from '@/lib/credits/quoteGenerationCredits'
+import { resolveActiveUserTier } from '@/lib/credits/resolveUserTier'
 import { loadScriptForAnalysis } from '@/lib/script/audienceResonance/persistReview'
 import { planAnalysisChunks } from '@/lib/script/audienceResonance/chunkPlan'
 import { normalizeFilmingStyle } from '@/lib/script/filmingStyle'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
-
-const AUDIENCE_RESONANCE_CREDIT_COST = BLUEPRINT_CREDITS.AUDIENCE_RESONANCE_ANALYSIS
 
 /** Rough wall-clock estimate so the UI can tell the user what to expect. */
 function estimateSeconds(chunkCount: number): number {
@@ -55,9 +54,9 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'projectId required' }, { status: 400 })
     }
 
-    const [context, hasCredits] = await Promise.all([
+    const [context, userTier] = await Promise.all([
       loadScriptForAnalysis(projectId),
-      CreditService.ensureCredits(userId, AUDIENCE_RESONANCE_CREDIT_COST),
+      resolveActiveUserTier(userId),
     ])
 
     if (!context) {
@@ -68,11 +67,20 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Script has no scenes to analyze' }, { status: 400 })
     }
 
+    const chunks = planAnalysisChunks(context.script.scenes, { maxScenesPerChunk: chunkSize })
+    const arQuote = quoteAudienceResonanceCredits({
+      sceneCount,
+      chunkCount: chunks.length,
+      tierName: userTier,
+    })
+    const arCreditCost = arQuote.credits
+
+    const hasCredits = await CreditService.ensureCredits(userId, arCreditCost)
     if (!hasCredits) {
       return NextResponse.json(
         {
           error: 'Insufficient credits for Audience Resonance analysis',
-          required: AUDIENCE_RESONANCE_CREDIT_COST,
+          required: arCreditCost,
           operation: 'audience_resonance_analysis',
         },
         { status: 402 }
@@ -86,8 +94,6 @@ export async function POST(req: NextRequest) {
       jobType: 'script_analysis',
     })
     const replacedPreviousCount = cancelledIds.length
-
-    const chunks = planAnalysisChunks(context.script.scenes, { maxScenesPerChunk: chunkSize })
 
     const { job, dispatched } = await createGenerationJob({
       userId,
@@ -115,11 +121,13 @@ export async function POST(req: NextRequest) {
     }
 
     // Charged once work is accepted by Inngest or scheduled on the HTTP worker.
-    await CreditService.charge(userId, AUDIENCE_RESONANCE_CREDIT_COST, 'ai_usage', null, {
+    await CreditService.charge(userId, arCreditCost, 'ai_usage', null, {
       operation: 'audience_resonance_analysis',
       projectId,
       jobId: job.id,
       sceneCount,
+      chunkCount: chunks.length,
+      providerUsd: arQuote.providerUsd,
     })
 
     return NextResponse.json(
@@ -129,7 +137,7 @@ export async function POST(req: NextRequest) {
         sceneCount,
         chunkCount: chunks.length,
         estimatedSeconds: estimateSeconds(chunks.length),
-        creditsUsed: AUDIENCE_RESONANCE_CREDIT_COST,
+        creditsUsed: arCreditCost,
         replacedPreviousCount,
         dispatch: dispatched ? 'inngest' : 'step_worker',
       },

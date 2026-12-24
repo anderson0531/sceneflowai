@@ -1916,11 +1916,11 @@
           "clientBuyer": "칠순·팔순 생신, 결혼 50주년, 은퇴식 및 가족 유산 헌정 영상을 준비하는 가정",
           "partnerChannels": "자산승계 플래너, 실버타운, 장례 지도사 & 기념 이벤트 플래너 (15–20% 추천 파트너 모델)",
           "traditionalMarketRangeLabel": "$1,200–$4,500+",
-          "typicalRetailUsd": 599,
+          "typicalRetailUsd": 349,
           "priceTiersUsd": [
             149,
-            599,
-            1250
+            349,
+            799
           ],
           "tierScopeLabels": [
             "Express 4K 장편 피처 또는 에피소드 시리즈 (최대 60분 / 360 프레임 · 당일 납품) + 1–3분 예고편 · 연령 고정 재연·보이스·스코어",
@@ -1928,14 +1928,14 @@
             "60–150분 Signature 장편 또는 6–8부작 유산 시리즈 · 4K 풀모션 시대·문화적 맥락 & 가보 고정 · 4개 언어"
           ],
           "computeTiersUsd": [
-            6,
-            34,
-            72
+            17,
+            42,
+            98
           ],
           "operatorTiersUsd": [
-            12,
-            88,
-            150
+            35,
+            70,
+            105
           ],
           "activeTimeTiersLabels": [
             "약 15분",
@@ -1943,8 +1943,8 @@
             "약 3.0시간"
           ],
           "retailRangeLabel": "$149–$1,250",
-          "estComputeUsd": 34,
-          "estOperatorUsd": 88,
+          "estComputeUsd": 42,
+          "estOperatorUsd": 70,
           "activeMinutesLabel": "약 1.75시간",
           "keyAdvantage": "3단계 가치 사다리: $29 Blueprint Pass → $149 당일 Express 4K 시네마(총원가 약 $18, 약 88% 마진) → 재작업 없는 $599+ 풀모션 업그레이드."
         },
@@ -4715,8 +4715,7 @@
           "750 크레딧 (구매 후 90일간 유효)",
           "5GB 평가판 스토리지(30일 - Vault 유지 구독)",
           "전체 스튜디오 액세스 + 프로덕션 스크립트 내보내기(PDF, FDX, Fountain)",
-          "MP4 내보내기 (모든 해상도)",
-          "AI 보이스오버 (70개 이상의 언어)"
+          "MP4 내보내기 (모든 해상도)"
         ]
       },
       "subscriptions": [
@@ -4731,8 +4730,21 @@
             "25GB 활성 연속성 보관소 (출연진, 의상 및 세트 정보 보존)",
             "맞춤형 음성 복제 1개 및 70개 이상 언어의 AI 더빙",
             "25달러 및 100달러 12개월 구독자 추가 팩 잠금 해제",
-            "제작용 대본 내보내기(PDF, FDX, Fountain) 및 MP4 내보내기",
-            "언제든지 Vault 용량 확장(100GB당 월 $15 추가) 또는 Pause-to-Vault(월 $19) 이용 가능"
+            "제작용 대본 내보내기(PDF, FDX, Fountain) 및 MP4 내보내기"
+          ]
+        },
+        {
+          "id": "express",
+          "name": "Creator Express",
+          "description": "Track 1 · 4K Express Creators — built for weekly YouTube storytellers & documentary channels with 1.40× wholesale compute (~$21/15-min ep, ~$68/50-min doc) and 50 GB Continuity Vault",
+          "features": [
+            "Unbundled SaaS + Wholesale Compute (1.40× COGS on all generations)",
+            "1,000 starter credits/month included + $0.01/cr 12-month top-ups",
+            "Smart 4K Express + Native 4K Hero Stills (Same-Day 2–4 hr delivery)",
+            "50 GB Active Continuity Vault for recurring host & character locks",
+            "1080p Documentary Hybrid hero clips & live-action clip mixing",
+            "2 custom voice clones & 70+ language stem-separated dubbing",
+            "Unlocks $25 (2,500 cr) & $100 (10,000 cr) wholesale Add-On packs"
           ]
         },
         {
@@ -4746,8 +4758,7 @@
             "다중 챕터의 출연진 및 세트 고정(lock)을 위한 50GB 용량의 액티브 컨티뉴이티 볼트",
             "실사 스튜디오 영상을 업로드하고 AI 시네마틱 장면과 혼합하세요.",
             "5~15분 분량의 에피소드형 챕터 및 프리비즈(Pre-Vis) 투자 유치 패키지용으로 제작됨",
-            "맞춤형 음성 복제 2개 및 70개 이상 언어의 음원 분리 기반 더빙",
-            "우선 이메일 지원"
+            "맞춤형 음성 복제 2개 및 70개 이상 언어의 음원 분리 기반 더빙"
           ]
         },
         {
@@ -5415,12 +5426,12 @@
       "fullMotion": "풀 모션 4K",
       "netSuffix": "순익"
     },
-    "ladderDisclosureTitle": "고객 판매가 예시 ($49 / $129 / $750 직접 책정) & 마진 계산",
-    "ladderDisclosureSubtitle": "83%–92% 순마진 · 수수료 0% · 플랫폼 비용 $149/월 Pro · $599/월 Scale 대비",
-    "ladderEyebrow": "직접 설정하는 고객 가격 예시 ($49 / $129 / $750) · SceneFlow SaaS 구독료와 별개",
+    "ladderDisclosureTitle": "고객 판매가 예시 ($49 / $149 / $699 직접 책정) & 마진 계산",
+    "ladderDisclosureSubtitle": "83%–92% 순마진 · 수수료 0% · 플랫폼 비용 $149/월 Pro · $499/월 Scale 대비",
+    "ladderEyebrow": "직접 설정하는 고객 가격 예시 ($49 / $149 / $699) · SceneFlow SaaS 구독료와 별개",
     "ladderTitle": "자동 블루프린트부터 견적형 4K 본 제작까지 83%–92% 순마진 확보",
     "zeroRevShare": "0% SceneFlow 수익 배분",
-    "creditTiersLink": "플랫폼 요금제 ($149 Pro · $599 Scale) →",
+    "creditTiersLink": "플랫폼 요금제 ($149 Pro · $499 Scale) →",
     "tiers": [
       {
         "price": "$49",
@@ -5433,7 +5444,7 @@
         "detail": "자동 고객 접수, 15챕터 내레이션 스토리보드, 선택형 실사 사진 반영 및 AR 점검. 본 제작 예산 지출 전 견적 요청에서 멈춥니다."
       },
       {
-        "price": "$129",
+        "price": "$149",
         "offer": "1080p 스토리보드 MP4 / 익스프레스 4K 컷",
         "badge": "고객가 예시 · 당일 납품 패키지",
         "compute": "~$7 연산비",
@@ -5443,7 +5454,7 @@
         "detail": "행사·이벤트용 단독 1080p 스토리보드 MP4(제공자 설정 가능) 또는 견적 승인 후 당일 완성되는 익스프레스 4K 컷."
       },
       {
-        "price": "$750",
+        "price": "$699",
         "offer": "견적 승인형 풀모션 4K 본 제작",
         "badge": "고객가 예시 · 플래그십 패키지",
         "compute": "~$38 연산비",
@@ -5456,20 +5467,20 @@
     "previewStorefrontDemo": "샘플 화이트라벨 클라이언트 스토어 보기 →",
     "previewStorefrontShort": "화이트 라벨 고객 스토어프론트 샘플 미리보기 →",
     "proMath": {
-      "title": "플랫폼 비용: $149/월 Operator Pro · 10,000 cr/월",
+      "title": "플랫폼 비용: $149/월 Operator Pro · 3,500 cr/월",
       "badge": "크레딧당 $0.0100 대용량 팩 잠금 해제",
       "item1Lead": "스토리보드 MP4 / 익스프레스 4K:",
-      "item1Body": "~700 cr (~$7) + PM ~15분 → 고객가 예시 $129 = +$110 순익 (~85% 마진). 월 10,000 cr로 약 14건($1,806/월 매출).",
+      "item1Body": "~700 cr (~$7) + PM ~15분 → 고객가 예시 $149 = +$110 순익 (~85% 마진). 월 3,500 cr로 약 14건($1,806/월 매출).",
       "item2Lead": "견적 승인 풀모션 4K 제작:",
-      "item2Body": "~3,800 cr (~$38) + PM ~90분 → 고객가 예시 $750 = +$624 순익 (~83% 마진). 첫 주문으로 Pro 월 구독료의 4배 회수."
+      "item2Body": "~3,800 cr (~$38) + PM ~90분 → 고객가 예시 $699 = +$624 순익 (~83% 마진). 첫 주문으로 Pro 월 구독료의 4배 회수."
     },
     "scaleMath": {
-      "title": "플랫폼 비용: $599/월 Agency Scale · 45,000 cr/월",
+      "title": "플랫폼 비용: $499/월 Agency Scale · 12,000 cr/월",
       "badge": "10 PM Seats · 맞춤형 도메인",
       "item1Lead": "대량 익스프레스 / 스토리보드 제작:",
-      "item1Body": "월 45,000 cr로 ~64건 익스프레스(~700 cr/건) $129 납품 = 수수료 0%로 월 $8,256 매출.",
+      "item1Body": "월 12,000 cr로 ~64건 익스프레스(~700 cr/건) $149 납품 = 수수료 0%로 월 $8,256 매출.",
       "item2Lead": "에이전시 혼합 포트폴리오:",
-      "item2Body": "풀모션 4K 9건(~34,200 cr @ $750) + 익스프레스 15건(~10,500 cr @ $129) = 월 $8,685 매출."
+      "item2Body": "풀모션 4K 9건(~34,200 cr @ $699) + 익스프레스 15건(~10,500 cr @ $149) = 월 $8,685 매출."
     },
     "realEstateHubEyebrow": "전용 화이트 라벨 솔루션 · 부동산 8K 360° 투어™ 및 메모아(Memoirs)",
     "realEstateHubTitle": "부동산 8K 360° 투어 스튜디오, 인생 회고록 서비스, 또는 인디 에이전시를 시작해 보세요.",
@@ -5513,7 +5524,8 @@
     },
     "expand": "확장",
     "collapse": "접기",
-    "longformCraftDisclosureTitle": "클라이언트 납품 품질 확인 · 68분 인생 스토리 & 부동산 리모델링 제작기"
+    "longformCraftDisclosureTitle": "클라이언트 납품 품질 확인 · 68분 인생 스토리 & 부동산 리모델링 제작기",
+    "condoLiveCta": "Try $185K Condo 360°"
   },
   "immersiveTour": {
     "eyebrowPrimary": "부동산용 선택 추가 상품 · SceneFlow Immersive Tour™",
@@ -5632,20 +5644,20 @@
     "prelaunchBannerLead": "사전 출시 초청 접속 권한:",
     "prelaunchBannerBody": "현재 셀프 서비스 결제 기능이 일시 중단되었습니다. 아래 요금제 중 하나를 선택하여 Studio 조기 이용 및 관리자 배정 크레딧을 요청해 주십시오. 오늘 결제는 이루어지지 않습니다.",
     "explorerRateLine": "일회성 · $0.0120/cr · 90일",
-    "mobileFilterAll": "모든 플랜 (4)",
+    "mobileFilterAll": "모든 플랜 (5)",
     "mobileFilterCreators": "크리에이터 ($29–$49)",
-    "mobileFilterVsps": "VSP ($149–$599)",
+    "mobileFilterVsps": "VSP ($149–$499)",
     "track1Header": "트랙 1 · 크리에이터 및 인디 영화 제작자",
     "track1Sub": "$29 종량제 · 월 $49 스튜디오",
     "track2Header": "트랙 2 · 화이트 라벨 비디오 스튜디오(VSP)",
-    "track2Sub": "대행사 수익 배분 0% · 월 $149–$599",
+    "track2Sub": "대행사 수익 배분 0% · 월 $149–$499",
     "track1Pill": "트랙 1 · 크리에이터",
     "track2Pill": "트랙 2 · 화이트 라벨 VSP",
     "oneTimePayg": "일회성 · 종량제",
     "noMonthlyBill": "월 청구서 없음 · 12개월간 크레딧 유효",
     "annualSaveSuffix": "/년 · 2개월 무료",
     "creditsPayg": "크레딧 (종량제)",
-    "compareDisclosureTitle": "5가지 신용 등급을 모두 나란히 비교해 보세요.",
+    "compareDisclosureTitle": "6가지 신용 등급을 모두 나란히 비교해 보세요.",
     "compareDisclosureSubtitle": "크레딧, 크레딧당 요율, Continuity Vault 스토리지 및 VSP 마진 산출",
     "compareDisclosureBadge": "표",
     "tableEyebrow": "이원화 크레딧 등급 비교 · 크리에이터 및 화이트 라벨 영상 스튜디오",
@@ -5678,10 +5690,18 @@
         "bestFor": "월간 의무 약정 없는 1인 영화 제작자 및 트레일러"
       },
       {
+        "tier": "$29/mo Creator Express",
+        "track": "Track 1 · Creators",
+        "price": "$29/mo ($290/yr)",
+        "credits": "1,000 cr/mo · 1.40× wholesale",
+        "vault": "50 GB · 2 voice clones",
+        "bestFor": "Weekly YouTube storytellers & docs (~$21 / 15-min ep · ~$68 / 50-min Smart 4K doc in 2–4 hrs)"
+      },
+      {
         "tier": "월 $49 크리에이터 스튜디오",
         "track": "트랙 1 · 크리에이터",
         "price": "월 $49 (연 $490)",
-        "credits": "월 4,500 크레딧($0.0109/크레딧)",
+        "credits": "월 1,500 크레딧($0.0109/크레딧)",
         "vault": "50GB · 음성 복제 2개",
         "bestFor": "에피소드형 챕터, 팟캐스트, 실사 하이브리드 믹싱 및 프리비즈(Pre-Vis)"
       },
@@ -5689,17 +5709,17 @@
         "tier": "월 $149 Operator Pro",
         "track": "트랙 2 · 화이트 라벨 VSP",
         "price": "월 $149 (연 $1,490)",
-        "credits": "월 10,000 cr · 대량 구매 시 cr당 $0.0100",
+        "credits": "월 3,500 cr · 대량 구매 시 cr당 $0.0100",
         "vault": "150GB · 클라이언트 포털 25개",
-        "bestFor": "화이트라벨 포털, 4K Veo 3.1, 3좌석, BYOK, 수수료 0% · 예시: ~700 cr (~$7) 익스프레스 → $129 고객가(~85% 순익); 월 10k cr로 ~14 익스프레스 또는 2–3 풀모션($750)"
+        "bestFor": "화이트라벨 포털, 4K Veo 3.1, 3좌석, BYOK, 수수료 0% · 예시: ~700 cr (~$7) 익스프레스 → $149 고객가(~85% 순익); 월 10k cr로 ~14 익스프레스 또는 2–3 풀모션($699)"
       },
       {
-        "tier": "월 $599 에이전시 스케일",
+        "tier": "월 $499 에이전시 스케일",
         "track": "트랙 2 · 화이트 라벨 VSP",
-        "price": "월 $599 (연 $5,990)",
-        "credits": "월 45,000 cr · 대량 구매 시 cr당 $0.0100",
+        "price": "월 $499 (연 $4,990)",
+        "credits": "월 12,000 cr · 대량 구매 시 cr당 $0.0100",
         "vault": "750 GB · 무제한 포털",
-        "bestFor": "커스텀 도메인, 크레딧 상한 포함 PM/QA 10좌석, 4K+ 우선 큐 · 예시: 월 45k cr로 ~64 익스프레스($129=$8.2k) 또는 풀모션 9건($750)+익스프레스 15건($8.6k)"
+        "bestFor": "커스텀 도메인, 크레딧 상한 포함 PM/QA 10좌석, 4K+ 우선 큐 · 예시: 월 12k cr로 ~64 익스프레스($149=$8.2k) 또는 풀모션 9건($699)+익스프레스 15건($8.6k)"
       }
     ],
     "creditGuideEyebrow": "알기 쉬운 신용 거래 가이드 · 서비스 제공 전 정확한 비용 확인하기",
@@ -5727,8 +5747,8 @@
       }
     ],
     "vspExampleLabel": "플랫폼 크레딧 vs. 직접 책정하는 고객 가격 예시",
-    "vspExamplePro": "~700 cr (~$7) 익스프레스 / MP4 → 고객가 예시 $129 (~85% 순익). 월 10,000 cr로 ~14건 또는 풀모션($750) 2–3건.",
-    "vspExampleScale": "월 45,000 cr로 익스프레스($129) ~64건 또는 풀모션($750) 11건 처리 — 월 $8k+ 매출.",
+    "vspExamplePro": "~700 cr (~$7) 익스프레스 / MP4 → 고객가 예시 $149 (~85% 순익). 월 3,500 cr로 ~14건 또는 풀모션($699) 2–3건.",
+    "vspExampleScale": "월 12,000 cr로 익스프레스($149) ~64건 또는 풀모션($699) 11건 처리 — 월 $8k+ 매출.",
     "showFewer": "간략히 보기",
     "moreIncluded": "+{count}개 추가 포함",
     "byokDisclosureTitleSuffix": "추가 팩($25–$250) 및 BYOK",

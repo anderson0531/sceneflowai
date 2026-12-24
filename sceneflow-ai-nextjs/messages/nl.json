@@ -1916,11 +1916,11 @@
           "clientBuyer": "Families die mijlpaalverjaardagen, gouden bruiloften, pensioenen en herdenkingen vieren",
           "partnerChannels": "Vermogensplanners, woonzorgcentra, uitvaartbegeleiders & eventplanners (15–20% partnermodel)",
           "traditionalMarketRangeLabel": "$1,200–$4,500+",
-          "typicalRetailUsd": 599,
+          "typicalRetailUsd": 349,
           "priceTiersUsd": [
             149,
-            599,
-            1250
+            349,
+            799
           ],
           "tierScopeLabels": [
             "Express 4K Longform Speelfilm of Episodische Serie (tot 60 min / 360 frames · Zelfde dag) + 1–3 min Trailer · Leeftijdsvaste Reconstructies, Stemmen & Muziek",
@@ -1928,14 +1928,14 @@
             "60–150 min Signature Speelfilm of 6–8 Delige Erfgoedserie · 4K Full-Motion Tijdperken, Culturele Context & Erfstuk-Locks · 4 Talen"
           ],
           "computeTiersUsd": [
-            6,
-            34,
-            72
+            17,
+            42,
+            98
           ],
           "operatorTiersUsd": [
-            12,
-            88,
-            150
+            35,
+            70,
+            105
           ],
           "activeTimeTiersLabels": [
             "~15 min",
@@ -1943,8 +1943,8 @@
             "~3,0 uur"
           ],
           "retailRangeLabel": "$149–$1,250",
-          "estComputeUsd": 34,
-          "estOperatorUsd": 88,
+          "estComputeUsd": 42,
+          "estOperatorUsd": 70,
           "activeMinutesLabel": "~1,75 uur",
           "keyAdvantage": "3-Staps Waardeladder: $29 Blueprint Pass → $149 Same-Day Express 4K Cinema (~$18 totaalkosten, ~88% marge) → $599+ Full-Motion upgrade zonder herwerk."
         },
@@ -4715,8 +4715,7 @@
           "750 credits (vervallen 90 dagen na aankoop)",
           "5 GB proefopslag (30 dagen – abonneer u om de kluis te behouden)",
           "Volledige toegang tot de studio + export van productiescripts (PDF, FDX, Fountain)",
-          "MP4-export (elke resolutie)",
-          "AI-voice-over (meer dan 70 talen)"
+          "MP4-export (elke resolutie)"
         ]
       },
       "subscriptions": [
@@ -4731,8 +4730,21 @@
             "25 GB Active Continuity Vault (behoudt cast, kostuums en decors)",
             "1 aangepaste stemkloon & AI-nasynchronisatie in meer dan 70 talen",
             "Ontgrendelt de 'Subscriber Add-On'-pakketten van $25 en $100 voor 12 maanden",
-            "Export van productiescript (PDF, FDX, Fountain) & MP4-export",
-            "Breid Vault op elk gewenst moment uit (+$15/maand per 100 GB) of kies voor Pause-to-Vault ($19/maand)"
+            "Export van productiescript (PDF, FDX, Fountain) & MP4-export"
+          ]
+        },
+        {
+          "id": "express",
+          "name": "Creator Express",
+          "description": "Track 1 · 4K Express Creators — built for weekly YouTube storytellers & documentary channels with 1.40× wholesale compute (~$21/15-min ep, ~$68/50-min doc) and 50 GB Continuity Vault",
+          "features": [
+            "Unbundled SaaS + Wholesale Compute (1.40× COGS on all generations)",
+            "1,000 starter credits/month included + $0.01/cr 12-month top-ups",
+            "Smart 4K Express + Native 4K Hero Stills (Same-Day 2–4 hr delivery)",
+            "50 GB Active Continuity Vault for recurring host & character locks",
+            "1080p Documentary Hybrid hero clips & live-action clip mixing",
+            "2 custom voice clones & 70+ language stem-separated dubbing",
+            "Unlocks $25 (2,500 cr) & $100 (10,000 cr) wholesale Add-On packs"
           ]
         },
         {
@@ -4746,8 +4758,7 @@
             "50 GB Active Continuity Vault voor het vastleggen van cast en set-upstellingen over meerdere hoofdstukken heen",
             "Upload live-action studio-opnames en combineer ze met AI-filmscènes.",
             "Ontwikkeld voor episodische hoofdstukken van 5–15 minuten en financieringspakketten voor pre-visualisatie.",
-            "2 aangepaste stemklonen & nasynchronisatie in meer dan 70 talen met gescheiden audiosporen",
-            "Prioriteitsondersteuning via e-mail"
+            "2 aangepaste stemklonen & nasynchronisatie in meer dan 70 talen met gescheiden audiosporen"
           ]
         },
         {
@@ -5415,12 +5426,12 @@
       "fullMotion": "Full Motion 4K",
       "netSuffix": "netto"
     },
-    "ladderDisclosureTitle": "Voorbeeld Klantpakketten ($49 / $129 / $750 Zelf Bepaald) & Marges",
-    "ladderDisclosureSubtitle": "83%–92% nettomarge · 0% commissie · vs. $149/mnd Pro & $599/mnd Scale platformkosten",
-    "ladderEyebrow": "Voorbeeld Klanttarieven ($49 / $129 / $750) · Los van SceneFlow-Platformabonnement",
+    "ladderDisclosureTitle": "Voorbeeld Klantpakketten ($49 / $149 / $699 Zelf Bepaald) & Marges",
+    "ladderDisclosureSubtitle": "83%–92% nettomarge · 0% commissie · vs. $149/mnd Pro & $499/mnd Scale platformkosten",
+    "ladderEyebrow": "Voorbeeld Klanttarieven ($49 / $149 / $699) · Los van SceneFlow-Platformabonnement",
     "ladderTitle": "Behoud 83%–92% Nettomarge van Automatische Blueprints tot Offertegestuurde 4K-Producties",
     "zeroRevShare": "0% SceneFlow-omzetaandeel",
-    "creditTiersLink": "Platformplannen ($149 Pro · $599 Scale) →",
+    "creditTiersLink": "Platformplannen ($149 Pro · $499 Scale) →",
     "tiers": [
       {
         "price": "$49",
@@ -5433,7 +5444,7 @@
         "detail": "Geautomatiseerde intake, verteld storyboard van 15 hoofdstukken, optionele echte klantfoto’s & AR-score. Stopt bij Offerte Aangevraagd vóór productiekosten."
       },
       {
-        "price": "$129",
+        "price": "$149",
         "offer": "1080p Storyboard MP4 / Express 4K Cut",
         "badge": "Voorbeeldprijs · Dezelfde Dag Geleverd",
         "compute": "~$7 rekenkosten",
@@ -5443,7 +5454,7 @@
         "detail": "Instelbare losse 1080p Storyboard MP4 voor snelle events — of offerte-goedgekeurde Express 4K stills, stem en muziek op dezelfde dag."
       },
       {
-        "price": "$750",
+        "price": "$699",
         "offer": "Full-Motion 4K-Productie op Offerte",
         "badge": "Voorbeeldprijs · Vlaggenschip-Pakket",
         "compute": "~$38 rekenkosten",
@@ -5456,20 +5467,20 @@
     "previewStorefrontDemo": "Bekijk Voorbeeld White-Label Storefront →",
     "previewStorefrontShort": "Bekijk een voorbeeld van een white-label klanten-storefront →",
     "proMath": {
-      "title": "Platformkosten: $149/mnd Operator Pro · 10.000 cr/mnd",
+      "title": "Platformkosten: $149/mnd Operator Pro · 3.500 cr/mnd",
       "badge": "Bulkpakket van $0,0100/cr ontgrendeld",
       "item1Lead": "Storyboard MP4 / Express 4K Cut:",
-      "item1Body": "~700 cr (~$7) + ~15 min PM → $129 voorbeeldprijs = +$110 netto (~85% marge). 10.000 cr/mnd dekt ~14 opdrachten ($1.806/mnd omzet).",
+      "item1Body": "~700 cr (~$7) + ~15 min PM → $149 voorbeeldprijs = +$110 netto (~85% marge). 3.500 cr/mnd dekt ~14 opdrachten ($1.806/mnd omzet).",
       "item2Lead": "Full-Motion 4K-Productie op Offerte:",
-      "item2Body": "~3.800 cr (~$38) + ~90 min PM → $750 voorbeeldprijs = +$624 netto (~83% marge). Opdracht #1 verdient Operator Pro 4× terug."
+      "item2Body": "~3.800 cr (~$38) + ~90 min PM → $699 voorbeeldprijs = +$624 netto (~83% marge). Opdracht #1 verdient Operator Pro 4× terug."
     },
     "scaleMath": {
-      "title": "Platformkosten: $599/mnd Agency Scale · 45.000 cr/mnd",
+      "title": "Platformkosten: $499/mnd Agency Scale · 12.000 cr/mnd",
       "badge": "Stoelen voor 22:00 uur · Aangepast domein",
       "item1Lead": "Hoog Volume Express / Storyboard:",
-      "item1Body": "45.000 cr/mnd financiert ~64 Express-opdrachten (~700 cr) à $129 = $8.256/mnd omzet met 0% commissie.",
+      "item1Body": "12.000 cr/mnd financiert ~64 Express-opdrachten (~700 cr) à $149 = $8.256/mnd omzet met 0% commissie.",
       "item2Lead": "Gemengd Bureauportfolio:",
-      "item2Body": "9 Full-Motion 4K-films (~34.200 cr @ $750) + 15 Express-cuts (~10.500 cr @ $129) = $8.685/mnd omzet."
+      "item2Body": "9 Full-Motion 4K-films (~34.200 cr @ $699) + 15 Express-cuts (~10.500 cr @ $149) = $8.685/mnd omzet."
     },
     "realEstateHubEyebrow": "Gespecialiseerde white-label oplossingen · 8K 360°-tours voor vastgoed™ & Memoirs",
     "realEstateHubTitle": "Start een studio voor 8K 360°-vastgoedrondleidingen, een dienst voor levensverhalen of een onafhankelijk bureau.",
@@ -5513,7 +5524,8 @@
     },
     "expand": "Uitvouwen",
     "collapse": "Inklappen",
-    "longformCraftDisclosureTitle": "Inspecteer Klantkwaliteit · 68-Min Levensverhaal & Vastgoed-Remodel"
+    "longformCraftDisclosureTitle": "Inspecteer Klantkwaliteit · 68-Min Levensverhaal & Vastgoed-Remodel",
+    "condoLiveCta": "Try $185K Condo 360°"
   },
   "immersiveTour": {
     "eyebrowPrimary": "Optionele vastgoed-add-on · SceneFlow Immersive Tour™",
@@ -5632,20 +5644,20 @@
     "prelaunchBannerLead": "Toegang via uitnodiging vóór de lancering:",
     "prelaunchBannerBody": "Het zelfbedieningsproces voor betalingen is tijdelijk onderbroken. Kies hieronder een pakket om vervroegde toegang tot Studio en door een beheerder toegekende credits aan te vragen; er wordt vandaag niets in rekening gebracht.",
     "explorerRateLine": "eenmalig · $0,0120/cr · 90 dagen",
-    "mobileFilterAll": "Alle abonnementen (4)",
+    "mobileFilterAll": "Alle abonnementen (5)",
     "mobileFilterCreators": "Creators ($29–$49)",
-    "mobileFilterVsps": "VSP's ($149–$599)",
+    "mobileFilterVsps": "VSP's ($149–$499)",
     "track1Header": "Traject 1 · Makers & onafhankelijke filmmakers",
     "track1Sub": "$29 PAYG · $49/maand Studio",
     "track2Header": "Traject 2 · White-label videostudio's (VSP's)",
-    "track2Sub": "0% omzetdeling voor bureaus · $149–$599/maand",
+    "track2Sub": "0% omzetdeling voor bureaus · $149–$499/maand",
     "track1Pill": "Spoor 1 · Makers",
     "track2Pill": "Traject 2 · White-label VSP",
     "oneTimePayg": "eenmalig · betalen naar gebruik",
     "noMonthlyBill": "Geen maandelijkse factuur · Tegoed 12 maanden geldig",
     "annualSaveSuffix": "/jaar · 2 maanden gratis",
     "creditsPayg": "Credits (PAYG)",
-    "compareDisclosureTitle": "Vergelijk alle 5 kredietniveaus naast elkaar",
+    "compareDisclosureTitle": "Vergelijk alle 6 kredietniveaus naast elkaar",
     "compareDisclosureSubtitle": "Credits, tarieven per credit, Continuity Vault-opslag & berekening van de VSP-marge",
     "compareDisclosureBadge": "Tafel",
     "tableEyebrow": "Vergelijking van credit-niveaus (twee sporen) · Creators & White-label videostudio's",
@@ -5678,10 +5690,18 @@
         "bestFor": "Solo-filmmakers & trailers zonder maandelijkse verplichting"
       },
       {
+        "tier": "$29/mo Creator Express",
+        "track": "Track 1 · Creators",
+        "price": "$29/mo ($290/yr)",
+        "credits": "1,000 cr/mo · 1.40× wholesale",
+        "vault": "50 GB · 2 voice clones",
+        "bestFor": "Weekly YouTube storytellers & docs (~$21 / 15-min ep · ~$68 / 50-min Smart 4K doc in 2–4 hrs)"
+      },
+      {
         "tier": "$49/maand Creator Studio",
         "track": "Spoor 1 · Makers",
         "price": "$49/maand ($490/jaar)",
-        "credits": "4.500 cr/maand ($0,0109/cr)",
+        "credits": "1.500 cr/maand ($0,0109/cr)",
         "vault": "50 GB · 2 stemklonen",
         "bestFor": "Episodische hoofdstukken, podcasts, live-action hybride mixen & pre-vis"
       },
@@ -5689,17 +5709,17 @@
         "tier": "$149/maand Operator Pro",
         "track": "Traject 2 · White-label VSP",
         "price": "$149/maand ($1.490/jaar)",
-        "credits": "10.000 cr/maand · $0,0100/cr bij afname in bulk",
+        "credits": "3.500 cr/maand · $0,0100/cr bij afname in bulk",
         "vault": "150 GB · 25 klantportals",
-        "bestFor": "White-label portalen, 4K Veo 3.1, 3 seats, BYOK, 0% comm. · Voorbeeld: ~700 cr (~$7) Express → $129 klantprijs (~85% netto); 10k cr dekt ~14 Express of 2–3 Full-Motion ($750)"
+        "bestFor": "White-label portalen, 4K Veo 3.1, 3 seats, BYOK, 0% comm. · Voorbeeld: ~700 cr (~$7) Express → $149 klantprijs (~85% netto); 10k cr dekt ~14 Express of 2–3 Full-Motion ($699)"
       },
       {
-        "tier": "$599/maand Agency Scale",
+        "tier": "$499/maand Agency Scale",
         "track": "Traject 2 · White-label VSP",
-        "price": "$599/maand ($5.990/jaar)",
-        "credits": "45.000 cr/maand · $0,0100/cr bulk",
+        "price": "$499/maand ($4.990/jaar)",
+        "credits": "12.000 cr/maand · $0,0100/cr bulk",
         "vault": "750 GB · Onbeperkte portals",
-        "bestFor": "Eigen domein, 10 PM/QA-seats met creditcaps, 4K+ prioriteit · Voorbeeld: 45k cr/mnd dekt ~64 Express ($129=$8.2k) of 9 Full-Motion ($750) + 15 Express ($8.6k)"
+        "bestFor": "Eigen domein, 10 PM/QA-seats met creditcaps, 4K+ prioriteit · Voorbeeld: 12k cr/mnd dekt ~64 Express ($149=$8.2k) of 9 Full-Motion ($699) + 15 Express ($8.6k)"
       }
     ],
     "creditGuideEyebrow": "Heldere gids over krediet · Ken de exacte kosten voordat u de dienst verleent",
@@ -5727,8 +5747,8 @@
       }
     ],
     "vspExampleLabel": "Platformcredits vs. Eigen Voorbeeld-Klanttarieven",
-    "vspExamplePro": "~700 cr (~$7) Express / MP4 → $129 klanttarief (~85% netto). 10.000 cr/mnd dekt ~14 Express of 2–3 Full-Motion ($750).",
-    "vspExampleScale": "45.000 cr/mnd dekt ~64 Express ($129) of 11 Full-Motion ($750)/mnd — $8k+ omzet.",
+    "vspExamplePro": "~700 cr (~$7) Express / MP4 → $149 klanttarief (~85% netto). 3.500 cr/mnd dekt ~14 Express of 2–3 Full-Motion ($699).",
+    "vspExampleScale": "12.000 cr/mnd dekt ~64 Express ($149) of 11 Full-Motion ($699)/mnd — $8k+ omzet.",
     "showFewer": "Minder weergeven",
     "moreIncluded": "+{count} extra inbegrepen",
     "byokDisclosureTitleSuffix": "Aanvullende pakketten ($25–$250) & BYOK",

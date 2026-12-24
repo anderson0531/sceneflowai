@@ -152,8 +152,8 @@ export function PricingCredits() {
 
         {/* Concrete Two-Track Credit Tier Comparison Table */}
         <MobileDisclosure
-          title={trX('compareDisclosureTitle', 'Compare All 5 Credit Tiers Side-by-Side')}
-          subtitle={trX('compareDisclosureSubtitle', 'Credits, per-credit rates, Continuity Vault storage & VSP margin math')}
+          title={trX('compareDisclosureTitle', 'Compare All 6 Unbundled Plans Side-by-Side')}
+          subtitle={trX('compareDisclosureSubtitle', 'Starter credits, wholesale compute multipliers, Vault storage & VSP margin math')}
           badge={trX('compareDisclosureBadge', 'Table')}
           icon={<Layers className="w-4 h-4 text-indigo-300" />}
           locale={locale}
@@ -210,9 +210,9 @@ export function PricingCredits() {
                     track: 'Test Flight',
                     trackClass: 'bg-amber-500/15 text-amber-200 border-amber-400/30',
                     price: '$9 one-time',
-                    credits: '750 cr ($0.0120/cr · 90 days)',
+                    credits: '750 cr (2.0× retail · 90d)',
                     vault: '5 GB (30-day trial)',
-                    bestFor: 'Full 4-Room studio test drive, Blueprint AR & first voiced scene',
+                    bestFor: 'Full 4-Room studio test drive, Blueprint AR & Smart 4K Express preview',
                   },
                   {
                     idx: 1,
@@ -220,42 +220,52 @@ export function PricingCredits() {
                     track: 'Track 1 · Creators',
                     trackClass: 'bg-indigo-500/15 text-indigo-200 border-indigo-400/30',
                     price: '$29 Pay-As-You-Go',
-                    credits: '2,000 cr ($0.0145/cr · 12 mo)',
+                    credits: '2,000 cr (1.8× retail · 12 mo)',
                     vault: '25 GB · 1 voice clone',
-                    bestFor: 'Solo filmmakers & trailers with zero monthly commitment',
+                    bestFor: 'Smart 4K Express unlocked with zero monthly commitment',
                   },
                   {
                     idx: 2,
+                    tier: '$29/mo Creator Express',
+                    track: 'Track 1 · Creators',
+                    trackClass: 'bg-cyan-500/15 text-cyan-200 border-cyan-400/35',
+                    price: '$29/mo ($290/yr)',
+                    credits: '1,000 cr/mo · 1.40× wholesale',
+                    vault: '50 GB · 2 voice clones',
+                    bestFor: 'Weekly YouTube storytellers & docs (~$21 / 15-min ep · ~$68 / 50-min Smart 4K doc in 2–4 hrs)',
+                  },
+                  {
+                    idx: 3,
                     tier: '$49/mo Creator Studio',
                     track: 'Track 1 · Creators',
                     trackClass: 'bg-indigo-500/15 text-indigo-200 border-indigo-400/30',
                     price: '$49/mo ($490/yr)',
-                    credits: '4,500 cr/mo ($0.0109/cr)',
-                    vault: '50 GB · 2 voice clones',
-                    bestFor: 'Episodic chapters, podcasts, live-action hybrid mixing & Pre-Vis',
+                    credits: '1,500 cr/mo · 1.35× wholesale',
+                    vault: '100 GB · 5 clones · 2 seats',
+                    bestFor: 'All 4K Express & Full-Motion models, Priority Queue (~$20.70 / 15-min · ~$65 / 50-min Smart 4K)',
                   },
                   {
-                    idx: 3,
+                    idx: 4,
                     tier: '$149/mo Operator Pro',
                     track: 'Track 2 · White-Label VSP',
                     trackClass: 'bg-emerald-500/15 text-emerald-200 border-emerald-400/35',
                     price: '$149/mo ($1,490/yr)',
-                    credits: '10,000 cr/mo · $0.0100/cr bulk',
+                    credits: '3,500 cr/mo · 1.35× wholesale',
                     vault: '150 GB · 25 client portals',
                     bestFor:
-                      'White-label portals, 4K Veo 3.1, 3 seats, BYOK, 0% rev share · Example: ~700 cr (~$7) Express cut → $129 example client fee (~85% net); 10k cr fuels ~14 Express or 2–3 Full-Motion ($750) orders/mo',
+                      'White-label portals, Mobile PWA, 3 seats, BYOK (20%), 0% rev share · Example: ~$17 compute (10–15 min Tribute @ $149) · $32–$51 compute (30–60 min Feature @ $299–$399)',
                     highlight: true,
                   },
                   {
-                    idx: 4,
-                    tier: '$599/mo Agency Scale',
+                    idx: 5,
+                    tier: '$499/mo Agency Scale',
                     track: 'Track 2 · White-Label VSP',
                     trackClass: 'bg-emerald-500/15 text-emerald-200 border-emerald-400/35',
-                    price: '$599/mo ($5,990/yr)',
-                    credits: '45,000 cr/mo · $0.0100/cr bulk',
+                    price: '$499/mo ($4,990/yr)',
+                    credits: '12,000 cr/mo · 1.30× wholesale',
                     vault: '750 GB · Unlimited portals',
                     bestFor:
-                      'Custom Domain, 10 PM/QA seats with credit caps, 4K+ priority queue · Example: 45k cr/mo fuels ~64 Express ($129 = $8.2k gross) or 9 Full-Motion ($750) + 15 Express ($8.6k gross) before bulk top-ups',
+                      'Custom Domain, 10 PM/QA seats with credit caps, 4K+ priority queue, 15% BYOK fee · Lowest agency compute + $250 Bulk Pack ($0.0100/cr)',
                   },
                 ].map((row) => (
                   <tr
@@ -301,7 +311,7 @@ export function PricingCredits() {
             <span className="text-[11px] text-slate-400">
               {trX(
                 'creditGuideNote',
-                'Pro/Scale Bulk Pack: $0.0100/cr ($250 / 25,000 cr) · $9 Explorer: 750 cr ($0.0120/cr) · BYOK = 20% platform fee'
+                'Subscriber Top-Ups: $0.0100/cr ($25 / $100 / $250 Bulk) · Wholesale: 1.30×–1.40× COGS · BYOK: 20% Pro / 15% Scale'
               )}
             </span>
           </div>
@@ -315,9 +325,9 @@ export function PricingCredits() {
               },
               {
                 idx: 1,
-                label: 'Stills & 4-Wall Staging',
-                cost: '~10–30 cr / frame',
-                note: 'Cross-angle locked 4-wall room staging ~120 cr total.',
+                label: 'Nano Banana 3 Stills & Staging',
+                cost: '~5–23 cr / frame',
+                note: 'Smart 4K Express (1K drafts + 2K/4K upscales) at subscriber wholesale compute (1.30×–1.40×).',
               },
               {
                 idx: 2,

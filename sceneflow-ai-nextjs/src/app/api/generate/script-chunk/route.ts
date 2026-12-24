@@ -1,6 +1,9 @@
 import { NextRequest } from 'next/server'
 import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
+import { CreditService } from '@/services/CreditService'
+import { quoteScriptGenerationCredits } from '@/lib/credits/quoteGenerationCredits'
+import { resolveActiveUserTier } from '@/lib/credits/resolveUserTier'
 
 export const runtime = 'nodejs'
 export const maxDuration = 60
@@ -250,6 +253,23 @@ export async function POST(request: NextRequest) {
       return new Response('Bad Request: outline_chunk[] required', { status: 400 })
     }
 
+    const userId = (session as any)?.user?.id || (session as any)?.user?.email
+    const userTier = userId ? await resolveActiveUserTier(userId) : null
+    const chunkQuote = quoteScriptGenerationCredits({
+      sceneCount: 1,
+      tierName: userTier,
+    })
+    const chunkCredits = Math.max(10, Math.round(chunkQuote.credits / 2))
+    if (userId) {
+      const hasCredits = await CreditService.ensureCredits(userId, chunkCredits)
+      if (!hasCredits) {
+        return new Response(
+          JSON.stringify({ success: false, error: 'Insufficient credits for script chunk generation', required: chunkCredits }),
+          { status: 402, headers: { 'Content-Type': 'application/json' } }
+        )
+      }
+    }
+
     const scene = outline_chunk[0] as OutlineScene
     const n = typeof sceneNumber === 'number' ? sceneNumber : 1
 
@@ -281,6 +301,13 @@ export async function POST(request: NextRequest) {
       const json = await resp.json().catch(() => ({}))
       const text: string = json?.reply || ''
       if (!text) throw new Error('Empty response')
+      if (userId) {
+        await CreditService.charge(userId, chunkCredits, 'ai_usage', null, {
+          operation: 'generate_script_chunk',
+          sceneNumber: n,
+          providerUsd: chunkQuote.providerUsd,
+        }).catch((err: unknown) => console.warn('[generate/script-chunk] Credit charge failed:', err))
+      }
       const headers: Record<string, string> = { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' }
       if (isDebug) {
         headers['x-sf-brief'] = encodeURIComponent((directorsBrief || '').slice(0, 1000))

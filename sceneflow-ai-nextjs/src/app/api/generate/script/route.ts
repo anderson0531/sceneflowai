@@ -1,6 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
+import { CreditService } from '@/services/CreditService'
+import { quoteScriptGenerationCredits } from '@/lib/credits/quoteGenerationCredits'
+import { resolveActiveUserTier } from '@/lib/credits/resolveUserTier'
 
 export const runtime = 'nodejs'
 
@@ -31,6 +34,22 @@ export async function POST(req: NextRequest) {
     const { beatSheet, metadata } = await req.json()
     if (!Array.isArray(beatSheet) || beatSheet.length === 0) {
       return NextResponse.json({ success: false, error: 'Valid beatSheet is required' }, { status: 400 })
+    }
+
+    const userId = (session as any)?.user?.id || (session as any)?.user?.email
+    const userTier = userId ? await resolveActiveUserTier(userId) : null
+    const scriptQuote = quoteScriptGenerationCredits({
+      sceneCount: beatSheet.length,
+      tierName: userTier,
+    })
+    if (userId) {
+      const hasCredits = await CreditService.ensureCredits(userId, scriptQuote.credits)
+      if (!hasCredits) {
+        return NextResponse.json(
+          { success: false, error: 'Insufficient credits for script generation', required: scriptQuote.credits },
+          { status: 402 }
+        )
+      }
     }
 
     const { theme, tone, characters, scenes } = buildContext(metadata || {}, beatSheet)
@@ -112,6 +131,13 @@ export async function POST(req: NextRequest) {
     }
     const json = await resp.json().catch(() => ({}))
     const script = json?.reply || ''
+    if (userId && script) {
+      await CreditService.charge(userId, scriptQuote.credits, 'ai_usage', null, {
+        operation: 'generate_script_legacy',
+        sceneCount: beatSheet.length,
+        providerUsd: scriptQuote.providerUsd,
+      }).catch((err: unknown) => console.warn('[generate/script] Credit charge failed:', err))
+    }
     const headers: Record<string, string> = { 'Content-Type': 'application/json' }
     if (isDebug) headers['x-sf-prompt'] = encodeURIComponent(prompt.slice(0, 1000))
     return new Response(JSON.stringify({ success: true, script }), { status: 200, headers })

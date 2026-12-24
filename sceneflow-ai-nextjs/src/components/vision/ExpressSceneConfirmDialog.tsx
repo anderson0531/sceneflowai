@@ -19,8 +19,7 @@ import { StoryboardQualityToggle } from './StoryboardQualityToggle'
 import { StoryboardGenerationModeToggle } from './StoryboardGenerationModeToggle'
 import { IMAGE_CREDITS } from '@/lib/credits/creditCosts'
 import {
-  GEMINI_PRO_STILL_MODEL_ID,
-  GEMINI_STILL_MODEL_ID,
+  GEMINI_NANO_BANANA_STILL_MODEL_ID,
   quoteGenerationCredits,
 } from '@/lib/credits/quoteGenerationCredits'
 import { useLiveRateCard } from '@/hooks/useLiveRateCard'
@@ -312,7 +311,7 @@ export function ExpressSceneConfirmDialog({
     if (generationMode === 'creative') {
       return quoteGenerationCredits({
         kind: 'still',
-        model: GEMINI_PRO_STILL_MODEL_ID,
+        model: GEMINI_NANO_BANANA_STILL_MODEL_ID,
         resolution: '2k',
         rateCard,
         floorCredits: IMAGE_CREDITS.FAL_KLING_IMAGE,
@@ -321,17 +320,16 @@ export function ExpressSceneConfirmDialog({
     if (quality === 'final') {
       return quoteGenerationCredits({
         kind: 'still',
-        model: GEMINI_PRO_STILL_MODEL_ID,
+        model: GEMINI_NANO_BANANA_STILL_MODEL_ID,
         resolution: '2k',
         rateCard,
-        floorCredits: IMAGE_CREDITS.FINAL_FRAME_GENERATION,
       }).credits
     }
     return quoteGenerationCredits({
       kind: 'still',
-      model: GEMINI_STILL_MODEL_ID,
+      model: GEMINI_NANO_BANANA_STILL_MODEL_ID,
+      resolution: '1k',
       rateCard,
-      floorCredits: IMAGE_CREDITS.IMAGEN_4,
     }).credits
   }, [quality, generationMode, rateCard])
 

@@ -28,10 +28,13 @@ import {
 import {
   GEMINI_PRO_STILL_MODEL_ID,
   GEMINI_STILL_MODEL_ID,
+  quoteAudienceResonanceCredits,
   quoteGenerationCredits,
   quoteOperationFromRateCard,
+  quoteScriptGenerationCredits,
   type RateCardMap,
 } from './quoteGenerationCredits';
+import { quoteUnifiedFrameUnit } from './unifiedBudgetEngine';
 
 import {
   SCENEFLOW_ENGINE_ID,
@@ -156,7 +159,7 @@ export interface FullProjectParameters {
 }
 
 export interface ProjectCostOptions {
-  /** When true, image and video credits are the 20% BYOK platform fee. */
+  /** When true, image and video credits are the BYOK platform fee (20% Pro / 15% Agency Scale). */
   byokExcludeMedia?: boolean;
   /** Optional live published Admin Rate Card map */
   rateCard?: RateCardMap;
@@ -164,6 +167,8 @@ export interface ProjectCostOptions {
   avgReferenceImages?: number;
   /** Optional TTS provider override ('gemini' | 'elevenlabs') */
   ttsProvider?: 'gemini' | 'elevenlabs';
+  /** Optional subscriber billing tier (`express`, `starter`, `pro`, `studio`) for wholesale compute pricing */
+  tierName?: string | null;
 }
 
 // =============================================================================
@@ -250,6 +255,7 @@ export interface DetailedCostBreakdown {
 export type SubscriptionTierName =
   | 'explorer'
   | 'hobbyist'
+  | 'express'
   | 'starter'
   | 'pro'
   | 'studio'
@@ -313,6 +319,7 @@ export function calculateDetailedProjectCost(
 ): DetailedCostBreakdown {
   const byokExcludeMedia = Boolean(options.byokExcludeMedia)
   const rateCard = options.rateCard
+  const tierName = options.tierName ?? null
   const referenceImageCount = Math.max(
     0,
     Math.round(
@@ -394,10 +401,19 @@ export function calculateDetailedProjectCost(
 
   // Intelligence (Blueprint / script / resonance) — always on SceneFlow credits
   const resonanceQty = safeParams.intelligence.audienceResonanceAnalyses;
-  const resonanceCredits =
-    resonanceQty * BLUEPRINT_CREDITS.AUDIENCE_RESONANCE_ANALYSIS;
+  const resonanceUnitCredits = quoteAudienceResonanceCredits({
+    sceneCount: safeParams.scenes.count,
+    tierName,
+    rateCard,
+  }).credits;
+  const resonanceCredits = resonanceQty * resonanceUnitCredits;
   const scriptQty = safeParams.scenes.count;
-  const scriptCredits = scriptQty * TEXT_CREDITS.SCRIPT_PER_SCENE;
+  const scriptQuote = quoteScriptGenerationCredits({
+    sceneCount: scriptQty,
+    tierName,
+    rateCard,
+  });
+  const scriptCredits = scriptQuote.credits;
   const optimizeQty = safeParams.intelligence.blueprintOptimizations;
   const optimizeCredits = optimizeQty * BLUEPRINT_CREDITS.BLUEPRINT_OPTIMIZE;
   const refineQty = safeParams.intelligence.blueprintRefines;
@@ -436,12 +452,13 @@ export function calculateDetailedProjectCost(
     ].filter((item) => item.quantity > 0),
   };
 
-  // Video costs — engine-aware (Kling, Vertex Omni, Veo, Aggregator) + live rateCard + refs
+  // Video costs — engine-aware (Kling, Vertex Omni, Veo, Aggregator) + live rateCard + refs + wholesale tier
   const clipEstimate = estimateVideoClipQuote(safeParams.video, {
     rateCard,
     referenceImageCount,
     audio: params.video?.audio,
     voiceControl: params.video?.voiceControl,
+    tierName,
   });
   const totalSegments = safeParams.scenes.count * safeParams.scenes.segmentsPerScene;
   const rawHybridShare = params.video?.hybridVideoShare;
@@ -470,38 +487,41 @@ export function calculateDetailedProjectCost(
     ],
   };
 
-  // Image costs — production role rates (live rateCard override when published/passed)
-  const draftStillQuote = quoteGenerationCredits({
-    kind: 'still',
-    model: GEMINI_STILL_MODEL_ID,
-    rateCard,
-    floorCredits: IMAGE_CREDITS.FRAME_GENERATION,
-  });
-  const finalStillQuote = quoteGenerationCredits({
-    kind: 'still',
-    model: GEMINI_PRO_STILL_MODEL_ID,
-    rateCard,
-    floorCredits: IMAGE_CREDITS.FAL_KLING_IMAGE,
-  });
-  const headshotQuote = quoteGenerationCredits({
-    kind: 'reference',
-    model: GEMINI_PRO_STILL_MODEL_ID,
-    rateCard,
-    floorCredits: IMAGE_CREDITS.SCENE_CHARACTER_HEADSHOT,
-  });
+  // Image costs — unified Nano Banana 3 1K/2K quoting (honoring live rateCard & subscriber wholesale tier)
+  const customLegacyDraft =
+    rateCard?.gemini_still?.source === 'published' &&
+    rateCard?.gemini_nano_banana_still_1k?.source !== 'published';
+  const customLegacyFinal =
+    rateCard?.gemini_pro_still_2k?.source === 'published' &&
+    rateCard?.gemini_nano_banana_still_2k?.source !== 'published';
+  const draftStillQuote = customLegacyDraft
+    ? quoteGenerationCredits({
+        kind: 'still',
+        model: GEMINI_STILL_MODEL_ID,
+        rateCard,
+        tierName,
+      })
+    : quoteUnifiedFrameUnit({ quality: 'draft', rateCard, tierName });
+  const finalStillQuote = customLegacyFinal
+    ? quoteGenerationCredits({
+        kind: 'still',
+        model: GEMINI_PRO_STILL_MODEL_ID,
+        rateCard,
+        tierName,
+      })
+    : quoteUnifiedFrameUnit({ quality: 'final', rateCard, tierName });
+  const headshotQuote = customLegacyFinal
+    ? quoteGenerationCredits({
+        kind: 'reference',
+        model: GEMINI_PRO_STILL_MODEL_ID,
+        rateCard,
+        tierName,
+      })
+    : quoteUnifiedFrameUnit({ quality: 'final', rateCard, tierName });
 
-  const draftUnitCredits =
-    rateCard && rateCard.gemini_still
-      ? draftStillQuote.credits
-      : IMAGE_CREDITS.FRAME_GENERATION;
-  const finalUnitCredits =
-    rateCard && rateCard.gemini_pro_still_2k
-      ? finalStillQuote.credits
-      : IMAGE_CREDITS.FAL_KLING_IMAGE;
-  const headshotUnitCredits =
-    rateCard && rateCard.gemini_pro_still_2k
-      ? headshotQuote.credits
-      : IMAGE_CREDITS.SCENE_CHARACTER_HEADSHOT;
+  const draftUnitCredits = draftStillQuote.credits;
+  const finalUnitCredits = finalStillQuote.credits;
+  const headshotUnitCredits = headshotQuote.credits;
 
   const draftFrameQty =
     safeParams.images.keyFrames * (1 + safeParams.images.retakesPerFrame);
@@ -560,6 +580,7 @@ export function calculateDetailedProjectCost(
     operation: ttsOperation,
     units: 1,
     rateCard,
+    tierName,
     floorCredits: ttsFloorPerMin,
   });
   const ttsCredits = totalTtsMinutes * ttsUnitQuote.credits;
@@ -570,6 +591,7 @@ export function calculateDetailedProjectCost(
     operation: 'veo_lite_sfx',
     units: 1,
     rateCard,
+    tierName,
     floorCredits: VIDEO_CREDITS.VEO_LITE,
   });
   const sfxCredits = safeParams.audio.soundEffects * sfxUnitQuote.credits;
@@ -580,6 +602,7 @@ export function calculateDetailedProjectCost(
     operation: 'lyria_music',
     units: 1,
     rateCard,
+    tierName,
     floorCredits: AUDIO_CREDITS.MUSIC_TRACK,
   });
   const musicCredits = safeParams.audio.musicTracks * musicUnitQuote.credits;
@@ -773,29 +796,12 @@ export function calculateDetailedProjectCost(
  * Calculate storage addon cost per month
  */
 function calculateStorageAddonCost(storageGB: number): number {
-  // Base tiers include storage:
-  // trial: 1GB, starter: 5GB, pro: 25GB, studio: 100GB
-  // Addons: 25GB/$5, 100GB/$15, 500GB/$50
-  
-  // For cost estimation, assume user is on appropriate tier
-  // and calculate addon cost for excess storage
-  if (storageGB <= 5) return 0;
-  if (storageGB <= 25) return 0; // Covered by Pro
-  if (storageGB <= 100) return 0; // Covered by Studio
-  
-  // Calculate addons needed
-  const excessGB = storageGB - 100;
-  
-  // Use most cost-effective addon combination
-  const addon500Count = Math.floor(excessGB / 500);
-  const remainingAfter500 = excessGB % 500;
-  
-  const addon100Count = Math.floor(remainingAfter500 / 100);
-  const remainingAfter100 = remainingAfter500 % 100;
-  
-  const addon25Count = Math.ceil(remainingAfter100 / 25);
-  
-  return addon500Count * 50 + addon100Count * 15 + addon25Count * 5;
+  // Base tiers include storage synced with TIER_CATALOG:
+  // explorer: 5GB, hobbyist: 25GB, express: 50GB, starter: 100GB, pro: 150GB, studio: 750GB
+  // Vault expansion: +$15/mo per extra 100 GB
+  if (storageGB <= TIER_CATALOG.starter.storageGb) return 0;
+  const excessGB = storageGB - TIER_CATALOG.starter.storageGb;
+  return Math.ceil(excessGB / 100) * 15;
 }
 
 /**
@@ -847,13 +853,17 @@ function calculateOptimalTopUps(creditsNeeded: number): { name: string; quantity
 const CANONICAL_STRATEGY_TIERS = [
   'explorer',
   'hobbyist',
+  'express',
   'starter',
   'pro',
   'studio',
 ] as const;
 
 /**
- * Compare different payment strategies for a project
+ * Compare different payment strategies for a project.
+ * Re-quotes compute per tier so unbundled wholesale multipliers
+ * (1.40× Express, 1.35× Creator Studio & Operator Pro, 1.30× Agency Scale)
+ * accurately reflect real subscriber savings vs. retail PAYG.
  */
 export function compareStrategies(
   params: FullProjectParameters,
@@ -885,7 +895,9 @@ export function compareStrategies(
     if (!tier || !catalogTier || tier.price <= 0) continue;
     
     const tierName: SubscriptionTierName = tierKey;
-    const additionalCreditsNeeded = Math.max(0, totalCreditsNeeded - tier.credits);
+    const tierCost = calculateDetailedProjectCost(params, { ...options, tierName: tierKey });
+    const tierCreditsNeeded = tierCost.total.credits;
+    const additionalCreditsNeeded = Math.max(0, tierCreditsNeeded - tier.credits);
     const topUpPacks = additionalCreditsNeeded > 0 
       ? calculateOptimalTopUps(additionalCreditsNeeded) 
       : [];

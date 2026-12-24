@@ -350,9 +350,9 @@ export const WORLD_CLASS_LANDING_COPY: StudioLandingCopy = {
         tabLabel: 'Video Memoirs',
         roleTag: '★ Flagship High-Margin Wedge',
         badge: '$149–$1,250 / film · Market Rate: $1,200–$4,500+',
-        title: 'Life Stories, 1-Hour+ Reenactments & Multi-Episode Family Biographies',
+        title: 'Life Stories, Express 4K Tributes & Multi-Episode Family Biographies',
         description:
-          'Start with a $149 Same-Day Express 4K Longform Feature or Episodic Series (up to 60 min / 360 directed frames + 1–3 min trailer) recreating unfilmed chapters with era-accurate people, locations, culture & history—or upgrade seamlessly to Full-Motion multi-age reenactments (Age 17 → Age 32 → Age 62) with zero rework.',
+          'Start with a $149 Same-Day Express 4K Milestone Tribute (10–15 min · ~110 directed frames + 1–2 min trailer) or step up to a $299–$399 Express 4K Feature Memoir (30–60 min · 180–360 frames)—or upgrade seamlessly to Full-Motion Hybrid multi-age reenactments (Age 17 → Age 32 → Age 62) with zero rework.',
         globalMarketNeed:
           'Hundreds of millions of aging parents, 50th anniversaries, and celebrations of life happen globally every year—yet 90%+ go unfilmed because $2,000+ crews are unaffordable or take weeks.',
         clientBuyer:
@@ -360,22 +360,22 @@ export const WORLD_CLASS_LANDING_COPY: StudioLandingCopy = {
         partnerChannels:
           'Estate planners, senior living communities, funeral directors & milestone event planners (15–20% referral partner model)',
         traditionalMarketRangeLabel: '$1,200–$4,500+',
-        typicalRetailUsd: 599,
-        priceTiersUsd: [149, 599, 1250],
+        typicalRetailUsd: 349,
+        priceTiersUsd: [149, 349, 799],
         tierScopeLabels: [
-          'Express 4K Longform Feature or Episodic Series (up to 60 min / 360 frames · Same-Day) + 1–3 min Trailer · Age-Locked Reenactments, Voices & Score',
-          '30–60 min Hybrid Full-Motion Life Documentary or 4-Episode Series · Multi-Age Era Reenactments · 2 Langs',
-          '60–150 min Signature Feature or 6–8 Episode Legacy Series · 4K Full-Motion Eras, Cultural Context & Heirloom Locks · 4 Langs',
+          'Express 4K Milestone Tribute (10–15 min / ~110 frames · Same-Day) + 1–2 min Trailer · Age-Locked Reenactments, Voices & Score',
+          'Express 4K Feature Memoir (30–60 min / 180–360 frames · Same-Day, $299–$399) + Trailer · Multi-Chapter Family Biography',
+          'Hybrid Full-Motion Legacy Documentary (30–50 min · 15% Full-Motion Eras + 85% Smart 4K · 2 Langs · extendable to 120-min Series)',
         ],
-        computeTiersUsd: [6, 34, 72],
-        operatorTiersUsd: [12, 88, 150],
-        activeTimeTiersLabels: ['~15 min', '~1.75 hrs', '~3.0 hrs'],
+        computeTiersUsd: [17, 42, 98],
+        operatorTiersUsd: [35, 70, 105],
+        activeTimeTiersLabels: ['~1.0 hr', '~2.0 hrs', '~3.0 hrs'],
         retailRangeLabel: '$149–$1,250',
-        estComputeUsd: 34,
-        estOperatorUsd: 88,
-        activeMinutesLabel: '~1.75 hrs',
+        estComputeUsd: 42,
+        estOperatorUsd: 70,
+        activeMinutesLabel: '~2.0 hrs',
         keyAdvantage:
-          '3-Rung Value Ladder + Viral Repeat Chapters: $29 Blueprint Pass → $149 Express 4K → $599+ Full-Motion Series—delivered straight to the family’s YouTube Brand Account playlists with embedded Series Join Codes & multilingual episode alerts that spark the next relative’s chapter.',
+          '4-Rung Value Ladder + Viral Repeat Chapters: $29 Blueprint Pass → $149 Express 4K Tribute (10–15 min, ~$17 compute) → $299–$399 Express 4K Feature (30–60 min, $32–$51 compute) → $599–$1,250+ Hybrid Full-Motion Series.',
       },
       {
         id: 'realestate',

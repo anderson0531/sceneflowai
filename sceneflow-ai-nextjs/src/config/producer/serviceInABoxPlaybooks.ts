@@ -33,8 +33,8 @@ export const SERVICE_IN_A_BOX_PLAYBOOKS: Record<
     id: 'video_memoir',
     title: 'Video Memoirs & Family Legacy',
     roleTag: '★ Flagship High-Margin Wedge',
-    recommendedClientPriceUsd: 599,
-    recommendedCreditCap: 3400,
+    recommendedClientPriceUsd: 349,
+    recommendedCreditCap: 4200,
     defaultMaxRounds: 2,
     defaultMaxTurns: 10,
     partnerTargetAudience:
@@ -45,7 +45,7 @@ export const SERVICE_IN_A_BOX_PLAYBOOKS: Record<
 
 I run {brand}, a bespoke biographical film studio creating heirloom Life Story Memoirs and 50th Anniversary Tributes for local families.
 
-Traditionally, documentary crews charge $2,500–$5,000+ for multi-era family biographies—pricing out 90% of families. Our guided story-intake and multi-age continuity studio blends treasured family photographs with photorealistic panned cinema stills, cloned voices, SFX, and score starting at $149 for Same-Day Express 4K Cinema Tributes (or $599 for Full-Motion Cinema), delivered via a private zero-login Screening Room.
+Traditionally, documentary crews charge $2,500–$5,000+ for multi-era family biographies—pricing out 90% of families. Our guided story-intake and multi-age continuity studio blends treasured family photographs with photorealistic panned cinema stills, cloned voices, SFX, and score starting at $149 for 10–15 min Same-Day Express 4K Tributes, $299–$399 for 30–60 min Feature Memoirs, or $699 for Hybrid Full-Motion Cinema, delivered via a private zero-login Screening Room.
 
 We partner with select local advisors and communities on a clean 20% referral commission (or wholesale preferred rate) for every family tribute commissioned.
 
@@ -55,25 +55,25 @@ Warm regards,
 {brand}`,
     rateCardTiers: [
       {
-        name: 'Express 4K Cinema Tribute (5–8 min · Same-Day)',
+        name: 'Express 4K Milestone Tribute (10–15 min · Same-Day)',
         suggestedPriceUsd: 149,
         scopeSummary:
-          'Photorealistic panned 4K stills + cloned voices, SFX & score · Continuity-locked cast · Auto-rendered 4K master in hours',
-        estCredits: 600,
+          'Smart 4K Express stills (~110 frames) + cloned voices & score · Continuity-locked cast · Auto-rendered 4K master in 2–4 hrs (~$17 compute)',
+        estCredits: 1700,
       },
       {
-        name: 'Full-Motion Family Memoir (12 min)',
-        suggestedPriceUsd: 599,
+        name: 'Express 4K Feature Memoir (30–60 min · Same-Day)',
+        suggestedPriceUsd: 349,
         scopeSummary:
-          'Multi-age cast continuity (Youth → Present) + AI full-motion era re-enactments · 2 family languages',
-        estCredits: 3400,
+          'Smart 4K Express feature (180–360 frames) + multi-era family chapters & trailer · $299–$399 retail (~$32–$51 compute)',
+        estCredits: 4200,
       },
       {
-        name: 'Signature Legacy Documentary (20 min)',
-        suggestedPriceUsd: 1250,
+        name: 'Hybrid Full-Motion Legacy Documentary (30–50 min · 2 Langs)',
+        suggestedPriceUsd: 699,
         scopeSummary:
-          'Multi-chapter 4K full-motion biography + heirloom prop locks + 4 localized family language streams',
-        estCredits: 7200,
+          '15% Full-Motion Omni multi-age era reenactments + 85% Smart 4K Express + 2 localized family language streams (~$85–$112 compute)',
+        estCredits: 9800,
       },
     ],
   },

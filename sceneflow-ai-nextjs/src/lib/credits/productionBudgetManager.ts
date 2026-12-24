@@ -16,15 +16,20 @@ import {
   byokMediaCredits,
 } from '@/lib/credits/creditCosts'
 import {
+  GEMINI_NANO_BANANA_STILL_MODEL_ID,
   GEMINI_PRO_STILL_MODEL_ID,
   GEMINI_STILL_MODEL_ID,
   OMNI_MODEL_ID,
   VEO_FAST_MODEL_ID,
   VEO_PREMIUM_MODEL_ID,
+  quoteAudienceResonanceCredits,
+  quoteCloudRunRenderCredits,
   quoteGenerationCredits,
   quoteOperationFromRateCard,
+  quoteScriptGenerationCredits,
   type RateCardMap,
 } from '@/lib/credits/quoteGenerationCredits'
+import { quoteUnifiedFrameUnit } from '@/lib/credits/unifiedBudgetEngine'
 import { getProjectCreditsUsed } from '@/lib/credits/projectBudgetShared'
 import { getSceneProductionStateFromMetadata } from '@/lib/final-cut/projectProductionState'
 import { getSceneBeats, isBeatExcluded } from '@/lib/script/beatMigration'
@@ -62,7 +67,7 @@ export const DEFAULT_VIDEO_ITERATIONS = 1 / VIDEO_FIRST_TAKE_RATE // ~1.111…
 
 export const FRAME_QUALITY_RATES: Record<FrameQuality, number> = {
   draft: IMAGE_CREDITS.FRAME_GENERATION,
-  final: IMAGE_CREDITS.FAL_KLING_IMAGE,
+  final: IMAGE_CREDITS.FINAL_FRAME_GENERATION,
 }
 
 /** Planning average clip length — not inherited from per-segment production targets. */
@@ -127,22 +132,34 @@ export interface VideoUnitCostOptions {
   audio?: boolean
   voiceControl?: boolean
   rateCard?: RateCardMap
+  tierName?: string | null
 }
 
 export function getFrameUnitCost(
   quality: FrameQuality,
-  rateCard?: RateCardMap
+  rateCard?: RateCardMap,
+  tierName?: string | null
 ): number {
-  const floorCredits = FRAME_QUALITY_RATES[quality]
-  const operation = quality === 'final' ? 'gemini_pro_still_2k' : 'gemini_still'
-  if (!rateCard || !rateCard[operation]) {
-    return floorCredits
+  const nbOp =
+    quality === 'final' ? 'gemini_nano_banana_still_2k' : 'gemini_nano_banana_still_1k'
+  const legacyOp = quality === 'final' ? 'gemini_pro_still_2k' : 'gemini_still'
+  // Honor explicit published legacy override if a rate card overrides Flash/Pro without overriding NB3
+  if (
+    rateCard &&
+    rateCard[legacyOp]?.source === 'published' &&
+    rateCard[nbOp]?.source !== 'published'
+  ) {
+    return quoteGenerationCredits({
+      kind: 'still',
+      model: quality === 'final' ? GEMINI_PRO_STILL_MODEL_ID : GEMINI_STILL_MODEL_ID,
+      rateCard,
+      tierName,
+    }).credits
   }
-  return quoteGenerationCredits({
-    kind: 'still',
-    model: quality === 'final' ? GEMINI_PRO_STILL_MODEL_ID : GEMINI_STILL_MODEL_ID,
+  return quoteUnifiedFrameUnit({
+    quality,
     rateCard,
-    floorCredits,
+    tierName,
   }).credits
 }
 
@@ -158,6 +175,7 @@ export function getVideoUnitCost(
   const audio = options?.audio ?? true
   const voiceControl = options?.voiceControl ?? false
   const rateCard = options?.rateCard
+  const tierName = options?.tierName
 
   if (engine === 'vertex_omni') {
     return quoteGenerationCredits({
@@ -169,6 +187,7 @@ export function getVideoUnitCost(
       audio,
       referenceImageCount,
       rateCard,
+      tierName,
     }).credits
   }
 
@@ -208,11 +227,20 @@ export function getVideoUnitCost(
   ).creditsEach
 }
 
-export function intelligencePackageCredits(scenes: number): number {
+export function intelligencePackageCredits(
+  scenes: number,
+  tierName?: string | null
+): number {
   const sceneCount = Math.max(0, Math.floor(scenes))
+  const scriptCredits =
+    sceneCount > 0 ? quoteScriptGenerationCredits({ sceneCount, tierName }).credits : 0
+  const arCredits =
+    sceneCount > 0
+      ? quoteAudienceResonanceCredits({ sceneCount, tierName }).credits
+      : BLUEPRINT_CREDITS.AUDIENCE_RESONANCE_ANALYSIS
   return (
-    BLUEPRINT_CREDITS.AUDIENCE_RESONANCE_ANALYSIS +
-    sceneCount * TEXT_CREDITS.SCRIPT_PER_SCENE +
+    arCredits +
+    scriptCredits +
     BLUEPRINT_CREDITS.BLUEPRINT_OPTIMIZE +
     BLUEPRINT_CREDITS.BLUEPRINT_REFINE
   )
@@ -258,6 +286,10 @@ export interface ProductionBudgetPlanInput {
   soundEffects?: number
   /** Optional cloud MP4 render minutes */
   renderMinutes?: number
+  /** Optional cloud MP4 render resolution ('1080p' | '4K') */
+  renderResolution?: '720p' | '1080p' | '4K'
+  /** Optional subscriber billing tier for wholesale compute pricing */
+  tierName?: string | null
 }
 
 export interface CategoryLine {
@@ -308,13 +340,15 @@ export function estimateProductionBudget(
   const videoIterations =
     input.videoQuality === 'none' ? 0 : clampNonNeg(input.videoIterations)
   const rateCard = input.rateCard
+  const tierName = input.tierName
   const avgReferenceImages = Math.max(0, Math.round(input.avgReferenceImages ?? 0))
 
-  const frameUnit = getFrameUnitCost(input.frameQuality, rateCard)
+  const frameUnit = getFrameUnitCost(input.frameQuality, rateCard, tierName)
   const videoUnit = getVideoUnitCost(input.videoQuality, duration, {
     engine: input.engine,
     referenceImageCount: avgReferenceImages,
     rateCard,
+    tierName,
   })
   const frameQty = beats * frameIterations
   const videoQty = beats * videoIterations
@@ -324,7 +358,7 @@ export function estimateProductionBudget(
   const topazMins = input.topazEnabled ? topazMinutes(beats, duration) : 0
   const topazRaw = topazMins * TOPAZ_CREDITS_PER_MINUTE
   const intelligenceRaw = input.intelligenceEnabled
-    ? intelligencePackageCredits(scenes)
+    ? intelligencePackageCredits(scenes, tierName)
     : 0
 
   // Optional Audio (TTS + Lyria music + Veo Lite SFX) and Cloud Render line items
@@ -339,11 +373,12 @@ export function estimateProductionBudget(
           operation: input.ttsProvider === 'elevenlabs' ? 'elevenlabs_tts' : 'gemini_tts',
           units: ttsMinutes,
           rateCard,
+          tierName,
           floorCredits:
             ttsMinutes *
             (input.ttsProvider === 'elevenlabs'
               ? AUDIO_CREDITS.ELEVENLABS_PER_1K_CHARS
-              : 10),
+              : AUDIO_CREDITS.GEMINI_TTS_PER_1K_CHARS),
         }).credits
       : 0
   const musicCredits =
@@ -352,6 +387,7 @@ export function estimateProductionBudget(
           operation: 'lyria_music',
           units: musicTracks,
           rateCard,
+          tierName,
           floorCredits: musicTracks * AUDIO_CREDITS.MUSIC_TRACK,
         }).credits
       : 0
@@ -361,6 +397,7 @@ export function estimateProductionBudget(
           operation: 'veo_lite_sfx',
           units: soundEffects,
           rateCard,
+          tierName,
           floorCredits: soundEffects * VIDEO_CREDITS.VEO_LITE,
         }).credits
       : 0
@@ -368,7 +405,12 @@ export function estimateProductionBudget(
   const audioItemsQty = ttsMinutes + musicTracks + soundEffects
   const renderCredits =
     renderMinutes > 0
-      ? roundCredits(renderMinutes * RENDER_CREDITS.PER_MINUTE + RENDER_CREDITS.MP4_EXPORT)
+      ? quoteCloudRunRenderCredits({
+          durationSeconds: renderMinutes * 60,
+          resolution: input.renderResolution ?? '4K',
+          tierName,
+          rateCard,
+        }).credits
       : 0
 
   const framesCredits = byok ? byokMediaCredits(roundCredits(framesRaw)) : roundCredits(framesRaw)

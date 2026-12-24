@@ -173,7 +173,7 @@ describe('Live Rate Card & Core Budget Calculators', () => {
       expect(withAudioAndRender.audio?.credits).toBeGreaterThanOrEqual(
         3 * 10 + 2 * 25 + 4 * VIDEO_CREDITS.VEO_LITE
       )
-      expect(withAudioAndRender.render?.credits).toBe(3 * 10 + 10)
+      expect(withAudioAndRender.render?.credits).toBe(3 * 8)
       expect(withAudioAndRender.plannedTotal).toBe(
         withoutAudio.plannedTotal +
           (withAudioAndRender.audio?.credits ?? 0) +
@@ -294,6 +294,7 @@ describe('Live Rate Card & Core Budget Calculators', () => {
         expect(comparison.subscriptions.map((s) => s.tier)).toEqual([
           'explorer',
           'hobbyist',
+          'express',
           'starter',
           'pro',
           'studio',
@@ -340,10 +341,8 @@ describe('Live Rate Card & Core Budget Calculators', () => {
       expect(base.options.qualityTier).toBe('standard')
       expect(base.options.includeSfx).toBe(false)
 
-      // Cast (45) + Location (30) + Prop (14 seeded Flash Image) = 89 cr at 1.0x
-      expect(base.categories.continuityReferenceCredits).toBe(
-        IMAGE_CREDITS.CHARACTER_IDENTITY_WITH_ENHANCE + IMAGE_CREDITS.SCENE_REFERENCE + 14
-      )
+      // Cast (2x NB3 2K = 21 cr) + Location (1x NB3 2K = 11 cr) + Prop (1x NB3 1K = 7 cr) = 39 cr at 1.0x
+      expect(base.categories.continuityReferenceCredits).toBe(39)
       // Realistic default audio (no phantom Veo Lite SFX): 2 chapters * (10 TTS + 25 Lyria + 10 render) + 10 export = 100 cr
       expect(base.categories.audioAndRenderCredits).toBe(2 * (10 + 25 + 10) + 10)
 

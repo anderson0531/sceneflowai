@@ -316,8 +316,8 @@ describe('Blueprint Room Cost & Margin Estimator (1 Beat = 1 Production Chapter)
     expect(animatic.summary.totalShots).toBe(8)
     expect(animatic.categories.keyframeStillCredits).toBe(8 * animatic.summary.frameUnitCredits)
     expect(animatic.categories.videoGenerationCredits).toBe(0)
-    // Animatic render is 5 cr/min (2 * 5 + 10 export) + TTS (20) + Lyria (2 * 25) = 90 cr
-    expect(animatic.categories.audioAndRenderCredits).toBe(90)
+    // Cloud Run 4K Express render (2 * 10 min-floor per chapter = 20 + 10 export) + TTS (20) + Lyria (2 * 25) = 100 cr
+    expect(animatic.categories.audioAndRenderCredits).toBe(100)
   })
 
   it('normalizes ProductionBudgetManager v2/v3 params and clientOrder tourDeliveryMode without inflating to Kling', () => {

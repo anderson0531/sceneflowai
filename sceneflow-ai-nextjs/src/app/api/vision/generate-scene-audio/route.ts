@@ -722,13 +722,13 @@ export async function POST(req: NextRequest) {
               )
             : Math.max(
                 AUDIO_CREDITS.DIALOGUE_PER_LINE,
-                Math.ceil(textForTts.length / 250) * AUDIO_CREDITS.DIALOGUE_PER_LINE
+                Math.ceil((textForTts.length / 1000) * AUDIO_CREDITS.GEMINI_TTS_PER_1K_CHARS)
               )
         const totalAudioCredits = baseAudioCredits + translationCredits
         const finalCogsUsd =
           usedProvider === 'elevenlabs'
-            ? Math.max(0.01, (textForTts.length / 1000) * 0.35)
-            : Math.max(0.002, (textForTts.length / 1000) * 0.03)
+            ? Math.max(0.01, (textForTts.length / 1000) * 0.08)
+            : Math.max(0.002, (textForTts.length / 1000) * 0.025)
         const settleMeta = {
           operation: 'scene_audio_synthesis',
           provider: usedProvider,

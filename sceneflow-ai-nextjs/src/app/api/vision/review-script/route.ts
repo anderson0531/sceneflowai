@@ -2,7 +2,8 @@ import { NextRequest, NextResponse } from 'next/server'
 import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
 import { CreditService } from '@/services/CreditService'
-import { BLUEPRINT_CREDITS } from '@/lib/credits/creditCosts'
+import { quoteAudienceResonanceCredits } from '@/lib/credits/quoteGenerationCredits'
+import { resolveActiveUserTier } from '@/lib/credits/resolveUserTier'
 import { runAudienceResonance } from '@/lib/script/audienceResonance/runner'
 import type { PreviousScores } from '@/lib/script/audienceResonance/types'
 import { resolveRequestStoryLocale } from '@/i18n/server/requestLocale'
@@ -10,8 +11,6 @@ import { buildProperNounGlossary, localeDirective } from '@/lib/prompts/localeDi
 
 export const maxDuration = 180
 export const runtime = 'nodejs'
-
-const AUDIENCE_RESONANCE_CREDIT_COST = BLUEPRINT_CREDITS.AUDIENCE_RESONANCE_ANALYSIS // 25 credits
 
 /**
  * Synchronous audience resonance analysis.
@@ -73,13 +72,18 @@ export async function POST(req: NextRequest) {
 
     console.log('[Script Review] Generating Audience Resonance review for project:', projectId)
 
+    const sceneCount = Array.isArray(script.scenes) ? script.scenes.length : 1
+    const userTier = userId ? await resolveActiveUserTier(userId) : null
+    const arQuote = quoteAudienceResonanceCredits({ sceneCount, tierName: userTier })
+    const arCreditCost = arQuote.credits
+
     if (userId) {
-      const hasCredits = await CreditService.ensureCredits(userId, AUDIENCE_RESONANCE_CREDIT_COST)
+      const hasCredits = await CreditService.ensureCredits(userId, arCreditCost)
       if (!hasCredits) {
         return NextResponse.json(
           {
             error: 'Insufficient credits for Audience Resonance analysis',
-            required: AUDIENCE_RESONANCE_CREDIT_COST,
+            required: arCreditCost,
             operation: 'audience_resonance_analysis',
           },
           { status: 402 }
@@ -112,16 +116,17 @@ export async function POST(req: NextRequest) {
     })
 
     if (userId) {
-      await CreditService.charge(userId, AUDIENCE_RESONANCE_CREDIT_COST, 'ai_usage', null, {
+      await CreditService.charge(userId, arCreditCost, 'ai_usage', null, {
         operation: 'audience_resonance_analysis',
         projectId,
         sceneCount: script.scenes?.length || 0,
         overallScore: audienceResonance.overallScore,
         modelId: audienceResonance.modelId,
+        providerUsd: arQuote.providerUsd,
       })
       console.log(
         '[Script Review] Charged',
-        AUDIENCE_RESONANCE_CREDIT_COST,
+        arCreditCost,
         'credits to user:',
         userId
       )
@@ -148,7 +153,7 @@ export async function POST(req: NextRequest) {
       },
       director: null,
       generatedAt: new Date().toISOString(),
-      creditsUsed: userId ? AUDIENCE_RESONANCE_CREDIT_COST : 0,
+      creditsUsed: userId ? arCreditCost : 0,
     })
   } catch (error: any) {
     console.error('[Script Review] Error:', error)

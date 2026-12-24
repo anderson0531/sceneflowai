@@ -21,12 +21,8 @@ describe('Production Budget Management calculator', () => {
       },
     })
 
-    expect(breakdown.intelligence.credits).toBe(
-      BLUEPRINT_CREDITS.AUDIENCE_RESONANCE_ANALYSIS +
-        10 * TEXT_CREDITS.SCRIPT_PER_SCENE +
-        BLUEPRINT_CREDITS.BLUEPRINT_OPTIMIZE +
-        BLUEPRINT_CREDITS.BLUEPRINT_REFINE
-    )
+    // 10 scenes: scaled AR (48 cr) + script (190 cr) + optimize (15 cr) + refine (10 cr) = 263 cr
+    expect(breakdown.intelligence.credits).toBe(263)
     expect(breakdown.intelligence.items.some((i) => i.name.includes('Audience Resonance'))).toBe(
       true
     )
@@ -46,13 +42,13 @@ describe('Production Budget Management calculator', () => {
     const draftQty = 10 * (1 + 1)
     const expected =
       draftQty * IMAGE_CREDITS.FRAME_GENERATION +
-      5 * IMAGE_CREDITS.FAL_KLING_IMAGE +
+      5 * IMAGE_CREDITS.FINAL_FRAME_GENERATION +
       3 * IMAGE_CREDITS.SCENE_CHARACTER_HEADSHOT
 
     expect(breakdown.images.credits).toBe(expected)
     expect(breakdown.images.items.map((i) => i.creditsEach)).toEqual([
       IMAGE_CREDITS.FRAME_GENERATION,
-      IMAGE_CREDITS.FAL_KLING_IMAGE,
+      IMAGE_CREDITS.FINAL_FRAME_GENERATION,
       IMAGE_CREDITS.SCENE_CHARACTER_HEADSHOT,
     ])
   })

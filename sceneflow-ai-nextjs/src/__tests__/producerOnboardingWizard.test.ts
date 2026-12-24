@@ -71,7 +71,7 @@ describe('Service-in-a-Box Playbooks, Founding Operators Page & Producer Onboard
     expect(custom.rateCardText).toContain(
       'Harbor Legacy Films — Video Memoirs & Family Legacy Packages'
     )
-    expect(custom.rateCardText).toContain('$599')
+    expect(custom.rateCardText).toContain('$349')
 
     const fallback = formatPlaybookPitch('real_estate_tour', '   ')
     expect(fallback.subject).toContain('Your Studio Name')
@@ -164,7 +164,7 @@ describe('Service-in-a-Box Playbooks, Founding Operators Page & Producer Onboard
     expect(onApplyVerticalPreset).toHaveBeenCalledWith(
       expect.objectContaining({
         vertical: 'video_memoir',
-        clientPriceUsd: 599,
+        clientPriceUsd: 349,
         maxCustomerTurns: 10,
         intakeMaxRounds: 2,
       })

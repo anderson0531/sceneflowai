@@ -30,7 +30,7 @@ import {
 describe('Production Budget Manager engine', () => {
   it('uses Draft/Final frame rates from IMAGE_CREDITS', () => {
     expect(getFrameUnitCost('draft')).toBe(IMAGE_CREDITS.FRAME_GENERATION)
-    expect(getFrameUnitCost('final')).toBe(IMAGE_CREDITS.FAL_KLING_IMAGE)
+    expect(getFrameUnitCost('final')).toBe(IMAGE_CREDITS.FINAL_FRAME_GENERATION)
   })
 
   it('prices video Draft/Final with the Standard Omni quote', () => {
@@ -112,13 +112,9 @@ describe('Production Budget Manager engine', () => {
     )
   })
 
-  it('intelligence package matches AR + script + optimize + refine', () => {
-    expect(intelligencePackageCredits(10)).toBe(
-      BLUEPRINT_CREDITS.AUDIENCE_RESONANCE_ANALYSIS +
-        10 * TEXT_CREDITS.SCRIPT_PER_SCENE +
-        BLUEPRINT_CREDITS.BLUEPRINT_OPTIMIZE +
-        BLUEPRINT_CREDITS.BLUEPRINT_REFINE
-    )
+  it('intelligence package matches scaled AR + script + optimize + refine', () => {
+    // 10 scenes: script (190 cr) + scaled AR (48 cr) + optimize (15 cr) + refine (10 cr) = 263 cr
+    expect(intelligencePackageCredits(10)).toBe(263)
   })
 
   it('forecasts cost to complete from actuals and blends video takes', () => {
