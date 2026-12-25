@@ -242,7 +242,7 @@ export function WorkflowGuidePanel({
           >
             <span className="flex items-center gap-1.5 truncate">
               <Sparkles className="w-3.5 h-3.5 text-cyan-400 flex-shrink-0" />
-              <span className="truncate">Visual Screen Map (JIT)</span>
+              <span className="truncate">Visual Screen Map</span>
             </span>
             <ChevronRight className="w-3.5 h-3.5 flex-shrink-0" />
           </button>

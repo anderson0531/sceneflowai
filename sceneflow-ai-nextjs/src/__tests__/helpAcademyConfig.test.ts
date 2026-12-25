@@ -4,8 +4,10 @@ import { describe, it, expect } from 'vitest'
 import {
   JIT_CONTEXT_GUIDES,
   JIT_CONTEXT_TO_FEATURE_ROOM,
+  SCREEN_MAP_GROUPS,
   INTERACTIVE_TUTORIALS,
   CREATOR_PLAYBOOKS,
+  ACADEMY_UNIFIED_PRESETS,
   HELP_KNOWLEDGE_ARTICLES,
   getJitContextIdForPath,
   getJitContextForPath,
@@ -34,7 +36,10 @@ describe('helpAcademyConfig — Route-Aware JIT Help, Pricing Parity & Dead-Even
     expect(getJitContextIdForPath('/dashboard')).toBe('dashboard')
     expect(getJitContextIdForPath('/dashboard/projects')).toBe('dashboard')
     expect(getJitContextIdForPath('/dashboard/clients')).toBe('agency-ops')
+    expect(getJitContextIdForPath('/dashboard/producer')).toBe('producer')
     expect(getJitContextIdForPath('/dashboard/settings/producer')).toBe('producer')
+    expect(getJitContextIdForPath('/dashboard/property-tours')).toBe('property-tours')
+    expect(getJitContextIdForPath('/dashboard/property-tours/tour-1')).toBe('property-tours')
     expect(getJitContextIdForPath('/dashboard/series')).toBe('series')
     expect(getJitContextIdForPath('/dashboard/series/abc-123')).toBe('series')
     expect(getJitContextIdForPath('/dashboard/studio/proj-1')).toBe('blueprint')
@@ -116,15 +121,18 @@ describe('helpAcademyConfig — Route-Aware JIT Help, Pricing Parity & Dead-Even
       HELP_KNOWLEDGE_ARTICLES,
     })
 
-    // Zero leaked internal admin mode or stale BYOK route or false never-expiring claim
+    // Zero leaked internal admin mode, stale pricing, stale BYOK route, or false never-expiring claim
     expect(serialized).not.toContain('Admin Test Mode')
     expect(serialized).not.toContain('Instant Test Activation')
     expect(serialized).not.toContain('/dashboard/settings/integrations')
     expect(serialized.toLowerCase()).not.toContain('never expire')
+    expect(serialized).not.toContain('$599/mo')
+    expect(serialized).not.toContain('45,000 included')
 
     // Canonical BYOK route & live prices present
     expect(serialized).toContain('/dashboard/settings/byok')
     expect(serialized).toContain(`$${TIER_CATALOG.hobbyist.priceUsd} PAYG`)
+    expect(serialized).toContain(`$${TIER_CATALOG.express.priceUsd}/mo`)
     expect(serialized).toContain(`$${TIER_CATALOG.starter.priceUsd}/mo`)
     expect(serialized).toContain(`$${TIER_CATALOG.pro.priceUsd}/mo`)
     expect(serialized).toContain(`$${TIER_CATALOG.studio.priceUsd}/mo`)
@@ -192,17 +200,46 @@ describe('helpAcademyConfig — Route-Aware JIT Help, Pricing Parity & Dead-Even
     expect(existsSync(join(root, 'src/app/api/cue/respond-dol-integrated/route.ts'))).toBe(false)
   })
 
-  it('includes role-based creator playbooks, 7-language room video mappings, and Agency/PWA/FlowDirector KB coverage', () => {
-    expect(CREATOR_PLAYBOOKS.length).toBe(4)
-    expect(INTERACTIVE_TUTORIALS.length).toBeGreaterThanOrEqual(5)
-    expect(INTERACTIVE_TUTORIALS.some((c) => c.id === 'white-label-agency-scale')).toBe(true)
+  it('includes Creator & VSP playbooks with calculator presets, 6 tutorials, 360° Property Tours, and clean Academy UI copy', () => {
+    expect(CREATOR_PLAYBOOKS.length).toBeGreaterThanOrEqual(5)
+    expect(CREATOR_PLAYBOOKS.some((p) => p.track === 'creator')).toBe(true)
+    expect(CREATOR_PLAYBOOKS.filter((p) => p.track === 'vsp').length).toBeGreaterThanOrEqual(3)
+    for (const pb of CREATOR_PLAYBOOKS) {
+      expect(pb.launchHref).toMatch(/^\/dashboard/)
+      expect(pb.calculatorPreset).toBeDefined()
+    }
+    expect(ACADEMY_UNIFIED_PRESETS.length).toBeGreaterThanOrEqual(6)
 
-    expect(HELP_KNOWLEDGE_ARTICLES.length).toBeGreaterThanOrEqual(11)
+    const groupedIds = SCREEN_MAP_GROUPS.flatMap((g) => [...g.contextIds])
+    for (const key of Object.keys(JIT_CONTEXT_GUIDES)) {
+      expect(groupedIds).toContain(key)
+    }
+
+    expect(INTERACTIVE_TUTORIALS.length).toBeGreaterThanOrEqual(6)
+    expect(INTERACTIVE_TUTORIALS.some((c) => c.id === 'white-label-agency-scale')).toBe(true)
+    expect(INTERACTIVE_TUTORIALS.some((c) => c.id === 'property-tours-360')).toBe(true)
+
+    expect(HELP_KNOWLEDGE_ARTICLES.length).toBeGreaterThanOrEqual(13)
     const kbIds = HELP_KNOWLEDGE_ARTICLES.map((a) => a.id)
+    expect(kbIds).toContain('kb-smart-4k-budget-engine')
+    expect(kbIds).toContain('kb-property-tours-360')
     expect(kbIds).toContain('kb-agency-scale-ops')
     expect(kbIds).toContain('kb-flowdirector-qa')
     expect(kbIds).toContain('kb-white-label-portals')
     expect(kbIds).toContain('kb-mobile-companion-pwa')
+
+    const helpPage = readFileSync(join(process.cwd(), 'src/app/dashboard/help/page.tsx'), 'utf8')
+    expect(helpPage).toContain('Visual Screen Maps')
+    expect(helpPage).not.toContain('Visual Screen Maps (JIT)')
+    expect(helpPage).toContain('StudioHelpAssistant')
+    expect(helpPage).toContain('AcademyCreditCalculator')
+
+    const workflowGuide = readFileSync(
+      join(process.cwd(), 'src/components/workflow/WorkflowGuidePanel.tsx'),
+      'utf8'
+    )
+    expect(workflowGuide).toContain('Visual Screen Map')
+    expect(workflowGuide).not.toContain('Visual Screen Map (JIT)')
 
     expect(JIT_CONTEXT_TO_FEATURE_ROOM.series).toBe('series-desk')
     expect(JIT_CONTEXT_TO_FEATURE_ROOM.blueprint).toBe('blueprint-board')

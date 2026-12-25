@@ -25,8 +25,6 @@ import {
   Film,
   RotateCcw,
   MessageSquare,
-  Send,
-  Loader2,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import {
@@ -40,8 +38,9 @@ import {
   type JitQuickStep,
 } from '@/config/help/helpAcademyConfig'
 import { getHelpUiCopy } from '@/config/help/helpUiCopy'
-import type { StudioCoachAction, StudioCoachReply } from '@/lib/help/studioCoachEngine'
+import type { StudioCoachAction } from '@/lib/help/studioCoachEngine'
 import { AnnotatedStudioScreenshot } from './AnnotatedStudioScreenshot'
+import { StudioHelpAssistant, STUDIO_AI_CHAT_CREDITS } from './StudioHelpAssistant'
 import { InsetRoomTourPlayer } from '@/components/landing/InsetRoomTourPlayer'
 
 export const JIT_HELP_OPEN_EVENT = 'sceneflow:open-jit-help'
@@ -54,29 +53,8 @@ export interface OpenJitHelpDetail {
   tutorialId?: string
 }
 
-interface CoachChatTurn {
-  id: string
-  question: string
-  reply?: StudioCoachReply
-  error?: string
-  loading?: boolean
-}
-
-function renderInlineBold(text: string): React.ReactNode {
-  const parts = text.split(/(\*\*[^*]+\*\*)/g)
-  return parts.map((part, idx) =>
-    part.startsWith('**') && part.endsWith('**') && part.length > 4 ? (
-      <strong key={idx} className="font-semibold text-white">
-        {part.slice(2, -2)}
-      </strong>
-    ) : (
-      <React.Fragment key={idx}>{part}</React.Fragment>
-    )
-  )
-}
-
 /**
- * Helper to open the global Just-In-Time (JIT) Help Drawer from anywhere in the app.
+ * Helper to open the global contextual Help & AI Coach Drawer from anywhere in the app.
  */
 export function openJitHelp(detail: OpenJitHelpDetail = {}) {
   if (typeof window === 'undefined') return
@@ -117,9 +95,11 @@ export function JitHelpDrawer() {
   const [completedStepIds, setCompletedStepIds] = useState<string[]>([])
   const [searchQuery, setSearchQuery] = useState('')
   const [beaconDismissed, setBeaconDismissed] = useState(false)
-  const [coachInput, setCoachInput] = useState('')
-  const [coachTurns, setCoachTurns] = useState<CoachChatTurn[]>([])
-  const [coachBusy, setCoachBusy] = useState(false)
+  const [queuedCoachQuestion, setQueuedCoachQuestion] = useState<{
+    id: number
+    text: string
+    mode?: 'ai' | 'instant'
+  } | null>(null)
 
   // Keep JIT context synced when user navigates between studio routes
   useEffect(() => {
@@ -245,44 +225,6 @@ export function JitHelpDrawer() {
       dispatchOrNavigateAction(step.actionEvent, selectedContextId)
     }
   }
-
-  const handleAskCoach = useCallback(
-    async (rawQuestion: string) => {
-      const question = rawQuestion.trim()
-      if (!question || coachBusy) return
-      const turnId = `coach-${Date.now()}`
-      setCoachInput('')
-      setCoachBusy(true)
-      setCoachTurns((prev) => [...prev, { id: turnId, question, loading: true }])
-      try {
-        const res = await fetch('/api/help/studio-coach', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          credentials: 'include',
-          body: JSON.stringify({
-            question,
-            contextId: selectedContextId,
-            locale,
-          }),
-        })
-        const data = await res.json().catch(() => ({}))
-        if (!res.ok || !data.success || !data.reply) {
-          throw new Error(data.error || 'Could not reach Studio Coach')
-        }
-        setCoachTurns((prev) =>
-          prev.map((t) => (t.id === turnId ? { ...t, loading: false, reply: data.reply } : t))
-        )
-      } catch (err) {
-        const msg = err instanceof Error ? err.message : 'Studio Coach unavailable'
-        setCoachTurns((prev) =>
-          prev.map((t) => (t.id === turnId ? { ...t, loading: false, error: msg } : t))
-        )
-      } finally {
-        setCoachBusy(false)
-      }
-    },
-    [coachBusy, locale, selectedContextId]
-  )
 
   const handleCoachAction = useCallback(
     (action: StudioCoachAction) => {
@@ -561,7 +503,7 @@ export function JitHelpDrawer() {
                         {activeGuide.badge}
                       </span>
                       <span className="text-xs text-slate-400">
-                        ⏱ Typical time: {activeGuide.estimatedTime}
+                        ⏱ {ui.drawer.typicalTimePrefix} {activeGuide.estimatedTime}
                       </span>
                     </div>
                     <h3 className="text-lg font-bold text-white">{activeGuide.title}</h3>
@@ -663,7 +605,7 @@ export function JitHelpDrawer() {
                   <div>
                     <h4 className="text-xs font-bold uppercase tracking-wider text-slate-400 mb-2.5 flex items-center gap-1.5">
                       <Zap className="w-3.5 h-3.5 text-cyan-400" />
-                      <span>What to Do Right Now (60-Second Checklist)</span>
+                      <span>{ui.drawer.headingQuickSteps}</span>
                     </h4>
                     <div className="space-y-2.5">
                       {activeGuide.quickSteps.map((step) => (
@@ -727,7 +669,7 @@ export function JitHelpDrawer() {
                       <span>{activeGuide.creditGuardrail.title}</span>
                     </div>
                     <p className="text-xs font-semibold text-white mb-1">
-                      Typical Usage: {activeGuide.creditGuardrail.typicalCost}
+                      {ui.drawer.typicalUsageLabel} {activeGuide.creditGuardrail.typicalCost}
                     </p>
                     <p className="text-xs text-emerald-200/80 leading-relaxed">
                       {activeGuide.creditGuardrail.proSavingsRule}
@@ -790,127 +732,20 @@ export function JitHelpDrawer() {
               )}
 
               {/* ========================================================= */}
-              {/* TAB 2: GROUNDED ASK STUDIO COACH                          */}
+              {/* TAB 2: INTELLIGENT AI STUDIO HELP ASSISTANT               */}
               {/* ========================================================= */}
               {activeTab === 'coach' && (
-                <div className="space-y-4">
-                  <div className="rounded-xl bg-gradient-to-r from-amber-950/40 via-slate-900 to-cyan-950/40 border border-amber-500/30 p-4">
-                    <div className="flex flex-wrap items-center justify-between gap-2 mb-1">
-                      <h3 className="text-sm font-bold text-white flex items-center gap-2">
-                        <Sparkles className="w-4 h-4 text-amber-300" />
-                        <span>{ui.drawer.coachTitle}</span>
-                      </h3>
-                      <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
-                        {ui.drawer.coachGroundedBadge}
-                      </span>
-                    </div>
-                    <p className="text-xs text-slate-300">{ui.drawer.coachSubtitle}</p>
-                  </div>
-
-                  {/* Context-Aware Starter Question Chips */}
-                  <div className="flex flex-wrap gap-2">
-                    {(
-                      ui.drawer.coachPromptsByContext[selectedContextId] ||
-                      ui.drawer.coachPromptsByContext.dashboard
-                    ).map((promptText) => (
-                      <button
-                        key={promptText}
-                        type="button"
-                        disabled={coachBusy}
-                        onClick={() => void handleAskCoach(promptText)}
-                        className="text-left text-xs px-3 py-1.5 rounded-full bg-slate-900 hover:bg-slate-800 border border-slate-700 hover:border-cyan-500/50 text-cyan-200 transition-colors disabled:opacity-50"
-                      >
-                        {promptText}
-                      </button>
-                    ))}
-                  </div>
-
-                  {/* Question Form */}
-                  <form
-                    onSubmit={(e) => {
-                      e.preventDefault()
-                      void handleAskCoach(coachInput)
-                    }}
-                    className="flex items-center gap-2"
-                  >
-                    <input
-                      type="text"
-                      value={coachInput}
-                      onChange={(e) => setCoachInput(e.target.value)}
-                      placeholder={ui.drawer.coachPlaceholder}
-                      className="flex-1 px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-xs sm:text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-cyan-500"
-                    />
-                    <button
-                      type="submit"
-                      disabled={coachBusy || !coachInput.trim()}
-                      className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-xs font-bold bg-cyan-500 hover:bg-cyan-400 text-slate-950 disabled:opacity-40 transition-colors shrink-0"
-                    >
-                      {coachBusy ? (
-                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                      ) : (
-                        <Send className="w-3.5 h-3.5" />
-                      )}
-                      <span>{ui.drawer.coachSendBtn}</span>
-                    </button>
-                  </form>
-
-                  {/* Conversation Turns */}
-                  {coachTurns.length > 0 && (
-                    <div className="space-y-3">
-                      <div className="flex justify-end">
-                        <button
-                          type="button"
-                          onClick={() => setCoachTurns([])}
-                          className="text-[11px] text-slate-400 hover:text-slate-200 underline"
-                        >
-                          {ui.drawer.coachClearBtn}
-                        </button>
-                      </div>
-                      {coachTurns.map((turn) => (
-                        <div key={turn.id} className="space-y-2">
-                          <div className="ms-auto max-w-[90%] rounded-xl bg-cyan-500/15 border border-cyan-500/30 px-3.5 py-2 text-xs text-cyan-100 font-medium">
-                            {turn.question}
-                          </div>
-                          <div className="rounded-xl bg-slate-900/90 border border-slate-800 p-3.5 space-y-2.5">
-                            {turn.loading ? (
-                              <div className="flex items-center gap-2 text-xs text-slate-400">
-                                <Loader2 className="w-3.5 h-3.5 animate-spin text-cyan-400" />
-                                <span>{ui.drawer.coachThinking}</span>
-                              </div>
-                            ) : turn.error ? (
-                              <p className="text-xs text-rose-300">{turn.error}</p>
-                            ) : turn.reply ? (
-                              <>
-                                <div className="space-y-1.5 text-xs text-slate-200 leading-relaxed whitespace-pre-line">
-                                  {turn.reply.answer.split('\n').map((line, i) => (
-                                    <p key={i} className="!mb-0">
-                                      {renderInlineBold(line)}
-                                    </p>
-                                  ))}
-                                </div>
-                                {turn.reply.actions.length > 0 && (
-                                  <div className="flex flex-wrap gap-2 pt-1.5 border-t border-slate-800">
-                                    {turn.reply.actions.map((act, idx) => (
-                                      <button
-                                        key={idx}
-                                        type="button"
-                                        onClick={() => handleCoachAction(act)}
-                                        className="inline-flex items-center gap-1 rounded-lg bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-500/35 px-2.5 py-1 text-[11px] font-semibold text-cyan-200 transition-colors"
-                                      >
-                                        <Zap className="w-3 h-3" />
-                                        <span>{act.label}</span>
-                                      </button>
-                                    ))}
-                                  </div>
-                                )}
-                              </>
-                            ) : null}
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </div>
+                <StudioHelpAssistant
+                  contextId={selectedContextId}
+                  locale={locale}
+                  variant="drawer"
+                  starterPrompts={
+                    ui.drawer.coachPromptsByContext[selectedContextId] ||
+                    ui.drawer.coachPromptsByContext.dashboard
+                  }
+                  queuedQuestion={queuedCoachQuestion}
+                  onAction={handleCoachAction}
+                />
               )}
 
               {/* ========================================================= */}
@@ -1132,16 +967,42 @@ export function JitHelpDrawer() {
               {/* ========================================================= */}
               {activeTab === 'search' && (
                 <>
-                  <div className="relative">
-                    <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-                    <input
-                      type="text"
-                      value={searchQuery}
-                      onChange={(e) => setSearchQuery(e.target.value)}
-                      placeholder="Search Continuity Vault, motion video, Audience Resonance, credits, dubbing..."
-                      className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-xs sm:text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-cyan-500"
-                      autoFocus
-                    />
+                  <div className="space-y-2">
+                    <div className="relative">
+                      <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                      <input
+                        type="text"
+                        value={searchQuery}
+                        onChange={(e) => setSearchQuery(e.target.value)}
+                        placeholder={ui.drawer.searchPlaceholder}
+                        className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-xs sm:text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-cyan-500"
+                        autoFocus
+                      />
+                    </div>
+                    {searchQuery.trim().length >= 3 && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setQueuedCoachQuestion({
+                            id: Date.now(),
+                            text: searchQuery.trim(),
+                            mode: 'ai',
+                          })
+                          setActiveTab('coach')
+                        }}
+                        className="w-full flex items-center justify-between gap-2 rounded-xl bg-cyan-500/10 hover:bg-cyan-500/20 border border-cyan-500/30 px-3 py-2 text-xs font-semibold text-cyan-200 transition-colors"
+                      >
+                        <span className="flex items-center gap-1.5 truncate">
+                          <Sparkles className="w-3.5 h-3.5 text-cyan-300 shrink-0" />
+                          <span className="truncate">
+                            Ask Studio AI about &ldquo;{searchQuery.trim()}&rdquo;
+                          </span>
+                        </span>
+                        <span className="text-[10px] font-bold text-amber-300 shrink-0">
+                          {STUDIO_AI_CHAT_CREDITS} cr →
+                        </span>
+                      </button>
+                    )}
                   </div>
 
                   {/* Matching Hotspots */}

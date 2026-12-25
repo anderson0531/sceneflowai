@@ -108,14 +108,14 @@ export function GlobalHeader() {
             >
               <User size={20} />
             </button>
-            {/* Help (Just-In-Time Contextual Coach + Studio Academy) */}
+            {/* Contextual Room Help & Studio Academy */}
             <button
               className="p-2 rounded-md text-gray-600 dark:text-gray-300 hover:text-cyan-500 dark:hover:text-cyan-400 hover:bg-gray-100 dark:hover:bg-gray-800/60 transition-colors"
               aria-label={t('help')}
-              title="Just-In-Time Help & Studio Academy (Shortcut: ?)"
+              title="Contextual Help & Studio Academy (Shortcut: ?)"
               onClick={() => {
                 if (pathname?.startsWith('/dashboard/help')) {
-                  openJitHelp({ tab: 'tutorial' })
+                  openJitHelp({ tab: 'coach' })
                 } else {
                   openJitHelp({ tab: 'jit' })
                 }

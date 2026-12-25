@@ -367,6 +367,9 @@ export type ProductionType = 'full_video' | 'animatic';
 // =============================================================================
 
 export const TEXT_CREDITS = {
+  /** Intelligent Studio Help AI chat response (grounded Gemini Flash Q&A) */
+  STUDIO_COACH_CHAT: 2,
+
   /** Gemini 3 Flash with thinking - scene analysis / direction */
   GEMINI_FLASH: 10,
   

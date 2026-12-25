@@ -1,17 +1,22 @@
 /**
- * SceneFlow AI Studio — Unified Help Academy, Interactive Tutorial & Just-In-Time (JIT) Configuration
+ * SceneFlow AI Studio — Unified Help Academy, Interactive Tutorial & Contextual Room Help Configuration
  *
  * Powers:
- * 1. Global Just-In-Time (JIT) Context-Aware Help Drawer (`JitHelpDrawer`)
+ * 1. Global Contextual Help & Studio Coach Drawer (`JitHelpDrawer`)
  * 2. Interactive Annotated Studio Screenshot Viewer (`AnnotatedStudioScreenshot`)
- * 3. SceneFlow Studio Academy & Training Hub (`/dashboard/help`)
+ * 3. SceneFlow Studio Academy (`/dashboard/help`)
  */
 
-import { TIER_CATALOG } from '@/lib/billing/tierCatalog'
+import { TIER_CATALOG, type BillingTierName } from '@/lib/billing/tierCatalog'
 import {
   ADDON_CREDIT_SHELF_LIFE_DAYS,
   EXPLORER_CREDIT_SHELF_LIFE_DAYS,
 } from '@/lib/credits/creditLots'
+import type {
+  ShotPacingPresetId,
+  UnifiedPipelineMode,
+} from '@/lib/credits/unifiedBudgetEngine'
+import type { TourPricingPresetId } from '@/lib/propertyTours/tourPricingCalculator'
 import type { FeatureRoomId } from '@/config/landing/featureRoomMedia'
 
 export type JitContextId =
@@ -23,7 +28,30 @@ export type JitContextId =
   | 'premiere'
   | 'agency-ops'
   | 'producer'
+  | 'property-tours'
   | 'billing'
+
+export const SCREEN_MAP_GROUPS: ReadonlyArray<{
+  id: 'studio' | 'vsp' | 'account'
+  label: string
+  contextIds: readonly JitContextId[]
+}> = [
+  {
+    id: 'studio',
+    label: 'Core Studio Workflow',
+    contextIds: ['dashboard', 'series', 'blueprint', 'production', 'final-cut', 'premiere'],
+  },
+  {
+    id: 'vsp',
+    label: 'White-Label VSP & Tours',
+    contextIds: ['producer', 'agency-ops', 'property-tours'],
+  },
+  {
+    id: 'account',
+    label: 'Plans, Credits & BYOK',
+    contextIds: ['billing'],
+  },
+]
 
 /** Maps studio JIT contexts to their 7-language narrated overview video room ID. */
 export const JIT_CONTEXT_TO_FEATURE_ROOM: Partial<Record<JitContextId, FeatureRoomId>> = {
@@ -126,19 +154,55 @@ export interface InteractiveTutorialCourse {
   steps: InteractiveTutorialStep[]
 }
 
+export interface PlaybookCalculatorPreset {
+  mode: 'production' | 'property-tour'
+  durationMinutes?: number
+  pipeline?: UnifiedPipelineMode
+  pacingPreset?: ShotPacingPresetId
+  languages?: number
+  tierName?: BillingTierName
+  byok?: boolean
+  clientRetailUsd?: number
+  includedRevisions?: number
+  tourPresetId?: TourPricingPresetId
+}
+
 export interface CreatorPlaybook {
   id: string
+  track: 'creator' | 'vsp'
   persona: string
   tagline: string
   recommendedPlan: string
   recommendedPlanHref: string
-  iconName: 'BookOpen' | 'Film' | 'Layers' | 'Building2'
+  launchHref: string
+  launchLabel: string
+  iconName: 'BookOpen' | 'Film' | 'Layers' | 'Building2' | 'Compass'
   workflowSummary: string
+  managementTools?: Array<{
+    label: string
+    href: string
+  }>
+  calculatorPreset: PlaybookCalculatorPreset
   milestones: {
     phase: string
     action: string
     creditTip: string
   }[]
+}
+
+export interface AcademyUnifiedPreset {
+  id: string
+  label: string
+  track: 'creator' | 'vsp'
+  runtimeLabel: string
+  durationMinutes: number
+  pipeline: UnifiedPipelineMode
+  pacingPreset: ShotPacingPresetId
+  languages: number
+  tierName: BillingTierName
+  clientRetailUsd?: number
+  includedRevisions?: number
+  description: string
 }
 
 export interface CreditEstimatorPreset {
@@ -463,11 +527,11 @@ export const JIT_CONTEXT_GUIDES: Record<JitContextId, JitContextGuide> = {
         x: 88,
         y: 90,
         spotlight: { left: 72, top: 87, width: 25, height: 7 },
-        label: 'Approve & Start Production Stage',
-        locationTag: 'Bottom Right Greenlight CTA',
+        label: 'Blueprint Cost Estimator & Start Production',
+        locationTag: 'Bottom Right Greenlight & Budget CTA',
         summary:
-          'Converts your approved treatment into a full scene-by-scene production script with camera directions, dialogue, and character lists.',
-        proTip: 'Only click Start Production once your Audience Resonance score hits 80+ and you love the story beats.',
+          'Forecast exact Production credits via the built-in Blueprint Cost Estimator (Smart 4K Express, Hybrid, or Full-Motion Omni + VSP client margin), share a zero-login Blueprint Pass for sign-off, then convert your treatment into a scene-by-scene script.',
+        proTip: 'Lock your Audience Resonance score at 80+ and save your target credit budget before clicking Start Production.',
         actionLabel: 'Start Production Phase',
         actionEvent: 'blueprint:start-production',
       },
@@ -571,12 +635,12 @@ export const JIT_CONTEXT_GUIDES: Record<JitContextId, JitContextGuide> = {
         x: 51,
         y: 31,
         spotlight: { left: 28.5, top: 19, width: 45.5, height: 24 },
-        label: 'Start & End Keyframe Pair',
+        label: 'Smart 4K Express & Start/End Keyframes (Nano Banana 3)',
         locationTag: 'Main Stage • Left & Center Frames',
         summary:
-          'Every shot segment begins with a high-resolution Start and End Keyframe. Use them for an instant Animatic storyboard, or feed both into the video engine for controlled camera motion.',
-        proTip: 'Generating keyframes costs 8x less than video. Perfect your lighting and composition in keyframes before clicking Animate!',
-        creditNote: '10–15 cr per frame',
+          'Generate Nano Banana 3 stills (1K Draft retakes, 2K Final, or Native 4K hero frames) anchored to your Continuity Vault. Deliver Same-Day Smart 4K Express masters (~$1/min wholesale) or feed pairs into AI motion video.',
+        proTip: 'Iterate composition at 1K Draft (~5–7 cr), then commit final shots at 2K/4K—or track live spend & schedule in the Production Budget Manager.',
+        creditNote: '5–11 cr (1K/2K) · 16–23 cr (4K)',
         actionLabel: 'Open Scene Gallery',
         actionEvent: 'production:scene-gallery',
       },
@@ -586,12 +650,12 @@ export const JIT_CONTEXT_GUIDES: Record<JitContextId, JitContextGuide> = {
         x: 86,
         y: 31,
         spotlight: { left: 74.5, top: 19, width: 22, height: 24 },
-        label: 'AI Video Motion Interpolation',
+        label: 'Gemini Omni 1.2 Flash Motion, Upscale & Production Agent',
         locationTag: 'Main Stage • Right Video Monitor',
         summary:
-          'Transforms your approved Start/End keyframes into smooth 1080p/4K cinematic video with accurate physics and camera movement.',
-        proTip: 'You don’t have to animate every single shot! Many top creators animate 40% hero shots and keep 60% as dynamic Ken Burns keyframes.',
-        creditNote: '80–150 cr per clip',
+          'Animate hero shots with Gemini Omni 1.2 Flash (up to 15s shots; Draft 360p/720p then 1-click upscale to 1080p/4K), Veo 3.1, or Kling Creative fallback—or run Walk-Away Production Agent with FlowDirector QA.',
+        proTip: 'Documentary Hybrid mixes 15%–20% motion clips with 80%–85% Smart 4K Express stills (plus live-action A-roll uploads) for dramatic savings.',
+        creditNote: 'Draft 360p/720p → Upscale saves 50%+',
         actionLabel: 'Open Production Agent',
         actionEvent: 'sceneflow:open-production-builder',
       },
@@ -898,22 +962,22 @@ export const JIT_CONTEXT_GUIDES: Record<JitContextId, JitContextGuide> = {
       {
         question: 'Do I own commercial rights to my exported films?',
         answer:
-          'Yes! All paid tiers (Starter, Pro, Studio) include full commercial usage rights for YouTube monetization, client work, and streaming distribution.',
+          'Yes! All paid tiers (Creator Starter PAYG, Creator Express, Creator Studio, Operator Pro, and Agency Scale) include full commercial usage rights for YouTube monetization, client work, and streaming distribution with 0% revenue share.',
       },
     ],
   },
 
   'agency-ops': {
     id: 'agency-ops',
-    title: 'Agency Ops, Client CRM & Vault Hygiene',
+    title: 'Clients & Agency Operations (VSP Command Center)',
     shortTitle: 'Agency Ops',
-    subtitle: 'Manage multi-PM client pipelines, SLA aging alerts, margin scorecards, and Continuity Vault storage hygiene.',
-    badge: 'White-Label Operations',
+    subtitle: 'Manage Client CRM, Blueprint Funnel conversions, Live Production Queue, PM Margin Scorecards, and Continuity Vault hygiene.',
+    badge: 'White-Label VSP Ops',
     estimatedTime: '3 mins',
     screenshotSrc: '/images/help/dashboard-command-screenshot.svg',
-    screenshotAlt: 'SceneFlow Agency Ops & Client CRM dashboard showing active client accounts, PM workload scorecards, and Vault storage hygiene',
+    screenshotAlt: 'SceneFlow Agency Ops & Client CRM dashboard showing active client accounts, Blueprint Funnel, Live Production Queue, PM scorecards, and Vault storage hygiene',
     summary:
-      'Agency Ops (/dashboard/clients) unifies your Client CRM, PM Workload & Margin Scorecard, and Continuity Vault Storage Hygiene—so multi-PM teams can track hundreds of productions without bottlenecks or storage overages.',
+      'Clients & Agency Ops (/dashboard/clients) unifies five VSP management tabs—Client CRM Directory, Blueprint Funnel (with 1-click follow-up nudges & +3 iteration grants), Live Production Queue (Production Agent checkpoints & QA flags), PM Workload & Margin Scorecard, and Storage Hygiene with 1-Click Draft Purge.',
     hotspots: [
       {
         id: 'agency-client-crm',
@@ -921,12 +985,12 @@ export const JIT_CONTEXT_GUIDES: Record<JitContextId, JitContextGuide> = {
         x: 32,
         y: 32,
         spotlight: { left: 22.5, top: 28.5, width: 18.5, height: 8.5 },
-        label: 'Client Account Directory & Project Rollups',
-        locationTag: 'Clients Tab',
+        label: 'Client CRM Directory & Blueprint Funnel',
+        locationTag: 'Clients & Funnel Tabs',
         summary:
-          'Group projects by client company, filter by locale or PM owner, and jump directly into client intake, Blueprint, or Screening Room deliverables.',
-        actionLabel: 'Open Projects Kanban',
-        actionHref: '/dashboard/projects',
+          'Group projects by client company, filter by locale or vertical, and convert self-serve Blueprint Pass leads with 1-click follow-up reminders or +3 Blueprint iteration packs.',
+        actionLabel: 'Open Agency Ops',
+        actionHref: '/dashboard/clients',
       },
       {
         id: 'agency-pm-scorecard',
@@ -934,12 +998,12 @@ export const JIT_CONTEXT_GUIDES: Record<JitContextId, JitContextGuide> = {
         x: 51,
         y: 32,
         spotlight: { left: 41.5, top: 28.5, width: 18.5, height: 8.5 },
-        label: 'PM Workload, SLA Aging & Margin Scorecard',
-        locationTag: 'PM Scorecard Tab',
+        label: 'Live Production Queue & PM Margin Scorecard',
+        locationTag: 'Queue & Scorecard Tabs',
         summary:
-          'Track active assignments per Project Manager, spot overdue SLA deliverables early, and monitor credit burn vs. monthly PM caps.',
+          'Monitor autonomous Production Agent jobs awaiting Director Checkpoints or QA flags, spot overdue SLAs early, and compare client revenue vs. credit burn per PM.',
         actionLabel: 'Manage Team & Roles',
-        actionHref: '/dashboard/settings/producer',
+        actionHref: '/dashboard/producer',
       },
       {
         id: 'agency-vault-hygiene',
@@ -950,7 +1014,7 @@ export const JIT_CONTEXT_GUIDES: Record<JitContextId, JitContextGuide> = {
         label: 'Continuity Vault Storage Hygiene & 1-Click Purge',
         locationTag: 'Storage Hygiene Tab',
         summary:
-          'Inspect per-project storage consumption across your Continuity Vault and purge unused draft takes in 1 click without touching locked masters or cast anchors.',
+          'Inspect per-project storage consumption across your Continuity Vault and purge unused draft takes or raw client uploads in 1 click without touching locked masters or cast anchors.',
         actionLabel: 'View Vault Quotas',
         actionHref: '/dashboard/settings/billing',
       },
@@ -960,10 +1024,10 @@ export const JIT_CONTEXT_GUIDES: Record<JitContextId, JitContextGuide> = {
         x: 38,
         y: 66,
         spotlight: { left: 20.5, top: 47, width: 38, height: 48 },
-        label: 'Unlimited Projects Search & 6-Column Kanban',
+        label: '6-Column Projects Kanban & SLA Aging',
         locationTag: 'Projects Pipeline',
         summary:
-          'Switch to Kanban view in Projects for drag-and-drop stage progression, bulk PM assignment, locale auto-routing, and 0-credit QA Reviewer sign-off.',
+          'Switch to Kanban view in Projects (/dashboard/projects) for drag-and-drop stage progression, vertical & locale filters, bulk PM assignment, and 0-credit QA Reviewer sign-off.',
         actionLabel: 'Open Projects Pipeline',
         actionHref: '/dashboard/projects',
       },
@@ -972,59 +1036,58 @@ export const JIT_CONTEXT_GUIDES: Record<JitContextId, JitContextGuide> = {
       {
         id: 'agency-step-1',
         stepNumber: 1,
-        title: 'Assign PMs & QA Reviewers to Workspaces',
+        title: 'Assign PMs & 0-Credit QA Reviewers',
         description:
-          'Invite Project Managers with monthly credit caps and 0-credit QA Reviewers in Settings → Producer & Team.',
+          'Invite Project Managers with monthly credit caps and 0-credit QA Reviewers in Producer & Team (/dashboard/producer).',
         actionLabel: 'Configure Team & Seats',
-        actionHref: '/dashboard/settings/producer',
+        actionHref: '/dashboard/producer',
       },
       {
         id: 'agency-step-2',
         stepNumber: 2,
-        title: 'Track Deliverables on the 6-Column Kanban Board',
+        title: 'Track Orders on 6-Column Kanban & Live Queue',
         description:
-          'Filter by PM, client, status, or SLA urgency on /dashboard/projects to keep every production on schedule.',
+          'Monitor client orders on /dashboard/projects Kanban and clear paused Production Agent checkpoints in Agency Ops → Production Queue.',
         actionLabel: 'Open Projects Kanban',
         actionHref: '/dashboard/projects',
       },
       {
         id: 'agency-step-3',
         stepNumber: 3,
-        title: 'Run Monthly Vault Storage Hygiene',
+        title: 'Nudge Blueprint Leads & Run Vault Draft Purge',
         description:
-          'Purge superseded draft takes on completed films to keep active projects inside your included Vault GB quota.',
+          'Send follow-up nudges in Blueprint Funnel and purge superseded draft takes on delivered projects to stay inside your included Vault GB.',
         actionLabel: 'Open Agency Ops',
         actionHref: '/dashboard/clients',
       },
     ],
     creditGuardrail: {
-      title: 'Protect Agency Margins with PM Caps & QA Roles',
-      typicalCost: 'QA Reviewers consume 0 credits while verifying continuity and cuts',
+      title: 'Protect VSP Margins with Hard Caps & QA Roles',
+      typicalCost: 'QA Reviewers & Blueprint Funnel nudges cost 0 credits',
       proSavingsRule:
-        'Assign a monthly credit cap per PM and use 1-Click Draft Purge on delivered projects before paying for extra 100 GB vault blocks.',
+        'Enforce a per-project credit ceiling via the Client Quote & Margin calculator, cap monthly PM spend, and run 1-Click Draft Purge on delivered orders.',
     },
     troubleshooting: [
       {
         question: 'How do team members switch between their personal workspace and our agency?',
         answer:
-          'Invited PMs and QA Reviewers can use the Workspace Switcher in the sidebar to toggle between their personal account and any agency workspace they belong to.',
+          'Invited PMs and QA Reviewers use the Workspace Switcher in the global header to toggle seamlessly between their personal account and any agency workspace they belong to.',
         fixActionLabel: 'Manage Team Access',
-        fixActionHref: '/dashboard/settings/producer',
+        fixActionHref: '/dashboard/producer',
       },
     ],
   },
 
   producer: {
     id: 'producer',
-    title: 'Producer Hub & White-Label Client Portals',
+    title: 'Producer & Team Hub (White-Label VSP Studio)',
     shortTitle: 'Producer Hub',
-    subtitle: 'Configure your studio brand, custom domain, zero-login client intake links, and multi-PM team permissions.',
-    badge: 'White-Label Setup',
+    subtitle: 'Run the 4-Step Launchpad & Service-in-a-Box Playbooks, mint branded intake & continuity links, set delivery policies, and manage PM seats.',
+    badge: 'White-Label VSP Setup',
     estimatedTime: '3 mins',
     screenshotSrc: '/images/help/credits-byok-screenshot.svg',
-    screenshotAlt: 'SceneFlow Producer Hub showing white-label brand identity, client intake links, and team seats',
-    summary:
-      'Producer & Team (/dashboard/settings/producer) lets Operator Pro ($149/mo) and Agency Scale ($599/mo) studios run a 100% white-label production business with branded client intake, Blueprint sign-off, Screening Room portals, and team seats.',
+    screenshotAlt: 'SceneFlow Producer Hub showing 4-Step Launchpad, white-label brand identity, client intake links, continuity quarantine, and team seats',
+    summary: `Producer & Team (/dashboard/producer) powers Operator Pro ($${TIER_CATALOG.pro.priceUsd}/mo) and Agency Scale ($${TIER_CATALOG.studio.priceUsd}/mo) studios with the 4-Step Service-in-a-Box Launchpad, white-label Client Intake & iframe embeds, EXIF-stripped Continuity Quarantine, Storyboard MP4 add-on policies, reusable Workflow Templates, and Multi-PM RBAC.`,
     hotspots: [
       {
         id: 'prodhub-brand',
@@ -1032,10 +1095,12 @@ export const JIT_CONTEXT_GUIDES: Record<JitContextId, JitContextGuide> = {
         x: 45,
         y: 21,
         spotlight: { left: 2, top: 10.5, width: 96, height: 21.5 },
-        label: 'White-Label Brand Identity & Custom Domain',
-        locationTag: 'Brand Settings',
+        label: 'Brand Identity, Storyboard MP4 Policy & Workflow Templates',
+        locationTag: 'Brand & Policy Tab',
         summary:
-          'Set your studio logo, brand colors, support email, and custom domain (Studio tier) so clients see your brand on every intake and review link.',
+          'Configure studio logo, brand color, support email, custom domain (Agency Scale), sample showcase videos, Storyboard MP4 add-on pricing/checkout URL, and reusable Production Agent templates.',
+        actionLabel: 'Open Producer Hub',
+        actionHref: '/dashboard/producer',
       },
       {
         id: 'prodhub-intake',
@@ -1043,10 +1108,10 @@ export const JIT_CONTEXT_GUIDES: Record<JitContextId, JitContextGuide> = {
         x: 26,
         y: 52,
         spotlight: { left: 2, top: 34.5, width: 47, height: 36 },
-        label: 'Zero-Login Client Story Intake Links',
-        locationTag: 'Client Intake',
+        label: 'Zero-Login Client Intake Links & Continuity Quarantine',
+        locationTag: 'Intake & Continuity Tabs',
         summary:
-          'Share private intake links where clients upload EXIF-stripped photos, dictate voice interviews, and sign likeness consent without creating an account.',
+          'Mint hosted links or website iframe embeds with preset client price & credit ceiling, then collect EXIF-stripped family/brand photos with digital likeness consent and 1-click promotion into your Reusable Client Reference Vault.',
       },
       {
         id: 'prodhub-team',
@@ -1054,10 +1119,9 @@ export const JIT_CONTEXT_GUIDES: Record<JitContextId, JitContextGuide> = {
         x: 74,
         y: 52,
         spotlight: { left: 50.5, top: 34.5, width: 47.5, height: 36 },
-        label: 'Multi-PM Invites, Credit Caps & Locale Routing',
-        locationTag: 'Team & RBAC',
-        summary:
-          'Invite up to 3 seats on Operator Pro or 10 seats on Studio with role guardrails (admin, project_manager, qa_reviewer) and locale-based PM auto-routing.',
+        label: 'Multi-PM Seats, Monthly Credit Caps & 14-Locale Routing',
+        locationTag: 'Team & RBAC Tab',
+        summary: `Invite up to ${TIER_CATALOG.pro.collaborationSeats} seats on Operator Pro or ${TIER_CATALOG.studio.collaborationSeats} seats on Agency Scale (Admin, Project Manager with monthly credit cap, or 0-credit QA Reviewer) plus automatic 14-language PM routing.`,
       },
       {
         id: 'prodhub-clients',
@@ -1065,10 +1129,10 @@ export const JIT_CONTEXT_GUIDES: Record<JitContextId, JitContextGuide> = {
         x: 60,
         y: 84,
         spotlight: { left: 2, top: 73, width: 96, height: 23.5 },
-        label: 'Agency Ops & Series Delegation',
-        locationTag: 'Operations Link',
+        label: '4-Step Service-in-a-Box Playbooks & Agency Ops',
+        locationTag: 'Launchpad & Operations',
         summary:
-          'Delegate entire multi-episode series to specific PMs and monitor all active client deliveries from Agency Ops.',
+          'Apply proven rate cards and 20% referral partner pitch scripts for Video Memoirs, Real Estate Tours, Corporate SOPs, or Brand Stories, then manage fulfillment in Agency Ops.',
         actionLabel: 'Open Agency Ops',
         actionHref: '/dashboard/clients',
       },
@@ -1077,55 +1141,164 @@ export const JIT_CONTEXT_GUIDES: Record<JitContextId, JitContextGuide> = {
       {
         id: 'prodhub-step-1',
         stepNumber: 1,
-        title: 'Complete Your White-Label Brand Profile',
+        title: 'Complete the 4-Step Producer Launchpad',
         description:
-          'Accept the Producer Addendum and upload your studio name, logo, and support contact so client portals are branded immediately.',
-        actionLabel: 'Open Producer Settings',
-        actionHref: '/dashboard/settings/producer',
+          'Accept the Producer Addendum, configure your brand logo/colors, pick a Service-in-a-Box vertical rate card, and copy your 20% referral partner outreach script.',
+        actionLabel: 'Open Producer Launchpad',
+        actionHref: '/dashboard/producer',
       },
       {
         id: 'prodhub-step-2',
         stepNumber: 2,
-        title: 'Invite Project Managers or QA Reviewers',
+        title: 'Mint Branded Client Intake & Continuity Portals',
         description:
-          'Send signed invite links with monthly credit caps and optional locale routing for global multilingual clients.',
+          'Share zero-login onboarding links (or embed on your site) and promote EXIF-stripped client uploads into locked Continuity Vault references.',
       },
       {
         id: 'prodhub-step-3',
         stepNumber: 3,
-        title: 'Monitor Client Deliveries in Agency Ops',
+        title: 'Invite PMs & Track Margins in Agency Ops',
         description:
-          'Track every client project, SLA status, and Continuity Vault storage footprint in one command center.',
+          'Set monthly PM credit caps, assign projects or entire Series, and track revenue vs. credit burn on /dashboard/clients.',
         actionLabel: 'Open Agency Ops',
         actionHref: '/dashboard/clients',
       },
     ],
     creditGuardrail: {
       title: 'Zero-Login Client Approvals Protect Your Compute',
-      typicalCost: 'Client intake, Blueprint Pass, and Screening Room links cost 0 credits',
+      typicalCost: 'Client intake, Blueprint Pass, Continuity Quarantine & Screening Room links cost 0 credits',
       proSavingsRule:
-        'Lock client story approval via Blueprint Pass before rendering Veo 4K motion clips so revision rounds never eat your margin.',
+        'Lock client story approval via Blueprint Pass and set a hard credit budget cap before rendering motion clips so revision rounds never erode margin.',
     },
     troubleshooting: [
       {
         question: 'Which plans include White-Label Client Portals and Team Seats?',
-        answer: `Operator Pro ($${TIER_CATALOG.pro.priceUsd}/mo) includes 100% white-label portals and ${TIER_CATALOG.pro.collaborationSeats} team seats; Agency Scale Studio ($${TIER_CATALOG.studio.priceUsd}/mo) adds custom domains and ${TIER_CATALOG.studio.collaborationSeats} team seats.`,
+        answer: `Operator Pro ($${TIER_CATALOG.pro.priceUsd}/mo · 1.35× wholesale) includes 100% white-label portals, 25 active client portals, and ${TIER_CATALOG.pro.collaborationSeats} team seats; Agency Scale ($${TIER_CATALOG.studio.priceUsd}/mo · 1.30× wholesale) adds custom domains, unlimited portals, 15% BYOK fee, and ${TIER_CATALOG.studio.collaborationSeats} team seats.`,
         fixActionLabel: 'Compare Plans',
         fixActionHref: '/dashboard/settings/billing',
       },
     ],
   },
 
+  'property-tours': {
+    id: 'property-tours',
+    title: 'True-Space 360° Property Tours Studio',
+    shortTitle: '360° Property Tours',
+    subtitle: 'Turn MLS listing photos into interactive N/E/S/W 360° walkthroughs with Virtual Declutter, Designer Staging, Cloned Agent Voice/Video PiP, and buyer lead capture.',
+    badge: 'Real Estate & Hospitality',
+    estimatedTime: '5–10 mins',
+    screenshotSrc: '/images/help/virtual-production-screenshot.svg',
+    screenshotAlt: 'SceneFlow True-Space 360° Property Tours Studio showing N/E/S/W room blueprints, virtual staging variants, agent narration, and embeddable tour links',
+    summary:
+      'Property Tours (/dashboard/property-tours) lets real estate photographers, brokers, and VSPs build interactive N/E/S/W 360° property tours from existing listing photos—complete with Virtual Declutter, up to 3 Designer Staging styles, multilingual Studio or Cloned Agent narration (plus Video PiP), responsive iframe embeds, and buyer lead tracking.',
+    hotspots: [
+      {
+        id: 'tour-blueprint',
+        number: 1,
+        x: 13,
+        y: 35,
+        spotlight: { left: 1.5, top: 10, width: 24.5, height: 78 },
+        label: 'N/E/S/W Room Blueprint & Anchor Photos',
+        locationTag: 'Left Room Navigator',
+        summary:
+          'Upload existing MLS stills per room to establish compass-aligned North, East, South, and West perspectives with spatial hotspot links between rooms.',
+        proTip: 'Launch the 1-click Malibu Demo Residence to inspect a finished luxury N/E/S/W blueprint before building your first listing.',
+        actionLabel: 'Open Property Tours Hub',
+        actionHref: '/dashboard/property-tours',
+      },
+      {
+        id: 'tour-staging',
+        number: 2,
+        x: 51,
+        y: 31,
+        spotlight: { left: 28.5, top: 19, width: 45.5, height: 24 },
+        label: 'Virtual Declutter & Designer Staging Layers',
+        locationTag: 'Center Stage • Style Variants',
+        summary:
+          'Generate toggleable As-Is Reality, Virtual Declutter, and up to 3 Designer Interior Styles per room while preserving architectural walls, windows, and sightlines.',
+        proTip: 'Buyers can flip live between As-Is and Staged inside the published 360° viewer—turning vacant or cluttered listings into showroom tours.',
+      },
+      {
+        id: 'tour-agent-pip',
+        number: 3,
+        x: 86,
+        y: 31,
+        spotlight: { left: 74.5, top: 19, width: 22, height: 24 },
+        label: 'Multilingual Narration, Cloned Agent Voice & Video PiP',
+        locationTag: 'Right Narration & Motion Panel',
+        summary:
+          'Add guided room narration with Studio voices, a Cloned Broker Voice, or Cloned Agent Video Picture-in-Picture on hero rooms—localized for international buyers.',
+        proTip: 'Pair Spanish, Mandarin, Arabic, or Portuguese audio tracks to close cross-border luxury listings faster.',
+      },
+      {
+        id: 'tour-embed-leads',
+        number: 4,
+        x: 62,
+        y: 82,
+        spotlight: { left: 27, top: 65.5, width: 71.5, height: 32 },
+        label: 'Tour Pricing Calculator, Responsive Embed & Buyer Leads',
+        locationTag: 'Publish & Client Delivery',
+        summary:
+          'Estimate exact credits & VSP profit margin with the Tour Pricing Calculator, copy a responsive <iframe> for MLS/broker sites, and capture buyer inquiries directly in your dashboard.',
+        actionLabel: 'Estimate Tour Credits',
+        actionHref: '/dashboard/help?tab=calculator',
+      },
+    ],
+    quickSteps: [
+      {
+        id: 'tour-step-1',
+        stepNumber: 1,
+        title: 'Scope Your Listing with the Tour Pricing Calculator',
+        description:
+          'Pick a Condo, Suburban Home, or Luxury Estate preset to forecast credits, turnaround time, and VSP client profit margin before generating.',
+        creditBadge: '0 credits to scope',
+        actionLabel: 'Open Tour Calculator',
+        actionHref: '/dashboard/help?tab=calculator',
+      },
+      {
+        id: 'tour-step-2',
+        stepNumber: 2,
+        title: 'Build Rooms, Virtual Declutter & Staging Variants',
+        description:
+          'Upload MLS photos per room (or start from Client Intake), generate N/E/S/W views, and toggle designer decor layers.',
+        actionLabel: 'Open Property Tours',
+        actionHref: '/dashboard/property-tours',
+      },
+      {
+        id: 'tour-step-3',
+        stepNumber: 3,
+        title: 'Publish, Copy Responsive <iframe> & Track Leads',
+        description:
+          'Publish your hosted /tour/[slug] page, embed it on the broker website, and monitor views and buyer inquiries.',
+      },
+    ],
+    creditGuardrail: {
+      title: 'High-Margin Repeat Retainers for Real Estate VSPs',
+      typicalCost: 'From ~$15–$45 wholesale compute for $149–$549 client listing packages',
+      proSavingsRule:
+        'Use Virtual Declutter + 1–2 Designer Styles on key living areas first, and reserve Cloned Agent Video PiP for featured rooms.',
+    },
+    troubleshooting: [
+      {
+        question: 'Can brokers embed the 360° tour on their own website or MLS portal?',
+        answer:
+          'Yes! Click "Copy Embed" on any published tour in /dashboard/property-tours to get a responsive <iframe> snippet plus a standalone hosted /tour/[slug] link with zero viewer login required.',
+        fixActionLabel: 'Open Property Tours',
+        fixActionHref: '/dashboard/property-tours',
+      },
+    ],
+  },
+
   billing: {
     id: 'billing',
-    title: 'Plans, Credit Vault & Vertex AI BYOK',
+    title: 'Plans, Wholesale Compute, Credit Vault & BYOK',
     shortTitle: 'Credits & BYOK',
-    subtitle: 'Understand Subscription + 12-Month Add-On credits, Vault storage, and Google Vertex AI BYOK.',
+    subtitle: 'Understand Unbundled Wholesale Tiers (1.30×–1.40×), 12-Month Add-On Packs, Vault Storage, and Google Vertex AI BYOK.',
     badge: 'Studio Economics',
     estimatedTime: '2 mins',
     screenshotSrc: '/images/help/credits-byok-screenshot.svg',
-    screenshotAlt: 'SceneFlow Billing, Plans (Explorer, Hobbyist, Starter, Operator Pro, Studio), Credit Pool breakdown, and Vertex AI BYOK',
-    summary: `SceneFlow uses a transparent FEFO (First-Expiring, First-Out) dual-pool credit system: credits expiring soonest are always spent first—typically your Monthly Subscription allotment, or an older pack nearing expiry so you never waste expiring credits. Subscriber Add-On packs remain valid for ${Math.round(ADDON_CREDIT_SHELF_LIFE_DAYS / 30)} months (${ADDON_CREDIT_SHELF_LIFE_DAYS} days) from purchase (Explorer trial credits expire after ${EXPLORER_CREDIT_SHELF_LIFE_DAYS} days). Operator Pro and Studio subscribers can also connect their own Google Vertex AI API key (BYOK).`,
+    screenshotAlt: 'SceneFlow Billing, Plans (Explorer, Creator Starter PAYG, Creator Express, Creator Studio, Operator Pro, Agency Scale), Credit Pool breakdown, and Vertex AI BYOK',
+    summary: `SceneFlow uses an unbundled SaaS + wholesale compute model with FEFO (First-Expiring, First-Out) credit spending: credits expiring soonest are always spent first. Active monthly subscribers unlock 1.30×–1.40× wholesale compute and $0.01/cr 12-month Add-On packs (${ADDON_CREDIT_SHELF_LIFE_DAYS} days; Explorer trial credits last ${EXPLORER_CREDIT_SHELF_LIFE_DAYS} days). Operator Pro (20% fee) and Agency Scale (15% fee) also support Google Vertex AI BYOK.`,
     hotspots: [
       {
         id: 'bill-dual-pool',
@@ -1133,11 +1306,11 @@ export const JIT_CONTEXT_GUIDES: Record<JitContextId, JitContextGuide> = {
         x: 45,
         y: 21,
         spotlight: { left: 2, top: 10.5, width: 96, height: 21.5 },
-        label: 'Dual Credit Pool (Monthly + 12-Month Add-On Vault)',
+        label: 'FEFO Credit Vault (Monthly Starter + 12-Month Wholesale Add-Ons)',
         locationTag: 'Top Credit Vault Banner',
         summary:
-          'Credits expiring soonest are always spent first (FEFO)—typically your monthly subscription allotment, or an older pack nearing expiry so you never waste expiring credits. Subscriber Add-On packs ($25 / $100 / $250) last 12 months from purchase.',
-        proTip: 'If a big episode render needs extra headroom mid-month, grab a 12-month Add-On pack without changing your base plan.',
+          'Credits expiring soonest are spent first (FEFO)—so monthly starter credits are used before 12-month wholesale Add-On packs ($25 / 2,500 cr · $100 / 10,000 cr · $250 / 25,000 cr at $0.01/cr).',
+        proTip: 'Need a slow-month pause without losing your Continuity Vault or live client Screening Room links? Switch to Pause-to-Vault for $19/mo.',
       },
       {
         id: 'bill-explorer-starter',
@@ -1145,10 +1318,10 @@ export const JIT_CONTEXT_GUIDES: Record<JitContextId, JitContextGuide> = {
         x: 26,
         y: 52,
         spotlight: { left: 2, top: 34.5, width: 47, height: 36 },
-        label: `Explorer ($${TIER_CATALOG.explorer.priceUsd}), PAYG ($${TIER_CATALOG.hobbyist.priceUsd}), Creator Express ($${TIER_CATALOG.express.priceUsd}/mo) & Studio ($${TIER_CATALOG.starter.priceUsd}/mo)`,
+        label: `Track 1 Creators: Explorer ($${TIER_CATALOG.explorer.priceUsd}), PAYG ($${TIER_CATALOG.hobbyist.priceUsd}), Express ($${TIER_CATALOG.express.priceUsd}/mo) & Studio ($${TIER_CATALOG.starter.priceUsd}/mo)`,
         locationTag: 'Left Plan Cards',
-        summary: `Explorer ($${TIER_CATALOG.explorer.priceUsd} one-time, ${TIER_CATALOG.explorer.credits.toLocaleString()} cr) lets you test the pipeline. Creator Starter ($${TIER_CATALOG.hobbyist.priceUsd} PAYG, ${TIER_CATALOG.hobbyist.credits.toLocaleString()} cr, 1.8× retail) needs no subscription. Creator Express ($${TIER_CATALOG.express.priceUsd}/mo, ${TIER_CATALOG.express.credits.toLocaleString()} cr, 1.40× wholesale) and Creator Studio ($${TIER_CATALOG.starter.priceUsd}/mo, ${TIER_CATALOG.starter.credits.toLocaleString()} cr, 1.35× wholesale) unlock Smart 4K Express and wholesale compute.`,
-        proTip: `Unbundled monthly plans include starter credits and drop per-episode compute by 30%–35% via 1.35×–1.40× wholesale pricing.`,
+        summary: `Explorer ($${TIER_CATALOG.explorer.priceUsd} one-time · ${TIER_CATALOG.explorer.credits.toLocaleString()} cr · 2.0×) and Creator Starter ($${TIER_CATALOG.hobbyist.priceUsd} PAYG · ${TIER_CATALOG.hobbyist.credits.toLocaleString()} cr · 1.8×) need no subscription. Creator Express ($${TIER_CATALOG.express.priceUsd}/mo · ${TIER_CATALOG.express.credits.toLocaleString()} cr · 1.40×) and Creator Studio ($${TIER_CATALOG.starter.priceUsd}/mo · ${TIER_CATALOG.starter.credits.toLocaleString()} cr · 1.35×) unlock Smart 4K Express wholesale compute.`,
+        proTip: 'Unbundled monthly subscriptions drop per-episode compute by 30%–35% via 1.35×–1.40× wholesale pricing (~$21 per 15-min Smart 4K episode).',
       },
       {
         id: 'bill-pro-studio',
@@ -1156,10 +1329,10 @@ export const JIT_CONTEXT_GUIDES: Record<JitContextId, JitContextGuide> = {
         x: 74,
         y: 52,
         spotlight: { left: 50.5, top: 34.5, width: 47.5, height: 36 },
-        label: `Operator Pro ($${TIER_CATALOG.pro.priceUsd}/mo) & Agency Scale Studio ($${TIER_CATALOG.studio.priceUsd}/mo)`,
+        label: `Track 2 VSP: Operator Pro ($${TIER_CATALOG.pro.priceUsd}/mo) & Agency Scale ($${TIER_CATALOG.studio.priceUsd}/mo)`,
         locationTag: 'Right Plan Cards',
-        summary: `Operator Pro (${TIER_CATALOG.pro.credits.toLocaleString()} cr/mo, ${TIER_CATALOG.pro.storageGb} GB, ${TIER_CATALOG.pro.collaborationSeats} seats) and Studio (${TIER_CATALOG.studio.credits.toLocaleString()} cr/mo, ${TIER_CATALOG.studio.storageGb} GB, ${TIER_CATALOG.studio.collaborationSeats} seats) unlock 100% White-Label Client Portals, 4K Veo 3.1, custom voice cloning, priority queues, and Vertex AI BYOK.`,
-        proTip: 'Need a production break while preserving your Continuity Vault and client links? Pause-to-Vault is $19/mo.',
+        summary: `Operator Pro (${TIER_CATALOG.pro.credits.toLocaleString()} cr/mo · 1.35× · ${TIER_CATALOG.pro.storageGb} GB · ${TIER_CATALOG.pro.collaborationSeats} seats) and Agency Scale (${TIER_CATALOG.studio.credits.toLocaleString()} cr/mo · 1.30× · ${TIER_CATALOG.studio.storageGb} GB · ${TIER_CATALOG.studio.collaborationSeats} seats) unlock White-Label Client Portals, 4K Veo 3.1/Omni, custom voice clones, and Vertex AI BYOK.`,
+        proTip: 'Annual billing gives 2 months free (10 months charged for 12 months of access).',
       },
       {
         id: 'bill-byok',
@@ -1167,10 +1340,10 @@ export const JIT_CONTEXT_GUIDES: Record<JitContextId, JitContextGuide> = {
         x: 60,
         y: 84,
         spotlight: { left: 2, top: 73, width: 96, height: 23.5 },
-        label: 'Bring Your Own Key (Google Vertex AI BYOK)',
+        label: 'Google Vertex AI BYOK (20% Pro / 15% Agency Scale Fee)',
         locationTag: 'Bottom Hybrid Architecture Card',
         summary:
-          'Connect your own Google Vertex AI API key in Settings → BYOK Settings for direct-billed studio compute while keeping SceneFlow orchestration.',
+          'Connect your own Google Vertex AI key in Settings → BYOK Settings (/dashboard/settings/byok) for direct-billed studio compute while paying only the 20% (Pro) or 15% (Agency Scale) orchestration fee.',
         actionLabel: 'Configure BYOK Key',
         actionHref: '/dashboard/settings/byok',
       },
@@ -1179,8 +1352,8 @@ export const JIT_CONTEXT_GUIDES: Record<JitContextId, JitContextGuide> = {
       {
         id: 'bill-step-1',
         stepNumber: 1,
-        title: 'Choose the Right Plan for Your Cadence',
-        description: `Start with Explorer ($${TIER_CATALOG.explorer.priceUsd}) for a test flight, Creator Starter ($${TIER_CATALOG.hobbyist.priceUsd} PAYG) or Creator Studio ($${TIER_CATALOG.starter.priceUsd}/mo) for solo chapters, Operator Pro ($${TIER_CATALOG.pro.priceUsd}/mo) for white-label client work, or Agency Scale ($${TIER_CATALOG.studio.priceUsd}/mo) for multi-PM agencies.`,
+        title: 'Match Your Plan to Your Production Track',
+        description: `Pick Explorer ($${TIER_CATALOG.explorer.priceUsd}) or Creator Starter ($${TIER_CATALOG.hobbyist.priceUsd} PAYG) to start, Creator Express ($${TIER_CATALOG.express.priceUsd}/mo) or Creator Studio ($${TIER_CATALOG.starter.priceUsd}/mo) for wholesale creator compute, or Operator Pro ($${TIER_CATALOG.pro.priceUsd}/mo) / Agency Scale ($${TIER_CATALOG.studio.priceUsd}/mo) for White-Label VSP operations.`,
         actionLabel: 'Manage Subscription',
         actionHref: '/dashboard/settings/billing',
       },
@@ -1189,35 +1362,35 @@ export const JIT_CONTEXT_GUIDES: Record<JitContextId, JitContextGuide> = {
         stepNumber: 2,
         title: 'Connect Optional Google Vertex AI BYOK Key',
         description:
-          'Operator Pro and Studio accounts can plug in a Google Vertex AI key under Settings → BYOK Settings.',
+          'Operator Pro (20% fee) and Agency Scale (15% fee) subscribers can connect a Vertex AI key under Settings → BYOK Settings.',
         actionLabel: 'Open BYOK Settings',
         actionHref: '/dashboard/settings/byok',
       },
       {
         id: 'bill-step-3',
         stepNumber: 3,
-        title: 'Use the Interactive Credit Calculator',
+        title: 'Forecast Budgets in the Unified Credit Calculator',
         description:
-          'Estimate exact credit usage for your runtime and visual style before starting production.',
+          'Compare Smart 4K Express, Documentary Hybrid, Full-Motion Omni, VSP Client Margins, and 360° Property Tours before starting production.',
         actionLabel: 'Open Credit Calculator',
         actionHref: '/dashboard/help?tab=calculator',
       },
     ],
     creditGuardrail: {
-      title: 'Where Credits Go: Text (5%) vs. Images/Audio (20%) vs. Video (75%)',
-      typicalCost: 'Blueprint (25 cr) • Keyframe (10–15 cr) • Scene Audio (10 cr) • Motion Video (80–150 cr)',
+      title: 'Wholesale Compute + Smart 4K Express Maximizes Every Dollar',
+      typicalCost: 'Smart 4K Express (~$1/min wholesale) • Documentary Hybrid (~$2–$3/min) • Full-Motion Omni (Draft 360p/720p → Upscale)',
       proSavingsRule:
-        'Because motion video accounts for ~75% of credit usage, locking your Blueprint and Keyframes first stretches your credits 3x further.',
+        'Test pacing in Blueprint & 1K Draft stills first, use Smart 4K Express for editorial shots, and reserve motion video for hero beats.',
     },
     troubleshooting: [
       {
         question: 'What happens if a cloud render fails or times out?',
         answer:
-          'SceneFlow automatically refunds credits if an upstream AI provider fails to return a valid image, audio track, or video clip.',
+          'SceneFlow automatically refunds credits if an upstream AI provider fails to return a valid image, audio track, or video clip (0 credits charged).',
       },
       {
         question: 'How long do Add-On credit packs and Explorer credits last?',
-        answer: `Credits expiring soonest are always spent first (FEFO)—typically your monthly subscription allotment, or an older pack nearing expiry so you never waste expiring credits. Monthly plan credits refresh each billing cycle, Subscriber Add-On packs remain valid for 12 months (${ADDON_CREDIT_SHELF_LIFE_DAYS} days) from purchase, and one-time Explorer trial credits are valid for ${EXPLORER_CREDIT_SHELF_LIFE_DAYS} days.`,
+        answer: `Credits expiring soonest are always spent first (FEFO). Monthly starter credits refresh each billing cycle, Subscriber Wholesale Add-On packs remain valid for 12 months (${ADDON_CREDIT_SHELF_LIFE_DAYS} days) from purchase, and one-time Explorer trial credits are valid for ${EXPLORER_CREDIT_SHELF_LIFE_DAYS} days.`,
         fixActionLabel: 'Open Billing & Credit Vault',
         fixActionHref: '/dashboard/settings/billing',
       },
@@ -1234,6 +1407,7 @@ export function getJitContextIdForPath(
   search?: string | URLSearchParams | null
 ): JitContextId {
   const clean = (pathname || '/dashboard').toLowerCase()
+  if (clean.includes('/dashboard/property-tours')) return 'property-tours'
   if (clean.includes('/dashboard/clients')) return 'agency-ops'
   if (clean.includes('/dashboard/producer') || clean.includes('/dashboard/settings/producer')) return 'producer'
   if (clean.includes('/dashboard/series')) return 'series'
@@ -1282,7 +1456,9 @@ export function getFallbackHrefForContext(contextId: JitContextId): string {
     case 'agency-ops':
       return '/dashboard/clients'
     case 'producer':
-      return '/dashboard/settings/producer'
+      return '/dashboard/producer'
+    case 'property-tours':
+      return '/dashboard/property-tours'
     case 'billing':
       return '/dashboard/settings/billing'
     case 'dashboard':
@@ -1299,104 +1475,104 @@ export const INTERACTIVE_TUTORIALS: InteractiveTutorialCourse[] = [
   {
     id: 'first-film-10m',
     title: 'Your First Film in 10 Minutes',
-    subtitle: 'Go from a 1-sentence idea to a fully voiced, scored, and playable film step by step.',
+    subtitle: 'Go from a 1-sentence idea to a voiced Smart 4K Express or Full-Motion film using the modern SceneFlow pipeline.',
     level: 'Beginner',
     totalDuration: '10 mins',
     badgeColor: 'cyan',
-    outcome: 'Master the 5-stage SceneFlow pipeline and produce your first playable short film.',
+    outcome: 'Master Blueprint Room, Continuity Vault, Smart 4K Express / Omni motion, and Screening Room delivery.',
     steps: [
       {
         id: 'ff-1',
         stepNumber: 1,
-        title: 'Launch a New Blueprint from a Simple Idea',
+        title: 'Create a Blueprint & Scope Your Budget',
         duration: '2 mins',
         contextId: 'blueprint',
         screenshotSrc: '/images/help/blueprint-room-screenshot.svg',
         focusHotspotNumber: 1,
-        objective: 'Turn a single sentence or chapter excerpt into a structured 3-act Film Treatment.',
+        objective: 'Turn a short premise or imported script into a 3-act Treatment and check your production cost estimate.',
         instructions: [
-          'Click "Start Project" from the Dashboard or left sidebar to enter the Blueprint Room.',
-          'Type your story premise (even 1–2 sentences is enough) including genre and visual mood.',
-          'Click "Generate Treatment" (~25 credits) to create your title, logline, hero key art, and 3-act beat sheet.',
+          'Click "Start Project" from the Dashboard or sidebar to enter Blueprint Room (or import an existing script/chapter).',
+          'Enter your premise, genre, and target duration, then click "Generate Treatment" (~25 credits) to generate beats and hero key art.',
+          'Open the Blueprint Cost Estimator panel to compare Smart 4K Express, Documentary Hybrid, or Full-Motion Omni budgets before spending production credits.',
         ],
         keyTakeaway:
-          'You never need to know screenplay formatting—SceneFlow structures your acts and visual beats automatically.',
+          'Scoping in the Blueprint Cost Estimator locks your delivery mode and credit ceiling before a single frame renders.',
         tryActionLabel: 'Open Blueprint Room',
         tryActionHref: '/dashboard/studio/new-project',
       },
       {
         id: 'ff-2',
         stepNumber: 2,
-        title: 'Hit 80+ on Audience Resonance™ Before Advancing',
+        title: 'Hit 80+ on Audience Resonance™ Before Greenlighting',
         duration: '2 mins',
         contextId: 'blueprint',
         screenshotSrc: '/images/help/blueprint-room-screenshot.svg',
         focusHotspotNumber: 3,
-        objective: 'Validate your story pacing and emotional hook using AI audience simulation.',
+        objective: 'Validate pacing, emotional hook, and stakes with AI audience analysis and optional zero-login Blueprint Pass.',
         instructions: [
-          'In the right-hand Audience Resonance panel, click "Analyze Resonance" (~20 credits).',
-          'Inspect your score across Emotional Hook, Pacing, Character Stakes, and Visual Potential.',
-          'Click "Apply Recommended Fix" to automatically weave the highest-impact narrative improvements into your treatment until you reach 80/100+.',
+          'In the Audience Resonance panel, click "Analyze Resonance" (~25 credits) to inspect all 5 narrative axes.',
+          'Click "Apply Recommended Fix" or run Guided Revision (~15 credits) until your score hits 80/100+.',
+          'Working with a collaborator or client? Share a zero-login Blueprint Pass for written approval before clicking Start Production.',
         ],
         keyTakeaway:
-          'Fixing story pacing in the Blueprint Room costs 15 credits; fixing it after video rendering costs 1,000+ credits.',
+          'Fixing story pacing in Blueprint Room costs ~15 credits; fixing it after full-motion video rendering costs 10×–50× more.',
         tryActionLabel: 'Trigger Resonance Analysis',
         tryActionEvent: 'blueprint:analyze-resonance',
       },
       {
         id: 'ff-3',
         stepNumber: 3,
-        title: 'Lock Character Faces & Voices in the Continuity Vault',
+        title: 'Lock Cast, Voices & Locations in Continuity Vault',
         duration: '2 mins',
         contextId: 'production',
         screenshotSrc: '/images/help/virtual-production-screenshot.svg',
         focusHotspotNumber: 1,
-        objective: 'Guarantee 100% character and location consistency across every scene.',
+        objective: 'Anchor character faces, wardrobes, neural voices, and sets so every shot stays visually consistent.',
         instructions: [
-          'Click "Start Production" to enter Production Stage.',
-          'Before generating scene frames, open the Reference Library / Continuity Vault on the left.',
-          'Generate and approve each main character’s portrait, wardrobe, and neural voice.',
+          'Inside Production Stage, open the Reference Library / Continuity Vault before generating scene frames.',
+          'Generate and lock Nano Banana 3 reference portraits for each character and recurring location.',
+          'Assign Gemini TTS (~10 cr/min), ElevenLabs, or Custom Cloned voices to every speaker and narrator.',
         ],
         keyTakeaway:
-          'Once a character portrait is locked in the Continuity Vault, every scene keyframe automatically inherits their exact face and outfit.',
+          'Locked Continuity Vault references are injected automatically into every Nano Banana 3 still and Omni video clip.',
         tryActionLabel: 'Open Cast References',
         tryActionEvent: 'vision:characters',
       },
       {
         id: 'ff-4',
         stepNumber: 4,
-        title: 'Build Your Voiced Animatic (Keyframes + Multitrack Audio)',
+        title: 'Build Smart 4K Express Stills & Multitrack Audio',
         duration: '2 mins',
         contextId: 'production',
         screenshotSrc: '/images/help/virtual-production-screenshot.svg',
         focusHotspotNumber: 2,
-        objective: 'Create a playable storyboard film with dialogue, SFX, and score before rendering expensive video.',
+        objective: 'Produce a complete voiced film with Nano Banana 3 keyframes, dialogue, SFX, and Lyria music.',
         instructions: [
-          'Click "Generate Scene Audio" to synthesize character dialogue, narration, SFX, and background music.',
-          'Render the Start & End Keyframes for each scene segment.',
-          'Open the Screening Room tab to watch your complete voiced Animatic from start to finish!',
+          'Generate scene dialogue and Lyria background score first so segment pacing matches spoken timing.',
+          'Iterate draft shots with Nano Banana 3 1K Draft (~5–7 cr), then commit final shots at 2K or Native 4K.',
+          'Preview your full Smart 4K Express cut live in Screening Room (0 credits to preview) and verify timing.',
         ],
         keyTakeaway:
-          'An Animatic lets you experience 100% of your movie’s story, emotion, and timing for less than 15% of the credit cost of full video.',
+          'Smart 4K Express delivers broadcast 4K Ken Burns masters for ~$1/min wholesale—ideal for same-day review or final delivery.',
         tryActionLabel: 'Jump to Scene Keyframes',
         tryActionEvent: 'vision:scenes',
       },
       {
         id: 'ff-5',
         stepNumber: 5,
-        title: 'Animate Hero Shots into Motion Video & Export in Screening Room',
+        title: 'Animate Hero Shots, Run Production Agent & Export',
         duration: '2 mins',
         contextId: 'final-cut',
         screenshotSrc: '/images/help/final-cut-screening-screenshot.svg',
         focusHotspotNumber: 1,
-        objective: 'Upgrade key segments to full motion video and share or export your master.',
+        objective: 'Upgrade key beats with Gemini Omni 1.2 Flash or Walk-Away Production Agent, then share or export.',
         instructions: [
-          'Select your favorite keyframes in Production Stage and click "Animate Video" to interpolate smooth cinematic motion.',
-          'Switch to Production Streams & Screening Room to watch your hybrid or full-video master.',
-          'Click "Share /s/ Review Link" to send a watch link to friends/clients, or "Export MP4 Master" to download.',
+          'Animate hero moments using Gemini Omni 1.2 Flash (Draft 360p/720p → 1-click Upscale to 1080p/4K), or launch Production Agent with Director Checkpoints.',
+          'In Production Streams & Screening Room, blend motion clips, Smart 4K stills, and optional live-action uploads seamlessly.',
+          'Share a free zero-login `/s/` screening link for timestamped comments, dub into 70+ languages, or export your normalized MP4 master.',
         ],
         keyTakeaway:
-          'Production Streams seamlessly blend motion video clips and Ken Burns keyframes so you can export a polished film at any budget.',
+          'FlowDirector QA scores clips automatically and Production Streams blend stills and video so you can ship at any budget.',
         tryActionLabel: 'Preview in Screening Room',
         tryActionEvent: 'screening-room:preview',
       },
@@ -1406,63 +1582,63 @@ export const INTERACTIVE_TUTORIALS: InteractiveTutorialCourse[] = [
   {
     id: 'continuity-mastery',
     title: 'Character & World Continuity Mastery',
-    subtitle: 'How to keep faces, outfits, props, and lighting identical across 20+ scenes or 30 episodes.',
+    subtitle: 'Keep faces, multi-era outfits, locations, and props identical across 20+ scenes, multi-episode series, or client orders.',
     level: 'Essential',
     totalDuration: '6 mins',
     badgeColor: 'purple',
-    outcome: 'Eliminate AI "face drift" and maintain Hollywood-grade visual continuity.',
+    outcome: 'Eliminate AI "face drift" using Nano Banana 3 anchors, Start/End keyframe locking, and Reusable Client Vaults.',
     steps: [
       {
         id: 'cm-1',
         stepNumber: 1,
-        title: 'Approve Neutral, Well-Lit Canonical Portraits',
+        title: 'Approve Clean Nano Banana 3 Canonical Portraits',
         duration: '2 mins',
         contextId: 'production',
         screenshotSrc: '/images/help/virtual-production-screenshot.svg',
         focusHotspotNumber: 1,
-        objective: 'Create clean reference anchors in the Continuity Vault.',
+        objective: 'Create rock-solid facial and wardrobe reference anchors in the Continuity Vault.',
         instructions: [
-          'Open the Character Reference panel in Production Stage (or Series Room).',
-          'Ensure each character description specifies age, distinct facial structure, hair, and signature wardrobe.',
-          'Generate and lock the portrait before rendering any scene keyframes.',
+          'Open Character References in Production Stage (or Series Room for recurring casts).',
+          'Specify age, distinct facial markers, hair, and signature wardrobe (or promote EXIF-stripped client photos from Continuity Quarantine).',
+          'Lock canonical portraits before generating any scene frames—add separate era/wardrobe looks without losing face identity.',
         ],
-        keyTakeaway: 'Specificity in silhouette and wardrobe ("cobalt dive suit with brass collar") anchors AI diffusion far better than vague adjectives.',
+        keyTakeaway: 'Specific silhouette and wardrobe cues ("cobalt dive suit with brass collar") lock diffusion models far more reliably than vague adjectives.',
         tryActionLabel: 'Open Character References',
         tryActionEvent: 'vision:characters',
       },
       {
         id: 'cm-2',
         stepNumber: 2,
-        title: 'Lock Master Locations & Key Props',
+        title: 'Lock Master Locations, Hero Props & Client Vaults',
         duration: '2 mins',
         contextId: 'production',
         screenshotSrc: '/images/help/virtual-production-screenshot.svg',
         focusHotspotNumber: 1,
-        objective: 'Keep recurring rooms, vehicles, and signature objects consistent.',
+        objective: 'Maintain consistent architectural layouts, lighting palettes, and recurring props.',
         instructions: [
-          'Generate Location References for any set that appears in more than one scene.',
-          'Create Object References for hero props (e.g., an ancient compass, a custom vehicle).',
-          'Verify that scenes set in that location link to the approved Location Reference.',
+          'Generate Location References for any room, exterior, or vehicle appearing across multiple scenes.',
+          'Create Object References for hero props so scale, material, and details never morph between cuts.',
+          'For repeat client work, save promoted references to your Reusable Client Reference Vault in Producer Hub.',
         ],
-        keyTakeaway: 'Linking a Location Reference automatically injects architectural layout, color palette, and lens style into every shot.',
+        keyTakeaway: 'Binding a Location Reference injects consistent architecture, lens geometry, and lighting color temperature across every beat.',
         tryActionLabel: 'Open Location References',
         tryActionEvent: 'vision:locations',
       },
       {
         id: 'cm-3',
         stepNumber: 3,
-        title: 'Use Start & End Keyframe Anchoring for Video Motion',
+        title: 'Anchor Motion Clips with Start/End Frames & Self-Healing QA',
         duration: '2 mins',
         contextId: 'production',
         screenshotSrc: '/images/help/virtual-production-screenshot.svg',
         focusHotspotNumber: 3,
-        objective: 'Prevent character morphing during 6-second video motion clips.',
+        objective: 'Prevent character morphing during Omni 1.2 Flash or Kling video clips and recover blocked takes instantly.',
         instructions: [
-          'Always inspect both the Start Keyframe and End Keyframe of a segment first.',
-          'When both keyframes feature your locked character reference, the video engine interpolates between two verified anchors.',
-          'Click "Animate Video" only after both keyframes look sharp.',
+          'Inspect both Start and End Keyframes at 1K Draft before committing final 2K/4K anchors.',
+          'Generate Gemini Omni 1.2 Flash motion clips (up to 10s FTV bookends or 15s REF ingredient shots) between locked anchors.',
+          'If a dramatic shot triggers a safety filter, click "Investigate" for 1-click self-healing fixes or Creative Clips fallback (0 credits charged on failed upstream runs).',
         ],
-        keyTakeaway: 'Start + End keyframe anchoring constrains video motion so characters never drift mid-shot.',
+        keyTakeaway: 'Start + End keyframe anchoring constrains motion trajectories so faces and wardrobes never drift mid-shot.',
         tryActionLabel: 'Open Keyframe Stage',
         tryActionEvent: 'production:scene-gallery',
       },
@@ -1471,66 +1647,66 @@ export const INTERACTIVE_TUTORIALS: InteractiveTutorialCourse[] = [
 
   {
     id: 'animatic-first-savings',
-    title: 'Animatic-First Filmmaking (Save 70% of Credits)',
-    subtitle: 'How smart indie filmmakers produce full chapters on a Starter budget without wasting video renders.',
+    title: 'Smart 4K Express, Hybrid Mixing & Budget Control',
+    subtitle: 'Cut per-episode compute by 50%–75% using Smart 4K Express, Documentary Hybrid mixing, Draft → Upscale, and Production Budget Manager.',
     level: 'Pro Strategy',
-    totalDuration: '5 mins',
+    totalDuration: '6 mins',
     badgeColor: 'emerald',
-    outcome: 'Stretch 4,500 credits into multiple finished chapters every month.',
+    outcome: 'Master wholesale compute economics (1.30×–1.40×), hybrid A-roll/still/motion blending, and live budget tracking.',
     steps: [
       {
         id: 'af-1',
         stepNumber: 1,
-        title: 'Why Hollywood Never Shoots Without an Animatic',
-        duration: '1 min',
-        contextId: 'blueprint',
-        screenshotSrc: '/images/help/blueprint-room-screenshot.svg',
+        title: 'Match Your Pipeline to Your Budget & Turnaround',
+        duration: '2 mins',
+        contextId: 'billing',
+        screenshotSrc: '/images/help/credits-byok-screenshot.svg',
         focusHotspotNumber: 2,
-        objective: 'Understand the 1:10:100 credit ratio between Text, Keyframes, and Video.',
+        objective: 'Compare Smart 4K Express, Documentary Hybrid, and Full-Motion Omni unit economics.',
         instructions: [
-          'Rewriting a scene in Blueprint costs ~15 credits.',
-          'Rendering a scene’s keyframes + full voice/SFX audio costs ~35 credits.',
-          'Rendering 3 motion video takes for that same scene costs ~350 credits.',
+          `Active monthly plans unlock unbundled wholesale compute: Creator Express ($${TIER_CATALOG.express.priceUsd}/mo · 1.40×), Creator Studio ($${TIER_CATALOG.starter.priceUsd}/mo · 1.35×), Operator Pro ($${TIER_CATALOG.pro.priceUsd}/mo · 1.35×), and Agency Scale ($${TIER_CATALOG.studio.priceUsd}/mo · 1.30×) plus $0.01/cr 12-month top-ups.`,
+          'Smart 4K Express (80% NB3 2K + 20% Native 4K stills + Cloud Run 4K Ken Burns) runs ~$21 for a 15-min episode or ~$65 for a 50-min documentary.',
+          'Documentary Hybrid (15%–20% Omni motion clips + 80%–85% Smart 4K stills + optional live-action A-roll footage) delivers prestige pacing at a fraction of 100% full-motion cost.',
         ],
-        keyTakeaway: 'Never test whether a scene "works" using video generation—test it in Blueprint and Animatic mode.',
-        tryActionLabel: 'Open Blueprint Room',
-        tryActionEvent: 'blueprint:edit-sections',
+        keyTakeaway: 'Open the Academy Credit Calculator before production to model exact credits across pipelines, pacing presets, and BYOK.',
+        tryActionLabel: 'Open Credit Calculator',
+        tryActionHref: '/dashboard/help?tab=calculator',
       },
       {
         id: 'af-2',
         stepNumber: 2,
-        title: 'Build the Full Audio + Keyframe Cut First',
+        title: 'Use Draft Fast → 1-Click Upscale & 1K Draft Retakes',
         duration: '2 mins',
         contextId: 'production',
         screenshotSrc: '/images/help/virtual-production-screenshot.svg',
-        focusHotspotNumber: 4,
-        objective: 'Assemble dialogue, Foley SFX, music, and keyframes across all scenes.',
+        focusHotspotNumber: 2,
+        objective: 'Never pay 4K or 1080p full-motion rates on rejected drafts or creative explorations.',
         instructions: [
-          'Generate Dialogue TTS and Music for all scenes so the emotional rhythm is set.',
-          'Generate Start/End keyframes for all segments (~10–15 cr per image).',
-          'Watch the entire film in Screening Room using the Animatic stream.',
+          'Keep retake drafts on Nano Banana 3 1K Draft (~5–7 cr) until framing and expressions are approved, then upgrade winners to 2K or Native 4K.',
+          'For motion clips, generate fast 360p/720p Omni drafts first—then 1-click upscale only approved hero takes to 1080p or 4K.',
+          'Use Gemini TTS (~10 cr/1k chars) for rapid narration drafts and reserve ElevenLabs or Custom Cloned Voices for final locked scripts.',
         ],
-        keyTakeaway: 'With dynamic Ken Burns camera pans, synced voices, and spatial sound effects, a SceneFlow Animatic already feels like a motion comic film.',
-        tryActionLabel: 'Jump to Scene Audio',
+        keyTakeaway: 'Drafting low-res and upscaling only approved takes cuts rejected-take waste by more than 50%.',
+        tryActionLabel: 'Jump to Production Stage',
         tryActionEvent: 'vision:scenes',
       },
       {
         id: 'af-3',
         stepNumber: 3,
-        title: 'Selectively Upgrade 30–50% "Money Shots" to Motion Video',
+        title: 'Track Live Spend & Schedule in Production Budget Manager',
         duration: '2 mins',
-        contextId: 'final-cut',
-        screenshotSrc: '/images/help/final-cut-screening-screenshot.svg',
-        focusHotspotNumber: 1,
-        objective: 'Combine hero motion video clips with Ken Burns keyframes in Production Streams.',
+        contextId: 'production',
+        screenshotSrc: '/images/help/virtual-production-screenshot.svg',
+        focusHotspotNumber: 4,
+        objective: 'Set hard project credit budgets, plan scene schedules, and monitor live variance against actuals.',
         instructions: [
-          'Pick the most kinetic moments in each scene (e.g., the reveal, the action beat, the emotional close-up) and animate those into motion video.',
-          'Leave dialogue reaction shots or establishing stills as high-res animated keyframes.',
-          'Export the hybrid master in Production Streams for maximum visual impact at 30% of the credit cost.',
+          'Open the Production Budget Manager inside Production Stage to pick a method (Animatic First, Draft Production, Final Delivery, or Express Sprint).',
+          'Save your credit budget cap and review the Schedule calendar to pace multi-scene deliveries across workdays.',
+          'Check the Savings & BYOK panel anytime—or run Walk-Away Production Agent with "Pause After Pre-Vis" so you approve before video spend.',
         ],
-        keyTakeaway: 'Audiences remember your hero shots and audio emotion—hybrid assembly gives you cinema quality on an indie budget.',
-        tryActionLabel: 'Open Production Streams',
-        tryActionEvent: 'screening-room:assemble',
+        keyTakeaway: 'Budget Manager reconciles live actuals against your remaining scenes so projects never surprise your balance.',
+        tryActionLabel: 'Open Production Agent',
+        tryActionEvent: 'sceneflow:open-production-builder',
       },
     ],
   },
@@ -1538,45 +1714,45 @@ export const INTERACTIVE_TUTORIALS: InteractiveTutorialCourse[] = [
   {
     id: 'series-and-global-dubbing',
     title: 'Multi-Episode Series & 70+ Language Global Release',
-    subtitle: 'Scale a recurring show universe and publish simultaneously in English, Spanish, Portuguese, Mandarin, Hindi, Arabic, Thai, and 70+ languages.',
+    subtitle: 'Scale a recurring show universe with PM Series Delegation and publish simultaneously across 70+ dubbed languages.',
     level: 'Showrunner',
     totalDuration: '6 mins',
     badgeColor: 'amber',
-    outcome: 'Build a reusable Series Bible and multiply global viewership with 1-click dubbing.',
+    outcome: 'Build a reusable Series Bible, delegate episodes to PMs, and multiply global viewership with stem-separated dubbing.',
     steps: [
       {
         id: 'sg-1',
         stepNumber: 1,
-        title: 'Architect Your Season in Series Room',
+        title: 'Architect Your Season & Delegate Series in Series Room',
         duration: '3 mins',
         contextId: 'series',
         screenshotSrc: '/images/help/series-studio-screenshot.svg',
         focusHotspotNumber: 1,
-        objective: 'Create a shared Story Bible that feeds 10–40 episodes automatically.',
+        objective: 'Create a shared Story Bible that feeds 10–40 episodes with zero duplicate character setup.',
         instructions: [
-          'Open Series Room (`/dashboard/series`) and create a new Series.',
-          'Lock your canonical cast portraits, character voices, and master locations in the Series Bible.',
-          'Generate Episode 1, 2, and 3 blueprints directly from the Episode Pipeline grid.',
+          'Open Series Room (/dashboard/series) and generate your multi-episode season arc and shared cast.',
+          'Lock canonical cast portraits, custom/neural voices, and master locations in the Series Bible so Episode 2+ inherits them for 0 extra setup credits.',
+          'Running an agency? Delegate the entire Series to a dedicated Project Manager inside Producer & Team so they see every episode automatically.',
         ],
-        keyTakeaway: 'Every episode automatically inherits your Series Bible assets with zero duplicate setup.',
+        keyTakeaway: 'Every episode inherits your locked Series Bible cast and locations with zero duplicate reference generation.',
         tryActionLabel: 'Open Series Room',
         tryActionHref: '/dashboard/series',
       },
       {
         id: 'sg-2',
         stepNumber: 2,
-        title: 'Dub Your Master into 70+ Languages in Final Cut',
+        title: 'Stem-Separated 70+ Language Dubbing & Cloud Run 4K Export',
         duration: '3 mins',
         contextId: 'final-cut',
         screenshotSrc: '/images/help/final-cut-screening-screenshot.svg',
         focusHotspotNumber: 2,
-        objective: 'Localize dialogue and captions without re-rendering a single frame of video.',
+        objective: 'Localize dialogue and synced SRT/VTT captions without re-rendering any visual frames.',
         instructions: [
-          'In Final Cut / Screening Room, select the Language Track bar below the player.',
-          'Choose target languages (e.g., Spanish, Japanese, French, German, Portuguese).',
-          'SceneFlow translates the script to match timing, synthesizes matching character voices, and keeps your original SFX and music bed untouched.',
+          'In Production Streams / Screening Room, open the Language switcher below the master player.',
+          'Select target languages (Spanish, Portuguese, Mandarin, Hindi, Arabic, Thai, Japanese, Korean, German, French, and 70+ total).',
+          'SceneFlow translates timing-matched dialogue, preserves each character’s voice identity, keeps SFX & Lyria music untouched, and renders normalized Cloud Run 4K/1080p MP4 masters.',
         ],
-        keyTakeaway: 'Adding 4–5 language audio tracks on YouTube or social channels unlocks international audiences for ~20 credits per language.',
+        keyTakeaway: 'Dubbing reuses 100% of your rendered visuals—adding international tracks costs pennies per finished minute.',
         tryActionLabel: 'Preview Screening Room',
         tryActionEvent: 'screening-room:preview',
       },
@@ -1585,181 +1761,373 @@ export const INTERACTIVE_TUTORIALS: InteractiveTutorialCourse[] = [
 
   {
     id: 'white-label-agency-scale',
-    title: 'Run a White-Label Video Studio & Multi-PM Agency',
-    subtitle: 'Deliver memoirs, real estate tours, and training videos under your own brand with multiple PMs, QA reviewers, and zero-login client portals.',
+    title: 'White-Label VSP Studio & Multi-PM Agency Operations',
+    subtitle: 'Launch a high-margin Video Service Provider business with Service-in-a-Box Playbooks, Continuity Quarantine, Blueprint Funnel, Live Queue, and Kanban SLA.',
     level: 'Agency Scale',
-    totalDuration: '6 mins',
+    totalDuration: '8 mins',
     badgeColor: 'emerald',
-    outcome: 'Configure branded client portals, delegate series to PMs, and protect margins with Kanban SLA tracking & Vault hygiene.',
+    outcome: 'Operate branded client portals, price orders with margin guardrails, manage PM teams, and maintain Vault storage hygiene.',
     steps: [
       {
         id: 'wl-1',
         stepNumber: 1,
-        title: 'Brand Your White-Label Portals & Invite Team Seats',
+        title: 'Run the 4-Step Producer Launchpad & Branded Portals',
         duration: '2 mins',
         contextId: 'producer',
         screenshotSrc: '/images/help/credits-byok-screenshot.svg',
         focusHotspotNumber: 1,
-        objective: 'Replace SceneFlow branding with your studio identity on Client Intake, Blueprint Pass, and Screening Room links.',
+        objective: 'Brand your white-label studio, apply a Service-in-a-Box vertical rate card, and configure Delivery Policies.',
         instructions: [
-          'Open Settings → Producer & Team (/dashboard/settings/producer) and upload your studio logo, brand palette, support email, and optional custom domain.',
-          'Invite Project Managers with monthly credit caps and 0-credit QA Reviewers using signed invite links.',
-          'Configure optional locale auto-routing so incoming Spanish, Portuguese, Mandarin, Hindi, Arabic, or Thai clients route to the right PM.',
+          'Open Producer & Team (/dashboard/producer) and complete the 4-Step Producer Launchpad: accept the Producer Addendum, upload your logo & palette, and pick a flagship vertical (Video Memoirs, Real Estate, Corporate SOPs, or Brand Stories).',
+          'Configure Storyboard MP4 delivery policy (watermarked preview vs paid add-on checkout URL), sample showcase videos, and reusable Production Agent Workflow Templates.',
+          'Copy the ready-to-send 20% referral partner pitch email and rate card tailored to your studio brand.',
         ],
-        keyTakeaway: 'Every client portal link requires zero client login—reducing friction for families and busy corporate stakeholders.',
+        keyTakeaway: 'Every client touchpoint—Intake, Blueprint Pass, Continuity Upload, and Screening Room—runs 100% under your brand with zero client login.',
         tryActionLabel: 'Open Producer & Team',
-        tryActionHref: '/dashboard/settings/producer',
+        tryActionHref: '/dashboard/producer',
       },
       {
         id: 'wl-2',
         stepNumber: 2,
-        title: 'Track 100+ Projects with Kanban SLA & Series Delegation',
+        title: 'Collect Client Stories, Quarantine Photos & Set Credit Ceilings',
         duration: '2 mins',
-        contextId: 'agency-ops',
-        screenshotSrc: '/images/help/dashboard-command-screenshot.svg',
-        focusHotspotNumber: 4,
-        objective: 'Keep multiple PMs aligned across hundreds of productions without bottlenecks.',
+        contextId: 'producer',
+        screenshotSrc: '/images/help/credits-byok-screenshot.svg',
+        focusHotspotNumber: 2,
+        objective: 'Mint branded intake links with hard credit ceilings and promote EXIF-stripped photos safely.',
         instructions: [
-          'Open Projects (/dashboard/projects) and toggle the 6-column Kanban view for drag-and-drop stage transitions and SLA aging alerts.',
-          'Use bulk actions to assign PMs, update due dates, or filter across clients, statuses, and locales.',
-          'Delegate entire multi-episode seasons to a PM in Series Room while invited staff use the sidebar Workspace Switcher to toggle workspaces.',
+          'In Producer Hub → Client Intake, generate a hosted link or website <iframe> embed pre-configured with client retail price, max revision rounds, and hard credit cap.',
+          'Use the Credit Calculator’s VSP Client Quote & Margin panel to confirm 65%–85%+ net margin before locking the order ceiling.',
+          'Review uploaded client family/brand photos in Continuity Quarantine (EXIF GPS automatically stripped + digital likeness consent logged) and promote winners into the Reusable Client Vault.',
         ],
-        keyTakeaway: 'QA Reviewers can inspect continuity, Blueprints, and Screening Room cuts with 0 credit spend permissions.',
-        tryActionLabel: 'Open Projects Kanban',
-        tryActionHref: '/dashboard/projects',
+        keyTakeaway: 'Hard credit ceilings and signed Blueprint Passes stop revision creep before motion video credits are ever spent.',
+        tryActionLabel: 'Open VSP Margin Calculator',
+        tryActionHref: '/dashboard/help?tab=calculator',
       },
       {
         id: 'wl-3',
         stepNumber: 3,
-        title: 'Monitor Margins & Reclaim Continuity Vault Storage',
+        title: 'Scale Multi-PM Delivery with Kanban SLA & Live Queue',
+        duration: '2 mins',
+        contextId: 'agency-ops',
+        screenshotSrc: '/images/help/dashboard-command-screenshot.svg',
+        focusHotspotNumber: 4,
+        objective: 'Coordinate multiple PMs, 0-credit QA Reviewers, and autonomous Production Agent runs.',
+        instructions: [
+          `Invite up to ${TIER_CATALOG.pro.collaborationSeats} seats (Operator Pro) or ${TIER_CATALOG.studio.collaborationSeats} seats (Agency Scale) with monthly PM credit caps and 14-locale auto-routing.`,
+          'Track every client order on the 6-Column Kanban Board (/dashboard/projects) with SLA aging alerts, vertical/locale filters, and bulk PM assignment.',
+          'Open Agency Ops (/dashboard/clients) → Production Queue to approve paused Production Agent Director Checkpoints and resolve QA flags.',
+        ],
+        keyTakeaway: 'Team members toggle between personal and agency workspaces cleanly via the header Workspace Switcher.',
+        tryActionLabel: 'Open Projects Kanban',
+        tryActionHref: '/dashboard/projects',
+      },
+      {
+        id: 'wl-4',
+        stepNumber: 4,
+        title: 'Convert Blueprint Funnel Leads & Run 1-Click Vault Purge',
         duration: '2 mins',
         contextId: 'agency-ops',
         screenshotSrc: '/images/help/dashboard-command-screenshot.svg',
         focusHotspotNumber: 3,
-        objective: 'Maximize gross margin and keep active projects inside your included Continuity Vault GB.',
+        objective: 'Close pending client Blueprints and keep Vault storage lean across hundreds of deliveries.',
         instructions: [
-          'Open Agency Ops (/dashboard/clients) to inspect the Client CRM directory and PM Workload & Margin Scorecard.',
-          'Switch to the Storage Hygiene tab to see which completed projects hold superseded draft image/video takes.',
-          'Click 1-Click Draft Purge on delivered projects to reclaim Vault GB while preserving final masters and cast reference locks.',
+          'In Agency Ops (/dashboard/clients) → Blueprint Funnel, send 1-click follow-up nudges or grant +3 Blueprint iterations to stalled prospects.',
+          'Inspect PM Workload & Margin Scorecard to compare client revenue, credit burn, and SLA health per Project Manager.',
+          'Switch to Storage Hygiene and click 1-Click Draft Purge on delivered orders to reclaim Vault GB while preserving final masters and locked cast references.',
         ],
-        keyTakeaway: 'Purging unused drafts keeps high-volume agencies inside their included 150 GB (Pro) or 750 GB (Studio) Vault quota.',
+        keyTakeaway: 'Routine Draft Purges keep high-volume studios comfortably inside their 150 GB (Pro) or 750 GB (Agency Scale) Vault.',
         tryActionLabel: 'Open Agency Ops',
         tryActionHref: '/dashboard/clients',
+      },
+    ],
+  },
+
+  {
+    id: 'property-tours-360',
+    title: 'True-Space 360° Property Tours for Real Estate',
+    subtitle: 'Convert MLS listing photos into interactive N/E/S/W 360° tours with Virtual Declutter, Designer Staging, Cloned Agent Voice/Video PiP, and buyer leads.',
+    level: 'Pro Strategy',
+    totalDuration: '5 mins',
+    badgeColor: 'cyan',
+    outcome: 'Scope, build, embed, and monetize interactive 360° real estate & hospitality property tours.',
+    steps: [
+      {
+        id: 'pt-1',
+        stepNumber: 1,
+        title: 'Scope Listing Credits & Margins with Tour Pricing Calculator',
+        duration: '1 min',
+        contextId: 'property-tours',
+        screenshotSrc: '/images/help/virtual-production-screenshot.svg',
+        focusHotspotNumber: 4,
+        objective: 'Pick room count, staging layers, agent narration mode, and languages before generating.',
+        instructions: [
+          'Open Property Tours (/dashboard/property-tours) or the 360° Property Tour mode inside the Academy Credit Calculator.',
+          'Choose a preset (Condo Starter, Family Home, Architectural Residence, or Luxury Estate) to preview exact credit cost and VSP client margin.',
+          'Optional: click "Launch Malibu Demo" on /dashboard/property-tours to explore a complete interactive N/E/S/W luxury tour.',
+        ],
+        keyTakeaway: 'You know exact compute cost and turnaround time up front—turning single MLS shoots into repeat monthly broker retainers.',
+        tryActionLabel: 'Open Property Tours Hub',
+        tryActionHref: '/dashboard/property-tours',
+      },
+      {
+        id: 'pt-2',
+        stepNumber: 2,
+        title: 'Generate N/E/S/W Rooms, Virtual Declutter & Designer Staging',
+        duration: '2 mins',
+        contextId: 'property-tours',
+        screenshotSrc: '/images/help/virtual-production-screenshot.svg',
+        focusHotspotNumber: 2,
+        objective: 'Turn cluttered or vacant listing photos into navigable 360° rooms with live style toggles.',
+        instructions: [
+          'Create a new Property Tour with address, price, beds/baths, and square footage, then upload anchor listing photos per room.',
+          'Generate North, East, South, and West compass views linked by spatial navigation hotspots.',
+          'Add Virtual Declutter plus up to 3 toggleable Designer Staging styles so buyers compare As-Is vs. Staged live.',
+        ],
+        keyTakeaway: 'Architectural windows, floors, and room geometry remain anchored across every compass angle and staging style.',
+        tryActionLabel: 'Build a Property Tour',
+        tryActionHref: '/dashboard/property-tours',
+      },
+      {
+        id: 'pt-3',
+        stepNumber: 3,
+        title: 'Add Multilingual Agent Voice / PiP, Embed & Capture Leads',
+        duration: '2 mins',
+        contextId: 'property-tours',
+        screenshotSrc: '/images/help/virtual-production-screenshot.svg',
+        focusHotspotNumber: 3,
+        objective: 'Publish a hosted /tour/[slug] walkthrough, embed on broker sites, and capture buyer inquiries.',
+        instructions: [
+          'Choose Studio Voiceover, Cloned Agent Voice, or Cloned Agent Video PiP on hero rooms—and localize for international buyers.',
+          'Publish the tour and click "Copy Embed" to paste a responsive <iframe> onto any broker website or property microsite.',
+          'Track total tour views and buyer lead submissions directly from your Property Tours Hub.',
+        ],
+        keyTakeaway: 'Responsive iframe embeds and multilingual narration differentiate your real estate VSP offering from standard photo slideshows.',
+        tryActionLabel: 'Estimate Tour Pricing',
+        tryActionHref: '/dashboard/help?tab=calculator',
       },
     ],
   },
 ]
 
 // =============================================================================
-// 3. ROLE-BASED CREATOR PLAYBOOKS
+// 3. ROLE-BASED CREATOR & VSP PLAYBOOKS
 // =============================================================================
 
 export const CREATOR_PLAYBOOKS: CreatorPlaybook[] = [
   {
     id: 'storyteller-author',
+    track: 'creator',
     persona: 'First-Time Storyteller & Author',
     tagline: 'I have a book, script, or vivid story in my head—and zero filmmaking or editing experience.',
     recommendedPlan: `Explorer ($${TIER_CATALOG.explorer.priceUsd}) → Creator Starter ($${TIER_CATALOG.hobbyist.priceUsd} PAYG)`,
     recommendedPlanHref: '/dashboard/settings/billing',
+    launchHref: '/dashboard/studio/new-project',
+    launchLabel: 'Start Film Blueprint',
     iconName: 'BookOpen',
     workflowSummary:
-      'Let SceneFlow act as your screenwriter, storyboard artist, voice cast, and sound designer. Focus 100% on story emotion.',
+      'Let SceneFlow act as your screenwriter, storyboard artist, voice cast, and sound designer. Start with Smart 4K Express so 100% of your focus stays on story emotion.',
+    managementTools: [
+      { label: 'Blueprint Room', href: '/dashboard/studio/new-project' },
+      { label: 'Billing & PAYG Packs', href: '/dashboard/settings/billing' },
+    ],
+    calculatorPreset: {
+      mode: 'production',
+      durationMinutes: 5,
+      pipeline: 'smart_4k_express',
+      pacingPreset: 'standard_doc',
+      languages: 1,
+      tierName: 'hobbyist',
+    },
     milestones: [
       {
-        phase: '1. Blueprint Room',
-        action: 'Paste a book chapter or 2-sentence premise and use Audience Resonance™ 1-Click Fixes until your score is 82+.',
-        creditTip: 'Spend ~45 credits here until every act beat gives you chills.',
+        phase: '1. Blueprint Room & Cost Scope',
+        action: 'Paste a book chapter or 2-sentence premise, check the Blueprint Cost Estimator, and apply Audience Resonance™ 1-Click Fixes until your score hits 82+.',
+        creditTip: 'Spend ~45 credits perfecting story beats before generating visuals.',
       },
       {
-        phase: '2. Continuity Vault',
-        action: 'Approve your main characters’ faces and pick expressive neural voices for each role.',
-        creditTip: '~40 credits locks a 3-person cast for your entire project.',
+        phase: '2. Continuity Vault & Voices',
+        action: 'Lock canonical Nano Banana 3 character portraits and assign Gemini TTS (~10 cr/min) or expressive neural voices.',
+        creditTip: '1K Draft retakes let you explore looks for ~5–7 cr per frame.',
       },
       {
-        phase: '3. Voiced Animatic First',
-        action: 'Generate scene keyframes + full dialogue/music and watch your story come alive in the Screening Room.',
-        creditTip: 'A complete 5-scene voiced Animatic uses only ~150 credits!',
+        phase: '3. Smart 4K Express Master',
+        action: 'Render your voiced Smart 4K Express cut and watch it in Screening Room—then selectively animate hero moments later if desired.',
+        creditTip: 'Zero monthly commitment with 12-month Creator Starter PAYG credits.',
       },
     ],
   },
   {
     id: 'indie-chapter-creator',
-    persona: 'Chapter-by-Chapter Indie Filmmaker',
-    tagline: 'I want to release serialized cinematic chapters on a predictable monthly credit budget.',
-    recommendedPlan: `Creator Studio ($${TIER_CATALOG.starter.priceUsd}/mo • ${TIER_CATALOG.starter.credits.toLocaleString()} cr)`,
+    track: 'creator',
+    persona: 'Weekly YouTube & Documentary Hybrid Creator',
+    tagline: 'I release serialized chapters, mysteries, or video essays and want predictable wholesale compute.',
+    recommendedPlan: `Creator Express ($${TIER_CATALOG.express.priceUsd}/mo · 1.40×) or Creator Studio ($${TIER_CATALOG.starter.priceUsd}/mo · 1.35×)`,
     recommendedPlanHref: '/dashboard/settings/billing',
+    launchHref: '/dashboard/series',
+    launchLabel: 'Open Series Room',
     iconName: 'Film',
     workflowSummary:
-      'Use Series Room to lock your world once, then produce each chapter using Hybrid Smart Assembly (Keyframes + Hero Motion Video Clips).',
+      'Lock your recurring host, cast, and locations once in Series Room, blend live-action A-roll with Smart 4K Express & 15% Documentary Hybrid Omni clips, and track budgets in Production Budget Manager.',
+    managementTools: [
+      { label: 'Series Room', href: '/dashboard/series' },
+      { label: 'Projects Pipeline', href: '/dashboard/projects' },
+      { label: 'Plans & Wholesale Top-Ups', href: '/dashboard/settings/billing' },
+    ],
+    calculatorPreset: {
+      mode: 'production',
+      durationMinutes: 15,
+      pipeline: 'doc_hybrid_15',
+      pacingPreset: 'standard_doc',
+      languages: 2,
+      tierName: 'starter',
+    },
     milestones: [
       {
-        phase: '1. Series Bible Setup',
-        action: 'Build your cast and locations in Series Room so Chapter 2+ costs 0 credits for character setup.',
-        creditTip: 'Shared Series Vault saves ~100 credits per subsequent chapter.',
+        phase: '1. Shared Series Bible',
+        action: 'Define recurring cast, custom voice clones, and master sets once in Series Room so Episode 2+ costs 0 credits for character setup.',
+        creditTip: 'Shared Series Vault eliminates duplicate reference generation across episodes.',
       },
       {
-        phase: '2. Hybrid Keyframe + Motion Video Strategy',
-        action: 'Render keyframes for 100% of shots, then animate the top 40% emotional/action shots into motion video.',
-        creditTip: 'Cuts per-chapter credit usage from ~2,200 cr down to ~850 cr.',
+        phase: '2. Smart 4K Express + 15% Omni Hybrid',
+        action: 'Use Smart 4K Express (~$21/15-min ep wholesale) or Documentary Hybrid (15% Gemini Omni 1.2 Flash 360p/720p Draft → Upscale + 85% Smart 4K stills + live A-roll).',
+        creditTip: '1.35×–1.40× wholesale compute + $0.01/cr 12-month top-ups cut compute 30%–35%.',
       },
       {
-        phase: '3. Audience `/s/` Previews',
-        action: 'Share `/s/` screening links with Patreon/community supporters for early feedback.',
-        creditTip: 'Hosted `/s/` links are 100% free and include timestamped comments.',
+        phase: '3. Budget Manager & Global Dubs',
+        action: 'Track scene actuals and delivery dates in Production Budget Manager, share free `/s/` links with patrons, and add dubbed tracks in Screening Room.',
+        creditTip: 'Stem-separated dubbing reuses 100% of visuals at 0 extra video cost.',
       },
     ],
   },
   {
     id: 'series-showrunner',
-    persona: 'Operator Pro & White-Label Video Studio',
-    tagline: 'I produce episodic shows or client productions (memoirs, real estate, training) with multi-language reach.',
-    recommendedPlan: `Operator Pro ($${TIER_CATALOG.pro.priceUsd}/mo • ${TIER_CATALOG.pro.credits.toLocaleString()} cr)`,
+    track: 'vsp',
+    persona: 'Solo White-Label VSP: Memoirs, Brand Films & SOPs',
+    tagline: 'I deliver client films (family memoirs, founder brand stories, corporate training) under my own brand with 75%–85% gross margins.',
+    recommendedPlan: `Operator Pro ($${TIER_CATALOG.pro.priceUsd}/mo · ${TIER_CATALOG.pro.credits.toLocaleString()} cr · 1.35× wholesale)`,
     recommendedPlanHref: '/dashboard/settings/billing',
+    launchHref: '/dashboard/producer',
+    launchLabel: 'Open Producer Launchpad',
     iconName: 'Layers',
     workflowSummary:
-      'High-velocity 4K production with 100% White-Label Client Portals, 3 team seats, 150 GB Vault hosting, and 70+ language dubbing.',
+      'Run the 4-Step Producer Launchpad & Service-in-a-Box Playbooks: mint branded client intake links with hard credit caps, collect EXIF-stripped photos in Continuity Quarantine, and deliver via white-label Screening Room portals.',
+    managementTools: [
+      { label: 'Producer Launchpad & Intake', href: '/dashboard/producer' },
+      { label: 'Client CRM & Blueprint Funnel', href: '/dashboard/clients' },
+      { label: 'Projects Kanban', href: '/dashboard/projects' },
+    ],
+    calculatorPreset: {
+      mode: 'production',
+      durationMinutes: 30,
+      pipeline: 'smart_4k_express',
+      pacingPreset: 'archival_memoir',
+      languages: 1,
+      tierName: 'pro',
+      clientRetailUsd: 349,
+      includedRevisions: 2,
+    },
     milestones: [
       {
-        phase: '1. Branded Intake & Blueprint Pass',
-        action: 'Collect client stories via zero-login intake and hit 85+ Audience Resonance before spending video credits.',
-        creditTip: '20 credits per Resonance check prevents expensive mid-production rewrites.',
+        phase: '1. Producer Launchpad & Branded Intake',
+        action: 'Set studio logo/colors in Producer Hub (/dashboard/producer), apply a Service-in-a-Box rate card ($149–$950+), and send a zero-login Intake Link (or website iframe embed) + 20% partner pitch.',
+        creditTip: 'Zero-login Client Intake, Blueprint Pass & Screening Room cost 0 credits.',
       },
       {
-        phase: '2. Full Motion 4K Production',
-        action: 'Batch-generate keyframes and Veo 3.1 motion video clips across 8–10 scenes with 10,000 included monthly credits.',
-        creditTip: 'Unlocks $250 Bulk Add-On packs ($0.010/cr) valid for 12 months.',
+        phase: '2. Continuity Quarantine & Hard Credit Ceiling',
+        action: 'Clients upload family/brand photos (EXIF GPS auto-stripped + digital likeness consent signed). Promote winners to Reusable Client Vault and lock a hard credit ceiling from the VSP Margin Calculator.',
+        creditTip: '30-min Express 4K Memoir compute is ~$32–$51 vs. $299–$399 client fee.',
       },
       {
-        phase: '3. 70+ Language Stem-Separated Dubbing',
-        action: 'Export Spanish, Portuguese, Mandarin, Hindi, Arabic, Thai, and 70+ language tracks in Production Streams.',
-        creditTip: '~20 credits per language track multiplies international reach.',
+        phase: '3. Storyboard MP4 Policy, Blueprint Funnel & Delivery',
+        action: 'Close pending leads in Agency Ops → Blueprint Funnel with 1-click nudges, configure optional Storyboard MP4 add-on upsells, and deliver 4K masters + 70+ language dubs.',
+        creditTip: 'Unlocks $250 Bulk Add-On packs ($0.01/cr) + Vertex AI BYOK (20% fee).',
+      },
+    ],
+  },
+  {
+    id: 'vsp-real-estate-tours',
+    track: 'vsp',
+    persona: 'Real Estate & Hospitality 360° Tour Studio',
+    tagline: 'I partner with brokers, MLS photographers, and boutique hotels to turn listing stills into interactive 360° tours & narrated walkthroughs.',
+    recommendedPlan: `Operator Pro ($${TIER_CATALOG.pro.priceUsd}/mo · 25 Client Portals + 360° Tours)`,
+    recommendedPlanHref: '/dashboard/settings/billing',
+    launchHref: '/dashboard/property-tours',
+    launchLabel: 'Open 360° Property Tours',
+    iconName: 'Compass',
+    workflowSummary:
+      'Combine True-Space 360° Property Tours (N/E/S/W room blueprints, Virtual Declutter, Designer Staging, Cloned Agent Voice/Video PiP) with branded iframe embeds and monthly broker retainers.',
+    managementTools: [
+      { label: '360° Property Tours Hub', href: '/dashboard/property-tours' },
+      { label: 'Producer Brand & Partner Pitch', href: '/dashboard/producer' },
+      { label: 'Client CRM & Billing', href: '/dashboard/clients' },
+    ],
+    calculatorPreset: {
+      mode: 'property-tour',
+      tourPresetId: 'family_home',
+    },
+    milestones: [
+      {
+        phase: '1. Scope & Price with Tour Pricing Calculator',
+        action: 'Pick a Condo Starter, Family Home, Architectural Residence, or Luxury Estate preset to forecast exact room credits, staging layers, agent narration, and broker retail margin before starting.',
+        creditTip: 'Load the 360° Property Tour Calculator tab directly from this playbook.',
+      },
+      {
+        phase: '2. Build N/E/S/W Rooms & Designer Staging',
+        action: 'Upload MLS stills in /dashboard/property-tours, generate compass-linked rooms, and add toggleable Virtual Declutter + up to 3 Designer Interior Styles.',
+        creditTip: 'Zero extra on-site shoot time—turn existing MLS stills into 24h deliverables.',
+      },
+      {
+        phase: '3. Cloned Agent Voice/PiP, Embed & Buyer Leads',
+        action: 'Add Studio Voiceover, Cloned Broker Voice, or Agent Video PiP in multiple buyer languages, copy the responsive <iframe> for the broker site, and capture buyer leads.',
+        creditTip: 'Pitch real estate photography partners on a 20% wholesale referral margin.',
       },
     ],
   },
   {
     id: 'hybrid-agency-studio',
+    track: 'vsp',
     persona: 'Multi-PM White-Label Agency & Production House',
-    tagline: 'We run dozens of client productions across multiple PMs with custom domains, SLA tracking, and Vertex AI BYOK.',
-    recommendedPlan: `Agency Scale Studio ($${TIER_CATALOG.studio.priceUsd}/mo • ${TIER_CATALOG.studio.credits.toLocaleString()} cr + BYOK)`,
+    tagline: 'We run 25–200+ client productions across multiple Project Managers with custom domains, SLA Kanban, Live Queue, and 15% BYOK.',
+    recommendedPlan: `Agency Scale Studio ($${TIER_CATALOG.studio.priceUsd}/mo · ${TIER_CATALOG.studio.credits.toLocaleString()} cr · 1.30× + 15% BYOK)`,
     recommendedPlanHref: '/dashboard/settings/billing',
+    launchHref: '/dashboard/clients',
+    launchLabel: 'Open Agency Ops',
     iconName: 'Building2',
     workflowSummary:
-      'Combine 45,000 included priority credits, 750 GB Client Vault, 10 PM/QA seats, Agency Ops CRM, and Google Vertex AI BYOK.',
+      'Coordinate 10 PM & 0-credit QA seats with 14-locale auto-routing, 6-Column Projects Kanban, Agency Ops 5-tab command center, reusable Production Agent templates, 750 GB Client Vault, and lowest 1.30× wholesale / 15% BYOK economics.',
+    managementTools: [
+      { label: 'Clients & Agency Ops', href: '/dashboard/clients' },
+      { label: 'Projects 6-Column Kanban', href: '/dashboard/projects' },
+      { label: 'Producer & Team RBAC', href: '/dashboard/producer' },
+      { label: 'Vertex AI BYOK Settings', href: '/dashboard/settings/byok' },
+    ],
+    calculatorPreset: {
+      mode: 'production',
+      durationMinutes: 50,
+      pipeline: 'doc_hybrid_15',
+      pacingPreset: 'standard_doc',
+      languages: 3,
+      tierName: 'studio',
+      byok: false,
+      clientRetailUsd: 1200,
+      includedRevisions: 2,
+    },
     milestones: [
       {
-        phase: '1. Multi-PM Delegation & Kanban SLA',
-        action: 'Assign PMs with monthly credit caps and 0-credit QA Reviewers in Producer & Team, then track all deliveries on Projects Kanban.',
-        creditTip: 'Send zero-login Blueprint Pass & `/s/` links for sign-off before 4K rendering.',
+        phase: '1. Multi-PM RBAC, Locale Auto-Routing & Workflow Templates',
+        action: 'Invite PMs with monthly credit caps and 0-credit QA Reviewers in /dashboard/producer, configure 14-locale auto-routing, save Production Agent Workflow Templates, and connect your Custom Domain.',
+        creditTip: 'Staff toggle between personal and agency workspaces via the header Workspace Switcher.',
       },
       {
-        phase: '2. Google Vertex AI BYOK Routing',
-        action: 'Connect your corporate Google Vertex AI key in Settings → BYOK Settings for direct-billed studio throughput.',
-        creditTip: 'Route heavy batch renders to your own GCP commitment while keeping SceneFlow orchestration.',
+        phase: '2. 6-Column Kanban SLA, Series Delegation & Live Queue',
+        action: 'Manage all client orders on /dashboard/projects Kanban, delegate full seasons in Series Room, and clear paused Production Agent checkpoints in Agency Ops → Production Queue.',
+        creditTip: 'QA Reviewers verify continuity and Screening Room cuts with 0 credit spend.',
       },
       {
-        phase: '3. Vault Storage Hygiene & 4K Delivery',
-        action: 'Deliver normalized 4K masters, SRT bundles, and key art, then run 1-Click Draft Purge in Agency Ops to reclaim Vault GB.',
-        creditTip: 'Full commercial licensing and custom domain portals included.',
+        phase: '3. PM Margin Scorecard, 15% BYOK & 1-Click Vault Purge',
+        action: 'Connect corporate Google Vertex AI BYOK (15% Agency Scale fee), audit client margins in PM Scorecard, and run 1-Click Draft Purge in Storage Hygiene to reclaim Vault GB.',
+        creditTip: '1.30× agency wholesale rate + $250 Bulk Packs ($0.01/cr) maximize agency gross margin.',
       },
     ],
   },
@@ -1768,6 +2136,87 @@ export const CREATOR_PLAYBOOKS: CreatorPlaybook[] = [
 // =============================================================================
 // 4. INTERACTIVE CREDIT & PRODUCTION ESTIMATOR PRESETS
 // =============================================================================
+
+export const ACADEMY_UNIFIED_PRESETS: AcademyUnifiedPreset[] = [
+  {
+    id: 'teaser-express',
+    label: '2-Min Trailer / Concept Teaser',
+    track: 'creator',
+    runtimeLabel: '2 min · Smart 4K Express',
+    durationMinutes: 2,
+    pipeline: 'smart_4k_express',
+    pacingPreset: 'fast_youtube',
+    languages: 1,
+    tierName: 'hobbyist',
+    description: `Fast concept validation on Explorer ($${TIER_CATALOG.explorer.priceUsd}) or Creator Starter ($${TIER_CATALOG.hobbyist.priceUsd} PAYG).`,
+  },
+  {
+    id: 'youtube-ep-15m',
+    label: '15-Min YouTube Smart 4K Episode',
+    track: 'creator',
+    runtimeLabel: '15 min · Smart 4K Express',
+    durationMinutes: 15,
+    pipeline: 'smart_4k_express',
+    pacingPreset: 'standard_doc',
+    languages: 1,
+    tierName: 'express',
+    description: `Same-Day 4K storytelling sweet spot on Creator Express ($${TIER_CATALOG.express.priceUsd}/mo · 1.40× wholesale).`,
+  },
+  {
+    id: 'doc-hybrid-50m',
+    label: '50-Min Documentary Hybrid',
+    track: 'creator',
+    runtimeLabel: '50 min · 15% Omni + 85% Smart 4K',
+    durationMinutes: 50,
+    pipeline: 'doc_hybrid_15',
+    pacingPreset: 'standard_doc',
+    languages: 2,
+    tierName: 'starter',
+    description: `Feature documentary pacing on Creator Studio ($${TIER_CATALOG.starter.priceUsd}/mo · 1.35× wholesale) with 2 languages.`,
+  },
+  {
+    id: 'vsp-memoir-30m',
+    label: '30-Min VSP Family Memoir',
+    track: 'vsp',
+    runtimeLabel: '30 min · Archival Express · $349 Retail',
+    durationMinutes: 30,
+    pipeline: 'smart_4k_express',
+    pacingPreset: 'archival_memoir',
+    languages: 1,
+    tierName: 'pro',
+    clientRetailUsd: 349,
+    includedRevisions: 2,
+    description: `Flagship Operator Pro ($${TIER_CATALOG.pro.priceUsd}/mo) Service-in-a-Box client memoir with 80%+ gross margin.`,
+  },
+  {
+    id: 'vsp-training-10m',
+    label: '10-Min Multilingual Corporate SOP',
+    track: 'vsp',
+    runtimeLabel: '10 min · Hybrid Pro · 3 Langs · $950 Retail',
+    durationMinutes: 10,
+    pipeline: 'doc_hybrid_20',
+    pacingPreset: 'standard_doc',
+    languages: 3,
+    tierName: 'pro',
+    clientRetailUsd: 950,
+    includedRevisions: 2,
+    description: 'High-margin B2B workforce training module localized in 3 languages with locked presenter continuity.',
+  },
+  {
+    id: 'agency-full-motion-10m',
+    label: '10-Min Full-Motion Omni Master',
+    track: 'vsp',
+    runtimeLabel: '10 min · 100% Omni 1080p · Agency Scale',
+    durationMinutes: 10,
+    pipeline: 'full_motion_1080p',
+    pacingPreset: 'cinematic_omni',
+    languages: 3,
+    tierName: 'studio',
+    clientRetailUsd: 1500,
+    includedRevisions: 2,
+    description: `Prestige full-motion production on Agency Scale ($${TIER_CATALOG.studio.priceUsd}/mo · 1.30× wholesale).`,
+  },
+]
 
 export const CREDIT_ESTIMATOR_PRESETS: CreditEstimatorPreset[] = [
   {
@@ -1871,155 +2320,183 @@ export const HELP_KNOWLEDGE_ARTICLES: HelpKnowledgeArticle[] = [
   {
     id: 'kb-blueprint-80',
     category: 'blueprint',
-    title: 'How Audience Resonance™ Evaluates & Fixes Your Script',
-    summary: 'Learn how the 5-axis narrative radar scores your treatment and why 80/100 is the greenlight benchmark.',
+    title: 'How Audience Resonance™ & Blueprint Cost Estimator Work Together',
+    summary: 'Validate story structure to 80/100+, lock your delivery budget, and collect zero-login Blueprint Pass approval before production.',
     readTime: '3 min read',
-    tags: ['blueprint', 'audience resonance', 'score', 'script', 'pacing', 'greenlight'],
+    tags: ['blueprint', 'audience resonance', 'score', 'script', 'pacing', 'greenlight', 'cost estimator', 'blueprint pass'],
     bullets: [
-      'Audience Resonance simulates target viewer reception across Emotional Hook, Pacing, Character Stakes, Originality, and Visual Cinema Potential.',
-      'Each analysis identifies specific scene bottlenecks (e.g., passive protagonist in Act II) and generates 1-click rewrite patches.',
-      'Reaching 80/100+ before clicking "Start Production" prevents you from spending image and video credits on scenes that would later be cut.',
+      'Audience Resonance simulates viewer reception across Emotional Hook, Pacing, Character Stakes, Originality, and Visual Cinema Potential, generating 1-click fixes and Guided Revisions.',
+      'The built-in Blueprint Cost Estimator forecasts exact production credits for Smart 4K Express, Hybrid, or Full-Motion Omni—plus VSP Client Quote & Profit Margin ceilings.',
+      'Share a zero-login Blueprint Pass link with collaborators or clients for written sign-off before converting to a scene-by-scene production script.',
     ],
-    proTip: 'Run Audience Resonance once after your initial treatment, click "Apply Recommended Fix", and re-analyze to confirm your 80+ score.',
+    proTip: 'Run Audience Resonance once after your initial treatment, apply recommended fixes to reach 80+, and save your budget cap before clicking Start Production.',
+  },
+  {
+    id: 'kb-smart-4k-budget-engine',
+    category: 'billing',
+    title: 'Smart 4K Express, Wholesale Compute & Unified Credit Calculator',
+    summary: 'Understand unbundled wholesale multipliers (1.30×–1.40×), Nano Banana 3 stills, Draft→Upscale video, and Production Budget Manager.',
+    readTime: '4 min read',
+    tags: ['smart 4k express', 'credit calculator', 'wholesale', 'budget manager', 'nano banana', 'omni', 'upscale', 'hybrid', 'margin'],
+    bullets: [
+      'Smart 4K Express combines 80% Nano Banana 3 2K + 20% Native 4K hero stills with 1K draft retakes and Cloud Run 4K Ken Burns mastering (~$1/min wholesale; ~$21 per 15-min episode).',
+      'Documentary Hybrid blends 15%–20% Gemini Omni 1.2 Flash motion clips (Draft 360p/720p → 1-click Upscale to 1080p/4K) with 80%–85% Smart 4K stills and optional live-action A-roll.',
+      'Production Budget Manager inside Production Stage tracks live spend actuals, scene schedules, and hard credit caps—synced to the same unified engine powering the Academy Credit Calculator.',
+    ],
+    proTip: 'Active monthly plans unlock 1.40× (Express), 1.35× (Creator Studio / Operator Pro), and 1.30× (Agency Scale) wholesale compute plus $0.01/cr 12-month top-ups.',
   },
   {
     id: 'kb-production-agent',
     category: 'production',
-    title: 'Walk-Away Production Agent, Checkpoints & Creative Policy Fallback',
-    summary: 'How to perfect your script in under an hour and let the Production Agent autonomously build Pre-Vis, Clips, Master, and Promo.',
+    title: 'Walk-Away Production Agent, Checkpoints & Workflow Templates',
+    summary: 'Automate Pre-Vis, Clips, Scenes, Master, and Promo with Director Checkpoints, reusable VSP templates, and Creative fallback.',
     readTime: '4 min read',
-    tags: ['production agent', 'automation', 'walk away', 'creative clips', 'policy', 'checkpoints', 'screening room'],
+    tags: ['production agent', 'automation', 'walk away', 'creative clips', 'policy', 'checkpoints', 'workflow templates', 'production queue'],
     bullets: [
-      'Open the Production Agent Builder to select All Scenes, a specific Act/Chapter, or Custom Scenes across 5 deliverable stages: Pre-Vis, Clips, Scenes, Master, and Promo.',
-      'During the Clips stage, if a dramatic shot triggers a standard content-policy filter, the agent automatically rewrites Shot Direction for safety compliance and reruns the shot. If it still blocks, it seamlessly switches that shot to Creative Clips (frame-anchored motion) so your batch never stalls.',
-      'Choose Fully Autonomous Walk-Away mode or set Director Checkpoints (Pause After Pre-Vis or Pause After Each Scene) and receive Screening Room review links in your Notification Center.',
+      'Launch Production Agent to run All Scenes, a Chapter, or Custom Scenes across Pre-Vis, Clips, Scenes, Master, Localize, and Promo stages—or reuse saved VSP Workflow Templates.',
+      'If a dramatic shot triggers a standard safety filter, the agent softens Shot Direction and seamlessly falls back to frame-anchored Creative Clips so batches never stall.',
+      'Set Director Checkpoints (Pause After Pre-Vis or Pause After Each Scene) and monitor every client job centrally from Agency Ops → Live Production Queue.',
     ],
-    proTip: 'Use "Pause After Pre-Vis" on new scripts to review the full voiced animatic in the Screening Room before the agent spends motion video credits.',
+    proTip: 'Use "Pause After Pre-Vis" on new scripts to review the voiced Smart 4K animatic in Screening Room before spending motion video credits.',
   },
   {
     id: 'kb-continuity-lock',
     category: 'production',
-    title: 'Preventing Character Drift with the Continuity Vault™',
-    summary: 'Step-by-step guide to locking faces, wardrobe outfits, voices, and recurring locations across every scene.',
+    title: 'Preventing Character Drift with Continuity Vault™ & Client Vaults',
+    summary: 'Lock faces, multi-era wardrobes, voices, and recurring locations across episodes and repeat client orders.',
     readTime: '4 min read',
-    tags: ['continuity', 'characters', 'wardrobe', 'locations', 'reference library', 'keyframes'],
+    tags: ['continuity', 'characters', 'wardrobe', 'locations', 'reference library', 'keyframes', 'quarantine', 'exif'],
     bullets: [
-      'Always generate and approve Character Portraits in the Reference Library BEFORE rendering scene keyframes.',
-      'When a character is tagged in a scene segment, SceneFlow automatically binds their canonical reference image and wardrobe notes into the image and video prompt pipeline.',
-      'For multi-episode shows, define recurring cast members in Series Room so every episode inherits the same reference anchors.',
+      'Generate and approve Nano Banana 3 Character Portraits and Location References BEFORE rendering scene shots.',
+      'Every tagged character automatically binds their locked facial anchor and wardrobe notes into Nano Banana 3 stills and Gemini Omni 1.2 Flash video prompts.',
+      'For multi-episode shows, lock recurring cast in Series Room; for VSP clients, promote EXIF-stripped uploads from Continuity Quarantine into your Reusable Client Reference Vault.',
     ],
-    proTip: 'Give characters a distinct silhouette and color signature (e.g., "crimson bomber jacket, silver cybernetic temple") for rock-solid frame-to-frame recall.',
+    proTip: 'Give characters a distinct silhouette and color signature (e.g., "crimson bomber jacket, silver glasses") for rock-solid recall across scenes.',
   },
   {
     id: 'kb-keyframes-vs-video',
     category: 'production',
-    title: 'Start/End Keyframes vs. AI Motion Video',
-    summary: 'How to pair start/end keyframes with AI video generation for controlled camera movement.',
+    title: 'Nano Banana 3 Stills vs. Gemini Omni 1.2 Flash & Veo/Kling Motion',
+    summary: 'Pair 1K/2K/4K Nano Banana 3 anchors with Draft→Upscale motion video for maximum cinema quality per credit.',
     readTime: '4 min read',
-    tags: ['video', 'motion', 'keyframes', 'animatic', 'camera motion', 'production'],
+    tags: ['video', 'motion', 'keyframes', 'animatic', 'omni', 'veo', 'kling', 'nano banana', 'upscale'],
     bullets: [
-      'Every visual segment starts with a Start Keyframe and End Keyframe (~10–15 credits each).',
-      'In Animatic mode, SceneFlow applies smooth Ken Burns camera motion across your keyframes synced to dialogue.',
-      'When you click "Animate Video" (~80–150 credits), the video engine interpolates true 3D motion between your approved Start and End keyframes.',
+      'Draft framing with Nano Banana 3 1K (~5–7 cr), then commit final shots at 2K (~7–11 cr) or Native 4K (~16–23 cr).',
+      'Gemini Omni 1.2 Flash supports continuous shots up to 15s (T2V/REF/I2V) and 10s Start/End bookends (FTV/EXT)—draft at 360p/720p and upscale only approved takes to 1080p/4K.',
+      'Kling 3.0 Omni (direct/lipsync & Creative fallback) and Veo 3.1 (Fast / Quality 4K) remain selectable anytime for specialized shots.',
     ],
-    proTip: 'You can mix motion video clips and Ken Burns keyframes in the same scene! Animate your hero action shots and keep dialogue reactions as keyframes to save 60% of credits.',
+    proTip: 'Mix motion clips and Smart 4K Express keyframes in the same scene—animating the top 15%–30% hero beats delivers huge impact at a fraction of full-motion cost.',
   },
   {
     id: 'kb-multitrack-audio',
     category: 'production',
-    title: 'Multitrack Audio: Voices, Foley SFX, Music & 70+ Languages',
-    summary: 'How to cast expressive neural voices, layer atmospheric sound effects, and dub your film into 70+ languages.',
+    title: 'Multitrack Audio: Gemini TTS, Voice Clones, Lyria Score & 70+ Languages',
+    summary: 'Cast expressive neural or cloned voices, generate Lyria music beds, and dub finished films into 70+ languages.',
     readTime: '3 min read',
-    tags: ['audio', 'voices', 'music', 'sfx', 'dubbing', 'languages', 'translation'],
+    tags: ['audio', 'voices', 'voice clone', 'music', 'lyria', 'sfx', 'dubbing', 'languages', 'gemini tts', 'elevenlabs'],
     bullets: [
-      'Assign distinct character voices in the Reference Library plus a dedicated Narrator voice.',
-      'Generate Dialogue first so segment durations automatically adapt to the spoken performance.',
-      'In Final Cut / Screening Room, select additional language tracks to automatically translate and dub dialogue while keeping SFX and music intact.',
+      'Choose Gemini TTS (~10 cr per 1k chars / ~1 min) for ultra-economical narration, ElevenLabs TTS (80 cr/1k chars), or Custom Voice Clones (1–25 slots by plan).',
+      'Generate Dialogue before locking visuals so segment durations adapt automatically to spoken delivery, paired with Lyria music and optional Veo Lite SFX.',
+      'In Production Streams / Screening Room, generate stem-separated dubs across 70+ languages without re-rendering a single frame of video.',
     ],
-    proTip: 'SceneFlow automatically ducks background music by -9dB during spoken dialogue lines so voices remain crystal clear.',
+    proTip: 'SceneFlow automatically ducks background music during spoken dialogue lines and exports broadcast-normalized (-14 LUFS) Cloud Run MP4 masters.',
   },
   {
     id: 'kb-screening-links',
     category: 'final-cut',
-    title: 'Sharing `/s/` Screening Room Links & Collecting Notes',
-    summary: 'How to share your animatic or finished master with collaborators, clients, or audiences for free.',
+    title: 'Sharing `/s/` Screening Room Links & Collecting Timestamped Notes',
+    summary: 'Share Smart 4K Express, Hybrid, or Full-Motion cuts with collaborators or clients for 0 credits.',
     readTime: '2 min read',
-    tags: ['screening room', 'share link', 'review', 'collaboration', 'final cut', 'export'],
+    tags: ['screening room', 'share link', 'review', 'collaboration', 'final cut', 'export', 'white-label'],
     bullets: [
-      'Click "Share /s/ Review Link" in Final Cut or Screening Room to create a hosted watch URL (`/s/[token]`).',
-      'Reviewers can watch on desktop or mobile without needing a SceneFlow login and leave timestamped feedback.',
-      'Switch between Animatic and Master Video streams anytime before exporting your final MP4.',
+      'Click "Share /s/ Review Link" in Final Cut or Screening Room to mint a hosted watch URL (`/s/[token]`)—100% white-labeled on Operator Pro & Agency Scale.',
+      'Reviewers watch on desktop or mobile with zero login required and leave frame-accurate timestamped feedback.',
+      'Switch between Animatic, Hybrid, and Full-Motion Video streams per scene and export 1080p/4K MP4 masters with multi-language SRT/VTT captions.',
     ],
-    proTip: 'Sharing `/s/` links costs 0 credits—use them to validate story and pacing with collaborators before final 4K rendering.',
+    proTip: 'Sharing `/s/` links costs 0 credits—lock stakeholder approval on your Express cut before spending credits on 4K upscales or extra language masters.',
   },
   {
     id: 'kb-credits-byok',
     category: 'billing',
-    title: 'Dual Credit Pools, Plans & Google Vertex AI BYOK',
-    summary: 'Everything you need to know about Monthly vs. 12-Month Add-On credits, Vault storage, and Vertex AI BYOK.',
+    title: 'Unbundled Plans, Wholesale Top-Ups, FEFO Expiry & Vertex AI BYOK',
+    summary: 'Live guide to all 6 SceneFlow plans, 12-month wholesale Add-On packs, Pause-to-Vault, and Google Vertex AI BYOK.',
     readTime: '3 min read',
-    tags: ['credits', 'billing', 'plans', 'byok', 'vertex ai', 'top up', 'expiry'],
+    tags: ['credits', 'billing', 'plans', 'byok', 'vertex ai', 'top up', 'expiry', 'pause', 'wholesale', 'express'],
     bullets: [
-      `Credits expiring soonest are always spent first (FEFO)—typically your monthly subscription allotment, or an older pack nearing expiry so you never waste expiring credits. Subscriber Add-On packs remain valid for 12 months (${ADDON_CREDIT_SHELF_LIFE_DAYS} days) from purchase (Explorer trial credits expire after ${EXPLORER_CREDIT_SHELF_LIFE_DAYS} days).`,
-      `Plans: Explorer ($${TIER_CATALOG.explorer.priceUsd} one-time · ${TIER_CATALOG.explorer.credits.toLocaleString()} cr), Creator Starter ($${TIER_CATALOG.hobbyist.priceUsd} PAYG · ${TIER_CATALOG.hobbyist.credits.toLocaleString()} cr), Creator Studio ($${TIER_CATALOG.starter.priceUsd}/mo · ${TIER_CATALOG.starter.credits.toLocaleString()} cr), Operator Pro ($${TIER_CATALOG.pro.priceUsd}/mo · ${TIER_CATALOG.pro.credits.toLocaleString()} cr), and Agency Scale ($${TIER_CATALOG.studio.priceUsd}/mo · ${TIER_CATALOG.studio.credits.toLocaleString()} cr).`,
-      'Operator Pro and Studio subscribers can connect their own Google Vertex AI API key in Settings → BYOK Settings (/dashboard/settings/byok).',
+      `FEFO Spending & Expiry: Credits expiring soonest are always spent first. Monthly starter credits refresh each cycle, Wholesale Add-On packs ($25 / 2,500 cr · $100 / 10,000 cr · $250 / 25,000 cr at $0.01/cr) last 12 months (${ADDON_CREDIT_SHELF_LIFE_DAYS} days), and Explorer trial credits last ${EXPLORER_CREDIT_SHELF_LIFE_DAYS} days.`,
+      `Live Plans: Explorer ($${TIER_CATALOG.explorer.priceUsd} one-time · ${TIER_CATALOG.explorer.credits.toLocaleString()} cr · 2.0×), Creator Starter ($${TIER_CATALOG.hobbyist.priceUsd} PAYG · ${TIER_CATALOG.hobbyist.credits.toLocaleString()} cr · 1.8×), Creator Express ($${TIER_CATALOG.express.priceUsd}/mo · ${TIER_CATALOG.express.credits.toLocaleString()} cr · 1.40×), Creator Studio ($${TIER_CATALOG.starter.priceUsd}/mo · ${TIER_CATALOG.starter.credits.toLocaleString()} cr · 1.35×), Operator Pro ($${TIER_CATALOG.pro.priceUsd}/mo · ${TIER_CATALOG.pro.credits.toLocaleString()} cr · 1.35×), Agency Scale ($${TIER_CATALOG.studio.priceUsd}/mo · ${TIER_CATALOG.studio.credits.toLocaleString()} cr · 1.30×).`,
+      'Vertex AI BYOK (/dashboard/settings/byok) bills media directly to your GCP project with only a 20% platform fee on Operator Pro or 15% on Agency Scale. Pause-to-Vault keeps client links & Vault live for $19/mo during slow months.',
     ],
-    proTip: 'If an upstream AI generation call ever errors out, SceneFlow automatically refunds the credits to your balance.',
+    proTip: 'Annual billing saves 2 months (~16.7%), and failed upstream AI provider calls automatically refund credits (0 credits charged).',
   },
   {
     id: 'kb-agency-scale-ops',
     category: 'agency-ops',
-    title: 'White-Label Agency Scale: Multi-PM Kanban, Series Delegation & Vault Hygiene',
-    summary: 'How agencies manage 100+ client productions across multiple Project Managers with SLA tracking, QA roles, and 1-click draft purge.',
+    title: 'VSP & Agency Ops: Client CRM, Blueprint Funnel, Live Queue & Kanban SLA',
+    summary: 'Operate dozens or hundreds of client orders with 5 Agency Ops tabs, 6-Column Kanban, PM credit caps, and 1-Click Draft Purge.',
     readTime: '4 min read',
-    tags: ['agency', 'clients', 'crm', 'kanban', 'sla', 'pm', 'qa reviewer', 'workspace switcher', 'storage', 'purge', 'series delegation'],
+    tags: ['agency', 'vsp', 'clients', 'crm', 'kanban', 'sla', 'pm', 'qa reviewer', 'workspace switcher', 'storage', 'purge', 'series delegation', 'blueprint funnel', 'production queue'],
     bullets: [
-      'Server-side Projects search and the 6-column Kanban board (/dashboard/projects) support unlimited productions with PM filtering, SLA aging badges, and bulk assignment.',
-      'Assign up to 3 seats on Operator Pro or 10 seats on Studio with role guardrails (admin, project_manager, 0-credit qa_reviewer) and locale-based PM auto-routing.',
-      'Agency Ops (/dashboard/clients) combines Client CRM rollups, PM Workload & Margin Scorecards, and Continuity Vault Storage Hygiene with 1-Click Draft Purge.',
+      'Agency Ops (/dashboard/clients) includes 5 command tabs: Client CRM Directory, Blueprint Funnel (1-click follow-up nudges & +3 iteration grants), Live Production Queue (Production Agent checkpoints & QA alerts), PM Workload & Margin Scorecard, and Storage Hygiene with 1-Click Draft Purge.',
+      'Projects (/dashboard/projects) provides unlimited server-side search, vertical & locale filters, and a 6-Column Kanban Board with SLA aging badges and bulk PM assignment.',
+      `Invite ${TIER_CATALOG.pro.collaborationSeats} seats on Operator Pro or ${TIER_CATALOG.studio.collaborationSeats} seats on Agency Scale (Admin, PM with monthly credit cap, 0-credit QA Reviewer) plus 14-locale PM auto-routing and full Series Delegation.`,
     ],
-    proTip: 'Invited team members switch seamlessly between their personal workspace and agency workspace via the sidebar Workspace Switcher.',
+    proTip: 'Invited team members switch between personal and agency workspaces cleanly via the global header Workspace Switcher.',
+  },
+  {
+    id: 'kb-white-label-portals',
+    category: 'producer',
+    title: 'Producer Hub: Service-in-a-Box Playbooks, Intake, Quarantine & Delivery Policy',
+    summary: 'Launch a white-label VSP studio in 3 minutes with vertical rate cards, EXIF-stripped client uploads, and custom branding.',
+    readTime: '3 min read',
+    tags: ['white-label', 'producer', 'vsp', 'intake', 'custom domain', 'consent', 'exif', 'quarantine', 'client portal', 'memoir', 'service in a box', 'storyboard mp4'],
+    bullets: [
+      'Complete the 4-Step Producer Launchpad (/dashboard/producer) to brand your portals, apply Service-in-a-Box rate cards (Video Memoirs, Real Estate, Corporate SOPs, Brand Stories), and copy 20% referral partner pitch emails.',
+      'Mint hosted zero-login Client Intake links or website <iframe> embeds with preset retail price, max turns, and hard credit ceiling; configure Storyboard MP4 watermarked previews or paid add-on checkout URLs.',
+      'Continuity Quarantine automatically strips EXIF GPS metadata from uploaded client photos, logs digital likeness/voice consent, and lets you promote approved photos into your Reusable Client Reference Vault.',
+    ],
+    proTip: 'Combine a hard credit ceiling with Blueprint Pass sign-off so every client project stays firmly above your target profit margin.',
+  },
+  {
+    id: 'kb-property-tours-360',
+    category: 'property-tours',
+    title: 'True-Space 360° Property Tours: Virtual Staging, Agent PiP & Lead Capture',
+    summary: 'Build interactive N/E/S/W real estate & hospitality tours from existing MLS photos with live decor layers and responsive embeds.',
+    readTime: '3 min read',
+    tags: ['property tours', 'real estate', '360', 'virtual staging', 'declutter', 'mls', 'broker', 'iframe', 'agent pip', 'leads', 'vsp'],
+    bullets: [
+      'Create a N/E/S/W compass-linked room blueprint from standard listing photos in /dashboard/property-tours (or launch the 1-click Malibu Demo Residence to inspect a complete tour).',
+      'Add Virtual Declutter and up to 3 toggleable Designer Interior Styles per room while preserving architectural structure, plus Studio Voiceover, Cloned Agent Voice, or Cloned Agent Video PiP.',
+      'Scope credits & VSP profit margin in the Tour Pricing Calculator, publish a hosted /tour/[slug] page, copy a responsive <iframe> embed for broker websites, and capture buyer leads.',
+    ],
+    proTip: 'Offer real estate photography studios a 20% wholesale referral margin to turn their existing MLS photo packages into same-day 360° narrated tours.',
   },
   {
     id: 'kb-flowdirector-qa',
     category: 'production',
     title: 'FlowDirector Scene Video QA & Self-Healing Shot Error Investigator',
-    summary: 'How SceneFlow automatically scores rendered clips, diagnoses blocked or failed shots, and recovers with 1-click fixes.',
+    summary: 'Automatically score rendered clips, diagnose blocked or failed shots, and recover with 1-click self-healing fixes.',
     readTime: '3 min read',
-    tags: ['flowdirector', 'qa', 'error', 'investigate', 'policy', 'creative clips', 'kling', 'veo', 'troubleshooting'],
+    tags: ['flowdirector', 'qa', 'error', 'investigate', 'policy', 'creative clips', 'kling', 'veo', 'omni', 'troubleshooting'],
     bullets: [
-      'FlowDirector QA evaluates rendered scene clips on Audience Resonance and Director Compliance, offering 1-click targeted remakes on weak shots.',
-      'If a still or video clip hits a provider timeout, likeness flag, or safety filter, click "Investigate" on the error card for ranked 1-click self-healing fixes (prompt soften, non-celebrity reference lock, or Creative Clips F2V fallback).',
-      'Failed upstream provider calls automatically refund credits (0 credits charged) and let you escalate diagnostics directly to Engineering Support.',
+      'FlowDirector QA scores rendered clips on Audience Resonance and Director Compliance, offering 1-click targeted remakes for weak beats.',
+      'When a still or video hits a provider timeout, likeness flag, or safety filter, click "Investigate" on the error card for ranked 1-click self-healing fixes (prompt soften, non-celebrity reference lock, or Creative Clips fallback).',
+      'Failed upstream provider calls automatically refund credits (0 credits charged) and support direct ticket escalation with redacted diagnostics.',
     ],
-    proTip: 'Always try the 1-click "Investigate" diagnostic before re-running the exact same blocked prompt manually.',
-  },
-  {
-    id: 'kb-white-label-portals',
-    category: 'producer',
-    title: 'Producer Hub: Zero-Login Client Intake, Consent Ledger & White-Label Portals',
-    summary: 'Deliver branded Intake, Blueprint Pass, Continuity, and Screening Room links under your own studio identity and custom domain.',
-    readTime: '3 min read',
-    tags: ['white-label', 'producer', 'intake', 'custom domain', 'consent', 'exif', 'client portal', 'memoir'],
-    bullets: [
-      'Configure your studio name, logo, colors, support email, and custom domain (Studio tier) in Settings → Producer & Team.',
-      'Zero-login Client Story Intake links automatically strip EXIF GPS metadata from uploaded family photos and record digital likeness & voice consent.',
-      'Clients approve treatments via Blueprint Pass and leave timestamped feedback in white-label Screening Room links without creating a SceneFlow account.',
-    ],
-    proTip: 'Send a Blueprint Pass link for written client sign-off before rendering motion video clips to lock scope and protect margin.',
+    proTip: 'Always run the 1-click "Investigate" diagnostic before re-running an identical blocked prompt manually.',
   },
   {
     id: 'kb-mobile-companion-pwa',
     category: 'dashboard',
     title: 'Mobile Companion PWA: On-the-Go Monitoring, Voice Intake & Push Alerts',
-    summary: 'Install SceneFlow on iOS or Android to monitor walk-away renders, triage client notes, and dictate new project concepts by voice.',
+    summary: 'Install SceneFlow on iOS or Android to monitor walk-away renders, approve client notes, and dictate new concepts by voice.',
     readTime: '2 min read',
     tags: ['mobile', 'pwa', 'phone', 'iphone', 'android', 'notifications', 'push', 'voice', 'companion'],
     bullets: [
-      'Open sceneflowai.studio on your phone and tap "Add to Home Screen" / Install to launch the dedicated Mobile Companion PWA.',
-      'Enable push notifications to get pinged the instant a walk-away Production Agent run finishes or a client leaves Screening Room feedback.',
-      'Tap "Initiate Project" in the companion header to dictate a concept by voice and optionally request PM kickoff support.',
+      'Open sceneflowai.studio on iOS or Android and tap "Add to Home Screen" / Install to launch the Mobile Companion PWA.',
+      'Enable push alerts to get notified when walk-away Production Agent jobs hit a checkpoint or clients leave Screening Room feedback.',
+      'Tap "Initiate Project" to dictate a new concept by voice—or collect zero-login client photo uploads and voice interviews on the go.',
     ],
-    proTip: 'Need full timeline editing? Use a desktop or tablet viewport—your phone Companion stays fast and distraction-free for approvals and monitoring.',
+    proTip: 'Keep heavy timeline editing on desktop or tablet while using your phone Companion for rapid reviews, approvals, and voice capture.',
   },
 ]

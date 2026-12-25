@@ -165,9 +165,14 @@ const EN_COACH_PROMPTS: Record<JitContextId, readonly [string, string, string]> 
     'How do team seats and monthly PM credit caps work?',
     'Which plans include custom domains and EXIF stripping?',
   ],
+  'property-tours': [
+    'How do Virtual Declutter & Designer Staging layers work?',
+    'How do I embed a 360° tour iframe on a broker website?',
+    'How much does a 360° Property Tour cost in credits?',
+  ],
   billing: [
-    'Compare Explorer, Hobbyist, Starter, Pro & Studio plans',
-    'How long do Add-On credit packs and Explorer credits last?',
+    'Compare Explorer, PAYG, Creator Express, Studio, Operator Pro & Agency Scale',
+    'How do Smart 4K Express & wholesale compute multipliers work?',
     'How do I connect my Google Vertex AI BYOK key?',
   ],
 }
@@ -176,12 +181,12 @@ export const HELP_UI_COPY: Record<HelpUiLocale, HelpUiLocaleCopy> = {
   en: {
     isRtl: false,
     drawer: {
-      pillPrefix: 'JIT Guide',
-      dismissPillTitle: 'Hide floating pill (you can still open JIT Help via ? in the header)',
-      headerTitle: 'Studio JIT Coach',
-      headerSubtitle: 'Context-aware guidance, 7-language tours & instant answers',
+      pillPrefix: 'Room Guide',
+      dismissPillTitle: 'Hide floating pill (you can still open Help via ? in the header)',
+      headerTitle: 'Studio Help & AI Coach',
+      headerSubtitle: 'Visual screen maps, 7-language tours & intelligent AI answers',
       fullAcademyBtn: 'Full Academy',
-      closeLabel: 'Close JIT Help',
+      closeLabel: 'Close Help',
       tabThisScreen: 'This Screen',
       tabAskCoach: 'Ask Coach',
       tabGuidedTour: 'Guided Tour',
@@ -296,12 +301,12 @@ export const HELP_UI_COPY: Record<HelpUiLocale, HelpUiLocaleCopy> = {
   es: {
     isRtl: false,
     drawer: {
-      pillPrefix: 'Guía JIT',
+      pillPrefix: 'Guía de Sala',
       dismissPillTitle: 'Ocultar botón flotante (siempre puedes abrir Ayuda con ? en el encabezado)',
-      headerTitle: 'Coach JIT del Estudio',
+      headerTitle: 'Ayuda y Coach IA',
       headerSubtitle: 'Guía contextual, tours en 7 idiomas y respuestas al instante',
       fullAcademyBtn: 'Academia Completa',
-      closeLabel: 'Cerrar ayuda JIT',
+      closeLabel: 'Cerrar ayuda',
       tabThisScreen: 'Esta Pantalla',
       tabAskCoach: 'Preguntar al Coach',
       tabGuidedTour: 'Tour Guiado',
@@ -438,12 +443,12 @@ export const HELP_UI_COPY: Record<HelpUiLocale, HelpUiLocaleCopy> = {
   pt: {
     isRtl: false,
     drawer: {
-      pillPrefix: 'Guia JIT',
+      pillPrefix: 'Guia da Sala',
       dismissPillTitle: 'Ocultar botão flutuante (você sempre pode abrir a Ajuda com ? no cabeçalho)',
-      headerTitle: 'Coach JIT do Estúdio',
+      headerTitle: 'Ajuda e Coach IA',
       headerSubtitle: 'Orientação contextual, tours em 7 idiomas e respostas instantâneas',
       fullAcademyBtn: 'Academia Completa',
-      closeLabel: 'Fechar Ajuda JIT',
+      closeLabel: 'Fechar Ajuda',
       tabThisScreen: 'Esta Tela',
       tabAskCoach: 'Perguntar ao Coach',
       tabGuidedTour: 'Tour Guiado',
@@ -580,9 +585,9 @@ export const HELP_UI_COPY: Record<HelpUiLocale, HelpUiLocaleCopy> = {
   hi: {
     isRtl: false,
     drawer: {
-      pillPrefix: 'JIT गाइड',
+      pillPrefix: 'रूम गाइड',
       dismissPillTitle: 'फ़्लोटिंग पिल छुपाएँ (आप हेडर में ? दबाकर कभी भी सहायता खोल सकते हैं)',
-      headerTitle: 'स्टूडियो JIT कोच',
+      headerTitle: 'स्टूडियो सहायता और AI कोच',
       headerSubtitle: 'संदर्भ-आधारित मार्गदर्शन, 7-भाषा वीडियो टूर और त्वरित उत्तर',
       fullAcademyBtn: 'पूर्ण अकादमी',
       closeLabel: 'सहायता बंद करें',
@@ -700,9 +705,9 @@ export const HELP_UI_COPY: Record<HelpUiLocale, HelpUiLocaleCopy> = {
   zh: {
     isRtl: false,
     drawer: {
-      pillPrefix: '即时指南',
+      pillPrefix: '工作区指南',
       dismissPillTitle: '隐藏悬浮按钮（随时可按顶部 ? 打开即时帮助）',
-      headerTitle: '工作室即时教练 (JIT)',
+      headerTitle: '工作室帮助与 AI 教练',
       headerSubtitle: '情境化指引、7 语种视频导览与实时问答',
       fullAcademyBtn: '完整学院',
       closeLabel: '关闭帮助',
@@ -962,9 +967,9 @@ export const HELP_UI_COPY: Record<HelpUiLocale, HelpUiLocaleCopy> = {
   th: {
     isRtl: false,
     drawer: {
-      pillPrefix: 'คู่มือ JIT',
+      pillPrefix: 'คู่มือห้อง',
       dismissPillTitle: 'ซ่อนปุ่มลอย (กด ? ที่แถบด้านบนเพื่อเปิดความช่วยเหลือได้ตลอดเวลา)',
-      headerTitle: 'โค้ชสตูดิโอแบบทันที (JIT)',
+      headerTitle: 'ช่วยเหลือและโค้ช AI สตูดิโอ',
       headerSubtitle: 'คำแนะนำตามหน้าจอ วิดีโอทัวร์ 7 ภาษา และคำตอบทันที',
       fullAcademyBtn: 'เปิด Academy เต็มรูปแบบ',
       closeLabel: 'ปิดหน้าต่างช่วยเหลือ',
@@ -1104,12 +1109,12 @@ export const HELP_UI_COPY: Record<HelpUiLocale, HelpUiLocaleCopy> = {
   ja: {
     isRtl: false,
     drawer: {
-      pillPrefix: 'JIT ガイド',
+      pillPrefix: '画面ガイド',
       dismissPillTitle: 'フローティングボタンを隠す（ヘッダーの ? からいつでもヘルプを開けます）',
-      headerTitle: 'スタジオ JIT コーチ',
+      headerTitle: 'スタジオヘルプ＆AIコーチ',
       headerSubtitle: '画面別の即時ガイド、7言語ビデオツアー、リアルタイム回答',
       fullAcademyBtn: 'アカデミーを開く',
-      closeLabel: 'JIT ヘルプを閉じる',
+      closeLabel: 'ヘルプを閉じる',
       tabThisScreen: 'この画面',
       tabAskCoach: 'コーチに質問',
       tabGuidedTour: 'ガイドツアー',
@@ -1185,6 +1190,11 @@ export const HELP_UI_COPY: Record<HelpUiLocale, HelpUiLocaleCopy> = {
           'ホワイトラベルの受付フォームとレビューリンクの設定方法は？',
           'チームシートと月間 PM クレジット上限の仕組みは？',
           '独自ドメインと EXIF 削除が含まれるプランは？',
+        ],
+        'property-tours': [
+          'バーチャル整理（Declutter）とステージング機能の使い方は？',
+          '360° 物件ツアーを仲介サイトに埋め込む方法は？',
+          '360° 物件ツアーのクレジット消費量は？',
         ],
         billing: [
           'Explorer、Hobbyist、Starter、Pro、Studio プランを比較',
@@ -1270,12 +1280,12 @@ export const HELP_UI_COPY: Record<HelpUiLocale, HelpUiLocaleCopy> = {
   ko: {
     isRtl: false,
     drawer: {
-      pillPrefix: 'JIT 가이드',
+      pillPrefix: '화면 가이드',
       dismissPillTitle: '플로팅 버튼 숨기기(상단 ? 아이콘으로 언제든 도움말을 열 수 있습니다)',
-      headerTitle: '스튜디오 JIT 코치',
+      headerTitle: '스튜디오 도움말 & AI 코치',
       headerSubtitle: '화면별 맞춤 안내, 7개 언어 투어 및 즉각적인 답변',
       fullAcademyBtn: '전체 아카데미',
-      closeLabel: 'JIT 도움말 닫기',
+      closeLabel: '도움말 닫기',
       tabThisScreen: '현재 화면',
       tabAskCoach: '코치에게 질문',
       tabGuidedTour: '가이드 투어',
@@ -1351,6 +1361,11 @@ export const HELP_UI_COPY: Record<HelpUiLocale, HelpUiLocaleCopy> = {
           '화이트라벨 클라이언트 접수 및 리뷰 링크 브랜딩 방법은?',
           '팀 시트와 월간 PM 크레딧 한도는 어떻게 작동하나요?',
           '커스텀 도메인과 EXIF 제거가 포함된 요금제는?',
+        ],
+        'property-tours': [
+          '가상 정리(Declutter)와 인테리어 스테이징 레이어는 어떻게 작동하나요?',
+          '360° 매물 투어를 중개 사이트에 iframe으로 삽입하려면?',
+          '360° 부동산 투어 제작에 필요한 크레딧은 얼마인가요?',
         ],
         billing: [
           'Explorer, Hobbyist, Starter, Pro 및 Studio 요금제 비교',
@@ -1436,12 +1451,12 @@ export const HELP_UI_COPY: Record<HelpUiLocale, HelpUiLocaleCopy> = {
   de: {
     isRtl: false,
     drawer: {
-      pillPrefix: 'JIT-Guide',
+      pillPrefix: 'Raum-Guide',
       dismissPillTitle: 'Schwebende Schaltfläche ausblenden (Hilfe jederzeit über ? in der Kopfzeile öffnen)',
-      headerTitle: 'Studio JIT-Coach',
+      headerTitle: 'Studio-Hilfe & KI-Coach',
       headerSubtitle: 'Kontextbezogene Hilfe, 7-Sprachen-Touren & sofortige Antworten',
       fullAcademyBtn: 'Zur Academy',
-      closeLabel: 'JIT-Hilfe schließen',
+      closeLabel: 'Hilfe schließen',
       tabThisScreen: 'Dieser Bereich',
       tabAskCoach: 'Coach fragen',
       tabGuidedTour: 'Geführte Tour',
@@ -1517,6 +1532,11 @@ export const HELP_UI_COPY: Record<HelpUiLocale, HelpUiLocaleCopy> = {
           'Wie brande ich White-Label-Intake- und Review-Links?',
           'Wie funktionieren Team-Plätze und monatliche PM-Credit-Limits?',
           'Welche Tarife enthalten eigene Domains und EXIF-Entfernung?',
+        ],
+        'property-tours': [
+          'Wie funktionieren Virtuelles Entrümpeln & Designer-Staging?',
+          'Wie bette ich eine 360°-Immobilientour per iframe ein?',
+          'Wie viele Credits kostet eine 360°-Immobilientour?',
         ],
         billing: [
           'Explorer, Hobbyist, Starter, Pro & Studio im Vergleich',
@@ -1602,12 +1622,12 @@ export const HELP_UI_COPY: Record<HelpUiLocale, HelpUiLocaleCopy> = {
   fr: {
     isRtl: false,
     drawer: {
-      pillPrefix: 'Guide JIT',
+      pillPrefix: 'Guide',
       dismissPillTitle: 'Masquer le bouton flottant (vous pouvez toujours ouvrir l’aide via ? en haut)',
-      headerTitle: 'Coach Studio JIT',
+      headerTitle: 'Aide & Coach IA',
       headerSubtitle: 'Aide contextuelle, visites en 7 langues et réponses instantanées',
       fullAcademyBtn: 'Académie complète',
-      closeLabel: 'Fermer l’aide JIT',
+      closeLabel: 'Fermer l’aide',
       tabThisScreen: 'Cet écran',
       tabAskCoach: 'Demander au Coach',
       tabGuidedTour: 'Visite guidée',
@@ -1683,6 +1703,11 @@ export const HELP_UI_COPY: Record<HelpUiLocale, HelpUiLocaleCopy> = {
           'Comment personnaliser mes liens d’accueil et de revue en marque blanche ?',
           'Comment fonctionnent les sièges d’équipe et plafonds mensuels PM ?',
           'Quels forfaits incluent un domaine personnalisé et la suppression EXIF ?',
+        ],
+        'property-tours': [
+          'Comment fonctionnent le désencombrement virtuel et le home staging ?',
+          'Comment intégrer une visite 360° en iframe sur le site d’une agence ?',
+          'Combien de crédits coûte une visite immobilière 360° ?',
         ],
         billing: [
           'Comparer Explorer, Hobbyist, Starter, Pro et Studio',
@@ -1768,12 +1793,12 @@ export const HELP_UI_COPY: Record<HelpUiLocale, HelpUiLocaleCopy> = {
   it: {
     isRtl: false,
     drawer: {
-      pillPrefix: 'Guida JIT',
+      pillPrefix: 'Guida Sala',
       dismissPillTitle: 'Nascondi il pulsante flottante (puoi sempre aprire l’aiuto con ? nell’intestazione)',
-      headerTitle: 'Coach Studio JIT',
+      headerTitle: 'Aiuto & Coach IA',
       headerSubtitle: 'Guida contestuale, tour in 7 lingue e risposte istantanee',
       fullAcademyBtn: 'Academy completa',
-      closeLabel: 'Chiudi aiuto JIT',
+      closeLabel: 'Chiudi aiuto',
       tabThisScreen: 'Questa schermata',
       tabAskCoach: 'Chiedi al Coach',
       tabGuidedTour: 'Tour guidato',
@@ -1849,6 +1874,11 @@ export const HELP_UI_COPY: Record<HelpUiLocale, HelpUiLocaleCopy> = {
           'Come personalizzo link di intake e revisione in white-label?',
           'Come funzionano postazioni team e tetti mensili crediti PM?',
           'Quali piani includono domini personalizzati e rimozione EXIF?',
+        ],
+        'property-tours': [
+          'Come funzionano il Declutter virtuale e l’home staging?',
+          'Come incorporo un tour 360° con iframe sul sito dell’agenzia?',
+          'Quanti crediti costa un tour immobiliare 360°?',
         ],
         billing: [
           'Confronta i piani Explorer, Hobbyist, Starter, Pro e Studio',
@@ -1934,12 +1964,12 @@ export const HELP_UI_COPY: Record<HelpUiLocale, HelpUiLocaleCopy> = {
   nl: {
     isRtl: false,
     drawer: {
-      pillPrefix: 'JIT-gids',
+      pillPrefix: 'Ruimtegids',
       dismissPillTitle: 'Zwevende knop verbergen (je kunt hulp altijd openen via ? in de kopbalk)',
-      headerTitle: 'Studio JIT-coach',
+      headerTitle: 'Studiohulp & AI-coach',
       headerSubtitle: 'Contextgevoelige hulp, rondleidingen in 7 talen & directe antwoorden',
       fullAcademyBtn: 'Volledige Academy',
-      closeLabel: 'JIT-hulp sluiten',
+      closeLabel: 'Hulp sluiten',
       tabThisScreen: 'Dit scherm',
       tabAskCoach: 'Vraag de Coach',
       tabGuidedTour: 'Rondleiding',
@@ -2015,6 +2045,11 @@ export const HELP_UI_COPY: Record<HelpUiLocale, HelpUiLocaleCopy> = {
           'Hoe voorzie ik white-label intake- en reviewlinks van eigen huisstijl?',
           'Hoe werken teamplaatsen en maandelijkse PM-creditlimieten?',
           'Welke pakketten bieden eigen domeinen en EXIF-verwijdering?',
+        ],
+        'property-tours': [
+          'Hoe werken Virtueel Opruimen en Designer Staging?',
+          'Hoe plaats ik een 360°-woningtour via iframe op een makelaarssite?',
+          'Hoeveel credits kost een 360°-woningtour?',
         ],
         billing: [
           'Vergelijk Explorer, Hobbyist, Starter, Pro & Studio',
@@ -2100,12 +2135,12 @@ export const HELP_UI_COPY: Record<HelpUiLocale, HelpUiLocaleCopy> = {
   ru: {
     isRtl: false,
     drawer: {
-      pillPrefix: 'JIT-гид',
+      pillPrefix: 'Гид по разделу',
       dismissPillTitle: 'Скрыть плавающую кнопку (помощь всегда доступна через ? в шапке)',
-      headerTitle: 'Студийный JIT-коуч',
+      headerTitle: 'Справка и AI-коуч',
       headerSubtitle: 'Контекстные подсказки, туры на 7 языках и мгновенные ответы',
       fullAcademyBtn: 'Вся Академия',
-      closeLabel: 'Закрыть JIT-помощь',
+      closeLabel: 'Закрыть справку',
       tabThisScreen: 'Этот экран',
       tabAskCoach: 'Спросить коуча',
       tabGuidedTour: 'Гид по этапу',
@@ -2181,6 +2216,11 @@ export const HELP_UI_COPY: Record<HelpUiLocale, HelpUiLocaleCopy> = {
           'Как оформить white-label ссылки приёма брифов и ревью?',
           'Как работают места команды и месячные лимиты кредитов PM?',
           'В каких тарифах доступны свой домен и удаление EXIF?',
+        ],
+        'property-tours': [
+          'Как работают виртуальная уборка и дизайнерский стейджинг?',
+          'Как встроить 360°-тур на сайт агентства через iframe?',
+          'Сколько кредитов стоит создание 360°-тура недвижимости?',
         ],
         billing: [
           'Сравнить тарифы Explorer, Hobbyist, Starter, Pro и Studio',
