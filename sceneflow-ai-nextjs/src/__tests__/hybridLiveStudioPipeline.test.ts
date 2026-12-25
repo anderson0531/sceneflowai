@@ -355,6 +355,7 @@ describe('Phase 2: Desktop Camera & Teleprompter Studio & FFmpeg Silent-Clip Gua
     expect(
       needsStudioCanvasPipeline(DEFAULT_STUDIO_LOOK_SETTINGS)
     ).toBe(false)
+    expect(DEFAULT_STUDIO_LOOK_SETTINGS.backgroundBlurPx).toBe(0)
     expect(buildStudioCanvasFilterString(DEFAULT_STUDIO_LOOK_SETTINGS)).toBe('none')
     expect(
       needsStudioCanvasPipeline({
@@ -363,7 +364,7 @@ describe('Phase 2: Desktop Camera & Teleprompter Studio & FFmpeg Silent-Clip Gua
       })
     ).toBe(true)
 
-    // Regression checks for low-latency preview & complete-frame capture pipeline
+    // Regression checks for GPU WebGL compositor, off-thread AI worker, crisp Studio Sets & smooth 30fps capture
     const modalSrc = fs.readFileSync(
       path.join(
         process.cwd(),
@@ -371,14 +372,29 @@ describe('Phase 2: Desktop Camera & Teleprompter Studio & FFmpeg Silent-Clip Gua
       ),
       'utf8'
     )
+    const engineSrc = fs.readFileSync(
+      path.join(process.cwd(), 'src/lib/vision/desktopCameraStudioEngine.ts'),
+      'utf8'
+    )
+    const workerSrc = fs.readFileSync(
+      path.join(process.cwd(), 'public/workers/selfie-segmenter.worker.js'),
+      'utf8'
+    )
     expect(modalSrc).not.toContain('<video ref={rawCamVideoRef} className="hidden"')
     expect(modalSrc).not.toContain('<video ref={pipScreenVideoRef} className="hidden"')
     expect(modalSrc).not.toContain('video/mp4;codecs=avc1.42E01E')
+    expect(modalSrc).not.toContain('canvas.captureStream(0)')
     expect(modalSrc).toContain('video/mp4;codecs=avc1.640028,mp4a.40.2')
+    expect(modalSrc).toContain('createWorkerSelfieSegmenter')
+    expect(modalSrc).toContain('createStudioWebGLCompositor')
     expect(modalSrc).toContain('createCanvasRecordingTrack')
     expect(modalSrc).toContain('startBackgroundSafeHeartbeat')
-    expect(modalSrc).toContain('prepareSegmentationInputCanvas')
+    expect(modalSrc).toContain('perfBadgeRef')
     expect(modalSrc).toContain('vuFillRef')
+    expect(engineSrc).toContain('preserveDrawingBuffer: true')
+    expect(workerSrc).toContain('selfie_segmenter_landscape.tflite')
+    expect(workerSrc).toContain('confidenceMasks')
+    expect(workerSrc).toContain('.close()')
 
     // Chroma key: pixel 0 is bright green screen (keyed out), pixel 1 is warm skin tone (preserved opaque)
     const pixels = new Uint8ClampedArray([

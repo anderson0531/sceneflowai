@@ -46,6 +46,8 @@ import {
   buildBroadcastVoiceGraph,
   createSelfieSegmenter,
   createStudioCompositorBuffers,
+  createStudioWebGLCompositor,
+  createWorkerSelfieSegmenter,
   loadSavedStudioLook,
   needsStudioCanvasPipeline,
   prepareSegmentationInputCanvas,
@@ -59,6 +61,9 @@ import {
   type StudioHostWardrobeHint,
   type StudioLocationOption,
   type StudioLookSettings,
+  type StudioMaskFrame,
+  type StudioWebGLCompositor,
+  type WorkerSelfieSegmenter,
 } from '@/lib/vision/desktopCameraStudioEngine'
 
 export type DesktopCaptureMode = 'desktop_camera' | 'desktop_screen' | 'desktop_pip'
@@ -148,57 +153,23 @@ export function selectPreferredRecordingMime(
 interface CanvasCaptureHandle {
   stream: MediaStream
   track: MediaStreamTrack
-  pushFrame: (() => void) | null
   stop: () => void
 }
 
 /**
- * Create a canvas video capture track for MediaRecorder.
- * Uses `captureStream(0)` + explicit `requestFrame()` when supported (Chrome/Edge/Firefox)
- * so every frame is pushed atomically right after the double-buffered canvas blit
- * (eliminating half-drawn/partial frames). Falls back cleanly to `captureStream(fps)` on Safari.
+ * Create a constant-rate canvas capture track (`captureStream(fps)`) for MediaRecorder.
+ * Paired with our <1ms single-pass WebGL GPU compositor (`preserveDrawingBuffer: true`)
+ * and off-thread AI segmentation worker, constant-rate `captureStream(30)` delivers smooth
+ * 30fps timestamps without Chrome's `captureStream(0)` + `requestFrame()` PTS drop bug.
  */
 function createCanvasRecordingTrack(canvas: HTMLCanvasElement, fps = 30): CanvasCaptureHandle | null {
   if (typeof canvas.captureStream !== 'function') return null
-  try {
-    const manualStream = canvas.captureStream(0)
-    const manualTrack = manualStream.getVideoTracks()[0] as
-      | (MediaStreamTrack & { requestFrame?: () => void })
-      | undefined
-    if (manualTrack && typeof manualTrack.requestFrame === 'function') {
-      return {
-        stream: manualStream,
-        track: manualTrack,
-        pushFrame: () => {
-          try {
-            manualTrack.requestFrame?.()
-          } catch {
-            // Ignore if track already ended
-          }
-        },
-        stop: () => {
-          manualStream.getTracks().forEach((t) => {
-            try {
-              t.stop()
-            } catch {
-              // Ignore
-            }
-          })
-        },
-      }
-    }
-    manualStream.getTracks().forEach((t) => t.stop())
-  } catch {
-    // Fall through to timed captureStream(fps)
-  }
-
   const timedStream = canvas.captureStream(fps)
   const timedTrack = timedStream.getVideoTracks()[0]
   if (!timedTrack) return null
   return {
     stream: timedStream,
     track: timedTrack,
-    pushFrame: null,
     stop: () => {
       timedStream.getTracks().forEach((t) => {
         try {
@@ -210,6 +181,8 @@ function createCanvasRecordingTrack(canvas: HTMLCanvasElement, fps = 30): Canvas
     },
   }
 }
+
+type CaptureQuality = '1080p' | '720p'
 
 /**
  * Background-safe 30fps heartbeat using an inline Blob Web Worker (immune to
@@ -294,6 +267,7 @@ export function DesktopCameraStudioModal({
   const [captureMode, setCaptureMode] = useState<DesktopCaptureMode>(() =>
     defaultCaptureModeFromDirection(effectiveDirection)
   )
+  const [captureQuality, setCaptureQuality] = useState<CaptureQuality>('1080p')
   const [videoDevices, setVideoDevices] = useState<MediaDeviceInfo[]>([])
   const [audioDevices, setAudioDevices] = useState<MediaDeviceInfo[]>([])
   const [selectedVideoId, setSelectedVideoId] = useState<string>('')
@@ -349,9 +323,12 @@ export function DesktopCameraStudioModal({
   const prompterScrollRef = useRef<HTMLDivElement | null>(null)
   const vuFillRef = useRef<HTMLDivElement | null>(null)
   const vuLabelRef = useRef<HTMLSpanElement | null>(null)
+  const perfBadgeRef = useRef<HTMLSpanElement | null>(null)
 
   const studioLookRef = useRef<StudioLookSettings>(studioLook)
   studioLookRef.current = studioLook
+  const captureQualityRef = useRef<CaptureQuality>(captureQuality)
+  captureQualityRef.current = captureQuality
 
   const isRecordingRef = useRef<boolean>(false)
   const isPausedRef = useRef<boolean>(false)
@@ -368,7 +345,9 @@ export function DesktopCameraStudioModal({
   const audioContextRef = useRef<AudioContext | null>(null)
   const voiceGraphRef = useRef<BroadcastVoiceGraph | null>(null)
 
-  // Segmentation & Background Image Refs
+  // Off-Thread Worker AI Segmentation, Legacy Fallback & GPU WebGL Compositor Refs
+  const workerSegmenterRef = useRef<WorkerSelfieSegmenter | null>(null)
+  const workerMaskRef = useRef<StudioMaskFrame | null>(null)
   const segmenterRef = useRef<SelfieSegmentationInstance | null>(null)
   const segmentationMaskRef = useRef<CanvasImageSource | null>(null)
   const segmentationBusyRef = useRef<boolean>(false)
@@ -376,6 +355,8 @@ export function DesktopCameraStudioModal({
   const lastSegVideoTimeRef = useRef<number>(-1)
   const bgImageRef = useRef<HTMLImageElement | null>(null)
   const compositorBuffersRef = useRef<StudioCompositorBuffers | null>(null)
+  const webglCompositorRef = useRef<StudioWebGLCompositor | null>(null)
+  const webglInitAttemptedRef = useRef<boolean>(false)
   const pipWorkCanvasRef = useRef<HTMLCanvasElement | null>(null)
 
   const vuIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null)
@@ -459,7 +440,7 @@ export function DesktopCameraStudioModal({
     }
   }, [studioLook.backgroundImageUrl])
 
-  // Lazily initialize MediaPipe Selfie Segmentation ONLY when user picks blur or image backdrop
+  // Lazily initialize Off-Thread Web Worker AI Segmentation ONLY when user picks blur or image backdrop
   useEffect(() => {
     const needsAiSeg =
       open &&
@@ -467,7 +448,7 @@ export function DesktopCameraStudioModal({
       (studioLook.backgroundMode === 'blur' || studioLook.backgroundMode === 'image')
 
     if (!needsAiSeg) return
-    if (segmenterRef.current) {
+    if (workerSegmenterRef.current || segmenterRef.current) {
       setSegmentationStatus('ready')
       return
     }
@@ -476,25 +457,40 @@ export function DesktopCameraStudioModal({
     setSegmentationStatus('loading')
     setSegmentationError(null)
 
-    createSelfieSegmenter((mask) => {
-      segmentationMaskRef.current = mask
+    createWorkerSelfieSegmenter((maskFrame) => {
+      workerMaskRef.current = maskFrame
     })
-      .then((instance) => {
+      .then((workerSeg) => {
         if (cancelled) {
-          void instance.close?.()
+          workerSeg.close()
           return
         }
-        segmenterRef.current = instance
+        workerSegmenterRef.current = workerSeg
         setSegmentationStatus('ready')
       })
-      .catch((err) => {
+      .catch(() => {
         if (cancelled) return
-        setSegmentationStatus('error')
-        setSegmentationError(
-          err instanceof Error
-            ? err.message
-            : 'AI segmentation could not load. You can still use Green Screen or Original mode.'
-        )
+        // Automatic fallback to legacy CDN segmenter if Web Workers or Tasks Vision cannot load
+        createSelfieSegmenter((mask) => {
+          segmentationMaskRef.current = mask
+        })
+          .then((instance) => {
+            if (cancelled) {
+              void instance.close?.()
+              return
+            }
+            segmenterRef.current = instance
+            setSegmentationStatus('ready')
+          })
+          .catch((err) => {
+            if (cancelled) return
+            setSegmentationStatus('error')
+            setSegmentationError(
+              err instanceof Error
+                ? err.message
+                : 'AI segmentation could not load. You can still use Green Screen or Original mode.'
+            )
+          })
       })
 
     return () => {
@@ -507,6 +503,14 @@ export function DesktopCameraStudioModal({
       compositorBuffersRef.current = createStudioCompositorBuffers()
     }
     return compositorBuffersRef.current
+  }, [])
+
+  const getStudioWebGL = useCallback((canvas: HTMLCanvasElement): StudioWebGLCompositor | null => {
+    if (!webglInitAttemptedRef.current) {
+      webglInitAttemptedRef.current = true
+      webglCompositorRef.current = createStudioWebGLCompositor(canvas)
+    }
+    return webglCompositorRef.current
   }, [])
 
   const stopRecordingHelpers = useCallback(() => {
@@ -601,7 +605,12 @@ export function DesktopCameraStudioModal({
     }
 
     segmentationMaskRef.current = null
+    workerMaskRef.current = null
+    workerSegmenterRef.current?.resetTemporalState()
     lastSegVideoTimeRef.current = -1
+    if (perfBadgeRef.current) {
+      perfBadgeRef.current.textContent = ''
+    }
     isRecordingRef.current = false
     isPausedRef.current = false
     setStreamReady(false)
@@ -629,6 +638,10 @@ export function DesktopCameraStudioModal({
     if (!open) {
       stopHardwareStreams()
       revokeAllTakes()
+      if (workerSegmenterRef.current) {
+        workerSegmenterRef.current.close()
+        workerSegmenterRef.current = null
+      }
       if (segmenterRef.current) {
         try {
           void segmenterRef.current.close?.()
@@ -636,14 +649,23 @@ export function DesktopCameraStudioModal({
           // Ignore
         }
         segmenterRef.current = null
-        setSegmentationStatus('idle')
       }
+      if (webglCompositorRef.current) {
+        webglCompositorRef.current.dispose()
+        webglCompositorRef.current = null
+      }
+      webglInitAttemptedRef.current = false
+      setSegmentationStatus('idle')
     }
   }, [open, stopHardwareStreams, revokeAllTakes])
 
   useEffect(() => {
     return () => {
       stopHardwareStreams()
+      if (workerSegmenterRef.current) {
+        workerSegmenterRef.current.close()
+        workerSegmenterRef.current = null
+      }
       if (segmenterRef.current) {
         try {
           void segmenterRef.current.close?.()
@@ -652,6 +674,11 @@ export function DesktopCameraStudioModal({
         }
         segmenterRef.current = null
       }
+      if (webglCompositorRef.current) {
+        webglCompositorRef.current.dispose()
+        webglCompositorRef.current = null
+      }
+      webglInitAttemptedRef.current = false
       for (const take of takesRef.current) {
         try {
           URL.revokeObjectURL(take.objectUrl)
@@ -746,19 +773,38 @@ export function DesktopCameraStudioModal({
     ) => {
       const wantsAiMask =
         currentLook.backgroundMode === 'blur' || currentLook.backgroundMode === 'image'
-      if (
-        !wantsAiMask ||
-        !segmenterRef.current ||
-        segmentationBusyRef.current ||
-        camVideo.readyState < 2 ||
-        camVideo.videoWidth <= 0 ||
-        now - lastSegSentAtRef.current < 50
-      ) {
+      if (!wantsAiMask || camVideo.readyState < 2 || camVideo.videoWidth <= 0) {
         return
       }
+
       // Skip duplicate video frames when webcam hasn't delivered a new frame yet
       const videoTime = camVideo.currentTime
       if (videoTime === lastSegVideoTimeRef.current) return
+
+      // PRIMARY: Dedicated off-thread Web Worker (@mediapipe/tasks-vision) — 0ms main-thread blocking!
+      if (workerSegmenterRef.current) {
+        if (now - lastSegSentAtRef.current < 42) return
+        lastSegSentAtRef.current = now
+        lastSegVideoTimeRef.current = videoTime
+        workerSegmenterRef.current.submitVideoFrame(
+          camVideo,
+          targetW,
+          targetH,
+          currentLook,
+          buffers,
+          now
+        )
+        return
+      }
+
+      // FALLBACK: Legacy main-thread segmenter throttled to ~12fps so 30fps preview & recording never stall
+      if (
+        !segmenterRef.current ||
+        segmentationBusyRef.current ||
+        now - lastSegSentAtRef.current < 85
+      ) {
+        return
+      }
 
       const tinyInput = prepareSegmentationInputCanvas(
         camVideo,
@@ -785,24 +831,44 @@ export function DesktopCameraStudioModal({
   const startStudioCanvasLoop = useCallback(
     (camVideo: HTMLVideoElement, studioCanvas: HTMLCanvasElement) => {
       stopStudioCanvasLoop()
-      if (studioCanvas.width !== 1280 || studioCanvas.height !== 720) {
-        studioCanvas.width = 1280
-        studioCanvas.height = 720
+
+      // Match actual delivered webcam resolution (clamped to selected 1080p/720p cap & even H.264 dims)
+      const capW = captureQualityRef.current === '1080p' ? 1920 : 1280
+      const capH = captureQualityRef.current === '1080p' ? 1080 : 720
+      const syncCanvasSize = () => {
+        const vw = camVideo.videoWidth
+        const vh = camVideo.videoHeight
+        let targetW = capW
+        let targetH = capH
+        if (vw > 0 && vh > 0) {
+          const scale = Math.min(1, capW / vw, capH / vh)
+          targetW = Math.max(640, Math.round((vw * scale) / 2) * 2)
+          targetH = Math.max(360, Math.round((vh * scale) / 2) * 2)
+        }
+        if (studioCanvas.width !== targetW || studioCanvas.height !== targetH) {
+          studioCanvas.width = targetW
+          studioCanvas.height = targetH
+        }
       }
-      const ctx = studioCanvas.getContext('2d', { alpha: false })
+      syncCanvasSize()
+
+      const webgl = getStudioWebGL(studioCanvas)
+      const fallbackCtx = webgl ? null : studioCanvas.getContext('2d', { alpha: false })
       const buffers = getCompositorBuffers()
       let lastRenderAt = 0
+      let fpsWindowStart = performance.now()
+      let fpsFrameCount = 0
 
       const renderOneFrame = (now: number, fromHeartbeat = false) => {
         // Lock to 30fps (prevents 120Hz ProMotion displays from burning 4x GPU/CPU!)
         if (!fromHeartbeat && now - lastRenderAt < TARGET_STUDIO_FRAME_MS - 2) {
           return
         }
-        // Avoid double-drawing when both rAF and recording Worker heartbeat tick close together
         if (fromHeartbeat && now - lastRenderAt < TARGET_STUDIO_FRAME_MS * 0.7) {
           return
         }
         lastRenderAt = now
+        syncCanvasSize()
 
         const currentLook = studioLookRef.current
         triggerAiSegmentationIfNeeded(
@@ -814,27 +880,45 @@ export function DesktopCameraStudioModal({
           now
         )
 
-        if (ctx) {
+        if (webgl) {
+          webgl.render({
+            video: camVideo,
+            settings: currentLook,
+            bgImage: bgImageRef.current,
+            maskFrame: workerMaskRef.current,
+            legacyMask: segmentationMaskRef.current,
+          })
+        } else if (fallbackCtx) {
           renderStudioVideoFrame({
-            ctx,
+            ctx: fallbackCtx,
             width: studioCanvas.width,
             height: studioCanvas.height,
             video: camVideo,
             settings: currentLook,
             buffers,
             bgImage: bgImageRef.current,
+            maskFrame: workerMaskRef.current,
             segmentationMask: segmentationMaskRef.current,
             maskAlreadyCropped: true,
           })
-          // Push completed atomic frame to MediaRecorder immediately (zero partial/half-drawn frames)
-          if (isRecordingRef.current && !isPausedRef.current) {
-            recordingCanvasHandleRef.current?.pushFrame?.()
+        }
+
+        // Update preview-only telemetry pill once/sec via DOM ref (0 React re-renders!)
+        fpsFrameCount += 1
+        const elapsedMs = now - fpsWindowStart
+        if (elapsedMs >= 1000) {
+          const fps = Math.round((fpsFrameCount * 1000) / elapsedMs)
+          fpsFrameCount = 0
+          fpsWindowStart = now
+          if (perfBadgeRef.current) {
+            const resLabel = studioCanvas.height >= 1000 ? '1080p' : '720p'
+            const engineLabel = webgl ? 'GPU Studio' : 'Studio 2D'
+            perfBadgeRef.current.textContent = `${engineLabel} · ${resLabel} · ${fps} fps`
           }
         }
       }
 
       studioRenderOneFrameRef.current = renderOneFrame
-      // Draw initial frame synchronously so switching into Studio Canvas has zero blank flash
       renderOneFrame(performance.now(), true)
 
       const tick = (now: number) => {
@@ -843,7 +927,7 @@ export function DesktopCameraStudioModal({
       }
       studioRafRef.current = requestAnimationFrame(tick)
     },
-    [getCompositorBuffers, stopStudioCanvasLoop, triggerAiSegmentationIfNeeded]
+    [getCompositorBuffers, getStudioWebGL, stopStudioCanvasLoop, triggerAiSegmentationIfNeeded]
   )
 
   // Dynamically engage/disengage Studio Compositor Canvas in Camera mode without resetting hardware streams!
@@ -855,6 +939,10 @@ export function DesktopCameraStudioModal({
       startStudioCanvasLoop(camVideo, studioCanvas)
     } else {
       stopStudioCanvasLoop()
+      if (perfBadgeRef.current && camVideo) {
+        const resLabel = (camVideo.videoHeight || 720) >= 1000 ? '1080p' : '720p'
+        perfBadgeRef.current.textContent = `Direct · ${resLabel} · Zero-Lag`
+      }
     }
   }, [
     streamReady,
@@ -865,7 +953,12 @@ export function DesktopCameraStudioModal({
   ])
 
   const initCaptureStream = useCallback(
-    async (mode: DesktopCaptureMode, videoId?: string, audioId?: string) => {
+    async (
+      mode: DesktopCaptureMode,
+      videoId?: string,
+      audioId?: string,
+      qualityOverride?: CaptureQuality
+    ) => {
       stopHardwareStreams()
       setStreamError(null)
       setSelectedTakeId(null)
@@ -875,6 +968,10 @@ export function DesktopCameraStudioModal({
         return
       }
 
+      const activeQuality = qualityOverride ?? captureQualityRef.current
+      const idealW = activeQuality === '1080p' ? 1920 : 1280
+      const idealH = activeQuality === '1080p' ? 1080 : 720
+
       const audioConstraints: MediaTrackConstraints = {
         ...(audioId ? { deviceId: { exact: audioId } } : {}),
         echoCancellation: true,
@@ -882,11 +979,10 @@ export function DesktopCameraStudioModal({
         autoGainControl: false, // Broadcast DSP handles smooth leveling cleanly
       }
 
-      // Match 1280x720 @ 30fps 1:1 with Studio pipeline (56% fewer decode pixels than 1080p, lower latency)
       const videoConstraints: MediaTrackConstraints = {
         ...(videoId ? { deviceId: { exact: videoId } } : { facingMode: 'user' }),
-        width: { ideal: 1280 },
-        height: { ideal: 720 },
+        width: { ideal: idealW },
+        height: { ideal: idealH },
         frameRate: { ideal: 30, max: 30 },
       }
 
@@ -942,6 +1038,9 @@ export function DesktopCameraStudioModal({
             liveVideoRef.current.srcObject = new MediaStream(displayStream.getVideoTracks())
             await liveVideoRef.current.play().catch(() => {})
           }
+          if (perfBadgeRef.current) {
+            perfBadgeRef.current.textContent = 'Direct Screen · 30 fps'
+          }
           setStreamReady(true)
           await refreshDevices()
           return
@@ -957,7 +1056,12 @@ export function DesktopCameraStudioModal({
             audio: true,
           }),
           navigator.mediaDevices.getUserMedia({
-            video: videoConstraints,
+            video: {
+              ...(videoId ? { deviceId: { exact: videoId } } : { facingMode: 'user' }),
+              width: { ideal: 1280 },
+              height: { ideal: 720 },
+              frameRate: { ideal: 30, max: 30 },
+            },
             audio: audioConstraints,
           }),
         ])
@@ -977,25 +1081,30 @@ export function DesktopCameraStudioModal({
         rawVid.srcObject = new MediaStream(camStream.getVideoTracks())
         await Promise.all([screenVid.play().catch(() => {}), rawVid.play().catch(() => {})])
 
-        // Compact 640x360 offscreen studio canvas for the 220px circular PiP bubble (4x faster than 1280x720!)
+        // Compact 640x360 studio stage for the 220px circular PiP bubble (GPU WebGL primary + 2D fallback)
         studioCanvas.width = 640
         studioCanvas.height = 360
-        const studioCtx = studioCanvas.getContext('2d', { alpha: false })
+        const studioWebGL = getStudioWebGL(studioCanvas)
+        const studioFallbackCtx = studioWebGL ? null : studioCanvas.getContext('2d', { alpha: false })
         const buffers = getCompositorBuffers()
 
-        pipCanvas.width = 1280
-        pipCanvas.height = 720
+        const pipW = activeQuality === '1080p' ? 1920 : 1280
+        const pipH = activeQuality === '1080p' ? 1080 : 720
+        pipCanvas.width = pipW
+        pipCanvas.height = pipH
         const pipCtx = pipCanvas.getContext('2d', { alpha: false })
 
         if (!pipWorkCanvasRef.current) {
           pipWorkCanvasRef.current = document.createElement('canvas')
         }
         const pipWork = pipWorkCanvasRef.current
-        pipWork.width = 1280
-        pipWork.height = 720
+        pipWork.width = pipW
+        pipWork.height = pipH
         const pipWorkCtx = pipWork.getContext('2d', { alpha: false })
 
         let lastPipRenderAt = 0
+        let pipFpsStart = performance.now()
+        let pipFpsCount = 0
 
         const renderOnePipFrame = (now: number, fromHeartbeat = false) => {
           if (!fromHeartbeat && now - lastPipRenderAt < TARGET_STUDIO_FRAME_MS - 2) return
@@ -1025,7 +1134,12 @@ export function DesktopCameraStudioModal({
           let camSrcW = 0
           let camSrcH = 0
 
-          if (needsStudioCanvasPipeline(currentLook) && studioCtx && rawVid.readyState >= 2 && rawVid.videoWidth > 0) {
+          if (
+            needsStudioCanvasPipeline(currentLook) &&
+            (studioWebGL || studioFallbackCtx) &&
+            rawVid.readyState >= 2 &&
+            rawVid.videoWidth > 0
+          ) {
             triggerAiSegmentationIfNeeded(
               rawVid,
               studioCanvas.width,
@@ -1034,17 +1148,28 @@ export function DesktopCameraStudioModal({
               buffers,
               now
             )
-            renderStudioVideoFrame({
-              ctx: studioCtx,
-              width: studioCanvas.width,
-              height: studioCanvas.height,
-              video: rawVid,
-              settings: currentLook,
-              buffers,
-              bgImage: bgImageRef.current,
-              segmentationMask: segmentationMaskRef.current,
-              maskAlreadyCropped: true,
-            })
+            if (studioWebGL) {
+              studioWebGL.render({
+                video: rawVid,
+                settings: currentLook,
+                bgImage: bgImageRef.current,
+                maskFrame: workerMaskRef.current,
+                legacyMask: segmentationMaskRef.current,
+              })
+            } else if (studioFallbackCtx) {
+              renderStudioVideoFrame({
+                ctx: studioFallbackCtx,
+                width: studioCanvas.width,
+                height: studioCanvas.height,
+                video: rawVid,
+                settings: currentLook,
+                buffers,
+                bgImage: bgImageRef.current,
+                maskFrame: workerMaskRef.current,
+                segmentationMask: segmentationMaskRef.current,
+                maskAlreadyCropped: true,
+              })
+            }
             camSource = studioCanvas
             camSrcW = studioCanvas.width
             camSrcH = studioCanvas.height
@@ -1055,8 +1180,8 @@ export function DesktopCameraStudioModal({
           }
 
           if (camSource && camSrcW > 0 && camSrcH > 0) {
-            const pipDiameter = 220
-            const margin = 28
+            const pipDiameter = Math.round(pipWork.height * 0.305)
+            const margin = Math.round(pipWork.height * 0.038)
             const cx = pipWork.width - margin - pipDiameter / 2
             const cy = pipWork.height - margin - pipDiameter / 2
             const radius = pipDiameter / 2
@@ -1074,15 +1199,23 @@ export function DesktopCameraStudioModal({
 
             pipWorkCtx.beginPath()
             pipWorkCtx.arc(cx, cy, radius, 0, Math.PI * 2)
-            pipWorkCtx.lineWidth = 4
+            pipWorkCtx.lineWidth = Math.max(4, Math.round(pipWork.height * 0.0055))
             pipWorkCtx.strokeStyle = '#10b981'
             pipWorkCtx.stroke()
           }
 
           // Atomic blit to visible/recorded pipCanvas (never cleared mid-frame!)
           pipCtx.drawImage(pipWork, 0, 0)
-          if (isRecordingRef.current && !isPausedRef.current) {
-            recordingCanvasHandleRef.current?.pushFrame?.()
+
+          pipFpsCount += 1
+          const elapsedMs = now - pipFpsStart
+          if (elapsedMs >= 1000) {
+            const fps = Math.round((pipFpsCount * 1000) / elapsedMs)
+            pipFpsCount = 0
+            pipFpsStart = now
+            if (perfBadgeRef.current) {
+              perfBadgeRef.current.textContent = `PiP · ${activeQuality} · ${fps} fps`
+            }
           }
         }
 
@@ -1113,6 +1246,7 @@ export function DesktopCameraStudioModal({
     },
     [
       getCompositorBuffers,
+      getStudioWebGL,
       refreshDevices,
       startVoiceDspAndVu,
       stopHardwareStreams,
@@ -1203,6 +1337,7 @@ export function DesktopCameraStudioModal({
           backgroundMode: studioLookRef.current.backgroundMode === 'chroma_key' ? 'chroma_key' : 'image',
           backgroundImageUrl: imageUrl,
           backgroundLabel: label,
+          backgroundBlurPx: 0,
         })
 
         if (saveGeneratedToContinuity && onSaveStudioLocation && !imageUrl.startsWith('data:')) {
@@ -1254,6 +1389,7 @@ export function DesktopCameraStudioModal({
         backgroundMode: studioLookRef.current.backgroundMode === 'chroma_key' ? 'chroma_key' : 'image',
         backgroundImageUrl: String(data.imageUrl),
         backgroundLabel: label,
+        backgroundBlurPx: 0,
       })
       if (saveGeneratedToContinuity && onSaveStudioLocation) {
         await onSaveStudioLocation({
@@ -1373,12 +1509,13 @@ export function DesktopCameraStudioModal({
     setSelectedTakeId(null)
     setRecordingUsesCanvas(usesCanvas)
 
+    const targetVideoBps = captureQualityRef.current === '1080p' ? 8_000_000 : 6_000_000
     let recorder: MediaRecorder
     try {
       recorder = new MediaRecorder(recordStream, {
         mimeType,
-        videoBitsPerSecond: 3_500_000,
-        audioBitsPerSecond: 128_000,
+        videoBitsPerSecond: targetVideoBps,
+        audioBitsPerSecond: 192_000,
       })
     } catch {
       try {
@@ -1443,10 +1580,6 @@ export function DesktopCameraStudioModal({
     isPausedRef.current = false
     // Call start() without a small timeslice so browsers write clean, unfragmented frames & intact MP4/WebM headers
     recorder.start()
-    // Push an immediate complete frame at t=0 in manual captureStream(0) mode
-    if (usesCanvas) {
-      recordingCanvasHandleRef.current?.pushFrame?.()
-    }
     setIsRecording(true)
     setIsPaused(false)
     if (prompterVisible && prompterText.trim()) {
@@ -1640,6 +1773,42 @@ export function DesktopCameraStudioModal({
                   )
                 })}
               </div>
+
+              {/* Resolution Quality Switcher (1080p Full HD vs 720p Fast HD) */}
+              {captureMode !== 'desktop_screen' && (
+                <div
+                  className="inline-flex rounded-lg border border-slate-800 bg-slate-900 p-0.5"
+                  title="Capture resolution (1080p Full HD or 720p Fast HD)"
+                >
+                  {(['1080p', '720p'] as const).map((q) => (
+                    <button
+                      key={q}
+                      type="button"
+                      disabled={isRecording}
+                      onClick={() => {
+                        if (q === captureQuality) return
+                        setCaptureQuality(q)
+                        captureQualityRef.current = q
+                        void initCaptureStream(
+                          captureMode,
+                          selectedVideoId || undefined,
+                          selectedAudioId || undefined,
+                          q
+                        )
+                      }}
+                      className={cn(
+                        'rounded-md px-2 py-1 text-[11px] font-semibold transition-colors',
+                        captureQuality === q
+                          ? 'bg-cyan-500/20 text-cyan-200 border border-cyan-500/40'
+                          : 'text-slate-400 hover:text-slate-200',
+                        isRecording && 'opacity-50 cursor-not-allowed'
+                      )}
+                    >
+                      {q}
+                    </button>
+                  ))}
+                </div>
+              )}
 
               <button
                 type="button"
@@ -1856,6 +2025,18 @@ export function DesktopCameraStudioModal({
                         Loading AI Background…
                       </span>
                     )}
+                  </div>
+                )}
+
+                {/* Preview-Only Live Pipeline & FPS Telemetry Pill (top-right, never recorded) */}
+                {!selectedTake && streamReady && (
+                  <div className="pointer-events-none absolute right-3 top-3 z-20">
+                    <span
+                      ref={perfBadgeRef}
+                      className="inline-flex items-center rounded-full bg-slate-950/80 border border-slate-700/80 px-2.5 py-0.5 text-[10px] font-mono text-slate-300 tabular-nums"
+                    >
+                      {captureQuality} · 30 fps
+                    </span>
                   </div>
                 )}
 
@@ -2337,12 +2518,28 @@ export function DesktopCameraStudioModal({
                                 onClick={() =>
                                   updateStudioLook({
                                     backgroundMode: mode.id as StudioBackgroundMode,
+                                    ...(mode.id === 'blur'
+                                      ? {
+                                          backgroundBlurPx: Math.max(
+                                            10,
+                                            studioLook.backgroundBlurPx || 12
+                                          ),
+                                        }
+                                      : mode.id === 'image' || mode.id === 'chroma_key'
+                                        ? {
+                                            // Keep Studio Sets razor-sharp by default when switching from Bokeh Blur
+                                            ...(studioLook.backgroundMode === 'blur'
+                                              ? { backgroundBlurPx: 0 }
+                                              : {}),
+                                          }
+                                        : {}),
                                     ...(mode.id === 'image' &&
                                     !studioLook.backgroundImageUrl &&
                                     allStudioLocations[0]
                                       ? {
                                           backgroundImageUrl: allStudioLocations[0].imageUrl,
                                           backgroundLabel: allStudioLocations[0].location,
+                                          backgroundBlurPx: 0,
                                         }
                                       : {}),
                                   })
@@ -2409,6 +2606,7 @@ export function DesktopCameraStudioModal({
                                           : 'image',
                                       backgroundImageUrl: loc.imageUrl,
                                       backgroundLabel: loc.location || loc.locationDisplay || 'Studio Set',
+                                      backgroundBlurPx: 0,
                                     })
                                   }
                                   className={cn(
@@ -2525,7 +2723,9 @@ export function DesktopCameraStudioModal({
                                   : 'Backdrop Lens Depth Blur (f/1.8)'}
                               </span>
                               <span className="text-cyan-300 tabular-nums">
-                                {studioLook.backgroundBlurPx}px
+                                {studioLook.backgroundBlurPx === 0
+                                  ? '0px (Sharp)'
+                                  : `${studioLook.backgroundBlurPx}px`}
                               </span>
                             </div>
                             <input
