@@ -146,14 +146,14 @@ export function AudiencePathwaysSection() {
           </p>
         </div>
 
-        <div className="mt-9 grid grid-cols-1 gap-6 lg:grid-cols-3">
+        <div className="mt-9 mx-auto max-w-2xl lg:max-w-none grid grid-cols-1 gap-6 lg:grid-cols-3">
           {PATHWAY_CARDS.map((card) => {
             const styles = ACCENT_STYLES[card.accent]
             return (
               <div
                 key={card.id}
                 data-testid={`pathway-card-${card.id}`}
-                className={`relative flex flex-col justify-between rounded-2xl border p-6 transition-all ${styles.card}`}
+                className={`relative flex flex-col justify-between rounded-2xl border p-5 sm:p-6 transition-all ${styles.card}`}
               >
                 <div>
                   <div className="flex flex-wrap items-center justify-between gap-2">
@@ -178,11 +178,11 @@ export function AudiencePathwaysSection() {
                   </p>
 
                   {/* Headline Proof Metric */}
-                  <div className="mt-4 rounded-xl border border-white/10 bg-slate-950/80 px-4 py-3 flex items-baseline justify-between gap-3">
-                    <span className={`text-2xl font-extrabold tabular-nums ${styles.metric}`}>
+                  <div className="mt-4 rounded-xl border border-white/10 bg-slate-950/80 px-3.5 py-3 flex items-baseline justify-between gap-3">
+                    <span className={`shrink-0 whitespace-nowrap text-xl sm:text-2xl font-extrabold tabular-nums ${styles.metric}`}>
                       {money(card.proofMetric)}
                     </span>
-                    <span className="text-right text-[11px] font-medium leading-snug text-slate-300">
+                    <span className="min-w-0 text-right text-[11px] font-medium leading-snug text-slate-300">
                       {money(card.proofLabel)}
                     </span>
                   </div>

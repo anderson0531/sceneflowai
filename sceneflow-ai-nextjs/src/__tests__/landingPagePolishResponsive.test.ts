@@ -233,7 +233,7 @@ describe('Landing Page Polish, Responsive UI & 5-Stage Pipeline', () => {
       '0', '5', '10', '15', '20', '25', '30', '35', '40', '45', '50',
       '55', '60', '65', '70', '75', '80', '85', '90', '95', '100',
     ])
-    const dirs = ['src/components/landing', 'src/app/components']
+    const dirs = ['src/components/landing', 'src/components/marketing', 'src/app/components']
     const badClasses: string[] = []
     for (const dir of dirs) {
       for (const file of readdirSync(join(ROOT, dir))) {

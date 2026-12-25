@@ -1,15 +1,10 @@
 'use client'
 
 import React, { useCallback, useEffect, useRef, useState } from 'react'
-import Link from 'next/link'
 import { motion } from 'framer-motion'
 import { useLocale, useTranslations } from 'next-intl'
-import { ArrowRight, Briefcase, Clapperboard, CreditCard, Loader2, Maximize2, Pause, Play, Tv, Volume2, VolumeX } from 'lucide-react'
+import { ChevronDown, Loader2, Maximize2, Pause, Play, Volume2, VolumeX } from 'lucide-react'
 import { useStudioLandingCopy } from '@/components/landing/useStudioLandingCopy'
-import { getSignupUrlForTier } from '@/lib/billing/checkoutIntent'
-import { isPrelaunchAccessModeEnabled } from '@/lib/billing/prelaunchAccess'
-import { openPrelaunchAccessModal } from '@/components/landing/PrelaunchAccessModal'
-import { localizeUsdText } from '@/lib/i18n/landingCurrency'
 import {
   openTwoModesOnPhoneOrTheater,
   TwoModesTheaterModal,
@@ -51,20 +46,15 @@ const HERO_CATEGORIES: readonly HeroCategoryItem[] = [
 export function ImaginePossibilitiesHero() {
   const locale = useLocale()
   const studioCopy = useStudioLandingCopy()
-  const prelaunchOnly = isPrelaunchAccessModeEnabled()
   const tPossibilities = useTranslations('imaginePossibilities')
   const tHero = useTranslations('hero')
   const tCommon = useTranslations('common')
-  const primaryHeroCtaLabel = prelaunchOnly
-    ? (tHero.has('requestPreLaunchAccess') ? tHero('requestPreLaunchAccess') : 'Request Pre-Launch Access')
-    : localizeUsdText(studioCopy.heroDock.primaryCta, locale)
   const prefersReducedMotion = useReducedMotion()
   const sectionRef = useRef<HTMLElement>(null)
   const videoRef = useRef<HTMLVideoElement>(null)
   const prevSourceKeyRef = useRef<string | null>(null)
   const isReloadingSourceRef = useRef(false)
 
-  const isEnLocale = !locale || locale === 'en'
   const heroEyebrow = tHero.has('eyebrow')
     ? tHero('eyebrow')
     : 'AI FILM & VIDEO PRODUCTION STUDIO · CREATORS & WHITE-LABEL PROVIDERS'
@@ -339,7 +329,7 @@ export function ImaginePossibilitiesHero() {
         ref={sectionRef}
         id={IMAGINE_POSSIBILITIES_SECTION_ID}
         aria-label={headline}
-        className="relative min-h-[100dvh] w-full overflow-hidden bg-gray-950 text-white"
+        className="relative min-h-[88dvh] sm:min-h-[92dvh] w-full overflow-hidden bg-gray-950 text-white"
       >
         {/* Background Video Layer — full-bleed cinematic framing */}
         <div className="absolute inset-x-0 bottom-0 top-14 sm:top-16 overflow-hidden xl:inset-0">
@@ -449,7 +439,7 @@ export function ImaginePossibilitiesHero() {
         )}
 
         {/* Top Bar: Credit-Footprint Pill (left, sm+) + Background Video Controls (right) */}
-        <div className="absolute inset-x-0 top-14 sm:top-16 z-20 flex items-center justify-between bg-gradient-to-b from-black/80 to-transparent px-4 pt-3 pb-8 xl:top-20">
+        <div className="absolute inset-x-0 top-14 sm:top-16 md:top-28 xl:top-20 z-20 flex items-center justify-between bg-gradient-to-b from-black/80 to-transparent px-4 pt-3 pb-8">
           <div className="hidden sm:inline-flex items-center gap-2 rounded-full border border-white/15 bg-black/65 px-3 py-1.5 text-[11px] font-semibold text-cyan-200 backdrop-blur-md">
             <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" aria-hidden />
             <span>
@@ -506,8 +496,8 @@ export function ImaginePossibilitiesHero() {
           </div>
         </div>
 
-        {/* Cinematic Bottom Dock: Category-Defining H1 + Concise Value Prop + 7 Genre Pills + Crisp CTAs */}
-        <div className="relative z-10 flex min-h-[100dvh] flex-col items-center justify-end px-4 pt-28 pb-7 text-center sm:pt-36 sm:pb-16 lg:pt-40">
+        {/* Cinematic Bottom Dock: Category-Defining H1 + Concise Value Prop + 7 Genre Pills + Quiet Flow Cue */}
+        <div className="relative z-10 flex min-h-[88dvh] sm:min-h-[92dvh] flex-col items-center justify-end px-4 pt-28 pb-7 text-center sm:pt-36 sm:pb-10 md:pt-44 xl:pt-36">
           <div className="mx-auto w-full max-w-4xl">
             {heroEyebrow ? (
               <motion.p
@@ -578,103 +568,26 @@ export function ImaginePossibilitiesHero() {
               />
             </div>
 
+            {/* Quiet downward flow cue into the 3 Audience Focus cards */}
             <motion.div
-              className="mx-auto mt-4 sm:mt-5 flex w-full max-w-md flex-col items-stretch justify-center gap-2 sm:max-w-none sm:flex-row sm:items-center sm:gap-3.5"
-              initial={{ opacity: 0, y: prefersReducedMotion ? 0 : 12 }}
-              animate={{ opacity: 1, y: 0 }}
+              className="mt-5 sm:mt-6 flex justify-center"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
               transition={{ duration: prefersReducedMotion ? 0 : 0.7, delay: prefersReducedMotion ? 0 : 0.36 }}
             >
               <button
                 type="button"
-                title={primaryHeroCtaLabel}
-                onClick={() => {
-                  if (prelaunchOnly && openPrelaunchAccessModal({ tier: 'explorer', source: 'hero' })) {
-                    return
-                  }
-                  window.location.href = getSignupUrlForTier('explorer')
-                }}
-                className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl sm:rounded-full bg-gradient-to-r from-cyan-400 via-teal-400 to-cyan-500 px-5 py-2.5 sm:px-6 sm:py-3 text-sm font-semibold text-slate-950 shadow-lg shadow-cyan-500/30 transition-all hover:brightness-110 sm:w-auto sm:text-base cursor-pointer"
-              >
-                <span className="whitespace-normal leading-tight">{primaryHeroCtaLabel}</span>
-                <ArrowRight className="h-4 w-4 shrink-0" aria-hidden />
-              </button>
-              <Link
-                href="/for/vsp"
-                title={isEnLocale ? 'Video Agencies (VSP)' : studioCopy.heroDock.businessCta}
-                className="inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 sm:gap-2 rounded-xl sm:rounded-full border border-emerald-400/55 bg-emerald-950/65 px-4 py-2.5 sm:px-5 sm:py-3 text-sm sm:text-base font-semibold text-white backdrop-blur-md transition-colors hover:border-emerald-300 hover:bg-emerald-900/75 sm:w-auto cursor-pointer"
-              >
-                <Briefcase className="h-4 w-4 shrink-0 text-emerald-300" aria-hidden />
-                <span className="whitespace-normal leading-tight">
-                  {isEnLocale ? 'Video Agencies (VSP)' : studioCopy.heroDock.businessCta}
-                </span>
-              </Link>
-            </motion.div>
-
-            {/* 3-Path Solutions Quick Router */}
-            <motion.div
-              data-testid="hero-solutions-router"
-              className="mx-auto mt-3.5 flex flex-wrap items-center justify-center gap-2"
-              initial={{ opacity: 0, y: prefersReducedMotion ? 0 : 8 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: prefersReducedMotion ? 0 : 0.6, delay: prefersReducedMotion ? 0 : 0.4 }}
-            >
-              <Link
-                href="/for/vsp"
-                className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/40 bg-black/60 px-3 py-1 text-[11px] sm:text-xs font-semibold text-emerald-200 backdrop-blur-md transition-colors hover:border-emerald-300 hover:bg-emerald-950/70 hover:text-white"
-              >
-                <Briefcase className="h-3 w-3 text-emerald-300 shrink-0" aria-hidden />
-                <span>White-Label VSPs</span>
-                <ArrowRight className="h-3 w-3 shrink-0" aria-hidden />
-              </Link>
-              <Link
-                href="/for/creators"
-                className="inline-flex items-center gap-1.5 rounded-full border border-indigo-400/40 bg-black/60 px-3 py-1 text-[11px] sm:text-xs font-semibold text-indigo-200 backdrop-blur-md transition-colors hover:border-indigo-300 hover:bg-indigo-950/70 hover:text-white"
-              >
-                <Tv className="h-3 w-3 text-indigo-300 shrink-0" aria-hidden />
-                <span>Social Creators</span>
-                <ArrowRight className="h-3 w-3 shrink-0" aria-hidden />
-              </Link>
-              <Link
-                href="/for/filmmakers"
-                className="inline-flex items-center gap-1.5 rounded-full border border-amber-400/40 bg-black/60 px-3 py-1 text-[11px] sm:text-xs font-semibold text-amber-200 backdrop-blur-md transition-colors hover:border-amber-300 hover:bg-amber-950/70 hover:text-white"
-              >
-                <Clapperboard className="h-3 w-3 text-amber-300 shrink-0" aria-hidden />
-                <span>Indie Filmmakers</span>
-                <ArrowRight className="h-3 w-3 shrink-0" aria-hidden />
-              </Link>
-            </motion.div>
-
-            <motion.div
-              className="mx-auto mt-3 flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-[11px] sm:text-xs font-medium text-slate-300/90 drop-shadow-[0_2px_8px_rgba(0,0,0,0.95)]"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              transition={{ duration: prefersReducedMotion ? 0 : 0.7, delay: prefersReducedMotion ? 0 : 0.42 }}
-            >
-              <span>
-                {tHero.has('supportingCreditsLine')
-                  ? tHero('supportingCreditsLine')
-                  : 'Pay-as-you-go usage credits · 0% agency rev share · 14 UI languages'}
-              </span>
-              <span aria-hidden className="text-slate-500">·</span>
-              <button
-                type="button"
-                title="Credit Pricing"
+                data-testid="hero-scroll-to-solutions"
                 onClick={() => {
                   const target =
-                    document.getElementById('credit-pricing') ||
-                    document.getElementById('pricing')
+                    document.getElementById('choose-your-path') ||
+                    document.getElementById('what-is-sceneflow')
                   target?.scrollIntoView({ behavior: 'smooth' })
                 }}
-                className="inline-flex items-center gap-1 text-cyan-300 underline-offset-4 hover:text-cyan-200 hover:underline cursor-pointer"
+                className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium text-slate-300/90 transition-colors hover:text-cyan-200 cursor-pointer drop-shadow-[0_2px_8px_rgba(0,0,0,0.95)]"
               >
-                <CreditCard className="h-3 w-3 shrink-0" aria-hidden />
-                <span>
-                  {isEnLocale
-                    ? 'View Credit Pricing'
-                    : tHero.has('pricingShort')
-                      ? tHero('pricingShort')
-                      : 'Pricing'}
-                </span>
+                <span>See who SceneFlow is built for</span>
+                <ChevronDown className="h-4 w-4 text-cyan-300 animate-bounce" aria-hidden />
               </button>
             </motion.div>
           </div>

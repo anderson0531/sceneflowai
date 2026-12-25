@@ -50,7 +50,7 @@ export function SocialCreatorsSolutionPage() {
       {prelaunchOnly ? <PrelaunchAccessModal /> : null}
 
       {/* Focused Social Media Creator Hero */}
-      <section className="relative pt-28 pb-14 sm:pt-32 sm:pb-20 border-b border-white/10 bg-gradient-to-b from-indigo-950/35 via-slate-950 to-slate-950">
+      <section className="relative pt-24 pb-14 md:pt-36 xl:pt-32 sm:pb-20 border-b border-white/10 bg-gradient-to-b from-indigo-950/35 via-slate-950 to-slate-950">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="mx-auto max-w-4xl text-center">
             <div className="inline-flex items-center gap-2 rounded-full border border-indigo-400/40 bg-indigo-500/15 px-4 py-1.5 text-xs font-bold uppercase tracking-[0.16em] text-indigo-200">

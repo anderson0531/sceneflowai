@@ -5,26 +5,21 @@ import { describe, expect, it } from 'vitest'
 const ROOT = process.cwd()
 const readSource = (relPath: string) => readFileSync(join(ROOT, relPath), 'utf8')
 
-describe('Landing Page 4-Act Narrative Flow & Two-Perspective Clarity Architecture', () => {
-  it('follows Hero -> Act 1 (2-Perspective Anchor + 6 Playable Formats, zero White-Label leakage) -> Act 2 (3-Step Flow -> Live Walkthrough -> Blueprint) -> Act 3 (How to Monetize) -> Pricing -> Trust', () => {
+describe('Landing Page 4-Act Narrative Flow & Three-Audience Solution Architecture', () => {
+  it('follows Hero -> Act 1 (3 Audience Focus Cards: VSP, Social Creators, Filmmakers) -> Act 2 (6 Playable Formats) -> Act 3 (How It Works + Walkthrough) -> Pricing -> Trust', () => {
     const landing = readSource('src/app/LandingPageClient.tsx')
 
     const orderedMarkers = [
       '<ImaginePossibilitiesHero />',
       'id="what-is-sceneflow"',
-      '<PerspectiveIdentityStrip',
+      '<AudiencePathwaysSection />',
       '<ProductionExamplesSection />',
       'id="how-it-works"',
       '<HowItWorksThreeStepSection',
       '<SeriesToPromoWalkthroughSection',
-      '<BlueprintStoryboardSpotlight />',
       '<StudioGuidedTourSection />',
       '<SceneProductionLineSection',
       '<KeyFeaturesSection />',
-      '<StudioAcademyGuaranteeStrip />',
-      '<DualTrackGatewayStrip',
-      '<IndieCreatorMonetizationSection />',
-      '<VideoServicesSpotlightSection />',
       '<PricingCredits />',
       '<TrustSafeguardSection />',
     ]
@@ -36,21 +31,22 @@ describe('Landing Page 4-Act Narrative Flow & Two-Perspective Clarity Architectu
       lastIdx = idx
     }
 
-    // Streamlined homepage defaults: deep-dive breakdown collapsed & single active monetization track ('whitelabel' primary B2B VSP track)
-    expect(landing).toContain("useState<MonetizeTrackFilter>('whitelabel')")
+    // Streamlined homepage defaults: deep-dive breakdown collapsed & heavy persona walls offloaded to /for/*
     expect(landing).toContain('useState(false)')
     expect(landing).not.toContain('<ImmersiveTourSpotlightSection')
-    // LongformCinemaCraftShowcase (Memoir + Real Estate Underwriting) belongs in Path 2 White-Label, NOT Act 1
     expect(landing).not.toContain('<LongformCinemaCraftShowcase')
+    expect(landing).not.toContain('<VideoServicesSpotlightSection')
+    expect(landing).not.toContain('<IndieCreatorMonetizationSection')
+    expect(landing).not.toContain('<ForFilmmakersSection')
 
-    // Legacy hash anchors preserved when studio deep-dive or Path 2 are collapsed
+    // Legacy hash anchors preserved cleanly for deep links
     expect(landing).toContain('<span id="studio-tour" />')
     expect(landing).toContain('<span id="scene-production-line" />')
     expect(landing).toContain('<span id="key-features" />')
-    expect(landing).toContain('<span id="longform-differentiation" />')
+    expect(landing).toContain('<span id="white-label-studios" />')
   })
 
-  it('presents a 3-Step Autopilot + Director Control flow, keeps vertical hubs & Longform Craft inside Path 2, and moves 8K 360° orbiter to /for/real-estate', () => {
+  it('presents a 3-Step Autopilot + Director Control flow, keeps vertical hubs & Longform Craft inside VideoServicesSpotlightSection (/for/vsp), and moves 8K 360° orbiter to /for/real-estate', () => {
     const threeStep = readSource('src/components/landing/HowItWorksThreeStepSection.tsx')
     expect(threeStep).toContain('Blueprint & Continuity Lock')
     expect(threeStep).toContain('Automated Scene Production')
@@ -65,10 +61,9 @@ describe('Landing Page 4-Act Narrative Flow & Two-Perspective Clarity Architectu
     expect(vsp).toContain('href="/for/real-estate"')
     expect(vsp).toContain('href="/for/funeral-homes"')
     expect(vsp).toContain('href="/for/indie-studios"')
-    // Non-colliding example client offer ladder ($49 / $129 / $750) firewalled from SaaS ($149 / $599)
-    expect(vsp).toContain("price: '$49'")
-    expect(vsp).toContain("price: '$129'")
-    expect(vsp).toContain("price: '$750'")
+    // Unbundled Operator Pro / Agency Scale economics aligned with $149/$349/$699 packages
+    expect(vsp).toContain('$149')
+    expect(vsp).toContain('$699')
 
     const realEstate = readSource('src/components/marketing/RealEstateVerticalPage.tsx')
     expect(realEstate).toContain('Room360Viewer')
@@ -111,25 +106,27 @@ describe('Landing Page 4-Act Narrative Flow & Two-Perspective Clarity Architectu
     expect(social).toContain('Automated Video Podcast &amp; Visual-Essay Series')
   })
 
-  it('synchronizes Header navigation in exact 5-Act reading order and removes end-customer Immersive Tour from primary Header & Footer', () => {
+  it('synchronizes Header 3-button persona navigation (VSP, Social Creators, Filmmakers) + How It Works + Pricing and wires Footer solution links cleanly', () => {
     const header = readSource('src/app/components/Header.tsx')
     const footer = readSource('src/app/components/Footer.tsx')
 
-    const whatIdx = header.indexOf("scrollToSection('what-is-sceneflow')")
+    const vspIdx = header.indexOf('data-testid="nav-btn-vsp"')
+    const creatorsIdx = header.indexOf('data-testid="nav-btn-creators"')
+    const filmmakersIdx = header.indexOf('data-testid="nav-btn-filmmakers"')
     const howIdx = header.indexOf("scrollToSection('how-it-works')")
-    const monetizeIdx = header.indexOf("scrollToSection('monetize')")
     const pricingIdx = header.indexOf("scrollToSection('credit-pricing')")
-    const trustIdx = header.indexOf("scrollToSection('trust-safety')")
 
-    expect(whatIdx).toBeGreaterThan(-1)
-    expect(howIdx).toBeGreaterThan(whatIdx)
-    expect(monetizeIdx).toBeGreaterThan(howIdx)
-    expect(pricingIdx).toBeGreaterThan(monetizeIdx)
-    expect(trustIdx).toBeGreaterThan(pricingIdx)
+    expect(vspIdx).toBeGreaterThan(-1)
+    expect(creatorsIdx).toBeGreaterThan(vspIdx)
+    expect(filmmakersIdx).toBeGreaterThan(creatorsIdx)
+    expect(howIdx).toBeGreaterThan(filmmakersIdx)
+    expect(pricingIdx).toBeGreaterThan(howIdx)
 
-    expect(header).toContain('/for/real-estate')
     expect(header).not.toContain('Immersive Tour™')
     expect(footer).not.toContain('immersiveTourFull')
+    expect(footer).toContain('/for/vsp')
+    expect(footer).toContain('/for/creators')
+    expect(footer).toContain('/for/filmmakers')
     expect(footer).toContain('/for/real-estate')
   })
 })

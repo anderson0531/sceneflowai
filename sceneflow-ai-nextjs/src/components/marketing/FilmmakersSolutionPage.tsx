@@ -84,7 +84,7 @@ export function FilmmakersSolutionPage() {
       {prelaunchOnly ? <PrelaunchAccessModal /> : null}
 
       {/* Focused Filmmaker Hero */}
-      <section className="relative pt-28 pb-14 sm:pt-32 sm:pb-20 border-b border-white/10 bg-gradient-to-b from-amber-950/30 via-slate-950 to-slate-950">
+      <section className="relative pt-24 pb-14 md:pt-36 xl:pt-32 sm:pb-20 border-b border-white/10 bg-gradient-to-b from-amber-950/30 via-slate-950 to-slate-950">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="mx-auto max-w-4xl text-center">
             <div className="inline-flex items-center gap-2 rounded-full border border-amber-400/40 bg-amber-500/15 px-4 py-1.5 text-xs font-bold uppercase tracking-[0.16em] text-amber-200">
@@ -150,7 +150,7 @@ export function FilmmakersSolutionPage() {
       </section>
 
       {/* 4-Step Hybrid Live-Action + AI Workflow */}
-      <section className="py-14 sm:py-18 border-b border-white/10 bg-slate-950">
+      <section className="py-14 sm:py-20 border-b border-white/10 bg-slate-950">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="mx-auto max-w-3xl text-center mb-10">
             <p className="text-xs font-bold uppercase tracking-[0.18em] text-amber-300">
@@ -223,7 +223,37 @@ export function FilmmakersSolutionPage() {
                 Total Budget: $140K–$310K → $36K–$61K (~75% Reduction)
               </span>
             </div>
-            <div className="overflow-x-auto">
+            {/* Mobile Stacked Comparison Cards (< md) so 75% savings are readable without blind horizontal scroll */}
+            <div className="divide-y divide-white/10 md:hidden" data-testid="filmmaker-cost-cards-mobile">
+              {HYBRID_COST_ROWS.map((row) => (
+                <div key={row.lineItem} className="p-4 space-y-2.5">
+                  <div className="flex items-start justify-between gap-2">
+                    <h4 className="text-sm font-bold text-white leading-snug">{row.lineItem}</h4>
+                    <span className="shrink-0 inline-flex items-center gap-1 rounded-full border border-emerald-400/35 bg-emerald-500/15 px-2 py-0.5 text-[10px] font-bold text-emerald-200">
+                      <CheckCircle2 className="h-3 w-3 shrink-0" aria-hidden />
+                      {row.savings}
+                    </span>
+                  </div>
+                  <div className="grid grid-cols-2 gap-2 text-[11px]">
+                    <div className="rounded-lg border border-white/10 bg-slate-950/70 p-2.5">
+                      <span className="block text-slate-400">Traditional Shoot</span>
+                      <span className="mt-0.5 block font-semibold text-slate-300 tabular-nums">
+                        {money(row.traditional)}
+                      </span>
+                    </div>
+                    <div className="rounded-lg border border-cyan-400/20 bg-cyan-950/20 p-2.5">
+                      <span className="block text-cyan-300/90">SceneFlow Hybrid</span>
+                      <span className="mt-0.5 block font-semibold text-cyan-100 tabular-nums">
+                        {money(row.sceneflow)}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            {/* Desktop & Tablet Comparison Table (md+) */}
+            <div className="hidden md:block overflow-x-auto">
               <table className="w-full min-w-[640px] text-left text-xs sm:text-sm">
                 <thead>
                   <tr className="border-b border-white/10 bg-slate-950/60 text-[11px] uppercase tracking-wider text-slate-400">

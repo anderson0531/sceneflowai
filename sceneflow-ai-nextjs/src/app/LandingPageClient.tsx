@@ -92,7 +92,7 @@ export default function LandingPageClient() {
       {prelaunchOnly ? <PrelaunchAccessModal /> : null}
       {prelaunchOnly ? <ExitIntentPopup /> : null}
 
-      {/* ACT 0 · HERO — Full-Bleed 6-Genre Dubbed Showcase + 3 Audience Quick-Route Pills */}
+      {/* ACT 0 · HERO — Full-Bleed 7-Genre Dubbed Showcase Flowing Directly Into Audience Focus Cards */}
       <ImaginePossibilitiesHero />
 
       {/* ACT 1 · THREE SOLUTIONS GATEWAY — VSP (Primary), Social Creators, Independent Filmmakers */}

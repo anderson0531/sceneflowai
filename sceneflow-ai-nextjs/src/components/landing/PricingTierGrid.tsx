@@ -187,8 +187,8 @@ export function PricingTierGrid({
 
       {/* Two-Track Desktop Header + 5-Column Unbundled Pricing Tier Grid */}
       <div className="space-y-6">
-        <div className="hidden xl:grid xl:grid-cols-5 gap-5">
-          <div className="col-span-3 flex items-center justify-between rounded-xl border border-indigo-500/30 bg-indigo-950/25 px-4 py-2.5">
+        <div className="hidden xl:grid xl:grid-cols-5 gap-4 2xl:gap-5">
+          <div className="col-span-3 flex flex-wrap items-center justify-between gap-1.5 rounded-xl border border-indigo-500/30 bg-indigo-950/25 px-4 py-2.5">
             <span className="text-[11px] font-bold uppercase tracking-[0.16em] text-indigo-300">
               {trX('track1Header', 'Track 1 · 4K Express Creators & Indie Filmmakers')}
             </span>
@@ -196,7 +196,7 @@ export function PricingTierGrid({
               {trX('track1Sub', '$29 PAYG · $29/mo Express (1.40×) · $49/mo Studio (1.35×)')}
             </span>
           </div>
-          <div className="col-span-2 flex items-center justify-between rounded-xl border border-emerald-500/35 bg-emerald-950/25 px-4 py-2.5">
+          <div className="col-span-2 flex flex-wrap items-center justify-between gap-1.5 rounded-xl border border-emerald-500/35 bg-emerald-950/25 px-4 py-2.5">
             <span className="text-[11px] font-bold uppercase tracking-[0.16em] text-emerald-300">
               {trX('track2Header', 'Track 2 · White-Label Video Studios (VSPs)')}
             </span>
@@ -206,7 +206,7 @@ export function PricingTierGrid({
           </div>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-5 gap-5">
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-5 gap-4 2xl:gap-5">
         {basePlans.map((plan, index) => {
           const localizedPlan = rawSubscriptions.find((item) => item?.id === plan.id)
           const planName = localizedPlan?.name || plan.name
@@ -228,7 +228,7 @@ export function PricingTierGrid({
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.4, delay: index * 0.08 }}
               className={cn(
-                'relative rounded-2xl border p-5 pt-6 sm:p-6 sm:pt-7 flex-col',
+                'relative rounded-2xl border p-5 pt-6 sm:p-6 sm:pt-7 xl:p-4 xl:pt-6 2xl:p-6 2xl:pt-7 flex-col',
                 hiddenOnMobile ? 'hidden md:flex' : 'flex',
                 plan.popular
                   ? 'border-emerald-500/50 bg-gradient-to-br from-emerald-950/30 via-gray-900 to-gray-900 shadow-2xl shadow-emerald-500/10'
@@ -297,32 +297,32 @@ export function PricingTierGrid({
                 )}
               </div>
 
-              <div className="grid grid-cols-2 gap-2.5 mb-4 sm:mb-5">
+              <div className="grid grid-cols-2 xl:grid-cols-1 2xl:grid-cols-2 gap-2 2xl:gap-2.5 mb-4 sm:mb-5">
                 <div
                   title={`${isPayg ? trX('creditsPayg', 'Credits (PAYG)') : t('creditsPerMonth')}: ${plan.includedCredits.toLocaleString()}`}
-                  className="p-2.5 rounded-lg bg-gray-800/50 border border-gray-700/50"
+                  className="p-2.5 rounded-lg bg-gray-800/50 border border-gray-700/50 flex flex-col xl:flex-row xl:items-center xl:justify-between 2xl:flex-col 2xl:items-start gap-1"
                 >
-                  <div className="flex items-center gap-1.5 mb-1">
+                  <div className="flex items-center gap-1.5">
                     <Zap className="w-3.5 h-3.5 text-amber-400 shrink-0" />
                     <span className="text-[11px] leading-tight text-gray-400 whitespace-normal break-words">
                       {isPayg ? trX('creditsPayg', 'Credits (PAYG)') : t('creditsPerMonth')}
                     </span>
                   </div>
-                  <div className="text-base font-bold text-white">
+                  <div className="text-base font-bold text-white tabular-nums">
                     {plan.includedCredits.toLocaleString()}
                   </div>
                 </div>
                 <div
                   title={`${t('storage')}: ${plan.storage}`}
-                  className="p-2.5 rounded-lg bg-gray-800/50 border border-gray-700/50"
+                  className="p-2.5 rounded-lg bg-gray-800/50 border border-gray-700/50 flex flex-col xl:flex-row xl:items-center xl:justify-between 2xl:flex-col 2xl:items-start gap-1"
                 >
-                  <div className="flex items-center gap-1.5 mb-1">
+                  <div className="flex items-center gap-1.5">
                     <HardDrive className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
                     <span className="text-[11px] leading-tight text-gray-400 whitespace-normal break-words">
                       {t('storage')}
                     </span>
                   </div>
-                  <div className="text-base font-bold text-white">{plan.storage}</div>
+                  <div className="text-base font-bold text-white tabular-nums">{plan.storage}</div>
                 </div>
               </div>
 

@@ -94,7 +94,7 @@ export function VspSolutionPage() {
       {prelaunchOnly ? <PrelaunchAccessModal /> : null}
 
       {/* Focused VSP Hero */}
-      <section className="relative pt-28 pb-14 sm:pt-32 sm:pb-20 border-b border-white/10 bg-gradient-to-b from-emerald-950/30 via-slate-950 to-slate-950">
+      <section className="relative pt-24 pb-14 md:pt-36 xl:pt-32 sm:pb-20 border-b border-white/10 bg-gradient-to-b from-emerald-950/30 via-slate-950 to-slate-950">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="mx-auto max-w-4xl text-center">
             <div className="inline-flex items-center gap-2 rounded-full border border-emerald-400/40 bg-emerald-500/15 px-4 py-1.5 text-xs font-bold uppercase tracking-[0.16em] text-emerald-200">
@@ -163,7 +163,7 @@ export function VspSolutionPage() {
       </section>
 
       {/* VSP Full-Motion + Express Client Rate Card & Margin Table */}
-      <section className="py-14 sm:py-18 border-b border-white/10 bg-slate-950">
+      <section className="py-14 sm:py-20 border-b border-white/10 bg-slate-950">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="flex flex-wrap items-end justify-between gap-4 mb-6">
             <div>
@@ -183,7 +183,56 @@ export function VspSolutionPage() {
             </Link>
           </div>
 
-          <div className="overflow-x-auto rounded-2xl border border-white/10 bg-slate-900/75">
+          {/* Mobile Stacked Rate Cards (< md) so Net Profit is visible immediately without horizontal scrolling */}
+          <div className="grid grid-cols-1 gap-3 md:hidden" data-testid="vsp-rate-cards-mobile">
+            {VSP_PACKAGES.map((pkg) => (
+              <div
+                key={pkg.name}
+                className={`rounded-2xl border p-4 ${
+                  pkg.highlight
+                    ? 'border-emerald-400/50 bg-emerald-950/35 shadow-lg shadow-emerald-950/30'
+                    : 'border-white/10 bg-slate-900/75'
+                }`}
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <h3 className="text-sm font-bold text-white">{money(pkg.name)}</h3>
+                      {pkg.highlight ? (
+                        <span className="rounded bg-emerald-400 px-1.5 py-0.5 text-[10px] font-extrabold text-slate-950">
+                          Signature
+                        </span>
+                      ) : null}
+                    </div>
+                    <p className="mt-0.5 text-[11px] text-slate-400">{pkg.mode}</p>
+                  </div>
+                  <div className="shrink-0 text-right">
+                    <div className="text-base font-extrabold text-emerald-300 tabular-nums">
+                      {money(pkg.netProfit)}
+                    </div>
+                    <div className="text-[10px] font-medium text-emerald-200/80">{pkg.margin}</div>
+                  </div>
+                </div>
+                <div className="mt-3 grid grid-cols-3 gap-2 border-t border-white/10 pt-2.5 text-[11px]">
+                  <div>
+                    <span className="block text-slate-400">Client Fee</span>
+                    <span className="font-bold text-white tabular-nums">{money(pkg.clientFee)}</span>
+                  </div>
+                  <div>
+                    <span className="block text-slate-400">Compute</span>
+                    <span className="font-mono text-cyan-300 tabular-nums">{money(pkg.compute)}</span>
+                  </div>
+                  <div>
+                    <span className="block text-slate-400">PM Labor</span>
+                    <span className="text-slate-200 tabular-nums">{money(pkg.pmTime)}</span>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {/* Desktop & Tablet Comparison Table (md+) */}
+          <div className="hidden md:block overflow-x-auto rounded-2xl border border-white/10 bg-slate-900/75">
             <table className="w-full min-w-[680px] text-left text-xs sm:text-sm">
               <thead>
                 <tr className="border-b border-white/10 bg-slate-950/90 text-[11px] uppercase tracking-wider text-slate-400">

@@ -9,9 +9,11 @@ import { getSignupUrlForTier } from '@/lib/billing/checkoutIntent'
 import { isPrelaunchAccessModeEnabled } from '@/lib/billing/prelaunchAccess'
 import { openPrelaunchAccessModal } from '@/components/landing/PrelaunchAccessModal'
 import { localizeUsdText } from '@/lib/i18n/landingCurrency'
+import { getLandingLocalePath } from '@/i18n/locale'
 
 export function FinalCTA() {
   const locale = useLocale()
+  const homeHref = getLandingLocalePath(locale)
   const t = useTranslations('finalCta')
   const prelaunchOnly = isPrelaunchAccessModeEnabled()
 
@@ -63,13 +65,18 @@ export function FinalCTA() {
               href="#how-it-works"
               onClick={(e) => {
                 e.preventDefault()
-                if (typeof window !== 'undefined') {
+                if (typeof window === 'undefined') return
+                const target = document.getElementById('how-it-works')
+                if (target) {
                   window.history.replaceState(null, '', '#how-it-works')
                   window.dispatchEvent(new HashChangeEvent('hashchange'))
+                  requestAnimationFrame(() => {
+                    target.scrollIntoView({ behavior: 'smooth' })
+                  })
+                  return
                 }
-                requestAnimationFrame(() => {
-                  document.getElementById('how-it-works')?.scrollIntoView({ behavior: 'smooth' })
-                })
+                const base = homeHref === '/' ? '' : homeHref
+                window.location.href = `${base}/#how-it-works`
               }}
               className="inline-flex items-center justify-center w-full sm:w-auto rounded-xl border border-purple-500/40 px-8 py-3.5 text-base font-semibold text-purple-200 hover:bg-purple-500/10 transition-colors cursor-pointer"
             >

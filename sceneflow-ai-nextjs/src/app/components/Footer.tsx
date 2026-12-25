@@ -15,8 +15,8 @@ import {
 export function Footer() {
   const t = useTranslations('footer')
   const tNav = useTranslations('nav')
-  const tFilmmakers = useTranslations('forFilmmakers')
   const locale = useLocale()
+  const homeHref = getLandingLocalePath(locale)
 
   const trNav = (key: string, fallback: string) => (tNav.has(key) ? tNav(key) : fallback)
   const footerLinks = {
@@ -27,15 +27,20 @@ export function Footer() {
       { name: trNav('creditPricing', t('links.pricing')), href: '#credit-pricing' },
     ],
     resources: [
-      { name: trNav('howToMonetize', 'How to Monetize'), href: '#monetize' },
       {
-        name: trNav('whiteLabelStudios', trNav('videoServices', 'White-Label Studios')),
-        href: '#white-label-studios',
+        name: trNav('vspSolutionNav', 'Video Agencies (VSP)'),
+        href: '/for/vsp',
+      },
+      {
+        name: trNav('creatorsSolutionNav', 'Social Creators'),
+        href: '/for/creators',
+      },
+      {
+        name: trNav('filmmakersSolutionNav', 'Independent Filmmakers'),
+        href: '/for/filmmakers',
       },
       { name: trNav('realEstate360Sub', 'Real Estate 360° & Living Tours'), href: '/for/real-estate' },
       { name: trNav('footerLiveCondoTour', 'Live 360° Property Tour Demo'), href: '/tour/condo' },
-      { name: trNav('footerSocialSmartTv', 'Creators · Films, Series & Podcasts'), href: '#indie-creator-monetization' },
-      { name: tFilmmakers('badge'), href: '#for-filmmakers' },
       { name: tNav('trustSafety'), href: '#trust-safety' },
     ],
     legal: [
@@ -58,16 +63,18 @@ export function Footer() {
   ]
 
   const scrollToSection = (sectionId: string) => {
-    if (typeof window !== 'undefined') {
+    if (typeof window === 'undefined') return
+    const element = document.getElementById(sectionId)
+    if (element) {
       window.history.replaceState(null, '', `#${sectionId}`)
       window.dispatchEvent(new HashChangeEvent('hashchange'))
-    }
-    requestAnimationFrame(() => {
-      const element = document.getElementById(sectionId)
-      if (element) {
+      requestAnimationFrame(() => {
         element.scrollIntoView({ behavior: 'smooth' })
-      }
-    })
+      })
+      return
+    }
+    const base = homeHref === '/' ? '' : homeHref
+    window.location.href = `${base}/#${sectionId}`
   }
 
   return (
