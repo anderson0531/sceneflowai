@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "generatedAt": "2026-12-25T10:37:12.694Z",
+  "generatedAt": "2026-12-25T11:01:58.134Z",
   "surfaces": {
     "common": {
       "actions.save": "1509f561f2416598",
@@ -288,7 +288,7 @@
       "quickStart.byokTitle": "c527e7588f25cf6d",
       "quickStart.byokDesc": "89e22373c5f26d93",
       "quickStart.academyTitle": "6c11a9eaa78d3cc3",
-      "quickStart.academyDesc": "fb0c0c244384228e",
+      "quickStart.academyDesc": "ce0cb8fc761b8382",
       "quickStart.creatorMode": "88447b83090cded5",
       "quickStart.studioMode": "edddcd07902d58a8",
       "quickStart.clientProjectsTitle": "e5101cda928eeccd",

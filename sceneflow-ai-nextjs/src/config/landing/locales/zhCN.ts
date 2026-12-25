@@ -675,10 +675,10 @@ export const STUDIO_LANDING_COPY_ZH_CN = {
       {
         id: 'producer-ops-academy',
         tabLabel: '经纪人中心、客户运营与学院',
-        badge: 'Agency OS · 多 PM RBAC · Studio Academy 与 AI 助手',
+        badge: 'Agency OS · 多 PM RBAC · Studio Academy 与智能对话助手',
         headline: '白标运营、客户 CRM、隔离金库与 SceneFlow Studio Academy',
         description:
-          '涵盖代理机构与制作团队在内容生成之外所需的一切：制片人与团队工作台、客户与代理机构运营（CRM、SLA 看板、漏斗与资产库清理）、去除 EXIF 的连贯性隔离库、BYOK 与移动端配套应用，以及配备 AI 帮助助手、可视化界面导览图、VSP 实战剧本和统一积分计算器的 SceneFlow Studio Academy。',
+          '涵盖代理机构与制作团队在内容生成之外所需的一切：制片人与团队工作台、客户与代理机构运营（CRM、SLA 看板、漏斗与资产库清理）、去除 EXIF 的连贯性隔离库、BYOK 与移动端配套应用，以及配备解答操作与制片策略的智能对话助手、可视化界面导览图、VSP 实战剧本和统一积分计算器的 SceneFlow Studio Academy。',
         featureIcons: [
           'producerStudio',
           'clientOps',
@@ -764,11 +764,11 @@ export const STUDIO_LANDING_COPY_ZH_CN = {
   },
   academyStrip: {
     badge: '零学习门槛 · SceneFlow Studio Academy',
-    title: '借助 AI 帮助助手、可视化界面导览图与互动指南，轻松掌握每个工作流。',
+    title: '借助智能对话助手、可视化界面导览图与互动指南，轻松掌握每个工作流。',
     subtitle:
-      '随时向 Studio AI 帮助助手提问（2 积分/次）或免费检索 13 篇参考指南，浏览带编号标注的可视化界面导览图与 7 语言房间视频导览，完成 6 门互动教程，一键启动创作者与白标 VSP 实战剧本，并在统一积分与 360° 房产导览计算器中测算预算——或在任意工作区按 ? 获取上下文帮助。',
+      '向智能对话助手随时咨询任何平台或制片问题——从分步操作指南到整体制片策略——还可检索 13 篇参考指南，浏览带编号标注的可视化界面导览图与 7 语言房间视频导览，完成 6 门互动教程，一键启动创作者与白标 VSP 实战剧本，并在统一积分与 360° 房产导览计算器中测算预算。',
     pills: [
-      'AI 帮助助手（2 积分）与免费即时指南',
+      '解答任何平台或制片问题的智能对话助手',
       '6 门互动教程与可视化界面导览图',
       '创作者/VSP 实战剧本与积分计算器',
     ],

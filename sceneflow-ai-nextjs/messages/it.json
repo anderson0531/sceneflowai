@@ -1323,17 +1323,17 @@
   },
   "studioAcademy": {
     "eyebrow": "SceneFlow Studio Academy",
-    "title": "Padroneggia ogni flusso con Aiuto IA, Mappe Visive Schermata e guide interattive.",
-    "subtitle": "Mai più bloccato davanti a uno schermo vuoto o a indovinare i costi dei crediti. Chiedi all’Assistente IA dello Studio (2 cr/domanda) o cerca gratis in 13 guide, esplora le Mappe Visive Schermata con tour in 7 lingue, completa 6 tutorial interattivi, avvia i Playbook Creator e VSP White-Label e modella i budget nel Calcolatore Unificato Crediti e Tour 360°.",
+    "title": "Padroneggia ogni flusso con Assistente Chat Intelligente, Mappe Visive Schermata e guide interattive.",
+    "subtitle": "Mai più bloccato davanti a uno schermo vuoto. Chiedi all’Assistente Chat Intelligente qualsiasi domanda sulla piattaforma o sulla produzione—dal come fare alla strategia di produzione—cerca in 13 guide, esplora le Mappe Visive Schermata con tour in 7 lingue, completa 6 tutorial interattivi, avvia i Playbook Creator e VSP White-Label e modella i budget nel Calcolatore Unificato Crediti e Tour 360°.",
     "showDetail": "Mostra maggiori dettagli",
     "hideDetail": "Nascondi dettagli",
     "drawerBadge": "Studio Academy in 5 Schede · Aiuto Contestuale ? in Ogni Sala",
-    "drawerTitle": "Assistente IA, 6 Tutorial Interattivi, Mappe Visive Schermata, Playbook VSP e Calcolatore Crediti",
+    "drawerTitle": "Assistente Chat Intelligente, 6 Tutorial Interattivi, Mappe Visive Schermata, Playbook VSP e Calcolatore Crediti",
     "cards": [
       {
-        "badge": "Chat IA (2 cr) · Guide Istantanee (Gratis)",
-        "title": "Assistente IA Intelligente e Guide di Riferimento",
-        "description": "Fai domande multi-turno basate su documentazione SceneFlow aggiornata, piani, strumenti VSP e flussi a 2 crediti—oppure cerca gratis in 13 guide e FAQ."
+        "badge": "Dal Come Fare alla Strategia di Produzione",
+        "title": "Assistente Chat Intelligente per Qualsiasi Domanda su Piattaforma o Produzione",
+        "description": "Conversazioni multi-turno basate sui flussi SceneFlow, piani, strumenti VSP e strategia di produzione—dai passaggi rapidi al ritmo e ai budget ibridi—più 13 guide e FAQ consultabili."
       },
       {
         "badge": "6 Tutorial Interattivi Aggiornati",
@@ -1508,9 +1508,9 @@
     "scriptBlocks": [
       {
         "block": "Blocco 01 (0:00–0:10)",
-        "title": "Mappe Visive e Assistente IA",
+        "title": "Mappe Visive e Assistente Chat Intelligente",
         "syncLine": "ANA (inquadrata): \"Non hai bisogno di una scuola di cinema quando lo studio ti guida in ogni fase.\"",
-        "narration": "Premi il punto interrogativo su qualsiasi schermata per aprire una Mappa Visiva del tuo spazio—oppure chiedi qualsiasi dettaglio all’Assistente IA dello Studio.",
+        "narration": "Premi il punto interrogativo su qualsiasi schermata per aprire una Mappa Visiva del tuo spazio—oppure fai all’Assistente Chat Intelligente qualsiasi domanda su piattaforma o produzione.",
         "visual": "Piano medio di Ana (CHAR_ANA, giacca da campo color oliva su dolcevita color ardesia) in uno studio dall'atmosfera calda, accanto a un ologramma traslucido che mostra indicatori numerati luminescenti color ciano, collegati a fotogrammi di storyboard e forme d'onda."
       },
       {
@@ -2295,9 +2295,9 @@
         {
           "id": "producer-ops-academy",
           "tabLabel": "Producer Hub, Client Ops e Academy",
-          "badge": "Agency OS · RBAC multi-PM · Studio Academy e Aiuto IA",
+          "badge": "Agency OS · RBAC multi-PM · Studio Academy e Chat Intelligente",
           "headline": "Operatività White-Label, CRM Clienti, Quarantine Vault e Studio Academy",
-          "description": "Tutto ciò che serve ad agenzie e team di produzione oltre la generazione: Studio Producer & Team, Clienti e Agency Ops (CRM, Kanban SLA, Funnel e gestione Vault), Continuity Quarantine con rimozione EXIF, BYOK + app mobile companion e SceneFlow Studio Academy con Assistente IA, Mappe Visive Schermata, Playbook VSP e Calcolatore Crediti.",
+          "description": "Tutto ciò che serve ad agenzie e team di produzione oltre la generazione: Studio Producer & Team, Clienti e Agency Ops (CRM, Kanban SLA, Funnel e gestione Vault), Continuity Quarantine con rimozione EXIF, BYOK + app mobile companion e SceneFlow Studio Academy con Assistente Chat Intelligente per guide pratiche e strategia di produzione, Mappe Visive Schermata, Playbook VSP e Calcolatore Crediti.",
           "featureIcons": [
             "producerStudio",
             "clientOps",
@@ -2378,10 +2378,10 @@
     },
     "academyStrip": {
       "badge": "Curva di Apprendimento Zero · SceneFlow Studio Academy",
-      "title": "Padroneggia Ogni Flusso con Aiuto IA, Mappe Visive Schermata e Guide Interattive.",
-      "subtitle": "Ottieni risposte immediate dall’Assistente IA dello Studio (2 cr/domanda) o cerca gratis in 13 guide, esplora le Mappe Visive Schermata con tour in 7 lingue, completa 6 tutorial interattivi, avvia i Playbook Creator e VSP White-Label e calcola i budget nel Calcolatore Unificato Crediti e Tour 360°—oppure premi ? in qualsiasi sala per l’aiuto contestuale.",
+      "title": "Padroneggia Ogni Flusso con Assistente Chat Intelligente, Mappe Visive e Guide Interattive.",
+      "subtitle": "Fai all’Assistente Chat Intelligente qualsiasi domanda sulla piattaforma o sulla produzione—dalle istruzioni passo-passo alla strategia produttiva—cerca in 13 guide, esplora le Mappe Visive Schermata con tour in 7 lingue, completa 6 tutorial interattivi, avvia i Playbook Creator e VSP White-Label e calcola i budget nel Calcolatore Unificato Crediti e Tour 360°.",
       "pills": [
-        "Assistente IA (2 cr) e Guide Istantanee Gratis",
+        "Assistente Chat Intelligente per qualsiasi domanda su piattaforma o produzione",
         "6 Tutorial Interattivi e Mappe Visive",
         "Playbook Creator/VSP e Calcolatore Crediti"
       ],

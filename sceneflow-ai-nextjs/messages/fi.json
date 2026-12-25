@@ -3752,17 +3752,17 @@
   },
   "studioAcademy": {
     "eyebrow": "SceneFlow Studio Academy",
-    "title": "Master every workflow with AI Help, Visual Screen Maps & interactive guides.",
-    "subtitle": "Never stare at a blank workspace or guess credit costs. Ask the Studio AI Help Assistant (2 cr/question) or browse free searchable docs, explore Visual Screen Maps and 7-language room tours, complete 6 interactive tutorials, launch Creator & White-Label VSP Playbooks, and model budgets in the Unified Credit & 360° Tour Calculator.",
+    "title": "Master every workflow with an Intelligent Chat Assistant, Visual Screen Maps & interactive guides.",
+    "subtitle": "Never stare at a blank workspace or guess your next step. Ask the Intelligent Chat Assistant any platform or production question—from how-to guidance to production strategy—plus search 13 reference guides, explore Visual Screen Maps and 7-language room tours, complete 6 interactive tutorials, launch Creator & White-Label VSP Playbooks, and model budgets in the Unified Credit & 360° Tour Calculator.",
     "showDetail": "Show more detail",
     "hideDetail": "Hide detail",
     "drawerBadge": "Streamlined 5-Tab Studio Academy · Contextual ? Room Help",
-    "drawerTitle": "AI Help Assistant, 6 Interactive Tutorials, Visual Screen Maps, VSP Playbooks & Credit Calculator",
+    "drawerTitle": "Intelligent Chat Assistant, 6 Interactive Tutorials, Visual Screen Maps, VSP Playbooks & Credit Calculator",
     "cards": [
       {
-        "badge": "AI Chat (2 cr) · Instant Docs (Free)",
-        "title": "Intelligent AI Help Assistant & Reference Guides",
-        "description": "Ask multi-turn questions grounded in live SceneFlow docs, pricing, VSP tools, and workflows for 2 credits—or search 13 guides and FAQs for free."
+        "badge": "How-To to Production Strategy",
+        "title": "Intelligent Chat Assistant for Any Platform or Production Question",
+        "description": "Ask multi-turn questions grounded in live SceneFlow workflows, pricing, VSP tools, and production strategy—from quick how-to steps to pacing and hybrid budgets—plus search 13 guides and FAQs."
       },
       {
         "badge": "6 Updated Interactive Tutorials",
@@ -3937,9 +3937,9 @@
     "scriptBlocks": [
       {
         "block": "Block 01 (0:00–0:10)",
-        "title": "Visual Screen Maps & AI Help Assistant",
+        "title": "Visual Screen Maps & Intelligent Chat Assistant",
         "syncLine": "ANA (on camera): \"You don't need film school when the studio guides every step.\"",
-        "narration": "Press question mark on any screen to open a Visual Screen Map of your workspace—or ask the Studio AI Help Assistant any workflow question.",
+        "narration": "Press question mark on any screen to open a Visual Screen Map of your workspace—or ask the Intelligent Chat Assistant any platform or production question.",
         "visual": "Medium shot of Ana (CHAR_ANA, olive field jacket over slate turtleneck) in the warm studio beside a translucent hologram showing glowing cyan numbered callout pins connected to storyboard frames and waveforms."
       },
       {
@@ -4711,10 +4711,10 @@
     },
     "academyStrip": {
       "badge": "Zero Learning Curve · SceneFlow Studio Academy",
-      "title": "Master Every Workflow with AI Help, Visual Screen Maps & Interactive Guides.",
-      "subtitle": "Get instant answers from the Studio AI Help Assistant (2 cr/question) or free searchable docs, explore numbered Visual Screen Maps and 7-language room tours, complete 6 interactive tutorials, launch Creator & White-Label VSP Playbooks, and model budgets in the Unified Credit & 360° Tour Calculator—or press ? inside any room for contextual help.",
+      "title": "Master Every Workflow with an Intelligent Chat Assistant, Visual Screen Maps & Interactive Guides.",
+      "subtitle": "Ask the Intelligent Chat Assistant any platform or production question—from step-by-step how-to help to production strategy—plus search 13 guides, explore numbered Visual Screen Maps and 7-language room tours, complete 6 interactive tutorials, launch Creator & White-Label VSP Playbooks, and model budgets in the Unified Credit & 360° Tour Calculator.",
       "pills": [
-        "AI Help Assistant (2 cr) & Free Instant Guides",
+        "Intelligent Chat Assistant for any platform or production question",
         "6 Interactive Tutorials & Visual Screen Maps",
         "Creator/VSP Playbooks & Credit Calculator"
       ],

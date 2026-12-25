@@ -686,10 +686,10 @@ export const STUDIO_LANDING_COPY_IT: StudioLandingCopy = {
       {
         id: 'producer-ops-academy',
         tabLabel: 'Producer Hub, Client Ops e Academy',
-        badge: 'Agency OS · RBAC multi-PM · Studio Academy e Aiuto IA',
+        badge: 'Agency OS · RBAC multi-PM · Studio Academy e Chat Intelligente',
         headline: 'Operatività White-Label, CRM Clienti, Quarantine Vault e Studio Academy',
         description:
-          'Tutto ciò che serve ad agenzie e team di produzione oltre la generazione: Studio Producer & Team, Clienti e Agency Ops (CRM, Kanban SLA, Funnel e gestione Vault), Continuity Quarantine con rimozione EXIF, BYOK + app mobile companion e SceneFlow Studio Academy con Assistente IA, Mappe Visive Schermata, Playbook VSP e Calcolatore Crediti.',
+          'Tutto ciò che serve ad agenzie e team di produzione oltre la generazione: Studio Producer & Team, Clienti e Agency Ops (CRM, Kanban SLA, Funnel e gestione Vault), Continuity Quarantine con rimozione EXIF, BYOK + app mobile companion e SceneFlow Studio Academy con Assistente Chat Intelligente per guide pratiche e strategia di produzione, Mappe Visive Schermata, Playbook VSP e Calcolatore Crediti.',
         featureIcons: [
           'producerStudio',
           'clientOps',
@@ -776,11 +776,11 @@ export const STUDIO_LANDING_COPY_IT: StudioLandingCopy = {
   },
   academyStrip: {
     badge: 'Curva di Apprendimento Zero · SceneFlow Studio Academy',
-    title: 'Padroneggia Ogni Flusso con Aiuto IA, Mappe Visive Schermata e Guide Interattive.',
+    title: 'Padroneggia Ogni Flusso con Assistente Chat Intelligente, Mappe Visive e Guide Interattive.',
     subtitle:
-      'Ottieni risposte immediate dall’Assistente IA dello Studio (2 cr/domanda) o cerca gratis in 13 guide, esplora le Mappe Visive Schermata con tour in 7 lingue, completa 6 tutorial interattivi, avvia i Playbook Creator e VSP White-Label e calcola i budget nel Calcolatore Unificato Crediti e Tour 360°—oppure premi ? in qualsiasi sala per l’aiuto contestuale.',
+      'Fai all’Assistente Chat Intelligente qualsiasi domanda sulla piattaforma o sulla produzione—dalle istruzioni passo-passo alla strategia produttiva—cerca in 13 guide, esplora le Mappe Visive Schermata con tour in 7 lingue, completa 6 tutorial interattivi, avvia i Playbook Creator e VSP White-Label e calcola i budget nel Calcolatore Unificato Crediti e Tour 360°.',
     pills: [
-      'Assistente IA (2 cr) e Guide Istantanee Gratis',
+      'Assistente Chat Intelligente per qualsiasi domanda su piattaforma o produzione',
       '6 Tutorial Interattivi e Mappe Visive',
       'Playbook Creator/VSP e Calcolatore Crediti',
     ],

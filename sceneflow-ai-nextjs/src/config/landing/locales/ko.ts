@@ -686,10 +686,10 @@ export const STUDIO_LANDING_COPY_KO: StudioLandingCopy = {
       {
         id: 'producer-ops-academy',
         tabLabel: '프로듀서 허브, 클라이언트 운영 및 아카데미',
-        badge: 'Agency OS · 멀티 PM RBAC · Studio Academy 및 AI 헬프',
+        badge: 'Agency OS · 멀티 PM RBAC · Studio Academy 및 지능형 채팅',
         headline: '화이트라벨 운영, 고객 CRM, 격리 볼트 및 SceneFlow Studio Academy',
         description:
-          '영상 생성을 넘어 에이전시와 제작 팀이 필요로 하는 모든 운영 기능: 프로듀서 및 팀 스튜디오, 고객 및 에이전시 운영(CRM, SLA 칸반, 퍼널 및 볼트 정리), EXIF 제거 연속성 격리 보관함, BYOK + 모바일 컴패니언, 그리고 AI 헬프 어시스턴트, 비주얼 화면 맵, VSP 플레이북, 통합 크레딧 계산기를 갖춘 SceneFlow Studio Academy.',
+          '영상 생성을 넘어 에이전시와 제작 팀이 필요로 하는 모든 운영 기능: 프로듀서 및 팀 스튜디오, 고객 및 에이전시 운영(CRM, SLA 칸반, 퍼널 및 볼트 정리), EXIF 제거 연속성 격리 보관함, BYOK + 모바일 컴패니언, 그리고 사용법부터 제작 전략까지 답하는 지능형 채팅 어시스턴트, 비주얼 화면 맵, VSP 플레이북, 통합 크레딧 계산기를 갖춘 SceneFlow Studio Academy.',
         featureIcons: [
           'producerStudio',
           'clientOps',
@@ -775,11 +775,11 @@ export const STUDIO_LANDING_COPY_KO: StudioLandingCopy = {
   },
   academyStrip: {
     badge: '러닝 커브 제로 · SceneFlow Studio Academy',
-    title: 'AI 헬프 어시스턴트, 비주얼 화면 맵과 인터랙티브 가이드로 모든 워크플로를 마스터하세요.',
+    title: '지능형 채팅 어시스턴트, 비주얼 화면 맵과 인터랙티브 가이드로 모든 워크플로를 마스터하세요.',
     subtitle:
-      'Studio AI 헬프 어시스턴트(질문당 2 크레딧)에게 즉시 질문하거나 13개 무료 가이드를 검색하고, 번호가 매겨진 비주얼 화면 맵과 7개 언어 룸 투어, 6개 실습 튜토리얼, 크리에이터 및 화이트라벨 VSP 플레이북, 통합 크레딧·360° 투어 계산기를 활용하세요. 어느 화면에서나 ? 키로 상황별 도움말을 열 수 있습니다.',
+      '단계별 사용법부터 제작 전략까지 플랫폼이나 제작에 관한 모든 질문을 지능형 채팅 어시스턴트에게 물어보세요. 13개 검색 가이드, 번호가 매겨진 비주얼 화면 맵과 7개 언어 룸 투어, 6개 실습 튜토리얼, 크리에이터 및 화이트라벨 VSP 플레이북, 통합 크레딧·360° 투어 계산기까지 한곳에서 제공합니다.',
     pills: [
-      'AI 헬프 어시스턴트(2 cr) 및 무료 즉시 가이드',
+      '모든 플랫폼 및 제작 질문에 답하는 지능형 채팅 어시스턴트',
       '6개 실습 튜토리얼 및 비주얼 화면 맵',
       '크리에이터/VSP 플레이북 및 통합 크레딧 계산기',
     ],

@@ -712,10 +712,10 @@ export const WORLD_CLASS_LANDING_COPY: StudioLandingCopy = {
       {
         id: 'producer-ops-academy',
         tabLabel: 'Producer Hub, Client Ops & Academy',
-        badge: 'Agency OS · Multi-PM RBAC · Studio Academy & AI Help',
+        badge: 'Agency OS · Multi-PM RBAC · Studio Academy & Intelligent Chat',
         headline: 'White-Label Operations, Client CRM, Quarantine Vault & Studio Academy',
         description:
-          'Everything agencies and production teams need beyond generation: Producer & Team Studio, Clients & Agency Ops (CRM, SLA Kanban, Blueprint Funnel & Vault Hygiene), EXIF-stripped Continuity Quarantine, BYOK + Mobile Companion, and SceneFlow Studio Academy with an AI Help Assistant, Visual Screen Maps, VSP Playbooks & Credit Calculator.',
+          'Everything agencies and production teams need beyond generation: Producer & Team Studio, Clients & Agency Ops (CRM, SLA Kanban, Blueprint Funnel & Vault Hygiene), EXIF-stripped Continuity Quarantine, BYOK + Mobile Companion, and SceneFlow Studio Academy with an Intelligent Chat Assistant for how-to and production strategy, Visual Screen Maps, VSP Playbooks & Credit Calculator.',
         featureIcons: [
           'producerStudio',
           'clientOps',
@@ -801,11 +801,11 @@ export const WORLD_CLASS_LANDING_COPY: StudioLandingCopy = {
   },
   academyStrip: {
     badge: 'Zero Learning Curve · SceneFlow Studio Academy',
-    title: 'Master Every Workflow with AI Help, Visual Screen Maps & Interactive Guides.',
+    title: 'Master Every Workflow with an Intelligent Chat Assistant, Visual Screen Maps & Interactive Guides.',
     subtitle:
-      'Get instant answers from the Studio AI Help Assistant (2 cr/question) or free searchable docs, explore numbered Visual Screen Maps and 7-language room tours, complete 6 interactive tutorials, launch Creator & White-Label VSP Playbooks, and model budgets in the Unified Credit & 360° Tour Calculator—or press ? inside any room for contextual help.',
+      'Ask the Intelligent Chat Assistant any platform or production question—from step-by-step how-to help to production strategy—plus search 13 guides, explore numbered Visual Screen Maps and 7-language room tours, complete 6 interactive tutorials, launch Creator & White-Label VSP Playbooks, and model budgets in the Unified Credit & 360° Tour Calculator.',
     pills: [
-      'AI Help Assistant (2 cr) & Free Instant Guides',
+      'Intelligent Chat Assistant for any platform or production question',
       '6 Interactive Tutorials & Visual Screen Maps',
       'Creator/VSP Playbooks & Credit Calculator',
     ],

@@ -686,10 +686,10 @@ export const STUDIO_LANDING_COPY_FR: StudioLandingCopy = {
       {
         id: 'producer-ops-academy',
         tabLabel: 'Plateforme des producteurs, Opérations clients et Académie',
-        badge: 'Agency OS · RBAC multi-PM · Studio Academy & Aide IA',
+        badge: 'Agency OS · RBAC multi-PM · Studio Academy & Chat Intelligent',
         headline: 'Opérations Marque Blanche, CRM Client, Coffre de Quarantaine & Studio Academy',
         description:
-          'Tout ce dont les agences et équipes de production ont besoin au-delà de la génération : Studio Producteurs & Équipes, Clients & Opérations d’Agence (CRM, Kanban SLA, tunnel et hygiène du coffre), quarantaine de continuité sans EXIF, BYOK + compagnon mobile, et SceneFlow Studio Academy avec Assistant d’Aide IA, Cartes Visuelles d’Écran, Playbooks VSP et Calculateur de Crédits.',
+          'Tout ce dont les agences et équipes de production ont besoin au-delà de la génération : Studio Producteurs & Équipes, Clients & Opérations d’Agence (CRM, Kanban SLA, tunnel et hygiène du coffre), quarantaine de continuité sans EXIF, BYOK + compagnon mobile, et SceneFlow Studio Academy avec un Assistant de Chat Intelligent pour le pas-à-pas et la stratégie de production, Cartes Visuelles d’Écran, Playbooks VSP et Calculateur de Crédits.',
         featureIcons: [
           'producerStudio',
           'clientOps',
@@ -776,11 +776,11 @@ export const STUDIO_LANDING_COPY_FR: StudioLandingCopy = {
   },
   academyStrip: {
     badge: 'Courbe d’Apprentissage Zéro · SceneFlow Studio Academy',
-    title: 'Maîtrisez Chaque Flux avec l’Aide IA, les Cartes Visuelles et les Guides Interactifs.',
+    title: 'Maîtrisez Chaque Flux avec un Assistant de Chat Intelligent, Cartes Visuelles & Guides.',
     subtitle:
-      'Obtenez des réponses instantanées de l’Assistant d’Aide IA (2 cr/question) ou recherchez gratuitement dans 13 guides, explorez les Cartes Visuelles d’Écran avec visites en 7 langues, suivez 6 tutoriels interactifs, lancez les Playbooks Créateurs & VSP Marque Blanche et estimez vos budgets dans le Calculateur Unifié de Crédits & Visites 360°—ou appuyez sur ? dans n’importe quelle salle pour une aide contextuelle.',
+      'Posez à l’Assistant de Chat Intelligent toute question sur la plateforme ou la production—du guide pratique étape par étape à la stratégie de production—parcourez 13 guides, explorez les Cartes Visuelles d’Écran avec visites en 7 langues, suivez 6 tutoriels interactifs, lancez les Playbooks Créateurs & VSP Marque Blanche et estimez vos budgets dans le Calculateur Unifié de Crédits & Visites 360°.',
     pills: [
-      'Assistant d’Aide IA (2 cr) & Guides Gratuits',
+      'Assistant de Chat Intelligent pour toute question plateforme ou production',
       '6 Tutoriels Interactifs & Cartes Visuelles',
       'Playbooks Créateur/VSP & Calculateur de Crédits',
     ],

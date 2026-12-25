@@ -1323,17 +1323,17 @@
   },
   "studioAcademy": {
     "eyebrow": "SceneFlow Studio Academy",
-    "title": "Meistern Sie jeden Workflow mit KI-Hilfe, Visual Screen Maps & interaktiven Guides.",
-    "subtitle": "Nie wieder ratlos vor einem leeren Arbeitsbereich oder unklaren Kreditkosten. Fragen Sie den Studio KI-Hilfeassistenten (2 Cr/Frage) oder durchsuchen Sie 13 Guides kostenlos, erkunden Sie Visual Screen Maps mit 7-Sprachen-Raumtouren, absolvieren Sie 6 interaktive Tutorials, starten Sie Creator- & White-Label-VSP-Playbooks und kalkulieren Sie Budgets im einheitlichen Kredit- & 360°-Tour-Rechner.",
+    "title": "Meistern Sie jeden Workflow mit Intelligentem Chat-Assistenten, Visual Screen Maps & interaktiven Guides.",
+    "subtitle": "Nie wieder ratlos vor einem leeren Arbeitsbereich. Stellen Sie dem Intelligenten Chat-Assistenten jede Plattform- oder Produktionsfrage—von Anleitungen bis zur Produktionsstrategie—durchsuchen Sie 13 Guides, erkunden Sie Visual Screen Maps mit 7-Sprachen-Raumtouren, absolvieren Sie 6 interaktive Tutorials, starten Sie Creator- & White-Label-VSP-Playbooks und kalkulieren Sie Budgets im einheitlichen Kredit- & 360°-Tour-Rechner.",
     "showDetail": "Mehr Details anzeigen",
     "hideDetail": "Details ausblenden",
     "drawerBadge": "5-Tab Studio Academy · Kontextbezogene ? Raumhilfe",
-    "drawerTitle": "KI-Hilfeassistent, 6 interaktive Tutorials, Visual Screen Maps, VSP-Playbooks & Kredit-Rechner",
+    "drawerTitle": "Intelligenter Chat-Assistent, 6 interaktive Tutorials, Visual Screen Maps, VSP-Playbooks & Kredit-Rechner",
     "cards": [
       {
-        "badge": "KI-Chat (2 Cr) · Sofort-Docs (Kostenlos)",
-        "title": "Intelligenter KI-Hilfeassistent & Referenz-Guides",
-        "description": "Stellen Sie mehrstufige Fragen auf Basis aktueller SceneFlow-Docs, Tarife, VSP-Tools und Workflows für 2 Credits—oder durchsuchen Sie 13 Guides und FAQs kostenlos."
+        "badge": "Von Anleitung bis Produktionsstrategie",
+        "title": "Intelligenter Chat-Assistent für jede Plattform- oder Produktionsfrage",
+        "description": "Führen Sie mehrstufige Gespräche auf Basis aktueller SceneFlow-Workflows, Tarife, VSP-Tools und Produktionsstrategien—von schnellen Schritten bis zu Pacing und Hybrid-Budgets—plus 13 durchsuchbare Guides und FAQs."
       },
       {
         "badge": "6 aktualisierte interaktive Tutorials",
@@ -1508,9 +1508,9 @@
     "scriptBlocks": [
       {
         "block": "Block 01 (0:00–0:10)",
-        "title": "Visual Screen Maps & KI-Hilfeassistent",
+        "title": "Visual Screen Maps & Intelligenter Chat-Assistent",
         "syncLine": "ANA (vor der Kamera): „Man braucht keine Filmschule, wenn das Studio jeden Schritt vorgibt.“",
-        "narration": "Drücken Sie auf jedem Bildschirm das Fragezeichen für eine Visual Screen Map Ihres Arbeitsbereichs—oder fragen Sie den Studio KI-Hilfeassistenten zu jedem Workflow.",
+        "narration": "Drücken Sie auf jedem Bildschirm das Fragezeichen für eine Visual Screen Map Ihres Arbeitsbereichs—oder stellen Sie dem Intelligenten Chat-Assistenten jede Plattform- oder Produktionsfrage.",
         "visual": "Halbnahe Aufnahme von Ana (CHAR_ANA, olivfarbene Feldjacke über schiefergrauem Rollkragenpullover) im warmen Studio neben einem halbtransparenten Hologramm, das leuchtende, cyanfarbene und nummerierte Hinweismarken zeigt, welche mit Storyboard-Bildern und Wellenformen verbunden sind."
       },
       {
@@ -2295,9 +2295,9 @@
         {
           "id": "producer-ops-academy",
           "tabLabel": "Producer Hub, Client Ops & Academy",
-          "badge": "Agency OS · Multi-PM RBAC · Studio Academy & KI-Hilfe",
+          "badge": "Agency OS · Multi-PM RBAC · Studio Academy & Intelligenter Chat",
           "headline": "White-Label-Betrieb, Kunden-CRM, Quarantäne-Tresor & Studio Academy",
-          "description": "Alles, was Agenturen und Produktionsteams über die reine Generierung hinaus benötigen: Producer- & Team-Studio, Kunden- & Agentur-Operations (CRM, SLA-Kanban, Funnel- & Vault-Hygiene), Continuity-Quarantäne (ohne EXIF-Daten), BYOK + Mobile Companion sowie die SceneFlow Studio Academy mit KI-Hilfeassistent, Visual Screen Maps, VSP-Playbooks & Kredit-Rechner.",
+          "description": "Alles, was Agenturen und Produktionsteams über die reine Generierung hinaus benötigen: Producer- & Team-Studio, Kunden- & Agentur-Operations (CRM, SLA-Kanban, Funnel- & Vault-Hygiene), Continuity-Quarantäne (ohne EXIF-Daten), BYOK + Mobile Companion sowie die SceneFlow Studio Academy mit Intelligentem Chat-Assistenten für Anleitungen und Produktionsstrategie, Visual Screen Maps, VSP-Playbooks & Kredit-Rechner.",
           "featureIcons": [
             "producerStudio",
             "clientOps",
@@ -2378,10 +2378,10 @@
     },
     "academyStrip": {
       "badge": "Null Lernkurve · SceneFlow Studio Academy",
-      "title": "Meistern Sie jeden Workflow mit KI-Hilfe, Visual Screen Maps & interaktiven Guides.",
-      "subtitle": "Stellen Sie dem Studio KI-Hilfeassistenten beliebige Fragen (2 Cr/Frage) oder durchsuchen Sie 13 Guides kostenlos, erkunden Sie nummerierte Visual Screen Maps mit 7-Sprachen-Raumtouren, absolvieren Sie 6 interaktive Tutorials, starten Sie Creator- & White-Label-VSP-Playbooks und kalkulieren Sie Budgets im einheitlichen Kredit- & 360°-Tour-Rechner—oder drücken Sie ? in jedem Raum für kontextbezogene Hilfe.",
+      "title": "Meistern Sie jeden Workflow mit Intelligentem Chat-Assistenten, Visual Screen Maps & Guides.",
+      "subtitle": "Stellen Sie dem Intelligenten Chat-Assistenten jede Plattform- oder Produktionsfrage—von Schritt-für-Schritt-Anleitungen bis zur Produktionsstrategie—durchsuchen Sie 13 Guides, erkunden Sie nummerierte Visual Screen Maps mit 7-Sprachen-Raumtouren, absolvieren Sie 6 interaktive Tutorials, starten Sie Creator- & White-Label-VSP-Playbooks und kalkulieren Sie Budgets im einheitlichen Kredit- & 360°-Tour-Rechner.",
       "pills": [
-        "KI-Hilfeassistent (2 Cr) & kostenlose Guides",
+        "Intelligenter Chat-Assistent für jede Plattform- oder Produktionsfrage",
         "6 interaktive Tutorials & Visual Screen Maps",
         "Creator/VSP-Playbooks & Kredit-Rechner"
       ],

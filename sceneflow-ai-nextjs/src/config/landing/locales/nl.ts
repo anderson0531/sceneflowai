@@ -686,10 +686,10 @@ export const STUDIO_LANDING_COPY_NL: StudioLandingCopy = {
       {
         id: 'producer-ops-academy',
         tabLabel: 'Producer Hub, Client Operations & Academy',
-        badge: 'Agency OS · Multi-PM RBAC · Studio Academy & AI-Hulp',
+        badge: 'Agency OS · Multi-PM RBAC · Studio Academy & Intelligente Chat',
         headline: 'White-Label Operaties, Klant-CRM, Quarantaine-Kluis & Studio Academy',
         description:
-          'Alles wat bureaus en productieteams naast generatie nodig hebben: Producer & Team Studio, Clients & Agency Ops (CRM, SLA Kanban, Funnel- & Vault-beheer), Continuity Quarantine zonder EXIF-data, BYOK + mobiele companion-app en SceneFlow Studio Academy met AI-Hulpassistent, Visuele Schermkaarten, VSP-Playbooks en Kredietcalculator.',
+          'Alles wat bureaus en productieteams naast generatie nodig hebben: Producer & Team Studio, Clients & Agency Ops (CRM, SLA Kanban, Funnel- & Vault-beheer), Continuity Quarantine zonder EXIF-data, BYOK + mobiele companion-app en SceneFlow Studio Academy met een Intelligente Chat-Assistent voor uitleg en productiestrategie, Visuele Schermkaarten, VSP-Playbooks en Kredietcalculator.',
         featureIcons: [
           'producerStudio',
           'clientOps',
@@ -776,11 +776,11 @@ export const STUDIO_LANDING_COPY_NL: StudioLandingCopy = {
   },
   academyStrip: {
     badge: 'Nul Leercurve · SceneFlow Studio Academy',
-    title: 'Beheers Elke Workflow met AI-Hulp, Visuele Schermkaarten & Interactieve Gidsen.',
+    title: 'Beheers Elke Workflow met Intelligente Chat-Assistent, Visuele Schermkaarten & Gidsen.',
     subtitle:
-      'Krijg direct antwoord van de Studio AI-Hulpassistent (2 cr/vraag) of doorzoek gratis 13 gidsen, verken genummerde Visuele Schermkaarten en rondleidingen in 7 talen, volg 6 interactieve tutorials, start Creator- & White-Label VSP-Playbooks en bereken budgetten in de Geïntegreerde Krediet- & 360°-Tourcalculator—of druk in elke ruimte op ? voor contextuele hulp.',
+      'Stel de Intelligente Chat-Assistent elke platform- of productievraag—van stapsgewijze uitleg tot productiestrategie—doorzoek 13 gidsen, verken genummerde Visuele Schermkaarten en rondleidingen in 7 talen, volg 6 interactieve tutorials, start Creator- & White-Label VSP-Playbooks en bereken budgetten in de Geïntegreerde Krediet- & 360°-Tourcalculator.',
     pills: [
-      'AI-Hulpassistent (2 cr) & Gratis Gidsen',
+      'Intelligente Chat-Assistent voor elke platform- of productievraag',
       '6 Interactieve Tutorials & Visuele Schermkaarten',
       'Creator/VSP-Playbooks & Kredietcalculator',
     ],

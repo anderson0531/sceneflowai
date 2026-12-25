@@ -1323,17 +1323,17 @@
   },
   "studioAcademy": {
     "eyebrow": "SceneFlow Studio Academy",
-    "title": "Beheers elke workflow met AI-Hulp, Visuele Schermkaarten & interactieve gidsen.",
-    "subtitle": "Staar nooit meer naar een leeg scherm en gok nooit naar kredietkosten. Stel vragen aan de Studio AI-Hulpassistent (2 cr/vraag) of doorzoek gratis 13 gidsen, verken Visuele Schermkaarten met rondleidingen in 7 talen, voltooi 6 interactieve tutorials, start Creator- & White-Label VSP-Playbooks en bereken budgetten in de Geïntegreerde Krediet- & 360°-Tourcalculator.",
+    "title": "Beheers elke workflow met een Intelligente Chat-Assistent, Visuele Schermkaarten & interactieve gidsen.",
+    "subtitle": "Staar nooit meer naar een leeg scherm. Stel de Intelligente Chat-Assistent elke platform- of productievraag—van how-to uitleg tot productiestrategie—doorzoek 13 gidsen, verken Visuele Schermkaarten met rondleidingen in 7 talen, voltooi 6 interactieve tutorials, start Creator- & White-Label VSP-Playbooks en bereken budgetten in de Geïntegreerde Krediet- & 360°-Tourcalculator.",
     "showDetail": "Meer details weergeven",
     "hideDetail": "Details verbergen",
     "drawerBadge": "Studio Academy met 5 Tabbladen · Contextuele ? Hulp in Elke Ruimte",
-    "drawerTitle": "AI-Hulpassistent, 6 Interactieve Tutorials, Visuele Schermkaarten, VSP-Playbooks & Kredietcalculator",
+    "drawerTitle": "Intelligente Chat-Assistent, 6 Interactieve Tutorials, Visuele Schermkaarten, VSP-Playbooks & Kredietcalculator",
     "cards": [
       {
-        "badge": "AI-Chat (2 cr) · Directe Gidsen (Gratis)",
-        "title": "Intelligente AI-Hulpassistent & Naslaggidsen",
-        "description": "Stel vervolgvragen op basis van actuele SceneFlow-documentatie, abonnementen, VSP-tools en workflows voor 2 credits—of doorzoek 13 gidsen en FAQ’s gratis."
+        "badge": "Van Uitleg tot Productiestrategie",
+        "title": "Intelligente Chat-Assistent voor Elke Platform- of Productievraag",
+        "description": "Voer vervolggesprekken op basis van actuele SceneFlow-workflows, abonnementen, VSP-tools en productiestrategie—van snelle stappen tot pacing en hybride budgetten—plus 13 doorzoekbare gidsen en FAQ’s."
       },
       {
         "badge": "6 Vernieuwde Interactieve Tutorials",
@@ -1508,9 +1508,9 @@
     "scriptBlocks": [
       {
         "block": "Blok 01 (0:00–0:10)",
-        "title": "Visuele Schermkaarten & AI-Hulpassistent",
+        "title": "Visuele Schermkaarten & Intelligente Chat-Assistent",
         "syncLine": "ANA (in beeld): \"Je hebt geen filmschool nodig als de studio je bij elke stap begeleidt.\"",
-        "narration": "Druk op het vraagteken op elk scherm om een Visuele Schermkaart van je werkruimte te openen—of stel elke workflowvraag aan de Studio AI-Hulpassistent.",
+        "narration": "Druk op het vraagteken op elk scherm om een Visuele Schermkaart van je werkruimte te openen—of stel elke platform- of productievraag aan de Intelligente Chat-Assistent.",
         "visual": "Medium shot van Ana (CHAR_ANA, olijfgroene veldjas over een leisteengrijze coltrui) in de warme studio, naast een doorschijnend hologram dat oplichtende, genummerde cyaankleurige markeerpunten toont, verbonden met storyboard-frames en golfvormen."
       },
       {
@@ -2295,9 +2295,9 @@
         {
           "id": "producer-ops-academy",
           "tabLabel": "Producer Hub, Client Operations & Academy",
-          "badge": "Agency OS · Multi-PM RBAC · Studio Academy & AI-Hulp",
+          "badge": "Agency OS · Multi-PM RBAC · Studio Academy & Intelligente Chat",
           "headline": "White-Label Operaties, Klant-CRM, Quarantaine-Kluis & Studio Academy",
-          "description": "Alles wat bureaus en productieteams naast generatie nodig hebben: Producer & Team Studio, Clients & Agency Ops (CRM, SLA Kanban, Funnel- & Vault-beheer), Continuity Quarantine zonder EXIF-data, BYOK + mobiele companion-app en SceneFlow Studio Academy met AI-Hulpassistent, Visuele Schermkaarten, VSP-Playbooks en Kredietcalculator.",
+          "description": "Alles wat bureaus en productieteams naast generatie nodig hebben: Producer & Team Studio, Clients & Agency Ops (CRM, SLA Kanban, Funnel- & Vault-beheer), Continuity Quarantine zonder EXIF-data, BYOK + mobiele companion-app en SceneFlow Studio Academy met een Intelligente Chat-Assistent voor uitleg en productiestrategie, Visuele Schermkaarten, VSP-Playbooks en Kredietcalculator.",
           "featureIcons": [
             "producerStudio",
             "clientOps",
@@ -2378,10 +2378,10 @@
     },
     "academyStrip": {
       "badge": "Nul Leercurve · SceneFlow Studio Academy",
-      "title": "Beheers Elke Workflow met AI-Hulp, Visuele Schermkaarten & Interactieve Gidsen.",
-      "subtitle": "Krijg direct antwoord van de Studio AI-Hulpassistent (2 cr/vraag) of doorzoek gratis 13 gidsen, verken genummerde Visuele Schermkaarten en rondleidingen in 7 talen, volg 6 interactieve tutorials, start Creator- & White-Label VSP-Playbooks en bereken budgetten in de Geïntegreerde Krediet- & 360°-Tourcalculator—of druk in elke ruimte op ? voor contextuele hulp.",
+      "title": "Beheers Elke Workflow met Intelligente Chat-Assistent, Visuele Schermkaarten & Gidsen.",
+      "subtitle": "Stel de Intelligente Chat-Assistent elke platform- of productievraag—van stapsgewijze uitleg tot productiestrategie—doorzoek 13 gidsen, verken genummerde Visuele Schermkaarten en rondleidingen in 7 talen, volg 6 interactieve tutorials, start Creator- & White-Label VSP-Playbooks en bereken budgetten in de Geïntegreerde Krediet- & 360°-Tourcalculator.",
       "pills": [
-        "AI-Hulpassistent (2 cr) & Gratis Gidsen",
+        "Intelligente Chat-Assistent voor elke platform- of productievraag",
         "6 Interactieve Tutorials & Visuele Schermkaarten",
         "Creator/VSP-Playbooks & Kredietcalculator"
       ],

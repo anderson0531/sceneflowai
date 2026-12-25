@@ -364,10 +364,10 @@ export const LIVE_FEATURE_DEMOS: readonly LiveFeatureDemoChapter[] = [
     id: 'studio-academy',
     order: 8,
     roomLabel: 'Studio Academy',
-    badge: 'AI Help · Visual Maps · Playbooks',
-    title: 'SceneFlow Studio Academy: AI Help, Visual Screen Maps & Playbooks.',
+    badge: 'Intelligent Chat · Visual Maps · Playbooks',
+    title: 'SceneFlow Studio Academy: Intelligent Chat, Visual Screen Maps & Playbooks.',
     subtitle:
-      'See how solo creators and white-label agency PMs ramp up on Day 1—asking the AI Help Assistant, exploring Visual Screen Maps and 6 interactive tutorials, launching VSP playbooks, and modeling budgets in the Unified Credit Calculator.',
+      'See how solo creators and white-label agency PMs ramp up on Day 1—asking the Intelligent Chat Assistant anything from how-to steps to production strategy, exploring Visual Screen Maps and 6 interactive tutorials, launching VSP playbooks, and modeling budgets in the Unified Credit Calculator.',
     targetDurationSec: 45,
     recordingStartPath: '/dashboard/help → then press ? inside any Studio room',
     rawCaptureStem: 'studio-academy',
@@ -375,13 +375,13 @@ export const LIVE_FEATURE_DEMOS: readonly LiveFeatureDemoChapter[] = [
     accentClass: 'text-teal-300 border-teal-400/40 bg-teal-500/15',
     relatedFeatureIcon: 'studioAcademy',
     narrationScript:
-      'Great production software should never leave you staring at a blank workspace or guessing credit costs by trial and error. SceneFlow Studio Academy brings everything into one clean five-tab hub—plus contextual help inside every room. Ask the AI Help Assistant any question about workflows, plans, or agency tools, or search thirteen reference guides for free. Press question mark on any screen to open a Visual Screen Map with seven-language room video tours and a sixty-second workflow checklist. Work through six interactive tutorials covering Smart 4K Express, White-Label Agency Ops, and 360-degree Property Tours, launch Creator and VSP Playbooks directly into Studio tools, and model exact compute and profit margins inside the Unified Credit Calculator.',
+      'Great production software should never leave you staring at a blank workspace or guessing your next creative move. SceneFlow Studio Academy brings everything into one clean five-tab hub—plus contextual help inside every room. Ask the Intelligent Chat Assistant any platform or production question—from quick how-to steps to pacing, hybrid budgeting, and agency strategy—or search thirteen reference guides instantly. Press question mark on any screen to open a Visual Screen Map with seven-language room video tours and a sixty-second workflow checklist. Work through six interactive tutorials covering Smart 4K Express, White-Label Agency Ops, and 360-degree Property Tours, launch Creator and VSP Playbooks directly into Studio tools, and model exact compute and profit margins inside the Unified Credit Calculator.',
     cues: [
       {
         atSec: 0,
-        label: 'Ask AI Help Assistant & Free Instant Search',
-        captureAction: 'Open /dashboard/help (Studio Academy) and ask the AI Help Assistant (2 cr) or toggle Free Instant Docs Search.',
-        proofDetail: 'Grounded multi-turn AI answers across all workflows, VSP tools, plans, and 13 free guides.',
+        label: 'Intelligent Chat Assistant & Instant Guides',
+        captureAction: 'Open /dashboard/help (Studio Academy) and ask the Intelligent Chat Assistant any how-to or production strategy question.',
+        proofDetail: 'Grounded multi-turn answers across workflows, production strategy, VSP tools, plans, and 13 guides.',
       },
       {
         atSec: 12,

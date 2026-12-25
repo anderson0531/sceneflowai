@@ -686,10 +686,10 @@ export const STUDIO_LANDING_COPY_DE: StudioLandingCopy = {
       {
         id: 'producer-ops-academy',
         tabLabel: 'Producer Hub, Client Ops & Academy',
-        badge: 'Agency OS · Multi-PM RBAC · Studio Academy & KI-Hilfe',
+        badge: 'Agency OS · Multi-PM RBAC · Studio Academy & Intelligenter Chat',
         headline: 'White-Label-Betrieb, Kunden-CRM, Quarantäne-Tresor & Studio Academy',
         description:
-          'Alles, was Agenturen und Produktionsteams über die reine Generierung hinaus benötigen: Producer- & Team-Studio, Kunden- & Agentur-Operations (CRM, SLA-Kanban, Funnel- & Vault-Hygiene), Continuity-Quarantäne (ohne EXIF-Daten), BYOK + Mobile Companion sowie die SceneFlow Studio Academy mit KI-Hilfeassistent, Visual Screen Maps, VSP-Playbooks & Kredit-Rechner.',
+          'Alles, was Agenturen und Produktionsteams über die reine Generierung hinaus benötigen: Producer- & Team-Studio, Kunden- & Agentur-Operations (CRM, SLA-Kanban, Funnel- & Vault-Hygiene), Continuity-Quarantäne (ohne EXIF-Daten), BYOK + Mobile Companion sowie die SceneFlow Studio Academy mit Intelligentem Chat-Assistenten für Anleitungen und Produktionsstrategie, Visual Screen Maps, VSP-Playbooks & Kredit-Rechner.',
         featureIcons: [
           'producerStudio',
           'clientOps',
@@ -775,11 +775,11 @@ export const STUDIO_LANDING_COPY_DE: StudioLandingCopy = {
   },
   academyStrip: {
     badge: 'Null Lernkurve · SceneFlow Studio Academy',
-    title: 'Meistern Sie jeden Workflow mit KI-Hilfe, Visual Screen Maps & interaktiven Guides.',
+    title: 'Meistern Sie jeden Workflow mit Intelligentem Chat-Assistenten, Visual Screen Maps & Guides.',
     subtitle:
-      'Stellen Sie dem Studio KI-Hilfeassistenten beliebige Fragen (2 Cr/Frage) oder durchsuchen Sie 13 Guides kostenlos, erkunden Sie nummerierte Visual Screen Maps mit 7-Sprachen-Raumtouren, absolvieren Sie 6 interaktive Tutorials, starten Sie Creator- & White-Label-VSP-Playbooks und kalkulieren Sie Budgets im einheitlichen Kredit- & 360°-Tour-Rechner—oder drücken Sie ? in jedem Raum für kontextbezogene Hilfe.',
+      'Stellen Sie dem Intelligenten Chat-Assistenten jede Plattform- oder Produktionsfrage—von Schritt-für-Schritt-Anleitungen bis zur Produktionsstrategie—durchsuchen Sie 13 Guides, erkunden Sie nummerierte Visual Screen Maps mit 7-Sprachen-Raumtouren, absolvieren Sie 6 interaktive Tutorials, starten Sie Creator- & White-Label-VSP-Playbooks und kalkulieren Sie Budgets im einheitlichen Kredit- & 360°-Tour-Rechner.',
     pills: [
-      'KI-Hilfeassistent (2 Cr) & kostenlose Guides',
+      'Intelligenter Chat-Assistent für jede Plattform- oder Produktionsfrage',
       '6 interaktive Tutorials & Visual Screen Maps',
       'Creator/VSP-Playbooks & Kredit-Rechner',
     ],

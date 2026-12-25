@@ -1323,17 +1323,17 @@
   },
   "studioAcademy": {
     "eyebrow": "SceneFlow Studio Academy",
-    "title": "Maîtrisez chaque flux avec l’Aide IA, les Cartes Visuelles et les guides interactifs.",
-    "subtitle": "Ne restez jamais bloqué devant un écran vide ni dans le flou sur vos crédits. Interrogez l’Assistant d’Aide IA (2 cr/question) ou parcourez 13 guides gratuits, explorez les Cartes Visuelles d’Écran avec visites en 7 langues, complétez 6 tutoriels interactifs, lancez les Playbooks Créateurs & VSP Marque Blanche et estimez vos budgets dans le Calculateur Unifié de Crédits et Visites 360°.",
+    "title": "Maîtrisez chaque flux avec un Assistant de Chat Intelligent, des Cartes Visuelles et des guides interactifs.",
+    "subtitle": "Ne restez jamais bloqué devant un écran vide. Posez à l’Assistant de Chat Intelligent toute question sur la plateforme ou la production—du mode d’emploi à la stratégie de production—consultez 13 guides, explorez les Cartes Visuelles d’Écran avec visites en 7 langues, complétez 6 tutoriels interactifs, lancez les Playbooks Créateurs & VSP Marque Blanche et estimez vos budgets dans le Calculateur Unifié de Crédits et Visites 360°.",
     "showDetail": "Afficher plus de détails",
     "hideDetail": "Masquer les détails",
     "drawerBadge": "Studio Academy en 5 Onglets · Aide Contextuelle ? dans Chaque Salle",
-    "drawerTitle": "Assistant d’Aide IA, 6 Tutoriels Interactifs, Cartes Visuelles, Playbooks VSP et Calculateur de Crédits",
+    "drawerTitle": "Assistant de Chat Intelligent, 6 Tutoriels Interactifs, Cartes Visuelles, Playbooks VSP et Calculateur de Crédits",
     "cards": [
       {
-        "badge": "Chat IA (2 cr) · Docs Instantanées (Gratuit)",
-        "title": "Assistant d’Aide IA & Guides de Référence",
-        "description": "Posez des questions multi-tours basées sur la documentation SceneFlow, les tarifs, les outils VSP et les flux pour 2 crédits—ou cherchez gratuitement dans 13 guides et FAQ."
+        "badge": "Du Mode d’Emploi à la Stratégie de Production",
+        "title": "Assistant de Chat Intelligent pour Toute Question Plateforme ou Production",
+        "description": "Dialoguez sur plusieurs tours avec des réponses ancrées dans les workflows SceneFlow, les tarifs, les outils VSP et la stratégie de production—des étapes rapides au rythme et budgets hybrides—plus 13 guides et FAQ."
       },
       {
         "badge": "6 Tutoriels Interactifs Mis à Jour",
@@ -1508,9 +1508,9 @@
     "scriptBlocks": [
       {
         "block": "Bloc 01 (0:00–0:10)",
-        "title": "Cartes Visuelles & Assistant d’Aide IA",
+        "title": "Cartes Visuelles & Assistant de Chat Intelligent",
         "syncLine": "ANA (face caméra) : « Pas besoin d'école de cinéma quand le studio guide chaque étape. »",
-        "narration": "Appuyez sur point d’interrogation sur n’importe quel écran pour ouvrir la Carte Visuelle de votre espace—ou posez toute question à l’Assistant d’Aide IA.",
+        "narration": "Appuyez sur point d’interrogation sur n’importe quel écran pour ouvrir la Carte Visuelle de votre espace—ou posez toute question plateforme ou production à l’Assistant de Chat Intelligent.",
         "visual": "Plan moyen d'Ana (CHAR_ANA, veste de terrain olive sur un col roulé gris ardoise) dans le studio à l'ambiance chaleureuse, près d'un hologramme translucide affichant des repères numérotés cyan lumineux reliés à des vignettes de storyboard et à des formes d'onde."
       },
       {
@@ -2295,9 +2295,9 @@
         {
           "id": "producer-ops-academy",
           "tabLabel": "Plateforme des producteurs, Opérations clients et Académie",
-          "badge": "Agency OS · RBAC multi-PM · Studio Academy & Aide IA",
+          "badge": "Agency OS · RBAC multi-PM · Studio Academy & Chat Intelligent",
           "headline": "Opérations Marque Blanche, CRM Client, Coffre de Quarantaine & Studio Academy",
-          "description": "Tout ce dont les agences et équipes de production ont besoin au-delà de la génération : Studio Producteurs & Équipes, Clients & Opérations d’Agence (CRM, Kanban SLA, tunnel et hygiène du coffre), quarantaine de continuité sans EXIF, BYOK + compagnon mobile, et SceneFlow Studio Academy avec Assistant d’Aide IA, Cartes Visuelles d’Écran, Playbooks VSP et Calculateur de Crédits.",
+          "description": "Tout ce dont les agences et équipes de production ont besoin au-delà de la génération : Studio Producteurs & Équipes, Clients & Opérations d’Agence (CRM, Kanban SLA, tunnel et hygiène du coffre), quarantaine de continuité sans EXIF, BYOK + compagnon mobile, et SceneFlow Studio Academy avec un Assistant de Chat Intelligent pour le pas-à-pas et la stratégie de production, Cartes Visuelles d’Écran, Playbooks VSP et Calculateur de Crédits.",
           "featureIcons": [
             "producerStudio",
             "clientOps",
@@ -2378,10 +2378,10 @@
     },
     "academyStrip": {
       "badge": "Courbe d’Apprentissage Zéro · SceneFlow Studio Academy",
-      "title": "Maîtrisez Chaque Flux avec l’Aide IA, les Cartes Visuelles et les Guides Interactifs.",
-      "subtitle": "Obtenez des réponses instantanées de l’Assistant d’Aide IA (2 cr/question) ou recherchez gratuitement dans 13 guides, explorez les Cartes Visuelles d’Écran avec visites en 7 langues, suivez 6 tutoriels interactifs, lancez les Playbooks Créateurs & VSP Marque Blanche et estimez vos budgets dans le Calculateur Unifié de Crédits & Visites 360°—ou appuyez sur ? dans n’importe quelle salle pour une aide contextuelle.",
+      "title": "Maîtrisez Chaque Flux avec un Assistant de Chat Intelligent, Cartes Visuelles & Guides.",
+      "subtitle": "Posez à l’Assistant de Chat Intelligent toute question sur la plateforme ou la production—du guide pratique étape par étape à la stratégie de production—parcourez 13 guides, explorez les Cartes Visuelles d’Écran avec visites en 7 langues, suivez 6 tutoriels interactifs, lancez les Playbooks Créateurs & VSP Marque Blanche et estimez vos budgets dans le Calculateur Unifié de Crédits & Visites 360°.",
       "pills": [
-        "Assistant d’Aide IA (2 cr) & Guides Gratuits",
+        "Assistant de Chat Intelligent pour toute question plateforme ou production",
         "6 Tutoriels Interactifs & Cartes Visuelles",
         "Playbooks Créateur/VSP & Calculateur de Crédits"
       ],

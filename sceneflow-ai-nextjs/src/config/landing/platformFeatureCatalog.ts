@@ -4,7 +4,7 @@
  * Augments the 4 core production rooms from `messages/*.json` with:
  *  1. A 6-pillar Complete Studio Suite overview strip (clickable jump-to-room controls)
  *  2. The 5th Studio Room: "Producer, Ops & Academy" (Producer & Team Studio, Clients & Agency Ops,
- *     Studio Academy & AI Help Assistant, Continuity Quarantine Vault, and BYOK + Mobile Companion + IP Safeguard)
+ *     Studio Academy & Intelligent Chat Assistant, Continuity Quarantine Vault, and BYOK + Mobile Companion + IP Safeguard)
  *  3. Fresh English copy enhancements for recently shipped capabilities (Multi-Season Serialized
  *     Storylines, Prop Variations + Stoplight Continuity, Character Spelling Unifier, and Adaptive
  *     429 Concurrency Step-Down) without breaking localized message catalog parity tests.
@@ -97,8 +97,8 @@ export const PLATFORM_SUITE_PILLARS: readonly PlatformSuitePillar[] = [
   {
     id: 'academy',
     title: 'Studio Academy',
-    tagline: 'AI Help Assistant, 6 interactive tutorials, Visual Screen Maps, VSP playbooks & Credit Calculator',
-    badge: 'AI Help & Guides',
+    tagline: 'Intelligent Chat Assistant, 6 interactive tutorials, Visual Screen Maps, VSP playbooks & Credit Calculator',
+    badge: 'Chat & Guides',
     accentClass: 'border-teal-500/35 bg-teal-500/10 text-teal-200 hover:border-teal-400/60',
     targetRoomId: 'producer-ops',
     targetFeatureIcon: 'studioAcademy',
@@ -115,7 +115,7 @@ export const PRODUCER_OPS_ACADEMY_ROOM: PlatformRoomEntry = {
   label: 'Producer, Ops & Academy',
   headline: 'Run a white-label studio, manage clients & teams, and onboard in minutes.',
   promise:
-    'Beyond creative production, SceneFlow ships a complete operational backbone for Video Service Providers, agencies, and teams: Producer & Team Studio, Clients & Agency Ops CRM, Continuity Quarantine Vault, BYOK orchestration, Mobile Companion PWA, and SceneFlow Studio Academy with an AI Help Assistant, Visual Screen Maps, VSP Playbooks, and Unified Credit Calculator.',
+    'Beyond creative production, SceneFlow ships a complete operational backbone for Video Service Providers, agencies, and teams: Producer & Team Studio, Clients & Agency Ops CRM, Continuity Quarantine Vault, BYOK orchestration, Mobile Companion PWA, and SceneFlow Studio Academy with an Intelligent Chat Assistant, Visual Screen Maps, VSP Playbooks, and Unified Credit Calculator.',
   features: [
     {
       icon: 'producerStudio',
@@ -183,17 +183,17 @@ export const PRODUCER_OPS_ACADEMY_ROOM: PlatformRoomEntry = {
     },
     {
       icon: 'studioAcademy',
-      title: 'SceneFlow Studio Academy & AI Help Assistant',
+      title: 'SceneFlow Studio Academy & Intelligent Chat Assistant',
       description:
-        'A streamlined, 5-tab learning and support hub built right into SceneFlow Studio—plus contextual ? room help on every screen. Ask the credit-metered AI Help Assistant (2 cr/question) anything about workflows, plans, VSP operations, or troubleshooting—or search 13 guides for free—alongside 6 updated interactive tutorials, numbered Visual Screen Maps with 7-language room video tours, Creator & White-Label VSP Playbooks, and a Unified Credit & 360° Tour Calculator.',
+        'A streamlined, 5-tab learning and guidance hub built right into SceneFlow Studio—plus contextual ? room help on every screen. Ask the Intelligent Chat Assistant any platform or production question—from step-by-step how-to guidance to production strategy, pricing, and VSP operations—alongside 13 searchable reference guides, 6 updated interactive tutorials, numbered Visual Screen Maps with 7-language room video tours, Creator & White-Label VSP Playbooks, and a Unified Credit & 360° Tour Calculator.',
       screenshot:
-        'SceneFlow Studio Academy — AI Help Assistant & Instant Guides, 6 Interactive Tutorials, Visual Screen Maps, Creator & VSP Playbooks, and Unified Credit Calculator',
+        'SceneFlow Studio Academy — Intelligent Chat Assistant & Reference Guides, 6 Interactive Tutorials, Visual Screen Maps, Creator & VSP Playbooks, and Unified Credit Calculator',
       learnMore: {
         items: [
           {
-            title: 'Intelligent AI Help Assistant (2 cr) & Free Instant Search',
+            title: 'Intelligent Chat Assistant for Any Platform or Production Question',
             description:
-              'Ask multi-turn questions grounded in live Studio docs, current tier economics, VSP tools, and workflows for 2 credits per question—or switch to Instant Docs Search at 0 credits to browse 13 searchable reference guides and FAQs.',
+              'Have multi-turn conversations grounded in live Studio workflows, plans, VSP tools, and production strategy—from quick how-to steps to pacing, hybrid budgeting, and agency delivery—plus 13 instant searchable guides and FAQs.',
           },
           {
             title: '6 Interactive Tutorials & 7-Language Visual Screen Maps',

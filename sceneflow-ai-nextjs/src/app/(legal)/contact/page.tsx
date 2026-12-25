@@ -83,7 +83,7 @@ export default function ContactPage() {
                     Looking for Instant Answers or Studio Walkthroughs?
                   </h2>
                   <p className="text-sm text-gray-300 mt-1">
-                    Ask the AI Help Assistant (2 cr) or browse free searchable guides, 6 interactive tutorials, Visual Screen Maps with 7-language room video tours, Creator &amp; White-Label VSP Playbooks, and the Unified Credit &amp; 360° Tour Calculator inside Studio Academy.
+                    Ask the Intelligent Chat Assistant any platform or production question—from how-to guidance to production strategy—or browse 13 searchable guides, 6 interactive tutorials, Visual Screen Maps with 7-language room video tours, Creator &amp; White-Label VSP Playbooks, and the Unified Credit &amp; 360° Tour Calculator inside Studio Academy.
                   </p>
                 </div>
               </div>

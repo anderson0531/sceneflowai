@@ -687,10 +687,10 @@ export const STUDIO_LANDING_COPY_PT = {
       {
         id: 'producer-ops-academy',
         tabLabel: 'Hub de Produtores, Operações com Clientes e Academia',
-        badge: 'Agency OS · RBAC multi-PM · Studio Academy e Ajuda IA',
+        badge: 'Agency OS · RBAC multi-PM · Studio Academy e Chat Inteligente',
         headline: 'Operações White-Label, CRM de Clientes, Cofre de Quarentena e Studio Academy',
         description:
-          'Tudo o que agências e equipes de produção precisam além da geração: Studio para Produtores e Equipes, Clientes e Operações de Agência (CRM, Kanban de SLA, Funil e Higienização do Vault), Quarentena de Continuidade sem dados EXIF, BYOK + app móvel complementar e SceneFlow Studio Academy com Assistente de Ajuda IA, Mapas Visuais de Tela, Playbooks VSP e Calculadora de Créditos.',
+          'Tudo o que agências e equipes de produção precisam além da geração: Studio para Produtores e Equipes, Clientes e Operações de Agência (CRM, Kanban de SLA, Funil e Higienização do Vault), Quarentena de Continuidade sem dados EXIF, BYOK + app móvel complementar e SceneFlow Studio Academy com Assistente de Chat Inteligente para orientações práticas e estratégia de produção, Mapas Visuais de Tela, Playbooks VSP e Calculadora de Créditos.',
         featureIcons: [
           'producerStudio',
           'clientOps',
@@ -776,11 +776,11 @@ export const STUDIO_LANDING_COPY_PT = {
   },
   academyStrip: {
     badge: 'Curva de Aprendizado Zero · SceneFlow Studio Academy',
-    title: 'Domine Cada Fluxo com Ajuda IA, Mapas Visuais de Tela e Guias Interativos.',
+    title: 'Domine Cada Fluxo com um Assistente de Chat Inteligente, Mapas Visuais e Guias Interativos.',
     subtitle:
-      'Receba respostas imediatas do Assistente de Ajuda IA (2 cr/pergunta) ou pesquise grátis em 13 guias, explore Mapas Visuais de Tela com tours em 7 idiomas, conclua 6 tutoriais interativos, acione Playbooks para Criadores e VSP White-Label e simule custos na Calculadora Unificada de Créditos e Tours 360°—ou pressione ? em qualquer sala para ajuda contextual.',
+      'Pergunte ao Assistente de Chat Inteligente qualquer dúvida sobre a plataforma ou produção—do passo a passo à estratégia de produção—além de pesquisar em 13 guias, explorar Mapas Visuais de Tela com tours em 7 idiomas, concluir 6 tutoriais interativos, acione Playbooks para Criadores e VSP White-Label e simule custos na Calculadora Unificada de Créditos e Tours 360°.',
     pills: [
-      'Assistente de Ajuda IA (2 cr) e Guias Grátis',
+      'Assistente de Chat Inteligente para qualquer dúvida de plataforma ou produção',
       '6 Tutoriais Interativos e Mapas Visuais',
       'Playbooks Criador/VSP e Calculadora de Créditos',
     ],
