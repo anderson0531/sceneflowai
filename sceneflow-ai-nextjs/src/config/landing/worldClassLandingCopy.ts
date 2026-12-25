@@ -712,10 +712,10 @@ export const WORLD_CLASS_LANDING_COPY: StudioLandingCopy = {
       {
         id: 'producer-ops-academy',
         tabLabel: 'Producer Hub, Client Ops & Academy',
-        badge: 'Agency OS · Multi-PM RBAC · Press ? JIT Coach',
-        headline: 'White-Label Operations, Client CRM, Quarantine Vault & Zero-Curve Onboarding',
+        badge: 'Agency OS · Multi-PM RBAC · Studio Academy & AI Help',
+        headline: 'White-Label Operations, Client CRM, Quarantine Vault & Studio Academy',
         description:
-          'Everything agencies and production teams need beyond generation: Producer & Team Studio, Clients & Agency Ops (CRM, SLA Kanban, Blueprint Funnel & Vault Hygiene), EXIF-stripped Continuity Quarantine, BYOK + Mobile Companion, and built-in Studio Academy with Press-? JIT coaching.',
+          'Everything agencies and production teams need beyond generation: Producer & Team Studio, Clients & Agency Ops (CRM, SLA Kanban, Blueprint Funnel & Vault Hygiene), EXIF-stripped Continuity Quarantine, BYOK + Mobile Companion, and SceneFlow Studio Academy with an AI Help Assistant, Visual Screen Maps, VSP Playbooks & Credit Calculator.',
         featureIcons: [
           'producerStudio',
           'clientOps',
@@ -800,14 +800,14 @@ export const WORLD_CLASS_LANDING_COPY: StudioLandingCopy = {
     spotlightNarrated5kMeta: 'Clean 16:9 WebM Cinema Walkthroughs + Studio Narration in All 7 Languages',
   },
   academyStrip: {
-    badge: 'Zero Learning Curve Guarantee · Studio Academy',
-    title: 'Never Feel Overwhelmed. Press ? Anywhere for a 60-Second Visual Guide.',
+    badge: 'Zero Learning Curve · SceneFlow Studio Academy',
+    title: 'Master Every Workflow with AI Help, Visual Screen Maps & Interactive Guides.',
     subtitle:
-      'Every Studio room includes a Just-In-Time (JIT) Screen Map with numbered callouts, one-click actions, Pre-vis credit guardrails, and our interactive “Your First Film in 10 Minutes” simulator.',
+      'Get instant answers from the Studio AI Help Assistant (2 cr/question) or free searchable docs, explore numbered Visual Screen Maps and 7-language room tours, complete 6 interactive tutorials, launch Creator & White-Label VSP Playbooks, and model budgets in the Unified Credit & 360° Tour Calculator—or press ? inside any room for contextual help.',
     pills: [
-      'Context-Aware ? Screen Maps',
-      '“First Film in 10 Minutes” Simulator',
-      'Pre-vis Credit Guardrails Built In',
+      'AI Help Assistant (2 cr) & Free Instant Guides',
+      '6 Interactive Tutorials & Visual Screen Maps',
+      'Creator/VSP Playbooks & Credit Calculator',
     ],
     watchAcademyCta: 'Watch 30s Academy Tour',
     startExplorerCta: 'Start with Explorer — $9',

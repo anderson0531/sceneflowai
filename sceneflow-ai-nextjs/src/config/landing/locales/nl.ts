@@ -686,10 +686,10 @@ export const STUDIO_LANDING_COPY_NL: StudioLandingCopy = {
       {
         id: 'producer-ops-academy',
         tabLabel: 'Producer Hub, Client Operations & Academy',
-        badge: 'Agency OS · RBAC voor meerdere PM\'s · Druk op ? voor JIT-coach',
-        headline: 'White-label-activiteiten, CRM voor klanten, quarantaine-kluis & Zero-Curve-onboarding',
+        badge: 'Agency OS · Multi-PM RBAC · Studio Academy & AI-Hulp',
+        headline: 'White-Label Operaties, Klant-CRM, Quarantaine-Kluis & Studio Academy',
         description:
-          'Alles wat bureaus en productieteams nodig hebben, naast de daadwerkelijke generatie: Producer & Team Studio, Clients & Agency Ops (CRM, SLA Kanban, Funnel- & Vault-beheer), Continuity Quarantine (met verwijderde EXIF-data), BYOK-integratie + mobiele app, en een geïntegreerde Studio Academy met on-demand coaching.',
+          'Alles wat bureaus en productieteams naast generatie nodig hebben: Producer & Team Studio, Clients & Agency Ops (CRM, SLA Kanban, Funnel- & Vault-beheer), Continuity Quarantine zonder EXIF-data, BYOK + mobiele companion-app en SceneFlow Studio Academy met AI-Hulpassistent, Visuele Schermkaarten, VSP-Playbooks en Kredietcalculator.',
         featureIcons: [
           'producerStudio',
           'clientOps',
@@ -775,14 +775,14 @@ export const STUDIO_LANDING_COPY_NL: StudioLandingCopy = {
     spotlightNarrated5kMeta: 'Strakke 16:9 WebM Walkthroughs + Meertalige Studio-Voice-over',
   },
   academyStrip: {
-    badge: 'Nul-Leercurve Garantie · Studio Academy',
-    title: 'Raak Nooit Overweldigd. Druk Overal op ? voor een Visuele Gids van 60 Seconden.',
+    badge: 'Nul Leercurve · SceneFlow Studio Academy',
+    title: 'Beheers Elke Workflow met AI-Hulp, Visuele Schermkaarten & Interactieve Gidsen.',
     subtitle:
-      'Elke Studioruimte bevat een Just-In-Time (JIT) Schermkaart met genummerde aanwijzingen, 1-klik acties, Pre-vis creditbewaking en onze interactieve simulator “Je Eerste Film in 10 Minuten”.',
+      'Krijg direct antwoord van de Studio AI-Hulpassistent (2 cr/vraag) of doorzoek gratis 13 gidsen, verken genummerde Visuele Schermkaarten en rondleidingen in 7 talen, volg 6 interactieve tutorials, start Creator- & White-Label VSP-Playbooks en bereken budgetten in de Geïntegreerde Krediet- & 360°-Tourcalculator—of druk in elke ruimte op ? voor contextuele hulp.',
     pills: [
-      'Contextgevoelige ? Schermkaarten',
-      '“Eerste Film in 10 Min” Simulator',
-      'Ingebouwde Pre-vis Creditbewaking',
+      'AI-Hulpassistent (2 cr) & Gratis Gidsen',
+      '6 Interactieve Tutorials & Visuele Schermkaarten',
+      'Creator/VSP-Playbooks & Kredietcalculator',
     ],
     watchAcademyCta: 'Bekijk Academy-Tour (30s)',
     startExplorerCta: 'Start met Explorer — $9',

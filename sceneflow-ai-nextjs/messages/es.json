@@ -1322,33 +1322,33 @@
     "cta": "Abrir Estudio ($9)"
   },
   "studioAcademy": {
-    "eyebrow": "Academia SceneFlow Studio y Entrenamiento Just-In-Time",
-    "title": "Guiado en cada paso. Domina el estudio mientras creas.",
-    "subtitle": "Nunca te quedes frente a una línea de tiempo en blanco ni gastes créditos adivinando qué sigue. Presiona ? en cualquier pantalla para abrir al instante un mapa visual Just-In-Time (JIT) y una lista de verificación de 60 segundos con acciones en un clic, o sigue cursos interactivos desde tu primera idea hasta un máster publicado.",
+    "eyebrow": "SceneFlow Studio Academy",
+    "title": "Domina cada flujo con Asistente de Ayuda IA, Mapas Visuales y guías interactivas.",
+    "subtitle": "Nunca te quedes frente a un espacio en blanco ni adivines costos de créditos. Pregunta al Asistente de Ayuda IA (2 cr/pregunta) o consulta 13 guías gratis, explora Mapas Visuales de Pantalla con tours en 7 idiomas, completa 6 tutoriales interactivos, lanza Playbooks para Creadores y VSP Marca Blanca y calcula presupuestos en la Calculadora Unificada de Créditos y Tours 360°.",
     "showDetail": "Mostrar más detalles",
     "hideDetail": "Ocultar detalles",
-    "drawerBadge": "Potencia de Estudio de Hollywood · Sin Escuela de Cine",
-    "drawerTitle": "Mapas de pantalla interactivos, listas de 60 segundos y límites de créditos integrados en cada sala",
+    "drawerBadge": "Studio Academy en 5 Pestañas · Ayuda Contextual con ? en Cada Sala",
+    "drawerTitle": "Asistente de Ayuda IA, 6 Tutoriales Interactivos, Mapas Visuales, Playbooks VSP y Calculadora de Créditos",
     "cards": [
       {
-        "badge": "Siempre a 1 tecla de distancia (?)",
-        "title": "Entrenador contextual Just-In-Time (JIT)",
-        "description": "Presiona ? en cualquier pantalla para abrir un mapa visual instantáneo de tu espacio de trabajo activo, una lista de 60 segundos de qué hacer a continuación y botones de 1 clic que ejecutan la acción exacta del estudio."
+        "badge": "Chat IA (2 cr) · Guías Instantáneas (Gratis)",
+        "title": "Asistente de Ayuda IA y Guías de Referencia",
+        "description": "Haz preguntas multiturno basadas en la documentación real de SceneFlow, precios, herramientas VSP y flujos por 2 créditos, o busca gratis en 13 guías y preguntas frecuentes."
       },
       {
-        "badge": "4 cursos interactivos guiados",
-        "title": "Simulador «Tu primera película en 10 minutos»",
-        "description": "Diseñado para narradores, autores y showrunners sin experiencia en edición. Sigue indicadores interactivos Spotlight X-Ray desde un concepto de una frase hasta una película con voces, música y lista para reproducir."
+        "badge": "6 Tutoriales Interactivos Actualizados",
+        "title": "Cursos Prácticos y Recorridos del Estudio",
+        "description": "Domina Tu Primera Película en 10 Minutos, Continuidad, Smart 4K Express, Series y Doblaje, Operaciones VSP Marca Blanca y Tours Inmobiliarios 360° True-Space."
       },
       {
-        "badge": "Ahorra hasta un 70 % de créditos",
-        "title": "Protección de créditos primero en Animatic",
-        "description": "Cada espacio incluye guías de créditos en tiempo real que muestran cómo asegurar un guion con 80+ de Audience Resonance y previsualizar un Animatic con voces antes de renderizar clips de video."
+        "badge": "Siempre a 1 Tecla de Distancia (?)",
+        "title": "Mapas Visuales de Pantalla y Tours en 7 Idiomas",
+        "description": "Explora Mapas Visuales numerados por flujo dentro de Studio Academy, o pulsa ? en cualquier sala para ver controles contextuales, listas rápidas y acciones en 1 clic."
       },
       {
-        "badge": "Incluido gratis en todos los planes",
-        "title": "4 cursos interactivos integrados en el estudio",
-        "description": "Domina Blueprint y Audience Resonance, la bóveda de continuidad de personajes y escenarios, la protección de créditos Animatic y Screening Room con doblaje a más de 70 idiomas directamente en el estudio."
+        "badge": "Listo para Creadores y VSP Marca Blanca",
+        "title": "Playbooks y Calculadora Unificada de Créditos",
+        "description": "Inicia Playbooks de Creadores y VSP directamente en Agency Ops y Producer Hub, y modela presupuestos de Smart 4K, Híbrido, Full-Motion, BYOK y Tours 360°."
       }
     ],
     "courses": [
@@ -1364,19 +1364,19 @@
       },
       {
         "id": "animatic-first-savings",
-        "title": "Cine Animatic-First (Ahorra el 70% de Créditos)",
-        "totalDuration": "5 minutos"
+        "title": "Smart 4K Express, Híbrido y Control de Presupuesto",
+        "totalDuration": "6 min"
       },
       {
         "id": "series-and-global-dubbing",
-        "title": "Series de Varios Episodios y Lanzamiento Global en 70+ Idiomas",
-        "totalDuration": "6 minutos"
+        "title": "Operaciones VSP Marca Blanca, Series y Tours 360°",
+        "totalDuration": "8 min"
       }
     ],
     "jitMap": {
-      "eyebrow": "Mapa de pantalla visual en vivo justo a tiempo (JIT)",
+      "eyebrow": "Mapas Visuales de Pantalla Interactivos",
       "title": "Haga clic en cualquier espacio de trabajo y pin numerado (1 a 4) para inspeccionar los controles de Studio",
-      "coachPrefix": "Entrenador JIT:",
+      "coachPrefix": "Guía del Estudio:",
       "autoDetected": "● Detectado automáticamente",
       "checklistTitle": "Lista de Verificación Guiada de 60 Segundos",
       "screens": {
@@ -1497,8 +1497,8 @@
         }
       }
     },
-    "tryLiveMap": "Probar mapa visual JIT en vivo (Pines 1–4)",
-    "hideLiveMap": "Ocultar mapa visual JIT en vivo",
+    "tryLiveMap": "Probar Mapa Visual de Pantalla Interactivo (Pines 1–4)",
+    "hideLiveMap": "Ocultar Mapa Visual de Pantalla Interactivo",
     "viewScript": "Ver guion de video de 30s (Ana)",
     "hideScript": "Ocultar guion de video de 30s (Ana)",
     "copyScript": "Copiar guion",
@@ -1508,21 +1508,21 @@
     "scriptBlocks": [
       {
         "block": "Bloque 01 (0:00–0:10)",
-        "title": "El mapa de pantalla justo a tiempo",
+        "title": "Mapas Visuales y Asistente de Ayuda IA",
         "syncLine": "ANA (ante la cámara): \"No necesitas una escuela de cine cuando el estudio guía cada paso\".",
-        "narration": "Presione el signo de interrogación en cualquier pantalla para abrir un mapa visual Just-In-Time del espacio de trabajo exacto en el que se encuentra.",
+        "narration": "Pulsa interrogación en cualquier pantalla para abrir un Mapa Visual de tu espacio de trabajo, o haz cualquier pregunta al Asistente de Ayuda IA.",
         "visual": "Plano medio de Ana (CHAR_ANA, chaqueta verde oliva sobre cuello alto color pizarra) en el cálido estudio junto a un holograma translúcido que muestra pines de llamada numerados en color cian brillante conectados a marcos de guión gráfico y formas de onda."
       },
       {
         "block": "Bloque 02 (0:10–0:20)",
-        "title": "Lista de 60 Segundos y Guardarraíles de Créditos",
-        "narration": "Siga una lista de verificación de 60 segundos con acciones de estudio con un solo clic, mientras que las barreras de crédito integradas bloquean la narración, la música y los cuadros animados antes de pasar al movimiento.",
+        "title": "Playbooks y Calculadora Unificada de Créditos",
+        "narration": "Sigue Playbooks para Creadores y VSP Marca Blanca enlazados directamente a las herramientas del estudio, y modela presupuestos de Smart 4K, Híbrido, Full-Motion y Tours 360°.",
         "visual": "Plano medio cercano a través de Ana y el panel de vidrio flotante mientras tres nodos de la lista de verificación se iluminan de cian a verde esmeralda, bloqueando la línea de tiempo animada con voz antes de la renderización intensa del video."
       },
       {
         "block": "Bloque 03 (0:20–0:30)",
-        "title": "Simulador “Tu primera película en 10 minutos”",
-        "narration": "O inicie el simulador interactivo de diez minutos, que lo guiará desde una idea de una oración hasta un maestro expresado, musicalizado y publicado a medida que crea.",
+        "title": "6 Tutoriales Interactivos Actualizados",
+        "narration": "O recorre seis tutoriales interactivos de Academy: desde tu primera película en 10 minutos hasta series, operaciones de agencias VSP y tours 360°.",
         "visual": "Retrato mediano de Ana sonriendo cálidamente a la cámara mientras los pines de entrenamiento numerados pasan suavemente a un marco maestro luminoso jugable de pantalla ancha detrás de ella."
       }
     ],
@@ -2297,9 +2297,9 @@
         {
           "id": "producer-ops-academy",
           "tabLabel": "Centro de Productores, Operaciones con Clientes y Academia",
-          "badge": "Agency OS · RBAC para múltiples PM · Presiona ? · Coach JIT",
-          "headline": "Operaciones de marca blanca, CRM de clientes, bóveda de cuarentena e incorporación de curva cero",
-          "description": "Todo lo que las agencias y los equipos de producción necesitan más allá de la generación de contenido: Studio para productores y equipos, gestión de clientes y operaciones de agencia (CRM, Kanban de SLA, embudo y organización de archivos), cuarentena de continuidad con eliminación de metadatos EXIF, integración de herramientas propias (BYOK) y aplicación móvil complementaria, además de Studio Academy integrada con coaching justo a tiempo (JIT) accesible al instante.",
+          "badge": "Agency OS · RBAC multi-PM · Studio Academy y Ayuda IA",
+          "headline": "Operaciones Marca Blanca, CRM de Clientes, Bóveda de Cuarentena y Studio Academy",
+          "description": "Todo lo que las agencias y equipos de producción necesitan más allá de la generación: Studio para productores y equipos, Clientes y Operaciones de Agencia (CRM, Kanban de SLA, embudo y limpieza de bóveda), cuarentena de continuidad sin datos EXIF, BYOK + app móvil, y SceneFlow Studio Academy con Asistente de Ayuda IA, Mapas Visuales de Pantalla, Playbooks VSP y Calculadora de Créditos.",
           "featureIcons": [
             "producerStudio",
             "clientOps",
@@ -2379,13 +2379,13 @@
       "spotlightNarrated5kMeta": "Videos Corte Cine 4K WebM 16:9 + Narración de Estudio en los 7 Idiomas"
     },
     "academyStrip": {
-      "badge": "Garantía de Curva de Aprendizaje Cero · Studio Academy",
-      "title": "Nunca te Sientas Abrumado. Pulsa ? en Cualquier Pantalla para una Guía Visual de 60 Segundos.",
-      "subtitle": "Cada sala del estudio incluye un Mapa Visual Just-In-Time con indicadores numerados, acciones en un clic, protección de créditos Pre-vis y el simulador interactivo «Tu Primera Película en 10 Minutos».",
+      "badge": "Curva de Aprendizaje Cero · SceneFlow Studio Academy",
+      "title": "Domina Cada Flujo con Asistente de Ayuda IA, Mapas Visuales y Guías Interactivas.",
+      "subtitle": "Obtén respuestas al instante del Asistente de Ayuda IA (2 cr/pregunta) o busca gratis en 13 guías, explora Mapas Visuales de Pantalla con tours en 7 idiomas, completa 6 tutoriales interactivos, lanza Playbooks para Creadores y VSP Marca Blanca y calcula presupuestos en la Calculadora Unificada de Créditos y Tours 360°—o pulsa ? en cualquier sala para ayuda contextual.",
       "pills": [
-        "Mapas Visuales Contextuales con ?",
-        "Simulador «Primera Película en 10 Min»",
-        "Protección de Créditos Pre-vis Integrada"
+        "Asistente de Ayuda IA (2 cr) y Guías Gratis",
+        "6 Tutoriales Interactivos y Mapas Visuales",
+        "Playbooks Creador/VSP y Calculadora de Créditos"
       ],
       "watchAcademyCta": "Ver Tour de Academy (30s)",
       "startExplorerCta": "Comenzar con Explorer — $9"

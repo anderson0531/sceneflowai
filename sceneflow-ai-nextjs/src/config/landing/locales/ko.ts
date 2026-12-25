@@ -686,10 +686,10 @@ export const STUDIO_LANDING_COPY_KO: StudioLandingCopy = {
       {
         id: 'producer-ops-academy',
         tabLabel: '프로듀서 허브, 클라이언트 운영 및 아카데미',
-        badge: '에이전시 OS · 다중 PM RBAC · ? 키를 눌러 JIT 코치 실행',
-        headline: '화이트 라벨 운영, 고객 CRM, 격리 보관소(Quarantine Vault) 및 제로 커브 온보딩',
+        badge: 'Agency OS · 멀티 PM RBAC · Studio Academy 및 AI 헬프',
+        headline: '화이트라벨 운영, 고객 CRM, 격리 볼트 및 SceneFlow Studio Academy',
         description:
-          '콘텐츠 생성을 넘어 에이전시와 제작팀에 필요한 모든 것: 프로듀서 및 팀 스튜디오, 클라이언트 및 에이전시 운영 관리(CRM, SLA 칸반, 퍼널 및 볼트 데이터 정비), EXIF 정보가 제거된 연속성 보존용 격리(Continuity Quarantine), BYOK(자체 키 보유) 지원 및 모바일 컴패니언 앱, 그리고 즉각적인 코칭을 제공하는 스튜디오 아카데미.',
+          '영상 생성을 넘어 에이전시와 제작 팀이 필요로 하는 모든 운영 기능: 프로듀서 및 팀 스튜디오, 고객 및 에이전시 운영(CRM, SLA 칸반, 퍼널 및 볼트 정리), EXIF 제거 연속성 격리 보관함, BYOK + 모바일 컴패니언, 그리고 AI 헬프 어시스턴트, 비주얼 화면 맵, VSP 플레이북, 통합 크레딧 계산기를 갖춘 SceneFlow Studio Academy.',
         featureIcons: [
           'producerStudio',
           'clientOps',
@@ -774,14 +774,14 @@ export const STUDIO_LANDING_COPY_KO: StudioLandingCopy = {
     spotlightNarrated5kMeta: '깔끔한 16:9 WebM 시네마 워크스루 + 7개 언어 스튜디오 내레이션',
   },
   academyStrip: {
-    badge: '학습 곡선 제로 보장 · Studio Academy',
-    title: '막막해할 필요 없습니다. 어디서나 ? 키를 누르면 60초 비주얼 가이드가 열립니다.',
+    badge: '러닝 커브 제로 · SceneFlow Studio Academy',
+    title: 'AI 헬프 어시스턴트, 비주얼 화면 맵과 인터랙티브 가이드로 모든 워크플로를 마스터하세요.',
     subtitle:
-      '모든 스튜디오 룸에는 번호가 매겨진 콜아웃, 원클릭 액션, 프리비즈 크레딧 보호 가드레일, 그리고 인터랙티브 “10분 만에 첫 영화 만들기” 시뮬레이터가 담긴 적시(JIT) 화면 맵이 내장되어 있습니다.',
+      'Studio AI 헬프 어시스턴트(질문당 2 크레딧)에게 즉시 질문하거나 13개 무료 가이드를 검색하고, 번호가 매겨진 비주얼 화면 맵과 7개 언어 룸 투어, 6개 실습 튜토리얼, 크리에이터 및 화이트라벨 VSP 플레이북, 통합 크레딧·360° 투어 계산기를 활용하세요. 어느 화면에서나 ? 키로 상황별 도움말을 열 수 있습니다.',
     pills: [
-      '상황 인식 ? 화면 맵',
-      '“10분 만에 첫 영화” 시뮬레이터',
-      '프리비즈 크레딧 보호 가드레일 기본 내장',
+      'AI 헬프 어시스턴트(2 cr) 및 무료 즉시 가이드',
+      '6개 실습 튜토리얼 및 비주얼 화면 맵',
+      '크리에이터/VSP 플레이북 및 통합 크레딧 계산기',
     ],
     watchAcademyCta: '30초 Academy 투어 보기',
     startExplorerCta: 'Explorer로 시작하기 — $9',

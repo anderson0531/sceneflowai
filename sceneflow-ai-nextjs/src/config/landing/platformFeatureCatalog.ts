@@ -4,7 +4,7 @@
  * Augments the 4 core production rooms from `messages/*.json` with:
  *  1. A 6-pillar Complete Studio Suite overview strip (clickable jump-to-room controls)
  *  2. The 5th Studio Room: "Producer, Ops & Academy" (Producer & Team Studio, Clients & Agency Ops,
- *     Studio Academy & JIT Coach, Continuity Quarantine Vault, and BYOK + Mobile Companion + IP Safeguard)
+ *     Studio Academy & AI Help Assistant, Continuity Quarantine Vault, and BYOK + Mobile Companion + IP Safeguard)
  *  3. Fresh English copy enhancements for recently shipped capabilities (Multi-Season Serialized
  *     Storylines, Prop Variations + Stoplight Continuity, Character Spelling Unifier, and Adaptive
  *     429 Concurrency Step-Down) without breaking localized message catalog parity tests.
@@ -96,9 +96,9 @@ export const PLATFORM_SUITE_PILLARS: readonly PlatformSuitePillar[] = [
   },
   {
     id: 'academy',
-    title: 'Studio Academy & JIT',
-    tagline: 'Press ? on any screen for live Screen Maps, 60-second checklists & guided courses',
-    badge: 'Zero Curve',
+    title: 'Studio Academy',
+    tagline: 'AI Help Assistant, 6 interactive tutorials, Visual Screen Maps, VSP playbooks & Credit Calculator',
+    badge: 'AI Help & Guides',
     accentClass: 'border-teal-500/35 bg-teal-500/10 text-teal-200 hover:border-teal-400/60',
     targetRoomId: 'producer-ops',
     targetFeatureIcon: 'studioAcademy',
@@ -115,7 +115,7 @@ export const PRODUCER_OPS_ACADEMY_ROOM: PlatformRoomEntry = {
   label: 'Producer, Ops & Academy',
   headline: 'Run a white-label studio, manage clients & teams, and onboard in minutes.',
   promise:
-    'Beyond creative production, SceneFlow ships a complete operational backbone for Video Service Providers, agencies, and teams: Producer & Team Studio, Clients & Agency Ops CRM, Continuity Quarantine Vault, BYOK orchestration, Mobile Companion PWA, and built-in Studio Academy with Press-? Just-In-Time coaching.',
+    'Beyond creative production, SceneFlow ships a complete operational backbone for Video Service Providers, agencies, and teams: Producer & Team Studio, Clients & Agency Ops CRM, Continuity Quarantine Vault, BYOK orchestration, Mobile Companion PWA, and SceneFlow Studio Academy with an AI Help Assistant, Visual Screen Maps, VSP Playbooks, and Unified Credit Calculator.',
   features: [
     {
       icon: 'producerStudio',
@@ -183,32 +183,32 @@ export const PRODUCER_OPS_ACADEMY_ROOM: PlatformRoomEntry = {
     },
     {
       icon: 'studioAcademy',
-      title: 'Studio Academy & Just-In-Time (JIT) Coach',
+      title: 'SceneFlow Studio Academy & AI Help Assistant',
       description:
-        'Zero-learning-curve onboarding built into every room of SceneFlow Studio. Press `?` on any screen to open an instant context-aware Screen Map with a 60-second checklist and one-click studio actions—or follow structured Studio Academy courses that guide solo creators and newly hired PMs from first concept to published 70-language master.',
+        'A streamlined, 5-tab learning and support hub built right into SceneFlow Studio—plus contextual ? room help on every screen. Ask the credit-metered AI Help Assistant (2 cr/question) anything about workflows, plans, VSP operations, or troubleshooting—or search 13 guides for free—alongside 6 updated interactive tutorials, numbered Visual Screen Maps with 7-language room video tours, Creator & White-Label VSP Playbooks, and a Unified Credit & 360° Tour Calculator.',
       screenshot:
-        'Studio Academy & Just-In-Time Coach — Press ? Screen Maps, 60-second room checklists, and interactive production courses',
+        'SceneFlow Studio Academy — AI Help Assistant & Instant Guides, 6 Interactive Tutorials, Visual Screen Maps, Creator & VSP Playbooks, and Unified Credit Calculator',
       learnMore: {
         items: [
           {
-            title: 'Press ? Anywhere for Instant Context-Aware Screen Maps',
+            title: 'Intelligent AI Help Assistant (2 cr) & Free Instant Search',
             description:
-              'The JIT Coach automatically detects whether you are in Dashboard, Series Room, Blueprint Room, Production Stage, Mixer, Screening Room, Producer Studio, or Client Ops and shows the exact next step.',
+              'Ask multi-turn questions grounded in live Studio docs, current tier economics, VSP tools, and workflows for 2 credits per question—or switch to Instant Docs Search at 0 credits to browse 13 searchable reference guides and FAQs.',
           },
           {
-            title: '60-Second Checklists with 1-Click Studio Actions',
+            title: '6 Interactive Tutorials & 7-Language Visual Screen Maps',
             description:
-              'Every guide pairs concise workflow bullets with direct action buttons so creators never burn credits guessing what button to click next.',
+              'Complete hands-on walkthroughs covering First Film in 10 Minutes, Continuity Mastery, Smart 4K Express, Multi-Episode Series & Dubbing, White-Label VSP Operations, and True-Space 360° Property Tours—plus numbered Visual Screen Maps and press-? contextual help in any room.',
           },
           {
-            title: 'Interactive Studio Academy Courses',
+            title: 'Creator & White-Label VSP Playbooks Linked to Studio Tools',
             description:
-              'Self-paced curriculum covering Multi-Season Series Bibles, Continuity Library Mastery, Beat-First Directing, Multi-Language Streams, and White-Label Agency Launch.',
+              'Follow role-based playbooks for solo Creators and White-Label VSPs/Agencies with direct launch buttons into Producer Launchpad, Clients & Agency Ops CRM, Projects Kanban, and 360° Property Tours.',
           },
           {
-            title: 'Rapid PM & Collaborator Onboarding',
+            title: 'Unified Credit, Margin & 360° Property Tour Calculator',
             description:
-              'Newly invited agency Project Managers and QA Reviewers ramp up on Day 1 using built-in room guides instead of external SOP wikis.',
+              'Model wholesale compute costs across Smart 4K Express, Hybrid, Full-Motion, and BYOK—plus VSP client quote margins and modular condo-to-estate 360° tour pricing—with 1-click presets from any playbook.',
           },
         ],
       },

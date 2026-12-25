@@ -686,10 +686,10 @@ export const STUDIO_LANDING_COPY_DE: StudioLandingCopy = {
       {
         id: 'producer-ops-academy',
         tabLabel: 'Producer Hub, Client Ops & Academy',
-        badge: 'Agency OS · Multi-PM RBAC · ? drücken · JIT-Coach',
-        headline: 'White-Label-Betrieb, Kunden-CRM, Quarantäne-Tresor & Zero-Curve-Onboarding',
+        badge: 'Agency OS · Multi-PM RBAC · Studio Academy & KI-Hilfe',
+        headline: 'White-Label-Betrieb, Kunden-CRM, Quarantäne-Tresor & Studio Academy',
         description:
-          'Alles, was Agenturen und Produktionsteams über die reine Generierung hinaus benötigen: Producer- & Team-Studio, Kunden- & Agentur-Operations (CRM, SLA-Kanban, Funnel- & Vault-Hygiene), Continuity-Quarantäne (ohne EXIF-Daten), BYOK-Integration & Mobile Companion sowie eine integrierte Studio Academy mit JIT-Coaching.',
+          'Alles, was Agenturen und Produktionsteams über die reine Generierung hinaus benötigen: Producer- & Team-Studio, Kunden- & Agentur-Operations (CRM, SLA-Kanban, Funnel- & Vault-Hygiene), Continuity-Quarantäne (ohne EXIF-Daten), BYOK + Mobile Companion sowie die SceneFlow Studio Academy mit KI-Hilfeassistent, Visual Screen Maps, VSP-Playbooks & Kredit-Rechner.',
         featureIcons: [
           'producerStudio',
           'clientOps',
@@ -774,14 +774,14 @@ export const STUDIO_LANDING_COPY_DE: StudioLandingCopy = {
     spotlightNarrated5kMeta: 'Klare 16:9 WebM-Kino-Walkthroughs + Studio-Vertonung in allen 7 Sprachen',
   },
   academyStrip: {
-    badge: 'Null-Lernkurven-Garantie · Studio Academy',
-    title: 'Nie überfordert. Drücken Sie überall ? für einen 60-Sekunden-Bildleitfaden.',
+    badge: 'Null Lernkurve · SceneFlow Studio Academy',
+    title: 'Meistern Sie jeden Workflow mit KI-Hilfe, Visual Screen Maps & interaktiven Guides.',
     subtitle:
-      'Jeder Studio-Raum enthält eine Just-In-Time (JIT) Screen Map mit nummerierten Hinweisen, 1-Klick-Aktionen, Pre-Vis-Credit-Schutzplanken und unserem interaktiven Simulator „Ihr erster Film in 10 Minuten“.',
+      'Stellen Sie dem Studio KI-Hilfeassistenten beliebige Fragen (2 Cr/Frage) oder durchsuchen Sie 13 Guides kostenlos, erkunden Sie nummerierte Visual Screen Maps mit 7-Sprachen-Raumtouren, absolvieren Sie 6 interaktive Tutorials, starten Sie Creator- & White-Label-VSP-Playbooks und kalkulieren Sie Budgets im einheitlichen Kredit- & 360°-Tour-Rechner—oder drücken Sie ? in jedem Raum für kontextbezogene Hilfe.',
     pills: [
-      'Kontextbezogene ? Screen Maps',
-      'Simulator „Erster Film in 10 Minuten“',
-      'Integrierte Pre-Vis-Credit-Schutzplanken',
+      'KI-Hilfeassistent (2 Cr) & kostenlose Guides',
+      '6 interaktive Tutorials & Visual Screen Maps',
+      'Creator/VSP-Playbooks & Kredit-Rechner',
     ],
     watchAcademyCta: '30-Sek.-Academy-Tour ansehen',
     startExplorerCta: 'Mit Explorer starten — $9',

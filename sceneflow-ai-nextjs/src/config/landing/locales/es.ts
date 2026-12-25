@@ -687,10 +687,10 @@ export const STUDIO_LANDING_COPY_ES = {
       {
         id: 'producer-ops-academy',
         tabLabel: 'Centro de Productores, Operaciones con Clientes y Academia',
-        badge: 'Agency OS · RBAC para múltiples PM · Presiona ? · Coach JIT',
-        headline: 'Operaciones de marca blanca, CRM de clientes, bóveda de cuarentena e incorporación de curva cero',
+        badge: 'Agency OS · RBAC multi-PM · Studio Academy y Ayuda IA',
+        headline: 'Operaciones Marca Blanca, CRM de Clientes, Bóveda de Cuarentena y Studio Academy',
         description:
-          'Todo lo que las agencias y los equipos de producción necesitan más allá de la generación de contenido: Studio para productores y equipos, gestión de clientes y operaciones de agencia (CRM, Kanban de SLA, embudo y organización de archivos), cuarentena de continuidad con eliminación de metadatos EXIF, integración de herramientas propias (BYOK) y aplicación móvil complementaria, además de Studio Academy integrada con coaching justo a tiempo (JIT) accesible al instante.',
+          'Todo lo que las agencias y equipos de producción necesitan más allá de la generación: Studio para productores y equipos, Clientes y Operaciones de Agencia (CRM, Kanban de SLA, embudo y limpieza de bóveda), cuarentena de continuidad sin datos EXIF, BYOK + app móvil, y SceneFlow Studio Academy con Asistente de Ayuda IA, Mapas Visuales de Pantalla, Playbooks VSP y Calculadora de Créditos.',
         featureIcons: [
           'producerStudio',
           'clientOps',
@@ -775,14 +775,14 @@ export const STUDIO_LANDING_COPY_ES = {
     spotlightNarrated5kMeta: 'Videos Corte Cine 4K WebM 16:9 + Narración de Estudio en los 7 Idiomas',
   },
   academyStrip: {
-    badge: 'Garantía de Curva de Aprendizaje Cero · Studio Academy',
-    title: 'Nunca te Sientas Abrumado. Pulsa ? en Cualquier Pantalla para una Guía Visual de 60 Segundos.',
+    badge: 'Curva de Aprendizaje Cero · SceneFlow Studio Academy',
+    title: 'Domina Cada Flujo con Asistente de Ayuda IA, Mapas Visuales y Guías Interactivas.',
     subtitle:
-      'Cada sala del estudio incluye un Mapa Visual Just-In-Time con indicadores numerados, acciones en un clic, protección de créditos Pre-vis y el simulador interactivo «Tu Primera Película en 10 Minutos».',
+      'Obtén respuestas al instante del Asistente de Ayuda IA (2 cr/pregunta) o busca gratis en 13 guías, explora Mapas Visuales de Pantalla con tours en 7 idiomas, completa 6 tutoriales interactivos, lanza Playbooks para Creadores y VSP Marca Blanca y calcula presupuestos en la Calculadora Unificada de Créditos y Tours 360°—o pulsa ? en cualquier sala para ayuda contextual.',
     pills: [
-      'Mapas Visuales Contextuales con ?',
-      'Simulador «Primera Película en 10 Min»',
-      'Protección de Créditos Pre-vis Integrada',
+      'Asistente de Ayuda IA (2 cr) y Guías Gratis',
+      '6 Tutoriales Interactivos y Mapas Visuales',
+      'Playbooks Creador/VSP y Calculadora de Créditos',
     ],
     watchAcademyCta: 'Ver Tour de Academy (30s)',
     startExplorerCta: 'Comenzar con Explorer — $9',

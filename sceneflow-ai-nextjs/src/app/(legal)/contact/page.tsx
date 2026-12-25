@@ -83,7 +83,7 @@ export default function ContactPage() {
                     Looking for Instant Answers or Studio Walkthroughs?
                   </h2>
                   <p className="text-sm text-gray-300 mt-1">
-                    Explore 7-language room video tours, interactive screen maps, credit estimators, White-Label Agency playbooks, and in-app ticket escalation inside Studio Academy.
+                    Ask the AI Help Assistant (2 cr) or browse free searchable guides, 6 interactive tutorials, Visual Screen Maps with 7-language room video tours, Creator &amp; White-Label VSP Playbooks, and the Unified Credit &amp; 360° Tour Calculator inside Studio Academy.
                   </p>
                 </div>
               </div>

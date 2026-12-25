@@ -1322,33 +1322,33 @@
     "cta": "Launch Studio (9 $)"
   },
   "studioAcademy": {
-    "eyebrow": "SceneFlow Studio Academy & Just-in-Time-Schulung",
-    "title": "Bei jedem Schritt begleitet. Meistere das Studio, während du kreativ bist.",
-    "subtitle": "Nie wieder ratlos auf eine leere Timeline starren oder Credits damit verschwenden, den nächsten Schritt zu erraten. Drücken Sie auf einem beliebigen Bildschirm die ?-Taste, um sofort eine „Just-in-Time“-Übersicht (JIT Screen Map) und eine 60-Sekunden-Checkliste mit Studio-Aktionen per Mausklick aufzurufen – oder absolvieren Sie interaktive Kurse, die Sie vom ersten Konzept bis zum fertigen Master begleiten.",
+    "eyebrow": "SceneFlow Studio Academy",
+    "title": "Meistern Sie jeden Workflow mit KI-Hilfe, Visual Screen Maps & interaktiven Guides.",
+    "subtitle": "Nie wieder ratlos vor einem leeren Arbeitsbereich oder unklaren Kreditkosten. Fragen Sie den Studio KI-Hilfeassistenten (2 Cr/Frage) oder durchsuchen Sie 13 Guides kostenlos, erkunden Sie Visual Screen Maps mit 7-Sprachen-Raumtouren, absolvieren Sie 6 interaktive Tutorials, starten Sie Creator- & White-Label-VSP-Playbooks und kalkulieren Sie Budgets im einheitlichen Kredit- & 360°-Tour-Rechner.",
     "showDetail": "Mehr Details anzeigen",
     "hideDetail": "Details ausblenden",
-    "drawerBadge": "Hollywood-Studio-Power · Keine Filmschule erforderlich",
-    "drawerTitle": "Interaktive Bildschirmkarten, 60-Sekunden-Checklisten und integrierte Kredit-Leitplanken in jedem Raum",
+    "drawerBadge": "5-Tab Studio Academy · Kontextbezogene ? Raumhilfe",
+    "drawerTitle": "KI-Hilfeassistent, 6 interaktive Tutorials, Visual Screen Maps, VSP-Playbooks & Kredit-Rechner",
     "cards": [
       {
-        "badge": "Immer nur einen Tastendruck entfernt (?)",
-        "title": "Kontextsensitiver Just-in-Time (JIT)-Coach",
-        "description": "Drücken Sie auf einem beliebigen Bildschirm die Taste „?“, um eine sofortige visuelle Übersicht Ihres aktiven Arbeitsbereichs, eine 60-Sekunden-Checkliste für die nächsten Schritte sowie Schaltflächen für den Direktzugriff aufzurufen, die genau die gewünschte Studio-Aktion auslösen."
+        "badge": "KI-Chat (2 Cr) · Sofort-Docs (Kostenlos)",
+        "title": "Intelligenter KI-Hilfeassistent & Referenz-Guides",
+        "description": "Stellen Sie mehrstufige Fragen auf Basis aktueller SceneFlow-Docs, Tarife, VSP-Tools und Workflows für 2 Credits—oder durchsuchen Sie 13 Guides und FAQs kostenlos."
       },
       {
-        "badge": "4 geführte interaktive Kurse",
-        "title": "„Dein erster Film in 10 Minuten“-Simulator",
-        "description": "Entwickelt für Geschichtenerzähler, Autoren und Showrunner ohne jegliche Erfahrung im Videoschnitt. Folgen Sie den interaktiven „Spotlight X-Ray“-Hinweisen – vom Konzept in einem einzigen Satz bis hin zum vertonten, mit Musik unterlegten und abspielbaren Film."
+        "badge": "6 aktualisierte interaktive Tutorials",
+        "title": "Praxisnahe Studio-Kurse & Walkthroughs",
+        "description": "Meistern Sie Ihren ersten Film in 10 Minuten, Continuity, Smart 4K Express, Mehrteiler & Synchronisation, White-Label-VSP-Betrieb und True-Space 360°-Immobilientouren."
       },
       {
-        "badge": "Sparen Sie bis zu 70 % an Credits.",
-        "title": "Animatic – Leitplanken für die Kreditvergabe",
-        "description": "Jeder Arbeitsbereich umfasst Echtzeit-Kontrollmechanismen für das Credit-Guthaben, die aufzeigen, wie ein Skript mit einem Resonanzwert von über 80 fixiert und eine vertonte Keyframe-Animatic vor dem Rendern der Videoclips in der Vorschau betrachtet werden kann."
+        "badge": "Immer 1 Tastendruck entfernt (?)",
+        "title": "Visual Screen Maps & 7-Sprachen-Raumtouren",
+        "description": "Erkunden Sie nummerierte Visual Screen Maps nach Workflow in der Studio Academy—oder drücken Sie ? in jedem Raum für kontextbezogene Steuerung, Checklisten und 1-Klick-Aktionen."
       },
       {
-        "badge": "In jedem Tarif kostenlos enthalten",
-        "title": "4 integrierte interaktive Studio-Kurse",
-        "description": "Nutzen Sie Blueprint & Audience Resonance, den „Character & Setting Continuity Vault“, Animatic-basierte Leitplanken für die Credits sowie Screening Room und Synchronisation in über 70 Sprachen – direkt im Studio."
+        "badge": "Für Creator & White-Label-VSPs",
+        "title": "Playbooks & einheitlicher Kredit-Rechner",
+        "description": "Starten Sie Creator- und VSP-Playbooks direkt in Agency Ops & Producer-Tools und berechnen Sie Smart-4K-, Hybrid-, Full-Motion-, BYOK- und 360°-Tour-Budgets."
       }
     ],
     "courses": [
@@ -1364,19 +1364,19 @@
       },
       {
         "id": "animatic-first-savings",
-        "title": "Animatic – Einführung in die Filmproduktion (70 % der Credits sparen)",
-        "totalDuration": "5 Min."
+        "title": "Smart 4K Express, Hybrid & Budgetkontrolle",
+        "totalDuration": "6 Min."
       },
       {
         "id": "series-and-global-dubbing",
-        "title": "Multi-Episode Series & 13+ Language Global Release",
-        "totalDuration": "6 Min."
+        "title": "White-Label-VSP-Ops, Serien & 360°-Immobilientouren",
+        "totalDuration": "8 Min."
       }
     ],
     "jitMap": {
-      "eyebrow": "Visuelle Live-Just-in-Time (JIT)-Bildschirmübersicht",
+      "eyebrow": "Interaktive Visual Screen Maps",
       "title": "Klicken Sie auf einen beliebigen Arbeitsbereich und eine nummerierte Markierung (1–4), um die Studio-Steuerelemente zu prüfen.",
-      "coachPrefix": "JIT-Coach:",
+      "coachPrefix": "Studio-Guide:",
       "autoDetected": "● Automatisch erkannt",
       "checklistTitle": "Geführte 60-Sekunden-Checkliste",
       "screens": {
@@ -1497,8 +1497,8 @@
         }
       }
     },
-    "tryLiveMap": "Probieren Sie die visuelle Live-JIT-Bildschirmkarte (Pins 1–4) aus.",
-    "hideLiveMap": "Visuelle Live-JIT-Bildschirmkarte ausblenden",
+    "tryLiveMap": "Interaktive Visual Screen Map testen (Pins 1–4)",
+    "hideLiveMap": "Interaktive Visual Screen Map ausblenden",
     "viewScript": "Video-Skript (30 Sek.) ansehen (Ana)",
     "hideScript": "Skript für das 30-sekündige Video „Hide“ (Ana)",
     "copyScript": "Skript kopieren",
@@ -1508,21 +1508,21 @@
     "scriptBlocks": [
       {
         "block": "Block 01 (0:00–0:10)",
-        "title": "Die Just-in-Time-Bildschirmkarte",
+        "title": "Visual Screen Maps & KI-Hilfeassistent",
         "syncLine": "ANA (vor der Kamera): „Man braucht keine Filmschule, wenn das Studio jeden Schritt vorgibt.“",
-        "narration": "Drücken Sie auf einem beliebigen Bildschirm die Fragezeichen-Taste, um eine visuelle Übersicht des aktuellen Arbeitsbereichs zu öffnen.",
+        "narration": "Drücken Sie auf jedem Bildschirm das Fragezeichen für eine Visual Screen Map Ihres Arbeitsbereichs—oder fragen Sie den Studio KI-Hilfeassistenten zu jedem Workflow.",
         "visual": "Halbnahe Aufnahme von Ana (CHAR_ANA, olivfarbene Feldjacke über schiefergrauem Rollkragenpullover) im warmen Studio neben einem halbtransparenten Hologramm, das leuchtende, cyanfarbene und nummerierte Hinweismarken zeigt, welche mit Storyboard-Bildern und Wellenformen verbunden sind."
       },
       {
         "block": "Block 02 (0:10–0:20)",
-        "title": "60-Sekunden-Checkliste & Leitplanken für die Kreditvergabe",
-        "narration": "Arbeiten Sie eine 60-Sekunden-Checkliste mit Ein-Klick-Studiofunktionen ab, während integrierte Kontrollmechanismen für das Budget Sprechertext, Musik und Animatic-Frames fixieren, bevor Kosten für die Animation anfallen.",
+        "title": "Playbooks & einheitlicher Kredit-Rechner",
+        "narration": "Folgen Sie Creator- und White-Label-VSP-Playbooks mit direktem Tool-Start und berechnen Sie Smart-4K-, Hybrid-, Full-Motion- und 360°-Tour-Budgets.",
         "visual": "Eine Nahaufnahme im Halbnaheinstellungsbereich zeigt Ana und das schwebende Glaspanel, während drei Checklisten-Punkte von Cyan zu Smaragdgrün aufleuchten und die Timeline des vertonten Animatics vor dem aufwendigen Video-Rendering fixieren."
       },
       {
         "block": "Block 03 (0:20–0:30)",
-        "title": "„Dein erster Film in 10 Minuten“-Simulator",
-        "narration": "Oder starten Sie den zehnminütigen interaktiven Simulator, der Sie während der Erstellung Schritt für Schritt von einer Idee in einem einzigen Satz bis hin zum fertigen, vertonten, mit Musik unterlegten und veröffentlichten Beitrag führt.",
+        "title": "6 aktualisierte interaktive Tutorials",
+        "narration": "Oder absolvieren Sie sechs interaktive Academy-Tutorials—vom ersten 10-Minuten-Film bis zu Serien, White-Label-VSP-Agenturbetrieb und 360°-Immobilientouren.",
         "visual": "Halbnahe Aufnahme von Ana, die herzlich in die Kamera lächelt, während die nummerierten Trainings-Pins fließend in einen leuchtenden, abspielbaren Widescreen-Hauptbildschirm hinter ihr übergehen."
       }
     ],
@@ -2295,9 +2295,9 @@
         {
           "id": "producer-ops-academy",
           "tabLabel": "Producer Hub, Client Ops & Academy",
-          "badge": "Agency OS · Multi-PM RBAC · ? drücken · JIT-Coach",
-          "headline": "White-Label-Betrieb, Kunden-CRM, Quarantäne-Tresor & Zero-Curve-Onboarding",
-          "description": "Alles, was Agenturen und Produktionsteams über die reine Generierung hinaus benötigen: Producer- & Team-Studio, Kunden- & Agentur-Operations (CRM, SLA-Kanban, Funnel- & Vault-Hygiene), Continuity-Quarantäne (ohne EXIF-Daten), BYOK-Integration & Mobile Companion sowie eine integrierte Studio Academy mit JIT-Coaching.",
+          "badge": "Agency OS · Multi-PM RBAC · Studio Academy & KI-Hilfe",
+          "headline": "White-Label-Betrieb, Kunden-CRM, Quarantäne-Tresor & Studio Academy",
+          "description": "Alles, was Agenturen und Produktionsteams über die reine Generierung hinaus benötigen: Producer- & Team-Studio, Kunden- & Agentur-Operations (CRM, SLA-Kanban, Funnel- & Vault-Hygiene), Continuity-Quarantäne (ohne EXIF-Daten), BYOK + Mobile Companion sowie die SceneFlow Studio Academy mit KI-Hilfeassistent, Visual Screen Maps, VSP-Playbooks & Kredit-Rechner.",
           "featureIcons": [
             "producerStudio",
             "clientOps",
@@ -2377,13 +2377,13 @@
       "spotlightNarrated5kMeta": "Klare 16:9 WebM-Kino-Walkthroughs + Studio-Vertonung in allen 7 Sprachen"
     },
     "academyStrip": {
-      "badge": "Null-Lernkurven-Garantie · Studio Academy",
-      "title": "Nie überfordert. Drücken Sie überall ? für einen 60-Sekunden-Bildleitfaden.",
-      "subtitle": "Jeder Studio-Raum enthält eine Just-In-Time (JIT) Screen Map mit nummerierten Hinweisen, 1-Klick-Aktionen, Pre-Vis-Credit-Schutzplanken und unserem interaktiven Simulator „Ihr erster Film in 10 Minuten“.",
+      "badge": "Null Lernkurve · SceneFlow Studio Academy",
+      "title": "Meistern Sie jeden Workflow mit KI-Hilfe, Visual Screen Maps & interaktiven Guides.",
+      "subtitle": "Stellen Sie dem Studio KI-Hilfeassistenten beliebige Fragen (2 Cr/Frage) oder durchsuchen Sie 13 Guides kostenlos, erkunden Sie nummerierte Visual Screen Maps mit 7-Sprachen-Raumtouren, absolvieren Sie 6 interaktive Tutorials, starten Sie Creator- & White-Label-VSP-Playbooks und kalkulieren Sie Budgets im einheitlichen Kredit- & 360°-Tour-Rechner—oder drücken Sie ? in jedem Raum für kontextbezogene Hilfe.",
       "pills": [
-        "Kontextbezogene ? Screen Maps",
-        "Simulator „Erster Film in 10 Minuten“",
-        "Integrierte Pre-Vis-Credit-Schutzplanken"
+        "KI-Hilfeassistent (2 Cr) & kostenlose Guides",
+        "6 interaktive Tutorials & Visual Screen Maps",
+        "Creator/VSP-Playbooks & Kredit-Rechner"
       ],
       "watchAcademyCta": "30-Sek.-Academy-Tour ansehen",
       "startExplorerCta": "Mit Explorer starten — $9"

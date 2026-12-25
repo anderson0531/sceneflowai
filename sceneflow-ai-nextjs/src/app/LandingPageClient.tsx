@@ -17,6 +17,7 @@ import {
 import type { ProductionStageId } from '@/config/landing/sceneProductionLine'
 import ProductionExamplesSection from '@/components/landing/ProductionExamplesSection'
 import KeyFeaturesSection from '@/components/landing/KeyFeaturesSection'
+import { StudioAcademyGuaranteeStrip } from '@/components/landing/StudioAcademyGuaranteeStrip'
 import PricingCredits from '@/components/landing/PricingCredits'
 import { TrustSafeguardSection } from '@/components/landing/TrustSafeguardSection'
 import { PersistLandingLocale } from '@/components/i18n/PersistLandingLocale'
@@ -155,6 +156,9 @@ export default function LandingPageClient() {
           <KeyFeaturesSection />
         </div>
       )}
+
+      {/* SCENEFLOW STUDIO ACADEMY — AI Help Assistant, Visual Screen Maps, 6 Tutorials, VSP Playbooks & Credit Calculator */}
+      <StudioAcademyGuaranteeStrip />
 
       {/* ACT 4 · UNBUNDLED PRICING, TRUST & ACTION */}
       <PricingCredits />

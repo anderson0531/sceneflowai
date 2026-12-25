@@ -1322,33 +1322,33 @@
     "cta": "Launch Studio ($9)"
   },
   "studioAcademy": {
-    "eyebrow": "SceneFlow Studio Academy & Just-In-Time Training",
-    "title": "Guided at every step. Master the studio as you create.",
-    "subtitle": "Never stare at a blank timeline or burn credits guessing what comes next. Press ? on any screen for an instant Just-In-Time (JIT) Screen Map and a 60-second checklist with one-click studio actions—or follow interactive courses from your first concept to a published master.",
+    "eyebrow": "SceneFlow Studio Academy",
+    "title": "Master every workflow with AI Help, Visual Screen Maps & interactive guides.",
+    "subtitle": "Never stare at a blank workspace or guess credit costs. Ask the Studio AI Help Assistant (2 cr/question) or browse free searchable docs, explore Visual Screen Maps and 7-language room tours, complete 6 interactive tutorials, launch Creator & White-Label VSP Playbooks, and model budgets in the Unified Credit & 360° Tour Calculator.",
     "showDetail": "Show more detail",
     "hideDetail": "Hide detail",
-    "drawerBadge": "Hollywood Studio Power · Zero Film School Required",
-    "drawerTitle": "Interactive Screen Maps, 60-Second Checklists, and Credit Guardrails Built Into Every Room",
+    "drawerBadge": "Streamlined 5-Tab Studio Academy · Contextual ? Room Help",
+    "drawerTitle": "AI Help Assistant, 6 Interactive Tutorials, Visual Screen Maps, VSP Playbooks & Credit Calculator",
     "cards": [
       {
+        "badge": "AI Chat (2 cr) · Instant Docs (Free)",
+        "title": "Intelligent AI Help Assistant & Reference Guides",
+        "description": "Ask multi-turn questions grounded in live SceneFlow docs, pricing, VSP tools, and workflows for 2 credits—or search 13 guides and FAQs for free."
+      },
+      {
+        "badge": "6 Updated Interactive Tutorials",
+        "title": "Hands-On Studio Courses & Walkthroughs",
+        "description": "Master First Film in 10 Minutes, Continuity Mastery, Smart 4K Express, Multi-Episode Series & Dubbing, White-Label VSP Operations, and True-Space 360° Property Tours."
+      },
+      {
         "badge": "Always 1 Keypress Away (?)",
-        "title": "Context-Aware Just-In-Time (JIT) Coach",
-        "description": "Press ? on any screen to open an instant visual map of your active workspace, a 60-second checklist of what to do next, and 1-click buttons that trigger the exact studio action for you."
+        "title": "Visual Screen Maps & 7-Language Room Tours",
+        "description": "Explore numbered Visual Screen Maps grouped by workflow inside Studio Academy—or press ? inside any room for contextual controls, checklists, and 1-click actions."
       },
       {
-        "badge": "4 Guided Interactive Courses",
-        "title": "“Your First Film in 10 Minutes” Simulator",
-        "description": "Built for storytellers, authors, and showrunners with zero editing experience. Follow interactive Spotlight X-Ray callouts from a 1-sentence concept to a voiced, scored, and playable film."
-      },
-      {
-        "badge": "Save Up to 70% of Credits",
-        "title": "Animatic-First Credit Guardrails",
-        "description": "Every workspace includes real-time credit guardrails that show how to lock an 80+ Audience Resonance script and preview a voiced Keyframe Animatic before rendering motion video clips."
-      },
-      {
-        "badge": "Included Free With Every Plan",
-        "title": "4 Interactive Studio Courses Built In",
-        "description": "Master Blueprint & Audience Resonance, the Character & Setting Continuity Vault, Animatic-First Credit Guardrails, and Screening Room & 70+ Language Dubbing right inside the studio."
+        "badge": "Creator & White-Label VSP Ready",
+        "title": "Playbooks & Unified Credit Calculator",
+        "description": "Launch role-based Creator and White-Label VSP Playbooks directly into Agency Ops & Producer tools, and model Smart 4K, Hybrid, Full-Motion, BYOK, and 360° Tour budgets."
       }
     ],
     "courses": [
@@ -1364,19 +1364,19 @@
       },
       {
         "id": "animatic-first-savings",
-        "title": "Animatic-First Filmmaking (Save 70% of Credits)",
-        "totalDuration": "5 mins"
+        "title": "Smart 4K Express, Hybrid & Budget Control",
+        "totalDuration": "6 mins"
       },
       {
         "id": "series-and-global-dubbing",
-        "title": "Multi-Episode Series & 70+ Language Global Release",
-        "totalDuration": "6 mins"
+        "title": "White-Label VSP Ops, Series & 360° Property Tours",
+        "totalDuration": "8 mins"
       }
     ],
     "jitMap": {
-      "eyebrow": "Live Just-In-Time (JIT) Visual Screen Map",
+      "eyebrow": "Interactive Visual Screen Maps",
       "title": "Click Any Workspace & Numbered Pin (1–4) to Inspect Studio Controls",
-      "coachPrefix": "JIT Coach:",
+      "coachPrefix": "Studio Guide:",
       "autoDetected": "● Auto-Detected",
       "checklistTitle": "60-Second Guided Checklist",
       "screens": {
@@ -1497,8 +1497,8 @@
         }
       }
     },
-    "tryLiveMap": "Try Live JIT Visual Screen Map (Pins 1–4)",
-    "hideLiveMap": "Hide Live JIT Visual Screen Map",
+    "tryLiveMap": "Try Interactive Visual Screen Map (Pins 1–4)",
+    "hideLiveMap": "Hide Interactive Visual Screen Map",
     "viewScript": "View 30s Video Script (Ana)",
     "hideScript": "Hide 30s Video Script (Ana)",
     "copyScript": "Copy script",
@@ -1508,21 +1508,21 @@
     "scriptBlocks": [
       {
         "block": "Block 01 (0:00–0:10)",
-        "title": "The Just-In-Time Screen Map",
+        "title": "Visual Screen Maps & AI Help Assistant",
         "syncLine": "ANA (on camera): \"You don't need film school when the studio guides every step.\"",
-        "narration": "Press question mark on any screen to open a Just-In-Time visual map of the exact workspace you are in.",
+        "narration": "Press question mark on any screen to open a Visual Screen Map of your workspace—or ask the Studio AI Help Assistant any workflow question.",
         "visual": "Medium shot of Ana (CHAR_ANA, olive field jacket over slate turtleneck) in the warm studio beside a translucent hologram showing glowing cyan numbered callout pins connected to storyboard frames and waveforms."
       },
       {
         "block": "Block 02 (0:10–0:20)",
-        "title": "60-Second Checklist & Credit Guardrails",
-        "narration": "Follow a 60-second checklist with one-click studio actions, while built-in credit guardrails lock narration, music, and animatic frames before you spend on motion.",
+        "title": "Playbooks & Unified Credit Calculator",
+        "narration": "Follow Creator and White-Label VSP Playbooks linked directly to studio tools, and model Smart 4K, Hybrid, Full-Motion, and 360-degree Tour budgets in the Unified Credit Calculator.",
         "visual": "Close-medium shot across Ana and the floating glass panel as three checklist nodes light up from cyan to emerald green, locking the voiced animatic timeline before heavy video render."
       },
       {
         "block": "Block 03 (0:20–0:30)",
-        "title": "“Your First Film in 10 Minutes” Simulator",
-        "narration": "Or launch the ten-minute interactive simulator — walking you from a one-sentence idea to a voiced, scored, and published master as you create.",
+        "title": "6 Updated Interactive Tutorials",
+        "narration": "Or step through six interactive Academy tutorials—from your first 10-minute film to multi-episode series, White-Label VSP agency ops, and 360-degree property tours.",
         "visual": "Medium portrait of Ana smiling warmly to camera as the numbered training pins transition smoothly into a luminous playable widescreen master frame behind her."
       }
     ],

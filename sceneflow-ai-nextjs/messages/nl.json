@@ -1322,33 +1322,33 @@
     "cta": "Launch Studio ($9)"
   },
   "studioAcademy": {
-    "eyebrow": "SceneFlow Studio Academy & Just-In-Time-training",
-    "title": "Begeleiding bij elke stap. Beheers de studio terwijl je creëert.",
-    "subtitle": "Sta nooit meer te staren naar een lege tijdlijn en verspil geen credits aan gissen naar de volgende stap. Druk op elk scherm op ? voor een direct beschikbare 'Just-In-Time' (JIT) schermkaart en een checklist van 60 seconden met studio-acties die je met één klik uitvoert – of volg interactieve cursussen, van het eerste concept tot de uiteindelijke master.",
+    "eyebrow": "SceneFlow Studio Academy",
+    "title": "Beheers elke workflow met AI-Hulp, Visuele Schermkaarten & interactieve gidsen.",
+    "subtitle": "Staar nooit meer naar een leeg scherm en gok nooit naar kredietkosten. Stel vragen aan de Studio AI-Hulpassistent (2 cr/vraag) of doorzoek gratis 13 gidsen, verken Visuele Schermkaarten met rondleidingen in 7 talen, voltooi 6 interactieve tutorials, start Creator- & White-Label VSP-Playbooks en bereken budgetten in de Geïntegreerde Krediet- & 360°-Tourcalculator.",
     "showDetail": "Meer details weergeven",
     "hideDetail": "Details verbergen",
-    "drawerBadge": "De kracht van een Hollywood-studio · Geen filmschool nodig",
-    "drawerTitle": "Interactieve schermkaarten, checklists van 60 seconden en kredietwaarborgen geïntegreerd in elke ruimte",
+    "drawerBadge": "Studio Academy met 5 Tabbladen · Contextuele ? Hulp in Elke Ruimte",
+    "drawerTitle": "AI-Hulpassistent, 6 Interactieve Tutorials, Visuele Schermkaarten, VSP-Playbooks & Kredietcalculator",
     "cards": [
       {
-        "badge": "Altijd slechts één toetsaanslag verwijderd (?)",
-        "title": "Contextbewuste Just-In-Time (JIT)-coach",
-        "description": "Druk op elk scherm op ? om direct een visueel overzicht van je actieve werkruimte te openen, evenals een checklist van 60 seconden voor de volgende stappen en knoppen waarmee je met één klik precies de juiste studio-actie uitvoert."
+        "badge": "AI-Chat (2 cr) · Directe Gidsen (Gratis)",
+        "title": "Intelligente AI-Hulpassistent & Naslaggidsen",
+        "description": "Stel vervolgvragen op basis van actuele SceneFlow-documentatie, abonnementen, VSP-tools en workflows voor 2 credits—of doorzoek 13 gidsen en FAQ’s gratis."
       },
       {
-        "badge": "4 begeleide interactieve cursussen",
-        "title": "Simulator: \"Je eerste film in 10 minuten\"",
-        "description": "Ontwikkeld voor verhalenvertellers, auteurs en showrunners zonder enige montage-ervaring. Volg interactieve 'Spotlight X-Ray'-aanwijzingen, van een concept in één zin tot een speelbare film met voice-over en muziek."
+        "badge": "6 Vernieuwde Interactieve Tutorials",
+        "title": "Praktische Studiocursussen & Walkthroughs",
+        "description": "Beheers Je Eerste Film in 10 Minuten, Continuïteit, Smart 4K Express, Series & Nasynchronisatie, White-Label VSP-Operaties en True-Space 360°-Vastgoedtours."
       },
       {
-        "badge": "Bespaar tot 70% aan credits",
-        "title": "Animatic-First-kredietkaders",
-        "description": "Elke werkruimte is voorzien van realtime kredietbeperkingen die aangeven hoe je een script met een resonantiescore van 80+ vastlegt en een geanimeerde keyframe-sequentie met voice-over bekijkt, voordat de videoclips worden gerenderd."
+        "badge": "Altijd 1 Toets Verwijderd (?)",
+        "title": "Visuele Schermkaarten & 7-Talige Rondleidingen",
+        "description": "Verken genummerde Visuele Schermkaarten per workflow in Studio Academy—of druk op ? in elke ruimte voor contextuele bediening, checklists en 1-klik acties."
       },
       {
-        "badge": "Gratis inbegrepen bij elk abonnement",
-        "title": "4 geïntegreerde interactieve studiocursussen",
-        "description": "Beheers de blauwdruk en publieksresonantie, de kluis voor continuïteit van personages en omgevingen, de kwaliteitswaarborgen voor animatics, en de screeningsruimte en nasynchronisatie in meer dan 70 talen – rechtstreeks in de studio."
+        "badge": "Klaar voor Creators & White-Label VSP’s",
+        "title": "Playbooks & Geïntegreerde Kredietcalculator",
+        "description": "Start Creator- en VSP-Playbooks rechtstreeks naar Agency Ops en Producer-tools en bereken budgetten voor Smart 4K, Hybride, Full-Motion, BYOK en 360°-Tours."
       }
     ],
     "courses": [
@@ -1364,19 +1364,19 @@
       },
       {
         "id": "animatic-first-savings",
-        "title": "Animatic – Filmmaken (bespaar 70% aan studiepunten)",
-        "totalDuration": "5 minuten"
+        "title": "Smart 4K Express, Hybride & Budgetbeheer",
+        "totalDuration": "6 min"
       },
       {
         "id": "series-and-global-dubbing",
-        "title": "Multi-Episode Series & 13+ Language Global Release",
-        "totalDuration": "6 min."
+        "title": "White-Label VSP-Ops, Series & 360°-Vastgoedtours",
+        "totalDuration": "8 min"
       }
     ],
     "jitMap": {
-      "eyebrow": "Visuele Just-In-Time (JIT)-schermkaart in real-time",
+      "eyebrow": "Interactieve Visuele Schermkaarten",
       "title": "Klik op een willekeurige werkruimte en een genummerde markering (1–4) om de Studio-bedieningselementen te bekijken.",
-      "coachPrefix": "JIT-coach:",
+      "coachPrefix": "Studio-gids:",
       "autoDetected": "● Automatisch gedetecteerd",
       "checklistTitle": "Begeleide checklist van 60 seconden",
       "screens": {
@@ -1497,8 +1497,8 @@
         }
       }
     },
-    "tryLiveMap": "Probeer de visuele Live JIT-schermkaart (pinnen 1–4)",
-    "hideLiveMap": "Live JIT-schermkaart verbergen",
+    "tryLiveMap": "Probeer Interactieve Visuele Schermkaart (Pins 1–4)",
+    "hideLiveMap": "Verberg Interactieve Visuele Schermkaart",
     "viewScript": "Bekijk script voor video van 30 seconden (Ana)",
     "hideScript": "Script voor video van 30 seconden (Ana)",
     "copyScript": "Script kopiëren",
@@ -1508,21 +1508,21 @@
     "scriptBlocks": [
       {
         "block": "Blok 01 (0:00–0:10)",
-        "title": "De Just-In-Time-schermkaart",
+        "title": "Visuele Schermkaarten & AI-Hulpassistent",
         "syncLine": "ANA (in beeld): \"Je hebt geen filmschool nodig als de studio je bij elke stap begeleidt.\"",
-        "narration": "Druk op elk scherm op het vraagteken om een visuele kaart (Just-In-Time) te openen van de specifieke werkruimte waarin u zich bevindt.",
+        "narration": "Druk op het vraagteken op elk scherm om een Visuele Schermkaart van je werkruimte te openen—of stel elke workflowvraag aan de Studio AI-Hulpassistent.",
         "visual": "Medium shot van Ana (CHAR_ANA, olijfgroene veldjas over een leisteengrijze coltrui) in de warme studio, naast een doorschijnend hologram dat oplichtende, genummerde cyaankleurige markeerpunten toont, verbonden met storyboard-frames en golfvormen."
       },
       {
         "block": "Blok 02 (0:10–0:20)",
-        "title": "Checklist van 60 seconden & kredietkaders",
-        "narration": "Doorloop een checklist van 60 seconden met studio-acties die slechts één klik vereisen, terwijl ingebouwde kredietbeperkingen de voice-over, muziek en animatic-frames vastleggen voordat je kosten maakt voor de animatie.",
+        "title": "Playbooks & Geïntegreerde Kredietcalculator",
+        "narration": "Volg Creator- en White-Label VSP-Playbooks gekoppeld aan studiotools en bereken Smart 4K-, Hybride-, Full-Motion- en 360°-Tourbudgetten.",
         "visual": "Een close-medium shot van Ana en het zwevende glazen paneel, waarbij drie controlepunten oplichten van cyaan naar smaragdgroen en de tijdlijn van de ingesproken animatic vastzetten voorafgaand aan de zware videorender."
       },
       {
         "block": "Blok 03 (0:20–0:30)",
-        "title": "Simulator: \"Je eerste film in 10 minuten\"",
-        "narration": "Of start de interactieve simulator van tien minuten, die je tijdens het creëren begeleidt van een idee in één zin naar een eindproduct met voice-over, muziek en publicatie.",
+        "title": "6 Vernieuwde Interactieve Tutorials",
+        "narration": "Of doorloop zes interactieve Academy-tutorials—van je eerste 10-minutenfilm tot series, White-Label VSP-bureaus en 360°-vastgoedtours.",
         "visual": "Een medium portret van Ana die hartelijk naar de camera glimlacht, terwijl de genummerde trainingspinnen vloeiend overgaan in een lichtgevend, speelbaar breedbeeldframe achter haar."
       }
     ],
@@ -2295,9 +2295,9 @@
         {
           "id": "producer-ops-academy",
           "tabLabel": "Producer Hub, Client Operations & Academy",
-          "badge": "Agency OS · RBAC voor meerdere PM's · Druk op ? voor JIT-coach",
-          "headline": "White-label-activiteiten, CRM voor klanten, quarantaine-kluis & Zero-Curve-onboarding",
-          "description": "Alles wat bureaus en productieteams nodig hebben, naast de daadwerkelijke generatie: Producer & Team Studio, Clients & Agency Ops (CRM, SLA Kanban, Funnel- & Vault-beheer), Continuity Quarantine (met verwijderde EXIF-data), BYOK-integratie + mobiele app, en een geïntegreerde Studio Academy met on-demand coaching.",
+          "badge": "Agency OS · Multi-PM RBAC · Studio Academy & AI-Hulp",
+          "headline": "White-Label Operaties, Klant-CRM, Quarantaine-Kluis & Studio Academy",
+          "description": "Alles wat bureaus en productieteams naast generatie nodig hebben: Producer & Team Studio, Clients & Agency Ops (CRM, SLA Kanban, Funnel- & Vault-beheer), Continuity Quarantine zonder EXIF-data, BYOK + mobiele companion-app en SceneFlow Studio Academy met AI-Hulpassistent, Visuele Schermkaarten, VSP-Playbooks en Kredietcalculator.",
           "featureIcons": [
             "producerStudio",
             "clientOps",
@@ -2377,13 +2377,13 @@
       "spotlightNarrated5kMeta": "Strakke 16:9 WebM Walkthroughs + Meertalige Studio-Voice-over"
     },
     "academyStrip": {
-      "badge": "Nul-Leercurve Garantie · Studio Academy",
-      "title": "Raak Nooit Overweldigd. Druk Overal op ? voor een Visuele Gids van 60 Seconden.",
-      "subtitle": "Elke Studioruimte bevat een Just-In-Time (JIT) Schermkaart met genummerde aanwijzingen, 1-klik acties, Pre-vis creditbewaking en onze interactieve simulator “Je Eerste Film in 10 Minuten”.",
+      "badge": "Nul Leercurve · SceneFlow Studio Academy",
+      "title": "Beheers Elke Workflow met AI-Hulp, Visuele Schermkaarten & Interactieve Gidsen.",
+      "subtitle": "Krijg direct antwoord van de Studio AI-Hulpassistent (2 cr/vraag) of doorzoek gratis 13 gidsen, verken genummerde Visuele Schermkaarten en rondleidingen in 7 talen, volg 6 interactieve tutorials, start Creator- & White-Label VSP-Playbooks en bereken budgetten in de Geïntegreerde Krediet- & 360°-Tourcalculator—of druk in elke ruimte op ? voor contextuele hulp.",
       "pills": [
-        "Contextgevoelige ? Schermkaarten",
-        "“Eerste Film in 10 Min” Simulator",
-        "Ingebouwde Pre-vis Creditbewaking"
+        "AI-Hulpassistent (2 cr) & Gratis Gidsen",
+        "6 Interactieve Tutorials & Visuele Schermkaarten",
+        "Creator/VSP-Playbooks & Kredietcalculator"
       ],
       "watchAcademyCta": "Bekijk Academy-Tour (30s)",
       "startExplorerCta": "Start met Explorer — $9"

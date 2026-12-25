@@ -1322,33 +1322,33 @@
     "cta": "启动工作室 ($9)"
   },
   "studioAcademy": {
-    "eyebrow": "SceneFlow 工作室学院与即时 (JIT) 实训",
-    "title": "每一步都有引导。在创作中掌握整座工作室。",
-    "subtitle": "再也不必面对空白时间线发呆，也不会因为猜测下一步而白白消耗积分。在任意界面按下 ? 键，即可呼出即时 (JIT) 视觉界面地图与带有一键操作的 60 秒核对清单——或跟随交互式课程从一句话灵感直达发布级成片。",
+    "eyebrow": "SceneFlow Studio Academy",
+    "title": "借助 AI 帮助助手、可视化界面导览图与互动指南，轻松掌握每个工作流。",
+    "subtitle": "告别空白界面的迷茫与积分估算难题。向 Studio AI 帮助助手提问（2 积分/次）或免费搜索 13 篇参考指南，浏览可视化界面导览图与 7 语言房间视频导览，完成 6 门互动教程，启动创作者与白标 VSP 实战剧本，并在统一积分与 360° 房产导览计算器中规划预算。",
     "showDetail": "展开更多详情",
     "hideDetail": "收起详情",
-    "drawerBadge": "好莱坞级制片实力 · 零影视学院门槛",
-    "drawerTitle": "每个工作间均内置交互式界面地图、60 秒核对清单与积分护栏",
+    "drawerBadge": "精简 5 标签 Studio Academy · 任意房间按 ? 获取上下文帮助",
+    "drawerTitle": "AI 帮助助手、6 门互动教程、可视化界面导览图、VSP 实战剧本与统一积分计算器",
     "cards": [
       {
-        "badge": "随时一键呼出 (?)",
-        "title": "上下文感知即时 (JIT) 教练",
-        "description": "在任意界面按下 ? 键，即可打开当前工作区的即时视觉地图、下一步操作的 60 秒清单，以及为您直接触发对应工作室操作的一键按钮。"
+        "badge": "AI 对话（2 积分）· 即时文档（免费）",
+        "title": "智能 AI 帮助助手与参考指南",
+        "description": "基于实时 SceneFlow 文档、套餐价格、VSP 工具与工作流进行多轮问答（2 积分/次），或免费检索 13 篇参考指南与常见问题。"
       },
       {
-        "badge": "4 门引导式交互课程",
-        "title": "“10 分钟完成你的第一部影片”模拟器",
-        "description": "专为零剪辑经验的创作者、作家与剧集统筹打造。跟随 Spotlight X-Ray 交互式标注，从一句话概念完成配音、配乐并生成可播放成片。"
+        "badge": "6 门全新互动教程",
+        "title": "实战工作室课程与互动导览",
+        "description": "系统掌握 10 分钟首部短片、连贯性精通、Smart 4K Express、多集剧集与配音、白标 VSP 机构运营及 True-Space 360° 房产导览。"
       },
       {
-        "badge": "节省高达 70% 的积分",
-        "title": "故事板优先 (Animatic-First) 积分护栏",
-        "description": "每个工作区都内置实时积分护栏，指导您如何先锁定 80+ Audience Resonance 剧本并预览配音版关键帧故事板，然后再投入积分渲染动态视频。"
+        "badge": "一键即达（?）",
+        "title": "可视化界面导览图与 7 语言房间导览",
+        "description": "在 Studio Academy 按工作流分组查看带编号的可视化界面导览图，或在任意房间按 ? 打开上下文控件说明、检查清单与一键快捷操作。"
       },
       {
-        "badge": "所有套餐免费包含",
-        "title": "工作室内置 4 门交互式实训课程",
-        "description": "在工作室内直接掌握 Blueprint 与受众共鸣、角色与场景连续性资产库、故事板优先积分护栏，以及 Screening Room 与 70+ 语言配音流。"
+        "badge": "创作者与白标 VSP 专属",
+        "title": "实战剧本与统一积分计算器",
+        "description": "从创作者与白标 VSP 剧本一键跳转至 Agency Ops 与制片工具，并测算 Smart 4K、混合模式、全动态、BYOK 与 360° 房产导览预算。"
       }
     ],
     "courses": [
@@ -1364,19 +1364,19 @@
       },
       {
         "id": "animatic-first-savings",
-        "title": "动态预演优先制片法（节省 70% 算力积分）",
-        "totalDuration": "5分钟"
+        "title": "Smart 4K Express、混合制片与预算控制",
+        "totalDuration": "6 分钟"
       },
       {
         "id": "series-and-global-dubbing",
-        "title": "多集剧集制作与 70+ 语种全球发行",
-        "totalDuration": "6分钟"
+        "title": "白标 VSP 运营、剧集与 360° 房产导览",
+        "totalDuration": "8 分钟"
       }
     ],
     "jitMap": {
-      "eyebrow": "实时即时 (JIT) 视觉屏幕地图",
+      "eyebrow": "交互式可视化界面导览图",
       "title": "单击任意工作区和编号引脚 (1–4) 以检查 Studio 控件",
-      "coachPrefix": "即时教练：",
+      "coachPrefix": "工作室导览：",
       "autoDetected": "● 自动检测",
       "checklistTitle": "60 秒引导式操作清单",
       "screens": {
@@ -1497,8 +1497,8 @@
         }
       }
     },
-    "tryLiveMap": "体验实时 JIT 视觉界面地图（标注 1–4）",
-    "hideLiveMap": "收起实时 JIT 视觉界面地图",
+    "tryLiveMap": "体验交互式可视化界面导览图（标注 1–4）",
+    "hideLiveMap": "隐藏交互式可视化界面导览图",
     "viewScript": "查看 30 秒视频脚本 (Ana)",
     "hideScript": "收起 30 秒视频脚本 (Ana)",
     "copyScript": "复制脚本",
@@ -1508,21 +1508,21 @@
     "scriptBlocks": [
       {
         "block": "01区（0:00–0:10）",
-        "title": "即时屏幕地图",
+        "title": "可视化界面导览图与 AI 帮助助手",
         "syncLine": "全日空（镜头前）：“当工作室指导每一步时，你不需要电影学校。”",
-        "narration": "在任何屏幕上按问号即可打开您所在工作区的即时可视化地图。",
+        "narration": "在任意界面按下问号键即可打开当前工作区的可视化界面导览图，或随时向 Studio AI 帮助助手咨询任意工作流问题。",
         "visual": "安娜（CHAR_ANA，橄榄色野战夹克搭配石板色高领毛衣）的中景镜头，在温暖的工作室中，旁边是半透明全息图，显示连接到故事板框架和波形的发光青色编号标注引脚。"
       },
       {
         "block": "02 区（0:10–0:20）",
-        "title": "60 秒操作清单与算力积分护栏",
-        "narration": "遵循 60 秒的清单，执行一键式工作室操作，同时内置信用护栏会在您花在动作上之前锁定旁白、音乐和动画帧。",
+        "title": "实战剧本与统一积分计算器",
+        "narration": "按照直连工作室工具的创作者与白标 VSP 剧本推进，并在统一积分计算器中精准测算 Smart 4K、混合、全动态及 360° 导览预算。",
         "visual": "近中镜头穿过安娜和浮动玻璃面板，三个清单节点从青色变为翠绿色，在大量视频渲染之前锁定有声动画时间线。"
       },
       {
         "block": "03 区（0:20–0:30）",
-        "title": "“10 分钟内你的第一部电影”模拟器",
-        "narration": "或者启动十分钟的交互式模拟器——在您创作时将您从一句话的想法变成有声、评分和出版的大师。",
+        "title": "6 门全新互动教程",
+        "narration": "或循序完成六门互动学院教程——从 10 分钟首部短片到多集剧集、白标 VSP 机构运营与 360° 房产导览。",
         "visual": "安娜对着镜头热情微笑的中号肖像，编号的训练别针平稳地过渡到她身后的发光可播放宽屏主框架中。"
       }
     ],
@@ -2297,9 +2297,9 @@
         {
           "id": "producer-ops-academy",
           "tabLabel": "经纪人中心、客户运营与学院",
-          "badge": "Agency OS · 多 PM RBAC · 按 ? 键 · JIT 教练",
-          "headline": "白标运营、客户 CRM、隔离金库与零曲线入驻",
-          "description": "涵盖代理机构与制作团队在内容生成之外所需的一切：制片人与团队工作台、客户及代理机构运营（CRM、SLA 看板、销售漏斗与资产库管理）、去除 EXIF 信息的连贯性隔离区、BYOK（自带密钥）支持与移动端配套应用，以及内置“Studio Academy”与即时（JIT）辅导功能。",
+          "badge": "Agency OS · 多 PM RBAC · Studio Academy 与 AI 助手",
+          "headline": "白标运营、客户 CRM、隔离金库与 SceneFlow Studio Academy",
+          "description": "涵盖代理机构与制作团队在内容生成之外所需的一切：制片人与团队工作台、客户与代理机构运营（CRM、SLA 看板、漏斗与资产库清理）、去除 EXIF 的连贯性隔离库、BYOK 与移动端配套应用，以及配备 AI 帮助助手、可视化界面导览图、VSP 实战剧本和统一积分计算器的 SceneFlow Studio Academy。",
           "featureIcons": [
             "producerStudio",
             "clientOps",
@@ -2379,13 +2379,13 @@
       "spotlightNarrated5kMeta": "清爽 16:9 WebM 动态演示短片 + 覆盖全部 70+ 影片语言（7 种门户界面）的演播室解说"
     },
     "academyStrip": {
-      "badge": "零学习门槛保障 · Studio Academy",
-      "title": "绝不迷茫：在任意画面按下 ? 键，即刻打开 60 秒可视化导览图。",
-      "subtitle": "每个制片空间均内置带编号标注的即时界面地图（JIT Screen Map）、一键快捷操作、Pre-vis 积分护栏，以及“10 分钟完成您的第一部短片”互动教学模拟器。",
+      "badge": "零学习门槛 · SceneFlow Studio Academy",
+      "title": "借助 AI 帮助助手、可视化界面导览图与互动指南，轻松掌握每个工作流。",
+      "subtitle": "随时向 Studio AI 帮助助手提问（2 积分/次）或免费检索 13 篇参考指南，浏览带编号标注的可视化界面导览图与 7 语言房间视频导览，完成 6 门互动教程，一键启动创作者与白标 VSP 实战剧本，并在统一积分与 360° 房产导览计算器中测算预算——或在任意工作区按 ? 获取上下文帮助。",
       "pills": [
-        "上下文感知 ? 界面导览图",
-        "“10 分钟首部短片”互动模拟器",
-        "内置 Pre-vis 视频积分护栏"
+        "AI 帮助助手（2 积分）与免费即时指南",
+        "6 门互动教程与可视化界面导览图",
+        "创作者/VSP 实战剧本与积分计算器"
       ],
       "watchAcademyCta": "观看 30 秒学院导览",
       "startExplorerCta": "以 Explorer 方案起步 — $9"

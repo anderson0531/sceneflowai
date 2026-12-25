@@ -675,10 +675,10 @@ export const STUDIO_LANDING_COPY_ZH_CN = {
       {
         id: 'producer-ops-academy',
         tabLabel: '经纪人中心、客户运营与学院',
-        badge: 'Agency OS · 多 PM RBAC · 按 ? 键 · JIT 教练',
-        headline: '白标运营、客户 CRM、隔离金库与零曲线入驻',
+        badge: 'Agency OS · 多 PM RBAC · Studio Academy 与 AI 助手',
+        headline: '白标运营、客户 CRM、隔离金库与 SceneFlow Studio Academy',
         description:
-          '涵盖代理机构与制作团队在内容生成之外所需的一切：制片人与团队工作台、客户及代理机构运营（CRM、SLA 看板、销售漏斗与资产库管理）、去除 EXIF 信息的连贯性隔离区、BYOK（自带密钥）支持与移动端配套应用，以及内置“Studio Academy”与即时（JIT）辅导功能。',
+          '涵盖代理机构与制作团队在内容生成之外所需的一切：制片人与团队工作台、客户与代理机构运营（CRM、SLA 看板、漏斗与资产库清理）、去除 EXIF 的连贯性隔离库、BYOK 与移动端配套应用，以及配备 AI 帮助助手、可视化界面导览图、VSP 实战剧本和统一积分计算器的 SceneFlow Studio Academy。',
         featureIcons: [
           'producerStudio',
           'clientOps',
@@ -763,14 +763,14 @@ export const STUDIO_LANDING_COPY_ZH_CN = {
     spotlightNarrated5kMeta: '清爽 16:9 WebM 动态演示短片 + 覆盖全部 70+ 影片语言（7 种门户界面）的演播室解说',
   },
   academyStrip: {
-    badge: '零学习门槛保障 · Studio Academy',
-    title: '绝不迷茫：在任意画面按下 ? 键，即刻打开 60 秒可视化导览图。',
+    badge: '零学习门槛 · SceneFlow Studio Academy',
+    title: '借助 AI 帮助助手、可视化界面导览图与互动指南，轻松掌握每个工作流。',
     subtitle:
-      '每个制片空间均内置带编号标注的即时界面地图（JIT Screen Map）、一键快捷操作、Pre-vis 积分护栏，以及“10 分钟完成您的第一部短片”互动教学模拟器。',
+      '随时向 Studio AI 帮助助手提问（2 积分/次）或免费检索 13 篇参考指南，浏览带编号标注的可视化界面导览图与 7 语言房间视频导览，完成 6 门互动教程，一键启动创作者与白标 VSP 实战剧本，并在统一积分与 360° 房产导览计算器中测算预算——或在任意工作区按 ? 获取上下文帮助。',
     pills: [
-      '上下文感知 ? 界面导览图',
-      '“10 分钟首部短片”互动模拟器',
-      '内置 Pre-vis 视频积分护栏',
+      'AI 帮助助手（2 积分）与免费即时指南',
+      '6 门互动教程与可视化界面导览图',
+      '创作者/VSP 实战剧本与积分计算器',
     ],
     watchAcademyCta: '观看 30 秒学院导览',
     startExplorerCta: '以 Explorer 方案起步 — $9',

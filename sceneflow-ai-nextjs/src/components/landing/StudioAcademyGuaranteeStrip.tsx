@@ -49,7 +49,7 @@ export function StudioAcademyGuaranteeStrip() {
       className="scroll-mt-20 border-t border-slate-800/80 bg-slate-950 py-14 sm:py-16"
     >
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div className="rounded-2xl border border-slate-800 bg-slate-900/65 p-6 shadow-xl sm:p-8 lg:p-10">
+        <div className="rounded-2xl border border-cyan-500/20 bg-gradient-to-br from-slate-900/90 via-slate-900/75 to-cyan-950/20 p-6 shadow-xl sm:p-8 lg:p-10">
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-center">
             <div className="lg:col-span-8">
               <p className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-cyan-300">
@@ -61,15 +61,15 @@ export function StudioAcademyGuaranteeStrip() {
                 <span className="sm:hidden">{copy.title.replace('Press ?', 'Tap ?')}</span>
                 <span className="hidden sm:inline">{copy.title}</span>
               </h2>
-              <p className="mt-2 max-w-3xl text-sm leading-relaxed text-gray-300 sm:text-base">
+              <p className="mt-2.5 max-w-3xl text-sm leading-relaxed text-gray-300 sm:text-base">
                 {copy.subtitle}
               </p>
 
-              <ul className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-3">
+              <ul className="mt-5 grid grid-cols-1 gap-2.5 sm:grid-cols-3">
                 {copy.pills.map((pill) => (
                   <li
                     key={pill}
-                    className="flex items-start gap-2 text-xs font-medium leading-snug text-gray-200"
+                    className="flex items-start gap-2 rounded-xl border border-slate-800/90 bg-slate-950/60 px-3 py-2.5 text-xs font-medium leading-snug text-gray-200"
                   >
                     <CheckCircle2
                       className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-400"

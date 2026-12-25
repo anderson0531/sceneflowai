@@ -686,10 +686,10 @@ export const STUDIO_LANDING_COPY_FR: StudioLandingCopy = {
       {
         id: 'producer-ops-academy',
         tabLabel: 'Plateforme des producteurs, Opérations clients et Académie',
-        badge: 'Agency OS · RBAC multi-PM · Appuyez sur ? pour le coach JIT',
-        headline: 'Opérations en marque blanche, CRM client, coffre-fort de quarantaine et intégration « Zero-Curve »',
+        badge: 'Agency OS · RBAC multi-PM · Studio Academy & Aide IA',
+        headline: 'Opérations Marque Blanche, CRM Client, Coffre de Quarantaine & Studio Academy',
         description:
-          'Tout ce dont les agences et les équipes de production ont besoin au-delà de la génération : Studio pour producteurs et équipes, gestion des clients et opérations d\'agence (CRM, Kanban SLA, gestion du tunnel et hygiène du coffre-fort), zone de quarantaine pour la continuité (avec suppression des données EXIF), intégration de vos propres outils (BYOK) et application mobile compagnon, ainsi qu\'une Studio Academy intégrée proposant du coaching « juste à temps » (JIT).',
+          'Tout ce dont les agences et équipes de production ont besoin au-delà de la génération : Studio Producteurs & Équipes, Clients & Opérations d’Agence (CRM, Kanban SLA, tunnel et hygiène du coffre), quarantaine de continuité sans EXIF, BYOK + compagnon mobile, et SceneFlow Studio Academy avec Assistant d’Aide IA, Cartes Visuelles d’Écran, Playbooks VSP et Calculateur de Crédits.',
         featureIcons: [
           'producerStudio',
           'clientOps',
@@ -775,14 +775,14 @@ export const STUDIO_LANDING_COPY_FR: StudioLandingCopy = {
     spotlightNarrated5kMeta: 'Visites Cinéma WebM 16:9 + Narration Studio Multilingue',
   },
   academyStrip: {
-    badge: 'Garantie Zéro Courbe d’Apprentissage · Studio Academy',
-    title: 'Ne Soyez Jamais Dépassé. Appuyez sur ? Partout pour un Guide Visuel de 60 Secondes.',
+    badge: 'Courbe d’Apprentissage Zéro · SceneFlow Studio Academy',
+    title: 'Maîtrisez Chaque Flux avec l’Aide IA, les Cartes Visuelles et les Guides Interactifs.',
     subtitle:
-      'Chaque salle du Studio inclut une Carte d’Écran Just-In-Time (JIT) avec repères numérotés, actions en un clic, garde-fous de crédits Pré-vis et notre simulateur interactif « Votre Premier Film en 10 Minutes ».',
+      'Obtenez des réponses instantanées de l’Assistant d’Aide IA (2 cr/question) ou recherchez gratuitement dans 13 guides, explorez les Cartes Visuelles d’Écran avec visites en 7 langues, suivez 6 tutoriels interactifs, lancez les Playbooks Créateurs & VSP Marque Blanche et estimez vos budgets dans le Calculateur Unifié de Crédits & Visites 360°—ou appuyez sur ? dans n’importe quelle salle pour une aide contextuelle.',
     pills: [
-      'Cartes d’Écran Contextuelles ?',
-      'Simulateur « Premier Film en 10 Min »',
-      'Garde-Fous Crédits Pré-vis Intégrés',
+      'Assistant d’Aide IA (2 cr) & Guides Gratuits',
+      '6 Tutoriels Interactifs & Cartes Visuelles',
+      'Playbooks Créateur/VSP & Calculateur de Crédits',
     ],
     watchAcademyCta: 'Voir la Visite Academy (30s)',
     startExplorerCta: 'Démarrer avec Explorer — $9',
