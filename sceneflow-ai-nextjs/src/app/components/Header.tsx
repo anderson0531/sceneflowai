@@ -3,8 +3,10 @@
 import { Button } from '@/components/ui/Button'
 import { trackCta } from '@/lib/analytics'
 import { motion } from 'framer-motion'
-import { Menu, X, User, LogOut, Shield, Sparkles, ChevronDown, LayoutDashboard, Clapperboard, Compass, CreditCard, Briefcase, Layers, Film, TrendingUp, Tv, Play } from 'lucide-react'
+import { Menu, X, User, LogOut, Shield, Sparkles, ChevronDown, LayoutDashboard, Clapperboard, CreditCard, Briefcase, Tv } from 'lucide-react'
 import { useEffect, useState } from 'react'
+import Link from 'next/link'
+import { usePathname } from 'next/navigation'
 import { useSession, signOut } from 'next-auth/react'
 import {
   DropdownMenu,
@@ -32,6 +34,7 @@ import { getLandingLocalePath } from '@/i18n/locale'
 export function Header() {
   const t = useTranslations('nav')
   const locale = useLocale()
+  const pathname = usePathname()
   const homeHref = getLandingLocalePath(locale)
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false)
   const [scrollProgress, setScrollProgress] = useState(0)
@@ -42,21 +45,34 @@ export function Header() {
   const user = session?.user
 
   const tr = (key: string, fallback: string) => (t.has(key) ? t(key) : fallback)
-  const whatItIsLabel = tr('whatItIs', 'What It Is')
   const howItWorksLabel = tr('howItWorks', 'How It Works')
-  const monetizeLabel = tr('howToMonetize', 'How to Monetize')
-  const perspectivesNavLabel = tr('twoPerspectives', 'Creators & White-Label Studios')
-  const whiteLabelStudiosLabel = tr(
-    'whiteLabelStudios',
-    tr('videoServices', 'White-Label Studios')
-  )
-  const creditPricingLabel = tr('creditPricing', tr('plansPricing', 'Credit Pricing'))
-  const mobileQuickSections = [
-    { id: 'what-is-sceneflow', label: whatItIsLabel },
-    { id: 'how-it-works', label: howItWorksLabel },
-    { id: 'monetize', label: monetizeLabel },
-    { id: 'credit-pricing', label: creditPricingLabel },
-    { id: 'trust-safety', label: t('trustSafety') },
+  const creditPricingLabel = tr('creditPricing', tr('plansPricing', 'Pricing'))
+  const isVspPage = Boolean(pathname?.startsWith('/for/vsp'))
+  const isCreatorsPage = Boolean(pathname?.startsWith('/for/creators'))
+  const isFilmmakersPage = Boolean(pathname?.startsWith('/for/filmmakers'))
+
+  const personaNavLinks = [
+    {
+      id: 'vsp',
+      href: '/for/vsp',
+      label: tr('vspSolutionNav', 'Video Agencies (VSP)'),
+      shortLabel: 'VSPs',
+      active: isVspPage,
+    },
+    {
+      id: 'creators',
+      href: '/for/creators',
+      label: tr('creatorsSolutionNav', 'Social Creators'),
+      shortLabel: 'Creators',
+      active: isCreatorsPage,
+    },
+    {
+      id: 'filmmakers',
+      href: '/for/filmmakers',
+      label: tr('filmmakersSolutionNav', 'Filmmakers'),
+      shortLabel: 'Filmmakers',
+      active: isFilmmakersPage,
+    },
   ] as const
 
   const prelaunchOnly = isPrelaunchAccessModeEnabled()
@@ -151,17 +167,19 @@ export function Header() {
   }
 
   const scrollToSection = (sectionId: string) => {
-    if (typeof window !== 'undefined') {
+    setIsMobileMenuOpen(false)
+    if (typeof window === 'undefined') return
+    const element = document.getElementById(sectionId)
+    if (element) {
       window.history.replaceState(null, '', `#${sectionId}`)
       window.dispatchEvent(new HashChangeEvent('hashchange'))
-    }
-    requestAnimationFrame(() => {
-      const element = document.getElementById(sectionId)
-      if (element) {
+      requestAnimationFrame(() => {
         element.scrollIntoView({ behavior: 'smooth' })
-      }
-    })
-    setIsMobileMenuOpen(false)
+      })
+      return
+    }
+    const base = homeHref === '/' ? '' : homeHref
+    window.location.href = `${base}/#${sectionId}`
   }
 
   const goToLogin = () => {
@@ -228,153 +246,76 @@ export function Header() {
               />
             </div>
             
-            {/* Navigation Links - Center: Exact 5-Act Page Flow (What It Is -> How It Works -> How to Monetize -> Pricing -> Trust) */}
+            {/* Navigation Links - Center: 3 Focused Audience Solution Buttons + How It Works + Pricing */}
             <nav
               aria-label={t.has('primaryNavigation') ? t('primaryNavigation') : 'Primary navigation'}
-              className="flex flex-1 min-w-0 items-center gap-1 2xl:gap-2 overflow-x-auto px-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden [&>*:first-child]:ml-auto [&>*:last-child]:mr-auto"
+              className="flex flex-1 min-w-0 items-center gap-1.5 2xl:gap-2 overflow-x-auto px-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden [&>*:first-child]:ml-auto [&>*:last-child]:mr-auto"
             >
-              {/* Act 1: What It Is */}
-              <div className="inline-flex shrink-0 items-center rounded-lg">
-                <button
-                  type="button"
-                  title={whatItIsLabel}
-                  onClick={() => scrollToSection('what-is-sceneflow')}
-                  className={`flex shrink-0 items-center whitespace-nowrap ps-2.5 pe-1 2xl:ps-3 py-1.5 text-xs 2xl:text-[13px] transition-colors cursor-pointer font-medium rounded-s-lg hover:bg-slate-800/50 ${
-                    activeSectionId === 'what-is-sceneflow'
-                      ? 'text-cyan-300'
-                      : 'text-gray-200 hover:text-white'
-                  }`}
-                >
-                  <span>{whatItIsLabel}</span>
-                </button>
-                <DropdownMenu>
-                  <DropdownMenuTrigger asChild>
-                    <button
-                      type="button"
-                      aria-label="What SceneFlow Is submenu"
-                      className="flex h-7 w-6 items-center justify-center rounded-e-lg text-gray-400 hover:bg-slate-800/60 hover:text-white transition-colors cursor-pointer"
-                    >
-                      <ChevronDown className="h-3.5 w-3.5" aria-hidden />
-                    </button>
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent align="start" className="landing-surface w-60 bg-slate-950/95 border-white/15 text-slate-100 backdrop-blur-xl">
-                    <DropdownMenuItem onClick={() => scrollToSection('what-is-sceneflow')} className="cursor-pointer">
-                      <Sparkles className="w-4 h-4 mr-2 text-cyan-400" />
-                      <span>{tr('overviewWhatItIs', 'Overview · What SceneFlow Is')}</span>
-                    </DropdownMenuItem>
-                    <DropdownMenuItem onClick={() => scrollToSection('perspective-anchor')} className="cursor-pointer">
-                      <Film className="w-4 h-4 mr-2 text-emerald-400" />
-                      <span>{perspectivesNavLabel}</span>
-                    </DropdownMenuItem>
-                    <DropdownMenuItem onClick={() => scrollToSection('production-examples')} className="cursor-pointer">
-                      <Clapperboard className="w-4 h-4 mr-2 text-cyan-400" />
-                      <span>{t('productionExamples')}</span>
-                    </DropdownMenuItem>
-                  </DropdownMenuContent>
-                </DropdownMenu>
-              </div>
+              {/* Primary Persona Button 1: White-Label Video Agencies (VSP) */}
+              <Link
+                href="/for/vsp"
+                data-testid="nav-btn-vsp"
+                aria-current={isVspPage ? 'page' : undefined}
+                onClick={() => trackCta({ event: 'nav_solution_vsp', label: 'Video Agencies (VSP)' })}
+                className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border px-3 py-1.5 text-xs 2xl:text-[13px] font-semibold transition-all ${
+                  isVspPage
+                    ? 'border-emerald-400/70 bg-emerald-500/20 text-emerald-100 shadow-sm shadow-emerald-500/20'
+                    : 'border-emerald-400/35 bg-emerald-500/10 text-emerald-200 hover:border-emerald-300/60 hover:bg-emerald-500/20 hover:text-white'
+                }`}
+              >
+                <Briefcase className="h-3.5 w-3.5 shrink-0 text-emerald-300" aria-hidden />
+                <span>{personaNavLinks[0].label}</span>
+              </Link>
 
-              {/* Act 2: How It Works */}
-              <div className="inline-flex shrink-0 items-center rounded-lg">
-                <button
-                  type="button"
-                  title={howItWorksLabel}
-                  onClick={() => scrollToSection('how-it-works')}
-                  className={`flex shrink-0 items-center whitespace-nowrap ps-2.5 pe-1 2xl:ps-3 py-1.5 text-xs 2xl:text-[13px] transition-colors cursor-pointer font-medium rounded-s-lg hover:bg-slate-800/50 ${
-                    activeSectionId === 'how-it-works'
-                      ? 'text-violet-300'
-                      : 'text-gray-200 hover:text-white'
-                  }`}
-                >
-                  <span>{howItWorksLabel}</span>
-                </button>
-                <DropdownMenu>
-                  <DropdownMenuTrigger asChild>
-                    <button
-                      type="button"
-                      aria-label="How SceneFlow Works submenu"
-                      className="flex h-7 w-6 items-center justify-center rounded-e-lg text-gray-400 hover:bg-slate-800/60 hover:text-white transition-colors cursor-pointer"
-                    >
-                      <ChevronDown className="h-3.5 w-3.5" aria-hidden />
-                    </button>
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent align="start" className="landing-surface w-64 bg-slate-950/95 border-white/15 text-slate-100 backdrop-blur-xl">
-                    <DropdownMenuItem onClick={() => scrollToSection('how-it-works-steps')} className="cursor-pointer">
-                      <Sparkles className="w-4 h-4 mr-2 text-violet-400" />
-                      <span>{tr('threeStepWorkflow', '3-Step Workflow (Autopilot + Control)')}</span>
-                    </DropdownMenuItem>
-                    <DropdownMenuItem onClick={() => scrollToSection('scene-production-line')} className="cursor-pointer">
-                      <Clapperboard className="w-4 h-4 mr-2 text-cyan-400" />
-                      <span>{tr('productionLine10', '5-Stage Scene Pipeline')}</span>
-                    </DropdownMenuItem>
-                    <DropdownMenuItem onClick={() => scrollToSection('shared-blueprint-player')} className="cursor-pointer">
-                      <Play className="w-4 h-4 mr-2 text-emerald-400" />
-                      <span>{tr('blueprint30Min', '30-Min Blueprint Storyboard')}</span>
-                    </DropdownMenuItem>
-                    <DropdownMenuItem onClick={() => scrollToSection('studio-tour')} className="cursor-pointer">
-                      <Layers className="w-4 h-4 mr-2 text-cyan-400" />
-                      <span>{tr('studioTour', 'Studio Tour')}</span>
-                    </DropdownMenuItem>
-                    <DropdownMenuItem onClick={() => { window.location.href = '/walkthrough' }} className="cursor-pointer">
-                      <Compass className="w-4 h-4 mr-2 text-cyan-300" />
-                      <span>{tr('studioAtlasAndFeatures', 'Interactive Studio Atlas & Features')}</span>
-                    </DropdownMenuItem>
-                  </DropdownMenuContent>
-                </DropdownMenu>
-              </div>
+              {/* Persona Button 2: Social Media & YouTube Creators */}
+              <Link
+                href="/for/creators"
+                data-testid="nav-btn-creators"
+                aria-current={isCreatorsPage ? 'page' : undefined}
+                onClick={() => trackCta({ event: 'nav_solution_creators', label: 'Social Creators' })}
+                className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border px-3 py-1.5 text-xs 2xl:text-[13px] font-semibold transition-all ${
+                  isCreatorsPage
+                    ? 'border-indigo-400/70 bg-indigo-500/25 text-white shadow-sm shadow-indigo-500/20'
+                    : 'border-white/15 bg-slate-900/60 text-slate-200 hover:border-indigo-400/50 hover:bg-indigo-500/15 hover:text-white'
+                }`}
+              >
+                <Tv className="h-3.5 w-3.5 shrink-0 text-indigo-300" aria-hidden />
+                <span>{personaNavLinks[1].label}</span>
+              </Link>
 
-              {/* Act 3: How to Monetize */}
-              <div className="inline-flex shrink-0 items-center rounded-lg">
-                <button
-                  type="button"
-                  title={monetizeLabel}
-                  onClick={() => scrollToSection('monetize')}
-                  className={`flex shrink-0 items-center whitespace-nowrap ps-2.5 pe-1 2xl:ps-3 py-1.5 text-xs 2xl:text-[13px] transition-colors cursor-pointer font-semibold rounded-s-lg hover:bg-emerald-500/10 ${
-                    activeSectionId === 'monetize'
-                      ? 'text-emerald-200 bg-emerald-500/15'
-                      : 'text-emerald-300 hover:text-emerald-200'
-                  }`}
-                >
-                  <span>{monetizeLabel}</span>
-                </button>
-                <DropdownMenu>
-                  <DropdownMenuTrigger asChild>
-                    <button
-                      type="button"
-                      aria-label="How to Monetize submenu"
-                      className="flex h-7 w-6 items-center justify-center rounded-e-lg text-emerald-300/80 hover:bg-emerald-500/15 hover:text-emerald-200 transition-colors cursor-pointer"
-                    >
-                      <ChevronDown className="h-3.5 w-3.5" aria-hidden />
-                    </button>
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent align="start" className="landing-surface w-72 bg-slate-950/95 border-white/15 text-slate-100 backdrop-blur-xl">
-                    <DropdownMenuItem onClick={() => scrollToSection('monetize')} className="cursor-pointer">
-                      <TrendingUp className="w-4 h-4 mr-2 text-emerald-400" />
-                      <span>{tr('overviewMonetize', 'Overview · Two Perspectives')}</span>
-                    </DropdownMenuItem>
-                    <DropdownMenuSeparator className="bg-white/10" />
-                    <DropdownMenuItem onClick={() => scrollToSection('white-label-studios')} className="cursor-pointer">
-                      <Briefcase className="w-4 h-4 mr-2 text-emerald-400" />
-                      <span>{tr('whiteLabelSub', 'White-Label Video Service Providers')}</span>
-                    </DropdownMenuItem>
-                    <DropdownMenuItem
-                      onClick={() => {
-                        window.location.href = '/for/real-estate'
-                      }}
-                      className="cursor-pointer"
-                    >
-                      <Compass className="w-4 h-4 mr-2 text-cyan-400" />
-                      <span>{tr('realEstate360Sub', 'Real Estate 360° & Living Tours')}</span>
-                    </DropdownMenuItem>
-                    <DropdownMenuItem onClick={() => scrollToSection('indie-creator-monetization')} className="cursor-pointer">
-                      <Tv className="w-4 h-4 mr-2 text-indigo-400" />
-                      <span>{tr('socialSmartTvSub', 'Creators · Films, Series, Docs & Podcasts')}</span>
-                    </DropdownMenuItem>
-                  </DropdownMenuContent>
-                </DropdownMenu>
-              </div>
+              {/* Persona Button 3: Independent Filmmakers */}
+              <Link
+                href="/for/filmmakers"
+                data-testid="nav-btn-filmmakers"
+                aria-current={isFilmmakersPage ? 'page' : undefined}
+                onClick={() => trackCta({ event: 'nav_solution_filmmakers', label: 'Filmmakers' })}
+                className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border px-3 py-1.5 text-xs 2xl:text-[13px] font-semibold transition-all ${
+                  isFilmmakersPage
+                    ? 'border-amber-400/70 bg-amber-500/20 text-amber-100 shadow-sm shadow-amber-500/20'
+                    : 'border-white/15 bg-slate-900/60 text-slate-200 hover:border-amber-400/50 hover:bg-amber-500/15 hover:text-white'
+                }`}
+              >
+                <Clapperboard className="h-3.5 w-3.5 shrink-0 text-amber-300" aria-hidden />
+                <span>{personaNavLinks[2].label}</span>
+              </Link>
 
-              {/* Act 4: Credit Pricing */}
+              <span aria-hidden className="mx-1 h-4 w-px shrink-0 bg-white/15" />
+
+              {/* How It Works */}
+              <button
+                type="button"
+                title={howItWorksLabel}
+                onClick={() => scrollToSection('how-it-works')}
+                className={`flex shrink-0 items-center whitespace-nowrap px-2.5 2xl:px-3 py-1.5 text-xs 2xl:text-[13px] transition-colors cursor-pointer font-medium rounded-lg hover:bg-slate-800/50 ${
+                  activeSectionId === 'how-it-works' && !isVspPage && !isCreatorsPage && !isFilmmakersPage
+                    ? 'text-cyan-300'
+                    : 'text-gray-300 hover:text-white'
+                }`}
+              >
+                <span>{howItWorksLabel}</span>
+              </button>
+
+              {/* Credit Pricing */}
               <button
                 type="button"
                 title={creditPricingLabel}
@@ -386,20 +327,6 @@ export function Header() {
                 }`}
               >
                 <span>{creditPricingLabel}</span>
-              </button>
-
-              {/* Act 5: Trust & Safety */}
-              <button
-                type="button"
-                title={t('trustSafety')}
-                onClick={() => scrollToSection('trust-safety')}
-                className={`flex shrink-0 items-center whitespace-nowrap px-2.5 2xl:px-3 py-1.5 text-xs 2xl:text-[13px] transition-colors cursor-pointer font-medium rounded-lg hover:bg-slate-800/50 ${
-                  activeSectionId === 'trust-safety'
-                    ? 'text-cyan-300'
-                    : 'text-gray-300 hover:text-white'
-                }`}
-              >
-                <span>{t('trustSafety')}</span>
               </button>
             </nav>
             
@@ -521,34 +448,36 @@ export function Header() {
               </div>
             </div>
             
-            {/* Slim Sticky Tablet Section Quick-Jump Rail (hidden on < md phones to preserve reading window; visible md..lg once scrolled past hero) */}
-            {isScrolled && !isMobileMenuOpen && (
+            {/* Slim Sticky Tablet Solution Quick-Nav Rail (hidden on < md phones to preserve reading window; visible md..lg) */}
+            {!isMobileMenuOpen && (
               <nav
-                aria-label="Mobile section quick navigation"
+                aria-label="Tablet solutions navigation"
                 data-testid="mobile-section-quick-nav"
                 className="hidden md:flex items-center gap-1.5 overflow-x-auto border-t border-white/10 py-1.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
               >
-                {mobileQuickSections.map((item) => {
-                  const isActive = activeSectionId === item.id
-                  return (
-                    <button
-                      key={item.id}
-                      type="button"
-                      title={item.label}
-                      aria-current={isActive ? 'location' : undefined}
-                      onClick={() => scrollToSection(item.id)}
-                      className={`shrink-0 whitespace-nowrap rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition-colors cursor-pointer ${
-                        isActive
-                          ? item.id === 'monetize'
-                            ? 'border-emerald-400/60 bg-emerald-500/20 text-emerald-200'
-                            : 'border-cyan-400/60 bg-cyan-500/20 text-cyan-100'
-                          : 'border-white/10 bg-slate-900/75 text-gray-300 hover:border-white/25 hover:text-white'
-                      }`}
-                    >
-                      {item.label}
-                    </button>
-                  )
-                })}
+                {personaNavLinks.map((item) => (
+                  <Link
+                    key={item.id}
+                    href={item.href}
+                    aria-current={item.active ? 'page' : undefined}
+                    className={`shrink-0 whitespace-nowrap rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition-colors ${
+                      item.active
+                        ? 'border-emerald-400/60 bg-emerald-500/20 text-emerald-100'
+                        : item.id === 'vsp'
+                          ? 'border-emerald-400/35 bg-emerald-500/10 text-emerald-200 hover:text-white'
+                          : 'border-white/10 bg-slate-900/75 text-gray-200 hover:border-white/25 hover:text-white'
+                    }`}
+                  >
+                    {item.label}
+                  </Link>
+                ))}
+                <button
+                  type="button"
+                  onClick={() => scrollToSection('credit-pricing')}
+                  className="shrink-0 whitespace-nowrap rounded-lg border border-cyan-400/30 bg-cyan-500/10 px-2.5 py-1 text-[11px] font-semibold text-cyan-200 hover:text-white cursor-pointer"
+                >
+                  {creditPricingLabel}
+                </button>
               </nav>
             )}
 
@@ -556,72 +485,46 @@ export function Header() {
             {isMobileMenuOpen && (
               <div className="xl:hidden max-h-[calc(100dvh-4rem)] overflow-y-auto pb-5 border-t border-gray-800/70 bg-sf-brand-navy/95">
                 <nav className="flex flex-col space-y-1 pt-3">
-                  <p className="px-3 pt-1 pb-0.5 text-[10px] font-bold uppercase tracking-[0.18em] text-cyan-300/80">
-                    {tr('mobileAct1', '01 · What SceneFlow Is')}
+                  <p className="px-3 pt-1 pb-0.5 text-[10px] font-bold uppercase tracking-[0.18em] text-emerald-300/90">
+                    Solutions by Use Case
                   </p>
-                  <button type="button" onClick={() => scrollToSection('what-is-sceneflow')} className="flex items-center gap-2 text-gray-200 hover:text-white hover:bg-slate-800/60 transition-colors cursor-pointer font-medium text-sm text-left py-2 px-3 rounded-lg">
-                    <Sparkles className="w-4 h-4 text-cyan-400" />
-                    {whatItIsLabel}
-                  </button>
-                  <button type="button" onClick={() => scrollToSection('perspective-anchor')} className="flex items-center gap-2 text-emerald-200 hover:text-white hover:bg-emerald-500/15 transition-colors cursor-pointer font-medium text-sm text-left py-2 px-3 rounded-lg">
-                    <Film className="w-4 h-4 text-emerald-400" />
-                    {perspectivesNavLabel}
-                  </button>
-                  <button type="button" onClick={() => scrollToSection('production-examples')} className="flex items-center gap-2 text-gray-200 hover:text-white hover:bg-slate-800/60 transition-colors cursor-pointer font-medium text-sm text-left py-2 px-3 rounded-lg">
-                    <Clapperboard className="w-4 h-4 text-sf-primary" />
-                    {t('productionExamples')}
-                  </button>
-
-                  <p className="px-3 pt-2.5 pb-0.5 text-[10px] font-bold uppercase tracking-[0.18em] text-violet-300/80">
-                    {tr('mobileAct2', '02 · How SceneFlow Works')}
-                  </p>
-                  <button type="button" onClick={() => scrollToSection('how-it-works-steps')} className="flex items-center gap-2 text-gray-200 hover:text-white hover:bg-slate-800/60 transition-colors cursor-pointer font-medium text-sm text-left py-2 px-3 rounded-lg">
-                    <Sparkles className="w-4 h-4 text-violet-400" />
-                    {tr('threeStepWorkflow', '3-Step Workflow (Autopilot + Control)')}
-                  </button>
-                  <button type="button" onClick={() => scrollToSection('scene-production-line')} className="flex items-center gap-2 text-gray-200 hover:text-white hover:bg-slate-800/60 transition-colors cursor-pointer font-medium text-sm text-left py-2 px-3 rounded-lg">
-                    <Clapperboard className="w-4 h-4 text-cyan-400" />
-                    {tr('productionLine10', '5-Stage Scene Pipeline')}
-                  </button>
-                  <button type="button" onClick={() => scrollToSection('shared-blueprint-player')} className="flex items-center gap-2 text-gray-200 hover:text-white hover:bg-slate-800/60 transition-colors cursor-pointer font-medium text-sm text-left py-2 px-3 rounded-lg">
-                    <Play className="w-4 h-4 text-emerald-400" />
-                    {tr('blueprint30Min', '30-Min Blueprint Storyboard')}
-                  </button>
-                  <button type="button" onClick={() => { setIsMobileMenuOpen(false); window.location.href = '/walkthrough' }} className="flex items-center gap-2 text-gray-200 hover:text-white hover:bg-slate-800/60 transition-colors cursor-pointer font-medium text-sm text-left py-2 px-3 rounded-lg">
-                    <Compass className="w-4 h-4 text-cyan-400" />
-                    {tr('studioAtlasAndFeatures', 'Interactive Studio Atlas & Features')}
-                  </button>
-
-                  <p className="px-3 pt-2.5 pb-0.5 text-[10px] font-bold uppercase tracking-[0.18em] text-emerald-300/80">
-                    {tr('mobileAct3', '03 · How to Monetize SceneFlow')}
-                  </p>
-                  <button type="button" onClick={() => scrollToSection('monetize')} className="flex items-center gap-2 text-emerald-200 hover:text-white hover:bg-emerald-500/15 transition-colors cursor-pointer font-semibold text-sm text-left py-2 px-3 rounded-lg">
-                    <TrendingUp className="w-4 h-4 text-emerald-400" />
-                    {monetizeLabel}
-                  </button>
-                  <button type="button" onClick={() => scrollToSection('white-label-studios')} className="flex items-center gap-2 text-emerald-200 hover:text-white hover:bg-emerald-500/15 transition-colors cursor-pointer font-medium text-sm text-left py-2 px-3 rounded-lg">
-                    <Briefcase className="w-4 h-4 text-emerald-400" />
-                    {whiteLabelStudiosLabel}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setIsMobileMenuOpen(false)
-                      window.location.href = '/for/real-estate'
-                    }}
-                    className="flex items-center gap-2 text-cyan-200 hover:text-white hover:bg-cyan-500/15 transition-colors cursor-pointer font-medium text-sm text-left py-2 px-3 rounded-lg"
+                  <Link
+                    href="/for/vsp"
+                    onClick={() => setIsMobileMenuOpen(false)}
+                    className="flex items-center justify-between gap-2 text-emerald-200 hover:text-white hover:bg-emerald-500/15 transition-colors font-semibold text-sm py-2.5 px-3 rounded-lg"
                   >
-                    <Compass className="w-4 h-4 text-cyan-400" />
-                    {tr('realEstate360Sub', 'Real Estate 360° & Living Tours')}
-                  </button>
-                  <button type="button" onClick={() => scrollToSection('indie-creator-monetization')} className="flex items-center gap-2 text-indigo-200 hover:text-white hover:bg-indigo-500/15 transition-colors cursor-pointer font-medium text-sm text-left py-2 px-3 rounded-lg">
+                    <span className="flex items-center gap-2">
+                      <Briefcase className="w-4 h-4 text-emerald-400" />
+                      {personaNavLinks[0].label}
+                    </span>
+                    <span className="rounded bg-emerald-400/20 px-1.5 py-0.5 text-[10px] font-bold text-emerald-200">
+                      Primary
+                    </span>
+                  </Link>
+                  <Link
+                    href="/for/creators"
+                    onClick={() => setIsMobileMenuOpen(false)}
+                    className="flex items-center gap-2 text-indigo-200 hover:text-white hover:bg-indigo-500/15 transition-colors font-semibold text-sm py-2.5 px-3 rounded-lg"
+                  >
                     <Tv className="w-4 h-4 text-indigo-400" />
-                    {tr('socialSmartTvSub', 'Creators · Films, Series, Docs & Podcasts')}
-                  </button>
+                    {personaNavLinks[1].label}
+                  </Link>
+                  <Link
+                    href="/for/filmmakers"
+                    onClick={() => setIsMobileMenuOpen(false)}
+                    className="flex items-center gap-2 text-amber-200 hover:text-white hover:bg-amber-500/15 transition-colors font-semibold text-sm py-2.5 px-3 rounded-lg"
+                  >
+                    <Clapperboard className="w-4 h-4 text-amber-400" />
+                    {personaNavLinks[2].label}
+                  </Link>
 
                   <p className="px-3 pt-2.5 pb-0.5 text-[10px] font-bold uppercase tracking-[0.18em] text-slate-400">
-                    {tr('mobileAct4', '04 · Pricing & Trust')}
+                    Platform &amp; Pricing
                   </p>
+                  <button type="button" onClick={() => scrollToSection('how-it-works')} className="flex items-center gap-2 text-gray-200 hover:text-white hover:bg-slate-800/60 transition-colors cursor-pointer font-medium text-sm text-left py-2 px-3 rounded-lg">
+                    <Sparkles className="w-4 h-4 text-cyan-400" />
+                    {howItWorksLabel}
+                  </button>
                   <button type="button" onClick={() => scrollToSection('credit-pricing')} className="flex items-center gap-2 text-cyan-200 hover:text-white hover:bg-cyan-500/15 transition-colors cursor-pointer font-medium text-sm text-left py-2 px-3 rounded-lg">
                     <CreditCard className="w-4 h-4 text-cyan-400" />
                     {creditPricingLabel}

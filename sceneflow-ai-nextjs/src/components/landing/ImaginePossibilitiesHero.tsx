@@ -1,9 +1,10 @@
 'use client'
 
 import React, { useCallback, useEffect, useRef, useState } from 'react'
+import Link from 'next/link'
 import { motion } from 'framer-motion'
 import { useLocale, useTranslations } from 'next-intl'
-import { ArrowRight, Briefcase, CreditCard, Loader2, Maximize2, Pause, Play, Volume2, VolumeX } from 'lucide-react'
+import { ArrowRight, Briefcase, Clapperboard, CreditCard, Loader2, Maximize2, Pause, Play, Tv, Volume2, VolumeX } from 'lucide-react'
 import { useStudioLandingCopy } from '@/components/landing/useStudioLandingCopy'
 import { getSignupUrlForTier } from '@/lib/billing/checkoutIntent'
 import { isPrelaunchAccessModeEnabled } from '@/lib/billing/prelaunchAccess'
@@ -597,29 +598,50 @@ export function ImaginePossibilitiesHero() {
                 <span className="whitespace-normal leading-tight">{primaryHeroCtaLabel}</span>
                 <ArrowRight className="h-4 w-4 shrink-0" aria-hidden />
               </button>
-              <button
-                type="button"
-                title={isEnLocale ? 'Run a White-Label Studio' : studioCopy.heroDock.businessCta}
-                onClick={() => {
-                  if (typeof window !== 'undefined') {
-                    window.history.replaceState(null, '', '#white-label-studios')
-                    window.dispatchEvent(new HashChangeEvent('hashchange'))
-                  }
-                  requestAnimationFrame(() => {
-                    const target =
-                      document.getElementById('white-label-studios') ||
-                      document.getElementById('video-services') ||
-                      document.getElementById('monetize')
-                    target?.scrollIntoView({ behavior: 'smooth' })
-                  })
-                }}
-                className="inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 sm:gap-2 rounded-xl sm:rounded-full border border-emerald-400/45 bg-black/65 px-4 py-2.5 sm:px-5 sm:py-3 text-sm sm:text-base font-semibold text-white backdrop-blur-md transition-colors hover:border-emerald-300 hover:bg-emerald-950/60 sm:w-auto cursor-pointer"
+              <Link
+                href="/for/vsp"
+                title={isEnLocale ? 'Video Agencies (VSP)' : studioCopy.heroDock.businessCta}
+                className="inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 sm:gap-2 rounded-xl sm:rounded-full border border-emerald-400/55 bg-emerald-950/65 px-4 py-2.5 sm:px-5 sm:py-3 text-sm sm:text-base font-semibold text-white backdrop-blur-md transition-colors hover:border-emerald-300 hover:bg-emerald-900/75 sm:w-auto cursor-pointer"
               >
                 <Briefcase className="h-4 w-4 shrink-0 text-emerald-300" aria-hidden />
                 <span className="whitespace-normal leading-tight">
-                  {isEnLocale ? 'Run a White-Label Studio' : studioCopy.heroDock.businessCta}
+                  {isEnLocale ? 'Video Agencies (VSP)' : studioCopy.heroDock.businessCta}
                 </span>
-              </button>
+              </Link>
+            </motion.div>
+
+            {/* 3-Path Solutions Quick Router */}
+            <motion.div
+              data-testid="hero-solutions-router"
+              className="mx-auto mt-3.5 flex flex-wrap items-center justify-center gap-2"
+              initial={{ opacity: 0, y: prefersReducedMotion ? 0 : 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: prefersReducedMotion ? 0 : 0.6, delay: prefersReducedMotion ? 0 : 0.4 }}
+            >
+              <Link
+                href="/for/vsp"
+                className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/40 bg-black/60 px-3 py-1 text-[11px] sm:text-xs font-semibold text-emerald-200 backdrop-blur-md transition-colors hover:border-emerald-300 hover:bg-emerald-950/70 hover:text-white"
+              >
+                <Briefcase className="h-3 w-3 text-emerald-300 shrink-0" aria-hidden />
+                <span>White-Label VSPs</span>
+                <ArrowRight className="h-3 w-3 shrink-0" aria-hidden />
+              </Link>
+              <Link
+                href="/for/creators"
+                className="inline-flex items-center gap-1.5 rounded-full border border-indigo-400/40 bg-black/60 px-3 py-1 text-[11px] sm:text-xs font-semibold text-indigo-200 backdrop-blur-md transition-colors hover:border-indigo-300 hover:bg-indigo-950/70 hover:text-white"
+              >
+                <Tv className="h-3 w-3 text-indigo-300 shrink-0" aria-hidden />
+                <span>Social Creators</span>
+                <ArrowRight className="h-3 w-3 shrink-0" aria-hidden />
+              </Link>
+              <Link
+                href="/for/filmmakers"
+                className="inline-flex items-center gap-1.5 rounded-full border border-amber-400/40 bg-black/60 px-3 py-1 text-[11px] sm:text-xs font-semibold text-amber-200 backdrop-blur-md transition-colors hover:border-amber-300 hover:bg-amber-950/70 hover:text-white"
+              >
+                <Clapperboard className="h-3 w-3 text-amber-300 shrink-0" aria-hidden />
+                <span>Indie Filmmakers</span>
+                <ArrowRight className="h-3 w-3 shrink-0" aria-hidden />
+              </Link>
             </motion.div>
 
             <motion.div

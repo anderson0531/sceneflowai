@@ -121,6 +121,7 @@ export async function POST(
       units: durationSeconds,
       durationSeconds,
       userKeyUsed: false,
+      userId: dbUserId,
     })
 
     const reservation = await CreditService.reserveCredits({

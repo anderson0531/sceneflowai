@@ -88,7 +88,7 @@ describe('Landing Page Polish, Responsive UI & 5-Stage Pipeline', () => {
     expect(explorerCard?.textContent).toContain('Explorer')
     expect(explorerCard?.textContent).toContain('Start Your First Film')
     expect(explorerCard?.textContent).toContain(
-      'Turn your idea into a structured Blueprint, cast your characters, and preview your first voiced scene'
+      'Turn your idea into a structured Blueprint, cast your characters, and preview your first voiced Smart 4K Express scene'
     )
 
     // Verify heading is cleanly split into <h3>Explorer</h3> + tagline pill instead of one cramped wall
