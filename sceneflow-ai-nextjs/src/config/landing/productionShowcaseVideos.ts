@@ -7,7 +7,7 @@
  * See productionPipelineDemo.ts.
  */
 
-import { CINEMATIC_DRAMA_SOURCE_BLOB_URL } from '@/config/landing/productionPipelineDemo'
+import { CINEMATIC_DRAMA_SOURCE_BLOB_URLS } from '@/config/landing/productionPipelineDemo'
 import {
   buildVideoLocales,
   defaultVideoLocale,
@@ -19,10 +19,10 @@ import {
 
 const PRODUCED_VIDEOS: Record<string, Partial<Record<VideoLocaleId, ProducedVideo>>> = {
   drama: {
-    en: { src: `${CINEMATIC_DRAMA_SOURCE_BLOB_URL}#t=0.1` },
-    es: { src: `${CINEMATIC_DRAMA_SOURCE_BLOB_URL}#t=0.1` },
-    zh: { src: `${CINEMATIC_DRAMA_SOURCE_BLOB_URL}#t=0.1` },
-    ar: { src: `${CINEMATIC_DRAMA_SOURCE_BLOB_URL}#t=0.1` },
+    en: { src: `${CINEMATIC_DRAMA_SOURCE_BLOB_URLS.en}#t=0.1` },
+    es: { src: `${CINEMATIC_DRAMA_SOURCE_BLOB_URLS.es}#t=0.1` },
+    zh: { src: `${CINEMATIC_DRAMA_SOURCE_BLOB_URLS.zh}#t=0.1` },
+    ar: { src: `${CINEMATIC_DRAMA_SOURCE_BLOB_URLS.ar}#t=0.1` },
   },
   animation: {
     en: { src: videoUrl('English-Video-v2.mp4') },

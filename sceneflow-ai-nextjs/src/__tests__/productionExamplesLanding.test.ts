@@ -521,9 +521,9 @@ describe('Production showcase videos', () => {
     )
 
     expect(byId.en).toContain('English-Video-v6.mp4')
-    expect(byId.es).toContain('English-Video-v6.mp4')
-    expect(byId.zh).toContain('English-Video-v6.mp4')
-    expect(byId.ar).toContain('English-Video-v6.mp4')
+    expect(byId.es).toContain('Spanish-Video-v6.mp4')
+    expect(byId.zh).toContain('Chinese-Video-v6.mp4')
+    expect(byId.ar).toContain('Arabic-Video-v6.mp4')
   })
 
   it('defaults to English and reports the card as having video', () => {
@@ -658,13 +658,20 @@ describe('Production showcase screening embeds', () => {
   it('ships a trailer and pipeline doors on every example before the longform master exists', () => {
     expect(getProductionExampleMedia('drama').isFlagship).toBe(true)
     expect(getProductionExampleMedia('drama').trailerSrc).toBeNull()
-    expect(getProductionExampleMedia('drama').trailerMp4Src).toBe(
-      'https://xxavfkdhdebrqida.public.blob.vercel-storage.com/English-Video-v6.mp4'
-    )
+    const expectedDramaByLocale = {
+      en: 'https://xxavfkdhdebrqida.public.blob.vercel-storage.com/English-Video-v6.mp4',
+      es: 'https://xxavfkdhdebrqida.public.blob.vercel-storage.com/Spanish-Video-v6.mp4',
+      pt: 'https://xxavfkdhdebrqida.public.blob.vercel-storage.com/Portuguese-Video-v6.mp4',
+      hi: 'https://xxavfkdhdebrqida.public.blob.vercel-storage.com/Hindi-Video-v6.mp4',
+      zh: 'https://xxavfkdhdebrqida.public.blob.vercel-storage.com/Chinese-Video-v6.mp4',
+      ar: 'https://xxavfkdhdebrqida.public.blob.vercel-storage.com/Arabic-Video-v6.mp4',
+      th: 'https://xxavfkdhdebrqida.public.blob.vercel-storage.com/Thai-Video-v6.mp4',
+    } as const
+    expect(getProductionExampleMedia('drama').trailerMp4Src).toBe(expectedDramaByLocale.en)
     for (const loc of ['en', 'es', 'pt', 'hi', 'zh', 'ar', 'th'] as const) {
       expect(getProductionExampleMedia('drama', loc).trailerSrc).toBeNull()
       expect(getProductionExampleMedia('drama', loc).trailerMp4Src).toBe(
-        'https://xxavfkdhdebrqida.public.blob.vercel-storage.com/English-Video-v6.mp4'
+        expectedDramaByLocale[loc]
       )
     }
     expect(getProductionExampleMedia('drama').longformHref).toBeNull()

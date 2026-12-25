@@ -11,6 +11,7 @@ import {
   ANIMATED_SERIES_DUB_LOCALE_IDS,
   CINEMATIC_DRAMA_DUB_LOCALE_IDS,
   CINEMATIC_DRAMA_SOURCE_BLOB_URL,
+  CINEMATIC_DRAMA_SOURCE_BLOB_URLS,
   CREATOR_PODCAST_DUB_LOCALE_IDS,
   DOCUMENTARY_DUB_LOCALE_IDS,
   PRODUCTION_TRAILER_POSTERS,
@@ -167,9 +168,9 @@ describe('Imagine the Possibilities top cinematic video header & 60s–90s trail
       const sources = getCinematicDramaTrailerSources(locale)
       const media = getProductionExampleMedia('drama', locale)
       expect(sources.webmSrc).toBe('')
-      expect(sources.mp4Src).toBe(CINEMATIC_DRAMA_SOURCE_BLOB_URL)
+      expect(sources.mp4Src).toBe(CINEMATIC_DRAMA_SOURCE_BLOB_URLS[locale])
       expect(media.trailerSrc).toBeNull()
-      expect(media.trailerMp4Src).toBe(CINEMATIC_DRAMA_SOURCE_BLOB_URL)
+      expect(media.trailerMp4Src).toBe(CINEMATIC_DRAMA_SOURCE_BLOB_URLS[locale])
     }
 
     for (const locale of ANIMATED_SERIES_DUB_LOCALE_IDS) {
