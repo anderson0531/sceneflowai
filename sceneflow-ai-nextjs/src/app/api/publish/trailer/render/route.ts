@@ -157,12 +157,15 @@ export async function POST(request: NextRequest) {
       ]
     }
     if (body.musicAudioUrl) {
+      // Omit per-clip volume so buildSceneRenderAudioClips honors audioConfig.musicVolume +
+      // audioConfig.autoDuckMusic during spoken narration/dialogue segments, and pass duration
+      // so speech-overlap ducking and end-of-trailer clamping apply cleanly.
       audioTracks.music = [
         {
           id: 'promo-music',
           url: body.musicAudioUrl,
           startTime: 0,
-          volume: PROMO_AUDIO_MIX.music,
+          duration: durationSec,
           loop: true,
         },
       ]

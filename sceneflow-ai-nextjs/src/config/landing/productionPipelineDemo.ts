@@ -13,9 +13,9 @@
 export const FLAGSHIP_PRODUCTION_ID = 'drama' as const
 
 export const CINEMATIC_DRAMA_SOURCE_BLOB_URL =
-  'https://xxavfkdhdebrqida.public.blob.vercel-storage.com/English-Video-v4.mp4'
+  'https://xxavfkdhdebrqida.public.blob.vercel-storage.com/English-Video-v5.mp4'
 
-export const CINEMATIC_DRAMA_TRAILER_VERSION = '20261223'
+export const CINEMATIC_DRAMA_TRAILER_VERSION = '20261225'
 
 /** Stream the Vercel Blob MP4 directly across all Cinematic Drama locations (no WebM source). */
 export const CINEMATIC_DRAMA_TRAILER_WEBM = ''

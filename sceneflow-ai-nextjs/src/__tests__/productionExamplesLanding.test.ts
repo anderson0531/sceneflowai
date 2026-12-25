@@ -520,10 +520,10 @@ describe('Production showcase videos', () => {
       getProductionShowcaseVideoLocales('drama').map((locale) => [locale.id, locale.src])
     )
 
-    expect(byId.en).toContain('English-Video-v4.mp4')
-    expect(byId.es).toContain('English-Video-v4.mp4')
-    expect(byId.zh).toContain('English-Video-v4.mp4')
-    expect(byId.ar).toContain('English-Video-v4.mp4')
+    expect(byId.en).toContain('English-Video-v5.mp4')
+    expect(byId.es).toContain('English-Video-v5.mp4')
+    expect(byId.zh).toContain('English-Video-v5.mp4')
+    expect(byId.ar).toContain('English-Video-v5.mp4')
   })
 
   it('defaults to English and reports the card as having video', () => {
@@ -659,12 +659,12 @@ describe('Production showcase screening embeds', () => {
     expect(getProductionExampleMedia('drama').isFlagship).toBe(true)
     expect(getProductionExampleMedia('drama').trailerSrc).toBeNull()
     expect(getProductionExampleMedia('drama').trailerMp4Src).toBe(
-      'https://xxavfkdhdebrqida.public.blob.vercel-storage.com/English-Video-v4.mp4'
+      'https://xxavfkdhdebrqida.public.blob.vercel-storage.com/English-Video-v5.mp4'
     )
     for (const loc of ['en', 'es', 'pt', 'hi', 'zh', 'ar', 'th'] as const) {
       expect(getProductionExampleMedia('drama', loc).trailerSrc).toBeNull()
       expect(getProductionExampleMedia('drama', loc).trailerMp4Src).toBe(
-        'https://xxavfkdhdebrqida.public.blob.vercel-storage.com/English-Video-v4.mp4'
+        'https://xxavfkdhdebrqida.public.blob.vercel-storage.com/English-Video-v5.mp4'
       )
     }
     expect(getProductionExampleMedia('drama').longformHref).toBeNull()
