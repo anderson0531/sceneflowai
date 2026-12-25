@@ -2653,9 +2653,9 @@
           "motion": "Movimento del 15%"
         },
         "bullets": [
-          "Tu fornisci la sceneggiatura e il girato principale (A-roll) in studio; automatizza la creazione di 30–60 minuti di storytelling visivo in 4K in un arco di 2–6 ore.",
-          "Unisci filmati host reali (calcolo a $ 0), grafica editoriale stilizzata Express 4K e hook Full-Motion selettivi",
-          "Il QA di Audience Resonance™ protegge gli RPM YPP e Smart TV + oltre 70 doppiaggi e cortometraggi in 1 clic"
+          "Registra A-roll del conduttore e podcast senza tagli nello Studio Fotocamera e Teleprompter integrato di SceneFlow — nessun limite di 15 s e $0 di calcolo visivo IA",
+          "Blocca sfondi virtuali dalle Location di Continuità, filtri Pro-Mist ed EQ Broadcast Voice, poi uniscili ad arte 4K e clip in movimento",
+          "Audience Resonance™ QA protegge RPM YPP e Smart TV + doppiaggio in 1 clic in 70+ lingue e Shorts"
         ],
         "ctaLabel": "Scopri la soluzione per creator sui social",
         "recommendedPlans": "Creator Express (29 $/mese) · Creator Studio (49 $/mese)"
@@ -2781,15 +2781,15 @@
       "headlineLead": "Saldo costo e Audience Resonance —",
       "headlineAccent": "Da Express 4K a ibrido e full motion da 60 minuti.",
       "headlineEnd": "",
-      "subtitle": "Porti la sceneggiatura e il successo dello studio; SceneFlow costruisce il livello di narrazione visiva in 2-6 ore. Componi filmati host reali (calcolo a $ 0), grafica editoriale Express 4K stilizzata e hook Full-Motion selettivi su un'unica timeline, oppure automatizza le serie Full-Motion al 100% con il QA Audience Resonance™ e oltre 70 doppiaggi linguistici.",
+      "subtitle": "Registra A-roll del conduttore e podcast senza tagli direttamente nello Studio Fotocamera e Teleprompter integrato di SceneFlow (nessun limite di 15 s, $0 di calcolo visivo) o carica le tue clip, integrandole con arte editoriale Express 4K e sequenze Full-Motion su un’unica timeline con Audience Resonance™ QA e doppiaggio in 70+ lingue.",
       "ctaPrelaunch": "Richiedi l'accesso Creator Express (29 $/mese)",
       "ctaLive": "Inizia con Creator Express (29 $/mese)",
       "ctaCompare": "Confronta 29 $ PAYG · 29 $ Express · 49 $ Studio",
       "heroShowcase": {
         "badge": "Video di presentazione del creator · 7 lingue doppiate",
-        "title": "The Midnight Frequency — Carica le tue clip in studio. Genera il mondo cinematografico.",
-        "caption": "Scopri come il flusso di lavoro di un creator e di un podcast bilancia riprese dal vivo del conduttore, grafica editoriale Express 4K e ricostruzioni Full-Motion mirate: clicca sull'icona del globo per un'anteprima in 7 lingue doppiate.",
-        "recipePill": "Mix ibrido \"Showrunner\" · Conduttore in studio dal vivo + Grafica editoriale 4K + Animazioni selettive",
+        "title": "The Midnight Frequency — Registra nel Desktop Studio o carica le tue clip. Genera il mondo cinematografico.",
+        "caption": "Scopri come un flusso Creator & Podcast combina riprese reali del conduttore (registrate nel Desktop Camera Studio o caricate), arte editoriale Express 4K e ricostruzioni Full-Motion selettive — clicca sul globo per ascoltare 7 lingue doppiate.",
+        "recipePill": "Mix ibrido Showrunner · Conduttore Desktop Studio + Arte editoriale 4K + Movimento selettivo",
         "playerLabel": "The Midnight Frequency — Esempio di format ibrido tra creator e podcast"
       },
       "stats": [
@@ -2816,8 +2816,8 @@
       ],
       "pillars": [
         {
-          "title": "Tu ti occupi di riprese e sceneggiatura. SceneFlow crea le immagini.",
-          "body": "Mantieni il tuo conduttore reale, il giornalismo e la voce in video a costo di calcolo zero, mentre SceneFlow automatizza in un solo pomeriggio 30 minuti di contenuti editoriali in 4K a continuità garantita, motion hook, controllo qualità tramite Flow Director e mastering."
+          "title": "Fotocamera Desktop, Teleprompter e Set di Continuità integrati.",
+          "body": "Dimentica OBS, teleprompter esterni ed editor separati. Registra segmenti reali del conduttore senza tagli direttamente nei beat della sceneggiatura con set virtuali delle Location di Continuità, filtri Pro-Mist e voce Broadcast live a $0 di calcolo visivo, poi automatizza B-roll 4K e mastering in un pomeriggio."
         },
         {
           "title": "Costo di acquisizione e retention man mano che il canale cresce",
@@ -3460,7 +3460,7 @@
       "animation": "Serie 100% Full-Motion · Cast e stile definiti",
       "documentary": "Express 4K + Movimento selettivo · ~1,27–1,70 $/min",
       "training": "Video esplicativi in motion graphics 4K (consegna rapida) · Oltre 70 lingue",
-      "podcast": "Mix ibrido Showrunner · Conduttore in studio + Grafica 4K + Motion design",
+      "podcast": "Podcast ibrido · Studio Desktop integrato + Arte 4K + Movimento",
       "memoir": "Smart 4K Express Cinema · ~17–51 $ / film"
     },
     "liveBadge": "Dal vivo",
@@ -6631,5 +6631,39 @@
     "mute": "Disattiva audio",
     "unmute": "Riattiva audio",
     "expandVideo": "Espandi video"
+  },
+  "desktopStudioSpotlight": {
+    "ariaLabel": "Studio integrato Fotocamera Desktop e Teleprompter",
+    "badge": "Studio Desktop integrato · Podcast e creator ibridi",
+    "noCapBadge": "Nessun limite 15 s · $0 calcolo visivo",
+    "headlineLead": "Registra podcast e A-roll dal vivo dentro SceneFlow —",
+    "headlineAccent": "Zero strumenti esterni.",
+    "subtitle": "Pensato per conduttori di videopodcast, canali di analisi, formatori e showrunner ibridi. Registra webcam, schermo o Schermo + Cam PiP senza tagli direttamente nei beat del copione con note di regia live, sfondi Location di Continuità, filtri immagine ed EQ Broadcast Voice — poi mixa tutto con immagini 4K e B-roll IA su una sola timeline.",
+    "workflowStrip": "Regia live nello script → Registra take senza limiti su desktop (500 MB diretto) → Soppressione auto del TTS duplicato e mix con 4K + B-roll → Master e doppiaggio in 70+ lingue",
+    "cards": [
+      {
+        "id": "capture",
+        "title": "Fotocamera, Schermo e PiP senza limiti",
+        "description": "Registra A-roll 1080p, demo schermo o Schermo + Cam PiP circolare direttamente nell’archivio take di ogni inquadratura — nessun tetto di 15 s e upload diretto fino a 500 MB."
+      },
+      {
+        "id": "backgrounds",
+        "title": "Set di Continuità e sfondi IA",
+        "description": "Usa qualsiasi Location di Continuità del progetto come sfondo studio, genera un set 2K con IA, carica una tua immagine o applica Bokeh ottico f/1.8 e Chroma Key verde."
+      },
+      {
+        "id": "teleprompter",
+        "title": "Teleprompter allineato all’obiettivo e regia live",
+        "description": "Carica automaticamente il dialogo del beat proprio sotto la webcam con scorrimento WPM, conto alla rovescia 3-2-1, note camera/luci e guide regola dei terzi."
+      },
+      {
+        "id": "filters",
+        "title": "Filtri Broadcast e DSP voce dal vivo",
+        "description": "Applica in diretta 6 look colore Broadcast, pelle morbida Pro-Mist, luce chiave virtuale, zoom di inquadratura ed EQ Web Audio Broadcast Voice (filtro 85 Hz + livellamento)."
+      }
+    ],
+    "ctaCreators": "Esplora il flusso Podcast & Creator",
+    "ctaStart": "Avvia Studio ($9)",
+    "ctaPrelaunch": "Richiedi accesso anticipato"
   }
 }

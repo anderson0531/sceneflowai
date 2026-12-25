@@ -17,6 +17,7 @@ import {
 import type { ProductionStageId } from '@/config/landing/sceneProductionLine'
 import ProductionExamplesSection from '@/components/landing/ProductionExamplesSection'
 import KeyFeaturesSection from '@/components/landing/KeyFeaturesSection'
+import { DesktopCameraStudioSpotlightStrip } from '@/components/landing/DesktopCameraStudioSpotlightStrip'
 import { StudioAcademyGuaranteeStrip } from '@/components/landing/StudioAcademyGuaranteeStrip'
 import PricingCredits from '@/components/landing/PricingCredits'
 import { TrustSafeguardSection } from '@/components/landing/TrustSafeguardSection'
@@ -156,6 +157,9 @@ export default function LandingPageClient() {
           <KeyFeaturesSection />
         </div>
       )}
+
+      {/* BUILT-IN DESKTOP CAMERA & TELEPROMPTER STUDIO — Uncapped Hybrid Recording for Podcasts & Creators */}
+      <DesktopCameraStudioSpotlightStrip />
 
       {/* SCENEFLOW STUDIO ACADEMY — AI Help Assistant, Visual Screen Maps, 6 Tutorials, VSP Playbooks & Credit Calculator */}
       <StudioAcademyGuaranteeStrip />

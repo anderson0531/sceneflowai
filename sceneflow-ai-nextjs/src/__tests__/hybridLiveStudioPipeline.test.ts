@@ -377,4 +377,34 @@ describe('Phase 2: Desktop Camera & Teleprompter Studio & FFmpeg Silent-Clip Gua
     expect(pySource).toContain("bool(seg_probe.get('audio_codec'))")
     expect(pySource).toContain("if not is_still and audio_source == 'original' and has_input_audio:")
   })
+
+  it('surfaces Desktop Camera & Teleprompter Studio on the Landing Page, /for/creators, Key Features, and translations', () => {
+    const landingSrc = fs.readFileSync(
+      path.join(process.cwd(), 'src/app/LandingPageClient.tsx'),
+      'utf8'
+    )
+    const creatorsSrc = fs.readFileSync(
+      path.join(process.cwd(), 'src/components/marketing/SocialCreatorsSolutionPage.tsx'),
+      'utf8'
+    )
+    const catalogSrc = fs.readFileSync(
+      path.join(process.cwd(), 'src/config/landing/platformFeatureCatalog.ts'),
+      'utf8'
+    )
+    const enJson = JSON.parse(
+      fs.readFileSync(path.join(process.cwd(), 'messages/en.json'), 'utf8')
+    ) as Record<string, any>
+    const esJson = JSON.parse(
+      fs.readFileSync(path.join(process.cwd(), 'messages/es.json'), 'utf8')
+    ) as Record<string, any>
+
+    expect(landingSrc).toContain('DesktopCameraStudioSpotlightStrip')
+    expect(creatorsSrc).toContain('DesktopCameraStudioSpotlightStrip')
+    expect(catalogSrc).toContain("icon: 'desktopCameraStudio'")
+    expect(enJson.desktopStudioSpotlight?.cards?.length).toBe(4)
+    expect(esJson.desktopStudioSpotlight?.headlineLead).toBeTruthy()
+    expect(esJson.desktopStudioSpotlight?.headlineLead).not.toBe(
+      enJson.desktopStudioSpotlight?.headlineLead
+    )
+  })
 })

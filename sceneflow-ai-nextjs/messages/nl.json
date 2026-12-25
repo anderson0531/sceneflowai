@@ -2653,9 +2653,9 @@
           "motion": "15% beweging"
         },
         "bullets": [
-          "Jij levert het script en de studio-A-roll aan; automatiseer 30–60 minuten aan visuele storytelling in 4K binnen 2–6 uur.",
-          "Combineer echte hostbeelden ($0 rekenkracht), gestileerde Express 4K redactionele kunst en selectieve Full-Motion hooks",
-          "Audience Resonance™ QA beschermt YPP en Smart TV RPM + 1-klik 70+ taaldubs en shorts"
+          "Neem ongeknipte host- & podcast-A-roll rechtstreeks op in SceneFlow’s ingebouwde Desktop Camera- & Teleprompter-studio — geen 15s-limiet en $0 AI-visuele kosten",
+          "Gebruik Continuity Location-achtergronden, Pro-Mist-filters en live Broadcast Voice EQ en combineer direct met 4K-artwork en motion-hooks",
+          "Audience Resonance™ QA beschermt YPP- & Smart TV-RPM + 1-klik nasynchronisatie in 70+ talen & Shorts"
         ],
         "ctaLabel": "Ontdek de Social Creator-oplossing",
         "recommendedPlans": "Creator Express ($29/mnd) · Creator Studio ($49/mnd)"
@@ -2781,15 +2781,15 @@
       "headlineLead": "Saldokosten en Audience Resonance —",
       "headlineAccent": "Van Express 4K tot 60 minuten hybride en full motion.",
       "headlineEnd": "",
-      "subtitle": "Je brengt het script en studio A-roll mee; SceneFlow bouwt de visuele vertellaag op in 2 tot 6 uur. Kies echte hostbeelden ($0 rekenkracht), gestileerde Express 4K-redactionele kunst en selectieve Full-Motion hooks op één tijdlijn – of automatiseer 100% Full-Motion-series – met Audience Resonance™ QA en meer dan 70 taaldubs.",
+      "subtitle": "Neem ongeknipte host- & podcast-A-roll rechtstreeks op in SceneFlow’s ingebouwde Desktop Camera- & Teleprompter-studio (geen 15s-limiet, $0 visuele compute) of upload je eigen clips — en combineer alles op één tijdlijn met Express 4K-artwork, Full-Motion-hooks, Audience Resonance™ QA en 70+ talen.",
       "ctaPrelaunch": "Creator Express-toegang aanvragen ($29/maand)",
       "ctaLive": "Start Creator Express ($29/maand)",
       "ctaCompare": "Vergelijk $29 PAYG · $29 Express · $49 Studio",
       "heroShowcase": {
         "badge": "Video met makers · 7 nagesynchroniseerde talen",
-        "title": "The Midnight Frequency — Upload je live studioclips. Genereer de filmische wereld.",
-        "caption": "Bekijk hoe een workflow voor creators en podcasts een balans vindt tussen live-beelden van de presentator, Express 4K-editorial art en gerichte full-motion-reconstructies — klik op het wereldbolpictogram voor een voorbeeld in 7 nagesynchroniseerde talen.",
-        "recipePill": "Hybride Showrunner-mix · Live studio-presentator + 4K redactionele vormgeving + selectieve animatie",
+        "title": "The Midnight Frequency — Neem op in Desktop Studio of upload. Genereer de filmwereld.",
+        "caption": "Zie hoe één Creator- & Podcast-workflow echte host-opnames (gefilmd in Desktop Camera Studio of geüpload), Express 4K-artwork en selectieve Full-Motion combineert — klik op de wereldbol voor 7 talen.",
+        "recipePill": "Hybride Showrunner Mix · Desktop Studio Host + 4K Editorial Art + Selective Motion",
         "playerLabel": "The Midnight Frequency — Voorbeeld van een hybride tussen creator en podcast"
       },
       "stats": [
@@ -2816,8 +2816,8 @@
       ],
       "pillars": [
         {
-          "title": "Jij filmt en schrijft het script. SceneFlow creëert de beelden.",
-          "body": "Behoud je echte presentator, journalistiek en stem in beeld tegen nul rekenkosten, terwijl SceneFlow in één middag 30 minuten aan 4K-redactionele content (inclusief continuïteitsbewaking), motion hooks, Flow Director-kwaliteitscontrole en mastering automatiseert."
+          "title": "Ingebouwde Desktop Camera, Teleprompter & Continuity Sets.",
+          "body": "Geen OBS, losse teleprompters of externe editors meer nodig. Neem onbegrensde live host-takes rechtstreeks in script-beats op met Continuity Location-achtergronden, Pro-Mist-filters en live Broadcast Voice EQ tegen $0 visuele compute — en automatiseer 4K B-roll & mastering in één middag."
         },
         {
           "title": "Balanceer kosten en retentie naarmate je kanaal schaalt",
@@ -3460,7 +3460,7 @@
       "animation": "Serie met 100% full-motion animatie · Vaste cast en stijl",
       "documentary": "Express 4K + Selectieve beweging · ~$1,27–$1,70/min",
       "training": "Snelle 4K-animatievideo's · Meer dan 70 talen",
-      "podcast": "Hybride Showrunner-mix · Studio-host + 4K-vormgeving + motion graphics",
+      "podcast": "Hybride Podcast · Ingebouwde Desktop Studio + 4K Art + Motion",
       "memoir": "Smart 4K Express Cinema · ~€17–€51 / film"
     },
     "liveBadge": "Live",
@@ -6631,5 +6631,39 @@
     "mute": "Dempen",
     "unmute": "Geluid inschakelen",
     "expandVideo": "Video uitvouwen"
+  },
+  "desktopStudioSpotlight": {
+    "ariaLabel": "Ingebouwde Desktop Camera- & Teleprompter-studio",
+    "badge": "Ingebouwde Desktop Studio · Podcasts & hybride creators",
+    "noCapBadge": "Geen 15s-limiet · $0 visuele compute",
+    "headlineLead": "Neem live podcasts & host-A-roll direct op in SceneFlow —",
+    "headlineAccent": "Geen externe tools nodig.",
+    "subtitle": "Gebouwd voor videopodcasters, commentaarkanalen, docenten en hybride showrunners. Neem ongeknipte camera-, scherm- of Scherm + Cam PiP-opnames direct op in je script-beats met live opnameregie, Continuity Location-sets, uiterlijkfilters en Broadcast Voice EQ — naadloos gemixt met 4K-stills en AI-B-roll op één tijdlijn.",
+    "workflowStrip": "Live Shot-regie in script → Ongeknipte desktop-takes opnemen (500 MB direct) → Auto-onderdrukking van dubbele TTS & mix met 4K-stills + Motion B-roll → Masteren & dubben in 70+ talen",
+    "cards": [
+      {
+        "id": "capture",
+        "title": "Onbegrensde Camera, Scherm & Cam PiP",
+        "description": "Neem 1080p talking-head A-roll, schermdemo’s of ronde Scherm + Cam PiP direct op in elke shot-kluis — zonder 15-secondenlimiet en met directe 500 MB upload."
+      },
+      {
+        "id": "backgrounds",
+        "title": "Continuity Location-sets & AI-achtergronden",
+        "description": "Plaats jezelf in elke Continuity Location van je project, genereer een 2K-studioset, upload een eigen achtergrond of gebruik optische f/1.8 Bokeh Blur en Green Screen chroma key."
+      },
+      {
+        "id": "teleprompter",
+        "title": "Lens-uitgelijnde teleprompter & live regie",
+        "description": "Laadt de dialoog van elke beat direct onder je webcamlens met WPM auto-scroll, 3-2-1 aftellen, camera-/lichtnotities en hulplijnen voor regel van derden."
+      },
+      {
+        "id": "filters",
+        "title": "Broadcast-filters & live Voice DSP",
+        "description": "6 broadcast kleurlooks, Pro-Mist huidverzachting, virtueel hoofdlicht, digitale zoom en live Web Audio Broadcast Voice EQ (85 Hz bromfilter + nivellering) direct in elke opname."
+      }
+    ],
+    "ctaCreators": "Ontdek Podcast- & Creator-workflow",
+    "ctaStart": "Start Studio ($9)",
+    "ctaPrelaunch": "Vraag vroege toegang aan"
   }
 }

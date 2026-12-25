@@ -161,7 +161,7 @@ export const PRODUCTION_EXAMPLES_EXTRAS_COPY = {
     animation: '100% Full-Motion Series · Locked Cast & Style',
     documentary: 'Express 4K + Selective Motion · ~$1.27–$1.70/min',
     training: 'Express 4K + Motion Explainers · 70+ Languages',
-    podcast: 'Hybrid Showrunner Mix · Studio Host + 4K Art + Motion',
+    podcast: 'Hybrid Podcast · Built-In Desktop Studio + 4K Art + Motion',
     memoir: 'Smart 4K Express Cinema · ~$17–$51 / film',
   },
   liveBadge: 'Live',
@@ -1087,8 +1087,8 @@ export const AUDIENCE_SOLUTIONS_COPY = {
         motion: '15% Motion',
       },
       bullets: [
-        'You bring the script & studio A-roll; automate 30–60 min of 4K visual storytelling in 2–6 hours',
-        'Blend real host footage ($0 compute), stylized Express 4K editorial art, and selective Full-Motion hooks',
+        'Record uncut host & podcast A-roll right inside SceneFlow’s built-in Desktop Camera & Teleprompter Studio—no 15s cap, $0 AI visual compute',
+        'Lock Continuity Location virtual sets, Pro-Mist appearance filters & Broadcast Voice EQ, then blend with 4K art & selective motion hooks',
         'Audience Resonance™ QA protects YPP & Smart TV RPM + 1-click 70+ language dubs & Shorts',
       ],
       ctaLabel: 'Explore Social Creator Solution',
@@ -1203,16 +1203,16 @@ export const SOLUTION_PAGES_COPY = {
     headlineAccent: 'From Express 4K to 60-Min Hybrid & Full Motion.',
     headlineEnd: '',
     subtitle:
-      'You bring the script and studio A-roll; SceneFlow builds the visual storytelling layer in 2–6 hours. Dial real host footage ($0 compute), stylized Express 4K editorial art, and selective Full-Motion hooks on one timeline—or automate 100% Full-Motion series—with Audience Resonance™ QA and 70+ language dubs.',
+      'Record uncut host & podcast A-roll directly inside SceneFlow’s built-in Desktop Camera & Teleprompter Studio (no 15s cap, $0 visual compute)—or upload studio clips—and blend with stylized Express 4K editorial art and selective Full-Motion hooks on one timeline with Audience Resonance™ QA and 70+ language dubs.',
     ctaPrelaunch: 'Request Creator Express Access ($29/mo)',
     ctaLive: 'Start Creator Express ($29/mo)',
     ctaCompare: 'Compare $29 PAYG · $29 Express · $49 Studio',
     heroShowcase: {
       badge: 'Creator Showcase Video · 7 Dubbed Languages',
-      title: 'The Midnight Frequency — Upload Your Live Studio Clips. Generate the Cinematic World.',
+      title: 'The Midnight Frequency — Film on Desktop Studio or Upload. Generate the Cinematic World.',
       caption:
-        'Watch how one Creator & Podcast workflow balances live host footage, Express 4K editorial art, and selective Full-Motion reconstructions — click the Globe icon to preview 7 dubbed languages.',
-      recipePill: 'Hybrid Showrunner Mix · Live Studio Host + 4K Editorial Art + Selective Motion',
+        'Watch how one Creator & Podcast workflow blends live host footage (filmed directly in SceneFlow’s Desktop Camera Studio or uploaded), Express 4K editorial art, and selective Full-Motion reconstructions — click the Globe icon to preview 7 dubbed languages.',
+      recipePill: 'Hybrid Showrunner Mix · Desktop Studio Host + 4K Editorial Art + Selective Motion',
       playerLabel: 'The Midnight Frequency — Creator & Podcast Hybrid Example',
     },
     stats: [
@@ -1223,8 +1223,8 @@ export const SOLUTION_PAGES_COPY = {
     ],
     pillars: [
       {
-        title: 'You Film & Script. SceneFlow Builds the Visuals.',
-        body: 'Keep your real host, journalism, and voice on camera at $0 compute while SceneFlow automates 30 minutes of continuity-locked 4K editorial art, motion hooks, Flow Director QA, and mastering in one afternoon.',
+        title: 'Built-In Desktop Camera, Teleprompter & Continuity Sets.',
+        body: 'Skip OBS, external teleprompters, and separate editors. Record uncut live host segments directly into script beats with Continuity Location virtual sets, Pro-Mist filters & live Broadcast Voice EQ at $0 visual compute—then automate 4K B-roll and mastering in one afternoon.',
       },
       {
         title: 'Dial Cost vs. Retention as Your Channel Scales',
@@ -1508,4 +1508,45 @@ export const SOLUTION_PAGES_COPY = {
     crossLinkVsp: 'White-Label VSP Solution',
     crossLinkCreators: 'Social Creators Solution',
   },
+} as const
+
+export const DESKTOP_STUDIO_SPOTLIGHT_COPY = {
+  ariaLabel: 'Built-In Desktop Camera & Teleprompter Studio',
+  badge: 'Built-In Desktop Studio · Podcasts & Hybrid Creators',
+  noCapBadge: 'No 15s Cap · $0 Visual Compute',
+  headlineLead: 'Record Live Podcast & Host A-Roll Inside SceneFlow —',
+  headlineAccent: 'Zero External Tool Stack.',
+  subtitle:
+    'Built for video podcast hosts, commentary channels, educators, and hybrid showrunners. Film uncut live camera, screen, or Screen + Cam PiP segments directly into your script beats with live filming direction, Continuity Location backdrops, appearance filters, and Broadcast Voice EQ—then blend seamlessly with SceneFlow 4K stills and AI motion B-roll on one timeline.',
+  workflowStrip:
+    'Script Live Shot Direction → Record Uncut Desktop Takes (500 MB Direct) → Auto-Suppress Duplicate TTS & Mix With 4K Stills + Motion B-Roll → Master & Dub in 70+ Languages',
+  cards: [
+    {
+      id: 'capture',
+      title: 'Uncapped Camera, Screen & Cam PiP',
+      description:
+        'Record 1080p talking-head A-roll, live screen walkthroughs, or circular Screen + Cam PiP straight into any shot take vault—zero 15-second AI clip cap and 500 MB direct uploads.',
+    },
+    {
+      id: 'backgrounds',
+      title: 'Continuity Location Sets & AI Backdrops',
+      description:
+        'Match your live host background to your project’s Continuity Locations, generate a 2K studio set, upload a custom backdrop, or use optical f/1.8 Bokeh Blur and Green Screen chroma key.',
+    },
+    {
+      id: 'teleprompter',
+      title: 'Lens-Aligned Teleprompter & Live Direction',
+      description:
+        'Auto-loads each beat’s dialogue right below your webcam lens with WPM auto-scroll, 3-2-1 countdown, camera/lighting/performance notes, and preview-only Rule-of-Thirds eye-line guides.',
+    },
+    {
+      id: 'filters',
+      title: 'Broadcast Appearance Filters & Live Voice DSP',
+      description:
+        'Bake 6 broadcast color looks, Pro-Mist skin softening, virtual key light, digital zoom, and live Web Audio Broadcast Voice EQ (85 Hz rumble cut + leveling) straight into every take.',
+    },
+  ],
+  ctaCreators: 'Explore Podcast & Creator Workflow',
+  ctaStart: 'Launch Studio ($9)',
+  ctaPrelaunch: 'Request Pre-Launch Access',
 } as const

@@ -4842,5 +4842,39 @@
       "podcast": "Creator & Podcasts",
       "memoir": "Video Memoirs"
     }
+  },
+  "desktopStudioSpotlight": {
+    "ariaLabel": "Built-In Desktop Camera & Teleprompter Studio",
+    "badge": "Built-In Desktop Studio · Podcasts & Hybrid Creators",
+    "noCapBadge": "No 15s Cap · $0 Visual Compute",
+    "headlineLead": "Record Live Podcast & Host A-Roll Inside SceneFlow —",
+    "headlineAccent": "Zero External Tool Stack.",
+    "subtitle": "Built for video podcast hosts, commentary channels, educators, and hybrid showrunners. Film uncut live camera, screen, or Screen + Cam PiP segments directly into your script beats with live filming direction, Continuity Location backdrops, appearance filters, and Broadcast Voice EQ—then blend seamlessly with SceneFlow 4K stills and AI motion B-roll on one timeline.",
+    "workflowStrip": "Script Live Shot Direction → Record Uncut Desktop Takes (500 MB Direct) → Auto-Suppress Duplicate TTS & Mix With 4K Stills + Motion B-Roll → Master & Dub in 70+ Languages",
+    "cards": [
+      {
+        "id": "capture",
+        "title": "Uncapped Camera, Screen & Cam PiP",
+        "description": "Record 1080p talking-head A-roll, live screen walkthroughs, or circular Screen + Cam PiP straight into any shot take vault—zero 15-second AI clip cap and 500 MB direct uploads."
+      },
+      {
+        "id": "backgrounds",
+        "title": "Continuity Location Sets & AI Backdrops",
+        "description": "Match your live host background to your project’s Continuity Locations, generate a 2K studio set, upload a custom backdrop, or use optical f/1.8 Bokeh Blur and Green Screen chroma key."
+      },
+      {
+        "id": "teleprompter",
+        "title": "Lens-Aligned Teleprompter & Live Direction",
+        "description": "Auto-loads each beat’s dialogue right below your webcam lens with WPM auto-scroll, 3-2-1 countdown, camera/lighting/performance notes, and preview-only Rule-of-Thirds eye-line guides."
+      },
+      {
+        "id": "filters",
+        "title": "Broadcast Appearance Filters & Live Voice DSP",
+        "description": "Bake 6 broadcast color looks, Pro-Mist skin softening, virtual key light, digital zoom, and live Web Audio Broadcast Voice EQ (85 Hz rumble cut + leveling) straight into every take."
+      }
+    ],
+    "ctaCreators": "Explore Podcast & Creator Workflow",
+    "ctaStart": "Launch Studio ($9)",
+    "ctaPrelaunch": "Request Pre-Launch Access"
   }
 }

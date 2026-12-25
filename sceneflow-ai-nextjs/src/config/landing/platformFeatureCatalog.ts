@@ -70,7 +70,7 @@ export const PLATFORM_SUITE_PILLARS: readonly PlatformSuitePillar[] = [
   {
     id: 'production',
     title: 'Production Stage',
-    tagline: 'Clip Director, Draft Fast → 4K, 15s shots, 0-credit Mixer fixes & Unified Agent',
+    tagline: 'Desktop Camera Studio, Clip Director, Draft Fast → 4K, 0-credit Mixer fixes & Unified Agent',
     badge: 'Direct & Build',
     accentClass: 'border-emerald-500/35 bg-emerald-500/10 text-emerald-200 hover:border-emerald-400/60',
     targetRoomId: 'production-stage',
@@ -291,6 +291,38 @@ export const PRODUCER_OPS_ACADEMY_ROOM: PlatformRoomEntry = {
  *  6. Cinematic Storyboard Scores, Art Style Sync & Smart Translation
  */
 export const PRODUCTION_STAGE_EXTRA_FEATURES: readonly PlatformFeatureEntry[] = [
+  {
+    icon: 'desktopCameraStudio',
+    title: 'Desktop Camera & Teleprompter Studio (Hybrid Live + AI)',
+    description:
+      'Built for podcast hosts, commentators, educators, and hybrid showrunners who blend real on-camera presence with SceneFlow AI visuals—without touching OBS, Riverside, or a separate editor. Record uncapped live Camera, Screen, or Screen + Cam PiP takes straight into any script beat (no 15s cap, $0 AI visual compute) with Continuity Location virtual studio sets, AI 2K backdrop generation, lens-aligned teleprompter, Pro-Mist appearance filters, and live Broadcast Voice EQ.',
+    screenshot:
+      'Desktop Camera & Teleprompter Studio — Uncapped Camera/Screen/PiP capture, Continuity Location backdrops, Pro-Mist appearance filters, lens-aligned teleprompter, and live Broadcast Voice DSP',
+    learnMore: {
+      items: [
+        {
+          title: 'Uncapped Live Shots & Hybrid Script Direction (No 15s Cap)',
+          description:
+            'Select Live Studio Hybrid in Series or Blueprint so Script Generation writes practical camera, lighting, audio, and performance notes for uncut host segments alongside 4K stills and AI motion cutaways—safeguarded from Autonomous Production Agent overwrites.',
+        },
+        {
+          title: 'Continuity Location Sets, AI 2K Backdrops, Bokeh & Green Screen',
+          description:
+            'Step directly into any project Continuity Location, generate a 2K studio backdrop and pin it to Continuity Vault, upload a custom set, or apply optical f/1.8 Bokeh Blur and Green/Blue Screen chroma keying—auto-saved per project for episode-to-episode consistency.',
+        },
+        {
+          title: 'Lens-Aligned Teleprompter, Multi-Take Vault & Direct 500 MB Upload',
+          description:
+            'Reads each beat’s script directly beneath your webcam lens with WPM auto-scroll, 3-2-1 countdown, preview-only Rule-of-Thirds eye-line guides, Wardrobe Continuity reminders, instant take playback, and direct upload into the segment’s take vault.',
+        },
+        {
+          title: 'Broadcast Appearance Filters & Live Web Audio Voice DSP',
+          description:
+            'Bake 6 broadcast color looks, Pro-Mist skin softening, virtual key light, warmth, framing zoom, and real-time Broadcast Voice EQ (85 Hz rumble cut, vocal clarity & radio leveling) directly into your take—while the Broadcast Mixer automatically suppresses duplicate AI TTS over live mic audio.',
+        },
+      ],
+    },
+  },
   {
     icon: 'clipDirector',
     title: 'Clip Director — Targeted In-Place Video Revisions',

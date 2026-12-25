@@ -2653,9 +2653,9 @@
           "motion": "15 % Bewegung"
         },
         "bullets": [
-          "Sie liefern das Skript und das Studio-A-Roll-Material; automatisieren Sie 30–60 Minuten visuelles Storytelling in 4K innerhalb von 2–6 Stunden.",
-          "Mischen Sie echtes Host-Filmmaterial (0 $ Rechenleistung), stilisierte Express 4K-Redaktionsgrafiken und ausgewählte Full-Motion-Hooks",
-          "Audience Resonance™ QA schützt YPP- und Smart-TV-RPM + 1-Klick-Dubs und Shorts in über 70 Sprachen"
+          "Nehmen Sie ungeschnittene Host- & Podcast-A-Rolls direkt im integrierten SceneFlow Desktop-Kamera- & Teleprompter-Studio auf — kein 15-s-Limit, $0 KI-Visuell-Compute",
+          "Nutzen Sie Continuity-Location-Sets, Pro-Mist-Filter & Live-Broadcast-Voice-EQ und kombinieren Sie alles mit 4K-Grafiken und gezielten Motion-Hooks",
+          "Audience Resonance™ QA schützt YPP- & Smart-TV-RPM + 1-Klick-Synchronisation in 70+ Sprachen & Shorts"
         ],
         "ctaLabel": "Entdecken Sie die Social-Creator-Lösung",
         "recommendedPlans": "Creator Express (29 $/Monat) · Creator Studio (49 $/Monat)"
@@ -2781,15 +2781,15 @@
       "headlineLead": "Ausgleichskosten und Audience Resonance –",
       "headlineAccent": "Von Express 4K bis 60-Minuten-Hybrid und Full-Motion.",
       "headlineEnd": "",
-      "subtitle": "Sie bringen das Drehbuch und die Studio-A-Rolle mit; SceneFlow baut die visuelle Storytelling-Ebene in 2–6 Stunden auf. Wählen Sie echtes Host-Filmmaterial (0 $ Rechenleistung), stilisierte Express 4K-Redaktionsgrafiken und ausgewählte Full-Motion-Hooks auf einer Timeline – oder automatisieren Sie 100 % Full-Motion-Serien – mit Audience Resonance™ QA und über 70 Sprachsynchronisationen.",
+      "subtitle": "Nehmen Sie ungeschnittene Host- & Podcast-A-Rolls direkt im integrierten Desktop-Kamera- & Teleprompter-Studio von SceneFlow auf (kein 15-s-Limit, $0 visuelles Compute) oder laden Sie Studioclips hoch — kombiniert mit Express-4K-Editorial-Art und gezielten Full-Motion-Hooks auf einer Timeline samt Audience Resonance™ QA und 70+ Sprach-Dubs.",
       "ctaPrelaunch": "Creator Express-Zugang anfragen (29 $/Monat)",
       "ctaLive": "Creator Express starten (29 $/Monat)",
       "ctaCompare": "Vergleichen: 29 $ PAYG · 29 $ Express · 49 $ Studio",
       "heroShowcase": {
         "badge": "Creator-Präsentationsvideo · 7 synchronisierte Sprachen",
-        "title": "The Midnight Frequency – Lade deine Live-Studio-Clips hoch. Erzeuge die cineastische Welt.",
-        "caption": "Erleben Sie, wie ein Workflow für Creator und Podcasts Live-Aufnahmen der Moderatoren, redaktionelle Express-4K-Grafiken und gezielte Full-Motion-Rekonstruktionen miteinander verbindet – klicken Sie auf das Globus-Symbol, um eine Vorschau in sieben synchronisierten Sprachen zu sehen.",
-        "recipePill": "Hybrid-Showrunner-Mix · Live-Studio-Moderation + 4K-Editorial-Design + selektive Animation",
+        "title": "The Midnight Frequency — Direkt im Desktop Studio aufnehmen oder hochladen. Die Filmwelt generieren.",
+        "caption": "Sehen Sie, wie ein Creator- & Podcast-Workflow echte Host-Aufnahmen (direkt im Desktop Camera Studio gefilmt oder hochgeladen), Express-4K-Art und gezielte Full-Motion-Szenen verbindet — klicken Sie auf das Globus-Symbol für 7 synchronisierte Sprachen.",
+        "recipePill": "Hybrid-Showrunner-Mix · Desktop-Studio-Host + 4K-Editorial-Art + Selective Motion",
         "playerLabel": "The Midnight Frequency – Beispiel für eine Hybridform aus Creator und Podcast"
       },
       "stats": [
@@ -2816,8 +2816,8 @@
       ],
       "pillars": [
         {
-          "title": "Du lieferst Film und Skript. SceneFlow erstellt die Visuals.",
-          "body": "Behalten Sie Ihren echten Moderator, den journalistischen Inhalt und die Originalstimme vor der Kamera bei – ganz ohne Rechenkosten –, während SceneFlow an einem einzigen Nachmittag 30 Minuten an Inhalten automatisiert: inklusive konsistenter 4K-Grafiken, Motion-Hooks, Qualitätssicherung durch den Flow Director und Mastering."
+          "title": "Integrierte Desktop-Kamera, Teleprompter & Continuity-Sets.",
+          "body": "Sparen Sie sich OBS, externe Teleprompter und separate Schnittprogramme. Nehmen Sie unbegrenzte Live-Host-Takes direkt in Skript-Beats mit Continuity-Location-Hintergründen, Pro-Mist-Filtern und Live-Broadcast-Voice-EQ bei $0 visuellem Compute auf — und automatisieren Sie 4K-B-Roll & Mastering an einem Nachmittag."
         },
         {
           "title": "Kosten pro Anruf vs. Kundenbindung bei der Skalierung Ihres Kanals",
@@ -3460,7 +3460,7 @@
       "animation": "Serie mit durchgehender Animation · Festgelegte Besetzung und Stil",
       "documentary": "Express 4K + Selective Motion · ca. 1,27–1,70 $/Min.",
       "training": "Express-4K- & Motion-Erklärvideos · Über 70 Sprachen",
-      "podcast": "Hybrid-Showrunner-Mix · Studio-Moderator + 4K-Grafik + Motion-Design",
+      "podcast": "Hybrid-Podcast · Integriertes Desktop-Studio + 4K-Art + Motion",
       "memoir": "Smart 4K Express Cinema · ca. 17–51 $ / Film"
     },
     "liveBadge": "Live",
@@ -6631,5 +6631,39 @@
     "mute": "Stummschalten",
     "unmute": "Stummschaltung aufheben",
     "expandVideo": "Video vergrößern"
+  },
+  "desktopStudioSpotlight": {
+    "ariaLabel": "Integriertes Desktop-Kamera- & Teleprompter-Studio",
+    "badge": "Integriertes Desktop-Studio · Podcasts & Hybrid-Creator",
+    "noCapBadge": "Kein 15-s-Limit · $0 Visuell-Compute",
+    "headlineLead": "Live-Podcasts & Host-A-Roll direkt in SceneFlow aufnehmen —",
+    "headlineAccent": "Ohne externes Tool-Stack.",
+    "subtitle": "Entwickelt für Video-Podcaster, Kommentar-Kanäle, Lehrende und Hybrid-Showrunner. Filmen Sie ungeschnittene Kamera-, Bildschirm- oder Screen+Cam-PiP-Aufnahmen direkt in Ihre Skript-Beats mit Live-Regiehinweisen, Continuity-Location-Sets, Look-Filtern und Broadcast-Voice-EQ — nahtlos gemischt mit SceneFlow 4K-Stills und KI-B-Roll.",
+    "workflowStrip": "Live-Shot-Regie im Skript → Ungeschnittene Desktop-Takes (500 MB direkt) → Auto-Unterdrückung von doppeltem TTS & Mix mit 4K-Stills + Motion-B-Roll → Mastering & Dubbing in 70+ Sprachen",
+    "cards": [
+      {
+        "id": "capture",
+        "title": "Kamera, Bildschirm & PiP ohne Zeitlimit",
+        "description": "Nehmen Sie 1080p-Talking-Head-A-Roll, Bildschirm-Demos oder kreisrundes Screen+Cam-PiP direkt im Take-Tresor jedes Shots auf — ohne 15-Sekunden-Limit und mit 500-MB-Direktupload."
+      },
+      {
+        "id": "backgrounds",
+        "title": "Continuity-Location-Sets & KI-Hintergründe",
+        "description": "Platzieren Sie sich direkt in jeder Projekt-Continuity-Location, generieren Sie ein 2K-Studio-Set, laden Sie eigene Hintergründe hoch oder nutzen Sie optisches f/1.8-Bokeh und Greenscreen-Chroma-Key."
+      },
+      {
+        "id": "teleprompter",
+        "title": "Objektivnaher Teleprompter & Live-Regie",
+        "description": "Lädt den Dialog jedes Beats automatisch direkt unter die Webcam-Linse mit WPM-Auto-Scroll, 3-2-1-Countdown, Kamera-/Licht-Notizen und Drittelregel-Hilfslinien."
+      },
+      {
+        "id": "filters",
+        "title": "Broadcast-Look-Filter & Live-Voice-DSP",
+        "description": "6 Broadcast-Farblooks, Pro-Mist-Hautglättung, virtuelles Führungslicht, digitaler Zoom und Live-Web-Audio-Broadcast-Voice-EQ (85-Hz-Trittschallfilter & Pegelung) direkt in jedem Take."
+      }
+    ],
+    "ctaCreators": "Podcast- & Creator-Workflow entdecken",
+    "ctaStart": "Studio starten ($9)",
+    "ctaPrelaunch": "Vorabzugang anfordern"
   }
 }

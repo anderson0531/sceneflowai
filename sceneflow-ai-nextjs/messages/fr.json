@@ -2653,9 +2653,9 @@
           "motion": "Mouvement de 15 %"
         },
         "bullets": [
-          "Vous fournissez le script et les prises de vue principales (A-roll) en studio ; automatisez la création de 30 à 60 minutes de narration visuelle en 4K en 2 à 6 heures.",
-          "Mélangez des séquences hôtes réelles (calcul à 0 $), des illustrations éditoriales stylisées Express 4K et des crochets sélectifs Full-Motion",
-          "Audience Resonance™ QA protège les RPM YPP et Smart TV + plus de 70 doublages et courts métrages en 1 clic"
+          "Enregistrez vos plans d’animateur et podcasts sans coupure dans le Studio Caméra & Téléprompteur intégré de SceneFlow — sans limite de 15 s et à $0 de calcul visuel IA",
+          "Verrouillez vos décors virtuels depuis les Lieux de Continuité, les filtres Pro-Mist et l’égaliseur Broadcast Voice, puis combinez-les avec de l’art 4K et des séquences animées",
+          "Audience Resonance™ QA protège votre RPM YPP & Smart TV + doublage en 1 clic dans plus de 70 langues et Shorts"
         ],
         "ctaLabel": "Découvrez la solution pour créateurs de contenu social",
         "recommendedPlans": "Creator Express (29 $/mois) · Creator Studio (49 $/mois)"
@@ -2781,15 +2781,15 @@
       "headlineLead": "Coût du solde & Audience Resonance —",
       "headlineAccent": "De l'Express 4K à l'Hybride et au Full Motion de 60 minutes.",
       "headlineEnd": "",
-      "subtitle": "Vous apportez le scénario et le studio A-roll ; SceneFlow crée la couche de narration visuelle en 2 à 6 heures. Composez des séquences hôtes réelles (0 $ de calcul), des illustrations éditoriales Express 4K stylisées et des crochets sélectifs Full-Motion sur une seule chronologie (ou automatisez des séries 100 % Full-Motion) avec Audience Resonance™ QA et plus de 70 doublages linguistiques.",
+      "subtitle": "Enregistrez votre A-roll d’animateur et de podcast sans coupure directement dans le Studio Caméra & Téléprompteur intégré de SceneFlow (sans limite de 15 s, $0 de calcul visuel) ou importez vos rushes, puis assemblez-les avec de l’art éditorial Express 4K et des plans Full-Motion sur une seule timeline avec Audience Resonance™ QA et doublage en 70+ langues.",
       "ctaPrelaunch": "Demander l'accès Creator Express (29 $/mois)",
       "ctaLive": "Offre Creator Express (29 $/mois)",
       "ctaCompare": "Comparer 29 $ à la séance · 29 $ Express · 49 $ Studio",
       "heroShowcase": {
         "badge": "Vidéo de présentation du créateur · 7 langues doublées",
-        "title": "The Midnight Frequency — Importez vos clips de studio en direct. Générez l'univers cinématographique.",
-        "caption": "Découvrez comment un flux de travail pour créateurs et podcasts associe des images de l'animateur, des visuels éditoriaux en qualité Express 4K et des reconstitutions animées ciblées ; cliquez sur l'icône en forme de globe pour prévisualiser 7 versions doublées.",
-        "recipePill": "Format hybride « Showrunner » · Présentateur en studio + Visuels éditoriaux 4K + Animations sélectives",
+        "title": "The Midnight Frequency — Filmez dans Desktop Studio ou importez vos clips. Générez l’univers cinématographique.",
+        "caption": "Découvrez comment un workflow Créateur & Podcast associe captation réelle d’animateur (filmée dans Desktop Camera Studio ou importée), art éditorial Express 4K et reconstitutions Full-Motion sélectives — cliquez sur le globe pour prévisualiser 7 langues doublées.",
+        "recipePill": "Mix hybride Showrunner · Animateur Desktop Studio + Art éditorial 4K + Mouvement sélectif",
         "playerLabel": "The Midnight Frequency — Exemple d'un format hybride créateur-podcast"
       },
       "stats": [
@@ -2816,8 +2816,8 @@
       ],
       "pillars": [
         {
-          "title": "Vous filmez et écrivez le scénario. SceneFlow crée les visuels.",
-          "body": "Conservez votre présentateur, votre contenu journalistique et votre voix à l'écran sans frais de calcul, tandis que SceneFlow automatise, en un après-midi, 30 minutes de montage éditorial 4K à continuité garantie, d'éléments d'accroche animés, de contrôle qualité par Flow Director et de mastering."
+          "title": "Caméra Desktop, Téléprompteur et Décors de Continuité intégrés.",
+          "body": "Plus besoin d’OBS, de téléprompteurs externes ni d’éditeurs tiers. Filmez des interventions d’animateur sans limite directement dans vos beats de script avec des décors virtuels issus des Lieux de Continuité, filtres Pro-Mist et voix Broadcast en direct à $0 de calcul visuel — puis automatisez le B-roll 4K et le mastering en un après-midi."
         },
         {
           "title": "Arbitrer entre coût et rétention à mesure que votre canal monte en puissance",
@@ -3460,7 +3460,7 @@
       "animation": "Série 100 % en animation intégrale · Casting et style figés",
       "documentary": "Express 4K + Mouvement sélectif · ~1,27 $–1,70 $/min",
       "training": "Vidéos explicatives en motion design 4K express · Plus de 70 langues",
-      "podcast": "Format hybride « Showrunner » · Animateur en studio + Visuels 4K + Motion design",
+      "podcast": "Podcast hybride · Studio Desktop intégré + Art 4K + Mouvement",
       "memoir": "Smart 4K Express Cinema · ~17 $–51 $ / film"
     },
     "liveBadge": "En direct",
@@ -6631,5 +6631,39 @@
     "mute": "Muet",
     "unmute": "Réactiver le son",
     "expandVideo": "Agrandir la vidéo"
+  },
+  "desktopStudioSpotlight": {
+    "ariaLabel": "Studio intégré Caméra Desktop et Téléprompteur",
+    "badge": "Studio Desktop intégré · Podcasts et créateurs hybrides",
+    "noCapBadge": "Sans limite 15 s · $0 calcul visuel",
+    "headlineLead": "Enregistrez vos podcasts et plans réels dans SceneFlow —",
+    "headlineAccent": "Sans aucun outil externe.",
+    "subtitle": "Conçu pour les animateurs de podcasts vidéo, chaînes d’analyse, formateurs et showrunners hybrides. Filmez caméra, écran ou Écran + Caméra PiP sans coupure directement dans vos beats de script avec indications de tournage, fonds Lieux de Continuité, filtres d’image et DSP voix Broadcast — puis mixez-les avec des visuels 4K et du B-roll IA sur une timeline unique.",
+    "workflowStrip": "Direction live du plan → Enregistrement sans limite sur ordinateur (500 Mo direct) → Suppression auto du TTS en double et mixage 4K + B-roll → Mastering et doublage en 70+ langues",
+    "cards": [
+      {
+        "id": "capture",
+        "title": "Caméra, Écran et PiP sans limite",
+        "description": "Enregistrez en 1080p face caméra, démo d’écran ou Écran + Caméra PiP circulaire directement dans les prises du plan — sans plafond de 15 s et avec import direct jusqu’à 500 Mo."
+      },
+      {
+        "id": "backgrounds",
+        "title": "Décors de Continuité et fonds IA",
+        "description": "Placez-vous dans n’importe quel Lieu de Continuité du projet, générez un décor studio 2K par IA, importez votre image ou appliquez un flou optique Bokeh f/1.8 et un fond vert Chroma Key."
+      },
+      {
+        "id": "teleprompter",
+        "title": "Téléprompteur aligné sur l’objectif et direction live",
+        "description": "Charge automatiquement le dialogue du beat juste sous la webcam avec défilement WPM, compte à rebours 3-2-1, notes caméra/éclairage et guides visuels règle des tiers."
+      },
+      {
+        "id": "filters",
+        "title": "Filtres Broadcast et DSP voix en direct",
+        "description": "Intégrez en temps réel 6 looks couleur Broadcast, adoucissement de peau Pro-Mist, lumière clé virtuelle, zoom cadrage et EQ Broadcast Voice Web Audio (coupe-bas 85 Hz + nivellement)."
+      }
+    ],
+    "ctaCreators": "Explorer le workflow Podcast & Créateurs",
+    "ctaStart": "Lancer Studio ($9)",
+    "ctaPrelaunch": "Demander l’accès anticipé"
   }
 }

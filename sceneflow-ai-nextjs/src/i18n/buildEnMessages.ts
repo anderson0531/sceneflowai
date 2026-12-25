@@ -67,6 +67,7 @@ import {
 import {
   AUDIENCE_SOLUTIONS_COPY,
   BLUEPRINT_SPOTLIGHT_COPY,
+  DESKTOP_STUDIO_SPOTLIGHT_COPY,
   FOUNDER_SECTION_COPY,
   HERO_EXTRAS_COPY,
   HOW_IT_WORKS_SIMPLE_COPY,
@@ -171,6 +172,7 @@ export function buildEnMessages() {
     },
     landingActs: LANDING_ACTS_COPY,
     audienceSolutions: AUDIENCE_SOLUTIONS_COPY,
+    desktopStudioSpotlight: DESKTOP_STUDIO_SPOTLIGHT_COPY,
     solutionPages: SOLUTION_PAGES_COPY,
     perspectiveAnchor: PERSPECTIVE_ANCHOR_COPY,
     proofWalkthrough: PROOF_WALKTHROUGH_COPY,
